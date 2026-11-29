@@ -766,8 +766,10 @@ def _hook_findings(project_root: Path, scanned: set[str]) -> list[Finding]:
 def _absent_findings(rel_source: str, raw: str, absent: dict[str, str]) -> list[Finding]:
     """One finding per script the source names that is not there, each placed on the line of
     the word that named it, all found in one pass. A hook that cannot start is a non-blocking
-    error: Claude Code's hooks reference says the action goes ahead unless the handler sets
-    `onFailure` to block (`_closed_by_handler`, which `|| exit 2` also satisfies)."""
+    error: the hooks reference ("Other exit codes") says "a hook that can't start is a
+    non-blocking error too" unless its failure blocks the action, which `"onFailure": "block"`
+    does from Claude Code v2.1.295 ("Block the action when a hook fails"; `_closed_by_handler`,
+    which `|| exit 2` also satisfies)."""
     lines = find_line_numbers(raw, list(absent.values()))
     return [
         make_finding(

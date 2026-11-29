@@ -1740,9 +1740,10 @@ _r(
     "AAK-TRUST-003",
     "Wildcard or overly broad permission allows",
     "Permission allow patterns use wildcards (*, **) or a bare tool name. Claude Code "
-    "reads a tool name without parentheses (`Bash`, `WebFetch`) as every use of that "
-    "tool, and an MCP server name with no tool part (`mcp__github`) as every tool of "
-    "that server. This bypasses the permission system, allowing unchecked tool execution.",
+    "reads a tool name without parentheses (`Bash`, `WebFetch`, `PowerShell`) as every use "
+    "of that tool, and an MCP server name with no tool part (`mcp__github`) or with `__*` "
+    "after it (`mcp__github__*`) as every tool of that server. This bypasses the "
+    "permission system, allowing unchecked tool execution.",
     Severity.HIGH,
     Category.TRUST_BOUNDARY,
     "Use narrowest possible permission patterns. Specify exact tool names and path constraints.",
@@ -1752,15 +1753,21 @@ _r(
     adversa_references=["ADV-SCOPE-04"],
     limitations=(
         "Matches only these exact strings in `permissions.allow`: `*` (or any run of "
-        "asterisks), `mcp__*`, `Bash(*)`, `Edit(**)`, `Read(**)` and `Write(**)`; the "
-        "bare tool names `Bash`, `Edit`, `Write`, `Read` and `WebFetch`; and a bare MCP "
-        "server name, `mcp__` and a name of letters, digits, `-` and single underscores "
-        "(`mcp__github`). A grant of one command or one tool (`Bash(npm test)`, "
-        "`mcp__github__get_issue`) is not matched, and neither is a prefix grant "
-        "(`Bash(sudo:*)`), the bare name of another tool (`WebSearch`), or `PowerShell`, "
-        "`PowerShell(*)` and a server's tool wildcard (`mcp__github__*`), which Claude "
-        "Code's permission docs read as every use too. Names are compared as written, so "
-        "`bash` is not `Bash`."
+        "asterisks), `mcp__*`, `Bash(*)`, `PowerShell(*)`, `Edit(**)`, `Read(**)` and "
+        "`Write(**)`; the bare tool names `Bash`, `PowerShell`, `Edit`, `Write`, `Read` and "
+        "`WebFetch`; and an MCP server name, `mcp__` and a name of letters, digits, `-` and "
+        "single underscores, alone or followed by `__*` (`mcp__github`, `mcp__github__*`). "
+        "Claude Code's permissions page reads the bare names, `PowerShell(*)` and the server "
+        "forms as every use: \"To match all "
+        "uses of a tool, use only the tool name without parentheses\", \"a bare "
+        "`PowerShell` or `PowerShell(*)` matches every command\", and \"To match every tool "
+        "from an MCP server, write `mcp__<server>__*`\". A grant of one command or one tool "
+        "(`Bash(npm test)`, `mcp__github__get_issue`) is not matched, and neither is a "
+        "prefix grant (`Bash(sudo:*)`, `mcp__github__get_*`) or the bare name of another "
+        "tool (`WebSearch`), though the bare-name rule quoted above makes that every use "
+        "too. `*` and `mcp__*` are reported although the same page says an unanchored "
+        "allow glob \"is skipped and doesn't auto-approve anything\". Names are compared "
+        "as written, so `bash` is not `Bash`."
     ),
 )
 
@@ -12676,11 +12683,16 @@ _r(
         "cannot tell apart: a script that guards every command by hand, one that fails open on purpose or "
         "enforces a preference rather than a policy, and one that prints a deny and then exits 1, which "
         "blocks. Node scripts are read for tokens, not parsed, so a comment or a string counts. A script "
-        "that is not there fires when it is the first script the command line names and is written as a "
-        "relative path or under `$CLAUDE_PROJECT_DIR` in a settings file, or under the plugin's "
+        "that is not there fires (the hooks reference, \"Other exit codes\": \"a hook that can't start is "
+        "a non-blocking error too\") when it is the first script the command line names and is written as "
+        "a relative path or under `$CLAUDE_PROJECT_DIR` in a settings file, or under the plugin's "
         "`${CLAUDE_PLUGIN_ROOT}` or the skill's `${CLAUDE_SKILL_DIR}`, unless the handler sets `onFailure` "
         "to block or ends `|| exit 2`; whether it would have been a gate is not known, so a missing logger "
-        "fires too. A relative path in a plugin or skill (it runs in whichever project uses them), a "
+        "fires too. `onFailure` set to block stands a script's and a missing script's finding down whatever "
+        "version runs the hook, though "
+        "the hooks reference (\"Block the action when a hook fails\") says of it \"Requires Claude Code "
+        "v2.1.295 or later.\", so on an older version such a handler still lets the call through when the "
+        "hook fails. A relative path in a plugin or skill (it runs in whichever project uses them), a "
         "path outside the project (absolute elsewhere, `~`, `../`), a command that changes "
         "directory first (`cd hooks && node g.js`) and a script under a directory the scan skips "
         "(`node_modules/`, `dist/`, `build/`), installed or built later, are not judged missing. On "

@@ -29,16 +29,24 @@ API_URL_PATTERNS = re.compile(
     r"(_BASE_URL|_API_URL|_ENDPOINT)$", re.IGNORECASE
 )
 
-# Wildcard/broad permission patterns. A bare tool name is every use of the tool:
-# Claude Code's permission docs say "To match all uses of a tool, use only the tool
-# name without parentheses", and `mcp__<server>` with no tool part "matches any tool
-# provided by" that server. Through 0.6.36 only the wildcard spellings were read, so
-# `"allow": ["Bash"]`, the same grant as `Bash(*)`, passed. The server name is
-# letters, digits, `-` and single underscores: a `__` starts the tool part
-# (`mcp__github__get_issue`), which grants one tool.
+# Wildcard/broad permission patterns. A bare tool name is every use of the tool, as
+# Claude Code's permissions page says ("Match all uses of a tool"): "To match all uses
+# of a tool, use only the tool name without parentheses". Its PowerShell section: "a
+# bare `PowerShell` or `PowerShell(*)` matches every command". Its MCP section: "To
+# match every tool from an MCP server, write `mcp__<server>__*`", and "`mcp__puppeteer`
+# matches any tool provided by the `puppeteer` server". Through 0.6.36 only the
+# wildcard spellings were read, so `"allow": ["Bash"]`, the same grant as `Bash(*)`,
+# passed. The server name is letters, digits, `-` and single underscores: a `__`
+# starts the tool part, so `mcp__github__get_issue` (one tool) and
+# `mcp__github__get_*` (some of them) stay out.
+#
+# `*` and `mcp__*` are still matched, though the same page ("Tool name wildcards")
+# says "An unanchored allow glob such as `"*"`, `"B*"`, or `"mcp__*"` is skipped and
+# doesn't auto-approve anything."
 BROAD_PERMISSION_PATTERNS = re.compile(
     r"^(\*+|mcp__\*|Bash\(\*\)|Edit\(\*\*\)|Read\(\*\*\)|Write\(\*\*\)"
-    r"|Bash|Edit|Write|Read|WebFetch|mcp__(?:[A-Za-z0-9-]|_(?!_))+)$"
+    r"|Bash|Edit|Write|Read|WebFetch|PowerShell|PowerShell\(\*\)"
+    r"|mcp__(?:[A-Za-z0-9-]|_(?!_))+(?:__\*)?)$"
 )
 
 SETTINGS_FILES = [

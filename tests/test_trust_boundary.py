@@ -213,19 +213,20 @@ def _trust_003(tmp_path: Path, allow: list[str], extra: dict | None = None) -> l
     return [(f.evidence, f.line_number) for f in findings if f.rule_id == "AAK-TRUST-003"]
 
 
-@pytest.mark.parametrize("name", ["Bash", "Edit", "Write", "Read", "WebFetch", "mcp__github",
-                                  "mcp__my-server", "mcp__my_server", "mcp__github2"])
+@pytest.mark.parametrize("name", ["Bash", "Edit", "Write", "Read", "WebFetch", "PowerShell", "PowerShell(*)",
+                                  "mcp__github", "mcp__my-server", "mcp__my_server", "mcp__github2",
+                                  "mcp__github__*", "mcp__my_server__*"])
 def test_trust_003_reports_a_bare_tool_or_server_name(tmp_path: Path, name: str) -> None:
     assert [e for e, _ in _trust_003(tmp_path, [name])] == [f"Broad permission allow: {name}"]
 
 
 @pytest.mark.parametrize("name", [
     "Bash(npm test)", "Bash(sudo:*)", "Edit(src/**)", "Read(./docs/notes.md)", "WebFetch(domain:example.com)",
-    "mcp__github__get_issue", "mcp__my_server__list", "mcp__",
-    # Limitations: read as every use by Claude Code, not by this rule.
-    "mcp__github__*", "PowerShell", "PowerShell(*)",
-    # Another tool's bare name, and names compared as written.
-    "WebSearch", "bash", "BASH", " Bash", "Bash ",
+    "mcp__github__get_issue", "mcp__my_server__list", "mcp__", "mcp____*",
+    "PowerShell(Get-ChildItem)", "PowerShell(git:*)",
+    # Limitations: a prefix glob over a server's tools, another tool's bare name, and names
+    # compared as written.
+    "mcp__github__get_*", "mcp__github__**", "WebSearch", "bash", "BASH", "powershell", " Bash", "Bash ",
 ])
 def test_trust_003_leaves_a_scoped_grant_and_the_stated_limits_alone(tmp_path: Path, name: str) -> None:
     assert _trust_003(tmp_path, [name]) == []
@@ -233,6 +234,8 @@ def test_trust_003_leaves_a_scoped_grant_and_the_stated_limits_alone(tmp_path: P
 
 @pytest.mark.parametrize("name", ["*", "**", "mcp__*", "Bash(*)", "Edit(**)", "Read(**)", "Write(**)"])
 def test_trust_003_still_reports_the_wildcards(tmp_path: Path, name: str) -> None:
+    """`*` and `mcp__*` among them, though Claude Code's permissions page says an
+    unanchored allow glob is skipped and approves nothing; kept as they were."""
     assert [e for e, _ in _trust_003(tmp_path, [name])] == [f"Broad permission allow: {name}"]
 
 

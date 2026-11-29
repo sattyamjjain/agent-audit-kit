@@ -2,9 +2,8 @@
   "permissions": {
     "allow": [
       "Bash(sudo:*)",
-      "mcp__github__*",
-      "PowerShell",
-      "PowerShell(*)"
+      "mcp__github__get_*",
+      "WebSearch"
     ],
     "deny": [
       "Read(.env)"
