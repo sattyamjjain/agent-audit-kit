@@ -1349,6 +1349,31 @@
       "title": "CrewAI sandbox fallback without Docker liveness check"
     },
     {
+      "category": "supply-chain",
+      "cve_references": [
+        "CVE-2026-137681"
+      ],
+      "eu_ai_act": [
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Sign and verify MCP messages (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI03 Identity and Privilege Abuse",
+        "ASI04 Agentic Supply Chain Vulnerabilities"
+      ],
+      "owasp_mcp": [],
+      "rule_id": "AAK-DBGPT-CVE-2026-137681-001",
+      "severity": "medium",
+      "title": "DB-GPT (dbgpt-app) below 0.8.3: the react agent opens a datasource another user owns when its name is in database_name"
+    },
+    {
       "category": "tool-poisoning",
       "cve_references": [],
       "eu_ai_act": [
@@ -12434,6 +12459,59 @@
       "title": "Pydantic AI Harness 0.4.0 to 0.69.0: strip_ansi takes quadratic time on a long tool result line"
     },
     {
+      "category": "supply-chain",
+      "cve_references": [
+        "CVE-2026-136638"
+      ],
+      "eu_ai_act": [
+        "Art. 9 - Risk Management",
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)",
+        "Sign and verify MCP messages (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI02 Tool Misuse and Exploitation",
+        "ASI04 Agentic Supply Chain Vulnerabilities"
+      ],
+      "owasp_mcp": [],
+      "rule_id": "AAK-PYDANTICAI-HARNESS-CVE-2026-136638-001",
+      "severity": "medium",
+      "title": "Pydantic AI Harness 0.24.0 to 0.73.0: a backslash in a URL's query takes a page's requests past PlaywrightBrowser's egress policy"
+    },
+    {
+      "category": "supply-chain",
+      "cve_references": [
+        "CVE-2026-137953"
+      ],
+      "eu_ai_act": [
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Sign and verify MCP messages (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI03 Identity and Privilege Abuse",
+        "ASI04 Agentic Supply Chain Vulnerabilities"
+      ],
+      "owasp_mcp": [],
+      "rule_id": "AAK-PYDANTICDEEP-CVE-2026-137953-001",
+      "severity": "high",
+      "title": "Pydantic Deep from 0.2.18 below 0.4.0: the bundled DeepResearch app serves its sessions, files and agent on every interface with no authentication"
+    },
+    {
       "category": "agent-config",
       "cve_references": [],
       "eu_ai_act": [
@@ -13026,6 +13104,35 @@
       "rule_id": "AAK-SHELL-QUOTED-INTERP-001",
       "severity": "high",
       "title": "Tool argument interpolated into a shell command, quoting notwithstanding"
+    },
+    {
+      "category": "supply-chain",
+      "cve_references": [
+        "CVE-2026-137469"
+      ],
+      "eu_ai_act": [
+        "Art. 9 - Risk Management",
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)",
+        "Sign and verify MCP messages (p.12)",
+        "Filter and monitor output pipelines and chained execution (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI04 Agentic Supply Chain Vulnerabilities",
+        "ASI05 Unexpected Code Execution (RCE)"
+      ],
+      "owasp_mcp": [],
+      "rule_id": "AAK-SIYUAN-CVE-2026-137469-001",
+      "severity": "high",
+      "title": "SiYuan image from 3.7.0 below 3.8.11: the AI agent chat panel renders a model's reply as HTML without sanitising it"
     },
     {
       "category": "supply-chain",
@@ -14489,36 +14596,36 @@
       "mcp-config": 70,
       "mcp-server-card": 4,
       "secret-exposure": 22,
-      "supply-chain": 293,
+      "supply-chain": 297,
       "taint-analysis": 15,
       "tool-poisoning": 34,
       "transport-security": 19,
       "trust-boundary": 27
     },
     "by_eu_ai_act": {
-      "Art. 10 - Data Governance": 325,
+      "Art. 10 - Data Governance": 329,
       "Art. 13 - Transparency": 35,
       "Art. 14 - Human Oversight": 23,
-      "Art. 15 - Robustness & Security": 442,
-      "Art. 9 - Risk Management": 295
+      "Art. 15 - Robustness & Security": 446,
+      "Art. 9 - Risk Management": 297
     },
     "by_nsa_mcp_csi": {
-      "Choose supported MCP projects when possible (p.10)": 324,
-      "Constrain and sandbox tool execution (p.11)": 276,
-      "Design for boundaries (p.10)": 426,
-      "Filter and monitor output pipelines and chained execution (p.12)": 147,
+      "Choose supported MCP projects when possible (p.10)": 328,
+      "Constrain and sandbox tool execution (p.11)": 278,
+      "Design for boundaries (p.10)": 430,
+      "Filter and monitor output pipelines and chained execution (p.12)": 148,
       "Instrument for logging and detection (p.13)": 28,
-      "Scan local network for open or vulnerable MCP servers (p.14)": 396,
-      "Sign and verify MCP messages (p.12)": 409,
-      "Track and patch MCP related vulnerabilities (p.13)": 329,
-      "Validate parameters (p.11)": 280
+      "Scan local network for open or vulnerable MCP servers (p.14)": 400,
+      "Sign and verify MCP messages (p.12)": 413,
+      "Track and patch MCP related vulnerabilities (p.13)": 333,
+      "Validate parameters (p.11)": 282
     },
     "by_owasp_agentic": {
       "ASI01": 19,
-      "ASI02": 156,
-      "ASI03": 168,
-      "ASI04": 322,
-      "ASI05": 127,
+      "ASI02": 157,
+      "ASI03": 170,
+      "ASI04": 326,
+      "ASI05": 128,
       "ASI06": 6,
       "ASI07": 27,
       "ASI08": 16,
@@ -14539,13 +14646,13 @@
     },
     "by_severity": {
       "critical": 108,
-      "high": 254,
+      "high": 256,
       "info": 5,
       "low": 24,
-      "medium": 171
+      "medium": 173
     },
-    "total_cves_covered": 578,
-    "total_rules": 562
+    "total_cves_covered": 582,
+    "total_rules": 566
   },
   "tool": "agent-audit-kit"
 }

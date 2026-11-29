@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
-  "last_updated": "2026-11-28T10:30:20Z",
+  "last_updated": "2026-11-29T06:43:51Z",
   "aak_version": "0.6.36",
-  "rule_count": 562,
+  "rule_count": 566,
   "coverage": [
     {
       "asi_id": "ASI01",
@@ -173,7 +173,7 @@
     {
       "asi_id": "ASI02",
       "title": "Tool Misuse and Exploitation",
-      "rule_density": 156,
+      "rule_density": 157,
       "rules": [
         {
           "id": "AAK-AGENT-COMPOSE-001",
@@ -1585,6 +1585,17 @@
           ]
         },
         {
+          "id": "AAK-PYDANTICAI-HARNESS-CVE-2026-136638-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-136638"
+          ],
+          "aicm_references": [
+            "IVS-04",
+            "STA-08"
+          ]
+        },
+        {
           "id": "AAK-ROUTINE-001",
           "severity": "high",
           "cve_references": [],
@@ -1789,7 +1800,7 @@
     {
       "asi_id": "ASI03",
       "title": "Identity and Privilege Abuse",
-      "rule_density": 168,
+      "rule_density": 170,
       "rules": [
         {
           "id": "AAK-A2A-002",
@@ -1937,6 +1948,17 @@
           ],
           "aicm_references": [
             "AIS-07",
+            "IAM-01",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-DBGPT-CVE-2026-137681-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-137681"
+          ],
+          "aicm_references": [
             "IAM-01",
             "STA-08"
           ]
@@ -3402,6 +3424,18 @@
           ]
         },
         {
+          "id": "AAK-PYDANTICDEEP-CVE-2026-137953-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-137953"
+          ],
+          "aicm_references": [
+            "IAM-01",
+            "IVS-04",
+            "STA-08"
+          ]
+        },
+        {
           "id": "AAK-SECRET-001",
           "severity": "critical",
           "cve_references": [],
@@ -3573,7 +3607,7 @@
     {
       "asi_id": "ASI04",
       "title": "Agentic Supply Chain Vulnerabilities",
-      "rule_density": 322,
+      "rule_density": 326,
       "rules": [
         {
           "id": "AAK-AGENT-006",
@@ -3711,6 +3745,17 @@
           "severity": "medium",
           "cve_references": [],
           "aicm_references": []
+        },
+        {
+          "id": "AAK-DBGPT-CVE-2026-137681-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-137681"
+          ],
+          "aicm_references": [
+            "IAM-01",
+            "STA-08"
+          ]
         },
         {
           "id": "AAK-DNS-REBIND-002",
@@ -6949,6 +6994,29 @@
           ]
         },
         {
+          "id": "AAK-PYDANTICAI-HARNESS-CVE-2026-136638-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-136638"
+          ],
+          "aicm_references": [
+            "IVS-04",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-PYDANTICDEEP-CVE-2026-137953-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-137953"
+          ],
+          "aicm_references": [
+            "IAM-01",
+            "IVS-04",
+            "STA-08"
+          ]
+        },
+        {
           "id": "AAK-RUGPULL-001",
           "severity": "critical",
           "cve_references": [],
@@ -7039,6 +7107,17 @@
           "cve_references": [],
           "aicm_references": [
             "STA-10"
+          ]
+        },
+        {
+          "id": "AAK-SIYUAN-CVE-2026-137469-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-137469"
+          ],
+          "aicm_references": [
+            "AIS-07",
+            "STA-08"
           ]
         },
         {
@@ -7229,7 +7308,7 @@
     {
       "asi_id": "ASI05",
       "title": "Unexpected Code Execution (RCE)",
-      "rule_density": 127,
+      "rule_density": 128,
       "rules": [
         {
           "id": "AAK-AGENT-001",
@@ -8546,6 +8625,17 @@
             "CVE-2026-94031"
           ],
           "aicm_references": []
+        },
+        {
+          "id": "AAK-SIYUAN-CVE-2026-137469-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-137469"
+          ],
+          "aicm_references": [
+            "AIS-07",
+            "STA-08"
+          ]
         },
         {
           "id": "AAK-SK-INMEMORY-VECTORSTORE-FILTER-CVE-2026-26030-PIN-001",

@@ -128,13 +128,13 @@ drifts from a fresh derivation.
 
 ## Findings profile (n = 536)
 
-1,038 findings total (1.94 per config), almost all low-severity / advisory:
+1,046 findings total (1.95 per config), almost all low-severity / advisory:
 
 | Severity | Findings |
 |----------|---------:|
 | critical | 1 |
 | high | 0 |
-| medium | 668 |
+| medium | 676 |
 | low | 369 |
 
 ### Noisiest rules overall (all severities)
@@ -144,10 +144,14 @@ drifts from a fresh derivation.
 | `AAK-MCP-ATTEST-001` | MEDIUM | 536 | Advisory-posture rule — fires on every config (no attestation); excluded from the report headline as advisory. |
 | `AAK-OAUTH-008` | LOW | 369 | Expected on static-credential servers (no RFC 9728 discovery). |
 | `AAK-MCP-005` | MEDIUM | 123 | `npx`/`uvx` fetch-and-execute — a real supply-chain pattern, MEDIUM. |
+| `AAK-SUPPLY-001` | MEDIUM | 8 | A `docker`/`podman run` image with no `@sha256` digest (from 2026-11-29): a tag moves, a digest does not. |
 | `AAK-MCP-006` | MEDIUM | 4 | Advisory-posture. |
 | `AAK-TRANSPORT-003` | MEDIUM | 4 | Deprecated SSE transport (`"type": "sse"`, or `/sse` in the URL). |
 | `AAK-AIACT50-001` | MEDIUM | 1 | EU AI Act Art. 50 transparency evidence; the pack reads `.mcp.json` only. |
 | `AAK-MCP-001` | **CRITICAL** | 1 | The only HIGH/CRITICAL rule that fired — adjudicated below. |
+
+On 2026-11-29 eight configs that launch a container image by tag (or untagged) gained
+`AAK-SUPPLY-001` (MEDIUM), 1,038 → 1,046; HIGH/CRITICAL did not move.
 
 Total findings fell from 1,158 on 2026-09-03 to 1,038, all of it below HIGH.
 The 123 package configs lost `AAK-MCP-007` (LOW, no version pin): they now launch
@@ -305,3 +309,4 @@ rate, and neither does this page.
 | 2026-08-24 (post-fix) | 536 | 4 | 2 / 4 | 50.0% | Header family extended to `-token`/`-secret`. Both remaining FPs are corpus conversion artifacts that clear on the next `make corpus`. |
 | 2026-09-03 | 536 | 1 | 0 / 1 | 0.0% | Corpus regenerated from the cached 2026-07-26 snapshot with the fixed `_to_config`. **No rule changed.** 3/1,641 configs moved, 0 `auth_mode`s; the 2 FPs and the 1 ambiguous all clear. Wilson 95% CI [0.0%, 79.3%]. |
 | 2026-10-15 | 536 | 1 | 0 / 1 | 0.0% | Report v1.1 harness: scanned as `.mcp.json`, package configs launch their stated version. The HIGH/CRITICAL finding and its verdict are unchanged; total findings 1,158 → 1,038, all below HIGH. |
+| 2026-11-29 | 536 | 1 | 0 / 1 | 0.0% | `docker`/`podman run` images without an `@sha256` digest are `AAK-SUPPLY-001` (MEDIUM): 8 configs, total findings 1,038 → 1,046. The HIGH/CRITICAL finding and its verdict are unchanged. |
