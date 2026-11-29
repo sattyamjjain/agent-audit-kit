@@ -560,6 +560,11 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
         for i in range(k))}, 800, True),
     "base-url-variables": (trust_boundary.scan, lambda k: {".claude/settings.json": _js(
         {"env": {f"P{i}_BASE_URL": "https://x.example" for i in range(k)}})}, 1_000, True),
+    # AAK-TRUST-003's bare server grants, before they were released: every grant's line comes
+    # from one pass over the file, not a search of it per distinct `mcp__<server>`.
+    "trust-bare-server-allows": (trust_boundary.scan, lambda k: {".claude/settings.json": _js(
+        {"hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": [{"type": "command", "command": "true"}]}]},
+         "permissions": {"allow": [f"mcp__server_number_{i}" for i in range(k)] + ["Bash"]}})}, 2_500, True),
     "typosquat-lockfile": (supply_chain.scan, _typosquats, 1_000, True),
     "card-tools": (mcp_server_card.scan, _card_tools, 500, True),
     "oauth-clients": (oauth_surface.scan, _client_ids, 1_000, True),

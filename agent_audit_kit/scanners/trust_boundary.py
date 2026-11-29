@@ -12,7 +12,10 @@ from agent_audit_kit.scanners._helpers import (
     codex_home,
     find_line_number,
     find_line_numbers,
+    first_offsets,
     is_loopback_url,
+    line_at,
+    linear_find,
     loads_json,
     loads_toml,
     make_finding,
@@ -26,9 +29,16 @@ API_URL_PATTERNS = re.compile(
     r"(_BASE_URL|_API_URL|_ENDPOINT)$", re.IGNORECASE
 )
 
-# Wildcard/broad permission patterns
+# Wildcard/broad permission patterns. A bare tool name is every use of the tool:
+# Claude Code's permission docs say "To match all uses of a tool, use only the tool
+# name without parentheses", and `mcp__<server>` with no tool part "matches any tool
+# provided by" that server. Through 0.6.36 only the wildcard spellings were read, so
+# `"allow": ["Bash"]`, the same grant as `Bash(*)`, passed. The server name is
+# letters, digits, `-` and single underscores: a `__` starts the tool part
+# (`mcp__github__get_issue`), which grants one tool.
 BROAD_PERMISSION_PATTERNS = re.compile(
-    r"^(\*+|mcp__\*|Bash\(\*\)|Edit\(\*\*\)|Read\(\*\*\)|Write\(\*\*\))$"
+    r"^(\*+|mcp__\*|Bash\(\*\)|Edit\(\*\*\)|Read\(\*\*\)|Write\(\*\*\)"
+    r"|Bash|Edit|Write|Read|WebFetch|mcp__(?:[A-Za-z0-9-]|_(?!_))+)$"
 )
 
 SETTINGS_FILES = [
@@ -52,6 +62,33 @@ def _find_settings(project_root: Path, include_user_config: bool = False) -> lis
 
 _find_line_number = find_line_number
 _make_finding = make_finding
+
+
+def _allow_lines(raw: str, patterns: list[str]) -> dict[str, int | None]:
+    """The line of each allow pattern, looked up together in one pass over the file.
+
+    A pattern is searched for as its JSON string from the `"allow"` key of
+    `"permissions"` on: a bare `Bash` is also the head of `"Bash(npm test)"` and the
+    value of a hook's `"matcher": "Bash"`, either of which can come first in the
+    file. A pattern not found that way (written with JSON escapes, or after a key the
+    search misplaced) falls back to the first line holding its text. Every pattern
+    is found in the same pass (`first_offsets`, `find_line_numbers`): one search of
+    the file per pattern made a file of thousands of `mcp__<server>` grants cost
+    thousands of passes over it.
+    """
+    if not patterns:
+        return {}
+    permissions_at = linear_find(raw, '"permissions"')
+    allow_at = linear_find(raw, '"allow"', max(permissions_at, 0))
+    start = max(allow_at, 0)
+    distinct = list(dict.fromkeys(patterns))
+    offsets = first_offsets(raw[start:], [json.dumps(p) for p in distinct])
+    lines: dict[str, int | None] = {
+        p: line_at(raw, start + off) for p, off in zip(distinct, offsets) if off >= 0
+    }
+    missing = [p for p in distinct if p not in lines]
+    lines.update(find_line_numbers(raw, missing))
+    return lines
 
 _ANTHROPIC_DOMAIN = "anthropic.com"
 
@@ -143,13 +180,12 @@ def scan(project_root: Path, include_user_config: bool = False) -> tuple[list[Fi
 
             # AAK-TRUST-003: Wildcard permissions
             if isinstance(allow_list, list):
-                for pattern in allow_list:
-                    if isinstance(pattern, str) and BROAD_PERMISSION_PATTERNS.match(pattern):
-                        findings.append(_make_finding(
-                            "AAK-TRUST-003", rel_path,
-                            f"Broad permission allow: {pattern}",
-                            _find_line_number(raw_text, pattern),
-                        ))
+                broad = [p for p in allow_list if isinstance(p, str) and BROAD_PERMISSION_PATTERNS.match(p)]
+                lines = _allow_lines(raw_text, broad)
+                findings.extend(
+                    _make_finding("AAK-TRUST-003", rel_path, f"Broad permission allow: {pattern}", lines[pattern])
+                    for pattern in broad
+                )
 
             # AAK-TRUST-004: No deny rules
             if allow_list and (not deny_list or deny_list == []):

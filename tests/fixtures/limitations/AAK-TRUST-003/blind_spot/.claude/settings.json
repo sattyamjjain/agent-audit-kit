@@ -1,8 +1,10 @@
 {
   "permissions": {
     "allow": [
-      "Bash",
-      "Bash(sudo:*)"
+      "Bash(sudo:*)",
+      "mcp__github__*",
+      "PowerShell",
+      "PowerShell(*)"
     ],
     "deny": [
       "Read(.env)"

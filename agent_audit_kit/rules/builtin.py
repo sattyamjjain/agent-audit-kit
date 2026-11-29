@@ -1739,8 +1739,10 @@ _r(
 _r(
     "AAK-TRUST-003",
     "Wildcard or overly broad permission allows",
-    "Permission allow patterns use wildcards (*, **) or broad tool names. "
-    "This bypasses the permission system, allowing unchecked tool execution.",
+    "Permission allow patterns use wildcards (*, **) or a bare tool name. Claude Code "
+    "reads a tool name without parentheses (`Bash`, `WebFetch`) as every use of that "
+    "tool, and an MCP server name with no tool part (`mcp__github`) as every tool of "
+    "that server. This bypasses the permission system, allowing unchecked tool execution.",
     Severity.HIGH,
     Category.TRUST_BOUNDARY,
     "Use narrowest possible permission patterns. Specify exact tool names and path constraints.",
@@ -1749,9 +1751,16 @@ _r(
     owasp_agentic_references=["ASI02"],
     adversa_references=["ADV-SCOPE-04"],
     limitations=(
-        "Matches only the exact strings `*` (or any run of asterisks), `mcp__*`, "
-        "`Bash(*)`, `Edit(**)`, `Read(**)` and `Write(**)` in `permissions.allow`. A "
-        "bare tool name (`Bash`) or a prefix grant (`Bash(sudo:*)`) is not matched."
+        "Matches only these exact strings in `permissions.allow`: `*` (or any run of "
+        "asterisks), `mcp__*`, `Bash(*)`, `Edit(**)`, `Read(**)` and `Write(**)`; the "
+        "bare tool names `Bash`, `Edit`, `Write`, `Read` and `WebFetch`; and a bare MCP "
+        "server name, `mcp__` and a name of letters, digits, `-` and single underscores "
+        "(`mcp__github`). A grant of one command or one tool (`Bash(npm test)`, "
+        "`mcp__github__get_issue`) is not matched, and neither is a prefix grant "
+        "(`Bash(sudo:*)`), the bare name of another tool (`WebSearch`), or `PowerShell`, "
+        "`PowerShell(*)` and a server's tool wildcard (`mcp__github__*`), which Claude "
+        "Code's permission docs read as every use too. Names are compared as written, so "
+        "`bash` is not `Bash`."
     ),
 )
 

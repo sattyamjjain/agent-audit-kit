@@ -198,3 +198,51 @@ def test_fix_then_rescan_clears_trust_007(tmp_path: Path) -> None:
     # And the fix now has nothing left to do.
     again = [f for f in run_fixes(tmp_path) if f.rule_id == "AAK-TRUST-007"]
     assert again == []
+
+
+# AAK-TRUST-003: a bare tool name is every use of the tool. Claude Code's permission
+# docs read `Bash` as `Bash(*)` and `mcp__github` as every tool of that server; through
+# 0.6.36 only the wildcard spellings fired, so `"allow": ["Bash"]` passed.
+
+
+def _trust_003(tmp_path: Path, allow: list[str], extra: dict | None = None) -> list[tuple[str, int | None]]:
+    (tmp_path / ".claude").mkdir(exist_ok=True)
+    settings = {**(extra or {}), "permissions": {"allow": allow}}
+    (tmp_path / ".claude" / "settings.json").write_text(json.dumps(settings, indent=2), encoding="utf-8")
+    findings, _ = scan(tmp_path)
+    return [(f.evidence, f.line_number) for f in findings if f.rule_id == "AAK-TRUST-003"]
+
+
+@pytest.mark.parametrize("name", ["Bash", "Edit", "Write", "Read", "WebFetch", "mcp__github",
+                                  "mcp__my-server", "mcp__my_server", "mcp__github2"])
+def test_trust_003_reports_a_bare_tool_or_server_name(tmp_path: Path, name: str) -> None:
+    assert [e for e, _ in _trust_003(tmp_path, [name])] == [f"Broad permission allow: {name}"]
+
+
+@pytest.mark.parametrize("name", [
+    "Bash(npm test)", "Bash(sudo:*)", "Edit(src/**)", "Read(./docs/notes.md)", "WebFetch(domain:example.com)",
+    "mcp__github__get_issue", "mcp__my_server__list", "mcp__",
+    # Limitations: read as every use by Claude Code, not by this rule.
+    "mcp__github__*", "PowerShell", "PowerShell(*)",
+    # Another tool's bare name, and names compared as written.
+    "WebSearch", "bash", "BASH", " Bash", "Bash ",
+])
+def test_trust_003_leaves_a_scoped_grant_and_the_stated_limits_alone(tmp_path: Path, name: str) -> None:
+    assert _trust_003(tmp_path, [name]) == []
+
+
+@pytest.mark.parametrize("name", ["*", "**", "mcp__*", "Bash(*)", "Edit(**)", "Read(**)", "Write(**)"])
+def test_trust_003_still_reports_the_wildcards(tmp_path: Path, name: str) -> None:
+    assert [e for e, _ in _trust_003(tmp_path, [name])] == [f"Broad permission allow: {name}"]
+
+
+def test_trust_003_places_a_bare_name_on_its_own_line(tmp_path: Path) -> None:
+    """A bare `Bash` is the head of `"Bash(npm test)"` and of a hook matcher, so the
+    first line holding the text is the wrong one; the quoted string is searched first."""
+    hooks = {"hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": [{"type": "command", "command": "true"}]}]}}
+    found = _trust_003(tmp_path, ["Bash(npm test)", "Bash", "mcp__github__get_issue", "mcp__github"], hooks)
+    lines = (tmp_path / ".claude" / "settings.json").read_text(encoding="utf-8").splitlines()
+    assert [(e, lines[n - 1].strip()) for e, n in found if n] == [
+        ("Broad permission allow: Bash", '"Bash",'),
+        ("Broad permission allow: mcp__github", '"mcp__github"'),
+    ]
