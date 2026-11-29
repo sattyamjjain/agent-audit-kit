@@ -421,7 +421,15 @@ AGENT, MODEL, SQUAT = "AGENT_LANE_TOKENS", "MODEL_LANE_TOKENS", "AGENT_HOST_DEPE
     ("npm", "openaii", ("openaii", SQUAT)),
     ("npm", "langchian", None),    # two edits from langchain, but no agent token starts it
     ("npm", "agentkeepalive-x", ("agentkeepalive", SQUAT)),
-    ("npm", "agentkit", None),     # starts with `agent`, three or more edits from every name
+    ("npm", "agentkit", ("agentkit", "COMPOUND")),   # no typosquat, but agent+kit is a compound
+    # 2026-11-29: compound tokens, an agent prefix at the start and three or more after it.
+    ("npm", "skilldrop-cli", ("skilldrop", "COMPOUND")),
+    ("npm", "agentdock", ("agentdock", "COMPOUND")),
+    ("PyPI", "mcpserver-tools", ("mcpserver", "COMPOUND")),
+    ("npm", "claudeskills", ("claudeskills", "COMPOUND")),
+    ("npm", "skillet", None),                 # skill+et: two after the prefix
+    ("npm", "mcpx", None),                    # mcp+x
+    ("npm", "lilith-skill", ("skill", AGENT)),   # a whole token is read first
 ])
 def test_which_names_are_in_the_agent_lane(ecosystem: str, name: str, lane: tuple[str, str] | None) -> None:
     match = script.agent_lane(ecosystem, name)
@@ -582,3 +590,32 @@ def test_main_prints_the_review_line_when_the_cap_is_reached(feed: Path, monkeyp
     lines = capsys.readouterr().out.splitlines()
     assert "REVIEW  lane cap reached, 2 not added" in lines
     assert lines[-1].startswith("52 packages: 50 kept, 0 could not be checked;")
+
+
+@pytest.mark.parametrize(("name", "detail"), [
+    ("skilldrop-cli", "skill+drop"), ("agentdock", "agent+dock"), ("mcpserver-tools", "mcp+server"),
+    ("claudeskills", "claude+skills"), ("agentsdock", "agents+dock"),   # the longest prefix wins
+])
+def test_a_compound_says_where_it_splits(name: str, detail: str) -> None:
+    match = script.agent_lane("npm", name)
+    assert match is not None and (match.source, match.detail) == ("COMPOUND", detail)
+    assert match.describe() == f"{match.token} (COMPOUND; {detail})"
+
+
+@pytest.mark.parametrize("name", ["reagent", "magentic", "skillet", "mcpx", "waveferry", "gpt-skilful"])
+def test_a_prefix_inside_or_at_the_end_or_too_short_is_not_a_compound(name: str) -> None:
+    assert script.agent_lane("npm", name) is None
+
+
+def test_the_28_nov_skill_names_are_kept_without_the_registry(feed: Path) -> None:
+    """skilldrop-cli (GHSA-m84r-3742-mc89) and lilith-skill (GHSA-7mj6-995p-927j), npm malware
+    GitHub listed on 28 Nov 2026 after the 09:57Z refresh; test-only GHSA ids stand in."""
+    network = Network(advisories={"npm": [
+        _advisory("GHSA-test-0029-0001", "npm", "skilldrop-cli", "= 1.19.0"),
+        _advisory("GHSA-test-0029-0002", "npm", "lilith-skill", "= 0.1.3")]},
+        refuse=("https://registry.npmjs.org",))
+    outcome = script.refresh_bundled(feed, opener=network, now=NOW)
+    assert {d.name: (d.outcome, d.reason) for d in outcome.decisions} == {
+        "skilldrop-cli": ("kept", "agent lane: skilldrop (COMPOUND; skill+drop); the advisory lists = 1.19.0"),
+        "lilith-skill": ("kept", "agent lane: skill (AGENT_LANE_TOKENS); the advisory lists = 0.1.3"),
+    }

@@ -33,6 +33,22 @@
             "command": "pwsh .claude/hooks/guard.ps1"
           },
           {
+            "type": "command",
+            "command": "cd .claude/hooks && python3 missing_after_cd.py"
+          },
+          {
+            "type": "command",
+            "command": "node node_modules/guard/missing.js"
+          },
+          {
+            "type": "command",
+            "command": "node dist/missing.js"
+          },
+          {
+            "type": "command",
+            "command": "bash ~/hooks/missing.sh"
+          },
+          {
             "type": "http",
             "url": "https://gate.example.com/check"
           }

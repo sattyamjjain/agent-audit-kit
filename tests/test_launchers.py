@@ -6,10 +6,13 @@ import pytest
 
 from agent_audit_kit.scanners._launchers import (
     basename,
+    image_pin_problem,
+    image_reference,
     invocation,
     launched_packages,
     npm_spec,
     py_spec,
+    run_image,
     shell_tokens,
     starts_with_launcher,
 )
@@ -131,3 +134,85 @@ def test_npm_spec(spec: str, expected: tuple[str, str, str]) -> None:
 def test_py_spec(spec: str, expected: tuple[str, str, str]) -> None:
     parts = py_spec(spec)
     assert (parts.kind, parts.name, parts.version) == expected
+
+
+# ---- The image a container run starts (AAK-SUPPLY-001) ----------------------
+
+DIGEST = "sha256:" + "0123456789abcdef" * 4
+
+
+@pytest.mark.parametrize(("argv", "image"), [
+    (["docker", "run", "-i", "--rm", "mcp/github"], "mcp/github"),
+    # Options and their values are skipped, in every spelling.
+    (["docker", "run", "-i", "--rm", "-e", "X", "mcp/github:latest"], "mcp/github:latest"),
+    (["docker", "run", "-e", "GITHUB_TOKEN", "-v", "a:b", "--name", "n", "--env-file", "f", "-p", "1:2",
+      "--network", "host", "--platform", "linux/amd64", "ghcr.io/github/github-mcp-server"], "ghcr.io/github/github-mcp-server"),
+    (["docker", "run", "--name=n", "--env-file=.env", "-eKEY=v", "-it", "mcp/x:1"], "mcp/x:1"),
+    (["docker", "run", "-ite", "X", "mcp/x"], "mcp/x"),       # a cluster ending in a value letter
+    (["docker", "run", "-itd", "mcp/x"], "mcp/x"),
+    (["docker", "run", "--rm", "--", "mcp/x", "--flag"], "mcp/x"),
+    (["docker", "run", "--pull", "always", "--sig-proxy=false", "mcp/x", "serve", "--port", "1"], "mcp/x"),
+    # Global options before the subcommand, and the long subcommand.
+    (["docker", "--context", "prod", "run", "mcp/x"], "mcp/x"),
+    (["docker", "-H", "tcp://h:2375", "container", "run", "-i", "mcp/x"], "mcp/x"),
+    (["/usr/local/bin/docker", "run", "mcp/x"], "mcp/x"),
+    (["docker.exe", "run", "mcp/x"], "mcp/x"),
+    # podman, its own options included.
+    (["podman", "run", "-i", "--rm", "--userns", "keep-id", "--pod", "p", "quay.io/x/y:2"], "quay.io/x/y:2"),
+    (["podman", "--connection", "remote", "run", "--secret", "s", "x/y"], "x/y"),
+    # Not a run, or no image: none.
+    (["docker", "exec", "-i", "c", "mcp-server"], None),
+    (["docker", "compose", "run", "mcp"], None),
+    (["docker", "container", "exec", "c", "x"], None),
+    (["docker", "start", "-ai", "mcp"], None),
+    (["docker", "run", "-i", "--rm"], None),
+    (["docker", "run", "-e"], None),
+    (["podman", "run", "--rootfs", "/srv/root", "/bin/server"], None),
+    (["podman", "run", "--rootfs=/srv/root", "/bin/server"], None),
+    (["nerdctl", "run", "mcp/x"], None),
+    (["sh", "-c", "docker run mcp/x"], None),
+    (["npx", "-y", "pkg"], None),
+    ([], None),
+])
+def test_run_image_reads_the_image_by_position(argv: list[str], image: str | None) -> None:
+    assert run_image(argv) == image
+
+
+def test_an_unknown_option_takes_no_value_so_its_value_reads_as_the_image() -> None:
+    """The limitation the rule states: the option tables decide what takes a value."""
+    assert run_image(["docker", "run", "--some-new-option", "v", "mcp/x"]) == "v"
+
+
+@pytest.mark.parametrize(("image", "problem"), [
+    ("mcp/github", "no tag or digest, so `latest`"),
+    ("mcp/github:latest", "floating tag `latest`"),
+    ("mcp/github:1.4.0", "tag `1.4.0` without a sha256 digest"),
+    ("localhost:5000/mcp/github", "no tag or digest, so `latest`"),   # a registry port is no tag
+    ("localhost:5000/mcp/github:2", "tag `2` without a sha256 digest"),
+    ("mcp/github@sha256:abc", None),                         # no runner accepts it, so nothing starts
+    ("ghcr.io/x/y@__IMAGE_DIGEST__", None),                  # a template's placeholder
+    ("mcp/github@sha512:" + "a" * 128, "digest `sha512:" + "a" * 121 + "` is not a sha256 digest"),
+    (f"mcp/github@{DIGEST}", None),
+    (f"mcp/github:1.4.0@{DIGEST}", None),
+    (f"localhost:5000/mcp/github@{DIGEST.upper().replace('SHA256', 'sha256')}", None),
+    # No image this can read.
+    ("${input:image}", None),
+    ("$IMAGE", None),
+    ("ghcr.io/x/${TAG}", None),
+    ("-", None),
+])
+def test_image_pin_problem(image: str, problem: str | None) -> None:
+    assert image_pin_problem(image) == problem
+
+
+@pytest.mark.parametrize(("token", "parts"), [
+    ("mcp/github", ("mcp/github", None, None)),
+    ("mcp/github:1.4.0@" + DIGEST, ("mcp/github", "1.4.0", DIGEST)),
+    ("host:5000/a/b", ("host:5000/a/b", None, None)),
+    ("a/b@", ("a/b", None, "")),
+    ("--rm", None),
+    ("two words", None),
+])
+def test_image_reference(token: str, parts: tuple[str, str | None, str | None] | None) -> None:
+    ref = image_reference(token)
+    assert (None if ref is None else (ref.name, ref.tag, ref.digest)) == parts

@@ -12,8 +12,8 @@
   "grade_distribution": {
     "A": 788,
     "B": 1280,
-    "C": 96,
-    "D": 52,
+    "C": 95,
+    "D": 53,
     "F": 87
   },
   "configs_with_critical": 1185,
@@ -23,7 +23,7 @@
   "severity_totals": {
     "critical": 1293,
     "high": 208,
-    "medium": 4935,
+    "medium": 4954,
     "low": 650
   },
   "transport_distribution": {
@@ -42,8 +42,8 @@
       "pct": 18.4
     },
     "AAK-SUPPLY": {
-      "configs": 284,
-      "pct": 12.3
+      "configs": 296,
+      "pct": 12.9
     },
     "AAK-TRANSPORT": {
       "configs": 53,
@@ -76,8 +76,8 @@
       "pct": 99.9
     },
     "supply-chain": {
-      "configs": 288,
-      "pct": 12.5
+      "configs": 300,
+      "pct": 13.0
     },
     "transport-security": {
       "configs": 53,
@@ -105,13 +105,13 @@
       "configs": 1595,
       "pct": 69.3
     },
+    "MCP04:2025": {
+      "configs": 465,
+      "pct": 20.2
+    },
     "MCP01:2025": {
       "configs": 455,
       "pct": 19.8
-    },
-    "MCP04:2025": {
-      "configs": 453,
-      "pct": 19.7
     },
     "MCP05:2025": {
       "configs": 213,
@@ -192,8 +192,8 @@
       "rule_id": "AAK-SUPPLY-001",
       "title": "MCP server package not pinned to exact version",
       "severity": "medium",
-      "configs": 284,
-      "config_pct": 12.3
+      "configs": 296,
+      "config_pct": 12.9
     },
     {
       "rule_id": "AAK-MCP-006",
@@ -256,8 +256,8 @@
       "pct": 18.4
     },
     "AAK-SUPPLY-001": {
-      "configs": 284,
-      "pct": 12.3
+      "configs": 296,
+      "pct": 12.9
     },
     "AAK-MCP-006": {
       "configs": 179,

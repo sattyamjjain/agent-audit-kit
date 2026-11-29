@@ -1192,6 +1192,22 @@ _PINS: tuple[_ImagePin, ...] = (
         (0, 9, 0), "from 0.7.1 below 0.9.0", "Fixed in v0.9.0.",
         ("CVE-2026-130178", "CVE-2026-133448"), introduced=(0, 7, 1),
     ),
+    # --- 2026-11-29 ---
+    # SiYuan: CVE-2026-137469, the AI agent chat panel renders the final and the saved
+    # assistant reply into innerHTML with a Lute engine whose sanitiser is off, so markup a
+    # model reply carries (planted through what the agent reads, or a configured endpoint)
+    # keeps its event handlers. `app/src/layout/dock/agent/AgentChat.ts` is absent at
+    # v3.7.0-beta.1 and ships in v3.7.0-rc.1, building its engine with no `sanitize`; v3.8.10
+    # still does; 916824d3 (2026-11-11) passes `sanitize: true` and runs every rendered
+    # reply through DOMPurify, in v3.8.11-alpha.2 and later. v3.8.11-alpha.1 was pushed before the fix and reads as 3.8.11, so it goes
+    # unreported. Docker Hub has no v3.7.0 beta or dev image; `latest` was the v3.8.12
+    # digest on 2026-11-29. The panel is SiYuan's own agent, not its MCP server, so the rule
+    # carries no MCP id; a different flaw from the three SiYuan rows above.
+    _ImagePin(
+        "AAK-SIYUAN-CVE-2026-137469-001", "SiYuan", "b3log/siyuan",
+        (3, 8, 11), "from 3.7.0 below 3.8.11", "Fixed in 3.8.11.",
+        ("CVE-2026-137469",), introduced=(3, 7, 0),
+    ),
 )
 
 _MAX_FILE_BYTES = 2_000_000

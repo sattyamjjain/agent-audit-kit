@@ -1526,6 +1526,34 @@
       "title": "CrewAI sandbox fallback without Docker liveness check"
     },
     {
+      "adversa_references": [
+        "ADV-SUPPLY-04"
+      ],
+      "aicm_references": [
+        "IAM-01",
+        "STA-08"
+      ],
+      "auto_fixable": false,
+      "category": "supply-chain",
+      "cve_references": [
+        "CVE-2026-137681"
+      ],
+      "description": "DB-GPT (eosphoros-ai/DB-GPT), a data agent platform, ships its web app and agentic data API as `dbgpt-app` on PyPI and as the Docker Hub images `eosphorosai/dbgpt-openai` and `eosphorosai/dbgpt`. Its react agent took a datasource name from a chat request's `ext_info.database_name` and loaded it with `ConnectorManager.get_connector` without checking who owned it, then gave the agent its schema and a `sql_query` tool, so one user's chat listed and queried another user's private datasource (CVE-2026-137681, CVSS 3.1 5.3, CWE-285, DB-GPT issue #3335). The CNA names DB-GPT by CPE and lists 0.8.0, 0.8.1 and 0.8.2. Read in the wheels and at the release tags: `dbgpt_app/openapi/api_v1/agentic_data_api.py` is absent at v0.7.5; 0.8.0rc1, the first `dbgpt-app` on PyPI, 0.8.0 and 0.8.2 call `get_connector(database_name)` unchecked; v0.8.3 (61a0460e) first asks `_require_database_access`, which refuses a datasource another user owns. The issue's reporter adds that DB-GPT's own `dbgpt` metadata datasource, which has no owner, still passes that check; the record does not cover it.",
+      "incident_references": [],
+      "limitations": "Reports `dbgpt-app` below 0.8.3: a requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry at the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or claude_desktop_config.json, a range that admits an affected version included. PyPI had no 0.8.3 on 2026-11-29 (its newest `dbgpt-app` was 0.8.2), so a reference that states no version is reported too. Every `dbgpt-app` release on PyPI is 0.8.0rc1 or later, so the rule needs no lower bound. The `dbgpt` core package holds no `dbgpt_app` and is not read. It reads the version, not whether more than one user shares the deployment. The images are not this rule's: they are AAK-KNOWN-VULN-002's launch row for eosphoros-ai/DB-GPT, read only once `aak update` has cached the record, which matches `eosphorosai/dbgpt-openai` and `eosphorosai/dbgpt` in the `docker`, `podman` or `nerdctl run` arguments of an MCP config, a compose file, a Kubernetes manifest, Helm values or a Dockerfile, reports a tag the record lists (v0.8.0, v0.8.1, v0.8.2) at MEDIUM, and a tag of `latest`, none or the two-part `v0.8` as a launch whose release it cannot read, although `latest` was the v0.8.3 image on 2026-11-29. The name is not on npm. A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
+      "owasp_agentic_references": [
+        "ASI03",
+        "ASI04"
+      ],
+      "owasp_ast_references": [],
+      "owasp_mcp_references": [],
+      "remediation": "Run DB-GPT 0.8.3 or later: the v0.8.3 images, or the v0.8.3 tag, since PyPI had no `dbgpt-app` 0.8.3 on 2026-11-29. Until then give each user's datasources their own deployment, and do not register a datasource that other users of the same instance must not read.",
+      "rule_id": "AAK-DBGPT-CVE-2026-137681-001",
+      "sarif_name": "DbGptReactAgentDatasourceOwnership",
+      "severity": "medium",
+      "title": "DB-GPT (dbgpt-app) below 0.8.3: the react agent opens a datasource another user owns when its name is in database_name"
+    },
+    {
       "adversa_references": [],
       "aicm_references": [
         "AIS-07"
@@ -2253,9 +2281,9 @@
       "auto_fixable": false,
       "category": "hook-injection",
       "cve_references": [],
-      "description": "Claude Code blocks a tool call only on exit code 2 from a PreToolUse command hook. Any other failure (a crash, a missing interpreter, `exit 1`) is a non-blocking error and the call goes ahead. A Python hook with an uncaught exception exits 1, a shell hook under `set -e` exits with the failing command's code, a Node hook that throws exits 1, and a command line ending in `|| true` hides every failure. So a gate that can refuse and can also fail opens when it fails, and the input that breaks it can come from the model. The rule also fires on settings that lean on `permissions.ask` with bypass mode still available (`defaultMode: bypassPermissions`, or a documented `--dangerously-skip-permissions` launch): the docs say an ask rule holds in every mode, and an open Claude Code report (issue 95741) measures it not prompting under bypass on 2.1.283 and 2.1.301. A hook that wraps its body and exits 2 or denies on any error, `|| exit 2` on the command line, `onFailure` set to block on the handler, and `disableBypassPermissionsMode` set to disable do not fire.",
+      "description": "Claude Code blocks a tool call only on exit code 2 from a PreToolUse command hook. Any other failure (a crash, a missing interpreter, `exit 1`) is a non-blocking error and the call goes ahead. A Python hook with an uncaught exception exits 1, a shell hook under `set -e` exits with the failing command's code, a Node hook that throws exits 1, and a command line ending in `|| true` hides every failure. So a gate that can refuse and can also fail opens when it fails, and the input that breaks it can come from the model. A hook whose script is not in the project cannot start, and the hooks reference counts that as a non-blocking error too, so every call goes ahead while the file is missing. The rule also fires on settings that lean on `permissions.ask` with bypass mode still available (`defaultMode: bypassPermissions`, or a documented `--dangerously-skip-permissions` launch): the docs say an ask rule holds in every mode, and an open Claude Code report (issue 95741) measures it not prompting under bypass on 2.1.283 and 2.1.301. A hook that wraps its body and exits 2 or denies on any error, `|| exit 2` on the command line, `onFailure` set to block on the handler, and `disableBypassPermissionsMode` set to disable do not fire.",
       "incident_references": [],
-      "limitations": "Reads PreToolUse command hooks in `.claude/settings.json`, `.claude/settings.local.json`, a plugin's `hooks/hooks.json` and a skill's frontmatter, and the script a command line names when it is a .py, .sh, .bash, .zsh, .js, .mjs, .cjs or .ts file inside the project. An inline command (`jq ... | grep ...`), `bash -c '...'`, a PowerShell script, a path outside the project or built by a command, an http or prompt handler, another event and the user's own settings are not read. A script counts as a gate when it can refuse: it exits 2, or says deny, block or ask beside a decision. So a script whose refusal is made in a module it imports, or whose exit code is held in a name, is no gate here and does not fire, and a script that only allows or logs does not either. A shell script fires on `set -e` with no trap on ERR or EXIT that exits 2, and on `exit 1`; one without `set -e` that runs on past a failed `jq` with an empty variable fails open as well and does not fire. An import above the wrapping try is not counted. An exit within two lines of a usage message is read as a path a hook never takes. The rule over-reports in three ways it cannot tell apart: a script that guards every command by hand, one that fails open on purpose or enforces a preference rather than a policy, and one that prints a deny and then exits 1, which blocks. Node scripts are read for tokens, not parsed, so a comment or a string counts. The ask arm reads the two settings files, and a launch on a line naming claude in README.md, CONTRIBUTING.md, CLAUDE.md, AGENTS.md, Makefile, justfile or package.json, skipping a line that says never, avoid or do not; `disableBypassPermissionsMode` in managed or user settings is not seen. A source file over 512 KB is not read.",
+      "limitations": "Reads PreToolUse command hooks in `.claude/settings.json`, `.claude/settings.local.json`, a plugin's `hooks/hooks.json` and a skill's frontmatter, and the script a command line names when it is a .py, .sh, .bash, .zsh, .js, .mjs, .cjs or .ts file inside the project. An inline command (`jq ... | grep ...`), `bash -c '...'`, a PowerShell script, a path outside the project or built by a command, an http or prompt handler, another event and the user's own settings are not read. A script counts as a gate when it can refuse: it exits 2, or says deny, block or ask beside a decision. So a script whose refusal is made in a module it imports, or whose exit code is held in a name, is no gate here and does not fire, and a script that only allows or logs does not either. A shell script fires on `set -e` with no trap on ERR or EXIT that exits 2, and on `exit 1`; one without `set -e` that runs on past a failed `jq` with an empty variable fails open as well and does not fire. An import above the wrapping try is not counted. An exit within two lines of a usage message is read as a path a hook never takes. The rule over-reports in three ways it cannot tell apart: a script that guards every command by hand, one that fails open on purpose or enforces a preference rather than a policy, and one that prints a deny and then exits 1, which blocks. Node scripts are read for tokens, not parsed, so a comment or a string counts. A script that is not there fires (the hooks reference, \"Other exit codes\": \"a hook that can't start is a non-blocking error too\") when it is the first script the command line names and is written as a relative path or under `$CLAUDE_PROJECT_DIR` in a settings file, or under the plugin's `${CLAUDE_PLUGIN_ROOT}` or the skill's `${CLAUDE_SKILL_DIR}`, unless the handler sets `onFailure` to block or ends `|| exit 2`; whether it would have been a gate is not known, so a missing logger fires too. `onFailure` set to block stands a script's and a missing script's finding down whatever version runs the hook, though the hooks reference (\"Block the action when a hook fails\") says of it \"Requires Claude Code v2.1.295 or later.\", so on an older version such a handler still lets the call through when the hook fails. A relative path in a plugin or skill (it runs in whichever project uses them), a path outside the project (absolute elsewhere, `~`, `../`), a command that changes directory first (`cd hooks && node g.js`) and a script under a directory the scan skips (`node_modules/`, `dist/`, `build/`), installed or built later, are not judged missing. On Windows without Git Bash a shell-form hook that cannot start may block instead; that is not read. The ask arm reads the two settings files, and a launch on a line naming claude in README.md, CONTRIBUTING.md, CLAUDE.md, AGENTS.md, Makefile, justfile or package.json, skipping a line that says never, avoid or do not; `disableBypassPermissionsMode` in managed or user settings is not seen. A source file over 512 KB is not read.",
       "owasp_agentic_references": [
         "ASI02"
       ],
@@ -11043,7 +11071,7 @@
       ],
       "description": "SiYuan (siyuan-note/siyuan), a self-hosted notes app, serves MCP from its own kernel, and the Docker Hub image `b3log/siyuan` is how it runs on a server. Its `skill` MCP tool has an `install` action that takes a URL (an `owner/repo` shorthand, a GitHub URL, a raw SKILL.md URL or a release zip) and downloads it in the kernel. `downloadSkillSource` checks the URL's host once, with `CheckHostSSRF` when the URL is parsed, and `fetchBytes` then downloads through `httpclient.NewBrowserRequest()`, which resolves the name again when it connects and follows redirects without checking them, so a public URL that redirects to a loopback, private or metadata address, or a name that re-resolves to one, reaches internal services from the kernel (CVE-2026-126393, CVSS 3.1 6.1, CWE-918, GHSA-6pg3-pqxw-jm82). The advisory notes that `install` is declared a local write, so an agent steered by injected text needs a confirmation or a pre-approved setting. Checked in the source: `kernel/mcp/tools/skill.go` with `install` and `kernel/util/skill.go` with that `fetchBytes` ship in v3.7.0-rc.1 (`kernel/mcp` is absent through v3.6.5) and are unchanged in that respect through v3.8.9; 3e1b977e (\"Route skill downloads through the SSRF-safe client\", 2026-10-29) downloads through `ssrfSafeClient`, which dials only the checked address, and checks every redirect, in v3.8.10 and not v3.8.9.",
       "incident_references": [],
-      "limitations": "Reads image references only: an `image:` value or any other mention of `b3log/siyuan:TAG` in YAML (compose files, Kubernetes manifests, MCP configs), a Helm values mapping of `repository` and `tag`, Dockerfile and Containerfile `FROM`, and `docker run` arguments in `*mcp*.json` and `claude_desktop_config.json`. Tags from v3.7.0 below v3.8.10 are reported, pre-release tags included (v3.7.0-rc.1 reads as 3.7.0); tags below v3.7.0 predate the MCP `skill` tool and are not. Every v3.8.10 pre-release tag was pushed after the fix, and `latest` was the v3.8.10 image on 2026-11-14, so an untagged reference is not reported. Tags from v3.7.0 below v3.8.7 also fire AAK-MCP-SIYUAN-CVE-2026-116168-001, and tags from v3.8.0 below v3.8.9 AAK-MCP-SIYUAN-CVE-2026-123492-001, different flaws; v3.8.9 fires this rule alone. The rule reads the tag, not whether any MCP client holds a token for the kernel or may install skills without a confirmation, so a container no agent talks to is reported too. A desktop install, or a kernel built from source, states no version AAK reads, and npm's and PyPI's `siyuan` are other projects. `docker.io/b3log/siyuan` and mirrors under another registry are not matched, and commented-out lines are skipped.",
+      "limitations": "Reads image references only: an `image:` value or any other mention of `b3log/siyuan:TAG` in YAML (compose files, Kubernetes manifests, MCP configs), a Helm values mapping of `repository` and `tag`, Dockerfile and Containerfile `FROM`, and `docker run` arguments in `*mcp*.json` and `claude_desktop_config.json`. Tags from v3.7.0 below v3.8.10 are reported, pre-release tags included (v3.7.0-rc.1 reads as 3.7.0); tags below v3.7.0 predate the MCP `skill` tool and are not. Every v3.8.10 pre-release tag was pushed after the fix, and `latest` was the v3.8.10 image on 2026-11-14, so an untagged reference is not reported. Tags from v3.7.0 below v3.8.7 also fire AAK-MCP-SIYUAN-CVE-2026-116168-001, and tags from v3.8.0 below v3.8.9 AAK-MCP-SIYUAN-CVE-2026-123492-001, and every tag in its range AAK-SIYUAN-CVE-2026-137469-001 (the AI agent chat panel, from v3.7.0 below v3.8.11), different flaws; v3.8.9 fires this rule and that one alone. The rule reads the tag, not whether any MCP client holds a token for the kernel or may install skills without a confirmation, so a container no agent talks to is reported too. A desktop install, or a kernel built from source, states no version AAK reads, and npm's and PyPI's `siyuan` are other projects. `docker.io/b3log/siyuan` and mirrors under another registry are not matched, and commented-out lines are skipped.",
       "owasp_agentic_references": [
         "ASI02",
         "ASI04"
@@ -13621,6 +13649,63 @@
     },
     {
       "adversa_references": [
+        "ADV-SUPPLY-04"
+      ],
+      "aicm_references": [
+        "IVS-04",
+        "STA-08"
+      ],
+      "auto_fixable": false,
+      "category": "supply-chain",
+      "cve_references": [
+        "CVE-2026-136638"
+      ],
+      "description": "Pydantic AI Harness (`pydantic-ai-harness`) gives an agent a Chromium browser through its `PlaywrightBrowser` capability, with an egress policy (`allowed_domains`, `blocked_domains` and a private-address block) that a route guard applies to the requests a page makes. The guard took any URL holding a backslash for one with no host, and it lets hostless script and asset requests through, so a script on a page the agent opens added a backslash to a query string and sent fetch, XHR, sendBeacon, WebSocket and asset requests to private addresses, to hosts outside `allowed_domains` and to hosts in `blocked_domains`; navigation and frames were not affected (CVE-2026-136638, CVSS 3.1 5.9, CWE-436, GHSA-g87v-g79r-whvj). The attacker controls script on a page the agent opens, or content that steers its browser tools. Read in the wheels: 0.23.0 has no `playwright` capability, 0.24.0 and 0.73.0 return no host from `_url_host` for any URL with a backslash in it, and 0.74.0 parses only the part before the query and fragment.",
+      "incident_references": [],
+      "limitations": "Reports `pydantic-ai-harness` from 0.24.0 below 0.74.0 where a version is stated: a requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry at the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or claude_desktop_config.json, reporting a range that admits an affected version. `latest` was 0.77.0 on 2026-11-29, so a reference that states no version is not reported. It reads the version, not whether the project uses `PlaywrightBrowser` or installs the `playwright` extra, so a project that never opens a browser is reported too. Releases from 0.24.0 below 0.70.0 also fire AAK-PYDANTICAI-HARNESS-CVE-2026-133161-001, a different flaw. The name is not on npm. A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
+      "owasp_agentic_references": [
+        "ASI02",
+        "ASI04"
+      ],
+      "owasp_ast_references": [],
+      "owasp_mcp_references": [],
+      "remediation": "Upgrade `pydantic-ai-harness` to 0.74.0 or later and pin it. Until then enforce egress outside the browser, with a firewall or a filtering proxy, and do not rely on the browser's domain lists for untrusted pages.",
+      "rule_id": "AAK-PYDANTICAI-HARNESS-CVE-2026-136638-001",
+      "sarif_name": "PydanticAiHarnessBrowserEgressBackslash",
+      "severity": "medium",
+      "title": "Pydantic AI Harness 0.24.0 to 0.73.0: a backslash in a URL's query takes a page's requests past PlaywrightBrowser's egress policy"
+    },
+    {
+      "adversa_references": [
+        "ADV-SUPPLY-04"
+      ],
+      "aicm_references": [
+        "IAM-01",
+        "IVS-04",
+        "STA-08"
+      ],
+      "auto_fixable": false,
+      "category": "supply-chain",
+      "cve_references": [
+        "CVE-2026-137953"
+      ],
+      "description": "Pydantic Deep (`pydantic-deep` on PyPI, vstorm-co/pydantic-deepagents) is a deep-agent framework on Pydantic AI. From 0.2.18 its wheel also installs DeepResearch, a FastAPI research app (`apps/deepresearch`), whose `main()` ran `uvicorn.run(app, host=\"0.0.0.0\", port=8080)` and whose HTTP routes and `/ws/chat` WebSocket asked for no credential, so anyone who reached the port listed sessions, read their event logs and workspace files, drove the research agent and deleted sessions (CVE-2026-137953, CVSS 3.1 8.6, CWE-306, GHSA-26gv-pq4g-6m85). Read in the wheels: 0.2.17 does not ship the app (its sdist keeps it in `deepresearch/`, outside the wheel); 0.2.18 and 0.3.50, the last release before the fix, ship it unguarded; 0.4.0 binds 127.0.0.1 unless `DEEPRESEARCH_HOST` says otherwise and puts every route behind `OperatorAccess`, an HTTP Basic check that refuses to start without `DEEPRESEARCH_PASSWORD`.",
+      "incident_references": [],
+      "limitations": "Reports `pydantic-deep` from 0.2.18 below 0.4.0 where a version is stated: a requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry at the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or claude_desktop_config.json, reporting a range that admits an affected version. `latest` was 0.4.2 on 2026-11-29, so a reference that states no version is not reported. It reads the version, not whether DeepResearch runs: the wheel installs the app's code, but its README starts it from a checkout (`uv run deepresearch`) or the Dockerfile beside it, so a project that uses pydantic-deep only as a library is reported too. DeepResearch's own `deepresearch` package, which takes pydantic-deep from the checkout by path, states no version, so it is not reported. The name is not on npm. A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
+      "owasp_agentic_references": [
+        "ASI03",
+        "ASI04"
+      ],
+      "owasp_ast_references": [],
+      "owasp_mcp_references": [],
+      "remediation": "Upgrade `pydantic-deep` to 0.4.0 or later and pin it, and set `DEEPRESEARCH_PASSWORD` before starting DeepResearch. Until then do not run DeepResearch where another host can reach port 8080.",
+      "rule_id": "AAK-PYDANTICDEEP-CVE-2026-137953-001",
+      "sarif_name": "PydanticDeepDeepResearchNoAuth",
+      "severity": "high",
+      "title": "Pydantic Deep from 0.2.18 below 0.4.0: the bundled DeepResearch app serves its sessions, files and agent on every interface with no authentication"
+    },
+    {
+      "adversa_references": [
         "ADV-AGENCY-01"
       ],
       "aicm_references": [
@@ -14295,6 +14380,34 @@
       "sarif_name": "ShellQuotedInterpolation",
       "severity": "high",
       "title": "Tool argument interpolated into a shell command, quoting notwithstanding"
+    },
+    {
+      "adversa_references": [
+        "ADV-SUPPLY-04"
+      ],
+      "aicm_references": [
+        "AIS-07",
+        "STA-08"
+      ],
+      "auto_fixable": false,
+      "category": "supply-chain",
+      "cve_references": [
+        "CVE-2026-137469"
+      ],
+      "description": "SiYuan (siyuan-note/siyuan), a self-hosted notes app whose server deployment is the Docker Hub image `b3log/siyuan`, has an AI agent chat panel. The panel built its Markdown engine with sanitising off and assigned the rendered final reply, and every saved reply a session reloads, to `innerHTML`, so raw HTML in a model's reply kept its event handlers, although at v3.8.10 the streaming preview of the same text was sanitised. Whoever can steer a reply, through text the agent reads or a model endpoint the user configured, runs script in the SiYuan window, and in the desktop app in local-kernel mode, which has Node.js integration and no Content-Security-Policy, OS commands with the user's privileges (CVE-2026-137469, CVSS 3.1 7.5, CWE-79, GHSA-3rvg-qxwg-f3c6). Checked in the source: `app/src/layout/dock/agent/AgentChat.ts` is absent at v3.7.0-beta.1 and ships in v3.7.0-rc.1 with an engine built without `sanitize`, unchanged in that respect through v3.8.10; 916824d3 (\"Sanitize agent chat replies before rendering as HTML\", 2026-11-11) turns sanitising on and runs every rendered reply through DOMPurify, in v3.8.11-alpha.2 and v3.8.11 and not v3.8.10.",
+      "incident_references": [],
+      "limitations": "Reads image references only: an `image:` value or any other mention of `b3log/siyuan:TAG` in YAML (compose files, Kubernetes manifests, MCP configs), a Helm values mapping of `repository` and `tag`, Dockerfile and Containerfile `FROM`, and `docker run` arguments in `*mcp*.json` and `claude_desktop_config.json`. Tags from v3.7.0 below v3.8.11 are reported, pre-release tags included (v3.7.0-rc.1 reads as 3.7.0, and Docker Hub has no earlier v3.7.0 image); tags below v3.7.0 predate the panel and are not. v3.8.11-alpha.1 was pushed before the fix but reads as 3.8.11, so it is not reported; alpha.2 and later carry it. `latest` was the v3.8.12 image on 2026-11-29, so an untagged reference is not reported. Every reported tag also fires at least one of the three AAK-MCP-SIYUAN rules for other flaws, except v3.8.10 and its pre-release tags, which fire this rule alone. The image serves the panel to a browser, which has no Node.js integration; the OS-command step needs the desktop app, whose installs state no version AAK reads, so the most exposed setup is not read at all. The rule reads the tag, not whether the agent is configured. npm's `siyuan`, which the CNA record names, is the plugin API typings on a 1.x line, and PyPI's is a third-party client, so neither is read. `docker.io/b3log/siyuan` and mirrors under another registry are not matched, and commented-out lines are skipped.",
+      "owasp_agentic_references": [
+        "ASI05",
+        "ASI04"
+      ],
+      "owasp_ast_references": [],
+      "owasp_mcp_references": [],
+      "remediation": "Run `b3log/siyuan` v3.8.11 or later, pinned by version, and update the desktop app to 3.8.11 or later. Until then use only model endpoints you trust and keep untrusted documents and web content away from the agent.",
+      "rule_id": "AAK-SIYUAN-CVE-2026-137469-001",
+      "sarif_name": "SiyuanAgentChatReplyUnsanitisedHtml",
+      "severity": "high",
+      "title": "SiYuan image from 3.7.0 below 3.8.11: the AI agent chat panel renders a model's reply as HTML without sanitising it"
     },
     {
       "adversa_references": [],
@@ -15109,9 +15222,9 @@
       "auto_fixable": false,
       "category": "supply-chain",
       "cve_references": [],
-      "description": "MCP server args contain package names without @x.y.z version pinning. Unpinned packages fetch latest at runtime, vulnerable to rug pull attacks.",
+      "description": "MCP server args contain package names without @x.y.z version pinning, or start a container image with `docker run` or `podman run` that is not pinned by a sha256 digest. Unpinned packages fetch latest at runtime, vulnerable to rug pull attacks, and an image tag, `latest` or a version, can be moved to another build the same way.",
       "incident_references": [],
-      "limitations": "Reads the top-level `mcpServers` and `servers` maps of .mcp.json, .cursor/mcp.json, .vscode/mcp.json, .windsurf/mcp.json, .amazonq/mcp.json, .continue/config.json, .roo/mcp.json, .kiro/mcp.json and mcp.json at the project root, comments and trailing commas included as VS Code allows them, for the launchers npx, uvx, bunx and pnpx, and reports each package spec that is not an exact version or a commit, a floating tag (`@latest`) or a range (`@^1.0.0`, `>=1`) included. A launcher outside those four is not read, whether another fetcher (`pnpm dlx some-mcp-server`) or npx behind a shell (`cmd /c npx -y some-mcp-server`), nor is a `docker run` image tagged `latest`. An MCP config over 1 MB is not read.",
+      "limitations": "Reads the top-level `mcpServers` and `servers` maps of .mcp.json, .cursor/mcp.json, .vscode/mcp.json, .windsurf/mcp.json, .amazonq/mcp.json, .continue/config.json, .roo/mcp.json, .kiro/mcp.json and mcp.json at the project root, comments and trailing commas included as VS Code allows them, for the launchers npx, uvx, bunx and pnpx, and reports each package spec that is not an exact version or a commit, a floating tag (`@latest`) or a range (`@^1.0.0`, `>=1`) included. A launcher outside those four is not read, whether another fetcher (`pnpm dlx some-mcp-server`) or npx behind a shell (`cmd /c npx -y some-mcp-server`). A server whose command is `docker` or `podman` (by file name, so `/usr/local/bin/docker` too) running `run` or `container run` has its image read: the first argument after `run` that is no option and no option's value, with docker's and podman's options that take one skipped (`-e X`, `-v a:b`, `--name n`, `--env-file f`, `--opt=value`, a short cluster such as `-it`). It is reported unless it ends `@sha256:` and 64 hex digits, a tag before that allowed, so no tag, `latest` and a version tag (`mcp/github:1.4.0`) are all reported. An option missing from that table is read as a flag, so its value is read as the image. An image with a variable in it (`${input:image}`) or a digest no runner accepts (`@__IMAGE_DIGEST__`, a template's placeholder), `docker exec`, `docker compose run`, `podman run --rootfs`, another runner (`nerdctl run`) and a runner behind a shell (`sh -c \"docker run ...\"`) are not read, and neither is the image a compose file or a Dockerfile names. An MCP config over 1 MB is not read.",
       "owasp_agentic_references": [
         "ASI04"
       ],
@@ -15119,7 +15232,7 @@
       "owasp_mcp_references": [
         "MCP04:2025"
       ],
-      "remediation": "Pin to an exact version, for example `npx -y some-mcp-server@1.4.2`. The four npm reference servers (@modelcontextprotocol/server-filesystem, -memory, -everything and -sequential-thinking) left their date-based releases for semantic versioning in October 2026, so pin a SemVer release of them, never a 2025.x or 2026.x one. A launcher pin fixes only the top-level package; a lockfile install or an image digest fixes the whole tree. The launch arguments are part of what was reviewed too: mongodb-mcp-server serves different tools with and without `--readOnly`.",
+      "remediation": "Pin to an exact version, for example `npx -y some-mcp-server@1.4.2`. Pin an image by digest, `mcp/github@sha256:<64 hex>`, with the tag before it if you want it shown (`mcp/github:1.4.0@sha256:<64 hex>`); after a pull, `docker inspect --format '{{index .RepoDigests 0}}' <image>` prints the digest. The four npm reference servers (@modelcontextprotocol/server-filesystem, -memory, -everything and -sequential-thinking) left their date-based releases for semantic versioning in October 2026, so pin a SemVer release of them, never a 2025.x or 2026.x one. A launcher pin fixes only the top-level package; a lockfile install or an image digest fixes the whole tree. The launch arguments are part of what was reviewed too: mongodb-mcp-server serves different tools with and without `--readOnly`.",
       "rule_id": "AAK-SUPPLY-001",
       "sarif_name": "McpPackageNotPinned",
       "severity": "medium",
@@ -15806,9 +15919,9 @@
       "auto_fixable": false,
       "category": "trust-boundary",
       "cve_references": [],
-      "description": "Permission allow patterns use wildcards (*, **) or broad tool names. This bypasses the permission system, allowing unchecked tool execution.",
+      "description": "Permission allow patterns use wildcards (*, **) or a bare tool name. Claude Code reads a tool name without parentheses (`Bash`, `WebFetch`, `PowerShell`) as every use of that tool, and an MCP server name with no tool part (`mcp__github`) or with `__*` after it (`mcp__github__*`) as every tool of that server. This bypasses the permission system, allowing unchecked tool execution.",
       "incident_references": [],
-      "limitations": "Matches only the exact strings `*` (or any run of asterisks), `mcp__*`, `Bash(*)`, `Edit(**)`, `Read(**)` and `Write(**)` in `permissions.allow`. A bare tool name (`Bash`) or a prefix grant (`Bash(sudo:*)`) is not matched.",
+      "limitations": "Matches only these exact strings in `permissions.allow`: `*` (or any run of asterisks), `mcp__*`, `Bash(*)`, `PowerShell(*)`, `Edit(**)`, `Read(**)` and `Write(**)`; the bare tool names `Bash`, `PowerShell`, `Edit`, `Write`, `Read` and `WebFetch`; and an MCP server name, `mcp__` and a name of letters, digits, `-` and single underscores, alone or followed by `__*` (`mcp__github`, `mcp__github__*`). Claude Code's permissions page reads the bare names, `PowerShell(*)` and the server forms as every use: \"To match all uses of a tool, use only the tool name without parentheses\", \"a bare `PowerShell` or `PowerShell(*)` matches every command\", and \"To match every tool from an MCP server, write `mcp__<server>__*`\". A grant of one command or one tool (`Bash(npm test)`, `mcp__github__get_issue`) is not matched, and neither is a prefix grant (`Bash(sudo:*)`, `mcp__github__get_*`) or the bare name of another tool (`WebSearch`), though the bare-name rule quoted above makes that every use too. `*` and `mcp__*` are reported although the same page says an unanchored allow glob \"is skipped and doesn't auto-approve anything\". Names are compared as written, so `bash` is not `Bash`.",
       "owasp_agentic_references": [
         "ASI02"
       ],

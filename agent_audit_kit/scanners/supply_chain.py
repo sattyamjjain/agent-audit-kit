@@ -27,12 +27,14 @@ from agent_audit_kit.scanners._launchers import (
     _shell_split,
     _shell_syntax,
     basename,
+    image_pin_problem,
     invocation,
     invocation_packages,
     launch_evidence,
     launched_packages,
     npm_spec,
     pin_problem,
+    run_image,
     shell_tokens,
     starts_with_launcher,
 )
@@ -246,8 +248,29 @@ def table_release(evidence: str) -> tuple[str, str] | None:
     return (match.group(1), match.group(2)) if match else None
 
 
+def _unpinned_image(rel_path: str, server_name: str, argv: list[str]) -> tuple[Finding, str] | None:
+    """AAK-SUPPLY-001 on the image a `docker run` or `podman run` server starts,
+    with the image as written to place it, or None when it is pinned by a sha256
+    digest or the command starts no image.
+
+    The image is read by position, with the runner's options and their values
+    skipped (`_launchers.run_image`), and judged as `pin_problem` judges a
+    package: a tag, `latest` included, can be pointed at another build, so only
+    `@sha256:<64 hex>` pins one. Through 0.6.36 a server that ran
+    `mcp/github:latest` reported nothing here while `npx -y pkg@latest` did.
+    The evidence is `launch_evidence`'s, the same head the engine's launch
+    stand-downs read; no other rule reports a container launch with that head,
+    so the finding stands alone.
+    """
+    image = run_image(argv)
+    problem = image_pin_problem(image) if image is not None else None
+    if image is None or problem is None:
+        return None
+    return _make_finding("AAK-SUPPLY-001", rel_path, launch_evidence(server_name, image, problem)), image
+
+
 def _scan_mcp_configs_for_supply_chain(project_root: Path) -> list[Finding]:
-    """Check MCP configs for unpinned packages (AAK-SUPPLY-001)."""
+    """Check MCP configs for unpinned packages and images (AAK-SUPPLY-001)."""
     findings: list[Finding] = []
     for mcp_path in (project_root / name for name in _MCP_CONFIGS):
         if not mcp_path.is_file():
@@ -274,7 +297,7 @@ def _scan_mcp_configs_for_supply_chain(project_root: Path) -> list[Finding]:
                 continue
             # A blank command has no first word; indexing one raised.
             argv = command.split()
-            if not argv or argv[0] not in PACKAGE_FETCHERS:
+            if not argv:
                 continue
 
             # Only the package specs are judged: the first positional argument
@@ -285,6 +308,11 @@ def _scan_mcp_configs_for_supply_chain(project_root: Path) -> list[Finding]:
             if isinstance(args, list):
                 argv += [str(a) for a in args
                          if isinstance(a, (str, int, float)) and not isinstance(a, bool)]
+            if argv[0] not in PACKAGE_FETCHERS:
+                image = _unpinned_image(rel_path, server_name, argv)
+                if image is not None:
+                    unplaced.append(image)
+                continue
             for launched in invocation_packages(argv):
                 problem = pin_problem(launched)
                 if problem is not None:

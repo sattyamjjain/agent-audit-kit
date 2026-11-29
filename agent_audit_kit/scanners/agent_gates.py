@@ -5,8 +5,9 @@
   that never ran the check then reads the same as one that ran it and passed.
 * AAK-HOOK-FAILOPEN-001: a Claude Code PreToolUse hook whose script can exit with a code other
   than 2 on an error. Only exit 2 blocks, and any other failure lets the call go ahead, so a gate
-  that crashes opens. The same rule reports settings that lean on `permissions.ask` while bypass
-  mode stays available.
+  that crashes opens. A hook whose script is not in the project cannot start, which is the same
+  non-blocking error, so it fires too unless the handler sets `onFailure` to block. The same rule
+  reports settings that lean on `permissions.ask` while bypass mode stays available.
   Of 152 public repositories with a PreToolUse hook in `.claude/settings.json` (code search,
   2026-11-07), 250 command handlers named 135 scripts this could read, 106 of those can refuse, and
   59 fire: 26 on `set -e`, 13 on an except that lets the call through, 17 on no handler at all
@@ -37,6 +38,7 @@ from ._helpers import (
     find_line_number,
     find_line_numbers,
     hook_command,
+    in_skip_dir,
     iter_hook_handlers,
     iter_mcp_servers,
     kept_dirs,
@@ -592,25 +594,86 @@ def _node_open(text: str) -> tuple[str, int] | None:
 # -- AAK-HOOK-FAILOPEN-001: the handlers ----------------------------------------------------------
 
 
-def _hook_script(
-    project_root: Path, rel_source: str, command: str, resolved: dict[tuple[str, str], Path | None],
-) -> Path | None:
-    """The script file inside the project that a hook's command line runs.
+@dataclass
+class _Resolved:
+    """What each (source, word) of a hook command came to, kept across handlers: thousands of
+    handlers may name one script, and each resolve costs several system calls."""
 
-    `resolved` keeps what each word came to, since thousands of handlers may name one script
-    and each resolve costs several system calls.
+    present: dict[tuple[str, str], Path | None] = field(default_factory=dict)
+    absent: dict[tuple[str, str], tuple[str, str] | None] = field(default_factory=dict)
+
+
+def _hook_script(
+    project_root: Path, rel_source: str, command: str, resolved: _Resolved,
+) -> tuple[Path | None, tuple[str, str] | None]:
+    """The script file inside the project that a hook's command line runs, or, when the first
+    script the line names is nowhere in the project, that script as (path below the root, word
+    as written); see `_absent_script` for which words are judged absent.
     """
-    for word in _shell_words(command):
+    words = _shell_words(command)
+    first = not _CHANGES_DIRECTORY.intersection(words)
+    absent: tuple[str, str] | None = None
+    for word in words:
         var = _ROOT_VAR_RE.match(word)
         tail = word[var.end():] if var else word
-        if Path(tail).suffix.lower() not in _SCRIPT_KINDS or tail.startswith(("/", "~", "$")):
+        if Path(tail).suffix.lower() not in _SCRIPT_KINDS:
+            continue
+        judged, first = first, False
+        if tail.startswith(("/", "~", "$")):
             continue
         key = (rel_source, word)
-        if key not in resolved:
-            resolved[key] = _inside_project(project_root, rel_source, var.group(1) if var else "", tail)
-        if resolved[key] is not None:
-            return resolved[key]
-    return None
+        name = var.group(1) if var else ""
+        if key not in resolved.present:
+            resolved.present[key] = _inside_project(project_root, rel_source, name, tail)
+        if resolved.present[key] is not None:
+            return resolved.present[key], None
+        if judged:
+            if key not in resolved.absent:
+                resolved.absent[key] = _absent_script(project_root, rel_source, name, tail)
+            absent = resolved.absent[key]
+    return None, absent
+
+
+# A command that changes directory first runs its script from somewhere this cannot place.
+_CHANGES_DIRECTORY = frozenset({"cd", "pushd"})
+# Text that is no literal path: a URL, a Windows path (`C:\h\g.py` reaches here as `C:hg.py`
+# once the shell reading drops its backslashes), a glob, a variable, a substitution.
+_NOT_A_PATH_RE = re.compile(r"://|^[A-Za-z]:|[\\$*?\[{`\s]")
+
+
+def _absent_script(project_root: Path, rel_source: str, var: str, tail: str) -> tuple[str, str] | None:
+    """The script a hook names, as (path below the root, word), when nothing is there; else None.
+
+    Judged only where the scan sees what Claude Code will run: in the two settings files, a
+    relative path or one under `$CLAUDE_PROJECT_DIR` (hooks run in the project directory), and in
+    a plugin's `hooks/hooks.json` or a skill's frontmatter, a path under that plugin's or skill's
+    own root variable. A relative path there runs in whatever project the plugin is installed
+    into, so it is not judged; nor is a path outside the project (`../x.sh`), a word that is no
+    literal path, or a script under a directory the scan skips (`node_modules/`, `dist/`), which
+    is installed or built later.
+    """
+    if tail.startswith("-") or _NOT_A_PATH_RE.search(tail):
+        return None
+    source = Path(rel_source)
+    if source.as_posix() in SETTINGS_FILES:
+        base = project_root if var in ("", "CLAUDE_PROJECT_DIR") else None
+    elif var == "CLAUDE_PLUGIN_ROOT" and source.name == "hooks.json":
+        base = project_root / source.parent.parent
+    elif var == "CLAUDE_SKILL_DIR" and source.name == "SKILL.md":
+        base = project_root / source.parent
+    else:
+        base = None
+    if base is None:
+        return None
+    try:
+        candidate = (base / tail).resolve()
+        if not candidate.is_relative_to(project_root) or in_skip_dir(candidate, project_root):
+            return None
+        if candidate.exists():
+            return None
+    except (OSError, ValueError, RuntimeError):
+        return None
+    return candidate.relative_to(project_root).as_posix(), tail
 
 
 def _inside_project(project_root: Path, rel_source: str, var: str, tail: str) -> Path | None:
@@ -667,14 +730,17 @@ def _hook_findings(project_root: Path, scanned: set[str]) -> list[Finding]:
     root = project_root.resolve()
     out: list[Finding] = []
     verdicts: dict[Path, tuple[bool, tuple[str, int] | None]] = {}
-    resolved: dict[tuple[str, str], Path | None] = {}
+    resolved = _Resolved()
     reported: set[str] = set()
     for rel_source, raw, hooks in _hook_sources(project_root, False, scanned):
         swallowed: dict[str, None] = {}
+        absent: dict[str, str] = {}
         for event, handler in iter_hook_handlers(hooks) if hooks else ():
             command = hook_command(handler) if event == "PreToolUse" else ""
-            script = _hook_script(root, rel_source, command, resolved) if command else None
+            script, missing = _hook_script(root, rel_source, command, resolved) if command else (None, None)
             if script is None:
+                if missing is not None and not _closed_by_handler(handler, command):
+                    absent.setdefault(*missing)
                 continue
             rel = script.relative_to(root).as_posix()
             if script not in verdicts:
@@ -693,7 +759,26 @@ def _hook_findings(project_root: Path, scanned: set[str]) -> list[Finding]:
                     verdict[1],
                 ))
         out.extend(_swallowed_findings(rel_source, raw, list(swallowed)))
+        out.extend(_absent_findings(rel_source, raw, absent))
     return out
+
+
+def _absent_findings(rel_source: str, raw: str, absent: dict[str, str]) -> list[Finding]:
+    """One finding per script the source names that is not there, each placed on the line of
+    the word that named it, all found in one pass. A hook that cannot start is a non-blocking
+    error: the hooks reference ("Other exit codes") says "a hook that can't start is a
+    non-blocking error too" unless its failure blocks the action, which `"onFailure": "block"`
+    does from Claude Code v2.1.295 ("Block the action when a hook fails"; `_closed_by_handler`,
+    which `|| exit 2` also satisfies)."""
+    lines = find_line_numbers(raw, list(absent.values()))
+    return [
+        make_finding(
+            RULE_HOOK, rel_source,
+            f"hook script {rel} not found: the call runs when the hook cannot start",
+            lines.get(word),
+        )
+        for rel, word in absent.items()
+    ]
 
 
 def _closed_by_handler(handler: dict[str, Any], command: str) -> bool:

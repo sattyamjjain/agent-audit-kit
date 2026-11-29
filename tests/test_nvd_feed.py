@@ -772,7 +772,9 @@ def test_the_launch_rows_name_what_each_repository_says_to_run() -> None:
     declares github.com/gojue/moling; TAKO's docker-compose.yml runs
     fctrid/ai-agent-for-okta, and neither README names anything else. WhoDB's CLI README
     runs `whodb mcp serve` (once `whodb-cli`, still an alias) and pulls
-    `clidey/whodb-cli` (tests/test_cve_batch_2026_11_28.py)."""
+    `clidey/whodb-cli` (tests/test_cve_batch_2026_11_28.py). DB-GPT's compose file and docker guide
+    run `eosphorosai/dbgpt-openai` and `eosphorosai/dbgpt`, and AgentDock's README and compose file
+    `ghcr.io/uvwt/agentdock` and `agentdockio/agentdock` (tests/test_cve_batch_2026_11_29.py)."""
     assert nvd_feed.load_launch_map() == (
         nvd_feed.LaunchRow("gojue", "moling", "github.com/gojue/moling", ("moling",), ("github.com/gojue/moling",),
                            (), "2026-10-31"),
@@ -780,6 +782,10 @@ def test_the_launch_rows_name_what_each_repository_says_to_run() -> None:
                            ("fctrid/ai-agent-for-okta",), "2026-10-31"),
         nvd_feed.LaunchRow("clidey", "whodb", "github.com/clidey/whodb", ("whodb", "whodb-cli"), (),
                            ("clidey/whodb-cli",), "2026-11-28"),
+        nvd_feed.LaunchRow("eosphoros-ai", "DB-GPT", "github.com/eosphoros-ai/db-gpt", (), (),
+                           ("eosphorosai/dbgpt-openai", "eosphorosai/dbgpt"), "2026-11-29"),
+        nvd_feed.LaunchRow("uvwt", "agentdock", "github.com/uvwt/agentdock", (), (),
+                           ("ghcr.io/uvwt/agentdock", "agentdockio/agentdock"), "2026-11-29"),
     )
 
 

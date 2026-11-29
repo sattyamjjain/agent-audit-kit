@@ -1,8 +1,9 @@
 {
   "permissions": {
     "allow": [
-      "Bash",
-      "Bash(sudo:*)"
+      "Bash(sudo:*)",
+      "mcp__github__get_*",
+      "WebSearch"
     ],
     "deny": [
       "Read(.env)"

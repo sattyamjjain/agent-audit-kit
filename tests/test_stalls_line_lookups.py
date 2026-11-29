@@ -409,6 +409,12 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "gates-shell-traps": (agent_gates.scan, lambda k: _hook_script("g.sh", "exit 2\nset -e\n" + "trap on_error ERR\nexit 0\n" * k), 3_000, False),
     "gates-node-tokens": (agent_gates.scan, lambda k: _hook_script("g.mjs", "process.exit(2);\n" + "try { x(); } catch { y(); }\n" * k), 1_500, False),
     "gates-node-usage-exits": (agent_gates.scan, lambda k: _hook_script("g.mjs", "process.exit(2);\n" + "// usage\nprocess.exit(1);\n" * k), 1_500, False),
+    # Missing hook scripts, before they were released: each is looked for once however many
+    # handlers name it, and every finding's line comes from one pass over the settings file.
+    "gates-missing-scripts": (agent_gates.scan, lambda k: {".claude/settings.json": _js({"hooks": {"PreToolUse": [
+        {"hooks": [{"type": "command", "command": f"node bin/guard_number_{i}.js"} for i in range(k)]}]}})}, 500, True),
+    "gates-one-missing-script": (agent_gates.scan, lambda k: {".claude/settings.json": json.dumps({"hooks": {"PreToolUse": [
+        {"hooks": [{"type": "command", "command": "node bin/guard.js"}] * k}]}})}, 1_000, False),
     "gates-python-handlers": (agent_gates.scan, lambda k: _hook_script("g.py", "import sys\n" + "".join(
         f"def f{i}():\n    sys.exit(2)\n" for i in range(k)) + "try:\n    f0()\nexcept Exception:\n    f0()\n" * k), 700, False),
     "gates-one-agent-many-servers": (agent_gates.scan, lambda k: {
@@ -513,6 +519,12 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "publish-gate-stages": (gha_hardening.scan, lambda k: _gha_run('"' + "npm ci|" * k + 'true"'), 5_000, False),
     # Row 4: one per launched package: 4,000 servers took 3.2 s.
     "npx-servers": (supply_chain.scan, _npx_servers, 800, True),
+    # AAK-SUPPLY-001 on container images, before it was released: one pass over each server's
+    # arguments, and every image's line from one pass over the file.
+    "docker-servers": (supply_chain.scan, lambda k: {".mcp.json": _js({"mcpServers": {f"s{i}": {
+        "command": "docker", "args": ["run", "-i", "--rm", "-e", "TOKEN", f"mcp/image_{i}:latest"]} for i in range(k)}})}, 500, True),
+    "docker-options": (supply_chain.scan, lambda k: {".mcp.json": json.dumps({"mcpServers": {"s": {
+        "command": "docker", "args": ["run"] + ["-e", "X", "-it"] * k + ["mcp/image:latest"]}}})}, 5_000, False),
     # Row 5: the UPI pattern read a dotted run from every word boundary: 60 KB took 14 s.
     "dotted-run": (india_pii.scan, lambda k: {"server.py": "import x\na" + ".b" * k + "\n"}, 2_000, False),
     # Row 6: the source of every function cut by splitting the whole file.
@@ -560,6 +572,11 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
         for i in range(k))}, 800, True),
     "base-url-variables": (trust_boundary.scan, lambda k: {".claude/settings.json": _js(
         {"env": {f"P{i}_BASE_URL": "https://x.example" for i in range(k)}})}, 1_000, True),
+    # AAK-TRUST-003's bare server grants, before they were released: every grant's line comes
+    # from one pass over the file, not a search of it per distinct `mcp__<server>`.
+    "trust-bare-server-allows": (trust_boundary.scan, lambda k: {".claude/settings.json": _js(
+        {"hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": [{"type": "command", "command": "true"}]}]},
+         "permissions": {"allow": [f"mcp__server_number_{i}" for i in range(k)] + ["Bash"]}})}, 2_500, True),
     "typosquat-lockfile": (supply_chain.scan, _typosquats, 1_000, True),
     "card-tools": (mcp_server_card.scan, _card_tools, 500, True),
     "oauth-clients": (oauth_surface.scan, _client_ids, 1_000, True),

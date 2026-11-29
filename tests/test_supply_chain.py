@@ -1616,3 +1616,86 @@ def test_an_older_pin_reads_a_tag_only_after_a_bare_at(tmp_path: Path, rule_id: 
             assert _older_pin_fires(tmp_path, rule_id, requirement) is not needs_version, requirement
     text = get_rule(rule_id).limitations
     assert "`@refs/tags/v" in text and "archive's file name" in text
+
+
+# ---- AAK-SUPPLY-001 on the image a `docker run` / `podman run` server starts ----
+# Through 0.6.36 `npx -y pkg@latest` reported AAK-SUPPLY-001 and `docker run ... mcp/github:latest`
+# reported nothing here. A tag, `latest` or a version, can be moved; only a sha256 digest pins.
+
+_DIGEST = "sha256:" + "0123456789abcdef" * 4
+
+
+def _docker(tmp_path: Path, args: list[str], command: str = "docker", location: str = ".mcp.json") -> Path:
+    target = tmp_path / location
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps({"mcpServers": {"github": {"command": command, "args": args}}}, indent=2))
+    return tmp_path
+
+
+def _supply_001(root: Path) -> list[tuple[str, int | None]]:
+    return [(f.evidence, f.line_number) for f in scan(root)[0] if f.rule_id == "AAK-SUPPLY-001"]
+
+
+@pytest.mark.parametrize(("image", "problem"), [
+    ("mcp/github", "no tag or digest, so `latest`"),
+    ("mcp/github:latest", "floating tag `latest`"),
+    ("mcp/github:1.4.0", "tag `1.4.0` without a sha256 digest"),
+])
+def test_an_image_without_a_digest_is_reported(tmp_path: Path, image: str, problem: str) -> None:
+    root = _docker(tmp_path, ["run", "-i", "--rm", "-e", "GITHUB_TOKEN", image])
+    lines = (root / ".mcp.json").read_text().splitlines()
+    found = _supply_001(root)
+    assert [e for e, _ in found] == [launch_evidence("github", image, problem)]
+    assert image in lines[found[0][1] - 1]
+
+
+@pytest.mark.parametrize("image", [f"mcp/github@{_DIGEST}", f"mcp/github:1.4.0@{_DIGEST}"])
+def test_an_image_pinned_by_digest_is_not_reported(tmp_path: Path, image: str) -> None:
+    assert _supply_001(_docker(tmp_path, ["run", "-i", "--rm", image])) == []
+
+
+@pytest.mark.parametrize("command", ["docker", "podman", "/usr/local/bin/docker"])
+def test_options_and_their_values_before_the_image_are_skipped(tmp_path: Path, command: str) -> None:
+    args = ["run", "-i", "--rm", "-e", "X", "-v", "/a:/b", "--name", "gh", "--env-file", ".env", "-p", "1:2",
+            "--network=host", "mcp/github:latest", "stdio", "--toolsets", "all"]
+    assert [e for e, _ in _supply_001(_docker(tmp_path, args, command))] == [
+        launch_evidence("github", "mcp/github:latest", "floating tag `latest`"),
+    ]
+
+
+def test_the_inline_command_form_is_read(tmp_path: Path) -> None:
+    (tmp_path / ".mcp.json").write_text(json.dumps({"servers": {"github": {
+        "type": "stdio", "command": "docker run -i --rm mcp/github"}}}))
+    assert [e for e, _ in _supply_001(tmp_path)] == [
+        launch_evidence("github", "mcp/github", "no tag or digest, so `latest`"),
+    ]
+
+
+@pytest.mark.parametrize(("command", "args"), [
+    ("docker", ["exec", "-i", "mcp-github", "server"]),
+    ("docker", ["compose", "run", "--rm", "github"]),
+    ("podman", ["run", "--rootfs", "/srv/root", "/bin/server"]),
+    ("nerdctl", ["run", "-i", "mcp/github"]),
+    ("sh", ["-c", "docker run -i --rm mcp/github"]),
+    ("docker", ["run", "-i", "--rm", "${input:image}"]),
+    ("docker", ["run", "-i", "--rm", "ghcr.io/x/y@__IMAGE_DIGEST__"]),
+])
+def test_what_the_image_reader_does_not_judge(tmp_path: Path, command: str, args: list[str]) -> None:
+    assert _supply_001(_docker(tmp_path, args, command)) == []
+
+
+def test_a_docker_launch_is_one_finding_after_the_engine_passes(tmp_path: Path) -> None:
+    """AAK-MCP-007 reads only npx-family launchers, and no rule that stands AAK-SUPPLY-001 down
+    (AAK-MALICIOUS-RELEASE-002, AAK-KNOWN-VULN-003) reports a container launch, so the launch
+    keeps exactly one finding; an npx launch beside it keeps its own one."""
+    (tmp_path / ".mcp.json").write_text(json.dumps({"mcpServers": {
+        "github": {"command": "docker", "args": ["run", "-i", "--rm", "mcp/github:latest"]},
+        "fs": {"command": "npx", "args": ["-y", "some-mcp-server@latest"]},
+    }}))
+    found = [(f.rule_id, f.evidence) for f in run_scan(project_root=tmp_path).findings
+             if f.rule_id in {"AAK-SUPPLY-001", "AAK-MCP-007", "AAK-MALICIOUS-RELEASE-002", "AAK-KNOWN-VULN-003"}]
+    assert sorted(found) == [
+        ("AAK-SUPPLY-001", launch_evidence("fs", "some-mcp-server@latest", "floating tag `latest`")),
+        ("AAK-SUPPLY-001", launch_evidence("github", "mcp/github:latest", "floating tag `latest`")),
+    ]
+    assert launch_subject(sorted(found)[1][1]) == "Server 'github' arg: mcp/github:latest"

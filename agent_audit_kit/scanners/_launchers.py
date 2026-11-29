@@ -636,3 +636,153 @@ def launch_subject(evidence: str) -> str | None:
     """
     m = _LAUNCH_PROBLEM_RE.search(evidence)
     return evidence[: m.start()] if m else None
+
+
+# ---- The image a container run starts ---------------------------------------
+#
+# An MCP server is often an image: `"command": "docker", "args": ["run", "-i",
+# "--rm", "-e", "GITHUB_TOKEN", "ghcr.io/github/github-mcp-server"]`. The image is
+# the first argument after `run` that is not an option or an option's value, so
+# reading it takes the runner's option grammar, as reading an npx package does.
+# known_vulns_launch matched a launch row's image anywhere after `run`, which is
+# enough to look a name up but not to say which argument is the image; this reads
+# it by position, and both split a reference with `image_reference`.
+
+CONTAINER_RUNNERS = frozenset({"docker", "podman"})
+# Options before the subcommand that take a value (`docker --context prod run`).
+_CONTAINER_GLOBAL_VALUE_OPTIONS = frozenset({
+    "-c", "--context", "--connection", "-H", "--host", "-l", "--log-level", "--config",
+    "--tlscacert", "--tlscert", "--tlskey", "--url", "--identity", "--root", "--runroot",
+    "--storage-driver", "--storage-opt", "--cgroup-manager", "--events-backend", "--module",
+    "--network-cmd-path", "--network-config-dir", "--runtime", "--runtime-flag", "--tmpdir",
+    "--conmon", "--hooks-dir", "--ssh", "--volumepath", "--imagestore", "--db-backend",
+    "--cdi-spec-dir", "--out",
+})
+_CONTAINER_GLOBAL_VALUE_SHORT = frozenset("cHl")
+# `run` options that take a value, docker's and podman's. An option missing from
+# this table is read as a flag, so its value would be read as the image.
+_CONTAINER_RUN_VALUE_OPTIONS = frozenset({
+    "-a", "--attach", "--add-host", "--annotation", "--arch", "--authfile", "--blkio-weight",
+    "--blkio-weight-device", "--cap-add", "--cap-drop", "--cert-dir", "--cgroup-conf",
+    "--cgroup-parent", "--cgroupns", "--cgroups", "--chrootdirs", "--cidfile", "--conmon-pidfile",
+    "--cpu-count", "--cpu-percent", "--cpu-period", "--cpu-quota", "--cpu-rt-period",
+    "--cpu-rt-runtime", "-c", "--cpu-shares", "--cpus", "--cpuset-cpus", "--cpuset-mems", "--creds",
+    "--decryption-key", "--detach-keys", "--device", "--device-cgroup-rule", "--device-read-bps",
+    "--device-read-iops", "--device-write-bps", "--device-write-iops", "--dns", "--dns-opt",
+    "--dns-option", "--dns-search", "--domainname", "--entrypoint", "-e", "--env", "--env-file",
+    "--env-merge", "--expose", "--gidmap", "--gpus", "--group-add", "--group-entry", "--health-cmd",
+    "--health-interval", "--health-log-destination", "--health-max-log-count",
+    "--health-max-log-size", "--health-on-failure", "--health-retries", "--health-start-interval",
+    "--health-start-period", "--health-startup-cmd", "--health-startup-interval",
+    "--health-startup-retries", "--health-startup-success", "--health-startup-timeout",
+    "--health-timeout", "-h", "--hostname", "--hostuser", "--image-volume", "--init-path",
+    "--io-maxbandwidth", "--io-maxiops", "--ip", "--ip6", "--ipc", "--isolation", "--kernel-memory",
+    "-l", "--label", "--label-file", "--link", "--link-local-ip", "--log-driver", "--log-opt",
+    "--mac-address", "-m", "--memory", "--memory-reservation", "--memory-swap",
+    "--memory-swappiness", "--mount", "--name", "--net", "--network", "--net-alias",
+    "--network-alias", "--oom-score-adj", "--os", "--passwd-entry", "--personality", "--pid",
+    "--pidfile", "--pids-limit", "--platform", "--pod", "--pod-id-file", "--preserve-fd",
+    "--preserve-fds", "-p", "--publish", "--pull", "--rdt-class", "--requires", "--restart",
+    "--retry", "--retry-delay", "--runtime", "--sdnotify", "--seccomp-policy", "--secret",
+    "--security-opt", "--shm-size", "--shm-size-systemd", "--stop-signal", "--stop-timeout",
+    "--storage-opt", "--subgidname", "--subuidname", "--sysctl", "--systemd", "--timeout",
+    "--tmpfs", "--tz", "--uidmap", "--ulimit", "--umask", "--unsetenv", "-u", "--user", "--userns",
+    "--uts", "--variant", "-v", "--volume", "--volume-driver", "--volumes-from", "-w", "--workdir",
+})
+_CONTAINER_RUN_VALUE_SHORT = frozenset("acehlmpuvw")
+# podman's `--rootfs`: the positional argument is a root filesystem, not an image.
+_ROOTFS = "--rootfs"
+_SHA256_DIGEST_RE = re.compile(r"sha256:[0-9a-fA-F]{64}")
+# Any digest the OCI grammar allows (`algorithm:encoded`). Text after `@` that is not one
+# (`@__IMAGE_DIGEST__`, a template's placeholder) is refused by the runner, so the line
+# starts no image as written and is not judged.
+_OCI_DIGEST_RE = re.compile(r"[a-z0-9]+(?:[+._-][a-z0-9]+)*:[A-Za-z0-9=_-]{32,}")
+# How much of a tag or digest a problem quotes.
+_SHOWN_REF = 128
+
+
+@dataclass(frozen=True)
+class ImageReference:
+    """An image reference split as a registry splits it."""
+
+    name: str           # `[registry[:port]/]repository`
+    tag: str | None     # after the last `:` of the name part, None when there is none
+    digest: str | None  # after `@`, None when there is no `@`
+
+
+def image_reference(token: str) -> ImageReference | None:
+    """The reference an argument names, or None for one that cannot be an image
+    (empty, an option, text with spaces). A `:` before the last `/` is a registry
+    port (`localhost:5000/mcp`), not a tag."""
+    text = token.strip()
+    if not text or text.startswith("-") or any(c.isspace() for c in text):
+        return None
+    name, at, digest = text.partition("@")
+    tag: str | None = None
+    slash, colon = name.rfind("/"), name.rfind(":")
+    if colon > slash:
+        name, tag = name[:colon], name[colon + 1:]
+    return ImageReference(name, tag or None, digest if at else None)
+
+
+def _first_positional(tokens: list[str], start: int, values: frozenset[str], short: frozenset[str]) -> int:
+    """The index of the first argument from `start` that is no option and no
+    option's value; `len(tokens)` when there is none. A short cluster (`-it`,
+    `-eKEY=v`) takes the next argument when its first letter that takes a value
+    ends it, as Go's flag parser reads one."""
+    i, n = start, len(tokens)
+    while i < n:
+        token = tokens[i]
+        if token == "--":
+            return i + 1
+        if not token.startswith("-") or token == "-":
+            return i
+        if token.startswith("--"):
+            name, inline = _option(token)
+            takes = inline is None and (name in values or is_secret_option(name))
+        else:
+            at = next((j for j in range(1, len(token)) if token[j] in short), None)
+            takes = at == len(token) - 1
+        i += 2 if takes else 1
+    return n
+
+
+def run_image(tokens: list[str]) -> str | None:
+    """The image argument of `docker|podman [options] [container] run [options] IMAGE`,
+    as written, or None for any other command: `exec`, `compose run`, `start`, a
+    `run --rootfs`, or a `run` with no image."""
+    if not tokens or basename(tokens[0]).lower() not in CONTAINER_RUNNERS:
+        return None
+    i = _first_positional(tokens, 1, _CONTAINER_GLOBAL_VALUE_OPTIONS, _CONTAINER_GLOBAL_VALUE_SHORT)
+    if tokens[i:i + 2] == ["container", "run"]:
+        i += 1
+    if tokens[i:i + 1] != ["run"]:
+        return None
+    at = _first_positional(tokens, i + 1, _CONTAINER_RUN_VALUE_OPTIONS, _CONTAINER_RUN_VALUE_SHORT)
+    if at >= len(tokens) or tokens[at] in _CONTROL:
+        return None
+    if any(t == _ROOTFS or t.startswith(_ROOTFS + "=") for t in tokens[i + 1:at]):
+        return None
+    return tokens[at]
+
+
+def image_pin_problem(image: str) -> str | None:
+    """Why `image` is not pinned to one build, or None when it is pinned by a
+    sha256 digest (`repo@sha256:<64 hex>`, a tag before it allowed) or names no
+    image this can read (text with a variable in it, `${input:image}`, or a
+    digest no runner accepts, `@__IMAGE_DIGEST__`). A tag, `latest` or any
+    other, can be moved to another build; a digest cannot."""
+    ref = image_reference(image)
+    if ref is None or "$" in image or "{" in image:
+        return None
+    if ref.digest is not None:
+        if _SHA256_DIGEST_RE.fullmatch(ref.digest):
+            return None
+        if not _OCI_DIGEST_RE.fullmatch(ref.digest):
+            return None
+        return f"digest `{ref.digest[:_SHOWN_REF]}` is not a sha256 digest"
+    if ref.tag is None:
+        return "no tag or digest, so `latest`"
+    if ref.tag.lower() == "latest":
+        return f"floating tag `{ref.tag}`"
+    return f"tag `{ref.tag[:_SHOWN_REF]}` without a sha256 digest"

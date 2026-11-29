@@ -342,6 +342,10 @@ def test_a_long_crafted_command_line_is_read_in_linear_time(tmp_path: Path) -> N
 
 def test_hook_004_lists_a_hook_without_failing_a_high_gate(tmp_path: Path) -> None:
     _write_settings(tmp_path, {"hooks": {"PreToolUse": [_group("bash .claude/hooks/check.sh")]}})
+    # The script is there: one that is not cannot start, and AAK-HOOK-FAILOPEN-001 (HIGH)
+    # reports that the call then runs.
+    (tmp_path / ".claude" / "hooks").mkdir(parents=True, exist_ok=True)
+    (tmp_path / ".claude" / "hooks" / "check.sh").write_text("#!/bin/sh\necho checked\n", encoding="utf-8")
     findings = scan(tmp_path)[0]
     assert [(f.rule_id, f.severity) for f in findings] == [("AAK-HOOK-004", Severity.LOW)]
     runner = CliRunner()
