@@ -109,6 +109,43 @@ def test_a_wider_config_gets_one_result_at_every_location(tmp_path: Path) -> Non
     assert differing == {}
 
 
+# Container launches: AAK-SUPPLY-001 reads the image a `docker run` or `podman run` starts in
+# every listed config, so an unpinned image gets one verdict wherever the client keeps it.
+DOCKER_DIGEST = "sha256:" + "0123456789abcdef" * 4
+DOCKER_CONFIG = {
+    "mcpServers": {
+        "github": {"command": "docker", "args": ["run", "-i", "--rm", "-e", "GITHUB_TOKEN", "mcp/github:latest"]},
+        "notion": {"command": "podman", "args": ["run", "-i", "--rm", "mcp/notion"]},
+        "slack": {"command": "docker", "args": ["run", "-i", "--rm", "mcp/slack:1.4.0"]},
+        "pinned": {"command": "docker", "args": ["run", "-i", "--rm", f"mcp/fetch:1.4.0@{DOCKER_DIGEST}"]},
+        "exec": {"command": "docker", "args": ["exec", "-i", "mcp-time", "server"]},
+    }
+}
+
+
+def _supply_001_evidence(project: Path) -> list[str]:
+    return sorted(f.evidence for f in run_scan(project_root=project).findings if f.rule_id == "AAK-SUPPLY-001")
+
+
+@pytest.mark.parametrize("location", MCP_SERVER_CONFIGS)
+def test_every_location_reports_the_same_unpinned_images(tmp_path: Path, location: str) -> None:
+    assert _supply_001_evidence(_project_with(tmp_path, location, DOCKER_CONFIG)) == [
+        "Server 'github' arg: mcp/github:latest (floating tag `latest`)",
+        "Server 'notion' arg: mcp/notion (no tag or digest, so `latest`)",
+        "Server 'slack' arg: mcp/slack:1.4.0 (tag `1.4.0` without a sha256 digest)",
+    ]
+
+
+def test_a_docker_config_gets_one_result_at_every_location(tmp_path: Path) -> None:
+    results = {
+        location: Counter(_rule_ids(_project_with(tmp_path / str(i), location, DOCKER_CONFIG)))
+        for i, location in enumerate(MCP_SERVER_CONFIGS)
+    }
+    reference = results[".mcp.json"]
+    assert reference["AAK-SUPPLY-001"] == 3
+    assert {loc: found for loc, found in results.items() if found != reference} == {}
+
+
 def test_claude_mcp_json_is_not_a_server_config_location() -> None:
     """Claude Code's MCP documentation names `.mcp.json` at the project root as
     the project-scoped config; no client loads `.claude/mcp.json`, so it is not

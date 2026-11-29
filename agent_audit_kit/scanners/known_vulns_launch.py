@@ -72,7 +72,7 @@ from agent_audit_kit.malicious_feed import version_order
 from agent_audit_kit.models import Finding, Severity
 
 from ._helpers import iter_mcp_servers, linear_find, loads_jsonc, make_finding, placed, read_text_capped
-from ._launchers import basename, shell_tokens
+from ._launchers import basename, image_reference, shell_tokens
 from .container_image_pins import _COMMENT_RE, _TAG_RE, _candidates, _helm_refs
 from .known_vulns import _feed_note, _fix
 
@@ -203,16 +203,11 @@ def _judge(advisory: Advisory, version: str) -> tuple[str, str, str]:
 
 def _image_token(token: str) -> tuple[str, str | None, bool] | None:
     """(name, tag or None, has a digest) for an argument that reads as an image
-    reference, None for one that cannot be one (an option, text with spaces)."""
-    text = token.strip()
-    if not text or text.startswith("-") or any(c.isspace() for c in text):
-        return None
-    name, at, _digest = text.partition("@")
-    tag: str | None = None
-    slash, colon = name.rfind("/"), name.rfind(":")
-    if colon > slash:
-        name, tag = name[:colon], name[colon + 1:]
-    return name, tag or None, bool(at)
+    reference, None for one that cannot be one (an option, text with spaces).
+    The split is `_launchers.image_reference`, which AAK-SUPPLY-001 reads a
+    container run's image with too."""
+    ref = image_reference(token)
+    return None if ref is None else (ref.name, ref.tag, ref.digest is not None)
 
 
 def _image_launch(shown: str, tag: str | None, digest: bool, key: str | None = None,

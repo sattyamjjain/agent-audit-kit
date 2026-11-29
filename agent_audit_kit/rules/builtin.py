@@ -2273,11 +2273,16 @@ _r(
 _r(
     "AAK-SUPPLY-001",
     "MCP server package not pinned to exact version",
-    "MCP server args contain package names without @x.y.z version pinning. "
-    "Unpinned packages fetch latest at runtime, vulnerable to rug pull attacks.",
+    "MCP server args contain package names without @x.y.z version pinning, or start a "
+    "container image with `docker run` or `podman run` that is not pinned by a sha256 digest. "
+    "Unpinned packages fetch latest at runtime, vulnerable to rug pull attacks, and an image "
+    "tag, `latest` or a version, can be moved to another build the same way.",
     Severity.MEDIUM,
     Category.SUPPLY_CHAIN,
-    "Pin to an exact version, for example `npx -y some-mcp-server@1.4.2`. "
+    "Pin to an exact version, for example `npx -y some-mcp-server@1.4.2`. Pin an image by "
+    "digest, `mcp/github@sha256:<64 hex>`, with the tag before it if you want it shown "
+    "(`mcp/github:1.4.0@sha256:<64 hex>`); after a pull, `docker inspect --format "
+    "'{{index .RepoDigests 0}}' <image>` prints the digest. "
     "The four npm reference servers (@modelcontextprotocol/server-filesystem, -memory, -everything and -sequential-thinking) left their date-based releases for semantic "
     "versioning in October 2026, so pin a SemVer release of them, never a 2025.x or 2026.x one. A launcher pin fixes only the top-level package; a lockfile install or an image "
     "digest fixes the whole tree. The launch arguments are part of what was reviewed too: mongodb-mcp-server serves different tools with and without `--readOnly`.",
@@ -2294,8 +2299,20 @@ _r(
         "package spec that is not an exact version or a commit, a floating tag "
         "(`@latest`) or a range (`@^1.0.0`, `>=1`) included. A launcher outside "
         "those four is not read, whether another fetcher (`pnpm dlx "
-        "some-mcp-server`) or npx behind a shell (`cmd /c npx -y some-mcp-server`), "
-        "nor is a `docker run` image tagged `latest`."
+        "some-mcp-server`) or npx behind a shell (`cmd /c npx -y some-mcp-server`). "
+        "A server whose command is `docker` or `podman` (by file name, so "
+        "`/usr/local/bin/docker` too) running `run` or `container run` has its image "
+        "read: the first argument after `run` that is no option and no option's value, "
+        "with docker's and podman's options that take one skipped (`-e X`, `-v a:b`, "
+        "`--name n`, `--env-file f`, `--opt=value`, a short cluster such as `-it`). It "
+        "is reported unless it ends `@sha256:` and 64 hex digits, a tag before that "
+        "allowed, so no tag, `latest` and a version tag (`mcp/github:1.4.0`) are all "
+        "reported. An option missing from that table is read as a flag, so its value is "
+        "read as the image. An image with a variable in it (`${input:image}`) or a digest no "
+        "runner accepts (`@__IMAGE_DIGEST__`, a template's placeholder), "
+        "`docker exec`, `docker compose run`, `podman run --rootfs`, another runner "
+        "(`nerdctl run`) and a runner behind a shell (`sh -c \"docker run ...\"`) are not "
+        "read, and neither is the image a compose file or a Dockerfile names."
         " An MCP config over 1 MB is not read."
     ),
 )

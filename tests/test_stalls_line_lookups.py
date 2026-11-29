@@ -519,6 +519,12 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "publish-gate-stages": (gha_hardening.scan, lambda k: _gha_run('"' + "npm ci|" * k + 'true"'), 5_000, False),
     # Row 4: one per launched package: 4,000 servers took 3.2 s.
     "npx-servers": (supply_chain.scan, _npx_servers, 800, True),
+    # AAK-SUPPLY-001 on container images, before it was released: one pass over each server's
+    # arguments, and every image's line from one pass over the file.
+    "docker-servers": (supply_chain.scan, lambda k: {".mcp.json": _js({"mcpServers": {f"s{i}": {
+        "command": "docker", "args": ["run", "-i", "--rm", "-e", "TOKEN", f"mcp/image_{i}:latest"]} for i in range(k)}})}, 500, True),
+    "docker-options": (supply_chain.scan, lambda k: {".mcp.json": json.dumps({"mcpServers": {"s": {
+        "command": "docker", "args": ["run"] + ["-e", "X", "-it"] * k + ["mcp/image:latest"]}}})}, 5_000, False),
     # Row 5: the UPI pattern read a dotted run from every word boundary: 60 KB took 14 s.
     "dotted-run": (india_pii.scan, lambda k: {"server.py": "import x\na" + ".b" * k + "\n"}, 2_000, False),
     # Row 6: the source of every function cut by splitting the whole file.

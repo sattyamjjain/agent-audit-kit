@@ -1,12 +1,37 @@
 {
   "mcpServers": {
     "d": {
-      "command": "docker",
+      "command": "nerdctl",
       "args": [
         "run",
         "-i",
         "--rm",
         "ghcr.io/example/mcp-server:latest"
+      ]
+    },
+    "e": {
+      "command": "sh",
+      "args": [
+        "-c",
+        "docker run -i --rm ghcr.io/example/mcp-server:latest"
+      ]
+    },
+    "f": {
+      "command": "docker",
+      "args": [
+        "run",
+        "-i",
+        "--rm",
+        "${input:mcpImage}"
+      ]
+    },
+    "g": {
+      "command": "docker",
+      "args": [
+        "run",
+        "-i",
+        "--rm",
+        "ghcr.io/example/mcp-server@__IMAGE_DIGEST__"
       ]
     }
   }
