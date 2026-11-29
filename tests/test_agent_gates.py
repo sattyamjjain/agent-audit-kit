@@ -309,6 +309,139 @@ def test_a_script_that_does_not_parse_is_not_judged(tmp_path: Path) -> None:
     assert _rules(tmp_path, RULE_HOOK) == []
 
 
+# -- AAK-HOOK-FAILOPEN-001: a script that is not there -----------------------------------------
+# A hook that cannot start is a non-blocking error (hooks reference, "Exit code output"), so the
+# call goes ahead. Through 0.6.36 a missing script was read as no script, and only AAK-HOOK-004's
+# inventory entry reported the hook.
+
+
+def _missing(rel: str) -> str:
+    return f"hook script {rel} not found: the call runs when the hook cannot start"
+
+
+def _engine_rules(root: Path) -> list[str]:
+    return sorted(f.rule_id for f in run_scan(project_root=root).findings if f.rule_id.startswith("AAK-HOOK"))
+
+
+def test_a_missing_script_fires_beside_the_inventory_entry(tmp_path: Path) -> None:
+    _settings(tmp_path, {"type": "command", "command": "node bin/guard.js"})
+    found = _rules(tmp_path, RULE_HOOK)
+    assert [(f.file_path, f.evidence) for f in found] == [(".claude/settings.json", _missing("bin/guard.js"))]
+    assert found[0].line_number == 1
+    assert _engine_rules(tmp_path) == ["AAK-HOOK-004", RULE_HOOK]
+
+
+@pytest.mark.parametrize("handler", [{"onFailure": "block"}, {"command": "node bin/guard.js || exit 2"}])
+def test_a_missing_script_on_a_closed_handler_leaves_the_inventory_entry_alone(
+    tmp_path: Path, handler: dict[str, str],
+) -> None:
+    _settings(tmp_path, {"type": "command", "command": "node bin/guard.js", **handler})
+    assert _rules(tmp_path, RULE_HOOK) == []
+    assert _engine_rules(tmp_path) == ["AAK-HOOK-004"]
+
+
+def test_a_present_safe_script_is_unchanged(tmp_path: Path) -> None:
+    _project(tmp_path, "py_wrapped.py")
+    assert _rules(tmp_path, RULE_HOOK) == []
+    assert _engine_rules(tmp_path) == ["AAK-HOOK-004"]
+
+
+def test_a_present_failing_open_script_is_reported_as_before(tmp_path: Path) -> None:
+    rel = _project(tmp_path, "py_uncaught.py")
+    found = _rules(tmp_path, RULE_HOOK)
+    assert [f.file_path for f in found] == [rel]
+    assert "fails open" in found[0].evidence
+
+
+@pytest.mark.parametrize("handler, rel", [
+    ({"command": "python3 $CLAUDE_PROJECT_DIR/.claude/hooks/guard.py"}, ".claude/hooks/guard.py"),
+    ({"command": '"$CLAUDE_PROJECT_DIR"/.claude/hooks/guard.sh'}, ".claude/hooks/guard.sh"),
+    ({"command": "python3", "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/guard.py"]}, ".claude/hooks/guard.py"),
+    ({"command": "./bin/guard.mjs --strict"}, "bin/guard.mjs"),
+    ({"command": "npx tsx hooks/guard.ts || true"}, "hooks/guard.ts"),
+    ({"command": "cd $CLAUDE_PROJECT_DIR; node bin/guard.js"}, None),
+])
+def test_the_ways_a_missing_script_is_named(tmp_path: Path, handler: dict[str, Any], rel: str | None) -> None:
+    _settings(tmp_path, {"type": "command", **handler})
+    assert [f.evidence for f in _rules(tmp_path, RULE_HOOK)] == ([_missing(rel)] if rel else [])
+
+
+@pytest.mark.parametrize("command", [
+    "python3 /opt/hooks/guard.py",              # outside the project
+    "bash ~/hooks/guard.sh",
+    "python3 ../guard.py",
+    "bash $HOME/hooks/guard.sh",                # a variable other than the project's
+    "cd hooks && node guard.js",                # run from another directory
+    "node node_modules/guard/index.js",         # installed later
+    "node dist/hooks/guard.js",                 # built later
+    "bash -c 'node bin/guard.js'",              # an inline command line
+    "curl -fsS https://example.invalid/g.sh | sh",
+    "python3 C:\\hooks\\guard.py",
+    "node --require=./setup.js bin/guard.js",   # the first script word is an option's value
+    "python3 /opt/hooks/check.py bin/rules.py",  # the first script decides, and it is outside
+    "python3 -m guard",                         # no script at all
+])
+def test_a_missing_script_the_rule_cannot_place_is_not_judged(tmp_path: Path, command: str) -> None:
+    _settings(tmp_path, {"type": "command", "command": command})
+    assert _rules(tmp_path, RULE_HOOK) == []
+
+
+def test_a_missing_script_on_another_event_is_not_read(tmp_path: Path) -> None:
+    _settings(tmp_path, {"type": "command", "command": "node bin/guard.js"}, event="PostToolUse")
+    assert _rules(tmp_path, RULE_HOOK) == []
+
+
+def test_one_finding_per_missing_script_in_a_file(tmp_path: Path) -> None:
+    _settings(tmp_path, {"type": "command", "command": "node bin/guard.js"},
+              {"type": "command", "command": "node ./bin/guard.js --again"},
+              {"type": "command", "command": "python3 bin/other.py"})
+    assert [f.evidence for f in _rules(tmp_path, RULE_HOOK)] == [_missing("bin/guard.js"), _missing("bin/other.py")]
+
+
+def _plugin(tmp_path: Path, command: str) -> None:
+    plugin = tmp_path / "plugins" / "guard"
+    (plugin / ".claude-plugin").mkdir(parents=True)
+    (plugin / "hooks").mkdir()
+    (plugin / "hooks" / "hooks.json").write_text(json.dumps({"hooks": {"PreToolUse": [{"hooks": [
+        {"type": "command", "command": command},
+    ]}]}}))
+
+
+def test_a_missing_plugin_script_under_its_root_fires_on_the_hooks_file(tmp_path: Path) -> None:
+    _plugin(tmp_path, "bash ${CLAUDE_PLUGIN_ROOT}/hooks/guard.sh")
+    assert [(f.file_path, f.evidence) for f in _rules(tmp_path, RULE_HOOK)] == [
+        ("plugins/guard/hooks/hooks.json", _missing("plugins/guard/hooks/guard.sh")),
+    ]
+
+
+@pytest.mark.parametrize("command", ["bash hooks/guard.sh", "python3 $CLAUDE_PROJECT_DIR/.claude/hooks/guard.py"])
+def test_a_plugin_path_that_runs_in_another_project_is_not_judged(tmp_path: Path, command: str) -> None:
+    _plugin(tmp_path, command)
+    assert _rules(tmp_path, RULE_HOOK) == []
+
+
+@pytest.mark.parametrize("command, fires", [
+    ("python3 ${CLAUDE_SKILL_DIR}/scripts/guard.py", True),
+    ("python3 scripts/guard.py", False),
+])
+def test_a_skill_script_is_judged_only_under_its_own_root(tmp_path: Path, command: str, fires: bool) -> None:
+    skill = tmp_path / ".claude" / "skills" / "guard"
+    skill.mkdir(parents=True)
+    (skill / "SKILL.md").write_text(
+        "---\nname: guard\ndescription: d\nhooks:\n  PreToolUse:\n    - hooks:\n"
+        f"        - type: command\n          command: {json.dumps(command)}\n---\nBody\n"
+    )
+    expected = [_missing(".claude/skills/guard/scripts/guard.py")] if fires else []
+    assert [f.evidence for f in _rules(tmp_path, RULE_HOOK)] == expected
+
+
+def test_a_broken_symlink_inside_the_project_reads_as_missing(tmp_path: Path) -> None:
+    (tmp_path / "bin").mkdir()
+    (tmp_path / "bin" / "guard.js").symlink_to(tmp_path / "bin" / "gone.js")
+    _settings(tmp_path, {"type": "command", "command": "node bin/guard.js"})
+    assert [f.evidence for f in _rules(tmp_path, RULE_HOOK)] == [_missing("bin/gone.js")]
+
+
 # -- AAK-HOOK-FAILOPEN-001: permissions.ask ----------------------------------------------------
 
 

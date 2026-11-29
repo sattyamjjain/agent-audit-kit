@@ -409,6 +409,12 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "gates-shell-traps": (agent_gates.scan, lambda k: _hook_script("g.sh", "exit 2\nset -e\n" + "trap on_error ERR\nexit 0\n" * k), 3_000, False),
     "gates-node-tokens": (agent_gates.scan, lambda k: _hook_script("g.mjs", "process.exit(2);\n" + "try { x(); } catch { y(); }\n" * k), 1_500, False),
     "gates-node-usage-exits": (agent_gates.scan, lambda k: _hook_script("g.mjs", "process.exit(2);\n" + "// usage\nprocess.exit(1);\n" * k), 1_500, False),
+    # Missing hook scripts, before they were released: each is looked for once however many
+    # handlers name it, and every finding's line comes from one pass over the settings file.
+    "gates-missing-scripts": (agent_gates.scan, lambda k: {".claude/settings.json": _js({"hooks": {"PreToolUse": [
+        {"hooks": [{"type": "command", "command": f"node bin/guard_number_{i}.js"} for i in range(k)]}]}})}, 500, True),
+    "gates-one-missing-script": (agent_gates.scan, lambda k: {".claude/settings.json": json.dumps({"hooks": {"PreToolUse": [
+        {"hooks": [{"type": "command", "command": "node bin/guard.js"}] * k}]}})}, 1_000, False),
     "gates-python-handlers": (agent_gates.scan, lambda k: _hook_script("g.py", "import sys\n" + "".join(
         f"def f{i}():\n    sys.exit(2)\n" for i in range(k)) + "try:\n    f0()\nexcept Exception:\n    f0()\n" * k), 700, False),
     "gates-one-agent-many-servers": (agent_gates.scan, lambda k: {
