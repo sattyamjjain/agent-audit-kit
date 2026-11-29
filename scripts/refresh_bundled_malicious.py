@@ -27,10 +27,19 @@ takeovers were kept. This script keeps it current, and
    `reagent` hold none), a whole token of `MODEL_LANE_TOKENS` (`qwen`, `tts`,
    `gradio`, ...) or `ai` beside `sdk`, or a token that starts with an agent token
    of five letters or more and is at most two edits from an
-   `AGENT_HOST_DEPENDENCIES` name (agentkpalive), or it is a package one of the
-   scanner's pin tables names, the list `scripts/cve_watcher.py`'s
-   `pinned_packages` reads for the watcher. Each decision names the list that
-   admitted the package. A typosquat aimed at agent users is the threat those
+   `AGENT_HOST_DEPENDENCIES` name (agentkpalive), or a compound token (below), or
+   it is a package one of the scanner's pin tables names, the list
+   `scripts/cve_watcher.py`'s `pinned_packages` reads for the watcher. Each
+   decision names the list that admitted the package.
+
+   A compound token starts with an agent token of five letters or more (`agent`,
+   `claude`, `codex`, `cursor`, `gemini`, `skill`, `skills`, `openclaw`, ...) or
+   with `mcp`, and has three characters or more after it: skilldrop-cli
+   (skill+drop), agentdock, mcpserver-tools, claudeskills. The start only, so
+   `reagent`, `magentic`, `skillet` and `mcpx` stay out. It is safe to admit this
+   wide: the input is GitHub's malware advisories and nothing else, so a compound
+   name the rule over-reads is still confirmed malware, never a clean package,
+   and `LANE_CAP` still bounds how many a run keeps. Since 2026-11-29. A typosquat aimed at agent users is the threat those
    users scan for, and a fresh install would otherwise pass it until `update`
    runs. At most
    `LANE_CAP` (50) lane packages are kept a run, oldest advisory first; past that
@@ -144,6 +153,15 @@ MODEL_LANE_PAIRS = (("ai", "sdk"),)
 AGENT_HOST_DEPENDENCIES = ("agentkeepalive", "langchain", "litellm", "openai", "anthropic")
 TYPOSQUAT_PREFIX = 5
 TYPOSQUAT_EDITS = 2
+#: A compound token: one that starts with an `AGENT_LANE_TOKENS` entry of
+#: `COMPOUND_PREFIX` letters or more, or with `mcp`, followed by `COMPOUND_REST`
+#: characters or more (skilldrop is skill+drop, agentdock agent+dock, mcpserver
+#: mcp+server). The start only: `reagent` and `magentic` hold `agent` inside or at
+#: the end and stay out, and so do `skillet` (skill+et) and `mcpx` (mcp+x).
+COMPOUND_PREFIX = 5
+COMPOUND_PREFIXES = tuple(sorted(
+    {t for t in AGENT_LANE_TOKENS if len(t) >= COMPOUND_PREFIX} | {"mcp"}, key=lambda t: (-len(t), t)))
+COMPOUND_REST = 3
 #: At most this many lane packages are kept a run, oldest advisory first.
 LANE_CAP = 50
 _TOKEN_SPLIT_RE = re.compile(r"[-_./@]+")
@@ -489,8 +507,8 @@ class LaneMatch(NamedTuple):
     """Why a package is in the lane: the token that admitted it and the list it is in."""
 
     token: str   # the matching token, `ai-sdk` for a pair, the package name for a pin match
-    source: str  # "AGENT_LANE_TOKENS", "MODEL_LANE_TOKENS", "AGENT_HOST_DEPENDENCIES" or PIN_TABLES
-    detail: str = ""  # for a typosquat, how far it is from which dependency
+    source: str  # "AGENT_LANE_TOKENS", "MODEL_LANE_TOKENS", "AGENT_HOST_DEPENDENCIES", "COMPOUND" or PIN_TABLES
+    detail: str = ""  # a typosquat's distance from its dependency, a compound's `prefix+rest`
 
     def describe(self) -> str:
         if self.source == PIN_TABLES:
@@ -525,11 +543,22 @@ def _typosquat(token: str) -> LaneMatch | None:
     return None
 
 
+def _compound(token: str) -> LaneMatch | None:
+    """`token` as a compound of an agent prefix and a rest (`skill+drop`), or None. The
+    longest prefix wins, so `agentsdock` is agents+dock."""
+    for prefix in COMPOUND_PREFIXES:
+        if token.startswith(prefix) and len(token) - len(prefix) >= COMPOUND_REST:
+            return LaneMatch(token, "COMPOUND", f"{prefix}+{token[len(prefix):]}")
+    return None
+
+
 def agent_lane(ecosystem: str, name: str) -> LaneMatch | None:
     """Why a package is in the lane, or None when it is not: its first token in
     `AGENT_LANE_TOKENS`, else its first in `MODEL_LANE_TOKENS` or `MODEL_LANE_PAIRS`,
-    else a token that is a typosquat of an `AGENT_HOST_DEPENDENCIES` name, else a pin
-    table naming it."""
+    else a token that is a typosquat of an `AGENT_HOST_DEPENDENCIES` name, else a
+    compound token (`COMPOUND_PREFIXES` then a rest), else a pin table naming it. The
+    typosquat test runs before the compound one so agentkpalive keeps the more
+    specific reason; every name either admits, the other would admit too."""
     tokens = lane_tokens(name)
     for token in tokens:
         if token in AGENT_LANE_TOKENS:
@@ -544,6 +573,10 @@ def agent_lane(ecosystem: str, name: str) -> LaneMatch | None:
         squat = _typosquat(token)
         if squat is not None:
             return squat
+    for token in tokens:
+        compound = _compound(token)
+        if compound is not None:
+            return compound
     if (ecosystem, canonical_name(ecosystem, name)) in _pinned_packages():
         return LaneMatch(canonical_name(ecosystem, name), PIN_TABLES)
     return None

@@ -1012,3 +1012,25 @@ def test_a_fresh_install_reports_the_27_nov_model_lane_malware_from_the_bundled_
         ("requirements.txt", 1, "AAK-MALICIOUS-RELEASE-001"),   # vk-mlp-agent==9999.0
         ("requirements.txt", 2, "AAK-MALICIOUS-RELEASE-001"),   # qwen-tts-runtime==0.3.0
     ]
+
+
+# ---- the 28 Nov skill names in the bundled feed (2026-11-29) ---------------------------------
+
+
+def test_a_fresh_install_reports_the_28_nov_skill_malware_launched_from_an_mcp_config(tmp_path: Path) -> None:
+    """skilldrop-cli 1.19.0 (GHSA-m84r-3742-mc89, MAL-2026-20745) and lilith-skill 0.1.3
+    (GHSA-7mj6-995p-927j, MAL-2026-20746), npm malware GitHub listed on 28 Nov 2026 after
+    the morning refresh and taken into the bundle on 29 Nov. HOME is empty and nothing runs
+    `update`, so the scan reads the bundled feed; on ad12a895's bundle it reported neither."""
+    (tmp_path / ".mcp.json").write_text(json.dumps({"mcpServers": {
+        "drop": {"command": "npx", "args": ["-y", "skilldrop-cli@1.19.0"]},
+        "lilith": {"command": "npx", "args": ["-y", "lilith-skill@0.1.3"]},
+        "drop-old": {"command": "npx", "args": ["-y", "skilldrop-cli@0.2.0"]},
+    }}, indent=2), encoding="utf-8")
+    result = run_scan(tmp_path)
+    assert result.data_feeds["maliciousReleases"]["origin"] == "bundled"
+    hits = sorted((f.line_number, f.rule_id) for f in result.findings if f.rule_id.startswith("AAK-MALICIOUS-RELEASE"))
+    assert hits == [
+        (7, "AAK-MALICIOUS-RELEASE-001"),    # skilldrop-cli@1.19.0
+        (14, "AAK-MALICIOUS-RELEASE-001"),   # lilith-skill@0.1.3
+    ]   # skilldrop-cli@0.2.0, a release before the takeover, is not listed
