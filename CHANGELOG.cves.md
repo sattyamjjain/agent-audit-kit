@@ -162,7 +162,6 @@ published package, image or `bin`, or a tag of an affected release, would reopen
 | CVE-2026-137953 | 8.6 | `pydantic-deep` (PyPI) | **New pin** `AAK-PYDANTICDEEP-CVE-2026-137953-001` (HIGH): 0.2.18 up to 0.3.50, read in the wheels; a stated version required. Not an MCP surface. | not filed |
 | CVE-2026-137681 | 5.3 | DB-GPT (`dbgpt-app` on PyPI; images `eosphorosai/dbgpt-openai`, `eosphorosai/dbgpt`) | **New pin** `AAK-DBGPT-CVE-2026-137681-001` (MEDIUM): every `dbgpt-app` on PyPI, 0.8.0rc1 to 0.8.2, read in the wheels; PyPI has no 0.8.3. A reviewed launch row for the images, for `AAK-KNOWN-VULN-002`. | not filed |
 | CVE-2026-138077 | 7.3 | AgentDock (images `ghcr.io/uvwt/agentdock`, `agentdockio/agentdock`) | **Launch row** for `AAK-KNOWN-VULN-002`: the record's 1.1.0 and 1.1.1 only, no fixed release named (v1.2.0 carries the fix). No rule. | not filed |
-| CVE-2026-138034 | 7.5 | bigcommerce-api-mcp (GitHub only) | **Out of scope** again, no launch row: no launch a project can write both starts it and names it in a form a row reads, and no affected tag exists. A published package, image or `bin`, or an affected tag, would reopen it. | not filed |
 
 ## 2026-11-28 (unreleased): Crypto APIs, Bagel, WhoDB and mcp-video-analyzer, 4 new rules
 

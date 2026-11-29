@@ -485,11 +485,20 @@ def _section_rows() -> list[str]:
     (DEEP, DEEP_PIN, "not filed"),
     (DBGPT, DBGPT_PIN, "not filed"),
     (AGENTDOCK, "**Launch row**", "not filed"),
-    (BIGCOMMERCE, "**Out of scope**", "not filed"),
 ])
 def test_every_record_has_one_ledger_row(cve: str, says: str, issue: str) -> None:
     rows = [line for line in _section_rows() if line.startswith(f"| {cve} ")]
     assert len(rows) == 1 and rows[0].rstrip().endswith(f"| {issue} |") and says in rows[0]
+
+
+def test_bigcommerce_is_answered_in_prose_with_no_second_row() -> None:
+    """CVE-2026-138034 was ruled out of scope on 2026-11-28 and asked about again: today's
+    section answers in prose only, since a table row here would re-date it on the latency
+    page. The ledger keeps its one row, yesterday's."""
+    assert not [line for line in _section_rows() if line.startswith(f"| {BIGCOMMERCE} ")]
+    text = LEDGER.read_text(encoding="utf-8")
+    assert f"### {BIGCOMMERCE} (not filed): no launch row 2026-11-29" in text
+    assert len([line for line in text.splitlines() if line.startswith(f"| {BIGCOMMERCE} ")]) == 1
 
 
 def test_the_dbgpt_row_names_its_launch_row_too() -> None:
