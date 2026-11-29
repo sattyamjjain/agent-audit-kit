@@ -478,6 +478,15 @@ available) before shipping:
     version required; the binary and image are a launch row for AAK-KNOWN-VULN-002)
   - mcp-video-analyzer             <  0.10.1  (CVE-2026-138033; the direct video adapter
     fetched any address. npm only, a stated version required)
+  - pydantic-ai-harness            0.24.0 <= v < 0.74.0  (CVE-2026-136638; PlaywrightBrowser's
+    egress policy let a backslash in a URL's query pass as hostless. A stated version is
+    required. Not an MCP surface, and its own rule beside the CVE-2026-133161 row)
+  - pydantic-deep                  0.2.18 <= v < 0.4.0  (CVE-2026-137953; the DeepResearch app
+    the wheel bundles served its HTTP routes and /ws/chat on 0.0.0.0 with no credential. A
+    stated version is required. Not an MCP surface)
+  - dbgpt-app                      <  0.8.3  (CVE-2026-137681; the react agent opened any
+    datasource named in `database_name`, whoever owned it. PyPI has no fixed release, so an
+    unversioned reference is reported; the images are a launch row for AAK-KNOWN-VULN-002)
 
 CVEs without a pinnable PyPI/npm artifact (aerostack-mcp SSRF, MaxKB stdio
 command-injection, mastergo-magic-mcp path-traversal/SSRF with no vendor fix,
@@ -2746,6 +2755,44 @@ _PINS: tuple[_Pin, ...] = (
     _Pin("AAK-MCP-VIDEOANALYZER-CVE-2026-138033-001", "mcp-video-analyzer",
          ("mcp-video-analyzer",), (0, 10, 1), fix_label="0.10.1",
          requires_version=True, ecosystem="js"),
+    # Pydantic AI Harness: PlaywrightBrowser's egress policy took any URL with a backslash
+    # for hostless, and lets hostless script and asset requests through, so a page added a
+    # backslash to a query string and reached private addresses, hosts outside
+    # `allowed_domains` and hosts in `blocked_domains` (CVE-2026-136638, MEDIUM,
+    # GHSA-g87v-g79r-whvj). Read in the wheels: 0.23.0 has no `playwright` capability;
+    # 0.24.0 and 0.73.0 return None from `_url_host` for any URL holding a backslash; 0.74.0
+    # parses only the part before the query and fragment (`_browser_egress.url_host`). A
+    # different flaw and fix from the CVE-2026-133161 row above, so its own rule. `latest` is
+    # 0.77.0. Not on npm. Not an MCP surface.
+    _Pin("AAK-PYDANTICAI-HARNESS-CVE-2026-136638-001", "pydantic-ai-harness",
+         ("pydantic-ai-harness",), (0, 74, 0), introduced=(0, 24, 0),
+         fix_label="0.74.0 (affected from 0.24.0)",
+         requires_version=True, ecosystem="py"),
+    # Pydantic Deep: the DeepResearch FastAPI app its wheel ships under `apps/deepresearch`
+    # ran `uvicorn.run(app, host="0.0.0.0")` with no credential on its HTTP routes or the
+    # /ws/chat WebSocket, so anyone who reached port 8080 listed sessions, read event logs
+    # and workspace files, drove the agent and deleted sessions (CVE-2026-137953, HIGH,
+    # GHSA-26gv-pq4g-6m85). Read in the wheels: 0.2.17 does not ship the app (its sdist
+    # keeps it in `deepresearch/`, outside the wheel); 0.2.18 and 0.3.50 ship it unguarded;
+    # 0.4.0 binds 127.0.0.1 by default and puts every route behind `OperatorAccess`, which
+    # refuses to start without DEEPRESEARCH_PASSWORD. `latest` is 0.4.2. Not on npm. Not an
+    # MCP surface.
+    _Pin("AAK-PYDANTICDEEP-CVE-2026-137953-001", "pydantic-deep", ("pydantic-deep",),
+         (0, 4, 0), introduced=(0, 2, 18), fix_label="0.4.0 (affected from 0.2.18)",
+         requires_version=True, ecosystem="py"),
+    # DB-GPT: the agentic data API's react agent loaded the datasource named in a request's
+    # `ext_info.database_name` with `get_connector` and no ownership check, so one user's
+    # agent listed and queried another user's private datasource (CVE-2026-137681, MEDIUM,
+    # VulDB). The CNA names DB-GPT by CPE alone, listing 0.8.0, 0.8.1 and 0.8.2. The code is
+    # `dbgpt-app`'s own (`dbgpt_app/openapi/api_v1/agentic_data_api.py`), and every release
+    # of it on PyPI carries the unchecked call: 0.8.0rc1, the first, 0.8.0 and 0.8.2 were
+    # read. The fix, 61a0460e (`_require_database_access`), is in the v0.8.3 tag and images,
+    # and PyPI had no 0.8.3 on 2026-11-29, so an unversioned reference is reported. The
+    # `dbgpt` core wheel holds no `dbgpt_app` and is not read. The images are a launch row in
+    # data/cna_package_map.json. Not on npm. Not an MCP surface.
+    _Pin("AAK-DBGPT-CVE-2026-137681-001", "dbgpt-app", ("dbgpt-app",), (0, 8, 3),
+         fix_label="0.8.3 (on GitHub and Docker Hub; PyPI had no 0.8.3 on 2026-11-29)",
+         ecosystem="py"),
 )
 
 # The manifests and lockfiles at the project root, then every MCP server config

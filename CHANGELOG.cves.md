@@ -18,6 +18,152 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-11-29 (unreleased): Pydantic AI Harness, SiYuan, Pydantic Deep, DB-GPT and AgentDock, 4 new rules
+
+Six records published from 26 to 28 Nov, read against NVD's API record and the CVE record as
+saved on 2026-11-29 (tests/fixtures/nvd_cna), and against the wheels, the release tags and the
+image tags. The watcher filed one, CVE-2026-136638, as #1293. Three are PyPI pins and one an
+image pin. DB-GPT and AgentDock are named by CPE alone, so each gets a reviewed launch row for
+`AAK-KNOWN-VULN-002`, and DB-GPT's PyPI package a pin as well; bigcommerce-api-mcp, asked about
+again, still gets no row. Each claim is measured on a firing fixture and a negative one, in
+tests/test_cve_batch_2026_11_29.py.
+
+### CVE-2026-136638 (#1293): new pin 2026-11-29
+
+**Pydantic AI Harness gets `AAK-PYDANTICAI-HARNESS-CVE-2026-136638-001`: PyPI
+`pydantic-ai-harness` from 0.24.0 below 0.74.0, MEDIUM.** `PlaywrightBrowser` enforces its egress
+policy in a route guard that took any URL with a backslash for hostless, and the guard lets
+hostless script and asset requests through, so a page's script reached private addresses, hosts
+outside `allowed_domains` and hosts in `blocked_domains` by putting a backslash in a query string.
+The record (Pydantic's CNA) and GHSA-g87v-g79r-whvj give 0.24.0 through 0.73.0, fixed in 0.74.0.
+Read in the wheels: 0.23.0 has no `playwright` capability, 0.24.0 and 0.73.0 return no host from
+`_url_host` for any URL holding a backslash, and 0.74.0 moves the check to
+`_browser_egress.url_host`, which looks only before the query and fragment. `latest` was 0.77.0,
+so a version must be stated. Not on npm, and not an MCP surface, like the harness's other rule.
+
+The watcher filed it as "pin floor stale" against `AAK-PYDANTICAI-HARNESS-CVE-2026-133161-001`
+(0.4.0 below 0.70.0, HIGH, the quadratic `strip_ansi`). The ranges overlap, but the flaw, the fix
+and the band differ, so the record gets its own rule and that rule's floor stays at 0.70.0;
+0.24.0 to 0.69.0 fire both. The CNA record names the package by collectionURL, so
+`AAK-KNOWN-VULN-001` also reports it after `aak update`, and stands down where this rule reports
+the same line.
+
+### CVE-2026-137469 (not filed): new image pin 2026-11-29
+
+**SiYuan gets `AAK-SIYUAN-CVE-2026-137469-001`: the image `b3log/siyuan` from v3.7.0 below
+v3.8.11, HIGH.** The AI agent chat panel rendered the final reply, and the saved replies a
+session reloads, into `innerHTML` with a Lute engine whose sanitiser was off, so event handlers in
+a model's reply survived. Whoever steers the reply, through text the agent reads or a configured
+model endpoint, runs script in the window, and in the desktop app in local-kernel mode OS
+commands. GHSA-3rvg-qxwg-f3c6 gives 3.7.0 through 3.8.10, patched in v3.8.11. Checked in the
+source: `app/src/layout/dock/agent/AgentChat.ts` is absent at v3.7.0-beta.1 and ships in
+v3.7.0-rc.1, building its engine with no `sanitize`; v3.8.10 still does; 916824d3 (2026-11-11)
+turns sanitising on and runs each rendered reply through DOMPurify, in v3.8.11-alpha.2 and not
+alpha.1.
+
+The panel is SiYuan's own agent code, the line the earlier SiYuan image pins follow, but it is
+the agent and not the MCP server, so the rule carries no MCP id and has no `MCP-` in its name.
+Docker Hub has v3.7.0-rc.1 and no earlier v3.7.0 image, v3.8.10 and v3.8.11, and `latest` was the
+v3.8.12 digest. v3.8.11-alpha.1 was pushed before the fix and reads as 3.8.11, so it goes
+unreported. The OS-command step needs the desktop app, whose installs state no version AAK
+reads; a browser opening the image's web UI has no Node.js integration. The record's packageURL
+is `pkg:npm/siyuan`, which on npm is the plugin API typings (siyuan-note/petal, newest 1.3.0):
+the feed entry it makes after `aak update` is live, but no release of that package reaches
+3.7.0, which is measured. `AAK-MCP-SIYUAN-CVE-2026-126393-001`'s limitation said v3.8.9 fires it
+alone; it now names this rule too.
+
+### CVE-2026-137953 (not filed): new pin 2026-11-29
+
+**Pydantic Deep gets `AAK-PYDANTICDEEP-CVE-2026-137953-001`: PyPI `pydantic-deep` from 0.2.18
+below 0.4.0, HIGH.** The DeepResearch FastAPI app the wheel installs under `apps/deepresearch`
+listened on 0.0.0.0:8080 with no credential on its HTTP routes or `/ws/chat`, so anyone who
+reached it read sessions, event logs and workspace files, drove the agent and deleted sessions.
+The record and GHSA-26gv-pq4g-6m85 give 0.2.18 below 0.4.0. Read in the wheels: 0.2.17 does not
+ship the app (its sdist keeps it in `deepresearch/`, outside the wheel), which is where the range
+starts; 0.2.18 and 0.3.50 run `uvicorn.run(app, host="0.0.0.0", port=8080)` with no check; 0.4.0
+(25947c1f) binds 127.0.0.1 by default and adds `OperatorAccess`, an HTTP Basic check that will
+not start without `DEEPRESEARCH_PASSWORD`. `latest` was 0.4.2, so a version must be stated.
+
+The app's README starts it from a checkout (`uv run deepresearch`) or its own Dockerfile, so the
+pin also reports projects that use pydantic-deep only as a library, and the rule says so. Not on
+npm, not an MCP surface. The packageURL maps the record to PyPI, so `AAK-KNOWN-VULN-001` also
+reports it after `aak update`, and stands down where this rule reports the same line.
+
+### CVE-2026-137681 (not filed): new pin and launch row 2026-11-29
+
+**DB-GPT gets `AAK-DBGPT-CVE-2026-137681-001`: PyPI `dbgpt-app` below 0.8.3, MEDIUM, and a
+reviewed launch row for its images.** The agentic data API's react agent loaded whatever
+datasource a chat request named in `ext_info.database_name`, with no ownership check, and handed
+the agent its schema and `sql_query`, so one user read another's private datasource. VulDB's
+record names DB-GPT by CPE only and lists 0.8.0, 0.8.1 and 0.8.2 affected and 0.8.3 unaffected;
+the patch it names, 61a0460e, is in v0.8.3.
+
+Read in the wheels and at the tags: `agentic_data_api.py` is absent at v0.7.5; `dbgpt-app`
+0.8.0rc1, the first release on PyPI, 0.8.0 and 0.8.2 call `get_connector(database_name)`
+unchecked; v0.8.3 asks `_require_database_access` first. PyPI's newest `dbgpt-app` was 0.8.2 on
+2026-11-29, so every release there is affected and an unversioned reference is reported. The
+`dbgpt` core wheel holds no `dbgpt_app` and is not read. Issue #3335, which the record cites, adds
+that the service's own `dbgpt` datasource has no owner and still passes the v0.8.3 check; the
+record does not claim that path and neither does the rule.
+
+The flaw is DB-GPT's own agent code, so the registry artifact is pinned. The Docker Hub images
+`eosphorosai/dbgpt-openai` (the compose file's and the docker guide's) and `eosphorosai/dbgpt`
+(local models) are tagged by release: v0.8.0 to v0.8.2 affected, v0.8.3 fixed, and `latest` the
+v0.8.3 digest of each. `data/cna_package_map.json` gets a launch row for eosphoros-ai/DB-GPT
+naming both, read by `AAK-KNOWN-VULN-002` after `aak update`: a tag the record lists is reported
+at MEDIUM, `latest`, no tag and the two-part `v0.8` as a launch whose release it cannot read, and
+v0.8.3 or v0.7.5 not at all. No image pin: the launch row covers the images, as it does WhoDB's.
+
+### CVE-2026-138077 (not filed): launch row 2026-11-29
+
+**AgentDock gets a reviewed launch row and no rule: the images `ghcr.io/uvwt/agentdock` and
+`agentdockio/agentdock`, tags 1.1.0 and 1.1.1, HIGH through `AAK-KNOWN-VULN-002`.** AgentDock is
+a Go MCP runtime. With no `AGENTDOCK_AUTH_TOKEN` and OAuth off, the default, its Runtime
+Management API (`internal/httpx/runtime_api.go`) took a loopback request with no credential and
+no Host, Origin or Content-Type check, and `POST /internal/runtime/mcp` registers and starts a
+stdio MCP server with any command, so a Quick Tunnel, a cross-site request or DNS rebinding
+reached command execution (issue #257). VulDB's record names it by CPE and lists 1.1.0 and
+1.1.1, with no fixed release.
+
+The patch it names, 69cc02fa (#265), adds Host and Origin checks and a JSON Content-Type rule; it
+is in v1.2.0 (2026-11-29) and not v1.1.1. Earlier releases lack even the loopback check: v1.0.1
+applies it to the analytics route alone. The row matches the record's two releases only, as the
+record lists them, and says so: v1.0.1 and earlier are not reported, nor is v1.2.0, and the feed
+entry names no fixed release.
+
+AgentDock ships release archives, installers, an install script and the two images, each tagged
+`vX.Y.Z` with `dev-` and `browser-` variants, which the row reports as unreadable. The README's
+MCP config names it by URL, which starts nothing, so the row lists no command, and nothing in
+the README or docs starts its module with `go run`. npm's `agentdock` and PyPI's are other
+projects. No rule and no image pin: the record names no fix to put a floor on.
+
+### CVE-2026-138034 (not filed): no launch row 2026-11-29
+
+**bigcommerce-api-mcp: out of scope again, no launch row.** The order asked for one. A launch
+row matches argv[0] of an MCP config by file name, a module `go run` starts, an image in `docker`,
+`podman` or `nerdctl run` arguments, compose files, manifests, Helm values or Dockerfiles, and,
+for a row with a `repo`, an MCP config argument that is a `github.com/<owner>/<repo>` URL, with
+the release after `@`, `#`, `/releases/tag/`, `/releases/download/`, `/tree/` or `/archive/`.
+The server starts as `node <clone>/mcpServer.js`, so argv[0] is `node`; it is not Go; its only
+image is a local build the user names (`docker build -t bigcommerce-mcp .`), and Docker Hub and
+GHCR hold none. The one launcher that takes a repository URL is `npx git+https://github.com/...`,
+and npx refuses a package with no `bin` ("could not determine executable to run", checked with
+npm 10.9.8 on a local package); the package.json has none at v1.0.1 or on main, and
+`npx github:owner/repo` is not a URL the reader matches anyway. The repository's one tag is
+v1.0.1, the fix. So a row could match only a launch that does not start the server, and could
+name no affected release if it did. Rechecked on 2026-11-29: npm and PyPI have no
+`bigcommerce-api-mcp`, there is no GitHub release, and main is unchanged since 2026-10-02. A
+published package, image or `bin`, or a tag of an affected release, would reopen it.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-136638 | 5.9 | `pydantic-ai-harness` (PyPI) | **New pin** `AAK-PYDANTICAI-HARNESS-CVE-2026-136638-001` (MEDIUM): 0.24.0 up to 0.73.0, read in the wheels; a stated version required. Its own rule beside CVE-2026-133161's, whose floor stays. Not an MCP surface. | #1293 |
+| CVE-2026-137469 | 7.5 | SiYuan (container image `b3log/siyuan`) | **New image pin** `AAK-SIYUAN-CVE-2026-137469-001` (HIGH): v3.7.0 up to v3.8.10, read at the tags. The desktop app states no version AAK reads. | not filed |
+| CVE-2026-137953 | 8.6 | `pydantic-deep` (PyPI) | **New pin** `AAK-PYDANTICDEEP-CVE-2026-137953-001` (HIGH): 0.2.18 up to 0.3.50, read in the wheels; a stated version required. Not an MCP surface. | not filed |
+| CVE-2026-137681 | 5.3 | DB-GPT (`dbgpt-app` on PyPI; images `eosphorosai/dbgpt-openai`, `eosphorosai/dbgpt`) | **New pin** `AAK-DBGPT-CVE-2026-137681-001` (MEDIUM): every `dbgpt-app` on PyPI, 0.8.0rc1 to 0.8.2, read in the wheels; PyPI has no 0.8.3. A reviewed launch row for the images, for `AAK-KNOWN-VULN-002`. | not filed |
+| CVE-2026-138077 | 7.3 | AgentDock (images `ghcr.io/uvwt/agentdock`, `agentdockio/agentdock`) | **Launch row** for `AAK-KNOWN-VULN-002`: the record's 1.1.0 and 1.1.1 only, no fixed release named (v1.2.0 carries the fix). No rule. | not filed |
+| CVE-2026-138034 | 7.5 | bigcommerce-api-mcp (GitHub only) | **Out of scope** again, no launch row: no launch a project can write both starts it and names it in a form a row reads, and no affected tag exists. A published package, image or `bin`, or an affected tag, would reopen it. | not filed |
+
 ## 2026-11-28 (unreleased): Crypto APIs, Bagel, WhoDB and mcp-video-analyzer, 4 new rules
 
 Five VulnCheck records published on 27 Nov, read against NVD's API record and the CVE record as

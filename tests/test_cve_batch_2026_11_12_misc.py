@@ -32,6 +32,7 @@ HELIO_PIN = "AAK-MCP-HELIO-CVE-2026-65957-001"
 SIYUAN_ASSET_PIN = "AAK-MCP-SIYUAN-CVE-2026-116168-001"
 SIYUAN_PANIC_PIN = "AAK-MCP-SIYUAN-CVE-2026-123492-001"
 SIYUAN_SKILL_PIN = "AAK-MCP-SIYUAN-CVE-2026-126393-001"
+SIYUAN_CHAT_PIN = "AAK-SIYUAN-CVE-2026-137469-001"
 KNOWN_VULN_RULE = "AAK-KNOWN-VULN-001"
 
 HERE = Path(__file__).parent
@@ -237,11 +238,13 @@ def test_bytestash_claims_nothing(tmp_path: Path) -> None:
 # --- SiYuan (CVE-2026-126776): out of scope ----------------------------------------------
 
 
+# The AI agent chat panel rule (CVE-2026-137469, added on 2026-11-29) covers v3.7.0 below v3.8.11.
 @pytest.mark.parametrize(("tag", "ids"), [
-    ("v3.7.0", {SIYUAN_ASSET_PIN, SIYUAN_SKILL_PIN}),
-    ("v3.8.0", {SIYUAN_ASSET_PIN, SIYUAN_PANIC_PIN, SIYUAN_SKILL_PIN}),
-    ("v3.8.9", {SIYUAN_SKILL_PIN}),
-    ("v3.8.10", set()),
+    ("v3.7.0", {SIYUAN_ASSET_PIN, SIYUAN_SKILL_PIN, SIYUAN_CHAT_PIN}),
+    ("v3.8.0", {SIYUAN_ASSET_PIN, SIYUAN_PANIC_PIN, SIYUAN_SKILL_PIN, SIYUAN_CHAT_PIN}),
+    ("v3.8.9", {SIYUAN_SKILL_PIN, SIYUAN_CHAT_PIN}),
+    ("v3.8.10", {SIYUAN_CHAT_PIN}),
+    ("v3.8.11", set()),
 ])
 def test_siyuan_image_rules_do_not_claim_the_windows_flaw(tmp_path: Path, tag: str, ids: set[str]) -> None:
     """The image is Linux-only, where a backslash is a file-name character, so the

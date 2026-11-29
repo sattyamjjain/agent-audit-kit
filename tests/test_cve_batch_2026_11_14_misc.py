@@ -106,7 +106,7 @@ def test_siyuan_rule() -> None:
     assert rule.adversa_references == ["ADV-SSRF-02"]
     assert rule.aicm_references == ["IVS-04", "STA-08"]
     assert SIYUAN_GHSA in rule.description and "3e1b977e" in rule.description
-    assert "v3.8.9 fires this rule alone" in rule.limitations
+    assert "v3.8.9 fires this rule and that one alone" in rule.limitations
 
 
 def test_siyuan_row() -> None:
@@ -117,11 +117,14 @@ def test_siyuan_row() -> None:
 
 
 def test_siyuan_fixtures_positive_and_negative() -> None:
+    """v3.8.9 and v3.8.10 also fire the CVE-2026-137469 rule (3.7.0 below 3.8.11, added on
+    2026-11-29), a different flaw on the same image, so only this rule is compared."""
     root = CVES / "cve-2026-126393-siyuan"
-    assert [(f.rule_id, f.file_path, f.line_number) for f in container_image_pins.scan(root / "vulnerable")[0]] == [
+    assert [(f.rule_id, f.file_path, f.line_number) for f in container_image_pins.scan(root / "vulnerable")[0]
+            if f.rule_id == SIYUAN_SKILL_PIN] == [
         (SIYUAN_SKILL_PIN, "compose.yaml", 3),
     ]
-    assert _image_ids(root / "negative") == set()
+    assert SIYUAN_SKILL_PIN not in _image_ids(root / "negative")
     found = [f for f in run_scan(root / "vulnerable").findings if f.rule_id == SIYUAN_SKILL_PIN]
     assert [(f.file_path, f.severity) for f in found] == [("compose.yaml", Severity.MEDIUM)]
     assert SIYUAN in found[0].evidence and "Fixed in 3.8.10." in found[0].evidence

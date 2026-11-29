@@ -390,5 +390,10 @@ def test_without_the_cached_feed_the_whodb_launch_is_not_reported(tmp_path: Path
     (BIGCOMMERCE, "**Out of scope**"),
 ])
 def test_every_record_has_one_ledger_row(cve: str, says: str) -> None:
-    rows = [line for line in LEDGER.read_text(encoding="utf-8").splitlines() if line.startswith(f"| {cve} ")]
+    """Read in this batch's own section: CVE-2026-138034 was asked about again on 2026-11-29 and
+    has a second row there (tests/test_cve_batch_2026_11_29.py)."""
+    text = LEDGER.read_text(encoding="utf-8")
+    start = text.index("\n## 2026-11-28 ")
+    section = text[start:text.index("\n## ", start + 1)]
+    rows = [line for line in section.splitlines() if line.startswith(f"| {cve} ")]
     assert len(rows) == 1 and rows[0].rstrip().endswith("| not filed |") and says in rows[0]

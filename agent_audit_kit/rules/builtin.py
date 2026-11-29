@@ -431,6 +431,10 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-MCP-BAGEL-CVE-2026-138027-001": ["AIS-07", "IVS-04", "STA-08"],
     "AAK-MCP-WHODB-CVE-2026-138032-001": ["AIS-07", "STA-08"],
     "AAK-MCP-VIDEOANALYZER-CVE-2026-138033-001": ["IVS-04", "STA-08"],
+    "AAK-PYDANTICAI-HARNESS-CVE-2026-136638-001": ["IVS-04", "STA-08"],
+    "AAK-SIYUAN-CVE-2026-137469-001": ["AIS-07", "STA-08"],
+    "AAK-PYDANTICDEEP-CVE-2026-137953-001": ["IAM-01", "IVS-04", "STA-08"],
+    "AAK-DBGPT-CVE-2026-137681-001": ["IAM-01", "STA-08"],
     "AAK-MCP-GITLAB-CVE-2026-135221-001": ["IVS-04", "STA-08"],
     "AAK-AUTOGPT-CVE-2026-130178-001": ["AIS-07", "IVS-04", "STA-08"],
     "AAK-MCP-FLOWINTEL-CVE-2026-133853-001": ["IAM-01", "CEK-08", "STA-08"],
@@ -21949,8 +21953,10 @@ _r(
         "pushed after the fix, and `latest` was the v3.8.10 image on 2026-11-14, so an "
         "untagged reference is not reported. Tags from v3.7.0 below v3.8.7 also fire "
         "AAK-MCP-SIYUAN-CVE-2026-116168-001, and tags from v3.8.0 below v3.8.9 "
-        "AAK-MCP-SIYUAN-CVE-2026-123492-001, different flaws; v3.8.9 fires this rule "
-        "alone. The rule reads the tag, not whether any MCP client holds a token for the "
+        "AAK-MCP-SIYUAN-CVE-2026-123492-001, and every tag in its range "
+        "AAK-SIYUAN-CVE-2026-137469-001 (the AI agent chat panel, from v3.7.0 below "
+        "v3.8.11), different flaws; v3.8.9 fires this rule and that one alone. The rule "
+        "reads the tag, not whether any MCP client holds a token for the "
         "kernel or may install skills without a confirmation, so a container no agent "
         "talks to is reported too. A desktop install, or a kernel built from source, "
         "states no version AAK reads, and npm's and PyPI's `siyuan` are other projects. "
@@ -24146,6 +24152,193 @@ _r(
         "read. A declaration nested more than 64 levels deep in package.json, a TOML "
         "manifest or an MCP config (an MCP server more than 62) is still judged, and "
         "reported without a line; a lockfile entry keeps its line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-PYDANTICAI-HARNESS-CVE-2026-136638-001",
+    "Pydantic AI Harness 0.24.0 to 0.73.0: a backslash in a URL's query takes a page's requests past PlaywrightBrowser's egress policy",
+    "Pydantic AI Harness (`pydantic-ai-harness`) gives an agent a Chromium browser through "
+    "its `PlaywrightBrowser` capability, with an egress policy (`allowed_domains`, "
+    "`blocked_domains` and a private-address block) that a route guard applies to the "
+    "requests a page makes. The guard took any URL holding a backslash for one with no "
+    "host, and it lets hostless script and asset requests through, so a script on a page "
+    "the agent opens added a backslash to a query string and sent fetch, XHR, sendBeacon, "
+    "WebSocket and asset requests to private addresses, to hosts outside `allowed_domains` "
+    "and to hosts in `blocked_domains`; navigation and frames were not affected "
+    "(CVE-2026-136638, CVSS 3.1 5.9, CWE-436, GHSA-g87v-g79r-whvj). The attacker controls "
+    "script on a page the agent opens, or content that steers its browser tools. Read in the "
+    "wheels: 0.23.0 has no `playwright` capability, 0.24.0 and 0.73.0 return no host from "
+    "`_url_host` for any URL with a backslash in it, and 0.74.0 parses only the part before "
+    "the query and fragment.",
+    Severity.MEDIUM,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `pydantic-ai-harness` to 0.74.0 or later and pin it. Until then enforce "
+    "egress outside the browser, with a firewall or a filtering proxy, and do not rely on "
+    "the browser's domain lists for untrusted pages.",
+    sarif_name="PydanticAiHarnessBrowserEgressBackslash",
+    cve_references=["CVE-2026-136638"],
+    owasp_agentic_references=["ASI02", "ASI04"],
+    adversa_references=["ADV-SUPPLY-04"],
+    limitations=(
+        "Reports `pydantic-ai-harness` from 0.24.0 below 0.74.0 where a version is stated: "
+        "a requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile "
+        "entry at the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or "
+        "claude_desktop_config.json, reporting a range that admits an affected version. "
+        "`latest` was 0.77.0 on 2026-11-29, so a reference that states no version is not "
+        "reported. It reads the version, not whether the project uses `PlaywrightBrowser` "
+        "or installs the `playwright` extra, so a project that never opens a browser is "
+        "reported too. Releases from 0.24.0 below 0.70.0 also fire "
+        "AAK-PYDANTICAI-HARNESS-CVE-2026-133161-001, a different flaw. The name is not on "
+        "npm. A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested "
+        "more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP "
+        "server more than 62) is still judged, and reported without a line; a lockfile entry "
+        "keeps its line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-SIYUAN-CVE-2026-137469-001",
+    "SiYuan image from 3.7.0 below 3.8.11: the AI agent chat panel renders a model's reply as HTML without sanitising it",
+    "SiYuan (siyuan-note/siyuan), a self-hosted notes app whose server deployment is the "
+    "Docker Hub image `b3log/siyuan`, has an AI agent chat panel. The panel built its "
+    "Markdown engine with sanitising off and assigned the rendered final reply, and every "
+    "saved reply a session reloads, to `innerHTML`, so raw HTML in a model's reply kept its "
+    "event handlers, although at v3.8.10 the streaming preview of the same text was "
+    "sanitised. "
+    "Whoever can steer a reply, through text the agent reads or a model endpoint the user "
+    "configured, runs script in the SiYuan window, and in the desktop app in local-kernel "
+    "mode, which has Node.js integration and no Content-Security-Policy, OS commands with "
+    "the user's privileges (CVE-2026-137469, CVSS 3.1 7.5, CWE-79, GHSA-3rvg-qxwg-f3c6). "
+    "Checked in the source: `app/src/layout/dock/agent/AgentChat.ts` is absent at "
+    "v3.7.0-beta.1 and ships in v3.7.0-rc.1 with an engine built without `sanitize`, "
+    "unchanged in that respect through v3.8.10; 916824d3 (\"Sanitize agent chat replies "
+    "before rendering as HTML\", 2026-11-11) turns sanitising on and runs every rendered "
+    "reply through DOMPurify, in v3.8.11-alpha.2 and v3.8.11 and not v3.8.10.",
+    Severity.HIGH,
+    Category.SUPPLY_CHAIN,
+    "Run `b3log/siyuan` v3.8.11 or later, pinned by version, and update the desktop app "
+    "to 3.8.11 or later. Until then use only model endpoints you trust and keep "
+    "untrusted documents and web content away from the agent.",
+    sarif_name="SiyuanAgentChatReplyUnsanitisedHtml",
+    cve_references=["CVE-2026-137469"],
+    owasp_agentic_references=["ASI05", "ASI04"],
+    adversa_references=["ADV-SUPPLY-04"],
+    limitations=(
+        "Reads image references only: an `image:` value or any other mention of "
+        "`b3log/siyuan:TAG` in YAML (compose files, Kubernetes manifests, MCP configs), a "
+        "Helm values mapping of `repository` and `tag`, Dockerfile and Containerfile "
+        "`FROM`, and `docker run` arguments in `*mcp*.json` and "
+        "`claude_desktop_config.json`. Tags from v3.7.0 below v3.8.11 are reported, "
+        "pre-release tags included (v3.7.0-rc.1 reads as 3.7.0, and Docker Hub has no "
+        "earlier v3.7.0 image); tags below v3.7.0 predate the panel and are not. "
+        "v3.8.11-alpha.1 was pushed before the fix but reads as 3.8.11, so it is not "
+        "reported; alpha.2 and later carry it. `latest` was the v3.8.12 image on 2026-11-29, "
+        "so an untagged reference is not reported. Every reported tag also fires at least "
+        "one of the three AAK-MCP-SIYUAN rules for other flaws, except v3.8.10 and its "
+        "pre-release tags, which fire this rule alone. The image serves the panel to a browser, which has no Node.js "
+        "integration; the OS-command step needs the desktop app, whose installs state no "
+        "version AAK reads, so the most exposed setup is not read at all. The rule reads "
+        "the tag, not whether the agent is configured. npm's `siyuan`, which the CNA record "
+        "names, is the plugin API typings on a 1.x line, and PyPI's is a third-party client, "
+        "so neither is read. `docker.io/b3log/siyuan` and mirrors under another registry are "
+        "not matched, and commented-out lines are skipped."
+    ),
+)
+
+
+_r(
+    "AAK-PYDANTICDEEP-CVE-2026-137953-001",
+    "Pydantic Deep from 0.2.18 below 0.4.0: the bundled DeepResearch app serves its sessions, files and agent on every interface with no authentication",
+    "Pydantic Deep (`pydantic-deep` on PyPI, vstorm-co/pydantic-deepagents) is a deep-agent "
+    "framework on Pydantic AI. From 0.2.18 its wheel also installs DeepResearch, a FastAPI "
+    "research app (`apps/deepresearch`), whose `main()` ran "
+    "`uvicorn.run(app, host=\"0.0.0.0\", port=8080)` and whose HTTP routes and `/ws/chat` "
+    "WebSocket asked for no credential, so anyone who reached the port listed sessions, read "
+    "their event logs and workspace files, drove the research agent and deleted sessions "
+    "(CVE-2026-137953, CVSS 3.1 8.6, CWE-306, GHSA-26gv-pq4g-6m85). Read in the wheels: "
+    "0.2.17 does not ship the app (its sdist keeps it in `deepresearch/`, outside the "
+    "wheel); 0.2.18 and 0.3.50, the last release before the fix, ship it unguarded; 0.4.0 "
+    "binds 127.0.0.1 unless `DEEPRESEARCH_HOST` says otherwise and puts every route behind "
+    "`OperatorAccess`, an HTTP Basic check that refuses to start without "
+    "`DEEPRESEARCH_PASSWORD`.",
+    Severity.HIGH,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `pydantic-deep` to 0.4.0 or later and pin it, and set `DEEPRESEARCH_PASSWORD` "
+    "before starting DeepResearch. Until then do not run DeepResearch where another host "
+    "can reach port 8080.",
+    sarif_name="PydanticDeepDeepResearchNoAuth",
+    cve_references=["CVE-2026-137953"],
+    owasp_agentic_references=["ASI03", "ASI04"],
+    adversa_references=["ADV-SUPPLY-04"],
+    limitations=(
+        "Reports `pydantic-deep` from 0.2.18 below 0.4.0 where a version is stated: a "
+        "requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry at "
+        "the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or "
+        "claude_desktop_config.json, reporting a range that admits an affected version. "
+        "`latest` was 0.4.2 on 2026-11-29, so a reference that states no version is not "
+        "reported. It reads the version, not whether DeepResearch runs: the wheel installs "
+        "the app's code, but its README starts it from a checkout (`uv run deepresearch`) or "
+        "the Dockerfile beside it, so a project that uses pydantic-deep only as a library is "
+        "reported too. DeepResearch's own `deepresearch` package, which takes pydantic-deep "
+        "from the checkout by path, states no version, so it is not reported. The name is not on "
+        "npm. A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested "
+        "more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP "
+        "server more than 62) is still judged, and reported without a line; a lockfile entry "
+        "keeps its line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-DBGPT-CVE-2026-137681-001",
+    "DB-GPT (dbgpt-app) below 0.8.3: the react agent opens a datasource another user owns when its name is in database_name",
+    "DB-GPT (eosphoros-ai/DB-GPT), a data agent platform, ships its web app and agentic "
+    "data API as `dbgpt-app` on PyPI and as the Docker Hub images `eosphorosai/dbgpt-openai` "
+    "and `eosphorosai/dbgpt`. Its react agent took a datasource name from a chat request's "
+    "`ext_info.database_name` and loaded it with `ConnectorManager.get_connector` without "
+    "checking who owned it, then gave the agent its schema and a `sql_query` tool, so one "
+    "user's chat listed and queried another user's private datasource (CVE-2026-137681, "
+    "CVSS 3.1 5.3, CWE-285, DB-GPT issue #3335). The CNA names DB-GPT by CPE and lists "
+    "0.8.0, 0.8.1 and 0.8.2. Read in the wheels and at the release tags: "
+    "`dbgpt_app/openapi/api_v1/agentic_data_api.py` is absent at v0.7.5; 0.8.0rc1, the "
+    "first `dbgpt-app` on PyPI, 0.8.0 and 0.8.2 call `get_connector(database_name)` "
+    "unchecked; v0.8.3 (61a0460e) first asks `_require_database_access`, which refuses a "
+    "datasource another user owns. The issue's reporter adds that DB-GPT's own `dbgpt` "
+    "metadata datasource, which has no owner, still passes that check; the record does not "
+    "cover it.",
+    Severity.MEDIUM,
+    Category.SUPPLY_CHAIN,
+    "Run DB-GPT 0.8.3 or later: the v0.8.3 images, or the v0.8.3 tag, since PyPI had no "
+    "`dbgpt-app` 0.8.3 on 2026-11-29. Until then give each user's datasources their own "
+    "deployment, and do not register a datasource that other users of the same instance "
+    "must not read.",
+    sarif_name="DbGptReactAgentDatasourceOwnership",
+    cve_references=["CVE-2026-137681"],
+    owasp_agentic_references=["ASI03", "ASI04"],
+    adversa_references=["ADV-SUPPLY-04"],
+    limitations=(
+        "Reports `dbgpt-app` below 0.8.3: a requirements*.txt entry at any depth, a "
+        "pyproject.toml, Pipfile or lockfile entry at the project root, or a `uvx` launch in "
+        "the MCP configs AAK-SUPPLY-001 reads or claude_desktop_config.json, a range that "
+        "admits an affected version included. PyPI had no 0.8.3 on 2026-11-29 (its newest "
+        "`dbgpt-app` was 0.8.2), so a reference that states no version is reported too. "
+        "Every `dbgpt-app` release on PyPI is 0.8.0rc1 or later, so the rule needs no lower "
+        "bound. The `dbgpt` core package holds no `dbgpt_app` and is not read. It reads the "
+        "version, not whether more than one user shares the deployment. The images are not "
+        "this rule's: they are AAK-KNOWN-VULN-002's launch row for eosphoros-ai/DB-GPT, read "
+        "only once `aak update` has cached the record, which matches `eosphorosai/dbgpt-openai` "
+        "and `eosphorosai/dbgpt` in the `docker`, `podman` or `nerdctl run` arguments of an "
+        "MCP config, a compose file, a Kubernetes manifest, Helm values or a Dockerfile, "
+        "reports a tag the record lists (v0.8.0, v0.8.1, v0.8.2) at MEDIUM, and a tag of "
+        "`latest`, none or the two-part `v0.8` as a launch whose release it cannot read, "
+        "although `latest` was the v0.8.3 image on 2026-11-29. The name is not on npm. A "
+        "file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more "
+        "than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server "
+        "more than 62) is still judged, and reported without a line; a lockfile entry keeps "
+        "its line at any depth."
     ),
 )
 
