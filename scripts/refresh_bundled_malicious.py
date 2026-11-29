@@ -35,7 +35,7 @@ takeovers were kept. This script keeps it current, and
    A compound token starts with an agent token of five letters or more (`agent`,
    `claude`, `codex`, `cursor`, `gemini`, `skill`, `skills`, `openclaw`, ...) or
    with `mcp`, and has three characters or more after it: skilldrop-cli
-   (skill+drop), agentdock, mcpserver-tools, claudeskills. The start only, so
+   (skill+drop), agentdock, mcpgateway-cli, claudeskills. The start only, so
    `reagent`, `magentic`, `skillet` and `mcpx` stay out. It is safe to admit this
    wide: the input is GitHub's malware advisories and nothing else, so a compound
    name the rule over-reads is still confirmed malware, never a clean package,
@@ -155,8 +155,8 @@ TYPOSQUAT_PREFIX = 5
 TYPOSQUAT_EDITS = 2
 #: A compound token: one that starts with an `AGENT_LANE_TOKENS` entry of
 #: `COMPOUND_PREFIX` letters or more, or with `mcp`, followed by `COMPOUND_REST`
-#: characters or more (skilldrop is skill+drop, agentdock agent+dock, mcpserver
-#: mcp+server). The start only: `reagent` and `magentic` hold `agent` inside or at
+#: characters or more (skilldrop is skill+drop, agentdock agent+dock, mcpgateway
+#: mcp+gateway). The start only: `reagent` and `magentic` hold `agent` inside or at
 #: the end and stay out, and so do `skillet` (skill+et) and `mcpx` (mcp+x).
 COMPOUND_PREFIX = 5
 COMPOUND_PREFIXES = tuple(sorted(
