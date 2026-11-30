@@ -1026,6 +1026,31 @@
     {
       "category": "supply-chain",
       "cve_references": [
+        "CVE-2026-138328"
+      ],
+      "eu_ai_act": [
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Sign and verify MCP messages (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI03 Identity and Privilege Abuse",
+        "ASI04 Agentic Supply Chain Vulnerabilities"
+      ],
+      "owasp_mcp": [],
+      "rule_id": "AAK-CCCONNECT-CVE-2026-138328-001",
+      "severity": "medium",
+      "title": "cc-connect from 1.5.0-beta.3 below 1.5.1-beta.4: the WPS Agentspace adapter lets any WPS user who can message the app drive the coding agent"
+    },
+    {
+      "category": "supply-chain",
+      "cve_references": [
         "CVE-2026-75128"
       ],
       "eu_ai_act": [
@@ -12078,6 +12103,34 @@
       "title": "Third-party OAuth client granted broad Workspace scopes"
     },
     {
+      "category": "supply-chain",
+      "cve_references": [
+        "CVE-2026-138167"
+      ],
+      "eu_ai_act": [
+        "Art. 9 - Risk Management",
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)",
+        "Sign and verify MCP messages (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI02 Tool Misuse and Exploitation",
+        "ASI04 Agentic Supply Chain Vulnerabilities"
+      ],
+      "owasp_mcp": [],
+      "rule_id": "AAK-OPENHANDS-CVE-2026-138167-001",
+      "severity": "medium",
+      "title": "OpenHands agent server from 1.20.1, no fixed release: an unreadable settings.json falls back to defaults that turn confirmation off"
+    },
+    {
       "category": "tool-poisoning",
       "cve_references": [],
       "eu_ai_act": [
@@ -14544,6 +14597,44 @@
       "title": "Codex model provider points at a non-OpenAI endpoint"
     },
     {
+      "category": "trust-boundary",
+      "cve_references": [],
+      "eu_ai_act": [
+        "Art. 9 - Risk Management"
+      ],
+      "nsa_mcp_csi": [
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)"
+      ],
+      "owasp_agentic": [
+        "ASI02 Tool Misuse and Exploitation"
+      ],
+      "owasp_mcp": [],
+      "rule_id": "AAK-TRUST-010",
+      "severity": "medium",
+      "title": "Project settings env turns a guard off"
+    },
+    {
+      "category": "trust-boundary",
+      "cve_references": [],
+      "eu_ai_act": [
+        "Art. 9 - Risk Management"
+      ],
+      "nsa_mcp_csi": [
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)"
+      ],
+      "owasp_agentic": [
+        "ASI02 Tool Misuse and Exploitation"
+      ],
+      "owasp_mcp": [],
+      "rule_id": "AAK-TRUST-011",
+      "severity": "medium",
+      "title": "Allow rule approves a destructive command with any arguments"
+    },
+    {
       "category": "transport-security",
       "cve_references": [],
       "eu_ai_act": [
@@ -14596,35 +14687,35 @@
       "mcp-config": 70,
       "mcp-server-card": 4,
       "secret-exposure": 22,
-      "supply-chain": 297,
+      "supply-chain": 299,
       "taint-analysis": 15,
       "tool-poisoning": 34,
       "transport-security": 19,
-      "trust-boundary": 27
+      "trust-boundary": 29
     },
     "by_eu_ai_act": {
-      "Art. 10 - Data Governance": 329,
+      "Art. 10 - Data Governance": 331,
       "Art. 13 - Transparency": 35,
       "Art. 14 - Human Oversight": 23,
-      "Art. 15 - Robustness & Security": 446,
-      "Art. 9 - Risk Management": 297
+      "Art. 15 - Robustness & Security": 448,
+      "Art. 9 - Risk Management": 300
     },
     "by_nsa_mcp_csi": {
-      "Choose supported MCP projects when possible (p.10)": 328,
-      "Constrain and sandbox tool execution (p.11)": 278,
-      "Design for boundaries (p.10)": 430,
+      "Choose supported MCP projects when possible (p.10)": 330,
+      "Constrain and sandbox tool execution (p.11)": 281,
+      "Design for boundaries (p.10)": 434,
       "Filter and monitor output pipelines and chained execution (p.12)": 148,
       "Instrument for logging and detection (p.13)": 28,
-      "Scan local network for open or vulnerable MCP servers (p.14)": 400,
-      "Sign and verify MCP messages (p.12)": 413,
-      "Track and patch MCP related vulnerabilities (p.13)": 333,
-      "Validate parameters (p.11)": 282
+      "Scan local network for open or vulnerable MCP servers (p.14)": 402,
+      "Sign and verify MCP messages (p.12)": 415,
+      "Track and patch MCP related vulnerabilities (p.13)": 335,
+      "Validate parameters (p.11)": 285
     },
     "by_owasp_agentic": {
       "ASI01": 19,
-      "ASI02": 157,
-      "ASI03": 170,
-      "ASI04": 326,
+      "ASI02": 160,
+      "ASI03": 171,
+      "ASI04": 328,
       "ASI05": 128,
       "ASI06": 6,
       "ASI07": 27,
@@ -14649,10 +14740,10 @@
       "high": 256,
       "info": 5,
       "low": 24,
-      "medium": 173
+      "medium": 177
     },
-    "total_cves_covered": 582,
-    "total_rules": 566
+    "total_cves_covered": 584,
+    "total_rules": 570
   },
   "tool": "agent-audit-kit"
 }

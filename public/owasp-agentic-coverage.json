@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
-  "last_updated": "2026-11-29T06:43:51Z",
+  "last_updated": "2026-11-30T04:43:39Z",
   "aak_version": "0.6.36",
-  "rule_count": 566,
+  "rule_count": 570,
   "coverage": [
     {
       "asi_id": "ASI01",
@@ -173,7 +173,7 @@
     {
       "asi_id": "ASI02",
       "title": "Tool Misuse and Exploitation",
-      "rule_density": 157,
+      "rule_density": 160,
       "rules": [
         {
           "id": "AAK-AGENT-COMPOSE-001",
@@ -1507,6 +1507,17 @@
           ]
         },
         {
+          "id": "AAK-OPENHANDS-CVE-2026-138167-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-138167"
+          ],
+          "aicm_references": [
+            "IAM-01",
+            "STA-08"
+          ]
+        },
+        {
           "id": "AAK-POISON-001",
           "severity": "critical",
           "cve_references": [],
@@ -1782,6 +1793,22 @@
           ]
         },
         {
+          "id": "AAK-TRUST-010",
+          "severity": "medium",
+          "cve_references": [],
+          "aicm_references": [
+            "IAM-16"
+          ]
+        },
+        {
+          "id": "AAK-TRUST-011",
+          "severity": "medium",
+          "cve_references": [],
+          "aicm_references": [
+            "IAM-02"
+          ]
+        },
+        {
           "id": "AAK-WEBSOCKET-SERVER-001",
           "severity": "medium",
           "cve_references": [],
@@ -1800,7 +1827,7 @@
     {
       "asi_id": "ASI03",
       "title": "Identity and Privilege Abuse",
-      "rule_density": 170,
+      "rule_density": 171,
       "rules": [
         {
           "id": "AAK-A2A-002",
@@ -1938,6 +1965,17 @@
           "aicm_references": [
             "IAM-01",
             "IAM-16"
+          ]
+        },
+        {
+          "id": "AAK-CCCONNECT-CVE-2026-138328-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-138328"
+          ],
+          "aicm_references": [
+            "IAM-01",
+            "STA-08"
           ]
         },
         {
@@ -3607,7 +3645,7 @@
     {
       "asi_id": "ASI04",
       "title": "Agentic Supply Chain Vulnerabilities",
-      "rule_density": 326,
+      "rule_density": 328,
       "rules": [
         {
           "id": "AAK-AGENT-006",
@@ -3676,6 +3714,17 @@
           "aicm_references": [
             "AIS-07",
             "IVS-04",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-CCCONNECT-CVE-2026-138328-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-138328"
+          ],
+          "aicm_references": [
+            "IAM-01",
             "STA-08"
           ]
         },
@@ -6908,6 +6957,17 @@
           "cve_references": [],
           "aicm_references": [
             "IAM-16"
+          ]
+        },
+        {
+          "id": "AAK-OPENHANDS-CVE-2026-138167-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-138167"
+          ],
+          "aicm_references": [
+            "IAM-01",
+            "STA-08"
           ]
         },
         {
