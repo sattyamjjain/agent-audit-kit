@@ -577,6 +577,13 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "trust-bare-server-allows": (trust_boundary.scan, lambda k: {".claude/settings.json": _js(
         {"hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": [{"type": "command", "command": "true"}]}]},
          "permissions": {"allow": [f"mcp__server_number_{i}" for i in range(k)] + ["Bash"]}})}, 2_500, True),
+    # AAK-TRUST-010 and -011, before they were released: every reported variable's and
+    # entry's line comes from one pass over the file from `"env"` or `"allow"` on.
+    "settings-env-guards": (trust_boundary.scan, lambda k: {".claude/settings.json": _js(
+        {"env": {f"TOOL_{i}_SKIP_HOOKS": "1" for i in range(k)}})}, 1_500, True),
+    "destructive-prefix-allows": (trust_boundary.scan, lambda k: {".claude/settings.json": _js(
+        {"permissions": {"allow": [f"Bash(rm -rf ./build_{i}:*)" for i in range(k)],
+                         "deny": ["Read(./.env)"]}})}, 1_500, True),
     "typosquat-lockfile": (supply_chain.scan, _typosquats, 1_000, True),
     "card-tools": (mcp_server_card.scan, _card_tools, 500, True),
     "oauth-clients": (oauth_surface.scan, _client_ids, 1_000, True),

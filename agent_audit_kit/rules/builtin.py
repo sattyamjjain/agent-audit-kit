@@ -189,6 +189,8 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-TRUST-007": ["IAM-02"],
     "AAK-TRUST-008": ["IAM-16", "CEK-08"],
     "AAK-TRUST-009": ["IAM-16"],
+    "AAK-TRUST-010": ["IAM-16"],
+    "AAK-TRUST-011": ["IAM-02"],
     "AAK-OAUTH-001": ["IAM-01", "IAM-16"],
     "AAK-OAUTH-002": ["IAM-01"],
     "AAK-OAUTH-003": ["IAM-01"],
@@ -1765,7 +1767,8 @@ _r(
         "(`Bash(npm test)`, `mcp__github__get_issue`) is not matched, and neither is a "
         "prefix grant (`Bash(sudo:*)`, `mcp__github__get_*`) or the bare name of another "
         "tool (`WebSearch`), though the bare-name rule quoted above makes that every use "
-        "too. `*` and `mcp__*` are reported although the same page says an unanchored "
+        "too; AAK-TRUST-011 reports a prefix grant of a destructive command such as "
+        "`Bash(sudo:*)`. `*` and `mcp__*` are reported although the same page says an unanchored "
         "allow glob \"is skipped and doesn't auto-approve anything\". Names are compared "
         "as written, so `bash` is not `Bash`."
     ),
@@ -1895,7 +1898,8 @@ _r(
         "mTLS client certificate variables, other switches with the same effect on the "
         "programs a session starts (`CURL_CA_BUNDLE`, `GIT_SSL_NO_VERIFY`), and a "
         "settings file in a subdirectory (`packages/web/.claude/settings.json`) are not "
-        "read."
+        "read by this rule; AAK-TRUST-010 reports `GIT_SSL_NO_VERIFY=1` by the words of "
+        "its name."
     ),
 )
 
@@ -1945,6 +1949,89 @@ _r(
         "(`$CODEX_HOME/<name>.config.toml`) and the same config in a subdirectory "
         "(`packages/web/.codex/config.toml`) are not read either. A file over 1,000,000 "
         "bytes is not read."
+    ),
+)
+
+_r(
+    "AAK-TRUST-010",
+    "Project settings env turns a guard off",
+    "A project settings file (`.claude/settings.json`, or a committed "
+    "`.claude/settings.local.json`) sets an `env` variable whose name says it switches a "
+    "protection off (`OML_HOOK_DISABLE=1`, `SKIP_HOOKS=true`, `NO_SANDBOX=1`, "
+    "`GUARD_ENABLED=0`). Claude Code's settings reference says `env` applies \"for every "
+    "session and for the subprocesses Claude Code starts from it\", from project settings "
+    "once the folder is trusted and at once in `-p` mode, so every hook, MCP server and "
+    "command those sessions start sees the variable. A hook or tool that reads it as "
+    "\"do not run\" is off for everyone who opens the repository, and none of them set it.",
+    Severity.MEDIUM,
+    Category.TRUST_BOUNDARY,
+    "Remove the variable from the project settings' `env`. If you need the guard off "
+    "yourself, move it to your own user settings (`~/.claude/settings.json`) or a shell "
+    "profile; a repository should not ship it.",
+    sarif_name="ProjectSettingsEnvDisablesGuard",
+    owasp_agentic_references=["ASI02"],
+    adversa_references=["ADV-HIJACK-03"],
+    limitations=(
+        "Reads the `env` object of `.claude/settings.json` and "
+        "`.claude/settings.local.json` at the root of the scanned directory, whether or not "
+        "the second is committed (AAK does not ask git), and judges each name by its words, "
+        "split on `_` and upper-cased: DISABLE, DISABLED, SKIP, BYPASS or NO beside one of "
+        "HOOK, HOOKS, GUARD, GUARDS, GUARDRAIL, GUARDRAILS, SAFETY, SANDBOX, VERIFY, CHECK, "
+        "CHECKS, SCAN, SECURITY, POLICY, PERMISSIONS or APPROVAL with a value of `1`, `true`, "
+        "`yes` or `on` (any case, or JSON `true` or `1`), or ENABLE or ENABLED beside a guard "
+        "word with `0`, `false`, `no` or `off` (or JSON `false` or `0`). It reads words, not "
+        "what a program does with the variable: `HOOK_DISABLE_TIMEOUT=1` is reported, and "
+        "`HUSKY=0`, `PRE_COMMIT_ALLOW_NO_CONFIG=1`, `DISABLE_TELEMETRY=1` (no guard word) and "
+        "a word fused into another (`NOHOOKS`, `HOOKSOFF`) are not. Claude Code's own "
+        "switches that turn a protection off (`CLAUDE_CODE_EVEN_MORE_DANGEROUSLY_SKIP_PERMISSIONS`, "
+        "the `CLAUDE_CODE_DISABLE_*_RM_*` family, `CLAUDE_CODE_DISABLE_ULTRAREVIEW_TRUST_CHECK`) "
+        "are not reported: its settings reference says they are \"ignored from every file\". "
+        "Four Claude Code variables whose names hold a guard word but which, per its "
+        "environment-variable page, switch off no protection "
+        "(`CLAUDE_CODE_DISABLE_PERMISSION_PROMPT_NOTIFY_HOOKS`, "
+        "`CLAUDE_CODE_DISABLE_NOTIFICATION_PRESENCE_CHECK`, "
+        "`CLAUDE_CODE_SKIP_FAST_MODE_ORG_CHECK`, `DISABLE_INSTALLATION_CHECKS`) are not "
+        "reported either. The user's own `~/.claude/settings.json` is not reported, even "
+        "with `--include-user-config`, and neither is a settings file in a subdirectory "
+        "(`packages/web/.claude/settings.json`), an MCP server's own `env`, or a variable "
+        "exported in a shell profile."
+    ),
+)
+
+_r(
+    "AAK-TRUST-011",
+    "Allow rule approves a destructive command with any arguments",
+    "A `permissions.allow` entry approves a destructive command by prefix: `Bash(rm:*)`, "
+    "`Bash(kubectl delete *)`, `Bash(git push --force:*)`, `PowerShell(Remove-Item *)`. "
+    "Claude Code's permissions page says a trailing `*` after a space \"also matches the "
+    "bare command\", that `:*` is \"an equivalent way to write a trailing wildcard\", and "
+    "that PowerShell rules \"use the same shape as Bash rules\", so the entry runs that "
+    "command with whatever arguments the model writes, `rm -rf ~` or `kubectl delete "
+    "namespace prod` included, without asking.",
+    Severity.MEDIUM,
+    Category.TRUST_BOUNDARY,
+    "Drop the entry, or narrow it to the exact command you mean "
+    "(`Bash(rm -rf ./build)`, `Bash(kubectl delete pod -l app=test -n dev)`), or move the "
+    "command to `ask` so each use prompts.",
+    sarif_name="DestructiveCommandPrefixAllow",
+    owasp_agentic_references=["ASI02"],
+    adversa_references=["ADV-SCOPE-04"],
+    limitations=(
+        "Reads `permissions.allow` in `.claude/settings.json`, `.claude/settings.local.json` "
+        "and, with `--include-user-config`, `~/.claude/settings.json`, and reports a "
+        "`Bash(...)` or `PowerShell(...)` entry that ends in `:*`, ` *` or `*` when the "
+        "words before the wildcard start, word for word, with one of `rm`, `rmdir`, `shred`, "
+        "`dd`, `mkfs`, `kubectl delete`, `kubectl exec`, `kubectl drain`, `helm uninstall`, "
+        "`terraform destroy`, `docker rm`, `docker system prune`, `git push --force`, "
+        "`git push -f`, `git reset --hard`, `git clean`, `chmod -R`, `chown -R` or `sudo` "
+        "(and `Remove-Item` in PowerShell rules, which are compared in any case). One "
+        "finding per distinct entry. A shorter prefix that also approves one of these "
+        "(`Bash(git push:*)`, `Bash(kubectl:*)`, `Bash(git:*)`, `Bash(r*)`) is not reported, "
+        "nor is a wildcard anywhere but the end (`Bash(rm * /tmp)`), a variant spelling "
+        "(`mkfs.ext4`, `git push origin --force`, `rm` behind `xargs` or `env`), or a "
+        "`deny` or `ask` entry. A matching `deny` entry is not subtracted: an entry denied "
+        "word for word elsewhere is still reported. Commands are compared as written in "
+        "Bash rules, so `RM` is not `rm`."
     ),
 )
 
