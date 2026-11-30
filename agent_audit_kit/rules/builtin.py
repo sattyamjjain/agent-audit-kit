@@ -437,6 +437,8 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-SIYUAN-CVE-2026-137469-001": ["AIS-07", "STA-08"],
     "AAK-PYDANTICDEEP-CVE-2026-137953-001": ["IAM-01", "IVS-04", "STA-08"],
     "AAK-DBGPT-CVE-2026-137681-001": ["IAM-01", "STA-08"],
+    "AAK-OPENHANDS-CVE-2026-138167-001": ["IAM-01", "STA-08"],
+    "AAK-CCCONNECT-CVE-2026-138328-001": ["IAM-01", "STA-08"],
     "AAK-MCP-GITLAB-CVE-2026-135221-001": ["IVS-04", "STA-08"],
     "AAK-AUTOGPT-CVE-2026-130178-001": ["AIS-07", "IVS-04", "STA-08"],
     "AAK-MCP-FLOWINTEL-CVE-2026-133853-001": ["IAM-01", "CEK-08", "STA-08"],
@@ -24476,6 +24478,103 @@ _r(
         "than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server "
         "more than 62) is still judged, and reported without a line; a lockfile entry keeps "
         "its line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-OPENHANDS-CVE-2026-138167-001",
+    "OpenHands agent server from 1.20.1, no fixed release: an unreadable settings.json falls back to defaults that turn confirmation off",
+    "The OpenHands agent server (`openhands-agent-server` on PyPI, from "
+    "OpenHands/software-agent-sdk) keeps its settings in `settings.json` through "
+    "`FileSettingsStore`. `FileSettingsStore.load` returns None for a file it cannot parse, "
+    "validate or decrypt with the current `OH_SECRET_KEY`, the same answer as for a missing "
+    "file, and the settings reads (`GET /api/settings`, and in later releases the "
+    "OpenAI-compatible gateway and the profile routes) then use `PersistedSettings()`, whose "
+    "`confirmation_mode` is off, so `NeverConfirm` applies and conversations the operator set "
+    "to ask for approval run risky actions unasked (CVE-2026-138167, CVSS 3.1 5.3, CWE-285, "
+    "OpenHands/software-agent-sdk issue #6370). The CNA names software-agent-sdk by CPE and "
+    "lists 1.64.0 and 1.64.1. Read in the wheels: 1.20.0 has no persisted settings; 1.20.1 "
+    "adds `openhands/agent_server/persistence/store.py` with this fallback and `GET "
+    "/api/settings` returning `store.load() or PersistedSettings()`; 1.64.0, 1.64.1 and "
+    "1.65.0 still do. The fix, PR #6435 (`load_existing`, which raises unless the file is "
+    "absent), was unmerged on 2026-11-30.",
+    Severity.MEDIUM,
+    Category.SUPPLY_CHAIN,
+    "No fixed release exists yet: watch PR #6435 and upgrade `openhands-agent-server` to the "
+    "first release that carries it. Meanwhile keep `settings.json` writable only by the "
+    "server's own user, keep `OH_SECRET_KEY` stable across restarts and restores, and after "
+    "a key rotation or a restore check that `GET /api/settings` still shows "
+    "`confirmation_mode` on.",
+    sarif_name="OpenHandsSettingsFailOpenConfirmation",
+    cve_references=["CVE-2026-138167"],
+    owasp_agentic_references=["ASI02", "ASI04"],
+    adversa_references=["ADV-SUPPLY-04"],
+    limitations=(
+        "Reports `openhands-agent-server` 1.20.1 or later: a requirements*.txt entry at any "
+        "depth, a pyproject.toml, Pipfile or lockfile entry at the project root, or a `uvx` "
+        "launch in the MCP configs AAK-SUPPLY-001 reads or claude_desktop_config.json, a "
+        "range that admits an affected version included. No release was fixed on 2026-11-30 "
+        "(1.65.0 was the newest), so a reference that states no version is reported too, and "
+        "the rule needs a floor once a fixed release ships. Releases below 1.20.1 have no "
+        "persisted settings and are not reported. The CNA lists only 1.64.0 and 1.64.1; the "
+        "wider range is the code's. `openhands-sdk`, `openhands-tools` and "
+        "`openhands-workspace` hold no copy of the store and are not read, although "
+        "`openhands-workspace` installs the agent server unpinned. The image "
+        "`ghcr.io/openhands/agent-server`, which the SDK's Docker workspaces run, is not "
+        "read by this rule. It reads the version, not whether `settings.json` can be "
+        "corrupted, replaced or encrypted under another key, or whether approval is turned "
+        "on. The name is not on npm. A file over 2 MB, or a lockfile over 32 MiB, is not "
+        "read. A declaration nested more than 64 levels deep in package.json, a TOML "
+        "manifest or an MCP config (an MCP server more than 62) is still judged, and "
+        "reported without a line; a lockfile entry keeps its line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-CCCONNECT-CVE-2026-138328-001",
+    "cc-connect from 1.5.0-beta.3 below 1.5.1-beta.4: the WPS Agentspace adapter lets any WPS user who can message the app drive the coding agent",
+    "cc-connect (chenhg5/cc-connect, npm `cc-connect`) bridges local coding agents such as "
+    "Claude Code, Codex and Gemini CLI to chat platforms. Its other platform adapters take an "
+    "`allow_from` list of who may drive the agent; WPS Agentspace "
+    "(`platform/wps-agentspace/wpsagentspace.go`) took none, and its `handleUserMessage` "
+    "dispatched every message, so any WPS user who could message the digital-employee app a "
+    "deployment authenticates as drove the operator's agent in its working directory, with no "
+    "confirmation where the configuration example's `bypassPermissions` mode was kept "
+    "(CVE-2026-138328, CVSS 3.1 6.3, CWE-862, cc-connect issue #1961). The CNA names "
+    "cc-connect by CPE and lists 1.5.1-beta.0 to 1.5.1-beta.3, with 1.5.1-beta.4 "
+    "unaffected. Read at the release tags: the adapter is absent at v1.5.0-beta.2 and ships "
+    "in v1.5.0-beta.3; v1.5.0 to v1.5.1-beta.3 call no `core.AllowList`; v1.5.1-beta.4 "
+    "(57c2dacd, PR #1962) adds the `allow_from` option and the check, as do 1.5.2 to 1.5.4. "
+    "npm's package downloads the GitHub release binary of its own version.",
+    Severity.MEDIUM,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `cc-connect` to 1.5.2 or later and pin it, and set `allow_from` on every "
+    "`wps-agentspace` platform to the chat or session ids that may drive the agent: from "
+    "1.5.1-beta.4 an empty `allow_from` still lets every chat through, with a warning.",
+    sarif_name="CcConnectWpsAgentspaceNoAllowFrom",
+    cve_references=["CVE-2026-138328"],
+    owasp_agentic_references=["ASI03", "ASI04"],
+    adversa_references=["ADV-SUPPLY-04"],
+    limitations=(
+        "Reports npm `cc-connect` from 1.5.0 below 1.5.2 where a version is stated: at the "
+        "project root only, package.json, the MCP configs AAK-SUPPLY-001 reads, "
+        "claude_desktop_config.json and the package-lock.json, pnpm-lock.yaml and yarn.lock "
+        "lockfiles, a range that admits an affected version included. A pre-release reads "
+        "as its release, so 1.5.0-beta.1 and 1.5.0-beta.2, which have no WPS Agentspace "
+        "adapter, read as 1.5.0 and are reported, and 1.5.1-beta.4, the fix, reads as 1.5.1 "
+        "and is reported too; 1.5.2 is the first release that clears it, and no 1.5.1 was "
+        "published. `latest` was 1.5.4 on 2026-11-30, so a reference that states no version "
+        "is not reported. The README installs it with `npm install -g cc-connect`, Homebrew "
+        "or a release binary, none of which states a version in a project, so those installs "
+        "are not read. It reads the version, not whether a `wps-agentspace` platform is "
+        "configured, and a fixed release with an empty `allow_from` is not reported. The name "
+        "is not on PyPI. The dependency is not read when it is declared in a sub-directory "
+        "manifest (`packages/app/package.json`). A file over 2 MB, or a lockfile over 32 MiB, "
+        "is not read. A declaration nested more than 64 levels deep in package.json, a TOML "
+        "manifest or an MCP config (an MCP server more than 62) is still judged, and reported "
+        "without a line; a lockfile entry keeps its line at any depth."
     ),
 )
 

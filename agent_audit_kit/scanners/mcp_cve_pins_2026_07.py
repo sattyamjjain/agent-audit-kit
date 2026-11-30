@@ -487,6 +487,12 @@ available) before shipping:
   - dbgpt-app                      <  0.8.3  (CVE-2026-137681; the react agent opened any
     datasource named in `database_name`, whoever owned it. PyPI has no fixed release, so an
     unversioned reference is reported; the images are a launch row for AAK-KNOWN-VULN-002)
+  - openhands-agent-server         >= 1.20.1, no fix  (CVE-2026-138167; an unreadable
+    settings.json fell back to defaults with confirmation off. Presence-only from 1.20.1,
+    since the fix is unmerged, so an unversioned reference is reported. Not an MCP surface)
+  - cc-connect                     1.5.0 <= v < 1.5.2  (CVE-2026-138328; the WPS Agentspace
+    adapter had no `allow_from` check. Fixed in 1.5.1-beta.4, which reads as 1.5.1 here and
+    is reported. npm only, a stated version required. Not an MCP surface)
 
 CVEs without a pinnable PyPI/npm artifact (aerostack-mcp SSRF, MaxKB stdio
 command-injection, mastergo-magic-mcp path-traversal/SSRF with no vendor fix,
@@ -2793,6 +2799,36 @@ _PINS: tuple[_Pin, ...] = (
     _Pin("AAK-DBGPT-CVE-2026-137681-001", "dbgpt-app", ("dbgpt-app",), (0, 8, 3),
          fix_label="0.8.3 (on GitHub and Docker Hub; PyPI had no 0.8.3 on 2026-11-29)",
          ecosystem="py"),
+    # OpenHands agent server: `FileSettingsStore.load` returns None for a settings.json it
+    # cannot parse, validate or decrypt, and the settings reads fall back to
+    # `PersistedSettings()`, whose `confirmation_mode` is off, so a conversation the operator
+    # set to ask for approval runs risky actions unasked (CVE-2026-138167, MEDIUM, VulDB).
+    # The CNA names software-agent-sdk by CPE and lists 1.64.0 and 1.64.1. The store and the
+    # settings API ship only in `openhands-agent-server` (`openhands/agent_server/
+    # persistence/store.py`); the sdk, tools and workspace wheels hold no copy. Read in the
+    # wheels: 1.20.0 has no persisted settings, 1.20.1 adds them with this fallback, and
+    # 1.64.0, 1.64.1 and 1.65.0, the newest on 2026-11-30, still have it. The fix, PR #6435
+    # (`load_existing`), is unmerged, so the row is presence-only from 1.20.1 and an
+    # unversioned reference is reported. Not on npm. Not an MCP surface.
+    _Pin("AAK-OPENHANDS-CVE-2026-138167-001", "openhands-agent-server",
+         ("openhands-agent-server",), None, introduced=(1, 20, 1),
+         fix_label="no release yet: the fix, OpenHands/software-agent-sdk PR #6435, is unmerged",
+         ecosystem="py"),
+    # cc-connect: the WPS Agentspace adapter passed every message to the agent with no
+    # `allow_from` check, so any WPS user who could message the bound digital-employee app
+    # drove the operator's coding agent (CVE-2026-138328, MEDIUM, VulDB). npm `cc-connect` is
+    # the project's: its postinstall downloads the GitHub release binary of its own version.
+    # Read at the tags: `platform/wps-agentspace` is absent at v1.5.0-beta.2 and ships in
+    # v1.5.0-beta.3; `handleUserMessage` calls no `core.AllowList` through v1.5.1-beta.3;
+    # v1.5.1-beta.4 (57c2dacd, PR #1962) adds it, as do 1.5.2 to 1.5.4. There is no 1.5.1
+    # release. A pre-release folds into its release here, so 1.5.0-beta.1 and beta.2 read as
+    # 1.5.0 and are reported, and 1.5.1-beta.4 reads as 1.5.1 and is reported too; 1.5.2 is
+    # the first release this row clears. `latest` is 1.5.4. Not on PyPI. Not an MCP surface.
+    _Pin("AAK-CCCONNECT-CVE-2026-138328-001", "cc-connect", ("cc-connect",), (1, 5, 2),
+         introduced=(1, 5, 0),
+         fix_label="1.5.2, or 1.5.1-beta.4 on the beta line, which reads as 1.5.1 here "
+                   "(affected from 1.5.0-beta.3)",
+         requires_version=True, ecosystem="js"),
 )
 
 # The manifests and lockfiles at the project root, then every MCP server config
