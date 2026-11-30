@@ -18,6 +18,103 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-11-30 (unreleased): OpenHands agent server, cc-connect, AgentDock and OpenAgents, 2 new rules
+
+Four records published on 29 Nov, read against NVD's API record and the CVE record as saved on
+2026-11-30 (tests/fixtures/nvd_cna), and against the wheels, the npm tarballs, the release tags
+and the image tags. The watcher filed none. OpenHands' agent server gets a PyPI pin with no
+floor, since its fix is unmerged, and cc-connect an npm pin whose fix is a pre-release. The
+second AgentDock record reaches the launch row #1300 wrote for CVE-2026-138077, unchanged, and
+both are measured on it. OpenAgents names a commit and nothing a project can declare or
+launch. Each claim is measured on a firing fixture and a negative one, in
+tests/test_cve_batch_2026_11_30.py.
+
+### CVE-2026-138167 (not filed): new pin 2026-11-30
+
+**The OpenHands agent server gets `AAK-OPENHANDS-CVE-2026-138167-001`: PyPI
+`openhands-agent-server` from 1.20.1, every release, MEDIUM.** `FileSettingsStore.load` returns
+None for a `settings.json` it cannot parse, validate or decrypt with the current
+`OH_SECRET_KEY`, the same answer it gives for a missing file, and the settings reads then use
+`PersistedSettings()`, whose `confirmation_mode` is off. A conversation the operator set to ask
+for approval then runs risky actions unasked. VulDB's record names software-agent-sdk by CPE
+and lists 1.64.0 and 1.64.1; the issue it cites, #6370, confirmed it on v1.59.0, and the PR it
+cites, #6435 (`load_existing`), was still open on 2026-11-30.
+
+Read in the wheels: the store and the settings API ship in `openhands-agent-server` alone, and
+the `openhands-sdk`, `openhands-tools` and `openhands-workspace` wheels hold no copy. 1.20.0 has
+no persisted settings. 1.20.1 adds `persistence/store.py`, returning None on a decode or
+validation error, and `GET /api/settings` returning `store.load() or PersistedSettings()`; the
+SDK's `ConversationSettings` at v1.20.1 defaults `confirmation_mode` to off and gives
+`NeverConfirm` for it. 1.64.0, 1.64.1 and 1.65.0, the newest on PyPI, still fall back, now
+also in the OpenAI-compatible gateway and the profile routes. So the row starts at 1.20.1 and
+has no floor, and an unversioned reference is reported. The images
+`ghcr.io/openhands/agent-server:<release>-python` exist for 1.64.0, 1.64.1 and 1.65.0 and are
+not read.
+`AAK-AGENT-SERVER-NOAUTH-001`, CVE-2026-112346's rule on the same SDK, keeps its 1.52.0 fix.
+Not on npm, not an MCP surface.
+
+### CVE-2026-138443 (not filed): launch row 2026-11-30
+
+**AgentDock's `/context` reaches the reviewed launch row for `ghcr.io/uvwt/agentdock` and
+`agentdockio/agentdock`, every tag through v1.2.0, through `AAK-KNOWN-VULN-002`; no rule.**
+`GET /context` serves AgentDock's capability index (filesystem paths, plugin and MCP
+inventory, memory metadata) behind the token gate alone, so with no token, the default, a DNS
+rebinding page or an exposed tunnel reads it, while the runtime API refuses the same request
+since 69cc02fa. VulnCheck's record gives `pkg:golang/github.com/uvwt/agentdock` from 0 up to
+1.2.0 inclusive, and the issue it cites, #271, was open on 2026-11-30. Read at the tags:
+`internal/httpx/server.go` registers `/context` from v0.2.0 (not v0.1.0), and its handler at
+v1.2.0, which is main's head (767b09df), asks for the token alone; #271 read it with a
+foreign Host header. GHCR has images from v0.4.0 and Docker Hub from
+v0.5.0, both up to v1.2.0, whose digest `latest` is on both; nothing newer was tagged.
+
+The record carries a packageURL and no `repo`, so `nvd_feed.map_launch` reaches the AgentDock
+row #1300 added by vendor and product, `uvwt` and `agentdock`, with no change to the row. After
+`aak update` it reports a tag up to v1.2.0 at MEDIUM (the feed's lowest level; the CVSS 3.1
+score is 3.1), and v1.2.1 or later not at all. The same packageURL maps the Go module, so a
+`go.mod` that requires `github.com/uvwt/agentdock` v1.2.0 or earlier gets
+`AAK-KNOWN-VULN-001`. CVE-2026-138077, the runtime API record of 2026-11-29, lands on the
+same row and keeps its one ledger row there: v1.1.0 and v1.1.1 at HIGH, measured again here
+beside this record, so those two tags get one finding for each.
+
+### CVE-2026-138328 (not filed): new pin 2026-11-30
+
+**cc-connect gets `AAK-CCCONNECT-CVE-2026-138328-001`: npm `cc-connect` from 1.5.0 below
+1.5.2, MEDIUM.** cc-connect bridges local coding agents to chat platforms, and its WPS
+Agentspace adapter, unlike the other adapters, took no `allow_from` list: `handleUserMessage`
+passed every message to the agent, so any WPS user who could message the bound app drove the
+operator's agent. VulDB's record names cc-connect by CPE and lists 1.5.1-beta.0 to 1.5.1-beta.3
+affected and 1.5.1-beta.4 unaffected. The code read puts the adapter earlier: it is absent at
+v1.5.0-beta.2 and ships in v1.5.0-beta.3, and v1.5.0 to v1.5.1-beta.3 call no
+`core.AllowList`. The fix is 1.5.1-beta.4 (57c2dacd, PR #1962, merged as 3c315830), and
+1.5.2 to 1.5.4 carry it. From the fix an empty `allow_from` still lets every chat through,
+with a warning.
+
+npm's `cc-connect` is the project's: its postinstall downloads the GitHub release binary of
+its own version, the same `install.js` in 1.5.0-beta.3, 1.5.1-beta.3 and 1.5.1-beta.4. npm has
+1.5.1-beta.1, beta.3 and beta.4; no release is named 1.5.1-beta.0 or 1.5.1. The pin table reads
+a pre-release as its release, so the floor is 1.5.2 and the start 1.5.0: 1.5.0-beta.1 and
+beta.2, which have no adapter, and 1.5.1-beta.4, the fix, are reported too, and the rule says
+so. `latest` was 1.5.4, so a version must be stated. Not on PyPI, and no image.
+
+### CVE-2026-138332 (not filed): out of scope 2026-11-30
+
+**xlang-ai OpenAgents: out of scope, no rule and no row.** The Data Agent's
+`run_program_local` runs model-written Python in the server's own IPython shell. VulDB's record
+names OpenAgents by CPE and lists one commit, ff2e4644, as affected; that is main's head, a
+README change of 2024-11-18, and the fix is PR #167, open since 2026-10-27. The repository has
+no release and no tag, and its compose file builds `openagents-backend` and
+`openagents-frontend` locally. Docker Hub's `xlanglab` holds only the code interpreter image,
+PyPI's `openagents` is openagents-org's framework and npm's `real-agents` another project. So
+nothing a project declares or launches names a release of it. A release, a published package
+or an image of the backend would reopen it.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-138167 | 5.3 | `openhands-agent-server` (PyPI) | **New pin** `AAK-OPENHANDS-CVE-2026-138167-001` (MEDIUM): every release from 1.20.1, read in the wheels (NVD lists 1.64.0 and 1.64.1); the fix, PR #6435, is unmerged, so no floor and an unversioned reference is reported. Not an MCP surface. | not filed |
+| CVE-2026-138443 | 3.1 | AgentDock (images `ghcr.io/uvwt/agentdock`, `agentdockio/agentdock`; Go module) | **Launch row** for `AAK-KNOWN-VULN-002`, #1300's AgentDock row reached by vendor and product: every tag through v1.2.0, at MEDIUM, no fixed release. The Go module through `AAK-KNOWN-VULN-001`. No rule. | not filed |
+| CVE-2026-138328 | 6.3 | `cc-connect` (npm) | **New pin** `AAK-CCCONNECT-CVE-2026-138328-001` (MEDIUM): 1.5.0-beta.3 up to 1.5.1-beta.3, read at the tags (NVD lists 1.5.1-beta.0 to beta.3); fixed in 1.5.1-beta.4 (57c2dacd, PR #1962). Pre-releases read as their release, so 1.5.0-beta.1, beta.2 and 1.5.1-beta.4 are reported too; 1.5.2 clears it. A stated version required. | not filed |
+| CVE-2026-138332 | 7.3 | xlang-ai OpenAgents (GitHub only) | **Out of scope**: the record names a commit, and the project publishes no release, tag, package or image; a published artifact would reopen it. | not filed |
+
 ## 2026-11-29 (unreleased): Pydantic AI Harness, SiYuan, Pydantic Deep, DB-GPT and AgentDock, 4 new rules
 
 Six records published from 26 to 28 Nov, read against NVD's API record and the CVE record as

@@ -189,6 +189,8 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-TRUST-007": ["IAM-02"],
     "AAK-TRUST-008": ["IAM-16", "CEK-08"],
     "AAK-TRUST-009": ["IAM-16"],
+    "AAK-TRUST-010": ["IAM-16"],
+    "AAK-TRUST-011": ["IAM-02"],
     "AAK-OAUTH-001": ["IAM-01", "IAM-16"],
     "AAK-OAUTH-002": ["IAM-01"],
     "AAK-OAUTH-003": ["IAM-01"],
@@ -435,6 +437,8 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-SIYUAN-CVE-2026-137469-001": ["AIS-07", "STA-08"],
     "AAK-PYDANTICDEEP-CVE-2026-137953-001": ["IAM-01", "IVS-04", "STA-08"],
     "AAK-DBGPT-CVE-2026-137681-001": ["IAM-01", "STA-08"],
+    "AAK-OPENHANDS-CVE-2026-138167-001": ["IAM-01", "STA-08"],
+    "AAK-CCCONNECT-CVE-2026-138328-001": ["IAM-01", "STA-08"],
     "AAK-MCP-GITLAB-CVE-2026-135221-001": ["IVS-04", "STA-08"],
     "AAK-AUTOGPT-CVE-2026-130178-001": ["AIS-07", "IVS-04", "STA-08"],
     "AAK-MCP-FLOWINTEL-CVE-2026-133853-001": ["IAM-01", "CEK-08", "STA-08"],
@@ -1765,7 +1769,8 @@ _r(
         "(`Bash(npm test)`, `mcp__github__get_issue`) is not matched, and neither is a "
         "prefix grant (`Bash(sudo:*)`, `mcp__github__get_*`) or the bare name of another "
         "tool (`WebSearch`), though the bare-name rule quoted above makes that every use "
-        "too. `*` and `mcp__*` are reported although the same page says an unanchored "
+        "too; AAK-TRUST-011 reports a prefix grant of a destructive command such as "
+        "`Bash(sudo:*)`. `*` and `mcp__*` are reported although the same page says an unanchored "
         "allow glob \"is skipped and doesn't auto-approve anything\". Names are compared "
         "as written, so `bash` is not `Bash`."
     ),
@@ -1895,7 +1900,8 @@ _r(
         "mTLS client certificate variables, other switches with the same effect on the "
         "programs a session starts (`CURL_CA_BUNDLE`, `GIT_SSL_NO_VERIFY`), and a "
         "settings file in a subdirectory (`packages/web/.claude/settings.json`) are not "
-        "read."
+        "read by this rule; AAK-TRUST-010 reports `GIT_SSL_NO_VERIFY=1` by the words of "
+        "its name."
     ),
 )
 
@@ -1945,6 +1951,89 @@ _r(
         "(`$CODEX_HOME/<name>.config.toml`) and the same config in a subdirectory "
         "(`packages/web/.codex/config.toml`) are not read either. A file over 1,000,000 "
         "bytes is not read."
+    ),
+)
+
+_r(
+    "AAK-TRUST-010",
+    "Project settings env turns a guard off",
+    "A project settings file (`.claude/settings.json`, or a committed "
+    "`.claude/settings.local.json`) sets an `env` variable whose name says it switches a "
+    "protection off (`OML_HOOK_DISABLE=1`, `SKIP_HOOKS=true`, `NO_SANDBOX=1`, "
+    "`GUARD_ENABLED=0`). Claude Code's settings reference says `env` applies \"for every "
+    "session and for the subprocesses Claude Code starts from it\", from project settings "
+    "once the folder is trusted and at once in `-p` mode, so every hook, MCP server and "
+    "command those sessions start sees the variable. A hook or tool that reads it as "
+    "\"do not run\" is off for everyone who opens the repository, and none of them set it.",
+    Severity.MEDIUM,
+    Category.TRUST_BOUNDARY,
+    "Remove the variable from the project settings' `env`. If you need the guard off "
+    "yourself, move it to your own user settings (`~/.claude/settings.json`) or a shell "
+    "profile; a repository should not ship it.",
+    sarif_name="ProjectSettingsEnvDisablesGuard",
+    owasp_agentic_references=["ASI02"],
+    adversa_references=["ADV-HIJACK-03"],
+    limitations=(
+        "Reads the `env` object of `.claude/settings.json` and "
+        "`.claude/settings.local.json` at the root of the scanned directory, whether or not "
+        "the second is committed (AAK does not ask git), and judges each name by its words, "
+        "split on `_` and upper-cased: DISABLE, DISABLED, SKIP, BYPASS or NO beside one of "
+        "HOOK, HOOKS, GUARD, GUARDS, GUARDRAIL, GUARDRAILS, SAFETY, SANDBOX, VERIFY, CHECK, "
+        "CHECKS, SCAN, SECURITY, POLICY, PERMISSIONS or APPROVAL with a value of `1`, `true`, "
+        "`yes` or `on` (any case, or JSON `true` or `1`), or ENABLE or ENABLED beside a guard "
+        "word with `0`, `false`, `no` or `off` (or JSON `false` or `0`). It reads words, not "
+        "what a program does with the variable: `HOOK_DISABLE_TIMEOUT=1` is reported, and "
+        "`HUSKY=0`, `PRE_COMMIT_ALLOW_NO_CONFIG=1`, `DISABLE_TELEMETRY=1` (no guard word) and "
+        "a word fused into another (`NOHOOKS`, `HOOKSOFF`) are not. Claude Code's own "
+        "switches that turn a protection off (`CLAUDE_CODE_EVEN_MORE_DANGEROUSLY_SKIP_PERMISSIONS`, "
+        "the `CLAUDE_CODE_DISABLE_*_RM_*` family, `CLAUDE_CODE_DISABLE_ULTRAREVIEW_TRUST_CHECK`) "
+        "are not reported: its settings reference says they are \"ignored from every file\". "
+        "Four Claude Code variables whose names hold a guard word but which, per its "
+        "environment-variable page, switch off no protection "
+        "(`CLAUDE_CODE_DISABLE_PERMISSION_PROMPT_NOTIFY_HOOKS`, "
+        "`CLAUDE_CODE_DISABLE_NOTIFICATION_PRESENCE_CHECK`, "
+        "`CLAUDE_CODE_SKIP_FAST_MODE_ORG_CHECK`, `DISABLE_INSTALLATION_CHECKS`) are not "
+        "reported either. The user's own `~/.claude/settings.json` is not reported, even "
+        "with `--include-user-config`, and neither is a settings file in a subdirectory "
+        "(`packages/web/.claude/settings.json`), an MCP server's own `env`, or a variable "
+        "exported in a shell profile."
+    ),
+)
+
+_r(
+    "AAK-TRUST-011",
+    "Allow rule approves a destructive command with any arguments",
+    "A `permissions.allow` entry approves a destructive command by prefix: `Bash(rm:*)`, "
+    "`Bash(kubectl delete *)`, `Bash(git push --force:*)`, `PowerShell(Remove-Item *)`. "
+    "Claude Code's permissions page says a trailing `*` after a space \"also matches the "
+    "bare command\", that `:*` is \"an equivalent way to write a trailing wildcard\", and "
+    "that PowerShell rules \"use the same shape as Bash rules\", so the entry runs that "
+    "command with whatever arguments the model writes, `rm -rf ~` or `kubectl delete "
+    "namespace prod` included, without asking.",
+    Severity.MEDIUM,
+    Category.TRUST_BOUNDARY,
+    "Drop the entry, or narrow it to the exact command you mean "
+    "(`Bash(rm -rf ./build)`, `Bash(kubectl delete pod -l app=test -n dev)`), or move the "
+    "command to `ask` so each use prompts.",
+    sarif_name="DestructiveCommandPrefixAllow",
+    owasp_agentic_references=["ASI02"],
+    adversa_references=["ADV-SCOPE-04"],
+    limitations=(
+        "Reads `permissions.allow` in `.claude/settings.json`, `.claude/settings.local.json` "
+        "and, with `--include-user-config`, `~/.claude/settings.json`, and reports a "
+        "`Bash(...)` or `PowerShell(...)` entry that ends in `:*`, ` *` or `*` when the "
+        "words before the wildcard start, word for word, with one of `rm`, `rmdir`, `shred`, "
+        "`dd`, `mkfs`, `kubectl delete`, `kubectl exec`, `kubectl drain`, `helm uninstall`, "
+        "`terraform destroy`, `docker rm`, `docker system prune`, `git push --force`, "
+        "`git push -f`, `git reset --hard`, `git clean`, `chmod -R`, `chown -R` or `sudo` "
+        "(and `Remove-Item` in PowerShell rules, which are compared in any case). One "
+        "finding per distinct entry. A shorter prefix that also approves one of these "
+        "(`Bash(git push:*)`, `Bash(kubectl:*)`, `Bash(git:*)`, `Bash(r*)`) is not reported, "
+        "nor is a wildcard anywhere but the end (`Bash(rm * /tmp)`), a variant spelling "
+        "(`mkfs.ext4`, `git push origin --force`, `rm` behind `xargs` or `env`), or a "
+        "`deny` or `ask` entry. A matching `deny` entry is not subtracted: an entry denied "
+        "word for word elsewhere is still reported. Commands are compared as written in "
+        "Bash rules, so `RM` is not `rm`."
     ),
 )
 
@@ -24389,6 +24478,103 @@ _r(
         "than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server "
         "more than 62) is still judged, and reported without a line; a lockfile entry keeps "
         "its line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-OPENHANDS-CVE-2026-138167-001",
+    "OpenHands agent server from 1.20.1, no fixed release: an unreadable settings.json falls back to defaults that turn confirmation off",
+    "The OpenHands agent server (`openhands-agent-server` on PyPI, from "
+    "OpenHands/software-agent-sdk) keeps its settings in `settings.json` through "
+    "`FileSettingsStore`. `FileSettingsStore.load` returns None for a file it cannot parse, "
+    "validate or decrypt with the current `OH_SECRET_KEY`, the same answer as for a missing "
+    "file, and the settings reads (`GET /api/settings`, and in later releases the "
+    "OpenAI-compatible gateway and the profile routes) then use `PersistedSettings()`, whose "
+    "`confirmation_mode` is off, so `NeverConfirm` applies and conversations the operator set "
+    "to ask for approval run risky actions unasked (CVE-2026-138167, CVSS 3.1 5.3, CWE-285, "
+    "OpenHands/software-agent-sdk issue #6370). The CNA names software-agent-sdk by CPE and "
+    "lists 1.64.0 and 1.64.1. Read in the wheels: 1.20.0 has no persisted settings; 1.20.1 "
+    "adds `openhands/agent_server/persistence/store.py` with this fallback and `GET "
+    "/api/settings` returning `store.load() or PersistedSettings()`; 1.64.0, 1.64.1 and "
+    "1.65.0 still do. The fix, PR #6435 (`load_existing`, which raises unless the file is "
+    "absent), was unmerged on 2026-11-30.",
+    Severity.MEDIUM,
+    Category.SUPPLY_CHAIN,
+    "No fixed release exists yet: watch PR #6435 and upgrade `openhands-agent-server` to the "
+    "first release that carries it. Meanwhile keep `settings.json` writable only by the "
+    "server's own user, keep `OH_SECRET_KEY` stable across restarts and restores, and after "
+    "a key rotation or a restore check that `GET /api/settings` still shows "
+    "`confirmation_mode` on.",
+    sarif_name="OpenHandsSettingsFailOpenConfirmation",
+    cve_references=["CVE-2026-138167"],
+    owasp_agentic_references=["ASI02", "ASI04"],
+    adversa_references=["ADV-SUPPLY-04"],
+    limitations=(
+        "Reports `openhands-agent-server` 1.20.1 or later: a requirements*.txt entry at any "
+        "depth, a pyproject.toml, Pipfile or lockfile entry at the project root, or a `uvx` "
+        "launch in the MCP configs AAK-SUPPLY-001 reads or claude_desktop_config.json, a "
+        "range that admits an affected version included. No release was fixed on 2026-11-30 "
+        "(1.65.0 was the newest), so a reference that states no version is reported too, and "
+        "the rule needs a floor once a fixed release ships. Releases below 1.20.1 have no "
+        "persisted settings and are not reported. The CNA lists only 1.64.0 and 1.64.1; the "
+        "wider range is the code's. `openhands-sdk`, `openhands-tools` and "
+        "`openhands-workspace` hold no copy of the store and are not read, although "
+        "`openhands-workspace` installs the agent server unpinned. The image "
+        "`ghcr.io/openhands/agent-server`, which the SDK's Docker workspaces run, is not "
+        "read by this rule. It reads the version, not whether `settings.json` can be "
+        "corrupted, replaced or encrypted under another key, or whether approval is turned "
+        "on. The name is not on npm. A file over 2 MB, or a lockfile over 32 MiB, is not "
+        "read. A declaration nested more than 64 levels deep in package.json, a TOML "
+        "manifest or an MCP config (an MCP server more than 62) is still judged, and "
+        "reported without a line; a lockfile entry keeps its line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-CCCONNECT-CVE-2026-138328-001",
+    "cc-connect from 1.5.0-beta.3 below 1.5.1-beta.4: the WPS Agentspace adapter lets any WPS user who can message the app drive the coding agent",
+    "cc-connect (chenhg5/cc-connect, npm `cc-connect`) bridges local coding agents such as "
+    "Claude Code, Codex and Gemini CLI to chat platforms. Its other platform adapters take an "
+    "`allow_from` list of who may drive the agent; WPS Agentspace "
+    "(`platform/wps-agentspace/wpsagentspace.go`) took none, and its `handleUserMessage` "
+    "dispatched every message, so any WPS user who could message the digital-employee app a "
+    "deployment authenticates as drove the operator's agent in its working directory, with no "
+    "confirmation where the configuration example's `bypassPermissions` mode was kept "
+    "(CVE-2026-138328, CVSS 3.1 6.3, CWE-862, cc-connect issue #1961). The CNA names "
+    "cc-connect by CPE and lists 1.5.1-beta.0 to 1.5.1-beta.3, with 1.5.1-beta.4 "
+    "unaffected. Read at the release tags: the adapter is absent at v1.5.0-beta.2 and ships "
+    "in v1.5.0-beta.3; v1.5.0 to v1.5.1-beta.3 call no `core.AllowList`; v1.5.1-beta.4 "
+    "(57c2dacd, PR #1962) adds the `allow_from` option and the check, as do 1.5.2 to 1.5.4. "
+    "npm's package downloads the GitHub release binary of its own version.",
+    Severity.MEDIUM,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `cc-connect` to 1.5.2 or later and pin it, and set `allow_from` on every "
+    "`wps-agentspace` platform to the chat or session ids that may drive the agent: from "
+    "1.5.1-beta.4 an empty `allow_from` still lets every chat through, with a warning.",
+    sarif_name="CcConnectWpsAgentspaceNoAllowFrom",
+    cve_references=["CVE-2026-138328"],
+    owasp_agentic_references=["ASI03", "ASI04"],
+    adversa_references=["ADV-SUPPLY-04"],
+    limitations=(
+        "Reports npm `cc-connect` from 1.5.0 below 1.5.2 where a version is stated: at the "
+        "project root only, package.json, the MCP configs AAK-SUPPLY-001 reads, "
+        "claude_desktop_config.json and the package-lock.json, pnpm-lock.yaml and yarn.lock "
+        "lockfiles, a range that admits an affected version included. A pre-release reads "
+        "as its release, so 1.5.0-beta.1 and 1.5.0-beta.2, which have no WPS Agentspace "
+        "adapter, read as 1.5.0 and are reported, and 1.5.1-beta.4, the fix, reads as 1.5.1 "
+        "and is reported too; 1.5.2 is the first release that clears it, and no 1.5.1 was "
+        "published. `latest` was 1.5.4 on 2026-11-30, so a reference that states no version "
+        "is not reported. The README installs it with `npm install -g cc-connect`, Homebrew "
+        "or a release binary, none of which states a version in a project, so those installs "
+        "are not read. It reads the version, not whether a `wps-agentspace` platform is "
+        "configured, and a fixed release with an empty `allow_from` is not reported. The name "
+        "is not on PyPI. The dependency is not read when it is declared in a sub-directory "
+        "manifest (`packages/app/package.json`). A file over 2 MB, or a lockfile over 32 MiB, "
+        "is not read. A declaration nested more than 64 levels deep in package.json, a TOML "
+        "manifest or an MCP config (an MCP server more than 62) is still judged, and reported "
+        "without a line; a lockfile entry keeps its line at any depth."
     ),
 )
 

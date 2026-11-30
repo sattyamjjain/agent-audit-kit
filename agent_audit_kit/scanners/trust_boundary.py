@@ -84,11 +84,22 @@ def _allow_lines(raw: str, patterns: list[str]) -> dict[str, int | None]:
     the file per pattern made a file of thousands of `mcp__<server>` grants cost
     thousands of passes over it.
     """
+    return _string_lines(raw, ('"permissions"', '"allow"'), patterns)
+
+
+def _string_lines(raw: str, anchors: tuple[str, ...], patterns: list[str]) -> dict[str, int | None]:
+    """The line of each string in `patterns`, searched for as JSON from `anchors` on.
+
+    Each anchor is looked for after the one before it, and the search starts at the
+    last one found (the file's start when it is missing). `_allow_lines` anchors on
+    `"permissions"` then `"allow"`; the env readers on `"env"`.
+    """
     if not patterns:
         return {}
-    permissions_at = linear_find(raw, '"permissions"')
-    allow_at = linear_find(raw, '"allow"', max(permissions_at, 0))
-    start = max(allow_at, 0)
+    at = 0
+    for anchor in anchors:
+        at = linear_find(raw, anchor, max(at, 0))
+    start = max(at, 0)
     distinct = list(dict.fromkeys(patterns))
     offsets = first_offsets(raw[start:], [json.dumps(p) for p in distinct])
     lines: dict[str, int | None] = {
@@ -194,6 +205,7 @@ def scan(project_root: Path, include_user_config: bool = False) -> tuple[list[Fi
                     _make_finding("AAK-TRUST-003", rel_path, f"Broad permission allow: {pattern}", lines[pattern])
                     for pattern in broad
                 )
+                findings.extend(_destructive_allow_findings(rel_path, raw_text, allow_list))
 
             # AAK-TRUST-004: No deny rules
             if allow_list and (not deny_list or deny_list == []):
@@ -233,6 +245,7 @@ def scan(project_root: Path, include_user_config: bool = False) -> tuple[list[Fi
                 ))
 
         findings.extend(_proxy_ca_findings(settings_path, rel_path, raw_text, data.get("env")))
+        findings.extend(_guard_off_findings(settings_path, rel_path, raw_text, data.get("env")))
 
     findings.extend(_codex_findings(project_root, include_user_config, scanned_files))
     return findings, scanned_files
@@ -402,4 +415,192 @@ def _proxy_ca_findings(settings_path: Path, rel_path: str, raw_text: str, env: o
         )
         for name, value in env.items()
         if isinstance(name, str) and _overrides_network(name, value)
+    ]
+
+
+# ---------------------------------------------------------------------------
+# AAK-TRUST-010: a project settings `env` that switches a guard off.
+#
+# The `env` AAK-TRUST-008 reads above reaches "every session and ... the subprocesses
+# Claude Code starts from it", so a variable a repository sets there is set for every
+# hook, MCP server and command those sessions start. A hook or tool that takes
+# `OML_HOOK_DISABLE=1` or `SKIP_HOOKS=true` as "do nothing" is then off for everyone
+# who opens the folder, and none of them set it.
+#
+# A name is judged by its words, split on `_` and upper-cased: an off word (DISABLE,
+# DISABLED, SKIP, BYPASS, NO) and a guard word with a value that reads as on, or an on
+# word (ENABLE, ENABLED) and a guard word with a value that reads as off.
+#
+# Claude Code's own switches that turn a protection off are not added by name: its
+# settings reference ("Variables Claude Code ignores in `env`") drops every one of them
+# from settings files. `CLAUDE_CODE_DISABLE_DANGEROUS_RM_TIMEOUT`,
+# `CLAUDE_CODE_DISABLE_SUBSTITUTION_RM_PROMPT`, `CLAUDE_CODE_DISABLE_INLINE_SHELL_RM_PROMPT`,
+# `CLAUDE_CODE_DISABLE_MOUNTED_DRIVE_RM_PROMPT` and
+# `CLAUDE_CODE_DISABLE_ULTRAREVIEW_TRUST_CHECK`, "which Claude Code reads from the launch
+# environment only, are ignored from every file"; `CLAUDE_CODE_DISABLE_POWERSHELL_CMD_RM_DENY`
+# and `CLAUDE_CODE_EVEN_MORE_DANGEROUSLY_SKIP_PERMISSIONS` (which "removes a safety prompt
+# for destructive deletes", says the environment-variable page) likewise. Of these only
+# `..._ULTRAREVIEW_TRUST_CHECK` holds an off word and a guard word; all seven are kept
+# out by name so a repository that sets one, to no effect, is not reported.
+#
+# Four more documented Claude Code variables hold an off word and a guard word but, per
+# the environment-variable page, switch off no protection, and are kept out by name:
+# `CLAUDE_CODE_DISABLE_PERMISSION_PROMPT_NOTIFY_HOOKS` stops "your `Notification` hooks
+# for unanswered permission requests", which the hooks reference says "can't block or
+# modify notifications"; `CLAUDE_CODE_DISABLE_NOTIFICATION_PRESENCE_CHECK` sends a desktop
+# notification while you type; `CLAUDE_CODE_SKIP_FAST_MODE_ORG_CHECK` skips a client-side
+# check, and "The API still rejects fast mode requests when your organization has fast
+# mode disabled"; `DISABLE_INSTALLATION_CHECKS` turns off "installation warnings".
+# ---------------------------------------------------------------------------
+
+_GUARD_RULE = "AAK-TRUST-010"
+_OFF_WORDS = frozenset({"DISABLE", "DISABLED", "SKIP", "BYPASS", "NO"})
+_ON_WORDS = frozenset({"ENABLE", "ENABLED"})
+_GUARD_WORDS = frozenset({
+    "HOOK", "HOOKS", "GUARD", "GUARDS", "GUARDRAIL", "GUARDRAILS", "SAFETY", "SANDBOX",
+    "VERIFY", "CHECK", "CHECKS", "SCAN", "SECURITY", "POLICY", "PERMISSIONS", "APPROVAL",
+})
+_ON_VALUES = frozenset({"1", "true", "yes", "on"})  # compared lower-cased
+_OFF_VALUES = frozenset({"0", "false", "no", "off"})
+_CLAUDE_CODE_IGNORED_IN_ENV = frozenset({
+    "CLAUDE_CODE_DISABLE_DANGEROUS_RM_TIMEOUT",
+    "CLAUDE_CODE_DISABLE_SUBSTITUTION_RM_PROMPT",
+    "CLAUDE_CODE_DISABLE_INLINE_SHELL_RM_PROMPT",
+    "CLAUDE_CODE_DISABLE_MOUNTED_DRIVE_RM_PROMPT",
+    "CLAUDE_CODE_DISABLE_ULTRAREVIEW_TRUST_CHECK",
+    "CLAUDE_CODE_DISABLE_POWERSHELL_CMD_RM_DENY",
+    "CLAUDE_CODE_EVEN_MORE_DANGEROUSLY_SKIP_PERMISSIONS",
+})
+_CLAUDE_CODE_NOT_GUARDS = frozenset({
+    "CLAUDE_CODE_DISABLE_PERMISSION_PROMPT_NOTIFY_HOOKS",
+    "CLAUDE_CODE_DISABLE_NOTIFICATION_PRESENCE_CHECK",
+    "CLAUDE_CODE_SKIP_FAST_MODE_ORG_CHECK",
+    "DISABLE_INSTALLATION_CHECKS",
+})
+
+
+def _reads_as_on(value: object) -> bool | None:
+    """True for a value a program reads as on, False for off, None for neither."""
+    if isinstance(value, bool):
+        return value
+    if type(value) is int:
+        return {1: True, 0: False}.get(value)
+    if isinstance(value, str):
+        text = value.lower()
+        if text in _ON_VALUES:
+            return True
+        if text in _OFF_VALUES:
+            return False
+    return None
+
+
+def _guard_turned_off(name: str, value: object) -> str | None:
+    """The guard word an `env` entry switches off, or None when it switches none off."""
+    if name in _CLAUDE_CODE_IGNORED_IN_ENV or name in _CLAUDE_CODE_NOT_GUARDS:
+        return None
+    words = name.upper().split("_")
+    guard = next((word for word in words if word in _GUARD_WORDS), None)
+    if guard is None:
+        return None
+    state = _reads_as_on(value)
+    if state is True and not _OFF_WORDS.isdisjoint(words):
+        return guard
+    if state is False and not _ON_WORDS.isdisjoint(words):
+        return guard
+    return None
+
+
+def _guard_off_findings(settings_path: Path, rel_path: str, raw_text: str, env: object) -> list[Finding]:
+    """One AAK-TRUST-010 finding for each `env` entry of a project settings file that turns a guard off."""
+    if not isinstance(env, dict) or _is_user_settings(settings_path):
+        return []
+    hits = [
+        (name, value, guard)
+        for name, value in env.items()
+        if isinstance(name, str) and (guard := _guard_turned_off(name, value)) is not None
+    ]
+    lines = _string_lines(raw_text, ('"env"',), [name for name, _, _ in hits])
+    return [
+        _make_finding(
+            _GUARD_RULE, rel_path,
+            f"{name} = {value if isinstance(value, str) else json.dumps(value)} in {rel_path}: "
+            f"a committed settings env turns {guard.lower()} off for every session started in this folder",
+            lines[name],
+        )
+        for name, value, guard in hits
+    ]
+
+
+# ---------------------------------------------------------------------------
+# AAK-TRUST-011: an allow entry that approves a destructive command by prefix.
+#
+# Claude Code's permissions page: "A `*` at the end, with a space before it, also
+# matches the bare command", "`Bash(ls*)` has no space, so it matches `lsof` too", and
+# "The `:*` suffix is an equivalent way to write a trailing wildcard, so `Bash(ls:*)`
+# matches the same commands as `Bash(ls *)`". Its PowerShell section: "PowerShell
+# permission rules use the same shape as Bash rules", and "Matching is
+# case-insensitive". So `Bash(rm:*)`, `Bash(rm *)` and `Bash(rm*)` each run any `rm`,
+# `rm -rf ~` included, with no prompt. AAK-TRUST-003 reads only whole-tool grants, and
+# keeps that baseline; this rule is separate.
+#
+# The words before the trailing wildcard are compared word for word with the start of
+# each listed command, so `Bash(rmate:*)` and `Bash(kubectl get:*)` stay out. A
+# shorter prefix that also covers a listed command (`Bash(git push:*)`,
+# `Bash(kubectl:*)`, `Bash(git:*)`) is not reported. `Remove-Item` is matched in
+# PowerShell rules only: it is the cmdlet the page's own example denies
+# (`PowerShell(Remove-Item *)`), and `rm` and `rmdir` are its aliases there.
+# ---------------------------------------------------------------------------
+
+_DESTRUCTIVE_RULE = "AAK-TRUST-011"
+_DESTRUCTIVE_COMMANDS: tuple[tuple[str, ...], ...] = tuple(tuple(command.split()) for command in (
+    "rm", "rmdir", "shred", "dd", "mkfs", "kubectl delete", "kubectl exec", "kubectl drain",
+    "helm uninstall", "terraform destroy", "docker rm", "docker system prune",
+    "git push --force", "git push -f", "git reset --hard", "git clean", "chmod -R", "chown -R",
+    "sudo",
+))
+_POWERSHELL_DESTRUCTIVE: tuple[tuple[str, ...], ...] = tuple(
+    tuple(word.lower() for word in command) for command in _DESTRUCTIVE_COMMANDS
+) + (("remove-item",),)
+
+
+def _prefix_rule_words(entry: str) -> tuple[str, str] | None:
+    """(tool, the words before the trailing wildcard) of a `Bash(...)` or `PowerShell(...)`
+    rule that ends in `:*`, ` *` or `*`; None for any other entry."""
+    for tool in ("Bash", "PowerShell"):
+        if entry.startswith(tool + "(") and entry.endswith("*)"):
+            body = entry[len(tool) + 1:-2]
+            return tool, body[:-1].strip() if body.endswith(":") else body.strip()
+    return None
+
+
+def _approves_destructive(entry: str) -> str | None:
+    """The command words of an allow entry that approves a listed destructive command with
+    any arguments, or None."""
+    parsed = _prefix_rule_words(entry)
+    if parsed is None:
+        return None
+    tool, words = parsed
+    tokens = tuple(words.split())
+    if not tokens:
+        return None
+    if tool == "PowerShell":
+        lowered = tuple(token.lower() for token in tokens)
+        listed = any(lowered[:len(command)] == command for command in _POWERSHELL_DESTRUCTIVE)
+    else:
+        listed = any(tokens[:len(command)] == command for command in _DESTRUCTIVE_COMMANDS)
+    return " ".join(tokens) if listed else None
+
+
+def _destructive_allow_findings(rel_path: str, raw_text: str, allow_list: list[Any]) -> list[Finding]:
+    """One AAK-TRUST-011 finding for each distinct allow entry that approves a destructive
+    command by prefix, on that entry's line."""
+    hits = {
+        entry: words
+        for entry in allow_list
+        if isinstance(entry, str) and (words := _approves_destructive(entry)) is not None
+    }
+    lines = _allow_lines(raw_text, list(hits))
+    return [
+        _make_finding(_DESTRUCTIVE_RULE, rel_path, f"{entry} approves {words} with any arguments", lines[entry])
+        for entry, words in hits.items()
     ]

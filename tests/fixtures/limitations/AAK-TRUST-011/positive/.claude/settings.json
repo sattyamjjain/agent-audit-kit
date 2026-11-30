@@ -1,0 +1,6 @@
+{
+  "permissions": {
+    "allow": ["Bash(git push --force:*)"],
+    "deny": ["Read(./.env)"]
+  }
+}
