@@ -384,8 +384,9 @@ _ARGS_WINDOW = 2000
 
 
 def binds_beyond_loopback(text: str) -> bool:
-    """Whether a file's listener may bind beyond loopback: every interface as a literal
-    (`"0.0.0.0"`, `"::"`), or a host the environment or the command line supplies."""
+    """Whether a file's listener may bind beyond loopback: the every-interface address
+    as a quoted literal (`_EVERY_INTERFACE_RE`), or a host the environment or the command
+    line supplies."""
     return bool(_EVERY_INTERFACE_RE.search(text) or _HOST_FROM_OUTSIDE_RE.search(text))
 
 
