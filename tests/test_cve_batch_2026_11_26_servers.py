@@ -88,6 +88,8 @@ PIN_RULES: dict[str, tuple[str, Severity, str, list[str]]] = {
     K8SGO_PIN: (K8SGO, Severity.HIGH, "cve-2026-130007-k8s-mcp-server", ["MCP07:2025", "MCP04:2025"]),
     SQLITE_PIN: (SQLITE, Severity.HIGH, "cve-2026-130008-stacklok-sqlite", ["MCP02:2025", "MCP05:2025", "MCP04:2025"]),
 }
+#: Records joined to a rule after its first id: CVE-2026-102735 on 2026-12-02.
+_JOINED: dict[str, list[str]] = {K8S_PIN: ["CVE-2026-102735"]}
 
 
 def _nvd(cve: str) -> dict[str, Any]:
@@ -227,7 +229,7 @@ def test_which_nvd_records_name_a_package(cve: str, packages: list[tuple[str, st
 def test_rule_metadata(rule_id: str) -> None:
     cve, severity, _, mcp = PIN_RULES[rule_id]
     rule = RULES[rule_id]
-    assert rule.cve_references == [cve] and rule.severity is severity
+    assert rule.cve_references == [cve, *_JOINED.get(rule_id, [])] and rule.severity is severity
     assert rule.category.value == "supply-chain" and rule.owasp_mcp_references == mcp
     assert "ASI04" in rule.owasp_agentic_references and "STA-08" in rule.aicm_references
     assert cve in rule.description and "2026-11-26" in rule.limitations
@@ -237,7 +239,8 @@ def test_rule_metadata(rule_id: str) -> None:
 def test_fixture_fires_and_its_negative_is_silent(rule_id: str) -> None:
     cve, severity, name, _ = PIN_RULES[rule_id]
     found = [f for f in run_scan(CVES / name / "vulnerable").findings if f.rule_id == rule_id]
-    assert len(found) == 1 and found[0].severity is severity and found[0].cve_references == [cve]
+    assert len(found) == 1 and found[0].severity is severity
+    assert found[0].cve_references == [cve, *_JOINED.get(rule_id, [])]
     assert found[0].line_number
     assert rule_id not in _ids(CVES / name / "negative")
 
@@ -461,7 +464,7 @@ def test_the_image_rows() -> None:
             for p in container_image_pins._PINS if p.rule_id in PIN_RULES}
     assert rows == {
         ("ghcr.io/mihai-dinculescu/tapo-mcp", TAPO_PIN): ((0, 3, 1), (0, 5, 0), (TAPO,), False),
-        ("flux159/mcp-server-kubernetes", K8S_PIN): ((0, 3, 0), (4, 1, 10), (K8S,), False),
+        ("flux159/mcp-server-kubernetes", K8S_PIN): ((0, 3, 0), (4, 1, 10), (K8S, "CVE-2026-102735"), False),
         ("bytebase/dbhub", DBHUB_PIN): ((0, 18, 0), (1, 7, 0), (DBHUB,), False),
         ("bytebase/dbhub", DBHUB_ZDI_PIN): ((0, 5, 0), (0, 22, 6), (DBHUB_ZDI,), False),
         ("ghcr.io/es617/obsidian-sync-mcp", OBSIDIAN_PIN): (None, (0, 5, 7), (OBSIDIAN,), False),

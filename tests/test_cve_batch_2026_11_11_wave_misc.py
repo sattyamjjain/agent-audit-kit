@@ -53,8 +53,10 @@ LATER_REFERENCES = {
 }
 # A later batch's rule reads the same releases: AAK-MCP-CONTEXTFORGE-CVE-2026-110279-001
 # (2026-11-14) reports 0.8.0 below 1.1.1, so the ContextForge fixtures' 1.0.11 and 1.1.0
-# fire it as well; tests/test_cve_batch_2026_11_14_contextforge.py holds that rule.
-LATER_RULES = {"AAK-MCP-CONTEXTFORGE-CVE-2026-110279-001"}
+# fire it as well; tests/test_cve_batch_2026_11_14_contextforge.py holds that rule. So does
+# AAK-MCP-CONTEXTFORGE-CVE-2026-136657-001 (2026-12-02), 1.0.0 below 1.1.2, held by
+# tests/test_cve_batch_2026_12_02.py.
+LATER_RULES = {"AAK-MCP-CONTEXTFORGE-CVE-2026-110279-001", "AAK-MCP-CONTEXTFORGE-CVE-2026-136657-001"}
 
 
 def _pins(scanned: Path) -> list:

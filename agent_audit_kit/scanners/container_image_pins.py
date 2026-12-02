@@ -100,6 +100,11 @@ image `sdcb/chats`. FlowIntel, a case management platform whose chatbot is an MC
 client, ships as `ghcr.io/flowintel/flowintel`. The AutoGPT Platform ships as the
 Docker Hub image `significantgravitas/autogpt`; `significantgravitas/auto-gpt` and
 PyPI's `agpt` are AutoGPT Classic.
+Plugged.in, a web app that manages MCP servers, ships on Docker Hub as
+`veriteknik/pluggedin` up to 2.20.0 and from 4.0.0 only as
+`ghcr.io/veriteknik/pluggedin-app`; npm has no `pluggedin-app`. Agent Zero ships as
+`agent0ai/agent-zero`, tagged `vX.Y` by release; PyPI's and npm's `agent-zero` are
+other projects.
 NetLicensing MCP is on PyPI
 too, and like obsidian-tc it has rows in both
 readers, here for `ghcr.io/labs64/netlicensing-mcp` and `labs64/netlicensing-mcp`.
@@ -523,6 +528,17 @@ _PINS: tuple[_ImagePin, ...] = (
         ("CVE-2026-110279", "CVE-2026-110278", "CVE-2026-110189"),
         introduced=(0, 8, 0),
     ),
+    # CVE-2026-136657 (MEDIUM), fixed only in 1.1.2: LLM Chat checked a user-supplied MCP
+    # server URL once and connected by hostname. The pin table's row reads the package from
+    # 1.0.0, where the check arrives (0.9.0's LLM Chat has none, and is the CRITICAL row's).
+    # The image carries v1.0.0, v1.0.0-RC1 and v1.0.0-RC2 tags, which read as 1.0.0. On
+    # 2026-12-02 `latest` was the v1.1.2 digest, fixed.
+    _ImagePin(
+        "AAK-MCP-CONTEXTFORGE-CVE-2026-136657-001", "IBM ContextForge MCP Gateway",
+        "ghcr.io/ibm/mcp-context-forge",
+        (1, 1, 2), "from 1.0.0 below 1.1.2", "Fixed in 1.1.2.", ("CVE-2026-136657",),
+        introduced=(1, 0, 0),
+    ),
     # Amazon's MCP Gateway & Registry (agentic-community/mcp-gateway-registry) runs
     # its registry API, and the nginx that proxies MCP traffic, in the `registry`
     # image. Its compose file pulled `mcpgateway/registry` from Docker Hub through
@@ -930,10 +946,11 @@ _PINS: tuple[_ImagePin, ...] = (
     ),
     # mcp-server-kubernetes's image, for the npm row of the same rule: tagged `vX.Y.Z` (and
     # `X.Y.Z` up to 2.4.3) by release. No v4.1.10 image; `latest` was the v4.2.3 digest.
+    # CVE-2026-102735 (the SSE transport's Host check, 0.4.0 below 4.0.8) joined on 2026-12-02.
     _ImagePin(
         "AAK-MCP-K8S-CVE-2026-134817-001", "mcp-server-kubernetes", "flux159/mcp-server-kubernetes",
         (4, 1, 10), "from 0.3.0 up to 4.1.9", "Fixed in 4.2.0.",
-        ("CVE-2026-134817",), introduced=(0, 3, 0),
+        ("CVE-2026-134817", "CVE-2026-102735"), introduced=(0, 3, 0),
     ),
     # DBHub's image, for the two npm rows: tagged `X.Y.Z` by release (no 1.6.1 or 1.7.0).
     # `latest` was pushed on 2026-11-25, after 2.1.0, fixed for the first.
@@ -961,6 +978,15 @@ _PINS: tuple[_ImagePin, ...] = (
         "AAK-MCP-JUPYTER-CVE-2026-77318-001", "Jupyter MCP Server", "datalayer/jupyter-mcp-server",
         (1, 0, 3), "from 0.5.0 below 1.0.3", "Fixed in 1.0.3.",
         ("CVE-2026-77318",), introduced=(0, 5, 0),
+    ),
+    # The same image for CVE-2026-137189 (the management routes' Host-header check): each tag
+    # is built from that release tag's source (`pip install -e .`). Docker Hub has 0.0.1 to
+    # 0.0.6 (2025-02 to 2025-04, not read), 0.4.0 up to 2.1.2, and 2.1.3, the fix, and later.
+    # The record names no lower bound, so every tag below 2.1.3 is reported. `latest` was the
+    # 2.2.6 digest on 2026-12-02.
+    _ImagePin(
+        "AAK-MCP-JUPYTER-CVE-2026-137189-001", "Jupyter MCP Server", "datalayer/jupyter-mcp-server",
+        (2, 1, 3), "below 2.1.3", "Fixed in 2.1.3.", ("CVE-2026-137189",),
     ),
     # k8s-mcp-server (reza-gholizade, Go): the SSE server, the default mode, listens on
     # every interface with no credential (CVE-2026-130007). Read in main.go: v1.0.4 is
@@ -1207,6 +1233,44 @@ _PINS: tuple[_ImagePin, ...] = (
         "AAK-SIYUAN-CVE-2026-137469-001", "SiYuan", "b3log/siyuan",
         (3, 8, 11), "from 3.7.0 below 3.8.11", "Fixed in 3.8.11.",
         ("CVE-2026-137469",), introduced=(3, 7, 0),
+    ),
+    # --- 2026-12-02 ---
+    # Plugged.in: CVE-2026-137186, a signed-in user adding a STDIO MCP server passes arguments
+    # that `PackageManager.transformCommand()` takes as a package name, which the app's argument
+    # checks let through with shell metacharacters, and the pnpm and uv handlers run `pnpm add`
+    # and `uv pip install` with it through `exec`, a shell, before any sandbox applies. Read at
+    # the tags: `lib/mcp/package-manager` is absent at v2.3.0 and ships in v2.7.0 with `exec`;
+    # v3.3.0 still interpolates the name; v4.0.0 (ebadd474, PR 204) runs `execFile` with an
+    # argument vector and checks the name. Docker Hub's `veriteknik/pluggedin` holds v2.10.3 to
+    # 2.20.0 and a 1.12.0 that is a build of a 2.19.0 commit (its label names 3a2fc280), and
+    # `latest` was that 1.12.0 digest on 2026-12-02; nothing from 3.0.0 on was pushed there,
+    # so every tag is affected and there is no `introduced`. The fixed releases ship only as
+    # `ghcr.io/veriteknik/pluggedin-app` (v4.0.0, v4.1.0, `latest` from main), not read here.
+    _ImagePin(
+        "AAK-MCP-PLUGGEDIN-CVE-2026-137186-001", "Plugged.in", "veriteknik/pluggedin",
+        (4, 0, 0), "below 4.0.0",
+        "Fixed in 4.0.0, which Docker Hub does not carry: run ghcr.io/veriteknik/pluggedin-app:v4.0.0 or later.",
+        ("CVE-2026-137186",), floating_affected=True,
+    ),
+    # Agent Zero: CVE-2026-138389, authentication is on only while `usr/.env` holds AUTH_LOGIN.
+    # `get_credentials_hash()` returns None without it, and `requires_auth` (helpers/api.py) and
+    # the WebSocket check (helpers/ws.py) then let every request through; saving settings
+    # rewrites the file in place (`open(..., "r+")`, then `truncate()`), so a crash or a full
+    # disk mid-save leaves the next start with no authentication and no warning. The CNA
+    # (VulDB) names it by CPE and lists 2.0 to 2.16. Read at the tags: v0.9.1.2, the oldest
+    # image, checks HTTP Basic credentials only when AUTH_LOGIN and AUTH_PASSWORD are set;
+    # v0.9.7 and v1.1 pass a request when the hash is missing; v2.16, main, `ready` and the v3
+    # branch are unchanged, and the fix, agent0ai/agent-zero PR 2079, is unmerged. So every tag
+    # is reported, and the floor is the next release, v2.17, as MetaMCP's is the next patch.
+    # Releases from v1.1 are tagged `vX.Y`, which this module compares by line. `latest` was
+    # the v2.16 digest on 2026-12-02. The record lists two-part versions, which the advisory
+    # feed's version order does not read, so `aak update` builds no entry a launch row could
+    # match. Not an MCP surface.
+    _ImagePin(
+        "AAK-AGENTZERO-CVE-2026-138389-001", "Agent Zero", "agent0ai/agent-zero",
+        (2, 17, 0), "up to and including v2.16",
+        "No fixed release yet: agent0ai/agent-zero PR 2079 is unmerged.",
+        ("CVE-2026-138389",), floating_affected=True,
     ),
 )
 
