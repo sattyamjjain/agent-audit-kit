@@ -246,6 +246,30 @@ def test_a_prefixed_openai_key_body_needs_twenty_characters(
     assert len(_hits(findings, "AAK-SECRET-002")) == reported
 
 
+# The legacy branch had no left boundary through 0.6.36: a README's "Our
+# desk-abcdefghijklmnopqrstuvwxyz booking flow" was a CRITICAL OpenAI key.
+_LEGACY = "sk-" + "Q" * 24 + "1234"
+
+
+@pytest.mark.parametrize("text", [
+    "Our desk-abcdefghijklmnopqrstuvwxyz booking flow.",
+    "the task-ABCDEFGHIJKLMNOPQRSTUVWX field",
+    "build-" + _LEGACY,  # a `-` before the `sk`, as the redaction pattern reads it
+    "x" + _LEGACY,
+    "9" + _LEGACY,
+])
+def test_a_legacy_shape_glued_to_a_word_is_not_a_key(tmp_path: Path, text: str) -> None:
+    (tmp_path / "README.md").write_text(f"# Desk\n\n{text}\n", encoding="utf-8")
+    assert _hits(scan(tmp_path)[0], "AAK-SECRET-002") == []
+
+
+@pytest.mark.parametrize("lead", ["OPENAI_API_KEY=", "key: ", '"', "'", "Bearer ", "", "(", "_"])
+def test_a_legacy_key_after_a_separator_or_at_line_start_is_still_critical(tmp_path: Path, lead: str) -> None:
+    (tmp_path / "app.cfg").write_text(f"# app\n{lead}{_LEGACY}\n", encoding="utf-8")
+    (hit,) = _hits(scan(tmp_path)[0], "AAK-SECRET-002")
+    assert (hit.severity.value, hit.line_number) == ("critical", 2)
+
+
 @pytest.mark.parametrize("lead", ["sk-ant-api03-", "sk-ant-admin01-"])
 def test_an_anthropic_key_is_not_reported_as_an_openai_key(tmp_path: Path, lead: str) -> None:
     (tmp_path / ".env").write_text("SERVICE_KEY=" + lead + "A" * 40 + "\n", encoding="utf-8")

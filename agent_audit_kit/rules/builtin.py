@@ -2126,6 +2126,10 @@ _r(
         "`sk-proj-`, `sk-svcacct-` and `sk-admin-` families. A key with no such prefix "
         "is not recognised, so an Azure OpenAI key, which is 32 hexadecimal "
         "characters, is not reported, although an `sk-proj-` key in the same place is. "
+        "A legacy key directly after a letter, digit or `-` (`build-sk-...`), and a "
+        "family key directly after a letter or digit, is not read: that look-behind "
+        "keeps a word ending in `sk` (`desk-abcdefghijklmnopqrstuvwxyz`) from reading "
+        "as a key. "
         "In Markdown, a key shaped like a documentation stand-in (one repeated character after the prefix, a run of `x`, or REPLACE, YOUR, EXAMPLE, PLACEHOLDER or CHANGEME in it) is skipped."
         " A file over 1,000,000 bytes is not read."
     ),
