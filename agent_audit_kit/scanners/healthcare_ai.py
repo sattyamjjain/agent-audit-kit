@@ -74,7 +74,7 @@ _INSURANCE_AI_RE = re.compile(
 
 # AAK-HEALTHCARE-AI-004: missing disclosure that user is talking to AI (in healthcare context).
 # Not `diagnoses`, which is also a verb ("an assistant that diagnoses build
-# failures"), and not `symptoms`: on the 892-repo instruction-file benchmark slice
+# failures"), and not `symptoms`: on the 891-repo instruction-file benchmark slice
 # its only match was engineering prose ("bugs whose symptoms only surface in the
 # rendered DOM"), so it did not clear the precision bar a widening needs.
 _HEALTHCARE_CONTEXT_RE = re.compile(

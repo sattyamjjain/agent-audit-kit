@@ -51,7 +51,7 @@ import re
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
-from typing import Callable, FrozenSet, Optional, Tuple
+from typing import Callable
 
 from ._helpers import PatternSpans, parse_python, refusing_overflow, walk_tree
 from ._http_routes import CodeIndex, find_calls
@@ -503,22 +503,19 @@ class _Reach:
             self._guards.update(guards)
 
 
-_Narrow = Optional[Tuple[FrozenSet[Tuple[str, str]], int]]
-
-
 def _reach(func: ast.AST, tests: _PathTests, helpers: dict[str, _Reach]) -> _Reach:
     """Walk a middleware's statements with the path tests in force at each. What narrows
     the path is carried down as the walk goes (the outermost test that narrows it, and its
     line), so each test is read once however many refusals follow it."""
     reach = _Reach()
 
-    def tighten(narrow: _Narrow, test: ast.expr, holds: bool) -> _Narrow:
+    def tighten(narrow: tuple[frozenset[tuple[str, str]], int] | None, test: ast.expr, holds: bool) -> tuple[frozenset[tuple[str, str]], int] | None:
         if narrow is not None:
             return narrow
         guards = tests.required(test, holds)
         return (guards, test.lineno) if guards is not None else None
 
-    def block(stmts: list[ast.stmt], narrow: _Narrow) -> bool:
+    def block(stmts: list[ast.stmt], narrow: tuple[frozenset[tuple[str, str]], int] | None) -> bool:
         refused = False
         for stmt in stmts:
             if isinstance(stmt, ast.If):
@@ -573,7 +570,7 @@ def _reach(func: ast.AST, tests: _PathTests, helpers: dict[str, _Reach]) -> _Rea
     return reach
 
 
-def _before_call(test: ast.expr, name: str, tests: _PathTests) -> _Narrow:
+def _before_call(test: ast.expr, name: str, tests: _PathTests) -> tuple[frozenset[tuple[str, str]], int] | None:
     """What an `and` test's operands before the one calling `self.<name>` say of the path:
     `and` evaluates the call only when they hold."""
     if not (isinstance(test, ast.BoolOp) and isinstance(test.op, ast.And)):
