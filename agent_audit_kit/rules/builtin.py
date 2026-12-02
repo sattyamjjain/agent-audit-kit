@@ -208,6 +208,7 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-DNS-REBIND-001": ["IVS-04", "CEK-08"],
     "AAK-DNS-REBIND-002": ["STA-02", "STA-08"],
     "AAK-DNS-REBIND-003": ["IVS-04", "CEK-08"],
+    "AAK-HOST-GATE-001": ["IVS-04", "CEK-08"],
     "AAK-SPLUNK-TOKLOG-001": ["DSP-17", "LOG-06"],
     "AAK-GHA-IMMUTABLE-001": ["STA-02", "CCC-08"],
     "AAK-EXCEL-MCP-001": ["AIS-07", "IVS-04"],
@@ -7457,7 +7458,8 @@ _r(
     "`custom_route` routes `PUT /api/connect` and `DELETE /api/stop` checked neither, so a page "
     "replaced the runtime and document URLs, pointing the kernel client at a server of its "
     "choosing, and stopped the notebook kernel. AAK-DNS-REBIND-001 reports the MCP endpoint "
-    "itself; this rule fires whether or not that endpoint is protected.",
+    "itself; this rule fires whether or not that endpoint is protected. A Host check stops "
+    "rebinding, not a remote caller on a non-loopback bind; AAK-HOST-GATE-001 reads that case.",
     Severity.CRITICAL,
     Category.TRANSPORT_SECURITY,
     "Check the Host of every request the listener serves, not only those to the MCP endpoint. In "
@@ -7503,6 +7505,89 @@ _r(
         "api and key, in its name; what the check does with it is not read. A route registered in a "
         "file other than the one that serves MCP is not read, and middleware another file applies "
         "to the app is not seen. A source file over 512 KB is not read."
+    ),
+)
+
+
+# ---------------------------------------------------------------------------
+# AAK-HOST-GATE-001 (2026-12-02): DNS-REBIND-003's other half. jupyter-mcp-server
+# before 2.1.3 (CVE-2026-137189) kept its management routes to local callers by
+# the Host header, which a caller on another machine writes itself.
+# ---------------------------------------------------------------------------
+
+_r(
+    "AAK-HOST-GATE-001",
+    "Loopback-only gate decided by a request header, not the socket peer",
+    "A server keeps routes to local callers by comparing a header the client writes with a "
+    "loopback name (`localhost`, `127.0.0.1`, `::1`) and refusing the request when they differ, "
+    "and it reads the socket peer nowhere. The header is the `Host` (or a name the framework "
+    "builds from it: Starlette's `request.url.hostname`, Express's `req.hostname`, Django's "
+    "`get_host()`), `X-Forwarded-For`, `X-Real-IP` or `Forwarded`. Whoever can reach the port "
+    "writes those headers, so `Host: localhost` sent from another machine passes. "
+    "jupyter-mcp-server before 2.1.3 (CVE-2026-137189, CVSS 4.0 9.3) guarded `/api/connect`, "
+    "`/api/stop` and `/api/healthz` with a middleware that compared `request.url.hostname` with "
+    "`localhost`, `127.0.0.1` and `::1` while the server bound `0.0.0.0` by default, so one "
+    "request with a forged `Host` header replaced the live server's sandbox and document URLs. "
+    "Langflow's CVE-2026-9186 was the same mistake with a spoofed `X-Forwarded-For: 127.0.0.1`. "
+    "A Host check is the right defence against DNS rebinding (AAK-DNS-REBIND-003), since a "
+    "rebound page sends its own name; only the peer address stops a caller on another machine, "
+    "and a server that gates on locality needs both. CWE-346 (Origin Validation Error). CRITICAL "
+    "when the file, or another source file in its directory, binds every interface or takes its "
+    "host from the environment or the command line, HIGH otherwise, where only a local process or "
+    "a proxy in front of the listener can send the header.",
+    Severity.CRITICAL,
+    Category.TRANSPORT_SECURITY,
+    "Decide locality from the socket peer: `request.client.host` in Starlette and FastAPI, "
+    "`request.remote_addr` in Flask, `scope[\"client\"]` in an ASGI middleware, "
+    "`req.socket.remoteAddress` in Node. Keep the Host allow-list beside it for DNS rebinding. "
+    "Trust `X-Forwarded-For` only from a proxy you run, after checking that the peer is that "
+    "proxy. Bind 127.0.0.1 unless remote callers are meant to reach the listener. "
+    "jupyter-mcp-server 2.1.3 added the peer check (`request.client`) beside its Host check.",
+    sarif_name="HeaderTrustedLoopbackGate",
+    cve_references=["CVE-2026-137189", "CVE-2026-9186"],
+    owasp_mcp_references=["MCP07:2025"],
+    owasp_agentic_references=["ASI03"],
+    adversa_references=["ADV-NETWORK-01"],
+    limitations=(
+        "Reads .py, .ts, .tsx, .js, .mjs and .cjs files that name a loopback host and a refusal "
+        "(401, 403 or 421, or forbidden, unauthorized, PermissionDenied or PermissionError in the "
+        "text); test files and paths under a test directory are skipped, and a source file over "
+        "the scanner's source cap is not read. A header read is a Host read AAK-DNS-REBIND-003 "
+        "counts (the header by name, `request.url.hostname` or `netloc`, `HTTP_HOST`, `get_host()`, "
+        "`request.host`; `req.hostname`, `req.host`, `headers.host`, `get(\"host\")` or "
+        "`header(\"host\")`), an Origin read the same pattern counts, or `X-Forwarded-For`, "
+        "`X-Real-IP`, `Forwarded` or `X-Forwarded-Host` by name, `HTTP_X_FORWARDED_FOR`, "
+        "`HTTP_X_REAL_IP`, `HTTP_FORWARDED` and Flask's `access_route`. A value carries one through "
+        "a local assigned from it, a function in the file that returns one, or a parameter a "
+        "function in the file is called with one in (in TS/JS a parameter of a function a "
+        "refusing test calls, and `const { host } = req.headers`); a value passed through another "
+        "file, an object attribute or a container is not followed. A loopback name is `localhost`, "
+        "`127.0.0.1` or another `127.` address, `::1`, `[::1]` or `::ffff:127.` with or without a "
+        "port, written as a string literal, in a literal list, tuple or set, or in a module or "
+        "class constant (in TS/JS a `const` array or `new Set([...])`). The comparison is `==`, "
+        "`!=`, `in`, `not in`, `startswith`, `endswith`, and in TS/JS `===`, `!==`, `==`, `!=`, "
+        "`includes`, `startsWith`, `endsWith` and a Set's `has`; a regular expression, a `match` "
+        "statement or a comparison inside a comprehension over a list of headers is not read. It "
+        "counts when it is in the test of an `if` or `while` a branch of which refuses (a 401, 403 "
+        "or 421, `HTTP_401_UNAUTHORIZED` or `HTTP_403_FORBIDDEN`, or raising `Unauthorized`, "
+        "`Forbidden`, `PermissionDenied`, `PermissionError`, `HTTPForbidden`, `HTTPUnauthorized`, "
+        "`NotAuthenticated` or `AuthenticationFailed`), in what a function such a test calls "
+        "returns, or in a local such a test reads; a refusal decided in another file or through a "
+        "dependency-injection framework is not followed. Each Python operand is read for 400 "
+        "characters and each TS/JS left operand for 160, so a longer expression's tail is not "
+        "read. A peer read anywhere in the file clears it, even one on an unrelated route: Python "
+        "`.client` on `request`, `req`, `websocket`, `ws`, `conn`, `connection` or `self.request`, "
+        "`[\"client\"]` or `[\"REMOTE_ADDR\"]` (or `.get(...)`) on `scope`, `environ` or `META`, "
+        "`.remote_addr`, `.remote_ip` and `get_extra_info(\"peername\")`; TS/JS "
+        "`.socket.remoteAddress`, `.connection.remoteAddress`, `incoming.socket` and "
+        "`getConnInfo(`. A peer read that is only the fallback of a header read does not clear it: "
+        "after `or`, `||` or `??` behind one, or as the default of `headers.get(...)`. Whether a "
+        "proxy in front of the server sets the header, or whether the server trusts it only from "
+        "that proxy, is not read. Express's `req.ip` and `req.ips` count neither way. CRITICAL "
+        "when the file holds a `\"0.0.0.0\"` or `\"::\"` literal, or takes a host from "
+        "`os.environ`, `os.getenv`, `args.*host`, an `--host` option or `process.env`, or another "
+        "source file in the same directory does; a bind made in another directory is not seen, and "
+        "the finding is then HIGH."
     ),
 )
 

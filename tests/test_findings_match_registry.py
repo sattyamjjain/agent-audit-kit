@@ -101,6 +101,10 @@ SEVERITY_OVERRIDE_MODULES = {
         "AAK-SKILL-INSTALL-MALICIOUS-001 is HIGH, below the registry's CRITICAL, for a command "
         "with no exact version when the feed lists only some releases of the package"
     ),
+    "dns_rebind.py": (
+        "AAK-HOST-GATE-001 is HIGH, below the registry's CRITICAL, when neither the file nor one "
+        "beside it binds beyond loopback, where only a local process or a proxy can send the header"
+    ),
     "mcp_middleware.py": (
         "AAK-AUTH-PREFIX-001 is HIGH, below the registry's CRITICAL, when no open route names an "
         "action and the file binds no address beyond loopback"
@@ -120,6 +124,7 @@ SEVERITY_OVERRIDE_RULES = {
     "AAK-AGENT-TRUST-003": {Severity.MEDIUM},
     "AAK-WEBSOCKET-SERVER-002": {Severity.CRITICAL},
     "AAK-SKILL-INSTALL-MALICIOUS-001": {Severity.HIGH},
+    "AAK-HOST-GATE-001": {Severity.HIGH},
     "AAK-AUTH-PREFIX-001": {Severity.HIGH},
 }
 

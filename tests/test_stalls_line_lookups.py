@@ -352,6 +352,11 @@ _TS_TRANSPORT = ('import express from "express";\nconst app = express();\n'
 
 _SCOPED_HEAD = "from fastapi import FastAPI, Request\napp = FastAPI()\n"
 _SCOPED_JS = 'const express = require("express");\nconst app = express();\n'
+_GATE_HEAD = ("from starlette.responses import JSONResponse as J\nLOCAL = {'localhost', '127.0.0.1'}\n"
+              "from fastapi import FastAPI\napp = FastAPI()\n")
+_GATE_JS = 'import express from "express";\nconst app = express();\n'
+
+
 def _scoped_guard(test: str) -> str:
     return ('@app.middleware("http")\nasync def g(request: Request, call_next):\n    p = request.url.path\n'
             f'    if {test}:\n        if request.headers.get("authorization") != "Bearer k":\n'
@@ -618,6 +623,36 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "scoped-auth-js-nested": (mcp_middleware.scan, lambda k: {"s.js": _SCOPED_JS
         + "app.use((req, res, next) => { if (req.path.startsWith('/api')) { auth(req.headers.authorization); "
         * k + "res.status(401).end();" + " } });" * k + '\napp.post("/run", h);\n'}, 300, False),
+    # AAK-HOST-GATE-001, before it was released: refusals are found once and looked up by
+    # range, an `or` of peer reads is read once, a constant is judged once, and a helper's
+    # parameters are looked up by name.
+    "host-gate-functions": (dns_rebind.scan, lambda k: {"s.py": _GATE_HEAD + "".join(
+        f'def f{i}(request):\n    return request.headers.get("host") in LOCAL\n'
+        f"@app.put('/r{i}')\nasync def r{i}(request):\n    if not f{i}(request):\n        return J(status_code=403)\n"
+        for i in range(k))}, 250, False),
+    "host-gate-peer-chain": (dns_rebind.scan, lambda k: {"s.py": _GATE_HEAD
+        + 'def ip(request):\n    return request.headers.get("x-forwarded-for")' + " or request.client.host" * k
+        + '\n@app.put("/r")\nasync def r(request):\n    if ip(request) != "127.0.0.1":\n        return J(status_code=403)\n'},
+        2_000, False),
+    "host-gate-constant-tests": (dns_rebind.scan, lambda k: {"s.py": _GATE_HEAD
+        + "BIG = (" + "".join(f'"h{i}", ' for i in range(k)) + '"localhost")\n'
+        + "".join(f"@app.put('/r{i}')\nasync def r{i}(request):\n    if request.url.hostname not in BIG:\n"
+                  "        return J(status_code=403)\n" for i in range(k))}, 350, False),
+    "host-gate-js-compares": (dns_rebind.scan, lambda k: {"s.ts": _GATE_JS + "".join(
+        f'app.put("/r{i}", (req, res) => {{ if (req.hostname !== "localhost") return res.sendStatus(403); }});\n'
+        for i in range(k))}, 450, False),
+    "host-gate-js-nested-ifs": (dns_rebind.scan, lambda k: {"s.ts": _GATE_JS + "if (a) { " * k
+        + 'if (req.hostname !== "localhost") return res.sendStatus(403);' + " }" * k + "\n"}, 4_000, False),
+    "host-gate-js-braceless-ifs": (dns_rebind.scan, lambda k: {"s.ts": _GATE_JS + "if (a) " * k
+        + 'if (req.hostname !== "localhost") return res.sendStatus(403);\n'}, 5_000, False),
+    "host-gate-js-params": (dns_rebind.scan, lambda k: {"s.ts": _GATE_JS + "".join(
+        f'function f{i}(h) {{ return h === "localhost"; }}\n'
+        f'app.put("/r{i}", (req, res) => {{ if (!f{i}(req.hostname)) return res.sendStatus(403); }});\n'
+        for i in range(k))}, 320, False),
+    "host-gate-js-arrays": (dns_rebind.scan, lambda k: {"s.ts": _GATE_JS + "".join(
+        f'const L{i} = ["localhost"];\n'
+        f'app.put("/r{i}", (req, res) => {{ if (!L{i}.includes(req.hostname)) return res.sendStatus(403); }});\n'
+        for i in range(k))}, 340, False),
     "settings-env-guards": (trust_boundary.scan, lambda k: {".claude/settings.json": _js(
         {"env": {f"TOOL_{i}_SKIP_HOOKS": "1" for i in range(k)}})}, 1_500, True),
     "destructive-prefix-allows": (trust_boundary.scan, lambda k: {".claude/settings.json": _js(

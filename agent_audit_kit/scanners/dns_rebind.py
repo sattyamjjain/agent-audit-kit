@@ -75,16 +75,24 @@ server that registers management routes on the same listener (jupyter-mcp-server
 rebound page whatever 001 says about `/mcp`. A file is read for it when it carries
 a marker 001 reads, protected or not, or registers a FastMCP `custom_route`, which
 only the HTTP transports serve. What covers a route is in `_listener_routes`.
+
+AAK-HOST-GATE-001 (CRITICAL, HIGH on a loopback bind) is 003's other half. A Host or Origin
+read clears 003, since a Host allow-list stops a rebound page; it does not stop a caller on
+another machine, who writes `Host: localhost` itself, when the listener binds beyond loopback
+(jupyter-mcp-server before 2.1.3, CVE-2026-137189). That rule reads a loopback-only gate that
+decides on a header a client writes and a file that reads no socket peer, in the same walk
+(`_header_loopback_gate`); a peer read clears it as a Host read clears 003.
 """
 
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 from pathlib import Path
 from typing import NamedTuple
 from xml.etree import ElementTree
 
-from agent_audit_kit.models import Finding
+from agent_audit_kit.models import Finding, Severity
 
 from ._dependency_pins import DependencyPin, pinned_dependency, read_lockfile, read_manifest
 from ._helpers import (
@@ -101,8 +109,9 @@ from ._helpers import (
     sub_comments,
     walk_tree,
 )
+from ._header_loopback_gate import HeaderGate, header_gate
 from ._http_routes import TEST_FILE_RE
-from ._listener_routes import PY_ROUTE_HINT_RE, OpenRoute, js_open_routes, py_open_routes
+from ._listener_routes import PY_ROUTE_HINT_RE, OpenRoute, binds_beyond_loopback, js_open_routes, py_open_routes
 from ._versions import exact_version, parse_range
 
 _PY_PATCHED = (1, 23, 0)
@@ -584,6 +593,37 @@ def _check_listener_routes(path: Path, text: str, project_root: Path, scanned: s
     return make_finding("AAK-DNS-REBIND-003", rel, _routes_evidence(routes), line_number=routes[0].line)
 
 
+class _Gate(NamedTuple):
+    path: Path
+    rel: str
+    gate: HeaderGate
+
+
+def _check_header_gate(path: Path, text: str, project_root: Path, scanned: set[str]) -> _Gate | None:
+    """AAK-HOST-GATE-001: a loopback gate decided by a header the caller writes. The
+    finding is made once the walk is over, when it is known whether a file beside this
+    one binds beyond loopback (jupyter-mcp-server's gate is in server.py, its `0.0.0.0`
+    in utils.py)."""
+    relative = path.relative_to(project_root)
+    if TEST_FILE_RE.search(relative.as_posix()):
+        return None
+    found = header_gate(path, text)
+    if found is None:
+        return None
+    rel = str(relative)
+    scanned.add(rel)
+    return _Gate(path, rel, found)
+
+
+def _gate_findings(gates: list[_Gate], binding_dirs: set[Path]) -> list[Finding]:
+    findings: list[Finding] = []
+    for gate in gates:
+        beyond = gate.path.parent in binding_dirs
+        finding = make_finding("AAK-HOST-GATE-001", gate.rel, gate.gate.evidence(beyond), line_number=gate.gate.line)
+        findings.append(finding if beyond else replace(finding, severity=Severity.HIGH))
+    return findings
+
+
 def _check_streamable_pattern(project_root: Path, scanned: set[str]) -> list[Finding]:
     findings: list[Finding] = []
     # Collect every file that exposes a StreamableHTTP server. Then check
@@ -593,6 +633,8 @@ def _check_streamable_pattern(project_root: Path, scanned: set[str]) -> list[Fin
     # for a transport whose own file switches the protection off.
     candidates: list[_Candidate] = []
     project_has_allowlist = False
+    gates: list[_Gate] = []
+    binding_dirs: set[Path] = set()
 
     for path in project_root.rglob("*"):
         if not path.is_file():
@@ -616,7 +658,13 @@ def _check_streamable_pattern(project_root: Path, scanned: set[str]) -> list[Fin
         routes = _check_listener_routes(path, text, project_root, scanned)
         if routes is not None:
             findings.append(routes)
+        gate = _check_header_gate(path, text, project_root, scanned)
+        if gate is not None:
+            gates.append(gate)
+        if path.parent not in binding_dirs and binds_beyond_loopback(_strip_comments(text)):
+            binding_dirs.add(path.parent)
 
+    findings.extend(_gate_findings(gates, binding_dirs))
     seen: dict[Path, str | None] = {}
     for candidate in candidates:
         if project_has_allowlist and not candidate.protection_off:
