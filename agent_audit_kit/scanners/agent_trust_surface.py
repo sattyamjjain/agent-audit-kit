@@ -29,7 +29,10 @@ injection content or `folderOpen` auto-run; it flags the trust model around them
   persisting the first-use trust across every invocation and traveling with a
   fork. A `defaultMode` or `permissionMode` of `auto` or `acceptEdits`, which
   approve some actions without a prompt short of a bypass, is the same rule at
-  MEDIUM; `default` and `plan` ask, and are not reported.
+  MEDIUM; `default` and `plan` ask, and are not reported. Under
+  `include_user_config` the user's `~/.claude/settings.json` is read too, for a
+  `permissions.defaultMode` of `bypassPermissions` or `auto` alone: the two values
+  Claude Code takes only from user or managed settings.
 - AAK-AGENT-TRUST-004: a Gemini context / instruction file (`GEMINI.md`,
   `.gemini/`) carries an embedded shell payload; the `AAK-AGENT-*` instruction
   family did not cover the Gemini surface, the agent the study exploited most.
@@ -41,6 +44,7 @@ measured result only, never to a dataset AAK ran against.
 
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import replace
 from pathlib import Path
@@ -51,10 +55,13 @@ import yaml
 from agent_audit_kit.discovery import AGENT_CONFIGS, MCP_SERVER_CONFIGS
 from agent_audit_kit.models import Finding, Severity
 from agent_audit_kit.scanners._helpers import (
+    CONFIG_MAX_BYTES,
     in_skip_dir,
     find_line_number,
     load_yaml,
+    loads_json,
     make_finding,
+    read_text_capped,
     read_text_refusing,
 )
 
@@ -125,8 +132,11 @@ _SETTINGS_FILES: tuple[str, ...] = (
     ".codex/config.toml",
     ".opencode/config.json",
 )
+# The bare-word branch is read under re.I, so `disableBypassPermissionsMode`, the key
+# that turns bypass mode off, matched it and fired this rule at HIGH; `(?<!disable)`
+# keeps that key out.
 _TRUST_FLAG_RE = re.compile(
-    r'"?(?:bypassPermissions|dangerouslySkipPermissions)"?'
+    r'"?(?<!disable)(?:bypassPermissions|dangerouslySkipPermissions)"?'
     r'|"permissionMode"\s*:\s*"bypassPermissions"'
     r'|"defaultMode"\s*:\s*"bypassPermissions"'
     r'|"?(?:autoApprove|auto_approve|autoExecute|auto_execute)"?\s*:\s*(?:true|\[)'
@@ -145,6 +155,36 @@ _AUTO_MODE_EFFECT = {
     "auto": "approves the tool calls its classifier judges safe without asking",
     "acceptEdits": "accepts file edits without asking",
 }
+
+# Where Claude Code takes `bypassPermissions` and `auto` from. Its settings reference,
+# `permissions.defaultMode`: "`auto` and `bypassPermissions` don't take effect from
+# project or local settings, so set them in `~/.claude/settings.json` instead. Before
+# v2.1.257, `bypassPermissions` took effect from any file." Its settings guide gives the
+# user file's reach: "You, in every project on this machine". So a project file's
+# finding says which clients still honour the value, and under `include_user_config`
+# the user's own file is read for those two values of that one key. The docs name no
+# release that took `auto` from a project file, so its note says only what they say.
+_CLAUDE_SETTINGS_FILES = frozenset({".claude/settings.json", ".claude/settings.local.json"})
+_DEFAULT_MODE_BYPASS_RE = re.compile(r'"defaultMode"\s*:\s*"bypassPermissions"')
+_PROJECT_MODE_NOTE = {
+    "bypassPermissions": (
+        " Claude Code ignores this value from project and local settings since v2.1.257; "
+        "older clients honour it."
+    ),
+    "auto": (
+        " Claude Code's settings reference says `auto` does not take effect from project or "
+        "local settings; it names no release that took it from one."
+    ),
+}
+# The user file's two values, their effect in the docs' words, and the key that turns
+# the mode off ("To prevent `bypassPermissions` or `auto` mode from being used, set
+# `permissions.disableBypassPermissionsMode` or `permissions.disableAutoMode` to
+# "disable"", permissions page; `disableAutoMode` is "Also accepted under `permissions`").
+_USER_MODE_EFFECT = {
+    "bypassPermissions": "Claude Code runs everything without asking",
+    "auto": "Claude Code " + _AUTO_MODE_EFFECT["auto"],
+}
+_USER_MODE_SEVERITY = {"bypassPermissions": None, "auto": Severity.MEDIUM}
 
 # Gemini context / instruction files, auto-loaded on session start.
 _GEMINI_INSTRUCTION_NAMES: tuple[str, ...] = ("GEMINI.md",)
@@ -178,6 +218,64 @@ _AUTOTRUST_SURFACES: tuple[str, ...] = (
     "GEMINI.md",
     "CLAUDE.md",
 )
+
+
+def _user_settings() -> Path | None:
+    """`~/.claude/settings.json`, or None when the home directory is unknown (Path.home()
+    raises KeyError or RuntimeError then, as trust_boundary's `_is_user_settings` notes)."""
+    try:
+        return Path.home() / ".claude" / "settings.json"
+    except (RuntimeError, KeyError):
+        return None
+
+
+def _is_user_settings(path: Path, user: Path | None) -> bool:
+    try:
+        return user is not None and path.resolve() == user.resolve()
+    except (OSError, RuntimeError):
+        return False
+
+
+def _mode_turned_off(data: dict[str, Any], permissions: dict[str, Any], mode: str) -> bool:
+    if mode == "bypassPermissions":
+        return permissions.get("disableBypassPermissionsMode") == "disable"
+    return "disable" in (data.get("disableAutoMode"), permissions.get("disableAutoMode"))
+
+
+def _user_mode(raw: str, path: Path) -> str | None:
+    """The user file's `permissions.defaultMode` when it is `bypassPermissions` or `auto`
+    and the same file does not turn that mode off."""
+    data = loads_json(raw, path)
+    permissions = data.get("permissions") if isinstance(data, dict) else None
+    if not isinstance(data, dict) or not isinstance(permissions, dict):
+        return None
+    mode = permissions.get("defaultMode")
+    if not isinstance(mode, str) or mode not in _USER_MODE_EFFECT or _mode_turned_off(data, permissions, mode):
+        return None
+    return mode
+
+
+def _user_mode_finding(path: Path, rel: str, scanned: set[str]) -> Finding | None:
+    """AAK-AGENT-TRUST-003 for a `permissions.defaultMode` of `bypassPermissions` or `auto`
+    in the user's own `~/.claude/settings.json`."""
+    try:
+        raw = read_text_capped(path, CONFIG_MAX_BYTES, errors="replace")
+        mode = _user_mode(raw, path)
+    except (json.JSONDecodeError, OSError):
+        return None
+    scanned.add(rel)
+    if mode is None:
+        return None
+    finding = make_finding(
+        "AAK-AGENT-TRUST-003",
+        rel,
+        f"`permissions.defaultMode` is `{mode}`, set in user settings (~/.claude/settings.json), "
+        f"where Claude Code applies it to every project on this machine: {_USER_MODE_EFFECT[mode]} "
+        f"in every session that does not pass another `--permission-mode`.",
+        find_line_number(raw, '"defaultMode"'),
+    )
+    severity = _USER_MODE_SEVERITY[mode]
+    return replace(finding, severity=severity) if severity else finding
 
 
 def _read(path: Path) -> str | None:
@@ -382,11 +480,78 @@ def _third_party_agent(text: str, path: Path) -> _ThirdPartyAgent | None:
     return None
 
 
-def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
+def _project_settings_finding(text: str, rel_name: str) -> Finding | None:
+    """AAK-AGENT-TRUST-003 for one project settings file's text, or None."""
+    claude_file = rel_name in _CLAUDE_SETTINGS_FILES
+    m = _TRUST_FLAG_RE.search(text)
+    if m:
+        note = (
+            _PROJECT_MODE_NOTE["bypassPermissions"]
+            if claude_file and _DEFAULT_MODE_BYPASS_RE.fullmatch(m.group(0))
+            else ""
+        )
+        return make_finding(
+            "AAK-AGENT-TRUST-003",
+            rel_name,
+            f"checked-in agent settings persist trust / auto-approval "
+            f"({m.group(0).strip()[:60]!r}); first-use trust survives every "
+            f"invocation, including a headless CI run, and travels with a fork." + note,
+            find_line_number(text, m.group(0).strip()),
+        )
+    mode = _AUTO_MODE_RE.search(text)
+    if not mode:
+        return None
+    note = (
+        _PROJECT_MODE_NOTE["auto"]
+        if claude_file and mode.group(1) == "defaultMode" and mode.group(2) == "auto"
+        else ""
+    )
+    finding = make_finding(
+        "AAK-AGENT-TRUST-003",
+        rel_name,
+        f"checked-in agent settings set `{mode.group(1)}` to `{mode.group(2)}`, the "
+        f"permission mode in which Claude Code {_AUTO_MODE_EFFECT[mode.group(2)]}, in "
+        f"every session and headless run of this repository; the setting travels with a fork."
+        + note,
+        text.count("\n", 0, mode.start()) + 1,
+    )
+    return replace(finding, severity=Severity.MEDIUM)
+
+
+def _settings_findings(project_root: Path, include_user_config: bool, scanned: set[str]) -> list[Finding]:
+    """AAK-AGENT-TRUST-003 over the project's settings files and, under
+    `include_user_config`, the user's own `~/.claude/settings.json`. The user's file is
+    judged as the user's, also when the scanned root is the home directory and
+    `.claude/settings.json` is that file."""
+    found: list[Finding | None] = []
+    user = _user_settings()
+    user_read = False
+    for rel_name in _SETTINGS_FILES:
+        p = project_root / rel_name
+        if not p.is_file():
+            continue
+        if rel_name in _CLAUDE_SETTINGS_FILES and _is_user_settings(p, user):
+            user_read = True
+            found.append(_user_mode_finding(p, rel_name, scanned))
+            continue
+        text = _read(p)
+        if not text:
+            continue
+        scanned.add(rel_name)
+        found.append(_project_settings_finding(text, rel_name))
+    if include_user_config and user is not None and not user_read and user.is_file():
+        found.append(_user_mode_finding(user, str(user), scanned))
+    return [f for f in found if f is not None]
+
+
+def scan(project_root: Path, include_user_config: bool = False) -> tuple[list[Finding], set[str]]:
     """Scan for the agent config/skill auto-trust surface (AAK-AGENT-TRUST-*).
 
     Args:
         project_root: The root directory of the project to scan.
+        include_user_config: Also read the user's ``~/.claude/settings.json`` for
+            AAK-AGENT-TRUST-003 (a `permissions.defaultMode` of `bypassPermissions`
+            or `auto`).
 
     Returns:
         A tuple of (findings, set of scanned file paths relative to
@@ -459,38 +624,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
             )
 
     # --- AAK-AGENT-TRUST-003: settings bake in trust / auto-approve -----------
-    for rel_name in _SETTINGS_FILES:
-        p = project_root / rel_name
-        if not p.is_file():
-            continue
-        text = _read(p)
-        if not text:
-            continue
-        scanned.add(rel_name)
-        m = _TRUST_FLAG_RE.search(text)
-        if m:
-            findings.append(
-                make_finding(
-                    "AAK-AGENT-TRUST-003",
-                    rel_name,
-                    f"checked-in agent settings persist trust / auto-approval "
-                    f"({m.group(0).strip()[:60]!r}); first-use trust survives every "
-                    f"invocation, including a headless CI run, and travels with a fork.",
-                    find_line_number(text, m.group(0).strip()),
-                )
-            )
-            continue
-        mode = _AUTO_MODE_RE.search(text)
-        if mode:
-            finding = make_finding(
-                "AAK-AGENT-TRUST-003",
-                rel_name,
-                f"checked-in agent settings set `{mode.group(1)}` to `{mode.group(2)}`, the "
-                f"permission mode in which Claude Code {_AUTO_MODE_EFFECT[mode.group(2)]}, in "
-                f"every session and headless run of this repository; the setting travels with a fork.",
-                text.count("\n", 0, mode.start()) + 1,
-            )
-            findings.append(replace(finding, severity=Severity.MEDIUM))
+    findings.extend(_settings_findings(project_root, include_user_config, scanned))
 
     # --- AAK-AGENT-TRUST-004: Gemini instruction file with a shell payload -----
     gemini_files: list[Path] = []

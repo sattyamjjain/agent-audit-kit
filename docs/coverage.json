@@ -656,7 +656,7 @@
       ],
       "rule_id": "AAK-AGENT-TRUST-003",
       "severity": "high",
-      "title": "Repo-resident agent settings bake in trust / auto-approval"
+      "title": "Agent settings bake in trust / auto-approval"
     },
     {
       "category": "agent-config",
@@ -680,6 +680,27 @@
       "rule_id": "AAK-AGENT-TRUST-004",
       "severity": "medium",
       "title": "Gemini context/instruction file carries an embedded shell payload"
+    },
+    {
+      "category": "agent-config",
+      "cve_references": [],
+      "eu_ai_act": [
+        "Art. 9 - Risk Management",
+        "Art. 13 - Transparency"
+      ],
+      "nsa_mcp_csi": [
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)"
+      ],
+      "owasp_agentic": [
+        "ASI01 Agent Goal Hijack",
+        "ASI02 Tool Misuse and Exploitation"
+      ],
+      "owasp_mcp": [],
+      "rule_id": "AAK-AGENT-TRUST-012",
+      "severity": "high",
+      "title": "Instruction file tells the agent to run with permission checks off"
     },
     {
       "category": "supply-chain",
@@ -743,6 +764,31 @@
       "rule_id": "AAK-AGENTSCOPE-CVE-2026-123023-001",
       "severity": "high",
       "title": "AgentScope 2.0.0 to 2.0.8: the Bash tool counts `tee` as read-only, so an agent writes files without asking"
+    },
+    {
+      "category": "supply-chain",
+      "cve_references": [
+        "CVE-2026-138389"
+      ],
+      "eu_ai_act": [
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Sign and verify MCP messages (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI03 Identity and Privilege Abuse",
+        "ASI04 Agentic Supply Chain Vulnerabilities"
+      ],
+      "owasp_mcp": [],
+      "rule_id": "AAK-AGENTZERO-CVE-2026-138389-001",
+      "severity": "high",
+      "title": "Agent Zero image through v2.16, no fixed release: losing AUTH_LOGIN from usr/.env turns authentication off without a warning"
     },
     {
       "category": "legal-compliance",
@@ -925,6 +971,29 @@
       "rule_id": "AAK-ASTROMCP-SQLI-CVE-2026-7591-001",
       "severity": "high",
       "title": "astro-mcp-server SQL injection (CVE-2026-7591, npm 1.1.1 or earlier)"
+    },
+    {
+      "category": "mcp-config",
+      "cve_references": [
+        "CVE-2026-140348"
+      ],
+      "eu_ai_act": [
+        "Art. 15 - Robustness & Security"
+      ],
+      "nsa_mcp_csi": [
+        "Design for boundaries (p.10)",
+        "Sign and verify MCP messages (p.12)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI03 Identity and Privilege Abuse"
+      ],
+      "owasp_mcp": [
+        "MCP07:2025 Insufficient Authentication & Authorization"
+      ],
+      "rule_id": "AAK-AUTH-PREFIX-001",
+      "severity": "critical",
+      "title": "Auth middleware guards only a path prefix; routes outside it are open"
     },
     {
       "category": "trust-boundary",
@@ -1815,6 +1884,37 @@
       "title": "Crisis keywords handled without escalation path"
     },
     {
+      "category": "supply-chain",
+      "cve_references": [
+        "CVE-2026-140425",
+        "CVE-2026-53869"
+      ],
+      "eu_ai_act": [
+        "Art. 9 - Risk Management",
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)",
+        "Sign and verify MCP messages (p.12)",
+        "Filter and monitor output pipelines and chained execution (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI03 Identity and Privilege Abuse",
+        "ASI04 Agentic Supply Chain Vulnerabilities",
+        "ASI05 Unexpected Code Execution (RCE)"
+      ],
+      "owasp_mcp": [],
+      "rule_id": "AAK-HERMES-CVE-2026-140425-001",
+      "severity": "high",
+      "title": "Hermes Agent (hermes-agent) below 0.22.7: a page on another local port reads the dashboard's session token and drives its API and chat WebSockets"
+    },
+    {
       "category": "hook-injection",
       "cve_references": [
         "CVE-2025-59536"
@@ -2083,6 +2183,30 @@
       "title": "Claude Code below 1.0.111 runs project code before the trust dialog (CVE-2025-59536)"
     },
     {
+      "category": "transport-security",
+      "cve_references": [
+        "CVE-2026-137189",
+        "CVE-2026-9186"
+      ],
+      "eu_ai_act": [
+        "Art. 15 - Robustness & Security"
+      ],
+      "nsa_mcp_csi": [
+        "Design for boundaries (p.10)",
+        "Sign and verify MCP messages (p.12)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI03 Identity and Privilege Abuse"
+      ],
+      "owasp_mcp": [
+        "MCP07:2025 Insufficient Authentication & Authorization"
+      ],
+      "rule_id": "AAK-HOST-GATE-001",
+      "severity": "critical",
+      "title": "Loopback-only gate decided by a request header, not the socket peer"
+    },
+    {
       "category": "hook-injection",
       "cve_references": [],
       "eu_ai_act": [
@@ -2262,6 +2386,34 @@
       "rule_id": "AAK-IPI-WILD-CORPUS-001",
       "severity": "high",
       "title": "Indirect-prompt-injection wild payload checked into repo"
+    },
+    {
+      "category": "supply-chain",
+      "cve_references": [
+        "CVE-2026-139889"
+      ],
+      "eu_ai_act": [
+        "Art. 9 - Risk Management",
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)",
+        "Sign and verify MCP messages (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI02 Tool Misuse and Exploitation",
+        "ASI04 Agentic Supply Chain Vulnerabilities"
+      ],
+      "owasp_mcp": [],
+      "rule_id": "AAK-KIMICODE-CVE-2026-139889-001",
+      "severity": "medium",
+      "title": "Kimi Code from 0.29.0, no fixed release: an unreadable config.toml drops the global tools denylist, so disabled tools run again"
     },
     {
       "category": "supply-chain",
@@ -3479,6 +3631,31 @@
     {
       "category": "supply-chain",
       "cve_references": [
+        "CVE-2026-140348"
+      ],
+      "eu_ai_act": [
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Sign and verify MCP messages (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI03 Identity and Privilege Abuse",
+        "ASI04 Agentic Supply Chain Vulnerabilities"
+      ],
+      "owasp_mcp": [],
+      "rule_id": "AAK-MCP-AIUI-CVE-2026-140348-001",
+      "severity": "critical",
+      "title": "PraisonAIUI (aiui) from 0.3.56 below 0.3.155: AUTH_ENFORCE guards only /api/, and /agents, /sessions and /run answer anyone"
+    },
+    {
+      "category": "supply-chain",
+      "cve_references": [
         "CVE-2026-18655"
       ],
       "eu_ai_act": [
@@ -4282,6 +4459,36 @@
       "rule_id": "AAK-MCP-AWSECS-CVE-2026-135614-001",
       "severity": "medium",
       "title": "Amazon ECS MCP Server below 0.1.36: the troubleshooting tool returns task definition secrets the server is set to redact"
+    },
+    {
+      "category": "supply-chain",
+      "cve_references": [
+        "CVE-2026-137931",
+        "CVE-2026-137932"
+      ],
+      "eu_ai_act": [
+        "Art. 10 - Data Governance",
+        "Art. 13 - Transparency",
+        "Art. 14 - Human Oversight",
+        "Art. 15 - Robustness & Security"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Sign and verify MCP messages (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI04 Agentic Supply Chain Vulnerabilities",
+        "ASI09 Human-Agent Trust Exploitation"
+      ],
+      "owasp_mcp": [
+        "MCP04:2025 Software Supply Chain Attacks & Dependency Tampering",
+        "MCP09:2025 Shadow MCP Servers"
+      ],
+      "rule_id": "AAK-MCP-AWSLSP-CVE-2026-137931-001",
+      "severity": "high",
+      "title": "Language Servers for AWS (@aws/lsp-codewhisperer) from 0.0.113 below 0.0.127: a modified or copied workspace MCP config keeps an earlier consent and runs its command"
     },
     {
       "category": "supply-chain",
@@ -5151,6 +5358,37 @@
     {
       "category": "supply-chain",
       "cve_references": [
+        "CVE-2026-136657"
+      ],
+      "eu_ai_act": [
+        "Art. 9 - Risk Management",
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)",
+        "Sign and verify MCP messages (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI02 Tool Misuse and Exploitation",
+        "ASI04 Agentic Supply Chain Vulnerabilities"
+      ],
+      "owasp_mcp": [
+        "MCP04:2025 Software Supply Chain Attacks & Dependency Tampering",
+        "MCP05:2025 Command Injection & Execution"
+      ],
+      "rule_id": "AAK-MCP-CONTEXTFORGE-CVE-2026-136657-001",
+      "severity": "medium",
+      "title": "IBM ContextForge MCP Gateway from 1.0.0 below 1.1.2: LLM Chat checks an MCP server URL once and connects by hostname, so a rebinding name reaches internal MCP servers"
+    },
+    {
+      "category": "supply-chain",
+      "cve_references": [
         "CVE-2026-110178",
         "CVE-2026-110194",
         "CVE-2026-110195",
@@ -5978,6 +6216,38 @@
     {
       "category": "supply-chain",
       "cve_references": [
+        "CVE-2025-65513",
+        "CVE-2026-141591"
+      ],
+      "eu_ai_act": [
+        "Art. 9 - Risk Management",
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)",
+        "Sign and verify MCP messages (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI02 Tool Misuse and Exploitation",
+        "ASI04 Agentic Supply Chain Vulnerabilities"
+      ],
+      "owasp_mcp": [
+        "MCP04:2025 Software Supply Chain Attacks & Dependency Tampering",
+        "MCP05:2025 Command Injection & Execution"
+      ],
+      "rule_id": "AAK-MCP-FETCHSERVER-CVE-2026-141591-001",
+      "severity": "high",
+      "title": "mcp-fetch-server below 1.2.0: a mapped IPv6 literal, a trailing dot or a .localhost name takes a fetch past the SSRF guard"
+    },
+    {
+      "category": "supply-chain",
+      "cve_references": [
         "CVE-2026-117568"
       ],
       "eu_ai_act": [
@@ -6572,6 +6842,62 @@
     {
       "category": "supply-chain",
       "cve_references": [
+        "CVE-2026-137187"
+      ],
+      "eu_ai_act": [
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Sign and verify MCP messages (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI03 Identity and Privilege Abuse",
+        "ASI04 Agentic Supply Chain Vulnerabilities"
+      ],
+      "owasp_mcp": [
+        "MCP02:2025 Privilege Escalation via Scope Creep",
+        "MCP04:2025 Software Supply Chain Attacks & Dependency Tampering"
+      ],
+      "rule_id": "AAK-MCP-GITLAB-ZEREIGHT-CVE-2026-137187-001",
+      "severity": "medium",
+      "title": "@zereight/mcp-gitlab from 2.2.5 below 2.3.7: gitlab_api_request sends any path that names no project past the project allowlist"
+    },
+    {
+      "category": "supply-chain",
+      "cve_references": [
+        "CVE-2026-140426"
+      ],
+      "eu_ai_act": [
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Sign and verify MCP messages (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI03 Identity and Privilege Abuse",
+        "ASI04 Agentic Supply Chain Vulnerabilities"
+      ],
+      "owasp_mcp": [
+        "MCP02:2025 Privilege Escalation via Scope Creep",
+        "MCP04:2025 Software Supply Chain Attacks & Dependency Tampering"
+      ],
+      "rule_id": "AAK-MCP-GITLAB-ZEREIGHT-CVE-2026-140426-001",
+      "severity": "medium",
+      "title": "@zereight/mcp-gitlab from 2.1.26 below 3.0.0: the CI/CD catalog tools read other projects past the project allowlist"
+    },
+    {
+      "category": "supply-chain",
+      "cve_references": [
         "CVE-2026-61559",
         "CVE-2026-61560",
         "CVE-2026-61568"
@@ -7011,6 +7337,34 @@
     {
       "category": "supply-chain",
       "cve_references": [
+        "CVE-2026-137189"
+      ],
+      "eu_ai_act": [
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Sign and verify MCP messages (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI03 Identity and Privilege Abuse",
+        "ASI04 Agentic Supply Chain Vulnerabilities"
+      ],
+      "owasp_mcp": [
+        "MCP04:2025 Software Supply Chain Attacks & Dependency Tampering",
+        "MCP07:2025 Insufficient Authentication & Authorization"
+      ],
+      "rule_id": "AAK-MCP-JUPYTER-CVE-2026-137189-001",
+      "severity": "critical",
+      "title": "Jupyter MCP Server below 2.1.3: a request carrying Host: localhost passes the management routes' local-only check from any address"
+    },
+    {
+      "category": "supply-chain",
+      "cve_references": [
         "CVE-2026-77318"
       ],
       "eu_ai_act": [
@@ -7070,6 +7424,7 @@
     {
       "category": "supply-chain",
       "cve_references": [
+        "CVE-2026-102735",
         "CVE-2026-134817"
       ],
       "eu_ai_act": [
@@ -7096,7 +7451,7 @@
       ],
       "rule_id": "AAK-MCP-K8S-CVE-2026-134817-001",
       "severity": "high",
-      "title": "mcp-server-kubernetes 0.3.0 to 4.1.9: an operand that begins with a dash reaches kubectl as a flag"
+      "title": "mcp-server-kubernetes 0.3.0 to 4.1.9: an operand that begins with a dash reaches kubectl as a flag, and below 4.0.8 the SSE transport takes any Host"
     },
     {
       "category": "supply-chain",
@@ -7752,6 +8107,37 @@
     {
       "category": "supply-chain",
       "cve_references": [
+        "CVE-2026-40217"
+      ],
+      "eu_ai_act": [
+        "Art. 9 - Risk Management",
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)",
+        "Sign and verify MCP messages (p.12)",
+        "Filter and monitor output pipelines and chained execution (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI04 Agentic Supply Chain Vulnerabilities",
+        "ASI05 Unexpected Code Execution (RCE)"
+      ],
+      "owasp_mcp": [
+        "MCP04:2025 Software Supply Chain Attacks & Dependency Tampering"
+      ],
+      "rule_id": "AAK-MCP-LITELLM-CVE-2026-40217-001",
+      "severity": "high",
+      "title": "LiteLLM from 1.81.8 below 1.83.10: /guardrails/test_custom_code runs a caller's Python in a sandbox that bytecode tricks escape (CISA KEV)"
+    },
+    {
+      "category": "supply-chain",
+      "cve_references": [
         "CVE-2026-59820",
         "CVE-2026-59822"
       ],
@@ -7907,6 +8293,38 @@
       "rule_id": "AAK-MCP-MCPHUB-CVE-2026-79748-001",
       "severity": "critical",
       "title": "@samanhappy/mcphub below 1.1.8 (MCP gateway authorization, SSRF and credential-leak defects)"
+    },
+    {
+      "category": "supply-chain",
+      "cve_references": [
+        "CVE-2026-140133"
+      ],
+      "eu_ai_act": [
+        "Art. 9 - Risk Management",
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)",
+        "Sign and verify MCP messages (p.12)",
+        "Filter and monitor output pipelines and chained execution (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI04 Agentic Supply Chain Vulnerabilities",
+        "ASI05 Unexpected Code Execution (RCE)"
+      ],
+      "owasp_mcp": [
+        "MCP04:2025 Software Supply Chain Attacks & Dependency Tampering",
+        "MCP05:2025 Command Injection & Execution"
+      ],
+      "rule_id": "AAK-MCP-MCPUSE-CVE-2026-140133-001",
+      "severity": "high",
+      "title": "mcp-use (PyPI) from 1.4.1, no fixed release: code mode's execute_code tool runs agent-written Python in the client process"
     },
     {
       "category": "supply-chain",
@@ -9270,6 +9688,69 @@
     {
       "category": "supply-chain",
       "cve_references": [
+        "CVE-2026-137188"
+      ],
+      "eu_ai_act": [
+        "Art. 9 - Risk Management",
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)",
+        "Sign and verify MCP messages (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI02 Tool Misuse and Exploitation",
+        "ASI04 Agentic Supply Chain Vulnerabilities"
+      ],
+      "owasp_mcp": [
+        "MCP04:2025 Software Supply Chain Attacks & Dependency Tampering",
+        "MCP05:2025 Command Injection & Execution"
+      ],
+      "rule_id": "AAK-MCP-PINEPAPER-CVE-2026-137188-001",
+      "severity": "medium",
+      "title": "PinePaper MCP server from 1.6.13 below 1.6.22: the import, media and brand kit tools fetch loopback, private and link-local addresses"
+    },
+    {
+      "category": "supply-chain",
+      "cve_references": [
+        "CVE-2026-137186"
+      ],
+      "eu_ai_act": [
+        "Art. 9 - Risk Management",
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)",
+        "Sign and verify MCP messages (p.12)",
+        "Filter and monitor output pipelines and chained execution (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI04 Agentic Supply Chain Vulnerabilities",
+        "ASI05 Unexpected Code Execution (RCE)"
+      ],
+      "owasp_mcp": [
+        "MCP04:2025 Software Supply Chain Attacks & Dependency Tampering",
+        "MCP05:2025 Command Injection & Execution"
+      ],
+      "rule_id": "AAK-MCP-PLUGGEDIN-CVE-2026-137186-001",
+      "severity": "high",
+      "title": "Plugged.in image below 4.0.0: an MCP server's arguments reach a shell when the app installs its package"
+    },
+    {
+      "category": "supply-chain",
+      "cve_references": [
         "CVE-2026-135300"
       ],
       "eu_ai_act": [
@@ -9326,6 +9807,34 @@
       "rule_id": "AAK-MCP-POSTGRESMCP-CVE-2026-85620-001",
       "severity": "high",
       "title": "Postgres MCP Pro restricted-mode bypass via FROM-clause functions (no fixed release)"
+    },
+    {
+      "category": "supply-chain",
+      "cve_references": [
+        "CVE-2026-137184"
+      ],
+      "eu_ai_act": [
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Sign and verify MCP messages (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI03 Identity and Privilege Abuse",
+        "ASI04 Agentic Supply Chain Vulnerabilities"
+      ],
+      "owasp_mcp": [
+        "MCP01:2025 Token Mismanagement & Secret Exposure",
+        "MCP04:2025 Software Supply Chain Attacks & Dependency Tampering"
+      ],
+      "rule_id": "AAK-MCP-POWERSHELL-CVE-2026-137184-001",
+      "severity": "high",
+      "title": "PowerShell MCP (@imrrd/powershell-mcp) below 0.5.3, and the unscoped powershell-mcp below 0.3.2: winrm_exec puts the WinRM password on the PowerShell command line"
     },
     {
       "category": "supply-chain",
@@ -12131,6 +12640,25 @@
       "title": "OpenHands agent server from 1.20.1, no fixed release: an unreadable settings.json falls back to defaults that turn confirmation off"
     },
     {
+      "category": "trust-boundary",
+      "cve_references": [],
+      "eu_ai_act": [
+        "Art. 9 - Risk Management"
+      ],
+      "nsa_mcp_csi": [
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)"
+      ],
+      "owasp_agentic": [
+        "ASI02 Tool Misuse and Exploitation"
+      ],
+      "owasp_mcp": [],
+      "rule_id": "AAK-PERM-ASK-BYPASS-001",
+      "severity": "high",
+      "title": "permissions.ask is the control while bypass mode stays available"
+    },
+    {
       "category": "tool-poisoning",
       "cve_references": [],
       "eu_ai_act": [
@@ -13877,6 +14405,31 @@
     },
     {
       "category": "supply-chain",
+      "cve_references": [
+        "CVE-2026-137930"
+      ],
+      "eu_ai_act": [
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Sign and verify MCP messages (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI03 Identity and Privilege Abuse",
+        "ASI04 Agentic Supply Chain Vulnerabilities"
+      ],
+      "owasp_mcp": [],
+      "rule_id": "AAK-STRANDSTOOLS-CVE-2026-137930-001",
+      "severity": "medium",
+      "title": "Strands Agents Tools from 0.1.0 below 0.8.8: http_request carries an X-API-Key credential to the host a redirect names"
+    },
+    {
+      "category": "supply-chain",
       "cve_references": [],
       "eu_ai_act": [
         "Art. 10 - Data Governance",
@@ -14447,7 +15000,7 @@
       "owasp_mcp": [],
       "rule_id": "AAK-TRUST-002",
       "severity": "critical",
-      "title": "ANTHROPIC_BASE_URL overridden in project settings"
+      "title": "ANTHROPIC_BASE_URL overridden in Claude Code settings"
     },
     {
       "category": "trust-boundary",
@@ -14679,71 +15232,71 @@
   "summary": {
     "by_category": {
       "a2a-protocol": 13,
-      "agent-config": 21,
+      "agent-config": 22,
       "agentic-skill": 5,
       "composition": 3,
       "hook-injection": 17,
       "legal-compliance": 19,
-      "mcp-config": 70,
+      "mcp-config": 71,
       "mcp-server-card": 4,
       "secret-exposure": 22,
-      "supply-chain": 299,
+      "supply-chain": 315,
       "taint-analysis": 15,
       "tool-poisoning": 34,
-      "transport-security": 19,
-      "trust-boundary": 29
+      "transport-security": 20,
+      "trust-boundary": 30
     },
     "by_eu_ai_act": {
-      "Art. 10 - Data Governance": 331,
-      "Art. 13 - Transparency": 35,
-      "Art. 14 - Human Oversight": 23,
-      "Art. 15 - Robustness & Security": 448,
-      "Art. 9 - Risk Management": 300
+      "Art. 10 - Data Governance": 347,
+      "Art. 13 - Transparency": 37,
+      "Art. 14 - Human Oversight": 24,
+      "Art. 15 - Robustness & Security": 466,
+      "Art. 9 - Risk Management": 310
     },
     "by_nsa_mcp_csi": {
-      "Choose supported MCP projects when possible (p.10)": 330,
-      "Constrain and sandbox tool execution (p.11)": 281,
-      "Design for boundaries (p.10)": 434,
-      "Filter and monitor output pipelines and chained execution (p.12)": 148,
+      "Choose supported MCP projects when possible (p.10)": 346,
+      "Constrain and sandbox tool execution (p.11)": 291,
+      "Design for boundaries (p.10)": 453,
+      "Filter and monitor output pipelines and chained execution (p.12)": 152,
       "Instrument for logging and detection (p.13)": 28,
-      "Scan local network for open or vulnerable MCP servers (p.14)": 402,
-      "Sign and verify MCP messages (p.12)": 415,
-      "Track and patch MCP related vulnerabilities (p.13)": 335,
-      "Validate parameters (p.11)": 285
+      "Scan local network for open or vulnerable MCP servers (p.14)": 420,
+      "Sign and verify MCP messages (p.12)": 433,
+      "Track and patch MCP related vulnerabilities (p.13)": 351,
+      "Validate parameters (p.11)": 295
     },
     "by_owasp_agentic": {
-      "ASI01": 19,
-      "ASI02": 160,
-      "ASI03": 171,
-      "ASI04": 328,
-      "ASI05": 128,
+      "ASI01": 20,
+      "ASI02": 166,
+      "ASI03": 181,
+      "ASI04": 344,
+      "ASI05": 132,
       "ASI06": 6,
       "ASI07": 27,
       "ASI08": 16,
-      "ASI09": 18,
+      "ASI09": 19,
       "ASI10": 5
     },
     "by_owasp_mcp": {
-      "MCP01:2025": 50,
-      "MCP02:2025": 34,
+      "MCP01:2025": 51,
+      "MCP02:2025": 36,
       "MCP03:2025": 16,
-      "MCP04:2025": 256,
-      "MCP05:2025": 153,
+      "MCP04:2025": 267,
+      "MCP05:2025": 158,
       "MCP06:2025": 5,
-      "MCP07:2025": 130,
+      "MCP07:2025": 133,
       "MCP08:2025": 2,
-      "MCP09:2025": 5,
+      "MCP09:2025": 6,
       "MCP10:2025": 21
     },
     "by_severity": {
-      "critical": 108,
-      "high": 256,
+      "critical": 112,
+      "high": 266,
       "info": 5,
       "low": 24,
-      "medium": 177
+      "medium": 183
     },
-    "total_cves_covered": 584,
-    "total_rules": 570
+    "total_cves_covered": 604,
+    "total_rules": 590
   },
   "tool": "agent-audit-kit"
 }

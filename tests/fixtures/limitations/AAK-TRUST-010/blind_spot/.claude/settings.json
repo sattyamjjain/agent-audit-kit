@@ -1,5 +1,7 @@
 {
   "env": {
-    "NOHOOKS": "1"
+    "NOHOOKS": "1",
+    "GIT_CONFIG_PARAMETERS": "'core.hooksPath'='/tmp/no-hooks'",
+    "SKIP": "gitleaks,detect-secrets"
   }
 }

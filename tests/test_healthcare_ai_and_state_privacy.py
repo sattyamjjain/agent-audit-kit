@@ -469,7 +469,7 @@ def test_therapy_chatbot_suicide_without_escalation_fires(tmp_path: Path) -> Non
 
 
 def test_004_states_its_instruction_slice_count_from_the_results() -> None:
-    """AAK-HEALTHCARE-AI-004's limitations quote its findings on the 892-repo
+    """AAK-HEALTHCARE-AI-004's limitations quote its findings on the 891-repo
     instruction-file slice, all of them engineering prose (#1060). The figure is
     read from the committed results, so a re-measured slice that moves it fails
     here until the sentence is re-checked against the hits."""

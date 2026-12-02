@@ -371,8 +371,23 @@ _CREDENTIAL_WORDS = frozenset({
     "authentication", "bearer", "token", "jwt", "passport", "credential", "credentials", "apikey",
 })
 _EVERY_INTERFACE_RE = re.compile(r"""["'](?:0\.0\.0\.0|::)["']""")
+# A listener host the environment or the command line supplies, which may be any address.
+_HOST_FROM_OUTSIDE_RE = re.compile(
+    r"""\bhost\s*[=:]\s*(?:os\s*\.\s*(?:environ|getenv)\b|args?\s*\.\s*\w{0,40}host\b|options?\s*\.\s*host\b"""
+    r"""|process\s*\.\s*env\b)"""
+    r"""|add_argument\(\s*["']--host["']|\boption\(\s*["']--host["']"""
+    r"""|\.\s*listen\s*\(\s*[^,()\n]{1,80},\s*process\s*\.\s*env\b""",
+    re.IGNORECASE,
+)
 _NAME_WINDOW = 200
 _ARGS_WINDOW = 2000
+
+
+def binds_beyond_loopback(text: str) -> bool:
+    """Whether a file's listener may bind beyond loopback: the every-interface address
+    as a quoted literal (`_EVERY_INTERFACE_RE`), or a host the environment or the command
+    line supplies."""
+    return bool(_EVERY_INTERFACE_RE.search(text) or _HOST_FROM_OUTSIDE_RE.search(text))
 
 
 def _words(identifier: str) -> set[str]:
@@ -499,5 +514,5 @@ def js_open_routes(text: str, header_text: str) -> list[OpenRoute]:
 
 __all__ = [
     "CREDENTIAL_RE", "ORIGIN_READ_RE", "OpenRoute", "PY_HEADER_READ_RE", "PY_ROUTE_HINT_RE", "STATE_CHANGING",
-    "js_reads_host_or_origin", "js_open_routes", "py_open_routes",
+    "binds_beyond_loopback", "js_reads_host_or_origin", "js_open_routes", "py_open_routes",
 ]

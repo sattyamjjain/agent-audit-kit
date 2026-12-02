@@ -40,8 +40,12 @@ ANTHROPIC_KEY = re.compile(r"sk-ant-[a-zA-Z0-9_-]{20,}")
 #
 # The look-behind on the prefixed branch keeps a word that merely ends in "sk"
 # ("task-admin-dashboard-settings", "disk-proj-...") from reading as a key. The
-# legacy branch has never had one and is left as it was. Both branches are a
-# literal and one unbounded class with nothing after it, so a scan stays linear.
+# legacy branch had none through 0.6.36, so "Our desk-abcdefghijklmnopqrstuvwxyz
+# booking flow" in a README was a CRITICAL OpenAI key. Its look-behind also refuses
+# a `-` before the `sk`, the way the redaction pattern for the same shape does
+# (redaction.py, `_TOKEN_FORMATS`), so a hyphenated word holding `-sk-` and twenty
+# letters is no key either. Both branches are a look-behind, a literal and one
+# unbounded class with nothing after it, so a scan stays linear.
 #
 # Secret scanners usually also require the ``T3BlbkFJ`` marker (base64 for
 # "OpenAI") that real keys carry mid-body. This does not: like the legacy branch
@@ -50,7 +54,7 @@ ANTHROPIC_KEY = re.compile(r"sk-ant-[a-zA-Z0-9_-]{20,}")
 # more URL-safe characters after a family prefix is reported.
 OPENAI_KEY = re.compile(
     r"(?<![A-Za-z0-9])sk-(?:proj|svcacct|admin)-[A-Za-z0-9_-]{20,}"
-    r"|sk-[a-zA-Z0-9]{20,}"
+    r"|(?<![A-Za-z0-9-])sk-[a-zA-Z0-9]{20,}"
 )
 AWS_ACCESS_KEY = re.compile(r"AKIA[0-9A-Z]{16}")
 AWS_SECRET_KEY = re.compile(r"aws_secret_access_key\s*=\s*[A-Za-z0-9/+=]{40}")

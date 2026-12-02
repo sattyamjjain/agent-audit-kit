@@ -60,6 +60,7 @@ from agent_audit_kit.scanners import (
     mcp_config,
     mcp_cve_pins_2026_07,
     mcp_destination_guard,
+    mcp_middleware,
     mcp_server_card,
     mcp_stdio_launcher,
     mcp_stdio_params,
@@ -341,6 +342,20 @@ def _run_step(body: str) -> dict[str, str]:
     return {".github/workflows/w.yml": f"on: push\njobs:\n  j:\n    steps:\n      - run: {json.dumps(body)}\n"}
 
 
+def _scan_as_home(root: Path) -> object:
+    """agent_trust_surface with `root` as the home directory, so the crafted
+    `.claude/settings.json` is read as the user's own (AAK-AGENT-TRUST-003's user reader)."""
+    old = os.environ.get("HOME")
+    os.environ["HOME"] = str(root)
+    try:
+        return agent_trust_surface.scan(root, include_user_config=True)
+    finally:
+        if old is None:
+            del os.environ["HOME"]
+        else:
+            os.environ["HOME"] = old
+
+
 # name -> (scan, crafted project for k units, k for the smaller size, reports findings)
 _CONFTEST_HEAD = "import os, requests\nU = 'https://example.invalid/x'\n"
 _DNS_IMPORT = "from mcp.server.fastmcp import FastMCP\n"
@@ -348,6 +363,19 @@ _DNS_SERVER = 'mcp = FastMCP("x")\nmcp.run(transport="sse")\n'
 # The transport's name is built from pieces so this file reads as no MCP server to AAK's own self-scan.
 _TS_TRANSPORT = ('import express from "express";\nconst app = express();\n'
                  "const t = new StreamableHTTP" + "ServerTransport({ allowedHosts: ['localhost'] });\n")
+
+_SCOPED_HEAD = "from fastapi import FastAPI, Request\napp = FastAPI()\n"
+_SCOPED_JS = 'const express = require("express");\nconst app = express();\n'
+_GATE_HEAD = ("from starlette.responses import JSONResponse as J\nLOCAL = {'localhost', '127.0.0.1'}\n"
+              "from fastapi import FastAPI\napp = FastAPI()\n")
+_GATE_JS = 'import express from "express";\nconst app = express();\n'
+
+
+def _scoped_guard(test: str) -> str:
+    return ('@app.middleware("http")\nasync def g(request: Request, call_next):\n    p = request.url.path\n'
+            f'    if {test}:\n        if request.headers.get("authorization") != "Bearer k":\n'
+            "            return J(status_code=401)\n    return await call_next(request)\n")
+
 
 _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str]], int, bool]] = {
     # The browser rule, before it was released.
@@ -406,6 +434,16 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
                                   "import sys\n" + "x = 1\n" * 20_000 + "sys.exit(2)\n"), 1_000, False),
     "gates-swallowed-commands": (agent_gates.scan, lambda k: _hook_handlers(
         [f"python3 .claude/hooks/g.py {i} || true" for i in range(k)]), 1_000, False),
+    # AAK-AGENT-TRUST-012, before it was released: each line of an instruction or command file is
+    # read once, however many launches, names or flags it holds, and the files once each.
+    "gates-launch-lines": (agent_gates.scan, lambda k: {
+        "CLAUDE.md": "claude --dangerously-skip-permissions -p go\n" * k}, 2_000, False),
+    "gates-launch-one-line": (agent_gates.scan, lambda k: {
+        "AGENTS.md": "claude --permission-mode " * k + "bypassPermissions\n"}, 3_000, False),
+    "gates-launch-warning-lines": (agent_gates.scan, lambda k: {
+        "CLAUDE.md": "never claude --dangerously-skip-permissions\n" * k}, 2_000, False),
+    "gates-launch-commands": (agent_gates.scan, lambda k: {
+        f".claude/commands/c{i}.md": "claude --dangerously-skip-permissions\n" for i in range(k)}, 50, True),
     "gates-shell-traps": (agent_gates.scan, lambda k: _hook_script("g.sh", "exit 2\nset -e\n" + "trap on_error ERR\nexit 0\n" * k), 3_000, False),
     "gates-node-tokens": (agent_gates.scan, lambda k: _hook_script("g.mjs", "process.exit(2);\n" + "try { x(); } catch { y(); }\n" * k), 1_500, False),
     "gates-node-usage-exits": (agent_gates.scan, lambda k: _hook_script("g.mjs", "process.exit(2);\n" + "// usage\nprocess.exit(1);\n" * k), 1_500, False),
@@ -426,6 +464,12 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
         **{f".claude/agents/a{i}.md": "---\nname: a\ndescription: b\n---\n" for i in range(k)},
     }, 100, False),
     "trust-third-party-jobs": (agent_trust_surface.scan, _third_party_jobs, 100, False),
+    # The user-settings reader of AAK-AGENT-TRUST-003, before it was released: one parse and
+    # one search for the key, however many keys come before it or name it in a value.
+    "trust-user-mode-keys": (_scan_as_home, lambda k: {".claude/settings.json": json.dumps(
+        {**{f"k{i}": i for i in range(k)}, "permissions": {"defaultMode": "bypassPermissions"}})}, 5_000, False),
+    "trust-user-mode-key-in-values": (_scan_as_home, lambda k: {".claude/settings.json": json.dumps(
+        {"note": ['"defaultMode": "x"'] * k, "permissions": {"defaultMode": "auto"}})}, 2_000, False),
     "trust-api-lines": (agent_trust_surface.scan, lambda k: _run_step("gh api repos/${{ github.repository }}/commits\n" * k), 1_000, False),
     "trust-api-repos-one-line": (agent_trust_surface.scan, lambda k: _run_step("gh api " + "repos/a/" * k), 5_000, False),
     "trust-fetch-one-line": (agent_trust_surface.scan, lambda k: _run_step("git fetch origin " * k), 5_000, False),
@@ -579,8 +623,83 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
          "permissions": {"allow": [f"mcp__server_number_{i}" for i in range(k)] + ["Bash"]}})}, 2_500, True),
     # AAK-TRUST-010 and -011, before they were released: every reported variable's and
     # entry's line comes from one pass over the file from `"env"` or `"allow"` on.
+    # AAK-AUTH-PREFIX-001, before it was released: a guard is matched by a trie, not tested
+    # against each route; what narrows the path is carried down the walk, not re-read for each
+    # refusal; a constant is turned into guards once; inline JS middleware is read up to a cap,
+    # never once per level it is nested in.
+    "scoped-auth-routes": (mcp_middleware.scan, lambda k: {"s.py": _SCOPED_HEAD + _scoped_guard('p.startswith("/api/")')
+        + "".join(f'@app.post("/r{i}")\nasync def r{i}():\n    return {{}}\n' for i in range(k))}, 850, False),
+    "scoped-auth-prefixes": (mcp_middleware.scan, lambda k: {"s.py": _SCOPED_HEAD + _scoped_guard(
+        "p.startswith((" + "".join(f'"/a{i}/", ' for i in range(k)) + "))")
+        + "".join(f'@app.post("/r{i}")\nasync def r{i}():\n    return {{}}\n' for i in range(k))}, 600, False),
+    "scoped-auth-pass-throughs": (mcp_middleware.scan, lambda k: {"s.py": _SCOPED_HEAD
+        + '@app.middleware("http")\nasync def g(request, call_next):\n    p = request.url.path\n'
+        + "".join(f"    if flag{i}:\n        return await call_next(request)\n" for i in range(k))
+        + "".join(f'    if bad{i}(request.headers.get("authorization")):\n        return J(status_code=401)\n'
+                  for i in range(k))
+        + '@app.post("/run")\nasync def run():\n    return {}\n'}, 300, False),
+    "scoped-auth-constant-tests": (mcp_middleware.scan, lambda k: {"s.py": _SCOPED_HEAD
+        + "OPEN = (" + "".join(f'"/o{i}", ' for i in range(k)) + ")\n"
+        + '@app.middleware("http")\nasync def g(request, call_next):\n    p = request.url.path\n'
+        + "".join(f'    if p.startswith("/api/") and p not in OPEN and bad{i}(request.headers.get("authorization")):\n'
+                  f"        return J(status_code=401)\n" for i in range(k))
+        + '@app.post("/run")\nasync def run():\n    return {}\n'}, 300, False),
+    "scoped-auth-js-routes": (mcp_middleware.scan, lambda k: {"s.js": _SCOPED_JS + 'app.use("/api", requireAuth());\n'
+        + "".join(f'app.post("/r{i}", h);\n' for i in range(k))}, 1_500, False),
+    "scoped-auth-js-inline": (mcp_middleware.scan, lambda k: {"s.js": _SCOPED_JS + "".join(
+        f'app.use((req, res, next) => {{ const p{i} = req.path; if (p{i}.startsWith("/a{i}")) '
+        f'{{ if (!ok(req.headers.authorization)) return res.status(401).end(); }} next(); }});\n'
+        for i in range(k)) + 'app.post("/run", h);\n'}, 260, False),
+    "scoped-auth-js-nested": (mcp_middleware.scan, lambda k: {"s.js": _SCOPED_JS
+        + "app.use((req, res, next) => { if (req.path.startsWith('/api')) { auth(req.headers.authorization); "
+        * k + "res.status(401).end();" + " } });" * k + '\napp.post("/run", h);\n'}, 300, False),
+    # AAK-HOST-GATE-001, before it was released: refusals are found once and looked up by
+    # range, an `or` of peer reads is read once, a constant is judged once, and a helper's
+    # parameters are looked up by name.
+    "host-gate-functions": (dns_rebind.scan, lambda k: {"s.py": _GATE_HEAD + "".join(
+        f'def f{i}(request):\n    return request.headers.get("host") in LOCAL\n'
+        f"@app.put('/r{i}')\nasync def r{i}(request):\n    if not f{i}(request):\n        return J(status_code=403)\n"
+        for i in range(k))}, 250, False),
+    "host-gate-peer-chain": (dns_rebind.scan, lambda k: {"s.py": _GATE_HEAD
+        + 'def ip(request):\n    return request.headers.get("x-forwarded-for")' + " or request.client.host" * k
+        + '\n@app.put("/r")\nasync def r(request):\n    if ip(request) != "127.0.0.1":\n        return J(status_code=403)\n'},
+        2_000, False),
+    "host-gate-constant-tests": (dns_rebind.scan, lambda k: {"s.py": _GATE_HEAD
+        + "BIG = (" + "".join(f'"h{i}", ' for i in range(k)) + '"localhost")\n'
+        + "".join(f"@app.put('/r{i}')\nasync def r{i}(request):\n    if request.url.hostname not in BIG:\n"
+                  "        return J(status_code=403)\n" for i in range(k))}, 350, False),
+    "host-gate-js-compares": (dns_rebind.scan, lambda k: {"s.ts": _GATE_JS + "".join(
+        f'app.put("/r{i}", (req, res) => {{ if (req.hostname !== "localhost") return res.sendStatus(403); }});\n'
+        for i in range(k))}, 450, False),
+    "host-gate-js-nested-ifs": (dns_rebind.scan, lambda k: {"s.ts": _GATE_JS + "if (a) { " * k
+        + 'if (req.hostname !== "localhost") return res.sendStatus(403);' + " }" * k + "\n"}, 4_000, False),
+    "host-gate-js-braceless-ifs": (dns_rebind.scan, lambda k: {"s.ts": _GATE_JS + "if (a) " * k
+        + 'if (req.hostname !== "localhost") return res.sendStatus(403);\n'}, 5_000, False),
+    "host-gate-js-params": (dns_rebind.scan, lambda k: {"s.ts": _GATE_JS + "".join(
+        f'function f{i}(h) {{ return h === "localhost"; }}\n'
+        f'app.put("/r{i}", (req, res) => {{ if (!f{i}(req.hostname)) return res.sendStatus(403); }});\n'
+        for i in range(k))}, 320, False),
+    "host-gate-js-arrays": (dns_rebind.scan, lambda k: {"s.ts": _GATE_JS + "".join(
+        f'const L{i} = ["localhost"];\n'
+        f'app.put("/r{i}", (req, res) => {{ if (!L{i}.includes(req.hostname)) return res.sendStatus(403); }});\n'
+        for i in range(k))}, 340, False),
     "settings-env-guards": (trust_boundary.scan, lambda k: {".claude/settings.json": _js(
         {"env": {f"TOOL_{i}_SKIP_HOOKS": "1" for i in range(k)}})}, 1_500, True),
+    # AAK-TRUST-010's named hook switches, before they were released: GIT_CONFIG_PARAMETERS is
+    # parsed in one pass whatever its words or escapes, the GIT_CONFIG_COUNT pairs are checked
+    # once per file rather than once per pair, and a long SKIP list is split once.
+    "settings-env-git-parameters": (trust_boundary.scan, lambda k: {".claude/settings.json": _js(
+        {"env": {"GIT_CONFIG_PARAMETERS": "'a.b'='c' " * k + "'core.hooksPath'='/dev/null'"}})}, 5_000, False),
+    "settings-env-git-escapes": (trust_boundary.scan, lambda k: {".claude/settings.json": _js(
+        {"env": {"GIT_CONFIG_PARAMETERS": "'a.b'='" + "x'\\''" * k + "' 'core.hooksPath'='/dev/null'"}})},
+        5_000, False),
+    "settings-env-git-count-pairs": (trust_boundary.scan, lambda k: {".claude/settings.json": _js({"env": {
+        "GIT_CONFIG_COUNT": str(k),
+        **{f"GIT_CONFIG_KEY_{i}": "core.hooksPath" for i in range(k)},
+        **{f"GIT_CONFIG_VALUE_{i}": "/dev/null" for i in range(k)}}})}, 1_000, True),
+    "settings-env-pre-commit-skip": (trust_boundary.scan, lambda k: {
+        ".pre-commit-config.yaml": "repos: []\n",
+        ".claude/settings.json": _js({"env": {"SKIP": "hook-a, " * k}})}, 10_000, False),
     "destructive-prefix-allows": (trust_boundary.scan, lambda k: {".claude/settings.json": _js(
         {"permissions": {"allow": [f"Bash(rm -rf ./build_{i}:*)" for i in range(k)],
                          "deny": ["Read(./.env)"]}})}, 1_500, True),

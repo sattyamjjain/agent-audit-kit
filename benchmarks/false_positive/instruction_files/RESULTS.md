@@ -20,7 +20,7 @@ configs only, and its own Limitations say so: the rules that read `CLAUDE.md`,
 
 ## What the run measured
 
-On a **892-repository benign slice** (1,422 instruction files), the shipped
+On a **891-repository benign slice** (1,421 instruction files), the shipped
 engine raises **29 HIGH/CRITICAL** findings, on 15 repositories (1.7% of the
 slice). Every one of them is up for adjudication, not a sample.
 
@@ -31,7 +31,7 @@ slice). Every one of them is up for adjudication, not a sample.
 | `AAK-IPI-WILD-CORPUS-001` | HIGH | 5 | 5 |
 | `AAK-AGENT-006` | HIGH | 2 | 2 |
 
-By split, the main manifest (570 repositories in the slice) carries 27 of them
+By split, the main manifest (569 repositories in the slice) carries 27 of them
 and the held-out manifest (322) carries 2.
 
 `AAK-IPI-WILD-CORPUS-001` is not an instruction-file rule by design: it reads
@@ -86,9 +86,10 @@ the pull request that added this slice shows that commit first):
    MCP slice uses.
 5. At least one instruction file was fetched at the pinned commit.
 
-**Resulting n = 892**: 930 listed → 2 not found on GitHub → 1 archived → 12 in a
+**Resulting n = 891**: 930 listed → 2 not found on GitHub → 1 archived → 13 in a
 shipped CVE feed → 23 with no instruction file fetched (17 list none, 6 list
-files that return 404 at the pinned commit) → **892**.
+files that return 404 at the pinned commit) → **891**. The thirteenth,
+NousResearch/hermes-agent, left on 2026-12-02 when a CVE pin named it.
 
 "Benign" is a property of how the repositories were selected and of their own
 GitHub metadata. It is not "AAK found nothing", which would be circular.
@@ -145,3 +146,4 @@ reading. It contains third-party text, so keep it out of the repository.
 | Run | Slice | HIGH/CRIT | FP / adjudicated | Rate | Note |
 |-----|------:|----------:|-----------------:|-----:|------|
 | 2026-10-10 | 892 | 29 | pending | — | First run. Corpus pinned the same day from SENTINEL `2b70c36`. |
+| 2026-12-02 | 891 | 29 | pending | — | NousResearch/hermes-agent left the slice once AAK-HERMES-CVE-2026-140425-001 put it in a shipped CVE feed. One LOW finding fewer; HIGH/CRITICAL unchanged. |

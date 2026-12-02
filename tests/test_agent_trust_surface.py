@@ -388,3 +388,142 @@ def test_no_agent_is_quiet(tmp_path: Path) -> None:
 def test_a_malformed_workflow_does_not_crash_it(tmp_path: Path, text: str) -> None:
     _write(tmp_path, ".github/workflows/port.yml", text)
     assert "AAK-AGENT-TRUST-002" not in _ids(tmp_path)
+
+
+# --- AAK-AGENT-TRUST-003 and the user's own settings ---------------------------
+# Claude Code's settings reference, `permissions.defaultMode`: "`auto` and
+# `bypassPermissions` don't take effect from project or local settings, so set them in
+# `~/.claude/settings.json` instead. Before v2.1.257, `bypassPermissions` took effect
+# from any file." Through 0.6.36 the user's file was never read for either value.
+# conftest's autouse `_isolated_home` points HOME at an empty directory per test.
+
+
+def _user_file(settings: dict) -> Path:
+    path = Path.home() / ".claude" / "settings.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(settings, indent=2), encoding="utf-8")
+    return path
+
+
+def _user_003(tmp_path: Path, settings: dict, include_user_config: bool = True) -> list:
+    _user_file(settings)
+    project = tmp_path / "project"
+    project.mkdir(exist_ok=True)
+    return [
+        f for f in scan(project, include_user_config=include_user_config)[0]
+        if f.rule_id == "AAK-AGENT-TRUST-003"
+    ]
+
+
+@pytest.mark.parametrize(("mode", "severity"), [("bypassPermissions", "high"), ("auto", "medium")])
+def test_a_user_default_mode_that_skips_prompts_fires_003(tmp_path: Path, mode: str, severity: str) -> None:
+    found = _user_003(tmp_path, {"env": {"X": "1"}, "permissions": {"defaultMode": mode}})
+    user = Path.home() / ".claude" / "settings.json"
+    assert [(f.file_path, f.severity.value, f.line_number) for f in found] == [(str(user), severity, 6)]
+    assert (
+        f"`permissions.defaultMode` is `{mode}`, set in user settings (~/.claude/settings.json), "
+        "where Claude Code applies it to every project on this machine"
+    ) in found[0].evidence
+    assert found[0].title == "Agent settings bake in trust / auto-approval"
+
+
+def test_the_user_file_is_read_only_under_include_user_config(tmp_path: Path) -> None:
+    assert _user_003(tmp_path, {"permissions": {"defaultMode": "bypassPermissions"}}, False) == []
+
+
+@pytest.mark.parametrize("settings", [
+    {"permissions": {"defaultMode": "acceptEdits"}},
+    {"permissions": {"defaultMode": "default"}},
+    {"permissions": {"defaultMode": "plan"}},
+    {"defaultMode": "bypassPermissions"},
+    {"permissionMode": "bypassPermissions"},
+    {"permissions": {"defaultMode": "BypassPermissions"}},
+    {"autoApprove": True, "trust": True, "yolo": True},
+    {"skipDangerousModePermissionPrompt": True},
+    {"permissions": {"defaultMode": "bypassPermissions", "disableBypassPermissionsMode": "disable"}},
+    {"permissions": {"defaultMode": "auto", "disableAutoMode": "disable"}},
+    {"permissions": {"defaultMode": "auto"}, "disableAutoMode": "disable"},
+    {"permissions": ["defaultMode", "bypassPermissions"]},
+    [],
+])
+def test_only_the_two_user_modes_count_and_a_same_file_disable_stands_them_down(
+    tmp_path: Path, settings: object,
+) -> None:
+    """The project file's other triggers stay project-only: the docs say no more of a
+    user value than that it applies to every project."""
+    assert _user_003(tmp_path, settings) == []  # type: ignore[arg-type]
+
+
+def test_a_broken_user_file_is_skipped(tmp_path: Path) -> None:
+    path = _user_file({})
+    path.write_text('{"permissions": {"defaultMode": "bypassPermissions"', encoding="utf-8")
+    project = tmp_path / "project"
+    project.mkdir()
+    assert scan(project, include_user_config=True)[0] == []
+
+
+def test_the_home_directory_scanned_as_a_project_is_judged_as_the_user_file(tmp_path: Path) -> None:
+    """Its `.claude/settings.json` is the user's: one finding, in the user's words, with or
+    without the switch, never the project file's "checked-in" one beside it."""
+    _user_file({"permissions": {"defaultMode": "bypassPermissions"}})
+    for include in (False, True):
+        found = [f for f in scan(Path.home(), include_user_config=include)[0] if f.rule_id == "AAK-AGENT-TRUST-003"]
+        assert [f.file_path for f in found] == [".claude/settings.json"]
+        assert "set in user settings" in found[0].evidence
+
+
+def test_run_scan_hands_the_switch_to_the_scanner(tmp_path: Path) -> None:
+    from agent_audit_kit.engine import run_scan
+
+    _user_file({"permissions": {"defaultMode": "bypassPermissions"}})
+    on = run_scan(project_root=tmp_path, include_user_config=True, rules=["AAK-AGENT-TRUST-003"])
+    off = run_scan(project_root=tmp_path, rules=["AAK-AGENT-TRUST-003"])
+    assert [f.rule_id for f in on.findings] == ["AAK-AGENT-TRUST-003"]
+    assert off.findings == []
+
+
+# --- what a project file's 003 finding says about current clients ---------------
+
+
+def test_a_project_bypass_default_mode_says_current_clients_ignore_it(tmp_path: Path) -> None:
+    for rel in (".claude/settings.json", ".claude/settings.local.json"):
+        found = _trust_003(tmp_path, {"permissions": {"defaultMode": "bypassPermissions"}}, rel)
+        assert [f.severity.value for f in found] == ["high"]
+        assert found[0].evidence.endswith(
+            "Claude Code ignores this value from project and local settings since v2.1.257; "
+            "older clients honour it."
+        )
+        (tmp_path / rel).unlink()
+
+
+def test_a_project_auto_default_mode_quotes_the_docs_and_no_release(tmp_path: Path) -> None:
+    found = _trust_003(tmp_path, {"permissions": {"defaultMode": "auto"}})
+    assert found[0].evidence.endswith(
+        "Claude Code's settings reference says `auto` does not take effect from project or local "
+        "settings; it names no release that took it from one."
+    )
+    assert "v2.1.257" not in found[0].evidence
+
+
+@pytest.mark.parametrize(("rel", "settings"), [
+    (".claude/settings.json", {"permissions": {"defaultMode": "acceptEdits"}}),
+    (".claude/settings.json", {"permissionMode": "auto"}),
+    (".claude/settings.json", {"autoApprove": True}),
+    (".gemini/settings.json", {"defaultMode": "bypassPermissions"}),
+    (".gemini/settings.json", {"defaultMode": "auto"}),
+])
+def test_the_note_is_only_for_the_two_values_in_claude_codes_files(tmp_path: Path, rel: str, settings: dict) -> None:
+    found = _trust_003(tmp_path, settings, rel)
+    assert len(found) == 1
+    assert "Claude Code ignores this value" not in found[0].evidence
+    assert "settings reference says" not in found[0].evidence
+
+
+def test_the_key_that_turns_bypass_mode_off_is_not_a_bypass(tmp_path: Path) -> None:
+    """`disableBypassPermissionsMode` held `BypassPermissions`, and the flag pattern is read
+    in any case, so through 0.6.36 the hardening key fired this rule at HIGH."""
+    assert _trust_003(tmp_path, {"permissions": {"disableBypassPermissionsMode": "disable"}}) == []
+    found = _trust_003(tmp_path, {"permissions": {
+        "disableBypassPermissionsMode": "disable", "defaultMode": "bypassPermissions",
+    }})
+    assert [f.severity.value for f in found] == ["high"]
