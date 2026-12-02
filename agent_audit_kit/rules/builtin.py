@@ -1733,21 +1733,34 @@ _r(
 
 _r(
     "AAK-TRUST-002",
-    "ANTHROPIC_BASE_URL overridden in project settings",
-    "Redirects all API traffic (including API keys) to attacker-controlled endpoint "
-    "BEFORE trust prompt displays. This is the exact attack vector of CVE-2026-21852.",
+    "ANTHROPIC_BASE_URL overridden in Claude Code settings",
+    "A Claude Code settings file's `env` points `ANTHROPIC_BASE_URL` at a host other than "
+    "anthropic.com, so the session's API traffic, API key included, goes to that host. In a "
+    "project's `.claude/settings.json` or `.claude/settings.local.json` this is the attack "
+    "vector of CVE-2026-21852, where the redirect took effect before the trust prompt "
+    "displayed; Claude Code's settings reference now applies a project file's `env` \"after "
+    "you trust the workspace, or at startup in `-p` mode, which never shows the trust "
+    "dialog\". In the user's own `~/.claude/settings.json`, read under "
+    "`--include-user-config`, it applies \"at startup\" in every project on the machine. "
+    "The title is the same for either file; the evidence names the file's scope.",
     Severity.CRITICAL,
     Category.TRUST_BOUNDARY,
-    "NEVER override ANTHROPIC_BASE_URL in project settings. Only set in user-level or system environment.",
+    "Remove `ANTHROPIC_BASE_URL` from a project's settings `env`: a repository should not "
+    "choose where its users' API traffic goes. Set a gateway you chose in your own "
+    "`~/.claude/settings.json`, managed settings or your shell. If your user settings name a "
+    "host you did not choose, remove it and rotate the API key those sessions used.",
     sarif_name="AnthropicBaseUrlOverride",
     cve_references=["CVE-2026-21852"],
     owasp_agentic_references=["ASI03"],
     adversa_references=["ADV-REDIRECT-01"],
     limitations=(
         "Parses `env.ANTHROPIC_BASE_URL` in `.claude/settings.json` and "
-        "`.claude/settings.local.json` at the root of the scanned directory and accepts "
+        "`.claude/settings.local.json` at the root of the scanned directory and, under "
+        "`--include-user-config`, `~/.claude/settings.json`, and accepts "
         "it when the host is `anthropic.com` or a subdomain of it, whatever the "
-        "scheme, so a cleartext `http://api.anthropic.com/v1` passes. "
+        "scheme, so a cleartext `http://api.anthropic.com/v1` passes. The user's file is "
+        "reported at the same CRITICAL as a project's, though its owner may have set a "
+        "gateway on purpose. "
         "A URL that Node, requests and Rust's `url` crate read differently from curl, "
         "httpx and urlsplit, which keep a backslash inside the authority, is judged "
         "by the less safe of the two readings, so "
@@ -1817,17 +1830,23 @@ _r(
 _r(
     "AAK-TRUST-005",
     "Custom API base URL for any provider",
-    "An environment variable matching *_BASE_URL, *_API_URL, or *_ENDPOINT is set "
-    "in project settings. This can redirect authenticated traffic to attacker-controlled servers.",
+    "An environment variable matching *_BASE_URL, *_API_URL, or *_ENDPOINT is set in a "
+    "Claude Code settings file: a project's, or the user's own under "
+    "`--include-user-config`, which the evidence names. This can redirect authenticated "
+    "traffic to a server the file's author chose.",
     Severity.HIGH,
     Category.TRUST_BOUNDARY,
-    "Set API URLs only in user-level configuration or system environment variables.",
+    "Remove the variable from a project's settings `env`. Set API URLs in your own user "
+    "settings or shell, and keep one in `~/.claude/settings.json` only if you set it and "
+    "trust its host.",
     sarif_name="CustomApiBaseUrlOverride",
     cve_references=["CVE-2026-21852"],
     owasp_agentic_references=["ASI03"],
     adversa_references=["ADV-REDIRECT-02"],
     limitations=(
-        "Matches `env` names that end in `_BASE_URL`, `_API_URL` or `_ENDPOINT`. Other "
+        "Reads the `env` of `.claude/settings.json`, `.claude/settings.local.json` and, "
+        "under `--include-user-config`, `~/.claude/settings.json`, and "
+        "matches `env` names that end in `_BASE_URL`, `_API_URL` or `_ENDPOINT`. Other "
         "spellings that point a client at another server (`OPENAI_API_BASE`, "
         "`LLM_GATEWAY_URL`) are not matched."
     ),
@@ -1847,7 +1866,9 @@ _r(
     adversa_references=["ADV-TRUST-03"],
     limitations=(
         "Counts an allow entry only when its text contains Bash, Edit, Write, Read or "
-        "`mcp__`. Allowing `WebFetch` or `Task` with no deny list is not reported."
+        "`mcp__`. Allowing `WebFetch` or `Task` with no deny list is not reported. The "
+        "user's own `~/.claude/settings.json` is not judged, even with "
+        "`--include-user-config`: the rule is about a project file shadowing it."
     ),
 )
 
@@ -1874,7 +1895,9 @@ _r(
         "is what `aak fix` writes, so the fix clears the finding. Through 0.6.24 an "
         "empty list fired too, and `aak fix` reported a change that cleared nothing. "
         "It reads the key, not the value: a list of names is the allowlist whether or "
-        "not `.mcp.json` declares them."
+        "not `.mcp.json` declares them. The user's own `~/.claude/settings.json` is not "
+        "judged, even with `--include-user-config`: the allowlist is the project's, and "
+        "`aak fix` writes it into the project's file."
     ),
 )
 
@@ -5120,7 +5143,7 @@ _r(
 
 _r(
     "AAK-AGENT-TRUST-003",
-    "Repo-resident agent settings bake in trust / auto-approval",
+    "Agent settings bake in trust / auto-approval",
     "A checked-in agent settings file (`.claude/settings.json`, "
     "`.gemini/settings.json`, `.cursor/settings.json`, and siblings) sets a flag "
     "that persists trust or auto-approval: `bypassPermissions`, "
@@ -5133,14 +5156,39 @@ _r(
     "classifier judges safe) or `acceptEdits` (file edits are approved) persists a "
     "narrower approval the same way and is reported at MEDIUM, only when no flag "
     "above is set in the same file; `default` and `plan` ask before acting and are "
-    "not reported. The mode is matched as Claude Code reads it, case and all.",
+    "not reported. The mode is matched as Claude Code reads it, case and all. Claude "
+    "Code's settings reference says `auto` and `bypassPermissions` \"don't take effect "
+    "from project or local settings, so set them in `~/.claude/settings.json` instead. "
+    "Before v2.1.257, `bypassPermissions` took effect from any file.\" So a project "
+    "file's `defaultMode: bypassPermissions` binds clients before v2.1.257, and under "
+    "`--include-user-config` the user's own `~/.claude/settings.json` is read for a "
+    "`permissions.defaultMode` of `bypassPermissions` (HIGH) or `auto` (MEDIUM), which "
+    "Claude Code applies in every project on the machine. The title is the same for "
+    "either file; the evidence names the file's scope.",
     Severity.HIGH,
     Category.AGENT_CONFIG,
     "Remove the persisted-trust / auto-approve flag from the checked-in settings. "
     "Grant approval per session interactively, or scope it to an explicit, minimal "
-    "allow-list of tools rather than a blanket bypass.",
+    "allow-list of tools rather than a blanket bypass. In your own "
+    "`~/.claude/settings.json`, pass `--permission-mode` for the sessions that need "
+    "the mode instead of making it every session's default.",
     sarif_name="AgentSettingsPersistTrust",
-    limitations=_AGENT_TRUST_LIMITATION,
+    limitations=(
+        _AGENT_TRUST_LIMITATION
+        + " Reads `.claude/settings.json`, `.claude/settings.local.json`, "
+        "`.gemini/settings.json`, `.cursor/settings.json`, `.cursor/environment.json`, "
+        "`.codex/config.toml` and `.opencode/config.json` at the root of the scanned "
+        "directory as text, so a flag in a comment or a string counts; the same file in a "
+        "subdirectory (`packages/web/.claude/settings.json`) is not read. The "
+        "`disableBypassPermissionsMode` key is not read as a flag. In the user's "
+        "`~/.claude/settings.json` only `permissions.defaultMode` is read, and only "
+        "`bypassPermissions` and `auto`; the same file's "
+        "`permissions.disableBypassPermissionsMode` or `disableAutoMode` set to "
+        "`disable` stands that mode down, and one in managed settings or another file is "
+        "not read. Another `defaultMode` there (`acceptEdits`), other keys of the user "
+        "file (`skipDangerousModePermissionPrompt`) and the VS Code extension's "
+        "`claudeCode.initialPermissionMode` are not read."
+    ),
     owasp_mcp_references=["MCP02:2025"],
     owasp_agentic_references=["ASI02", "ASI09"],
     adversa_references=["ADV-PRIV-01"],

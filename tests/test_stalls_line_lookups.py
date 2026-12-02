@@ -342,6 +342,20 @@ def _run_step(body: str) -> dict[str, str]:
     return {".github/workflows/w.yml": f"on: push\njobs:\n  j:\n    steps:\n      - run: {json.dumps(body)}\n"}
 
 
+def _scan_as_home(root: Path) -> object:
+    """agent_trust_surface with `root` as the home directory, so the crafted
+    `.claude/settings.json` is read as the user's own (AAK-AGENT-TRUST-003's user reader)."""
+    old = os.environ.get("HOME")
+    os.environ["HOME"] = str(root)
+    try:
+        return agent_trust_surface.scan(root, include_user_config=True)
+    finally:
+        if old is None:
+            del os.environ["HOME"]
+        else:
+            os.environ["HOME"] = old
+
+
 # name -> (scan, crafted project for k units, k for the smaller size, reports findings)
 _CONFTEST_HEAD = "import os, requests\nU = 'https://example.invalid/x'\n"
 _DNS_IMPORT = "from mcp.server.fastmcp import FastMCP\n"
@@ -440,6 +454,12 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
         **{f".claude/agents/a{i}.md": "---\nname: a\ndescription: b\n---\n" for i in range(k)},
     }, 100, False),
     "trust-third-party-jobs": (agent_trust_surface.scan, _third_party_jobs, 100, False),
+    # The user-settings reader of AAK-AGENT-TRUST-003, before it was released: one parse and
+    # one search for the key, however many keys come before it or name it in a value.
+    "trust-user-mode-keys": (_scan_as_home, lambda k: {".claude/settings.json": json.dumps(
+        {**{f"k{i}": i for i in range(k)}, "permissions": {"defaultMode": "bypassPermissions"}})}, 5_000, False),
+    "trust-user-mode-key-in-values": (_scan_as_home, lambda k: {".claude/settings.json": json.dumps(
+        {"note": ['"defaultMode": "x"'] * k, "permissions": {"defaultMode": "auto"}})}, 2_000, False),
     "trust-api-lines": (agent_trust_surface.scan, lambda k: _run_step("gh api repos/${{ github.repository }}/commits\n" * k), 1_000, False),
     "trust-api-repos-one-line": (agent_trust_surface.scan, lambda k: _run_step("gh api " + "repos/a/" * k), 5_000, False),
     "trust-fetch-one-line": (agent_trust_surface.scan, lambda k: _run_step("git fetch origin " * k), 5_000, False),

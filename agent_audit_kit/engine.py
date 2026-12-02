@@ -41,7 +41,7 @@ _OPTIONAL_SCANNERS: list[tuple[str, str, list[str]]] = [
     ("oauth_misconfig", "OAuth 2.1 misconfig", []),
     ("hook_rce", "Hook RCE", []),
     ("ide_task_rce", "VS Code IDE task/launch folder-open RCE", []),
-    ("agent_trust_surface", "Agent config/skill auto-trust (headless -p in CI)", []),
+    ("agent_trust_surface", "Agent config/skill auto-trust (headless -p in CI)", ["include_user_config"]),
     ("skill_composition", "Skill-set capability-union composition (AAK-AGENT-COMPOSE-001)", []),
     ("composition", "Capability-graph composition (AAK-COMPOSE-001/002/003)", []),
     ("agentic_skills", "OWASP Agentic Skills Top 10 (AAK-AST02/04/10)", []),

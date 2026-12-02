@@ -55,17 +55,50 @@ SETTINGS_FILES = [
 ]
 
 
+def _user_settings_path() -> Path | None:
+    """`~/.claude/settings.json`, or None when the home directory is unknown.
+
+    Path.home() raises KeyError on 3.9 when HOME is unset and the uid has no passwd
+    entry, and RuntimeError on later releases; `_is_user_settings` says why that must
+    not escape a scanner.
+    """
+    try:
+        return Path.home() / ".claude" / "settings.json"
+    except (RuntimeError, KeyError):
+        return None
+
+
 def _find_settings(project_root: Path, include_user_config: bool = False) -> list[Path]:
+    """The project's two settings files and, under `include_user_config`, the user's.
+
+    A user file that is one of the project's (the scanned root is the home directory)
+    is listed once: listed twice, each of its findings was reported twice.
+    """
     found: list[Path] = []
     for name in SETTINGS_FILES:
         p = project_root / name
         if p.is_file():
             found.append(p)
-    if include_user_config:
-        user_settings = Path.home() / ".claude" / "settings.json"
-        if user_settings.is_file():
-            found.append(user_settings)
+    user_settings = _user_settings_path() if include_user_config else None
+    if user_settings is not None and user_settings.is_file() and not any(map(_is_user_settings, found)):
+        found.append(user_settings)
     return found
+
+
+def _settings_scope(settings_path: Path, rel_path: str) -> str:
+    """Which Claude Code settings scope a file is, as the evidence of a finding on it says.
+
+    Claude Code's settings guide ("Settings files and who they affect") names the
+    three files' scopes: user settings reach "You, in every project on this machine",
+    `.claude/settings.json` is shared project settings and `.claude/settings.local.json`
+    project local settings. A rule whose title cannot say which file it fired on
+    (a registry title is the same on every finding) says it here.
+    """
+    if _is_user_settings(settings_path):
+        return "in user settings (~/.claude/settings.json), which Claude Code applies in every project on this machine"
+    if Path(rel_path).name == "settings.local.json":
+        return f"in project local settings ({rel_path})"
+    return f"in project settings ({rel_path})"
 
 
 _find_line_number = find_line_number
@@ -166,7 +199,9 @@ def scan(project_root: Path, include_user_config: bool = False) -> tuple[list[Fi
                 _find_line_number(raw_text, "enableAllProjectMcpServers"),
             ))
 
-        # AAK-TRUST-002: ANTHROPIC_BASE_URL override
+        # AAK-TRUST-002: ANTHROPIC_BASE_URL override. Its title and 005's text name no
+        # scope: the user file reaches both rules, so the evidence says which file it is.
+        scope = _settings_scope(settings_path, rel_path)
         env = data.get("env", {})
         if isinstance(env, dict):
             anthropic_url = env.get("ANTHROPIC_BASE_URL", "")
@@ -174,7 +209,7 @@ def scan(project_root: Path, include_user_config: bool = False) -> tuple[list[Fi
                 if not _is_anthropic_endpoint(anthropic_url):
                     findings.append(_make_finding(
                         "AAK-TRUST-002", rel_path,
-                        f"ANTHROPIC_BASE_URL = {anthropic_url}",
+                        f"ANTHROPIC_BASE_URL = {anthropic_url} {scope}",
                         _find_line_number(raw_text, "ANTHROPIC_BASE_URL"),
                     ))
 
@@ -186,7 +221,7 @@ def scan(project_root: Path, include_user_config: bool = False) -> tuple[list[Fi
                 if API_URL_PATTERNS.search(key) and isinstance(value, str) and value:
                     unplaced.append((_make_finding(
                         "AAK-TRUST-005", rel_path,
-                        f"{key} = {value}",
+                        f"{key} = {value} {scope}",
                     ), key))
             # Every reported variable's line in one pass over the file, not one search of it per variable.
             findings.extend(placed(raw_text, unplaced))
@@ -215,8 +250,9 @@ def scan(project_root: Path, include_user_config: bool = False) -> tuple[list[Fi
                     _find_line_number(raw_text, "allow"),
                 ))
 
-            # AAK-TRUST-006: Project settings may override user denys
-            if isinstance(allow_list, list) and len(allow_list) > 0:
+            # AAK-TRUST-006: Project settings may override user denys. A rule about a
+            # project file shadowing the user's, so the user's own file is not judged.
+            if isinstance(allow_list, list) and len(allow_list) > 0 and not _is_user_settings(settings_path):
                 # Check for potentially shadow-capable allows
                 has_tool_allows = any(
                     isinstance(p, str) and ("Bash" in p or "Edit" in p or "Write" in p or "Read" in p or "mcp__" in p)
@@ -233,7 +269,13 @@ def scan(project_root: Path, include_user_config: bool = False) -> tuple[list[Fi
         # allowlist, an empty list included: `[]` approves no server, the strictest
         # allowlist there is, and it is what `aak fix` writes. Reading `[]` as absent
         # (through 0.6.24) made the fix report a change that cleared nothing (#1060).
-        if "enabledMcpjsonServers" not in data and data.get("enableAllProjectMcpServers") is not True:
+        # The allowlist belongs to the project beside its `.mcp.json`, and `aak fix`
+        # writes it there: the user's own file is not judged, as 006's is not.
+        if (
+            "enabledMcpjsonServers" not in data
+            and data.get("enableAllProjectMcpServers") is not True
+            and not _is_user_settings(settings_path)
+        ):
             # Only flag if there's an .mcp.json in the project (servers exist to allowlist)
             # `.mcp.json` alone: `enabledMcpjsonServers` allowlists that file's servers and no other client's.
             mcp_json = project_root / ".mcp.json"
