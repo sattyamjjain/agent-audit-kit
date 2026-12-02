@@ -167,8 +167,8 @@ it detects the risk, or the absence of a control the entry prescribes for it.
 <!-- owasp-coverage:start -->
 | ASI | Title | # rules |
 | --- | --- | --- |
-| **ASI01** | Agent Goal Hijack | 19 |
-| **ASI02** | Tool Misuse and Exploitation | 160 |
+| **ASI01** | Agent Goal Hijack | 20 |
+| **ASI02** | Tool Misuse and Exploitation | 162 |
 | **ASI03** | Identity and Privilege Abuse | 171 |
 | **ASI04** | Agentic Supply Chain Vulnerabilities | 328 |
 | **ASI05** | Unexpected Code Execution (RCE) | 128 |

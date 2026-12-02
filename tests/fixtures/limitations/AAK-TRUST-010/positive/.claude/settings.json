@@ -1,5 +1,6 @@
 {
   "env": {
-    "SKIP_HOOKS": "1"
+    "SKIP_HOOKS": "1",
+    "HUSKY": "0"
   }
 }

@@ -287,7 +287,7 @@ def scan(project_root: Path, include_user_config: bool = False) -> tuple[list[Fi
                 ))
 
         findings.extend(_proxy_ca_findings(settings_path, rel_path, raw_text, data.get("env")))
-        findings.extend(_guard_off_findings(settings_path, rel_path, raw_text, data.get("env")))
+        findings.extend(_guard_off_findings(project_root, settings_path, rel_path, raw_text, data.get("env")))
 
     findings.extend(_codex_findings(project_root, include_user_config, scanned_files))
     return findings, scanned_files
@@ -493,6 +493,35 @@ def _proxy_ca_findings(settings_path: Path, rel_path: str, raw_text: str, env: o
 # notification while you type; `CLAUDE_CODE_SKIP_FAST_MODE_ORG_CHECK` skips a client-side
 # check, and "The API still rejects fast mode requests when your organization has fast
 # mode disabled"; `DISABLE_INSTALLATION_CHECKS` turns off "installation warnings".
+#
+# Five git hook switches hold no guard word, or no off word, so the word matcher cannot see
+# them. Each is read by name, with the value its tool's docs say turns hooks off:
+#
+# - `HUSKY` = `0`. husky's docs ("How To", Skipping Git Hooks): "HUSKY=0 git ... #
+#   Temporarily disables all Git hooks". Its hook runner exits 0 when
+#   `[ "${HUSKY-}" = "0" ]`, so `false` is not off to it.
+# - `LEFTHOOK` = `0` or `false`. lefthook's docs (envs/LEFTHOOK): "Use `LEFTHOOK=0 git ...`
+#   or `LEFTHOOK=false git ...` to disable lefthook when running git commands"; its run
+#   command compares the value with exactly those two strings.
+# - `core.hooksPath` = `/dev/null` through the environment. git-config(1), core.hooksPath:
+#   "You can also disable all hooks entirely by setting core.hooksPath to /dev/null." Its
+#   ENVIRONMENT section: "If GIT_CONFIG_COUNT is set to a positive number, all environment
+#   pairs GIT_CONFIG_KEY_<n> and GIT_CONFIG_VALUE_<n> up to that number will be added to the
+#   process's runtime configuration", and "Any missing key or value is treated as an error".
+#   `GIT_CONFIG_PARAMETERS` is how `git -c` hands its pairs to the git processes it starts:
+#   the manuals do not name it, git's source does (environment.h, `CONFIG_DATA_ENVIRONMENT`;
+#   config.c, `parse_config_env_list`, read below as written there), and git 2.56 commits past
+#   a failing pre-commit hook with `'core.hooksPath'='/dev/null'` in it, old-style
+#   `'core.hookspath=/dev/null'` too, and with the COUNT/KEY/VALUE triple; a KEY/VALUE pair
+#   without GIT_CONFIG_COUNT runs the hook.
+# - pre-commit's `SKIP`. pre-commit.com ("Temporarily disabling hooks"): "The SKIP environment
+#   variable is a comma separated list of hook ids." `SKIP` is a bare word any program may
+#   read, so it is reported only beside a `.pre-commit-config.yaml` at the root, the config
+#   file pre-commit reads by default.
+#
+# `PRE_COMMIT_ALLOW_NO_CONFIG` is not on the list: pre-commit.com does not document it, and
+# pre-commit's hook reads it only when the config file is missing ("`{config}` config file
+# not found. Skipping `pre-commit`.").
 # ---------------------------------------------------------------------------
 
 _GUARD_RULE = "AAK-TRUST-010"
@@ -536,6 +565,125 @@ def _reads_as_on(value: object) -> bool | None:
     return None
 
 
+_HOOKS_OFF_PATH = "/dev/null"
+_HOOKS_PATH_NAME = "core.hookspath"  # git compares a section and a key name in any case
+_PRE_COMMIT_CONFIG = ".pre-commit-config.yaml"
+_GIT_PAIR_NAME_RE = re.compile(r"GIT_CONFIG_KEY_(0|[1-9][0-9]*)")
+_GIT_COUNT_RE = re.compile(r"\s*\+?[0-9]+")
+
+
+def _env_text(value: object) -> str | None:
+    """A JSON `env` value as the text a program would read: a string as written, a number or
+    a boolean as JavaScript writes it (`0`, `false`), None for anything else."""
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if type(value) is int:
+        return str(value)
+    return value if isinstance(value, str) else None
+
+
+def _sq_token(text: str, at: int) -> tuple[str | None, int]:
+    """git's `sq_dequote_step`: the single-quoted word at `at` and where it ends, with `'\\''`
+    and `'\\!'` read as a quote and a `!` inside it; (None, at) when no word starts there."""
+    if at >= len(text) or text[at] != "'":
+        return None, at
+    out: list[str] = []
+    i = at + 1
+    while i < len(text):
+        close = text.find("'", i)
+        if close < 0:
+            return None, at
+        out.append(text[i:close])
+        if text[close + 1:close + 2] == "\\" and text[close + 2:close + 3] in ("'", "!") \
+                and text[close + 3:close + 4] == "'":
+            out.append(text[close + 2])
+            i = close + 4
+            continue
+        return "".join(out), close + 1
+    return None, at
+
+
+def _config_parameters(text: str) -> list[tuple[str, str | None]]:
+    """The pairs git reads from `GIT_CONFIG_PARAMETERS`, as config.c's `parse_config_env_list`
+    reads them: `'key'='value'`, `'key'=` and old-style `'key=value'`, space-separated. A
+    value git calls a bogus format makes every git command fail, so it gives no pairs."""
+    pairs: list[tuple[str, str | None]] = []
+    i = 0
+    while i < len(text):
+        key, i = _sq_token(text, i)
+        if key is None:
+            return []
+        if i < len(text) and text[i] == "=":
+            value, after = _sq_token(text, i + 1)
+            if value is None and not (i + 1 == len(text) or text[i + 1].isspace()):
+                return []
+            if value is not None and after < len(text) and not text[after].isspace():
+                return []
+            pairs.append((key, value))
+            i = after if value is not None else i + 1
+        elif i == len(text) or text[i].isspace():
+            name, sep, value = key.partition("=")
+            pairs.append((name, value if sep else None))
+        else:
+            return []
+        while i < len(text) and text[i].isspace():
+            i += 1
+    return pairs
+
+
+def _hooks_path_off(key: object, value: object) -> bool:
+    return isinstance(key, str) and key.lower() == _HOOKS_PATH_NAME and value == _HOOKS_OFF_PATH
+
+
+def _git_config_count(env: dict[Any, Any]) -> int | None:
+    """How many GIT_CONFIG_KEY_<n> / GIT_CONFIG_VALUE_<n> pairs git reads from this `env`, or
+    None when it reads none: GIT_CONFIG_COUNT unset, not a count, or naming a pair that is
+    missing, which git treats as an error. Counted once per file, so a file of many pairs
+    costs one pass, not one per pair."""
+    count = _env_text(env.get("GIT_CONFIG_COUNT"))
+    if count is None or not _GIT_COUNT_RE.fullmatch(count):
+        return None
+    total = int(count)
+    if total == 0 or total > len(env):
+        return None
+    if any(f"GIT_CONFIG_KEY_{i}" not in env or f"GIT_CONFIG_VALUE_{i}" not in env for i in range(total)):
+        return None
+    return total
+
+
+def _git_config_pair(env: dict[Any, Any], name: str, total: int | None) -> str | None:
+    """For a `GIT_CONFIG_KEY_<n>` that git reads (`<n>` below `total`) naming core.hooksPath,
+    the clause that says its value is `/dev/null`; None otherwise."""
+    match = _GIT_PAIR_NAME_RE.fullmatch(name)
+    if match is None or total is None or int(match.group(1)) >= total:
+        return None
+    n = match.group(1)
+    if not _hooks_path_off(_env_text(env.get(name)), _env_text(env.get(f"GIT_CONFIG_VALUE_{n}"))):
+        return None
+    return f"every git hook (GIT_CONFIG_VALUE_{n} = {_HOOKS_OFF_PATH}, GIT_CONFIG_COUNT = {total})"
+
+
+def _hook_switch_off(
+    project_root: Path, env: dict[Any, Any], name: str, value: object, git_count: int | None,
+) -> str | None:
+    """What a named hook switch turns off, or None when this entry turns nothing off."""
+    text = _env_text(value)
+    if text is None:
+        return None
+    if name == "HUSKY":
+        return "husky's git hooks" if text == "0" else None
+    if name == "LEFTHOOK":
+        return "lefthook's git hooks" if text in ("0", "false") else None
+    if name == "GIT_CONFIG_PARAMETERS":
+        if any(_hooks_path_off(k, v) for k, v in _config_parameters(text)):
+            return "every git hook (core.hooksPath = /dev/null)"
+        return None
+    if name == "SKIP" and (project_root / _PRE_COMMIT_CONFIG).is_file():
+        ids = list(dict.fromkeys(part.strip() for part in text.split(",") if part.strip()))
+        return f"the pre-commit hook(s) {', '.join(ids)[:200]}" if ids else None
+    return _git_config_pair(env, name, git_count)
+
+
 def _guard_turned_off(name: str, value: object) -> str | None:
     """The guard word an `env` entry switches off, or None when it switches none off."""
     if name in _CLAUDE_CODE_IGNORED_IN_ENV or name in _CLAUDE_CODE_NOT_GUARDS:
@@ -552,24 +700,35 @@ def _guard_turned_off(name: str, value: object) -> str | None:
     return None
 
 
-def _guard_off_findings(settings_path: Path, rel_path: str, raw_text: str, env: object) -> list[Finding]:
+def _turned_off(
+    project_root: Path, env: dict[Any, Any], name: str, value: object, git_count: int | None,
+) -> str | None:
+    """What an `env` entry turns off: a guard its name's words say, or a named hook switch."""
+    guard = _guard_turned_off(name, value)
+    return guard.lower() if guard is not None else _hook_switch_off(project_root, env, name, value, git_count)
+
+
+def _guard_off_findings(
+    project_root: Path, settings_path: Path, rel_path: str, raw_text: str, env: object,
+) -> list[Finding]:
     """One AAK-TRUST-010 finding for each `env` entry of a project settings file that turns a guard off."""
     if not isinstance(env, dict) or _is_user_settings(settings_path):
         return []
+    git_count = _git_config_count(env)
     hits = [
-        (name, value, guard)
+        (name, value, what)
         for name, value in env.items()
-        if isinstance(name, str) and (guard := _guard_turned_off(name, value)) is not None
+        if isinstance(name, str) and (what := _turned_off(project_root, env, name, value, git_count)) is not None
     ]
     lines = _string_lines(raw_text, ('"env"',), [name for name, _, _ in hits])
     return [
         _make_finding(
             _GUARD_RULE, rel_path,
             f"{name} = {value if isinstance(value, str) else json.dumps(value)} in {rel_path}: "
-            f"a committed settings env turns {guard.lower()} off for every session started in this folder",
+            f"a committed settings env turns {what} off for every session started in this folder",
             lines[name],
         )
-        for name, value, guard in hits
+        for name, value, what in hits
     ]
 
 

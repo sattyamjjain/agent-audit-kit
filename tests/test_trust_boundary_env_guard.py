@@ -75,7 +75,7 @@ def test_each_guard_switched_off_is_reported(tmp_path: Path, name: str, value: A
     ("GUARD_ENABLED", "1"),             # on word, on value
     ("NO_PROXY", "*"),                  # PROXY is not a guard word
     ("NOHOOKS", "1"),                   # one fused word
-    ("HUSKY", "0"),
+    ("HUSKY", "false"),                 # husky's runner reads only "0" as off
     ("CHECKPOINT_DISABLE", "1"),        # CHECKPOINT is not CHECK
 ])
 def test_entries_that_turn_no_guard_off_are_not_reported(tmp_path: Path, name: str, value: Any) -> None:
@@ -156,3 +156,121 @@ def test_the_limitation_names_what_the_rule_reads() -> None:
     for word in ("DISABLE", "BYPASS", "GUARDRAILS", "APPROVAL", "ENABLED", "ignored from every file",
                  "HOOK_DISABLE_TIMEOUT", "packages/web/.claude/settings.json", "--include-user-config"):
         assert word in text, word
+
+
+# ---------------------------------------------------------------------------
+# Five git hook switches the word matcher cannot see, read by name (0.6.36 reported none):
+# husky's "HUSKY=0 git ... # Temporarily disables all Git hooks", lefthook's "Use
+# `LEFTHOOK=0 git ...` or `LEFTHOOK=false git ...` to disable lefthook", git-config's "You can
+# also disable all hooks entirely by setting core.hooksPath to /dev/null", and pre-commit's
+# "The SKIP environment variable is a comma separated list of hook ids".
+# ---------------------------------------------------------------------------
+
+_ORDER = {  # the five names of the 2 Dec order, as measured on 0.6.36: no finding at all
+    "HUSKY": "0", "LEFTHOOK": "0", "SKIP": "gitleaks,detect-secrets",
+    "PRE_COMMIT_ALLOW_NO_CONFIG": "1", "GIT_CONFIG_PARAMETERS": "'core.hooksPath'='/dev/null'",
+}
+_TAIL = "off for every session started in this folder"
+
+
+def test_the_named_hook_switches_are_reported_one_per_line(tmp_path: Path) -> None:
+    _settings(tmp_path, _ORDER)
+    (tmp_path / ".pre-commit-config.yaml").write_text("repos: []\n", encoding="utf-8")
+    hits = _hits(tmp_path)
+    assert [(h.evidence, h.line_number) for h in hits] == [
+        (f"HUSKY = 0 in .claude/settings.json: a committed settings env turns husky's git hooks {_TAIL}", 3),
+        (f"LEFTHOOK = 0 in .claude/settings.json: a committed settings env turns lefthook's git hooks {_TAIL}", 4),
+        ("SKIP = gitleaks,detect-secrets in .claude/settings.json: a committed settings env turns the "
+         f"pre-commit hook(s) gitleaks, detect-secrets {_TAIL}", 5),
+        ("GIT_CONFIG_PARAMETERS = 'core.hooksPath'='/dev/null' in .claude/settings.json: a committed "
+         f"settings env turns every git hook (core.hooksPath = /dev/null) {_TAIL}", 7),
+    ]
+
+
+def test_skip_needs_a_pre_commit_config_at_the_root(tmp_path: Path) -> None:
+    """`SKIP` is a bare word any program may read; pre-commit reads it beside its config."""
+    _settings(tmp_path, {"SKIP": "gitleaks"})
+    assert _hits(tmp_path) == []
+    (tmp_path / ".pre-commit-config.yaml").mkdir()  # a directory is no config
+    assert _hits(tmp_path) == []
+
+
+@pytest.mark.parametrize(("value", "reported"), [
+    ("gitleaks", True), (" gitleaks , ", True), (",", False), ("", False), ("  ", False), (1, True),
+])
+def test_skip_is_split_as_pre_commit_splits_it(tmp_path: Path, value: Any, reported: bool) -> None:
+    _settings(tmp_path, {"SKIP": value})
+    (tmp_path / ".pre-commit-config.yaml").write_text("repos: []\n", encoding="utf-8")
+    assert bool(_hits(tmp_path)) is reported
+
+
+@pytest.mark.parametrize(("name", "value", "reported"), [
+    ("HUSKY", "0", True), ("HUSKY", 0, True), ("HUSKY", "false", False), ("HUSKY", "1", False),
+    ("HUSKY", "00", False), ("husky", "0", False),
+    ("LEFTHOOK", "0", True), ("LEFTHOOK", "false", True), ("LEFTHOOK", False, True),
+    ("LEFTHOOK", "FALSE", False), ("LEFTHOOK", "1", False), ("LEFTHOOK", "no", False),
+    ("PRE_COMMIT_ALLOW_NO_CONFIG", "1", False),
+])
+def test_a_tool_switch_is_off_only_at_the_values_its_tool_reads(
+    tmp_path: Path, name: str, value: Any, reported: bool,
+) -> None:
+    _settings(tmp_path, {name: value})
+    assert bool(_hits(tmp_path)) is reported
+
+
+@pytest.mark.parametrize(("value", "reported"), [
+    ("'core.hooksPath'='/dev/null'", True),
+    ("'CORE.HOOKSPATH'='/dev/null'", True),                     # git compares the name in any case
+    ("'core.hookspath=/dev/null'", True),                       # old style
+    ("'user.name'='a' 'core.hooksPath'='/dev/null'", True),
+    ("'user.name'='it'\\''s' 'core.hooksPath'='/dev/null'", True),  # an escaped quote inside a word
+    ("'core.hooksPath'='/tmp/hooks'", False),                    # pointed elsewhere: a limitation
+    ("'core.hooksPath'='/dev/null/'", False),
+    ("'core.hooksPath' = '/dev/null'", False),                  # a bogus format: git fails, hooks too
+    ("'core.hooksPath'='/dev/null'x", False),
+    ("core.hooksPath=/dev/null", False),                        # not quoted: bogus
+    ("'core.hooksPath'=", False),                               # an implicit bool, no path
+    ("'core.hooksPath", False),
+    ("'a'='b' junk 'core.hooksPath'='/dev/null'", False),       # git stops at the bogus word
+])
+def test_git_config_parameters_is_parsed_as_git_parses_it(tmp_path: Path, value: str, reported: bool) -> None:
+    """git 2.56 skipped a failing pre-commit hook under the reported shapes (new style, old
+    style, any case), measured on 2 Dec 2026."""
+    _settings(tmp_path, {"GIT_CONFIG_PARAMETERS": value})
+    assert bool(_hits(tmp_path)) is reported
+
+
+@pytest.mark.parametrize(("env", "reported"), [
+    ({"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "core.hooksPath", "GIT_CONFIG_VALUE_0": "/dev/null"},
+     ["GIT_CONFIG_KEY_0"]),
+    ({"GIT_CONFIG_COUNT": 2, "GIT_CONFIG_KEY_0": "user.name", "GIT_CONFIG_VALUE_0": "a",
+      "GIT_CONFIG_KEY_1": "Core.HooksPath", "GIT_CONFIG_VALUE_1": "/dev/null"}, ["GIT_CONFIG_KEY_1"]),
+    # git reads no pair without the count, none at or above it, and fails on a missing one
+    ({"GIT_CONFIG_KEY_0": "core.hooksPath", "GIT_CONFIG_VALUE_0": "/dev/null"}, []),
+    ({"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_1": "core.hooksPath", "GIT_CONFIG_VALUE_1": "/dev/null"}, []),
+    ({"GIT_CONFIG_COUNT": "2", "GIT_CONFIG_KEY_0": "core.hooksPath", "GIT_CONFIG_VALUE_0": "/dev/null"}, []),
+    ({"GIT_CONFIG_COUNT": "0", "GIT_CONFIG_KEY_0": "core.hooksPath", "GIT_CONFIG_VALUE_0": "/dev/null"}, []),
+    ({"GIT_CONFIG_COUNT": "one", "GIT_CONFIG_KEY_0": "core.hooksPath", "GIT_CONFIG_VALUE_0": "/dev/null"}, []),
+    ({"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_00": "core.hooksPath", "GIT_CONFIG_VALUE_00": "/dev/null"}, []),
+    ({"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "core.hooksPath", "GIT_CONFIG_VALUE_0": ".githooks"}, []),
+    ({"GIT_CONFIG_COUNT": "99999999999", "GIT_CONFIG_KEY_0": "core.hooksPath",
+      "GIT_CONFIG_VALUE_0": "/dev/null"}, []),
+])
+def test_the_git_config_count_triple_is_read_as_git_reads_it(
+    tmp_path: Path, env: dict[str, Any], reported: list[str],
+) -> None:
+    _settings(tmp_path, env)
+    hits = _hits(tmp_path)
+    assert [h.evidence.split(" = ")[0] for h in hits] == reported
+    if hits:
+        assert hits[0].evidence.endswith(
+            f"turns every git hook (GIT_CONFIG_VALUE_{reported[0][-1]} = /dev/null, "
+            f"GIT_CONFIG_COUNT = {env['GIT_CONFIG_COUNT']}) {_TAIL}"
+        )
+
+
+def test_the_named_switches_skip_the_user_file_as_the_rule_does(tmp_path: Path) -> None:
+    home = Path.home() / ".claude" / "settings.json"
+    home.parent.mkdir(parents=True, exist_ok=True)
+    home.write_text(json.dumps({"env": {"HUSKY": "0", "LEFTHOOK": "false"}}), encoding="utf-8")
+    assert _hits(tmp_path, include_user_config=True) == []

@@ -685,6 +685,21 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
         for i in range(k))}, 340, False),
     "settings-env-guards": (trust_boundary.scan, lambda k: {".claude/settings.json": _js(
         {"env": {f"TOOL_{i}_SKIP_HOOKS": "1" for i in range(k)}})}, 1_500, True),
+    # AAK-TRUST-010's named hook switches, before they were released: GIT_CONFIG_PARAMETERS is
+    # parsed in one pass whatever its words or escapes, the GIT_CONFIG_COUNT pairs are checked
+    # once per file rather than once per pair, and a long SKIP list is split once.
+    "settings-env-git-parameters": (trust_boundary.scan, lambda k: {".claude/settings.json": _js(
+        {"env": {"GIT_CONFIG_PARAMETERS": "'a.b'='c' " * k + "'core.hooksPath'='/dev/null'"}})}, 5_000, False),
+    "settings-env-git-escapes": (trust_boundary.scan, lambda k: {".claude/settings.json": _js(
+        {"env": {"GIT_CONFIG_PARAMETERS": "'a.b'='" + "x'\\''" * k + "' 'core.hooksPath'='/dev/null'"}})},
+        5_000, False),
+    "settings-env-git-count-pairs": (trust_boundary.scan, lambda k: {".claude/settings.json": _js({"env": {
+        "GIT_CONFIG_COUNT": str(k),
+        **{f"GIT_CONFIG_KEY_{i}": "core.hooksPath" for i in range(k)},
+        **{f"GIT_CONFIG_VALUE_{i}": "/dev/null" for i in range(k)}}})}, 1_000, True),
+    "settings-env-pre-commit-skip": (trust_boundary.scan, lambda k: {
+        ".pre-commit-config.yaml": "repos: []\n",
+        ".claude/settings.json": _js({"env": {"SKIP": "hook-a, " * k}})}, 10_000, False),
     "destructive-prefix-allows": (trust_boundary.scan, lambda k: {".claude/settings.json": _js(
         {"permissions": {"allow": [f"Bash(rm -rf ./build_{i}:*)" for i in range(k)],
                          "deny": ["Read(./.env)"]}})}, 1_500, True),
