@@ -456,7 +456,7 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-HERMES-CVE-2026-140425-001": ["IAM-01", "IVS-04", "STA-08"],
     "AAK-MCP-JUPYTER-CVE-2026-137189-001": ["IAM-01", "IVS-04", "STA-08"],
     "AAK-MCP-LITELLM-CVE-2026-40217-001": ["AIS-07", "IVS-04", "STA-08"],
-    "AAK-AIUI-CVE-2026-140348-001": ["IAM-01", "STA-08"],
+    "AAK-MCP-AIUI-CVE-2026-140348-001": ["IAM-01", "STA-08"],
     "AAK-MCP-GITLAB-CVE-2026-135221-001": ["IVS-04", "STA-08"],
     "AAK-AUTOGPT-CVE-2026-130178-001": ["AIS-07", "IVS-04", "STA-08"],
     "AAK-MCP-FLOWINTEL-CVE-2026-133853-001": ["IAM-01", "CEK-08", "STA-08"],
@@ -24970,7 +24970,7 @@ _r(
 
 _r(
     "AAK-MCP-LITELLM-CVE-2026-40217-001",
-    "LiteLLM from 1.81.8 below 1.83.9: /guardrails/test_custom_code runs a caller's Python in a sandbox that bytecode tricks escape (CISA KEV)",
+    "LiteLLM from 1.81.8 below 1.83.10: /guardrails/test_custom_code runs a caller's Python in a sandbox that bytecode tricks escape (CISA KEV)",
     "LiteLLM (`litellm` on PyPI; BerriAI/litellm), the LLM gateway proxy that also fronts "
     "MCP servers, serves `POST /guardrails/test_custom_code`, which runs a caller's custom "
     "guardrail code to try it out. Up to 1.83.8 it ran that code with `exec` under a "
@@ -24980,14 +24980,15 @@ _r(
     "default image (CVE-2026-40217, CVSS 3.1 8.8, CWE-94, GHSA-wxxx-gvqv-xp7p, "
     "PYSEC-2026-2601). CISA added it to the Known Exploited Vulnerabilities catalog on "
     "2026-11-18. Read in the wheels: 1.81.7 has no custom-code guardrail; 1.81.8 adds the "
-    "endpoint for any key holder; 1.82.6 asks for a proxy-admin key; 1.83.9 compiles the "
-    "code with RestrictedPython (0a1b4427), and 1.83.10 and 1.83.11 carry the same "
-    "guardrail code. The GHSA and PYSEC records name 1.83.10 as the fix; Snyk names 1.83.9, "
-    "which the wheels bear out.",
+    "endpoint for any key holder; 1.82.6 asks for a proxy-admin key; 1.83.8 still runs "
+    "`exec`. The GHSA and PYSEC records give 1.81.8 below 1.83.10, the range this rule "
+    "reports. 1.83.9 already compiles the code with RestrictedPython (0a1b4427), and its "
+    "guardrail files equal 1.83.10's and 1.83.11's; Snyk lists below 1.83.9, and the "
+    "GHSA's prose names 1.83.11.",
     Severity.HIGH,
     Category.SUPPLY_CHAIN,
-    "Upgrade `litellm` to 1.83.9 or later and pin it (the vendor names 1.83.10; 1.84.0 or "
-    "later also clears AAK-MCP-LITELLM-CVE-2026-59822-001). Until then block `POST "
+    "Upgrade `litellm` to 1.83.10 or later and pin it (1.84.0 or later also clears "
+    "AAK-MCP-LITELLM-CVE-2026-59822-001). Until then block `POST "
     "/guardrails/test_custom_code` at the reverse proxy or gateway in front of LiteLLM, and "
     "give proxy-admin keys only to people who may run code on the host.",
     sarif_name="LiteLLMCustomCodeGuardrailSandboxEscape",
@@ -24997,15 +24998,16 @@ _r(
     adversa_references=["ADV-SUPPLY-04"],
     incident_references=["CISA-KEV-2026-11-18-LITELLM"],
     limitations=(
-        "Reports `litellm` from 1.81.8 below 1.83.9 where a version is stated: a "
+        "Reports `litellm` from 1.81.8 below 1.83.10 where a version is stated: a "
         "requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry at "
         "the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or "
         "claude_desktop_config.json, reporting a range that admits an affected version. "
         "`latest` was 1.112.0 on 2026-12-02, so a reference that states no version is not "
-        "reported here, though AAK-MCP-LITELLM-CVE-2026-59822-001 reports it. The GHSA and "
-        "PYSEC records end the range below 1.83.10, while 1.83.9 already ships the "
-        "RestrictedPython sandbox 1.83.10 has, so 1.83.9 is not reported here and "
-        "AAK-KNOWN-VULN-001 reports it from those records after `aak update`. Every release in "
+        "reported here, though AAK-MCP-LITELLM-CVE-2026-59822-001 reports it. The range is the "
+        "GHSA and PYSEC records', which AAK-KNOWN-VULN-001 also reads after `aak update` and "
+        "stands down for on the line this rule reports. 1.83.9 is inside it and is reported, "
+        "although it already ships the RestrictedPython sandbox and its guardrail files equal "
+        "1.83.10's; Snyk lists below 1.83.9. Every release in "
         "the range is below 1.84.0, so AAK-MCP-LITELLM-CVE-2026-59822-001 reports it too. A "
         "pre-release reads as its release, so 1.81.9.dev1 reads as 1.81.9 and is reported. It "
         "reads the version, not whether the guardrail routes are reachable or who holds a "
@@ -25021,7 +25023,7 @@ _r(
 
 
 _r(
-    "AAK-AIUI-CVE-2026-140348-001",
+    "AAK-MCP-AIUI-CVE-2026-140348-001",
     "PraisonAIUI (aiui) from 0.3.56 below 0.3.155: AUTH_ENFORCE guards only /api/, and /agents, /sessions and /run answer anyone",
     "PraisonAIUI (`aiui` on PyPI, MervinPraison/PraisonAIUI) is the web app that "
     "`praisonai claw` serves. Its `AUTH_ENFORCE` setting is the control the deployment guide "

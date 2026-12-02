@@ -28,9 +28,9 @@ two older records found beside them and never ledgered, CVE-2026-53869 (Hermes A
 CVE-2025-65513 (mcp-fetch-server). The watcher filed none. Fourteen new PyPI and npm pins and two
 new image pins carry nineteen of them; CVE-2026-102735 joins the mcp-server-kubernetes rule of
 2026-11-26 with no bound moved; claw-code publishes nothing a project can declare or launch; the
-codebase-memory-mcp rows stand. Where a range below differs from the record's, the code read
-decided it, and the section says which: LiteLLM's fix, for one, is in 1.83.9, a release earlier
-than the advisories name. Each claim is measured on a firing fixture and a negative one, in
+codebase-memory-mcp rows stand. Where a range below differs from the record's, the section says
+why. LiteLLM's pin follows the GHSA and PYSEC range, below 1.83.10, though 1.83.9 already ships the
+fixed sandbox. Each claim is measured on a firing fixture and a negative one, in
 tests/test_cve_batch_2026_12_02.py.
 
 ### CVE-2026-137189 (not filed): new pin and image pin 2026-12-02
@@ -55,7 +55,7 @@ the pin reports the same line.
 
 ### CVE-2026-40217 (not filed): new pin 2026-12-02
 
-**LiteLLM gets `AAK-MCP-LITELLM-CVE-2026-40217-001`: PyPI `litellm` from 1.81.8 below 1.83.9, HIGH,
+**LiteLLM gets `AAK-MCP-LITELLM-CVE-2026-40217-001`: PyPI `litellm` from 1.81.8 below 1.83.10, HIGH,
 on CISA's KEV list since 2026-11-18.** `POST /guardrails/test_custom_code` ran a caller's guardrail
 code with `exec` under a hand-rolled sandbox (forbidden patterns, then a code validator, and empty
 `__builtins__`) that bytecode-level techniques escape. MITRE's record names no version, only "through
@@ -66,10 +66,10 @@ Read in the wheels: 1.81.7 has no custom-code guardrail; 1.81.8 adds the endpoin
 1.82.6 asks for a proxy-admin key; 1.83.8 still runs `exec` after `validate_custom_code`; 1.83.9,
 published two days after 0a1b4427 ("replace custom_code sandbox with RestrictedPython"), ships
 `custom_code/sandbox.py` and pins `restrictedpython==8.1` for the proxy extra, and the guardrail
-files and the endpoint in 1.83.10 and 1.83.11 are the same, file for file. So the floor is 1.83.9,
-as the wheels show, and the rule says the advisories name 1.83.10: after `aak update`
-`AAK-KNOWN-VULN-001` reports 1.83.9 from the GHSA, measured. `latest` was 1.112.0, so a version must
-be stated. Every release in the range is below 1.84.0, where `AAK-MCP-LITELLM-CVE-2026-59822-001`
+files and the endpoint in 1.83.10 and 1.83.11 are the same, file for file. The row follows the
+GHSA and PYSEC range, so 1.83.9 is reported, as `AAK-KNOWN-VULN-001` reports it from the same GHSA
+after `aak update`; the feed stands down on the line the pin reports, measured. The rule states the
+1.83.9 finding as a fact. `latest` was 1.112.0, so a version must be stated. Every release in the range is below 1.84.0, where `AAK-MCP-LITELLM-CVE-2026-59822-001`
 (which reports a bare `litellm` too) also fires; that row and CVE-2026-114612's stay as they were.
 The KEV listing is an incident reference, `CISA-KEV-2026-11-18-LITELLM`, as PHP's and Brotli's are,
 and not a `cve_references` entry, which OpenVEX, the advisory body and the coverage map read as CVE
@@ -77,7 +77,7 @@ ids.
 
 ### CVE-2026-140348 (not filed): new pin 2026-12-02
 
-**PraisonAIUI gets `AAK-AIUI-CVE-2026-140348-001`: PyPI `aiui` from 0.3.56 below 0.3.155,
+**PraisonAIUI gets `AAK-MCP-AIUI-CVE-2026-140348-001`: PyPI `aiui` from 0.3.56 below 0.3.155,
 CRITICAL.** With `AUTH_ENFORCE=true`, the setting the deployment guide gives for a public instance,
 `AuthEnforcementMiddleware` asked for a key only under `/api/`, while the same handlers answer at
 `/agents`, `/sessions`, `/run` and `/teams`, so anyone could read the configuration, create sessions
@@ -91,9 +91,9 @@ Read in the wheels: 0.3.1 has no server; 0.3.2 brings the server with `/sessions
 starts at 0.3.56, where the flaw the record describes arrives, and the packageURL takes the record
 to `AAK-KNOWN-VULN-001` after `aak update`, which reports the earlier releases and stands down on
 0.3.56 to 0.3.154, measured. `latest` was 0.3.199 (praisonai 4.8.6 requires 0.3.194 or later), so a
-version must be stated. The app manages MCP servers but serves none, so the rule has no `MCP-` in
-its name and no MCP id. npm's `aiui` is a 2017 package of another project and npm's `praisonaiui`
-the TypeScript client.
+version must be stated. The app manages MCP servers but serves none, so the rule carries no OWASP
+MCP id; its name takes the pin table's `AAK-MCP-` prefix, as the litellm and praisonai rows do.
+npm's `aiui` is a 2017 package of another project and npm's `praisonaiui` the TypeScript client.
 
 ### CVE-2026-141591 and CVE-2025-65513 (not filed): new pin 2026-12-02
 
@@ -411,8 +411,8 @@ section; a second row would re-date them on the latency page, and the tests chec
 | CVE | CVSS | Package | What changed | Issue |
 |---|---|---|---|---|
 | CVE-2026-137189 | 9.3 (4.0) | `jupyter-mcp-server` (PyPI, image `datalayer/jupyter-mcp-server`) | **New pin** `AAK-MCP-JUPYTER-CVE-2026-137189-001` (CRITICAL): below 2.1.3, read in the wheels, with no lower bound as the record gives none; the image's tags below 2.1.3 too. A stated version or tag required. `AAK-MCP-JUPYTER-CVE-2026-77318-001` stays; 0.5.0 to 1.0.2 fire both. | not filed |
-| CVE-2026-40217 | 8.8 | `litellm` (PyPI) | **New pin** `AAK-MCP-LITELLM-CVE-2026-40217-001` (HIGH, CISA KEV 2026-11-18): 1.81.8 up to 1.83.8, read in the wheels (the GHSA and PYSEC records say below 1.83.10; 1.83.9 ships the RestrictedPython fix, and `AAK-KNOWN-VULN-001` reports it after `aak update`). A stated version required. | not filed |
-| CVE-2026-140348 | 9.1 | `aiui` (PyPI) | **New pin** `AAK-AIUI-CVE-2026-140348-001` (CRITICAL): 0.3.56 up to 0.3.154, where `AUTH_ENFORCE` and the `/api/`-only middleware ship; the record's packageURL brings earlier releases to `AAK-KNOWN-VULN-001` after `aak update`. A stated version required. Not an MCP surface. | not filed |
+| CVE-2026-40217 | 8.8 | `litellm` (PyPI) | **New pin** `AAK-MCP-LITELLM-CVE-2026-40217-001` (HIGH, CISA KEV 2026-11-18): 1.81.8 up to 1.83.9, the GHSA and PYSEC range (1.81.7 has no endpoint, read in the wheels); fixed in 1.83.10. 1.83.9 already ships the RestrictedPython sandbox, and Snyk lists below 1.83.9. A stated version required. | not filed |
+| CVE-2026-140348 | 9.1 | `aiui` (PyPI) | **New pin** `AAK-MCP-AIUI-CVE-2026-140348-001` (CRITICAL): 0.3.56 up to 0.3.154, where `AUTH_ENFORCE` and the `/api/`-only middleware ship; the record's packageURL brings earlier releases to `AAK-KNOWN-VULN-001` after `aak update`. A stated version required. Not an MCP surface. | not filed |
 | CVE-2026-141591 | 8.6 | `mcp-fetch-server` (npm) | **New pin** `AAK-MCP-FETCHSERVER-CVE-2026-141591-001` (HIGH): every release below 1.2.0, read in the tarballs (the record gives 1.1.0 to 1.1.2; 1.0.x is CVE-2025-65513 and GHSA-fpff-ph4c-32c8); a stated version required. | not filed |
 | CVE-2025-65513 | 7.5 | `mcp-fetch-server` (npm) | The same pin as CVE-2026-141591, `AAK-MCP-FETCHSERVER-CVE-2026-141591-001`: 1.0.0 to 1.0.2, fixed in 1.1.0, below its floor. Never ledgered before. | not filed |
 | CVE-2026-140133 | 7.3 | `mcp-use` (PyPI) | **New pin** `AAK-MCP-MCPUSE-CVE-2026-140133-001` (HIGH): every release from 1.4.1, read in the wheels (the record lists 1.7.0 and 1.7.1); no fixed release, so an unversioned reference is reported. | not filed |

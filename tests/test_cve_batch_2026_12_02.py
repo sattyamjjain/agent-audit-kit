@@ -112,7 +112,7 @@ JUPYTER_HOST_PIN = "AAK-MCP-JUPYTER-CVE-2026-137189-001"
 JUPYTER_ROUTES_PIN = "AAK-MCP-JUPYTER-CVE-2026-77318-001"
 LITELLM_KEV_PIN = "AAK-MCP-LITELLM-CVE-2026-40217-001"
 LITELLM_MCP_PIN = "AAK-MCP-LITELLM-CVE-2026-59822-001"
-AIUI_AUTH_PIN = "AAK-AIUI-CVE-2026-140348-001"
+AIUI_AUTH_PIN = "AAK-MCP-AIUI-CVE-2026-140348-001"
 JUPYTER_LITELLM_OSV = HERE / "fixtures" / "osv"
 
 JUPYTER_LITELLM_AIUI_RULES: dict[str, tuple[str, Severity, str, list[str], list[str]]] = {
@@ -213,7 +213,7 @@ def test_jupyter_litellm_aiui_pin_rows() -> None:
     assert {rid: (p.names, p.floor, p.introduced, p.also, p.requires_version, p.ecosystem)
             for rid, p in rows.items()} == {
         JUPYTER_HOST_PIN: (("jupyter-mcp-server",), (2, 1, 3), None, (), True, "py"),
-        LITELLM_KEV_PIN: (("litellm",), (1, 83, 9), (1, 81, 8), (), True, "py"),
+        LITELLM_KEV_PIN: (("litellm",), (1, 83, 10), (1, 81, 8), (), True, "py"),
         AIUI_AUTH_PIN: (("aiui",), (0, 3, 155), (0, 3, 56), (), True, "py"),
     }
 
@@ -312,14 +312,15 @@ def test_jupyter_host_header_feed_stands_down_for_the_pin(tmp_path: Path, versio
     ("litellm==1.82.6", True),           # proxy admin only, the same sandbox
     ("litellm==1.83.8", True),           # the last release with the hand-rolled sandbox
     ("litellm[proxy]==1.83.8", True),
-    ("litellm==1.83.9", False),          # RestrictedPython (0a1b4427); the advisories say 1.83.10
-    ("litellm==1.83.10", False),         # the advisories' fix, the same guardrail code as 1.83.9
+    ("litellm==1.83.9", True),           # inside the GHSA and PYSEC range, though it ships RestrictedPython
+    ("litellm==1.83.10", False),         # the GHSA and PYSEC fix, the same guardrail code as 1.83.9
     ("litellm==1.83.11", False),
     ("litellm==1.84.0", False),
     ("litellm==1.112.0", False),         # `latest` on 2026-12-02
     ("litellm", False),                  # a stated version is required here
     ("litellm>=1.83,<1.84", True),
-    ("litellm>=1.83.9", False),
+    ("litellm>=1.83.9", True),           # admits 1.83.9
+    ("litellm>=1.83.10", False),
 ])
 def test_litellm_kev_requirements(tmp_path: Path, line: str, fires: bool) -> None:
     assert (LITELLM_KEV_PIN in _pin_ids(_requirements(tmp_path, line))) is fires
@@ -338,7 +339,7 @@ def test_litellm_kev_uvx_lockfile_and_npm_twin(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize(("version", "pinned", "fed"), [
     ("1.83.8", True, False),     # the pin reports the record's CVE on the line, so the feed stands down
-    ("1.83.9", False, True),     # the advisories' range ends at 1.83.10, stated in the limitations
+    ("1.83.9", True, False),     # inside both ranges: the pin reports it, and the feed stands down
     ("1.83.10", False, False),
 ])
 def test_litellm_kev_beside_the_advisory_feed(tmp_path: Path, version: str, pinned: bool, fed: bool) -> None:
@@ -1574,7 +1575,7 @@ def test_g5_each_codebase_memory_record_keeps_one_ledger_row(cve: str) -> None:
 LEDGER_ROWS: dict[str, str] = {
     "CVE-2026-137189": "AAK-MCP-JUPYTER-CVE-2026-137189-001",
     "CVE-2026-40217": "AAK-MCP-LITELLM-CVE-2026-40217-001",
-    "CVE-2026-140348": "AAK-AIUI-CVE-2026-140348-001",
+    "CVE-2026-140348": "AAK-MCP-AIUI-CVE-2026-140348-001",
     "CVE-2026-141591": "AAK-MCP-FETCHSERVER-CVE-2026-141591-001",
     "CVE-2025-65513": "AAK-MCP-FETCHSERVER-CVE-2026-141591-001",
     "CVE-2026-140133": "AAK-MCP-MCPUSE-CVE-2026-140133-001",
