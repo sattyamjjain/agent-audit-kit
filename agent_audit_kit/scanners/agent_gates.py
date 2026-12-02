@@ -6,12 +6,17 @@
 * AAK-HOOK-FAILOPEN-001: a Claude Code PreToolUse hook whose script can exit with a code other
   than 2 on an error. Only exit 2 blocks, and any other failure lets the call go ahead, so a gate
   that crashes opens. A hook whose script is not in the project cannot start, which is the same
-  non-blocking error, so it fires too unless the handler sets `onFailure` to block. The same rule
-  reports settings that lean on `permissions.ask` while bypass mode stays available.
+  non-blocking error, so it fires too unless the handler sets `onFailure` to block.
   Of 152 public repositories with a PreToolUse hook in `.claude/settings.json` (code search,
   2026-11-07), 250 command handlers named 135 scripts this could read, 106 of those can refuse, and
   59 fire: 26 on `set -e`, 13 on an except that lets the call through, 17 on no handler at all
   (8 Python, 9 Node) and 3 on an explicit exit.
+* AAK-PERM-ASK-BYPASS-001: settings that lean on `permissions.ask` while bypass mode stays available
+  (`defaultMode: bypassPermissions`, or a documented bypass launch). Reported under
+  AAK-HOOK-FAILOPEN-001 through 0.6.36, a title about hooks on a finding about none.
+* AAK-AGENT-TRUST-012: an instruction file Claude Code loads (`CLAUDE.md`, `AGENTS.md`, a command
+  under `.claude/commands/`) holds a `claude` launch that turns permission checks off. The launch
+  line the ask finding reads was found there through 0.6.36 and never reported on its own.
 * AAK-AGENT-SUBAGENT-TOOLS-001: a project subagent with `tools: *` or no `tools` line in a project
   whose MCP config connects servers that write. It inherits every one of them.
   AAK-AGENT-COMPOSE-001 reads the capability union of a set of skills; subagents are not skills, so
@@ -56,6 +61,8 @@ from .skill_composition import _parse_frontmatter
 RULE_OPTIONAL = "AAK-POLICY-OPTIONAL-TRUST-001"
 RULE_HOOK = "AAK-HOOK-FAILOPEN-001"
 RULE_SUBAGENT = "AAK-AGENT-SUBAGENT-TOOLS-001"
+RULE_ASK = "AAK-PERM-ASK-BYPASS-001"
+RULE_LAUNCH = "AAK-AGENT-TRUST-012"
 
 # Read word by word of a snake_case name, so `validate` and `allowed_hosts` are not one of these.
 # A name that alone states a check came out clean:
@@ -788,12 +795,31 @@ def _closed_by_handler(handler: dict[str, Any], command: str) -> bool:
     return "||" in command and bool(_EXIT_TWO_RE.search(command.rpartition("||")[2]))
 
 
-_BYPASS_FLAGS = (
-    "--dangerously-skip-permissions", "--allow-dangerously-skip-permissions",
+# The flags that start a session in `bypassPermissions` mode. The CLI reference:
+# `--dangerously-skip-permissions` is "Skip permission prompts. Equivalent to
+# `--permission-mode bypassPermissions`". `--allow-dangerously-skip-permissions` adds the mode
+# "to the `Shift+Tab` mode cycle without starting in it": the ask finding counts it, since bypass
+# is then available, and AAK-AGENT-TRUST-012 does not, since the session starts with its checks.
+_OFF_FLAGS = (
+    "--dangerously-skip-permissions",
     "--permission-mode bypassPermissions", "--permission-mode=bypassPermissions",
 )
+_BYPASS_FLAGS = (*_OFF_FLAGS, "--allow-dangerously-skip-permissions")
 _LAUNCH_FILES = ("README.md", "CONTRIBUTING.md", "CLAUDE.md", "AGENTS.md", "Makefile", "justfile", "package.json")
 _WARNING_RE = re.compile(r"\b(?:never|don'?t|do not|avoid|without)\b", re.I)
+# What Claude Code loads into the agent's context (the memory page: `./CLAUDE.md` or
+# `./.claude/CLAUDE.md`, `./CLAUDE.local.md`, and `./AGENTS.md`), and its command files: "a
+# Markdown file in `.claude/commands/` is the older format and still works" (the skills page).
+_INSTRUCTION_FILES = ("CLAUDE.md", ".claude/CLAUDE.md", "CLAUDE.local.md", "AGENTS.md")
+_COMMANDS_DIR = ".claude/commands"
+
+
+def _launch_flag(line: str, flags: tuple[str, ...]) -> str | None:
+    """The first of `flags` a line that names claude launches with, unless the line warns."""
+    if "claude" not in line:
+        return None
+    flag = next((f for f in flags if f in line), None)
+    return flag if flag is not None and not _WARNING_RE.search(line) else None
 
 
 def _documented_bypass(project_root: Path, scanned: set[str]) -> str | None:
@@ -807,7 +833,7 @@ def _documented_bypass(project_root: Path, scanned: set[str]) -> str | None:
             continue
         scanned.add(name)
         for number, line in enumerate(text.splitlines(), 1):
-            if "claude" in line and any(f in line for f in _BYPASS_FLAGS) and not _WARNING_RE.search(line):
+            if _launch_flag(line, _BYPASS_FLAGS):
                 return f"a launch line in {name}:{number}"
     return None
 
@@ -840,12 +866,83 @@ def _ask_findings(project_root: Path, scanned: set[str]) -> list[Finding]:
     if bypass is None:
         return []
     return [make_finding(
-        RULE_HOOK, ask_at[0],
+        RULE_ASK, ask_at[0],
         f"`permissions.ask` is the control here and bypass mode stays available ({bypass}), with no "
         f"`permissions.disableBypassPermissionsMode`: an ask rule is a prompt to a person, and reports "
         f"measure it not prompting under bypass",
         find_line_number(ask_at[1], '"ask"'),
     )]
+
+
+def _instruction_paths(project_root: Path) -> list[tuple[Path, str]]:
+    """(path, path relative to the root) of each instruction and command file there is."""
+    found = [(project_root / name, name) for name in _INSTRUCTION_FILES if (project_root / name).is_file()]
+    commands = project_root / _COMMANDS_DIR
+    if not commands.is_dir():
+        return found
+    for dirpath, dirnames, filenames in os.walk(commands):
+        dirnames[:] = sorted(kept_dirs(dirpath, dirnames, project_root))
+        for name in sorted(filenames):
+            path = Path(dirpath) / name
+            if name.endswith(".md") and path.is_file():
+                found.append((path, path.relative_to(project_root).as_posix()))
+    return found
+
+
+def _launch_finding(rel: str, text: str) -> Finding | None:
+    """AAK-AGENT-TRUST-012 on a file's first line that launches claude with its checks off."""
+    hits = [
+        (number, flag, line)
+        for number, line in enumerate(text.splitlines(), 1)
+        if (flag := _launch_flag(line, _OFF_FLAGS)) is not None
+    ]
+    if not hits:
+        return None
+    number, flag, line = hits[0]
+    more = f" ({len(hits) - 1} more such line(s) in this file)" if len(hits) > 1 else ""
+    return make_finding(
+        RULE_LAUNCH, rel,
+        f"line {number} launches claude with `{flag}`, which turns its permission prompts and safety "
+        f"checks off: {line.strip()[:160]!r}. An agent that follows this file starts that session "
+        f"with no permission checks{more}",
+        number,
+    )
+
+
+def _bypass_disabled(project_root: Path) -> bool:
+    """Whether a project settings file sets `permissions.disableBypassPermissionsMode` to
+    `disable`: "Claude Code then rejects the `--dangerously-skip-permissions` flag" (settings
+    reference), so a launch the instructions ask for is refused in this folder."""
+    for name in SETTINGS_FILES:
+        path = project_root / name
+        if not path.is_file():
+            continue
+        try:
+            data = loads_json(read_text_capped(path, CONFIG_MAX_BYTES, errors="replace"), path)
+        except (json.JSONDecodeError, OSError):
+            continue
+        permissions = data.get("permissions") if isinstance(data, dict) else None
+        if isinstance(permissions, dict) and permissions.get("disableBypassPermissionsMode") == "disable":
+            return True
+    return False
+
+
+def _launch_findings(project_root: Path, scanned: set[str]) -> list[Finding]:
+    if _bypass_disabled(project_root):
+        return []
+    out: list[Finding] = []
+    for path, rel in _instruction_paths(project_root):
+        if in_skip_dir(path, project_root):
+            continue
+        try:
+            text = read_text_capped(path, CONFIG_MAX_BYTES, errors="replace")
+        except OSError:
+            continue
+        scanned.add(rel)
+        finding = _launch_finding(rel, text)
+        if finding is not None:
+            out.append(finding)
+    return out
 
 
 # -- AAK-AGENT-SUBAGENT-TOOLS-001 -----------------------------------------------------------------
@@ -994,8 +1091,9 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     findings = _python_findings(project_root, scanned)
     findings.extend(_hook_findings(project_root, scanned))
     findings.extend(_ask_findings(project_root, scanned))
+    findings.extend(_launch_findings(project_root, scanned))
     findings.extend(_subagent_findings(project_root, scanned))
     return findings, scanned
 
 
-__all__ = ["RULE_OPTIONAL", "RULE_HOOK", "RULE_SUBAGENT", "scan"]
+__all__ = ["RULE_OPTIONAL", "RULE_HOOK", "RULE_ASK", "RULE_LAUNCH", "RULE_SUBAGENT", "scan"]

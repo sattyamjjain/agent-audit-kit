@@ -191,6 +191,7 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-TRUST-009": ["IAM-16"],
     "AAK-TRUST-010": ["IAM-16"],
     "AAK-TRUST-011": ["IAM-02"],
+    "AAK-PERM-ASK-BYPASS-001": ["IAM-02"],
     "AAK-OAUTH-001": ["IAM-01", "IAM-16"],
     "AAK-OAUTH-002": ["IAM-01"],
     "AAK-OAUTH-003": ["IAM-01"],
@@ -527,6 +528,7 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-AGENT-TRUST-002": ["AIS-08", "IVS-04", "IAM-05"],
     "AAK-AGENT-TRUST-003": ["IAM-05", "STA-08"],
     "AAK-AGENT-TRUST-004": ["AIS-08", "STA-08"],
+    "AAK-AGENT-TRUST-012": ["IAM-05", "STA-08"],
     "AAK-AGENT-COMPOSE-001": ["IVS-04", "AIS-08", "STA-08"],
     "AAK-AGENT-COMPOSE-002": ["IVS-04", "AIS-08", "STA-08"],
     "AAK-MCP-FLYTO-CVE-2026-67425-001": ["DSP-17", "STA-08", "IVS-04"],
@@ -2746,7 +2748,8 @@ _r(
         "instructions. The prompt-injection phrases are reported anywhere. Agent "
         "permission flags (`--dangerously-skip-permissions`, `bypassPermissions`) "
         "in CI workflows and settings files are AAK-AGENT-TRUST-001 and "
-        "AAK-AGENT-TRUST-003, not this rule."
+        "AAK-AGENT-TRUST-003, and a `claude` launch with one in an instruction file is "
+        "AAK-AGENT-TRUST-012, not this rule."
     ),
 )
 
@@ -5214,6 +5217,49 @@ _r(
     limitations=_AGENT_TRUST_LIMITATION,
     owasp_agentic_references=["ASI01", "ASI05"],
     adversa_references=["ADV-INJECT-04"],
+)
+
+
+_r(
+    "AAK-AGENT-TRUST-012",
+    "Instruction file tells the agent to run with permission checks off",
+    "An instruction file Claude Code loads into the agent's context (`CLAUDE.md`, "
+    "`.claude/CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`) or a command file under "
+    "`.claude/commands/` holds a `claude` launch with `--dangerously-skip-permissions` or "
+    "`--permission-mode bypassPermissions`. Claude Code's CLI reference says the first "
+    "\"Skip permission prompts. Equivalent to `--permission-mode bypassPermissions`\", and its "
+    "permission modes page says that mode \"disables permission prompts and safety checks so tool "
+    "calls execute immediately, including writes to protected paths\". An agent that follows the "
+    "file starts a session with no permission checks, and whoever can change the file decides "
+    "what that session is asked to do.",
+    Severity.HIGH,
+    Category.AGENT_CONFIG,
+    "Take the flag out of the instruction, or run that job in a container or VM, the isolation the "
+    "permission modes page asks of bypass mode, with an explicit `--allowedTools` list instead. "
+    "Set `permissions.disableBypassPermissionsMode` to `disable` in the project's settings so a "
+    "launch that still asks for the mode is refused.",
+    sarif_name="InstructionFileBypassLaunch",
+    owasp_agentic_references=["ASI01", "ASI02"],
+    adversa_references=["ADV-HIJACK-03"],
+    limitations=(
+        "Reads `CLAUDE.md`, `.claude/CLAUDE.md`, `CLAUDE.local.md` and `AGENTS.md` at the root of "
+        "the scanned directory and every `.md` file under `.claude/commands/`, line by line: a line "
+        "holding `claude` (lower case) and `--dangerously-skip-permissions`, "
+        "`--permission-mode bypassPermissions` or `--permission-mode=bypassPermissions`, unless the "
+        "line says never, don't, do not, avoid or without. So a launch whose own prompt says "
+        "\"without\" is skipped, a launch split across lines or written `Claude` is not read, and a "
+        "line that names the flag in prose beside the word claude is reported. "
+        "`--allow-dangerously-skip-permissions`, which the CLI reference says adds the mode \"to "
+        "the `Shift+Tab` mode cycle without starting in it\", is not reported. Other instruction "
+        "files (`.cursorrules`, `.github/copilot-instructions.md`), skills (`.claude/skills/`), "
+        "subagents, a nested `CLAUDE.md` in a subdirectory, README.md and scripts are not read; "
+        "AAK-PERM-ASK-BYPASS-001 reads README.md, Makefile and package.json for its own question. "
+        "`permissions.disableBypassPermissionsMode` set to `disable` in `.claude/settings.json` or "
+        "`.claude/settings.local.json` stands every finding down, though a launch the file sends "
+        "to another directory would not read those files; one in managed or user settings is not "
+        "seen. One finding per file, on its first such line. Reported, not gating, until "
+        "benchmarks/false_positive/RESULTS.md states a precision for instruction files."
+    ),
 )
 
 
@@ -12971,20 +13017,16 @@ _r(
     "`|| true` hides every failure. So a gate that can refuse and can also fail opens when it fails, "
     "and the input that breaks it can come from the model. A hook whose script is not in the project "
     "cannot start, and the hooks reference counts that as a non-blocking error too, so every call goes "
-    "ahead while the file is missing. The rule also fires on settings that lean "
-    "on `permissions.ask` with bypass mode still available (`defaultMode: bypassPermissions`, or a "
-    "documented `--dangerously-skip-permissions` launch): the docs say an ask rule holds in every mode, "
-    "and an open Claude Code report (issue 95741) measures it not prompting under bypass on 2.1.283 and "
-    "2.1.301. A hook that wraps its body and exits 2 or denies on any error, `|| exit 2` on the command "
-    "line, `onFailure` set to block on the handler, and `disableBypassPermissionsMode` set to disable do "
-    "not fire.",
+    "ahead while the file is missing. A hook that wraps its body and exits 2 or denies on any error, "
+    "`|| exit 2` on the command line and `onFailure` set to block on the handler do not fire. Settings "
+    "that lean on `permissions.ask` while bypass mode stays available were reported under this id "
+    "through 0.6.36 and are AAK-PERM-ASK-BYPASS-001 now.",
     Severity.HIGH,
     Category.HOOK_INJECTION,
     "Make any error block. On Claude Code 2.1.295 or later, set `onFailure` to block on the handler, "
     "which blocks on a crash, a missing script, an unexpected exit code or a timeout. On any version, "
     "wrap the whole script and exit 2 in the handler with the reason on stderr, or in shell add a trap "
-    "on ERR that exits 2. Where a rule has to hold unattended, use a deny rule or a hook that denies "
-    "instead of an ask rule, and turn bypass mode off with `disableBypassPermissionsMode`.",
+    "on ERR that exits 2.",
     sarif_name="HookFailOpen",
     owasp_agentic_references=["ASI02"],
     adversa_references=["ADV-AUTH-01"],
@@ -13018,13 +13060,45 @@ _r(
         "directory first (`cd hooks && node g.js`) and a script under a directory the scan skips "
         "(`node_modules/`, `dist/`, `build/`), installed or built later, are not judged missing. On "
         "Windows without Git Bash a shell-form hook that cannot start may block instead; that is not "
-        "read. The ask "
-        "arm reads the two settings files, and a launch on a line naming claude in README.md, "
-        "CONTRIBUTING.md, CLAUDE.md, AGENTS.md, Makefile, justfile or package.json, skipping a line that "
-        "says never, avoid or do not; `disableBypassPermissionsMode` in managed or user settings is not "
-        "seen. A source file over 512 KB is not read."
+        "read. A source file over 512 KB is not read."
     ),
 )
+
+_r(
+    "AAK-PERM-ASK-BYPASS-001",
+    "permissions.ask is the control while bypass mode stays available",
+    "A project's Claude Code settings put tool calls under `permissions.ask` and leave "
+    "`bypassPermissions` mode available: `defaultMode: bypassPermissions` in one of its settings "
+    "files, or a `claude` launch with `--dangerously-skip-permissions`, "
+    "`--allow-dangerously-skip-permissions` or `--permission-mode bypassPermissions` documented in "
+    "the repository, with no `permissions.disableBypassPermissionsMode`. An ask rule is a prompt to "
+    "a person. Claude Code's settings reference says `ask` lists \"the tool uses that prompt you for "
+    "confirmation even in a permission mode that would otherwise approve them, such as `acceptEdits` "
+    "or `bypassPermissions`\", and an open Claude Code report (issue 95741) measures it not prompting "
+    "under bypass on 2.1.283 and 2.1.301. Reported under AAK-HOOK-FAILOPEN-001, whose title is about "
+    "hooks, through 0.6.36.",
+    Severity.HIGH,
+    Category.TRUST_BOUNDARY,
+    "Where a rule has to hold unattended, use a deny rule or a hook that denies instead of an ask "
+    "rule, and turn bypass mode off with `permissions.disableBypassPermissionsMode` set to "
+    "`disable`.",
+    sarif_name="AskRuleWithBypassAvailable",
+    owasp_agentic_references=["ASI02"],
+    adversa_references=["ADV-TRUST-02"],
+    limitations=(
+        "Reads `permissions` in `.claude/settings.json` and `.claude/settings.local.json` at the "
+        "root of the scanned directory: a non-empty `ask` list in either, and "
+        "`defaultMode: bypassPermissions` in either. Without that default it reads README.md, "
+        "CONTRIBUTING.md, CLAUDE.md, AGENTS.md, Makefile, justfile and package.json at the root for "
+        "a line holding `claude` (lower case) and one of the three flags, skipping a line that says "
+        "never, don't, do not, avoid or without, so a launch whose prompt says \"without\" is skipped "
+        "too; a launch in another file (`docs/setup.md`, a script) is not read. "
+        "`disableBypassPermissionsMode` set to `disable` in either file stands the finding down; one "
+        "in managed or user settings is not seen. One finding per project, on the first settings "
+        "file with an `ask` list."
+    ),
+)
+
 
 _r(
     "AAK-AGENT-SUBAGENT-TOOLS-001",

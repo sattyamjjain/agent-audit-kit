@@ -434,6 +434,16 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
                                   "import sys\n" + "x = 1\n" * 20_000 + "sys.exit(2)\n"), 1_000, False),
     "gates-swallowed-commands": (agent_gates.scan, lambda k: _hook_handlers(
         [f"python3 .claude/hooks/g.py {i} || true" for i in range(k)]), 1_000, False),
+    # AAK-AGENT-TRUST-012, before it was released: each line of an instruction or command file is
+    # read once, however many launches, names or flags it holds, and the files once each.
+    "gates-launch-lines": (agent_gates.scan, lambda k: {
+        "CLAUDE.md": "claude --dangerously-skip-permissions -p go\n" * k}, 2_000, False),
+    "gates-launch-one-line": (agent_gates.scan, lambda k: {
+        "AGENTS.md": "claude --permission-mode " * k + "bypassPermissions\n"}, 3_000, False),
+    "gates-launch-warning-lines": (agent_gates.scan, lambda k: {
+        "CLAUDE.md": "never claude --dangerously-skip-permissions\n" * k}, 2_000, False),
+    "gates-launch-commands": (agent_gates.scan, lambda k: {
+        f".claude/commands/c{i}.md": "claude --dangerously-skip-permissions\n" for i in range(k)}, 50, True),
     "gates-shell-traps": (agent_gates.scan, lambda k: _hook_script("g.sh", "exit 2\nset -e\n" + "trap on_error ERR\nexit 0\n" * k), 3_000, False),
     "gates-node-tokens": (agent_gates.scan, lambda k: _hook_script("g.mjs", "process.exit(2);\n" + "try { x(); } catch { y(); }\n" * k), 1_500, False),
     "gates-node-usage-exits": (agent_gates.scan, lambda k: _hook_script("g.mjs", "process.exit(2);\n" + "// usage\nprocess.exit(1);\n" * k), 1_500, False),
