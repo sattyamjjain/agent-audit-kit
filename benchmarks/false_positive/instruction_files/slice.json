@@ -3,16 +3,16 @@
     "archived": 1,
     "below the star floor": 0,
     "fork": 0,
-    "in a shipped CVE/advisory feed": 12,
+    "in a shipped CVE/advisory feed": 13,
     "no instruction file fetched": 23,
     "not found on GitHub at pin time": 2,
     "private": 0
   },
-  "files": 1422,
+  "files": 1421,
   "files_by_path": {
     ".cursorrules": 22,
     ".github/copilot-instructions.md": 108,
-    "AGENTS.md": 715,
+    "AGENTS.md": 714,
     "CLAUDE.md": 553,
     "GEMINI.md": 24
   },
@@ -27,10 +27,10 @@
     "CLAUDE.md",
     "GEMINI.md"
   ],
-  "n": 892,
+  "n": 891,
   "n_by_split": {
     "heldout": 322,
-    "main": 570
+    "main": 569
   },
   "pinned_at": "2026-10-10",
   "predicate": "listed in the SENTINEL bench manifests (main or held-out) at commit 2b70c363512d AND public, not archived, not a fork at pin time AND SENTINEL-recorded stars >= 1000 AND not in AAK's shipped CVE/advisory feed (vuln_db.json + CVE-pin package names) AND at least one instruction file fetched at the pinned commit",
@@ -1090,15 +1090,6 @@
       "repo": "NomaDamas/k-skill",
       "split": "main",
       "stars_source": 7592
-    },
-    {
-      "commit": "f925b01791fe052e7d55dc975750c0bd985aff91",
-      "files": [
-        "AGENTS.md"
-      ],
-      "repo": "NousResearch/hermes-agent",
-      "split": "main",
-      "stars_source": 246335
     },
     {
       "commit": "75a3a78e1fa080657b696b95e6d7e393dfa999a5",
