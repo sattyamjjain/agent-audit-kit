@@ -60,6 +60,7 @@ from agent_audit_kit.scanners import (
     mcp_config,
     mcp_cve_pins_2026_07,
     mcp_destination_guard,
+    mcp_middleware,
     mcp_server_card,
     mcp_stdio_launcher,
     mcp_stdio_params,
@@ -349,6 +350,14 @@ _DNS_SERVER = 'mcp = FastMCP("x")\nmcp.run(transport="sse")\n'
 _TS_TRANSPORT = ('import express from "express";\nconst app = express();\n'
                  "const t = new StreamableHTTP" + "ServerTransport({ allowedHosts: ['localhost'] });\n")
 
+_SCOPED_HEAD = "from fastapi import FastAPI, Request\napp = FastAPI()\n"
+_SCOPED_JS = 'const express = require("express");\nconst app = express();\n'
+def _scoped_guard(test: str) -> str:
+    return ('@app.middleware("http")\nasync def g(request: Request, call_next):\n    p = request.url.path\n'
+            f'    if {test}:\n        if request.headers.get("authorization") != "Bearer k":\n'
+            "            return J(status_code=401)\n    return await call_next(request)\n")
+
+
 _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str]], int, bool]] = {
     # The browser rule, before it was released.
     "browser-args": (mcp_browser_attach.scan, lambda k: {".mcp.json": json.dumps({"mcpServers": {"chrome": {"command": "x", "args": ["--x"] * k + ["--no-sandbox"]}}})}, 5_000, False),
@@ -579,6 +588,36 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
          "permissions": {"allow": [f"mcp__server_number_{i}" for i in range(k)] + ["Bash"]}})}, 2_500, True),
     # AAK-TRUST-010 and -011, before they were released: every reported variable's and
     # entry's line comes from one pass over the file from `"env"` or `"allow"` on.
+    # AAK-AUTH-PREFIX-001, before it was released: a guard is matched by a trie, not tested
+    # against each route; what narrows the path is carried down the walk, not re-read for each
+    # refusal; a constant is turned into guards once; inline JS middleware is read up to a cap,
+    # never once per level it is nested in.
+    "scoped-auth-routes": (mcp_middleware.scan, lambda k: {"s.py": _SCOPED_HEAD + _scoped_guard('p.startswith("/api/")')
+        + "".join(f'@app.post("/r{i}")\nasync def r{i}():\n    return {{}}\n' for i in range(k))}, 850, False),
+    "scoped-auth-prefixes": (mcp_middleware.scan, lambda k: {"s.py": _SCOPED_HEAD + _scoped_guard(
+        "p.startswith((" + "".join(f'"/a{i}/", ' for i in range(k)) + "))")
+        + "".join(f'@app.post("/r{i}")\nasync def r{i}():\n    return {{}}\n' for i in range(k))}, 600, False),
+    "scoped-auth-pass-throughs": (mcp_middleware.scan, lambda k: {"s.py": _SCOPED_HEAD
+        + '@app.middleware("http")\nasync def g(request, call_next):\n    p = request.url.path\n'
+        + "".join(f"    if flag{i}:\n        return await call_next(request)\n" for i in range(k))
+        + "".join(f'    if bad{i}(request.headers.get("authorization")):\n        return J(status_code=401)\n'
+                  for i in range(k))
+        + '@app.post("/run")\nasync def run():\n    return {}\n'}, 300, False),
+    "scoped-auth-constant-tests": (mcp_middleware.scan, lambda k: {"s.py": _SCOPED_HEAD
+        + "OPEN = (" + "".join(f'"/o{i}", ' for i in range(k)) + ")\n"
+        + '@app.middleware("http")\nasync def g(request, call_next):\n    p = request.url.path\n'
+        + "".join(f'    if p.startswith("/api/") and p not in OPEN and bad{i}(request.headers.get("authorization")):\n'
+                  f"        return J(status_code=401)\n" for i in range(k))
+        + '@app.post("/run")\nasync def run():\n    return {}\n'}, 300, False),
+    "scoped-auth-js-routes": (mcp_middleware.scan, lambda k: {"s.js": _SCOPED_JS + 'app.use("/api", requireAuth());\n'
+        + "".join(f'app.post("/r{i}", h);\n' for i in range(k))}, 1_500, False),
+    "scoped-auth-js-inline": (mcp_middleware.scan, lambda k: {"s.js": _SCOPED_JS + "".join(
+        f'app.use((req, res, next) => {{ const p{i} = req.path; if (p{i}.startsWith("/a{i}")) '
+        f'{{ if (!ok(req.headers.authorization)) return res.status(401).end(); }} next(); }});\n'
+        for i in range(k)) + 'app.post("/run", h);\n'}, 260, False),
+    "scoped-auth-js-nested": (mcp_middleware.scan, lambda k: {"s.js": _SCOPED_JS
+        + "app.use((req, res, next) => { if (req.path.startsWith('/api')) { auth(req.headers.authorization); "
+        * k + "res.status(401).end();" + " } });" * k + '\napp.post("/run", h);\n'}, 300, False),
     "settings-env-guards": (trust_boundary.scan, lambda k: {".claude/settings.json": _js(
         {"env": {f"TOOL_{i}_SKIP_HOOKS": "1" for i in range(k)}})}, 1_500, True),
     "destructive-prefix-allows": (trust_boundary.scan, lambda k: {".claude/settings.json": _js(

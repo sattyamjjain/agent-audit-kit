@@ -592,6 +592,7 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-LOGINJ-001": ["LOG-06"],
     # ---- MCPwn / SDK hardening / CVE-response coverage -----------------
     "AAK-MCPWN-001": ["IAM-01"],
+    "AAK-AUTH-PREFIX-001": ["IAM-01"],
     "AAK-MCPFRAME-001": ["LOG-13"],
     "AAK-DORIS-001": ["AIS-07", "DSP-07"],
     "AAK-ANTHROPIC-SDK-001": ["AIS-07", "STA-08"],
@@ -10030,7 +10031,89 @@ _r(
         "binds every interface, is not treated as exposed. In compose, Dockerfile and "
         "JSON or YAML launch files, any `api_key`, `bearer`, `Authorization` or "
         "`--token` text counts as inbound authentication, including the server's own "
-        "outbound `OPENAI_API_KEY`."
+        "outbound `OPENAI_API_KEY`. In server source an auth marker no longer clears the file when "
+        "it sits in a middleware that checks credentials only under a path prefix and an MCP route "
+        "is registered outside it (AAK-AUTH-PREFIX-001 reads that middleware)."
+    ),
+)
+
+# ---------------------------------------------------------------------------
+# AAK-AUTH-PREFIX-001 (2026-12-02): auth middleware that checks only a path prefix.
+# aiui before 0.3.155 (CVE-2026-140348) returned 401 only under /api/ while
+# /agents, /sessions, /teams and /run were registered outside it.
+# ---------------------------------------------------------------------------
+
+_r(
+    "AAK-AUTH-PREFIX-001",
+    "Auth middleware guards only a path prefix; routes outside it are open",
+    "An HTTP server's auth middleware refuses a request without a credential only when its path "
+    "starts with a prefix such as `/api/`, and the same file registers routes outside that "
+    "prefix, so those routes answer anyone who can reach the listener. A check that asks only "
+    "whether the file has auth sees the middleware and passes the whole server. aiui before "
+    "0.3.155 (CVE-2026-140348, CVSS 4.0 9.3) had an `AuthEnforcementMiddleware` that tested "
+    "`path.startswith(\"/api/\")`, while `/agents`, `/sessions`, `/teams` and `/run` were "
+    "registered outside `/api`, so they answered unauthenticated callers. 0.3.155 inverted the "
+    "test: every request needs a key except a short list of public paths. CWE-306 (Missing "
+    "Authentication for Critical Function). CRITICAL when an open route's path or handler names "
+    "an action (run, exec, invoke, agents, sessions, teams, tools, mcp, chat, upload, admin, "
+    "config) or the file binds every interface or takes its host from the environment or the "
+    "command line, HIGH otherwise. AAK-MCP-HTTP-NOAUTH-SERVER-001 no longer takes such a "
+    "middleware's auth marker as covering an MCP route it leaves out.",
+    Severity.CRITICAL,
+    Category.MCP_CONFIG,
+    "Invert the test: require a credential on every request and exempt a short, literal list of "
+    "public paths (health checks, static files, login), as aiui 0.3.155 does, so a route added "
+    "later is protected by default. In Express, `app.use(requireAuth)` before every route rather "
+    "than `app.use(\"/api\", requireAuth)`; in Starlette or FastAPI, test "
+    "`path not in PUBLIC_PATHS` rather than `path.startswith(\"/api/\")`.",
+    sarif_name="RouteScopedAuthMiddleware",
+    cve_references=["CVE-2026-140348"],
+    owasp_mcp_references=["MCP07:2025"],
+    owasp_agentic_references=["ASI03"],
+    adversa_references=["ADV-AUTH-01"],
+    limitations=(
+        "Reads .py, .ts, .tsx, .js and .mjs files up to 512 KB outside test files and test "
+        "directories, one file at a time: a middleware applied in one file to routes registered in "
+        "another is not seen. In Python a middleware is a function under `@X.middleware(\"http\")` "
+        "or Flask's `before_request`, a `BaseHTTPMiddleware` subclass's `dispatch`, or a class whose "
+        "`__call__` takes scope, receive and send and is passed to `add_middleware` or "
+        "`Middleware(...)` or called on an app; a `dispatch` or `__call__` that hands the request "
+        "to a helper method counts the helper's refusals where it is called. It refuses where it "
+        "returns or raises a 401 or 403, `HTTP_401_UNAUTHORIZED` or `HTTP_403_FORBIDDEN`, or "
+        "raises `Unauthorized`, `Forbidden`, `PermissionDenied`, `PermissionError`, "
+        "`NotAuthenticated`, `AuthenticationFailed`, `HTTPForbidden` or `HTTPUnauthorized`, and it "
+        "counts only when its text reads a credential (authorization, basic_auth, api_key or "
+        "api-key, apikey, bearer, token or auth as a word, or an auth marker AAK-MCPWN-001 or "
+        "AAK-MCP-HTTP-NOAUTH-SERVER-001 reads). A refusal is scoped when it sits under a test of "
+        "the request path (`request.url.path`, `request.path`, `scope[\"path\"]`, "
+        "`scope.get(\"path\")` or a local assigned from one) by `startswith` with a literal, a "
+        "tuple of literals or a constant naming them, `re.match` or `re.search` with a `^` "
+        "pattern's literal head, `in` a literal or constant collection, a literal `in` the path, "
+        "or `==` a literal, read through `not`, `and`, `or` and an earlier `if` that returns or "
+        "raises without refusing; a path test through a helper function (`if is_api(path):`) is not "
+        "read, and the refusal is then taken to cover every path. One refusal on every path clears "
+        "the file. In TS/JS, `X.use(\"/p\", auth)` mounts auth over `/p` as Express does (a "
+        "trailing `/*` or `/` dropped) when an argument's name speaks of auth, token, bearer, jwt, "
+        "credential, or api and key, or its first 200 characters read a credential; `X.use(auth)` "
+        "with no path covers everything; an inline `(req, res, next) => {...}` or `function` "
+        "middleware is read for a 401 or 403 under `if (...)` conditions of at most 600 characters "
+        "on `req.path`, `req.url`, `req.originalUrl`, `.pathname` or a `const` assigned from one, "
+        "by `startsWith`, `includes`, `===`, `!==` or a `/^.../.test(...)`. Middleware order is not "
+        "read, so a route registered before a global `app.use(auth)`, which Express serves "
+        "without it, is not reported, and Fastify hooks and Hono's `on()` are not read. A route is "
+        "a literal path given to a FastAPI, Starlette or Flask decorator or `add_api_route`, "
+        "`add_route`, `add_websocket_route`, `add_url_rule` or `mount`, a Starlette `Route`, "
+        "`WebSocketRoute`, `Mount` or `Host` (with a `Mount`'s `routes=` read under its path), a "
+        "FastMCP `custom_route`, or an Express-style `get`, `post`, `put`, `patch`, `delete` or "
+        "`all` on an app; a route on an `APIRouter`, `Blueprint` or Express `Router` counts only "
+        "when the file includes or mounts it, under the prefix it gives. A route is left out when "
+        "the middleware's tests name it, when its first segment is public (`/`, health, healthz, "
+        "livez, readyz, ping, static, assets, public, docs, redoc, openapi.json, swagger, "
+        ".well-known, login, logout, signin, signup, register, callback, oauth, favicon.ico, "
+        "robots.txt) or a parameter or wildcard, or when its registration or handler reads a "
+        "credential as above; what that check does is not read. CRITICAL on an action word in "
+        "an open route's path or handler, or a `\"0.0.0.0\"` or `\"::\"` literal or host from "
+        "the environment or an `--host` option in the file; HIGH otherwise."
     ),
 )
 
