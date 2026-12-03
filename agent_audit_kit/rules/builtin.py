@@ -613,6 +613,7 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-MCPWN-001": ["IAM-01"],
     "AAK-AUTH-PREFIX-001": ["IAM-01"],
     "AAK-MCP-GATEWAY-DEPLOY-001": ["IVS-04", "IAM-01", "STA-08"],
+    "AAK-MCP-HEADER-CLASS-001": ["AIS-07", "IAM-01"],
     "AAK-MCPFRAME-001": ["LOG-13"],
     "AAK-DORIS-001": ["AIS-07", "DSP-07"],
     "AAK-ANTHROPIC-SDK-001": ["AIS-07", "STA-08"],
@@ -10335,6 +10336,59 @@ _r(
         "credential as above; what that check does is not read. CRITICAL on an action word in "
         "an open route's path or handler, or a `\"0.0.0.0\"` or `\"::\"` literal or host from "
         "the environment or an `--host` option in the file; HIGH otherwise."
+    ),
+)
+
+
+# ---------------------------------------------------------------------------
+# AAK-MCP-HEADER-CLASS-001 (2026-12-03): a request header picks the class a server
+# imports and runs. joinly before 0.5.4 (CVE-2026-142487) imported the dotted path a
+# `joinly-settings` header named.
+# ---------------------------------------------------------------------------
+
+_r(
+    "AAK-MCP-HEADER-CLASS-001",
+    "A request header chooses the class a server imports and runs",
+    "Python server code reads a request header and, in the same file, uses a value built from it "
+    "as a module or class name: it reaches `importlib.import_module`, `__import__`, "
+    "`pydoc.locate` or `getattr` on a module, and the class or function that comes back is called "
+    "or instantiated. A caller who reaches the server names `subprocess.Popen` or `os.system` with "
+    "arguments of its choosing: unauthenticated code execution. joinly before 0.5.4 "
+    "(CVE-2026-142487, CVSS 4.0 9.3, CWE-470) read a `joinly-settings` header, validated it into "
+    "its settings, and passed the provider names in it to a resolver that split a dotted path, "
+    "imported the module and built the class with the header's arguments; 0.5.4 refuses dotted "
+    "paths. CWE-470 (Use of Externally-Controlled Input to Select Classes or Code).",
+    Severity.CRITICAL,
+    Category.TAINT_ANALYSIS,
+    "Never import or look up a class by a name a request supplies. Map the names a caller may use "
+    "to the classes the server ships, in a literal dict (`PROVIDERS = {\"whisper\": WhisperSTT}`), "
+    "and refuse any other name before anything is imported; or build the module name from a fixed "
+    "package (`f\"myapp.providers.{name}\"`) after checking the name is one word. Keep per-request "
+    "settings that name code out of headers altogether.",
+    sarif_name="HeaderSelectedClassLoad",
+    cve_references=["CVE-2026-142487"],
+    owasp_mcp_references=["MCP05:2025"],
+    owasp_agentic_references=["ASI05"],
+    adversa_references=["ADV-INJECT-07"],
+    limitations=(
+        "Reads `.py` files that mention `headers` and one of `import_module`, `__import__`, "
+        "`locate`, `find_spec` or `getattr`, outside test files and test directories, one file at a "
+        "time: a header read in one module and resolved in another (joinly's own `server.py` and "
+        "`container.py`) is not followed, and the joinly version pin reports joinly. A header value "
+        "is `.headers` on `request`, `req`, `conn`, `connection`, `websocket`, `ws` or "
+        "`self.request`, on a call whose name speaks of a request, or `scope[\"headers\"]`; it is "
+        "carried by assignment and unpacking, any expression built from it, `for` and `with` "
+        "targets, and functions defined in the same file (their return values and their "
+        "arguments), each read once per pattern of carried arguments up to 16 patterns and six "
+        "calls deep; a loop body is read once, and values kept in object attributes, globals "
+        "assigned inside functions, containers filled by method calls, comprehensions and lambdas "
+        "are not followed. A name resolves at `import_module`, `__import__`, `locate` or "
+        "`find_spec` given one, and at `getattr` given one on a module the file imports or "
+        "resolved; the rule fires where a resolved value is called. It stands down on a membership "
+        "test against a literal collection, or a module-level name bound to one, that refuses "
+        "before the import or guards it, on a lookup in a literal dict, and on a module name with a "
+        "literal package prefix; a check made through a helper function, a regex or a `startswith` "
+        "is not read as one. One finding per file, on the first call."
     ),
 )
 

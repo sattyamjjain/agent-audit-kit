@@ -61,6 +61,7 @@ from agent_audit_kit.scanners import (
     mcp_cve_pins_2026_07,
     mcp_destination_guard,
     mcp_gateway_deploy,
+    mcp_header_class,
     mcp_middleware,
     mcp_server_card,
     mcp_stdio_launcher,
@@ -702,6 +703,16 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "gateway-json-servers": (mcp_gateway_deploy.scan, lambda k: {".mcp.json": _js({"mcpServers": {
         f"s{i}": {"command": "docker", "args": ["run", "-i", "-v", "/var/run/docker.sock:/var/run/docker.sock",
                                                 f"mcp/t{i}"]} for i in range(k)}})}, 400, True),
+    "header-class-ifs": (mcp_header_class.scan, lambda k: {"s.py": "import importlib\nasync def h(req):\n"
+        + "".join(f"    a{i} = req.headers['h']\n    if c:\n        pass\n" for i in range(k))
+        + "    return importlib.import_module(a0).X()\n"}, 900, False),
+    "header-class-call-sites": (mcp_header_class.scan, lambda k: {"s.py": "import importlib\n"
+        "def load(spec):\n    return importlib.import_module(spec)\n" + "".join(
+        f"async def h{i}(req):\n    return load(req.headers['x'])()\n" for i in range(k))}, 800, False),
+    "header-class-chain": (mcp_header_class.scan, lambda k: {"s.py": "import importlib\n"
+        "def f0(x):\n    return importlib.import_module(x)\n" + "".join(
+        f"def f{i}(x):\n    return f{i - 1}(x)\n" for i in range(1, k))
+        + f"async def h(req):\n    return f{k - 1}(req.headers['x'])()\n"}, 1_000, False),
     "settings-env-guards": (trust_boundary.scan, lambda k: {".claude/settings.json": _js(
         {"env": {f"TOOL_{i}_SKIP_HOOKS": "1" for i in range(k)}})}, 1_500, True),
     # AAK-TRUST-010's named hook switches, before they were released: GIT_CONFIG_PARAMETERS is
