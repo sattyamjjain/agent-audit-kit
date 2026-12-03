@@ -10422,7 +10422,10 @@ _r(
     "authorization gate and turned a server's config values into `docker -v` bind mounts with no "
     "host-path allowlist, so a caller mounted the Docker socket and ran as root on the host "
     "(CVE-2026-76099, 9.0); and image signatures, `file://` server references, per-server tool "
-    "names and an SSRF were fixed with them (CVE-2026-76094, -76095, -76097, -76093). Docker's own "
+    "names and an SSRF were fixed with them (CVE-2026-76094, -76095, -76097, -76093). Two older "
+    "records sit inside the same range: an image label that set `docker run` volumes and user from "
+    "0.21.0 below 0.42.2 (CVE-2026-55887) and DNS rebinding of the SSE and streaming transports below "
+    "0.28.0 (CVE-2025-64443). Docker's own "
     "compose example runs the gateway untagged with 8811 published on every interface. Four shapes "
     "are reported, each on its own line: the gateway below 0.43.1 by its image tag (CRITICAL), or "
     "with no version a file states (untagged, `latest`, a digest, a variable tag, the CLI plugin: "
@@ -10443,7 +10446,7 @@ _r(
     sarif_name="McpGatewayDeployment",
     cve_references=[
         "CVE-2026-76092", "CVE-2026-76099", "CVE-2026-76094", "CVE-2026-76095", "CVE-2026-76097",
-        "CVE-2026-76093",
+        "CVE-2026-76093", "CVE-2026-55887", "CVE-2025-64443",
     ],
     owasp_mcp_references=["MCP07:2025", "MCP04:2025"],
     owasp_agentic_references=["ASI03", "ASI05"],
@@ -10460,8 +10463,9 @@ _r(
         "charts, Kubernetes manifests, Terraform, `docker compose` overrides merged across files "
         "and `docker run` options it does not know (an unknown option followed by a value can be "
         "read as the image) are not read. The gateway is `docker/mcp-gateway` with any registry "
-        "in front; its version is the tag (`vX.Y.Z`, `X.Y.Z`, `dind-vX.Y.Z`); a two-part tag "
-        "floats over its line and counts as unknown on the 0.43 line. A port is published beyond "
+        "in front; its version is the tag (`vX.Y.Z`, `X.Y.Z`, `dind-vX.Y.Z`; Docker Hub's `v1` is a "
+        "July 2025 build and counts as below the fix, while `v2`, `dind` and `latest` move and count as "
+        "unknown); a two-part tag floats over its line and counts as unknown on the 0.43 line. A port is published beyond "
         "loopback when its host address is empty or is not `127.*`, `::1` or `localhost` (a "
         "variable host counts as loopback when its default is one); `expose:` publishes nothing "
         "and is not read. The CLI listens on every interface unless `--host` is loopback, from "

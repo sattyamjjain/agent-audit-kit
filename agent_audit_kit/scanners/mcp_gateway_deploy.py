@@ -76,7 +76,20 @@ from .container_image_pins import _kind
 
 RULE_ID = "AAK-MCP-GATEWAY-DEPLOY-001"
 _FIXED = (0, 43, 1)
-_CVES = "CVE-2026-76092, CVE-2026-76099, CVE-2026-76094, CVE-2026-76095, CVE-2026-76097, CVE-2026-76093"
+# Each record's range, as the GitHub CNA records give them (read 2026-12-03).
+_RECORDS: tuple[tuple[str, tuple[int, int, int] | None, tuple[int, int, int]], ...] = (
+    ("CVE-2026-76092", (0, 25, 0), (0, 43, 1)),
+    ("CVE-2026-76099", (0, 9, 3), (0, 43, 1)),
+    ("CVE-2026-76094", (0, 4, 1), (0, 43, 1)),
+    ("CVE-2026-76095", (0, 35, 0), (0, 43, 1)),
+    ("CVE-2026-76097", (0, 25, 0), (0, 43, 1)),
+    ("CVE-2026-76093", (0, 13, 0), (0, 43, 1)),
+    ("CVE-2026-55887", (0, 21, 0), (0, 42, 2)),
+    ("CVE-2025-64443", None, (0, 28, 0)),
+)
+_CVES = ", ".join(cve for cve, _, _ in _RECORDS)
+# Docker Hub tags that name no version: `v1` is a July 2025 build that predates every fix.
+_OLD_TAGS = frozenset({"v1"})
 _MAX_FILE_BYTES = 2_000_000
 _COMMAND_LONGEST = 4_000
 
@@ -146,6 +159,8 @@ def _below_fix(tag: str | None) -> bool | None:
     only when the whole line is, and unknown on the line the fix is in."""
     if not tag:
         return None
+    if tag.lower() in _OLD_TAGS:
+        return True
     m = _TAG_VERSION_RE.fullmatch(tag)
     if m is None:
         return None
@@ -515,8 +530,8 @@ def _version_finding(rel: str, launch: _Launch) -> list[Finding]:
     if below:
         return [make_finding(
             RULE_ID, rel,
-            f"`{launch.image}` is below 0.43.1, which fixes {_CVES}: in container mode the HTTP endpoints "
-            "had no bearer auth, and a caller could add a server whose config mounts the host",
+            f"`{launch.image}` is below 0.43.1 ({_records_for(launch.tag)}): in container mode the HTTP "
+            "endpoints had no bearer auth, and a caller could add a server whose config mounts the host",
             launch.line,
         )]
     if launch.where == "cli":
@@ -533,6 +548,16 @@ def _version_finding(rel: str, launch: _Launch) -> list[Finding]:
         launch.line,
     )
     return [replace(finding, severity=Severity.MEDIUM)]
+
+
+def _records_for(tag: str | None) -> str:
+    """The records whose range holds the tag's release (a two-part tag read as its `.0`)."""
+    m = _TAG_VERSION_RE.fullmatch(tag or "")
+    if m is None:
+        return _CVES
+    version = (int(m.group(1)), int(m.group(2)), int(m.group(3) or 0))
+    held = [cve for cve, start, fix in _RECORDS if (start is None or version >= start) and version < fix]
+    return ", ".join(held) or _CVES
 
 
 def _exposure_finding(rel: str, launch: _Launch) -> list[Finding]:

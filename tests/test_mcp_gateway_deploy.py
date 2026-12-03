@@ -57,13 +57,13 @@ def _compose(image: str, ports: str = "", command: str = "", volumes: str = "", 
 # ---- the registry -----------------------------------------------------------------------
 
 
-def test_the_rule_is_critical_mcp_config_naming_the_six_cves() -> None:
+def test_the_rule_is_critical_mcp_config_naming_the_eight_records() -> None:
     rule = RULES[RULE]
     assert rule.severity is Severity.CRITICAL
     assert rule.category.value == RULES["AAK-MCP-HTTP-NOAUTH-SERVER-001"].category.value
     assert rule.cve_references == [
         "CVE-2026-76092", "CVE-2026-76099", "CVE-2026-76094", "CVE-2026-76095", "CVE-2026-76097",
-        "CVE-2026-76093",
+        "CVE-2026-76093", "CVE-2026-55887", "CVE-2025-64443",
     ]
     assert "0.43.1" in rule.title and rule.limitations
 
@@ -116,11 +116,28 @@ def test_the_fixed_release_on_loopback_and_a_non_mcp_socket_are_silent(case: str
     (f"{GATEWAY}:v0.43.1", None),
     (f"{GATEWAY}:dind-v0.44.3", None),
     (f"{GATEWAY}:v1.0.0", None),
+    (f"{GATEWAY}:v1", Severity.CRITICAL),
+    (f"{GATEWAY}:v2", Severity.MEDIUM),
+    (f"{GATEWAY}:dind", Severity.MEDIUM),
 ])
+
+
 def test_the_version_is_read_from_the_tag(tmp_path: Path, image: str, severity: Severity | None) -> None:
     _write(tmp_path, {"compose.yaml": _compose(image)})
     found = _found(tmp_path)
     assert [sev for sev, _, _ in found] == ([severity] if severity else []), image
+
+
+@pytest.mark.parametrize(("tag", "named", "unnamed"), [
+    ("v0.40.0", ["CVE-2026-76092", "CVE-2026-76099", "CVE-2026-55887"], ["CVE-2025-64443"]),
+    ("v0.24.0", ["CVE-2025-64443", "CVE-2026-76099", "CVE-2026-55887"], ["CVE-2026-76092", "CVE-2026-76095"]),
+    ("v0.42.2", ["CVE-2026-76092"], ["CVE-2026-55887", "CVE-2025-64443"]),
+])
+def test_the_evidence_names_the_records_that_hold_the_tag(tmp_path: Path, tag: str, named: list[str],
+                                                         unnamed: list[str]) -> None:
+    _write(tmp_path, {"compose.yaml": _compose(f"{GATEWAY}:{tag}")})
+    (found,) = _found(tmp_path)
+    assert all(cve in found[2] for cve in named) and not any(cve in found[2] for cve in unnamed), found[2]
 
 
 def test_a_dockerfile_from_the_gateway_is_read(tmp_path: Path) -> None:
