@@ -194,12 +194,16 @@ def test_the_cli_on_loopback_is_not_exposed(tmp_path: Path) -> None:
     {"run.sh": f"docker run -i --rm -v {SOCKET}:{SOCKET} mcp/docker\n"},
     {".mcp.json": '{"mcpServers": {"docker": {"command": "docker", "args": '
                   f'["run", "-i", "--rm", "-v", "{SOCKET}:{SOCKET}", "mcp/docker"]}}}}}}\n'},
+    # the State of MCP corpus shape: a shell line in `sh -c`, the image named for the server
+    {".mcp.json": '{"mcpServers": {"indexer": {"command": "sh", "args": ["-c", '
+                  f'"docker run --rm -i -v {SOCKET}:{SOCKET} -e LOG_LEVEL=INFO acme-mcp-server python -m src.server"]}}}}}}\n'},
 ])
 def test_the_socket_in_any_mcp_container_is_critical(tmp_path: Path, files: dict[str, str]) -> None:
     _write(tmp_path, files)
     found = _found(tmp_path)
     assert [sev for sev, _, _ in found] == [Severity.CRITICAL], files
-    assert "root on the host" in found[0][2]
+    assert "reaches an MCP server container" in found[0][2] and "root on the host" in found[0][2]
+    assert "add a server" not in found[0][2] and "CVE-2026-76099" not in found[0][2]
 
 
 def test_a_socket_in_a_non_mcp_container_or_a_dev_container_is_silent(tmp_path: Path) -> None:

@@ -513,13 +513,13 @@ def _findings(rel: str, launch: _Launch) -> list[Finding]:
             )
             out.append(replace(finding, severity=Severity.MEDIUM))
     for source, line in launch.sockets:
-        what = "the Docker gateway" if launch.gateway else "an MCP container"
-        out.append(make_finding(
-            RULE_ID, rel,
-            f"`{source}` reaches {what}: a caller who can add a server or change its config mounts the host, "
-            "root on the host (CVE-2026-76099 shape)",
-            line,
-        ))
+        if launch.gateway:
+            why = ("reaches the Docker gateway: a caller who can add a server or change its config mounts "
+                   "the host, root on the host (CVE-2026-76099 shape)")
+        else:
+            why = ("reaches an MCP server container: the server's code, and any tool call that steers it, "
+                   "drives the host's Docker daemon, root on the host")
+        out.append(make_finding(RULE_ID, rel, f"`{source}` {why}", line))
     return out
 
 

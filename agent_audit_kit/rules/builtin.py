@@ -10441,7 +10441,8 @@ _r(
     "names). Publish its port on loopback only (`127.0.0.1:8811:8811`), or put it behind a proxy "
     "that authenticates, and never pass `--allow-unauthenticated` on a listener others reach; for "
     "the CLI, pass `--host 127.0.0.1`. Do not mount `/var/run/docker.sock` into a gateway or an "
-    "MCP server: a caller who can add a server or change its config then owns the host. If the "
+    "MCP server: whoever adds a server to the gateway, or steers a tool call in the server, then "
+    "owns the host. If the "
     "gateway must start containers, give it a rootless or socket-proxied Docker that allows only "
     "what it needs. Leave `--verify-signatures` on.",
     sarif_name="McpGatewayDeployment",
