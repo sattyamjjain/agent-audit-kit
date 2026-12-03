@@ -1,6 +1,6 @@
 {
   "_comment": "count = scanner modules the engine registers and runs. unregistered_shims are back-compat re-exports kept so old import paths resolve; they run no detection of their own. count + len(unregistered_shims) == non-private *.py files in agent_audit_kit/scanners/, asserted by scripts/check_counts.py.",
-  "count": 121,
+  "count": 123,
   "scanners": [
     {
       "module": "a2a_protocol",
@@ -217,6 +217,14 @@
     {
       "module": "mcp_fhi",
       "name": "MCP function-hijacking adversarial tool descriptions (arXiv 2604.20994)"
+    },
+    {
+      "module": "mcp_gateway_deploy",
+      "name": "MCP gateway deployments: Docker MCP Gateway release, open port, Docker socket (CVE-2026-76092/76099)"
+    },
+    {
+      "module": "mcp_header_class",
+      "name": "Request header chooses the class a server imports and runs (CVE-2026-142487)"
     },
     {
       "module": "mcp_http_noauth_server",

@@ -8,11 +8,11 @@ with score-calibration detail in
 time, reply to comments.
 
 **Canonical numbers (from `results.json`, report version 1.3 — do not round):**
-2,303 distinct configs · 51.5% (1,185) with a critical finding · median grade B
+2,303 distinct configs · 51.5% (1,186) with a critical finding · median grade B
 (top 10% A) · top misconfig = remote server with **no authentication**
 (`AAK-MCP-001`, critical, 50.6%) · 50.6% (1,166) no-auth remote · 19.5% (450)
 `npx`/`uvx` fetch-and-execute · 12.9% (296) launch a package with no pinned
-version · 69.3% (1,595) trip OWASP MCP07 (insufficient authentication &
+version · 69.4% (1,598) trip OWASP MCP07 (insufficient authentication &
 authorization). Static, offline, deterministic.
 
 Report link: `https://github.com/sattyamjjain/agent-audit-kit/blob/main/research/state-of-mcp-2026/REPORT.md`
@@ -74,7 +74,7 @@ aggregated the results.
 
 Headline: 50.6% (1,166 of 2,303) declare a remote server with no authentication
 (critical severity, the single most common finding); 51.5% carry at least one
-critical finding; median grade B. Mapped to the OWASP MCP Top 10, 69.3% trip
+critical finding; median grade B. Mapped to the OWASP MCP Top 10, 69.4% trip
 MCP07 (insufficient authentication & authorization). Other common issues: npx/uvx
 fetch-and-execute at launch (19.5%), a package launched with no pinned version
 (12.9%), secret inlined in the config env block (1.3%).
@@ -103,10 +103,10 @@ real-world data). Open a Discussion first, not a cold PR.
 Sharing real-world prevalence data that may be useful evidence for the MCP Top
 10. I statically scanned 2,303 distinct public MCP server configs (offline,
 deterministic; method + raw results committed and reproducible). Mapped to the
-current list: 69.3% of configs trip MCP07 (insufficient authentication &
+current list: 69.4% of configs trip MCP07 (insufficient authentication &
 authorization), and 50.6% declare a remote server with no authentication
 (critical, the single most common finding) — which corroborates Knostic's
-119-of-119 unauthenticated-tool-listing finding from the deployment side. 20.2%
+119-of-119 unauthenticated-tool-listing finding from the deployment side. 20.3%
 trip MCP04, the supply-chain risk (12.9% launch a package with no pinned
 version). Happy to contribute the dataset or a category-by-category breakdown.
 Report: <report link>

@@ -11,19 +11,19 @@
   "unparseable_removed": 1,
   "grade_distribution": {
     "A": 788,
-    "B": 1280,
-    "C": 95,
+    "B": 1279,
+    "C": 96,
     "D": 53,
     "F": 87
   },
-  "configs_with_critical": 1185,
+  "configs_with_critical": 1186,
   "configs_with_critical_pct": 51.5,
-  "configs_with_high": 110,
-  "configs_with_high_pct": 4.8,
+  "configs_with_high": 113,
+  "configs_with_high_pct": 4.9,
   "severity_totals": {
-    "critical": 1293,
-    "high": 208,
-    "medium": 4954,
+    "critical": 1294,
+    "high": 211,
+    "medium": 4957,
     "low": 650
   },
   "transport_distribution": {
@@ -102,20 +102,20 @@
   },
   "owasp_mcp_hit_rate": {
     "MCP07:2025": {
-      "configs": 1595,
-      "pct": 69.3
+      "configs": 1598,
+      "pct": 69.4
     },
     "MCP04:2025": {
-      "configs": 465,
-      "pct": 20.2
+      "configs": 467,
+      "pct": 20.3
     },
     "MCP01:2025": {
       "configs": 455,
       "pct": 19.8
     },
     "MCP05:2025": {
-      "configs": 213,
-      "pct": 9.2
+      "configs": 216,
+      "pct": 9.4
     },
     "MCP02:2025": {
       "configs": 20,
@@ -319,6 +319,14 @@
       "configs": 3,
       "pct": 0.1
     },
+    "AAK-MCP-GATEWAY-DEPLOY-001": {
+      "configs": 3,
+      "pct": 0.1
+    },
+    "AAK-MCP-GEMINIMCPTOOL-CVE-2026-142216-001": {
+      "configs": 3,
+      "pct": 0.1
+    },
     "AAK-MCP-K8S-CVE-2026-61459-001": {
       "configs": 2,
       "pct": 0.1
@@ -348,6 +356,10 @@
       "pct": 0.0
     },
     "AAK-MCP-CONFIG-MALFORMED-001": {
+      "configs": 1,
+      "pct": 0.0
+    },
+    "AAK-MCP-DBHUB-CVE-2026-142225-001": {
       "configs": 1,
       "pct": 0.0
     },
