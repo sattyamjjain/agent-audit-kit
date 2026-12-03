@@ -612,6 +612,7 @@ _AICM_TAGS: dict[str, list[str]] = {
     # ---- MCPwn / SDK hardening / CVE-response coverage -----------------
     "AAK-MCPWN-001": ["IAM-01"],
     "AAK-AUTH-PREFIX-001": ["IAM-01"],
+    "AAK-MCP-GATEWAY-DEPLOY-001": ["IVS-04", "IAM-01", "STA-08"],
     "AAK-MCPFRAME-001": ["LOG-13"],
     "AAK-DORIS-001": ["AIS-07", "DSP-07"],
     "AAK-ANTHROPIC-SDK-001": ["AIS-07", "STA-08"],
@@ -10334,6 +10335,74 @@ _r(
         "credential as above; what that check does is not read. CRITICAL on an action word in "
         "an open route's path or handler, or a `\"0.0.0.0\"` or `\"::\"` literal or host from "
         "the environment or an `--host` option in the file; HIGH otherwise."
+    ),
+)
+
+
+# ---------------------------------------------------------------------------
+# AAK-MCP-GATEWAY-DEPLOY-001 (2026-12-03): Docker's MCP Gateway deployed so its callers
+# get the host. Before 0.43.1 container mode installed no bearer auth (CVE-2026-76092)
+# and a caller could add a server whose config mounts the Docker socket (CVE-2026-76099).
+# ---------------------------------------------------------------------------
+
+_r(
+    "AAK-MCP-GATEWAY-DEPLOY-001",
+    "MCP gateway deployment: a release below 0.43.1, an open port, the Docker socket or unsigned images",
+    "A compose file, Dockerfile, script or MCP client config deploys Docker's MCP Gateway "
+    "(`docker/mcp-gateway`, or the `docker mcp gateway run` CLI plugin), or an MCP server "
+    "container, in a way that hands its callers the host. Before 0.43.1, in container mode the "
+    "gateway never installed its bearer-token middleware, so its HTTP endpoints answered anyone "
+    "who reached the port (CVE-2026-76092, CVSS 4.0 9.2); `mcp-add` and `mcp-config-set` had no "
+    "authorization gate and turned a server's config values into `docker -v` bind mounts with no "
+    "host-path allowlist, so a caller mounted the Docker socket and ran as root on the host "
+    "(CVE-2026-76099, 9.0); and image signatures, `file://` server references, per-server tool "
+    "names and an SSRF were fixed with them (CVE-2026-76094, -76095, -76097, -76093). Docker's own "
+    "compose example runs the gateway untagged with 8811 published on every interface. Four shapes "
+    "are reported, each on its own line: the gateway below 0.43.1 by its image tag (CRITICAL), or "
+    "with no version a file states (untagged, `latest`, a digest, a variable tag, the CLI plugin: "
+    "MEDIUM); the gateway on the SSE or streaming transport with its port published beyond "
+    "loopback, run on the host network, or, for the CLI, with no loopback `--host` (HIGH, CRITICAL "
+    "with `--allow-unauthenticated`); the Docker socket or a `tcp://` `DOCKER_HOST` reaching the "
+    "gateway or any container whose image, command or labels say MCP (CRITICAL); and "
+    "`--verify-signatures=false` (MEDIUM). CWE-306, CWE-862.",
+    Severity.CRITICAL,
+    Category.MCP_CONFIG,
+    "Run `docker/mcp-gateway` at v0.43.1 or later, pinned by tag (or by digest beside the tag it "
+    "names). Publish its port on loopback only (`127.0.0.1:8811:8811`), or put it behind a proxy "
+    "that authenticates, and never pass `--allow-unauthenticated` on a listener others reach; for "
+    "the CLI, pass `--host 127.0.0.1`. Do not mount `/var/run/docker.sock` into a gateway or an "
+    "MCP server: a caller who can add a server or change its config then owns the host. If the "
+    "gateway must start containers, give it a rootless or socket-proxied Docker that allows only "
+    "what it needs. Leave `--verify-signatures` on.",
+    sarif_name="McpGatewayDeployment",
+    cve_references=[
+        "CVE-2026-76092", "CVE-2026-76099", "CVE-2026-76094", "CVE-2026-76095", "CVE-2026-76097",
+        "CVE-2026-76093",
+    ],
+    owasp_mcp_references=["MCP07:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI03", "ASI05"],
+    adversa_references=["ADV-AUTH-01"],
+    limitations=(
+        "Reads compose files (a YAML file with a `services` key: each service's `image`, "
+        "`command`, `entrypoint`, `ports`, `network_mode`, `volumes`, `environment` and `labels`), "
+        "Dockerfiles whose `FROM` is the gateway image (its tag, and the `CMD` and `ENTRYPOINT` "
+        "after it), shell scripts (`.sh`, `.bash`, `.zsh`, `.mk`), Makefiles, justfiles, "
+        "`devcontainer.json` and MCP client JSON, each only when it names `mcp`; a file over 2 MB "
+        "is not read. A command is a `docker mcp gateway run` or a `docker run` / `podman run` "
+        "line (backslash continuations joined, `&&`, `||` and `;` split), an MCP client server's "
+        "`command` and `args`, or a JSON string holding one, read for 4,000 characters. Helm "
+        "charts, Kubernetes manifests, Terraform, `docker compose` overrides merged across files "
+        "and `docker run` options it does not know (an unknown option followed by a value can be "
+        "read as the image) are not read. The gateway is `docker/mcp-gateway` with any registry "
+        "in front; its version is the tag (`vX.Y.Z`, `X.Y.Z`, `dind-vX.Y.Z`); a two-part tag "
+        "floats over its line and counts as unknown on the 0.43 line. A port is published beyond "
+        "loopback when its host address is empty or is not `127.*`, `::1` or `localhost` (a "
+        "variable host counts as loopback when its default is one); `expose:` publishes nothing "
+        "and is not read. The CLI listens on every interface unless `--host` is loopback, from "
+        "0.43.1's source (`gatewayListenAddress`). A container says MCP when a word of its "
+        "image, command or a label is `mcp` or starts or ends with it, so a socket mounted into "
+        "a container named otherwise is not reported. Whether the gateway image itself sets "
+        "`DOCKER_MCP_IN_CONTAINER` is not read, nor whether a proxy in front authenticates."
     ),
 )
 

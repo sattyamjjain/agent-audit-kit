@@ -1,0 +1,4 @@
+services:
+  gateway:
+    image: docker/mcp-gateway:v0.40.0
+    command: ["--transport=stdio", "--servers=fetch"]

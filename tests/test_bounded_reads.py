@@ -263,6 +263,7 @@ _STAT_THEN_READ: tuple[tuple[str, str, int, dict[str, str]], ...] = (
     ("mcp_deprecated_features", "server.kt", 1_000_000, {}),
     ("mcp_env_placeholder_exfil", "server.py", 1_000_000, {}),
     ("mcp_http_noauth_server", "server.py", 1_000_000, {}),
+    ("mcp_gateway_deploy", "compose.yaml", 2_000_000, {}),
     ("mcp_middleware", "server.go", 512_000, {}),
     ("mcp_noauth_default", "server.py", 1_000_000, {}),
     ("mcp_routing_desync", "Server.java", 1_000_000, {}),

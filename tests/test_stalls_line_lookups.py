@@ -60,6 +60,7 @@ from agent_audit_kit.scanners import (
     mcp_config,
     mcp_cve_pins_2026_07,
     mcp_destination_guard,
+    mcp_gateway_deploy,
     mcp_middleware,
     mcp_server_card,
     mcp_stdio_launcher,
@@ -683,6 +684,24 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
         f'const L{i} = ["localhost"];\n'
         f'app.put("/r{i}", (req, res) => {{ if (!L{i}.includes(req.hostname)) return res.sendStatus(403); }});\n'
         for i in range(k))}, 340, False),
+    # AAK-MCP-GATEWAY-DEPLOY-001 and AAK-MCP-HEADER-CLASS-001, before they were released: a
+    # continuation joins without re-summing what it has, a JSON file's keys are found in one
+    # pass, an `if` copies only what its branches change, and a helper is read once per
+    # pattern of carried arguments, not once per call site.
+    "gateway-compose-services": (mcp_gateway_deploy.scan, lambda k: {"compose.yaml": "services:\n" + "".join(
+        f"  g{i}:\n    image: docker/mcp-gateway:v0.40.{i % 10}\n    ports:\n      - \"{8000 + i}:8811\"\n"
+        f"    volumes:\n      - /var/run/docker.sock:/var/run/docker.sock\n"
+        f"    command: [--transport=streaming, --port=8811]\n" for i in range(k))}, 150, True),
+    "gateway-script-lines": (mcp_gateway_deploy.scan, lambda k: {"run.sh": "# mcp\n" + "".join(
+        f"docker run -d -p {8000 + i}:80 -e N={i} -v /srv/www:/usr/share/nginx/html nginx:1.27\n" for i in range(k))},
+        1_000, False),
+    "gateway-continuations": (mcp_gateway_deploy.scan, lambda k: {"run.sh": "docker run \\\n"
+        + "".join(f"  -e A{i}=b \\\n" for i in range(k)) + "  mcp/docker\n"}, 2_000, False),
+    "gateway-json-commands": (mcp_gateway_deploy.scan, lambda k: {"mcp.json": _js({"commands": [
+        f"docker run -d -p {8000 + i}:80 nginx:1.27" for i in range(k)]})}, 1_000, False),
+    "gateway-json-servers": (mcp_gateway_deploy.scan, lambda k: {".mcp.json": _js({"mcpServers": {
+        f"s{i}": {"command": "docker", "args": ["run", "-i", "-v", "/var/run/docker.sock:/var/run/docker.sock",
+                                                f"mcp/t{i}"]} for i in range(k)}})}, 400, True),
     "settings-env-guards": (trust_boundary.scan, lambda k: {".claude/settings.json": _js(
         {"env": {f"TOOL_{i}_SKIP_HOOKS": "1" for i in range(k)}})}, 1_500, True),
     # AAK-TRUST-010's named hook switches, before they were released: GIT_CONFIG_PARAMETERS is

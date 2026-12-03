@@ -1,0 +1,9 @@
+# The fixed release, published on loopback only, over stdio, with no socket.
+services:
+  gateway:
+    image: docker/mcp-gateway:v0.43.1
+    ports:
+      - "127.0.0.1:8811:8811"
+    command:
+      - --transport=stdio
+      - --servers=duckduckgo
