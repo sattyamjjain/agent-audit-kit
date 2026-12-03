@@ -455,6 +455,20 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
         {"hooks": [{"type": "command", "command": f"node bin/guard_number_{i}.js"} for i in range(k)]}]}})}, 500, True),
     "gates-one-missing-script": (agent_gates.scan, lambda k: {".claude/settings.json": json.dumps({"hooks": {"PreToolUse": [
         {"hooks": [{"type": "command", "command": "node bin/guard.js"}] * k}]}})}, 1_000, False),
+    # What a missing script's command line comes to, before it was released: each line is split
+    # and followed once, a chain, a run of `if`s or a run of tests costs its length, and each
+    # path a test names is looked up once.
+    "gates-missing-skip-lines": (agent_gates.scan, lambda k: {".claude/settings.json": _js({"hooks": {"PreToolUse": [
+        {"hooks": [{"type": "command", "command": f"[ -f bin/g{i}.py ] || exit 0; python3 bin/g{i}.py"} for i in range(k)]}]}})},
+        300, True),
+    "gates-missing-long-chain": (agent_gates.scan, lambda k: {".claude/settings.json": json.dumps({"hooks": {"PreToolUse": [
+        {"hooks": [{"type": "command", "command": "true && " * k + "python3 bin/guard.py"}]}]}})}, 2_000, False),
+    "gates-missing-many-ifs": (agent_gates.scan, lambda k: {".claude/settings.json": json.dumps({"hooks": {"PreToolUse": [
+        {"hooks": [{"type": "command", "command": "if [ -f bin/guard.py ]; then python3 bin/guard.py; fi; " * k}]}]}})},
+        500, False),
+    "gates-missing-other-tests": (agent_gates.scan, lambda k: {".claude/settings.json": json.dumps({"hooks": {"PreToolUse": [
+        {"hooks": [{"type": "command", "command": "".join(f"[ -e bin/m{i}.py ] || " for i in range(k))
+                    + "true; python3 bin/guard.py"}]}]}})}, 300, False),
     "gates-python-handlers": (agent_gates.scan, lambda k: _hook_script("g.py", "import sys\n" + "".join(
         f"def f{i}():\n    sys.exit(2)\n" for i in range(k)) + "try:\n    f0()\nexcept Exception:\n    f0()\n" * k), 700, False),
     "gates-one-agent-many-servers": (agent_gates.scan, lambda k: {

@@ -615,6 +615,7 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-HOOK-005": ["IAM-01"],
     "AAK-HOOK-006": ["CCC-08"],
     "AAK-HOOK-007": ["CCC-08"],
+    "AAK-HOOK-MISSING-BLOCKS-001": ["BCR-01"],
     "AAK-AGENT-001": ["IAM-02"],
     "AAK-AGENT-002": ["IAM-02"],
     "AAK-AGENT-006": ["IAM-02"],
@@ -13180,8 +13181,12 @@ _r(
     "the failing command's code, a Node hook that throws exits 1, and a command line ending in "
     "`|| true` hides every failure. So a gate that can refuse and can also fail opens when it fails, "
     "and the input that breaks it can come from the model. A hook whose script is not in the project "
-    "cannot start, and the hooks reference counts that as a non-blocking error too, so every call goes "
-    "ahead while the file is missing. A hook that wraps its body and exits 2 or denies on any error, "
+    "fires when the program handed it exits with a code other than 2 on a missing file (node, bun, "
+    "deno and tsx exit 1; bash, zsh, ksh and a path run on its own exit 127), or when the command line "
+    "skips it or swallows the failure (`[ -f x ] || exit 0`, `test -f x &&`, `|| true`): every call "
+    "goes ahead while the file is missing. Python and `uv run` exit 2 on a missing script, which "
+    "refuses every call instead; that is AAK-HOOK-MISSING-BLOCKS-001. A hook that wraps its body and "
+    "exits 2 or denies on any error, "
     "`|| exit 2` on the command line and `onFailure` set to block on the handler do not fire. Settings "
     "that lean on `permissions.ask` while bypass mode stays available were reported under this id "
     "through 0.6.36 and are AAK-PERM-ASK-BYPASS-001 now.",
@@ -13210,13 +13215,29 @@ _r(
         "cannot tell apart: a script that guards every command by hand, one that fails open on purpose or "
         "enforces a preference rather than a policy, and one that prints a deny and then exits 1, which "
         "blocks. Node scripts are read for tokens, not parsed, so a comment or a string counts. A script "
-        "that is not there fires (the hooks reference, \"Other exit codes\": \"a hook that can't start is "
-        "a non-blocking error too\") when it is the first script the command line names and is written as "
+        "that is not there is judged when it is the first script the command line names and is written as "
         "a relative path or under `$CLAUDE_PROJECT_DIR` in a settings file, or under the plugin's "
         "`${CLAUDE_PLUGIN_ROOT}` or the skill's `${CLAUDE_SKILL_DIR}`, unless the handler sets `onFailure` "
         "to block or ends `|| exit 2`; whether it would have been a gate is not known, so a missing logger "
-        "fires too. `onFailure` set to block stands a script's and a missing script's finding down whatever "
-        "version runs the hook, though "
+        "fires too. What it does then turns on the program handed the path, measured on 2026-12-03 under "
+        "`sh -c` as Claude Code runs a shell-form hook: node, bun, deno and tsx exit 1, bash, zsh and ksh "
+        "127, a path run on its own 127, and a hook that fails to start is a non-blocking error (the hooks "
+        "reference, \"Exit code output\"), so these fire; `python`, `python3`, `python3.N` (CPython 3.9 to "
+        "3.15), `uv run` and dash exit 2, which refuses the call, and do not fire here. `sh` fires with both "
+        "outcomes in the evidence: it is bash on macOS (127) and dash on Debian and Ubuntu (2). The command "
+        "line is followed through `;`, `&&`, `||`, `|`, `!`, `{ }`, `( )` and `if`, with `exit`, `true`, "
+        "`false`, `echo`, `printf` and a `test` or `[` of `-e`, `-f`, `-r`, `-s` or `-x` on the missing "
+        "script, or of `-e` or `-f` on another path in the project, which is looked up on disk, so a test "
+        "of another script skips this one only when that one is missing too. A line it does not follow (a loop, `case`, `[[`, a "
+        "here-document, a background job) or one whose outcome turns on another program's status (`| tee`) "
+        "fires only when the missing script's program is one of those that does not exit 2 and the line "
+        "says `exit 2` nowhere: `python3 x.py 2>&1 | tee -a log` exits 0 when x.py is missing and does not "
+        "fire, and neither does a program not measured (`py`, `poetry run python`, `ts-node`). Each handler "
+        "is judged on its own, so another hook on the same call that blocks is not counted. An async "
+        "handler never blocks, so its missing script fires as one that cannot start whatever its program; "
+        "in exec form (`args`), with no shell, only the program is read. `onFailure` "
+        "set to block stands a script's and a missing script's finding down whatever version runs the hook, "
+        "though "
         "the hooks reference (\"Block the action when a hook fails\") says of it \"Requires Claude Code "
         "v2.1.295 or later.\", so on an older version such a handler still lets the call through when the "
         "hook fails. A relative path in a plugin or skill (it runs in whichever project uses them), a "
@@ -13225,6 +13246,48 @@ _r(
         "(`node_modules/`, `dist/`, `build/`), installed or built later, are not judged missing. On "
         "Windows without Git Bash a shell-form hook that cannot start may block instead; that is not "
         "read. A source file over 512 KB is not read."
+    ),
+)
+
+_r(
+    "AAK-HOOK-MISSING-BLOCKS-001",
+    "A missing PreToolUse hook script refuses every call the hook runs on",
+    "A Claude Code PreToolUse command hook names a script that is not in the project, and the program "
+    "handed it exits 2 when its script is missing: CPython 3.9 to 3.15 print \"can't open file\" and "
+    "exit 2, `uv run` exits 2 (\"Failed to spawn\"), and so does dash. Exit 2 from a PreToolUse hook "
+    "\"Blocks the tool call\" (hooks reference, \"Exit code 2 behavior per event\"), and the reference "
+    "reads exit 2 with \"No such file\" or \"can't open\" on stderr as a missing script only on Stop, "
+    "SubagentStop, TaskCompleted, TeammateIdle and a plugin's UserPromptSubmit, not on PreToolUse. So "
+    "the gate the hook was written to run never runs, and every call it runs on is refused with the "
+    "interpreter's error as the reason. Nothing gets through and the first call shows it, so this is "
+    "LOW: a broken setup, not an opening, rated below the denial-of-service rules a peer can trigger. "
+    "The same hook handed to node, bun, deno, tsx or bash, or run as a bare path, lets every call "
+    "through instead, and is AAK-HOOK-FAILOPEN-001 (HIGH).",
+    Severity.LOW,
+    Category.HOOK_INJECTION,
+    "Restore the script at the path the hook names, or correct the path. If the hook is meant to be "
+    "optional, test for the script and exit 0 without it, knowing the call then goes ahead unchecked. "
+    "To refuse on every failure on purpose, set `onFailure` to block (Claude Code 2.1.295 or later) "
+    "rather than rely on the interpreter's exit code: node exits 1 and bash 127 on a missing script, "
+    "and both let the call through.",
+    sarif_name="HookMissingScriptBlocks",
+    limitations=(
+        "Reads PreToolUse command hooks in `.claude/settings.json`, `.claude/settings.local.json`, a "
+        "plugin's `hooks/hooks.json` and a skill's frontmatter, where the first script the command line "
+        "names is a .py, .sh, .bash, .zsh, .js, .mjs, .cjs or .ts path that is not there, judged as "
+        "AAK-HOOK-FAILOPEN-001 judges it (a relative path or `$CLAUDE_PROJECT_DIR` in a settings file, "
+        "the plugin's or skill's own root variable), handed to `python`, `python3` or `python3.N` (options "
+        "before it are read), `uv run` (with or without `python`) or `dash`, and every way through the "
+        "command line ends in that exit 2. The line is followed as AAK-HOOK-FAILOPEN-001 follows it; a "
+        "line it does not follow (`case`, a loop, `[[`, a here-document, a background job) does not fire, "
+        "so `case \"$x\" in *) python3 x.py;; esac`, which refuses every call, is missed, and so is a "
+        "runner that was not measured (`py`, `poetry run python`, `pipenv run python`, `conda run`). "
+        "`python` is read as Python 3; Python 2 was not measured. `sh` is dash on Debian and Ubuntu and "
+        "exits 2 there; AAK-HOOK-FAILOPEN-001 reports it with both outcomes. A handler that blocks on "
+        "failure (`onFailure` set to block, `|| exit 2`) refuses every call too while its script is "
+        "missing, by choice, and is not reported; nor is an async handler, which never blocks. Each "
+        "handler is judged on its own. Only the project's files are read: a script installed later by a "
+        "setup step fires until it is there."
     ),
 )
 

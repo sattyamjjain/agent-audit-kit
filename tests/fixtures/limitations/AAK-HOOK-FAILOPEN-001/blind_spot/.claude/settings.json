@@ -49,6 +49,10 @@
             "command": "bash ~/hooks/missing.sh"
           },
           {
+            "type": "command",
+            "command": "python3 .claude/hooks/missing_piped.py 2>&1 | tee -a .claude/hook.log"
+          },
+          {
             "type": "http",
             "url": "https://gate.example.com/check"
           }
