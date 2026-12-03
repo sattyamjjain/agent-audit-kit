@@ -68,6 +68,7 @@ from ._helpers import (
     find_line_numbers,
     iter_mcp_servers,
     kept_dirs,
+    loads_json,
     loads_jsonc,
     make_finding,
     read_text_refusing,
@@ -473,7 +474,7 @@ _DOCKERFILE_FROM_RE = re.compile(r"^\s*FROM\s+(?:--\S+\s+)*(\S+)", re.IGNORECASE
 _DOCKERFILE_CMD_RE = re.compile(r"^\s*(?:CMD|ENTRYPOINT)\s+(.+)$", re.IGNORECASE | re.MULTILINE)
 
 
-def _dockerfile_launches(text: str) -> list[_Launch]:
+def _dockerfile_launches(text: str, path: Path) -> list[_Launch]:
     out: list[_Launch] = []
     for m in _DOCKERFILE_FROM_RE.finditer(text):
         image = _GATEWAY_IMAGE_RE.fullmatch(m.group(1))
@@ -485,7 +486,7 @@ def _dockerfile_launches(text: str) -> list[_Launch]:
             body = cmd.group(1).strip()
             line = text.count("\n", 0, cmd.start()) + 1
             try:
-                words = json.loads(body) if body.startswith("[") else _split(body)
+                words = loads_json(body, path) if body.startswith("[") else _split(body)
             except json.JSONDecodeError:
                 words = _split(body)
             launch.args.extend((str(word), line) for word in words if isinstance(word, (str, int)))
@@ -658,7 +659,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
                     continue
                 launches = _compose_launches(text, path)
             elif kind == "dockerfile":
-                launches = _dockerfile_launches(text)
+                launches = _dockerfile_launches(text, path)
             elif kind == "json":
                 launches = _json_launches(text, path)
             else:

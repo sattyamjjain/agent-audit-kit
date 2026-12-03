@@ -10374,7 +10374,7 @@ _r(
     Severity.CRITICAL,
     Category.TAINT_ANALYSIS,
     "Never import or look up a class by a name a request supplies. Map the names a caller may use "
-    "to the classes the server ships, in a literal dict (`PROVIDERS = {\"whisper\": WhisperSTT}`), "
+    "to the classes the server ships, in a literal dict whose values are the classes themselves, "
     "and refuse any other name before anything is imported; or build the module name from a fixed "
     "package (`f\"myapp.providers.{name}\"`) after checking the name is one word. Keep per-request "
     "settings that name code out of headers altogether.",
