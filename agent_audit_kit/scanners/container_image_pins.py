@@ -104,7 +104,9 @@ Plugged.in, a web app that manages MCP servers, ships on Docker Hub as
 `veriteknik/pluggedin` up to 2.20.0 and from 4.0.0 only as
 `ghcr.io/veriteknik/pluggedin-app`; npm has no `pluggedin-app`. Agent Zero ships as
 `agent0ai/agent-zero`, tagged `vX.Y` by release; PyPI's and npm's `agent-zero` are
-other projects.
+other projects. joinly, an MCP server that sends a bot into video meetings, ships as
+`ghcr.io/joinly-ai/joinly`, tagged `vX.Y.Z` by release with `-cuda` and `-lite` builds;
+PyPI's `joinly` is another project, and `joinly-client` is joinly's client.
 NetLicensing MCP is on PyPI
 too, and like obsidian-tc it has rows in both
 readers, here for `ghcr.io/labs64/netlicensing-mcp` and `labs64/netlicensing-mcp`.
@@ -1271,6 +1273,35 @@ _PINS: tuple[_ImagePin, ...] = (
         (2, 17, 0), "up to and including v2.16",
         "No fixed release yet: agent0ai/agent-zero PR 2079 is unmerged.",
         ("CVE-2026-138389",), floating_affected=True,
+    ),
+    # --- 2026-12-03 ---
+    # joinly: CVE-2026-142487, the MCP server reads a `joinly-settings` request header, a JSON
+    # object it validates into its Settings and uses for the session, and `_resolve` in
+    # container.py imports any dotted `module.Class` that names a component (`stt`, `tts`,
+    # `vad`, `meeting_provider` and the rest) and builds it with the header's `*_args`, so a
+    # client with no credential names `subprocess.Popen` and runs commands in the container
+    # (VulnCheck: 0.3.2 below 0.5.4). Read at the tags: v0.3.1's `_resolve` already takes a
+    # dotted path but server.py reads no header; v0.3.2 adds `_extract_settings()`; v0.5.3 is
+    # the same; v0.5.4 (joinly PR 183, 0e420f5c) refuses a dotted path. The image sets
+    # JOINLY_SERVER_HOST=0.0.0.0 and the README publishes port 8000. GHCR has v0.1.0 to v0.5.4,
+    # with `-cuda` and `-lite` builds from v0.3.3, which read as their release; `latest`,
+    # `latest-cuda` and `latest-lite` were the v0.5.4 digests on 2026-12-03. The server is on
+    # no registry: PyPI's `joinly` is another project's 0.1.1, and `joinly-client` is joinly's
+    # client, which runs no server.
+    _ImagePin(
+        "AAK-MCP-JOINLY-CVE-2026-142487-001", "joinly", "ghcr.io/joinly-ai/joinly",
+        (0, 5, 4), "from v0.3.2 below v0.5.4", "Fixed in v0.5.4.",
+        ("CVE-2026-142487",), introduced=(0, 3, 2),
+    ),
+    # DBHub's image, for the CVE-2026-142225 npm row: `search_objects` arrives in 0.12.0 (no
+    # 0.12.0 image; 0.11.6, then 0.13.0) and no release is fixed, so the floor is the next
+    # patch after 2.1.0, the newest. `latest` was pushed on 2026-12-02 from main, which builds
+    # the same expression, so it is reported too.
+    _ImagePin(
+        "AAK-MCP-DBHUB-CVE-2026-142225-001", "DBHub", "bytebase/dbhub",
+        (2, 1, 1), "from 0.12.0, up to and including 2.1.0",
+        "No fixed release yet: 2.1.0 and main build the same expression.",
+        ("CVE-2026-142225",), floating_affected=True, introduced=(0, 12, 0),
     ),
 )
 

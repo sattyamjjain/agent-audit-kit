@@ -105,9 +105,16 @@ def test_ckan_floor_still_sits_above_the_new_cves_fix(tmp_path: Path) -> None:
 
 
 def test_no_second_ckan_pin_was_added() -> None:
-    """One package, one pin. A second would report one dependency twice."""
+    """One package, one pin. A second would report one dependency twice.
+
+    Updated 2026-12-03: CVE-2026-92146 is fixed in 0.4.119, above this rule's
+    0.4.112 floor, and raising the floor would report 0.4.112 to 0.4.118 under this
+    rule's flaws, which those releases do not have, so it is a rule of its own. Each
+    rule still has one row.
+    """
     ckan = [p for p in _PINS if any("ckan" in n.lower() for n in p.names)]
-    assert len(ckan) == 1, f"expected one CKAN pin, found {[p.rule_id for p in ckan]}"
+    assert sorted(p.rule_id for p in ckan) == sorted([CKAN_RULE, "AAK-MCP-CKAN-CVE-2026-92146-001"]), (
+        f"expected one row per CKAN rule, found {[p.rule_id for p in ckan]}")
 
 
 @pytest.mark.parametrize("cve", ["CVE-2026-62674", "CVE-2026-53509"])

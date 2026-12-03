@@ -105,6 +105,10 @@ def test_a_pin_reports_every_release_a_bundled_advisory_lists(advisory: advisory
 
 
 def test_the_langflow_floor_covers_ibm_s_records() -> None:
-    """The case that made this test: through 1.12.8 is reported, 1.13.0 is not."""
-    (pin,) = _pins("PyPI", "langflow")
+    """The case that made this test: through 1.12.8 is reported, 1.13.0 is not. Since
+    2026-12-03 three more rows read `langflow` (IBM's bulletin 7297616, fixed in 1.13.1)."""
+    pins = _pins("PyPI", "langflow")
+    (pin,) = [p for p in pins if p.rule_id == "AAK-MCP-LANGFLOW-CVE-2026-12940-001"]
     assert _fires(pin, (1, 12, 8)) and not _fires(pin, (1, 13, 0))
+    later = [p for p in pins if p is not pin]
+    assert len(later) == 3 and all(_fires(p, (1, 13, 0)) and not _fires(p, (1, 13, 1)) for p in later)
