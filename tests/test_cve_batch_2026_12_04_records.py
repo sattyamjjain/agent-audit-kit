@@ -16,6 +16,7 @@ and `CHANGELOG.cves.md` holds the reasoning. Nothing here touches the network.
 
 from __future__ import annotations
 
+import re
 import json
 from pathlib import Path
 from typing import Any
@@ -445,9 +446,17 @@ def test_wordpress_plugin_names_report_nothing(tmp_path: Path, name: str, text: 
 # ---- the ledger -----------------------------------------------------------------------------
 
 
+# The section's heading, under whatever label it carries: `(unreleased)` until a release
+# relabels it `(vX.Y.Z)`, so a release cut does not break the batch's own tests.
+_LABEL = re.compile(r"\((?:unreleased|v\d+\.\d+\.\d+)\)")
+_HEADING = re.compile(r"\n## 2026-12-04 \((?:unreleased|v\d+\.\d+\.\d+)\): #1283 to #1292")
+
+
 def _ledger_section() -> str:
     text = LEDGER.read_text(encoding="utf-8")
-    start = text.index("\n## 2026-12-04 (unreleased): #1283 to #1292")
+    match = _HEADING.search(text)
+    assert match, "the 2026-12-04 records section is missing"
+    start = match.start()
     end = text.index("\n## ", start + 1)
     return text[start:end]
 
@@ -490,15 +499,16 @@ def test_each_new_rule_names_its_record(issue: str) -> None:
 
 
 def test_the_title_counts_the_outcomes() -> None:
-    assert _ledger_section().splitlines()[1] == (
-        "## 2026-12-04 (unreleased): #1283 to #1292, one new version pin, two new image pins, one "
+    assert _LABEL.sub("(LABEL)", _ledger_section().splitlines()[1]) == (
+        "## 2026-12-04 (LABEL): #1283 to #1292, one new version pin, two new image pins, one "
         "record left to the advisory feed and two out of scope")
     assert len(NEW) == 3 and all(rule_id in RULES for rule_id in NEW)
 
 
 def test_the_section_sits_above_the_2026_12_03_section() -> None:
     text = LEDGER.read_text(encoding="utf-8")
-    assert text.index("\n## 2026-12-04 (unreleased): #1283") < text.index("\n## 2026-12-03 ")
+    match = _HEADING.search(text)
+    assert match and match.start() < text.index("\n## 2026-12-03 ")
 
 
 def test_the_ledger_does_not_name_an_unledgered_litellm_record() -> None:

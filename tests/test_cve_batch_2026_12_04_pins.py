@@ -22,6 +22,7 @@ The NVD API records are saved unedited under tests/fixtures/nvd_cna, read on 202
 
 from __future__ import annotations
 
+import re
 import importlib.util
 import json
 from pathlib import Path
@@ -493,13 +494,17 @@ def test_the_n8n_records_stay_past_the_floor_and_the_ledger_names_them(monkeypat
 
 # ---- the ledger -----------------------------------------------------------------------------
 
-SECTION = "\n## 2026-12-04 (unreleased): #1287, #1295 to #1299, "
+# The section's heading, under whatever label it carries: `(unreleased)` until a release
+# relabels it `(vX.Y.Z)`, so a release cut does not break the batch's own tests.
+SECTION = re.compile(r"\n## 2026-12-04 \((?:unreleased|v\d+\.\d+\.\d+)\): #1287, #1295 to #1299, ")
 LEDGER_RULE = {HARNESS: HARNESS_PIN, BAGEL: BAGEL_PIN, PDF: PDF_PIN}
 
 
 def _ledger_section() -> str:
     text = LEDGER.read_text(encoding="utf-8")
-    start = text.index(SECTION)
+    match = SECTION.search(text)
+    assert match, "the 2026-12-04 pins section is missing"
+    start = match.start()
     end = text.index("\n## ", start + 1)
     return text[start:end]
 
@@ -535,7 +540,8 @@ def test_the_title_counts_the_new_rules() -> None:
 
 def test_the_section_sits_above_the_2026_12_03_section() -> None:
     text = LEDGER.read_text(encoding="utf-8")
-    assert text.index(SECTION) < text.index("\n## 2026-12-03 ")
+    match = SECTION.search(text)
+    assert match and match.start() < text.index("\n## 2026-12-03 ")
 
 
 def test_the_pdf_reader_limitation_states_what_was_read_of_3_0_17_and_3_0_18() -> None:
