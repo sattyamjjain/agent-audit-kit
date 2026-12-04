@@ -18,7 +18,7 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
-## 2026-12-04 (unreleased): #1310 to #1314, three Langflow records of IBM's bulletin, the CKAN MCP Server and PDF Reader MCP, 5 new rules
+## 2026-12-04 (v0.6.38): #1310 to #1314, three Langflow records of IBM's bulletin, the CKAN MCP Server and PDF Reader MCP, 5 new rules
 
 The watcher filed these five on 4 Dec. Each is read here on 2026-12-04 against NVD's API record,
 its CVE record, IBM's bulletin 7297616 or the vendor's GitHub advisory, and what ships: Langflow's
@@ -130,7 +130,7 @@ update` adds nothing for it.
 CVSS is NVD's CVSS 3.1 score where it has one, and the GitHub CNA's CVSS 4.0 score for
 CVE-2026-75519, which has no other.
 
-## 2026-12-04 (unreleased): agent and MCP records of 3 and 4 Dec, 5 new rules, one record joined to the Agent Zero rule and two out of scope
+## 2026-12-04 (v0.6.38): agent and MCP records of 3 and 4 Dec, 5 new rules, one record joined to the Agent Zero rule and two out of scope
 
 Eight records published on 3 and 4 Dec, none filed by the watcher, read on 2026-12-04 against
 NVD's API record (saved unedited under tests/fixtures/nvd_cna), the CVE record's affected data,
