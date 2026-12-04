@@ -3176,6 +3176,62 @@
     },
     {
       "adversa_references": [
+        "ADV-INJECT-05"
+      ],
+      "aicm_references": [
+        "AIS-07",
+        "STA-08"
+      ],
+      "auto_fixable": false,
+      "category": "supply-chain",
+      "cve_references": [
+        "CVE-2026-115550"
+      ],
+      "description": "Langflow (`langflow` on PyPI, IBM's Langflow OSS) runs Python that users write, and components its assistant generates, in the server's own process, and in recent releases checks that code with AST filters first. IBM's record says a remote signed-in user could bypass the AST filter, escape that in-process sandbox and run code on the server (CVE-2026-115550, CVSS 3.1 9.9, CWE-94, IBM bulletin 7297616: 1.0.0 through 1.13.0, fixed in 1.13.1). IBM says no more, and the fix was not traced to one commit: between the v1.13.0 and v1.13.1 tags, four commits tighten the AST checks the assistant applies to the components it generates (`agentic/helpers/code_security.py`: 2d058f46, 4ecbc5e0, 3680c551, 5202739f), and which of them answers this record was not established.",
+      "incident_references": [],
+      "limitations": "Reports PyPI `langflow` from 1.0.0 below 1.13.1 where a version is stated: a requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry at the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or claude_desktop_config.json, a range that admits an affected version included. A 1.13.0 pre-release reads as 1.13.0 and is reported; a 1.13.1 release candidate reads as 1.13.1 and is not. `latest` was 1.13.5 on 2026-12-04, so a reference that states no version is not reported here (AAK-MCP-LANGFLOW-CVE-2026-12940-001 reports it). The range is IBM's and was not checked against the code: 1.12.9 and 1.12.10, cut from the 1.12 branch with the 1.13.1 fixes backported, are reported. Every release below 1.13.0 also fires AAK-MCP-LANGFLOW-CVE-2026-12940-001. After `aak update` the record reaches AAK-KNOWN-VULN-001 through the package map, which stands down on the line this rule reports. `langflow-base`, `lfx` and the `langflowai/langflow` image are not read. It reads the version, not whether any user can write or generate code. Not an MCP surface. A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
+      "owasp_agentic_references": [
+        "ASI04",
+        "ASI05"
+      ],
+      "owasp_ast_references": [],
+      "owasp_mcp_references": [],
+      "remediation": "Upgrade `langflow` to 1.13.1 or later (1.13.5 was the newest) and pin it. Until then give accounts only to people you would let run code on the server.",
+      "rule_id": "AAK-LANGFLOW-CVE-2026-115550-001",
+      "sarif_name": "LangflowAstFilterSandboxEscape",
+      "severity": "critical",
+      "title": "Langflow from 1.0.0 below 1.13.1: an AST filter bypass lets a signed-in user escape the in-process sandbox and run code on the server"
+    },
+    {
+      "adversa_references": [
+        "ADV-INJECT-05"
+      ],
+      "aicm_references": [
+        "AIS-07",
+        "STA-08"
+      ],
+      "auto_fixable": false,
+      "category": "supply-chain",
+      "cve_references": [
+        "CVE-2026-115555"
+      ],
+      "description": "Langflow (`langflow` on PyPI, IBM's Langflow OSS) has Python REPL components whose Global Imports field names the modules to import before the user's code runs. IBM's record says a remote signed-in user could run code on the server through improper control of code generation during the import of arbitrary Python modules (CVE-2026-115555, CVSS 3.1 9.9, CWE-94, IBM bulletin 7297616: 1.0.0 through 1.13.0, fixed in 1.13.1). Read at the release tags: 1.0.0's `PythonREPLTool` passes each listed name to `importlib.import_module`, and v1.12.8 and v1.13.0 still do, through `import_allowed_module` in `lfx/utils/python_repl_security.py`, whenever no sandbox backend is configured, so a module's import-time code runs in the server process; v1.13.1 (e533bf92, Langflow PR 15945) and v1.12.9, which backports it, import only `math`, `json` and `statistics` in-process and refuse any other name before importing it.",
+      "incident_references": [],
+      "limitations": "Reports PyPI `langflow` from 1.0.0 below 1.13.1 where a version is stated: a requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry at the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or claude_desktop_config.json, a range that admits an affected version included. A 1.13.0 pre-release reads as 1.13.0 and is reported; a 1.13.1 release candidate reads as 1.13.1 and is not. `latest` was 1.13.5 on 2026-12-04, so a reference that states no version is not reported here (AAK-MCP-LANGFLOW-CVE-2026-12940-001 reports it). The range is IBM's: 1.12.9 and 1.12.10, which import only the three modules in-process, are reported. Every release below 1.13.0 also fires AAK-MCP-LANGFLOW-CVE-2026-12940-001. After `aak update` the record reaches AAK-KNOWN-VULN-001 through the package map, which stands down on the line this rule reports. `langflow-base` and the `langflowai/langflow` image are not read, and nor is `lfx`, which ships the fixed module, as no record names either package. It reads the version, not whether a sandbox backend is configured or a Python REPL component is in use. Not an MCP surface. A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
+      "owasp_agentic_references": [
+        "ASI04",
+        "ASI05"
+      ],
+      "owasp_ast_references": [],
+      "owasp_mcp_references": [],
+      "remediation": "Upgrade `langflow` to 1.13.1 or later (1.13.5 was the newest) and pin it. Until then give accounts only to people you would let run code on the server, and where the release offers a sandbox backend (`LANGFLOW_SANDBOX_BACKEND`, read in 1.13.0), configure it so the Python REPL runs in isolation.",
+      "rule_id": "AAK-LANGFLOW-CVE-2026-115555-001",
+      "sarif_name": "LangflowGlobalImportsArbitraryModule",
+      "severity": "critical",
+      "title": "Langflow from 1.0.0 below 1.13.1: the Python REPL imports any module a signed-in user lists in Global Imports, running its import-time code on the server"
+    },
+    {
+      "adversa_references": [
         "ADV-A2A-02"
       ],
       "aicm_references": [
@@ -5772,6 +5828,40 @@
       "sarif_name": "CkanMcpServerCacheAndHostValidation",
       "severity": "medium",
       "title": "@aborruso/ckan-mcp-server below 0.4.112 (cache-key collision, prefix-only host check, verbose errors)"
+    },
+    {
+      "adversa_references": [
+        "ADV-SSRF-02"
+      ],
+      "aicm_references": [
+        "IVS-04",
+        "DSP-17",
+        "STA-08"
+      ],
+      "auto_fixable": false,
+      "category": "supply-chain",
+      "cve_references": [
+        "CVE-2026-76812"
+      ],
+      "description": "CKAN MCP Server (`@aborruso/ckan-mcp-server` on npm, ondata/ckan-mcp-server) offers `sparql_query`, which sends a caller's SPARQL query to the endpoint URL the caller names. `querySparqlEndpoint` checked at most the first host and then called `fetch`, which follows redirects, so an endpoint that redirected to 169.254.169.254 or another internal address had the server fetch it and return the body, cloud instance credentials included; over the HTTP transport, which served `/mcp` with no authentication on every interface, any client that reached the port could do this (CVE-2026-76812, CVSS 3.1 9.3, CWE-918, GHSA-vmrr-v4xp-42cx: below 0.4.110). Read in the npm tarballs: 0.4.65 has no `sparql_query`; 0.4.66 adds it, HTTPS-only with no host check; 0.4.108 checks the first host (`validateServerUrl`, `assertHostnameResolvesSafe`) and still follows redirects; 0.4.112 sends its fetches through `safeFetch`, which checks every hop again, and binds the HTTP transport to 127.0.0.1 by default. The vendor's log puts the fix in 0.4.110, but npm and the git tags have no 0.4.109 to 0.4.111, so 0.4.112 is the first release that carries it.",
+      "incident_references": [],
+      "limitations": "Reports npm `@aborruso/ckan-mcp-server` from 0.4.66 below 0.4.112 where a version is stated: at the project root only, package.json, the MCP configs AAK-SUPPLY-001 reads, claude_desktop_config.json and the package-lock.json, pnpm-lock.yaml and yarn.lock lockfiles, a range that admits an affected version included. `latest` was 0.4.147 on 2026-12-04, so an `npx` launch that states no version is not reported. The advisory names no lower bound; releases below 0.4.66, which have no `sparql_query`, are not reported here. Every release this rule reports also fires AAK-MCP-CKAN-CVE-2026-73846-001 and AAK-MCP-CKAN-CVE-2026-92146-001, for other flaws in a lower band. It reads the version, not the transport: a server run over stdio, the default, is reported too, and `TRANSPORT` in an MCP config's `env` is not read. The record names the GitHub project alone, so AAK-KNOWN-VULN-001 does not report it. PyPI's `ckan-mcp-server` (ondics, 0.0.1) is another project and is not read. The dependency is not read when it is declared in a sub-directory manifest (`packages/app/package.json`). A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
+      "owasp_agentic_references": [
+        "ASI02",
+        "ASI03",
+        "ASI04"
+      ],
+      "owasp_ast_references": [],
+      "owasp_mcp_references": [
+        "MCP05:2025",
+        "MCP07:2025",
+        "MCP04:2025"
+      ],
+      "remediation": "Upgrade `@aborruso/ckan-mcp-server` to 0.4.112 or later (0.4.147 was the newest) and pin it. Until then run it over stdio or keep its HTTP port on localhost, and block the instance-metadata address from the host.",
+      "rule_id": "AAK-MCP-CKAN-CVE-2026-76812-001",
+      "sarif_name": "CkanMcpSparqlRedirectSsrf",
+      "severity": "critical",
+      "title": "CKAN MCP Server from 0.4.66 below 0.4.112: sparql_query follows a redirect to an internal address unchecked and returns what it fetched"
     },
     {
       "adversa_references": [
@@ -9150,6 +9240,40 @@
     },
     {
       "adversa_references": [
+        "ADV-INJECT-05"
+      ],
+      "aicm_references": [
+        "AIS-07",
+        "IAM-01",
+        "STA-08"
+      ],
+      "auto_fixable": false,
+      "category": "supply-chain",
+      "cve_references": [
+        "CVE-2026-128867"
+      ],
+      "description": "Langflow (`langflow` on PyPI, IBM's Langflow OSS) serves saved flows as MCP tools and can restrict custom component code to administrators. IBM's record says the tool-call interface built the stored flow, which ran its custom component code, before that check applied, so a signed-in user without administrator rights who sent a tool call with an extra, unexpected argument ran code in the server process, with its configured secrets, stored data and reach into internal services (CVE-2026-128867, CVSS 3.1 8.8, CWE-94, IBM bulletin 7297616: 1.0.0 through 1.13.0, fixed in 1.13.1). Read at the release tags: `handle_call_tool` maps arguments beyond `input_value` and `session_id` to tweaks with `get_flow_input_tweaks` before the run that applies the policy; at v1.12.5 that mapping builds the flow's graph with every component instantiated, which evaluates the stored code; v1.12.6 and v1.13.0 build it without instantiating components (9652930d, Langflow PR 15660); v1.13.1 adds a test of this path (Langflow PR 16046).",
+      "incident_references": [],
+      "limitations": "Reports PyPI `langflow` from 1.0.0 below 1.13.1 where a version is stated: a requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry at the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or claude_desktop_config.json, a range that admits an affected version included. A 1.13.0 pre-release reads as 1.13.0 and is reported; a 1.13.1 release candidate reads as 1.13.1 and is not. `latest` was 1.13.5 on 2026-12-04, so a reference that states no version is not reported here (AAK-MCP-LANGFLOW-CVE-2026-12940-001 reports it). The range is IBM's, not the code's: read at the tags, 1.12.6 to 1.12.8 and 1.13.0 no longer instantiate components while mapping a tool call's arguments, and they are reported, as are 1.12.9 and 1.12.10 and the releases from before Langflow served MCP. Every release below 1.13.0 also fires AAK-MCP-LANGFLOW-CVE-2026-12940-001. After `aak update` the record reaches AAK-KNOWN-VULN-001 through the package map, which stands down on the line this rule reports. `langflow-base`, `lfx` and the `langflowai/langflow` image are not read. It reads the version, not whether MCP is on for any project or custom code is limited to administrators. A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
+      "owasp_agentic_references": [
+        "ASI03",
+        "ASI04",
+        "ASI05"
+      ],
+      "owasp_ast_references": [],
+      "owasp_mcp_references": [
+        "MCP05:2025",
+        "MCP02:2025",
+        "MCP04:2025"
+      ],
+      "remediation": "Upgrade `langflow` to 1.13.1 or later (1.13.5 was the newest) and pin it. Until then give MCP access only to accounts you would let run custom component code.",
+      "rule_id": "AAK-MCP-LANGFLOW-CVE-2026-128867-001",
+      "sarif_name": "LangflowMcpToolCallBuildsBeforeAdminCheck",
+      "severity": "high",
+      "title": "Langflow from 1.0.0 below 1.13.1: an MCP tool call builds the stored flow, running its custom component code, before the administrator-only check"
+    },
+    {
+      "adversa_references": [
         "ADV-INJECT-03"
       ],
       "aicm_references": [
@@ -11119,7 +11243,7 @@
       ],
       "description": "PDF Reader MCP (npm `@sylphx/pdf-reader-mcp`; SylphxAI/pdf-reader-mcp, now SylphxAI/anymd) reads a PDF from a URL a caller passes to `read_pdf`. Its TypeScript loader resolved the host and refused private, loopback and metadata addresses (`validateUrlHop`), then gave `fetch` the name, which resolved it again, on every redirect hop, so a DNS zone that answers the check with a public address and the connection with an internal one reaches internal services and cloud metadata endpoints (CVE-2026-138030, CVSS 3.1 3.4, CWE-367, GHSA-5r2f-7788-qp8v, GHSA-rgg9-pwc3-jg39). Which releases run that loader depends on the entry point, read in each npm tarball: 2.4.1, where the check first ships, to 3.0.14 run `dist/index.js`; 3.0.15 runs only the native Rust server; 3.0.16 runs `dist/index.js`; 3.0.17 and 3.0.18 start the Rust server, which by default sends `read_pdf` to the same TypeScript handlers in `dist/legacy-engine-runtime.js`; 3.1.0 and 3.1.1 ship no TypeScript; 3.1.2 to 3.1.4 run `dist/index.js`; 3.2.0 starts the native binary from its platform package.",
       "incident_references": [],
-      "limitations": "Reports `@sylphx/pdf-reader-mcp` from 2.4.1 below 3.0.15, 3.0.16, and 3.1.2 to 3.1.4, the record's releases, where a version is stated: at the project root only, package.json, the MCP configs AAK-SUPPLY-001 reads, claude_desktop_config.json and the package-lock.json, pnpm-lock.yaml and yarn.lock lockfiles, a range that admits an affected version included. 3.0.17 and 3.0.18 are not reported, though their Rust server's default full-parity mode sends `read_pdf` to the same TypeScript `fetchUrlBody` in `dist/legacy-engine-runtime.js`, and their launcher falls back to `dist/index.js` when the binary is missing; that was read in the launcher and the binary's strings, not run, and the record leaves both releases out, as this rule does. 3.2.0 to 3.2.2 ship the loader as a fallback, run when `PDF_READER_ENGINE_MODE` forces TypeScript or no native binary is found, and are not reported. 2.4.0 and earlier check no address at all, the range of GHSA-34gp-w56h-r2mv, fixed in 2.4.1, which this rule does not report. `latest` was 8.5.19 on 2026-12-04, an alias that runs `@sylphx/anymd`, so a launch with no version is not reported. It reads the version, not whether the server can reach an internal address. After `aak update` AAK-KNOWN-VULN-001, whose lowest level is MEDIUM, reports the record's releases on the same line, since it stands down only for a finding at its own level or above. PyPI's `pdf-reader-mcp` (zixma13) is another project. The dependency is not read when it is declared in a sub-directory manifest (`packages/app/package.json`). A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
+      "limitations": "Reports `@sylphx/pdf-reader-mcp` from 2.4.1 below 3.0.15, 3.0.16, and 3.1.2 to 3.1.4, the record's releases, where a version is stated: at the project root only, package.json, the MCP configs AAK-SUPPLY-001 reads, claude_desktop_config.json and the package-lock.json, pnpm-lock.yaml and yarn.lock lockfiles, a range that admits an affected version included. 3.0.17 and 3.0.18 are not reported, though their Rust server's default full-parity mode sends `read_pdf` to the same TypeScript `fetchUrlBody` in `dist/legacy-engine-runtime.js`, and their launcher falls back to `dist/index.js` when the binary is missing; that was read in the launcher and the binary's strings, not run, and the record leaves both releases out, as this rule does. 3.2.0 to 3.2.2 ship the loader as a fallback, run when `PDF_READER_ENGINE_MODE` forces TypeScript or no native binary is found, and are not reported. 2.4.0 and earlier check no address at all, the range of GHSA-34gp-w56h-r2mv, fixed in 2.4.1, which this rule does not report (AAK-MCP-PDFREADER-CVE-2026-75519-001 does). `latest` was 8.5.19 on 2026-12-04, an alias that runs `@sylphx/anymd`, so a launch with no version is not reported. It reads the version, not whether the server can reach an internal address. After `aak update` AAK-KNOWN-VULN-001, whose lowest level is MEDIUM, reports the record's releases on the same line, since it stands down only for a finding at its own level or above. PyPI's `pdf-reader-mcp` (zixma13) is another project. The dependency is not read when it is declared in a sub-directory manifest (`packages/app/package.json`). A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
       "owasp_agentic_references": [
         "ASI02",
         "ASI04"
@@ -11166,6 +11290,37 @@
       "sarif_name": "PdfReaderMcpHttpApiKeyUnchecked",
       "severity": "high",
       "title": "PDF Reader MCP 2.2.0 to 3.0.0: the HTTP transport never checks the configured API key"
+    },
+    {
+      "adversa_references": [
+        "ADV-SSRF-02"
+      ],
+      "aicm_references": [
+        "IVS-04",
+        "STA-08"
+      ],
+      "auto_fixable": false,
+      "category": "supply-chain",
+      "cve_references": [
+        "CVE-2026-75519"
+      ],
+      "description": "PDF Reader MCP (npm `@sylphx/pdf-reader-mcp`, first published as `@sylphlab/pdf-reader-mcp`; SylphxAI/pdf-reader-mcp, now SylphxAI/anymd) reads a PDF from a path or from a URL a caller passes to `read_pdf`. Before 2.4.1 the URL branch handed `source.url` to PDF.js, which fetched it and followed redirects with no check of the address, so a caller, or a prompt that steers one, reached internal HTTP services and cloud metadata endpoints, and read PDFs anywhere on disk through a `file://` URL, past the confinement the `path` source applies (CVE-2026-75519, CVSS 4.0 8.8, CWE-918, GHSA-34gp-w56h-r2mv, which names both scopes below 2.4.1). Read in the npm tarballs: `@sylphlab/pdf-reader-mcp` 0.3.11 and 0.3.23 and `@sylphx/pdf-reader-mcp` 1.0.0, 2.0.0, 2.1.0, 2.2.0, 2.3.0 and 2.3.1 pass the URL as given; 2.4.0 refuses a scheme other than http and https and checks an optional host allowlist that admits every host unless one is set; 2.4.1 fetches the URL itself, refuses private and loopback addresses, and checks each redirect again.",
+      "incident_references": [],
+      "limitations": "Reports `@sylphx/pdf-reader-mcp` below 2.4.1 where a version is stated, and `@sylphlab/pdf-reader-mcp`, the first scope, with or without one: at the project root only, package.json, the MCP configs AAK-SUPPLY-001 reads, claude_desktop_config.json and the package-lock.json, pnpm-lock.yaml and yarn.lock lockfiles, a range that admits an affected version included. `latest` of `@sylphx/pdf-reader-mcp` was 8.5.19 on 2026-12-04, an alias that runs `@sylphx/anymd`, so a launch of it with no version is not reported. Every `@sylphlab/pdf-reader-mcp` release, 0.3.11 to 0.3.23, all of 7 Apr 2025, sits below 2.4.1, and its `latest`, 0.3.23, is affected, so that name is reported with no version too. 2.4.0, which refuses `file://`, is reported for the address gap. It reads the version, not whether a URL source is ever passed. 2.2.0 to 2.4.0 also fire AAK-MCP-PDFREADER-CVE-2026-62264-001, for another flaw, and AAK-MCP-PDFREADER-CVE-2026-138030-001 starts at 2.4.1. `@sylphx/anymd` first shipped at 7.0.0, after the fix, and is not read; npm's `anymd` (1qh) and PyPI's `pdf-reader-mcp` (zixma13) are other projects. The record names the product alone and OSV gives only a git range, so AAK-KNOWN-VULN-001 does not report it. The dependency is not read when it is declared in a sub-directory manifest (`packages/app/package.json`). A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
+      "owasp_agentic_references": [
+        "ASI02",
+        "ASI04"
+      ],
+      "owasp_ast_references": [],
+      "owasp_mcp_references": [
+        "MCP05:2025",
+        "MCP04:2025"
+      ],
+      "remediation": "Upgrade `@sylphx/pdf-reader-mcp` to 4.0.0 or later, or move to `@sylphx/anymd`, and pin it: 2.4.1 ends this flaw, but releases up to 3.1.4 carry others (AAK-MCP-PDFREADER-CVE-2026-62264-001, AAK-MCP-PDFREADER-CVE-2026-138030-001). Replace `@sylphlab/pdf-reader-mcp`, which has no fixed release. Until then keep URL sources from untrusted input away from the server.",
+      "rule_id": "AAK-MCP-PDFREADER-CVE-2026-75519-001",
+      "sarif_name": "PdfReaderMcpUrlSourceUnchecked",
+      "severity": "high",
+      "title": "PDF Reader MCP below 2.4.1: read_pdf hands a caller's URL to PDF.js with no address check, reaching internal hosts and, before 2.4.0, local files"
     },
     {
       "adversa_references": [

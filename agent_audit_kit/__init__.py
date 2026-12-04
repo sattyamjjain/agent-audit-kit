@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 __version__ = "0.6.37"
-RULE_COUNT = 620
+RULE_COUNT = 625
 SCANNER_COUNT = 125
 # Distinct public MCP server configs in the State-of-MCP-2026 corpus, measured from
 # research/state-of-mcp-2026/results.json (distinct_configs_scanned), fetched
