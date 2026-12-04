@@ -186,7 +186,7 @@ def test_saved_records(cve: str, opening: str) -> None:
 def test_scores_decide_each_band(cve: str, score: float, severity: str) -> None:
     (metric,) = _nvd(cve)["cve"]["metrics"]["cvssMetricV31"]
     assert (metric["cvssData"]["baseScore"], metric["cvssData"]["baseSeverity"]) == (score, severity)
-    named = [rule for rule in RULES.values() if cve in rule.cve_references]
+    named = [rule for rule_id, rule in RULES.items() if cve in rule.cve_references and rule_id not in CLASS_RULES]
     assert [rule.severity.name for rule in named] in ([], [severity])
 
 
@@ -306,11 +306,20 @@ def test_image_rows() -> None:
     }
 
 
+# A rule for the code shape, which names the record beside its version pin; its severity is the
+# shape's, not the record's band.
+CLASS_RULES = frozenset({"AAK-MCP-TOOL-SCHEMA-REF-FETCH-001"})
+
+
+def test_the_code_shape_rule_names_the_agentcrew_record() -> None:
+    assert AGENTCREW in RULES["AAK-MCP-TOOL-SCHEMA-REF-FETCH-001"].cve_references
+
+
 def test_each_record_is_named_by_one_rule_or_none() -> None:
     named: dict[str, list[str]] = {}
     for rule_id, rule in RULES.items():
         for cve in rule.cve_references:
-            if cve in RECORDS:
+            if cve in RECORDS and rule_id not in CLASS_RULES:
                 named.setdefault(cve, []).append(rule_id)
     assert named == {AGENTCREW: [AGENTCREW_PIN], AGENTA: [AGENTA_PIN], AGENTCI: [AGENTCI_PIN],
                      KIROCREW: [KIROCREW_PIN], LANGBOT: [LANGBOT_PIN], AGENTZERO_NEW: [AGENTZERO_PIN]}
