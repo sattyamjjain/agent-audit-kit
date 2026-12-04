@@ -61,10 +61,12 @@ def test_the_pdf_reader_pin_is_the_range_the_tarballs_show() -> None:
 def test_the_pdf_reader_fixtures_positive_and_negative() -> None:
     root = CVES / "cve-2026-62264-pdf-reader-mcp"
     found = mcp_cve_pins_2026_07.scan(root / "vulnerable")[0]
-    assert {f.rule_id for f in found} == {PDF}
+    # 3.0.0 and 3.0.1 also sit in CVE-2026-138030's range (2026-12-04), a rule of its own.
+    dns_rebinding = "AAK-MCP-PDFREADER-CVE-2026-138030-001"
+    assert {f.rule_id for f in found} == {PDF, dns_rebinding}
     assert {(f.file_path, f.line_number) for f in found} == {(".mcp.json", 5)}
     for negative in sorted(p for p in root.iterdir() if p.name.startswith("negative")):
-        assert not mcp_cve_pins_2026_07.scan(negative)[0], negative.name
+        assert not [f for f in mcp_cve_pins_2026_07.scan(negative)[0] if f.rule_id == PDF], negative.name
 
 
 @pytest.mark.parametrize(("spec", "fires"), [

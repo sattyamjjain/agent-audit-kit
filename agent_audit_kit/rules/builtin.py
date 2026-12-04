@@ -472,6 +472,9 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-MCP-AUTOGPT-CVE-2026-133462-001": ["IAM-01", "STA-08"],
     "AAK-AUTOGPT-CVE-2026-133449-001": ["DSP-17", "STA-08"],
     "AAK-MCP-LITELLM-CVE-2026-136535-001": ["AIS-07", "IVS-04", "STA-08"],
+    "AAK-PYDANTICAI-HARNESS-CVE-2026-136641-001": ["IVS-04", "STA-08"],
+    "AAK-MCP-BAGEL-CVE-2026-138028-001": ["AIS-07", "STA-08"],
+    "AAK-MCP-PDFREADER-CVE-2026-138030-001": ["IVS-04", "STA-08"],
     "AAK-MCP-GITLAB-CVE-2026-135221-001": ["IVS-04", "STA-08"],
     "AAK-AUTOGPT-CVE-2026-130178-001": ["AIS-07", "IVS-04", "STA-08"],
     "AAK-MCP-FLOWINTEL-CVE-2026-133853-001": ["IAM-01", "CEK-08", "STA-08"],
@@ -26564,6 +26567,152 @@ _r(
         "more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP "
         "server more than 62) is still judged, and reported without a line; a lockfile entry "
         "keeps its line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-PYDANTICAI-HARNESS-CVE-2026-136641-001",
+    "Pydantic AI Harness 0.24.0 to 0.73.0: PlaywrightBrowser's egress policy does not cover WebRTC, WebTransport, WebSocketStream or FedCM",
+    "Pydantic AI Harness (`pydantic-ai-harness`) gives an agent a Chromium browser through "
+    "its `PlaywrightBrowser` capability, with an egress policy (`allowed_domains`, "
+    "`blocked_domains` and a private-address block) applied to the requests and the "
+    "WebSockets a page opens. WebRTC and WebTransport connections, WebSockets opened with "
+    "`WebSocketStream`, and the requests Chromium itself sends for FedCM never pass through "
+    "it, so script on a page the agent opens sends STUN and TURN, WebTransport and "
+    "WebSocketStream traffic, and FedCM fetches that carry the identity provider's cookies, "
+    "to hosts and ports the policy refuses, and reads what a WebSocketStream server answers, "
+    "a private address included (CVE-2026-136641, CVSS 3.1 3.7, CWE-918, "
+    "GHSA-mj96-6529-3cpf). Read in the wheels: 0.23.0 has no `playwright` capability; "
+    "0.24.0 and 0.73.0 send page requests through a route guard and WebSockets through a "
+    "guard of their own, and leave those APIs alone; 0.74.0 deletes `RTCPeerConnection`, "
+    "`webkitRTCPeerConnection`, `WebTransport`, `WebSocketStream`, `IdentityCredential` and "
+    "`IdentityProvider` from every page and frame and launches Chromium with FedCm and "
+    "WebSocketStream turned off.",
+    Severity.LOW,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `pydantic-ai-harness` to 0.74.0 or later and pin it. The vendor names paths "
+    "0.74.0 leaves open, WebTransport from workers among them, so also run the browser "
+    "behind a network egress filter that covers UDP, or do not open untrusted URLs with "
+    "`PlaywrightBrowser`.",
+    sarif_name="PydanticAiHarnessBrowserEgressUnguardedProtocols",
+    cve_references=["CVE-2026-136641"],
+    owasp_agentic_references=["ASI02", "ASI04"],
+    adversa_references=["ADV-SUPPLY-04"],
+    limitations=(
+        "Reports `pydantic-ai-harness` from 0.24.0 below 0.74.0 where a version is stated: "
+        "a requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile "
+        "entry at the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or "
+        "claude_desktop_config.json, reporting a range that admits an affected version. "
+        "`latest` was 0.78.0 on 2026-12-04, so a reference that states no version is not "
+        "reported. It reads the version, not whether the project uses `PlaywrightBrowser` "
+        "or installs the `playwright` extra, so a project that never opens a browser is "
+        "reported too, and it says nothing of the paths the vendor leaves open in 0.74.0. "
+        "The same releases fire AAK-PYDANTICAI-HARNESS-CVE-2026-136638-001, a different "
+        "flaw, and those below 0.70.0 AAK-PYDANTICAI-HARNESS-CVE-2026-133161-001. The CNA "
+        "scored the record 6.8 when it was published and 3.7 from 2026-11-26, so the rule is "
+        "LOW; after `aak update` AAK-KNOWN-VULN-001, whose lowest level is MEDIUM, reports "
+        "the same line, since it stands down only for a finding at its own level or above. "
+        "The name is not on npm. A file over 2 MB, or a lockfile over 32 MiB, is not read. A "
+        "declaration nested more than 64 levels deep in package.json, a TOML manifest or an "
+        "MCP config (an MCP server more than 62) is still judged, and reported without a "
+        "line; a lockfile entry keeps its line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-MCP-BAGEL-CVE-2026-138028-001",
+    "Bagel (bagel-mcp) below 2.5.5: the rsync pipeline task passes -e and --rsync-path to rsync, running a command as the server",
+    "Bagel (`bagel-mcp` on PyPI) is an MCP server that answers questions about robotics, "
+    "drone and IoT recordings, and its `run_pipeline` tool runs a pipeline config the "
+    "caller supplies. The config's rsync task refused only option strings containing "
+    "`--quiet` or `--log-format` and passed the rest to `rsync`, so `-e`/`--rsh` or "
+    "`--rsync-path` ran a command of the caller's choosing as the server process; a model "
+    "steered by text planted in recorded logs or topics could make that call "
+    "(CVE-2026-138028, CVSS 3.1 7.5, CWE-88, GHSA-gx2g-3pch-43q5). Read in the wheels: "
+    "2.5.1, the first release on PyPI, and 2.5.4 hold that check in "
+    "`pipeline/tasks/rsync_files.py`; 2.5.5 takes options from an allowlist and refuses a "
+    "source that starts with `-`. The vendor's advisory covers this flaw and the "
+    "unsandboxed SQL of `query_messages`, fixed in the same release.",
+    Severity.HIGH,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `bagel-mcp` to 2.5.5 or later and pin it; `uvx --from bagel-mcp bagel-mcp` "
+    "with no version can keep running a cached older release.",
+    sarif_name="BagelMcpRsyncOptionInjection",
+    cve_references=["CVE-2026-138028"],
+    owasp_mcp_references=["MCP05:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI02", "ASI04", "ASI05"],
+    adversa_references=["ADV-INJECT-04"],
+    limitations=(
+        "Reports `bagel-mcp` below 2.5.5 where a version is stated: a requirements*.txt "
+        "entry at any depth, a pyproject.toml, Pipfile or lockfile entry at the project root, "
+        "or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or claude_desktop_config.json, "
+        "the README's `uvx --from \"bagel-mcp[ros]==2.5.4\" bagel-mcp` form included, "
+        "reporting a range that admits an affected version. `latest` was 2.5.6 on "
+        "2026-12-04, so the README's unversioned `uvx --from \"bagel-mcp[ros]\" bagel-mcp` is "
+        "not reported, although uv may still run a cached older copy. It reads the version, "
+        "not whether a pipeline uses the rsync task or the tool is exposed to untrusted "
+        "content. Every release it reports also fires AAK-MCP-BAGEL-CVE-2026-138027-001, the "
+        "SQL flaw fixed in the same release. The name is not on npm, and PyPI's `bagel` is "
+        "another project. Extelligence's images on GHCR (`ghcr.io/extelligence-ai/bagel/...`) "
+        "are not read. A file over 2 MB, or a lockfile over 32 MiB, is not read. A "
+        "declaration nested more than 64 levels deep in package.json, a TOML manifest or an "
+        "MCP config (an MCP server more than 62) is still judged, and reported without a "
+        "line; a lockfile entry keeps its line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-MCP-PDFREADER-CVE-2026-138030-001",
+    "PDF Reader MCP from 2.4.1 below 3.0.15, 3.0.16 to 3.0.18 and 3.1.2 to 3.1.4: the URL loader checks a host's addresses, then fetches it unpinned",
+    "PDF Reader MCP (npm `@sylphx/pdf-reader-mcp`; SylphxAI/pdf-reader-mcp, now "
+    "SylphxAI/anymd) reads a PDF from a URL a caller passes to `read_pdf`. Its TypeScript "
+    "loader resolved the host and refused private, loopback and metadata addresses "
+    "(`validateUrlHop`), then gave `fetch` the name, which resolved it again, on every "
+    "redirect hop, so a DNS zone that answers the check with a public address and the "
+    "connection with an internal one reaches internal services and cloud metadata "
+    "endpoints (CVE-2026-138030, CVSS 3.1 3.4, CWE-367, GHSA-5r2f-7788-qp8v, "
+    "GHSA-rgg9-pwc3-jg39). Which releases run that loader depends on the entry point, read "
+    "in each npm tarball: 2.4.1, where the check first ships, to 3.0.14 run "
+    "`dist/index.js`; 3.0.15 runs only the native Rust server; 3.0.16 runs `dist/index.js`; "
+    "3.0.17 and 3.0.18 start the Rust server, which by default sends `read_pdf` to the same "
+    "TypeScript handlers in `dist/legacy-engine-runtime.js`; 3.1.0 and 3.1.1 ship no "
+    "TypeScript; 3.1.2 to 3.1.4 run `dist/index.js`; 3.2.0 starts the native binary from "
+    "its platform package.",
+    Severity.LOW,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `@sylphx/pdf-reader-mcp` to 4.0.0 or later, or move to `@sylphx/anymd`, which "
+    "ship no TypeScript loader, and pin it. On 3.2.x keep the native binary: forcing the "
+    "TypeScript engine, or installing without the platform package, runs the same loader.",
+    sarif_name="PdfReaderMcpUrlLoaderDnsRebinding",
+    cve_references=["CVE-2026-138030"],
+    owasp_mcp_references=["MCP05:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI02", "ASI04"],
+    adversa_references=["ADV-SSRF-02"],
+    limitations=(
+        "Reports `@sylphx/pdf-reader-mcp` from 2.4.1 below 3.0.15, 3.0.16 to 3.0.18, and "
+        "3.1.2 to 3.1.4 where a version is stated: at the project root only, package.json, "
+        "the MCP configs AAK-SUPPLY-001 reads, claude_desktop_config.json and the "
+        "package-lock.json, pnpm-lock.yaml and yarn.lock lockfiles, a range that admits an "
+        "affected version included. The record lists 2.4.1 to 3.0.14, 3.0.16 and 3.1.2 to "
+        "3.1.4; 3.0.17 and 3.0.18 are reported because their launcher and native server send "
+        "`read_pdf` to the same TypeScript handlers by default, which was read in the "
+        "tarballs, not run. 3.2.0 to 3.2.2 ship the loader as a fallback, run when "
+        "`PDF_READER_ENGINE_MODE` forces TypeScript or no native binary is found, and are not "
+        "reported. 2.4.0 and earlier check no address at all, the range of "
+        "GHSA-34gp-w56h-r2mv, fixed in 2.4.1, which this rule does not report. `latest` was "
+        "8.5.19 on 2026-12-04, an alias that runs `@sylphx/anymd`, so a launch with no "
+        "version is not reported. It reads the version, not whether the server can reach an "
+        "internal address. After `aak update` AAK-KNOWN-VULN-001, whose lowest level is "
+        "MEDIUM, reports the record's releases on the same line, since it stands down only "
+        "for a finding at its own level or above. PyPI's `pdf-reader-mcp` (zixma13) is "
+        "another project. The dependency is not read when it is declared in a sub-directory "
+        "manifest (`packages/app/package.json`). A file over 2 MB, or a lockfile over 32 "
+        "MiB, is not read. A declaration nested more than 64 levels deep in package.json, a "
+        "TOML manifest or an MCP config (an MCP server more than 62) is still judged, and "
+        "reported without a line; a lockfile entry keeps its line at any depth."
     ),
 )
 

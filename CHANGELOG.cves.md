@@ -140,6 +140,139 @@ version, the basis of the WordPress-plugin rows since #490.
 CVSS is NVD's CVSS 3.1 score where it has one, and ZDI's CVSS 3.0 score for CVE-2026-136535,
 which has no other.
 
+## 2026-12-04 (unreleased): #1287, #1295 to #1299, three n8n records in the advisory feed, 3 new rules
+
+Six records the watcher filed from 26 to 28 Nov, each on a product the pin tables already name,
+read against NVD's API record and the CVE record as saved on 2026-12-04
+(tests/fixtures/nvd_cna), the vendors' GitHub advisories, and the wheels, the npm tarballs and
+n8n's release commits. Three get new pins, one rule per record: Pydantic AI Harness's browser
+egress gaps, Bagel's rsync option injection and PDF Reader MCP's DNS rebinding window. The three
+VulnCheck records for n8n are general n8n flaws, not on its MCP surface, so as on 2026-11-14 they
+stay in the advisory feed and no n8n floor moves. Where a range below differs from the record's,
+the section says why. Each claim is measured with the scanner in
+tests/test_cve_batch_2026_12_04_pins.py.
+
+### CVE-2026-136641 (#1287): new pin 2026-12-04
+
+**Pydantic AI Harness gets `AAK-PYDANTICAI-HARNESS-CVE-2026-136641-001`: PyPI
+`pydantic-ai-harness` from 0.24.0 below 0.74.0, LOW.** `PlaywrightBrowser` applies its egress
+policy to the requests and the WebSockets a page opens, but WebRTC and WebTransport
+connections, WebSockets opened with `WebSocketStream` and the requests Chromium itself sends for
+FedCM never reach it, so script on a page the agent opens sends traffic to hosts and ports the
+policy refuses, and reads what a WebSocketStream server on a private address answers (CWE-918).
+The record (Pydantic's CNA) and GHSA-mj96-6529-3cpf give 0.24.0 through 0.73.0, fixed in 0.74.0.
+Read in the wheels: 0.23.0 has no `playwright` capability; 0.24.0 and 0.73.0 send page requests
+through a route guard and WebSockets through a guard of their own, and leave those APIs alone;
+0.74.0 deletes `RTCPeerConnection`, `webkitRTCPeerConnection`, `WebTransport`,
+`WebSocketStream`, `IdentityCredential` and `IdentityProvider` from every page and frame and
+starts Chromium with `--disable-blink-features=FedCm,WebSocketStream`. `latest` was 0.78.0, so a
+version must be stated. Not on npm, and not an MCP surface.
+
+#1287 gives CVSS 6.8, MEDIUM: that was the vector the CNA published on 25 Nov (S:C/C:H), and
+NVD's change history shows the CNA replaced it on 26 Nov with 3.7 (S:U/C:L), which the record and
+the advisory carry now, so the rule is LOW. The watcher titled it against
+`AAK-PYDANTICAI-HARNESS-CVE-2026-133161-001` (below 0.70.0) because it ran before the
+CVE-2026-136638 row of 2026-11-29 existed. That row has the same component, range and fix, but
+CVE-2026-136638 is a parsing flaw, a backslash that makes a URL hostless, rated MEDIUM, and this
+one is a set of protocols the guard never sees, so it gets its own rule rather than joining.
+0.24.0 to 0.73.0 fire both, and 0.24.0 to 0.69.0 the ANSI rule as well. The CNA record names the
+package by collectionURL, so after `aak update` `AAK-KNOWN-VULN-001` reports it too, at MEDIUM,
+the feed's lowest level, on the line the LOW pin reports, since the feed stands down only for a
+finding at its own level or above; measured.
+
+### CVE-2026-138028 (#1298): new pin 2026-12-04
+
+**Bagel gets `AAK-MCP-BAGEL-CVE-2026-138028-001`: PyPI `bagel-mcp` below 2.5.5, HIGH.** The
+pipeline config the `run_pipeline` tool takes can hold an rsync task, whose options were refused
+only when a string contained `--quiet` or `--log-format`, so `-e`, `--rsh` or `--rsync-path` went
+to `rsync` and ran a command as the server, which a model steered by planted text could ask for
+(CWE-88, CVSS 3.1 7.5). VulnCheck's record names `pkg:pypi/bagel-mcp` below 2.5.5;
+GHSA-gx2g-3pch-43q5 covers this flaw and the SQL flaw ledgered on 2026-11-28 together, fixed in
+2.5.5 (Bagel PR 311). Read in the wheels: 2.5.1, the first release on PyPI, and 2.5.4 hold the
+denylist in `pipeline/tasks/rsync_files.py`; 2.5.5 and 2.5.6 take options from an allowlist and
+refuse a source that starts with `-`. `AAK-MCP-BAGEL-CVE-2026-138027-001` has the same range, but
+it reports the SQL flaw, so this record gets its own rule, and every affected release fires both.
+`latest` was 2.5.6, so a version must be stated. After `aak update` the feed reports the record
+too and stands down where the pin reports it, measured.
+
+### CVE-2026-138030 (#1299): new pin 2026-12-04
+
+**PDF Reader MCP gets `AAK-MCP-PDFREADER-CVE-2026-138030-001`: npm `@sylphx/pdf-reader-mcp`
+from 2.4.1 below 3.0.15, 3.0.16 to 3.0.18, and 3.1.2 to 3.1.4, LOW.** The TypeScript URL
+loader resolves a host and refuses private, loopback and metadata addresses (`validateUrlHop`),
+then gives `fetch` the name, which resolves it again, so a DNS answer that changes between the
+two reaches internal services and cloud metadata (CWE-367, CVSS 3.1 3.4). VulnCheck's record
+lists 2.4.1 through 3.0.14, 3.0.16, and 3.1.2 through 3.1.4; the vendor's GHSA-5r2f-7788-qp8v and
+GHSA-rgg9-pwc3-jg39 name only 3.1.2 to 3.1.4, fixed in 3.2.0.
+
+Which releases run that loader depends on the package's entry point, read in 24 of the
+tarballs from 2.2.0 to 8.5.19 and in the registry's entry point for every release. 2.4.0 checks no address, and 2.4.1 adds the check (the fix of
+GHSA-34gp-w56h-r2mv, an earlier advisory). 2.4.1 to 3.0.14 run `dist/index.js`. 3.0.15's
+launcher runs only the native Rust server and fails closed. 3.0.16 runs `dist/index.js` again.
+3.0.17 and 3.0.18 start the Rust server in its default full-parity mode, which sends `read_pdf`
+to the TypeScript handlers in `dist/legacy-engine-runtime.js`, the same `fetchUrlBody`, and fall
+back to `dist/index.js` when the binary is missing. 3.1.0 and 3.1.1 ship no TypeScript. 3.1.2 to
+3.1.4 run `dist/index.js`. 3.2.0 to 3.2.2 start the native binary from a platform package and
+import `dist/index.js` only when none is found or the TypeScript engine is forced. 4.0.0 and
+later ship no TypeScript loader, and 7.0.0 and later are an alias of `@sylphx/anymd`. So the row
+reports the record's releases and 3.0.17 and 3.0.18, judged from the launcher and the native
+binary's strings, not from running them; 3.2.0 to 3.2.2 are left out, as the record leaves them,
+and the limitation says why. `latest` was 8.5.19, so a version must be stated. The 2026-11-11
+rule for CVE-2026-62264 (2.2.0 below 3.0.1) stays, and 2.4.1 to 3.0.0 fire both. The
+packageURL maps the record to npm, so after `aak update` the feed reports the record's releases
+at MEDIUM beside the LOW pin, and not 3.0.17, measured. PyPI's `pdf-reader-mcp` is zixma13's,
+another project.
+
+### CVE-2026-137957 (#1295), CVE-2026-137958 (#1296) and CVE-2026-137959 (#1297): left to the advisory feed
+
+**No pin moves: `AAK-KNOWN-VULN-001` reports all three after `aak update`.** VulnCheck published
+them on 27 Nov from n8n's advisories of 13 Nov, and the watcher titled each `pin floor stale`
+against `AAK-MCP-N8N-CVE-2026-72768-001`, whose floor is 2.41.4, because their ranges run past
+it. That rule reports flaws on n8n's MCP surface, and these are not:
+
+- CVE-2026-137957 (#1295, CVSS 3.1 8.2, CWE-73, GHSA-c772-hjfp-gfc2): integration nodes built
+  API request paths from unencoded record, table or resource IDs, so a webhook body with relative
+  segments reached other endpoints with the node's stored credential. Below 1.123.96, 2.0.0 below
+  2.47.6, 2.48.0 below 2.48.3, and 3.0.0 below 3.2.2.
+- CVE-2026-137958 (#1296, 6.4, CWE-918, GHSA-g333-hr44-g82p): the AWS Bedrock Chat Model and
+  Embeddings AWS Bedrock nodes sent requests to a custom runtime endpoint set in an AWS
+  credential without n8n's SSRF protection, so a member who can create AWS credentials reaches
+  internal addresses. Below 2.47.6, 2.48.0 below 2.48.3, and 3.0.0 below 3.2.2; no 1.x fix is
+  named.
+- CVE-2026-137959 (#1297, 8.2, CWE-862, GHSA-h59h-rf6m-7jp5): activating a workflow did not
+  check that the user may use the credentials on its trigger nodes, so a member who knows another
+  user's credential id registers webhooks with it. The ranges of CVE-2026-137957.
+
+The fixes are in the security bundle commit each fixed release carries, read in GitHub's compare
+of the release against the one before it: n8n@2.47.6 and n8n@2.48.3 add the
+`require-encoded-path-segments` lint rule with the node changes, pass an egress filter to
+`createBedrockRuntimeClient`, and add `checkTriggerCredentialAccess` to
+`active-workflow-manager.ts`; n8n@1.123.96 adds the lint rule and the credential check and no
+Bedrock change, as the record names no 1.x fix for it. Lower bounds are the records'. The Bedrock
+nodes are model nodes an AI Agent uses, but the endpoint comes from a credential a member writes,
+not from a tool call; an integration node can be an agent's tool, but the advisory names webhook
+input, which is how the CVE-2026-126381 OracleDB vector store record went to the feed on
+2026-11-14. Raising the HIGH rule's floor past 2.41.4 would report later releases under its own
+CVEs, which they do not have, so it stays, as on 2026-11-07, 2026-11-11 and 2026-11-14.
+
+VulnCheck's records name `pkg:npm/n8n`, so `aak update` maps all three with no map row. Measured
+on a feed holding each record as `nvd_feed` converts it: 1.123.95, 2.0.0, 2.45.5, 2.47.5, 2.48.0
+and 2.48.2 report CVE-2026-137957 and CVE-2026-137959 at HIGH; CVE-2026-137958, at MEDIUM,
+reports those 2.x releases and the 1.x line, 1.123.96 to 1.123.103 included; 2.47.6, 2.47.7,
+2.48.3, 2.49.9 and 2.50.6 (`latest`) report none. At 2.47.5 and 2.48.2 no n8n pin fires, so the
+feed reports the three alone. None is in the bundled feed, so without `aak update` none is
+reported, and the `n8nio/n8n` image is not read. The watcher still finds 2.45.5 and later
+unreported by any pin, and this section names the three, so it does not file them again.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-136641 | 3.7 | `pydantic-ai-harness` (PyPI) | **New pin** `AAK-PYDANTICAI-HARNESS-CVE-2026-136641-001` (LOW): 0.24.0 up to 0.73.0, read in the wheels; fixed in 0.74.0. Its own rule beside the CVE-2026-136638 row; the issue's 6.8 was the CNA's first score. A stated version required. Not an MCP surface. | #1287 |
+| CVE-2026-137957 | 8.2 | `n8n` (npm) | **Advisory feed, after `aak update`**: `AAK-KNOWN-VULN-001` reports below 1.123.96, 2.0.0 below 2.47.6, 2.48.0 below 2.48.3 and 3.0.0 below 3.2.2, at HIGH. Integration nodes. No pin. | #1295 |
+| CVE-2026-137958 | 6.4 | `n8n` (npm) | **Advisory feed, after `aak update`**: `AAK-KNOWN-VULN-001` reports below 2.47.6, 2.48.0 below 2.48.3 and 3.0.0 below 3.2.2, at MEDIUM, the 1.x line included. AWS Bedrock nodes. No pin. | #1296 |
+| CVE-2026-137959 | 8.2 | `n8n` (npm) | **Advisory feed, after `aak update`**: `AAK-KNOWN-VULN-001` reports below 1.123.96, 2.0.0 below 2.47.6, 2.48.0 below 2.48.3 and 3.0.0 below 3.2.2, at HIGH. Workflow activation. No pin. | #1297 |
+| CVE-2026-138028 | 7.5 | `bagel-mcp` (PyPI) | **New pin** `AAK-MCP-BAGEL-CVE-2026-138028-001` (HIGH): every release below 2.5.5, read in the wheels. Its own rule beside the CVE-2026-138027 row. A stated version required. | #1298 |
+| CVE-2026-138030 | 3.4 | `@sylphx/pdf-reader-mcp` (npm) | **New pin** `AAK-MCP-PDFREADER-CVE-2026-138030-001` (LOW): 2.4.1 up to 3.0.14, 3.0.16 to 3.0.18 and 3.1.2 to 3.1.4, read in the tarballs: the record's releases and 3.0.17 and 3.0.18. A stated version required. | #1299 |
+
 ## 2026-12-03 (unreleased): agent and MCP records of 2 and 3 Dec and Docker MCP Gateway's eight records, 13 new rules
 
 Twenty-one records, read against NVD's API record and the CVE record as saved on 2026-12-03
