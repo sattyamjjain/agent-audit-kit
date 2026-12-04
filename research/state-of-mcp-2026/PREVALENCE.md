@@ -9,7 +9,7 @@
 > deterministic, Apache-2.0; the exact ruleset is the committed
 > [`rules.json`](../../rules.json) bundle at this repo's HEAD) over a
 > content-deduplicated corpus of public MCP configs, and is the figure of report
-> version 1.5. Raw aggregate: [`results.json`](results.json). External figures are
+> version 1.6. Raw aggregate: [`results.json`](results.json). External figures are
 > attributed to their sources, not measured by us.
 >
 > **On the corpus.** Two provenance-tracked sources — a GitHub Code Search crawl of
@@ -26,7 +26,7 @@
    authentication** — a *critical*-severity posture (`AAK-MCP-001`) and the single
    most common finding in the corpus. It corroborates Knostic's 119-of-119
    unauthenticated tool-listing finding from the deployment side.
-2. **<!-- report:critical-pct -->51.5<!-- /report -->% (<!-- report:critical-n -->1,185<!-- /report -->/<!-- report:corpus -->2,303<!-- /report -->) contain at least one critical-severity finding** — driven
+2. **<!-- report:critical-pct -->51.5<!-- /report -->% (<!-- report:critical-n -->1,186<!-- /report -->/<!-- report:corpus -->2,303<!-- /report -->) contain at least one critical-severity finding** — driven
    almost entirely by that no-auth remote-server class.
 3. **The median public MCP config scores a <!-- report:median-grade -->B<!-- /report -->; the top 10% score an <!-- report:top-decile-grade -->A<!-- /report -->.**
    (This is the empirical score-calibration anchor issue #23 asked for. The
@@ -41,13 +41,13 @@
 | Grade | Configs | Share | Cumulative |
 |:-----:|--------:|------:|-----------:|
 | **A** | <!-- report:grade-a -->788<!-- /report --> | <!-- report:grade-a-pct -->34.2<!-- /report -->% | <!-- report:grade-a-cum -->34.2<!-- /report -->% |
-| **B** | <!-- report:grade-b -->1,280<!-- /report --> | <!-- report:grade-b-pct -->55.6<!-- /report -->% | <!-- report:grade-b-cum -->89.8<!-- /report -->% |
-| **C** | <!-- report:grade-c -->95<!-- /report --> | <!-- report:grade-c-pct -->4.1<!-- /report -->% | <!-- report:grade-c-cum -->93.9<!-- /report -->% |
+| **B** | <!-- report:grade-b -->1,279<!-- /report --> | <!-- report:grade-b-pct -->55.5<!-- /report -->% | <!-- report:grade-b-cum -->89.8<!-- /report -->% |
+| **C** | <!-- report:grade-c -->96<!-- /report --> | <!-- report:grade-c-pct -->4.2<!-- /report -->% | <!-- report:grade-c-cum -->93.9<!-- /report -->% |
 | **D** | <!-- report:grade-d -->53<!-- /report --> | <!-- report:grade-d-pct -->2.3<!-- /report -->% | <!-- report:grade-d-cum -->96.2<!-- /report -->% |
 | **F** | <!-- report:grade-f -->87<!-- /report --> | <!-- report:grade-f-pct -->3.8<!-- /report -->% | 100% |
 
 - **Median grade: <!-- report:median-grade -->B<!-- /report -->**, the grade of config <!-- report:median-rank -->1,152<!-- /report --> of <!-- report:corpus -->2,303<!-- /report --> ranked best
-  first (cumulative A = <!-- report:grade-a -->788<!-- /report -->, A+B = <!-- report:grade-ab-n -->2,068<!-- /report -->).
+  first (cumulative A = <!-- report:grade-a -->788<!-- /report -->, A+B = <!-- report:grade-ab-n -->2,067<!-- /report -->).
 - **Top 10% (the best <!-- report:top-decile-n -->230<!-- /report --> configs): none below <!-- report:top-decile-grade -->A<!-- /report -->** (A alone holds <!-- report:grade-a -->788<!-- /report -->).
 - **<!-- report:grade-df-pct -->6.1<!-- /report -->% (<!-- report:grade-df-n -->140<!-- /report -->) land at D or F.**
 
@@ -63,8 +63,8 @@ posture is. No penalty re-weighting is done in this report (that's a follow-up).
 
 ## Severity + category prevalence
 
-**All findings:** <!-- report:findings-critical -->1,293<!-- /report --> critical · <!-- report:findings-high -->208<!-- /report --> high · <!-- report:findings-medium -->4,954<!-- /report --> medium · <!-- report:findings-low -->650<!-- /report --> low.
-**Per-config:** <!-- report:critical-pct -->51.5<!-- /report -->% have ≥1 critical; <!-- report:high-pct -->4.8<!-- /report -->% have ≥1 high.
+**All findings:** <!-- report:findings-critical -->1,294<!-- /report --> critical · <!-- report:findings-high -->211<!-- /report --> high · <!-- report:findings-medium -->4,957<!-- /report --> medium · <!-- report:findings-low -->650<!-- /report --> low.
+**Per-config:** <!-- report:critical-pct -->51.5<!-- /report -->% have ≥1 critical; <!-- report:high-pct -->4.9<!-- /report -->% have ≥1 high.
 
 <!-- report:category-table -->
 
@@ -92,10 +92,10 @@ for the ids, in a different order, so the two do not compare row for row.
 
 | OWASP MCP Top 10 | Risk | Configs | Share |
 |---|---|--:|--:|
-| **MCP07:2025** | Insufficient Authentication & Authorization | 1,595 | 69.3% |
-| **MCP04:2025** | Software Supply Chain Attacks & Dependency Tampering | 465 | 20.2% |
+| **MCP07:2025** | Insufficient Authentication & Authorization | 1,598 | 69.4% |
+| **MCP04:2025** | Software Supply Chain Attacks & Dependency Tampering | 467 | 20.3% |
 | **MCP01:2025** | Token Mismanagement & Secret Exposure | 455 | 19.8% |
-| **MCP05:2025** | Command Injection & Execution | 213 | 9.2% |
+| **MCP05:2025** | Command Injection & Execution | 216 | 9.4% |
 | **MCP02:2025** | Privilege Escalation via Scope Creep | 20 | 0.9% |
 | **MCP09:2025** | Shadow MCP Servers | 3 | 0.1% |
 | **MCP10:2025** | Context Injection & Over-Sharing | 2 | 0.1% |

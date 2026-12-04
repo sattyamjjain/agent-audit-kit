@@ -109,6 +109,11 @@ SEVERITY_OVERRIDE_MODULES = {
         "AAK-AUTH-PREFIX-001 is HIGH, below the registry's CRITICAL, when no open route names an "
         "action and the file binds no address beyond loopback"
     ),
+    "mcp_gateway_deploy.py": (
+        "AAK-MCP-GATEWAY-DEPLOY-001 is HIGH for a gateway port published beyond loopback, and MEDIUM "
+        "for a gateway whose version no file states and for signature checks turned off; a release "
+        "below 0.43.1, the Docker socket and --allow-unauthenticated keep the registry's CRITICAL"
+    ),
 }
 SEVERITY_OVERRIDE_RULES = {
     "AAK-IDE-TASK-001": {Severity.CRITICAL},
@@ -126,6 +131,7 @@ SEVERITY_OVERRIDE_RULES = {
     "AAK-SKILL-INSTALL-MALICIOUS-001": {Severity.HIGH},
     "AAK-HOST-GATE-001": {Severity.HIGH},
     "AAK-AUTH-PREFIX-001": {Severity.HIGH},
+    "AAK-MCP-GATEWAY-DEPLOY-001": {Severity.HIGH, Severity.MEDIUM},
 }
 
 # The fixtures root fires most scanners. These three only read configs at the

@@ -533,6 +533,27 @@ available) before shipping:
   - @moonshot-ai/kimi-code         >= 0.29.0, no fix  (CVE-2026-139889; an unreadable
     config.toml dropped the global `[tools]` denylist. Presence-only from 0.29.0, since the
     fix is unmerged, so an unversioned reference is reported. npm only. Not an MCP surface)
+  - gemini-mcp-tool                >= 1.0.3, no fix  (CVE-2026-142216; the `model` argument
+    reaches the Gemini CLI as an option. npm only and presence-only, so an unversioned
+    reference is reported)
+  - awslabs.aws-healthomics-mcp-server  0.0.9 <= v < 0.1.10  (CVE-2026-142134; the workflow
+    linters ran `python -m` inside the caller's bundle. PyPI only, a stated version required)
+  - @aborruso/ckan-mcp-server      <  0.4.119  (CVE-2026-92146; NAT64, 6to4 and
+    IPv4-compatible IPv6 forms passed the SSRF guard. npm only, a stated version required)
+  - langflow                       1.0.0 <= v < 1.13.1  (CVE-2026-128877, CVE-2026-127066,
+    CVE-2026-120628; IBM bulletin 7297616. Three rules, one row each, beside the CRITICAL
+    1.13.0 row. PyPI only, a stated version required)
+  - @bytebase/dbhub                >= 0.12.0, no fix  (CVE-2026-142225; `search_objects`
+    turned `%` into `.*` and backtracked on the event loop. Presence-only, so an unversioned
+    reference is reported; the image is a row in container_image_pins)
+  - @andrea9293/mcp-documentation-server  >= 1.13.0, no fix  (CVE-2026-142221, CSRF on the Web
+    UI's `/api/documents`; CVE-2026-142222, document titles rendered unescaped. Two rules,
+    presence-only, so an unversioned reference is reported)
+  - kicad-mcp-pro                  <  4.20.1  (CVE-2026-141546; the variant export tools wrote
+    outside the workspace root. PyPI and its npm launcher, a stated version required)
+  - n8n                            2.50.0 <= v < 2.50.6  (CVE-2026-142024; the Agents chat
+    approval handler resumed a run for any chat user. The record's six releases, no fix
+    named, a stated version required. Not an MCP surface)
 
 CVEs without a pinnable PyPI/npm artifact (aerostack-mcp SSRF, MaxKB stdio
 command-injection, mastergo-magic-mcp path-traversal/SSRF with no vendor fix,
@@ -3076,6 +3097,123 @@ _PINS: tuple[_Pin, ...] = (
          ("@moonshot-ai/kimi-code",), None, introduced=(0, 29, 0),
          fix_label="no release yet: the fix, MoonshotAI/kimi-code PR 4761, is unmerged",
          ecosystem="js"),
+    # --- 2026-12-03 ---
+    # gemini-mcp-tool (npm, jamubc): `ask-gemini` and `brainstorm` pass the caller's `model`
+    # argument to the Gemini CLI as the value after `-m`, unchecked, so a value that is itself
+    # an option (`--yolo`) turns on auto-approval and the CLI then runs commands and edits
+    # files on the host with no prompt; text the calling agent reads can choose that value
+    # (CVE-2026-142216, HIGH, VulnCheck: through 1.1.8). Read in the tarballs: 1.0.0 to 1.0.2
+    # run `gemini -p <prompt>` with no model argument; 1.0.3 adds `model` and `-m`; 1.1.8, the
+    # newest on npm, still pushes it as given, and so does main. No release is fixed, so the
+    # row is presence-only from 1.0.3 and an unversioned reference is reported. PyPI has no
+    # `gemini-mcp-tool`.
+    _Pin("AAK-MCP-GEMINIMCPTOOL-CVE-2026-142216-001", "gemini-mcp-tool", ("gemini-mcp-tool",),
+         None, introduced=(1, 0, 3),
+         fix_label="no release yet: 1.1.8, the newest, passes `model` to the Gemini CLI as given",
+         ecosystem="js"),
+    # AWS HealthOmics MCP Server: the workflow linting tools write a caller's workflow bundle
+    # into a temporary directory and run `python -m WDL` (miniwdl) or `python -m cwltool` with
+    # that directory as the working directory, so a bundle file named after a module the
+    # linter imports runs as Python with the server's environment (CVE-2026-142134, HIGH, AWS
+    # bulletin 2026-208-aws: 0.0.9 below 0.1.10). Read in the wheels: 0.0.8 has no
+    # `workflow_linting.py`; 0.0.9 adds it with the bundle as `cwd`; 0.1.9 is the same; 0.1.10
+    # runs each linter from an empty directory with `-P`. A different flaw from the 0.0.36 row
+    # above, whose floor stays. `latest` is 0.1.10, fixed.
+    _Pin("AAK-MCP-HEALTHOMICS-CVE-2026-142134-001", "awslabs.aws-healthomics-mcp-server",
+         ("awslabs.aws-healthomics-mcp-server",), (0, 1, 10), introduced=(0, 0, 9),
+         fix_label="0.1.10 (affected from 0.0.9, where the linting tools arrive)",
+         requires_version=True, ecosystem="py"),
+    # CKAN MCP Server (@aborruso/ckan-mcp-server): `isBlockedIp`, which both the URL check and
+    # the connection-time DNS check ask, matched IPv6 prefixes as strings and missed the
+    # NAT64 (64:ff9b::/96, 64:ff9b:1::/48), 6to4 (2002::/16) and IPv4-compatible (::/96)
+    # forms of internal IPv4 addresses, as literals or as a name's AAAA record
+    # (CVE-2026-92146, MEDIUM, GHSA-x32r-mh7g-q2rf: up to 0.4.118). Read in the tarballs:
+    # `isBlockedIp` arrives in 0.4.108; 0.4.84 to 0.4.106 check IPv6 literals by string prefix
+    # in `validateServerUrl` alone, and 0.3.1 has no address check; 0.4.119 classifies the parsed
+    # address. So the row has no lower bound. Its own rule: the 0.4.112 row above is another
+    # flaw, and below 0.4.112 both report. `latest` is 0.4.147.
+    _Pin("AAK-MCP-CKAN-CVE-2026-92146-001", "@aborruso/ckan-mcp-server",
+         ("@aborruso/ckan-mcp-server",), (0, 4, 119), fix_label="0.4.119",
+         requires_version=True, ecosystem="js"),
+    # IBM Langflow OSS, bulletin 7297616 (20 Nov): three records of 3 Dec, each 1.0.0 through
+    # 1.13.0 and fixed in 1.13.1, each its own rule beside the CRITICAL 1.13.0 row above, which
+    # stays. CVE-2026-128877 (HIGH): the agentic MCP endpoint's internal client took its
+    # destination from the request's Host header (`request.base_url`), so a signed-in caller
+    # sent the server's own authenticated requests, with its configured secrets, to a host of
+    # their choosing. Read at the tags: `api/v1/agentic_mcp.py` is absent at v1.11.0 and
+    # ships in v1.12.0 with `request.base_url`; v1.13.0 still has it; v1.13.1 (86e36e80) dials
+    # the listener's own address. CVE-2026-127066 (MEDIUM): the agent-to-agent discovery
+    # endpoint let an unauthenticated caller trigger another user's flows; `api/v1/a2a.py` is
+    # absent at v1.10.0 and present at v1.11.0. CVE-2026-120628 (MEDIUM): MCP tool request
+    # handling ran with the wrong user's privileges, so a signed-in user read data and deleted
+    # an administrator's flows; not traced to a commit. The rows take IBM's range: 1.12.9 and
+    # 1.12.10, cut on 4 and 5 Nov from the 1.12 branch, carry the 1.13.1 fixes (52494f2e) and
+    # are reported, as the CRITICAL row reports them. No record names `langflow-base` or `lfx`.
+    # `latest` is 1.13.5.
+    _Pin("AAK-MCP-LANGFLOW-CVE-2026-128877-001", "langflow", ("langflow",), (1, 13, 1),
+         introduced=(1, 0, 0), fix_label="1.13.1 (IBM bulletin 7297616)",
+         requires_version=True, ecosystem="py"),
+    _Pin("AAK-LANGFLOW-CVE-2026-127066-001", "langflow", ("langflow",), (1, 13, 1),
+         introduced=(1, 0, 0), fix_label="1.13.1 (IBM bulletin 7297616)",
+         requires_version=True, ecosystem="py"),
+    _Pin("AAK-MCP-LANGFLOW-CVE-2026-120628-001", "langflow", ("langflow",), (1, 13, 1),
+         introduced=(1, 0, 0), fix_label="1.13.1 (IBM bulletin 7297616)",
+         requires_version=True, ecosystem="py"),
+    # DBHub: `search_objects` turns a caller's LIKE pattern into a regular expression with
+    # each `%` as `.*`, and a short pattern of many `%` makes the match backtrack
+    # polynomially on the Node.js event loop, so one MCP client stalls every session
+    # (CVE-2026-142225, MEDIUM, VulnCheck: through 2.1.0, no fix). Read in the tarballs: 0.11.10
+    # has no `likePatternToRegex`; 0.12.0 adds it with `search_objects`; 2.1.0, the newest, and
+    # main build the same expression. So the row is presence-only from 0.12.0 and an
+    # unversioned reference is reported. The image `bytebase/dbhub` is a row of the same rule
+    # in container_image_pins.
+    _Pin("AAK-MCP-DBHUB-CVE-2026-142225-001", "@bytebase/dbhub", ("@bytebase/dbhub",), None,
+         introduced=(0, 12, 0),
+         fix_label="no release yet: 2.1.0, the newest, builds the same expression",
+         ecosystem="js"),
+    # MCP Documentation Server (@andrea9293/mcp-documentation-server): the Web UI it starts
+    # beside the MCP server, on by default, serves `/api/documents` with no credential and
+    # parses form-encoded bodies, so a web page the user opens adds documents, which the
+    # assistant is then served (CVE-2026-142221, MEDIUM, CSRF), and a document title is
+    # written into the page unescaped where search results name their document
+    # (CVE-2026-142222, MEDIUM, stored XSS). Both VulnCheck: through 1.15.3. Read in the
+    # tarballs: 1.12.0 has no web server; 1.13.0 adds `web-server.js` with the open route and
+    # `express.urlencoded`, and `public/index.html` with `getDocTitle` unescaped; 1.15.3, the
+    # newest, binds 127.0.0.1 and is otherwise the same, and main has no later fix. Two
+    # rules, one row each, presence-only from 1.13.0, so an unversioned reference is
+    # reported. CVE-2026-54504 (1.13.0 bound every interface) was ruled in 2026-09 with no
+    # package name; this is that package.
+    _Pin("AAK-MCP-DOCSERVER-CVE-2026-142221-001", "@andrea9293/mcp-documentation-server",
+         ("@andrea9293/mcp-documentation-server",), None, introduced=(1, 13, 0),
+         fix_label="no release yet: 1.15.3, the newest, serves the same route",
+         ecosystem="js"),
+    _Pin("AAK-MCP-DOCSERVER-CVE-2026-142222-001", "@andrea9293/mcp-documentation-server",
+         ("@andrea9293/mcp-documentation-server",), None, introduced=(1, 13, 0),
+         fix_label="no release yet: 1.15.3, the newest, renders titles the same way",
+         ecosystem="js"),
+    # KiCad MCP Pro: `variant_export_bom`, `variant_export_schematic` and
+    # `variant_export_manufacturing_package` join the `variant` and `output_name` values to the
+    # output directory after the workspace check, so a caller writes or overwrites files
+    # outside KICAD_MCP_WORKSPACE_ROOT (CVE-2026-141546, MEDIUM, GHSA-wfmg-598x-58c5: up to
+    # 4.20.0). Read in the wheels: 3.13.0, PyPI's first, already builds `out_dir /
+    # f"{variant}_bom.{fmt}"`; 4.20.0 is the same; 4.20.1 checks each name is one component
+    # under the output directory. So the row has no lower bound. npm's `kicad-mcp-pro` is the
+    # project's launcher, which runs `uvx kicad-mcp-pro@<its own version>`, so one row reads
+    # both registries. `latest` is 4.26.1 on both.
+    _Pin("AAK-MCP-KICAD-CVE-2026-141546-001", "kicad-mcp-pro", ("kicad-mcp-pro",), (4, 20, 1),
+         fix_label="4.20.1", requires_version=True),
+    # n8n's Agents: `AgentChatHitlResumeHandler.handleAction` resumes a suspended agent run
+    # from a chat button press (Slack, Teams, Telegram, WhatsApp) for whichever chat user
+    # pressed it, with no check that the user may decide that run (CVE-2026-142024, MEDIUM,
+    # VulDB; the exploit is public and n8n did not answer). VulDB lists 2.50.0 to 2.50.5 and
+    # names no fix. Read at the tags: the handler file is byte-identical from n8n@2.47.0 to
+    # n8n@2.50.6 (`latest`), and main changes it without an approver check. The row takes the
+    # record's six releases and no more: 2.47.0 to 2.49.x and 2.50.6 are not reported. The
+    # older n8n rows stand. Not an MCP surface.
+    _Pin("AAK-N8N-CVE-2026-142024-001", "n8n", ("n8n",), (2, 50, 6), introduced=(2, 50, 0),
+         fix_label="no release the record names: VulDB lists 2.50.0 to 2.50.5, and 2.50.6 "
+                   "has the same handler",
+         requires_version=True, ecosystem="js"),
 )
 
 # The manifests and lockfiles at the project root, then every MCP server config

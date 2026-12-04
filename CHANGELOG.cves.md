@@ -18,6 +18,269 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-03 (unreleased): agent and MCP records of 2 and 3 Dec and Docker MCP Gateway's eight records, 13 new rules
+
+Twenty-one records, read against NVD's API record and the CVE record as saved on 2026-12-03
+(tests/fixtures/nvd_cna), and against the npm tarballs, the wheels, the release tags and the
+image tags: twelve published on 2 and 3 Dec, the eight records of Docker's MCP Gateway (six of
+2 Dec, CVE-2026-55887 of September and CVE-2025-64443 of December 2025, never ledgered here),
+and claw-code's CVE-2026-128115, asked about again. The watcher filed none. Eleven new PyPI and
+npm pins and one image pin carry the twelve, one rule per record, and DBHub's rule has an image
+row as well. The eight Docker records go to `AAK-MCP-GATEWAY-DEPLOY-001`, a rule written beside
+this batch for the `docker/mcp-gateway` image and `docker mcp gateway run`. claw-code still
+publishes nothing a project can declare or launch, so it gets no row. Four rules have no floor,
+since no release is fixed (gemini-mcp-tool, DBHub and the two MCP Documentation Server rules),
+and n8n's stops where VulDB's list stops, although 2.50.6 has the same handler. Where a range
+below differs from the record's, the section says why. Each claim is measured on a firing
+fixture and a negative one, in tests/test_cve_batch_2026_12_03.py.
+
+### CVE-2026-142487 (not filed): new image pin 2026-12-03
+
+**joinly gets `AAK-MCP-JOINLY-CVE-2026-142487-001`: the image `ghcr.io/joinly-ai/joinly` from
+v0.3.2 below v0.5.4, CRITICAL.** joinly's MCP server takes per-session settings from a
+`joinly-settings` request header, and its component fields accept a dotted `module.Class`
+path, which `_resolve` in container.py imports and the container builds with the header's
+`*_args`, so a client with no credential names `subprocess.Popen` and runs a command in the
+container (CWE-470, CVSS 3.1 9.8). VulnCheck's record gives 0.3.2 below 0.5.4 and names the
+project by `pkg:github`.
+
+Read at the tags: v0.3.1's `_resolve` already takes a dotted path, but its server reads no
+header; v0.3.2 adds `_extract_settings()`; v0.5.3 is the same; v0.5.4 (joinly PR 183, merged
+as 0e420f5c) refuses a dotted path. The order asked for a PyPI pin on `joinly`, and there is
+none to make: PyPI's `joinly` is richwhitjr's 0.1.1 of 2024, another project, `joinly-client`
+is joinly's client and runs no server, and npm has neither. The server ships as
+`ghcr.io/joinly-ai/joinly`, which the README runs and which listens on 0.0.0.0, tagged by
+release from v0.1.0, with `-cuda` and `-lite` builds from v0.3.3 that read as their release.
+`latest`, `latest-cuda` and `latest-lite` were the v0.5.4 digests on 2026-12-03, so they are not
+reported. So the rule is an image pin. The record maps to no package, so `aak update` adds
+nothing for it.
+
+### CVE-2026-142216 (not filed): new pin 2026-12-03
+
+**gemini-mcp-tool gets `AAK-MCP-GEMINIMCPTOOL-CVE-2026-142216-001`: npm `gemini-mcp-tool` from
+1.0.3, every release, HIGH.** `ask-gemini` and `brainstorm` pass the caller's `model` argument
+to the Gemini CLI as the value after `-m`, unchecked, so the value can be an option of its own:
+VulnCheck's advisory passes `--yolo`, the CLI's auto-approval switch, which an agent steered by
+text it reads can choose (CWE-88, CVSS 3.1 7.5). The record gives every release through 1.1.8.
+
+Read in the npm tarballs: 1.0.0 to 1.0.2 run `gemini -p` with no model argument; 1.0.3 adds
+`model` and `-m`; 1.1.8, the newest and `latest`, still passes it as given, and so does main,
+last changed on 18 Jun. No release is fixed, so the row is presence-only from 1.0.3, and an
+unversioned reference, an `npx gemini-mcp-tool` launch included, is reported. The record's
+packageURL maps it to npm, so after `aak update` `AAK-KNOWN-VULN-001` reports 1.0.0 to 1.0.2 and
+stands down where the pin reports the same line, measured. PyPI has no `gemini-mcp-tool`.
+
+### CVE-2026-142134 (not filed): new pin 2026-12-03
+
+**AWS HealthOmics MCP Server gets `AAK-MCP-HEALTHOMICS-CVE-2026-142134-001`: PyPI
+`awslabs.aws-healthomics-mcp-server` from 0.0.9 below 0.1.10, HIGH.** The workflow linting
+tools write a caller's bundle into a temporary directory and run `python -m WDL check` with that
+directory as the working directory, which `python -m` searches first, so a bundle file named
+after a module the linter imports runs as Python with the server's environment (CWE-427, CVSS
+3.1 7.8, AWS bulletin 2026-208-aws). AWS's record names the product, with no package
+coordinate.
+
+Read in the wheels: 0.0.8 has no `workflow_linting.py`; 0.0.9 adds it with the bundle as
+`cwd`; 0.1.9 is the same; 0.1.10 runs each linter from an empty directory with `-P`. The order
+said to raise the HealthOmics floor to 0.1.10, but the row there,
+`AAK-MCP-HEALTHOMICS-CVE-2026-15415-001`, belongs to CVE-2026-15415, the bundle path traversal
+fixed in 0.0.36, and moving its floor would report 0.0.36 to 0.1.9 under that record. So this
+record gets its own rule and the 0.0.36 row stays; 0.0.9 to 0.0.35 fire both. `latest` was
+0.1.10, so a version must be stated. npm has no package of this name.
+
+### CVE-2026-92146 (not filed): new pin 2026-12-03
+
+**CKAN MCP Server gets `AAK-MCP-CKAN-CVE-2026-92146-001`: npm `@aborruso/ckan-mcp-server` below
+0.4.119, MEDIUM.** `isBlockedIp`, the one decision behind the URL check and the connection-time
+DNS check, compared IPv6 addresses with string prefixes, so the NAT64, 6to4 and
+IPv4-compatible forms of internal IPv4 addresses passed, as literals or as AAAA records
+(CWE-918, CVSS 3.1 6.8). GHSA-x32r-mh7g-q2rf gives every release up to 0.4.118, fixed in
+0.4.119; the record names the GitHub project alone.
+
+Read in the npm tarballs: `isBlockedIp` arrives in 0.4.108; 0.4.84 to 0.4.106 test IPv6
+literals with the same prefixes inside `validateServerUrl`; 0.3.1 has no address check; 0.4.119
+parses the address and classifies it. Every release below 0.4.119 lets these forms through, so
+the row has no lower bound. The CKAN rule of 2026-08-15 has its floor at 0.4.112 for
+CVE-2026-73846 and its siblings, fixed in 0.4.111 and 0.4.112, and raising it would report
+0.4.112 to 0.4.118 under them, so this record gets its own rule; below 0.4.112 both fire.
+`latest` was 0.4.147, so a version must be stated. PyPI's `ckan-mcp-server` is ondics's 0.0.1,
+another project.
+
+### CVE-2026-128877, CVE-2026-127066 and CVE-2026-120628 (not filed): new pins 2026-12-03
+
+**Langflow gets three rules, one per record: PyPI `langflow` from 1.0.0 below 1.13.1.** IBM's
+bulletin 7297616 (20 Nov) gives Langflow OSS 1.0.0 through 1.13.0 for every record it lists and
+1.13.1 as the fix; NVD published these three on 3 Dec. `AAK-MCP-LANGFLOW-CVE-2026-128877-001`
+(HIGH, CVSS 3.1 8.5, CWE-918): the agentic MCP endpoint's internal client took its address from
+the request's Host header (`request.base_url`), so a signed-in caller sent the server's
+authenticated requests, with the secrets the operator configured, to a host of their choosing.
+`AAK-LANGFLOW-CVE-2026-127066-001` (MEDIUM, 6.5, CWE-94): the agent-to-agent discovery endpoint
+let a caller with no credential run another user's flows; not an MCP surface.
+`AAK-MCP-LANGFLOW-CVE-2026-120628-001` (MEDIUM, 5.4, CWE-266): MCP tool request handling ran
+with the wrong privileges, so a signed-in user read data and deleted an administrator's flows.
+
+Read at the release tags: `api/v1/agentic_mcp.py` is absent at v1.11.0, ships in v1.12.0 with
+`request.base_url`, still has it at v1.13.0, and dials the listener's own address at v1.13.1
+(86e36e80, langflow PR 16044); `api/v1/a2a.py` is absent at v1.10.0 and present at v1.11.0, and
+1.13.1 adds an A2A discovery test (PR 16045) whose fix was not traced; the third record was not
+traced to a commit. The rows take IBM's range, as the order asked, so releases without these
+endpoints are reported, and so are 1.12.9 and 1.12.10, cut on 4 and 5 Nov from the 1.12 branch
+with the 1.13.1 fixes backported (52494f2e); the limitations say so. 1.13.1rc0 to rc2 read as
+1.13.1 and are not reported, though rc0 was uploaded on 25 Oct, before 86e36e80 was committed
+on 28 Oct.
+
+The CRITICAL rule `AAK-MCP-LANGFLOW-CVE-2026-12940-001` keeps its 1.13.0 floor: these records
+are other flaws with another fix, so 1.13.0, which passed it, now fires the three new rules, and
+every release from 1.0.0 below 1.13.0 fires all four. `latest` was 1.13.5, so the new rows need
+a stated version (the CRITICAL row still reports an unversioned one). The records map to
+`langflow` through the package map, so after `aak update` `AAK-KNOWN-VULN-001` reports them up
+to 1.13.0 and stands down on the line each pin reports, measured. `langflow-base`, `lfx` and
+the `langflowai/langflow` image are not read, as before.
+
+### CVE-2026-142225 (not filed): new pin and image pin 2026-12-03
+
+**DBHub gets `AAK-MCP-DBHUB-CVE-2026-142225-001`: npm `@bytebase/dbhub` and the image
+`bytebase/dbhub` from 0.12.0, every release, MEDIUM.** `search_objects` turns a caller's LIKE
+pattern into a regular expression with each `%` as `.*`, and a short pattern of many `%`
+backtracks polynomially on Node's one event loop, so one client stalls every session (CWE-1333,
+CVSS 3.1 6.5; 7.1 in 4.0). VulnCheck's record gives every release through 2.1.0 and names no
+fix.
+
+Read in the npm tarballs: 0.11.10 has no `likePatternToRegex`; 0.12.0 adds it with
+`search_objects`; 2.1.0, the newest, builds the same expression, and so does main on 2 Dec. No
+release is fixed, so the npm row is presence-only from 0.12.0 and an unversioned reference is
+reported. The image row reads tags from 0.12.0 (Docker Hub has no 0.12.0 image, only 0.11.6 and
+then 0.13.0) with its floor at 2.1.1, the next patch, and reports `latest`, pushed on 2 Dec
+from main. The packageURL maps the record to npm, so after `aak update` `AAK-KNOWN-VULN-001`
+reports releases below 0.12.0 and stands down on the pin's line, measured. The two DBHub rules
+of 2026-11-26 stand.
+
+### CVE-2026-142221 and CVE-2026-142222 (not filed): new pins 2026-12-03
+
+**MCP Documentation Server gets `AAK-MCP-DOCSERVER-CVE-2026-142221-001` and
+`AAK-MCP-DOCSERVER-CVE-2026-142222-001`: npm `@andrea9293/mcp-documentation-server` from 1.13.0,
+every release, MEDIUM each.** The server starts a Web UI beside itself unless
+`START_WEB_UI=false`, whose `/api/documents` routes take form-encoded posts with no credential,
+so any page the user opens adds documents the assistant is later served (CSRF, CWE-352, CVSS
+3.1 4.3); and the page writes a document title raw into search results, so a title holding
+markup runs as script in the user's browser (stored XSS, CWE-79, 6.1). VulnCheck's two records
+give every release through 1.15.3.
+
+Read in the npm tarballs: 1.12.0 has no web server; 1.13.0 adds `web-server.js` with the open
+routes and `express.urlencoded`, and `public/index.html` with `getDocTitle` unescaped; 1.15.3,
+the newest, listens on 127.0.0.1 by default and is otherwise the same, and main has no later
+fix. Two flaws, so two rules, one row each, presence-only from 1.13.0, so an unversioned
+reference is reported. The packageURL maps both records to npm, so after `aak update`
+`AAK-KNOWN-VULN-001` reports releases below 1.13.0 and stands down on the pins' line, measured.
+CVE-2026-54504 (1.13.0 listened on every interface) was ruled on 2026-09-24 as having no
+resolvable registry name; this is its package, and that row is not reopened here.
+
+### CVE-2026-141546 (not filed): new pin 2026-12-03
+
+**KiCad MCP Pro gets `AAK-MCP-KICAD-CVE-2026-141546-001`: `kicad-mcp-pro` below 4.20.1, on PyPI
+and its npm launcher, MEDIUM.** The three variant export tools joined the `variant` and
+`output_name` values to the output directory after the workspace check, so a caller wrote or
+overwrote files outside `KICAD_MCP_WORKSPACE_ROOT` (CWE-22, CVSS 3.1 5.0); they need a
+schematic-capable profile, not the default one. GHSA-wfmg-598x-58c5 gives every pip release up
+to 4.20.0, fixed in 4.20.1.
+
+Read in the wheels: 3.13.0, PyPI's first, already joins the names; 4.20.0 is the same; 4.20.1
+(kicad-mcp-pro PR 1806) accepts a single name under the output directory. So the row has no
+lower bound. npm's `kicad-mcp-pro` is the project's launcher (packages/mcp-npm): its bin runs
+`uvx kicad-mcp-pro@VERSION` with its own version, so one row reads both registries, with no
+ecosystem set. `latest` was 4.26.1 on both, so a version must be stated. The record names the
+GitHub project alone, so `aak update` adds nothing for it.
+
+### CVE-2026-142024 (not filed): new pin 2026-12-03
+
+**n8n gets `AAK-N8N-CVE-2026-142024-001`: npm `n8n` 2.50.0 to 2.50.5, the record's six releases,
+MEDIUM.** n8n's Agents can pause a run for a person to approve a tool call through Slack,
+Teams, Telegram or WhatsApp; `handleAction` in `agent-chat-hitl-resume-handler.ts` resumes the
+run a pressed button names for whoever pressed it, checking that the action resolves and the
+run can resume but not who may decide it (CWE-862, CVSS 3.1 6.3). VulDB's record names n8n by
+CPE, lists 2.50.0 to 2.50.5, says the exploit is public and that n8n did not answer, and names
+no fix; VulDB's pages refuse automated reads, so the exploit was not read.
+
+Read at the tags: the handler file is byte-identical from n8n@2.47.0 through n8n@2.50.6, which
+became `latest` on 2 Dec, and main changes it without adding an approver check. The row takes
+the record's range, as the order gave it, with its floor at 2.50.6 and a fix label that says no
+release is named, as the DBHub 0-day row of 2026-11-26 does; 2.47.0 to 2.49.x and 2.50.6 carry
+the same handler and are not reported, and the limitation says so. The Agents module is not an
+MCP surface, so the rule carries no OWASP MCP id. The record maps to no package, so `aak update`
+adds nothing for it; the older n8n rows stand.
+
+### CVE-2026-128115 (not filed): read again 2026-12-03
+
+**claw-code: still no rule, no pin row and no second ledger row.** The order asked for a row
+again. Checked on 2026-12-03: ultraworkers/claw-code's newest release is still v0.1.16 (27 Nov,
+main's head 0492eb3a), and its Rust workspace still sets `publish = false`. crates.io's
+`claw-code` is still avala-ai's 0.1.0, a stub for the renamed `agent-code`. PyPI's `claw-code`
+0.2.0 to 0.2.3 (9 Apr) was published from instructkr/claw-code, the repository's earlier name,
+but it is a Python REPL for Ollama whose 0.2.3 wheel has no MCP config reader, and its 0.2.x
+numbers never meet the record's 0.1.11 to 0.1.16, so a pin there would judge another program's
+versions. npm has no `claw-code`, Docker Hub's `ultraworkers` namespace is empty, and GHCR
+answers for `ultraworkers/claw-code` as it does for a missing image. The 2026-12-02 row stands; a
+second would re-date the record on the latency page.
+
+### CVE-2026-76092, CVE-2026-76093, CVE-2026-76094, CVE-2026-76095, CVE-2026-76097, CVE-2026-76099, CVE-2026-55887 and CVE-2025-64443 (not filed): new rule 2026-12-03
+
+**Docker MCP Gateway's eight records go to `AAK-MCP-GATEWAY-DEPLOY-001`, a rule written beside
+this batch for the `docker/mcp-gateway` image and `docker mcp gateway run`.** The gateway is a
+Go program, shipped as the `docker mcp` CLI plugin and the Docker Hub image, on neither npm nor
+PyPI; the GHSAs name the Go module `github.com/docker/mcp-gateway`, and no record carries a
+package coordinate, so `aak update` adds nothing for any of them. Read in the records and the
+vendor's advisories:
+
+- CVE-2026-76092 (GHSA-g879-4j4f-6vj7, CVSS 4.0 9.2, CWE-306): in container mode the
+  bearer-token middleware is never installed; 0.25.0 below 0.43.1.
+- CVE-2026-76093 (GHSA-625j-rw87-4ghr, 2.3, CWE-918): a server definition's remote URL is
+  dialed with no host allowlist; 0.13.0 below 0.43.1.
+- CVE-2026-76094 (GHSA-6m8f-w97w-99h7, 7.7, CWE-347): image signature checks are off by default
+  and cover only `mcp/` images; 0.4.1 below 0.43.1.
+- CVE-2026-76095 (GHSA-6pq5-p7fc-7xhq, 6.8, CWE-22): a `file://` server reference reads any
+  host path; 0.35.0 below 0.43.1.
+- CVE-2026-76097 (GHSA-m5m2-mrxf-7j7q, 5.7, CWE-862): aggregated servers share one tool
+  namespace, the last writer winning; 0.25.0 below 0.43.1.
+- CVE-2026-76099 (GHSA-mqq5-qh4g-2g8g, 9.0, CWE-862): `mcp-add` and `mcp-config-set` have no
+  authorization gate, and catalog volume templates expand caller config into bind mounts, the
+  Docker socket included; 0.9.3 below 0.43.1.
+- CVE-2026-55887 (GHSA-r2xf-7jw5-pjg6, 8.7, CWE-88, published by NVD on 15 Sep): an image's
+  `io.docker.server.metadata` label sets volumes, user and extra hosts on the `docker run`
+  line; 0.21.0 below 0.42.2.
+- CVE-2025-64443 (GHSA-46gc-mwh4-cc5r, CVSS 4.0 7.3 and NVD's 3.1 9.6, CWE-749, published on 3
+  Dec 2025): DNS rebinding in the sse and streaming transports; every release up to 0.27.0,
+  fixed in 0.28.0.
+
+Six are fixed in 0.43.1 (released on 25 Jun; the GHSAs were published on 9 Jul),
+CVE-2026-55887 in 0.42.2 and CVE-2025-64443 in 0.28.0. Docker Hub's `docker/mcp-gateway` holds
+v0.24.0, v0.40.0 to v0.40.4, v0.42.0 to v0.42.3, v0.43.0 to v0.43.3 and v0.44.1 to v0.44.3, each
+with a `dind-` build, plus `v1` (25 Jul 2025) and `v2` and `latest` (both 23 Jul 2026, after
+v0.43.3, with no version label); v0.43.0 and v0.43.2 have images but no GitHub release. How the
+rule reads those tags is the rule's own; this section records the dispositions.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-142487 | 9.8 | joinly (image `ghcr.io/joinly-ai/joinly`) | **New image pin** `AAK-MCP-JOINLY-CVE-2026-142487-001` (CRITICAL): v0.3.2 up to v0.5.3, read at the tags; fixed in v0.5.4. The server is on no package registry (PyPI's `joinly` is another project), so the pin reads the image tag. | not filed |
+| CVE-2026-142216 | 7.5 | `gemini-mcp-tool` (npm) | **New pin** `AAK-MCP-GEMINIMCPTOOL-CVE-2026-142216-001` (HIGH): every release from 1.0.3, read in the tarballs (the record gives through 1.1.8); no fixed release, so an unversioned reference is reported. | not filed |
+| CVE-2026-142134 | 7.8 | `awslabs.aws-healthomics-mcp-server` (PyPI) | **New pin** `AAK-MCP-HEALTHOMICS-CVE-2026-142134-001` (HIGH): 0.0.9 up to 0.1.9, read in the wheels; fixed in 0.1.10. The 0.0.36 row of CVE-2026-15415 stays. A stated version required. | not filed |
+| CVE-2026-92146 | 6.8 | `@aborruso/ckan-mcp-server` (npm) | **New pin** `AAK-MCP-CKAN-CVE-2026-92146-001` (MEDIUM): every release below 0.4.119, read in the tarballs; the 0.4.112 row stays. A stated version required. | not filed |
+| CVE-2026-128877 | 8.5 | `langflow` (PyPI) | **New pin** `AAK-MCP-LANGFLOW-CVE-2026-128877-001` (HIGH): 1.0.0 up to 1.13.0, IBM's range (the endpoint ships in 1.12.0, read at the tags); fixed in 1.13.1. A stated version required. | not filed |
+| CVE-2026-127066 | 6.5 | `langflow` (PyPI) | **New pin** `AAK-LANGFLOW-CVE-2026-127066-001` (MEDIUM): 1.0.0 up to 1.13.0, IBM's range (the A2A routes ship in 1.11.0, read at the tags); fixed in 1.13.1. A stated version required. Not an MCP surface. | not filed |
+| CVE-2026-120628 | 5.4 | `langflow` (PyPI) | **New pin** `AAK-MCP-LANGFLOW-CVE-2026-120628-001` (MEDIUM): 1.0.0 up to 1.13.0, IBM's range; fixed in 1.13.1. A stated version required. | not filed |
+| CVE-2026-142225 | 6.5 | `@bytebase/dbhub` (npm, image `bytebase/dbhub`) | **New pin** `AAK-MCP-DBHUB-CVE-2026-142225-001` (MEDIUM): every release from 0.12.0, read in the tarballs (the record gives through 2.1.0), and the image's tags from 0.12.0 and `latest`; no fixed release, so an unversioned reference is reported. | not filed |
+| CVE-2026-142221 | 4.3 | `@andrea9293/mcp-documentation-server` (npm) | **New pin** `AAK-MCP-DOCSERVER-CVE-2026-142221-001` (MEDIUM): every release from 1.13.0, where the Web UI arrives, read in the tarballs (the record gives through 1.15.3); no fixed release, so an unversioned reference is reported. | not filed |
+| CVE-2026-142222 | 6.1 | `@andrea9293/mcp-documentation-server` (npm) | **New pin** `AAK-MCP-DOCSERVER-CVE-2026-142222-001` (MEDIUM): every release from 1.13.0, read in the tarballs (the record gives through 1.15.3); no fixed release, so an unversioned reference is reported. | not filed |
+| CVE-2026-141546 | 5.0 | `kicad-mcp-pro` (PyPI and its npm launcher) | **New pin** `AAK-MCP-KICAD-CVE-2026-141546-001` (MEDIUM): every release below 4.20.1, read in the wheels, on both registries, since the npm package launches the PyPI release of its own number. A stated version required. | not filed |
+| CVE-2026-142024 | 6.3 | `n8n` (npm) | **New pin** `AAK-N8N-CVE-2026-142024-001` (MEDIUM): 2.50.0 to 2.50.5, the record's six releases, with no fix named; 2.50.6 has the same handler and is not reported. A stated version required. Not an MCP surface. | not filed |
+| CVE-2026-76092 | 9.2 (4.0) | Docker MCP Gateway (image `docker/mcp-gateway`, `docker mcp gateway run`) | **New rule** `AAK-MCP-GATEWAY-DEPLOY-001`, written beside this batch: 0.25.0 below 0.43.1, GHSA-g879-4j4f-6vj7. | not filed |
+| CVE-2026-76093 | 2.3 (4.0) | Docker MCP Gateway (image `docker/mcp-gateway`, `docker mcp gateway run`) | **New rule** `AAK-MCP-GATEWAY-DEPLOY-001`, written beside this batch: 0.13.0 below 0.43.1, GHSA-625j-rw87-4ghr. | not filed |
+| CVE-2026-76094 | 7.7 (4.0) | Docker MCP Gateway (image `docker/mcp-gateway`, `docker mcp gateway run`) | **New rule** `AAK-MCP-GATEWAY-DEPLOY-001`, written beside this batch: 0.4.1 below 0.43.1, GHSA-6m8f-w97w-99h7. | not filed |
+| CVE-2026-76095 | 6.8 (4.0) | Docker MCP Gateway (image `docker/mcp-gateway`, `docker mcp gateway run`) | **New rule** `AAK-MCP-GATEWAY-DEPLOY-001`, written beside this batch: 0.35.0 below 0.43.1, GHSA-6pq5-p7fc-7xhq. | not filed |
+| CVE-2026-76097 | 5.7 (4.0) | Docker MCP Gateway (image `docker/mcp-gateway`, `docker mcp gateway run`) | **New rule** `AAK-MCP-GATEWAY-DEPLOY-001`, written beside this batch: 0.25.0 below 0.43.1, GHSA-m5m2-mrxf-7j7q. | not filed |
+| CVE-2026-76099 | 9.0 (4.0) | Docker MCP Gateway (image `docker/mcp-gateway`, `docker mcp gateway run`) | **New rule** `AAK-MCP-GATEWAY-DEPLOY-001`, written beside this batch: 0.9.3 below 0.43.1, GHSA-mqq5-qh4g-2g8g. | not filed |
+| CVE-2026-55887 | 8.7 (4.0) | Docker MCP Gateway (image `docker/mcp-gateway`, `docker mcp gateway run`) | **New rule** `AAK-MCP-GATEWAY-DEPLOY-001`, written beside this batch: 0.21.0 below 0.42.2, GHSA-r2xf-7jw5-pjg6. Published by NVD on 2026-09-15, never ledgered before. | not filed |
+| CVE-2025-64443 | 9.6 | Docker MCP Gateway (image `docker/mcp-gateway`, `docker mcp gateway run`) | **New rule** `AAK-MCP-GATEWAY-DEPLOY-001`, written beside this batch: every release below 0.28.0, GHSA-46gc-mwh4-cc5r (CVSS 4.0 7.3). Published by NVD on 2025-12-03, never ledgered before. | not filed |
+
 ## 2026-12-02 (unreleased): agent and MCP records of 30 Nov to 2 Dec and LiteLLM's KEV entry, 16 new rules
 
 Twenty-four records, read against NVD's API record and the CVE record as saved on 2026-12-02

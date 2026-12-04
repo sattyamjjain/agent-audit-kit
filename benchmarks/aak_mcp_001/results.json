@@ -31,19 +31,20 @@
     },
     "configs_with_a_critical_other_than_aak_mcp_001": {
       "denominator": 2303,
-      "n": 20,
+      "n": 21,
       "pct": 0.9
     },
     "configs_with_aak_mcp_001_and_another_critical": 1,
     "configs_with_critical": {
       "denominator": 2303,
-      "n": 1185,
+      "n": 1186,
       "pct": 51.5
     },
-    "configs_with_critical_but_no_aak_mcp_001": 19,
+    "configs_with_critical_but_no_aak_mcp_001": 20,
     "distinct_configs_scanned": 2303,
     "other_critical_rules_by_config": {
       "AAK-MCP-002": 9,
+      "AAK-MCP-GATEWAY-DEPLOY-001": 1,
       "AAK-MCP-GITLAB-ZEREIGHT-CVE-2026-61560-001": 1,
       "AAK-MCP-K8S-CVE-2026-61459-001": 2,
       "AAK-MCP-N8NMCP-CVE-2026-54052-001": 2,
@@ -62,8 +63,8 @@
       },
       "configs_with_critical": {
         "equal": true,
-        "fresh": 1185,
-        "published": 1185
+        "fresh": 1186,
+        "published": 1186
       },
       "configs_with_critical_pct": {
         "equal": true,
@@ -85,7 +86,7 @@
         },
         "configs_with_critical": {
           "denominator": 2303,
-          "n": 1185,
+          "n": 1186,
           "pct": 51.5
         },
         "description": "the rule as shipped",
@@ -99,7 +100,7 @@
         },
         "configs_with_critical": {
           "denominator": 2303,
-          "n": 20,
+          "n": 21,
           "pct": 0.9
         },
         "description": "every AAK-MCP-001 hit is a false positive",
@@ -113,7 +114,7 @@
         },
         "configs_with_critical": {
           "denominator": 2303,
-          "n": 1185,
+          "n": 1186,
           "pct": 51.5
         },
         "description": "loopback hosts exempt",
@@ -127,7 +128,7 @@
         },
         "configs_with_critical": {
           "denominator": 2303,
-          "n": 1185,
+          "n": 1186,
           "pct": 51.5
         },
         "description": "loopback and private-network hosts exempt",
@@ -141,7 +142,7 @@
         },
         "configs_with_critical": {
           "denominator": 2303,
-          "n": 23,
+          "n": 24,
           "pct": 1.0
         },
         "description": "https without a header downgraded below critical",
@@ -155,7 +156,7 @@
         },
         "configs_with_critical": {
           "denominator": 2303,
-          "n": 23,
+          "n": 24,
           "pct": 1.0
         },
         "description": "loopback exempt and https downgraded",

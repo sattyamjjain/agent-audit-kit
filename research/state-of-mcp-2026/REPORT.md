@@ -1,21 +1,25 @@
 # The State of MCP Security, 2026
 
-**Report version 1.5** · **Published 2026-08-17, revised 2026-10-15, 2026-10-28, 2026-11-10, 2026-11-26 and 2026-11-29** · **Scan date 2026-07-26** · **Corpus:** <!-- report:corpus -->2,303<!-- /report --> distinct public MCP server configs · **Tool:** AgentAuditKit (offline, deterministic) · **Licence:** Apache-2.0 (same as the tool)
+**Report version 1.6** · **Published 2026-08-17, revised 2026-10-15, 2026-10-28, 2026-11-10, 2026-11-26, 2026-11-29 and 2026-12-03** · **Scan date 2026-07-26** · **Corpus:** <!-- report:corpus -->2,303<!-- /report --> distinct public MCP server configs · **Tool:** AgentAuditKit (offline, deterministic) · **Licence:** Apache-2.0 (same as the tool)
 
 > **Stable identity.** Cite this document as *The State of MCP Security, 2026*,
-> version 1.5. The version changes only when a number in it changes; re-running the
-> pipeline on the same committed corpus reproduces this exact file, so version 1.5
-> always refers to these numbers. Version 1.5 supersedes version 1.4 (2026-11-26):
-> the corpus and the harness are the same, and a rule change made after
-> agent-audit-kit 0.6.36 reports an MCP server launched from a container image with
-> no `@sha256` digest, which adds a medium finding to twelve configs and moves one
-> from grade C to D. Version 1.4 had superseded 1.3 (2026-11-10) after two rule
+> version 1.6. The version changes only when a number in it changes; re-running the
+> pipeline on the same committed corpus reproduces this exact file, so version 1.6
+> always refers to these numbers. Version 1.6 supersedes version 1.5 (2026-11-29):
+> the corpus and the harness are the same, and three rules added after
+> agent-audit-kit 0.6.36 report seven configs: a `gemini-mcp-tool` launch with no
+> fixed release in three (high), the host's Docker socket mounted into an MCP server
+> container in one (critical, which moves it from grade B to C), Docker's MCP Gateway
+> started from its CLI with no version in two, and a DBHub launch with no fixed
+> release in one (medium). Version 1.5 had superseded 1.4 (2026-11-26) after a rule
+> change reported MCP servers launched from a container image with no `@sha256`
+> digest in twelve configs. Version 1.4 had superseded 1.3 (2026-11-10) after two rule
 > fixes took three false findings off the corpus. Version 1.3 had superseded 1.2 (2026-10-28) after a rule
 > added in 0.6.34 found a browser-automation server with the user's own browser in
 > reach in six configs, 1.2 had superseded 1.1 (2026-10-15) after a rule added in
 > 0.6.28 found a critical flaw in one more config, and 1.1 had superseded 1.0
 > (2026-08-17) after corrected rules and a corrected scan harness moved the figures.
-> [What changed in v1.5](#what-changed-in-v15) lists every number that moved and
+> [What changed in v1.6](#what-changed-in-v16) lists every number that moved and
 > why. See [How to cite this report](#how-to-cite-this-report).
 
 We statically scanned **<!-- report:corpus -->2,303<!-- /report --> distinct public Model Context Protocol server
@@ -44,7 +48,7 @@ including what a config-only corpus cannot measure, is in [Method](#method) and
 | Finding | Rule | Share of corpus |
 |---------|------|----------------:|
 | Remote MCP server with **no authentication** | `AAK-MCP-001` (critical) | **<!-- report:noauth-pct -->50.6<!-- /report -->%**, <!-- report:noauth-n -->1,166<!-- /report --> of <!-- report:corpus -->2,303<!-- /report --> |
-| Carries at least one **critical** finding | — | <!-- report:critical-pct -->51.5<!-- /report -->% (<!-- report:critical-n -->1,185<!-- /report -->) |
+| Carries at least one **critical** finding | — | <!-- report:critical-pct -->51.5<!-- /report -->% (<!-- report:critical-n -->1,186<!-- /report -->) |
 | Fetches and executes a package at launch via `npx`/`uvx` (supply-chain surface) | `AAK-MCP-005` (medium) | <!-- report:mcp005-pct -->19.5<!-- /report -->% (<!-- report:mcp005-n -->450<!-- /report -->) |
 | OAuth surface with **no RFC 9728** Protected-Resource-Metadata discovery | `AAK-OAUTH-008` (low) | <!-- report:oauth008-pct -->18.4<!-- /report -->% (<!-- report:oauth008-n -->424<!-- /report -->) |
 | Launches a package with **no pinned version** | `AAK-SUPPLY-001` (medium) | <!-- report:supply001-pct -->12.9<!-- /report -->% (<!-- report:supply001-n -->296<!-- /report -->) |
@@ -151,12 +155,12 @@ this document by `tests/test_corpus_target_consistency.py`.)
 | Grade | Configs | Share |
 |:-----:|--------:|------:|
 | A | <!-- report:grade-a -->788<!-- /report --> | <!-- report:grade-a-pct -->34.2<!-- /report -->% |
-| B | <!-- report:grade-b -->1,280<!-- /report --> | <!-- report:grade-b-pct -->55.6<!-- /report -->% |
-| C | <!-- report:grade-c -->95<!-- /report --> | <!-- report:grade-c-pct -->4.1<!-- /report -->% |
+| B | <!-- report:grade-b -->1,279<!-- /report --> | <!-- report:grade-b-pct -->55.5<!-- /report -->% |
+| C | <!-- report:grade-c -->96<!-- /report --> | <!-- report:grade-c-pct -->4.2<!-- /report -->% |
 | D | <!-- report:grade-d -->53<!-- /report --> | <!-- report:grade-d-pct -->2.3<!-- /report -->% |
 | F | <!-- report:grade-f -->87<!-- /report --> | <!-- report:grade-f-pct -->3.8<!-- /report -->% |
 
-n = <!-- report:corpus -->2,303<!-- /report -->. The median config scores **<!-- report:median-grade -->B<!-- /report -->**. **<!-- report:critical-n -->1,185<!-- /report --> (<!-- report:critical-pct -->51.5<!-- /report -->%)** carry at least one
+n = <!-- report:corpus -->2,303<!-- /report -->. The median config scores **<!-- report:median-grade -->B<!-- /report -->**. **<!-- report:critical-n -->1,186<!-- /report --> (<!-- report:critical-pct -->51.5<!-- /report -->%)** carry at least one
 critical-severity finding — driven almost entirely by the no-auth remote server
 class. Most public configs are not catastrophic, but the single most common
 public posture is *a remote server anyone can call*.
@@ -230,6 +234,65 @@ notification.
   see the [benign-slice false-positive rate](../../benchmarks/false_positive/RESULTS.md)
   for how precise the high-severity findings are.
 
+## What changed in v1.6
+
+Version 1.6 rescans the same 2026-07-26 corpus with the agent-audit-kit code that
+followed 0.6.36 on 2026-12-03. No config was added or removed, and the harness did
+not change. Three rules added that day moved figures, each by reporting a config the
+corpus already had:
+
+- **(xiv)** `AAK-MCP-GEMINIMCPTOOL-CVE-2026-142216-001` reports `gemini-mcp-tool`
+  from 1.0.3, which has no fixed release: its `model` argument reaches the Gemini CLI
+  unchecked, so a value such as `--yolo` turns on auto-approval. Three configs launch
+  it as `npx gemini-mcp-tool` with no version and gain a high finding, under supply
+  chain, `MCP04:2025` and `MCP05:2025`; none changes grade.
+- **(xv)** `AAK-MCP-DBHUB-CVE-2026-142225-001` reports `@bytebase/dbhub` from 0.12.0,
+  which has no fixed release either. One config launches `@bytebase/dbhub@latest` and
+  gains a medium finding.
+- **(xvi)** `AAK-MCP-GATEWAY-DEPLOY-001` reads Docker MCP Gateway deployments and any
+  MCP server container given the host's Docker socket. One config runs an MCP server
+  as `docker run ... -v /var/run/docker.sock:/var/run/docker.sock` inside `sh -c`,
+  which gives the server's code, and any tool call that steers it, the host's Docker
+  daemon: a critical finding, and the config moves from grade B to C. Two configs
+  start the gateway as `docker mcp gateway run`, whose version is in no file, and gain
+  a medium finding each, since releases below 0.43.1 carry eight CVEs. The three are
+  counted under `MCP07:2025` and `MCP04:2025`.
+
+No other change since v1.5 moved a figure. `AAK-MCP-HEADER-CLASS-001` reads Python
+source and the hook verdicts of `AAK-HOOK-FAILOPEN-001` and `AAK-HOOK-MISSING-BLOCKS-001`
+read Claude Code settings, neither of which the corpus holds, and the other 2 and
+3 Dec CVE pins (joinly, Langflow, HealthOmics, CKAN, the documentation server,
+kicad-mcp-pro, n8n) did not fire.
+
+Every figure since v1.0, and the step that moved it; steps (0) to (viii) are
+[v1.1's](#what-changed-in-v11), (ix) is [v1.2's](#what-changed-in-v12), (x) is
+[v1.3's](#what-changed-in-v13), (xi) and (xii) are [v1.4's](#what-changed-in-v14) and
+(xiii) is [v1.5's](#what-changed-in-v15):
+
+| Figure | v1.0 | v1.1 | v1.2 | v1.3 | v1.4 | v1.5 | v1.6 | What moved it |
+|---|--:|--:|--:|--:|--:|--:|--:|---|
+| Configs with a remote server and no auth (`AAK-MCP-001`) | 1,201 (52.1%) | 1,166 (50.6%) | 1,166 (50.6%) | 1,166 (50.6%) | 1,166 (50.6%) | 1,166 (50.6%) | <!-- report:noauth-n -->1,166<!-- /report --> (<!-- report:noauth-pct -->50.6<!-- /report -->%) | (ii) -34 · (iii) -1 |
+| Configs with a critical finding | 1,213 (52.7%) | 1,184 (51.4%) | 1,185 (51.5%) | 1,185 (51.5%) | 1,185 (51.5%) | 1,185 (51.5%) | <!-- report:critical-n -->1,186<!-- /report --> (<!-- report:critical-pct -->51.5<!-- /report -->%) | (ii) -34 · (iii) -1 · (v) +6 · (ix) +1 · (xvi) +1 |
+| Configs with a high finding | 165 (7.2%) | 110 (4.8%) | 110 (4.8%) | 110 (4.8%) | 110 (4.8%) | 110 (4.8%) | <!-- report:high-n -->113<!-- /report --> (<!-- report:high-pct -->4.9<!-- /report -->%) | (ii) -37 · (iv) -36 · (v) +18 · (xiv) +3 |
+| Configs launching a package with no pinned version (`AAK-SUPPLY-001`) | 0 (0.0%) | 284 (12.3%) | 284 (12.3%) | 284 (12.3%) | 284 (12.3%) | 296 (12.9%) | <!-- report:supply001-n -->296<!-- /report --> (<!-- report:supply001-pct -->12.9<!-- /report -->%) | (v) +444 · (vi) -160 · (xiii) +12 |
+| Configs with an env secret, `AAK-MCP-003` | 70 (3.0%) | 30 (1.3%) | 30 (1.3%) | 30 (1.3%) | 30 (1.3%) | 30 (1.3%) | <!-- report:mcp003-n -->30<!-- /report --> (<!-- report:mcp003-pct -->1.3<!-- /report -->%) | (iv) -40 |
+| Configs with an env secret, `AAK-SECRET-007` | 70 (3.0%) | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | <!-- report:secret007-n -->0<!-- /report --> (<!-- report:secret007-pct -->0.0<!-- /report -->%) | (v) -70 |
+| Configs with an internal-network URL (`AAK-MCP-009`) | 44 (1.9%) | 3 (0.1%) | 3 (0.1%) | 3 (0.1%) | 3 (0.1%) | 3 (0.1%) | <!-- report:mcp009-n -->3<!-- /report --> (<!-- report:mcp009-pct -->0.1<!-- /report -->%) | (ii) -41 |
+| Configs declaring SSE (`AAK-TRANSPORT-003`) | 36 (1.6%) | 47 (2.0%) | 47 (2.0%) | 47 (2.0%) | 47 (2.0%) | 47 (2.0%) | <!-- report:transport003-n -->47<!-- /report --> (<!-- report:transport003-pct -->2.0<!-- /report -->%) | (viii) +11 |
+| Grade A | 637 (27.7%) | 789 (34.3%) | 788 (34.2%) | 787 (34.2%) | 788 (34.2%) | 788 (34.2%) | <!-- report:grade-a -->788<!-- /report --> (<!-- report:grade-a-pct -->34.2<!-- /report -->%) | (0) -1 · (ii) +21 · (iv) +2 · (v) -28 · (vi) +160 · (viii) -2 · (ix) -1 · (x) -1 · (xi) +1 |
+| Grade B | 1,421 (61.7%) | 1,279 (55.5%) | 1,280 (55.6%) | 1,281 (55.6%) | 1,280 (55.6%) | 1,280 (55.6%) | <!-- report:grade-b -->1,279<!-- /report --> (<!-- report:grade-b-pct -->55.5<!-- /report -->%) | (ii) +5 · (iii) +1 · (iv) +10 · (v) +8 · (vi) -160 · (viii) -6 · (ix) +1 · (x) +1 · (xi) -1 · (xvi) -1 |
+| Grade C | 111 (4.8%) | 96 (4.2%) | 96 (4.2%) | 96 (4.2%) | 96 (4.2%) | 95 (4.1%) | <!-- report:grade-c -->96<!-- /report --> (<!-- report:grade-c-pct -->4.2<!-- /report -->%) | (ii) -13 · (iv) -10 · (viii) +8 · (xiii) -1 · (xvi) +1 |
+| Grade D | 49 (2.1%) | 52 (2.3%) | 52 (2.3%) | 52 (2.3%) | 52 (2.3%) | 53 (2.3%) | <!-- report:grade-d -->53<!-- /report --> (<!-- report:grade-d-pct -->2.3<!-- /report -->%) | (ii) -8 · (v) +11 · (xiii) +1 |
+| Grade F | 85 (3.7%) | 87 (3.8%) | 87 (3.8%) | 87 (3.8%) | 87 (3.8%) | 87 (3.8%) | <!-- report:grade-f -->87<!-- /report --> (<!-- report:grade-f-pct -->3.8<!-- /report -->%) | (0) +1 · (ii) -5 · (iii) -1 · (iv) -2 · (v) +9 |
+| Critical findings | 1,335 | 1,292 | 1,293 | 1,293 | 1,293 | 1,293 | <!-- report:findings-critical -->1,294<!-- /report --> | (ii) -46 · (iii) -3 · (v) +6 · (ix) +1 · (xvi) +1 |
+| High findings | 319 | 208 | 208 | 208 | 208 | 208 | <!-- report:findings-high -->211<!-- /report --> | (ii) -49 · (iv) -85 · (v) +23 · (xiv) +3 |
+| Medium findings | 4,432 | 4,930 | 4,930 | 4,936 | 4,935 | 4,954 | <!-- report:findings-medium -->4,957<!-- /report --> | (v) +645 · (vi) -160 · (viii) +13 · (x) +6 · (xii) -1 · (xiii) +19 · (xv) +1 · (xvi) +2 |
+| Low findings | 1,224 | 652 | 652 | 652 | 650 | 650 | <!-- report:findings-low -->650<!-- /report --> | (v) -572 · (xi) -2 |
+| Configs with a secret-exposure finding | 70 (3.0%) | 4 (0.2%) | 4 (0.2%) | 4 (0.2%) | 4 (0.2%) | 4 (0.2%) | <!-- report:cat-secret-n -->4<!-- /report --> (<!-- report:cat-secret-pct -->0.2<!-- /report -->%) | (v) -66 |
+| Configs with a transport-security finding | 42 (1.8%) | 53 (2.3%) | 53 (2.3%) | 53 (2.3%) | 53 (2.3%) | 53 (2.3%) | <!-- report:cat-transport-n -->53<!-- /report --> (<!-- report:cat-transport-pct -->2.3<!-- /report -->%) | (viii) +11 |
+| Configs with a supply-chain finding | 0 (0.0%) | 287 (12.5%) | 288 (12.5%) | 288 (12.5%) | 288 (12.5%) | 300 (13.0%) | <!-- report:cat-supply-chain-n -->300<!-- /report --> (<!-- report:cat-supply-chain-pct -->13.0<!-- /report -->%) | (v) +447 · (vi) -160 · (ix) +1 · (xiii) +12 |
+| Configs with a legal-compliance finding | 0 (0.0%) | 8 (0.3%) | 8 (0.3%) | 8 (0.3%) | 8 (0.3%) | 8 (0.3%) | <!-- report:cat-legal-n -->8<!-- /report --> (<!-- report:cat-legal-pct -->0.3<!-- /report -->%) | (v) +8 |
+
 ## What changed in v1.5
 
 Version 1.5 rescans the same 2026-07-26 corpus with the agent-audit-kit code that
@@ -253,33 +316,8 @@ missing hook scripts of `AAK-HOOK-FAILOPEN-001`) did not fire on the corpus, and
 config-location change of 2026-11-28 does not reach it, since every config is
 scanned as `.mcp.json`.
 
-Every figure since v1.0, and the step that moved it; steps (0) to (viii) are
-[v1.1's](#what-changed-in-v11), (ix) is [v1.2's](#what-changed-in-v12), (x) is
-[v1.3's](#what-changed-in-v13) and (xi) and (xii) are [v1.4's](#what-changed-in-v14):
-
-| Figure | v1.0 | v1.1 | v1.2 | v1.3 | v1.4 | v1.5 | What moved it |
-|---|--:|--:|--:|--:|--:|--:|---|
-| Configs with a remote server and no auth (`AAK-MCP-001`) | 1,201 (52.1%) | 1,166 (50.6%) | 1,166 (50.6%) | 1,166 (50.6%) | 1,166 (50.6%) | <!-- report:noauth-n -->1,166<!-- /report --> (<!-- report:noauth-pct -->50.6<!-- /report -->%) | (ii) -34 · (iii) -1 |
-| Configs with a critical finding | 1,213 (52.7%) | 1,184 (51.4%) | 1,185 (51.5%) | 1,185 (51.5%) | 1,185 (51.5%) | <!-- report:critical-n -->1,185<!-- /report --> (<!-- report:critical-pct -->51.5<!-- /report -->%) | (ii) -34 · (iii) -1 · (v) +6 · (ix) +1 |
-| Configs with a high finding | 165 (7.2%) | 110 (4.8%) | 110 (4.8%) | 110 (4.8%) | 110 (4.8%) | <!-- report:high-n -->110<!-- /report --> (<!-- report:high-pct -->4.8<!-- /report -->%) | (ii) -37 · (iv) -36 · (v) +18 |
-| Configs launching a package with no pinned version (`AAK-SUPPLY-001`) | 0 (0.0%) | 284 (12.3%) | 284 (12.3%) | 284 (12.3%) | 284 (12.3%) | <!-- report:supply001-n -->296<!-- /report --> (<!-- report:supply001-pct -->12.9<!-- /report -->%) | (v) +444 · (vi) -160 · (xiii) +12 |
-| Configs with an env secret, `AAK-MCP-003` | 70 (3.0%) | 30 (1.3%) | 30 (1.3%) | 30 (1.3%) | 30 (1.3%) | <!-- report:mcp003-n -->30<!-- /report --> (<!-- report:mcp003-pct -->1.3<!-- /report -->%) | (iv) -40 |
-| Configs with an env secret, `AAK-SECRET-007` | 70 (3.0%) | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | <!-- report:secret007-n -->0<!-- /report --> (<!-- report:secret007-pct -->0.0<!-- /report -->%) | (v) -70 |
-| Configs with an internal-network URL (`AAK-MCP-009`) | 44 (1.9%) | 3 (0.1%) | 3 (0.1%) | 3 (0.1%) | 3 (0.1%) | <!-- report:mcp009-n -->3<!-- /report --> (<!-- report:mcp009-pct -->0.1<!-- /report -->%) | (ii) -41 |
-| Configs declaring SSE (`AAK-TRANSPORT-003`) | 36 (1.6%) | 47 (2.0%) | 47 (2.0%) | 47 (2.0%) | 47 (2.0%) | <!-- report:transport003-n -->47<!-- /report --> (<!-- report:transport003-pct -->2.0<!-- /report -->%) | (viii) +11 |
-| Grade A | 637 (27.7%) | 789 (34.3%) | 788 (34.2%) | 787 (34.2%) | 788 (34.2%) | <!-- report:grade-a -->788<!-- /report --> (<!-- report:grade-a-pct -->34.2<!-- /report -->%) | (0) -1 · (ii) +21 · (iv) +2 · (v) -28 · (vi) +160 · (viii) -2 · (ix) -1 · (x) -1 · (xi) +1 |
-| Grade B | 1,421 (61.7%) | 1,279 (55.5%) | 1,280 (55.6%) | 1,281 (55.6%) | 1,280 (55.6%) | <!-- report:grade-b -->1,280<!-- /report --> (<!-- report:grade-b-pct -->55.6<!-- /report -->%) | (ii) +5 · (iii) +1 · (iv) +10 · (v) +8 · (vi) -160 · (viii) -6 · (ix) +1 · (x) +1 · (xi) -1 |
-| Grade C | 111 (4.8%) | 96 (4.2%) | 96 (4.2%) | 96 (4.2%) | 96 (4.2%) | <!-- report:grade-c -->95<!-- /report --> (<!-- report:grade-c-pct -->4.1<!-- /report -->%) | (ii) -13 · (iv) -10 · (viii) +8 · (xiii) -1 |
-| Grade D | 49 (2.1%) | 52 (2.3%) | 52 (2.3%) | 52 (2.3%) | 52 (2.3%) | <!-- report:grade-d -->53<!-- /report --> (<!-- report:grade-d-pct -->2.3<!-- /report -->%) | (ii) -8 · (v) +11 · (xiii) +1 |
-| Grade F | 85 (3.7%) | 87 (3.8%) | 87 (3.8%) | 87 (3.8%) | 87 (3.8%) | <!-- report:grade-f -->87<!-- /report --> (<!-- report:grade-f-pct -->3.8<!-- /report -->%) | (0) +1 · (ii) -5 · (iii) -1 · (iv) -2 · (v) +9 |
-| Critical findings | 1,335 | 1,292 | 1,293 | 1,293 | 1,293 | <!-- report:findings-critical -->1,293<!-- /report --> | (ii) -46 · (iii) -3 · (v) +6 · (ix) +1 |
-| High findings | 319 | 208 | 208 | 208 | 208 | <!-- report:findings-high -->208<!-- /report --> | (ii) -49 · (iv) -85 · (v) +23 |
-| Medium findings | 4,432 | 4,930 | 4,930 | 4,936 | 4,935 | <!-- report:findings-medium -->4,954<!-- /report --> | (v) +645 · (vi) -160 · (viii) +13 · (x) +6 · (xii) -1 · (xiii) +19 |
-| Low findings | 1,224 | 652 | 652 | 652 | 650 | <!-- report:findings-low -->650<!-- /report --> | (v) -572 · (xi) -2 |
-| Configs with a secret-exposure finding | 70 (3.0%) | 4 (0.2%) | 4 (0.2%) | 4 (0.2%) | 4 (0.2%) | <!-- report:cat-secret-n -->4<!-- /report --> (<!-- report:cat-secret-pct -->0.2<!-- /report -->%) | (v) -66 |
-| Configs with a transport-security finding | 42 (1.8%) | 53 (2.3%) | 53 (2.3%) | 53 (2.3%) | 53 (2.3%) | <!-- report:cat-transport-n -->53<!-- /report --> (<!-- report:cat-transport-pct -->2.3<!-- /report -->%) | (viii) +11 |
-| Configs with a supply-chain finding | 0 (0.0%) | 287 (12.5%) | 288 (12.5%) | 288 (12.5%) | 288 (12.5%) | <!-- report:cat-supply-chain-n -->300<!-- /report --> (<!-- report:cat-supply-chain-pct -->13.0<!-- /report -->%) | (v) +447 · (vi) -160 · (ix) +1 · (xiii) +12 |
-| Configs with a legal-compliance finding | 0 (0.0%) | 8 (0.3%) | 8 (0.3%) | 8 (0.3%) | 8 (0.3%) | <!-- report:cat-legal-n -->8<!-- /report --> (<!-- report:cat-legal-pct -->0.3<!-- /report -->%) | (v) +8 |
+The table of every figure since v1.0, and the step that moved it, is under
+[What changed in v1.6](#what-changed-in-v16).
 
 ## What changed in v1.4
 
@@ -300,7 +338,7 @@ not change. Two steps moved figures, both fixes that remove a false finding:
 No rule added since v1.3 fired on the corpus.
 
 The table of every figure since v1.0, and the step that moved it, is under
-[What changed in v1.5](#what-changed-in-v15).
+[What changed in v1.6](#what-changed-in-v16).
 
 
 ## What changed in v1.3
@@ -317,7 +355,7 @@ was added or removed, and the harness did not change. One step moved figures:
   moves from grade A to B. No other rule added since v1.2 fired on the corpus.
 
 The table of every figure since v1.0, and the step that moved it, is under
-[What changed in v1.5](#what-changed-in-v15).
+[What changed in v1.6](#what-changed-in-v16).
 
 ## What changed in v1.2
 
@@ -333,7 +371,7 @@ was added or removed, and the harness did not change. One step moved figures:
   the corpus.
 
 The table of every figure since v1.0, and the step that moved it, is under
-[What changed in v1.5](#what-changed-in-v15).
+[What changed in v1.6](#what-changed-in-v16).
 
 ## What changed in v1.1
 
@@ -367,7 +405,7 @@ recorded after each.
 - **(viii)** `AAK-TRANSPORT-003` reads the `type` key, where Claude Code and VS Code
   declare SSE, as well as `transport`, and reports each server once.
 
-The table under [What changed in v1.5](#what-changed-in-v15) gives every figure at v1.0, v1.1, v1.2, v1.3, v1.4 and v1.5, with the step that moved it.
+The table under [What changed in v1.6](#what-changed-in-v16) gives every figure at v1.0, v1.1, v1.2, v1.3, v1.4, v1.5 and v1.6, with the step that moved it.
 
 The new findings in (v) are `AAK-SUPPLY-001`, eight CVE version pins (the Serena
 pin, on 19 configs that launch Serena from its git repository or a local checkout
@@ -411,18 +449,18 @@ steps; how it splits between two of them can:
 own `MCPnn` labels, which named different risks from OWASP's list; #971 remapped
 every rule to the risk OWASP names (step i). Under OWASP's ids, with the advisory
 rules left out (step vii), the most common risk is MCP07, Insufficient
-Authentication & Authorization, at <!-- report:owasp-mcp07-pct -->69.3<!-- /report -->% (<!-- report:owasp-mcp07-n -->1,595<!-- /report -->). v1.0's table put its own
-MCP07 label at 99.8%. The full v1.5 table is in [PREVALENCE.md](PREVALENCE.md).
+Authentication & Authorization, at <!-- report:owasp-mcp07-pct -->69.4<!-- /report -->% (<!-- report:owasp-mcp07-n -->1,598<!-- /report -->). v1.0's table put its own
+MCP07 label at 99.8%. The full v1.6 table is in [PREVALENCE.md](PREVALENCE.md).
 
 ## How to cite this report
 
 Cite the report, not the repository, when you are citing a number from it — the
-repository moves and the report does not. Version 1.5 refers to the 2026-07-26 scan
+repository moves and the report does not. Version 1.6 refers to the 2026-07-26 scan
 of <!-- report:corpus -->2,303<!-- /report --> configs described above.
 
 **Plain text**
 
-> Jain, S. (2026). *The State of MCP Security, 2026* (Version 1.5). AgentAuditKit.
+> Jain, S. (2026). *The State of MCP Security, 2026* (Version 1.6). AgentAuditKit.
 > https://github.com/sattyamjjain/agent-audit-kit/blob/main/research/state-of-mcp-2026/REPORT.md
 
 **BibTeX**
@@ -433,9 +471,9 @@ of <!-- report:corpus -->2,303<!-- /report --> configs described above.
   title       = {The State of MCP Security, 2026},
   institution = {AgentAuditKit},
   year        = {2026},
-  month       = {11},
+  month       = {12},
   type        = {Technical Report},
-  number      = {Version 1.5},
+  number      = {Version 1.6},
   url         = {https://github.com/sattyamjjain/agent-audit-kit/blob/main/research/state-of-mcp-2026/REPORT.md},
   note        = {Corpus: 2,303 distinct public MCP server configurations, collected 2026-07-26. Offline, deterministic scan; reproducible with \texttt{make report}.}
 }
@@ -447,6 +485,6 @@ identity, so the two cannot disagree about the report version.
 
 **Citing a specific number.** Every figure above carries its numerator and
 denominator; quote both. For example: "<!-- report:rfc9728-n -->0<!-- /report --> of <!-- report:corpus -->2,303<!-- /report --> public MCP configs referenced
-RFC 9728 Protected Resource Metadata discovery (Jain 2026, v1.5)." If you need the
+RFC 9728 Protected Resource Metadata discovery (Jain 2026, v1.6)." If you need the
 raw data, `results.json` beside this file is the machine-readable output, and
 `corpus/registry-manifest.json` records per-server provenance.

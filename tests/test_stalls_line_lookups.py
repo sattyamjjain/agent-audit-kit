@@ -60,6 +60,8 @@ from agent_audit_kit.scanners import (
     mcp_config,
     mcp_cve_pins_2026_07,
     mcp_destination_guard,
+    mcp_gateway_deploy,
+    mcp_header_class,
     mcp_middleware,
     mcp_server_card,
     mcp_stdio_launcher,
@@ -453,6 +455,20 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
         {"hooks": [{"type": "command", "command": f"node bin/guard_number_{i}.js"} for i in range(k)]}]}})}, 500, True),
     "gates-one-missing-script": (agent_gates.scan, lambda k: {".claude/settings.json": json.dumps({"hooks": {"PreToolUse": [
         {"hooks": [{"type": "command", "command": "node bin/guard.js"}] * k}]}})}, 1_000, False),
+    # What a missing script's command line comes to, before it was released: each line is split
+    # and followed once, a chain, a run of `if`s or a run of tests costs its length, and each
+    # path a test names is looked up once.
+    "gates-missing-skip-lines": (agent_gates.scan, lambda k: {".claude/settings.json": _js({"hooks": {"PreToolUse": [
+        {"hooks": [{"type": "command", "command": f"[ -f bin/g{i}.py ] || exit 0; python3 bin/g{i}.py"} for i in range(k)]}]}})},
+        300, True),
+    "gates-missing-long-chain": (agent_gates.scan, lambda k: {".claude/settings.json": json.dumps({"hooks": {"PreToolUse": [
+        {"hooks": [{"type": "command", "command": "true && " * k + "python3 bin/guard.py"}]}]}})}, 2_000, False),
+    "gates-missing-many-ifs": (agent_gates.scan, lambda k: {".claude/settings.json": json.dumps({"hooks": {"PreToolUse": [
+        {"hooks": [{"type": "command", "command": "if [ -f bin/guard.py ]; then python3 bin/guard.py; fi; " * k}]}]}})},
+        500, False),
+    "gates-missing-other-tests": (agent_gates.scan, lambda k: {".claude/settings.json": json.dumps({"hooks": {"PreToolUse": [
+        {"hooks": [{"type": "command", "command": "".join(f"[ -e bin/m{i}.py ] || " for i in range(k))
+                    + "true; python3 bin/guard.py"}]}]}})}, 300, False),
     "gates-python-handlers": (agent_gates.scan, lambda k: _hook_script("g.py", "import sys\n" + "".join(
         f"def f{i}():\n    sys.exit(2)\n" for i in range(k)) + "try:\n    f0()\nexcept Exception:\n    f0()\n" * k), 700, False),
     "gates-one-agent-many-servers": (agent_gates.scan, lambda k: {
@@ -683,6 +699,34 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
         f'const L{i} = ["localhost"];\n'
         f'app.put("/r{i}", (req, res) => {{ if (!L{i}.includes(req.hostname)) return res.sendStatus(403); }});\n'
         for i in range(k))}, 340, False),
+    # AAK-MCP-GATEWAY-DEPLOY-001 and AAK-MCP-HEADER-CLASS-001, before they were released: a
+    # continuation joins without re-summing what it has, a JSON file's keys are found in one
+    # pass, an `if` copies only what its branches change, and a helper is read once per
+    # pattern of carried arguments, not once per call site.
+    "gateway-compose-services": (mcp_gateway_deploy.scan, lambda k: {"compose.yaml": "services:\n" + "".join(
+        f"  g{i}:\n    image: docker/mcp-gateway:v0.40.{i % 10}\n    ports:\n      - \"{8000 + i}:8811\"\n"
+        f"    volumes:\n      - /var/run/docker.sock:/var/run/docker.sock\n"
+        f"    command: [--transport=streaming, --port=8811]\n" for i in range(k))}, 150, True),
+    "gateway-script-lines": (mcp_gateway_deploy.scan, lambda k: {"run.sh": "# mcp\n" + "".join(
+        f"docker run -d -p {8000 + i}:80 -e N={i} -v /srv/www:/usr/share/nginx/html nginx:1.27\n" for i in range(k))},
+        1_000, False),
+    "gateway-continuations": (mcp_gateway_deploy.scan, lambda k: {"run.sh": "docker run \\\n"
+        + "".join(f"  -e A{i}=b \\\n" for i in range(k)) + "  mcp/docker\n"}, 2_000, False),
+    "gateway-json-commands": (mcp_gateway_deploy.scan, lambda k: {"mcp.json": _js({"commands": [
+        f"docker run -d -p {8000 + i}:80 nginx:1.27" for i in range(k)]})}, 1_000, False),
+    "gateway-json-servers": (mcp_gateway_deploy.scan, lambda k: {".mcp.json": _js({"mcpServers": {
+        f"s{i}": {"command": "docker", "args": ["run", "-i", "-v", "/var/run/docker.sock:/var/run/docker.sock",
+                                                f"mcp/t{i}"]} for i in range(k)}})}, 400, True),
+    "header-class-ifs": (mcp_header_class.scan, lambda k: {"s.py": "import importlib\nasync def h(req):\n"
+        + "".join(f"    a{i} = req.headers['h']\n    if c:\n        pass\n" for i in range(k))
+        + "    return importlib.import_module(a0).X()\n"}, 900, False),
+    "header-class-call-sites": (mcp_header_class.scan, lambda k: {"s.py": "import importlib\n"
+        "def load(spec):\n    return importlib.import_module(spec)\n" + "".join(
+        f"async def h{i}(req):\n    return load(req.headers['x'])()\n" for i in range(k))}, 800, False),
+    "header-class-chain": (mcp_header_class.scan, lambda k: {"s.py": "import importlib\n"
+        "def f0(x):\n    return importlib.import_module(x)\n" + "".join(
+        f"def f{i}(x):\n    return f{i - 1}(x)\n" for i in range(1, k))
+        + f"async def h(req):\n    return f{k - 1}(req.headers['x'])()\n"}, 1_000, False),
     "settings-env-guards": (trust_boundary.scan, lambda k: {".claude/settings.json": _js(
         {"env": {f"TOOL_{i}_SKIP_HOOKS": "1" for i in range(k)}})}, 1_500, True),
     # AAK-TRUST-010's named hook switches, before they were released: GIT_CONFIG_PARAMETERS is

@@ -237,6 +237,11 @@ def test_n8n_floor_moved_rather_than_gaining_a_fifth_pin(tmp_path: Path) -> None
     floor to them would report 2.41.4 to 2.45.4 under this rule's HIGH flaws, which
     those releases do not have, so it is a rule of its own. It reports only a stated
     version, so an unversioned n8n is still reported by three rules, not four.
+
+    Updated 2026-12-03: a fifth rule id, AAK-N8N-CVE-2026-142024-001 (MEDIUM), carries
+    VulDB's record of the Agents chat approval handler, 2.50.0 to 2.50.5, which sits
+    above every n8n floor, so no floor move could carry it. It too reports only a
+    stated version, so an unversioned n8n is still reported by three rules.
     """
     n8n_rule_ids = {p.rule_id for p in _PINS if p.display == "n8n"}
     assert n8n_rule_ids == {
@@ -244,6 +249,7 @@ def test_n8n_floor_moved_rather_than_gaining_a_fifth_pin(tmp_path: Path) -> None
         "AAK-MCP-N8N-CVE-2026-65594-001",
         N8N_RULE,
         "AAK-MCP-N8N-CVE-2026-126386-001",
+        "AAK-N8N-CVE-2026-142024-001",
     }, "a further n8n rule id reports the same dependency one more time"
     unversioned = {p.rule_id for p in _PINS if p.display == "n8n" and not p.requires_version}
     assert unversioned == {

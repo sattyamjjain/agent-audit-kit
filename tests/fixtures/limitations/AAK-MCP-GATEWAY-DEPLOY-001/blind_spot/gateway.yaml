@@ -1,0 +1,16 @@
+# The same release in a Kubernetes Deployment: Kubernetes manifests are not read.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mcp-gateway
+spec:
+  selector:
+    matchLabels: {app: mcp-gateway}
+  template:
+    metadata:
+      labels: {app: mcp-gateway}
+    spec:
+      containers:
+        - name: gateway
+          image: docker/mcp-gateway:v0.40.0
+          args: ["--transport=stdio", "--servers=fetch"]

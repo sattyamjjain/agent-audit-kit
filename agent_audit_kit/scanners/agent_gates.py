@@ -5,12 +5,19 @@
   that never ran the check then reads the same as one that ran it and passed.
 * AAK-HOOK-FAILOPEN-001: a Claude Code PreToolUse hook whose script can exit with a code other
   than 2 on an error. Only exit 2 blocks, and any other failure lets the call go ahead, so a gate
-  that crashes opens. A hook whose script is not in the project cannot start, which is the same
-  non-blocking error, so it fires too unless the handler sets `onFailure` to block.
+  that crashes opens. A hook whose script is not in the project fires too, unless the handler
+  sets `onFailure` to block, when the program handed the path exits with a code other than 2 on a
+  missing file (node, bun, deno, tsx, bash, a path run on its own) or the command line skips the
+  script or swallows the failure (`[ -f x ] || exit 0`, `|| true`).
   Of 152 public repositories with a PreToolUse hook in `.claude/settings.json` (code search,
   2026-11-07), 250 command handlers named 135 scripts this could read, 106 of those can refuse, and
   59 fire: 26 on `set -e`, 13 on an except that lets the call through, 17 on no handler at all
-  (8 Python, 9 Node) and 3 on an explicit exit.
+  (8 Python, 9 Node) and 3 on an explicit exit. Those are scripts that were there; how many named
+  scripts were missing, and handed to which program, was not counted then.
+* AAK-HOOK-MISSING-BLOCKS-001: the same missing script handed to Python, `uv run` or dash, which
+  exit 2 on a missing file, so Claude Code refuses every call the hook runs on (LOW: a broken
+  setup the first call shows, not an opening). Reported as AAK-HOOK-FAILOPEN-001, "the call runs",
+  until 2026-12-03.
 * AAK-PERM-ASK-BYPASS-001: settings that lean on `permissions.ask` while bypass mode stays available
   (`defaultMode: bypassPermissions`, or a documented bypass launch). Reported under
   AAK-HOOK-FAILOPEN-001 through 0.6.36, a title about hooks on a finding about none.
@@ -31,7 +38,7 @@ import ast
 import json
 import os
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Iterator
 
@@ -55,11 +62,20 @@ from ._helpers import (
     refusing_overflow,
     walk_tree,
 )
-from .hook_injection import SETTINGS_FILES, _hook_sources, _shell_words
+from .hook_injection import (
+    _ASSIGNMENT,
+    _PREFIX_COMMANDS,
+    _PUNCTUATION,
+    SETTINGS_FILES,
+    _hook_sources,
+    _shell_words,
+    _split_commands,
+)
 from .skill_composition import _parse_frontmatter
 
 RULE_OPTIONAL = "AAK-POLICY-OPTIONAL-TRUST-001"
 RULE_HOOK = "AAK-HOOK-FAILOPEN-001"
+RULE_MISSING_BLOCKS = "AAK-HOOK-MISSING-BLOCKS-001"
 RULE_SUBAGENT = "AAK-AGENT-SUBAGENT-TOOLS-001"
 RULE_ASK = "AAK-PERM-ASK-BYPASS-001"
 RULE_LAUNCH = "AAK-AGENT-TRUST-012"
@@ -608,6 +624,10 @@ class _Resolved:
 
     present: dict[tuple[str, str], Path | None] = field(default_factory=dict)
     absent: dict[tuple[str, str], tuple[str, str] | None] = field(default_factory=dict)
+    # Where a word points, for the missing-script reading, and what a command line comes to
+    # when its script is missing, by (source, word) and (source, script, how it runs).
+    places: dict[tuple[str, str], Path | None] = field(default_factory=dict)
+    outcomes: dict[tuple[str, str, str], tuple[str, _World] | None] = field(default_factory=dict)
 
 
 def _hook_script(
@@ -648,18 +668,17 @@ _CHANGES_DIRECTORY = frozenset({"cd", "pushd"})
 _NOT_A_PATH_RE = re.compile(r"://|^[A-Za-z]:|[\\$*?\[{`\s]")
 
 
-def _absent_script(project_root: Path, rel_source: str, var: str, tail: str) -> tuple[str, str] | None:
-    """The script a hook names, as (path below the root, word), when nothing is there; else None.
+def _judged_path(project_root: Path, rel_source: str, var: str, tail: str) -> Path | None:
+    """Where a path a hook names points, when the scan sees what Claude Code will run; else None.
 
-    Judged only where the scan sees what Claude Code will run: in the two settings files, a
-    relative path or one under `$CLAUDE_PROJECT_DIR` (hooks run in the project directory), and in
-    a plugin's `hooks/hooks.json` or a skill's frontmatter, a path under that plugin's or skill's
-    own root variable. A relative path there runs in whatever project the plugin is installed
-    into, so it is not judged; nor is a path outside the project (`../x.sh`), a word that is no
-    literal path, or a script under a directory the scan skips (`node_modules/`, `dist/`), which
-    is installed or built later.
+    Judged only in the two settings files, as a relative path or one under `$CLAUDE_PROJECT_DIR`
+    (hooks run in the project directory), and in a plugin's `hooks/hooks.json` or a skill's
+    frontmatter, as a path under that plugin's or skill's own root variable. A relative path there
+    runs in whatever project the plugin is installed into, so it is not judged; nor is a path
+    outside the project (`../x.sh`), a word that is no literal path, or a path under a directory
+    the scan skips (`node_modules/`, `dist/`), which is installed or built later.
     """
-    if tail.startswith("-") or _NOT_A_PATH_RE.search(tail):
+    if tail.startswith(("-", "/", "~", "$")) or _NOT_A_PATH_RE.search(tail):
         return None
     source = Path(rel_source)
     if source.as_posix() in SETTINGS_FILES:
@@ -676,9 +695,19 @@ def _absent_script(project_root: Path, rel_source: str, var: str, tail: str) -> 
         candidate = (base / tail).resolve()
         if not candidate.is_relative_to(project_root) or in_skip_dir(candidate, project_root):
             return None
-        if candidate.exists():
-            return None
     except (OSError, ValueError, RuntimeError):
+        return None
+    return candidate
+
+
+def _absent_script(project_root: Path, rel_source: str, var: str, tail: str) -> tuple[str, str] | None:
+    """The script a hook names, as (path below the root, word), when nothing is there; else None.
+    Which paths are judged at all is `_judged_path`'s."""
+    candidate = _judged_path(project_root, rel_source, var, tail)
+    try:
+        if candidate is None or candidate.exists():
+            return None
+    except (OSError, ValueError):
         return None
     return candidate.relative_to(project_root).as_posix(), tail
 
@@ -741,13 +770,15 @@ def _hook_findings(project_root: Path, scanned: set[str]) -> list[Finding]:
     reported: set[str] = set()
     for rel_source, raw, hooks in _hook_sources(project_root, False, scanned):
         swallowed: dict[str, None] = {}
-        absent: dict[str, str] = {}
+        absent: dict[tuple[str, str], tuple[str, str]] = {}
+        matchers = _matchers(hooks)
         for event, handler in iter_hook_handlers(hooks) if hooks else ():
             command = hook_command(handler) if event == "PreToolUse" else ""
             script, missing = _hook_script(root, rel_source, command, resolved) if command else (None, None)
             if script is None:
                 if missing is not None and not _closed_by_handler(handler, command):
-                    absent.setdefault(*missing)
+                    _note_missing(absent, _Missing(root, rel_source, *missing, resolved), handler, command,
+                                  matchers.get(id(handler), ""))
                 continue
             rel = script.relative_to(root).as_posix()
             if script not in verdicts:
@@ -770,22 +801,537 @@ def _hook_findings(project_root: Path, scanned: set[str]) -> list[Finding]:
     return out
 
 
-def _absent_findings(rel_source: str, raw: str, absent: dict[str, str]) -> list[Finding]:
-    """One finding per script the source names that is not there, each placed on the line of
-    the word that named it, all found in one pass. A hook that cannot start is a non-blocking
-    error: the hooks reference ("Other exit codes") says "a hook that can't start is a
-    non-blocking error too" unless its failure blocks the action, which `"onFailure": "block"`
-    does from Claude Code v2.1.295 ("Block the action when a hook fails"; `_closed_by_handler`,
-    which `|| exit 2` also satisfies)."""
-    lines = find_line_numbers(raw, list(absent.values()))
+def _absent_findings(rel_source: str, raw: str, absent: dict[tuple[str, str], tuple[str, str]]) -> list[Finding]:
+    """One finding per (rule, script) the source names that is not there, each placed on the line
+    of the word that named it, all found in one pass."""
+    lines = find_line_numbers(raw, [word for word, _ in absent.values()])
     return [
-        make_finding(
-            RULE_HOOK, rel_source,
-            f"hook script {rel} not found: the call runs when the hook cannot start",
-            lines.get(word),
-        )
-        for rel, word in absent.items()
+        make_finding(rule, rel_source, evidence, lines.get(word))
+        for (rule, _), (word, evidence) in absent.items()
     ]
+
+
+# -- AAK-HOOK-FAILOPEN-001 and AAK-HOOK-MISSING-BLOCKS-001: what a missing script does ----------
+#
+# A hook that cannot start is a non-blocking error (hooks reference, "Exit code output": "fails
+# in some other way, such as failing to start"), unless its failure blocks the action, which
+# `"onFailure": "block"` does from Claude Code v2.1.295 and `|| exit 2` does on any version
+# (`_closed_by_handler`). But a missing script is not always a hook that cannot start: the
+# program handed the path starts, and its own exit code is the verdict. Measured 2026-12-03
+# under `/bin/sh -c`, which is how Claude Code runs a shell-form hook on macOS and Linux:
+# CPython 3.9 to 3.15 print "can't open file" and exit 2, and `uv run` exits 2 ("Failed to
+# spawn"), as does dash; node 22, bun 1.3, deno 2.9 and tsx exit 1; bash, zsh and ksh exit 127
+# (bash -e: 1), and so does the shell told to run a path that is not there. Exit 2 from a
+# PreToolUse hook "Blocks the tool call" ("Exit code 2 behavior per event"); the reference reads
+# exit 2 with "No such file" or "can't open" on stderr as a missing script only on Stop,
+# SubagentStop, TaskCompleted, TeammateIdle and a plugin's UserPromptSubmit, not on PreToolUse.
+# `sh` is whichever shell the system installs there: bash on macOS (127), dash on Debian and
+# Ubuntu (2).
+
+_ANY = -1  # an exit status this does not know
+_NONZERO = -2  # one it does not know, except that it is not 0
+_MAX_WORLDS = 16  # ways a command line can go before it counts as unread
+_MAX_DEPTH = 8  # `{ }`, `( )` and `if` inside one another
+_PYTHON_RE = re.compile(r"python(?:3(?:\.\d+)?)?")
+# Per program family: (exit code on a missing script, options that take a value, options after
+# which no script follows). Any other option is read as a flag.
+_FAMILIES: dict[str, tuple[int, frozenset[str], frozenset[str]]] = {
+    "python": (2, frozenset({"-W", "-X", "--check-hash-based-pycs"}), frozenset({"-c", "-m", "-"})),
+    "uv run": (2, frozenset({
+        "--with", "--with-editable", "--with-requirements", "--python", "-p", "--project", "--directory",
+        "--env-file", "--group", "--extra", "--package", "--index", "--default-index", "--config-file",
+    }), frozenset({"-m", "--module", "-"})),
+    "node": (1, frozenset({
+        "-r", "--require", "--import", "--loader", "--experimental-loader", "-C", "--conditions",
+        "--cwd", "--preload", "--config", "--tsconfig",
+    }), frozenset({"-e", "--eval", "-p", "--print", "-", "--test", "--run"})),
+    "shell": (127, frozenset({"-o", "+o", "-O", "+O", "--rcfile", "--init-file"}), frozenset({"-c", "-s", "-"})),
+}
+_NODE_LIKE = frozenset({"node", "bun", "deno", "tsx"})
+_SHELL_CODES = {"bash": 127, "zsh": 127, "ksh": 127, "sh": 127, "dash": 2}
+_TIMEOUT_VALUES = frozenset({"-s", "--signal", "-k", "--kill-after"})
+_STATUS_BUILTINS = {"true": 0, ":": 0, "false": 1, "echo": 0, "printf": 0}
+_FILE_TESTS = frozenset({"-e", "-f", "-r", "-s", "-x"})  # each false on a path that is not there
+_OPERATORS = ("&&", "||", ";;", ";", "\n", "|", "&", "(", ")")
+_LIST_ENDS = frozenset({"then", "elif", "else", "fi", "}"})
+_LEADING_WORDS = frozenset({"if", "then", "elif", "else", "do", "while", "until", "!", "{"})
+_UNREAD_WORDS = frozenset({
+    "while", "until", "for", "case", "select", "function", "do", "done", "esac", "[[", "((",
+}) | _LIST_ENDS
+
+
+class _Unread(Exception):
+    """A command line in a shape the missing-script reading does not follow."""
+
+
+@dataclass(frozen=True)
+class _World:
+    """One way a command line can go when its script is missing."""
+
+    status: int = 0
+    done: bool = False  # an `exit` or `exec` ended the shell
+    ran: str = ""  # the program that failed on the missing script, if one ran
+    test: str = ""  # the last file test on the missing script
+    by: str = ""  # the command that set the status; "" when the program that failed on the script did
+
+
+@dataclass
+class _Missing:
+    """A script a hook names that is not there, and how to tell a word that names it."""
+
+    root: Path
+    rel_source: str
+    rel: str
+    word: str
+    resolved: _Resolved
+
+    def place(self, word: str) -> Path | None:
+        key = (self.rel_source, word)
+        if key not in self.resolved.places:
+            var = _ROOT_VAR_RE.match(word)
+            tail = word[var.end():] if var else word
+            self.resolved.places[key] = _judged_path(self.root, self.rel_source, var.group(1) if var else "", tail)
+        return self.resolved.places[key]
+
+    def names_it(self, word: str) -> bool:
+        if word == self.word:
+            return True
+        if not word.lower().endswith(Path(self.word).suffix.lower()):
+            return False  # no path to the script ends any other way, and most words are no path
+        place = self.place(word)
+        return place is not None and place.relative_to(self.root).as_posix() == self.rel
+
+
+def _tokens(words: list[str]) -> list[tuple[str, str]]:
+    """(kind, text) per token: a word, a list separator, an operator, or a redirection."""
+    out: list[tuple[str, str]] = []
+    for word in words:
+        if not word or not set(word) <= _PUNCTUATION:
+            out.append(("word", word))
+        elif "<" in word or ">" in word:
+            if "<<" in word or set(word) & set(";|()\n"):
+                raise _Unread  # a here-document, or an operator run into a redirection
+            out.append(("redir", word))
+        else:
+            at = 0
+            while at < len(word):
+                op = next(o for o in _OPERATORS if word.startswith(o, at))
+                if op in (";;", "&"):
+                    raise _Unread  # a case arm, or a job in the background
+                out.append(("sep" if op in (";", "\n") else "op", op))
+                at += len(op)
+    return out
+
+
+class _Parser:
+    """A command line as lists of `&&`/`||` chains of pipelines, with `!`, `{ }`, `( )` and
+    `if`/`elif`/`else`. Anything else (a loop, `case`, a function, `[[`, a background job, a
+    here-document) raises `_Unread`. One pass, nesting capped at `_MAX_DEPTH`."""
+
+    def __init__(self, tokens: list[tuple[str, str]]) -> None:
+        self.tokens = tokens
+        self.at = 0
+        self.depth = 0
+
+    def peek(self) -> tuple[str, str] | None:
+        return self.tokens[self.at] if self.at < len(self.tokens) else None
+
+    def take(self, kind: str, text: str) -> bool:
+        if self.peek() == (kind, text):
+            self.at += 1
+            return True
+        return False
+
+    def skip_seps(self) -> None:
+        while (token := self.peek()) is not None and token[0] == "sep":
+            self.at += 1
+
+    def ends(self, ends: frozenset[str]) -> bool:
+        token = self.peek()
+        return token is None or token[1] in ends and token[0] != "sep"
+
+    def body(self, ends: frozenset[str]) -> list[Any]:
+        items: list[Any] = []
+        self.skip_seps()
+        while not self.ends(ends):
+            items.append(self.chain())
+            token = self.peek()
+            if token is not None and token[0] == "sep":
+                self.skip_seps()
+            elif not self.ends(ends):
+                raise _Unread
+        if not items:
+            raise _Unread
+        return items
+
+    def chain(self) -> list[tuple[str, Any]]:
+        items: list[tuple[str, Any]] = [("", self.pipeline())]
+        while (token := self.peek()) is not None and token in (("op", "&&"), ("op", "||")):
+            self.at += 1
+            self.skip_seps()
+            items.append((token[1], self.pipeline()))
+        return items
+
+    def pipeline(self) -> tuple[bool, list[Any]]:
+        negated = self.take("word", "!")
+        commands = [self.command()]
+        while self.take("op", "|"):
+            self.skip_seps()
+            commands.append(self.command())
+        return negated, commands
+
+    def command(self) -> Any:
+        token = self.peek()
+        if token is None or token[0] in ("op", "sep") and token != ("op", "("):
+            raise _Unread
+        if token in (("word", "{"), ("op", "("), ("word", "if")):
+            self.depth += 1
+            if self.depth > _MAX_DEPTH:
+                raise _Unread
+            node = self.compound(token[1])
+            self.depth -= 1
+            self.redirections()
+            return node
+        if token[0] == "word" and token[1] in _UNREAD_WORDS:
+            raise _Unread
+        return self.simple()
+
+    def compound(self, opener: str) -> Any:
+        self.at += 1
+        node: tuple[Any, ...]
+        if opener == "{":
+            node = ("group", self.body(frozenset({"}"})))
+            closed = self.take("word", "}")
+        elif opener == "(":
+            node = ("sub", self.body(frozenset({")"})))
+            closed = self.take("op", ")")
+        else:
+            branches: list[tuple[list[Any], list[Any]]] = []
+            while True:
+                test = self.body(frozenset({"then"}))
+                if not self.take("word", "then"):
+                    raise _Unread
+                branches.append((test, self.body(frozenset({"elif", "else", "fi"}))))
+                if not self.take("word", "elif"):
+                    break
+            otherwise = self.body(frozenset({"fi"})) if self.take("word", "else") else None
+            node, closed = ("if", branches, otherwise), self.take("word", "fi")
+        if not closed:
+            raise _Unread
+        return node
+
+    def redirection(self) -> bool:
+        """Take one redirection and its target, with the file descriptor's number before it."""
+        token = self.peek()
+        after = self.tokens[self.at + 1] if self.at + 1 < len(self.tokens) else None
+        numbered = token is not None and token[0] == "word" and token[1].isdigit() and after is not None \
+            and after[0] == "redir"
+        if token is None or not (numbered or token[0] == "redir"):
+            return False
+        self.at += 2 if numbered else 1
+        if (target := self.peek()) is None or target[0] != "word":
+            raise _Unread
+        self.at += 1
+        return True
+
+    def redirections(self) -> None:
+        while self.redirection():
+            pass
+
+    def simple(self) -> tuple[str, list[str]]:
+        words: list[str] = []
+        while (token := self.peek()) is not None and token[0] in ("word", "redir"):
+            if not self.redirection():
+                words.append(token[1])
+                self.at += 1
+        return "simple", words
+
+
+def _basename(word: str) -> str:
+    """A program's name: `C:\\Program Files\\Git\\bin\\bash.exe` is bash, `/usr/bin/python3` python3."""
+    name = re.split(r"[\\/]", word)[-1]
+    return name[:-4] if name.lower().endswith(".exe") else name
+
+
+def _operand(args: list[str], values: frozenset[str], stops: frozenset[str]) -> int | None:
+    """Index of the first word after a program's options, or None when an option says the
+    program reads no script (`python3 -c`, `bash -s`, `node -e`)."""
+    at = 0
+    while at < len(args):
+        word = args[at]
+        if word == "--":
+            return at + 1 if at + 1 < len(args) else None
+        if word in stops:
+            return None
+        if len(word) < 2 or word[0] not in "-+":
+            return at
+        at += 1
+        if word.startswith("--"):
+            at += "=" not in word and word in values
+            continue
+        for index, letter in enumerate(word[1:], 1):
+            if word[0] + letter in stops:
+                return None
+            if word[0] + letter in values:
+                at += index == len(word) - 1  # a value not joined to its letter is the next word
+                break
+    return None
+
+
+def _program(words: list[str]) -> tuple[str, int, int] | None:
+    """(name, exit code on a missing script, index of its operand) for a command that hands its
+    first operand to a program measured above; None for any other command."""
+    name = _basename(words[0]) if words else ""
+    args, offset = words[1:], 1
+    if name == "npx" or (name in ("uv", "bun", "deno") and args[:1] == ["run"]):
+        if name == "npx":
+            found = _operand(args, frozenset({"-p", "--package"}), frozenset({"-c", "--call"}))
+            if found is None or _basename(args[found]) != "tsx":
+                return None
+            inner = _program(args[found:])
+            return None if inner is None else ("npx tsx", inner[1], inner[2] + offset + found)
+        args, offset = args[1:], 2
+        name = "uv run" if name == "uv" else name
+    if name == "uv run":
+        found = _operand(args, *_FAMILIES[name][1:])
+        if found is not None and _PYTHON_RE.fullmatch(_basename(args[found])):
+            inner = _program(args[found:])
+            return None if inner is None else (inner[0], inner[1], inner[2] + offset + found)
+        return None if found is None else (name, 2, found + offset)
+    family = "python" if _PYTHON_RE.fullmatch(name) else "node" if name in _NODE_LIKE else (
+        "shell" if name in _SHELL_CODES else "")
+    if not family:
+        return None
+    found = _operand(args, *_FAMILIES[family][1:])
+    code = _SHELL_CODES.get(name, _FAMILIES[family][0])
+    return None if found is None else (name, code, found + offset)
+
+
+def _strip_prefixes(words: list[str]) -> tuple[list[str], bool]:
+    """The command with leading assignments and the programs that run the rest (`env`, `timeout
+    5`, `exec`) taken off, and whether `exec` replaces the shell with it."""
+    at, replaces = 0, False
+    while at < len(words):
+        word = words[at]
+        name = _basename(word)
+        if _ASSIGNMENT.match(word):
+            at += 1
+        elif name in _PREFIX_COMMANDS or name == "timeout":
+            replaces = replaces or name == "exec"
+            values = _TIMEOUT_VALUES if name == "timeout" else _PREFIX_COMMANDS[name]
+            at += 1
+            while at < len(words) and words[at].startswith("-"):
+                at += 2 if words[at] in values else 1
+            at += name == "timeout"  # its duration
+        else:
+            break
+    return words[at:], replaces
+
+
+def _test_status(words: list[str], missing: _Missing) -> tuple[int, bool]:
+    """A `[ -f x ]` or `test -f x`: its status, and whether it tests the missing script."""
+    inner = words[1:-1] if words[0] == "[" and words[-1] == "]" else words[1:] if words[0] == "test" else []
+    negated = inner[:1] == ["!"]
+    inner = inner[negated:]
+    if len(inner) != 2 or inner[0] not in _FILE_TESTS:
+        return _ANY, False
+    flag, word = inner
+    if missing.names_it(word):
+        return (0 if negated else 1), True
+    place = missing.place(word)
+    if place is None or flag not in ("-e", "-f"):
+        return _ANY, False
+    try:
+        holds = place.is_file() if flag == "-f" else place.exists()
+    except OSError:
+        return _ANY, False
+    return (0 if holds != negated else 1), False
+
+
+def _simple_world(words: list[str], world: _World, missing: _Missing, text: str) -> _World:
+    """The world after one simple command runs in it."""
+    words, replaces = _strip_prefixes(words)
+    if not words:
+        return replace(world, status=0, done=replaces, by=text)
+    if words[0] == "exit":
+        code = words[1] if len(words) > 1 else "$?"
+        if code in ("$?", "${?}"):
+            return replace(world, done=True)
+        return replace(world, status=int(code) % 256 if code.isdigit() else _ANY, done=True, by=text)
+    if words[0] in _STATUS_BUILTINS:
+        return replace(world, status=_STATUS_BUILTINS[words[0]], done=replaces, by=text)
+    if words[0] in ("[", "test"):
+        status, on_script = _test_status(words, missing)
+        return replace(world, status=status, done=replaces, by=text, test=text if on_script else world.test)
+    if missing.names_it(words[0]):
+        return replace(world, status=127, done=replaces, ran="the path", by="")
+    program = _program(words)
+    if program is not None and missing.names_it(words[program[2]]):
+        return replace(world, status=program[1], done=replaces, ran=program[0], by="")
+    return replace(world, status=_ANY, done=replaces, by=text)
+
+
+def _settled(worlds: list[_World]) -> list[_World]:
+    out = list(dict.fromkeys(worlds))
+    if len(out) > _MAX_WORLDS:
+        raise _Unread
+    return out
+
+
+def _run_body(body: list[Any], worlds: list[_World], missing: _Missing) -> list[_World]:
+    for index, chain in enumerate(body):
+        worlds = _run_chain(chain, worlds, missing, "; " if index else "")
+    return worlds
+
+
+def _run_chain(chain: list[tuple[str, Any]], worlds: list[_World], missing: _Missing, lead: str) -> list[_World]:
+    for op, pipeline in chain:
+        go: list[_World] = []
+        stay: list[_World] = []
+        for world in worlds:
+            if world.done or not op:
+                (stay if world.done else go).append(world)
+            elif world.status == _ANY:  # either way: `&&` passes on 0, `||` on anything else
+                go.append(world)
+                stay.append(replace(world, status=_NONZERO if op == "&&" else 0))
+            else:
+                (go if (world.status == 0) == (op == "&&") else stay).append(world)
+        worlds = _settled(stay + _run_pipeline(pipeline, go, missing, f"{op} " if op else lead))
+    return worlds
+
+
+def _run_pipeline(pipeline: tuple[bool, list[Any]], worlds: list[_World], missing: _Missing, lead: str) -> list[_World]:
+    negated, commands = pipeline
+    if not worlds:
+        return []
+    if len(commands) == 1:
+        worlds = _run_command(commands[0], worlds, missing, lead)
+    else:  # each part runs in a subshell, and the last one's status is the pipeline's. What `$?`
+        # holds in that subshell differs (a bare `exit` there exits 0 under bash, the status before
+        # the pipeline under dash), so the last part starts from a status this does not know.
+        entering = [replace(w, status=_ANY) for w in worlds]
+        worlds = [replace(w, done=False) for w in _run_command(commands[-1], entering, missing, lead + "... | ")]
+    if negated:
+        flip = {0: 1, _ANY: _ANY}
+        worlds = [w if w.done else replace(w, status=flip.get(w.status, 0), by=f"{lead}!".strip()) for w in worlds]
+    return worlds
+
+
+def _run_command(node: Any, worlds: list[_World], missing: _Missing, lead: str) -> list[_World]:
+    if node[0] == "simple":
+        text = (lead + " ".join(node[1]))[:100].strip()
+        return _settled([_simple_world(node[1], w, missing, text) for w in worlds])
+    if node[0] == "group":
+        return _run_body(node[1], worlds, missing)
+    if node[0] == "sub":
+        return _settled([replace(w, done=False) for w in _run_body(node[1], worlds, missing)])
+    out: list[_World] = []
+    for test, body in node[1]:
+        tested = _run_body(test, worlds, missing)
+        out.extend(w for w in tested if w.done)
+        taken = [w for w in tested if not w.done and w.status in (0, _ANY)]
+        out.extend(_run_body(body, taken, missing))
+        worlds = [w if w.status != _ANY else replace(w, status=_NONZERO)
+                  for w in tested if not w.done and w.status != 0]
+    out.extend(_run_body(node[2], worlds, missing) if node[2] else
+               [replace(w, status=0, by=f"{lead}if ... fi".strip()) for w in worlds])
+    return _settled(out)
+
+
+def _outcome(missing: _Missing, handler: dict[str, Any], command: str) -> tuple[str, _World] | None:
+    """What the hook does when its script is missing: ("blocks", world) when every way through
+    exits 2 because the program handed the script does; ("runs", world) when no way through exits
+    2 and one of them runs the script or tests for it; ("unreached", world) when every way through
+    exits before either, so the script's absence changes nothing (`[ -f marker ] || exit 0`, the
+    marker missing: a skip that belongs to another path is not this script's); None when the
+    command line is not read, a status is not known, or a deliberate `exit 2` decides it."""
+    try:
+        if isinstance(handler.get("args"), list):  # exec form: no shell between Claude Code and the program
+            worlds = _run_command(("simple", _shell_words(command)), [_World()], missing, "")
+        else:
+            worlds = _run_body(_Parser(_tokens(_shell_words(command))).body(frozenset()), [_World()], missing)
+    except _Unread:
+        return None
+    statuses = {w.status for w in worlds}
+    if not worlds or statuses & {_ANY, _NONZERO} or (2 in statuses and statuses != {2}):
+        return None
+    if 2 not in statuses:
+        reached = next((w for w in worlds if w.ran or w.test), None)
+        return ("runs", reached) if reached is not None else ("unreached", worlds[0])
+    blocking = next((w for w in worlds if not w.by and w.ran), None)
+    return None if blocking is None else ("blocks", blocking)
+
+
+def _cannot_start(missing: _Missing, command: str) -> bool:
+    """For a command line the reading does not follow: whether the missing script's own program
+    is one measured above that does not exit 2, on a line that says `exit 2` nowhere. Then no
+    way through the line exits 2 but by another program's own code."""
+    if _EXIT_TWO_RE.search(command):
+        return False
+    for words in _split_commands(_shell_words(command)):
+        lead = next((at for at, word in enumerate(words) if word not in _LEADING_WORDS), len(words))
+        words = _strip_prefixes(words[lead:])[0]
+        if words and missing.names_it(words[0]):
+            return True
+        program = _program(words)
+        if program is not None and missing.names_it(words[program[2]]):
+            return program[1] != 2 and program[0] != "sh"
+    return False
+
+
+def _runs_message(rel: str, world: _World) -> str:
+    if not world.by and world.ran == "sh":
+        return (f"hook script {rel} not found: `sh` is bash on macOS, which exits 127 and lets the call run, "
+                f"and dash on Debian and Ubuntu, which exits 2 and refuses every call")
+    if not world.by:
+        return f"hook script {rel} not found: the call runs when the hook cannot start"
+    how = (f"`{world.by}` follows {world.ran}" if world.ran
+           else f"`{world.test}` skips it" if world.test else f"at `{world.by}`")
+    return f"hook script {rel} not found: the command exits {world.status} when it is missing ({how}), so the call runs"
+
+
+def _note_missing(
+    absent: dict[tuple[str, str], tuple[str, str]], missing: _Missing, handler: dict[str, Any],
+    command: str, matcher: str,
+) -> None:
+    """File what a handler whose script is missing comes to, once per (rule, script) in a source.
+
+    An async handler never blocks ("runs in the background without blocking"), so its call runs
+    whatever the program exits; that is reported as before, as a hook that cannot start."""
+    if handler.get("async") is True or handler.get("asyncRewake") is True:
+        outcome: tuple[str, _World] | None = ("runs", _World(status=1, ran="an async hook"))
+    else:
+        key = (missing.rel_source, missing.rel, ("exec\0" if isinstance(handler.get("args"), list) else "") + command)
+        if key not in missing.resolved.outcomes:
+            found = _outcome(missing, handler, command)
+            if found is None and _cannot_start(missing, command):
+                found = ("runs", _World(status=1, ran="its program"))
+            missing.resolved.outcomes[key] = found
+        outcome = missing.resolved.outcomes[key]
+    if outcome is None or outcome[0] == "unreached":
+        return
+    rule = RULE_MISSING_BLOCKS if outcome[0] == "blocks" else RULE_HOOK
+    if (rule, missing.rel) in absent:
+        return
+    world = outcome[1]
+    if rule == RULE_HOOK:
+        evidence = _runs_message(missing.rel, world)
+    else:
+        scope = f" (matcher `{matcher[:60]}`)" if matcher.strip() not in ("", "*") else ""
+        evidence = (f"hook script {missing.rel} not found: {world.ran} exits 2 when its script is missing, so "
+                    f"every call this hook runs on{scope} is refused")
+    absent[(rule, missing.rel)] = (missing.word, evidence)
+
+
+def _matchers(hooks: object) -> dict[int, str]:
+    """The matcher of each PreToolUse handler's group, by the handler's id, where the documented
+    three-level shape names one."""
+    entries = hooks.get("PreToolUse") if isinstance(hooks, dict) else None
+    out: dict[int, str] = {}
+    for entry in [entries] if isinstance(entries, dict) else entries if isinstance(entries, list) else []:
+        if isinstance(entry, dict) and isinstance(entry.get("matcher"), str) and isinstance(entry.get("hooks"), list):
+            out.update((id(handler), entry["matcher"]) for handler in entry["hooks"] if isinstance(handler, dict))
+    return out
 
 
 def _closed_by_handler(handler: dict[str, Any], command: str) -> bool:
@@ -1096,4 +1642,4 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     return findings, scanned
 
 
-__all__ = ["RULE_OPTIONAL", "RULE_HOOK", "RULE_ASK", "RULE_LAUNCH", "RULE_SUBAGENT", "scan"]
+__all__ = ["RULE_OPTIONAL", "RULE_HOOK", "RULE_MISSING_BLOCKS", "RULE_ASK", "RULE_LAUNCH", "RULE_SUBAGENT", "scan"]

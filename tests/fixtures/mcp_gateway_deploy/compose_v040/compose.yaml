@@ -1,0 +1,16 @@
+# A gateway below 0.43.1 in container mode, published on every interface, with the
+# Docker socket mounted so it can start server containers, and signature checks off.
+services:
+  gateway:
+    image: docker/mcp-gateway:v0.40.0
+    ports:
+      - "0.0.0.0:8811:8811"
+    environment:
+      - DOCKER_MCP_IN_CONTAINER=1
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    command:
+      - --transport=streaming
+      - --servers=duckduckgo,fetch
+      - --port=8811
+      - --verify-signatures=false

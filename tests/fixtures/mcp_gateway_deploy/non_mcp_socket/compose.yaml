@@ -1,0 +1,8 @@
+# A reverse proxy that reads the Docker socket for its routes: not an MCP service.
+services:
+  proxy:
+    image: traefik:v3.2
+    ports:
+      - "80:80"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
