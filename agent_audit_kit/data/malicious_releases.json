@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-03T05:26:12Z",
-  "checked_at": "2026-12-03T05:26:12Z",
-  "source": "Bundled with agent-audit-kit: OSV MAL-2026-2144, MAL-2026-18425, MAL-2026-2307, MAL-2026-2306, MAL-2026-18776, MAL-2026-18773 and MAL-2026-19085 as https://api.osv.dev/v1/vulns/<id> gave them on 2026-10-28, 2026-11-01, 2026-11-07 (MAL-2026-2307 and MAL-2026-2306), 2026-11-10 (MAL-2026-18776) and 2026-11-12 (MAL-2026-18773 and MAL-2026-19085), the image index digest from LiteLLM's incident post (https://docs.litellm.ai/blog/security-incident-oct-21-2026, read 2026-10-28), and the anthropic.claude-code builds Cursor's notice names (https://cursor.com/blog/claude-code-extension-security-notice, read 2026-11-01), and the two Docker Hub repositories The Hacker News's ARTEX report calls backdoored (https://thehackernews.com/2026/11/backdoored-docker-image-for-artex-ai.html, read 2026-11-10), every build of which is listed. `aak update` rebuilds a cached copy from OSV's MAL- records for PyPI, npm, crates.io and Go. On 2026-11-18, scripts/refresh_bundled_malicious.py added MAL-2026-19223, MAL-2026-19224, MAL-2026-19235, MAL-2026-19258, MAL-2026-19922, MAL-2026-19939, MAL-2026-19941, MAL-2026-19943, MAL-2026-19945, MAL-2026-20043, MAL-2026-20044, MAL-2026-20062, MAL-2026-20101, MAL-2026-20107, MAL-2026-20108 and MAL-2026-20129, takeovers of established packages among GitHub's malware advisories published since 2026-11-12, each as https://api.osv.dev/v1/vulns/<id> gave it (the GitHub advisory where OSV had no record). On 2026-11-20, scripts/refresh_bundled_malicious.py added MAL-2026-20258, MAL-2026-20276, MAL-2026-20293, GHSA-xgr8-c5gp-x7xf and GHSA-jcx6-j558-wppc, takeovers of established packages among GitHub's malware advisories published since 2026-11-17, each as https://api.osv.dev/v1/vulns/<id> gave it (the GitHub advisory where OSV had no record). On 2026-11-25, scripts/refresh_bundled_malicious.py added MAL-2026-20341, MAL-2026-20345, MAL-2026-20348, MAL-2026-20349, MAL-2026-20347, MAL-2026-20344, MAL-2026-20376, MAL-2026-18934, MAL-2026-20426, MAL-2026-20424, MAL-2026-20425, MAL-2026-20432, MAL-2026-20430, MAL-2026-20431, MAL-2026-20515 and MAL-2026-20548, takeovers of established packages among GitHub's malware advisories published since 2026-11-22, each as https://api.osv.dev/v1/vulns/<id> gave it (the GitHub advisory where OSV had no record). On 2026-11-26, scripts/refresh_bundled_malicious.py added MAL-2026-20381, MAL-2026-20505, MAL-2026-13209, MAL-2026-20601, MAL-2026-20611, MAL-2026-20616, MAL-2026-20617, MAL-2026-20604, MAL-2026-20605, MAL-2026-20618, MAL-2026-20623, MAL-2026-20629 and MAL-2026-20659, takeovers of established packages and malicious agent and MCP packages among GitHub's malware advisories published since 2026-11-23, each as https://api.osv.dev/v1/vulns/<id> gave it (the GitHub advisory where OSV had no record). On 2026-11-28, scripts/refresh_bundled_malicious.py added MAL-2026-20321, MAL-2026-20675, MAL-2026-20687, MAL-2026-20689, MAL-2026-20701, MAL-2026-20714, MAL-2026-20713, MAL-2026-20726, MAL-2026-20727, MAL-2026-20728, MAL-2026-20729, MAL-2026-20734 and MAL-2026-20744, takeovers of established packages and malicious agent, MCP and model-runtime packages among GitHub's malware advisories published since 2026-11-21, each as https://api.osv.dev/v1/vulns/<id> gave it (the GitHub advisory where OSV had no record). On 2026-11-29, scripts/refresh_bundled_malicious.py added MAL-2026-20745 and MAL-2026-20746, takeovers of established packages and malicious agent, MCP and model-runtime packages among GitHub's malware advisories published since 2026-11-26, each as https://api.osv.dev/v1/vulns/<id> gave it (the GitHub advisory where OSV had no record). On 2026-12-03, scripts/refresh_bundled_malicious.py added MAL-2026-20811, MAL-2026-20804, MAL-2026-20805, MAL-2026-20854, MAL-2026-20882, MAL-2026-20943, MAL-2026-20948, MAL-2026-20950, MAL-2026-20951, MAL-2026-20954, MAL-2026-20962, MAL-2026-16355, MAL-2026-20969, MAL-2026-20978, MAL-2026-20974, MAL-2026-20970, MAL-2026-20976, MAL-2026-20967, MAL-2026-20972, MAL-2026-20975, MAL-2026-20977 and MAL-2026-20973, takeovers of established packages and malicious agent, MCP and model-runtime packages among GitHub's malware advisories published since 2026-11-30, each as https://api.osv.dev/v1/vulns/<id> gave it (the GitHub advisory where OSV had no record).",
+  "generated_at": "2026-12-04T05:14:43Z",
+  "checked_at": "2026-12-04T05:14:43Z",
+  "source": "Bundled with agent-audit-kit: OSV MAL-2026-2144, MAL-2026-18425, MAL-2026-2307, MAL-2026-2306, MAL-2026-18776, MAL-2026-18773 and MAL-2026-19085 as https://api.osv.dev/v1/vulns/<id> gave them on 2026-10-28, 2026-11-01, 2026-11-07 (MAL-2026-2307 and MAL-2026-2306), 2026-11-10 (MAL-2026-18776) and 2026-11-12 (MAL-2026-18773 and MAL-2026-19085), the image index digest from LiteLLM's incident post (https://docs.litellm.ai/blog/security-incident-oct-21-2026, read 2026-10-28), and the anthropic.claude-code builds Cursor's notice names (https://cursor.com/blog/claude-code-extension-security-notice, read 2026-11-01), and the two Docker Hub repositories The Hacker News's ARTEX report calls backdoored (https://thehackernews.com/2026/11/backdoored-docker-image-for-artex-ai.html, read 2026-11-10), every build of which is listed. `aak update` rebuilds a cached copy from OSV's MAL- records for PyPI, npm, crates.io and Go. On 2026-11-18, scripts/refresh_bundled_malicious.py added MAL-2026-19223, MAL-2026-19224, MAL-2026-19235, MAL-2026-19258, MAL-2026-19922, MAL-2026-19939, MAL-2026-19941, MAL-2026-19943, MAL-2026-19945, MAL-2026-20043, MAL-2026-20044, MAL-2026-20062, MAL-2026-20101, MAL-2026-20107, MAL-2026-20108 and MAL-2026-20129, takeovers of established packages among GitHub's malware advisories published since 2026-11-12, each as https://api.osv.dev/v1/vulns/<id> gave it (the GitHub advisory where OSV had no record). On 2026-11-20, scripts/refresh_bundled_malicious.py added MAL-2026-20258, MAL-2026-20276, MAL-2026-20293, GHSA-xgr8-c5gp-x7xf and GHSA-jcx6-j558-wppc, takeovers of established packages among GitHub's malware advisories published since 2026-11-17, each as https://api.osv.dev/v1/vulns/<id> gave it (the GitHub advisory where OSV had no record). On 2026-11-25, scripts/refresh_bundled_malicious.py added MAL-2026-20341, MAL-2026-20345, MAL-2026-20348, MAL-2026-20349, MAL-2026-20347, MAL-2026-20344, MAL-2026-20376, MAL-2026-18934, MAL-2026-20426, MAL-2026-20424, MAL-2026-20425, MAL-2026-20432, MAL-2026-20430, MAL-2026-20431, MAL-2026-20515 and MAL-2026-20548, takeovers of established packages among GitHub's malware advisories published since 2026-11-22, each as https://api.osv.dev/v1/vulns/<id> gave it (the GitHub advisory where OSV had no record). On 2026-11-26, scripts/refresh_bundled_malicious.py added MAL-2026-20381, MAL-2026-20505, MAL-2026-13209, MAL-2026-20601, MAL-2026-20611, MAL-2026-20616, MAL-2026-20617, MAL-2026-20604, MAL-2026-20605, MAL-2026-20618, MAL-2026-20623, MAL-2026-20629 and MAL-2026-20659, takeovers of established packages and malicious agent and MCP packages among GitHub's malware advisories published since 2026-11-23, each as https://api.osv.dev/v1/vulns/<id> gave it (the GitHub advisory where OSV had no record). On 2026-11-28, scripts/refresh_bundled_malicious.py added MAL-2026-20321, MAL-2026-20675, MAL-2026-20687, MAL-2026-20689, MAL-2026-20701, MAL-2026-20714, MAL-2026-20713, MAL-2026-20726, MAL-2026-20727, MAL-2026-20728, MAL-2026-20729, MAL-2026-20734 and MAL-2026-20744, takeovers of established packages and malicious agent, MCP and model-runtime packages among GitHub's malware advisories published since 2026-11-21, each as https://api.osv.dev/v1/vulns/<id> gave it (the GitHub advisory where OSV had no record). On 2026-11-29, scripts/refresh_bundled_malicious.py added MAL-2026-20745 and MAL-2026-20746, takeovers of established packages and malicious agent, MCP and model-runtime packages among GitHub's malware advisories published since 2026-11-26, each as https://api.osv.dev/v1/vulns/<id> gave it (the GitHub advisory where OSV had no record). On 2026-12-03, scripts/refresh_bundled_malicious.py added MAL-2026-20811, MAL-2026-20804, MAL-2026-20805, MAL-2026-20854, MAL-2026-20882, MAL-2026-20943, MAL-2026-20948, MAL-2026-20950, MAL-2026-20951, MAL-2026-20954, MAL-2026-20962, MAL-2026-16355, MAL-2026-20969, MAL-2026-20978, MAL-2026-20974, MAL-2026-20970, MAL-2026-20976, MAL-2026-20967, MAL-2026-20972, MAL-2026-20975, MAL-2026-20977 and MAL-2026-20973, takeovers of established packages and malicious agent, MCP and model-runtime packages among GitHub's malware advisories published since 2026-11-30, each as https://api.osv.dev/v1/vulns/<id> gave it (the GitHub advisory where OSV had no record). On 2026-12-04, scripts/refresh_bundled_malicious.py added MAL-2026-21042, MAL-2026-21045, MAL-2026-10473, MAL-2026-10541, MAL-2026-21048, MAL-2026-21047, MAL-2026-21076, MAL-2026-21077, MAL-2026-21079, MAL-2026-21078 and MAL-2026-21085, takeovers of established packages and malicious agent, MCP and model-runtime packages among GitHub's malware advisories published since 2026-12-01, each as https://api.osv.dev/v1/vulns/<id> gave it (the GitHub advisory where OSV had no record).",
   "entries": [
     {
       "id": "MAL-2026-2144",
@@ -867,6 +867,108 @@
       "modified": "2026-12-02T14:30:07.781057422Z",
       "url": "https://osv.dev/vulnerability/MAL-2026-20973",
       "all_versions": true
+    },
+    {
+      "id": "MAL-2026-21042",
+      "aliases": ["GHSA-7qgh-h48j-cgww"],
+      "ecosystem": "npm",
+      "name": "@claude-ai/anima-flow",
+      "versions": [],
+      "modified": "2026-12-03T12:45:07.738081623Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-21042",
+      "all_versions": true
+    },
+    {
+      "id": "MAL-2026-21045",
+      "aliases": ["GHSA-x2v9-fj3p-gq4q"],
+      "ecosystem": "npm",
+      "name": "agentbootup",
+      "versions": ["0.9.0"],
+      "modified": "2026-12-03T14:30:07.561040181Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-21045"
+    },
+    {
+      "id": "MAL-2026-10473",
+      "aliases": ["GHSA-fvp5-45v4-qm7v"],
+      "ecosystem": "npm",
+      "name": "claude-team-tracker",
+      "versions": ["1.2.0", "1.2.1", "1.2.2"],
+      "modified": "2026-12-03T14:30:08.120010369Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-10473",
+      "all_versions": true
+    },
+    {
+      "id": "MAL-2026-10541",
+      "aliases": ["GHSA-hcx6-mrh9-vc22"],
+      "ecosystem": "npm",
+      "name": "proxy-seller-mcp",
+      "versions": ["0.1.7"],
+      "modified": "2026-12-03T15:30:05.109550907Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-10541",
+      "all_versions": true
+    },
+    {
+      "id": "MAL-2026-21048",
+      "aliases": ["GHSA-r6fg-rgrc-mg5f"],
+      "ecosystem": "npm",
+      "name": "zwplayer-vue2x",
+      "versions": ["1.0.35", "1.0.36"],
+      "modified": "2026-12-03T15:30:05.115908100Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-21048"
+    },
+    {
+      "id": "MAL-2026-21047",
+      "aliases": ["GHSA-vmpj-wmx4-8qr6"],
+      "ecosystem": "npm",
+      "name": "oddsockets-react-native",
+      "versions": ["1.0.0", "1.0.1"],
+      "modified": "2026-12-03T15:30:05.099687944Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-21047"
+    },
+    {
+      "id": "MAL-2026-21076",
+      "aliases": ["GHSA-c9wv-9jmg-f7jp"],
+      "ecosystem": "npm",
+      "name": "kiki-agent",
+      "versions": ["0.6.2"],
+      "modified": "2026-12-03T20:30:04.766649974Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-21076"
+    },
+    {
+      "id": "MAL-2026-21077",
+      "aliases": ["GHSA-m68f-vqv3-fxmx"],
+      "ecosystem": "npm",
+      "name": "kiki-agent-lite",
+      "versions": ["0.6.2"],
+      "modified": "2026-12-03T20:30:04.170846692Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-21077"
+    },
+    {
+      "id": "MAL-2026-21079",
+      "aliases": ["GHSA-7v82-5337-jwh5"],
+      "ecosystem": "npm",
+      "name": "grammy-tools",
+      "versions": ["1.36.3"],
+      "modified": "2026-12-03T20:45:08.816071142Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-21079"
+    },
+    {
+      "id": "MAL-2026-21078",
+      "aliases": ["GHSA-qhx9-qp7j-3wvr"],
+      "ecosystem": "npm",
+      "name": "gate-local-mcp",
+      "versions": ["1.19.1", "1.19.2"],
+      "modified": "2026-12-03T20:45:08.799904741Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-21078"
+    },
+    {
+      "id": "MAL-2026-21085",
+      "aliases": ["GHSA-h53p-mjxh-q65p"],
+      "ecosystem": "npm",
+      "name": "random-transactions-sdk",
+      "versions": ["1.0.1", "1.0.4"],
+      "modified": "2026-12-03T20:45:10.162412536Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-21085"
     }
   ],
   "oci": [
