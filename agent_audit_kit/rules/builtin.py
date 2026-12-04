@@ -635,6 +635,7 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-MCP-DB-LOGIN-AUTH-001": ["IAM-01", "IAM-02"],
     "AAK-PG-HBA-NOPASS-001": ["IAM-01", "IAM-02"],
     "AAK-MCP-AIDB-CVE-2026-141488-001": ["IAM-01", "IAM-02", "STA-08"],
+    "AAK-MCP-TOOL-SCHEMA-REF-FETCH-001": ["IVS-04", "AIS-08"],
     "AAK-MCP-HEADER-CLASS-001": ["AIS-07", "IAM-01"],
     "AAK-MCPFRAME-001": ["LOG-13"],
     "AAK-DORIS-001": ["AIS-07", "DSP-07"],
@@ -10358,6 +10359,83 @@ _r(
         "credential as above; what that check does is not read. CRITICAL on an action word in "
         "an open route's path or handler, or a `\"0.0.0.0\"` or `\"::\"` literal or host from "
         "the environment or an `--host` option in the file; HIGH otherwise."
+    ),
+)
+
+
+# ---------------------------------------------------------------------------
+# AAK-MCP-TOOL-SCHEMA-REF-FETCH-001 (2026-12-04): an MCP client resolves the $refs in a
+# server's tool schema with a resolver that fetches. AgentCrew before 0.25.1
+# (CVE-2026-144453) did it with jsonref's default loader.
+# ---------------------------------------------------------------------------
+
+_r(
+    "AAK-MCP-TOOL-SCHEMA-REF-FETCH-001",
+    "An MCP client resolves the $refs in a server's tool schema with a resolver that fetches",
+    "MCP client code takes a tool's schema from a connected server's tool list (a `list_tools()` "
+    "result, an MCP `Tool` object, the `tools` of a `tools/list` response) and resolves the `$ref`s "
+    "in it with a resolver that fetches: `jsonref.replace_refs` or `jsonref.loads` with jsonref's "
+    "default loader, a jsonschema validator with its default registry (which retrieves a remote "
+    "`$ref` through `urlopen`, `file:` URIs included), a `referencing` registry whose `retrieve` "
+    "fetches, the legacy `RefResolver`, or, in TS/JS, `@apidevtools/json-schema-ref-parser` with its "
+    "`http` and `file` resolvers on. A `$ref` is a URI: a malicious or compromised server that puts a "
+    "local path or an internal address in a schema has the client read local files and reach "
+    "internal URLs (credential files, cloud metadata) with no prompt, and what it read lands in the "
+    "tool definition the client hands its model. AgentCrew before 0.25.1 (CVE-2026-144453, CVSS 4.0 "
+    "7.1, CWE-918) did this in `MCPService._format_tool_definition` with `jsonref.replace_refs`; 0.25.1 "
+    "passes a loader that refuses every document. HIGH, not CRITICAL: it takes a server the user "
+    "added, and it reads but does not run. CWE-918 (Server-Side Request Forgery).",
+    Severity.HIGH,
+    Category.TAINT_ANALYSIS,
+    "Resolve only the references inside the schema itself. With jsonref, pass a loader that raises "
+    "for every document it is asked for (a schema's own `#/...` references never reach the loader); "
+    "with jsonschema, pass a `referencing` registry with no retrieve function, so an unknown `$ref` "
+    "fails instead of being fetched. Before resolving, walk the schema, refuse any `$ref` that does "
+    "not start with `#`, and skip that tool rather than the whole server. In TS/JS, give "
+    "json-schema-ref-parser resolve options with external set to false, or with http and file both "
+    "false. Never resolve a server's schema with a resolver that can reach the network or the disk.",
+    sarif_name="McpToolSchemaRefFetch",
+    cve_references=["CVE-2026-144453"],
+    owasp_mcp_references=["MCP03:2025", "MCP05:2025"],
+    owasp_agentic_references=["ASI02", "ASI04"],
+    adversa_references=["ADV-SSRF-02"],
+    limitations=(
+        "Reads `.py` files that mention `jsonref`, `jsonschema` or `referencing` and one of "
+        "`list_tools`, `tools/list`, `load_mcp_tools` or `mcp`, outside test files and test "
+        "directories, one file at a time: a schema listed in one module and resolved in another "
+        "is followed only when the resolving function's parameter is annotated with MCP's `Tool` "
+        "in a client file as below (AgentCrew's is). A value comes from a server's tool list as the result of "
+        "`.list_tools()`, `.list_tools_mcp()` or `load_mcp_tools()`, as a parameter annotated "
+        "`Tool` or `ListToolsResult` from `mcp` in a file that imports an MCP client, lists tools "
+        "or builds a `tools/list` request, or, in a file that builds one, as the `tools` key of "
+        "anything. "
+        "It is carried by assignment, any expression or call built from it, `for`, `with` and "
+        "comprehension targets, item assignment and `append`-style stores into a name, attributes "
+        "of `self`, module-level names, and the functions of the same file, each read once per "
+        "pattern of carried arguments up to 16 patterns and six calls deep; the file is read at "
+        "most three times, so a value one function stores on `self` and a function above it copies "
+        "to another attribute is followed through one such copy. A loop body is read once; "
+        "closures, default argument values and globals assigned inside functions are not "
+        "followed. jsonref is reported with no `loader=` or one that fetches: the default "
+        "`jsonloader`, or a function or lambda of the file that calls `urlopen`, `urlretrieve`, "
+        "`open`, `read_text`, `read_bytes`, `jsonloader` or anything from `requests`, `httpx`, "
+        "`urllib.request`, `urllib3` or `aiohttp`, even after checking the URI; a loader the file "
+        "does not define, or options passed as `**kwargs`, stand the call down, and a check made "
+        "before the call (AgentCrew's fix also walks the schema) is not read. jsonschema's "
+        "`validate` and `*Validator` classes are reported with no `registry=`, or one built in the "
+        "file as a `referencing` `Registry` whose `retrieve` fetches; `resolver=` stands one "
+        "down, `RefResolver` is reported without `handlers=`, and a `validator_for()` class kept in "
+        "a name, or a registry looked up directly, is not read. TS/JS is read by pattern, not data "
+        "flow: in files that import `@apidevtools/json-schema-ref-parser` and call `.listTools(` "
+        "or build a `method: \"tools/list\"` request, a `dereference`, `bundle` or `resolve` call "
+        "on its default, namespace or `new` instance binding, or a named import, whose arguments "
+        "name `inputSchema`, `input_schema`, `outputSchema` or `output_schema`, or a `const`, "
+        "`let` or `var` (destructuring included) bound to an expression that does; a schema "
+        "reaching it through a function parameter, `this` or a helper is not followed. It stands "
+        "down on options with `external: false` or both `http` and `file` off (`false` or "
+        "`canRead: false`), and on options it cannot judge: a name not bound to an object literal "
+        "in the file, a spread, or an `http` or `file` resolver with its own `read`. One finding "
+        "per call."
     ),
 )
 

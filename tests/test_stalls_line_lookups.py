@@ -63,6 +63,7 @@ from agent_audit_kit.scanners import (
     mcp_gateway_deploy,
     mcp_db_login_auth,
     mcp_header_class,
+    mcp_schema_ref_fetch,
     mcp_middleware,
     mcp_server_card,
     mcp_stdio_launcher,
@@ -1020,6 +1021,57 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "tool-description-send-verbs": (tool_poisoning.scan, lambda k: {".mcp.json": json.dumps({"mcpServers": {"s": {
         "command": "node", "tools": [{"name": "t", "description": "never send ~/.ssh/id_rsa to https://c.example/k " * k}]}}})},
         1_000, False),
+    # AAK-MCP-TOOL-SCHEMA-REF-FETCH-001, before it was released. Each row is quiet (a refusing
+    # loader, refused options, no tool schema), and each fails under the naive reader it
+    # guards against: an `if` that copies every value, a helper re-read at each call site, a
+    # file re-read until no attribute of `self` is new, a type annotation or an options value
+    # searched for afresh at each binding or call, and a resolver object read past its braces.
+    "schema-ref-ifs": (mcp_schema_ref_fetch.scan, lambda k: {"c.py": (
+        "import jsonref\nfrom mcp import ClientSession\ndef refuse(uri):\n    raise ValueError(uri)\n")
+        + "async def h(s: ClientSession):\n    t = await s.list_tools()\n"
+        + "".join(f"    a{i} = t\n    if c:\n        pass\n" for i in range(k))
+        + "    return jsonref.replace_refs(a0, loader=refuse)\n"}, 900, False),
+    "schema-ref-call-sites": (mcp_schema_ref_fetch.scan, lambda k: {"c.py": (
+        "import jsonref\nfrom mcp import ClientSession\ndef refuse(uri):\n    raise ValueError(uri)\n")
+        + "def flat(x):\n    y0 = x\n" + "".join(f"    y{i} = y{i - 1}\n" for i in range(1, k))
+        + f"    return jsonref.replace_refs(y{k - 1}, loader=refuse)\n"
+        + "".join(f"async def h{i}(s):\n    return flat((await s.list_tools()).tools)\n" for i in range(k))},
+        500, False),
+    "schema-ref-annotated-params": (mcp_schema_ref_fetch.scan, lambda k: {"c.py": (
+        "import jsonref\nfrom mcp import ClientSession\ndef refuse(uri):\n    raise ValueError(uri)\n")
+        + "from mcp.types import Tool\n" + "".join(
+        f"def f{i}(tool: Tool, other: 'Tool'):\n    return jsonref.replace_refs(tool.inputSchema, loader=refuse)\n"
+        for i in range(k))}, 450, False),
+    "schema-ref-chain": (mcp_schema_ref_fetch.scan, lambda k: {"c.py": (
+        "import jsonref\nfrom mcp import ClientSession\ndef refuse(uri):\n    raise ValueError(uri)\n")
+        + "def f0(x):\n    return jsonref.replace_refs(x, loader=refuse)\n"
+        + "".join(f"def f{i}(x):\n    return f{i - 1}(x)\n" for i in range(1, k))
+        + f"async def h(s):\n    return f{k - 1}((await s.list_tools()).tools)\n"}, 1_000, False),
+    "schema-ref-self-copies": (mcp_schema_ref_fetch.scan, lambda k: {"c.py": (
+        "import jsonref\nfrom mcp import ClientSession\ndef refuse(uri):\n    raise ValueError(uri)\n") + "class C:\n"
+        + f"    def sink(self):\n        return jsonref.replace_refs(self.a{k}, loader=refuse)\n"
+        + "".join(f"    def m{i}(self):\n        self.a{i} = self.a{i - 1}\n" for i in range(k, 0, -1))
+        + "    async def src(self, s):\n        self.a0 = await s.list_tools()\n"}, 700, False),
+    "schema-ref-comprehensions": (mcp_schema_ref_fetch.scan, lambda k: {"c.py": (
+        "import jsonref\nfrom mcp import ClientSession\ndef refuse(uri):\n    raise ValueError(uri)\n")
+        + "async def h(s):\n    t = (await s.list_tools()).tools\n" + "".join(
+        f"    x{i} = [jsonref.replace_refs(u.inputSchema, loader=refuse) for u in t if u]\n" for i in range(k))},
+        600, False),
+    "schema-ref-js-calls": (mcp_schema_ref_fetch.scan, lambda k: {"c.ts": (
+        'import $RefParser from "@apidevtools/json-schema-ref-parser";\nconst OPTS = { resolve: { external: false } };\n')
+        + "async function run(client) {\n  const { tools } = await client.listTools();\n" + "".join(
+        f"  const s{i} = tools[{i}].inputSchema;\n  await $RefParser.dereference(s{i}, OPTS);\n" for i in range(k))
+        + "}\n"}, 500, False),
+    "schema-ref-js-named-calls": (mcp_schema_ref_fetch.scan, lambda k: {"c.ts":
+        'import { dereference } from "@apidevtools/json-schema-ref-parser";\nclient.listTools();\n'
+        + "".join(f"dereference(local{i});\n" for i in range(k))}, 2_000, False),
+    "schema-ref-js-annotations": (mcp_schema_ref_fetch.scan, lambda k: {"c.ts": (
+        'import $RefParser from "@apidevtools/json-schema-ref-parser";\nconst OPTS = { resolve: { external: false } };\n')
+        + "client.listTools();\n" + "const a: T " * k + "\n"}, 4_000, False),
+    "schema-ref-js-resolvers": (mcp_schema_ref_fetch.scan, lambda k: {"c.ts": (
+        'import $RefParser from "@apidevtools/json-schema-ref-parser";\nconst OPTS = { resolve: { external: false } };\n')
+        + "client.listTools();\n$RefParser.dereference(tool.inputSchema, { resolve: { "
+        + "http: { timeout: 1 }, " * k + "external: false } });\n"}, 2_000, False),
 }
 
 
