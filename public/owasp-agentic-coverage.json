@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
-  "last_updated": "2026-12-04T06:20:32Z",
+  "last_updated": "2026-12-04T11:16:26Z",
   "aak_version": "0.6.37",
-  "rule_count": 620,
+  "rule_count": 625,
   "coverage": [
     {
       "asi_id": "ASI01",
@@ -182,7 +182,7 @@
     {
       "asi_id": "ASI02",
       "title": "Tool Misuse and Exploitation",
-      "rule_density": 177,
+      "rule_density": 179,
       "rules": [
         {
           "id": "AAK-AGENT-COMPOSE-001",
@@ -753,6 +753,18 @@
             "CVE-2026-73846"
           ],
           "aicm_references": []
+        },
+        {
+          "id": "AAK-MCP-CKAN-CVE-2026-76812-001",
+          "severity": "critical",
+          "cve_references": [
+            "CVE-2026-76812"
+          ],
+          "aicm_references": [
+            "DSP-17",
+            "IVS-04",
+            "STA-08"
+          ]
         },
         {
           "id": "AAK-MCP-CKAN-CVE-2026-92146-001",
@@ -1331,6 +1343,17 @@
           "severity": "low",
           "cve_references": [
             "CVE-2026-138030"
+          ],
+          "aicm_references": [
+            "IVS-04",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-MCP-PDFREADER-CVE-2026-75519-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-75519"
           ],
           "aicm_references": [
             "IVS-04",
@@ -2023,7 +2046,7 @@
     {
       "asi_id": "ASI03",
       "title": "Identity and Privilege Abuse",
-      "rule_density": 194,
+      "rule_density": 196,
       "rules": [
         {
           "id": "AAK-A2A-002",
@@ -2544,6 +2567,18 @@
           "aicm_references": []
         },
         {
+          "id": "AAK-MCP-CKAN-CVE-2026-76812-001",
+          "severity": "critical",
+          "cve_references": [
+            "CVE-2026-76812"
+          ],
+          "aicm_references": [
+            "DSP-17",
+            "IVS-04",
+            "STA-08"
+          ]
+        },
+        {
           "id": "AAK-MCP-CLAUDECODE-CVE-2026-103012-001",
           "severity": "low",
           "cve_references": [
@@ -2981,6 +3016,18 @@
             "CVE-2026-120628"
           ],
           "aicm_references": [
+            "IAM-01",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-MCP-LANGFLOW-CVE-2026-128867-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-128867"
+          ],
+          "aicm_references": [
+            "AIS-07",
             "IAM-01",
             "STA-08"
           ]
@@ -4111,7 +4158,7 @@
     {
       "asi_id": "ASI04",
       "title": "Agentic Supply Chain Vulnerabilities",
-      "rule_density": 369,
+      "rule_density": 374,
       "rules": [
         {
           "id": "AAK-AGENT-006",
@@ -4527,6 +4574,28 @@
           ],
           "aicm_references": [
             "AIS-07"
+          ]
+        },
+        {
+          "id": "AAK-LANGFLOW-CVE-2026-115550-001",
+          "severity": "critical",
+          "cve_references": [
+            "CVE-2026-115550"
+          ],
+          "aicm_references": [
+            "AIS-07",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-LANGFLOW-CVE-2026-115555-001",
+          "severity": "critical",
+          "cve_references": [
+            "CVE-2026-115555"
+          ],
+          "aicm_references": [
+            "AIS-07",
+            "STA-08"
           ]
         },
         {
@@ -5138,6 +5207,18 @@
             "CVE-2026-73846"
           ],
           "aicm_references": []
+        },
+        {
+          "id": "AAK-MCP-CKAN-CVE-2026-76812-001",
+          "severity": "critical",
+          "cve_references": [
+            "CVE-2026-76812"
+          ],
+          "aicm_references": [
+            "DSP-17",
+            "IVS-04",
+            "STA-08"
+          ]
         },
         {
           "id": "AAK-MCP-CKAN-CVE-2026-92146-001",
@@ -6239,6 +6320,18 @@
           ]
         },
         {
+          "id": "AAK-MCP-LANGFLOW-CVE-2026-128867-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-128867"
+          ],
+          "aicm_references": [
+            "AIS-07",
+            "IAM-01",
+            "STA-08"
+          ]
+        },
+        {
           "id": "AAK-MCP-LANGFLOW-CVE-2026-128877-001",
           "severity": "high",
           "cve_references": [
@@ -6980,6 +7073,17 @@
           ],
           "aicm_references": [
             "IAM-01",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-MCP-PDFREADER-CVE-2026-75519-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-75519"
+          ],
+          "aicm_references": [
+            "IVS-04",
             "STA-08"
           ]
         },
@@ -8306,7 +8410,7 @@
     {
       "asi_id": "ASI05",
       "title": "Unexpected Code Execution (RCE)",
-      "rule_density": 141,
+      "rule_density": 144,
       "rules": [
         {
           "id": "AAK-AGENT-001",
@@ -8625,6 +8729,28 @@
             "CVE-2025-68664"
           ],
           "aicm_references": []
+        },
+        {
+          "id": "AAK-LANGFLOW-CVE-2026-115550-001",
+          "severity": "critical",
+          "cve_references": [
+            "CVE-2026-115550"
+          ],
+          "aicm_references": [
+            "AIS-07",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-LANGFLOW-CVE-2026-115555-001",
+          "severity": "critical",
+          "cve_references": [
+            "CVE-2026-115555"
+          ],
+          "aicm_references": [
+            "AIS-07",
+            "STA-08"
+          ]
         },
         {
           "id": "AAK-LITELLM-CVE-2026-30623-PIN-001",
@@ -9140,6 +9266,18 @@
           "aicm_references": [
             "IAM-01",
             "IVS-04"
+          ]
+        },
+        {
+          "id": "AAK-MCP-LANGFLOW-CVE-2026-128867-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-128867"
+          ],
+          "aicm_references": [
+            "AIS-07",
+            "IAM-01",
+            "STA-08"
           ]
         },
         {
