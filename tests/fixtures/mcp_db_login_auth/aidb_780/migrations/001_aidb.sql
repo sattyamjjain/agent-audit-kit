@@ -1,0 +1,3 @@
+-- AIDB for the agent's knowledge base
+CREATE EXTENSION IF NOT EXISTS vector;
+CREATE EXTENSION IF NOT EXISTS aidb VERSION '7.8.0' CASCADE;

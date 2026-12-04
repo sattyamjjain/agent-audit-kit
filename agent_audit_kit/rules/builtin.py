@@ -632,6 +632,9 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-MCPWN-001": ["IAM-01"],
     "AAK-AUTH-PREFIX-001": ["IAM-01"],
     "AAK-MCP-GATEWAY-DEPLOY-001": ["IVS-04", "IAM-01", "STA-08"],
+    "AAK-MCP-DB-LOGIN-AUTH-001": ["IAM-01", "IAM-02"],
+    "AAK-PG-HBA-NOPASS-001": ["IAM-01", "IAM-02"],
+    "AAK-MCP-AIDB-CVE-2026-141488-001": ["IAM-01", "IAM-02", "STA-08"],
     "AAK-MCP-HEADER-CLASS-001": ["AIS-07", "IAM-01"],
     "AAK-MCPFRAME-001": ["LOG-13"],
     "AAK-DORIS-001": ["AIS-07", "DSP-07"],
@@ -10481,6 +10484,144 @@ _r(
         "image, command or a label is `mcp` or starts or ends with it, so a socket mounted into "
         "a container named otherwise is not reported. Whether the gateway image itself sets "
         "`DOCKER_MCP_IN_CONTAINER` is not read, nor whether a proxy in front authenticates."
+    ),
+)
+
+_r(
+    "AAK-MCP-DB-LOGIN-AUTH-001",
+    "An MCP server lets the database decide who the caller is: request credentials open its connection",
+    "Python server code takes the credentials a request carries (an `Authorization` header and its "
+    "HTTP Basic decode, `request.authorization` or `request.auth`, a `user` / `password` field of the "
+    "body or form, or a FastAPI `HTTPBasicCredentials` parameter) and opens a database connection "
+    "with them (`psycopg.connect`, `psycopg2.connect`, `asyncpg.connect` / `create_pool`, "
+    "`psycopg_pool`, SQLAlchemy `create_engine`), with no check of its own first, so the connect "
+    "succeeding is what authenticates the caller. The database then decides by its own rules, and a "
+    "`pg_hba.conf` line that does not check a password (`trust`, `peer`, `ident`) admits the "
+    "connection whatever password was sent: AIDB's MCP endpoint (edb-endpoints) 7.7.0 to 7.8.0 "
+    "authenticated this way over the local socket, where the common `local all postgres peer` line "
+    "admitted any caller as a superuser (CVE-2026-141488, CVSS 4.0 9.2). HIGH; CRITICAL when "
+    "AAK-PG-HBA-NOPASS-001 finds such a line in the same project. CWE-305.",
+    Severity.HIGH,
+    Category.TAINT_ANALYSIS,
+    "Authenticate the caller in the server before any database connection: check a password against "
+    "a stored hash with a constant-time compare, or verify an OAuth or JWT bearer token, and connect "
+    "with the server's own role, mapping the caller to what it may do. If the database must decide, "
+    "check which method admitted the connection before running any of the caller's SQL "
+    "(`SELECT system_user`, Postgres 16 and later, as AIDB 7.9.0 does) and close it unless the method "
+    "checked a password, and give every role a caller can name a password with `scram-sha-256` lines "
+    "only.",
+    sarif_name="McpDatabaseLoginAuth",
+    cve_references=["CVE-2026-141488"],
+    owasp_mcp_references=["MCP07:2025"],
+    owasp_agentic_references=["ASI03"],
+    adversa_references=["ADV-AUTH-01"],
+    limitations=(
+        "Reads Python files that name a database driver and a credential (test files excepted), one "
+        "file at a time, by their syntax tree; a file over 512 KB is not read. A credential is read "
+        "from a request object named `request`, `req`, `conn`, `connection`, `websocket` or `ws`, "
+        "`self.request` or a call whose name says request: its headers, `authorization` or `auth`, "
+        "a body or form field named `user`, `username`, `login`, `role`, `password`, `passwd`, `pwd` "
+        "and the like, or a parameter typed `HTTPBasicCredentials` or defaulting to `Depends` on an "
+        "`HTTPBasic()`. It follows assignment, unpacking, any expression or call built from a "
+        "credential, and same-file functions (module functions, and `self.` or `cls.` methods by "
+        "name), whose summaries are re-read at most three times; it does not follow a credential "
+        "into another file, a class attribute other than `self.x`, a container it was stored in "
+        "and read back by another key, or a driver called by a name it was not imported under. A "
+        "credential checked first, by a call named like a verifier (`compare_digest`, `checkpw`, "
+        "`check_password`, `verify...`, `authenticate...`, `jwt.decode`, `decode_token`), by a "
+        "same-file function that does, or by an `==` / `!=` comparison, clears every connect after "
+        "that line in the function, whether or not the check refuses the request. Whether a "
+        "pg_hba.conf the project does not hold skips the password is not known, so a finding with "
+        "no such line in the project stays HIGH."
+    ),
+)
+
+_r(
+    "AAK-PG-HBA-NOPASS-001",
+    "A pg_hba.conf line admits connections without a password: trust, peer or ident",
+    "A `pg_hba.conf` (or a `*.hba` file, a `pg_hba` list in a CloudNativePG, Bitnami or Zalando "
+    "values file, or `POSTGRES_HOST_AUTH_METHOD=trust` for the official postgres image) has a line "
+    "whose method does not check a password. `trust` admits any connection the line matches as the "
+    "role it names; `peer` and `ident` admit one when the connecting operating system user matches "
+    "the role, so any process running as the Postgres service account, such as an MCP endpoint on "
+    "the database host that logs callers in with the credentials they send, is that role whatever "
+    "password it was given (CVE-2026-141488, AIDB's edb-endpoints 7.7.0 to 7.8.0, where "
+    "`local all postgres peer` made every caller a superuser). `trust` on a `host` line from beyond "
+    "loopback, and `POSTGRES_HOST_AUTH_METHOD=trust`, are CRITICAL; any other `trust` line HIGH; "
+    "`peer` and `ident` MEDIUM. Every one is CRITICAL when AAK-MCP-DB-LOGIN-AUTH-001 fires in the "
+    "same project. CWE-305, CWE-287.",
+    Severity.CRITICAL,
+    Category.TRUST_BOUNDARY,
+    "Use a password method (`scram-sha-256`) on every line that a service or an endpoint connects "
+    "through, and give each role it may name a password. Keep `peer` for an administrator's own "
+    "operating system account only, on lines no service shares, and never use `trust` on a line "
+    "anyone else can reach; for the official postgres image, set `POSTGRES_PASSWORD` and leave "
+    "`POSTGRES_HOST_AUTH_METHOD` unset or `scram-sha-256`.",
+    sarif_name="PgHbaNoPassword",
+    cve_references=["CVE-2026-141488"],
+    owasp_agentic_references=["ASI03"],
+    limitations=(
+        "Reads files named `pg_hba.conf`, `pg_hba*.conf` or `*.hba` (backslash continuations joined, "
+        "`#` comments and double-quoted names honoured), the lines of a YAML file that names "
+        "`pg_hba`, `pgHba` or `pg-hba` that read as a pg_hba line (a list item or a block line "
+        "starting with `local`, `host`, `hostssl`, `hostnossl`, `hostgssenc` or `hostnogssenc`), and "
+        "`POSTGRES_HOST_AUTH_METHOD` set to `trust` in a YAML file, Dockerfile, `.env` file or shell "
+        "script; a file over 1 MB is not read. Each line is judged on its own: the first-match order "
+        "of pg_hba.conf is not modelled, so a password-free line that an earlier line shadows is "
+        "still reported. `include`, `include_if_exists` and `include_dir` lines are not followed; the "
+        "evidence names the first. An address is loopback when it is `localhost`, `samehost` or an "
+        "address or network inside 127.0.0.0/8 or ::1; `all`, `samenet`, a host name and any other "
+        "network are beyond it. A pg_hba.conf the image or the operator writes at run time, and a "
+        "method set through `postgresql.conf` `hba_file` pointing outside the project, are not read."
+    ),
+)
+
+_r(
+    "AAK-MCP-AIDB-CVE-2026-141488-001",
+    "AIDB from 7.7.0 below 7.9.0, whose MCP endpoint takes any password a pg_hba.conf line skips",
+    "A migration or install script brings EDB's AIDB extension in at 7.7.0 or 7.8.0 (`CREATE "
+    "EXTENSION aidb VERSION '7.8.0'`, `ALTER EXTENSION aidb UPDATE TO '7.8.0'`, or the "
+    "`edb-<pg|as|postgresextended->N-aidb` package pinned to such a version). Its MCP endpoint "
+    "(edb-endpoints), off unless `edb.endpoints_mcp_enabled = on`, authenticated each request by "
+    "opening a Postgres connection with the HTTP Basic credentials the client sent, over the "
+    "server's Unix socket as the Postgres service account, so a `pg_hba.conf` line that does not "
+    "check a password (`peer`, `trust`, `ident`) admitted any password, and the caller ran SQL "
+    "through the `execute_sql` tool as that role, a superuser on the common "
+    "`local all postgres peer` line (CVE-2026-141488, CVSS 4.0 9.2, fixed in 7.9.0). EDB Postgres "
+    "AI Agent Factory for AWS Marketplace 1.0 to 1.3 shipped AIDB 7.8.0 with the endpoint on, on "
+    "port 8765, and a `local all enterprisedb peer` line. CRITICAL; MEDIUM when the project turns "
+    "the endpoint off; `aidb` brought in with no version AAK can read is MEDIUM unless the project "
+    "turns the endpoint off. CWE-305.",
+    Severity.CRITICAL,
+    Category.SUPPLY_CHAIN,
+    "Update AIDB to 7.9.0 or later and run `ALTER EXTENSION aidb UPDATE` in each database that has "
+    "it (7.10.0 needs the latest Postgres minor release; stay on 7.9.0 on an earlier one), and on "
+    "Agent Factory move to 1.4. Before you do, give each role an MCP client uses a password and "
+    "change the pg_hba.conf lines that match the endpoint's connections to `scram-sha-256`, or every "
+    "tool call fails after the update. Until then, set `edb.endpoints_mcp_enabled = off`, or remove "
+    "the `peer`, `trust` and `ident` lines the endpoint's connections match, and open port 8765 only "
+    "to trusted MCP clients.",
+    sarif_name="AidbMcpEndpointPasswordBypass",
+    cve_references=["CVE-2026-141488"],
+    owasp_mcp_references=["MCP07:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI03", "ASI04"],
+    adversa_references=["ADV-AUTH-01"],
+    limitations=(
+        "Reads `.sql` files and migration files (`.py`, `.js`, `.ts`, `.rb`, `.go`, `.java`, `.kt`, "
+        "`.php`, `.yaml` or `.yml` under a directory named for migrations, Alembic, Flyway, "
+        "Liquibase, `versions` or `schema`) for `CREATE EXTENSION aidb` and `ALTER EXTENSION aidb "
+        "UPDATE` (`--` comments skipped; the last statement in a file decides, so an `UPDATE TO "
+        "'7.9.0'` after a `VERSION '7.8.0'` clears it, but not across files), and Dockerfiles, shell "
+        "scripts and YAML for EDB's package names as its install page gives them "
+        "(`edb-as17-aidb`, `edb-pg16-aidb`, `edb-postgresextended-18-aidb`), the version after `=` "
+        "or `-`. `edb.endpoints_mcp_enabled` is read from any `.conf`, SQL, YAML, Dockerfile or "
+        "script line that sets it (`=`, `:` or `ALTER SYSTEM ... TO`): `on` anywhere wins over "
+        "`off`. Agent Factory ships as an AWS Marketplace AMI, which nothing in a project names, so "
+        "it is not read; nor is an AIDB that a Hybrid Manager or CloudNativePG `-full` / `-vector` "
+        "image preloads (EDB's advisory says those do not turn the endpoint on). A package with no "
+        "version, `ALTER EXTENSION aidb UPDATE` with no `TO`, and `CREATE EXTENSION aidb` with no "
+        "`VERSION` count as unknown. A `CREATE EXTENSION` a script runs (`psql -c ...`) or a "
+        "Kubernetes job or operator applies is not read."
     ),
 )
 

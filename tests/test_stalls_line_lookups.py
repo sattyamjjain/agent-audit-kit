@@ -61,6 +61,7 @@ from agent_audit_kit.scanners import (
     mcp_cve_pins_2026_07,
     mcp_destination_guard,
     mcp_gateway_deploy,
+    mcp_db_login_auth,
     mcp_header_class,
     mcp_middleware,
     mcp_server_card,
@@ -727,6 +728,40 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
         "def f0(x):\n    return importlib.import_module(x)\n" + "".join(
         f"def f{i}(x):\n    return f{i - 1}(x)\n" for i in range(1, k))
         + f"async def h(req):\n    return f{k - 1}(req.headers['x'])()\n"}, 1_000, False),
+    # AAK-MCP-DB-LOGIN-AUTH-001, AAK-PG-HBA-NOPASS-001 and AAK-MCP-AIDB-CVE-2026-141488-001, before they
+    # were released: a value's origins are capped, so a chain of unions stays linear; same-file
+    # summaries settle in at most three rounds; `try` blocks are indexed in one post-order pass and
+    # matched to hits in one sweep; a pg_hba line is tokenised once; line numbers and comment checks
+    # come from one index of line starts; no regex has two adjacent optional whitespace runs.
+    "db-login-unions": (mcp_db_login_auth.scan, lambda k: {"s.py": "import os\nimport psycopg\n\n\n"
+        "def h(request):\n    a0 = request.headers['h']\n" + "".join(
+        f"    a{i} = a{i - 1} + request.headers['h']\n" for i in range(1, k))
+        + "    return psycopg.connect(password=os.environ['P'])\n"}, 1_000, False),
+    "db-login-helper-chain": (mcp_db_login_auth.scan, lambda k: {"s.py": "import psycopg\n\n\n"
+        "def f0(p):\n    return psycopg.connect(password=p)\n" + "".join(
+        f"def f{i}(p):\n    return f{i - 1}(p)\n" for i in range(1, k))
+        + f"def h(request):\n    return f{k - 1}(request.headers['p'])\n"}, 500, False),
+    "db-login-tries": (mcp_db_login_auth.scan, lambda k: {"s.py": "import psycopg\n\n\ndef h(request):\n" + "".join(
+        f"    try:\n        c{i} = psycopg.connect(password=request.headers['p'])\n"
+        f"    except psycopg.Error:\n        raise HTTPException(status_code=401)\n" for i in range(k))}, 300, False),
+    "hba-lines": (mcp_db_login_auth.scan, lambda k: {"pg_hba.conf": "".join(
+        f"host all all 10.{i // 256 % 256}.{i % 256}.0/24 scram-sha-256\n" for i in range(k))}, 2_000, False),
+    "hba-quoted-line": (mcp_db_login_auth.scan, lambda k: {"pg_hba.conf": "host " + '"a b" ' * k
+        + "0.0.0.0/0 scram-sha-256\n"}, 5_000, False),
+    "hba-continuations": (mcp_db_login_auth.scan, lambda k: {"pg_hba.conf": "host all all \\\n" * k
+        + "0.0.0.0/0 scram-sha-256\n"}, 2_000, False),
+    "hba-yaml-list": (mcp_db_login_auth.scan, lambda k: {"cluster.yaml": "spec:\n  postgresql:\n    pg_hba:\n"
+        + "".join(f"      - host all all 10.0.{i % 256}.0/24 scram-sha-256\n" for i in range(k))}, 1_500, False),
+    "hba-host-auth-spaces": (mcp_db_login_auth.scan, lambda k: {"compose.yaml": "services:\n  db:\n"
+        "    environment:\n      POSTGRES_HOST_AUTH_METHOD" + " " * k + "x\n"}, 50_000, False),
+    "hba-host-auth-occurrences": (mcp_db_login_auth.scan, lambda k: {"compose.yaml": "x: "
+        + "POSTGRES_HOST_AUTH_METHOD=md5 " * k + "\n"}, 2_000, False),
+    "aidb-statements": (mcp_db_login_auth.scan, lambda k: {"init.sql": "CREATE EXTENSION IF NOT EXISTS aidb VERSION '7.9.0';\n" * k},
+        1_500, False),
+    "aidb-package-token": (mcp_db_login_auth.scan, lambda k: {"Dockerfile": "FROM rockylinux:9\nRUN dnf install -y "
+        + "edb-as17-aidb-7.9.0-" * k + "\n"}, 2_000, False),
+    "aidb-guc-spaces": (mcp_db_login_auth.scan, lambda k: {"postgresql.conf": "edb.endpoints_mcp_enabled"
+        + " " * k + "x\n"}, 50_000, False),
     "settings-env-guards": (trust_boundary.scan, lambda k: {".claude/settings.json": _js(
         {"env": {f"TOOL_{i}_SKIP_HOOKS": "1" for i in range(k)}})}, 1_500, True),
     # AAK-TRUST-010's named hook switches, before they were released: GIT_CONFIG_PARAMETERS is

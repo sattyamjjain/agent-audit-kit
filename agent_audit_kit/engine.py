@@ -138,6 +138,7 @@ _OPTIONAL_SCANNERS: list[tuple[str, str, list[str]]] = [
     ("container_image_pins", "Container image tag pins for image-only MCP platforms (Obot, MetaMCP, heym, mcp-filesystem-server, Dify, mcp-k6)", []),
     ("mcp_gateway_deploy", "MCP gateway deployments: Docker MCP Gateway release, open port, Docker socket (CVE-2026-76092/76099)", []),
     ("mcp_header_class", "Request header chooses the class a server imports and runs (CVE-2026-142487)", []),
+    ("mcp_db_login_auth", "Database-login authentication, password-free pg_hba lines, AIDB MCP endpoint (CVE-2026-141488)", []),
     ("startup_hooks", "Python startup hooks (.pth, .start, sitecustomize), npm install scripts (litellm 1.107.0) and conftest.py environment flows", []),
     ("malicious_releases", "Known malicious releases from the offline feed (OSV MAL- records, image digests)",
      ["include_user_config"]),
