@@ -10719,7 +10719,7 @@ _r(
     adversa_references=["ADV-AUTH-01"],
     limitations=(
         "Reads `.sql` files and migration files (`.py`, `.js`, `.ts`, `.rb`, `.go`, `.java`, `.kt`, "
-        "`.php`, `.yaml` or `.yml` under a directory named for migrations, Alembic, Flyway, "
+        "`.yaml` or `.yml` under a directory named for migrations, Alembic, Flyway, "
         "Liquibase, `versions` or `schema`) for `CREATE EXTENSION aidb` and `ALTER EXTENSION aidb "
         "UPDATE` (`--` comments skipped; the last statement in a file decides, so an `UPDATE TO "
         "'7.9.0'` after a `VERSION '7.8.0'` clears it, but not across files), and Dockerfiles, shell "

@@ -675,7 +675,7 @@ _GUC_RE = re.compile(
     r"(?i)\bedb\.endpoints_mcp_enabled\b[\"']?[ \t]*(?:(?:[=:]|TO\b)[ \t]*)?[\"']?(?P<value>on|off|true|false|yes|no|1|0)\b"
 )
 _MIGRATION_PART_RE = re.compile(r"(?i)migrat|alembic|flyway|liquibase|^versions$|^schema$")
-_MIGRATION_SUFFIXES = frozenset({".py", ".js", ".ts", ".rb", ".go", ".java", ".kt", ".php", ".yaml", ".yml"})
+_MIGRATION_SUFFIXES = frozenset({".py", ".js", ".ts", ".rb", ".go", ".java", ".kt", ".yaml", ".yml"})
 _SCRIPT_SUFFIXES = frozenset({".sh", ".bash", ".yaml", ".yml"})
 
 
