@@ -18,6 +18,128 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-04 (unreleased): #1283 to #1292, one new version pin, two new image pins, one record left to the advisory feed and two out of scope
+
+The watcher filed these six on 26 Nov: #1283, #1284, #1285, #1289, #1291 and #1292. Each is read
+here on 2026-12-04 against NVD's API record, its CVE record, the vendor's advisory or ZDI's, and
+what ships: the AutoGPT Platform's source at its git tags and its Docker Hub tags, LiteLLM's
+wheels, Electerm's npm tarballs, and wordpress.org's plugin pages. NVD's records are saved
+unedited under tests/fixtures/nvd_cna. Each claim is measured with the scanner on a firing
+fixture and a negative one (tests/test_cve_batch_2026_12_04_records.py).
+
+### CVE-2026-133462 (#1283): new image pin 2026-12-04
+
+**The AutoGPT Platform gets `AAK-MCP-AUTOGPT-CVE-2026-133462-001`: the Docker Hub image
+`significantgravitas/autogpt` from 0.7.1 below 0.11.1, HIGH.** GHSA-rjgp-whm3-w5mj:
+`MCPToolBlock`, reached with no credential selected, looked one up among the runner's own stored
+MCP credentials by the node's server URL, a value the agent's author saved, and the executor
+dropped any credential the runner picked for the run. So a shared or marketplace agent called any
+tool on the runner's MCP server account and could send the result anywhere (CVSS 3.1 8.7,
+CWE-441 and CWE-863). The record gives the platform 0.6.49 below 0.11.0 and the image 0.7.1 below
+0.11.1. It is the platform's own MCP client block, so the rule carries MCP ids.
+
+Read in the source at the platform tags: `blocks/mcp/block.py` is absent at v0.6.48 and has
+`_auto_lookup_credential` at v0.6.49, v0.7.1 and v0.10.0; v0.11.0 carries the fix (a10e5b23) and
+has no lookup. As on 2026-11-26 (`AAK-AUTOGPT-CVE-2026-130178-001`), the image is what a
+deployment names. Docker Hub has v0.7.1 to v0.10.0, then v0.11.1, with no v0.11.0, each beside a
+`sha-` tag naming its platform tag's commit, and `latest` was the v0.12.2 digest. So the row takes
+the advisory's image range. `significantgravitas/auto-gpt` and PyPI's `agpt` are AutoGPT Classic,
+PyPI's and npm's `autogpt` are other projects, and the platform's git tags
+(`autogpt-platform-beta-v0.11.0`) are not the `vX.Y.Z` form a repository pin reads. The record
+names no package, so `aak update` adds nothing for it.
+
+### CVE-2026-133449 (#1289): new image pin 2026-12-04
+
+**The AutoGPT Platform gets `AAK-AUTOGPT-CVE-2026-133449-001`: the same image from 0.7.1 below
+0.11.1, MEDIUM.** GHSA-hp9v-vh5x-5jv3: the outbound HTTP helper decided whether a redirect left
+the origin by parsing its target with `urlparse`, while the next hop parsed it with `parse_url`,
+which turns a backslash into a slash. A `Location` of `http://host-a\@host-b/` therefore passed as
+same-origin and the request went to host-a with its credentials (CVSS 3.1 5.3, CWE-436). The
+record gives the platform 0.6.1 below 0.11.0 and the image 0.7.1 below 0.11.1.
+
+Read at the tags: v0.7.1 and v0.10.0 compare the `urlparse` result; v0.11.0 (ef7f41ce) parses the
+target once and hands that parse to the hop. One release fixes both AutoGPT records, but this is
+a different flaw in a lower band, so it gets its own rule. The helper carries every block's
+requests, the MCP client's among them, which is how 2026-11-26 read CVE-2026-130178 in the same
+file, so this rule carries no MCP id.
+
+### CVE-2026-136535 (#1285): new pin 2026-12-04
+
+**LiteLLM gets `AAK-MCP-LITELLM-CVE-2026-136535-001`: PyPI `litellm` from 1.74.3 below 1.104.0,
+HIGH, with no fixed release.** ZDI-26-1031 (18 Nov, updated 24 Nov): the string a proxy admin
+saves as a stdio MCP server's command reaches a system call unvalidated, so the admin runs code as
+the proxy's service account (CVSS 3.0 7.2, CWE-78). ZDI published it as a 0-day. Its timeline says
+LiteLLM closed the report as a false positive, reopened it, then said on 17 Nov that no separate
+patch is coming and disputed that the report describes a vulnerability. The mitigation the vendor
+gave: from 1.104.0, stdio servers are off unless `LITELLM_ENABLE_MCP_STDIO=true` is set in the
+environment. ZDI's record names 1.88.0 alone and leaves every other release unknown.
+
+Read in the wheels: 1.74.2 has no stdio transport; 1.74.3 adds it, running the command and
+arguments saved with the server; 1.83.6 and 1.88.0 check the command against an allowlist (`npx`,
+`uvx`, `python`, `python3`, `node`, `docker`, `deno`) whose own comment says `python -c` still runs
+code; 1.102.4, 1.103.2 and 1.103.11 have no gate; 1.104.0 adds `stdio_gate.py`, and 1.112.1,
+`latest`, keeps it. So the row runs from 1.74.3 to the mitigation release. That floor is the one
+the vendor named, not a fix: a proxy on 1.104.0 or later started with the variable set runs admin
+commands again and is not reported, which the rule says. The older lines' patch releases cut
+after 1.104.0 (1.103.3 to 1.103.11 and the rest) sort below it and are reported.
+
+No existing rule covers it. `AAK-LITELLM-CVE-2026-30623-PIN-001` reports the earlier stdio command
+flaw below 1.83.7, and 1.88.0 passes it. The rows of CVE-2026-59822, CVE-2026-114612 and
+CVE-2026-40217 stay. The record names no package, so `AAK-KNOWN-VULN-001` does not report it, and
+npm's `litellm` is another project.
+
+### CVE-2026-136630 (#1284): no pin, advisory feed 2026-12-04
+
+**Electerm gets no pin; `AAK-KNOWN-VULN-001` reports npm `electerm` below 5.9.0 after `aak
+update`.** VulnCheck's record: the MCP Server widget listened on 127.0.0.1:30837 with no API key
+by default and checked neither the Host nor the Origin header, so a web page that rebinds its name
+to 127.0.0.1 called its tools and ran commands on the machine and in open SSH sessions (CVSS 3.1
+7.5, CWE-346). GHSA-45rj-2wq9-r9mr gives up to 5.8.1, fixed by 572551df on 2 Nov; the record gives
+below 5.9.0 and names `pkg:npm/electerm`. The widget arrived on 1 Jan 2026 (18b73ce0).
+
+Electerm is a desktop terminal app shipped as GitHub release builds. npm's `electerm` comes from
+the same maintainer (electerm/electerm-npm), published beside each release, and it is an
+installer. Read in the 5.8.0 and 5.9.0 tarballs: its postinstall asks electerm.org for the current
+version and downloads that release, whatever the package's own version, and electerm.org named
+v6.0.6 on 2026-12-04. So `electerm@5.8.0` installed today runs 6.0.6, and a pin on the installer's
+version would judge when it was published, not which app runs. There is no pin.
+
+The record's packageURL maps it to npm all the same: after `aak update`, `AAK-KNOWN-VULN-001`
+reports a package.json or lockfile naming `electerm` below 5.9.0 and passes 5.9.0, measured. That
+reads the installer's version, with the same limit. npm has no 5.8.1 (5.8.0, then 5.9.0).
+electerm-web, a separate repository that ships the image `zxdong262/electerm-web` with its own
+copy of the widget, is named by neither the record nor the advisory and gets no row. An advisory
+naming it would make that image a pin.
+
+### CVE-2026-131589 and CVE-2026-131688 (#1291, #1292): out of scope
+
+**AI Engine (CVE-2026-131589, #1291), as #1186 and #1115 were.** Wordfence: the
+`/mwai/v1/helpers/create_image` route saved a fetched file under the extension its URL named when
+the request gave no file name, so an Editor placed HTML, SVG or script in the uploads folder, up
+to and including 3.9.4. The changeset Wordfence cites runs from 3.9.4 to 3.9.5. It is the
+wordpress.org plugin `ai-engine` again, 3.9.9 on 2026-12-04. npm has no `ai-engine`, PyPI's is
+an unrelated 0.0.1 of 2020, and AAK reads no composer manifest, so a wpackagist requirement is not
+read either.
+
+**Secure MCP Server (CVE-2026-131688, #1292).** Wordfence: any valid MCP bearer token, a
+scope-limited connection-test token included, was accepted on any WordPress endpoint such as
+admin-ajax.php, and its holder got the token owner's Administrator role, up to and including
+1.5.8. It is the wordpress.org plugin `miniorange-secure-mcp-server`, 1.5.11 on 2026-12-04. npm
+and PyPI have no package under that name or `secure-mcp-server`, and no file AAK reads states its
+version, the basis of the WordPress-plugin rows since #490.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-133462 | 8.7 | AutoGPT Platform (image `significantgravitas/autogpt`) | **New image pin** `AAK-MCP-AUTOGPT-CVE-2026-133462-001` (HIGH): from 0.7.1 up to 0.11.1, the advisory's image range; the platform fix is v0.11.0, which has no image. | #1283 |
+| CVE-2026-136630 | 7.5 | Electerm (npm `electerm`, an installer) | No new rule, no pin. Reported by `AAK-KNOWN-VULN-001` after `aak update`: npm `electerm` below 5.9.0, measured. The installer downloads the current release whatever its own version. | #1284 |
+| CVE-2026-136535 | 7.2 (3.0) | `litellm` (PyPI) | **New pin** `AAK-MCP-LITELLM-CVE-2026-136535-001` (HIGH): 1.74.3 up to 1.104.0, read in the wheels. ZDI's 0-day, no fixed release named; 1.104.0 is the vendor's mitigation, stdio off unless `LITELLM_ENABLE_MCP_STDIO=true`. A stated version required. | #1285 |
+| CVE-2026-133449 | 5.3 | AutoGPT Platform (image `significantgravitas/autogpt`) | **New image pin** `AAK-AUTOGPT-CVE-2026-133449-001` (MEDIUM): from 0.7.1 up to 0.11.1, the advisory's image range. Not an MCP surface. | #1289 |
+| CVE-2026-131589 | 7.2 | AI Engine (wordpress.org plugin `ai-engine`) | **Out of scope**, non-pinnable: no artifact AAK reads. Affected up to and including 3.9.4; the changeset NVD cites runs to 3.9.5. | #1291 |
+| CVE-2026-131688 | 8.1 | Secure MCP Server (wordpress.org plugin `miniorange-secure-mcp-server`) | **Out of scope**, non-pinnable: no artifact AAK reads. Affected up to and including 1.5.8. | #1292 |
+
+CVSS is NVD's CVSS 3.1 score where it has one, and ZDI's CVSS 3.0 score for CVE-2026-136535,
+which has no other.
+
 ## 2026-12-03 (unreleased): agent and MCP records of 2 and 3 Dec and Docker MCP Gateway's eight records, 13 new rules
 
 Twenty-one records, read against NVD's API record and the CVE record as saved on 2026-12-03

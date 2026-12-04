@@ -554,6 +554,10 @@ available) before shipping:
   - n8n                            2.50.0 <= v < 2.50.6  (CVE-2026-142024; the Agents chat
     approval handler resumed a run for any chat user. The record's six releases, no fix
     named, a stated version required. Not an MCP surface)
+  - litellm                        1.74.3 <= v < 1.104.0  (CVE-2026-136535, ZDI-26-1031; a
+    proxy admin's stdio MCP server config runs host commands past the allowlist. No fix:
+    the floor is the vendor's mitigation, stdio off unless LITELLM_ENABLE_MCP_STDIO=true.
+    PyPI only, a stated version required)
 
 CVEs without a pinnable PyPI/npm artifact (aerostack-mcp SSRF, MaxKB stdio
 command-injection, mastergo-magic-mcp path-traversal/SSRF with no vendor fix,
@@ -3214,6 +3218,25 @@ _PINS: tuple[_Pin, ...] = (
          fix_label="no release the record names: VulDB lists 2.50.0 to 2.50.5, and 2.50.6 "
                    "has the same handler",
          requires_version=True, ecosystem="js"),
+    # --- 2026-12-04 ---
+    # LiteLLM: a proxy admin's stdio MCP server config is a host command the proxy runs, and
+    # the command allowlist (`npx`, `uvx`, `python`, `python3`, `node`, `docker`, `deno`) still
+    # takes any arguments, so `python -c` runs what the admin writes (CVE-2026-136535, HIGH,
+    # ZDI-26-1031, a 0-day: LiteLLM disputes it and ships no patch). ZDI's record names 1.88.0.
+    # Its advisory gives the vendor's mitigation: from 1.104.0 stdio servers stay off unless
+    # LITELLM_ENABLE_MCP_STDIO=true is set in the environment. Read in the wheels: 1.74.2 has
+    # no stdio transport and 1.74.3 adds it; 1.83.6 and 1.88.0 have the allowlist, whose own
+    # comment names `python -c`; 1.102.4, 1.103.2 and 1.103.11 have no gate; 1.104.0 adds
+    # stdio_gate.py, and 1.112.1 keeps it (moved to litellm/proxy/mcp_server). The patch
+    # lines cut after 1.104.0 (1.103.3 to 1.103.11 and the rest) sort below the floor and
+    # are reported. The older litellm rows stand, and so does the 1.83.7 pin in supply_chain
+    # (CVE-2026-30623), which 1.88.0 passes. `latest` is 1.112.1.
+    _Pin("AAK-MCP-LITELLM-CVE-2026-136535-001", "litellm", ("litellm",), (1, 104, 0),
+         introduced=(1, 74, 3),
+         fix_label="no fixed release named: from 1.104.0 stdio MCP servers stay off unless "
+                   "LITELLM_ENABLE_MCP_STDIO=true is set, the vendor's mitigation as "
+                   "ZDI-26-1031 gives it",
+         requires_version=True, ecosystem="py"),
 )
 
 # The manifests and lockfiles at the project root, then every MCP server config

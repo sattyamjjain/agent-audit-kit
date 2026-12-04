@@ -1303,6 +1303,30 @@ _PINS: tuple[_ImagePin, ...] = (
         "No fixed release yet: 2.1.0 and main build the same expression.",
         ("CVE-2026-142225",), floating_affected=True, introduced=(0, 12, 0),
     ),
+    # --- 2026-12-04 ---
+    # AutoGPT Platform: two records with one fix, each its own flaw and band, so two rules.
+    # CVE-2026-133462 (HIGH, GHSA-rjgp-whm3-w5mj): MCPToolBlock with no credential selected
+    # looked one up among the runner's own stored MCP credentials by the node's `server_url`,
+    # which the shared agent's author saved, so the author's node used the runner's MCP
+    # connection. `blocks/mcp/block.py` is absent at platform v0.6.48 and has
+    # `_auto_lookup_credential` at v0.6.49, v0.7.1 and v0.10.0; v0.11.0 (a10e5b23) drops it.
+    # CVE-2026-133449 (MEDIUM, GHSA-hp9v-vh5x-5jv3): `Requests._request` judged a redirect's
+    # origin with `urlparse` while the next hop parsed it with `parse_url`, which turns a
+    # backslash into a slash, so `host-a\@host-b` kept the credential headers on the way to
+    # host-a; read in `util/request.py` at v0.7.1 and v0.10.0, and v0.11.0 (ef7f41ce) parses
+    # once. Both advisories give the image `>= 0.7.1, < 0.11.1`: Docker Hub has v0.7.1 to
+    # v0.10.0, then v0.11.1, with no v0.11.0 image, and each image's `sha-` tag is its
+    # platform tag's commit. `latest` was the v0.12.2 digest on 2026-12-04.
+    _ImagePin(
+        "AAK-MCP-AUTOGPT-CVE-2026-133462-001", "AutoGPT Platform", "significantgravitas/autogpt",
+        (0, 11, 1), "from 0.7.1 below 0.11.1", "Fixed in v0.11.1 (platform v0.11.0).",
+        ("CVE-2026-133462",), introduced=(0, 7, 1),
+    ),
+    _ImagePin(
+        "AAK-AUTOGPT-CVE-2026-133449-001", "AutoGPT Platform", "significantgravitas/autogpt",
+        (0, 11, 1), "from 0.7.1 below 0.11.1", "Fixed in v0.11.1 (platform v0.11.0).",
+        ("CVE-2026-133449",), introduced=(0, 7, 1),
+    ),
 )
 
 _MAX_FILE_BYTES = 2_000_000

@@ -469,6 +469,9 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-MCP-DOCSERVER-CVE-2026-142222-001": ["AIS-07", "STA-08"],
     "AAK-MCP-KICAD-CVE-2026-141546-001": ["DSP-17", "STA-08"],
     "AAK-N8N-CVE-2026-142024-001": ["IAM-01", "STA-08"],
+    "AAK-MCP-AUTOGPT-CVE-2026-133462-001": ["IAM-01", "STA-08"],
+    "AAK-AUTOGPT-CVE-2026-133449-001": ["DSP-17", "STA-08"],
+    "AAK-MCP-LITELLM-CVE-2026-136535-001": ["AIS-07", "IVS-04", "STA-08"],
     "AAK-MCP-GITLAB-CVE-2026-135221-001": ["IVS-04", "STA-08"],
     "AAK-AUTOGPT-CVE-2026-130178-001": ["AIS-07", "IVS-04", "STA-08"],
     "AAK-MCP-FLOWINTEL-CVE-2026-133853-001": ["IAM-01", "CEK-08", "STA-08"],
@@ -26411,6 +26414,156 @@ _r(
         "lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in "
         "package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still "
         "judged, and reported without a line; a lockfile entry keeps its line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-MCP-AUTOGPT-CVE-2026-133462-001",
+    "AutoGPT Platform image from 0.7.1 below 0.11.1: a shared agent's MCPToolBlock uses the runner's MCP credential for the server its author names",
+    "The AutoGPT Platform (Significant-Gravitas/AutoGPT) runs agents built from blocks; "
+    "`MCPToolBlock` calls a tool on the MCP server its `server_url` names. Its "
+    "single-container image is Docker Hub's `significantgravitas/autogpt`. When a node "
+    "reached the block with no credential selected, the block looked one up among the "
+    "runner's own stored MCP credentials by the node's server URL, a value the agent's "
+    "author saved, and the executor dropped any credential the runner picked for the run. "
+    "So a shared or marketplace agent's author called any tool, with any arguments, on the "
+    "MCP server account of whoever ran the agent and had connected that URL, and sent the "
+    "result to a host of their choosing with an ordinary outbound block (CVE-2026-133462, "
+    "CVSS 3.1 8.7, CWE-441 and CWE-863, GHSA-rjgp-whm3-w5mj). Read in the source at the "
+    "platform tags: `blocks/mcp/block.py` is absent at v0.6.48 and looks the credential up "
+    "at v0.6.49, v0.7.1 and v0.10.0; v0.11.0 (a10e5b23) drops the lookup and refuses a "
+    "selected credential saved for another server.",
+    Severity.HIGH,
+    Category.SUPPLY_CHAIN,
+    "Run `significantgravitas/autogpt` v0.11.1 or later, pinned by version. Until then do "
+    "not run a shared agent from an author you do not trust if it has an MCPToolBlock node "
+    "naming an MCP server you have connected, or disconnect that server's credential first.",
+    sarif_name="AutogptMcpToolBlockRunnerCredential",
+    cve_references=["CVE-2026-133462"],
+    owasp_mcp_references=["MCP02:2025", "MCP07:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI02", "ASI03", "ASI04"],
+    adversa_references=["ADV-SUPPLY-08"],
+    limitations=(
+        "Reads image references only: an `image:` value or any other mention of "
+        "`significantgravitas/autogpt:TAG` in YAML (compose files, Kubernetes manifests, MCP "
+        "configs), a Helm values mapping of `repository` and `tag`, Dockerfile and "
+        "Containerfile `FROM`, and `docker run` arguments in `*mcp*.json` and "
+        "`claude_desktop_config.json`. Tags from v0.7.1, the oldest release tag on Docker Hub, "
+        "below v0.11.1 are reported, the range the advisory gives the image: the platform's "
+        "fix is in v0.11.0, which has no image. The flaw arrived in platform v0.6.49, before "
+        "the image existed. `latest` was the v0.12.2 image on 2026-12-04, so it and an "
+        "untagged reference are not reported, and `sha-` and `canary-sha-` tags state no "
+        "version. The rule reads the tag, not the deployment: it does not know whether anyone "
+        "runs shared agents there or has connected an MCP server. A Compose checkout builds "
+        "its own images and states no version AAK reads. The record names the platform with "
+        "no package coordinate, so AAK-KNOWN-VULN-001 does not report it. "
+        "`significantgravitas/auto-gpt` and PyPI's `agpt` are AutoGPT Classic, and PyPI's and "
+        "npm's `autogpt` are other projects; none of the four is matched. "
+        "`docker.io/significantgravitas/autogpt` is not matched, and commented-out lines are "
+        "skipped."
+    ),
+)
+
+
+_r(
+    "AAK-AUTOGPT-CVE-2026-133449-001",
+    "AutoGPT Platform image from 0.7.1 below 0.11.1: a redirect whose Location hides a host behind a backslash keeps the caller's credentials",
+    "The AutoGPT Platform (Significant-Gravitas/AutoGPT) sends its blocks' and AutoPilot's "
+    "outbound requests through `Requests` in `backend/util/request.py`, which follows "
+    "redirects itself and drops `Authorization`, cookies and other credentials on a hop "
+    "that leaves the origin. It judged the origin by parsing the redirect target with "
+    "`urlparse`, while the hop parsed it with `parse_url`, which turns a backslash into a "
+    "slash, so for a `Location` of `http://host-a\\@host-b/` the check saw host-b and the "
+    "request went to host-a with the credentials. A user who connects an MCP server URL, or "
+    "runs a shared or marketplace workflow with a credential for a host, loses that "
+    "credential to whoever can shape a redirect from that host (CVE-2026-133449, CVSS 3.1 "
+    "5.3, CWE-436, GHSA-hp9v-vh5x-5jv3). The single-container image is Docker Hub's "
+    "`significantgravitas/autogpt`. Read in the source at the platform tags: v0.7.1 and "
+    "v0.10.0 compare the `urlparse` result; v0.11.0 (ef7f41ce) parses the target once with "
+    "`parse_url` and hands that to the hop.",
+    Severity.MEDIUM,
+    Category.SUPPLY_CHAIN,
+    "Run `significantgravitas/autogpt` v0.11.1 or later, pinned by version. The vendor names "
+    "no workaround: until then do not store a credential for an MCP server URL, or use a "
+    "host-scoped credential in a workflow someone else wrote, on a host that can be made to "
+    "redirect elsewhere.",
+    sarif_name="AutogptRedirectBackslashCredentialLeak",
+    cve_references=["CVE-2026-133449"],
+    owasp_agentic_references=["ASI03", "ASI04"],
+    adversa_references=["ADV-SUPPLY-04"],
+    limitations=(
+        "Reads image references only: an `image:` value or any other mention of "
+        "`significantgravitas/autogpt:TAG` in YAML (compose files, Kubernetes manifests, MCP "
+        "configs), a Helm values mapping of `repository` and `tag`, Dockerfile and "
+        "Containerfile `FROM`, and `docker run` arguments in `*mcp*.json` and "
+        "`claude_desktop_config.json`. Tags from v0.7.1, the oldest release tag on Docker Hub, "
+        "below v0.11.1 are reported, the range the advisory gives the image: the platform's "
+        "fix is in v0.11.0, which has no image. The origin check arrived in platform v0.6.1, "
+        "before the image existed. `latest` was the v0.12.2 image on 2026-12-04, so it and an "
+        "untagged reference are not reported, and `sha-` and `canary-sha-` tags state no "
+        "version. The rule reads the tag, not whether a credential reaches a host that "
+        "redirects. A Compose checkout builds its own images and states no version AAK reads. "
+        "The record names the platform with no package coordinate, so AAK-KNOWN-VULN-001 does "
+        "not report it. Not an MCP surface: the helper carries every block's requests, the MCP "
+        "client's among them. `significantgravitas/auto-gpt` and PyPI's `agpt` are AutoGPT "
+        "Classic, and PyPI's and npm's `autogpt` are other projects; none of the four is "
+        "matched. `docker.io/significantgravitas/autogpt` is not matched, and commented-out "
+        "lines are skipped."
+    ),
+)
+
+
+_r(
+    "AAK-MCP-LITELLM-CVE-2026-136535-001",
+    "LiteLLM from 1.74.3 below 1.104.0, no fix: a proxy admin's stdio MCP server runs any command its allowlisted runtimes take (ZDI 0-day)",
+    "LiteLLM (`litellm` on PyPI; BerriAI/litellm), the LLM gateway proxy that also fronts "
+    "MCP servers, starts a stdio MCP server by running the `command` and `args` a proxy "
+    "admin saves for it. ZDI reports that the string reaches a system call unvalidated, so "
+    "an admin runs code as the proxy's service account (CVE-2026-136535, CVSS 3.0 7.2, "
+    "CWE-78, ZDI-26-1031). ZDI published it as a 0-day: LiteLLM said no patch is coming and "
+    "disputed that it is a vulnerability. The command allowlist (`npx`, `uvx`, `python`, "
+    "`python3`, `node`, `docker`, `deno`) still takes any arguments, as its own comment says "
+    "of `python -c`. The vendor's mitigation, as ZDI gives it: from 1.104.0 stdio servers "
+    "stay off unless `LITELLM_ENABLE_MCP_STDIO=true` is set in the environment. Read in the "
+    "wheels: 1.74.2 has no stdio transport and 1.74.3 adds it; 1.83.6 and 1.88.0, the "
+    "release ZDI's record names, have the allowlist; 1.102.4 and 1.103.11 have no gate; "
+    "1.104.0 adds it, and 1.112.1 keeps it.",
+    Severity.HIGH,
+    Category.SUPPLY_CHAIN,
+    "No release is fixed. Upgrade `litellm` to 1.104.0 or later, pin it, and leave "
+    "`LITELLM_ENABLE_MCP_STDIO` unset, the vendor's mitigation. Where stdio MCP servers are "
+    "needed, give proxy-admin keys only to people who may run commands on the host, and "
+    "replace any default or example master key.",
+    sarif_name="LiteLLMStdioMcpAdminCommand",
+    cve_references=["CVE-2026-136535"],
+    owasp_mcp_references=["MCP05:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI04", "ASI05"],
+    adversa_references=["ADV-INJECT-01"],
+    limitations=(
+        "Reports `litellm` from 1.74.3 below 1.104.0 where a version is stated: a "
+        "requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry at "
+        "the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or "
+        "claude_desktop_config.json, reporting a range that admits an affected version. No "
+        "release is fixed: 1.104.0 is where the vendor's mitigation starts, and the rule reads "
+        "the version, not the environment, so a 1.104.0 or later proxy started with "
+        "`LITELLM_ENABLE_MCP_STDIO=true` runs admin-chosen commands again and is not "
+        "reported, while an older proxy with no stdio server configured is reported. ZDI's "
+        "record names 1.88.0 alone; the range is the stdio transport's, read in the wheels. "
+        "The older lines' patch releases cut after 1.104.0 (1.100.5, 1.101.5, 1.101.6, "
+        "1.102.3, 1.102.4 and 1.103.3 to 1.103.11) sort below it and are reported; 1.102.4 and "
+        "1.103.11 have no gate. A pre-release reads as its release, so 1.74.3rc1 reads as "
+        "1.74.3 and is reported. `latest` was 1.112.1 on 2026-12-04, so a reference that "
+        "states no version is not reported here, though AAK-MCP-LITELLM-CVE-2026-59822-001 "
+        "reports it. Below 1.84.0 that rule fires too, and below 1.83.7 "
+        "AAK-LITELLM-CVE-2026-30623-PIN-001 does. The record names no package, so "
+        "AAK-KNOWN-VULN-001 does not report it. The `ghcr.io/berriai/litellm` image tag is not "
+        "read, in a compose file or in an MCP config that starts it with `docker run`, and "
+        "npm's `litellm` (a JavaScript port on its own 0.x line) is another package and is not "
+        "read. A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested "
+        "more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP "
+        "server more than 62) is still judged, and reported without a line; a lockfile entry "
+        "keeps its line at any depth."
     ),
 )
 
