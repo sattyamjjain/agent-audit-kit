@@ -1183,6 +1183,34 @@
     },
     {
       "adversa_references": [
+        "ADV-SUPPLY-04"
+      ],
+      "aicm_references": [
+        "DSP-17",
+        "STA-08"
+      ],
+      "auto_fixable": false,
+      "category": "supply-chain",
+      "cve_references": [
+        "CVE-2026-133449"
+      ],
+      "description": "The AutoGPT Platform (Significant-Gravitas/AutoGPT) sends its blocks' and AutoPilot's outbound requests through `Requests` in `backend/util/request.py`, which follows redirects itself and drops `Authorization`, cookies and other credentials on a hop that leaves the origin. It judged the origin by parsing the redirect target with `urlparse`, while the hop parsed it with `parse_url`, which turns a backslash into a slash, so for a `Location` of `http://host-a\\@host-b/` the check saw host-b and the request went to host-a with the credentials. A user who connects an MCP server URL, or runs a shared or marketplace workflow with a credential for a host, loses that credential to whoever can shape a redirect from that host (CVE-2026-133449, CVSS 3.1 5.3, CWE-436, GHSA-hp9v-vh5x-5jv3). The single-container image is Docker Hub's `significantgravitas/autogpt`. Read in the source at the platform tags: v0.7.1 and v0.10.0 compare the `urlparse` result; v0.11.0 (ef7f41ce) parses the target once with `parse_url` and hands that to the hop.",
+      "incident_references": [],
+      "limitations": "Reads image references only: an `image:` value or any other mention of `significantgravitas/autogpt:TAG` in YAML (compose files, Kubernetes manifests, MCP configs), a Helm values mapping of `repository` and `tag`, Dockerfile and Containerfile `FROM`, and `docker run` arguments in `*mcp*.json` and `claude_desktop_config.json`. Tags from v0.7.1, the oldest release tag on Docker Hub, below v0.11.1 are reported, the range the advisory gives the image: the platform's fix is in v0.11.0, which has no image. The origin check arrived in platform v0.6.1, before the image existed. `latest` was the v0.12.2 image on 2026-12-04, so it and an untagged reference are not reported, and `sha-` and `canary-sha-` tags state no version. The rule reads the tag, not whether a credential reaches a host that redirects. A Compose checkout builds its own images and states no version AAK reads. The record names the platform with no package coordinate, so AAK-KNOWN-VULN-001 does not report it. Not an MCP surface: the helper carries every block's requests, the MCP client's among them. `significantgravitas/auto-gpt` and PyPI's `agpt` are AutoGPT Classic, and PyPI's and npm's `autogpt` are other projects; none of the four is matched. `docker.io/significantgravitas/autogpt` is not matched, and commented-out lines are skipped.",
+      "owasp_agentic_references": [
+        "ASI03",
+        "ASI04"
+      ],
+      "owasp_ast_references": [],
+      "owasp_mcp_references": [],
+      "remediation": "Run `significantgravitas/autogpt` v0.11.1 or later, pinned by version. The vendor names no workaround: until then do not store a credential for an MCP server URL, or use a host-scoped credential in a workflow someone else wrote, on a host that can be made to redirect elsewhere.",
+      "rule_id": "AAK-AUTOGPT-CVE-2026-133449-001",
+      "sarif_name": "AutogptRedirectBackslashCredentialLeak",
+      "severity": "medium",
+      "title": "AutoGPT Platform image from 0.7.1 below 0.11.1: a redirect whose Location hides a host behind a backslash keeps the caller's credentials"
+    },
+    {
+      "adversa_references": [
         "ADV-AUTH-01"
       ],
       "aicm_references": [
@@ -4969,6 +4997,39 @@
     },
     {
       "adversa_references": [
+        "ADV-SUPPLY-08"
+      ],
+      "aicm_references": [
+        "IAM-01",
+        "STA-08"
+      ],
+      "auto_fixable": false,
+      "category": "supply-chain",
+      "cve_references": [
+        "CVE-2026-133462"
+      ],
+      "description": "The AutoGPT Platform (Significant-Gravitas/AutoGPT) runs agents built from blocks; `MCPToolBlock` calls a tool on the MCP server its `server_url` names. Its single-container image is Docker Hub's `significantgravitas/autogpt`. When a node reached the block with no credential selected, the block looked one up among the runner's own stored MCP credentials by the node's server URL, a value the agent's author saved, and the executor dropped any credential the runner picked for the run. So a shared or marketplace agent's author called any tool, with any arguments, on the MCP server account of whoever ran the agent and had connected that URL, and sent the result to a host of their choosing with an ordinary outbound block (CVE-2026-133462, CVSS 3.1 8.7, CWE-441 and CWE-863, GHSA-rjgp-whm3-w5mj). Read in the source at the platform tags: `blocks/mcp/block.py` is absent at v0.6.48 and looks the credential up at v0.6.49, v0.7.1 and v0.10.0; v0.11.0 (a10e5b23) drops the lookup and refuses a selected credential saved for another server.",
+      "incident_references": [],
+      "limitations": "Reads image references only: an `image:` value or any other mention of `significantgravitas/autogpt:TAG` in YAML (compose files, Kubernetes manifests, MCP configs), a Helm values mapping of `repository` and `tag`, Dockerfile and Containerfile `FROM`, and `docker run` arguments in `*mcp*.json` and `claude_desktop_config.json`. Tags from v0.7.1, the oldest release tag on Docker Hub, below v0.11.1 are reported, the range the advisory gives the image: the platform's fix is in v0.11.0, which has no image. The flaw arrived in platform v0.6.49, before the image existed. `latest` was the v0.12.2 image on 2026-12-04, so it and an untagged reference are not reported, and `sha-` and `canary-sha-` tags state no version. The rule reads the tag, not the deployment: it does not know whether anyone runs shared agents there or has connected an MCP server. A Compose checkout builds its own images and states no version AAK reads. The record names the platform with no package coordinate, so AAK-KNOWN-VULN-001 does not report it. `significantgravitas/auto-gpt` and PyPI's `agpt` are AutoGPT Classic, and PyPI's and npm's `autogpt` are other projects; none of the four is matched. `docker.io/significantgravitas/autogpt` is not matched, and commented-out lines are skipped.",
+      "owasp_agentic_references": [
+        "ASI02",
+        "ASI03",
+        "ASI04"
+      ],
+      "owasp_ast_references": [],
+      "owasp_mcp_references": [
+        "MCP02:2025",
+        "MCP07:2025",
+        "MCP04:2025"
+      ],
+      "remediation": "Run `significantgravitas/autogpt` v0.11.1 or later, pinned by version. Until then do not run a shared agent from an author you do not trust if it has an MCPToolBlock node naming an MCP server you have connected, or disconnect that server's credential first.",
+      "rule_id": "AAK-MCP-AUTOGPT-CVE-2026-133462-001",
+      "sarif_name": "AutogptMcpToolBlockRunnerCredential",
+      "severity": "high",
+      "title": "AutoGPT Platform image from 0.7.1 below 0.11.1: a shared agent's MCPToolBlock uses the runner's MCP credential for the server its author names"
+    },
+    {
+      "adversa_references": [
         "ADV-AUTH-01"
       ],
       "aicm_references": [
@@ -5249,6 +5310,38 @@
       "sarif_name": "BagelMcpUnsandboxedDuckdbSql",
       "severity": "high",
       "title": "Bagel (bagel-mcp) below 2.5.5: query_messages, annotated read-only, runs unsandboxed DuckDB SQL that reads and writes files"
+    },
+    {
+      "adversa_references": [
+        "ADV-INJECT-04"
+      ],
+      "aicm_references": [
+        "AIS-07",
+        "STA-08"
+      ],
+      "auto_fixable": false,
+      "category": "supply-chain",
+      "cve_references": [
+        "CVE-2026-138028"
+      ],
+      "description": "Bagel (`bagel-mcp` on PyPI) is an MCP server that answers questions about robotics, drone and IoT recordings, and its `run_pipeline` tool runs a pipeline config the caller supplies. The config's rsync task refused only option strings containing `--quiet` or `--log-format` and passed the rest to `rsync`, so `-e`/`--rsh` or `--rsync-path` ran a command of the caller's choosing as the server process; a model steered by text planted in recorded logs or topics could make that call (CVE-2026-138028, CVSS 3.1 7.5, CWE-88, GHSA-gx2g-3pch-43q5). Read in the wheels: 2.5.1, the first release on PyPI, and 2.5.4 hold that check in `pipeline/tasks/rsync_files.py`; 2.5.5 takes options from an allowlist and refuses a source that starts with `-`. The vendor's advisory covers this flaw and the unsandboxed SQL of `query_messages`, fixed in the same release.",
+      "incident_references": [],
+      "limitations": "Reports `bagel-mcp` below 2.5.5 where a version is stated: a requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry at the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or claude_desktop_config.json, the README's `uvx --from \"bagel-mcp[ros]==2.5.4\" bagel-mcp` form included, reporting a range that admits an affected version. `latest` was 2.5.6 on 2026-12-04, so the README's unversioned `uvx --from \"bagel-mcp[ros]\" bagel-mcp` is not reported, although uv may still run a cached older copy. It reads the version, not whether a pipeline uses the rsync task or the tool is exposed to untrusted content. Every release it reports also fires AAK-MCP-BAGEL-CVE-2026-138027-001, the SQL flaw fixed in the same release. The name is not on npm, and PyPI's `bagel` is another project. Extelligence's images on GHCR (`ghcr.io/extelligence-ai/bagel/...`) are not read. A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
+      "owasp_agentic_references": [
+        "ASI02",
+        "ASI04",
+        "ASI05"
+      ],
+      "owasp_ast_references": [],
+      "owasp_mcp_references": [
+        "MCP05:2025",
+        "MCP04:2025"
+      ],
+      "remediation": "Upgrade `bagel-mcp` to 2.5.5 or later and pin it; `uvx --from bagel-mcp bagel-mcp` with no version can keep running a cached older release.",
+      "rule_id": "AAK-MCP-BAGEL-CVE-2026-138028-001",
+      "sarif_name": "BagelMcpRsyncOptionInjection",
+      "severity": "high",
+      "title": "Bagel (bagel-mcp) below 2.5.5: the rsync pipeline task passes -e and --rsync-path to rsync, running a command as the server"
     },
     {
       "adversa_references": [
@@ -9295,6 +9388,38 @@
     },
     {
       "adversa_references": [
+        "ADV-INJECT-01"
+      ],
+      "aicm_references": [
+        "AIS-07",
+        "IVS-04",
+        "STA-08"
+      ],
+      "auto_fixable": false,
+      "category": "supply-chain",
+      "cve_references": [
+        "CVE-2026-136535"
+      ],
+      "description": "LiteLLM (`litellm` on PyPI; BerriAI/litellm), the LLM gateway proxy that also fronts MCP servers, starts a stdio MCP server by running the `command` and `args` a proxy admin saves for it. ZDI reports that the string reaches a system call unvalidated, so an admin runs code as the proxy's service account (CVE-2026-136535, CVSS 3.0 7.2, CWE-78, ZDI-26-1031). ZDI published it as a 0-day: LiteLLM said no patch is coming and disputed that it is a vulnerability. The command allowlist (`npx`, `uvx`, `python`, `python3`, `node`, `docker`, `deno`) still takes any arguments, as its own comment says of `python -c`. The vendor's mitigation, as ZDI gives it: from 1.104.0 stdio servers stay off unless `LITELLM_ENABLE_MCP_STDIO=true` is set in the environment. Read in the wheels: 1.74.2 has no stdio transport and 1.74.3 adds it; 1.83.6 and 1.88.0, the release ZDI's record names, have the allowlist; 1.102.4 and 1.103.11 have no gate; 1.104.0 adds it, and 1.112.1 keeps it.",
+      "incident_references": [],
+      "limitations": "Reports `litellm` from 1.74.3 below 1.104.0 where a version is stated: a requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry at the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or claude_desktop_config.json, reporting a range that admits an affected version. No release is fixed: 1.104.0 is where the vendor's mitigation starts, and the rule reads the version, not the environment, so a 1.104.0 or later proxy started with `LITELLM_ENABLE_MCP_STDIO=true` runs admin-chosen commands again and is not reported, while an older proxy with no stdio server configured is reported. ZDI's record names 1.88.0 alone; the range is the stdio transport's, read in the wheels. The older lines' patch releases cut after 1.104.0 (1.100.5, 1.101.5, 1.101.6, 1.102.3, 1.102.4 and 1.103.3 to 1.103.11) sort below it and are reported; 1.102.4 and 1.103.11 have no gate. A pre-release reads as its release, so 1.74.3rc1 reads as 1.74.3 and is reported. `latest` was 1.112.1 on 2026-12-04, so a reference that states no version is not reported here, though AAK-MCP-LITELLM-CVE-2026-59822-001 reports it. Below 1.84.0 that rule fires too, and below 1.83.7 AAK-LITELLM-CVE-2026-30623-PIN-001 does. The record names no package, so AAK-KNOWN-VULN-001 does not report it. The `ghcr.io/berriai/litellm` image tag is not read, in a compose file or in an MCP config that starts it with `docker run`, and npm's `litellm` (a JavaScript port on its own 0.x line) is another package and is not read. A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
+      "owasp_agentic_references": [
+        "ASI04",
+        "ASI05"
+      ],
+      "owasp_ast_references": [],
+      "owasp_mcp_references": [
+        "MCP05:2025",
+        "MCP04:2025"
+      ],
+      "remediation": "No release is fixed. Upgrade `litellm` to 1.104.0 or later, pin it, and leave `LITELLM_ENABLE_MCP_STDIO` unset, the vendor's mitigation. Where stdio MCP servers are needed, give proxy-admin keys only to people who may run commands on the host, and replace any default or example master key.",
+      "rule_id": "AAK-MCP-LITELLM-CVE-2026-136535-001",
+      "sarif_name": "LiteLLMStdioMcpAdminCommand",
+      "severity": "high",
+      "title": "LiteLLM from 1.74.3 below 1.104.0, no fix: a proxy admin's stdio MCP server runs any command its allowlisted runtimes take (ZDI 0-day)"
+    },
+    {
+      "adversa_references": [
         "ADV-SUPPLY-04"
       ],
       "aicm_references": [
@@ -10766,6 +10891,37 @@
       "sarif_name": "PayloadMcpApiKeyAccessControl",
       "severity": "high",
       "title": "Payload MCP plugin 3.61.0 to 3.87.x: a user can manage another account's MCP API keys"
+    },
+    {
+      "adversa_references": [
+        "ADV-SSRF-02"
+      ],
+      "aicm_references": [
+        "IVS-04",
+        "STA-08"
+      ],
+      "auto_fixable": false,
+      "category": "supply-chain",
+      "cve_references": [
+        "CVE-2026-138030"
+      ],
+      "description": "PDF Reader MCP (npm `@sylphx/pdf-reader-mcp`; SylphxAI/pdf-reader-mcp, now SylphxAI/anymd) reads a PDF from a URL a caller passes to `read_pdf`. Its TypeScript loader resolved the host and refused private, loopback and metadata addresses (`validateUrlHop`), then gave `fetch` the name, which resolved it again, on every redirect hop, so a DNS zone that answers the check with a public address and the connection with an internal one reaches internal services and cloud metadata endpoints (CVE-2026-138030, CVSS 3.1 3.4, CWE-367, GHSA-5r2f-7788-qp8v, GHSA-rgg9-pwc3-jg39). Which releases run that loader depends on the entry point, read in each npm tarball: 2.4.1, where the check first ships, to 3.0.14 run `dist/index.js`; 3.0.15 runs only the native Rust server; 3.0.16 runs `dist/index.js`; 3.0.17 and 3.0.18 start the Rust server, which by default sends `read_pdf` to the same TypeScript handlers in `dist/legacy-engine-runtime.js`; 3.1.0 and 3.1.1 ship no TypeScript; 3.1.2 to 3.1.4 run `dist/index.js`; 3.2.0 starts the native binary from its platform package.",
+      "incident_references": [],
+      "limitations": "Reports `@sylphx/pdf-reader-mcp` from 2.4.1 below 3.0.15, 3.0.16, and 3.1.2 to 3.1.4, the record's releases, where a version is stated: at the project root only, package.json, the MCP configs AAK-SUPPLY-001 reads, claude_desktop_config.json and the package-lock.json, pnpm-lock.yaml and yarn.lock lockfiles, a range that admits an affected version included. 3.0.17 and 3.0.18 are not reported, though their Rust server's default full-parity mode sends `read_pdf` to the same TypeScript `fetchUrlBody` in `dist/legacy-engine-runtime.js`, and their launcher falls back to `dist/index.js` when the binary is missing; that was read in the launcher and the binary's strings, not run, and the record leaves both releases out, as this rule does. 3.2.0 to 3.2.2 ship the loader as a fallback, run when `PDF_READER_ENGINE_MODE` forces TypeScript or no native binary is found, and are not reported. 2.4.0 and earlier check no address at all, the range of GHSA-34gp-w56h-r2mv, fixed in 2.4.1, which this rule does not report. `latest` was 8.5.19 on 2026-12-04, an alias that runs `@sylphx/anymd`, so a launch with no version is not reported. It reads the version, not whether the server can reach an internal address. After `aak update` AAK-KNOWN-VULN-001, whose lowest level is MEDIUM, reports the record's releases on the same line, since it stands down only for a finding at its own level or above. PyPI's `pdf-reader-mcp` (zixma13) is another project. The dependency is not read when it is declared in a sub-directory manifest (`packages/app/package.json`). A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
+      "owasp_agentic_references": [
+        "ASI02",
+        "ASI04"
+      ],
+      "owasp_ast_references": [],
+      "owasp_mcp_references": [
+        "MCP05:2025",
+        "MCP04:2025"
+      ],
+      "remediation": "Upgrade `@sylphx/pdf-reader-mcp` to 4.0.0 or later, or move to `@sylphx/anymd`, which ship no TypeScript loader, and pin it. On 3.2.x keep the native binary: forcing the TypeScript engine, or installing without the platform package, runs the same loader.",
+      "rule_id": "AAK-MCP-PDFREADER-CVE-2026-138030-001",
+      "sarif_name": "PdfReaderMcpUrlLoaderDnsRebinding",
+      "severity": "low",
+      "title": "PDF Reader MCP from 2.4.1 below 3.0.15, 3.0.16 and 3.1.2 to 3.1.4: the URL loader checks a host's addresses, then fetches it unpinned"
     },
     {
       "adversa_references": [
@@ -14767,6 +14923,34 @@
       "sarif_name": "PydanticAiHarnessBrowserEgressBackslash",
       "severity": "medium",
       "title": "Pydantic AI Harness 0.24.0 to 0.73.0: a backslash in a URL's query takes a page's requests past PlaywrightBrowser's egress policy"
+    },
+    {
+      "adversa_references": [
+        "ADV-SUPPLY-04"
+      ],
+      "aicm_references": [
+        "IVS-04",
+        "STA-08"
+      ],
+      "auto_fixable": false,
+      "category": "supply-chain",
+      "cve_references": [
+        "CVE-2026-136641"
+      ],
+      "description": "Pydantic AI Harness (`pydantic-ai-harness`) gives an agent a Chromium browser through its `PlaywrightBrowser` capability, with an egress policy (`allowed_domains`, `blocked_domains` and a private-address block) applied to the requests and the WebSockets a page opens. WebRTC and WebTransport connections, WebSockets opened with `WebSocketStream`, and the requests Chromium itself sends for FedCM never pass through it, so script on a page the agent opens sends STUN and TURN, WebTransport and WebSocketStream traffic, and FedCM fetches that carry the identity provider's cookies, to hosts and ports the policy refuses, and reads what a WebSocketStream server answers, a private address included (CVE-2026-136641, CVSS 3.1 3.7, CWE-918, GHSA-mj96-6529-3cpf). Read in the wheels: 0.23.0 has no `playwright` capability; 0.24.0 and 0.73.0 send page requests through a route guard and WebSockets through a guard of their own, and leave those APIs alone; 0.74.0 deletes `RTCPeerConnection`, `webkitRTCPeerConnection`, `WebTransport`, `WebSocketStream`, `IdentityCredential` and `IdentityProvider` from every page and frame and launches Chromium with FedCm and WebSocketStream turned off.",
+      "incident_references": [],
+      "limitations": "Reports `pydantic-ai-harness` from 0.24.0 below 0.74.0 where a version is stated: a requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry at the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or claude_desktop_config.json, reporting a range that admits an affected version. `latest` was 0.78.0 on 2026-12-04, so a reference that states no version is not reported. It reads the version, not whether the project uses `PlaywrightBrowser` or installs the `playwright` extra, so a project that never opens a browser is reported too, and it says nothing of the paths the vendor leaves open in 0.74.0. The same releases fire AAK-PYDANTICAI-HARNESS-CVE-2026-136638-001, a different flaw, and those below 0.70.0 AAK-PYDANTICAI-HARNESS-CVE-2026-133161-001. The CNA scored the record 6.8 when it was published and 3.7 from 2026-11-26, so the rule is LOW; after `aak update` AAK-KNOWN-VULN-001, whose lowest level is MEDIUM, reports the same line, since it stands down only for a finding at its own level or above. The name is not on npm. A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
+      "owasp_agentic_references": [
+        "ASI02",
+        "ASI04"
+      ],
+      "owasp_ast_references": [],
+      "owasp_mcp_references": [],
+      "remediation": "Upgrade `pydantic-ai-harness` to 0.74.0 or later and pin it. The vendor names paths 0.74.0 leaves open, WebTransport from workers among them, so also run the browser behind a network egress filter that covers UDP, or do not open untrusted URLs with `PlaywrightBrowser`.",
+      "rule_id": "AAK-PYDANTICAI-HARNESS-CVE-2026-136641-001",
+      "sarif_name": "PydanticAiHarnessBrowserEgressUnguardedProtocols",
+      "severity": "low",
+      "title": "Pydantic AI Harness 0.24.0 to 0.73.0: PlaywrightBrowser's egress policy does not cover WebRTC, WebTransport, WebSocketStream or FedCM"
     },
     {
       "adversa_references": [

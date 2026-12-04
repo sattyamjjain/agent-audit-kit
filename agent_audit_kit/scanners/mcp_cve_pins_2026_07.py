@@ -554,6 +554,19 @@ available) before shipping:
   - n8n                            2.50.0 <= v < 2.50.6  (CVE-2026-142024; the Agents chat
     approval handler resumed a run for any chat user. The record's six releases, no fix
     named, a stated version required. Not an MCP surface)
+  - litellm                        1.74.3 <= v < 1.104.0  (CVE-2026-136535, ZDI-26-1031; a
+    proxy admin's stdio MCP server config runs host commands past the allowlist. No fix:
+    the floor is the vendor's mitigation, stdio off unless LITELLM_ENABLE_MCP_STDIO=true.
+    PyPI only, a stated version required)
+  - pydantic-ai-harness            0.24.0 <= v < 0.74.0  (CVE-2026-136641; PlaywrightBrowser's
+    egress policy left WebRTC, WebTransport, WebSocketStream and FedCM unguarded. LOW, its
+    own rule beside the CVE-2026-136638 row, a stated version required. Not an MCP surface)
+  - bagel-mcp                      <  2.5.5   (CVE-2026-138028; the rsync task let `-e` and
+    `--rsync-path` through. Its own rule beside the CVE-2026-138027 row. PyPI only, a stated
+    version required)
+  - @sylphx/pdf-reader-mcp         2.4.1 <= v < 3.0.15, 3.0.16 and 3.1.2-3.1.4
+    (CVE-2026-138030; the URL loader checked a host's addresses and fetched it unpinned.
+    The record's releases. LOW, a stated version required)
 
 CVEs without a pinnable PyPI/npm artifact (aerostack-mcp SSRF, MaxKB stdio
 command-injection, mastergo-magic-mcp path-traversal/SSRF with no vendor fix,
@@ -3213,6 +3226,68 @@ _PINS: tuple[_Pin, ...] = (
     _Pin("AAK-N8N-CVE-2026-142024-001", "n8n", ("n8n",), (2, 50, 6), introduced=(2, 50, 0),
          fix_label="no release the record names: VulDB lists 2.50.0 to 2.50.5, and 2.50.6 "
                    "has the same handler",
+         requires_version=True, ecosystem="js"),
+    # --- 2026-12-04 ---
+    # LiteLLM: a proxy admin's stdio MCP server config is a host command the proxy runs, and
+    # the command allowlist (`npx`, `uvx`, `python`, `python3`, `node`, `docker`, `deno`) still
+    # takes any arguments, so `python -c` runs what the admin writes (CVE-2026-136535, HIGH,
+    # ZDI-26-1031, a 0-day: LiteLLM disputes it and ships no patch). ZDI's record names 1.88.0.
+    # Its advisory gives the vendor's mitigation: from 1.104.0 stdio servers stay off unless
+    # LITELLM_ENABLE_MCP_STDIO=true is set in the environment. Read in the wheels: 1.74.2 has
+    # no stdio transport and 1.74.3 adds it; 1.83.6 and 1.88.0 have the allowlist, whose own
+    # comment names `python -c`; 1.102.4, 1.103.2 and 1.103.11 have no gate; 1.104.0 adds
+    # stdio_gate.py, and 1.112.1 keeps it (moved to litellm/proxy/mcp_server). The patch
+    # lines cut after 1.104.0 (1.103.3 to 1.103.11 and the rest) sort below the floor and
+    # are reported. The older litellm rows stand, and so does the 1.83.7 pin in supply_chain
+    # (CVE-2026-30623), which 1.88.0 passes. `latest` is 1.112.1.
+    _Pin("AAK-MCP-LITELLM-CVE-2026-136535-001", "litellm", ("litellm",), (1, 104, 0),
+         introduced=(1, 74, 3),
+         fix_label="no fixed release named: from 1.104.0 stdio MCP servers stay off unless "
+                   "LITELLM_ENABLE_MCP_STDIO=true is set, the vendor's mitigation as "
+                   "ZDI-26-1031 gives it",
+         requires_version=True, ecosystem="py"),
+    # --- 2026-12-04 batch (#1287, #1295 to #1299) ---
+    # Pydantic AI Harness: PlaywrightBrowser's egress policy guards HTTP requests and page
+    # WebSockets, not WebRTC, WebTransport, WebSocketStream or the browser's own FedCM
+    # requests, so a page the agent opens sends those to hosts the policy refuses
+    # (CVE-2026-136641, LOW, GHSA-mj96-6529-3cpf). Read in the wheels: 0.23.0 has no
+    # `playwright` capability; 0.24.0 and 0.73.0 route requests and WebSockets through the
+    # policy and leave the four APIs alone; 0.74.0 deletes them from every page and frame
+    # and launches Chromium with FedCm and WebSocketStream off. The same component, range
+    # and fix as the CVE-2026-136638 row, but another flaw at another severity, so its own
+    # rule. `latest` is 0.78.0. Not on npm. Not an MCP surface.
+    _Pin("AAK-PYDANTICAI-HARNESS-CVE-2026-136641-001", "pydantic-ai-harness",
+         ("pydantic-ai-harness",), (0, 74, 0), introduced=(0, 24, 0),
+         fix_label="0.74.0 (affected from 0.24.0)",
+         requires_version=True, ecosystem="py"),
+    # Bagel: the pipeline's rsync task refused only option strings containing `--quiet` or
+    # `--log-format`, so a pipeline config passed to the `run_pipeline` tool could carry
+    # `-e`/`--rsh` or `--rsync-path` and run a command as the server (CVE-2026-138028, HIGH,
+    # GHSA-gx2g-3pch-43q5, which also covers the CVE-2026-138027 SQL flaw). Read in the
+    # wheels: 2.5.1, the first PyPI release, and 2.5.4 have that denylist; 2.5.5 takes options
+    # from an allowlist and refuses a source starting with `-`. A different flaw from the
+    # CVE-2026-138027 row, with the same fix, so its own rule. `latest` is 2.5.6. Not on npm.
+    _Pin("AAK-MCP-BAGEL-CVE-2026-138028-001", "bagel-mcp", ("bagel-mcp",), (2, 5, 5),
+         fix_label="2.5.5", requires_version=True, ecosystem="py"),
+    # PDF Reader MCP: the TypeScript URL loader resolves a host and checks its addresses
+    # (`validateUrlHop`), then calls `fetch` with the name, which resolves again, so a DNS
+    # answer that changes between the two reaches internal and metadata addresses
+    # (CVE-2026-138030, LOW). Which releases run that loader depends on the package's entry
+    # point, read in each tarball: 2.4.0 has no address check (GHSA-34gp-w56h-r2mv's
+    # range); 2.4.1 to 3.0.14 run `dist/index.js`, the loader; 3.0.15 runs only the Rust
+    # server; 3.0.16 runs `dist/index.js` again; 3.0.17 and 3.0.18 run the Rust server, whose
+    # default full-parity mode sends read_pdf to the same TypeScript `fetchUrlBody`
+    # (`legacy-engine-runtime.js`), read in the launcher and the binary's strings, not run;
+    # 3.1.0 and 3.1.1 ship no TypeScript; 3.1.2 to 3.1.4 run `dist/index.js`; 3.2.0 starts
+    # the native binary from its platform package. The row takes the record's releases,
+    # 2.4.1 to 3.0.14, 3.0.16 and 3.1.2 to 3.1.4, so 3.0.17 and 3.0.18 are not reported; the
+    # limitation says why. `latest` (8.5.19) is an alias of @sylphx/anymd, so a stated
+    # version is required.
+    _Pin("AAK-MCP-PDFREADER-CVE-2026-138030-001", "@sylphx/pdf-reader-mcp",
+         ("@sylphx/pdf-reader-mcp",), (3, 0, 15), introduced=(2, 4, 1),
+         also=(((3, 0, 16), (3, 0, 17)), ((3, 1, 2), (3, 2, 0))),
+         fix_label="3.0.15, 3.1.0 or 3.2.0 (the record lists 2.4.1 to 3.0.14, 3.0.16 and "
+                   "3.1.2 to 3.1.4)",
          requires_version=True, ecosystem="js"),
 )
 
