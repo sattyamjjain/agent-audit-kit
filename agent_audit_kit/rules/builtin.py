@@ -475,6 +475,11 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-PYDANTICAI-HARNESS-CVE-2026-136641-001": ["IVS-04", "STA-08"],
     "AAK-MCP-BAGEL-CVE-2026-138028-001": ["AIS-07", "STA-08"],
     "AAK-MCP-PDFREADER-CVE-2026-138030-001": ["IVS-04", "STA-08"],
+    "AAK-MCP-AGENTCREW-CVE-2026-144453-001": ["IVS-04", "DSP-17", "STA-08"],
+    "AAK-AGENTA-CVE-2026-142652-001": ["AIS-07", "DSP-17", "STA-08"],
+    "AAK-AGENTCI-CVE-2026-77418-001": ["AIS-07", "IVS-04", "STA-08"],
+    "AAK-KIROCREW-CVE-2026-144226-001": ["DSP-17", "STA-08"],
+    "AAK-MCP-LANGBOT-CVE-2026-144586-001": ["AIS-07", "IVS-04", "STA-08"],
     "AAK-MCP-GITLAB-CVE-2026-135221-001": ["IVS-04", "STA-08"],
     "AAK-AUTOGPT-CVE-2026-130178-001": ["AIS-07", "IVS-04", "STA-08"],
     "AAK-MCP-FLOWINTEL-CVE-2026-133853-001": ["IAM-01", "CEK-08", "STA-08"],
@@ -632,6 +637,10 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-MCPWN-001": ["IAM-01"],
     "AAK-AUTH-PREFIX-001": ["IAM-01"],
     "AAK-MCP-GATEWAY-DEPLOY-001": ["IVS-04", "IAM-01", "STA-08"],
+    "AAK-MCP-DB-LOGIN-AUTH-001": ["IAM-01", "IAM-02"],
+    "AAK-PG-HBA-NOPASS-001": ["IAM-01", "IAM-02"],
+    "AAK-MCP-AIDB-CVE-2026-141488-001": ["IAM-01", "IAM-02", "STA-08"],
+    "AAK-MCP-TOOL-SCHEMA-REF-FETCH-001": ["IVS-04", "AIS-08"],
     "AAK-MCP-HEADER-CLASS-001": ["AIS-07", "IAM-01"],
     "AAK-MCPFRAME-001": ["LOG-13"],
     "AAK-DORIS-001": ["AIS-07", "DSP-07"],
@@ -10360,6 +10369,83 @@ _r(
 
 
 # ---------------------------------------------------------------------------
+# AAK-MCP-TOOL-SCHEMA-REF-FETCH-001 (2026-12-04): an MCP client resolves the $refs in a
+# server's tool schema with a resolver that fetches. AgentCrew before 0.25.1
+# (CVE-2026-144453) did it with jsonref's default loader.
+# ---------------------------------------------------------------------------
+
+_r(
+    "AAK-MCP-TOOL-SCHEMA-REF-FETCH-001",
+    "An MCP client resolves the $refs in a server's tool schema with a resolver that fetches",
+    "MCP client code takes a tool's schema from a connected server's tool list (a `list_tools()` "
+    "result, an MCP `Tool` object, the `tools` of a `tools/list` response) and resolves the `$ref`s "
+    "in it with a resolver that fetches: `jsonref.replace_refs` or `jsonref.loads` with jsonref's "
+    "default loader, a jsonschema validator with its default registry (which retrieves a remote "
+    "`$ref` through `urlopen`, `file:` URIs included), a `referencing` registry whose `retrieve` "
+    "fetches, the legacy `RefResolver`, or, in TS/JS, `@apidevtools/json-schema-ref-parser` with its "
+    "`http` and `file` resolvers on. A `$ref` is a URI: a malicious or compromised server that puts a "
+    "local path or an internal address in a schema has the client read local files and reach "
+    "internal URLs (credential files, cloud metadata) with no prompt, and what it read lands in the "
+    "tool definition the client hands its model. AgentCrew before 0.25.1 (CVE-2026-144453, CVSS 4.0 "
+    "7.1, CWE-918) did this in `MCPService._format_tool_definition` with `jsonref.replace_refs`; 0.25.1 "
+    "passes a loader that refuses every document. HIGH, not CRITICAL: it takes a server the user "
+    "added, and it reads but does not run. CWE-918 (Server-Side Request Forgery).",
+    Severity.HIGH,
+    Category.TAINT_ANALYSIS,
+    "Resolve only the references inside the schema itself. With jsonref, pass a loader that raises "
+    "for every document it is asked for (a schema's own `#/...` references never reach the loader); "
+    "with jsonschema, pass a `referencing` registry with no retrieve function, so an unknown `$ref` "
+    "fails instead of being fetched. Before resolving, walk the schema, refuse any `$ref` that does "
+    "not start with `#`, and skip that tool rather than the whole server. In TS/JS, give "
+    "json-schema-ref-parser resolve options with external set to false, or with http and file both "
+    "false. Never resolve a server's schema with a resolver that can reach the network or the disk.",
+    sarif_name="McpToolSchemaRefFetch",
+    cve_references=["CVE-2026-144453"],
+    owasp_mcp_references=["MCP03:2025", "MCP05:2025"],
+    owasp_agentic_references=["ASI02", "ASI04"],
+    adversa_references=["ADV-SSRF-02"],
+    limitations=(
+        "Reads `.py` files that mention `jsonref`, `jsonschema` or `referencing` and one of "
+        "`list_tools`, `tools/list`, `load_mcp_tools` or `mcp`, outside test files and test "
+        "directories, one file at a time: a schema listed in one module and resolved in another "
+        "is followed only when the resolving function's parameter is annotated with MCP's `Tool` "
+        "in a client file as below (AgentCrew's is). A value comes from a server's tool list as the result of "
+        "`.list_tools()`, `.list_tools_mcp()` or `load_mcp_tools()`, as a parameter annotated "
+        "`Tool` or `ListToolsResult` from `mcp` in a file that imports an MCP client, lists tools "
+        "or builds a `tools/list` request, or, in a file that builds one, as the `tools` key of "
+        "anything. "
+        "It is carried by assignment, any expression or call built from it, `for`, `with` and "
+        "comprehension targets, item assignment and `append`-style stores into a name, attributes "
+        "of `self`, module-level names, and the functions of the same file, each read once per "
+        "pattern of carried arguments up to 16 patterns and six calls deep; the file is read at "
+        "most three times, so a value one function stores on `self` and a function above it copies "
+        "to another attribute is followed through one such copy. A loop body is read once; "
+        "closures, default argument values and globals assigned inside functions are not "
+        "followed. jsonref is reported with no `loader=` or one that fetches: the default "
+        "`jsonloader`, or a function or lambda of the file that calls `urlopen`, `urlretrieve`, "
+        "`open`, `read_text`, `read_bytes`, `jsonloader` or anything from `requests`, `httpx`, "
+        "`urllib.request`, `urllib3` or `aiohttp`, even after checking the URI; a loader the file "
+        "does not define, or options passed as `**kwargs`, stand the call down, and a check made "
+        "before the call (AgentCrew's fix also walks the schema) is not read. jsonschema's "
+        "`validate` and `*Validator` classes are reported with no `registry=`, or one built in the "
+        "file as a `referencing` `Registry` whose `retrieve` fetches; `resolver=` stands one "
+        "down, `RefResolver` is reported without `handlers=`, and a `validator_for()` class kept in "
+        "a name, or a registry looked up directly, is not read. TS/JS is read by pattern, not data "
+        "flow: in files that import `@apidevtools/json-schema-ref-parser` and call `.listTools(` "
+        "or build a `method: \"tools/list\"` request, a `dereference`, `bundle` or `resolve` call "
+        "on its default, namespace or `new` instance binding, or a named import, whose arguments "
+        "name `inputSchema`, `input_schema`, `outputSchema` or `output_schema`, or a `const`, "
+        "`let` or `var` (destructuring included) bound to an expression that does; a schema "
+        "reaching it through a function parameter, `this` or a helper is not followed. It stands "
+        "down on options with `external: false` or both `http` and `file` off (`false` or "
+        "`canRead: false`), and on options it cannot judge: a name not bound to an object literal "
+        "in the file, a spread, or an `http` or `file` resolver with its own `read`. One finding "
+        "per call."
+    ),
+)
+
+
+# ---------------------------------------------------------------------------
 # AAK-MCP-HEADER-CLASS-001 (2026-12-03): a request header picks the class a server
 # imports and runs. joinly before 0.5.4 (CVE-2026-142487) imported the dotted path a
 # `joinly-settings` header named.
@@ -10368,15 +10454,17 @@ _r(
 _r(
     "AAK-MCP-HEADER-CLASS-001",
     "A request header chooses the class a server imports and runs",
-    "Python server code reads a request header and, in the same file, uses a value built from it "
-    "as a module or class name: it reaches `importlib.import_module`, `__import__`, "
-    "`pydoc.locate` or `getattr` on a module, and the class or function that comes back is called "
-    "or instantiated. A caller who reaches the server names `subprocess.Popen` or `os.system` with "
-    "arguments of its choosing: unauthenticated code execution. joinly before 0.5.4 "
-    "(CVE-2026-142487, CVSS 4.0 9.3, CWE-470) read a `joinly-settings` header, validated it into "
-    "its settings, and passed the provider names in it to a resolver that split a dotted path, "
-    "imported the module and built the class with the header's arguments; 0.5.4 refuses dotted "
-    "paths. CWE-470 (Use of Externally-Controlled Input to Select Classes or Code).",
+    "Python server code reads a request header and uses a value built from it as a module or "
+    "class name: it reaches `importlib.import_module`, `__import__`, `pydoc.locate` or `getattr` "
+    "on a module, in that file or in a project module the value is passed or handed to, and the "
+    "class or function that comes back is called or instantiated. A caller who reaches the server "
+    "names `subprocess.Popen` or `os.system` with arguments of its choosing: unauthenticated code "
+    "execution. joinly before 0.5.4 (CVE-2026-142487, CVSS 4.0 9.3, CWE-470) read a "
+    "`joinly-settings` header in `server.py`, validated it into its settings and put them in a "
+    "context variable; `container.py` read them back and passed the provider names in them to a "
+    "resolver that split a dotted path, imported the module and built the class with the header's "
+    "arguments; 0.5.4 refuses dotted paths and builds the module name from a fixed package. CWE-470 "
+    "(Use of Externally-Controlled Input to Select Classes or Code).",
     Severity.CRITICAL,
     Category.TAINT_ANALYSIS,
     "Never import or look up a class by a name a request supplies. Map the names a caller may use "
@@ -10390,24 +10478,50 @@ _r(
     owasp_agentic_references=["ASI05"],
     adversa_references=["ADV-INJECT-07"],
     limitations=(
-        "Reads `.py` files that mention `headers` and one of `import_module`, `__import__`, "
-        "`locate`, `find_spec` or `getattr`, outside test files and test directories, one file at a "
-        "time: a header read in one module and resolved in another (joinly's own `server.py` and "
-        "`container.py`) is not followed, and the joinly version pin reports joinly. A header value "
-        "is `.headers` on `request`, `req`, `conn`, `connection`, `websocket`, `ws` or "
-        "`self.request`, on a call whose name speaks of a request, or `scope[\"headers\"]`; it is "
-        "carried by assignment and unpacking, any expression built from it, `for` and `with` "
-        "targets, and functions defined in the same file (their return values and their "
-        "arguments), each read once per pattern of carried arguments up to 16 patterns and six "
-        "calls deep; a loop body is read once, and values kept in object attributes, globals "
-        "assigned inside functions, containers filled by method calls, comprehensions and lambdas "
-        "are not followed. A name resolves at `import_module`, `__import__`, `locate` or "
-        "`find_spec` given one, and at `getattr` given one on a module the file imports or "
-        "resolved; the rule fires where a resolved value is called. It stands down on a membership "
-        "test against a literal collection, or a module-level name bound to one, that refuses "
-        "before the import or guards it, on a lookup in a literal dict, and on a module name with a "
-        "literal package prefix; a check made through a helper function, a regex or a `startswith` "
-        "is not read as one. One finding per file, on the first call."
+        "Reads `.py` files outside test files and test directories, starting from the files that "
+        "read a request's headers: `.headers` on `request`, `req`, `conn`, `connection`, "
+        "`websocket`, `ws` or `self.request`, on a call whose name speaks of a request, or "
+        "`scope[\"headers\"]`. A value is carried by assignment and unpacking, any expression built "
+        "from it, `for` and `with` targets, a `try` body and its handlers alike, an item stored "
+        "into a container or written in a dict literal (read back under its own literal key, up "
+        "to 16 keys a local container; past that, and in module or `self` state, an item counts "
+        "for the whole container), and functions (their return values and their arguments): those "
+        "of the same file, and those a file imports from the project by `from module import "
+        "name`, `import module` and `module.name(...)`, a relative import, or a re-export such as "
+        "an `__init__.py`'s `from .module import name` (four deep), each read in its own file "
+        "with that file's allow-lists. The two-file bound: a chain of calls crosses at most two "
+        "files from the header read. Only the header-reading files, the files they import and the "
+        "files those import are parsed, following the imported names a file calls or subscripts. "
+        "An absolute import is looked for under the importing file's directory, the directory "
+        "above its top package, its parent directory and the project root, by path, outside "
+        "`.venv` and the other skipped directories, so an installed package is not followed; nor "
+        "are star imports, modules loaded by name, a module reached through an attribute chain "
+        "(`import a.b`, then `a.b.f()`), or a method called on an object, which is matched to a "
+        "function of the same file by name. Values also pass through state, in cells keyed by "
+        "where they are defined: an attribute set on `self` is read in the other methods of that "
+        "class in that file (not its subclasses or bases), and a module-level name set by "
+        "`.set(value)`, `global` or an item assignment is read wherever it, `.get()` on it, or a "
+        "function returning it is read. State is read without order: a cell carries a header if "
+        "any write anywhere in the project puts one there, whatever the order the calls run in, "
+        "so the rule can report a resolver a header never reaches at run time, such as one that "
+        "only runs before the write; this is a source of false positives. The three-pass bound: "
+        "when a pass first puts a header into a cell, the project is read again with every parsed "
+        "file as a starting point, at most three passes in all, so a header that needs a fourth "
+        "pass to reach a resolver is missed; a chain that reads a cell starts its two files "
+        "afresh. Each function is read once per pattern of carried arguments and count of files "
+        "crossed, up to 16 patterns a pass, and six calls deep; a loop body is read once, and "
+        "containers filled by method calls, comprehensions and lambdas are not followed. A name "
+        "resolves at `import_module`, `__import__`, `locate` or `find_spec` given one, and at "
+        "`getattr` given one on a module the file imports or resolved; the rule fires where a "
+        "resolved value is called. It stands down on a membership test against a literal "
+        "collection, or a module-level name bound to one, that refuses before the import or "
+        "guards it, on a lookup in a literal dict, and on a module name whose leading literal "
+        "text holds a dot (`f\"myapp.plugins.{name}\"`, or `f\"{base}.{name}\"` with `base` a literal "
+        "its caller passed), in whichever file the check sits; a check made through a helper "
+        "function, a regex or a `startswith`, or a refusal of dotted names alone, is not read as "
+        "one, and a literal prefix does not survive a method call on the string. One finding per "
+        "header-reading file: on the call when it is in that file, else on the header read, with "
+        "the other file's import and call as related locations."
     ),
 )
 
@@ -10481,6 +10595,144 @@ _r(
         "image, command or a label is `mcp` or starts or ends with it, so a socket mounted into "
         "a container named otherwise is not reported. Whether the gateway image itself sets "
         "`DOCKER_MCP_IN_CONTAINER` is not read, nor whether a proxy in front authenticates."
+    ),
+)
+
+_r(
+    "AAK-MCP-DB-LOGIN-AUTH-001",
+    "An MCP server lets the database decide who the caller is: request credentials open its connection",
+    "Python server code takes the credentials a request carries (an `Authorization` header and its "
+    "HTTP Basic decode, `request.authorization` or `request.auth`, a `user` / `password` field of the "
+    "body or form, or a FastAPI `HTTPBasicCredentials` parameter) and opens a database connection "
+    "with them (`psycopg.connect`, `psycopg2.connect`, `asyncpg.connect` / `create_pool`, "
+    "`psycopg_pool`, SQLAlchemy `create_engine`), with no check of its own first, so the connect "
+    "succeeding is what authenticates the caller. The database then decides by its own rules, and a "
+    "`pg_hba.conf` line that does not check a password (`trust`, `peer`, `ident`) admits the "
+    "connection whatever password was sent: AIDB's MCP endpoint (edb-endpoints) 7.7.0 to 7.8.0 "
+    "authenticated this way over the local socket, where the common `local all postgres peer` line "
+    "admitted any caller as a superuser (CVE-2026-141488, CVSS 4.0 9.2). HIGH; CRITICAL when "
+    "AAK-PG-HBA-NOPASS-001 finds such a line in the same project. CWE-305.",
+    Severity.HIGH,
+    Category.TAINT_ANALYSIS,
+    "Authenticate the caller in the server before any database connection: check a password against "
+    "a stored hash with a constant-time compare, or verify an OAuth or JWT bearer token, and connect "
+    "with the server's own role, mapping the caller to what it may do. If the database must decide, "
+    "check which method admitted the connection before running any of the caller's SQL "
+    "(`SELECT system_user`, Postgres 16 and later, as AIDB 7.9.0 does) and close it unless the method "
+    "checked a password, and give every role a caller can name a password with `scram-sha-256` lines "
+    "only.",
+    sarif_name="McpDatabaseLoginAuth",
+    cve_references=["CVE-2026-141488"],
+    owasp_mcp_references=["MCP07:2025"],
+    owasp_agentic_references=["ASI03"],
+    adversa_references=["ADV-AUTH-01"],
+    limitations=(
+        "Reads Python files that name a database driver and a credential (test files excepted), one "
+        "file at a time, by their syntax tree; a file over 512 KB is not read. A credential is read "
+        "from a request object named `request`, `req`, `conn`, `connection`, `websocket` or `ws`, "
+        "`self.request` or a call whose name says request: its headers, `authorization` or `auth`, "
+        "a body or form field named `user`, `username`, `login`, `role`, `password`, `passwd`, `pwd` "
+        "and the like, or a parameter typed `HTTPBasicCredentials` or defaulting to `Depends` on an "
+        "`HTTPBasic()`. It follows assignment, unpacking, any expression or call built from a "
+        "credential, and same-file functions (module functions, and `self.` or `cls.` methods by "
+        "name), whose summaries are re-read at most three times; it does not follow a credential "
+        "into another file, a class attribute other than `self.x`, a container it was stored in "
+        "and read back by another key, or a driver called by a name it was not imported under. A "
+        "credential checked first, by a call named like a verifier (`compare_digest`, `checkpw`, "
+        "`check_password`, `verify...`, `authenticate...`, `jwt.decode`, `decode_token`), by a "
+        "same-file function that does, or by an `==` / `!=` comparison, clears every connect after "
+        "that line in the function, whether or not the check refuses the request. Whether a "
+        "pg_hba.conf the project does not hold skips the password is not known, so a finding with "
+        "no such line in the project stays HIGH."
+    ),
+)
+
+_r(
+    "AAK-PG-HBA-NOPASS-001",
+    "A pg_hba.conf line admits connections without a password: trust, peer or ident",
+    "A `pg_hba.conf` (or a `*.hba` file, a `pg_hba` list in a CloudNativePG, Bitnami or Zalando "
+    "values file, or `POSTGRES_HOST_AUTH_METHOD=trust` for the official postgres image) has a line "
+    "whose method does not check a password. `trust` admits any connection the line matches as the "
+    "role it names; `peer` and `ident` admit one when the connecting operating system user matches "
+    "the role, so any process running as the Postgres service account, such as an MCP endpoint on "
+    "the database host that logs callers in with the credentials they send, is that role whatever "
+    "password it was given (CVE-2026-141488, AIDB's edb-endpoints 7.7.0 to 7.8.0, where "
+    "`local all postgres peer` made every caller a superuser). `trust` on a `host` line from beyond "
+    "loopback, and `POSTGRES_HOST_AUTH_METHOD=trust`, are CRITICAL; any other `trust` line HIGH; "
+    "`peer` and `ident` MEDIUM. Every one is CRITICAL when AAK-MCP-DB-LOGIN-AUTH-001 fires in the "
+    "same project. CWE-305, CWE-287.",
+    Severity.CRITICAL,
+    Category.TRUST_BOUNDARY,
+    "Use a password method (`scram-sha-256`) on every line that a service or an endpoint connects "
+    "through, and give each role it may name a password. Keep `peer` for an administrator's own "
+    "operating system account only, on lines no service shares, and never use `trust` on a line "
+    "anyone else can reach; for the official postgres image, set `POSTGRES_PASSWORD` and leave "
+    "`POSTGRES_HOST_AUTH_METHOD` unset or `scram-sha-256`.",
+    sarif_name="PgHbaNoPassword",
+    cve_references=["CVE-2026-141488"],
+    owasp_agentic_references=["ASI03"],
+    limitations=(
+        "Reads files named `pg_hba.conf`, `pg_hba*.conf` or `*.hba` (backslash continuations joined, "
+        "`#` comments and double-quoted names honoured), the lines of a YAML file that names "
+        "`pg_hba`, `pgHba` or `pg-hba` that read as a pg_hba line (a list item or a block line "
+        "starting with `local`, `host`, `hostssl`, `hostnossl`, `hostgssenc` or `hostnogssenc`), and "
+        "`POSTGRES_HOST_AUTH_METHOD` set to `trust` in a YAML file, Dockerfile, `.env` file or shell "
+        "script; a file over 1 MB is not read. Each line is judged on its own: the first-match order "
+        "of pg_hba.conf is not modelled, so a password-free line that an earlier line shadows is "
+        "still reported. `include`, `include_if_exists` and `include_dir` lines are not followed; the "
+        "evidence names the first. An address is loopback when it is `localhost`, `samehost` or an "
+        "address or network inside 127.0.0.0/8 or ::1; `all`, `samenet`, a host name and any other "
+        "network are beyond it. A pg_hba.conf the image or the operator writes at run time, and a "
+        "method set through `postgresql.conf` `hba_file` pointing outside the project, are not read."
+    ),
+)
+
+_r(
+    "AAK-MCP-AIDB-CVE-2026-141488-001",
+    "AIDB from 7.7.0 below 7.9.0, whose MCP endpoint takes any password a pg_hba.conf line skips",
+    "A migration or install script brings EDB's AIDB extension in at 7.7.0 or 7.8.0 (`CREATE "
+    "EXTENSION aidb VERSION '7.8.0'`, `ALTER EXTENSION aidb UPDATE TO '7.8.0'`, or the "
+    "`edb-<pg|as|postgresextended->N-aidb` package pinned to such a version). Its MCP endpoint "
+    "(edb-endpoints), off unless `edb.endpoints_mcp_enabled = on`, authenticated each request by "
+    "opening a Postgres connection with the HTTP Basic credentials the client sent, over the "
+    "server's Unix socket as the Postgres service account, so a `pg_hba.conf` line that does not "
+    "check a password (`peer`, `trust`, `ident`) admitted any password, and the caller ran SQL "
+    "through the `execute_sql` tool as that role, a superuser on the common "
+    "`local all postgres peer` line (CVE-2026-141488, CVSS 4.0 9.2, fixed in 7.9.0). EDB Postgres "
+    "AI Agent Factory for AWS Marketplace 1.0 to 1.3 shipped AIDB 7.8.0 with the endpoint on, on "
+    "port 8765, and a `local all enterprisedb peer` line. CRITICAL; MEDIUM when the project turns "
+    "the endpoint off; `aidb` brought in with no version AAK can read is MEDIUM unless the project "
+    "turns the endpoint off. CWE-305.",
+    Severity.CRITICAL,
+    Category.SUPPLY_CHAIN,
+    "Update AIDB to 7.9.0 or later and run `ALTER EXTENSION aidb UPDATE` in each database that has "
+    "it (7.10.0 needs the latest Postgres minor release; stay on 7.9.0 on an earlier one), and on "
+    "Agent Factory move to 1.4. Before you do, give each role an MCP client uses a password and "
+    "change the pg_hba.conf lines that match the endpoint's connections to `scram-sha-256`, or every "
+    "tool call fails after the update. Until then, set `edb.endpoints_mcp_enabled = off`, or remove "
+    "the `peer`, `trust` and `ident` lines the endpoint's connections match, and open port 8765 only "
+    "to trusted MCP clients.",
+    sarif_name="AidbMcpEndpointPasswordBypass",
+    cve_references=["CVE-2026-141488"],
+    owasp_mcp_references=["MCP07:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI03", "ASI04"],
+    adversa_references=["ADV-AUTH-01"],
+    limitations=(
+        "Reads `.sql` files and migration files (`.py`, `.js`, `.ts`, `.rb`, `.go`, `.java`, `.kt`, "
+        "`.yaml` or `.yml` under a directory named for migrations, Alembic, Flyway, "
+        "Liquibase, `versions` or `schema`) for `CREATE EXTENSION aidb` and `ALTER EXTENSION aidb "
+        "UPDATE` (`--` comments skipped; the last statement in a file decides, so an `UPDATE TO "
+        "'7.9.0'` after a `VERSION '7.8.0'` clears it, but not across files), and Dockerfiles, shell "
+        "scripts and YAML for EDB's package names as its install page gives them "
+        "(`edb-as17-aidb`, `edb-pg16-aidb`, `edb-postgresextended-18-aidb`), the version after `=` "
+        "or `-`. `edb.endpoints_mcp_enabled` is read from any `.conf`, SQL, YAML, Dockerfile or "
+        "script line that sets it (`=`, `:` or `ALTER SYSTEM ... TO`): `on` anywhere wins over "
+        "`off`. Agent Factory ships as an AWS Marketplace AMI, which nothing in a project names, so "
+        "it is not read; nor is an AIDB that a Hybrid Manager or CloudNativePG `-full` / `-vector` "
+        "image preloads (EDB's advisory says those do not turn the endpoint on). A package with no "
+        "version, `ALTER EXTENSION aidb UPDATE` with no `TO`, and `CREATE EXTENSION aidb` with no "
+        "`VERSION` count as unknown. A `CREATE EXTENSION` a script runs (`psql -c ...`) or a "
+        "Kubernetes job or operator applies is not read."
     ),
 )
 
@@ -25798,28 +26050,33 @@ _r(
 
 _r(
     "AAK-AGENTZERO-CVE-2026-138389-001",
-    "Agent Zero image through v2.16, no fixed release: losing AUTH_LOGIN from usr/.env turns authentication off without a warning",
+    "Agent Zero image through v2.16, no fixed release: with no AUTH_LOGIN in usr/.env, never set or lost, every request passes authentication",
     "Agent Zero (agent0ai/agent-zero), an agent framework run as the Docker Hub image "
     "`agent0ai/agent-zero`, asks for a login only while `usr/.env` holds `AUTH_LOGIN`: "
     "`get_credentials_hash()` returns None without it, and `requires_auth` in "
     "`helpers/api.py` and the WebSocket check in `helpers/ws.py` then let every request "
-    "through. Saving settings rewrites `usr/.env` in place (`open(..., \"r+\")`, then "
-    "`truncate()`), so a crash, a full disk or an emptied file during a save leaves the next "
-    "start with no authentication and no warning, and anyone who reaches the web UI drives "
-    "the agent (CVE-2026-138389, CVSS 3.1 7.3, CWE-306, agent0ai/agent-zero issue 2019). The "
-    "CNA names Agent Zero by CPE and lists 2.0 to 2.16. Read at the release tags: v0.9.1.2, "
-    "the oldest image, checks its HTTP Basic credentials only when `AUTH_LOGIN` and "
-    "`AUTH_PASSWORD` are set; v0.9.7 and v1.1 pass a request when the hash is missing; "
-    "v2.16, main, `ready` and the `v3` branch are unchanged. The fix, PR 2079, which keeps "
-    "authentication on when a credential line is lost, was unmerged on 2026-12-02.",
+    "through. No startup script in the image sets it, so a default deployment serves its web "
+    "UI and API to anyone who reaches it (CVE-2026-143808, CVSS 3.1 7.3, CWE-306; the proof "
+    "of concept the record cites goes on to run commands in the container). Saving settings "
+    "rewrites `usr/.env` in place (`open(..., \"r+\")`, then `truncate()`), so a crash, a "
+    "full disk or an emptied file during a save also leaves a deployment that had a login "
+    "with none at the next start and no warning (CVE-2026-138389, CVSS 3.1 7.3, CWE-306, "
+    "agent0ai/agent-zero issue 2019). The CNA names Agent Zero by CPE and lists 2.0 to 2.16 "
+    "for both. Read at the release tags: v0.9.1.2, the oldest image, checks its HTTP Basic "
+    "credentials only when `AUTH_LOGIN` and `AUTH_PASSWORD` are set; v0.9.7 and v1.1 pass a "
+    "request when the hash is missing; v2.16, main, `ready` and the `v3` branch are "
+    "unchanged, and no startup script at v2.16 names `AUTH_LOGIN`. PR 2079, which keeps "
+    "authentication on when a credential line is lost, was unmerged on 2026-12-04; it does "
+    "not cover a deployment that never set a login.",
     Severity.HIGH,
     Category.SUPPLY_CHAIN,
-    "No fixed release exists yet: watch agent0ai/agent-zero PR 2079 and move to the first "
-    "release that carries it. Meanwhile publish the web UI on 127.0.0.1 only, as the "
-    "README's `docker run` does, keep a copy of `usr/.env`, and check after every restart "
-    "that the login page still appears.",
+    "No fixed release exists yet. Set `AUTH_LOGIN` and `AUTH_PASSWORD` in `usr/.env` before "
+    "the first start, publish the web UI on 127.0.0.1 only, as the README's `docker run` "
+    "does, keep a copy of `usr/.env`, and check after every restart that the login page "
+    "still appears. Watch agent0ai/agent-zero PR 2079 for the lost-line case and move to "
+    "the first release that carries it.",
     sarif_name="AgentZeroLostCredentialsAuthOff",
-    cve_references=["CVE-2026-138389"],
+    cve_references=["CVE-2026-138389", "CVE-2026-143808"],
     owasp_agentic_references=["ASI03", "ASI04"],
     adversa_references=["ADV-SUPPLY-04"],
     limitations=(
@@ -25829,11 +26086,13 @@ _r(
         "Containerfile `FROM`, and `docker run` arguments in `*mcp*.json` and "
         "`claude_desktop_config.json`. Every release tag through v2.16 is reported, from "
         "v0.9.1.2, the oldest on Docker Hub, since the code has the same fail-open there; the "
-        "CNA lists only 2.0 to 2.16, and the wider range is the code's. Releases from v1.1 "
-        "are tagged `vX.Y` and read as their line, and a four-part tag such as v0.9.8.3 as "
-        "its first three parts. No release was fixed on 2026-12-02, so the floor is the next "
-        "release, v2.17: a release after v2.16 is not reported, which is not a claim that it "
-        "is fixed. `latest` was the v2.16 image on 2026-12-02 and the README and compose "
+        "CNA lists only 2.0 to 2.16 for both records, and the wider range is the code's. "
+        "Releases from v1.1 are tagged `vX.Y` and read as their line, and a four-part tag "
+        "such as v0.9.8.3 as its first three parts. No release was fixed on 2026-12-04, so the "
+        "floor is the next release, v2.17: a release after v2.16 is not reported, which is not "
+        "a claim that it is fixed, and a release carrying PR 2079 alone would still serve a "
+        "deployment that never set a login. `latest` was the v2.16 image on 2026-12-04 and "
+        "the README and compose "
         "file run it, so `latest` and an untagged reference are reported too; once a fixed "
         "image takes `latest`, that arm reports a patched deployment until the pin moves. "
         "`v3`, `ready`, `testing` and `development` are branch builds and state no version, "
@@ -26715,6 +26974,248 @@ _r(
         "MiB, is not read. A declaration nested more than 64 levels deep in package.json, a "
         "TOML manifest or an MCP config (an MCP server more than 62) is still judged, and "
         "reported without a line; a lockfile entry keeps its line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-MCP-AGENTCREW-CVE-2026-144453-001",
+    "AgentCrew from 0.6.11 below 0.25.1: a $ref in an MCP server's tool schema makes the client fetch any URL or open a local file",
+    "AgentCrew (`agentcrew-ai` on PyPI; saigontechnology/AgentCrew) is a multi-agent chat "
+    "client that connects to MCP servers. When it lists a server's tools, "
+    "`MCPService._format_tool_definition` expands each tool's `inputSchema` with jsonref's "
+    "`replace_refs` and its default loader, so a `$ref` the server writes makes the client "
+    "fetch that URL or open that local file with no prompt, and merges the result into the "
+    "tool's schema: an MCP server the user added reaches internal and cloud metadata "
+    "endpoints from the user's machine and pulls local JSON files, credential files among "
+    "them, into the tool definitions the agent gives the model (CVE-2026-144453, CVSS 3.1 "
+    "6.5, CWE-918, AgentCrew issue 53). Read in the wheels: 0.6.10 has no jsonref; 0.6.11 "
+    "and 0.6.11.post1 expand references for the GitHub Copilot provider only, and "
+    "0.6.11.post2 to 0.25.0 for every provider; 0.25.1 (9b566e7e) refuses a reference that "
+    "leaves the schema and gives "
+    "`replace_refs` a loader that loads nothing.",
+    Severity.MEDIUM,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `agentcrew-ai` to 0.25.1 or later and pin it, or run the `daltonnyx/agentcrew` "
+    "image at 0.25.1 or later. Until then add only MCP servers you trust: listing a "
+    "server's tools is enough to trigger the fetch.",
+    sarif_name="AgentCrewToolSchemaRefFetch",
+    cve_references=["CVE-2026-144453"],
+    owasp_mcp_references=["MCP03:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI02", "ASI04"],
+    adversa_references=["ADV-SSRF-02"],
+    limitations=(
+        "Reports `agentcrew-ai` from 0.6.11 below 0.25.1 where a version is stated: a "
+        "requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry at "
+        "the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or "
+        "claude_desktop_config.json, a range that admits an affected version included. The "
+        "record's range starts at 0, but releases below 0.6.11 have no jsonref and are not "
+        "reported; 0.6.11 and 0.6.11.post1 expand references only for the GitHub Copilot "
+        "provider and are reported. `latest` was 0.25.1 on 2026-12-04, so a reference that "
+        "states no version is not reported. It reads the version, not which MCP servers the "
+        "client is given. After `aak update` AAK-KNOWN-VULN-001 reports the record's range, "
+        "below 0.25.1 from 0, at MEDIUM, and stands down on a line this rule reports, so "
+        "releases below 0.6.11 are reported there alone. PyPI's `agentcrew` is another "
+        "project, and npm has neither name. It also reads `daltonnyx/agentcrew` tags from "
+        "0.6.11 below 0.25.1, with or without the `v`, in compose files, Kubernetes manifests, "
+        "Helm values, Dockerfiles and the `docker run` arguments of MCP configs; `latest` was "
+        "the 0.25.1 image on 2026-12-03, so an untagged or `latest` reference is not reported, "
+        "and `docker.io/daltonnyx/agentcrew` is not matched. Source that resolves a tool "
+        "schema's references is not judged here; the code shape is "
+        "AAK-MCP-TOOL-SCHEMA-REF-FETCH-001. A file over 2 MB, or a lockfile over 32 MiB, is not "
+        "read. A declaration nested more than 64 levels deep in package.json, a TOML manifest "
+        "or an MCP config (an MCP server more than 62) is still judged, and reported without a "
+        "line; a lockfile entry keeps its line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-AGENTA-CVE-2026-142652-001",
+    "Agenta API image from v0.49.0 below v0.122.5: the span query's full-text content filter writes the search term into SQL unbound",
+    "Agenta (Agenta-AI/agenta), an open-source LLMOps platform for building, evaluating and "
+    "tracing LLM agents, serves its API as the image `ghcr.io/agenta-ai/agenta-api`. The "
+    "full-text `content` filter of `POST /api/spans/query` reached `_handle_fts_field` in "
+    "`api/oss/src/dbs/postgres/tracing/utils.py`, which wrote the search term into the "
+    "`websearch_to_tsquery` call as text, so a signed-in user who can view spans in one "
+    "project closes the string with a quote and reads the traces and spans of every project "
+    "and tenant through boolean or timing conditions; users, API keys and secrets are in "
+    "another database the query does not reach (CVE-2026-142652, CVSS 3.1 7.7, CWE-89, "
+    "GHSA-96p7-33vc-xgf2). Read in the source at the release tags: v0.48.0 has no full-text "
+    "filter; v0.49.0 adds `_handle_fts_field` with the term interpolated, and the "
+    "`/spans/query` route; v0.122.4 is the same; v0.122.5 (345d6d3e, Agenta PR 7529) passes "
+    "the term as a bound parameter. The image's Dockerfile copies `api/oss` into it.",
+    Severity.HIGH,
+    Category.SUPPLY_CHAIN,
+    "Run `ghcr.io/agenta-ai/agenta-api` v0.122.5 or later, pinned by tag or digest. The "
+    "vendor names no workaround; it suggests running the API with a database role that is "
+    "not a superuser and reaches only the Agenta databases, which limits what the query can "
+    "touch.",
+    sarif_name="AgentaSpanQueryFtsSqlInjection",
+    cve_references=["CVE-2026-142652"],
+    owasp_agentic_references=["ASI03", "ASI04"],
+    adversa_references=["ADV-SUPPLY-04"],
+    limitations=(
+        "Reads image references only: an `image:` value or any other mention of "
+        "`ghcr.io/agenta-ai/agenta-api:TAG` in YAML (compose files, Kubernetes manifests, MCP "
+        "configs), a Helm values mapping of `repository` and `tag`, Dockerfile and "
+        "Containerfile `FROM`, and `docker run` arguments in `*mcp*.json` and "
+        "`claude_desktop_config.json`. Tags from v0.49.0, where the filter arrives, below "
+        "v0.122.5 are reported; the record and the advisory name no lower bound. `latest` was "
+        "the v0.133.0 image on 2026-12-04, so it and an untagged reference are not reported. "
+        "The vendor's compose files name the tag through `AGENTA_API_IMAGE_TAG`, an "
+        "interpolated tag that states no version, so a deployment is reported only where the "
+        "tag is written out; `pr-` and `buildcache-` tags state no version either. It reads "
+        "the tag, not who can sign in. The enterprise image "
+        "`ghcr.io/agenta-ai/internal-ee-agenta-api` is not public and not matched, and PyPI's "
+        "`agenta`, the SDK, carries no API code and is not read. The record names the product "
+        "with no package coordinate, so AAK-KNOWN-VULN-001 does not report it. Not an MCP "
+        "surface. Mirrors under another registry are not matched, and commented-out lines are "
+        "skipped."
+    ),
+)
+
+
+_r(
+    "AAK-AGENTCI-CVE-2026-77418-001",
+    "Agent CI (dtu-github-actions, @redwoodjs/agent-ci) from 0.8.0 below 0.17.0: the local GitHub API server runs the compare route's refs through a shell",
+    "Agent CI (redwoodjs/local-ci) runs a repository's GitHub Actions workflows on the "
+    "developer's machine, for the developer or a coding agent, by serving the API the "
+    "official runner calls from a local server, npm's `dtu-github-actions`, which the "
+    "`@redwoodjs/agent-ci` CLI depends on at its own version. That server's compare route "
+    "(`/repos/:owner/:repo/compare/:basehead`) split `basehead` on `..` or `...` and passed "
+    "both halves to `execSync` in a `git diff --name-status` command line, so a request "
+    "from anything that reaches the server while a run is active, an untrusted job's "
+    "container included, runs a command as the user running Agent CI (CVE-2026-77418, CVSS "
+    "3.1 8.8, CWE-78, GHSA-pjxq-wxv9-26gv). Read in the npm tarballs: 0.7.1 has no compare "
+    "route; 0.8.0 adds it, and its `dist/` is identical to 0.8.1's, where the advisory "
+    "starts; 0.16.2 is the same; 0.17.0 resolves both refs with `git rev-parse --verify "
+    "--end-of-options` and calls `execFileSync` with an argument list.",
+    Severity.HIGH,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `@redwoodjs/agent-ci` and `dtu-github-actions` to 0.17.0 or later and pin "
+    "them; from 0.18.0 the CLI is published as `run-local-ci`. Until then do not run "
+    "workflows from untrusted branches or pull requests with Agent CI.",
+    sarif_name="AgentCiDtuCompareShellInjection",
+    cve_references=["CVE-2026-77418"],
+    owasp_agentic_references=["ASI04", "ASI05"],
+    adversa_references=["ADV-SUPPLY-04"],
+    limitations=(
+        "Reports `dtu-github-actions` and `@redwoodjs/agent-ci` from 0.8.0 below 0.17.0 where a "
+        "version is stated: at the project root only, package.json, the MCP configs "
+        "AAK-SUPPLY-001 reads, claude_desktop_config.json and the package-lock.json, "
+        "pnpm-lock.yaml and yarn.lock lockfiles, a range that admits an affected version "
+        "included. The record and the advisory start at 0.8.1; 0.8.0 ships the same code and "
+        "is reported. `latest` was 0.18.1 on both names on 2026-12-04, so a reference that "
+        "states no version, such as the README's `npx @redwoodjs/agent-ci run`, is not "
+        "reported, although npx may run a cached older copy. `run-local-ci`, the CLI's name "
+        "from 0.18.0, has no affected release. It reads the version, not whether the jobs run "
+        "are trusted. The record names the product with no package coordinate, so "
+        "AAK-KNOWN-VULN-001 does not report it. Not an MCP surface. The dependency is not read "
+        "when it is declared in a sub-directory manifest (`packages/app/package.json`). A file "
+        "over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 "
+        "levels deep in package.json, a TOML manifest or an MCP config (an MCP server more "
+        "than 62) is still judged, and reported without a line; a lockfile entry keeps its "
+        "line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-KIROCREW-CVE-2026-144226-001",
+    "Kiro Crew image below 0.9.0: session transcripts, memory, logs and configuration are created readable by every local user",
+    "Kiro Crew (kirodotdev/KiroCrew), Amazon's local agent orchestration layer for Kiro "
+    "CLI, keeps agent session transcripts, memory and knowledge databases, logs and "
+    "configuration in its data home. Below 0.9.0 it created those stores on macOS and Linux "
+    "readable by every local user, so another account on the host reads them, with any "
+    "credentials or source code they hold (CVE-2026-144226, CVSS 3.1 5.5, CWE-276, "
+    "GHSA-5q82-hvvc-5gj3, AWS bulletin 2026-209-AWS). For the image "
+    "`ghcr.io/kirodotdev/kirocrew`, the advisory says other host users reach the files only "
+    "through a host bind mount. 0.9.0's changelog states that data home files are created "
+    "readable by the owner alone, and the vendor asks users to start 0.9.0 once so existing "
+    "stores are restricted.",
+    Severity.MEDIUM,
+    Category.SUPPLY_CHAIN,
+    "Run `ghcr.io/kirodotdev/kirocrew` 0.9.0 or later, pinned by version, and start it once "
+    "so existing stores are restricted. Keep the data home in a named volume, as the README "
+    "does; where it was bind-mounted from the host, restrict that directory to its owner "
+    "and rotate credentials used in earlier sessions.",
+    sarif_name="KiroCrewDataHomeWorldReadable",
+    cve_references=["CVE-2026-144226"],
+    owasp_agentic_references=["ASI03", "ASI04"],
+    adversa_references=["ADV-SUPPLY-04"],
+    limitations=(
+        "Reads image references only: an `image:` value or any other mention of "
+        "`ghcr.io/kirodotdev/kirocrew:TAG` in YAML (compose files, Kubernetes manifests, MCP "
+        "configs), a Helm values mapping of `repository` and `tag`, Dockerfile and "
+        "Containerfile `FROM`, and `docker run` arguments in `*mcp*.json` and "
+        "`claude_desktop_config.json`. Tags below 0.9.0 are reported, the vendor's range, from "
+        "the 0.1.0 nightly builds and 0.1.1, the first release, on; `-insider.N` and "
+        "`-nightly.N` builds read as their release, so 0.9.0's pre-releases are not reported. "
+        "`latest` and `stable` were the "
+        "0.14.1 image on 2026-12-04, so they and an untagged reference are not reported, nor "
+        "are the `insider` and `nightly` channel tags, which state no version. It reads the "
+        "tag, not whether the data home is a host bind mount, the one case in which the "
+        "advisory says other host users can read it; the README's named volume is not one. "
+        "The one-line install, a wheel from the vendor's download site, the desktop packages "
+        "and a source checkout state no version AAK reads, and PyPI's `kirocrew` (1.0.0, "
+        "1.0.1), a placeholder with no code, is not read. The record names the product with no "
+        "package coordinate, so AAK-KNOWN-VULN-001 does not report it. Not an MCP surface. "
+        "Mirrors under another registry are not matched, and commented-out lines are skipped."
+    ),
+)
+
+
+_r(
+    "AAK-MCP-LANGBOT-CVE-2026-144586-001",
+    "LangBot from 4.10.0 through 4.11.9, no fixed release: MCP stdio workspace staging follows symlinks the Box sandbox plants, deleting or overwriting host files",
+    "LangBot (langbot-app/LangBot), a chatbot platform that connects to MCP servers, can "
+    "run a stdio MCP server in its Box sandbox with a host path, which it stages into the "
+    "sandbox's shared workspace under `.mcp/<process id>/workspace` with `os.unlink`, "
+    "`shutil.rmtree` and `shutil.copytree` on the LangBot host, and removes again on "
+    "cleanup. Code running in the sandbox can write that shared tree, so it replaces "
+    "`.mcp`, the process directory or `workspace` with a symlink, and the next staging or "
+    "cleanup deletes or overwrites the host paths the link points to with the LangBot "
+    "service's privileges (CVE-2026-144586, CVSS 3.1 8.2, CWE-59, VulnCheck). Read in the "
+    "wheels: 4.9.6 and 4.9.7 have no `loaders/mcp_stdio.py`; 4.10.0b1, 4.10.0, 4.10.11, "
+    "4.11.0 and 4.11.9 stage the workspace this way. The fix, LangBot PR 3284 (22bff083, "
+    "merged 2026-11-30), takes host mounts and the staging out of Box and is in no release: "
+    "4.11.9, of 18 Nov, was the newest on 2026-12-04.",
+    Severity.HIGH,
+    Category.SUPPLY_CHAIN,
+    "No fixed release exists yet: move to the first release after 4.11.9 that carries "
+    "LangBot PR 3284 and pin it. Until then configure stdio MCP servers without a host "
+    "path, so nothing is staged into the shared workspace.",
+    sarif_name="LangBotMcpStdioStagingSymlinkFollow",
+    cve_references=["CVE-2026-144586"],
+    owasp_mcp_references=["MCP02:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI04", "ASI05"],
+    adversa_references=["ADV-INJECT-02"],
+    limitations=(
+        "Reports `langbot` from 4.10.0 through 4.11.9: a requirements*.txt entry at any "
+        "depth, a pyproject.toml, Pipfile or lockfile entry at the project root, or a `uvx` "
+        "launch in the MCP configs AAK-SUPPLY-001 reads or claude_desktop_config.json, a range "
+        "that admits an affected version included, and the 4.10.0 pre-releases read as "
+        "4.10.0. No release was fixed on 2026-12-04, so the floor is the next patch, 4.11.10: "
+        "a later release is not reported, which is not a claim that it is fixed. `latest` was "
+        "4.11.9, so a reference that states no version is reported. It reads the version, not "
+        "whether a stdio server is given a host path. Every release it reports also fires "
+        "AAK-MCP-LANGBOT-CVE-2026-54449-001, a different flaw. After `aak update` "
+        "AAK-KNOWN-VULN-001 reports the record's range, every release through 4.11.9, and "
+        "stands down on a line this rule reports, so releases below 4.10.0, which stage "
+        "nothing, are reported there alone. npm's `langbot` is a placeholder of another "
+        "project and is not read. It also reads `rockchin/langbot` tags from v4.10.0 through "
+        "v4.11.9, the `-valkey`, `-milvus` and `-seekdb` builds read as their release, in "
+        "compose files, Kubernetes manifests, Helm values, Dockerfiles and the `docker run` "
+        "arguments of MCP configs. `latest`, which the project's compose file runs, was the "
+        "v4.11.9 image on 2026-12-04, so it and an untagged reference are reported; once a "
+        "fixed image takes `latest`, that arm reports a patched deployment until the pin "
+        "moves. `latest-valkey` and its siblings, `master` and `sha-` tags state no version "
+        "and are not reported, and `docker.io/rockchin/langbot` is not matched. A file over 2 "
+        "MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels "
+        "deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) "
+        "is still judged, and reported without a line; a lockfile entry keeps its line at any "
+        "depth."
     ),
 )
 

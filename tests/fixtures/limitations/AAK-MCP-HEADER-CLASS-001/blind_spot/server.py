@@ -1,7 +1,7 @@
-"""The header is read here and resolved in loader.py: one file at a time, so not followed."""
+"""The same server, with loader.py's names taken by a star import, which is not followed."""
 
-from loader import load
+from loader import *  # noqa: F403
 
 
 async def run_plugin(request):
-    return load(request.headers["x-plugin"])()
+    return load(request.headers["x-plugin"])()  # noqa: F405

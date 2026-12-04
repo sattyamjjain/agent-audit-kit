@@ -107,6 +107,12 @@ Plugged.in, a web app that manages MCP servers, ships on Docker Hub as
 other projects. joinly, an MCP server that sends a bot into video meetings, ships as
 `ghcr.io/joinly-ai/joinly`, tagged `vX.Y.Z` by release with `-cuda` and `-lite` builds;
 PyPI's `joinly` is another project, and `joinly-client` is joinly's client.
+Agenta, an LLMOps platform for agents, serves its API as `ghcr.io/agenta-ai/agenta-api`,
+tagged `vX.Y.Z` by release; PyPI's `agenta` is its SDK, which carries no API code. Kiro
+Crew, Amazon's agent orchestration layer for Kiro CLI, ships as wheels from its own
+download site, desktop packages and `ghcr.io/kirodotdev/kirocrew`, tagged `X.Y.Z`; PyPI's
+`kirocrew` is a placeholder with no code. AgentCrew (PyPI) and LangBot (PyPI) have rows
+here as well, for `daltonnyx/agentcrew` and `rockchin/langbot`.
 NetLicensing MCP is on PyPI
 too, and like obsidian-tc it has rows in both
 readers, here for `ghcr.io/labs64/netlicensing-mcp` and `labs64/netlicensing-mcp`.
@@ -1268,11 +1274,16 @@ _PINS: tuple[_ImagePin, ...] = (
     # the v2.16 digest on 2026-12-02. The record lists two-part versions, which the advisory
     # feed's version order does not read, so `aak update` builds no entry a launch row could
     # match. Not an MCP surface.
+    # CVE-2026-143808 (2026-12-04, VulDB, HIGH, 2.0 to 2.16) is the same fail-open reached
+    # the default way: no startup script sets AUTH_LOGIN, so `requires_auth` lets every
+    # request through from the first start. Same code, releases and band, so it joins this
+    # row. PR 2079 covers a lost line only, not a login never set.
     _ImagePin(
         "AAK-AGENTZERO-CVE-2026-138389-001", "Agent Zero", "agent0ai/agent-zero",
         (2, 17, 0), "up to and including v2.16",
-        "No fixed release yet: agent0ai/agent-zero PR 2079 is unmerged.",
-        ("CVE-2026-138389",), floating_affected=True,
+        "No fixed release yet: agent0ai/agent-zero PR 2079 is unmerged, and it covers a lost "
+        "credential line, not a login never set.",
+        ("CVE-2026-138389", "CVE-2026-143808"), floating_affected=True,
     ),
     # --- 2026-12-03 ---
     # joinly: CVE-2026-142487, the MCP server reads a `joinly-settings` request header, a JSON
@@ -1326,6 +1337,53 @@ _PINS: tuple[_ImagePin, ...] = (
         "AAK-AUTOGPT-CVE-2026-133449-001", "AutoGPT Platform", "significantgravitas/autogpt",
         (0, 11, 1), "from 0.7.1 below 0.11.1", "Fixed in v0.11.1 (platform v0.11.0).",
         ("CVE-2026-133449",), introduced=(0, 7, 1),
+    ),
+    # --- 2026-12-04 (c) ---
+    # Agenta: CVE-2026-142652 (HIGH, GHSA-96p7-33vc-xgf2), the span query's full-text
+    # `content` filter wrote the search term into the `websearch_to_tsquery` call as text
+    # (`_handle_fts_field` in api/oss/src/dbs/postgres/tracing/utils.py), so a user who can
+    # view spans in one project reads every tenant's traces. Read at the git tags: v0.48.0 has
+    # no full-text filter; v0.49.0 adds it with `/spans/query`; v0.122.4 still interpolates;
+    # v0.122.5 (345d6d3e) binds the term. The API ships as this image, tagged `vX.Y.Z`, whose
+    # Dockerfile copies api/oss; PyPI's `agenta` is the SDK and carries no API code, and
+    # `ghcr.io/agenta-ai/internal-ee-agenta-api` is not public. `latest` was the v0.133.0
+    # digest on 2026-12-04. Not an MCP surface.
+    _ImagePin(
+        "AAK-AGENTA-CVE-2026-142652-001", "Agenta API", "ghcr.io/agenta-ai/agenta-api",
+        (0, 122, 5), "from v0.49.0 below v0.122.5", "Fixed in v0.122.5.",
+        ("CVE-2026-142652",), introduced=(0, 49, 0),
+    ),
+    # Kiro Crew: CVE-2026-144226 (MEDIUM, GHSA-5q82-hvvc-5gj3), below 0.9.0 the data home's
+    # session transcripts, memory and knowledge databases, logs and configuration were created
+    # readable by every local user on macOS and Linux; the advisory says the image's files are
+    # reachable by other host users only through a host bind mount. 0.9.0's changelog: data
+    # home files are created readable by the owner alone. GHCR holds 0.1.1 to 0.14.1, tagged
+    # without a `v`, with `-insider.N` and `-nightly.N` builds that read as their release;
+    # `latest` and `stable` were the 0.14.1 digest on 2026-12-04. The wheel and desktop
+    # installs state no version AAK reads, and PyPI's `kirocrew` (1.0.0, 1.0.1) is a
+    # placeholder with no code. The range is the vendor's. Not an MCP surface.
+    _ImagePin(
+        "AAK-KIROCREW-CVE-2026-144226-001", "Kiro Crew", "ghcr.io/kirodotdev/kirocrew",
+        (0, 9, 0), "below 0.9.0", "Fixed in 0.9.0; start it once so existing stores are restricted.",
+        ("CVE-2026-144226",),
+    ),
+    # AgentCrew's image, for the CVE-2026-144453 PyPI row: Docker Hub's `daltonnyx/agentcrew`,
+    # which the project's docker/DOCKER.md runs, tagged `vX.Y.Z` and `X.Y.Z` from v0.6.7;
+    # jsonref arrives in 0.6.11. `latest` was the 0.25.1 digest on 2026-12-03.
+    _ImagePin(
+        "AAK-MCP-AGENTCREW-CVE-2026-144453-001", "AgentCrew", "daltonnyx/agentcrew",
+        (0, 25, 1), "from 0.6.11 below 0.25.1", "Fixed in 0.25.1.",
+        ("CVE-2026-144453",), introduced=(0, 6, 11),
+    ),
+    # LangBot's image, for the CVE-2026-144586 PyPI row: Docker Hub's `rockchin/langbot`, which
+    # the project's compose file runs at `latest`, tagged `vX.Y.Z` with `-valkey`, `-milvus`
+    # and `-seekdb` builds. No release is fixed, and `latest` was the v4.11.9 digest on
+    # 2026-12-04, so it is reported; `master` and `sha-` tags state no version.
+    _ImagePin(
+        "AAK-MCP-LANGBOT-CVE-2026-144586-001", "LangBot", "rockchin/langbot",
+        (4, 11, 10), "from v4.10.0 through v4.11.9",
+        "No fixed release yet: LangBot PR 3284 is not in v4.11.9, the newest.",
+        ("CVE-2026-144586",), floating_affected=True, introduced=(4, 10, 0),
     ),
 )
 

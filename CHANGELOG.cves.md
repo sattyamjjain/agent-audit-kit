@@ -18,6 +18,165 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-04 (unreleased): agent and MCP records of 3 and 4 Dec, 5 new rules, one record joined to the Agent Zero rule and two out of scope
+
+Eight records published on 3 and 4 Dec, none filed by the watcher, read on 2026-12-04 against
+NVD's API record (saved unedited under tests/fixtures/nvd_cna), the CVE record's affected data,
+the vendors' advisories and what ships: AgentCrew's and LangBot's wheels, Agent CI's npm
+tarballs, Agenta's and Agent Zero's source at their git tags, and the tags on Docker Hub and
+GHCR. Five get new rules, one joins the Agent Zero rule of 2026-12-02, and OpenBMB's two are out
+of scope. Where a range below differs from the record's, the section says why. Each claim is
+measured with the scanner in tests/test_cve_batch_2026_12_04_agents.py.
+
+### CVE-2026-144453 (not filed): new pin 2026-12-04
+
+**AgentCrew gets `AAK-MCP-AGENTCREW-CVE-2026-144453-001`: PyPI `agentcrew-ai` from 0.6.11
+below 0.25.1, and the image `daltonnyx/agentcrew` at the same tags, MEDIUM.** AgentCrew is a
+multi-agent chat client that connects to MCP servers. When it lists a server's tools,
+`MCPService._format_tool_definition` expands each tool's `inputSchema` with jsonref's
+`replace_refs` and its default loader, so a `$ref` the server writes makes the client fetch that
+URL or open that local file, with no prompt, and merges the result into the tool's schema
+(CVSS 3.1 6.5, CWE-918, AgentCrew issue 53). VulnCheck's record names `pkg:pypi/agentcrew-ai`
+below 0.25.1. Read in the wheels: 0.6.10 has no jsonref; 0.6.11 and 0.6.11.post1 expand
+references for the GitHub Copilot provider only, and 0.6.11.post2 to 0.25.0 for every provider;
+0.25.1 (9b566e7e)
+refuses a reference that leaves the schema and passes a loader that loads nothing. So the row
+starts at 0.6.11, where the record starts at 0. `latest` was 0.25.1, so a version must be
+stated. The project's docker/DOCKER.md runs Docker Hub's `daltonnyx/agentcrew`, tagged `vX.Y.Z`
+and `X.Y.Z` from v0.6.7, whose `latest` was the 0.25.1 digest, so the same rule reads its tags.
+PyPI's `agentcrew` is agentcrew.org's 0.1.0, another project, and npm has neither name. After
+`aak update` the feed reports the record's range at MEDIUM and stands down where the pin
+reports, so 0.6.10 and earlier are reported there alone; measured. The code shape, a tool
+schema's references resolved by a loader that fetches, is `AAK-MCP-TOOL-SCHEMA-REF-FETCH-001`.
+
+### CVE-2026-142652 (not filed): new image pin 2026-12-04
+
+**Agenta gets `AAK-AGENTA-CVE-2026-142652-001`: the image `ghcr.io/agenta-ai/agenta-api` from
+v0.49.0 below v0.122.5, HIGH.** The full-text `content` filter of `POST /api/spans/query` wrote
+the search term into the `websearch_to_tsquery` call as text, so a user who can view spans in
+one project reads every project's and tenant's traces through boolean or timing conditions;
+users, API keys and secrets sit in a database the query does not reach (CVSS 3.1 7.7, CWE-89,
+GHSA-96p7-33vc-xgf2). The record names the product, below 0.122.5. Read in
+`api/oss/src/dbs/postgres/tracing/utils.py` at the git tags: v0.48.0 has no full-text filter;
+v0.49.0 adds `_handle_fts_field` with the term interpolated, and the `/spans/query` route;
+v0.122.4 is the same; v0.122.5 (345d6d3e, Agenta PR 7529) binds it.
+
+The flaw is in the API server, which ships as that image, built from a Dockerfile that copies
+`api/oss`. PyPI's `agenta` is the SDK, and its 0.122.4 wheel carries no API code, so a pin on
+that name would report the wrong artifact. GHCR has the API tagged `vX.Y.Z` from v0.44.0, without the
+`v` from 0.62.1 to 0.81.1, and `latest` was the v0.133.0 digest. The vendor's compose files name the tag
+through `AGENTA_API_IMAGE_TAG`, which states no version, so a deployment is reported only where
+the tag is written out. The enterprise image is not public. Agenta is an LLMOps platform for
+agents, and this is its own tracing API, not an MCP surface, as with the AutoGPT Platform image
+rules. The record names no package coordinate, so `aak update` adds nothing for it.
+
+### CVE-2026-77418 (not filed): new pin 2026-12-04
+
+**Agent CI gets `AAK-AGENTCI-CVE-2026-77418-001`: npm `dtu-github-actions` and
+`@redwoodjs/agent-ci` from 0.8.0 below 0.17.0, HIGH.** Agent CI (redwoodjs/local-ci) runs a
+repository's GitHub Actions workflows on the developer's machine, for the developer or a coding
+agent, by serving the API the official runner calls from a local server, `dtu-github-actions`.
+Its compare route passed the two refs of `basehead` to `execSync` in a `git diff` command line,
+so anything that reaches the server while a run is active, an untrusted job's container
+included, runs a command as the user (CVSS 3.1 8.8, CWE-78, GHSA-pjxq-wxv9-26gv). The advisory
+names `dtu-github-actions` from 0.8.1 up to 0.16.2, fixed in 0.17.0; the record names the product
+`agent-ci`.
+
+Both names point their registry `repository` at redwoodjs/local-ci, and
+`@redwoodjs/agent-ci` X depends on `dtu-github-actions` X exactly from 0.8.0 to 0.17.1, so the
+row names both. Read in the tarballs: 0.7.1 has no compare route; 0.8.0 adds it, and its
+`dist/` is byte-identical to 0.8.1's, so the row starts at 0.8.0, a release the advisory leaves
+out; 0.16.2 is the same; 0.17.0 checks both refs with `git rev-parse --verify --end-of-options`
+and calls `execFileSync` with an argument list. `latest` was 0.18.1 on both names, so a version
+must be stated; from 0.18.0 the CLI is `run-local-ci`, which starts fixed. Not an MCP surface.
+The record names no package coordinate, and OSV holds only a git range, so `aak update` adds
+nothing for it.
+
+### CVE-2026-144226 (not filed): new image pin 2026-12-04
+
+**Kiro Crew gets `AAK-KIROCREW-CVE-2026-144226-001`: the image `ghcr.io/kirodotdev/kirocrew`
+below 0.9.0, MEDIUM.** Amazon's agent orchestration layer for Kiro CLI created its data home's
+session transcripts, memory and knowledge databases, logs and configuration readable by every
+local user on macOS and Linux (CVSS 3.1 5.5, CWE-276, GHSA-5q82-hvvc-5gj3, AWS bulletin
+2026-209-AWS). The advisory names no package, and says other host users reach the image's
+files only through a host bind mount. 0.9.0's changelog states that data home files are created
+readable by the owner alone.
+
+Kiro Crew installs from a wheel on its own download site, desktop packages or the GHCR image,
+tagged `X.Y.Z` from 0.1.1, after 0.1.0 nightly builds, with `-insider.N` and `-nightly.N`
+builds of each release; `latest` and `stable` were the 0.14.1 digest. Only the image tag is a version a project states, so the rule reads it, and
+its limitation says that a named volume, the README's, exposes nothing to other host users.
+PyPI's `kirocrew` (1.0.0 and 1.0.1) is a placeholder with no code and no project link, so there
+is no package row. The range is the vendor's. Not an MCP surface. The record names no package,
+so `aak update` adds nothing for it.
+
+### CVE-2026-144586 (not filed): new pin 2026-12-04
+
+**LangBot gets `AAK-MCP-LANGBOT-CVE-2026-144586-001`: PyPI `langbot` from 4.10.0 through 4.11.9,
+and the image `rockchin/langbot` at the same tags, HIGH, with no fixed release.** A stdio MCP
+server run in LangBot's Box sandbox with a host path has that directory staged into the
+sandbox's shared workspace under `.mcp/<process id>/workspace` by `os.unlink`, `shutil.rmtree`
+and `shutil.copytree` on the host. Code in the sandbox can write that tree, so it swaps `.mcp`,
+the process directory or `workspace` for a symlink, and the next staging or cleanup deletes or
+overwrites what the link points to as the LangBot service (CVSS 3.1 8.2, CWE-59). VulnCheck's
+record names `pkg:pypi/langbot` up to and including 4.11.9.
+
+Read in the wheels: 4.9.6 and 4.9.7 have no `loaders/mcp_stdio.py`; 4.10.0b1, 4.10.0, 4.10.11,
+4.11.0 and 4.11.9 stage the workspace. The fix, LangBot PR 3284 (22bff083, merged 30 Nov), takes
+host mounts and the staging out of Box; it is 187 commits past v4.11.9 and in no release, and
+4.11.9 was the newest on PyPI and `latest` on Docker Hub. So the floor is the next patch, 4.11.10,
+as with MetaMCP and Agent Zero, and a reference with no version is reported. The project's
+compose file runs `rockchin/langbot:latest`, so the image has a row for the same rule, with
+`floating_affected`; the `-valkey`, `-milvus` and `-seekdb` builds read as their release.
+
+`AAK-MCP-LANGBOT-CVE-2026-54449-001` stays: it reports every release, presence-only, for a
+different flaw (any signed-in user configures a stdio command), with no fix to share, so this
+record does not join it. After `aak update` the feed reports the record's range at HIGH and
+stands down where the pin reports, so releases below 4.10.0, which stage nothing, are reported
+there alone; measured. npm's `langbot` is a placeholder that points at another project's SDK, so
+the row is PyPI's.
+
+### CVE-2026-143808 (not filed): joins `AAK-AGENTZERO-CVE-2026-138389-001` 2026-12-04
+
+**Agent Zero: the record joins the rule of 2026-12-02, HIGH, no range change.** VulDB's record
+names Agent Zero by CPE and lists 2.0 to 2.16, as CVE-2026-138389 does, and puts the flaw in the
+API authentication middleware (CVSS 3.1 7.3, CWE-306). The proof of concept it cites: with no
+`AUTH_LOGIN` in `usr/.env`, `requires_auth` returns before any check, and the request chain that
+follows ends in commands run in the container. Read at v2.16, main, `ready` and `v3`:
+`requires_auth` lets the request through when `get_credentials_hash()` gives None, which main's
+`helpers/login.py` does without `AUTH_LOGIN`, and no startup script at v2.16 sets the variable. CVE-2026-138389 is the same fail-open reached
+by losing the line during a save. Same code, same releases, same band and no fix for either, so
+the record joins the rule rather than getting a second one that reports every tag again. The
+rule's title, description and remediation now cover a login never set, and say that PR 2079,
+still unmerged, covers only a lost line. Measured: tags v2.0 to v2.16 and `latest` are reported
+with both CVE ids in the evidence, v2.17 is not. The record names no package, so `aak update`
+adds nothing for it.
+
+### CVE-2026-143869 and CVE-2026-143870 (not filed): out of scope 2026-12-04
+
+**OpenBMB Internet of Agents: out of scope, no rule and no row.** VulDB's records put a missing
+authentication check on the `/chatlist_ws` WebSocket (CVE-2026-143869, CVSS 3.1 7.3, CWE-306)
+and unhandled errors in the `/ws/{agent_name}` message loop (CVE-2026-143870, 5.3, CWE-755) in
+`im_server/app.py`, both up to commit 9d78e88e, OpenBMB/IoA issues 24 and 25. The file is
+unchanged since the initial commit of 8 Jul 2024, and 9d78e88e (4 Oct 2025) is main's head, so
+there is no fix. The repository has no tag and no release. Its compose files build images and
+tag them `ioa-server:latest`, a local name; the README also offers Docker Hub's
+`weize/ioa-server`, whose one tag is `latest`, pushed on 2 Aug 2024. PyPI's `ioa` is a 2020
+package of another project. Nothing a project declares states a version,
+so there is nothing to pin. A tagged release, a package or an image tagged by version would
+reopen it.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-144453 | 6.5 | `agentcrew-ai` (PyPI), `daltonnyx/agentcrew` (image) | **New pin** `AAK-MCP-AGENTCREW-CVE-2026-144453-001` (MEDIUM): 0.6.11 up to 0.25.0, read in the wheels, where jsonref arrives; fixed in 0.25.1. A stated version required. | not filed |
+| CVE-2026-142652 | 7.7 | Agenta API (image `ghcr.io/agenta-ai/agenta-api`) | **New image pin** `AAK-AGENTA-CVE-2026-142652-001` (HIGH): v0.49.0 up to v0.122.4, read at the git tags; fixed in v0.122.5. PyPI's `agenta` is the SDK, with no API code. Not an MCP surface. | not filed |
+| CVE-2026-77418 | 8.8 | `dtu-github-actions`, `@redwoodjs/agent-ci` (npm) | **New pin** `AAK-AGENTCI-CVE-2026-77418-001` (HIGH): 0.8.0 up to 0.16.2, read in the tarballs; 0.8.0, which the advisory leaves out, ships 0.8.1's code. Fixed in 0.17.0. Not an MCP surface. | not filed |
+| CVE-2026-144226 | 5.5 | Kiro Crew (image `ghcr.io/kirodotdev/kirocrew`) | **New image pin** `AAK-KIROCREW-CVE-2026-144226-001` (MEDIUM): tags below 0.9.0, the vendor's range. The wheel and desktop installs state no version; PyPI's `kirocrew` is a placeholder. Not an MCP surface. | not filed |
+| CVE-2026-144586 | 8.2 | `langbot` (PyPI), `rockchin/langbot` (image) | **New pin** `AAK-MCP-LANGBOT-CVE-2026-144586-001` (HIGH): 4.10.0 up to 4.11.9, read in the wheels; no fixed release, so `latest` and an unversioned reference are reported. Its own rule beside the CVE-2026-54449 row. | not filed |
+| CVE-2026-143808 | 7.3 | Agent Zero (image `agent0ai/agent-zero`) | **Joins** `AAK-AGENTZERO-CVE-2026-138389-001` (HIGH), no range change: the same fail-open, reached when no login is ever set; every tag through v2.16. | not filed |
+| CVE-2026-143869 | 7.3 | OpenBMB Internet of Agents (GitHub only) | **Out of scope**: the record names a commit, and the project publishes no tag, release, package or versioned image. | not filed |
+| CVE-2026-143870 | 5.3 | OpenBMB Internet of Agents (GitHub only) | **Out of scope**, on the same basis as CVE-2026-143869. | not filed |
+
 ## 2026-12-04 (v0.6.37): #1283 to #1292, one new version pin, two new image pins, one record left to the advisory feed and two out of scope
 
 The watcher filed these six on 26 Nov: #1283, #1284, #1285, #1289, #1291 and #1292. Each is read

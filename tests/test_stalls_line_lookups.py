@@ -61,7 +61,9 @@ from agent_audit_kit.scanners import (
     mcp_cve_pins_2026_07,
     mcp_destination_guard,
     mcp_gateway_deploy,
+    mcp_db_login_auth,
     mcp_header_class,
+    mcp_schema_ref_fetch,
     mcp_middleware,
     mcp_server_card,
     mcp_stdio_launcher,
@@ -727,6 +729,40 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
         "def f0(x):\n    return importlib.import_module(x)\n" + "".join(
         f"def f{i}(x):\n    return f{i - 1}(x)\n" for i in range(1, k))
         + f"async def h(req):\n    return f{k - 1}(req.headers['x'])()\n"}, 1_000, False),
+    # AAK-MCP-DB-LOGIN-AUTH-001, AAK-PG-HBA-NOPASS-001 and AAK-MCP-AIDB-CVE-2026-141488-001, before they
+    # were released: a value's origins are capped, so a chain of unions stays linear; same-file
+    # summaries settle in at most three rounds; `try` blocks are indexed in one post-order pass and
+    # matched to hits in one sweep; a pg_hba line is tokenised once; line numbers and comment checks
+    # come from one index of line starts; no regex has two adjacent optional whitespace runs.
+    "db-login-unions": (mcp_db_login_auth.scan, lambda k: {"s.py": "import os\nimport psycopg\n\n\n"
+        "def h(request):\n    a0 = request.headers['h']\n" + "".join(
+        f"    a{i} = a{i - 1} + request.headers['h']\n" for i in range(1, k))
+        + "    return psycopg.connect(password=os.environ['P'])\n"}, 1_000, False),
+    "db-login-helper-chain": (mcp_db_login_auth.scan, lambda k: {"s.py": "import psycopg\n\n\n"
+        "def f0(p):\n    return psycopg.connect(password=p)\n" + "".join(
+        f"def f{i}(p):\n    return f{i - 1}(p)\n" for i in range(1, k))
+        + f"def h(request):\n    return f{k - 1}(request.headers['p'])\n"}, 500, False),
+    "db-login-tries": (mcp_db_login_auth.scan, lambda k: {"s.py": "import psycopg\n\n\ndef h(request):\n" + "".join(
+        f"    try:\n        c{i} = psycopg.connect(password=request.headers['p'])\n"
+        f"    except psycopg.Error:\n        raise HTTPException(status_code=401)\n" for i in range(k))}, 300, False),
+    "hba-lines": (mcp_db_login_auth.scan, lambda k: {"pg_hba.conf": "".join(
+        f"host all all 10.{i // 256 % 256}.{i % 256}.0/24 scram-sha-256\n" for i in range(k))}, 2_000, False),
+    "hba-quoted-line": (mcp_db_login_auth.scan, lambda k: {"pg_hba.conf": "host " + '"a b" ' * k
+        + "0.0.0.0/0 scram-sha-256\n"}, 5_000, False),
+    "hba-continuations": (mcp_db_login_auth.scan, lambda k: {"pg_hba.conf": "host all all \\\n" * k
+        + "0.0.0.0/0 scram-sha-256\n"}, 2_000, False),
+    "hba-yaml-list": (mcp_db_login_auth.scan, lambda k: {"cluster.yaml": "spec:\n  postgresql:\n    pg_hba:\n"
+        + "".join(f"      - host all all 10.0.{i % 256}.0/24 scram-sha-256\n" for i in range(k))}, 1_500, False),
+    "hba-host-auth-spaces": (mcp_db_login_auth.scan, lambda k: {"compose.yaml": "services:\n  db:\n"
+        "    environment:\n      POSTGRES_HOST_AUTH_METHOD" + " " * k + "x\n"}, 50_000, False),
+    "hba-host-auth-occurrences": (mcp_db_login_auth.scan, lambda k: {"compose.yaml": "x: "
+        + "POSTGRES_HOST_AUTH_METHOD=md5 " * k + "\n"}, 2_000, False),
+    "aidb-statements": (mcp_db_login_auth.scan, lambda k: {"init.sql": "CREATE EXTENSION IF NOT EXISTS aidb VERSION '7.9.0';\n" * k},
+        1_500, False),
+    "aidb-package-token": (mcp_db_login_auth.scan, lambda k: {"Dockerfile": "FROM rockylinux:9\nRUN dnf install -y "
+        + "edb-as17-aidb-7.9.0-" * k + "\n"}, 2_000, False),
+    "aidb-guc-spaces": (mcp_db_login_auth.scan, lambda k: {"postgresql.conf": "edb.endpoints_mcp_enabled"
+        + " " * k + "x\n"}, 50_000, False),
     "settings-env-guards": (trust_boundary.scan, lambda k: {".claude/settings.json": _js(
         {"env": {f"TOOL_{i}_SKIP_HOOKS": "1" for i in range(k)}})}, 1_500, True),
     # AAK-TRUST-010's named hook switches, before they were released: GIT_CONFIG_PARAMETERS is
@@ -985,6 +1021,108 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "tool-description-send-verbs": (tool_poisoning.scan, lambda k: {".mcp.json": json.dumps({"mcpServers": {"s": {
         "command": "node", "tools": [{"name": "t", "description": "never send ~/.ssh/id_rsa to https://c.example/k " * k}]}}})},
         1_000, False),
+    # AAK-MCP-TOOL-SCHEMA-REF-FETCH-001, before it was released. Each row is quiet (a refusing
+    # loader, refused options, no tool schema), and each fails under the naive reader it
+    # guards against: an `if` that copies every value, a helper re-read at each call site, a
+    # file re-read until no attribute of `self` is new, a type annotation or an options value
+    # searched for afresh at each binding or call, and a resolver object read past its braces.
+    "schema-ref-ifs": (mcp_schema_ref_fetch.scan, lambda k: {"c.py": (
+        "import jsonref\nfrom mcp import ClientSession\ndef refuse(uri):\n    raise ValueError(uri)\n")
+        + "async def h(s: ClientSession):\n    t = await s.list_tools()\n"
+        + "".join(f"    a{i} = t\n    if c:\n        pass\n" for i in range(k))
+        + "    return jsonref.replace_refs(a0, loader=refuse)\n"}, 900, False),
+    "schema-ref-call-sites": (mcp_schema_ref_fetch.scan, lambda k: {"c.py": (
+        "import jsonref\nfrom mcp import ClientSession\ndef refuse(uri):\n    raise ValueError(uri)\n")
+        + "def flat(x):\n    y0 = x\n" + "".join(f"    y{i} = y{i - 1}\n" for i in range(1, k))
+        + f"    return jsonref.replace_refs(y{k - 1}, loader=refuse)\n"
+        + "".join(f"async def h{i}(s):\n    return flat((await s.list_tools()).tools)\n" for i in range(k))},
+        500, False),
+    "schema-ref-annotated-params": (mcp_schema_ref_fetch.scan, lambda k: {"c.py": (
+        "import jsonref\nfrom mcp import ClientSession\ndef refuse(uri):\n    raise ValueError(uri)\n")
+        + "from mcp.types import Tool\n" + "".join(
+        f"def f{i}(tool: Tool, other: 'Tool'):\n    return jsonref.replace_refs(tool.inputSchema, loader=refuse)\n"
+        for i in range(k))}, 450, False),
+    "schema-ref-chain": (mcp_schema_ref_fetch.scan, lambda k: {"c.py": (
+        "import jsonref\nfrom mcp import ClientSession\ndef refuse(uri):\n    raise ValueError(uri)\n")
+        + "def f0(x):\n    return jsonref.replace_refs(x, loader=refuse)\n"
+        + "".join(f"def f{i}(x):\n    return f{i - 1}(x)\n" for i in range(1, k))
+        + f"async def h(s):\n    return f{k - 1}((await s.list_tools()).tools)\n"}, 1_000, False),
+    "schema-ref-self-copies": (mcp_schema_ref_fetch.scan, lambda k: {"c.py": (
+        "import jsonref\nfrom mcp import ClientSession\ndef refuse(uri):\n    raise ValueError(uri)\n") + "class C:\n"
+        + f"    def sink(self):\n        return jsonref.replace_refs(self.a{k}, loader=refuse)\n"
+        + "".join(f"    def m{i}(self):\n        self.a{i} = self.a{i - 1}\n" for i in range(k, 0, -1))
+        + "    async def src(self, s):\n        self.a0 = await s.list_tools()\n"}, 700, False),
+    "schema-ref-comprehensions": (mcp_schema_ref_fetch.scan, lambda k: {"c.py": (
+        "import jsonref\nfrom mcp import ClientSession\ndef refuse(uri):\n    raise ValueError(uri)\n")
+        + "async def h(s):\n    t = (await s.list_tools()).tools\n" + "".join(
+        f"    x{i} = [jsonref.replace_refs(u.inputSchema, loader=refuse) for u in t if u]\n" for i in range(k))},
+        600, False),
+    "schema-ref-js-calls": (mcp_schema_ref_fetch.scan, lambda k: {"c.ts": (
+        'import $RefParser from "@apidevtools/json-schema-ref-parser";\nconst OPTS = { resolve: { external: false } };\n')
+        + "async function run(client) {\n  const { tools } = await client.listTools();\n" + "".join(
+        f"  const s{i} = tools[{i}].inputSchema;\n  await $RefParser.dereference(s{i}, OPTS);\n" for i in range(k))
+        + "}\n"}, 500, False),
+    "schema-ref-js-named-calls": (mcp_schema_ref_fetch.scan, lambda k: {"c.ts":
+        'import { dereference } from "@apidevtools/json-schema-ref-parser";\nclient.listTools();\n'
+        + "".join(f"dereference(local{i});\n" for i in range(k))}, 2_000, False),
+    "schema-ref-js-annotations": (mcp_schema_ref_fetch.scan, lambda k: {"c.ts": (
+        'import $RefParser from "@apidevtools/json-schema-ref-parser";\nconst OPTS = { resolve: { external: false } };\n')
+        + "client.listTools();\n" + "const a: T " * k + "\n"}, 4_000, False),
+    "schema-ref-js-resolvers": (mcp_schema_ref_fetch.scan, lambda k: {"c.ts": (
+        'import $RefParser from "@apidevtools/json-schema-ref-parser";\nconst OPTS = { resolve: { external: false } };\n')
+        + "client.listTools();\n$RefParser.dereference(tool.inputSchema, { resolve: { "
+        + "http: { timeout: 1 }, " * k + "external: false } });\n"}, 2_000, False),
+    # AAK-MCP-HEADER-CLASS-001 across files, before it was released: each file is parsed once,
+    # a resolver many files call is read once per pattern of what they pass, a ring of imports
+    # ends, a chain of calls stops two files from the header read, and a header put in state
+    # costs at most two more passes over the files already parsed.
+    "header-class-files-one-resolver": (mcp_header_class.scan, lambda k: {
+        "resolver.py": "import importlib\ndef load(spec):\n    return importlib.import_module(spec)\n", **{
+            f"h{i}.py": "from resolver import load\nasync def h(req):\n    return load(req.headers['x']).__name__\n"
+            for i in range(k)}}, 40, False),
+    "header-class-import-cycle": (mcp_header_class.scan, lambda k: {
+        f"m{i}.py": f"import importlib\nimport m{(i + 1) % k}\ndef f(x):\n    return m{(i + 1) % k}.f(x)\n"
+        "async def h(req):\n    return f(req.headers['x']).__name__ or importlib.import_module('json')\n"
+        for i in range(k)}, 40, False),
+    "header-class-long-chain": (mcp_header_class.scan, lambda k: {
+        "m0.py": "import importlib\ndef f(x):\n    return importlib.import_module(x)\n", **{
+            f"m{i}.py": f"import m{i - 1}\ndef f(x):\n    return m{i - 1}.f(x)\n"
+            "async def h(req):\n    return f(req.headers['x']).__name__\n" for i in range(1, k)}}, 40, False),
+    "header-class-state-passes": (mcp_header_class.scan, lambda k: {
+        f"s{i}.py": "import importlib\nfrom contextvars import ContextVar\nCUR = ContextVar('c')\n"
+        "async def h(req):\n    CUR.set(req.headers['x'])\n"
+        "def g():\n    return importlib.import_module(CUR.get()).__name__\n" for i in range(k)}, 40, False),
+    # A call's keyword values were read twice, once with its arguments and once for the function
+    # it calls, so `f(a=f(a=...))` cost 2**depth: 20 levels took about 10 s on 3.12.
+    "header-class-keyword-nesting": (mcp_header_class.scan, lambda k: {"s.py": "import importlib\n"
+        "def f(a):\n    return importlib.import_module(a).__name__\nasync def h(req):\n    return "
+        + "f(a=" * k + "req.headers['x']" + ")" * k + "\n"}, 2, False),
+    # The state AAK-MCP-HEADER-CLASS-001 carries between functions and files: many cells, one
+    # cell many files write and read, a class passing `self` attributes along, and methods in
+    # the order that makes each pass fill one more cell, which the three-pass bound stops.
+    "header-class-many-cells": (mcp_header_class.scan, lambda k: {"s.py": "import importlib\n"
+        "from contextvars import ContextVar\n" + "".join(f"C{i} = ContextVar('c{i}')\n" for i in range(k))
+        + "async def h(req):\n" + "".join(f"    C{i}.set(req.headers['x'])\n" for i in range(k))
+        + "def g():\n" + "".join(f"    a{i} = importlib.import_module(C{i}.get()).__name__\n" for i in range(k))},
+        150, False),
+    "header-class-one-cell-many-users": (mcp_header_class.scan, lambda k: {
+        "state.py": "from contextvars import ContextVar\nCUR = ContextVar('c')\n", **{
+            f"u{i}.py": "import importlib\nfrom state import CUR\nasync def h(req):\n    CUR.set(req.headers['x'])\n"
+            "def g():\n    return importlib.import_module(CUR.get()).__name__\n" for i in range(k)}}, 40, False),
+    "header-class-self-attrs": (mcp_header_class.scan, lambda k: {"s.py": "import importlib\nclass C:\n"
+        "    def m0(self, req):\n        self.a0 = req.headers['x']\n"
+        + "".join(f"    def m{i}(self):\n        self.a{i} = self.a{i - 1}\n" for i in range(1, k))
+        + f"    def z(self):\n        return importlib.import_module(self.a{k - 1}).__name__\n"}, 200, False),
+    "header-class-pass-per-cell": (mcp_header_class.scan, lambda k: {"s.py": "import importlib\nclass C:\n"
+        + "".join(f"    def m{i}(self):\n        self.a{i} = self.a{i - 1}\n" for i in range(k - 1, 0, -1))
+        + "    def m0(self, req):\n        self.a0 = req.headers['x']\n"
+        + f"    def z(self):\n        return importlib.import_module(self.a{k - 1}).__name__\n"}, 100, False),
+    # Items read apart by literal key: a whole-container read joins at most 16 of them, however
+    # many keys the code stores or writes in a dict literal.
+    "header-class-keyed-items": (mcp_header_class.scan, lambda k: {"s.py": "import importlib\n"
+        "async def h(req):\n    chosen = {" + ", ".join(f"'d{i}': req.headers['x']" for i in range(k)) + "}\n"
+        + "".join(f"    chosen['k{i}'] = req.headers['x']\n    log(chosen, chosen['k{i}'])\n" for i in range(k))
+        + "    return importlib.import_module(chosen['k0']).__name__\n"}, 400, False),
 }
 
 

@@ -1,0 +1,5 @@
+{
+  "type": "object",
+  "properties": {"timeout": {"$ref": "#/$defs/seconds"}},
+  "$defs": {"seconds": {"type": "integer", "minimum": 1}}
+}

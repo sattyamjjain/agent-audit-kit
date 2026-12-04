@@ -109,6 +109,12 @@ SEVERITY_OVERRIDE_MODULES = {
         "AAK-AUTH-PREFIX-001 is HIGH, below the registry's CRITICAL, when no open route names an "
         "action and the file binds no address beyond loopback"
     ),
+    "mcp_db_login_auth.py": (
+        "AAK-MCP-DB-LOGIN-AUTH-001 is CRITICAL when a password-free pg_hba line is in the same project; "
+        "AAK-PG-HBA-NOPASS-001 is HIGH for a loopback or local trust line and MEDIUM for peer and ident, "
+        "CRITICAL beside a database-login server; AAK-MCP-AIDB-CVE-2026-141488-001 is MEDIUM with the "
+        "endpoint turned off or no version stated"
+    ),
     "mcp_gateway_deploy.py": (
         "AAK-MCP-GATEWAY-DEPLOY-001 is HIGH for a gateway port published beyond loopback, and MEDIUM "
         "for a gateway whose version no file states and for signature checks turned off; a release "
@@ -132,6 +138,9 @@ SEVERITY_OVERRIDE_RULES = {
     "AAK-HOST-GATE-001": {Severity.HIGH},
     "AAK-AUTH-PREFIX-001": {Severity.HIGH},
     "AAK-MCP-GATEWAY-DEPLOY-001": {Severity.HIGH, Severity.MEDIUM},
+    "AAK-MCP-DB-LOGIN-AUTH-001": {Severity.CRITICAL},
+    "AAK-PG-HBA-NOPASS-001": {Severity.HIGH, Severity.MEDIUM},
+    "AAK-MCP-AIDB-CVE-2026-141488-001": {Severity.MEDIUM},
 }
 
 # The fixtures root fires most scanners. These three only read configs at the
