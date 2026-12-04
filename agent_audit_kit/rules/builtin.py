@@ -475,6 +475,11 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-PYDANTICAI-HARNESS-CVE-2026-136641-001": ["IVS-04", "STA-08"],
     "AAK-MCP-BAGEL-CVE-2026-138028-001": ["AIS-07", "STA-08"],
     "AAK-MCP-PDFREADER-CVE-2026-138030-001": ["IVS-04", "STA-08"],
+    "AAK-MCP-AGENTCREW-CVE-2026-144453-001": ["IVS-04", "DSP-17", "STA-08"],
+    "AAK-AGENTA-CVE-2026-142652-001": ["AIS-07", "DSP-17", "STA-08"],
+    "AAK-AGENTCI-CVE-2026-77418-001": ["AIS-07", "IVS-04", "STA-08"],
+    "AAK-KIROCREW-CVE-2026-144226-001": ["DSP-17", "STA-08"],
+    "AAK-MCP-LANGBOT-CVE-2026-144586-001": ["AIS-07", "IVS-04", "STA-08"],
     "AAK-MCP-GITLAB-CVE-2026-135221-001": ["IVS-04", "STA-08"],
     "AAK-AUTOGPT-CVE-2026-130178-001": ["AIS-07", "IVS-04", "STA-08"],
     "AAK-MCP-FLOWINTEL-CVE-2026-133853-001": ["IAM-01", "CEK-08", "STA-08"],
@@ -26017,28 +26022,33 @@ _r(
 
 _r(
     "AAK-AGENTZERO-CVE-2026-138389-001",
-    "Agent Zero image through v2.16, no fixed release: losing AUTH_LOGIN from usr/.env turns authentication off without a warning",
+    "Agent Zero image through v2.16, no fixed release: with no AUTH_LOGIN in usr/.env, never set or lost, every request passes authentication",
     "Agent Zero (agent0ai/agent-zero), an agent framework run as the Docker Hub image "
     "`agent0ai/agent-zero`, asks for a login only while `usr/.env` holds `AUTH_LOGIN`: "
     "`get_credentials_hash()` returns None without it, and `requires_auth` in "
     "`helpers/api.py` and the WebSocket check in `helpers/ws.py` then let every request "
-    "through. Saving settings rewrites `usr/.env` in place (`open(..., \"r+\")`, then "
-    "`truncate()`), so a crash, a full disk or an emptied file during a save leaves the next "
-    "start with no authentication and no warning, and anyone who reaches the web UI drives "
-    "the agent (CVE-2026-138389, CVSS 3.1 7.3, CWE-306, agent0ai/agent-zero issue 2019). The "
-    "CNA names Agent Zero by CPE and lists 2.0 to 2.16. Read at the release tags: v0.9.1.2, "
-    "the oldest image, checks its HTTP Basic credentials only when `AUTH_LOGIN` and "
-    "`AUTH_PASSWORD` are set; v0.9.7 and v1.1 pass a request when the hash is missing; "
-    "v2.16, main, `ready` and the `v3` branch are unchanged. The fix, PR 2079, which keeps "
-    "authentication on when a credential line is lost, was unmerged on 2026-12-02.",
+    "through. No startup script in the image sets it, so a default deployment serves its web "
+    "UI and API to anyone who reaches it (CVE-2026-143808, CVSS 3.1 7.3, CWE-306; the proof "
+    "of concept the record cites goes on to run commands in the container). Saving settings "
+    "rewrites `usr/.env` in place (`open(..., \"r+\")`, then `truncate()`), so a crash, a "
+    "full disk or an emptied file during a save also leaves a deployment that had a login "
+    "with none at the next start and no warning (CVE-2026-138389, CVSS 3.1 7.3, CWE-306, "
+    "agent0ai/agent-zero issue 2019). The CNA names Agent Zero by CPE and lists 2.0 to 2.16 "
+    "for both. Read at the release tags: v0.9.1.2, the oldest image, checks its HTTP Basic "
+    "credentials only when `AUTH_LOGIN` and `AUTH_PASSWORD` are set; v0.9.7 and v1.1 pass a "
+    "request when the hash is missing; v2.16, main, `ready` and the `v3` branch are "
+    "unchanged, and no startup script at v2.16 names `AUTH_LOGIN`. PR 2079, which keeps "
+    "authentication on when a credential line is lost, was unmerged on 2026-12-04; it does "
+    "not cover a deployment that never set a login.",
     Severity.HIGH,
     Category.SUPPLY_CHAIN,
-    "No fixed release exists yet: watch agent0ai/agent-zero PR 2079 and move to the first "
-    "release that carries it. Meanwhile publish the web UI on 127.0.0.1 only, as the "
-    "README's `docker run` does, keep a copy of `usr/.env`, and check after every restart "
-    "that the login page still appears.",
+    "No fixed release exists yet. Set `AUTH_LOGIN` and `AUTH_PASSWORD` in `usr/.env` before "
+    "the first start, publish the web UI on 127.0.0.1 only, as the README's `docker run` "
+    "does, keep a copy of `usr/.env`, and check after every restart that the login page "
+    "still appears. Watch agent0ai/agent-zero PR 2079 for the lost-line case and move to "
+    "the first release that carries it.",
     sarif_name="AgentZeroLostCredentialsAuthOff",
-    cve_references=["CVE-2026-138389"],
+    cve_references=["CVE-2026-138389", "CVE-2026-143808"],
     owasp_agentic_references=["ASI03", "ASI04"],
     adversa_references=["ADV-SUPPLY-04"],
     limitations=(
@@ -26048,11 +26058,13 @@ _r(
         "Containerfile `FROM`, and `docker run` arguments in `*mcp*.json` and "
         "`claude_desktop_config.json`. Every release tag through v2.16 is reported, from "
         "v0.9.1.2, the oldest on Docker Hub, since the code has the same fail-open there; the "
-        "CNA lists only 2.0 to 2.16, and the wider range is the code's. Releases from v1.1 "
-        "are tagged `vX.Y` and read as their line, and a four-part tag such as v0.9.8.3 as "
-        "its first three parts. No release was fixed on 2026-12-02, so the floor is the next "
-        "release, v2.17: a release after v2.16 is not reported, which is not a claim that it "
-        "is fixed. `latest` was the v2.16 image on 2026-12-02 and the README and compose "
+        "CNA lists only 2.0 to 2.16 for both records, and the wider range is the code's. "
+        "Releases from v1.1 are tagged `vX.Y` and read as their line, and a four-part tag "
+        "such as v0.9.8.3 as its first three parts. No release was fixed on 2026-12-04, so the "
+        "floor is the next release, v2.17: a release after v2.16 is not reported, which is not "
+        "a claim that it is fixed, and a release carrying PR 2079 alone would still serve a "
+        "deployment that never set a login. `latest` was the v2.16 image on 2026-12-04 and "
+        "the README and compose "
         "file run it, so `latest` and an untagged reference are reported too; once a fixed "
         "image takes `latest`, that arm reports a patched deployment until the pin moves. "
         "`v3`, `ready`, `testing` and `development` are branch builds and state no version, "
@@ -26934,6 +26946,248 @@ _r(
         "MiB, is not read. A declaration nested more than 64 levels deep in package.json, a "
         "TOML manifest or an MCP config (an MCP server more than 62) is still judged, and "
         "reported without a line; a lockfile entry keeps its line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-MCP-AGENTCREW-CVE-2026-144453-001",
+    "AgentCrew from 0.6.11 below 0.25.1: a $ref in an MCP server's tool schema makes the client fetch any URL or open a local file",
+    "AgentCrew (`agentcrew-ai` on PyPI; saigontechnology/AgentCrew) is a multi-agent chat "
+    "client that connects to MCP servers. When it lists a server's tools, "
+    "`MCPService._format_tool_definition` expands each tool's `inputSchema` with jsonref's "
+    "`replace_refs` and its default loader, so a `$ref` the server writes makes the client "
+    "fetch that URL or open that local file with no prompt, and merges the result into the "
+    "tool's schema: an MCP server the user added reaches internal and cloud metadata "
+    "endpoints from the user's machine and pulls local JSON files, credential files among "
+    "them, into the tool definitions the agent gives the model (CVE-2026-144453, CVSS 3.1 "
+    "6.5, CWE-918, AgentCrew issue 53). Read in the wheels: 0.6.10 has no jsonref; 0.6.11 "
+    "and 0.6.11.post1 expand references for the GitHub Copilot provider only, and "
+    "0.6.11.post2 to 0.25.0 for every provider; 0.25.1 (9b566e7e) refuses a reference that "
+    "leaves the schema and gives "
+    "`replace_refs` a loader that loads nothing.",
+    Severity.MEDIUM,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `agentcrew-ai` to 0.25.1 or later and pin it, or run the `daltonnyx/agentcrew` "
+    "image at 0.25.1 or later. Until then add only MCP servers you trust: listing a "
+    "server's tools is enough to trigger the fetch.",
+    sarif_name="AgentCrewToolSchemaRefFetch",
+    cve_references=["CVE-2026-144453"],
+    owasp_mcp_references=["MCP03:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI02", "ASI04"],
+    adversa_references=["ADV-SSRF-02"],
+    limitations=(
+        "Reports `agentcrew-ai` from 0.6.11 below 0.25.1 where a version is stated: a "
+        "requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry at "
+        "the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or "
+        "claude_desktop_config.json, a range that admits an affected version included. The "
+        "record's range starts at 0, but releases below 0.6.11 have no jsonref and are not "
+        "reported; 0.6.11 and 0.6.11.post1 expand references only for the GitHub Copilot "
+        "provider and are reported. `latest` was 0.25.1 on 2026-12-04, so a reference that "
+        "states no version is not reported. It reads the version, not which MCP servers the "
+        "client is given. After `aak update` AAK-KNOWN-VULN-001 reports the record's range, "
+        "below 0.25.1 from 0, at MEDIUM, and stands down on a line this rule reports, so "
+        "releases below 0.6.11 are reported there alone. PyPI's `agentcrew` is another "
+        "project, and npm has neither name. It also reads `daltonnyx/agentcrew` tags from "
+        "0.6.11 below 0.25.1, with or without the `v`, in compose files, Kubernetes manifests, "
+        "Helm values, Dockerfiles and the `docker run` arguments of MCP configs; `latest` was "
+        "the 0.25.1 image on 2026-12-03, so an untagged or `latest` reference is not reported, "
+        "and `docker.io/daltonnyx/agentcrew` is not matched. Source that resolves a tool "
+        "schema's references is not judged here; the code shape is "
+        "AAK-MCP-SCHEMA-REF-FETCH-001. A file over 2 MB, or a lockfile over 32 MiB, is not "
+        "read. A declaration nested more than 64 levels deep in package.json, a TOML manifest "
+        "or an MCP config (an MCP server more than 62) is still judged, and reported without a "
+        "line; a lockfile entry keeps its line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-AGENTA-CVE-2026-142652-001",
+    "Agenta API image from v0.49.0 below v0.122.5: the span query's full-text content filter writes the search term into SQL unbound",
+    "Agenta (Agenta-AI/agenta), an open-source LLMOps platform for building, evaluating and "
+    "tracing LLM agents, serves its API as the image `ghcr.io/agenta-ai/agenta-api`. The "
+    "full-text `content` filter of `POST /api/spans/query` reached `_handle_fts_field` in "
+    "`api/oss/src/dbs/postgres/tracing/utils.py`, which wrote the search term into the "
+    "`websearch_to_tsquery` call as text, so a signed-in user who can view spans in one "
+    "project closes the string with a quote and reads the traces and spans of every project "
+    "and tenant through boolean or timing conditions; users, API keys and secrets are in "
+    "another database the query does not reach (CVE-2026-142652, CVSS 3.1 7.7, CWE-89, "
+    "GHSA-96p7-33vc-xgf2). Read in the source at the release tags: v0.48.0 has no full-text "
+    "filter; v0.49.0 adds `_handle_fts_field` with the term interpolated, and the "
+    "`/spans/query` route; v0.122.4 is the same; v0.122.5 (345d6d3e, Agenta PR 7529) passes "
+    "the term as a bound parameter. The image's Dockerfile copies `api/oss` into it.",
+    Severity.HIGH,
+    Category.SUPPLY_CHAIN,
+    "Run `ghcr.io/agenta-ai/agenta-api` v0.122.5 or later, pinned by tag or digest. The "
+    "vendor names no workaround; it suggests running the API with a database role that is "
+    "not a superuser and reaches only the Agenta databases, which limits what the query can "
+    "touch.",
+    sarif_name="AgentaSpanQueryFtsSqlInjection",
+    cve_references=["CVE-2026-142652"],
+    owasp_agentic_references=["ASI03", "ASI04"],
+    adversa_references=["ADV-SUPPLY-04"],
+    limitations=(
+        "Reads image references only: an `image:` value or any other mention of "
+        "`ghcr.io/agenta-ai/agenta-api:TAG` in YAML (compose files, Kubernetes manifests, MCP "
+        "configs), a Helm values mapping of `repository` and `tag`, Dockerfile and "
+        "Containerfile `FROM`, and `docker run` arguments in `*mcp*.json` and "
+        "`claude_desktop_config.json`. Tags from v0.49.0, where the filter arrives, below "
+        "v0.122.5 are reported; the record and the advisory name no lower bound. `latest` was "
+        "the v0.133.0 image on 2026-12-04, so it and an untagged reference are not reported. "
+        "The vendor's compose files name the tag through `AGENTA_API_IMAGE_TAG`, an "
+        "interpolated tag that states no version, so a deployment is reported only where the "
+        "tag is written out; `pr-` and `buildcache-` tags state no version either. It reads "
+        "the tag, not who can sign in. The enterprise image "
+        "`ghcr.io/agenta-ai/internal-ee-agenta-api` is not public and not matched, and PyPI's "
+        "`agenta`, the SDK, carries no API code and is not read. The record names the product "
+        "with no package coordinate, so AAK-KNOWN-VULN-001 does not report it. Not an MCP "
+        "surface. Mirrors under another registry are not matched, and commented-out lines are "
+        "skipped."
+    ),
+)
+
+
+_r(
+    "AAK-AGENTCI-CVE-2026-77418-001",
+    "Agent CI (dtu-github-actions, @redwoodjs/agent-ci) from 0.8.0 below 0.17.0: the local GitHub API server runs the compare route's refs through a shell",
+    "Agent CI (redwoodjs/local-ci) runs a repository's GitHub Actions workflows on the "
+    "developer's machine, for the developer or a coding agent, by serving the API the "
+    "official runner calls from a local server, npm's `dtu-github-actions`, which the "
+    "`@redwoodjs/agent-ci` CLI depends on at its own version. That server's compare route "
+    "(`/repos/:owner/:repo/compare/:basehead`) split `basehead` on `..` or `...` and passed "
+    "both halves to `execSync` in a `git diff --name-status` command line, so a request "
+    "from anything that reaches the server while a run is active, an untrusted job's "
+    "container included, runs a command as the user running Agent CI (CVE-2026-77418, CVSS "
+    "3.1 8.8, CWE-78, GHSA-pjxq-wxv9-26gv). Read in the npm tarballs: 0.7.1 has no compare "
+    "route; 0.8.0 adds it, and its `dist/` is identical to 0.8.1's, where the advisory "
+    "starts; 0.16.2 is the same; 0.17.0 resolves both refs with `git rev-parse --verify "
+    "--end-of-options` and calls `execFileSync` with an argument list.",
+    Severity.HIGH,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `@redwoodjs/agent-ci` and `dtu-github-actions` to 0.17.0 or later and pin "
+    "them; from 0.18.0 the CLI is published as `run-local-ci`. Until then do not run "
+    "workflows from untrusted branches or pull requests with Agent CI.",
+    sarif_name="AgentCiDtuCompareShellInjection",
+    cve_references=["CVE-2026-77418"],
+    owasp_agentic_references=["ASI04", "ASI05"],
+    adversa_references=["ADV-SUPPLY-04"],
+    limitations=(
+        "Reports `dtu-github-actions` and `@redwoodjs/agent-ci` from 0.8.0 below 0.17.0 where a "
+        "version is stated: at the project root only, package.json, the MCP configs "
+        "AAK-SUPPLY-001 reads, claude_desktop_config.json and the package-lock.json, "
+        "pnpm-lock.yaml and yarn.lock lockfiles, a range that admits an affected version "
+        "included. The record and the advisory start at 0.8.1; 0.8.0 ships the same code and "
+        "is reported. `latest` was 0.18.1 on both names on 2026-12-04, so a reference that "
+        "states no version, such as the README's `npx @redwoodjs/agent-ci run`, is not "
+        "reported, although npx may run a cached older copy. `run-local-ci`, the CLI's name "
+        "from 0.18.0, has no affected release. It reads the version, not whether the jobs run "
+        "are trusted. The record names the product with no package coordinate, so "
+        "AAK-KNOWN-VULN-001 does not report it. Not an MCP surface. The dependency is not read "
+        "when it is declared in a sub-directory manifest (`packages/app/package.json`). A file "
+        "over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 "
+        "levels deep in package.json, a TOML manifest or an MCP config (an MCP server more "
+        "than 62) is still judged, and reported without a line; a lockfile entry keeps its "
+        "line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-KIROCREW-CVE-2026-144226-001",
+    "Kiro Crew image below 0.9.0: session transcripts, memory, logs and configuration are created readable by every local user",
+    "Kiro Crew (kirodotdev/KiroCrew), Amazon's local agent orchestration layer for Kiro "
+    "CLI, keeps agent session transcripts, memory and knowledge databases, logs and "
+    "configuration in its data home. Below 0.9.0 it created those stores on macOS and Linux "
+    "readable by every local user, so another account on the host reads them, with any "
+    "credentials or source code they hold (CVE-2026-144226, CVSS 3.1 5.5, CWE-276, "
+    "GHSA-5q82-hvvc-5gj3, AWS bulletin 2026-209-AWS). For the image "
+    "`ghcr.io/kirodotdev/kirocrew`, the advisory says other host users reach the files only "
+    "through a host bind mount. 0.9.0's changelog states that data home files are created "
+    "readable by the owner alone, and the vendor asks users to start 0.9.0 once so existing "
+    "stores are restricted.",
+    Severity.MEDIUM,
+    Category.SUPPLY_CHAIN,
+    "Run `ghcr.io/kirodotdev/kirocrew` 0.9.0 or later, pinned by version, and start it once "
+    "so existing stores are restricted. Keep the data home in a named volume, as the README "
+    "does; where it was bind-mounted from the host, restrict that directory to its owner "
+    "and rotate credentials used in earlier sessions.",
+    sarif_name="KiroCrewDataHomeWorldReadable",
+    cve_references=["CVE-2026-144226"],
+    owasp_agentic_references=["ASI03", "ASI04"],
+    adversa_references=["ADV-SUPPLY-04"],
+    limitations=(
+        "Reads image references only: an `image:` value or any other mention of "
+        "`ghcr.io/kirodotdev/kirocrew:TAG` in YAML (compose files, Kubernetes manifests, MCP "
+        "configs), a Helm values mapping of `repository` and `tag`, Dockerfile and "
+        "Containerfile `FROM`, and `docker run` arguments in `*mcp*.json` and "
+        "`claude_desktop_config.json`. Tags below 0.9.0 are reported, the vendor's range, from "
+        "the 0.1.0 nightly builds and 0.1.1, the first release, on; `-insider.N` and "
+        "`-nightly.N` builds read as their release, so 0.9.0's pre-releases are not reported. "
+        "`latest` and `stable` were the "
+        "0.14.1 image on 2026-12-04, so they and an untagged reference are not reported, nor "
+        "are the `insider` and `nightly` channel tags, which state no version. It reads the "
+        "tag, not whether the data home is a host bind mount, the one case in which the "
+        "advisory says other host users can read it; the README's named volume is not one. "
+        "The one-line install, a wheel from the vendor's download site, the desktop packages "
+        "and a source checkout state no version AAK reads, and PyPI's `kirocrew` (1.0.0, "
+        "1.0.1), a placeholder with no code, is not read. The record names the product with no "
+        "package coordinate, so AAK-KNOWN-VULN-001 does not report it. Not an MCP surface. "
+        "Mirrors under another registry are not matched, and commented-out lines are skipped."
+    ),
+)
+
+
+_r(
+    "AAK-MCP-LANGBOT-CVE-2026-144586-001",
+    "LangBot from 4.10.0 through 4.11.9, no fixed release: MCP stdio workspace staging follows symlinks the Box sandbox plants, deleting or overwriting host files",
+    "LangBot (langbot-app/LangBot), a chatbot platform that connects to MCP servers, can "
+    "run a stdio MCP server in its Box sandbox with a host path, which it stages into the "
+    "sandbox's shared workspace under `.mcp/<process id>/workspace` with `os.unlink`, "
+    "`shutil.rmtree` and `shutil.copytree` on the LangBot host, and removes again on "
+    "cleanup. Code running in the sandbox can write that shared tree, so it replaces "
+    "`.mcp`, the process directory or `workspace` with a symlink, and the next staging or "
+    "cleanup deletes or overwrites the host paths the link points to with the LangBot "
+    "service's privileges (CVE-2026-144586, CVSS 3.1 8.2, CWE-59, VulnCheck). Read in the "
+    "wheels: 4.9.6 and 4.9.7 have no `loaders/mcp_stdio.py`; 4.10.0b1, 4.10.0, 4.10.11, "
+    "4.11.0 and 4.11.9 stage the workspace this way. The fix, LangBot PR 3284 (22bff083, "
+    "merged 2026-11-30), takes host mounts and the staging out of Box and is in no release: "
+    "4.11.9, of 18 Nov, was the newest on 2026-12-04.",
+    Severity.HIGH,
+    Category.SUPPLY_CHAIN,
+    "No fixed release exists yet: move to the first release after 4.11.9 that carries "
+    "LangBot PR 3284 and pin it. Until then configure stdio MCP servers without a host "
+    "path, so nothing is staged into the shared workspace.",
+    sarif_name="LangBotMcpStdioStagingSymlinkFollow",
+    cve_references=["CVE-2026-144586"],
+    owasp_mcp_references=["MCP02:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI04", "ASI05"],
+    adversa_references=["ADV-INJECT-02"],
+    limitations=(
+        "Reports `langbot` from 4.10.0 through 4.11.9: a requirements*.txt entry at any "
+        "depth, a pyproject.toml, Pipfile or lockfile entry at the project root, or a `uvx` "
+        "launch in the MCP configs AAK-SUPPLY-001 reads or claude_desktop_config.json, a range "
+        "that admits an affected version included, and the 4.10.0 pre-releases read as "
+        "4.10.0. No release was fixed on 2026-12-04, so the floor is the next patch, 4.11.10: "
+        "a later release is not reported, which is not a claim that it is fixed. `latest` was "
+        "4.11.9, so a reference that states no version is reported. It reads the version, not "
+        "whether a stdio server is given a host path. Every release it reports also fires "
+        "AAK-MCP-LANGBOT-CVE-2026-54449-001, a different flaw. After `aak update` "
+        "AAK-KNOWN-VULN-001 reports the record's range, every release through 4.11.9, and "
+        "stands down on a line this rule reports, so releases below 4.10.0, which stage "
+        "nothing, are reported there alone. npm's `langbot` is a placeholder of another "
+        "project and is not read. It also reads `rockchin/langbot` tags from v4.10.0 through "
+        "v4.11.9, the `-valkey`, `-milvus` and `-seekdb` builds read as their release, in "
+        "compose files, Kubernetes manifests, Helm values, Dockerfiles and the `docker run` "
+        "arguments of MCP configs. `latest`, which the project's compose file runs, was the "
+        "v4.11.9 image on 2026-12-04, so it and an untagged reference are reported; once a "
+        "fixed image takes `latest`, that arm reports a patched deployment until the pin "
+        "moves. `latest-valkey` and its siblings, `master` and `sha-` tags state no version "
+        "and are not reported, and `docker.io/rockchin/langbot` is not matched. A file over 2 "
+        "MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels "
+        "deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) "
+        "is still judged, and reported without a line; a lockfile entry keeps its line at any "
+        "depth."
     ),
 )
 

@@ -567,6 +567,16 @@ available) before shipping:
   - @sylphx/pdf-reader-mcp         2.4.1 <= v < 3.0.15, 3.0.16 and 3.1.2-3.1.4
     (CVE-2026-138030; the URL loader checked a host's addresses and fetched it unpinned.
     The record's releases. LOW, a stated version required)
+  - agentcrew-ai                   0.6.11 <= v < 0.25.1  (CVE-2026-144453; a `$ref` in an MCP
+    server's tool schema was loaded with jsonref's default loader. PyPI only, a stated version
+    required; the image is a row in container_image_pins)
+  - dtu-github-actions, @redwoodjs/agent-ci  0.8.0 <= v < 0.17.0  (CVE-2026-77418; Agent CI's
+    local GitHub API server ran the compare route's refs through a shell. npm only, a stated
+    version required. Not an MCP surface)
+  - langbot                        4.10.0 <= v < 4.11.10, no fix  (CVE-2026-144586; MCP stdio
+    workspace staging followed symlinks the Box sandbox planted. The floor is the next patch
+    after 4.11.9, the newest, so an unversioned reference is reported; PyPI only, and the
+    image is a row in container_image_pins)
 
 CVEs without a pinnable PyPI/npm artifact (aerostack-mcp SSRF, MaxKB stdio
 command-injection, mastergo-magic-mcp path-traversal/SSRF with no vendor fix,
@@ -3289,6 +3299,53 @@ _PINS: tuple[_Pin, ...] = (
          fix_label="3.0.15, 3.1.0 or 3.2.0 (the record lists 2.4.1 to 3.0.14, 3.0.16 and "
                    "3.1.2 to 3.1.4)",
          requires_version=True, ecosystem="js"),
+    # --- 2026-12-04 (c) ---
+    # AgentCrew: `MCPService._format_tool_definition` expands each tool's `inputSchema` from
+    # an MCP server with jsonref's `replace_refs` and its default loader, so a `$ref` the
+    # server writes makes the client fetch that URL or open that local file, and the result
+    # is merged into the tool's schema (CVE-2026-144453, MEDIUM, VulnCheck; AgentCrew issue
+    # 53). Read in the wheels: 0.6.10 has no jsonref; 0.6.11 and 0.6.11.post1 expand
+    # references for the GitHub Copilot provider only, and 0.6.11.post2 to 0.25.0 for every
+    # provider; 0.25.1 refuses a reference that leaves the schema and passes a loader that
+    # loads nothing. The record's
+    # range starts at 0; the row starts where jsonref arrives. `latest` is 0.25.1. PyPI's
+    # `agentcrew` (0.1.0) is another project, and npm has neither name. The image
+    # `daltonnyx/agentcrew` has a row in container_image_pins for the same rule.
+    _Pin("AAK-MCP-AGENTCREW-CVE-2026-144453-001", "agentcrew-ai", ("agentcrew-ai",), (0, 25, 1),
+         introduced=(0, 6, 11), fix_label="0.25.1 (affected from 0.6.11)",
+         requires_version=True, ecosystem="py"),
+    # Agent CI (redwoodjs/local-ci): the local GitHub API server, npm `dtu-github-actions`,
+    # split the compare route's `basehead` on `..` and ran `git diff --name-status` with both
+    # halves through `execSync`, so anything that reaches the server, an untrusted job's
+    # container included, runs a command as the user running Agent CI (CVE-2026-77418, HIGH,
+    # GHSA-pjxq-wxv9-26gv). `@redwoodjs/agent-ci` X depends on `dtu-github-actions` X exactly
+    # from 0.8.0 to 0.17.1, so the row names both. Read in the tarballs: 0.7.1 has no compare
+    # route; 0.8.0 adds it, and its `dist/` is byte-identical to 0.8.1's, where the advisory
+    # starts; 0.16.2 is the same; 0.17.0 checks both refs with `git rev-parse --verify
+    # --end-of-options` and calls `execFileSync` with an argument list. `latest` is 0.18.1 on
+    # both names; from 0.18.0 the CLI is `run-local-ci`, which starts fixed.
+    _Pin("AAK-AGENTCI-CVE-2026-77418-001", "Agent CI",
+         ("dtu-github-actions", "@redwoodjs/agent-ci"), (0, 17, 0), introduced=(0, 8, 0),
+         fix_label="0.17.0 (affected from 0.8.0; the advisory starts at 0.8.1, which ships the "
+                   "same code)",
+         requires_version=True, ecosystem="js"),
+    # LangBot: CVE-2026-144586 (HIGH, VulnCheck), a stdio MCP server run in the Box sandbox
+    # with a host path has that directory staged into the sandbox's shared workspace under
+    # `.mcp/<process id>/workspace` by `os.unlink`, `shutil.rmtree` and `shutil.copytree` on
+    # the LangBot host. The sandbox writes that tree, so code in it swaps a path component for
+    # a symlink and the host deletes or overwrites what it points to. Read in the wheels:
+    # 4.9.6 and 4.9.7 have no `loaders/mcp_stdio.py`; 4.10.0b1, 4.10.0, 4.10.11, 4.11.0 and
+    # 4.11.9 stage the workspace. The fix, LangBot PR 3284 (22bff083, 30 Nov), removes the
+    # staging and is in no release: 4.11.9 is the newest, and `latest`, so the floor is the
+    # next patch and an unversioned reference is reported. The CVE-2026-54449 row stands; it
+    # reports every release for another flaw. The image `rockchin/langbot` has a row in
+    # container_image_pins for the same rule. npm's `langbot` is a placeholder of another
+    # project, so the row is PyPI's.
+    _Pin("AAK-MCP-LANGBOT-CVE-2026-144586-001", "langbot", ("langbot",), (4, 11, 10),
+         introduced=(4, 10, 0),
+         fix_label="no fixed release yet: LangBot PR 3284 (merged 2026-11-30) is not in 4.11.9, "
+                   "the newest",
+         ecosystem="py"),
 )
 
 # The manifests and lockfiles at the project root, then every MCP server config

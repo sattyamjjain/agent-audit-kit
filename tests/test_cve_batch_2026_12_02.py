@@ -1283,6 +1283,10 @@ G5_RULES: dict[str, tuple[str, Severity, str, list[str], list[str], str]] = {
 }
 
 
+# Records a later batch added to one of these rules, after the rule's own.
+JOINED_LATER: dict[str, tuple[str, ...]] = {AGENTZERO_PIN: ("CVE-2026-143808",)}
+
+
 def _g5_affected(cve: str) -> dict[str, Any]:
     (block,) = _nvd(cve)["cve"]["affected"]
     (data,) = block["affectedData"]
@@ -1361,7 +1365,8 @@ def test_g5_a_launch_row_could_not_carry_the_agent_zero_record() -> None:
 def test_g5_rule_metadata(rule_id: str) -> None:
     cve, severity, _fixture, mcp, agentic, adversa = G5_RULES[rule_id]
     rule = RULES[rule_id]
-    assert rule.cve_references == [cve]
+    # CVE-2026-143808 joined the Agent Zero rule on 2026-12-04 (tests/test_cve_batch_2026_12_04_agents.py).
+    assert rule.cve_references == [cve, *JOINED_LATER.get(rule_id, ())]
     assert rule.severity is severity
     assert rule.owasp_mcp_references == mcp
     assert rule.owasp_agentic_references == agentic
@@ -1394,7 +1399,8 @@ def test_g5_the_image_rows() -> None:
     assert {rid: (p.image, p.floor, p.introduced, p.floating_affected, p.cves, p.suffix)
             for rid, p in rows.items()} == {
         PLUGGEDIN_PIN: ("veriteknik/pluggedin", (4, 0, 0), None, True, (PLUGGEDIN,), None),
-        AGENTZERO_PIN: ("agent0ai/agent-zero", (2, 17, 0), None, True, (AGENTZERO,), None),
+        AGENTZERO_PIN: ("agent0ai/agent-zero", (2, 17, 0), None, True, (AGENTZERO, *JOINED_LATER[AGENTZERO_PIN]),
+                        None),
     }
 
 
