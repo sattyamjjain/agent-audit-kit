@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.37] - 2026-12-04
+
 ### Added
 
 - New rule AAK-MCP-PGEDGE-CVE-2026-126199-001 (MEDIUM): the pgEdge Postgres MCP Server's two bundled MCP clients, the images `ghcr.io/pgedge/nla-cli` and `ghcr.io/pgedge/nla-web`, below 1.1.0 (CVE-2026-126199, CVE-2026-126198, #1241, #1240). On a connection with `allow_writes`, their write-confirmation prompt classified a `query_database` statement by its first keyword, so `SELECT ... INTO`, a data-modifying common table expression and `EXPLAIN ANALYZE` of a write ran without asking, and it was never shown for custom tools at all, so a write the model was steered into ran without the user approving it. The server image holds neither client and keeps its own HIGH rule. Every pre-release tag reads as 1.0.0 and is reported, though none before 1.0.0 has the prompt, and `latest` is fixed, so only a stated tag is reported.

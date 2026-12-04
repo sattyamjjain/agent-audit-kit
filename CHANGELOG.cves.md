@@ -18,7 +18,7 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
-## 2026-12-04 (unreleased): #1283 to #1292, one new version pin, two new image pins, one record left to the advisory feed and two out of scope
+## 2026-12-04 (v0.6.37): #1283 to #1292, one new version pin, two new image pins, one record left to the advisory feed and two out of scope
 
 The watcher filed these six on 26 Nov: #1283, #1284, #1285, #1289, #1291 and #1292. Each is read
 here on 2026-12-04 against NVD's API record, its CVE record, the vendor's advisory or ZDI's, and
@@ -140,7 +140,7 @@ version, the basis of the WordPress-plugin rows since #490.
 CVSS is NVD's CVSS 3.1 score where it has one, and ZDI's CVSS 3.0 score for CVE-2026-136535,
 which has no other.
 
-## 2026-12-04 (unreleased): #1287, #1295 to #1299, three n8n records in the advisory feed, 3 new rules
+## 2026-12-04 (v0.6.37): #1287, #1295 to #1299, three n8n records in the advisory feed, 3 new rules
 
 Six records the watcher filed from 26 to 28 Nov, each on a product the pin tables already name,
 read against NVD's API record and the CVE record as saved on 2026-12-04
@@ -274,7 +274,7 @@ unreported by any pin, and this section names the three, so it does not file the
 | CVE-2026-138028 | 7.5 | `bagel-mcp` (PyPI) | **New pin** `AAK-MCP-BAGEL-CVE-2026-138028-001` (HIGH): every release below 2.5.5, read in the wheels. Its own rule beside the CVE-2026-138027 row. A stated version required. | #1298 |
 | CVE-2026-138030 | 3.4 | `@sylphx/pdf-reader-mcp` (npm) | **New pin** `AAK-MCP-PDFREADER-CVE-2026-138030-001` (LOW): 2.4.1 up to 3.0.14, 3.0.16 and 3.1.2 to 3.1.4, the record's releases; the limitation states that 3.0.17 and 3.0.18 reach the same loader by default, read in the tarballs. A stated version required. | #1299 |
 
-## 2026-12-03 (unreleased): agent and MCP records of 2 and 3 Dec and Docker MCP Gateway's eight records, 13 new rules
+## 2026-12-03 (v0.6.37): agent and MCP records of 2 and 3 Dec and Docker MCP Gateway's eight records, 13 new rules
 
 Twenty-one records, read against NVD's API record and the CVE record as saved on 2026-12-03
 (tests/fixtures/nvd_cna), and against the npm tarballs, the wheels, the release tags and the
@@ -537,7 +537,7 @@ rule reads those tags is the rule's own; this section records the dispositions.
 | CVE-2026-55887 | 8.7 (4.0) | Docker MCP Gateway (image `docker/mcp-gateway`, `docker mcp gateway run`) | **New rule** `AAK-MCP-GATEWAY-DEPLOY-001`, written beside this batch: 0.21.0 below 0.42.2, GHSA-r2xf-7jw5-pjg6. Published by NVD on 2026-09-15, never ledgered before. | not filed |
 | CVE-2025-64443 | 9.6 | Docker MCP Gateway (image `docker/mcp-gateway`, `docker mcp gateway run`) | **New rule** `AAK-MCP-GATEWAY-DEPLOY-001`, written beside this batch: every release below 0.28.0, GHSA-46gc-mwh4-cc5r (CVSS 4.0 7.3). Published by NVD on 2025-12-03, never ledgered before. | not filed |
 
-## 2026-12-02 (unreleased): agent and MCP records of 30 Nov to 2 Dec and LiteLLM's KEV entry, 16 new rules
+## 2026-12-02 (v0.6.37): agent and MCP records of 30 Nov to 2 Dec and LiteLLM's KEV entry, 16 new rules
 
 Twenty-four records, read against NVD's API record and the CVE record as saved on 2026-12-02
 (tests/fixtures/nvd_cna), and against the wheels, the npm tarballs, the release tags and the
@@ -951,7 +951,7 @@ section; a second row would re-date them on the latency page, and the tests chec
 | CVE-2026-138389 | 7.3 | Agent Zero (image `agent0ai/agent-zero`) | **New image pin** `AAK-AGENTZERO-CVE-2026-138389-001` (HIGH): every release tag through v2.16 and `latest`, read at the tags (the CNA lists 2.0 to 2.16); no fixed release (PR 2079 is unmerged), so the floor is the next release, v2.17. Not an MCP surface. | not filed |
 | CVE-2026-139889 | 5.3 | `@moonshot-ai/kimi-code` (npm) | **New pin** `AAK-KIMICODE-CVE-2026-139889-001` (MEDIUM): every release from 0.29.0, read in the tarballs (the CNA lists 2.5.0 to 2.5.2); the fix, PR 4761, is unmerged, so no floor and an unversioned reference is reported. Not an MCP surface. | not filed |
 
-## 2026-11-30 (unreleased): OpenHands agent server, cc-connect, AgentDock and OpenAgents, 2 new rules
+## 2026-11-30 (v0.6.37): OpenHands agent server, cc-connect, AgentDock and OpenAgents, 2 new rules
 
 Four records published on 29 Nov, read against NVD's API record and the CVE record as saved on
 2026-11-30 (tests/fixtures/nvd_cna), and against the wheels, the npm tarballs, the release tags
@@ -1048,7 +1048,7 @@ or an image of the backend would reopen it.
 | CVE-2026-138328 | 6.3 | `cc-connect` (npm) | **New pin** `AAK-CCCONNECT-CVE-2026-138328-001` (MEDIUM): 1.5.0-beta.3 up to 1.5.1-beta.3, read at the tags (NVD lists 1.5.1-beta.0 to beta.3); fixed in 1.5.1-beta.4 (57c2dacd, PR #1962). Pre-releases read as their release, so 1.5.0-beta.1, beta.2 and 1.5.1-beta.4 are reported too; 1.5.2 clears it. A stated version required. | not filed |
 | CVE-2026-138332 | 7.3 | xlang-ai OpenAgents (GitHub only) | **Out of scope**: the record names a commit, and the project publishes no release, tag, package or image; a published artifact would reopen it. | not filed |
 
-## 2026-11-29 (unreleased): Pydantic AI Harness, SiYuan, Pydantic Deep, DB-GPT and AgentDock, 4 new rules
+## 2026-11-29 (v0.6.37): Pydantic AI Harness, SiYuan, Pydantic Deep, DB-GPT and AgentDock, 4 new rules
 
 Six records published from 26 to 28 Nov, read against NVD's API record and the CVE record as
 saved on 2026-11-29 (tests/fixtures/nvd_cna), and against the wheels, the release tags and the
@@ -1193,7 +1193,7 @@ published package, image or `bin`, or a tag of an affected release, would reopen
 | CVE-2026-137681 | 5.3 | DB-GPT (`dbgpt-app` on PyPI; images `eosphorosai/dbgpt-openai`, `eosphorosai/dbgpt`) | **New pin** `AAK-DBGPT-CVE-2026-137681-001` (MEDIUM): every `dbgpt-app` on PyPI, 0.8.0rc1 to 0.8.2, read in the wheels; PyPI has no 0.8.3. A reviewed launch row for the images, for `AAK-KNOWN-VULN-002`. | not filed |
 | CVE-2026-138077 | 7.3 | AgentDock (images `ghcr.io/uvwt/agentdock`, `agentdockio/agentdock`) | **Launch row** for `AAK-KNOWN-VULN-002`: the record's 1.1.0 and 1.1.1 only, no fixed release named (v1.2.0 carries the fix). No rule. | not filed |
 
-## 2026-11-28 (unreleased): Crypto APIs, Bagel, WhoDB and mcp-video-analyzer, 4 new rules
+## 2026-11-28 (v0.6.37): Crypto APIs, Bagel, WhoDB and mcp-video-analyzer, 4 new rules
 
 Five VulnCheck records published on 27 Nov, read against NVD's API record and the CVE record as
 saved on 2026-11-28 (tests/fixtures/nvd_cna), and against the npm tarballs, the bagel-mcp wheels
@@ -1325,7 +1325,7 @@ it.
 | CVE-2026-138033 | 6.1 | `mcp-video-analyzer` (npm) | **New pin** `AAK-MCP-VIDEOANALYZER-CVE-2026-138033-001` (MEDIUM): 0.2.0 up to 0.10.0, read in the tarballs. | not filed |
 | CVE-2026-138034 | 7.5 | bigcommerce-api-mcp (GitHub only) | **Out of scope**: no package, image or tag of an affected release to read; a published artifact or an affected tag would reopen it. | not filed |
 
-## 2026-11-26 (unreleased): GitLab EE's MCP OAuth SSRF and pain001-mcp, 2 new rules
+## 2026-11-26 (v0.6.37): GitLab EE's MCP OAuth SSRF and pain001-mcp, 2 new rules
 
 Two records published on 25 Nov, read against NVD's API record and the CVE record as saved on
 2026-11-26 (tests/fixtures/nvd_cna), and against GitLab's 19.6.2 patch release and the pain001-mcp
@@ -1364,7 +1364,7 @@ down where this rule reports the same line.
 | CVE-2026-135221 | 6.3 | GitLab EE (image `gitlab/gitlab-ee`) | **New image pin** `AAK-MCP-GITLAB-CVE-2026-135221-001` (MEDIUM): 18.10 up to 19.4.10, 19.5 up to 19.5.8, 19.6 up to 19.6.1, on the vendor's ranges. | #1290 |
 | CVE-2026-136620 | 7.1 | `pain001-mcp` (PyPI) | **New pin** `AAK-MCP-PAIN001-CVE-2026-136620-001` (HIGH): 0.0.72 up to 0.0.79, read in the wheels. | #1286 |
 
-## 2026-11-26 (unreleased): the 77 records the watcher held back, 37 new rules
+## 2026-11-26 (v0.6.37): the 77 records the watcher held back, 37 new rules
 
 With ten issues open from 15 to 25 Nov the watcher filed nothing new, and 77 records it would have
 filed waited behind them; two of them, CVE-2026-119351 and CVE-2026-130796, left its seven-day
@@ -2115,7 +2115,7 @@ manifest, or a registry package, would reopen them.
 
 CVSS is NVD's CVSS 3.1 score where it has one, and its CVSS 4.0 score, marked (4.0), where it has no other. CVE-2026-135747 has no score; the rule takes the Apache Software Foundation's "low".
 
-## 2026-11-25 (unreleased): #1258 to #1267, four new version pins, two new image pins, one record left to the advisory feed and three out of scope
+## 2026-11-25 (v0.6.37): #1258 to #1267, four new version pins, two new image pins, one record left to the advisory feed and three out of scope
 
 The watcher filed these ten between 15 and 17 Nov. Each is read here on 2026-11-25 against NVD's
 API record, its CVE record, the vendor's advisory where there is one, OSV, and the published
@@ -2242,7 +2242,7 @@ no version AAK reads.
 CVSS is NVD's CVSS 3.1 score where it has one, and its CVSS 4.0 score for CVE-2026-119790 and
 CVE-2026-68934, which have no other.
 
-## 2026-11-20 (unreleased): two records the watcher has not filed, DNS rebinding on an MCP server's management routes and Node WebSocket bridges with no Origin check, two new rules
+## 2026-11-20 (v0.6.37): two records the watcher has not filed, DNS rebinding on an MCP server's management routes and Node WebSocket bridges with no Origin check, two new rules
 
 NVD published CVE-2026-132121 on 18 Nov and CVE-2026-77359 on 19 Nov, and the watcher has filed
 neither. Each is read here against NVD's API record and the project's source at its git tags, on
@@ -2289,7 +2289,7 @@ MCP config that launches it with `npx` gets no finding from this rule.
 CVSS is NVD's CVSS 3.1 score where it has one, and its CVSS 4.0 score for CVE-2026-77359, which has
 no other.
 
-## 2026-11-14 (unreleased): #1238 to #1241 and a fifth pgEdge advisory, two records on the server image rule, a new rule for its bundled clients and one for plperl tools
+## 2026-11-14 (v0.6.37): #1238 to #1241 and a fifth pgEdge advisory, two records on the server image rule, a new rule for its bundled clients and one for plperl tools
 
 The watcher filed #1238 to #1241 on 12 Nov: four records GitHub's CNA published for the pgEdge
 Postgres MCP Server, each fixed in 1.1.0. Each is read here against NVD's API record, its CVE
@@ -2408,7 +2408,7 @@ and nothing names a package a feed can match.
 A GHSA id stands in the CVE column where the advisory has no CVE id. CVSS is each record's CVSS
 3.1 score from GitHub, which NVD carries as its only metric for the four CVEs.
 
-## 2026-11-14 (unreleased): eight held IBM ContextForge records, a new rule for three fixed in 1.1.1, five more on the 1.1.0 rule
+## 2026-11-14 (v0.6.37): eight held IBM ContextForge records, a new rule for three fixed in 1.1.1, five more on the 1.1.0 rule
 
 IBM published eight ContextForge MCP Gateway records on 13 Nov, each with a security
 bulletin that names the fixed release, and the watcher held all eight behind its cap. Each
@@ -2551,7 +2551,7 @@ inbound user JWT across credentials with different upstream rights) are in the r
 CVSS is each record's CVSS 3.1 score from IBM, NVD's Primary metric, and the same score
 IBM's bulletin states.
 
-## 2026-11-14 (unreleased): the six dated deferrals and Penpot's npm fix, one new pin, five out of scope
+## 2026-11-14 (v0.6.37): the six dated deferrals and Penpot's npm fix, one new pin, five out of scope
 
 Six issues carried `cve-deferred` with a 2026-11-25 target: #850, #1097, #1107, #1110, #1114
 and #1144. Each is re-read here against NVD's API record, its CVE record, OSV, the upstream
@@ -2699,7 +2699,7 @@ still open. A fixed PowerPoint release will be a floor edit.
 CVSS is each record's CVSS 3.1 score: VulDB's for SurfSense and Continue, VulnCheck's for
 esp-mcp, hagent, nmap-mcp and PraisonAI, and Penpot's as its 0.6.14 row gives it.
 
-## 2026-11-14 (unreleased): eleven VulnCheck n8n records, one new MCP pin and nine in the advisory feed
+## 2026-11-14 (v0.6.37): eleven VulnCheck n8n records, one new MCP pin and nine in the advisory feed
 
 VulnCheck published eleven records for npm `n8n` on 13 Nov, CVE-2026-126381 to CVE-2026-126391,
 from advisories n8n published on 28 Oct. The watcher filed four as `pin floor stale` against
@@ -2844,7 +2844,7 @@ CVSS is each record's CVSS 3.1 score, VulnCheck's.
 
 Dispositioned at 2026-11-14T05:30:00Z.
 
-## 2026-11-14 (unreleased): #1237, #1246 and two held records, two new image pins, one record in the bundled advisory feed, one out of scope
+## 2026-11-14 (v0.6.37): #1237, #1246 and two held records, two new image pins, one record in the bundled advisory feed, one out of scope
 
 The watcher filed #1237 on 12 Nov and #1246 on 13 Nov, and holds CVE-2026-126360 and
 CVE-2026-126393 behind its back-pressure cap, so those two have no issue yet. Each is read

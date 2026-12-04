@@ -1,7 +1,7 @@
 """AgentAuditKit — Security scanner for MCP-connected AI agent pipelines."""
 from __future__ import annotations
 
-__version__ = "0.6.36"
+__version__ = "0.6.37"
 RULE_COUNT = 611
 SCANNER_COUNT = 123
 # Distinct public MCP server configs in the State-of-MCP-2026 corpus, measured from
