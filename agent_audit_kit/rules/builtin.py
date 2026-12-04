@@ -26666,7 +26666,7 @@ _r(
 
 _r(
     "AAK-MCP-PDFREADER-CVE-2026-138030-001",
-    "PDF Reader MCP from 2.4.1 below 3.0.15, 3.0.16 to 3.0.18 and 3.1.2 to 3.1.4: the URL loader checks a host's addresses, then fetches it unpinned",
+    "PDF Reader MCP from 2.4.1 below 3.0.15, 3.0.16 and 3.1.2 to 3.1.4: the URL loader checks a host's addresses, then fetches it unpinned",
     "PDF Reader MCP (npm `@sylphx/pdf-reader-mcp`; SylphxAI/pdf-reader-mcp, now "
     "SylphxAI/anymd) reads a PDF from a URL a caller passes to `read_pdf`. Its TypeScript "
     "loader resolved the host and refused private, loopback and metadata addresses "
@@ -26692,14 +26692,16 @@ _r(
     owasp_agentic_references=["ASI02", "ASI04"],
     adversa_references=["ADV-SSRF-02"],
     limitations=(
-        "Reports `@sylphx/pdf-reader-mcp` from 2.4.1 below 3.0.15, 3.0.16 to 3.0.18, and "
-        "3.1.2 to 3.1.4 where a version is stated: at the project root only, package.json, "
-        "the MCP configs AAK-SUPPLY-001 reads, claude_desktop_config.json and the "
-        "package-lock.json, pnpm-lock.yaml and yarn.lock lockfiles, a range that admits an "
-        "affected version included. The record lists 2.4.1 to 3.0.14, 3.0.16 and 3.1.2 to "
-        "3.1.4; 3.0.17 and 3.0.18 are reported because their launcher and native server send "
-        "`read_pdf` to the same TypeScript handlers by default, which was read in the "
-        "tarballs, not run. 3.2.0 to 3.2.2 ship the loader as a fallback, run when "
+        "Reports `@sylphx/pdf-reader-mcp` from 2.4.1 below 3.0.15, 3.0.16, and 3.1.2 to "
+        "3.1.4, the record's releases, where a version is stated: at the project root only, "
+        "package.json, the MCP configs AAK-SUPPLY-001 reads, claude_desktop_config.json and "
+        "the package-lock.json, pnpm-lock.yaml and yarn.lock lockfiles, a range that admits "
+        "an affected version included. 3.0.17 and 3.0.18 are not reported, though their Rust "
+        "server's default full-parity mode sends `read_pdf` to the same TypeScript "
+        "`fetchUrlBody` in `dist/legacy-engine-runtime.js`, and their launcher falls back to "
+        "`dist/index.js` when the binary is missing; that was read in the launcher and the "
+        "binary's strings, not run, and the record leaves both releases out, as this rule "
+        "does. 3.2.0 to 3.2.2 ship the loader as a fallback, run when "
         "`PDF_READER_ENGINE_MODE` forces TypeScript or no native binary is found, and are not "
         "reported. 2.4.0 and earlier check no address at all, the range of "
         "GHSA-34gp-w56h-r2mv, fixed in 2.4.1, which this rule does not report. `latest` was "

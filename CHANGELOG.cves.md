@@ -197,30 +197,31 @@ too and stands down where the pin reports it, measured.
 
 ### CVE-2026-138030 (#1299): new pin 2026-12-04
 
-**PDF Reader MCP gets `AAK-MCP-PDFREADER-CVE-2026-138030-001`: npm `@sylphx/pdf-reader-mcp`
-from 2.4.1 below 3.0.15, 3.0.16 to 3.0.18, and 3.1.2 to 3.1.4, LOW.** The TypeScript URL
+**PDF Reader MCP gets `AAK-MCP-PDFREADER-CVE-2026-138030-001`: npm `@sylphx/pdf-reader-mcp` from
+2.4.1 below 3.0.15, 3.0.16, and 3.1.2 to 3.1.4, the record's releases, LOW.** The TypeScript URL
 loader resolves a host and refuses private, loopback and metadata addresses (`validateUrlHop`),
-then gives `fetch` the name, which resolves it again, so a DNS answer that changes between the
-two reaches internal services and cloud metadata (CWE-367, CVSS 3.1 3.4). VulnCheck's record
-lists 2.4.1 through 3.0.14, 3.0.16, and 3.1.2 through 3.1.4; the vendor's GHSA-5r2f-7788-qp8v and
+then gives `fetch` the name, which resolves it again, so a DNS answer that changes between the two
+reaches internal services and cloud metadata (CWE-367, CVSS 3.1 3.4). VulnCheck's record lists
+2.4.1 through 3.0.14, 3.0.16, and 3.1.2 through 3.1.4; the vendor's GHSA-5r2f-7788-qp8v and
 GHSA-rgg9-pwc3-jg39 name only 3.1.2 to 3.1.4, fixed in 3.2.0.
 
-Which releases run that loader depends on the package's entry point, read in 24 of the
-tarballs from 2.2.0 to 8.5.19 and in the registry's entry point for every release. 2.4.0 checks no address, and 2.4.1 adds the check (the fix of
-GHSA-34gp-w56h-r2mv, an earlier advisory). 2.4.1 to 3.0.14 run `dist/index.js`. 3.0.15's
-launcher runs only the native Rust server and fails closed. 3.0.16 runs `dist/index.js` again.
-3.0.17 and 3.0.18 start the Rust server in its default full-parity mode, which sends `read_pdf`
-to the TypeScript handlers in `dist/legacy-engine-runtime.js`, the same `fetchUrlBody`, and fall
-back to `dist/index.js` when the binary is missing. 3.1.0 and 3.1.1 ship no TypeScript. 3.1.2 to
-3.1.4 run `dist/index.js`. 3.2.0 to 3.2.2 start the native binary from a platform package and
-import `dist/index.js` only when none is found or the TypeScript engine is forced. 4.0.0 and
-later ship no TypeScript loader, and 7.0.0 and later are an alias of `@sylphx/anymd`. So the row
-reports the record's releases and 3.0.17 and 3.0.18, judged from the launcher and the native
-binary's strings, not from running them; 3.2.0 to 3.2.2 are left out, as the record leaves them,
-and the limitation says why. `latest` was 8.5.19, so a version must be stated. The 2026-11-11
-rule for CVE-2026-62264 (2.2.0 below 3.0.1) stays, and 2.4.1 to 3.0.0 fire both. The
-packageURL maps the record to npm, so after `aak update` the feed reports the record's releases
-at MEDIUM beside the LOW pin, and not 3.0.17, measured. PyPI's `pdf-reader-mcp` is zixma13's,
+Which releases run that loader depends on the package's entry point, read in 24 of the tarballs
+from 2.2.0 to 8.5.19 and in the registry's entry point for every release. 2.4.0 checks no address,
+and 2.4.1 adds the check (the fix of GHSA-34gp-w56h-r2mv, an earlier advisory). 2.4.1 to 3.0.14 run
+`dist/index.js`. 3.0.15's launcher runs only the native Rust server and fails closed. 3.0.16 runs
+`dist/index.js` again. 3.0.17 and 3.0.18 start the Rust server in its default full-parity mode,
+which sends `read_pdf` to the TypeScript handlers in `dist/legacy-engine-runtime.js`, the same
+`fetchUrlBody`, and fall back to `dist/index.js` when the binary is missing. 3.1.0 and 3.1.1 ship
+no TypeScript. 3.1.2 to 3.1.4 run `dist/index.js`. 3.2.0 to 3.2.2 start the native binary from a
+platform package and import `dist/index.js` only when none is found or the TypeScript engine is
+forced. 4.0.0 and later ship no TypeScript loader, and 7.0.0 and later are an alias of
+`@sylphx/anymd`. The row takes the record's releases, as elsewhere, and the code finding that
+disagrees goes in the limitation: 3.0.17 and 3.0.18, whose default mode reaches the same
+`fetchUrlBody` by the launcher and the native binary's strings (read, not run), are not reported,
+and neither are 3.2.0 to 3.2.2, which reach it only as a fallback. `latest` was 8.5.19, so a
+version must be stated. The 2026-11-11 rule for CVE-2026-62264 (2.2.0 below 3.0.1) stays, and 2.4.1
+to 3.0.0 fire both. The packageURL maps the record to npm, so after `aak update` the feed reports
+the record's releases at MEDIUM beside the LOW pin, measured. PyPI's `pdf-reader-mcp` is zixma13's,
 another project.
 
 ### CVE-2026-137957 (#1295), CVE-2026-137958 (#1296) and CVE-2026-137959 (#1297): left to the advisory feed
@@ -271,7 +272,7 @@ unreported by any pin, and this section names the three, so it does not file the
 | CVE-2026-137958 | 6.4 | `n8n` (npm) | **Advisory feed, after `aak update`**: `AAK-KNOWN-VULN-001` reports below 2.47.6, 2.48.0 below 2.48.3 and 3.0.0 below 3.2.2, at MEDIUM, the 1.x line included. AWS Bedrock nodes. No pin. | #1296 |
 | CVE-2026-137959 | 8.2 | `n8n` (npm) | **Advisory feed, after `aak update`**: `AAK-KNOWN-VULN-001` reports below 1.123.96, 2.0.0 below 2.47.6, 2.48.0 below 2.48.3 and 3.0.0 below 3.2.2, at HIGH. Workflow activation. No pin. | #1297 |
 | CVE-2026-138028 | 7.5 | `bagel-mcp` (PyPI) | **New pin** `AAK-MCP-BAGEL-CVE-2026-138028-001` (HIGH): every release below 2.5.5, read in the wheels. Its own rule beside the CVE-2026-138027 row. A stated version required. | #1298 |
-| CVE-2026-138030 | 3.4 | `@sylphx/pdf-reader-mcp` (npm) | **New pin** `AAK-MCP-PDFREADER-CVE-2026-138030-001` (LOW): 2.4.1 up to 3.0.14, 3.0.16 to 3.0.18 and 3.1.2 to 3.1.4, read in the tarballs: the record's releases and 3.0.17 and 3.0.18. A stated version required. | #1299 |
+| CVE-2026-138030 | 3.4 | `@sylphx/pdf-reader-mcp` (npm) | **New pin** `AAK-MCP-PDFREADER-CVE-2026-138030-001` (LOW): 2.4.1 up to 3.0.14, 3.0.16 and 3.1.2 to 3.1.4, the record's releases; the limitation states that 3.0.17 and 3.0.18 reach the same loader by default, read in the tarballs. A stated version required. | #1299 |
 
 ## 2026-12-03 (unreleased): agent and MCP records of 2 and 3 Dec and Docker MCP Gateway's eight records, 13 new rules
 

@@ -8,8 +8,8 @@
   The same fix as the CVE-2026-138027 SQL row, another flaw: AAK-MCP-BAGEL-CVE-2026-138028-001.
 * CVE-2026-138030 (#1299, PDF Reader MCP): the TypeScript URL loader checked a host's
   addresses and fetched it unpinned. Which releases run that loader was read in each npm
-  tarball; the row reports the record's releases and 3.0.17 and 3.0.18, whose native server
-  sends read_pdf to the same TypeScript handlers by default:
+  tarball; the row reports the record's releases, and the limitation states that 3.0.17 and
+  3.0.18, which it leaves out, send read_pdf to the same TypeScript handlers by default:
   AAK-MCP-PDFREADER-CVE-2026-138030-001.
 * CVE-2026-137957, -137958 and -137959 (#1295 to #1297, n8n): integration nodes, the AWS
   Bedrock nodes and workflow activation, none on n8n's MCP surface. As with the 2026-11-14 n8n
@@ -244,7 +244,7 @@ def test_pin_rows() -> None:
         HARNESS_PIN: [(("pydantic-ai-harness",), (0, 74, 0), (0, 24, 0), (), True, "py", None)],
         BAGEL_PIN: [(("bagel-mcp",), (2, 5, 5), None, (), True, "py", None)],
         PDF_PIN: [(("@sylphx/pdf-reader-mcp",), (3, 0, 15), (2, 4, 1),
-                   (((3, 0, 16), (3, 1, 0)), ((3, 1, 2), (3, 2, 0))), True, "js", None)],
+                   (((3, 0, 16), (3, 0, 17)), ((3, 1, 2), (3, 2, 0))), True, "js", None)],
     }
 
 
@@ -368,8 +368,8 @@ def test_bagel_feed_stands_down_for_the_pin(tmp_path: Path) -> None:
     ("3.0.14", True, False),    # the record's last release of the first band
     ("3.0.15", False, False),   # runs only the Rust server
     ("3.0.16", True, False),    # dist/index.js again
-    ("3.0.17", True, False),    # Rust server, read_pdf sent to the TypeScript handlers by default
-    ("3.0.18", True, False),
+    ("3.0.17", False, False),   # outside the record; its Rust server sends read_pdf to the
+    ("3.0.18", False, False),   # TypeScript handlers by default, which the limitation states
     ("3.1.0", False, False),    # pure Rust, no TypeScript shipped
     ("3.1.1", False, False),
     ("3.1.2", True, False),     # dist/index.js again
@@ -380,6 +380,7 @@ def test_bagel_feed_stands_down_for_the_pin(tmp_path: Path) -> None:
     ("4.0.0", False, False),    # no TypeScript loader shipped
     ("8.5.19", False, False),   # `latest` on 2026-12-04, an alias of @sylphx/anymd
     ("^3.0.15", True, False),   # admits 3.0.16
+    ("~3.0.17", False, False),  # 3.0.17 and 3.0.18 only
     ("~3.1.0", True, False),    # admits 3.1.2
     ("^4.0.0", False, False),
     ("latest", False, False),   # a stated version is required
@@ -402,7 +403,7 @@ def test_pdf_reader_npx_lockfile_and_pypi_twin(tmp_path: Path) -> None:
     ("2.4.0", False, False),
     ("3.0.14", True, True),
     ("3.0.16", True, True),     # the record's single release
-    ("3.0.17", True, False),    # the row's addition; the record leaves it out
+    ("3.0.17", False, False),   # the record and the row leave it out
     ("3.1.4", True, True),
     ("3.2.0", False, False),
 ])
@@ -535,3 +536,12 @@ def test_the_title_counts_the_new_rules() -> None:
 def test_the_section_sits_above_the_2026_12_03_section() -> None:
     text = LEDGER.read_text(encoding="utf-8")
     assert text.index(SECTION) < text.index("\n## 2026-12-03 ")
+
+
+def test_the_pdf_reader_limitation_states_what_was_read_of_3_0_17_and_3_0_18() -> None:
+    """The row takes the record's releases; the code finding that disagrees is stated, not pinned."""
+    limitations = RULES[PDF_PIN].limitations
+    assert "3.0.17 and 3.0.18 are not reported" in limitations
+    assert "default full-parity mode sends `read_pdf` to the same TypeScript" in limitations
+    assert "not run" in limitations and "the record leaves both releases out" in limitations
+    assert "3.0.18" not in RULES[PDF_PIN].title

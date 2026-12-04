@@ -564,9 +564,9 @@ available) before shipping:
   - bagel-mcp                      <  2.5.5   (CVE-2026-138028; the rsync task let `-e` and
     `--rsync-path` through. Its own rule beside the CVE-2026-138027 row. PyPI only, a stated
     version required)
-  - @sylphx/pdf-reader-mcp         2.4.1 <= v < 3.0.15, 3.0.16-3.0.18 and 3.1.2-3.1.4
+  - @sylphx/pdf-reader-mcp         2.4.1 <= v < 3.0.15, 3.0.16 and 3.1.2-3.1.4
     (CVE-2026-138030; the URL loader checked a host's addresses and fetched it unpinned.
-    LOW, a stated version required)
+    The record's releases. LOW, a stated version required)
 
 CVEs without a pinnable PyPI/npm artifact (aerostack-mcp SSRF, MaxKB stdio
 command-injection, mastergo-magic-mcp path-traversal/SSRF with no vendor fix,
@@ -3273,18 +3273,20 @@ _PINS: tuple[_Pin, ...] = (
     # (`validateUrlHop`), then calls `fetch` with the name, which resolves again, so a DNS
     # answer that changes between the two reaches internal and metadata addresses
     # (CVE-2026-138030, LOW). Which releases run that loader depends on the package's entry
-    # point, read in each tarball: 2.4.0 has no address check (CVE-2026-75519's range);
-    # 2.4.1 to 3.0.14 run `dist/index.js`, the loader; 3.0.15 runs only the Rust server;
-    # 3.0.16 runs `dist/index.js` again; 3.0.17 and 3.0.18 run the Rust server, which by
-    # default sends read_pdf to the same TypeScript handlers (`legacy-engine-runtime.js`,
-    # "Default full-parity mode"); 3.1.0 and 3.1.1 ship no TypeScript; 3.1.2 to 3.1.4 run
-    # `dist/index.js`; 3.2.0 starts the native binary from its platform package. The record
-    # lists 2.4.1 to 3.0.14, 3.0.16 and 3.1.2 to 3.1.4; the row adds 3.0.17 and 3.0.18.
-    # `latest` (8.5.19) is an alias of @sylphx/anymd, so a stated version is required.
+    # point, read in each tarball: 2.4.0 has no address check (GHSA-34gp-w56h-r2mv's
+    # range); 2.4.1 to 3.0.14 run `dist/index.js`, the loader; 3.0.15 runs only the Rust
+    # server; 3.0.16 runs `dist/index.js` again; 3.0.17 and 3.0.18 run the Rust server, whose
+    # default full-parity mode sends read_pdf to the same TypeScript `fetchUrlBody`
+    # (`legacy-engine-runtime.js`), read in the launcher and the binary's strings, not run;
+    # 3.1.0 and 3.1.1 ship no TypeScript; 3.1.2 to 3.1.4 run `dist/index.js`; 3.2.0 starts
+    # the native binary from its platform package. The row takes the record's releases,
+    # 2.4.1 to 3.0.14, 3.0.16 and 3.1.2 to 3.1.4, so 3.0.17 and 3.0.18 are not reported; the
+    # limitation says why. `latest` (8.5.19) is an alias of @sylphx/anymd, so a stated
+    # version is required.
     _Pin("AAK-MCP-PDFREADER-CVE-2026-138030-001", "@sylphx/pdf-reader-mcp",
          ("@sylphx/pdf-reader-mcp",), (3, 0, 15), introduced=(2, 4, 1),
-         also=(((3, 0, 16), (3, 1, 0)), ((3, 1, 2), (3, 2, 0))),
-         fix_label="3.0.15, 3.1.0 or 3.2.0 (affected from 2.4.1, and 3.0.16 to 3.0.18 and "
+         also=(((3, 0, 16), (3, 0, 17)), ((3, 1, 2), (3, 2, 0))),
+         fix_label="3.0.15, 3.1.0 or 3.2.0 (the record lists 2.4.1 to 3.0.14, 3.0.16 and "
                    "3.1.2 to 3.1.4)",
          requires_version=True, ecosystem="js"),
 )
