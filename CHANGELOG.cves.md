@@ -47,7 +47,7 @@ and `X.Y.Z` from v0.6.7, whose `latest` was the 0.25.1 digest, so the same rule 
 PyPI's `agentcrew` is agentcrew.org's 0.1.0, another project, and npm has neither name. After
 `aak update` the feed reports the record's range at MEDIUM and stands down where the pin
 reports, so 0.6.10 and earlier are reported there alone; measured. The code shape, a tool
-schema's references resolved by a loader that fetches, is `AAK-MCP-SCHEMA-REF-FETCH-001`.
+schema's references resolved by a loader that fetches, is `AAK-MCP-TOOL-SCHEMA-REF-FETCH-001`.
 
 ### CVE-2026-142652 (not filed): new image pin 2026-12-04
 

@@ -26994,7 +26994,7 @@ _r(
         "the 0.25.1 image on 2026-12-03, so an untagged or `latest` reference is not reported, "
         "and `docker.io/daltonnyx/agentcrew` is not matched. Source that resolves a tool "
         "schema's references is not judged here; the code shape is "
-        "AAK-MCP-SCHEMA-REF-FETCH-001. A file over 2 MB, or a lockfile over 32 MiB, is not "
+        "AAK-MCP-TOOL-SCHEMA-REF-FETCH-001. A file over 2 MB, or a lockfile over 32 MiB, is not "
         "read. A declaration nested more than 64 levels deep in package.json, a TOML manifest "
         "or an MCP config (an MCP server more than 62) is still judged, and reported without a "
         "line; a lockfile entry keeps its line at any depth."
