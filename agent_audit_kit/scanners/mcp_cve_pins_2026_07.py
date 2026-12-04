@@ -577,6 +577,15 @@ available) before shipping:
     workspace staging followed symlinks the Box sandbox planted. The floor is the next patch
     after 4.11.9, the newest, so an unversioned reference is reported; PyPI only, and the
     image is a row in container_image_pins)
+  - langflow                       1.0.0 <= v < 1.13.1  (CVE-2026-115550, CVE-2026-115555,
+    CVE-2026-128867; IBM bulletin 7297616 again. Three more rules, one row each, beside the
+    three of 2026-12-03 and the CRITICAL 1.13.0 row. PyPI only, a stated version required)
+  - @aborruso/ckan-mcp-server      0.4.66 <= v < 0.4.112  (CVE-2026-76812; `sparql_query`
+    followed a redirect to an internal address unchecked. The advisory's fix, 0.4.110, was
+    never published. npm only, a stated version required)
+  - @sylphx/pdf-reader-mcp         <  2.4.1, and @sylphlab/pdf-reader-mcp, every release
+    (CVE-2026-75519; `read_pdf` handed a caller's URL to PDF.js with no address check. A stated
+    version required for the @sylphx name, whose `latest` is an alias of @sylphx/anymd)
 
 CVEs without a pinnable PyPI/npm artifact (aerostack-mcp SSRF, MaxKB stdio
 command-injection, mastergo-magic-mcp path-traversal/SSRF with no vendor fix,
@@ -3346,6 +3355,59 @@ _PINS: tuple[_Pin, ...] = (
          fix_label="no fixed release yet: LangBot PR 3284 (merged 2026-11-30) is not in 4.11.9, "
                    "the newest",
          ecosystem="py"),
+    # --- 2026-12-04 (d): #1310 to #1314 ---
+    # IBM Langflow OSS, bulletin 7297616 again: three more records of 3 Dec, 1.0.0 through
+    # 1.13.0 and fixed in 1.13.1, each its own rule beside the three of 2026-12-03 and the
+    # CRITICAL 1.13.0 row, which stay. CVE-2026-115550 (CRITICAL): an AST filter bypass
+    # escapes the in-process sandbox; not traced to one commit. CVE-2026-115555 (CRITICAL):
+    # the Python REPL components pass every Global Imports name to `importlib.import_module`
+    # in the server process, so a module's import-time code runs on the host; read at the
+    # tags, v1.12.8 and v1.13.0 do, and v1.13.1 (e533bf92) and the v1.12.9 backport import
+    # only math, json and statistics in-process. CVE-2026-128867 (HIGH): an MCP tool call
+    # mapped its extra arguments with `get_flow_input_tweaks`, which built the stored flow
+    # with every component instantiated, before the administrator-only check; read at the
+    # tags, v1.12.5 does, while v1.12.6 and v1.13.0 build it uninstantiated (9652930d) and
+    # v1.13.1 adds only a test. The rows take IBM's range all the same, as the 2026-12-03
+    # rows do. No record names `langflow-base` or `lfx`. `latest` is 1.13.5.
+    _Pin("AAK-LANGFLOW-CVE-2026-115550-001", "langflow", ("langflow",), (1, 13, 1),
+         introduced=(1, 0, 0), fix_label="1.13.1 (IBM bulletin 7297616)",
+         requires_version=True, ecosystem="py"),
+    _Pin("AAK-LANGFLOW-CVE-2026-115555-001", "langflow", ("langflow",), (1, 13, 1),
+         introduced=(1, 0, 0), fix_label="1.13.1 (IBM bulletin 7297616)",
+         requires_version=True, ecosystem="py"),
+    _Pin("AAK-MCP-LANGFLOW-CVE-2026-128867-001", "langflow", ("langflow",), (1, 13, 1),
+         introduced=(1, 0, 0), fix_label="1.13.1 (IBM bulletin 7297616)",
+         requires_version=True, ecosystem="py"),
+    # CKAN MCP Server: `sparql_query` checked only the first host of the endpoint a caller
+    # names and then called `fetch`, which follows redirects, so an endpoint that redirects to
+    # 169.254.169.254 or another internal address had the server fetch it and return the
+    # body; the HTTP transport served `/mcp` with no authentication (CVE-2026-76812, CRITICAL,
+    # GHSA-vmrr-v4xp-42cx: below 0.4.110). Read in the tarballs: 0.4.65 has no `sparql_query`;
+    # 0.4.66 adds it with no host check; 0.4.108 checks the first host and follows redirects;
+    # 0.4.112 re-checks every hop (`safeFetch`). npm and the git tags have no 0.4.109 to
+    # 0.4.111, so the floor is 0.4.112, the first release carrying the fix. Its own rule: the
+    # 0.4.112 and 0.4.119 rows above are other flaws in a lower band. `latest` is 0.4.147.
+    _Pin("AAK-MCP-CKAN-CVE-2026-76812-001", "@aborruso/ckan-mcp-server",
+         ("@aborruso/ckan-mcp-server",), (0, 4, 112), introduced=(0, 4, 66),
+         fix_label="0.4.112 (the advisory's 0.4.110 was never published; affected from 0.4.66)",
+         requires_version=True, ecosystem="js"),
+    # PDF Reader MCP: before 2.4.1 `read_pdf` handed a caller's URL to PDF.js, which fetched it
+    # and followed redirects with no address check, so a caller reached internal services and
+    # cloud metadata and, before 2.4.0, read local PDFs over `file://` (CVE-2026-75519, HIGH,
+    # GHSA-34gp-w56h-r2mv, which names both scopes below 2.4.1). Read in the tarballs:
+    # @sylphlab 0.3.11 and 0.3.23 and @sylphx 1.0.0 to 2.3.1 pass the URL as given; 2.4.0
+    # refuses schemes other than http(s) and checks an optional host allowlist that allows
+    # every host unless set; 2.4.1 fetches the URL itself and refuses private addresses on
+    # every hop. @sylphx's `latest` (8.5.19) is an alias of @sylphx/anymd, so it needs a
+    # stated version; @sylphlab's releases all date from 7 Apr 2025 and its `latest`, 0.3.23,
+    # is affected, so an unversioned reference is reported. The 62264 and 138030 rows stay.
+    _Pin("AAK-MCP-PDFREADER-CVE-2026-75519-001", "@sylphx/pdf-reader-mcp",
+         ("@sylphx/pdf-reader-mcp",), (2, 4, 1), fix_label="2.4.1",
+         requires_version=True, ecosystem="js"),
+    _Pin("AAK-MCP-PDFREADER-CVE-2026-75519-001", "@sylphlab/pdf-reader-mcp",
+         ("@sylphlab/pdf-reader-mcp",), (2, 4, 1),
+         fix_label="2.4.1 under @sylphx/pdf-reader-mcp (this scope's newest, 0.3.23, is affected)",
+         ecosystem="js"),
 )
 
 # The manifests and lockfiles at the project root, then every MCP server config

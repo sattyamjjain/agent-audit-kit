@@ -18,6 +18,118 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-04 (unreleased): #1310 to #1314, three Langflow records of IBM's bulletin, the CKAN MCP Server and PDF Reader MCP, 5 new rules
+
+The watcher filed these five on 4 Dec. Each is read here on 2026-12-04 against NVD's API record,
+its CVE record, IBM's bulletin 7297616 or the vendor's GitHub advisory, and what ships: Langflow's
+source at its release tags and its PyPI releases, and the CKAN MCP Server's and PDF Reader MCP's
+npm tarballs. NVD's records are saved unedited under tests/fixtures/nvd_cna. Each claim is
+measured with the scanner on a firing fixture and a negative one
+(tests/test_cve_batch_2026_12_04_watcher.py).
+
+### CVE-2026-115550, CVE-2026-115555 and CVE-2026-128867 (#1310, #1311, #1314): new pins 2026-12-04
+
+**Langflow gets three more rules, one per record: PyPI `langflow` from 1.0.0 below 1.13.1.** All
+three are in IBM's bulletin 7297616 of 20 Nov, the one behind the three rules of 2026-12-03, which
+gives Langflow OSS 1.0.0 through 1.13.0 for every record it lists and 1.13.1 as the fix; NVD
+published them on 3 Dec. `AAK-LANGFLOW-CVE-2026-115550-001` (CRITICAL, CVSS 3.1 9.9, CWE-94): an
+AST filter bypass escapes the in-process sandbox and runs code on the server.
+`AAK-LANGFLOW-CVE-2026-115555-001` (CRITICAL, 9.9, CWE-94): code generation during the import of
+arbitrary Python modules. `AAK-MCP-LANGFLOW-CVE-2026-128867-001` (HIGH, 8.8, CWE-94): the MCP
+tool-call interface built the stored flow, running its custom component code, before the
+administrator-only check, so a user without administrator rights ran code by adding an unexpected
+argument to a tool call. The first two are not MCP surfaces.
+
+Read at the release tags. For CVE-2026-115555, the Python REPL components pass each name in their
+Global Imports field to `importlib.import_module` in the server process unless a sandbox backend is
+configured, at 1.0.0 (`PythonREPLTool`), v1.12.8 and v1.13.0, so a module's import-time code runs
+on the host; v1.13.1 (e533bf92, Langflow PR 15945) and v1.12.9, which backports it, import only
+`math`, `json` and `statistics` in-process. For CVE-2026-128867, `handle_call_tool` maps arguments
+beyond `input_value` and `session_id` with `get_flow_input_tweaks` before the run that applies the
+policy; at v1.12.5 that mapping builds the flow's graph with every component instantiated, which
+runs the stored code, while v1.12.6 and v1.13.0 build it uninstantiated (9652930d, Langflow PR
+15660) and v1.13.1 adds a test of the path (Langflow PR 16046). By the code, then, 1.13.0 is not
+affected; IBM names it, and its bulletin says some of its issues were first fixed in 1.11.2, 1.12.6,
+1.12.7 or 1.13.0. CVE-2026-115550 was not traced to one commit: between the v1.13.0 and v1.13.1
+tags, four commits tighten the AST checks in the assistant's `agentic/helpers/code_security.py`.
+1.13.2 adds a class-pattern check to that checker and the Python REPL's (e00319ce), which no record
+names yet.
+
+The rows take IBM's range, as the 2026-12-03 rows did, and each limitation says where the code
+differs: releases without these features are reported, and so are 1.12.9 and 1.12.10, cut from
+the 1.12 branch with the 1.13.1 fixes backported. A 1.13.0 pre-release reads as 1.13.0 and is
+reported; the 1.13.1 release candidates read as 1.13.1 and are not. None of the three joins an
+existing rule. `AAK-MCP-LANGFLOW-CVE-2026-12940-001` keeps its 1.13.0 floor: these are other flaws
+with another fix, so 1.13.0, which passes it, fires the new rules. The three rules of 2026-12-03
+share the range but are other flaws, two of them in a lower band. `latest` was 1.13.5, so the new
+rows need a stated version. The records map to `langflow` through the package map, so after `aak
+update` `AAK-KNOWN-VULN-001` reports them up to 1.13.0 and stands down on the line each pin
+reports, measured. No record names `langflow-base` or `lfx`, which ships the fixed Python REPL
+module, and the `langflowai/langflow` image is not read, as before.
+
+### CVE-2026-76812 (#1312): new pin 2026-12-04
+
+**The CKAN MCP Server gets `AAK-MCP-CKAN-CVE-2026-76812-001`: npm `@aborruso/ckan-mcp-server` from
+0.4.66 below 0.4.112, CRITICAL.** GHSA-vmrr-v4xp-42cx: `sparql_query` sends a caller's SPARQL query
+to the endpoint the caller names, and `querySparqlEndpoint` checked only the first host before
+calling `fetch`, which follows redirects, so an endpoint that redirects to 169.254.169.254 had the
+server fetch the instance metadata, IAM credentials included on IMDSv1, and return it. The HTTP
+transport, which the project's compose file publishes, served `/mcp` with no authentication, so
+anyone who reached the port could do it (CVSS 3.1 9.3, CWE-918, CWE-306, CWE-200). The record and
+the advisory give below 0.4.110 and no lower bound.
+
+Read in the npm tarballs: 0.4.65 has no `sparql_query`; 0.4.66 adds it, HTTPS-only with no host
+check; 0.4.108 checks the first host (`validateServerUrl`, `assertHostnameResolvesSafe`) and still
+follows redirects; 0.4.112 routes its fetches through `safeFetch`, which follows redirects by hand
+and checks every hop, and binds the HTTP transport to 127.0.0.1. The vendor's log in the tarball
+puts that fix in 0.4.110, but npm has no 0.4.109 to 0.4.111 and the git tags go from v0.4.108 to
+v0.4.112, so the floor is 0.4.112, the first release that carries it, and the row starts where the
+tool arrives.
+
+The two older rows stay. `AAK-MCP-CKAN-CVE-2026-73846-001` already reports every release below
+0.4.112, unversioned ones too, for the cache-key collision, the prefix-only MQA host check and the
+reflected errors, and carries CVE-2026-61612, a guard bypass fixed in 0.4.108;
+`AAK-MCP-CKAN-CVE-2026-92146-001` reports below 0.4.119 for IPv6 forms of internal addresses. Both
+are MEDIUM and other flaws, so this record, CRITICAL, gets its own rule rather than raising either.
+`latest` was 0.4.147, so a version must be stated. The record names the GitHub project alone, so
+`aak update` adds nothing for it. PyPI's `ckan-mcp-server` is ondics' 0.0.1, another project.
+
+### CVE-2026-75519 (#1313): new pin 2026-12-04
+
+**PDF Reader MCP gets `AAK-MCP-PDFREADER-CVE-2026-75519-001`: npm `@sylphx/pdf-reader-mcp` below
+2.4.1 and every release of `@sylphlab/pdf-reader-mcp`, HIGH.** GHSA-34gp-w56h-r2mv: `read_pdf`
+passed a URL source to PDF.js as given, so a caller, or a prompt steering one, reached internal HTTP
+services and cloud metadata, followed redirects to private hosts and read local PDFs over
+`file://`, past the path confinement (CVSS 4.0 8.8, CWE-918). The record calls the product anymd,
+its name since 7.0.0; the advisory names both npm scopes below 2.4.1.
+
+Read in the npm tarballs: `@sylphlab/pdf-reader-mcp` 0.3.11 and 0.3.23 and `@sylphx/pdf-reader-mcp`
+1.0.0, 2.0.0, 2.1.0, 2.2.0, 2.3.0 and 2.3.1 pass the URL as given; 2.4.0 refuses schemes other than
+http and https and checks an optional host allowlist that admits every host unless one is set;
+2.4.1 (anymd PR 280) fetches the URL itself, refuses private and loopback addresses and checks
+every redirect. `@sylphlab/pdf-reader-mcp` is the project's first scope, from the same maintainer:
+ten releases, 0.3.11 to 0.3.23, all of 7 Apr 2025, not deprecated, with 0.3.23 as `latest`, so its
+row reports an unversioned reference. `@sylphx/pdf-reader-mcp`'s `latest` is 8.5.19, an alias that
+runs `@sylphx/anymd`, so its row needs a stated version. `@sylphx/anymd` starts at 7.0.0, after the
+fix; npm's `anymd` is another project (1qh), and so is PyPI's `pdf-reader-mcp` (zixma13).
+
+The two older rules stay: `AAK-MCP-PDFREADER-CVE-2026-62264-001` (2.2.0 below 3.0.1, the HTTP
+transport's unchecked API key) is another flaw, and `AAK-MCP-PDFREADER-CVE-2026-138030-001` (the
+DNS-rebinding gap in the check 2.4.1 adds) starts where this rule stops; its limitation now names
+this rule. The record names the product alone and OSV's record holds only a git range, so `aak
+update` adds nothing for it.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-115550 | 9.9 | `langflow` (PyPI) | **New pin** `AAK-LANGFLOW-CVE-2026-115550-001` (CRITICAL): 1.0.0 up to 1.13.0, IBM's range, not traced to a commit; fixed in 1.13.1. A stated version required. Not an MCP surface. | #1310 |
+| CVE-2026-115555 | 9.9 | `langflow` (PyPI) | **New pin** `AAK-LANGFLOW-CVE-2026-115555-001` (CRITICAL): 1.0.0 up to 1.13.0, IBM's range; fixed in 1.13.1 (e533bf92, read at the tags). A stated version required. Not an MCP surface. | #1311 |
+| CVE-2026-76812 | 9.3 | `@aborruso/ckan-mcp-server` (npm) | **New pin** `AAK-MCP-CKAN-CVE-2026-76812-001` (CRITICAL): 0.4.66, where `sparql_query` arrives, up to 0.4.108, read in the tarballs; the advisory's fix, 0.4.110, was never published, so the floor is 0.4.112. A stated version required. | #1312 |
+| CVE-2026-75519 | 8.8 (4.0) | `@sylphx/pdf-reader-mcp`, `@sylphlab/pdf-reader-mcp` (npm) | **New pin** `AAK-MCP-PDFREADER-CVE-2026-75519-001` (HIGH): below 2.4.1, read in the tarballs, and every release of the first scope, whose newest is 0.3.23. A stated version required for `@sylphx`, whose `latest` is an alias. | #1313 |
+| CVE-2026-128867 | 8.8 | `langflow` (PyPI) | **New pin** `AAK-MCP-LANGFLOW-CVE-2026-128867-001` (HIGH): 1.0.0 up to 1.13.0, IBM's range; read at the tags, the code is fixed from 1.12.6 and in 1.13.0, which the limitation states. A stated version required. | #1314 |
+
+CVSS is NVD's CVSS 3.1 score where it has one, and the GitHub CNA's CVSS 4.0 score for
+CVE-2026-75519, which has no other.
+
 ## 2026-12-04 (unreleased): agent and MCP records of 3 and 4 Dec, 5 new rules, one record joined to the Agent Zero rule and two out of scope
 
 Eight records published on 3 and 4 Dec, none filed by the watcher, read on 2026-12-04 against

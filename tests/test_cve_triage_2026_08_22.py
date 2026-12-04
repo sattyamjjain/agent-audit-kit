@@ -110,10 +110,12 @@ def test_no_second_ckan_pin_was_added() -> None:
     Updated 2026-12-03: CVE-2026-92146 is fixed in 0.4.119, above this rule's
     0.4.112 floor, and raising the floor would report 0.4.112 to 0.4.118 under this
     rule's flaws, which those releases do not have, so it is a rule of its own. Each
-    rule still has one row.
+    rule still has one row. Updated 2026-12-04: CVE-2026-76812 (#1312) is CRITICAL, a
+    band above this MEDIUM rule, and another flaw, so it is a rule of its own too.
     """
     ckan = [p for p in _PINS if any("ckan" in n.lower() for n in p.names)]
-    assert sorted(p.rule_id for p in ckan) == sorted([CKAN_RULE, "AAK-MCP-CKAN-CVE-2026-92146-001"]), (
+    assert sorted(p.rule_id for p in ckan) == sorted([
+        CKAN_RULE, "AAK-MCP-CKAN-CVE-2026-92146-001", "AAK-MCP-CKAN-CVE-2026-76812-001"]), (
         f"expected one row per CKAN rule, found {[p.rule_id for p in ckan]}")
 
 
