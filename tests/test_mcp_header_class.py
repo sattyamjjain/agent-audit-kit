@@ -364,6 +364,20 @@ def test_an_attribute_set_in_init_and_resolved_in_a_method(tmp_path: Path) -> No
     ("    mod = f'myapp.plugins.{request.headers[\"x-mod\"]}'\n    return importlib.import_module(mod).run()\n", False),
     ("    return load(request.headers['x-mod'], 'myapp.plugins').run()\n", False),
     ("    return load(request.headers['x-mod'], request.headers['x-base']).run()\n", True),
+    # A dict literal's items are read apart as stored ones are.
+    ("    chosen = {'plugin': 'myapp.plugins.default', 'caller': request.headers['x-caller']}\n"
+     "    return importlib.import_module(chosen['plugin']).run()\n", False),
+    ("    chosen = {'plugin': request.headers['x-mod'], 'caller': 'me'}\n"
+     "    return importlib.import_module(chosen.get('plugin')).run()\n", True),
+    ("    chosen = {'plugin': 'myapp.plugins.default', **json.loads(request.headers['x-settings'])}\n"
+     "    return importlib.import_module(chosen['plugin']).run()\n", True),
+    # A container bound anew holds none of the items stored into the one it replaced...
+    ("    chosen = {}\n    chosen['plugin'] = request.headers['x-mod']\n    chosen = {}\n"
+     "    return importlib.import_module(chosen['plugin']).run()\n", False),
+    # ...and every item of one built from a header carries it.
+    ("    chosen = {}\n    chosen['plugin'] = 'myapp.plugins.default'\n"
+     "    chosen = json.loads(request.headers['x-settings'])\n"
+     "    return importlib.import_module(chosen['plugin']).run()\n", True),
 ])
 def test_carried_values(tmp_path: Path, body: str, fires: bool) -> None:
     helper = "def load(name, base):\n    return importlib.import_module(f'{base}.{name}')\n"
@@ -415,3 +429,41 @@ def test_three_passes_carry_state_through_two_stores(tmp_path: Path) -> None:
         assert _found(root) == []
     finally:
         mcp_header_class._PASSES = passes
+
+
+# ---- each kind of state, beside what must clear it --------------------------------------
+
+
+@pytest.mark.parametrize(("case", "place"), [
+    ("item_store", ("server.py", 9)),
+    ("item_store_other_key", None),        # the header sits under another key than the one imported
+    ("contextvar", ("server.py", 8)),
+    ("contextvar_allow_listed", None),     # the resolver checks a literal allow-list first
+    ("contextvar_dict_lookup", None),      # the resolver maps the name through a literal dict
+    ("global_allow_listed", None),         # a global holds the header; the builder refuses others
+    ("self_attr", ("server.py", 11)),
+    ("self_attr_constant", None),          # the attribute imported holds a constant
+    ("self_attr_config", None),            # it comes from the environment and the app's config
+    ("two_contextvars", None),             # a cell is its module's, not every `settings`'s
+    ("two_classes", None),                 # an attribute is its class's, not every `self.spec`'s
+])
+def test_state_pairs(case: str, place: tuple[str, int] | None) -> None:
+    found = _found(FIXTURES / "state" / case)
+    assert [(f.file_path, f.line_number) for f in found] == ([place] if place else []), case
+
+
+def test_literal_keys_are_read_apart_up_to_the_cap(tmp_path: Path) -> None:
+    """Past `_KEYS_PER_CONTAINER` literal keys a store counts for the whole container."""
+    cap = mcp_header_class._KEYS_PER_CONTAINER
+    assert cap == 16
+
+    def source(keys: int) -> str:
+        fills = "".join(f"    chosen['k{i}'] = 'v'\n" for i in range(keys))
+        return _HEAD + ("async def handle(request):\n    chosen = {}\n    chosen['plugin'] = 'myapp.plugins.default'\n"
+                        + fills + "    chosen['caller'] = request.headers['x-caller']\n"
+                        "    return importlib.import_module(chosen['plugin']).Plugin()\n")
+
+    _write(tmp_path / "under", source(cap - 2))
+    _write(tmp_path / "over", source(cap - 1))
+    assert _found(tmp_path / "under") == []
+    assert len(_found(tmp_path / "over")) == 1

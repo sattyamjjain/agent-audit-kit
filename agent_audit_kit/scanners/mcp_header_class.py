@@ -13,7 +13,8 @@ This module reads Python files by their syntax trees and follows values through 
   `websocket`, `ws` or `self.request`, on a call whose name speaks of a request
   (`get_http_request()`, `_current_http_request.get()`), or `scope["headers"]`;
 * it is carried by assignment (unpacking included), by an item stored into a container
-  (`base[key] = value`), by any expression built from it (`json.loads`,
+  (`base[key] = value`; under a literal key, or in a dict literal, it is read back under that
+  key alone, `_KEYS_PER_CONTAINER` keys a local container), by any expression built from it (`json.loads`,
   `Model.model_validate`, a dict field, `.get`, `.rpartition`, an f-string), by a `for` or
   `with` target, past a `try` whose handler resets it, and through functions: both what they
   return and what they do with an argument that carries one;
@@ -35,12 +36,15 @@ roots, the files they import and the files those import (`_HOPS` levels, followi
 imported names a file calls or subscripts) are parsed first, each once, since a walk never
 parses; nothing else is read.
 
-Values also cross files through state: what a method stores on `self` is read back by the
-methods of that class, and a value put in a module-level name (`CURRENT.set(value)` on a
-ContextVar, `global NAME`, `NAME[key] = value`) is read back wherever that name, `.get()` on
-it, or a function returning it is read. State is flow-insensitive: when a pass first puts a
-header into state, the project is read again with every parsed file as a root, at most
-`_PASSES` passes, and a chain that starts from state crosses its own `_HOPS` files.
+Values also cross files through state, in cells keyed by where they are defined: what a
+method stores on `self` is read back by the methods of that class in that file, and a value
+put in a module-level name (`CURRENT.set(value)` on a ContextVar, `global NAME`,
+`NAME[key] = value`) is read back wherever that name, `.get()` on it, or a function returning
+it is read; two modules' `_CURRENT` are two cells. State is flow-insensitive: a cell holds a
+header if any write anywhere puts one there, whatever order the calls run in, which can
+report a resolver that only ever runs before the write. When a pass first puts a header into
+a cell, the project is read again with every parsed file as a root, at most `_PASSES` passes,
+and a chain that starts from a cell crosses its own `_HOPS` files.
 
 It stands down when the name is checked first: a membership test against a literal
 collection, or a name bound to one at module level, that refuses (`raise` or `return`) when
@@ -88,6 +92,9 @@ _PASSES = 3
 #: Re-exports (`from .container import resolve` in an `__init__.py`) followed past the
 #: importing file's own import to find where a name is defined.
 _REEXPORTS = 4
+#: Literal keys read apart in one local container (`settings["provider"]`); a store under any
+#: further key counts for the whole container.
+_KEYS_PER_CONTAINER = 16
 
 
 @dataclass(frozen=True)
@@ -255,6 +262,18 @@ def _header_label(node: ast.AST) -> str:
         if key and _header_source(node.value):
             return key
     return "*"
+
+
+def _key(node: ast.AST) -> str | None:
+    """`'provider'` for the literal key in `settings["provider"]`, else None."""
+    if isinstance(node, ast.Constant) and isinstance(node.value, (str, int)) and not isinstance(node.value, bool):
+        return repr(node.value)
+    return None
+
+
+def _slot(name: str, key: str) -> str:
+    """Where a local container's item under a literal key is kept beside its other names."""
+    return f"{name}[{key}]"
 
 
 def _parameters(function: ast.FunctionDef | ast.AsyncFunctionDef) -> dict[str, _Value]:
@@ -446,6 +465,8 @@ class _Function:
         self.globals: set[str] = set()
         self.cls: str | None = None
         self.self_name: str | None = None
+        # The literal keys stored into each local container, in first-store order.
+        self.keys: dict[str, list[str]] = {}
         if function is not None and id(function) in module.owner:
             positional = function.args.posonlyargs + function.args.args
             static = any(_name(d) == "staticmethod" for d in function.decorator_list)
@@ -467,6 +488,11 @@ class _Function:
             return
         if isinstance(stmt, ast.If):
             self.if_(stmt)
+            return
+        if isinstance(stmt, ast.Assign) and isinstance(stmt.value, ast.Dict) and len(stmt.targets) == 1 \
+                and isinstance(stmt.targets[0], ast.Name) and self.cell(stmt.targets[0]) is None \
+                and stmt.targets[0].id not in self.globals:
+            self.bind_dict(stmt.targets[0].id, stmt.value)
             return
         if isinstance(stmt, (ast.Assign, ast.AnnAssign, ast.AugAssign)):
             value = self.eval(stmt.value) if stmt.value is not None else _CLEAN
@@ -569,6 +595,9 @@ class _Function:
                 self.project.write(("mod", self.module.rel, target.id), value)
                 return
             self.env[target.id] = (self.env.get(target.id, _CLEAN) | value) if augment else value
+            if not augment:
+                for stored in self.keys.get(target.id, ()):
+                    self.env[_slot(target.id, stored)] = _CLEAN  # a new container holds none of them
         elif isinstance(target, (ast.Tuple, ast.List)):
             for item in target.elts:
                 self.bind(item.value if isinstance(item, ast.Starred) else item, value, augment)
@@ -577,6 +606,17 @@ class _Function:
             if key is not None:
                 self.project.write(key, value)
         elif isinstance(target, ast.Subscript):
+            container_name = target.value.id if isinstance(target.value, ast.Name) else None
+            literal_key = _key(target.slice)
+            if container_name is not None and literal_key is not None and self.cell(target.value) is None:
+                keys = self.keys.setdefault(container_name, [])
+                if literal_key in keys or len(keys) < _KEYS_PER_CONTAINER:
+                    # An item under a literal key is read back under that key, not under the
+                    # container's other keys.
+                    if literal_key not in keys:
+                        keys.append(literal_key)
+                    self.env[_slot(container_name, literal_key)] = value
+                    return
             # An item stored into a container: the container now holds the value (and the key).
             carried = value | _Value(header=self.eval(target.slice).header)
             container: ast.AST = target.value
@@ -587,6 +627,25 @@ class _Function:
                 self.project.write(key, carried)
             elif isinstance(container, ast.Name):
                 self.env[container.id] = self.env.get(container.id, _CLEAN) | carried
+
+    def bind_dict(self, name: str, node: ast.Dict) -> None:
+        """`name = {"plugin": ..., "caller": ...}`: each item under a literal key is kept apart,
+        as a store under that key would be."""
+        keys = self.keys.setdefault(name, [])
+        items: dict[str, _Value] = {}
+        unkeyed = _CLEAN
+        for key_node, value_node in zip(node.keys, node.values):
+            value = self.eval(value_node)
+            literal_key = _key(key_node) if key_node is not None else None
+            if literal_key is not None and (literal_key in keys or len(keys) < _KEYS_PER_CONTAINER):
+                if literal_key not in keys:
+                    keys.append(literal_key)
+                items[literal_key] = value
+            else:
+                unkeyed = unkeyed | value | _Value(header=self.eval(key_node).header)
+        self.env[name] = unkeyed
+        for held in keys:
+            self.env[_slot(name, held)] = items.get(held, _CLEAN)
 
     def cell(self, node: ast.AST) -> tuple | None:
         """The state a name or `self` attribute stands for: a module-level name of this file
@@ -614,7 +673,10 @@ class _Function:
             return _CLEAN
         if isinstance(node, ast.Name):
             if node.id in self.env and node.id not in self.globals:
-                return self.env[node.id]
+                value = self.env[node.id]
+                for held in self.keys.get(node.id, ()):
+                    value = value | self.env.get(_slot(node.id, held), _CLEAN)
+                return value
             key = self.cell(node)
             stored = self.project.cells.get(key) if key is not None else None
             if stored is not None:
@@ -628,6 +690,9 @@ class _Function:
         if isinstance(node, ast.Call):
             return self.call(node)
         if isinstance(node, ast.Subscript):
+            keyed = self.keyed(node.value, node.slice)
+            if keyed is not None:
+                return keyed
             if isinstance(node.value, ast.Name) and self.literal(node.value.id):
                 self.eval(node.slice)
                 return _CLEAN  # a lookup in a literal dict: the value is the file's own
@@ -650,6 +715,17 @@ class _Function:
         for child in ast.iter_child_nodes(node):
             value = value | _Value(header=self.eval(child).header)
         return value
+
+    def keyed(self, container: ast.AST, key_node: ast.AST) -> _Value | None:
+        """An item read under a literal key of a local container that has items stored under
+        literal keys: that item, with what the container held before any was stored."""
+        key = _key(key_node)
+        if not isinstance(container, ast.Name) or key is None or container.id not in self.keys:
+            return None
+        if container.id not in self.env or container.id in self.globals:
+            return None
+        value = self.env.get(_slot(container.id, key), _CLEAN) | self.env[container.id]
+        return replace(value, prefixed=False, fixed=False)
 
     def concat(self, parts: list[ast.AST]) -> _Value:
         """A string built from pieces carries any header in them. It is `prefixed` when its
@@ -703,6 +779,10 @@ class _Function:
             key = self.cell(func.value)  # CURRENT.set(value) on a module-level ContextVar
             if key is not None:
                 self.project.write(key, args[0])
+        if isinstance(func, ast.Attribute) and func.attr == "get" and node.args:
+            keyed = self.keyed(func.value, node.args[0])
+            if keyed is not None:  # settings.get("provider", default)
+                return keyed | (args[1] if len(node.args) > 1 else _CLEAN)
         if isinstance(func, ast.Attribute) and func.attr == "get" and isinstance(func.value, ast.Name) \
                 and self.literal(func.value.id):
             return _CLEAN  # PROVIDERS.get(name): the file's own value

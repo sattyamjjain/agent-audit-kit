@@ -1097,6 +1097,32 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "header-class-keyword-nesting": (mcp_header_class.scan, lambda k: {"s.py": "import importlib\n"
         "def f(a):\n    return importlib.import_module(a).__name__\nasync def h(req):\n    return "
         + "f(a=" * k + "req.headers['x']" + ")" * k + "\n"}, 2, False),
+    # The state AAK-MCP-HEADER-CLASS-001 carries between functions and files: many cells, one
+    # cell many files write and read, a class passing `self` attributes along, and methods in
+    # the order that makes each pass fill one more cell, which the three-pass bound stops.
+    "header-class-many-cells": (mcp_header_class.scan, lambda k: {"s.py": "import importlib\n"
+        "from contextvars import ContextVar\n" + "".join(f"C{i} = ContextVar('c{i}')\n" for i in range(k))
+        + "async def h(req):\n" + "".join(f"    C{i}.set(req.headers['x'])\n" for i in range(k))
+        + "def g():\n" + "".join(f"    a{i} = importlib.import_module(C{i}.get()).__name__\n" for i in range(k))},
+        150, False),
+    "header-class-one-cell-many-users": (mcp_header_class.scan, lambda k: {
+        "state.py": "from contextvars import ContextVar\nCUR = ContextVar('c')\n", **{
+            f"u{i}.py": "import importlib\nfrom state import CUR\nasync def h(req):\n    CUR.set(req.headers['x'])\n"
+            "def g():\n    return importlib.import_module(CUR.get()).__name__\n" for i in range(k)}}, 40, False),
+    "header-class-self-attrs": (mcp_header_class.scan, lambda k: {"s.py": "import importlib\nclass C:\n"
+        "    def m0(self, req):\n        self.a0 = req.headers['x']\n"
+        + "".join(f"    def m{i}(self):\n        self.a{i} = self.a{i - 1}\n" for i in range(1, k))
+        + f"    def z(self):\n        return importlib.import_module(self.a{k - 1}).__name__\n"}, 200, False),
+    "header-class-pass-per-cell": (mcp_header_class.scan, lambda k: {"s.py": "import importlib\nclass C:\n"
+        + "".join(f"    def m{i}(self):\n        self.a{i} = self.a{i - 1}\n" for i in range(k - 1, 0, -1))
+        + "    def m0(self, req):\n        self.a0 = req.headers['x']\n"
+        + f"    def z(self):\n        return importlib.import_module(self.a{k - 1}).__name__\n"}, 100, False),
+    # Items read apart by literal key: a whole-container read joins at most 16 of them, however
+    # many keys the code stores or writes in a dict literal.
+    "header-class-keyed-items": (mcp_header_class.scan, lambda k: {"s.py": "import importlib\n"
+        "async def h(req):\n    chosen = {" + ", ".join(f"'d{i}': req.headers['x']" for i in range(k)) + "}\n"
+        + "".join(f"    chosen['k{i}'] = req.headers['x']\n    log(chosen, chosen['k{i}'])\n" for i in range(k))
+        + "    return importlib.import_module(chosen['k0']).__name__\n"}, 400, False),
 }
 
 
