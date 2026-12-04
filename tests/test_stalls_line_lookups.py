@@ -1072,6 +1072,31 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
         'import $RefParser from "@apidevtools/json-schema-ref-parser";\nconst OPTS = { resolve: { external: false } };\n')
         + "client.listTools();\n$RefParser.dereference(tool.inputSchema, { resolve: { "
         + "http: { timeout: 1 }, " * k + "external: false } });\n"}, 2_000, False),
+    # AAK-MCP-HEADER-CLASS-001 across files, before it was released: each file is parsed once,
+    # a resolver many files call is read once per pattern of what they pass, a ring of imports
+    # ends, a chain of calls stops two files from the header read, and a header put in state
+    # costs at most two more passes over the files already parsed.
+    "header-class-files-one-resolver": (mcp_header_class.scan, lambda k: {
+        "resolver.py": "import importlib\ndef load(spec):\n    return importlib.import_module(spec)\n", **{
+            f"h{i}.py": "from resolver import load\nasync def h(req):\n    return load(req.headers['x']).__name__\n"
+            for i in range(k)}}, 40, False),
+    "header-class-import-cycle": (mcp_header_class.scan, lambda k: {
+        f"m{i}.py": f"import importlib\nimport m{(i + 1) % k}\ndef f(x):\n    return m{(i + 1) % k}.f(x)\n"
+        "async def h(req):\n    return f(req.headers['x']).__name__ or importlib.import_module('json')\n"
+        for i in range(k)}, 40, False),
+    "header-class-long-chain": (mcp_header_class.scan, lambda k: {
+        "m0.py": "import importlib\ndef f(x):\n    return importlib.import_module(x)\n", **{
+            f"m{i}.py": f"import m{i - 1}\ndef f(x):\n    return m{i - 1}.f(x)\n"
+            "async def h(req):\n    return f(req.headers['x']).__name__\n" for i in range(1, k)}}, 40, False),
+    "header-class-state-passes": (mcp_header_class.scan, lambda k: {
+        f"s{i}.py": "import importlib\nfrom contextvars import ContextVar\nCUR = ContextVar('c')\n"
+        "async def h(req):\n    CUR.set(req.headers['x'])\n"
+        "def g():\n    return importlib.import_module(CUR.get()).__name__\n" for i in range(k)}, 40, False),
+    # A call's keyword values were read twice, once with its arguments and once for the function
+    # it calls, so `f(a=f(a=...))` cost 2**depth: 20 levels took about 10 s on 3.12.
+    "header-class-keyword-nesting": (mcp_header_class.scan, lambda k: {"s.py": "import importlib\n"
+        "def f(a):\n    return importlib.import_module(a).__name__\nasync def h(req):\n    return "
+        + "f(a=" * k + "req.headers['x']" + ")" * k + "\n"}, 2, False),
 }
 
 
