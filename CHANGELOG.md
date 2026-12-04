@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.38] - 2026-12-04
+
 ### Added
 
 - New rule AAK-MCP-DB-LOGIN-AUTH-001 (HIGH, CRITICAL beside a password-free pg_hba.conf line in the same project): Python server code that opens a database connection with the credentials a request carries (an `Authorization` header and its HTTP Basic decode, `request.authorization` or `request.auth`, a `user` or `password` field of the body, a FastAPI `HTTPBasicCredentials` parameter), with no check of its own first, so the connect succeeding is what authenticates the caller. It reads psycopg, psycopg2, asyncpg, psycopg_pool and SQLAlchemy connects, follows the credential through same-file helpers, and stands down after a verifier call (`compare_digest`, `checkpw`, `verify...`, `jwt.decode`) or a comparison. This is how AIDB's MCP endpoint 7.7.0 to 7.8.0 authenticated, where a `peer` line made every caller a superuser (CVE-2026-141488).
