@@ -1,6 +1,6 @@
 {
   "_comment": "count = scanner modules the engine registers and runs. unregistered_shims are back-compat re-exports kept so old import paths resolve; they run no detection of their own. count + len(unregistered_shims) == non-private *.py files in agent_audit_kit/scanners/, asserted by scripts/check_counts.py.",
-  "count": 123,
+  "count": 125,
   "scanners": [
     {
       "module": "a2a_protocol",
@@ -203,6 +203,10 @@
       "name": "MCP/agent CVE version-pins \u2014 2026-07 disclosure wave"
     },
     {
+      "module": "mcp_db_login_auth",
+      "name": "Database-login authentication, password-free pg_hba lines, AIDB MCP endpoint (CVE-2026-141488)"
+    },
+    {
       "module": "mcp_deprecated_features",
       "name": "MCP 2026-07-28 deprecated features roots/sampling/logging (SEP-2577/2596)"
     },
@@ -253,6 +257,10 @@
     {
       "module": "mcp_sampling_capability",
       "name": "MCP `sampling` capability consent guard"
+    },
+    {
+      "module": "mcp_schema_ref_fetch",
+      "name": "MCP client resolves the $refs in a server's tool schema with a fetching resolver (CVE-2026-144453)"
     },
     {
       "module": "mcp_sdk_hardening",
