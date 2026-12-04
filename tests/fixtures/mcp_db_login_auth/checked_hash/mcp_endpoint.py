@@ -21,5 +21,5 @@ async def mcp(request: Request) -> dict:
     conn = psycopg.connect(host="/var/run/postgresql", dbname="postgres", user=user, password=password)
     body = await request.json()
     with conn.cursor() as cur:
-        cur.execute(body["params"]["arguments"]["sql"])
+        cur.execute("SELECT aidb.run_tool(%s)", (body["params"]["name"],))
         return {"rows": cur.fetchall()}

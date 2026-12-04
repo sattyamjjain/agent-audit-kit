@@ -25,5 +25,5 @@ async def mcp(request: Request) -> dict:
         raise HTTPException(status_code=401, detail="invalid credentials")
     body = await request.json()
     with conn.cursor() as cur:
-        cur.execute(body["params"]["arguments"]["sql"])
+        cur.execute("SELECT aidb.run_tool(%s)", (body["params"]["name"],))
         return {"rows": cur.fetchall()}
