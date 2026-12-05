@@ -381,9 +381,53 @@ def test_every_certificate_is_inventoried_with_cyclonedx_property_names(tmp_path
         "issuerName": "C=US, CN=Example Root",
         "notValidAfter": "2036-12-01T00:00:00Z",
         "notValidBefore": "2026-01-01T00:00:00Z",
+        "serialNumber": "01",
         "subjectName": "C=US, CN=svc",
     }
     assert list(rsa_asset.properties) == sorted(rsa_asset.properties)
+
+
+@pytest.mark.parametrize(("content", "shown"), [
+    (b"\x01", "01"),
+    (b"\x5a\x17", "5A17"),
+    (b"\x00\x8a\x01", "8A01"),
+    (b"\x0f\xff", "0FFF"),
+    (b"\xff", "-01"),
+    (b"\x80\x00", "-8000"),
+    (b"\x01" * 32, "01" * 32),
+    (b"\x01" * 33, None),
+    (b"", None),
+])
+def test_a_serial_is_shown_as_openssl_prints_it(content: bytes, shown: str | None) -> None:
+    assert pq_certs._serial(content) == shown
+
+
+def test_the_fixture_serial_matches_openssl(tmp_path: Path) -> None:
+    openssl = shutil.which("openssl")
+    if openssl is None:
+        pytest.skip("no openssl command")
+    fixture = FIXTURES / "positive" / "certs" / "ca.crt"
+    printed = subprocess.run([openssl, "x509", "-in", str(fixture), "-noout", "-serial"],
+                             check=True, capture_output=True, text=True).stdout.strip()
+    (asset,) = pq_certs.crypto_assets(FIXTURES / "positive")
+    assert printed == "serial=" + dict(asset.properties)["serialNumber"]
+
+
+def test_serials_cryptography_writes_read_back_as_its_value() -> None:
+    pytest.importorskip("cryptography")
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from cryptography.x509.oid import NameOID
+
+    key = ec.generate_private_key(ec.SECP384R1())
+    subject = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "s")])
+    for serial in (1, 0x80, 0xFFFF, x509.random_serial_number(), (1 << 159) - 1):
+        cert = (x509.CertificateBuilder().subject_name(subject).issuer_name(subject).public_key(key.public_key())
+                .serial_number(serial).not_valid_before(datetime.datetime(2026, 1, 1))
+                .not_valid_after(datetime.datetime(2027, 1, 1)).sign(key, hashes.SHA256()))
+        mine = pq_certs.parse_certificate(cert.public_bytes(serialization.Encoding.DER))
+        assert mine is not None and mine.serial is not None and int(mine.serial, 16) == serial
 
 
 def test_the_new_algorithms_use_cyclonedx_spellings() -> None:

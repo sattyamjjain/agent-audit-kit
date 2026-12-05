@@ -644,9 +644,11 @@ def _check_pq_jose(
 def crypto_assets(project_root: Path) -> list[CryptoAsset]:
     """The JOSE algorithms each Agent Card signs with or allows, as CBOM assets.
 
-    Read by the same walk `scan` uses. A name the JOSE registry does not list is
-    left out. An ML-DSA entry on a card that also names a quantum-vulnerable
-    algorithm carries `DUAL_SIGNED_NOTE`.
+    Read by the same walk `scan` uses. Each carries `cryptoFunction` (`sign` for
+    a signature's `alg`, `verify` for an `algorithms` entry, the list a verifier
+    accepts) and `symbol` (`signatures[<i>]` or `algorithms`). A name the JOSE
+    registry does not list is left out. An ML-DSA entry on a card that also
+    names a quantum-vulnerable algorithm carries `DUAL_SIGNED_NOTE`.
     """
     assets: dict[tuple[str, int, str, str], CryptoAsset] = {}
     for card_path, rel_path, raw_text, data in _cards(project_root):
@@ -656,7 +658,8 @@ def crypto_assets(project_root: Path) -> list[CryptoAsset]:
         )
         lines = find_line_numbers(raw_text, [n.key for n in known])
         for n in known:
-            properties = [("aak:field", n.where)]
+            function = "sign" if n.where.startswith("signatures[") else "verify"
+            properties = [("cryptoFunction", function), ("symbol", n.where)]
             if mixed and n.algorithm is not None and (n.algorithm.nist_quantum_level or 0) > 0:
                 properties.append(("aak:note", DUAL_SIGNED_NOTE))
             line = lines[n.key]

@@ -90,6 +90,9 @@ _MAX_LABEL_BYTES = 256
 # An OID longer than this is not decoded: no registered algorithm comes near it,
 # and decoding grows an integer by seven bits a byte.
 _MAX_OID_BYTES = 64
+# A serial number longer than this is not rendered (RFC 5280 allows 20 octets,
+# and a 21st is the sign octet DER adds).
+_MAX_SERIAL_BYTES = 32
 # The subject and issuer are rendered up to this many characters.
 _MAX_NAME_CHARS = 512
 # What the evidence shows of a subject.
@@ -127,6 +130,10 @@ class Certificate:
         issuer: The issuer, rendered the same way.
         not_before: notBefore as ISO 8601, or None when it does not parse.
         not_after: notAfter as ISO 8601, or None.
+        serial: The serial number as `openssl x509 -serial` prints it:
+            uppercase hexadecimal of its magnitude, an even number of digits,
+            `-` before a negative one; None when it is longer than
+            `_MAX_SERIAL_BYTES` or empty.
         self_issued: The subject and issuer are the same name.
         loopback_only: Every name the certificate carries (its subject's
             commonNames and its subjectAltName entries) is a loopback name:
@@ -141,6 +148,7 @@ class Certificate:
     issuer: str
     not_before: str | None
     not_after: str | None
+    serial: str | None = None
     self_issued: bool = False
     loopback_only: bool = False
 
@@ -426,6 +434,20 @@ def _is_loopback_name(text: str) -> bool:
         return False
 
 
+def _serial(content: bytes) -> str | None:
+    """A serial number's INTEGER content octets as uppercase hex of its
+    magnitude (the DER sign octet dropped), as `openssl x509 -serial` prints it.
+
+    RFC 5280 allows 20 octets; one past `_MAX_SERIAL_BYTES` is not rendered.
+    """
+    if not content or len(content) > _MAX_SERIAL_BYTES:
+        return None
+    value = int.from_bytes(content, "big", signed=True)
+    digits = f"{abs(value):X}"
+    digits = "0" * (len(digits) % 2) + digits
+    return f"-{digits}" if value < 0 else digits
+
+
 def parse_certificate(der: bytes) -> Certificate | None:
     """The fields this module reads from one DER certificate, or None when it is
     not one (see the module docstring for what ends a read)."""
@@ -467,6 +489,7 @@ def parse_certificate(der: bytes) -> Certificate | None:
         issuer=_name(der, issuer),
         not_before=times[0],
         not_after=times[1],
+        serial=_serial(der[serial[1]:serial[2]]),
         self_issued=der[subject[1]:subject[2]] == der[issuer[1]:issuer[2]],
         loopback_only=bool(names) and all(_is_loopback_name(n) for n in names),
     )
@@ -605,6 +628,8 @@ def crypto_assets(project_root: Path) -> list[vocab.CryptoAsset]:
             properties.append(("notValidBefore", cert.not_before))
         if cert.not_after:
             properties.append(("notValidAfter", cert.not_after))
+        if cert.serial:
+            properties.append(("serialNumber", cert.serial))
         if cert.key_oid:
             properties.append(("aak:publicKeyAlgorithmOid", cert.key_oid))
         if cert.curve_oid:

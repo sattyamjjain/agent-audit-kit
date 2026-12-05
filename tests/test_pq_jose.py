@@ -247,8 +247,9 @@ def test_a_header_nested_past_the_json_limit_is_refused_not_raised(tmp_path: Pat
 def test_crypto_assets_records_each_algorithm_where_the_card_names_it(tmp_path: Path) -> None:
     _write(tmp_path, card("ES256", "ML-DSA-44", algorithms=["RS256", "HS256", "mystery"]))
     assets = a2a_protocol.crypto_assets(tmp_path)
-    assert {(a.name, dict(a.properties)["aak:field"]) for a in assets} == {
-        ("ES256", "signatures[0]"), ("ML-DSA-44", "signatures[1]"), ("RS256", "algorithms"), ("HS256", "algorithms"),
+    assert {(a.name, dict(a.properties)["cryptoFunction"], dict(a.properties)["symbol"]) for a in assets} == {
+        ("ES256", "sign", "signatures[0]"), ("ML-DSA-44", "sign", "signatures[1]"),
+        ("RS256", "verify", "algorithms"), ("HS256", "verify", "algorithms"),
     }
     placed = [(a.path, a.line or 0, a.name) for a in assets]
     assert placed == sorted(placed) and all(line for _, line, _ in placed)
@@ -256,7 +257,16 @@ def test_crypto_assets_records_each_algorithm_where_the_card_names_it(tmp_path: 
     assert all(a.asset_type == "algorithm" and a.source == "a2a_protocol" for a in assets)
     assert by_name["ES256"].algorithm is not None and by_name["ES256"].algorithm.curve == "nist/P-256"
     assert dict(by_name["ML-DSA-44"].properties)["aak:note"] == a2a_protocol.DUAL_SIGNED_NOTE
-    assert "aak:note" not in dict(by_name["ES256"].properties)
+    assert dict(by_name["ES256"].properties) == {"cryptoFunction": "sign", "symbol": "signatures[0]"}
+    assert all(list(a.properties) == sorted(a.properties) for a in assets)
+
+
+def test_an_algorithm_both_signed_with_and_allowed_is_recorded_once_per_use(tmp_path: Path) -> None:
+    _write(tmp_path, card("ES256", algorithms=["ES256"]))
+    assets = a2a_protocol.crypto_assets(tmp_path)
+    assert sorted((dict(a.properties)["cryptoFunction"], dict(a.properties)["symbol"]) for a in assets) == [
+        ("sign", "signatures[0]"), ("verify", "algorithms"),
+    ]
 
 
 def test_an_ml_dsa_only_card_carries_no_dual_signature_note(tmp_path: Path) -> None:
