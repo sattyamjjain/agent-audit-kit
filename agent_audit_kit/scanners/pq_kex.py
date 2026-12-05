@@ -151,21 +151,29 @@ class _Out:
     def hit(self, rule: str, rel: str, line: int | None, evidence: str) -> None:
         self.findings.append(make_finding(rule, rel, evidence, line))
 
-    def protocol(self, rel: str, line: int | None, setting: str, **props: str) -> None:
-        named = {(f"aak:{key.replace('_', '-')}", value) for key, value in props.items()}
-        pairs = tuple(sorted(named | {("aak:setting", setting)}))
-        self.assets.append(CryptoAsset("protocol", "TLS", rel, line, _SOURCE, properties=pairs))
+    def protocol(self, rel: str, line: int | None, symbol: str, *, version: str | None = None,
+                 godebug: str | None = None) -> None:
+        """A TLS setting (a version cap, a GODEBUG switch), in the CBOM's terms:
+        `symbol` names the call, key or directive, then `protocolVersion` or
+        `godebug`, in that fixed order."""
+        pairs = [("symbol", symbol)]
+        if version is not None:
+            pairs.append(("protocolVersion", version))
+        if godebug is not None:
+            pairs.append(("godebug", godebug))
+        self.assets.append(CryptoAsset("protocol", "TLS", rel, line, _SOURCE, properties=tuple(pairs)))
 
-    def groups(self, rel: str, line: int | None, setting: str, groups: tuple[TlsGroup, ...]) -> None:
+    def groups(self, rel: str, line: int | None, symbol: str, groups: tuple[TlsGroup, ...],
+               listed: bool = True) -> None:
+        """Each group as an algorithm asset under its IANA name, which the CBOM
+        resolves (a hybrid stays one component). A list the code writes also
+        becomes one TLS protocol asset with a `tlsGroup` per group, in the list's
+        order, never sorted; rustls' ring provider is no list, so `listed` is off."""
         for g in groups:
-            single = g.components[0] if len(g.components) == 1 else None
-            pairs = (
-                ("aak:codepoint", f"0x{g.codepoint:04X}"),
-                ("aak:post-quantum", "true" if g.post_quantum else "false"),
-                ("aak:setting", setting),
-                ("aak:tls-group", g.name),
-            )
-            self.assets.append(CryptoAsset("algorithm", g.name, rel, line, _SOURCE, single, pairs))
+            self.assets.append(CryptoAsset("algorithm", g.name, rel, line, _SOURCE, None, (("symbol", symbol),)))
+        if listed and groups:
+            order = tuple(("tlsGroup", name) for name in dict.fromkeys(g.name for g in groups))
+            self.assets.append(CryptoAsset("protocol", "TLS", rel, line, _SOURCE, properties=(("symbol", symbol),) + order))
 
 
 def _group_evidence(setting: str, literal: str, groups: tuple[TlsGroup, ...]) -> str:
@@ -261,7 +269,7 @@ def _env_hit(out: _Out, rel: str, line: int | None, where: str, key: str, value:
     elif key == "NODE_OPTIONS" and node_caps_at_12(split_words(value)):
         out.hit(KEX_003, rel, line, f"{where} sets `NODE_OPTIONS={_short(value)}`: `{_TLS_MAX_12}` caps "
                 "every Node.js TLS connection at TLS 1.2, which offers no hybrid key exchange.")
-        out.protocol(rel, line, "NODE_OPTIONS", max_version="1.2")
+        out.protocol(rel, line, "NODE_OPTIONS", version="1.2")
 
 
 @dataclass
@@ -484,7 +492,7 @@ def _check_mcp_server(out: _Out, rel: str, text: str, keys: dict[str, list[int]]
         line = line_at(text, start)
         out.hit(KEX_003, rel, line, f"{where} starts `node {_TLS_MAX_12}`, which caps every Node.js TLS "
                 "connection at TLS 1.2, where no hybrid key exchange is offered.")
-        out.protocol(rel, line, "node --tls-max-v1.2", max_version="1.2")
+        out.protocol(rel, line, _TLS_MAX_12, version="1.2")
 
 
 def _scan_env_files(out: _Out, root: Path, files: _Files) -> None:
@@ -561,17 +569,17 @@ def _py_call(out: _Out, rel: str, node: ast.Call) -> None:
     for kw in node.keywords:
         cap = _tls_version_cap(kw.value) if kw.arg in _PY_MAX_KWARGS else None
         if cap is not None:
-            _py_cap(out, rel, node.lineno, f"`{kw.arg}=TLSVersion.{_name_of(kw.value)}`", cap)
+            _py_cap(out, rel, node.lineno, f"`{kw.arg}=TLSVersion.{_name_of(kw.value)}`", cap, str(kw.arg))
     for arg in [*node.args, *(kw.value for kw in node.keywords)]:
         name = _name_of(arg)
         if name in _PY_PROTOCOLS:
-            _py_cap(out, rel, node.lineno, f"`{name}`", _PY_PROTOCOLS[name])
+            _py_cap(out, rel, node.lineno, f"`{name}`", _PY_PROTOCOLS[name], str(name))
 
 
-def _py_cap(out: _Out, rel: str, line: int, what: str, version: str) -> None:
+def _py_cap(out: _Out, rel: str, line: int, what: str, version: str, symbol: str) -> None:
     out.hit(KEX_003, rel, line, f"{what} caps this context at TLS {version}; every hybrid key exchange "
             "(X25519MLKEM768 and the rest) is a TLS 1.3 group, so none is offered.")
-    out.protocol(rel, line, what.strip("`"), max_version=version)
+    out.protocol(rel, line, symbol, version=version)
 
 
 def _py_assign(out: _Out, rel: str, node: ast.Assign | ast.AugAssign) -> None:
@@ -581,10 +589,11 @@ def _py_assign(out: _Out, rel: str, node: ast.Assign | ast.AugAssign) -> None:
         if attr == "maximum_version" and isinstance(node, ast.Assign):
             cap = _tls_version_cap(node.value)
             if cap is not None:
-                _py_cap(out, rel, node.lineno, f"`maximum_version = TLSVersion.{_name_of(node.value)}`", cap)
+                _py_cap(out, rel, node.lineno, f"`maximum_version = TLSVersion.{_name_of(node.value)}`", cap,
+                        "maximum_version")
         elif attr == "options" and _ors_no_tls13(node.value):
             if isinstance(node, ast.Assign) or isinstance(node.op, ast.BitOr):
-                _py_cap(out, rel, node.lineno, "`options |= OP_NO_TLSv1_3`", "1.2")
+                _py_cap(out, rel, node.lineno, "`options |= OP_NO_TLSv1_3`", "1.2", "OP_NO_TLSv1_3")
 
 
 def _scan_python(out: _Out, path: Path, rel: str, text: str) -> None:
@@ -695,7 +704,7 @@ def _js_setting(out: _Out, rel: str, line: int, key: str, value: str, shown: str
     if version is not None:
         out.hit(KEX_003, rel, line, f"{what} `{_short(value)}` caps TLS at {version}; every hybrid key "
                 "exchange (X25519MLKEM768 and the rest) is a TLS 1.3 group, so none is offered.")
-        out.protocol(rel, line, shown or key, max_version=version)
+        out.protocol(rel, line, shown or key, version=version)
 
 
 # ---- Go source -----------------------------------------------------------------------------
@@ -763,7 +772,7 @@ def _scan_go_source(out: _Out, rel: str, text: str) -> None:
             line, version = index.line_of(m.start()), _GO_VERSIONS[m.group(1)]
             out.hit(KEX_003, rel, line, f"`MaxVersion: tls.{m.group(1)}` caps TLS at {version}; every hybrid "
                     "key exchange (X25519MLKEM768 and the rest) is a TLS 1.3 group, so none is offered.")
-            out.protocol(rel, line, "MaxVersion", max_version=version)
+            out.protocol(rel, line, "MaxVersion", version=version)
 
 
 # ---- Go builds: go.mod, //go:debug and main packages -----------------------------------
@@ -1001,7 +1010,7 @@ def _scan_rust(out: _Out, rel: str, text: str) -> None:
             out.hit(KEX_001, rel, line, "`ring::default_provider()` gives rustls its ring provider, which offers "
                     "X25519, secp256r1 and secp384r1 and no ML-KEM group (rustls 0.22 through 0.23.48; 0.23.48 "
                     "deprecates it for having no post-quantum algorithms).")
-            out.groups(rel, line, "rustls ring provider", _RING_GROUPS)
+            out.groups(rel, line, "ring::default_provider", _RING_GROUPS, listed=False)
 
 
 # ---- the scan --------------------------------------------------------------------------------
@@ -1063,7 +1072,9 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
 
 def crypto_assets(project_root: Path) -> list[CryptoAsset]:
     """The TLS groups, version caps and GODEBUG settings the same reads saw, for the
-    CBOM: every literal group list read (reported or not), sorted by path, line, name."""
+    CBOM: every literal group list read (reported or not), sorted by path, line, name.
+    Each asset's properties keep the order they were written in (a list's
+    `tlsGroup` values are its preference order); only the assets are sorted."""
     assets = set(_collect(project_root).assets)
     return sorted(assets, key=lambda a: (a.path, a.line or 0, a.name, a.asset_type, a.properties))
 

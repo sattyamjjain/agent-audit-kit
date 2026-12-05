@@ -423,26 +423,49 @@ def test_evidence_never_claims_what_a_connection_negotiates(tmp_path: Path) -> N
 
 
 def test_crypto_assets_come_from_the_same_reads(tmp_path: Path) -> None:
+    """The CBOM conventions: a group is an algorithm asset under its IANA name with
+    no Algorithm (the CBOM resolves it), a written list is also one TLS protocol
+    asset whose `tlsGroup` values keep the list's order, and a cap or a GODEBUG
+    switch is a TLS protocol asset led by its `symbol`."""
     files = {
         **PY_GATE,
         "server.py": "import ssl\nc = ssl.create_default_context()\nc.set_groups('X25519MLKEM768:X25519')\n"
                      "c.set_ecdh_curve('prime256v1')\nc.maximum_version = ssl.TLSVersion.TLSv1_2\n",
+        "client.ts": "tls.connect({ ecdhCurve: 'P-384:X25519:P-256' });\n",
         "Dockerfile": "FROM scratch\nENV GODEBUG=tlsmlkem=0\n",
     }
     _write(tmp_path, files)
     assets = pq_kex.crypto_assets(tmp_path)
     assert assets == sorted(assets, key=lambda a: (a.path, a.line or 0, a.name, a.asset_type, a.properties))
     assert all(isinstance(a, CryptoAsset) and a.source == "pq_kex" for a in assets)
-    seen = {(a.path, a.line, a.name) for a in assets}
-    # The hybrid list stood down, but its groups are inventoried.
-    assert {("server.py", 3, "X25519MLKEM768"), ("server.py", 3, "x25519"), ("server.py", 4, "secp256r1"),
-            ("server.py", 5, "TLS"), ("Dockerfile", 2, "TLS")} <= seen
-    hybrid = next(a for a in assets if a.name == "X25519MLKEM768")
-    assert hybrid.algorithm is None and ("aak:post-quantum", "true") in hybrid.properties
-    p256 = next(a for a in assets if a.name == "secp256r1")
-    assert p256.algorithm is not None and p256.algorithm.curve == "nist/P-256"
+    got = {(a.path, a.line, a.asset_type, a.name, a.properties) for a in assets}
+    # The hybrid list stood down, but its groups are inventoried, each with no Algorithm.
+    assert {
+        ("server.py", 3, "algorithm", "X25519MLKEM768", (("symbol", "set_groups"),)),
+        ("server.py", 3, "algorithm", "x25519", (("symbol", "set_groups"),)),
+        ("server.py", 3, "protocol", "TLS",
+         (("symbol", "set_groups"), ("tlsGroup", "X25519MLKEM768"), ("tlsGroup", "x25519"))),
+        ("server.py", 4, "algorithm", "secp256r1", (("symbol", "set_ecdh_curve"),)),
+        ("server.py", 4, "protocol", "TLS", (("symbol", "set_ecdh_curve"), ("tlsGroup", "secp256r1"))),
+        ("server.py", 5, "protocol", "TLS", (("symbol", "maximum_version"), ("protocolVersion", "1.2"))),
+        # In the list's own order, not sorted.
+        ("client.ts", 1, "protocol", "TLS",
+         (("symbol", "ecdhCurve"), ("tlsGroup", "secp384r1"), ("tlsGroup", "x25519"), ("tlsGroup", "secp256r1"))),
+        ("Dockerfile", 2, "protocol", "TLS", (("symbol", "GODEBUG"), ("godebug", "tlsmlkem=0"))),
+    } <= got
+    assert all(a.algorithm is None for a in assets)
+    assert not any(name.startswith("aak:") for a in assets for name, _ in a.properties)
     findings, _ = pq_kex.scan(tmp_path)
     assert {(f.file_path, f.line_number) for f in findings} <= {(a.path, a.line) for a in assets}
+
+
+def test_the_ring_provider_is_inventoried_without_an_order(tmp_path: Path) -> None:
+    src = "use rustls::crypto::ring;\nfn p() { let _ = ring::default_provider(); }\n"
+    _write(tmp_path, {**RS_GATE, "src/t.rs": src})
+    assets = pq_kex.crypto_assets(tmp_path)
+    assert [(a.asset_type, a.name, a.properties) for a in assets] == [
+        ("algorithm", name, (("symbol", "ring::default_provider"),)) for name in ("secp256r1", "secp384r1", "x25519")
+    ]
 
 
 # ---- the engine -------------------------------------------------------------------------------
