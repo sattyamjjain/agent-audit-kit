@@ -1,0 +1,11 @@
+services:
+  proxy:
+    image: nginx:1.29
+    environment:
+      NGINX_ECDH_CURVE: "X25519:prime256v1"
+    volumes:
+      - ./deploy/nginx/templates:/etc/nginx/templates:ro
+    ports:
+      - "443:443"
+  mcp:
+    image: example/mcp-server:1.0.0

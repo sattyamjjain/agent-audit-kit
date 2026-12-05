@@ -32,6 +32,7 @@ nav:
       - Session transcripts: session-transcripts.md
   - Compliance & evidence:
       - VEX and SBOM: vex.md
+      - Post-quantum readiness: post-quantum.md
       - Why it works this way: why.md
   - CI/CD:
       - GitHub Action: github-action.md

@@ -70,6 +70,8 @@ from agent_audit_kit.scanners import (
     mcp_stdio_params,
     oauth_surface,
     policy_failopen,
+    pq_server_config,
+    pq_runtime,
     runtime_advisories,
     secret_exposure,
     shared_resource_authz,
@@ -81,7 +83,11 @@ from agent_audit_kit.scanners import (
     tool_poisoning,
     transport_security,
     trust_boundary,
+    pq_kex,
 )
+from agent_audit_kit import pq_probe
+from agent_audit_kit.output import cbom
+from agent_audit_kit.scanners import _crypto_inventory
 
 _PY_HEAD = "import subprocess, requests\nfrom mcp.server.fastmcp import FastMCP\nmcp = FastMCP('x')\n"
 _LANGCHAIN_HEAD = "from langchain.prompts import load_prompt\n"
@@ -1123,6 +1129,191 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
         "async def h(req):\n    chosen = {" + ", ".join(f"'d{i}': req.headers['x']" for i in range(k)) + "}\n"
         + "".join(f"    chosen['k{i}'] = req.headers['x']\n    log(chosen, chosen['k{i}'])\n" for i in range(k))
         + "    return importlib.import_module(chosen['k0']).__name__\n"}, 400, False),
+    # `aak scan --probe-tls`'s target reader, before it was released: the URLs of many servers
+    # are placed in one pass over the file (a search per URL took 3 to 4 s at the larger size),
+    # and a long host is read once and refused.
+    "probe-targets-many-hosts": (pq_probe.collect_targets, lambda k: {".mcp.json": json.dumps(
+        {"mcpServers": {str(i): {"url": f"https://h{i}.test/"} for i in range(k)}}, separators=(",", ":"))},
+        2_000, False),
+    "probe-targets-one-host": (pq_probe.collect_targets, lambda k: {".mcp.json": json.dumps(
+        {"mcpServers": {str(i): {"url": f"https://h.test/{i}"} for i in range(k)}}, separators=(",", ":"))},
+        2_000, False),
+    "probe-targets-long-host": (pq_probe.collect_targets, lambda k: {".mcp.json": json.dumps(
+        {"mcpServers": {"s": {"url": "https://" + "a." * k + "example/"}}})}, 20_000, False),
+    "probe-targets-card-interfaces": (pq_probe.collect_targets, lambda k: {"agent-card.json": json.dumps(
+        {"url": "https://a.test/", "additionalInterfaces": [{"url": f"https://i{i}.test/"} for i in range(k)]},
+        separators=(",", ":"))}, 2_000, False),
+    # AAK-PQC-CERT-001's DER reader, before it was released: every loop steps over one element a
+    # pass (a bundle's blocks, a certificate's tbs fields and extensions, a name's attributes, the
+    # last cut at 512 characters), an END line is looked up once per run of headers, and nothing
+    # recurses, so a nest of SEQUENCE headers is turned away at the second level. All quiet: leaf
+    # certificates, or ones the reader rejects.
+    "pq-cert-blocks": (lambda root: _pq_certs_scan(root), lambda k: {"bundle.pem": _pq_pem(_pq_cert()) * k}, 150, False),
+    "pq-cert-begin-without-end": (lambda root: _pq_certs_scan(root), lambda k: {
+        "x.pem": "-----BEGIN CERTIFICATE-----\n" * k}, 3_000, False),
+    "pq-cert-extensions": (lambda root: _pq_certs_scan(root), lambda k: {
+        "leaf.pem": _pq_pem(_pq_cert(extensions=k))}, 4_000, False),
+    "pq-cert-name-attributes": (lambda root: _pq_certs_scan(root), lambda k: {
+        "leaf.pem": _pq_pem(_pq_cert(rdns=k))}, 4_000, False),
+    # A trust store split one root per file: one count per directory, then one pass.
+    "pq-cert-split-store": (lambda root: _pq_certs_scan(root), lambda k: {
+        f"store/r{i}.pem": _pq_pem(_pq_cert()) for i in range(k)}, 300, False),
+    "pq-cert-alt-names": (lambda root: _pq_certs_scan(root), lambda k: {
+        "leaf.pem": _pq_pem(_pq_cert(alt_names=k))}, 5_000, False),
+    "pq-cert-tbs-fields": (lambda root: _pq_certs_scan(root), lambda k: {
+        "x.crt": _pq_pem(_pq_tlv(0x30, _pq_tlv(0x30, _pq_tlv(0x02, b"\x01") * k)))}, 20_000, False),
+    "pq-cert-nested": (lambda root: _pq_certs_scan(root), lambda k: {"x.pem": _pq_pem(b"".join(
+        b"\x30\x84" + (6 * (k - i - 1)).to_bytes(4, "big") for i in range(k)))}, 10_000, False),
+    # AAK-PQC-JOSE-001, before it was released: each signature's protected header is decoded once
+    # and every `algorithms` entry read once; a card that also names ML-DSA looks no line up.
+    "a2a-pq-signatures": (a2a_protocol.scan, lambda k: {"agent-card.json": _pq_card(k)}, 1_000, False),
+    "a2a-pq-algorithms": (a2a_protocol.scan, lambda k: {"agent-card.json": json.dumps({
+        "id": "a", "url": "https://a.example", "authentication": {"type": "apiKey"},
+        "jwt": {"algorithms": ["ES256"] * k + ["ML-DSA-44"]}})}, 8_000, False),
+    # The CBOM inventory's readers (`aak sbom --format cbom`), before they were released: each
+    # match is placed through the line index, the JS call and options windows are fixed, and an
+    # unclosed list, a size the Go reader cannot read or a PEM header with no closing dashes
+    # costs a bounded look. Code rows stay under SOURCE_MAX_BYTES, JSON and PEM under 1 MB.
+    "cbom-py-jose-keywords": (_crypto_inventory.crypto_assets, lambda k: {"t.py": "import jwt\n" + "".join(
+        f"a{i} = jwt.encode(c, K, algorithm='RS256')\nb{i} = jwt.decode(t, K, algorithms=['ES256'])\n"
+        for i in range(k))}, 500, False),
+    "cbom-py-alg-dicts": (_crypto_inventory.crypto_assets, lambda k: {"t.py": "import jwt\n" + "".join(
+        f"H{i} = {{'alg': 'ES256', 'kid': 'k{i}'}}\n" for i in range(k))}, 1_000, False),
+    "cbom-py-pyca-keygen": (_crypto_inventory.crypto_assets, lambda k: {
+        "k.py": "from cryptography.hazmat.primitives.asymmetric import rsa\n" + "".join(
+            f"k{i} = rsa.generate_private_key(public_exponent=65537, key_size=2048)\n" for i in range(k))},
+        500, False),
+    "cbom-js-alg-props": (_crypto_inventory.crypto_assets, lambda k: {"t.ts": 'import jwt from "jsonwebtoken";\n'
+        + "jwt.sign(c, key, { algorithm: 'RS256' });\n" * k}, 1_000, False),
+    "cbom-js-one-long-line": (_crypto_inventory.crypto_assets, lambda k: {"t.js": "x({ alg: 'ES256' }) " * k},
+        1_000, False),
+    "cbom-js-unclosed-lists": (_crypto_inventory.crypto_assets, lambda k: {"t.js": "jwt\n"
+        + ("algorithms: [" + "'RS256', " * 30 + "\n") * k}, 150, False),
+    "cbom-js-keypair-options": (_crypto_inventory.crypto_assets, lambda k: {"t.js": "crypto\n"
+        + "generateKeyPairSync('rsa', { modulusLength: 2048 });\n" * k}, 800, False),
+    "cbom-js-import-commas": (_crypto_inventory.crypto_assets, lambda k: {"t.js": "jose\n"
+        + ("importSPKI(" + "a, " * 90 + "\n") * k}, 150, False),
+    "cbom-go-keygen": (_crypto_inventory.crypto_assets, lambda k: {"k.go": 'import "crypto/rsa"\n'
+        + "k, _ := rsa.GenerateKey(rand.Reader, 2048)\n" * k}, 1_000, False),
+    "cbom-go-unread-sizes": (_crypto_inventory.crypto_assets, lambda k: {"k.go": 'import "crypto/rsa"\n'
+        + ("rsa.GenerateKey(" + "a" * 79 + "\n") * k}, 400, False),
+    "cbom-jwks-keys": (_crypto_inventory.crypto_assets, lambda k: {"jwks.json": json.dumps(
+        {"keys": [{"kty": "EC", "crv": "P-256", "use": "sig"} for _ in range(k)]})}, 1_500, False),
+    "cbom-oauth-metadata-keys": (_crypto_inventory.crypto_assets, lambda k: {".well-known/openid-configuration":
+        json.dumps({f"k{i}_alg_values_supported": ["RS256"] for i in range(k)}, indent=1)}, 1_000, False),
+    "cbom-pem-labels": (_crypto_inventory.crypto_assets, lambda k: {"c.pem":
+        "-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----\n" * k}, 1_500, False),
+    "cbom-pem-open-headers": (_crypto_inventory.crypto_assets, lambda k: {"c.pem": ("-----BEGIN " + "A" * 39 + "\n") * k},
+        1_500, False),
+    "cbom-emit-many-occurrences": (lambda root: cbom.emit_cbom(root, ("agent_audit_kit.scanners._crypto_inventory",)),
+        lambda k: {"jwks.json": json.dumps({"keys": [{"kty": "OKP", "crv": "Ed25519"} for _ in range(k)]}, indent=1)},
+        1_000, False),
+    # AAK-PQC-KEX-004 and -005's readers, before they were released: nginx statements come from one
+    # tokenising regex whose quoted strings may end at a line's end (a quote that had to close made
+    # `"\\"\\"...` rescan its line from every quote), the other readers go line by line once, a flow
+    # list's body stops at the next bracket, and a `KexAlgorithms -` entry is matched against the
+    # post-quantum default names by `str.find` and one bitmask walk, never a pattern compiled per entry.
+    "pq-nginx-statements": (pq_server_config.scan, lambda k: {"nginx.conf": "ssl_protocols TLSv1.2 TLSv1.3;\n" * k},
+                            3_000, False),
+    "pq-nginx-escaped-quotes": (pq_server_config.scan, lambda k: {"nginx.conf": 'ssl_ecdh_curve "' + '\\"' * k},
+                                40_000, False),
+    "pq-nginx-dollar-braces": (pq_server_config.scan, lambda k: {"nginx.conf": "ssl_ecdh_curve " + "${a" * k + ";\n"},
+                               25_000, False),
+    "pq-openssl-continuations": (pq_server_config.scan, lambda k: {
+        "openssl.cnf": "[system_default_sect]\nGroups = " + "a\\\n" * k}, 25_000, False),
+    "pq-openssl-sections": (pq_server_config.scan, lambda k: {"openssl.cnf": "".join(
+        f"[system_default_{i}]\nGroups = X25519MLKEM768\n" for i in range(k))}, 2_000, False),
+    "pq-haproxy-binds": (pq_server_config.scan, lambda k: {
+        "haproxy.cfg": "bind :443 ssl curves X25519MLKEM768:X25519\n" * k}, 2_000, False),
+    "pq-haproxy-quotes": (pq_server_config.scan, lambda k: {"haproxy.cfg": "bind :443 curves " + "'\"" * k},
+                          40_000, False),
+    "pq-caddy-blocks": (pq_server_config.scan, lambda k: {"Caddyfile": "".join(
+        f"s{i}.example {{\n tls {{\n  curves x25519mlkem768 x25519\n }}\n}}\n" for i in range(k))}, 1_500, False),
+    "pq-structured-open-lists": (pq_server_config.scan, lambda k: {"e.yaml": "ecdh_curves: [" * k}, 6_000, False),
+    "pq-structured-scalars": (pq_server_config.scan, lambda k: {"e.yaml": "maxVersion: VersionTLS13\n" * k},
+                              3_500, False),
+    "pq-yaml-block-lists": (pq_server_config.scan, lambda k: {"e.yaml": "ecdh_curves:\n" + "- X25519MLKEM768\n" * k},
+                            5_000, False),
+    "pq-yaml-many-keys": (pq_server_config.scan, lambda k: {"e.yaml": "ecdh_curves:\n" * k}, 7_000, False),
+    "pq-ssh-removals": (pq_server_config.scan, lambda k: {"sshd_config": "KexAlgorithms -" + "*?q," * k + "\n"},
+                        20_000, False),
+    "pq-ssh-hosts": (pq_server_config.scan, lambda k: {"ssh_config": "".join(
+        f"Host h{i}\n  KexAlgorithms -q{i}*\n" for i in range(k))}, 2_500, False),
+    "pq-ssh-plain-list": (pq_server_config.scan, lambda k: {"sshd_config": "KexAlgorithms " + "a," * k + "\n"},
+                          40_000, False),
+    # AAK-PQC-KEX-001/-002/-003, before they were released: the Dockerfile reader walks the final
+    # stage's FROM chain once with one ENV map (a copy per stage was the square of the chain),
+    # an MCP server's env key is placed by bisecting offsets found once (a search from each
+    # server read on to the end of the file when the key was written escaped), each object key's
+    # blank run is read back once, and every other reader is a single pass. All quiet.
+    "pq-kex-dockerfile-stages": (pq_kex.scan, lambda k: {"Dockerfile": "FROM scratch AS s0\n" + "".join(
+        f"FROM s{i - 1} AS s{i}\nENV V{i}=x\n" for i in range(1, k)) + "ENV GODEBUG=tlsmlkem=1\n"}, 1_000, False),
+    "pq-kex-dockerfile-env-refs": (pq_kex.scan, lambda k: {"Dockerfile": "FROM scratch\nARG V0=tlsmlkem=1\n" + "".join(
+        f"ENV V{i}=$V{i - 1}\n" for i in range(1, k)) + f"ENV GODEBUG=$V{k - 1}\n"}, 1_000, False),
+    "pq-kex-compose-services": (pq_kex.scan, lambda k: {"compose.yaml": "services:\n" + "".join(
+        f"  s{i}:\n    environment:\n      GODEBUG: tlsmlkem=1\n" for i in range(k))}, 500, False),
+    "pq-kex-workflow-env": (pq_kex.scan, lambda k: {".github/workflows/ci.yml": "on: push\njobs:\n  t:\n    steps:\n"
+        + "      - run: go test\n        env:\n          GODEBUG: tlsmlkem=1\n" * k}, 500, False),
+    "pq-kex-mcp-servers": (pq_kex.scan, lambda k: {".mcp.json": json.dumps({"mcpServers": {f"s{i}": {
+        "command": "node", "args": ["--tls-max-v1.2"], "env": {"GODEBUG": "tlsmlkem=1", "NODE_OPTIONS": "--tls-max-v1.3"}}
+        for i in range(k)}})}, 700, False),
+    "pq-kex-mcp-escaped-keys": (pq_kex.scan, lambda k: {".mcp.json": "{\"mcpServers\": {" + ", ".join(
+        f'"s{i}": {{"env": {{"GO\\u0044EBUG": "tlsmlkem=1"}}}}' for i in range(k)) + "}}"}, 1_000, False),
+    "pq-kex-python-calls": (pq_kex.scan, lambda k: {"requirements.txt": "mcp>=1.2\n", "s.py": "import ssl\n"
+        "ctx = ssl.create_default_context()\n" + "".join(
+        f"ctx.set_ecdh_curve(n{i})\nctx.set_groups('X25519MLKEM768:X25519')\n" for i in range(k))}, 500, False),
+    "pq-kex-js-options": (pq_kex.scan, lambda k: {"package.json": '{"dependencies": {"@modelcontextprotocol/sdk": "1"}}',
+        "c.ts": "tls.connect({ ecdhCurve: 'X25519MLKEM768:P-256', maxVersion: 'TLSv1.3' });\n" * k}, 600, False),
+    "pq-kex-js-blank-runs": (pq_kex.scan, lambda k: {"package.json": '{"dependencies": {"@modelcontextprotocol/sdk": "1"}}',
+        "c.ts": "const o = [" + ("{" + " " * 30 + "ecdhCurve: 'auto'" + " " * 30 + "},\n") * k + "];\n"}, 600, False),
+    "pq-kex-go-curves": (pq_kex.scan, lambda k: {"go.mod": "module m\n\ngo 1.26\n\nrequire github.com/mark3labs/mcp-go v0.30.0\n",
+        "main.go": "package main\n\nimport \"crypto/tls\"\n\n" + "".join(
+        f"var c{i} = tls.Config{{CurvePreferences: []tls.CurveID{{tls.X25519MLKEM768, tls.X25519}}}}\n" for i in range(k))
+        + "func main() {}\n"}, 500, False),
+    "pq-kex-go-header": (pq_kex.scan, lambda k: {"go.mod": "module m\n\ngo 1.26\n\nrequire github.com/mark3labs/mcp-go v0.30.0\n",
+        "main.go": "//go:debug panicnil=1\n" * k + "package main\n\nfunc main() {}\n"}, 1_000, False),
+    "pq-kex-go-mod-godebug": (pq_kex.scan, lambda k: {"go.mod": "module m\n\ngo 1.26\n\nrequire github.com/mark3labs/mcp-go "
+        "v0.30.0\n\ngodebug (\n" + "\tpanicnil=1\n" * k + ")\n", "main.go": "package main\n\nfunc main() {}\n"}, 1_000, False),
+    "pq-kex-rust-kx": (pq_kex.scan, lambda k: {"Cargo.toml": "[dependencies]\nrmcp = \"0.8\"\n",
+        "src/t.rs": "use rustls::crypto::aws_lc_rs::kx_group;\n" + "".join(
+        f"fn p{i}() -> P {{ P {{ kx_groups: vec![kx_group::X25519MLKEM768, kx_group::X25519], ..d() }} }}\n"
+        for i in range(k))}, 400, False),
+    # The Go assignment reader pairs targets with values: each statement is split once, however
+    # many of its targets name the field, a value never reads inside another's brackets, and a run
+    # of blank lines after `=` is read once. The Rust test-code reader bisects each attribute's
+    # item instead of searching on from it. All quiet.
+    "pq-kex-go-tuples": (pq_kex.scan, lambda k: {"go.mod": "module m\n\ngo 1.26\n\nrequire github.com/mark3labs/mcp-go "
+        "v0.30.0\n", "main.go": "package main\n\nfunc f() {\n"
+        + "\tc.MinVersion, c.MaxVersion = tls.VersionTLS12, 0\n" * k + "}\n"}, 500, False),
+    "pq-kex-go-wide-tuple": (pq_kex.scan, lambda k: {"go.mod": "module m\n\ngo 1.26\n\nrequire github.com/mark3labs/mcp-go "
+        "v0.30.0\n", "main.go": "package main\n\nfunc f() {\n\t" + "c.MaxVersion, " * k + "c.X = "
+        + "0, " * k + "1\n}\n"}, 1_000, False),
+    "pq-kex-go-blank-values": (pq_kex.scan, lambda k: {"go.mod": "module m\n\ngo 1.26\n\nrequire github.com/mark3labs/mcp-go "
+        "v0.30.0\n", "main.go": "package main\n\nfunc f() {\n\tc.MaxVersion =" + "\n" * k + "0\n}\n"}, 5_000, False),
+    "pq-kex-rust-tests": (pq_kex.scan, lambda k: {"Cargo.toml": "[dependencies]\nrmcp = \"0.8\"\n",
+        "src/t.rs": "use rustls::crypto::aws_lc_rs::kx_group;\n" + "".join(
+        f"#[test]\nfn t{i}() {{ let _ = P {{ kx_groups: vec![kx_group::X25519], ..d() }}; }}\n" for i in range(k))},
+        400, False),
+    # pq_runtime, before it was released: rows that keep each reader to one pass over its
+    # file, all quiet (every release named is at or past its first post-quantum default).
+    # Many stages, many `.tool-versions` values, many rustls blocks, paramiko beside many
+    # cryptography releases (judged once per file, not once per paramiko), many pins, and
+    # an `engines` range of many alternatives.
+    "pq-runtime-from-stages": (pq_runtime.scan, lambda k: {"Dockerfile": "".join(
+        f"FROM node:26 AS s{i}\n" for i in range(k))}, 2_000, False),
+    "pq-runtime-tool-versions-values": (pq_runtime.scan, lambda k: {".tool-versions": "nodejs " + " ".join(
+        f"26.{i}.0" for i in range(k)) + "\n"}, 3_000, False),
+    "pq-runtime-cargo-rustls": (pq_runtime.scan, lambda k: {"Cargo.lock": "".join(
+        f'[[package]]\nname = "rustls"\nversion = "0.23.{30 + i}"\n'
+        'source = "registry+https://github.com/rust-lang/crates.io-index"\n' for i in range(k))}, 800, False),
+    "pq-runtime-uv-paramiko-cryptography": (pq_runtime.scan, lambda k: {"uv.lock": "".join(
+        f'[[package]]\nname = "paramiko"\nversion = "5.1.{i}"\n'
+        f'[[package]]\nname = "cryptography"\nversion = "47.{i}.0"\n' for i in range(k))
+        + '[[package]]\nname = "cryptography"\nversion = "48.0.0"\n'}, 800, False),
+    "pq-runtime-requirements-pins": (pq_runtime.scan, lambda k: {"requirements.txt": "".join(
+        f"paramiko==5.1.{i}\ncryptography==48.0.{i}\n" for i in range(k))}, 1_500, False),
+    "pq-runtime-engines-alternatives": (pq_runtime.scan, lambda k: {"package.json": _js(
+        {"name": "x", "engines": {"node": " || ".join(f">=26.{i}.0" for i in range(k))}})}, 1_000, False),
 }
 
 
@@ -2386,3 +2577,62 @@ def test_serverless_runtime_lines_are_placed_in_one_pass(monkeypatch: pytest.Mon
     assert t_large < 5.0
     assert t_large < 40 * t_small + 0.25, (t_small, t_large)
 
+
+# ---------------------------------------------------------------------------
+# Builders for the AAK-PQC-CERT-001 and AAK-PQC-JOSE-001 rows above (called
+# only when a row runs, so they may sit below the table).
+# ---------------------------------------------------------------------------
+
+def _pq_certs_scan(root: Path) -> object:
+    from agent_audit_kit.scanners import pq_certs
+
+    return pq_certs.scan(root)
+
+
+def _pq_tlv(tag: int, body: bytes) -> bytes:
+    n = len(body)
+    if n < 0x80:
+        return bytes((tag, n)) + body
+    size = n.to_bytes((n.bit_length() + 7) // 8, "big")
+    return bytes((tag, 0x80 | len(size))) + size + body
+
+
+def _pq_pem(der: bytes) -> str:
+    import base64
+
+    body = base64.b64encode(der).decode()
+    return "-----BEGIN CERTIFICATE-----\n" + "".join(
+        body[i:i + 64] + "\n" for i in range(0, len(body), 64)) + "-----END CERTIFICATE-----\n"
+
+
+def _pq_cert(extensions: int = 0, rdns: int = 0, alt_names: int = 0) -> bytes:
+    """A P-256 leaf (basicConstraints `cA` FALSE) with `extensions` more
+    extensions before it, `rdns` more attributes in its subject and a
+    subjectAltName of `alt_names` loopback names after it."""
+    def seq(*parts: bytes) -> bytes:
+        return _pq_tlv(0x30, b"".join(parts))
+
+    sig = seq(bytes.fromhex("06082a8648ce3d040302"))
+    cn = _pq_tlv(0x31, seq(bytes.fromhex("0603550403"), _pq_tlv(0x0C, b"leaf")))
+    ou = _pq_tlv(0x31, seq(bytes.fromhex("060355040b"), _pq_tlv(0x0C, b"u")))
+    other = seq(bytes.fromhex("0603551d0e"), _pq_tlv(0x04, _pq_tlv(0x04, b"\x01" * 4)))
+    leaf = seq(bytes.fromhex("0603551d13"), _pq_tlv(0x04, seq()))
+    key = seq(seq(bytes.fromhex("06072a8648ce3d0201"), bytes.fromhex("06082a8648ce3d030107")),
+              _pq_tlv(0x03, b"\x00\x04" + b"\x11" * 64))
+    validity = seq(_pq_tlv(0x17, b"260101000000Z"), _pq_tlv(0x17, b"360101000000Z"))
+    san = seq(bytes.fromhex("0603551d11"), _pq_tlv(0x04, seq(_pq_tlv(0x82, b"localhost") * alt_names)))
+    tbs = seq(_pq_tlv(0x02, b"\x01"), sig, seq(cn), validity, seq(ou * rdns, cn), key,
+              _pq_tlv(0xA3, seq(other * extensions, leaf, *([san] if alt_names else []))))
+    return seq(tbs, sig, _pq_tlv(0x03, b"\x00" + b"\x22" * 8))
+
+
+def _pq_card(k: int) -> str:
+    import base64
+
+    def header(alg: str) -> str:
+        return base64.urlsafe_b64encode(json.dumps({"alg": alg, "kid": "k"}).encode()).decode().rstrip("=")
+
+    signatures = [{"protected": header("ES256"), "signature": "c2ln"}] * k
+    signatures.append({"protected": header("ML-DSA-44"), "signature": "c2ln"})
+    return json.dumps({"id": "a", "url": "https://a.example", "authentication": {"type": "apiKey"},
+                       "signatures": signatures})

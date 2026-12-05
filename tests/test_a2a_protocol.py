@@ -365,3 +365,18 @@ def test_multiple_issues_combined(tmp_path: Path) -> None:
     assert "AAK-A2A-002" in rule_ids
     assert "AAK-A2A-003" in rule_ids
     assert "AAK-A2A-004" in rule_ids
+
+
+def test_a2a_006_remediation_does_not_steer_to_es256() -> None:
+    """The remediation once said "restrict algorithms to RS256 or ES256". ES256
+    is ECDSA on P-256, the curve Chrome (P-256 CA keys, 15 March 2027) and
+    CERT-In CIAD-2026-0063 move away from, so the advice names ML-DSA first
+    and a 384-bit or 3072-bit interim, and never calls ES256 broken."""
+    from agent_audit_kit.rules.builtin import get_rule
+
+    text = get_rule("AAK-A2A-006").remediation
+    assert "RS256 or ES256" not in text
+    assert "ML-DSA" in text and "RFC 9964" in text
+    assert "ES384" in text and "3072" in text
+    assert "never allow 'none'" in text
+    assert "broken" not in text.lower()

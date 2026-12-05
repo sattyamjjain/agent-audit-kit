@@ -1,6 +1,6 @@
 # AgentAuditKit standards crosswalk
 
-Every AgentAuditKit rule (625 total; 586 mapped) against two agentic-security standards. Static and deterministic — generated from the committed rule registry and compliance mappings, no scan required.
+Every AgentAuditKit rule (634 total; 594 mapped) against two agentic-security standards. Static and deterministic — generated from the committed rule registry and compliance mappings, no scan required.
 
 **Standards**
 
@@ -535,6 +535,15 @@ Every AgentAuditKit rule (625 total; 586 mapped) against two agentic-security st
 | `AAK-POLICY-OPTIONAL-TRUST-001` | medium | trust-boundary | Design for boundaries; Validate parameters; Constrain and sandbox tool execution | ASI02 Tool Misuse and Exploitation |
 | `AAK-POLICY-TRUNCATION-001` | high | trust-boundary | Design for boundaries; Validate parameters; Constrain and sandbox tool execution; Filter and monitor output pipelines and chained execution | ASI05 Unexpected Code Execution (RCE) |
 | `AAK-POLICY-VERDICT-FAILOPEN-001` | high | trust-boundary | Design for boundaries; Validate parameters; Constrain and sandbox tool execution | ASI02 Tool Misuse and Exploitation |
+| `AAK-PQC-CERT-001` | info | transport-security | — | — |
+| `AAK-PQC-JOSE-001` | info | a2a-protocol | Sign and verify MCP messages | ASI07 Insecure Inter-Agent Communication |
+| `AAK-PQC-KEX-001` | low | transport-security | Sign and verify MCP messages | ASI07 Insecure Inter-Agent Communication |
+| `AAK-PQC-KEX-002` | low | transport-security | Sign and verify MCP messages | ASI07 Insecure Inter-Agent Communication |
+| `AAK-PQC-KEX-003` | low | transport-security | Sign and verify MCP messages | ASI07 Insecure Inter-Agent Communication |
+| `AAK-PQC-KEX-004` | low | transport-security | Sign and verify MCP messages | ASI07 Insecure Inter-Agent Communication |
+| `AAK-PQC-KEX-005` | low | transport-security | Sign and verify MCP messages | ASI07 Insecure Inter-Agent Communication |
+| `AAK-PQC-PROBE-001` | info | transport-security | Sign and verify MCP messages | ASI07 Insecure Inter-Agent Communication |
+| `AAK-PQC-RUNTIME-001` | info | supply-chain | Sign and verify MCP messages | ASI07 Insecure Inter-Agent Communication |
 | `AAK-PRAISONAI-CVE-2026-61438-001` | high | supply-chain | Choose supported MCP projects when possible; Design for boundaries; Validate parameters; Constrain and sandbox tool execution; Sign and verify MCP messages; Filter and monitor output pipelines and chained execution; Track and patch MCP related vulnerabilities; Scan local network for open or vulnerable MCP servers | ASI05 Unexpected Code Execution (RCE); ASI04 Agentic Supply Chain Vulnerabilities |
 | `AAK-PROJECT-DEAL-DRIFT-001` | high | agent-config | — | — |
 | `AAK-PROMPT-DELIMITER-001` | low | taint-analysis | — | ASI01 Agent Goal Hijack |

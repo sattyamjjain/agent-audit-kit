@@ -74,6 +74,8 @@ EXPECTED_PARAMS = {
     # How old a feed may be before the scan calls it stale, and whether a stale
     # one exits 2 (tests/test_feed_freshness.py).
     "max_feed_age", "fail_on_stale_feed",
+    # The opt-in TLS key-exchange probe (AAK-PQC-PROBE-001, tests/test_pq_probe.py).
+    "probe_tls",
 }
 
 

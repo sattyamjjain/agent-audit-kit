@@ -1,0 +1,30 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "serialNumber": "<serial>",
+  "version": 1,
+  "metadata": {
+    "timestamp": "<timestamp>",
+    "tools": [
+      {
+        "vendor": "agent-audit-kit",
+        "name": "agent-audit-kit",
+        "version": "<version>"
+      }
+    ]
+  },
+  "components": [
+    {
+      "type": "application",
+      "name": "@modelcontextprotocol/server-filesystem",
+      "version": "2025.8.21",
+      "purl": "pkg:npm/@modelcontextprotocol/server-filesystem@2025.8.21",
+      "properties": [
+        {
+          "name": "aak:mcp_server",
+          "value": "fs"
+        }
+      ]
+    }
+  ]
+}

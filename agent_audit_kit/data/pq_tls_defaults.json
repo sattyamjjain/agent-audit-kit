@@ -1,0 +1,361 @@
+{
+  "schema": 1,
+  "read_at": "2026-12-05",
+  "source": "Bundled with agent-audit-kit for AAK-PQC-RUNTIME-001: for each runtime, base image and library, the first release that puts a hybrid post-quantum key exchange first in its default list, from the release notes, changelog, source tree, package archive or issue tracker in each row's url, read on the row's read_at. A row whose first is null names a line with no such release.",
+  "subjects": {
+    "node": {
+      "display": "Node.js",
+      "protocol": "TLS",
+      "width": 1,
+      "consequence": "it likely offers only classical key exchange",
+      "first_means": "OpenSSL 3.5 puts X25519MLKEM768 first in its default groups and sends a key share for it",
+      "first_means_url": "https://openssl-library.org/news/openssl-3.5-notes/",
+      "codenames": {
+        "argon": "4", "boron": "6", "carbon": "8", "dubnium": "10", "erbium": "12", "fermium": "14",
+        "gallium": "16", "hydrogen": "18", "iron": "20", "jod": "22", "krypton": "24", "lithium": "26"
+      },
+      "codenames_url": "https://github.com/nodejs/Release/blob/main/schedule.json",
+      "lines": {
+        "20": {
+          "first": null,
+          "has": "bundles OpenSSL 3.0",
+          "fix": "No 20.x release bundles OpenSSL 3.5 (20.20.2, the last, bundles 3.0.19)",
+          "url": "https://github.com/nodejs/node/blob/v20.20.2/deps/openssl/openssl/VERSION.dat",
+          "read_at": "2026-12-05"
+        },
+        "22": {
+          "first": "22.20.0",
+          "released": "2025-09-24",
+          "has": "bundles OpenSSL 3.0",
+          "fix": "Node.js 22.20.0 moved the official 22.x builds to OpenSSL 3.5.2",
+          "url": "https://github.com/nodejs/node/blob/main/doc/changelogs/CHANGELOG_V22.md#22.20.0",
+          "read_at": "2026-12-05"
+        },
+        "23": {
+          "first": null,
+          "has": "bundles OpenSSL 3.0",
+          "fix": "No 23.x release bundles OpenSSL 3.5 (23.11.1, the last, bundles 3.0.16)",
+          "url": "https://github.com/nodejs/node/blob/v23.11.1/deps/openssl/openssl/VERSION.dat",
+          "read_at": "2026-12-05"
+        },
+        "24": {
+          "first": "24.5.0",
+          "released": "2025-07-31",
+          "has": "bundles OpenSSL 3.0",
+          "fix": "Node.js 24.5.0 moved the official 24.x builds to OpenSSL 3.5.1",
+          "url": "https://github.com/nodejs/node/blob/main/doc/changelogs/CHANGELOG_V24.md#24.5.0",
+          "read_at": "2026-12-05"
+        },
+        "25": {
+          "first": "25.0.0",
+          "released": "2025-10-15",
+          "has": "",
+          "fix": "Node.js 25.0.0 bundles OpenSSL 3.5.4",
+          "url": "https://github.com/nodejs/node/blob/v25.0.0/deps/openssl/openssl/VERSION.dat",
+          "read_at": "2026-12-05"
+        },
+        "26": {
+          "first": "26.0.0",
+          "released": "2026-05-05",
+          "has": "",
+          "fix": "Node.js 26.0.0 bundles OpenSSL 3.5.5",
+          "url": "https://github.com/nodejs/node/blob/v26.0.0/deps/openssl/openssl/VERSION.dat",
+          "read_at": "2026-12-05"
+        }
+      },
+      "older": {
+        "first": null,
+        "has": "bundles OpenSSL 3.0 or older",
+        "fix": "No release on this line bundles OpenSSL 3.5: it ended before or without the move (18.20.8 bundles 3.0.16, 19.9.0 3.0.8, 21.7.3 3.0.13); Node.js 22.20.0, 24.5.0 and every release from 25.0.0 bundle OpenSSL 3.5",
+        "url": "https://github.com/nodejs/Release/blob/main/schedule.json",
+        "read_at": "2026-12-05"
+      },
+      "newer": {
+        "first": "line",
+        "has": "",
+        "fix": "Every line since 25 starts on OpenSSL 3.5",
+        "url": "https://github.com/nodejs/node/blob/v26.0.0/deps/openssl/openssl/VERSION.dat",
+        "read_at": "2026-12-05"
+      }
+    },
+    "golang": {
+      "display": "Go",
+      "protocol": "TLS",
+      "width": 2,
+      "consequence": "binaries it builds likely offer only classical key exchange",
+      "first_means": "from Go 1.24, crypto/tls puts X25519MLKEM768 first when `Config.CurvePreferences` is nil",
+      "first_means_url": "https://go.dev/doc/go1.24",
+      "lines": {
+        "1.23": {
+          "first": null,
+          "has": "offers only the pre-standard X25519Kyber768Draft00 hybrid",
+          "consequence": "binaries it builds offer no standardized hybrid group",
+          "fix": "Go 1.24 replaced the draft with X25519MLKEM768",
+          "url": "https://go.dev/doc/go1.23",
+          "read_at": "2026-12-05"
+        },
+        "1.24": {
+          "first": "1.24.0",
+          "released": "2025-02-11",
+          "has": "",
+          "fix": "Go 1.24 is the first release whose crypto/tls offers X25519MLKEM768 by default",
+          "url": "https://go.dev/doc/go1.24",
+          "read_at": "2026-12-05"
+        }
+      },
+      "older": {
+        "first": null,
+        "has": "has no hybrid key-exchange group",
+        "fix": "No release before Go 1.24 has X25519MLKEM768",
+        "url": "https://go.dev/doc/go1.24",
+        "read_at": "2026-12-05"
+      },
+      "newer": {
+        "first": "line",
+        "has": "",
+        "fix": "Every release from Go 1.24 offers X25519MLKEM768 by default",
+        "url": "https://go.dev/doc/go1.24",
+        "read_at": "2026-12-05"
+      }
+    },
+    "debian": {
+      "display": "Debian",
+      "protocol": "TLS",
+      "width": 1,
+      "consequence": "software in the image that links the system OpenSSL (the distribution's Python, curl or nginx) likely offers only classical key exchange",
+      "first_means": "OpenSSL 3.5 puts X25519MLKEM768 first in its default groups and sends a key share for it",
+      "first_means_url": "https://openssl-library.org/news/openssl-3.5-notes/",
+      "codenames": {
+        "jessie": "8", "stretch": "9", "buster": "10", "bullseye": "11", "bookworm": "12", "trixie": "13", "forky": "14"
+      },
+      "codenames_url": "https://www.debian.org/releases/",
+      "lines": {
+        "10": {
+          "first": null,
+          "has": "ships OpenSSL 1.1.1 (1.1.1n)",
+          "fix": "Debian 13 (trixie) is the first release on OpenSSL 3.5",
+          "url": "https://archive.debian.org/debian/dists/buster/main/source/Sources.gz",
+          "read_at": "2026-12-05"
+        },
+        "11": {
+          "first": null,
+          "has": "ships OpenSSL 1.1.1 (1.1.1w)",
+          "fix": "Debian 13 (trixie) is the first release on OpenSSL 3.5",
+          "url": "https://qa.debian.org/madison.php?package=openssl",
+          "read_at": "2026-12-05"
+        },
+        "12": {
+          "first": null,
+          "has": "ships OpenSSL 3.0 (3.0.20, and 3.0.22 in bookworm-security)",
+          "fix": "Debian 13 (trixie) is the first release on OpenSSL 3.5",
+          "url": "https://qa.debian.org/madison.php?package=openssl",
+          "read_at": "2026-12-05"
+        },
+        "13": {
+          "first": "13",
+          "released": "2025-08-09",
+          "has": "",
+          "fix": "Debian 13 (trixie) ships OpenSSL 3.5 (3.5.9, and 3.5.10 in trixie-security)",
+          "url": "https://qa.debian.org/madison.php?package=openssl",
+          "read_at": "2026-12-05"
+        }
+      },
+      "older": {
+        "first": null,
+        "has": "ships an OpenSSL older than 3.5",
+        "fix": "Debian 13 (trixie) is the first release on OpenSSL 3.5",
+        "url": "https://www.debian.org/releases/",
+        "read_at": "2026-12-05"
+      },
+      "newer": {
+        "first": "line",
+        "has": "",
+        "fix": "Every release from Debian 13 ships OpenSSL 3.5 or later",
+        "url": "https://qa.debian.org/madison.php?package=openssl",
+        "read_at": "2026-12-05"
+      }
+    },
+    "ubuntu": {
+      "display": "Ubuntu",
+      "protocol": "TLS",
+      "width": 2,
+      "consequence": "software in the image that links the system OpenSSL (the distribution's Python, curl or nginx) likely offers only classical key exchange",
+      "first_means": "OpenSSL 3.5 puts X25519MLKEM768 first in its default groups and sends a key share for it",
+      "first_means_url": "https://openssl-library.org/news/openssl-3.5-notes/",
+      "codenames": {
+        "xenial": "16.04", "bionic": "18.04", "focal": "20.04", "jammy": "22.04", "noble": "24.04",
+        "oracular": "24.10", "plucky": "25.04", "questing": "25.10", "resolute": "26.04"
+      },
+      "codenames_url": "https://api.launchpad.net/1.0/ubuntu/series",
+      "lines": {
+        "16.04": {"first": null, "has": "ships OpenSSL 1.0.2 (1.0.2g)", "fix": "Ubuntu 25.10 (questing) is the first release on OpenSSL 3.5", "url": "https://launchpad.net/ubuntu/xenial/+source/openssl", "read_at": "2026-12-05"},
+        "18.04": {"first": null, "has": "ships OpenSSL 1.1.0 (1.1.0g)", "fix": "Ubuntu 25.10 (questing) is the first release on OpenSSL 3.5", "url": "https://launchpad.net/ubuntu/bionic/+source/openssl", "read_at": "2026-12-05"},
+        "20.04": {"first": null, "has": "ships OpenSSL 1.1.1 (1.1.1f)", "fix": "Ubuntu 25.10 (questing) is the first release on OpenSSL 3.5", "url": "https://launchpad.net/ubuntu/focal/+source/openssl", "read_at": "2026-12-05"},
+        "22.04": {"first": null, "has": "ships OpenSSL 3.0 (3.0.2)", "fix": "Ubuntu 25.10 (questing) is the first release on OpenSSL 3.5", "url": "https://launchpad.net/ubuntu/jammy/+source/openssl", "read_at": "2026-12-05"},
+        "24.04": {"first": null, "has": "ships OpenSSL 3.0 (3.0.13)", "fix": "Ubuntu 25.10 (questing) is the first release on OpenSSL 3.5", "url": "https://launchpad.net/ubuntu/noble/+source/openssl", "read_at": "2026-12-05"},
+        "24.10": {"first": null, "has": "ships OpenSSL 3.3 (3.3.1)", "fix": "Ubuntu 25.10 (questing) is the first release on OpenSSL 3.5", "url": "https://launchpad.net/ubuntu/oracular/+source/openssl", "read_at": "2026-12-05"},
+        "25.04": {"first": null, "has": "ships OpenSSL 3.4 (3.4.1)", "fix": "Ubuntu 25.10 (questing) is the first release on OpenSSL 3.5", "url": "https://launchpad.net/ubuntu/plucky/+source/openssl", "read_at": "2026-12-05"},
+        "25.10": {"first": "25.10", "released": "2025-10-09", "has": "", "fix": "Ubuntu 25.10 (questing) ships OpenSSL 3.5 (3.5.3)", "url": "https://launchpad.net/ubuntu/questing/+source/openssl", "read_at": "2026-12-05"},
+        "26.04": {"first": "26.04", "released": "2026-04-23", "has": "", "fix": "Ubuntu 26.04 (resolute) ships OpenSSL 3.5 (3.5.5)", "url": "https://launchpad.net/ubuntu/resolute/+source/openssl", "read_at": "2026-12-05"}
+      },
+      "older": {
+        "first": null,
+        "has": "ships an OpenSSL older than 3.5",
+        "fix": "Ubuntu 25.10 (questing) is the first release on OpenSSL 3.5; OpenSSL 3.5.0 came out on 8 Apr 2025, after 25.04 froze on 3.4",
+        "url": "https://launchpad.net/ubuntu/+source/openssl",
+        "read_at": "2026-12-05"
+      },
+      "newer": {
+        "first": "line",
+        "has": "",
+        "fix": "Every release from Ubuntu 25.10 ships OpenSSL 3.5 or later",
+        "url": "https://launchpad.net/ubuntu/+source/openssl",
+        "read_at": "2026-12-05"
+      }
+    },
+    "java": {
+      "display": "Java",
+      "protocol": "TLS",
+      "width": 1,
+      "consequence": "its TLS (SunJSSE) likely offers only classical key exchange",
+      "first_means": "JEP 527 puts X25519MLKEM768 first in SunJSSE's default named groups",
+      "first_means_url": "https://openjdk.org/jeps/527",
+      "lines": {
+        "17": {
+          "first": null,
+          "has": "has no hybrid named group",
+          "fix": "No OpenJDK 17 update backports JEP 527; Java 25.0.5 and 27 have it",
+          "url": "https://bugs.openjdk.org/browse/JDK-8314323",
+          "read_at": "2026-12-05"
+        },
+        "21": {
+          "first": null,
+          "has": "has no hybrid named group",
+          "fix": "No 21.x update out on 5 Dec 2026 backports JEP 527; Java 25.0.5 and 27 have it",
+          "note": "JDK-8397354 backports JEP 527 to 21.0.14, scheduled for 2027-01-19 (JBS). Not counted until it ships: then set first to 21.0.14 with its release date and url.",
+          "url": "https://bugs.openjdk.org/browse/JDK-8397354",
+          "read_at": "2026-12-05"
+        },
+        "25": {
+          "first": "25.0.5",
+          "released": "2026-10-20",
+          "has": "has no hybrid named group",
+          "fix": "25.0.5 is the first 25.x update to backport JEP 527",
+          "url": "https://bugs.openjdk.org/browse/JDK-8387671",
+          "read_at": "2026-12-05"
+        },
+        "26": {
+          "first": null,
+          "has": "has no hybrid named group",
+          "fix": "No 26.x update backports JEP 527; Java 25.0.5 and 27 have it",
+          "url": "https://bugs.openjdk.org/browse/JDK-8314323",
+          "read_at": "2026-12-05"
+        },
+        "27": {
+          "first": "27",
+          "released": "2026-09-15",
+          "has": "",
+          "fix": "Java 27 delivered JEP 527",
+          "url": "https://openjdk.org/jeps/527",
+          "read_at": "2026-12-05"
+        }
+      },
+      "older": {
+        "first": null,
+        "has": "has no hybrid named group",
+        "fix": "No update on this line backports JEP 527; Java 25.0.5 and 27 have it",
+        "url": "https://bugs.openjdk.org/browse/JDK-8314323",
+        "read_at": "2026-12-05"
+      },
+      "newer": {
+        "first": "line",
+        "has": "",
+        "fix": "Every release from Java 27 includes JEP 527",
+        "url": "https://openjdk.org/jeps/527",
+        "read_at": "2026-12-05"
+      }
+    },
+    "rustls": {
+      "display": "rustls",
+      "protocol": "TLS",
+      "width": 2,
+      "consequence": "it likely offers only classical key exchange",
+      "first_means": "with the aws-lc-rs provider that puts X25519MLKEM768 first, and the ring provider offers no hybrid group at any version",
+      "first_means_url": "https://github.com/rustls/rustls/releases/tag/v%2F0.23.27",
+      "lines": {
+        "0.23": {
+          "first": "0.23.27",
+          "released": "2025-05-05",
+          "has": "has no hybrid key-exchange group",
+          "fix": "rustls 0.23.27 made `prefer-post-quantum` a default feature",
+          "tiers": [
+            {
+              "from": "0.23.22",
+              "has": "offers X25519MLKEM768 only after its classical groups, with no key share for it (aws-lc-rs provider)",
+              "consequence": "it prefers classical key exchange",
+              "url": "https://github.com/rustls/rustls/releases/tag/v%2F0.23.22",
+              "read_at": "2026-12-05"
+            }
+          ],
+          "url": "https://github.com/rustls/rustls/releases/tag/v%2F0.23.27",
+          "read_at": "2026-12-05"
+        }
+      },
+      "older": {
+        "first": null,
+        "has": "has no hybrid key-exchange group",
+        "fix": "rustls 0.23.22 added X25519MLKEM768, and 0.23.27 made `prefer-post-quantum` a default feature",
+        "url": "https://github.com/rustls/rustls/releases/tag/v%2F0.23.22",
+        "read_at": "2026-12-05"
+      },
+      "newer": {
+        "first": "line",
+        "has": "",
+        "fix": "Every release after 0.23 keeps X25519MLKEM768 first with the aws-lc-rs provider",
+        "url": "https://github.com/rustls/rustls/releases/tag/v%2F0.23.48",
+        "read_at": "2026-12-05"
+      }
+    },
+    "paramiko": {
+      "display": "paramiko",
+      "protocol": "SSH",
+      "width": 2,
+      "consequence": "it likely offers only classical SSH key exchange",
+      "first_means": "it puts that method first when the installed cryptography exposes ML-KEM, which cryptography's wheels do from 48.0.0",
+      "first_means_url": "https://github.com/paramiko/paramiko/blob/main/sites/www/changelog.rst",
+      "lines": {
+        "5.1": {
+          "first": "5.1.0",
+          "released": "2026-10-17",
+          "has": "",
+          "fix": "paramiko 5.1.0 added mlkem768x25519-sha256",
+          "url": "https://github.com/paramiko/paramiko/blob/main/sites/www/changelog.rst",
+          "read_at": "2026-12-05"
+        }
+      },
+      "older": {
+        "first": null,
+        "has": "has no post-quantum SSH key exchange",
+        "fix": "paramiko 5.1.0 is the first release with mlkem768x25519-sha256",
+        "url": "https://github.com/paramiko/paramiko/blob/main/sites/www/changelog.rst",
+        "read_at": "2026-12-05"
+      },
+      "newer": {
+        "first": "line",
+        "has": "",
+        "fix": "Every release from 5.1.0 offers mlkem768x25519-sha256 when cryptography exposes ML-KEM",
+        "url": "https://github.com/paramiko/paramiko/blob/main/sites/www/changelog.rst",
+        "read_at": "2026-12-05"
+      },
+      "requires": {
+        "name": "cryptography",
+        "first": "48.0.0",
+        "released": "2026-05-04",
+        "has": "whose wheels do not expose ML-KEM",
+        "fix": "cryptography 48.0.0 is the first release whose wheels (on OpenSSL 3.5 or later) expose ML-KEM",
+        "url": "https://github.com/pyca/cryptography/blob/main/CHANGELOG.rst",
+        "read_at": "2026-12-05"
+      }
+    }
+  }
+}

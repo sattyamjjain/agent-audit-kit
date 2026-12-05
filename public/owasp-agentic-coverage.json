@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
-  "last_updated": "2026-12-04T11:19:45Z",
+  "last_updated": "2026-12-05T19:15:14Z",
   "aak_version": "0.6.38",
-  "rule_count": 625,
+  "rule_count": 634,
   "coverage": [
     {
       "asi_id": "ASI01",
@@ -10149,7 +10149,7 @@
     {
       "asi_id": "ASI07",
       "title": "Insecure Inter-Agent Communication",
-      "rule_density": 28,
+      "rule_density": 36,
       "rules": [
         {
           "id": "AAK-A2A-001",
@@ -10386,6 +10386,70 @@
           "aicm_references": [
             "CEK-08",
             "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-PQC-JOSE-001",
+          "severity": "info",
+          "cve_references": [],
+          "aicm_references": [
+            "CEK-08"
+          ]
+        },
+        {
+          "id": "AAK-PQC-KEX-001",
+          "severity": "low",
+          "cve_references": [],
+          "aicm_references": [
+            "CEK-08"
+          ]
+        },
+        {
+          "id": "AAK-PQC-KEX-002",
+          "severity": "low",
+          "cve_references": [],
+          "aicm_references": [
+            "CEK-08"
+          ]
+        },
+        {
+          "id": "AAK-PQC-KEX-003",
+          "severity": "low",
+          "cve_references": [],
+          "aicm_references": [
+            "CEK-08"
+          ]
+        },
+        {
+          "id": "AAK-PQC-KEX-004",
+          "severity": "low",
+          "cve_references": [],
+          "aicm_references": [
+            "CEK-08"
+          ]
+        },
+        {
+          "id": "AAK-PQC-KEX-005",
+          "severity": "low",
+          "cve_references": [],
+          "aicm_references": [
+            "CEK-08"
+          ]
+        },
+        {
+          "id": "AAK-PQC-PROBE-001",
+          "severity": "info",
+          "cve_references": [],
+          "aicm_references": [
+            "CEK-08"
+          ]
+        },
+        {
+          "id": "AAK-PQC-RUNTIME-001",
+          "severity": "info",
+          "cve_references": [],
+          "aicm_references": [
+            "CEK-08"
           ]
         },
         {

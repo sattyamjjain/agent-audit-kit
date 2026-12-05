@@ -2271,6 +2271,72 @@ _r(
 )
 
 _r(
+    "AAK-PQC-CERT-001",
+    "Committed CA certificate uses an ECDSA key on P-256 or a smaller curve",
+    "A certificate committed to the project is a CA certificate (its basicConstraints "
+    "extension sets `cA` TRUE) whose subject public key is ECDSA (`id-ecPublicKey`) on "
+    "P-256 (prime256v1), secp256k1, P-224 or P-192: a private CA the project runs, or an "
+    "intermediate in a chain it ships. Chrome stops trusting P-256 CA keys in the chains it "
+    "trusts by default on 15 March 2027 (Chrome Security blog, 3 December 2026). That post "
+    "does not address a private CA a project runs itself, for mTLS or a test chain; CERT-In "
+    "advisory CIAD-2026-0063 tells operators to move website and server keys off ECDSA "
+    "P-256. No break of P-256 has been published, and a quantum computer would break every "
+    "elliptic-curve key, P-384 included. The reader is stdlib only: it takes the key "
+    "algorithm, curve, RSA modulus size, `cA` flag and names from the DER, and records every "
+    "certificate it reads in the cryptographic inventory, whatever its key. A CA the project "
+    "does not run, or runs only for tests, is inventoried but not reported: a self-issued "
+    "certificate whose every name is a loopback name, which `openssl req -x509` makes under "
+    "OpenSSL's stock openssl.cnf (its `v3_ca` section sets `cA` TRUE); a self-issued root in a "
+    "trust store, a file of 11 or more certificates (a vendored certifi `cacert.pem`) or a "
+    "directory holding 11 or more self-issued certificates across its files (a store split one "
+    "root per file); a root whose SHA-256 fingerprint is in `data/public_roots_p256.json`, "
+    "Mozilla's P-256 roots as certifi 2024.08.30 and 2026.10.23 package them; and a "
+    "certificate on a path the LOW code rules treat as not deployed. In 158 `.crt` and `.pem` "
+    "files GitHub code search found under paths with `mcp` as a word (5 December 2026), 22 "
+    "certificates with `cA` TRUE had a key on P-256: 4 self-signed `localhost` test "
+    "certificates, 16 Mozilla roots in 5 vendored certifi bundles and 1 example CA under "
+    "`examples/`; the rule reports the 22nd, a P-256 intermediate in a committed full chain.",
+    Severity.INFO,
+    Category.TRANSPORT_SECURITY,
+    "Reissue the CA with an ECDSA P-384 key or an RSA key of at least 3072 bits, and "
+    "reissue the certificates it signed; for a chain that must stay trusted in Chrome, ask "
+    "the CA or hosting provider for one from a hierarchy without a P-256 CA key before 15 "
+    "March 2027. An ML-DSA CA key (RFC 9881) is the post-quantum choice where every client "
+    "that verifies the chain supports it. P-384 and RSA are interim classical choices; a "
+    "quantum computer would break them too.",
+    sarif_name="CaCertificateP256OrSmaller",
+    aicm_references=["CEK-08"],
+    limitations=(
+        "Reads PEM `CERTIFICATE` blocks (and `X509 CERTIFICATE` and `TRUSTED CERTIFICATE`) "
+        "in files named `.pem`, `.crt` or `.cer`, and a whole file as one DER certificate "
+        "when it is named `.der`, `.crt` or `.cer` and holds no PEM text. A certificate "
+        "pasted into any other file (a Kubernetes Secret's `ca.crt` value, a YAML or JSON "
+        "config, source code), one held in a keystore (`.p12`, `.jks`) and a file over "
+        "1,000,000 bytes are not read. Only a certificate whose basicConstraints extension "
+        "sets `cA` TRUE is reported: a version 1 certificate, which has no extensions, is not, "
+        "although some verifiers treat a self-signed one as a CA, and neither is a leaf "
+        "certificate on P-256. A self-issued CA certificate named only `localhost`, a "
+        "`.localhost` name, 127.0.0.0/8 or ::1 is not reported, although it could sign "
+        "certificates for other names; neither is a self-issued root in a file of 11 or more "
+        "certificates or in a directory holding 11 or more self-issued certificates, whoever's "
+        "store it is. A public root is recognised only by the fingerprints of the certifi "
+        "versions `data/public_roots_p256.json` names: a root that joined Mozilla's store after "
+        "certifi 2026.10.23, or one only another store trusts, is reported when it is vendored "
+        "alone. A certificate under a `test`, `tests`, `testing`, `fixture`, `fixtures`, "
+        "`example`, `examples`, `sample`, `samples`, `demo` or `demos` directory, the paths "
+        "AAK-LLM-NO-MAX-TOKENS-001 and AAK-PROMPT-DELIMITER-001 skip, or on a path the MCP "
+        "endpoint rules read as a test path (`testdata/`, `e2e/`, `__tests__/`, a mock or fake "
+        "path), is inventoried, not reported: such a CA anchors no deployed chain. A key on another 256-bit curve "
+        "(brainpoolP256r1) or on a curve written out as explicit parameters is recorded in the "
+        "inventory but not reported. Nothing here tells whether a chain is publicly trusted. A "
+        "file that also holds a private key is not reported, since AAK-SECRET-005 reports it "
+        "at HIGH. A block that is not base64, or a certificate that is not DER (an indefinite "
+        "length, a length running past its end), is skipped, although a BER-tolerant decoder "
+        "such as OpenSSL's may accept some of them."
+    ),
+)
+
+_r(
     "AAK-SECRET-006",
     ".env file not in .gitignore",
     "A .env file exists in the project root and the root .gitignore does not ignore it. "
@@ -3158,6 +3224,58 @@ _r(
     sarif_name="LlmAnalysisIncomplete",
 )
 
+_r(
+    "AAK-PQC-PROBE-001",
+    "Remote MCP or A2A endpoint chose a classical key exchange when offered X25519MLKEM768",
+    "Runs only under `aak scan --probe-tls`. For each https URL in a remote MCP server's `url`, "
+    "`serverUrl` or `httpUrl` field in the project's MCP configs, and each https `url` of an A2A "
+    "Agent Card (top level, `additionalInterfaces`, `supportedInterfaces`), AAK opens one TCP "
+    "connection and sends one TLS 1.3 ClientHello with key shares for X25519MLKEM768, the "
+    "ML-KEM-768 and X25519 hybrid of RFC 10024, and for x25519, with secp256r1 and secp384r1 "
+    "listed without a share. It reads which group the server's ServerHello or "
+    "HelloRetryRequest selects and closes the connection before the handshake completes. It "
+    "reports an endpoint that chose a classical group although the hybrid was offered: a "
+    "session keyed by a classical exchange alone can be recorded now and decrypted if a "
+    "cryptographically relevant quantum computer is built, which the ML-KEM half of the hybrid "
+    "is there to prevent. The evidence names the host and port, the group chosen, the groups "
+    "offered and the UTC time of the probe. Only the host name (as SNI) goes out: no path, "
+    "query, header, credential or other project data.",
+    Severity.INFO,
+    Category.TRANSPORT_SECURITY,
+    "For an endpoint you run, enable X25519MLKEM768 on the TLS terminator that answered and "
+    "keep it first: OpenSSL 3.5 and later, BoringSSL and Go 1.24 and later include it in their "
+    "default group lists, so a hand-set list (nginx `ssl_ecdh_curve`, OpenSSL `Groups`, Go "
+    "`CurvePreferences`) that leaves it out is the usual cause. Where a hybrid cannot be "
+    "offered yet, prefer P-384 (secp384r1), or SecP384r1MLKEM1024 where CNSA 2.0 applies. For an "
+    "endpoint someone else runs, ask its operator. Then re-run `aak scan --probe-tls --severity "
+    "info`. The hybrid protects a connection only when the client's TLS runtime offers it too, "
+    "so check the agent's runtime as well.",
+    sarif_name="TlsProbeClassicalKeyExchange",
+    owasp_agentic_references=["ASI07"],
+    aicm_references=["CEK-08"],
+    limitations=(
+        "Never runs from `.agent-audit-kit.yml`, which can come with the repository being "
+        "scanned; only the `--probe-tls` option turns it on. Reads only the fields named above, "
+        "in the MCP config files AAK scans and in Agent Cards named `agent-card.json`, "
+        "`.well-known/agent.json` or `*agent-card*.json`: a URL in code, in an environment "
+        "variable or in any other file is not probed, nor is one whose host or port is a "
+        "template (`${HOST}`), a loopback or IPv6 literal host, or an `http`, `ws` or `wss` URL. "
+        "Probes at most 10 distinct host and port pairs per run, in host order, one at a time, "
+        "and names the rest on stderr as not probed; each probe gets 5 seconds in all for the "
+        "name lookup, the connection and the reply. Connects directly to the URL's port (443 "
+        "when it names none) and does not use `HTTPS_PROXY` or any other proxy setting, so on a "
+        "network that allows only proxied connections every endpoint is not probed. An endpoint "
+        "that refuses this ClientHello with an alert (one that does not speak TLS 1.3, such as a "
+        "TLS 1.2-only server, or shares none of the four groups), does not answer in time, or "
+        "answers with something that is not TLS gets one stderr line and no finding. The answer "
+        "comes from whatever terminates TLS for that host on this machine's network path at that "
+        "moment, a CDN or load balancer included: another client, region or time can reach a "
+        "differently configured terminator. It shows what the endpoint chose when offered the "
+        "hybrid, not what the agent's own TLS runtime negotiates: a runtime that offers no hybrid "
+        "gets a classical exchange even from an endpoint that reports nothing here."
+    ),
+)
+
 # ---------------------------------------------------------------------------
 # Taint Analysis (8 rules)
 # ---------------------------------------------------------------------------
@@ -3624,6 +3742,171 @@ _r(
     ),
 )
 
+_r(
+    "AAK-PQC-KEX-001",
+    "Code pins TLS key exchange to groups with no post-quantum hybrid",
+    "Code sets the key-exchange groups a TLS client or server offers to a string-literal list "
+    "that names no ML-KEM group, so it leaves out the hybrid X25519MLKEM768 (RFC 10024) that "
+    "the runtime offers by default: Go 1.24 and later, OpenSSL 3.5 and later (which Node.js and "
+    "Python link), and rustls with its aws-lc-rs provider. Such a connection agrees its keys by "
+    "elliptic-curve or finite-field Diffie-Hellman alone. NIST IR 8547 deprecates both after "
+    "2030 and disallows them after 2035, and names harvest-now-decrypt-later collection of "
+    "network traffic as the reason key establishment may have to move sooner. Read: Python "
+    "`set_ecdh_curve()`, which sets exactly one "
+    "curve and so can never name a hybrid, and Python 3.15's `set_groups()`; Node's `ecdhCurve` "
+    "option and `tls.DEFAULT_ECDH_CURVE`; Go's `CurvePreferences`; a rustls `kx_groups` list, "
+    "and rustls' ring provider (`ring::default_provider()`), which offers X25519, secp256r1 and "
+    "secp384r1 only. A list that keeps the library default (`auto`, `DEFAULT`) or names any "
+    "ML-KEM group is not reported. The finding says what the setting removes; what a connection "
+    "negotiates also depends on the peer, which no file shows.",
+    Severity.LOW,
+    Category.TRANSPORT_SECURITY,
+    "Delete the list so the runtime default applies where it offers X25519MLKEM768 (Go 1.24 and "
+    "later, OpenSSL 3.5 and later, rustls with aws-lc-rs), or name X25519MLKEM768 first and keep "
+    "P-384 as the classical fallback: `ecdhCurve: 'X25519MLKEM768:P-384'` in Node, "
+    "`set_groups('X25519MLKEM768:secp384r1')` on Python 3.15, a Go `CurvePreferences` that "
+    "includes `tls.X25519MLKEM768` and `tls.CurveP384` (or none at all). Where CNSA 2.0 applies, "
+    "name SecP384r1MLKEM1024 with P-384. Python's `set_ecdh_curve()` cannot name a hybrid, so "
+    "remove the call. In rustls, use the aws-lc-rs provider and list "
+    "`kx_group::X25519MLKEM768` first in any `kx_groups` you set.",
+    sarif_name="PqKexClassicalGroupsPinned",
+    owasp_agentic_references=["ASI07"],
+    aicm_references=["CEK-08"],
+    limitations=(
+        "Reads Python, TS/JS (.ts, .tsx, .mts, .cts, .js, .jsx, .mjs, .cjs; not .d.ts), Go and "
+        "Rust source only in a project that uses an MCP SDK: its root manifests declare one (the "
+        "gate AAK-MCP-STATELESS-001 uses), a go.mod in the project requires "
+        "github.com/modelcontextprotocol/go-sdk, github.com/mark3labs/mcp-go, "
+        "github.com/metoro-io/mcp-golang or github.com/ThinkInAIXYZ/go-mcp, or the root "
+        "Cargo.toml names `rmcp`. Test files and paths under a test directory are skipped, and so "
+        "is Rust test code: `tests.rs` and `test.rs`, a function under `#[test]`, `#[tokio::test]` "
+        "or another `#[...::test]` attribute, and an item under `#[cfg(test)]`, such as a "
+        "`mod tests { ... }` block. A file over the scanner's source cap is not read. Only a "
+        "string literal is read: a list "
+        "held in a variable or constant, joined from parts or read from the environment at run "
+        "time is not. Python: `set_ecdh_curve()` with prime256v1, secp384r1, secp521r1, X25519, "
+        "X448 or an ffdhe group (a name it rejects at run time, such as `P-256`, changes nothing "
+        "and is not reported), and `set_groups()`; a list that starts from DEFAULT, even one that "
+        "removes the hybrid with `-`, is not reported. Node: an `ecdhCurve` member of an object "
+        "literal whose value is the whole literal, and an assignment to `DEFAULT_ECDH_CURVE`. Go: "
+        "a `CurvePreferences` field or assignment holding a `[]tls.CurveID{...}` literal of named "
+        "curves or `CurveID(n)` code points; in a tuple assignment the field takes the value in "
+        "its own position, and one whose targets and values differ in number (a call returning "
+        "several values) is not read. Rust: a `kx_groups` field or assignment holding "
+        "`vec![...]`, `&[...]` or `[...]` of paths, and `ring::default_provider()` in a file that "
+        "imports rustls' `ring` module (by its path `rustls::crypto::ring`, in a "
+        "`use rustls::crypto::{...}` list, of which the first 256 characters are read, or through "
+        "`use rustls::crypto;`); a ring provider chosen through "
+        "Cargo features alone is not read, and Rust is read with Go's lexical rules, so a "
+        "lifetime (`'a`) is taken for a character literal up to the next quote on its line. A "
+        "group the shared vocabulary does not know (brainpoolP256r1, curveSM2) stands the list "
+        "down, and so does any ML-KEM group, whether or not the library in use offers it."
+    ),
+)
+
+_r(
+    "AAK-PQC-KEX-002",
+    "GODEBUG or go.mod turns off the post-quantum key exchange Go offers by default",
+    "A setting turns off the hybrid key exchange Go's crypto/tls offers when "
+    "`Config.CurvePreferences` is empty. `tlsmlkem=0` restores Go's pre-1.24 default list "
+    "(X25519, P-256, P-384, P-521), with no hybrid group; `tlssecpmlkem=0` removes "
+    "SecP256r1MLKEM768 and SecP384r1MLKEM1024 from Go 1.26's list (X25519MLKEM768 stays). Read "
+    "where a Go program is started: `GODEBUG` in the final stage of a Dockerfile or "
+    "Containerfile (`ENV`, with `ARG` defaults filled in), a compose service's `environment`, "
+    "an MCP server's `env` and a GitHub workflow's `env`. Read where a Go binary is built: a "
+    "main module's go.mod `godebug` line, a `//go:debug` directive in a main package, "
+    "`default=go1.N` below 1.24, and a main module's `go` line below 1.24. The go command "
+    "embeds a binary's GODEBUG defaults from the main module's go line (Go's own settings table "
+    "lists tlsmlkem as changed in 1.24 with old value 0), then applies go.mod `godebug` lines "
+    "and the main package's `//go:debug` directives over them; `go version -m` shows the "
+    "result as DefaultGODEBUG. A module built with go 1.23 in its go.mod therefore offers no "
+    "hybrid even on a current toolchain. `tlsmlkem=1`, `default=go1.24` or later, and a go line "
+    "of 1.24 or later are not reported. The finding says what the setting removes; what a "
+    "connection negotiates also depends on the peer, which no file shows.",
+    Severity.LOW,
+    Category.TRANSPORT_SECURITY,
+    "Remove `tlsmlkem=0` and `tlssecpmlkem=0` from `GODEBUG`, the go.mod `godebug` block and "
+    "any `//go:debug` directive, and raise the main module's `go` line to 1.24 or later (1.26 "
+    "or later also turns on SecP256r1MLKEM768 and SecP384r1MLKEM1024). If one peer cannot "
+    "complete a hybrid handshake, list the groups for that connection alone in its "
+    "`tls.Config`, with `tls.X25519MLKEM768` and `tls.CurveP384` in the list, instead of "
+    "turning the hybrid off for the whole process.",
+    sarif_name="PqKexGodebugDisabled",
+    owasp_agentic_references=["ASI07"],
+    aicm_references=["CEK-08"],
+    limitations=(
+        "The environment readers read, up to the scanner's config cap, every Dockerfile and "
+        "Containerfile, every compose file "
+        "named `compose*.yml` or `docker-compose*.yml` (YAML extension either way), every YAML "
+        "file under `.github/workflows/` and every `*mcp*.json` file or MCP config the project's "
+        "agent platforms name, ungated. A Dockerfile `ENV` is read in the final stage and the "
+        "stages it is built `FROM`; a builder stage's `ENV`, an `ARG` on its own (a build-time "
+        "variable), `RUN GODEBUG=... cmd`, a value set in `CMD` or `ENTRYPOINT`, and a build that "
+        "picks an earlier stage with `--target` are not read, and a value naming a variable with "
+        "no default, using a `${X:-default}` modifier or filling in to more than 1,024 "
+        "characters is not judged. A compose value holding `${...}`, an `env_file`, a "
+        "workflow value holding an expression, a Kubernetes manifest's `env`, a shell script and "
+        "a GODEBUG set at run time by an orchestrator are not read. The build arms read go.mod "
+        "and Go source only behind the MCP project gate AAK-PQC-KEX-001 states, skip test files "
+        "and `//go:build ignore` files, and judge a module only where a non-test file declares "
+        "`package main`: a library's go line and `godebug` lines set nothing for the programs "
+        "that import it. A main package with a go.work in its directory or any directory above "
+        "it is not judged, since in workspace mode go.work's go and godebug lines decide and "
+        "go.work is not read. A go line "
+        "of 1.24 or 1.25, which leaves X25519MLKEM768 on but SecP256r1MLKEM768 and "
+        "SecP384r1MLKEM1024 off, is not reported, and neither is a pre-release go line "
+        "(`go 1.23rc1`), from which the go command sets no defaults. A GODEBUG set at run time "
+        "overrides the embedded default; the two are not compared."
+    ),
+)
+
+_r(
+    "AAK-PQC-KEX-003",
+    "TLS capped at version 1.2, which rules out every hybrid key exchange",
+    "A setting caps TLS at version 1.2 or below. Every hybrid key-exchange group "
+    "(X25519MLKEM768, SecP256r1MLKEM768, SecP384r1MLKEM1024; RFC 10024) is defined for TLS 1.3 "
+    "only, so a connection under the cap can offer none, whatever the runtime's default "
+    "groups. TLS 1.2 is not broken; the cap removes the hybrid. Read: Python "
+    "`maximum_version = ssl.TLSVersion.TLSv1_2` (or lower), `maximum_version=` and "
+    "urllib3's `ssl_maximum_version=` with such a value, `ssl.PROTOCOL_TLSv1_2` (or lower) "
+    "passed to a call, and `OP_NO_TLSv1_3` ORed into a context's `options`; Node "
+    "`maxVersion: 'TLSv1.2'` (or lower), `secureProtocol: 'TLSv1_2_method'` (or lower), "
+    "`tls.DEFAULT_MAX_VERSION = 'TLSv1.2'`, and `--tls-max-v1.2` in `NODE_OPTIONS` (Dockerfile "
+    "`ENV`, compose `environment`, MCP server `env`, workflow `env`) or among the options of an "
+    "MCP server's `node` launch, unless `--tls-max-v1.3` is also given, since Node takes the "
+    "highest; Go `MaxVersion: tls.VersionTLS12` (or lower).",
+    Severity.LOW,
+    Category.TRANSPORT_SECURITY,
+    "Remove the cap so TLS 1.3 can be negotiated: delete `maximum_version`, `maxVersion` or "
+    "`MaxVersion` (or set it to TLS 1.3), replace a version-specific protocol such as "
+    "`PROTOCOL_TLSv1_2` or `TLSv1_2_method` with `PROTOCOL_TLS_CLIENT` / `PROTOCOL_TLS_SERVER` "
+    "or `minVersion`, stop ORing `OP_NO_TLSv1_3` into `options`, and drop `--tls-max-v1.2`. "
+    "TLS 1.3 with the runtime default then offers X25519MLKEM768. If one peer supports only TLS "
+    "1.2, cap that connection alone.",
+    sarif_name="PqKexTls12Cap",
+    owasp_agentic_references=["ASI07"],
+    aicm_references=["CEK-08"],
+    limitations=(
+        "Source (Python, TS/JS, Go) is read behind the MCP project gate AAK-PQC-KEX-001 states, "
+        "with the same file types, test-file skip, source cap and literal-only reading: a cap "
+        "held in a variable or read from configuration at run time is not read. Python: the "
+        "`ssl` names above, read from the syntax tree wherever they appear, whatever object they "
+        "are set on; pyOpenSSL's `TLSv1_2_METHOD` and `set_options` are not read. Node: an "
+        "object-literal member whose value is the whole literal and an assignment to "
+        "`DEFAULT_MAX_VERSION`; `secureOptions` holding `SSL_OP_NO_TLSv1_3` is not read. The "
+        "Go: `MaxVersion` as a composite-literal key or an assignment target, `0` meaning no "
+        "cap; in a tuple assignment (`cfg.MinVersion, cfg.MaxVersion = tls.VersionTLS12, 0`) it "
+        "takes the value in its own position, and one whose targets and values differ in number "
+        "is not read. Python tuple assignments pair the same way. The "
+        "Node flag is read in `NODE_OPTIONS` where AAK-PQC-KEX-002 reads `GODEBUG` (ungated, with "
+        "the same limits) and among the options before the script of an MCP server whose "
+        "command is `node`, as a bare word (`--tls-max-v1.2` or `--tls_max_v1.2`; a form with "
+        "`=` is not read); a `node` flag in a Dockerfile `CMD`, a package.json script or a "
+        "shell script is not read. A version cap enforced in front of the program, by a reverse "
+        "proxy or load balancer, is not read."
+    ),
+)
+
 # ---------------------------------------------------------------------------
 # A2A Protocol (7 rules)
 # ---------------------------------------------------------------------------
@@ -3745,7 +4028,14 @@ _r(
     "permitting token forgery.",
     Severity.HIGH,
     Category.A2A_PROTOCOL,
-    "Enable signature verification and restrict algorithms to RS256 or ES256. Never allow 'none'.",
+    "Turn signature verification on and replace the `algorithms` list with an explicit "
+    "allow-list of the algorithms the issuer signs with; never allow 'none'. When you choose "
+    "the issuer's algorithm, prefer ML-DSA-65 or ML-DSA-44 (RFC 9964) where both the issuer's "
+    "and the verifiers' JOSE libraries support it, and otherwise ES384, or PS256 or RS256 with "
+    "a key of at least 3072 bits, over ES256. ES256 is ECDSA on P-256: Chrome stops trusting "
+    "P-256 CA keys on 15 March 2027 and CERT-In advisory CIAD-2026-0063 tells operators to "
+    "move off it, though no break of it has been published. ES384 and RSA are interim "
+    "classical choices; a quantum computer would break them too.",
     sarif_name="WeakJwtValidation",
     owasp_agentic_references=["ASI03", "ASI07"],
     adversa_references=["ADV-AUTH-01"],
@@ -5856,6 +6146,52 @@ _r(
         "card that has a `tokens`, `delegation` or `trust` block, and only checks "
         "that the key exists: a card with none of those blocks, or with "
         "`\"schema_version\": \"\"`, is not reported."
+    ),
+)
+
+_r(
+    "AAK-PQC-JOSE-001",
+    "A2A Agent Card allows or signs with only quantum-vulnerable JOSE algorithms",
+    "Every public-key JOSE algorithm an A2A Agent Card names is one a cryptographically "
+    "relevant quantum computer would break. The rule reads the `alg` of each top-level "
+    "`signatures[]` entry, from its base64url `protected` header (A2A section 8.4.2) or, "
+    "when that names none, its unprotected `header`, and the entries of every `algorithms` "
+    "list in the card, `none` aside (AAK-A2A-006 reports that). RS256 to RS512, PS256 to "
+    "PS512, ES256, ES384, ES512, ES256K, EdDSA, Ed25519, Ed448, RSA-OAEP and ECDH-ES count as "
+    "quantum-vulnerable; ML-DSA-44, ML-DSA-65 and ML-DSA-87 (RFC 9964) do not; an HMAC `alg` "
+    "(HS256) is symmetric and counts as neither. The evidence names each algorithm's curve "
+    "where the `alg` fixes one: ES256 is ECDSA on P-256, ES256K ECDSA on secp256k1. A card is "
+    "trusted for as long as it is served, so the risk is a signature forged later. None of "
+    "these algorithms is reported as broken: NIST IR 8547 deprecates ECDSA, EdDSA and RSA "
+    "signatures after 2030 and disallows them after 2035 because a quantum computer would "
+    "break them. This is an inventory finding.",
+    Severity.INFO,
+    Category.A2A_PROTOCOL,
+    "Nothing has to change for the card to verify today. When the issuer's and every "
+    "verifier's JOSE library can verify ML-DSA (RFC 9964 registers `ML-DSA-44`, `ML-DSA-65` "
+    "and `ML-DSA-87`), sign the card with ML-DSA and configure verifiers to require it: A2A "
+    "section 8.4.3 asks a client to verify at least one signature, so an ML-DSA signature "
+    "protects the card only where a card without one is rejected. Until then, prefer ES384, "
+    "or PS256 or RS256 with a key of at least 3072 bits, over ES256 and ES256K. ES256 is ECDSA "
+    "on P-256: Chrome stops trusting P-256 CA keys on 15 March 2027 and CERT-In advisory "
+    "CIAD-2026-0063 tells operators to move keys off it, though no break of it has been "
+    "published. ES384 and RSA are interim classical choices; a quantum computer would break "
+    "them too.",
+    sarif_name="AgentCardClassicalJoseOnly",
+    owasp_agentic_references=["ASI07"],
+    aicm_references=["CEK-08"],
+    limitations=(
+        "Reads Agent Card files only (`agent-card.json`, `.well-known/agent.json` and any "
+        "`*agent-card*.json`). A card that also names ML-DSA-44, ML-DSA-65 or ML-DSA-87 is not "
+        "reported, although a client that verifies any one signature, as A2A section 8.4.3 "
+        "allows, still accepts the card with its ML-DSA signature removed: whether a verifier "
+        "requires ML-DSA is client configuration, which this rule does not read. A card that "
+        "names an `alg` the JOSE registry does not list (an SLH-DSA name, a misspelling) is not "
+        "reported, since the rule cannot tell what it is. Algorithms chosen at run time (a "
+        "signing call in code, an environment variable) and keys published only at a remote "
+        "JWKS (`jku`, `jwks_uri`) are not read. A `protected` header longer than 65,536 "
+        "characters is not decoded: the card is reported as not read "
+        "(AAK-INTERNAL-SCANNER-FAIL) and this rule does not fire on it."
     ),
 )
 
@@ -10738,6 +11074,120 @@ _r(
         "version, `ALTER EXTENSION aidb UPDATE` with no `TO`, and `CREATE EXTENSION aidb` with no "
         "`VERSION` count as unknown. A `CREATE EXTENSION` a script runs (`psql -c ...`) or a "
         "Kubernetes job or operator applies is not read."
+    ),
+)
+
+_r(
+    "AAK-PQC-KEX-004",
+    "Server or proxy TLS config leaves no post-quantum hybrid group or no TLS 1.3",
+    "An nginx, OpenSSL, HAProxy, Caddy, Envoy or Traefik config in the project sets the TLS "
+    "key-exchange groups to an explicit list that names no ML-KEM group (nginx `ssl_ecdh_curve` or "
+    "`ssl_conf_command Groups`, OpenSSL `Groups` or `Curves`, HAProxy `ssl-default-bind-curves` or a "
+    "`bind` line's `curves` or `ecdhe`, Caddy `curves`, Envoy `ecdh_curves`, Traefik "
+    "`curvePreferences`), turns Envoy's hybrid default off "
+    "(`envoy.reloadable_features.pqc_default_ecdh_curves` set to false), or caps TLS below 1.3 (nginx "
+    "`ssl_protocols` without `TLSv1.3`, `MaxProtocol` TLSv1.2, HAProxy `ssl-max-ver`, `no-tlsv13` or "
+    "`force-tlsv12`, Caddy `protocols` or `protocol_max` tls1.2, Envoy `tls_maximum_protocol_version` "
+    "TLSv1_2, Traefik `maxVersion` VersionTLS12). An explicit list replaces the library's default, "
+    "which offers the X25519MLKEM768 hybrid in OpenSSL 3.5 and later (and so in nginx and HAProxy "
+    "built on it), in Go 1.24 and later (Caddy 2.10, Traefik 3.5) and in Envoy 1.40, so the setting "
+    "removes the hybrid group the server would otherwise offer; the hybrid groups are defined for TLS "
+    "1.3 only (RFC 10024), so a cap at 1.2 removes them too. Traffic recorded under a classical-only "
+    "exchange can be decrypted later by whoever recorded it, once a cryptographically relevant quantum "
+    "computer exists; NIST IR 8547 deprecates these exchanges after 2030 and disallows them after 2035. "
+    "The rule reports what the file sets, never what a given client negotiates.",
+    Severity.LOW,
+    Category.TRANSPORT_SECURITY,
+    "Remove the explicit list so the TLS library's default applies (OpenSSL 3.5 and later, Go 1.24 and "
+    "later with Caddy 2.10 and Traefik 3.5, and Envoy 1.40 offer X25519MLKEM768 by default), or put "
+    "`X25519MLKEM768` first and a classical fallback such as `P-384` after it (`SecP384r1MLKEM1024` "
+    "first where CNSA 2.0 applies): `ssl_ecdh_curve X25519MLKEM768:P-384` in nginx, "
+    "`Groups = X25519MLKEM768:P-384` in an OpenSSL config, `ssl-default-bind-curves "
+    "X25519MLKEM768:P-384` in HAProxy, `curves x25519mlkem768 secp384r1` in a Caddy `tls` block, and "
+    "`X25519MLKEM768` first in Envoy's `ecdh_curves` or Traefik's `curvePreferences`; leave Envoy's "
+    "`pqc_default_ecdh_curves` flag unset. Allow TLS 1.3 (`ssl_protocols TLSv1.2 TLSv1.3`, or no "
+    "maximum version). In nginx, read `nginx -V` first: naming `X25519MLKEM768` in `ssl_ecdh_curve` "
+    "on an nginx built against OpenSSL older than 3.5 fails the configuration test with `[emerg]`, so "
+    "nginx does not start; on such a build remove the line, or move to one built on OpenSSL 3.5 or "
+    "later. Keep the classical fallback for clients that do not offer the hybrid.",
+    sarif_name="ServerTlsConfigNoPostQuantumGroup",
+    owasp_agentic_references=["ASI07"],
+    aicm_references=["CEK-08"],
+    limitations=(
+        "Files are picked by name: nginx from `*.conf`, `*.conf.*`, names holding `nginx` and files in a "
+        "`nginx`, `sites-available`, `sites-enabled`, `conf.d`, `http.d` or `stream.d` directory; OpenSSL "
+        "from `*.cnf` and `openssl*`; HAProxy from `*.cfg` and `haproxy*`; Caddy from `Caddyfile*`, "
+        "`*.caddyfile`, `*.caddy` and JSON holding `tls_connection_policies`; Envoy and Traefik keys from "
+        "any YAML, JSON or TOML file. "
+        "Reads only the settings the description names, each judged on its own as written. A group "
+        "list fires only when every name in it is one AAK knows (the IANA names and the OpenSSL, Go, "
+        "BoringSSL and Caddy spellings); `auto`, `DEFAULT` (also when it removes a group with `-`, so a "
+        "list that takes X25519MLKEM768 out of `DEFAULT` is not reported), a group AAK cannot name, and "
+        "a template or environment variable (`${NGINX_ECDH_CURVE}`, `$ENV::GROUPS`, `{$CURVES}`) stand "
+        "down: a value set elsewhere, in a compose file, an `.env` file or a Helm value, is not "
+        "resolved. nginx `include`, OpenSSL `.include`, Caddy `import` and HAProxy `crt-list` files are "
+        "not followed, so a setting in a file the walk does not read is missed (the evidence names the "
+        "first `include`, other than nginx's own `*.types` and `*_params` files); nginx or Caddy config held in a YAML value (a Kubernetes ConfigMap), "
+        "ingress-nginx ConfigMap keys, a Dockerfile or script that writes a config at build time, and "
+        "a system-wide crypto policy are not read. Nesting is not modelled: an nginx `server` block "
+        "that overrides an `http`-level list, a HAProxy `bind` line that overrides "
+        "`ssl-default-bind-curves`, and an Envoy context with its own `ecdh_curves` beside "
+        "`pqc_default_ecdh_curves` set to false are each judged on their own, so a setting no "
+        "connection uses can be reported. An OpenSSL config's `Groups` is read only in a section its "
+        "own `openssl_conf` and `ssl_conf` chain names, or, with no `openssl_conf`, in a section named "
+        "for `system_default`. nginx's `proxy_ssl_*` directives, HAProxy's `ssl-default-server-curves` "
+        "and `server` lines, and Caddy's `tls_curves`, which set the proxy's own connections to "
+        "upstreams, are not read; Envoy's `ecdh_curves` and `tls_maximum_protocol_version` are judged "
+        "wherever they sit, downstream or upstream. OpenSSL's `Protocol` command, Envoy "
+        "`compliance_policies`, Envoy Gateway's `maxVersion` and Istio's `minProtocolVersion` are not "
+        "read. A file over 1 MB is not read."
+    ),
+)
+
+_r(
+    "AAK-PQC-KEX-005",
+    "SSH config leaves no post-quantum key exchange",
+    "An OpenSSH server or client config (`sshd_config`, `ssh_config`, a drop-in under "
+    "`sshd_config.d` or `ssh_config.d`, or `.ssh/config`) sets `KexAlgorithms` to a value that leaves "
+    "no post-quantum method: a list with no `+`, `-` or `^` prefix, which replaces OpenSSH's default, "
+    "naming only classical methods (`curve25519-sha256`, `ecdh-sha2-nistp256`, "
+    "`diffie-hellman-group16-sha512`), or a `-` list that removes every post-quantum method from the "
+    "default. OpenSSH has used the hybrid mlkem768x25519-sha256 (RFC 10042) by default since 10.0, "
+    "and sntrup761x25519-sha512 (RFC 9941) since 9.0; since 10.1 the client warns, and since 10.6 the "
+    "server logs, when a connection uses neither. Sessions recorded under a classical-only exchange "
+    "can be decrypted later by whoever recorded them, once a cryptographically relevant quantum "
+    "computer exists; NIST IR 8547 deprecates these exchanges after 2030 and disallows them after "
+    "2035. The rule reports what the file sets, never what a given peer negotiates.",
+    Severity.LOW,
+    Category.TRANSPORT_SECURITY,
+    "Remove the `KexAlgorithms` line so OpenSSH's default applies (10.0 and later lead with "
+    "`mlkem768x25519-sha256`), or put a post-quantum method first and keep classical ones after it "
+    "for older peers (`KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512,curve25519-sha256`). "
+    "To drop a weak method without replacing the default, remove it with a `-` list that leaves the "
+    "post-quantum ones (`KexAlgorithms -diffie-hellman-group14-sha1`). Check `ssh -Q kex` on each host "
+    "first: sshd refuses to start on a `KexAlgorithms` name its version does not support, and OpenSSH "
+    "before 9.9 has no mlkem768x25519-sha256 (use `sntrup761x25519-sha512@openssh.com`, from 9.0). "
+    "Leave `WarnWeakCrypto` on, so a connection that falls back to a classical exchange is logged.",
+    sarif_name="SshConfigNoPostQuantumKex",
+    owasp_agentic_references=["ASI07"],
+    aicm_references=["CEK-08"],
+    limitations=(
+        "Reads files named `sshd_config*` or `ssh_config*`, files in a `sshd_config.d` or "
+        "`ssh_config.d` directory, and `.ssh/config`; a file over 1 MB is not read. Only the first "
+        "`KexAlgorithms` a scope obtains is judged, as OpenSSH takes the first value: in sshd_config "
+        "the one before any `Match` (sshd refuses it inside one), in ssh_config the global one, else "
+        "the first in each `Host` or `Match` section until a `Host *` or `Match all` section sets it. "
+        "`Host` and `Match` conditions are not evaluated otherwise, so a section reached only by some "
+        "hosts is judged as if every connection reached it. `Include` is not followed: a value an "
+        "included file sets first is not seen (the evidence names the first `Include` before the "
+        "line), and a drop-in outside a `.d` directory named as above is not read. A value written "
+        "into a config by a Dockerfile, a script or a configuration-management template variable "
+        "(`{{ kex }}`) is not read, nor is the `-o KexAlgorithms=` option on a command line. A list "
+        "with a name AAK does not know stands down, and a `-` list is judged against OpenSSH 10's "
+        "default, so on OpenSSH before 9.0, whose default has no post-quantum method, a list that "
+        "keeps the default is not reported. Library settings (paramiko, asyncssh, Go's "
+        "`ssh.Config.KeyExchanges`) are not read. `WarnWeakCrypto no` silences the warning without "
+        "changing the exchange and is recorded in the CBOM, not reported."
     ),
 )
 
@@ -21324,6 +21774,85 @@ _r(
         "neither is a copy of the decoder vendored in other code or a system library. A "
         "lockfile that resolves one release more than once is reported once, at its first "
         "entry. A manifest over 2 MB or a lockfile over 32 MiB is not read."
+    ),
+)
+
+# ---------------------------------------------------------------------------
+# 2026-12-05: post-quantum readiness. A runtime older than the first release
+# that puts hybrid ML-KEM key exchange first, judged against
+# data/pq_tls_defaults.json (pq_runtime.py). INFO: the evidence is indirect.
+# ---------------------------------------------------------------------------
+
+_r(
+    "AAK-PQC-RUNTIME-001",
+    "Declared runtime is older than the first release that prefers post-quantum key exchange by default",
+    "A Dockerfile `FROM`, a Node.js version file (`.nvmrc`, `.node-version`, "
+    "`.tool-versions`), `engines.node`, a Cargo.lock, or a Python lockfile or exact pin "
+    "declares a runtime, base image or library older than the first release that puts a "
+    "hybrid post-quantum key exchange (X25519MLKEM768 for TLS, mlkem768x25519-sha256 for "
+    "SSH) first in its default list. Those releases come from AAK's bundled "
+    "`data/pq_tls_defaults.json`, each row with the release notes, changelog or package "
+    "archive it was read from: Node.js 22.20.0, 24.5.0 and every release from 25.0.0, "
+    "whose official builds bundle OpenSSL 3.5 (no 20.x or 23.x release does); Go 1.24, "
+    "for `golang` images (Go 1.23 offers only the pre-standard X25519Kyber768Draft00 "
+    "draft); Debian 13 and Ubuntu 25.10, the first on OpenSSL 3.5, for `debian` and "
+    "`ubuntu` base images and for `python` images on an older Debian suffix "
+    "(`-bookworm`, `-bullseye`, `-buster`), whose CPython links the system OpenSSL; Java "
+    "27 and the JEP 527 backport in 25.0.5 (no other line has one out), for "
+    "`eclipse-temurin` and `openjdk` images; rustls 0.23.27 (0.23.22 to 0.23.26 offer the "
+    "hybrid last); and paramiko 5.1.0, which offers it only beside a cryptography from "
+    "48.0.0. A floating tag is judged by what it floats over: `node:22` is not reported, "
+    "`node:20` is. Such a runtime likely offers only classical key exchange, so traffic "
+    "recorded today stays readable to a future quantum computer, and NIST IR 8547 "
+    "deprecates quantum-vulnerable key establishment after 2030 and disallows it after "
+    "2035. INFO, because the evidence is indirect: a file names the runtime, not the TLS "
+    "library a build links or the group a connection negotiates, which takes the peer too.",
+    Severity.INFO,
+    Category.SUPPLY_CHAIN,
+    "Move to a release that prefers the hybrid by default: Node.js 22.20.0, 24.5.0 or any "
+    "release from 25.0.0; Go 1.24 or later; a Debian 13 (`-trixie`) or Ubuntu 25.10 or "
+    "later base; Java 25.0.5 or 27; rustls 0.23.27 or later on the "
+    "aws-lc-rs provider; paramiko 5.1.0 or later with cryptography 48.0.0 or later. Keep "
+    "the runtime's default group list, which puts X25519MLKEM768 first. Where a policy "
+    "must name groups, list X25519MLKEM768 first, use SecP384r1MLKEM1024 where CNSA 2.0 "
+    "applies, and keep P-384 as the classical fallback. A file cannot show what a build "
+    "negotiates, so check one against a server that offers the hybrid "
+    "(`openssl s_client -groups X25519MLKEM768`).",
+    sarif_name="RuntimeBelowPostQuantumDefault",
+    owasp_agentic_references=["ASI07"],
+    aicm_references=["CEK-08"],
+    limitations=(
+        "Reads what a project declares, never the TLS library a build links or the group a "
+        "connection negotiates. Reads no MCP server's launcher path (a `command` under nvm, "
+        "asdf, mise, Volta, fnm, n, pyenv or Homebrew's Cellar), though AAK-RUNTIME-ADV-001 "
+        "does. Node.js is judged as its official builds ship, with their bundled OpenSSL: a "
+        "Node.js from a distribution package links the system OpenSSL instead (Debian builds "
+        "it with `--shared-openssl`, so Debian 13's Node.js 20 prefers the hybrid), and a "
+        "`RUN apt-get install nodejs` is not read; `engines.node` is judged at the lowest "
+        "release its range admits, which says what the package supports, not what runs. Go "
+        "is read from `golang` image tags only: the go.mod `go` line, which sets a main "
+        "module's `tlsmlkem` default, is AAK-PQC-KEX-002's, and the `toolchain` line, which "
+        "Go requires to be at least the `go` line and which only names a minimum, is not "
+        "read. A `python` image is judged only by a Debian suffix older than trixie, never "
+        "from `.python-version`, requirements or a python.org release: a suffix-less tag of "
+        "an older patch (`python:3.12.4`) or of a line Docker Hub no longer builds "
+        "(`python:3.8`) may still be on Debian 12 and is not judged, nor are Alpine and "
+        "Windows tags, nor other official images on a Debian suffix (`ruby`, `php`). A "
+        "`debian` or `ubuntu` tag is judged by release number or codename, and `latest`; "
+        "`stable`, `oldstable` and `rolling` are not, nor are other distributions (Alpine, "
+        "UBI, Amazon Linux), nor what in the image links the system OpenSSL. Java is read "
+        "from `eclipse-temurin` and `openjdk` tags only (not `amazoncorretto`, `sapmachine` "
+        "or `ibm-semeru-runtimes`). Cargo.lock "
+        "records neither features nor the provider, so rustls from 0.23.27 built without "
+        "`prefer-post-quantum` (before 0.23.48) or on the ring provider, which has no hybrid "
+        "group, is not reported. paramiko is judged from lockfiles (uv.lock, poetry.lock, "
+        "Pipfile.lock) and exact pins (requirements*.txt, pyproject.toml, Pipfile): a range "
+        "is not, a paramiko from 5.1.0 is reported beside an older cryptography only when "
+        "the same file names one, and a cryptography built against an OpenSSL older than "
+        "3.5 is not seen. CI runtime settings (`actions/setup-node`), compose and Kubernetes "
+        "`image:` fields are not read. A Dockerfile, version file or package.json over 1 MB, "
+        "a manifest over 2 MB or a lockfile over 32 MiB is not read, and a `FROM` reference "
+        "that runs past 1,024 characters with its `ARG`s filled in is not judged."
     ),
 )
 

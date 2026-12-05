@@ -1,0 +1,2464 @@
+{
+  "_comment": "Adjudication, by reading each file, of every AAK-PQC finding on the frozen sample in manifest.json, and of the sampled files that matched a rule's search tokens but raised nothing (fn_observations). true_positive: the file sets what the evidence says and the setting removes the hybrid or caps TLS as the rule says (for JOSE-001 and CERT-001: the card or certificate is what the evidence says). false_positive: the rule misread the file. `where` records whether the file is code or config the project runs (app), an example or template, a test fixture, a vendored copy or docs; it does not change the verdict. No script sets a verdict.",
+  "earlier_runs": [
+    {
+      "files": 643,
+      "findings": 167,
+      "head": "3e61845e",
+      "note": "the rules before the KEX-003 tuple and Rust test-code fix and the CERT-001 trust-store, public-root and test-path fix; the sample then lacked the sibling certificates of each AAK-PQC-CERT-001 sample file's directory",
+      "results_commit": "b3461948",
+      "rules": {
+        "AAK-PQC-CERT-001": [
+          10,
+          4,
+          6
+        ],
+        "AAK-PQC-JOSE-001": [
+          35,
+          35,
+          0
+        ],
+        "AAK-PQC-KEX-001": [
+          41,
+          41,
+          0
+        ],
+        "AAK-PQC-KEX-002": [
+          48,
+          48,
+          0
+        ],
+        "AAK-PQC-KEX-003": [
+          24,
+          22,
+          2
+        ],
+        "AAK-PQC-KEX-004": [
+          9,
+          9,
+          0
+        ],
+        "AAK-PQC-KEX-005": [
+          0,
+          0,
+          0
+        ]
+      },
+      "run_date": "2026-12-05"
+    }
+  ],
+  "fn_observations": [
+    {
+      "line": null,
+      "note": "CurvePreferences takes a variable returned by a helper; the rule reads literals only",
+      "path": "internal/cli/mcp.go",
+      "repo": "AlfrescoLabs/openarch-cli",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "out_of_scope"
+    },
+    {
+      "line": null,
+      "note": "Go source, which KEX-001 reads, not a server config",
+      "path": "internal/cli/mcp.go",
+      "repo": "AlfrescoLabs/openarch-cli",
+      "rule_id": "AAK-PQC-KEX-004",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a strings dump of a Go binary, not a runtime setting",
+      "path": "binary-analysis/ghidra/splitdwarf/strings.txt",
+      "repo": "Aroxora/vigil-autonomous-weapons-poc",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "instructions that mention tlsmlkem, not a setting",
+      "path": "AGENTS.md",
+      "repo": "Busnes-app/KyNotes-server",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "ssl_protocols includes TLSv1.3 and no group list is set",
+      "path": "nginx/nginx.conf",
+      "repo": "Consiliency/Code-Index-MCP",
+      "rule_id": "AAK-PQC-KEX-004",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "maxVersion: \"TLSv1.2\" as const: the value is not the whole literal, which the limitation says is not read",
+      "path": "src/printers/bambu.ts",
+      "repo": "DMontgomery40/mcp-3D-printer-server",
+      "rule_id": "AAK-PQC-KEX-003",
+      "verdict": "out_of_scope"
+    },
+    {
+      "line": null,
+      "note": "a test CA under tests/fixtures, a path the rule does not report",
+      "path": "crates/fastmcp-client/tests/fixtures/oauth-core-ca.pem",
+      "repo": "Dicklesworthstone/fastmcp_rust",
+      "rule_id": "AAK-PQC-CERT-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "an ES256-only card under build/, a directory AAK skips everywhere; the rule's limitation does not say so",
+      "path": "build/a2a/agent-card.json",
+      "repo": "FuzeOne/FuzeFront",
+      "rule_id": "AAK-PQC-JOSE-001",
+      "verdict": "out_of_scope"
+    },
+    {
+      "line": null,
+      "note": "kx_groups comes from a function whose list names MLKEM1024 and X25519MLKEM768",
+      "path": "crates/hpm-tls/src/lib.rs",
+      "repo": "Happy-Technologies-LLC/happy-platform-mcp",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "Go source, which KEX-001 and KEX-003 read",
+      "path": "tools/tlsprobe/cmd/pqfixture/main.go",
+      "repo": "Helixar-AI/sentinel",
+      "rule_id": "AAK-PQC-KEX-004",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "documentation",
+      "path": "docs/security/pqc/inventory.md",
+      "repo": "Hikyo-Org/Hikyo",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "documentation",
+      "path": "docs/security/pqc/inventory.md",
+      "repo": "Hikyo-Org/Hikyo",
+      "rule_id": "AAK-PQC-KEX-004",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a _test.go file, skipped as stated",
+      "path": "internal/app/upgrade_window_test.go",
+      "repo": "Hikyo-Org/Hikyo",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a _test.go file, skipped as stated",
+      "path": "internal/app/upgrade_window_test.go",
+      "repo": "Hikyo-Org/Hikyo",
+      "rule_id": "AAK-PQC-KEX-003",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "an RSA-2048 leaf",
+      "path": "deploy/docker-compose/config-template/certs/mcpcan.example.com.crt",
+      "repo": "Kymo-MCP/mcpcan",
+      "rule_id": "AAK-PQC-CERT-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "ring is installed only inside #[cfg(test)] code, which the rule skips",
+      "path": "src/mcp/upstream.rs",
+      "repo": "LiteLLM-Labs/litellm-relay",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a UI translation string named curvePreferences",
+      "path": "internal/web/translation/ja-JP.json",
+      "repo": "MHSanaei/3x-ui",
+      "rule_id": "AAK-PQC-KEX-004",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a UI translation string named curvePreferences",
+      "path": "internal/web/translation/vi-VN.json",
+      "repo": "MHSanaei/3x-ui",
+      "rule_id": "AAK-PQC-KEX-004",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "Markdown",
+      "path": "INCIDENTS.md",
+      "repo": "Nightreaver/python-ssh-mcp",
+      "rule_id": "AAK-PQC-KEX-005",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a bundled trust store of 11 or more roots, stood down as stated",
+      "path": "runs/psf__requests-863-mcp/requests/cacert.pem",
+      "repo": "Official-Krish/glyph-mcp-study",
+      "rule_id": "AAK-PQC-CERT-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "the search token matched asset_groups, no TLS setting",
+      "path": "rapid7_mcp/client.py",
+      "repo": "SecuritahGuy/rapid7-mcp",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a KexAlgorithms line inside Python source, not an SSH config",
+      "path": "src/qrp_mcp/control.py",
+      "repo": "StanimirTenev/qrp-mcp",
+      "rule_id": "AAK-PQC-KEX-005",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "an HTML copy of the man page under a test fixture name the rule reads; no directive line",
+      "path": "tests/fixtures/catalogue_refresh/sshd_config-KexAlgorithms.html",
+      "repo": "StanimirTenev/qrp-mcp",
+      "rule_id": "AAK-PQC-KEX-005",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a Python test",
+      "path": "tests/test_row_468_sshd_config_variants.py",
+      "repo": "StanimirTenev/qrp-mcp",
+      "rule_id": "AAK-PQC-KEX-005",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a bundled trust store, stood down as stated",
+      "path": "Anaconda安装后环境，避免未来失效/sketchupmcp/Library/ssl/cert.pem",
+      "repo": "Yikumasai/SketchUp-mcp",
+      "rule_id": "AAK-PQC-CERT-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a P-256 leaf (CA:FALSE)",
+      "path": "certs/mcp-server-sequential-thinking-cert.pem",
+      "repo": "acuvity/mcp-chatbot-demo",
+      "rule_id": "AAK-PQC-CERT-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "Python source mentioning ssh options",
+      "path": "src/mcp_audit/analyzers/git_exec.py",
+      "repo": "adudley78/credenzo",
+      "rule_id": "AAK-PQC-KEX-005",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "Go source; KEX-001 reports its list",
+      "path": "gosaas.go",
+      "repo": "almatuck/gosaas",
+      "rule_id": "AAK-PQC-KEX-004",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a _test.go file, skipped as stated",
+      "path": "pkg/api/daemon/mcp_tls_test.go",
+      "repo": "automate-the-things/go-trusted-platform",
+      "rule_id": "AAK-PQC-KEX-003",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a vendored certifi bundle, stood down as stated",
+      "path": "lambda-mcp-wrapper/lambda/certifi/cacert.pem",
+      "repo": "aws-samples/sample-AIDevops-Prometheus-MCP",
+      "rule_id": "AAK-PQC-CERT-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "Markdown prose, not source",
+      "path": "docs/FACTS.md",
+      "repo": "bilgin-kocak/fermata",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a Matter PAA root in a directory of 228 self-issued certificates, a trust store split one root per file, which the rule does not report",
+      "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_HOPERF_Matter_PAA_01_vid_0x1470.pem",
+      "repo": "briliant-ben/MCP_over_Matter",
+      "rule_id": "AAK-PQC-CERT-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a Matter PAA root in a directory of 228 self-issued certificates, a trust store split one root per file, which the rule does not report",
+      "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_HuaCheng_vid_0x1517.pem",
+      "repo": "briliant-ben/MCP_over_Matter",
+      "rule_id": "AAK-PQC-CERT-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a Matter PAA root in a directory of 228 self-issued certificates, a trust store split one root per file, which the rule does not report",
+      "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_ORVIBO_Matter_Test_PAA_vid_0x1219.pem",
+      "repo": "briliant-ben/MCP_over_Matter",
+      "rule_id": "AAK-PQC-CERT-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a Matter PAA root in a directory of 228 self-issued certificates, a trust store split one root per file, which the rule does not report",
+      "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Pankore_Matter_Test_PAA.pem",
+      "repo": "briliant-ben/MCP_over_Matter",
+      "rule_id": "AAK-PQC-CERT-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a Matter PAA root in a directory of 228 self-issued certificates, a trust store split one root per file, which the rule does not report",
+      "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Rafael_Test_PAA_vid_0x1346.pem",
+      "repo": "briliant-ben/MCP_over_Matter",
+      "rule_id": "AAK-PQC-CERT-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "documentation explaining the GODEBUG keys",
+      "path": "docs/security-posture.md",
+      "repo": "byward-dev/byward",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a guide recommends a classical-only KexAlgorithms line; Markdown is not an SSH config",
+      "path": "SECURITY_GUIDE.md",
+      "repo": "chajus1/proxmox-mcp-enhanced",
+      "rule_id": "AAK-PQC-KEX-005",
+      "verdict": "out_of_scope"
+    },
+    {
+      "line": null,
+      "note": "an RSA-4096 root",
+      "path": "src/arxmcp/settings/ca/arxiv-ca-bundle.pem",
+      "repo": "chris-dare-dev/arXMCP",
+      "rule_id": "AAK-PQC-CERT-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "Markdown, and it sets only minVersion",
+      "path": "PHASE2_IMPLEMENTATION.md",
+      "repo": "clintcan/owasp-asvs-mcp-server",
+      "rule_id": "AAK-PQC-KEX-003",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "the card is nested under a signed_card key, so the file is not itself an Agent Card",
+      "path": "sdks/verifier-js/test/fixtures/agent-card.json",
+      "repo": "coproduct-opensource/nucleus",
+      "rule_id": "AAK-PQC-JOSE-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "no signatures and no algorithms list",
+      "path": "sdks/verifier-js/test/fixtures/plain-agent-card.json",
+      "repo": "coproduct-opensource/nucleus",
+      "rule_id": "AAK-PQC-JOSE-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "an unrelated default_provider() config method",
+      "path": "crates/cli/src/config.rs",
+      "repo": "danieldear/agent007",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "documentation",
+      "path": "docs/security.md",
+      "repo": "dirstral/dir2mcp",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "an RSA-2048 test intermediate",
+      "path": "tests/mcp/fixtures/cert-imposter.pem",
+      "repo": "doublegate/CyberChef-MCP",
+      "rule_id": "AAK-PQC-CERT-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "an RSA-2048 test intermediate",
+      "path": "tests/mcp/fixtures/cert-inter.pem",
+      "repo": "doublegate/CyberChef-MCP",
+      "rule_id": "AAK-PQC-CERT-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a commented-out cap in a test file",
+      "path": "test/integration/mtls_connection_test.go",
+      "repo": "eraserx99/llm-agents",
+      "rule_id": "AAK-PQC-KEX-003",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "CurvePreferences is appended to at run time from configuration; literals only",
+      "path": "internal/servingtls/config.go",
+      "repo": "eval-hub/eval-hub",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "out_of_scope"
+    },
+    {
+      "line": null,
+      "note": "Go source, not a server config",
+      "path": "internal/servingtls/config.go",
+      "repo": "eval-hub/eval-hub",
+      "rule_id": "AAK-PQC-KEX-004",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "an unrelated default_provider() serde default",
+      "path": "src/config/mod.rs",
+      "repo": "eviltide-ai/runtime",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a table schema, not an SSH config",
+      "path": "schema/tables/fleetd_sshd_config.yml",
+      "repo": "fleetdm/fleet",
+      "rule_id": "AAK-PQC-KEX-005",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "Python source",
+      "path": "connpy/mcp_core/policy.py",
+      "repo": "fluzzi/connpy",
+      "rule_id": "AAK-PQC-KEX-005",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "ssl_protocols includes TLSv1.3 and no group list is set",
+      "path": "infrastructure/docker/nginx/nginx.prod.conf",
+      "repo": "fmfg03/supermcp",
+      "rule_id": "AAK-PQC-KEX-004",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "Rust source matching on a field named ssl_ecdh_curve",
+      "path": "litellm/rust/crates/gateway/src/admit/checks/config.rs",
+      "repo": "gabyorel/litellm",
+      "rule_id": "AAK-PQC-KEX-004",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a JSON Schema for the Agent Card, not a card",
+      "path": "packages/contracts/src/__fixtures__/a2a-spec.v0_3_0.agent-card.json",
+      "repo": "indxjp/agent-workspace",
+      "rule_id": "AAK-PQC-JOSE-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "ring is installed only inside #[cfg(test)] code, which the rule skips",
+      "path": "crates/jinn-mcp/src/lib.rs",
+      "repo": "jayson-lennon/jinn",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "Go source; KEX-001 reports its list",
+      "path": "cmd/api/main.go",
+      "repo": "jmpsec/osctrl",
+      "rule_id": "AAK-PQC-KEX-004",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "Amazon Root CA 3, a Mozilla root the public-root fingerprint list names",
+      "path": "src/hdfs_mcp_server/cacerts/AmazonRootCA3.pem",
+      "repo": "jvprosser/hdfs-mcp-server",
+      "rule_id": "AAK-PQC-CERT-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "ssl_protocols includes TLSv1.3 and no group list is set",
+      "path": "nginx.conf",
+      "repo": "khomsan3036/line-workflow",
+      "rule_id": "AAK-PQC-KEX-004",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "CurvePreferences is set from a parsed flag value; literals only",
+      "path": "cmd/tlsconfig.go",
+      "repo": "kubernetes-sigs/mcp-lifecycle-operator",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "out_of_scope"
+    },
+    {
+      "line": null,
+      "note": "Go source, not a server config",
+      "path": "cmd/tlsconfig.go",
+      "repo": "kubernetes-sigs/mcp-lifecycle-operator",
+      "rule_id": "AAK-PQC-KEX-004",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "ssl_protocols includes TLSv1.3 and no group list is set",
+      "path": "deploy/nginx/mcp-tools.conf",
+      "repo": "linhanhan227/web_mcp",
+      "rule_id": "AAK-PQC-KEX-004",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "documentation",
+      "path": "docs/API.md",
+      "repo": "luisgf/infrabroker",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "documentation advising against the setting",
+      "path": "docs/THREAT_MODEL.md",
+      "repo": "luisgf/infrabroker",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a test CA under testdata/, a path the rule does not report",
+      "path": "src/mcp/testdata/test-ca.pem",
+      "repo": "mallard1983/ferrowarden",
+      "rule_id": "AAK-PQC-CERT-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a tests.rs module file, which the rule skips",
+      "path": "src/tls/tests.rs",
+      "repo": "mallard1983/ferrowarden",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a P-384 leaf and a P-384 CA (MCP here is the Maritime Connectivity Platform)",
+      "path": "mcp-pki/src/test/resources/Certificate_Ecdis.pem",
+      "repo": "maritimeconnectivity/MCP-PKI",
+      "rule_id": "AAK-PQC-CERT-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "the only alg is HS256, which counts as neither",
+      "path": ".well-known/agent-card.json",
+      "repo": "melkidonadonmed-lgtm/franklin-quebragalho",
+      "rule_id": "AAK-PQC-JOSE-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a build log quoting node --help",
+      "path": ".omo/evidence/20260908-lcx-gate-softening/task-14-build.log",
+      "repo": "mietto-dev/omo-hustler",
+      "rule_id": "AAK-PQC-KEX-003",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "DEFAULT_MAX_VERSIONS is an unrelated constant",
+      "path": "server/src/cli-shared/version-history-types.ts",
+      "repo": "minipuft/claude-prompts-mcp",
+      "rule_id": "AAK-PQC-KEX-003",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a research note describing a subprocess setting, not the setting",
+      "path": "docs/research/seu-vpn-zju-connect.md",
+      "repo": "miunerofrade/SEUdaily",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "the alg HS256-demo is not a registered JOSE alg, so the rule stands down as stated",
+      "path": "docs/demo-agents/contoso-expense-auditor/.well-known/agent-card.json",
+      "repo": "oneKn8/agentgov",
+      "rule_id": "AAK-PQC-JOSE-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "ring is installed only inside #[cfg(test)] code, which the rule skips",
+      "path": "crates/right-mcp/src/proxy.rs",
+      "repo": "onsails/right-agent",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "an RSA-4096 leaf",
+      "path": "node/mcpb/certs/leaf.pem",
+      "repo": "poma-ai/poma-grill-mcp",
+      "rule_id": "AAK-PQC-CERT-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "KexAlgorithms lists mlkem768x25519-sha256 first",
+      "path": "deploy/router-test/sshd_config",
+      "repo": "prositesa/crypto",
+      "rule_id": "AAK-PQC-KEX-005",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a shell script writes an nginx config with ssl_ecdh_curve secp384r1; scripts are not read, as stated",
+      "path": "install/install.sh",
+      "repo": "rajaprabup/rpopenalgo",
+      "rule_id": "AAK-PQC-KEX-004",
+      "verdict": "out_of_scope"
+    },
+    {
+      "line": null,
+      "note": "Go source; KEX-001 reports its list",
+      "path": "internal/http/server.go",
+      "repo": "refractionPOINT/lc-mcp-server",
+      "rule_id": "AAK-PQC-KEX-004",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "Go source; KEX-001 reports its list",
+      "path": "internal/cli/serve.go",
+      "repo": "reh3376/mdemg",
+      "rule_id": "AAK-PQC-KEX-004",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "signatures is null",
+      "path": "A2A-Budget/agent-card.json",
+      "repo": "rpbs/A2A-Budget",
+      "rule_id": "AAK-PQC-JOSE-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "signatures is null",
+      "path": "A2A-Tech/agent-card.json",
+      "repo": "rpbs/A2A-Budget",
+      "rule_id": "AAK-PQC-JOSE-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "documentation",
+      "path": "docs/guide/shell-commands.md",
+      "repo": "sattyamjjain/agent-airlock",
+      "rule_id": "AAK-PQC-KEX-005",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "instructions",
+      "path": "src/agent_airlock/CLAUDE.md",
+      "repo": "sattyamjjain/agent-airlock",
+      "rule_id": "AAK-PQC-KEX-005",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "signatures appears only as a skill tag",
+      "path": ".well-known/agent-card.json",
+      "repo": "seanchatmangpt/wasm4pm",
+      "rule_id": "AAK-PQC-JOSE-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "setattr(c, \"maximum_version\", ssl.TLSVersion.TLSv1_2): a setattr call is not one of the forms the rule reads",
+      "path": "sieve/search_metasearch.py",
+      "repo": "shy-tangerine/sieve",
+      "rule_id": "AAK-PQC-KEX-003",
+      "verdict": "out_of_scope"
+    },
+    {
+      "line": null,
+      "note": "ring is installed only inside #[cfg(test)] code, which the rule skips",
+      "path": "src/server/drafts.rs",
+      "repo": "tecnologicachile/mail-mcp",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a _test.go file, skipped as stated",
+      "path": "internal/app/proxy/claude_forward_test.go",
+      "repo": "term-llm/term-llm",
+      "rule_id": "AAK-PQC-KEX-003",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "ssl_protocols includes TLSv1.3 and no group list is set",
+      "path": "nginx.conf",
+      "repo": "thefixer3x/vibe-frontend",
+      "rule_id": "AAK-PQC-KEX-004",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a design document",
+      "path": "docs/superpowers/specs/2026-11-30-ssh-config-design.md",
+      "repo": "tufantunc/ssh-mcp",
+      "rule_id": "AAK-PQC-KEX-005",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a string listing node flags for a command classifier",
+      "path": "src/policy/classifier.ts",
+      "repo": "tufantunc/ssh-mcp",
+      "rule_id": "AAK-PQC-KEX-003",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "an empty signatures list",
+      "path": "public/.well-known/agent-card.json",
+      "repo": "ultrastable/ultrastable",
+      "rule_id": "AAK-PQC-JOSE-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "ssl_protocols includes TLSv1.3 and no group list is set",
+      "path": "deploy/prod/nginx/mcp-lab.ssl.conf",
+      "repo": "web-j/mcp-lab-api",
+      "rule_id": "AAK-PQC-KEX-004",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "go 1.23.4, but the module is a library with no package main, as stated",
+      "path": "go.mod",
+      "repo": "whyrusleeping/gollama",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "ring is installed only inside #[cfg(test)] code, which the rule skips",
+      "path": "src/mcp.rs",
+      "repo": "wseaton/buildit",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a vendored copy of Go's crypto/tls source",
+      "path": "contrib/go/_std_1.27/src/crypto/tls/defaults.go",
+      "repo": "yandex/perforator",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "maxVersion appears as a type and as TLSv1.3 values only",
+      "path": "server/src/gateway/fingerprint/profiles.ts",
+      "repo": "ypyik0669/claude-web",
+      "rule_id": "AAK-PQC-KEX-003",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "the search token matched asset_groups, no TLS setting",
+      "path": "src/late/resources/_generated/ad_campaigns.py",
+      "repo": "zernio-dev/zernio-python",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "correct_silence"
+    }
+  ],
+  "rater": "lane G (Claude, for the maintainer), one rater, no second reading",
+  "run_date": "2026-12-05",
+  "scanned_with": "feat/pqc-readiness at 7e36ca41 (AAK-PQC-RUNTIME-001 not integrated)",
+  "verdicts": [
+    {
+      "arm": "CA certificate",
+      "evidence_sha256": "c4841bd069870d3ffd97b6b440855c2cab2e7282fbb68faf2649aef3c095b808",
+      "line": 1,
+      "note": "self-signed P-256 root CA (cA TRUE) the demo deployment commits beside its MCP server certificates",
+      "path": "certs/ca-root-cert.pem",
+      "repo": "acuvity/mcp-chatbot-demo",
+      "rule_id": "AAK-PQC-CERT-001",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "CA certificate",
+      "evidence_sha256": "7eb358923efd5312c3210bb9535aa664b86ad2b49c0aadb50d9c640ba962d13d",
+      "line": 11,
+      "note": "self-signed P-256 root CA that issues every MCP server certificate in the same directory",
+      "path": "certs/ca-root-cert.pem",
+      "repo": "acuvity/mcp-chatbot-demo",
+      "rule_id": "AAK-PQC-CERT-001",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "CA certificate",
+      "evidence_sha256": "78145b2f62ef52f05c292e878df68ad77025451e9ca4908b769090e165dae743",
+      "line": 13,
+      "note": "P-256 intermediate (CA:TRUE) in a committed test chain",
+      "path": "crates/mcp-server/src/catalog_sync/test-certs/chain.pem",
+      "repo": "pharos-lang/rust-engineering-mcp",
+      "rule_id": "AAK-PQC-CERT-001",
+      "verdict": "true_positive",
+      "where": "test"
+    },
+    {
+      "arm": "CA certificate",
+      "evidence_sha256": "d6e24dff822a02c3da62360565fb8d1863ce93727af717892ff317d8bbcc1774",
+      "line": 1,
+      "note": "self-signed P-256 test root",
+      "path": "crates/mcp-server/src/catalog_sync/test-certs/root.pem",
+      "repo": "pharos-lang/rust-engineering-mcp",
+      "rule_id": "AAK-PQC-CERT-001",
+      "verdict": "true_positive",
+      "where": "test"
+    },
+    {
+      "arm": "signatures",
+      "evidence_sha256": "8c2caa0f76f2987a55bc6aec0b066a992fae2d01892d376c77a4c9d85f6569b6",
+      "line": 172,
+      "note": "every signature's protected header names EdDSA and no ML-DSA alg; the card has no algorithms list",
+      "path": ".well-known/agent-card.json",
+      "repo": "0xYuvi/NarrativeOS",
+      "rule_id": "AAK-PQC-JOSE-001",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "signatures",
+      "evidence_sha256": "8c2caa0f76f2987a55bc6aec0b066a992fae2d01892d376c77a4c9d85f6569b6",
+      "line": 72,
+      "note": "every signature's protected header names EdDSA and no ML-DSA alg; the card has no algorithms list",
+      "path": ".well-known/agent-card.json",
+      "repo": "ANAMASGARD/Stitch",
+      "rule_id": "AAK-PQC-JOSE-001",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "signatures",
+      "evidence_sha256": "5a2a31e617eb406cbb91de8c4a61283f1979dd51fb0ab5a1e9a162f4ab3575da",
+      "line": 23,
+      "note": "every signature's protected header names ES256 and no ML-DSA alg; the card has no algorithms list",
+      "path": ".well-known/agent-card.json",
+      "repo": "Agripp87/agripp87.github.io",
+      "rule_id": "AAK-PQC-JOSE-001",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "signatures",
+      "evidence_sha256": "8c2caa0f76f2987a55bc6aec0b066a992fae2d01892d376c77a4c9d85f6569b6",
+      "line": 251,
+      "note": "every signature's protected header names EdDSA and no ML-DSA alg; the card has no algorithms list",
+      "path": "public/agent-card.json",
+      "repo": "CSOAI-ORG/councilof-ai",
+      "rule_id": "AAK-PQC-JOSE-001",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "signatures",
+      "evidence_sha256": "8c2caa0f76f2987a55bc6aec0b066a992fae2d01892d376c77a4c9d85f6569b6",
+      "line": 183,
+      "note": "every signature's protected header names EdDSA and no ML-DSA alg; the card has no algorithms list",
+      "path": ".well-known/agent-card.json",
+      "repo": "CYBWithFlourish/gitgist",
+      "rule_id": "AAK-PQC-JOSE-001",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "signatures",
+      "evidence_sha256": "8c2caa0f76f2987a55bc6aec0b066a992fae2d01892d376c77a4c9d85f6569b6",
+      "line": 57,
+      "note": "every signature's protected header names EdDSA and no ML-DSA alg; the card has no algorithms list",
+      "path": ".well-known/agent-card.json",
+      "repo": "Council-of-AI-CSOAI-org/csoai-static-deploy2",
+      "rule_id": "AAK-PQC-JOSE-001",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "signatures",
+      "evidence_sha256": "8c2caa0f76f2987a55bc6aec0b066a992fae2d01892d376c77a4c9d85f6569b6",
+      "line": 28,
+      "note": "every signature's protected header names EdDSA and no ML-DSA alg; the card has no algorithms list",
+      "path": ".well-known/agent.json",
+      "repo": "Council-of-AI-CSOAI-org/csoai-static-deploy2",
+      "rule_id": "AAK-PQC-JOSE-001",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "signatures",
+      "evidence_sha256": "5a2a31e617eb406cbb91de8c4a61283f1979dd51fb0ab5a1e9a162f4ab3575da",
+      "line": 304,
+      "note": "every signature's protected header names ES256 and no ML-DSA alg; the card has no algorithms list",
+      "path": "agent-card.json",
+      "repo": "David-Porto-Baraldes/Viveka_Web",
+      "rule_id": "AAK-PQC-JOSE-001",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "signatures",
+      "evidence_sha256": "5a2a31e617eb406cbb91de8c4a61283f1979dd51fb0ab5a1e9a162f4ab3575da",
+      "line": 446,
+      "note": "every signature's protected header names ES256 and no ML-DSA alg; the card has no algorithms list",
+      "path": "diamond-agent-card.json",
+      "repo": "David-Porto-Baraldes/Viveka_Web",
+      "rule_id": "AAK-PQC-JOSE-001",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "signatures",
+      "evidence_sha256": "5a2a31e617eb406cbb91de8c4a61283f1979dd51fb0ab5a1e9a162f4ab3575da",
+      "line": 111,
+      "note": "every signature's protected header names ES256 and no ML-DSA alg; the card has no algorithms list",
+      "path": "test/fixtures/a2a/spec-8.5-agent-card.json",
+      "repo": "ELU-Labs/elu",
+      "rule_id": "AAK-PQC-JOSE-001",
+      "verdict": "true_positive",
+      "where": "test"
+    },
+    {
+      "arm": "signatures",
+      "evidence_sha256": "5a2a31e617eb406cbb91de8c4a61283f1979dd51fb0ab5a1e9a162f4ab3575da",
+      "line": 55,
+      "note": "every signature's protected header names ES256 and no ML-DSA alg; the card has no algorithms list",
+      "path": "agent-templates/contracts/a2a/v1/examples/exec-cto.agent-card.json",
+      "repo": "FuzeOne/FuzeAgent",
+      "rule_id": "AAK-PQC-JOSE-001",
+      "verdict": "true_positive",
+      "where": "example"
+    },
+    {
+      "arm": "signatures",
+      "evidence_sha256": "5a2a31e617eb406cbb91de8c4a61283f1979dd51fb0ab5a1e9a162f4ab3575da",
+      "line": 61,
+      "note": "every signature's protected header names ES256 and no ML-DSA alg; the card has no algorithms list",
+      "path": "agent-templates/contracts/a2a/v1/examples/fuzeplan.agent-card.json",
+      "repo": "FuzeOne/FuzeAgent",
+      "rule_id": "AAK-PQC-JOSE-001",
+      "verdict": "true_positive",
+      "where": "example"
+    },
+    {
+      "arm": "signatures",
+      "evidence_sha256": "5a2a31e617eb406cbb91de8c4a61283f1979dd51fb0ab5a1e9a162f4ab3575da",
+      "line": 93,
+      "note": "every signature's protected header names ES256 and no ML-DSA alg; the card has no algorithms list",
+      "path": "public/.well-known/agent-card.json",
+      "repo": "IAMGODIAM/e5-website",
+      "rule_id": "AAK-PQC-JOSE-001",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "signatures",
+      "evidence_sha256": "8c2caa0f76f2987a55bc6aec0b066a992fae2d01892d376c77a4c9d85f6569b6",
+      "line": 540,
+      "note": "every signature's protected header names EdDSA and no ML-DSA alg; the card has no algorithms list",
+      "path": ".well-known/agent-card.json",
+      "repo": "MoltyCel/moltrust-api",
+      "rule_id": "AAK-PQC-JOSE-001",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "signatures",
+      "evidence_sha256": "8c2caa0f76f2987a55bc6aec0b066a992fae2d01892d376c77a4c9d85f6569b6",
+      "line": 87,
+      "note": "every signature's protected header names EdDSA and no ML-DSA alg; the card has no algorithms list",
+      "path": ".well-known/agent-card.json",
+      "repo": "PostOakLabs/ainumbers",
+      "rule_id": "AAK-PQC-JOSE-001",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "signatures",
+      "evidence_sha256": "8c2caa0f76f2987a55bc6aec0b066a992fae2d01892d376c77a4c9d85f6569b6",
+      "line": 59,
+      "note": "every signature's protected header names EdDSA and no ML-DSA alg; the card has no algorithms list",
+      "path": "backend/.well-known/agent-card.json",
+      "repo": "SKsiddhant/-GIG.MATRIX-",
+      "rule_id": "AAK-PQC-JOSE-001",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "signatures",
+      "evidence_sha256": "064a78a57fff2535afc372af77d74d9caf9865fa8ba2d7aa4a3af0a1c5d14cce",
+      "line": 92,
+      "note": "every signature's protected header names ES256K and no ML-DSA alg; the card has no algorithms list",
+      "path": "agent/artifacts/agent-card.json",
+      "repo": "agentkoin/agentkoin",
+      "rule_id": "AAK-PQC-JOSE-001",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "signatures",
+      "evidence_sha256": "064a78a57fff2535afc372af77d74d9caf9865fa8ba2d7aa4a3af0a1c5d14cce",
+      "line": 130,
+      "note": "every signature's protected header names ES256K and no ML-DSA alg; the card has no algorithms list",
+      "path": "agent/artifacts/base-sepolia/agent-card.json",
+      "repo": "agentkoin/agentkoin",
+      "rule_id": "AAK-PQC-JOSE-001",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "signatures",
+      "evidence_sha256": "064a78a57fff2535afc372af77d74d9caf9865fa8ba2d7aa4a3af0a1c5d14cce",
+      "line": 136,
+      "note": "every signature's protected header names ES256K and no ML-DSA alg; the card has no algorithms list",
+      "path": "agent/artifacts/base/agent-card.json",
+      "repo": "agentkoin/agentkoin",
+      "rule_id": "AAK-PQC-JOSE-001",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "signatures",
+      "evidence_sha256": "5a2a31e617eb406cbb91de8c4a61283f1979dd51fb0ab5a1e9a162f4ab3575da",
+      "line": 22,
+      "note": "every signature's protected header names ES256 and no ML-DSA alg; the card has no algorithms list",
+      "path": "fixtures/rules/AG-CONN-014/negative/signed-https-card/.well-known/agent-card.json",
+      "repo": "ak2dev/agentguard",
+      "rule_id": "AAK-PQC-JOSE-001",
+      "verdict": "true_positive",
+      "where": "test"
+    },
+    {
+      "arm": "signatures",
+      "evidence_sha256": "5a2a31e617eb406cbb91de8c4a61283f1979dd51fb0ab5a1e9a162f4ab3575da",
+      "line": 22,
+      "note": "every signature's protected header names ES256 and no ML-DSA alg; the card has no algorithms list",
+      "path": "fixtures/rules/AG-CONN-014/positive/directive-in-skill-description/.well-known/agent-card.json",
+      "repo": "ak2dev/agentguard",
+      "rule_id": "AAK-PQC-JOSE-001",
+      "verdict": "true_positive",
+      "where": "test"
+    },
+    {
+      "arm": "signatures",
+      "evidence_sha256": "5a2a31e617eb406cbb91de8c4a61283f1979dd51fb0ab5a1e9a162f4ab3575da",
+      "line": 22,
+      "note": "every signature's protected header names ES256 and no ML-DSA alg; the card has no algorithms list",
+      "path": "fixtures/rules/AG-CONN-014/positive/plain-http-endpoint/.well-known/agent-card.json",
+      "repo": "ak2dev/agentguard",
+      "rule_id": "AAK-PQC-JOSE-001",
+      "verdict": "true_positive",
+      "where": "test"
+    },
+    {
+      "arm": "signatures",
+      "evidence_sha256": "5a2a31e617eb406cbb91de8c4a61283f1979dd51fb0ab5a1e9a162f4ab3575da",
+      "line": 1,
+      "note": "every signature's protected header names ES256 and no ML-DSA alg; the card has no algorithms list",
+      "path": "a2a/agent-ready-dev-agent-card.json",
+      "repo": "api-evangelist/agent-ready-dev",
+      "rule_id": "AAK-PQC-JOSE-001",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "signatures",
+      "evidence_sha256": "5a2a31e617eb406cbb91de8c4a61283f1979dd51fb0ab5a1e9a162f4ab3575da",
+      "line": 7,
+      "note": "every signature's protected header names ES256 and no ML-DSA alg; the card has no algorithms list",
+      "path": "cli/__tests__/fixtures/a2a/vulnerable/.well-known/agent-card.json",
+      "repo": "asamassekou10/ship-safe",
+      "rule_id": "AAK-PQC-JOSE-001",
+      "verdict": "true_positive",
+      "where": "test"
+    },
+    {
+      "arm": "signatures",
+      "evidence_sha256": "5a2a31e617eb406cbb91de8c4a61283f1979dd51fb0ab5a1e9a162f4ab3575da",
+      "line": 82,
+      "note": "every signature's protected header names ES256 and no ML-DSA alg; the card has no algorithms list",
+      "path": "packages/a2a/src/fixtures/agent-card.json",
+      "repo": "codewithpassion/agentum",
+      "rule_id": "AAK-PQC-JOSE-001",
+      "verdict": "true_positive",
+      "where": "test"
+    },
+    {
+      "arm": "signatures",
+      "evidence_sha256": "5a2a31e617eb406cbb91de8c4a61283f1979dd51fb0ab5a1e9a162f4ab3575da",
+      "line": 39,
+      "note": "every signature's protected header names ES256 and no ML-DSA alg; the card has no algorithms list",
+      "path": "mock/agent-card.json",
+      "repo": "flocker-md/a2a-message-provenance",
+      "rule_id": "AAK-PQC-JOSE-001",
+      "verdict": "true_positive",
+      "where": "example"
+    },
+    {
+      "arm": "signatures",
+      "evidence_sha256": "8c2caa0f76f2987a55bc6aec0b066a992fae2d01892d376c77a4c9d85f6569b6",
+      "line": 49,
+      "note": "every signature's protected header names EdDSA and no ML-DSA alg; the card has no algorithms list",
+      "path": "demo/site/brewer/.well-known/agent-card.json",
+      "repo": "getvda-ai/rssa",
+      "rule_id": "AAK-PQC-JOSE-001",
+      "verdict": "true_positive",
+      "where": "example"
+    },
+    {
+      "arm": "signatures",
+      "evidence_sha256": "8c2caa0f76f2987a55bc6aec0b066a992fae2d01892d376c77a4c9d85f6569b6",
+      "line": 49,
+      "note": "every signature's protected header names EdDSA and no ML-DSA alg; the card has no algorithms list",
+      "path": "demo/site/logistics/.well-known/agent-card.json",
+      "repo": "getvda-ai/rssa",
+      "rule_id": "AAK-PQC-JOSE-001",
+      "verdict": "true_positive",
+      "where": "example"
+    },
+    {
+      "arm": "signatures",
+      "evidence_sha256": "8c2caa0f76f2987a55bc6aec0b066a992fae2d01892d376c77a4c9d85f6569b6",
+      "line": 49,
+      "note": "every signature's protected header names EdDSA and no ML-DSA alg; the card has no algorithms list",
+      "path": "demo/site/supplier/.well-known/agent-card.json",
+      "repo": "getvda-ai/rssa",
+      "rule_id": "AAK-PQC-JOSE-001",
+      "verdict": "true_positive",
+      "where": "example"
+    },
+    {
+      "arm": "signatures",
+      "evidence_sha256": "8c2caa0f76f2987a55bc6aec0b066a992fae2d01892d376c77a4c9d85f6569b6",
+      "line": 417,
+      "note": "every signature's protected header names EdDSA and no ML-DSA alg; the card has no algorithms list",
+      "path": "system/os/.well-known/agent-card.json",
+      "repo": "humuhumu33/hologram-os-src",
+      "rule_id": "AAK-PQC-JOSE-001",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "signatures",
+      "evidence_sha256": "8c2caa0f76f2987a55bc6aec0b066a992fae2d01892d376c77a4c9d85f6569b6",
+      "line": 513,
+      "note": "every signature's protected header names EdDSA and no ML-DSA alg; the card has no algorithms list",
+      "path": "system/os/.well-known/agent-card.json",
+      "repo": "humuhumu33/os-holo",
+      "rule_id": "AAK-PQC-JOSE-001",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "signatures",
+      "evidence_sha256": "5a2a31e617eb406cbb91de8c4a61283f1979dd51fb0ab5a1e9a162f4ab3575da",
+      "line": 171,
+      "note": "every signature's protected header names ES256 and no ML-DSA alg; the card has no algorithms list",
+      "path": "_assets/well-known/agent-card.json",
+      "repo": "jhgaylor/jhgaylor.github.io",
+      "rule_id": "AAK-PQC-JOSE-001",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "signatures",
+      "evidence_sha256": "8c2caa0f76f2987a55bc6aec0b066a992fae2d01892d376c77a4c9d85f6569b6",
+      "line": 171,
+      "note": "every signature's protected header names EdDSA and no ML-DSA alg; the card has no algorithms list",
+      "path": ".well-known/agent-card.json",
+      "repo": "rajsaumyaa/threat_intel_agent",
+      "rule_id": "AAK-PQC-JOSE-001",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "signatures",
+      "evidence_sha256": "5a2a31e617eb406cbb91de8c4a61283f1979dd51fb0ab5a1e9a162f4ab3575da",
+      "line": 68,
+      "note": "every signature's protected header names ES256 and no ML-DSA alg; the card has no algorithms list",
+      "path": "tests/fixtures/a2a/upstream-sample-agent-card.json",
+      "repo": "ravidsrk/open-fleet",
+      "rule_id": "AAK-PQC-JOSE-001",
+      "verdict": "true_positive",
+      "where": "test"
+    },
+    {
+      "arm": "signatures",
+      "evidence_sha256": "5a2a31e617eb406cbb91de8c4a61283f1979dd51fb0ab5a1e9a162f4ab3575da",
+      "line": 47,
+      "note": "every signature's protected header names ES256 and no ML-DSA alg; the card has no algorithms list",
+      "path": "uat/fixtures/kiln-row/tidewater-studio/.well-known/agent-card.json",
+      "repo": "xkazm04/plumbline",
+      "rule_id": "AAK-PQC-JOSE-001",
+      "verdict": "true_positive",
+      "where": "test"
+    },
+    {
+      "arm": "go CurvePreferences",
+      "evidence_sha256": "07fd7e87e93da2414d433dd060348db65e5be76c72b55bf5bb2dec6db3329885",
+      "line": 221,
+      "note": "x25519-only CurvePreferences in a fixture server built to give a TLS probe a classical-only handshake",
+      "path": "tools/tlsprobe/cmd/pqfixture/main.go",
+      "repo": "Helixar-AI/sentinel",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "true_positive",
+      "where": "test"
+    },
+    {
+      "arm": "rust ring provider",
+      "evidence_sha256": "1c9230fa461680bfdb62ecef6487c759853c9c2dbe1f71c9663b582ffcc74353",
+      "line": 604,
+      "note": "installs rustls' ring provider, which has no ML-KEM group, for the process's TLS clients",
+      "path": "crates/fx-tools/src/web.rs",
+      "repo": "Leeeon233/fx-rs",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "rust ring provider",
+      "evidence_sha256": "1c9230fa461680bfdb62ecef6487c759853c9c2dbe1f71c9663b582ffcc74353",
+      "line": 156,
+      "note": "ring installed as the default provider in a spike binary's main, behind its http features",
+      "path": "spikes/a1/src/main.rs",
+      "repo": "P47Phoenix/Fetch",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "true_positive",
+      "where": "example"
+    },
+    {
+      "arm": "rust ring provider",
+      "evidence_sha256": "1c9230fa461680bfdb62ecef6487c759853c9c2dbe1f71c9663b582ffcc74353",
+      "line": 31,
+      "note": "installs rustls' ring provider, which has no ML-KEM group, for the process's TLS clients",
+      "path": "crates/quixi-mcp/src/client.rs",
+      "repo": "QuixiAI/QuixiDesk",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "rust ring provider",
+      "evidence_sha256": "1c9230fa461680bfdb62ecef6487c759853c9c2dbe1f71c9663b582ffcc74353",
+      "line": 46,
+      "note": "installs rustls' ring provider, which has no ML-KEM group, for the process's TLS clients",
+      "path": "rust/crates/harness-core/src/mcp/oauth.rs",
+      "repo": "acyclic-labs/sdk",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "rust ring provider",
+      "evidence_sha256": "1c9230fa461680bfdb62ecef6487c759853c9c2dbe1f71c9663b582ffcc74353",
+      "line": 662,
+      "note": "installs rustls' ring provider, which has no ML-KEM group, for the process's TLS clients",
+      "path": "crates/ai-memory-cli/src/commands/mcp_bridge.rs",
+      "repo": "akitaonrails/ai-memory",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "go CurvePreferences",
+      "evidence_sha256": "ec02976b46301d8c8e815288522106161832a2cca41cfdead38537571f167124",
+      "line": 361,
+      "note": "the HTTPS server's tls.Config lists X25519 and P-256 only, so Go offers no hybrid",
+      "path": "gosaas.go",
+      "repo": "almatuck/gosaas",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "rust ring provider",
+      "evidence_sha256": "1c9230fa461680bfdb62ecef6487c759853c9c2dbe1f71c9663b582ffcc74353",
+      "line": 36,
+      "note": "installs rustls' ring provider, which has no ML-KEM group, for the process's TLS clients",
+      "path": "crates/apollo-mcp-server/src/graphql.rs",
+      "repo": "apollographql/apollo-mcp-server",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "rust ring provider",
+      "evidence_sha256": "1c9230fa461680bfdb62ecef6487c759853c9c2dbe1f71c9663b582ffcc74353",
+      "line": 476,
+      "note": "installs rustls' ring provider, which has no ML-KEM group, for the process's TLS clients",
+      "path": "crates/sources/src/mcp.rs",
+      "repo": "avdrav1/gutenberg",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "rust ring provider",
+      "evidence_sha256": "1c9230fa461680bfdb62ecef6487c759853c9c2dbe1f71c9663b582ffcc74353",
+      "line": 167,
+      "note": "installs rustls' ring provider, which has no ML-KEM group, for the process's TLS clients",
+      "path": "crates/buzz-dev-mcp/src/lib.rs",
+      "repo": "block/buzz",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "go CurvePreferences",
+      "evidence_sha256": "ec02976b46301d8c8e815288522106161832a2cca41cfdead38537571f167124",
+      "line": 38,
+      "note": "hardenedTLSConfig, the server's config lists X25519 and P-256 only, so Go offers no hybrid",
+      "path": "internal/server/tls.go",
+      "repo": "c-premus/documcp",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "rust ring provider",
+      "evidence_sha256": "1c9230fa461680bfdb62ecef6487c759853c9c2dbe1f71c9663b582ffcc74353",
+      "line": 12,
+      "note": "installs rustls' ring provider, which has no ML-KEM group, for the process's TLS clients",
+      "path": "src/main.rs",
+      "repo": "craigeous/spacetimedb-mcp-rs",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "rust ring provider",
+      "evidence_sha256": "1c9230fa461680bfdb62ecef6487c759853c9c2dbe1f71c9663b582ffcc74353",
+      "line": 26,
+      "note": "installs rustls' ring provider, which has no ML-KEM group, for the process's TLS clients",
+      "path": "src/tls.rs",
+      "repo": "devnoname120/codexify",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "rust ring provider",
+      "evidence_sha256": "1c9230fa461680bfdb62ecef6487c759853c9c2dbe1f71c9663b582ffcc74353",
+      "line": 220,
+      "note": "installs rustls' ring provider, which has no ML-KEM group, for the process's TLS clients",
+      "path": "src/tool/mcp/oauth.rs",
+      "repo": "edu-diez/okeanos",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "rust ring provider",
+      "evidence_sha256": "1c9230fa461680bfdb62ecef6487c759853c9c2dbe1f71c9663b582ffcc74353",
+      "line": 26,
+      "note": "installs rustls' ring provider, which has no ML-KEM group, for the process's TLS clients",
+      "path": "src/tls.rs",
+      "repo": "hypnguyen1209/codex-free",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "rust ring provider",
+      "evidence_sha256": "1c9230fa461680bfdb62ecef6487c759853c9c2dbe1f71c9663b582ffcc74353",
+      "line": 33,
+      "note": "installs rustls' ring provider, which has no ML-KEM group, for the process's TLS clients",
+      "path": "src/tools/mod.rs",
+      "repo": "inxm-ai/inxm-local",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "go CurvePreferences",
+      "evidence_sha256": "113c640e443ddf2f1814580c2f7bb1f117a592ce6e815f75b63687282254f9ad",
+      "line": 913,
+      "note": "the API server's TLS termination config lists P-521, P-384 and P-256 only, so Go offers no hybrid",
+      "path": "cmd/api/main.go",
+      "repo": "jmpsec/osctrl",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "rust ring provider",
+      "evidence_sha256": "1c9230fa461680bfdb62ecef6487c759853c9c2dbe1f71c9663b582ffcc74353",
+      "line": 260,
+      "note": "installs rustls' ring provider, which has no ML-KEM group, for the process's TLS clients",
+      "path": "src/main.rs",
+      "repo": "longbridge/longbridge-mcp",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "go CurvePreferences",
+      "evidence_sha256": "ec02976b46301d8c8e815288522106161832a2cca41cfdead38537571f167124",
+      "line": 314,
+      "note": "the MCP HTTP server's tls.Config lists X25519 and P-256 only, so Go offers no hybrid",
+      "path": "internal/http/server.go",
+      "repo": "refractionPOINT/lc-mcp-server",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "go CurvePreferences",
+      "evidence_sha256": "aac1611180bd33a096046eaba035afebde6e3423befc44089497921cc1c28ffc",
+      "line": 732,
+      "note": "the serve command's tls.Config lists P-256 and X25519 only, so Go offers no hybrid",
+      "path": "internal/cli/serve.go",
+      "repo": "reh3376/mdemg",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "rust ring provider",
+      "evidence_sha256": "1c9230fa461680bfdb62ecef6487c759853c9c2dbe1f71c9663b582ffcc74353",
+      "line": 122,
+      "note": "installs rustls' ring provider, which has no ML-KEM group, for the process's TLS clients",
+      "path": "src/main.rs",
+      "repo": "riffcc/dragonfly",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "rust ring provider",
+      "evidence_sha256": "1c9230fa461680bfdb62ecef6487c759853c9c2dbe1f71c9663b582ffcc74353",
+      "line": 251,
+      "note": "installs rustls' ring provider, which has no ML-KEM group, for the process's TLS clients",
+      "path": "crates/sockudo-mcp/src/bin/sockudo-mcp.rs",
+      "repo": "sockudo/sockudo",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "rust ring provider",
+      "evidence_sha256": "1c9230fa461680bfdb62ecef6487c759853c9c2dbe1f71c9663b582ffcc74353",
+      "line": 42,
+      "note": "builds the MCP client's rustls ClientConfig with the ring provider when no mTLS chain is given",
+      "path": "libs/mcp/client/src/lib.rs",
+      "repo": "stakpak/agent",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "rust ring provider",
+      "evidence_sha256": "1c9230fa461680bfdb62ecef6487c759853c9c2dbe1f71c9663b582ffcc74353",
+      "line": 507,
+      "note": "builds the MCP proxy's upstream ClientConfig with the ring provider when no mTLS chain is given",
+      "path": "libs/mcp/proxy/src/server/mod.rs",
+      "repo": "stakpak/agent",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "rust ring provider",
+      "evidence_sha256": "1c9230fa461680bfdb62ecef6487c759853c9c2dbe1f71c9663b582ffcc74353",
+      "line": 30,
+      "note": "installs rustls' ring provider, which has no ML-KEM group, for the process's TLS clients",
+      "path": "crates/http/src/lib.rs",
+      "repo": "swedishembedded/sven",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "rust ring provider",
+      "evidence_sha256": "1c9230fa461680bfdb62ecef6487c759853c9c2dbe1f71c9663b582ffcc74353",
+      "line": 53,
+      "note": "installs rustls' ring provider, which has no ML-KEM group, for the process's TLS clients",
+      "path": "src/main.rs",
+      "repo": "tecnologicachile/mail-mcp",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "rust ring provider",
+      "evidence_sha256": "1c9230fa461680bfdb62ecef6487c759853c9c2dbe1f71c9663b582ffcc74353",
+      "line": 467,
+      "note": "installs rustls' ring provider, which has no ML-KEM group, for the process's TLS clients",
+      "path": "src/mcp.rs",
+      "repo": "wiggzz/carry",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "node ecdhCurve",
+      "evidence_sha256": "0bc48d8fade8b938503cff0a48d05262ee7f41de4a162e460d684775108130db",
+      "line": 109,
+      "note": "a client TLS profile sets ecdhCurve X25519:P-256:P-384, replacing Node's auto list",
+      "path": "server/src/gateway/fingerprint/profiles.ts",
+      "repo": "ypyik0669/claude-web",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "node ecdhCurve",
+      "evidence_sha256": "0bc48d8fade8b938503cff0a48d05262ee7f41de4a162e460d684775108130db",
+      "line": 147,
+      "note": "a client TLS profile sets ecdhCurve X25519:P-256:P-384, replacing Node's auto list",
+      "path": "server/src/gateway/fingerprint/profiles.ts",
+      "repo": "ypyik0669/claude-web",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "rust ring provider",
+      "evidence_sha256": "1c9230fa461680bfdb62ecef6487c759853c9c2dbe1f71c9663b582ffcc74353",
+      "line": 12,
+      "note": "installs rustls' ring provider, which has no ML-KEM group, for the process's TLS clients",
+      "path": "src/main.rs",
+      "repo": "zavora-ai/mcp-calendar",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "go.mod go line",
+      "evidence_sha256": "f538fab893939e9e7c8e5ef7aab2181318432be5553ac47fc757cef626037a3b",
+      "line": 3,
+      "note": "`go 1.23.1` is below 1.24, every listed package declares package main in a non-test file, no go.work above it, no godebug line",
+      "path": "go.mod",
+      "repo": "FlowingSPDG/mcp-vmix",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "go.mod go line",
+      "evidence_sha256": "afbb82251427431f46502bb48f3552d6e5634d0f7d68a9ad6ecac592f125df37",
+      "line": 3,
+      "note": "`go 1.23.7` is below 1.24, every listed package declares package main in a non-test file, no go.work above it, no godebug line",
+      "path": "go.mod",
+      "repo": "IAAUTECO-inc/masaq-mcp-server",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "go.mod go line",
+      "evidence_sha256": "ed31b7b2b3ff502548f35f0b26734905aa5f1c717e11362b2c09ab35c6fb0ae6",
+      "line": 3,
+      "note": "`go 1.23.0` is below 1.24, every listed package declares package main in a non-test file, no go.work above it, no godebug line",
+      "path": "go.mod",
+      "repo": "JGoing10/llm-mcp-rag-go",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "go.mod go line",
+      "evidence_sha256": "d82f247c6fdd3280c1f6f1841dd6b4a3ac6edce1e1120588f58f84951c0ada6b",
+      "line": 3,
+      "note": "`go 1.23.0` is below 1.24, every listed package declares package main in a non-test file, no go.work above it, no godebug line",
+      "path": "go.mod",
+      "repo": "RudraMakwana257/hostbind",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "go.mod go line",
+      "evidence_sha256": "ed31b7b2b3ff502548f35f0b26734905aa5f1c717e11362b2c09ab35c6fb0ae6",
+      "line": 3,
+      "note": "`go 1.23.0` is below 1.24, every listed package declares package main in a non-test file, no go.work above it, no godebug line",
+      "path": "go.mod",
+      "repo": "SleepingBag945/IPSearch-MCP",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "go.mod go line",
+      "evidence_sha256": "ed31b7b2b3ff502548f35f0b26734905aa5f1c717e11362b2c09ab35c6fb0ae6",
+      "line": 3,
+      "note": "`go 1.23.0` is below 1.24, every listed package declares package main in a non-test file, no go.work above it, no godebug line",
+      "path": "go.mod",
+      "repo": "adtechnacity/mcpterm",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "go.mod go line",
+      "evidence_sha256": "ed31b7b2b3ff502548f35f0b26734905aa5f1c717e11362b2c09ab35c6fb0ae6",
+      "line": 3,
+      "note": "`go 1.23.0` is below 1.24, every listed package declares package main in a non-test file, no go.work above it, no godebug line",
+      "path": "go.mod",
+      "repo": "alpemreelmas/vex",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "go.mod go line",
+      "evidence_sha256": "7cdcdbfa18f98f0158f6efcd5e6c5de94862bef0182f237e1c8e995db7fcc96b",
+      "line": 3,
+      "note": "`go 1.22` is below 1.24, every listed package declares package main in a non-test file, no go.work above it, no godebug line",
+      "path": "go.mod",
+      "repo": "anarcher/raindrop-io-mcp-server",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "go.mod go line",
+      "evidence_sha256": "0c2b397290c08340584543bb8764fbf48519569efcb2ad00317941bd44d122da",
+      "line": 3,
+      "note": "`go 1.23` is below 1.24, every listed package declares package main in a non-test file, no go.work above it, no godebug line",
+      "path": "go.mod",
+      "repo": "asgardeo/asgardeo-mcp-server",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "go.mod go line",
+      "evidence_sha256": "ed31b7b2b3ff502548f35f0b26734905aa5f1c717e11362b2c09ab35c6fb0ae6",
+      "line": 3,
+      "note": "`go 1.23.0` is below 1.24, every listed package declares package main in a non-test file, no go.work above it, no godebug line",
+      "path": "go.mod",
+      "repo": "beepfd/mcp",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "go.mod go line",
+      "evidence_sha256": "7cdcdbfa18f98f0158f6efcd5e6c5de94862bef0182f237e1c8e995db7fcc96b",
+      "line": 3,
+      "note": "`go 1.22` is below 1.24, every listed package declares package main in a non-test file, no go.work above it, no godebug line",
+      "path": "go.mod",
+      "repo": "bingal/FastDomainCheck-MCP-Server",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "go.mod go line",
+      "evidence_sha256": "ed31b7b2b3ff502548f35f0b26734905aa5f1c717e11362b2c09ab35c6fb0ae6",
+      "line": 3,
+      "note": "`go 1.23.0` is below 1.24, every listed package declares package main in a non-test file, no go.work above it, no godebug line",
+      "path": "go.mod",
+      "repo": "cuiweixie/go-mcp-ethereum",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "go.mod go line",
+      "evidence_sha256": "3affe78534d462d5ecd891295537400293eb7aaa1d7654d55a1b850868f30721",
+      "line": 3,
+      "note": "`go 1.22.0` is below 1.24, every listed package declares package main in a non-test file, no go.work above it, no godebug line",
+      "path": "go.mod",
+      "repo": "cwcloudtech/cwc",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "go.mod go line",
+      "evidence_sha256": "2b91ebb6d1d488cf28b80a5a1a2e62a591fd69c619f45f0499f88190aa503a61",
+      "line": 3,
+      "note": "`go 1.23.5` is below 1.24, every listed package declares package main in a non-test file, no go.work above it, no godebug line",
+      "path": "go.mod",
+      "repo": "dingdinglz/mind-maker",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "go.mod go line",
+      "evidence_sha256": "3affe78534d462d5ecd891295537400293eb7aaa1d7654d55a1b850868f30721",
+      "line": 3,
+      "note": "`go 1.22.0` is below 1.24, every listed package declares package main in a non-test file, no go.work above it, no godebug line",
+      "path": "go.mod",
+      "repo": "dmaharana/go-mcp-jira-server",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "go.mod go line",
+      "evidence_sha256": "bfed96a4bd6fbb830d2bf05ed14dc89e226c3472dd3e06ec11a7998d11acb0a2",
+      "line": 3,
+      "note": "`go 1.22.1` is below 1.24, every listed package declares package main in a non-test file, no go.work above it, no godebug line",
+      "path": "go.mod",
+      "repo": "elek/storj-id",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "go.mod go line",
+      "evidence_sha256": "5276d8f0634030053c4fef9aa43e9ad0e0254f3504957ac875e1b7b1931d6fed",
+      "line": 3,
+      "note": "`go 1.23.2` is below 1.24, every listed package declares package main in a non-test file, no go.work above it, no godebug line",
+      "path": "go.mod",
+      "repo": "geekjourneyx/md2wechat-mcp-server",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "go.mod go line",
+      "evidence_sha256": "3b6175b2cded63f8a5cd79fd7b307245a2c29e63409f842936d298d8e4bb0252",
+      "line": 3,
+      "note": "`go 1.23.3` is below 1.24, every listed package declares package main in a non-test file, no go.work above it, no godebug line",
+      "path": "go.mod",
+      "repo": "gotoolkits/mcp-wecombot-server",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "go.mod go line",
+      "evidence_sha256": "c5cc48d1b95d6c8f3df66ac9fcfa87cbc29c0073a0746d019b578e8dd2eff80f",
+      "line": 3,
+      "note": "`go 1.20` is below 1.24, every listed package declares package main in a non-test file, no go.work above it, no godebug line",
+      "path": "go.mod",
+      "repo": "huoji120/mcp-research",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "go.mod go line",
+      "evidence_sha256": "fb68a95452c9118a8d24a4f3afb0f985ad0199d5e63f7ccdde96437e3e91bbc3",
+      "line": 3,
+      "note": "`go 1.23.0` is below 1.24, every listed package declares package main in a non-test file, no go.work above it, no godebug line",
+      "path": "go.mod",
+      "repo": "ibuilding-X/driver-box",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "go.mod go line",
+      "evidence_sha256": "385c0dfc570cb450cd9e67fb32a14768be27ac08ba733c98ba6ae90be58c914e",
+      "line": 3,
+      "note": "`go 1.23.0` is below 1.24, every listed package declares package main in a non-test file, no go.work above it, no godebug line",
+      "path": "go.mod",
+      "repo": "incubaid/herolauncher",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "go.mod go line",
+      "evidence_sha256": "f2f44e5ed3e220113d92404e7c078ddf1f852f52a8009acd7bbf8649899dbf03",
+      "line": 3,
+      "note": "`go 1.23.0` is below 1.24, every listed package declares package main in a non-test file, no go.work above it, no godebug line",
+      "path": "pkg/vfs/interfaces/9p2000/go.mod",
+      "repo": "incubaid/herolauncher",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "go.mod go line",
+      "evidence_sha256": "b06f629ddd1a08ea03aa22c5445d47acd4ed73a6c6910c5e6e255829da8eb3ca",
+      "line": 3,
+      "note": "`go 1.23.2` is below 1.24, every listed package declares package main in a non-test file, no go.work above it, no godebug line",
+      "path": "go.mod",
+      "repo": "irfansofyana/linkwarden-mcp-server",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "go.mod go line",
+      "evidence_sha256": "ed31b7b2b3ff502548f35f0b26734905aa5f1c717e11362b2c09ab35c6fb0ae6",
+      "line": 3,
+      "note": "`go 1.23.0` is below 1.24, every listed package declares package main in a non-test file, no go.work above it, no godebug line",
+      "path": "go.mod",
+      "repo": "kkjdaniel/bgg-mcp",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "go.mod go line",
+      "evidence_sha256": "9920a31aa10901f32fe8facc0fc57870d9e41e9509b9fe7650aee0163202b503",
+      "line": 3,
+      "note": "`go 1.23` is below 1.24, every listed package declares package main in a non-test file, no go.work above it, no godebug line",
+      "path": "go.mod",
+      "repo": "li-clement/Nemesis",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "go.mod go line",
+      "evidence_sha256": "c54e4d7edcd8c72be8b7608c65b8d34c03779e14f0c9879c7dbb856b131538f8",
+      "line": 3,
+      "note": "`go 1.21` is below 1.24, every listed package declares package main in a non-test file, no go.work above it, no godebug line",
+      "path": "go.mod",
+      "repo": "metoro-io/github-mcp-server-go",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "go.mod go line",
+      "evidence_sha256": "9392127c4a3cbbafc2a1e1975ef5eb0010d49aa239d6ce766affeab9eacab350",
+      "line": 3,
+      "note": "`go 1.23` is below 1.24, every listed package declares package main in a non-test file, no go.work above it, no godebug line",
+      "path": "go.mod",
+      "repo": "metoro-io/metoro-mcp-server",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "go.mod go line",
+      "evidence_sha256": "c54e4d7edcd8c72be8b7608c65b8d34c03779e14f0c9879c7dbb856b131538f8",
+      "line": 3,
+      "note": "`go 1.21` is below 1.24, every listed package declares package main in a non-test file, no go.work above it, no godebug line",
+      "path": "go.mod",
+      "repo": "mohamediag/mcp-crypto-wallet-tracker",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "go.mod go line",
+      "evidence_sha256": "9392127c4a3cbbafc2a1e1975ef5eb0010d49aa239d6ce766affeab9eacab350",
+      "line": 3,
+      "note": "`go 1.23` is below 1.24, every listed package declares package main in a non-test file, no go.work above it, no godebug line",
+      "path": "go.mod",
+      "repo": "monsterxx03/gospy",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "go.mod go line",
+      "evidence_sha256": "9da6c75ef517b1db0e9c8d89ea77401b914c8e3b2ee228a91df6d53bfbf13425",
+      "line": 3,
+      "note": "`go 1.21` is below 1.24, every listed package declares package main in a non-test file, no go.work above it, no godebug line",
+      "path": "test_server/go.mod",
+      "repo": "monsterxx03/gospy",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "true_positive",
+      "where": "test"
+    },
+    {
+      "arm": "go.mod go line",
+      "evidence_sha256": "5276d8f0634030053c4fef9aa43e9ad0e0254f3504957ac875e1b7b1931d6fed",
+      "line": 3,
+      "note": "`go 1.23.2` is below 1.24, every listed package declares package main in a non-test file, no go.work above it, no godebug line",
+      "path": "go.mod",
+      "repo": "mrjoshuak/godoc-mcp",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "go.mod go line",
+      "evidence_sha256": "be7ddfa9377a4c3d53ff1c5745360b763d966166f2273638cde71473fcb26ab0",
+      "line": 3,
+      "note": "`go 1.23.0` is below 1.24, every listed package declares package main in a non-test file, no go.work above it, no godebug line",
+      "path": "go.mod",
+      "repo": "nbaertsch/Mythic-MCP",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "go.mod go line",
+      "evidence_sha256": "5276d8f0634030053c4fef9aa43e9ad0e0254f3504957ac875e1b7b1931d6fed",
+      "line": 3,
+      "note": "`go 1.23.2` is below 1.24, every listed package declares package main in a non-test file, no go.work above it, no godebug line",
+      "path": "go.mod",
+      "repo": "nguyenvanduocit/dev-kit",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "go.mod go line",
+      "evidence_sha256": "2d44e1e72b54f867574b780b2519eb0e0b2a154af0bcc2b3e4222df9041b709a",
+      "line": 3,
+      "note": "`go 1.23` is below 1.24, every listed package declares package main in a non-test file, no go.work above it, no godebug line",
+      "path": "go.mod",
+      "repo": "pleska/ham-radio-assistant",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "go.mod go line",
+      "evidence_sha256": "498a549cd325def8cda35cc7b737260398a24011a2e04ecda239e317d49f6d1a",
+      "line": 3,
+      "note": "`go 1.23.4` is below 1.24, every listed package declares package main in a non-test file, no go.work above it, no godebug line",
+      "path": "go.mod",
+      "repo": "pottekkat/sandbox-mcp",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "go.mod go line",
+      "evidence_sha256": "957e624bd3b4ba98d26aab1cd969f42ec958105a14befaace0b9ebcdcfa7b7ce",
+      "line": 3,
+      "note": "`go 1.23.0` is below 1.24, every listed package declares package main in a non-test file, no go.work above it, no godebug line",
+      "path": "go.mod",
+      "repo": "raugustinus/knoop",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "go.mod go line",
+      "evidence_sha256": "9392127c4a3cbbafc2a1e1975ef5eb0010d49aa239d6ce766affeab9eacab350",
+      "line": 3,
+      "note": "`go 1.23` is below 1.24, every listed package declares package main in a non-test file, no go.work above it, no godebug line",
+      "path": "go.mod",
+      "repo": "seekrays/mcp-monitor",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "go.mod go line",
+      "evidence_sha256": "14f9fa5bddfcad222868470c641f15e6e311b8ce5fc6947075d6d0d626283ab5",
+      "line": 3,
+      "note": "`go 1.23.5` is below 1.24, every listed package declares package main in a non-test file, no go.work above it, no godebug line",
+      "path": "go.mod",
+      "repo": "takak2166/scrapbox-mcp",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "go.mod go line",
+      "evidence_sha256": "3e224c26d7c4bacb22a18946776330cc87ca9a2ff920d22132489bfcb31112dd",
+      "line": 5,
+      "note": "`go 1.23.7` is below 1.24, every listed package declares package main in a non-test file, no go.work above it, no godebug line",
+      "path": "go.mod",
+      "repo": "tmjwjx/go-lab",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "true_positive",
+      "where": "example"
+    },
+    {
+      "arm": "go.mod go line",
+      "evidence_sha256": "f23d9120173d8ab98fc4c8f7be6ce8f66f588428f4fb22c6e7d5b6784f055eb5",
+      "line": 3,
+      "note": "`go 1.21` is below 1.24, every listed package declares package main in a non-test file, no go.work above it, no godebug line",
+      "path": "labs/Find-different/go.mod",
+      "repo": "tmjwjx/go-lab",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "true_positive",
+      "where": "example"
+    },
+    {
+      "arm": "go.mod go line",
+      "evidence_sha256": "9fa51855abfad9b7435008f6ce1ea9e6aa091507bb4efaf99d7e099fd6c4734b",
+      "line": 3,
+      "note": "`go 1.21` is below 1.24, every listed package declares package main in a non-test file, no go.work above it, no godebug line",
+      "path": "labs/eventBus/go.mod",
+      "repo": "tmjwjx/go-lab",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "true_positive",
+      "where": "example"
+    },
+    {
+      "arm": "go.mod go line",
+      "evidence_sha256": "a518a7d33054b12494b342e018f94970404d047c4e6d914ce7689832222eca36",
+      "line": 3,
+      "note": "`go 1.21.5` is below 1.24, every listed package declares package main in a non-test file, no go.work above it, no godebug line",
+      "path": "labs/gin-study/go.mod",
+      "repo": "tmjwjx/go-lab",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "true_positive",
+      "where": "example"
+    },
+    {
+      "arm": "go.mod go line",
+      "evidence_sha256": "355e7339d88f4ccec39f441f1185a6265d3e0f0117aac6467ed93c44ae5de39e",
+      "line": 3,
+      "note": "`go 1.21` is below 1.24, every listed package declares package main in a non-test file, no go.work above it, no godebug line",
+      "path": "labs/gorm-study/go.mod",
+      "repo": "tmjwjx/go-lab",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "true_positive",
+      "where": "example"
+    },
+    {
+      "arm": "go.mod go line",
+      "evidence_sha256": "474e2d760a09e0d821e5b2271f66b2918525bed3b6bca9459702f23d8f071b4e",
+      "line": 3,
+      "note": "`go 1.21` is below 1.24, every listed package declares package main in a non-test file, no go.work above it, no godebug line",
+      "path": "labs/watermelon/go.mod",
+      "repo": "tmjwjx/go-lab",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "true_positive",
+      "where": "example"
+    },
+    {
+      "arm": "go.mod go line",
+      "evidence_sha256": "5d41bde61ce2cf5fd4d6f0c6df82cd97e6fd3dde3fb1317dd27d1ca3bab47588",
+      "line": 3,
+      "note": "`go 1.21` is below 1.24, every listed package declares package main in a non-test file, no go.work above it, no godebug line",
+      "path": "labs/websocket/go.mod",
+      "repo": "tmjwjx/go-lab",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "true_positive",
+      "where": "example"
+    },
+    {
+      "arm": "go.mod go line",
+      "evidence_sha256": "46888cf6f685272c831d86bd04d8030fb06d9a8d2ab1d419add32f498f0f83a0",
+      "line": 3,
+      "note": "`go 1.23.0` is below 1.24, every listed package declares package main in a non-test file, no go.work above it, no godebug line",
+      "path": "go.mod",
+      "repo": "ultrasynergy/enocre",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "go.mod go line",
+      "evidence_sha256": "ed31b7b2b3ff502548f35f0b26734905aa5f1c717e11362b2c09ab35c6fb0ae6",
+      "line": 3,
+      "note": "`go 1.23.0` is below 1.24, every listed package declares package main in a non-test file, no go.work above it, no godebug line",
+      "path": "go.mod",
+      "repo": "xysele/goask",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "go.mod go line",
+      "evidence_sha256": "ed31b7b2b3ff502548f35f0b26734905aa5f1c717e11362b2c09ab35c6fb0ae6",
+      "line": 3,
+      "note": "`go 1.23.0` is below 1.24, every listed package declares package main in a non-test file, no go.work above it, no godebug line",
+      "path": "go.mod",
+      "repo": "zeromicro/mcp-zero",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "node secureProtocol",
+      "evidence_sha256": "cc5971394f39a662f3bc1c312808b3c24221a35ed7c879f4937f013fab198b83",
+      "line": 12,
+      "note": "the dev proxy's https.Agent uses TLSv1_2_method, a TLS 1.2-only method",
+      "path": "web-proxy-server.js",
+      "repo": "1600822305/capacitor-cors-bypass-enhanced",
+      "rule_id": "AAK-PQC-KEX-003",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "python maximum_version",
+      "evidence_sha256": "b7d28cb166ff714aa093745c5110f2e6963611f5c956e206cfb675cfff43f746",
+      "line": 143,
+      "note": "the LLM client context is capped at TLS 1.2 unless PET_LLM_TLS12 turns it off (default on)",
+      "path": "llm/runtime.py",
+      "repo": "Cuishaoyang99/desktop-pet",
+      "rule_id": "AAK-PQC-KEX-003",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "go MaxVersion",
+      "evidence_sha256": "b38c2109832ab3eb39850967039c630974352ff76d8bbc4cfc9a299f2f5a2556",
+      "line": 223,
+      "note": "fixture server mode tls12 caps MaxVersion at 1.2 for a TLS probe's tests",
+      "path": "tools/tlsprobe/cmd/pqfixture/main.go",
+      "repo": "Helixar-AI/sentinel",
+      "rule_id": "AAK-PQC-KEX-003",
+      "verdict": "true_positive",
+      "where": "test"
+    },
+    {
+      "arm": "go MaxVersion",
+      "evidence_sha256": "45b6eab15150013bd3cca9794842cc704503a76152b9600f1c3b1023c655d8d2",
+      "line": 226,
+      "note": "fixture server mode tls10 caps MaxVersion at 1.0 for a TLS probe's tests",
+      "path": "tools/tlsprobe/cmd/pqfixture/main.go",
+      "repo": "Helixar-AI/sentinel",
+      "rule_id": "AAK-PQC-KEX-003",
+      "verdict": "true_positive",
+      "where": "test"
+    },
+    {
+      "arm": "python maximum_version",
+      "evidence_sha256": "b7d28cb166ff714aa093745c5110f2e6963611f5c956e206cfb675cfff43f746",
+      "line": 121,
+      "note": "the printer FTPS context is capped at TLS 1.2 on purpose",
+      "path": "src/bambu_mcp/printer/ftps.py",
+      "repo": "Hustilin-Y/bambu-mcp",
+      "rule_id": "AAK-PQC-KEX-003",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "go MaxVersion",
+      "evidence_sha256": "b38c2109832ab3eb39850967039c630974352ff76d8bbc4cfc9a299f2f5a2556",
+      "line": 166,
+      "note": "the HTTP client for one government API host pins TLS 1.2 as min and max",
+      "path": "internal/fetch/fetch.go",
+      "repo": "JungHoonGhae/odeduck",
+      "rule_id": "AAK-PQC-KEX-003",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "node maxVersion",
+      "evidence_sha256": "5298d8f61eaf79c299293769d70749aeaae2616d2b38cc7e59e847360cd5ac9f",
+      "line": 67,
+      "note": "the Jira https.Agent allows TLSv1 to TLSv1.2",
+      "path": "src/jira/client.ts",
+      "repo": "andrewyun0403/jira-9.12.14-mcp-server",
+      "rule_id": "AAK-PQC-KEX-003",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "node maxVersion",
+      "evidence_sha256": "5298d8f61eaf79c299293769d70749aeaae2616d2b38cc7e59e847360cd5ac9f",
+      "line": 384,
+      "note": "a TLS fingerprinting probe profile capped at 1.2 on purpose",
+      "path": "src/tls/index.ts",
+      "repo": "badchars/fingerprint-mcp",
+      "rule_id": "AAK-PQC-KEX-003",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "node maxVersion",
+      "evidence_sha256": "5298d8f61eaf79c299293769d70749aeaae2616d2b38cc7e59e847360cd5ac9f",
+      "line": 388,
+      "note": "a TLS fingerprinting probe profile capped at 1.2 on purpose",
+      "path": "src/tls/index.ts",
+      "repo": "badchars/fingerprint-mcp",
+      "rule_id": "AAK-PQC-KEX-003",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "node maxVersion",
+      "evidence_sha256": "5298d8f61eaf79c299293769d70749aeaae2616d2b38cc7e59e847360cd5ac9f",
+      "line": 390,
+      "note": "a TLS fingerprinting probe profile capped at 1.2 on purpose",
+      "path": "src/tls/index.ts",
+      "repo": "badchars/fingerprint-mcp",
+      "rule_id": "AAK-PQC-KEX-003",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "node maxVersion",
+      "evidence_sha256": "5298d8f61eaf79c299293769d70749aeaae2616d2b38cc7e59e847360cd5ac9f",
+      "line": 395,
+      "note": "a TLS fingerprinting probe profile capped at 1.2 on purpose",
+      "path": "src/tls/index.ts",
+      "repo": "badchars/fingerprint-mcp",
+      "rule_id": "AAK-PQC-KEX-003",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "node maxVersion",
+      "evidence_sha256": "5298d8f61eaf79c299293769d70749aeaae2616d2b38cc7e59e847360cd5ac9f",
+      "line": 402,
+      "note": "a TLS fingerprinting probe profile capped at 1.2 on purpose",
+      "path": "src/tls/index.ts",
+      "repo": "badchars/fingerprint-mcp",
+      "rule_id": "AAK-PQC-KEX-003",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "node maxVersion",
+      "evidence_sha256": "5298d8f61eaf79c299293769d70749aeaae2616d2b38cc7e59e847360cd5ac9f",
+      "line": 406,
+      "note": "a TLS fingerprinting probe profile capped at 1.2 on purpose",
+      "path": "src/tls/index.ts",
+      "repo": "badchars/fingerprint-mcp",
+      "rule_id": "AAK-PQC-KEX-003",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "node maxVersion",
+      "evidence_sha256": "5298d8f61eaf79c299293769d70749aeaae2616d2b38cc7e59e847360cd5ac9f",
+      "line": 411,
+      "note": "a TLS fingerprinting probe profile capped at 1.2 on purpose",
+      "path": "src/tls/index.ts",
+      "repo": "badchars/fingerprint-mcp",
+      "rule_id": "AAK-PQC-KEX-003",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "python maximum_version",
+      "evidence_sha256": "4ba6b52891e5f68fa16b872237647e681a8745d8b25dd436205d1205c87cc533",
+      "line": 634,
+      "note": "a posture probe caps a context at TLS 1.1 to test whether a server accepts it",
+      "path": "src/mcp_posture/net.py",
+      "repo": "batou9150/mcp-posture",
+      "rule_id": "AAK-PQC-KEX-003",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "go MaxVersion",
+      "evidence_sha256": "fe20474aa1f47a0a1a5a151ffb493cb9b62086792e4b1e5aaec30d8f65487104",
+      "line": 126,
+      "note": "a tuple assignment sets MaxVersion to tls.VersionTLS11, the cap at 1.1 the evidence names, in a conformance check",
+      "path": "api/tool-proxy/v1alpha1/conformance/cases.go",
+      "repo": "garamsh/garam-bot",
+      "rule_id": "AAK-PQC-KEX-003",
+      "verdict": "true_positive",
+      "where": "test"
+    },
+    {
+      "arm": "python maximum_version",
+      "evidence_sha256": "b7d28cb166ff714aa093745c5110f2e6963611f5c956e206cfb675cfff43f746",
+      "line": 37,
+      "note": "the legacy_tls12 option caps the printer context at TLS 1.2",
+      "path": "src/ipp_bridge_mcp/backends/ipp_backend.py",
+      "repo": "hkbu-kennycheng/ipp-bridge-mcp",
+      "rule_id": "AAK-PQC-KEX-003",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "node maxVersion",
+      "evidence_sha256": "5298d8f61eaf79c299293769d70749aeaae2616d2b38cc7e59e847360cd5ac9f",
+      "line": 12,
+      "note": "the loopback TLS-PSK link is capped at TLS 1.2",
+      "path": "src/local-host.ts",
+      "repo": "kh4rit/browser-mcp",
+      "rule_id": "AAK-PQC-KEX-003",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "python OP_NO_TLSv1_3",
+      "evidence_sha256": "beac69a146786fab480d5b5be076c4611186878243a32cdf9c356b11c5e237cd",
+      "line": 202,
+      "note": "a download fallback ORs OP_NO_TLSv1_3 into the context's options",
+      "path": "src/shotgrid_mcp_server/utils.py",
+      "repo": "loonghao/shotgrid-mcp-server",
+      "rule_id": "AAK-PQC-KEX-003",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "python maximum_version",
+      "evidence_sha256": "086a62f915ac42b6335bbdd50e05275837748ebe2b37daf84b8d5aff6daec12d",
+      "line": 207,
+      "note": "the same fallback forces maximum_version TLSv1",
+      "path": "src/shotgrid_mcp_server/utils.py",
+      "repo": "loonghao/shotgrid-mcp-server",
+      "rule_id": "AAK-PQC-KEX-003",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "python maximum_version",
+      "evidence_sha256": "b7d28cb166ff714aa093745c5110f2e6963611f5c956e206cfb675cfff43f746",
+      "line": 851,
+      "note": "a chained assignment sets minimum and maximum_version to TLSv1_2",
+      "path": "src/agent_pbx/workerbee_managed_edge.py",
+      "repo": "m4xx3d0ut/agent-pbx",
+      "rule_id": "AAK-PQC-KEX-003",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "go MaxVersion",
+      "evidence_sha256": "b38c2109832ab3eb39850967039c630974352ff76d8bbc4cfc9a299f2f5a2556",
+      "line": 1184,
+      "note": "a vendored MITM proxy library caps its tls.Server at 1.2",
+      "path": "pkg/sunnynet/SunnyNet/SunnyNet.go",
+      "repo": "nobiyou/wx_channel",
+      "rule_id": "AAK-PQC-KEX-003",
+      "verdict": "true_positive",
+      "where": "vendored"
+    },
+    {
+      "arm": "node maxVersion",
+      "evidence_sha256": "5298d8f61eaf79c299293769d70749aeaae2616d2b38cc7e59e847360cd5ac9f",
+      "line": 55,
+      "note": "the IEEE 2030.5 client's https.Agent is capped at TLS 1.2",
+      "path": "src/services/ieee2030-5-client.ts",
+      "repo": "prandogabriel/ieee2030.5-mcp",
+      "rule_id": "AAK-PQC-KEX-003",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "nginx ssl_ecdh_curve",
+      "evidence_sha256": "79c8b2ce696d40b1537eb8d026def3096ebeb962b9b818f43574a03c3e4a1b3a",
+      "line": 15,
+      "note": "a deploy template's nginx snippet sets ssl_ecdh_curve secp384r1 only",
+      "path": "cli-template/deploy/NGINX/snippets/ssl-params.conf",
+      "repo": "Bazilio-san/fa-mcp-sdk",
+      "rule_id": "AAK-PQC-KEX-004",
+      "verdict": "true_positive",
+      "where": "example"
+    },
+    {
+      "arm": "nginx ssl_protocols",
+      "evidence_sha256": "9cc2714542d9b29190fad8fd1c8a27457559c4617b7ec9463665df04f1631817",
+      "line": 49,
+      "note": "a server block allows TLSv1 to TLSv1.2 and leaves TLSv1.3 out",
+      "path": "default.conf",
+      "repo": "TimeCyber/MCP-X-web",
+      "rule_id": "AAK-PQC-KEX-004",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "nginx ssl_protocols",
+      "evidence_sha256": "9cc2714542d9b29190fad8fd1c8a27457559c4617b7ec9463665df04f1631817",
+      "line": 72,
+      "note": "a server block allows TLSv1 to TLSv1.2 and leaves TLSv1.3 out",
+      "path": "default.conf",
+      "repo": "TimeCyber/MCP-X-web",
+      "rule_id": "AAK-PQC-KEX-004",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "nginx ssl_protocols",
+      "evidence_sha256": "9cc2714542d9b29190fad8fd1c8a27457559c4617b7ec9463665df04f1631817",
+      "line": 89,
+      "note": "a server block allows TLSv1 to TLSv1.2 and leaves TLSv1.3 out",
+      "path": "default.conf",
+      "repo": "TimeCyber/MCP-X-web",
+      "rule_id": "AAK-PQC-KEX-004",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "nginx ssl_ecdh_curve",
+      "evidence_sha256": "616b46e55bd7c27f3583b8059f463beb0e34327eb63262118218b909eac28d4d",
+      "line": 27,
+      "note": "a documented nginx config sets X25519:prime256v1:secp384r1; the hybrid line above it is commented out",
+      "path": "docs/nginx.conf",
+      "repo": "getmaxun/maxun",
+      "rule_id": "AAK-PQC-KEX-004",
+      "verdict": "true_positive",
+      "where": "docs"
+    },
+    {
+      "arm": "nginx ssl_ecdh_curve",
+      "evidence_sha256": "7450db27a94b93a3bba2251d735267ed746905400210529d83a7f70e8ee7b240",
+      "line": 15,
+      "note": "the MCP websocket server block sets ssl_ecdh_curve prime256v1 only",
+      "path": "mcp-websocket.conf",
+      "repo": "itcom/mcp-server",
+      "rule_id": "AAK-PQC-KEX-004",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "traefik curvePreferences",
+      "evidence_sha256": "b6f77b417894fae5a8868bc9052556f83a5a03645a9e5a2ef0f55bb10c755b6f",
+      "line": 70,
+      "note": "a Traefik TLS option lists X25519 and CurveP256 only",
+      "path": "traefik-dev/dynamic.yml",
+      "repo": "jlanio/atlans",
+      "rule_id": "AAK-PQC-KEX-004",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "traefik curvePreferences",
+      "evidence_sha256": "b6f77b417894fae5a8868bc9052556f83a5a03645a9e5a2ef0f55bb10c755b6f",
+      "line": 194,
+      "note": "a Traefik TLS option lists X25519 and CurveP256 only",
+      "path": "traefik-dynamic/dynamic.yml",
+      "repo": "jlanio/atlans",
+      "rule_id": "AAK-PQC-KEX-004",
+      "verdict": "true_positive",
+      "where": "app"
+    },
+    {
+      "arm": "traefik curvePreferences",
+      "evidence_sha256": "7a37a828a04cead31cd1754a7a19de11d4052b09c0fe4edb21a9c0ba06c19d44",
+      "line": 77,
+      "note": "a Traefik TLS option lists CurveP521 and CurveP384 only",
+      "path": "traefik/traefik-config/dynamic.yml",
+      "repo": "shaike1/n8n-chatgpt-mcp",
+      "rule_id": "AAK-PQC-KEX-004",
+      "verdict": "true_positive",
+      "where": "app"
+    }
+  ]
+}

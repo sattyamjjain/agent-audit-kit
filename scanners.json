@@ -1,6 +1,6 @@
 {
   "_comment": "count = scanner modules the engine registers and runs. unregistered_shims are back-compat re-exports kept so old import paths resolve; they run no detection of their own. count + len(unregistered_shims) == non-private *.py files in agent_audit_kit/scanners/, asserted by scripts/check_counts.py.",
-  "count": 125,
+  "count": 129,
   "scanners": [
     {
       "module": "a2a_protocol",
@@ -361,6 +361,22 @@
     {
       "module": "policy_truncation",
       "name": "Deny policy evaluated on a truncated copy of the executed value (CVE-2026-73614 class)"
+    },
+    {
+      "module": "pq_certs",
+      "name": "Committed CA certificates on P-256 or smaller curves, and the certificate inventory"
+    },
+    {
+      "module": "pq_kex",
+      "name": "Post-quantum key exchange switched off in code, runtime settings or go.mod"
+    },
+    {
+      "module": "pq_runtime",
+      "name": "Runtimes older than the first release with post-quantum key exchange on by default"
+    },
+    {
+      "module": "pq_server_config",
+      "name": "Server, proxy and SSH configs that leave no post-quantum key exchange"
     },
     {
       "module": "project_deal_drift",

@@ -1,0 +1,1388 @@
+{
+  "earlier_runs": [
+    {
+      "files": 643,
+      "findings": 167,
+      "head": "3e61845e",
+      "note": "the rules before the KEX-003 tuple and Rust test-code fix and the CERT-001 trust-store, public-root and test-path fix; the sample then lacked the sibling certificates of each AAK-PQC-CERT-001 sample file's directory",
+      "results_commit": "b3461948",
+      "rules": {
+        "AAK-PQC-CERT-001": {
+          "ambiguous": 0,
+          "false_positive": 6,
+          "hits": 10,
+          "precision": 0.4,
+          "precision_pct": "40.0%",
+          "true_positive": 4,
+          "wilson95": [
+            0.1682,
+            0.6873
+          ],
+          "wilson95_pct": [
+            "16.8%",
+            "68.7%"
+          ]
+        },
+        "AAK-PQC-JOSE-001": {
+          "ambiguous": 0,
+          "false_positive": 0,
+          "hits": 35,
+          "precision": 1.0,
+          "precision_pct": "100.0%",
+          "true_positive": 35,
+          "wilson95": [
+            0.9011,
+            1.0
+          ],
+          "wilson95_pct": [
+            "90.1%",
+            "100.0%"
+          ]
+        },
+        "AAK-PQC-KEX-001": {
+          "ambiguous": 0,
+          "false_positive": 0,
+          "hits": 41,
+          "precision": 1.0,
+          "precision_pct": "100.0%",
+          "true_positive": 41,
+          "wilson95": [
+            0.9143,
+            1.0
+          ],
+          "wilson95_pct": [
+            "91.4%",
+            "100.0%"
+          ]
+        },
+        "AAK-PQC-KEX-002": {
+          "ambiguous": 0,
+          "false_positive": 0,
+          "hits": 48,
+          "precision": 1.0,
+          "precision_pct": "100.0%",
+          "true_positive": 48,
+          "wilson95": [
+            0.9259,
+            1.0
+          ],
+          "wilson95_pct": [
+            "92.6%",
+            "100.0%"
+          ]
+        },
+        "AAK-PQC-KEX-003": {
+          "ambiguous": 0,
+          "false_positive": 2,
+          "hits": 24,
+          "precision": 0.9167,
+          "precision_pct": "91.7%",
+          "true_positive": 22,
+          "wilson95": [
+            0.7415,
+            0.9768
+          ],
+          "wilson95_pct": [
+            "74.2%",
+            "97.7%"
+          ]
+        },
+        "AAK-PQC-KEX-004": {
+          "ambiguous": 0,
+          "false_positive": 0,
+          "hits": 9,
+          "precision": 1.0,
+          "precision_pct": "100.0%",
+          "true_positive": 9,
+          "wilson95": [
+            0.7009,
+            1.0
+          ],
+          "wilson95_pct": [
+            "70.1%",
+            "100.0%"
+          ]
+        },
+        "AAK-PQC-KEX-005": {
+          "ambiguous": 0,
+          "false_positive": 0,
+          "hits": 0,
+          "precision": null,
+          "precision_pct": null,
+          "true_positive": 0,
+          "wilson95": null,
+          "wilson95_pct": null
+        }
+      },
+      "run_date": "2026-12-05"
+    }
+  ],
+  "false_positives": [],
+  "files": 888,
+  "findings": 149,
+  "fn_observations": [
+    {
+      "line": null,
+      "note": "CurvePreferences takes a variable returned by a helper; the rule reads literals only",
+      "path": "internal/cli/mcp.go",
+      "repo": "AlfrescoLabs/openarch-cli",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "out_of_scope"
+    },
+    {
+      "line": null,
+      "note": "kx_groups comes from a function whose list names MLKEM1024 and X25519MLKEM768",
+      "path": "crates/hpm-tls/src/lib.rs",
+      "repo": "Happy-Technologies-LLC/happy-platform-mcp",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a _test.go file, skipped as stated",
+      "path": "internal/app/upgrade_window_test.go",
+      "repo": "Hikyo-Org/Hikyo",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "ring is installed only inside #[cfg(test)] code, which the rule skips",
+      "path": "src/mcp/upstream.rs",
+      "repo": "LiteLLM-Labs/litellm-relay",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "the search token matched asset_groups, no TLS setting",
+      "path": "rapid7_mcp/client.py",
+      "repo": "SecuritahGuy/rapid7-mcp",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "Markdown prose, not source",
+      "path": "docs/FACTS.md",
+      "repo": "bilgin-kocak/fermata",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "an unrelated default_provider() config method",
+      "path": "crates/cli/src/config.rs",
+      "repo": "danieldear/agent007",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "CurvePreferences is appended to at run time from configuration; literals only",
+      "path": "internal/servingtls/config.go",
+      "repo": "eval-hub/eval-hub",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "out_of_scope"
+    },
+    {
+      "line": null,
+      "note": "an unrelated default_provider() serde default",
+      "path": "src/config/mod.rs",
+      "repo": "eviltide-ai/runtime",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "ring is installed only inside #[cfg(test)] code, which the rule skips",
+      "path": "crates/jinn-mcp/src/lib.rs",
+      "repo": "jayson-lennon/jinn",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "CurvePreferences is set from a parsed flag value; literals only",
+      "path": "cmd/tlsconfig.go",
+      "repo": "kubernetes-sigs/mcp-lifecycle-operator",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "out_of_scope"
+    },
+    {
+      "line": null,
+      "note": "a tests.rs module file, which the rule skips",
+      "path": "src/tls/tests.rs",
+      "repo": "mallard1983/ferrowarden",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "ring is installed only inside #[cfg(test)] code, which the rule skips",
+      "path": "crates/right-mcp/src/proxy.rs",
+      "repo": "onsails/right-agent",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "ring is installed only inside #[cfg(test)] code, which the rule skips",
+      "path": "src/server/drafts.rs",
+      "repo": "tecnologicachile/mail-mcp",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "ring is installed only inside #[cfg(test)] code, which the rule skips",
+      "path": "src/mcp.rs",
+      "repo": "wseaton/buildit",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "the search token matched asset_groups, no TLS setting",
+      "path": "src/late/resources/_generated/ad_campaigns.py",
+      "repo": "zernio-dev/zernio-python",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a strings dump of a Go binary, not a runtime setting",
+      "path": "binary-analysis/ghidra/splitdwarf/strings.txt",
+      "repo": "Aroxora/vigil-autonomous-weapons-poc",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "instructions that mention tlsmlkem, not a setting",
+      "path": "AGENTS.md",
+      "repo": "Busnes-app/KyNotes-server",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "documentation",
+      "path": "docs/security/pqc/inventory.md",
+      "repo": "Hikyo-Org/Hikyo",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "documentation explaining the GODEBUG keys",
+      "path": "docs/security-posture.md",
+      "repo": "byward-dev/byward",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "documentation",
+      "path": "docs/security.md",
+      "repo": "dirstral/dir2mcp",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "documentation",
+      "path": "docs/API.md",
+      "repo": "luisgf/infrabroker",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "documentation advising against the setting",
+      "path": "docs/THREAT_MODEL.md",
+      "repo": "luisgf/infrabroker",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a research note describing a subprocess setting, not the setting",
+      "path": "docs/research/seu-vpn-zju-connect.md",
+      "repo": "miunerofrade/SEUdaily",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "go 1.23.4, but the module is a library with no package main, as stated",
+      "path": "go.mod",
+      "repo": "whyrusleeping/gollama",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a vendored copy of Go's crypto/tls source",
+      "path": "contrib/go/_std_1.27/src/crypto/tls/defaults.go",
+      "repo": "yandex/perforator",
+      "rule_id": "AAK-PQC-KEX-002",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "maxVersion: \"TLSv1.2\" as const: the value is not the whole literal, which the limitation says is not read",
+      "path": "src/printers/bambu.ts",
+      "repo": "DMontgomery40/mcp-3D-printer-server",
+      "rule_id": "AAK-PQC-KEX-003",
+      "verdict": "out_of_scope"
+    },
+    {
+      "line": null,
+      "note": "a _test.go file, skipped as stated",
+      "path": "internal/app/upgrade_window_test.go",
+      "repo": "Hikyo-Org/Hikyo",
+      "rule_id": "AAK-PQC-KEX-003",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a _test.go file, skipped as stated",
+      "path": "pkg/api/daemon/mcp_tls_test.go",
+      "repo": "automate-the-things/go-trusted-platform",
+      "rule_id": "AAK-PQC-KEX-003",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "Markdown, and it sets only minVersion",
+      "path": "PHASE2_IMPLEMENTATION.md",
+      "repo": "clintcan/owasp-asvs-mcp-server",
+      "rule_id": "AAK-PQC-KEX-003",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a commented-out cap in a test file",
+      "path": "test/integration/mtls_connection_test.go",
+      "repo": "eraserx99/llm-agents",
+      "rule_id": "AAK-PQC-KEX-003",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a build log quoting node --help",
+      "path": ".omo/evidence/20260908-lcx-gate-softening/task-14-build.log",
+      "repo": "mietto-dev/omo-hustler",
+      "rule_id": "AAK-PQC-KEX-003",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "DEFAULT_MAX_VERSIONS is an unrelated constant",
+      "path": "server/src/cli-shared/version-history-types.ts",
+      "repo": "minipuft/claude-prompts-mcp",
+      "rule_id": "AAK-PQC-KEX-003",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "setattr(c, \"maximum_version\", ssl.TLSVersion.TLSv1_2): a setattr call is not one of the forms the rule reads",
+      "path": "sieve/search_metasearch.py",
+      "repo": "shy-tangerine/sieve",
+      "rule_id": "AAK-PQC-KEX-003",
+      "verdict": "out_of_scope"
+    },
+    {
+      "line": null,
+      "note": "a _test.go file, skipped as stated",
+      "path": "internal/app/proxy/claude_forward_test.go",
+      "repo": "term-llm/term-llm",
+      "rule_id": "AAK-PQC-KEX-003",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a string listing node flags for a command classifier",
+      "path": "src/policy/classifier.ts",
+      "repo": "tufantunc/ssh-mcp",
+      "rule_id": "AAK-PQC-KEX-003",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "maxVersion appears as a type and as TLSv1.3 values only",
+      "path": "server/src/gateway/fingerprint/profiles.ts",
+      "repo": "ypyik0669/claude-web",
+      "rule_id": "AAK-PQC-KEX-003",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "Go source, which KEX-001 reads, not a server config",
+      "path": "internal/cli/mcp.go",
+      "repo": "AlfrescoLabs/openarch-cli",
+      "rule_id": "AAK-PQC-KEX-004",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "ssl_protocols includes TLSv1.3 and no group list is set",
+      "path": "nginx/nginx.conf",
+      "repo": "Consiliency/Code-Index-MCP",
+      "rule_id": "AAK-PQC-KEX-004",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "Go source, which KEX-001 and KEX-003 read",
+      "path": "tools/tlsprobe/cmd/pqfixture/main.go",
+      "repo": "Helixar-AI/sentinel",
+      "rule_id": "AAK-PQC-KEX-004",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "documentation",
+      "path": "docs/security/pqc/inventory.md",
+      "repo": "Hikyo-Org/Hikyo",
+      "rule_id": "AAK-PQC-KEX-004",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a UI translation string named curvePreferences",
+      "path": "internal/web/translation/ja-JP.json",
+      "repo": "MHSanaei/3x-ui",
+      "rule_id": "AAK-PQC-KEX-004",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a UI translation string named curvePreferences",
+      "path": "internal/web/translation/vi-VN.json",
+      "repo": "MHSanaei/3x-ui",
+      "rule_id": "AAK-PQC-KEX-004",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "Go source; KEX-001 reports its list",
+      "path": "gosaas.go",
+      "repo": "almatuck/gosaas",
+      "rule_id": "AAK-PQC-KEX-004",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "Go source, not a server config",
+      "path": "internal/servingtls/config.go",
+      "repo": "eval-hub/eval-hub",
+      "rule_id": "AAK-PQC-KEX-004",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "ssl_protocols includes TLSv1.3 and no group list is set",
+      "path": "infrastructure/docker/nginx/nginx.prod.conf",
+      "repo": "fmfg03/supermcp",
+      "rule_id": "AAK-PQC-KEX-004",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "Rust source matching on a field named ssl_ecdh_curve",
+      "path": "litellm/rust/crates/gateway/src/admit/checks/config.rs",
+      "repo": "gabyorel/litellm",
+      "rule_id": "AAK-PQC-KEX-004",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "Go source; KEX-001 reports its list",
+      "path": "cmd/api/main.go",
+      "repo": "jmpsec/osctrl",
+      "rule_id": "AAK-PQC-KEX-004",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "ssl_protocols includes TLSv1.3 and no group list is set",
+      "path": "nginx.conf",
+      "repo": "khomsan3036/line-workflow",
+      "rule_id": "AAK-PQC-KEX-004",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "Go source, not a server config",
+      "path": "cmd/tlsconfig.go",
+      "repo": "kubernetes-sigs/mcp-lifecycle-operator",
+      "rule_id": "AAK-PQC-KEX-004",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "ssl_protocols includes TLSv1.3 and no group list is set",
+      "path": "deploy/nginx/mcp-tools.conf",
+      "repo": "linhanhan227/web_mcp",
+      "rule_id": "AAK-PQC-KEX-004",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a shell script writes an nginx config with ssl_ecdh_curve secp384r1; scripts are not read, as stated",
+      "path": "install/install.sh",
+      "repo": "rajaprabup/rpopenalgo",
+      "rule_id": "AAK-PQC-KEX-004",
+      "verdict": "out_of_scope"
+    },
+    {
+      "line": null,
+      "note": "Go source; KEX-001 reports its list",
+      "path": "internal/http/server.go",
+      "repo": "refractionPOINT/lc-mcp-server",
+      "rule_id": "AAK-PQC-KEX-004",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "Go source; KEX-001 reports its list",
+      "path": "internal/cli/serve.go",
+      "repo": "reh3376/mdemg",
+      "rule_id": "AAK-PQC-KEX-004",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "ssl_protocols includes TLSv1.3 and no group list is set",
+      "path": "nginx.conf",
+      "repo": "thefixer3x/vibe-frontend",
+      "rule_id": "AAK-PQC-KEX-004",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "ssl_protocols includes TLSv1.3 and no group list is set",
+      "path": "deploy/prod/nginx/mcp-lab.ssl.conf",
+      "repo": "web-j/mcp-lab-api",
+      "rule_id": "AAK-PQC-KEX-004",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "Markdown",
+      "path": "INCIDENTS.md",
+      "repo": "Nightreaver/python-ssh-mcp",
+      "rule_id": "AAK-PQC-KEX-005",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a KexAlgorithms line inside Python source, not an SSH config",
+      "path": "src/qrp_mcp/control.py",
+      "repo": "StanimirTenev/qrp-mcp",
+      "rule_id": "AAK-PQC-KEX-005",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "an HTML copy of the man page under a test fixture name the rule reads; no directive line",
+      "path": "tests/fixtures/catalogue_refresh/sshd_config-KexAlgorithms.html",
+      "repo": "StanimirTenev/qrp-mcp",
+      "rule_id": "AAK-PQC-KEX-005",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a Python test",
+      "path": "tests/test_row_468_sshd_config_variants.py",
+      "repo": "StanimirTenev/qrp-mcp",
+      "rule_id": "AAK-PQC-KEX-005",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "Python source mentioning ssh options",
+      "path": "src/mcp_audit/analyzers/git_exec.py",
+      "repo": "adudley78/credenzo",
+      "rule_id": "AAK-PQC-KEX-005",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a guide recommends a classical-only KexAlgorithms line; Markdown is not an SSH config",
+      "path": "SECURITY_GUIDE.md",
+      "repo": "chajus1/proxmox-mcp-enhanced",
+      "rule_id": "AAK-PQC-KEX-005",
+      "verdict": "out_of_scope"
+    },
+    {
+      "line": null,
+      "note": "a table schema, not an SSH config",
+      "path": "schema/tables/fleetd_sshd_config.yml",
+      "repo": "fleetdm/fleet",
+      "rule_id": "AAK-PQC-KEX-005",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "Python source",
+      "path": "connpy/mcp_core/policy.py",
+      "repo": "fluzzi/connpy",
+      "rule_id": "AAK-PQC-KEX-005",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "KexAlgorithms lists mlkem768x25519-sha256 first",
+      "path": "deploy/router-test/sshd_config",
+      "repo": "prositesa/crypto",
+      "rule_id": "AAK-PQC-KEX-005",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "documentation",
+      "path": "docs/guide/shell-commands.md",
+      "repo": "sattyamjjain/agent-airlock",
+      "rule_id": "AAK-PQC-KEX-005",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "instructions",
+      "path": "src/agent_airlock/CLAUDE.md",
+      "repo": "sattyamjjain/agent-airlock",
+      "rule_id": "AAK-PQC-KEX-005",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a design document",
+      "path": "docs/superpowers/specs/2026-11-30-ssh-config-design.md",
+      "repo": "tufantunc/ssh-mcp",
+      "rule_id": "AAK-PQC-KEX-005",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "an ES256-only card under build/, a directory AAK skips everywhere; the rule's limitation does not say so",
+      "path": "build/a2a/agent-card.json",
+      "repo": "FuzeOne/FuzeFront",
+      "rule_id": "AAK-PQC-JOSE-001",
+      "verdict": "out_of_scope"
+    },
+    {
+      "line": null,
+      "note": "the card is nested under a signed_card key, so the file is not itself an Agent Card",
+      "path": "sdks/verifier-js/test/fixtures/agent-card.json",
+      "repo": "coproduct-opensource/nucleus",
+      "rule_id": "AAK-PQC-JOSE-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "no signatures and no algorithms list",
+      "path": "sdks/verifier-js/test/fixtures/plain-agent-card.json",
+      "repo": "coproduct-opensource/nucleus",
+      "rule_id": "AAK-PQC-JOSE-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a JSON Schema for the Agent Card, not a card",
+      "path": "packages/contracts/src/__fixtures__/a2a-spec.v0_3_0.agent-card.json",
+      "repo": "indxjp/agent-workspace",
+      "rule_id": "AAK-PQC-JOSE-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "the only alg is HS256, which counts as neither",
+      "path": ".well-known/agent-card.json",
+      "repo": "melkidonadonmed-lgtm/franklin-quebragalho",
+      "rule_id": "AAK-PQC-JOSE-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "the alg HS256-demo is not a registered JOSE alg, so the rule stands down as stated",
+      "path": "docs/demo-agents/contoso-expense-auditor/.well-known/agent-card.json",
+      "repo": "oneKn8/agentgov",
+      "rule_id": "AAK-PQC-JOSE-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "signatures is null",
+      "path": "A2A-Budget/agent-card.json",
+      "repo": "rpbs/A2A-Budget",
+      "rule_id": "AAK-PQC-JOSE-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "signatures is null",
+      "path": "A2A-Tech/agent-card.json",
+      "repo": "rpbs/A2A-Budget",
+      "rule_id": "AAK-PQC-JOSE-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "signatures appears only as a skill tag",
+      "path": ".well-known/agent-card.json",
+      "repo": "seanchatmangpt/wasm4pm",
+      "rule_id": "AAK-PQC-JOSE-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "an empty signatures list",
+      "path": "public/.well-known/agent-card.json",
+      "repo": "ultrastable/ultrastable",
+      "rule_id": "AAK-PQC-JOSE-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a test CA under tests/fixtures, a path the rule does not report",
+      "path": "crates/fastmcp-client/tests/fixtures/oauth-core-ca.pem",
+      "repo": "Dicklesworthstone/fastmcp_rust",
+      "rule_id": "AAK-PQC-CERT-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "an RSA-2048 leaf",
+      "path": "deploy/docker-compose/config-template/certs/mcpcan.example.com.crt",
+      "repo": "Kymo-MCP/mcpcan",
+      "rule_id": "AAK-PQC-CERT-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a bundled trust store of 11 or more roots, stood down as stated",
+      "path": "runs/psf__requests-863-mcp/requests/cacert.pem",
+      "repo": "Official-Krish/glyph-mcp-study",
+      "rule_id": "AAK-PQC-CERT-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a bundled trust store, stood down as stated",
+      "path": "Anaconda\u5b89\u88c5\u540e\u73af\u5883\uff0c\u907f\u514d\u672a\u6765\u5931\u6548/sketchupmcp/Library/ssl/cert.pem",
+      "repo": "Yikumasai/SketchUp-mcp",
+      "rule_id": "AAK-PQC-CERT-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a P-256 leaf (CA:FALSE)",
+      "path": "certs/mcp-server-sequential-thinking-cert.pem",
+      "repo": "acuvity/mcp-chatbot-demo",
+      "rule_id": "AAK-PQC-CERT-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a vendored certifi bundle, stood down as stated",
+      "path": "lambda-mcp-wrapper/lambda/certifi/cacert.pem",
+      "repo": "aws-samples/sample-AIDevops-Prometheus-MCP",
+      "rule_id": "AAK-PQC-CERT-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a Matter PAA root in a directory of 228 self-issued certificates, a trust store split one root per file, which the rule does not report",
+      "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_HOPERF_Matter_PAA_01_vid_0x1470.pem",
+      "repo": "briliant-ben/MCP_over_Matter",
+      "rule_id": "AAK-PQC-CERT-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a Matter PAA root in a directory of 228 self-issued certificates, a trust store split one root per file, which the rule does not report",
+      "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_HuaCheng_vid_0x1517.pem",
+      "repo": "briliant-ben/MCP_over_Matter",
+      "rule_id": "AAK-PQC-CERT-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a Matter PAA root in a directory of 228 self-issued certificates, a trust store split one root per file, which the rule does not report",
+      "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_ORVIBO_Matter_Test_PAA_vid_0x1219.pem",
+      "repo": "briliant-ben/MCP_over_Matter",
+      "rule_id": "AAK-PQC-CERT-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a Matter PAA root in a directory of 228 self-issued certificates, a trust store split one root per file, which the rule does not report",
+      "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Pankore_Matter_Test_PAA.pem",
+      "repo": "briliant-ben/MCP_over_Matter",
+      "rule_id": "AAK-PQC-CERT-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a Matter PAA root in a directory of 228 self-issued certificates, a trust store split one root per file, which the rule does not report",
+      "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Rafael_Test_PAA_vid_0x1346.pem",
+      "repo": "briliant-ben/MCP_over_Matter",
+      "rule_id": "AAK-PQC-CERT-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "an RSA-4096 root",
+      "path": "src/arxmcp/settings/ca/arxiv-ca-bundle.pem",
+      "repo": "chris-dare-dev/arXMCP",
+      "rule_id": "AAK-PQC-CERT-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "an RSA-2048 test intermediate",
+      "path": "tests/mcp/fixtures/cert-imposter.pem",
+      "repo": "doublegate/CyberChef-MCP",
+      "rule_id": "AAK-PQC-CERT-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "an RSA-2048 test intermediate",
+      "path": "tests/mcp/fixtures/cert-inter.pem",
+      "repo": "doublegate/CyberChef-MCP",
+      "rule_id": "AAK-PQC-CERT-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "Amazon Root CA 3, a Mozilla root the public-root fingerprint list names",
+      "path": "src/hdfs_mcp_server/cacerts/AmazonRootCA3.pem",
+      "repo": "jvprosser/hdfs-mcp-server",
+      "rule_id": "AAK-PQC-CERT-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a test CA under testdata/, a path the rule does not report",
+      "path": "src/mcp/testdata/test-ca.pem",
+      "repo": "mallard1983/ferrowarden",
+      "rule_id": "AAK-PQC-CERT-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a P-384 leaf and a P-384 CA (MCP here is the Maritime Connectivity Platform)",
+      "path": "mcp-pki/src/test/resources/Certificate_Ecdis.pem",
+      "repo": "maritimeconnectivity/MCP-PKI",
+      "rule_id": "AAK-PQC-CERT-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "an RSA-4096 leaf",
+      "path": "node/mcpb/certs/leaf.pem",
+      "repo": "poma-ai/poma-grill-mcp",
+      "rule_id": "AAK-PQC-CERT-001",
+      "verdict": "correct_silence"
+    }
+  ],
+  "mcp_basis": {
+    "agent-card": 34,
+    "go-mcp-sdk": 65,
+    "name": 72,
+    "rmcp": 30,
+    "sdk-manifest": 49
+  },
+  "rater": "lane G (Claude, for the maintainer), one rater, no second reading",
+  "repos": 184,
+  "retrieved": "2026-12-05",
+  "rules": {
+    "AAK-PQC-CERT-001": {
+      "ambiguous": 0,
+      "by_arm": {
+        "CA certificate": {
+          "ambiguous": 0,
+          "false_positive": 0,
+          "hits": 4,
+          "precision": 1.0,
+          "precision_pct": "100.0%",
+          "repos": 2,
+          "true_positive": 4,
+          "true_positive_by_where": {
+            "app": 2,
+            "test": 2
+          },
+          "wilson95": [
+            0.5101,
+            1.0
+          ],
+          "wilson95_pct": [
+            "51.0%",
+            "100.0%"
+          ]
+        }
+      },
+      "false_positive": 0,
+      "fn_observations": {
+        "correct_silence": 18
+      },
+      "hits": 4,
+      "precision": 1.0,
+      "precision_pct": "100.0%",
+      "repos": 2,
+      "sample_files": 20,
+      "true_positive": 4,
+      "true_positive_by_where": {
+        "app": 2,
+        "test": 2
+      },
+      "wilson95": [
+        0.5101,
+        1.0
+      ],
+      "wilson95_pct": [
+        "51.0%",
+        "100.0%"
+      ]
+    },
+    "AAK-PQC-JOSE-001": {
+      "ambiguous": 0,
+      "by_arm": {
+        "signatures": {
+          "ambiguous": 0,
+          "false_positive": 0,
+          "hits": 35,
+          "precision": 1.0,
+          "precision_pct": "100.0%",
+          "repos": 26,
+          "true_positive": 35,
+          "true_positive_by_where": {
+            "app": 21,
+            "example": 6,
+            "test": 8
+          },
+          "wilson95": [
+            0.9011,
+            1.0
+          ],
+          "wilson95_pct": [
+            "90.1%",
+            "100.0%"
+          ]
+        }
+      },
+      "false_positive": 0,
+      "fn_observations": {
+        "correct_silence": 9,
+        "out_of_scope": 1
+      },
+      "hits": 35,
+      "precision": 1.0,
+      "precision_pct": "100.0%",
+      "repos": 26,
+      "sample_files": 45,
+      "true_positive": 35,
+      "true_positive_by_where": {
+        "app": 21,
+        "example": 6,
+        "test": 8
+      },
+      "wilson95": [
+        0.9011,
+        1.0
+      ],
+      "wilson95_pct": [
+        "90.1%",
+        "100.0%"
+      ]
+    },
+    "AAK-PQC-KEX-001": {
+      "ambiguous": 0,
+      "by_arm": {
+        "go CurvePreferences": {
+          "ambiguous": 0,
+          "false_positive": 0,
+          "hits": 6,
+          "precision": 1.0,
+          "precision_pct": "100.0%",
+          "repos": 6,
+          "true_positive": 6,
+          "true_positive_by_where": {
+            "app": 5,
+            "test": 1
+          },
+          "wilson95": [
+            0.6097,
+            1.0
+          ],
+          "wilson95_pct": [
+            "61.0%",
+            "100.0%"
+          ]
+        },
+        "node ecdhCurve": {
+          "ambiguous": 0,
+          "false_positive": 0,
+          "hits": 2,
+          "precision": 1.0,
+          "precision_pct": "100.0%",
+          "repos": 1,
+          "true_positive": 2,
+          "true_positive_by_where": {
+            "app": 2
+          },
+          "wilson95": [
+            0.3424,
+            1.0
+          ],
+          "wilson95_pct": [
+            "34.2%",
+            "100.0%"
+          ]
+        },
+        "rust ring provider": {
+          "ambiguous": 0,
+          "false_positive": 0,
+          "hits": 22,
+          "precision": 1.0,
+          "precision_pct": "100.0%",
+          "repos": 21,
+          "true_positive": 22,
+          "true_positive_by_where": {
+            "app": 21,
+            "example": 1
+          },
+          "wilson95": [
+            0.8513,
+            1.0
+          ],
+          "wilson95_pct": [
+            "85.1%",
+            "100.0%"
+          ]
+        }
+      },
+      "false_positive": 0,
+      "fn_observations": {
+        "correct_silence": 13,
+        "out_of_scope": 3
+      },
+      "hits": 30,
+      "precision": 1.0,
+      "precision_pct": "100.0%",
+      "repos": 28,
+      "sample_files": 45,
+      "true_positive": 30,
+      "true_positive_by_where": {
+        "app": 28,
+        "example": 1,
+        "test": 1
+      },
+      "wilson95": [
+        0.8865,
+        1.0
+      ],
+      "wilson95_pct": [
+        "88.6%",
+        "100.0%"
+      ]
+    },
+    "AAK-PQC-KEX-002": {
+      "ambiguous": 0,
+      "by_arm": {
+        "go.mod go line": {
+          "ambiguous": 0,
+          "false_positive": 0,
+          "hits": 48,
+          "precision": 1.0,
+          "precision_pct": "100.0%",
+          "repos": 40,
+          "true_positive": 48,
+          "true_positive_by_where": {
+            "app": 40,
+            "example": 7,
+            "test": 1
+          },
+          "wilson95": [
+            0.9259,
+            1.0
+          ],
+          "wilson95_pct": [
+            "92.6%",
+            "100.0%"
+          ]
+        }
+      },
+      "false_positive": 0,
+      "fn_observations": {
+        "correct_silence": 10
+      },
+      "hits": 48,
+      "precision": 1.0,
+      "precision_pct": "100.0%",
+      "repos": 40,
+      "sample_files": 50,
+      "true_positive": 48,
+      "true_positive_by_where": {
+        "app": 40,
+        "example": 7,
+        "test": 1
+      },
+      "wilson95": [
+        0.9259,
+        1.0
+      ],
+      "wilson95_pct": [
+        "92.6%",
+        "100.0%"
+      ]
+    },
+    "AAK-PQC-KEX-003": {
+      "ambiguous": 0,
+      "by_arm": {
+        "go MaxVersion": {
+          "ambiguous": 0,
+          "false_positive": 0,
+          "hits": 5,
+          "precision": 1.0,
+          "precision_pct": "100.0%",
+          "repos": 4,
+          "true_positive": 5,
+          "true_positive_by_where": {
+            "app": 1,
+            "test": 3,
+            "vendored": 1
+          },
+          "wilson95": [
+            0.5655,
+            1.0
+          ],
+          "wilson95_pct": [
+            "56.6%",
+            "100.0%"
+          ]
+        },
+        "node maxVersion": {
+          "ambiguous": 0,
+          "false_positive": 0,
+          "hits": 10,
+          "precision": 1.0,
+          "precision_pct": "100.0%",
+          "repos": 4,
+          "true_positive": 10,
+          "true_positive_by_where": {
+            "app": 10
+          },
+          "wilson95": [
+            0.7225,
+            1.0
+          ],
+          "wilson95_pct": [
+            "72.2%",
+            "100.0%"
+          ]
+        },
+        "node secureProtocol": {
+          "ambiguous": 0,
+          "false_positive": 0,
+          "hits": 1,
+          "precision": 1.0,
+          "precision_pct": "100.0%",
+          "repos": 1,
+          "true_positive": 1,
+          "true_positive_by_where": {
+            "app": 1
+          },
+          "wilson95": [
+            0.2065,
+            1.0
+          ],
+          "wilson95_pct": [
+            "20.7%",
+            "100.0%"
+          ]
+        },
+        "python OP_NO_TLSv1_3": {
+          "ambiguous": 0,
+          "false_positive": 0,
+          "hits": 1,
+          "precision": 1.0,
+          "precision_pct": "100.0%",
+          "repos": 1,
+          "true_positive": 1,
+          "true_positive_by_where": {
+            "app": 1
+          },
+          "wilson95": [
+            0.2065,
+            1.0
+          ],
+          "wilson95_pct": [
+            "20.7%",
+            "100.0%"
+          ]
+        },
+        "python maximum_version": {
+          "ambiguous": 0,
+          "false_positive": 0,
+          "hits": 6,
+          "precision": 1.0,
+          "precision_pct": "100.0%",
+          "repos": 6,
+          "true_positive": 6,
+          "true_positive_by_where": {
+            "app": 6
+          },
+          "wilson95": [
+            0.6097,
+            1.0
+          ],
+          "wilson95_pct": [
+            "61.0%",
+            "100.0%"
+          ]
+        }
+      },
+      "false_positive": 0,
+      "fn_observations": {
+        "correct_silence": 9,
+        "out_of_scope": 2
+      },
+      "hits": 23,
+      "precision": 1.0,
+      "precision_pct": "100.0%",
+      "repos": 15,
+      "sample_files": 26,
+      "true_positive": 23,
+      "true_positive_by_where": {
+        "app": 19,
+        "test": 3,
+        "vendored": 1
+      },
+      "wilson95": [
+        0.8569,
+        1.0
+      ],
+      "wilson95_pct": [
+        "85.7%",
+        "100.0%"
+      ]
+    },
+    "AAK-PQC-KEX-004": {
+      "ambiguous": 0,
+      "by_arm": {
+        "nginx ssl_ecdh_curve": {
+          "ambiguous": 0,
+          "false_positive": 0,
+          "hits": 3,
+          "precision": 1.0,
+          "precision_pct": "100.0%",
+          "repos": 3,
+          "true_positive": 3,
+          "true_positive_by_where": {
+            "app": 1,
+            "docs": 1,
+            "example": 1
+          },
+          "wilson95": [
+            0.4385,
+            1.0
+          ],
+          "wilson95_pct": [
+            "43.9%",
+            "100.0%"
+          ]
+        },
+        "nginx ssl_protocols": {
+          "ambiguous": 0,
+          "false_positive": 0,
+          "hits": 3,
+          "precision": 1.0,
+          "precision_pct": "100.0%",
+          "repos": 1,
+          "true_positive": 3,
+          "true_positive_by_where": {
+            "app": 3
+          },
+          "wilson95": [
+            0.4385,
+            1.0
+          ],
+          "wilson95_pct": [
+            "43.9%",
+            "100.0%"
+          ]
+        },
+        "traefik curvePreferences": {
+          "ambiguous": 0,
+          "false_positive": 0,
+          "hits": 3,
+          "precision": 1.0,
+          "precision_pct": "100.0%",
+          "repos": 2,
+          "true_positive": 3,
+          "true_positive_by_where": {
+            "app": 3
+          },
+          "wilson95": [
+            0.4385,
+            1.0
+          ],
+          "wilson95_pct": [
+            "43.9%",
+            "100.0%"
+          ]
+        }
+      },
+      "false_positive": 0,
+      "fn_observations": {
+        "correct_silence": 18,
+        "out_of_scope": 1
+      },
+      "hits": 9,
+      "precision": 1.0,
+      "precision_pct": "100.0%",
+      "repos": 6,
+      "sample_files": 26,
+      "true_positive": 9,
+      "true_positive_by_where": {
+        "app": 7,
+        "docs": 1,
+        "example": 1
+      },
+      "wilson95": [
+        0.7009,
+        1.0
+      ],
+      "wilson95_pct": [
+        "70.1%",
+        "100.0%"
+      ]
+    },
+    "AAK-PQC-KEX-005": {
+      "ambiguous": 0,
+      "by_arm": {},
+      "false_positive": 0,
+      "fn_observations": {
+        "correct_silence": 11,
+        "out_of_scope": 1
+      },
+      "hits": 0,
+      "precision": null,
+      "precision_pct": null,
+      "repos": 0,
+      "sample_files": 12,
+      "true_positive": 0,
+      "true_positive_by_where": {},
+      "wilson95": null,
+      "wilson95_pct": null
+    }
+  },
+  "run_date": "2026-12-05",
+  "sample_files": 212,
+  "tool": "agent-audit-kit"
+}

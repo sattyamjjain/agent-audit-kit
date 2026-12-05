@@ -1,0 +1,1022 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.7.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.7",
+  "serialNumber": "urn:uuid:25fd014a-fda4-5e4e-ad03-62f962001663",
+  "version": 1,
+  "metadata": {
+    "lifecycles": [
+      {
+        "phase": "pre-build"
+      }
+    ],
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "agent-audit-kit",
+          "version": "<version>"
+        }
+      ]
+    },
+    "component": {
+      "type": "application",
+      "bom-ref": "project",
+      "name": "project"
+    },
+    "properties": [
+      {
+        "name": "aak:cbom:scope",
+        "value": "Lists the cryptographic assets agent-audit-kit's static readers saw in this project's own files: algorithm names and parameters written in code and configuration, protocol settings, and certificate and key files by path and PEM label. It is not a complete inventory: it does not see what dependencies, binaries or a runtime do on their own, or anything its readers do not cover. It does not say whether an asset is used at run time, and it makes no judgment of security, readiness, or conformance to any minimum-elements list. No key material is read into it."
+      },
+      {
+        "name": "aak:cbom:reader",
+        "value": "_crypto_inventory"
+      }
+    ]
+  },
+  "components": [
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "algorithm:DH-2048:70ca7b709d5a",
+      "name": "DH-2048",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "algorithmFamily": "FFDH",
+          "parameterSetIdentifier": "2048",
+          "nistQuantumSecurityLevel": 0,
+          "cryptoFunctions": [
+            "keygen"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "crypto/keys.py",
+            "line": 12,
+            "symbol": "dh.generate_parameters",
+            "additionalContext": "read by _crypto_inventory"
+          }
+        ]
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "algorithm:DSA-2048:7ef59d1e6c80",
+      "name": "DSA-2048",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "algorithmFamily": "DSA",
+          "parameterSetIdentifier": "2048",
+          "nistQuantumSecurityLevel": 0,
+          "cryptoFunctions": [
+            "keygen"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "crypto/keys.py",
+            "line": 13,
+            "symbol": "dsa.generate_private_key",
+            "additionalContext": "read by _crypto_inventory"
+          }
+        ]
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "algorithm:EC-P-256-key:39064f1b9cdd",
+      "name": "EC P-256 key",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "ellipticCurve": "nist/P-256",
+          "nistQuantumSecurityLevel": 0,
+          "cryptoFunctions": [
+            "keygen"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "web/token.ts",
+            "line": 30,
+            "symbol": "generateKeyPairSync",
+            "additionalContext": "read by _crypto_inventory"
+          }
+        ]
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "algorithm:EC-P-384-key:2c31d6a8aa7b",
+      "name": "EC P-384 key",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "ellipticCurve": "nist/P-384",
+          "nistQuantumSecurityLevel": 0,
+          "cryptoFunctions": [
+            "keygen"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "crypto/keys.py",
+            "line": 11,
+            "symbol": "ec.generate_private_key",
+            "additionalContext": "read by _crypto_inventory"
+          }
+        ]
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "algorithm:ECDH:19ee04307738",
+      "name": "ECDH",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "algorithmFamily": "ECDH",
+          "nistQuantumSecurityLevel": 0
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "crypto/keys.py",
+            "line": 25,
+            "symbol": "exchange(ECDH)",
+            "additionalContext": "read by _crypto_inventory"
+          }
+        ]
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "algorithm:ECDH-P-384:ba2d91b50c85",
+      "name": "ECDH P-384",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "algorithmFamily": "ECDH",
+          "ellipticCurve": "nist/P-384",
+          "nistQuantumSecurityLevel": 0
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "svc/keys.go",
+            "line": 23,
+            "symbol": "ecdh.P384",
+            "additionalContext": "read by _crypto_inventory"
+          }
+        ]
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "algorithm:ECDSA:bd379bb19871",
+      "name": "ECDSA",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "algorithmFamily": "ECDSA",
+          "nistQuantumSecurityLevel": 0,
+          "cryptoFunctions": [
+            "sign"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "crypto/keys.py",
+            "line": 24,
+            "symbol": "sign(ECDSA)",
+            "additionalContext": "read by _crypto_inventory"
+          },
+          {
+            "location": "svc/keys.go",
+            "line": 28,
+            "symbol": "ecdsa.SignASN1",
+            "additionalContext": "read by _crypto_inventory"
+          }
+        ]
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "algorithm:ECDSA-P-256:ba4ee921d4b6",
+      "name": "ECDSA P-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "algorithmFamily": "ECDSA",
+          "ellipticCurve": "nist/P-256",
+          "nistQuantumSecurityLevel": 0,
+          "cryptoFunctions": [
+            "keygen"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".well-known/jwks.json",
+            "line": 3,
+            "symbol": "keys[0]",
+            "additionalContext": "read by _crypto_inventory"
+          },
+          {
+            "location": "svc/keys.go",
+            "line": 21,
+            "symbol": "ecdsa.GenerateKey",
+            "additionalContext": "read by _crypto_inventory"
+          }
+        ]
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "algorithm:ES256:58e4c82d1671",
+      "name": "ES256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "algorithmFamily": "ECDSA",
+          "ellipticCurve": "nist/P-256",
+          "nistQuantumSecurityLevel": 0,
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".well-known/openid-configuration",
+            "line": 4,
+            "symbol": "id_token_signing_alg_values_supported",
+            "additionalContext": "read by _crypto_inventory"
+          },
+          {
+            "location": "auth/tokens.py",
+            "line": 16,
+            "symbol": "jwt.decode(algorithms=)",
+            "additionalContext": "read by _crypto_inventory"
+          },
+          {
+            "location": "web/token.ts",
+            "line": 8,
+            "symbol": "algorithm:",
+            "additionalContext": "read by _crypto_inventory"
+          },
+          {
+            "location": "web/token.ts",
+            "line": 12,
+            "symbol": "algorithms:",
+            "additionalContext": "read by _crypto_inventory"
+          }
+        ]
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "algorithm:ES384:02cc0e2007a3",
+      "name": "ES384",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "algorithmFamily": "ECDSA",
+          "ellipticCurve": "nist/P-384",
+          "nistQuantumSecurityLevel": 0,
+          "cryptoFunctions": [
+            "sign"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".well-known/openid-configuration",
+            "line": 7,
+            "symbol": "token_endpoint_auth_signing_alg_values_supported",
+            "additionalContext": "read by _crypto_inventory"
+          },
+          {
+            "location": "auth/tokens.py",
+            "line": 29,
+            "symbol": "signer.add_signature; signer.add_signature(alg=)",
+            "additionalContext": "read by _crypto_inventory"
+          }
+        ]
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "algorithm:ES512:72a4dcb90b7e",
+      "name": "ES512",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "algorithmFamily": "ECDSA",
+          "ellipticCurve": "nist/P-521",
+          "nistQuantumSecurityLevel": 0,
+          "cryptoFunctions": [
+            "keygen"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "web/token.ts",
+            "line": 24,
+            "symbol": "generateKeyPair",
+            "additionalContext": "read by _crypto_inventory"
+          }
+        ]
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "algorithm:Ed25519:00da6d41503d",
+      "name": "Ed25519",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "algorithmFamily": "EdDSA",
+          "ellipticCurve": "other/Ed25519",
+          "nistQuantumSecurityLevel": 0,
+          "cryptoFunctions": [
+            "keygen",
+            "sign"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".well-known/jwks.json",
+            "line": 6,
+            "symbol": "keys[3]",
+            "additionalContext": "read by _crypto_inventory"
+          },
+          {
+            "location": "crypto/keys.py",
+            "line": 14,
+            "symbol": "ed25519.Ed25519PrivateKey.generate",
+            "additionalContext": "read by _crypto_inventory"
+          },
+          {
+            "location": "svc/keys.go",
+            "line": 24,
+            "symbol": "ed25519.GenerateKey",
+            "additionalContext": "read by _crypto_inventory"
+          },
+          {
+            "location": "svc/keys.go",
+            "line": 29,
+            "symbol": "ed25519.Sign",
+            "additionalContext": "read by _crypto_inventory"
+          },
+          {
+            "location": "web/token.ts",
+            "line": 31,
+            "symbol": "generateKeyPairSync",
+            "additionalContext": "read by _crypto_inventory"
+          }
+        ]
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "algorithm:EdDSA:18010816a108",
+      "name": "EdDSA",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "algorithmFamily": "EdDSA",
+          "nistQuantumSecurityLevel": 0,
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".well-known/openid-configuration",
+            "line": 4,
+            "symbol": "id_token_signing_alg_values_supported",
+            "additionalContext": "read by _crypto_inventory"
+          },
+          {
+            "location": "auth/tokens.py",
+            "line": 23,
+            "symbol": "JsonWebToken",
+            "additionalContext": "read by _crypto_inventory"
+          },
+          {
+            "location": "web/token.ts",
+            "line": 16,
+            "symbol": "alg:",
+            "additionalContext": "read by _crypto_inventory"
+          },
+          {
+            "location": "web/token.ts",
+            "line": 20,
+            "symbol": "algorithms:",
+            "additionalContext": "read by _crypto_inventory"
+          }
+        ]
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "algorithm:HS256:552124543b84",
+      "name": "HS256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "mac",
+          "algorithmFamily": "HMAC",
+          "parameterSetIdentifier": "256",
+          "cryptoFunctions": [
+            "verify"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".well-known/jwks.json",
+            "line": 9,
+            "symbol": "keys[6]",
+            "additionalContext": "read by _crypto_inventory"
+          },
+          {
+            "location": "auth/tokens.py",
+            "line": 20,
+            "symbol": "jose_jwt.decode(algorithms=)",
+            "additionalContext": "read by _crypto_inventory"
+          }
+        ]
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "algorithm:ML-DSA-44:4d2a610dbade",
+      "name": "ML-DSA-44",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "algorithmFamily": "ML-DSA",
+          "parameterSetIdentifier": "44",
+          "nistQuantumSecurityLevel": 2,
+          "cryptoFunctions": [
+            "keygen"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "web/token.ts",
+            "line": 32,
+            "symbol": "generateKeyPairSync",
+            "additionalContext": "read by _crypto_inventory"
+          }
+        ]
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "algorithm:ML-DSA-65:a20b8892e2f1",
+      "name": "ML-DSA-65",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "algorithmFamily": "ML-DSA",
+          "parameterSetIdentifier": "65",
+          "nistQuantumSecurityLevel": 3,
+          "cryptoFunctions": [
+            "keygen"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".well-known/jwks.json",
+            "line": 8,
+            "symbol": "keys[5]",
+            "additionalContext": "read by _crypto_inventory"
+          },
+          {
+            "location": "auth/tokens.py",
+            "line": 24,
+            "symbol": "alg",
+            "additionalContext": "read by _crypto_inventory"
+          },
+          {
+            "location": "crypto/keys.py",
+            "line": 17,
+            "symbol": "mldsa.MLDSA65PrivateKey.generate",
+            "additionalContext": "read by _crypto_inventory"
+          }
+        ]
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "algorithm:ML-KEM-768:5fa167ff10e5",
+      "name": "ML-KEM-768",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "kem",
+          "algorithmFamily": "ML-KEM",
+          "parameterSetIdentifier": "768",
+          "nistQuantumSecurityLevel": 3,
+          "cryptoFunctions": [
+            "keygen"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "crypto/keys.py",
+            "line": 16,
+            "symbol": "mlkem.MLKEM768PrivateKey.generate",
+            "additionalContext": "read by _crypto_inventory"
+          },
+          {
+            "location": "svc/keys.go",
+            "line": 25,
+            "symbol": "mlkem.GenerateKey768",
+            "additionalContext": "read by _crypto_inventory"
+          },
+          {
+            "location": "web/token.ts",
+            "line": 33,
+            "symbol": "generateKeyPairSync",
+            "additionalContext": "read by _crypto_inventory"
+          }
+        ]
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "algorithm:PS256:e7e28033cbf6",
+      "name": "PS256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "algorithmFamily": "RSASSA-PSS",
+          "nistQuantumSecurityLevel": 0
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".well-known/openid-configuration",
+            "line": 6,
+            "symbol": "request_object_signing_alg_values_supported",
+            "additionalContext": "read by _crypto_inventory"
+          },
+          {
+            "location": "auth/tokens.py",
+            "line": 23,
+            "symbol": "JsonWebToken",
+            "additionalContext": "read by _crypto_inventory"
+          }
+        ]
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "algorithm:PS384:16d7cd52cceb",
+      "name": "PS384",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "algorithmFamily": "RSASSA-PSS",
+          "nistQuantumSecurityLevel": 0
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "web/token.ts",
+            "line": 23,
+            "symbol": "importSPKI",
+            "additionalContext": "read by _crypto_inventory"
+          }
+        ]
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "algorithm:RS256:a8eee3446ffb",
+      "name": "RS256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "algorithmFamily": "RSASSA-PKCS1",
+          "nistQuantumSecurityLevel": 0,
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".well-known/jwks.json",
+            "line": 4,
+            "symbol": "keys[1]",
+            "additionalContext": "read by _crypto_inventory"
+          },
+          {
+            "location": ".well-known/openid-configuration",
+            "line": 4,
+            "symbol": "id_token_signing_alg_values_supported",
+            "additionalContext": "read by _crypto_inventory"
+          },
+          {
+            "location": "auth/tokens.py",
+            "line": 12,
+            "symbol": "jwt.encode(algorithm=)",
+            "additionalContext": "read by _crypto_inventory"
+          },
+          {
+            "location": "auth/tokens.py",
+            "line": 16,
+            "symbol": "jwt.decode(algorithms=)",
+            "additionalContext": "read by _crypto_inventory"
+          },
+          {
+            "location": "web/token.ts",
+            "line": 12,
+            "symbol": "algorithms:",
+            "additionalContext": "read by _crypto_inventory"
+          }
+        ]
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "algorithm:RSA-key:c58880588c93",
+      "name": "RSA key",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "nistQuantumSecurityLevel": 0
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".well-known/jwks.json",
+            "line": 5,
+            "symbol": "keys[2]",
+            "additionalContext": "read by _crypto_inventory"
+          }
+        ]
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "algorithm:RSA-2048-key:f06ee2ca1fa6",
+      "name": "RSA-2048 key",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "parameterSetIdentifier": "2048",
+          "nistQuantumSecurityLevel": 0,
+          "cryptoFunctions": [
+            "keygen"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "crypto/keys.py",
+            "line": 10,
+            "symbol": "generate_private_key",
+            "additionalContext": "read by _crypto_inventory"
+          },
+          {
+            "location": "svc/keys.go",
+            "line": 17,
+            "symbol": "rsa.GenerateKey",
+            "additionalContext": "read by _crypto_inventory"
+          }
+        ]
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "algorithm:RSA-3072-key:88a4543e1b77",
+      "name": "RSA-3072 key",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "parameterSetIdentifier": "3072",
+          "nistQuantumSecurityLevel": 0,
+          "cryptoFunctions": [
+            "keygen"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "crypto/keys.py",
+            "line": 9,
+            "symbol": "rsa.generate_private_key",
+            "additionalContext": "read by _crypto_inventory"
+          }
+        ]
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "algorithm:RSA-4096-key:3d9ddc63efe2",
+      "name": "RSA-4096 key",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "parameterSetIdentifier": "4096",
+          "nistQuantumSecurityLevel": 0,
+          "cryptoFunctions": [
+            "keygen"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "web/token.ts",
+            "line": 29,
+            "symbol": "generateKeyPairSync",
+            "additionalContext": "read by _crypto_inventory"
+          }
+        ]
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "algorithm:RSA-OAEP-256:7de171ee0494",
+      "name": "RSA-OAEP-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "pke",
+          "algorithmFamily": "RSAES-OAEP",
+          "nistQuantumSecurityLevel": 0
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".well-known/openid-configuration",
+            "line": 5,
+            "symbol": "id_token_encryption_alg_values_supported",
+            "additionalContext": "read by _crypto_inventory"
+          }
+        ]
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "algorithm:RSAES-OAEP:7926bd1761b7",
+      "name": "RSAES-OAEP",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "pke",
+          "algorithmFamily": "RSAES-OAEP",
+          "nistQuantumSecurityLevel": 0,
+          "cryptoFunctions": [
+            "encrypt"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "crypto/keys.py",
+            "line": 23,
+            "symbol": "encrypt(OAEP)",
+            "additionalContext": "read by _crypto_inventory"
+          }
+        ]
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "algorithm:RSASSA-PSS:2312f6e0c1e6",
+      "name": "RSASSA-PSS",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "algorithmFamily": "RSASSA-PSS",
+          "nistQuantumSecurityLevel": 0,
+          "cryptoFunctions": [
+            "sign"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "crypto/keys.py",
+            "line": 22,
+            "symbol": "sign(PSS)",
+            "additionalContext": "read by _crypto_inventory"
+          },
+          {
+            "location": "svc/keys.go",
+            "line": 27,
+            "symbol": "rsa.SignPSS",
+            "additionalContext": "read by _crypto_inventory"
+          }
+        ]
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "algorithm:SLH-DSA-SHA2-128s:9088dce883a8",
+      "name": "SLH-DSA-SHA2-128s",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "algorithmFamily": "SLH-DSA",
+          "parameterSetIdentifier": "SHA2-128s",
+          "nistQuantumSecurityLevel": 1,
+          "cryptoFunctions": [
+            "keygen"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "web/token.ts",
+            "line": 34,
+            "symbol": "generateKeyPair",
+            "additionalContext": "read by _crypto_inventory"
+          }
+        ]
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "algorithm:X25519:45238fe613d0",
+      "name": "X25519",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "algorithmFamily": "ECDH",
+          "ellipticCurve": "other/Curve25519",
+          "nistQuantumSecurityLevel": 0,
+          "cryptoFunctions": [
+            "keygen"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".well-known/jwks.json",
+            "line": 7,
+            "symbol": "keys[4]",
+            "additionalContext": "read by _crypto_inventory"
+          },
+          {
+            "location": "crypto/keys.py",
+            "line": 15,
+            "symbol": "x25519.X25519PrivateKey.generate",
+            "additionalContext": "read by _crypto_inventory"
+          },
+          {
+            "location": "svc/keys.go",
+            "line": 22,
+            "symbol": "ecdh.X25519",
+            "additionalContext": "read by _crypto_inventory"
+          }
+        ]
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "certificate:CERTIFICATE:268e3a80f585",
+      "name": "CERTIFICATE",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "certificateFormat": "X.509",
+          "certificateFileExtension": "crt"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "config/server.crt",
+            "line": 1,
+            "symbol": "CERTIFICATE",
+            "additionalContext": "read by _crypto_inventory"
+          }
+        ]
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "related-crypto-material:EC-PRIVATE-KEY:953f32240b19",
+      "name": "EC PRIVATE KEY",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "private-key",
+          "format": "PEM"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "config/tls.pem",
+            "line": 2,
+            "symbol": "EC PRIVATE KEY",
+            "additionalContext": "read by _crypto_inventory"
+          }
+        ]
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "related-crypto-material:PUBLIC-KEY:842a0d2de808",
+      "name": "PUBLIC KEY",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "public-key",
+          "format": "PEM"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "config/tls.pem",
+            "line": 5,
+            "symbol": "PUBLIC KEY",
+            "additionalContext": "read by _crypto_inventory"
+          }
+        ]
+      }
+    }
+  ],
+  "compositions": [
+    {
+      "aggregate": "unknown",
+      "assemblies": [
+        "project"
+      ]
+    }
+  ]
+}

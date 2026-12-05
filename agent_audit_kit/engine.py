@@ -29,7 +29,9 @@ _OPTIONAL_SCANNERS: list[tuple[str, str, list[str]]] = [
     ("tool_poisoning", "Tool poisoning", []),
     ("taint_analysis", "Taint analysis", []),
     ("transport_security", "Transport security", []),
+    ("pq_kex", "Post-quantum key exchange switched off in code, runtime settings or go.mod", []),
     ("a2a_protocol", "A2A protocol", []),
+    ("pq_certs", "Committed CA certificates on P-256 or smaller curves, and the certificate inventory", []),
     ("legal_compliance", "Legal compliance", []),
     ("typescript_pattern_scan", "TypeScript pattern scan", []),
     ("rust_pattern_scan", "Rust pattern scan", []),
@@ -140,6 +142,7 @@ _OPTIONAL_SCANNERS: list[tuple[str, str, list[str]]] = [
     ("mcp_header_class", "Request header chooses the class a server imports and runs (CVE-2026-142487)", []),
     ("mcp_schema_ref_fetch", "MCP client resolves the $refs in a server's tool schema with a fetching resolver (CVE-2026-144453)", []),
     ("mcp_db_login_auth", "Database-login authentication, password-free pg_hba lines, AIDB MCP endpoint (CVE-2026-141488)", []),
+    ("pq_server_config", "Server, proxy and SSH configs that leave no post-quantum key exchange", []),
     ("startup_hooks", "Python startup hooks (.pth, .start, sitecustomize), npm install scripts (litellm 1.107.0) and conftest.py environment flows", []),
     ("malicious_releases", "Known malicious releases from the offline feed (OSV MAL- records, image digests)",
      ["include_user_config"]),
@@ -150,6 +153,7 @@ _OPTIONAL_SCANNERS: list[tuple[str, str, list[str]]] = [
     ("known_vulns_launch", "Launched MCP servers, binaries and images against NVD advisories (offline feed)", []),
     ("agent_server_noauth", "OpenHands sandbox agent server without a session key (CVE-2026-112346)", []),
     ("runtime_advisories", "Runtime and bundled-codec advisories: Node.js, PHP, Python, Brotli (PHP2Shell, CVE-2026-111497)", []),
+    ("pq_runtime", "Runtimes older than the first release with post-quantum key exchange on by default", []),
 ]
 
 
