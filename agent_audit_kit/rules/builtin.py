@@ -27908,7 +27908,7 @@ _r(
 
 
 # ---------------------------------------------------------------------------
-# 2026-12-06 dispositions (#1319 to #1324). Six more Langflow rules from IBM
+# 2026-12-05 dispositions (#1319 to #1324). Six more Langflow rules from IBM
 # bulletin 7297616, one per record.
 # ---------------------------------------------------------------------------
 
@@ -27943,7 +27943,7 @@ _r(
         "the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or "
         "claude_desktop_config.json, a range that admits an affected version included. A "
         "1.13.0 pre-release reads as 1.13.0 and is reported; a 1.13.1 release candidate reads "
-        "as 1.13.1 and is not. `latest` was 1.13.5 on 2026-12-06, so a reference that states "
+        "as 1.13.1 and is not. `latest` was 1.13.5 on 2026-12-05, so a reference that states "
         "no version is not reported here (AAK-MCP-LANGFLOW-CVE-2026-12940-001 reports it). The "
         "range is IBM's, not the code's: read at the tags, 1.12.6 to 1.12.8 and 1.13.0 no "
         "longer instantiate components to build a listed tool's schema, and they are reported, "
@@ -27989,7 +27989,7 @@ _r(
         "the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or "
         "claude_desktop_config.json, a range that admits an affected version included. A "
         "1.13.0 pre-release reads as 1.13.0 and is reported; a 1.13.1 release candidate reads "
-        "as 1.13.1 and is not. `latest` was 1.13.5 on 2026-12-06, so a reference that states "
+        "as 1.13.1 and is not. `latest` was 1.13.5 on 2026-12-05, so a reference that states "
         "no version is not reported here (AAK-MCP-LANGFLOW-CVE-2026-12940-001 reports it). The "
         "range is IBM's and was not checked against the code: 1.12.9 and 1.12.10, which carry "
         "all four commits (backported in Langflow PR 16119), are reported, and so are the "
@@ -28034,7 +28034,7 @@ _r(
         "the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or "
         "claude_desktop_config.json, a range that admits an affected version included. A "
         "1.13.0 pre-release reads as 1.13.0 and is reported; a 1.13.1 release candidate reads "
-        "as 1.13.1 and is not. `latest` was 1.13.5 on 2026-12-06, so a reference that states "
+        "as 1.13.1 and is not. `latest` was 1.13.5 on 2026-12-05, so a reference that states "
         "no version is not reported here (AAK-MCP-LANGFLOW-CVE-2026-12940-001 reports it). The "
         "range is IBM's and was not checked against the code: 1.12.9 and 1.12.10, which carry "
         "0883e776 (backported in Langflow PR 16119), are reported. Every release below 1.13.0 "
@@ -28080,7 +28080,7 @@ _r(
         "claude_desktop_config.json, a range that admits an affected version included. A "
         "1.13.0 pre-release reads as 1.13.0 and is reported; a 1.13.1 release candidate reads "
         "as 1.13.1 and is not, though 1.13.1rc0 and rc1 were uploaded before 5202739f was "
-        "committed. `latest` was 1.13.5 on 2026-12-06, so a reference that states no version is "
+        "committed. `latest` was 1.13.5 on 2026-12-05, so a reference that states no version is "
         "not reported here (AAK-MCP-LANGFLOW-CVE-2026-12940-001 reports it). The range is IBM's: "
         "the releases below 1.9.0, which ship no `agentic/helpers/code_security.py`, are "
         "reported, and so are 1.12.9 and 1.12.10, which refuse these evaluators. Every release "
@@ -28118,7 +28118,7 @@ _r(
         "the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or "
         "claude_desktop_config.json, a range that admits an affected version included. A "
         "1.13.0 pre-release reads as 1.13.0 and is reported; a 1.13.1 release candidate reads "
-        "as 1.13.1 and is not. `latest` was 1.13.5 on 2026-12-06, so a reference that states "
+        "as 1.13.1 and is not. `latest` was 1.13.5 on 2026-12-05, so a reference that states "
         "no version is not reported here (AAK-MCP-LANGFLOW-CVE-2026-12940-001 reports it). The "
         "range is IBM's and was not checked against the code: 1.12.9 and 1.12.10, cut from the "
         "1.12 branch with most of the 1.13.1 fixes backported, are reported. Every release "
@@ -28165,7 +28165,7 @@ _r(
         "the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or "
         "claude_desktop_config.json, a range that admits an affected version included. A "
         "1.13.0 pre-release reads as 1.13.0 and is reported; a 1.13.1 release candidate reads "
-        "as 1.13.1 and is not. `latest` was 1.13.5 on 2026-12-06, so a reference that states "
+        "as 1.13.1 and is not. `latest` was 1.13.5 on 2026-12-05, so a reference that states "
         "no version is not reported here (AAK-MCP-LANGFLOW-CVE-2026-12940-001 reports it). The "
         "range is IBM's: the releases below 1.2.0, which have no per-user upload store "
         "(`api/v2/files.py` is absent at 1.1.4 and present at 1.2.0), are reported; 1.12.9 and "
@@ -28337,7 +28337,7 @@ _r(
         "package is a row of its own, so a lockfile that resolves several affected ones reports "
         "each on its own line. The range is the record's, from each package's first release; "
         "the code was read at the last affected and the first fixed release of each, and at "
-        "praisonai-mcp's first. `latest` was 4.8.7, 1.8.8, 0.2.6 and npm 1.8.0 on 2026-12-06, "
+        "praisonai-mcp's first. `latest` was 4.8.7, 1.8.8, 0.2.6 and npm 1.8.0 on 2026-12-05, "
         "so a reference that states no version is not reported here. `praisonai-train`, which "
         "4.8.0 requires at 0.2.0, and npm's `praisonaiagents` 1.0.0 are not named by the record "
         "and are not read. PyPI `praisonai` below 4.6.78 also fires "
@@ -28388,7 +28388,7 @@ _r(
         "pnpm-lock.yaml and yarn.lock lockfiles, a range that admits an affected version "
         "included. Versions are compared on their first three numbers, so the 2026.10.x betas "
         "are reported, and 2026.11.5-beta.1 and -beta.2, which lack the fix, read as 2026.11.5 "
-        "and are not. `latest` was 2026.12.3 and `extended-stable` 2026.10.35 on 2026-12-06, so "
+        "and are not. `latest` was 2026.12.3 and `extended-stable` 2026.10.35 on 2026-12-05, so "
         "a reference that states no version is not reported here. 2026.9.2 and 2026.9.3 also "
         "fire AAK-MCP-OPENCLAW-CVE-2026-102807-001, for another flaw. It reads the version, not "
         "an agent's tool policy or whether it runs sandboxed, where the tool is not offered. "
@@ -28439,7 +28439,7 @@ _r(
         "Tags from v1.65.1 below v2.26.1 are reported, the `-amd64` and `-arm64` builds as their "
         "release. The range is the record's: before v2.8.0 the MCP tools could not set the post "
         "type, so there the flaw is reached through the editor, the API key and approved apps "
-        "alone. `latest` was the v2.26.1 digest on 2026-12-06, so it and an untagged reference "
+        "alone. `latest` was the v2.26.1 digest on 2026-12-05, so it and an untagged reference "
         "are not reported, nor is the vendor's compose file, which runs `latest`. The `main` "
         "tags, built on 2025-04-14, and the timestamp tags, pushed from 2024-09-10 to "
         "2025-01-06, predate v1.65.1; they and `ALPHA-0.1.0`, built on 2025-07-27 inside the "

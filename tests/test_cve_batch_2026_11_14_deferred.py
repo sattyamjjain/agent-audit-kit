@@ -169,8 +169,8 @@ def test_each_release_is_reported_once_for_the_cve(tmp_path: Path, version: str)
     ("code-only", set()),                                     # praisonai-code alone: a stated limitation
 ])
 def test_praisonai_fixtures(fixture: str, where: set) -> None:
-    """The two rows of CVE-2026-61438. Since 2026-12-06 (#1317) CVE-2026-145055's rule reports
-    every one of these fixtures too, measured in tests/test_cve_batch_2026_12_06_watcher.py."""
+    """The two rows of CVE-2026-61438. Since 2026-12-05 (#1317) CVE-2026-145055's rule reports
+    every one of these fixtures too, measured in tests/test_cve_batch_2026_12_05_watcher.py."""
     found = {(f.rule_id, f.file_path, f.line_number) for f in _pins(PRAISONAI_FIXTURES / fixture)
              if f.rule_id != "AAK-MCP-PRAISONAI-CVE-2026-145055-001"}
     assert found == where

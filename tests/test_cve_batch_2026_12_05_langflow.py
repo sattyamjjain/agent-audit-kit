@@ -1,4 +1,4 @@
-"""2026-12-06 dispositions: #1319 to #1324, six Langflow records of IBM bulletin 7297616.
+"""2026-12-05 dispositions: #1319 to #1324, six Langflow records of IBM bulletin 7297616.
 
 Six new rules, one per record, PyPI `langflow` from 1.0.0 below 1.13.1, IBM's range and fix,
 beside the CRITICAL 1.13.0 row and the six rules of 2026-12-03 and 2026-12-04. An MCP tool
@@ -204,7 +204,7 @@ def test_rule_metadata(rule_id: str) -> None:
     assert rule.owasp_agentic_references == agentic
     assert rule.adversa_references == [adversa]
     assert "STA-08" in rule.aicm_references
-    assert "`latest` was 1.13.5 on 2026-12-06" in rule.limitations
+    assert "`latest` was 1.13.5 on 2026-12-05" in rule.limitations
     assert "from 1.0.0 below 1.13.1" in rule.title
     assert rule_id.startswith("AAK-MCP-") is bool(mcp)
     if not mcp:
@@ -277,7 +277,7 @@ def test_the_listing_record_is_not_folded_into_the_tool_call_rule() -> None:
     ("langflow==1.13.0", True, False),        # passed the CRITICAL row, inside these records
     ("langflow==1.13.1rc0", False, False),    # a release candidate reads as 1.13.1
     ("langflow==1.13.1", False, False),       # IBM's fix
-    ("langflow==1.13.5", False, False),       # `latest` on 2026-12-06
+    ("langflow==1.13.5", False, False),       # `latest` on 2026-12-05
     ("langflow", False, True),                # the new rows need a version
     ("langflow>=1.13,<1.14", True, False),
     ("langflow>=1.13.1", False, False),
@@ -384,13 +384,13 @@ def test_no_rule_text_names_an_undisposed_sibling() -> None:
 # The section's heading, under whatever label it carries: `(unreleased)` until a release
 # relabels it `(vX.Y.Z)`, so a release cut does not break the batch's own tests.
 _LABEL = re.compile(r"\((?:unreleased|v\d+\.\d+\.\d+)\)")
-_HEADING = re.compile(r"\n## 2026-12-06 \((?:unreleased|v\d+\.\d+\.\d+)\): #1319 to #1324")
+_HEADING = re.compile(r"\n## 2026-12-05 \((?:unreleased|v\d+\.\d+\.\d+)\): #1319 to #1324")
 
 
 def _ledger_section() -> str:
     text = LEDGER.read_text(encoding="utf-8")
     match = _HEADING.search(text)
-    assert match, "the 2026-12-06 section for #1319 to #1324 is missing"
+    assert match, "the 2026-12-05 section for #1319 to #1324 is missing"
     start = match.start()
     end = text.index("\n## ", start + 1)
     return text[start:end]
@@ -424,7 +424,7 @@ def test_every_record_is_saved_and_has_its_heading(issue: str) -> None:
 
 def test_the_title_counts_the_outcomes() -> None:
     assert _LABEL.sub("(LABEL)", _ledger_section().splitlines()[1]) == (
-        "## 2026-12-06 (LABEL): #1319 to #1324, six Langflow records of IBM's bulletin, 6 new rules")
+        "## 2026-12-05 (LABEL): #1319 to #1324, six Langflow records of IBM's bulletin, 6 new rules")
     assert len(NEW) == 6 and all(rule_id in RULES for rule_id in NEW)
     named = {rule_id for line in _ledger_section_rows() for rule_id in NEW if f"`{rule_id}`" in line}
     assert named == set(NEW)

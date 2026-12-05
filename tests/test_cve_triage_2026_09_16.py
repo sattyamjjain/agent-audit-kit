@@ -87,7 +87,7 @@ def test_no_second_pin_was_added_for_an_already_covered_package() -> None:
     for pkg in ("praisonai", "mcp-atlassian"):
         holders = [p for p in _PINS if pkg in p.names]
         keys = {(pkg, p.ecosystem) for p in holders}
-        # Since 2026-12-06 one rule may hold a row on each registry: CVE-2026-145055 names
+        # Since 2026-12-05 one rule may hold a row on each registry: CVE-2026-145055 names
         # PyPI's and npm's `praisonai`, each below its own fix. A manifest or a launcher
         # reaches one of them; a program run by name matches both, and states no version,
         # which both rows require. So the check is per registry.
@@ -115,7 +115,7 @@ def test_no_second_pin_was_added_for_an_already_covered_package() -> None:
 def test_the_praisonai_pins_are_scoped_to_their_registries() -> None:
     """Without the scoping the npm pin would fire on a PyPI manifest and the PyPI
     rows on an npm one. PyPI has two rows since 2026-11-14 (#1144): the 4.6.78 floor
-    and the presence-only CVE-2026-61438 rule from 4.6.78. Since 2026-12-06 (#1317)
+    and the presence-only CVE-2026-61438 rule from 4.6.78. Since 2026-12-05 (#1317)
     CVE-2026-145055's rule has a row on each registry, below 4.8.0 and below 1.8.0."""
     from agent_audit_kit.scanners.mcp_cve_pins_2026_07 import _PINS
 

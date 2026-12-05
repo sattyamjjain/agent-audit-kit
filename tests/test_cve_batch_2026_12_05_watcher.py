@@ -1,4 +1,4 @@
-"""2026-12-06 dispositions: #1317, #1318, #1325 and #1326, the watcher's issues of 4 and 5 Dec.
+"""2026-12-05 dispositions: #1317, #1318, #1325 and #1326, the watcher's issues of 4 and 5 Dec.
 
 Three new rules. PraisonAI's 4.8.0 hardening release (CVE-2026-145055, #1317): one rule with a row
 for each of the nine packages the record names, PyPI `praisonai` below 4.8.0, `praisonaiagents`
@@ -252,7 +252,7 @@ def test_rule_metadata(rule_id: str) -> None:
     assert rule.owasp_mcp_references == mcp
     assert rule.owasp_agentic_references == agentic
     assert "STA-08" in rule.aicm_references
-    assert "2026-12-06" in rule.limitations
+    assert "2026-12-05" in rule.limitations
     assert len(rule.adversa_references) == 1
     assert ("Not an MCP surface." in rule.limitations) is (not mcp)
     assert rule_id.startswith("AAK-MCP-") is bool(mcp)
@@ -335,7 +335,7 @@ def test_each_praisonai_package_at_both_ends(tmp_path: Path, name: str) -> None:
     ("praisonai==4.6.81", True, False, True),     # the presence-only 61438 row from 4.6.78
     ("praisonai==4.7.26", True, False, True),     # the last release before the fix
     ("praisonai==4.8.0", False, False, True),     # the fix; job_workflow.py unchanged in praisonai-code 0.2.0
-    ("praisonai==4.8.7", False, False, True),     # `latest` on 2026-12-06
+    ("praisonai==4.8.7", False, False, True),     # `latest` on 2026-12-05
     ("praisonai[ui]==4.7.26", True, False, True),
     ("praisonai", False, True, True),             # the new rows need a version
     ("praisonai~=4.8.0", False, False, True),
@@ -430,12 +430,12 @@ def test_without_the_pin_the_feed_would_report_it(tmp_path: Path) -> None:
     ("2026.10.10-beta.5", True, False),  # compared on its first three numbers
     ("2026.10.10", True, False),
     ("2026.10.33", False, False),        # the extended-stable fix
-    ("2026.10.35", False, False),        # `extended-stable` on 2026-12-06
+    ("2026.10.35", False, False),        # `extended-stable` on 2026-12-05
     ("2026.11.1", True, False),          # the second range
     ("2026.11.3", True, False),
     ("2026.11.4", False, False),         # the stable fix, 3768440300
     ("2026.11.5-beta.1", False, False),  # lacks the fix but reads as 2026.11.5: a stated limitation
-    ("2026.12.3", False, False),         # `latest` on 2026-12-06
+    ("2026.12.3", False, False),         # `latest` on 2026-12-05
     ("*", False, True),                  # the new row needs a version
     ("~2026.11.1", True, False),         # admits 2026.11.1 to 2026.11.3
     ("^2026.11.4", False, False),
@@ -502,7 +502,7 @@ def test_the_aidb_record_maps_to_no_package() -> None:
     ("v2.26.1", False),        # 12e34e52
     ("v2.26.1-amd64", False),
     ("v2.27.0", False),
-    ("latest", False),         # the v2.26.1 digest on 2026-12-06
+    ("latest", False),         # the v2.26.1 digest on 2026-12-05
     ("main", False),           # built 2025-04-14, before v1.65.1
     ("main-arm64", False),
     ("1727180744", False),     # timestamp tags, 2024-09-10 to 2025-01-06
@@ -608,13 +608,13 @@ def _already_tracked(w: Any, ledger: Path) -> set[str]:
 # The section's heading, under whatever label it carries: `(unreleased)` until a release
 # relabels it `(vX.Y.Z)`, so a release cut does not break the batch's own tests.
 _LABEL = re.compile(r"\((?:unreleased|v\d+\.\d+\.\d+)\)")
-_HEADING = re.compile(r"\n## 2026-12-06 \((?:unreleased|v\d+\.\d+\.\d+)\): #1317, #1318, #1325 and #1326")
+_HEADING = re.compile(r"\n## 2026-12-05 \((?:unreleased|v\d+\.\d+\.\d+)\): #1317, #1318, #1325 and #1326")
 
 
 def _ledger_section() -> str:
     text = LEDGER.read_text(encoding="utf-8")
     match = _HEADING.search(text)
-    assert match, "the 2026-12-06 section for #1317, #1318, #1325 and #1326 is missing"
+    assert match, "the 2026-12-05 section for #1317, #1318, #1325 and #1326 is missing"
     start = match.start()
     end = text.index("\n## ", start + 1)
     return text[start:end]
@@ -654,7 +654,7 @@ def test_every_record_is_saved_and_has_its_heading(issue: str) -> None:
 
 def test_the_title_counts_the_outcomes() -> None:
     assert _LABEL.sub("(LABEL)", _ledger_section().splitlines()[1]) == (
-        "## 2026-12-06 (LABEL): #1317, #1318, #1325 and #1326, PraisonAI, AIDB, OpenClaw and Postiz, "
+        "## 2026-12-05 (LABEL): #1317, #1318, #1325 and #1326, PraisonAI, AIDB, OpenClaw and Postiz, "
         "3 new rules")
     assert len(NEW) == 3 and all(rule_id in RULES for rule_id in NEW)
     named = {rule_id for line in _ledger_section_rows() for rule_id in NEW if f"`{rule_id}`" in line}

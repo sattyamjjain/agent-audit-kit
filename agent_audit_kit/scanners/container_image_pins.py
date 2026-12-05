@@ -1395,7 +1395,7 @@ _PINS: tuple[_ImagePin, ...] = (
     # builds the path from the setting, v2.8.0 is the first whose MCP tools pass a post's
     # provider settings, and v2.26.1 (12e34e52) checks the type against the site's post types.
     # GHCR tags releases `vX.Y.Z` with `-amd64` and `-arm64` builds, which read as their
-    # release; `latest` was the v2.26.1 digest on 2026-12-06. `main` (built 2025-04-14) and the
+    # release; `latest` was the v2.26.1 digest on 2026-12-05. `main` (built 2025-04-14) and the
     # timestamp tags (2024-09-10 to 2025-01-06) predate v1.65.1; `ALPHA-0.1.0` (2025-07-27)
     # does not, and states no version either. npm's `postiz` is the CLI client.
     _ImagePin(

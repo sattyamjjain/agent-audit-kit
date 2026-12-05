@@ -18,10 +18,10 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
-## 2026-12-06 (unreleased): #1319 to #1324, six Langflow records of IBM's bulletin, 6 new rules
+## 2026-12-05 (unreleased): #1319 to #1324, six Langflow records of IBM's bulletin, 6 new rules
 
 The watcher filed #1319 to #1321 on 4 Dec and #1322 to #1324 on 5 Dec. Each is read here on
-2026-12-06 against NVD's API record, its CVE record, IBM's bulletin 7297616 (fetched again,
+2026-12-05 against NVD's API record, its CVE record, IBM's bulletin 7297616 (fetched again,
 unchanged since 20 Nov) and Langflow's source at its release tags, its pull requests and its PyPI
 releases. NVD's records are saved unedited under tests/fixtures/nvd_cna; GitHub's advisories for
 the six are unreviewed and name no package, and OSV has none. All six are HIGH (CVSS 3.1 8.8) and
@@ -30,7 +30,7 @@ a rule of its own on PyPI `langflow` from 1.0.0 below 1.13.1, as the six records
 and 2026-12-04 did. Three were traced to a commit and three were not. Each claim is measured on a
 firing fixture and a negative one (tests/test_cve_batch_2026_12_06_langflow.py).
 
-### CVE-2026-128876 (#1319): new pin 2026-12-06
+### CVE-2026-128876 (#1319): new pin 2026-12-05
 
 **`AAK-MCP-LANGFLOW-CVE-2026-128876-001` (HIGH, CWE-284): an MCP tool listing ran a stored
 flow's custom component code before the administrator-only check.** IBM's record: to build each
@@ -55,7 +55,7 @@ requests with different weaknesses (CWE-284 here, CWE-94 there), and each record
 has its own rule, so this one does too, with the same range. Its limitation names the tool-call
 rule, which fires on every release this one does.
 
-### CVE-2026-122088 and CVE-2026-127067 (#1322, #1324): new pins 2026-12-06
+### CVE-2026-122088 and CVE-2026-127067 (#1322, #1324): new pins 2026-12-05
 
 **`AAK-LANGFLOW-CVE-2026-122088-001` (HIGH, CWE-95): an expression evaluated from a string got
 past the assistant's code scan.** Read at the tags: the scan the assistant runs over the components
@@ -79,7 +79,7 @@ folders by the bare id, so there IBM's range and the code agree. The per-user up
 (`api/v2/files.py`) is absent at 1.1.4 and present at 1.2.0; the releases below it are reported.
 IBM's record names no MCP surface, so the rule is not named for one.
 
-### CVE-2026-120069, CVE-2026-120601 and CVE-2026-127065 (#1320, #1321, #1323): new pins 2026-12-06, not traced to a commit
+### CVE-2026-120069, CVE-2026-120601 and CVE-2026-127065 (#1320, #1321, #1323): new pins 2026-12-05, not traced to a commit
 
 **`AAK-LANGFLOW-CVE-2026-120069-001` (HIGH, CWE-693): code-as-data patterns got past an AST
 denylist.** Between the v1.13.0 and v1.13.1 tags the assistant's denylist changes in four
@@ -112,7 +112,7 @@ takes IBM's range, so 1.12.9 and 1.12.10, cut from the 1.12 branch with most of 
 backported (Langflow PR 16119, with 5202739f, 0883e776 and the four denylist commits, without
 9567e202), are reported; where the code says otherwise, the limitation says so. A 1.13.0
 pre-release reads as 1.13.0 and is reported; a 1.13.1 release candidate reads as 1.13.1 and is
-not. `latest` was 1.13.5 on 2026-12-06, so the rows need a stated version, as the 1.13.1 rows
+not. `latest` was 1.13.5 on 2026-12-05, so the rows need a stated version, as the 1.13.1 rows
 before them do. The records map to `langflow` through the package map, so after `aak update`
 `AAK-KNOWN-VULN-001` reports them up to 1.13.0 and stands down on the line each pin reports,
 measured. No record names `langflow-base` or `lfx`, and the `langflowai/langflow` image is not
@@ -128,9 +128,9 @@ none of them, since the watcher skips any id the ledger names.
 | CVE-2026-127065 | 8.8 | `langflow` (PyPI) | **New pin** `AAK-LANGFLOW-CVE-2026-127065-001` (HIGH): 1.0.0 up to 1.13.0, IBM's range, not traced to a commit; fixed in 1.13.1. A stated version required. | #1323 |
 | CVE-2026-127067 | 8.8 | `langflow` (PyPI) | **New pin** `AAK-LANGFLOW-CVE-2026-127067-001` (HIGH): 1.0.0 up to 1.13.0, IBM's range; fixed in 1.13.1 (9567e202, read at the tags) and not backported, so 1.12.9 and 1.12.10 are affected by the code too. A stated version required. | #1324 |
 
-## 2026-12-06 (unreleased): #1317, #1318, #1325 and #1326, PraisonAI, AIDB, OpenClaw and Postiz, 3 new rules
+## 2026-12-05 (unreleased): #1317, #1318, #1325 and #1326, PraisonAI, AIDB, OpenClaw and Postiz, 3 new rules
 
-The watcher filed these four on 4 and 5 Dec. Each is read here on 2026-12-06 against NVD's API
+The watcher filed these four on 4 and 5 Dec. Each is read here on 2026-12-05 against NVD's API
 record (saved unedited under tests/fixtures/nvd_cna), its CVE record, the vendor's advisory and
 what ships: PraisonAI's wheels and npm tarballs, OpenClaw's source at its release tags and its npm
 tarballs, AIDB's rule of 0.6.38, and Postiz's source at its release tags and the tags of its GHCR
@@ -138,7 +138,7 @@ image. Three get new rules, and AIDB's was covered in 0.6.38 and lacked only its
 claim is measured with the scanner on a firing fixture and a negative one
 (tests/test_cve_batch_2026_12_06_watcher.py).
 
-### CVE-2026-145055 (#1317): new pin 2026-12-06
+### CVE-2026-145055 (#1317): new pin 2026-12-05
 
 **PraisonAI gets `AAK-MCP-PRAISONAI-CVE-2026-145055-001`, CRITICAL, with a row for each of the
 nine packages the record names: PyPI `praisonai` below 4.8.0, `praisonaiagents` below 1.8.0,
@@ -174,7 +174,7 @@ PyPI only; 4.8.0 also requires `praisonai-train` 0.2.0, which the record does no
 which is not read. The record maps each package by its packageURL, so after `aak update`
 `AAK-KNOWN-VULN-001` reports them too and stands down on the line each row reports, measured.
 
-### CVE-2026-145077 (#1325): new pin 2026-12-06
+### CVE-2026-145077 (#1325): new pin 2026-12-05
 
 **OpenClaw gets `AAK-OPENCLAW-CVE-2026-145077-001`: npm `openclaw` from 2026.9.2 below 2026.10.33
 and from 2026.11.1 below 2026.11.4, HIGH.** GHSA-pw3x-g8v8-fvj2 (19 Nov): the `openclaw` tool,
@@ -216,7 +216,7 @@ limitation, as EDB's advisory of 3 Dec does; the rule's fixtures still fire at 7
 pin tables and the rule registry gained in 0.6.37 and 0.6.38 is in this ledger, so no other row
 is added.
 
-### CVE-2026-141281 (#1326): new image pin 2026-12-06
+### CVE-2026-141281 (#1326): new image pin 2026-12-05
 
 **Postiz gets `AAK-MCP-POSTIZ-CVE-2026-141281-001`: the image `ghcr.io/gitroomhq/postiz-app` from
 v1.65.1 below v2.26.1, HIGH.** PSA-2026-AD91TP (Postiz's advisory on GAdvisory, 1 Dec): Postiz sent
@@ -238,7 +238,7 @@ schedule tool set none. The row takes the record's range all the same, and the l
 where the MCP reach starts.
 
 GHCR tags each release `vX.Y.Z` with `-amd64` and `-arm64` builds, which read as their release.
-`latest` was the v2.26.1 digest on 2026-12-06 and is not judged; the vendor's compose file runs
+`latest` was the v2.26.1 digest on 2026-12-05 and is not judged; the vendor's compose file runs
 it. The `main` tags (built 2025-04-14) and 110 timestamp tags (2024-09-10 to 2025-01-06) predate
 v1.65.1, so none maps to a release in the range; `ALPHA-0.1.0` (built 2025-07-27) falls inside it
 and states no version, a stated limitation. npm's `postiz` is the CLI client
