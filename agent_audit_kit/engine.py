@@ -153,6 +153,7 @@ _OPTIONAL_SCANNERS: list[tuple[str, str, list[str]]] = [
     ("known_vulns_launch", "Launched MCP servers, binaries and images against NVD advisories (offline feed)", []),
     ("agent_server_noauth", "OpenHands sandbox agent server without a session key (CVE-2026-112346)", []),
     ("runtime_advisories", "Runtime and bundled-codec advisories: Node.js, PHP, Python, Brotli (PHP2Shell, CVE-2026-111497)", []),
+    ("pq_runtime", "Runtimes older than the first release with post-quantum key exchange on by default", []),
 ]
 
 

@@ -21777,6 +21777,85 @@ _r(
     ),
 )
 
+# ---------------------------------------------------------------------------
+# 2026-12-05: post-quantum readiness. A runtime older than the first release
+# that puts hybrid ML-KEM key exchange first, judged against
+# data/pq_tls_defaults.json (pq_runtime.py). INFO: the evidence is indirect.
+# ---------------------------------------------------------------------------
+
+_r(
+    "AAK-PQC-RUNTIME-001",
+    "Declared runtime is older than the first release that prefers post-quantum key exchange by default",
+    "A Dockerfile `FROM`, a Node.js version file (`.nvmrc`, `.node-version`, "
+    "`.tool-versions`), `engines.node`, a Cargo.lock, or a Python lockfile or exact pin "
+    "declares a runtime, base image or library older than the first release that puts a "
+    "hybrid post-quantum key exchange (X25519MLKEM768 for TLS, mlkem768x25519-sha256 for "
+    "SSH) first in its default list. Those releases come from AAK's bundled "
+    "`data/pq_tls_defaults.json`, each row with the release notes, changelog or package "
+    "archive it was read from: Node.js 22.20.0, 24.5.0 and every release from 25.0.0, "
+    "whose official builds bundle OpenSSL 3.5 (no 20.x or 23.x release does); Go 1.24, "
+    "for `golang` images (Go 1.23 offers only the pre-standard X25519Kyber768Draft00 "
+    "draft); Debian 13 and Ubuntu 25.10, the first on OpenSSL 3.5, for `debian` and "
+    "`ubuntu` base images and for `python` images on an older Debian suffix "
+    "(`-bookworm`, `-bullseye`, `-buster`), whose CPython links the system OpenSSL; Java "
+    "27 and the JEP 527 backport in 25.0.5 (no other line has one out), for "
+    "`eclipse-temurin` and `openjdk` images; rustls 0.23.27 (0.23.22 to 0.23.26 offer the "
+    "hybrid last); and paramiko 5.1.0, which offers it only beside a cryptography from "
+    "48.0.0. A floating tag is judged by what it floats over: `node:22` is not reported, "
+    "`node:20` is. Such a runtime likely offers only classical key exchange, so traffic "
+    "recorded today stays readable to a future quantum computer, and NIST IR 8547 "
+    "deprecates quantum-vulnerable key establishment after 2030 and disallows it after "
+    "2035. INFO, because the evidence is indirect: a file names the runtime, not the TLS "
+    "library a build links or the group a connection negotiates, which takes the peer too.",
+    Severity.INFO,
+    Category.SUPPLY_CHAIN,
+    "Move to a release that prefers the hybrid by default: Node.js 22.20.0, 24.5.0 or any "
+    "release from 25.0.0; Go 1.24 or later; a Debian 13 (`-trixie`) or Ubuntu 25.10 or "
+    "later base; Java 25.0.5 or 27; rustls 0.23.27 or later on the "
+    "aws-lc-rs provider; paramiko 5.1.0 or later with cryptography 48.0.0 or later. Keep "
+    "the runtime's default group list, which puts X25519MLKEM768 first. Where a policy "
+    "must name groups, list X25519MLKEM768 first, use SecP384r1MLKEM1024 where CNSA 2.0 "
+    "applies, and keep P-384 as the classical fallback. A file cannot show what a build "
+    "negotiates, so check one against a server that offers the hybrid "
+    "(`openssl s_client -groups X25519MLKEM768`).",
+    sarif_name="RuntimeBelowPostQuantumDefault",
+    owasp_agentic_references=["ASI07"],
+    aicm_references=["CEK-08"],
+    limitations=(
+        "Reads what a project declares, never the TLS library a build links or the group a "
+        "connection negotiates. Reads no MCP server's launcher path (a `command` under nvm, "
+        "asdf, mise, Volta, fnm, n, pyenv or Homebrew's Cellar), though AAK-RUNTIME-ADV-001 "
+        "does. Node.js is judged as its official builds ship, with their bundled OpenSSL: a "
+        "Node.js from a distribution package links the system OpenSSL instead (Debian builds "
+        "it with `--shared-openssl`, so Debian 13's Node.js 20 prefers the hybrid), and a "
+        "`RUN apt-get install nodejs` is not read; `engines.node` is judged at the lowest "
+        "release its range admits, which says what the package supports, not what runs. Go "
+        "is read from `golang` image tags only: the go.mod `go` line, which sets a main "
+        "module's `tlsmlkem` default, is AAK-PQC-KEX-002's, and the `toolchain` line, which "
+        "Go requires to be at least the `go` line and which only names a minimum, is not "
+        "read. A `python` image is judged only by a Debian suffix older than trixie, never "
+        "from `.python-version`, requirements or a python.org release: a suffix-less tag of "
+        "an older patch (`python:3.12.4`) or of a line Docker Hub no longer builds "
+        "(`python:3.8`) may still be on Debian 12 and is not judged, nor are Alpine and "
+        "Windows tags, nor other official images on a Debian suffix (`ruby`, `php`). A "
+        "`debian` or `ubuntu` tag is judged by release number or codename, and `latest`; "
+        "`stable`, `oldstable` and `rolling` are not, nor are other distributions (Alpine, "
+        "UBI, Amazon Linux), nor what in the image links the system OpenSSL. Java is read "
+        "from `eclipse-temurin` and `openjdk` tags only (not `amazoncorretto`, `sapmachine` "
+        "or `ibm-semeru-runtimes`). Cargo.lock "
+        "records neither features nor the provider, so rustls from 0.23.27 built without "
+        "`prefer-post-quantum` (before 0.23.48) or on the ring provider, which has no hybrid "
+        "group, is not reported. paramiko is judged from lockfiles (uv.lock, poetry.lock, "
+        "Pipfile.lock) and exact pins (requirements*.txt, pyproject.toml, Pipfile): a range "
+        "is not, a paramiko from 5.1.0 is reported beside an older cryptography only when "
+        "the same file names one, and a cryptography built against an OpenSSL older than "
+        "3.5 is not seen. CI runtime settings (`actions/setup-node`), compose and Kubernetes "
+        "`image:` fields are not read. A Dockerfile, version file or package.json over 1 MB, "
+        "a manifest over 2 MB or a lockfile over 32 MiB is not read, and a `FROM` reference "
+        "that runs past 1,024 characters with its `ARG`s filled in is not judged."
+    ),
+)
+
 
 # ---------------------------------------------------------------------------
 # 2026-10-28: a run step that prints secrets through an encoder (the Gheist

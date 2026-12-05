@@ -71,6 +71,7 @@ from agent_audit_kit.scanners import (
     oauth_surface,
     policy_failopen,
     pq_server_config,
+    pq_runtime,
     runtime_advisories,
     secret_exposure,
     shared_resource_authz,
@@ -1293,6 +1294,26 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
         "src/t.rs": "use rustls::crypto::aws_lc_rs::kx_group;\n" + "".join(
         f"#[test]\nfn t{i}() {{ let _ = P {{ kx_groups: vec![kx_group::X25519], ..d() }}; }}\n" for i in range(k))},
         400, False),
+    # pq_runtime, before it was released: rows that keep each reader to one pass over its
+    # file, all quiet (every release named is at or past its first post-quantum default).
+    # Many stages, many `.tool-versions` values, many rustls blocks, paramiko beside many
+    # cryptography releases (judged once per file, not once per paramiko), many pins, and
+    # an `engines` range of many alternatives.
+    "pq-runtime-from-stages": (pq_runtime.scan, lambda k: {"Dockerfile": "".join(
+        f"FROM node:26 AS s{i}\n" for i in range(k))}, 2_000, False),
+    "pq-runtime-tool-versions-values": (pq_runtime.scan, lambda k: {".tool-versions": "nodejs " + " ".join(
+        f"26.{i}.0" for i in range(k)) + "\n"}, 3_000, False),
+    "pq-runtime-cargo-rustls": (pq_runtime.scan, lambda k: {"Cargo.lock": "".join(
+        f'[[package]]\nname = "rustls"\nversion = "0.23.{30 + i}"\n'
+        'source = "registry+https://github.com/rust-lang/crates.io-index"\n' for i in range(k))}, 800, False),
+    "pq-runtime-uv-paramiko-cryptography": (pq_runtime.scan, lambda k: {"uv.lock": "".join(
+        f'[[package]]\nname = "paramiko"\nversion = "5.1.{i}"\n'
+        f'[[package]]\nname = "cryptography"\nversion = "47.{i}.0"\n' for i in range(k))
+        + '[[package]]\nname = "cryptography"\nversion = "48.0.0"\n'}, 800, False),
+    "pq-runtime-requirements-pins": (pq_runtime.scan, lambda k: {"requirements.txt": "".join(
+        f"paramiko==5.1.{i}\ncryptography==48.0.{i}\n" for i in range(k))}, 1_500, False),
+    "pq-runtime-engines-alternatives": (pq_runtime.scan, lambda k: {"package.json": _js(
+        {"name": "x", "engines": {"node": " || ".join(f">=26.{i}.0" for i in range(k))}})}, 1_000, False),
 }
 
 

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "files": {
+      "command": "/Users/dev/.nvm/versions/node/v20.11.1/bin/node",
+      "args": ["server.js"]
+    }
+  }
+}
