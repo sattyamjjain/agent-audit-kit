@@ -3158,6 +3158,58 @@ _r(
     sarif_name="LlmAnalysisIncomplete",
 )
 
+_r(
+    "AAK-PQC-PROBE-001",
+    "Remote MCP or A2A endpoint chose a classical key exchange when offered X25519MLKEM768",
+    "Runs only under `aak scan --probe-tls`. For each https URL in a remote MCP server's `url`, "
+    "`serverUrl` or `httpUrl` field in the project's MCP configs, and each https `url` of an A2A "
+    "Agent Card (top level, `additionalInterfaces`, `supportedInterfaces`), AAK opens one TCP "
+    "connection and sends one TLS 1.3 ClientHello with key shares for X25519MLKEM768, the "
+    "ML-KEM-768 and X25519 hybrid of RFC 10024, and for x25519, with secp256r1 and secp384r1 "
+    "listed without a share. It reads which group the server's ServerHello or "
+    "HelloRetryRequest selects and closes the connection before the handshake completes. It "
+    "reports an endpoint that chose a classical group although the hybrid was offered: a "
+    "session keyed by a classical exchange alone can be recorded now and decrypted if a "
+    "cryptographically relevant quantum computer is built, which the ML-KEM half of the hybrid "
+    "is there to prevent. The evidence names the host and port, the group chosen, the groups "
+    "offered and the UTC time of the probe. Only the host name (as SNI) goes out: no path, "
+    "query, header, credential or other project data.",
+    Severity.INFO,
+    Category.TRANSPORT_SECURITY,
+    "For an endpoint you run, enable X25519MLKEM768 on the TLS terminator that answered and "
+    "keep it first: OpenSSL 3.5 and later, BoringSSL and Go 1.24 and later include it in their "
+    "default group lists, so a hand-set list (nginx `ssl_ecdh_curve`, OpenSSL `Groups`, Go "
+    "`CurvePreferences`) that leaves it out is the usual cause. Where a hybrid cannot be "
+    "offered yet, prefer P-384 (secp384r1), or SecP384r1MLKEM1024 where CNSA 2.0 applies. For an "
+    "endpoint someone else runs, ask its operator. Then re-run `aak scan --probe-tls --severity "
+    "info`. The hybrid protects a connection only when the client's TLS runtime offers it too, "
+    "so check the agent's runtime as well.",
+    sarif_name="TlsProbeClassicalKeyExchange",
+    owasp_agentic_references=["ASI07"],
+    aicm_references=["CEK-08"],
+    limitations=(
+        "Never runs from `.agent-audit-kit.yml`, which can come with the repository being "
+        "scanned; only the `--probe-tls` option turns it on. Reads only the fields named above, "
+        "in the MCP config files AAK scans and in Agent Cards named `agent-card.json`, "
+        "`.well-known/agent.json` or `*agent-card*.json`: a URL in code, in an environment "
+        "variable or in any other file is not probed, nor is one whose host or port is a "
+        "template (`${HOST}`), a loopback or IPv6 literal host, or an `http`, `ws` or `wss` URL. "
+        "Probes at most 10 distinct host and port pairs per run, in host order, one at a time, "
+        "and names the rest on stderr as not probed; each probe gets 5 seconds in all for the "
+        "name lookup, the connection and the reply. Connects directly to the URL's port (443 "
+        "when it names none) and does not use `HTTPS_PROXY` or any other proxy setting, so on a "
+        "network that allows only proxied connections every endpoint is not probed. An endpoint "
+        "that refuses this ClientHello with an alert (one that does not speak TLS 1.3, such as a "
+        "TLS 1.2-only server, or shares none of the four groups), does not answer in time, or "
+        "answers with something that is not TLS gets one stderr line and no finding. The answer "
+        "comes from whatever terminates TLS for that host on this machine's network path at that "
+        "moment, a CDN or load balancer included: another client, region or time can reach a "
+        "differently configured terminator. It shows what the endpoint chose when offered the "
+        "hybrid, not what the agent's own TLS runtime negotiates: a runtime that offers no hybrid "
+        "gets a classical exchange even from an endpoint that reports nothing here."
+    ),
+)
+
 # ---------------------------------------------------------------------------
 # Taint Analysis (8 rules)
 # ---------------------------------------------------------------------------

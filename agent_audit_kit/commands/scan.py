@@ -121,6 +121,18 @@ __all__ = ["scan_cmd"]
 @click.option("--owasp-report", is_flag=True, default=False, help="Show OWASP coverage matrix.")
 @click.option("--compliance", default=None, help="Compliance framework: eu-ai-act, soc2, iso27001, iso42001, hipaa, nist-ai-rmf, nsa-mcp-csi-2026 (NSA AISC MCP Security CSI, U/OO/6030316-26), aicm (CSA AI Controls Matrix, CSV output), mcp-2026-roadmap (MCP 2026 Roadmap conformance).")
 @click.option("--verify-secrets", is_flag=True, default=False, help="Actively verify whether detected Anthropic, OpenAI, GitHub and GitLab keys are live (makes network calls; AWS and GCP keys are reported but not checked).")
+@click.option(
+    "--probe-tls",
+    "probe_tls",
+    is_flag=True,
+    default=False,
+    help=(
+        "Send one TLS 1.3 ClientHello offering X25519MLKEM768 and X25519 to each https MCP server and "
+        "Agent Card URL the project names (up to 10 endpoints, 5 s each, connecting directly), and report "
+        "one that chose a classical group (AAK-PQC-PROBE-001, INFO). Makes network connections; only the "
+        "host name goes out. Command line only: .agent-audit-kit.yml cannot turn it on."
+    ),
+)
 @click.option("--diff", "diff_base", default=None, help="Only report findings in files changed since BASE_REF (e.g., HEAD~1, main), untracked files included. If git cannot answer (not a repository, unknown ref), every finding is reported and a warning says so.")
 @click.option("--llm-scan", is_flag=True, default=False, help="Ask the model chosen with --llm whether each tool's metadata (MCP config tools, *tools*.json, Python and TypeScript tool registrations, SKILL.md) tries to manipulate the agent (opt-in; sends that text to the provider).")
 @click.option(
@@ -213,6 +225,7 @@ def scan_cmd(
     owasp_report: bool,
     compliance: str | None,
     verify_secrets: bool,
+    probe_tls: bool,
     diff_base: str | None,
     llm_scan: bool,
     sessions: str | None,
@@ -261,6 +274,7 @@ def scan_cmd(
             owasp_report=owasp_report,
             compliance=compliance,
             verify_secrets=verify_secrets,
+            probe_tls=probe_tls,
             diff_base=diff_base,
             llm_scan=llm_scan,
             sessions=sessions,
@@ -310,6 +324,7 @@ def _run_scan(
     fingerprint_strategy: str = "auto",
     max_feed_age: int | None = None,
     fail_on_stale_feed: bool = False,
+    probe_tls: bool = False,
 ) -> None:
     """Core scan logic, separated for clean exit-code handling."""
     from agent_audit_kit.output import console, json_report, sarif
@@ -407,6 +422,22 @@ def _run_scan(
         from agent_audit_kit.verification import verify_findings
 
         result = verify_findings(result, project_root)
+
+    # TLS key-exchange probe (opt-in, network; agent_audit_kit/pq_probe.py says
+    # what goes out). Placed and filtered like --verify-secrets and --llm-scan:
+    # after --diff, and appended after the --rules, --exclude-rules and
+    # ignore_paths filters, so only the formatters' severity floor applies. It
+    # has no config-file key, unlike --verify-secrets: .agent-audit-kit.yml can
+    # come with the repository being scanned, and the probe connects to hosts
+    # and ports that repository names.
+    if probe_tls:
+        from agent_audit_kit.pq_probe import probe_project
+
+        probe_report = probe_project(project_root)
+        info_hidden = min_severity != "info" and not (owasp_report or compliance)
+        for line in probe_report.stderr_lines(verbose=verbose, info_hidden=info_hidden):
+            click.echo(line, err=True)
+        result.findings.extend(probe_report.findings)
 
     # LLM semantic analysis (opt-in, provider chosen by --llm). Through 0.6.22 a
     # missing key, a refused request or a dead endpoint all printed nothing

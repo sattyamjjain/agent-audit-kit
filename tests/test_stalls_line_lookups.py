@@ -82,6 +82,7 @@ from agent_audit_kit.scanners import (
     transport_security,
     trust_boundary,
 )
+from agent_audit_kit import pq_probe
 
 _PY_HEAD = "import subprocess, requests\nfrom mcp.server.fastmcp import FastMCP\nmcp = FastMCP('x')\n"
 _LANGCHAIN_HEAD = "from langchain.prompts import load_prompt\n"
@@ -1123,6 +1124,20 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
         "async def h(req):\n    chosen = {" + ", ".join(f"'d{i}': req.headers['x']" for i in range(k)) + "}\n"
         + "".join(f"    chosen['k{i}'] = req.headers['x']\n    log(chosen, chosen['k{i}'])\n" for i in range(k))
         + "    return importlib.import_module(chosen['k0']).__name__\n"}, 400, False),
+    # `aak scan --probe-tls`'s target reader, before it was released: the URLs of many servers
+    # are placed in one pass over the file (a search per URL took 3 to 4 s at the larger size),
+    # and a long host is read once and refused.
+    "probe-targets-many-hosts": (pq_probe.collect_targets, lambda k: {".mcp.json": json.dumps(
+        {"mcpServers": {str(i): {"url": f"https://h{i}.test/"} for i in range(k)}}, separators=(",", ":"))},
+        2_000, False),
+    "probe-targets-one-host": (pq_probe.collect_targets, lambda k: {".mcp.json": json.dumps(
+        {"mcpServers": {str(i): {"url": f"https://h.test/{i}"} for i in range(k)}}, separators=(",", ":"))},
+        2_000, False),
+    "probe-targets-long-host": (pq_probe.collect_targets, lambda k: {".mcp.json": json.dumps(
+        {"mcpServers": {"s": {"url": "https://" + "a." * k + "example/"}}})}, 20_000, False),
+    "probe-targets-card-interfaces": (pq_probe.collect_targets, lambda k: {"agent-card.json": json.dumps(
+        {"url": "https://a.test/", "additionalInterfaces": [{"url": f"https://i{i}.test/"} for i in range(k)]},
+        separators=(",", ":"))}, 2_000, False),
 }
 
 
