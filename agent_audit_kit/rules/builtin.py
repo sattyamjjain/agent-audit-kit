@@ -483,8 +483,17 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-LANGFLOW-CVE-2026-115550-001": ["AIS-07", "STA-08"],
     "AAK-LANGFLOW-CVE-2026-115555-001": ["AIS-07", "STA-08"],
     "AAK-MCP-LANGFLOW-CVE-2026-128867-001": ["AIS-07", "IAM-01", "STA-08"],
+    "AAK-MCP-LANGFLOW-CVE-2026-128876-001": ["AIS-07", "IAM-01", "STA-08"],
+    "AAK-LANGFLOW-CVE-2026-120069-001": ["AIS-07", "STA-08"],
+    "AAK-LANGFLOW-CVE-2026-120601-001": ["AIS-07", "IAM-01", "STA-08"],
+    "AAK-LANGFLOW-CVE-2026-122088-001": ["AIS-07", "STA-08"],
+    "AAK-LANGFLOW-CVE-2026-127065-001": ["AIS-07", "STA-08"],
+    "AAK-LANGFLOW-CVE-2026-127067-001": ["IAM-01", "STA-08"],
     "AAK-MCP-CKAN-CVE-2026-76812-001": ["IVS-04", "DSP-17", "STA-08"],
     "AAK-MCP-PDFREADER-CVE-2026-75519-001": ["IVS-04", "STA-08"],
+    "AAK-MCP-PRAISONAI-CVE-2026-145055-001": ["IAM-01", "IVS-04", "STA-08"],
+    "AAK-OPENCLAW-CVE-2026-145077-001": ["IAM-01", "STA-08"],
+    "AAK-MCP-POSTIZ-CVE-2026-141281-001": ["AIS-07", "IAM-01", "STA-08"],
     "AAK-MCP-GITLAB-CVE-2026-135221-001": ["IVS-04", "STA-08"],
     "AAK-AUTOGPT-CVE-2026-130178-001": ["AIS-07", "IVS-04", "STA-08"],
     "AAK-MCP-FLOWINTEL-CVE-2026-133853-001": ["IAM-01", "CEK-08", "STA-08"],
@@ -27898,6 +27907,282 @@ _r(
 )
 
 
+# ---------------------------------------------------------------------------
+# 2026-12-05 dispositions (#1319 to #1324). Six more Langflow rules from IBM
+# bulletin 7297616, one per record.
+# ---------------------------------------------------------------------------
+
+_r(
+    "AAK-MCP-LANGFLOW-CVE-2026-128876-001",
+    "Langflow from 1.0.0 below 1.13.1: an MCP tool listing runs a stored flow's custom component code before the administrator-only check",
+    "Langflow (`langflow` on PyPI, IBM's Langflow OSS) advertises saved flows as MCP tools and "
+    "can restrict custom component code to administrators. IBM's record says the tool-listing "
+    "interface instantiated a flow's stored components to build its tool schema before it "
+    "checked administrator rights, so a signed-in user without them who stored a flow with "
+    "custom code and asked for the tool list ran that code in the server process, with its "
+    "configured secrets, stored data and reach into internal services (CVE-2026-128876, CVSS "
+    "3.1 8.8, CWE-284, IBM bulletin 7297616: 1.0.0 through 1.13.0, fixed in 1.13.1). Read at "
+    "the release tags: `handle_list_tools` builds each tool's input schema with "
+    "`json_schema_from_flow`, which builds the flow's graph; at v1.12.5 that instantiates every "
+    "component, which evaluates the stored code; v1.12.6 and v1.13.0 build it without "
+    "instantiating components (9652930d, Langflow PR 15660, which names `tools/list`); v1.13.1 "
+    "adds only a test of the listing (Langflow PR 16047). The same commit fixed the tool call "
+    "that the bulletin's tool-call record describes.",
+    Severity.HIGH,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `langflow` to 1.13.1 or later (1.13.5 was the newest) and pin it. Until then "
+    "give MCP access only to accounts you would let run custom component code.",
+    sarif_name="LangflowMcpToolListBuildsBeforeAdminCheck",
+    cve_references=["CVE-2026-128876"],
+    owasp_mcp_references=["MCP05:2025", "MCP02:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI03", "ASI04", "ASI05"],
+    adversa_references=["ADV-INJECT-05"],
+    limitations=(
+        "Reports PyPI `langflow` from 1.0.0 below 1.13.1 where a version is stated: a "
+        "requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry at "
+        "the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or "
+        "claude_desktop_config.json, a range that admits an affected version included. A "
+        "1.13.0 pre-release reads as 1.13.0 and is reported; a 1.13.1 release candidate reads "
+        "as 1.13.1 and is not. `latest` was 1.13.5 on 2026-12-05, so a reference that states "
+        "no version is not reported here (AAK-MCP-LANGFLOW-CVE-2026-12940-001 reports it). The "
+        "range is IBM's, not the code's: read at the tags, 1.12.6 to 1.12.8 and 1.13.0 no "
+        "longer instantiate components to build a listed tool's schema, and they are reported, "
+        "as are 1.12.9 and 1.12.10 and the releases below 1.1.2, from before Langflow served "
+        "MCP (its MCP server is absent at v1.1.1 and present at 1.1.2). Every release below "
+        "1.13.0 also fires AAK-MCP-LANGFLOW-CVE-2026-12940-001, and every release in this range "
+        "fires AAK-MCP-LANGFLOW-CVE-2026-128867-001, the tool-call record the same commit "
+        "fixed. After `aak update` the record reaches AAK-KNOWN-VULN-001 through the package "
+        "map, which stands down on the line this rule reports. `langflow-base`, `lfx` and the "
+        "`langflowai/langflow` image are not read. It reads the version, not whether MCP is on "
+        "for any project or custom code is limited to administrators. A file over 2 MB, or a "
+        "lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in "
+        "package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still "
+        "judged, and reported without a line; a lockfile entry keeps its line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-LANGFLOW-CVE-2026-120069-001",
+    "Langflow from 1.0.0 below 1.13.1: code written as data gets past the AST denylist, so a signed-in user runs code on the server",
+    "Langflow (`langflow` on PyPI, IBM's Langflow OSS) checks code against an AST denylist "
+    "before it runs that code in the server's own process, the components its assistant "
+    "generates included. IBM's record says code-as-data patterns got past the denylist, so a "
+    "remote signed-in user ran code on the server (CVE-2026-120069, CVSS 3.1 8.8, CWE-693, IBM "
+    "bulletin 7297616: 1.0.0 through 1.13.0, fixed in 1.13.1). IBM says no more, and the fix "
+    "was not traced to one commit: between the v1.13.0 and v1.13.1 tags the assistant's "
+    "denylist (`agentic/helpers/code_security.py`) changes in four commits (2d058f46, "
+    "4ecbc5e0, 3680c551, 5202739f), the bulletin has three other records about AST checks (a "
+    "sandbox escape, an expression evaluation, and decorator and metaclass contexts), and "
+    "which commit answers this record was not established.",
+    Severity.HIGH,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `langflow` to 1.13.1 or later (1.13.5 was the newest) and pin it. Until then "
+    "give accounts only to people you would let run code on the server.",
+    sarif_name="LangflowAstDenylistCodeAsDataBypass",
+    cve_references=["CVE-2026-120069"],
+    owasp_agentic_references=["ASI04", "ASI05"],
+    adversa_references=["ADV-INJECT-05"],
+    limitations=(
+        "Reports PyPI `langflow` from 1.0.0 below 1.13.1 where a version is stated: a "
+        "requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry at "
+        "the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or "
+        "claude_desktop_config.json, a range that admits an affected version included. A "
+        "1.13.0 pre-release reads as 1.13.0 and is reported; a 1.13.1 release candidate reads "
+        "as 1.13.1 and is not. `latest` was 1.13.5 on 2026-12-05, so a reference that states "
+        "no version is not reported here (AAK-MCP-LANGFLOW-CVE-2026-12940-001 reports it). The "
+        "range is IBM's and was not checked against the code: 1.12.9 and 1.12.10, which carry "
+        "all four commits (backported in Langflow PR 16119), are reported, and so are the "
+        "releases below 1.9.0, which ship no `agentic/helpers/code_security.py`. Every release "
+        "below 1.13.0 also fires AAK-MCP-LANGFLOW-CVE-2026-12940-001. After `aak update` the "
+        "record reaches AAK-KNOWN-VULN-001 through the package map, which stands down on the "
+        "line this rule reports. `langflow-base`, `lfx` and the `langflowai/langflow` image are "
+        "not read. It reads the version, not whether any user can write or generate code. Not "
+        "an MCP surface. A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration "
+        "nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an "
+        "MCP server more than 62) is still judged, and reported without a line; a lockfile "
+        "entry keeps its line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-LANGFLOW-CVE-2026-120601-001",
+    "Langflow from 1.0.0 below 1.13.1: improperly validated input lets a signed-in user run operating-system commands with elevated privileges",
+    "Langflow (`langflow` on PyPI, IBM's Langflow OSS) builds and runs AI agent flows on a "
+    "server. IBM's record says improper validation of input a signed-in user supplies let "
+    "them run arbitrary commands on the system with elevated privileges (CVE-2026-120601, "
+    "CVSS 3.1 8.8, CWE-78, IBM bulletin 7297616: 1.0.0 through 1.13.0, fixed in 1.13.1); "
+    "another record of the bulletin (CVSS 6.3) says the same with normal user privileges. IBM "
+    "says no more, and the fix was not traced: between the v1.13.0 and v1.13.1 tags, 0883e776 "
+    "(Langflow PR 15946) re-checks an MCP stdio server's arguments for shell syntax after HTTP "
+    "headers are added, when a shell wrapper or a Windows batch launcher will read them. It is "
+    "the change in that range closest to this record, but whether it answers this record, the "
+    "normal-privilege one or neither was not established.",
+    Severity.HIGH,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `langflow` to 1.13.1 or later (1.13.5 was the newest) and pin it. Until then "
+    "give accounts only to people you would trust with the server's operating-system account, "
+    "and run Langflow under an account with no more rights than it needs.",
+    sarif_name="LangflowElevatedCommandExecution",
+    cve_references=["CVE-2026-120601"],
+    owasp_agentic_references=["ASI03", "ASI04", "ASI05"],
+    adversa_references=["ADV-VALID-01"],
+    limitations=(
+        "Reports PyPI `langflow` from 1.0.0 below 1.13.1 where a version is stated: a "
+        "requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry at "
+        "the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or "
+        "claude_desktop_config.json, a range that admits an affected version included. A "
+        "1.13.0 pre-release reads as 1.13.0 and is reported; a 1.13.1 release candidate reads "
+        "as 1.13.1 and is not. `latest` was 1.13.5 on 2026-12-05, so a reference that states "
+        "no version is not reported here (AAK-MCP-LANGFLOW-CVE-2026-12940-001 reports it). The "
+        "range is IBM's and was not checked against the code: 1.12.9 and 1.12.10, which carry "
+        "0883e776 (backported in Langflow PR 16119), are reported. Every release below 1.13.0 "
+        "also fires AAK-MCP-LANGFLOW-CVE-2026-12940-001. After `aak update` the record reaches "
+        "AAK-KNOWN-VULN-001 through the package map, which stands down on the line this rule "
+        "reports. `langflow-base`, `lfx` and the `langflowai/langflow` image are not read. It "
+        "reads the version, not what accounts exist or what rights the server's process has. "
+        "IBM's record names no MCP surface, so the rule carries no MCP Top 10 id, although the "
+        "change it may answer is in the MCP stdio launcher. A file over 2 MB, or a lockfile over "
+        "32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a "
+        "TOML manifest or an MCP config (an MCP server more than 62) is still judged, and "
+        "reported without a line; a lockfile entry keeps its line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-LANGFLOW-CVE-2026-122088-001",
+    "Langflow from 1.0.0 below 1.13.1: an expression evaluated from a string gets past the assistant's code check, so a signed-in user runs code on the server",
+    "Langflow (`langflow` on PyPI, IBM's Langflow OSS) checks the components its assistant "
+    "generates with an AST scan before it builds or registers them in the server's own "
+    "process. IBM's record says improper neutralization of special elements used in an "
+    "expression evaluation let a remote signed-in user run code on the server "
+    "(CVE-2026-122088, CVSS 3.1 8.8, CWE-95, IBM bulletin 7297616: 1.0.0 through 1.13.0, fixed "
+    "in 1.13.1). Read at the release tags: the scan (`agentic/helpers/code_security.py`, absent "
+    "at v1.8.4 and present from v1.9.0) let a component call pandas' `DataFrame.eval` and "
+    "`DataFrame.query` and `pandas.eval`, which evaluate an expression held in a string the "
+    "AST scan cannot see, at v1.12.8 and v1.13.0; v1.13.1 (5202739f, Langflow PR 16055, "
+    "'block assistant expression evaluation bypasses') and v1.12.9, which backports it, "
+    "refuse them. IBM does not name the commit; it was matched by the record's wording.",
+    Severity.HIGH,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `langflow` to 1.13.1 or later (1.13.5 was the newest) and pin it. Until then "
+    "give accounts only to people you would let run code on the server.",
+    sarif_name="LangflowAssistantExpressionEvaluation",
+    cve_references=["CVE-2026-122088"],
+    owasp_agentic_references=["ASI04", "ASI05"],
+    adversa_references=["ADV-INJECT-05"],
+    limitations=(
+        "Reports PyPI `langflow` from 1.0.0 below 1.13.1 where a version is stated: a "
+        "requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry at "
+        "the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or "
+        "claude_desktop_config.json, a range that admits an affected version included. A "
+        "1.13.0 pre-release reads as 1.13.0 and is reported; a 1.13.1 release candidate reads "
+        "as 1.13.1 and is not, though 1.13.1rc0 and rc1 were uploaded before 5202739f was "
+        "committed. `latest` was 1.13.5 on 2026-12-05, so a reference that states no version is "
+        "not reported here (AAK-MCP-LANGFLOW-CVE-2026-12940-001 reports it). The range is IBM's: "
+        "the releases below 1.9.0, which ship no `agentic/helpers/code_security.py`, are "
+        "reported, and so are 1.12.9 and 1.12.10, which refuse these evaluators. Every release "
+        "below 1.13.0 also fires AAK-MCP-LANGFLOW-CVE-2026-12940-001. After `aak update` the "
+        "record reaches AAK-KNOWN-VULN-001 through the package map, which stands down on the "
+        "line this rule reports. `langflow-base`, `lfx` and the `langflowai/langflow` image are "
+        "not read. It reads the version, not whether anyone uses the assistant. Not an MCP "
+        "surface. A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested "
+        "more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP "
+        "server more than 62) is still judged, and reported without a line; a lockfile entry "
+        "keeps its line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-LANGFLOW-CVE-2026-127065-001",
+    "Langflow from 1.0.0 below 1.13.1: improperly neutralized code lets a signed-in user run code on the server",
+    "Langflow (`langflow` on PyPI, IBM's Langflow OSS) builds and runs AI agent flows on a "
+    "server. IBM's record says improper neutralization of special elements used in code let "
+    "a remote signed-in user run code on the server (CVE-2026-127065, CVSS 3.1 8.8, CWE-94, "
+    "IBM bulletin 7297616: 1.0.0 through 1.13.0, fixed in 1.13.1). IBM says no more: the record names no component, and the fix "
+    "was not traced to one of the 34 commits between the v1.13.0 and v1.13.1 tags.",
+    Severity.HIGH,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `langflow` to 1.13.1 or later (1.13.5 was the newest) and pin it. Until then "
+    "give accounts only to people you would let run code on the server.",
+    sarif_name="LangflowCodeNeutralization",
+    cve_references=["CVE-2026-127065"],
+    owasp_agentic_references=["ASI04", "ASI05"],
+    adversa_references=["ADV-INJECT-05"],
+    limitations=(
+        "Reports PyPI `langflow` from 1.0.0 below 1.13.1 where a version is stated: a "
+        "requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry at "
+        "the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or "
+        "claude_desktop_config.json, a range that admits an affected version included. A "
+        "1.13.0 pre-release reads as 1.13.0 and is reported; a 1.13.1 release candidate reads "
+        "as 1.13.1 and is not. `latest` was 1.13.5 on 2026-12-05, so a reference that states "
+        "no version is not reported here (AAK-MCP-LANGFLOW-CVE-2026-12940-001 reports it). The "
+        "range is IBM's and was not checked against the code: 1.12.9 and 1.12.10, cut from the "
+        "1.12 branch with most of the 1.13.1 fixes backported, are reported. Every release "
+        "below 1.13.0 also fires AAK-MCP-LANGFLOW-CVE-2026-12940-001. After `aak update` the "
+        "record reaches AAK-KNOWN-VULN-001 through the package map, which stands down on the "
+        "line this rule reports. `langflow-base`, `lfx` and the `langflowai/langflow` image are "
+        "not read. It reads the version, not whether any user can write or generate code. "
+        "IBM's record names no MCP surface. A file over 2 MB, or a lockfile over 32 MiB, is not "
+        "read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or "
+        "an MCP config (an MCP server more than 62) is still judged, and reported without a "
+        "line; a lockfile entry keeps its line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-LANGFLOW-CVE-2026-127067-001",
+    "Langflow from 1.0.0 below 1.13.1: flow files and user uploads share one storage namespace, so a flow created with another user's id reaches that user's files",
+    "Langflow (`langflow` on PyPI, IBM's Langflow OSS) keeps a flow's attachments in a storage "
+    "folder named by the flow's id and each user's uploads in one named by the user's id, and "
+    "lets a caller choose a new flow's id. IBM's record says improper authorization led to a "
+    "namespace collision between user and flow storage, so a remote signed-in user obtained "
+    "sensitive information, tampered with data or caused a denial of service "
+    "(CVE-2026-127067, CVSS 3.1 8.8, CWE-639, IBM bulletin 7297616: 1.0.0 through 1.13.0, "
+    "fixed in 1.13.1). Read at the release tags: v1.13.0 stores a flow's files under "
+    "`str(flow.id)` and a user's under `str(current_user.id)`, so a flow created with another "
+    "user's id reaches that user's uploads through the flow file routes and MCP resource "
+    "reads; v1.13.1 (9567e202, Langflow PR 15982, 'separate user and flow storage "
+    "namespaces') stores them under `flow-` and `user-` prefixes, refuses a new flow id equal "
+    "to a user's, and reads an old flow folder only where no user has its id. The 1.12.9 "
+    "backport left this fix out (Langflow PR 16119), so 1.12.9 and 1.12.10 still name both "
+    "folders by the bare id.",
+    Severity.HIGH,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `langflow` to 1.13.1 or later (1.13.5 was the newest) and pin it. Until then "
+    "give accounts only to people you would let read every user's uploaded files.",
+    sarif_name="LangflowUserFlowStorageCollision",
+    cve_references=["CVE-2026-127067"],
+    owasp_agentic_references=["ASI03", "ASI04"],
+    adversa_references=["ADV-AUTH-01"],
+    limitations=(
+        "Reports PyPI `langflow` from 1.0.0 below 1.13.1 where a version is stated: a "
+        "requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry at "
+        "the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or "
+        "claude_desktop_config.json, a range that admits an affected version included. A "
+        "1.13.0 pre-release reads as 1.13.0 and is reported; a 1.13.1 release candidate reads "
+        "as 1.13.1 and is not. `latest` was 1.13.5 on 2026-12-05, so a reference that states "
+        "no version is not reported here (AAK-MCP-LANGFLOW-CVE-2026-12940-001 reports it). The "
+        "range is IBM's: the releases below 1.2.0, which have no per-user upload store "
+        "(`api/v2/files.py` is absent at 1.1.4 and present at 1.2.0), are reported; 1.12.9 and "
+        "1.12.10 are reported and, by the code, still affected. Every release below 1.13.0 also "
+        "fires AAK-MCP-LANGFLOW-CVE-2026-12940-001. After `aak update` the record reaches "
+        "AAK-KNOWN-VULN-001 through the package map, which stands down on the line this rule "
+        "reports. `langflow-base`, `lfx` and the `langflowai/langflow` image are not read. It "
+        "reads the version, not whether more than one account exists. IBM's record names no "
+        "MCP surface, though MCP resource reads are among the paths the fix changed. A file over "
+        "2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels "
+        "deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is "
+        "still judged, and reported without a line; a lockfile entry keeps its line at any "
+        "depth."
+    ),
+)
+
+
 _r(
     "AAK-MCP-CKAN-CVE-2026-76812-001",
     "CKAN MCP Server from 0.4.66 below 0.4.112: sparql_query follows a redirect to an internal address unchecked and returns what it fetched",
@@ -27997,6 +28282,172 @@ _r(
         "read. A declaration nested more than 64 levels deep in package.json, a TOML manifest "
         "or an MCP config (an MCP server more than 62) is still judged, and reported without "
         "a line; a lockfile entry keeps its line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-MCP-PRAISONAI-CVE-2026-145055-001",
+    "PraisonAI below 4.8.0, praisonaiagents below 1.8.0, its sub-packages below 0.2.0 and npm praisonai below 1.8.0: servers reachable with no token, unconfined file and fetch helpers, and trusted project config",
+    "PraisonAI's 4.8.0 hardening release (GHSA-9426-q567-pc36, the vendor's, 19 Nov) changes "
+    "defaults across its packages: built-in servers bound every interface or took requests "
+    "with no token, file, search and recipe helpers did not confine paths to the working "
+    "folder, several URL-reading paths had no private-address check, and a project folder's "
+    "config file could start MCP servers, load tool code or set capability-granting options. "
+    "A client that reaches an exposed server calls the agent's tools, reads files outside the "
+    "working folder or fetches internal addresses, and a hostile project folder runs code "
+    "(CVE-2026-145055, CVSS 3.1 9.8, VulnCheck's record, which names the same nine packages: "
+    "PyPI `praisonai` below 4.8.0, `praisonaiagents` below 1.8.0, `praisonai-code`, "
+    "`praisonai-bot`, `praisonai-mcp`, `praisonai-sandbox`, `praisonai-browser` and "
+    "`praisonai-deploy` below 0.2.0, and npm `praisonai` below 1.8.0, each from its first "
+    "release). Read in the wheels and the npm tarballs: praisonaiagents 1.7.24's "
+    "`launch_tools_mcp_server` hands 0.0.0.0 to its SSE server and its A2A `serve` defaults "
+    "to 0.0.0.0, while 1.8.0 binds 127.0.0.1 unless told otherwise and refuses, or mints a token "
+    "for, a wider bind that has none (`require_bind_token`); praisonai-mcp 0.1.0 bound its SSE "
+    "server to 0.0.0.0, and 0.2.0, against 0.1.26, confines the file paths its tools take to "
+    "the working folder and sends its OAuth metadata fetches through the private-address "
+    "check; praisonai-code 0.2.0 drops MCP servers and trust settings from a project config "
+    "file, which 0.1.23 merges; npm `praisonai` 1.7.4 starts `MCPServer.startHttp` on every "
+    "interface and checks a token only when one is set, and 1.8.0 binds 127.0.0.1 and refuses "
+    "a wider bind with no token.",
+    Severity.CRITICAL,
+    Category.SUPPLY_CHAIN,
+    "Upgrade every PraisonAI package the project installs and pin each: `praisonai` to 4.8.0 "
+    "or later (it requires the fixed sub-packages), `praisonaiagents` to 1.8.0, "
+    "`praisonai-code`, `praisonai-bot`, `praisonai-mcp`, `praisonai-sandbox`, "
+    "`praisonai-browser` and `praisonai-deploy` to 0.2.0, and npm `praisonai` to 1.8.0. Some "
+    "defaults change, and the 4.8.0 release notes name the setting for each. Until then bind "
+    "every PraisonAI server to 127.0.0.1 or give it a token, do not run PraisonAI in a folder "
+    "you do not trust, leave `ALLOW_LOCAL_CRAWL` unset, and keep approval on for tools that "
+    "send messages or run code.",
+    sarif_name="PraisonAiInsecureDefaultsHardening480",
+    cve_references=["CVE-2026-145055"],
+    owasp_mcp_references=["MCP07:2025", "MCP05:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI02", "ASI03", "ASI04", "ASI05"],
+    adversa_references=["ADV-AUTH-01"],
+    limitations=(
+        "Reports, where a version is stated, PyPI `praisonai` below 4.8.0, `praisonaiagents` "
+        "below 1.8.0 and `praisonai-code`, `praisonai-bot`, `praisonai-mcp`, "
+        "`praisonai-sandbox`, `praisonai-browser` and `praisonai-deploy` below 0.2.0 (a "
+        "requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry at "
+        "the project root, or a `uvx` launch), and npm `praisonai` below 1.8.0 (package.json, a "
+        "package-lock.json, pnpm-lock.yaml or yarn.lock entry at the project root, or an `npx` "
+        "launch), the launches in the MCP configs AAK-SUPPLY-001 reads and "
+        "claude_desktop_config.json, a range that admits an affected version included. Each "
+        "package is a row of its own, so a lockfile that resolves several affected ones reports "
+        "each on its own line. The range is the record's, from each package's first release; "
+        "the code was read at the last affected and the first fixed release of each, and at "
+        "praisonai-mcp's first. `latest` was 4.8.7, 1.8.8, 0.2.6 and npm 1.8.0 on 2026-12-05, "
+        "so a reference that states no version is not reported here. `praisonai-train`, which "
+        "4.8.0 requires at 0.2.0, and npm's `praisonaiagents` 1.0.0 are not named by the record "
+        "and are not read. PyPI `praisonai` below 4.6.78 also fires "
+        "AAK-MCP-PRAISONAI-CVE-2026-61427-001, and from 4.6.78 "
+        "AAK-PRAISONAI-CVE-2026-61438-001 fires on every release, 4.8.x included, since the "
+        "job-workflow executor is unchanged in praisonai-code 0.2.0; npm `praisonai` below 1.7.2 "
+        "also fires AAK-MCP-PRAISONAI-TS-CVE-2026-57139-001. It reads the version, not whether "
+        "a server is started, how it binds or which folder PraisonAI runs in. After `aak "
+        "update` the record reaches AAK-KNOWN-VULN-001 by its packageURLs, which stands down on "
+        "the line this rule reports. A file over 2 MB, or a lockfile over 32 MiB, is not read. "
+        "A declaration nested more than 64 levels deep in package.json, a TOML manifest or an "
+        "MCP config (an MCP server more than 62) is still judged, and reported without a line; "
+        "a lockfile entry keeps its line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-OPENCLAW-CVE-2026-145077-001",
+    "OpenClaw from 2026.9.2 below 2026.10.33, and from 2026.11.1 below 2026.11.4: the openclaw tool applies a restricted agent's configuration changes with no approval",
+    "OpenClaw's `openclaw` tool lets a regular agent hand Gateway, config, channel, plugin, "
+    "agent and model changes to the OpenClaw system agent, which applies them once a person "
+    "approves. From 2026.9.2 the tool decided that a run had Full Access from its exec "
+    "defaults (security `full`, ask `off`, a host other than the sandbox, file access not "
+    "limited to the workspace) and then applied permitted changes with no approval, even when "
+    "the agent's tool policy denied it execution and file writes, so a restricted agent could "
+    "change the configuration and turn on host command execution (CVE-2026-145077, CVSS 3.1 "
+    "8.8, CWE-863, GHSA-pw3x-g8v8-fvj2: from 2026.9.2 below 2026.10.33 and from 2026.11.1 "
+    "below 2026.11.4). Read at the tags and in the npm tarballs: 2026.9.1's tool always waits "
+    "for approval; 2026.9.2 adds the Full Access path, and 2026.11.3 still has it; 2026.11.4 "
+    "and the extended-stable 2026.10.33 re-read the run's authority at each call, infer Full "
+    "Access only from unrestricted Gateway-host execution, and add "
+    "`tools.openclaw.autoApproveChanges` (3768440300 on the 2026.11.4 line).",
+    Severity.HIGH,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `openclaw` to 2026.11.4 or later, or to 2026.10.33 or later on the "
+    "extended-stable line, and pin it. Until then set `tools.exec.mode` to `ask`, deny "
+    "delegated changes you did not ask for, keep tool allowlists narrow, and do not share one "
+    "Gateway between users who do not trust each other.",
+    sarif_name="OpenClawDelegateToolApprovalBypass",
+    cve_references=["CVE-2026-145077"],
+    owasp_agentic_references=["ASI03", "ASI04", "ASI05"],
+    adversa_references=["ADV-SUPPLY-04"],
+    limitations=(
+        "Reports npm `openclaw` from 2026.9.2 below 2026.10.33 and from 2026.11.1 below "
+        "2026.11.4 where a version is stated: at the project root only, package.json, the MCP "
+        "configs AAK-SUPPLY-001 reads, claude_desktop_config.json and the package-lock.json, "
+        "pnpm-lock.yaml and yarn.lock lockfiles, a range that admits an affected version "
+        "included. Versions are compared on their first three numbers, so the 2026.10.x betas "
+        "are reported, and 2026.11.5-beta.1 and -beta.2, which lack the fix, read as 2026.11.5 "
+        "and are not. `latest` was 2026.12.3 and `extended-stable` 2026.10.35 on 2026-12-05, so "
+        "a reference that states no version is not reported here. 2026.9.2 and 2026.9.3 also "
+        "fire AAK-MCP-OPENCLAW-CVE-2026-102807-001, for another flaw. It reads the version, not "
+        "an agent's tool policy or whether it runs sandboxed, where the tool is not offered. "
+        "After `aak update` the record reaches AAK-KNOWN-VULN-001 by its packageURL, which "
+        "stands down on the line this rule reports. The PyPI project `openclaw`, an installer "
+        "for the cmdop CLI, is another project and is not read. Not an MCP surface. A file "
+        "over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 "
+        "levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than "
+        "62) is still judged, and reported without a line; a lockfile entry keeps its line at "
+        "any depth."
+    ),
+)
+
+
+_r(
+    "AAK-MCP-POSTIZ-CVE-2026-141281-001",
+    "Postiz image from v1.65.1 below v2.26.1: the WordPress post type a caller sets, through the MCP tools too, picks the REST route Postiz calls with the site's stored password",
+    "Postiz (gitroomhq/postiz-app), a self-hosted social-media scheduler whose MCP server serves "
+    "its agent's tools, ships as the image `ghcr.io/gitroomhq/postiz-app`. When publishing to "
+    "WordPress it sends the post, with the user name and application password stored for the "
+    "channel, to `<site>/wp-json/wp/v2/<type>`, and it took `<type>` from the post's settings "
+    "unencoded and unchecked, so a caller chose the route, further path segments and the query "
+    "string, and reached other routes of the site, such as the one that creates users, with "
+    "the channel owner's credentials (CVE-2026-141281, CVSS 3.1 8.5, CWE-74, CWE-441, "
+    "PSA-2026-AD91TP). The record names the MCP tools among those callers, beside members who "
+    "can post to the channel, the organization's API key and approved apps. Read in the source "
+    "at the release tags: v1.65.0 posted to a fixed cms.postiz.com host; v1.65.1 builds the "
+    "path from the setting, and v2.26.0 still does; v2.8.0 is the first release whose MCP "
+    "tools pass a post's provider settings (`integration.schedule.post.ts`), while the older "
+    "MCP schedule tool set none; v2.26.1 (12e34e52) checks the type against the site's post "
+    "types and refuses any other.",
+    Severity.HIGH,
+    Category.SUPPLY_CHAIN,
+    "Run `ghcr.io/gitroomhq/postiz-app` v2.26.1 or later, pinned by tag or digest. Until then "
+    "connect WordPress with the application password of a user who has only the Author or "
+    "Editor role, not an administrator, and review the site's users and application passwords "
+    "for any created since the channel was connected.",
+    sarif_name="PostizWordpressPostTypeRouteInjection",
+    cve_references=["CVE-2026-141281"],
+    owasp_mcp_references=["MCP02:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI02", "ASI03", "ASI04"],
+    adversa_references=["ADV-INJECT-02"],
+    limitations=(
+        "Reads image references only: an `image:` value or any other mention of "
+        "`ghcr.io/gitroomhq/postiz-app:TAG` in YAML (compose files, Kubernetes manifests, MCP "
+        "configs), a Helm values mapping of `repository` and `tag`, Dockerfile and Containerfile "
+        "`FROM`, and `docker run` arguments in `*mcp*.json` and `claude_desktop_config.json`. "
+        "Tags from v1.65.1 below v2.26.1 are reported, the `-amd64` and `-arm64` builds as their "
+        "release. The range is the record's: before v2.8.0 the MCP tools could not set the post "
+        "type, so there the flaw is reached through the editor, the API key and approved apps "
+        "alone. `latest` was the v2.26.1 digest on 2026-12-05, so it and an untagged reference "
+        "are not reported, nor is the vendor's compose file, which runs `latest`. The `main` "
+        "tags, built on 2025-04-14, and the timestamp tags, pushed from 2024-09-10 to "
+        "2025-01-06, predate v1.65.1; they and `ALPHA-0.1.0`, built on 2025-07-27 inside the "
+        "range, state no version and are not read. It reads the tag, not whether a WordPress "
+        "channel is connected or who can post to it. npm's `postiz`, the CLI client, is not "
+        "read. The record names the repository with no package coordinate, so "
+        "AAK-KNOWN-VULN-001 does not report it. Mirrors under another registry are not matched, "
+        "and commented-out lines are skipped."
     ),
 )
 

@@ -586,6 +586,15 @@ available) before shipping:
   - @sylphx/pdf-reader-mcp         <  2.4.1, and @sylphlab/pdf-reader-mcp, every release
     (CVE-2026-75519; `read_pdf` handed a caller's URL to PDF.js with no address check. A stated
     version required for the @sylphx name, whose `latest` is an alias of @sylphx/anymd)
+  - praisonai (PyPI) < 4.8.0, praisonaiagents < 1.8.0, praisonai-code, praisonai-bot,
+    praisonai-mcp, praisonai-sandbox, praisonai-browser and praisonai-deploy < 0.2.0, and
+    praisonai (npm) < 1.8.0  (CVE-2026-145055; PraisonAI's 4.8.0 hardening release: servers
+    on every interface or with no token, unconfined file and fetch helpers, trusted project
+    config. One rule, a row per package the record names, each from its first release; a
+    stated version required)
+  - openclaw                       2026.9.2 <= v < 2026.10.33 and 2026.11.1 <= v < 2026.11.4
+    (CVE-2026-145077; the `openclaw` delegate tool applied changes with no approval under an
+    inferred Full Access. npm only, a stated version required. Not an MCP surface)
 
 CVEs without a pinnable PyPI/npm artifact (aerostack-mcp SSRF, MaxKB stdio
 command-injection, mastergo-magic-mcp path-traversal/SSRF with no vendor fix,
@@ -3408,6 +3417,83 @@ _PINS: tuple[_Pin, ...] = (
          ("@sylphlab/pdf-reader-mcp",), (2, 4, 1),
          fix_label="2.4.1 under @sylphx/pdf-reader-mcp (this scope's newest, 0.3.23, is affected)",
          ecosystem="js"),
+    # Langflow, six more records of IBM bulletin 7297616 (#1319 to #1324), all 1.0.0 through
+    # 1.13.0, fixed in 1.13.1, HIGH, one row each beside the six of 2026-12-03 and 2026-12-04.
+    # CVE-2026-128876: the MCP tool listing built each flow's schema with its stored components
+    # instantiated, before the administrator-only check; read at the tags, v1.12.5 does, v1.12.6
+    # and v1.13.0 build it uninstantiated (9652930d, the commit that also fixed CVE-2026-128867's
+    # tool call) and v1.13.1 adds only a test. CVE-2026-122088: the assistant's AST scan let pandas
+    # `DataFrame.eval`/`query` evaluate a string it cannot see; 5202739f refuses them in v1.13.1
+    # and the v1.12.9 backport. CVE-2026-127067: flow files and user uploads were both named by a
+    # bare id, so a flow created with another user's id reached that user's files; 9567e202 types
+    # the namespaces in v1.13.1, and the 1.12.9 backport deferred it, so 1.12.9 and 1.12.10 are
+    # affected by the code too. CVE-2026-120069 (an AST denylist bypass), CVE-2026-120601
+    # (commands with elevated privileges) and CVE-2026-127065 (code neutralization) were not
+    # traced to a commit. The rows take IBM's range. No record names `langflow-base` or `lfx`.
+    # `latest` is 1.13.5.
+    _Pin("AAK-MCP-LANGFLOW-CVE-2026-128876-001", "langflow", ("langflow",), (1, 13, 1),
+         introduced=(1, 0, 0), fix_label="1.13.1 (IBM bulletin 7297616)",
+         requires_version=True, ecosystem="py"),
+    _Pin("AAK-LANGFLOW-CVE-2026-120069-001", "langflow", ("langflow",), (1, 13, 1),
+         introduced=(1, 0, 0), fix_label="1.13.1 (IBM bulletin 7297616)",
+         requires_version=True, ecosystem="py"),
+    _Pin("AAK-LANGFLOW-CVE-2026-120601-001", "langflow", ("langflow",), (1, 13, 1),
+         introduced=(1, 0, 0), fix_label="1.13.1 (IBM bulletin 7297616)",
+         requires_version=True, ecosystem="py"),
+    _Pin("AAK-LANGFLOW-CVE-2026-122088-001", "langflow", ("langflow",), (1, 13, 1),
+         introduced=(1, 0, 0), fix_label="1.13.1 (IBM bulletin 7297616)",
+         requires_version=True, ecosystem="py"),
+    _Pin("AAK-LANGFLOW-CVE-2026-127065-001", "langflow", ("langflow",), (1, 13, 1),
+         introduced=(1, 0, 0), fix_label="1.13.1 (IBM bulletin 7297616)",
+         requires_version=True, ecosystem="py"),
+    _Pin("AAK-LANGFLOW-CVE-2026-127067-001", "langflow", ("langflow",), (1, 13, 1),
+         introduced=(1, 0, 0), fix_label="1.13.1 (IBM bulletin 7297616)",
+         requires_version=True, ecosystem="py"),
+    # PraisonAI's 4.8.0 hardening release (GHSA-9426-q567-pc36, 19 Nov): built-in servers bound
+    # every interface or took requests with no token, file and fetch helpers had no folder
+    # confinement or private-address check, and a project's config file could start MCP
+    # servers or load tool code (CVE-2026-145055, CRITICAL). The record and the advisory name
+    # nine packages, each below its own fix and from its first release; a row each, and no
+    # other name (`praisonai-train`, which 4.8.0 also requires at 0.2.0, is not named). Read in
+    # the wheels: praisonaiagents 1.7.24's `launch_tools_mcp_server` hands 0.0.0.0 to its SSE
+    # server and 1.8.0 binds 127.0.0.1 and refuses a wider bind with no token; praisonai-mcp
+    # 0.2.0 confines tool file paths and checks fetched addresses, which 0.1.26 does not;
+    # praisonai-code 0.2.0 drops MCP servers from a project config file. npm `praisonai` 1.7.4
+    # listens on every interface and checks a token only when one is set; 1.8.0 does neither.
+    # `praisonaiagents` 1.0.0 on npm is not named, so that row is PyPI only. Every `latest` is
+    # fixed (4.8.7, 1.8.8, 0.2.6 and npm 1.8.0), so a stated version is required.
+    _Pin("AAK-MCP-PRAISONAI-CVE-2026-145055-001", "praisonai", ("praisonai",), (4, 8, 0),
+         fix_label="4.8.0", requires_version=True, ecosystem="py"),
+    _Pin("AAK-MCP-PRAISONAI-CVE-2026-145055-001", "praisonaiagents", ("praisonaiagents",),
+         (1, 8, 0), fix_label="1.8.0", requires_version=True, ecosystem="py"),
+    _Pin("AAK-MCP-PRAISONAI-CVE-2026-145055-001", "praisonai-code", ("praisonai-code",),
+         (0, 2, 0), fix_label="0.2.0", requires_version=True, ecosystem="py"),
+    _Pin("AAK-MCP-PRAISONAI-CVE-2026-145055-001", "praisonai-bot", ("praisonai-bot",),
+         (0, 2, 0), fix_label="0.2.0", requires_version=True, ecosystem="py"),
+    _Pin("AAK-MCP-PRAISONAI-CVE-2026-145055-001", "praisonai-mcp", ("praisonai-mcp",),
+         (0, 2, 0), fix_label="0.2.0", requires_version=True, ecosystem="py"),
+    _Pin("AAK-MCP-PRAISONAI-CVE-2026-145055-001", "praisonai-sandbox", ("praisonai-sandbox",),
+         (0, 2, 0), fix_label="0.2.0", requires_version=True, ecosystem="py"),
+    _Pin("AAK-MCP-PRAISONAI-CVE-2026-145055-001", "praisonai-browser", ("praisonai-browser",),
+         (0, 2, 0), fix_label="0.2.0", requires_version=True, ecosystem="py"),
+    _Pin("AAK-MCP-PRAISONAI-CVE-2026-145055-001", "praisonai-deploy", ("praisonai-deploy",),
+         (0, 2, 0), fix_label="0.2.0", requires_version=True, ecosystem="py"),
+    _Pin("AAK-MCP-PRAISONAI-CVE-2026-145055-001", "praisonai (npm, TypeScript)", ("praisonai",),
+         (1, 8, 0), fix_label="1.8.0", requires_version=True, ecosystem="js"),
+    # OpenClaw's `openclaw` tool hands Gateway, config, plugin and agent changes to the system
+    # agent. From 2026.9.2 it inferred Full Access from the run's exec defaults and applied
+    # permitted changes with no approval, even when tool policy denied the agent execution and
+    # file writes, so a restricted agent could turn on host command execution (CVE-2026-145077,
+    # HIGH, GHSA-pw3x-g8v8-fvj2). Read at the tags and in the tarballs: 2026.9.1 always asks;
+    # 2026.9.2 adds the Full Access path; 2026.11.3 has it; 2026.11.4 and the extended-stable
+    # 2026.10.33 re-read the authority at each call and add `tools.openclaw.autoApproveChanges`
+    # (3768440300 on the 2026.11.4 line). Two ranges, so the 2026.11.x one is an `also`.
+    # 2026.11.5-beta.1 and -beta.2 lack the fix but read as 2026.11.5. `latest` (2026.12.3)
+    # and `extended-stable` (2026.10.35) are fixed. npm only, as the pins above.
+    _Pin("AAK-OPENCLAW-CVE-2026-145077-001", "openclaw", ("openclaw",), (2026, 10, 33),
+         introduced=(2026, 9, 2), also=(((2026, 11, 1), (2026, 11, 4)),),
+         fix_label="2026.11.4, or 2026.10.33 on the extended-stable line (affected from 2026.9.2)",
+         requires_version=True, ecosystem="js"),
 )
 
 # The manifests and lockfiles at the project root, then every MCP server config
