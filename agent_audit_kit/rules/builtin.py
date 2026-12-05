@@ -10902,6 +10902,120 @@ _r(
 )
 
 _r(
+    "AAK-PQC-KEX-004",
+    "Server or proxy TLS config leaves no post-quantum hybrid group or no TLS 1.3",
+    "An nginx, OpenSSL, HAProxy, Caddy, Envoy or Traefik config in the project sets the TLS "
+    "key-exchange groups to an explicit list that names no ML-KEM group (nginx `ssl_ecdh_curve` or "
+    "`ssl_conf_command Groups`, OpenSSL `Groups` or `Curves`, HAProxy `ssl-default-bind-curves` or a "
+    "`bind` line's `curves` or `ecdhe`, Caddy `curves`, Envoy `ecdh_curves`, Traefik "
+    "`curvePreferences`), turns Envoy's hybrid default off "
+    "(`envoy.reloadable_features.pqc_default_ecdh_curves` set to false), or caps TLS below 1.3 (nginx "
+    "`ssl_protocols` without `TLSv1.3`, `MaxProtocol` TLSv1.2, HAProxy `ssl-max-ver`, `no-tlsv13` or "
+    "`force-tlsv12`, Caddy `protocols` or `protocol_max` tls1.2, Envoy `tls_maximum_protocol_version` "
+    "TLSv1_2, Traefik `maxVersion` VersionTLS12). An explicit list replaces the library's default, "
+    "which offers the X25519MLKEM768 hybrid in OpenSSL 3.5 and later (and so in nginx and HAProxy "
+    "built on it), in Go 1.24 and later (Caddy 2.10, Traefik 3.5) and in Envoy 1.40, so the setting "
+    "removes the hybrid group the server would otherwise offer; the hybrid groups are defined for TLS "
+    "1.3 only (RFC 10024), so a cap at 1.2 removes them too. Traffic recorded under a classical-only "
+    "exchange can be decrypted later by whoever recorded it, once a cryptographically relevant quantum "
+    "computer exists; NIST IR 8547 deprecates these exchanges after 2030 and disallows them after 2035. "
+    "The rule reports what the file sets, never what a given client negotiates.",
+    Severity.LOW,
+    Category.TRANSPORT_SECURITY,
+    "Remove the explicit list so the TLS library's default applies (OpenSSL 3.5 and later, Go 1.24 and "
+    "later with Caddy 2.10 and Traefik 3.5, and Envoy 1.40 offer X25519MLKEM768 by default), or put "
+    "`X25519MLKEM768` first and a classical fallback such as `P-384` after it (`SecP384r1MLKEM1024` "
+    "first where CNSA 2.0 applies): `ssl_ecdh_curve X25519MLKEM768:P-384` in nginx, "
+    "`Groups = X25519MLKEM768:P-384` in an OpenSSL config, `ssl-default-bind-curves "
+    "X25519MLKEM768:P-384` in HAProxy, `curves x25519mlkem768 secp384r1` in a Caddy `tls` block, and "
+    "`X25519MLKEM768` first in Envoy's `ecdh_curves` or Traefik's `curvePreferences`; leave Envoy's "
+    "`pqc_default_ecdh_curves` flag unset. Allow TLS 1.3 (`ssl_protocols TLSv1.2 TLSv1.3`, or no "
+    "maximum version). In nginx, read `nginx -V` first: naming `X25519MLKEM768` in `ssl_ecdh_curve` "
+    "on an nginx built against OpenSSL older than 3.5 fails the configuration test with `[emerg]`, so "
+    "nginx does not start; on such a build remove the line, or move to one built on OpenSSL 3.5 or "
+    "later. Keep the classical fallback for clients that do not offer the hybrid.",
+    sarif_name="ServerTlsConfigNoPostQuantumGroup",
+    owasp_agentic_references=["ASI07"],
+    aicm_references=["CEK-08"],
+    limitations=(
+        "Files are picked by name: nginx from `*.conf`, `*.conf.*`, names holding `nginx` and files in a "
+        "`nginx`, `sites-available`, `sites-enabled`, `conf.d`, `http.d` or `stream.d` directory; OpenSSL "
+        "from `*.cnf` and `openssl*`; HAProxy from `*.cfg` and `haproxy*`; Caddy from `Caddyfile*`, "
+        "`*.caddyfile`, `*.caddy` and JSON holding `tls_connection_policies`; Envoy and Traefik keys from "
+        "any YAML, JSON or TOML file. "
+        "Reads only the settings the description names, each judged on its own as written. A group "
+        "list fires only when every name in it is one AAK knows (the IANA names and the OpenSSL, Go, "
+        "BoringSSL and Caddy spellings); `auto`, `DEFAULT` (also when it removes a group with `-`, so a "
+        "list that takes X25519MLKEM768 out of `DEFAULT` is not reported), a group AAK cannot name, and "
+        "a template or environment variable (`${NGINX_ECDH_CURVE}`, `$ENV::GROUPS`, `{$CURVES}`) stand "
+        "down: a value set elsewhere, in a compose file, an `.env` file or a Helm value, is not "
+        "resolved. nginx `include`, OpenSSL `.include`, Caddy `import` and HAProxy `crt-list` files are "
+        "not followed, so a setting in a file the walk does not read is missed (the evidence names the "
+        "first `include`, other than nginx's own `*.types` and `*_params` files); nginx or Caddy config held in a YAML value (a Kubernetes ConfigMap), "
+        "ingress-nginx ConfigMap keys, a Dockerfile or script that writes a config at build time, and "
+        "a system-wide crypto policy are not read. Nesting is not modelled: an nginx `server` block "
+        "that overrides an `http`-level list, a HAProxy `bind` line that overrides "
+        "`ssl-default-bind-curves`, and an Envoy context with its own `ecdh_curves` beside "
+        "`pqc_default_ecdh_curves` set to false are each judged on their own, so a setting no "
+        "connection uses can be reported. An OpenSSL config's `Groups` is read only in a section its "
+        "own `openssl_conf` and `ssl_conf` chain names, or, with no `openssl_conf`, in a section named "
+        "for `system_default`. nginx's `proxy_ssl_*` directives, HAProxy's `ssl-default-server-curves` "
+        "and `server` lines, and Caddy's `tls_curves`, which set the proxy's own connections to "
+        "upstreams, are not read; Envoy's `ecdh_curves` and `tls_maximum_protocol_version` are judged "
+        "wherever they sit, downstream or upstream. OpenSSL's `Protocol` command, Envoy "
+        "`compliance_policies`, Envoy Gateway's `maxVersion` and Istio's `minProtocolVersion` are not "
+        "read. A file over 1 MB is not read."
+    ),
+)
+
+_r(
+    "AAK-PQC-KEX-005",
+    "SSH config leaves no post-quantum key exchange",
+    "An OpenSSH server or client config (`sshd_config`, `ssh_config`, a drop-in under "
+    "`sshd_config.d` or `ssh_config.d`, or `.ssh/config`) sets `KexAlgorithms` to a value that leaves "
+    "no post-quantum method: a list with no `+`, `-` or `^` prefix, which replaces OpenSSH's default, "
+    "naming only classical methods (`curve25519-sha256`, `ecdh-sha2-nistp256`, "
+    "`diffie-hellman-group16-sha512`), or a `-` list that removes every post-quantum method from the "
+    "default. OpenSSH has used the hybrid mlkem768x25519-sha256 (RFC 10042) by default since 10.0, "
+    "and sntrup761x25519-sha512 (RFC 9941) since 9.0; since 10.1 the client warns, and since 10.6 the "
+    "server logs, when a connection uses neither. Sessions recorded under a classical-only exchange "
+    "can be decrypted later by whoever recorded them, once a cryptographically relevant quantum "
+    "computer exists; NIST IR 8547 deprecates these exchanges after 2030 and disallows them after "
+    "2035. The rule reports what the file sets, never what a given peer negotiates.",
+    Severity.LOW,
+    Category.TRANSPORT_SECURITY,
+    "Remove the `KexAlgorithms` line so OpenSSH's default applies (10.0 and later lead with "
+    "`mlkem768x25519-sha256`), or put a post-quantum method first and keep classical ones after it "
+    "for older peers (`KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512,curve25519-sha256`). "
+    "To drop a weak method without replacing the default, remove it with a `-` list that leaves the "
+    "post-quantum ones (`KexAlgorithms -diffie-hellman-group14-sha1`). Check `ssh -Q kex` on each host "
+    "first: sshd refuses to start on a `KexAlgorithms` name its version does not support, and OpenSSH "
+    "before 9.9 has no mlkem768x25519-sha256 (use `sntrup761x25519-sha512@openssh.com`, from 9.0). "
+    "Leave `WarnWeakCrypto` on, so a connection that falls back to a classical exchange is logged.",
+    sarif_name="SshConfigNoPostQuantumKex",
+    owasp_agentic_references=["ASI07"],
+    aicm_references=["CEK-08"],
+    limitations=(
+        "Reads files named `sshd_config*` or `ssh_config*`, files in a `sshd_config.d` or "
+        "`ssh_config.d` directory, and `.ssh/config`; a file over 1 MB is not read. Only the first "
+        "`KexAlgorithms` a scope obtains is judged, as OpenSSH takes the first value: in sshd_config "
+        "the one before any `Match` (sshd refuses it inside one), in ssh_config the global one, else "
+        "the first in each `Host` or `Match` section until a `Host *` or `Match all` section sets it. "
+        "`Host` and `Match` conditions are not evaluated otherwise, so a section reached only by some "
+        "hosts is judged as if every connection reached it. `Include` is not followed: a value an "
+        "included file sets first is not seen (the evidence names the first `Include` before the "
+        "line), and a drop-in outside a `.d` directory named as above is not read. A value written "
+        "into a config by a Dockerfile, a script or a configuration-management template variable "
+        "(`{{ kex }}`) is not read, nor is the `-o KexAlgorithms=` option on a command line. A list "
+        "with a name AAK does not know stands down, and a `-` list is judged against OpenSSH 10's "
+        "default, so on OpenSSH before 9.0, whose default has no post-quantum method, a list that "
+        "keeps the default is not reported. Library settings (paramiko, asyncssh, Go's "
+        "`ssh.Config.KeyExchanges`) are not read. `WarnWeakCrypto no` silences the warning without "
+        "changing the exchange and is recorded in the CBOM, not reported."
+    ),
+)
+
+_r(
     "AAK-LLM-SQL-RCE-001",
     "LLM-generated SQL executed on an RCE-capable database role",
     "An agent / LLM application feeds model-generated SQL into a database "

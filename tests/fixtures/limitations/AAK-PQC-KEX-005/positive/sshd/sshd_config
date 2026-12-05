@@ -1,0 +1,5 @@
+# sshd for the MCP server's SFTP tool.
+Port 2222
+PasswordAuthentication no
+KexAlgorithms curve25519-sha256,ecdh-sha2-nistp256
+Subsystem sftp internal-sftp

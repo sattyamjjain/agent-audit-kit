@@ -70,6 +70,7 @@ from agent_audit_kit.scanners import (
     mcp_stdio_params,
     oauth_surface,
     policy_failopen,
+    pq_server_config,
     runtime_advisories,
     secret_exposure,
     shared_resource_authz,
@@ -1202,6 +1203,39 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "cbom-emit-many-occurrences": (lambda root: cbom.emit_cbom(root, ("agent_audit_kit.scanners._crypto_inventory",)),
         lambda k: {"jwks.json": json.dumps({"keys": [{"kty": "OKP", "crv": "Ed25519"} for _ in range(k)]}, indent=1)},
         1_000, False),
+    # AAK-PQC-KEX-004 and -005's readers, before they were released: nginx statements come from one
+    # tokenising regex whose quoted strings may end at a line's end (a quote that had to close made
+    # `"\\"\\"...` rescan its line from every quote), the other readers go line by line once, a flow
+    # list's body stops at the next bracket, and a `KexAlgorithms -` entry is matched against the
+    # post-quantum default names by `str.find` and one bitmask walk, never a pattern compiled per entry.
+    "pq-nginx-statements": (pq_server_config.scan, lambda k: {"nginx.conf": "ssl_protocols TLSv1.2 TLSv1.3;\n" * k},
+                            3_000, False),
+    "pq-nginx-escaped-quotes": (pq_server_config.scan, lambda k: {"nginx.conf": 'ssl_ecdh_curve "' + '\\"' * k},
+                                40_000, False),
+    "pq-nginx-dollar-braces": (pq_server_config.scan, lambda k: {"nginx.conf": "ssl_ecdh_curve " + "${a" * k + ";\n"},
+                               25_000, False),
+    "pq-openssl-continuations": (pq_server_config.scan, lambda k: {
+        "openssl.cnf": "[system_default_sect]\nGroups = " + "a\\\n" * k}, 25_000, False),
+    "pq-openssl-sections": (pq_server_config.scan, lambda k: {"openssl.cnf": "".join(
+        f"[system_default_{i}]\nGroups = X25519MLKEM768\n" for i in range(k))}, 2_000, False),
+    "pq-haproxy-binds": (pq_server_config.scan, lambda k: {
+        "haproxy.cfg": "bind :443 ssl curves X25519MLKEM768:X25519\n" * k}, 2_000, False),
+    "pq-haproxy-quotes": (pq_server_config.scan, lambda k: {"haproxy.cfg": "bind :443 curves " + "'\"" * k},
+                          40_000, False),
+    "pq-caddy-blocks": (pq_server_config.scan, lambda k: {"Caddyfile": "".join(
+        f"s{i}.example {{\n tls {{\n  curves x25519mlkem768 x25519\n }}\n}}\n" for i in range(k))}, 1_500, False),
+    "pq-structured-open-lists": (pq_server_config.scan, lambda k: {"e.yaml": "ecdh_curves: [" * k}, 6_000, False),
+    "pq-structured-scalars": (pq_server_config.scan, lambda k: {"e.yaml": "maxVersion: VersionTLS13\n" * k},
+                              3_500, False),
+    "pq-yaml-block-lists": (pq_server_config.scan, lambda k: {"e.yaml": "ecdh_curves:\n" + "- X25519MLKEM768\n" * k},
+                            5_000, False),
+    "pq-yaml-many-keys": (pq_server_config.scan, lambda k: {"e.yaml": "ecdh_curves:\n" * k}, 7_000, False),
+    "pq-ssh-removals": (pq_server_config.scan, lambda k: {"sshd_config": "KexAlgorithms -" + "*?q," * k + "\n"},
+                        20_000, False),
+    "pq-ssh-hosts": (pq_server_config.scan, lambda k: {"ssh_config": "".join(
+        f"Host h{i}\n  KexAlgorithms -q{i}*\n" for i in range(k))}, 2_500, False),
+    "pq-ssh-plain-list": (pq_server_config.scan, lambda k: {"sshd_config": "KexAlgorithms " + "a," * k + "\n"},
+                          40_000, False),
 }
 
 

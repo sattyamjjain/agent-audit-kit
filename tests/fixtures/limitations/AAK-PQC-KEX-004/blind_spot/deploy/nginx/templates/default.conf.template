@@ -1,0 +1,11 @@
+# The official nginx image runs envsubst over this template at start, so the group list
+# is whatever compose.yaml puts in NGINX_ECDH_CURVE. AAK does not resolve the variable.
+server {
+    listen 443 ssl;
+    ssl_certificate /etc/nginx/tls/server.crt;
+    ssl_certificate_key /etc/nginx/tls/server.key;
+    ssl_ecdh_curve ${NGINX_ECDH_CURVE};
+    location /mcp {
+        proxy_pass http://mcp:8080;
+    }
+}
