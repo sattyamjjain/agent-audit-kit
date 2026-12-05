@@ -18,7 +18,7 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
-## 2026-12-05 (unreleased): #1319 to #1324, six Langflow records of IBM's bulletin, 6 new rules
+## 2026-12-05 (v0.6.39): #1319 to #1324, six Langflow records of IBM's bulletin, 6 new rules
 
 The watcher filed #1319 to #1321 on 4 Dec and #1322 to #1324 on 5 Dec. Each is read here on
 2026-12-05 against NVD's API record, its CVE record, IBM's bulletin 7297616 (fetched again,
@@ -128,7 +128,7 @@ none of them, since the watcher skips any id the ledger names.
 | CVE-2026-127065 | 8.8 | `langflow` (PyPI) | **New pin** `AAK-LANGFLOW-CVE-2026-127065-001` (HIGH): 1.0.0 up to 1.13.0, IBM's range, not traced to a commit; fixed in 1.13.1. A stated version required. | #1323 |
 | CVE-2026-127067 | 8.8 | `langflow` (PyPI) | **New pin** `AAK-LANGFLOW-CVE-2026-127067-001` (HIGH): 1.0.0 up to 1.13.0, IBM's range; fixed in 1.13.1 (9567e202, read at the tags) and not backported, so 1.12.9 and 1.12.10 are affected by the code too. A stated version required. | #1324 |
 
-## 2026-12-05 (unreleased): #1317, #1318, #1325 and #1326, PraisonAI, AIDB, OpenClaw and Postiz, 3 new rules
+## 2026-12-05 (v0.6.39): #1317, #1318, #1325 and #1326, PraisonAI, AIDB, OpenClaw and Postiz, 3 new rules
 
 The watcher filed these four on 4 and 5 Dec. Each is read here on 2026-12-05 against NVD's API
 record (saved unedited under tests/fixtures/nvd_cna), its CVE record, the vendor's advisory and

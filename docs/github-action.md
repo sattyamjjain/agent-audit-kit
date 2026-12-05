@@ -12,7 +12,7 @@ permissions:
 
 steps:
   - uses: actions/checkout@v4
-  - uses: sattyamjjain/agent-audit-kit@v0.6.38
+  - uses: sattyamjjain/agent-audit-kit@v0.6.39
     id: scan
     with:
       fail-on: high
