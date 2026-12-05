@@ -16,11 +16,17 @@ The document:
 * `specVersion` 1.7 with `$schema`; `aak sbom --format cyclonedx` and `aibom`
   stay CycloneDX 1.5.
 * One `cryptographic-asset` component per distinct algorithm (assetType,
-  name, family, parameter set, curve) and per distinct protocol setting;
-  certificates and key material get one component per place they were seen,
-  since two certificates are not one because a reader cannot tell them apart.
-  `evidence.occurrences` lists every location and line, sorted, with the
-  reader that saw it in `additionalContext`.
+  name, family, parameter set, curve) and per distinct protocol setting; one
+  per certificate however many files hold it, matched on issuer and serial
+  number and also on subject, validity and key, since test CAs reuse serials;
+  one per place for a certificate with no issuer or serial and for key
+  material, since two a reader cannot tell apart are not one.
+  `evidence.occurrences` lists every location and line, sorted. Its
+  `additionalContext` names the reader that saw it and what was said there
+  alone: an algorithm's unmapped properties (a note about one Agent Card is
+  not true of every place the algorithm appears), and a certificate's fields
+  where its copies differ (`certificateFileExtension` of a `.pem` and a
+  `.der`).
 * A certificate, protocol or key that names an algorithm links to that
   algorithm's own component through `relatedCryptographicAssets`.
 * `metadata` names agent-audit-kit and its version as the tool, the project
@@ -108,7 +114,6 @@ SCOPE_NOTE = (
 _NAMESPACE = uuid.uuid5(uuid.NAMESPACE_URL, "https://github.com/sattyamjjain/agent-audit-kit/cbom")
 
 _ASSET_TYPES = ("algorithm", "certificate", "protocol", "related-crypto-material")
-_PER_OCCURRENCE = frozenset({"certificate", "related-crypto-material"})
 _CRYPTO_FUNCTIONS = frozenset({
     "generate", "keygen", "encrypt", "decrypt", "digest", "tag", "keyderive", "sign", "verify",
     "encapsulate", "decapsulate", "other", "unknown",
@@ -271,8 +276,27 @@ def _algorithm_properties(alg: Algorithm) -> dict[str, Any]:
 
 
 @dataclass
+class _Occurrence:
+    """One place a component was seen, and what was said of it there."""
+
+    symbols: set[str] = field(default_factory=set)
+    sources: set[str] = field(default_factory=set)
+    context: set[tuple[str, str]] = field(default_factory=set)
+    typed: set[tuple[str, Any]] = field(default_factory=set)
+
+
+@dataclass
 class _Entry:
-    """One component as it is assembled."""
+    """One component as it is assembled.
+
+    `typed` and `extra` are the component's own fields and properties, for a
+    protocol or key material, which are keyed by all they say. An algorithm's
+    unmapped properties, and a certificate's fields and properties, are kept
+    per occurrence: an algorithm merges places that say different things
+    about it (one Agent Card's dual-signature note is not true of a JWK Set),
+    and one certificate committed twice (`.pem` and `.der`) differs in its
+    file extension.
+    """
 
     asset_type: str
     name: str
@@ -282,12 +306,15 @@ class _Entry:
     extra: set[tuple[str, str]] = field(default_factory=set)
     functions: set[str] = field(default_factory=set)
     related: set[str] = field(default_factory=set)
-    occurrences: dict[tuple[str, int | None], tuple[set[str], set[str]]] = field(default_factory=dict)
+    occurrences: dict[tuple[str, int | None], _Occurrence] = field(default_factory=dict)
 
-    def seen(self, asset: CryptoAsset, symbols: list[str]) -> None:
-        here = self.occurrences.setdefault((asset.path, asset.line), (set(), set()))
-        here[0].update(symbols)
-        here[1].add(asset.source)
+    def seen(self, asset: CryptoAsset, symbols: list[str], context: set[tuple[str, str]] | None = None,
+             typed: dict[str, Any] | None = None) -> None:
+        here = self.occurrences.setdefault((asset.path, asset.line), _Occurrence())
+        here.symbols.update(symbols)
+        here.sources.add(asset.source)
+        here.context.update(context or ())
+        here.typed.update((typed or {}).items())
 
 
 @dataclass
@@ -395,17 +422,49 @@ class _Assembly:
             if alg is None:
                 entry = self._entry(("algorithm", asset.name, None), "algorithm", asset.name)
                 entry.functions.update(split.functions)
-                entry.seen(asset, split.symbols)
             else:
                 entry = self._algorithm(alg, asset, split)
-            entry.extra.update(split.extra)
+            entry.seen(asset, split.symbols, split.extra)
             return
         linked = self._algorithm(alg, asset, _Split(split.functions, split.symbols)) if alg is not None else None
+        if asset.asset_type == "certificate":
+            entry = self._certificate(asset, alg, split)
+        else:
+            entry = self._keyed(asset, split, alg)
+            entry.seen(asset, split.symbols)
+        if linked is not None:
+            entry.related.add(linked.ref)
+
+    def _certificate(self, asset: CryptoAsset, alg: Algorithm | None, split: _Split) -> _Entry:
+        """One certificate per issuer and serial number, however many files hold
+        it; one per place when either is missing, since two certificates a
+        reader cannot tell apart are not one.
+
+        RFC 5280 makes a serial unique per issuer, but test CAs and hand-built
+        fixtures reuse one: tests/test_pq_certs.py's DER builder gives every
+        certificate the same issuer and serial, and keying on those two alone
+        merged 18 certificates with different subjects and keys into one. The
+        key therefore also holds the subject, the validity dates and the
+        subject key's algorithm, on which two copies of one certificate always
+        agree.
+        """
+        typed = split.typed
+        issuer, serial = typed.get("issuerName"), typed.get("serialNumber")
+        key: tuple[Any, ...] = (
+            "certificate", issuer, serial, typed.get("subjectName"), typed.get("notValidBefore"),
+            typed.get("notValidAfter"), _algorithm_key(alg) if alg else None,
+        ) if issuer and serial else ("certificate", asset.name, asset.path, asset.line)
+        entry = self._entry(key, "certificate", asset.name)
+        entry.seen(asset, split.symbols, split.extra, split.typed)
+        return entry
+
+    def _keyed(self, asset: CryptoAsset, split: _Split, alg: Algorithm | None) -> _Entry:
+        """A protocol setting, or key material (one per place), keyed by all it says."""
         key: tuple[Any, ...] = (
             asset.asset_type, asset.name, tuple(sorted(split.typed.items())), tuple(split.groups),
             tuple(split.suites), tuple(sorted(split.extra)), _algorithm_key(alg) if alg else None,
         )
-        if asset.asset_type in _PER_OCCURRENCE:
+        if asset.asset_type == "related-crypto-material":
             key += (asset.path, asset.line)
         entry = self._entry(key, asset.asset_type, asset.name)
         entry.typed = dict(split.typed)
@@ -413,22 +472,31 @@ class _Assembly:
         if split.groups or split.suites:
             entry.typed["cipherSuites"] = [{"name": s} for s in split.suites] + (
                 [{"tlsGroups": list(split.groups)}] if split.groups else [])
-        if linked is not None:
-            entry.related.add(linked.ref)
-        entry.seen(asset, split.symbols)
+        return entry
+
+
+def _common(entry: _Entry) -> tuple[set[tuple[str, Any]], set[tuple[str, str]]]:
+    """A certificate's fields and properties every occurrence agrees on."""
+    occurrences = list(entry.occurrences.values())
+    typed = set.intersection(*(o.typed for o in occurrences)) if occurrences else set()
+    context = set.intersection(*(o.context for o in occurrences)) if occurrences else set()
+    return typed, context
 
 
 def _occurrences(entry: _Entry) -> list[dict[str, Any]]:
+    common_typed, common_context = _common(entry) if entry.asset_type == "certificate" else (set(), set())
     out: list[dict[str, Any]] = []
-    for (path, line), (symbols, sources) in sorted(
+    for (path, line), here in sorted(
         entry.occurrences.items(), key=lambda item: (item[0][0], -1 if item[0][1] is None else item[0][1])
     ):
         occurrence: dict[str, Any] = {"location": path}
         if line is not None:
             occurrence["line"] = line
-        if symbols:
-            occurrence["symbol"] = "; ".join(sorted(symbols))
-        occurrence["additionalContext"] = "read by " + ", ".join(sorted(sources))
+        if here.symbols:
+            occurrence["symbol"] = "; ".join(sorted(here.symbols))
+        said = sorted((here.typed - common_typed) | (here.context - common_context), key=lambda kv: (kv[0], str(kv[1])))
+        occurrence["additionalContext"] = "; ".join(
+            ["read by " + ", ".join(sorted(here.sources)), *(f"{name}: {value}" for name, value in said)])
         out.append(occurrence)
     return out
 
@@ -453,7 +521,7 @@ def _crypto_properties(entry: _Entry) -> dict[str, Any]:
         if props:
             crypto["protocolProperties"] = props
     elif entry.asset_type == "certificate":
-        props = dict(sorted(entry.typed.items(), key=lambda kv: _CERT_ORDER.get(kv[0], 99)))
+        props = dict(sorted(_common(entry)[0], key=lambda kv: _CERT_ORDER.get(kv[0], 99)))
         if related:
             props["relatedCryptographicAssets"] = related
         if props:
@@ -475,8 +543,9 @@ def _component(entry: _Entry) -> dict[str, Any]:
         "cryptoProperties": _crypto_properties(entry),
         "evidence": {"occurrences": _occurrences(entry)},
     }
-    if entry.extra:
-        component["properties"] = [{"name": n, "value": v} for n, v in sorted(entry.extra)]
+    extra = _common(entry)[1] if entry.asset_type == "certificate" else entry.extra
+    if extra:
+        component["properties"] = [{"name": n, "value": v} for n, v in sorted(extra)]
     return component
 
 

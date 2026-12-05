@@ -125,15 +125,19 @@ _PEM_EXTS = frozenset(PEM_KEY_EXTENSIONS | CERTIFICATE_EXTENSIONS | {".cert", ".
 
 def _keygen_rsa(bits: int | None) -> Algorithm:
     # CycloneDX 1.7 registers no bare RSA family (only RSASSA-* and RSAES-*,
-    # which name a use the generating call does not show).
+    # which name a use the generating call does not show). Named "RSA-2048
+    # key", never "RSA-2048": that is a certificate's RSASSA-PKCS1 key's name
+    # (`_crypto_assets.x509_key_algorithm`), and one name on two components
+    # with different families reads as one algorithm listed twice.
     if bits is None:
-        return Algorithm("RSA", UNSTATED, UNSTATED, nist_quantum_level=0)
-    return Algorithm(f"RSA-{bits}", UNSTATED, UNSTATED, parameter_set=str(bits), nist_quantum_level=0)
+        return Algorithm("RSA key", UNSTATED, UNSTATED, nist_quantum_level=0)
+    return Algorithm(f"RSA-{bits} key", UNSTATED, UNSTATED, parameter_set=str(bits), nist_quantum_level=0)
 
 
 def _keygen_ec(label: str | None, curve: str | None) -> Algorithm:
     # An EC key serves ECDSA or ECDH; the generating call does not say which.
-    return Algorithm(f"EC {label}" if label else "EC", UNSTATED, UNSTATED, curve=curve, nist_quantum_level=0)
+    return Algorithm(f"EC {label} key" if label else "EC key", UNSTATED, UNSTATED, curve=curve,
+                     nist_quantum_level=0)
 
 
 def _ecdsa(label: str | None, curve: str | None) -> Algorithm:

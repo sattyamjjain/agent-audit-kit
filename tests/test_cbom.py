@@ -34,7 +34,7 @@ from agent_audit_kit.cli import cli
 from agent_audit_kit.output import cbom
 from agent_audit_kit.output.sbom import emit_cyclonedx
 from agent_audit_kit.scanners import _crypto_inventory
-from agent_audit_kit.scanners._crypto_assets import JOSE_ALGS, CryptoAsset
+from agent_audit_kit.scanners._crypto_assets import JOSE_ALGS, Algorithm, CryptoAsset
 
 REPO = Path(__file__).resolve().parent.parent
 FIXTURES = REPO / "tests" / "fixtures" / "cbom"
@@ -169,7 +169,7 @@ def test_what_the_inventory_does_not_read_stays_out(tmp_path: Path) -> None:
     text = cbom.emit_cbom(_project(tmp_path), INVENTORY_ONLY).text
     doc = json.loads(text)
     names = set(_by_name(doc))
-    assert "HS512" not in names and "RS512" not in names and "RSA-1024" not in names
+    assert "HS512" not in names and "RS512" not in names and "RSA-1024 key" not in names
     assert "auth/no_jwt_import.py" not in text and "config/settings.json" not in text
     assert "keys[7]" not in text
     occurrences = [o for c in doc["components"] for o in c["evidence"]["occurrences"]]
@@ -407,10 +407,112 @@ def test_a_hex_serial_is_kept_and_a_base64_run_is_not(tmp_path: Path, monkeypatc
     assert blob not in out.text
 
 
+
+def _cert(path: str, line: int | None, serial: str | None, ext: str, encoding: str,
+          issuer: str = "CN=Example Root", subject: str = "CN=svc") -> CryptoAsset:
+    props = [("subjectName", subject), ("issuerName", issuer), ("certificateFormat", "X.509"),
+             ("certificateFileExtension", ext), ("aak:encoding", encoding), ("aak:ca", "false")]
+    if serial:
+        props.append(("serialNumber", serial))
+    return CryptoAsset("certificate", "svc", path, line, "pq_certs", JOSE_ALGS["ES256"], tuple(sorted(props)))
+
+
+def test_one_certificate_in_two_files_is_one_component(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Issuer and serial number name a certificate. What its copies share stays
+    on the component; what differs (the file extension, the encoding) moves to
+    each occurrence. Without a serial, each place stays its own component, and
+    so does a certificate that reuses another's issuer and serial under another
+    subject, as test CAs do."""
+    _fake_source(monkeypatch, FAKE, [
+        _cert("certs/svc.pem", 1, "5E39FB30", "pem", "PEM"),
+        _cert("certs/svc.der", None, "5E39FB30", "der", "DER"),
+        _cert("other/svc.pem", 1, "5E39FB30", "pem", "PEM", issuer="CN=Other Root"),
+        _cert("legacy/a.pem", 1, None, "pem", "PEM"),
+        _cert("legacy/b.pem", 1, None, "pem", "PEM"),
+        _cert("reused/serial.pem", 1, "5E39FB30", "pem", "PEM", subject="CN=another"),
+    ])
+    doc = json.loads(cbom.emit_cbom(tmp_path, (FAKE,)).text)
+    _assert_valid(doc)
+    certs = {tuple(o["location"] for o in c["evidence"]["occurrences"]): c
+             for c in doc["components"] if c["cryptoProperties"]["assetType"] == "certificate"}
+    assert sorted(certs) == [("certs/svc.der", "certs/svc.pem"), ("legacy/a.pem",), ("legacy/b.pem",),
+                             ("other/svc.pem",), ("reused/serial.pem",)]
+    merged = certs[("certs/svc.der", "certs/svc.pem")]
+    props = merged["cryptoProperties"]["certificateProperties"]
+    assert props["serialNumber"] == "5E39FB30" and "certificateFileExtension" not in props
+    assert merged["properties"] == [{"name": "aak:ca", "value": "false"}]
+    assert [o["additionalContext"] for o in merged["evidence"]["occurrences"]] == [
+        "read by pq_certs; aak:encoding: DER; certificateFileExtension: der",
+        "read by pq_certs; aak:encoding: PEM; certificateFileExtension: pem",
+    ]
+    single = certs[("legacy/a.pem",)]["cryptoProperties"]["certificateProperties"]
+    assert single["certificateFileExtension"] == "pem"
+
+
+def test_an_algorithm_keeps_what_one_place_says_on_that_occurrence(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """a2a_protocol's dual-signature note is about one Agent Card: it rides on
+    that card's occurrence, not on ML-DSA-65's component, which also lists a
+    JWK Set and a key generation the note says nothing of."""
+    note = "a client that accepts any one signature still accepts this card without its ML-DSA one"
+    _fake_source(monkeypatch, FAKE, [
+        CryptoAsset("algorithm", "ML-DSA-65", "agent-card.json", 7, "a2a_protocol", JOSE_ALGS["ML-DSA-65"], (
+            ("aak:note", note), ("cryptoFunction", "sign"), ("symbol", "signatures[1]"))),
+        CryptoAsset("algorithm", "ML-DSA-65", "jwks.json", 3, "_crypto_inventory", JOSE_ALGS["ML-DSA-65"], (
+            ("symbol", "keys[0]"),)),
+    ])
+    doc = json.loads(cbom.emit_cbom(tmp_path, (FAKE,)).text)
+    (alg,) = doc["components"]
+    assert "properties" not in alg
+    assert alg["cryptoProperties"]["algorithmProperties"]["cryptoFunctions"] == ["sign"]
+    assert [o["additionalContext"] for o in alg["evidence"]["occurrences"]] == [
+        f"read by a2a_protocol; aak:note: {note}", "read by _crypto_inventory"]
+
+
+def test_pq_server_config_settings_map_to_protocol_properties(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Lane B's conventions: `symbol` is the directive, `protocolVersion` the
+    highest version allowed, `tlsGroup` in preference order, `settingValue` as
+    written; each group is an algorithm asset resolved by name."""
+    _fake_source(monkeypatch, FAKE, [
+        CryptoAsset("protocol", "TLS", "nginx.conf", 8, "pq_server_config", None, (
+            ("symbol", "ssl_ecdh_curve"), ("product", "nginx"), ("settingValue", "X25519:secp256r1:X25519MLKEM768"),
+            ("protocolVersion", "1.2"), ("tlsGroup", "x25519"), ("tlsGroup", "secp256r1"),
+            ("tlsGroup", "X25519MLKEM768"))),
+        *(CryptoAsset("algorithm", g, "nginx.conf", 8, "pq_server_config", None, (("symbol", "ssl_ecdh_curve"),))
+          for g in ("x25519", "secp256r1", "X25519MLKEM768")),
+    ])
+    doc = json.loads(cbom.emit_cbom(tmp_path, (FAKE,)).text)
+    _assert_valid(doc)
+    names = _by_name(doc)
+    tls = names["TLS"]
+    assert tls["cryptoProperties"]["protocolProperties"] == {
+        "type": "tls", "version": "1.2", "cipherSuites": [{"tlsGroups": ["x25519", "secp256r1", "X25519MLKEM768"]}]}
+    assert tls["evidence"]["occurrences"][0]["symbol"] == "ssl_ecdh_curve"
+    assert {"name": "aak:settingValue", "value": "X25519:secp256r1:X25519MLKEM768"} in tls["properties"]
+    assert {"X25519", "ECDH P-256", "X25519MLKEM768"} <= set(names)
+
+
+def test_a_generated_key_never_shares_a_certificate_key_s_name(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The inventory's RSA-2048 key generation (no use stated) and a
+    certificate's RSA-2048 key (RSASSA-PKCS1) are different claims, under
+    different names; no two components of the fixture CBOM share one."""
+    rsa_2048 = Algorithm("RSA-2048", "RSASSA-PKCS1", "signature", parameter_set="2048", nist_quantum_level=0)
+    _fake_source(monkeypatch, FAKE, [CryptoAsset("certificate", "svc", "certs/svc.pem", 1, "pq_certs", rsa_2048, (
+        ("issuerName", "CN=Example Root"), ("serialNumber", "01")))])
+    doc = json.loads(cbom.emit_cbom(_project(tmp_path), (FAKE, *INVENTORY_ONLY)).text)
+    names = [c["name"] for c in doc["components"]]
+    assert len(names) == len(set(names))
+    assert {"RSA-2048", "RSA-2048 key", "EC P-384 key", "RSA key"} <= set(names)
+
 def test_certificates_from_pq_certs_validate(tmp_path: Path) -> None:
-    """Once pq_certs exports `crypto_assets` (lane D), real certificates written
-    here, PEM and DER, give a CBOM that validates, with their names and dates
-    in `certificateProperties`."""
+    """Once pq_certs exports `crypto_assets`, real certificates written here,
+    PEM and DER, give a CBOM that validates, one component per certificate
+    with its names, dates and serial in `certificateProperties`."""
     pq_certs = pytest.importorskip("agent_audit_kit.scanners.pq_certs")
     if not hasattr(pq_certs, "crypto_assets"):
         pytest.skip("pq_certs exports no crypto_assets")
@@ -438,10 +540,12 @@ def test_certificates_from_pq_certs_validate(tmp_path: Path) -> None:
     doc = json.loads(out.text)
     _assert_valid(doc)
     certs = [c for c in doc["components"] if c["cryptoProperties"]["assetType"] == "certificate"]
-    assert len(certs) == 6
+    assert len(certs) == 3, "each certificate's PEM and DER copies are one component"
     for cert in certs:
         props = cert["cryptoProperties"]["certificateProperties"]
         assert props["subjectName"].startswith("CN=") and props["notValidAfter"] == "2027-03-05T00:00:00Z"
+        assert props.get("serialNumber"), "pq_certs gives the serial the copies are matched on"
+        assert sorted(o["location"].rsplit(".", 1)[1] for o in cert["evidence"]["occurrences"]) == ["der", "pem"]
 
 
 # ---------------------------------------------------------------------------
