@@ -3745,7 +3745,14 @@ _r(
     "permitting token forgery.",
     Severity.HIGH,
     Category.A2A_PROTOCOL,
-    "Enable signature verification and restrict algorithms to RS256 or ES256. Never allow 'none'.",
+    "Turn signature verification on and replace the `algorithms` list with an explicit "
+    "allow-list of the algorithms the issuer signs with; never allow 'none'. When you choose "
+    "the issuer's algorithm, prefer ML-DSA-65 or ML-DSA-44 (RFC 9964) where both the issuer's "
+    "and the verifiers' JOSE libraries support it, and otherwise ES384, or PS256 or RS256 with "
+    "a key of at least 3072 bits, over ES256. ES256 is ECDSA on P-256: Chrome stops trusting "
+    "P-256 CA keys on 15 March 2027 and CERT-In advisory CIAD-2026-0063 tells operators to "
+    "move off it, though no break of it has been published. ES384 and RSA are interim "
+    "classical choices; a quantum computer would break them too.",
     sarif_name="WeakJwtValidation",
     owasp_agentic_references=["ASI03", "ASI07"],
     adversa_references=["ADV-AUTH-01"],
