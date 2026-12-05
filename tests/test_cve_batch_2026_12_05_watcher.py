@@ -664,9 +664,9 @@ def test_the_title_counts_the_outcomes() -> None:
 def test_the_section_states_why_postiz_is_pinned() -> None:
     """The 2026-11-11 ruling stays explicit: the record's naming of the MCP tools is the line."""
     text = " ".join(_ledger_section().split())
-    assert ("it is pinned although the 2026-11-11 ruling pins a self-hosted app by image only for a flaw "
-            "in its own MCP code, because this record names the MCP tools as a way in, which the records "
-            "of Vikunja, ByteStash and NocoDB did not") in text
+    assert ("The record names the MCP tools as an attacker path, which is what separates it from NocoDB "
+            "and Vikunja; a newer ruling beats the 2026-11-11 out-of-scope line, as the 2026-11-25 queue "
+            "note recorded.") in text
 
 
 def test_the_section_sits_above_the_2026_12_04_sections() -> None:

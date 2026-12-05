@@ -136,7 +136,7 @@ what ships: PraisonAI's wheels and npm tarballs, OpenClaw's source at its releas
 tarballs, AIDB's rule of 0.6.38, and Postiz's source at its release tags and the tags of its GHCR
 image. Three get new rules, and AIDB's was covered in 0.6.38 and lacked only its row here. Each
 claim is measured with the scanner on a firing fixture and a negative one
-(tests/test_cve_batch_2026_12_06_watcher.py).
+(tests/test_cve_batch_2026_12_05_watcher.py).
 
 ### CVE-2026-145055 (#1317): new pin 2026-12-05
 
@@ -225,9 +225,9 @@ built from the post type in the post's settings, unencoded and unchecked, so a m
 to the channel, a holder of the organization's API key, an approved app or the MCP tools reached
 other routes of the site, such as the one that creates users (CVSS 3.1 8.5, CWE-74, CWE-441). The
 record gives postiz-app 1.65.1 below 2.26.1. The flaw is in the WordPress provider, which every
-caller shares, and it is pinned although the 2026-11-11 ruling pins a self-hosted app by image only
-for a flaw in its own MCP code, because this record names the MCP tools as a way in, which the
-records of Vikunja, ByteStash and NocoDB did not.
+caller shares. The record names the MCP tools as an attacker path, which is what separates it from
+NocoDB and Vikunja; a newer ruling beats the 2026-11-11 out-of-scope line, as the 2026-11-25 queue
+note recorded.
 
 Read at the tags: v1.65.0 posted to a fixed cms.postiz.com host; v1.65.1 builds the path from the
 setting, and v2.26.0 still does; 12e34e52, in v2.26.1, changes only `wordpress.provider.ts` and its
