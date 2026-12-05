@@ -127,6 +127,122 @@ none of them, since the watcher skips any id the ledger names.
 | CVE-2026-122088 | 8.8 | `langflow` (PyPI) | **New pin** `AAK-LANGFLOW-CVE-2026-122088-001` (HIGH): 1.0.0 up to 1.13.0, IBM's range; fixed in 1.13.1 (5202739f, read at the tags, matched by wording) and backported to 1.12.9. A stated version required. Not an MCP surface. | #1322 |
 | CVE-2026-127065 | 8.8 | `langflow` (PyPI) | **New pin** `AAK-LANGFLOW-CVE-2026-127065-001` (HIGH): 1.0.0 up to 1.13.0, IBM's range, not traced to a commit; fixed in 1.13.1. A stated version required. | #1323 |
 | CVE-2026-127067 | 8.8 | `langflow` (PyPI) | **New pin** `AAK-LANGFLOW-CVE-2026-127067-001` (HIGH): 1.0.0 up to 1.13.0, IBM's range; fixed in 1.13.1 (9567e202, read at the tags) and not backported, so 1.12.9 and 1.12.10 are affected by the code too. A stated version required. | #1324 |
+## 2026-12-06 (unreleased): #1317, #1318, #1325 and #1326, PraisonAI, AIDB, OpenClaw and Postiz, 2 new rules
+
+The watcher filed these four on 4 and 5 Dec. Each is read here on 2026-12-06 against NVD's API
+record (saved unedited under tests/fixtures/nvd_cna), its CVE record, the vendor's advisory and
+what ships: PraisonAI's wheels and npm tarballs, OpenClaw's source at its release tags and its npm
+tarballs, AIDB's rule of 0.6.38, and Postiz's source at its release tags and the tags of its GHCR
+image. Two get new rules, AIDB's was covered in 0.6.38 and lacked only its row here, and Postiz's
+is out of scope. Each claim is measured with the scanner on a firing fixture and a negative one
+(tests/test_cve_batch_2026_12_06_watcher.py).
+
+### CVE-2026-145055 (#1317): new pin 2026-12-06
+
+**PraisonAI gets `AAK-MCP-PRAISONAI-CVE-2026-145055-001`, CRITICAL, with a row for each of the
+nine packages the record names: PyPI `praisonai` below 4.8.0, `praisonaiagents` below 1.8.0,
+`praisonai-code`, `praisonai-bot`, `praisonai-mcp`, `praisonai-sandbox`, `praisonai-browser` and
+`praisonai-deploy` below 0.2.0, and npm `praisonai` below 1.8.0.** VulnCheck's record and the
+vendor's GHSA-9426-q567-pc36 (19 Nov) describe 4.8.0 as a hardening release over eight areas:
+built-in servers bound every interface or took requests with no token, file helpers were not
+confined to the working folder, URL-reading paths skipped the private-address check, and a
+project's config file could start MCP servers or load tool code (CVSS 3.1 9.8; the record gives
+CWE-22, the advisory eleven CWEs). Both give each package's range from its first release, with no
+other bound.
+
+Read in the wheels and tarballs, each package's last affected release against its fix:
+praisonaiagents 1.7.24's `launch_tools_mcp_server` hands 0.0.0.0 to its SSE server and its A2A
+`serve` defaults to 0.0.0.0, while 1.8.0 binds 127.0.0.1 by default and its new `require_bind_token`
+refuses a wider bind with no token, or mints one; praisonai-mcp 0.2.0, against 0.1.26, confines
+its tools' file paths and sends OAuth metadata fetches through `safe_fetch`, and its first
+release, 0.1.0, bound SSE to 0.0.0.0; praisonai-code 0.2.0 drops MCP servers and trust settings
+from a project config file; praisonai-bot, -browser, -sandbox and -deploy 0.2.0 add the bind
+guard, the address check, working-folder confinement and input validation; npm `praisonai` 1.7.4
+starts `MCPServer.startHttp` on every interface and checks a token only when one is set, and
+1.8.0 binds 127.0.0.1 and refuses a wider bind without one. The lower bound was not checked
+release by release; the rows take the record's.
+
+It is a rule of its own. The floor the watcher named, `AAK-MCP-PRAISONAI-TS-CVE-2026-57139-001`
+(npm below 1.7.2), is another flaw with another fix, and so are the PyPI rows
+`AAK-MCP-PRAISONAI-CVE-2026-61427-001` (below 4.6.78) and `AAK-PRAISONAI-CVE-2026-61438-001`
+(presence-only from 4.6.78); all three stay, and 61438 still fires on 4.8.x, since
+`job_workflow.py` is byte-identical in praisonai-code 0.1.23 and 0.2.0. Each `latest` is fixed
+(4.8.7, 1.8.8, 0.2.6 and npm 1.8.0), so a stated version is required. npm also has
+`praisonaiagents` 1.0.0 from the same maintainer, which the record does not name, so that row is
+PyPI only; 4.8.0 also requires `praisonai-train` 0.2.0, which the record does not name either and
+which is not read. The record maps each package by its packageURL, so after `aak update`
+`AAK-KNOWN-VULN-001` reports them too and stands down on the line each row reports, measured.
+
+### CVE-2026-145077 (#1325): new pin 2026-12-06
+
+**OpenClaw gets `AAK-OPENCLAW-CVE-2026-145077-001`: npm `openclaw` from 2026.9.2 below 2026.10.33
+and from 2026.11.1 below 2026.11.4, HIGH.** GHSA-pw3x-g8v8-fvj2 (19 Nov): the `openclaw` tool,
+through which a regular agent asks the OpenClaw system agent for config, channel, plugin and agent
+changes, applied persistent changes with no approval even when tool policy denied the agent
+execution and file writes, so a restricted agent could turn on host command execution (CVSS 3.1
+8.8, CWE-863). The record and the advisory give both ranges: 2026.11.4 is the stable fix and
+2026.10.33 the extended-stable one.
+
+Read at the tags and in the npm tarballs: `src/agents/tools/openclaw-delegate-tool.ts` at
+v2026.9.1, as at v2026.8.35, tells the model that changes need human approval; v2026.9.2 adds
+`fullPermission`, inferred from the run's exec defaults, under which Full Access applies permitted
+changes without asking; v2026.9.37, v2026.10.10 and v2026.11.3 still have it; v2026.10.33 and
+v2026.11.4 carry one file, which re-reads the run's authority at each call and adds
+`tools.openclaw.autoApproveChanges` (3768440300, "live delegated-change authority", on the
+2026.11.4 line). The 2026.9.1, 2026.9.2, 2026.11.3 and 2026.11.4 tarballs agree. The code
+matches the record's ranges, with one gap the reader cannot close: 2026.11.5-beta.1 and -beta.2
+were cut before the fix and lack it, and read as 2026.11.5, past the range; -beta.3 has it.
+
+One row carries both ranges: floor 2026.10.33 from 2026.9.2, and 2026.11.1 below 2026.11.4 as an
+`also` span, as the n8n row does. Not an MCP surface, so the id drops `MCP-`. The older OpenClaw
+rows stay: `AAK-MCP-OPENCLAW-CVE-2026-102807-001` (2026.7.2 below 2026.9.4, the floor the watcher
+named) is another flaw, MEDIUM, and fires beside this rule on 2026.9.2 and 2026.9.3. `latest` is
+2026.12.3 and `extended-stable` 2026.10.35, so a stated version is required. The PyPI `openclaw`
+is the cmdop installer and is not read. The record maps by its packageURL, so after `aak update`
+`AAK-KNOWN-VULN-001` reports it too and stands down on the line this rule reports, measured.
+
+### CVE-2026-141488 (#1318): covered since 0.6.38
+
+**`AAK-MCP-AIDB-CVE-2026-141488-001` (CRITICAL), shipped in 0.6.38 by #1309, already reports it:
+EDB's AIDB extension from 7.7.0 below 7.9.0.** The watcher filed it because this ledger had no
+row for it: #1309 added the rule, named the CVE in the class rules `AAK-MCP-DB-LOGIN-AUTH-001`
+and `AAK-PG-HBA-NOPASS-001` and in CHANGELOG.md, and the watcher's dedup reads only this file,
+its state file and the cve-response issues. NVD published the record on 4 Dec, after the rule,
+and its keyword feed matched "MCP". The record (EDB's CNA, CVSS 4.0 9.2, CWE-305) gives AIDB 7.7.0
+below 7.9.0 and Agent Factory for AWS Marketplace 1.0 below 1.4, the rule's range and its stated
+limitation, as EDB's advisory of 3 Dec does; the rule's fixtures still fire at 7.8.0 and not at
+7.9.0. The record names no package, so `aak update` adds nothing for it. Every other CVE id the
+pin tables and the rule registry gained in 0.6.37 and 0.6.38 is in this ledger, so no other row
+is added.
+
+### CVE-2026-141281 (#1326): out of scope
+
+**Postiz's flaw is in its WordPress publishing, which its MCP tools share with every other
+caller.** PSA-2026-AD91TP (Postiz's advisory on GAdvisory, 1 Dec): Postiz sent a post, with the
+channel's stored WordPress user name and application password, to a REST path built from the post
+type in the post's settings, unencoded and unchecked, so a member who can post to the channel, a
+holder of the organization's API key, an approved app or the MCP tools reached other routes of
+the site, such as the one that creates users (CVSS 3.1 8.5, CWE-74, CWE-441). The record gives
+postiz-app 1.65.1 below 2.26.1. Read at the tags: v1.65.0 posted to a fixed cms.postiz.com host,
+v1.65.1 and v2.26.0 build the path from the setting, and 12e34e52, in v2.26.1, changes only
+`wordpress.provider.ts` and its `WordpressDto`, which now check the type against the site's post
+types. No MCP code is touched, and the MCP server (`start.mcp.ts`) is absent at v1.65.1. That is
+the line Vikunja, ByteStash and NocoDB drew under the 2026-11-11 ruling: a self-hosted app is
+pinned by image tag when the flaw is in its own MCP code, and this is general publishing code.
+Postiz ships as `ghcr.io/gitroomhq/postiz-app`, tagged by release; npm's `postiz` is the CLI
+client (gitroomhq/postiz-agent), not the server. The record names no package, so `aak update`
+adds nothing for it. A flaw in the MCP tool layer would reopen it, since the image is tagged by
+release.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-145055 | 9.8 | `praisonai`, `praisonaiagents`, `praisonai-code`, `praisonai-bot`, `praisonai-mcp`, `praisonai-sandbox`, `praisonai-browser`, `praisonai-deploy` (PyPI), `praisonai` (npm) | **New pin** `AAK-MCP-PRAISONAI-CVE-2026-145055-001` (CRITICAL): each package from its first release below its fix, 4.8.0, 1.8.0, 0.2.0 and npm 1.8.0, a row each, read in the wheels and tarballs. A stated version required. | #1317 |
+| CVE-2026-141488 | 9.2 (4.0) | AIDB (`edb-endpoints`) | **Covered** by `AAK-MCP-AIDB-CVE-2026-141488-001` (CRITICAL), shipped in 0.6.38 (#1309): 7.7.0 below 7.9.0. The row this ledger lacked. | #1318 |
+| CVE-2026-145077 | 8.8 | `openclaw` (npm) | **New pin** `AAK-OPENCLAW-CVE-2026-145077-001` (HIGH): 2026.9.2 below 2026.10.33 and 2026.11.1 below 2026.11.4, read at the tags. A stated version required. Not an MCP surface. | #1325 |
+| CVE-2026-141281 | 8.5 | Postiz (`ghcr.io/gitroomhq/postiz-app`) | **Out of scope**: the WordPress provider's post-type path, which the MCP tools share with the editor, the API key and approved apps; no MCP code involved. Fixed in 2.26.1. | #1326 |
+
+CVSS is NVD's CVSS 3.1 score where it has one, and EDB's CVSS 4.0 score for CVE-2026-141488,
+which has no other.
 
 ## 2026-12-04 (v0.6.38): #1310 to #1314, three Langflow records of IBM's bulletin, the CKAN MCP Server and PDF Reader MCP, 5 new rules
 

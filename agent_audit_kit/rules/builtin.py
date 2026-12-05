@@ -491,6 +491,8 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-LANGFLOW-CVE-2026-127067-001": ["IAM-01", "STA-08"],
     "AAK-MCP-CKAN-CVE-2026-76812-001": ["IVS-04", "DSP-17", "STA-08"],
     "AAK-MCP-PDFREADER-CVE-2026-75519-001": ["IVS-04", "STA-08"],
+    "AAK-MCP-PRAISONAI-CVE-2026-145055-001": ["IAM-01", "IVS-04", "STA-08"],
+    "AAK-OPENCLAW-CVE-2026-145077-001": ["IAM-01", "STA-08"],
     "AAK-MCP-GITLAB-CVE-2026-135221-001": ["IVS-04", "STA-08"],
     "AAK-AUTOGPT-CVE-2026-130178-001": ["AIS-07", "IVS-04", "STA-08"],
     "AAK-MCP-FLOWINTEL-CVE-2026-133853-001": ["IAM-01", "CEK-08", "STA-08"],
@@ -28279,6 +28281,123 @@ _r(
         "read. A declaration nested more than 64 levels deep in package.json, a TOML manifest "
         "or an MCP config (an MCP server more than 62) is still judged, and reported without "
         "a line; a lockfile entry keeps its line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-MCP-PRAISONAI-CVE-2026-145055-001",
+    "PraisonAI below 4.8.0, praisonaiagents below 1.8.0, its sub-packages below 0.2.0 and npm praisonai below 1.8.0: servers reachable with no token, unconfined file and fetch helpers, and trusted project config",
+    "PraisonAI's 4.8.0 hardening release (GHSA-9426-q567-pc36, the vendor's, 19 Nov) changes "
+    "defaults across its packages: built-in servers bound every interface or took requests "
+    "with no token, file, search and recipe helpers did not confine paths to the working "
+    "folder, several URL-reading paths had no private-address check, and a project folder's "
+    "config file could start MCP servers, load tool code or set capability-granting options. "
+    "A client that reaches an exposed server calls the agent's tools, reads files outside the "
+    "working folder or fetches internal addresses, and a hostile project folder runs code "
+    "(CVE-2026-145055, CVSS 3.1 9.8, VulnCheck's record, which names the same nine packages: "
+    "PyPI `praisonai` below 4.8.0, `praisonaiagents` below 1.8.0, `praisonai-code`, "
+    "`praisonai-bot`, `praisonai-mcp`, `praisonai-sandbox`, `praisonai-browser` and "
+    "`praisonai-deploy` below 0.2.0, and npm `praisonai` below 1.8.0, each from its first "
+    "release). Read in the wheels and the npm tarballs: praisonaiagents 1.7.24's "
+    "`launch_tools_mcp_server` hands 0.0.0.0 to its SSE server and its A2A `serve` defaults "
+    "to 0.0.0.0, while 1.8.0 binds 127.0.0.1 unless told otherwise and refuses, or mints a token "
+    "for, a wider bind that has none (`require_bind_token`); praisonai-mcp 0.1.0 bound its SSE "
+    "server to 0.0.0.0, and 0.2.0, against 0.1.26, confines the file paths its tools take to "
+    "the working folder and sends its OAuth metadata fetches through the private-address "
+    "check; praisonai-code 0.2.0 drops MCP servers and trust settings from a project config "
+    "file, which 0.1.23 merges; npm `praisonai` 1.7.4 starts `MCPServer.startHttp` on every "
+    "interface and checks a token only when one is set, and 1.8.0 binds 127.0.0.1 and refuses "
+    "a wider bind with no token.",
+    Severity.CRITICAL,
+    Category.SUPPLY_CHAIN,
+    "Upgrade every PraisonAI package the project installs and pin each: `praisonai` to 4.8.0 "
+    "or later (it requires the fixed sub-packages), `praisonaiagents` to 1.8.0, "
+    "`praisonai-code`, `praisonai-bot`, `praisonai-mcp`, `praisonai-sandbox`, "
+    "`praisonai-browser` and `praisonai-deploy` to 0.2.0, and npm `praisonai` to 1.8.0. Some "
+    "defaults change, and the 4.8.0 release notes name the setting for each. Until then bind "
+    "every PraisonAI server to 127.0.0.1 or give it a token, do not run PraisonAI in a folder "
+    "you do not trust, leave `ALLOW_LOCAL_CRAWL` unset, and keep approval on for tools that "
+    "send messages or run code.",
+    sarif_name="PraisonAiInsecureDefaultsHardening480",
+    cve_references=["CVE-2026-145055"],
+    owasp_mcp_references=["MCP07:2025", "MCP05:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI02", "ASI03", "ASI04", "ASI05"],
+    adversa_references=["ADV-AUTH-01"],
+    limitations=(
+        "Reports, where a version is stated, PyPI `praisonai` below 4.8.0, `praisonaiagents` "
+        "below 1.8.0 and `praisonai-code`, `praisonai-bot`, `praisonai-mcp`, "
+        "`praisonai-sandbox`, `praisonai-browser` and `praisonai-deploy` below 0.2.0 (a "
+        "requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry at "
+        "the project root, or a `uvx` launch), and npm `praisonai` below 1.8.0 (package.json, a "
+        "package-lock.json, pnpm-lock.yaml or yarn.lock entry at the project root, or an `npx` "
+        "launch), the launches in the MCP configs AAK-SUPPLY-001 reads and "
+        "claude_desktop_config.json, a range that admits an affected version included. Each "
+        "package is a row of its own, so a lockfile that resolves several affected ones reports "
+        "each on its own line. The range is the record's, from each package's first release; "
+        "the code was read at the last affected and the first fixed release of each, and at "
+        "praisonai-mcp's first. `latest` was 4.8.7, 1.8.8, 0.2.6 and npm 1.8.0 on 2026-12-06, "
+        "so a reference that states no version is not reported here. `praisonai-train`, which "
+        "4.8.0 requires at 0.2.0, and npm's `praisonaiagents` 1.0.0 are not named by the record "
+        "and are not read. PyPI `praisonai` below 4.6.78 also fires "
+        "AAK-MCP-PRAISONAI-CVE-2026-61427-001, and from 4.6.78 "
+        "AAK-PRAISONAI-CVE-2026-61438-001 fires on every release, 4.8.x included, since the "
+        "job-workflow executor is unchanged in praisonai-code 0.2.0; npm `praisonai` below 1.7.2 "
+        "also fires AAK-MCP-PRAISONAI-TS-CVE-2026-57139-001. It reads the version, not whether "
+        "a server is started, how it binds or which folder PraisonAI runs in. After `aak "
+        "update` the record reaches AAK-KNOWN-VULN-001 by its packageURLs, which stands down on "
+        "the line this rule reports. A file over 2 MB, or a lockfile over 32 MiB, is not read. "
+        "A declaration nested more than 64 levels deep in package.json, a TOML manifest or an "
+        "MCP config (an MCP server more than 62) is still judged, and reported without a line; "
+        "a lockfile entry keeps its line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-OPENCLAW-CVE-2026-145077-001",
+    "OpenClaw from 2026.9.2 below 2026.10.33, and from 2026.11.1 below 2026.11.4: the openclaw tool applies a restricted agent's configuration changes with no approval",
+    "OpenClaw's `openclaw` tool lets a regular agent hand Gateway, config, channel, plugin, "
+    "agent and model changes to the OpenClaw system agent, which applies them once a person "
+    "approves. From 2026.9.2 the tool decided that a run had Full Access from its exec "
+    "defaults (security `full`, ask `off`, a host other than the sandbox, file access not "
+    "limited to the workspace) and then applied permitted changes with no approval, even when "
+    "the agent's tool policy denied it execution and file writes, so a restricted agent could "
+    "change the configuration and turn on host command execution (CVE-2026-145077, CVSS 3.1 "
+    "8.8, CWE-863, GHSA-pw3x-g8v8-fvj2: from 2026.9.2 below 2026.10.33 and from 2026.11.1 "
+    "below 2026.11.4). Read at the tags and in the npm tarballs: 2026.9.1's tool always waits "
+    "for approval; 2026.9.2 adds the Full Access path, and 2026.11.3 still has it; 2026.11.4 "
+    "and the extended-stable 2026.10.33 re-read the run's authority at each call, infer Full "
+    "Access only from unrestricted Gateway-host execution, and add "
+    "`tools.openclaw.autoApproveChanges` (3768440300 on the 2026.11.4 line).",
+    Severity.HIGH,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `openclaw` to 2026.11.4 or later, or to 2026.10.33 or later on the "
+    "extended-stable line, and pin it. Until then set `tools.exec.mode` to `ask`, deny "
+    "delegated changes you did not ask for, keep tool allowlists narrow, and do not share one "
+    "Gateway between users who do not trust each other.",
+    sarif_name="OpenClawDelegateToolApprovalBypass",
+    cve_references=["CVE-2026-145077"],
+    owasp_agentic_references=["ASI03", "ASI04", "ASI05"],
+    adversa_references=["ADV-SUPPLY-04"],
+    limitations=(
+        "Reports npm `openclaw` from 2026.9.2 below 2026.10.33 and from 2026.11.1 below "
+        "2026.11.4 where a version is stated: at the project root only, package.json, the MCP "
+        "configs AAK-SUPPLY-001 reads, claude_desktop_config.json and the package-lock.json, "
+        "pnpm-lock.yaml and yarn.lock lockfiles, a range that admits an affected version "
+        "included. Versions are compared on their first three numbers, so the 2026.10.x betas "
+        "are reported, and 2026.11.5-beta.1 and -beta.2, which lack the fix, read as 2026.11.5 "
+        "and are not. `latest` was 2026.12.3 and `extended-stable` 2026.10.35 on 2026-12-06, so "
+        "a reference that states no version is not reported here. 2026.9.2 and 2026.9.3 also "
+        "fire AAK-MCP-OPENCLAW-CVE-2026-102807-001, for another flaw. It reads the version, not "
+        "an agent's tool policy or whether it runs sandboxed, where the tool is not offered. "
+        "After `aak update` the record reaches AAK-KNOWN-VULN-001 by its packageURL, which "
+        "stands down on the line this rule reports. The PyPI project `openclaw`, an installer "
+        "for the cmdop CLI, is another project and is not read. Not an MCP surface. A file "
+        "over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 "
+        "levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than "
+        "62) is still judged, and reported without a line; a lockfile entry keeps its line at "
+        "any depth."
     ),
 )
 

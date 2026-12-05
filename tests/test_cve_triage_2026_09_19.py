@@ -50,35 +50,43 @@ def _rule_ids(root: Path) -> set[str]:
 
 PRAISONAI_PY = "AAK-MCP-PRAISONAI-CVE-2026-61427-001"
 PRAISONAI_TS = "AAK-MCP-PRAISONAI-TS-CVE-2026-57139-001"
+# Since 2026-12-06 (#1317) CVE-2026-145055 reports PyPI `praisonai` below 4.8.0 and npm
+# `praisonai` below 1.8.0, each on its own registry's row, so it joins the cases below.
+PRAISONAI_HARDENING = "AAK-MCP-PRAISONAI-CVE-2026-145055-001"
 
 
 def test_patched_npm_praisonai_does_not_fire_the_pypi_floor(tmp_path):
-    """npm praisonai@1.7.4 is the newest release there and must be silent.
+    """npm praisonai@1.7.4 was the newest release there and had to be silent.
 
     Before `_Pin.ecosystem`, the PyPI 4.6.78 floor matched this and reported it
     vulnerable, with remediation text pointing at a version npm has never had.
+    Since 2026-12-06 its one finding is CVE-2026-145055's npm row, and 1.8.0, that
+    row's fix and now the newest, is silent.
     """
-    assert _rule_ids(_js(tmp_path, "praisonai", "1.7.4")) == set()
+    assert _rule_ids(_js(tmp_path, "praisonai", "1.7.4")) == {PRAISONAI_HARDENING}
+    assert _rule_ids(_js(tmp_path, "praisonai", "1.8.0")) == set()
 
 
 def test_vulnerable_npm_praisonai_fires_only_the_typescript_pin(tmp_path):
-    assert _rule_ids(_js(tmp_path, "praisonai", "1.6.0")) == {PRAISONAI_TS}
+    assert _rule_ids(_js(tmp_path, "praisonai", "1.6.0")) == {PRAISONAI_TS, PRAISONAI_HARDENING}
 
 
 def test_npm_praisonai_at_its_own_floor_is_silent(tmp_path):
-    assert _rule_ids(_js(tmp_path, "praisonai", "1.7.2")) == set()
+    """The TypeScript pin is; 1.7.2 is below 1.8.0, CVE-2026-145055's fix."""
+    assert _rule_ids(_js(tmp_path, "praisonai", "1.7.2")) == {PRAISONAI_HARDENING}
 
 
 def test_vulnerable_pypi_praisonai_still_fires_and_not_the_npm_pin(tmp_path):
     """The scoping must not cost the coverage it was protecting."""
-    assert _rule_ids(_py(tmp_path, "praisonai==4.6.70")) == {PRAISONAI_PY}
+    assert _rule_ids(_py(tmp_path, "praisonai==4.6.70")) == {PRAISONAI_PY, PRAISONAI_HARDENING}
 
 
 def test_pypi_praisonai_at_the_floor_fires_neither_the_floor_nor_the_npm_pin(tmp_path):
     """4.6.78 clears the 4.6.78 floor and is no npm release. Since 2026-11-14 (#1144)
     it is reported by the presence-only CVE-2026-61438 rule, whose job-workflow
-    sandbox no release has fixed."""
-    assert _rule_ids(_py(tmp_path, "praisonai==4.6.78")) == {"AAK-PRAISONAI-CVE-2026-61438-001"}
+    sandbox no release has fixed, and since 2026-12-06 by CVE-2026-145055's PyPI row too."""
+    assert _rule_ids(_py(tmp_path, "praisonai==4.6.78")) == {"AAK-PRAISONAI-CVE-2026-61438-001",
+                                                             PRAISONAI_HARDENING}
 
 
 def test_mcp_config_is_unclassified_so_every_pin_still_applies(tmp_path):
