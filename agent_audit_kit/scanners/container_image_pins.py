@@ -113,6 +113,9 @@ Crew, Amazon's agent orchestration layer for Kiro CLI, ships as wheels from its 
 download site, desktop packages and `ghcr.io/kirodotdev/kirocrew`, tagged `X.Y.Z`; PyPI's
 `kirocrew` is a placeholder with no code. AgentCrew (PyPI) and LangBot (PyPI) have rows
 here as well, for `daltonnyx/agentcrew` and `rockchin/langbot`.
+Postiz, a social-media scheduler whose MCP tools schedule posts, ships as
+`ghcr.io/gitroomhq/postiz-app`, tagged `vX.Y.Z` by release with `-amd64` and `-arm64` builds;
+npm's `postiz` is its CLI client, not the server.
 NetLicensing MCP is on PyPI
 too, and like obsidian-tc it has rows in both
 readers, here for `ghcr.io/labs64/netlicensing-mcp` and `labs64/netlicensing-mcp`.
@@ -1384,6 +1387,21 @@ _PINS: tuple[_ImagePin, ...] = (
         (4, 11, 10), "from v4.10.0 through v4.11.9",
         "No fixed release yet: LangBot PR 3284 is not in v4.11.9, the newest.",
         ("CVE-2026-144586",), floating_affected=True, introduced=(4, 10, 0),
+    ),
+    # Postiz: CVE-2026-141281 (HIGH, PSA-2026-AD91TP), publishing to WordPress sent the post with
+    # the channel's stored application password to `wp-json/wp/v2/<type>`, the type taken from
+    # the post's settings unencoded, so a caller picked the site's REST route; the record names
+    # the MCP tools among the callers. Read at the tags: v1.65.0 posted to a fixed host, v1.65.1
+    # builds the path from the setting, v2.8.0 is the first whose MCP tools pass a post's
+    # provider settings, and v2.26.1 (12e34e52) checks the type against the site's post types.
+    # GHCR tags releases `vX.Y.Z` with `-amd64` and `-arm64` builds, which read as their
+    # release; `latest` was the v2.26.1 digest on 2026-12-06. `main` (built 2025-04-14) and the
+    # timestamp tags (2024-09-10 to 2025-01-06) predate v1.65.1; `ALPHA-0.1.0` (2025-07-27)
+    # does not, and states no version either. npm's `postiz` is the CLI client.
+    _ImagePin(
+        "AAK-MCP-POSTIZ-CVE-2026-141281-001", "Postiz", "ghcr.io/gitroomhq/postiz-app",
+        (2, 26, 1), "from v1.65.1 below v2.26.1", "Fixed in v2.26.1.",
+        ("CVE-2026-141281",), introduced=(1, 65, 1),
     ),
 )
 

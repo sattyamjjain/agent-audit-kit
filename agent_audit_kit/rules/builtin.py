@@ -493,6 +493,7 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-MCP-PDFREADER-CVE-2026-75519-001": ["IVS-04", "STA-08"],
     "AAK-MCP-PRAISONAI-CVE-2026-145055-001": ["IAM-01", "IVS-04", "STA-08"],
     "AAK-OPENCLAW-CVE-2026-145077-001": ["IAM-01", "STA-08"],
+    "AAK-MCP-POSTIZ-CVE-2026-141281-001": ["AIS-07", "IAM-01", "STA-08"],
     "AAK-MCP-GITLAB-CVE-2026-135221-001": ["IVS-04", "STA-08"],
     "AAK-AUTOGPT-CVE-2026-130178-001": ["AIS-07", "IVS-04", "STA-08"],
     "AAK-MCP-FLOWINTEL-CVE-2026-133853-001": ["IAM-01", "CEK-08", "STA-08"],
@@ -28398,6 +28399,55 @@ _r(
         "levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than "
         "62) is still judged, and reported without a line; a lockfile entry keeps its line at "
         "any depth."
+    ),
+)
+
+
+_r(
+    "AAK-MCP-POSTIZ-CVE-2026-141281-001",
+    "Postiz image from v1.65.1 below v2.26.1: the WordPress post type a caller sets, through the MCP tools too, picks the REST route Postiz calls with the site's stored password",
+    "Postiz (gitroomhq/postiz-app), a self-hosted social-media scheduler whose MCP server serves "
+    "its agent's tools, ships as the image `ghcr.io/gitroomhq/postiz-app`. When publishing to "
+    "WordPress it sends the post, with the user name and application password stored for the "
+    "channel, to `<site>/wp-json/wp/v2/<type>`, and it took `<type>` from the post's settings "
+    "unencoded and unchecked, so a caller chose the route, further path segments and the query "
+    "string, and reached other routes of the site, such as the one that creates users, with "
+    "the channel owner's credentials (CVE-2026-141281, CVSS 3.1 8.5, CWE-74, CWE-441, "
+    "PSA-2026-AD91TP). The record names the MCP tools among those callers, beside members who "
+    "can post to the channel, the organization's API key and approved apps. Read in the source "
+    "at the release tags: v1.65.0 posted to a fixed cms.postiz.com host; v1.65.1 builds the "
+    "path from the setting, and v2.26.0 still does; v2.8.0 is the first release whose MCP "
+    "tools pass a post's provider settings (`integration.schedule.post.ts`), while the older "
+    "MCP schedule tool set none; v2.26.1 (12e34e52) checks the type against the site's post "
+    "types and refuses any other.",
+    Severity.HIGH,
+    Category.SUPPLY_CHAIN,
+    "Run `ghcr.io/gitroomhq/postiz-app` v2.26.1 or later, pinned by tag or digest. Until then "
+    "connect WordPress with the application password of a user who has only the Author or "
+    "Editor role, not an administrator, and review the site's users and application passwords "
+    "for any created since the channel was connected.",
+    sarif_name="PostizWordpressPostTypeRouteInjection",
+    cve_references=["CVE-2026-141281"],
+    owasp_mcp_references=["MCP02:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI02", "ASI03", "ASI04"],
+    adversa_references=["ADV-INJECT-02"],
+    limitations=(
+        "Reads image references only: an `image:` value or any other mention of "
+        "`ghcr.io/gitroomhq/postiz-app:TAG` in YAML (compose files, Kubernetes manifests, MCP "
+        "configs), a Helm values mapping of `repository` and `tag`, Dockerfile and Containerfile "
+        "`FROM`, and `docker run` arguments in `*mcp*.json` and `claude_desktop_config.json`. "
+        "Tags from v1.65.1 below v2.26.1 are reported, the `-amd64` and `-arm64` builds as their "
+        "release. The range is the record's: before v2.8.0 the MCP tools could not set the post "
+        "type, so there the flaw is reached through the editor, the API key and approved apps "
+        "alone. `latest` was the v2.26.1 digest on 2026-12-06, so it and an untagged reference "
+        "are not reported, nor is the vendor's compose file, which runs `latest`. The `main` "
+        "tags, built on 2025-04-14, and the timestamp tags, pushed from 2024-09-10 to "
+        "2025-01-06, predate v1.65.1; they and `ALPHA-0.1.0`, built on 2025-07-27 inside the "
+        "range, state no version and are not read. It reads the tag, not whether a WordPress "
+        "channel is connected or who can post to it. npm's `postiz`, the CLI client, is not "
+        "read. The record names the repository with no package coordinate, so "
+        "AAK-KNOWN-VULN-001 does not report it. Mirrors under another registry are not matched, "
+        "and commented-out lines are skipped."
     ),
 )
 

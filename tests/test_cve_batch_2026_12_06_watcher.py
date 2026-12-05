@@ -1,14 +1,15 @@
 """2026-12-06 dispositions: #1317, #1318, #1325 and #1326, the watcher's issues of 4 and 5 Dec.
 
-Two new rules. PraisonAI's 4.8.0 hardening release (CVE-2026-145055, #1317): one rule with a row
+Three new rules. PraisonAI's 4.8.0 hardening release (CVE-2026-145055, #1317): one rule with a row
 for each of the nine packages the record names, PyPI `praisonai` below 4.8.0, `praisonaiagents`
 below 1.8.0, six sub-packages below 0.2.0 and npm `praisonai` below 1.8.0. OpenClaw's `openclaw`
 delegate tool applying changes with no approval (CVE-2026-145077, #1325): npm `openclaw` from
 2026.9.2 below 2026.10.33 and from 2026.11.1 below 2026.11.4, one row with an `also` span. AIDB's
 MCP endpoint (CVE-2026-141488, #1318) has been covered since 0.6.38 and lacked only its ledger row,
-which is why the watcher filed it. Postiz's WordPress post-type path (CVE-2026-141281, #1326) is out
-of scope: general publishing code its MCP tools share. Ranges were read in the wheels, the npm
-tarballs and the source at the release tags; NVD's records are saved unedited under
+which is why the watcher filed it. Postiz's WordPress post-type path (CVE-2026-141281, #1326): the
+image `ghcr.io/gitroomhq/postiz-app` from v1.65.1 below v2.26.1, pinned because the record names
+the MCP tools as a way in. Ranges were read in the wheels, the npm tarballs and the source at the
+release tags; NVD's records are saved unedited under
 tests/fixtures/nvd_cna, and `CHANGELOG.cves.md` holds the reasoning. Nothing here touches the
 network.
 """
@@ -99,6 +100,14 @@ def _known(root: Path, cve: str) -> list[Finding]:
     return [f for f in run_scan(root).findings if f.rule_id == KNOWN and cve in f.evidence]
 
 
+def _image_ids(root: Path) -> list[str]:
+    return [f.rule_id for f in container_image_pins.scan(root)[0]]
+
+
+def _compose(root: Path, image: str) -> Path:
+    return _write(root, "docker-compose.yml", f"services:\n  postiz:\n    image: {image}\n")
+
+
 def _rule_ids(root: Path) -> set[str]:
     return {f.rule_id for f in run_scan(root).findings}
 
@@ -111,6 +120,9 @@ PRAISON, OPENCLAW, AIDB, POSTIZ = "CVE-2026-145055", "CVE-2026-145077", "CVE-202
 
 PRAISON_PIN = "AAK-MCP-PRAISONAI-CVE-2026-145055-001"
 OPENCLAW_PIN = "AAK-OPENCLAW-CVE-2026-145077-001"
+POSTIZ_PIN = "AAK-MCP-POSTIZ-CVE-2026-141281-001"
+POSTIZ_IMAGE = "ghcr.io/gitroomhq/postiz-app"
+IMAGE_ENDING = "Mirrors under another registry are not matched, and commented-out lines are skipped."
 AIDB_RULE = "AAK-MCP-AIDB-CVE-2026-141488-001"
 AIDB_CLASS = ("AAK-MCP-DB-LOGIN-AUTH-001", "AAK-PG-HBA-NOPASS-001")
 
@@ -124,14 +136,17 @@ NEW: dict[str, tuple[str, Severity, str, list[str], list[str]]] = {
     PRAISON_PIN: (PRAISON, Severity.CRITICAL, "cve-2026-145055-praisonai",
                   ["MCP07:2025", "MCP05:2025", "MCP04:2025"], ["ASI02", "ASI03", "ASI04", "ASI05"]),
     OPENCLAW_PIN: (OPENCLAW, Severity.HIGH, "cve-2026-145077-openclaw", [], ["ASI03", "ASI04", "ASI05"]),
+    POSTIZ_PIN: (POSTIZ, Severity.HIGH, "cve-2026-141281-postiz", ["MCP02:2025", "MCP04:2025"],
+                 ["ASI02", "ASI03", "ASI04"]),
 }
+PACKAGE_PINS = (PRAISON_PIN, OPENCLAW_PIN)
 
-# issue -> (CVE, the rule its ledger row names, or None for out of scope)
-ISSUES: dict[str, tuple[str, str | None]] = {
+# issue -> (CVE, the rule its ledger row names)
+ISSUES: dict[str, tuple[str, str]] = {
     "#1317": (PRAISON, PRAISON_PIN),
     "#1318": (AIDB, AIDB_RULE),
     "#1325": (OPENCLAW, OPENCLAW_PIN),
-    "#1326": (POSTIZ, None),
+    "#1326": (POSTIZ, POSTIZ_PIN),
 }
 
 # PyPI name -> (last affected release read, first fixed release)
@@ -178,8 +193,7 @@ def test_scores_decide_each_band(cve: str, metric: str, score: float, severity: 
     data = _nvd(cve)["cve"]["metrics"][metric][0]["cvssData"]
     assert (data["baseScore"], data["baseSeverity"]) == (score, severity)
     rule_id = next(r for c, r in ISSUES.values() if c == cve)
-    if rule_id is not None:
-        assert RULES[rule_id].severity.name == severity
+    assert RULES[rule_id].severity.name == severity
 
 
 def test_the_aidb_record_has_no_cvss_3_score() -> None:
@@ -244,11 +258,16 @@ def test_rule_metadata(rule_id: str) -> None:
     assert rule_id.startswith("AAK-MCP-") is bool(mcp)
 
 
-@pytest.mark.parametrize("rule_id", sorted(NEW))
+@pytest.mark.parametrize("rule_id", sorted(PACKAGE_PINS))
 def test_package_pins_end_with_the_manifest_caps(rule_id: str) -> None:
     limitations = RULES[rule_id].limitations
     assert limitations.endswith(CAP_ENDING)
     assert "the MCP configs AAK-SUPPLY-001 reads" in limitations
+
+
+def test_the_image_pin_ends_with_the_image_caps() -> None:
+    limitations = RULES[POSTIZ_PIN].limitations
+    assert limitations.endswith(IMAGE_ENDING) and "Reads image references only" in limitations
 
 
 @pytest.mark.parametrize("rule_id", sorted(NEW))
@@ -273,7 +292,10 @@ def test_pin_rows() -> None:
         OPENCLAW_PIN: [(("openclaw",), (2026, 10, 33), (2026, 9, 2), (((2026, 11, 1), (2026, 11, 4)),),
                         True, "js", None)],
     }
-    assert not [p for p in container_image_pins._PINS if p.rule_id in NEW]
+    images = [(p.image, p.floor, p.introduced, p.cves, p.floating_affected, p.suffix)
+              for p in container_image_pins._PINS if p.rule_id in NEW]
+    assert images == [(POSTIZ_IMAGE, (2, 26, 1), (1, 65, 1), (POSTIZ,), False, None)]
+    assert not [p for p in mcp_cve_pins_2026_07._PINS if p.rule_id == POSTIZ_PIN]
 
 
 def test_the_older_rows_stand() -> None:
@@ -292,7 +314,7 @@ def test_each_record_is_named_by_its_own_rule_alone(issue: str, cve: str) -> Non
     if cve == AIDB:   # the two class rules of #1309 name it beside the version rule
         assert _names_cve(cve) == [*AIDB_CLASS, AIDB_RULE]
     else:
-        assert _names_cve(cve) == ([rule_id] if rule_id else [])
+        assert _names_cve(cve) == [rule_id]
 
 
 # ---- PraisonAI, CVE-2026-145055 -------------------------------------------------------------
@@ -463,14 +485,61 @@ def test_the_aidb_record_maps_to_no_package() -> None:
     assert _entries(AIDB) == []
 
 
-# ---- Postiz, CVE-2026-141281: out of scope --------------------------------------------------
+# ---- Postiz, CVE-2026-141281: the image -----------------------------------------------------
 
 
-def test_postiz_has_no_rule_and_no_row() -> None:
-    assert _names_cve(POSTIZ) == []
+@pytest.mark.parametrize(("tag", "fires"), [
+    ("v1.64.1", False),        # no WordPress provider
+    ("v1.65.0", False),        # the provider posts to a fixed cms.postiz.com host
+    ("v1.65.1", True),         # the path is built from the setting: the record's lower bound
+    ("v1.65.1-amd64", True),   # a per-architecture build reads as its release
+    ("v2.7.0", True),          # MCP's schedule tool sets no post settings yet: the record's range
+    ("v2.8.0", True),          # the MCP tools pass provider settings from here
+    ("v2.26.0-arm64", True),
+    ("v2.26.0", True),         # the last release before the fix
+    ("v2.25", True),           # a two-part tag whose whole line is below the floor
+    ("v2.26", False),          # floats to v2.26.1
+    ("v2.26.1", False),        # 12e34e52
+    ("v2.26.1-amd64", False),
+    ("v2.27.0", False),
+    ("latest", False),         # the v2.26.1 digest on 2026-12-06
+    ("main", False),           # built 2025-04-14, before v1.65.1
+    ("main-arm64", False),
+    ("1727180744", False),     # timestamp tags, 2024-09-10 to 2025-01-06
+    ("amd64-1727180744", False),
+    ("ALPHA-0.1.0", False),    # built 2025-07-27, inside the range: a stated limitation
+    ("${POSTIZ_TAG}", False),
+])
+def test_postiz_image_tags(tmp_path: Path, tag: str, fires: bool) -> None:
+    assert (POSTIZ_PIN in _image_ids(_compose(tmp_path, f"{POSTIZ_IMAGE}:{tag}"))) is fires
+
+
+def test_postiz_other_references(tmp_path: Path) -> None:
+    assert POSTIZ_PIN not in _image_ids(_compose(tmp_path / "a", POSTIZ_IMAGE))      # untagged, `latest`
+    assert POSTIZ_PIN in _image_ids(_write(tmp_path / "b", "Dockerfile", f"FROM {POSTIZ_IMAGE}:v2.20.0\n"))
+    values = f"postiz:\n  image:\n    repository: {POSTIZ_IMAGE}\n    tag: v2.20.0\n"
+    assert POSTIZ_PIN in _image_ids(_write(tmp_path / "c", "values.yaml", values))
+    assert POSTIZ_PIN not in _image_ids(_compose(tmp_path / "d", "gitroomhq/postiz-app:v2.20.0"))  # not GHCR
+    assert POSTIZ_PIN not in _image_ids(_compose(tmp_path / "e", "# image: ghcr.io/gitroomhq/postiz-app:v2.20.0"))
+
+
+def test_postiz_evidence_names_the_range() -> None:
+    (finding,) = [f for f in run_scan(CVES / "cve-2026-141281-postiz" / "vulnerable").findings
+                  if f.rule_id == POSTIZ_PIN]
+    assert "from v1.65.1 below v2.26.1" in finding.evidence and POSTIZ in finding.evidence
+
+
+def test_the_npm_cli_is_not_read(tmp_path: Path) -> None:
+    """npm's `postiz` is the CLI client (gitroomhq/postiz-agent); the record does not name it."""
+    assert POSTIZ_PIN not in _rule_ids(_package_json(tmp_path, "postiz", "2.0.0"))
     assert not [p for p in mcp_cve_pins_2026_07._PINS if any("postiz" in n for n in p.names)]
-    assert not [p for p in container_image_pins._PINS if "postiz" in p.image]
-    assert not [p for p in mcp_cve_pins_2026_07._REPO_PINS if "postiz" in p.repository.lower()]
+
+
+def test_the_rule_states_where_the_mcp_reach_starts() -> None:
+    rule = RULES[POSTIZ_PIN]
+    assert "v2.8.0 is the first release whose MCP tools pass a post's provider settings" in rule.description
+    assert "before v2.8.0 the MCP tools could not set the post type" in rule.limitations
+    assert "`ALPHA-0.1.0`, built on 2025-07-27 inside the range" in rule.limitations
 
 
 def test_the_postiz_record_maps_to_no_package() -> None:
@@ -560,11 +629,9 @@ def test_every_issue_has_one_ledger_row(issue: str) -> None:
     cve, rule_id = ISSUES[issue]
     rows = [line for line in _ledger_section_rows() if line.startswith(f"| {cve} ")]
     assert len(rows) == 1 and rows[0].rstrip().endswith(f"| {issue} |")
-    if rule_id is None:
-        assert "**Out of scope**" in rows[0]
-        return
     assert f"`{rule_id}`" in rows[0] and "out of scope" not in rows[0].lower()
-    assert ("**New pin**" if rule_id in NEW else "**Covered**") in rows[0]
+    label = {POSTIZ_PIN: "**New image pin**", AIDB_RULE: "**Covered**"}.get(rule_id, "**New pin**")
+    assert label in rows[0]
 
 
 def test_the_covered_row_names_the_release_and_the_pr() -> None:
@@ -588,10 +655,18 @@ def test_every_record_is_saved_and_has_its_heading(issue: str) -> None:
 def test_the_title_counts_the_outcomes() -> None:
     assert _LABEL.sub("(LABEL)", _ledger_section().splitlines()[1]) == (
         "## 2026-12-06 (LABEL): #1317, #1318, #1325 and #1326, PraisonAI, AIDB, OpenClaw and Postiz, "
-        "2 new rules")
-    assert len(NEW) == 2 and all(rule_id in RULES for rule_id in NEW)
+        "3 new rules")
+    assert len(NEW) == 3 and all(rule_id in RULES for rule_id in NEW)
     named = {rule_id for line in _ledger_section_rows() for rule_id in NEW if f"`{rule_id}`" in line}
     assert named == set(NEW)
+
+
+def test_the_section_states_why_postiz_is_pinned() -> None:
+    """The 2026-11-11 ruling stays explicit: the record's naming of the MCP tools is the line."""
+    text = " ".join(_ledger_section().split())
+    assert ("it is pinned although the 2026-11-11 ruling pins a self-hosted app by image only for a flaw "
+            "in its own MCP code, because this record names the MCP tools as a way in, which the records "
+            "of Vikunja, ByteStash and NocoDB did not") in text
 
 
 def test_the_section_sits_above_the_2026_12_04_sections() -> None:
