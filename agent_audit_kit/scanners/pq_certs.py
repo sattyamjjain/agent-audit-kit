@@ -8,14 +8,16 @@ CIAD-2026-0063 tells operators to move website and server keys off ECDSA P-256.
 This module reports the CA certificates that advice reaches and records the key
 algorithm of every certificate it reads, through ``crypto_assets``.
 
-Two kinds of certificate with ``cA`` TRUE are inventoried, not reported, because
-the project runs neither CA (``_reported``). One is a self-issued certificate
-named only for loopback: ``openssl req -x509`` under the stock openssl.cnf sets
-``cA`` TRUE, so every self-signed ``localhost`` test certificate carries it. The
-other is a self-issued root in a file of ``TRUST_STORE_MIN_CERTIFICATES`` or more,
-a vendored trust store such as certifi's. In 158 certificate files from GitHub
-paths naming ``mcp`` (5 December 2026), those two cases were 20 of the 22 P-256
-certificates with ``cA`` TRUE.
+A CA the project does not run, or runs only for tests, is inventoried, not
+reported (``_reported``): a self-issued certificate named only for loopback
+(``openssl req -x509`` under the stock openssl.cnf sets ``cA`` TRUE, so every
+self-signed ``localhost`` test certificate carries it); a self-issued root in a
+trust store, a file of ``TRUST_STORE_MIN_CERTIFICATES`` or more certificates or a
+directory holding that many self-issued ones across its files (a Matter PAA
+directory, one root per file); a root whose fingerprint ``public_roots`` lists;
+and a certificate on a path the LOW code rules treat as not deployed. In 158
+certificate files from GitHub paths naming ``mcp`` (5 December 2026), those cases
+were 21 of the 22 P-256 certificates with ``cA`` TRUE.
 
 The reader is stdlib only (``cryptography`` is no runtime dependency of AAK) and
 reads exactly the X.509 fields it needs: the subjectPublicKeyInfo algorithm and
@@ -32,10 +34,14 @@ from __future__ import annotations
 
 import base64
 import binascii
+import hashlib
 import ipaddress
 import os
+import posixpath
 import re
-from dataclasses import dataclass
+from collections import Counter
+from dataclasses import dataclass, replace
+from functools import lru_cache
 from pathlib import Path
 
 from agent_audit_kit.models import Finding
@@ -44,9 +50,12 @@ from agent_audit_kit.scanners._helpers import (
     FileNotRead,
     kept_dirs,
     line_at,
+    loads_json,
     make_finding,
     read_bytes_capped,
 )
+from agent_audit_kit.scanners._http_routes import TEST_FILE_RE
+from agent_audit_kit.scanners.llm_call_shapes import _NOT_DEPLOYED
 from agent_audit_kit.scanners.secret_exposure import CERTIFICATE_EXTENSIONS, _private_key_offsets
 
 RULE_ID = "AAK-PQC-CERT-001"
@@ -102,6 +111,7 @@ _EVIDENCE_NAME_CHARS = 160
 #: belong to the CAs that run them, so they are inventoried, not reported. A
 #: project's own chain or CA file holds a handful.
 TRUST_STORE_MIN_CERTIFICATES = 11
+_PUBLIC_ROOTS_PATH = Path(__file__).resolve().parent.parent / "data" / "public_roots_p256.json"
 
 _NAME_ATTRIBUTES = {
     "2.5.4.3": "CN", "2.5.4.6": "C", "2.5.4.7": "L", "2.5.4.8": "ST", "2.5.4.9": "STREET",
@@ -138,6 +148,7 @@ class Certificate:
         loopback_only: Every name the certificate carries (its subject's
             commonNames and its subjectAltName entries) is a loopback name:
             `localhost`, a `.localhost` name, 127.0.0.0/8 or ::1.
+        fingerprint: SHA-256 of the certificate's DER, lowercase hex.
     """
 
     key_oid: str | None
@@ -151,6 +162,7 @@ class Certificate:
     serial: str | None = None
     self_issued: bool = False
     loopback_only: bool = False
+    fingerprint: str = ""
 
     @property
     def algorithm(self) -> vocab.Algorithm | None:
@@ -175,6 +187,7 @@ class _Seen:
     extension: str
     holds_private_key: bool
     in_trust_store: bool = False
+    not_deployed: bool = False
 
 
 # ----------------------------------------------------------------- DER reading
@@ -489,6 +502,7 @@ def parse_certificate(der: bytes) -> Certificate | None:
         issuer=_name(der, issuer),
         not_before=times[0],
         not_after=times[1],
+        fingerprint=hashlib.sha256(der[:outer[2]]).hexdigest() if outer else "",
         serial=_serial(der[serial[1]:serial[2]]),
         self_issued=der[subject[1]:subject[2]] == der[issuer[1]:issuer[2]],
         loopback_only=bool(names) and all(_is_loopback_name(n) for n in names),
@@ -555,12 +569,42 @@ def _seen(project_root: Path) -> tuple[list[_Seen], set[str]]:
             store = len(parsed) >= TRUST_STORE_MIN_CERTIFICATES
             for offset, cert in parsed:
                 seen.append(_Seen(rel, line_at(text, offset), cert, "PEM", extension, holds_key,
-                                  in_trust_store=store and cert.self_issued))
+                                  in_trust_store=store and cert.self_issued, not_deployed=_not_deployed(rel)))
         elif b"-----BEGIN " not in data and suffix in _DER_SUFFIXES:
             cert = parse_certificate(data)
             if cert is not None:
-                seen.append(_Seen(rel, None, cert, "DER", extension, False))
-    return seen, files
+                seen.append(_Seen(rel, None, cert, "DER", extension, False, not_deployed=_not_deployed(rel)))
+    return _mark_split_trust_stores(seen), files
+
+
+def _mark_split_trust_stores(seen: list[_Seen]) -> list[_Seen]:
+    """A directory holding `TRUST_STORE_MIN_CERTIFICATES` or more self-issued
+    certificates across its files is a trust store split one root per file (a
+    Matter PAA directory, a `certs/` copy of a system store): mark its self-issued
+    certificates as trust-store roots. One count per directory, then one pass."""
+    roots = Counter(posixpath.dirname(item.path) for item in seen if item.certificate.self_issued)
+    return [
+        replace(item, in_trust_store=True)
+        if item.certificate.self_issued and roots[posixpath.dirname(item.path)] >= TRUST_STORE_MIN_CERTIFICATES
+        else item
+        for item in seen
+    ]
+
+
+def _not_deployed(rel: str) -> bool:
+    """A certificate under a directory the LOW code rules treat as not deployed
+    (`tests`, `fixtures`, `examples`, `samples`, `demos` and their singulars, as
+    AAK-LLM-NO-MAX-TOKENS-001 skips them), or a path `_http_routes.TEST_FILE_RE`
+    reads as a test path (`testdata/`, `e2e/`, `__tests__/`, a mock or fake path)."""
+    return any(part in _NOT_DEPLOYED for part in rel.split("/")[:-1]) or bool(TEST_FILE_RE.search(rel))
+
+
+@lru_cache(maxsize=1)
+def public_roots() -> frozenset[str]:
+    """The SHA-256 fingerprints in `data/public_roots_p256.json`: Mozilla's
+    roots on P-256 or a smaller curve, from the certifi versions it names."""
+    data = loads_json(_PUBLIC_ROOTS_PATH.read_text(encoding="utf-8"), _PUBLIC_ROOTS_PATH)
+    return frozenset(str(entry["sha256"]).lower() for entry in data.get("roots", ()))
 
 
 def _reported(item: _Seen) -> bool:
@@ -570,6 +614,8 @@ def _reported(item: _Seen) -> bool:
         cert.ca is True
         and not (cert.self_issued and cert.loopback_only)
         and not item.in_trust_store
+        and not item.not_deployed
+        and cert.fingerprint not in public_roots()
         and not item.holds_private_key
         and cert.key_oid == vocab.OID_EC_PUBLIC_KEY
         and algorithm is not None
@@ -623,6 +669,9 @@ def crypto_assets(project_root: Path) -> list[vocab.CryptoAsset]:
             ("aak:selfIssued", str(cert.self_issued).lower()),
             ("aak:loopbackOnly", str(cert.loopback_only).lower()),
             ("aak:trustStoreRoot", str(item.in_trust_store).lower()),
+            ("aak:publicRoot", str(cert.fingerprint in public_roots()).lower()),
+            ("aak:notDeployedPath", str(item.not_deployed).lower()),
+            ("aak:sha256Fingerprint", cert.fingerprint),
         ]
         if cert.not_before:
             properties.append(("notValidBefore", cert.not_before))

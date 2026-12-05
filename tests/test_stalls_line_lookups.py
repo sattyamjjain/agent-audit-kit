@@ -1154,6 +1154,9 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
         "leaf.pem": _pq_pem(_pq_cert(extensions=k))}, 4_000, False),
     "pq-cert-name-attributes": (lambda root: _pq_certs_scan(root), lambda k: {
         "leaf.pem": _pq_pem(_pq_cert(rdns=k))}, 4_000, False),
+    # A trust store split one root per file: one count per directory, then one pass.
+    "pq-cert-split-store": (lambda root: _pq_certs_scan(root), lambda k: {
+        f"store/r{i}.pem": _pq_pem(_pq_cert()) for i in range(k)}, 300, False),
     "pq-cert-alt-names": (lambda root: _pq_certs_scan(root), lambda k: {
         "leaf.pem": _pq_pem(_pq_cert(alt_names=k))}, 5_000, False),
     "pq-cert-tbs-fields": (lambda root: _pq_certs_scan(root), lambda k: {

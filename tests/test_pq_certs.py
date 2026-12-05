@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import base64
 import datetime
+import hashlib
+import json
 import shutil
 import subprocess
 import time
@@ -237,6 +239,106 @@ def test_self_issued_roots_in_a_trust_store_are_inventoried_not_reported(tmp_pat
     assert {dict(a.properties)["aak:trustStoreRoot"] for a in assets} == {"true" if count >= 11 else "false"}
 
 
+def _roots(count: int, curve: str = P256) -> list[bytes]:
+    return [certificate(ec_key(curve), cn=f"Root {i}", issuer=f"Root {i}") for i in range(count)]
+
+
+@pytest.mark.parametrize(("count", "reported"), [(10, 10), (11, 0)])
+def test_a_trust_store_split_one_root_per_file_is_inventoried_not_reported(
+    tmp_path: Path, count: int, reported: int,
+) -> None:
+    """A Matter PAA directory: about 100 self-issued P-256 roots, one `.pem` each."""
+    for i, der in enumerate(_roots(count)):
+        _write(tmp_path, f"credentials/paa-root-certs/root-{i}.pem", pem(der))
+    assert len(_ids(tmp_path)) == reported
+    flags = {dict(a.properties)["aak:trustStoreRoot"] for a in pq_certs.crypto_assets(tmp_path)}
+    assert flags == {"true" if count >= 11 else "false"}
+
+
+def test_a_split_store_is_counted_per_directory_and_spares_its_intermediates(tmp_path: Path) -> None:
+    for i, der in enumerate(_roots(6)):
+        _write(tmp_path, f"store/root-{i}.pem", pem(der))
+        _write(tmp_path, f"store/more/root-{i}.pem", pem(der))
+    assert len(_ids(tmp_path)) == 12
+    for i, der in enumerate(_roots(5)):
+        _write(tmp_path, f"store/extra-{i}.crt", der)
+    _write(tmp_path, "store/issuing.pem", pem(certificate(ec_key(P256), cn="Issuing CA", issuer="Root 0")))
+    findings, _ = pq_certs.scan(tmp_path)
+    assert sorted(f.file_path for f in findings) == ["store/issuing.pem"] + [f"store/more/root-{i}.pem" for i in range(6)]
+
+
+def test_the_public_root_table_names_its_certifi_versions_and_date() -> None:
+    data = json.loads(pq_certs._PUBLIC_ROOTS_PATH.read_text(encoding="utf-8"))
+    assert data["derived"] == "2026-12-05"
+    assert [(s["package"], s["version"], s["certificates"]) for s in data["sources"]] == [
+        ("certifi", "2024.08.30", 151), ("certifi", "2026.10.23", 118),
+    ]
+    assert set(data["curves"]) == set(pq_certs.REPORTED_CURVES)
+    roots = data["roots"]
+    assert len(roots) == 4 and [r["sha256"] for r in roots] == sorted(r["sha256"] for r in roots)
+    for root in roots:
+        assert len(root["sha256"]) == 64 and root["sha256"] == root["sha256"].lower()
+        assert root["curve"] in pq_certs.REPORTED_CURVES and root["certifi"]
+    assert pq_certs.public_roots() == frozenset(r["sha256"] for r in roots)
+    by_subject = {r["subject"]: r for r in roots}
+    assert by_subject["C=US, O=Amazon, CN=Amazon Root CA 3"]["sha256"] == (
+        "18ce6cfe7bf14e60b2e347b8dfe868cb31d02ebb3ada271569f50343b46db3a4"
+    )
+
+
+def test_the_public_root_table_is_what_the_installed_certifi_gives() -> None:
+    certifi = pytest.importorskip("certifi")
+    data = json.loads(pq_certs._PUBLIC_ROOTS_PATH.read_text(encoding="utf-8"))
+    version = certifi.__version__
+    if version not in {s["version"] for s in data["sources"]}:
+        pytest.skip(f"certifi {version} is not a version the table was derived from")
+    text = Path(certifi.where()).read_text(encoding="utf-8")
+    derived = set()
+    for _, der in pq_certs._pem_blocks(text):
+        cert = pq_certs.parse_certificate(der)
+        if cert is not None and cert.algorithm is not None and cert.algorithm.curve in pq_certs.REPORTED_CURVES:
+            derived.add(cert.fingerprint)
+    assert derived == {r["sha256"] for r in data["roots"] if version in r["certifi"]}
+
+
+def test_a_vendored_public_root_is_inventoried_not_reported(tmp_path: Path) -> None:
+    certifi = pytest.importorskip("certifi")
+    text = Path(certifi.where()).read_text(encoding="utf-8")
+    amazon = [der for _, der in pq_certs._pem_blocks(text)
+              if hashlib.sha256(der).hexdigest() == "18ce6cfe7bf14e60b2e347b8dfe868cb31d02ebb3ada271569f50343b46db3a4"]
+    if not amazon:
+        pytest.skip("this certifi does not carry Amazon Root CA 3")
+    _write(tmp_path, "cacerts/AmazonRootCA3.pem", pem(amazon[0]))
+    assert _ids(tmp_path) == []
+    (asset,) = pq_certs.crypto_assets(tmp_path)
+    assert dict(asset.properties)["aak:publicRoot"] == "true"
+
+
+def test_a_root_whose_fingerprint_is_listed_stands_down(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    der = certificate(ec_key(P256))
+    _write(tmp_path, "cacerts/root.pem", pem(der))
+    assert _ids(tmp_path) == [RULE]
+    monkeypatch.setattr(pq_certs, "public_roots", lambda: frozenset({hashlib.sha256(der).hexdigest()}))
+    assert _ids(tmp_path) == []
+
+
+@pytest.mark.parametrize("folder", [
+    "tests", "test", "testing", "fixtures", "fixture", "examples", "example", "samples", "sample", "demo", "demos",
+    "testdata", "e2e", "__tests__", "mocks", "pkg/server/testdata/tls",
+])
+def test_a_ca_on_a_not_deployed_path_is_inventoried_not_reported(tmp_path: Path, folder: str) -> None:
+    _write(tmp_path, f"{folder}/ca.pem", pem(certificate(ec_key(P256))))
+    assert _ids(tmp_path) == []
+    (asset,) = pq_certs.crypto_assets(tmp_path)
+    assert dict(asset.properties)["aak:notDeployedPath"] == "true"
+
+
+@pytest.mark.parametrize("folder", ["certs", "deploy/tls", "latest", "attestation", "testimonials-site/certs"])
+def test_a_ca_on_a_deployed_path_is_still_reported(tmp_path: Path, folder: str) -> None:
+    _write(tmp_path, f"{folder}/ca.pem", pem(certificate(ec_key(P256))))
+    assert _ids(tmp_path) == [RULE]
+
+
 def test_an_intermediate_in_a_large_bundle_is_still_reported(tmp_path: Path) -> None:
     roots = "".join(pem(certificate(rsa_key(2048), cn=f"Root {i}", issuer=f"Root {i}")) for i in range(11))
     intermediate = pem(certificate(ec_key(P256), cn="Issuing CA 2", issuer="Root 0"))
@@ -357,7 +459,8 @@ def test_an_unknown_key_oid_is_kept_by_its_oid(tmp_path: Path) -> None:
 
 
 def test_every_certificate_is_inventoried_with_cyclonedx_property_names(tmp_path: Path) -> None:
-    _write(tmp_path, "b/rsa.crt", pem(certificate(rsa_key(3072), ca_flag=False, cn="svc")))
+    rsa_der = certificate(rsa_key(3072), ca_flag=False, cn="svc")
+    _write(tmp_path, "b/rsa.crt", pem(rsa_der))
     first = pem(certificate(ec_key(P384)))
     _write(tmp_path, "a/ca.pem", first + pem(certificate(ec_key(P256), cn="Sub")))
     second = len(first.splitlines()) + 1
@@ -372,7 +475,10 @@ def test_every_certificate_is_inventoried_with_cyclonedx_property_names(tmp_path
         "aak:ca": "false",
         "aak:encoding": "PEM",
         "aak:loopbackOnly": "false",
+        "aak:notDeployedPath": "false",
+        "aak:publicRoot": "false",
         "aak:selfIssued": "false",
+        "aak:sha256Fingerprint": hashlib.sha256(rsa_der).hexdigest(),
         "aak:trustStoreRoot": "false",
         "aak:publicKeyAlgorithmOid": RSA,
         "aak:rsaModulusBits": "3072",

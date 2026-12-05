@@ -1,0 +1,65 @@
+{
+  "about": "Root CA certificates in Mozilla's root store, as certifi packages it, whose key is ECDSA on P-256 or a smaller curve. AAK-PQC-CERT-001 inventories a certificate whose SHA-256 fingerprint (of its DER) is listed here and does not report it: a project that vendors a public root does not run that CA. Every certificate in the certifi bundles below was read with agent_audit_kit.scanners.pq_certs; a root either version lists is kept, since an older vendored copy still holds roots Mozilla has since removed. A root that joined the store after the newest version here is not listed.",
+  "derived": "2026-12-05",
+  "sources": [
+    {
+      "package": "certifi",
+      "version": "2024.08.30",
+      "file": "cacert.pem",
+      "certificates": 151
+    },
+    {
+      "package": "certifi",
+      "version": "2026.10.23",
+      "file": "cacert.pem",
+      "certificates": 118
+    }
+  ],
+  "curves": [
+    "nist/P-192",
+    "nist/P-224",
+    "nist/P-256",
+    "secg/secp256k1"
+  ],
+  "roots": [
+    {
+      "sha256": "18ce6cfe7bf14e60b2e347b8dfe868cb31d02ebb3ada271569f50343b46db3a4",
+      "subject": "C=US, O=Amazon, CN=Amazon Root CA 3",
+      "curve": "nist/P-256",
+      "notValidAfter": "2040-05-26T00:00:00Z",
+      "certifi": [
+        "2024.08.30",
+        "2026.10.23"
+      ]
+    },
+    {
+      "sha256": "945bbc825ea554f489d1fd51a73ddf2ea624ac7019a05205225c22a78ccfa8b4",
+      "subject": "C=US, ST=Illinois, L=Chicago, O=Trustwave Holdings, Inc., CN=Trustwave Global ECC P256 Certification Authority",
+      "curve": "nist/P-256",
+      "notValidAfter": "2042-08-23T19:35:10Z",
+      "certifi": [
+        "2024.08.30"
+      ]
+    },
+    {
+      "sha256": "b085d70b964f191a73e4af0d54ae7a0e07aafdaf9b71dd0862138ab7325a24a2",
+      "subject": "OU=GlobalSign ECC Root CA - R4, O=GlobalSign, CN=GlobalSign",
+      "curve": "nist/P-256",
+      "notValidAfter": "2038-01-19T03:14:07Z",
+      "certifi": [
+        "2024.08.30",
+        "2026.10.23"
+      ]
+    },
+    {
+      "sha256": "beb00b30839b9bc32c32e4447905950641f26421b15ed089198b518ae2ea1b99",
+      "subject": "C=HU, L=Budapest, O=Microsec Ltd., 2.5.4.97=VATHU-23584497, CN=e-Szigno Root CA 2017",
+      "curve": "nist/P-256",
+      "notValidAfter": "2042-08-22T12:07:06Z",
+      "certifi": [
+        "2024.08.30",
+        "2026.10.23"
+      ]
+    }
+  ]
+}
