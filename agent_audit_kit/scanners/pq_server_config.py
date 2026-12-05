@@ -243,7 +243,7 @@ def _nginx(rel: str, text: str) -> list[_Setting]:
             if lowered <= _NGINX_PROTOCOLS and "tlsv1.3" not in lowered:
                 verdict = f"leaves TLSv1.3 out, {_TLS13}"
             out.append(_Setting(rel, line, "nginx", name, " ".join(args), "TLS", written,
-                                max_version=None if "tlsv1.3" in lowered else _shown(" ".join(args)),
+                                max_version=max(args, key=_version_rank),
                                 verdict=verdict, note=note))
     return out
 
@@ -797,27 +797,44 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     return findings, scanned
 
 
+#: A protocol cap as written, by any product's spelling, to its version number.
+_VERSIONS = {
+    "sslv2": "2.0", "sslv3": "3.0", "tlsv1": "1.0", "tlsv1.0": "1.0", "tlsv1.1": "1.1", "tlsv1.2": "1.2",
+    "tlsv1.3": "1.3", "tlsv1_0": "1.0", "tlsv1_1": "1.1", "tlsv1_2": "1.2", "tlsv1_3": "1.3",
+    "versiontls10": "1.0", "versiontls11": "1.1", "versiontls12": "1.2", "versiontls13": "1.3",
+    "tls1.2": "1.2", "tls1.3": "1.3",
+}
+_ORDER = ("2.0", "3.0", "1.0", "1.1", "1.2", "1.3")
+
+
+def _version_rank(token: str) -> int:
+    version = _VERSIONS.get(token.lower())
+    return _ORDER.index(version) if version else -1
+
+
 def _assets_for(s: _Setting) -> list[CryptoAsset]:
-    props = [("product", s.product), ("setting", s.setting), ("value", _shown(s.value))]
+    """CBOM assets for one setting, as CBOM-CONVENTIONS.md lays them out.
+
+    The protocol asset keeps its properties in a fixed order rather than sorted, so its repeated
+    `tlsGroup` entries stay in the list's preference order. The value goes under `settingValue`:
+    the emitter drops any property named `value`.
+    """
+    props = [("symbol", s.setting), ("product", s.product), ("settingValue", _shown(s.value))]
     if s.context:
         props.append(("context", s.context))
-    if s.max_version is not None:
-        props.append(("maxVersion", s.max_version))
-    out = [CryptoAsset("protocol", s.protocol, s.rel, s.line, _SOURCE, properties=tuple(sorted(props)))]
+    version = _VERSIONS.get((s.max_version or "").lower())
+    if version is not None:
+        props.append(("protocolVersion", version))
+    props.extend(("tlsGroup", group.name) for group in dict.fromkeys(s.groups))
+    out = [CryptoAsset("protocol", s.protocol, s.rel, s.line, _SOURCE, properties=tuple(props))]
     for group in dict.fromkeys(s.groups):
-        out.append(CryptoAsset(
-            "algorithm", group.name, s.rel, s.line, _SOURCE,
-            algorithm=None if group.post_quantum else group.components[0],
-            properties=(("codepoint", f"0x{group.codepoint:04X}"),
-                        ("components", "+".join(c.name for c in group.components)),
-                        ("postQuantum", str(group.post_quantum).lower()), ("tlsGroup", group.name)),
-        ))
+        out.append(CryptoAsset("algorithm", group.name, s.rel, s.line, _SOURCE, properties=(("symbol", s.setting),)))
     for method in dict.fromkeys(s.kex):
         if method in SSH_KEX_SIGNALS:
             continue
         out.append(CryptoAsset(
             "algorithm", method, s.rel, s.line, _SOURCE,
-            properties=(("postQuantum", str(method in SSH_KEX_POST_QUANTUM).lower()), ("sshKex", method)),
+            properties=(("symbol", s.setting), ("postQuantum", str(method in SSH_KEX_POST_QUANTUM).lower())),
         ))
     return out
 
@@ -826,9 +843,10 @@ def crypto_assets(project_root: Path) -> list[CryptoAsset]:
     """The TLS and SSH settings this module parses, as CBOM assets, from the same parse `scan` uses.
 
     Each explicit setting is one `protocol` asset (`TLS` or `SSH`) whose properties name the
-    product, the setting, its value, where it sits and any protocol cap; each TLS group it names is
-    an `algorithm` asset (the classical group's one component as its algorithm, None for a group
-    with ML-KEM in it), and so is each SSH key-exchange method it names. Settings that do not fire
+    directive (`symbol`), the product, the value as written, where it sits, the highest version it
+    allows (`protocolVersion`) and the groups it names in order (`tlsGroup`); each TLS group it names
+    is an `algorithm` asset named for the group with no algorithm (the CBOM resolves it with
+    `tls_group`), and each SSH key-exchange method it names is one too. Settings that do not fire
     are included, `WarnWeakCrypto` among them: the CBOM is an inventory, not a list of findings.
     """
     settings, _scanned = _collect(project_root)

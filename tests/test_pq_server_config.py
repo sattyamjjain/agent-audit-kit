@@ -417,7 +417,7 @@ def test_warn_weak_crypto_is_inventory_not_a_finding(tmp_path: Path) -> None:
     assert findings == [] and files == {"sshd_config"}
     (asset,) = m.crypto_assets(tmp_path)
     assert asset.asset_type == "protocol" and asset.name == "SSH"
-    assert ("setting", "WarnWeakCrypto") in asset.properties and ("value", "no") in asset.properties
+    assert ("symbol", "WarnWeakCrypto") in asset.properties and ("settingValue", "no") in asset.properties
 
 
 def test_the_glob_agrees_with_fnmatch_on_openssh_wildcards() -> None:
@@ -456,9 +456,9 @@ def test_crypto_assets_inventory_every_setting_from_the_same_parse(tmp_path: Pat
     assert assets == sorted(assets, key=lambda a: (a.path, a.line or 0, a.name, a.asset_type, a.properties))
     assert {(a.path, a.line) for a in assets} >= {(path, line) for _, path, line, _ in found}
     by_name = {a.name: a for a in assets if a.asset_type == "algorithm"}
-    assert by_name["X25519MLKEM768"].algorithm is None
-    assert ("codepoint", "0x11EC") in by_name["X25519MLKEM768"].properties
-    assert by_name["x25519"].algorithm is not None and by_name["x25519"].algorithm.name == "X25519"
+    assert by_name["X25519MLKEM768"].algorithm is None and by_name["x25519"].algorithm is None
+    assert by_name["X25519MLKEM768"].properties == (("symbol", "ssl_ecdh_curve"),)
+    assert ("symbol", "KexAlgorithms") in by_name["mlkem768x25519-sha256"].properties
     assert ("postQuantum", "true") in by_name["mlkem768x25519-sha256"].properties
     assert ("postQuantum", "false") in by_name["curve25519-sha256"].properties
     protocols = [a for a in assets if a.asset_type == "protocol"]
@@ -469,3 +469,20 @@ def test_crypto_assets_inventory_every_setting_from_the_same_parse(tmp_path: Pat
 def test_crypto_assets_name_no_unknown_ssh_method(tmp_path: Path) -> None:
     (tmp_path / "sshd_config").write_text("KexAlgorithms " + ",".join(f"x{i}" for i in range(500)) + "\n")
     assert [a.asset_type for a in m.crypto_assets(tmp_path)] == ["protocol"]
+
+
+def test_protocol_assets_follow_the_cbom_conventions(tmp_path: Path) -> None:
+    files = {
+        "nginx.conf": "ssl_ecdh_curve X25519MLKEM768:X25519:secp384r1;\nssl_protocols TLSv1.1 TLSv1.2;\n",
+        "envoy.yaml": "tls_params:\n  tls_maximum_protocol_version: TLSv1_2\n",
+        "dynamic.toml": 'maxVersion = "VersionTLS12"\n',
+        "haproxy.cfg": "bind :443 ssl crt /x.pem no-tlsv13\n",
+    }
+    _scan(tmp_path, files)
+    protocols = {(a.path, a.line): a.properties for a in m.crypto_assets(tmp_path) if a.asset_type == "protocol"}
+    groups = [v for k, v in protocols[("nginx.conf", 1)] if k == "tlsGroup"]
+    assert groups == ["X25519MLKEM768", "x25519", "secp384r1"]
+    assert ("symbol", "ssl_ecdh_curve") in protocols[("nginx.conf", 1)]
+    for where in (("nginx.conf", 2), ("envoy.yaml", 2), ("dynamic.toml", 1), ("haproxy.cfg", 1)):
+        assert ("protocolVersion", "1.2") in protocols[where], where
+    assert all(key != "value" for props in protocols.values() for key, _ in props)
