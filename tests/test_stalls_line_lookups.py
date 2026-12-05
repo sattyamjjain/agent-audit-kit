@@ -1277,6 +1277,22 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
         "src/t.rs": "use rustls::crypto::aws_lc_rs::kx_group;\n" + "".join(
         f"fn p{i}() -> P {{ P {{ kx_groups: vec![kx_group::X25519MLKEM768, kx_group::X25519], ..d() }} }}\n"
         for i in range(k))}, 400, False),
+    # The Go assignment reader pairs targets with values: each statement is split once, however
+    # many of its targets name the field, a value never reads inside another's brackets, and a run
+    # of blank lines after `=` is read once. The Rust test-code reader bisects each attribute's
+    # item instead of searching on from it. All quiet.
+    "pq-kex-go-tuples": (pq_kex.scan, lambda k: {"go.mod": "module m\n\ngo 1.26\n\nrequire github.com/mark3labs/mcp-go "
+        "v0.30.0\n", "main.go": "package main\n\nfunc f() {\n"
+        + "\tc.MinVersion, c.MaxVersion = tls.VersionTLS12, 0\n" * k + "}\n"}, 500, False),
+    "pq-kex-go-wide-tuple": (pq_kex.scan, lambda k: {"go.mod": "module m\n\ngo 1.26\n\nrequire github.com/mark3labs/mcp-go "
+        "v0.30.0\n", "main.go": "package main\n\nfunc f() {\n\t" + "c.MaxVersion, " * k + "c.X = "
+        + "0, " * k + "1\n}\n"}, 1_000, False),
+    "pq-kex-go-blank-values": (pq_kex.scan, lambda k: {"go.mod": "module m\n\ngo 1.26\n\nrequire github.com/mark3labs/mcp-go "
+        "v0.30.0\n", "main.go": "package main\n\nfunc f() {\n\tc.MaxVersion =" + "\n" * k + "0\n}\n"}, 5_000, False),
+    "pq-kex-rust-tests": (pq_kex.scan, lambda k: {"Cargo.toml": "[dependencies]\nrmcp = \"0.8\"\n",
+        "src/t.rs": "use rustls::crypto::aws_lc_rs::kx_group;\n" + "".join(
+        f"#[test]\nfn t{i}() {{ let _ = P {{ kx_groups: vec![kx_group::X25519], ..d() }}; }}\n" for i in range(k))},
+        400, False),
 }
 
 

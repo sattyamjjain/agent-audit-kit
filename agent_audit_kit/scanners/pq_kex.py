@@ -47,7 +47,7 @@ import ast
 import json
 import os
 import re
-from bisect import bisect_left
+from bisect import bisect_left, bisect_right
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Iterator
@@ -582,16 +582,32 @@ def _py_cap(out: _Out, rel: str, line: int, what: str, version: str, symbol: str
     out.protocol(rel, line, symbol, version=version)
 
 
+def _py_pairs(node: ast.Assign | ast.AugAssign) -> list[tuple[ast.expr, ast.expr]]:
+    """(target, value) for each target an assignment sets: a chain sets each
+    target to the value, and a tuple or list of targets takes the values of a
+    tuple or list of the same length by position. A tuple set from anything
+    else (a call, a starred value) is not read."""
+    if isinstance(node, ast.AugAssign):
+        return [(node.target, node.value)]
+    pairs: list[tuple[ast.expr, ast.expr]] = []
+    for target in node.targets:
+        if not isinstance(target, (ast.Tuple, ast.List)):
+            pairs.append((target, node.value))
+        elif (isinstance(node.value, (ast.Tuple, ast.List)) and len(node.value.elts) == len(target.elts)
+              and not any(isinstance(e, ast.Starred) for e in [*target.elts, *node.value.elts])):
+            pairs.extend(zip(target.elts, node.value.elts))
+    return pairs
+
+
 def _py_assign(out: _Out, rel: str, node: ast.Assign | ast.AugAssign) -> None:
-    targets = node.targets if isinstance(node, ast.Assign) else [node.target]
-    for target in targets:
+    for target, value in _py_pairs(node):
         attr = target.attr if isinstance(target, ast.Attribute) else None
         if attr == "maximum_version" and isinstance(node, ast.Assign):
-            cap = _tls_version_cap(node.value)
+            cap = _tls_version_cap(value)
             if cap is not None:
-                _py_cap(out, rel, node.lineno, f"`maximum_version = TLSVersion.{_name_of(node.value)}`", cap,
+                _py_cap(out, rel, node.lineno, f"`maximum_version = TLSVersion.{_name_of(value)}`", cap,
                         "maximum_version")
-        elif attr == "options" and _ors_no_tls13(node.value):
+        elif attr == "options" and _ors_no_tls13(value):
             if isinstance(node, ast.Assign) or isinstance(node.op, ast.BitOr):
                 _py_cap(out, rel, node.lineno, "`options |= OP_NO_TLSv1_3`", "1.2", "OP_NO_TLSv1_3")
 
@@ -710,10 +726,15 @@ def _js_setting(out: _Out, rel: str, line: int, key: str, value: str, shown: str
 # ---- Go source -----------------------------------------------------------------------------
 
 _GO_HINT_RE = re.compile(r"CurvePreferences|MaxVersion")
-_GO_CURVES_RE = re.compile(r"(?<!\w)CurvePreferences\s*(?::(?!=)|=(?!=))\s*\[\]\s*[A-Za-z_]\w*\.CurveID\s*\{")
-_GO_MAX_RE = re.compile(
-    r"(?<!\w)MaxVersion\s*(?::(?!=)|=(?!=))\s*(?:[A-Za-z_]\w*\.)?(VersionTLS1[012]|VersionSSL30)(?!\w)"
-)
+# A field as a composite-literal key (`MaxVersion:`) or among an assignment's
+# targets (`cfg.MaxVersion =`, `cfg.MinVersion, cfg.MaxVersion =`).
+_GO_FIELD_RE = re.compile(r"(?<!\w)(CurvePreferences|MaxVersion)(?=[ \t]*(:(?!=)|=(?!=)|,))")
+_GO_CURVE_LIT_RE = re.compile(r"\[\][ \t]*[A-Za-z_]\w*\.CurveID[ \t]*\{")
+_GO_CAP_RE = re.compile(r"(?:[A-Za-z_]\w*\.)?(VersionTLS1[012]|VersionSSL30)")
+# An assignment's `=`: not `==`, `!=`, `<=`, `>=`, `:=` or an operator's `+=`.
+_GO_ASSIGN_RE = re.compile(r"(?<![=!<>:+\-*/%&|^])=(?!=)")
+_GO_STATEMENT_BREAK_RE = re.compile(r"[;{}\n]")
+_GO_VALUE_TOKEN_RE = re.compile(r"[,;\n(\[{)\]}]")
 _GO_VERSIONS = {"VersionTLS12": "1.2", "VersionTLS11": "1.1", "VersionTLS10": "1.0", "VersionSSL30": "SSL 3.0"}
 _GO_ELEMENT_RE = re.compile(
     r"(?P<el>(?:[A-Za-z_]\w*\.)?(?:CurveID\(\s*(?P<num>0[xX][0-9a-fA-F]+|\d+)\s*\)|(?P<name>[A-Za-z_]\w*)))"
@@ -751,28 +772,127 @@ def _literal_groups(
     return tuple(groups), ", ".join(shown)
 
 
+class _GoStatements:
+    """Where a Go field's value is, read once per file.
+
+    A composite-literal key's value runs to the next `,`, `}` or line break at
+    its own bracket depth. An assignment is split once into its targets and its
+    values at bracket depth 0, a bracket jumped to its partner, so a field among
+    a tuple's targets (`cfg.MinVersion, cfg.MaxVersion = tls.VersionTLS12, 0`)
+    gets the value in its own position, and none when the counts differ (a call
+    returning several values). Each statement is split once, however many of its
+    targets match, and a value never reads inside another's brackets.
+    """
+
+    def __init__(self, index: CodeIndex) -> None:
+        self.index = index
+        text = index.text
+        self.eqs = [m.start() for m in _GO_ASSIGN_RE.finditer(text) if index.in_code(m.start())]
+        self.breaks = [m.start() for m in _GO_STATEMENT_BREAK_RE.finditer(text) if index.in_code(m.start())]
+        # Per assignment `=`: its targets' starts and ends, and its values, or None.
+        self.split: dict[int, tuple[list[int], list[int], list[tuple[int, int]]] | None] = {}
+
+    def spans(self, start: int, stop: int | None, one: bool) -> list[tuple[int, int]] | None:
+        """The comma-separated spans from `start` at bracket depth 0, up to `stop`
+        or, without one, to the end of the statement (`;`, a line break not
+        after a comma or an `=`, or a closer of an enclosing bracket). With
+        `one`, the first span alone. None when a bracket never closes."""
+        index, text = self.index, self.index.text
+        spans: list[tuple[int, int]] = []
+        begin = pos = start
+        end = len(text) if stop is None else stop
+        while True:
+            m = _GO_VALUE_TOKEN_RE.search(text, pos, end)
+            if m is None:
+                spans.append((begin, end))
+                break
+            at, tok = m.start(), m.group()
+            pos = at + 1
+            if not index.in_code(at):
+                continue
+            if tok in "([{":
+                close = index.close.get(at)
+                if close is None or close >= end:
+                    return None
+                pos = close + 1
+            elif tok == "," and not one:
+                spans.append((begin, at))
+                begin = pos
+            elif tok == "\n" and stop is None and not text[begin:at].strip():
+                begin = pos  # a value on the next line, after `=` or `,`: each blank line read once
+            else:
+                spans.append((begin, at))
+                break
+        return [(a + len(text[a:b]) - len(text[a:b].lstrip()), b - len(text[a:b]) + len(text[a:b].rstrip()))
+                for a, b in spans]
+
+    def value(self, start: int, end: int, key: bool) -> tuple[int, int] | None:
+        """The span of the value given to the field at `start:end`."""
+        if key:
+            colon = self.index.text.index(":", end)
+            found = self.spans(colon + 1, None, one=True)
+            return found[0] if found else None
+        k = bisect_left(self.eqs, end)
+        b = bisect_left(self.breaks, end)
+        if k == len(self.eqs) or (b < len(self.breaks) and self.breaks[b] < self.eqs[k]):
+            return None  # a statement break before any `=`: not an assignment target
+        eq = self.eqs[k]
+        if eq not in self.split:
+            before = bisect_left(self.breaks, start)
+            stmt = self.breaks[before - 1] + 1 if before else 0
+            targets, values = self.spans(stmt, eq, one=False), self.spans(eq + 1, None, one=False)
+            if targets and values and len(targets) == len(values):
+                self.split[eq] = ([a for a, _ in targets], [b for _, b in targets], values)
+            else:
+                self.split[eq] = None
+        split = self.split[eq]
+        if split is None:
+            return None
+        starts, ends, values = split
+        at = bisect_right(starts, start) - 1
+        return values[at] if at >= 0 and ends[at] >= end else None
+
+
 def _scan_go_source(out: _Out, rel: str, text: str) -> None:
     if not _GO_HINT_RE.search(text):
         return
     index = CodeIndex(text, go=True)
-    for m in _GO_CURVES_RE.finditer(text):
+    statements = _GoStatements(index)
+    for m in _GO_FIELD_RE.finditer(text):
         if not index.in_code(m.start()):
             continue
-        line = index.line_of(m.start())
-        read = _literal_groups(index, m.end() - 1, _GO_ELEMENT_RE)
-        if not read or not read[0]:
+        span = statements.value(m.start(), m.end(), key=m.group(2) == ":")
+        if span is None:
             continue
-        groups, shown = read
-        out.groups(rel, line, "CurvePreferences", groups)
-        if not any(g.post_quantum for g in groups):
-            out.hit(KEX_001, rel, line, _group_evidence("`CurvePreferences`", shown, groups)
-                    + " Go offers only the groups this list names.")
-    for m in _GO_MAX_RE.finditer(text):
-        if index.in_code(m.start()):
-            line, version = index.line_of(m.start()), _GO_VERSIONS[m.group(1)]
-            out.hit(KEX_003, rel, line, f"`MaxVersion: tls.{m.group(1)}` caps TLS at {version}; every hybrid "
-                    "key exchange (X25519MLKEM768 and the rest) is a TLS 1.3 group, so none is offered.")
-            out.protocol(rel, line, "MaxVersion", version=version)
+        line = index.line_of(m.start())
+        if m.group(1) == "MaxVersion":
+            _go_cap(out, rel, line, text[span[0]:span[1]])
+        else:
+            _go_curves(out, rel, line, index, span)
+
+
+def _go_cap(out: _Out, rel: str, line: int, value: str) -> None:
+    """`0` means no cap; a version at or below TLS 1.2 is one."""
+    m = _GO_CAP_RE.fullmatch(value)
+    if m is not None:
+        version = _GO_VERSIONS[m.group(1)]
+        out.hit(KEX_003, rel, line, f"`MaxVersion` set to `{value}` caps TLS at {version}; every hybrid key "
+                "exchange (X25519MLKEM768 and the rest) is a TLS 1.3 group, so none is offered.")
+        out.protocol(rel, line, "MaxVersion", version=version)
+
+
+def _go_curves(out: _Out, rel: str, line: int, index: CodeIndex, span: tuple[int, int]) -> None:
+    lit = _GO_CURVE_LIT_RE.match(index.text, span[0], span[1])
+    if lit is None or index.close.get(lit.end() - 1) != span[1] - 1:
+        return  # not a whole `[]tls.CurveID{...}` literal: nil, a variable, a call
+    read = _literal_groups(index, lit.end() - 1, _GO_ELEMENT_RE)
+    if not read or not read[0]:
+        return
+    groups, shown = read
+    out.groups(rel, line, "CurvePreferences", groups)
+    if not any(g.post_quantum for g in groups):
+        out.hit(KEX_001, rel, line, _group_evidence("`CurvePreferences`", shown, groups)
+                + " Go offers only the groups this list names.")
 
 
 # ---- Go builds: go.mod, //go:debug and main packages -----------------------------------
@@ -983,6 +1103,49 @@ _RS_RUSTLS_RING_RE = re.compile(
     r"|\buse\s+(?:::)?rustls::crypto\s*;"
 )
 _RING_GROUPS = tuple(g for g in (tls_group("x25519"), tls_group("secp256r1"), tls_group("secp384r1")) if g)
+# Rust test code: a function under `#[test]`, `#[tokio::test]` or any other
+# `#[...::test]` attribute (arguments allowed), and an item under
+# `#[cfg(test)]`, such as a `mod tests { ... }` block. Module files named
+# `tests.rs` or `test.rs` are skipped whole.
+_RS_TEST_ATTR_RE = re.compile(
+    r"#\[[ \t]*(?:(?:[A-Za-z_]\w*::)*test(?:[ \t]*\([^()\]]*\))?|cfg[ \t]*\([ \t]*test[ \t]*\))[ \t]*\]"
+)
+_RS_ITEM_OPEN_RE = re.compile(r"[{;]")
+_RS_TEST_FILES = frozenset({"tests.rs", "test.rs"})
+
+
+def _rust_test_spans(index: CodeIndex) -> tuple[list[int], list[int]]:
+    """Starts and ends, merged and sorted, of the test code in a Rust file: from
+    each test attribute to the `}` closing the item it marks. The item opens at
+    the first `{` or `;` in code after the attribute (`;` ends an item with no
+    body, such as `mod tests;`). The opening positions are found once per file
+    and each attribute looks its item up by bisection, so the file is read once."""
+    text = index.text
+    attrs = [m for m in _RS_TEST_ATTR_RE.finditer(text) if index.in_code(m.start())]
+    if not attrs:
+        return [], []
+    opens = [m.start() for m in _RS_ITEM_OPEN_RE.finditer(text) if index.in_code(m.start())]
+    spans: list[tuple[int, int]] = []
+    for m in attrs:
+        k = bisect_left(opens, m.end())
+        if k < len(opens) and text[opens[k]] == "{":
+            close = index.close.get(opens[k])
+            if close is not None:
+                spans.append((m.start(), close))
+    starts: list[int] = []
+    ends: list[int] = []
+    for a, b in sorted(spans):
+        if starts and a <= ends[-1]:
+            ends[-1] = max(ends[-1], b)
+        else:
+            starts.append(a)
+            ends.append(b)
+    return starts, ends
+
+
+def _in_spans(spans: tuple[list[int], list[int]], pos: int) -> bool:
+    k = bisect_right(spans[0], pos) - 1
+    return k >= 0 and pos <= spans[1][k]
 
 
 def _scan_rust(out: _Out, rel: str, text: str) -> None:
@@ -990,8 +1153,9 @@ def _scan_rust(out: _Out, rel: str, text: str) -> None:
         return
     index = CodeIndex(text, go=True)  # Rust's comments, strings and brackets, read with Go's rules
     out.scanned.add(rel)
+    tests = _rust_test_spans(index)
     for m in _RS_KX_RE.finditer(text):
-        if not index.in_code(m.start()):
+        if not index.in_code(m.start()) or _in_spans(tests, m.start()):
             continue
         read = _literal_groups(index, m.end() - 1, _RS_ELEMENT_RE)
         if not read or not read[0]:
@@ -1005,7 +1169,7 @@ def _scan_rust(out: _Out, rel: str, text: str) -> None:
     if not any(index.in_code(m.start()) for m in _RS_RUSTLS_RING_RE.finditer(text)):
         return
     for m in _RS_RING_CALL_RE.finditer(text):
-        if index.in_code(m.start()):
+        if index.in_code(m.start()) and not _in_spans(tests, m.start()):
             line = index.line_of(m.start())
             out.hit(KEX_001, rel, line, "`ring::default_provider()` gives rustls its ring provider, which offers "
                     "X25519, secp256r1 and secp384r1 and no ML-KEM group (rustls 0.22 through 0.23.48; 0.23.48 "
@@ -1020,7 +1184,7 @@ def _scan_sources(out: _Out, root: Path, files: _Files, go_mods: dict[str, str])
     build = _GoBuild()
     for path in files.sources:
         rel = _rel(path, root)
-        if TEST_FILE_RE.search(rel):
+        if TEST_FILE_RE.search(rel) or path.name in _RS_TEST_FILES:
             continue
         text = _read(path, SOURCE_MAX_BYTES)
         if text is None:

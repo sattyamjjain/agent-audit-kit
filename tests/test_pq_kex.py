@@ -203,6 +203,59 @@ def test_go_stands_down(tmp_path: Path, field: str) -> None:
     assert _hits(tmp_path, _go_project(src)) == []
 
 
+def _go_func(body: str) -> dict[str, str]:
+    return _go_project("package main\n\nimport \"crypto/tls\"\n\nfunc main() {\n\tc := &tls.Config{}\n"
+                       + body + "}\n")
+
+
+@pytest.mark.parametrize("body, expected", [
+    # Found on GitHub: MaxVersion is 0 (no cap), not the first value.
+    ("\tc.MinVersion, c.MaxVersion = tls.VersionTLS12, 0\n", []),
+    # Found on GitHub: MaxVersion is the second value, TLS 1.1.
+    ("\tc.MinVersion, c.MaxVersion = tls.VersionTLS10, tls.VersionTLS11\n", [(7, "tls.VersionTLS11")]),
+    ("\tc.MaxVersion, c.MinVersion = tls.VersionTLS12, tls.VersionTLS10\n", [(7, "tls.VersionTLS12")]),
+    ("\tc.MinVersion, c.MaxVersion = versions()\n", []),  # counts differ: a call returning two values
+    ("\tc.MinVersion, c.MaxVersion = tls.VersionTLS12,\n\t\ttls.VersionTLS11\n", [(7, "tls.VersionTLS11")]),
+    ("\tc.MaxVersion =\n\t\ttls.VersionTLS12\n", [(7, "tls.VersionTLS12")]),
+    ("\tc.MaxVersion = 0\n", []),
+    ("\t_ = tls.Config{MinVersion: tls.VersionTLS12, MaxVersion: 0}\n", []),
+    ("\t_ = tls.Config{MinVersion: tls.VersionTLS10, MaxVersion: tls.VersionTLS11}\n", [(7, "tls.VersionTLS11")]),
+    ("\tif c.MaxVersion == tls.VersionTLS12 {\n\t}\n", []),
+    ("\tf(c.MaxVersion, tls.VersionTLS12)\n", []),
+    ("\ta, b := c.MaxVersion, tls.VersionTLS12\n", []),
+    ("\tfunc() { c.MaxVersion = tls.VersionTLS11 }()\n", [(7, "tls.VersionTLS11")]),
+])
+def test_go_max_version_pairs_tuple_assignments_by_position(
+    tmp_path: Path, body: str, expected: list[tuple[int, str]]
+) -> None:
+    findings, _ = pq_kex.scan(_write(tmp_path, _go_func(body)))
+    got = [(f.line_number, f.evidence.split("`")[3]) for f in findings if f.rule_id == KEX_003]
+    assert got == expected
+
+
+@pytest.mark.parametrize("body, expected", [
+    ("\told, c.CurvePreferences = []tls.CurveID{tls.X25519}, nil\n", []),  # the literal is old's
+    ("\tc.CurvePreferences, old = []tls.CurveID{tls.X25519}, nil\n", [(KEX_001, "main.go", 7)]),
+    ("\tc.CurvePreferences, old = curves()\n", []),
+])
+def test_go_curve_preferences_pairs_tuple_assignments_by_position(
+    tmp_path: Path, body: str, expected: list[tuple[str, str, int]]
+) -> None:
+    assert _hits(tmp_path, _go_func(body)) == expected
+
+
+@pytest.mark.parametrize("line, fires", [
+    ("ctx.minimum_version, ctx.maximum_version = ssl.TLSVersion.TLSv1_2, ssl.TLSVersion.TLSv1_3", False),
+    ("ctx.maximum_version, ctx.minimum_version = ssl.TLSVersion.TLSv1_2, ssl.TLSVersion.TLSv1", True),
+    ("[ctx.minimum_version, ctx.maximum_version] = [ssl.TLSVersion.TLSv1, ssl.TLSVersion.TLSv1_1]", True),
+    ("ctx.minimum_version, ctx.maximum_version = versions()", False),
+    ("a.maximum_version = b.maximum_version = ssl.TLSVersion.TLSv1_2", True),
+])
+def test_python_pairs_tuple_assignments_by_position(tmp_path: Path, line: str, fires: bool) -> None:
+    src = f"import ssl\nctx = ssl.create_default_context()\n{line}\n"
+    assert bool(_hits(tmp_path, {**PY_GATE, "server.py": src}, KEX_003)) is fires
+
+
 def test_go_source_needs_an_mcp_project(tmp_path: Path) -> None:
     src = "package main\n\nimport \"crypto/tls\"\n\nvar c = tls.Config{MaxVersion: tls.VersionTLS12}\n"
     assert _hits(tmp_path, _go_project(src, "module example.com/s\n\ngo 1.26\n")) == []
@@ -237,6 +290,35 @@ def test_rust_kx_groups_and_ring_provider(tmp_path: Path) -> None:
 ])
 def test_rust_stands_down(tmp_path: Path, src: str) -> None:
     assert _hits(tmp_path, {**RS_GATE, "src/tls.rs": src}) == []
+
+
+_RS_PROD = "use rustls::crypto::{aws_lc_rs::kx_group, ring, CryptoProvider};\n"
+
+
+@pytest.mark.parametrize("test_code", [
+    "#[test]\nfn t() {\n    let _ = ring::default_provider();\n}\n",
+    "#[tokio::test(flavor = \"multi_thread\")]\nasync fn t() {\n"
+    "    let _ = CryptoProvider { kx_groups: vec![kx_group::SECP256R1], ..d() };\n}\n",
+    "#[cfg(test)]\nmod tests {\n    use super::*;\n    fn helper() -> P {\n"
+    "        P { kx_groups: vec![kx_group::X25519], ..ring::default_provider() }\n    }\n}\n",
+    "#[test]\n#[should_panic(expected = \"no; group\")]\nfn t() { let _ = ring::default_provider(); }\n",
+])
+def test_rust_test_code_is_skipped(tmp_path: Path, test_code: str) -> None:
+    assert _hits(tmp_path, {**RS_GATE, "src/lib.rs": _RS_PROD + test_code}) == []
+
+
+@pytest.mark.parametrize("name", ["tests.rs", "test.rs"])
+def test_rust_test_module_files_are_skipped(tmp_path: Path, name: str) -> None:
+    src = _RS_PROD + "fn p() { let _ = ring::default_provider(); }\n"
+    assert _hits(tmp_path, {**RS_GATE, f"src/{name}": src, "src/prod.rs": src}) == [(KEX_001, "src/prod.rs", 2)]
+
+
+def test_rust_code_outside_tests_still_reported(tmp_path: Path) -> None:
+    src = (_RS_PROD + "#[cfg(test)]\nmod tests;\n"
+           "#[cfg(not(test))]\nfn real() { let _ = ring::default_provider(); }\n"
+           "#[test]\nfn t() {}\n"
+           "fn p() -> P { P { kx_groups: vec![kx_group::X25519], ..d() } }\n")
+    assert _hits(tmp_path, {**RS_GATE, "src/lib.rs": src}) == [(KEX_001, "src/lib.rs", 5), (KEX_001, "src/lib.rs", 8)]
 
 
 # ---- AAK-PQC-KEX-002: go.mod, //go:debug and main packages -------------------------------
