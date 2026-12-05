@@ -1,80 +1,125 @@
 {
-  "false_positives": [
+  "earlier_runs": [
     {
-      "arm": "go MaxVersion",
-      "line": 122,
-      "note": "misread: `MinVersion, MaxVersion = tls.VersionTLS12, 0` sets MaxVersion to 0 (no cap); the rule paired MaxVersion with the first value",
-      "path": "api/tool-proxy/v1alpha1/conformance/cases.go",
-      "repo": "garamsh/garam-bot",
-      "rule_id": "AAK-PQC-KEX-003",
-      "where": "test"
-    },
-    {
-      "arm": "go MaxVersion",
-      "line": 126,
-      "note": "misread: `MinVersion, MaxVersion = tls.VersionTLS10, tls.VersionTLS11` caps at 1.1, the evidence says 1.0 (paired the first value)",
-      "path": "api/tool-proxy/v1alpha1/conformance/cases.go",
-      "repo": "garamsh/garam-bot",
-      "rule_id": "AAK-PQC-KEX-003",
-      "where": "test"
-    },
-    {
-      "arm": "CA certificate",
-      "line": 1,
-      "note": "one of about 114 Matter PAA roots (other vendors' device-attestation CAs) vendored one file per root: a trust store, which the rule means to inventory, not report",
-      "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_HOPERF_Matter_PAA_01_vid_0x1470.pem",
-      "repo": "briliant-ben/MCP_over_Matter",
-      "rule_id": "AAK-PQC-CERT-001",
-      "where": "vendored"
-    },
-    {
-      "arm": "CA certificate",
-      "line": 1,
-      "note": "one of about 114 Matter PAA roots (other vendors' device-attestation CAs) vendored one file per root: a trust store, which the rule means to inventory, not report",
-      "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_HuaCheng_vid_0x1517.pem",
-      "repo": "briliant-ben/MCP_over_Matter",
-      "rule_id": "AAK-PQC-CERT-001",
-      "where": "vendored"
-    },
-    {
-      "arm": "CA certificate",
-      "line": 1,
-      "note": "one of about 114 Matter PAA roots (other vendors' device-attestation CAs) vendored one file per root: a trust store, which the rule means to inventory, not report",
-      "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_ORVIBO_Matter_Test_PAA_vid_0x1219.pem",
-      "repo": "briliant-ben/MCP_over_Matter",
-      "rule_id": "AAK-PQC-CERT-001",
-      "where": "vendored"
-    },
-    {
-      "arm": "CA certificate",
-      "line": 1,
-      "note": "one of about 114 Matter PAA roots (other vendors' device-attestation CAs) vendored one file per root: a trust store, which the rule means to inventory, not report",
-      "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Pankore_Matter_Test_PAA.pem",
-      "repo": "briliant-ben/MCP_over_Matter",
-      "rule_id": "AAK-PQC-CERT-001",
-      "where": "vendored"
-    },
-    {
-      "arm": "CA certificate",
-      "line": 1,
-      "note": "one of about 114 Matter PAA roots (other vendors' device-attestation CAs) vendored one file per root: a trust store, which the rule means to inventory, not report",
-      "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Rafael_Test_PAA_vid_0x1346.pem",
-      "repo": "briliant-ben/MCP_over_Matter",
-      "rule_id": "AAK-PQC-CERT-001",
-      "where": "vendored"
-    },
-    {
-      "arm": "CA certificate",
-      "line": 1,
-      "note": "Amazon Root CA 3, a public root vendored one per file beside Amazon Root CA 1, 2, 4 and Starfield G2: a trust store, which the rule means to inventory, not report",
-      "path": "src/hdfs_mcp_server/cacerts/AmazonRootCA3.pem",
-      "repo": "jvprosser/hdfs-mcp-server",
-      "rule_id": "AAK-PQC-CERT-001",
-      "where": "vendored"
+      "files": 643,
+      "findings": 167,
+      "head": "3e61845e",
+      "note": "the rules before the KEX-003 tuple and Rust test-code fix and the CERT-001 trust-store, public-root and test-path fix; the sample then lacked the sibling certificates of each AAK-PQC-CERT-001 sample file's directory",
+      "results_commit": "b3461948",
+      "rules": {
+        "AAK-PQC-CERT-001": {
+          "ambiguous": 0,
+          "false_positive": 6,
+          "hits": 10,
+          "precision": 0.4,
+          "precision_pct": "40.0%",
+          "true_positive": 4,
+          "wilson95": [
+            0.1682,
+            0.6873
+          ],
+          "wilson95_pct": [
+            "16.8%",
+            "68.7%"
+          ]
+        },
+        "AAK-PQC-JOSE-001": {
+          "ambiguous": 0,
+          "false_positive": 0,
+          "hits": 35,
+          "precision": 1.0,
+          "precision_pct": "100.0%",
+          "true_positive": 35,
+          "wilson95": [
+            0.9011,
+            1.0
+          ],
+          "wilson95_pct": [
+            "90.1%",
+            "100.0%"
+          ]
+        },
+        "AAK-PQC-KEX-001": {
+          "ambiguous": 0,
+          "false_positive": 0,
+          "hits": 41,
+          "precision": 1.0,
+          "precision_pct": "100.0%",
+          "true_positive": 41,
+          "wilson95": [
+            0.9143,
+            1.0
+          ],
+          "wilson95_pct": [
+            "91.4%",
+            "100.0%"
+          ]
+        },
+        "AAK-PQC-KEX-002": {
+          "ambiguous": 0,
+          "false_positive": 0,
+          "hits": 48,
+          "precision": 1.0,
+          "precision_pct": "100.0%",
+          "true_positive": 48,
+          "wilson95": [
+            0.9259,
+            1.0
+          ],
+          "wilson95_pct": [
+            "92.6%",
+            "100.0%"
+          ]
+        },
+        "AAK-PQC-KEX-003": {
+          "ambiguous": 0,
+          "false_positive": 2,
+          "hits": 24,
+          "precision": 0.9167,
+          "precision_pct": "91.7%",
+          "true_positive": 22,
+          "wilson95": [
+            0.7415,
+            0.9768
+          ],
+          "wilson95_pct": [
+            "74.2%",
+            "97.7%"
+          ]
+        },
+        "AAK-PQC-KEX-004": {
+          "ambiguous": 0,
+          "false_positive": 0,
+          "hits": 9,
+          "precision": 1.0,
+          "precision_pct": "100.0%",
+          "true_positive": 9,
+          "wilson95": [
+            0.7009,
+            1.0
+          ],
+          "wilson95_pct": [
+            "70.1%",
+            "100.0%"
+          ]
+        },
+        "AAK-PQC-KEX-005": {
+          "ambiguous": 0,
+          "false_positive": 0,
+          "hits": 0,
+          "precision": null,
+          "precision_pct": null,
+          "true_positive": 0,
+          "wilson95": null,
+          "wilson95_pct": null
+        }
+      },
+      "run_date": "2026-12-05"
     }
   ],
-  "files": 643,
-  "findings": 167,
+  "false_positives": [],
+  "files": 888,
+  "findings": 149,
   "fn_observations": [
     {
       "line": null,
@@ -97,6 +142,14 @@
       "note": "a _test.go file, skipped as stated",
       "path": "internal/app/upgrade_window_test.go",
       "repo": "Hikyo-Org/Hikyo",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "ring is installed only inside #[cfg(test)] code, which the rule skips",
+      "path": "src/mcp/upstream.rs",
+      "repo": "LiteLLM-Labs/litellm-relay",
       "rule_id": "AAK-PQC-KEX-001",
       "verdict": "correct_silence"
     },
@@ -142,11 +195,51 @@
     },
     {
       "line": null,
+      "note": "ring is installed only inside #[cfg(test)] code, which the rule skips",
+      "path": "crates/jinn-mcp/src/lib.rs",
+      "repo": "jayson-lennon/jinn",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
       "note": "CurvePreferences is set from a parsed flag value; literals only",
       "path": "cmd/tlsconfig.go",
       "repo": "kubernetes-sigs/mcp-lifecycle-operator",
       "rule_id": "AAK-PQC-KEX-001",
       "verdict": "out_of_scope"
+    },
+    {
+      "line": null,
+      "note": "a tests.rs module file, which the rule skips",
+      "path": "src/tls/tests.rs",
+      "repo": "mallard1983/ferrowarden",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "ring is installed only inside #[cfg(test)] code, which the rule skips",
+      "path": "crates/right-mcp/src/proxy.rs",
+      "repo": "onsails/right-agent",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "ring is installed only inside #[cfg(test)] code, which the rule skips",
+      "path": "src/server/drafts.rs",
+      "repo": "tecnologicachile/mail-mcp",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "ring is installed only inside #[cfg(test)] code, which the rule skips",
+      "path": "src/mcp.rs",
+      "repo": "wseaton/buildit",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "correct_silence"
     },
     {
       "line": null,
@@ -654,6 +747,14 @@
     },
     {
       "line": null,
+      "note": "a test CA under tests/fixtures, a path the rule does not report",
+      "path": "crates/fastmcp-client/tests/fixtures/oauth-core-ca.pem",
+      "repo": "Dicklesworthstone/fastmcp_rust",
+      "rule_id": "AAK-PQC-CERT-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
       "note": "an RSA-2048 leaf",
       "path": "deploy/docker-compose/config-template/certs/mcpcan.example.com.crt",
       "repo": "Kymo-MCP/mcpcan",
@@ -694,6 +795,46 @@
     },
     {
       "line": null,
+      "note": "a Matter PAA root in a directory of 228 self-issued certificates, a trust store split one root per file, which the rule does not report",
+      "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_HOPERF_Matter_PAA_01_vid_0x1470.pem",
+      "repo": "briliant-ben/MCP_over_Matter",
+      "rule_id": "AAK-PQC-CERT-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a Matter PAA root in a directory of 228 self-issued certificates, a trust store split one root per file, which the rule does not report",
+      "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_HuaCheng_vid_0x1517.pem",
+      "repo": "briliant-ben/MCP_over_Matter",
+      "rule_id": "AAK-PQC-CERT-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a Matter PAA root in a directory of 228 self-issued certificates, a trust store split one root per file, which the rule does not report",
+      "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_ORVIBO_Matter_Test_PAA_vid_0x1219.pem",
+      "repo": "briliant-ben/MCP_over_Matter",
+      "rule_id": "AAK-PQC-CERT-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a Matter PAA root in a directory of 228 self-issued certificates, a trust store split one root per file, which the rule does not report",
+      "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Pankore_Matter_Test_PAA.pem",
+      "repo": "briliant-ben/MCP_over_Matter",
+      "rule_id": "AAK-PQC-CERT-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a Matter PAA root in a directory of 228 self-issued certificates, a trust store split one root per file, which the rule does not report",
+      "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Rafael_Test_PAA_vid_0x1346.pem",
+      "repo": "briliant-ben/MCP_over_Matter",
+      "rule_id": "AAK-PQC-CERT-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
       "note": "an RSA-4096 root",
       "path": "src/arxmcp/settings/ca/arxiv-ca-bundle.pem",
       "repo": "chris-dare-dev/arXMCP",
@@ -713,6 +854,22 @@
       "note": "an RSA-2048 test intermediate",
       "path": "tests/mcp/fixtures/cert-inter.pem",
       "repo": "doublegate/CyberChef-MCP",
+      "rule_id": "AAK-PQC-CERT-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "Amazon Root CA 3, a Mozilla root the public-root fingerprint list names",
+      "path": "src/hdfs_mcp_server/cacerts/AmazonRootCA3.pem",
+      "repo": "jvprosser/hdfs-mcp-server",
+      "rule_id": "AAK-PQC-CERT-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a test CA under testdata/, a path the rule does not report",
+      "path": "src/mcp/testdata/test-ca.pem",
+      "repo": "mallard1983/ferrowarden",
       "rule_id": "AAK-PQC-CERT-001",
       "verdict": "correct_silence"
     },
@@ -749,45 +906,47 @@
       "by_arm": {
         "CA certificate": {
           "ambiguous": 0,
-          "false_positive": 6,
-          "hits": 10,
-          "precision": 0.4,
-          "precision_pct": "40.0%",
-          "repos": 5,
+          "false_positive": 0,
+          "hits": 4,
+          "precision": 1.0,
+          "precision_pct": "100.0%",
+          "repos": 2,
           "true_positive": 4,
           "true_positive_by_where": {
-            "test": 4
+            "app": 2,
+            "test": 2
           },
           "wilson95": [
-            0.1682,
-            0.6873
+            0.5101,
+            1.0
           ],
           "wilson95_pct": [
-            "16.8%",
-            "68.7%"
+            "51.0%",
+            "100.0%"
           ]
         }
       },
-      "false_positive": 6,
+      "false_positive": 0,
       "fn_observations": {
-        "correct_silence": 10
+        "correct_silence": 18
       },
-      "hits": 10,
-      "precision": 0.4,
-      "precision_pct": "40.0%",
-      "repos": 5,
+      "hits": 4,
+      "precision": 1.0,
+      "precision_pct": "100.0%",
+      "repos": 2,
       "sample_files": 20,
       "true_positive": 4,
       "true_positive_by_where": {
-        "test": 4
+        "app": 2,
+        "test": 2
       },
       "wilson95": [
-        0.1682,
-        0.6873
+        0.5101,
+        1.0
       ],
       "wilson95_pct": [
-        "16.8%",
-        "68.7%"
+        "51.0%",
+        "100.0%"
       ]
     },
     "AAK-PQC-JOSE-001": {
@@ -885,71 +1044,50 @@
             "100.0%"
           ]
         },
-        "rust kx_groups": {
-          "ambiguous": 0,
-          "false_positive": 0,
-          "hits": 1,
-          "precision": 1.0,
-          "precision_pct": "100.0%",
-          "repos": 1,
-          "true_positive": 1,
-          "true_positive_by_where": {
-            "test": 1
-          },
-          "wilson95": [
-            0.2065,
-            1.0
-          ],
-          "wilson95_pct": [
-            "20.7%",
-            "100.0%"
-          ]
-        },
         "rust ring provider": {
           "ambiguous": 0,
           "false_positive": 0,
-          "hits": 32,
+          "hits": 22,
           "precision": 1.0,
           "precision_pct": "100.0%",
-          "repos": 25,
-          "true_positive": 32,
+          "repos": 21,
+          "true_positive": 22,
           "true_positive_by_where": {
             "app": 21,
-            "example": 1,
-            "test": 10
+            "example": 1
           },
           "wilson95": [
-            0.8928,
+            0.8513,
             1.0
           ],
           "wilson95_pct": [
-            "89.3%",
+            "85.1%",
             "100.0%"
           ]
         }
       },
       "false_positive": 0,
       "fn_observations": {
-        "correct_silence": 7,
+        "correct_silence": 13,
         "out_of_scope": 3
       },
-      "hits": 41,
+      "hits": 30,
       "precision": 1.0,
       "precision_pct": "100.0%",
-      "repos": 33,
+      "repos": 28,
       "sample_files": 45,
-      "true_positive": 41,
+      "true_positive": 30,
       "true_positive_by_where": {
         "app": 28,
         "example": 1,
-        "test": 12
+        "test": 1
       },
       "wilson95": [
-        0.9143,
+        0.8865,
         1.0
       ],
       "wilson95_pct": [
-        "91.4%",
+        "88.6%",
         "100.0%"
       ]
     },
@@ -1008,24 +1146,24 @@
       "by_arm": {
         "go MaxVersion": {
           "ambiguous": 0,
-          "false_positive": 2,
-          "hits": 6,
-          "precision": 0.6667,
-          "precision_pct": "66.7%",
+          "false_positive": 0,
+          "hits": 5,
+          "precision": 1.0,
+          "precision_pct": "100.0%",
           "repos": 4,
-          "true_positive": 4,
+          "true_positive": 5,
           "true_positive_by_where": {
             "app": 1,
-            "test": 2,
+            "test": 3,
             "vendored": 1
           },
           "wilson95": [
-            0.3,
-            0.9032
+            0.5655,
+            1.0
           ],
           "wilson95_pct": [
-            "30.0%",
-            "90.3%"
+            "56.6%",
+            "100.0%"
           ]
         },
         "node maxVersion": {
@@ -1109,29 +1247,29 @@
           ]
         }
       },
-      "false_positive": 2,
+      "false_positive": 0,
       "fn_observations": {
         "correct_silence": 9,
         "out_of_scope": 2
       },
-      "hits": 24,
-      "precision": 0.9167,
-      "precision_pct": "91.7%",
+      "hits": 23,
+      "precision": 1.0,
+      "precision_pct": "100.0%",
       "repos": 15,
       "sample_files": 26,
-      "true_positive": 22,
+      "true_positive": 23,
       "true_positive_by_where": {
         "app": 19,
-        "test": 2,
+        "test": 3,
         "vendored": 1
       },
       "wilson95": [
-        0.7415,
-        0.9768
+        0.8569,
+        1.0
       ],
       "wilson95_pct": [
-        "74.2%",
-        "97.7%"
+        "85.7%",
+        "100.0%"
       ]
     },
     "AAK-PQC-KEX-004": {

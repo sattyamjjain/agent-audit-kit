@@ -268,9 +268,17 @@ def join_problems(findings: list[dict[str, Any]], verdicts: dict[str, Any]) -> l
 def rule_figures(entries: list[dict[str, Any]]) -> dict[str, Any]:
     """Hits, true and false positives, precision and its Wilson 95% interval for one
     rule's verdicts. Ambiguous verdicts count in the denominator only."""
-    hits = len(entries)
     tp = sum(1 for v in entries if v["verdict"] == "true_positive")
     fp = sum(1 for v in entries if v["verdict"] == "false_positive")
+    return {
+        **count_figures(len(entries), tp, fp),
+        "repos": len({v["repo"] for v in entries}),
+        "true_positive_by_where": dict(sorted(Counter(v["where"] for v in entries if v["verdict"] == "true_positive").items())),
+    }
+
+
+def count_figures(hits: int, tp: int, fp: int) -> dict[str, Any]:
+    """Precision and its Wilson 95% interval from counts."""
     low, high = wilson_interval(tp, hits)
     return {
         "hits": hits,
@@ -281,8 +289,6 @@ def rule_figures(entries: list[dict[str, Any]]) -> dict[str, Any]:
         "precision_pct": pct(tp / hits) if hits else None,
         "wilson95": [round(low, 4), round(high, 4)] if hits else None,
         "wilson95_pct": [pct(low), pct(high)] if hits else None,
-        "repos": len({v["repo"] for v in entries}),
-        "true_positive_by_where": dict(sorted(Counter(v["where"] for v in entries if v["verdict"] == "true_positive").items())),
     }
 
 
@@ -326,6 +332,11 @@ def derive(manifest: dict[str, Any], verdicts: dict[str, Any]) -> dict[str, Any]
             ({k: o.get(k) for k in ("rule_id", "repo", "path", "line", "verdict", "note")} for o in fn),
             key=lambda o: (RULES.index(o["rule_id"]), o["repo"], o["path"], o["line"] or 0),
         ),
+        "earlier_runs": [
+            {**{k: v for k, v in run.items() if k != "rules"},
+             "rules": {rule: count_figures(*run["rules"][rule]) for rule in RULES}}
+            for run in verdicts.get("earlier_runs") or []
+        ],
     }
 
 
@@ -336,45 +347,82 @@ _PERCENT_RE = re.compile(r"(?<![\w.])(\d{1,3}(?:\.\d)?%)")
 _INTERVAL_RE = re.compile(r"\[(\d{1,3}(?:\.\d)?%),\s*(\d{1,3}(?:\.\d)?%)\]")
 
 
+RESULT_SECTION = "Result"
+BEFORE_AFTER_SECTION = "Before and after the fixes"
+
+
 def _body(text: str) -> str:
-    """The page without its `## History` section, which keeps old runs' figures."""
+    """The page without its `## History` section, which keeps old runs' notes."""
     m = re.search(r"(?m)^## History\b", text)
     return text[: m.start()] if m else text
+
+
+def _section(text: str, heading: str) -> str:
+    """The text of the `## heading` section, up to the next `## ` heading."""
+    m = re.search(rf"(?m)^## {re.escape(heading)}[ \t]*$", text)
+    if not m:
+        return ""
+    rest = text[m.end():]
+    n = re.search(r"(?m)^## ", rest)
+    return rest[: n.start()] if n else rest
+
+
+def _table_rows(section: str, width: int, problems: list[str]) -> dict[str, list[str]]:
+    rows: dict[str, list[str]] = {}
+    for m in _ROW_RE.finditer(section):
+        if m.group(1) in rows:
+            problems.append(f"RESULTS.md: two table rows for {m.group(1)}")
+        rows[m.group(1)] = [c.strip().replace("*", "") for c in m.group(2).split("|")][:width]
+    return rows
+
+
+def _cells(fig: dict[str, Any], interval: bool) -> list[str]:
+    cells = [str(fig["hits"]), str(fig["true_positive"]), str(fig["false_positive"])]
+    if not fig["hits"]:
+        return cells + ["n/a"] * (2 if interval else 1)
+    cells.append(fig["precision_pct"])
+    if interval:
+        cells.append(f"[{fig['wilson95_pct'][0]}, {fig['wilson95_pct'][1]}]")
+    return cells
 
 
 def page_problems(text: str, data: dict[str, Any]) -> list[str]:
     """Each statement on RESULTS.md that results.json does not support.
 
-    The per-rule table must give every measured rule a row whose hits, true and
-    false positives, precision and interval are results.json's; every percentage
-    and bracketed interval elsewhere on the page (outside `## History`) must be
-    one results.json states for a rule or an arm."""
+    The table under `## Result` must give every measured rule a row whose hits,
+    true and false positives, precision and interval are results.json's. When
+    results.json carries an earlier run, the table under `## Before and after the
+    fixes` must give every rule that run's hits, true and false positives and
+    precision, then the current ones. Every other percentage and bracketed
+    interval on the page (outside `## History`) must be one results.json states
+    for a rule, an arm or an earlier run."""
     problems: list[str] = []
     body = _body(text)
-    rows: dict[str, list[str]] = {}
-    for m in _ROW_RE.finditer(body):
-        cells = [c.strip() for c in m.group(2).split("|")][:5]
-        if m.group(1) in rows:
-            problems.append(f"RESULTS.md: two table rows for {m.group(1)}")
-        rows[m.group(1)] = cells
+    earlier = data.get("earlier_runs") or []
     figures = [data["rules"][r] for r in RULES] + [a for r in RULES for a in data["rules"][r]["by_arm"].values()]
+    figures += [run["rules"][r] for run in earlier for r in RULES]
     percents = {f["precision_pct"] for f in figures if f["precision_pct"]}
     percents |= {p for f in figures if f["wilson95_pct"] for p in f["wilson95_pct"]}
     intervals = {tuple(f["wilson95_pct"]) for f in figures if f["wilson95_pct"]}
-    for rule in RULES:
-        fig = data["rules"][rule]
-        row = rows.get(rule)
-        if row is None:
-            problems.append(f"RESULTS.md: no table row for {rule}")
+    tables: list[tuple[str, int, dict[str, list[str]]]] = [
+        (RESULT_SECTION, 5, {r: _cells(data["rules"][r], True) for r in RULES}),
+    ]
+    if earlier:
+        tables.append((BEFORE_AFTER_SECTION, 8, {
+            r: _cells(earlier[-1]["rules"][r], False) + _cells(data["rules"][r], False) for r in RULES
+        }))
+    for heading, width, want in tables:
+        section = _section(body, heading)
+        if not section:
+            problems.append(f"RESULTS.md: no `## {heading}` section")
             continue
-        want = [str(fig["hits"]), str(fig["true_positive"]), str(fig["false_positive"])]
-        if fig["hits"]:
-            want += [fig["precision_pct"], f"[{fig['wilson95_pct'][0]}, {fig['wilson95_pct'][1]}]"]
-        else:
-            want += ["n/a", "n/a"]
-        got = [c.replace("*", "") for c in row]
-        if got != want:
-            problems.append(f"RESULTS.md: {rule} row says {got}, results.json says {want}")
+        rows = _table_rows(section, width, problems)
+        for rule in RULES:
+            if rule not in rows:
+                problems.append(f"RESULTS.md: no {rule} row under `## {heading}`")
+            elif rows[rule] != want[rule]:
+                problems.append(f"RESULTS.md: {rule} row under `## {heading}` says {rows[rule]}, "
+                                f"results.json says {want[rule]}")
     spans = []
     for m in _INTERVAL_RE.finditer(body):
         spans.append(m.span())

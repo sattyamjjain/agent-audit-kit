@@ -116,6 +116,28 @@ def test_page_check_catches_a_figure_results_do_not_hold() -> None:
     assert measure.page_problems(text.replace(row, "| `AAK-PQC-NOPE` |", 1), results)
 
 
+def test_before_and_after_table_is_held_to_the_earlier_run() -> None:
+    results = _json("results.json")
+    text = (BENCH / "RESULTS.md").read_text(encoding="utf-8")
+    runs = results["earlier_runs"]
+    assert runs and runs[-1]["head"] == "3e61845e"
+    for rule, fig in runs[-1]["rules"].items():
+        assert fig == measure.count_figures(fig["hits"], fig["true_positive"], fig["false_positive"]), rule
+    wrong = copy.deepcopy(results)
+    wrong["earlier_runs"][-1]["rules"]["AAK-PQC-KEX-003"]["false_positive"] += 1
+    assert any("Before and after" in p for p in measure.page_problems(text, wrong))
+    no_table = text.replace("## Before and after the fixes", "## Before and after", 1)
+    assert any("no `## Before and after the fixes` section" in p for p in measure.page_problems(no_table, results))
+
+
+def test_earlier_runs_are_carried_from_the_verdicts() -> None:
+    verdicts = _json("verdicts.json")
+    run = verdicts["earlier_runs"][-1]
+    derived = measure.derive(_json("manifest.json"), verdicts)["earlier_runs"][-1]
+    assert {r: [f["hits"], f["true_positive"], f["false_positive"]] for r, f in derived["rules"].items()} == run["rules"]
+    assert set(run["rules"]) == set(measure.RULES)
+
+
 # --- the scan, on a synthetic cache ------------------------------------------
 
 

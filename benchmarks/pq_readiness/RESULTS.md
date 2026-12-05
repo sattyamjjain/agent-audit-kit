@@ -2,7 +2,8 @@
 
 > Derived by [`measure.py`](measure.py) from [`verdicts.json`](verdicts.json) and the
 > files [`manifest.json`](manifest.json) pins, retrieved from GitHub on **2026-12-05
-> (UTC)**. Offline once the cache is filled, deterministic, no LLM. Reproduce:
+> (UTC)** and scanned with the rules as they ship (7e36ca41). Offline once the cache
+> is filled, deterministic, no LLM. Reproduce:
 > `python benchmarks/pq_readiness/measure.py --fetch` (network, once), then
 > `measure.py --check`. File contents are not committed; the manifest pins each file
 > by repository, commit, path and git blob SHA, and `--fetch` refuses a file whose
@@ -10,21 +11,26 @@
 
 ## Result
 
-Every finding the seven static `AAK-PQC-*` rules raised on the frozen sample was read
-and judged: **167 findings on 184 repositories**. Precision here means the rule read
+Every finding the seven static `AAK-PQC-*` rules raise on the frozen sample was read
+and judged: **149 findings on 184 repositories**. Precision here means the rule read
 the file right: the setting is what the evidence says, and it removes the hybrid key
 exchange or caps TLS as the rule says (for the two INFO rules, the Agent Card or
 certificate is what the evidence says).
 
 | Rule | Hits | TP | FP | Precision | Wilson 95% |
 |------|-----:|---:|---:|----------:|------------|
-| `AAK-PQC-KEX-001` | 41 | 41 | 0 | 100.0% | [91.4%, 100.0%] |
+| `AAK-PQC-KEX-001` | 30 | 30 | 0 | 100.0% | [88.6%, 100.0%] |
 | `AAK-PQC-KEX-002` | 48 | 48 | 0 | 100.0% | [92.6%, 100.0%] |
-| `AAK-PQC-KEX-003` | 24 | 22 | 2 | 91.7% | [74.2%, 97.7%] |
+| `AAK-PQC-KEX-003` | 23 | 23 | 0 | 100.0% | [85.7%, 100.0%] |
 | `AAK-PQC-KEX-004` | 9 | 9 | 0 | 100.0% | [70.1%, 100.0%] |
 | `AAK-PQC-KEX-005` | 0 | 0 | 0 | n/a | n/a |
 | `AAK-PQC-JOSE-001` | 35 | 35 | 0 | 100.0% | [90.1%, 100.0%] |
-| `AAK-PQC-CERT-001` | 10 | 4 | 6 | 40.0% | [16.8%, 68.7%] |
+| `AAK-PQC-CERT-001` | 4 | 4 | 0 | 100.0% | [51.0%, 100.0%] |
+
+Three rules have too few hits here to say much. `AAK-PQC-CERT-001` raises 4, on 2
+repositories, and its interval reaches down to 51.0%; `AAK-PQC-KEX-004` raises 9;
+`AAK-PQC-KEX-005` raises none. For those three the sample says how rarely the rule
+fires in MCP and agent repositories, not how precise it is.
 
 The interval treats each hit as independent. Hits cluster by repository (seven of
 `AAK-PQC-KEX-003`'s come from one file), so read the per-rule repository counts in
@@ -33,16 +39,53 @@ positive: each verdict also records where the file sits (`app`, `example`, `test
 `vendored`, `docs`), and the sections below give that split, which bears on severity
 more than precision does.
 
+## Before and after the fixes
+
+The first run (3e61845e, results committed in b3461948) found two false-positive
+shapes and a cluster of test-code hits. The rules were fixed and the same sampled
+files scanned again at 7e36ca41.
+
+| Rule | 3e61845e hits | TP | FP | Precision | 7e36ca41 hits | TP | FP | Precision |
+|------|-----:|---:|---:|----------:|-----:|---:|---:|----------:|
+| `AAK-PQC-KEX-001` | 41 | 41 | 0 | 100.0% | 30 | 30 | 0 | 100.0% |
+| `AAK-PQC-KEX-002` | 48 | 48 | 0 | 100.0% | 48 | 48 | 0 | 100.0% |
+| `AAK-PQC-KEX-003` | 24 | 22 | 2 | 91.7% | 23 | 23 | 0 | 100.0% |
+| `AAK-PQC-KEX-004` | 9 | 9 | 0 | 100.0% | 9 | 9 | 0 | 100.0% |
+| `AAK-PQC-KEX-005` | 0 | 0 | 0 | n/a | 0 | 0 | 0 | n/a |
+| `AAK-PQC-JOSE-001` | 35 | 35 | 0 | 100.0% | 35 | 35 | 0 | 100.0% |
+| `AAK-PQC-CERT-001` | 10 | 4 | 6 | 40.0% | 4 | 4 | 0 | 100.0% |
+
+- **`AAK-PQC-KEX-003`** read a Go tuple assignment by its first value:
+  `config.MinVersion, config.MaxVersion = tls.VersionTLS12, 0` was reported as a cap
+  at 1.2 (MaxVersion is 0, no cap), and `= tls.VersionTLS10, tls.VersionTLS11` as a
+  cap at 1.0 (it is 1.1). It now pairs the names and values by position: the first
+  is no longer reported, the second is reported as the cap at 1.1 it is.
+- **`AAK-PQC-KEX-001`** reported a rustls ring provider installed only in Rust test
+  code: 10 hits in `#[cfg(test)]` blocks of `src/` files and 1 in a `src/tls/tests.rs`
+  module, which the test-file skip did not see. It now skips Rust test code, and
+  those 11 hits are gone; nothing it still reports moved.
+- **`AAK-PQC-CERT-001`** reported the roots of trust stores kept one root per file:
+  5 Matter PAA roots from a directory of 228 self-issued certificates, and Amazon Root
+  CA 3 vendored beside its sibling roots. It now stands down on a directory holding 11
+  or more self-issued certificates, on Mozilla's P-256 roots by fingerprint, and on
+  test, fixture and example paths. All 6 false positives are gone, and so are 2 test
+  CAs (under `tests/fixtures/` and `testdata/`) that the first run counted as true.
+
+Because the fixed `AAK-PQC-CERT-001` counts certificates per directory, each of its
+sampled files now travels with the other certificate files of its directory: the
+sample grew from 643 to 888 files, 223 of the new ones in the Matter directory. On
+this larger sample the old rules (3e61845e) raise 235 `AAK-PQC-CERT-001` hits: the 10
+above, 223 more Matter roots of the same trust-store shape, and the 2 root CAs of a
+demo deployment described below, which both versions report.
+
 ## What the hits are
 
-**`AAK-PQC-KEX-001`** (41 hits, 33 repositories, all read right). 32 are a rustls ring
-provider (`ring::default_provider()`), 6 a Go `CurvePreferences` list, 2 a Node
-`ecdhCurve` string and 1 a rustls `kx_groups` list. 28 sit in code the project runs,
-mostly Rust MCP servers and clients that install ring as the process's default
-provider before building an HTTPS client. 12 sit in test code: 11 in Rust test code
-inside a `src/` file (a `#[cfg(test)] mod tests` block, or a `src/tls/tests.rs` module
-file), which the rule's test-file skip does not recognise, and one in a Go fixture
-server built to serve a classical-only handshake.
+**`AAK-PQC-KEX-001`** (30 hits, 28 repositories, all read right). 22 are a rustls ring
+provider (`ring::default_provider()`), 6 a Go `CurvePreferences` list and 2 a Node
+`ecdhCurve` string. 28 sit in code the project runs, mostly Rust MCP servers and
+clients that install ring as the process's default provider before building an HTTPS
+client; one is a spike binary and one a Go fixture server built to serve a
+classical-only handshake.
 
 **`AAK-PQC-KEX-002`** (48 hits, 40 repositories, all read right). Every hit is the
 go.mod arm: a main module whose `go` line is 1.20 to 1.23 (33 of them 1.23), most of
@@ -56,14 +99,11 @@ ML-KEM off: every file naming `tlsmlkem` or `tlssecpmlkem` was Markdown, a comme
 string literal, a test, a binary's strings dump or a vendored copy of Go's own
 `crypto/tls`.
 
-**`AAK-PQC-KEX-003`** (24 hits, 15 repositories, 22 read right). The 2 false positives
-are one shape in one Go file, a tuple assignment: `config.MinVersion, config.MaxVersion
-= tls.VersionTLS12, 0` sets no cap (MaxVersion is 0) but is reported as a cap at 1.2,
-and `config.MinVersion, config.MaxVersion = tls.VersionTLS10, tls.VersionTLS11` caps
-at 1.1 but is reported as a cap at 1.0. The rule pairs `MaxVersion` with the first
-value on the right. Of the 22 true positives, 19 are in code the project runs, and
-most are deliberate: a 3D printer's FTPS link, an IPP printer backend, an IEEE 2030.5
-client, a government API host, and TLS probes in fingerprinting and posture tools.
+**`AAK-PQC-KEX-003`** (23 hits, 15 repositories, all read right). 19 are in code the
+project runs, and most are deliberate: a 3D printer's FTPS link, an IPP printer
+backend, an IEEE 2030.5 client, a government API host, and TLS probes in
+fingerprinting and posture tools. 3 are in test fixtures or conformance checks and 1
+in a vendored MITM proxy library.
 
 **`AAK-PQC-KEX-004`** (9 hits, 6 repositories, all read right): 3 nginx
 `ssl_ecdh_curve` lists (`secp384r1`, `prime256v1`, `X25519:prime256v1:secp384r1`), 3
@@ -74,8 +114,7 @@ a deploy template.
 **`AAK-PQC-KEX-005`** (no hits). Code search returned 497 files under names the rule
 reads (`sshd_config*`, `ssh_config*`, `.ssh/config`) for `KexAlgorithms`; 2 sit in
 MCP or agent repositories, and the one real config lists `mlkem768x25519-sha256`
-first. This sample cannot state a precision for the rule; it says such configs are
-rare in this population.
+first.
 
 **`AAK-PQC-JOSE-001`** (35 hits, 26 repositories, all read right). Every hit is a
 top-level `signatures[]` entry whose protected header names ES256 (17), EdDSA (15) or
@@ -83,23 +122,20 @@ ES256K (3); no card in the sample used an `algorithms` list, and none also carri
 ML-DSA signature. 21 are cards a project serves (`.well-known/agent-card.json` and the
 like), 8 are test fixtures and 6 are examples or demos.
 
-**`AAK-PQC-CERT-001`** (10 hits, 5 repositories, 4 read right). The 6 false positives
-are one shape: a trust store split one root per file. Five are Matter PAA roots (other
-vendors' device-attestation CAs) from a directory of about 114 vendored roots, and one
-is Amazon Root CA 3, vendored beside Amazon Root CA 1, 2, 4 and Starfield G2. The rule
-means to inventory a trust store's roots and not report them, as its stand-down for a
-file of 11 or more certificates shows, but that test sees only bundles. Every true
-positive is a test-fixture CA. The cap of five files per repository matters here: in
-the frame, 103 of the rule's 108 hit files are in that one Matter directory.
+**`AAK-PQC-CERT-001`** (4 hits, 2 repositories, all read right). Two are the
+self-signed P-256 root CAs of a demo deployment, in one file beside the MCP server
+certificates one of them issues: the kind of CA the rule is for. The other two are a
+test root and a test intermediate under a `test-certs/` directory, a name the rule's
+list of test paths does not include.
 
 ## False negatives
 
-82 sampled files matched a rule's search tokens and raised nothing for it; each was
-read. None is a false negative within the rule's stated scope: 74 are correct
-silences (documentation, tests the rule skips as stated, lists that keep a hybrid,
-configs that include TLS 1.3, Go source a config rule does not read, leaf or RSA
-certificates, cards signed with HMAC or an unregistered `alg`), and 8 fall outside a
-stated limitation:
+96 sampled files matched a rule's search tokens and raise nothing for it; each was
+read. None is a false negative within the rule's stated scope: 88 are correct
+silences (documentation, tests and test paths the rules skip as stated, lists that
+keep a hybrid, configs that include TLS 1.3, Go source a config rule does not read,
+leaf or RSA certificates, trust stores and public roots, cards signed with HMAC or an
+unregistered `alg`), and 8 fall outside a stated limitation:
 
 - `AAK-PQC-KEX-001`: three group lists held in a variable, a parsed flag or built at
   run time (literals only, as stated).
@@ -112,6 +148,10 @@ stated limitation:
   line (Markdown is not an SSH config).
 - `AAK-PQC-JOSE-001`: an ES256-only card under `build/`, a directory AAK skips
   everywhere; the rule's limitation does not say so.
+
+14 of the 96 are files the first run reported and the fixed rules now pass over by
+design: 8 certificates (the Matter roots, Amazon Root CA 3, two test CAs) and 6 Rust
+files whose ring provider is installed only in test code.
 
 ## Method
 
@@ -137,18 +177,20 @@ certificate files the `AAK-PQC-CERT-001` lane read while writing that rule.
 
 **Sample.** Every in-frame repository was frozen with its gate context (root
 manifests, every go.mod and go.work, and for a go.mod hit the module's `main.go` and
-top-level Go files) and scanned. Per rule, up to 40 files the rule fired on were kept,
-at most 5 from one repository, taking the lowest SHA-256 of seed, repository and path
-(seed in the manifest); then up to 10 silent files, at most 2 per repository, for the
-false-negative review, plus every real SSH config in the frame. Each kept file
-travels with its repository's context, so the published sample is 643 files, 212 of
-them sampled.
+top-level Go files) and scanned at 3e61845e. Per rule, up to 40 files the rule fired
+on were kept, at most 5 from one repository, taking the lowest SHA-256 of seed,
+repository and path (seed in the manifest); then up to 10 silent files, at most 2 per
+repository, for the false-negative review, plus every real SSH config in the frame.
+The draw was made once and kept: the fixes change which sampled files fire, not which
+are sampled. Each kept file travels with its repository's context, and each
+`AAK-PQC-CERT-001` file with the certificate files of its directory, so the published
+sample is 888 files, 212 of them sampled.
 
 **Scan.** `measure.py` scans each frozen copy with the real engine and keeps the
 `AAK-PQC-*` findings; `aak scan <dir> --format json --severity info` on the same
-copies gave the same 167 findings with the same evidence. Head: lanes A, B, D, E and F
-integrated at 3e61845e; `AAK-PQC-RUNTIME-001` was not in yet and
-`AAK-PQC-PROBE-001`, which needs the network, is not measured.
+copies gives the same 149 findings with the same evidence. Head: feat/pqc-readiness
+at 7e36ca41. `AAK-PQC-RUNTIME-001` was not integrated yet, and `AAK-PQC-PROBE-001`,
+which needs the network, is not measured.
 
 **Adjudication.** Each finding was read in its file; certificates were decoded with
 `openssl x509`, Agent Card signature headers were base64url-decoded, and the go.mod
@@ -163,8 +205,9 @@ inter-rater statistic.
   root manifests say nothing is missed, and a name can mislead (in one sampled
   repository, MCP stands for the Maritime Connectivity Platform).
 - **Frozen copies are partial.** A copy holds the sampled files and the gate context,
-  not the whole repository, so findings a full scan would raise elsewhere (the Matter
-  repository's `.der` twins, other go.mod files' packages) are not measured.
+  not the whole repository, so findings a full scan would raise elsewhere are not
+  measured, and a stand-down that reads the rest of a repository sees only what was
+  frozen.
 - **Reading, not exposure.** Whether a program makes TLS connections at all, which
   peers it talks to, or whether a test-only setting reaches production is not judged;
   `where` records the last.
@@ -172,6 +215,7 @@ inter-rater statistic.
 
 ## History
 
-| Run | Head | Findings | FP | Note |
-|-----|------|---------:|---:|------|
-| 2026-12-05 | 3e61845e | 167 | 8 | First run. Two FP shapes reported to the owning lanes: KEX-003 Go tuple assignment, CERT-001 one-root-per-file trust stores. |
+| Run | Head | Files | Findings | FP | Note |
+|-----|------|------:|---------:|---:|------|
+| 2026-12-05 | 3e61845e | 643 | 167 | 8 | First run (results in b3461948). Two FP shapes: KEX-003 Go tuple assignment, CERT-001 one-root-per-file trust stores; 11 KEX-001 hits in Rust test code. |
+| 2026-12-05 | 7e36ca41 | 888 | 149 | 0 | The rules after both fixes. CERT-001 sample files gained their directories' certificate files as context. |

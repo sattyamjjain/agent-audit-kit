@@ -1,5 +1,52 @@
 {
   "_comment": "Adjudication, by reading each file, of every AAK-PQC finding on the frozen sample in manifest.json, and of the sampled files that matched a rule's search tokens but raised nothing (fn_observations). true_positive: the file sets what the evidence says and the setting removes the hybrid or caps TLS as the rule says (for JOSE-001 and CERT-001: the card or certificate is what the evidence says). false_positive: the rule misread the file. `where` records whether the file is code or config the project runs (app), an example or template, a test fixture, a vendored copy or docs; it does not change the verdict. No script sets a verdict.",
+  "earlier_runs": [
+    {
+      "files": 643,
+      "findings": 167,
+      "head": "3e61845e",
+      "note": "the rules before the KEX-003 tuple and Rust test-code fix and the CERT-001 trust-store, public-root and test-path fix; the sample then lacked the sibling certificates of each AAK-PQC-CERT-001 sample file's directory",
+      "results_commit": "b3461948",
+      "rules": {
+        "AAK-PQC-CERT-001": [
+          10,
+          4,
+          6
+        ],
+        "AAK-PQC-JOSE-001": [
+          35,
+          35,
+          0
+        ],
+        "AAK-PQC-KEX-001": [
+          41,
+          41,
+          0
+        ],
+        "AAK-PQC-KEX-002": [
+          48,
+          48,
+          0
+        ],
+        "AAK-PQC-KEX-003": [
+          24,
+          22,
+          2
+        ],
+        "AAK-PQC-KEX-004": [
+          9,
+          9,
+          0
+        ],
+        "AAK-PQC-KEX-005": [
+          0,
+          0,
+          0
+        ]
+      },
+      "run_date": "2026-12-05"
+    }
+  ],
   "fn_observations": [
     {
       "line": null,
@@ -48,6 +95,14 @@
       "repo": "DMontgomery40/mcp-3D-printer-server",
       "rule_id": "AAK-PQC-KEX-003",
       "verdict": "out_of_scope"
+    },
+    {
+      "line": null,
+      "note": "a test CA under tests/fixtures, a path the rule does not report",
+      "path": "crates/fastmcp-client/tests/fixtures/oauth-core-ca.pem",
+      "repo": "Dicklesworthstone/fastmcp_rust",
+      "rule_id": "AAK-PQC-CERT-001",
+      "verdict": "correct_silence"
     },
     {
       "line": null,
@@ -111,6 +166,14 @@
       "path": "deploy/docker-compose/config-template/certs/mcpcan.example.com.crt",
       "repo": "Kymo-MCP/mcpcan",
       "rule_id": "AAK-PQC-CERT-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "ring is installed only inside #[cfg(test)] code, which the rule skips",
+      "path": "src/mcp/upstream.rs",
+      "repo": "LiteLLM-Labs/litellm-relay",
+      "rule_id": "AAK-PQC-KEX-001",
       "verdict": "correct_silence"
     },
     {
@@ -231,6 +294,46 @@
       "path": "docs/FACTS.md",
       "repo": "bilgin-kocak/fermata",
       "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a Matter PAA root in a directory of 228 self-issued certificates, a trust store split one root per file, which the rule does not report",
+      "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_HOPERF_Matter_PAA_01_vid_0x1470.pem",
+      "repo": "briliant-ben/MCP_over_Matter",
+      "rule_id": "AAK-PQC-CERT-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a Matter PAA root in a directory of 228 self-issued certificates, a trust store split one root per file, which the rule does not report",
+      "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_HuaCheng_vid_0x1517.pem",
+      "repo": "briliant-ben/MCP_over_Matter",
+      "rule_id": "AAK-PQC-CERT-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a Matter PAA root in a directory of 228 self-issued certificates, a trust store split one root per file, which the rule does not report",
+      "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_ORVIBO_Matter_Test_PAA_vid_0x1219.pem",
+      "repo": "briliant-ben/MCP_over_Matter",
+      "rule_id": "AAK-PQC-CERT-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a Matter PAA root in a directory of 228 self-issued certificates, a trust store split one root per file, which the rule does not report",
+      "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Pankore_Matter_Test_PAA.pem",
+      "repo": "briliant-ben/MCP_over_Matter",
+      "rule_id": "AAK-PQC-CERT-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a Matter PAA root in a directory of 228 self-issued certificates, a trust store split one root per file, which the rule does not report",
+      "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Rafael_Test_PAA_vid_0x1346.pem",
+      "repo": "briliant-ben/MCP_over_Matter",
+      "rule_id": "AAK-PQC-CERT-001",
       "verdict": "correct_silence"
     },
     {
@@ -387,10 +490,26 @@
     },
     {
       "line": null,
+      "note": "ring is installed only inside #[cfg(test)] code, which the rule skips",
+      "path": "crates/jinn-mcp/src/lib.rs",
+      "repo": "jayson-lennon/jinn",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
       "note": "Go source; KEX-001 reports its list",
       "path": "cmd/api/main.go",
       "repo": "jmpsec/osctrl",
       "rule_id": "AAK-PQC-KEX-004",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "Amazon Root CA 3, a Mozilla root the public-root fingerprint list names",
+      "path": "src/hdfs_mcp_server/cacerts/AmazonRootCA3.pem",
+      "repo": "jvprosser/hdfs-mcp-server",
+      "rule_id": "AAK-PQC-CERT-001",
       "verdict": "correct_silence"
     },
     {
@@ -443,6 +562,22 @@
     },
     {
       "line": null,
+      "note": "a test CA under testdata/, a path the rule does not report",
+      "path": "src/mcp/testdata/test-ca.pem",
+      "repo": "mallard1983/ferrowarden",
+      "rule_id": "AAK-PQC-CERT-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "a tests.rs module file, which the rule skips",
+      "path": "src/tls/tests.rs",
+      "repo": "mallard1983/ferrowarden",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
       "note": "a P-384 leaf and a P-384 CA (MCP here is the Maritime Connectivity Platform)",
       "path": "mcp-pki/src/test/resources/Certificate_Ecdis.pem",
       "repo": "maritimeconnectivity/MCP-PKI",
@@ -487,6 +622,14 @@
       "path": "docs/demo-agents/contoso-expense-auditor/.well-known/agent-card.json",
       "repo": "oneKn8/agentgov",
       "rule_id": "AAK-PQC-JOSE-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
+      "note": "ring is installed only inside #[cfg(test)] code, which the rule skips",
+      "path": "crates/right-mcp/src/proxy.rs",
+      "repo": "onsails/right-agent",
+      "rule_id": "AAK-PQC-KEX-001",
       "verdict": "correct_silence"
     },
     {
@@ -579,6 +722,14 @@
     },
     {
       "line": null,
+      "note": "ring is installed only inside #[cfg(test)] code, which the rule skips",
+      "path": "src/server/drafts.rs",
+      "repo": "tecnologicachile/mail-mcp",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
       "note": "a _test.go file, skipped as stated",
       "path": "internal/app/proxy/claude_forward_test.go",
       "repo": "term-llm/term-llm",
@@ -635,6 +786,14 @@
     },
     {
       "line": null,
+      "note": "ring is installed only inside #[cfg(test)] code, which the rule skips",
+      "path": "src/mcp.rs",
+      "repo": "wseaton/buildit",
+      "rule_id": "AAK-PQC-KEX-001",
+      "verdict": "correct_silence"
+    },
+    {
+      "line": null,
       "note": "a vendored copy of Go's crypto/tls source",
       "path": "contrib/go/_std_1.27/src/crypto/tls/defaults.go",
       "repo": "yandex/perforator",
@@ -660,95 +819,29 @@
   ],
   "rater": "lane G (Claude, for the maintainer), one rater, no second reading",
   "run_date": "2026-12-05",
-  "scanned_with": "lane/pqc-g at 3e61845e (AAK-PQC-RUNTIME-001 not integrated)",
+  "scanned_with": "feat/pqc-readiness at 7e36ca41 (AAK-PQC-RUNTIME-001 not integrated)",
   "verdicts": [
     {
       "arm": "CA certificate",
-      "evidence_sha256": "d03c782ec7f1b5c1a7e80195ff61df280b2616d10199fc7fb5ad97ce50787a5c",
+      "evidence_sha256": "c4841bd069870d3ffd97b6b440855c2cab2e7282fbb68faf2649aef3c095b808",
       "line": 1,
-      "note": "self-signed P-256 CA, CA:TRUE pathlen 0, named a test-only root, in tests/fixtures",
-      "path": "crates/fastmcp-client/tests/fixtures/oauth-core-ca.pem",
-      "repo": "Dicklesworthstone/fastmcp_rust",
+      "note": "self-signed P-256 root CA (cA TRUE) the demo deployment commits beside its MCP server certificates",
+      "path": "certs/ca-root-cert.pem",
+      "repo": "acuvity/mcp-chatbot-demo",
       "rule_id": "AAK-PQC-CERT-001",
       "verdict": "true_positive",
-      "where": "test"
+      "where": "app"
     },
     {
       "arm": "CA certificate",
-      "evidence_sha256": "98e17957ac7da7bd20d98f6ca150a2d5103137353371c5cc1f2b6a0617c37561",
-      "line": 1,
-      "note": "one of about 114 Matter PAA roots (other vendors' device-attestation CAs) vendored one file per root: a trust store, which the rule means to inventory, not report",
-      "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_HOPERF_Matter_PAA_01_vid_0x1470.pem",
-      "repo": "briliant-ben/MCP_over_Matter",
-      "rule_id": "AAK-PQC-CERT-001",
-      "verdict": "false_positive",
-      "where": "vendored"
-    },
-    {
-      "arm": "CA certificate",
-      "evidence_sha256": "a6c07d6df3a51c07cd5050e085852555e652ff220e67a508c3c7db345689b042",
-      "line": 1,
-      "note": "one of about 114 Matter PAA roots (other vendors' device-attestation CAs) vendored one file per root: a trust store, which the rule means to inventory, not report",
-      "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_HuaCheng_vid_0x1517.pem",
-      "repo": "briliant-ben/MCP_over_Matter",
-      "rule_id": "AAK-PQC-CERT-001",
-      "verdict": "false_positive",
-      "where": "vendored"
-    },
-    {
-      "arm": "CA certificate",
-      "evidence_sha256": "40f945f9f59ff0687c3575efb3b2e6b8528b67a3f459b5b9502e2a5242691b9a",
-      "line": 1,
-      "note": "one of about 114 Matter PAA roots (other vendors' device-attestation CAs) vendored one file per root: a trust store, which the rule means to inventory, not report",
-      "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_ORVIBO_Matter_Test_PAA_vid_0x1219.pem",
-      "repo": "briliant-ben/MCP_over_Matter",
-      "rule_id": "AAK-PQC-CERT-001",
-      "verdict": "false_positive",
-      "where": "vendored"
-    },
-    {
-      "arm": "CA certificate",
-      "evidence_sha256": "5666a8366849975abb11770afeb43ef44411ddbdece7702e0ac0d971b47b4d85",
-      "line": 1,
-      "note": "one of about 114 Matter PAA roots (other vendors' device-attestation CAs) vendored one file per root: a trust store, which the rule means to inventory, not report",
-      "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Pankore_Matter_Test_PAA.pem",
-      "repo": "briliant-ben/MCP_over_Matter",
-      "rule_id": "AAK-PQC-CERT-001",
-      "verdict": "false_positive",
-      "where": "vendored"
-    },
-    {
-      "arm": "CA certificate",
-      "evidence_sha256": "77d7fc8e4638cea929d887d1864b3af760b9909ccbd2aac42756fdea9e34d915",
-      "line": 1,
-      "note": "one of about 114 Matter PAA roots (other vendors' device-attestation CAs) vendored one file per root: a trust store, which the rule means to inventory, not report",
-      "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Rafael_Test_PAA_vid_0x1346.pem",
-      "repo": "briliant-ben/MCP_over_Matter",
-      "rule_id": "AAK-PQC-CERT-001",
-      "verdict": "false_positive",
-      "where": "vendored"
-    },
-    {
-      "arm": "CA certificate",
-      "evidence_sha256": "30eecfa4c849c7936dd1fef08d9b52b76bc2109998962f0fe573fa7b3cb0f935",
-      "line": 1,
-      "note": "Amazon Root CA 3, a public root vendored one per file beside Amazon Root CA 1, 2, 4 and Starfield G2: a trust store, which the rule means to inventory, not report",
-      "path": "src/hdfs_mcp_server/cacerts/AmazonRootCA3.pem",
-      "repo": "jvprosser/hdfs-mcp-server",
-      "rule_id": "AAK-PQC-CERT-001",
-      "verdict": "false_positive",
-      "where": "vendored"
-    },
-    {
-      "arm": "CA certificate",
-      "evidence_sha256": "24801da42299c4987d5ca8726ab323521c2b72b5729fb6bf5863387b78a78b51",
-      "line": 1,
-      "note": "self-signed P-256 unit-test CA under testdata",
-      "path": "src/mcp/testdata/test-ca.pem",
-      "repo": "mallard1983/ferrowarden",
+      "evidence_sha256": "7eb358923efd5312c3210bb9535aa664b86ad2b49c0aadb50d9c640ba962d13d",
+      "line": 11,
+      "note": "self-signed P-256 root CA that issues every MCP server certificate in the same directory",
+      "path": "certs/ca-root-cert.pem",
+      "repo": "acuvity/mcp-chatbot-demo",
       "rule_id": "AAK-PQC-CERT-001",
       "verdict": "true_positive",
-      "where": "test"
+      "where": "app"
     },
     {
       "arm": "CA certificate",
@@ -1182,39 +1275,6 @@
     {
       "arm": "rust ring provider",
       "evidence_sha256": "1c9230fa461680bfdb62ecef6487c759853c9c2dbe1f71c9663b582ffcc74353",
-      "line": 364,
-      "note": "ring provider installed inside a #[cfg(test)] module of a src file, which the test-file skip does not see",
-      "path": "src/mcp/upstream.rs",
-      "repo": "LiteLLM-Labs/litellm-relay",
-      "rule_id": "AAK-PQC-KEX-001",
-      "verdict": "true_positive",
-      "where": "test"
-    },
-    {
-      "arm": "rust ring provider",
-      "evidence_sha256": "1c9230fa461680bfdb62ecef6487c759853c9c2dbe1f71c9663b582ffcc74353",
-      "line": 424,
-      "note": "ring provider installed inside a #[cfg(test)] module of a src file, which the test-file skip does not see",
-      "path": "src/mcp/upstream.rs",
-      "repo": "LiteLLM-Labs/litellm-relay",
-      "rule_id": "AAK-PQC-KEX-001",
-      "verdict": "true_positive",
-      "where": "test"
-    },
-    {
-      "arm": "rust ring provider",
-      "evidence_sha256": "1c9230fa461680bfdb62ecef6487c759853c9c2dbe1f71c9663b582ffcc74353",
-      "line": 451,
-      "note": "ring provider installed inside a #[cfg(test)] module of a src file, which the test-file skip does not see",
-      "path": "src/mcp/upstream.rs",
-      "repo": "LiteLLM-Labs/litellm-relay",
-      "rule_id": "AAK-PQC-KEX-001",
-      "verdict": "true_positive",
-      "where": "test"
-    },
-    {
-      "arm": "rust ring provider",
-      "evidence_sha256": "1c9230fa461680bfdb62ecef6487c759853c9c2dbe1f71c9663b582ffcc74353",
       "line": 156,
       "note": "ring installed as the default provider in a spike binary's main, behind its http features",
       "path": "spikes/a1/src/main.rs",
@@ -1367,17 +1427,6 @@
       "where": "app"
     },
     {
-      "arm": "rust ring provider",
-      "evidence_sha256": "1c9230fa461680bfdb62ecef6487c759853c9c2dbe1f71c9663b582ffcc74353",
-      "line": 22,
-      "note": "a #[cfg(test)] #[ctor] function installs ring for the crate's tests",
-      "path": "crates/jinn-mcp/src/lib.rs",
-      "repo": "jayson-lennon/jinn",
-      "rule_id": "AAK-PQC-KEX-001",
-      "verdict": "true_positive",
-      "where": "test"
-    },
-    {
       "arm": "go CurvePreferences",
       "evidence_sha256": "113c640e443ddf2f1814580c2f7bb1f117a592ce6e815f75b63687282254f9ad",
       "line": 913,
@@ -1398,28 +1447,6 @@
       "rule_id": "AAK-PQC-KEX-001",
       "verdict": "true_positive",
       "where": "app"
-    },
-    {
-      "arm": "rust kx_groups",
-      "evidence_sha256": "0db7650380a7ce079c41cddc916905d882b5eb4949347803b139de98d0d726d2",
-      "line": 230,
-      "note": "kx_groups [X25519, SECP256R1] in a Rust test module file that builds a classical-only client on purpose",
-      "path": "src/tls/tests.rs",
-      "repo": "mallard1983/ferrowarden",
-      "rule_id": "AAK-PQC-KEX-001",
-      "verdict": "true_positive",
-      "where": "test"
-    },
-    {
-      "arm": "rust ring provider",
-      "evidence_sha256": "1c9230fa461680bfdb62ecef6487c759853c9c2dbe1f71c9663b582ffcc74353",
-      "line": 818,
-      "note": "ring provider installed inside a #[cfg(test)] module of a src file, which the test-file skip does not see",
-      "path": "crates/right-mcp/src/proxy.rs",
-      "repo": "onsails/right-agent",
-      "rule_id": "AAK-PQC-KEX-001",
-      "verdict": "true_positive",
-      "where": "test"
     },
     {
       "arm": "go CurvePreferences",
@@ -1512,17 +1539,6 @@
     {
       "arm": "rust ring provider",
       "evidence_sha256": "1c9230fa461680bfdb62ecef6487c759853c9c2dbe1f71c9663b582ffcc74353",
-      "line": 1763,
-      "note": "ring provider installed inside a #[cfg(test)] module of a src file, which the test-file skip does not see",
-      "path": "src/server/drafts.rs",
-      "repo": "tecnologicachile/mail-mcp",
-      "rule_id": "AAK-PQC-KEX-001",
-      "verdict": "true_positive",
-      "where": "test"
-    },
-    {
-      "arm": "rust ring provider",
-      "evidence_sha256": "1c9230fa461680bfdb62ecef6487c759853c9c2dbe1f71c9663b582ffcc74353",
       "line": 467,
       "note": "installs rustls' ring provider, which has no ML-KEM group, for the process's TLS clients",
       "path": "src/mcp.rs",
@@ -1530,50 +1546,6 @@
       "rule_id": "AAK-PQC-KEX-001",
       "verdict": "true_positive",
       "where": "app"
-    },
-    {
-      "arm": "rust ring provider",
-      "evidence_sha256": "1c9230fa461680bfdb62ecef6487c759853c9c2dbe1f71c9663b582ffcc74353",
-      "line": 1313,
-      "note": "ring provider installed inside a #[cfg(test)] module of a src file, which the test-file skip does not see",
-      "path": "src/mcp.rs",
-      "repo": "wseaton/buildit",
-      "rule_id": "AAK-PQC-KEX-001",
-      "verdict": "true_positive",
-      "where": "test"
-    },
-    {
-      "arm": "rust ring provider",
-      "evidence_sha256": "1c9230fa461680bfdb62ecef6487c759853c9c2dbe1f71c9663b582ffcc74353",
-      "line": 1845,
-      "note": "ring provider installed inside a #[cfg(test)] module of a src file, which the test-file skip does not see",
-      "path": "src/mcp.rs",
-      "repo": "wseaton/buildit",
-      "rule_id": "AAK-PQC-KEX-001",
-      "verdict": "true_positive",
-      "where": "test"
-    },
-    {
-      "arm": "rust ring provider",
-      "evidence_sha256": "1c9230fa461680bfdb62ecef6487c759853c9c2dbe1f71c9663b582ffcc74353",
-      "line": 1996,
-      "note": "ring provider installed inside a #[cfg(test)] module of a src file, which the test-file skip does not see",
-      "path": "src/mcp.rs",
-      "repo": "wseaton/buildit",
-      "rule_id": "AAK-PQC-KEX-001",
-      "verdict": "true_positive",
-      "where": "test"
-    },
-    {
-      "arm": "rust ring provider",
-      "evidence_sha256": "1c9230fa461680bfdb62ecef6487c759853c9c2dbe1f71c9663b582ffcc74353",
-      "line": 2173,
-      "note": "ring provider installed inside a #[cfg(test)] module of a src file, which the test-file skip does not see",
-      "path": "src/mcp.rs",
-      "repo": "wseaton/buildit",
-      "rule_id": "AAK-PQC-KEX-001",
-      "verdict": "true_positive",
-      "where": "test"
     },
     {
       "arm": "node ecdhCurve",
@@ -2160,7 +2132,7 @@
     },
     {
       "arm": "go MaxVersion",
-      "evidence_sha256": "550eb945da2d92e8a13a95ce76e8b213653dfd1904458115c55ab6e3c5a3398e",
+      "evidence_sha256": "b38c2109832ab3eb39850967039c630974352ff76d8bbc4cfc9a299f2f5a2556",
       "line": 223,
       "note": "fixture server mode tls12 caps MaxVersion at 1.2 for a TLS probe's tests",
       "path": "tools/tlsprobe/cmd/pqfixture/main.go",
@@ -2171,7 +2143,7 @@
     },
     {
       "arm": "go MaxVersion",
-      "evidence_sha256": "2a79ecfa95fec666d22ec409e1cc2e7f85e656730def284cb516cdd8235fcd4a",
+      "evidence_sha256": "45b6eab15150013bd3cca9794842cc704503a76152b9600f1c3b1023c655d8d2",
       "line": 226,
       "note": "fixture server mode tls10 caps MaxVersion at 1.0 for a TLS probe's tests",
       "path": "tools/tlsprobe/cmd/pqfixture/main.go",
@@ -2193,7 +2165,7 @@
     },
     {
       "arm": "go MaxVersion",
-      "evidence_sha256": "550eb945da2d92e8a13a95ce76e8b213653dfd1904458115c55ab6e3c5a3398e",
+      "evidence_sha256": "b38c2109832ab3eb39850967039c630974352ff76d8bbc4cfc9a299f2f5a2556",
       "line": 166,
       "note": "the HTTP client for one government API host pins TLS 1.2 as min and max",
       "path": "internal/fetch/fetch.go",
@@ -2303,24 +2275,13 @@
     },
     {
       "arm": "go MaxVersion",
-      "evidence_sha256": "550eb945da2d92e8a13a95ce76e8b213653dfd1904458115c55ab6e3c5a3398e",
-      "line": 122,
-      "note": "misread: `MinVersion, MaxVersion = tls.VersionTLS12, 0` sets MaxVersion to 0 (no cap); the rule paired MaxVersion with the first value",
-      "path": "api/tool-proxy/v1alpha1/conformance/cases.go",
-      "repo": "garamsh/garam-bot",
-      "rule_id": "AAK-PQC-KEX-003",
-      "verdict": "false_positive",
-      "where": "test"
-    },
-    {
-      "arm": "go MaxVersion",
-      "evidence_sha256": "2a79ecfa95fec666d22ec409e1cc2e7f85e656730def284cb516cdd8235fcd4a",
+      "evidence_sha256": "fe20474aa1f47a0a1a5a151ffb493cb9b62086792e4b1e5aaec30d8f65487104",
       "line": 126,
-      "note": "misread: `MinVersion, MaxVersion = tls.VersionTLS10, tls.VersionTLS11` caps at 1.1, the evidence says 1.0 (paired the first value)",
+      "note": "a tuple assignment sets MaxVersion to tls.VersionTLS11, the cap at 1.1 the evidence names, in a conformance check",
       "path": "api/tool-proxy/v1alpha1/conformance/cases.go",
       "repo": "garamsh/garam-bot",
       "rule_id": "AAK-PQC-KEX-003",
-      "verdict": "false_positive",
+      "verdict": "true_positive",
       "where": "test"
     },
     {
@@ -2380,7 +2341,7 @@
     },
     {
       "arm": "go MaxVersion",
-      "evidence_sha256": "550eb945da2d92e8a13a95ce76e8b213653dfd1904458115c55ab6e3c5a3398e",
+      "evidence_sha256": "b38c2109832ab3eb39850967039c630974352ff76d8bbc4cfc9a299f2f5a2556",
       "line": 1184,
       "note": "a vendored MITM proxy library caps its tls.Server at 1.2",
       "path": "pkg/sunnynet/SunnyNet/SunnyNet.go",

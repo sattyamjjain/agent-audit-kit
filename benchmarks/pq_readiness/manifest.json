@@ -1898,6 +1898,12 @@
     {
      "blob_sha": "65be891eea87866548c66855b4194a48a5253385",
      "bytes": 225076,
+     "path": "Anaconda\u5b89\u88c5\u540e\u73af\u5883\uff0c\u907f\u514d\u672a\u6765\u5931\u6548/sketchupmcp/Library/ssl/cacert.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "65be891eea87866548c66855b4194a48a5253385",
+     "bytes": 225076,
      "path": "Anaconda\u5b89\u88c5\u540e\u73af\u5883\uff0c\u907f\u514d\u672a\u6765\u5931\u6548/sketchupmcp/Library/ssl/cert.pem",
      "role": "sample",
      "rules": [
@@ -1913,6 +1919,54 @@
   {
    "commit": "1ce6f209a9590531d8b394b4db7ea9923763e05e",
    "files": [
+    {
+     "blob_sha": "2b94d15719fb7ed22e27eab97993c0ffb63f1009",
+     "bytes": 1161,
+     "path": "certs/ca-root-cert.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "94d1691b8a579b05f0f56589770132f151e2340f",
+     "bytes": 704,
+     "path": "certs/mcp-chatbot-agent-cert.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "8678cf23b45907c2ed5a689558a6450eed3fe08c",
+     "bytes": 696,
+     "path": "certs/mcp-chatbot-ui-cert.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "cb4cbbf4508fbf338d175a286379e41d455079d2",
+     "bytes": 692,
+     "path": "certs/mcp-server-brave-search-cert.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "f1ce859530e584fc3169bf7eda6c7601b4c4394f",
+     "bytes": 672,
+     "path": "certs/mcp-server-fetch-cert.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "cb57ae368dc95799ad85c710d32309d562c8a23b",
+     "bytes": 676,
+     "path": "certs/mcp-server-github-cert.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "fa433974437028dc1e8d26b7e9a421a818a36544",
+     "bytes": 676,
+     "path": "certs/mcp-server-memory-cert.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "87f7ab6ec84cdf0c7af43839ce9a30e8d137e727",
+     "bytes": 684,
+     "path": "certs/mcp-server-microsoft-cert.pem",
+     "role": "context"
+    },
     {
      "blob_sha": "2adfa2a4677d0d4de939697f6af09f91327e1311",
      "bytes": 709,
@@ -2597,6 +2651,384 @@
    "commit": "1d4f7e2d96a10fa40cefe3f5c930b1941031853d",
    "files": [
     {
+     "blob_sha": "cb287bf8862bd4b41ea277a6415b94375bc55a3f",
+     "bytes": 449,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/Chip-Test-PAA-FFF1-Cert.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "04c5822162ee4821364761023ad9d11d3da90616",
+     "bytes": 664,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/Chip-Test-PAA-FFF1-Cert.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "44898404bc0a27915efe438729d207e5fbabd0c0",
+     "bytes": 405,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/Chip-Test-PAA-NoVID-Cert.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "119b901d2b128e2e6945a6fcea750888b0466137",
+     "bytes": 603,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/Chip-Test-PAA-NoVID-Cert.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "eb604af4036b252484670ea03a7dd650a115f9df",
+     "bytes": 458,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_70mai_Matter_PAA_vid_0x140B.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "64725b6729e88f6c804b0a84ba9b137662d2fe1a",
+     "bytes": 675,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_70mai_Matter_PAA_vid_0x140B.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "3c6991ce6971476cf9fc75a182c727243a663671",
+     "bytes": 447,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_AB_Test_PAA_vid_0x137B.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "e7084302aff4df54c70d6727c1057ad7639fd136",
+     "bytes": 659,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_AB_Test_PAA_vid_0x137B.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "a5d8af96d4fb1928ce39f43332a3a7ee6dd1b14f",
+     "bytes": 440,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_ACK_PAA_vid_0x137A.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "3af8819994bb1e5a4501efbb1fafc38399e5ca8f",
+     "bytes": 651,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_ACK_PAA_vid_0x137A.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "5209cbdd216b3cb8ea5e0d7b34e758493edea918",
+     "bytes": 447,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_ACK_Test_PAA_vid_0x137A.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "bfb549320d83a81cca2cf63df11b706c92f98485",
+     "bytes": 659,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_ACK_Test_PAA_vid_0x137A.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "1300a90a351e319276ab4e9c433ca8cc03f62558",
+     "bytes": 471,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Anker_Innovations_Matter_PAA_vid_0x1533.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "19b6468c3f20b59b116652f3c072eea5795e3164",
+     "bytes": 691,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Anker_Innovations_Matter_PAA_vid_0x1533.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "6887a91e99969835ac70e0f121077492a4130e39",
+     "bytes": 505,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Aqara_Matter_PAA_01_O_Lumi_United_Technology_Co__Ltd.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "1df7012d14a4807f4bfc7b4412e33cf97212ce74",
+     "bytes": 740,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Aqara_Matter_PAA_01_O_Lumi_United_Technology_Co__Ltd.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "8cccdfe5d6053c41bda9c3a615143e41b2e17c4d",
+     "bytes": 446,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Basics_PAA_vid_0x137B.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "fdd6d2f528df8d6c4f9e31e32f20d425d3748ce8",
+     "bytes": 659,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Basics_PAA_vid_0x137B.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "31e39caeb8e84ba8f8b0c1eeccbcf545c02be35d",
+     "bytes": 466,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Beken_Development_PAA_01_vid_0x1342.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "d2776a705193cdc1bbc7a1f8e990febca8dc34f9",
+     "bytes": 687,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Beken_Development_PAA_01_vid_0x1342.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "9353d4030d22d91ff1f2f8b1910513db5abf5357",
+     "bytes": 531,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Beken_PAA_01_O_BEKEN_CORPORATION_C_CN_vid_0x1342.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "561591e8201cf17d338261ce3de3e9c2c6b3bf87",
+     "bytes": 773,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Beken_PAA_01_O_BEKEN_CORPORATION_C_CN_vid_0x1342.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "af9aa7f1c2d1533f2e772a7c04c845e3fcb6eb05",
+     "bytes": 469,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_BouffaloLab_Matter_PAA_vid_0x130D.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "a7553c76ab136177134d586e3b460fd1243e2e53",
+     "bytes": 691,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_BouffaloLab_Matter_PAA_vid_0x130D.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "b1068a6d70c53b7b84747496d4d9041d75af939d",
+     "bytes": 479,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_BouffaloLab_Matter_Test_PAA_vid_0x130D.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "1499538fa201334f96b51ac344d0d3e5298fb00b",
+     "bytes": 703,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_BouffaloLab_Matter_Test_PAA_vid_0x130D.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "24c85a7ccecb17fe087e6a27e12e474693209954",
+     "bytes": 462,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_CommScope_Technologies_LLC_Matter_PAA.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "df1e675b2517a35b9d9a7d479554e4fe187576d3",
+     "bytes": 679,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_CommScope_Technologies_LLC_Matter_PAA.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "2c64a6eed081aba22656e8c9b1318970653a3fd6",
+     "bytes": 467,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_CoolKit_Matter_PAA_test_vid_0x1286.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "f84921a39e7b8f9c52a1b905e6a7f5756ccd730c",
+     "bytes": 687,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_CoolKit_Matter_PAA_test_vid_0x1286.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "3eb961c3e64475ff130b1c0f00c6372f99f7e5df",
+     "bytes": 462,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Coolkit_Matter_PAA_vid_0x1286.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "f3a3f9b032117cc593b5a08363d5a365254997bc",
+     "bytes": 679,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Coolkit_Matter_PAA_vid_0x1286.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "38871931650057a8bbcd8778d68b7e8b50ab5d1f",
+     "bytes": 512,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_DSC_Matter_PAA_O_Dream_Security_Co__Ltd_C_KR.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "f2d5c366c63bab6ecc41d9cb1344f1b2ff3d0bce",
+     "bytes": 748,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_DSC_Matter_PAA_O_Dream_Security_Co__Ltd_C_KR.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "52e2ddd55df0b604642801acb7107b39fe94287b",
+     "bytes": 463,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_DUC_Matter_Test_PAA_CN_vid_0x141F.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "85fe1f90bdec5935918485cb0a93e925dcdf45d8",
+     "bytes": 683,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_DUC_Matter_Test_PAA_CN_vid_0x141F.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "3b9d3fef53556159254761dbe3b01dc29df59c51",
+     "bytes": 529,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_DigiCert_Root_CA_for_MATTER_PKI_G1_O_DigiCert__Inc_C_US.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "81f9bf3e7defcaa89f0826a6600b3e9738488758",
+     "bytes": 773,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_DigiCert_Root_CA_for_MATTER_PKI_G1_O_DigiCert__Inc_C_US.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "17812c5f00de7eb904d087110605e3f92ed58732",
+     "bytes": 533,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_DigiCert_TEST_Root_CA_for_MATTER_PKI_O_DigiCert__Inc_C_US.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "1ca43c140d5443f1902ac089d35d091fe1909ed0",
+     "bytes": 777,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_DigiCert_TEST_Root_CA_for_MATTER_PKI_O_DigiCert__Inc_C_US.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "74f0bdc503d9b3c35bfe93d243ff1482e53cf5ed",
+     "bytes": 458,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Dooya_Matter_PAA_vid_0x1365.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "28ba6eec1e0d99aa0e274af3bf421b4d79d8e1c4",
+     "bytes": 675,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Dooya_Matter_PAA_vid_0x1365.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "3789fe6fd48a698c1be2ea0b5295d9b1604cdb1a",
+     "bytes": 482,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_ELiteu_Matter_Development_PAA_01_vid_0x131F.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "1599c7de48d3e404ab4fe0a8537b97ec8bc7a153",
+     "bytes": 708,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_ELiteu_Matter_Development_PAA_01_vid_0x131F.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "ab43a33ac40d22e00c49f5109632b27990415787",
+     "bytes": 458,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_ESP_Matter_PAA_test_vid_0x131B.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "3be0a6dcc30a38e3683953199a2eaa11c069da30",
+     "bytes": 675,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_ESP_Matter_PAA_test_vid_0x131B.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "768ea5e4749a4fb0e7aff87c07b1884ee0668fd3",
+     "bytes": 465,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_EZVIZ_Matter_test_PAA_01_vid_0x1434.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "018ed98e915f4be4d7e0ae5210b9cafb4b057696",
+     "bytes": 683,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_EZVIZ_Matter_test_PAA_01_vid_0x1434.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "ecf361dae6cc3949916817b3cc5c0a19deb85630",
+     "bytes": 472,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Ecovacs_Matter_PAA_O_ECOVACS_IOT_vid_0x1405.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "8cef24133c1c0c5cc70f89653cd5ec97dca6c9a0",
+     "bytes": 695,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Ecovacs_Matter_PAA_O_ECOVACS_IOT_vid_0x1405.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "6438781dc45163a3ebc9a4974981731032c706ed",
+     "bytes": 490,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Energy_Magic_Cube_Matter_PAA_001_vid_0x1462.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "67697392583be68d1feda3f748d3e928cac690f9",
+     "bytes": 720,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Energy_Magic_Cube_Matter_PAA_001_vid_0x1462.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "7ec9d617be0fc567ae5286a3f5b3f7a0d850989a",
+     "bytes": 492,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Espressif_Matter_Open_PAA_O_Espressif_Systems.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "459570181a08b34bcb9e602db5c76158d8498144",
+     "bytes": 720,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Espressif_Matter_Open_PAA_O_Espressif_Systems.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "f4299e6374d6c87072bf37fa3ca8d4269f089794",
+     "bytes": 524,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Espressif_Matter_PAA_O_Espressif_Systems_vid_0x131B.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "735a6d0f2332988d069ef8d7d7e13f44bbdd27a6",
+     "bytes": 764,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Espressif_Matter_PAA_O_Espressif_Systems_vid_0x131B.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "94dcffaedae0f672c9b59f9a65ee9c4cb4fa7ddd",
+     "bytes": 463,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Feit_Electric_PAA_vid_0x1423.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "963d6673897371f74213d9093baf669f59468ec7",
+     "bytes": 683,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Feit_Electric_PAA_vid_0x1423.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "f05b1fa37a5a0d8ef98eac79298bf75f622a9f42",
+     "bytes": 463,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Freedompro_vid_0x1411_vid_0x1411.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "40c6b0ce9c24594c5b276deea58adcf13719407a",
+     "bytes": 683,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Freedompro_vid_0x1411_vid_0x1411.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "ef88f5526dbc77abaa0902b3610c908975520e87",
+     "bytes": 448,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Govee_Test_PAA_vid_0x1387.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "fa96c41af3740d015dc0e99b1093f5d8043ae56c",
+     "bytes": 663,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Govee_Test_PAA_vid_0x1387.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "db85defaeed865276977730b576e7ba4800cbdc9",
+     "bytes": 466,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_HOPERF_Matter_PAA_01_vid_0x1470.der",
+     "role": "context"
+    },
+    {
      "blob_sha": "85255162c07d1bdee87ee90e31588ca85c4d64aa",
      "bytes": 687,
      "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_HOPERF_Matter_PAA_01_vid_0x1470.pem",
@@ -2604,6 +3036,72 @@
      "rules": [
       "AAK-PQC-CERT-001"
      ]
+    },
+    {
+     "blob_sha": "71d40bb41a8857bfdaa612a9b6157aebd9686fbb",
+     "bytes": 458,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Haier-Matter-PAA-01_vid_0x1348.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "3f6dbdb75274bb079c07f466243fae68619c22d4",
+     "bytes": 675,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Haier-Matter-PAA-01_vid_0x1348.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "847702d803dd960bfcd107ddc91967cf42af69d9",
+     "bytes": 464,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Heiman_Matter_Test_PAA_vid_0x120B.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "e48f37c788e7695f6cfcf58a0b96106ef276efe6",
+     "bytes": 683,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Heiman_Matter_Test_PAA_vid_0x120B.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "cedc9b0ec9dc8a2d8a94ea9c9db12701fb4d7231",
+     "bytes": 463,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Hisense_Matter_Test_PAA_vid_0x138C.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "89c355970a2d5309d209b8e0998b47ec57f723d4",
+     "bytes": 683,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Hisense_Matter_Test_PAA_vid_0x138C.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "bc2efdaa0768bf0d98889205e2af737397867900",
+     "bytes": 508,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_HooRii_Matter_Development_PAA_With_VID_0x1351_vid_0x1351.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "690fd2e497f68d8b2de63c584b97c66affc7e54e",
+     "bytes": 744,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_HooRii_Matter_Development_PAA_With_VID_0x1351_vid_0x1351.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "36dca99ce22cd90b0fc31ae826c5d20bd0d28fc5",
+     "bytes": 464,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_HooRii_Matter_PAA_G1_vid_0x1351.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "5039036523762bebc3273d1d8366209938b2c550",
+     "bytes": 683,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_HooRii_Matter_PAA_G1_vid_0x1351.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "70f88707babe266f928824162ff8d97df66803ea",
+     "bytes": 440,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_HuaCheng_vid_0x1517.der",
+     "role": "context"
     },
     {
      "blob_sha": "46c19d08a6ebaf0b9d9e6f6c15c93146b9d5ec77",
@@ -2615,6 +3113,384 @@
      ]
     },
     {
+     "blob_sha": "acfdd885ebfe9fe962f3d305374869cf7b1ad479",
+     "bytes": 487,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_IKEA_of_Sweden_Matter_PAA_G1_vid_0x117C.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "d275a9a64f8ec0a0109d4baee04fc139d3915649",
+     "bytes": 716,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_IKEA_of_Sweden_Matter_PAA_G1_vid_0x117C.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "cf04c756f4e498d3a445a5d69316ea8c8678ffbb",
+     "bytes": 480,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_IKEA_of_Sweden_Matter_Test_PAA_vid_0x117C.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "eb30885d4adab8bf65447fec76354d06dfbe8003",
+     "bytes": 703,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_IKEA_of_Sweden_Matter_Test_PAA_vid_0x117C.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "134fbb01f8fc4a0ed91b14b3af85173f7814e09a",
+     "bytes": 451,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Kasa_Matter_PAA_vid_0x1391.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "1578cb8b04636c47ee37d369526452dfe4e6609b",
+     "bytes": 667,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Kasa_Matter_PAA_vid_0x1391.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "52accdbc52ccc0b68b12ef28c5c0f9018bf71553",
+     "bytes": 461,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Kasa_Matter_Test_PAA_vid_0x1391.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "00f4f71eb4daad58f65e14df4f844fbcdae47ee0",
+     "bytes": 679,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Kasa_Matter_Test_PAA_vid_0x1391.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "fe7f2f9923eecb8bc88db3e47b9621b60245189e",
+     "bytes": 428,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Kudelski_Matter_PAA_01.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "96e43d9d35b9b3f0840f0b6200a749451bc390cf",
+     "bytes": 634,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Kudelski_Matter_PAA_01.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "ec905c598f9e137890826133eacdf8713a5b62d3",
+     "bytes": 438,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Kudelski_Matter_Test_PAA_01.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "2189c11438d983f337b171a086b2ddc1037db984",
+     "bytes": 647,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Kudelski_Matter_Test_PAA_01.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "8fb003934629726e964c1794a16eabbcb6071420",
+     "bytes": 438,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Kwikset_Matter_Test_PAA_vid_0x1421.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "ff886b9b0432309efdaead79033ed58c6ef51872",
+     "bytes": 647,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Kwikset_Matter_Test_PAA_vid_0x1421.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "2a8ac3010cd8b6418d270649b766922f8dd904e9",
+     "bytes": 465,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_LEEDARSON-MATTER-PAA_vid_0x1168.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "e7dfdb13a33b126a7da2f31fcc46e041fedf9913",
+     "bytes": 683,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_LEEDARSON-MATTER-PAA_vid_0x1168.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "d9585e2bf1f5091674a8344318681e5d78773367",
+     "bytes": 481,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_LGE_Matter_Test_PAA__vid_0x102E_vid_0x102E.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "ba6e69a499fd6ea5f4b68842b8a9c5c44e66f805",
+     "bytes": 708,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_LGE_Matter_Test_PAA__vid_0x102E_vid_0x102E.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "e8b9ed7e981c09a6d4ae31459541cb0d07050e95",
+     "bytes": 480,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Legrand_Group_Matter_PAA_vid_0x1021.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "347ced27f3f81be61eb2e58ad55ab0b1abd1c0f3",
+     "bytes": 703,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Legrand_Group_Matter_PAA_vid_0x1021.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "de608b97680b8e3694abef4f9c66bbdeaeb5603d",
+     "bytes": 442,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Leviton_PAA_vid_0x109B.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "a3803141bd598a2e92ec2021d5f117461280269b",
+     "bytes": 655,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Leviton_PAA_vid_0x109B.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "ec28a7968ee8a6cd09412dab0de089deaf461246",
+     "bytes": 479,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Longanlink_Matter_PAA_01_vid_0x131F.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "6983f6ee8628c0effc39f86434e2aeb741e77d75",
+     "bytes": 703,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Longanlink_Matter_PAA_01_vid_0x131F.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "5e3a3a2517d18c0c6a631cf2aa55c0f312634d46",
+     "bytes": 444,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Lorex_PAA_CN_vid_0x1419.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "d86488f7e347b7d75b9c15b84ae64156afee37d1",
+     "bytes": 655,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Lorex_PAA_CN_vid_0x1419.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "1945e372e51b3898f62c4d19c56abdc4019bef69",
+     "bytes": 471,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Matter_ASR_PAA_C_CN_vid_0x133F.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "659757913d14e6aad43d628ecc6448290f2bae17",
+     "bytes": 691,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Matter_ASR_PAA_C_CN_vid_0x133F.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "3a75a3657b03a6f775e193cc71a06fb55d9bfc73",
+     "bytes": 517,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Matter_Certification_and_Testing_CA_O_CSA_vid_0xC5A0.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "0cbffacff83ba48102c489c462ec09e57f2b8fa3",
+     "bytes": 756,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Matter_Certification_and_Testing_CA_O_CSA_vid_0xC5A0.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "56f4e1d436ec53d52e3e871176bdc8bc1353baef",
+     "bytes": 420,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Matter_Development_PAA.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "cda1af8eb050ac7c503a84e8819651f6435a4480",
+     "bytes": 622,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Matter_Development_PAA.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "9b018d8fe77a3d19aed672a2d30a1304b4202ef9",
+     "bytes": 497,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Matter_PAA_1_O_Google_C_US_vid_0x6006.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "2ef5d291f89e38d52c665a088de8bd281a9a01f6",
+     "bytes": 728,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Matter_PAA_1_O_Google_C_US_vid_0x6006.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "70bd97aef43fff8de31d2e897d42e326e56fa044",
+     "bytes": 523,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Matter_PAA_1_O_ubisys_technologies_GmbH_vid_0x10F2.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "c8585a407ff55d595df7d81e60a047aed10ab975",
+     "bytes": 764,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Matter_PAA_1_O_ubisys_technologies_GmbH_vid_0x10F2.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "980a599f3b6eec83c3194fbd966cd10d5b96a1f7",
+     "bytes": 498,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Matter_PAA_2_O_Google_C_US_vid_0x6006.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "4db28c632a24595c8a94e6698f70ed5713719f32",
+     "bytes": 728,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Matter_PAA_2_O_Google_C_US_vid_0x6006.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "582eef1d8c97d6bb9adfda8b7184cfac39b748b3",
+     "bytes": 433,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Matter_Signify_PAA_1_vid_0x100B.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "c86cb93cc7660d2e7202d27141d7005294b1ab5f",
+     "bytes": 643,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Matter_Signify_PAA_1_vid_0x100B.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "321f5ba6b4409a853c5b4cb5e812acf3a416809c",
+     "bytes": 494,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Matter_Test_PAA_O_Samsung_vid_0x10E1.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "72de446f5000ed0cb843f50c4835b785a378fc7f",
+     "bytes": 724,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Matter_Test_PAA_O_Samsung_vid_0x10E1.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "f3e86a5ee19652a3c690aaee73facbebcaa11282",
+     "bytes": 448,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Matter_Test_PAA_vid_0x125D.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "11fa0b5c3a6680406b02cdd4fcbdeb0249ac8da1",
+     "bytes": 663,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Matter_Test_PAA_vid_0x125D.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "9d6fa54a028993ea6d6e0d59650ab9ca578b8f29",
+     "bytes": 476,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Matter_Uascent_PAA_0x1400_vid_0x1400.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "3b3d13da8cc0a3da1b8afb92241d9f674b93ec71",
+     "bytes": 699,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Matter_Uascent_PAA_0x1400_vid_0x1400.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "8b2f41875d8e806519a49f391af8a0dff88e3319",
+     "bytes": 438,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Meizu_PAA_vid_0x1398.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "792d0d903d165bd02d3b6a131ce2fff8e85c30aa",
+     "bytes": 647,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Meizu_PAA_vid_0x1398.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "7708bb628796d8ecc0fd11ec49cf4428b7dfa818",
+     "bytes": 462,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Meross_Development_PAA_vid_0x1345.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "3179b9f8039f9023e0a9354e446e283a98b467bc",
+     "bytes": 679,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Meross_Development_PAA_vid_0x1345.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "e3adb2e269f4091bd36117193a666212078b2d2b",
+     "bytes": 453,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Meross_Matter_PAA_vid_0x1345.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "3896aff3f51a7c961177d78fad752a629b382c1e",
+     "bytes": 667,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Meross_Matter_PAA_vid_0x1345.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "bb14e504ff7123a9ddba2e5473a04158cf0873bd",
+     "bytes": 482,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Midea_Group_Matter_PAA_G1_Prod_vid_0x118C.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "319501a70be0564bc1c1a8629b647cb1559fd29f",
+     "bytes": 708,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Midea_Group_Matter_PAA_G1_Prod_vid_0x118C.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "6c74672dc2ac4b0b919ad899e3fb33e34e39816e",
+     "bytes": 437,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Midea_PAA_vid_0x118C.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "96e13cc021f4a3bf00a2bebb2b1f988dceb4d551",
+     "bytes": 647,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Midea_PAA_vid_0x118C.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "cae1616ad4858b5ea9982b4ffaa9074cc9eec356",
+     "bytes": 517,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Nexus_Matter_PAA_G1_O_Technology_Nexus_SBS_AB_C_SE.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "aba32c22d0e4a92040ce4bc2b81b31b2d83e2875",
+     "bytes": 756,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Nexus_Matter_PAA_G1_O_Technology_Nexus_SBS_AB_C_SE.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "388fe3b6594076b2251016fecd46f88e4333ea34",
+     "bytes": 462,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Non_Production_ONLY_-_XFN_PAA_Class_3.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "1291a08744cc8115601f34b777819727360472d1",
+     "bytes": 679,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Non_Production_ONLY_-_XFN_PAA_Class_3.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "984f1be76cd8ba689b16ae977dd07b5a4e43adcb",
+     "bytes": 445,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_OPPO_Test_PAA_vid_0x1341.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "034354f78a7233864e8c14659d8722eeb891e4de",
+     "bytes": 659,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_OPPO_Test_PAA_vid_0x1341.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "692e17b35db824012f13ecbfa63f0aaf46cf672c",
+     "bytes": 463,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_ORVIBO_Matter_Test_PAA_vid_0x1219.der",
+     "role": "context"
+    },
+    {
      "blob_sha": "13ff93d4632e06e068feca17768f68a367827443",
      "bytes": 683,
      "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_ORVIBO_Matter_Test_PAA_vid_0x1219.pem",
@@ -2622,6 +3498,36 @@
      "rules": [
       "AAK-PQC-CERT-001"
      ]
+    },
+    {
+     "blob_sha": "bafcf483f1d72ac63230c5f586e31cc2a23d6c11",
+     "bytes": 444,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_PV_Test_PAA_vid_0x1381.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "eeb3c834c72ce5741f3e59b59c5e35a86b8b16e7",
+     "bytes": 655,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_PV_Test_PAA_vid_0x1381.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "8c2c3e5947e0ff0f50c7db7829a2858bf862209f",
+     "bytes": 449,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_PanKorePAA_O_PanKore_vid_0x1316.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "4f1efc399b642e03955f50cb48316df67e7c4d5a",
+     "bytes": 663,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_PanKorePAA_O_PanKore_vid_0x1316.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "3e4254ad8a9a3e9a263e9b4a63c4b9496a20d52e",
+     "bytes": 423,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Pankore_Matter_Test_PAA.der",
+     "role": "context"
     },
     {
      "blob_sha": "c4ed733425a7b19260e55c2457305ebc65ebc5b1",
@@ -2633,6 +3539,96 @@
      ]
     },
     {
+     "blob_sha": "7ac6b1dddaf6979c83e7036f3c0add4915a79e5d",
+     "bytes": 460,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Phaten_Matter_PAA_vid_0x1404.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "b0e30b457cb86088aff4348d02c566ea1033a61b",
+     "bytes": 679,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Phaten_Matter_PAA_vid_0x1404.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "e170a9d793a6c7849a3aea8992a2dfc7552969da",
+     "bytes": 444,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Prime_PAA_vid_0x1381.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "23e245be88394fb2407b114d8a895737d5cef5db",
+     "bytes": 655,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Prime_PAA_vid_0x1381.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "0b294897ad7300b2f766fe10e6d00b99420c1fb9",
+     "bytes": 457,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_QDhisense_Test_PAA_vid_0x138C.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "bb90ea5652f4c105f76893e225286bcc0aa4cc26",
+     "bytes": 675,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_QDhisense_Test_PAA_vid_0x138C.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "cd76bfcce5c32af675a10a74b8beb0ba64488ceb",
+     "bytes": 462,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Qianyan_Matter_PAA_vid_0x1387.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "0b9fe29404930f34e1f69525d57a9a3ef217fbd6",
+     "bytes": 679,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Qianyan_Matter_PAA_vid_0x1387.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "c328fa914b5514ad0d8c43e35ba7776a86e47c20",
+     "bytes": 468,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Quectel_Matter_CA_PAA_vid_0x1410.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "9d55c08f1fa355926b4a6191214d25a41b0a25fc",
+     "bytes": 687,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Quectel_Matter_CA_PAA_vid_0x1410.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "a8e2fad2130542b7d858348f89dd1820340dd71f",
+     "bytes": 468,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Quectel_Matter_PAA_vid_0x1410.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "6261addd938c7ca27ce0df27a902c37920e58f00",
+     "bytes": 687,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Quectel_Matter_PAA_vid_0x1410.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "9aec36a9f66d061e0a1e200ae9cd58a179473da3",
+     "bytes": 454,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Rafael_Matter_PAA_vid_0x1346.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "9e74ebb26d4dd58d87b8af23e01f5c7916258dd5",
+     "bytes": 671,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Rafael_Matter_PAA_vid_0x1346.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "f4cd645aadd0ff472e33e9d7457b5518de71cc56",
+     "bytes": 449,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Rafael_Test_PAA_vid_0x1346.der",
+     "role": "context"
+    },
+    {
      "blob_sha": "1f44f6469a5acf638795caa3d6e332e9232c214d",
      "bytes": 663,
      "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Rafael_Test_PAA_vid_0x1346.pem",
@@ -2640,6 +3636,402 @@
      "rules": [
       "AAK-PQC-CERT-001"
      ]
+    },
+    {
+     "blob_sha": "c09d3943223eebeb4689375b92362ee50816ab7a",
+     "bytes": 452,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_SAVANT_Matter_PAA_vid_0x1339.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "9fa4b3c0315851338ef3df6fe72fd411d9a13f40",
+     "bytes": 667,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_SAVANT_Matter_PAA_vid_0x1339.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "88fb9ebb9c96651cafa6a4dd65b9789cc965c962",
+     "bytes": 458,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_SIEGENIA_Testnet_PAA_vid_0x135A.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "7457f63be57f06f5e0b5ac1148695787e5a05035",
+     "bytes": 675,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_SIEGENIA_Testnet_PAA_vid_0x135A.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "aa0fee19220bf67c09873f6746b77c15dfa77946",
+     "bytes": 460,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Safemo_Matter_PAA_vid_0x1506.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "74cf5e689e085694fc0379bd47551c715d331a36",
+     "bytes": 679,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Safemo_Matter_PAA_vid_0x1506.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "a4fb97ac768bd07d2e7a4edca8e3369ccac37da7",
+     "bytes": 494,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Schneider_Electric_Matter_PAA_01_vid_0x105E.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "0ff7d45e7e6b664c8544d78effaf5e958a54f9b1",
+     "bytes": 724,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Schneider_Electric_Matter_PAA_01_vid_0x105E.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "13828f51ba90ec087f02dc912ba8a5f7effc1462",
+     "bytes": 470,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Schneider_Matter_Test_PAA_vid_0x105E.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "90d7963f2906eb1e58d532e4d594643bc29c4275",
+     "bytes": 691,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Schneider_Matter_Test_PAA_vid_0x105E.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "63ce01d106293b13ba055e1d9f4c84e1c176f01b",
+     "bytes": 428,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Sengled_Matter_PAA_vid_0x1160.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "885056c9a77350aa661e18c8ba31bc53b80187c4",
+     "bytes": 634,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Sengled_Matter_PAA_vid_0x1160.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "3bef6e3cd241ed0044214894edb0fdc60c15a230",
+     "bytes": 432,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Siterwell_Matter_PAA_vid_0x1280.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "058ad61c6bbd4ee98248f2a8c37266de49455513",
+     "bytes": 638,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Siterwell_Matter_PAA_vid_0x1280.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "1918a5ab7a88a692d49af537ca2e76a6cd9a32c6",
+     "bytes": 426,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Snowball_Matter_PAA_01.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "a16459e91393b3a60d5661ee28e222bf8ae7605b",
+     "bytes": 630,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Snowball_Matter_PAA_01.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "fc101d462caa9c5bc8746cc65eeaf65e812b73f5",
+     "bytes": 484,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_StrongKey_G1_Development_PAA_O_StrongKey.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "fc476fb4da10d00baa919d06863b52374f33f60a",
+     "bytes": 712,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_StrongKey_G1_Development_PAA_O_StrongKey.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "1b667f2a11c038255ed52e692c7eabdf0586f029",
+     "bytes": 472,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_StrongKey_Matter_G1_PAA_O_StrongKey.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "3700677aa18fede9f893c2a9b7e1bf035de4a679",
+     "bytes": 695,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_StrongKey_Matter_G1_PAA_O_StrongKey.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "298b0d16f2a861f323652268118c7776bca6c3a9",
+     "bytes": 451,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Sunricher_PAA_CN_vid_0x1224.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "09f0b76d3575a8b127483cf9afe4531a79803631",
+     "bytes": 667,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Sunricher_PAA_CN_vid_0x1224.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "c790f5f8275d0b2006874bcd3b11cc13edc349ce",
+     "bytes": 433,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_SwitchBot_Matter_PAA_vid_0x1397.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "3357104a819302f3a64d3d35dfab90e4800556c9",
+     "bytes": 643,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_SwitchBot_Matter_PAA_vid_0x1397.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "f28da72b3942bba88b9c704f01035236b66e66c2",
+     "bytes": 461,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_SwitchBot_Test_PAA_01_vid_0x1397.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "e212d4cbb7265aee06ee029c015a4098ea4f369e",
+     "bytes": 679,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_SwitchBot_Test_PAA_01_vid_0x1397.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "d1a4731c9449afadfb0fbeef516622629308d7db",
+     "bytes": 456,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_TP-Link_Matter_PAA_vid_0x1188.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "7be97c676bc32d6b9b87878f86278d5deaf86eb0",
+     "bytes": 671,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_TP-Link_Matter_PAA_vid_0x1188.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "78b1527dfb0dda97d9473684b76ccc160abcb20f",
+     "bytes": 466,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_TP-Link_Matter_Test_PAA_vid_0x1188.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "1838c9cdd4c43d4a1010bad788bab8691f5677ae",
+     "bytes": 687,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_TP-Link_Matter_Test_PAA_vid_0x1188.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "2c16b00dd3fa84644cad8bb459544c3dbb416853",
+     "bytes": 451,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Tapo_Matter_PAA_vid_0x1392.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "cddbb0f87b3d6fcb530b7e2f5295926a3d1422ef",
+     "bytes": 667,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Tapo_Matter_PAA_vid_0x1392.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "585a0944178069ebb13c209b0963b72a3233b980",
+     "bytes": 461,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Tapo_Matter_Test_PAA_vid_0x1392.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "736e6e591e57a55ed2d38868505bb61bcb4bf430",
+     "bytes": 679,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Tapo_Matter_Test_PAA_vid_0x1392.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "c11e4f5b9ff36abad0e3481db6305bd0108889da",
+     "bytes": 483,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Telink_Matter_Development_PAA_01_vid_0x1141.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "6b42872c13c3c32187974049cdd7f3bd9f2d7c6c",
+     "bytes": 708,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Telink_Matter_Development_PAA_01_vid_0x1141.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "cfd002a3fb3e5e860b0810d2f645a0f49340c768",
+     "bytes": 494,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_TrustAsia_Matter_PAA_O_TrustAsia_Technologies__Inc.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "f8e9d7061bc492c6b59832e13e307df1881a059a",
+     "bytes": 724,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_TrustAsia_Matter_PAA_O_TrustAsia_Technologies__Inc.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "a29d31cc1605676c65de375a8e0a568f6ecf190e",
+     "bytes": 503,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_TrustAsia_Matter_Test_PAA_O_TrustAsia_Technologies__Inc.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "4ccbe0132e8779192a2a1d87f87f063ce3b04ee9",
+     "bytes": 736,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_TrustAsia_Matter_Test_PAA_O_TrustAsia_Technologies__Inc.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "5fbe23e150fbe51f81de9771eab4efa06ab1de2d",
+     "bytes": 429,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Tuya_Global_Matter_PAA.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "c7acc15eff6d6e93b09d402b805482f8851ca8f0",
+     "bytes": 634,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Tuya_Global_Matter_PAA.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "22faa441566ad7a71ee19783cc7ed201013d34f6",
+     "bytes": 448,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Tuya_Matter_PAA_vid_0x125D.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "729f81a554fc26a64c1fc2e7871e864c2f97d531",
+     "bytes": 663,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Tuya_Matter_PAA_vid_0x125D.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "ea374038f5f675574f8ee715cd9ff17d377173bf",
+     "bytes": 469,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_U-tec_Group_Matter_PAA_vid_0x147F.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "2b9a9f28045d8a1e624121579af80911056f8605",
+     "bytes": 691,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_U-tec_Group_Matter_PAA_vid_0x147F.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "16dcb616b3a46ec5ef43a513bd74e0c65b7aeeca",
+     "bytes": 484,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Uascent_Matter_Development_PAA_01_vid_0x1400.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "ae836bb462160955bf68db3879d7c868d195c75b",
+     "bytes": 712,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Uascent_Matter_Development_PAA_01_vid_0x1400.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "93d982a0daf2a8fd243428c2049c14f83af9b7e2",
+     "bytes": 430,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_WISeKey_OISTE_Matter_PAA_GA.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "c9dc88d18e179139cde5ed1e6291733bfaaff2b5",
+     "bytes": 638,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_WISeKey_OISTE_Matter_PAA_GA.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "1cb1764da36ff5712d8e954bbaae7432e5a61be6",
+     "bytes": 468,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_XFN_Matter_PAA_VID_vid_0x111D.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "4b6076b165fac2d582c4ebbca1d1c8542d4384c8",
+     "bytes": 687,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_XFN_Matter_PAA_VID_vid_0x111D.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "441d705fa83f91a1238ad6a658e8dff140c8657f",
+     "bytes": 467,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Xiaomi_Mijia_Matter_PAA_vid_0x126E.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "aa8944da59977b5ecb267b8f1b51445982deaa25",
+     "bytes": 687,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Xiaomi_Mijia_Matter_PAA_vid_0x126E.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "16441ec6e394cff4d4b3e6eb13a26ee741a3e58a",
+     "bytes": 462,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Yeelight_Matter_PAA_vid_0x1312.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "00b429f75d69cd4f02abd337747d06cde90f6440",
+     "bytes": 679,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_Yeelight_Matter_PAA_vid_0x1312.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "f944dc7082a25c090008ae7b11d3517f42ab95a5",
+     "bytes": 463,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_deveritec_GmbH_Test_PAA_vid_0x1362.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "b3badd941888cd5d9314322ddc46e19b33d400c3",
+     "bytes": 683,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_deveritec_GmbH_Test_PAA_vid_0x1362.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "306b4606d06e99eb29a7f625861bd84b62c9d38d",
+     "bytes": 479,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_heiman_Matter_Protocol_PAA_vid_0x120B.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "9a310f1fa5f28d51e1971b8c0090131357b68c95",
+     "bytes": 703,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_CN_heiman_Matter_Protocol_PAA_vid_0x120B.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "ebca45453896c6c01e0d9e11a3f04f2e73dd6895",
+     "bytes": 558,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_SERIALNUMBER_63709330400001_CN_NXP_Matter_PAA_O_NXP_Semiconductors_NV_C_NL.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "bf4fd769683fcb3d849dccfd8a3beb29d4ca74f2",
+     "bytes": 809,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_SERIALNUMBER_63709330400001_CN_NXP_Matter_PAA_O_NXP_Semiconductors_NV_C_NL.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "660cda4956548ca163d6f420a5f895c15c4e62d2",
+     "bytes": 469,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_SERIALNUMBER_63709330400004_CN_NXP_Matter_PAA_G2.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "2a5978727a775649d4d529f538e45f84e6fefb3c",
+     "bytes": 691,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_SERIALNUMBER_63709330400004_CN_NXP_Matter_PAA_G2.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "79ed0d69ced6b69b44e08731576677c288a79db2",
+     "bytes": 568,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_SERIALNUMBER_63709380400001_CN_NXP_Matter_Test_PAA_O_NXP_Semiconductors_NV_C_NL.der",
+     "role": "context"
+    },
+    {
+     "blob_sha": "72e524d9be093b26311698e6d98194879d51f0e9",
+     "bytes": 825,
+     "path": "matter_controller/mcp_matter_controller/credentials/development/paa-root-certs/dcld_mirror_SERIALNUMBER_63709380400001_CN_NXP_Matter_Test_PAA_O_NXP_Semiconductors_NV_C_NL.pem",
+     "role": "context"
     },
     {
      "blob_sha": "2d175532dd779dc06cf92fdd7b0a3adc25beedf6",
@@ -3087,6 +4479,24 @@
      "rules": [
       "AAK-PQC-CERT-001"
      ]
+    },
+    {
+     "blob_sha": "1d3517ea4da64a4d9572647d0777cf4896cca2f2",
+     "bytes": 1159,
+     "path": "tests/mcp/fixtures/cert-leaf.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "1a02e346ebb1c61b38e98363203fd7af450a3874",
+     "bytes": 1123,
+     "path": "tests/mcp/fixtures/cert-root.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "774392280fa59ad05053b953823aff3bd6e88c61",
+     "bytes": 1090,
+     "path": "tests/mcp/fixtures/cert-skid-imposter.pem",
+     "role": "context"
     }
    ],
    "mcp_basis": [
@@ -4383,6 +5793,18 @@
      "role": "context"
     },
     {
+     "blob_sha": "a6f3e92af58ab857bfb8b8659de897ba069768a2",
+     "bytes": 1188,
+     "path": "src/hdfs_mcp_server/cacerts/AmazonRootCA1.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "efe3c9fedf94444b5d82a841fa601bd0dc1ed5cc",
+     "bytes": 1883,
+     "path": "src/hdfs_mcp_server/cacerts/AmazonRootCA2.pem",
+     "role": "context"
+    },
+    {
      "blob_sha": "a45da7074f06fcb5f0f2bdd1a7c063c942f4eed8",
      "bytes": 656,
      "path": "src/hdfs_mcp_server/cacerts/AmazonRootCA3.pem",
@@ -4390,6 +5812,18 @@
      "rules": [
       "AAK-PQC-CERT-001"
      ]
+    },
+    {
+     "blob_sha": "fcbdeccd4c630a47a9d7a9493739f0d9010a8e6f",
+     "bytes": 737,
+     "path": "src/hdfs_mcp_server/cacerts/AmazonRootCA4.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "f7519150cdd7e7dce1255c8e939fd1d84967aa68",
+     "bytes": 1424,
+     "path": "src/hdfs_mcp_server/cacerts/SFSRootCAG2.pem",
+     "role": "context"
     }
    ],
    "mcp_basis": [
@@ -4727,6 +6161,36 @@
      "rules": [
       "AAK-PQC-CERT-001"
      ]
+    },
+    {
+     "blob_sha": "6e0cebfba575e83fbea3a3e77221d98561c2eb6a",
+     "bytes": 2831,
+     "path": "mcp-pki/src/test/resources/Certificate_Myboat.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "b799d83baef2a5bd5432c968ba793d09d3fa6b87",
+     "bytes": 1635,
+     "path": "mcp-pki/src/test/resources/Certificate_TestUser.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "9d8689cd37abb980368c294ee0ce70518eae3535",
+     "bytes": 1184,
+     "path": "mcp-pki/src/test/resources/no_trust_anchor.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "f2a0650009bbb53555cf9f3b06cf70dffc998842",
+     "bytes": 1673,
+     "path": "mcp-pki/src/test/resources/thc-cert-nginx-format.pem",
+     "role": "context"
+    },
+    {
+     "blob_sha": "6a74c40c9a0721c294e4317c61430f325399eb07",
+     "bytes": 1542,
+     "path": "mcp-pki/src/test/resources/thc-cert.pem",
+     "role": "context"
     },
     {
      "blob_sha": "182780b59b6d8ed1c08a7d1db2460322914637b6",
@@ -5226,6 +6690,12 @@
      "blob_sha": "2c89619918f0e5aa681704703f0d7055996b0cc7",
      "bytes": 547,
      "path": "go/go.mod",
+     "role": "context"
+    },
+    {
+     "blob_sha": "69605e1ceb0526f8c2f1a3473e5058cf55c24df4",
+     "bytes": 2390,
+     "path": "node/mcpb/certs/intermediate.pem",
      "role": "context"
     },
     {
