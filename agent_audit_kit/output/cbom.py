@@ -34,12 +34,14 @@ The document:
   tree gives the same bytes and a changed one a new serial.
 
 Never emitted: key bytes. A reader passes no key material, and this module
-drops, whoever passed it, a property named `value`, any string holding PEM
-armor or a 64-character base64 run that is not hex, and masks what
+drops, whoever passed it, a `value` property of key material, any string
+holding PEM armor or a 64-character base64 run (one with upper and lower case
+letters and a digit, which hex never has), and masks what
 `redaction.redact_evidence` masks in evidence.
 
 The property names this module maps into CycloneDX fields (anything else
-becomes a component property `aak:<name>`):
+becomes a component property: a name that already has a namespace, `aak:ca`
+or `cdx:x`, as it is, a bare one as `aak:<name>`):
 
 * `cryptoFunction` (CycloneDX's enum) to `algorithmProperties.cryptoFunctions`;
   `symbol` to `occurrences[].symbol`;
@@ -127,7 +129,9 @@ _MATERIAL_KEYS = frozenset({"materialType", "format", "size"})
 _DATE_TIME_RE = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})")
 _PEM_ARMOR_RE = re.compile(r"-----(?:BEGIN|END)\b|PRIVATE KEY-----")
 _BASE64_RUN_RE = re.compile(r"[A-Za-z0-9+/=_-]{64,}")
-_HEX_RE = re.compile(r"[0-9A-Fa-f:]+")
+_UPPER_RE = re.compile(r"[A-Z]")
+_LOWER_RE = re.compile(r"[a-z]")
+_DIGIT_RE = re.compile(r"[0-9]")
 _SLUG_RE = re.compile(r"[^A-Za-z0-9._-]+")
 _EPOCH_RE = re.compile(r"\d{1,12}")
 
@@ -209,9 +213,19 @@ def collect(project_root: Path, sources: Sequence[str] = CRYPTO_ASSET_SOURCES) -
 # --------------------------------------------------------------- sanitizing
 
 def _holds_key_material(value: str) -> bool:
+    """PEM armor, or a run of 64 base64 characters mixing upper case, lower
+    case and digits, as base64 of key bytes does: hex (a certificate serial,
+    a fingerprint) and lower-case names never mix both cases."""
     if _PEM_ARMOR_RE.search(value):
         return True
-    return any(not _HEX_RE.fullmatch(run) for run in _BASE64_RUN_RE.findall(value))
+    return any(_UPPER_RE.search(run) and _LOWER_RE.search(run) and _DIGIT_RE.search(run)
+               for run in _BASE64_RUN_RE.findall(value))
+
+
+def _property_name(name: str) -> str:
+    """A component property's name: `aak:ca` and any other namespaced name as
+    it is (never `aak:aak:ca`), a bare one under `aak:`."""
+    return name if ":" in name else f"aak:{name}"
 
 
 def _clean(value: str) -> str | None:
@@ -327,8 +341,10 @@ def _typed(asset_type: str, name: str, value: str, split: _Split) -> bool:
 def _split(asset: CryptoAsset) -> _Split:
     split = _Split()
     for raw_name, raw_value in asset.properties:
-        if not isinstance(raw_name, str) or not isinstance(raw_value, str) or raw_name.lower() == "value":
+        if not isinstance(raw_name, str) or not isinstance(raw_value, str):
             continue
+        if asset.asset_type == "related-crypto-material" and raw_name.rsplit(":", 1)[-1].lower() == "value":
+            continue  # CycloneDX's relatedCryptoMaterialProperties.value is the key itself
         value = _clean(raw_value)
         if value is None or _holds_key_material(raw_name):
             continue
@@ -341,7 +357,7 @@ def _split(asset: CryptoAsset) -> _Split:
             continue
         elif _typed(asset.asset_type, raw_name, value, split):
             continue
-        split.extra.add((raw_name if ":" in raw_name else f"aak:{raw_name}", value))
+        split.extra.add((_property_name(raw_name), value))
     if asset.asset_type == "protocol" and "type" not in split.typed and asset.name.lower() in _PROTOCOL_TYPES:
         split.typed["type"] = asset.name.lower()
     return split

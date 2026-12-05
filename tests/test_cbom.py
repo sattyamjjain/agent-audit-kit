@@ -366,6 +366,84 @@ def test_a_refused_file_is_named_as_not_read(tmp_path: Path) -> None:
     assert len(props) == 1 and props[0]["value"].startswith("jwks.json: ")
 
 
+def test_a_namespaced_property_name_is_kept_as_written(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """pq_certs and a2a_protocol name their own properties `aak:ca`, `aak:note`:
+    they come out as written, never `aak:aak:ca`, and a bare name gains `aak:`."""
+    _fake_source(monkeypatch, FAKE, [CryptoAsset("certificate", "CN=x", "x.crt", 1, "pq_certs", None, (
+        ("aak:ca", "true"), ("aak:selfIssued", "false"), ("cdx:other", "kept"), ("plain", "y")))])
+    out = cbom.emit_cbom(tmp_path, (FAKE,))
+    assert "aak:aak:" not in out.text
+    (cert,) = json.loads(out.text)["components"]
+    assert [p["name"] for p in cert["properties"]] == ["aak:ca", "aak:plain", "aak:selfIssued", "cdx:other"]
+
+
+def test_a_setting_value_is_kept_and_keeps_settings_apart(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """pq_server_config passes each setting's `value`. Only key material's
+    `value` is dropped: dropping a TLS setting's merged two nginx settings that
+    differ only in their curves into one component."""
+    _fake_source(monkeypatch, FAKE, [
+        CryptoAsset("protocol", "TLS", "a/nginx.conf", 8, "pq_server_config", None, (
+            ("product", "nginx"), ("setting", "ssl_ecdh_curve"), ("value", "X25519:prime256v1"))),
+        CryptoAsset("protocol", "TLS", "b/nginx.conf", 8, "pq_server_config", None, (
+            ("product", "nginx"), ("setting", "ssl_ecdh_curve"), ("value", "X25519MLKEM768:X25519"))),
+    ])
+    doc = json.loads(cbom.emit_cbom(tmp_path, (FAKE,)).text)
+    _assert_valid(doc)
+    values = sorted(p["value"] for c in doc["components"] for p in c["properties"] if p["name"] == "aak:value")
+    assert values == ["X25519:prime256v1", "X25519MLKEM768:X25519"]
+
+
+def test_a_hex_serial_is_kept_and_a_base64_run_is_not(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A 32-octet serial as `openssl x509 -serial` prints it, negative too, is
+    64 hex digits: kept. A base64 run of the same length mixes cases: dropped."""
+    serial = "-" + "7F" * 32
+    blob = base64.b64encode(bytes(range(48))).decode()
+    _fake_source(monkeypatch, FAKE, [CryptoAsset("certificate", "CN=x", "x.crt", 1, "pq_certs", None, (
+        ("serialNumber", serial), ("aak:fingerprint", "ab" * 32), ("aak:blob", blob)))])
+    out = cbom.emit_cbom(tmp_path, (FAKE,))
+    (cert,) = json.loads(out.text)["components"]
+    assert cert["cryptoProperties"]["certificateProperties"]["serialNumber"] == serial
+    assert cert["properties"] == [{"name": "aak:fingerprint", "value": "ab" * 32}]
+    assert blob not in out.text
+
+
+def test_certificates_from_pq_certs_validate(tmp_path: Path) -> None:
+    """Once pq_certs exports `crypto_assets` (lane D), real certificates written
+    here, PEM and DER, give a CBOM that validates, with their names and dates
+    in `certificateProperties`."""
+    pq_certs = pytest.importorskip("agent_audit_kit.scanners.pq_certs")
+    if not hasattr(pq_certs, "crypto_assets"):
+        pytest.skip("pq_certs exports no crypto_assets")
+    pytest.importorskip("cryptography")
+    import datetime
+
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import ec, ed25519, rsa
+    from cryptography.x509.oid import NameOID
+
+    start = datetime.datetime(2026, 12, 5, tzinfo=datetime.timezone.utc)
+    keys = {"ec": ec.generate_private_key(ec.SECP384R1()), "rsa": rsa.generate_private_key(65537, 3072),
+            "ed": ed25519.Ed25519PrivateKey.generate()}
+    for name, key in keys.items():
+        subject = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, f"{name}.example.test")])
+        cert = (x509.CertificateBuilder().subject_name(subject).issuer_name(subject).public_key(key.public_key())
+                .serial_number(x509.random_serial_number()).not_valid_before(start)
+                .not_valid_after(start + datetime.timedelta(days=90))
+                .sign(key, None if name == "ed" else hashes.SHA256()))
+        (tmp_path / f"{name}.pem").write_bytes(cert.public_bytes(serialization.Encoding.PEM))
+        (tmp_path / f"{name}.der").write_bytes(cert.public_bytes(serialization.Encoding.DER))
+    out = cbom.emit_cbom(tmp_path)
+    assert not out.incomplete and "aak:aak:" not in out.text
+    doc = json.loads(out.text)
+    _assert_valid(doc)
+    certs = [c for c in doc["components"] if c["cryptoProperties"]["assetType"] == "certificate"]
+    assert len(certs) == 6
+    for cert in certs:
+        props = cert["cryptoProperties"]["certificateProperties"]
+        assert props["subjectName"].startswith("CN=") and props["notValidAfter"] == "2027-03-05T00:00:00Z"
+
+
 # ---------------------------------------------------------------------------
 # No key material
 # ---------------------------------------------------------------------------
