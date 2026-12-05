@@ -83,6 +83,8 @@ from agent_audit_kit.scanners import (
     trust_boundary,
 )
 from agent_audit_kit import pq_probe
+from agent_audit_kit.output import cbom
+from agent_audit_kit.scanners import _crypto_inventory
 
 _PY_HEAD = "import subprocess, requests\nfrom mcp.server.fastmcp import FastMCP\nmcp = FastMCP('x')\n"
 _LANGCHAIN_HEAD = "from langchain.prompts import load_prompt\n"
@@ -1162,6 +1164,44 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "a2a-pq-algorithms": (a2a_protocol.scan, lambda k: {"agent-card.json": json.dumps({
         "id": "a", "url": "https://a.example", "authentication": {"type": "apiKey"},
         "jwt": {"algorithms": ["ES256"] * k + ["ML-DSA-44"]}})}, 8_000, False),
+    # The CBOM inventory's readers (`aak sbom --format cbom`), before they were released: each
+    # match is placed through the line index, the JS call and options windows are fixed, and an
+    # unclosed list, a size the Go reader cannot read or a PEM header with no closing dashes
+    # costs a bounded look. Code rows stay under SOURCE_MAX_BYTES, JSON and PEM under 1 MB.
+    "cbom-py-jose-keywords": (_crypto_inventory.crypto_assets, lambda k: {"t.py": "import jwt\n" + "".join(
+        f"a{i} = jwt.encode(c, K, algorithm='RS256')\nb{i} = jwt.decode(t, K, algorithms=['ES256'])\n"
+        for i in range(k))}, 500, False),
+    "cbom-py-alg-dicts": (_crypto_inventory.crypto_assets, lambda k: {"t.py": "import jwt\n" + "".join(
+        f"H{i} = {{'alg': 'ES256', 'kid': 'k{i}'}}\n" for i in range(k))}, 1_000, False),
+    "cbom-py-pyca-keygen": (_crypto_inventory.crypto_assets, lambda k: {
+        "k.py": "from cryptography.hazmat.primitives.asymmetric import rsa\n" + "".join(
+            f"k{i} = rsa.generate_private_key(public_exponent=65537, key_size=2048)\n" for i in range(k))},
+        500, False),
+    "cbom-js-alg-props": (_crypto_inventory.crypto_assets, lambda k: {"t.ts": 'import jwt from "jsonwebtoken";\n'
+        + "jwt.sign(c, key, { algorithm: 'RS256' });\n" * k}, 1_000, False),
+    "cbom-js-one-long-line": (_crypto_inventory.crypto_assets, lambda k: {"t.js": "x({ alg: 'ES256' }) " * k},
+        1_000, False),
+    "cbom-js-unclosed-lists": (_crypto_inventory.crypto_assets, lambda k: {"t.js": "jwt\n"
+        + ("algorithms: [" + "'RS256', " * 30 + "\n") * k}, 150, False),
+    "cbom-js-keypair-options": (_crypto_inventory.crypto_assets, lambda k: {"t.js": "crypto\n"
+        + "generateKeyPairSync('rsa', { modulusLength: 2048 });\n" * k}, 800, False),
+    "cbom-js-import-commas": (_crypto_inventory.crypto_assets, lambda k: {"t.js": "jose\n"
+        + ("importSPKI(" + "a, " * 90 + "\n") * k}, 150, False),
+    "cbom-go-keygen": (_crypto_inventory.crypto_assets, lambda k: {"k.go": 'import "crypto/rsa"\n'
+        + "k, _ := rsa.GenerateKey(rand.Reader, 2048)\n" * k}, 1_000, False),
+    "cbom-go-unread-sizes": (_crypto_inventory.crypto_assets, lambda k: {"k.go": 'import "crypto/rsa"\n'
+        + ("rsa.GenerateKey(" + "a" * 79 + "\n") * k}, 400, False),
+    "cbom-jwks-keys": (_crypto_inventory.crypto_assets, lambda k: {"jwks.json": json.dumps(
+        {"keys": [{"kty": "EC", "crv": "P-256", "use": "sig"} for _ in range(k)]})}, 1_500, False),
+    "cbom-oauth-metadata-keys": (_crypto_inventory.crypto_assets, lambda k: {".well-known/openid-configuration":
+        json.dumps({f"k{i}_alg_values_supported": ["RS256"] for i in range(k)}, indent=1)}, 1_000, False),
+    "cbom-pem-labels": (_crypto_inventory.crypto_assets, lambda k: {"c.pem":
+        "-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----\n" * k}, 1_500, False),
+    "cbom-pem-open-headers": (_crypto_inventory.crypto_assets, lambda k: {"c.pem": ("-----BEGIN " + "A" * 39 + "\n") * k},
+        1_500, False),
+    "cbom-emit-many-occurrences": (lambda root: cbom.emit_cbom(root, ("agent_audit_kit.scanners._crypto_inventory",)),
+        lambda k: {"jwks.json": json.dumps({"keys": [{"kty": "OKP", "crv": "Ed25519"} for _ in range(k)]}, indent=1)},
+        1_000, False),
 }
 
 

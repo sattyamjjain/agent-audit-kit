@@ -1,0 +1,12 @@
+{
+  "keys": [
+    {"kty": "EC", "crv": "P-256", "use": "sig", "kid": "ec-1"},
+    {"kty": "RSA", "alg": "RS256", "use": "sig", "kid": "rsa-1"},
+    {"kty": "RSA", "use": "enc", "kid": "rsa-2"},
+    {"kty": "OKP", "crv": "Ed25519", "kid": "ed-1"},
+    {"kty": "OKP", "crv": "X25519", "use": "enc", "kid": "x-1"},
+    {"kty": "AKP", "alg": "ML-DSA-65", "kid": "pq-1"},
+    {"kty": "oct", "alg": "HS256", "kid": "mac-1"},
+    {"kty": "oct", "kid": "mac-2"}
+  ]
+}

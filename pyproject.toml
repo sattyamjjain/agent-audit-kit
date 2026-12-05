@@ -75,6 +75,11 @@ dev = [
     # link-rewrite guard for the published research pages never ran there. 1.6 is
     # the floor because the hook overrides `File.content_string`, added in 1.6.
     "mkdocs>=1.6",
+    # tests/test_cbom.py validates `aak sbom --format cbom` against the vendored
+    # CycloneDX 1.7 schemas and skips that check without it. 4.18 is the floor:
+    # the `referencing` registry that resolves the schemas' relative $refs
+    # offline arrived there.
+    "jsonschema>=4.18",
 ]
 
 [project.scripts]

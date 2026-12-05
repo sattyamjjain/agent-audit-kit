@@ -1,0 +1,8 @@
+{
+  "issuer": "https://auth.example.test",
+  "jwks_uri": "https://auth.example.test/.well-known/jwks.json",
+  "id_token_signing_alg_values_supported": ["RS256", "ES256", "EdDSA"],
+  "id_token_encryption_alg_values_supported": ["RSA-OAEP-256"],
+  "request_object_signing_alg_values_supported": ["none", "PS256"],
+  "token_endpoint_auth_signing_alg_values_supported": ["ES384"]
+}
