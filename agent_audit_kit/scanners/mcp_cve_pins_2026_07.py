@@ -3408,6 +3408,38 @@ _PINS: tuple[_Pin, ...] = (
          ("@sylphlab/pdf-reader-mcp",), (2, 4, 1),
          fix_label="2.4.1 under @sylphx/pdf-reader-mcp (this scope's newest, 0.3.23, is affected)",
          ecosystem="js"),
+    # Langflow, six more records of IBM bulletin 7297616 (#1319 to #1324), all 1.0.0 through
+    # 1.13.0, fixed in 1.13.1, HIGH, one row each beside the six of 2026-12-03 and 2026-12-04.
+    # CVE-2026-128876: the MCP tool listing built each flow's schema with its stored components
+    # instantiated, before the administrator-only check; read at the tags, v1.12.5 does, v1.12.6
+    # and v1.13.0 build it uninstantiated (9652930d, the commit that also fixed CVE-2026-128867's
+    # tool call) and v1.13.1 adds only a test. CVE-2026-122088: the assistant's AST scan let pandas
+    # `DataFrame.eval`/`query` evaluate a string it cannot see; 5202739f refuses them in v1.13.1
+    # and the v1.12.9 backport. CVE-2026-127067: flow files and user uploads were both named by a
+    # bare id, so a flow created with another user's id reached that user's files; 9567e202 types
+    # the namespaces in v1.13.1, and the 1.12.9 backport deferred it, so 1.12.9 and 1.12.10 are
+    # affected by the code too. CVE-2026-120069 (an AST denylist bypass), CVE-2026-120601
+    # (commands with elevated privileges) and CVE-2026-127065 (code neutralization) were not
+    # traced to a commit. The rows take IBM's range. No record names `langflow-base` or `lfx`.
+    # `latest` is 1.13.5.
+    _Pin("AAK-MCP-LANGFLOW-CVE-2026-128876-001", "langflow", ("langflow",), (1, 13, 1),
+         introduced=(1, 0, 0), fix_label="1.13.1 (IBM bulletin 7297616)",
+         requires_version=True, ecosystem="py"),
+    _Pin("AAK-LANGFLOW-CVE-2026-120069-001", "langflow", ("langflow",), (1, 13, 1),
+         introduced=(1, 0, 0), fix_label="1.13.1 (IBM bulletin 7297616)",
+         requires_version=True, ecosystem="py"),
+    _Pin("AAK-LANGFLOW-CVE-2026-120601-001", "langflow", ("langflow",), (1, 13, 1),
+         introduced=(1, 0, 0), fix_label="1.13.1 (IBM bulletin 7297616)",
+         requires_version=True, ecosystem="py"),
+    _Pin("AAK-LANGFLOW-CVE-2026-122088-001", "langflow", ("langflow",), (1, 13, 1),
+         introduced=(1, 0, 0), fix_label="1.13.1 (IBM bulletin 7297616)",
+         requires_version=True, ecosystem="py"),
+    _Pin("AAK-LANGFLOW-CVE-2026-127065-001", "langflow", ("langflow",), (1, 13, 1),
+         introduced=(1, 0, 0), fix_label="1.13.1 (IBM bulletin 7297616)",
+         requires_version=True, ecosystem="py"),
+    _Pin("AAK-LANGFLOW-CVE-2026-127067-001", "langflow", ("langflow",), (1, 13, 1),
+         introduced=(1, 0, 0), fix_label="1.13.1 (IBM bulletin 7297616)",
+         requires_version=True, ecosystem="py"),
 )
 
 # The manifests and lockfiles at the project root, then every MCP server config

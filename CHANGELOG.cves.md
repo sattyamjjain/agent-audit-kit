@@ -18,6 +18,116 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-06 (unreleased): #1319 to #1324, six Langflow records of IBM's bulletin, 6 new rules
+
+The watcher filed #1319 to #1321 on 4 Dec and #1322 to #1324 on 5 Dec. Each is read here on
+2026-12-06 against NVD's API record, its CVE record, IBM's bulletin 7297616 (fetched again,
+unchanged since 20 Nov) and Langflow's source at its release tags, its pull requests and its PyPI
+releases. NVD's records are saved unedited under tests/fixtures/nvd_cna; GitHub's advisories for
+the six are unreviewed and name no package, and OSV has none. All six are HIGH (CVSS 3.1 8.8) and
+IBM's range is the same for each, Langflow OSS 1.0.0 through 1.13.0, fixed in 1.13.1, so each gets
+a rule of its own on PyPI `langflow` from 1.0.0 below 1.13.1, as the six records of 2026-12-03
+and 2026-12-04 did. Three were traced to a commit and three were not. Each claim is measured on a
+firing fixture and a negative one (tests/test_cve_batch_2026_12_06_langflow.py).
+
+### CVE-2026-128876 (#1319): new pin 2026-12-06
+
+**`AAK-MCP-LANGFLOW-CVE-2026-128876-001` (HIGH, CWE-284): an MCP tool listing ran a stored
+flow's custom component code before the administrator-only check.** IBM's record: to build each
+tool's schema, the tool-listing interface instantiated a flow's stored components before it
+checked administrator rights, so a signed-in user without them stored a flow with custom code,
+asked for the tool list and ran that code in the server process.
+
+Read at the release tags: `handle_list_tools` builds each schema with `json_schema_from_flow`,
+whose `_get_flow_input_nodes` builds the flow's graph. At v1.12.5 that instantiates every
+component, which evaluates the stored code; v1.12.6, v1.12.8 and v1.13.0 pass
+`instantiate_components=False` (9652930d, Langflow PR 15660 of 8 Oct, merged for 1.12.6, whose
+description names `tools/list` and the A2A agent card). v1.13.1 adds only a test of the signed-in
+global and project listings (47d3d0e1, Langflow PR 16047, which says the runtime fix was already
+on the release branch). By the code, then, 1.12.6 and 1.13.0 are fixed; IBM names them, and its
+bulletin says some of its issues were first fixed in 1.12.6. The MCP server, whose listing calls
+`json_schema_from_flow`, is absent at v1.1.1 and present at 1.1.2.
+
+9652930d is the commit the 2026-12-04 section traced CVE-2026-128867's tool call to: one helper
+served the listing and the tool call's argument mapping, and fixing it fixed both. The record is
+not disposed as covered by `AAK-MCP-LANGFLOW-CVE-2026-128867-001` all the same: IBM records two
+requests with different weaknesses (CWE-284 here, CWE-94 there), and each record of the bulletin
+has its own rule, so this one does too, with the same range. Its limitation names the tool-call
+rule, which fires on every release this one does.
+
+### CVE-2026-122088 and CVE-2026-127067 (#1322, #1324): new pins 2026-12-06
+
+**`AAK-LANGFLOW-CVE-2026-122088-001` (HIGH, CWE-95): an expression evaluated from a string got
+past the assistant's code scan.** Read at the tags: the scan the assistant runs over the components
+it generates (`agentic/helpers/code_security.py`, absent at v1.8.4, present from v1.9.0) let a
+component call pandas' `DataFrame.eval`, `DataFrame.query` and `pandas.eval`, which evaluate an
+expression held in a string the scan cannot see, at v1.12.8 and v1.13.0, whose copies of the file
+are identical. 5202739f (Langflow PR 16055, "block assistant expression evaluation bypasses", 30
+Oct) refuses them in v1.13.1, and v1.12.9 and v1.12.10 ship the same file. IBM names no commit;
+the match is the record's wording. 1.13.1rc0 and rc1 were uploaded before that commit and read as
+1.13.1, so they are not reported. Not an MCP surface.
+
+**`AAK-LANGFLOW-CVE-2026-127067-001` (HIGH, CWE-639): flow files and user uploads shared one
+storage namespace.** Read at the tags: v1.13.0 stores a flow's attachments under `str(flow.id)`
+and a user's uploads under `str(current_user.id)`, and lets a caller choose a new flow's id, so a
+flow created with another user's id reached that user's uploads through the flow file routes and
+the MCP resource reads. 9567e202 (Langflow PR 15982, 25 Oct) stores them under `flow-` and `user-`
+prefixes in v1.13.1, refuses a new flow id equal to a user's and reads an old flow folder only
+where no user has its id. The 1.12.9 backport (Langflow PR 16119) lists it among its deferred
+changes and says the storage concern still applies, and v1.12.9 and v1.12.10 still name both
+folders by the bare id, so there IBM's range and the code agree. The per-user upload store
+(`api/v2/files.py`) is absent at 1.1.4 and present at 1.2.0; the releases below it are reported.
+IBM's record names no MCP surface, so the rule is not named for one.
+
+### CVE-2026-120069, CVE-2026-120601 and CVE-2026-127065 (#1320, #1321, #1323): new pins 2026-12-06, not traced to a commit
+
+**`AAK-LANGFLOW-CVE-2026-120069-001` (HIGH, CWE-693): code-as-data patterns got past an AST
+denylist.** Between the v1.13.0 and v1.13.1 tags the assistant's denylist changes in four
+commits: 2d058f46 (decorators and metaclasses), 4ecbc5e0 and 3680c551 (`inspect`, `linecache`,
+`fileinput` and their re-exports) and 5202739f (expression evaluators, and reflective callables
+kept in lists, dicts and helpers). The bulletin has three other records about AST checks,
+CVE-2026-115550 and CVE-2026-122088 among them, and which commit answers this record was not
+established, so the limitation says the range was not checked against the code. Not an MCP
+surface.
+
+**`AAK-LANGFLOW-CVE-2026-120601-001` (HIGH, CWE-78): improperly validated input let a signed-in
+user run commands with elevated privileges.** The bulletin has a second OS-command record, at
+normal user privileges and CVSS 6.3. Of the shipped code that changed between the tags, the only
+part that starts a process is the MCP stdio launcher: 0883e776 (Langflow PR 15946) re-checks an
+MCP stdio server's arguments for shell syntax once HTTP headers are inserted, when a shell wrapper
+or a Windows batch launcher will read them. Whether it answers this record, the other one or
+neither was not established. IBM's record names no MCP surface, so the rule carries no MCP Top 10
+id and is not named for one; its limitation says where the candidate change is.
+
+**`AAK-LANGFLOW-CVE-2026-127065-001` (HIGH, CWE-94): improper neutralization of special elements
+used in code.** The record names no component, and the fix was not traced to one of the 34
+commits between the tags. It is not taken as a duplicate of CVE-2026-115550, whose wording opens
+the same way but adds an in-process sandbox escape and scores 9.9 with a changed scope; nothing
+ties the two to one flaw.
+
+None of the six joins an existing rule: they are other flaws than the 2026-12-03 and 2026-12-04
+records, and `AAK-MCP-LANGFLOW-CVE-2026-12940-001` keeps its 1.13.0 floor, so 1.13.0 fires the six
+new rules and every release from 1.0.0 below 1.13.0 fires all thirteen Langflow rules. Each rule
+takes IBM's range, so 1.12.9 and 1.12.10, cut from the 1.12 branch with most of the 1.13.1 fixes
+backported (Langflow PR 16119, with 5202739f, 0883e776 and the four denylist commits, without
+9567e202), are reported; where the code says otherwise, the limitation says so. A 1.13.0
+pre-release reads as 1.13.0 and is reported; a 1.13.1 release candidate reads as 1.13.1 and is
+not. `latest` was 1.13.5 on 2026-12-06, so the rows need a stated version, as the 1.13.1 rows
+before them do. The records map to `langflow` through the package map, so after `aak update`
+`AAK-KNOWN-VULN-001` reports them up to 1.13.0 and stands down on the line each pin reports,
+measured. No record names `langflow-base` or `lfx`, and the `langflowai/langflow` image is not
+read, as before. The bulletin's seventeen other records are not ledgered yet; this section names
+none of them, since the watcher skips any id the ledger names.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-128876 | 8.8 | `langflow` (PyPI) | **New pin** `AAK-MCP-LANGFLOW-CVE-2026-128876-001` (HIGH): 1.0.0 up to 1.13.0, IBM's range; read at the tags, the listing is fixed from 1.12.6 and in 1.13.0 (9652930d, the tool-call fix of 2026-12-04), which the limitation states. A stated version required. | #1319 |
+| CVE-2026-120069 | 8.8 | `langflow` (PyPI) | **New pin** `AAK-LANGFLOW-CVE-2026-120069-001` (HIGH): 1.0.0 up to 1.13.0, IBM's range, not traced to one of the four AST-denylist commits; fixed in 1.13.1. A stated version required. Not an MCP surface. | #1320 |
+| CVE-2026-120601 | 8.8 | `langflow` (PyPI) | **New pin** `AAK-LANGFLOW-CVE-2026-120601-001` (HIGH): 1.0.0 up to 1.13.0, IBM's range, not traced to a commit; fixed in 1.13.1. A stated version required. | #1321 |
+| CVE-2026-122088 | 8.8 | `langflow` (PyPI) | **New pin** `AAK-LANGFLOW-CVE-2026-122088-001` (HIGH): 1.0.0 up to 1.13.0, IBM's range; fixed in 1.13.1 (5202739f, read at the tags, matched by wording) and backported to 1.12.9. A stated version required. Not an MCP surface. | #1322 |
+| CVE-2026-127065 | 8.8 | `langflow` (PyPI) | **New pin** `AAK-LANGFLOW-CVE-2026-127065-001` (HIGH): 1.0.0 up to 1.13.0, IBM's range, not traced to a commit; fixed in 1.13.1. A stated version required. | #1323 |
+| CVE-2026-127067 | 8.8 | `langflow` (PyPI) | **New pin** `AAK-LANGFLOW-CVE-2026-127067-001` (HIGH): 1.0.0 up to 1.13.0, IBM's range; fixed in 1.13.1 (9567e202, read at the tags) and not backported, so 1.12.9 and 1.12.10 are affected by the code too. A stated version required. | #1324 |
+
 ## 2026-12-04 (v0.6.38): #1310 to #1314, three Langflow records of IBM's bulletin, the CKAN MCP Server and PDF Reader MCP, 5 new rules
 
 The watcher filed these five on 4 Dec. Each is read here on 2026-12-04 against NVD's API record,
