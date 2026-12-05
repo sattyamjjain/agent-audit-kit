@@ -150,6 +150,8 @@ SCAN_ROOTS = (
     FIXTURES / "cves" / "cve-2026-26015-docsgpt" / "config-unsafe",
     FIXTURES / "cves" / "cve-2025-65720-gpt-researcher" / "config-unsafe",
     FIXTURES / "openapi_smells",
+    FIXTURES / "limitations" / "AAK-PQC-KEX-001" / "positive",
+    FIXTURES / "limitations" / "AAK-PQC-KEX-003" / "positive",
 )
 
 # The rules whose scanners built findings by hand until this guard existed.

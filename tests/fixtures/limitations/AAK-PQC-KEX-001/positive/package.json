@@ -1,0 +1,6 @@
+{
+  "name": "tls-client",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.20.0"
+  }
+}

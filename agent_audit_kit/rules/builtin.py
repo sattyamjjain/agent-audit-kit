@@ -3731,6 +3731,162 @@ _r(
     ),
 )
 
+_r(
+    "AAK-PQC-KEX-001",
+    "Code pins TLS key exchange to groups with no post-quantum hybrid",
+    "Code sets the key-exchange groups a TLS client or server offers to a string-literal list "
+    "that names no ML-KEM group, so it leaves out the hybrid X25519MLKEM768 (RFC 10024) that "
+    "the runtime offers by default: Go 1.24 and later, OpenSSL 3.5 and later (which Node.js and "
+    "Python link), and rustls with its aws-lc-rs provider. Such a connection agrees its keys by "
+    "elliptic-curve or finite-field Diffie-Hellman alone. NIST IR 8547 deprecates both after "
+    "2030 and disallows them after 2035, and names harvest-now-decrypt-later collection of "
+    "network traffic as the reason key establishment may have to move sooner. Read: Python "
+    "`set_ecdh_curve()`, which sets exactly one "
+    "curve and so can never name a hybrid, and Python 3.15's `set_groups()`; Node's `ecdhCurve` "
+    "option and `tls.DEFAULT_ECDH_CURVE`; Go's `CurvePreferences`; a rustls `kx_groups` list, "
+    "and rustls' ring provider (`ring::default_provider()`), which offers X25519, secp256r1 and "
+    "secp384r1 only. A list that keeps the library default (`auto`, `DEFAULT`) or names any "
+    "ML-KEM group is not reported. The finding says what the setting removes; what a connection "
+    "negotiates also depends on the peer, which no file shows.",
+    Severity.LOW,
+    Category.TRANSPORT_SECURITY,
+    "Delete the list so the runtime default applies where it offers X25519MLKEM768 (Go 1.24 and "
+    "later, OpenSSL 3.5 and later, rustls with aws-lc-rs), or name X25519MLKEM768 first and keep "
+    "P-384 as the classical fallback: `ecdhCurve: 'X25519MLKEM768:P-384'` in Node, "
+    "`set_groups('X25519MLKEM768:secp384r1')` on Python 3.15, a Go `CurvePreferences` that "
+    "includes `tls.X25519MLKEM768` and `tls.CurveP384` (or none at all). Where CNSA 2.0 applies, "
+    "name SecP384r1MLKEM1024 with P-384. Python's `set_ecdh_curve()` cannot name a hybrid, so "
+    "remove the call. In rustls, use the aws-lc-rs provider and list "
+    "`kx_group::X25519MLKEM768` first in any `kx_groups` you set.",
+    sarif_name="PqKexClassicalGroupsPinned",
+    owasp_agentic_references=["ASI07"],
+    aicm_references=["CEK-08"],
+    limitations=(
+        "Reads Python, TS/JS (.ts, .tsx, .mts, .cts, .js, .jsx, .mjs, .cjs; not .d.ts), Go and "
+        "Rust source only in a project that uses an MCP SDK: its root manifests declare one (the "
+        "gate AAK-MCP-STATELESS-001 uses), a go.mod in the project requires "
+        "github.com/modelcontextprotocol/go-sdk, github.com/mark3labs/mcp-go, "
+        "github.com/metoro-io/mcp-golang or github.com/ThinkInAIXYZ/go-mcp, or the root "
+        "Cargo.toml names `rmcp`. Test files and paths under a test directory are skipped, and a "
+        "file over the scanner's source cap is not read. Only a string literal is read: a list "
+        "held in a variable or constant, joined from parts or read from the environment at run "
+        "time is not. Python: `set_ecdh_curve()` with prime256v1, secp384r1, secp521r1, X25519, "
+        "X448 or an ffdhe group (a name it rejects at run time, such as `P-256`, changes nothing "
+        "and is not reported), and `set_groups()`; a list that starts from DEFAULT, even one that "
+        "removes the hybrid with `-`, is not reported. Node: an `ecdhCurve` member of an object "
+        "literal whose value is the whole literal, and an assignment to `DEFAULT_ECDH_CURVE`. Go: "
+        "a `CurvePreferences` field or assignment holding a `[]tls.CurveID{...}` literal of named "
+        "curves or `CurveID(n)` code points. Rust: a `kx_groups` field or assignment holding "
+        "`vec![...]`, `&[...]` or `[...]` of paths, and `ring::default_provider()` in a file that "
+        "imports rustls' `ring` module (by its path `rustls::crypto::ring`, in a "
+        "`use rustls::crypto::{...}` list, of which the first 256 characters are read, or through "
+        "`use rustls::crypto;`); a ring provider chosen through "
+        "Cargo features alone is not read, and Rust is read with Go's lexical rules, so a "
+        "lifetime (`'a`) is taken for a character literal up to the next quote on its line. A "
+        "group the shared vocabulary does not know (brainpoolP256r1, curveSM2) stands the list "
+        "down, and so does any ML-KEM group, whether or not the library in use offers it."
+    ),
+)
+
+_r(
+    "AAK-PQC-KEX-002",
+    "GODEBUG or go.mod turns off the post-quantum key exchange Go offers by default",
+    "A setting turns off the hybrid key exchange Go's crypto/tls offers when "
+    "`Config.CurvePreferences` is empty. `tlsmlkem=0` restores Go's pre-1.24 default list "
+    "(X25519, P-256, P-384, P-521), with no hybrid group; `tlssecpmlkem=0` removes "
+    "SecP256r1MLKEM768 and SecP384r1MLKEM1024 from Go 1.26's list (X25519MLKEM768 stays). Read "
+    "where a Go program is started: `GODEBUG` in the final stage of a Dockerfile or "
+    "Containerfile (`ENV`, with `ARG` defaults filled in), a compose service's `environment`, "
+    "an MCP server's `env` and a GitHub workflow's `env`. Read where a Go binary is built: a "
+    "main module's go.mod `godebug` line, a `//go:debug` directive in a main package, "
+    "`default=go1.N` below 1.24, and a main module's `go` line below 1.24. The go command "
+    "embeds a binary's GODEBUG defaults from the main module's go line (Go's own settings table "
+    "lists tlsmlkem as changed in 1.24 with old value 0), then applies go.mod `godebug` lines "
+    "and the main package's `//go:debug` directives over them; `go version -m` shows the "
+    "result as DefaultGODEBUG. A module built with go 1.23 in its go.mod therefore offers no "
+    "hybrid even on a current toolchain. `tlsmlkem=1`, `default=go1.24` or later, and a go line "
+    "of 1.24 or later are not reported. The finding says what the setting removes; what a "
+    "connection negotiates also depends on the peer, which no file shows.",
+    Severity.LOW,
+    Category.TRANSPORT_SECURITY,
+    "Remove `tlsmlkem=0` and `tlssecpmlkem=0` from `GODEBUG`, the go.mod `godebug` block and "
+    "any `//go:debug` directive, and raise the main module's `go` line to 1.24 or later (1.26 "
+    "or later also turns on SecP256r1MLKEM768 and SecP384r1MLKEM1024). If one peer cannot "
+    "complete a hybrid handshake, list the groups for that connection alone in its "
+    "`tls.Config`, with `tls.X25519MLKEM768` and `tls.CurveP384` in the list, instead of "
+    "turning the hybrid off for the whole process.",
+    sarif_name="PqKexGodebugDisabled",
+    owasp_agentic_references=["ASI07"],
+    aicm_references=["CEK-08"],
+    limitations=(
+        "The environment readers read, up to the scanner's config cap, every Dockerfile and "
+        "Containerfile, every compose file "
+        "named `compose*.yml` or `docker-compose*.yml` (YAML extension either way), every YAML "
+        "file under `.github/workflows/` and every `*mcp*.json` file or MCP config the project's "
+        "agent platforms name, ungated. A Dockerfile `ENV` is read in the final stage and the "
+        "stages it is built `FROM`; a builder stage's `ENV`, an `ARG` on its own (a build-time "
+        "variable), `RUN GODEBUG=... cmd`, a value set in `CMD` or `ENTRYPOINT`, and a build that "
+        "picks an earlier stage with `--target` are not read, and a value naming a variable with "
+        "no default, using a `${X:-default}` modifier or filling in to more than 1,024 "
+        "characters is not judged. A compose value holding `${...}`, an `env_file`, a "
+        "workflow value holding an expression, a Kubernetes manifest's `env`, a shell script and "
+        "a GODEBUG set at run time by an orchestrator are not read. The build arms read go.mod "
+        "and Go source only behind the MCP project gate AAK-PQC-KEX-001 states, skip test files "
+        "and `//go:build ignore` files, and judge a module only where a non-test file declares "
+        "`package main`: a library's go line and `godebug` lines set nothing for the programs "
+        "that import it. A main package with a go.work in its directory or any directory above "
+        "it is not judged, since in workspace mode go.work's go and godebug lines decide and "
+        "go.work is not read. A go line "
+        "of 1.24 or 1.25, which leaves X25519MLKEM768 on but SecP256r1MLKEM768 and "
+        "SecP384r1MLKEM1024 off, is not reported, and neither is a pre-release go line "
+        "(`go 1.23rc1`), from which the go command sets no defaults. A GODEBUG set at run time "
+        "overrides the embedded default; the two are not compared."
+    ),
+)
+
+_r(
+    "AAK-PQC-KEX-003",
+    "TLS capped at version 1.2, which rules out every hybrid key exchange",
+    "A setting caps TLS at version 1.2 or below. Every hybrid key-exchange group "
+    "(X25519MLKEM768, SecP256r1MLKEM768, SecP384r1MLKEM1024; RFC 10024) is defined for TLS 1.3 "
+    "only, so a connection under the cap can offer none, whatever the runtime's default "
+    "groups. TLS 1.2 is not broken; the cap removes the hybrid. Read: Python "
+    "`maximum_version = ssl.TLSVersion.TLSv1_2` (or lower), `maximum_version=` and "
+    "urllib3's `ssl_maximum_version=` with such a value, `ssl.PROTOCOL_TLSv1_2` (or lower) "
+    "passed to a call, and `OP_NO_TLSv1_3` ORed into a context's `options`; Node "
+    "`maxVersion: 'TLSv1.2'` (or lower), `secureProtocol: 'TLSv1_2_method'` (or lower), "
+    "`tls.DEFAULT_MAX_VERSION = 'TLSv1.2'`, and `--tls-max-v1.2` in `NODE_OPTIONS` (Dockerfile "
+    "`ENV`, compose `environment`, MCP server `env`, workflow `env`) or among the options of an "
+    "MCP server's `node` launch, unless `--tls-max-v1.3` is also given, since Node takes the "
+    "highest; Go `MaxVersion: tls.VersionTLS12` (or lower).",
+    Severity.LOW,
+    Category.TRANSPORT_SECURITY,
+    "Remove the cap so TLS 1.3 can be negotiated: delete `maximum_version`, `maxVersion` or "
+    "`MaxVersion` (or set it to TLS 1.3), replace a version-specific protocol such as "
+    "`PROTOCOL_TLSv1_2` or `TLSv1_2_method` with `PROTOCOL_TLS_CLIENT` / `PROTOCOL_TLS_SERVER` "
+    "or `minVersion`, stop ORing `OP_NO_TLSv1_3` into `options`, and drop `--tls-max-v1.2`. "
+    "TLS 1.3 with the runtime default then offers X25519MLKEM768. If one peer supports only TLS "
+    "1.2, cap that connection alone.",
+    sarif_name="PqKexTls12Cap",
+    owasp_agentic_references=["ASI07"],
+    aicm_references=["CEK-08"],
+    limitations=(
+        "Source (Python, TS/JS, Go) is read behind the MCP project gate AAK-PQC-KEX-001 states, "
+        "with the same file types, test-file skip, source cap and literal-only reading: a cap "
+        "held in a variable or read from configuration at run time is not read. Python: the "
+        "`ssl` names above, read from the syntax tree wherever they appear, whatever object they "
+        "are set on; pyOpenSSL's `TLSv1_2_METHOD` and `set_options` are not read. Node: an "
+        "object-literal member whose value is the whole literal and an assignment to "
+        "`DEFAULT_MAX_VERSION`; `secureOptions` holding `SSL_OP_NO_TLSv1_3` is not read. The "
+        "Node flag is read in `NODE_OPTIONS` where AAK-PQC-KEX-002 reads `GODEBUG` (ungated, with "
+        "the same limits) and among the options before the script of an MCP server whose "
+        "command is `node`, as a bare word (`--tls-max-v1.2` or `--tls_max_v1.2`; a form with "
+        "`=` is not read); a `node` flag in a Dockerfile `CMD`, a package.json script or a "
+        "shell script is not read. A version cap enforced in front of the program, by a reverse "
+        "proxy or load balancer, is not read."
+    ),
+)
+
 # ---------------------------------------------------------------------------
 # A2A Protocol (7 rules)
 # ---------------------------------------------------------------------------

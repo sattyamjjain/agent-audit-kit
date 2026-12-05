@@ -82,6 +82,7 @@ from agent_audit_kit.scanners import (
     tool_poisoning,
     transport_security,
     trust_boundary,
+    pq_kex,
 )
 from agent_audit_kit import pq_probe
 from agent_audit_kit.output import cbom
@@ -1236,6 +1237,43 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
         f"Host h{i}\n  KexAlgorithms -q{i}*\n" for i in range(k))}, 2_500, False),
     "pq-ssh-plain-list": (pq_server_config.scan, lambda k: {"sshd_config": "KexAlgorithms " + "a," * k + "\n"},
                           40_000, False),
+    # AAK-PQC-KEX-001/-002/-003, before they were released: the Dockerfile reader walks the final
+    # stage's FROM chain once with one ENV map (a copy per stage was the square of the chain),
+    # an MCP server's env key is placed by bisecting offsets found once (a search from each
+    # server read on to the end of the file when the key was written escaped), each object key's
+    # blank run is read back once, and every other reader is a single pass. All quiet.
+    "pq-kex-dockerfile-stages": (pq_kex.scan, lambda k: {"Dockerfile": "FROM scratch AS s0\n" + "".join(
+        f"FROM s{i - 1} AS s{i}\nENV V{i}=x\n" for i in range(1, k)) + "ENV GODEBUG=tlsmlkem=1\n"}, 1_000, False),
+    "pq-kex-dockerfile-env-refs": (pq_kex.scan, lambda k: {"Dockerfile": "FROM scratch\nARG V0=tlsmlkem=1\n" + "".join(
+        f"ENV V{i}=$V{i - 1}\n" for i in range(1, k)) + f"ENV GODEBUG=$V{k - 1}\n"}, 1_000, False),
+    "pq-kex-compose-services": (pq_kex.scan, lambda k: {"compose.yaml": "services:\n" + "".join(
+        f"  s{i}:\n    environment:\n      GODEBUG: tlsmlkem=1\n" for i in range(k))}, 500, False),
+    "pq-kex-workflow-env": (pq_kex.scan, lambda k: {".github/workflows/ci.yml": "on: push\njobs:\n  t:\n    steps:\n"
+        + "      - run: go test\n        env:\n          GODEBUG: tlsmlkem=1\n" * k}, 500, False),
+    "pq-kex-mcp-servers": (pq_kex.scan, lambda k: {".mcp.json": json.dumps({"mcpServers": {f"s{i}": {
+        "command": "node", "args": ["--tls-max-v1.2"], "env": {"GODEBUG": "tlsmlkem=1", "NODE_OPTIONS": "--tls-max-v1.3"}}
+        for i in range(k)}})}, 700, False),
+    "pq-kex-mcp-escaped-keys": (pq_kex.scan, lambda k: {".mcp.json": "{\"mcpServers\": {" + ", ".join(
+        f'"s{i}": {{"env": {{"GO\\u0044EBUG": "tlsmlkem=1"}}}}' for i in range(k)) + "}}"}, 1_000, False),
+    "pq-kex-python-calls": (pq_kex.scan, lambda k: {"requirements.txt": "mcp>=1.2\n", "s.py": "import ssl\n"
+        "ctx = ssl.create_default_context()\n" + "".join(
+        f"ctx.set_ecdh_curve(n{i})\nctx.set_groups('X25519MLKEM768:X25519')\n" for i in range(k))}, 500, False),
+    "pq-kex-js-options": (pq_kex.scan, lambda k: {"package.json": '{"dependencies": {"@modelcontextprotocol/sdk": "1"}}',
+        "c.ts": "tls.connect({ ecdhCurve: 'X25519MLKEM768:P-256', maxVersion: 'TLSv1.3' });\n" * k}, 600, False),
+    "pq-kex-js-blank-runs": (pq_kex.scan, lambda k: {"package.json": '{"dependencies": {"@modelcontextprotocol/sdk": "1"}}',
+        "c.ts": "const o = [" + ("{" + " " * 30 + "ecdhCurve: 'auto'" + " " * 30 + "},\n") * k + "];\n"}, 600, False),
+    "pq-kex-go-curves": (pq_kex.scan, lambda k: {"go.mod": "module m\n\ngo 1.26\n\nrequire github.com/mark3labs/mcp-go v0.30.0\n",
+        "main.go": "package main\n\nimport \"crypto/tls\"\n\n" + "".join(
+        f"var c{i} = tls.Config{{CurvePreferences: []tls.CurveID{{tls.X25519MLKEM768, tls.X25519}}}}\n" for i in range(k))
+        + "func main() {}\n"}, 500, False),
+    "pq-kex-go-header": (pq_kex.scan, lambda k: {"go.mod": "module m\n\ngo 1.26\n\nrequire github.com/mark3labs/mcp-go v0.30.0\n",
+        "main.go": "//go:debug panicnil=1\n" * k + "package main\n\nfunc main() {}\n"}, 1_000, False),
+    "pq-kex-go-mod-godebug": (pq_kex.scan, lambda k: {"go.mod": "module m\n\ngo 1.26\n\nrequire github.com/mark3labs/mcp-go "
+        "v0.30.0\n\ngodebug (\n" + "\tpanicnil=1\n" * k + ")\n", "main.go": "package main\n\nfunc main() {}\n"}, 1_000, False),
+    "pq-kex-rust-kx": (pq_kex.scan, lambda k: {"Cargo.toml": "[dependencies]\nrmcp = \"0.8\"\n",
+        "src/t.rs": "use rustls::crypto::aws_lc_rs::kx_group;\n" + "".join(
+        f"fn p{i}() -> P {{ P {{ kx_groups: vec![kx_group::X25519MLKEM768, kx_group::X25519], ..d() }} }}\n"
+        for i in range(k))}, 400, False),
 }
 
 
