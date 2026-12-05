@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.39] - 2026-12-05
+
 ### Added
 
 - New rule AAK-PQC-KEX-001 (LOW): code that pins TLS key exchange to a string-literal group list with no ML-KEM group, which leaves out the hybrid X25519MLKEM768 (RFC 10024) that Go 1.24 and later, OpenSSL 3.5 and later and rustls with aws-lc-rs offer by default. It reads Python `set_ecdh_curve()` (one curve, so never a hybrid) and 3.15's `set_groups()`, Node's `ecdhCurve` and `tls.DEFAULT_ECDH_CURVE`, Go's `CurvePreferences` literal (a tuple assignment is paired by position), a rustls `kx_groups` list and rustls' ring provider, which offers X25519, secp256r1 and secp384r1 only from 0.22 through 0.23.48. `auto`, `DEFAULT` and any list naming an ML-KEM group stand down. Source is read in a project that uses an MCP SDK (root manifests, a go.mod requiring a Go MCP SDK, or `rmcp` in the root Cargo.toml); test files are skipped, and so is Rust test code (`#[test]` and `#[tokio::test]` functions, `#[cfg(test)]` items, `tests.rs` and `test.rs` module files).

@@ -87,7 +87,7 @@ agent-compliance:
 agent-security-scan:
   stage: test
   image:
-    name: ghcr.io/sattyamjjain/agent-audit-kit:0.6.38
+    name: ghcr.io/sattyamjjain/agent-audit-kit:0.6.39
     entrypoint: [""]
   script:
     - agent-audit-kit scan . --fail-on high
