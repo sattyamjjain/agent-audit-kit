@@ -13899,6 +13899,137 @@
       "title": "A policy verdict blocks on one deny word and acts on anything else"
     },
     {
+      "category": "transport-security",
+      "cve_references": [],
+      "eu_ai_act": [],
+      "nsa_mcp_csi": [],
+      "owasp_agentic": [],
+      "owasp_mcp": [],
+      "rule_id": "AAK-PQC-CERT-001",
+      "severity": "info",
+      "title": "Committed CA certificate uses an ECDSA key on P-256 or a smaller curve"
+    },
+    {
+      "category": "a2a-protocol",
+      "cve_references": [],
+      "eu_ai_act": [],
+      "nsa_mcp_csi": [
+        "Sign and verify MCP messages (p.12)"
+      ],
+      "owasp_agentic": [
+        "ASI07 Insecure Inter-Agent Communication"
+      ],
+      "owasp_mcp": [],
+      "rule_id": "AAK-PQC-JOSE-001",
+      "severity": "info",
+      "title": "A2A Agent Card allows or signs with only quantum-vulnerable JOSE algorithms"
+    },
+    {
+      "category": "transport-security",
+      "cve_references": [],
+      "eu_ai_act": [],
+      "nsa_mcp_csi": [
+        "Sign and verify MCP messages (p.12)"
+      ],
+      "owasp_agentic": [
+        "ASI07 Insecure Inter-Agent Communication"
+      ],
+      "owasp_mcp": [],
+      "rule_id": "AAK-PQC-KEX-001",
+      "severity": "low",
+      "title": "Code pins TLS key exchange to groups with no post-quantum hybrid"
+    },
+    {
+      "category": "transport-security",
+      "cve_references": [],
+      "eu_ai_act": [],
+      "nsa_mcp_csi": [
+        "Sign and verify MCP messages (p.12)"
+      ],
+      "owasp_agentic": [
+        "ASI07 Insecure Inter-Agent Communication"
+      ],
+      "owasp_mcp": [],
+      "rule_id": "AAK-PQC-KEX-002",
+      "severity": "low",
+      "title": "GODEBUG or go.mod turns off the post-quantum key exchange Go offers by default"
+    },
+    {
+      "category": "transport-security",
+      "cve_references": [],
+      "eu_ai_act": [],
+      "nsa_mcp_csi": [
+        "Sign and verify MCP messages (p.12)"
+      ],
+      "owasp_agentic": [
+        "ASI07 Insecure Inter-Agent Communication"
+      ],
+      "owasp_mcp": [],
+      "rule_id": "AAK-PQC-KEX-003",
+      "severity": "low",
+      "title": "TLS capped at version 1.2, which rules out every hybrid key exchange"
+    },
+    {
+      "category": "transport-security",
+      "cve_references": [],
+      "eu_ai_act": [],
+      "nsa_mcp_csi": [
+        "Sign and verify MCP messages (p.12)"
+      ],
+      "owasp_agentic": [
+        "ASI07 Insecure Inter-Agent Communication"
+      ],
+      "owasp_mcp": [],
+      "rule_id": "AAK-PQC-KEX-004",
+      "severity": "low",
+      "title": "Server or proxy TLS config leaves no post-quantum hybrid group or no TLS 1.3"
+    },
+    {
+      "category": "transport-security",
+      "cve_references": [],
+      "eu_ai_act": [],
+      "nsa_mcp_csi": [
+        "Sign and verify MCP messages (p.12)"
+      ],
+      "owasp_agentic": [
+        "ASI07 Insecure Inter-Agent Communication"
+      ],
+      "owasp_mcp": [],
+      "rule_id": "AAK-PQC-KEX-005",
+      "severity": "low",
+      "title": "SSH config leaves no post-quantum key exchange"
+    },
+    {
+      "category": "transport-security",
+      "cve_references": [],
+      "eu_ai_act": [],
+      "nsa_mcp_csi": [
+        "Sign and verify MCP messages (p.12)"
+      ],
+      "owasp_agentic": [
+        "ASI07 Insecure Inter-Agent Communication"
+      ],
+      "owasp_mcp": [],
+      "rule_id": "AAK-PQC-PROBE-001",
+      "severity": "info",
+      "title": "Remote MCP or A2A endpoint chose a classical key exchange when offered X25519MLKEM768"
+    },
+    {
+      "category": "supply-chain",
+      "cve_references": [],
+      "eu_ai_act": [],
+      "nsa_mcp_csi": [
+        "Sign and verify MCP messages (p.12)"
+      ],
+      "owasp_agentic": [
+        "ASI07 Insecure Inter-Agent Communication"
+      ],
+      "owasp_mcp": [],
+      "rule_id": "AAK-PQC-RUNTIME-001",
+      "severity": "info",
+      "title": "Declared runtime is older than the first release that prefers post-quantum key exchange by default"
+    },
+    {
       "category": "supply-chain",
       "cve_references": [
         "CVE-2026-61438"
@@ -16245,7 +16376,7 @@
   "schema_version": "1",
   "summary": {
     "by_category": {
-      "a2a-protocol": 13,
+      "a2a-protocol": 14,
       "agent-config": 22,
       "agentic-skill": 5,
       "composition": 3,
@@ -16254,10 +16385,10 @@
       "mcp-config": 72,
       "mcp-server-card": 4,
       "secret-exposure": 22,
-      "supply-chain": 344,
+      "supply-chain": 345,
       "taint-analysis": 18,
       "tool-poisoning": 34,
-      "transport-security": 20,
+      "transport-security": 27,
       "trust-boundary": 31
     },
     "by_eu_ai_act": {
@@ -16274,7 +16405,7 @@
       "Filter and monitor output pipelines and chained execution (p.12)": 164,
       "Instrument for logging and detection (p.13)": 28,
       "Scan local network for open or vulnerable MCP servers (p.14)": 453,
-      "Sign and verify MCP messages (p.12)": 466,
+      "Sign and verify MCP messages (p.12)": 474,
       "Track and patch MCP related vulnerabilities (p.13)": 381,
       "Validate parameters (p.11)": 318
     },
@@ -16285,7 +16416,7 @@
       "ASI04": 374,
       "ASI05": 144,
       "ASI06": 8,
-      "ASI07": 28,
+      "ASI07": 36,
       "ASI08": 16,
       "ASI09": 19,
       "ASI10": 5
@@ -16305,12 +16436,12 @@
     "by_severity": {
       "critical": 120,
       "high": 279,
-      "info": 5,
-      "low": 27,
+      "info": 9,
+      "low": 32,
       "medium": 194
     },
     "total_cves_covered": 642,
-    "total_rules": 625
+    "total_rules": 634
   },
   "tool": "agent-audit-kit"
 }
