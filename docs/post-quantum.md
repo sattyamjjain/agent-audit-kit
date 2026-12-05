@@ -26,21 +26,21 @@ do not run a runtime too old to have it, and know where your signatures come fro
 
 | Rule | Severity | What it reads |
 |---|---|---|
-| [AAK-PQC-KEX-001](rules/AAK-PQC-KEX-001.md) | LOW | Code that pins TLS key exchange to groups with no ML-KEM hybrid: Python `set_ecdh_curve` and `set_groups`, Node `ecdhCurve` and `tls.DEFAULT_ECDH_CURVE`, Go `CurvePreferences`, rustls `kx_groups` and the ring provider |
-| [AAK-PQC-KEX-002](rules/AAK-PQC-KEX-002.md) | LOW | `GODEBUG=tlsmlkem=0` in a Dockerfile, compose file, MCP server `env` or workflow, and a Go main module whose go.mod `go` line is below 1.24 (Go then builds it with `tlsmlkem=0`) |
-| [AAK-PQC-KEX-003](rules/AAK-PQC-KEX-003.md) | LOW | TLS capped at version 1.2 in Python, Node (`maxVersion`, `--tls-max-v1.2`) or Go; every hybrid group is TLS 1.3 only |
-| [AAK-PQC-KEX-004](rules/AAK-PQC-KEX-004.md) | LOW | nginx, OpenSSL config, HAProxy, Caddy, Envoy, Istio and Traefik settings that leave no hybrid group or no TLS 1.3 |
-| [AAK-PQC-KEX-005](rules/AAK-PQC-KEX-005.md) | LOW | OpenSSH `KexAlgorithms` that leave no post-quantum method, read with OpenSSH's `+`, `-` and `^` rules |
-| [AAK-PQC-RUNTIME-001](rules/AAK-PQC-RUNTIME-001.md) | INFO | A declared runtime older than the first release that prefers the hybrid by default (Node, Go images, Python images on OpenSSL 3.0 bases, Java, rustls, paramiko) |
-| [AAK-PQC-JOSE-001](rules/AAK-PQC-JOSE-001.md) | INFO | An A2A Agent Card whose every public-key JOSE algorithm is quantum-vulnerable, with the curve named (ES256 is ECDSA on P-256) |
-| [AAK-PQC-CERT-001](rules/AAK-PQC-CERT-001.md) | INFO | A committed CA certificate whose key is ECDSA on P-256 or a smaller curve |
-| [AAK-PQC-PROBE-001](rules/AAK-PQC-PROBE-001.md) | INFO | With `--probe-tls` only: a remote MCP or A2A endpoint that chose a classical group when offered X25519MLKEM768 |
+| `AAK-PQC-KEX-001` | LOW | Code that pins TLS key exchange to groups with no ML-KEM hybrid: Python `set_ecdh_curve` and `set_groups`, Node `ecdhCurve` and `tls.DEFAULT_ECDH_CURVE`, Go `CurvePreferences`, rustls `kx_groups` and the ring provider |
+| `AAK-PQC-KEX-002` | LOW | `GODEBUG=tlsmlkem=0` in a Dockerfile, compose file, MCP server `env` or workflow, and a Go main module whose go.mod `go` line is below 1.24 (Go then builds it with `tlsmlkem=0`) |
+| `AAK-PQC-KEX-003` | LOW | TLS capped at version 1.2 in Python, Node (`maxVersion`, `--tls-max-v1.2`) or Go; every hybrid group is TLS 1.3 only |
+| `AAK-PQC-KEX-004` | LOW | nginx, OpenSSL config, HAProxy, Caddy, Envoy, Istio and Traefik settings that leave no hybrid group or no TLS 1.3 |
+| `AAK-PQC-KEX-005` | LOW | OpenSSH `KexAlgorithms` that leave no post-quantum method, read with OpenSSH's `+`, `-` and `^` rules |
+| `AAK-PQC-RUNTIME-001` | INFO | A declared runtime older than the first release that prefers the hybrid by default (Node, Go images, Python images on OpenSSL 3.0 bases, Java, rustls, paramiko) |
+| `AAK-PQC-JOSE-001` | INFO | An A2A Agent Card whose every public-key JOSE algorithm is quantum-vulnerable, with the curve named (ES256 is ECDSA on P-256) |
+| `AAK-PQC-CERT-001` | INFO | A committed CA certificate whose key is ECDSA on P-256 or a smaller curve |
+| `AAK-PQC-PROBE-001` | INFO | With `--probe-tls` only: a remote MCP or A2A endpoint that chose a classical group when offered X25519MLKEM768 |
 
 LOW findings show in a default scan and cost two score points, but fail no build unless you set `--fail-on low`.
 INFO findings stay hidden until you pass `--severity info`; they record evidence AAK cannot judge from the file
 alone, or that the project does not control.
 
-Each rule's page lists its limitations, with a fixture for each one.
+Each rule's page under [Per-rule pages](rules/index.md) lists its limitations, with a fixture for each one.
 
 ### Why P-256 shows up
 
