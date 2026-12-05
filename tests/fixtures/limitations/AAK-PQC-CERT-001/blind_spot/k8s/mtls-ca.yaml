@@ -1,0 +1,20 @@
+# The same P-256 CA certificate as positive/certs/ca.crt, pasted into a
+# Kubernetes Secret: AAK-PQC-CERT-001 reads certificate files only.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: mtls-ca
+type: Opaque
+stringData:
+  ca.crt: |
+    -----BEGIN CERTIFICATE-----
+    MIIBgDCCASegAwIBAgICWhcwCgYIKoZIzj0EAwIwNzEUMBIGA1UECgwLQUFLIGZp
+    eHR1cmUxHzAdBgNVBAMMFkFBSyBmaXh0dXJlIFAtMjU2IHJvb3QwHhcNMjYxMjAx
+    MDAwMDAwWhcNMzYxMjAxMDAwMDAwWjA3MRQwEgYDVQQKDAtBQUsgZml4dHVyZTEf
+    MB0GA1UEAwwWQUFLIGZpeHR1cmUgUC0yNTYgcm9vdDBZMBMGByqGSM49AgEGCCqG
+    SM49AwEHA0IABMJGV9r6rYPO0304eiRte6kdJzmcMp+tJc0Fa66cQUOYJGC8FMgz
+    RUM08RV8kl0JbQ0ROGtp4MAH7MPwE8qVWSqjIzAhMA8GA1UdEwEB/wQFMAMBAf8w
+    DgYDVR0PAQH/BAQDAgEGMAoGCCqGSM49BAMCA0cAMEQCIH2NVgtQ5ygWWbkfw+cP
+    8VxSWhLO5CGD68E5VgZhY2CKAiBIXLEqbz/xRWZe1rVV7Mni5RyyfnoLQ/FsGrOH
+    0avrAw==
+    -----END CERTIFICATE-----

@@ -30,6 +30,7 @@ _OPTIONAL_SCANNERS: list[tuple[str, str, list[str]]] = [
     ("taint_analysis", "Taint analysis", []),
     ("transport_security", "Transport security", []),
     ("a2a_protocol", "A2A protocol", []),
+    ("pq_certs", "Committed CA certificates on P-256 or smaller curves, and the certificate inventory", []),
     ("legal_compliance", "Legal compliance", []),
     ("typescript_pattern_scan", "TypeScript pattern scan", []),
     ("rust_pattern_scan", "Rust pattern scan", []),

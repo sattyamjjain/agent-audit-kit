@@ -1,0 +1,25 @@
+{
+  "id": "fixture-agent",
+  "name": "Fixture Agent",
+  "description": "AAK-PQC-JOSE-001 limitation fixture",
+  "url": "https://agent.example.com/a2a",
+  "version": "1.0.0",
+  "authentication": {
+    "type": "apiKey"
+  },
+  "skills": [
+    {
+      "id": "lookup",
+      "name": "lookup",
+      "inputSchema": {
+        "type": "object"
+      }
+    }
+  ],
+  "signatures": [
+    {
+      "protected": "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpPU0UiLCJraWQiOiJlczI1Ni0xIiwiamt1IjoiaHR0cHM6Ly9hZ2VudC5leGFtcGxlLmNvbS8ud2VsbC1rbm93bi9qd2tzLmpzb24ifQ",
+      "signature": "c2lnbmF0dXJlLXBsYWNlaG9sZGVy"
+    }
+  ]
+}

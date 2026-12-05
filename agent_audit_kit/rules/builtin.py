@@ -2271,6 +2271,61 @@ _r(
 )
 
 _r(
+    "AAK-PQC-CERT-001",
+    "Committed CA certificate uses an ECDSA key on P-256 or a smaller curve",
+    "A certificate committed to the project is a CA certificate (its basicConstraints "
+    "extension sets `cA` TRUE) whose subject public key is ECDSA (`id-ecPublicKey`) on "
+    "P-256 (prime256v1), secp256k1, P-224 or P-192: a private CA the project runs, or an "
+    "intermediate in a chain it ships. Chrome stops trusting P-256 CA keys in the chains it "
+    "trusts by default on 15 March 2027 (Chrome Security blog, 3 December 2026). That post "
+    "does not address a private CA a project runs itself, for mTLS or a test chain; CERT-In "
+    "advisory CIAD-2026-0063 tells operators to move website and server keys off ECDSA "
+    "P-256. No break of P-256 has been published, and a quantum computer would break every "
+    "elliptic-curve key, P-384 included. The reader is stdlib only: it takes the key "
+    "algorithm, curve, RSA modulus size, `cA` flag and names from the DER, and records every "
+    "certificate it reads in the cryptographic inventory, whatever its key. Two kinds of "
+    "certificate with `cA` TRUE are inventoried but not reported, as the project operates "
+    "neither CA: a self-issued certificate whose every name is a loopback name, which "
+    "`openssl req -x509` makes under OpenSSL's stock openssl.cnf (its `v3_ca` section sets "
+    "`cA` TRUE), and a self-issued root in a file of 11 or more certificates, a trust store "
+    "such as a vendored certifi `cacert.pem`. In 158 `.crt` and `.pem` files GitHub code "
+    "search found under paths with `mcp` as a word (5 December 2026), 4 P-256 certificates with "
+    "`cA` TRUE were self-signed `localhost` test certificates and 16 P-256 roots sat in 5 "
+    "vendored certifi bundles; the rule reported 2: an MCP TLS example's own CA and a P-256 "
+    "intermediate in a committed full chain.",
+    Severity.INFO,
+    Category.TRANSPORT_SECURITY,
+    "Reissue the CA with an ECDSA P-384 key or an RSA key of at least 3072 bits, and "
+    "reissue the certificates it signed; for a chain that must stay trusted in Chrome, ask "
+    "the CA or hosting provider for one from a hierarchy without a P-256 CA key before 15 "
+    "March 2027. An ML-DSA CA key (RFC 9881) is the post-quantum choice where every client "
+    "that verifies the chain supports it. P-384 and RSA are interim classical choices; a "
+    "quantum computer would break them too.",
+    sarif_name="CaCertificateP256OrSmaller",
+    aicm_references=["CEK-08"],
+    limitations=(
+        "Reads PEM `CERTIFICATE` blocks (and `X509 CERTIFICATE` and `TRUSTED CERTIFICATE`) "
+        "in files named `.pem`, `.crt` or `.cer`, and a whole file as one DER certificate "
+        "when it is named `.der`, `.crt` or `.cer` and holds no PEM text. A certificate "
+        "pasted into any other file (a Kubernetes Secret's `ca.crt` value, a YAML or JSON "
+        "config, source code), one held in a keystore (`.p12`, `.jks`) and a file over "
+        "1,000,000 bytes are not read. Only a certificate whose basicConstraints extension "
+        "sets `cA` TRUE is reported: a version 1 certificate, which has no extensions, is not, "
+        "although some verifiers treat a self-signed one as a CA, and neither is a leaf "
+        "certificate on P-256. A self-issued CA certificate named only `localhost`, a "
+        "`.localhost` name, 127.0.0.0/8 or ::1 is not reported, although it could sign "
+        "certificates for other names; neither is a self-issued root in a file of 11 or more "
+        "certificates, whoever's store it is. A key on another 256-bit curve "
+        "(brainpoolP256r1) or on a curve written out as explicit parameters is recorded in the "
+        "inventory but not reported. Nothing here tells whether a chain is publicly trusted. A "
+        "file that also holds a private key is not reported, since AAK-SECRET-005 reports it "
+        "at HIGH. A block that is not base64, or a certificate that is not DER (an indefinite "
+        "length, a length running past its end), is skipped, although a BER-tolerant decoder "
+        "such as OpenSSL's may accept some of them."
+    ),
+)
+
+_r(
     "AAK-SECRET-006",
     ".env file not in .gitignore",
     "A .env file exists in the project root and the root .gitignore does not ignore it. "
@@ -5915,6 +5970,52 @@ _r(
         "card that has a `tokens`, `delegation` or `trust` block, and only checks "
         "that the key exists: a card with none of those blocks, or with "
         "`\"schema_version\": \"\"`, is not reported."
+    ),
+)
+
+_r(
+    "AAK-PQC-JOSE-001",
+    "A2A Agent Card allows or signs with only quantum-vulnerable JOSE algorithms",
+    "Every public-key JOSE algorithm an A2A Agent Card names is one a cryptographically "
+    "relevant quantum computer would break. The rule reads the `alg` of each top-level "
+    "`signatures[]` entry, from its base64url `protected` header (A2A section 8.4.2) or, "
+    "when that names none, its unprotected `header`, and the entries of every `algorithms` "
+    "list in the card, `none` aside (AAK-A2A-006 reports that). RS256 to RS512, PS256 to "
+    "PS512, ES256, ES384, ES512, ES256K, EdDSA, Ed25519, Ed448, RSA-OAEP and ECDH-ES count as "
+    "quantum-vulnerable; ML-DSA-44, ML-DSA-65 and ML-DSA-87 (RFC 9964) do not; an HMAC `alg` "
+    "(HS256) is symmetric and counts as neither. The evidence names each algorithm's curve "
+    "where the `alg` fixes one: ES256 is ECDSA on P-256, ES256K ECDSA on secp256k1. A card is "
+    "trusted for as long as it is served, so the risk is a signature forged later. None of "
+    "these algorithms is reported as broken: NIST IR 8547 deprecates ECDSA, EdDSA and RSA "
+    "signatures after 2030 and disallows them after 2035 because a quantum computer would "
+    "break them. This is an inventory finding.",
+    Severity.INFO,
+    Category.A2A_PROTOCOL,
+    "Nothing has to change for the card to verify today. When the issuer's and every "
+    "verifier's JOSE library can verify ML-DSA (RFC 9964 registers `ML-DSA-44`, `ML-DSA-65` "
+    "and `ML-DSA-87`), sign the card with ML-DSA and configure verifiers to require it: A2A "
+    "section 8.4.3 asks a client to verify at least one signature, so an ML-DSA signature "
+    "protects the card only where a card without one is rejected. Until then, prefer ES384, "
+    "or PS256 or RS256 with a key of at least 3072 bits, over ES256 and ES256K. ES256 is ECDSA "
+    "on P-256: Chrome stops trusting P-256 CA keys on 15 March 2027 and CERT-In advisory "
+    "CIAD-2026-0063 tells operators to move keys off it, though no break of it has been "
+    "published. ES384 and RSA are interim classical choices; a quantum computer would break "
+    "them too.",
+    sarif_name="AgentCardClassicalJoseOnly",
+    owasp_agentic_references=["ASI07"],
+    aicm_references=["CEK-08"],
+    limitations=(
+        "Reads Agent Card files only (`agent-card.json`, `.well-known/agent.json` and any "
+        "`*agent-card*.json`). A card that also names ML-DSA-44, ML-DSA-65 or ML-DSA-87 is not "
+        "reported, although a client that verifies any one signature, as A2A section 8.4.3 "
+        "allows, still accepts the card with its ML-DSA signature removed: whether a verifier "
+        "requires ML-DSA is client configuration, which this rule does not read. A card that "
+        "names an `alg` the JOSE registry does not list (an SLH-DSA name, a misspelling) is not "
+        "reported, since the rule cannot tell what it is. Algorithms chosen at run time (a "
+        "signing call in code, an environment variable) and keys published only at a remote "
+        "JWKS (`jku`, `jwks_uri`) are not read. A `protected` header longer than 65,536 "
+        "characters is not decoded: the card is reported as not read "
+        "(AAK-INTERNAL-SCANNER-FAIL) and this rule does not fire on it."
     ),
 )
 

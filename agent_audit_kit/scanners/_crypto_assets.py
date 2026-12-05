@@ -317,3 +317,88 @@ class CryptoAsset:
     source: str
     algorithm: Algorithm | None = None
     properties: tuple[tuple[str, str], ...] = ()
+
+
+# ------------------------------------------------ X.509 public-key algorithms
+#
+# Appended for pq_certs (AAK-PQC-CERT-001 and the certificate inventory): the
+# subjectPublicKeyInfo algorithm OIDs a certificate names, in dotted form.
+# Classical ones: RFC 3279 (rsaEncryption, DSA), RFC 4055 (RSASSA-PSS), RFC 5480
+# (id-ecPublicKey and the NIST named curves), SEC 2 (secp256k1), RFC 5639
+# (Brainpool) and RFC 8410 (Ed25519, Ed448, X25519, X448). Post-quantum ones,
+# all under NIST's CSOR arc 2.16.840.1.101.3.4: RFC 9881 (ML-DSA, sigAlgs 17 to
+# 19), RFC 9909 (SLH-DSA, sigAlgs 20 to 31, and HashSLH-DSA, 35 to 46) and RFC
+# 9935 (ML-KEM, kems 1 to 3). SLH-DSA's security category is FIPS 205's: 1 for
+# the 128 sets, 3 for 192, 5 for 256.
+
+#: id-ecPublicKey: the key's curve is the AlgorithmIdentifier's parameter.
+OID_EC_PUBLIC_KEY = "1.2.840.10045.2.1"
+#: rsaEncryption and id-RSASSA-PSS: the key size is the modulus's.
+OID_RSA_ENCRYPTION = "1.2.840.113549.1.1.1"
+OID_RSASSA_PSS = "1.2.840.113549.1.1.10"
+
+#: Named-curve OIDs to CycloneDX ``ellipticCurve`` values.
+X509_CURVES: dict[str, str] = {
+    "1.2.840.10045.3.1.1": "nist/P-192",
+    "1.3.132.0.33": "nist/P-224",
+    "1.2.840.10045.3.1.7": "nist/P-256",
+    "1.3.132.0.34": "nist/P-384",
+    "1.3.132.0.35": "nist/P-521",
+    "1.3.132.0.10": "secg/secp256k1",
+    "1.3.36.3.3.2.8.1.1.7": "brainpool/brainpoolP256r1",
+    "1.3.36.3.3.2.8.1.1.11": "brainpool/brainpoolP384r1",
+    "1.3.36.3.3.2.8.1.1.13": "brainpool/brainpoolP512r1",
+}
+
+
+def _slh_dsa(parameter_set: str) -> Algorithm:
+    level = {"128": 1, "192": 3, "256": 5}[parameter_set.split("-")[1][:3]]
+    return Algorithm(f"SLH-DSA-{parameter_set}", "SLH-DSA", SIGNATURE, parameter_set=parameter_set,
+                     nist_quantum_level=level)
+
+
+_SLH_DSA_SETS = (
+    "SHA2-128s", "SHA2-128f", "SHA2-192s", "SHA2-192f", "SHA2-256s", "SHA2-256f",
+    "SHAKE-128s", "SHAKE-128f", "SHAKE-192s", "SHAKE-192f", "SHAKE-256s", "SHAKE-256f",
+)
+
+#: Key OIDs whose algorithm the OID alone fixes (no curve or size to read).
+X509_KEY_ALGORITHMS: dict[str, Algorithm] = {
+    "1.2.840.10040.4.1": Algorithm("DSA", "DSA", SIGNATURE, nist_quantum_level=0),
+    "1.3.101.112": JOSE_ALGS["Ed25519"],
+    "1.3.101.113": JOSE_ALGS["Ed448"],
+    "1.3.101.110": X25519,
+    "1.3.101.111": X448,
+    "2.16.840.1.101.3.4.3.17": JOSE_ALGS["ML-DSA-44"],
+    "2.16.840.1.101.3.4.3.18": JOSE_ALGS["ML-DSA-65"],
+    "2.16.840.1.101.3.4.3.19": JOSE_ALGS["ML-DSA-87"],
+    "2.16.840.1.101.3.4.4.1": MLKEM512,
+    "2.16.840.1.101.3.4.4.2": MLKEM768,
+    "2.16.840.1.101.3.4.4.3": MLKEM1024,
+    **{f"2.16.840.1.101.3.4.3.{20 + i}": _slh_dsa(s) for i, s in enumerate(_SLH_DSA_SETS)},
+    **{f"2.16.840.1.101.3.4.3.{35 + i}": _slh_dsa(s) for i, s in enumerate(_SLH_DSA_SETS)},
+}
+
+
+def x509_key_algorithm(key_oid: str | None, curve_oid: str | None = None,
+                       rsa_bits: int | None = None) -> Algorithm | None:
+    """The algorithm of a certificate's subject public key, or None when this
+    module cannot name it (an unknown OID, an EC key on explicit parameters).
+
+    An EC key is named for the curve (``ECDSA P-256``) and an RSA key for its
+    modulus (``RSA-2048``). Both are recorded as signature keys, the use a
+    certificate's key is put to when it signs; an rsaEncryption key is filed
+    under RSASSA-PKCS1, the scheme X.509 pairs it with, an id-RSASSA-PSS key
+    under RSASSA-PSS. HashSLH-DSA keys share their pure set's name.
+    """
+    if key_oid == OID_EC_PUBLIC_KEY:
+        curve = X509_CURVES.get(curve_oid or "")
+        if curve is None:
+            return None
+        return Algorithm(f"ECDSA {curve.split('/', 1)[1]}", "ECDSA", SIGNATURE, curve=curve, nist_quantum_level=0)
+    if key_oid in (OID_RSA_ENCRYPTION, OID_RSASSA_PSS):
+        family = "RSASSA-PSS" if key_oid == OID_RSASSA_PSS else "RSASSA-PKCS1"
+        size = str(rsa_bits) if rsa_bits else None
+        return Algorithm(f"RSA-{rsa_bits}" if rsa_bits else "RSA", family, SIGNATURE, parameter_set=size,
+                         nist_quantum_level=0)
+    return X509_KEY_ALGORITHMS.get(key_oid or "")

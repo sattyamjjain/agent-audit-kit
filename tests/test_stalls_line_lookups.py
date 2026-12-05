@@ -1138,6 +1138,30 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "probe-targets-card-interfaces": (pq_probe.collect_targets, lambda k: {"agent-card.json": json.dumps(
         {"url": "https://a.test/", "additionalInterfaces": [{"url": f"https://i{i}.test/"} for i in range(k)]},
         separators=(",", ":"))}, 2_000, False),
+    # AAK-PQC-CERT-001's DER reader, before it was released: every loop steps over one element a
+    # pass (a bundle's blocks, a certificate's tbs fields and extensions, a name's attributes, the
+    # last cut at 512 characters), an END line is looked up once per run of headers, and nothing
+    # recurses, so a nest of SEQUENCE headers is turned away at the second level. All quiet: leaf
+    # certificates, or ones the reader rejects.
+    "pq-cert-blocks": (lambda root: _pq_certs_scan(root), lambda k: {"bundle.pem": _pq_pem(_pq_cert()) * k}, 150, False),
+    "pq-cert-begin-without-end": (lambda root: _pq_certs_scan(root), lambda k: {
+        "x.pem": "-----BEGIN CERTIFICATE-----\n" * k}, 3_000, False),
+    "pq-cert-extensions": (lambda root: _pq_certs_scan(root), lambda k: {
+        "leaf.pem": _pq_pem(_pq_cert(extensions=k))}, 4_000, False),
+    "pq-cert-name-attributes": (lambda root: _pq_certs_scan(root), lambda k: {
+        "leaf.pem": _pq_pem(_pq_cert(rdns=k))}, 4_000, False),
+    "pq-cert-alt-names": (lambda root: _pq_certs_scan(root), lambda k: {
+        "leaf.pem": _pq_pem(_pq_cert(alt_names=k))}, 5_000, False),
+    "pq-cert-tbs-fields": (lambda root: _pq_certs_scan(root), lambda k: {
+        "x.crt": _pq_pem(_pq_tlv(0x30, _pq_tlv(0x30, _pq_tlv(0x02, b"\x01") * k)))}, 20_000, False),
+    "pq-cert-nested": (lambda root: _pq_certs_scan(root), lambda k: {"x.pem": _pq_pem(b"".join(
+        b"\x30\x84" + (6 * (k - i - 1)).to_bytes(4, "big") for i in range(k)))}, 10_000, False),
+    # AAK-PQC-JOSE-001, before it was released: each signature's protected header is decoded once
+    # and every `algorithms` entry read once; a card that also names ML-DSA looks no line up.
+    "a2a-pq-signatures": (a2a_protocol.scan, lambda k: {"agent-card.json": _pq_card(k)}, 1_000, False),
+    "a2a-pq-algorithms": (a2a_protocol.scan, lambda k: {"agent-card.json": json.dumps({
+        "id": "a", "url": "https://a.example", "authentication": {"type": "apiKey"},
+        "jwt": {"algorithms": ["ES256"] * k + ["ML-DSA-44"]}})}, 8_000, False),
 }
 
 
@@ -2401,3 +2425,62 @@ def test_serverless_runtime_lines_are_placed_in_one_pass(monkeypatch: pytest.Mon
     assert t_large < 5.0
     assert t_large < 40 * t_small + 0.25, (t_small, t_large)
 
+
+# ---------------------------------------------------------------------------
+# Builders for the AAK-PQC-CERT-001 and AAK-PQC-JOSE-001 rows above (called
+# only when a row runs, so they may sit below the table).
+# ---------------------------------------------------------------------------
+
+def _pq_certs_scan(root: Path) -> object:
+    from agent_audit_kit.scanners import pq_certs
+
+    return pq_certs.scan(root)
+
+
+def _pq_tlv(tag: int, body: bytes) -> bytes:
+    n = len(body)
+    if n < 0x80:
+        return bytes((tag, n)) + body
+    size = n.to_bytes((n.bit_length() + 7) // 8, "big")
+    return bytes((tag, 0x80 | len(size))) + size + body
+
+
+def _pq_pem(der: bytes) -> str:
+    import base64
+
+    body = base64.b64encode(der).decode()
+    return "-----BEGIN CERTIFICATE-----\n" + "".join(
+        body[i:i + 64] + "\n" for i in range(0, len(body), 64)) + "-----END CERTIFICATE-----\n"
+
+
+def _pq_cert(extensions: int = 0, rdns: int = 0, alt_names: int = 0) -> bytes:
+    """A P-256 leaf (basicConstraints `cA` FALSE) with `extensions` more
+    extensions before it, `rdns` more attributes in its subject and a
+    subjectAltName of `alt_names` loopback names after it."""
+    def seq(*parts: bytes) -> bytes:
+        return _pq_tlv(0x30, b"".join(parts))
+
+    sig = seq(bytes.fromhex("06082a8648ce3d040302"))
+    cn = _pq_tlv(0x31, seq(bytes.fromhex("0603550403"), _pq_tlv(0x0C, b"leaf")))
+    ou = _pq_tlv(0x31, seq(bytes.fromhex("060355040b"), _pq_tlv(0x0C, b"u")))
+    other = seq(bytes.fromhex("0603551d0e"), _pq_tlv(0x04, _pq_tlv(0x04, b"\x01" * 4)))
+    leaf = seq(bytes.fromhex("0603551d13"), _pq_tlv(0x04, seq()))
+    key = seq(seq(bytes.fromhex("06072a8648ce3d0201"), bytes.fromhex("06082a8648ce3d030107")),
+              _pq_tlv(0x03, b"\x00\x04" + b"\x11" * 64))
+    validity = seq(_pq_tlv(0x17, b"260101000000Z"), _pq_tlv(0x17, b"360101000000Z"))
+    san = seq(bytes.fromhex("0603551d11"), _pq_tlv(0x04, seq(_pq_tlv(0x82, b"localhost") * alt_names)))
+    tbs = seq(_pq_tlv(0x02, b"\x01"), sig, seq(cn), validity, seq(ou * rdns, cn), key,
+              _pq_tlv(0xA3, seq(other * extensions, leaf, *([san] if alt_names else []))))
+    return seq(tbs, sig, _pq_tlv(0x03, b"\x00" + b"\x22" * 8))
+
+
+def _pq_card(k: int) -> str:
+    import base64
+
+    def header(alg: str) -> str:
+        return base64.urlsafe_b64encode(json.dumps({"alg": alg, "kid": "k"}).encode()).decode().rstrip("=")
+
+    signatures = [{"protected": header("ES256"), "signature": "c2ln"}] * k
+    signatures.append({"protected": header("ML-DSA-44"), "signature": "c2ln"})
+    return json.dumps({"id": "a", "url": "https://a.example", "authentication": {"type": "apiKey"},
+                       "signatures": signatures})

@@ -1,19 +1,25 @@
 from __future__ import annotations
 
+import base64
+import binascii
 import json
 import re
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Any, Iterator, NamedTuple
 
 from agent_audit_kit.models import Finding
+from agent_audit_kit.scanners._crypto_assets import Algorithm, CryptoAsset, jose_alg
 from agent_audit_kit.scanners._helpers import (
     CONFIG_MAX_BYTES,
     find_line_number,
+    find_line_numbers,
     in_skip_dir,
     loads_json,
     make_finding,
     placed,
+    RefusedJSON,
     read_text_capped,
+    refuse,
     url_readings,
 )
 
@@ -351,6 +357,27 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     findings: list[Finding] = []
     scanned_files: set[str] = set()
 
+    for card_path, rel_path, raw_text, data in _cards(project_root):
+        scanned_files.add(rel_path)
+
+        # The checks that report one finding per capability or skill find their
+        # lines in one pass over the card each, not one search of it per finding.
+        findings.extend(placed(raw_text, _check_capabilities(data, rel_path)))
+        findings.extend(_check_authentication(data, rel_path, raw_text))
+        findings.extend(placed(raw_text, _check_skills(data, rel_path)))
+        findings.extend(placed(raw_text, _check_endpoints(data, rel_path)))
+        findings.extend(_check_jwt_lifetime(data, rel_path, raw_text))
+        findings.extend(_check_jwt_validation(data, rel_path, raw_text))
+        findings.extend(_check_impersonation(data, rel_path, raw_text))
+        findings.extend(_check_2026_gaps(data, rel_path, raw_text))
+        findings.extend(_check_pq_jose(data, card_path, rel_path, raw_text))
+
+    return findings, scanned_files
+
+
+def _cards(project_root: Path) -> Iterator[tuple[Path, str, str, dict[str, Any]]]:
+    """Each Agent Card that parses to an object: its path, its path relative
+    to the root, its text and its data. What `scan` and `crypto_assets` read."""
     for card_path in _find_agent_cards(project_root):
         try:
             raw_text = read_text_capped(card_path, CONFIG_MAX_BYTES, errors="replace")
@@ -368,20 +395,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
             if card_path.is_relative_to(project_root)
             else str(card_path)
         )
-        scanned_files.add(rel_path)
-
-        # The checks that report one finding per capability or skill find their
-        # lines in one pass over the card each, not one search of it per finding.
-        findings.extend(placed(raw_text, _check_capabilities(data, rel_path)))
-        findings.extend(_check_authentication(data, rel_path, raw_text))
-        findings.extend(placed(raw_text, _check_skills(data, rel_path)))
-        findings.extend(placed(raw_text, _check_endpoints(data, rel_path)))
-        findings.extend(_check_jwt_lifetime(data, rel_path, raw_text))
-        findings.extend(_check_jwt_validation(data, rel_path, raw_text))
-        findings.extend(_check_impersonation(data, rel_path, raw_text))
-        findings.extend(_check_2026_gaps(data, rel_path, raw_text))
-
-    return findings, scanned_files
+        yield card_path, rel_path, raw_text, data
 
 
 # ---------------------------------------------------------------------------
@@ -466,3 +480,193 @@ def _check_2026_gaps(
         )
 
     return findings
+
+
+# ---------------------------------------------------------------------------
+# AAK-PQC-JOSE-001: the JOSE algorithms an Agent Card signs with or allows
+# ---------------------------------------------------------------------------
+
+#: A `signatures[].protected` header longer than this is not decoded, and the
+#: card is reported as not read. A2A's example header is 118 characters; the
+#: cap leaves room for an `x5c` chain of post-quantum certificates.
+MAX_PROTECTED_CHARS = 65_536
+_BASE64URL_RE = re.compile(r"[A-Za-z0-9_-]*")
+
+#: What a card that also carries a classical algorithm gets from ML-DSA.
+DUAL_SIGNED_NOTE = (
+    "A2A section 8.4.3 asks a client to verify at least one signature, so a client "
+    "that accepts any one still accepts this card with its ML-DSA signature removed; "
+    "ML-DSA protects the card only where the verifier requires it."
+)
+
+
+class _JoseName(NamedTuple):
+    """One algorithm the card names.
+
+    Attributes:
+        name: The `alg` as written, trimmed.
+        where: `signatures[<i>]` or `algorithms`.
+        key: The text its line is found by.
+        algorithm: The registered JOSE algorithm, or None for a name the
+            registry does not list.
+    """
+
+    name: str
+    where: str
+    key: str
+    algorithm: Algorithm | None
+
+
+def _protected_header(protected: str, card_path: Path) -> tuple[dict[str, Any] | None, bool]:
+    """The JWS Protected Header a base64url `protected` value encodes, or None,
+    and whether the JSON parser refused it (nested past its limit).
+
+    RFC 7515 writes it unpadded; trailing `=` is tolerated. A value that is not
+    base64url, not UTF-8 or not a JSON object is no header.
+    """
+    text = protected.strip().rstrip("=")
+    if not _BASE64URL_RE.fullmatch(text):
+        return None, False
+    try:
+        decoded = base64.urlsafe_b64decode(text + "=" * (-len(text) % 4)).decode("utf-8")
+        header = loads_json(decoded, card_path)
+    except RefusedJSON:
+        return None, True
+    except (binascii.Error, ValueError):
+        return None, False
+    return (header if isinstance(header, dict) else None), False
+
+
+def _signature_alg(signature: dict[str, Any], card_path: Path) -> tuple[str | None, bool]:
+    """The `alg` of one AgentCardSignature, and whether its header was refused.
+
+    A2A section 8.4.2 puts `alg` in the base64url `protected` header; RFC 7515
+    allows it in the unprotected `header` instead (the two must not share a
+    name), so that is read when the protected header names none. An `alg` of
+    `none` signs nothing and is left out.
+    """
+    alg: object = None
+    protected = signature.get("protected")
+    if isinstance(protected, str):
+        if len(protected) > MAX_PROTECTED_CHARS:
+            refuse(card_path, f"a signatures[].protected header longer than {MAX_PROTECTED_CHARS:,} characters")
+            return None, True
+        header, refused = _protected_header(protected, card_path)
+        if refused:
+            return None, True
+        if header is not None:
+            alg = header.get("alg")
+    if not isinstance(alg, str):
+        unprotected = signature.get("header")
+        if isinstance(unprotected, dict):
+            alg = unprotected.get("alg")
+    if not isinstance(alg, str) or not alg.strip() or alg.strip().lower() == "none":
+        return None, False
+    return alg.strip(), False
+
+
+def _jose_names(data: dict[str, Any], card_path: Path) -> tuple[list[_JoseName], bool]:
+    """Every JOSE algorithm the card names, signatures first, then every
+    `algorithms` list in the card (`none` left to AAK-A2A-006), and whether a
+    signature's header was refused, which leaves the card undecided."""
+    names: list[_JoseName] = []
+    refused = False
+    signatures = data.get("signatures")
+    if isinstance(signatures, list):
+        for i, signature in enumerate(signatures):
+            if not isinstance(signature, dict):
+                continue
+            alg, was_refused = _signature_alg(signature, card_path)
+            refused = refused or was_refused
+            if alg is None:
+                continue
+            protected = signature.get("protected")
+            key = protected if isinstance(protected, str) and protected else json.dumps(alg)
+            names.append(_JoseName(alg, f"signatures[{i}]", key, jose_alg(alg)))
+    for obj in _objects_depth_first(data):
+        algorithms = obj.get("algorithms")
+        if not isinstance(algorithms, list):
+            continue
+        for alg in algorithms:
+            if isinstance(alg, str) and alg.strip() and alg.strip().lower() != "none":
+                names.append(_JoseName(alg.strip(), "algorithms", json.dumps(alg), jose_alg(alg)))
+    return names, refused
+
+
+def _described(algorithm: Algorithm) -> str:
+    """`ECDSA on P-256`, `EdDSA on Ed25519`, `RSASSA-PKCS1`: the family, and the
+    curve where the `alg` fixes one."""
+    if algorithm.curve:
+        return f"{algorithm.family} on {algorithm.curve.split('/', 1)[1]}"
+    if algorithm.family in ("ECDSA", "EdDSA", "ECDH"):
+        return f"{algorithm.family}, curve set by the key"
+    return algorithm.family
+
+
+def _classical_only(names: list[_JoseName]) -> list[_JoseName]:
+    """The quantum-vulnerable names, when every public-key algorithm the card
+    names is one; otherwise nothing. A name the JOSE registry does not list
+    leaves the card undecided, and an HMAC `alg` is symmetric, so neither."""
+    classical: list[_JoseName] = []
+    for name in names:
+        algorithm = name.algorithm
+        if algorithm is None or (algorithm.nist_quantum_level or 0) > 0:
+            return []
+        if algorithm.quantum_vulnerable:
+            classical.append(name)
+    return classical
+
+
+def _check_pq_jose(
+    data: dict[str, Any],
+    card_path: Path,
+    rel_path: str,
+    raw_text: str,
+) -> list[Finding]:
+    """AAK-PQC-JOSE-001: one finding per card whose every public-key JOSE
+    algorithm is quantum-vulnerable, naming each one once with its curve."""
+    names, refused = _jose_names(data, card_path)
+    classical = [] if refused else _classical_only(names)
+    if not classical:
+        return []
+    shown: dict[str, str] = {}
+    for name in classical:
+        if name.name not in shown and name.algorithm is not None:
+            shown[name.name] = f"{name.name} ({_described(name.algorithm)}) in {name.where}"
+    return [make_finding(
+        "AAK-PQC-JOSE-001",
+        rel_path,
+        "Agent Card names only quantum-vulnerable JOSE algorithms: " + "; ".join(shown.values()),
+        find_line_number(raw_text, classical[0].key),
+    )]
+
+
+def crypto_assets(project_root: Path) -> list[CryptoAsset]:
+    """The JOSE algorithms each Agent Card signs with or allows, as CBOM assets.
+
+    Read by the same walk `scan` uses. A name the JOSE registry does not list is
+    left out. An ML-DSA entry on a card that also names a quantum-vulnerable
+    algorithm carries `DUAL_SIGNED_NOTE`.
+    """
+    assets: dict[tuple[str, int, str, str], CryptoAsset] = {}
+    for card_path, rel_path, raw_text, data in _cards(project_root):
+        known = [n for n in _jose_names(data, card_path)[0] if n.algorithm is not None]
+        mixed = any(n.algorithm.quantum_vulnerable for n in known if n.algorithm) and any(
+            (n.algorithm.nist_quantum_level or 0) > 0 for n in known if n.algorithm
+        )
+        lines = find_line_numbers(raw_text, [n.key for n in known])
+        for n in known:
+            properties = [("aak:field", n.where)]
+            if mixed and n.algorithm is not None and (n.algorithm.nist_quantum_level or 0) > 0:
+                properties.append(("aak:note", DUAL_SIGNED_NOTE))
+            line = lines[n.key]
+            assets.setdefault((rel_path, line or 0, n.name, n.where), CryptoAsset(
+                asset_type="algorithm",
+                name=n.name,
+                path=Path(rel_path).as_posix(),
+                line=line,
+                source="a2a_protocol",
+                algorithm=n.algorithm,
+                properties=tuple(sorted(properties)),
+            ))
+    return [assets[k] for k in sorted(assets)]
