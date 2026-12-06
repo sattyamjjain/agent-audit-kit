@@ -2798,6 +2798,36 @@
     {
       "category": "supply-chain",
       "cve_references": [
+        "CVE-2026-120068"
+      ],
+      "eu_ai_act": [
+        "Art. 9 - Risk Management",
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)",
+        "Sign and verify MCP messages (p.12)",
+        "Filter and monitor output pipelines and chained execution (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI03 Identity and Privilege Abuse",
+        "ASI04 Agentic Supply Chain Vulnerabilities",
+        "ASI05 Unexpected Code Execution (RCE)"
+      ],
+      "owasp_mcp": [],
+      "rule_id": "AAK-LANGFLOW-CVE-2026-120068-001",
+      "severity": "high",
+      "title": "Langflow from 1.0.0 below 1.13.1: a missing authorization check in the public flow build lets an unauthenticated caller run code on the server"
+    },
+    {
+      "category": "supply-chain",
+      "cve_references": [
         "CVE-2026-120069"
       ],
       "eu_ai_act": [
@@ -16658,36 +16688,36 @@
       "mcp-config": 72,
       "mcp-server-card": 4,
       "secret-exposure": 22,
-      "supply-chain": 354,
+      "supply-chain": 355,
       "taint-analysis": 18,
       "tool-poisoning": 34,
       "transport-security": 27,
       "trust-boundary": 31
     },
     "by_eu_ai_act": {
-      "Art. 10 - Data Governance": 386,
+      "Art. 10 - Data Governance": 387,
       "Art. 13 - Transparency": 37,
       "Art. 14 - Human Oversight": 24,
-      "Art. 15 - Robustness & Security": 509,
-      "Art. 9 - Risk Management": 341
+      "Art. 15 - Robustness & Security": 510,
+      "Art. 9 - Risk Management": 342
     },
     "by_nsa_mcp_csi": {
-      "Choose supported MCP projects when possible (p.10)": 385,
-      "Constrain and sandbox tool execution (p.11)": 322,
-      "Design for boundaries (p.10)": 494,
-      "Filter and monitor output pipelines and chained execution (p.12)": 171,
+      "Choose supported MCP projects when possible (p.10)": 386,
+      "Constrain and sandbox tool execution (p.11)": 323,
+      "Design for boundaries (p.10)": 495,
+      "Filter and monitor output pipelines and chained execution (p.12)": 172,
       "Instrument for logging and detection (p.13)": 28,
-      "Scan local network for open or vulnerable MCP servers (p.14)": 462,
-      "Sign and verify MCP messages (p.12)": 483,
-      "Track and patch MCP related vulnerabilities (p.13)": 390,
-      "Validate parameters (p.11)": 326
+      "Scan local network for open or vulnerable MCP servers (p.14)": 463,
+      "Sign and verify MCP messages (p.12)": 484,
+      "Track and patch MCP related vulnerabilities (p.13)": 391,
+      "Validate parameters (p.11)": 327
     },
     "by_owasp_agentic": {
       "ASI01": 20,
       "ASI02": 181,
-      "ASI03": 202,
-      "ASI04": 383,
-      "ASI05": 151,
+      "ASI03": 203,
+      "ASI04": 384,
+      "ASI05": 152,
       "ASI06": 8,
       "ASI07": 36,
       "ASI08": 16,
@@ -16708,13 +16738,13 @@
     },
     "by_severity": {
       "critical": 121,
-      "high": 287,
+      "high": 288,
       "info": 9,
       "low": 32,
       "medium": 194
     },
-    "total_cves_covered": 651,
-    "total_rules": 643
+    "total_cves_covered": 652,
+    "total_rules": 644
   },
   "tool": "agent-audit-kit"
 }

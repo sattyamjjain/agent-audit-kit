@@ -18,6 +18,131 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-06 (unreleased): #1338 to #1342, a Langflow record of IBM's bulletin, two LiteLLM records left to the advisory feed and two out of scope, 1 new rule
+
+The watcher filed the five on 6 Dec. Each is read here on 2026-12-06 against NVD's API record,
+its CVE record and the vendor's bulletin or advisory, and against what ships: Langflow's and
+LiteLLM's source at their release tags, Filestash's commits, tags and Docker Hub images, and
+LangChain4j's advisory. NVD's records are saved unedited under tests/fixtures/nvd_cna, and OSV's
+current record of GHSA-g5ff-637f-6q2m under tests/fixtures/cves/cve-2026-145673-litellm/osv. One
+record gets a new pin, two stay in the advisory feed with no floor moved, and two have nothing a
+pin reads. Each claim is measured in tests/test_cve_batch_2026_12_06.py.
+
+### CVE-2026-120068 (#1341): new pin 2026-12-06
+
+**Langflow gets `AAK-LANGFLOW-CVE-2026-120068-001`: PyPI `langflow` from 1.0.0 below 1.13.1,
+HIGH.** IBM's record: a missing authorization check in the public flow build functionality let
+an unauthenticated attacker run code on the server (CVSS 3.1 8.1, AC:H, CWE-862). It is one more
+record of IBM's bulletin 7297616, fetched again on 2026-12-06 and unchanged since 20 Nov, with the
+bulletin's range, 1.0.0 through 1.13.0, fixed in 1.13.1, so it gets a rule of its own, as the
+twelve records of 2026-12-03 to 2026-12-05 did. GitHub's GHSA-8gmp-6939-qjw7 is unreviewed and
+names no package, and OSV has no record of it.
+
+Not traced to a commit. The public build is `POST /api/v1/build_public_tmp/{flow_id}/flow`, in
+`api/v1/chat.py`, and that file is the same at the v1.13.0 and v1.13.1 tags; no subject of the 34
+commits between them names the public build. v1.13.0 is the first tag where the public build runs
+its graph under a principal that resolves no user connection (`FAMILY_LEGACY_PUBLIC_CHAT`), and the
+bulletin says some of its issues were first fixed before 1.13.1, but IBM ties no record to those
+releases, so the rule takes IBM's range. No v1 route at 1.2.0 (`chat.py`, `endpoints.py`,
+`flows.py`) mentions a public flow, and `build_public_tmp` is in `chat.py` from 1.3.0; the releases
+below 1.3.0 are reported under IBM's range, which the limitation says. IBM names no MCP surface, so
+the rule carries no MCP id. `latest` is 1.13.5, so a version must be stated. After `aak update` the
+record reaches `AAK-KNOWN-VULN-001` through the package map's Langflow OSS row, which stands down
+on the line the rule reports, measured.
+
+### CVE-2026-145672 (#1338): left to the advisory feed, no floor moves
+
+**LiteLLM's callback file read gets no pin, and `AAK-MCP-LITELLM-CVE-2026-136535-001` keeps its
+1.104.0 floor.** VulnCheck's record of GHSA-w4c7-34wj-hqm8, an advisory in BerriAI/litellm that
+GitHub's global database does not hold: on a proxy with an Enterprise license, a request to any
+LLM route could set callback parameters such as `gcs_path_service_account`, and the proxy read
+that local file and sent it to a URL the caller chose, so an unauthenticated caller took the
+process environment, master key included (CVSS 3.1 10.0, CWE-73). The record names
+`pkg:pypi/litellm` below 1.103.10, 1.104.0 below 1.104.8, 1.105.0 below 1.105.6 and 1.106.0 below
+1.106.5; the advisory says a proxy with no license does not load the code.
+
+Read at the tags: `integrations/gcs_bucket/gcs_bucket_base.py` takes the service-account path from
+the request's `standard_callback_dynamic_params` at v1.60.0, v1.103.9, v1.104.0, v1.104.7,
+v1.105.5 and v1.106.4, and only from the logger's own configuration at v1.103.10, v1.104.8,
+v1.105.6, v1.106.5 and v1.112.1 (b3287e39, LiteLLM PR 48602, on the 1.103 line). The record's
+range holds at each end that was read.
+
+The watcher titled it `pin floor stale` against the CVE-2026-136535 rule, because no pin reports
+1.104.0 to 1.106.4. That rule reports the stdio MCP command flaw up to 1.104.0, the release that
+turned stdio servers off by default. This flaw is in the proxy's logging callbacks, with no MCP
+path, as the LiteLLM records of 2026-11-11 and 2026-11-26 were, so a floor raise would report later
+releases under the stdio flaw, and no new rule names it. The packageURL maps the record to PyPI,
+and OSV holds no PyPI record of the advisory, only a git-range import of the CVE, so `aak update`
+keeps NVD's entry. Measured on the feed `aak update` would write from the saved records:
+`AAK-KNOWN-VULN-001` reports a uv.lock on 1.60.0, 1.103.9, 1.104.0, 1.104.7, 1.105.5 and 1.106.4
+at CRITICAL, and not on 1.103.10, 1.104.8, 1.105.6, 1.106.5 or 1.112.2 (`latest`). From 1.104.0 to
+1.106.4 no pin fires and the feed reports it alone. The bundled feed does not hold it, so without
+`aak update` it is not reported, and no scan sees whether a proxy has an Enterprise license. The
+watcher still finds 1.104.0 and later unreported by any pin, and this section names the record, so
+it does not file it again.
+
+### CVE-2026-145673 (#1342): the CVE id of GHSA-g5ff-637f-6q2m, in the advisory feed since 2026-11-11
+
+**No pin; `AAK-KNOWN-VULN-001` reports it after `aak update`, as GHSA-g5ff-637f-6q2m.** VulnCheck's
+record cites GitHub's GHSA-g5ff-637f-6q2m, which the 2026-11-11 section left to the advisory feed
+(#1129) before it had a CVE id: an authenticated caller passed Vertex AI credentials in
+`request_body` to `/utils/transform_request`, whose request-body blocklist left out
+`vertex_ai_credentials`, so a Google external-account credential made the proxy read a local file
+and send it to a token URL the caller chose (CVSS 3.1 8.1, CWE-20). OSV's record of the advisory
+now lists the CVE as an alias. It is the proxy's request handling, with no MCP path, so the
+2026-11-11 reasoning stands and no floor moves.
+
+The record names fixes on seven lines, below 1.88.6 and, for 1.89.x to 1.94.x, below 1.89.7,
+1.90.7, 1.91.5, 1.92.2, 1.93.2 and 1.94.3; the advisory names below 1.95.0. Read at the tags:
+`vertex_ai_credentials` is in the blocklist of `proxy/auth/auth_utils.py` at v1.88.6, v1.89.7,
+v1.94.3 and v1.95.0, and not at v1.84.0, v1.85.0, v1.88.5, v1.89.6 or v1.94.2, so the backports
+the record names are real. `aak update` keeps OSV's ranges and drops NVD's entry for the same CVE,
+so the feed still reports the backport releases: measured, a uv.lock on 1.60.0, 1.88.5, 1.88.6,
+1.94.2 and 1.94.3 is reported at HIGH as GHSA-g5ff-637f-6q2m with CVE-2026-145673 in the evidence,
+and 1.95.0 is not. An OSV record that names the backports would narrow it. Every release below
+1.95.0 already fires a LiteLLM pin for another flaw, so a scan without `aak update` still reports
+those releases, under those rules.
+
+### CVE-2026-142275 (#1339) and CVE-2026-145153 (#1340): out of scope
+
+**Filestash (CVE-2026-142275, #1339).** VulnCheck's record: the MCP OAuth flow sent its
+authorization code to any `redirect_uri`, so a logged-in user who followed a crafted
+`/mcp/authorize` link handed an attacker a code to exchange at `/mcp/token` for the user's session
+token (CVSS 3.1 8.1, CWE-601). The range is a git range, from 7821bc86 ("feature (mcp): mcp
+server", 1 Apr 2025) up to a6347229 (25 Nov 2026), which parses the URI, takes only http and
+https, and shows a consent page naming the host before it redirects. The handler is Filestash's
+own, compiled in by `server/plugin/index.go`. What keeps it out is that nothing a project names
+states a version. Filestash ships from its GitHub repository and as the image `machines/filestash`.
+A repository pin judges a release tag, and the newest tag, v0.4 (2019), predates the handler; the
+record's packageURL is `pkg:github/mickael-kerjean/filestash`, which `nvd_feed` does not map.
+Docker Hub's tags state no version: `latest` was rebuilt on 2026-12-06, after the fix reached
+`master`; `lowa` (2025-07-18) and `latest-amd64` (2025-06-30) were built inside the range and have
+not moved since; `trial` (2025-02-28) and the commit tags, the newest from June 2023, predate the
+handler. A versioned release or image tag would make it a pin.
+
+**LangChain4j (CVE-2026-145153, #1340).** VulnCheck's record of GHSA-6wgf-c23j-fj2v: the pgvector,
+MariaDB, Milvus, MongoDB Atlas and Chroma embedding stores wrote metadata filter values that are
+not strings into the query with `toString()` and no escaping, so loosely typed values from request
+JSON or a model's tool output could rewrite a search or a `removeAll` (CVSS 3.1 8.1, CWE-89 and
+CWE-943), fixed on four lines in 1.5.4-beta11, 1.11.12-beta19, 1.19.4-beta29 and 1.23.0-beta33.
+Every package the record and the advisory name is a Maven coordinate:
+`dev.langchain4j:langchain4j-pgvector` and the `-mariadb`, `-milvus`, `-milvus-v2`,
+`-mongodb-atlas` and `-chroma` modules. `jvm_mcp_sdk_pins` reads Maven and Gradle manifests for MCP
+SDK coordinates alone, the advisory feed reads PyPI, npm, crates.io and Go, and `nvd_feed` drops a
+`pkg:maven` packageURL, so nothing AAK reads states one of these versions. It is the boundary
+CVE-2026-55405, an earlier filter flaw in two of these stores, met on 2026-07-13. A pin table for
+JVM coordinates outside the MCP SDKs would reopen it.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-120068 | 8.1 | `langflow` (PyPI) | **New pin** `AAK-LANGFLOW-CVE-2026-120068-001` (HIGH): 1.0.0 up to 1.13.0, IBM's range; not traced to a commit, and no v1 route mentions a public flow before 1.3.0. A stated version required. Not an MCP surface. | #1341 |
+| CVE-2026-145672 | 10.0 | `litellm` (PyPI) | **Advisory feed, after `aak update`**: `AAK-KNOWN-VULN-001` reports below 1.103.10, 1.104.0 below 1.104.8, 1.105.0 below 1.105.6 and 1.106.0 below 1.106.5, at CRITICAL, measured. No pin; the CVE-2026-136535 floor stays at 1.104.0. | #1338 |
+| CVE-2026-145673 | 8.1 | `litellm` (PyPI) | **Advisory feed, after `aak update`**: reported as GHSA-g5ff-637f-6q2m (in the feed since 2026-11-11, #1129), below 1.95.0, at HIGH, measured; the backport releases the record names as fixed are reported too, since OSV's ranges win. No pin. | #1342 |
+| CVE-2026-142275 | 8.1 | Filestash (GitHub repository, image `machines/filestash`) | **Out of scope**, non-pinnable: no release tag or image tag states a version inside the range. Fixed on `master` by a6347229. | #1339 |
+| CVE-2026-145153 | 8.1 | LangChain4j (`dev.langchain4j:langchain4j-pgvector` and five more modules, Maven) | **Out of scope**, non-pinnable: Maven coordinates outside the MCP SDKs are not read. Fixed in 1.5.4-beta11, 1.11.12-beta19, 1.19.4-beta29 and 1.23.0-beta33. | #1340 |
+
+CVSS is the CNA's CVSS 3.1 score in NVD's record.
+
 ## 2026-12-05 (v0.6.39): #1319 to #1324, six Langflow records of IBM's bulletin, 6 new rules
 
 The watcher filed #1319 to #1321 on 4 Dec and #1322 to #1324 on 5 Dec. Each is read here on

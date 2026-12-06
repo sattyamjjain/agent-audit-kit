@@ -6,7 +6,7 @@
 
 | Category | Rules |
 |----------|-------|
-| Supply Chain | 354 |
+| Supply Chain | 355 |
 | MCP Configuration | 72 |
 | Tool Poisoning | 34 |
 | Trust Boundaries | 31 |
@@ -20,7 +20,7 @@
 | Agentic Skills (AST10) | 5 |
 | MCP Server Card | 4 |
 | Composition | 3 |
-| **Total** | **643** |
+| **Total** | **644** |
 
 <!-- END rules-summary -->
 

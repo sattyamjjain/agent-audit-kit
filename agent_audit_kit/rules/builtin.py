@@ -489,6 +489,7 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-LANGFLOW-CVE-2026-122088-001": ["AIS-07", "STA-08"],
     "AAK-LANGFLOW-CVE-2026-127065-001": ["AIS-07", "STA-08"],
     "AAK-LANGFLOW-CVE-2026-127067-001": ["IAM-01", "STA-08"],
+    "AAK-LANGFLOW-CVE-2026-120068-001": ["AIS-07", "IAM-01", "STA-08"],
     "AAK-MCP-CKAN-CVE-2026-76812-001": ["IVS-04", "DSP-17", "STA-08"],
     "AAK-MCP-PDFREADER-CVE-2026-75519-001": ["IVS-04", "STA-08"],
     "AAK-MCP-PRAISONAI-CVE-2026-145055-001": ["IAM-01", "IVS-04", "STA-08"],
@@ -28240,6 +28241,50 @@ _r(
         "deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is "
         "still judged, and reported without a line; a lockfile entry keeps its line at any "
         "depth."
+    ),
+)
+
+
+_r(
+    "AAK-LANGFLOW-CVE-2026-120068-001",
+    "Langflow from 1.0.0 below 1.13.1: a missing authorization check in the public flow build lets an unauthenticated caller run code on the server",
+    "Langflow (`langflow` on PyPI, IBM's Langflow OSS) builds and runs AI agent flows on a "
+    "server, and builds a flow its owner marked public for a caller with no account, through "
+    "`POST /api/v1/build_public_tmp/{flow_id}/flow`. IBM's record says a missing "
+    "authorization check in the public flow build functionality let an unauthenticated "
+    "attacker run code on the server (CVE-2026-120068, CVSS 3.1 8.1, CWE-862, IBM bulletin "
+    "7297616: 1.0.0 through 1.13.0, fixed in 1.13.1). IBM says no more, and the fix was not "
+    "traced: `api/v1/chat.py`, which holds the public build route, is the same file at the "
+    "v1.13.0 and v1.13.1 tags, and no subject of the 34 commits between them names the public "
+    "build.",
+    Severity.HIGH,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `langflow` to 1.13.1 or later (1.13.5 was the newest) and pin it. Until then "
+    "mark no flow public on a server reachable from outside, and put the server behind an "
+    "authenticating proxy.",
+    sarif_name="LangflowPublicFlowBuildAuthorization",
+    cve_references=["CVE-2026-120068"],
+    owasp_agentic_references=["ASI03", "ASI04", "ASI05"],
+    adversa_references=["ADV-AUTH-01"],
+    limitations=(
+        "Reports PyPI `langflow` from 1.0.0 below 1.13.1 where a version is stated: a "
+        "requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry at "
+        "the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or "
+        "claude_desktop_config.json, a range that admits an affected version included. A "
+        "1.13.0 pre-release reads as 1.13.0 and is reported; a 1.13.1 release candidate reads "
+        "as 1.13.1 and is not. `latest` was 1.13.5 on 2026-12-06, so a reference that states "
+        "no version is not reported here (AAK-MCP-LANGFLOW-CVE-2026-12940-001 reports it). The "
+        "range is IBM's and was not checked against the code: the releases below 1.3.0 are "
+        "reported, though no v1 route at 1.2.0 (`chat.py`, `endpoints.py`, `flows.py`) mentions "
+        "a public flow and `build_public_tmp` is in `chat.py` from 1.3.0. Every release below "
+        "1.13.0 also fires AAK-MCP-LANGFLOW-CVE-2026-12940-001. After `aak update` the record "
+        "reaches AAK-KNOWN-VULN-001 through the package map, which stands down on the line this "
+        "rule reports. `langflow-base`, `lfx` and the `langflowai/langflow` image are not read. "
+        "It reads the version, not whether any flow is marked public. IBM's record names no MCP "
+        "surface. A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration "
+        "nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an "
+        "MCP server more than 62) is still judged, and reported without a line; a lockfile "
+        "entry keeps its line at any depth."
     ),
 )
 
