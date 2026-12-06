@@ -3,20 +3,25 @@
 A helper package, not a scanner: the count scripts skip `_`-named modules, so
 it adds nothing to `SCANNER_COUNT`. `typescript_pattern_scan` asks it first and
 keeps its regex sink patterns for the files it does not decide; the STDIO
-check in `_ts_stdio_taint` loads its grammar from here.
+check in `_ts_stdio_taint` loads its grammar from here. `jvm_taint` and
+`csharp_taint` ask it for Java, Kotlin and C# (`analyse_source`), and keep a
+pattern fallback of their own (`_patterns.py`).
 
-Optional, like before: `tree_sitter` and `tree_sitter_typescript` are imported
-lazily, and without them `available()` is False and the callers fall back to
-pattern matching. `ScanResult.analysis` (`engine.run_scan`) says which path ran.
+Optional, like before: `tree_sitter` and each grammar are imported lazily, and
+without one `available(lang)` is False and its callers fall back to pattern
+matching. `ScanResult.analysis` (`engine.run_scan`) says which path ran.
 """
 
 from __future__ import annotations
 
 import contextlib
 from contextvars import ContextVar
-from typing import Iterator
+from typing import Any, Iterator
 
-from . import _ts
+from . import _csharp, _jvm, _ts
+from ._clike import Family as _Family
+from ._clike import File as _ClikeFile
+from ._clike import Syntax as _Syntax
 from ._core import (
     MAX_ENTRY_POINTS,
     MAX_FILE_BYTES,
@@ -38,6 +43,7 @@ __all__ = [
     "LANGUAGES",
     "TooManyNodes",
     "analyse",
+    "analyse_source",
     "analysis_summary",
     "available",
     "grammar_status",
@@ -47,14 +53,37 @@ __all__ = [
 ]
 
 #: Languages the engine reads, with the name a report prints for each.
-LANGUAGES: dict[str, str] = {"typescript": "TypeScript and JavaScript"}
+LANGUAGES: dict[str, str] = {
+    "typescript": "TypeScript and JavaScript",
+    "java": "Java",
+    "kotlin": "Kotlin",
+    "csharp": "C#",
+}
 
 _COUNTS: ContextVar[dict[str, dict[str, int]] | None] = ContextVar("aak_taint_counts", default=None)
 
 
+def _parser(lang: str) -> Any | None:
+    if lang in ("java", "kotlin"):
+        return _jvm.parser(lang)
+    if lang == "csharp":
+        return _csharp.parser("csharp")
+    return None
+
+
 def available(lang: str = "typescript") -> bool:
     """True when the grammar for `lang` loads."""
-    return lang == "typescript" and _ts.available()
+    if lang == "typescript":
+        return _ts.available()
+    return _parser(lang) is not None
+
+
+def _grammar_version(lang: str) -> str:
+    if lang == "typescript":
+        return _ts.grammar_version()
+    if lang == "csharp":
+        return _csharp.grammar_version()
+    return _jvm.grammar_version(lang)
 
 
 def grammar_status() -> dict[str, dict[str, str]]:
@@ -62,10 +91,45 @@ def grammar_status() -> dict[str, dict[str, str]]:
     status: dict[str, dict[str, str]] = {}
     for lang in LANGUAGES:
         if available(lang):
-            status[lang] = {"status": "data-flow", "grammar": _ts.grammar_version()}
+            status[lang] = {"status": "data-flow", "grammar": _grammar_version(lang)}
         else:
             status[lang] = {"status": "pattern-fallback", "grammar": ""}
     return status
+
+
+def analyse_source(text: str, lang: str) -> list[Flow] | None:
+    """The flows in one Java, Kotlin or C# file, one per rule and line.
+
+    None when the engine did not decide the file: no grammar, no marker, or no
+    tool handler it recognises (the caller's pattern arm reads it then). An
+    empty list means the engine read the file's handlers and found nothing.
+    Raises `TooManyNodes` for a file over the engine's caps.
+    """
+    syntax: type[_Syntax]
+    family: _Family
+    if lang == "csharp":
+        marked, syntax, family = _csharp.has_marker(text), _csharp.SYNTAX, _csharp.FAMILY
+    else:
+        marked, syntax, family = _jvm.has_marker(text), _jvm.SYNTAX[lang], _jvm.FAMILY
+    if not marked:
+        return None
+    parser = _parser(lang)
+    if parser is None:
+        return None
+    src = text.encode("utf-8", errors="replace")
+    if len(src) > MAX_FILE_BYTES:
+        return None
+    try:
+        tree = parser.parse(src)
+    except Exception:
+        return None
+    file = _ClikeFile(src, tree.root_node, syntax, family)
+    if not file.entries:
+        return None
+    flows: dict[tuple[str, int], Flow] = {}
+    for flow in sorted(file.flows(), key=lambda f: (f.line, f.rule_id, f.hop or "", f.sink)):
+        flows.setdefault((flow.rule_id, flow.line), flow)
+    return list(flows.values())
 
 
 def analyse(text: str, path: str) -> list[Flow] | None:

@@ -1,6 +1,6 @@
 {
   "_comment": "count = scanner modules the engine registers and runs. unregistered_shims are back-compat re-exports kept so old import paths resolve; they run no detection of their own. count + len(unregistered_shims) == non-private *.py files in agent_audit_kit/scanners/, asserted by scripts/check_counts.py.",
-  "count": 138,
+  "count": 140,
   "scanners": [
     {
       "module": "a2a_code",
@@ -61,6 +61,10 @@
     {
       "module": "crewai_rce_chain",
       "name": "CrewAI four-CVE chain (CERT/CC VU#221883)"
+    },
+    {
+      "module": "csharp_taint",
+      "name": "C# tool-handler data flow (MCP C# SDK, Semantic Kernel)"
     },
     {
       "module": "deepseek_v4_tool_injection",
@@ -125,6 +129,10 @@
     {
       "module": "jvm_mcp_sdk_pins",
       "name": "JVM MCP SDK pins in Gradle / Maven manifests (CVE-2026-53937, CVE-2026-108714)"
+    },
+    {
+      "module": "jvm_taint",
+      "name": "Java and Kotlin tool-handler data flow (Spring AI, LangChain4j, MCP Java and Kotlin SDKs)"
     },
     {
       "module": "known_vulns",

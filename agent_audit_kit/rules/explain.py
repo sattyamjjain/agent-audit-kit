@@ -185,14 +185,14 @@ def detection_text(rule_id: str) -> str:
 
 def gating_text(rule_id: str) -> str:
     """The sentence for a rule that reports but fails no build yet, else ""."""
-    from agent_audit_kit.rules.gating import NOT_GATING_REASON, gates_build
+    from agent_audit_kit.rules.gating import gates_build, reason
 
     if gates_build(rule_id):
         return ""
     return (
         "Reported at its severity, but `--fail-on` (and `--ci`, the GitHub Action and "
         "`aak diff --fail-on-new`) does not count it: it is one of the "
-        f"{NOT_GATING_REASON}."
+        f"{reason(rule_id)}."
     )
 
 

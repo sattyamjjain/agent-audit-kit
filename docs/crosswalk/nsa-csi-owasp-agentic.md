@@ -1,6 +1,6 @@
 # AgentAuditKit standards crosswalk
 
-Every AgentAuditKit rule (675 total; 635 mapped) against two agentic-security standards. Static and deterministic — generated from the committed rule registry and compliance mappings, no scan required.
+Every AgentAuditKit rule (686 total; 646 mapped) against two agentic-security standards. Static and deterministic — generated from the committed rule registry and compliance mappings, no scan required.
 
 **Standards**
 
@@ -631,6 +631,7 @@ Every AgentAuditKit rule (675 total; 635 mapped) against two agentic-security st
 | `AAK-SKILL-UNTRUSTED-EXEC-PATH` | high | supply-chain | Design for boundaries; Validate parameters; Constrain and sandbox tool execution; Filter and monitor output pipelines and chained execution | ASI05 Unexpected Code Execution (RCE) |
 | `AAK-SPLUNK-MCP-TOKEN-LEAK-001` | high | secret-exposure | Design for boundaries; Sign and verify MCP messages; Instrument for logging and detection; Scan local network for open or vulnerable MCP servers | ASI03 Identity and Privilege Abuse |
 | `AAK-SPLUNK-TOKLOG-001` | high | secret-exposure | Design for boundaries; Sign and verify MCP messages; Instrument for logging and detection; Scan local network for open or vulnerable MCP servers | ASI03 Identity and Privilege Abuse |
+| `AAK-SPRING-AI-FILTER-EXPR-001` | critical | taint-analysis | Design for boundaries; Validate parameters; Constrain and sandbox tool execution; Filter and monitor output pipelines and chained execution | ASI05 Unexpected Code Execution (RCE) |
 | `AAK-SSRF-001` | critical | mcp-config | Design for boundaries; Validate parameters; Constrain and sandbox tool execution | ASI02 Tool Misuse and Exploitation |
 | `AAK-SSRF-002` | high | mcp-config | Design for boundaries; Validate parameters; Constrain and sandbox tool execution; Scan local network for open or vulnerable MCP servers | ASI02 Tool Misuse and Exploitation |
 | `AAK-SSRF-003` | critical | mcp-config | Design for boundaries; Validate parameters; Constrain and sandbox tool execution; Scan local network for open or vulnerable MCP servers | ASI02 Tool Misuse and Exploitation |
@@ -663,6 +664,16 @@ Every AgentAuditKit rule (675 total; 635 mapped) against two agentic-security st
 | `AAK-TAINT-006` | medium | taint-analysis | Design for boundaries; Validate parameters; Constrain and sandbox tool execution; Filter and monitor output pipelines and chained execution | ASI05 Unexpected Code Execution (RCE) |
 | `AAK-TAINT-007` | medium | taint-analysis | Design for boundaries; Validate parameters; Constrain and sandbox tool execution | ASI02 Tool Misuse and Exploitation |
 | `AAK-TAINT-008` | medium | taint-analysis | Design for boundaries; Validate parameters; Constrain and sandbox tool execution | ASI02 Tool Misuse and Exploitation |
+| `AAK-TAINT-CSHARP-001` | critical | taint-analysis | Design for boundaries; Validate parameters; Constrain and sandbox tool execution; Filter and monitor output pipelines and chained execution | ASI05 Unexpected Code Execution (RCE) |
+| `AAK-TAINT-CSHARP-003` | high | taint-analysis | Design for boundaries; Validate parameters; Constrain and sandbox tool execution | ASI02 Tool Misuse and Exploitation |
+| `AAK-TAINT-CSHARP-004` | high | taint-analysis | Design for boundaries; Validate parameters; Constrain and sandbox tool execution | ASI02 Tool Misuse and Exploitation |
+| `AAK-TAINT-CSHARP-005` | high | taint-analysis | Design for boundaries; Validate parameters; Constrain and sandbox tool execution | ASI02 Tool Misuse and Exploitation |
+| `AAK-TAINT-CSHARP-006` | medium | taint-analysis | Design for boundaries; Validate parameters; Constrain and sandbox tool execution; Filter and monitor output pipelines and chained execution | ASI05 Unexpected Code Execution (RCE) |
+| `AAK-TAINT-JVM-001` | critical | taint-analysis | Design for boundaries; Validate parameters; Constrain and sandbox tool execution; Filter and monitor output pipelines and chained execution | ASI05 Unexpected Code Execution (RCE) |
+| `AAK-TAINT-JVM-003` | high | taint-analysis | Design for boundaries; Validate parameters; Constrain and sandbox tool execution | ASI02 Tool Misuse and Exploitation |
+| `AAK-TAINT-JVM-004` | high | taint-analysis | Design for boundaries; Validate parameters; Constrain and sandbox tool execution | ASI02 Tool Misuse and Exploitation |
+| `AAK-TAINT-JVM-005` | high | taint-analysis | Design for boundaries; Validate parameters; Constrain and sandbox tool execution | ASI02 Tool Misuse and Exploitation |
+| `AAK-TAINT-JVM-006` | medium | taint-analysis | Design for boundaries; Validate parameters; Constrain and sandbox tool execution; Filter and monitor output pipelines and chained execution | ASI05 Unexpected Code Execution (RCE) |
 | `AAK-TASKS-001` | high | mcp-config | Design for boundaries; Sign and verify MCP messages; Scan local network for open or vulnerable MCP servers | ASI03 Identity and Privilege Abuse |
 | `AAK-TASKS-002` | high | mcp-config | Design for boundaries; Sign and verify MCP messages; Scan local network for open or vulnerable MCP servers | ASI03 Identity and Privilege Abuse |
 | `AAK-TASKS-003` | medium | mcp-config | — | — |

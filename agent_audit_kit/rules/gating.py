@@ -39,28 +39,87 @@ fails while the two disagree, and also when a HIGH or CRITICAL rule in
 rule cannot start failing builds unmeasured.
 
 A set here rather than a ``RuleDefinition`` field: the state is temporary and
-covers seven rules. A field would add a key to every entry in ``rules.json`` and
+covers few rules. A field would add a key to every entry in ``rules.json`` and
 every generated surface for a condition meant to disappear, and lifting it would
-touch seven definitions instead of one line.
+touch each definition instead of one line.
+
+A second reason holds rules since the Java, Kotlin and C# data-flow arms: a rule
+for a language new to data flow (AAK-TAINT-JVM-*, AAK-TAINT-CSHARP-*) reports
+but does not gate until ``benchmarks/taint_polyglot/RESULTS.md`` publishes its
+precision from 30 or more adjudicated findings with a Wilson lower bound of at
+least 60%, and leaves ``HELD`` in the change that publishes it.
+``tests/test_gating.py`` couples each reason's rules to its page.
 """
 
 from __future__ import annotations
 
-NOT_GATING: frozenset[str] = frozenset({
-    "AAK-AGENT-001",
-    "AAK-AGENT-003",
-    "AAK-AGENT-006",
-    "AAK-AGENT-TRUST-012",
-    "AAK-AST03-001",
-    "AAK-AST03-002",
-    "AAK-AST05-001",
-})
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Hold:
+    """Why a rule reports but does not gate, and where its number will be."""
+
+    reason: str
+    results_page: str
+
+
+INSTRUCTION_FILES = Hold(
+    "instruction-file rules whose precision is not published yet",
+    "benchmarks/false_positive/RESULTS.md",
+)
+UNMEASURED_CODE_FLOW = Hold(
+    "code-flow rules for a language new to data flow, whose precision is not published yet",
+    "benchmarks/taint_polyglot/RESULTS.md",
+)
+
+HELD: dict[str, Hold] = {
+    "AAK-AGENT-001": INSTRUCTION_FILES,
+    "AAK-AGENT-003": INSTRUCTION_FILES,
+    "AAK-AGENT-006": INSTRUCTION_FILES,
+    "AAK-AGENT-TRUST-012": INSTRUCTION_FILES,
+    "AAK-AST03-001": INSTRUCTION_FILES,
+    "AAK-AST03-002": INSTRUCTION_FILES,
+    "AAK-AST05-001": INSTRUCTION_FILES,
+    "AAK-TAINT-JVM-001": UNMEASURED_CODE_FLOW,
+    "AAK-TAINT-JVM-003": UNMEASURED_CODE_FLOW,
+    "AAK-TAINT-JVM-004": UNMEASURED_CODE_FLOW,
+    "AAK-TAINT-JVM-005": UNMEASURED_CODE_FLOW,
+    "AAK-TAINT-JVM-006": UNMEASURED_CODE_FLOW,
+    "AAK-TAINT-CSHARP-001": UNMEASURED_CODE_FLOW,
+    "AAK-TAINT-CSHARP-003": UNMEASURED_CODE_FLOW,
+    "AAK-TAINT-CSHARP-004": UNMEASURED_CODE_FLOW,
+    "AAK-TAINT-CSHARP-005": UNMEASURED_CODE_FLOW,
+    "AAK-TAINT-CSHARP-006": UNMEASURED_CODE_FLOW,
+}
+
+NOT_GATING: frozenset[str] = frozenset(HELD)
+
+#: The instruction-file rules alone: an `aak-ignore` comment cannot silence them.
+INSTRUCTION_FILE_HELD: frozenset[str] = frozenset(
+    rule_id for rule_id, hold in HELD.items() if hold is INSTRUCTION_FILES
+)
 
 #: Printed with the findings a gate skips, so the log says why they did not count.
 NOT_GATING_REASON = (
-    "instruction-file rules whose precision is not published yet "
-    "(benchmarks/false_positive/RESULTS.md)"
+    f"{INSTRUCTION_FILES.reason} ({INSTRUCTION_FILES.results_page})"
 )
+
+
+def reason(rule_id: str) -> str:
+    """Why `rule_id` does not gate, with the page its number will be on; "" when it gates."""
+    hold = HELD.get(rule_id)
+    return f"{hold.reason} ({hold.results_page})" if hold is not None else ""
+
+
+def reasons(rule_ids: list[str] | set[str] | frozenset[str]) -> str:
+    """One phrase for the held rules among `rule_ids`, every reason joined once."""
+    found: list[str] = []
+    for rule_id in sorted(rule_ids):
+        text = reason(rule_id)
+        if text and text not in found:
+            found.append(text)
+    return " and ".join(found)
 
 
 def gates_build(rule_id: str) -> bool:

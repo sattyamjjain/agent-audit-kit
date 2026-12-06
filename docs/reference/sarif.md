@@ -60,7 +60,7 @@ baseline](../how-to/suppress-and-baseline.md)). Each has a `level`, a `message`,
 |---|---|
 | `agentSurfaceFiles` | Always written: how many files the scan read are agent surfaces (MCP client config, hook settings, skill, plugin manifest, instruction file, A2A card, IDE task file). `0` beside an empty `results` is a scan that judged no agent configuration, not a clean one |
 | `dataFeeds` | Which copy of each offline feed the scan read: `maliciousReleases`, `knownVulnerabilities` and `runtimeAdvisories`, each an object of strings |
-| `aakAnalysis` | Which analysis decided each language's code-flow rules: today `typescript` (AAK-TAINT-001 to -005), an object of strings: `status` (`data-flow`, or `pattern-fallback` without the `taint` extra's grammar), `grammar` (package and version, or empty), `candidateFiles` (files holding a call named like a tool registration) and `analysedFiles` (those the data-flow engine decided). The JSON report's `analysis` is the same object |
+| `aakAnalysis` | Which analysis decided each language's code-flow rules: `typescript` (AAK-TAINT-001 to -005), `java` and `kotlin` (AAK-TAINT-JVM-* and AAK-SPRING-AI-FILTER-EXPR-001) and `csharp` (AAK-TAINT-CSHARP-*), each an object of strings: `status` (`data-flow`, or `pattern-fallback` without the `taint` extra's grammar), `grammar` (package and version, or empty), `candidateFiles` (files holding a call named like a tool registration) and `analysedFiles` (those the data-flow engine decided). The JSON report's `analysis` is the same object |
 
 The keys of each feed in `dataFeeds`, all strings: `generatedAt` (when the copy
 was built), `source` (where its data came from) and `origin` (`bundled` or

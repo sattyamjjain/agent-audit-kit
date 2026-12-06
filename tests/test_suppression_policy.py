@@ -16,7 +16,7 @@ import pytest
 
 from agent_audit_kit.models import INCOMPLETE_RULE_IDS, ScanResult
 from agent_audit_kit.rules.builtin import RULES
-from agent_audit_kit.rules.gating import NOT_GATING
+from agent_audit_kit.rules.gating import INSTRUCTION_FILE_HELD
 from agent_audit_kit.sarif.fingerprints import LineCache
 from agent_audit_kit.scanners._helpers import make_finding
 from agent_audit_kit.suppression import SuppressionSettings, apply_suppressions
@@ -57,7 +57,7 @@ def test_the_llm_scan_ids_are_inline_exempt() -> None:
 
 
 def test_the_instruction_file_rules_held_from_gating_are_inline_exempt() -> None:
-    assert NOT_GATING <= CONTENT_RULE_IDS
+    assert INSTRUCTION_FILE_HELD <= CONTENT_RULE_IDS
 
 
 def test_every_content_rule_is_registered() -> None:

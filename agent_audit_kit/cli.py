@@ -417,7 +417,7 @@ def diff_cmd(
     if fail_on_new:
         # The same gate as `scan --fail-on`: rules in rules.gating.NOT_GATING
         # report but do not fail a build until their precision is published.
-        from agent_audit_kit.rules.gating import NOT_GATING_REASON, gates_build
+        from agent_audit_kit.rules.gating import gates_build, reasons
 
         new = [
             r for r in out.get("runs", [{}])[0].get("results", [])
@@ -426,7 +426,7 @@ def diff_cmd(
         held = [r for r in new if not gates_build(r.get("ruleId", ""))]
         if held:
             click.echo(
-                f"diff: {len(held)} new result(s) from {NOT_GATING_REASON} "
+                f"diff: {len(held)} new result(s) from {reasons({r.get('ruleId', '') for r in held})} "
                 "are reported, not gating.",
                 err=True,
             )

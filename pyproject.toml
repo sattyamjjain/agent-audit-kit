@@ -48,10 +48,19 @@ dependencies = [
 # tree-sitter-typescript 0.23 is the grammar the engine's node types and field
 # names were read from and tested on; older grammars name some of them
 # differently, and a node the engine does not know is a flow it misses.
+# The Java, Kotlin and C# grammars decide AAK-TAINT-JVM-*, AAK-TAINT-CSHARP-*
+# and AAK-SPRING-AI-FILTER-EXPR-001; each floor is the release the adapters
+# were read from. tree-sitter-c-sharp publishes a Python 3.9 wheel only for
+# 0.23.1: the later releases ship a 3.10+ wheel and an sdist that builds a
+# module missing its external scanner on 3.9, which fails to import.
 #   pip install "agent-audit-kit[taint]"
 taint = [
     "tree-sitter>=0.23",
     "tree-sitter-typescript>=0.23",
+    "tree-sitter-java>=0.23",
+    "tree-sitter-kotlin>=1.0",
+    "tree-sitter-c-sharp>=0.23.1; python_version >= '3.10'",
+    "tree-sitter-c-sharp==0.23.1; python_version < '3.10'",
 ]
 # Signature verification for `agent-audit-kit verify-bundle --signature`, lazy-
 # imported like the taint extra. 4.1 is the floor: the oldest release checked to

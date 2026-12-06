@@ -106,7 +106,7 @@ def suppressed_summary(result: ScanResult) -> str:
 
 
 #: What a report calls each language `ScanResult.analysis` names.
-_LANGUAGE_NAMES = {"typescript": "TypeScript or JavaScript"}
+_LANGUAGE_NAMES = {"typescript": "TypeScript or JavaScript", "java": "Java", "kotlin": "Kotlin", "csharp": "C#"}
 
 
 def analysis_notes(analysis: dict[str, dict[str, str]]) -> list[str]:

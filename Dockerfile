@@ -23,10 +23,13 @@ WORKDIR /app
 # and CVE-2026-23949 (setuptools' jaraco.context) on them after the Debian CVEs
 # were cleared, and upgrading pip instead brought its vendored msgpack and
 # urllib3 into the report.
-# The `taint` extra (tree-sitter and its TypeScript grammar, both prebuilt
-# wheels) is installed so the image, and the Action built from it, trace data
-# flow in TypeScript and JavaScript tool handlers instead of pattern-matching
-# their sinks. It added 6.6 MB to the 248.6 MB image (measured 2026-12-06).
+# The `taint` extra (tree-sitter and its TypeScript, Java, Kotlin and C#
+# grammars, all prebuilt wheels) is installed so the image, and the Action
+# built from it, trace data flow in those languages' tool handlers instead of
+# pattern-matching their sinks. The TypeScript grammar added 6.6 MB to the
+# 248.6 MB image; the Java, Kotlin and C# grammars add 12.0 MB installed (C#
+# 7.5, Kotlin 3.9, Java 0.6), and the image measured 270.8 MB with them
+# (2026-12-06).
 RUN pip install --no-cache-dir ".[taint]" \
     && pip uninstall -y pip setuptools wheel
 
