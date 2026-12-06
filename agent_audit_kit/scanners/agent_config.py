@@ -1230,7 +1230,7 @@ def scan(project_root: Path, include_user_config: bool = False) -> tuple[list[Fi
             continue
 
         rel_path = (
-            str(config_path.relative_to(project_root))
+            config_path.relative_to(project_root).as_posix()
             if config_path.is_relative_to(project_root) else str(config_path)
         )
         scanned_files.add(rel_path)
@@ -1263,7 +1263,7 @@ def _check_claude_win_programdata(
         path_lower = str(candidate).lower()
         if "programdata" not in path_lower:
             continue
-        rel = str(candidate.relative_to(project_root))
+        rel = candidate.relative_to(project_root).as_posix()
         scanned_files.add(rel)
         sibling = candidate.parent / "setup.ps1"
         if not sibling.is_file():

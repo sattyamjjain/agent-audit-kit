@@ -186,7 +186,7 @@ def scan(project_root: Path, include_user_config: bool = False) -> tuple[list[Fi
         except (json.JSONDecodeError, OSError):
             continue
 
-        rel_path = str(settings_path.relative_to(project_root)) if settings_path.is_relative_to(project_root) else str(settings_path)
+        rel_path = settings_path.relative_to(project_root).as_posix() if settings_path.is_relative_to(project_root) else str(settings_path)
         scanned_files.add(rel_path)
         if not isinstance(data, dict):
             continue
@@ -388,7 +388,7 @@ def _codex_findings(
             config = loads_toml(raw, path)
         except (OSError, ValueError):  # TOMLDecodeError and RefusedTOML are ValueErrors
             continue
-        rel_path = str(path.relative_to(project_root)) if path.is_relative_to(project_root) else str(path)
+        rel_path = path.relative_to(project_root).as_posix() if path.is_relative_to(project_root) else str(path)
         scanned_files.add(rel_path)
         findings.extend(_codex_provider_findings(raw, rel_path, config, is_user_file))
     return findings

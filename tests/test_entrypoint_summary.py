@@ -18,7 +18,10 @@ import pytest
 
 ENTRYPOINT = Path(__file__).resolve().parent.parent / "entrypoint.sh"
 
-pytestmark = pytest.mark.skipif(shutil.which("bash") is None, reason="needs bash")
+pytestmark = pytest.mark.skipif(
+    os.name == "nt" or shutil.which("bash") is None,
+    reason="needs bash; entrypoint.sh runs only in the Linux image",
+)
 
 
 def _run(

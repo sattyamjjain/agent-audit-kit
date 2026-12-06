@@ -1,0 +1,16 @@
+# Text files are committed and checked out with LF line endings on every OS.
+# Git for Windows defaults to core.autocrlf=true, the Windows CI runner included,
+# which would check the fixtures out with CRLF and move every byte digest the
+# benchmarks and the report's source stamp hold. Every tracked text file was
+# already LF, so this changes no committed byte. tests/test_crlf.py checks that
+# the scanners read a CRLF file, as Windows users commit them, the way they read
+# the LF one.
+* text=auto eol=lf
+
+# Never converted, whatever their bytes look like.
+*.gif binary
+*.gz binary
+*.mcpb binary
+*.pdf binary
+*.png binary
+*.zip binary

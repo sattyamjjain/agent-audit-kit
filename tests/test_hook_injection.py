@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 from typing import Any
 
@@ -744,12 +745,11 @@ def test_a_plugin_or_skill_file_over_512_kb_is_not_read(tmp_path: Path, rel: str
     assert not any(f.file_path == rel for f in findings) and rel not in scanned
 
 
+@pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="needs POSIX FIFOs and /dev/zero")
 @pytest.mark.parametrize("rel", ["skills/x/SKILL.md", "hooks/hooks.json"])
 def test_a_device_or_fifo_named_like_a_hook_file_is_not_read(tmp_path: Path, rel: str) -> None:
     """A repository can carry a symlink to /dev/zero, whose size is 0 and whose
     read never ends; only a regular file is read."""
-    import os
-
     _write(tmp_path, ".claude-plugin/plugin.json", {"name": "demo"})
     target = tmp_path / rel
     target.parent.mkdir(parents=True, exist_ok=True)

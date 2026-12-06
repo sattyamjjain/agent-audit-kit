@@ -89,7 +89,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     for name in _MANIFEST_NAMES:
         p = project_root / name
         if p.is_file():
-            rel = str(p.relative_to(project_root))
+            rel = p.relative_to(project_root).as_posix()
             scanned.add(rel)
             manifest = read_manifest(p)
             if manifest is not None:
@@ -104,7 +104,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
                 continue
         except OSError:
             continue
-        rel = str(py.relative_to(project_root))
+        rel = py.relative_to(project_root).as_posix()
         scanned.add(rel)
         text = read_text(py, 512_000)
         if text is None:

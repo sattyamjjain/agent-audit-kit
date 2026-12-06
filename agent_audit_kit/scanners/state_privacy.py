@@ -79,7 +79,7 @@ def _check_file(path: Path, project_root: Path) -> list[Finding]:
     if not _PRIVACY_DOC_RE.search(text):
         return []
     findings: list[Finding] = []
-    rel = str(path.relative_to(project_root))
+    rel = path.relative_to(project_root).as_posix()
 
     if not _OPT_OUT_SALE_RE.search(text):
         findings.append(
@@ -116,7 +116,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     findings: list[Finding] = []
     scanned: set[str] = set()
     for path in _iter_policy_files(project_root):
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         scanned.add(rel)
         findings.extend(_check_file(path, project_root))
     return findings, scanned

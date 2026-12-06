@@ -1189,9 +1189,33 @@ def watch_cve_cmd(
     sys.exit(rc)
 
 
-# Backward compatibility: allow `agent-audit-kit .` without `scan` subcommand
-main = cli
+def _replace_unencodable_output() -> None:
+    """Let stdout and stderr write what their encoding cannot spell as `?`.
+
+    On Windows, output sent to a pipe or a file is encoded with the ANSI code
+    page (cp1252 and the like), which has no emoji, so `aak scan . > out.txt`,
+    and a CI step reading the console report, stopped with UnicodeEncodeError
+    on the first severity label. A UTF-8 stream, and a Windows console, which
+    Python writes as UTF-16, are left as they are.
+    """
+    import codecs
+
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        encoding = getattr(stream, "encoding", None) or "utf-8"
+        try:
+            if reconfigure is None or codecs.lookup(encoding).name == "utf-8":
+                continue
+            reconfigure(errors="replace")
+        except (LookupError, ValueError, OSError):
+            continue
+
+
+def main() -> None:
+    """The console scripts' entry point: `cli`, after `_replace_unencodable_output`."""
+    _replace_unencodable_output()
+    cli()
 
 
 if __name__ == "__main__":
-    cli()
+    main()

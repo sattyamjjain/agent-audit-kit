@@ -452,7 +452,7 @@ def _check_pattern(project_root: Path, scanned: set[str]) -> list[Finding]:
             if budget < 0:
                 break
             if _contains_token_leak(arg_str):
-                rel = str(path.relative_to(project_root))
+                rel = path.relative_to(project_root).as_posix()
                 scanned.add(rel)
                 findings.append(make_finding(
                     "AAK-SPLUNK-TOKLOG-001",

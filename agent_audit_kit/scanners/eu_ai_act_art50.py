@@ -179,7 +179,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     for rel, blob in _mcp_descriptions(project_root):
         declarations.append((rel, blob))
     for path in _iter_files(project_root):
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         if _SURFACE_FILENAME_RE.match(path.name):
             text = _read(path)
             if text:

@@ -271,7 +271,7 @@ def _count_servers_and_hooks(
         agent.mcp_server_count += sum(len(servers) for _, servers in mcp_server_maps(data, fp))
 
     # Count hooks from known hook config files
-    if str(fp.relative_to(project_root)) in hook_config_names:
+    if fp.relative_to(project_root).as_posix() in hook_config_names:
         agent.hook_count += _count_hooks(data)
 
 

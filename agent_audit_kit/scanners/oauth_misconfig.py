@@ -175,7 +175,7 @@ def _check_file(path: Path, project_root: Path) -> list[Finding]:
         text = read_text_refusing(path, _MAX_FILE_BYTES, errors="replace")
     except OSError:
         return findings
-    rel = str(path.relative_to(project_root))
+    rel = path.relative_to(project_root).as_posix()
 
     # AAK-OAUTH-008 runs first, independent of the client-flow hint: it targets
     # remote MCP server auth surfaces (configs + server source) that show no
@@ -291,7 +291,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     findings: list[Finding] = []
     scanned: set[str] = set()
     for path in _iter_source(project_root):
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         scanned.add(rel)
         findings.extend(_check_file(path, project_root))
     return findings, scanned

@@ -239,7 +239,7 @@ def _check_file(path: Path, project_root: Path) -> list[Finding]:
     except OSError:
         return []
     findings: list[Finding] = []
-    rel = str(path.relative_to(project_root))
+    rel = path.relative_to(project_root).as_posix()
 
     # For JSON files, extract string fields that carry user-facing meaning.
     scan_body = raw
@@ -320,7 +320,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     findings: list[Finding] = []
     scanned: set[str] = set()
     for path in _iter_files(project_root):
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         scanned.add(rel)
         findings.extend(_check_file(path, project_root))
     return findings, scanned

@@ -187,7 +187,7 @@ def _config_sampling_findings(project_root: Path) -> tuple[list[Finding], set[st
             )
             if requires_consent:
                 continue
-            rel = str(path.relative_to(project_root))
+            rel = path.relative_to(project_root).as_posix()
             scanned.add(rel)
             findings.append(make_finding(
                 "AAK-MCP-SAMPLING-001",
@@ -227,7 +227,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
         return findings, scanned
 
     for path, line_no in hits:
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         scanned.add(rel)
         findings.append(make_finding(
             "AAK-MCP-SAMPLING-001",

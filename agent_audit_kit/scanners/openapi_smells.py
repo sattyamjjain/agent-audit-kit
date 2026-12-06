@@ -156,7 +156,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
         data = _load(path)
         if data is None:
             continue
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         scanned.add(rel)
         paths_block = data.get("paths") or {}
         if not isinstance(paths_block, dict):

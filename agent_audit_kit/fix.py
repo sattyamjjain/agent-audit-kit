@@ -151,7 +151,7 @@ def _is_inside(path: Path, root: Path) -> bool:
 
 def _name_in_project(path: Path, project_root: Path) -> str:
     try:
-        return str(path.relative_to(project_root))
+        return path.relative_to(project_root).as_posix()
     except ValueError:
         return str(path)
 
@@ -370,12 +370,17 @@ def _open_regular(path: Path) -> int:
     return fd
 
 
-def _read_text(path: Path, encoding: str | None = None) -> str:
-    """``path``'s text as `Path.read_text` decodes it, with ``encoding`` (the locale's
-    when None) and universal newlines, read through `_open_regular`. The recipes read
-    with `Path.read_text` before, and decode the same way still, so a CRLF file comes
-    out with LF line ends as it did. In a dry run, a file an earlier recipe would have
-    written is read as that write would have left it (see `_planning`)."""
+def _read_text(path: Path, encoding: str = "utf-8") -> str:
+    """``path``'s text as `Path.read_text` decodes it, with ``encoding`` and universal
+    newlines, read through `_open_regular`. The recipes read with `Path.read_text`
+    before, and decode the same way still, so a CRLF file comes out with LF line ends
+    as it did. In a dry run, a file an earlier recipe would have written is read as
+    that write would have left it (see `_planning`).
+
+    UTF-8 unless a caller says otherwise. The JSON recipes passed no encoding, so
+    on Windows they decoded a settings file with the ANSI code page: a non-ASCII
+    character came back as mojibake and was written back that way, and a byte that
+    code page leaves undefined raised UnicodeDecodeError, which no recipe catches."""
     planned = _planned(path)
     if planned is not None:
         return io.TextIOWrapper(io.BytesIO(planned), encoding=encoding).read()

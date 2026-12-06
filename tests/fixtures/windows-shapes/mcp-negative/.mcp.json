@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "drive-exe": {"command": "C:\\Program Files\\nodejs\\node.exe", "args": ["server.js"]},
+    "drive-slash-exe": {"command": "C:/Tools/server.exe"},
+    "unc-share": {"command": "\\\\fileserver\\tools\\server.exe"},
+    "node-exe": {"command": "node.exe", "args": ["server.js"]},
+    "python-exe-upper": {"command": "PYTHON.EXE", "args": ["-m", "server"]},
+    "npx-cmd": {"command": "npx.cmd"},
+    "local-paths": {
+      "command": "npx",
+      "args": ["-y", ".\\local-server", "..\\sibling-server", "C:\\tools\\server", "D:/tools/server", "\\\\host\\share\\server"]
+    },
+    "specific-profile": {"command": "node", "args": ["server.js", "C:\\Users\\alice", "${HOME}", "C:"]}
+  }
+}

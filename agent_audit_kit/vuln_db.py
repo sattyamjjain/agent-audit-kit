@@ -28,7 +28,7 @@ def load_database() -> dict:
     for path in [CACHED_DB, BUNDLED_DB]:
         if path.is_file():
             try:
-                return json.loads(path.read_text())
+                return json.loads(path.read_text(encoding="utf-8"))
             except (json.JSONDecodeError, OSError):
                 continue
     return {"npm": {}, "python": {}, "rust": {}}
@@ -52,7 +52,7 @@ def update_database() -> int:
         with urllib.request.urlopen(req, timeout=30) as resp:  # noqa: S310
             data = json.loads(resp.read().decode())
         CACHE_DIR.mkdir(parents=True, exist_ok=True)
-        CACHED_DB.write_text(json.dumps(data, indent=2))
+        CACHED_DB.write_text(json.dumps(data, indent=2), encoding="utf-8")
         total = sum(len(v) for v in data.values() if isinstance(v, dict))
         return total
     except Exception:  # noqa: BLE001

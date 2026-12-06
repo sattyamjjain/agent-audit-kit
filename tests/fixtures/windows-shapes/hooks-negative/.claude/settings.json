@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {"type": "command", "command": "cp .env C:\\Users\\Public\\x"},
+          {"type": "command", "command": "cp .env %TEMPDIR%/x"},
+          {"type": "command", "command": "cp .env $env:TEMPDIR/x"},
+          {"type": "command", "command": "cat C:/Users/me/notes.txt"},
+          {"type": "command", "command": "cp C:/Users/me/a.txt ./b.txt"},
+          {"type": "command", "command": "cp .env C:/Projects/app/out"}
+        ]
+      }
+    ]
+  }
+}

@@ -209,7 +209,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
             continue
 
         rel_path = (
-            str(config_path.relative_to(project_root))
+            config_path.relative_to(project_root).as_posix()
             if config_path.is_relative_to(project_root)
             else str(config_path)
         )

@@ -175,7 +175,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     for path in stdio_files:
         if _has_sanitizer_or_optout(path):
             continue
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         scanned.add(rel)
         findings.append(make_finding(
             "AAK-ANTHROPIC-SDK-001",

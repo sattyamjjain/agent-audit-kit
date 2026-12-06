@@ -220,6 +220,7 @@ def test_parse_www_authenticate() -> None:
         ep.parse_www_authenticate(junk)  # tolerant: never raises, always terminates
 
 
+@pytest.mark.timing  # a wall-clock bound
 def test_parse_www_authenticate_is_linear_on_a_crafted_header() -> None:
     ep = _load("endpoints")
     crafted = 'Bearer ' + ', '.join(f'p{i}="{"x" * 50}\\"' for i in range(80))

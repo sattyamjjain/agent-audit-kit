@@ -10,6 +10,8 @@ from typing import Any, Iterator
 import pytest
 from click.testing import CliRunner
 
+from _os_legs import reads_a_clock, refuse_symlinks
+
 FIXTURES_DIR = Path(__file__).parent / "fixtures"
 
 # The fixture trees are scanner input, never tests, and pytest imports every
@@ -40,13 +42,28 @@ def pytest_make_parametrize_id(config: pytest.Config, val: Any, argname: str) ->
     return None
 
 
+@pytest.hookimpl(tryfirst=True)
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
-    """Fail collection when a test id grows past ``_MAX_NODEID`` characters.
+    """Mark the tests that bound elapsed time `timing`, and fail collection when a
+    test id grows past ``_MAX_NODEID`` characters.
+
+    The mark comes first (`tryfirst`), so `-m "not timing"`, which the Windows
+    and macOS legs pass, sees it; `_os_legs.reads_a_clock` says which tests read
+    a clock.
 
     The hook above shortens long string parameters. A long id can still come
     from something it does not see (a long test name, a custom ``ids=``), so
     this refuses it outright rather than letting it reach the CI log.
     """
+    timed: dict[object, bool] = {}
+    for item in items:
+        function = getattr(item, "function", None)
+        if function is None:
+            continue
+        if function not in timed:
+            timed[function] = reads_a_clock(function)
+        if timed[function] and item.get_closest_marker("timing") is None:
+            item.add_marker(pytest.mark.timing)
     long_ids = [item.nodeid for item in items if len(item.nodeid) > _MAX_NODEID]
     if long_ids:
         shown = ", ".join(f"{nodeid[:120]}... ({len(nodeid)} chars)" for nodeid in long_ids[:5])
@@ -77,8 +94,17 @@ def _isolated_home(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest
     """
     home = tmp_path_factory.mktemp("home")
     monkeypatch.setenv("HOME", str(home))
-    monkeypatch.delenv("AAK_HOME", raising=False)
-    monkeypatch.delenv("CODEX_HOME", raising=False)
+    # Windows reads the home from USERPROFILE (`Path.home()`, `expanduser`), and
+    # keeps per-user data under APPDATA and LOCALAPPDATA; Linux under the XDG
+    # directories. Each points inside the empty home on every OS, so no test
+    # reads the runner's profile or a developer's real client configs.
+    monkeypatch.setenv("USERPROFILE", str(home))
+    monkeypatch.setenv("APPDATA", str(home / "AppData" / "Roaming"))
+    monkeypatch.setenv("LOCALAPPDATA", str(home / "AppData" / "Local"))
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(home / ".config"))
+    monkeypatch.setenv("XDG_CACHE_HOME", str(home / ".cache"))
+    for key in ("AAK_HOME", "CODEX_HOME", "COPILOT_HOME", "CLAUDE_CONFIG_DIR", "GEMINI_CLI_SYSTEM_SETTINGS_PATH"):
+        monkeypatch.delenv(key, raising=False)
     # `aak scan --include-user-config` reads npm's and uv's caches, which their
     # own variables can place outside HOME (a CI image sets npm_config_cache).
     # Point both inside the empty home; a test that needs one sets it again.
@@ -95,6 +121,17 @@ def _isolated_home(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest
     monkeypatch.setattr(feeds, "_STATE_FILE", state / "watch-state.json")
     monkeypatch.setattr(feeds, "_NVD_CACHE", state / "nvd-cache.json")
     return home
+
+
+@pytest.fixture(autouse=True)
+def _no_symlinks_on_windows(monkeypatch: pytest.MonkeyPatch) -> None:
+    """On Windows, skip a test at the point it creates a symlink (`_os_legs.refuse_symlinks`).
+
+    The link tests run on Linux and macOS; on Windows each one skips, with a
+    reason, rather than failing or passing depending on how the runner is set up.
+    """
+    if os.name == "nt":
+        refuse_symlinks(monkeypatch)
 
 
 @pytest.fixture(autouse=True)

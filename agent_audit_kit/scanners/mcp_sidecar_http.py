@@ -247,7 +247,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     scanned: set[str] = set()
 
     for path, text in _iter_source_files(project_root):
-        scanned.add(str(path.relative_to(project_root)))
+        scanned.add(path.relative_to(project_root).as_posix())
         if not _MCP_IDENTITY_RE.search(text):
             continue
         if not _LISTEN_RE.search(text):
@@ -260,7 +260,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
         if not routes:
             continue
 
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         has_request_auth = bool(_REQUEST_AUTH_RE.search(text))
         has_ambient_auth = bool(_AMBIENT_AUTH_RE.search(text))
         listen_line = find_line_number(text, ".listen(") or find_line_number(text, "run(")

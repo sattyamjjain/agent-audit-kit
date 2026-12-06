@@ -68,7 +68,7 @@ def _walk_python(text: str, path: Path, project_root: Path, scanned: set[str]) -
             if not is_list_like:
                 self.generic_visit(node)
                 return
-            rel = str(path.relative_to(project_root))
+            rel = path.relative_to(project_root).as_posix()
             scanned.add(rel)
             findings.append(make_finding(
                 "AAK-LANGGRAPH-TOOLNODE-LIST-REGRESSION-001",

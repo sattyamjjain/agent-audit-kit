@@ -243,7 +243,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
         except json.JSONDecodeError:
             continue
 
-        rel_path = str(json_path.relative_to(project_root))
+        rel_path = json_path.relative_to(project_root).as_posix()
         scanned_files.add(rel_path)
 
         doc_shared = _doc_shared_signal(data, 0)

@@ -217,7 +217,7 @@ def _check_file(path: Path, project_root: Path) -> list[Finding]:
         return findings
     if not _MCP_SERVER_HINT.search(text):
         return findings
-    rel = str(path.relative_to(project_root))
+    rel = path.relative_to(project_root).as_posix()
 
     if _CORS_WILDCARD_RE.search(text) and _CORS_CREDENTIALS_RE.search(text):
         findings.append(
@@ -319,7 +319,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     findings: list[Finding] = []
     scanned: set[str] = set()
     for path in _iter_source(project_root):
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         scanned.add(rel)
         findings.extend(_check_file(path, project_root))
     return findings, scanned

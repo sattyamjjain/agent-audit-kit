@@ -69,7 +69,7 @@ def _walk_python(text: str, path: Path, project_root: Path, scanned: set[str]) -
         return findings
     if _HUMAN_GATE_RE.search(text):
         return findings
-    rel = str(path.relative_to(project_root))
+    rel = path.relative_to(project_root).as_posix()
     scanned.add(rel)
     sink_m = _REPLY_SINK_RE.search(text)
     line = (text.count("\n", 0, sink_m.start()) + 1) if sink_m else 1

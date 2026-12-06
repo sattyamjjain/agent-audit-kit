@@ -173,7 +173,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
             continue
         if in_skip_dir(path, project_root, skip_dirs):
             continue
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         fires: list[Finding] = []
         with refusing_overflow(path):
             fires = _scan_python_file(path, rel)

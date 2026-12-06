@@ -96,7 +96,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
             continue
         if not _GPT_RESEARCHER_HINT_RE.search(text):
             continue
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         scanned.add(rel)
 
         has_safe_transport = _TRANSPORT_SAFE_RE.search(text) is not None

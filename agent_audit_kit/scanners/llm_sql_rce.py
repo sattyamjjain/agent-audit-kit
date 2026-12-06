@@ -317,7 +317,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
         except OSError:
             continue
 
-        rel_path = str(path.relative_to(project_root))
+        rel_path = path.relative_to(project_root).as_posix()
 
         if path.suffix in _PY_SUFFIXES:
             flow_line = None

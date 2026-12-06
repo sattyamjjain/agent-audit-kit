@@ -596,7 +596,7 @@ def _walk_python(text: str, path: Path, project_root: Path, scanned: set[str]) -
             return None
         if facts.checks_an_allowlist():
             return None
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         scanned.add(rel)
         return make_finding(
             "AAK-MCP-STDIO-CMD-INJ-001",
@@ -631,7 +631,7 @@ def _walk_python(text: str, path: Path, project_root: Path, scanned: set[str]) -
             # the function. Constant command/args never fire.
             if not _taint_flows_to_command(call, facts):
                 continue
-            rel = str(path.relative_to(project_root))
+            rel = path.relative_to(project_root).as_posix()
             scanned.add(rel)
             findings.append(make_finding(
                 "AAK-MCP-STDIO-CMD-INJ-001",
@@ -788,7 +788,7 @@ def _walk_ts_proximity(text: str, path: Path, project_root: Path, scanned: set[s
             window = text[window_start : m.start()]
             if not _TS_TAINT_RE.search(window):
                 continue
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         scanned.add(rel)
         line = text.count("\n", 0, m.start()) + 1
         where = (
@@ -830,7 +830,7 @@ def _walk_ts(text: str, path: Path, project_root: Path, scanned: set[str]) -> li
     if line is None:
         return []
 
-    rel = str(path.relative_to(project_root))
+    rel = path.relative_to(project_root).as_posix()
     scanned.add(rel)
     return [make_finding(
         "AAK-MCP-STDIO-CMD-INJ-002",
@@ -885,7 +885,7 @@ def _walk_java(text: str, path: Path, project_root: Path, scanned: set[str]) -> 
         window = text[window_start : m.start()] + forward
         if not _JAVA_TAINT_RE.search(window):
             continue
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         scanned.add(rel)
         line = text.count("\n", 0, m.start()) + 1
         findings.append(make_finding(
@@ -951,7 +951,7 @@ def _walk_rust(text: str, path: Path, project_root: Path, scanned: set[str]) -> 
         window = text[window_start : m.start()]
         if not _RUST_TAINT_RE.search(window):
             continue
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         scanned.add(rel)
         line = text.count("\n", 0, m.start()) + 1
         findings.append(make_finding(
@@ -1034,7 +1034,7 @@ def _walk_go(text: str, path: Path, project_root: Path, scanned: set[str]) -> li
         # literal first argument is decidable without parsing Go.
         if _GO_LITERAL_ARGV0_RE.match(text, m.end()):
             continue
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         scanned.add(rel)
         line = text.count("\n", 0, m.start()) + 1
         findings.append(make_finding(

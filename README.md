@@ -27,7 +27,8 @@ misconfigurations, hardcoded secrets, tool poisoning, rug pulls, trust-boundary
 violations and tainted data flows across **12 agent platforms** — and emits the
 compliance evidence an auditor asks for afterwards.
 
-It runs fully offline. No account, no telemetry, no model in the loop.
+It runs fully offline on Linux, macOS and Windows. No account, no telemetry, no
+model in the loop.
 
 ## Quick start
 
@@ -244,7 +245,7 @@ Four of them read what an install leaves behind, not only what the repository de
 
 Three more scanners judge what a project launches, sandboxes and runs on: [launch, sandbox and runtime checks](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/launch-and-runtime-scanners.md).
 
-<!-- test-count:total -->7,961<!-- /test-count --> test functions. 27 CLI commands. Releases are Sigstore-signed
+<!-- test-count:total -->7,992<!-- /test-count --> test functions. 27 CLI commands. Releases are Sigstore-signed
 and ship a deterministic rule bundle.
 
 Mechanical fix recipes cover <!-- fix-recipe-coverage:count -->11<!-- /fix-recipe-coverage --> of <!-- rule-count:total -->644<!-- /rule-count --> rules

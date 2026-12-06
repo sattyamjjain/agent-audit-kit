@@ -296,7 +296,7 @@ def _mcp_descriptions(project_root: Path) -> list[tuple[str, str]]:
     """(relative path, declaration text) for MCP server names + descriptions."""
     out: list[tuple[str, str]] = []
     for path in _mcp_config_paths(project_root):
-        name = str(path.relative_to(project_root))
+        name = path.relative_to(project_root).as_posix()
         try:
             data = loads_jsonc(_read(path), path)
         except (json.JSONDecodeError, ValueError):
@@ -372,7 +372,7 @@ def _find_declaration(project_root: Path) -> tuple[str, str] | None:
             return rel, blob.splitlines()[0].strip()
 
     for path in _iter_files(project_root, _DECL_EXTS):
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         for blob in _tool_declarations(path):
             if not _declares_consequential_decision(blob):
                 continue
@@ -387,7 +387,7 @@ def _find_documentation(project_root: Path) -> tuple[str, str] | None:
     """The developer-documentation file, by name hint or by content."""
     by_content: tuple[str, str] | None = None
     for path in _iter_files(project_root, _DOC_EXTS):
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         text = _read(path)
         if not text:
             continue

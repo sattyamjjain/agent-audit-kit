@@ -1330,7 +1330,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
         except OSError:
             continue
 
-        rel_path = str(py_path.relative_to(project_root))
+        rel_path = py_path.relative_to(project_root).as_posix()
 
         # Parse AST
         try:

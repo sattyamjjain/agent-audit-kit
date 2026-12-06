@@ -157,7 +157,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
             continue
 
         rel_path = (
-            str(pkg_path.relative_to(project_root))
+            pkg_path.relative_to(project_root).as_posix()
             if pkg_path.is_relative_to(project_root)
             else str(pkg_path)
         )

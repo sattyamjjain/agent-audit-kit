@@ -294,7 +294,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     findings: list[Finding] = []
     scanned: set[str] = set()
     for manifest_path in _iter_manifests(project_root):
-        rel = str(manifest_path.relative_to(project_root))
+        rel = manifest_path.relative_to(project_root).as_posix()
         scanned.add(rel)
         data, raw, failure = _load_manifest(manifest_path, rel)
         if failure is not None:

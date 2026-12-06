@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import time
 import traceback
 from dataclasses import dataclass, field
@@ -282,6 +283,37 @@ def _refused_file_findings(scanner_name: str, refused: dict[str, str], project_r
     return findings
 
 
+#: Whether this platform writes paths with backslashes. On Windows a scanner that
+#: turned a `Path` into text the native way gave `.claude\settings.json`, which no
+#: rule's `/` spelling equals, `--ignore-paths` never matched, and SARIF wrote as
+#: its artifact URI. A test sets this to read Windows paths on any OS.
+_BACKSLASH_PATHS = os.sep == "\\"
+
+
+def _posix(text: str) -> str:
+    """``text``, a path a scanner reported, with each backslash written as `/`.
+
+    Called only where the platform separator is a backslash, which no Windows file
+    name can contain, so nothing is lost; on POSIX a backslash is a legal name
+    character and is left alone.
+    """
+    return text.replace("\\", "/")
+
+
+def _posix_paths(findings: list[Finding], files: set[str]) -> set[str]:
+    """Rewrite each finding's path, its related locations' paths, and ``files`` in
+    POSIX form; returns the rewritten ``files``, where two spellings of one file
+    become one entry."""
+    for finding in findings:
+        if finding.file_path and "\\" in finding.file_path:
+            finding.file_path = _posix(finding.file_path)
+        for location in finding.related_locations:
+            shown = location.get("file_path")
+            if isinstance(shown, str) and "\\" in shown:
+                location["file_path"] = _posix(shown)
+    return {_posix(name) if isinstance(name, str) else name for name in files}
+
+
 def run_scan(
     project_root: Path,
     include_user_config: bool = False,
@@ -312,6 +344,10 @@ def run_scan(
 
     all_scanned_files: set[str] = set()
     all_findings: list[Finding] = []
+    if _BACKSLASH_PATHS and ignore_paths:
+        # `--ignore-paths tests\fixtures` on Windows: compared with POSIX paths
+        # below and in secret_exposure, so written the same way.
+        ignore_paths = [_posix(p) for p in ignore_paths]
 
     kwargs_map: dict[str, Any] = {
         "include_user_config": include_user_config,
@@ -343,6 +379,12 @@ def run_scan(
         _log(f"  {reg.name}: {len(files)} files, {len(findings)} findings")
         for path, reason in refused.items():
             _log(f"  {reg.name}: refused {path}: {reason}")
+
+    # Every path leaves the scan in POSIX form, on Windows too, before anything
+    # compares one: the ignore filter below, the stand-down passes, which key on
+    # the path, and every report format.
+    if _BACKSLASH_PATHS:
+        all_scanned_files = _posix_paths(all_findings, all_scanned_files)
 
     # Apply global ignore_paths filter. Historically ignore_paths was
     # threaded only into secret_exposure (the only scanner that took

@@ -31,6 +31,8 @@
           {"context": "test (3.11)", "integration_id": 15368},
           {"context": "test (3.12)", "integration_id": 15368},
           {"context": "test (3.13)", "integration_id": 15368},
+          {"context": "Tests (windows-2025, Python 3.12)", "integration_id": 15368},
+          {"context": "Tests (macos-15, Python 3.12)", "integration_id": 15368},
           {"context": "Rendered counts match the registry", "integration_id": 15368}
         ]
       }

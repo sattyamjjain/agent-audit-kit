@@ -264,6 +264,7 @@ _ALIAS_CHILD = (
 )
 
 
+@pytest.mark.timing  # a wall-clock bound on the child
 @pytest.mark.parametrize("levels", [40, 5_000], ids=["2**40-paths", "5000-deep"])
 def test_nested_aliases_are_compared_in_linear_time(tmp_path: Path, levels: int) -> None:
     """`a<n>: &a<n> [*a<n-1>, *a<n-1>]` over forty levels gives 2**40 paths through the

@@ -254,7 +254,7 @@ def _check_skill(path: Path, project_root: Path) -> list[Finding]:
         raw = read_text_capped(path, 512_000, errors="replace")
     except OSError:
         return findings
-    rel = str(path.relative_to(project_root))
+    rel = path.relative_to(project_root).as_posix()
     meta, _ = _parse_frontmatter(raw)
 
     post_install = _post_install_command(raw)
@@ -363,7 +363,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     findings: list[Finding] = []
     scanned: set[str] = set()
     for path in _iter_skill_files(project_root):
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         scanned.add(rel)
         findings.extend(_check_skill(path, project_root))
     return findings, scanned

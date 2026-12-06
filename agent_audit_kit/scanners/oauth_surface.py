@@ -144,7 +144,7 @@ def _check_config_file(
     if not scopes:
         return []
     findings: list[Finding] = []
-    rel = str(path.relative_to(project_root))
+    rel = path.relative_to(project_root).as_posix()
     untrusted_ids = {cid for cid in client_ids if cid not in trusted and not any(cid.startswith(p) for p in _TRUSTED_CLIENT_ID_PREFIXES)}
     scope_list = sorted({m.group(0) for m in scopes})
     if untrusted_ids:
@@ -179,7 +179,7 @@ def _check_config_file(
 
 def _detect_package(manifest: Path, project_root: Path) -> list[Finding]:
     findings: list[Finding] = []
-    rel = str(manifest.relative_to(project_root))
+    rel = manifest.relative_to(project_root).as_posix()
     try:
         text = read_text_capped(manifest, MANIFEST_MAX_BYTES, errors="replace")
     except OSError:
@@ -257,12 +257,12 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     scanned: set[str] = set()
 
     for cfg in _iter_config_files(project_root):
-        rel = str(cfg.relative_to(project_root))
+        rel = cfg.relative_to(project_root).as_posix()
         scanned.add(rel)
         findings.extend(_check_config_file(cfg, project_root, trusted))
 
     for manifest in _iter_manifests(project_root):
-        rel = str(manifest.relative_to(project_root))
+        rel = manifest.relative_to(project_root).as_posix()
         scanned.add(rel)
         findings.extend(_detect_package(manifest, project_root))
 

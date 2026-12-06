@@ -18,6 +18,13 @@ same release every time, so name it there, as in `uvx agent-audit-kit@0.6.39 sca
 the current release. `aak` is installed beside `agent-audit-kit` as a shorter name
 for the same command.
 
+Supported platforms: Linux, macOS and Windows, on Python 3.9 or later. CI runs the
+test suite on Linux for every supported Python, and on Windows and macOS on
+Python 3.12. Findings name files with forward slashes on every OS, so a baseline
+or an `--ignore-paths` list written on one works on the others. On Windows, a
+report printed to a pipe or a file writes any character the console code page
+cannot hold as `?`; write it with `-o` to keep it whole.
+
 ## Basic Usage
 
 Scan the current directory:

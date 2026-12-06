@@ -126,13 +126,13 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     findings: list[Finding] = []
     scanned: set[str] = set()
     for path in _iter_manifest_files(project_root):
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         scanned.add(rel)
         manifest = read_manifest(path)
         if manifest is not None:
             findings.extend(_check_manifest(manifest, rel))
     for py in _iter_python_sources(project_root):
-        rel = str(py.relative_to(project_root))
+        rel = py.relative_to(project_root).as_posix()
         scanned.add(rel)
         text = read_text(py, 512_000)
         if text is None:
