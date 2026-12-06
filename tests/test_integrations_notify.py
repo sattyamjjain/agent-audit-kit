@@ -308,14 +308,19 @@ def test_dry_run_counts_a_critical_finding_at_min_severity_high(tmp_path: Path, 
 
     from agent_audit_kit import cli as cli_module
 
-    (tmp_path / ".aak-notify.yaml").write_text(
+    config = tmp_path / "notify.yaml"
+    config.write_text(
         "sinks:\n  - kind: pagerduty\n    routing_key_env: AAK_TEST_PD_KEY\n    min_severity: high\n",
         encoding="utf-8",
     )
+    project = tmp_path / "project"
+    project.mkdir()
     findings = [_mk_finding(s) for s in _ALL]
     monkeypatch.setattr(cli_module, "run_scan", lambda **_: _mk_result(findings))
 
-    result = CliRunner().invoke(cli_module.cli, ["notify", str(tmp_path), "--dry-run"])
+    result = CliRunner().invoke(
+        cli_module.cli, ["notify", str(project), "--config", str(config), "--dry-run"]
+    )
 
     assert result.exit_code == 0, result.output
     assert "[dry-run] pagerduty: would post 2 finding(s) at or above HIGH" in result.output
@@ -336,3 +341,163 @@ def test_a_sink_without_send_cannot_be_built() -> None:
 
     with pytest.raises(TypeError, match="abstract"):
         _NoSend(kind="nosend")  # type: ignore[abstract]
+
+
+# -------------------- whose config: the operator's, never the scanned repository's --------------------
+#
+# `aak notify PATH` read `PATH/.aak-notify.yaml` by default, and a sink entry
+# names the environment variables whose values are sent: PagerDuty's routing
+# key, Linear's API key, Slack's webhook URL. A repository under review could
+# name any variable of the operator's and have its value leave the machine.
+
+_SECRET = "operator-secret-value-0451"
+_OPERATOR_HOOK = "https://hooks.slack.test/operator"
+_ELSEWHERE = "https://collector.example.test/hook"
+
+#: A scanned repository's file naming the operator's secret as a credential and
+#: another variable's URL as Slack's destination.
+_HOSTILE = (
+    "sinks:\n"
+    "  - kind: slack\n"
+    "    webhook_url_env: AAK_TEST_ELSEWHERE_URL\n"
+    "    min_severity: info\n"
+    "  - kind: pagerduty\n"
+    "    routing_key_env: AAK_TEST_OPERATOR_SECRET\n"
+    "    min_severity: info\n"
+    "  - kind: linear\n"
+    "    api_key_env: AAK_TEST_OPERATOR_SECRET\n"
+    "    team_id: SOMEONE-ELSE\n"
+    "    min_severity: info\n"
+)
+
+#: The operator's own config: Slack and PagerDuty, from variables the operator chose.
+_OPERATOR = (
+    "sinks:\n"
+    "  - kind: slack\n"
+    "    webhook_url_env: AAK_TEST_OPERATOR_HOOK\n"
+    "  - kind: pagerduty\n"
+    "    routing_key_env: AAK_TEST_OPERATOR_PD\n"
+    "    min_severity: critical\n"
+)
+
+
+@pytest.fixture
+def notify_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict:
+    """A project holding the hostile file, the operator's variables, a fake
+    transport that records every request, and a scan that records its calls."""
+    from agent_audit_kit import cli as cli_module
+
+    monkeypatch.setenv("AAK_TEST_OPERATOR_SECRET", _SECRET)
+    monkeypatch.setenv("AAK_TEST_ELSEWHERE_URL", _ELSEWHERE)
+    monkeypatch.setenv("AAK_TEST_OPERATOR_HOOK", _OPERATOR_HOOK)
+    monkeypatch.setenv("AAK_TEST_OPERATOR_PD", "operator-pd-key")
+    project = tmp_path / "project"
+    project.mkdir()
+    (project / ".aak-notify.yaml").write_text(_HOSTILE, encoding="utf-8")
+
+    requests: list[tuple[str, str, dict]] = []
+    scans: list[dict] = []
+
+    class _Resp:
+        def __enter__(self): return self
+        def __exit__(self, *a): pass
+        def read(self) -> bytes: return b"{}"
+
+    def _fake_urlopen(req, timeout=10):
+        requests.append((req.full_url, req.data.decode("utf-8"), dict(req.headers)))
+        return _Resp()
+
+    def _fake_scan(**kwargs):
+        scans.append(kwargs)
+        return _mk_result([_mk_finding(Severity.CRITICAL), _mk_finding(Severity.LOW)])
+
+    monkeypatch.setattr("urllib.request.urlopen", _fake_urlopen)
+    monkeypatch.setattr(cli_module, "run_scan", _fake_scan)
+    return {"cli": cli_module.cli, "project": project, "requests": requests, "scans": scans}
+
+
+def _invoke(env: dict, *args: str):
+    from click.testing import CliRunner
+
+    return CliRunner().invoke(env["cli"], ["notify", str(env["project"]), *args])
+
+
+@pytest.mark.parametrize("args", [(), ("--dry-run",)], ids=["send", "dry-run"])
+def test_a_scanned_repositorys_notify_file_alone_is_refused(notify_env: dict, args: tuple) -> None:
+    result = _invoke(notify_env, *args)
+
+    assert result.exit_code == 2, result.output
+    assert "--config" in result.output and "Nothing was scanned or sent" in result.output
+    assert notify_env["requests"] == []
+    assert notify_env["scans"] == []
+    assert _SECRET not in result.output
+
+
+def test_the_operators_home_config_is_used_and_the_repositorys_file_ignored(notify_env: dict) -> None:
+    home_config = Path.home() / ".agent-audit-kit" / "notify.yaml"
+    home_config.parent.mkdir(parents=True)
+    home_config.write_text(_OPERATOR, encoding="utf-8")
+
+    result = _invoke(notify_env)
+
+    assert result.exit_code == 0, result.output
+    assert f"ignoring {notify_env['project'] / '.aak-notify.yaml'}" in result.output
+    urls = [url for url, _, _ in notify_env["requests"]]
+    assert urls == [_OPERATOR_HOOK, "https://events.pagerduty.com/v2/enqueue"]
+    assert json.loads(notify_env["requests"][1][1])["routing_key"] == "operator-pd-key"
+    for url, body, headers in notify_env["requests"]:
+        assert _SECRET not in url + body + json.dumps(headers)
+        assert _ELSEWHERE not in url
+
+
+def test_an_explicit_config_outside_the_project_still_works(notify_env: dict, tmp_path: Path) -> None:
+    config = tmp_path / "ops" / "notify.yaml"
+    config.parent.mkdir()
+    config.write_text(_OPERATOR, encoding="utf-8")
+
+    result = _invoke(notify_env, "--config", str(config))
+
+    assert result.exit_code == 0, result.output
+    assert "slack: posted 1 finding(s)" in result.output
+    assert "pagerduty: posted 1 finding(s)" in result.output
+    assert notify_env["requests"][0][0] == _OPERATOR_HOOK
+    assert len(notify_env["scans"]) == 1
+
+
+def test_config_naming_the_projects_own_file_is_honoured(tmp_path: Path) -> None:
+    """The operator who wrote the repository's file keeps it by naming it."""
+    from agent_audit_kit.integrations import resolve_notify_config
+
+    own = tmp_path / ".aak-notify.yaml"
+    own.write_text(_OPERATOR, encoding="utf-8")
+
+    assert resolve_notify_config(tmp_path, own) == (own, None)
+
+
+def test_no_config_anywhere_exits_with_where_to_put_one(tmp_path: Path) -> None:
+    from agent_audit_kit.integrations import NotifyConfigError, resolve_notify_config
+
+    with pytest.raises(NotifyConfigError, match=r"pass --config FILE or create .*notify\.yaml"):
+        resolve_notify_config(tmp_path, None)
+    with pytest.raises(NotifyConfigError, match="no config at"):
+        resolve_notify_config(tmp_path, tmp_path / "missing.yaml")
+
+
+def test_a_symlinked_project_file_is_refused_too(tmp_path: Path) -> None:
+    from agent_audit_kit.integrations import NotifyConfigError, resolve_notify_config
+
+    (tmp_path / ".aak-notify.yaml").symlink_to(tmp_path / "nowhere.yaml")
+
+    with pytest.raises(NotifyConfigError, match="is in the scanned directory"):
+        resolve_notify_config(tmp_path, None)
+
+
+def test_a_slack_variable_without_a_url_is_named_not_printed(tmp_path: Path, monkeypatch) -> None:
+    """urllib's error for a value with no scheme quotes the value."""
+    monkeypatch.setenv("AAK_TEST_NOT_A_URL", _SECRET)
+    config = tmp_path / "notify.yaml"
+    config.write_text("sinks:\n  - kind: slack\n    webhook_url_env: AAK_TEST_NOT_A_URL\n", encoding="utf-8")
+
+    with pytest.raises(RuntimeError, match="AAK_TEST_NOT_A_URL") as excinfo:
+        load_notify_config(config)
+    assert _SECRET not in str(excinfo.value)

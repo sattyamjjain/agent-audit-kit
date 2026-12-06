@@ -575,7 +575,11 @@ def watch_cmd(path: str, interval_seconds: int, webhook_url: str | None, once: b
     "config_path",
     type=click.Path(),
     default=None,
-    help="Path to .aak-notify.yaml. Default: <path>/.aak-notify.yaml.",
+    help=(
+        "Your notify config: the sinks, and the environment variables their credentials "
+        "and URL come from. Default: ~/.agent-audit-kit/notify.yaml. A .aak-notify.yaml "
+        "in PATH is never read unless this option names it."
+    ),
 )
 @click.option(
     "--dry-run",
@@ -587,23 +591,25 @@ def notify_cmd(path: str, config_path: str | None, dry_run: bool) -> None:
     """Run a scan and dispatch findings to configured notification sinks.
 
     Slack incoming webhooks, PagerDuty Events API v2, and Linear GraphQL
-    issue creation. Closes #66.
+    issue creation. Closes #66. The sinks come from --config or
+    ~/.agent-audit-kit/notify.yaml, never from the scanned directory.
     """
     from agent_audit_kit.integrations import (
+        NotifyConfigError,
         load_notify_config,
+        resolve_notify_config,
         run_notify,
     )
     from agent_audit_kit.integrations.notify import _gated
 
     project_root = Path(path)
-    cfg_path = Path(config_path) if config_path else project_root / ".aak-notify.yaml"
-
-    if not cfg_path.is_file():
-        click.echo(
-            f"notify: no config at {cfg_path}; create one to wire up sinks.",
-            err=True,
-        )
+    try:
+        cfg_path, note = resolve_notify_config(project_root, Path(config_path) if config_path else None)
+    except NotifyConfigError as exc:
+        click.echo(f"notify: {exc}", err=True)
         sys.exit(EXIT_ERROR)
+    if note:
+        click.echo(f"notify: {note}", err=True)
 
     cfg = load_notify_config(cfg_path)
     if not cfg.sinks:

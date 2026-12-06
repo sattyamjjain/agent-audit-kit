@@ -7,8 +7,8 @@ document with ``serverInfo``, ``transport`` (``type`` + ``endpoint``),
 of ``tools`` (each with a ``description``). A client fetches the card *before*
 connecting and trusts what it declares, so the card itself is an attack surface.
 
-This scanner statically audits a server card (from a committed file, or an
-opt-in fetch via ``discover``) and emits four deterministic rules:
+This scanner statically audits a server card (from a committed file, or the one
+card ``AAK_FETCH_SERVER_CARD_URL`` points at) and emits four deterministic rules:
 
 - **AAK-MCP-CARD-001** — tool-description poisoning / imperative-injection in a
   ``tools[].description``. Reuses the ``tool_poisoning`` detectors (invisible
@@ -25,9 +25,10 @@ opt-in fetch via ``discover``) and emits four deterministic rules:
   claims, ``capabilities`` asserting everything, or ``authentication.required``
   true with an empty ``schemes`` list).
 
-stdlib-only. Fetching is **opt-in and offline-by-default** (``fetch_url`` /
-``AAK_FETCH_SERVER_CARDS=1``) per the zero-cloud guardrail — the default scan
-path makes zero network calls.
+stdlib-only. Fetching is **opt-in and offline-by-default** per the zero-cloud
+guardrail: only the ``AAK_FETCH_SERVER_CARD_URL`` environment variable makes
+``scan`` fetch one card, from that URL; without it the scan makes zero network
+calls.
 """
 
 from __future__ import annotations
@@ -243,8 +244,11 @@ def _audit_card(data: dict, rel_path: str, raw_text: str) -> list[Finding]:
 def fetch_card(base_url: str, timeout: int = 15) -> dict | None:
     """Fetch a server card from ``<base_url>/.well-known/mcp/server-card.json``.
 
-    Network op — callers must opt in (``discover --fetch-cards`` /
-    ``AAK_FETCH_SERVER_CARDS=1``). Never called in the default scan path.
+    Network op. ``scan`` calls it once, with the value of the
+    ``AAK_FETCH_SERVER_CARD_URL`` environment variable, and only when that
+    variable is set; no flag or config key turns it on, so every command that
+    runs the scanners fetches exactly when the variable is set and never
+    otherwise.
     """
     url = base_url.rstrip("/") + "/.well-known/mcp/server-card.json"
     try:
