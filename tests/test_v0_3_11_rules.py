@@ -108,7 +108,7 @@ def test_litellm_cve_autofix_bumps_pin(tmp_path: Path) -> None:
     assert litellm_fixes, "expected litellm CVE auto-fix to run"
     assert all(f.applied for f in litellm_fixes)
     new_text = (tmp_path / "requirements.txt").read_text(encoding="utf-8")
-    assert "litellm>=1.83.7" in new_text
+    assert "litellm==1.83.7" in new_text  # an exact pin stays exact
     # Re-scan: pin-check should now be silent.
     findings, _ = supply_chain_scan(tmp_path)
     assert not any(f.rule_id == LITELLM_RULE for f in findings)

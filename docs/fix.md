@@ -89,16 +89,17 @@ it crosses a minor or major release, or when it leaves the upper bound open
 | `AAK-SUPPLY-001`, `AAK-MCP-007` | unsafe | Pins an `npx`/`uvx` launch to the one release the project's lockfile (or, with `--include-user-config`, the npx or uv cache) holds. |
 | `AAK-TRANSPORT-001` | unsafe | Moves a non-loopback `http://` or `ws://` server URL to `https://` or `wss://`. |
 | `AAK-LANGGRAPH-TOOLNODE-LIST-REGRESSION-001` | unsafe | Rewrites `ToolNode([...])` to `ToolNode(tools=[...])`. |
-| `AAK-LITELLM-CVE-2026-30623-PIN-001` | unsafe | Rewrites litellm requirement lines to an open floor at 1.83.7. A text rewrite from before the shared bump policy below: it always writes an open floor, so it always needs `--unsafe-fixes`. |
-| `AAK-FLOWISE-001` | unsafe | Rewrites flowise in requirements files and package.json to an open floor at 3.1.3. A text rewrite from before the shared bump policy below: it always writes an open floor, so it always needs `--unsafe-fixes`. |
+| `AAK-LITELLM-CVE-2026-30623-PIN-001` | per change | Moves an exact litellm pin to 1.83.7 in a requirements file or pyproject.toml, and raises a range to it keeping its upper bound. |
+| `AAK-FLOWISE-001` | per change | Moves an exact flowise pin in package.json to 3.1.3, and raises a range to it keeping its upper bound; a spec that states no version (`latest`) gets an open floor at 3.1.3. That floor is unsafe: with no version stated there is no pin to keep exact. A flow-config finding names no version and is left as it is. |
 | `AAK-LANGCHAIN-001`, `AAK-LANGCHAIN-003`, `AAK-NEO4J-001` | per change | Moves an exact pin to the fix, and raises a range to the fix keeping its upper bound. |
 | `AAK-KNOWN-VULN-001` | per change | Moves an exact pin to the lowest release, from the advisory's fix up, that no advisory in the feed lists. |
 | CVE pin-table rules (`aak rule list --fixable`) | per change | Raises the declaration the CVE pin table reports to the fixed release of its line. |
 
 ### Version bumps
 
-The `AAK-LANGCHAIN-001`, `-003` and `AAK-NEO4J-001` recipes, the pin-table recipe and the
-`AAK-KNOWN-VULN-001` recipe share one bump policy: an exact pin stays exact and moves to
+The `AAK-LANGCHAIN-001`, `-003`, `AAK-NEO4J-001`, `AAK-LITELLM-CVE-2026-30623-PIN-001` and
+`AAK-FLOWISE-001` recipes, the pin-table recipe and the `AAK-KNOWN-VULN-001` recipe share
+one bump policy: an exact pin stays exact and moves to
 the fix, never down; a range keeps what it admitted from the fix up; and the fix is
 safe only when it stays on one minor release line. So `aak fix --cve` applies a patch
 bump such as `langchain-core==1.2.21` to `==1.2.22` with no flag.

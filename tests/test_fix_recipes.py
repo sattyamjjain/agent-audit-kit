@@ -407,3 +407,55 @@ def test_a_jsonc_config_is_left_alone(tmp_path: Path) -> None:
     action = _apply_fix(tmp_path, TRANSPORT_RULE, ".mcp.json", False, finding=finding)
     assert action is not None and not action.writes and "not plain JSON" in action.description
     assert config.read_bytes() == before
+
+
+# ---- AAK-LITELLM-CVE-2026-30623-PIN-001 and AAK-FLOWISE-001 on the shared bump ----------------
+
+LITELLM_RULE = "AAK-LITELLM-CVE-2026-30623-PIN-001"
+FLOWISE_RULE = "AAK-FLOWISE-001"
+
+
+def _fires(root: Path, rule_id: str) -> bool:
+    return any(f.rule_id == rule_id for f in run_scan(root).findings)
+
+
+@pytest.mark.parametrize(("name", "before", "after", "safety"), [
+    ("requirements.txt", "litellm==1.83.5\n", "litellm==1.83.7\n", SAFE),
+    ("requirements.txt", "litellm[proxy]==1.50.0\n", "litellm[proxy]==1.83.7\n", UNSAFE),
+    ("pyproject.toml", '[project]\nname = "x"\nversion = "0.1.0"\ndependencies = ["litellm==1.83.0"]\n',
+     '[project]\nname = "x"\nversion = "0.1.0"\ndependencies = ["litellm==1.83.7"]\n', SAFE),
+])
+def test_a_litellm_pin_stays_exact_and_the_rule_clears(
+    tmp_path: Path, name: str, before: str, after: str, safety: str
+) -> None:
+    (tmp_path / name).write_text(before, encoding="utf-8")
+    assert _fires(tmp_path, LITELLM_RULE)
+    action = _apply_fix(tmp_path, LITELLM_RULE, name, False)
+    assert action is not None and (action.writes, action.safety) == (True, safety)
+    assert (tmp_path / name).read_text(encoding="utf-8") == after
+    assert not _fires(tmp_path, LITELLM_RULE)
+
+
+def test_aak_fix_cve_applies_a_litellm_patch_bump_with_no_flag(tmp_path: Path) -> None:
+    (tmp_path / "requirements.txt").write_text("litellm==1.83.5\n", encoding="utf-8")
+    result = CliRunner().invoke(cli, ["fix", str(tmp_path), "--cve"])
+    assert "  AAK-LITELLM-CVE-2026-30623-PIN-001: Raised 1 litellm declaration(s) to 1.83.7\n" in result.output
+    assert (tmp_path / "requirements.txt").read_text(encoding="utf-8") == "litellm==1.83.7\n"
+
+
+@pytest.mark.parametrize(("spec", "after", "safety"), [
+    ("3.1.2", "3.1.3", SAFE),
+    ("3.0.13", "3.1.3", UNSAFE),
+    ("^3.0.0", ">=3.1.3 <4.0.0", UNSAFE),
+    ("latest", ">=3.1.3", UNSAFE),  # no version stated, so no pin to keep exact
+])
+def test_a_flowise_pin_is_raised_on_the_shared_path_and_the_rule_clears(
+    tmp_path: Path, spec: str, after: str, safety: str
+) -> None:
+    manifest = tmp_path / "package.json"
+    manifest.write_text(json.dumps({"dependencies": {"flowise": spec, "react": "18.0.0"}}), encoding="utf-8")
+    assert _fires(tmp_path, FLOWISE_RULE)
+    action = _apply_fix(tmp_path, FLOWISE_RULE, "package.json", False)
+    assert action is not None and (action.writes, action.safety) == (True, safety)
+    assert json.loads(manifest.read_text(encoding="utf-8"))["dependencies"] == {"flowise": after, "react": "18.0.0"}
+    assert not _fires(tmp_path, FLOWISE_RULE)

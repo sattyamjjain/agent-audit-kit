@@ -405,7 +405,6 @@ class _Recipe(NamedTuple):
 
 _SETTINGS = ".claude/settings.json"
 _READ_TEXT = (settings_recipes, "_read_text")
-_DEP_TEXT = (dep_recipes, "_read_text")
 _DEP_BYTES = (dep_recipes, "_read_bytes")
 _JSON_BYTES = (_json_config, "_read_bytes")
 _LOCK = b'{"lockfileVersion": 3, "packages": {"": {}, "node_modules/some-mcp": {"version": "1.2.3"}}}\n'
@@ -462,19 +461,14 @@ _RECIPES = [
     ),
     _Recipe(
         "litellm", "AAK-LITELLM-CVE-2026-30623-PIN-001", "_fix_litellm_version", "requirements.txt",
-        b"click\r\nlitellm==1.80.0\r\n", b"click\nlitellm>=1.83.7\n",
-        "Bumped 1 litellm pin(s) to >=1.83.7", "False Unable to read file", _DEP_TEXT,
+        b"click\r\nlitellm==1.80.0\r\n", b"click\r\nlitellm==1.83.7\r\n",
+        "Raised 1 litellm declaration(s) to 1.83.7", "False Unable to read file", _DEP_BYTES,
     ),
     _Recipe(
         "flowise-npm", "AAK-FLOWISE-001", "_fix_dependency_floor", "package.json",
-        b'{"dependencies": {"flowise": "3.1.0"}}',
-        b'{\n  "dependencies": {\n    "flowise": ">=3.1.3"\n  }\n}\n',
-        "Bumped 1 flowise dep(s) to >=3.1.3 (package.json)", "False Unable to read file", _DEP_TEXT,
-    ),
-    _Recipe(
-        "flowise-txt", "AAK-FLOWISE-001", "_fix_dependency_floor", "requirements.txt",
-        b"flowise==3.1.0\r\n", b"flowise>=3.1.3\n",
-        "Bumped 1 flowise pin(s) to >=3.1.3", "False Unable to read file", _DEP_TEXT,
+        b'{"dependencies": {"flowise": "3.1.0"}}\r\n',
+        b'{"dependencies": {"flowise": "3.1.3"}}\r\n',
+        "Raised 1 flowise declaration(s) to 3.1.3", "False Unable to read file", _DEP_BYTES,
     ),
     _Recipe(
         "toolnode", "AAK-LANGGRAPH-TOOLNODE-LIST-REGRESSION-001", "_fix_langgraph_toolnode", "graph.py",
@@ -772,36 +766,34 @@ _UNCHANGED = [
         b"langchain-core>=1.2.22\n", "No langchain-core declaration admits a release below 1.2.22",
     ),
     _Unchanged(
-        "litellm-pyproject", "AAK-LITELLM-CVE-2026-30623-PIN-001", "_fix_litellm_version", "pyproject.toml",
-        b'[project]\ndependencies = ["litellm==1.80.0"]\n',
-        "pyproject.toml is not a supported manifest for auto-bump (only requirements*.txt is line-safe to rewrite)",
+        "litellm-lockfile", "AAK-LITELLM-CVE-2026-30623-PIN-001", "_fix_litellm_version", "uv.lock",
+        b'[[package]]\nname = "litellm"\nversion = "1.80.0"\n', "uv.lock is not a manifest the litellm pin reads",
     ),
     _Unchanged(
         "litellm-no-pin", "AAK-LITELLM-CVE-2026-30623-PIN-001", "_fix_litellm_version", "requirements.txt",
-        b"click\n", "No matching litellm pin",
+        b"click\n", "No litellm declaration admits a release below 1.83.7",
     ),
     _Unchanged(
-        "litellm-rewritten-as-it-was", "AAK-LITELLM-CVE-2026-30623-PIN-001", "_fix_litellm_version",
-        "requirements.txt",
-        b'litellm>=1.83.7; python_version >= "3.10"\nlitellm[proxy]==1.50.0; python_version < "3.10"\n',
-        "Nothing in requirements.txt this recipe can rewrite",
+        "litellm-hashed", "AAK-LITELLM-CVE-2026-30623-PIN-001", "_fix_litellm_version", "requirements.txt",
+        b"litellm==1.80.0 --hash=sha256:00ff\n",
+        "Left requirements.txt as it is: line 1 has a --hash, which pip checks against the pinned release; "
+        "re-lock it instead",
     ),
     _Unchanged(
-        "flowise-rewritten-as-it-was", "AAK-FLOWISE-001", "_fix_dependency_floor", "requirements.txt",
-        b"flowise>=3.1.3\nflowise[extra]==3.0.0\n", "Nothing in requirements.txt this recipe can rewrite",
+        "flowise-requirements", "AAK-FLOWISE-001", "_fix_dependency_floor", "requirements.txt",
+        b"flowise==3.0.0\n", "requirements.txt is not a manifest the flowise pin reads",
     ),
     _Unchanged(
         "flowise-bad-json", "AAK-FLOWISE-001", "_fix_dependency_floor", "package.json", b"{not json",
-        "package.json is not valid JSON",
+        "No flowise declaration admits a release below 3.1.3",
     ),
     _Unchanged(
         "flowise-no-dep", "AAK-FLOWISE-001", "_fix_dependency_floor", "package.json",
-        b'{"dependencies": {"react": "18.0.0"}}', "No matching flowise dep found",
+        b'{"dependencies": {"react": "18.0.0"}}', "No flowise declaration admits a release below 3.1.3",
     ),
     _Unchanged(
         "flowise-lockfile", "AAK-FLOWISE-001", "_fix_dependency_floor", "package-lock.json", b"{}",
-        "package-lock.json is not a supported manifest for auto-bump "
-        "(only requirements*.txt and package.json are safe to rewrite)",
+        "package-lock.json is not a manifest the flowise pin reads",
     ),
 ]
 
@@ -1280,7 +1272,7 @@ class TestRequirementPinRewrite:
         req = tmp_path / "requirements.txt"
         req.write_text("click\n\n\n  litellm == 1.80.0\nrequests\n", encoding="utf-8")
         assert _fix_litellm_version(req, tmp_path, dry_run=False).applied
-        assert req.read_text(encoding="utf-8") == "click\n\n\n  litellm>=1.83.7\nrequests\n"
+        assert req.read_text(encoding="utf-8") == "click\n\n\n  litellm == 1.83.7\nrequests\n"
 
     def test_a_crafted_requirements_file_rewrites_in_linear_time(self, tmp_path: Path) -> None:
         """1 MB of blank lines with no pin after them, then a name and 1 MB of

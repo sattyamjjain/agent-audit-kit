@@ -1,16 +1,17 @@
 """Recipes that raise a dependency to the release that fixes it.
 
 * AAK-LANGCHAIN-001, -003 and AAK-NEO4J-001 raise through their rule's own pin
-  (`_fix_raised_pin`); AAK-LITELLM-CVE-2026-30623-PIN-001 and AAK-FLOWISE-001
-  rewrite requirement lines and package.json maps to an open floor.
+  (`_fix_raised_pin`), and AAK-LITELLM-CVE-2026-30623-PIN-001 and AAK-FLOWISE-001
+  through a pin of the package and fix their rule reads (`_fix_litellm_version`,
+  `_fix_dependency_floor`).
 * Every rule of the CVE pin table (`mcp_cve_pins_2026_07._PINS`) whose rows all
   name a fixed release (`TABLE_RULES`) raises the declaration it reports to that
   release (`_fix_table_pin`).
 * AAK-KNOWN-VULN-001 raises the exactly pinned declaration it reports to the
   release the offline advisory feed names as the fix (`_fix_known_vuln`).
 
-The last two read the manifest as the rule does and rewrite it through
-`_dependency_pins.raise_to_fix`, which keeps an exact pin exact (`==1.2.21`
+All of them read the manifest as the rule does and rewrite it through
+`_dependency_pins.raise_to_fix` (`_raise_all`), which keeps an exact pin exact (`==1.2.21`
 becomes `==1.2.22`), keeps a range's upper bound, and checks the result with the
 rule's own policy before anything is written. They rewrite requirements files,
 pyproject.toml and package.json only; a lockfile or an MCP config launch is left
@@ -24,7 +25,6 @@ open (`==1.2.21` to `>=1.2.22`, which lets a resolver pick 2.0).
 
 from __future__ import annotations
 
-import json
 import re
 from dataclasses import replace
 from pathlib import Path
@@ -33,12 +33,9 @@ from typing import Any
 from agent_audit_kit.autofix._recipe import PER_CHANGE, SAFE, UNSAFE, FixRequest, Recipe
 from agent_audit_kit.fix import (
     FixAction,
-    _as_written,
     _planned,
     _read_bytes,
-    _read_text,
     _write_fix,
-    _write_json,
     _write_refusal,
 )
 from agent_audit_kit.scanners._versions import TOP, ZERO, Ver, exact_version, parse_range, parse_version
@@ -63,16 +60,6 @@ def bump_safety(changes: tuple[tuple[str, str, str], ...], fixed: Ver) -> str:
             if lo == ZERO or lo < line_lo or hi == TOP or hi > line_hi:
                 return UNSAFE
     return SAFE
-
-
-# A requirement line's optional operator, with the blanks after it. The pin
-# patterns below start at `^[^\S\n]*`, not `^\s*`: with MULTILINE, `^\s*` started
-# at every line of a run of blank lines and read to its end, and the two `\s*`
-# around an optional operator split a run of blanks every way, so either shape
-# took the square of its length. A blank line before a pin is no longer part of
-# the match, and the replacement wrote it back anyway, so the text comes out the
-# same.
-_PIN_OPERATOR = r"(?:(?:==|>=|<=|<|>|~=|!=)\s*)?"
 
 
 # The version pins `aak fix` raises through their rule's own reader, so a fix
@@ -119,10 +106,22 @@ def _fix_raised_pin(path: Path, rule_id: str, project_root: Path, dry_run: bool)
         "AAK-LANGCHAIN-003": (langchain_vuln._DESERIALIZE, "langchain-core"),
         "AAK-NEO4J-001": (neo4j_cve._PIN, "mcp-neo4j-cypher"),
     }[rule_id]
-    floor = _dotted(pin.fixed)
+    return _bump(path, rule_id, project_root, dry_run, pin, label, frozenset({".txt", "pyproject.toml"}))
+
+
+def _bump(
+    path: Path, rule_id: str, project_root: Path, dry_run: bool, pin: Any, label: str, reads: frozenset[str],
+) -> FixAction:
+    """Raise `pin`'s package to its fix in a manifest the rule reads, through `_raise_all`:
+    an exact pin moves to the fix and never down, a range keeps what it admitted from
+    the fix up, and one that states no version gets an open floor at the fix. `reads`
+    is the manifests the rule judges: a requirements file (any `.txt`), pyproject.toml,
+    package.json."""
     name = path.name.lower()
-    if not (name.endswith(".txt") or name == "pyproject.toml"):
+    kind = ".txt" if name.endswith(".txt") else name
+    if kind not in reads:
         return FixAction(rule_id, str(path), f"{path.name} is not a manifest the {label} pin reads", False)
+    floor = _dotted(pin.fixed)
     return _raise_all(
         FixRequest(project_root, path, rule_id, dry_run), [(pin, None, floor, "")], label,
         nothing=f"No {label} declaration admits a release below {floor}",
@@ -130,143 +129,42 @@ def _fix_raised_pin(path: Path, rule_id: str, project_root: Path, dry_run: bool)
 
 
 def _fix_litellm_version(path: Path, project_root: Path, dry_run: bool) -> FixAction:
-    """Bump a vulnerable litellm pin to 1.83.7 (CVE-2026-30623).
+    """Raise litellm to 1.83.7 (CVE-2026-30623) in a requirements file or pyproject.toml.
 
-    Rewrite line-based requirements*.txt manifests in place; refuse to
-    touch lockfiles or pyproject.toml because their locking semantics make
-    a naive text bump unsafe. The manifest is read and written only as
-    `_write_refusal` allows (see "Writing inside the scanned project").
+    The rule reads litellm through the pin table's policy with a stated version
+    required (`supply_chain._affected_pin`), and this pin judges it the same way.
+    The recipe rewrote requirement lines with a pattern of its own and turned an
+    exact pin into an open floor (`litellm==1.80.0` became `litellm>=1.83.7`, which
+    lets a resolver pick any later release), so it was always UNSAFE; it could not
+    read extras (`litellm[proxy]==1.50.0`) and refused pyproject.toml, which the rule
+    reads. It now runs the shared bump: `litellm==1.83.5` becomes `litellm==1.83.7`,
+    SAFE on its minor line. Pipfile and the lockfiles the rule also reads are left
+    for a re-lock, as every bump leaves them.
     """
-    import re as _re
+    from agent_audit_kit.scanners._dependency_pins import DependencyPin
 
-    rule_id = "AAK-LITELLM-CVE-2026-30623-PIN-001"
-    min_version = "1.83.7"
-    refused = _write_refusal(path, project_root)
-    if refused is not None:
-        return FixAction(rule_id, str(path), f"Failed to fix: {refused}", False)
-    try:
-        text = _read_text(path, encoding="utf-8")
-    except OSError:
-        return FixAction(rule_id, str(path), "Unable to read file", False)
-
-    if path.name.endswith(".txt"):
-        pin_re = _re.compile(
-            r"^([^\S\n]*)(litellm)\s*" + _PIN_OPERATOR + r"[0-9][0-9a-zA-Z.\-_]*",
-            _re.MULTILINE | _re.IGNORECASE,
-        )
-        new_text, count = pin_re.subn(rf"\1\2>={min_version}", text)
-        if count == 0:
-            return FixAction(rule_id, str(path), "No matching litellm pin", False)
-        if new_text == text:
-            # Every pin it matched already reads >=1.83.7, and the one the rule reports
-            # is a form it does not match (`litellm[proxy]==1.50.0`): no change to write.
-            return FixAction(rule_id, str(path), f"Nothing in {path.name} this recipe can rewrite", False)
-        refused = _write_fix(path, _as_written(new_text), project_root, dry_run)
-        if refused is not None:
-            return FixAction(rule_id, str(path), f"Failed to fix: {refused}", False)
-        return FixAction(
-            rule_id,
-            str(path),
-            f"Bumped {count} litellm pin(s) to >={min_version}",
-            not dry_run,
-            writes=True,
-        )
-
-    return FixAction(
-        rule_id,
-        str(path),
-        f"{path.name} is not a supported manifest for auto-bump "
-        "(only requirements*.txt is line-safe to rewrite)",
-        False,
-    )
-
-
-# A dependency floor bump that had an AUTO_PR_ALLOWLIST entry but no recipe, so
-# `aak fix` silently did nothing and `suggest --auto-pr` could never reach it
-# (run_fixes -> _apply_fix returned None, so it never entered `pending`).
-# AAK-NEO4J-001 was the other entry; it reads through `_fix_raised_pin` now.
-# rule_id -> (package-name regex, minimum version, label used in the FixAction)
-_DEPENDENCY_FLOORS: dict[str, tuple[str, str, str]] = {
-    # Pin floor is the highest fixed version, matching _FLOWISE_PATCHED_VERSION in
-    # scanners/stdio_injection.py, so 3.1.0/3.1.1/3.1.2 stay flagged for the CVEs
-    # they remain exposed to.
-    "AAK-FLOWISE-001": (r"flowise(?:-components)?", "3.1.3", "flowise"),
-}
+    pin = DependencyPin(("litellm",), (1, 83, 7), "py")
+    return _bump(path, "AAK-LITELLM-CVE-2026-30623-PIN-001", project_root, dry_run, pin, "litellm",
+                 frozenset({".txt", "pyproject.toml"}))
 
 
 def _fix_dependency_floor(path: Path, rule_id: str, project_root: Path, dry_run: bool) -> FixAction:
-    """Raise a vulnerable dependency to its vendor-published fixed version.
+    """Raise flowise or flowise-components to 3.1.3 in package.json (AAK-FLOWISE-001).
 
-    Same posture as ``_fix_litellm_version``: rewrite line-based
-    ``requirements*.txt`` and the ``package.json`` dependency maps, and refuse
-    lockfiles or poetry's ``pyproject.toml``, whose locking semantics make a naive
-    text bump unsafe, and read and write the manifest only as `_write_refusal`
-    allows.
+    The floor is the highest fixed release of the cluster (`stdio_injection`'s
+    `_FLOWISE_PATCHED_VERSION`), so 3.1.0 to 3.1.2 stay reported for the CVEs they
+    remain exposed to. The rule reads the root package.json's dependency maps and
+    reports a spec that states no version (`latest`) too, and this pin does the same,
+    so such a spec gets an open floor at the fix. The recipe set every matching
+    entry to `>=3.1.3`, an exact pin included, and also rewrote requirements files,
+    which the rule never reads and where a PyPI `flowise` is another project. It now
+    runs the shared bump: `"flowise": "3.1.2"` becomes `"3.1.3"`, SAFE on its minor
+    line; a flow-config finding names no version and is left as it is.
     """
-    name_pattern, min_version, label = _DEPENDENCY_FLOORS[rule_id]
-    refused = _write_refusal(path, project_root)
-    if refused is not None:
-        return FixAction(rule_id, str(path), f"Failed to fix: {refused}", False)
-    try:
-        text = _read_text(path, encoding="utf-8")
-    except OSError:
-        return FixAction(rule_id, str(path), "Unable to read file", False)
+    from agent_audit_kit.scanners._dependency_pins import DependencyPin
 
-    if path.name == "package.json":
-        try:
-            data = json.loads(text)
-        except json.JSONDecodeError:
-            return FixAction(rule_id, str(path), "package.json is not valid JSON", False)
-        bumped = 0
-        for section in ("dependencies", "devDependencies", "peerDependencies"):
-            deps = data.get(section)
-            if not isinstance(deps, dict):
-                continue
-            for dep_name in list(deps):
-                if re.fullmatch(name_pattern, dep_name):
-                    deps[dep_name] = f">={min_version}"
-                    bumped += 1
-        if bumped == 0:
-            return FixAction(rule_id, str(path), f"No matching {label} dep found", False)
-        refused = _write_json(path, data, project_root, dry_run=dry_run)
-        if refused is not None:
-            return FixAction(rule_id, str(path), f"Failed to fix: {refused}", False)
-        return FixAction(
-            rule_id,
-            str(path),
-            f"Bumped {bumped} {label} dep(s) to >={min_version} (package.json)",
-            not dry_run,
-            writes=True,
-        )
-
-    if path.name.endswith(".txt"):
-        pin_re = re.compile(
-            rf"^([^\S\n]*)({name_pattern})\s*{_PIN_OPERATOR}[0-9][0-9a-zA-Z.\-_]*",
-            re.MULTILINE | re.IGNORECASE,
-        )
-        new_text, count = pin_re.subn(rf"\1\2>={min_version}", text)
-        if count == 0:
-            return FixAction(rule_id, str(path), f"No matching {label} pin", False)
-        if new_text == text:
-            return FixAction(rule_id, str(path), f"Nothing in {path.name} this recipe can rewrite", False)
-        refused = _write_fix(path, _as_written(new_text), project_root, dry_run)
-        if refused is not None:
-            return FixAction(rule_id, str(path), f"Failed to fix: {refused}", False)
-        return FixAction(
-            rule_id,
-            str(path),
-            f"Bumped {count} {label} pin(s) to >={min_version}",
-            not dry_run,
-            writes=True,
-        )
-
-    return FixAction(
-        rule_id,
-        str(path),
-        f"{path.name} is not a supported manifest for auto-bump "
-        "(only requirements*.txt and package.json are safe to rewrite)",
-        False,
-    )
+    pin = DependencyPin(("flowise", "flowise-components"), (3, 1, 3), "js", report_unversioned=True)
+    return _bump(path, rule_id, project_root, dry_run, pin, "flowise", frozenset({"package.json"}))
 
 
 # ---- Shared by the pin-table and advisory recipes ----------------------------------------
@@ -526,12 +424,14 @@ RECIPES: dict[str, Recipe] = {
         for rule_id in sorted(_RAISED_PIN_RULES)
     },
     "AAK-LITELLM-CVE-2026-30623-PIN-001": Recipe(
-        lambda r: _fix_litellm_version(r.path, r.project_root, r.dry_run), UNSAFE,
-        "Rewrites litellm requirement lines to an open floor at 1.83.7.",
+        lambda r: _fix_litellm_version(r.path, r.project_root, r.dry_run), PER_CHANGE,
+        "Moves an exact litellm pin to 1.83.7 in a requirements file or pyproject.toml, and raises a range "
+        "to it keeping its upper bound.",
     ),
     "AAK-FLOWISE-001": Recipe(
-        lambda r: _fix_dependency_floor(r.path, r.rule_id, r.project_root, r.dry_run), UNSAFE,
-        "Rewrites flowise in requirements files and package.json to an open floor at 3.1.3.",
+        lambda r: _fix_dependency_floor(r.path, r.rule_id, r.project_root, r.dry_run), PER_CHANGE,
+        "Moves an exact flowise pin in package.json to 3.1.3, and raises a range to it keeping its upper bound; "
+        "a spec that states no version (`latest`) gets an open floor at 3.1.3.",
     ),
     "AAK-KNOWN-VULN-001": Recipe(
         _fix_known_vuln, PER_CHANGE,
