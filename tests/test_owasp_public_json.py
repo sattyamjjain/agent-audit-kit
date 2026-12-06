@@ -93,6 +93,17 @@ def test_density_floor_three_per_slot() -> None:
         assert len(row["rules"]) == row["rule_density"]
 
 
+def test_every_entry_carries_its_detection_facets() -> None:
+    """A rule density alone read as "fully detectable"; each entry says which part
+    a static scan judges, which needs an opt-in mode and which is out of scope."""
+    payload = json.loads(JSON_PATH.read_text(encoding="utf-8"))
+    for row in payload["coverage"]:
+        assert row["detection"], row["asi_id"]
+        for facet in row["detection"]:
+            assert set(facet) == {"mode", "text", "opt_in", "gap"}
+            assert facet["mode"] in {"static", "opt-in", "dynamic", "organisational"}
+
+
 def test_rule_entries_have_required_keys() -> None:
     payload = json.loads(JSON_PATH.read_text(encoding="utf-8"))
     required = {"id", "severity", "cve_references", "aicm_references"}

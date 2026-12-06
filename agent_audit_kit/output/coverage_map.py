@@ -4,8 +4,11 @@ crosswalk reference at ``docs/STATE-OF-MCP-SECURITY-2026.md``.
 
 For every rule in the built-in registry this emits: id, title, severity,
 category, the CVE(s) it covers, its OWASP MCP Top-10 slot, its OWASP Agentic
-Top-10 (2026) slot, the NSA MCP CSI control it evidences, and the EU AI Act
-article it maps to — then groups and counts by framework. Every mapping is
+Top-10 (2026) slot, the NSA MCP CSI control it evidences, the EU AI Act
+article it maps to and its detection label (``static`` unless the rule needs an
+opt-in mode, from ``coverage_boundaries.rule_mode``) — then groups and counts by
+framework. ``boundaries`` carries, for every OWASP entry, which part a static
+scan can judge, which part needs an opt-in mode and which part is out of scope. Every mapping is
 derived from the committed registry and the existing compliance / OWASP tables
 (``compliance.FRAMEWORKS``, ``owasp_report.OWASP_*``); nothing is hand-typed, so
 the artifact cannot drift from the code, and ``total_rules`` is always
@@ -21,6 +24,7 @@ import json
 from typing import Any, cast
 
 from agent_audit_kit.output.compliance import FRAMEWORKS
+from agent_audit_kit.output.coverage_boundaries import boundaries_json, label, rule_mode
 from agent_audit_kit.output.owasp_report import OWASP_AGENTIC, OWASP_MCP
 from agent_audit_kit.rules.builtin import RULES
 
@@ -99,6 +103,7 @@ def build_coverage() -> dict[str, Any]:
             "owasp_agentic": _labelled(sorted(rule.owasp_agentic_references), OWASP_AGENTIC),
             "nsa_mcp_csi": csi,
             "eu_ai_act": eu,
+            "detection": rule_mode(rid),
         }
         rows.append(row)
 
@@ -146,6 +151,7 @@ def build_coverage() -> dict[str, Any]:
             "eu_ai_act": {"name": _EU["name"], "articles": sorted(_EU["controls"])},
         },
         "reserved_surfaces_2026_07_28": reserved,
+        "boundaries": boundaries_json(),
         "rules": rows,
     }
 
@@ -187,10 +193,22 @@ def render_markdown() -> str:
         out.append(f"| {r['surface']} | {r['reference']} | {r['status']} | {rules} |")
     out += [
         "",
+        "## Detection per OWASP entry",
+        "",
+        "A rule count is not a detection claim. Each label says which part of the entry "
+        "a default scan judges (`static`), which part needs an opt-in mode and which "
+        "part is out of scope.",
+        "",
+        "| Entry | Detection |",
+        "|-------|-----------|",
+    ]
+    out += [f"| {code} | {label(code)} |" for code in sorted(data["boundaries"])]
+    out += [
+        "",
         "## Per-rule crosswalk",
         "",
-        "| Rule | Sev | CVE(s) | OWASP MCP | OWASP Agentic | NSA MCP CSI | EU AI Act |",
-        "|------|-----|--------|-----------|---------------|-------------|-----------|",
+        "| Rule | Sev | CVE(s) | OWASP MCP | OWASP Agentic | NSA MCP CSI | EU AI Act | Detection |",
+        "|------|-----|--------|-----------|---------------|-------------|-----------|-----------|",
     ]
     for row in data["rules"]:
         cves = ", ".join(row["cve_references"]) or "—"
@@ -199,7 +217,8 @@ def render_markdown() -> str:
         csi = "; ".join(c.split(" (p.")[0] for c in row["nsa_mcp_csi"]) or "—"
         eu = "; ".join(e.split(" - ")[0] for e in row["eu_ai_act"]) or "—"
         out.append(
-            f"| `{row['rule_id']}` | {row['severity']} | {cves} | {mcp} | {asi} | {csi} | {eu} |"
+            f"| `{row['rule_id']}` | {row['severity']} | {cves} | {mcp} | {asi} | {csi} | {eu} "
+            f"| {row['detection']} |"
         )
     out.append("")
     return "\n".join(out)

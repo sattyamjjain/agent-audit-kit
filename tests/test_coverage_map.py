@@ -40,7 +40,18 @@ def test_every_row_has_all_framework_fields() -> None:
         assert set(row) >= {
             "rule_id", "title", "severity", "category",
             "cve_references", "owasp_mcp", "owasp_agentic", "nsa_mcp_csi", "eu_ai_act",
+            "detection",
         }
+
+
+def test_every_owasp_entry_has_its_boundaries() -> None:
+    data = coverage_map.build_coverage()
+    codes = set(data["frameworks"]["owasp_agentic_top10_2026"]) | set(
+        data["frameworks"]["owasp_mcp_top10_2025"]
+    )
+    assert codes <= set(data["boundaries"])
+    for facets in data["boundaries"].values():
+        assert facets and all(f["mode"] for f in facets)
 
 
 def test_framework_rollups_present() -> None:

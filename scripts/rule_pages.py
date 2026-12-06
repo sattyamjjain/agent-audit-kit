@@ -830,6 +830,22 @@ def render_scanner_row(sources: Sources) -> str:
     )
 
 
+def render_detection(rule_id: str) -> str:
+    """How the rule gets its answer: ``static``, or the opt-in mode it needs, and why.
+
+    Read from ``coverage_boundaries``, imported inside the function as
+    ``_name_tables`` imports ``owasp_report``; the coverage pages print the same
+    labels per OWASP entry, and ``docs/coverage.json`` per rule.
+    """
+    from agent_audit_kit.output.coverage_boundaries import rule_mode, rule_mode_note
+
+    mode = rule_mode(rule_id)
+    note = rule_mode_note(rule_id)
+    if not note:
+        return f"`{mode}`: a default `aak scan` judges it from files, offline."
+    return f"`{mode}`. {note}"
+
+
 def _one_line(text: str) -> str:
     """Collapse ``text`` onto one line, so it stays the whole of a definition."""
     return " ".join(text.split())
@@ -870,6 +886,7 @@ def render_card(
         ("Severity", severity),
         ("Category", category_label(rule.category, display)),
         ("Scanner", render_scanner_row(sources)),
+        ("Detection", render_detection(rule.rule_id)),
         (
             "Auto-fixable",
             "Yes. `agent-audit-kit fix` can apply it." if rule.auto_fixable else "No.",

@@ -17,6 +17,11 @@ Walks `agent_audit_kit.rules.builtin.RULES` and emits:
             "asi_id": "ASI01",
             "title": "Agent Goal Hijack",
             "rule_density": <int>,
+            "detection": [
+              {"mode": "static" | "opt-in" | "dynamic" | "organisational",
+               "text": "<which part of the entry>", "opt_in": "<flag or ''>",
+               "gap": <bool>}
+            ],
             "rules": [
               {"id": "...", "severity": "...",
                "cve_references": [...], "aicm_references": [...]}
@@ -28,6 +33,10 @@ Walks `agent_audit_kit.rules.builtin.RULES` and emits:
 
 - README.md block between `<!-- owasp-coverage:start -->` and
   `<!-- owasp-coverage:end -->` — compact summary.
+
+Every artefact carries each entry's detection label from
+`agent_audit_kit.output.coverage_boundaries`, so a rule count never stands alone
+as if it meant the entry were fully detectable.
 
 `tests/test_owasp_agentic_coverage.py` is the regression fence; missing
 slots still cause `main()` to exit non-zero.
@@ -58,6 +67,7 @@ from agent_audit_kit.output.owasp_report import (  # noqa: E402
     OWASP_AGENTIC_URL,
     OWASP_AGENTIC_VERSION,
 )
+from agent_audit_kit.output import coverage_boundaries as boundaries  # noqa: E402
 
 DOC_PATH = REPO_ROOT / "docs" / "owasp-agentic-coverage.md"
 README_PATH = REPO_ROOT / "README.md"
@@ -102,24 +112,37 @@ def render_markdown(coverage: dict[str, list[str]]) -> str:
         "ASI10 (Rogue Agents) are mostly the second kind: a static scan sees the "
         "missing quota, scope or audit trail, not the cascade or the rogue agent.",
         "",
-        "| ASI | Title | # rules | Rule IDs |",
-        "| --- | --- | --- | --- |",
+        "The rule count says how many rules map to an entry, not that the entry is "
+        "fully detectable. The Detection column says which part a default scan judges "
+        "(`static`), which part needs an opt-in mode and which part is out of scope; "
+        "the [Agentic Top 10 coverage page](./coverage/owasp-agentic-top10.md#detection-labels) "
+        "spells out each part, and the [out-of-scope register](./coverage/out-of-scope.md) "
+        "lists what AAK does not do.",
+        "",
+        "| ASI | Title | # rules | Detection | Rule IDs |",
+        "| --- | --- | --- | --- | --- |",
     ]
     for asi in sorted(ASI_TITLES):
         rules = coverage.get(asi, [])
         title = ASI_TITLES[asi]
         rule_text = ", ".join(f"`{r}`" for r in rules) or "_no rules — CI will fail_"
-        lines.append(f"| **{asi}** | {title} | {len(rules)} | {rule_text} |")
+        detection = boundaries.markdown_label(asi)
+        lines.append(f"| **{asi}** | {title} | {len(rules)} | {detection} | {rule_text} |")
     lines.append("")
     return "\n".join(lines)
 
 
 def render_readme_snippet(coverage: dict[str, list[str]]) -> str:
-    """Compact summary suitable for the README marker block."""
-    lines = ["| ASI | Title | # rules |", "| --- | --- | --- |"]
+    """Compact summary suitable for the README marker block.
+
+    The Detection cell lists the entry's modes only (`static, opt-in, dynamic`):
+    the README has a word budget (`tests/test_readme_contract.py`), and the
+    coverage pages name each opt-in mode and say what every part covers.
+    """
+    lines = ["| ASI | Title | # rules | Detection |", "| --- | --- | --- | --- |"]
     for asi in sorted(ASI_TITLES):
         rules = coverage.get(asi, [])
-        lines.append(f"| **{asi}** | {ASI_TITLES[asi]} | {len(rules)} |")
+        lines.append(f"| **{asi}** | {ASI_TITLES[asi]} | {len(rules)} | {boundaries.short_label(asi)} |")
     return "\n".join(lines)
 
 
@@ -153,6 +176,7 @@ def build_public_json(coverage: dict[str, list[str]]) -> dict:
             "asi_id": asi,
             "title": ASI_TITLES[asi],
             "rule_density": len(rule_ids),
+            "detection": boundaries.facet_dicts(asi),
             "rules": rules_out,
         })
     return {

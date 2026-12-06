@@ -149,7 +149,9 @@ Runtime gateways that block traffic, hosted dashboards, red teaming, and
 attack classes that only a running system shows stay out of this plan.
 `aak proxy` logs and inspects; it will not enforce. A default scan stays offline:
 every network use is an opt-in flag or command, and the
-[CLI reference](cli.md) says which.
+[CLI reference](cli.md) says which. The full list, with the reason for each item
+and what AAK offers instead, is [what AAK does not do](./coverage/out-of-scope.md);
+the OWASP coverage pages label the matching part of each entry.
 
 ## How "complete" is checked
 

@@ -522,6 +522,7 @@ def test_a_fully_populated_rule_shows_every_field() -> None:
         "\nSeverity\n:   HIGH\n",
         "\nCategory\n:   MCP Configuration (`mcp-config`)\n",
         "blob/main/agent_audit_kit/scanners/x.py",
+        "\nDetection\n:   `static`: a default `aak scan` judges it from files, offline.\n",
         "\nAuto-fixable\n:   Yes. `agent-audit-kit fix` can apply it.\n",
         "\nSARIF name\n:   `TestRule`\n",
         "It finds a thing.",
@@ -909,7 +910,7 @@ def test_the_facts_are_a_description_list_with_a_term_for_every_definition(
     own = set(_own_page_ids())
     for rule_id, rule in RULES.items():
         _html, page, _front = _render(pages[rp.page_uri(rule_id)])
-        expected = ["Severity", "Category", "Scanner", "Auto-fixable"] + (
+        expected = ["Severity", "Category", "Scanner", "Detection", "Auto-fixable"] + (
             ["SARIF name"] if rule.sarif_name else []
         )
         assert page.terms == expected, rule_id
