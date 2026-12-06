@@ -1,6 +1,5 @@
 src/**
 tsconfig.json
-node_modules/**
 .vscode/**
 **/*.ts
 **/*.map
@@ -8,3 +7,10 @@ node_modules/**
 # Notes for coding agents, not for users. The Python wheel excludes every
 # CLAUDE.md too (pyproject.toml), so the .vsix shouldn't ship this one.
 CLAUDE.md
+# The unit tests `npm test` runs (compiled from src/test/).
+out/test/**
+# node_modules/ stays: vscode-languageclient is a runtime dependency, and vsce
+# packs only the production dependencies (`npm list --production`), never the
+# devDependencies. Their docs and lint configs are dropped.
+node_modules/**/*.md
+node_modules/**/eslint.config.js

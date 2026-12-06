@@ -31,7 +31,8 @@ def _text(diags: list[dict[str, Any]]) -> str:
         uri = str(d.get("uri", ""))
         shown = uri_to_path(uri) or uri
         line = int(d["range"]["start"]["line"]) + 1
-        out.append(f"{shown}:{line} {d.get('code', '?')} {d.get('message', '')}")
+        # The message starts with `[RULE-ID]`, so the code is not printed again.
+        out.append(f"{shown}:{line} {d.get('message', '')}")
     return "\n".join(out)
 
 

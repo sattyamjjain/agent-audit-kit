@@ -470,3 +470,58 @@ def test_the_checker_reports_a_stale_uvx_pin(tmp_path: Path, monkeypatch: pytest
     assert module._check("sattyamjjain/agent-audit-kit@v9.9.9", "9.9.9") == [doc]
     doc.write_text("uvx agent-audit-kit@9.9.9 scan .\nuvx agent-audit-kit scan .\n", encoding="utf-8")
     assert module._check("sattyamjjain/agent-audit-kit@v9.9.9", "9.9.9") == []
+
+
+# ---------------------------------------------------------------------------
+# Editor extension versions (`EDITOR_VERSION_FIELDS`): the release PR's --write
+# moves the VS Code and Zed manifests to the release, and nothing else in them.
+# ---------------------------------------------------------------------------
+
+
+def _editor_copies(module, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> list[Path]:
+    """The four manifests copied under tmp_path, with the sync pointed at the copies."""
+    fields = []
+    for path, pattern in module.EDITOR_VERSION_FIELDS:
+        copy = tmp_path / path.relative_to(REPO_ROOT)
+        copy.parent.mkdir(parents=True, exist_ok=True)
+        copy.write_text(path.read_text(encoding="utf-8"), encoding="utf-8")
+        fields.append((copy, pattern))
+    monkeypatch.setattr(module, "EDITOR_VERSION_FIELDS", tuple(fields))
+    return [copy for copy, _ in fields]
+
+
+def test_the_writer_moves_each_editor_version_and_leaves_the_dependencies(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import json
+
+    module = _load_module()
+    copies = _editor_copies(module, tmp_path, monkeypatch)
+    before = {p: p.read_text(encoding="utf-8") for p in copies}
+    assert module._editor_drift("9.9.9") != []
+    assert module._rewrite_editor_versions("9.9.9") == copies
+    assert module._editor_drift("9.9.9") == []
+    assert module._rewrite_editor_versions("9.9.9") == []  # a second run changes nothing
+
+    package, manifest, cargo, lock = copies
+    data = json.loads(package.read_text(encoding="utf-8"))
+    assert data["version"] == "9.9.9"
+    assert data["engines"] == json.loads(before[package])["engines"]
+    assert data["dependencies"] == json.loads(before[package])["dependencies"]
+    for path in copies:
+        # Exactly one line changed in each file, the version line.
+        old, new = before[path].splitlines(), path.read_text(encoding="utf-8").splitlines()
+        changed = [(a, b) for a, b in zip(old, new) if a != b]
+        assert len(old) == len(new) and len(changed) == 1, (path.name, changed)
+        assert "9.9.9" in changed[0][1] and "version" in changed[0][1]
+    assert 'zed_extension_api = "' in cargo.read_text(encoding="utf-8")
+    assert 'name = "zed_extension_api"' in lock.read_text(encoding="utf-8")
+
+
+def test_the_checker_names_a_missing_editor_manifest(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    module = _load_module()
+    copies = _editor_copies(module, tmp_path, monkeypatch)
+    copies[3].unlink()
+    copies[1].write_text("id = \"x\"\n", encoding="utf-8")
+    drift = module._editor_drift(module._read_version())
+    assert drift == [f"{copies[1]} has no version field where this script looks for one", f"{copies[3]} is missing"]

@@ -1,0 +1,50 @@
+name: Zed extension
+
+# Builds editors/zed/ to the WebAssembly target Zed loads (wasm32-wasip2) whenever
+# it changes. Zed builds an extension from source when it is published
+# (zed-industries/extensions) or installed as a dev extension, so a change that
+# no longer compiles would otherwise first fail on a user's machine. No marketplace
+# action here: listing it is a pull request to zed-industries/extensions.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "editors/zed/**"
+      - ".github/workflows/zed-extension.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "editors/zed/**"
+      - ".github/workflows/zed-extension.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build (wasm32-wasip2)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: editors/zed
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The runner image ships rustup with a stable toolchain, rustfmt and clippy,
+      # so no setup action is needed; only the WebAssembly target is missing.
+      - name: Add the WebAssembly target
+        run: rustup target add wasm32-wasip2
+
+      - name: Format
+        run: cargo fmt --check
+
+      # --locked: build the dependency versions Cargo.lock records, as Zed's
+      # extension builder does.
+      - name: Build
+        run: cargo build --release --locked --target wasm32-wasip2
+
+      - name: Clippy
+        run: cargo clippy --release --locked --target wasm32-wasip2 -- -D warnings

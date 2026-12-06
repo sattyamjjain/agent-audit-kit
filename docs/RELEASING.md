@@ -28,7 +28,9 @@ hook). Most surfaces are anchor-pinned. **One surface is not** — see §3.
   published figure.
 - Run `python3 scripts/sync_rule_count.py --regenerate`.
 - Run `python3 scripts/sync_scanner_count.py`.
-- Run `python3 scripts/sync_repo_metadata.py --write`.
+- Run `python3 scripts/sync_repo_metadata.py --write`. Besides the docs pins and
+  CITATION.cff, it moves the VS Code extension's `package.json` version and the Zed
+  extension's `extension.toml`, `Cargo.toml` and `Cargo.lock` to the release.
 - Re-grep `pyproject.toml` `^version` and `__init__.py` `__version__`. Both must read the new version.
 - `pytest -q && ruff check . && mypy agent_audit_kit/ && agent-audit-kit rule lint`.
 - Update `CHANGELOG.md` and `CHANGELOG.cves.md`.

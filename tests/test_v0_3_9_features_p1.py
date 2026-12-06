@@ -138,7 +138,7 @@ def test_diagnostics_shape_for_finding(tmp_path: Path) -> None:
     assert "uri" in sample and sample["uri"].startswith("file://")
     assert "range" in sample and "start" in sample["range"]
     assert "code" in sample and sample["code"].startswith("AAK-")
-    assert sample["source"] == "agent-audit-kit"
+    assert sample["source"] == "AgentAuditKit"
 
 
 def test_aak_inspect_ide_text_format(tmp_path: Path) -> None:

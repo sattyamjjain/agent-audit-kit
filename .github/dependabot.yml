@@ -49,9 +49,10 @@ updates:
       - dependency-name: "python"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
 
-  # The VS Code extension: TypeScript with devDependencies only, and its
-  # package-lock.json is gitignored, so these PRs move the ranges in
-  # vscode-extension/package.json. One grouped PR for the lot.
+  # The VS Code extension: TypeScript, with one runtime dependency
+  # (vscode-languageclient, pinned exactly because the .vsix ships it) and the
+  # rest dev-only. Its package-lock.json is gitignored, so these PRs move the
+  # versions in vscode-extension/package.json. One grouped PR for the lot.
   - package-ecosystem: "npm"
     directory: "/vscode-extension"
     schedule:
@@ -61,8 +62,10 @@ updates:
         patterns:
           - "*"
     ignore:
-      # @types/vscode tracks engines.vscode (^1.85.0). vsce refuses to package
-      # when the types are newer than the engine, so the two move together, by hand.
+      # @types/vscode is pinned to the engines.vscode floor (1.91.0), so `tsc`
+      # rejects an API newer than the oldest VS Code the extension claims. vsce
+      # refuses to package when the types are newer than the engine, so the two
+      # move together, by hand (tests/test_editor_surfaces.py holds them equal).
       - dependency-name: "@types/vscode"
       # @types/node should describe the Node that VS Code runs extensions on, and
       # VS Code bundles an older Node than the newest release. The first grouped
@@ -70,3 +73,11 @@ updates:
       # runtime lacks, so majors move by hand too.
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
+
+  # The Zed extension (editors/zed/, Rust built to WebAssembly). Cargo.lock is
+  # committed, and zed-extension.yml builds with --locked, so this is how its
+  # dependencies move.
+  - package-ecosystem: "cargo"
+    directory: "/editors/zed"
+    schedule:
+      interval: "weekly"

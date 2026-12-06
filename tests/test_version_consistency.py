@@ -393,3 +393,53 @@ def test_undated_version_yields_no_release_date() -> None:
     """
     mod = _load_sync_repo_metadata()
     assert mod._release_date("99.99.99") is None
+
+
+# ---------------------------------------------------------------------------
+# The editor extensions ride the release train. The VS Code extension starts
+# `uvx agent-audit-kit==<its own version>` when the CLI on PATH is another
+# version, and the Zed extension pins the same way from its Cargo version, so an
+# extension version that is not a released AAK version starts a server that
+# does not exist. `sync_repo_metadata.py --write` moves all four fields in the
+# release PR; this holds them on `__version__` in between.
+# ---------------------------------------------------------------------------
+
+
+def _toml(path: Path) -> dict:
+    try:
+        import tomllib
+    except ModuleNotFoundError:  # 3.9 / 3.10, where the project ships tomli
+        import tomli as tomllib  # type: ignore[no-redef]
+    return tomllib.loads(path.read_text(encoding="utf-8"))
+
+
+def test_the_editor_extensions_carry_the_package_version() -> None:
+    import json
+
+    declared = _init_version()
+    zed = REPO_ROOT / "editors" / "zed"
+    crate = _toml(zed / "Cargo.toml")["package"]
+    found = {
+        "vscode-extension/package.json": json.loads(
+            (REPO_ROOT / "vscode-extension" / "package.json").read_text(encoding="utf-8")
+        )["version"],
+        "editors/zed/extension.toml": _toml(zed / "extension.toml")["version"],
+        "editors/zed/Cargo.toml": crate["version"],
+        "editors/zed/Cargo.lock": next(
+            p["version"] for p in _toml(zed / "Cargo.lock")["package"] if p["name"] == crate["name"]
+        ),
+    }
+    assert {where: v for where, v in found.items() if v != declared} == {}, (
+        f"editor versions differ from __version__ {declared!r}; run "
+        "`python scripts/sync_repo_metadata.py --write`"
+    )
+
+
+def test_the_sync_reads_the_fields_this_file_reads() -> None:
+    """Each of the sync's patterns finds the field parsed above, so a manifest
+    reshaped where its pattern stops matching fails here, not at a release cut."""
+    mod = _load_sync_repo_metadata()
+    assert mod._editor_drift(_init_version()) == []
+    stale = mod._editor_drift("0.0.0")
+    assert len(stale) == len(mod.EDITOR_VERSION_FIELDS) == 4, stale
+    assert all("should be '0.0.0'" in line for line in stale), stale

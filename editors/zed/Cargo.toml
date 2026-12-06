@@ -1,0 +1,15 @@
+[package]
+name = "agent_audit_kit_lsp"
+version = "0.6.39"
+edition = "2021"
+publish = false
+license = "Apache-2.0"
+description = "Starts AgentAuditKit's language server (agent-audit-kit inspect-ide --serve) in Zed."
+repository = "https://github.com/sattyamjjain/agent-audit-kit"
+
+[lib]
+path = "src/lib.rs"
+crate-type = ["cdylib"]
+
+[dependencies]
+zed_extension_api = "0.7.0"

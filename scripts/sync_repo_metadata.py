@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Sync repo-level metadata with the shipped release.
 
-Three jobs:
+Four jobs:
 
 1. Rewrite every `sattyamjjain/agent-audit-kit@vX.Y.Z` reference, pre-commit
    `rev:`, pinned `ghcr.io/sattyamjjain/agent-audit-kit:X.Y.Z` image, pinned
@@ -12,6 +12,9 @@ Three jobs:
 2. Keep CITATION.cff's `version` / `date-released` on the shipped release.
 3. Generate the target GitHub repo-description string so CI can
    `gh repo edit --description "$(python scripts/sync_repo_metadata.py --description)"`.
+4. Keep the editor extensions on the release's version: the VS Code extension's
+   `package.json`, and the Zed extension's `extension.toml`, `Cargo.toml` and
+   `Cargo.lock` (`EDITOR_VERSION_FIELDS`).
 
 On (2): CITATION.cff carried a comment reading "Bump `version` and `date-released`
 with each release", which is an instruction to a human and was therefore obeyed
@@ -143,6 +146,66 @@ def _rewrite_citation(version: str) -> bool:
         CITATION.write_text(new, encoding="utf-8")
         return True
     return False
+
+
+# The editor extensions ride the release train. Each one starts the AAK release
+# of its own version when the CLI on PATH is another one (`uvx
+# agent-audit-kit==<its version> inspect-ide --serve`), so its version is AAK's and
+# moves in the release PR with everything else here. One pattern per field, each
+# matching exactly the field it moves (`v`): the manifest's top-level version, not
+# a dependency's.
+EDITOR_VERSION_FIELDS: tuple[tuple[Path, re.Pattern[str]], ...] = (
+    (REPO_ROOT / "vscode-extension" / "package.json", re.compile(r'(?m)^  "version": "(?P<v>[^"\n]*)",$')),
+    (REPO_ROOT / "editors" / "zed" / "extension.toml", re.compile(r'(?m)^version = "(?P<v>[^"\n]*)"$')),
+    (
+        REPO_ROOT / "editors" / "zed" / "Cargo.toml",
+        re.compile(r'(?m)\A\[package\]\n(?:(?!\[)[^\n]*\n)*?version = "(?P<v>[^"\n]*)"$'),
+    ),
+    (
+        REPO_ROOT / "editors" / "zed" / "Cargo.lock",
+        re.compile(r'(?m)^name = "agent_audit_kit_lsp"\nversion = "(?P<v>[^"\n]*)"$'),
+    ),
+)
+
+
+def _shown(path: Path) -> str:
+    try:
+        return path.relative_to(REPO_ROOT).as_posix()
+    except ValueError:
+        return str(path)
+
+
+def _editor_drift(version: str) -> list[str]:
+    """A line per editor version field that is missing or names another version."""
+    out: list[str] = []
+    for path, pattern in EDITOR_VERSION_FIELDS:
+        try:
+            text = path.read_text(encoding="utf-8")
+        except OSError:
+            out.append(f"{_shown(path)} is missing")
+            continue
+        m = pattern.search(text)
+        if m is None:
+            out.append(f"{_shown(path)} has no version field where this script looks for one")
+        elif m.group("v") != version:
+            out.append(f"{_shown(path)} version {m.group('v')!r} should be {version!r}")
+    return out
+
+
+def _rewrite_editor_versions(version: str) -> list[Path]:
+    """Set every editor version field to ``version``; the files changed."""
+    changed: list[Path] = []
+    for path, pattern in EDITOR_VERSION_FIELDS:
+        try:
+            text = path.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        m = pattern.search(text)
+        if m is None or m.group("v") == version:
+            continue
+        path.write_text(text[: m.start("v")] + version + text[m.end("v"):], encoding="utf-8")
+        changed.append(path)
+    return changed
 
 
 def _read_version() -> str:
@@ -295,7 +358,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.check:
         drift = _check(target_ref, version)
         cff = _citation_drift(version)
-        if not drift and not cff:
+        editors = _editor_drift(version)
+        if not drift and not cff and not editors:
             return 0
         if drift:
             sys.stderr.write(
@@ -304,7 +368,7 @@ def main(argv: list[str] | None = None) -> int:
             )
             for doc in drift:
                 sys.stderr.write(f"  - {doc.relative_to(REPO_ROOT)}\n")
-        for line in cff:
+        for line in cff + editors:
             sys.stderr.write(f"  - {line}\n")
         sys.stderr.write(
             "Run `python scripts/sync_repo_metadata.py --write` to fix.\n"
@@ -326,6 +390,9 @@ def main(argv: list[str] | None = None) -> int:
             f"CITATION.cff: version → {version}"
             + (f", date-released → {date}\n" if date else " (no dated CHANGELOG heading yet)\n")
         )
+        total += 1
+    for path in _rewrite_editor_versions(version):
+        sys.stdout.write(f"{_shown(path)}: version → {version}\n")
         total += 1
     if total == 0:
         sys.stdout.write("no changes needed.\n")

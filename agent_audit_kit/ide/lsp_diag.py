@@ -54,6 +54,7 @@ from agent_audit_kit.rules.links import help_uri
 __all__ = [
     "DEBOUNCE_SECONDS",
     "LanguageServer",
+    "SERVER_NAME",
     "SOURCE",
     "check_buffer",
     "diagnostics_for",
@@ -63,8 +64,12 @@ __all__ = [
     "uri_to_path",
 ]
 
-#: The `source` of every diagnostic.
-SOURCE = "agent-audit-kit"
+#: The `source` of every diagnostic: the name the VS Code extension gives its scan
+#: and SARIF diagnostics too, so the Problems panel shows one source for AAK.
+SOURCE = "AgentAuditKit"
+
+#: The `serverInfo.name` the server answers `initialize` with: the program's name.
+SERVER_NAME = "agent-audit-kit"
 
 #: How long the edits to a buffer must pause before it is checked, in seconds.
 DEBOUNCE_SECONDS = 0.3
@@ -76,12 +81,15 @@ REQUEST_CANCELLED = -32800
 #: `window/showMessage` and `window/logMessage` types.
 _ERROR, _WARNING, _INFO = 1, 2, 3
 
+#: LSP's DiagnosticSeverity per AAK severity. Never 4 (Hint): VS Code leaves a Hint
+#: out of the Problems panel and F8, and AAK-INTERNAL-SCANNER-FAIL is INFO, so an
+#: incomplete check would reach a keyboard or screen-reader user as a clean file.
 _LSP_SEVERITY: dict[Severity, int] = {
     Severity.CRITICAL: 1,
     Severity.HIGH: 1,
     Severity.MEDIUM: 2,
     Severity.LOW: 3,
-    Severity.INFO: 4,
+    Severity.INFO: 3,
 }
 
 #: The line breaks LSP counts: `\r\n`, `\r` and `\n`, and no others.
@@ -151,10 +159,14 @@ def to_diagnostics(findings: list[Finding], text: str | None) -> list[dict[str, 
 def _diagnostic(finding: Finding, lines: _Lines) -> dict[str, Any]:
     """One finding as an LSP `Diagnostic`: its line from column 0 to the line's end,
     the rule id as `code`, the rule's page as `codeDescription.href`, AAK's severity
-    in the message and in `data`."""
+    in the message and in `data`.
+
+    The message is `[RULE-ID] SEVERITY: title: evidence`, the shape the VS Code
+    extension gives its scan and SARIF diagnostics (`diagnosticShape` in
+    vscode-extension/src/messages.ts), so the three read alike."""
     line, end = lines.locate(finding.line_number)
     severity = finding.severity
-    message = f"[{severity.value.upper()}] {finding.title}"
+    message = f"[{finding.rule_id}] {severity.value.upper()}: {finding.title}"
     if finding.evidence:
         message += f": {finding.evidence}"
     return {
@@ -442,7 +454,7 @@ class LanguageServer:
                 "capabilities": {
                     "textDocumentSync": {"openClose": True, "change": 1, "save": {"includeText": False}},
                 },
-                "serverInfo": {"name": SOURCE, "version": __version__},
+                "serverInfo": {"name": SERVER_NAME, "version": __version__},
             },
         })
 

@@ -193,6 +193,8 @@ def test_every_row_names_a_real_command_and_option() -> None:
         if row.command == ns.ACTION:
             assert row.flag in inputs, f"Action row names input {row.flag!r}, which action.yml lacks"
             continue
+        if row.command == ns.EDITORS:
+            continue  # test_editor_rows_match_the_extensions
         assert row.command in commands, f"row for `aak {row.command}`, which is not a command"
         for also in row.also:
             assert also in commands, f"row lists `aak {also}`, which is not a command"
@@ -251,6 +253,24 @@ def test_action_rows_match_action_yml_and_the_entrypoint() -> None:
         default = re.search(r"default `'(\w+)'`", row.trigger)
         assert default and inputs[row.flag]["default"] == default.group(1), row.flag
         assert _ACTION_EVIDENCE[row.flag] in entrypoint, row.flag
+
+
+def test_editor_rows_match_the_extensions() -> None:
+    """The extensions' one network use is the uvx fallback each source builds: a
+    pinned `agent-audit-kit==` run. A change that adds another must add a row."""
+    rows = [row for row in ns.NETWORK_SURFACES if row.command == ns.EDITORS]
+    assert len(rows) == 1
+    (row,) = rows
+    assert set(row.modules) == {"vscode-extension/src/serverCommand.ts", "editors/zed/src/lib.rs"}
+    for module in row.modules:
+        text = (REPO / module).read_text(encoding="utf-8")
+        assert '"uvx"' in text and "agent-audit-kit==" in text, module
+    assert not row.repo_settable
+    sources = [p for p in (REPO / "vscode-extension" / "src").rglob("*.ts")] + [REPO / "editors/zed/src/lib.rs"]
+    for source in sources:
+        text = source.read_text(encoding="utf-8")
+        for word in ("fetch(", "https.request", "http.request", "net.connect", "zed::http_client"):
+            assert word not in text, f"{source.name} opens a connection ({word}) no row describes"
 
 
 def test_no_cell_text_would_break_a_table() -> None:

@@ -1,5 +1,10 @@
 import * as vscode from "vscode";
 import { registerSarifCommands } from "./sarifReader";
+import { AgentAuditLanguageServer } from "./lsp";
+import { keyOf, makeDiagnostic } from "./diagnostics";
+import { debounced, findingCount, scanFailureReason, scanFinishedMessage } from "./messages";
+import { guardedSink, ScanSink, ScanView } from "./scanView";
+import { PARTIAL_RULES } from "./surfaces.generated";
 import { execFile } from "child_process";
 import * as path from "path";
 
@@ -40,43 +45,38 @@ interface AuditReport {
   grade?: string;
 }
 
-const DIAGNOSTIC_SOURCE = "AgentAuditKit";
+const SCAN_TIMEOUT_SECONDS = 60;
+const SCAN_MAX_BUFFER_MEGABYTES = 5;
+/** How long a burst of settings writes must pause before the server restarts once. */
+const SETTINGS_RESTART_DELAY_MS = 2000;
+
+/** What a workspace scan came to, for the message the scan command shows. */
+type ScanOutcome =
+  | { kind: "done"; findings: number; alreadyShown: number }
+  | { kind: "failed"; reason: string }
+  | { kind: "disabled" };
 
 let diagnosticCollection: vscode.DiagnosticCollection;
-let outputChannel: vscode.OutputChannel;
+/** The scan's whole result, published less what the language server already shows. */
+let scanView: ScanView<vscode.Diagnostic>;
+/** The scan's way into its collection, shut before the collection is disposed. */
+let scanSink: (ScanSink<vscode.Diagnostic> & { dispose(): void }) | undefined;
+let outputChannel: vscode.LogOutputChannel;
 let onSaveDisposable: vscode.Disposable | undefined;
+let languageServer: AgentAuditLanguageServer | undefined;
 
 /**
- * Map a finding severity string to the corresponding VS Code DiagnosticSeverity.
- *
- * CRITICAL and HIGH map to Error, MEDIUM to Warning, LOW and INFO to Information.
+ * Run the agent-audit-kit CLI and return the parsed report, or why there is none.
  */
-function toVscodeSeverity(
-  severity: AuditFinding["severity"]
-): vscode.DiagnosticSeverity {
-  switch (severity) {
-    case "critical":
-    case "high":
-      return vscode.DiagnosticSeverity.Error;
-    case "medium":
-      return vscode.DiagnosticSeverity.Warning;
-    case "low":
-    case "info":
-      return vscode.DiagnosticSeverity.Information;
-    default:
-      return vscode.DiagnosticSeverity.Information;
-  }
-}
-
-/**
- * Run the agent-audit-kit CLI and return parsed findings.
- */
-function runScan(workspaceFolder: string, severity: string): Promise<AuditReport | null> {
+function runScan(
+  workspaceFolder: string,
+  severity: string
+): Promise<{ report: AuditReport } | { reason: string }> {
   return new Promise((resolve) => {
     execFile(
       "agent-audit-kit",
       ["scan", workspaceFolder, "--format", "json", "--severity", severity],
-      { timeout: 60_000, maxBuffer: 5 * 1024 * 1024 },
+      { timeout: SCAN_TIMEOUT_SECONDS * 1000, maxBuffer: SCAN_MAX_BUFFER_MEGABYTES * 1024 * 1024 },
       (error, stdout, stderr) => {
         if (stderr) {
           outputChannel.appendLine(`[stderr] ${stderr}`);
@@ -88,19 +88,19 @@ function runScan(workspaceFolder: string, severity: string): Promise<AuditReport
           outputChannel.appendLine(
             `Scan failed: ${error.message}`
           );
-          resolve(null);
+          resolve({ reason: scanFailureReason(error, SCAN_TIMEOUT_SECONDS, SCAN_MAX_BUFFER_MEGABYTES) });
           return;
         }
 
         try {
           const report: AuditReport = JSON.parse(stdout);
-          resolve(report);
+          resolve({ report });
         } catch (parseError) {
           outputChannel.appendLine(
             `Failed to parse scan output: ${String(parseError)}`
           );
           outputChannel.appendLine(`Raw output: ${stdout.slice(0, 500)}`);
-          resolve(null);
+          resolve({ reason: scanFailureReason(error, SCAN_TIMEOUT_SECONDS, SCAN_MAX_BUFFER_MEGABYTES) });
         }
       }
     );
@@ -124,15 +124,16 @@ function findingsToDiagnostics(
     const line = finding.lineNumber ? finding.lineNumber - 1 : 0;
     const range = new vscode.Range(line, 0, line, Number.MAX_SAFE_INTEGER);
 
-    const message = `[${finding.ruleId}] ${finding.title}\n${finding.description}`;
-
-    const diagnostic = new vscode.Diagnostic(
+    // `[RULE-ID] SEVERITY: title: evidence`, the shape SARIF imports and the
+    // language server use too: the severity in words, since CRITICAL and HIGH
+    // share VS Code's Error icon.
+    const diagnostic = makeDiagnostic(
       range,
-      message,
-      toVscodeSeverity(finding.severity)
+      finding.ruleId,
+      finding.severity,
+      finding.title,
+      finding.evidence
     );
-    diagnostic.source = DIAGNOSTIC_SOURCE;
-    diagnostic.code = finding.ruleId;
 
     // Attach remediation as related information if available
     if (finding.remediation) {
@@ -158,13 +159,13 @@ function findingsToDiagnostics(
  */
 async function scanAndPublishDiagnostics(
   workspaceFolder: string
-): Promise<void> {
+): Promise<ScanOutcome> {
   const config = vscode.workspace.getConfiguration("agent-audit-kit");
   const enabled = config.get<boolean>("enable", true);
 
   if (!enabled) {
-    diagnosticCollection.clear();
-    return;
+    scanView.replace(new Map());
+    return { kind: "disabled" };
   }
 
   const severity = config.get<string>("severity", "low");
@@ -172,81 +173,117 @@ async function scanAndPublishDiagnostics(
     `Scanning ${workspaceFolder} (min severity: ${severity})...`
   );
 
-  const report = await runScan(workspaceFolder, severity);
+  const result = await runScan(workspaceFolder, severity);
 
-  if (!report) {
-    return;
+  if ("reason" in result) {
+    return { kind: "failed", reason: result.reason };
   }
+  const report = result.report;
 
   outputChannel.appendLine(
-    `Scan complete: ${report.summary.total} finding(s) in ${report.summary.scanDurationMs}ms`
+    `Scan complete: ${findingCount(report.findings.length)} at ${severity} or above ` +
+      `(${report.summary.total} in all) in ${report.summary.scanDurationMs} ms`
   );
 
-  // Clear previous diagnostics before publishing new ones
-  diagnosticCollection.clear();
-
-  const diagnosticMap = findingsToDiagnostics(
-    report.findings,
-    workspaceFolder
-  );
-
-  for (const [uriString, diagnostics] of diagnosticMap) {
-    diagnosticCollection.set(vscode.Uri.parse(uriString), diagnostics);
-  }
+  // Replaces the previous scan's diagnostics; findings the language server already
+  // shows on a file are kept back from this collection, not dropped (scanView.ts).
+  const counts = scanView.replace(findingsToDiagnostics(report.findings, workspaceFolder));
+  return { kind: "done", findings: counts.total, alreadyShown: counts.alreadyShown };
 }
 
 /**
- * Code action provider that surfaces remediation suggestions as quick fixes.
+ * The scan command: progress while it runs, then one message saying how it went,
+ * with a button to where the results or the reason are.
  */
-class AgentAuditCodeActionProvider implements vscode.CodeActionProvider {
-  provideCodeActions(
-    document: vscode.TextDocument,
-    _range: vscode.Range | vscode.Selection,
-    context: vscode.CodeActionContext
-  ): vscode.CodeAction[] {
-    const actions: vscode.CodeAction[] = [];
-
-    for (const diagnostic of context.diagnostics) {
-      if (diagnostic.source !== DIAGNOSTIC_SOURCE) {
-        continue;
-      }
-
-      // Extract remediation from relatedInformation
-      const remediation = diagnostic.relatedInformation?.[0]?.message;
-      if (!remediation) {
-        continue;
-      }
-
-      const action = new vscode.CodeAction(
-        remediation,
-        vscode.CodeActionKind.QuickFix
-      );
-      action.diagnostics = [diagnostic];
-      action.isPreferred = false;
-
-      // Open the AgentAuditKit output channel so the user can see full details
-      action.command = {
-        title: "Show AgentAuditKit Output",
-        command: "agent-audit-kit.showOutput",
-      };
-
-      actions.push(action);
+async function scanWorkspaceCommand(): Promise<void> {
+  const folder = vscode.workspace.workspaceFolders?.[0];
+  if (!folder) {
+    const choice = await vscode.window.showWarningMessage(
+      "AgentAuditKit: no folder is open, so there is nothing to scan. Open a folder to scan it.",
+      "Open Folder"
+    );
+    if (choice === "Open Folder") {
+      await vscode.commands.executeCommand("workbench.action.files.openFolder");
     }
-
-    return actions;
+    return;
   }
+  // Checked before the progress starts, so a turned-off scan is not first announced as running.
+  if (!vscode.workspace.getConfiguration("agent-audit-kit").get<boolean>("enable", true)) {
+    await offerSettings("AgentAuditKit is turned off in settings, so the scan did not run.", "agent-audit-kit.enable");
+    return;
+  }
+  const outcome = await vscode.window.withProgress(
+    { location: vscode.ProgressLocation.Notification, title: "AgentAuditKit: scanning workspace" },
+    () => scanAndPublishDiagnostics(folder.uri.fsPath)
+  );
+  if (outcome.kind === "done") {
+    const choice = await vscode.window.showInformationMessage(
+      scanFinishedMessage(outcome.findings, outcome.alreadyShown),
+      "Open Problems"
+    );
+    if (choice === "Open Problems") {
+      await vscode.commands.executeCommand("workbench.actions.view.problems");
+    }
+  } else if (outcome.kind === "failed") {
+    const choice = await vscode.window.showErrorMessage(
+      `AgentAuditKit: the scan did not finish: ${outcome.reason}.`,
+      "Show Log"
+    );
+    if (choice === "Show Log") {
+      outputChannel.show();
+    }
+  } else {
+    await offerSettings("AgentAuditKit is turned off in settings, so the scan did not run.", "agent-audit-kit.enable");
+  }
+}
+
+/** An information message with an Open Settings button that opens `setting`. */
+async function offerSettings(message: string, setting: string): Promise<void> {
+  const choice = await vscode.window.showInformationMessage(message, "Open Settings");
+  if (choice === "Open Settings") {
+    await vscode.commands.executeCommand("workbench.action.openSettings", setting);
+  }
+}
+
+/** The restart command: restart, then say what state the server is in. */
+async function restartLanguageServerCommand(): Promise<void> {
+  if (!languageServer) {
+    return;
+  }
+  const state = await languageServer.restart();
+  if (state === "running") {
+    void vscode.window.showInformationMessage("AgentAuditKit: language server restarted.");
+  } else if (state === "disabled") {
+    const setting = vscode.workspace.getConfiguration("agent-audit-kit").get<boolean>("enable", true)
+      ? "agent-audit-kit.languageServer.enabled"
+      : "agent-audit-kit.enable";
+    await offerSettings("AgentAuditKit: the language server is turned off in settings.", setting);
+  }
+  // "failed": the reason is already on screen, from lsp.ts or the client.
 }
 
 /**
  * Extension entry point.
  */
 export function activate(context: vscode.ExtensionContext): void {
-  outputChannel = vscode.window.createOutputChannel("AgentAuditKit");
+  // A log channel, so the language client writes to the same one.
+  outputChannel = vscode.window.createOutputChannel("AgentAuditKit", { log: true });
   diagnosticCollection =
     vscode.languages.createDiagnosticCollection("agent-audit-kit");
 
   context.subscriptions.push(outputChannel);
   context.subscriptions.push(diagnosticCollection);
+  scanSink = guardedSink<vscode.Diagnostic>({
+    clear: () => diagnosticCollection.clear(),
+    set: (uri, entries) => diagnosticCollection.set(vscode.Uri.parse(uri), entries),
+  });
+  context.subscriptions.push(scanSink);
+  scanView = new ScanView<vscode.Diagnostic>(
+    scanSink,
+    keyOf,
+    (uri) => languageServer?.reported(vscode.Uri.parse(uri)) ?? [],
+    new Set(PARTIAL_RULES)
+  );
 
   // SARIF loading lives in its own module with its own diagnostic collection
   // ("agent-audit-kit-sarif"), so imported findings never overwrite the ones
@@ -258,46 +295,24 @@ export function activate(context: vscode.ExtensionContext): void {
   const showOutputCommand = vscode.commands.registerCommand(
     "agent-audit-kit.showOutput",
     () => {
-      outputChannel.show(true);
+      // Focus moves to the log, so a screen reader reads it.
+      outputChannel.show();
     }
   );
   context.subscriptions.push(showOutputCommand);
 
-  // Register code action provider for all supported languages
-  const codeActionProvider = vscode.languages.registerCodeActionsProvider(
-    [
-      { language: "json", scheme: "file" },
-      { language: "yaml", scheme: "file" },
-      { language: "jsonc", scheme: "file" },
-    ],
-    new AgentAuditCodeActionProvider(),
-    {
-      providedCodeActionKinds: [vscode.CodeActionKind.QuickFix],
-    }
-  );
-  context.subscriptions.push(codeActionProvider);
+  // No Quick Fix: AAK edits nothing from the editor. A finding's remediation is in
+  // its related information, which the Problems panel and the hover show.
 
   // Register manual scan command
-  const scanCommand = vscode.commands.registerCommand(
-    "agent-audit-kit.scan",
-    async () => {
-      const folder = vscode.workspace.workspaceFolders?.[0];
-      if (!folder) {
-        vscode.window.showWarningMessage(
-          "AgentAuditKit: No workspace folder open."
-        );
-        return;
-      }
-      await scanAndPublishDiagnostics(folder.uri.fsPath);
-    }
-  );
+  const scanCommand = vscode.commands.registerCommand("agent-audit-kit.scan", scanWorkspaceCommand);
   context.subscriptions.push(scanCommand);
 
   // Auto-scan on file save
   onSaveDisposable = vscode.workspace.onDidSaveTextDocument(
     async (document: vscode.TextDocument) => {
       const config = vscode.workspace.getConfiguration("agent-audit-kit");
-      const autoScan = config.get<boolean>("autoScanOnSave", true);
+      const autoScan = config.get<boolean>("autoScanOnSave", false);
 
       if (!autoScan) {
         return;
@@ -318,19 +333,61 @@ export function activate(context: vscode.ExtensionContext): void {
   );
   context.subscriptions.push(onSaveDisposable);
 
-  // Run initial scan if a workspace is open
-  const initialFolder = vscode.workspace.workspaceFolders?.[0];
-  if (initialFolder) {
-    scanAndPublishDiagnostics(initialFolder.uri.fsPath);
+  // The language server checks each open agent file as you type, through the
+  // CLI's `inspect-ide --serve`, the release matching this extension's version.
+  const version = String(context.extension.packageJSON.version ?? "");
+  languageServer = new AgentAuditLanguageServer(version, outputChannel);
+  context.subscriptions.push(
+    // Each publication updates which scan findings stay hidden (a fix in the buffer
+    // keeps the scan's copy hidden), which are fixed on disk (a clean publication of
+    // an open file), and which show again (the file closed, or the server stopped).
+    languageServer.onDidPublish((publication) => scanView.serverPublished(publication)),
+    languageServer.onDidStop(() => scanView.serverStopped())
+  );
+  // Each keystroke in the Settings editor is a settings write; restarting on each
+  // would start (and can fail) the server once per keystroke.
+  const restartSoon = debounced(() => void languageServer?.restart(), SETTINGS_RESTART_DELAY_MS, {
+    set: (callback, ms) => setTimeout(callback, ms),
+    clear: (handle) => clearTimeout(handle),
+  });
+  context.subscriptions.push(
+    vscode.commands.registerCommand("agent-audit-kit.restartLanguageServer", restartLanguageServerCommand),
+    vscode.workspace.onDidChangeConfiguration((event) => {
+      if (
+        event.affectsConfiguration("agent-audit-kit.languageServer") ||
+        event.affectsConfiguration("agent-audit-kit.enable")
+      ) {
+        restartSoon.trigger();
+      }
+    }),
+    { dispose: () => restartSoon.cancel() },
+  );
+
+  if (AgentAuditLanguageServer.enabled()) {
+    // The server publishes each open file's findings, so the workspace scan
+    // runs only when asked (the scan command, or autoScanOnSave): scanning on
+    // activation too would list every open file's findings twice.
+    void languageServer.start();
+  } else {
+    const initialFolder = vscode.workspace.workspaceFolders?.[0];
+    if (initialFolder) {
+      void scanAndPublishDiagnostics(initialFolder.uri.fsPath);
+    }
   }
 
   outputChannel.appendLine("AgentAuditKit extension activated.");
 }
 
 /**
- * Extension teardown.
+ * Extension teardown. VS Code waits for the returned promise, so the language
+ * server gets its shutdown and exit messages. The server stops first: its stop
+ * makes the scan publish again, which must happen before the collection goes.
  */
-export function deactivate(): void {
+export async function deactivate(): Promise<void> {
+  const server = languageServer;
+  languageServer = undefined;
+  await server?.stop();
+  scanSink?.dispose();
   diagnosticCollection?.clear();
   diagnosticCollection?.dispose();
   onSaveDisposable?.dispose();

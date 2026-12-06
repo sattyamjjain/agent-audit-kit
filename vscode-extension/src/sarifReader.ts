@@ -12,6 +12,8 @@
 import * as vscode from "vscode";
 import * as fs from "fs";
 import * as path from "path";
+import { makeDiagnostic } from "./diagnostics";
+import { findingCount, sarifSeverityWord, sarifTitleAndEvidence } from "./messages";
 
 interface SarifResult {
   ruleId: string;
@@ -37,40 +39,32 @@ interface Sarif {
 
 const DIAG_COLLECTION_NAME = "agent-audit-kit-sarif";
 
-function severityFromResult(result: SarifResult): vscode.DiagnosticSeverity {
-  const sev = result.properties?.["security-severity"];
-  if (sev) {
-    const score = parseFloat(sev);
-    if (score >= 9.0) return vscode.DiagnosticSeverity.Error;
-    if (score >= 7.0) return vscode.DiagnosticSeverity.Warning;
-    if (score >= 4.0) return vscode.DiagnosticSeverity.Information;
-    return vscode.DiagnosticSeverity.Hint;
-  }
-  switch (result.level) {
-    case "error":
-      return vscode.DiagnosticSeverity.Error;
-    case "warning":
-      return vscode.DiagnosticSeverity.Warning;
-    case "note":
-      return vscode.DiagnosticSeverity.Information;
-    default:
-      return vscode.DiagnosticSeverity.Warning;
-  }
-}
-
 export function loadSarif(sarifPath: string): Sarif {
   const text = fs.readFileSync(sarifPath, "utf-8");
   return JSON.parse(text) as Sarif;
 }
 
+/**
+ * Show the results that name a file as diagnostics, shaped as the workspace scan
+ * shapes its own (`makeDiagnostic`); returns how many it showed. None is a Hint,
+ * so each one counted is listed in the Problems panel.
+ */
 export function applySarifToDiagnostics(
   sarif: Sarif,
   workspaceRoot: string,
   collection: vscode.DiagnosticCollection,
-): void {
+): number {
   collection.clear();
+  let shown = 0;
   const byUri = new Map<string, vscode.Diagnostic[]>();
   for (const run of sarif.runs ?? []) {
+    // A rule's title, from the run's rule table, for `[RULE-ID] SEVERITY: title`.
+    const titles = new Map<string, string>();
+    for (const rule of run.tool?.driver?.rules ?? []) {
+      if (rule.id && rule.shortDescription?.text) {
+        titles.set(rule.id, rule.shortDescription.text);
+      }
+    }
     for (const result of run.results ?? []) {
       const loc = result.locations?.[0]?.physicalLocation;
       if (!loc?.artifactLocation?.uri) continue;
@@ -80,18 +74,19 @@ export function applySarifToDiagnostics(
       const startLine = (loc.region?.startLine ?? 1) - 1;
       const startCol = (loc.region?.startColumn ?? 1) - 1;
       const range = new vscode.Range(startLine, startCol, startLine, startCol + 80);
-      const message = `[${result.ruleId}] ${result.message?.text ?? ""}`;
-      const diag = new vscode.Diagnostic(range, message, severityFromResult(result));
-      diag.code = result.ruleId;
-      diag.source = "agent-audit-kit";
+      const severity = sarifSeverityWord(result.properties?.["security-severity"], result.level);
+      const { title, evidence } = sarifTitleAndEvidence(result.message?.text ?? "", titles.get(result.ruleId));
+      const diag = makeDiagnostic(range, result.ruleId, severity, title, evidence);
       const list = byUri.get(fileUri) ?? [];
       list.push(diag);
       byUri.set(fileUri, list);
+      shown += 1;
     }
   }
   for (const [uri, diags] of byUri) {
     collection.set(vscode.Uri.file(uri), diags);
   }
+  return shown;
 }
 
 export function registerSarifCommands(context: vscode.ExtensionContext): void {
@@ -106,21 +101,22 @@ export function registerSarifCommands(context: vscode.ExtensionContext): void {
       });
       if (!picked || picked.length === 0) return;
       const root = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath ?? "";
+      let shown: number;
       try {
-        const sarif = loadSarif(picked[0].fsPath);
-        applySarifToDiagnostics(sarif, root, collection);
-        vscode.window.showInformationMessage(
-          `agent-audit-kit: loaded SARIF, surfaced ${countResults(sarif)} finding(s).`,
-        );
+        shown = applySarifToDiagnostics(loadSarif(picked[0].fsPath), root, collection);
       } catch (e) {
-        vscode.window.showErrorMessage(`agent-audit-kit: failed to load SARIF — ${(e as Error).message}`);
+        void vscode.window.showErrorMessage(
+          `AgentAuditKit: could not load the SARIF report: ${(e as Error).message}`,
+        );
+        return;
+      }
+      const choice = await vscode.window.showInformationMessage(
+        `AgentAuditKit: loaded the SARIF report, ${findingCount(shown)} shown in Problems.`,
+        "Open Problems",
+      );
+      if (choice === "Open Problems") {
+        await vscode.commands.executeCommand("workbench.actions.view.problems");
       }
     }),
   );
-}
-
-function countResults(sarif: Sarif): number {
-  let n = 0;
-  for (const run of sarif.runs ?? []) n += (run.results ?? []).length;
-  return n;
 }

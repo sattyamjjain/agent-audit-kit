@@ -1,0 +1,4 @@
+# Cargo's build output, and the module Zed writes here when the extension is
+# installed from this directory (Extensions > Install Dev Extension).
+target/
+extension.wasm

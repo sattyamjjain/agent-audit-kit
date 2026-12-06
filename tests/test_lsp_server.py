@@ -185,9 +185,9 @@ def test_a_buffer_is_checked_as_typed_and_cleared_when_fixed_or_closed(server: A
     line = diag["range"]["start"]["line"]
     assert diag["range"]["end"] == {"line": line, "character": len(REMOTE_NOAUTH.splitlines()[line])}
     assert diag["range"]["start"]["character"] == 0
-    assert diag["source"] == "agent-audit-kit" and diag["severity"] == 1
+    assert diag["source"] == "AgentAuditKit" and diag["severity"] == 1
     assert diag["codeDescription"] == {"href": help_uri(NOAUTH_RULE)}
-    assert diag["message"].startswith("[CRITICAL] ") and diag["data"] == {"severity": "critical"}
+    assert diag["message"].startswith(f"[{NOAUTH_RULE}] CRITICAL: ") and diag["data"] == {"severity": "critical"}
 
     client.change(mcp, CLEAN_MCP, 2)
     assert client.diagnostics(mcp) == {"uri": path_to_uri(mcp), "diagnostics": [], "version": 2}
@@ -560,6 +560,40 @@ def test_a_line_is_measured_in_utf16_code_units() -> None:
     assert diag["range"] == {"start": {"line": 1, "character": 0}, "end": {"line": 1, "character": 4}}
     (past_end,) = lsp_diag.to_diagnostics([make_finding(NOAUTH_RULE, ".mcp.json", "e", 9)], "one\ntwo")
     assert past_end["range"]["start"]["line"] == 1
+
+
+def test_no_severity_is_sent_as_a_hint() -> None:
+    """LSP's 4 is Hint, which VS Code leaves out of the Problems panel and F8. The
+    check-file path keeps AAK-INTERNAL-SCANNER-FAIL at INFO, so an INFO sent as a Hint
+    showed an incomplete check as a clean file to a keyboard or screen-reader user."""
+    from agent_audit_kit.models import Severity
+    from agent_audit_kit.scanners._helpers import make_finding
+
+    assert set(Severity) == set(lsp_diag._LSP_SEVERITY)
+    assert 4 not in lsp_diag._LSP_SEVERITY.values()
+    assert lsp_diag._LSP_SEVERITY[Severity.INFO] == lsp_diag._LSP_SEVERITY[Severity.LOW] == 3
+    fail = make_finding("AAK-INTERNAL-SCANNER-FAIL", ".mcp.json", "reader refused the file", 1)
+    assert fail.severity is Severity.INFO
+    (diag,) = lsp_diag.to_diagnostics([fail], "{}\n")
+    assert diag["severity"] == 3
+
+
+def test_a_diagnostic_reads_as_the_extension_writes_its_own() -> None:
+    """`[RULE-ID] SEVERITY: title: evidence`, source AgentAuditKit: the shape the VS Code
+    extension's scan and SARIF diagnostics take (vscode-extension/src/messages.ts)."""
+    from agent_audit_kit.scanners._helpers import make_finding
+
+    finding = make_finding(NOAUTH_RULE, ".mcp.json", "remote: https://example.com/mcp", 2)
+    (diag,) = lsp_diag.to_diagnostics([finding], "{\n  x\n}")
+    assert diag["message"] == f"[{NOAUTH_RULE}] {finding.severity.value.upper()}: {finding.title}: {finding.evidence}"
+    assert diag["source"] == lsp_diag.SOURCE == "AgentAuditKit"
+    assert diag["code"] == NOAUTH_RULE and diag["codeDescription"] == {"href": help_uri(NOAUTH_RULE)}
+    no_evidence = make_finding(NOAUTH_RULE, ".mcp.json", "", 2)
+    (bare,) = lsp_diag.to_diagnostics([no_evidence], "{\n  x\n}")
+    assert bare["message"] == f"[{NOAUTH_RULE}] {finding.severity.value.upper()}: {finding.title}"
+    shape = (REPO / "vscode-extension" / "src" / "messages.ts").read_text(encoding="utf-8")
+    assert "message: `[${ruleId}] ${severityWord.toUpperCase()}: ${title}${evidence ? `: ${evidence}` : \"\"}`," in shape
+    assert 'export const DIAGNOSTIC_SOURCE = "AgentAuditKit";' in shape
 
 
 def test_the_docs_page_states_the_caps_and_the_pause() -> None:

@@ -205,9 +205,10 @@ surfaces-check:
 	@PYTHONPATH=. python scripts/gen_surfaces_page.py --check
 
 ## editor-surfaces: regenerate the file lists the editor extensions hand the language server
-## (vscode-extension/src/surfaces.generated.ts, editors/zed/languages.generated.txt) from
-## agent_audit_kit/filekinds.py (offline, deterministic). editor-surfaces-check fails when either
-## differs; tests/test_editor_surfaces.py asserts the same.
+## (vscode-extension/src/surfaces.generated.ts, with fastpath.PARTIAL_RULES beside the globs,
+## editors/zed/languages.generated.txt and the `languages` line of editors/zed/extension.toml)
+## from agent_audit_kit/filekinds.py and fastpath.py (offline, deterministic). editor-surfaces-check fails when any differs; tests/test_editor_surfaces.py
+## asserts the same.
 editor-surfaces:
 	@PYTHONPATH=. python scripts/gen_editor_surfaces.py
 

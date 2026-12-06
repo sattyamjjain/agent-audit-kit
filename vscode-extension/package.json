@@ -2,23 +2,39 @@
   "name": "agent-audit-kit",
   "displayName": "AgentAuditKit",
   "description": "Security scanner for MCP-connected AI agent pipelines",
-  "version": "0.3.3",
+  "version": "0.6.39",
   "publisher": "sattyamjjain",
   "license": "Apache-2.0",
+  "icon": "images/icon.png",
   "repository": {
     "type": "git",
     "url": "https://github.com/sattyamjjain/agent-audit-kit"
   },
+  "bugs": {
+    "url": "https://github.com/sattyamjjain/agent-audit-kit/issues"
+  },
+  "homepage": "https://sattyamjjain.github.io/agent-audit-kit/docs/editors/",
   "engines": {
-    "vscode": "^1.85.0"
+    "vscode": "^1.91.0"
   },
   "categories": [
     "Linters"
   ],
+  "keywords": [
+    "mcp",
+    "security",
+    "ai agents",
+    "claude code",
+    "language server"
+  ],
   "activationEvents": [
     "onLanguage:json",
     "onLanguage:yaml",
-    "onLanguage:jsonc"
+    "onLanguage:jsonc",
+    "onLanguage:markdown",
+    "onLanguage:toml",
+    "workspaceContains:**/.mcp.json",
+    "workspaceContains:**/SKILL.md"
   ],
   "main": "./out/extension.js",
   "contributes": {
@@ -28,7 +44,7 @@
         "agent-audit-kit.enable": {
           "type": "boolean",
           "default": true,
-          "description": "Enable or disable the AgentAuditKit scanner."
+          "description": "Enable or disable AgentAuditKit in the editor: the language server and the workspace scan."
         },
         "agent-audit-kit.severity": {
           "type": "string",
@@ -40,19 +56,40 @@
             "low",
             "info"
           ],
-          "description": "Minimum severity level to report."
+          "enumDescriptions": [
+            "Critical only",
+            "High and critical",
+            "Medium and above",
+            "Low and above",
+            "Everything, including info"
+          ],
+          "markdownDescription": "The lowest severity the workspace scan reports. The language server reads `severity` from the project's `.agent-audit-kit.yml` instead."
         },
         "agent-audit-kit.autoScanOnSave": {
           "type": "boolean",
+          "default": false,
+          "description": "Scan the whole workspace folder each time a JSON, YAML or JSONC file is saved. The language server already checks each open file as you type."
+        },
+        "agent-audit-kit.languageServer.enabled": {
+          "type": "boolean",
           "default": true,
-          "description": "Automatically run a scan when a file is saved."
+          "description": "Check each open agent file as you type with the AgentAuditKit language server (agent-audit-kit inspect-ide --serve)."
+        },
+        "agent-audit-kit.languageServer.command": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "scope": "machine",
+          "markdownDescription": "The command that starts the language server, as a list: the program, then its arguments, for example `[\"/opt/aak/bin/agent-audit-kit\", \"inspect-ide\", \"--serve\"]`. Empty (the default): `agent-audit-kit inspect-ide --serve` when the `agent-audit-kit` on your PATH is this extension's version, else `uvx agent-audit-kit==<this extension's version> inspect-ide --serve`, which downloads that release from PyPI the first time. Only user settings can set this, never a workspace's."
         }
       }
     },
     "commands": [
       {
         "command": "agent-audit-kit.scan",
-        "title": "Scan workspace for MCP/agent security issues",
+        "title": "Scan workspace for MCP and agent security issues",
         "category": "AgentAuditKit"
       },
       {
@@ -64,6 +101,11 @@
         "command": "agent-audit-kit.loadSarif",
         "title": "Load SARIF report as diagnostics",
         "category": "AgentAuditKit"
+      },
+      {
+        "command": "agent-audit-kit.restartLanguageServer",
+        "title": "Restart the language server",
+        "category": "AgentAuditKit"
       }
     ]
   },
@@ -71,10 +113,15 @@
     "vscode:prepublish": "npm run compile",
     "compile": "tsc -p ./",
     "watch": "tsc -watch -p ./",
+    "typecheck": "tsc -p ./ --noEmit",
+    "test": "npm run compile && node --test \"out/test/*.test.js\"",
     "lint": "eslint src --ext ts"
   },
+  "dependencies": {
+    "vscode-languageclient": "12.0.0"
+  },
   "devDependencies": {
-    "@types/vscode": "^1.85.0",
+    "@types/vscode": "1.91.0",
     "@types/node": "^20.11.0",
     "typescript": "^7.0.2",
     "@vscode/vsce": "^4.0.0"

@@ -6,10 +6,13 @@ name: VS Code extension
 # breaks `tsc` (the first one, #873, moved TypeScript 5 -> 7 and stopped resolving
 # @types/node) still shows every check green.
 #
-# `vsce package` is the real gate. Its `vscode:prepublish` script runs
-# `npm run compile` first, so this checks both the compile and the packaging. The
-# lockfile is gitignored on purpose (see vscode-extension/.gitignore), so this
-# runs `npm install`, which is the same thing a contributor runs.
+# It type-checks the sources, runs the unit tests (`npm test`: node --test over
+# the modules that need no VS Code), then packages: `vsce package` runs
+# `npm run compile` first through `vscode:prepublish`. The lockfile is gitignored
+# on purpose (see vscode-extension/.gitignore), so this runs `npm install`, which
+# is the same thing a contributor runs. The last step reads the .vsix back: it
+# must carry the runtime dependency (vscode-languageclient) and no CLAUDE.md,
+# sources or unit tests.
 
 on:
   push:
@@ -45,5 +48,23 @@ jobs:
       - name: Install
         run: npm install --no-audit --no-fund
 
+      - name: Type-check
+        run: npx --no-install tsc -p ./ --noEmit
+
+      - name: Unit tests
+        run: npm test
+
       - name: Package (compiles first through vscode:prepublish)
         run: npx --no-install vsce package --out "$RUNNER_TEMP/agent-audit-kit.vsix"
+
+      - name: Check what the package holds
+        run: |
+          unzip -Z1 "$RUNNER_TEMP/agent-audit-kit.vsix" > "$RUNNER_TEMP/vsix-files.txt"
+          if grep -E '(^|/)CLAUDE\.md$|^extension/src/|^extension/out/test/' "$RUNNER_TEMP/vsix-files.txt"; then
+            echo "::error::the .vsix ships the files listed above, which .vscodeignore should leave out"
+            exit 1
+          fi
+          if ! grep -qx 'extension/node_modules/vscode-languageclient/package.json' "$RUNNER_TEMP/vsix-files.txt"; then
+            echo "::error::the .vsix lacks vscode-languageclient, which the extension loads at run time"
+            exit 1
+          fi

@@ -121,14 +121,69 @@ already run for them:
 A map by extension cannot name a file with none, so `.cursorrules`, `.windsurfrules`
 and the like are not sent from Claude Code.
 
-### VS Code and Zed
+## The VS Code and Zed extensions
 
-Both decide which files to send before the server sees them, so the lists are
-generated from the table of files AAK reads (`make editor-surfaces`):
-`vscode-extension/src/surfaces.generated.ts` holds the globs for a VS Code document
-selector, and `editors/zed/languages.generated.txt` the Zed language names. Zed
-attaches a server by language, so a file whose type Zed does not know (a `.mdc` rule,
-a `.cursorrules` file) is not sent from Zed.
+Both extensions start this server and decide which files to send it before the server
+sees them, so their lists are generated from the table of files AAK reads
+(`make editor-surfaces`): `vscode-extension/src/surfaces.generated.ts` holds the globs
+of the VS Code document selector, and the `languages` line of
+`editors/zed/extension.toml` the Zed language names. Each extension's version is
+AAK's, and each release moves them together.
+
+### VS Code, Cursor and other VS Code-based editors
+
+The extension in `vscode-extension/` sends every open file a glob matches, unsaved
+edits included, and the findings appear in the Problems panel. It starts the server
+with the first of these that works:
+
+1. the `agent-audit-kit.languageServer.command` setting, a list such as
+   `["/opt/aak/bin/agent-audit-kit", "inspect-ide", "--serve"]`;
+2. `agent-audit-kit inspect-ide --serve`, when the `agent-audit-kit` on your `PATH`
+   is the extension's version;
+3. `uvx agent-audit-kit==<extension version> inspect-ide --serve`, when uv is
+   installed. uv downloads that release from PyPI the first time, the one network
+   use; set the command yourself to avoid it;
+4. the `agent-audit-kit` on your `PATH` at another version, which the AgentAuditKit
+   output log notes.
+
+With none of them, a warning says how to install the CLI. The command setting is
+read from user settings only, never from a workspace's `.vscode/settings.json`, so a
+cloned repository cannot choose the program the editor runs.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `agent-audit-kit.languageServer.enabled` | `true` | Check open files as you type. |
+| `agent-audit-kit.languageServer.command` | `[]` | The server command, as above. |
+| `agent-audit-kit.enable` | `true` | `false` turns off the server and the workspace scan. |
+| `agent-audit-kit.autoScanOnSave` | `false` | Also run `aak scan` on the workspace folder when a JSON or YAML file is saved. |
+| `agent-audit-kit.severity` | `low` | The workspace scan's floor. The server reads `severity` from `.agent-audit-kit.yml`. |
+
+The command **AgentAuditKit: Scan workspace for MCP and agent security issues** runs
+`aak scan` on the first workspace folder, which adds the rules that compare files
+across the project, and says when it is done how many findings it reported, or why it
+did not finish; **Load SARIF report as diagnostics** shows a SARIF file's
+results; **Restart the language server** picks the command again, after you install
+the CLI for example. With the server on, the extension no longer scans the workspace
+when it starts, and a scan finding the server already shows on a file (the same rule
+on the same line) is listed once, under the server; the finished message says how many
+those were. A file opened later loses its duplicates as the server checks it. A finding
+you fix in the buffer stays hidden; once the fix is saved it is gone for good, and if
+you close the file without saving it shows again, since it is still on disk. A finding
+a saved edit moves to another line shows at its new line once the file closes.
+
+Until the extension is listed on the Visual Studio Marketplace and Open VSX, build it
+with `npm install && npx @vscode/vsce package` in `vscode-extension/` and install the
+`.vsix` with **Extensions: Install from VSIX...**.
+
+### Zed
+
+The extension in `editors/zed/` (id `agent-audit-kit-lsp`, Rust built to WebAssembly)
+starts the `agent-audit-kit` on the project's `PATH`, else
+`uvx agent-audit-kit==<extension version>`. Zed attaches a server by language, so a
+file whose type Zed does not know (a `.mdc` rule, a `.cursorrules` file) is not sent
+from Zed. Until it is listed in Zed's extension registry, install it with
+**Extensions > Install Dev Extension** on `editors/zed/` (Zed builds it, which needs
+Rust installed through rustup).
 
 ## What the editor shows
 
@@ -138,13 +193,14 @@ Each finding is one diagnostic on its line, from column 0 to the end of the line
 |---|---|
 | `code` | The rule id, such as `AAK-MCP-001` |
 | `codeDescription.href` | The rule's page on this site |
-| `severity` | Error for CRITICAL and HIGH, Warning for MEDIUM, Information for LOW, Hint for INFO |
-| `message` | `[SEVERITY] title: evidence`, the evidence with credential values masked |
-| `source` | `agent-audit-kit` |
+| `severity` | Error for CRITICAL and HIGH, Warning for MEDIUM, Information for LOW and INFO (never Hint, which VS Code leaves out of the Problems panel) |
+| `message` | `[RULE-ID] SEVERITY: title: evidence`, the evidence with credential values masked |
+| `source` | `AgentAuditKit` |
 | `data.severity` | AAK's own severity, which tells CRITICAL from HIGH |
 
 INFO findings are below the default floor, as in `aak check-file`; set `severity: info`
-in `.agent-audit-kit.yml` to see them.
+in `.agent-audit-kit.yml` to see them. The VS Code extension's workspace scan and SARIF
+import write the same message, code link and source.
 
 ## How it checks
 
