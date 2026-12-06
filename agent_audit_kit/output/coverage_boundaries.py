@@ -266,15 +266,18 @@ _WRITTEN: dict[str, tuple[Facet, ...]] = {
     "ASI02": (
         _s("Over-broad tool and permission grants, auto-approval and gates that fail "
            "open, tool descriptions written to steer the agent, tool handlers whose "
-           "parameters reach files, URLs, SQL or code, and capability chains across "
-           "skills and servers that no single component shows."),
+           "parameters reach files, URLs, SQL or code, A2A agents that post to webhook "
+           "URLs a client registers, and capability chains across skills and servers that "
+           "no single component shows."),
         _d("Which tools an agent actually calls while it runs, and with which arguments."),
     ),
     "ASI03": (
         _s("Secrets in configs, code and CI; OAuth, token lifetime and audience settings; "
-           "servers and agent cards with no authentication; permission settings and "
+           "servers and agent cards with no authentication, or an A2A extended card "
+           "with no scheme to require; permission settings and "
            "subagents that inherit every server."),
-        _d("Token replay and session hijacking in live traffic."),
+        _d("Token replay and session hijacking in live traffic, and whether a server "
+           "enforces the authentication its agent card declares."),
     ),
     "ASI04": (
         _s("Version pins and lockfiles, launchers with no exact version, releases the "
@@ -297,7 +300,9 @@ _WRITTEN: dict[str, tuple[Facet, ...]] = {
         _d("Poisoning that builds up in an agent's memory across sessions."),
     ),
     "ASI07": (
-        _s("A2A agent cards, transport and token settings, cleartext and unverified TLS, "
+        _s("A2A agent cards and their signatures, clients that fetch a card without "
+           "verifying it, push-notification configs, transport and token settings, "
+           "cleartext and unverified TLS, "
            "missing Host and Origin checks, and TLS or SSH settings that leave out "
            "post-quantum key exchange."),
         _d("Tampering with or replaying messages in transit."),
@@ -665,7 +670,8 @@ OUT_OF_SCOPE: tuple[OutOfScope, ...] = (
         "waiting",
         "AAK publishing its own A2A agent card or endpoint",
         "There is no sign of demand; scanning other agents' cards stays in scope.",
-        "A2A rules for cards, transport and tokens. Planned: rules for A2A 1.0.",
+        "A2A rules for cards and their signatures, extended cards, push notifications, "
+        "transport and tokens.",
         "An orchestrator asks for A2A-callable security agents.",
     ),
     OutOfScope(

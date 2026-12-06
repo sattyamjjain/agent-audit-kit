@@ -18,4 +18,7 @@ The two differ in one line: 1.0.1 drops `"stateTransitionHistory": false` from
 `tests/test_a2a_protocol.py` scans both as negatives: a card the
 specification publishes as its example must not be reported for missing
 authentication (AAK-A2A-002), a missing skill `inputSchema` (AAK-A2A-003) or a
-missing `id` (AAK-A2A-007), fields no A2A version defines.
+missing `id` (AAK-A2A-007), fields no A2A version defines. It is signed, over an
+https `jku`, and declares the scheme its extended card requires, so none of the
+A2A 1.0 card rules (AAK-A2A-013, -014 and -018, `tests/fixtures/a2a_v1/`)
+reports it either.

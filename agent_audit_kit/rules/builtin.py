@@ -633,6 +633,12 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-A2A-010": ["IAM-04"],
     "AAK-A2A-011": ["IAM-01"],
     "AAK-A2A-012": ["AIS-07"],
+    "AAK-A2A-013": ["IAM-04"],
+    "AAK-A2A-014": ["CEK-08"],
+    "AAK-A2A-015": ["IAM-04"],
+    "AAK-A2A-016": ["IVS-04"],
+    "AAK-A2A-017": ["IAM-01"],
+    "AAK-A2A-018": ["IAM-01"],
     # ---- Hook / Agent / Routine (IAM + change control) -----------------
     "AAK-HOOK-001": ["CCC-08"],
     "AAK-HOOK-002": ["CCC-08"],
@@ -6245,6 +6251,195 @@ _r(
         "card that has a `tokens`, `delegation` or `trust` block, and only checks "
         "that the key exists: a card with none of those blocks, or with "
         "`\"schema_version\": \"\"`, is not reported."
+    ),
+)
+
+# ---------------------------------------------------------------------------
+# A2A 1.0: signed cards, push notifications, extended cards (AAK-A2A-013..018)
+#
+# Field names are the A2A 1.0.1 specification's: `signatures` and the JWS
+# headers of section 8.4, `TaskPushNotificationConfig` (`url`, `token`,
+# `authentication`) of section 4.3 and the proto, the webhook duties of section
+# 13.2, and `capabilities.extendedAgentCard` of sections 3.1.11 and 13.3 with
+# the pre-1.0 names its Appendix A.2.2 and the 0.3.0 types give. The card rules
+# are `scanners/a2a_protocol.py`; the code rules read the Python a2a-sdk
+# (`scanners/a2a_code.py`). A2A is not MCP, so none carries an MCP Top 10 id.
+# ---------------------------------------------------------------------------
+
+_A2A_SPEC_CARD = (
+    "a card written to the A2A specification, one that carries any field the "
+    "specification defines on a card (the fields AAK-A2A-003 lists)"
+)
+
+_r(
+    "AAK-A2A-013",
+    "A2A Agent Card carries no signature",
+    "An Agent Card written to the A2A specification carries no JSON Web Signature in "
+    "`signatures` (A2A section 8.4). A client then cannot tell the card its provider "
+    "published from one changed in transit, in a cache or on a mirror, and has nothing "
+    "to check before it trusts the endpoints and security schemes the card names.",
+    Severity.LOW,
+    Category.A2A_PROTOCOL,
+    "Sign the card as A2A section 8.4 describes: canonicalize it with RFC 8785 (JCS), "
+    "leaving `signatures` out, sign it as a JWS whose protected header names `alg`, "
+    "`kid` and an https `jku`, and publish the result in `signatures`. The Python "
+    "a2a-sdk (0.3.21 or later) builds the signature with `create_agent_card_signer` "
+    "from `a2a.utils.signing`. Clients then verify it (AAK-A2A-015).",
+    sarif_name="A2aUnsignedCard",
+    owasp_agentic_references=["ASI07"],
+    limitations=(
+        "Reads " + _A2A_SPEC_CARD + "; a legacy card is not asked for a signature, "
+        "AAK-A2A-007 asks it for an `id` instead. An entry of `signatures` with a "
+        "non-empty `protected` and `signature` counts as a signature without being "
+        "verified, so one that does not match the card, or whose key is unknown, "
+        "satisfies the rule. Only card files are read: a card an agent builds in code "
+        "and serves at run time is not."
+    ),
+)
+
+_r(
+    "AAK-A2A-014",
+    "A2A Agent Card signature names its key set over a URL that is not https",
+    "A signature on an A2A Agent Card names the URL of its key set (`jku`) or "
+    "certificate chain (`x5u`) with a scheme other than https. A2A section 8.4.3 says "
+    "public keys should be fetched over HTTPS and RFC 7515 requires TLS for both, "
+    "because whoever can answer that request in place of the provider chooses the key "
+    "the signature is checked against, so a forged card verifies.",
+    Severity.MEDIUM,
+    Category.A2A_PROTOCOL,
+    "Serve the key set over https and put its https URL in the signature's protected "
+    "header (`jku`), then sign the card again: the protected header is part of what is "
+    "signed. Clients that can should pin the provider's keys in a trusted key store "
+    "rather than fetch them from the card (A2A section 8.4.3).",
+    sarif_name="A2aCardKeyUrlNotHttps",
+    owasp_agentic_references=["ASI07"],
+    limitations=(
+        "Reads `jku` and `x5u` in the protected header of each top-level "
+        "`signatures[]` entry, decoded from base64url, and in its unprotected "
+        "`header`. A protected header longer than 65,536 characters is not decoded, "
+        "and the card is reported as not read. An https URL passes whatever host it "
+        "names, so a key set served from a host other than the card's provider is "
+        "not reported, and a key a client finds by `kid` alone is not read."
+    ),
+)
+
+_r(
+    "AAK-A2A-015",
+    "A2A client fetches an Agent Card without verifying its signature",
+    "Python code using the a2a-sdk fetches an Agent Card (`A2ACardResolver."
+    "get_agent_card`, `ClientFactory.create_from_url` or `connect`, `create_client`, "
+    "`get_extended_agent_card`) without a `signature_verifier`. The client then trusts "
+    "whatever card the address returns, including the endpoints and security schemes "
+    "it names, though A2A section 8.4.3 says a client should verify at least one "
+    "signature before it trusts a card.",
+    Severity.LOW,
+    Category.A2A_PROTOCOL,
+    "Pass `signature_verifier=create_signature_verifier(key_provider, algorithms)` "
+    "(from `a2a.utils.signing`, a2a-sdk 0.3.22 or later) to the call that fetches the "
+    "card, with a `key_provider` that returns the provider's key from a trusted key "
+    "store, or from an https `jku` it allows, and an explicit list of algorithms. The "
+    "verifier raises when no signature verifies, so the card is not used.",
+    sarif_name="A2aCardSignatureNotVerified",
+    owasp_agentic_references=["ASI07"],
+    limitations=(
+        "Python a2a-sdk only: a TypeScript, Go or Java client that fetches a card "
+        "without verifying it is not read. It reads the calls named above in a file "
+        "that imports `a2a`, and any `signature_verifier` other than `None` satisfies "
+        "it, including one that accepts every card. A call that passes its arguments "
+        "through `**kwargs` is not judged, and neither is a `create_client` or "
+        "`connect` whose agent is a call or a name that says `card` and not `url`, "
+        "which is taken for a card already in hand."
+    ),
+)
+
+_r(
+    "AAK-A2A-016",
+    "A2A agent posts push notifications to client-registered URLs without an address check",
+    "An A2A agent sends task updates to the webhook URL a client registered "
+    "(`TaskPushNotificationConfig.url`) with nothing that refuses private, loopback, "
+    "link-local or unlisted addresses. Any client allowed to register a push "
+    "notification config can then make the agent send requests to its internal "
+    "services or a cloud metadata endpoint (server-side request forgery), which A2A "
+    "section 13.2 tells agents to prevent. The a2a-sdk's `BasePushNotificationSender` "
+    "posts to the URL unchecked unless it is given a `push_url_validator`.",
+    Severity.HIGH,
+    Category.A2A_PROTOCOL,
+    "On a2a-sdk 1.1.4 or later pass `push_url_validator=validate_push_notification_url` "
+    "(from `a2a.utils.push_url_validator`) to `BasePushNotificationSender`, or to the "
+    "`DefaultRequestHandler` that receives the configs, which refuses the URL when it "
+    "is registered. A custom sender checks each URL before it posts: resolve the host, "
+    "refuse private, loopback, link-local, shared and reserved addresses (A2A section "
+    "13.2), and where the set of receivers is known, allow only those hosts. Do not "
+    "follow redirects from the webhook.",
+    sarif_name="A2aPushWebhookSsrf",
+    owasp_agentic_references=["ASI07", "ASI02"],
+    limitations=(
+        "Reads Python a2a-sdk code. The SDK arm reports `BasePushNotificationSender` "
+        "built without a `push_url_validator` unless a `DefaultRequestHandler` or "
+        "`DefaultRequestHandlerV2` in the same file is given one, and any validator "
+        "passed satisfies it, whatever it accepts. The custom arm reads classes that "
+        "subclass the SDK's `PushNotificationSender` and call `.post` with a push "
+        "config's `url`; a sender written as a plain function, or in a class that does "
+        "not name that base, is not read. Any call in the file whose name says it "
+        "validates, allow-lists or resolves an address counts as the check, whether or "
+        "not it guards the post."
+    ),
+)
+
+_r(
+    "AAK-A2A-017",
+    "A2A push notification config registered without authentication or over cleartext http",
+    "Python code registers an A2A push notification config (`TaskPushNotificationConfig`, "
+    "or `PushNotificationConfig` before A2A 1.0) with neither a `token` nor "
+    "`authentication`, or with a webhook URL on plain http that is not loopback. Without "
+    "either, the webhook receiver cannot tell the agent's notifications from anyone "
+    "else's, and over http the task updates and any credentials cross the network in "
+    "the clear; A2A section 13.2 asks clients to validate each notification and to use "
+    "https webhooks.",
+    Severity.MEDIUM,
+    Category.A2A_PROTOCOL,
+    "Give every push notification config a unique `token` or an `authentication` "
+    "object (`AuthenticationInfo` with a `scheme` and `credentials` in a2a-sdk 1.x), "
+    "check it on every request the webhook receives, and register an https URL.",
+    sarif_name="A2aPushConfigUnauthenticated",
+    owasp_agentic_references=["ASI07"],
+    limitations=(
+        "Reads `PushNotificationConfig` and `TaskPushNotificationConfig` calls in "
+        "Python code that imports `a2a`, one call at a time: a config built from "
+        "`**kwargs`, or given its `url` after the call (`config.url = ...`), is not "
+        "judged, and a `token` or `authentication` assigned to a variable of the same "
+        "name anywhere in the file counts for the call assigned to it. Only a URL "
+        "written as one string literal in the call is read for http, not one from a "
+        "variable, settings or an f-string. A config sent as JSON, such as a "
+        "`taskPushNotificationConfig` object in a request body, is not read."
+    ),
+)
+
+_r(
+    "AAK-A2A-018",
+    "A2A Agent Card offers an extended card but declares no security scheme",
+    "An A2A Agent Card declares an extended Agent Card (`capabilities."
+    "extendedAgentCard`, or `supportsAuthenticatedExtendedCard` and "
+    "`supportsExtendedAgentCard` before A2A 1.0) but no security scheme in "
+    "`securitySchemes`. A2A sections 3.1.11 and 13.3 say the extended card MUST "
+    "require authentication with one of the schemes the public card declares, so a "
+    "card that declares none either serves its extended card, with the extra skills "
+    "and details it holds back from the public, to anyone, or names no way to reach it.",
+    Severity.HIGH,
+    Category.A2A_PROTOCOL,
+    "Declare the scheme the extended card requires in `securitySchemes` and require it "
+    "in `securityRequirements` (`security` before A2A 1.0), and have the server "
+    "authenticate every request for the extended card with it. If the agent has no "
+    "extended card, drop the flag.",
+    sarif_name="A2aExtendedCardNoScheme",
+    owasp_agentic_references=["ASI03", "ASI07"],
+    limitations=(
+        "Reads `capabilities.extendedAgentCard` and the top-level "
+        "`supportsAuthenticatedExtendedCard` and `supportsExtendedAgentCard` when "
+        "they are the JSON boolean `true`, and asks for a non-empty "
+        "`securitySchemes`. Any declared scheme satisfies it, even an empty object no "
+        "client could use. Whether the server enforces authentication on its "
+        "extended-card route is a runtime property a scan of files does not see."
     ),
 )
 

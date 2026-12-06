@@ -1,0 +1,69 @@
+{
+  "name": "Invoice Agent",
+  "description": "Reads and files supplier invoices.",
+  "supportedInterfaces": [
+    {
+      "url": "https://invoices.example.com/a2a/v1",
+      "protocolBinding": "JSONRPC",
+      "protocolVersion": "1.0"
+    }
+  ],
+  "provider": {
+    "organization": "Example Finance Ltd.",
+    "url": "https://finance.example.com"
+  },
+  "version": "2.1.0",
+  "capabilities": {
+    "streaming": true,
+    "pushNotifications": true
+  },
+  "securitySchemes": {
+    "oauth": {
+      "openIdConnectSecurityScheme": {
+        "openIdConnectUrl": "https://login.example.com/.well-known/openid-configuration"
+      }
+    }
+  },
+  "securityRequirements": [
+    {
+      "schemes": {
+        "oauth": {
+          "list": [
+            "invoices.read"
+          ]
+        }
+      }
+    }
+  ],
+  "defaultInputModes": [
+    "application/json",
+    "text/plain"
+  ],
+  "defaultOutputModes": [
+    "application/json"
+  ],
+  "skills": [
+    {
+      "id": "file-invoice",
+      "name": "File invoice",
+      "description": "Files a supplier invoice against an open purchase order.",
+      "tags": [
+        "finance",
+        "invoices"
+      ]
+    }
+  ],
+  "signatures": [
+    {
+      "protected": "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpPU0UiLCJraWQiOiJrZXktMSIsImprdSI6Imh0dHBzOi8va2V5cy5leGFtcGxlLmNvbS9hZ2VudC9qd2tzLmpzb24ifQ",
+      "signature": "QFdkNLNszlGj3z3u0YQGt_T9LixY3qtdQpZmsTdDHDe3fXV9y9-B3m2-XgCpzuhiLt8E0tV6HXoZKHv4GtHgKQ"
+    },
+    {
+      "protected": "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpPU0UiLCJraWQiOiJrZXktMSJ9",
+      "signature": "QFdkNLNszlGj3z3u0YQGt_T9LixY3qtdQpZmsTdDHDe3fXV9y9-B3m2-XgCpzuhiLt8E0tV6HXoZKHv4GtHgKQ",
+      "header": {
+        "x5u": "https://keys.example.com/agent/chain.pem"
+      }
+    }
+  ]
+}

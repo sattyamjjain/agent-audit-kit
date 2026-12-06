@@ -13,14 +13,14 @@
 | Transport Security | 27 |
 | Agent Config | 22 |
 | Secret Exposure | 22 |
+| A2A Protocol | 20 |
 | Legal Compliance | 19 |
 | Hook Injection | 18 |
 | Taint Analysis | 18 |
-| A2A Protocol | 14 |
 | Agentic Skills (AST10) | 5 |
 | MCP Server Card | 4 |
 | Composition | 3 |
-| **Total** | **644** |
+| **Total** | **650** |
 
 <!-- END rules-summary -->
 

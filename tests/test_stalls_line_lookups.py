@@ -33,6 +33,7 @@ import pytest
 from agent_audit_kit.scanners import (
     _helpers,
     _ts_stdio_taint,
+    a2a_code,
     a2a_protocol,
     agent_gates,
     agent_trust_surface,
@@ -198,6 +199,40 @@ def _interfaces(k: int) -> dict[str, str]:
                   for i in range(k)]
     return {"agent-card.json": json.dumps({"name": "a", "version": "1", "capabilities": {},
                                            "supportedInterfaces": interfaces, "skills": []})}
+
+
+def _key_url_signatures(k: int) -> dict[str, str]:
+    """An A2A 1.0 card with k signatures, each naming its key set over http."""
+    import base64
+
+    def header(i: int) -> str:
+        raw = json.dumps({"alg": "ES256", "kid": f"k{i}", "jku": f"http://h{i}.example/j"}).encode()
+        return base64.urlsafe_b64encode(raw).decode().rstrip("=")
+
+    signatures = [{"protected": header(i), "signature": "c2ln"} for i in range(k)]
+    return {"agent-card.json": json.dumps({"name": "a", "version": "1", "capabilities": {},
+                                           "supportedInterfaces": [], "skills": [], "signatures": signatures})}
+
+
+_A2A_PY_HEAD = ("from a2a.client import A2ACardResolver\n"
+                "from a2a.server.tasks import PushNotificationSender\n"
+                "from a2a.types import TaskPushNotificationConfig\n")
+
+
+def _a2a_fetches(k: int) -> dict[str, str]:
+    body = "async def f(resolver):\n" + "".join(f"    c{i} = await resolver.get_agent_card()\n" for i in range(k))
+    return {"client.py": _A2A_PY_HEAD + body}
+
+
+def _a2a_push_configs(k: int) -> dict[str, str]:
+    body = "".join(f"c{i} = TaskPushNotificationConfig(url='https://c.example/h{i}')\n" for i in range(k))
+    return {"register.py": _A2A_PY_HEAD + body}
+
+
+def _a2a_sender_methods(k: int) -> dict[str, str]:
+    body = "class S(PushNotificationSender):\n" + "".join(
+        f"    async def m{i}(self, config):\n        await self.c.post(config.url)\n" for i in range(k))
+    return {"sender.py": _A2A_PY_HEAD + body}
 
 
 def _many_tools(k: int, head: str = _PY_HEAD) -> dict[str, str]:
@@ -730,6 +765,15 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     # AAK-A2A-007 on each interface URL, before it was released: one finding per
     # interface, all placed in one pass over the card.
     "a2a-many-interfaces": (a2a_protocol.scan, _interfaces, 1_000, True),
+    # AAK-A2A-014, before it was released: each signature's protected header decoded
+    # once, and every finding placed in one pass over the card.
+    "a2a-many-signatures": (a2a_protocol.scan, _key_url_signatures, 300, True),
+    # AAK-A2A-015 to -017, before they were released: one ast.walk per file, a
+    # sender class's methods walked once each, the address-check and credential
+    # lookups one pass over the file's calls. Python rows stay under SOURCE_MAX_BYTES.
+    "a2a-code-fetches": (a2a_code.scan, _a2a_fetches, 800, True),
+    "a2a-code-push-configs": (a2a_code.scan, _a2a_push_configs, 600, True),
+    "a2a-code-sender-methods": (a2a_code.scan, _a2a_sender_methods, 500, True),
     # Row 12: every path enumerated: 200 components took 3.4 s.
     "composition-chains": (composition.scan, _composition, 20, True),
     # A regex search per server, from the map's key to that server's.

@@ -506,6 +506,136 @@ def _check_interface_urls(
     return findings
 
 
+# ---------------------------------------------------------------------------
+# A2A 1.0: card signatures and the extended card (AAK-A2A-013, -014, -018)
+# ---------------------------------------------------------------------------
+
+
+def _is_signature(entry: object) -> bool:
+    """An AgentCardSignature with both members A2A section 8.4.2 requires,
+    `protected` and `signature`, each a non-empty string. Nothing is verified."""
+    if not isinstance(entry, dict):
+        return False
+    protected, signature = entry.get("protected"), entry.get("signature")
+    return (
+        isinstance(protected, str) and bool(protected.strip())
+        and isinstance(signature, str) and bool(signature.strip())
+    )
+
+
+def _check_signed(data: dict[str, Any], rel_path: str, raw_text: str) -> list[Finding]:
+    """AAK-A2A-013: a card written to the specification that carries no signature.
+
+    A legacy card (`_card_era`) is left to AAK-A2A-007, which asks it for an
+    `id`: it is not written to any version of the specification, so there is no
+    signature format to ask it for. A pre-1.0 card is asked like a 1.0 one:
+    `_card_era` cannot tell 0.2 from 0.3, and either way a client has nothing
+    to verify.
+    """
+    if _card_era(data) == ERA_LEGACY:
+        return []
+    signatures = data.get("signatures")
+    if isinstance(signatures, list) and any(_is_signature(entry) for entry in signatures):
+        return []
+    if "signatures" not in data:
+        return [make_finding("AAK-A2A-013", rel_path, "Agent Card has no `signatures`", 1)]
+    return [make_finding(
+        "AAK-A2A-013",
+        rel_path,
+        "Agent Card's `signatures` holds no entry with both a `protected` header and a `signature`",
+        find_line_number(raw_text, '"signatures"') or 1,
+    )]
+
+
+#: The JWS header parameters that tell a verifier where to fetch the key: a
+#: JWK Set URL and an X.509 certificate chain URL. RFC 7515 sections 4.1.2 and
+#: 4.1.5 require TLS for both; A2A section 8.4.2 names `jku`.
+_KEY_URL_PARAMS = ("jku", "x5u")
+
+
+def _is_https(value: str) -> bool:
+    """True when every client reads `value` as an https URL (`url_readings`)."""
+    readings = url_readings(value)
+    return bool(readings) and all(reading.scheme == "https" for reading in readings)
+
+
+def _check_key_urls(
+    data: dict[str, Any],
+    card_path: Path,
+    rel_path: str,
+) -> list[tuple[Finding, str]]:
+    """AAK-A2A-014: a key URL in a signature's headers that is not https; each
+    finding comes with the key its line is found by (see `placed`).
+
+    The protected header is decoded once per signature, through the same reader
+    and under the same cap as AAK-PQC-JOSE-001's (`_signature_protected`); the
+    unprotected `header` is plain JSON already.
+    """
+    findings: list[tuple[Finding, str]] = []
+    signatures = data.get("signatures")
+    if not isinstance(signatures, list):
+        return findings
+    for i, signature in enumerate(signatures):
+        if not isinstance(signature, dict):
+            continue
+        protected, _refused = _signature_protected(signature, card_path)
+        unprotected = signature.get("header")
+        for place, header in (("protected", protected), ("unprotected", unprotected)):
+            if not isinstance(header, dict):
+                continue
+            for param in _KEY_URL_PARAMS:
+                value = header.get(param)
+                if not isinstance(value, str) or _is_https(value):
+                    continue
+                key = signature["protected"] if place == "protected" else json.dumps(value)
+                findings.append((make_finding(
+                    "AAK-A2A-014",
+                    rel_path,
+                    f"signatures[{i}] {place} header gives `{param}` as {value[:200]!r}, not an https URL",
+                ), key))
+    return findings
+
+
+#: The fields that declare an extended Agent Card before A2A 1.0, at the top
+#: level: `supportsAuthenticatedExtendedCard` (0.2.5 and 0.3.0 types) and
+#: `supportsExtendedAgentCard` (the legacy name Appendix A.2.2 of 1.0.1 gives).
+_LEGACY_EXTENDED_CARD_FLAGS = ("supportsAuthenticatedExtendedCard", "supportsExtendedAgentCard")
+
+
+def _extended_card_flag(data: dict[str, Any]) -> str | None:
+    """The field by which a card declares an extended card, or None."""
+    capabilities = data.get("capabilities")
+    if isinstance(capabilities, dict) and capabilities.get("extendedAgentCard") is True:
+        return "extendedAgentCard"
+    for flag in _LEGACY_EXTENDED_CARD_FLAGS:
+        if data.get(flag) is True:
+            return flag
+    return None
+
+
+def _check_extended_card(data: dict[str, Any], rel_path: str, raw_text: str) -> list[Finding]:
+    """AAK-A2A-018: an extended card on offer and no scheme to require for it.
+
+    A2A 1.0 sections 3.1.11 and 13.3: the extended card MUST require one of the
+    schemes the public card declares in `securitySchemes`. The extended card
+    arrived in 0.2, which declares schemes there, so 0.1's `authentication`
+    object is not read for one.
+    """
+    flag = _extended_card_flag(data)
+    if flag is None:
+        return []
+    schemes = data.get("securitySchemes")
+    if isinstance(schemes, dict) and schemes:
+        return []
+    shown = "capabilities.extendedAgentCard" if flag == "extendedAgentCard" else flag
+    return [make_finding(
+        "AAK-A2A-018",
+        rel_path,
+        f"Agent Card sets {shown} but declares no security scheme in securitySchemes",
+        find_line_number(raw_text, f'"{flag}"') or 1,
+    )]
+
+
 def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     """Scan A2A Agent Card files for protocol security issues.
 
@@ -531,6 +661,9 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
         findings.extend(_check_jwt_validation(data, rel_path, raw_text))
         findings.extend(_check_impersonation(data, rel_path, raw_text))
         findings.extend(placed(raw_text, _check_interface_urls(data, rel_path)))
+        findings.extend(_check_signed(data, rel_path, raw_text))
+        findings.extend(placed(raw_text, _check_key_urls(data, card_path, rel_path)))
+        findings.extend(_check_extended_card(data, rel_path, raw_text))
         findings.extend(_check_2026_gaps(data, rel_path, raw_text))
         findings.extend(_check_pq_jose(data, card_path, rel_path, raw_text))
 
@@ -699,6 +832,19 @@ def _protected_header(protected: str, card_path: Path) -> tuple[dict[str, Any] |
     return (header if isinstance(header, dict) else None), False
 
 
+def _signature_protected(signature: dict[str, Any], card_path: Path) -> tuple[dict[str, Any] | None, bool]:
+    """The decoded protected header of one AgentCardSignature, or None, and
+    whether it was refused: a `protected` value longer than
+    `MAX_PROTECTED_CHARS` is not decoded, and the card is reported as not read."""
+    protected = signature.get("protected")
+    if not isinstance(protected, str):
+        return None, False
+    if len(protected) > MAX_PROTECTED_CHARS:
+        refuse(card_path, f"a signatures[].protected header longer than {MAX_PROTECTED_CHARS:,} characters")
+        return None, True
+    return _protected_header(protected, card_path)
+
+
 def _signature_alg(signature: dict[str, Any], card_path: Path) -> tuple[str | None, bool]:
     """The `alg` of one AgentCardSignature, and whether its header was refused.
 
@@ -708,16 +854,11 @@ def _signature_alg(signature: dict[str, Any], card_path: Path) -> tuple[str | No
     `none` signs nothing and is left out.
     """
     alg: object = None
-    protected = signature.get("protected")
-    if isinstance(protected, str):
-        if len(protected) > MAX_PROTECTED_CHARS:
-            refuse(card_path, f"a signatures[].protected header longer than {MAX_PROTECTED_CHARS:,} characters")
-            return None, True
-        header, refused = _protected_header(protected, card_path)
-        if refused:
-            return None, True
-        if header is not None:
-            alg = header.get("alg")
+    header, refused = _signature_protected(signature, card_path)
+    if refused:
+        return None, True
+    if header is not None:
+        alg = header.get("alg")
     if not isinstance(alg, str):
         unprotected = signature.get("header")
         if isinstance(unprotected, dict):

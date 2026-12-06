@@ -19,7 +19,7 @@
         "gap": false,
         "mode": "static",
         "opt_in": "",
-        "text": "Over-broad tool and permission grants, auto-approval and gates that fail open, tool descriptions written to steer the agent, tool handlers whose parameters reach files, URLs, SQL or code, and capability chains across skills and servers that no single component shows."
+        "text": "Over-broad tool and permission grants, auto-approval and gates that fail open, tool descriptions written to steer the agent, tool handlers whose parameters reach files, URLs, SQL or code, A2A agents that post to webhook URLs a client registers, and capability chains across skills and servers that no single component shows."
       },
       {
         "gap": false,
@@ -57,7 +57,7 @@
         "gap": false,
         "mode": "static",
         "opt_in": "",
-        "text": "Secrets in configs, code and CI; OAuth, token lifetime and audience settings; servers and agent cards with no authentication; permission settings and subagents that inherit every server."
+        "text": "Secrets in configs, code and CI; OAuth, token lifetime and audience settings; servers and agent cards with no authentication, or an A2A extended card with no scheme to require; permission settings and subagents that inherit every server."
       },
       {
         "gap": false,
@@ -75,7 +75,7 @@
         "gap": false,
         "mode": "dynamic",
         "opt_in": "",
-        "text": "Token replay and session hijacking in live traffic."
+        "text": "Token replay and session hijacking in live traffic, and whether a server enforces the authentication its agent card declares."
       }
     ],
     "ASI04": [
@@ -161,7 +161,7 @@
         "gap": false,
         "mode": "static",
         "opt_in": "",
-        "text": "A2A agent cards, transport and token settings, cleartext and unverified TLS, missing Host and Origin checks, and TLS or SSH settings that leave out post-quantum key exchange."
+        "text": "A2A agent cards and their signatures, clients that fetch a card without verifying it, push-notification configs, transport and token settings, cleartext and unverified TLS, missing Host and Origin checks, and TLS or SSH settings that leave out post-quantum key exchange."
       },
       {
         "gap": false,
@@ -851,6 +851,113 @@
       "rule_id": "AAK-A2A-012",
       "severity": "medium",
       "title": "A2A schema confusion between major versions"
+    },
+    {
+      "category": "a2a-protocol",
+      "cve_references": [],
+      "detection": "static",
+      "eu_ai_act": [],
+      "nsa_mcp_csi": [
+        "Sign and verify MCP messages (p.12)"
+      ],
+      "owasp_agentic": [
+        "ASI07 Insecure Inter-Agent Communication"
+      ],
+      "owasp_mcp": [],
+      "rule_id": "AAK-A2A-013",
+      "severity": "low",
+      "title": "A2A Agent Card carries no signature"
+    },
+    {
+      "category": "a2a-protocol",
+      "cve_references": [],
+      "detection": "static",
+      "eu_ai_act": [],
+      "nsa_mcp_csi": [
+        "Sign and verify MCP messages (p.12)"
+      ],
+      "owasp_agentic": [
+        "ASI07 Insecure Inter-Agent Communication"
+      ],
+      "owasp_mcp": [],
+      "rule_id": "AAK-A2A-014",
+      "severity": "medium",
+      "title": "A2A Agent Card signature names its key set over a URL that is not https"
+    },
+    {
+      "category": "a2a-protocol",
+      "cve_references": [],
+      "detection": "static",
+      "eu_ai_act": [],
+      "nsa_mcp_csi": [
+        "Sign and verify MCP messages (p.12)"
+      ],
+      "owasp_agentic": [
+        "ASI07 Insecure Inter-Agent Communication"
+      ],
+      "owasp_mcp": [],
+      "rule_id": "AAK-A2A-015",
+      "severity": "low",
+      "title": "A2A client fetches an Agent Card without verifying its signature"
+    },
+    {
+      "category": "a2a-protocol",
+      "cve_references": [],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 9 - Risk Management"
+      ],
+      "nsa_mcp_csi": [
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)",
+        "Sign and verify MCP messages (p.12)"
+      ],
+      "owasp_agentic": [
+        "ASI02 Tool Misuse and Exploitation",
+        "ASI07 Insecure Inter-Agent Communication"
+      ],
+      "owasp_mcp": [],
+      "rule_id": "AAK-A2A-016",
+      "severity": "high",
+      "title": "A2A agent posts push notifications to client-registered URLs without an address check"
+    },
+    {
+      "category": "a2a-protocol",
+      "cve_references": [],
+      "detection": "static",
+      "eu_ai_act": [],
+      "nsa_mcp_csi": [
+        "Sign and verify MCP messages (p.12)"
+      ],
+      "owasp_agentic": [
+        "ASI07 Insecure Inter-Agent Communication"
+      ],
+      "owasp_mcp": [],
+      "rule_id": "AAK-A2A-017",
+      "severity": "medium",
+      "title": "A2A push notification config registered without authentication or over cleartext http"
+    },
+    {
+      "category": "a2a-protocol",
+      "cve_references": [],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 15 - Robustness & Security"
+      ],
+      "nsa_mcp_csi": [
+        "Design for boundaries (p.10)",
+        "Sign and verify MCP messages (p.12)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI03 Identity and Privilege Abuse",
+        "ASI07 Insecure Inter-Agent Communication"
+      ],
+      "owasp_mcp": [],
+      "rule_id": "AAK-A2A-018",
+      "severity": "high",
+      "title": "A2A Agent Card offers an extended card but declares no security scheme"
     },
     {
       "category": "legal-compliance",
@@ -17865,7 +17972,7 @@
   "schema_version": "1",
   "summary": {
     "by_category": {
-      "a2a-protocol": 14,
+      "a2a-protocol": 20,
       "agent-config": 22,
       "agentic-skill": 5,
       "composition": 3,
@@ -17884,28 +17991,28 @@
       "Art. 10 - Data Governance": 387,
       "Art. 13 - Transparency": 37,
       "Art. 14 - Human Oversight": 24,
-      "Art. 15 - Robustness & Security": 510,
-      "Art. 9 - Risk Management": 342
+      "Art. 15 - Robustness & Security": 511,
+      "Art. 9 - Risk Management": 343
     },
     "by_nsa_mcp_csi": {
       "Choose supported MCP projects when possible (p.10)": 386,
-      "Constrain and sandbox tool execution (p.11)": 323,
-      "Design for boundaries (p.10)": 495,
+      "Constrain and sandbox tool execution (p.11)": 324,
+      "Design for boundaries (p.10)": 497,
       "Filter and monitor output pipelines and chained execution (p.12)": 172,
       "Instrument for logging and detection (p.13)": 28,
-      "Scan local network for open or vulnerable MCP servers (p.14)": 463,
-      "Sign and verify MCP messages (p.12)": 484,
+      "Scan local network for open or vulnerable MCP servers (p.14)": 464,
+      "Sign and verify MCP messages (p.12)": 490,
       "Track and patch MCP related vulnerabilities (p.13)": 391,
-      "Validate parameters (p.11)": 327
+      "Validate parameters (p.11)": 328
     },
     "by_owasp_agentic": {
       "ASI01": 20,
-      "ASI02": 181,
-      "ASI03": 203,
+      "ASI02": 182,
+      "ASI03": 204,
       "ASI04": 384,
       "ASI05": 152,
       "ASI06": 8,
-      "ASI07": 36,
+      "ASI07": 42,
       "ASI08": 16,
       "ASI09": 19,
       "ASI10": 5
@@ -17924,13 +18031,13 @@
     },
     "by_severity": {
       "critical": 121,
-      "high": 288,
+      "high": 290,
       "info": 9,
-      "low": 32,
-      "medium": 194
+      "low": 34,
+      "medium": 196
     },
     "total_cves_covered": 652,
-    "total_rules": 644
+    "total_rules": 650
   },
   "tool": "agent-audit-kit"
 }

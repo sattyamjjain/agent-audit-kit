@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
-  "last_updated": "2026-12-06T12:26:40Z",
+  "last_updated": "2026-12-06T14:06:32Z",
   "aak_version": "0.6.39",
-  "rule_count": 644,
+  "rule_count": 650,
   "coverage": [
     {
       "asi_id": "ASI01",
@@ -196,11 +196,11 @@
     {
       "asi_id": "ASI02",
       "title": "Tool Misuse and Exploitation",
-      "rule_density": 181,
+      "rule_density": 182,
       "detection": [
         {
           "mode": "static",
-          "text": "Over-broad tool and permission grants, auto-approval and gates that fail open, tool descriptions written to steer the agent, tool handlers whose parameters reach files, URLs, SQL or code, and capability chains across skills and servers that no single component shows.",
+          "text": "Over-broad tool and permission grants, auto-approval and gates that fail open, tool descriptions written to steer the agent, tool handlers whose parameters reach files, URLs, SQL or code, A2A agents that post to webhook URLs a client registers, and capability chains across skills and servers that no single component shows.",
           "opt_in": "",
           "gap": false
         },
@@ -236,6 +236,14 @@
         }
       ],
       "rules": [
+        {
+          "id": "AAK-A2A-016",
+          "severity": "high",
+          "cve_references": [],
+          "aicm_references": [
+            "IVS-04"
+          ]
+        },
         {
           "id": "AAK-AGENT-COMPOSE-001",
           "severity": "high",
@@ -2122,11 +2130,11 @@
     {
       "asi_id": "ASI03",
       "title": "Identity and Privilege Abuse",
-      "rule_density": 203,
+      "rule_density": 204,
       "detection": [
         {
           "mode": "static",
-          "text": "Secrets in configs, code and CI; OAuth, token lifetime and audience settings; servers and agent cards with no authentication; permission settings and subagents that inherit every server.",
+          "text": "Secrets in configs, code and CI; OAuth, token lifetime and audience settings; servers and agent cards with no authentication, or an A2A extended card with no scheme to require; permission settings and subagents that inherit every server.",
           "opt_in": "",
           "gap": false
         },
@@ -2144,7 +2152,7 @@
         },
         {
           "mode": "dynamic",
-          "text": "Token replay and session hijacking in live traffic.",
+          "text": "Token replay and session hijacking in live traffic, and whether a server enforces the authentication its agent card declares.",
           "opt_in": "",
           "gap": false
         }
@@ -2204,6 +2212,14 @@
           "cve_references": [],
           "aicm_references": [
             "IAM-04"
+          ]
+        },
+        {
+          "id": "AAK-A2A-018",
+          "severity": "high",
+          "cve_references": [],
+          "aicm_references": [
+            "IAM-01"
           ]
         },
         {
@@ -10618,11 +10634,11 @@
     {
       "asi_id": "ASI07",
       "title": "Insecure Inter-Agent Communication",
-      "rule_density": 36,
+      "rule_density": 42,
       "detection": [
         {
           "mode": "static",
-          "text": "A2A agent cards, transport and token settings, cleartext and unverified TLS, missing Host and Origin checks, and TLS or SSH settings that leave out post-quantum key exchange.",
+          "text": "A2A agent cards and their signatures, clients that fetch a card without verifying it, push-notification configs, transport and token settings, cleartext and unverified TLS, missing Host and Origin checks, and TLS or SSH settings that leave out post-quantum key exchange.",
           "opt_in": "",
           "gap": false
         },
@@ -10702,6 +10718,54 @@
           "cve_references": [],
           "aicm_references": [
             "AIS-07"
+          ]
+        },
+        {
+          "id": "AAK-A2A-013",
+          "severity": "low",
+          "cve_references": [],
+          "aicm_references": [
+            "IAM-04"
+          ]
+        },
+        {
+          "id": "AAK-A2A-014",
+          "severity": "medium",
+          "cve_references": [],
+          "aicm_references": [
+            "CEK-08"
+          ]
+        },
+        {
+          "id": "AAK-A2A-015",
+          "severity": "low",
+          "cve_references": [],
+          "aicm_references": [
+            "IAM-04"
+          ]
+        },
+        {
+          "id": "AAK-A2A-016",
+          "severity": "high",
+          "cve_references": [],
+          "aicm_references": [
+            "IVS-04"
+          ]
+        },
+        {
+          "id": "AAK-A2A-017",
+          "severity": "medium",
+          "cve_references": [],
+          "aicm_references": [
+            "IAM-01"
+          ]
+        },
+        {
+          "id": "AAK-A2A-018",
+          "severity": "high",
+          "cve_references": [],
+          "aicm_references": [
+            "IAM-01"
           ]
         },
         {

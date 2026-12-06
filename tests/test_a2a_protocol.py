@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+import base64
 import json
 from pathlib import Path
 
 import pytest
 
-from agent_audit_kit.scanners.a2a_protocol import scan
+from agent_audit_kit.engine import run_scan
+from agent_audit_kit.scanners.a2a_protocol import MAX_PROTECTED_CHARS, scan
 
 
 # ---------------------------------------------------------------------------
@@ -573,3 +575,138 @@ def test_a2a_007_reports_an_http_url_once(tmp_path: Path) -> None:
 def test_a2a_007_skips_interface_entries_it_cannot_read(tmp_path: Path) -> None:
     card = _v1_card(supportedInterfaces=["http://x.example", {"url": 7}, {"protocolBinding": "GRPC"}, None])
     assert not _rule(tmp_path, card, "AAK-A2A-007")
+
+
+# ---------------------------------------------------------------------------
+# A2A 1.0 card rules: AAK-A2A-013 (signature), -014 (key URL), -018 (extended card)
+#
+# Field names from the A2A 1.0.1 specification, cited per rule in
+# tests/fixtures/a2a_v1/README.md.
+# ---------------------------------------------------------------------------
+
+V1_FIXTURES = Path(__file__).parent / "fixtures" / "a2a_v1"
+CARD_RULES = ("AAK-A2A-013", "AAK-A2A-014", "AAK-A2A-018")
+SIGNATURE = "QFdkNLNszlGj3z3u0YQGt_T9LixY3qtdQpZmsTdDHDe3fXV9y9-B3m2-XgCpzuhiLt8E0tV6HXoZKHv4GtHgKQ"
+
+
+def _protected(**header: object) -> str:
+    raw = json.dumps({"alg": "ES256", "typ": "JOSE", "kid": "key-1", **header}).encode()
+    return base64.urlsafe_b64encode(raw).decode().rstrip("=")
+
+
+def _signed(**header: object) -> list:
+    return [{"protected": _protected(**header), "signature": SIGNATURE}]
+
+
+def _rule_at(root: Path, card: dict, rule_id: str) -> list:
+    root.mkdir(parents=True, exist_ok=True)
+    return _rule(root, card, rule_id)
+
+
+@pytest.mark.parametrize("rule_id", CARD_RULES)
+def test_each_card_rule_reports_its_vulnerable_fixture_and_not_the_fixed_one(rule_id: str) -> None:
+    vulnerable = [f for f in scan(V1_FIXTURES / "vulnerable" / rule_id)[0] if f.rule_id == rule_id]
+    assert vulnerable and all(f.line_number for f in vulnerable)
+    assert not [f for f in scan(V1_FIXTURES / "negative" / rule_id)[0] if f.rule_id in CARD_RULES]
+
+
+@pytest.mark.parametrize("tag", SPEC_TAGS)
+def test_the_sample_card_is_signed_over_https_and_declares_the_scheme_its_extended_card_needs(tag: str) -> None:
+    card = json.loads((SPEC_CARDS / tag / ".well-known" / "agent-card.json").read_text())
+    assert card["capabilities"]["extendedAgentCard"] is True and card["signatures"]
+    assert not [f for f in scan(SPEC_CARDS / tag)[0] if f.rule_id in CARD_RULES]
+
+
+def test_a2a_013_asks_every_spec_card_for_a_signature_and_no_legacy_card(tmp_path: Path) -> None:
+    assert [f.evidence for f in _rule_at(tmp_path / "v1", _v1_card(), "AAK-A2A-013")] == [
+        "Agent Card has no `signatures`"]
+    assert _rule_at(tmp_path / "v03", _v03_card(), "AAK-A2A-013")
+    assert not _rule_at(tmp_path / "signed", _v1_card(signatures=_signed()), "AAK-A2A-013")
+    legacy = {"id": "a", "name": "Legacy", "url": "https://legacy.example", "authentication": {"type": "bearer"}}
+    assert not _rule_at(tmp_path / "legacy", legacy, "AAK-A2A-013")
+
+
+@pytest.mark.parametrize("signatures", [
+    [],
+    [{"protected": "eyJhbGciOiJFUzI1NiJ9"}],
+    [{"signature": SIGNATURE}],
+    [{"protected": " ", "signature": SIGNATURE}],
+    ["not an object"],
+    {"protected": "eyJhbGciOiJFUzI1NiJ9", "signature": SIGNATURE},
+])
+def test_a2a_013_a_signatures_field_with_no_whole_entry_is_reported_on_its_line(
+    tmp_path: Path, signatures: object,
+) -> None:
+    found = _rule(tmp_path, _v1_card(signatures=signatures), "AAK-A2A-013")
+    assert len(found) == 1 and "no entry with both" in found[0].evidence
+    raw = (tmp_path / "agent-card.json").read_text().splitlines()
+    assert '"signatures"' in raw[found[0].line_number - 1]
+
+
+@pytest.mark.parametrize(("header", "shown"), [
+    ({"jku": "http://keys.example/jwks.json"}, "`jku` as 'http://keys.example/jwks.json'"),
+    ({"x5u": "http://keys.example/chain.pem"}, "`x5u` as 'http://keys.example/chain.pem'"),
+    ({"jku": "jwks.json"}, "`jku` as 'jwks.json'"),
+    ({"jku": "ftp://keys.example/jwks.json"}, "`jku` as 'ftp://keys.example/jwks.json'"),
+    ({"jku": " HTTP://keys.example/jwks.json"}, "`jku` as ' HTTP://keys.example/jwks.json'"),
+])
+def test_a2a_014_a_key_url_that_is_not_https_is_reported(tmp_path: Path, header: dict, shown: str) -> None:
+    found = _rule(tmp_path, _v1_card(signatures=_signed(**header)), "AAK-A2A-014")
+    assert [f.evidence for f in found] == [f"signatures[0] protected header gives {shown}, not an https URL"]
+
+
+@pytest.mark.parametrize("header", [
+    {"jku": "https://keys.example/jwks.json"},
+    {"jku": "HTTPS://keys.example/jwks.json"},
+    {"x5u": "https://keys.example/chain.pem"},
+    {},
+    {"jku": 7},
+])
+def test_a2a_014_an_https_or_absent_key_url_is_not_reported(tmp_path: Path, header: dict) -> None:
+    assert not _rule(tmp_path, _v1_card(signatures=_signed(**header)), "AAK-A2A-014")
+
+
+def test_a2a_014_reads_the_unprotected_header_and_places_each_finding_on_its_signature(tmp_path: Path) -> None:
+    signatures = [
+        {"protected": _protected(jku="http://one.example/jwks.json"), "signature": SIGNATURE},
+        {"protected": _protected(), "signature": SIGNATURE, "header": {"jku": "http://two.example/jwks.json"}},
+    ]
+    found = _rule(tmp_path, _v1_card(signatures=signatures), "AAK-A2A-014")
+    assert [f.evidence.split(" header")[0] for f in found] == ["signatures[0] protected", "signatures[1] unprotected"]
+    raw = (tmp_path / "agent-card.json").read_text().splitlines()
+    assert signatures[0]["protected"] in raw[found[0].line_number - 1]
+    assert "http://two.example/jwks.json" in raw[found[1].line_number - 1]
+
+
+def test_a2a_014_a_protected_header_over_the_cap_is_refused_not_read(tmp_path: Path) -> None:
+    over = _protected(jku="http://keys.example/jwks.json", pad="x" * MAX_PROTECTED_CHARS)
+    assert len(over) > MAX_PROTECTED_CHARS
+    _write_agent_card(tmp_path, _v1_card(signatures=[{"protected": over, "signature": SIGNATURE}]))
+    result = run_scan(project_root=tmp_path, rules=["AAK-A2A-014"])
+    assert [f.rule_id for f in result.findings] == ["AAK-INTERNAL-SCANNER-FAIL"]
+
+
+@pytest.mark.parametrize(("fields", "flag"), [
+    ({"capabilities": {"extendedAgentCard": True}}, "capabilities.extendedAgentCard"),
+    ({"supportsAuthenticatedExtendedCard": True}, "supportsAuthenticatedExtendedCard"),
+    ({"supportsExtendedAgentCard": True}, "supportsExtendedAgentCard"),
+])
+@pytest.mark.parametrize("make", [_v1_card, _v03_card])
+def test_a2a_018_an_extended_card_with_no_scheme_is_reported_on_its_flag(
+    tmp_path: Path, make, fields: dict, flag: str,
+) -> None:
+    found = _rule(tmp_path, make(securitySchemes=None, **fields), "AAK-A2A-018")
+    assert [f.evidence for f in found] == [
+        f"Agent Card sets {flag} but declares no security scheme in securitySchemes"]
+    raw = (tmp_path / "agent-card.json").read_text().splitlines()
+    assert flag.split(".")[-1] in raw[found[0].line_number - 1]
+    assert _rule_at(tmp_path / "fixed", make(**fields), "AAK-A2A-018") == []
+
+
+@pytest.mark.parametrize("fields", [
+    {"capabilities": {"extendedAgentCard": False}},
+    {"capabilities": {"streaming": True}},
+    {"supportsAuthenticatedExtendedCard": False},
+])
+def test_a2a_018_a_card_that_offers_no_extended_card_is_not_reported(tmp_path: Path, fields: dict) -> None:
+    assert not _rule(tmp_path, _v1_card(securitySchemes=None, **fields), "AAK-A2A-018")
