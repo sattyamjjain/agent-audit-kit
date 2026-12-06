@@ -256,21 +256,22 @@ def _collection_literals_naming(path: Path, needle: str) -> list[int]:
 def test_no_module_keeps_its_own_list_of_mcp_config_locations() -> None:
     """A tuple, list or set literal holding ".cursor/mcp.json" is a private copy
     of the location list, and the next client location would be added to some
-    copies and not others. `discovery.AGENT_CONFIGS` is where it is spelt."""
+    copies and not others. It is spelt once, as a row of `surfaces.CLIENTS`."""
     offenders = {
         str(path.relative_to(PACKAGE)): lines
         for path in sorted(PACKAGE.rglob("*.py"))
-        if path.name != "discovery.py" or path.parent != PACKAGE
         for lines in [_collection_literals_naming(path, ".cursor/mcp.json")]
         if lines
     }
     assert offenders == {}
 
 
-def test_the_guard_sees_the_scanners() -> None:
+def test_the_guard_sees_the_scanners(tmp_path: Path) -> None:
     scanners = sorted((PACKAGE / "scanners").glob("*.py"))
     assert len(scanners) > 100
-    assert _collection_literals_naming(PACKAGE / "discovery.py", ".cursor/mcp.json")
+    copy = tmp_path / "copy.py"
+    copy.write_text('LOCATIONS = (".mcp.json", ".cursor/mcp.json")\n', encoding="utf-8")
+    assert _collection_literals_naming(copy, ".cursor/mcp.json") == [1]
 
 
 def test_the_readme_lists_the_locations_the_scanners_read() -> None:

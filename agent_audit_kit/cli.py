@@ -19,6 +19,7 @@ from agent_audit_kit.commands._common import (
     _to_list,
 )
 from agent_audit_kit.commands._help import START_HERE, SectionedGroup
+from agent_audit_kit.commands.discover import discover_cmd
 from agent_audit_kit.commands.install_precommit import install_precommit_cmd
 from agent_audit_kit.commands.proxy import kill_cmd, proxy_cmd
 from agent_audit_kit.commands.rule import rule_cmd
@@ -79,69 +80,13 @@ def cli(ctx: click.Context, emit_coverage: bool, coverage_format: str) -> None:
 # agent_audit_kit/commands/, and a `@cli.command` there would need to import
 # this module, which imports them. See issue #701.
 cli.add_command(scan_cmd)
+cli.add_command(discover_cmd)
 cli.add_command(install_precommit_cmd)
 cli.add_command(update_cmd)
 cli.add_command(sbom_cmd)
 cli.add_command(proxy_cmd)
 cli.add_command(kill_cmd)
 cli.add_command(rule_cmd)
-
-
-@cli.command("discover")
-@click.version_option(version=__version__)
-@click.argument(
-    "path",
-    required=False,
-    type=click.Path(exists=True, file_okay=False, resolve_path=True),
-)
-@click.option("--verbose", "-v", is_flag=True, default=False)
-@click.option(
-    "--format",
-    "output_format",
-    type=click.Choice(["console", "json"]),
-    default="console",
-    help="Output format. JSON emits a stable schema for programmatic use.",
-)
-def discover_cmd(path: str | None, verbose: bool, output_format: str) -> None:
-    """Discover AI agent configurations.
-
-    Without PATH, lists the home-directory configs on this machine. With
-    PATH, also checks that project for each platform's own config files
-    (.mcp.json, .cursor/mcp.json, .vscode/mcp.json, ...).
-    """
-    from dataclasses import asdict
-    import json as _json
-
-    from agent_audit_kit.discovery import discover_agents
-
-    # Project-level configs (discovery.AGENT_CONFIGS) are only read under a
-    # project root. Until PATH existed the command never passed one, so the
-    # per-platform list was reachable from tests alone and `discover` saw
-    # nothing but the home directory.
-    agents = discover_agents(project_root=Path(path) if path else None, verbose=verbose)
-
-    if output_format == "json":
-        # Stable schema: {"count": int, "agents": [{...DiscoveredAgent}]}
-        payload = {
-            "count": len(agents),
-            "agents": [asdict(a) for a in agents],
-        }
-        click.echo(_json.dumps(payload, indent=2, default=str))
-        return
-
-    if not agents:
-        click.echo("No AI agent configurations found.")
-        return
-    click.echo(f"\nDiscovered {len(agents)} agent configuration(s):\n")
-    for agent in agents:
-        click.echo(f"  {agent.name}")
-        for cf in agent.config_files:
-            click.echo(f"    {cf}")
-        for nf in agent.not_scanned_files:
-            click.echo(f"    {nf} (found; AAK does not read it as {agent.name} config yet)")
-        if agent.mcp_server_count:
-            click.echo(f"    MCP servers: {agent.mcp_server_count}")
-        click.echo()
 
 
 @cli.command("pin")
