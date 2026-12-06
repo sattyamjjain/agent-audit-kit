@@ -79,14 +79,13 @@ that closes many pops each once.
 from __future__ import annotations
 
 import itertools
-import json
 import re
 from typing import AbstractSet, Callable, Iterator, NamedTuple
 
 from agent_audit_kit.malicious_feed import canonical_name
 from agent_audit_kit.versioning import nuget_order
 
-from ._helpers import linear_find
+from ._helpers import linear_find, loads_json
 from ._manifest_deps import MAX_LOCKFILE_BYTES, MAX_MANIFEST_BYTES
 from .mcp_cve_pins_2026_07 import _entry_versions, _json_object_heads, _lockfile_raw_entries
 
@@ -580,7 +579,7 @@ def _json_value(raw: str) -> str:
     if "\\" not in raw:
         return raw
     try:
-        decoded = json.loads(f'"{raw}"')
+        decoded = loads_json(f'"{raw}"', None)
     except ValueError:
         return raw
     return decoded if isinstance(decoded, str) else raw
