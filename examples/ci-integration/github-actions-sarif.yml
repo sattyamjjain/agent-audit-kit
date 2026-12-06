@@ -33,7 +33,7 @@ jobs:
 
       - name: Upload SARIF to Code Scanning
         if: always()             # upload even when the scan failed the build
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: ${{ steps.scan.outputs.sarif-file }}
 
@@ -43,6 +43,6 @@ jobs:
       # - name: Run scan
       #   run: agent-audit-kit scan . --format sarif --output results.sarif --fail-on high
       # - name: Upload SARIF
-      #   uses: github/codeql-action/upload-sarif@v3
+      #   uses: github/codeql-action/upload-sarif@v4
       #   with:
       #     sarif_file: results.sarif

@@ -24,9 +24,10 @@ inputs:
     required: false
     default: 'sarif'
   upload-sarif:
-    description: 'Emit SARIF for GitHub Code Scanning. NOTE: this action does not upload directly — it writes the SARIF (see the `sarif-file` output) and prints a notice; you add a `github/codeql-action/upload-sarif` step with `security-events: write`. See https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/cli.md#sarif-integration'
+    description: 'Deprecated name of write-sarif, removed in 0.9.0. When set, its value is used for write-sarif. It never uploaded anything.'
     required: false
-    default: 'true'
+    default: ''
+    deprecationMessage: 'upload-sarif never uploaded and is deprecated; it will be removed in 0.9.0. Rename it to write-sarif, which takes the same values, and upload the sarif-file output with github/codeql-action/upload-sarif.'
   include-user-config:
     description: 'Also read user-level state outside the project: ~/.claude.json, ~/.claude/settings.json, the npx and uv launcher caches, and the editor extension folders'
     required: false
@@ -63,6 +64,13 @@ inputs:
     description: 'Run `agent-audit-kit update --nvd-days 0` before the scan, so the malicious-release and advisory feeds are rebuilt from OSV that day (about 280 MB and 1.5 minutes) instead of read from the copies bundled with this release. NVD is not read (120 days of it took 14 minutes); its entries are kept from the bundled feed. When the update fails the Action warns and scans anyway, and the scan names any feed older than 3 days. Set to false for an offline scan.'
     required: false
     default: 'true'
+  # Inputs are declared in the order of runs.args below, which is the order
+  # entrypoint.sh reads them in. A new input takes the next slot; a removed one
+  # leaves its slot in args as ''. tests/test_action_inputs.py pins the table.
+  write-sarif:
+    description: 'Write the report to agent-audit-results.sarif in the workspace, set the `sarif-file` output to it, and, when format is sarif, print a pointer to the upload step. This action does not upload directly: add a `github/codeql-action/upload-sarif` step with `security-events: write`. See https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/cli.md#sarif-integration. `false` keeps the report out of the workspace and leaves `sarif-file` unset.'
+    required: false
+    default: 'true'
 
 outputs:
   findings-count:
@@ -72,7 +80,7 @@ outputs:
   high-count:
     description: 'Number of high severity findings'
   sarif-file:
-    description: 'Path to the SARIF output file'
+    description: 'Path to the SARIF output file; unset when write-sarif is false'
   exit-code:
     description: 'Exit code from the scan (0=pass, 1=findings exceed threshold, 2=error)'
 
@@ -97,3 +105,4 @@ runs:
     - ${{ inputs.comment-on-pr }}
     - ${{ inputs.fingerprint-strategy }}
     - ${{ inputs.update-feeds }}
+    - ${{ inputs.write-sarif }}

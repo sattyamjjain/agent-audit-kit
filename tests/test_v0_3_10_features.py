@@ -118,22 +118,20 @@ def test_aak_coverage_prisma_fail_under_strict() -> None:
     assert result.exit_code != 0
 
 
-# -------------------- aak watch-cve (fail-loud on stub feeds) --------------------
+# -------------------- aak watch-cve (an unknown feed fails loud) --------------------
 
-def test_aak_watch_cve_stub_feed_fails_loud() -> None:
-    """One live feed (`nvd`) now ships; `ox` and the rest are still stubs. Requesting
-    only a stub feed must fail loud (non-zero exit) instead of exiting 0 as if it had
-    run a clean poll that found nothing — and the message must name which feed(s) are
-    actually live rather than claiming everything is unimplemented."""
+def test_aak_watch_cve_unknown_feed_exits_2_and_lists_nvd() -> None:
+    """`ox` was one of four feed ids listed with no fetcher behind them. They are
+    removed; asking for one exits 2 instead of exiting 0 as if it had run a clean
+    poll that found nothing, and the message names the feed that exists."""
     runner = CliRunner()
     result = runner.invoke(
         cli,
         ["watch-cve", "--feeds", "ox", "--dry-run", "--max-iterations", "1", "--interval-seconds", "1"],
     )
-    assert result.exit_code != 0
-    assert "not implemented" in result.output.lower()
-    # Honest about what IS live, not a blanket "everything is a stub".
-    assert "nvd" in result.output
+    assert result.exit_code == 2
+    assert "unknown feed 'ox'" in result.output
+    assert "available: nvd" in result.output
 
 
 # -------------------- aak rule lint --------------------

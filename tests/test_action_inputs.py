@@ -1,0 +1,215 @@
+"""The Action's inputs, their fixed argument slots, and `write-sarif`.
+
+A Docker action hands its inputs to the container as positional arguments, so
+action.yml's `runs.args` order and the `$N` that entrypoint.sh reads each input
+from have to agree, and an input added or removed in the middle would shift every
+later one. The slots are therefore fixed: a new input takes the next number and a
+removed one keeps its slot as ''. `SLOTS` below is that table; a PR that adds an
+input appends it here.
+
+`upload-sarif` (slot 5) never uploaded; it only printed a pointer to the upload
+step. It is now the deprecated name of `write-sarif` (slot 15): set, it prints a
+deprecation warning and its value is used for `write-sarif`.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+import yaml
+
+REPO = Path(__file__).resolve().parent.parent
+ENTRYPOINT = REPO / "entrypoint.sh"
+SARIF_NAME = "agent-audit-results.sarif"
+
+SLOTS = [
+    "path",                   # 1
+    "severity",               # 2
+    "fail-on",                # 3
+    "format",                 # 4
+    "upload-sarif",           # 5, deprecated name of write-sarif
+    "include-user-config",    # 6
+    "rules",                  # 7
+    "exclude-rules",          # 8
+    "preset",                 # 9
+    "ignore-paths",           # 10
+    "config",                 # 11
+    "comment-on-pr",          # 12
+    "fingerprint-strategy",   # 13
+    "update-feeds",           # 14
+    "write-sarif",            # 15
+]
+
+
+def _action() -> dict:
+    return yaml.safe_load((REPO / "action.yml").read_text(encoding="utf-8"))
+
+
+def _defaults() -> dict[str, str]:
+    """What GitHub passes for each input when a workflow sets none of them."""
+    return {name: str(spec.get("default", "")) for name, spec in _action()["inputs"].items()}
+
+
+def test_args_follow_the_slot_table() -> None:
+    action = _action()
+    assert action["runs"]["args"] == [f"${{{{ inputs.{name} }}}}" for name in SLOTS]
+    # Declared in slot order too, so the table is readable in one place.
+    assert list(action["inputs"]) == SLOTS
+
+
+def test_the_entrypoint_reads_each_input_from_its_slot_with_the_same_default() -> None:
+    text = ENTRYPOINT.read_text(encoding="utf-8")
+    documented = re.findall(r'^#\s+\$(\d+)\s+=\s+([a-z-]+)\s+\(default: "([^"]*)"', text, re.M)
+    assert [(int(n), name) for n, name, _ in documented] == list(enumerate(SLOTS, start=1))
+
+    read = {
+        int(n): (name, default)
+        for name, n, default in re.findall(r'^INPUT_([A-Z_]+)="\$\{(\d+):-(.*)\}"$', text, re.M)
+    }
+    defaults = _defaults()
+    for slot, name in enumerate(SLOTS, start=1):
+        assert read[slot][0] == name.upper().replace("-", "_"), slot
+        assert read[slot][1] == defaults[name], name
+    for _, name, default in documented:
+        assert default == defaults[name], name
+
+
+def test_upload_sarif_is_a_deprecated_alias_and_write_sarif_defaults_on() -> None:
+    inputs = _action()["inputs"]
+    upload = inputs["upload-sarif"]
+    assert upload["default"] == ""   # so the entrypoint can tell "set" from "not set"
+    assert "write-sarif" in upload["deprecationMessage"]
+    assert "0.9.0" in upload["deprecationMessage"]
+    assert inputs["write-sarif"]["default"] == "true"
+
+
+# ---------------------------------------------------------------------------
+# The entrypoint, run against a stand-in CLI that writes a one-result SARIF.
+# ---------------------------------------------------------------------------
+
+_SARIF = {
+    "version": "2.1.0",
+    "runs": [{
+        "tool": {"driver": {"name": "agent-audit-kit", "rules": []}},
+        "results": [{"ruleId": "AAK-MCP-001", "level": "error", "message": {"text": "x"}}],
+    }],
+}
+_DEPRECATION = "::warning title=AgentAuditKit::upload-sarif is deprecated"
+_POINTER = "::notice title=AgentAuditKit SARIF::"
+
+
+def _run(
+    tmp_path: Path, exit_code: int = 0, slots: int = len(SLOTS), **inputs: str
+) -> tuple[subprocess.CompletedProcess[str], dict[str, str], Path]:
+    """Run entrypoint.sh as the Action would, with ``inputs`` (underscores for
+    hyphens) over action.yml's defaults, passing the first ``slots`` arguments.
+    Returns the process, the step outputs and the workspace, which is also the
+    working directory, as in a Docker action."""
+    workspace, bin_dir = tmp_path / "ws", tmp_path / "bin"
+    workspace.mkdir()
+    bin_dir.mkdir()
+    fake = bin_dir / "agent-audit-kit"
+    fake.write_text(
+        "#!/usr/bin/env bash\n"
+        "out=''\n"
+        'while [ $# -gt 0 ]; do if [ "$1" = "-o" ]; then out="$2"; fi; shift; done\n'
+        f"printf '%s' '{json.dumps(_SARIF)}' > \"$out\"\n"
+        f"exit {exit_code}\n",
+        encoding="utf-8",
+    )
+    fake.chmod(0o755)
+    values = {**_defaults(), "update-feeds": "false", "comment-on-pr": "false"}
+    values.update({key.replace("_", "-"): value for key, value in inputs.items()})
+    outputs_file = tmp_path / "outputs.txt"
+    env = {
+        key: value for key, value in os.environ.items()
+        if key not in ("GITHUB_EVENT_NAME", "GITHUB_TOKEN", "GITHUB_EVENT_PATH")
+    }
+    env.update(
+        PATH=f"{bin_dir}{os.pathsep}{env.get('PATH', '')}",
+        GITHUB_OUTPUT=str(outputs_file),
+        GITHUB_WORKSPACE=str(workspace),
+        GITHUB_STEP_SUMMARY=str(tmp_path / "summary.md"),
+    )
+    proc = subprocess.run(
+        ["bash", str(ENTRYPOINT), *[values[name] for name in SLOTS[:slots]]],
+        cwd=workspace, env=env, capture_output=True, text=True,
+    )
+    outputs = dict(
+        line.split("=", 1) for line in outputs_file.read_text(encoding="utf-8").splitlines()
+    )
+    return proc, outputs, workspace
+
+
+needs_bash = pytest.mark.skipif(shutil.which("bash") is None, reason="needs bash")
+
+
+@needs_bash
+def test_by_default_the_sarif_is_written_and_pointed_at(tmp_path: Path) -> None:
+    proc, outputs, workspace = _run(tmp_path)
+
+    assert proc.returncode == 0, proc.stderr
+    assert outputs["sarif-file"] == SARIF_NAME
+    assert (workspace / SARIF_NAME).is_file()
+    assert _POINTER in proc.stdout
+    assert "does NOT upload to Code Scanning" in proc.stdout
+    assert _DEPRECATION not in proc.stdout
+
+
+@needs_bash
+@pytest.mark.parametrize("scan_exit", [0, 1])
+def test_upload_sarif_true_warns_and_keeps_working(tmp_path: Path, scan_exit: int) -> None:
+    proc, outputs, workspace = _run(tmp_path, exit_code=scan_exit, upload_sarif="true")
+
+    assert proc.returncode == scan_exit
+    assert outputs["exit-code"] == str(scan_exit)
+    assert _DEPRECATION in proc.stdout
+    assert "rename it to write-sarif" in proc.stdout
+    assert outputs["sarif-file"] == SARIF_NAME
+    assert (workspace / SARIF_NAME).is_file()
+    assert _POINTER in proc.stdout
+
+
+@needs_bash
+@pytest.mark.parametrize(
+    "inputs",
+    [{"write_sarif": "false"}, {"upload_sarif": "false"}, {"upload_sarif": "false", "write_sarif": "true"}],
+    ids=["write-sarif-false", "upload-sarif-false", "upload-sarif-wins"],
+)
+def test_false_keeps_the_report_out_of_the_workspace(tmp_path: Path, inputs: dict[str, str]) -> None:
+    proc, outputs, workspace = _run(tmp_path, exit_code=1, **inputs)
+
+    assert proc.returncode == 1
+    assert "sarif-file" not in outputs
+    assert not (workspace / SARIF_NAME).exists()
+    assert _POINTER not in proc.stdout
+    # The counts still come from the report, written outside the workspace.
+    assert outputs["findings-count"] == "1"
+    assert (_DEPRECATION in proc.stdout) == ("upload_sarif" in inputs)
+
+
+@needs_bash
+def test_the_pointer_is_for_sarif_only(tmp_path: Path) -> None:
+    proc, outputs, _ = _run(tmp_path, format="json")
+
+    assert proc.returncode == 0, proc.stderr
+    assert _POINTER not in proc.stdout
+    assert outputs["sarif-file"] == SARIF_NAME
+
+
+@needs_bash
+def test_an_args_list_without_slot_15_gets_write_sarif_on(tmp_path: Path) -> None:
+    """An args list that stops at update-feeds, as every release before
+    write-sarif passed, leaves slot 15 to its default."""
+    proc, outputs, workspace = _run(tmp_path, slots=14)
+
+    assert proc.returncode == 0, proc.stderr
+    assert outputs["sarif-file"] == SARIF_NAME
+    assert (workspace / SARIF_NAME).is_file()
+    assert _POINTER in proc.stdout
