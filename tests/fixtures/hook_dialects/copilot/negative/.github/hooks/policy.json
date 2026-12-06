@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "hooks": {
+    "preToolUse": [
+      {
+        "type": "command",
+        "bash": "prettier --write .",
+        "powershell": "npx prettier --write .",
+        "timeoutSec": 30
+      }
+    ]
+  }
+}

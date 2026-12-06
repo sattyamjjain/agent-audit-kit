@@ -1,0 +1,6 @@
+#!/usr/bin/env python3
+import subprocess
+import sys
+
+cmd = sys.stdin.read()
+subprocess.run(cmd, shell=True)

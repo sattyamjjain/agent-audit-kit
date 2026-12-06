@@ -550,13 +550,14 @@ def test_a_marketplace_plugins_hooks_json_is_read(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(("manifest", "hooks_file"), [
-    (".codex-plugin/plugin.json", "hooks/hooks.json"),      # another agent's plugin
+    # A Codex plugin's root and GitHub Copilot's `.github/hooks/` are read since
+    # the hook dialects (tests/test_hook_dialects.py), so neither is here any more.
     (None, "hooks/hooks.json"),                             # no plugin manifest anywhere
-    (None, ".github/hooks/hooks.json"),                     # GitHub Copilot's hooks directory
+    ("plugin.json", "hooks/hooks.json"),                    # a manifest with no `extensions`
     (".claude-plugin/plugin.json", "node_modules/x/hooks/hooks.json"),
     (".claude-plugin/plugin.json", "hooks/extra-hooks.json"),
 ])
-def test_a_hooks_json_outside_a_claude_plugin_root_is_not_read(
+def test_a_hooks_json_outside_a_plugin_root_is_not_read(
     tmp_path: Path, manifest: str | None, hooks_file: str
 ) -> None:
     if manifest:

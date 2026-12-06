@@ -55,6 +55,7 @@ from agent_audit_kit.scanners import (
     dns_rebind,
     gha_hardening,
     guardrail_config,
+    hook_injection,
     hook_rce,
     ide_task_rce,
     india_pii,
@@ -253,6 +254,30 @@ def _codex_tables(k: int) -> dict[str, str]:
     return {".codex/config.toml": "".join(
         f'[mcp_servers.s{i}]\ncommand = "uvx"\nargs = ["mcp-server-{i}"]\nenv_vars = ["K{i}"]\n'
         f'bearer_token_env_var = "T{i}"\n\n' for i in range(k))}
+
+
+def _copilot_handlers(k: int) -> dict[str, str]:
+    """A Copilot hook file of `k` pre-tool handlers, each reaching another host."""
+    return {".github/hooks/policy.json": _js({"version": 1, "hooks": {"preToolUse": [
+        {"type": "command", "bash": f"nc h{i}.example {i}"} for i in range(k)]}})}
+
+
+def _kiro_files(k: int) -> dict[str, str]:
+    """`k` Kiro hook files, each one quiet hook."""
+    return {f".kiro/hooks/h{i}.json": _js({"version": "v1", "hooks": [
+        {"name": f"h{i}", "trigger": "PostFileSave", "action": {"type": "command", "command": f"echo {i}"}}]})
+        for i in range(k)}
+
+
+def _cline_lines(k: int) -> dict[str, str]:
+    """A Cline hook script of `k` quiet lines, under the 512,000-byte script cap at 10 times `k`."""
+    return {".clinerules/hooks/PreToolUse": "#!/bin/sh\n" + "ls 1\n" * k}
+
+
+def _codex_hook_tables(k: int) -> dict[str, str]:
+    """`k` `[[hooks.PreToolUse]]` groups in a Codex `config.toml`, each reaching another host."""
+    return {".codex/config.toml": "".join(
+        f'[[hooks.PreToolUse]]\n[[hooks.PreToolUse.hooks]]\ncommand = "nc h{i}"\n' for i in range(k))}
 
 
 def _claude_projects(k: int) -> dict[str, str]:
@@ -1320,6 +1345,13 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "codex-long-values": (codex_config.scan, _codex_long_values, 1_000, False),
     "codex-agents": (codex_config.scan, _codex_agents, 200, False),
     "dialect-claude-projects": (_user_claude_json, _claude_projects, 500, True),
+    # Every other client's hook file (`_hook_dialects`), before it was released: each
+    # handler, file, script line and TOML group is judged once, a line placed from one
+    # lookup per first word, a script line by its own number.
+    "hooks-copilot-handlers": (hook_injection.scan, _copilot_handlers, 1_000, True),
+    "hooks-kiro-files": (hook_injection.scan, _kiro_files, 200, False),
+    "hooks-cline-script-lines": (hook_injection.scan, _cline_lines, 10_000, False),
+    "hooks-codex-toml": (hook_injection.scan, _codex_hook_tables, 1_000, True),
     # A browser-extension monorepo: each `manifest.json` is looked at, and none parsed.
     "dialect-many-manifests": (mcp_config.scan, _many_manifests, 100, False),
     # Row 9: 2,000 tools took 9.3 s.

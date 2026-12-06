@@ -26,6 +26,7 @@
       |(.*/)?\.env(\.[^/]*)?
       |(.*/)?\.(cursorrules|windsurfrules|roorules|clinerules|nvmrc|python-version|tool-versions|npmrc|pypirc)
       |(.*/)?\.(roo|kiro)/rules
+      |(.*/)?\.kiro/hooks/[^/]+\.kiro\.hook|(.*/)?\.clinerules/hooks/[^/]+
       |(.*/)?(METADATA|RECORD|Gemfile|Pipfile|sshd_config|CODEOWNERS|packages\.config|Package\.resolved)
     )$
 # For MCP server authors, whose source files carry the taint and sink rules: runs

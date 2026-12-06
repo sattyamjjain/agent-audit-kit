@@ -1,0 +1,2 @@
+#!/bin/sh
+run-check "${input.tool_name}"

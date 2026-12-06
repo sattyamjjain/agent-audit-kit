@@ -1,0 +1,10 @@
+{
+  "hooks": {
+    "pre_run_command": [
+      {
+        "command": "prettier --write .",
+        "show_output": true
+      }
+    ]
+  }
+}

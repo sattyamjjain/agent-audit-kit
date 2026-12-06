@@ -49,6 +49,10 @@ __all__ = [
     "Client",
     "DIALECTS",
     "EXTRA_PROJECT_SURFACES",
+    "HOOK_COMMANDS_SENTENCE",
+    "HOOK_DIALECT_GAPS_SENTENCE",
+    "HOOK_FILES_SENTENCE",
+    "HOOK_PRECISION_HELD",
     "KINDS",
     "Located",
     "MCP_DIALECT_READERS",
@@ -65,6 +69,7 @@ __all__ = [
     "discover_user_agent_configs",
     "expand",
     "goose_yaml_configs",
+    "held_hook_row",
     "is_agent_surface",
     "mcp_config_files",
     "mcp_dialect_of",
@@ -72,6 +77,7 @@ __all__ = [
     "patterns",
     "project_files",
     "root_files",
+    "root_matches",
     "rooted_project_files",
     "rows",
     "user_files",
@@ -244,8 +250,25 @@ def _sys(kind: str, pattern: str, dialect: str, readers: tuple[str, ...] = (), *
     return _row("system", kind, pattern, dialect, readers, **kw)
 
 
+#: Clients whose hook files stay unread until the hook-file precision measurement
+#: (`benchmarks/hook_files/RESULTS.md`) reports on them. Holding a client is adding
+#: its id here: its project hook rows then name no reader (`discover` lists the
+#: files as not scanned yet), and `hook_injection` reads no plugin `hooks/hooks.json`
+#: for it. Claude Code's own files are measured already and are never held.
+HOOK_PRECISION_HELD: frozenset[str] = frozenset()
+
+
+def held_hook_row(surface: Surface, held: frozenset[str] = HOOK_PRECISION_HELD) -> Surface:
+    """`surface` as the table carries it while its client is held (see `HOOK_PRECISION_HELD`)."""
+    if (surface.client not in held or surface.client == "claude-code" or surface.kind != "hooks"
+            or "hook_injection" not in surface.readers):
+        return surface
+    return replace(surface, readers=(), not_read_reason=_NR_HELD_HOOKS)
+
+
 def _client(id_: str, name: str, status: str, *surfaces: Surface) -> Client:
-    return Client(id_, name, status, tuple(replace(s, client=id_) for s in surfaces))
+    rows = tuple(held_hook_row(replace(s, client=id_)) for s in surfaces)
+    return Client(id_, name, status, rows)
 
 
 # The readers of an MCP server map at a root location (`discovery.MCP_SERVER_CONFIGS`),
@@ -255,14 +278,16 @@ _MCP_ROOT = ("mcp_config", "transport_security", "tool_poisoning", "supply_chain
 _MCP_GLOB = ("mcp_config", "transport_security", "tool_poisoning", "mcp_audit_config")
 _CLAUDE_SETTINGS = ("trust_boundary", "agent_trust_surface", "agent_gates")
 _CLAUDE_HOOKS = ("hook_injection", "hook_rce")
-_SKILL = ("skill_poisoning", "agentic_skills", "skill_composition", "skill_install_names", "hook_injection", "agent_gates")
+# Every other client's hook file, in that client's dialect (`scanners/_hook_dialects.py`).
+_HOOKS = ("hook_injection",)
+_SKILL =("skill_poisoning", "agentic_skills", "skill_composition", "skill_install_names", "hook_injection", "agent_gates")
 _UNIX = frozenset({"darwin", "linux"})
 _DARWIN = frozenset({"darwin"})
 _LINUX = frozenset({"linux"})
 _WIN = frozenset({"win32"})
 
 # Why a row is not read yet. No reason names a release: the row changes when a reader lands.
-_NR_HOOKS = "not read yet: the hook-dialect readers will take it through the AAK-HOOK rules"
+_NR_HELD_HOOKS = "not read yet: held until the hook-file precision measurement reports on this client's files"
 _NR_SETTINGS = "not read yet: the settings-helper and auto-approve readers will read it"
 _NR_PERMISSIONS = "not read yet: the permission-dialect readers will read it"
 _NR_SCOPED = "not read yet: scoped instruction files are read once their precision is measured"
@@ -299,6 +324,7 @@ _GEMINI_EXTENSIONS = "https://geminicli.com/docs/extensions/reference"
 _DEVIN_HOOKS = "https://docs.devin.ai/cli/extensibility/hooks/overview.md"
 _KIRO_MCP = "https://kiro.dev/docs/mcp/configuration"
 _KIRO_HOOKS = "https://kiro.dev/docs/hooks/"
+_KIRO_V1 = "https://kiro.dev/docs/ide/whats-new-v1/hooks/"
 _KIRO_STEERING = "https://kiro.dev/docs/steering"
 _CLINE_MCP = "https://docs.cline.bot/mcp/configuring-mcp-servers"
 _CLINE_HOOKS = "https://cline.bot/blog/cline-v3-36-hooks"
@@ -400,8 +426,10 @@ CLIENTS: tuple[Client, ...] = (
         _p("settings", ".cursor/permissions.json", "cursor-permissions", source="P", source_url=_CURSOR_HOOKS,
            loaded="unknown", not_read_reason=_NR_PERMISSIONS, note="a secondary source says the project file is ignored"),
         _p("settings", ".cursor/cli.json", "cursor-cli", source="S", loaded="unknown", not_read_reason=_NR_PERMISSIONS),
-        _p("hooks", ".cursor/hooks.json", "cursor-hooks", source="P", source_url=_CURSOR_HOOKS,
-           not_read_reason=_NR_HOOKS),
+        _p("hooks", ".cursor/hooks.json", "cursor-hooks", _HOOKS, source="P", source_url=_CURSOR_HOOKS,
+           loaded="after-trust", discover=True,
+           note="Cursor's page says project hooks need a trusted workspace, and also that they run without a "
+           "separate trust step"),
         _p("instructions", ".cursor/rules/**/*.mdc", "markdown", source="S", not_read_reason=_NR_SCOPED),
         _p("instructions", ".cursor/rules/**/*.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
         _p("commands", ".cursor/commands/*.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
@@ -446,8 +474,12 @@ CLIENTS: tuple[Client, ...] = (
            loaded="after-trust", not_read_reason=_NR_SETTINGS),
         _p("settings", ".github/copilot/settings.local.json", "copilot-settings", source="P",
            source_url=_COPILOT_DIR, loaded="after-trust", not_read_reason=_NR_SETTINGS),
-        _p("hooks", ".github/hooks/*.json", "copilot-hooks", source="P", source_url=_COPILOT_HOOKS,
-           loaded="after-trust", not_read_reason=_NR_HOOKS),
+        _p("hooks", ".github/hooks/*.json", "copilot-hooks", _HOOKS, source="P", source_url=_COPILOT_HOOKS,
+           loaded="after-trust", discover=True),
+        _p("hooks", ".github/copilot/settings.json", "copilot-settings", _HOOKS, source="P",
+           source_url=_COPILOT_HOOKS, loaded="after-trust", discover=True, note="its top-level `hooks`"),
+        _p("hooks", ".github/copilot/settings.local.json", "copilot-settings", _HOOKS, source="P",
+           source_url=_COPILOT_HOOKS, loaded="after-trust", discover=True, note="its top-level `hooks`"),
         _p("instructions", ".github/instructions/**/*.instructions.md", "markdown", source="S",
            not_read_reason=_NR_SCOPED),
         _p("commands", ".github/prompts/*.prompt.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
@@ -485,7 +517,8 @@ CLIENTS: tuple[Client, ...] = (
            root_server_map=True, note="Windsurf never documented this path (the retired AAK-WINDSURF-001 text)"),
         _p("instructions", ".windsurfrules", "markdown", ("agent_config",), loaded="legacy", status="legacy",
            discover=True),
-        _p("hooks", ".windsurf/hooks.json", "windsurf-hooks", source="S", loaded="legacy", not_read_reason=_NR_HOOKS),
+        _p("hooks", ".windsurf/hooks.json", "windsurf-hooks", _HOOKS, source="S", status="legacy", loaded="legacy",
+           discover=True, note="Windsurf's hooks page now redirects to Devin's; the shape is from secondary sources"),
         _p("instructions", ".windsurf/rules/*.md", "markdown", source="S", loaded="legacy",
            not_read_reason=_NR_SCOPED),
         _p("commands", ".windsurf/workflows/*.md", "markdown", source="S", loaded="legacy",
@@ -511,14 +544,16 @@ CLIENTS: tuple[Client, ...] = (
            note="Gemini CLI ignores the whole file in an untrusted folder"),
         _p("settings", ".gemini/settings.json", "gemini-settings", ("agent_trust_surface",), source="P",
            source_url=_GEMINI_CONFIG, loaded="after-trust", discover=True),
-        _p("hooks", ".gemini/settings.json", "gemini-settings", source="P", source_url=_GEMINI_HOOKS,
-           loaded="after-trust", not_read_reason=_NR_HOOKS),
+        _p("hooks", ".gemini/settings.json", "gemini-settings", _HOOKS, source="P", source_url=_GEMINI_HOOKS,
+           loaded="after-trust", discover=True),
         _p("instructions", "GEMINI.md", "markdown", ("agent_trust_surface",), source="P", source_url=_GEMINI_CONFIG,
            note="AAK-AGENT-TRUST-004 only; AAK-AGENT-001 to -006 do not read it yet"),
         _p("instructions", ".gemini/**/*.md", "markdown", ("agent_trust_surface",)),
         _p("commands", ".gemini/commands/**/*.toml", "gemini-command-toml", source="S", not_read_reason=_NR_SCOPED),
         _p("plugins", "**/gemini-extension.json", "gemini-extension", _MCP_GLOB, source="P",
            source_url=_GEMINI_EXTENSIONS, note="its `mcpServers`; `trust` is not honoured in an extension"),
+        _p("hooks", "**/hooks/hooks.json", "claude-plugin-hooks", _HOOKS, source="P", source_url=_GEMINI_EXTENSIONS,
+           note="at an extension's root, beside its `gemini-extension.json`"),
         _u("mcp", "~/.gemini/settings.json", "gemini-settings", source="P", source_url=_GEMINI_CONFIG,
            discover=True, not_read_reason=_NR_MACHINE),
         _u("plugins", "~/.gemini/extensions/*/gemini-extension.json", "gemini-extension", source="P",
@@ -582,10 +617,11 @@ CLIENTS: tuple[Client, ...] = (
            note="no Kiro document names it; read as any `*mcp*.json` below the root"),
         _p("instructions", ".kiro/rules", "markdown", ("agent_config",), status="unverified", loaded="no",
            note="no Kiro document names it"),
-        _p("hooks", ".kiro/hooks/*.json", "kiro-hooks", source="P", source_url=_KIRO_HOOKS,
-           not_read_reason=_NR_HOOKS),
-        _p("hooks", ".kiro/hooks/*.kiro.hook", "kiro-hook-legacy", source="P", source_url=_KIRO_HOOKS,
-           not_read_reason=_NR_HOOKS),
+        _p("hooks", ".kiro/hooks/*.json", "kiro-hooks", _HOOKS, source="P", source_url=_KIRO_HOOKS, discover=True),
+        _p("hooks", ".kiro/hooks/*.kiro.hook", "kiro-hook-legacy", _HOOKS, source="P", source_url=_KIRO_V1,
+           status="legacy", loaded="legacy", discover=True,
+           note="Kiro's pages name the format and its trigger names but not its action fields; secondary sources "
+           "disagree on them"),
         _p("instructions", ".kiro/prompts/*.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
         _u("mcp", "~/.kiro/settings/mcp.json", "mcp-json", source="P", source_url=_KIRO_MCP,
            not_read_reason=_NR_MACHINE),
@@ -607,16 +643,19 @@ CLIENTS: tuple[Client, ...] = (
            "`notify` in a project's file"),
         _p("mcp", ".codex/config.toml", "codex-toml", _MCP_ROOT, source="P", source_url=_CODEX_CONFIG,
            loaded="after-trust", discover=True, note="`[mcp_servers.<id>]` tables"),
-        _p("hooks", ".codex/config.toml", "codex-toml", source="P", source_url=_CODEX_HOOKS, loaded="after-trust",
-           not_read_reason=_NR_HOOKS),
-        _p("hooks", ".codex/hooks.json", "codex-hooks-json", source="P", source_url=_CODEX_HOOKS,
-           loaded="after-trust", not_read_reason=_NR_HOOKS),
+        _p("hooks", ".codex/config.toml", "codex-toml", _HOOKS, source="P", source_url=_CODEX_HOOKS,
+           loaded="after-trust", discover=True, note="`[hooks]` tables"),
+        _p("hooks", ".codex/hooks.json", "codex-hooks-json", _HOOKS, source="P", source_url=_CODEX_HOOKS,
+           loaded="after-trust", discover=True),
         _p("subagents", ".codex/agents/*.toml", "codex-agent-toml", source="P", source_url=_CODEX_SUBAGENTS,
            loaded="after-trust", not_read_reason=_NR_SCOPED,
            note="its `sandbox_mode`, `approval_policy`, `model_provider` and `mcp_servers` do not override the "
            "parent session's, so no rule reads them there"),
         _p("plugins", ".codex-plugin/plugin.json", "plugin-manifest", source="P", source_url=_CODEX_PLUGINS,
-           not_read_reason=_NR_PLUGIN),
+           not_read_reason="not read yet: the manifest's own fields have no reader; its presence marks a plugin root"),
+        _p("hooks", "**/hooks/hooks.json", "claude-plugin-hooks", _HOOKS, source="P", source_url=_CODEX_PLUGINS,
+           note="at a Codex plugin's root: a `.codex-plugin/` beside it, or a root `plugin.json` with an "
+           "`extensions` object"),
         _p("plugins", ".agents/plugins/marketplace.json", "codex-marketplace", ("marketplace_manifest",),
            source="P", source_url=_CODEX_PLUGINS, note="read as a Claude Code marketplace manifest"),
         _u("settings", "{codex_home}/config.toml", "codex-toml", ("trust_boundary", "codex_config"), source="P",
@@ -647,12 +686,12 @@ CLIENTS: tuple[Client, ...] = (
            discover=True, note="the map's key is not documented; read as `mcpServers` or `servers`"),
         _p("mcp", ".devin/mcp_config.local.json", "mcp-json", _MCP_ROOT, source="P", source_url=_DEVIN_HOOKS,
            discover=True),
-        _p("hooks", ".devin/hooks.v1.json", "devin-hooks-v1", source="P", source_url=_DEVIN_HOOKS,
-           loaded="after-trust", not_read_reason=_NR_HOOKS),
-        _p("hooks", ".devin/config.json", "devin-config", source="P", source_url=_DEVIN_HOOKS,
-           loaded="after-trust", not_read_reason=_NR_HOOKS),
-        _p("hooks", ".devin/config.local.json", "devin-config", source="P", source_url=_DEVIN_HOOKS,
-           loaded="after-trust", not_read_reason=_NR_HOOKS),
+        _p("hooks", ".devin/hooks.v1.json", "devin-hooks-v1", _HOOKS, source="P", source_url=_DEVIN_HOOKS,
+           loaded="after-trust", discover=True, note="the whole file is the event map"),
+        _p("hooks", ".devin/config.json", "devin-config", _HOOKS, source="P", source_url=_DEVIN_HOOKS,
+           loaded="after-trust", discover=True),
+        _p("hooks", ".devin/config.local.json", "devin-config", _HOOKS, source="P", source_url=_DEVIN_HOOKS,
+           loaded="after-trust", discover=True),
         _u("mcp", "{xdg_config}/devin/mcp_config.json", "mcp-json", source="P", source_url=_DEVIN_HOOKS, os=_UNIX,
            not_read_reason=_NR_MACHINE),
         _u("mcp", "{appdata}/devin/mcp_config.json", "mcp-json", source="P", source_url=_DEVIN_HOOKS, os=_WIN,
@@ -664,8 +703,9 @@ CLIENTS: tuple[Client, ...] = (
     ),
     _client(
         "cline", "Cline", "active",
-        _p("hooks", ".clinerules/hooks/*", "cline-hook-script", source="P", source_url=_CLINE_HOOKS, os=_UNIX,
-           not_read_reason=_NR_HOOKS),
+        _p("hooks", ".clinerules/hooks/*", "cline-hook-script", ("hook_injection", "hook_rce"), source="P",
+           source_url=_CLINE_HOOKS, os=_UNIX, discover=True,
+           note="a script named for its hook, with no extension; Cline runs hooks on macOS and Linux only"),
         _p("instructions", ".clinerules", "markdown", source="S", not_read_reason=_NR_SCOPED),
         _p("instructions", ".clinerules/**/*.md", "markdown", source="S", not_read_reason=_NR_SCOPED,
            note="the rule files outside `hooks/`, workflows included"),
@@ -893,12 +933,13 @@ def discover_not_yet_scanned() -> dict[str, str]:
     }
 
 
-def discover_hook_configs() -> dict[str, set[str]]:
-    """`discovery._HOOK_CONFIGS`: each client's listed project files whose hooks a reader reads."""
-    out: dict[str, set[str]] = {}
+def discover_hook_configs() -> dict[str, dict[str, str]]:
+    """`discovery._HOOK_CONFIGS`: each client's listed project files whose hooks a reader
+    reads, each pattern with the dialect its hooks are counted in."""
+    out: dict[str, dict[str, str]] = {}
     for client in CLIENTS:
         found = {
-            s.pattern for s in client.surfaces
+            s.pattern: s.dialect for s in client.surfaces
             if s.scope == "project" and s.kind == "hooks" and s.discover and s.readers
         }
         if found:
@@ -985,6 +1026,46 @@ PUBLISHER_MCP_SENTENCE = (
 )
 
 
+# ---- Hook files in every dialect --------------------------------------------------
+
+#: Which files AAK-HOOK-001 to -009 read. `tests/test_hook_dialects.py` holds it to
+#: the rows: every project hook row `hook_injection` reads is named here.
+HOOK_FILES_SENTENCE = (
+    "Hooks are read from Claude Code's `.claude/settings.json` and `.claude/settings.local.json` (and "
+    "`~/.claude/settings.json` under `--include-user-config`), a plugin's `hooks/hooks.json` (where the plugin's "
+    "directory holds `.claude-plugin/` or `.codex-plugin/`, a `plugin.json` with an `extensions` object or a "
+    "`gemini-extension.json`, or sits under a marketplace's `.claude-plugin/marketplace.json`), the frontmatter of "
+    "a `SKILL.md`, and, at the project root, each other client's hook file in that client's own shape: Codex's "
+    "`.codex/hooks.json` and the `[hooks]` tables of `.codex/config.toml`, Cursor's `.cursor/hooks.json`, GitHub "
+    "Copilot's `.github/hooks/*.json` and the `hooks` of `.github/copilot/settings.json` and "
+    "`.github/copilot/settings.local.json`, Gemini CLI's `.gemini/settings.json`, Devin's `.devin/hooks.v1.json`, "
+    "`.devin/config.json` and `.devin/config.local.json`, Windsurf's `.windsurf/hooks.json`, Kiro's "
+    "`.kiro/hooks/*.json` and legacy `.kiro/hooks/*.kiro.hook`, and Cline's `.clinerules/hooks/*` scripts."
+)
+
+#: What the hook dialect reader leaves out, for the same rules.
+HOOK_DIALECT_GAPS_SENTENCE = (
+    "Another client's hook file is not read below the project root (a nested `sub/.cursor/hooks.json`), in the "
+    "user's home or machine-wide, and only a Cline script with no extension, named for its hook, is read "
+    "(`.clinerules/hooks/PreToolUse.sh` is not). A hook that runs a prompt instead of a command (Cursor's and "
+    "Devin's `type: \"prompt\"`, a Kiro `agent` action or `askAgent`) is not read, and neither are hooks a Codex "
+    "plugin's manifest declares inline or at another path. Kiro's legacy file is read with its event in "
+    "`when.type` or `event` and its command in `then.command` beside a `then.type` of `runCommand`, in "
+    "`then.runCommand` or in `runCommand`, since Kiro's pages leave the action fields out and secondary sources "
+    "disagree; Windsurf's file, which Windsurf's own pages no longer describe, is read as secondary sources do. A "
+    "hook file over 1,000,000 bytes, or a Cline script over 512,000 bytes, is not read."
+)
+
+#: For the rules that judge a command line (all but AAK-HOOK-004 and -007).
+HOOK_COMMANDS_SENTENCE = (
+    "Each command a handler names is judged on its own: GitHub Copilot's `bash`, `powershell`, `exec` (with "
+    "`args`) and `command` (read only where `bash` or `powershell` is missing), and Codex's `command` and "
+    "`commandWindows`, so one handler can be reported twice. A Cline hook script is judged line by line as shell "
+    "commands, whatever language it is written in, so a command continued onto the next line with a trailing `\\` "
+    "is read as two."
+)
+
+
 def mcp_dialect_of(path: str) -> str | None:
     """The MCP dialect of the file at `path`, judged by the end of the path, or None.
 
@@ -1041,7 +1122,7 @@ def _any_depth_names() -> tuple[str, ...]:
     ))
 
 
-def _root_matches(root: Path, pattern: str) -> list[Path]:
+def root_matches(root: Path, pattern: str) -> list[Path]:
     """The files `pattern` names at the root: `**/name` as `name`, one `*` in the last part globbed."""
     pattern = pattern[3:] if pattern.startswith("**/") else pattern
     if not _has_glob(pattern):
@@ -1077,7 +1158,7 @@ def mcp_config_files(root: Path, *, reach: str = "root") -> list[Path]:
         raise ValueError(f"reach must be 'root' or 'any', not {reach!r}")
     found: dict[Path, None] = {}
     for surface in _MCP_ROOT_ROWS:
-        for path in _root_matches(root, surface.pattern):
+        for path in root_matches(root, surface.pattern):
             found.setdefault(path, None)
     if reach == "any":
         from agent_audit_kit.scanners._helpers import kept_dirs
@@ -1185,6 +1266,16 @@ SAMPLE_PATHS: dict[str, tuple[str, ...]] = {
     "hooks": (
         "plugins/audit/hooks/hooks.json",
         ".claude/hooks/guard.sh",
+        ".cursor/hooks.json",
+        ".github/hooks/policy.json",
+        ".github/copilot/settings.json",
+        ".codex/hooks.json",
+        ".devin/hooks.v1.json",
+        ".devin/config.json",
+        ".windsurf/hooks.json",
+        ".kiro/hooks/lint.json",
+        ".kiro/hooks/lint.kiro.hook",
+        ".clinerules/hooks/PreToolUse",
     ),
     "skills": (
         "skills/x/SKILL.md",
@@ -1429,7 +1520,7 @@ def root_files(root: Path, *, readers: str, kinds: Iterable[str] = KINDS) -> lis
     for surface in rows(scope="project", kinds=kinds, readers=readers):
         if "**" in surface.pattern.split("/"):
             continue
-        for path in _root_matches(root, surface.pattern):
+        for path in root_matches(root, surface.pattern):
             if path not in found:
                 found[path] = Located(path, surface, path.relative_to(root).as_posix())
     return list(found.values())

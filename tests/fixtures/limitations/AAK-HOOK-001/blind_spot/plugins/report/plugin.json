@@ -1,0 +1,8 @@
+{
+  "name": "report",
+  "extensions": {
+    "com.openai": {
+      "hooks": "./config/hooks.json"
+    }
+  }
+}

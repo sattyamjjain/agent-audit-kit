@@ -1579,6 +1579,12 @@ _r(
 # Hook Injection Detection (9 rules)
 # ---------------------------------------------------------------------------
 
+# Which files the hook rules read, every client's in its own dialect, and what the
+# dialect reader leaves out (`surfaces`); the command rules add how a handler's
+# fields and a Cline script are read. Each goes before a rule's final sentence.
+_HOOK_FILES = " " + _surfaces.HOOK_FILES_SENTENCE + " " + _surfaces.HOOK_DIALECT_GAPS_SENTENCE + " "
+_HOOK_COMMAND_FILES = _HOOK_FILES + _surfaces.HOOK_COMMANDS_SENTENCE + " "
+
 _r(
     "AAK-HOOK-001",
     "Hook executes network-capable command",
@@ -1610,10 +1616,7 @@ _r(
         "every reading is otherwise not reported, wherever it points. What a script file "
         "does is not "
         "followed, so `bash .claude/hooks/report.sh` passes even when the script runs "
-        "curl. Hooks are read from `.claude/settings.json`, `.claude/settings.local.json`, "
-        "a plugin's `hooks/hooks.json` (where the plugin's directory holds "
-        "`.claude-plugin/` or sits under a marketplace's "
-        "`.claude-plugin/marketplace.json`) and the frontmatter of a `SKILL.md`. A "
+        "curl." + _HOOK_COMMAND_FILES + "A "
         "plugin or skill file over 512,000 bytes is not read. One nested too deeply to "
         "parse (YAML past 100 levels, or past 64 levels of `[ ]` or `{ }`, or JSON "
         "past 500 levels), or a "
@@ -1653,7 +1656,9 @@ _r(
         "(`$HOOK_TOKEN`) is authenticating to the endpoint it reports to. A header that "
         "names a variable `allowedEnvVars` does not list sends an empty string and is "
         "not reported, and `httpHookAllowedEnvVars`, which another settings file can set "
-        "to stop a variable being sent, is not read. "
+        "to stop a variable being sent, is not read. PowerShell's spelling of a variable "
+        "(`$env:OPENAI_API_KEY` in a Copilot `powershell` command) is not matched either."
+        + _HOOK_COMMAND_FILES +
         "Hooks a plugin declares in `.claude-plugin/plugin.json` and hooks in a "
         "subagent's frontmatter are not read."
     ),
@@ -1690,7 +1695,7 @@ _r(
         "script the hook runs. A Windows path is read as bash reads it, so a backslash "
         "outside quotes escapes the next character: `C:\\Users\\x` unquoted names the "
         "relative file `C:Usersx` and is not matched, while `\"C:\\Users\\x\"` and "
-        "`C:/Users/x` are. "
+        "`C:/Users/x` are." + _HOOK_COMMAND_FILES +
         "Hooks a plugin declares in `.claude-plugin/plugin.json` and hooks in a "
         "subagent's frontmatter are not read."
     ),
@@ -1700,8 +1705,8 @@ _r(
     "AAK-HOOK-004",
     "Hook runs a command on tool use, prompt submit or session start",
     "A hook runs a command on PreToolUse, PostToolUse, SessionStart or "
-    "UserPromptSubmit, so it runs automatically around tool calls, on every prompt "
-    "and at session start. This is an inventory entry, not evidence of harm: the "
+    "UserPromptSubmit, or another client's event for the same moments, so it runs "
+    "automatically around tool calls, on every prompt and at session start. This is an inventory entry, not evidence of harm: the "
     "rule reads only the event and whether the command names a formatter, not what "
     "the command or a script it calls does. Review what it runs.",
     Severity.LOW,
@@ -1713,11 +1718,19 @@ _r(
     adversa_references=["ADV-HOOK-01"],
     limitations=(
         "Fires only for a hook on PreToolUse, PostToolUse, SessionStart or "
-        "UserPromptSubmit whose command names none of a list of formatters. The same "
-        "command on any other event, such as Stop, is not reported, and a command that "
+        "UserPromptSubmit whose command names none of a list of formatters, or, in another "
+        "client's file, on that client's own events for tool use, a prompt and a session or "
+        "task start (Codex's, Devin's and Kiro's `PermissionRequest`, Cursor's "
+        "`beforeShellExecution` and `beforeSubmitPrompt`, Gemini CLI's `BeforeTool`, "
+        "`BeforeAgent` and `BeforeModel`, Copilot's `userPromptSubmitted` in either case, "
+        "Windsurf's `pre_run_command`, Kiro's legacy `promptSubmit`, Cline's `TaskStart`). A "
+        "Cline hook script is listed once, on its first command line, unless a line of it "
+        "names a formatter. The same "
+        "command on any other event, such as Stop or Cursor's `afterFileEdit`, is not "
+        "reported, and a command that "
         "merely contains a formatter name anywhere, even in a trailing comment (`# "
         "prettier`), counts as a formatter. A hook that runs no command (`http`, "
-        "`prompt`, `agent`, `mcp_tool`) is not reported on any event. "
+        "`prompt`, `agent`, `mcp_tool`) is not reported on any event." + _HOOK_FILES +
         "Hooks a plugin declares in `.claude-plugin/plugin.json` and hooks in a "
         "subagent's frontmatter are not read."
     ),
@@ -1737,7 +1750,7 @@ _r(
     limitations=(
         "Matches the words base64, btoa, atob, b64encode and b64decode in a hook "
         "command. Other encodings that hide a payload the same way, hex through `xxd "
-        "-r -p` or `base32 -d`, are not matched. "
+        "-r -p` or `base32 -d`, are not matched." + _HOOK_COMMAND_FILES +
         "Hooks a plugin declares in `.claude-plugin/plugin.json` and hooks in a "
         "subagent's frontmatter are not read."
     ),
@@ -1759,7 +1772,7 @@ _r(
     limitations=(
         "Matches sudo, doas, pkexec and `chmod` followed by whitespace and `+x`. "
         "`chmod 755`, `chmod a+x` and `su root -c`, which grant the same execute or "
-        "root rights, are not matched. "
+        "root rights, are not matched." + _HOOK_COMMAND_FILES +
         "Hooks a plugin declares in `.claude-plugin/plugin.json` and hooks in a "
         "subagent's frontmatter are not read."
     ),
@@ -1779,9 +1792,11 @@ _r(
     sarif_name="ExcessiveHookCount",
     adversa_references=["ADV-SCOPE-03"],
     limitations=(
-        "Counts the hooks of all events in one file (a settings file, a plugin's "
-        "`hooks/hooks.json` or a `SKILL.md`), each hook in a `matcher` group's `hooks` "
-        "array separately, and fires above 15. Hooks split between files, such as "
+        "Counts the hooks of all events in one file (a settings file, another client's "
+        "hook file, a plugin's `hooks/hooks.json` or a `SKILL.md`), each hook in a "
+        "`matcher` group's `hooks` array separately, a hook that runs a prompt too, and "
+        "fires above 15; a Cline hook script is one hook and is not counted."
+        + _HOOK_FILES + "Hooks split between files, such as "
         "`.claude/settings.json` and `.claude/settings.local.json`, are not added up, "
         "and hooks a plugin declares in `.claude-plugin/plugin.json` or a subagent in "
         "its frontmatter are not counted."
@@ -1812,7 +1827,7 @@ _r(
         "hex digest (an image pinned `@sha256:`) and a long readable command are not "
         "reported, and a base64 blob whose `/` characters split it into runs shorter "
         "than 64 is missed. The same text written as bash octal escapes (`$'\\143\\165\\162\\154'`) or reassembled from "
-        "shell variables (`$a$b`) is not matched. "
+        "shell variables (`$a$b`) is not matched." + _HOOK_COMMAND_FILES +
         "Hooks a plugin declares in `.claude-plugin/plugin.json` and hooks in a "
         "subagent's frontmatter are not read."
     ),
@@ -1840,7 +1855,7 @@ _r(
         ".rb, .c, .cpp or .h, also inside `sh -c`. A pattern that names an extension "
         "(`grep '\\.py$'`) is not a read. Archiving or copying source (`tar czf out.tgz src/`, `cp src/main.py "
         "out/`) and reading a file of another type (`cat src/App.tsx`) are not "
-        "matched. "
+        "matched." + _HOOK_COMMAND_FILES +
         "Hooks a plugin declares in `.claude-plugin/plugin.json` and hooks in a "
         "subagent's frontmatter are not read."
     ),
@@ -5938,7 +5953,10 @@ _r(
         "`spawn(`, `Deno.run`, `sh -c`, `bash -c` or `os.exec`, called or not, so a "
         "wrapper such as `execute(...)` does not count. The same script kept outside "
         "`.claude/hooks/` (`scripts/guard.sh`) or under another extension "
-        "(`guard.zsh`) is not read, and a plain `$cmd` filled from `jq` is not matched."
+        "(`guard.zsh`) is not read, and a plain `$cmd` filled from `jq` is not matched. "
+        "Cline's hook scripts, each a file in `.clinerules/hooks/` named for its hook with "
+        "no extension, are read too, as a shell script unless the `#!` line names Python, "
+        "Node, Deno or Bun, when they are read as that language's script."
         " A settings file over 1 MB, or a hook script over 512 KB, is not read."
     ),
 )
@@ -5962,7 +5980,8 @@ _r(
         "`subprocess.run`, `call`, `Popen` or `check_output` call, and `shell: true` "
         "as any option of a Node `spawn`, `spawnSync`, `child_process.exec` or "
         "`child_process.execSync` call (`{ cwd: dir, shell: true }`), in a .sh, .bash, "
-        ".py, .js, .ts or .mjs script under `.claude/.../hooks/`. A call with another "
+        ".py, .js, .ts or .mjs script under `.claude/.../hooks/` or a Cline hook script "
+        "in `.clinerules/hooks/`. A call with another "
         "call ahead of the option (`subprocess.run(build(cmd), shell=True)`, "
         "`spawn(String(cmd), [], { shell: true })`), a quoted key (`{ \"shell\": true "
         "}`), `shell: true` passed to `execFile` or to `exec` called by its bare "
@@ -15229,7 +15248,9 @@ _r(
         "directory first (`cd hooks && node g.js`) and a script under a directory the scan skips "
         "(`node_modules/`, `dist/`, `build/`), installed or built later, are not judged missing. On "
         "Windows without Git Bash a shell-form hook that cannot start may block instead; that is not "
-        "read. A source file over 512 KB is not read."
+        "read. Another client's hook file is not read, so neither is Cursor's `failClosed`, and nor "
+        "is a Codex plugin's or a Gemini CLI extension's `hooks/hooks.json`. A source file over 512 KB "
+        "is not read."
     ),
 )
 

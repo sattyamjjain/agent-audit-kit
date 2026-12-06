@@ -4,7 +4,7 @@
 
 Every file an agent client loads that AAK knows of: where each client keeps it, in a project, in your home directory or machine-wide, and whether a scanner reads it. A row no scanner reads says why. `aak discover --list-surfaces` prints the same table for your operating system, and `--list-surfaces --all-os --format json` all of it.
 
-The table holds 237 places across 27 clients and the file formats several clients share. AAK reads 93 of them and does not read 144 yet.
+The table holds 241 places across 27 clients and the file formats several clients share. AAK reads 109 of them and does not read 132 yet.
 
 - **Scope**: `project` paths are below the project root (`**/` is any depth); `user` and `system` paths start with an anchor, such as `~` (your home), `{appdata}` (`%APPDATA%`), `{xdg_config}` (`$XDG_CONFIG_HOME`, else `~/.config`), `{codex_home}` (`$CODEX_HOME`, else `~/.codex`). AAK reads a `user` file only under `aak scan --include-user-config`.
 - **Loaded**: whether the client loads the file from that scope: `yes`, `after-trust` (once the folder is trusted), `after-approval`, `legacy` (older client versions), `no`, or `unknown`.
@@ -67,7 +67,7 @@ The table holds 237 places across 27 clients and the file formats several client
 | settings | project | `.cursor/environment.json` | all | `agent_trust_surface` | unknown | R |
 | settings | project | `.cursor/permissions.json` | all | not read yet: the permission-dialect readers will read it (a secondary source says the project file is ignored) | unknown | P: `https://docs.grok.com/build/agents-window/hooks` |
 | settings | project | `.cursor/cli.json` | all | not read yet: the permission-dialect readers will read it | unknown | S |
-| hooks | project | `.cursor/hooks.json` | all | not read yet: the hook-dialect readers will take it through the AAK-HOOK rules | yes | P: `https://docs.grok.com/build/agents-window/hooks` |
+| hooks | project | `.cursor/hooks.json` | all | `hook_injection` (Cursor's page says project hooks need a trusted workspace, and also that they run without a separate trust step) | after-trust | P: `https://docs.grok.com/build/agents-window/hooks` |
 | instructions | project | `.cursor/rules/**/*.mdc` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
 | instructions | project | `.cursor/rules/**/*.md` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
 | commands | project | `.cursor/commands/*.md` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
@@ -98,7 +98,9 @@ The table holds 237 places across 27 clients and the file formats several client
 | settings | project | `*.code-workspace` | all | not read yet: the settings-helper and auto-approve readers will read it | unknown | P: `https://code.visualstudio.com/docs/configure/settings` |
 | settings | project | `.github/copilot/settings.json` | all | not read yet: the settings-helper and auto-approve readers will read it | after-trust | P: `https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference` |
 | settings | project | `.github/copilot/settings.local.json` | all | not read yet: the settings-helper and auto-approve readers will read it | after-trust | P: `https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference` |
-| hooks | project | `.github/hooks/*.json` | all | not read yet: the hook-dialect readers will take it through the AAK-HOOK rules | after-trust | P: `https://docs.github.com/en/copilot/reference/hooks-configuration` |
+| hooks | project | `.github/hooks/*.json` | all | `hook_injection` | after-trust | P: `https://docs.github.com/en/copilot/reference/hooks-configuration` |
+| hooks | project | `.github/copilot/settings.json` | all | `hook_injection` (its top-level `hooks`) | after-trust | P: `https://docs.github.com/en/copilot/reference/hooks-configuration` |
+| hooks | project | `.github/copilot/settings.local.json` | all | `hook_injection` (its top-level `hooks`) | after-trust | P: `https://docs.github.com/en/copilot/reference/hooks-configuration` |
 | instructions | project | `.github/instructions/**/*.instructions.md` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
 | commands | project | `.github/prompts/*.prompt.md` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
 | subagents | project | `.github/agents/*.agent.md` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
@@ -122,7 +124,7 @@ The table holds 237 places across 27 clients and the file formats several client
 |---|---|---|---|---|---|---|
 | mcp | project | `.windsurf/mcp.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain`, `mcp_audit_config` (Windsurf never documented this path (the retired AAK-WINDSURF-001 text)) | no | R, unverified |
 | instructions | project | `.windsurfrules` | all | `agent_config` | legacy | R, legacy |
-| hooks | project | `.windsurf/hooks.json` | all | not read yet: the hook-dialect readers will take it through the AAK-HOOK rules | legacy | S |
+| hooks | project | `.windsurf/hooks.json` | all | `hook_injection` (Windsurf's hooks page now redirects to Devin's; the shape is from secondary sources) | legacy | S, legacy |
 | instructions | project | `.windsurf/rules/*.md` | all | not read yet: scoped instruction files are read once their precision is measured | legacy | S |
 | commands | project | `.windsurf/workflows/*.md` | all | not read yet: scoped instruction files are read once their precision is measured | legacy | S |
 | mcp | user | `~/.codeium/windsurf/mcp_config.json` | all | not read yet: machine-wide discovery will read it | legacy | R |
@@ -143,11 +145,12 @@ The table holds 237 places across 27 clients and the file formats several client
 |---|---|---|---|---|---|---|
 | mcp | project | `.gemini/settings.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain`, `mcp_audit_config` (Gemini CLI ignores the whole file in an untrusted folder) | after-trust | P: `https://geminicli.com/docs/reference/configuration/` |
 | settings | project | `.gemini/settings.json` | all | `agent_trust_surface` | after-trust | P: `https://geminicli.com/docs/reference/configuration/` |
-| hooks | project | `.gemini/settings.json` | all | not read yet: the hook-dialect readers will take it through the AAK-HOOK rules | after-trust | P: `https://geminicli.com/docs/hooks/` |
+| hooks | project | `.gemini/settings.json` | all | `hook_injection` | after-trust | P: `https://geminicli.com/docs/hooks/` |
 | instructions | project | `GEMINI.md` | all | `agent_trust_surface` (AAK-AGENT-TRUST-004 only; AAK-AGENT-001 to -006 do not read it yet) | yes | P: `https://geminicli.com/docs/reference/configuration/` |
 | instructions | project | `.gemini/**/*.md` | all | `agent_trust_surface` | yes | R |
 | commands | project | `.gemini/commands/**/*.toml` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
 | plugins | project | `**/gemini-extension.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `mcp_audit_config` (its `mcpServers`; `trust` is not honoured in an extension) | yes | P: `https://geminicli.com/docs/extensions/reference` |
+| hooks | project | `**/hooks/hooks.json` | all | `hook_injection` (at an extension's root, beside its `gemini-extension.json`) | yes | P: `https://geminicli.com/docs/extensions/reference` |
 | mcp | user | `~/.gemini/settings.json` | all | not read yet: machine-wide discovery will read it | yes | P: `https://geminicli.com/docs/reference/configuration/` |
 | plugins | user | `~/.gemini/extensions/*/gemini-extension.json` | all | not read yet: machine-wide discovery will read it | yes | P: `https://geminicli.com/docs/extensions/reference` |
 | settings | system | `/etc/gemini-cli/settings.json` | Linux | not read yet: machine-wide discovery will read it | yes | P: `https://geminicli.com/docs/reference/configuration/` |
@@ -196,8 +199,8 @@ The table holds 237 places across 27 clients and the file formats several client
 | instructions | project | `.kiro/steering` | all | not read yet: a directory of Kiro steering files, which no reader walks | yes | P: `https://kiro.dev/docs/steering` |
 | mcp | project | `.kiro/mcp.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `mcp_audit_config` (no Kiro document names it; read as any `*mcp*.json` below the root) | no | R, unverified |
 | instructions | project | `.kiro/rules` | all | `agent_config` (no Kiro document names it) | no | R, unverified |
-| hooks | project | `.kiro/hooks/*.json` | all | not read yet: the hook-dialect readers will take it through the AAK-HOOK rules | yes | P: `https://kiro.dev/docs/hooks/` |
-| hooks | project | `.kiro/hooks/*.kiro.hook` | all | not read yet: the hook-dialect readers will take it through the AAK-HOOK rules | yes | P: `https://kiro.dev/docs/hooks/` |
+| hooks | project | `.kiro/hooks/*.json` | all | `hook_injection` | yes | P: `https://kiro.dev/docs/hooks/` |
+| hooks | project | `.kiro/hooks/*.kiro.hook` | all | `hook_injection` (Kiro's pages name the format and its trigger names but not its action fields; secondary sources disagree on them) | legacy | P: `https://kiro.dev/docs/ide/whats-new-v1/hooks/`, legacy |
 | instructions | project | `.kiro/prompts/*.md` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
 | mcp | user | `~/.kiro/settings/mcp.json` | all | not read yet: machine-wide discovery will read it | yes | P: `https://kiro.dev/docs/mcp/configuration` |
 | hooks | user | `~/.kiro/hooks/*.json` | all | not read yet: machine-wide discovery will read it | yes | P: `https://kiro.dev/docs/hooks/` |
@@ -215,10 +218,11 @@ The table holds 237 places across 27 clients and the file formats several client
 |---|---|---|---|---|---|---|
 | settings | project | `.codex/config.toml` | all | `agent_trust_surface`, `trust_boundary`, `codex_config` (Codex ignores `profile`, `profiles`, `model_provider`, `model_providers`, `openai_base_url` and `notify` in a project's file) | after-trust | P: `https://learn.chatgpt.com/docs/config-file/config-reference` |
 | mcp | project | `.codex/config.toml` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain`, `mcp_audit_config` (`[mcp_servers.<id>]` tables) | after-trust | P: `https://learn.chatgpt.com/docs/config-file/config-reference` |
-| hooks | project | `.codex/config.toml` | all | not read yet: the hook-dialect readers will take it through the AAK-HOOK rules | after-trust | P: `https://learn.chatgpt.com/docs/hooks` |
-| hooks | project | `.codex/hooks.json` | all | not read yet: the hook-dialect readers will take it through the AAK-HOOK rules | after-trust | P: `https://learn.chatgpt.com/docs/hooks` |
+| hooks | project | `.codex/config.toml` | all | `hook_injection` (`[hooks]` tables) | after-trust | P: `https://learn.chatgpt.com/docs/hooks` |
+| hooks | project | `.codex/hooks.json` | all | `hook_injection` | after-trust | P: `https://learn.chatgpt.com/docs/hooks` |
 | subagents | project | `.codex/agents/*.toml` | all | not read yet: scoped instruction files are read once their precision is measured (its `sandbox_mode`, `approval_policy`, `model_provider` and `mcp_servers` do not override the parent session's, so no rule reads them there) | after-trust | P: `https://learn.chatgpt.com/docs/agent-configuration/subagents` |
-| plugins | project | `.codex-plugin/plugin.json` | all | not read yet: non-Claude plugin manifests have no reader | yes | P: `https://developers.openai.com/codex/plugins/build` |
+| plugins | project | `.codex-plugin/plugin.json` | all | not read yet: the manifest's own fields have no reader; its presence marks a plugin root | yes | P: `https://developers.openai.com/codex/plugins/build` |
+| hooks | project | `**/hooks/hooks.json` | all | `hook_injection` (at a Codex plugin's root: a `.codex-plugin/` beside it, or a root `plugin.json` with an `extensions` object) | yes | P: `https://developers.openai.com/codex/plugins/build` |
 | plugins | project | `.agents/plugins/marketplace.json` | all | `marketplace_manifest` (read as a Claude Code marketplace manifest) | yes | P: `https://developers.openai.com/codex/plugins/build` |
 | settings | user | `{codex_home}/config.toml` | all | `trust_boundary`, `codex_config` (read under `--include-user-config`) | yes | P: `https://learn.chatgpt.com/docs/config-file/config-reference` |
 | settings | user | `{codex_home}/*.config.toml` | all | `codex_config` (a profile file `--profile` selects; read under `--include-user-config`) | yes | P: `https://learn.chatgpt.com/docs/config-file/config-reference` |
@@ -237,9 +241,9 @@ The table holds 237 places across 27 clients and the file formats several client
 |---|---|---|---|---|---|---|
 | mcp | project | `.devin/mcp_config.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain`, `mcp_audit_config` (the map's key is not documented; read as `mcpServers` or `servers`) | yes | P: `https://docs.devin.ai/cli/extensibility/hooks/overview.md` |
 | mcp | project | `.devin/mcp_config.local.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain`, `mcp_audit_config` | yes | P: `https://docs.devin.ai/cli/extensibility/hooks/overview.md` |
-| hooks | project | `.devin/hooks.v1.json` | all | not read yet: the hook-dialect readers will take it through the AAK-HOOK rules | after-trust | P: `https://docs.devin.ai/cli/extensibility/hooks/overview.md` |
-| hooks | project | `.devin/config.json` | all | not read yet: the hook-dialect readers will take it through the AAK-HOOK rules | after-trust | P: `https://docs.devin.ai/cli/extensibility/hooks/overview.md` |
-| hooks | project | `.devin/config.local.json` | all | not read yet: the hook-dialect readers will take it through the AAK-HOOK rules | after-trust | P: `https://docs.devin.ai/cli/extensibility/hooks/overview.md` |
+| hooks | project | `.devin/hooks.v1.json` | all | `hook_injection` (the whole file is the event map) | after-trust | P: `https://docs.devin.ai/cli/extensibility/hooks/overview.md` |
+| hooks | project | `.devin/config.json` | all | `hook_injection` | after-trust | P: `https://docs.devin.ai/cli/extensibility/hooks/overview.md` |
+| hooks | project | `.devin/config.local.json` | all | `hook_injection` | after-trust | P: `https://docs.devin.ai/cli/extensibility/hooks/overview.md` |
 | mcp | user | `{xdg_config}/devin/mcp_config.json` | macOS, Linux | not read yet: machine-wide discovery will read it | yes | P: `https://docs.devin.ai/cli/extensibility/hooks/overview.md` |
 | mcp | user | `{appdata}/devin/mcp_config.json` | Windows | not read yet: machine-wide discovery will read it | yes | P: `https://docs.devin.ai/cli/extensibility/hooks/overview.md` |
 | hooks | user | `{xdg_config}/devin/config.json` | macOS, Linux | not read yet: machine-wide discovery will read it | yes | P: `https://docs.devin.ai/cli/extensibility/hooks/overview.md` |
@@ -249,7 +253,7 @@ The table holds 237 places across 27 clients and the file formats several client
 
 | Kind | Scope | Path | OS | Read by | Loaded | Source |
 |---|---|---|---|---|---|---|
-| hooks | project | `.clinerules/hooks/*` | macOS, Linux | not read yet: the hook-dialect readers will take it through the AAK-HOOK rules | yes | P: `https://cline.bot/blog/cline-v3-36-hooks` |
+| hooks | project | `.clinerules/hooks/*` | macOS, Linux | `hook_injection`, `hook_rce` (a script named for its hook, with no extension; Cline runs hooks on macOS and Linux only) | yes | P: `https://cline.bot/blog/cline-v3-36-hooks` |
 | instructions | project | `.clinerules` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
 | instructions | project | `.clinerules/**/*.md` | all | not read yet: scoped instruction files are read once their precision is measured (the rule files outside `hooks/`, workflows included) | yes | S |
 | memory | project | `memory-bank/**/*.md` | all | `agent_config` (a prompt convention: `.clinerules/memory-bank.md` tells Cline to read every file here at the start of each task) | yes | P: `https://docs.cline.bot/best-practices/memory-bank` |
