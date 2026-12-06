@@ -235,6 +235,12 @@ agent-audit-kit score .
 
 Generate an SVG badge for your README: `agent-audit-kit score . --badge`
 
+`agent-audit-kit score . --badge-json -o .aak/badge.json` writes a shields.io
+endpoint badge instead, and `.aak/badge-provenance.json` beside it with the
+release, the SHA-256 of its rule bundle, the commit, the date and the counts.
+[Secure your MCP server](guides/secure-your-mcp-server.md) shows how to publish
+and attest it in CI and how a reader verifies it.
+
 ---
 ## SARIF Integration
 
@@ -554,6 +560,7 @@ Score a project (legacy AAK letter grade) OR annotate a SARIF file with AIVSS v0
 | Option | Value | Default | What it does |
 |---|---|---|---|
 | `--badge` | flag | off | Generate SVG badge (project-score mode only). |
+| `--badge-json` | flag | off | Write a shields.io endpoint badge to the -o file and NAME-provenance.json beside it (release, rule-bundle SHA-256, commit, date, counts; project-score mode only). |
 | `--aivss` | flag | off | Annotate a SARIF file with AIVSS v0.8 scores. |
 | `--output`, `-o` | path |  |  |
 

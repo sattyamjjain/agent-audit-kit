@@ -46,6 +46,7 @@ SLOTS = [
     "write-sarif",            # 15
     "baseline",               # 16
     "sarif-suppressed",       # 17
+    "badge-json",             # 18
 ]
 
 
@@ -107,19 +108,27 @@ _POINTER = "::notice title=AgentAuditKit SARIF::"
 
 
 def _run(
-    tmp_path: Path, exit_code: int = 0, slots: int = len(SLOTS), **inputs: str
+    tmp_path: Path, exit_code: int = 0, slots: int = len(SLOTS), score_exit: int = 0, **inputs: str
 ) -> tuple[subprocess.CompletedProcess[str], dict[str, str], Path]:
     """Run entrypoint.sh as the Action would, with ``inputs`` (underscores for
     hyphens) over action.yml's defaults, passing the first ``slots`` arguments.
     Returns the process, the step outputs and the workspace, which is also the
-    working directory, as in a Docker action."""
+    working directory, as in a Docker action. The stand-in CLI logs every call
+    to ``calls.txt``; its `score` writes ``{}`` to its ``-o`` file and exits
+    ``score_exit``, writing nothing when that is not 0."""
     workspace, bin_dir = tmp_path / "ws", tmp_path / "bin"
-    workspace.mkdir()
+    workspace.mkdir(exist_ok=True)
     bin_dir.mkdir()
     fake = bin_dir / "agent-audit-kit"
     fake.write_text(
         "#!/usr/bin/env bash\n"
+        f"printf '%s\\n' \"$*\" >> '{tmp_path / 'calls.txt'}'\n"
         f"if [ \"$1\" = scan ]; then printf '%s\\n' \"$@\" > '{tmp_path / 'args.txt'}'; fi\n"
+        'if [ "$1" = score ]; then\n'
+        '  out=""; while [ $# -gt 0 ]; do if [ "$1" = "-o" ]; then out="$2"; fi; shift; done\n'
+        f'  if [ {score_exit} -eq 0 ]; then mkdir -p "$(dirname "$out")"; printf "{{}}" > "$out"; fi\n'
+        f"  exit {score_exit}\n"
+        "fi\n"
         "out=''\n"
         'while [ $# -gt 0 ]; do if [ "$1" = "-o" ]; then out="$2"; fi; shift; done\n'
         f"printf '%s' '{json.dumps(_SARIF)}' > \"$out\"\n"
@@ -243,3 +252,54 @@ def test_the_baseline_and_sarif_suppressed_inputs_reach_the_scan(tmp_path: Path)
     args = _scan_args(tmp_path)
     assert args[args.index("--baseline") + 1] == ".aak-baseline.json"
     assert args[args.index("--sarif-suppressed") + 1] == "include"
+
+
+# ---------------------------------------------------------------------------
+# badge-json (slot 18): `score --badge-json` after the scan, never by default.
+# ---------------------------------------------------------------------------
+
+_BADGE_WARNING = "::warning title=AgentAuditKit badge::"
+
+
+def _calls(tmp_path: Path) -> list[str]:
+    return (tmp_path / "calls.txt").read_text(encoding="utf-8").splitlines()
+
+
+def test_badge_json_defaults_to_empty() -> None:
+    assert _action()["inputs"]["badge-json"]["default"] == ""
+
+
+@needs_bash
+def test_no_badge_is_written_by_default(tmp_path: Path) -> None:
+    proc, _, _ = _run(tmp_path)
+    assert proc.returncode == 0, proc.stderr
+    assert [call.split()[0] for call in _calls(tmp_path)] == ["scan"]
+
+
+@needs_bash
+def test_badge_json_scores_the_scanned_path_after_the_scan(tmp_path: Path) -> None:
+    proc, _, workspace = _run(tmp_path, exit_code=1, path="server", badge_json=".aak/badge.json")
+
+    assert proc.returncode == 1   # the scan's exit code, not the score's
+    calls = _calls(tmp_path)
+    assert calls[0].startswith("scan server ")
+    assert calls[1:] == ["score server --badge-json -o .aak/badge.json"]
+    assert (workspace / ".aak" / "badge.json").read_text(encoding="utf-8") == "{}"
+    assert _BADGE_WARNING not in proc.stdout
+
+
+@needs_bash
+def test_a_failed_badge_warns_keeps_the_scan_exit_and_leaves_no_old_badge(tmp_path: Path) -> None:
+    """A score that did not finish writes nothing, and the badge an earlier run
+    left at the path is gone, so an attest step reading it fails instead of
+    signing an old grade."""
+    old = tmp_path / "ws" / ".aak" / "badge.json"
+    old.parent.mkdir(parents=True)
+    old.write_text('{"message": "A"}', encoding="utf-8")
+
+    proc, _, _ = _run(tmp_path, score_exit=1, badge_json=".aak/badge.json")
+
+    assert proc.returncode == 0, proc.stderr
+    assert not old.exists()
+    warnings = [line for line in proc.stdout.splitlines() if line.startswith(_BADGE_WARNING)]
+    assert len(warnings) == 1 and "exited 1" in warnings[0]
