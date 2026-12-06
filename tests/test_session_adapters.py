@@ -270,14 +270,16 @@ def test_cli_sessions_flag_surfaces_the_splice(tmp_path: Path) -> None:
     }
 
 
-def test_cli_without_sessions_flag_finds_nothing_in_an_empty_project(tmp_path: Path) -> None:
-    """No --sessions means no session findings — the flag is what enables ingest."""
-    from click.testing import CliRunner
+def test_cli_without_sessions_flag_finds_nothing_in_an_empty_project(tmp_path: Path, split_runner) -> None:
+    """No --sessions means no session findings — the flag is what enables ingest.
 
+    The empty project's run prints the no-agent-surface NOTICE on stderr, so the
+    report is read from stdout alone.
+    """
     from agent_audit_kit.cli import cli
 
-    result = CliRunner().invoke(cli, ["scan", str(tmp_path), "--format", "json"])
-    payload = json.loads(result.output)
+    result = split_runner.invoke(cli, ["scan", str(tmp_path), "--format", "json"])
+    payload = json.loads(result.stdout)
     assert [f for f in payload["findings"] if f["ruleId"] == RULE] == []
 
 

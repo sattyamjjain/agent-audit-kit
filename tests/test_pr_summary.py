@@ -28,7 +28,9 @@ def _finding(rule_id: str, severity: Severity, line: int | None = None) -> Findi
 
 
 def test_no_findings_emits_clean_body() -> None:
-    r = ScanResult(rules_evaluated=138, files_scanned=42, scan_duration_ms=37.4)
+    # One of the 42 files is an agent surface; with none the body is the
+    # no-agent-surface notice instead (tests/test_no_agent_surface_notice.py).
+    r = ScanResult(rules_evaluated=138, files_scanned=42, scan_duration_ms=37.4, agent_surface_files=1)
     body = render_markdown(r)
     assert PR_COMMENT_MARKER in body
     assert "no security findings" in body

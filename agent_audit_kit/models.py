@@ -152,6 +152,12 @@ class ScanResult:
     # large feed was cut, "ageDays", "stale"}, ...}; `ageDays` is "6.1" or "unknown" and
     # `stale` "true" or "false" (`malicious_feed.feed_staleness`).
     data_feeds: dict[str, dict[str, str]] = field(default_factory=dict)
+    # How many of the files the scanners read are agent surfaces (an MCP client
+    # config, hook settings, a skill or plugin manifest, an instruction file, an
+    # A2A card, an IDE task file: `surfaces.is_agent_surface`), outside
+    # `ignore_paths`. 0 with nothing reported means the scan judged no agent
+    # configuration, which `output.notices` says instead of an all-clear.
+    agent_surface_files: int = 0
 
     @property
     def critical_count(self) -> int:

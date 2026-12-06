@@ -8,6 +8,7 @@ from typing import Any, Callable
 
 from agent_audit_kit.models import Category, Finding, ScanResult, Severity, SCANNER_FAIL_RULE_ID
 from agent_audit_kit.rules.builtin import all_rule_ids, get_rule
+from agent_audit_kit.surfaces import count_agent_surfaces
 
 
 ScanFn = Callable[..., tuple[list[Finding], set[str]]]
@@ -372,6 +373,11 @@ def run_scan(
     )
 
     result.files_scanned = len(all_scanned_files)
+    # Counted from the files a scanner read, not from a walk of the tree, so the
+    # no-agent-surface notice states what this scan read and costs nothing extra.
+    result.agent_surface_files = count_agent_surfaces(
+        p for p in all_scanned_files if not _is_ignored(p)
+    )
     result.data_feeds = _data_feeds(max_feed_age_days)
     result.scan_duration_ms = (time.monotonic() - start) * 1000
     _log(f"Scan complete: {result.files_scanned} files, {len(result.findings)} findings in {result.scan_duration_ms:.0f}ms")

@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from click.testing import CliRunner
 
 FIXTURES_DIR = Path(__file__).parent / "fixtures"
 
@@ -130,6 +131,21 @@ def full_disk(monkeypatch: pytest.MonkeyPatch) -> None:
         raise OSError(errno.ENOSPC, os.strerror(errno.ENOSPC))
 
     monkeypatch.setattr(os, "write", write)
+
+
+@pytest.fixture
+def split_runner() -> CliRunner:
+    """A CliRunner whose `stdout` holds stdout alone, on Click 8.1 (the Python 3.9
+    leg) as on 8.2, which always keeps stderr apart and dropped the argument.
+
+    For a test that parses `aak scan --format json` or `sarif` from stdout: a scan
+    of a project with no agent surface prints its NOTICE on stderr, which
+    `result.output` interleaves with the report.
+    """
+    try:
+        return CliRunner(mix_stderr=False)  # type: ignore[call-arg]
+    except TypeError:
+        return CliRunner()
 
 
 @pytest.fixture

@@ -31,6 +31,7 @@ from agent_audit_kit.commands._common import EXIT_ERROR
 from agent_audit_kit.engine import run_scan
 from agent_audit_kit.output.console import format_results as console_results
 from agent_audit_kit.output.json_report import format_results as json_results
+from agent_audit_kit.output.notices import NO_AGENT_SURFACE_NOTICE_ID
 from agent_audit_kit.output.sarif import format_results as sarif_results
 
 REPO = Path(__file__).resolve().parent.parent
@@ -92,7 +93,11 @@ def _split_runner() -> CliRunner:
 
 
 def _notifications(sarif: dict) -> list[dict]:
-    return sarif["runs"][0]["invocations"][0]["toolExecutionNotifications"]
+    """The run's stale-feed notifications. The fixture holds no agent surface, so its
+    run also carries the no-agent-surface notice (tests/test_no_agent_surface_notice.py),
+    which is not about the feeds."""
+    return [n for n in sarif["runs"][0]["invocations"][0]["toolExecutionNotifications"]
+            if n.get("descriptor", {}).get("id") != NO_AGENT_SURFACE_NOTICE_ID]
 
 
 # ---- feed_staleness -----------------------------------------------------------------------------
