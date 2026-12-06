@@ -15,7 +15,16 @@ PagerDuty Events API v2 + Linear GraphQL each pull in non-trivial state
 (routing keys, dedup keys, GraphQL client) that is not Sunday-cadence
 work.
 
-Config schema (.aak-notify.yaml at project root):
+Where the config comes from. A sink entry names the environment variables its
+credentials are read from, and the Slack one names the variable that holds the
+URL findings are posted to. So the file is the operator's, and only the
+operator's: `aak notify` reads the file `--config` names, else
+`~/.agent-audit-kit/notify.yaml`, and never a `.aak-notify.yaml` in the
+directory it scans (`resolve_notify_config`). It used to read that file by
+default, which let a scanned repository name, say, `GITHUB_TOKEN` as its
+`routing_key_env` and have the operator's token sent to PagerDuty.
+
+Config schema (the operator's notify config):
 
     sinks:
       - kind: slack
@@ -35,8 +44,10 @@ Programmatic use:
     from agent_audit_kit.integrations import load_notify_config, run_notify
 
     result = run_scan(project_root=Path("."))
-    config = load_notify_config(Path(".aak-notify.yaml"))
+    config = load_notify_config(Path.home() / ".agent-audit-kit" / "notify.yaml")
     run_notify(result, config)
+
+Pass `load_notify_config` a file you wrote, never one from a directory you scan.
 """
 
 from __future__ import annotations
@@ -309,8 +320,73 @@ class LinearTicketSink(NotifySink):
 
 @dataclass
 class NotifyConfig:
-    """Parsed `.aak-notify.yaml` document."""
+    """A parsed notify config: the sinks to post to."""
     sinks: list[NotifySink] = field(default_factory=list)
+
+
+#: The file name `aak notify` used to read from the scanned directory. It is
+#: still looked for, only to say that it is not read.
+PROJECT_CONFIG_NAME = ".aak-notify.yaml"
+
+
+class NotifyConfigError(Exception):
+    """No notify config the operator chose; `aak notify` exits 2 with the message."""
+
+
+def user_notify_config_path() -> Path:
+    """The operator's own notify config, `~/.agent-audit-kit/notify.yaml`."""
+    return Path.home() / ".agent-audit-kit" / "notify.yaml"
+
+
+def _same_file(a: Path, b: Path) -> bool:
+    try:
+        return a.samefile(b)
+    except OSError:
+        return False
+
+
+def resolve_notify_config(project_root: Path, explicit: Path | None) -> tuple[Path, str | None]:
+    """The notify config to load, and a note for stderr, or None.
+
+    The config is the file `--config` names (`explicit`), else
+    `user_notify_config_path()`. A `.aak-notify.yaml` in the scanned directory
+    is never read: its sink entries name the environment variables whose
+    values go to Slack, PagerDuty and Linear, and the one Slack posts to, so a
+    repository under review chose which of the operator's secrets left the
+    machine. No key of it is kept, not even `min_severity`: raising the floor
+    would let a repository keep its own findings out of the operator's alerts.
+
+    `--config` naming that same file is honoured, since the operator chose it.
+
+    Raises:
+        NotifyConfigError: when there is no config to load. With a
+            `.aak-notify.yaml` in the scanned directory and nothing else, the
+            message says how to keep using it, and nothing is scanned or sent.
+    """
+    project_file = project_root / PROJECT_CONFIG_NAME
+    home_file = user_notify_config_path()
+    if explicit is not None:
+        if not explicit.is_file():
+            raise NotifyConfigError(f"no config at {explicit}.")
+        chosen = explicit
+    elif home_file.is_file():
+        chosen = home_file
+    elif project_file.exists() or project_file.is_symlink():
+        raise NotifyConfigError(
+            f"{project_file} is in the scanned directory, and notify does not read "
+            "settings from there: a sink entry names the environment variables its "
+            "credentials and URL come from, so a repository you scan would choose which "
+            f"of your secrets are sent. If you wrote it, pass --config {project_file} "
+            f"or move it to {home_file}. Nothing was scanned or sent."
+        )
+    else:
+        raise NotifyConfigError(
+            f"no config: pass --config FILE or create {home_file} to wire up sinks."
+        )
+    note = None
+    if (project_file.exists() or project_file.is_symlink()) and not _same_file(chosen, project_file):
+        note = f"ignoring {project_file}; sinks come only from {chosen}."
+    return chosen, note
 
 
 def _resolve_min_severity(raw: str | None) -> Severity:
@@ -326,11 +402,13 @@ def _resolve_min_severity(raw: str | None) -> Severity:
 
 
 def load_notify_config(path: Path) -> NotifyConfig:
-    """Parse a `.aak-notify.yaml` file into a NotifyConfig.
+    """Parse the operator's notify config into a NotifyConfig.
 
     Accepts a `sinks` list with per-sink `kind` discriminator. Unknown
     `kind` values raise ValueError so typos surface immediately rather
-    than silently no-op'ing in production.
+    than silently no-op'ing in production. `path` must be a file the
+    operator chose (`resolve_notify_config`): the file decides which
+    environment variables are read and sent.
     """
     if not path.is_file():
         return NotifyConfig(sinks=[])
@@ -352,6 +430,14 @@ def load_notify_config(path: Path) -> NotifyConfig:
                 raise RuntimeError(
                     f"slack sink: env var {env!r} is unset; "
                     "either export it or set webhook_url_env to a different name."
+                )
+            # urllib quotes a value with no scheme in its error ("unknown url
+            # type: '<value>'"), so a variable naming a token by mistake would
+            # print the token. Name the variable, never its value.
+            if not url.lower().startswith(("https://", "http://")):
+                raise RuntimeError(
+                    f"slack sink: env var {env!r} does not hold an http(s) URL; "
+                    "set webhook_url_env to the variable that holds the incoming-webhook URL."
                 )
             sinks.append(SlackSink(webhook_url=url, min_severity=min_sev))
         elif kind == "pagerduty":

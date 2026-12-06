@@ -254,12 +254,14 @@ NETWORK_SURFACES: tuple[NetworkSurface, ...] = (
         ),
         auth_used=(
             "The routing key and API key in the variables `routing_key_env` and `api_key_env` name "
-            "(default `PD_ROUTING_KEY` and `LINEAR_API_KEY`)"
+            "in your notify config (default `PD_ROUTING_KEY` and `LINEAR_API_KEY`)"
         ),
-        repo_settable=True,
+        repo_settable=False,
         notes=(
-            "`aak notify PATH` reads `PATH/.aak-notify.yaml` unless `--config` names another file, and "
-            "that file chooses the sinks and the variables their credentials come from"
+            "The sinks and the variables their credentials and URL come from are read only from the "
+            "file `--config` names, else `~/.agent-audit-kit/notify.yaml`. A `.aak-notify.yaml` in the "
+            "scanned directory is never read unless `--config` names it; alone, it makes `aak notify` "
+            "exit 2 before scanning"
         ),
         modules=("agent_audit_kit/integrations/notify.py",),
     ),
@@ -360,8 +362,8 @@ COMMAND_NETWORK: dict[str, str] = {
     "install-precommit": "No",
     "kill": "Only to 127.0.0.1, to ask the recorded proxy for its PID before signalling it",
     "notify": (
-        "To the sinks in `.aak-notify.yaml`, unless `--dry-run`; its scan also reads "
-        "`AAK_FETCH_SERVER_CARD_URL`"
+        "To the sinks in your notify config (`--config`, else `~/.agent-audit-kit/notify.yaml`), "
+        "unless `--dry-run`; its scan also reads `AAK_FETCH_SERVER_CARD_URL`"
     ),
     "parity": "No",
     "pin": "No",

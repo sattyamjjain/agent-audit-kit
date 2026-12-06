@@ -58,7 +58,7 @@ and which credential is read.
 |---|---|---|
 | [`aak install-precommit`](#aak-install-precommit) | Add an agent-audit-kit entry to the project's .pre-commit-config.yaml. | No |
 | [`aak update`](#aak-update) | Update the vulnerability database, the malicious-release feed and the advisory feed. | Always: the vulnerability database from this repository on GitHub, OSV's exports, NVD (`--nvd-days 0` skips it), and GitHub's advisory API with `--github-malware` |
-| [`aak notify`](#aak-notify) | Run a scan and dispatch findings to configured notification sinks. | To the sinks in `.aak-notify.yaml`, unless `--dry-run`; its scan also reads `AAK_FETCH_SERVER_CARD_URL` |
+| [`aak notify`](#aak-notify) | Run a scan and dispatch findings to configured notification sinks. | To the sinks in your notify config (`--config`, else `~/.agent-audit-kit/notify.yaml`), unless `--dry-run`; its scan also reads `AAK_FETCH_SERVER_CARD_URL` |
 | [`aak watch-cve`](#aak-watch-cve) | \[experimental\] Poll the NVD feed and print each CVE not seen before. | Only with `--online` (NVD) |
 
 #### Editor and runtime
@@ -422,7 +422,7 @@ Run a scan and dispatch findings to configured notification sinks.
 
 | Option | Value | Default | What it does |
 |---|---|---|---|
-| `--config` | path |  | Path to .aak-notify.yaml. Default: &lt;path&gt;/.aak-notify.yaml. |
+| `--config` | path |  | Your notify config: the sinks, and the environment variables their credentials and URL come from. Default: ~/.agent-audit-kit/notify.yaml. A .aak-notify.yaml in PATH is never read unless this option names it. |
 | `--dry-run` | flag | off | Run a scan and print which sinks would have been notified, without making network calls. |
 
 ### `aak parity`

@@ -29,6 +29,12 @@ reporting.
 (`USER_AGENT_CONFIGS` in `agent_audit_kit/discovery.py`); with a path it reads
 that project's configs.
 
+`aak notify` reads its sinks, and the names of the environment variables their
+credentials and URL come from, from the file `--config` names, else
+`~/.agent-audit-kit/notify.yaml`. It never reads a `.aak-notify.yaml` in the
+scanned directory unless `--config` names that file
+(`resolve_notify_config` in `agent_audit_kit/integrations/notify.py`).
+
 The scanners read files through the size-capped readers in
 `agent_audit_kit/scanners/_helpers.py`, and the parsers there refuse input
 nested past a fixed depth. A file a reader or parser refuses (a FIFO or device,
@@ -77,8 +83,7 @@ writes this table from `scripts/network_surfaces.py`, the same list the
 `tests/test_trust_pages.py` fails when a module under `agent_audit_kit/`
 imports a network library, or runs `gh` or `git push`, without a row here.
 "The scanned repository can turn it on" means a file in the scanned directory
-(`.agent-audit-kit.yml`, `.aak-notify.yaml`) can switch the use on or choose
-where it goes.
+(`.agent-audit-kit.yml`) can switch the use on or choose where it goes.
 
 <!-- network-surfaces:begin -->
 | Command | Turned on by | Connects to | Sends | Credential read | The scanned repository can turn it on | Notes |
@@ -93,7 +98,7 @@ where it goes.
 | `aak corpus update` | Always | The manifest (`public/corpora/manifest.json` on this repository's `main`, at `raw.githubusercontent.com`, or the URL `--manifest` names), then each file it lists | GET requests | None | No | Each file must match the SHA-256 the manifest gives before it is written into the installed package's `data/` directory |
 | `aak watch` | `--webhook URL`, or `AAK_WEBHOOK_URL` set | The URL given | On a drift, one JSON POST naming the project path, the number of drift findings and their rule ids | None beyond the URL itself | No |  |
 | `aak watch-cve` | `--online` | `services.nvd.nist.gov/rest/json/cves/2.0`: a keyword search (`AAK_NVD_KEYWORD`, default `mcp`) every `--interval-seconds` | GET requests | `NVD_API_KEY` when set | No | Without `--online` it reads its cache under `~/.agent-audit-kit/` |
-| `aak notify` | Always, unless `--dry-run` | Slack: the incoming-webhook URL held in the variable `webhook_url_env` names (default `SLACK_WEBHOOK_URL`); PagerDuty: `events.pagerduty.com/v2/enqueue`; Linear: `api.linear.app/graphql` | For each finding at or above a sink's `min_severity`: rule id, title, severity, file and line, evidence (redacted) and remediation; PagerDuty and Linear also get the CVE ids | The routing key and API key in the variables `routing_key_env` and `api_key_env` name (default `PD_ROUTING_KEY` and `LINEAR_API_KEY`) | Yes | `aak notify PATH` reads `PATH/.aak-notify.yaml` unless `--config` names another file, and that file chooses the sinks and the variables their credentials come from |
+| `aak notify` | Always, unless `--dry-run` | Slack: the incoming-webhook URL held in the variable `webhook_url_env` names (default `SLACK_WEBHOOK_URL`); PagerDuty: `events.pagerduty.com/v2/enqueue`; Linear: `api.linear.app/graphql` | For each finding at or above a sink's `min_severity`: rule id, title, severity, file and line, evidence (redacted) and remediation; PagerDuty and Linear also get the CVE ids | The routing key and API key in the variables `routing_key_env` and `api_key_env` name in your notify config (default `PD_ROUTING_KEY` and `LINEAR_API_KEY`) | No | The sinks and the variables their credentials and URL come from are read only from the file `--config` names, else `~/.agent-audit-kit/notify.yaml`. A `.aak-notify.yaml` in the scanned directory is never read unless `--config` names it; alone, it makes `aak notify` exit 2 before scanning |
 | `aak proxy` | Always | Listens on 127.0.0.1, on the port `--port` names; forwards every request to the `--target` URL | Each request the client sends, unchanged but for the hop-by-hop headers and `Host` | Whatever credentials the client's requests carry pass through | No | Logs to `~/.agent-audit-kit/proxy/` unless `--log` names a file; bodies only with `--log-bodies` |
 | `aak kill` | Always | `127.0.0.1`, on the port recorded in `~/.agent-audit-kit/proxy.pid` | `GET /.aak-proxy/health`, to confirm the process before signalling it | None | No |  |
 | `aak suggest` | `--auto-pr` | The project's `origin` remote (`git push`) and GitHub through `gh pr create` | A branch holding the fix commit, and a draft pull request listing the fixes | git's and `gh`'s own logins; AgentAuditKit reads no token | No | `--dry-run` prints the plan instead |
