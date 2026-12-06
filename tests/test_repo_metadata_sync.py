@@ -430,3 +430,43 @@ def test_the_checker_reports_a_stale_image_tag(tmp_path: Path, monkeypatch: pyte
     doc.write_text("image: ghcr.io/sattyamjjain/agent-audit-kit:0.2.0\n", encoding="utf-8")
     monkeypatch.setattr(module, "_iter_docs", lambda: [doc])
     assert module._check("sattyamjjain/agent-audit-kit@v9.9.9", "9.9.9") == [doc]
+
+
+# ---------------------------------------------------------------------------
+# Pinned `uvx` runs. The quick start runs `uvx agent-audit-kit` unpinned; the
+# getting-started page shows the pinned form a CI job should use, and that pin
+# moves with each release as the image tag does.
+# ---------------------------------------------------------------------------
+
+_UVX_PIN = re.compile(r"uvx agent-audit-kit@(\d+\.\d+\.\d+)")
+
+
+def test_uvx_pins_in_the_docs_match_the_version() -> None:
+    module = _load_module()
+    version = module._read_version()
+    pins = [
+        (doc.relative_to(REPO_ROOT), tag)
+        for doc in module._iter_docs()
+        for tag in _UVX_PIN.findall(doc.read_text(encoding="utf-8"))
+    ]
+    assert pins, "no pinned uvx run in the docs; the guard would be vacuous"
+    assert [p for p in pins if p[1] != version] == []
+
+
+def test_the_writer_moves_a_uvx_pin_and_leaves_the_unpinned_run(tmp_path: Path) -> None:
+    module = _load_module()
+    doc = tmp_path / "start.md"
+    doc.write_text("uvx agent-audit-kit scan .\nuvx agent-audit-kit@0.2.0 scan .\n", encoding="utf-8")
+    changed, _ = module._rewrite(doc, "sattyamjjain/agent-audit-kit@v9.9.9", "9.9.9")
+    assert changed
+    assert doc.read_text(encoding="utf-8") == "uvx agent-audit-kit scan .\nuvx agent-audit-kit@9.9.9 scan .\n"
+
+
+def test_the_checker_reports_a_stale_uvx_pin(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    module = _load_module()
+    doc = tmp_path / "start.md"
+    doc.write_text("uvx agent-audit-kit@9.9.90 scan .\n", encoding="utf-8")
+    monkeypatch.setattr(module, "_iter_docs", lambda: [doc])
+    assert module._check("sattyamjjain/agent-audit-kit@v9.9.9", "9.9.9") == [doc]
+    doc.write_text("uvx agent-audit-kit@9.9.9 scan .\nuvx agent-audit-kit scan .\n", encoding="utf-8")
+    assert module._check("sattyamjjain/agent-audit-kit@v9.9.9", "9.9.9") == []

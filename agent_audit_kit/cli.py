@@ -18,8 +18,10 @@ from agent_audit_kit.commands._common import (
     _project_suppressions,
     _to_list,
 )
+from agent_audit_kit.commands._help import START_HERE, SectionedGroup
 from agent_audit_kit.commands.install_precommit import install_precommit_cmd
 from agent_audit_kit.commands.proxy import kill_cmd, proxy_cmd
+from agent_audit_kit.commands.rule import rule_cmd
 from agent_audit_kit.commands.sbom import sbom_cmd
 from agent_audit_kit.commands.scan import scan_cmd
 from agent_audit_kit.commands.update import update_cmd
@@ -45,7 +47,7 @@ __all__ = [
 ]
 
 
-@click.group(invoke_without_command=True)
+@click.group(cls=SectionedGroup, invoke_without_command=True, epilog=START_HERE)
 @click.pass_context
 @click.version_option(version=__version__)
 @click.option(
@@ -82,6 +84,7 @@ cli.add_command(update_cmd)
 cli.add_command(sbom_cmd)
 cli.add_command(proxy_cmd)
 cli.add_command(kill_cmd)
+cli.add_command(rule_cmd)
 
 
 @cli.command("discover")
@@ -1184,43 +1187,6 @@ def watch_cve_cmd(
         online=online,
     )
     sys.exit(rc)
-
-
-@cli.group("rule")
-def rule_cmd() -> None:
-    """Rule-registry hygiene commands."""
-
-
-@rule_cmd.command("lint")
-@click.option("--ci", is_flag=True, default=False, help="Exit 1 on any violation.")
-@click.option("--rule", "rule_filter", default=None, help="Lint only this rule_id.")
-@click.option("--incident", "incident_filter", default=None,
-              help="Lint only rules carrying this incident reference "
-                   "(e.g. OX-MCP-2026-05-01, DEADBUGZ-2026-09).")
-def rule_lint_cmd(ci: bool, rule_filter: str | None, incident_filter: str | None) -> None:
-    """Validate the RuleDefinition registry against AAK metadata invariants."""
-    from agent_audit_kit.rule_lint import rules_for_incident, run_lint
-
-    if incident_filter:
-        covered = rules_for_incident(incident_filter)
-        if not covered:
-            click.echo(
-                f"rule lint: no rule carries incident {incident_filter!r}.", err=True
-            )
-            if ci:
-                sys.exit(EXIT_FINDINGS)
-            return
-        click.echo(f"incident {incident_filter}: {len(covered)} rule(s) — {', '.join(covered)}")
-
-    violations = run_lint(rule_filter=rule_filter, incident_filter=incident_filter)
-    if not violations:
-        click.echo("rule lint: clean.")
-        return
-    for v in violations:
-        click.echo(f"  {v['rule_id']}: {v['message']}", err=True)
-    click.echo(f"rule lint: {len(violations)} violation(s).", err=True)
-    if ci:
-        sys.exit(EXIT_FINDINGS)
 
 
 # Backward compatibility: allow `agent-audit-kit .` without `scan` subcommand

@@ -17,6 +17,7 @@ import click
 
 from agent_audit_kit import __version__
 from agent_audit_kit.commands import _suppress
+from agent_audit_kit.commands._help import SectionedCommand
 from agent_audit_kit.commands._common import (
     EXIT_ERROR,
     EXIT_FINDINGS,
@@ -36,7 +37,7 @@ from agent_audit_kit.sarif.fingerprints import LineCache
 __all__ = ["scan_cmd"]
 
 
-@click.command("scan")
+@click.command("scan", cls=SectionedCommand)
 @click.version_option(version=__version__)
 @click.argument("path", default=".", type=click.Path(exists=True, file_okay=False, resolve_path=True))
 @click.option(
@@ -215,6 +216,16 @@ __all__ = ["scan_cmd"]
     help="With --format console, suppress header / summary / tips and only print findings (closes #13).",
 )
 @click.option(
+    "--group-by",
+    "group_by",
+    type=click.Choice(["auto", "severity", "rule"]),
+    default="auto",
+    help=(
+        "With --format console: severity prints one block per finding, rule prints one block per rule "
+        "with a line per finding, and auto (the default) picks rule above 50 findings."
+    ),
+)
+@click.option(
     "--baseline",
     "baseline",
     type=click.Path(dir_okay=False),
@@ -301,6 +312,7 @@ def scan_cmd(
     pr_summary_out: str | None,
     fingerprint_strategy: str,
     quiet: bool,
+    group_by: str,
     baseline: str | None,
     create_baseline: str | None,
     no_suppressions: bool,
@@ -355,6 +367,7 @@ def scan_cmd(
             pr_summary_out=pr_summary_out,
             fingerprint_strategy=fingerprint_strategy,
             quiet=quiet,
+            group_by=group_by,
             baseline=baseline,
             create_baseline=create_baseline,
             no_suppressions=no_suppressions,
@@ -395,6 +408,7 @@ def _run_scan(
     step_summary: bool = True,
     pr_summary_out: str | None = None,
     quiet: bool = False,
+    group_by: str = "auto",
     fingerprint_strategy: str = "auto",
     max_feed_age: int | None = None,
     fail_on_stale_feed: bool = False,
@@ -655,6 +669,7 @@ def _run_scan(
         output = console.format_results(
             result, severity, show_score=show_score, quiet=quiet, project_root=project_root,
             show_suppressed=show_suppressed, fingerprints=verbose, line_cache=line_cache,
+            group_by=group_by,
         )
 
     if output_file:

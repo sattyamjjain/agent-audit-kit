@@ -833,17 +833,14 @@ def render_scanner_row(sources: Sources) -> str:
 def render_detection(rule_id: str) -> str:
     """How the rule gets its answer: ``static``, or the opt-in mode it needs, and why.
 
-    Read from ``coverage_boundaries``, imported inside the function as
-    ``_name_tables`` imports ``owasp_report``; the coverage pages print the same
-    labels per OWASP entry, and ``docs/coverage.json`` per rule.
+    The text is `rules.explain.detection_text`, which `aak rule show` prints
+    too, imported inside the function as ``_name_tables`` imports
+    ``owasp_report``; the coverage pages print the same labels per OWASP entry,
+    and ``docs/coverage.json`` per rule.
     """
-    from agent_audit_kit.output.coverage_boundaries import rule_mode, rule_mode_note
+    from agent_audit_kit.rules.explain import detection_text
 
-    mode = rule_mode(rule_id)
-    note = rule_mode_note(rule_id)
-    if not note:
-        return f"`{mode}`: a default `aak scan` judges it from files, offline."
-    return f"`{mode}`. {note}"
+    return detection_text(rule_id)
 
 
 def _one_line(text: str) -> str:

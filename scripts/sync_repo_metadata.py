@@ -4,8 +4,9 @@
 Three jobs:
 
 1. Rewrite every `sattyamjjain/agent-audit-kit@vX.Y.Z` reference, pre-commit
-   `rev:`, pinned `ghcr.io/sattyamjjain/agent-audit-kit:X.Y.Z` image, GitLab
-   template `AAK_VERSION: "X.Y.Z"` and tag-pinned GitLab include URL in
+   `rev:`, pinned `ghcr.io/sattyamjjain/agent-audit-kit:X.Y.Z` image, pinned
+   `uvx agent-audit-kit@X.Y.Z` run, GitLab template `AAK_VERSION: "X.Y.Z"` and
+   tag-pinned GitLab include URL in
    README.md + docs/**/*.md + the copy-paste examples in EXAMPLE_FILES to the
    version recorded in pyproject.toml.
 2. Keep CITATION.cff's `version` / `date-released` on the shipped release.
@@ -70,6 +71,9 @@ _HISTORY_STEM_RE = re.compile(r"release-notes-v\d+\.\d+\.\d+")
 # looked at image tags at all.
 _IMAGE_TAG_RE = re.compile(r"ghcr\.io/sattyamjjain/agent-audit-kit:\d+\.\d+\.\d+")
 _IMAGE = "ghcr.io/sattyamjjain/agent-audit-kit"
+# A pinned one-off run, `uvx agent-audit-kit@1.2.3`. The quick start runs the
+# newest release unpinned; a page that pins one is moved like an image tag.
+_UVX_PIN_RE = re.compile(r"(uvx\s+agent-audit-kit@)\d+\.\d+\.\d+")
 # The GitLab template's release pin and the tag-pinned include that fetches it.
 # The template sat on `AAK_VERSION: "0.3.0"` through 0.6.39 because neither
 # pattern was here: nothing a release ran ever looked at the file. The include
@@ -206,13 +210,14 @@ def _rewrite(doc: Path, target_ref: str, target_version: str) -> tuple[bool, int
         new_text,
     )
     new_text, n_image = _IMAGE_TAG_RE.subn(f"{_IMAGE}:{target_version}", new_text)
+    new_text, n_uvx = _UVX_PIN_RE.subn(lambda m: f"{m.group(1)}{target_version}", new_text)
     new_text, n_gitlab = _GITLAB_VERSION_RE.subn(
         lambda m: f"{m.group(1)}{target_version}{m.group(2)}", new_text
     )
     new_text, n_raw = _RAW_TAG_RE.subn(
         lambda m: f"{m.group(1)}v{target_version}{m.group(2)}", new_text
     )
-    total = n_action + n_rev + n_image + n_gitlab + n_raw
+    total = n_action + n_rev + n_image + n_uvx + n_gitlab + n_raw
     if total and new_text != text:
         doc.write_text(new_text, encoding="utf-8")
         return True, total
@@ -229,6 +234,7 @@ def _drifts(text: str, target_ref: str, target_version: str) -> bool:
         any(m.group(0) != target_ref for m in _REPO_REF_RE.finditer(text))
         or any(not m.group(0).endswith(target_rev) for m in _PRECOMMIT_BLOCK_RE.finditer(text))
         or any(m.group(0) != target_image for m in _IMAGE_TAG_RE.finditer(text))
+        or any(not m.group(0).endswith(f"@{target_version}") for m in _UVX_PIN_RE.finditer(text))
         or any(not m.group(0).endswith(target_gitlab) for m in _GITLAB_VERSION_RE.finditer(text))
         or any(not m.group(0).endswith(target_raw) for m in _RAW_TAG_RE.finditer(text))
     )

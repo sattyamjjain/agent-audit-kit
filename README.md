@@ -32,11 +32,16 @@ It runs fully offline. No account, no telemetry, no model in the loop.
 ## Quick start
 
 ```bash
+uvx agent-audit-kit scan .
+pipx install agent-audit-kit
 pip install agent-audit-kit
-agent-audit-kit scan .
+docker run --rm -v "$PWD":/project ghcr.io/sattyamjjain/agent-audit-kit:0.6.39 scan /project
 ```
 
-`aak` is installed as a shorthand for the same command.
+`uvx` runs it once; `pipx` or `pip` installs it, with `aak` as a shorthand.
+`aak rule show <ID>` explains a finding offline, and
+[suppressions](https://sattyamjjain.github.io/agent-audit-kit/docs/how-to/suppress-and-baseline/)
+accept one.
 
 As a pre-commit hook:
 
@@ -71,9 +76,8 @@ In CI:
     sarif_file: ${{ steps.scan.outputs.sarif-file }}
 ```
 
-The action writes SARIF and the second step uploads it, which lands findings
-in the GitHub Security tab; the action never uploads by itself, so keep that
-step. Its `update-feeds` input (default `'true'`) runs
+The action writes SARIF and never uploads it; the second step puts the findings
+in the GitHub Security tab. Its `update-feeds` input (default `'true'`) runs
 `agent-audit-kit update --nvd-days 0` in the container first, so the scan checks
 releases against the malware and advisories OSV published that day rather than
 the copies bundled with the release; set it to `'false'` for an offline scan. Full
@@ -255,12 +259,13 @@ advisory](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/why.md)
 
 ## Documentation
 
-**[sattyamjjain.github.io/agent-audit-kit/docs](https://sattyamjjain.github.io/agent-audit-kit/docs/)** — the full documentation site,
-built from `docs/` by MkDocs and deployed alongside the MCP Security Index.
+**[sattyamjjain.github.io/agent-audit-kit/docs](https://sattyamjjain.github.io/agent-audit-kit/docs/)**: the documentation site,
+built from `docs/`.
 
 [Getting started](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/getting-started.md) ·
 [CLI reference](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/cli.md) ·
 [Rule reference](https://sattyamjjain.github.io/agent-audit-kit/docs/rules/) ·
+[Suppressions](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/how-to/suppress-and-baseline.md) ·
 [JSON report](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/reference/json-report.md) ·
 [Python API](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/reference/python-api.md) ·
 [CI/CD](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/ci-cd.md) ·

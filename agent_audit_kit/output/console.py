@@ -8,6 +8,9 @@ from agent_audit_kit import __version__
 from agent_audit_kit.malicious_feed import stale_feed_warnings
 from agent_audit_kit.models import Finding, ScanResult, Severity
 from agent_audit_kit.output.notices import no_agent_surface_notice, suppressed_summary, suppression_notice_line
+from agent_audit_kit.rules.builtin import RULES
+from agent_audit_kit.rules.explain import HOW_TO_URL
+from agent_audit_kit.rules.links import help_uri
 from agent_audit_kit.sarif.fingerprints import LineCache, partial_fingerprint
 
 
@@ -21,6 +24,21 @@ def _use_color() -> bool:
 
 
 _COLOR = _use_color()
+
+# A finding's rule id links to its help page. Where colour is on (a terminal,
+# NO_COLOR unset, or FORCE_COLOR set) the id is an OSC 8 hyperlink, which a
+# terminal without OSC 8 support ignores, printing the id; elsewhere (a pipe, a
+# file, CI logs, NO_COLOR) a `Docs:` line spells the URL out. One switch, so
+# tests can turn it either way.
+_HYPERLINKS = _COLOR
+
+#: Above this many reported findings, `--group-by auto` groups them by rule and
+#: the Summary lists the rules with the most findings.
+ROLLUP_THRESHOLD = 50
+#: How many rules the Summary's "Top rules" lists.
+TOP_RULES = 10
+#: Evidence is cut to this many characters on a line of the by-rule layout.
+EVIDENCE_WIDTH = 120
 
 BOLD = "\033[1m" if _COLOR else ""
 RED = "\033[31m" if _COLOR else ""
@@ -43,12 +61,31 @@ SEVERITY_DISPLAY = {
 GRADE_COLORS = {"A": GREEN, "B": GREEN, "C": YELLOW, "D": RED, "F": BOLD_RED}
 
 
+def _docs_url(rule_id: str) -> str | None:
+    """The rule's help page, for a registered rule; an id with no page gets none."""
+    return help_uri(rule_id) if rule_id in RULES else None
+
+
+def _rule_ref(rule_id: str, color: str) -> str:
+    """The rule id in `color`, an OSC 8 hyperlink to its help page when `_HYPERLINKS` is on."""
+    url = _docs_url(rule_id)
+    if _HYPERLINKS and url:
+        return f"{color}\033]8;;{url}\033\\{rule_id}\033]8;;\033\\{RESET}"
+    return f"{color}{rule_id}{RESET}"
+
+
+def _docs_line(rule_id: str) -> list[str]:
+    """`Docs: URL`, where the id is not already a hyperlink."""
+    url = _docs_url(rule_id)
+    return [f"    {DIM}Docs:{RESET} {url}"] if url and not _HYPERLINKS else []
+
+
 def _format_finding(finding: Finding, color: str, fingerprints: LineCache | None = None) -> str:
     lines = []
     location = finding.file_path
     if finding.line_number:
         location += f":{finding.line_number}"
-    lines.append(f"  {color}{finding.rule_id}{RESET} {BOLD}{finding.title}{RESET}")
+    lines.append(f"  {_rule_ref(finding.rule_id, color)} {BOLD}{finding.title}{RESET}")
     lines.append(f"    {DIM}Location:{RESET} {location}")
     if fingerprints is not None:
         # The first 16 of the 64 hex characters a waiver's `fingerprint` takes a
@@ -62,6 +99,7 @@ def _format_finding(finding: Finding, color: str, fingerprints: LineCache | None
     if finding.evidence:
         lines.append(f"    {DIM}Evidence:{RESET} {finding.evidence}")
     lines.append(f"    {DIM}Fix:{RESET} {finding.remediation}")
+    lines.extend(_docs_line(finding.rule_id))
     if finding.cve_references:
         lines.append(f"    {DIM}CVEs:{RESET} {', '.join(finding.cve_references)}")
     if finding.owasp_mcp_references:
@@ -84,6 +122,7 @@ def format_results(
     show_suppressed: bool = False,
     fingerprints: bool = False,
     line_cache: LineCache | None = None,
+    group_by: str = "auto",
 ) -> str:
     """Render a console-format report.
 
@@ -104,6 +143,9 @@ def format_results(
             be written from the console.
         line_cache: The lines the fingerprints are read from; one is made
             from `project_root` when None.
+        group_by: `severity` prints one block per finding under its severity,
+            `rule` one block per rule with a line per finding, and `auto` picks
+            `rule` above `ROLLUP_THRESHOLD` reported findings (`--group-by`).
     """
     filtered = result.findings_at_or_above(min_severity)
     cache = None
@@ -148,6 +190,15 @@ def format_results(
             lines.append(clean if not result.incomplete else
                          f"  {RED}No findings at or above {min_severity.value} severity, "
                          f"but the scan was incomplete (see above).{RESET}\n")
+    elif _layout(group_by, len(filtered)) == "rule":
+        if not quiet:
+            why = f" (more than {ROLLUP_THRESHOLD})" if group_by == "auto" else ""
+            noun = "finding" if len(filtered) == 1 else "findings"
+            lines.append(
+                f"{DIM}{len(filtered)} {noun}, grouped by rule{why}; "
+                f"--group-by severity shows one block per finding.{RESET}\n"
+            )
+        lines.extend(_by_rule(filtered, cache))
     else:
         severity_order = [Severity.CRITICAL, Severity.HIGH, Severity.MEDIUM, Severity.LOW, Severity.INFO]
         for severity in severity_order:
@@ -188,6 +239,8 @@ def format_results(
         lines.extend(summary_parts)
     else:
         lines.append("  No findings.")
+    if len(filtered) > ROLLUP_THRESHOLD:
+        lines.extend(_top_rules(filtered))
     suppressed = suppressed_summary(result)
     if suppressed:
         hint = "" if show_suppressed else "; --show-suppressed lists them"
@@ -238,10 +291,92 @@ def format_results(
     for suppression_notice in result.notices:
         lines.append(f"{YELLOW}{suppression_notice_line(suppression_notice)}{RESET}")
     lines.append(f"{DIM}Time: {result.scan_duration_ms:.0f}ms{RESET}")
-    # The tip names this release's tag. It said `@v1` until 0.6.33, a ref the
-    # repository never had, so a workflow copied from it failed to resolve.
-    lines.append(f"\n{DIM}\U0001f4a1 GitHub Action: uses: sattyamjjain/agent-audit-kit@v{__version__}{RESET}\n{DIM}\U0001f4a1 CI mode: agent-audit-kit scan . --ci{RESET}\n")
+    lines.append("")
+    lines.extend(f"{DIM}\U0001f4a1 {tip}{RESET}" for tip in _tips(filtered, _layout(group_by, len(filtered))))
+    lines.append("")
     return "\n".join(lines)
+
+
+def _first_shown(filtered: list[Finding], layout: str) -> str | None:
+    """The rule of the first finding the report prints, in either layout."""
+    if not filtered:
+        return None
+    if layout == "rule":
+        return _rule_groups(filtered)[0][0].rule_id
+    top = max(f.severity.numeric() for f in filtered)
+    return next(f.rule_id for f in filtered if f.severity.numeric() == top)
+
+
+def _tips(filtered: list[Finding], layout: str) -> list[str]:
+    """The footer: explain the first finding shown, accept one, run in CI."""
+    first = _first_shown(filtered, layout)
+    explain = f"Explain a finding: aak rule show {first}" if first else "List the rules: aak rule list"
+    return [
+        explain,
+        f"Accept a finding: an aak-ignore comment, a waiver or --create-baseline; see {HOW_TO_URL}",
+        # The tip names this release's tag. It said `@v1` until 0.6.33, a ref the
+        # repository never had, so a workflow copied from it failed to resolve.
+        f"GitHub Action: uses: sattyamjjain/agent-audit-kit@v{__version__}",
+    ]
+
+
+def _layout(group_by: str, reported: int) -> str:
+    """`rule` or `severity`: what `--group-by` asked for, `auto` decided by the count."""
+    if group_by == "auto":
+        return "rule" if reported > ROLLUP_THRESHOLD else "severity"
+    return group_by
+
+
+def _rule_groups(findings: list[Finding]) -> list[list[Finding]]:
+    """Findings by rule: most severe rule first, then most findings, then id."""
+    groups: dict[str, list[Finding]] = {}
+    for f in findings:
+        groups.setdefault(f.rule_id, []).append(f)
+    return sorted(groups.values(), key=lambda g: (-g[0].severity.numeric(), -len(g), g[0].rule_id))
+
+
+def _by_rule(findings: list[Finding], fingerprints: LineCache | None) -> list[str]:
+    """One block per rule: its header, Fix and Docs once, then a line per finding."""
+    lines: list[str] = []
+    for group in _rule_groups(findings):
+        first = group[0]
+        label, color = SEVERITY_DISPLAY[first.severity]
+        count = f"{len(group)} finding{'s' if len(group) != 1 else ''}"
+        lines.append(f"{_rule_ref(first.rule_id, color)}  {label}  {BOLD}{first.title}{RESET}  ({count})")
+        lines.append(f"    {DIM}Fix:{RESET} {first.remediation}")
+        lines.extend(_docs_line(first.rule_id))
+        for f in group:
+            lines.append("    " + _finding_line(f, fingerprints))
+        lines.append("")
+    return lines
+
+
+def _finding_line(finding: Finding, fingerprints: LineCache | None) -> str:
+    """`path:line  evidence` for the by-rule layout, evidence cut to EVIDENCE_WIDTH."""
+    parts = [finding.file_path + (f":{finding.line_number}" if finding.line_number else "")]
+    if fingerprints is not None:
+        parts.append(f"{DIM}fingerprint {partial_fingerprint(finding, fingerprints)[:16]}{RESET}")
+    evidence = " ".join((finding.evidence or "").split())
+    if len(evidence) > EVIDENCE_WIDTH:
+        evidence = evidence[: EVIDENCE_WIDTH - 3].rstrip() + "..."
+    if evidence:
+        parts.append(evidence)
+    s = finding.suppression
+    if s is not None and s.status == "rejected":
+        parts.append(f"{YELLOW}(waiver expired: {s.source}, owner {s.owner}, expired {s.expires}){RESET}")
+    return "  ".join(parts)
+
+
+def _top_rules(findings: list[Finding]) -> list[str]:
+    """The rules with the most reported findings, for the Summary of a long report."""
+    counts: dict[str, int] = {}
+    for f in findings:
+        counts[f.rule_id] = counts.get(f.rule_id, 0) + 1
+    top = sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))[:TOP_RULES]
+    width = max(len(rule_id) for rule_id, _ in top)
+    lines = [f"\nTop rules ({len(top)} of {len(counts)}):"]
+    lines.extend(f"  {rule_id:<{width}}  {n}" for rule_id, n in top)
+    return lines
 
 
 def _suppressed_line(finding: Finding) -> str:

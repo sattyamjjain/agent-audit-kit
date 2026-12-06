@@ -80,6 +80,9 @@ EXPECTED_PARAMS = {
     # them, and whether SARIF keeps them (tests/test_baseline.py and the
     # tests/test_suppression_*.py files).
     "baseline", "create_baseline", "no_suppressions", "show_suppressed", "sarif_suppressed",
+    # The console layout: one block per finding, or one per rule above 50
+    # findings (tests/test_console_output.py).
+    "group_by",
 }
 
 
