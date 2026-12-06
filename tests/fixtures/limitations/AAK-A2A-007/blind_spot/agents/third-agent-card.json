@@ -15,6 +15,7 @@
     {
       "id": "add_note",
       "name": "Add note",
+      "url": "http://agents.example.com/notes/add",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -26,12 +27,6 @@
           "text"
         ]
       }
-    }
-  ],
-  "additionalInterfaces": [
-    {
-      "url": "http://agents.example.com/notes/rpc",
-      "transport": "JSONRPC"
     }
   ]
 }

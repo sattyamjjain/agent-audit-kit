@@ -380,3 +380,196 @@ def test_a2a_006_remediation_does_not_steer_to_es256() -> None:
     assert "ES384" in text and "3072" in text
     assert "never allow 'none'" in text
     assert "broken" not in text.lower()
+
+
+# ---------------------------------------------------------------------------
+# Cards written to the A2A specification
+#
+# No A2A version, 0.1 to 1.0, defines a card `id` or `identity` or a skill
+# `inputSchema`, and from 0.2 a card declares authentication through
+# `securitySchemes` and a list of security requirements, not `authentication`.
+# The specification's own sample card (section 8.5) fired AAK-A2A-002 at HIGH,
+# AAK-A2A-003 once per skill and AAK-A2A-007.
+# ---------------------------------------------------------------------------
+
+SPEC_CARDS = Path(__file__).parent / "fixtures" / "a2a_spec_cards"
+SPEC_TAGS = ("v1.0.0", "v1.0.1")
+JUDGED_ELSEWHERE_RULE = "AAK-PQC-JOSE-001"
+
+
+@pytest.mark.parametrize("tag", SPEC_TAGS)
+def test_the_specifications_sample_card_is_not_reported(tag: str) -> None:
+    findings, scanned = scan(SPEC_CARDS / tag)
+    assert scanned == {".well-known/agent-card.json"}
+    # Its one signature is ES256, which the post-quantum rule reports at INFO.
+    assert [f.rule_id for f in findings] == [JUDGED_ELSEWHERE_RULE]
+
+
+@pytest.mark.parametrize("tag", SPEC_TAGS)
+def test_the_sample_card_is_kept_as_the_specification_publishes_it(tag: str) -> None:
+    card = json.loads((SPEC_CARDS / tag / ".well-known" / "agent-card.json").read_text())
+    assert card["name"] == "GeoSpatial Route Planner Agent"
+    assert set(card["securitySchemes"]) == {"google"}
+    assert card["security"] == [{"google": ["openid", "profile", "email"]}]
+    assert [i["protocolBinding"] for i in card["supportedInterfaces"]] == ["JSONRPC", "GRPC", "HTTP+JSON"]
+    assert ("stateTransitionHistory" in card["capabilities"]) == (tag == "v1.0.0")
+
+
+def _v1_card(**fields: object) -> dict:
+    card: dict = {
+        "name": "Notes agent",
+        "description": "Keeps notes.",
+        "version": "1.0.0",
+        "supportedInterfaces": [{"url": "https://notes.example/a2a/v1", "protocolBinding": "JSONRPC",
+                                 "protocolVersion": "1.0"}],
+        "capabilities": {"streaming": True},
+        "securitySchemes": {"bearer": {"httpAuthSecurityScheme": {"scheme": "Bearer"}}},
+        "securityRequirements": [{"schemes": {"bearer": {"list": []}}}],
+        "defaultInputModes": ["text/plain"],
+        "defaultOutputModes": ["text/plain"],
+        "skills": [{"id": "add", "name": "Add note", "description": "Adds a note.", "tags": ["notes"]}],
+    }
+    card.update(fields)
+    return {k: v for k, v in card.items() if v is not None}
+
+
+def _v03_card(**fields: object) -> dict:
+    card: dict = {
+        "name": "Notes agent",
+        "description": "Keeps notes.",
+        "url": "https://notes.example/a2a",
+        "preferredTransport": "JSONRPC",
+        "protocolVersion": "0.3.0",
+        "version": "1.0.0",
+        "capabilities": {"streaming": True},
+        "securitySchemes": {"bearer": {"type": "http", "scheme": "bearer"}},
+        "security": [{"bearer": []}],
+        "defaultInputModes": ["text/plain"],
+        "defaultOutputModes": ["text/plain"],
+        "skills": [{"id": "add", "name": "Add note", "description": "Adds a note.", "tags": ["notes"]}],
+    }
+    card.update(fields)
+    return {k: v for k, v in card.items() if v is not None}
+
+
+def _rule(tmp_path: Path, card: dict, rule_id: str) -> list:
+    _write_agent_card(tmp_path, card)
+    return [f for f in scan(tmp_path)[0] if f.rule_id == rule_id]
+
+
+@pytest.mark.parametrize(("card", "era"), [
+    ({"name": "a", "supportedInterfaces": []}, "1.0"),
+    ({"name": "a", "securityRequirements": []}, "1.0"),
+    ({"name": "a", "protocolVersion": "1.0"}, "1.0"),
+    ({"name": "a", "protocolVersion": "1"}, "1.0"),
+    ({"name": "a", "protocolVersion": "0.3.0"}, "pre-1.0"),
+    ({"name": "a", "url": "https://x.example", "preferredTransport": "GRPC"}, "pre-1.0"),
+    ({"name": "a", "url": "https://x.example", "securitySchemes": {}}, "pre-1.0"),
+    ({"name": "a", "url": "https://x.example", "security": []}, "pre-1.0"),
+    ({"name": "a", "signatures": []}, "pre-1.0"),
+    ({"name": "a", "defaultInputModes": ["text/plain"]}, "pre-1.0"),
+    ({"name": "a", "id": "a", "authentication": {"type": "bearer"}, "skills": []}, "legacy"),
+    ({"name": "a"}, "legacy"),
+])
+def test_card_era(card: dict, era: str) -> None:
+    from agent_audit_kit.scanners.a2a_protocol import _card_era
+
+    assert _card_era(card) == era
+
+
+@pytest.mark.parametrize("make", [_v1_card, _v03_card])
+def test_a2a_002_a_declared_and_required_scheme_is_authentication(tmp_path: Path, make) -> None:
+    assert not _rule(tmp_path, make(), "AAK-A2A-002")
+
+
+@pytest.mark.parametrize(("fields", "evidence"), [
+    ({"securitySchemes": None, "securityRequirements": None}, "has no authentication field"),
+    ({"securitySchemes": {}}, "declares no security scheme"),
+    ({"securitySchemes": None}, "declares no security scheme"),
+    ({"securityRequirements": None}, "no security requirement"),
+    ({"securityRequirements": []}, "no security requirement"),
+    ({"securityRequirements": [{"schemes": {}}]}, "names no scheme"),
+    ({"securityRequirements": [{"schemes": {"bearer": {"list": []}}}, {}]}, "names no scheme"),
+])
+def test_a2a_002_a_spec_card_that_requires_no_scheme_is_reported(
+    tmp_path: Path, fields: dict, evidence: str,
+) -> None:
+    found = _rule(tmp_path, _v1_card(**fields), "AAK-A2A-002")
+    assert len(found) == 1 and evidence in found[0].evidence, [f.evidence for f in found]
+    assert found[0].line_number
+
+
+def test_a2a_002_an_empty_0_3_requirement_admits_anyone(tmp_path: Path) -> None:
+    """OpenAPI's `{}` among the requirements makes authentication optional."""
+    found = _rule(tmp_path, _v03_card(security=[{"bearer": []}, {}]), "AAK-A2A-002")
+    assert len(found) == 1 and "names no scheme" in found[0].evidence
+    raw = (tmp_path / "agent-card.json").read_text().splitlines()
+    assert '"security"' in raw[found[0].line_number - 1]
+
+
+def test_a2a_002_both_requirement_names_are_read(tmp_path: Path) -> None:
+    """The 1.0 sample still writes 0.3's `security`; a card may carry both."""
+    card = _v1_card(securityRequirements=None, security=[{"bearer": []}])
+    assert not _rule(tmp_path, card, "AAK-A2A-002")
+
+
+def test_a2a_002_an_authentication_field_still_decides_first(tmp_path: Path) -> None:
+    card = _v1_card(authentication={"type": "none"})
+    found = _rule(tmp_path, card, "AAK-A2A-002")
+    assert [f.evidence for f in found] == ["Authentication type is 'none'"]
+
+
+@pytest.mark.parametrize("make", [_v1_card, _v03_card])
+def test_a2a_003_and_007_do_not_ask_a_spec_card_for_fields_a2a_never_defined(
+    tmp_path: Path, make,
+) -> None:
+    card = make()
+    assert "id" not in card and all("inputSchema" not in s for s in card["skills"])
+    _write_agent_card(tmp_path, card)
+    assert not [f for f in scan(tmp_path)[0] if f.rule_id in ("AAK-A2A-003", "AAK-A2A-007")]
+
+
+def test_a2a_003_and_007_still_judge_a_legacy_card(tmp_path: Path) -> None:
+    card = {"name": "Legacy", "url": "https://legacy.example", "authentication": {"type": "bearer"},
+            "skills": [{"name": "s"}]}
+    _write_agent_card(tmp_path, card)
+    found = {f.rule_id: f.evidence for f in scan(tmp_path)[0]}
+    assert found["AAK-A2A-003"] == "Skill 's' has no inputSchema"
+    assert found["AAK-A2A-007"] == "Agent Card has no 'id' or 'identity' field"
+
+
+@pytest.mark.parametrize(("make", "list_key"), [
+    (_v1_card, "supportedInterfaces"),
+    (_v03_card, "additionalInterfaces"),
+])
+def test_a2a_007_reads_each_interface_url(tmp_path: Path, make, list_key: str) -> None:
+    interfaces = [
+        {"url": "https://notes.example/a2a/v1", "protocolBinding": "JSONRPC", "protocolVersion": "1.0"},
+        {"url": "http://notes.example/a2a/grpc", "protocolBinding": "GRPC", "protocolVersion": "1.0"},
+    ]
+    found = _rule(tmp_path, make(**{list_key: interfaces}), "AAK-A2A-007")
+    assert [f.evidence for f in found] == [
+        f"Agent interface {list_key}[1] uses HTTP: http://notes.example/a2a/grpc",
+    ]
+    raw = (tmp_path / "agent-card.json").read_text().splitlines()
+    assert "http://notes.example/a2a/grpc" in raw[found[0].line_number - 1]
+
+
+def test_a2a_007_reports_an_http_url_once(tmp_path: Path) -> None:
+    """0.3 cards repeat their `url` as the first additional interface."""
+    url = "http://notes.example/a2a"
+    card = _v03_card(url=url, additionalInterfaces=[
+        {"url": url, "transport": "JSONRPC"},
+        {"url": "http://notes.example/a2a/rest", "transport": "HTTP+JSON"},
+        {"url": "http://notes.example/a2a/rest", "transport": "HTTP+JSON"},
+    ])
+    found = _rule(tmp_path, card, "AAK-A2A-007")
+    assert [f.evidence for f in found] == [
+        f"Agent uses HTTP endpoint 'url': {url}",
+        "Agent interface additionalInterfaces[1] uses HTTP: http://notes.example/a2a/rest",
+    ]
+
+
+def test_a2a_007_skips_interface_entries_it_cannot_read(tmp_path: Path) -> None:
+    card = _v1_card(supportedInterfaces=["http://x.example", {"url": 7}, {"protocolBinding": "GRPC"}, None])
+    assert not _rule(tmp_path, card, "AAK-A2A-007")
