@@ -40,6 +40,11 @@ from agent_audit_kit.scanners._helpers import (
     url_readings,
     wildcard_dns_ip,
 )
+from agent_audit_kit.scanners._py_tool_entries import (
+    class_tool_methods,
+    is_function_tool,
+    registered_by_call,
+)
 from agent_audit_kit.scanners.taint_analysis import (
     _get_param_names,
     _is_call_tool_handler,
@@ -1531,42 +1536,17 @@ def _registered_tools(tree: ast.AST) -> set[str]:
     """Names of functions the file registers as tools by a call rather than a
     decorator: passed to `add_tool(...)` (FastMCP, the MCP SDK), handed over as
     `func=` (`StructuredTool.from_function(func=fetch)`, LangChain's
-    `Tool(name, func=fetch, ...)`) or as `from_function`'s first argument."""
-    names: set[str] = set()
-    for node in ast.walk(tree):
-        if not isinstance(node, ast.Call):
-            continue
-        callee = _py_callee_name(node.func).rpartition(".")[2]
-        given = [kw.value for kw in node.keywords if kw.arg == "func"]
-        if callee in ("add_tool", "from_function") and node.args:
-            given.append(node.args[0])
-        if callee == "add_tool":
-            given.extend(kw.value for kw in node.keywords if kw.arg in ("fn", "function", "tool"))
-        names.update(item.id for item in given if isinstance(item, ast.Name))
-    return names
+    `Tool(name, func=fetch, ...)`) or as `from_function`'s first argument.
+    Kept in `_py_tool_entries` beside taint_analysis's entry points."""
+    return registered_by_call(tree)
 
 
 def _is_function_tool(func: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
     """Decorated `@function_tool`, the OpenAI Agents SDK's tool decorator,
     bare or called (`@function_tool(name_override=...)`)."""
-    for decorator in func.decorator_list:
-        target = decorator.func if isinstance(decorator, ast.Call) else decorator
-        if _py_callee_name(target).rpartition(".")[2] == "function_tool":
-            return True
-    return False
+    return is_function_tool(func)
 
 
-#: The bases a class-based tool extends, LangChain's and CrewAI's `BaseTool`
-#: and LangChain's `StructuredTool`, and the methods it runs the caller's input
-#: through: `_run` and `_arun`, which a tool writes, and `run` and `arun`,
-#: which it may override.
-_TOOL_CLASS_BASES = frozenset({"BaseTool", "StructuredTool"})
-_TOOL_CLASS_METHODS = frozenset({"_run", "_arun", "run", "arun"})
-#: A smolagents tool: `Tool` is too common a name to read alone, so it counts when the file
-#: imports it from smolagents or the class carries the attributes smolagents requires. Its own
-#: `default_tools.py` imports `from .tools import Tool`.
-_SMOLAGENTS_BASES = frozenset({"Tool", "PipelineTool"})
-_SMOLAGENTS_ATTRIBUTES = frozenset({"inputs", "output_type"})
 #: The parameters of a `call_tool` method that are the caller's: the names the
 #: old list held. A client's bridge takes the server it was configured with
 #: too (`call_tool(self, server, tool_name, arguments)`), which is not.
@@ -1583,84 +1563,11 @@ def _is_call_tool_name(name: str) -> bool:
     return name == "call_tool" or name.endswith("_call_tool")
 
 
-def _base_name(node: ast.AST) -> str:
-    """The name a class base is written as: `Base`, `tools.Base`, with a
-    subscript dropped (`BaseTool[dict]`). A tool base read through a module
-    keeps only its last part, so `langchain.tools.BaseTool` is `BaseTool`."""
-    if isinstance(node, ast.Subscript):
-        node = node.value
-    name = _py_callee_name(node)
-    last = name.rpartition(".")[2]
-    return last if last in _TOOL_CLASS_BASES or last in _SMOLAGENTS_BASES else name
-
-
 def _class_tool_methods(tree: ast.AST) -> set[int]:
-    """ids of the tool methods of the file's class tools: the classes whose
-    bases reach `BaseTool` or `StructuredTool`, named in place (`BaseTool`,
-    `tools.BaseTool`, `BaseTool[dict]`), under a name the file imports or
-    assigns it as (`from langchain.tools import BaseTool as LCTool`, `LCTool =
-    tools.BaseTool`), or through classes the file defines (`class Search(Base)`
-    with `class Base(BaseTool)`).
-
-    Only a class whose own bases named `BaseTool` used to count, so an
-    indirect subclass, a `StructuredTool` subclass and an aliased or
-    subscripted base had no caller input, where the old name list fired on
-    their `query`. A base another file defines is not followed. The names
-    the file's classes and aliases build on are walked once, out from the
-    tool bases, so classes that each extend the last cost no more than their
-    number, and classes that extend each other end. A smolagents tool's `forward`
-    counts the same way (`_SMOLAGENTS_BASES`)."""
-    classes: list[ast.ClassDef] = []
-    imports_smolagents = False
-    # a name -> the classes and aliases the file writes on top of it
-    built_on: dict[str, list[str]] = {}
-    for node in ast.walk(tree):
-        if isinstance(node, ast.ClassDef):
-            classes.append(node)
-            for base in node.bases:
-                built_on.setdefault(_base_name(base), []).append(node.name)
-        elif isinstance(node, ast.ImportFrom):
-            imports_smolagents = imports_smolagents or (node.module or "").partition(".")[0] == "smolagents"
-            for alias in node.names:
-                if alias.asname:
-                    built_on.setdefault(alias.name, []).append(alias.asname)
-        elif isinstance(node, ast.Assign) and isinstance(node.value, (ast.Name, ast.Attribute)):
-            for target in node.targets:
-                if isinstance(target, ast.Name):
-                    built_on.setdefault(_base_name(node.value), []).append(target.id)
-    tool_names = _built_on(built_on, _TOOL_CLASS_BASES)
-    smolagents_names = _built_on(built_on, _SMOLAGENTS_BASES)
-    found: set[int] = set()
-    for node in classes:
-        methods = _TOOL_CLASS_METHODS if any(_base_name(base) in tool_names for base in node.bases) else frozenset()
-        if any(_base_name(base) in smolagents_names for base in node.bases) \
-                and (imports_smolagents or _SMOLAGENTS_ATTRIBUTES <= _class_attributes(node)):
-            methods = methods | {"forward"}
-        found.update(
-            id(item) for item in node.body
-            if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)) and item.name in methods
-        )
-    return found
-
-
-def _built_on(built_on: dict[str, list[str]], roots: frozenset[str]) -> set[str]:
-    """`roots` and every name the file's classes and aliases write on top of them."""
-    names = set(roots)
-    stack = list(roots)
-    while stack:
-        for name in built_on.get(stack.pop(), []):
-            if name not in names:
-                names.add(name)
-                stack.append(name)
-    return names
-
-
-def _class_attributes(node: ast.ClassDef) -> set[str]:
-    out: set[str] = set()
-    for item in node.body:
-        targets = item.targets if isinstance(item, ast.Assign) else [item.target] if isinstance(item, ast.AnnAssign) else []
-        out.update(t.id for t in targets if isinstance(t, ast.Name))
-    return out
+    """ids of the tool methods of the file's class tools: a `BaseTool` or
+    `StructuredTool` class's `_run`, `_arun`, `run` and `arun`, and a
+    smolagents tool's `forward` (`_py_tool_entries.class_tool_methods`)."""
+    return {id(method) for method, _framework in class_tool_methods(tree)}
 
 
 def _tool_inputs(node: ast.AST, registered: set[str], class_tools: set[int]) -> set[str] | None:

@@ -82,6 +82,7 @@ from agent_audit_kit.scanners import (
     ssrf_toctou,
     startup_hooks,
     supply_chain,
+    taint_analysis,
     tool_poisoning,
     transport_security,
     trust_boundary,
@@ -93,6 +94,10 @@ from agent_audit_kit.scanners import _crypto_inventory
 
 _PY_HEAD = "import subprocess, requests\nfrom mcp.server.fastmcp import FastMCP\nmcp = FastMCP('x')\n"
 _LANGCHAIN_HEAD = "from langchain.prompts import load_prompt\n"
+_PY_ENTRY_HEAD = (
+    "import os\nfrom fastmcp import FastMCP\nfrom google.adk.agents import Agent\n"
+    "from google.adk.tools import FunctionTool\nfrom pydantic_ai import Agent as PAgent\n"
+)
 
 
 def _js(obj: object) -> str:
@@ -1486,6 +1491,22 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "surface-index-wide": (lambda root: surfaces.project_files(root), lambda k: {f"d/f{i}.txt": "x" for i in range(k)}, 500, False),
     "surface-index-deep": (lambda root: surfaces.project_files(root), lambda k: {"d/" * k + "x.txt": "x"}, 20, False),
     "surface-index-matching": (lambda root: surfaces.project_files(root), lambda k: {f"s{i}/SKILL.md": "x" for i in range(k)}, 300, False),
+    # The Python tool entry points behind AAK-TAINT-*, before they were released: one walk
+    # finds the registrations, a name registered many times or defined many times is
+    # looked up once, and every binding of a receiver is read once. Sized so a lookup
+    # that scans every function per registered name breaks the bound: 11 to 20 s at
+    # 10,000 items, against 1.4 to 2.1 s for the real one on the same loaded machine.
+    "py-entries-many-registrations": (taint_analysis.scan, lambda k: {"agent.py": _PY_ENTRY_HEAD + "".join(
+        f"def f{i}(c: str):\n    return os.system(c)\nFunctionTool(func=f{i})\n" for i in range(k))}, 1_000, True),
+    "py-entries-tools-list": (taint_analysis.scan, lambda k: {"agent.py": _PY_ENTRY_HEAD + "".join(
+        f"def f{i}(c: str):\n    return os.system(c)\n" for i in range(k))
+        + "root = Agent(name='a', tools=[" + ", ".join(f"f{i}" for i in range(k)) + "])\n"}, 1_000, True),
+    "py-entries-receivers": (taint_analysis.scan, lambda k: {"agent.py": _PY_ENTRY_HEAD + "".join(
+        f"a{i} = PAgent('m')\n@a{i}.tool_plain\ndef t{i}(c: str):\n    return os.system(c)\n" for i in range(k))}, 1_000, True),
+    "py-entries-shared-name": (taint_analysis.scan, lambda k: {"agent.py": _PY_ENTRY_HEAD
+        + "def f(c: str):\n    return os.system(c)\nFunctionTool(f)\n" * k}, 1_000, True),
+    "py-entries-rebound-receiver": (taint_analysis.scan, lambda k: {"agent.py": _PY_ENTRY_HEAD
+        + "app = FastMCP('x')\n" * k + "@app.tool()\ndef run(c: str):\n    return os.system(c)\n"}, 2_000, False),
 }
 
 
