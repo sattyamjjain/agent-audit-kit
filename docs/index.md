@@ -17,8 +17,9 @@ pip install agent-audit-kit
 docker run --rm -v "$PWD":/project ghcr.io/sattyamjjain/agent-audit-kit:0.6.39 scan /project
 ```
 
-Then `agent-audit-kit scan .`, and `agent-audit-kit rule show <ID>` to explain a finding. See
-[Getting started](getting-started.md).
+Then `agent-audit-kit scan .`, and `agent-audit-kit rule show <ID>` to explain a finding.
+The scan exits 1 when it reports a CRITICAL finding; `--fail-on none` reports
+without failing. See [Getting started](getting-started.md#cicd-mode) for CI.
 
 ## Features
 

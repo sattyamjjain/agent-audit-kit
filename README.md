@@ -43,6 +43,8 @@ docker run --rm -v "$PWD":/project ghcr.io/sattyamjjain/agent-audit-kit:0.6.39 s
 [suppressions](https://sattyamjjain.github.io/agent-audit-kit/docs/how-to/suppress-and-baseline/)
 accept one.
 
+A CRITICAL finding fails the scan; `--fail-on none` only reports.
+
 As a pre-commit hook:
 
 ```yaml

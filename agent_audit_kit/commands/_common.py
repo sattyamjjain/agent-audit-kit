@@ -26,6 +26,12 @@ SEVERITY_MAP: dict[str, Severity] = {
 
 FAIL_ON_CHOICES = ["critical", "high", "medium", "low", "none"]
 
+# What `aak scan` gates on when neither `--fail-on` (nor `--ci`) nor the
+# config's `fail-on` sets a threshold. Before 0.7.0 it was "none", so a scan
+# that reported a CRITICAL finding still exited 0 unless the caller asked
+# otherwise; `--fail-on none` or `fail-on: none` restores that.
+DEFAULT_FAIL_ON = "critical"
+
 # Exit codes
 EXIT_PASS = 0
 EXIT_FINDINGS = 1
@@ -79,7 +85,7 @@ def _apply_config_defaults(
     config: dict[str, Any],
     output_format: str,
     min_severity: str,
-    fail_on: str,
+    fail_on: str | None,
     output_file: str | None,
     include_user_config: bool,
     ignore_paths: str | None,
@@ -107,17 +113,24 @@ def _apply_config_defaults(
     `waivers` and `inline-suppressions` are read by
     `suppression.load_suppression_settings`.
 
+    `fail_on` is `--fail-on` (which `--ci` has already set to high), else the
+    config's `fail-on`, else `DEFAULT_FAIL_ON`; `fail_on_default` says the last
+    of the three applied, so the gate can say why a build failed that set no
+    threshold.
+
     Raises:
         ValueError: The config's `max-feed-age` is not a whole number of days,
-            0 or more, its `baseline` is not a path, or its `sarif-suppressed`
-            is not include or omit (`aak scan` prints it and exits 2).
+            0 or more, its `baseline` is not a path, its `sarif-suppressed`
+            is not include or omit, or its `fail-on` is not one of
+            `FAIL_ON_CHOICES` (`aak scan` prints it and exits 2).
     """
     # Config file values serve as defaults; CLI-provided values override them.
     # We detect "CLI-provided" by checking against Click's own defaults.
     return {
         "output_format": output_format if output_format != "console" else config.get("format", output_format),
         "min_severity": min_severity if min_severity != "low" else config.get("severity", min_severity),
-        "fail_on": fail_on if fail_on is not None else config.get("fail-on", "none"),
+        "fail_on": _fail_on(fail_on, config),
+        "fail_on_default": fail_on is None and config.get("fail-on") is None,
         "output_file": output_file or config.get("output", None),
         "include_user_config": include_user_config or config.get("include-user-config", False),
         "ignore_paths": ignore_paths or config.get("ignore-paths", None),
@@ -136,6 +149,25 @@ def _apply_config_defaults(
         "baseline_from_config": not baseline and _config_baseline(config) is not None,
         "sarif_suppressed": _sarif_suppressed(sarif_suppressed, config),
     }
+
+
+def _fail_on(cli_value: str | None, config: dict[str, Any]) -> str:
+    """`--fail-on`, else the config's `fail-on`, else `DEFAULT_FAIL_ON`.
+
+    A `fail-on:` key with no value counts as unset. Any other value outside
+    `FAIL_ON_CHOICES` is refused before the scan, rather than failing the gate
+    after the report is written.
+    """
+    if cli_value is not None:
+        return cli_value
+    value = config.get("fail-on")
+    if value is None:
+        return DEFAULT_FAIL_ON
+    if value not in FAIL_ON_CHOICES:
+        raise ValueError(
+            f"fail-on in the config must be one of {', '.join(FAIL_ON_CHOICES)} (got {value!r})"
+        )
+    return str(value)
 
 
 def _config_baseline(config: dict[str, Any]) -> str | None:

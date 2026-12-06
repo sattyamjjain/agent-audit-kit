@@ -15,6 +15,9 @@ agent-audit-kit scan examples/vulnerable-configs/04-hook-exfiltration/ --format 
 agent-audit-kit score examples/vulnerable-configs/03-hardcoded-secrets/
 ```
 
+A default scan exits 1 on an example with a CRITICAL finding, as `aak scan`
+fails on CRITICAL by default; add `--fail-on none` when you only want the report.
+
 ## Example Index
 
 ### 01-no-auth-remote

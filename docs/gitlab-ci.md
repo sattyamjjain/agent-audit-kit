@@ -38,6 +38,9 @@ edit: the tag in the URL.
 | `AAK_SEVERITY` | `low` | Lowest severity reported |
 | `AAK_FAIL_ON` | `high` | The gate's threshold (`critical`, `high`, `medium`, `low` or `none`) |
 
+Both jobs pass `--fail-on` themselves (`AAK_FAIL_ON` and `none`), so the CLI's
+own default (`critical` from 0.7.0) does not change what they do.
+
 To change a variable, or to limit when the jobs run, define a job of the same
 name in your own file; GitLab merges it into the template's job:
 

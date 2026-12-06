@@ -235,11 +235,10 @@ def test_malformed_args_is_reported_at_default_severity(tmp_path: Path) -> None:
 def test_malformed_args_exits_non_zero_under_a_threshold(tmp_path: Path) -> None:
     """Exit is --fail-on driven once the crash is gone.
 
-    The finding is MEDIUM, and `--fail-on` defaults to `none`, so the
-    non-zero exit for this input comes from the threshold a CI user sets
-    rather than from the finding existing. Making any finding exit non-zero
-    by default would be a breaking change to the documented contract and is
-    not what issue #743 asks for.
+    The finding is MEDIUM, below the default `--fail-on critical` (0.7.0),
+    so the non-zero exit for this input comes from the threshold a CI user
+    sets rather than from the finding existing. Making any finding exit
+    non-zero by default is not what issue #743 asks for.
     """
     project = _project(tmp_path, ".mcp.json", BAD_ARGS)
     res = runner.invoke(cli, ["scan", str(project), "--fail-on", "medium"])

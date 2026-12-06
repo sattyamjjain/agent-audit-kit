@@ -57,6 +57,10 @@ What the SARIF carries is in the CLI reference's
 in the SARIF at their severities, and the job summary counts them as not gating.
 See the [CLI exit codes](cli.md#exit-codes).
 
+The Action always passes its `fail-on` input to the scan, so neither the CLI's
+own default (`critical` from 0.7.0) nor a `fail-on` key in
+`.agent-audit-kit.yml` changes when it fails.
+
 ### Outputs
 
 | Output | Description |

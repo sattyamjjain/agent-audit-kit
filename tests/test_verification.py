@@ -526,7 +526,7 @@ def test_the_cli_passes_the_project_root_and_prints_no_key(tmp_path: Path, provi
     out = tmp_path / "report.json"
 
     run = CliRunner().invoke(
-        cli, ["scan", str(project), "--verify-secrets", "--format", "json", "--output", str(out)]
+        cli, ["scan", str(project), "--verify-secrets", "--format", "json", "--output", str(out), "--fail-on", "none"]
     )
 
     assert run.exit_code == 0, run.output

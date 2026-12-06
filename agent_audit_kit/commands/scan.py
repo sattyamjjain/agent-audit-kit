@@ -19,6 +19,7 @@ from agent_audit_kit import __version__
 from agent_audit_kit.commands import _suppress
 from agent_audit_kit.commands._help import SectionedCommand
 from agent_audit_kit.commands._common import (
+    DEFAULT_FAIL_ON,
     EXIT_ERROR,
     EXIT_FINDINGS,
     FAIL_ON_CHOICES,
@@ -35,6 +36,14 @@ from agent_audit_kit.output.notices import no_agent_surface_notice
 from agent_audit_kit.sarif.fingerprints import LineCache
 
 __all__ = ["scan_cmd"]
+
+# The last line of the gate's FAILED block when no --fail-on, --ci or config
+# `fail-on` set the threshold, so a CI job that broke on the upgrade to 0.7.0
+# says why.
+DEFAULT_FAIL_ON_LINE = (
+    f"This run used the default --fail-on {DEFAULT_FAIL_ON}; pass --fail-on none to report without failing."
+)
+
 
 
 @click.command("scan", cls=SectionedCommand)
@@ -81,7 +90,10 @@ __all__ = ["scan_cmd"]
     "--fail-on",
     type=click.Choice(FAIL_ON_CHOICES),
     default=None,
-    help="Exit code 1 if any finding meets or exceeds this severity. Default: none.",
+    help=(
+        f"Exit 1 if any finding is at or above this severity. Default: the config's fail-on, else "
+        f"{DEFAULT_FAIL_ON} (it was none before 0.7.0); none never fails."
+    ),
 )
 @click.option(
     "--allow-scanner-failure",
@@ -289,7 +301,7 @@ def scan_cmd(
     exclude_rules: str | None,
     preset: str | None,
     profile: str | None,
-    fail_on: str,
+    fail_on: str | None,
     allow_scanner_failure: bool,
     max_feed_age: int | None,
     fail_on_stale_feed: bool,
@@ -389,7 +401,7 @@ def _run_scan(
     ignore_paths: str | None,
     rules: str | None,
     exclude_rules: str | None,
-    fail_on: str,
+    fail_on: str | None,
     allow_scanner_failure: bool,
     config_path: str | None,
     ci: bool,
@@ -466,6 +478,7 @@ def _run_scan(
     output_format = merged["output_format"]
     min_severity = merged["min_severity"]
     fail_on = merged["fail_on"]
+    fail_on_default = merged["fail_on_default"]
     output_file = merged["output_file"]
     include_user_config = merged["include_user_config"]
     ignore_paths = merged["ignore_paths"]
@@ -823,6 +836,8 @@ def _run_scan(
             )
             for f in exceeding:
                 click.echo(f"  {_finding_line(f)}", err=True)
+            if fail_on_default:
+                click.echo(DEFAULT_FAIL_ON_LINE, err=True)
             sys.exit(EXIT_FINDINGS)
 
 

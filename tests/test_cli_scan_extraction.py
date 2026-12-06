@@ -27,6 +27,7 @@ import pathlib
 import click
 
 from agent_audit_kit.cli import cli
+from agent_audit_kit.commands import _common
 from agent_audit_kit.commands.scan import scan_cmd
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
@@ -112,7 +113,10 @@ def test_defaults_are_unchanged() -> None:
     assert defaults["path"] == "."
     assert defaults["output_format"] == "console"
     assert defaults["min_severity"] == "low"
+    # None, so "flag not given" stays distinguishable and the config's
+    # `fail-on` applies before the default does.
     assert defaults["fail_on"] is None
+    assert _common.DEFAULT_FAIL_ON == "critical"
     assert defaults["llm_model"] == "ollama/gemma2:2b"
     assert defaults["fingerprint_strategy"] == "auto"
     assert defaults["step_summary"] is True

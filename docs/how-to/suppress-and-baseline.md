@@ -19,6 +19,10 @@ under `suppressedFindings`, and SARIF keeps it as a result with a
 
 ## Adopt AAK on an existing repository
 
+From 0.7.0, `aak scan` fails on an open CRITICAL finding by default. On a
+repository that has findings today, record them in a baseline first, so the
+build fails only on findings that are new:
+
 ```bash
 aak scan . --create-baseline .aak-baseline.json
 git add .aak-baseline.json
