@@ -420,7 +420,8 @@ COMMAND_NETWORK: dict[str, str] = {
     "export-rules": "No",
     "fix": "Only with `AAK_FETCH_SERVER_CARD_URL` set, which its scan reads as `aak scan` does",
     "inspect-ide": (
-        "Only with `AAK_FETCH_SERVER_CARD_URL` set, which its scan reads as `aak scan` does "
+        "Only for a directory PATH with `AAK_FETCH_SERVER_CARD_URL` set, which its scan reads as `aak scan` "
+        "does; a file PATH and `--serve` check one file as `aak check-file` does and never fetch the card "
         "(`--serve` speaks LSP over stdin and stdout)"
     ),
     "install-precommit": "No",

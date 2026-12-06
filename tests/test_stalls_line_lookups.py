@@ -1397,6 +1397,29 @@ def _classify_path_file(root: Path) -> tuple[list[object], set[str]]:
 
     filekinds.classify((root / "path.txt").read_text(encoding="utf-8"))
     return [], {"path.txt"}
+
+
+def _lsp_frames(root: Path) -> tuple[list[object], set[str]]:
+    """The language server's frame reader over the crafted stream, to its end."""
+    import io
+
+    from agent_audit_kit.ide import framing
+
+    stream = io.BytesIO((root / "frames.txt").read_bytes())
+    while not framing.read_frame(stream).eof:
+        pass
+    return [], {"frames.txt"}
+
+
+def _lsp_one_line_diagnostics(root: Path) -> tuple[list[object], set[str]]:
+    """Diagnostics for k findings on one long line of a buffer: the line is measured once."""
+    from agent_audit_kit.ide import lsp_diag
+    from agent_audit_kit.scanners._helpers import make_finding
+
+    count = int((root / "count.txt").read_text(encoding="utf-8"))
+    finding = make_finding("AAK-MCP-001", ".mcp.json", "e", 1)
+    lsp_diag.to_diagnostics([finding] * count, (root / "buffer.txt").read_text(encoding="utf-8"))
+    return [], {"buffer.txt"}
 def _inventory(root: Path) -> object:
     """`aak discover`'s inventory with `root` as the home directory."""
     from agent_audit_kit import discovery
@@ -2733,6 +2756,13 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     # segment by segment, each segment matched against a row's head once.
     "check-file-skill-bundle": (_check_skill_bundle, _skill_bundle, 50, False),
     "filekinds-deep-path": (_classify_path_file, lambda k: {"path.txt": ".claude/rules/" * k + "x.md"}, 5_000, False),
+    # The language server, before it was released: frames are read a bounded line at a
+    # time whatever the stream holds, and a line's length is measured once however many
+    # findings sit on it.
+    "lsp-content-length": (_lsp_frames, lambda k: {"frames.txt": ("Content-Length: " + "0" * 15 + "2\r\n\r\n{}") * k}, 2_000, False),
+    "lsp-header-lines": (_lsp_frames, lambda k: {"frames.txt": "X-Pad: 1\r\n" * k + "\r\n"}, 5_000, False),
+    "lsp-long-header-line": (_lsp_frames, lambda k: {"frames.txt": "X-Pad: " + "a" * k + "\r\nContent-Length: 2\r\n\r\n{}"}, 50_000, False),
+    "lsp-one-line-diagnostics": (_lsp_one_line_diagnostics, lambda k: {"buffer.txt": "a" * (90 * k), "count.txt": str(4 * k)}, 1_000, False),
 }
 
 

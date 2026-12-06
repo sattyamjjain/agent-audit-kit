@@ -21,6 +21,7 @@ from agent_audit_kit.commands._common import (
 from agent_audit_kit.commands._help import START_HERE, SectionedGroup
 from agent_audit_kit.commands.check_file import check_file_cmd
 from agent_audit_kit.commands.discover import discover_cmd
+from agent_audit_kit.commands.inspect_ide import inspect_ide_cmd
 from agent_audit_kit.commands.install_precommit import install_precommit_cmd
 from agent_audit_kit.commands.proxy import kill_cmd, proxy_cmd
 from agent_audit_kit.commands.rule import rule_cmd
@@ -84,6 +85,7 @@ def cli(ctx: click.Context, emit_coverage: bool, coverage_format: str) -> None:
 cli.add_command(scan_cmd)
 cli.add_command(check_file_cmd)
 cli.add_command(discover_cmd)
+cli.add_command(inspect_ide_cmd)
 cli.add_command(install_precommit_cmd)
 cli.add_command(update_cmd)
 cli.add_command(sbom_cmd)
@@ -839,7 +841,7 @@ def report_cmd(path: str, framework: str, report_format: str | None, output_file
 
 
 # ---------------------------------------------------------------------------
-# v0.3.9 commands: coverage, pipelock import, inspect-ide, parity report
+# v0.3.9 commands: coverage, pipelock import, parity report (inspect-ide is in commands/)
 # ---------------------------------------------------------------------------
 
 
@@ -987,59 +989,6 @@ def pipelock_import_cmd(
             click.echo(f"Cannot import the policy: {refused}.{tail}", err=True)
             sys.exit(EXIT_ERROR)
     click.echo(f"wrote {target}", err=True)
-
-
-@cli.command("inspect-ide")
-@click.version_option(version=__version__)
-@click.argument(
-    "path", default=".",
-    type=click.Path(exists=True, file_okay=True, dir_okay=True, resolve_path=True),
-)
-@click.option(
-    "--format",
-    "fmt",
-    type=click.Choice(["lsp", "json", "text"]),
-    default="text",
-    help="Output format. 'lsp' emits a single LSP-shape diagnostics array.",
-)
-@click.option(
-    "--serve",
-    is_flag=True,
-    default=False,
-    help="Run a minimal stdio LSP server (advertises diagnostics).",
-)
-def inspect_ide_cmd(path: str, fmt: str, serve: bool) -> None:
-    """Run AAK and emit IDE-shaped diagnostics (LSP / JSON / text)."""
-    if serve:
-        from agent_audit_kit.ide.lsp_diag import serve_stdio
-
-        serve_stdio(Path(path))
-        return
-
-    from agent_audit_kit.ide.lsp_diag import diagnostics_for
-
-    diags = diagnostics_for(Path(path))
-    if fmt == "lsp":
-        import json
-
-        click.echo(json.dumps(diags, indent=2))
-    elif fmt == "json":
-        import json
-
-        click.echo(json.dumps(diags, indent=2))
-    else:
-        if not diags:
-            click.echo("No findings.")
-            return
-        for d in diags:
-            sev = {1: "ERROR", 2: "WARN", 3: "INFO", 4: "HINT"}.get(
-                d.get("severity", 2), "WARN"
-            )
-            uri = d.get("uri", "<unknown>")
-            line = d.get("range", {}).get("start", {}).get("line", 0) + 1
-            click.echo(
-                f"[{sev}] {d.get('code', '?')} {uri}:{line} — {d.get('message', '')}"
-            )
 
 
 @cli.command("parity")

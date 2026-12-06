@@ -13,7 +13,7 @@ MANIFEST := $(RESEARCH)/corpus/registry-manifest.json
 RESULTS  := $(RESEARCH)/results.json
 
 .PHONY: report corpus report-check report-pdf report-pdf-check report-figures-check count-check crosswalk crosswalk-check test lint typecheck repo-description \
-        cli-reference cli-reference-check trust-pages trust-pages-check reviewed-dates-check surfaces surfaces-check \
+        cli-reference cli-reference-check trust-pages trust-pages-check reviewed-dates-check surfaces surfaces-check editor-surfaces editor-surfaces-check \
         cve-latency cve-latency-check cve-latency-queue-check cve-latency-refresh \
         remediation-corpus remediation-corpus-check \
         fp fp-check \
@@ -203,6 +203,16 @@ surfaces:
 
 surfaces-check:
 	@PYTHONPATH=. python scripts/gen_surfaces_page.py --check
+
+## editor-surfaces: regenerate the file lists the editor extensions hand the language server
+## (vscode-extension/src/surfaces.generated.ts, editors/zed/languages.generated.txt) from
+## agent_audit_kit/filekinds.py (offline, deterministic). editor-surfaces-check fails when either
+## differs; tests/test_editor_surfaces.py asserts the same.
+editor-surfaces:
+	@PYTHONPATH=. python scripts/gen_editor_surfaces.py
+
+editor-surfaces-check:
+	@PYTHONPATH=. python scripts/gen_editor_surfaces.py --check
 
 ## reviewed-dates-check: fail when a page whose claims go stale with time (the comparison
 ## page) was last reviewed longer ago than its limit in scripts/check_reviewed_dates.py.

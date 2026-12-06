@@ -67,6 +67,7 @@ __all__ = [
     "check_file",
     "check_files",
     "find_project_root",
+    "kind_of",
 ]
 
 #: Files copied beside the target from the real root when present, for every kind:
@@ -553,6 +554,16 @@ def _resolve(path: Path, project_root: Path | None) -> tuple[str, Path, str, fil
     except ValueError as exc:
         raise FileCheckError(f"{path} is outside the project root {root}") from exc
     return str(path), root, rel, _classify_under(root, rel)
+
+
+def kind_of(path: Path | str, *, project_root: Path | None = None) -> filekinds.FileKind:
+    """The kind `check_file` judges `path` as, with no file read and no scanner
+    loaded: the editor answers a file of kind `other` before the engine imports.
+
+    Raises:
+        FileCheckError: `path` is outside `project_root`.
+    """
+    return _resolve(Path(path), project_root)[3]
 
 
 def _classify_under(root: Path, rel: str) -> filekinds.FileKind:

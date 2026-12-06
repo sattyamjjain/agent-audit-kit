@@ -35,6 +35,7 @@ nav:
       - Models, gateways, vector stores, templates, guardrails and memory: adjacent-surfaces.md
   - In your assistant:
       - Check one file: check-file.md
+      - Editors and the language server: editors.md
   - Reference:
       - CLI reference: cli.md
       - Configuration file: reference/configuration.md

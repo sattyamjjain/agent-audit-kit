@@ -66,7 +66,7 @@ and which credential is read.
 
 | Command | What it does | Network |
 |---|---|---|
-| [`aak inspect-ide`](#aak-inspect-ide) | Run AAK and emit IDE-shaped diagnostics (LSP / JSON / text). | Only with `AAK_FETCH_SERVER_CARD_URL` set, which its scan reads as `aak scan` does (`--serve` speaks LSP over stdin and stdout) |
+| [`aak inspect-ide`](#aak-inspect-ide) | Run AAK and emit IDE-shaped diagnostics (LSP / JSON / text). | Only for a directory PATH with `AAK_FETCH_SERVER_CARD_URL` set, which its scan reads as `aak scan` does; a file PATH and `--serve` check one file as `aak check-file` does and never fetch the card (`--serve` speaks LSP over stdin and stdout) |
 | [`aak proxy`](#aak-proxy) | \[experimental\] Log-and-inspect proxy for one Streamable HTTP MCP server (stdio: planned). | Always: listens on 127.0.0.1 `--port` and forwards each request to `--target` |
 | [`aak kill`](#aak-kill) | Stop the running `aak proxy`, after it confirms it is the recorded process. | Only to 127.0.0.1, to ask the recorded proxy for its PID before signalling it |
 | [`aak parity`](#aak-parity) | Report on @aak.parity.check invocations (Project-Deal-class drift). | No |
@@ -427,7 +427,7 @@ Run AAK and emit IDE-shaped diagnostics (LSP / JSON / text).
 | Option | Value | Default | What it does |
 |---|---|---|---|
 | `--format` | `lsp`, `json`, `text` | `text` | Output format. 'lsp' emits a single LSP-shape diagnostics array. |
-| `--serve` | flag | off | Run a minimal stdio LSP server (advertises diagnostics). |
+| `--serve` | flag | off | Run the language server on stdin and stdout: each open file is checked as aak check-file checks it, as you type. A buffer is checked up to 2,000,000 bytes, a message read up to 8 MiB. |
 
 ### `aak install-precommit`
 

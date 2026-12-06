@@ -3,7 +3,8 @@
 `aak check-file PATH` checks one agent file with only the scanners that read its
 kind, and `--stdin` checks content that is not written yet under PATH's name. It is
 what the in-assistant integrations call before a write lands: an editor buffer, a
-proposed edit to `.mcp.json`, a hook file.
+proposed edit to `.mcp.json`, a hook file. The [language server](editors.md) checks
+each open buffer this way as you type.
 
 ```bash
 aak check-file .mcp.json

@@ -27,7 +27,7 @@ from agent_audit_kit.commands._common import (
     _to_list,
 )
 
-__all__ = ["check_file_cmd", "run_check"]
+__all__ = ["check_file_cmd", "configured_check", "reported_findings", "run_check"]
 
 FORMATS = ("console", "json", "sarif", "compact")
 
@@ -52,12 +52,18 @@ def _file_check_object(check: Any) -> dict[str, Any]:
     }
 
 
-def _console(check: Any, min_severity: str) -> str:
-    from agent_audit_kit.malicious_feed import stale_feed_warnings
+def reported_findings(check: Any, min_severity: str) -> list[Any]:
+    """The findings `aak check-file` prints: at or above `min_severity` (a scanner
+    failure always), in the compact report's order. The editor diagnostics are these."""
     from agent_audit_kit.output.compact import sort_key
 
-    floor = SEVERITY_MAP[min_severity]
-    findings = sorted(check.result.findings_at_or_above(floor), key=sort_key)
+    return sorted(check.result.findings_at_or_above(SEVERITY_MAP[min_severity]), key=sort_key)
+
+
+def _console(check: Any, min_severity: str) -> str:
+    from agent_audit_kit.malicious_feed import stale_feed_warnings
+
+    findings = reported_findings(check, min_severity)
     if not check.scanners:
         if check.kind == "other":
             return f"{check.path} is not a file AAK reads (kind: other); nothing was checked."
@@ -129,6 +135,58 @@ def _exit_code(check: Any, fail_on: str) -> int:
     return 0
 
 
+def configured_check(
+    path: Path,
+    *,
+    content: bytes | None = None,
+    project_root: Path | None = None,
+    min_severity: str = "low",
+    fail_on: str | None = None,
+    config_path: str | None = None,
+    rules: str | None = None,
+    exclude_rules: str | None = None,
+    ignore_paths: str | None = None,
+    max_feed_age: int | None = None,
+    all_scanners: bool = False,
+    no_suppressions: bool = False,
+) -> tuple[Any, str, str]:
+    """`fastpath.check_file` with the project's config, as `aak check-file` runs it.
+
+    The one path from a file to its findings that `aak check-file`, `aak scan
+    --stdin --as` and the language server share, so an editor shows what the
+    command prints.
+
+    Returns:
+        `(check, min_severity, fail_on)`: the `FileCheck`, the severity floor (the
+        option, else the config's `severity`) and the `--fail-on` threshold.
+
+    Raises:
+        Exception: A malformed config, an unreadable or over-cap file, or content
+            over its cap; `aak check-file` exits 2 on any of them.
+    """
+    from agent_audit_kit import fastpath
+
+    root = project_root or fastpath.find_project_root(path)
+    config = _load_config(config_path, root)
+    if min_severity == "low":
+        min_severity = str(config.get("severity", min_severity))
+    if min_severity not in SEVERITY_MAP:
+        raise ValueError(f"severity in the config must be one of {', '.join(SEVERITY_MAP)} (got {min_severity!r})")
+    threshold = _fail_on(fail_on, config)
+    check = fastpath.check_file(
+        path,
+        content=content,
+        project_root=project_root,
+        rules=_config_list(rules, config, "rules"),
+        exclude_rules=_config_list(exclude_rules, config, "exclude-rules"),
+        ignore_paths=_config_list(ignore_paths, config, "ignore-paths"),
+        max_feed_age_days=_max_feed_age(max_feed_age, config),
+        all_scanners=all_scanners,
+        suppressions=not no_suppressions,
+    )
+    return check, min_severity, threshold
+
+
 def run_check(
     path: Path,
     *,
@@ -153,26 +211,11 @@ def run_check(
     `rules`, `exclude-rules`, `ignore-paths`, `severity`, `fail-on` and
     `max-feed-age` where the command line does not.
     """
-    from agent_audit_kit import fastpath
-
     try:
-        root = project_root or fastpath.find_project_root(path)
-        config = _load_config(config_path, root)
-        if min_severity == "low":
-            min_severity = str(config.get("severity", min_severity))
-        if min_severity not in SEVERITY_MAP:
-            raise ValueError(f"severity in the config must be one of {', '.join(SEVERITY_MAP)} (got {min_severity!r})")
-        threshold = _fail_on(fail_on, config)
-        check = fastpath.check_file(
-            path,
-            content=content,
-            project_root=project_root,
-            rules=_config_list(rules, config, "rules"),
-            exclude_rules=_config_list(exclude_rules, config, "exclude-rules"),
-            ignore_paths=_config_list(ignore_paths, config, "ignore-paths"),
-            max_feed_age_days=_max_feed_age(max_feed_age, config),
-            all_scanners=all_scanners,
-            suppressions=not no_suppressions,
+        check, min_severity, threshold = configured_check(
+            path, content=content, project_root=project_root, min_severity=min_severity, fail_on=fail_on,
+            config_path=config_path, rules=rules, exclude_rules=exclude_rules, ignore_paths=ignore_paths,
+            max_feed_age=max_feed_age, all_scanners=all_scanners, no_suppressions=no_suppressions,
         )
     except Exception as exc:  # noqa: BLE001 — a malformed config or an unreadable file exits 2, as for `aak scan`
         click.echo(f"Error: {exc}", err=True)
