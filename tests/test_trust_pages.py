@@ -195,6 +195,8 @@ def test_every_row_names_a_real_command_and_option() -> None:
             continue
         if row.command == ns.EDITORS:
             continue  # test_editor_rows_match_the_extensions
+        if row.command == ns.SKILLS:
+            continue  # test_skill_rows_match_the_skills
         assert row.command in commands, f"row for `aak {row.command}`, which is not a command"
         for also in row.also:
             assert also in commands, f"row lists `aak {also}`, which is not a command"
@@ -271,6 +273,27 @@ def test_editor_rows_match_the_extensions() -> None:
         text = source.read_text(encoding="utf-8")
         for word in ("fetch(", "https.request", "http.request", "net.connect", "zed::http_client"):
             assert word not in text, f"{source.name} opens a connection ({word}) no row describes"
+
+
+def test_skill_rows_match_the_skills() -> None:
+    """The skills' one network use is the pinned uvx run: every command a SKILL.md
+    runs (its fenced blocks) or pre-approves (its Bash grants) is that run or the
+    `agent-audit-kit` already on PATH. A skill that ran anything else would need
+    its own row."""
+    rows = [row for row in ns.NETWORK_SURFACES if row.command == ns.SKILLS]
+    assert len(rows) == 1
+    (row,) = rows
+    skills = REPO / "integrations" / "plugin" / "skills"
+    assert set(row.modules) == {p.relative_to(REPO).as_posix() for p in skills.glob("*/SKILL.md")}
+    assert not row.repo_settable
+    for path in sorted(skills.glob("*/SKILL.md")):
+        text = path.read_text(encoding="utf-8")
+        fenced = re.findall(r"^[ \t]*```bash\n(.*?)^[ \t]*```", text, re.MULTILINE | re.DOTALL)
+        runs = [line.strip() for block in fenced for line in block.splitlines() if line.strip()]
+        runs += re.findall(r"Bash\(([^()]*)\)", text)
+        assert runs, path
+        for run in runs:
+            assert run.startswith(("uvx agent-audit-kit==", "agent-audit-kit ")), f"{path.parent.name} runs {run}"
 
 
 def test_no_cell_text_would_break_a_table() -> None:

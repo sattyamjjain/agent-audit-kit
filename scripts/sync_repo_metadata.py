@@ -5,9 +5,10 @@ Four jobs:
 
 1. Rewrite every `sattyamjjain/agent-audit-kit@vX.Y.Z` reference, pre-commit
    `rev:`, pinned `ghcr.io/sattyamjjain/agent-audit-kit:X.Y.Z` image, pinned
-   `uvx agent-audit-kit@X.Y.Z` run, GitLab template `AAK_VERSION: "X.Y.Z"` and
-   tag-pinned GitLab include URL in
-   README.md + docs/**/*.md + the copy-paste examples in EXAMPLE_FILES to the
+   `uvx agent-audit-kit@X.Y.Z` run, `agent-audit-kit==X.Y.Z` requirement, GitLab
+   template `AAK_VERSION: "X.Y.Z"`, tag-pinned GitLab include URL and Agent Skill
+   `aak-version: "X.Y.Z"` in README.md + docs/**/*.md + the Markdown under
+   integrations/ (PLUGIN_TREE) + the copy-paste examples in EXAMPLE_FILES to the
    version recorded in pyproject.toml.
 2. Keep CITATION.cff's `version` / `date-released` on the shipped release.
 3. Generate the target GitHub repo-description string so CI can
@@ -83,6 +84,13 @@ _UVX_PIN_RE = re.compile(r"(uvx\s+agent-audit-kit@)\d+\.\d+\.\d+")
 # names the tag rather than main because the release PR merges before the tag's
 # image exists, so main's template can name an image tag nobody can pull yet.
 _GITLAB_VERSION_RE = re.compile(r'(AAK_VERSION:\s*")\d+\.\d+\.\d+(")')
+# The Agent Skills under integrations/plugin/skills/ run one release, `uvx
+# agent-audit-kit==X.Y.Z <command>`, name it in `compatibility` and grant exactly
+# those command lines in `allowed-tools`, and record it in `metadata` as
+# `aak-version: "X.Y.Z"`. A skill left on the previous release after a cut would
+# run commands and flags that release does not have, so every pin moves here.
+_REQUIREMENT_PIN_RE = re.compile(r"(agent-audit-kit==)\d+\.\d+\.\d+")
+_SKILL_VERSION_RE = re.compile(r'(aak-version:\s*")\d+\.\d+\.\d+(")')
 _RAW_TAG_RE = re.compile(
     r"(raw\.githubusercontent\.com/sattyamjjain/agent-audit-kit/)v\d+\.\d+\.\d+(/ci/gitlab/)"
 )
@@ -268,10 +276,17 @@ _QUOTED_PIN_RE = re.compile(r'(["\']agent-audit-kit@)\d+\.\d+\.\d+(["\'])')
 _JSON_VERSION_RE = re.compile(r'("version"\s*:\s*")\d+\.\d+\.\d+(")')
 
 
+# The assistant integrations (the Agent Skills, and the plugin that will bundle
+# them) pin the release in Markdown; every `.md` below this directory is read.
+PLUGIN_TREE = REPO_ROOT / "integrations"
+
+
 def _iter_docs() -> list[Path]:
     out: list[Path] = [README] if README.is_file() else []
     if DOCS_DIR.is_dir():
         out.extend(p for p in DOCS_DIR.rglob("*.md") if not _is_frozen(p))
+    if PLUGIN_TREE.is_dir():
+        out.extend(sorted(p for p in PLUGIN_TREE.rglob("*.md") if not _is_frozen(p)))
     out.extend(p for p in EXAMPLE_FILES if p.is_file())
     return out
 
@@ -292,10 +307,12 @@ def _rewrite(doc: Path, target_ref: str, target_version: str) -> tuple[bool, int
         lambda m: f"{m.group(1)}v{target_version}{m.group(2)}", new_text
     )
     new_text, n_quoted = _QUOTED_PIN_RE.subn(lambda m: f"{m.group(1)}{target_version}{m.group(2)}", new_text)
+    new_text, n_requirement = _REQUIREMENT_PIN_RE.subn(lambda m: f"{m.group(1)}{target_version}", new_text)
+    new_text, n_skill = _SKILL_VERSION_RE.subn(lambda m: f"{m.group(1)}{target_version}{m.group(2)}", new_text)
     n_json = 0
     if doc.name == _REGISTRY_ENTRY:
         new_text, n_json = _JSON_VERSION_RE.subn(lambda m: f"{m.group(1)}{target_version}{m.group(2)}", new_text)
-    total = n_action + n_rev + n_image + n_uvx + n_gitlab + n_raw + n_json + n_quoted
+    total = n_action + n_rev + n_image + n_uvx + n_gitlab + n_raw + n_json + n_quoted + n_requirement + n_skill
     if total and new_text != text:
         doc.write_text(new_text, encoding="utf-8")
         return True, total
@@ -320,6 +337,8 @@ def _drifts(text: str, target_ref: str, target_version: str, name: str = "") -> 
         or any(m.group(0)[1:-1] != f"agent-audit-kit@{target_version}" for m in _QUOTED_PIN_RE.finditer(text))
         or any(not m.group(0).endswith(target_gitlab) for m in _GITLAB_VERSION_RE.finditer(text))
         or any(not m.group(0).endswith(target_raw) for m in _RAW_TAG_RE.finditer(text))
+        or any(m.group(0) != f"agent-audit-kit=={target_version}" for m in _REQUIREMENT_PIN_RE.finditer(text))
+        or any(not m.group(0).endswith(f'"{target_version}"') for m in _SKILL_VERSION_RE.finditer(text))
     )
 
 

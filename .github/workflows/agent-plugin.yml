@@ -1,0 +1,49 @@
+name: Agent plugin
+
+# Checks the in-assistant integrations under integrations/ when they change.
+#
+# skills-ref is the Agent Skills specification's reference validator
+# (agentskills/agentskills, its skills-ref/ directory), installed from a pinned
+# commit. It reads each skill's frontmatter as the specification defines it: the
+# name and its match with the directory, the description and compatibility
+# lengths, and no field the specification lacks. tests/test_agent_skills.py holds
+# the same rules offline on every PR; this job runs the validator itself.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "integrations/**"
+      - ".github/workflows/agent-plugin.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "integrations/**"
+      - ".github/workflows/agent-plugin.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  skills-ref:
+    name: Validate the Agent Skills (skills-ref)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # skills-ref needs Python 3.11 or later.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Install skills-ref
+        run: python -m pip install "skills-ref @ git+https://github.com/agentskills/agentskills@83021e2be457a9b6679148719c1f6074f0ad975e#subdirectory=skills-ref"
+
+      - name: Validate each skill
+        run: |
+          set -euo pipefail
+          for dir in integrations/plugin/skills/*/; do
+            skills-ref validate "$dir"
+          done

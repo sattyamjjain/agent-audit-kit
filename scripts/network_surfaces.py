@@ -40,6 +40,10 @@ ACTION = "GitHub Action"
 #: language server themselves, rather than a CLI command.
 EDITORS = "VS Code and Zed extensions"
 
+#: The `command` of a row about the Agent Skills in integrations/plugin/skills/,
+#: which an assistant runs, rather than a CLI command.
+SKILLS = "Agent Skills"
+
 #: Commands that run the scanners, so `AAK_FETCH_SERVER_CARD_URL` applies to each
 #: (`tests/test_trust_pages.py` finds them from their callbacks).
 SCANNING_COMMANDS: tuple[str, ...] = (
@@ -70,7 +74,8 @@ class NetworkSurface(NamedTuple):
     #: Why `repo_settable` is what it is, or what else to know.
     notes: str
     #: The files that make the connection: modules under `agent_audit_kit/`,
-    #: `entrypoint.sh` for `ACTION`, or the extension sources for `EDITORS`.
+    #: `entrypoint.sh` for `ACTION`, the extension sources for `EDITORS`, or the
+    #: SKILL.md files for `SKILLS`.
     modules: tuple[str, ...]
     #: Other commands the same use applies to.
     also: tuple[str, ...] = ()
@@ -464,6 +469,33 @@ NETWORK_SURFACES: tuple[NetworkSurface, ...] = (
         ),
         modules=("vscode-extension/src/serverCommand.ts", "editors/zed/src/lib.rs"),
     ),
+    NetworkSurface(
+        command=SKILLS,
+        trigger=(
+            "An assistant running one of the skills in `integrations/plugin/skills/` when uv is installed: "
+            "each runs `uvx agent-audit-kit==<skill version>`"
+        ),
+        flag="",
+        env="",
+        endpoints=(
+            "Through `uvx agent-audit-kit==<skill version>`: the package index uv uses, PyPI unless you "
+            "configured another (`pypi.org`, `files.pythonhosted.org`), once per release; later runs use "
+            "uv's cache"
+        ),
+        sends="uv's requests for that release of agent-audit-kit and its dependencies; nothing from the project",
+        auth_used="uv's own index credentials, if you configured any; the skills read none",
+        repo_settable=False,
+        notes=(
+            "uv's tool commands read only user and system uv configuration, never a project's `uv.toml` "
+            "or `pyproject.toml`, so a repository cannot choose the index. Without uv, a skill runs the "
+            "`agent-audit-kit` on `PATH` when it is the skill's release, and downloads nothing"
+        ),
+        modules=(
+            "integrations/plugin/skills/aak-audit-project/SKILL.md",
+            "integrations/plugin/skills/aak-explain-fix/SKILL.md",
+            "integrations/plugin/skills/aak-vet-before-install/SKILL.md",
+        ),
+    ),
 )
 
 #: When each command connects to anything, keyed by the words after `aak`: the
@@ -628,7 +660,7 @@ def render_table() -> str:
     ]
     rows = []
     for row in NETWORK_SURFACES:
-        command = row.command if row.command in (ACTION, EDITORS) else f"`aak {row.command}`"
+        command = row.command if row.command in (ACTION, EDITORS, SKILLS) else f"`aak {row.command}`"
         if row.also:
             command += " and every command that runs the scanners"
         settable = "Yes" if row.repo_settable else "No"

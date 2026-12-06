@@ -46,6 +46,8 @@ accept one.
 A CRITICAL finding fails the scan; `--fail-on none` only reports.
 [`aak check-file .mcp.json`](https://sattyamjjain.github.io/agent-audit-kit/docs/check-file/)
 checks one file, or `--stdin` content, in under a second.
+[Agent Skills](https://sattyamjjain.github.io/agent-audit-kit/docs/agent-skills/)
+run it from your assistant.
 
 As a pre-commit hook:
 
@@ -62,8 +64,8 @@ The hook runs when a commit changes an agent config, instruction file, manifest,
 lockfile, workflow or Dockerfile, and fails the commit on a HIGH or CRITICAL
 finding. For an MCP server, whose source files carry the taint and sink rules, use
 `agent-audit-kit-all` instead: it runs on every commit. Releases up to 0.6.39
-published a hook that selected no file and never ran, so if your config pins one of
-them, run `pre-commit autoupdate`.
+published a hook that selected no file; if you pin one, run
+`pre-commit autoupdate`.
 
 In CI:
 
@@ -255,7 +257,7 @@ Four of them read what an install leaves behind, not only what the repository de
 
 Three more scanners judge what a project launches, sandboxes and runs on: [launch, sandbox and runtime checks](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/launch-and-runtime-scanners.md).
 
-<!-- test-count:total -->9,349<!-- /test-count --> test functions. 30 CLI commands. Releases are Sigstore-signed
+<!-- test-count:total -->9,367<!-- /test-count --> test functions. 30 CLI commands. Releases are Sigstore-signed
 and ship a deterministic rule bundle.
 
 Mechanical fix recipes cover <!-- fix-recipe-coverage:count -->11<!-- /fix-recipe-coverage --> of <!-- rule-count:total -->726<!-- /rule-count --> rules

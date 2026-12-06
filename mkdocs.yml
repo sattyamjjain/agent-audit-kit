@@ -38,6 +38,7 @@ nav:
       - Check one file: check-file.md
       - The MCP server: mcp-server.md
       - Vet a package or launch command: vet.md
+      - Agent Skills: agent-skills.md
       - Editors and the language server: editors.md
   - Reference:
       - CLI reference: cli.md
