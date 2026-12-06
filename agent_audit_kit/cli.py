@@ -610,8 +610,9 @@ def watch_cmd(path: str, interval_seconds: int, webhook_url: str | None, once: b
 def notify_cmd(path: str, config_path: str | None, dry_run: bool) -> None:
     """Run a scan and dispatch findings to configured notification sinks.
 
-    Slack incoming webhooks, PagerDuty Events API v2, and Linear GraphQL
-    issue creation. Closes #66. The sinks come from --config or
+    Slack incoming webhooks, PagerDuty Events API v2, Linear and Jira Cloud
+    issues, a Teams Workflows webhook, and a generic webhook signed with
+    HMAC-SHA256. Closes #66. The sinks come from --config or
     ~/.agent-audit-kit/notify.yaml, never from the scanned directory.
     """
     from agent_audit_kit.integrations import (
@@ -631,7 +632,11 @@ def notify_cmd(path: str, config_path: str | None, dry_run: bool) -> None:
     if note:
         click.echo(f"notify: {note}", err=True)
 
-    cfg = load_notify_config(cfg_path)
+    try:
+        cfg = load_notify_config(cfg_path)
+    except (ValueError, RuntimeError) as exc:  # a bad entry, or a variable it names is unset
+        click.echo(f"notify: {exc}", err=True)
+        sys.exit(EXIT_ERROR)
     if not cfg.sinks:
         click.echo("notify: config has no sinks configured.", err=True)
         sys.exit(EXIT_ERROR)
@@ -648,7 +653,11 @@ def notify_cmd(path: str, config_path: str | None, dry_run: bool) -> None:
             )
         return
 
-    sent = run_notify(result, cfg)
+    try:
+        sent = run_notify(result, cfg, project_root=project_root)
+    except RuntimeError as exc:
+        click.echo(f"notify: {exc}", err=True)
+        sys.exit(EXIT_ERROR)
     for kind, count in sent.items():
         click.echo(f"  {kind}: posted {count} finding(s)")
 
