@@ -31,7 +31,9 @@ pattern matched all nine rows of REPORT.md's top-misconfiguration table.
 So each governed figure gets a pattern anchored to the *claim it appears in*,
 not to its digits: the inline-auth ratio is only recognised next to the words
 "of inline-auth", the AAK-OAUTH-008 row only next to that rule ID. The pattern
-set fires on the four sites above and nowhere else in the tree.
+set fired on the four sites above and nowhere else in the tree. Report v1.7
+retired that ratio as circular; its pattern stays to keep it out, and the share
+that replaced it is recognised next to "of remote configs carry a credential".
 
 Marker contents are masked before scanning — digits inside a marker span are
 replaced in place with ``#``, preserving every byte offset so reported line
@@ -101,12 +103,28 @@ class Figure:
 
 FIGURES: tuple[Figure, ...] = (
     Figure(
-        # "100% (424/424) of inline-auth remote configs …". The `of inline-auth`
-        # anchor is what keeps this off every other percentage in the tree, and
-        # \s+ spans the line break the coverage doc puts between ")" and "inline".
-        name="inline-auth static-credential ratio",
+        # "25.7% (424/1,648) of remote configs carry a credential field …", or
+        # CITATION.cff's "(424 of 1,648) of remote configs carrying …". The
+        # claim's own words are the anchor, so no other percentage matches.
+        name="remote configs with a credential field",
         pattern=re.compile(
-            r"(\d+(?:\.\d+)?)%\s*\((\d[\d,]*)\s*/\s*(\d[\d,]*)\)\**\s*of\s+inline-auth",
+            r"(\d+(?:\.\d+)?)%\s*\((\d[\d,]*)\s*(?:/|of)\s*(\d[\d,]*)\)\**\s*"
+            r"of\s+remote\s+configs\s+carr(?:y|ying)\s+a\s+credential",
+            re.IGNORECASE,
+        ),
+        keys=("inline-auth-pct", "inline-auth-n", "inline-auth-d"),
+    ),
+    Figure(
+        # The sentence report v1.6 and earlier published: "100% (424/424) of
+        # inline-auth remote configs hardcode a static credential". It divided
+        # the configs with a credential field, less those naming RFC 9728
+        # discovery, by themselves; no config names it, so it read 100% whatever
+        # the configs held. Kept so the sentence cannot come back: while the
+        # current share is below 100% it fails in every file, prose ones too.
+        # \s+ spans the line break the coverage doc put between ")" and "inline".
+        name="retired inline-auth static-credential ratio (report v1.6)",
+        pattern=re.compile(
+            r"(\d+(?:\.\d+)?)%\s*\((\d[\d,]*)\s*(?:/|of)\s*(\d[\d,]*)\)\**\s*of\s+inline-auth",
             re.IGNORECASE,
         ),
         keys=("inline-auth-pct", "inline-auth-n", "inline-auth-d"),

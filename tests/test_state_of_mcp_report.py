@@ -41,8 +41,9 @@ def test_report_headline_numbers_match_results() -> None:
     ap = d["auth_profile_2026_07_28"]
     no_auth = ap["no_authentication"]
     assert f"{no_auth['n']:,} of {n:,}" in report
-    static = ap["remote_auth_static_credential"]
-    assert f"{static['n']:,} of {static['denominator']:,}" in report
+    inline = ap["remote_inline_credential"]
+    assert f"{inline['n']:,} of {inline['denominator']:,}" in report
+    assert inline["denominator"] == ap["remote_configs"]["n"]
     prm = ap["rfc9728_prm_discovery"]
     assert f"{prm['n']:,} of {n:,}" in report  # 0 of 1,374
 
@@ -88,6 +89,34 @@ def test_harness_aggregate_smoke(tmp_path: Path) -> None:
     assert "no_authentication" in data["auth_profile_2026_07_28"]
     # The remote no-auth config must register as no-auth.
     assert data["auth_profile_2026_07_28"]["no_authentication"]["n"] == 1
+
+
+def test_remote_inline_credential_counts_the_field_not_its_value(tmp_path: Path) -> None:
+    """Remote configs that set a credential field, over all remote configs.
+
+    Up to report v1.6 the harness divided these configs, less any naming RFC 9728
+    discovery, by themselves and called the 100% a "static credential" share. The
+    pattern reads which field is present, so a literal and an env-var reference
+    count alike, and a stdio config is in neither count.
+    """
+    mod = _load_run_report()
+    corpus = tmp_path / "data"
+    corpus.mkdir()
+    entries = {
+        "literal": {"type": "http", "url": "https://a.example/mcp",
+                    "headers": {"Authorization": "Bearer literal-value"}},
+        "reference": {"type": "http", "url": "https://b.example/mcp",
+                      "headers": {"Authorization": "Bearer ${API_TOKEN}"}},
+        "open": {"type": "http", "url": "https://c.example/mcp"},
+        "local": {"command": "python", "args": ["server.py"], "env": {"api_key": "x"}},
+    }
+    for name, entry in entries.items():
+        (corpus / f"{name}.json").write_text(
+            json.dumps({"mcpServers": {name: entry}}), encoding="utf-8"
+        )
+    auth = mod.aggregate(corpus, None)["auth_profile_2026_07_28"]
+    assert auth["remote_inline_credential"] == {"n": 2, "denominator": 3, "pct": 66.7}
+    assert "remote_auth_static_credential" not in auth
 
 
 def test_harness_scans_each_config_as_dot_mcp_json(tmp_path: Path, monkeypatch) -> None:
