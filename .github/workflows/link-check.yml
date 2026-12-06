@@ -152,6 +152,35 @@ jobs:
       - name: Build the docs, failing on any warning
         run: mkdocs build --strict -d "$RUNNER_TEMP/site"
 
+  # --------------------------------------------------------------------------
+  # Pages that describe other projects state the day they were last reviewed.
+  #
+  # docs/comparisons.md said "Reviewed 2026-09-16" on 2026-12-06, still listing
+  # a VS Code extension among AAK's published channels and missing a
+  # competitor's runtime hooks. A competitor's facts change with no change in
+  # this repository, so only a clock can say the page is due. This fails once a
+  # page in scripts/check_reviewed_dates.py is past its limit (90 days for the
+  # comparison page). Weekly cron and manual dispatch only, never on a PR or a
+  # push: a check that turns an unrelated PR red because a date passed stops
+  # being read. tests/test_reviewed_dates.py covers the date-free half.
+  # --------------------------------------------------------------------------
+  reviewed-dates:
+    name: Comparison pages were reviewed recently
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'schedule' && github.event.schedule == '23 6 * * 1')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.12'
+      # Standard library only, like nav liveness: no install step to fail first.
+      - name: Check review dates
+        run: python scripts/check_reviewed_dates.py --check
+
   index-cadence:
     name: MCP Security Index is still publishing
     if: github.event_name != 'schedule' || github.event.schedule == '23 6 * * 1'

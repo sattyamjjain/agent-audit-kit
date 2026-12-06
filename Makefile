@@ -13,6 +13,7 @@ MANIFEST := $(RESEARCH)/corpus/registry-manifest.json
 RESULTS  := $(RESEARCH)/results.json
 
 .PHONY: report corpus report-check report-pdf report-pdf-check report-figures-check count-check crosswalk crosswalk-check test lint typecheck repo-description \
+        cli-reference cli-reference-check reviewed-dates-check \
         cve-latency cve-latency-check cve-latency-queue-check cve-latency-refresh \
         remediation-corpus remediation-corpus-check \
         fp fp-check \
@@ -158,6 +159,23 @@ crosswalk:
 
 crosswalk-check:
 	@PYTHONPATH=. python scripts/sync_crosswalk.py --check
+
+## cli-reference: regenerate the parts of docs/cli.md written from the Click commands
+## (the command table with each command's network use, every option of every command
+## but `scan`, and the `--compliance` values; offline, deterministic). cli-reference-check
+## fails when the page differs; the counts job runs it and tests/test_cli_reference.py
+## asserts the same, because the hand-typed table listed 18 of 27 commands.
+cli-reference:
+	@PYTHONPATH=. python scripts/gen_cli_reference.py
+
+cli-reference-check:
+	@PYTHONPATH=. python scripts/gen_cli_reference.py --check
+
+## reviewed-dates-check: fail when a page whose claims go stale with time (the comparison
+## page) was last reviewed longer ago than its limit in scripts/check_reviewed_dates.py.
+## A calendar check, so it runs on link-check.yml's weekly cron, never on a PR or a tag.
+reviewed-dates-check:
+	@python scripts/check_reviewed_dates.py --check
 
 ## cve-latency: regenerate docs/cve-latency.md from the ledger. Not offline: the
 ## open-queue row reads the live cve-response tracker via gh (read=no without
