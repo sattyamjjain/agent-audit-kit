@@ -16,7 +16,11 @@ launch entries alone.
 What it reads, outside `SKIP_DIRS`, through `container_image_pins`' walk:
 
 * JSON MCP client configs (`*mcp*.json`, `claude_desktop_config.json`), parsed as
-  JSONC, every server of `mcpServers` or VS Code's `servers` (`iter_mcp_servers`):
+  JSONC, every server of `mcpServers` or VS Code's `servers` (`iter_mcp_servers`),
+  and every other client's MCP config the MCP readers read, each in its own dialect
+  (`_mcp_dialects`: Zed's, OpenCode's, Amp's, a Continue block, Goose's, VS Code's
+  settings, Gemini CLI's at the root; a Gemini CLI extension, an MCPB manifest or
+  bundle and an MCP Registry `server.json` at any depth):
   its `command` by file name (`/usr/local/bin/moling` is `moling`, `.exe` and the
   like dropped); `go run <module>@<version>`, the module matched at a path
   boundary; the image a `docker`, `podman` or `nerdctl` `run` starts; an argument
@@ -62,18 +66,22 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import os
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Iterator
 
+from agent_audit_kit import surfaces
 from agent_audit_kit.advisory_feed import LAUNCH, Advisory, AdvisoryFeed, LaunchAdvisory, load_feed
 from agent_audit_kit.malicious_feed import version_order
 from agent_audit_kit.models import Finding, Severity
 
-from ._helpers import iter_mcp_servers, linear_find, loads_jsonc, make_finding, placed, read_text_capped
+from ._helpers import iter_mcp_servers, kept_dirs, linear_find, loads_jsonc, make_finding, placed, read_text_capped
+from ._mcp_dialects import McpFile
+from ._mcp_dialects import load as load_mcp_config
 from ._launchers import basename, image_reference, shell_tokens
-from .container_image_pins import _COMMENT_RE, _TAG_RE, _candidates, _helm_refs
+from .container_image_pins import _COMMENT_RE, _TAG_RE, _helm_refs, _kind
 from .known_vulns import _feed_note, _fix
 
 RULE = "AAK-KNOWN-VULN-002"
@@ -313,6 +321,15 @@ def _argvs(server: dict[str, object]) -> Iterator[list[str]]:
         yield shell_tokens(head[0]) + tail
 
 
+def _dialect_launches(config: McpFile, index: _Index) -> Iterator[tuple[LaunchAdvisory, _Launch, str]]:
+    """`_config_launches` for a config in another client's dialect, each launch with
+    the server it starts, which places it when its word is not in the text."""
+    for name, server, _map in config.servers():
+        for argv in _argvs(server):
+            for entry, launch in _argv_launches(argv, index):
+                yield entry, launch, name
+
+
 def _config_launches(path: Path, text: str, index: _Index) -> Iterator[tuple[LaunchAdvisory, _Launch]]:
     try:
         data = loads_jsonc(text, path)
@@ -515,6 +532,52 @@ def _read(path: Path) -> str | None:
         return None
 
 
+#: The publisher and extension manifests read at any depth (`surfaces.mcp_config_files`).
+_DIALECT_NAMES = frozenset({"gemini-extension.json", "manifest.json", "server.json"})
+
+
+def _candidates(project_root: Path) -> Iterator[tuple[Path, str]]:
+    """`container_image_pins`' candidates, and the other clients' MCP configs as
+    kind `mcp-dialect`: each client's own file at the root, and the publisher and
+    extension manifests at any depth, which `_mcp_dialects` reads."""
+    at_root = set(surfaces.mcp_config_files(project_root, reach="root"))
+    for dirpath, dirnames, filenames in os.walk(project_root):
+        dirnames[:] = kept_dirs(dirpath, dirnames, project_root)
+        for name in sorted(filenames):
+            path = Path(dirpath) / name
+            kind = _kind(name)
+            if kind != "json" and (path in at_root or name in _DIALECT_NAMES or name.endswith(".mcpb")):
+                kind = "mcp-dialect"
+            if kind is not None:
+                yield path, kind
+
+
+def _dialect_findings(project_root: Path, path: Path, feed: AdvisoryFeed, index: _Index,
+                      scanned: set[str]) -> list[Finding]:
+    """The findings of one config in another client's dialect (see `_dialect_launches`)."""
+    config = load_mcp_config(path)
+    if config is None:
+        return []
+    rel = path.relative_to(project_root).as_posix()
+    scanned.add(rel)
+    per: dict[LaunchAdvisory, list[_Launch]] = {}
+    servers: dict[int, str] = {}
+    seen: set[tuple[int, str, int | None]] = set()
+    for entry, launch, server in _dialect_launches(config, index):
+        mark = (id(entry), launch.key or launch.shown, launch.line)
+        if mark not in seen:
+            seen.add(mark)
+            per.setdefault(entry, []).append(launch)
+            servers.setdefault(id(launch), server)
+    unplaced: list[tuple[Finding, object, str | None]] = []
+    for entry, launches in per.items():
+        decided = _decide(rel, path.name, feed, entry, launches)
+        if decided is not None:
+            finding, launch = decided
+            unplaced.append((finding, launch.key or "", servers.get(id(launch))))
+    return config.place(unplaced)
+
+
 def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     """Report launched MCP servers, binaries and images an NVD advisory lists as affected.
 
@@ -531,6 +594,9 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     findings: list[Finding] = []
     scanned: set[str] = set()
     for path, kind in _candidates(project_root):
+        if kind == "mcp-dialect":
+            findings.extend(_dialect_findings(project_root, path, feed, index, scanned))
+            continue
         text = _read(path)
         if text is None:
             continue

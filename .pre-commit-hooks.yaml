@@ -19,7 +19,7 @@
   args: ['--fail-on', 'high', '--severity', 'high', '--quiet', '--no-step-summary']
   files: |
     (?x)^(
-      .*\.(json|jsonc|json5|ya?ml|toml|md|mdc|txt|lock|lockb|cfg|conf|ini|xml|gradle|kts|properties|sum|mod|pth|sh|ps1|sql|crt|pem|env)
+      .*\.(json|jsonc|json5|ya?ml|toml|md|mdc|txt|lock|lockb|cfg|conf|ini|xml|gradle|kts|properties|sum|mod|pth|sh|ps1|sql|crt|pem|env|code-workspace|mcpb)
       |(.*/)?(Dockerfile|Containerfile)([.-][^/]*)?
       |(.*/)?\.env(\.[^/]*)?
       |(.*/)?\.(cursorrules|windsurfrules|roorules|clinerules|nvmrc|python-version|tool-versions|npmrc|pypirc)

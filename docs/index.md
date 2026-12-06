@@ -30,7 +30,7 @@ without failing. See [Getting started](getting-started.md#cicd-mode) for CI.
 - **Compliance frameworks** (14): EU AI Act (Art. 15, 50, 55), SOC 2, ISO 27001, ISO 42001, HIPAA, NIST AI RMF, NSA MCP CSI, + regional (India DPDP, Singapore, Alabama, Tennessee, Colorado SB 26-189 ADMT)
 - **Tool pinning** for rug pull detection
 - **Taint analysis** for @tool function security
-- **Multi-agent discovery** across 12 agent platforms
+- **Multi-agent discovery** across 18 agent platforms
 - **Auto-fix** for common misconfigurations
 - **Security scoring** with A-F grades and SVG badges
 - **SARIF output** for GitHub Code Scanning integration

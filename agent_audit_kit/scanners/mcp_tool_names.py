@@ -16,8 +16,9 @@ from typing import Iterator
 
 from agent_audit_kit.models import Finding
 
-from ._helpers import CONFIG_MAX_BYTES, iter_mcp_servers, loads_json, loads_jsonc, make_finding, read_text_capped
-from .mcp_config import _find_mcp_configs
+from ._helpers import CONFIG_MAX_BYTES, loads_json, make_finding, read_text_capped
+from ._mcp_dialects import load
+from .mcp_config import _mcp_config_files
 
 RULE = "AAK-TOOL-NEAR-DUPLICATE-001"
 
@@ -54,16 +55,14 @@ def _edit_keys(stem: str) -> Iterator[str]:
 
 def _config_tools(project_root: Path, scanned: set[str]) -> Iterator[tuple[str, str, str]]:
     """`(file, server, tool name)` for every tool a config lists."""
-    for path in _find_mcp_configs(project_root):
-        if path.suffix.lower() != ".json":
-            continue
-        try:
-            data = loads_jsonc(read_text_capped(path, CONFIG_MAX_BYTES, errors="replace"), path)
-        except (json.JSONDecodeError, OSError):
+    for path in _mcp_config_files(project_root):
+        # Every client's MCP config, each in its own dialect (`_mcp_dialects`).
+        config = load(path)
+        if config is None:
             continue
         rel = path.relative_to(project_root).as_posix()
         scanned.add(rel)
-        for server_name, server in iter_mcp_servers(data):
+        for server_name, server, _map in config.servers():
             tools = server.get("tools")
             for tool in tools if isinstance(tools, list) else ():
                 name = tool.get("name") if isinstance(tool, dict) else None

@@ -8,6 +8,7 @@ from bisect import bisect_right
 from pathlib import Path
 from typing import Any
 
+from agent_audit_kit import surfaces
 from agent_audit_kit.models import Finding
 from agent_audit_kit.scanners._agent_permission_secrets import (
     RulePlaces,
@@ -26,6 +27,7 @@ from agent_audit_kit.scanners._helpers import (
     read_bytes_capped,
     read_text_capped,
 )
+from agent_audit_kit.scanners._mcp_dialects import parse as parse_mcp_config, server_maps
 
 # API key patterns
 ANTHROPIC_KEY = re.compile(r"sk-ant-[a-zA-Z0-9_-]{20,}")
@@ -461,12 +463,9 @@ def _scan_file_for_secrets(file_path: Path, project_root: Path) -> list[Finding]
     # Skips `.mcp.json` by name, as the rule text says (AAK-MCP-003 reports its env literals). The
     # other MCP configs keep this rule, and with it the `aak fix` rewrite AAK-MCP-003 does not offer.
     if suffix == ".json" and file_path.name != ".mcp.json":
-        try:
-            data = loads_jsonc(content, file_path)
-        except json.JSONDecodeError:
-            data = None
+        data, servers = _json_servers(content, file_path, rel_path)
         unplaced: list[tuple[Finding, str]] = []
-        for server_name, server_cfg in iter_mcp_servers(data):
+        for server_name, server_cfg in servers:
             env = server_cfg.get("env", {})
             if not isinstance(env, dict):
                 continue
@@ -485,6 +484,34 @@ def _scan_file_for_secrets(file_path: Path, project_root: Path) -> list[Finding]
         findings.extend(_permission_rule_findings(data, content, rel_path, lines, findings))
 
     return findings
+
+
+#: The MCP dialects a `.json` file is read in as it was before the dialect reader.
+_READ_AS_BEFORE = frozenset({"mcp-json", "zcode", "gemini-settings"})
+
+
+def _json_servers(content: str, file_path: Path, rel_path: str) -> tuple[Any, list[tuple[str, dict[str, Any]]]]:
+    """The parsed JSON file and its MCP servers for AAK-SECRET-007: `mcpServers` and
+    VS Code's `servers`, or, in another client's file, its own map in the `.mcp.json`
+    shape (`_mcp_dialects`): Zed's `context_servers`, OpenCode's `environment`, an
+    MCPB manifest's `mcp_config`, a Registry package's `environmentVariables`. The
+    document is None when the file does not parse."""
+    dialect = surfaces.mcp_dialect_of(rel_path)
+    if dialect is not None and dialect not in _READ_AS_BEFORE:
+        try:
+            data = parse_mcp_config(content, file_path, dialect)
+        except ValueError:
+            return None, []
+        maps = server_maps(data, file_path, dialect, content)
+        servers = [(name, server) for smap in maps for name, server in smap.servers.items()]
+        # A `manifest.json` or `server.json` that is no MCP one is read as any JSON file.
+        if maps or dialect not in surfaces.PUBLISHER_DIALECTS:
+            return data, [(name, server) for name, server in servers if isinstance(server, dict)]
+    try:
+        data = loads_jsonc(content, file_path)
+    except json.JSONDecodeError:
+        return None, []
+    return data, list(iter_mcp_servers(data))
 
 
 # The prefix rules' patterns: a value one of them matches is already reported in this

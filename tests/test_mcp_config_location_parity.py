@@ -159,18 +159,24 @@ def test_the_list_is_every_agent_mcp_json_plus_the_server_maps_not_named_mcp() -
     """Every `mcp.json` a client keeps, Claude Desktop's, Gemini CLI's and
     Continue's server maps, then the root `mcp.json`. Kiro's is
     `.kiro/settings/mcp.json`, where Kiro's MCP page puts workspace servers;
-    `.kiro/mcp.json`, listed until then, is a file Kiro does not load."""
+    `.kiro/mcp.json`, listed until then, is a file Kiro does not load. VS Code's
+    `.github/mcp.json`, JetBrains Junie's `.junie/mcp/mcp.json` and Factory's
+    `.factory/mcp.json` joined with the dialect reader: each is a root config its
+    client loads, read before only as any `*mcp*.json`."""
     assert MCP_SERVER_CONFIGS == (
         ".mcp.json",
         "claude_desktop_config.json",
         ".cursor/mcp.json",
         ".vscode/mcp.json",
+        ".github/mcp.json",
         ".windsurf/mcp.json",
         ".amazonq/mcp.json",
         ".gemini/settings.json",
         ".continue/config.json",
         ".roo/mcp.json",
         ".kiro/settings/mcp.json",
+        ".junie/mcp/mcp.json",
+        ".factory/mcp.json",
         "mcp.json",
     )
     assert ".goose/config.json" not in MCP_SERVER_CONFIGS
@@ -213,9 +219,10 @@ def test_discover_counts_the_servers_of_every_location(tmp_path: Path) -> None:
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(json.dumps(PARITY_CONFIG))
     counts = {agent.name: agent.mcp_server_count for agent in discover_agents(project_root=tmp_path)}
-    for agent in ("Claude Code", "Claude Desktop", "Cursor", "VS Code Copilot", "Windsurf", "Amazon Q",
-                  "Gemini CLI", "Continue", "Roo Code", "Kiro"):
+    for agent in ("Claude Code", "Claude Desktop", "Cursor", "Windsurf", "Amazon Q",
+                  "Gemini CLI", "Continue", "Roo Code", "Kiro", "JetBrains Junie", "Factory"):
         assert counts[agent] == 2, (agent, counts)
+    assert counts["VS Code Copilot"] == 4, counts  # `.vscode/mcp.json` and `.github/mcp.json`
 
 
 @pytest.mark.parametrize("location", MCP_SERVER_CONFIGS)

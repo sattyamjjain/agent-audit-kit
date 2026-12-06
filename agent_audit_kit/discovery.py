@@ -5,21 +5,17 @@ import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
-import yaml
-
 from agent_audit_kit import surfaces
 from agent_audit_kit.scanners._helpers import (
     CONFIG_MAX_BYTES,
-    goose_server_maps,
-    is_goose_config,
     is_zcode_workspace_config,
     iter_hook_handlers,
-    load_yaml,
     loads_json,
     loads_jsonc,
     mcp_server_maps,
     read_text_capped,
 )
+from agent_audit_kit.scanners._mcp_dialects import load as load_mcp_config
 
 
 @dataclass
@@ -63,7 +59,7 @@ _SCANNED_WHEN_A_FILE = frozenset(
 )
 
 #: The Goose configs the MCP readers parse, as YAML, at the project root
-#: (`mcp_config` and `transport_security`, through `client_server_maps`).
+#: (through `scanners._mcp_dialects`, which reads Goose's `extensions` as servers).
 GOOSE_YAML_CONFIGS: tuple[str, ...] = surfaces.goose_yaml_configs()
 
 #: The project-relative paths of the files that hold an MCP server map
@@ -165,18 +161,21 @@ def _project_agent(name: str, paths: list[str], project_root: Path) -> Discovere
     return agent
 
 
+#: The MCP dialects counted below as JSON, with a client's settings beside them.
+_COUNTED_AS_JSON = frozenset({"mcp-json", "zcode", "gemini-settings"})
+
+
 def _count_servers_and_hooks(
     agent: DiscoveredAgent, fp: Path, project_root: Path, hook_config_names: set[str]
 ) -> None:
     """Add the MCP servers and hooks the config `fp` declares to `agent`'s counts."""
-    if is_goose_config(fp):
-        # Goose's config is YAML, its servers the `extensions` that start one.
-        try:
-            text = read_text_capped(fp, CONFIG_MAX_BYTES, encoding=None, errors="replace")
-            data = load_yaml(text, fp)
-        except (yaml.YAMLError, OSError):
-            return
-        agent.mcp_server_count += sum(len(servers) for _, servers in goose_server_maps(data))
+    dialect = surfaces.mcp_dialect_of(fp.relative_to(project_root).as_posix())
+    if dialect is not None and dialect not in _COUNTED_AS_JSON:
+        # A client's own dialect (Goose's YAML `extensions`, Zed's `context_servers`,
+        # OpenCode's `mcp`, Amp's `amp.mcpServers`): its servers as the MCP rules read them.
+        config = load_mcp_config(fp, dialect, encoding=None)
+        if config is not None:
+            agent.mcp_server_count += sum(len(smap.servers) for smap in config.maps)
         return
     if fp.suffix != ".json":
         return

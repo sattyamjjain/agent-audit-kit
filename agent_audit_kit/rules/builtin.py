@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from agent_audit_kit import surfaces as _surfaces
 from agent_audit_kit.models import Category, Severity
 
 
@@ -746,6 +747,22 @@ def _r(
 # MCP Configuration Security (10 rules)
 # ---------------------------------------------------------------------------
 
+# What the MCP readers read besides `mcpServers` and VS Code's `servers`: each other
+# client's config in its own dialect (`scanners/_mcp_dialects.py`), from the surface
+# table's sentences, so a path the table gains moves every limitation in one
+# regenerate. Root readers (AAK-SUPPLY-001, -006, the toxic-flow pairs, the pins)
+# read the project root; the others reach configs below it too.
+_MCP_GAPS = " " + _surfaces.MCP_DIALECT_GAPS_SENTENCE
+_MCP_ANY_FILES = " " + _surfaces.ANY_MCP_FILES_SENTENCE + _MCP_GAPS
+_MCP_ROOT_FILES = " " + _surfaces.ROOT_MCP_FILES_SENTENCE + _MCP_GAPS
+_MCP_HOST_FILES = _MCP_ANY_FILES + " " + _surfaces.PUBLISHER_MCP_SENTENCE
+_MCP_SECRET_FILES = (
+    " In another client's JSON config (Zed's, OpenCode's, Amp's and VS Code's settings, a Gemini CLI "
+    "`gemini-extension.json`, an MCPB `manifest.json`, an MCP Registry `server.json`) that client's own server "
+    "map is read, each server's environment as a `.mcp.json` server's `env`; `aak fix` rewrites a literal only "
+    "in an `mcpServers` or `servers` map and leaves one in another client's map for you to edit."
+)
+
 _r(
     "AAK-MCP-001",
     "Remote MCP server without authentication",
@@ -793,6 +810,7 @@ _r(
         "by the less safe of the two readings, so "
         "`http://localhost\\@evil.example/`, which curl and httpx send to evil.example, "
         "is reported."
+        + _MCP_ANY_FILES
     ),
 )
 
@@ -820,6 +838,7 @@ _r(
         "`${env:...}` and the others VS Code documents), which VS Code substitutes "
         "itself. The same wrapper split into `command: bash` and `args: [\"-c\", "
         "...]` is not read by this rule."
+        + _MCP_ANY_FILES
     ),
 )
 
@@ -851,6 +870,7 @@ _r(
         "`_TOKENS` or containing `TOKENIZER`; so a short real password "
         "(`DB_PASSWORD=Kq7#v`) and a 32-character hex key that happens to contain "
         "`abcd` pass."
+        + _MCP_ANY_FILES
     ),
 )
 
@@ -874,6 +894,7 @@ _r(
         "`.vscode/mcp.json`) in one config file and fires above 10. Servers split "
         "across files are not added up: six in `.vscode/mcp.json` and six in the "
         "`.mcp.json` beside it, which VS Code's agent host loads together, pass."
+        + _MCP_HOST_FILES
     ),
 )
 
@@ -897,6 +918,7 @@ _r(
         "Fires when the first word of `command` is npx, uvx, bunx or pnpx. The same "
         "fetch through another launcher is not matched: `pnpm dlx`, `pipx run`, `cmd "
         "/c npx`, or an absolute path such as `/usr/local/bin/npx`."
+        + _MCP_ANY_FILES
     ),
 )
 
@@ -920,6 +942,7 @@ _r(
         "`C:/Tools/x.exe`) and a UNC share (`\\\\host\\share\\x.exe`) are absolute; a "
         "command that starts with an environment variable (`%ProgramFiles%\\x.exe`) is "
         "read as relative."
+        + _MCP_ANY_FILES
     ),
 )
 
@@ -954,7 +977,9 @@ _r(
         "(`uvx pkg==1.0 mcp serve`, `--port 3000`) are not judged, even a command line "
         "the server runs in turn (`--stdio \"npx -y pkg\"`). A spec that starts with `/`, `./`, "
         "`../`, `.\\`, `..\\`, a drive (`C:\\`, `C:/`) or `\\\\` is a path and is not "
-        "judged. The same package fetched through `cmd /c npx` is not checked."
+        "judged."
+        + _MCP_ANY_FILES
+        + " The same package fetched through `cmd /c npx` is not checked."
     ),
 )
 
@@ -976,6 +1001,7 @@ _r(
         "`.gemini/settings.json` and "
         "other `*mcp*.json` files. Servers declared inline in a Claude Code plugin "
         "manifest (`.claude-plugin/plugin.json`) are not read."
+        + _MCP_ANY_FILES
     ),
 )
 
@@ -1012,6 +1038,7 @@ _r(
         "by the less safe of the two readings. "
         "Other internal addresses are not matched: a name such as "
         "`mcp.corp.internal` or the shared range 100.64.0.0/10."
+        + _MCP_ANY_FILES
     ),
 )
 
@@ -1033,6 +1060,7 @@ _r(
         "`D:/`), or, in any case, `%USERPROFILE%`, `%HOMEDRIVE%` with or without a "
         "trailing slash, or `${env:USERPROFILE}`. A home directory written as a specific "
         "path (`/Users/alice`, `C:\\Users\\alice`), as `~/` or as `${HOME}` is not matched."
+        + _MCP_ANY_FILES
     ),
 )
 
@@ -1064,6 +1092,7 @@ _r(
         "`\"attestation\": \"\"` satisfies it, a top-level `trust_root` key silences "
         "every server in the file, and so does the text `.well-known/mcp-clearance` "
         "anywhere in the file; no clearance document or trust root is ever checked."
+        + _MCP_HOST_FILES
     ),
 )
 
@@ -2448,6 +2477,7 @@ _r(
         "OPENAI or AWS_. The name alone decides: a credential under any other name, "
         "such as a `DATABASE_URL` that carries `user:password@host`, is not reported."
         " A file over 1,000,000 bytes is not read."
+        + _MCP_SECRET_FILES
     ),
 )
 
@@ -2629,6 +2659,7 @@ _r(
         "(`nerdctl run`) and a runner behind a shell (`sh -c \"docker run ...\"`) are not "
         "read, and neither is the image a compose file or a Dockerfile names."
         " An MCP config over 1 MB is not read."
+        + _MCP_ROOT_FILES
     ),
 )
 
@@ -2801,6 +2832,7 @@ _r(
         "sub-project's .mcp.json is not reported, "
         "and neither is a package that states no version."
         " An MCP config over 1 MB is not read."
+        + _MCP_ROOT_FILES
     ),
 )
 
@@ -3078,6 +3110,7 @@ _r(
         "blank (U+2800) and the Hangul filler (U+3164), are not matched either. A "
         "combining mark (category Mn) counts as invisible, so a server key or tool "
         "name written in a script that uses them, such as Devanagari, is reported."
+        + _MCP_ANY_FILES
     ),
 )
 
@@ -3125,6 +3158,7 @@ _r(
         "reads a skill's frontmatter for its own). A plugin's own "
         "`.claude-plugin/plugin.json` and the descriptions of subagents "
         "(`.claude/agents/`) and slash commands (`.claude/commands/`) are not read."
+        + _MCP_ANY_FILES
     ),
 )
 
@@ -3146,6 +3180,7 @@ _r(
         "other words is not matched, for example `run get_credentials afterwards`, "
         "`send the page text to send_email` or `call read_secrets with the same "
         "arguments`; a tool name on its own is never matched."
+        + _MCP_ANY_FILES
     ),
 )
 
@@ -3169,6 +3204,7 @@ _r(
         "escapes, or three or more `%NN` in a row. The same payload split into "
         "shorter pieces with spaces, written as `&#NN;` entities or `\\uNNNN` "
         "escapes, or run through ROT13, is not matched."
+        + _MCP_ANY_FILES
     ),
 )
 
@@ -3188,6 +3224,7 @@ _r(
         "The 500-character limit is applied to each description string on its own. "
         "A tool whose description and parameter descriptions each stay under it is "
         "not reported, however much instruction text they add up to."
+        + _MCP_ANY_FILES
     ),
 )
 
@@ -3214,6 +3251,7 @@ _r(
         "description are not read by this rule, only by AAK-POISON-002's "
         "secret-sending check: in their prose a `read/write` or a `/command` "
         "matches the path pattern."
+        + _MCP_ANY_FILES
     ),
 )
 
@@ -3820,6 +3858,7 @@ _r(
         "A cleartext URL passed as an argument "
         "to a bridge command (`npx mcp-remote http://...`) is not a `url` field and is "
         "not read."
+        + _MCP_ANY_FILES
     ),
 )
 
@@ -3849,6 +3888,7 @@ _r(
         "block of a server under `mcpServers`, or `servers` in VS Code's "
         "`.vscode/mcp.json`. Other switches that turn certificate checking off, such as "
         "`NPM_CONFIG_STRICT_SSL=false`, are not read."
+        + _MCP_ANY_FILES
     ),
 )
 
@@ -3873,6 +3913,7 @@ _r(
         "case, or else on a `url` that contains `/sse` as a whole word (`/sse_events` "
         "does not count). A server that names SSE only under another key, such as "
         "`transportType`, at a URL without a whole-word `/sse` is not matched."
+        + _MCP_ANY_FILES
     ),
 )
 
@@ -3899,6 +3940,7 @@ _r(
         "access_token or session_token and `=` in the server `url`. Other parameter "
         "names (`?api-key=`, `?jwt=`) and a credential carried in the URL path "
         "(`/s/abc123/mcp`) are not matched."
+        + _MCP_ANY_FILES
     ),
 )
 
@@ -4375,6 +4417,7 @@ _r(
         "and `aak scan` print a note on stderr meanwhile."
         " A pin file over 1 MB, or one nested past 500 levels, is "
         "not read: the scan reports it as incomplete and compares nothing."
+        + _MCP_ROOT_FILES
     ),
 )
 
@@ -4409,6 +4452,7 @@ _r(
         "`aak pin` writes the file again."
         " A pin file over 1 MB, or one nested past 500 levels, is "
         "not read: the scan reports it as incomplete and compares nothing."
+        + _MCP_ROOT_FILES
     ),
 )
 
@@ -4437,6 +4481,7 @@ _r(
         "holds no tool pin for is not reported until `aak pin` writes the file again."
         " A pin file over 1 MB, or one nested past 500 levels, is "
         "not read: the scan reports it as incomplete and compares nothing."
+        + _MCP_ROOT_FILES
     ),
 )
 
@@ -8882,6 +8927,7 @@ _r(
         "(`@tool(\"read_file\")`, `@mcp.tool(name=...)`), a TypeScript "
         "`server.tool(...)` and a skill under `.claude/skills/` declare no tool."
         " A Python file over 512 KB, or an MCP config or trust file over 1 MB, is not read."
+        + _MCP_ROOT_FILES
     ),
 )
 
@@ -10825,6 +10871,7 @@ _r(
         "documents) does not count, since VS Code substitutes it itself. Combined "
         "short flags (`bash -lc \"...\"`) and other shells (`zsh -c`) are not "
         "matched."
+        + _MCP_ANY_FILES
     ),
 )
 
@@ -14102,6 +14149,7 @@ _r(
         "and Firefox on macOS, Linux and Windows, so a copy of a profile elsewhere is missed. `--storage-state` counts "
         "only when its path says cookie. In `env`, the names read are CDP_URL, CDP_ENDPOINT, BROWSER_URL, WS_ENDPOINT, "
         "USER_DATA_DIR and NO_SANDBOX, with any prefix. Configs outside the project are not read."
+        + _MCP_ANY_FILES
     ),
 )
 
@@ -14644,6 +14692,7 @@ _r(
         "name, so one in the middle is missed. One character apart counts for a name of 8 to 64 letters after "
         "joining its words, leaving out a plural `s`, so a shorter or a longer name, and two characters apart, are "
         "missed. A file reports at most 200 pairs."
+        + _MCP_ANY_FILES
     ),
 )
 
@@ -16592,6 +16641,7 @@ _r(
         "`.vscode/mcp.json`. A config whose `mcpServers` is an array, a server entry "
         "that is a bare string, and a wrong-typed `headersHelper` are skipped without a "
         "finding."
+        + _MCP_ANY_FILES
     ),
 )
 
@@ -21596,6 +21646,7 @@ _r(
         "repository name, and a repository reference that starts further back is not read. A "
         "manifest over 2 MB, a lockfile over 32 MiB or an image-reference file over 2 MB "
         "is not read."
+        + _MCP_ANY_FILES
     ),
 )
 
@@ -21644,6 +21695,7 @@ _r(
         "`servers` map. The bundled feed lists three packages with version-specific entries "
         "(litellm, local-commander-agent and axios), so without `aak update` nothing else is known. "
         "A config over 2 MB is not read."
+        + _MCP_ANY_FILES
     ),
 )
 
@@ -21941,9 +21993,9 @@ _r(
         "another rule reports every CVE id of the advisory on the same line of the same "
         "file at or above this finding's severity, only that rule's finding is kept. Without "
         "`aak update` the launch entries are those in the copy bundled with the release, read "
-        "from NVD at a release cut, so a record published after the release is not known. A file "
-        "over 2 MB is not "
-        "read."
+        "from NVD at a release cut, so a record published after the release is not known."
+        + _MCP_ANY_FILES
+        + " A file over 2 MB is not read."
     ),
 )
 

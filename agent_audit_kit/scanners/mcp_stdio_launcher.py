@@ -24,29 +24,20 @@ A standalone env reference (``${VAR}``) is treated as pinned and does not fire.
 
 from __future__ import annotations
 
-import json
 import os
 import re
 from pathlib import Path
 from typing import Any
 
-from agent_audit_kit.discovery import MCP_SERVER_CONFIGS
+from agent_audit_kit import surfaces
 from agent_audit_kit.models import Finding
 from agent_audit_kit.scanners._helpers import (
-    CONFIG_MAX_BYTES,
-    in_skip_dir,
-    iter_mcp_servers,
-    loads_jsonc,
     make_finding,
-    placed,
-    read_text_capped,
     strip_vscode_variables,
 )
+from agent_audit_kit.scanners._mcp_dialects import load
 
 _RULE_ID = "AAK-MCP-STDIO-LAUNCHER-INJECT-001"
-
-# Standard MCP config file names (mirrors mcp_config.py / tool_poisoning.py).
-_MCP_CONFIG_FILES: tuple[str, ...] = MCP_SERVER_CONFIGS
 
 # Shell-style interpreters that execute code passed on the command line.
 _SHELL_LAUNCHERS = frozenset({"npx", "node", "bash", "sh", "python", "python3"})
@@ -60,18 +51,9 @@ _STANDALONE_ENV_RE = re.compile(r"^\$\{[A-Za-z_][A-Za-z0-9_]*\}$")
 
 
 def _find_mcp_configs(project_root: Path) -> list[Path]:
-    """Discover MCP configuration files in the project."""
-    found: list[Path] = []
-    for name in _MCP_CONFIG_FILES:
-        p = project_root / name
-        if p.is_file() and p not in found:
-            found.append(p)
-    for p in project_root.rglob("*mcp*.json"):
-        if in_skip_dir(p, project_root):
-            continue
-        if p.is_file() and p not in found:
-            found.append(p)
-    return found
+    """The MCP configs read here: every client's at the root, in its own dialect,
+    and every `*mcp*.json` and publisher manifest below it (`surfaces.mcp_config_files`)."""
+    return surfaces.mcp_config_files(project_root, reach="any")
 
 
 def _argv_tokens(cfg: dict[str, Any]) -> tuple[str, list[str]]:
@@ -158,12 +140,8 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     scanned_files: set[str] = set()
 
     for config_path in _find_mcp_configs(project_root):
-        try:
-            raw_text = read_text_capped(config_path, CONFIG_MAX_BYTES, errors="ignore")
-            if len(raw_text) > 1_000_000:
-                continue
-            data = loads_jsonc(raw_text, config_path)
-        except (json.JSONDecodeError, OSError):
+        config = load(config_path, errors="ignore")
+        if config is None:
             continue
 
         rel_path = (
@@ -173,9 +151,10 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
         )
         scanned_files.add(rel_path)
 
-        # `mcpServers` (Claude, Cursor, ...) and VS Code's `servers`.
-        unplaced: list[tuple[Finding, str]] = []
-        for server_name, cfg in iter_mcp_servers(data):
+        # `mcpServers` (Claude, Cursor, ...), VS Code's `servers`, and each other
+        # client's map in the same shape (`_mcp_dialects`).
+        unplaced: list[tuple[Finding, object, str | None]] = []
+        for server_name, cfg, _map in config.servers():
             # stdio transport only: an entry with a `url` (and no `command`)
             # is an HTTP/SSE server — out of scope for launcher injection.
             if not cfg.get("command"):
@@ -194,8 +173,8 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
                     f"CVE-2026-40933 class. Pin command to a concrete "
                     f"executable and pass only static literal args."
                 ),
-            ), server_name))
+            ), server_name, server_name))
         # Every reported server's line in one pass over the file, not one search of it per server.
-        findings.extend(placed(raw_text, unplaced))
+        findings.extend(config.place(unplaced))
 
     return findings, scanned_files

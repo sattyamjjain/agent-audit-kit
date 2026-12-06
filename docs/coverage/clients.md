@@ -4,7 +4,7 @@
 
 Every file an agent client loads that AAK knows of: where each client keeps it, in a project, in your home directory or machine-wide, and whether a scanner reads it. A row no scanner reads says why. `aak discover --list-surfaces` prints the same table for your operating system, and `--list-surfaces --all-os --format json` all of it.
 
-The table holds 232 places across 27 clients and the file formats several clients share. AAK reads 72 of them and does not read 160 yet.
+The table holds 234 places across 27 clients and the file formats several clients share. AAK reads 88 of them and does not read 146 yet.
 
 - **Scope**: `project` paths are below the project root (`**/` is any depth); `user` and `system` paths start with an anchor, such as `~` (your home), `{appdata}` (`%APPDATA%`), `{xdg_config}` (`$XDG_CONFIG_HOME`, else `~/.config`), `{codex_home}` (`$CODEX_HOME`, else `~/.codex`). AAK reads a `user` file only under `aak scan --include-user-config`.
 - **Loaded**: whether the client loads the file from that scope: `yes`, `after-trust` (once the folder is trusted), `after-approval`, `legacy` (older client versions), `no`, or `unknown`.
@@ -36,7 +36,7 @@ The table holds 232 places across 27 clients and the file formats several client
 | plugins | project | `.claude-plugin/plugin.json` | all | not read yet: the manifest's own fields have no reader; its presence marks a plugin root | yes | P: `https://code.claude.com/docs/en/plugins` |
 | plugins | project | `.claude-plugin/marketplace.json` | all | `marketplace_manifest` | yes | P: `https://code.claude.com/docs/en/plugin-marketplaces` |
 | mcp | project | `.claude/mcp.json` | all | `mcp_config`, `transport_security`, `tool_poisoning` (no client loads it; read as any `*mcp*.json` below the root) | no | R, unverified |
-| mcp | user | `~/.claude.json` | all | `mcp_config` (read under `--include-user-config`: the top-level `mcpServers`) | yes | P: `https://code.claude.com/docs/en/mcp` |
+| mcp | user | `~/.claude.json` | all | `mcp_config` (read under `--include-user-config`: the top-level `mcpServers` and each project's under `projects`) | yes | P: `https://code.claude.com/docs/en/mcp` |
 | settings | user | `~/.claude/settings.json` | all | `trust_boundary`, `agent_trust_surface` (read under `--include-user-config`, at `~/.claude` even when CLAUDE_CONFIG_DIR is set) | yes | P: `https://code.claude.com/docs/en/settings` |
 | hooks | user | `~/.claude/settings.json` | all | `hook_injection` (read under `--include-user-config`) | yes | P: `https://code.claude.com/docs/en/hooks` |
 | instructions | user | `{claude_config}/CLAUDE.md` | all | not read yet: machine-wide discovery will read it | yes | S |
@@ -54,8 +54,8 @@ The table holds 232 places across 27 clients and the file formats several client
 | mcp | user | `{mac_app_support}/Claude/claude_desktop_config.json` | macOS | not read yet: machine-wide discovery will read it | yes | P: `https://modelcontextprotocol.io/docs/develop/connect-local-servers` |
 | mcp | user | `{appdata}/Claude/claude_desktop_config.json` | Windows | not read yet: machine-wide discovery will read it | yes | P: `https://modelcontextprotocol.io/docs/develop/connect-local-servers` |
 | mcp | user | `{xdg_config}/Claude/claude_desktop_config.json` | Linux | not read yet: machine-wide discovery will read it | yes | P: `https://modelcontextprotocol.io/docs/develop/connect-local-servers` |
-| plugins | project | `**/*.mcpb` | all | not read yet: the MCP config-dialect readers will parse this client's format | yes | P: `https://github.com/modelcontextprotocol/mcpb` |
-| plugins | project | `**/manifest.json` | all | not read yet: the MCP config-dialect readers will parse this client's format (an MCPB manifest has `manifest_version` and `server.mcp_config`) | yes | P: `https://github.com/modelcontextprotocol/mcpb` |
+| plugins | project | `**/*.mcpb` | all | `mcp_config`, `transport_security`, `tool_poisoning` (a publisher's bundle: read from its root `manifest.json`; findings name the archive, with no line) | yes | P: `https://github.com/modelcontextprotocol/mcpb` |
+| plugins | project | `**/manifest.json` | all | `mcp_config`, `transport_security`, `tool_poisoning` (read only when it has `manifest_version` or `dxt_version` and `server.mcp_config`) | yes | P: `https://github.com/modelcontextprotocol/mcpb` |
 
 ## Cursor
 
@@ -90,7 +90,9 @@ The table holds 232 places across 27 clients and the file formats several client
 | instructions | project | `.github/copilot-instructions.md` | all | `agent_config` | yes | R |
 | tasks | project | `.vscode/tasks.json` | all | `ide_task_rce` | yes | R |
 | tasks | project | `.vscode/launch.json` | all | `ide_task_rce` | yes | R |
-| mcp | project | `.github/mcp.json` | all | `mcp_config`, `transport_security`, `tool_poisoning` (read as any `*mcp*.json` below the root) | after-trust | P: `https://code.visualstudio.com/docs/agents/reference/mcp-configuration` |
+| mcp | project | `.github/mcp.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` | after-trust | P: `https://code.visualstudio.com/docs/agents/reference/mcp-configuration` |
+| mcp | project | `.vscode/settings.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` (`mcp.servers`, which VS Code reads only before 1.102, when its servers moved to `mcp.json`) | legacy | S, legacy |
+| mcp | project | `*.code-workspace` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` (`mcp.servers` in the workspace's `settings`, read by VS Code only before 1.102) | legacy | S, legacy |
 | plugins | project | `**/.vscode/extensions.json` | all | `malicious_extensions` | yes | R |
 | settings | project | `.vscode/settings.json` | all | not read yet: the settings-helper and auto-approve readers will read it | unknown | P: `https://code.visualstudio.com/docs/configure/settings` |
 | settings | project | `*.code-workspace` | all | not read yet: the settings-helper and auto-approve readers will read it | unknown | P: `https://code.visualstudio.com/docs/configure/settings` |
@@ -145,7 +147,7 @@ The table holds 232 places across 27 clients and the file formats several client
 | instructions | project | `GEMINI.md` | all | `agent_trust_surface` (AAK-AGENT-TRUST-004 only; AAK-AGENT-001 to -006 do not read it yet) | yes | P: `https://geminicli.com/docs/reference/configuration/` |
 | instructions | project | `.gemini/**/*.md` | all | `agent_trust_surface` | yes | R |
 | commands | project | `.gemini/commands/**/*.toml` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
-| plugins | project | `**/gemini-extension.json` | all | not read yet: the MCP config-dialect readers will parse this client's format | yes | P: `https://geminicli.com/docs/extensions/reference` |
+| plugins | project | `**/gemini-extension.json` | all | `mcp_config`, `transport_security`, `tool_poisoning` (its `mcpServers`; `trust` is not honoured in an extension) | yes | P: `https://geminicli.com/docs/extensions/reference` |
 | mcp | user | `~/.gemini/settings.json` | all | not read yet: machine-wide discovery will read it | yes | P: `https://geminicli.com/docs/reference/configuration/` |
 | plugins | user | `~/.gemini/extensions/*/gemini-extension.json` | all | not read yet: machine-wide discovery will read it | yes | P: `https://geminicli.com/docs/extensions/reference` |
 | settings | system | `/etc/gemini-cli/settings.json` | Linux | not read yet: machine-wide discovery will read it | yes | P: `https://geminicli.com/docs/reference/configuration/` |
@@ -156,8 +158,8 @@ The table holds 232 places across 27 clients and the file formats several client
 
 | Kind | Scope | Path | OS | Read by | Loaded | Source |
 |---|---|---|---|---|---|---|
-| mcp | project | `.config/goose/config.yaml` | all | `mcp_config`, `transport_security` (the user config's path, read at a project root that holds it, as a dotfiles repository does) | no | R |
-| mcp | project | `.goose/config.yaml` | all | not read yet: no Goose document names a config outside the user config directory | no | R, unverified |
+| mcp | project | `.config/goose/config.yaml` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` (the user config's path, read at a project root that holds it, as a dotfiles repository does) | no | R |
+| mcp | project | `.goose/config.yaml` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` (no Goose document names a config outside the user config directory; read in Goose's YAML shape) | no | R, unverified |
 | mcp | project | `.goose/config.json` | all | not read yet: no Goose document names a config outside the user config directory | no | R, unverified |
 | instructions | project | `.goosehints` | all | not read yet: scoped instruction files are read once their precision is measured | yes | P: `https://goose-docs.ai/docs/guides/config-files` |
 | mcp | user | `~/.config/goose/config.yaml` | all | not read yet: machine-wide discovery will read it | yes | P: `https://goose-docs.ai/docs/guides/config-files` |
@@ -169,8 +171,8 @@ The table holds 232 places across 27 clients and the file formats several client
 | Kind | Scope | Path | OS | Read by | Loaded | Source |
 |---|---|---|---|---|---|---|
 | mcp | project | `.continue/config.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` | legacy | R, legacy |
-| mcp | project | `.continue/mcpServers/*.yaml` | all | not read yet: the MCP config-dialect readers will parse this client's format | yes | P: `https://docs.continue.dev/customize/deep-dives/mcp` |
-| mcp | project | `.continue/mcpServers/*.json` | all | not read yet: the MCP config-dialect readers will parse this client's format | yes | P: `https://docs.continue.dev/customize/deep-dives/mcp` |
+| mcp | project | `.continue/mcpServers/*.yaml` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` | yes | P: `https://docs.continue.dev/customize/deep-dives/mcp` |
+| mcp | project | `.continue/mcpServers/*.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` | yes | P: `https://docs.continue.dev/customize/deep-dives/mcp` |
 | instructions | project | `.continue/rules/*.md` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
 | commands | project | `.continue/prompts/*` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
 | mcp | user | `~/.continue/config.json` | all | not read yet: machine-wide discovery will read it | legacy | R, legacy |
@@ -233,8 +235,8 @@ The table holds 232 places across 27 clients and the file formats several client
 
 | Kind | Scope | Path | OS | Read by | Loaded | Source |
 |---|---|---|---|---|---|---|
-| mcp | project | `.devin/mcp_config.json` | all | `mcp_config`, `transport_security`, `tool_poisoning` (read as any `*mcp*.json` below the root; the map's key is not documented) | yes | P: `https://docs.devin.ai/cli/extensibility/hooks/overview.md` |
-| mcp | project | `.devin/mcp_config.local.json` | all | `mcp_config`, `transport_security`, `tool_poisoning` (read as any `*mcp*.json` below the root) | yes | P: `https://docs.devin.ai/cli/extensibility/hooks/overview.md` |
+| mcp | project | `.devin/mcp_config.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` (the map's key is not documented; read as `mcpServers` or `servers`) | yes | P: `https://docs.devin.ai/cli/extensibility/hooks/overview.md` |
+| mcp | project | `.devin/mcp_config.local.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` | yes | P: `https://docs.devin.ai/cli/extensibility/hooks/overview.md` |
 | hooks | project | `.devin/hooks.v1.json` | all | not read yet: the hook-dialect readers will take it through the AAK-HOOK rules | after-trust | P: `https://docs.devin.ai/cli/extensibility/hooks/overview.md` |
 | hooks | project | `.devin/config.json` | all | not read yet: the hook-dialect readers will take it through the AAK-HOOK rules | after-trust | P: `https://docs.devin.ai/cli/extensibility/hooks/overview.md` |
 | hooks | project | `.devin/config.local.json` | all | not read yet: the hook-dialect readers will take it through the AAK-HOOK rules | after-trust | P: `https://docs.devin.ai/cli/extensibility/hooks/overview.md` |
@@ -271,7 +273,7 @@ The table holds 232 places across 27 clients and the file formats several client
 
 | Kind | Scope | Path | OS | Read by | Loaded | Source |
 |---|---|---|---|---|---|---|
-| mcp | project | `.zed/settings.json` | all | not read yet: the MCP config-dialect readers will parse this client's format | unknown | P: `https://zed.dev/docs/ai/mcp` |
+| mcp | project | `.zed/settings.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` (`context_servers`; Zed's page does not say whether a project's settings may add one) | unknown | P: `https://zed.dev/docs/ai/mcp` |
 | instructions | project | `.rules` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
 | mcp | user | `{xdg_config}/zed/settings.json` | macOS, Linux | not read yet: machine-wide discovery will read it | yes | S |
 | mcp | user | `{appdata}/Zed/settings.json` | Windows | not read yet: machine-wide discovery will read it | yes | S |
@@ -280,10 +282,10 @@ The table holds 232 places across 27 clients and the file formats several client
 
 | Kind | Scope | Path | OS | Read by | Loaded | Source |
 |---|---|---|---|---|---|---|
-| mcp | project | `opencode.json` | all | not read yet: the MCP config-dialect readers will parse this client's format | yes | P: `https://opencode.ai/docs/config` |
-| mcp | project | `opencode.jsonc` | all | not read yet: the MCP config-dialect readers will parse this client's format | yes | P: `https://opencode.ai/docs/config` |
-| mcp | project | `.opencode/opencode.json` | all | not read yet: the MCP config-dialect readers will parse this client's format | yes | P: `https://opencode.ai/docs/config` |
-| mcp | project | `.opencode/opencode.jsonc` | all | not read yet: the MCP config-dialect readers will parse this client's format | yes | P: `https://opencode.ai/docs/config` |
+| mcp | project | `opencode.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` | yes | P: `https://opencode.ai/docs/config` |
+| mcp | project | `opencode.jsonc` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` | yes | P: `https://opencode.ai/docs/config` |
+| mcp | project | `.opencode/opencode.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` | yes | P: `https://opencode.ai/docs/config` |
+| mcp | project | `.opencode/opencode.jsonc` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` | yes | P: `https://opencode.ai/docs/config` |
 | settings | project | `.opencode/config.json` | all | `agent_trust_surface` | no | R, unverified |
 | subagents | project | `.opencode/agents/*.md` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
 | subagents | project | `.opencode/agent/*.md` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
@@ -299,8 +301,8 @@ The table holds 232 places across 27 clients and the file formats several client
 
 | Kind | Scope | Path | OS | Read by | Loaded | Source |
 |---|---|---|---|---|---|---|
-| mcp | project | `.amp/settings.json` | all | not read yet: the MCP config-dialect readers will parse this client's format | unknown | P: `https://ampcode.com/docs/cli/settings` |
-| mcp | project | `.amp/settings.jsonc` | all | not read yet: the MCP config-dialect readers will parse this client's format | unknown | P: `https://ampcode.com/docs/cli/settings` |
+| mcp | project | `.amp/settings.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` (`amp.mcpServers`; Amp's settings page says a workspace file cannot set it, its MCP page that workspace servers need approval, so whether Amp loads them is unknown) | unknown | P: `https://ampcode.com/docs/cli/settings` |
+| mcp | project | `.amp/settings.jsonc` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` (`amp.mcpServers`; Amp's settings page says a workspace file cannot set it, its MCP page that workspace servers need approval, so whether Amp loads them is unknown) | unknown | P: `https://ampcode.com/docs/cli/settings` |
 | instructions | project | `AGENT.md` | all | not read yet: scoped instruction files are read once their precision is measured | legacy | S, legacy |
 | mcp | user | `{xdg_config}/amp/settings.json` | macOS, Linux | not read yet: machine-wide discovery will read it | yes | P: `https://ampcode.com/docs/cli/settings` |
 | mcp | user | `~/.config/amp/settings.json` | Windows | not read yet: machine-wide discovery will read it | yes | P: `https://ampcode.com/docs/cli/settings` |
@@ -312,7 +314,7 @@ The table holds 232 places across 27 clients and the file formats several client
 
 | Kind | Scope | Path | OS | Read by | Loaded | Source |
 |---|---|---|---|---|---|---|
-| mcp | project | `.junie/mcp/mcp.json` | all | `mcp_config`, `transport_security`, `tool_poisoning` (read as any `*mcp*.json` below the root) | after-approval | P: `https://junie.jetbrains.com` |
+| mcp | project | `.junie/mcp/mcp.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` | after-approval | P: `https://junie.jetbrains.com` |
 | instructions | project | `.junie/guidelines.md` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
 | instructions | project | `.junie/AGENTS.md` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
 | instructions | project | `.junie/rules/*.md` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
@@ -323,7 +325,7 @@ The table holds 232 places across 27 clients and the file formats several client
 
 | Kind | Scope | Path | OS | Read by | Loaded | Source |
 |---|---|---|---|---|---|---|
-| mcp | project | `.factory/mcp.json` | all | `mcp_config`, `transport_security`, `tool_poisoning` (read as any `*mcp*.json` below the root; Factory also reads ancestors' copies) | yes | P: `https://docs.factory.com` |
+| mcp | project | `.factory/mcp.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` (the root copy only; Factory also reads its ancestors' copies) | yes | P: `https://docs.factory.com` |
 | subagents | project | `.factory/droids/*.md` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
 | mcp | user | `~/.factory/mcp.json` | all | not read yet: machine-wide discovery will read it | yes | P: `https://docs.factory.com` |
 
@@ -374,7 +376,7 @@ The table holds 232 places across 27 clients and the file formats several client
 | instructions | project | `AGENTS.md` | all | `agent_config`, `agent_gates` | yes | R |
 | mcp | project | `**/*mcp*.json` | all | `mcp_config`, `transport_security`, `tool_poisoning` | yes | R |
 | skills | project | `**/SKILL.md` | all | `skill_poisoning`, `agentic_skills`, `skill_composition`, `skill_install_names`, `hook_injection`, `agent_gates` (covers `.claude/skills`, `.agents/skills`, `.github/skills`, `.cursor/skills` and the like) | yes | R |
-| mcp | project | `**/server.json` | all | not read yet: the MCP config-dialect readers will parse this client's format | yes | P: `https://github.com/modelcontextprotocol/registry/blob/main/docs/reference/server-json/generic-server-json.md` |
+| mcp | project | `**/server.json` | all | `mcp_config`, `transport_security`, `tool_poisoning` (a publisher's manifest: read when its `$schema` names the MCP schemas, or its `name` holds a `/` and it lists `packages` or `remotes`) | yes | P: `https://github.com/modelcontextprotocol/registry/blob/main/docs/reference/server-json/generic-server-json.md` |
 | mcp | project | `**/.well-known/mcp/*.json` | all | `mcp_server_card` | yes | R |
 | mcp | project | `**/*server-card.json` | all | `mcp_server_card` | yes | R |
 | mcp | project | `**/*server_card.json` | all | `mcp_server_card` | yes | R |

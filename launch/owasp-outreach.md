@@ -54,7 +54,7 @@ I built AgentAuditKit, an open-source (Apache-2.0) security scanner for MCP-conn
 - MCP09 (Shadow MCP Servers) → auto-approved project servers, no server allowlist, workspace servers that start before the trust prompt
 - MCP10 (Context Injection & Over-Sharing) → cross-session and cross-tenant data access, task state with no expiry
 
-It scans 12 agent platforms (Claude Code, Claude Desktop, Cursor, VS Code Copilot, Windsurf, Amazon Q, Gemini CLI, Goose, Continue, Roo Code, Kiro, ZCode) and outputs SARIF 2.1.0 for GitHub Code Scanning integration.
+It scans 18 agent platforms (Claude Code, Claude Desktop, Cursor, VS Code Copilot, Windsurf, Amazon Q, Gemini CLI, Goose, Continue, Roo Code, Kiro, ZCode, Devin Desktop, Zed, OpenCode, Amp, JetBrains Junie, Factory) and outputs SARIF 2.1.0 for GitHub Code Scanning integration.
 
 GitHub: https://github.com/sattyamjjain/agent-audit-kit
 

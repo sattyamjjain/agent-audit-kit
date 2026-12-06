@@ -6,22 +6,16 @@ import unicodedata
 from pathlib import Path
 from typing import Any
 
-from agent_audit_kit.discovery import MCP_SERVER_CONFIGS
+from agent_audit_kit import surfaces
 from agent_audit_kit.models import Finding
 from agent_audit_kit.scanners._helpers import (
-    CONFIG_MAX_BYTES,
     LOCAL_SECRET_RE,
-    in_skip_dir,
     iter_mcp_servers,
-    loads_jsonc,
     make_finding,
     placed,
-    read_text_capped,
 )
+from agent_audit_kit.scanners._mcp_dialects import load
 from agent_audit_kit.scanners.agent_config import _send_to_url
-
-# ---- MCP config file discovery (mirrors mcp_config.py) ----
-_MCP_CONFIG_FILES: list[str] = list(MCP_SERVER_CONFIGS)
 
 # ---- AAK-POISON-001: Invisible Unicode categories and explicit codepoints ----
 _INVISIBLE_CATEGORIES = frozenset({"Cf", "Mn"})
@@ -167,19 +161,9 @@ def exfil_instruction_finding(subject: str, description: str, rel_path: str) -> 
 
 
 def _find_mcp_configs(project_root: Path) -> list[Path]:
-    """Discover MCP configuration files in the project."""
-    found: list[Path] = []
-    for name in _MCP_CONFIG_FILES:
-        p = project_root / name
-        if p.is_file():
-            found.append(p)
-    # Recursively find any *mcp*.json
-    for p in project_root.rglob("*mcp*.json"):
-        if in_skip_dir(p, project_root):
-            continue
-        if p.is_file() and p not in found:
-            found.append(p)
-    return found
+    """The MCP configs read here: every client's at the root, in its own dialect,
+    and every `*mcp*.json` and publisher manifest below it (`surfaces.mcp_config_files`)."""
+    return surfaces.mcp_config_files(project_root, reach="any")
 
 
 def _has_invisible_unicode(text: str) -> list[tuple[str, int]]:
@@ -524,12 +508,9 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     scanned_files: set[str] = set()
 
     for config_path in _find_mcp_configs(project_root):
-        try:
-            raw_text = read_text_capped(config_path, CONFIG_MAX_BYTES, errors="replace")
-            if len(raw_text) > 1_000_000:
-                continue
-            data = loads_jsonc(raw_text, config_path)
-        except (json.JSONDecodeError, OSError):
+        # Each client's server map in the `.mcp.json` shape (`_mcp_dialects`).
+        config = load(config_path)
+        if config is None:
             continue
 
         rel_path = (
@@ -540,15 +521,20 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
         scanned_files.add(rel_path)
 
         names: list[tuple[Finding, str]] = []
-        unplaced: list[tuple[Finding, str]] = []
-        for server_name, server_cfg in iter_mcp_servers(data):
+        name_servers: list[str] = []
+        unplaced: list[tuple[Finding, object, str | None]] = []
+        for server_name, server_cfg, _map in config.servers():
             server_names, server_descriptions = _server_findings(server_name, server_cfg, rel_path)
             names.extend(server_names)
-            unplaced.extend(server_descriptions)
+            name_servers.extend(server_name for _ in server_names)
+            unplaced.extend((f, key, server_name) for f, key in server_descriptions)
         # Every finding's line in one pass over the file, not one search of it
         # per finding (or per server): names first, then descriptions, as before
-        # the per-server split.
-        findings.extend(_place_names(raw_text, names))
-        findings.extend(placed(raw_text, unplaced))
+        # the per-server split. A name the file spells otherwise (a YAML key, a
+        # bundle's member) takes its server's line where the dialect gives one.
+        named = _place_names(config.text, names)
+        config.place([(f, "", server) for f, server in zip(named, name_servers) if f.line_number is None])
+        findings.extend(named)
+        findings.extend(config.place(unplaced))
 
     return findings, scanned_files
