@@ -27,6 +27,8 @@ TREES = [
     "tests/fixtures/agent_trust",
     "tests/fixtures/agentic_skills",
     "tests/fixtures/client_dialects",
+    "tests/fixtures/codex/placement",
+    "tests/fixtures/codex/probe-p1",
     "tests/fixtures/cves/cve-2026-110278-contextforge/vulnerable",
     "tests/fixtures/incidents",
 ]

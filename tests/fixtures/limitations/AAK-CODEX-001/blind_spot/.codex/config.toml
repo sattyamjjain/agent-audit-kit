@@ -1,0 +1,10 @@
+# A granular policy, and a profile table Codex ignores in a project's file.
+[approval_policy.granular]
+sandbox_approval = false
+rules = false
+mcp_elicitations = false
+request_permissions = false
+skill_approval = false
+
+[profiles.ci]
+approval_policy = "never"

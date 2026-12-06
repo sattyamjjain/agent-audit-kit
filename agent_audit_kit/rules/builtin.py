@@ -204,6 +204,9 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-TRUST-009": ["IAM-16"],
     "AAK-TRUST-010": ["IAM-16"],
     "AAK-TRUST-011": ["IAM-02"],
+    "AAK-CODEX-001": ["IAM-05", "STA-08"],
+    "AAK-CODEX-002": ["IAM-05", "STA-08"],
+    "AAK-CODEX-003": ["IAM-05", "STA-08"],
     "AAK-PERM-ASK-BYPASS-001": ["IAM-02"],
     "AAK-OAUTH-001": ["IAM-01", "IAM-16"],
     "AAK-OAUTH-002": ["IAM-01"],
@@ -2111,6 +2114,111 @@ _r(
         "(`$CODEX_HOME/<name>.config.toml`) and the same config in a subdirectory "
         "(`packages/web/.codex/config.toml`) are not read either. A file over 1,000,000 "
         "bytes is not read."
+    ),
+)
+
+# Codex's approval, sandbox and sandbox-network settings (scanners/codex_config.py).
+# Read in a project's `.codex/config.toml` and, under `--include-user-config`, in the
+# user's `$CODEX_HOME/config.toml` and profile files, where a finding is one level lower.
+_CODEX_FILES = (
+    "Reads `.codex/config.toml` at the root of the scanned directory and, under "
+    "`--include-user-config`, `$CODEX_HOME/config.toml` (`~/.codex/config.toml` when "
+    "`CODEX_HOME` is unset or empty) and each profile file `$CODEX_HOME/<name>.config.toml`, "
+    "at the top level and, in those user files only, in each legacy `[profiles.<name>]` "
+    "table. Codex before 0.134.0 read that table for `--profile`; its current reference "
+    "documents only the profile files and does not say whether the table is still read, "
+    "so it is reported all the same. A `[profiles.<name>]` table in a project's file is not "
+    "read, because Codex ignores `profiles` there. A finding in a user file is one level "
+    "below the rule's severity and says it is your own config. Codex loads a project's file "
+    "only once the user trusts the project, which the scan cannot see. "
+)
+_CODEX_AGENT_FILES = (
+    " A custom agent file (`.codex/agents/*.toml`) is not read: Codex's subagent page says an "
+    "agent file cannot override the parent session's approval and sandbox settings."
+)
+_CODEX_UNREAD = (
+    " The same config in a subdirectory (`packages/web/.codex/config.toml`) is not read, a "
+    "file that does not parse is skipped, and a file over 1,000,000 bytes is not read."
+)
+
+_r(
+    "AAK-CODEX-001",
+    "Codex config runs commands without asking for approval",
+    "A Codex `config.toml` sets `approval_policy = \"never\"`, so Codex never pauses for "
+    "approval before it runs a command. In a project's `.codex/config.toml` the setting "
+    "travels with the repository: Codex applies it for everyone who trusts the project, in "
+    "every session, interactive or not. In the user's own `$CODEX_HOME/config.toml` or a "
+    "profile file, read under `--include-user-config`, it applies to every project on the "
+    "machine, and is reported at MEDIUM because the user may have chosen it.",
+    Severity.HIGH,
+    Category.TRUST_BOUNDARY,
+    "Remove `approval_policy` from the project's `.codex/config.toml`, or set it to "
+    "`on-request`. For the non-interactive runs that need no prompt, set the policy on that "
+    "run's command line (`--ask-for-approval never`) inside an environment you have hardened. "
+    "In your own config, keep `never` only in a profile file you select for those runs.",
+    sarif_name="CodexApprovalPolicyNever",
+    owasp_agentic_references=["ASI02", "ASI09"],
+    limitations=(
+        _CODEX_FILES
+        + "Only `approval_policy = \"never\"` is reported: a granular `approval_policy` table "
+        "is not judged, nor are `on-request` and the deprecated `on-failure`. A policy set on a "
+        "command line (`--ask-for-approval never`) is not read."
+        + _CODEX_AGENT_FILES + _CODEX_UNREAD
+    ),
+)
+
+_r(
+    "AAK-CODEX-002",
+    "Codex config turns the sandbox off",
+    "A Codex `config.toml` sets `sandbox_mode = \"danger-full-access\"`, or "
+    "`default_permissions = \":danger-full-access\"`, so the commands Codex runs have no "
+    "filesystem or network sandbox. The evidence says when the same file or profile also sets "
+    "`approval_policy = \"never\"`, so nothing asks before those commands run either. In a "
+    "project's `.codex/config.toml` the setting reaches everyone who trusts the project; in "
+    "the user's own config, read under `--include-user-config`, it is reported at MEDIUM.",
+    Severity.HIGH,
+    Category.TRUST_BOUNDARY,
+    "Remove `sandbox_mode` and `default_permissions` from the project's `.codex/config.toml`, "
+    "or set `sandbox_mode = \"workspace-write\"` (or `read-only`). Run without a sandbox only "
+    "inside an environment that is itself isolated, and choose that per run on the command "
+    "line rather than in a file the repository carries.",
+    sarif_name="CodexSandboxOff",
+    owasp_agentic_references=["ASI05", "ASI03"],
+    limitations=(
+        _CODEX_FILES
+        + "Only `sandbox_mode = \"danger-full-access\"` and `default_permissions = "
+        "\":danger-full-access\"` are reported; a custom `[permissions.<name>]` profile is not "
+        "judged, whatever it allows. A command line is not a config file: `--sandbox "
+        "danger-full-access` and `--dangerously-bypass-approvals-and-sandbox` are not read here."
+        + _CODEX_AGENT_FILES + _CODEX_UNREAD
+    ),
+)
+
+_r(
+    "AAK-CODEX-003",
+    "Codex workspace-write sandbox allows network access",
+    "A Codex `config.toml` sets `[sandbox_workspace_write] network_access = true` where the "
+    "sandbox mode is `workspace-write` or left to the user, so the commands Codex runs inside "
+    "its sandbox can reach the network: a prompt injection that runs a command can send what "
+    "the workspace holds anywhere. In the user's own config, read under "
+    "`--include-user-config`, it is reported at LOW.",
+    Severity.MEDIUM,
+    Category.TRUST_BOUNDARY,
+    "Remove `network_access = true` from `[sandbox_workspace_write]` in the project's "
+    "`.codex/config.toml`. Where a task needs the network, grant it for that run, or use a "
+    "permissions profile that allows only the hosts it needs.",
+    sarif_name="CodexSandboxNetworkAccess",
+    owasp_agentic_references=["ASI02"],
+    limitations=(
+        _CODEX_FILES
+        + "Reports `network_access = true` under `[sandbox_workspace_write]` (or written as a "
+        "dotted key) when the `sandbox_mode` that applies there, a profile's own or else the "
+        "file's, is `workspace-write` or unset; unset counts because Codex then takes the mode "
+        "from another file or the command line, which this file does not show. With "
+        "`read-only` it is not reported, nor with `danger-full-access`, which AAK-CODEX-002 "
+        "reports. `writable_roots` is not judged, and neither is network access a "
+        "`[permissions.<name>]` profile grants (`network.enabled`)."
+        + _CODEX_AGENT_FILES + _CODEX_UNREAD
     ),
 )
 

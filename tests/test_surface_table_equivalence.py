@@ -45,6 +45,8 @@ AGENT_CONFIGS = {
     "Roo Code": [".roo/mcp.json", ".roo/rules", ".roorules"],
     "Kiro": [".kiro/settings/mcp.json", ".kiro/steering"],
     "ZCode": ["zcode.json", ".zcode/config.json"],
+    # Codex, once its config reader and the MCP readers read `.codex/config.toml` (feat/codex-config).
+    "OpenAI Codex": [".codex/config.toml"],
     # The six clients the MCP dialect reader added (feat/mcp-dialects).
     "Devin Desktop": [".devin/mcp_config.json", ".devin/mcp_config.local.json"],
     "Zed": [".zed/settings.json"],
@@ -145,7 +147,7 @@ def test_a_scanner_constant_derived_from_them_is_unchanged() -> None:
 
 def test_the_platform_count_is_the_one_written_here() -> None:
     """`check_counts.py` counts `len(discovery.AGENT_CONFIGS)` as the platform count."""
-    assert len(discovery.AGENT_CONFIGS) == len(AGENT_CONFIGS) == 18
+    assert len(discovery.AGENT_CONFIGS) == len(AGENT_CONFIGS) == 19
 
 
 def _corpus_dirs() -> list[Path]:

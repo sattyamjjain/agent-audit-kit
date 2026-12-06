@@ -71,6 +71,7 @@ __all__ = [
     "mcp_server_configs",
     "patterns",
     "project_files",
+    "root_files",
     "rows",
     "user_files",
 ]
@@ -260,7 +261,6 @@ _LINUX = frozenset({"linux"})
 _WIN = frozenset({"win32"})
 
 # Why a row is not read yet. No reason names a release: the row changes when a reader lands.
-_NR_CODEX = "not read yet: the Codex config readers will read it"
 _NR_HOOKS = "not read yet: the hook-dialect readers will take it through the AAK-HOOK rules"
 _NR_SETTINGS = "not read yet: the settings-helper and auto-approve readers will read it"
 _NR_PERMISSIONS = "not read yet: the permission-dialect readers will read it"
@@ -285,6 +285,7 @@ _CLAUDE_DESKTOP = "https://modelcontextprotocol.io/docs/develop/connect-local-se
 _CODEX_CONFIG = "https://learn.chatgpt.com/docs/config-file/config-reference"
 _CODEX_HOOKS = "https://learn.chatgpt.com/docs/hooks"
 _CODEX_PLUGINS = "https://developers.openai.com/codex/plugins/build"
+_CODEX_SUBAGENTS = "https://learn.chatgpt.com/docs/agent-configuration/subagents"
 _CURSOR_HOOKS = "https://docs.grok.com/build/agents-window/hooks"
 _COPILOT_HOOKS = "https://docs.github.com/en/copilot/reference/hooks-configuration"
 _COPILOT_DIR = "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference"
@@ -597,24 +598,28 @@ CLIENTS: tuple[Client, ...] = (
     ),
     _client(
         "openai-codex", "OpenAI Codex", "active",
-        _p("settings", ".codex/config.toml", "codex-toml", ("agent_trust_surface", "trust_boundary"), source="P",
-           source_url=_CODEX_CONFIG, loaded="after-trust"),
-        _p("mcp", ".codex/config.toml", "codex-toml", source="P", source_url=_CODEX_CONFIG, loaded="after-trust",
-           not_read_reason=_NR_CODEX),
+        _p("settings", ".codex/config.toml", "codex-toml", ("agent_trust_surface", "trust_boundary", "codex_config"),
+           source="P", source_url=_CODEX_CONFIG, loaded="after-trust", discover=True,
+           note="Codex ignores `profile`, `profiles`, `model_provider`, `model_providers`, `openai_base_url` and "
+           "`notify` in a project's file"),
+        _p("mcp", ".codex/config.toml", "codex-toml", _MCP_ROOT, source="P", source_url=_CODEX_CONFIG,
+           loaded="after-trust", discover=True, note="`[mcp_servers.<id>]` tables"),
         _p("hooks", ".codex/config.toml", "codex-toml", source="P", source_url=_CODEX_HOOKS, loaded="after-trust",
            not_read_reason=_NR_HOOKS),
         _p("hooks", ".codex/hooks.json", "codex-hooks-json", source="P", source_url=_CODEX_HOOKS,
            loaded="after-trust", not_read_reason=_NR_HOOKS),
-        _p("subagents", ".codex/agents/*.toml", "codex-agent-toml", source="P", source_url=_CODEX_CONFIG,
-           loaded="after-trust", not_read_reason=_NR_SCOPED),
+        _p("subagents", ".codex/agents/*.toml", "codex-agent-toml", source="P", source_url=_CODEX_SUBAGENTS,
+           loaded="after-trust", not_read_reason=_NR_SCOPED,
+           note="its `sandbox_mode`, `approval_policy`, `model_provider` and `mcp_servers` do not override the "
+           "parent session's, so no rule reads them there"),
         _p("plugins", ".codex-plugin/plugin.json", "plugin-manifest", source="P", source_url=_CODEX_PLUGINS,
            not_read_reason=_NR_PLUGIN),
         _p("plugins", ".agents/plugins/marketplace.json", "codex-marketplace", ("marketplace_manifest",),
            source="P", source_url=_CODEX_PLUGINS, note="read as a Claude Code marketplace manifest"),
-        _u("settings", "{codex_home}/config.toml", "codex-toml", ("trust_boundary",), source="P",
+        _u("settings", "{codex_home}/config.toml", "codex-toml", ("trust_boundary", "codex_config"), source="P",
            source_url=_CODEX_CONFIG, note="read under `--include-user-config`"),
-        _u("settings", "{codex_home}/*.config.toml", "codex-toml", source="P", source_url=_CODEX_CONFIG,
-           not_read_reason=_NR_CODEX),
+        _u("settings", "{codex_home}/*.config.toml", "codex-toml", ("codex_config",), source="P",
+           source_url=_CODEX_CONFIG, note="a profile file `--profile` selects; read under `--include-user-config`"),
         _u("hooks", "{codex_home}/hooks.json", "codex-hooks-json", source="P", source_url=_CODEX_HOOKS,
            not_read_reason=_NR_MACHINE),
         _u("instructions", "{codex_home}/AGENTS.md", "markdown", ("agent_config",), source="P",
@@ -930,6 +935,9 @@ MCP_DIALECT_READERS: tuple[str, ...] = (
 )
 
 _CLIENT_MCP_FILES = (
+    "Codex's `[mcp_servers.<id>]` tables (`.codex/config.toml`, which Codex loads only in a project the user "
+    "trusts; `bearer_token_env_var`, `env_http_headers` and `env_vars` read as `${NAME}` references and "
+    "`http_headers_helper` as `headersHelper`), "
     "Zed's `context_servers` (`.zed/settings.json`), OpenCode's `mcp` (`opencode.json(c)`, "
     "`.opencode/opencode.json(c)`), Amp's `amp.mcpServers` (`.amp/settings.json(c)`, whose servers Amp's own "
     "pages disagree on loading from a workspace), Continue's `.continue/mcpServers/*.yaml` blocks, Goose's "
@@ -1351,6 +1359,7 @@ def user_files(
     os_name: str | None = None,
     env: Mapping[str, str] | None = None,
     home: Path | None = None,
+    readers: str | None = None,
 ) -> list[Located]:
     """The user or system files of the rows given that exist on this machine.
 
@@ -1361,6 +1370,7 @@ def user_files(
             for on this machine's file system whatever it names.
         env: The environment the anchors read; `os.environ` by default.
         home: The home directory; `Path.home()` by default.
+        readers: Only rows this scanner module reads.
 
     Returns:
         One `Located` per (file, row), in table order, glob matches sorted.
@@ -1371,7 +1381,7 @@ def user_files(
     env = os.environ if env is None else env
     home = Path.home() if home is None else home
     out: list[Located] = []
-    for surface in rows(scope=scope, kinds=kinds, os_name=os_name):
+    for surface in rows(scope=scope, kinds=kinds, readers=readers, os_name=os_name):
         expanded = expand(surface.pattern, os_name=os_name, env=env, home=home)
         if expanded is None:
             continue
@@ -1384,6 +1394,30 @@ def user_files(
             found = sorted(p for p in Path(*parts[:first]).glob("/".join(parts[first:])) if p.is_file())
         out.extend(Located(p, surface, p.as_posix()) for p in found)
     return out
+
+
+def root_files(root: Path, *, readers: str, kinds: Iterable[str] = KINDS) -> list[Located]:
+    """The files the project rows a reader reads name at fixed places below `root`.
+
+    A row whose pattern is an exact path, or a fixed directory and one `*` in the
+    file name (`.codex/agents/*.toml`), is looked up where it points, with no walk
+    of the tree; a row with a `**` segment, which can be anywhere, is left to
+    `project_files`. Each file once, for the first row in table order that names
+    it, the glob's matches sorted.
+
+    Args:
+        root: The project root.
+        readers: Only rows this scanner module reads.
+        kinds: Only rows of these kinds.
+    """
+    found: dict[Path, Located] = {}
+    for surface in rows(scope="project", kinds=kinds, readers=readers):
+        if "**" in surface.pattern.split("/"):
+            continue
+        for path in _root_matches(root, surface.pattern):
+            if path not in found:
+                found[path] = Located(path, surface, path.relative_to(root).as_posix())
+    return list(found.values())
 
 
 def project_files(

@@ -39,6 +39,7 @@ from agent_audit_kit.scanners import (
     agent_gates,
     agent_trust_surface,
     agent_server_noauth,
+    codex_config,
     mcp_browser_attach,
     mcp_client_handlers,
     mcp_sampling_capability,
@@ -261,13 +262,41 @@ def _many_manifests(k: int) -> dict[str, str]:
                                               "permissions": ["tabs"] * 20}) for i in range(k)}
 
 
-def _read_dialect(rel: str, dialect: str) -> Callable[[Path], object]:
-    """The dialect reader alone, for a file no scanner reads yet or one read only
-    from the user's home: the Codex tables, `~/.claude.json`'s projects."""
-    def run(root: Path) -> object:
-        path = root / rel
-        return _mcp_dialects.read_server_maps(path.read_text(encoding="utf-8"), path, dialect)
-    return run
+def _codex_user_scan(root: Path) -> object:
+    """`codex_config` under `--include-user-config`, with CODEX_HOME at `root/home` and
+    an empty project beside it: the legacy profile tables are read in a user file only."""
+    saved = os.environ.get("CODEX_HOME")
+    os.environ["CODEX_HOME"] = str(root / "home")
+    try:
+        project = root / "project"
+        project.mkdir(exist_ok=True)
+        return codex_config.scan(project, include_user_config=True)
+    finally:
+        if saved is None:
+            os.environ.pop("CODEX_HOME", None)
+        else:
+            os.environ["CODEX_HOME"] = saved
+
+
+def _codex_profiles(k: int) -> dict[str, str]:
+    """A user `config.toml` of `k` legacy `[profiles.pN]` tables that never ask and drop the sandbox."""
+    return {"home/config.toml": "".join(
+        f'[profiles.p{i}]\napproval_policy = "never"\nsandbox_mode = "danger-full-access"\n' for i in range(k))}
+
+
+def _codex_long_values(k: int) -> dict[str, str]:
+    """A project `config.toml` whose key comes after `k` values written over several lines
+    (an array, a multi-line string), each holding the key's name: one pass places it."""
+    return {".codex/config.toml": "".join(
+        f'v{i} = [\n  "approval_policy",\n  "x",\n]\nn{i} = """\napproval_policy = "never"\n"""\n'
+        for i in range(k)) + 'approval_policy = "never"\n'}
+
+
+def _codex_agents(k: int) -> dict[str, str]:
+    """`k` custom agent files, which no Codex rule reads: a project of them costs nothing more."""
+    return {f".codex/agents/a{i}.toml": (
+        f'name = "a{i}"\ndescription = "d"\ndeveloper_instructions = "x"\nsandbox_mode = "danger-full-access"\n'
+    ) for i in range(k)} | {".codex/config.toml": 'approval_policy = "on-request"\n'}
 
 
 def _user_claude_json(root: Path) -> object:
@@ -1053,7 +1082,13 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "dialect-opencode-servers": (mcp_config.scan, _opencode_servers, 200, True),
     "dialect-zed-objects": (mcp_config.scan, _zed_objects, 200, True),
     "dialect-serverjson-packages": (mcp_config.scan, _serverjson_packages, 100, True),
-    "dialect-codex-tables": (_read_dialect(".codex/config.toml", "codex-toml"), _codex_tables, 200, False),
+    "dialect-codex-tables": (mcp_config.scan, _codex_tables, 200, True),
+    # Codex's own settings (AAK-CODEX-001..003), before they were released: each legacy
+    # profile is judged once and placed from one pass over the file's keys, a value over
+    # several lines is skipped whole, and the agent files beside the config are not read.
+    "codex-profiles": (_codex_user_scan, _codex_profiles, 1_000, True),
+    "codex-long-values": (codex_config.scan, _codex_long_values, 1_000, False),
+    "codex-agents": (codex_config.scan, _codex_agents, 200, False),
     "dialect-claude-projects": (_user_claude_json, _claude_projects, 500, True),
     # A browser-extension monorepo: each `manifest.json` is looked at, and none parsed.
     "dialect-many-manifests": (mcp_config.scan, _many_manifests, 100, False),

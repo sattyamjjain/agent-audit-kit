@@ -1,0 +1,11 @@
+# Network access a permissions profile grants, and writable roots, are not judged.
+default_permissions = "net"
+
+[permissions.net]
+extends = ":workspace"
+
+[permissions.net.network]
+enabled = true
+
+[sandbox_workspace_write]
+writable_roots = ["/"]

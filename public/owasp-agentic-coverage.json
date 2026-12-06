@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
-  "last_updated": "2026-12-06T15:36:40Z",
+  "last_updated": "2026-12-06T15:39:41Z",
   "aak_version": "0.6.39",
-  "rule_count": 664,
+  "rule_count": 667,
   "coverage": [
     {
       "asi_id": "ASI01",
@@ -204,7 +204,7 @@
     {
       "asi_id": "ASI02",
       "title": "Tool Misuse and Exploitation",
-      "rule_density": 183,
+      "rule_density": 185,
       "detection": [
         {
           "mode": "static",
@@ -335,6 +335,24 @@
           ],
           "aicm_references": [
             "AIS-07",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-CODEX-001",
+          "severity": "high",
+          "cve_references": [],
+          "aicm_references": [
+            "IAM-05",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-CODEX-003",
+          "severity": "medium",
+          "cve_references": [],
+          "aicm_references": [
+            "IAM-05",
             "STA-08"
           ]
         },
@@ -2144,7 +2162,7 @@
     {
       "asi_id": "ASI03",
       "title": "Identity and Privilege Abuse",
-      "rule_density": 205,
+      "rule_density": 206,
       "detection": [
         {
           "mode": "static",
@@ -2384,6 +2402,15 @@
           "aicm_references": [
             "AIS-07",
             "IAM-01",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-CODEX-002",
+          "severity": "high",
+          "cve_references": [],
+          "aicm_references": [
+            "IAM-05",
             "STA-08"
           ]
         },
@@ -8815,7 +8842,7 @@
     {
       "asi_id": "ASI05",
       "title": "Unexpected Code Execution (RCE)",
-      "rule_density": 156,
+      "rule_density": 157,
       "detection": [
         {
           "mode": "static",
@@ -8971,6 +8998,15 @@
           ],
           "aicm_references": [
             "AIS-07",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-CODEX-002",
+          "severity": "high",
+          "cve_references": [],
+          "aicm_references": [
+            "IAM-05",
             "STA-08"
           ]
         },
@@ -11330,7 +11366,7 @@
     {
       "asi_id": "ASI09",
       "title": "Human-Agent Trust Exploitation",
-      "rule_density": 22,
+      "rule_density": 23,
       "detection": [
         {
           "mode": "static",
@@ -11396,6 +11432,15 @@
           "aicm_references": [
             "IAM-02",
             "IAM-16",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-CODEX-001",
+          "severity": "high",
+          "cve_references": [],
+          "aicm_references": [
+            "IAM-05",
             "STA-08"
           ]
         },

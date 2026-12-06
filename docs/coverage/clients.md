@@ -4,7 +4,7 @@
 
 Every file an agent client loads that AAK knows of: where each client keeps it, in a project, in your home directory or machine-wide, and whether a scanner reads it. A row no scanner reads says why. `aak discover --list-surfaces` prints the same table for your operating system, and `--list-surfaces --all-os --format json` all of it.
 
-The table holds 234 places across 27 clients and the file formats several clients share. AAK reads 88 of them and does not read 146 yet.
+The table holds 234 places across 27 clients and the file formats several clients share. AAK reads 90 of them and does not read 144 yet.
 
 - **Scope**: `project` paths are below the project root (`**/` is any depth); `user` and `system` paths start with an anchor, such as `~` (your home), `{appdata}` (`%APPDATA%`), `{xdg_config}` (`$XDG_CONFIG_HOME`, else `~/.config`), `{codex_home}` (`$CODEX_HOME`, else `~/.codex`). AAK reads a `user` file only under `aak scan --include-user-config`.
 - **Loaded**: whether the client loads the file from that scope: `yes`, `after-trust` (once the folder is trusted), `after-approval`, `legacy` (older client versions), `no`, or `unknown`.
@@ -213,15 +213,15 @@ The table holds 234 places across 27 clients and the file formats several client
 
 | Kind | Scope | Path | OS | Read by | Loaded | Source |
 |---|---|---|---|---|---|---|
-| settings | project | `.codex/config.toml` | all | `agent_trust_surface`, `trust_boundary` | after-trust | P: `https://learn.chatgpt.com/docs/config-file/config-reference` |
-| mcp | project | `.codex/config.toml` | all | not read yet: the Codex config readers will read it | after-trust | P: `https://learn.chatgpt.com/docs/config-file/config-reference` |
+| settings | project | `.codex/config.toml` | all | `agent_trust_surface`, `trust_boundary`, `codex_config` (Codex ignores `profile`, `profiles`, `model_provider`, `model_providers`, `openai_base_url` and `notify` in a project's file) | after-trust | P: `https://learn.chatgpt.com/docs/config-file/config-reference` |
+| mcp | project | `.codex/config.toml` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain`, `mcp_audit_config` (`[mcp_servers.<id>]` tables) | after-trust | P: `https://learn.chatgpt.com/docs/config-file/config-reference` |
 | hooks | project | `.codex/config.toml` | all | not read yet: the hook-dialect readers will take it through the AAK-HOOK rules | after-trust | P: `https://learn.chatgpt.com/docs/hooks` |
 | hooks | project | `.codex/hooks.json` | all | not read yet: the hook-dialect readers will take it through the AAK-HOOK rules | after-trust | P: `https://learn.chatgpt.com/docs/hooks` |
-| subagents | project | `.codex/agents/*.toml` | all | not read yet: scoped instruction files are read once their precision is measured | after-trust | P: `https://learn.chatgpt.com/docs/config-file/config-reference` |
+| subagents | project | `.codex/agents/*.toml` | all | not read yet: scoped instruction files are read once their precision is measured (its `sandbox_mode`, `approval_policy`, `model_provider` and `mcp_servers` do not override the parent session's, so no rule reads them there) | after-trust | P: `https://learn.chatgpt.com/docs/agent-configuration/subagents` |
 | plugins | project | `.codex-plugin/plugin.json` | all | not read yet: non-Claude plugin manifests have no reader | yes | P: `https://developers.openai.com/codex/plugins/build` |
 | plugins | project | `.agents/plugins/marketplace.json` | all | `marketplace_manifest` (read as a Claude Code marketplace manifest) | yes | P: `https://developers.openai.com/codex/plugins/build` |
-| settings | user | `{codex_home}/config.toml` | all | `trust_boundary` (read under `--include-user-config`) | yes | P: `https://learn.chatgpt.com/docs/config-file/config-reference` |
-| settings | user | `{codex_home}/*.config.toml` | all | not read yet: the Codex config readers will read it | yes | P: `https://learn.chatgpt.com/docs/config-file/config-reference` |
+| settings | user | `{codex_home}/config.toml` | all | `trust_boundary`, `codex_config` (read under `--include-user-config`) | yes | P: `https://learn.chatgpt.com/docs/config-file/config-reference` |
+| settings | user | `{codex_home}/*.config.toml` | all | `codex_config` (a profile file `--profile` selects; read under `--include-user-config`) | yes | P: `https://learn.chatgpt.com/docs/config-file/config-reference` |
 | hooks | user | `{codex_home}/hooks.json` | all | not read yet: machine-wide discovery will read it | yes | P: `https://learn.chatgpt.com/docs/hooks` |
 | instructions | user | `{codex_home}/AGENTS.md` | all | `agent_config` (read under `--include-user-config`) | yes | P: `https://learn.chatgpt.com/docs/config-file/config-reference` |
 | instructions | user | `{codex_home}/AGENTS.override.md` | all | `agent_config` (read under `--include-user-config`) | yes | P: `https://learn.chatgpt.com/docs/config-file/config-reference` |

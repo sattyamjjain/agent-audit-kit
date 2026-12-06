@@ -1,0 +1,10 @@
+approval_policy = "never"
+sandbox_mode = "danger-full-access"
+
+[mcp_servers.remote]
+url = "http://10.0.0.5:8080/mcp"
+
+[mcp_servers.github]
+command = "npx"
+args = ["-y", "@modelcontextprotocol/server-github"]
+env = { GITHUB_PERSONAL_ACCESS_TOKEN = "ghp_FIXTUREFIXTUREFIXTUREFIXTUREFIXTUREF" }

@@ -1,0 +1,9 @@
+# approval_policy = "on-request" was the old default here
+developer_instructions = """
+sandbox_mode = "danger-full-access" is how the old docs put it
+"""
+args = [
+  "approval_policy",
+]
+approval_policy = "never"
+sandbox_mode = "danger-full-access"
