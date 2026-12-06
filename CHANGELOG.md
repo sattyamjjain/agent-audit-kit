@@ -7,10 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Deprecated
+
+- The GitHub Action's `upload-sarif` input never uploaded anything; it only printed a pointer to the upload step. It is now the deprecated name of the new `write-sarif` input (default `'true'`): when a workflow sets it, the Action prints a deprecation warning and uses its value for `write-sarif`, until 0.9.0 removes it. `write-sarif: false` keeps the report out of the workspace and leaves the `sarif-file` output unset. Upload `sarif-file` with `github/codeql-action/upload-sarif@v4`, as the README and the Action reference now show.
+
+### Removed
+
+- `aak watch-cve` listed four feeds (`ox`, `cert-cc`, `thaicert`, `ironplate`) that had no fetcher and three `--emit` sinks that printed the payload to stderr instead of sending it. `--feeds` now accepts `nvd` only; an unknown feed, those four included, or any `--emit` value exits 2 before anything is fetched, and the `--emit` message points at the CVEs `watch-cve` writes to stdout, now one JSON object per line. `--dry-run`, which did nothing without `--emit`, now prints new CVEs without recording them as seen.
+- `aak notify` no longer has a branch that printed a sink as a stub: `NotifySink.send` is abstract, so a sink class that does not define it fails when it is built.
+
 ### Fixed
 
 - The pre-commit hook selected no file (its two types were ANDed), so it never ran; it now runs on any change to an agent config, instruction file, manifest, lockfile, workflow or Dockerfile, prints console output instead of writing SARIF into the tree, and `agent-audit-kit-all` runs on every commit. Run `pre-commit autoupdate` to pick it up.
 - The GitLab template (`ci/gitlab/agent-audit-kit.gitlab-ci.yml`) installed 0.3.0 and filed its SARIF as a `sast` report, which GitLab does not read. It now runs the release's image, splits into a gating job and a report job that always succeeds and files `reports:sarif` (GitLab ingests a report only from a job that succeeds), no longer replaces the stages of a project that includes it, and runs on every pipeline instead of only when one of nine paths changed. It also moves with each release: `scripts/sync_repo_metadata.py --write`, which the release cut runs, rewrites its version and the tag-pinned include URL that `docs/gitlab-ci.md` now shows, and a test fails when the template's version differs from the package's.
+- `aak report` needed reportlab, which no extra declared, and fell back to text without saying how to get the PDF. Install `agent-audit-kit[pdf]` (`[dev]` pulls it in); an explicit `--format pdf` without it now exits 2 with the install command before scanning, and leaving `--format` out still writes the text version, with a NOTE naming the extra.
+- `aak notify --dry-run` compared severities as strings, so at `min_severity: high` it left CRITICAL findings out of its count and counted MEDIUM, LOW and INFO ones. It now counts through the same check the sinks post with.
 
 ## [0.6.39] - 2026-12-05
 

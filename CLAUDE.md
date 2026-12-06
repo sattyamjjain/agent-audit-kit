@@ -11,7 +11,7 @@
 - **OWASP coverage**: Agentic Top 10 (10/10), MCP Top 10 (10/10), and the Agentic Skills Top 10 only where a static read of a skill bundle decides (`docs/coverage/owasp-agentic-skills-top10.md`), under OWASP's official ids (MCP Top 10 v0.1 `MCPnn:2025`, Agentic Version 2026 `ASInn`, Skills `ASTnn`) pinned by `tests/test_owasp_taxonomy_pins.py`; a reference names the risk the rule detects, never a slot in a local numbering, and non-MCP surfaces (hooks, skills, A2A) get no MCP id; rules also carry AAK-defined `ADV-*` ids under an Adversa AI MCP Top 25 label, but the OWASP report counts only those `output/owasp_report.ADVERSA_TOP_25` lists, and nothing checks a rule's id against that table
 - **Compliance mapping** (14 frameworks): EU AI Act (incl. Art. 50 transparency and Art. 55 packs), SOC 2, ISO 27001/42001, HIPAA, NIST AI RMF, NSA MCP CSI, + regional (India DPDP, Singapore, Alabama, Tennessee, Colorado SB 26-189 ADMT); EU AI Act Art. 50 in force 2026-08-02
 - **11 agent platforms** in `discovery.AGENT_CONFIGS` (project-level paths), which `aak discover PATH` reads; without PATH it reads only the home-directory `USER_AGENT_CONFIGS`
-- Zero cloud dependencies — a default scan is fully offline; network use is opt-in (`--llm-scan`, `--verify-secrets`, `--probe-tls`, `--advisories`, `AAK_FETCH_SERVER_CARD_URL`, `update`, `watch-cve --online`, `watch`, `corpus`, `notify`, `proxy`, `suggest --auto-pr`, and `verify-bundle --signature` unless `--offline`), except in the GitHub Action, whose `update-feeds` input (default `'true'`) runs `update --nvd-days 0` before the scan. The runtime extras are `taint` (tree-sitter) and `verify` (sigstore); `reportlab` (PDF output) is an undeclared lazy import
+- Zero cloud dependencies — a default scan is fully offline; network use is opt-in (`--llm-scan`, `--verify-secrets`, `--probe-tls`, `--advisories`, `AAK_FETCH_SERVER_CARD_URL`, `update`, `watch-cve --online`, `watch`, `corpus`, `notify`, `proxy`, `suggest --auto-pr`, and `verify-bundle --signature` unless `--offline`), except in the GitHub Action, whose `update-feeds` input (default `'true'`) runs `update --nvd-days 0` before the scan. The runtime extras are `taint` (tree-sitter), `verify` (sigstore) and `pdf` (reportlab, for the report PDF); each is a lazy import with a fallback
 - **License**: Apache-2.0 (relicensed from MIT)
 
 <!-- END AUTO-MANAGED -->
@@ -40,7 +40,7 @@ make crosswalk-check     # docs/crosswalk/nsa-csi-owasp-agentic.md is what scrip
 make remediation-corpus-check # remediation-key-corpus.json matches benchmarks/data
 
 # Regenerate (offline, deterministic)
-make report              # results.json from the local benchmarks/data crawl (gitignored) + the committed registry manifest, then the report PDF, which needs reportlab (no extra installs it; exits 1 without it)
+make report              # results.json from the local benchmarks/data crawl (gitignored) + the committed registry manifest, then the report PDF, which needs reportlab (the `pdf` extra, which `dev` pulls in; exits 1 without it)
 make report-pdf          # re-render only the PDF from the committed results.json
 make fp                  # re-measure the benign-slice FP benchmark; adjudication.json is HUMAN judgement, never regenerated
 make fp-instruction      # re-derive and re-scan the instruction-file slice from the user cache (adjudication.json never regenerated); make mcptox re-measures MCPTox recall, and its --write refuses a changed package without --supersede

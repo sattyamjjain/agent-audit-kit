@@ -9,7 +9,7 @@ set -euo pipefail
 #   $2  = severity          (default: "low")
 #   $3  = fail-on           (default: "high")
 #   $4  = format            (default: "sarif")
-#   $5  = upload-sarif      (default: "true")
+#   $5  = upload-sarif      (default: "", deprecated name of write-sarif)
 #   $6  = include-user-config (default: "false")
 #   $7  = rules             (default: "")
 #   $8  = exclude-rules     (default: "")
@@ -19,13 +19,18 @@ set -euo pipefail
 #   $12 = comment-on-pr     (default: "true")
 #   $13 = fingerprint-strategy (default: "auto")
 #   $14 = update-feeds      (default: "true")
+#   $15 = write-sarif       (default: "true")
+#
+# The slots are fixed. A new input takes the next number; a removed one keeps
+# its slot in action.yml's args as '' and is ignored here, so no later input
+# moves. tests/test_action_inputs.py holds this table to action.yml.
 # ---------------------------------------------------------------------------
 
 INPUT_PATH="${1:-.}"
 INPUT_SEVERITY="${2:-low}"
 INPUT_FAIL_ON="${3:-high}"
 INPUT_FORMAT="${4:-sarif}"
-INPUT_UPLOAD_SARIF="${5:-true}"
+INPUT_UPLOAD_SARIF="${5:-}"
 INPUT_INCLUDE_USER_CONFIG="${6:-false}"
 INPUT_RULES="${7:-}"
 INPUT_EXCLUDE_RULES="${8:-}"
@@ -35,8 +40,23 @@ INPUT_CONFIG="${11:-}"
 INPUT_COMMENT_ON_PR="${12:-true}"
 INPUT_FINGERPRINT_STRATEGY="${13:-auto}"
 INPUT_UPDATE_FEEDS="${14:-true}"
+INPUT_WRITE_SARIF="${15:-true}"
 
-SARIF_FILE="agent-audit-results.sarif"
+# upload-sarif never uploaded: it only printed the pointer to the upload step.
+# It is now the deprecated name of write-sarif, and a workflow that still sets
+# it gets the same value through the new name until 0.9.0 removes it.
+if [ -n "${INPUT_UPLOAD_SARIF}" ]; then
+    echo "::warning title=AgentAuditKit::upload-sarif is deprecated and will be removed in 0.9.0; rename it to write-sarif. Its value '${INPUT_UPLOAD_SARIF}' is used for write-sarif. It never uploaded: upload the sarif-file output with github/codeql-action/upload-sarif."
+    INPUT_WRITE_SARIF="${INPUT_UPLOAD_SARIF}"
+fi
+
+if [ "${INPUT_WRITE_SARIF}" = "true" ]; then
+    SARIF_FILE="agent-audit-results.sarif"
+else
+    # The counts below still read the report, so it is written, but outside the
+    # workspace, and the sarif-file output stays unset.
+    SARIF_FILE="$(mktemp -d)/agent-audit-results.sarif"
+fi
 PR_SUMMARY_FILE="agent-audit-pr-summary.md"
 
 # ---------------------------------------------------------------------------
@@ -206,25 +226,27 @@ if [ -n "${GITHUB_OUTPUT:-}" ]; then
         echo "findings-count=${FINDINGS_COUNT}"
         echo "critical-count=${CRITICAL_COUNT}"
         echo "high-count=${HIGH_COUNT}"
-        echo "sarif-file=${SARIF_FILE}"
+        if [ "${INPUT_WRITE_SARIF}" = "true" ]; then
+            echo "sarif-file=${SARIF_FILE}"
+        fi
         echo "exit-code=${SCAN_EXIT}"
     } >> "${GITHUB_OUTPUT}"
 fi
 
 # ---------------------------------------------------------------------------
-# Copy SARIF to GITHUB_WORKSPACE for the upload step.
+# Copy SARIF to GITHUB_WORKSPACE for the upload step (write-sarif).
 #
 # This action EMITS SARIF (the `sarif-file` output); it does not upload to Code
-# Scanning itself — that needs the canonical github/codeql-action/upload-sarif
-# step plus `security-events: write`, which a Docker action can't do cleanly.
-# If the caller set upload-sarif=true and expects an upload, say so LOUDLY
-# instead of silently doing nothing.
+# Scanning itself. That needs the canonical github/codeql-action/upload-sarif
+# step plus `security-events: write`, and an upload from inside this container
+# would duplicate the alerts of every workflow that already runs that step. So
+# the notice below names the step to add instead.
 # ---------------------------------------------------------------------------
-if [ -f "${SARIF_FILE}" ] && [ -n "${GITHUB_WORKSPACE:-}" ]; then
+if [ "${INPUT_WRITE_SARIF}" = "true" ] && [ -f "${SARIF_FILE}" ] && [ -n "${GITHUB_WORKSPACE:-}" ]; then
     cp "${SARIF_FILE}" "${GITHUB_WORKSPACE}/${SARIF_FILE}" 2>/dev/null || true
 fi
 
-if [ "${INPUT_UPLOAD_SARIF}" = "true" ] && [ "${INPUT_FORMAT}" = "sarif" ]; then
+if [ "${INPUT_WRITE_SARIF}" = "true" ] && [ "${INPUT_FORMAT}" = "sarif" ]; then
     echo "::notice title=AgentAuditKit SARIF::SARIF written to '${SARIF_FILE}' (output: sarif-file). This action does NOT upload to Code Scanning; add a 'github/codeql-action/upload-sarif' step with sarif_file: \${{ steps.<id>.outputs.sarif-file }} and 'permissions: security-events: write'. See https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/cli.md#sarif-integration"
 fi
 
@@ -241,7 +263,11 @@ echo "  High:      ${HIGH_COUNT}"
 if [ "${NOT_GATING_COUNT}" -gt 0 ]; then
     echo "  Not gating: ${NOT_GATING_COUNT} (instruction-file rules, precision not published yet)"
 fi
-echo "  SARIF:     ${SARIF_FILE}"
+if [ "${INPUT_WRITE_SARIF}" = "true" ]; then
+    echo "  SARIF:     ${SARIF_FILE}"
+else
+    echo "  SARIF:     not in the workspace (write-sarif is not true)"
+fi
 echo "  Exit code: ${SCAN_EXIT}"
 echo "========================================="
 

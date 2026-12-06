@@ -326,7 +326,9 @@ def _entrypoint(tmp_path: Path, update_feeds: str | None, update_exit: int = 0) 
     env = {k: v for k, v in os.environ.items() if k not in ("GITHUB_EVENT_NAME", "GITHUB_TOKEN", "GITHUB_OUTPUT")}
     env["PATH"] = f"{bin_dir}{os.pathsep}{env.get('PATH', '')}"
     env["GITHUB_STEP_SUMMARY"] = str(tmp_path / "summary.md")
-    args = [".", "low", "high", "sarif", "false", "false", "", "", "", "", "", "false", "auto"]
+    # Slot 5 is upload-sarif, '' by default since it became the deprecated name of
+    # write-sarif; set, it adds a deprecation warning these tests would count.
+    args = [".", "low", "high", "sarif", "", "false", "", "", "", "", "", "false", "auto"]
     if update_feeds is not None:
         args.append(update_feeds)
     proc = subprocess.run(["bash", str(REPO / "entrypoint.sh"), *args], cwd=tmp_path, env=env,
@@ -363,12 +365,12 @@ def test_update_feeds_false_scans_offline(tmp_path: Path) -> None:
     assert [c.split()[0] for c in calls] == ["scan"]
 
 
-def test_update_feeds_is_the_last_action_input_and_defaults_to_true() -> None:
+def test_update_feeds_is_slot_14_and_defaults_to_true() -> None:
+    """Slot 14, the one this harness's short args list stops before; the whole slot
+    table is pinned in tests/test_action_inputs.py."""
     import yaml
 
     action = yaml.safe_load((REPO / "action.yml").read_text(encoding="utf-8"))
-    assert list(action["inputs"])[-1] == "update-feeds"
     assert action["inputs"]["update-feeds"]["default"] == "true"
-    assert action["runs"]["args"][-1] == "${{ inputs.update-feeds }}"
-    assert action["runs"]["args"][-2] == "${{ inputs.fingerprint-strategy }}"
-    assert len(action["runs"]["args"]) == len(action["inputs"]) == 14
+    assert action["runs"]["args"][13] == "${{ inputs.update-feeds }}"
+    assert action["runs"]["args"][12] == "${{ inputs.fingerprint-strategy }}"

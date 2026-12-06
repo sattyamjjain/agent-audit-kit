@@ -26,7 +26,7 @@ Nothing here was cut; it is the same content with a home of its own.
 | `agent-audit-kit sbom . --format {cyclonedx,spdx}` | Emit CycloneDX 1.5 / SPDX 2.3 SBOM for MCP deps |
 | `agent-audit-kit sbom . --format cbom` | Emit a CycloneDX 1.7 cryptographic bill of materials ([post-quantum readiness](post-quantum.md)) |
 | `agent-audit-kit vex .` | Emit an OpenVEX 0.2.0 exploitability document, joined to the SBOM on purl |
-| `agent-audit-kit report . --framework FRAMEWORK --format pdf` | Auditor-ready compliance report (EU AI Act / SOC 2 / ISO 27001 / HIPAA / NIST AI RMF) |
+| `agent-audit-kit report . --framework FRAMEWORK --format pdf` | Auditor-ready compliance report (EU AI Act / SOC 2 / ISO 27001 / HIPAA / NIST AI RMF). The PDF needs `pip install 'agent-audit-kit[pdf]'`; without it `--format pdf` exits 2, and leaving `--format` out writes the text version with a NOTE |
 | `agent-audit-kit install-precommit` | Add the hook to `.pre-commit-config.yaml` |
 
 ### Scan Flags
@@ -136,7 +136,7 @@ steps:
     id: scan
     with:
       fail-on: high
-  - uses: github/codeql-action/upload-sarif@v3
+  - uses: github/codeql-action/upload-sarif@v4
     if: always()           # upload even when the scan step failed the build
     with:
       sarif_file: ${{ steps.scan.outputs.sarif-file }}

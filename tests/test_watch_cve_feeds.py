@@ -1,9 +1,10 @@
 """Tests for the `aak watch-cve` NVD feed (agent_audit_kit.feeds).
 
-Exactly one feed is live (nvd, the NVD 2.0 API). Its network call is opt-in behind
+One feed is registered (nvd, the NVD 2.0 API). Its network call is opt-in behind
 `--online` / `run_watch(online=True)`; every test here runs offline. Covers: parsing
-a committed NVD 2.0 response, the mixed implemented/stub exit code, and that no
-network call happens without the flag.
+a committed NVD 2.0 response, exit 2 for the removed stub feeds and for `--emit`,
+the JSON-lines output and what `--dry-run` leaves unrecorded, and that no network
+call happens without the flag.
 """
 
 from __future__ import annotations
@@ -42,24 +43,101 @@ def test_parse_nvd_tolerates_missing_fields() -> None:
     assert feeds._parse_nvd({"vulnerabilities": [{"cve": {}}, {}]}) == []
 
 
-def test_mixed_implemented_and_stub_exits_zero(capsys) -> None:
-    # nvd (live, offline cache read) + ox (stub) -> at least one live feed worked -> 0.
-    rc = feeds.run_watch(
-        feed_ids=["nvd", "ox"], emit=None, interval_seconds=1,
-        max_iterations=1, dry_run=True, online=False,
-    )
-    assert rc == 0
-    err = capsys.readouterr().err
-    assert "feed ox: not implemented" in err
-    assert "nvd" in err  # the message names the live feed
+def test_only_nvd_is_registered() -> None:
+    assert sorted(feeds.FEED_REGISTRY) == ["nvd"]
 
 
-def test_all_stub_exits_nonzero() -> None:
+@pytest.mark.parametrize("removed", ["ox", "cert-cc", "thaicert", "ironplate"])
+def test_a_removed_feed_exits_2_before_fetching(removed: str, capsys, monkeypatch) -> None:
+    # nvd beside it does not rescue the run: nothing is fetched and no state is written.
+    fetched: list[str] = []
+    monkeypatch.setitem(feeds.FEED_REGISTRY, "nvd", lambda f: fetched.append(f) or [])
     rc = feeds.run_watch(
-        feed_ids=["ox", "cert-cc"], emit=None, interval_seconds=1,
-        max_iterations=1, dry_run=True, online=False,
+        feed_ids=["nvd", removed], interval_seconds=1,
+        max_iterations=1, dry_run=False, online=False,
     )
     assert rc == 2
+    assert fetched == []
+    assert not feeds._STATE_FILE.exists()
+    err = capsys.readouterr().err
+    assert f"unknown feed '{removed}' ({removed} was listed by earlier releases" in err
+    assert "available: nvd" in err
+
+
+def test_a_typo_feed_exits_2_without_the_removal_note(capsys) -> None:
+    rc = feeds.run_watch(feed_ids=["nvdd"], interval_seconds=1, max_iterations=1, dry_run=True)
+    assert rc == 2
+    err = capsys.readouterr().err
+    assert "unknown feed 'nvdd'; available: nvd" in err
+    assert "earlier releases" not in err
+
+
+def test_no_feed_exits_2(capsys) -> None:
+    assert feeds.run_watch(feed_ids=[], interval_seconds=1, max_iterations=1, dry_run=True) == 2
+    assert "no feed requested; available: nvd" in capsys.readouterr().err
+
+
+def test_emit_exits_2_and_sends_nothing(capsys, monkeypatch) -> None:
+    import urllib.request
+
+    def _boom(*a, **k):  # pragma: no cover - must never run
+        raise AssertionError("--emit reached the network")
+
+    monkeypatch.setattr(urllib.request, "urlopen", _boom)
+    rc = feeds.run_watch(
+        feed_ids=["nvd"], emit="slack://x", interval_seconds=1,
+        max_iterations=1, dry_run=False, online=True,
+    )
+    assert rc == 2
+    out, err = capsys.readouterr()
+    assert out == ""
+    assert feeds.EMIT_REMOVED in err
+
+
+def _entries(*ids: str) -> list[dict]:
+    return [{"cve_id": i, "title": f"t {i}", "url": f"u/{i}"} for i in ids]
+
+
+def test_new_entries_print_as_json_lines_and_are_recorded(capsys, monkeypatch) -> None:
+    monkeypatch.setitem(feeds.FEED_REGISTRY, "nvd", lambda f: _entries("CVE-1", "CVE-2"))
+    assert feeds.run_watch(feed_ids=["nvd"], interval_seconds=1, max_iterations=1, dry_run=False) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert [json.loads(line)["cve"] for line in lines] == ["CVE-1", "CVE-2"]
+    assert json.loads(feeds._STATE_FILE.read_text(encoding="utf-8"))["seen"] == ["CVE-1", "CVE-2"]
+    # A second run has seen both, so prints nothing.
+    assert feeds.run_watch(feed_ids=["nvd"], interval_seconds=1, max_iterations=1, dry_run=False) == 0
+    assert capsys.readouterr().out == ""
+
+
+def test_dry_run_prints_without_recording(capsys, monkeypatch) -> None:
+    monkeypatch.setitem(feeds.FEED_REGISTRY, "nvd", lambda f: _entries("CVE-1"))
+    for _ in range(2):
+        assert feeds.run_watch(feed_ids=["nvd"], interval_seconds=1, max_iterations=1, dry_run=True) == 0
+        assert [json.loads(line)["cve"] for line in capsys.readouterr().out.splitlines()] == ["CVE-1"]
+    assert not feeds._STATE_FILE.exists()
+
+
+def test_help_lists_no_removed_feed_and_no_emit() -> None:
+    from click.testing import CliRunner
+
+    from agent_audit_kit.cli import cli
+
+    result = CliRunner().invoke(cli, ["watch-cve", "--help"])
+    assert result.exit_code == 0
+    assert "Available: nvd" in result.output
+    for gone in ("ox", "cert-cc", "thaicert", "ironplate", "--emit", "slack://", "Stubbed"):
+        assert gone not in result.output, gone
+
+
+def test_cli_emit_exits_2_with_the_pointer() -> None:
+    from click.testing import CliRunner
+
+    from agent_audit_kit.cli import cli
+
+    result = CliRunner().invoke(cli, ["watch-cve", "--emit", "slack://x", "--max-iterations", "1"])
+    assert result.exit_code == 2
+    assert "--emit was never implemented and is removed" in result.output
+    assert "pipe it to your notifier" in result.output
 
 
 def test_no_network_call_without_online_flag(monkeypatch) -> None:

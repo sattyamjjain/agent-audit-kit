@@ -282,7 +282,57 @@ def test_run_notify_returns_per_sink_counts() -> None:
         sent = run_notify(result, cfg)
 
     assert sent["slack"] == 2
-    # Was -1 (NotImplementedError). PagerDuty now posts, and only the one
-    # CRITICAL finding clears its min_severity.
+    # PagerDuty posts, and only the one CRITICAL finding clears its min_severity.
     assert sent["pagerduty"] == 1
     assert len(captured) == 2
+
+
+# -------------------- the one severity gate (D13) --------------------
+
+_ALL = [Severity.CRITICAL, Severity.HIGH, Severity.MEDIUM, Severity.LOW, Severity.INFO]
+
+
+@pytest.mark.parametrize("floor", _ALL, ids=[s.name for s in _ALL])
+def test_gated_keeps_exactly_the_severities_at_or_above_the_floor(floor: Severity) -> None:
+    from agent_audit_kit.integrations.notify import _gated
+
+    kept = [f.severity for f in _gated([_mk_finding(s) for s in _ALL], floor)]
+    assert kept == [s for s in _ALL if s.numeric() >= floor.numeric()]
+
+
+def test_dry_run_counts_a_critical_finding_at_min_severity_high(tmp_path: Path, monkeypatch) -> None:
+    """The dry run compared the severity strings: "critical" < "high", so a CRITICAL
+    finding was left out at `min_severity: high`, while "medium", "low" and "info"
+    all sort above "high" and were counted. It now counts what the sink would post."""
+    from click.testing import CliRunner
+
+    from agent_audit_kit import cli as cli_module
+
+    (tmp_path / ".aak-notify.yaml").write_text(
+        "sinks:\n  - kind: pagerduty\n    routing_key_env: AAK_TEST_PD_KEY\n    min_severity: high\n",
+        encoding="utf-8",
+    )
+    findings = [_mk_finding(s) for s in _ALL]
+    monkeypatch.setattr(cli_module, "run_scan", lambda **_: _mk_result(findings))
+
+    result = CliRunner().invoke(cli_module.cli, ["notify", str(tmp_path), "--dry-run"])
+
+    assert result.exit_code == 0, result.output
+    assert "[dry-run] pagerduty: would post 2 finding(s) at or above HIGH" in result.output
+    posted = PagerDutySink(routing_key="rk", min_severity=Severity.HIGH)
+    with patch("agent_audit_kit.integrations.notify._post_json") as post:
+        assert posted.send(findings, _mk_result(findings)) == 2
+    assert post.call_count == 2
+
+
+def test_a_sink_without_send_cannot_be_built() -> None:
+    """`run_notify` turned a sink whose `send` raised NotImplementedError into a
+    -1 that `aak notify` printed as a stub. `send` is abstract now, so such a sink
+    fails where it is defined, not in the middle of a dispatch."""
+    from agent_audit_kit.integrations import NotifySink
+
+    class _NoSend(NotifySink):
+        pass
+
+    with pytest.raises(TypeError, match="abstract"):
+        _NoSend(kind="nosend")  # type: ignore[abstract]

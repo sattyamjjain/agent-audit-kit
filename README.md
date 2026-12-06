@@ -59,14 +59,15 @@ In CI:
   with:
     severity: medium
     fail-on: high
-- uses: github/codeql-action/upload-sarif@v3
+- uses: github/codeql-action/upload-sarif@v4
   if: always()
   with:
     sarif_file: ${{ steps.scan.outputs.sarif-file }}
 ```
 
 The action writes SARIF and the second step uploads it, which lands findings
-in the GitHub Security tab. Its `update-feeds` input (default `'true'`) runs
+in the GitHub Security tab; the action never uploads by itself, so keep that
+step. Its `update-feeds` input (default `'true'`) runs
 `agent-audit-kit update --nvd-days 0` in the container first, so the scan checks
 releases against the malware and advisories OSV published that day rather than
 the copies bundled with the release; set it to `'false'` for an offline scan. Full
@@ -156,6 +157,7 @@ force that most scanners do not carry: **EU AI Act Article 50** (transparency,
 since 2026-08-02) and **Colorado SB 26-189 ADMT** (effective 2027-01-01).
 
 ```bash
+pip install 'agent-audit-kit[pdf]'   # reportlab, for the PDF
 agent-audit-kit report . --framework eu-ai-act --format pdf
 agent-audit-kit sbom . --format cyclonedx -o sbom.cdx.json
 agent-audit-kit vex  . -o vex.openvex.json
@@ -229,7 +231,7 @@ Four of them read what an install leaves behind, not only what the repository de
 
 `runtime_advisories` reads the runtime a project runs on, which no dependency pin sees: Node.js, PHP and Python versions in Dockerfile `FROM` lines, version files, `engines.node`, managed `runtime:` keys and MCP launcher paths, plus Brotli and brotlicffi in lockfiles, against a bundled advisory file (PHP2Shell, CVE-2026-111497, Node.js's 11 Nov 2026 security release).
 
-<!-- test-count:total -->7,352<!-- /test-count --> test functions. 27 CLI commands. Releases are Sigstore-signed
+<!-- test-count:total -->7,378<!-- /test-count --> test functions. 27 CLI commands. Releases are Sigstore-signed
 and ship a deterministic rule bundle.
 
 Mechanical fix recipes cover <!-- fix-recipe-coverage:count -->11<!-- /fix-recipe-coverage --> of <!-- rule-count:total -->643<!-- /rule-count --> rules

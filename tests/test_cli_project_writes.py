@@ -481,8 +481,8 @@ def test_report_writes_the_default_text_fallback_byte_for_byte(
 
     assert (default.exit_code, default.output) == (
         0,
-        "reportlab not installed; wrote plain-text fallback to aak-compliance-soc2.txt. "
-        "Install with `pip install reportlab` to get PDF output.\n",
+        "NOTE: wrote the text report to aak-compliance-soc2.txt; "
+        "PDF output needs `pip install 'agent-audit-kit[pdf]'`.\n",
     )
     assert named.exit_code == 0, named.output
     written = (default_project / "aak-compliance-soc2.txt").read_bytes()

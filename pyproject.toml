@@ -49,6 +49,13 @@ taint = [
 verify = [
     "sigstore>=4.1",
 ]
+# PDF output for `agent-audit-kit report` and `make report`, lazy-imported like the
+# two above. Without it `report` writes its text version and says so, and an
+# explicit `--format pdf` exits 2 with this install line instead of scanning.
+#   pip install "agent-audit-kit[pdf]"
+pdf = [
+    "reportlab>=4.0",
+]
 
 dev = [
     # Pulls in the optional taint extra so CI exercises the tree-sitter
@@ -60,6 +67,9 @@ dev = [
     # release signature and skips without sigstore, and until 0.6.9 nothing ran
     # that path at all -- which is how it broke with sigstore 3.0 unnoticed.
     "agent-audit-kit[verify]",
+    # And for the pdf extra: the report tests that build a real PDF skip without
+    # reportlab, so before it was declared CI only ever ran the text fallback.
+    "agent-audit-kit[pdf]",
     "pytest>=7.0",
     "pytest-cov>=4.0",
     "mypy>=1.0",
