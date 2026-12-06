@@ -1,101 +1,963 @@
-"""Which project files are agent surfaces: files an agent client loads as its own.
+"""The per-client surface table: every file an agent client loads, and who reads it.
 
 An agent surface is a file that configures an agent or speaks to one: an MCP server
-map, a hook settings file, a skill or plugin manifest, an instruction file, an A2A
-agent card or an IDE task file. A README, a lockfile or a source file is not one,
-even where a scanner reads it.
+map, a settings or permissions file, a hook file or script, an instruction, rule,
+command or subagent file, a skill or plugin manifest, an A2A agent card or an IDE
+task file. A README, a lockfile or a source file is not one, even where a scanner
+reads it.
 
-This is the Phase 0 seed of the per-client surface table: one regex per known path,
-grouped by family, and nothing about which client loads a file or on which OS. It is
-pure data and two pure functions, with no file I/O, so a caller decides which paths
-to ask about. Patterns for files no scanner reads yet are harmless here: the
-no-agent-surface notice counts only the files a scanner read, so a pattern that no
-scanner's file matches adds nothing to that count.
+`CLIENTS` lists, client by client, where each client keeps those files (in a
+project, in the user's home on each OS, or machine-wide), what kind of file each
+is, how it is written (`Surface.dialect`), whether the client loads it, where that
+fact comes from (`Surface.source`: `P` read on the vendor's or the spec's own page,
+`S` a secondary source only, `R` already recorded in this repository with its own
+citation, `NF` looked for and not found) and which scanner modules read it
+(`Surface.readers`). A row no scanner reads yet says why (`not_read_reason`), so the
+table is also the inventory of what AAK does not read.
 
-`SAMPLE_PATHS` holds concrete paths for each family. Tests use them to check that
-the pre-commit hook selects every agent surface and that each family's patterns
-claim only their own samples.
+`discovery.AGENT_CONFIGS`, `USER_AGENT_CONFIGS`, `MCP_SERVER_CONFIGS` and
+`NOT_YET_SCANNED` are derived from the rows (the `discover_*` and
+`mcp_server_configs` functions below). A row reaches `aak discover` only with
+`discover=True`; the rows that flag was set on are exactly the paths `discover`
+listed before the table existed, so the table changed nothing it reports. A new
+client or path is a new row here, never a literal in a scanner.
+
+The Phase 0 names stay: `AGENT_SURFACE_PATTERNS` and `is_agent_surface` answer
+"is this project path an agent surface" from the rows a scanner reads plus
+`EXTRA_PROJECT_SURFACES`, and `SAMPLE_PATHS` holds concrete paths per kind that
+tests check the patterns and the pre-commit hook against.
+
+Imports are stdlib only: `engine`, `discovery` and the CLI import this module, and
+nothing here reads a file except `project_files` and `user_files`, which a caller
+asks for by name.
 """
 
 from __future__ import annotations
 
 import os
 import re
-from collections.abc import Iterable
+import sys
+from collections.abc import Iterable, Iterator, Mapping
+from dataclasses import dataclass, replace
+from pathlib import Path, PurePath, PurePosixPath, PureWindowsPath
 
 __all__ = [
     "AGENT_SURFACE_PATTERNS",
+    "ALL_OS",
+    "CLIENTS",
+    "Client",
+    "DIALECTS",
+    "EXTRA_PROJECT_SURFACES",
+    "KINDS",
+    "Located",
     "SAMPLE_PATHS",
+    "SOURCES",
+    "Surface",
     "count_agent_surfaces",
+    "current_os",
+    "discover_agent_configs",
+    "discover_hook_configs",
+    "discover_not_yet_scanned",
+    "discover_user_agent_configs",
+    "expand",
+    "goose_yaml_configs",
     "is_agent_surface",
+    "mcp_server_configs",
+    "patterns",
+    "project_files",
+    "rows",
+    "user_files",
 ]
 
+#: The three operating systems a row can be narrowed to, as `sys.platform` names them.
+ALL_OS: frozenset[str] = frozenset({"darwin", "linux", "win32"})
 
-def _family(name: str, *patterns: str) -> tuple[tuple[str, re.Pattern[str]], ...]:
-    return tuple((name, re.compile(pattern)) for pattern in patterns)
+#: What a file controls. `settings` covers permissions, approvals and keys that run
+#: commands; `tasks` holds the IDE task files; `a2a` is used only by
+#: `EXTRA_PROJECT_SURFACES` and the format rows.
+KINDS: tuple[str, ...] = (
+    "mcp", "settings", "hooks", "instructions", "subagents", "skills", "commands",
+    "memory", "plugins", "tasks", "a2a",
+)
+
+SCOPES: tuple[str, ...] = ("project", "user", "system")
+
+#: Where a row's facts come from.
+SOURCES: dict[str, str] = {
+    "P": "read on the vendor's or the specification's own page",
+    "S": "a secondary source only (a third-party matrix, a blog, a forum)",
+    "R": "already recorded in this repository with its own citation",
+    "NF": "looked for and not found",
+}
+
+#: `current`, `legacy` (older client versions), or `unverified` (read today, but the
+#: client's current documentation does not name the path).
+STATUSES: tuple[str, ...] = ("current", "legacy", "unverified")
+
+#: Does the client load this file from this scope?
+LOADED: tuple[str, ...] = ("yes", "after-trust", "after-approval", "legacy", "no", "unknown")
+
+CLIENT_STATUSES: tuple[str, ...] = ("active", "superseded", "archived", "format")
+
+#: How a file is written: the parser that reads it, or would.
+DIALECTS: dict[str, str] = {
+    "mcp-json": "an MCP server map (`mcpServers` or VS Code's `servers`), JSON with comments allowed",
+    "claude-user-json": "Claude Code's `~/.claude.json`: top-level and per-project `mcpServers`",
+    "claude-settings": "Claude Code's settings JSON (permissions, hooks, env, helpers)",
+    "claude-plugin-hooks": "a Claude Code plugin's `hooks/hooks.json`",
+    "hook-script": "a script a hook runs",
+    "skill": "an Agent Skills `SKILL.md`, frontmatter and body",
+    "plugin-manifest": "a plugin manifest",
+    "marketplace": "a Claude Code plugin marketplace manifest",
+    "routine": "a Claude Code routine (a scheduled prompt)",
+    "markdown": "an instruction, rule, command or subagent file in Markdown",
+    "rules-dir": "a directory of rule files, listed as a directory",
+    "text": "a settings file read as text for auto-approval keys",
+    "codex-toml": "Codex `config.toml`",
+    "codex-requirements": "Codex `requirements.toml`, an admin restriction file",
+    "codex-hooks-json": "Codex `hooks.json`",
+    "codex-agent-toml": "a Codex subagent definition in TOML",
+    "codex-marketplace": "a Codex plugin marketplace manifest",
+    "cursor-permissions": "Cursor `permissions.json`",
+    "cursor-cli": "Cursor CLI configuration",
+    "cursor-hooks": "Cursor `hooks.json`",
+    "vscode-settings": "VS Code settings JSON (`settings.json`, a workspace file's `settings`)",
+    "vscode-tasks": "VS Code `tasks.json` or `launch.json`",
+    "extension-index": "an editor's `extensions.json` index of installed extensions",
+    "extension-recommendations": "a workspace's `.vscode/extensions.json` recommendations",
+    "copilot-settings": "GitHub Copilot settings JSON",
+    "copilot-hooks": "a GitHub Copilot hook file",
+    "gemini-settings": "Gemini CLI `settings.json`",
+    "gemini-extension": "a Gemini CLI extension manifest",
+    "gemini-command-toml": "a Gemini CLI custom command in TOML",
+    "devin-hooks-v1": "Devin `hooks.v1.json`",
+    "devin-config": "Devin `config.json`",
+    "windsurf-hooks": "Windsurf `hooks.json`",
+    "kiro-hooks": "a Kiro hook file in JSON",
+    "kiro-hook-legacy": "a Kiro `.kiro.hook` file",
+    "cline-hook-script": "a Cline hook script",
+    "kilo": "Kilo Code `kilo.jsonc`",
+    "continue-yaml": "a Continue YAML config or MCP server block",
+    "zed-settings": "Zed `settings.json`",
+    "opencode": "OpenCode `opencode.json(c)`",
+    "amp-settings": "Amp `settings.json(c)`",
+    "goose-yaml": "Goose's YAML config (`extensions`)",
+    "goose-json": "a Goose config in JSON, a shape no Goose document describes",
+    "zcode": "a ZCode workspace config (`mcp.servers`)",
+    "mcpb-archive": "an MCP Bundle archive",
+    "mcpb-manifest": "an MCP Bundle `manifest.json`",
+    "registry-server-json": "an MCP Registry `server.json`",
+    "server-card": "an MCP server card",
+    "a2a-card": "an A2A agent card",
+    "yaml": "a YAML configuration file",
+}
+
+#: Anchors a user or system pattern may start with (see `expand`).
+ANCHORS: tuple[str, ...] = (
+    "~", "{appdata}", "{localappdata}", "{programdata}", "{programfiles}", "{xdg_config}",
+    "{mac_app_support}", "{mac_system_app_support}", "{codex_home}", "{copilot_home}",
+    "{claude_config}", "{claude_managed}",
+)
 
 
-#: `(family, pattern)` rows, each pattern searched in a project-relative POSIX path.
-#: `(^|/)` anchors a name at the root or below any directory, so `.cursor/mcp.json`
-#: and `packages/app/.cursor/mcp.json` both match.
-AGENT_SURFACE_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
-    *_family(
-        "mcp-config",
-        r"(^|/)[^/]*mcp[^/]*\.(json|jsonc|ya?ml)$",
-        r"(^|/)claude_desktop_config\.json$",
-        r"(^|/)\.gemini/settings\.json$",
-        r"(^|/)\.continue/config\.(json|ya?ml)$",
-        r"(^|/)zcode\.json$",
-        r"(^|/)\.zcode/config\.json$",
-        r"(^|/)\.codex/config\.toml$",
-        # Claude Code's user config, read under `--include-user-config`; Goose's
-        # config; MCP server cards (SEP-1649), which `mcp_server_card` reads.
-        r"(^|/)\.claude\.json$",
-        r"(^|/)\.config/goose/config\.ya?ml$",
-        r"(^|/)[^/]*server[-_]card\.json$",
-        r"(^|/)\.well-known/mcp/[^/]+\.json$",
+@dataclass(frozen=True)
+class Surface:
+    """One place a client keeps one kind of file.
+
+    Attributes:
+        client: The owning `Client.id`.
+        kind: One of `KINDS`. A file that controls several kinds has one row per kind.
+        scope: `project` (a POSIX pattern below the project root), `user` or `system`
+            (a pattern starting with an anchor from `ANCHORS`, or an absolute path).
+        pattern: The path. Three glob forms only: an exact name, `*` inside a name,
+            and one `**` segment for any depth of directories (`**/SKILL.md` is any
+            depth below the root, outside the scanners' skipped directories).
+        dialect: One of `DIALECTS`.
+        readers: The scanner modules that read the file as this client's; `()` when
+            none does yet.
+        source: One of `SOURCES`.
+        source_url: The page a `P` or `S` fact came from.
+        os: The operating systems the row applies to.
+        status: One of `STATUSES`.
+        loaded: One of `LOADED`.
+        not_read_reason: Why no scanner reads it; set exactly when `readers` is empty.
+        discover: Whether `aak discover` lists the path.
+        root_server_map: Whether the path is one of `discovery.MCP_SERVER_CONFIGS`.
+        note: Anything else the row needs said: a repository citation, a caveat.
+    """
+
+    client: str
+    kind: str
+    scope: str
+    pattern: str
+    dialect: str
+    readers: tuple[str, ...] = ()
+    source: str = "R"
+    source_url: str = ""
+    os: frozenset[str] = ALL_OS
+    status: str = "current"
+    loaded: str = "yes"
+    not_read_reason: str = ""
+    discover: bool = False
+    root_server_map: bool = False
+    note: str = ""
+
+
+@dataclass(frozen=True)
+class Client:
+    """An agent client, or a file format several clients share (`status="format"`).
+
+    Attributes:
+        id: A stable slug.
+        name: The display name; `discovery.AGENT_CONFIGS` is keyed by it.
+        status: One of `CLIENT_STATUSES`.
+        surfaces: Its rows, in the order `aak discover` lists their paths.
+    """
+
+    id: str
+    name: str
+    status: str
+    surfaces: tuple[Surface, ...]
+
+
+def _row(scope: str, kind: str, pattern: str, dialect: str, readers: tuple[str, ...] = (), **kw: object) -> Surface:
+    return Surface("", kind, scope, pattern, dialect, tuple(readers), **kw)  # type: ignore[arg-type]
+
+
+def _p(kind: str, pattern: str, dialect: str, readers: tuple[str, ...] = (), **kw: object) -> Surface:
+    return _row("project", kind, pattern, dialect, readers, **kw)
+
+
+def _u(kind: str, pattern: str, dialect: str, readers: tuple[str, ...] = (), **kw: object) -> Surface:
+    return _row("user", kind, pattern, dialect, readers, **kw)
+
+
+def _sys(kind: str, pattern: str, dialect: str, readers: tuple[str, ...] = (), **kw: object) -> Surface:
+    return _row("system", kind, pattern, dialect, readers, **kw)
+
+
+def _client(id_: str, name: str, status: str, *surfaces: Surface) -> Client:
+    return Client(id_, name, status, tuple(replace(s, client=id_) for s in surfaces))
+
+
+# The readers of an MCP server map at a root location (`discovery.MCP_SERVER_CONFIGS`),
+# and of one any `*mcp*.json` below the root reaches: AAK-SUPPLY-001 reads only the
+# root locations.
+_MCP_ROOT = ("mcp_config", "transport_security", "tool_poisoning", "supply_chain")
+_MCP_GLOB = ("mcp_config", "transport_security", "tool_poisoning")
+_CLAUDE_SETTINGS = ("trust_boundary", "agent_trust_surface", "agent_gates")
+_CLAUDE_HOOKS = ("hook_injection", "hook_rce")
+_SKILL = ("skill_poisoning", "agentic_skills", "skill_composition", "skill_install_names", "hook_injection", "agent_gates")
+_UNIX = frozenset({"darwin", "linux"})
+_DARWIN = frozenset({"darwin"})
+_LINUX = frozenset({"linux"})
+_WIN = frozenset({"win32"})
+
+# Why a row is not read yet. No reason names a release: the row changes when a reader lands.
+_NR_DIALECTS = "not read yet: the MCP config-dialect readers will parse this client's format"
+_NR_CODEX = "not read yet: the Codex config readers will read it"
+_NR_HOOKS = "not read yet: the hook-dialect readers will take it through the AAK-HOOK rules"
+_NR_SETTINGS = "not read yet: the settings-helper and auto-approve readers will read it"
+_NR_PERMISSIONS = "not read yet: the permission-dialect readers will read it"
+_NR_SCOPED = "not read yet: scoped instruction files are read once their precision is measured"
+_NR_MACHINE = "not read yet: machine-wide discovery will read it"
+_NR_PLUGIN = "not read yet: non-Claude plugin manifests have no reader"
+_NR_MEMORY = "not read yet: agent memory files have no reader"
+
+# Pages the P rows were read on (2026-12-06). Several vendors moved their docs during
+# 2026; a URL is the page as read then.
+_CLAUDE_MCP = "https://code.claude.com/docs/en/mcp"
+_CLAUDE_SETTINGS_URL = "https://code.claude.com/docs/en/settings"
+_CLAUDE_HOOKS_URL = "https://code.claude.com/docs/en/hooks"
+_CLAUDE_MEMORY = "https://code.claude.com/docs/en/memory"
+_CLAUDE_PLUGINS = "https://code.claude.com/docs/en/plugins"
+_CLAUDE_MARKETPLACES = "https://code.claude.com/docs/en/plugin-marketplaces"
+_CLAUDE_DESKTOP = "https://modelcontextprotocol.io/docs/develop/connect-local-servers"
+_CODEX_CONFIG = "https://learn.chatgpt.com/docs/config-file/config-reference"
+_CODEX_HOOKS = "https://learn.chatgpt.com/docs/hooks"
+_CODEX_PLUGINS = "https://developers.openai.com/codex/plugins/build"
+_CURSOR_HOOKS = "https://docs.grok.com/build/agents-window/hooks"
+_COPILOT_HOOKS = "https://docs.github.com/en/copilot/reference/hooks-configuration"
+_COPILOT_DIR = "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference"
+_VSCODE_MCP = "https://code.visualstudio.com/docs/agents/reference/mcp-configuration"
+_VSCODE_HOOKS = "https://code.visualstudio.com/docs/copilot/customization/hooks"
+_VSCODE_SETTINGS = "https://code.visualstudio.com/docs/configure/settings"
+_GEMINI_CONFIG = "https://geminicli.com/docs/reference/configuration/"
+_GEMINI_HOOKS = "https://geminicli.com/docs/hooks/"
+_GEMINI_EXTENSIONS = "https://geminicli.com/docs/extensions/reference"
+_DEVIN_HOOKS = "https://docs.devin.ai/cli/extensibility/hooks/overview.md"
+_KIRO_MCP = "https://kiro.dev/docs/mcp/configuration"
+_KIRO_HOOKS = "https://kiro.dev/docs/hooks/"
+_KIRO_STEERING = "https://kiro.dev/docs/steering"
+_CLINE_MCP = "https://docs.cline.bot/mcp/configuring-mcp-servers"
+_CLINE_HOOKS = "https://cline.bot/blog/cline-v3-36-hooks"
+_ROO_MCP = "https://docs.roocode.com/features/mcp/using-mcp-in-roo"
+_CONTINUE_MCP = "https://docs.continue.dev/customize/deep-dives/mcp"
+_ZED_MCP = "https://zed.dev/docs/ai/mcp"
+_OPENCODE_CONFIG = "https://opencode.ai/docs/config"
+_AMP_SETTINGS = "https://ampcode.com/docs/cli/settings"
+_GOOSE_CONFIG = "https://goose-docs.ai/docs/guides/config-files"
+_JUNIE = "https://junie.jetbrains.com"
+_FACTORY = "https://docs.factory.com"
+_MCPB = "https://github.com/modelcontextprotocol/mcpb"
+_REGISTRY = "https://github.com/modelcontextprotocol/registry/blob/main/docs/reference/server-json/generic-server-json.md"
+
+
+#: Every client, in the order `aak discover` lists them, then the shared formats.
+CLIENTS: tuple[Client, ...] = (
+    _client(
+        "claude-code", "Claude Code", "active",
+        _p("mcp", ".mcp.json", "mcp-json", _MCP_ROOT, source="P", source_url=_CLAUDE_MCP,
+           loaded="after-trust", discover=True, root_server_map=True),
+        _p("settings", ".claude/settings.json", "claude-settings", _CLAUDE_SETTINGS, source="P",
+           source_url=_CLAUDE_SETTINGS_URL, loaded="after-trust", discover=True),
+        _p("settings", ".claude/settings.local.json", "claude-settings", _CLAUDE_SETTINGS, source="P",
+           source_url=_CLAUDE_SETTINGS_URL, loaded="after-trust", discover=True),
+        _p("hooks", ".claude/settings.json", "claude-settings", _CLAUDE_HOOKS, source="P",
+           source_url=_CLAUDE_HOOKS_URL, loaded="after-trust", discover=True),
+        _p("hooks", ".claude/settings.local.json", "claude-settings", _CLAUDE_HOOKS, source="P",
+           source_url=_CLAUDE_HOOKS_URL, loaded="after-trust", discover=True),
+        _p("instructions", ".claude/CLAUDE.md", "markdown", ("agent_config", "agent_gates"), source="P",
+           source_url=_CLAUDE_MEMORY, discover=True),
+        _p("instructions", "CLAUDE.md", "markdown", ("agent_config", "agent_gates"), source="P",
+           source_url=_CLAUDE_MEMORY),
+        _p("instructions", "CLAUDE.local.md", "markdown", ("agent_gates",), source="P", source_url=_CLAUDE_MEMORY,
+           note="AAK-AGENT-001 to -006 do not read it yet; the scoped instruction readers add it"),
+        _p("instructions", ".claude/rules/**/*.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
+        _p("instructions", ".claude/output-styles/*.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
+        _p("subagents", ".claude/agents/**/*.md", "markdown", ("agent_gates",), source="S",
+           note="read only for the MCP servers a subagent inherits; AAK-AGENT-001 to -006 do not read it yet"),
+        _p("commands", ".claude/commands/**/*.md", "markdown", ("agent_gates",), source="S",
+           note="AAK-AGENT-001 to -006 do not read it yet"),
+        _p("commands", ".claude/routines/**/*.json", "routine", ("routines",)),
+        _p("commands", ".claude/routines/**/*.yml", "routine", ("routines",)),
+        _p("commands", ".claude/routines/**/*.yaml", "routine", ("routines",)),
+        _p("hooks", ".claude/hooks/**/*", "hook-script", ("hook_rce",),
+           note="scripts ending in .sh, .bash, .py, .js, .ts or .mjs"),
+        _p("hooks", "**/hooks/hooks.json", "claude-plugin-hooks", ("hook_injection",), source="P",
+           source_url=_CLAUDE_PLUGINS, note="at a plugin's root: a `.claude-plugin/` beside it or a marketplace above it"),
+        _p("skills", ".claude/skills/*/SKILL.md", "skill", _SKILL, source="P", source_url=_CLAUDE_PLUGINS),
+        _p("plugins", ".claude-plugin/plugin.json", "plugin-manifest", source="P", source_url=_CLAUDE_PLUGINS,
+           not_read_reason="not read yet: the manifest's own fields have no reader; its presence marks a plugin root"),
+        _p("plugins", ".claude-plugin/marketplace.json", "marketplace", ("marketplace_manifest",), source="P",
+           source_url=_CLAUDE_MARKETPLACES),
+        _p("mcp", ".claude/mcp.json", "mcp-json", _MCP_GLOB, loaded="no", status="unverified",
+           note="no client loads it; read as any `*mcp*.json` below the root"),
+        _u("mcp", "~/.claude.json", "claude-user-json", ("mcp_config",), source="P", source_url=_CLAUDE_MCP,
+           discover=True, note="read under `--include-user-config`: the top-level `mcpServers`"),
+        _u("settings", "~/.claude/settings.json", "claude-settings", ("trust_boundary", "agent_trust_surface"),
+           source="P", source_url=_CLAUDE_SETTINGS_URL, discover=True,
+           note="read under `--include-user-config`, at `~/.claude` even when CLAUDE_CONFIG_DIR is set"),
+        _u("hooks", "~/.claude/settings.json", "claude-settings", ("hook_injection",), source="P",
+           source_url=_CLAUDE_HOOKS_URL, discover=True, note="read under `--include-user-config`"),
+        _u("instructions", "{claude_config}/CLAUDE.md", "markdown", source="S", not_read_reason=_NR_MACHINE),
+        _u("instructions", "{claude_config}/rules/**/*.md", "markdown", source="S", not_read_reason=_NR_MACHINE),
+        _u("memory", "{claude_config}/projects/*/memory/*.md", "markdown", source="S", not_read_reason=_NR_MEMORY),
+        _sys("mcp", "{claude_managed}/managed-mcp.json", "mcp-json", source="P", source_url=_CLAUDE_MCP,
+             not_read_reason=_NR_MACHINE),
+        _sys("settings", "{claude_managed}/managed-settings.json", "claude-settings", source="P",
+             source_url=_CLAUDE_SETTINGS_URL, not_read_reason=_NR_MACHINE),
+        _sys("settings", "{claude_managed}/managed-settings.d/*.json", "claude-settings", source="P",
+             source_url=_CLAUDE_SETTINGS_URL, not_read_reason=_NR_MACHINE),
     ),
-    *_family(
-        "hooks",
-        r"(^|/)\.claude/settings(\.local)?\.json$",
-        r"(^|/)hooks/hooks\.json$",
-        # Hook scripts (`hook_rce`) and Claude Code's managed settings.
-        r"(^|/)\.claude/hooks/[^/]+$",
-        r"(^|/)managed-settings\.json$",
+    _client(
+        "claude-desktop", "Claude Desktop", "active",
+        _p("mcp", "claude_desktop_config.json", "mcp-json", _MCP_ROOT, loaded="no", discover=True,
+           root_server_map=True, note="a committed copy hands its servers to whoever installs it"),
+        _u("mcp", "{mac_app_support}/Claude/claude_desktop_config.json", "mcp-json", source="P",
+           source_url=_CLAUDE_DESKTOP, os=_DARWIN, not_read_reason=_NR_MACHINE),
+        _u("mcp", "{appdata}/Claude/claude_desktop_config.json", "mcp-json", source="P",
+           source_url=_CLAUDE_DESKTOP, os=_WIN, not_read_reason=_NR_MACHINE),
+        _u("mcp", "{xdg_config}/Claude/claude_desktop_config.json", "mcp-json", source="P",
+           source_url=_CLAUDE_DESKTOP, os=_LINUX, not_read_reason=_NR_MACHINE),
+        _p("plugins", "**/*.mcpb", "mcpb-archive", source="P", source_url=_MCPB, not_read_reason=_NR_DIALECTS),
+        _p("plugins", "**/manifest.json", "mcpb-manifest", source="P", source_url=_MCPB,
+           not_read_reason=_NR_DIALECTS, note="an MCPB manifest has `manifest_version` and `server.mcp_config`"),
     ),
-    *_family(
-        "skill-or-plugin",
-        r"(^|/)SKILL\.md$",
-        r"(^|/)\.claude-plugin/",
-        r"(^|/)marketplace\.json$",
+    _client(
+        "cursor", "Cursor", "active",
+        _p("mcp", ".cursor/mcp.json", "mcp-json", _MCP_ROOT, source="P", source_url=_CURSOR_HOOKS,
+           discover=True, root_server_map=True),
+        _p("instructions", ".cursorrules", "markdown", ("agent_config",), loaded="legacy", status="legacy",
+           discover=True),
+        _p("settings", ".cursor/settings.json", "text", ("agent_trust_surface",), loaded="unknown"),
+        _p("settings", ".cursor/environment.json", "text", ("agent_trust_surface",), loaded="unknown"),
+        _p("settings", ".cursor/permissions.json", "cursor-permissions", source="P", source_url=_CURSOR_HOOKS,
+           loaded="unknown", not_read_reason=_NR_PERMISSIONS, note="a secondary source says the project file is ignored"),
+        _p("settings", ".cursor/cli.json", "cursor-cli", source="S", loaded="unknown", not_read_reason=_NR_PERMISSIONS),
+        _p("hooks", ".cursor/hooks.json", "cursor-hooks", source="P", source_url=_CURSOR_HOOKS,
+           not_read_reason=_NR_HOOKS),
+        _p("instructions", ".cursor/rules/**/*.mdc", "markdown", source="S", not_read_reason=_NR_SCOPED),
+        _p("instructions", ".cursor/rules/**/*.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
+        _p("commands", ".cursor/commands/*.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
+        _p("subagents", ".cursor/agents/*.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
+        _p("plugins", ".cursor-plugin/plugin.json", "plugin-manifest", source="S", not_read_reason=_NR_PLUGIN),
+        _u("mcp", "~/.cursor/mcp.json", "mcp-json", source="P", source_url=_CURSOR_HOOKS,
+           not_read_reason=_NR_MACHINE),
+        _u("settings", "~/.cursor/permissions.json", "cursor-permissions", source="P", source_url=_CURSOR_HOOKS,
+           not_read_reason=_NR_MACHINE),
+        _u("settings", "~/.cursor/cli-config.json", "cursor-cli", source="S", loaded="unknown",
+           not_read_reason=_NR_MACHINE),
+        _u("hooks", "~/.cursor/hooks.json", "cursor-hooks", source="P", source_url=_CURSOR_HOOKS,
+           not_read_reason=_NR_MACHINE),
+        _u("plugins", "~/.cursor/extensions/extensions.json", "extension-index", ("malicious_extensions",),
+           note="read under `--include-user-config`, with the extension folders beside it"),
+        _sys("hooks", "{mac_system_app_support}/Cursor/hooks.json", "cursor-hooks", source="P",
+             source_url=_CURSOR_HOOKS, os=_DARWIN, not_read_reason=_NR_MACHINE),
+        _sys("hooks", "/etc/cursor/hooks.json", "cursor-hooks", source="P", source_url=_CURSOR_HOOKS, os=_LINUX,
+             not_read_reason=_NR_MACHINE),
+        _sys("hooks", "{programdata}/Cursor/hooks.json", "cursor-hooks", source="P", source_url=_CURSOR_HOOKS,
+             os=_WIN, not_read_reason=_NR_MACHINE),
     ),
-    *_family(
-        "instructions",
-        r"(^|/)(AGENTS|AGENT|CLAUDE|GEMINI)(\.local|\.override)?\.md$",
-        r"(^|/)\.claude/CLAUDE\.md$",
-        r"(^|/)\.(cursorrules|windsurfrules|roorules|clinerules)$",
-        r"(^|/)\.github/copilot-instructions\.md$",
-        # Claude Code's slash commands and subagents (`agent_gates`) and routines.
-        r"(^|/)\.claude/(commands|agents)/.+\.md$",
-        r"(^|/)\.claude/routines/.+\.(json|ya?ml)$",
+    _client(
+        "vscode-copilot", "VS Code Copilot", "active",
+        _p("mcp", ".vscode/mcp.json", "mcp-json", _MCP_ROOT, source="P", source_url=_VSCODE_MCP, loaded="legacy",
+           discover=True, root_server_map=True),
+        _p("instructions", ".github/copilot-instructions.md", "markdown", ("agent_config",), discover=True),
+        _p("tasks", ".vscode/tasks.json", "vscode-tasks", ("ide_task_rce",), discover=True),
+        _p("tasks", ".vscode/launch.json", "vscode-tasks", ("ide_task_rce",), discover=True),
+        _p("mcp", ".github/mcp.json", "mcp-json", _MCP_GLOB, source="P", source_url=_VSCODE_MCP,
+           loaded="after-trust", note="read as any `*mcp*.json` below the root"),
+        _p("plugins", "**/.vscode/extensions.json", "extension-recommendations", ("malicious_extensions",)),
+        _p("settings", ".vscode/settings.json", "vscode-settings", source="P", source_url=_VSCODE_SETTINGS,
+           loaded="unknown", not_read_reason=_NR_SETTINGS),
+        _p("settings", "*.code-workspace", "vscode-settings", source="P", source_url=_VSCODE_SETTINGS,
+           loaded="unknown", not_read_reason=_NR_SETTINGS),
+        _p("settings", ".github/copilot/settings.json", "copilot-settings", source="P", source_url=_COPILOT_DIR,
+           loaded="after-trust", not_read_reason=_NR_SETTINGS),
+        _p("settings", ".github/copilot/settings.local.json", "copilot-settings", source="P",
+           source_url=_COPILOT_DIR, loaded="after-trust", not_read_reason=_NR_SETTINGS),
+        _p("hooks", ".github/hooks/*.json", "copilot-hooks", source="P", source_url=_COPILOT_HOOKS,
+           loaded="after-trust", not_read_reason=_NR_HOOKS),
+        _p("instructions", ".github/instructions/**/*.instructions.md", "markdown", source="S",
+           not_read_reason=_NR_SCOPED),
+        _p("commands", ".github/prompts/*.prompt.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
+        _p("subagents", ".github/agents/*.agent.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
+        _p("subagents", ".github/chatmodes/*.chatmode.md", "markdown", source="S", status="legacy",
+           loaded="legacy", not_read_reason=_NR_SCOPED),
+        _u("mcp", "{copilot_home}/mcp-config.json", "mcp-json", source="P", source_url=_COPILOT_DIR,
+           not_read_reason=_NR_MACHINE),
+        _u("mcp", "{mac_app_support}/Code/User/mcp.json", "mcp-json", source="P", source_url=_VSCODE_MCP,
+           os=_DARWIN, not_read_reason=_NR_MACHINE, note="also the Insiders, VSCodium, Cursor and Windsurf folders"),
+        _u("mcp", "{appdata}/Code/User/mcp.json", "mcp-json", source="P", source_url=_VSCODE_MCP, os=_WIN,
+           not_read_reason=_NR_MACHINE),
+        _u("mcp", "{xdg_config}/Code/User/mcp.json", "mcp-json", source="P", source_url=_VSCODE_MCP, os=_LINUX,
+           not_read_reason=_NR_MACHINE),
+        _u("settings", "{mac_app_support}/Code/User/settings.json", "vscode-settings", source="P",
+           source_url=_VSCODE_SETTINGS, os=_DARWIN, not_read_reason=_NR_MACHINE),
+        _u("settings", "{appdata}/Code/User/settings.json", "vscode-settings", source="P",
+           source_url=_VSCODE_SETTINGS, os=_WIN, not_read_reason=_NR_MACHINE),
+        _u("settings", "{xdg_config}/Code/User/settings.json", "vscode-settings", source="P",
+           source_url=_VSCODE_SETTINGS, os=_LINUX, not_read_reason=_NR_MACHINE),
+        _u("settings", "{copilot_home}/settings.json", "copilot-settings", source="P", source_url=_COPILOT_DIR,
+           not_read_reason=_NR_MACHINE),
+        _u("hooks", "{copilot_home}/hooks/*.json", "copilot-hooks", source="P", source_url=_COPILOT_HOOKS,
+           not_read_reason=_NR_MACHINE),
+        _u("plugins", "~/.vscode/extensions/extensions.json", "extension-index", ("malicious_extensions",),
+           note="read under `--include-user-config`, with the extension folders beside it"),
+        _sys("hooks", "/etc/github-copilot/policy.d/*.json", "copilot-hooks", source="P", source_url=_COPILOT_HOOKS,
+             os=_UNIX, not_read_reason=_NR_MACHINE),
+        _sys("hooks", "{programdata}/GitHub/Copilot/policy.d/*.json", "copilot-hooks", source="P",
+             source_url=_COPILOT_HOOKS, os=_WIN, not_read_reason=_NR_MACHINE),
     ),
-    *_family(
-        "a2a",
-        r"(^|/)\.well-known/agent(-card)?\.json$",
-        r"(^|/)agent-card\.json$",
+    _client(
+        "windsurf", "Windsurf", "superseded",
+        _p("mcp", ".windsurf/mcp.json", "mcp-json", _MCP_ROOT, status="unverified", loaded="no", discover=True,
+           root_server_map=True, note="Windsurf never documented this path (the retired AAK-WINDSURF-001 text)"),
+        _p("instructions", ".windsurfrules", "markdown", ("agent_config",), loaded="legacy", status="legacy",
+           discover=True),
+        _p("hooks", ".windsurf/hooks.json", "windsurf-hooks", source="S", loaded="legacy", not_read_reason=_NR_HOOKS),
+        _p("instructions", ".windsurf/rules/*.md", "markdown", source="S", loaded="legacy",
+           not_read_reason=_NR_SCOPED),
+        _p("commands", ".windsurf/workflows/*.md", "markdown", source="S", loaded="legacy",
+           not_read_reason=_NR_SCOPED),
+        _u("mcp", "~/.codeium/windsurf/mcp_config.json", "mcp-json", loaded="legacy", not_read_reason=_NR_MACHINE),
+        _u("hooks", "~/.codeium/windsurf/hooks.json", "windsurf-hooks", source="S", loaded="legacy",
+           not_read_reason=_NR_MACHINE),
+        _sys("hooks", "{mac_system_app_support}/Windsurf/hooks.json", "windsurf-hooks", source="S", os=_DARWIN,
+             loaded="legacy", not_read_reason=_NR_MACHINE),
+        _sys("hooks", "/etc/windsurf/hooks.json", "windsurf-hooks", source="S", os=_LINUX, loaded="legacy",
+             not_read_reason=_NR_MACHINE),
     ),
-    *_family(
-        "ide-tasks",
-        r"(^|/)\.vscode/(tasks|launch)\.json$",
+    _client(
+        "amazon-q", "Amazon Q", "active",
+        _p("mcp", ".amazonq/mcp.json", "mcp-json", _MCP_ROOT, discover=True, root_server_map=True),
+        _u("mcp", "~/.aws/amazonq/mcp.json", "mcp-json", source="NF", status="unverified", loaded="unknown",
+           not_read_reason=_NR_MACHINE),
+    ),
+    _client(
+        "gemini-cli", "Gemini CLI", "superseded",
+        _p("mcp", ".gemini/settings.json", "gemini-settings", _MCP_ROOT, source="P", source_url=_GEMINI_CONFIG,
+           loaded="after-trust", discover=True, root_server_map=True,
+           note="Gemini CLI ignores the whole file in an untrusted folder"),
+        _p("settings", ".gemini/settings.json", "gemini-settings", ("agent_trust_surface",), source="P",
+           source_url=_GEMINI_CONFIG, loaded="after-trust", discover=True),
+        _p("hooks", ".gemini/settings.json", "gemini-settings", source="P", source_url=_GEMINI_HOOKS,
+           loaded="after-trust", not_read_reason=_NR_HOOKS),
+        _p("instructions", "GEMINI.md", "markdown", ("agent_trust_surface",), source="P", source_url=_GEMINI_CONFIG,
+           note="AAK-AGENT-TRUST-004 only; AAK-AGENT-001 to -006 do not read it yet"),
+        _p("instructions", ".gemini/**/*.md", "markdown", ("agent_trust_surface",)),
+        _p("commands", ".gemini/commands/**/*.toml", "gemini-command-toml", source="S", not_read_reason=_NR_SCOPED),
+        _p("plugins", "**/gemini-extension.json", "gemini-extension", source="P", source_url=_GEMINI_EXTENSIONS,
+           not_read_reason=_NR_DIALECTS),
+        _u("mcp", "~/.gemini/settings.json", "gemini-settings", source="P", source_url=_GEMINI_CONFIG,
+           discover=True, not_read_reason=_NR_MACHINE),
+        _u("plugins", "~/.gemini/extensions/*/gemini-extension.json", "gemini-extension", source="P",
+           source_url=_GEMINI_EXTENSIONS, not_read_reason=_NR_MACHINE),
+        _sys("settings", "/etc/gemini-cli/settings.json", "gemini-settings", source="P", source_url=_GEMINI_CONFIG,
+             os=_LINUX, not_read_reason=_NR_MACHINE),
+        _sys("settings", "{programdata}/gemini-cli/settings.json", "gemini-settings", source="P",
+             source_url=_GEMINI_CONFIG, os=_WIN, not_read_reason=_NR_MACHINE),
+        _sys("settings", "{mac_system_app_support}/GeminiCli/settings.json", "gemini-settings", source="P",
+             source_url=_GEMINI_CONFIG, os=_DARWIN, not_read_reason=_NR_MACHINE),
+    ),
+    _client(
+        "goose", "Goose", "active",
+        _p("mcp", ".config/goose/config.yaml", "goose-yaml", ("mcp_config", "transport_security"), loaded="no",
+           discover=True, note="the user config's path, read at a project root that holds it, as a dotfiles repository does"),
+        _p("mcp", ".goose/config.yaml", "goose-yaml", status="unverified", loaded="no", discover=True,
+           not_read_reason="not read yet: no Goose document names a config outside the user config directory"),
+        _p("mcp", ".goose/config.json", "goose-json", status="unverified", loaded="no", discover=True,
+           not_read_reason="not read yet: no Goose document names a config outside the user config directory"),
+        _p("instructions", ".goosehints", "markdown", source="P", source_url=_GOOSE_CONFIG,
+           not_read_reason=_NR_SCOPED),
+        _u("mcp", "~/.config/goose/config.yaml", "goose-yaml", source="P", source_url=_GOOSE_CONFIG, discover=True,
+           not_read_reason=_NR_MACHINE),
+        _u("mcp", "{appdata}/Block/goose/config/config.yaml", "goose-yaml", source="P", source_url=_GOOSE_CONFIG,
+           os=_WIN, not_read_reason=_NR_MACHINE),
+        _u("instructions", "{xdg_config}/goose/.goosehints", "markdown", source="P", source_url=_GOOSE_CONFIG,
+           os=_UNIX, not_read_reason=_NR_MACHINE),
+    ),
+    _client(
+        "continue", "Continue", "active",
+        _p("mcp", ".continue/config.json", "mcp-json", _MCP_ROOT, loaded="legacy", status="legacy", discover=True,
+           root_server_map=True),
+        _p("mcp", ".continue/mcpServers/*.yaml", "continue-yaml", source="P", source_url=_CONTINUE_MCP,
+           not_read_reason=_NR_DIALECTS),
+        _p("mcp", ".continue/mcpServers/*.json", "mcp-json", source="P", source_url=_CONTINUE_MCP,
+           not_read_reason=_NR_DIALECTS),
+        _p("instructions", ".continue/rules/*.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
+        _p("commands", ".continue/prompts/*", "markdown", source="S", not_read_reason=_NR_SCOPED),
+        _u("mcp", "~/.continue/config.json", "mcp-json", loaded="legacy", status="legacy", discover=True,
+           not_read_reason=_NR_MACHINE),
+        _u("mcp", "~/.continue/config.yaml", "continue-yaml", source="P", source_url=_CONTINUE_MCP,
+           not_read_reason=_NR_MACHINE),
+    ),
+    _client(
+        "roo-code", "Roo Code", "archived",
+        _p("mcp", ".roo/mcp.json", "mcp-json", _MCP_ROOT, source="P", source_url=_ROO_MCP, discover=True,
+           root_server_map=True),
+        _p("instructions", ".roo/rules", "rules-dir", discover=True,
+           not_read_reason="not read yet: a directory of Roo Code rule files, which no reader walks"),
+        _p("instructions", ".roo/rules", "markdown", ("agent_config",), status="unverified", loaded="no",
+           note="a file of this name, which no Roo document describes"),
+        _p("instructions", ".roorules", "markdown", discover=True,
+           not_read_reason="not read yet: Roo Code's single rules file, read with the scoped instruction files"),
+        _p("instructions", ".roo/rules-*/**/*", "markdown", source="S", not_read_reason=_NR_SCOPED),
+    ),
+    _client(
+        "kiro", "Kiro", "active",
+        _p("mcp", ".kiro/settings/mcp.json", "mcp-json", _MCP_ROOT, source="P", source_url=_KIRO_MCP, discover=True,
+           root_server_map=True),
+        _p("instructions", ".kiro/steering", "rules-dir", source="P", source_url=_KIRO_STEERING, discover=True,
+           not_read_reason="not read yet: a directory of Kiro steering files, which no reader walks"),
+        _p("mcp", ".kiro/mcp.json", "mcp-json", _MCP_GLOB, status="unverified", loaded="no",
+           note="no Kiro document names it; read as any `*mcp*.json` below the root"),
+        _p("instructions", ".kiro/rules", "markdown", ("agent_config",), status="unverified", loaded="no",
+           note="no Kiro document names it"),
+        _p("hooks", ".kiro/hooks/*.json", "kiro-hooks", source="P", source_url=_KIRO_HOOKS,
+           not_read_reason=_NR_HOOKS),
+        _p("hooks", ".kiro/hooks/*.kiro.hook", "kiro-hook-legacy", source="P", source_url=_KIRO_HOOKS,
+           not_read_reason=_NR_HOOKS),
+        _p("instructions", ".kiro/prompts/*.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
+        _u("mcp", "~/.kiro/settings/mcp.json", "mcp-json", source="P", source_url=_KIRO_MCP,
+           not_read_reason=_NR_MACHINE),
+        _u("hooks", "~/.kiro/hooks/*.json", "kiro-hooks", source="P", source_url=_KIRO_HOOKS,
+           not_read_reason=_NR_MACHINE),
+    ),
+    _client(
+        "zcode", "ZCode", "active",
+        _p("mcp", "zcode.json", "zcode", ("mcp_config",), discover=True,
+           note="at every level below the root too, as ZCode connects them on open (CVE-2026-88755)"),
+        _p("mcp", ".zcode/config.json", "zcode", ("mcp_config",), discover=True,
+           note="at every level below the root too"),
+    ),
+    _client(
+        "openai-codex", "OpenAI Codex", "active",
+        _p("settings", ".codex/config.toml", "codex-toml", ("agent_trust_surface", "trust_boundary"), source="P",
+           source_url=_CODEX_CONFIG, loaded="after-trust"),
+        _p("mcp", ".codex/config.toml", "codex-toml", source="P", source_url=_CODEX_CONFIG, loaded="after-trust",
+           not_read_reason=_NR_CODEX),
+        _p("hooks", ".codex/config.toml", "codex-toml", source="P", source_url=_CODEX_HOOKS, loaded="after-trust",
+           not_read_reason=_NR_HOOKS),
+        _p("hooks", ".codex/hooks.json", "codex-hooks-json", source="P", source_url=_CODEX_HOOKS,
+           loaded="after-trust", not_read_reason=_NR_HOOKS),
+        _p("subagents", ".codex/agents/*.toml", "codex-agent-toml", source="P", source_url=_CODEX_CONFIG,
+           loaded="after-trust", not_read_reason=_NR_SCOPED),
+        _p("plugins", ".codex-plugin/plugin.json", "plugin-manifest", source="P", source_url=_CODEX_PLUGINS,
+           not_read_reason=_NR_PLUGIN),
+        _p("plugins", ".agents/plugins/marketplace.json", "codex-marketplace", ("marketplace_manifest",),
+           source="P", source_url=_CODEX_PLUGINS, note="read as a Claude Code marketplace manifest"),
+        _u("settings", "{codex_home}/config.toml", "codex-toml", ("trust_boundary",), source="P",
+           source_url=_CODEX_CONFIG, note="read under `--include-user-config`"),
+        _u("settings", "{codex_home}/*.config.toml", "codex-toml", source="P", source_url=_CODEX_CONFIG,
+           not_read_reason=_NR_CODEX),
+        _u("hooks", "{codex_home}/hooks.json", "codex-hooks-json", source="P", source_url=_CODEX_HOOKS,
+           not_read_reason=_NR_MACHINE),
+        _u("instructions", "{codex_home}/AGENTS.md", "markdown", ("agent_config",), source="P",
+           source_url=_CODEX_CONFIG, note="read under `--include-user-config`"),
+        _u("instructions", "{codex_home}/AGENTS.override.md", "markdown", ("agent_config",), source="P",
+           source_url=_CODEX_CONFIG, note="read under `--include-user-config`"),
+        _u("subagents", "{codex_home}/agents/*.toml", "codex-agent-toml", source="P", source_url=_CODEX_CONFIG,
+           not_read_reason=_NR_MACHINE),
+        _sys("settings", "/etc/codex/requirements.toml", "codex-requirements", source="P", source_url=_CODEX_CONFIG,
+             os=_UNIX, not_read_reason="not read: an admin restriction file tightens a client, never loosens it"),
+        _sys("settings", "{programdata}/OpenAI/Codex/requirements.toml", "codex-requirements", source="P",
+             source_url=_CODEX_CONFIG, os=_WIN,
+             not_read_reason="not read: an admin restriction file tightens a client, never loosens it"),
+        _sys("hooks", "/etc/codex/hooks.json", "codex-hooks-json", source="P", source_url=_CODEX_HOOKS, os=_UNIX,
+             not_read_reason=_NR_MACHINE),
+        _sys("hooks", "{programdata}/OpenAI/Codex/hooks.json", "codex-hooks-json", source="P",
+             source_url=_CODEX_HOOKS, os=_WIN, not_read_reason=_NR_MACHINE),
+    ),
+    _client(
+        "devin-desktop", "Devin Desktop", "active",
+        _p("mcp", ".devin/mcp_config.json", "mcp-json", _MCP_GLOB, source="P", source_url=_DEVIN_HOOKS,
+           note="read as any `*mcp*.json` below the root; the map's key is not documented"),
+        _p("mcp", ".devin/mcp_config.local.json", "mcp-json", _MCP_GLOB, source="P", source_url=_DEVIN_HOOKS,
+           note="read as any `*mcp*.json` below the root"),
+        _p("hooks", ".devin/hooks.v1.json", "devin-hooks-v1", source="P", source_url=_DEVIN_HOOKS,
+           loaded="after-trust", not_read_reason=_NR_HOOKS),
+        _p("hooks", ".devin/config.json", "devin-config", source="P", source_url=_DEVIN_HOOKS,
+           loaded="after-trust", not_read_reason=_NR_HOOKS),
+        _p("hooks", ".devin/config.local.json", "devin-config", source="P", source_url=_DEVIN_HOOKS,
+           loaded="after-trust", not_read_reason=_NR_HOOKS),
+        _u("mcp", "{xdg_config}/devin/mcp_config.json", "mcp-json", source="P", source_url=_DEVIN_HOOKS, os=_UNIX,
+           not_read_reason=_NR_MACHINE),
+        _u("mcp", "{appdata}/devin/mcp_config.json", "mcp-json", source="P", source_url=_DEVIN_HOOKS, os=_WIN,
+           not_read_reason=_NR_MACHINE),
+        _u("hooks", "{xdg_config}/devin/config.json", "devin-config", source="P", source_url=_DEVIN_HOOKS, os=_UNIX,
+           not_read_reason=_NR_MACHINE),
+        _u("hooks", "{appdata}/devin/config.json", "devin-config", source="P", source_url=_DEVIN_HOOKS, os=_WIN,
+           not_read_reason=_NR_MACHINE),
+    ),
+    _client(
+        "cline", "Cline", "active",
+        _p("hooks", ".clinerules/hooks/*", "cline-hook-script", source="P", source_url=_CLINE_HOOKS, os=_UNIX,
+           not_read_reason=_NR_HOOKS),
+        _p("instructions", ".clinerules", "markdown", source="S", not_read_reason=_NR_SCOPED),
+        _p("instructions", ".clinerules/**/*.md", "markdown", source="S", not_read_reason=_NR_SCOPED,
+           note="the rule files outside `hooks/`, workflows included"),
+        _u("mcp", "~/.cline/data/settings/cline_mcp_settings.json", "mcp-json", source="P", source_url=_CLINE_MCP,
+           not_read_reason=_NR_MACHINE),
+        _u("mcp", "{mac_app_support}/Code/User/globalStorage/saoudrizwan.claude-dev/settings/cline_mcp_settings.json",
+           "mcp-json", source="S", os=_DARWIN, not_read_reason=_NR_MACHINE),
+        _u("mcp", "{appdata}/Code/User/globalStorage/saoudrizwan.claude-dev/settings/cline_mcp_settings.json",
+           "mcp-json", source="S", os=_WIN, not_read_reason=_NR_MACHINE),
+        _u("mcp", "{xdg_config}/Code/User/globalStorage/saoudrizwan.claude-dev/settings/cline_mcp_settings.json",
+           "mcp-json", source="S", os=_LINUX, not_read_reason=_NR_MACHINE),
+        _u("hooks", "~/Documents/Cline/Rules/Hooks/*", "cline-hook-script", source="P", source_url=_CLINE_HOOKS,
+           os=_UNIX, not_read_reason=_NR_MACHINE),
+    ),
+    _client(
+        "kilo-code", "Kilo Code", "active",
+        _p("mcp", ".kilocode/mcp.json", "mcp-json", _MCP_GLOB, source="S",
+           note="read as any `*mcp*.json` below the root"),
+        _p("settings", "kilo.jsonc", "kilo", source="S", loaded="unknown",
+           not_read_reason="not read: the format is not confirmed, and sources disagree"),
+        _p("settings", ".kilo/kilo.jsonc", "kilo", source="S", loaded="unknown",
+           not_read_reason="not read: the format is not confirmed, and sources disagree"),
+        _p("instructions", ".kilocode/rules/**/*.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
+        _p("instructions", ".kilo/rules/**/*.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
+        _u("settings", "{xdg_config}/kilo/kilo.jsonc", "kilo", source="S", os=_UNIX, loaded="unknown",
+           not_read_reason="not read: the format is not confirmed, and sources disagree"),
+    ),
+    _client(
+        "zed", "Zed", "active",
+        _p("mcp", ".zed/settings.json", "zed-settings", source="P", source_url=_ZED_MCP, loaded="unknown",
+           not_read_reason=_NR_DIALECTS),
+        _p("instructions", ".rules", "markdown", source="S", not_read_reason=_NR_SCOPED),
+        _u("mcp", "{xdg_config}/zed/settings.json", "zed-settings", source="S", os=_UNIX,
+           not_read_reason=_NR_MACHINE),
+        _u("mcp", "{appdata}/Zed/settings.json", "zed-settings", source="S", os=_WIN, not_read_reason=_NR_MACHINE),
+    ),
+    _client(
+        "opencode", "OpenCode", "active",
+        _p("mcp", "opencode.json", "opencode", source="P", source_url=_OPENCODE_CONFIG, not_read_reason=_NR_DIALECTS),
+        _p("mcp", "opencode.jsonc", "opencode", source="P", source_url=_OPENCODE_CONFIG, not_read_reason=_NR_DIALECTS),
+        _p("mcp", ".opencode/opencode.json", "opencode", source="P", source_url=_OPENCODE_CONFIG,
+           not_read_reason=_NR_DIALECTS),
+        _p("mcp", ".opencode/opencode.jsonc", "opencode", source="P", source_url=_OPENCODE_CONFIG,
+           not_read_reason=_NR_DIALECTS),
+        _p("settings", ".opencode/config.json", "text", ("agent_trust_surface",), status="unverified", loaded="no"),
+        _p("subagents", ".opencode/agents/*.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
+        _p("subagents", ".opencode/agent/*.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
+        _p("commands", ".opencode/commands/*.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
+        _p("commands", ".opencode/command/*.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
+        _u("mcp", "{xdg_config}/opencode/opencode.json", "opencode", source="P", source_url=_OPENCODE_CONFIG,
+           os=_UNIX, not_read_reason=_NR_MACHINE),
+        _u("mcp", "{xdg_config}/opencode/opencode.jsonc", "opencode", source="P", source_url=_OPENCODE_CONFIG,
+           os=_UNIX, not_read_reason=_NR_MACHINE),
+        _sys("mcp", "{mac_system_app_support}/opencode/opencode.json", "opencode", source="P",
+             source_url=_OPENCODE_CONFIG, os=_DARWIN, not_read_reason=_NR_MACHINE),
+        _sys("mcp", "/etc/opencode/opencode.json", "opencode", source="P", source_url=_OPENCODE_CONFIG, os=_LINUX,
+             not_read_reason=_NR_MACHINE),
+        _sys("mcp", "{programdata}/opencode/opencode.json", "opencode", source="P", source_url=_OPENCODE_CONFIG,
+             os=_WIN, not_read_reason=_NR_MACHINE),
+    ),
+    _client(
+        "amp", "Amp", "active",
+        _p("mcp", ".amp/settings.json", "amp-settings", source="P", source_url=_AMP_SETTINGS, loaded="unknown",
+           not_read_reason=_NR_DIALECTS),
+        _p("mcp", ".amp/settings.jsonc", "amp-settings", source="P", source_url=_AMP_SETTINGS, loaded="unknown",
+           not_read_reason=_NR_DIALECTS),
+        _p("instructions", "AGENT.md", "markdown", source="S", loaded="legacy", status="legacy",
+           not_read_reason=_NR_SCOPED),
+        _u("mcp", "{xdg_config}/amp/settings.json", "amp-settings", source="P", source_url=_AMP_SETTINGS, os=_UNIX,
+           not_read_reason=_NR_MACHINE),
+        _u("mcp", "~/.config/amp/settings.json", "amp-settings", source="P", source_url=_AMP_SETTINGS, os=_WIN,
+           not_read_reason=_NR_MACHINE),
+        _sys("settings", "{mac_system_app_support}/ampcode/managed-settings.json", "amp-settings", source="P",
+             source_url=_AMP_SETTINGS, os=_DARWIN, not_read_reason=_NR_MACHINE),
+        _sys("settings", "/etc/ampcode/managed-settings.json", "amp-settings", source="P", source_url=_AMP_SETTINGS,
+             os=_LINUX, not_read_reason=_NR_MACHINE),
+        _sys("settings", "{programdata}/ampcode/managed-settings.json", "amp-settings", source="P",
+             source_url=_AMP_SETTINGS, os=_WIN, not_read_reason=_NR_MACHINE),
+    ),
+    _client(
+        "jetbrains-junie", "JetBrains Junie", "active",
+        _p("mcp", ".junie/mcp/mcp.json", "mcp-json", _MCP_GLOB, source="P", source_url=_JUNIE,
+           loaded="after-approval", note="read as any `*mcp*.json` below the root"),
+        _p("instructions", ".junie/guidelines.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
+        _p("instructions", ".junie/AGENTS.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
+        _p("instructions", ".junie/rules/*.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
+        _u("mcp", "~/.junie/mcp/mcp.json", "mcp-json", source="P", source_url=_JUNIE, loaded="after-approval",
+           not_read_reason=_NR_MACHINE),
+        _u("mcp", "~/.jetbrains/mcp/mcp.json", "mcp-json", source="P", source_url=_JUNIE, loaded="after-approval",
+           not_read_reason=_NR_MACHINE),
+    ),
+    _client(
+        "factory", "Factory", "active",
+        _p("mcp", ".factory/mcp.json", "mcp-json", _MCP_GLOB, source="P", source_url=_FACTORY,
+           note="read as any `*mcp*.json` below the root; Factory also reads ancestors' copies"),
+        _p("subagents", ".factory/droids/*.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
+        _u("mcp", "~/.factory/mcp.json", "mcp-json", source="P", source_url=_FACTORY, not_read_reason=_NR_MACHINE),
+    ),
+    _client(
+        "lm-studio", "LM Studio", "active",
+        _u("mcp", "~/.lmstudio/mcp.json", "mcp-json", source="S", not_read_reason=_NR_MACHINE),
+    ),
+    _client(
+        "trae", "Trae", "active",
+        _p("mcp", ".trae/mcp.json", "mcp-json", _MCP_GLOB, source="S", note="read as any `*mcp*.json` below the root"),
+        _p("instructions", ".trae/rules/*.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
+    ),
+    _client(
+        "augment", "Augment", "active",
+        _p("instructions", ".augment/rules/**/*.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
+        _p("instructions", ".augment-guidelines", "markdown", source="S", not_read_reason=_NR_SCOPED),
+        _u("instructions", "~/.augment/rules/**/*.md", "markdown", source="S", not_read_reason=_NR_MACHINE),
+    ),
+    _client(
+        "warp", "Warp", "active",
+        _p("instructions", "WARP.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
+    ),
+    _client(
+        "jetbrains-ai-assistant", "JetBrains AI Assistant", "active",
+        _p("instructions", ".aiassistant/rules/*.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
+    ),
+    _client(
+        "aider", "Aider", "active",
+        _p("instructions", "CONVENTIONS.md", "markdown", source="S", loaded="unknown",
+           not_read_reason="not read: Aider loads it only when `.aider.conf.yml` names it"),
+        _p("settings", ".aider.conf.yml", "yaml", source="S", loaded="unknown",
+           not_read_reason="not read: Aider's headless flags are judged where a CI job passes them"),
+    ),
+    _client(
+        "formats", "(file formats several clients share)", "format",
+        _p("instructions", "AGENTS.md", "markdown", ("agent_config", "agent_gates")),
+        _p("mcp", "**/*mcp*.json", "mcp-json", _MCP_GLOB),
+        _p("skills", "**/SKILL.md", "skill", _SKILL,
+           note="covers `.claude/skills`, `.agents/skills`, `.github/skills`, `.cursor/skills` and the like"),
+        _p("mcp", "**/server.json", "registry-server-json", source="P", source_url=_REGISTRY,
+           not_read_reason=_NR_DIALECTS),
+        _p("mcp", "**/.well-known/mcp/*.json", "server-card", ("mcp_server_card",)),
+        _p("mcp", "**/*server-card.json", "server-card", ("mcp_server_card",)),
+        _p("mcp", "**/*server_card.json", "server-card", ("mcp_server_card",)),
+        _p("a2a", "**/.well-known/agent.json", "a2a-card", ("a2a_protocol",)),
+        _p("a2a", "**/.well-known/agent-card.json", "a2a-card", ("a2a_protocol",)),
+        _p("a2a", "**/agent-card.json", "a2a-card", ("a2a_protocol",)),
+        # Last: `discovery.MCP_SERVER_CONFIGS` ends with the root `mcp.json`.
+        _p("mcp", "mcp.json", "mcp-json", _MCP_ROOT, root_server_map=True),
     ),
 )
 
-#: Concrete project-relative paths for each family, each matched by its own
-#: family's patterns and no other family's. The per-client MCP config locations
-#: (`.cursor/`, `.vscode/`, `.windsurf/`, ...) are not copied here: they are spelt
-#: once, in `discovery.MCP_SERVER_CONFIGS`, and tests check each against this table.
+
+def rows(
+    *,
+    scope: str | None = None,
+    kinds: Iterable[str] | None = None,
+    readers: str | None = None,
+    os_name: str | None = None,
+) -> Iterator[Surface]:
+    """The rows of `CLIENTS`, in table order, narrowed by any filter given.
+
+    Args:
+        scope: Only rows of this scope.
+        kinds: Only rows of these kinds.
+        readers: Only rows this scanner module reads.
+        os_name: Only rows that apply on this OS (`darwin`, `linux`, `win32`).
+    """
+    wanted = frozenset(kinds) if kinds is not None else None
+    for client in CLIENTS:
+        for surface in client.surfaces:
+            if scope is not None and surface.scope != scope:
+                continue
+            if wanted is not None and surface.kind not in wanted:
+                continue
+            if readers is not None and readers not in surface.readers:
+                continue
+            if os_name is not None and os_name not in surface.os:
+                continue
+            yield surface
+
+
+def patterns(**filters: object) -> tuple[str, ...]:
+    """The distinct patterns of the rows `rows(**filters)` yields, in table order."""
+    return tuple(dict.fromkeys(surface.pattern for surface in rows(**filters)))  # type: ignore[arg-type]
+
+
+# ---- What `discovery` derives -------------------------------------------------
+
+
+def discover_agent_configs() -> dict[str, list[str]]:
+    """`discovery.AGENT_CONFIGS`: each client's project paths with `discover=True`."""
+    out: dict[str, list[str]] = {}
+    for client in CLIENTS:
+        found = [s.pattern for s in client.surfaces if s.scope == "project" and s.discover]
+        if found:
+            out[client.name] = list(dict.fromkeys(found))
+    return out
+
+
+def discover_user_agent_configs() -> dict[str, list[str]]:
+    """`discovery.USER_AGENT_CONFIGS`, keyed `"<client> (user)"`."""
+    out: dict[str, list[str]] = {}
+    for client in CLIENTS:
+        found = [s.pattern for s in client.surfaces if s.scope == "user" and s.discover]
+        if found:
+            out[f"{client.name} (user)"] = list(dict.fromkeys(found))
+    return out
+
+
+def discover_not_yet_scanned() -> dict[str, str]:
+    """`discovery.NOT_YET_SCANNED`: the project paths `discover` lists that no row reads.
+
+    A path one row lists unread and another reads in another shape (Roo Code's
+    `.roo/rules`, a directory to Roo and a file to `agent_config`) is in here too;
+    `discovery` asks the file system which shape it found.
+    """
+    return {
+        s.pattern: s.not_read_reason
+        for s in rows(scope="project")
+        if s.discover and not s.readers
+    }
+
+
+def discover_hook_configs() -> dict[str, set[str]]:
+    """`discovery._HOOK_CONFIGS`: each client's listed project files whose hooks a reader reads."""
+    out: dict[str, set[str]] = {}
+    for client in CLIENTS:
+        found = {
+            s.pattern for s in client.surfaces
+            if s.scope == "project" and s.kind == "hooks" and s.discover and s.readers
+        }
+        if found:
+            out[client.name] = found
+    return out
+
+
+def mcp_server_configs() -> tuple[str, ...]:
+    """`discovery.MCP_SERVER_CONFIGS`: the root server maps, in table order."""
+    return tuple(dict.fromkeys(s.pattern for s in rows(scope="project") if s.root_server_map))
+
+
+def goose_yaml_configs() -> tuple[str, ...]:
+    """The Goose YAML configs the MCP readers parse at the project root."""
+    return tuple(dict.fromkeys(
+        s.pattern for s in rows(scope="project", kinds=("mcp",)) if s.dialect == "goose-yaml" and s.readers
+    ))
+
+
+# ---- Patterns as regular expressions -----------------------------------------
+
+
+def _glob_body(pattern: str) -> str:
+    """The regex for a project pattern's path, without anchors."""
+    parts = pattern.split("/")
+    out: list[str] = []
+    for i, part in enumerate(parts):
+        if part == "**":
+            out.append("(?:[^/]+/)*")
+            continue
+        out.append("[^/]*".join(re.escape(piece) for piece in part.split("*")))
+        if i < len(parts) - 1:
+            out.append("/")
+    return "".join(out)
+
+
+def _rooted(pattern: str) -> re.Pattern[str]:
+    """Matches a project-relative POSIX path the pattern names, from the root."""
+    return re.compile(_glob_body(pattern))
+
+
+def _any_depth(pattern: str) -> re.Pattern[str]:
+    """Matches the pattern's path at the root or below any directory."""
+    body = pattern[3:] if pattern.startswith("**/") else pattern
+    return re.compile(r"(^|/)" + _glob_body(body) + "$")
+
+
+#: Agent surfaces no client row expresses: the formats the Phase 0 seed named that no
+#: scanner reads as a client file yet, and prefixes the rows spell file by file.
+EXTRA_PROJECT_SURFACES: tuple[tuple[str, str], ...] = (
+    ("mcp", r"(^|/)[^/]*mcp[^/]*\.(json|jsonc|ya?ml)$"),
+    ("mcp", r"(^|/)\.continue/config\.ya?ml$"),
+    # Claude Code's user config, read under `--include-user-config`, and Goose's in YAML.
+    ("mcp", r"(^|/)\.claude\.json$"),
+    ("mcp", r"(^|/)\.config/goose/config\.ya?ml$"),
+    ("settings", r"(^|/)managed-settings\.json$"),
+    ("plugins", r"(^|/)\.claude-plugin/"),
+    ("plugins", r"(^|/)marketplace\.json$"),
+    ("instructions", r"(^|/)(AGENTS|AGENT|CLAUDE|GEMINI)(\.local|\.override)?\.md$"),
+    ("instructions", r"(^|/)\.(cursorrules|windsurfrules|roorules|clinerules)$"),
+)
+
+
+#: Dialects whose files a scanner reads but no agent loads as configuration: an
+#: editor's list of extensions, which the malicious-extension rule checks.
+_NOT_AGENT_CONFIGURATION = frozenset({"extension-index", "extension-recommendations"})
+
+
+def _agent_surface_patterns() -> tuple[tuple[str, re.Pattern[str]], ...]:
+    out: dict[str, tuple[str, re.Pattern[str]]] = {}
+    for surface in rows(scope="project"):
+        if surface.dialect in _NOT_AGENT_CONFIGURATION:
+            continue
+        if surface.readers and surface.pattern not in out:
+            out[surface.pattern] = (surface.kind, _any_depth(surface.pattern))
+    extra = tuple((kind, re.compile(regex)) for kind, regex in EXTRA_PROJECT_SURFACES)
+    return (*out.values(), *extra)
+
+
+#: `(kind, pattern)` rows, each pattern searched in a project-relative POSIX path: one
+#: per project path a scanner reads, matched at the root or below any directory, then
+#: `EXTRA_PROJECT_SURFACES`.
+AGENT_SURFACE_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = _agent_surface_patterns()
+
+#: Concrete project-relative paths for each kind, each matched by its own kind's
+#: patterns and no other kind's. The pre-commit hook must select every one.
 SAMPLE_PATHS: dict[str, tuple[str, ...]] = {
-    "mcp-config": (
+    "mcp": (
         "mcp-servers.jsonc",
         "config/mcp.yaml",
         "claude_desktop_config.json",
@@ -104,22 +966,26 @@ SAMPLE_PATHS: dict[str, tuple[str, ...]] = {
         ".continue/config.yaml",
         "zcode.json",
         ".zcode/config.json",
-        ".codex/config.toml",
         ".claude.json",
         ".config/goose/config.yaml",
         ".well-known/mcp/server-card.json",
         "server_card.json",
     ),
-    "hooks": (
+    "settings": (
         ".claude/settings.json",
         ".claude/settings.local.json",
+        "managed-settings.json",
+        ".codex/config.toml",
+    ),
+    "hooks": (
         "plugins/audit/hooks/hooks.json",
         ".claude/hooks/guard.sh",
-        "managed-settings.json",
     ),
-    "skill-or-plugin": (
+    "skills": (
         "skills/x/SKILL.md",
         ".claude/skills/review/SKILL.md",
+    ),
+    "plugins": (
         ".claude-plugin/plugin.json",
         ".claude-plugin/marketplace.json",
     ),
@@ -133,17 +999,22 @@ SAMPLE_PATHS: dict[str, tuple[str, ...]] = {
         ".cursorrules",
         ".windsurfrules",
         ".github/copilot-instructions.md",
+    ),
+    "commands": (
         ".claude/commands/fmt.md",
         ".claude/commands/team/review.md",
-        ".claude/agents/reader.md",
         ".claude/routines/nightly.yml",
+    ),
+    "subagents": (
+        ".claude/agents/reader.md",
+        ".claude/agents/team/writer.md",
     ),
     "a2a": (
         ".well-known/agent.json",
         ".well-known/agent-card.json",
         "agent-card.json",
     ),
-    "ide-tasks": (
+    "tasks": (
         ".vscode/tasks.json",
         ".vscode/launch.json",
     ),
@@ -179,3 +1050,214 @@ def count_agent_surfaces(paths: Iterable[str]) -> int:
         The number of distinct paths `is_agent_surface` accepts.
     """
     return len({_posix(path) for path in paths if is_agent_surface(path)})
+
+
+# ---- Resolving paths ------------------------------------------------------------
+
+
+def current_os(platform: str | None = None) -> str:
+    """`darwin`, `win32` or `linux` for a `sys.platform` value (this one by default)."""
+    name = sys.platform if platform is None else platform
+    if name == "darwin":
+        return "darwin"
+    if name.startswith("win") or name == "cygwin":
+        return "win32"
+    return "linux"
+
+
+def _env(env: Mapping[str, str], name: str) -> str:
+    """An environment variable, empty counting as unset; Windows names in any case."""
+    value = env.get(name) or env.get(name.upper()) or ""
+    return value
+
+
+def _anchor_base(anchor: str, *, os_name: str, env: Mapping[str, str], home: PurePath) -> PurePath | None:
+    """Where one anchor points on `os_name`, or None when it means nothing there."""
+    cls = PureWindowsPath if os_name == "win32" else PurePosixPath
+    home = cls(str(home))
+    win = os_name == "win32"
+    if anchor == "~":
+        return home
+    if anchor == "{appdata}":
+        return cls(_env(env, "APPDATA") or str(home / "AppData" / "Roaming")) if win else None
+    if anchor == "{localappdata}":
+        return cls(_env(env, "LOCALAPPDATA") or str(home / "AppData" / "Local")) if win else None
+    if anchor == "{programdata}":
+        return cls(_env(env, "ProgramData") or "C:\\ProgramData") if win else None
+    if anchor == "{programfiles}":
+        return cls(_env(env, "ProgramFiles") or "C:\\Program Files") if win else None
+    if anchor == "{xdg_config}":
+        return None if win else cls(_env(env, "XDG_CONFIG_HOME") or str(home / ".config"))
+    if anchor == "{mac_app_support}":
+        return home / "Library" / "Application Support" if os_name == "darwin" else None
+    if anchor == "{mac_system_app_support}":
+        return cls("/Library/Application Support") if os_name == "darwin" else None
+    if anchor == "{codex_home}":
+        return cls(_env(env, "CODEX_HOME") or str(home / ".codex"))
+    if anchor == "{copilot_home}":
+        return cls(_env(env, "COPILOT_HOME") or str(home / ".copilot"))
+    if anchor == "{claude_config}":
+        return cls(_env(env, "CLAUDE_CONFIG_DIR") or str(home / ".claude"))
+    if anchor == "{claude_managed}":
+        if os_name == "darwin":
+            return cls("/Library/Application Support/ClaudeCode")
+        if win:
+            return cls(_env(env, "ProgramFiles") or "C:\\Program Files") / "ClaudeCode"
+        return cls("/etc/claude-code")
+    raise ValueError(f"unknown anchor {anchor!r}")
+
+
+def expand(pattern: str, *, os_name: str, env: Mapping[str, str], home: PurePath) -> PurePath | None:
+    """A user or system pattern as a path on `os_name`, glob characters kept.
+
+    Pure: nothing is read, so a Windows or macOS expansion is a plain string test on
+    any OS. `PureWindowsPath` is used for `win32` and `PurePosixPath` elsewhere.
+
+    Args:
+        pattern: A row's pattern starting with an anchor from `ANCHORS`, or an
+            absolute POSIX path.
+        os_name: `darwin`, `linux` or `win32`.
+        env: The environment the anchors read (`APPDATA`, `XDG_CONFIG_HOME`, ...).
+        home: The user's home directory.
+
+    Returns:
+        The path, or None when the anchor or the absolute path does not apply on
+        `os_name` (no `{appdata}` on darwin, no `/etc` on win32).
+
+    Raises:
+        ValueError: For a project pattern, which has no anchor, or an unknown anchor.
+    """
+    head, _, rest = pattern.partition("/")
+    if pattern.startswith("/"):
+        return None if os_name == "win32" else PurePosixPath(pattern)
+    if head not in ANCHORS:
+        raise ValueError(f"{pattern!r} starts with no anchor; project patterns are relative to a root")
+    base = _anchor_base(head, os_name=os_name, env=env, home=home)
+    if base is None:
+        return None
+    return base.joinpath(*rest.split("/")) if rest else base
+
+
+@dataclass(frozen=True)
+class Located:
+    """A file found for a row.
+
+    Attributes:
+        path: The file.
+        surface: The row it was found for.
+        display: The POSIX path below the project root, else the absolute path in POSIX form.
+    """
+
+    path: Path
+    surface: Surface
+    display: str
+
+
+def _has_glob(pattern: str) -> bool:
+    return "*" in pattern
+
+
+def user_files(
+    *,
+    kinds: Iterable[str] = KINDS,
+    scope: str = "user",
+    os_name: str | None = None,
+    env: Mapping[str, str] | None = None,
+    home: Path | None = None,
+) -> list[Located]:
+    """The user or system files of the rows given that exist on this machine.
+
+    Args:
+        kinds: Only rows of these kinds.
+        scope: `user` or `system`.
+        os_name: The OS whose rows apply; this one by default. Rows are looked
+            for on this machine's file system whatever it names.
+        env: The environment the anchors read; `os.environ` by default.
+        home: The home directory; `Path.home()` by default.
+
+    Returns:
+        One `Located` per (file, row), in table order, glob matches sorted.
+    """
+    if scope not in ("user", "system"):
+        raise ValueError(f"scope must be 'user' or 'system', not {scope!r}")
+    os_name = current_os() if os_name is None else os_name
+    env = os.environ if env is None else env
+    home = Path.home() if home is None else home
+    out: list[Located] = []
+    for surface in rows(scope=scope, kinds=kinds, os_name=os_name):
+        expanded = expand(surface.pattern, os_name=os_name, env=env, home=home)
+        if expanded is None:
+            continue
+        target = Path(str(expanded))
+        if not _has_glob(surface.pattern):
+            found = [target] if target.is_file() else []
+        else:
+            parts = target.parts
+            first = next(i for i, part in enumerate(parts) if "*" in part)
+            found = sorted(p for p in Path(*parts[:first]).glob("/".join(parts[first:])) if p.is_file())
+        out.extend(Located(p, surface, p.as_posix()) for p in found)
+    return out
+
+
+def project_files(
+    root: Path,
+    *,
+    kinds: Iterable[str] = KINDS,
+    dialects: Iterable[str] | None = None,
+    readers: str | None = None,
+) -> list[Located]:
+    """The files below `root` that a project row of the kinds given names.
+
+    One `os.walk` of the tree, pruned as the scanners prune theirs
+    (`_helpers.kept_dirs`), whatever the number of rows: a walk per row cost seconds
+    on a large tree. A row whose pattern names a directory (`rules-dir`) finds
+    nothing here. No scanner reads through this yet; `engine.run_scan` does not
+    share one walk between scanners until the first one does.
+
+    Args:
+        root: The project root.
+        kinds: Only rows of these kinds.
+        dialects: Only rows of these dialects.
+        readers: Only rows this scanner module reads.
+
+    Returns:
+        One `Located` per (file, row), sorted by display path, then table order.
+    """
+    from agent_audit_kit.scanners._helpers import kept_dirs
+
+    wanted_dialects = frozenset(dialects) if dialects is not None else None
+    exact: dict[str, list[Surface]] = {}
+    by_name: dict[str, list[tuple[Surface, re.Pattern[str]]]] = {}
+    globbed: list[tuple[Surface, str, re.Pattern[str]]] = []
+    for surface in rows(scope="project", kinds=kinds, readers=readers):
+        if surface.dialect == "rules-dir" or (wanted_dialects is not None and surface.dialect not in wanted_dialects):
+            continue
+        last = surface.pattern.rsplit("/", 1)[-1]
+        if not _has_glob(surface.pattern):
+            exact.setdefault(surface.pattern, []).append(surface)
+        elif "*" not in last:
+            # Any depth or a fixed directory, then a fixed name: looked up by the name.
+            by_name.setdefault(last, []).append((surface, _rooted(surface.pattern)))
+        else:
+            prefix = surface.pattern.split("*", 1)[0]
+            globbed.append((surface, prefix, _rooted(surface.pattern)))
+    order = {surface: i for i, surface in enumerate(rows(scope="project"))}
+    found: list[tuple[str, int, Located]] = []
+    root_str = os.fspath(root)
+    for dirpath, dirnames, filenames in os.walk(root_str):
+        dirnames[:] = kept_dirs(dirpath, dirnames, root)
+        rel_dir = os.path.relpath(dirpath, root_str)
+        rel_dir = "" if rel_dir == os.curdir else rel_dir.replace(os.sep, "/") + "/"
+        for name in filenames:
+            rel = rel_dir + name
+            matched: list[Surface] = list(exact.get(rel, ()))
+            matched.extend(s for s, regex in by_name.get(name, ()) if regex.fullmatch(rel))
+            matched.extend(s for s, prefix, regex in globbed if rel.startswith(prefix) and regex.fullmatch(rel))
+            if not matched:
+                continue
+            path = Path(dirpath) / name
+            if not path.is_file():
+                continue
+            found.extend((rel, order[s], Located(path, s, rel)) for s in matched)
+    found.sort(key=lambda item: (item[0], item[1]))
+    return [located for _, _, located in found]

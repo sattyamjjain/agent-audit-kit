@@ -4,7 +4,8 @@
 # suffix-and-name regex rather than a list of agent paths because scanners also read
 # generic names (README.md, openapi.json, values.yaml, METADATA).
 # tests/test_precommit_hook_selection.py fails when a scanner reports a finding on a
-# file this regex does not select. Neither hook sets `types`: pre-commit requires a
+# file this regex does not select, or when a project file `agent_audit_kit/surfaces.py`
+# says a scanner reads is not selected. Neither hook sets `types`: pre-commit requires a
 # file to carry every tag listed there, and no file is both json and yaml.
 #
 # Both hooks print console output (pre-commit shows it only when the hook fails),
@@ -22,6 +23,7 @@
       |(.*/)?(Dockerfile|Containerfile)([.-][^/]*)?
       |(.*/)?\.env(\.[^/]*)?
       |(.*/)?\.(cursorrules|windsurfrules|roorules|clinerules|nvmrc|python-version|tool-versions|npmrc|pypirc)
+      |(.*/)?\.(roo|kiro)/rules
       |(.*/)?(METADATA|RECORD|Gemfile|Pipfile|sshd_config|CODEOWNERS)
     )$
 # For MCP server authors, whose source files carry the taint and sink rules: runs

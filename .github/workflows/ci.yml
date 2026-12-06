@@ -186,6 +186,11 @@ jobs:
       - name: Trust pages match the network table
         run: make trust-pages-check
 
+      # docs/coverage/clients.md is the per-client surface table written out; a row
+      # added to agent_audit_kit/surfaces.py without regenerating it shows here.
+      - name: Client surface page matches the table
+        run: make surfaces-check
+
       # The marker test can only see numbers that already carry a marker, so an
       # unmarked second copy is invisible to it. That is not theoretical: four
       # published sites stated 421/18.3% while results.json said 424/18.4% and

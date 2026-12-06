@@ -200,6 +200,38 @@ def test_the_default_hook_selects_every_non_source_file_a_scanner_reports_on(rep
     )
 
 
+#: Rows whose pattern names files a reader reads only with a given suffix.
+_HOOK_EXAMPLES = {".claude/hooks/**/*": ".claude/hooks/guard.sh"}
+
+
+def _surface_path(pattern: str) -> str:
+    """A path a project row names: `**/` one directory down, `*` as `probe`."""
+    return _HOOK_EXAMPLES.get(pattern) or pattern.replace("**/", "a/").replace("*", "probe")
+
+
+def _unselected_surfaces(files: re.Pattern[str]) -> list[str]:
+    return sorted({
+        path
+        for surface in surfaces.rows(scope="project")
+        if surface.readers and surface.dialect != "rules-dir"
+        for path in [_surface_path(surface.pattern)]
+        if not files.search(path) and not _is_source(path)
+    })
+
+
+def test_files_regex_matches_every_project_surface() -> None:
+    """Every project file the surface table says a scanner reads, outside source
+    code, is one the default hook runs on: a row added with a reader fails here
+    until the regex selects its files."""
+    assert _unselected_surfaces(re.compile(_raw_hooks()[DEFAULT_ID]["files"])) == []
+
+
+def test_a_regex_without_the_rule_file_names_fails_the_surface_guard() -> None:
+    """Guard the guard: Roo Code's and Kiro's `rules` files have no suffix."""
+    narrower = _raw_hooks()[DEFAULT_ID]["files"].replace(r"|(.*/)?\.(roo|kiro)/rules", "")
+    assert _unselected_surfaces(re.compile(narrower)) == [".kiro/rules", ".roo/rules"]
+
+
 def test_a_regex_as_narrow_as_the_old_one_fails_the_corpus_guard(reported_files: set[str]) -> None:
     """Guard the guard: the corpus reaches past the six names the old hook knew."""
     old = re.compile(OLD_HOOK["files"])

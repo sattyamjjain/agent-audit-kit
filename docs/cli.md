@@ -363,6 +363,8 @@ Discover AI agent configurations.
 |---|---|---|---|
 | `--verbose`, `-v` | flag | off |  |
 | `--format` | `console`, `json` | `console` | Output format. JSON emits a stable schema for programmatic use. |
+| `--list-surfaces` | flag | off | Print the per-client surface table instead: every file each agent client loads, in a project, the user's home or machine-wide, which scanners read it, and why the rest are not read yet. Reads no file; PATH is not used. |
+| `--all-os` | flag | off | With --list-surfaces, list the rows of macOS, Linux and Windows, not only this OS's. |
 
 ### `aak export-rules`
 

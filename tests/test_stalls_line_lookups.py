@@ -86,7 +86,7 @@ from agent_audit_kit.scanners import (
     trust_boundary,
     pq_kex,
 )
-from agent_audit_kit import pq_probe
+from agent_audit_kit import pq_probe, surfaces
 from agent_audit_kit.output import cbom
 from agent_audit_kit.scanners import _crypto_inventory
 
@@ -1436,6 +1436,12 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "suppression-long-line": (_suppress_lines, lambda k: {"a.yml": "x: 1  " + "# aak-ignore: AAK-MCP-009," * k + "\n"}, 3_000, False),
     "suppression-comment-block": (_suppress_lines, lambda k: {"a.yml": "# aak-ignore: AAK-MCP-018 r\n" * k + "x: 1\n"}, 3_000, False),
     "baseline-many-entries": (_suppress_lines, _baseline_entries, 500, False),
+    # The surface table's project walk (`surfaces.project_files`), before any scanner read
+    # through it: one walk whatever the row count, a name lookup per file, and the few
+    # rows with a wildcard name tried only below their fixed prefix.
+    "surface-index-wide": (lambda root: surfaces.project_files(root), lambda k: {f"d/f{i}.txt": "x" for i in range(k)}, 500, False),
+    "surface-index-deep": (lambda root: surfaces.project_files(root), lambda k: {"d/" * k + "x.txt": "x"}, 20, False),
+    "surface-index-matching": (lambda root: surfaces.project_files(root), lambda k: {f"s{i}/SKILL.md": "x" for i in range(k)}, 300, False),
 }
 
 

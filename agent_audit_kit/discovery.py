@@ -1,14 +1,15 @@
 from __future__ import annotations
 
 import json
+import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import yaml
 
+from agent_audit_kit import surfaces
 from agent_audit_kit.scanners._helpers import (
     CONFIG_MAX_BYTES,
-    ZCODE_WORKSPACE_CONFIG_NAMES,
     goose_server_maps,
     is_goose_config,
     is_zcode_workspace_config,
@@ -42,104 +43,40 @@ class DiscoveredAgent:
 
 
 #: Each platform's files in a project, where the client that loads them keeps
-#: them. A path counts as scanned only when a reader reads it
+#: them: the project rows of `surfaces.CLIENTS` with `discover=True`, in table
+#: order. A path counts as scanned only when a reader reads it
 #: (`tests/test_discovery_reader_parity.py`); a real client file that no reader
 #: covers yet is also in `NOT_YET_SCANNED`, so `aak discover` can say so.
-AGENT_CONFIGS: dict[str, list[str]] = {
-    "Claude Code": [
-        ".mcp.json",
-        ".claude/settings.json",
-        ".claude/settings.local.json",
-        ".claude/CLAUDE.md",
-    ],
-    # Claude Desktop reads its servers from this file in the user's app-data
-    # directory (modelcontextprotocol.io, "Connect to local MCP servers"); a
-    # project that commits a copy hands those servers to whoever installs it.
-    "Claude Desktop": ["claude_desktop_config.json"],
-    "Cursor": [".cursor/mcp.json", ".cursorrules"],
-    "VS Code Copilot": [
-        ".vscode/mcp.json",
-        ".github/copilot-instructions.md",
-        ".vscode/tasks.json",
-        ".vscode/launch.json",
-    ],
-    "Windsurf": [".windsurf/mcp.json", ".windsurfrules"],
-    "Amazon Q": [".amazonq/mcp.json"],
-    # The project settings file, whose `mcpServers` Gemini CLI loads beside the
-    # user's (google-gemini/gemini-cli, docs/tools/mcp-server.md).
-    "Gemini CLI": [".gemini/settings.json"],
-    # Goose keeps its servers as `extensions` in a YAML config under the user's
-    # config directory (block/goose, documentation/docs/guides/config-files.md),
-    # read at a project root that holds that tree, as a dotfiles repository does.
-    # No Goose document names the two `.goose/` paths; they stay listed, as not
-    # scanned, until the config-dialect readers decide what to read there.
-    "Goose": [".config/goose/config.yaml", ".goose/config.yaml", ".goose/config.json"],
-    "Continue": [".continue/config.json"],
-    # Roo Code: project servers in `.roo/mcp.json` (docs.roocode.com,
-    # features/mcp/using-mcp-in-roo), rules in the `.roo/rules/` directory or,
-    # without one, the `.roorules` file (docs.roocode.com,
-    # features/custom-instructions).
-    "Roo Code": [".roo/mcp.json", ".roo/rules", ".roorules"],
-    # Kiro: workspace servers in `.kiro/settings/mcp.json` (kiro.dev/docs/mcp/
-    # configuration, "Workspace Level"), steering files in `.kiro/steering/`
-    # (kiro.dev/docs/steering). `.kiro/mcp.json` and `.kiro/rules`, listed here
-    # before, are in neither document.
-    "Kiro": [".kiro/settings/mcp.json", ".kiro/steering"],
-    "ZCode": list(ZCODE_WORKSPACE_CONFIG_NAMES),
-}
+AGENT_CONFIGS: dict[str, list[str]] = surfaces.discover_agent_configs()
 
-#: Client files `aak discover` reports as found but not scanned, each with what
-#: it is. No reader covers these yet: the instruction directories wait for the
-#: scoped instruction-file readers, whose precision is measured first, and the
-#: Goose paths outside the user config wait for the config-dialect readers. A
-#: path leaves this table when a reader reads it;
+#: Client files `aak discover` reports as found but not scanned, each with why no
+#: reader covers it yet: the rows `discover` lists that no scanner reads. A path
+#: leaves this table when its row names a reader;
 #: `tests/test_discovery_reader_parity.py` fails on a path that is in both.
-NOT_YET_SCANNED: dict[str, str] = {
-    ".goose/config.yaml": "a Goose config outside the user config directory",
-    ".goose/config.json": "a Goose config outside the user config directory",
-    ".roo/rules": "a directory of Roo Code rule files",
-    ".roorules": "Roo Code's single rules file",
-    ".kiro/steering": "a directory of Kiro steering files",
-}
+NOT_YET_SCANNED: dict[str, str] = surfaces.discover_not_yet_scanned()
 
-#: Paths in `NOT_YET_SCANNED` that agent_config reads when they are a file
-#: (its `_AGENT_CONFIG_FILES`). Roo Code's `.roo/rules` is a directory, which
-#: nothing walks yet; a file of that name, which no Roo document describes, is read.
-_SCANNED_WHEN_A_FILE = frozenset({".roo/rules"})
+#: Paths in `NOT_YET_SCANNED` that another row reads in another shape. Roo Code's
+#: `.roo/rules` is a directory, which nothing walks yet; a file of that name, which
+#: no Roo document describes, is read by agent_config.
+_SCANNED_WHEN_A_FILE = frozenset(
+    path for path in NOT_YET_SCANNED if path in surfaces.patterns(scope="project", readers="agent_config")
+)
 
 #: The Goose configs the MCP readers parse, as YAML, at the project root
 #: (`mcp_config` and `transport_security`, through `client_server_maps`).
-GOOSE_YAML_CONFIGS: tuple[str, ...] = (".config/goose/config.yaml",)
-
-# AGENT_CONFIGS entries that hold a server map without being named `mcp.json`:
-# Continue's `.continue/config.json`, Gemini CLI's `.gemini/settings.json` and
-# Claude Desktop's `claude_desktop_config.json`. Goose's `.goose/config.json` is
-# not one: Goose keeps its servers as `extensions` in YAML (`GOOSE_YAML_CONFIGS`).
-_SERVER_MAP_CONFIGS_NOT_NAMED_MCP = frozenset({
-    ".continue/config.json",
-    ".gemini/settings.json",
-    "claude_desktop_config.json",
-})
+GOOSE_YAML_CONFIGS: tuple[str, ...] = surfaces.goose_yaml_configs()
 
 #: The project-relative paths of the files that hold an MCP server map
-#: (`mcpServers`, or VS Code's `servers`), in AGENT_CONFIGS order, then the root
-#: `mcp.json`. Every scanner that reads "the MCP configs" at the project root
-#: reads this tuple, so a server is judged the same wherever it is declared and a
-#: new client location is added here once.
+#: (`mcpServers`, or VS Code's `servers`): the rows with `root_server_map=True`, in
+#: table order, ending with the root `mcp.json`. Every scanner that reads "the MCP
+#: configs" at the project root reads this tuple, so a server is judged the same
+#: wherever it is declared and a new client location is added once, as a row.
 #:
 #: `.claude/mcp.json` is deliberately absent: Claude Code's MCP documentation
 #: names `.mcp.json` at the project root as the project-scoped config, and no
 #: client loads `.claude/mcp.json`. The scanners that glob `*mcp*.json` still
 #: read it, as they read any such file below the root.
-MCP_SERVER_CONFIGS: tuple[str, ...] = tuple(dict.fromkeys(
-    [
-        path
-        for paths in AGENT_CONFIGS.values()
-        for path in paths
-        if path.endswith("mcp.json") or path in _SERVER_MAP_CONFIGS_NOT_NAMED_MCP
-    ]
-    + ["mcp.json"]
-))
+MCP_SERVER_CONFIGS: tuple[str, ...] = surfaces.mcp_server_configs()
 
 _MCP_SERVER_CONFIG_SET = frozenset(MCP_SERVER_CONFIGS)
 _MCP_SERVER_CONFIG_NAMES = frozenset(path.rsplit("/", 1)[-1] for path in MCP_SERVER_CONFIGS)
@@ -171,17 +108,12 @@ def is_mcp_server_config(path: Path, project_root: Path) -> bool:
     return rel.as_posix() in _MCP_SERVER_CONFIG_SET
 
 
-USER_AGENT_CONFIGS: dict[str, list[str]] = {
-    "Claude Code (user)": ["~/.claude.json", "~/.claude/settings.json"],
-    "Gemini CLI (user)": ["~/.gemini/settings.json"],
-    "Goose (user)": ["~/.config/goose/config.yaml"],
-    "Continue (user)": ["~/.continue/config.json"],
-}
+#: The home-directory files `aak discover` lists without PATH: the user rows of
+#: `surfaces.CLIENTS` with `discover=True`, keyed `"<client> (user)"`.
+USER_AGENT_CONFIGS: dict[str, list[str]] = surfaces.discover_user_agent_configs()
 
-# Config files known to contain hooks (keyed by agent name).
-_HOOK_CONFIGS: dict[str, set[str]] = {
-    "Claude Code": {".claude/settings.json", ".claude/settings.local.json"},
-}
+# The listed project files whose hooks a reader reads, keyed by agent name.
+_HOOK_CONFIGS: dict[str, set[str]] = surfaces.discover_hook_configs()
 
 
 def _count_hooks(data: dict) -> int:
@@ -303,11 +235,18 @@ def discover_agents(
             if agent is not None:
                 agents.append(agent)
 
-    # User-level discovery
+    # User-level discovery. A pattern's anchor resolves for this OS, `~` to the
+    # same directory `Path.expanduser` gives; one that means nothing here (an
+    # `{appdata}` path on macOS) is skipped.
+    os_name = surfaces.current_os()
+    home = Path.home()
     for name, paths in USER_AGENT_CONFIGS.items():
         found = []
         for p in paths:
-            full = Path(p).expanduser()
+            expanded = surfaces.expand(p, os_name=os_name, env=os.environ, home=home)
+            if expanded is None:
+                continue
+            full = Path(str(expanded))
             if full.exists():
                 found.append(str(full))
         if found:
