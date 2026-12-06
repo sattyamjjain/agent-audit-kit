@@ -1,28 +1,26 @@
 """`aak watch-cve` CVE-feed poller.
 
-Polls disclosed-CVE feeds (OX timeline, CERT/CC, ThaiCERT advisories,
-IronPlate weekly intel) and surfaces entries that AAK does not yet cover. The
-daemon is intentionally minimal — fetch, dedupe, dispatch — so a downstream
-operator can wire it into Slack / a webhook / a GitHub-issue creator without
-taking on a heavyweight runtime.
+Polls the NVD 2.0 API for CVEs matching a keyword (`AAK_NVD_KEYWORD`, default
+`mcp`) and writes each one it has not seen before to stdout, one JSON object per
+line, for an operator to pipe into whatever notifier they run.
 
-**Status: [experimental] — exactly one live feed (`nvd`); the rest stubbed.** The
-`nvd` feed polls the NVD 2.0 API. Its network call is opt-in behind `--online`, so
-a default run (and CI) reads its on-disk cache and never touches the network. The
-other feeds (`ox`, `cert-cc`, `thaicert`, `ironplate`) are `_stub_fetcher`, which
-raises `NotImplementedError`. `run_watch` classifies feeds up front, prints
-`feed <id>: not implemented` for each stub, exits non-zero only when *every*
-requested feed is a stub, and exits 0 when at least one live feed polled cleanly.
-A real fetcher is registered by overriding `FEED_REGISTRY[<id>]`; tests inject one
-that way.
+**Status: [experimental], one feed: `nvd`.** Its network call is opt-in behind
+`--online`, so a default run (and CI) reads its on-disk cache and never touches
+the network. Earlier releases also listed `ox`, `cert-cc`, `thaicert` and
+`ironplate`, which had no fetcher and only reported that, and an `--emit` option
+naming Slack, webhook and GitHub sinks that printed the payload to stderr
+instead of sending it. Both are gone: an unknown feed id, those four included,
+and any `emit` value make `run_watch` return 2 with a message that says what to
+use instead, before anything is fetched. A fetcher is registered by setting
+`FEED_REGISTRY[<id>]`; tests inject one that way.
 
-`run_watch(feed_ids, emit, interval_seconds, max_iterations, dry_run)` is the
-entry point. Each iteration over the *live* feeds:
+`run_watch(feed_ids, interval_seconds, max_iterations, dry_run)` is the entry
+point. Each iteration over the requested feeds:
 
     1. Fetch the feed.
     2. Diff against the local "seen" set in `~/.agent-audit-kit/watch-state.json`.
-    3. For every new entry without an AAK rule mapping, emit a notification
-       (or, in dry-run, print the body to stdout).
+    3. Print every new entry as one line of JSON, and record it as seen unless
+       this is a dry run.
 """
 from __future__ import annotations
 
@@ -52,23 +50,7 @@ def _save_state(state: dict[str, Any]) -> None:
     _STATE_FILE.write_text(json.dumps(state, indent=2, sort_keys=True), encoding="utf-8")
 
 
-def _stub_fetcher(feed_id: str) -> list[dict[str, Any]]:
-    """Explicitly-unimplemented feed fetcher. Raises so `aak watch-cve` fails
-    loud instead of silently reporting an empty feed.
-
-    `run_watch` never calls this directly — it detects stub feeds by identity
-    and reports them as NOT IMPLEMENTED — but raising keeps the contract honest
-    for any caller that invokes a stub fetcher through `FEED_REGISTRY`. Tests
-    inject a real fetcher by overriding `FEED_REGISTRY[<id>]`.
-    """
-    raise NotImplementedError(
-        f"feed {feed_id!r} has no fetcher. One live feed ships: `nvd` (the NVD 2.0 "
-        "API). The rest are stubs. File an issue at "
-        "https://github.com/sattyamjjain/agent-audit-kit/issues if you need one."
-    )
-
-
-# --- NVD 2.0 feed — the one live fetcher -----------------------------------
+# --- NVD 2.0 feed ------------------------------------------------------------
 #
 # NVD 2.0 (https://services.nvd.nist.gov/rest/json/cves/2.0) has a public rate
 # limit of 5 requests / rolling 30 s (50 with an API key in NVD_API_KEY). A poll
@@ -146,88 +128,79 @@ def _fetch_nvd_online() -> list[dict[str, Any]]:
 
 
 def _nvd_fetcher(feed_id: str) -> list[dict[str, Any]]:
-    """The one live feed: NVD 2.0. Reads the disk cache; only reaches the network
-    when run_watch was called with online=True (the CLI's `--online` flag)."""
+    """The NVD 2.0 feed. Reads the disk cache; only reaches the network when
+    run_watch was called with online=True (the CLI's `--online` flag)."""
     if _ONLINE:
         try:
             return _fetch_nvd_online()
         except Exception as exc:  # noqa: BLE001 — degrade to cache on any network error
-            sys.stderr.write(f"[aak watch] nvd fetch failed ({exc}); using cache\n")
+            sys.stderr.write(f"[aak watch-cve] nvd fetch failed ({exc}); using cache\n")
     return _read_nvd_cache()
 
 
 FEED_REGISTRY: dict[str, Callable[[str], list[dict[str, Any]]]] = {
-    "nvd": _nvd_fetcher,      # live: NVD 2.0 API (network only with --online)
-    "ox": _stub_fetcher,      # stub — no fetcher yet
-    "cert-cc": _stub_fetcher,
-    "thaicert": _stub_fetcher,
-    "ironplate": _stub_fetcher,
+    "nvd": _nvd_fetcher,      # NVD 2.0 API (network only with --online)
 }
 
+# Feed ids earlier releases listed with no fetcher behind them. Named only so the
+# error for one of them says why it went, rather than reading like a typo.
+_REMOVED_FEEDS = ("ox", "cert-cc", "thaicert", "ironplate")
 
-def _live_feed_names() -> list[str]:
-    return sorted(fid for fid, fn in FEED_REGISTRY.items() if fn is not _stub_fetcher)
+EMIT_REMOVED = (
+    "--emit was never implemented and is removed; watch-cve writes one JSON object "
+    "per new CVE to stdout, so pipe it to your notifier."
+)
 
 
-def _emit(target: str | None, payload: dict[str, Any], *, dry_run: bool) -> None:
-    if dry_run or target is None:
-        sys.stdout.write(json.dumps(payload, indent=2) + "\n")
-        sys.stdout.flush()
-        return
-    # Notification sinks are not implemented. Log to stderr so consumers know
-    # the daemon isn't silently dropping events.
-    sys.stderr.write(
-        f"[aak watch] sink {target!r} not implemented; payload follows:\n"
+def _unknown_feed_message(feed_id: str) -> str:
+    available = ", ".join(sorted(FEED_REGISTRY))
+    why = (
+        f" ({feed_id} was listed by earlier releases but never had a fetcher)"
+        if feed_id in _REMOVED_FEEDS else ""
     )
-    sys.stderr.write(json.dumps(payload, indent=2) + "\n")
-    sys.stderr.flush()
+    return f"unknown feed {feed_id!r}{why}; available: {available}"
+
+
+def _print_entry(payload: dict[str, Any]) -> None:
+    """One JSON object per line, so a notifier can read stdout line by line."""
+    sys.stdout.write(json.dumps(payload, sort_keys=True) + "\n")
+    sys.stdout.flush()
 
 
 def run_watch(
     *,
     feed_ids: list[str],
-    emit: str | None,
     interval_seconds: int,
     max_iterations: int,
     dry_run: bool,
     online: bool = False,
+    emit: str | None = None,
 ) -> int:
-    """Run the watch loop over the *live* feeds.
+    """Run the watch loop over the requested feeds.
 
-    Returns 0 when at least one requested feed is live and polled cleanly (even if
-    it found nothing new), and non-zero (2) when every requested feed is an
-    unimplemented stub — so a run that could only ever find nothing fails loud
-    instead of masquerading as success.
+    Returns 2, having fetched nothing, when ``emit`` is set, when no feed is named,
+    or when any feed id is not in `FEED_REGISTRY`: a run asked for something that
+    does not exist would otherwise look like a clean poll that found nothing.
+    Returns 0 once polling ends (after ``max_iterations``, or on Ctrl-C), even when
+    a fetch failed: that failure is printed and the loop keeps going.
 
-    `online` gates the one network call (the NVD feed): False by default, so a run
-    without the CLI's `--online` flag never touches the network (the NVD feed reads
-    its on-disk cache instead).
+    ``online`` gates the one network call (the NVD feed): False by default, so a
+    run without the CLI's `--online` flag never touches the network (the NVD feed
+    reads its on-disk cache instead). ``dry_run`` prints new entries without
+    recording them as seen, so the next run prints them again.
     """
     global _ONLINE
     _ONLINE = online
 
-    implemented = _live_feed_names()
-    unknown = [f for f in feed_ids if f not in FEED_REGISTRY]
-    stub = [f for f in feed_ids if FEED_REGISTRY.get(f) is _stub_fetcher]
-    live = [
-        f for f in feed_ids
-        if f in FEED_REGISTRY and FEED_REGISTRY.get(f) is not _stub_fetcher
-    ]
-
-    for feed_id in unknown:
-        sys.stderr.write(f"[aak watch] unknown feed: {feed_id}\n")
-    for feed_id in stub:
-        sys.stderr.write(
-            f"[aak watch] feed {feed_id}: not implemented "
-            f"(live feed(s): {', '.join(implemented) or 'none'})\n"
-        )
-
-    if not live:
-        sys.stderr.write(
-            "[aak watch] none of the requested feeds is live. Implemented: "
-            f"{', '.join(implemented) or 'none'}. Exiting non-zero so this does not "
-            "look like a clean run that found nothing.\n"
-        )
+    if emit is not None:
+        sys.stderr.write(f"[aak watch-cve] {EMIT_REMOVED}\n")
+        return 2
+    problems = [_unknown_feed_message(f) for f in feed_ids if f not in FEED_REGISTRY]
+    if not feed_ids:
+        problems.append(f"no feed requested; available: {', '.join(sorted(FEED_REGISTRY))}")
+    if problems:
+        for problem in problems:
+            sys.stderr.write(f"[aak watch-cve] {problem}\n")
         sys.stderr.flush()
         return 2
 
@@ -237,31 +210,28 @@ def run_watch(
     try:
         while True:
             iteration += 1
-            for feed_id in live:
+            for feed_id in feed_ids:
                 fetcher = FEED_REGISTRY[feed_id]
                 try:
                     entries = fetcher(feed_id)
                 except Exception as exc:  # noqa: BLE001 — keep daemon alive
-                    sys.stderr.write(f"[aak watch] {feed_id} fetch failed: {exc}\n")
+                    sys.stderr.write(f"[aak watch-cve] {feed_id} fetch failed: {exc}\n")
                     continue
                 for entry in entries:
                     cve = entry.get("cve_id") or entry.get("id")
                     if not cve or cve in seen:
                         continue
                     seen.add(cve)
-                    _emit(
-                        emit,
-                        {
-                            "feed": feed_id,
-                            "cve": cve,
-                            "title": entry.get("title", ""),
-                            "url": entry.get("url", ""),
-                            "covered": False,
-                        },
-                        dry_run=dry_run,
-                    )
-            state["seen"] = sorted(seen)
-            _save_state(state)
+                    _print_entry({
+                        "feed": feed_id,
+                        "cve": cve,
+                        "title": entry.get("title", ""),
+                        "url": entry.get("url", ""),
+                        "covered": False,
+                    })
+            if not dry_run:
+                state["seen"] = sorted(seen)
+                _save_state(state)
             if max_iterations and iteration >= max_iterations:
                 return 0
             time.sleep(max(1, interval_seconds))
@@ -269,4 +239,4 @@ def run_watch(
         return 0
 
 
-__all__ = ["FEED_REGISTRY", "run_watch"]
+__all__ = ["EMIT_REMOVED", "FEED_REGISTRY", "run_watch"]

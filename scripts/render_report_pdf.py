@@ -124,7 +124,7 @@ def main(argv: list[str] | None = None) -> int:
             "render_report_pdf: reportlab is not installed, so a text fallback "
             "was written instead of the PDF the site links to. The stamp was "
             "left untouched, so `--check` still describes the PDF on disk. "
-            "`pip install reportlab`, then `make report-pdf`.",
+            "`pip install -e '.[pdf]'`, then `make report-pdf`.",
             file=sys.stderr,
         )
         return 1

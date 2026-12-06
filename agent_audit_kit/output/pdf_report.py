@@ -12,6 +12,7 @@ framework mappings cover: eu-ai-act, soc2, iso27001, hipaa, nist-ai-rmf.
 
 from __future__ import annotations
 
+import importlib.util
 import io
 from collections import defaultdict
 from datetime import datetime, timezone
@@ -314,11 +315,27 @@ def emit_pdf(result: ScanResult, framework: str, output_path: Path) -> tuple[boo
     return True, f"wrote PDF report to {output_path}"
 
 
+# The install line every message about a missing reportlab gives. The `pdf` extra
+# declares it; before that nothing did, and the hint named the bare package.
+PDF_EXTRA_INSTALL = "pip install 'agent-audit-kit[pdf]'"
+
+
+def reportlab_installed() -> bool:
+    """Whether reportlab can be imported, found without importing it.
+
+    `aak report --format pdf` asks before it scans, so a run that cannot build the
+    PDF it was told to build stops there and writes nothing. A ``None`` entry in
+    ``sys.modules``, which is how the tests hide an installed reportlab, reads as
+    not installed, as it does for an import.
+    """
+    try:
+        return importlib.util.find_spec("reportlab") is not None
+    except (ImportError, ValueError):
+        return False
+
+
 def _fallback_message(text_path: Path) -> str:
-    return (
-        f"reportlab not installed; wrote plain-text fallback to {text_path}. "
-        "Install with `pip install reportlab` to get PDF output."
-    )
+    return f"NOTE: wrote the text report to {text_path}; PDF output needs `{PDF_EXTRA_INSTALL}`."
 
 
 class ReportWriteError(Exception):

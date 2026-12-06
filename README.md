@@ -59,14 +59,15 @@ In CI:
   with:
     severity: medium
     fail-on: high
-- uses: github/codeql-action/upload-sarif@v3
+- uses: github/codeql-action/upload-sarif@v4
   if: always()
   with:
     sarif_file: ${{ steps.scan.outputs.sarif-file }}
 ```
 
 The action writes SARIF and the second step uploads it, which lands findings
-in the GitHub Security tab. Its `update-feeds` input (default `'true'`) runs
+in the GitHub Security tab; the action never uploads by itself, so keep that
+step. Its `update-feeds` input (default `'true'`) runs
 `agent-audit-kit update --nvd-days 0` in the container first, so the scan checks
 releases against the malware and advisories OSV published that day rather than
 the copies bundled with the release; set it to `'false'` for an offline scan. Full
@@ -156,6 +157,7 @@ force that most scanners do not carry: **EU AI Act Article 50** (transparency,
 since 2026-08-02) and **Colorado SB 26-189 ADMT** (effective 2027-01-01).
 
 ```bash
+pip install 'agent-audit-kit[pdf]'   # reportlab, for the PDF
 agent-audit-kit report . --framework eu-ai-act --format pdf
 agent-audit-kit sbom . --format cyclonedx -o sbom.cdx.json
 agent-audit-kit vex  . -o vex.openvex.json
