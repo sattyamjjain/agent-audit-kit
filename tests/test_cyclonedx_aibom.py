@@ -1,4 +1,4 @@
-"""CycloneDX 1.5 AI/ML-BOM emitter tests (Task F)."""
+"""CycloneDX AI/ML-BOM emitter tests (Task F); `tests/test_sbom.py` covers each `--spec-version`."""
 
 from __future__ import annotations
 
@@ -13,9 +13,9 @@ from agent_audit_kit.output.sbom import emit_cyclonedx
 
 def _require_shape(doc: dict) -> None:
     assert doc["bomFormat"] == "CycloneDX"
-    assert doc["specVersion"] == "1.5"
+    assert doc["specVersion"] == "1.7"
     assert doc["serialNumber"].startswith("urn:uuid:")
-    assert doc["metadata"]["tools"][0]["name"] == "agent-audit-kit"
+    assert doc["metadata"]["tools"]["components"][0]["name"] == "agent-audit-kit"
 
 
 def test_default_cyclonedx_has_no_ml_components(tmp_path: Path) -> None:

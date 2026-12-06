@@ -50,5 +50,5 @@ without failing. See [Getting started](getting-started.md#cicd-mode) for CI.
 | `agent-audit-kit fix` | Auto-fix issues |
 | `agent-audit-kit score .` | Show security grade |
 | `agent-audit-kit update` | Update vulnerability DB |
-| `agent-audit-kit sbom .` | Emit a CycloneDX 1.5 / SPDX 2.3 SBOM |
+| `agent-audit-kit sbom .` | Emit a CycloneDX 1.7 / SPDX 2.3 SBOM |
 | `agent-audit-kit vex .` | Emit an OpenVEX exploitability document, joined to the SBOM on purl |

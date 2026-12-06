@@ -13,8 +13,12 @@ not apply, as for HMAC.
 
 The document:
 
-* `specVersion` 1.7 with `$schema`; `aak sbom --format cyclonedx` and `aibom`
-  stay CycloneDX 1.5.
+* `specVersion` 1.7 with `$schema`, and only 1.7: the document uses fields
+  1.6 lacks (`relatedCryptographicAssets`, the `cryptography-defs` registry),
+  so `aak sbom --spec-version`, which takes `cyclonedx` and `aibom` back to
+  1.6 or 1.5, refuses any other version for the CBOM. The `$schema` URL and
+  the tool entry come from `output/sbom.py`, so the SBOM and AI-BOM at 1.6
+  and 1.7 name the tool as the CBOM does.
 * One `cryptographic-asset` component per distinct algorithm (assetType,
   name, family, parameter set, curve) and per distinct protocol setting; one
   per certificate however many files hold it, matched on issuer and serial
@@ -82,13 +86,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, NamedTuple, Sequence
 
-from agent_audit_kit import __version__
+from agent_audit_kit.output.sbom import schema_url, tool_component
 from agent_audit_kit.redaction import redact_evidence
 from agent_audit_kit.scanners._crypto_assets import COMBINER, Algorithm, CryptoAsset, tls_group
 from agent_audit_kit.scanners._helpers import collecting_refusals
 
 SPEC_VERSION = "1.7"
-SCHEMA_URL = "http://cyclonedx.org/schema/bom-1.7.schema.json"
+SCHEMA_URL = schema_url(SPEC_VERSION)
 
 #: The modules whose `crypto_assets(project_root)` feed the CBOM. A module that
 #: does not exist, or has no `crypto_assets`, is skipped; one that fails to
@@ -607,7 +611,7 @@ def build_cbom(project_root: Path, collected: Collected, timestamp: str | None =
     if timestamp is not None:
         metadata["timestamp"] = timestamp
     metadata["lifecycles"] = [{"phase": "pre-build"}]
-    metadata["tools"] = {"components": [{"type": "application", "name": "agent-audit-kit", "version": __version__}]}
+    metadata["tools"] = {"components": [tool_component()]}
     metadata["component"] = {"type": "application", "bom-ref": "project", "name": project_name}
     metadata["properties"] = properties
     return {

@@ -22,6 +22,20 @@ jq -r '.components[] | "\(.purl)\t\(.name)"' sbom.cdx.json
 # pkg:npm/mcp-grafana@1.0.0   mcp-grafana
 ```
 
+The SBOM is CycloneDX 1.7 unless you ask for an older version. The components,
+and so the purls VEX joins on, are the same in every version:
+
+| `--format` | Default | `--spec-version` | Notes |
+|---|---|---|---|
+| `cyclonedx` | 1.7 | `1.5`, `1.6`, `1.7` | 1.6 and 1.7 carry `$schema` and list the tool under `metadata.tools.components`. 1.5 is the document AAK wrote before 1.7 became the default (the deprecated `metadata.tools` array, no `$schema`), for an ingester that reads nothing newer. |
+| `aibom` | 1.7 | `1.5`, `1.6`, `1.7` | The same, plus `machine-learning-model` components and a `formulation` block. |
+| `cbom` | 1.7 | `1.7` only | Uses fields 1.6 lacks; another version is a usage error (exit 2). |
+| `spdx` | SPDX 2.3 | none | Naming a `--spec-version` is a usage error. |
+
+```bash
+agent-audit-kit sbom . --format cyclonedx --spec-version 1.5 -o sbom.cdx.json
+```
+
 The output is [OpenVEX v0.2.0](https://github.com/openvex/spec/blob/main/OPENVEX-SPEC.md)
 (`"@context": "https://openvex.dev/ns/v0.2.0"`). It is generated offline, from
 the same scan the rest of the tool runs. No account, no network call, no

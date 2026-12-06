@@ -18,6 +18,8 @@ from pathlib import Path
 import pytest
 import yaml
 
+import _cyclonedx
+
 REPO = Path(__file__).resolve().parent.parent
 SCRIPT = REPO / "scripts" / "release_sbom.py"
 # The interpreter's own answer, not `__version__`: a stale egg-info ahead on
@@ -49,13 +51,20 @@ def test_the_closure_is_the_runtime_dependencies() -> None:
 
 def test_the_cyclonedx_document_describes_the_package() -> None:
     doc = _load().cyclonedx(*_load().closure("agent-audit-kit"))
-    assert (doc["bomFormat"], doc["specVersion"]) == ("CycloneDX", "1.5")
+    assert (doc["bomFormat"], doc["specVersion"]) == ("CycloneDX", "1.7")
+    assert doc["$schema"] == "http://cyclonedx.org/schema/bom-1.7.schema.json"
     assert doc["metadata"]["component"]["purl"] == ROOT_PURL
     assert {"pkg:pypi/click", "pkg:pypi/pyyaml"} <= _purls(doc["components"])
     root_deps = next(d for d in doc["dependencies"] if d["ref"] == ROOT_PURL)["dependsOn"]
     assert {"pkg:pypi/click", "pkg:pypi/pyyaml"} <= {p.split("@")[0] for p in root_deps}
     refs = {c["bom-ref"] for c in doc["components"]} | {ROOT_PURL}
     assert all(d["ref"] in refs and set(d["dependsOn"]) <= refs for d in doc["dependencies"])
+
+
+def test_the_cyclonedx_document_is_valid_cyclonedx_1_7() -> None:
+    """The version `aak sbom` writes by default, checked against the vendored schema."""
+    doc = _load().cyclonedx(*_load().closure("agent-audit-kit"))
+    assert not _cyclonedx.errors(doc, "1.7")
 
 
 def test_the_spdx_document_relates_every_package() -> None:

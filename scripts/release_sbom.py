@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Emit the SBOMs a release attaches: CycloneDX 1.5 and SPDX 2.3.
+"""Emit the SBOMs a release attaches: CycloneDX 1.7 and SPDX 2.3.
 
 Run it with the interpreter of an environment that holds the package and
 nothing else, as release.yml does::
@@ -23,6 +23,11 @@ the way it did for the install. Markers are not evaluated, so in a shared
 environment a requirement whose marker is false but which is installed for some
 other reason (click's Windows-only `colorama`) is listed too: run it clean.
 Stdlib only: the environment holds nothing else.
+
+CycloneDX 1.7, the version `aak sbom` writes by default, so the SBOM a release
+signs is read by the same ingesters as the ones the tool emits.
+`verify-bundle` checks the file's bytes against its signature and never parses
+it, so the version changes nothing there.
 """
 
 from __future__ import annotations
@@ -110,8 +115,9 @@ def cyclonedx(root: metadata.Distribution, deps: list[metadata.Distribution],
         return c
 
     return {
+        "$schema": "http://cyclonedx.org/schema/bom-1.7.schema.json",
         "bomFormat": "CycloneDX",
-        "specVersion": "1.5",
+        "specVersion": "1.7",
         "serialNumber": f"urn:uuid:{uuid.uuid4()}",
         "version": 1,
         "metadata": {
@@ -170,7 +176,7 @@ def spdx(root: metadata.Distribution, deps: list[metadata.Distribution],
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n", 1)[0])
-    parser.add_argument("--cyclonedx", type=Path, required=True, help="CycloneDX 1.5 JSON output")
+    parser.add_argument("--cyclonedx", type=Path, required=True, help="CycloneDX 1.7 JSON output")
     parser.add_argument("--spdx", type=Path, required=True, help="SPDX 2.3 JSON output")
     parser.add_argument("--root", default=ROOT, help=f"distribution to describe (default: {ROOT})")
     args = parser.parse_args(argv)

@@ -65,8 +65,8 @@ aak sbom . --format cbom -o cbom.cdx.json
 
 The CBOM judges nothing. It lists what the static readers saw, marks completeness `unknown`, and makes no claim of
 conformance to any CBOM profile. It is a starting point for the inventories that OMB M-26-15, the EU's PQC roadmap,
-India's DST roadmap, MAS and PCI DSS 4.0 requirement 12.3.3 ask for. The default `--format cyclonedx` SBOM is
-unchanged and stays CycloneDX 1.5.
+India's DST roadmap, MAS and PCI DSS 4.0 requirement 12.3.3 ask for. The default `--format cyclonedx` SBOM lists no
+cryptographic assets. It is CycloneDX 1.7 too, and `--spec-version 1.6` or `1.5` applies to it, never to the CBOM.
 
 ## What AAK cannot see
 
