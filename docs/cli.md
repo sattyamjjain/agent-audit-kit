@@ -81,6 +81,15 @@ GitHub Action) until their precision is published in
 [`benchmarks/false_positive/RESULTS.md`](https://github.com/sattyamjjain/agent-audit-kit/blob/main/benchmarks/false_positive/RESULTS.md).
 The scan lists them under "Reported, not gating", so a passing build says why.
 
+A scan that read no agent configuration (no MCP client config, hook settings,
+skill, plugin manifest or agent instruction file) and reports nothing prints a
+`NOTICE:` line instead of the "No findings" line: in the console report, and on
+stderr for `--quiet`, `-o`, JSON, SARIF and `--ci` runs. The SARIF run gets a
+`warning` notification with descriptor id `AAK-NOTICE-NO-AGENT-SURFACE`, the PR
+summary says the same, and JSON's `summary.agentSurfaceFiles` (also SARIF's
+`runs[0].properties.agentSurfaceFiles`) counts the agent surfaces the scan read.
+The exit code does not change.
+
 ---
 ## Configuration
 

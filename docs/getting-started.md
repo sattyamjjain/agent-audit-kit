@@ -38,6 +38,16 @@ Compliance check:
 agent-audit-kit scan . --compliance eu-ai-act
 ```
 
+### If the scan says no agent configuration was found
+
+`NOTICE: no agent configuration was found in ...` means the scan read no MCP
+client config, hook settings, skill, plugin manifest or agent instruction file in
+that directory, so its empty report is not an all-clear for your agents. Point
+the scan at the project that holds them, or, when your agents are configured per
+user (`~/.claude.json`, `~/.claude/settings.json`, `~/.codex/config.toml`), run
+`agent-audit-kit discover` to list those files and
+`agent-audit-kit scan . --include-user-config` to scan them too.
+
 ## CI/CD Mode
 
 Exit with code 1 if any finding at or above threshold:
