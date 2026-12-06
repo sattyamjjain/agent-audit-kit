@@ -24,6 +24,7 @@ set -euo pipefail
 #   $17 = sarif-suppressed  (default: "omit")
 #   $18 = badge-json        (default: "")
 #   $19 = feed-bundle       (default: "")
+#   $20 = extra-reports     (default: "")
 #
 # The slots are fixed. A new input takes the next number; a removed one keeps
 # its slot in action.yml's args as '' and is ignored here, so no later input
@@ -49,6 +50,7 @@ INPUT_BASELINE="${16:-}"
 INPUT_SARIF_SUPPRESSED="${17:-omit}"
 INPUT_BADGE_JSON="${18:-}"
 INPUT_FEED_BUNDLE="${19:-}"
+INPUT_EXTRA_REPORTS="${20:-}"
 
 # upload-sarif never uploaded: it only printed the pointer to the upload step.
 # It is now the deprecated name of write-sarif, and a workflow that still sets
@@ -113,6 +115,18 @@ if [ -n "${INPUT_BASELINE}" ]; then
     CMD+=(--baseline "${INPUT_BASELINE}")
 fi
 CMD+=(--sarif-suppressed "${INPUT_SARIF_SUPPRESSED}")
+
+# More reports of the same scan (extra-reports): one FORMAT=PATH per line, each
+# passed as its own --extra-report. Blank lines and surrounding spaces are
+# dropped; the scan checks each value and exits 2 on a bad one.
+if [ -n "${INPUT_EXTRA_REPORTS}" ]; then
+    while IFS= read -r EXTRA_LINE || [ -n "${EXTRA_LINE}" ]; do
+        EXTRA_LINE="$(printf '%s' "${EXTRA_LINE}" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
+        if [ -n "${EXTRA_LINE}" ]; then
+            CMD+=(--extra-report "${EXTRA_LINE}")
+        fi
+    done <<< "${INPUT_EXTRA_REPORTS}"
+fi
 
 # ---------------------------------------------------------------------------
 # Refresh the offline feeds before the scan (update-feeds).

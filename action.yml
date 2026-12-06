@@ -20,7 +20,7 @@ inputs:
     required: false
     default: 'high'
   format:
-    description: 'Output format (console, json, json-v1, sarif)'
+    description: 'Output format (console, json, json-v1, sarif, compact, junit, gitlab-sast, csv, html). The counts and the sarif-file output read the report as SARIF, so keep sarif here and add other formats with extra-reports.'
     required: false
     default: 'sarif'
   upload-sarif:
@@ -85,6 +85,8 @@ inputs:
     default: ''
   feed-bundle:
     description: 'Path in the workspace to a feed bundle: aak-feeds-X.Y.Z.tar.gz from a release, or one `agent-audit-kit update --export` wrote, with its .sha256 file beside it. When set, the Action runs `agent-audit-kit update --import <this path>` before the scan instead of update-feeds, so the scan reads those feeds and nothing is downloaded. The image has no sigstore, so check the signature in an earlier step (`agent-audit-kit verify-bundle BUNDLE --signature BUNDLE.sigstore.json --tag vX.Y.Z` with the verify extra). A refused import is a warning, and the scan runs with the feeds already on hand. Empty leaves it to update-feeds. See https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/how-to/air-gapped-ci.md'
+  extra-reports:
+    description: 'More reports of the same scan, one FORMAT=PATH per line (junit=aak-junit.xml, gitlab-sast=gl-sast-report.json, csv=aak.csv, html=aak.html, or any other format value); each is passed to the scan as --extra-report and holds the same findings as the SARIF. Paths are relative to the workspace. Empty writes none.'
     required: false
     default: ''
 
@@ -126,3 +128,4 @@ runs:
     - ${{ inputs.sarif-suppressed }}
     - ${{ inputs.badge-json }}
     - ${{ inputs.feed-bundle }}
+    - ${{ inputs.extra-reports }}

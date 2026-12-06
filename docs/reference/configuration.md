@@ -33,7 +33,7 @@ The tables on this page are written from `agent_audit_kit/commands/_config_keys.
 <!-- config-keys:begin -->
 | Key | Type | Default | Command line | Since | Meaning |
 |---|---|---|---|---|---|
-| `format` | `console`, `json`, `json-v1`, `sarif` or `compact` | `console` | `--format` | 0.2.0 | The report format |
+| `format` | `console`, `json`, `json-v1`, `sarif`, `compact`, `junit`, `gitlab-sast`, `csv` or `html` | `console` | `--format` | 0.2.0 | The report format |
 | `severity` | `critical`, `high`, `medium`, `low` or `info` | `low` | `--severity` | 0.2.0 | The lowest severity a report lists |
 | `fail-on` | `critical`, `high`, `medium`, `low` or `none` | `critical` | `--fail-on` | 0.2.0 | Exit 1 when an open finding is at or above this severity; `none` never fails. The default was `none` before 0.7.0 |
 | `include-user-config` | boolean | `false` | `--include-user-config` | 0.2.0 | Also read this user's state outside the project (`~/.claude.json`, Codex's config, the launcher caches, editor extensions) |
@@ -102,6 +102,7 @@ names the flag:
 | `--live-out FILE` | It writes a file |
 | `--no-suppressions` | It exists to ignore what the repository's own comments and config accept |
 | `--create-baseline FILE` | It writes a file and changes the exit code; it is an adoption step, not a setting |
+| `--extra-report FORMAT=PATH` | It writes files, and a scanned repository must not choose where `aak scan` writes one |
 | `--show-suppressed` | A console listing for the person running the scan |
 | `--config` | It chooses the file itself |
 | `--ci` | Shorthand for `--format sarif --fail-on high -o agent-audit-results.sarif` |

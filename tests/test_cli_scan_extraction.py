@@ -95,6 +95,8 @@ EXPECTED_PARAMS = {
     "include_advisory",
     # Custom rule files run beside AAK's rules (tests/test_custom_rules_scan.py).
     "custom_rules",
+    # More reports from the same run (tests/test_scan_extra_reports.py).
+    "extra_report",
 }
 
 

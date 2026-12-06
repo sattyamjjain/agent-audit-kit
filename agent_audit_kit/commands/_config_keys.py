@@ -38,6 +38,7 @@ from typing import Any
 
 from agent_audit_kit.envvars import UNRELEASED
 from agent_audit_kit.gate import settings as gate_settings
+from agent_audit_kit.output import FORMATTERS
 from agent_audit_kit.output.frameworks import COMPLIANCE_CHOICES
 
 __all__ = [
@@ -71,7 +72,8 @@ DEFAULT_FAIL_ON = "critical"
 
 SARIF_SUPPRESSED_CHOICES = ("include", "omit")
 SEVERITY_CHOICES: tuple[str, ...] = ("critical", "high", "medium", "low", "info")
-SCAN_FORMATS: tuple[str, ...] = ("console", "json", "json-v1", "sarif", "compact")
+#: `aak scan --format` and the config's `format`: every report `output.FORMATTERS` writes.
+SCAN_FORMATS: tuple[str, ...] = tuple(FORMATTERS)
 
 #: The shipped `malicious_feed.DEFAULT_MAX_FEED_AGE_DAYS`, written out because the
 #: test suite sets that module value to 0; tests/test_config_keys.py holds the two
@@ -233,6 +235,9 @@ CONFIG_KEYS: tuple[ConfigKey, ...] = (
               "It exists to ignore what the repository's own comments and config accept", default=False),
     _cli_only("create-baseline", "create_baseline", "str", UNRELEASED,
               "It writes a file and changes the exit code; it is an adoption step, not a setting"),
+    _cli_only("extra-report", "extra_report", "list", UNRELEASED,
+              "It writes files, and a scanned repository must not choose where `aak scan` writes one",
+              default=()),
     _cli_only("show-suppressed", "show_suppressed", "bool", UNRELEASED,
               "A console listing for the person running the scan", default=False),
     _cli_only("config", "config_path", "str", "0.2.0", "It chooses the file itself"),

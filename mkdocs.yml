@@ -50,6 +50,7 @@ nav:
       - Environment variables: reference/environment.md
       - JSON report: reference/json-report.md
       - SARIF output: reference/sarif.md
+      - Output formats: reference/output-formats.md
       - Supply-chain files: reference/supply-chain-files.md
       - Python API: reference/python-api.md
       - Taint analysis sources: reference/taint.md

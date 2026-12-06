@@ -48,6 +48,7 @@ SLOTS = [
     "sarif-suppressed",       # 17
     "badge-json",             # 18
     "feed-bundle",            # 19
+    "extra-reports",          # 20
 ]
 
 
@@ -348,3 +349,29 @@ def test_a_refused_import_warns_and_scans_with_the_feeds_on_hand(tmp_path: Path)
 def test_without_a_feed_bundle_update_feeds_still_decides(tmp_path: Path) -> None:
     _run(tmp_path, update_feeds="true")
     assert _calls(tmp_path)[0] == "update --nvd-days 0"
+
+
+# ---------------------------------------------------------------------------
+# extra-reports (slot 20): one --extra-report per FORMAT=PATH line.
+# ---------------------------------------------------------------------------
+
+
+def test_extra_reports_defaults_to_empty() -> None:
+    assert _action()["inputs"]["extra-reports"]["default"] == ""
+
+
+@needs_bash
+def test_no_extra_report_is_passed_by_default(tmp_path: Path) -> None:
+    proc, _, _ = _run(tmp_path)
+    assert proc.returncode == 0, proc.stderr
+    assert "--extra-report" not in _scan_args(tmp_path)
+
+
+@needs_bash
+def test_each_extra_reports_line_becomes_one_extra_report(tmp_path: Path) -> None:
+    lines = "junit=aak-junit.xml\n\n  html=reports/aak report.html  \ngitlab-sast=gl-sast-report.json\n"
+    proc, _, _ = _run(tmp_path, extra_reports=lines)
+    assert proc.returncode == 0, proc.stderr
+    args = _scan_args(tmp_path)
+    values = [args[i + 1] for i, arg in enumerate(args) if arg == "--extra-report"]
+    assert values == ["junit=aak-junit.xml", "html=reports/aak report.html", "gitlab-sast=gl-sast-report.json"]

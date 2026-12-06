@@ -37,7 +37,7 @@ What the SARIF carries is in the CLI reference's
 | `path` | `.` | Directory to scan |
 | `severity` | `low` | Minimum severity to report: `critical`, `high`, `medium`, `low`, `info` |
 | `fail-on` | `high` | Fail at this severity or above (`none` = never fail) |
-| `format` | `sarif` | Output format: `sarif`, `json`, `json-v1`, `console` |
+| `format` | `sarif` | Output format: `sarif`, `json`, `json-v1`, `console`, `compact`, `junit`, `gitlab-sast`, `csv`, `html`. The counts and the `sarif-file` output read the report as SARIF, so keep `sarif` and add other formats with `extra-reports` |
 | `upload-sarif` | | Deprecated name of `write-sarif`, removed in 0.9.0. When set, it prints a deprecation warning and its value is used for `write-sarif`. It never uploaded anything |
 | `include-user-config` | `false` | Also read user-level state outside the project: `~/.claude.json`, `~/.claude/settings.json`, the npx and uv launcher caches, and the editor extension folders |
 | `rules` | | Comma-separated rule IDs to run (default: all) |
@@ -53,6 +53,7 @@ What the SARIF carries is in the CLI reference's
 | `sarif-suppressed` | `omit` | Whether the SARIF keeps findings an `aak-ignore` comment, a waiver or the baseline suppressed (`include`, as results carrying `suppressions[]`) or leaves them out (`omit`). GitHub code scanning ignores `suppressions[]` and would open an alert for each included one, so the Action leaves them out unless you ask. The counts never include them |
 | `badge-json` | | A path in the workspace, such as `.aak/badge.json`. After the scan the Action runs `agent-audit-kit score PATH --badge-json -o <this path>`, which writes a shields.io endpoint badge of the project's grade there and `NAME-provenance.json` beside it (release, rule-bundle SHA-256, commit, date, counts). The grade is read with every rule: the `rules`, `exclude-rules`, `preset`, `ignore-paths`, `config` and `baseline` inputs do not change it; only `aak-ignore` comments and the waivers and baseline in the project's own `.agent-audit-kit.yml` do. A file already at the path is removed first, and if the score does not finish the Action warns and leaves no badge. Empty writes none. [Secure your MCP server](guides/secure-your-mcp-server.md#publish-a-badge-others-can-verify) attests and publishes it |
 | `feed-bundle` | | A path in the workspace to a feed bundle, a release's `aak-feeds-X.Y.Z.tar.gz` or one `agent-audit-kit update --export` wrote, with its `.sha256` file beside it. When set, the Action runs `agent-audit-kit update --import <this path>` before the scan instead of `update-feeds`, and downloads nothing. The image has no sigstore, so check the signature in an earlier step. A refused import is a warning, and the scan runs with the feeds already on hand. See [Air-gapped feeds](how-to/air-gapped-ci.md) |
+| `extra-reports` | | More reports of the same scan, one `FORMAT=PATH` per line, such as `junit=aak-junit.xml` or `html=aak.html`; each is passed as `--extra-report` and holds the same findings as the SARIF. Paths are relative to the workspace; upload them with `actions/upload-artifact`. See [Output formats](reference/output-formats.md). Empty writes none |
 
 `fail-on` skips the instruction-file rules `AAK-AGENT-001`, `AAK-AGENT-003` and
 `AAK-AGENT-006` until their precision is published. Their findings still land

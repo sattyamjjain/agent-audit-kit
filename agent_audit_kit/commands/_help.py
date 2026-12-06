@@ -125,6 +125,7 @@ SCAN_OPTION_SECTIONS: dict[str, str] = {
     "output_format": "Output",
     "min_severity": "Output",
     "output_file": "Output",
+    "extra_report": "Output",
     "group_by": "Output",
     "quiet": "Output",
     "show_score": "Output",

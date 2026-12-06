@@ -13,6 +13,7 @@ from __future__ import annotations
 import sys
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -22,7 +23,7 @@ from agent_audit_kit import __version__
 from agent_audit_kit.commands import _suppress
 from agent_audit_kit.commands._help import SectionedCommand
 from agent_audit_kit.commands._live_options import live_options, live_settings
-from agent_audit_kit.commands._config_keys import config_warnings, given_params
+from agent_audit_kit.commands._config_keys import SCAN_FORMATS, config_warnings, given_params
 from agent_audit_kit.commands._common import (
     DEFAULT_FAIL_ON,
     EXIT_ERROR,
@@ -57,6 +58,31 @@ DEFAULT_FAIL_ON_LINE = (
 )
 
 
+def _parse_extra_reports(values: tuple[str, ...]) -> tuple[tuple[str, str], ...]:
+    """`--extra-report FORMAT=PATH` values as (format, path) pairs.
+
+    Raises:
+        click.BadParameter: a value is not FORMAT=PATH with a `--format` value
+            and a path, or two name the same file (exit 2, before the scan).
+    """
+    pairs: list[tuple[str, str]] = []
+    seen: set[str] = set()
+    for value in values:
+        fmt, sep, target = value.partition("=")
+        if not sep or not target.strip():
+            raise click.BadParameter(f"{value!r} is not FORMAT=PATH", param_hint="'--extra-report'")
+        if fmt not in SCAN_FORMATS:
+            raise click.BadParameter(
+                f"{fmt!r} is not a report format; use one of {', '.join(SCAN_FORMATS)}",
+                param_hint="'--extra-report'",
+            )
+        key = str(Path(target).absolute())
+        if key in seen:
+            raise click.BadParameter(f"{target} is named twice", param_hint="'--extra-report'")
+        seen.add(key)
+        pairs.append((fmt, target))
+    return tuple(pairs)
+
 
 @click.command("scan", cls=SectionedCommand)
 @click.version_option(version=__version__)
@@ -64,15 +90,29 @@ DEFAULT_FAIL_ON_LINE = (
 @click.option(
     "--format",
     "output_format",
-    type=click.Choice(["console", "json", "json-v1", "sarif", "compact"]),
+    type=click.Choice(list(SCAN_FORMATS)),
     default="console",
     help=(
         "Output format. json writes the current JSON report version and json-v1 names version 1 (the same "
-        "document today); compact is a short JSON summary for an agent to read (the worst 25 findings, then counts)."
+        "document today); compact is a short JSON summary for an agent to read (the worst 25 findings, then counts); "
+        "junit is JUnit XML for a CI test tab; gitlab-sast is a GitLab SAST report (schema 15.2.4); csv is one row "
+        "per finding; html is one self-contained page that loads nothing and runs no script."
     ),
 )
 @click.option("--severity", "min_severity", type=click.Choice(["critical", "high", "medium", "low", "info"]), default="low", help="Minimum severity to report.")
 @click.option("--output", "-o", "output_file", type=click.Path(), default=None, help="Write report to file.")
+@click.option(
+    "--extra-report",
+    "extra_report",
+    multiple=True,
+    metavar="FORMAT=PATH",
+    callback=lambda _ctx, _param, value: _parse_extra_reports(value),
+    help=(
+        "Also write this run's findings as FORMAT to PATH (repeatable), e.g. --format sarif -o aak.sarif "
+        "--extra-report junit=aak-junit.xml --extra-report html=aak.html; every file holds the same findings. "
+        "Command line only."
+    ),
+)
 @click.option(
     "--include-user-config", is_flag=True, default=False,
     help="Also read this user's agent configs for every client `aak discover --list-surfaces` lists, "
@@ -348,6 +388,7 @@ def scan_cmd(
     output_format: str,
     min_severity: str,
     output_file: str | None,
+    extra_report: tuple[tuple[str, str], ...],
     include_user_config: bool,
     machine: bool,
     ignore_paths: str | None,
@@ -419,7 +460,7 @@ def scan_cmd(
                 "--advisories": bool(advisories_repo), "--ci": ci, "--baseline": bool(baseline),
                 "--include-user-config": include_user_config, "--preset": bool(preset),
                 "--profile": bool(profile), "--score": show_score, "--live": live,
-                "--custom-rules": bool(custom_rules),
+                "--custom-rules": bool(custom_rules), "--extra-report": bool(extra_report),
             },
             output_format=output_format, min_severity=min_severity, output_file=output_file, fail_on=fail_on,
             config_path=config_path, rules=rules, exclude_rules=exclude_rules, ignore_paths=ignore_paths,
@@ -449,6 +490,7 @@ def scan_cmd(
                 output_format=output_format,
                 min_severity=min_severity,
                 output_file=output_file,
+                extra_reports=extra_report,
                 include_user_config=include_user_config,
                 machine=machine,
                 ignore_paths=ignore_paths,
@@ -512,7 +554,7 @@ def _check_stdin(
 ) -> None:
     """`aak scan PATH --stdin --as REL`: `aak check-file` on the content on stdin,
     checked as the file REL below PATH, with PATH as the project root."""
-    from agent_audit_kit.commands.check_file import run_check
+    from agent_audit_kit.commands.check_file import FORMATS, run_check
     from agent_audit_kit.fastpath import CONTENT_MAX_BYTES
 
     if not (from_stdin and as_path):
@@ -520,6 +562,11 @@ def _check_stdin(
     used = [flag for flag, on in rejected.items() if on]
     if used:
         raise click.UsageError(f"{', '.join(used)} cannot be combined with --stdin, which checks one file")
+    if output_format not in FORMATS and output_format != "json-v1":
+        raise click.UsageError(
+            f"--format {output_format} cannot be combined with --stdin, which writes "
+            f"{', '.join(FORMATS)} or json-v1 as aak check-file does"
+        )
     rel = as_path.replace("\\", "/")
     if Path(as_path).is_absolute() or rel.startswith("/") or ".." in rel.split("/") or not rel.strip("/."):
         raise click.UsageError("--as takes a path below the scanned directory, such as .mcp.json")
@@ -610,9 +657,10 @@ def _run_scan(
     live: LiveOptions | None = None,
     include_advisory: bool = False,
     custom_rules: tuple[str, ...] = (),
+    extra_reports: tuple[tuple[str, str], ...] = (),
 ) -> None:
     """Core scan logic, separated for clean exit-code handling."""
-    from agent_audit_kit.output import console, json_report, sarif
+    from agent_audit_kit.output import ReportContext, render
 
     # What `--live` reaches beyond the project is the command line's choice alone:
     # the config's `include-user-config` widens the files read, never the servers started.
@@ -628,6 +676,8 @@ def _run_scan(
         output_format = "sarif"
         fail_on = "high"
         output_file = output_file or "agent-audit-results.sarif"
+    if output_file and any(Path(p).absolute() == Path(output_file).absolute() for _, p in extra_reports):
+        raise click.UsageError(f"--extra-report names {output_file}, which -o (or --ci) already writes")
 
     # --- Config file loading ---
     config = _load_config(config_path, project_root) if config_path or not machine else {}
@@ -706,6 +756,7 @@ def _run_scan(
 
     from agent_audit_kit.pinning import live_pins_compared
 
+    started = datetime.now(timezone.utc)
     with live_pins_compared() if live is not None else _no_context():
         result = run_scan(
             project_root=project_root,
@@ -885,6 +936,16 @@ def _run_scan(
         compute_score(result)
 
     # --- Output ---
+    # Every report of this run, the main one and each --extra-report, is written by
+    # `output.FORMATTERS` from the same result and context, so they hold the same
+    # findings. --owasp-report and --compliance replace the main report only.
+    report_ctx = ReportContext(
+        min_severity=severity, project_root=project_root, line_cache=line_cache, fail_on=fail_on,
+        fail_on_stale_feed=fail_on_stale_feed, started=started, finished=datetime.now(timezone.utc),
+        fingerprint_strategy=fingerprint_strategy, include_suppressed=sarif_suppressed == "include",
+        show_score=show_score, quiet=quiet, show_suppressed=show_suppressed, fingerprints=verbose,
+        group_by=group_by,
+    )
     if owasp_report:
         from agent_audit_kit.output.owasp_report import format_results as fmt_owasp
 
@@ -897,29 +958,8 @@ def _run_scan(
         from agent_audit_kit.output.compliance import format_results as fmt_compliance
 
         output = fmt_compliance(result, compliance)
-    elif output_format in json_report.JSON_FORMATS:
-        output = json_report.format_results(
-            result, severity, project_root=project_root, line_cache=line_cache,
-        )
-    elif output_format == "compact":
-        from agent_audit_kit.output.compact import format_results as fmt_compact
-
-        output = fmt_compact(result, severity)
-    elif output_format == "sarif":
-        output = sarif.format_results(
-            result,
-            severity,
-            project_root=project_root,
-            fingerprint_strategy=fingerprint_strategy,
-            line_cache=line_cache,
-            include_suppressed=sarif_suppressed == "include",
-        )
     else:
-        output = console.format_results(
-            result, severity, show_score=show_score, quiet=quiet, project_root=project_root,
-            show_suppressed=show_suppressed, fingerprints=verbose, line_cache=line_cache,
-            group_by=group_by,
-        )
+        output = render(output_format, result, report_ctx)
 
     if output_file:
         Path(output_file).write_text(output, encoding="utf-8")
@@ -927,6 +967,10 @@ def _run_scan(
             click.echo(f"Report written to {output_file}", err=True)
     else:
         click.echo(output)
+    for extra_format, extra_path in extra_reports:
+        Path(extra_path).write_text(render(extra_format, result, report_ctx), encoding="utf-8")
+        if verbose:
+            click.echo(f"{extra_format} report written to {extra_path}", err=True)
 
     # A stale feed's NOTE or WARNING line is in the console report's footer. Any other
     # report, one written to a file, and --quiet carry none on the terminal (the
@@ -949,9 +993,12 @@ def _run_scan(
         framework_report=bool(owasp_report or compliance), sarif_suppressed=sarif_suppressed,
     ):
         click.echo(line, err=True)
-    # The console footer, JSON's `summary.advisoryHidden`, SARIF's run property and
-    # compact's notes carry the hidden count; a framework report and --quiet do not.
-    if result.advisory_hidden and (owasp_report or compliance or (output_format == "console" and quiet)):
+    # The console footer, JSON's `summary.advisoryHidden`, SARIF's run property,
+    # compact's notes, JUnit's `aak.advisory_hidden` property, GitLab's scan messages
+    # and the HTML summary carry the hidden count; a framework report, --quiet and a
+    # CSV table, which stays rectangular, do not.
+    no_note = owasp_report or compliance or (output_format == "console" and quiet) or output_format == "csv"
+    if result.advisory_hidden and no_note:
         click.echo(advisory_hidden_line(result.advisory_hidden), err=True)
 
     # --- PR-comment markdown: $GITHUB_STEP_SUMMARY + optional explicit path ---

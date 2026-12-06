@@ -19,6 +19,7 @@ from agent_audit_kit.commands._config_keys import (
     DEFAULT_FAIL_ON,
     FAIL_ON_CHOICES,
     SARIF_SUPPRESSED_CHOICES,
+    SCAN_FORMATS,
     cli_set,
 )
 from agent_audit_kit.models import Severity
@@ -145,7 +146,8 @@ def _apply_config_defaults(
 
     Raises:
         ValueError: The config's `max-feed-age` is not a whole number of days,
-            0 or more, its `baseline` is not a path, its `sarif-suppressed`
+            0 or more, its `format` names no report (`SCAN_FORMATS`), its
+            `baseline` is not a path, its `sarif-suppressed`
             is not include or omit, or its `fail-on` is not one of
             `FAIL_ON_CHOICES` (`aak scan` prints it and exits 2).
     """
@@ -203,6 +205,17 @@ def _config_baseline(config: dict[str, Any]) -> str | None:
     if not isinstance(value, str):
         raise ValueError(f"baseline in the config must be a path to a baseline file (got {value!r})")
     return value
+
+
+def _output_format(cli_value: str | None, config: dict[str, Any]) -> str:
+    """`--format`, else the config's `format`, else console. A config value that
+    names no report is refused before the scan, not after it."""
+    if cli_value is not None:
+        return cli_value
+    value = config.get("format", "console")
+    if value not in SCAN_FORMATS:
+        raise ValueError(f"format in the config must be one of {', '.join(SCAN_FORMATS)} (got {value!r})")
+    return str(value)
 
 
 def _sarif_suppressed(cli_value: str | None, config: dict[str, Any]) -> str:
@@ -268,6 +281,7 @@ def _stale_feed_gate(cli_value: bool | None, config: dict[str, Any]) -> bool:
 #: each reader takes the command line's value (None when the file decides) and
 #: the config.
 _CHECKED: dict[str, Callable[[Any, dict[str, Any]], Any]] = {
+    "output_format": _output_format,
     "fail_on": _fail_on,
     "max_feed_age": _max_feed_age,
     "sarif_suppressed": _sarif_suppressed,

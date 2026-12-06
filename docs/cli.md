@@ -124,10 +124,11 @@ and which credential is read.
 
 | Flag | Default | Description |
 |------|---------|-------------|
-| `--format` | `console` | Output: `console`, `json`, `json-v1`, `sarif`, `compact`. `json` and `json-v1` write the same versioned [JSON report](reference/json-report.md) today; `json-v1` keeps writing it when a later version exists. Every SARIF key is listed in [SARIF output](reference/sarif.md). `compact` is a short JSON summary for an agent to read: the worst 25 findings, each with a one-sentence fix and its rule page, then counts (`schema/compact-v1.schema.json`) |
+| `--format` | `console` | Output: `console`, `json`, `json-v1`, `sarif`, `compact`, `junit`, `gitlab-sast`, `csv`, `html`. `json` and `json-v1` write the same versioned [JSON report](reference/json-report.md) today; `json-v1` keeps writing it when a later version exists. Every SARIF key is listed in [SARIF output](reference/sarif.md). `compact` is a short JSON summary for an agent to read: the worst 25 findings, each with a one-sentence fix and its rule page, then counts (`schema/compact-v1.schema.json`). `junit` is JUnit XML for a CI test tab, `gitlab-sast` a GitLab SAST report (schema 15.2.4), `csv` one row per finding and `html` one self-contained page; see [Output formats](reference/output-formats.md) |
 | `--severity` | `low` | Minimum severity to report |
 | `--fail-on` | `critical` | Exit 1 when an open finding is at or above this severity: `critical`, `high`, `medium`, `low`, `none` (never fails). Without the flag, the config's `fail-on` applies, else `critical`; before 0.7.0 the default was `none` |
 | `--output` / `-o` | stdout | Write output to file |
+| `--extra-report FORMAT=PATH` | | Also write the same findings as FORMAT (any `--format` value) to PATH; repeatable, e.g. `--format sarif -o aak.sarif --extra-report junit=aak-junit.xml --extra-report html=aak.html`. Command line only: a config's `extra-report` is ignored with a warning. Not with `--stdin` |
 | `--ci` | | Shorthand: `--format sarif --fail-on high -o agent-audit-results.sarif` |
 | `--config` | | Path to `.agent-audit-kit.yml` |
 | `--rules` | all | Comma-separated rule IDs to include |

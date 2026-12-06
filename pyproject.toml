@@ -128,6 +128,11 @@ dev = [
     # the `referencing` registry that resolves the schemas' relative $refs
     # offline arrived there.
     "jsonschema>=4.18",
+    # tests/test_output_junit.py validates `aak scan --format junit` against the
+    # Jenkins xUnit plugin's JUnit XSD, vendored under tests/fixtures/junit/, and
+    # skips that check without it: the standard library parses XML but cannot
+    # validate it against a schema. Test-only; the writer is stdlib.
+    "lxml>=5.0",
     # tests/test_precommit_hook_selection.py checks which files the published hooks
     # select with pre-commit's own manifest loader and classifier, and skips without
     # it. The published hook selected nothing for many releases while a test of its
