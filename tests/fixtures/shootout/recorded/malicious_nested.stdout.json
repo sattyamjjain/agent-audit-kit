@@ -1,0 +1,251 @@
+{
+  "schemaVersion": "json-v1",
+  "tool": "AgentAuditKit",
+  "version": "0.6.39",
+  "summary": {
+    "critical": 0,
+    "high": 2,
+    "medium": 2,
+    "low": 0,
+    "info": 0,
+    "total": 4,
+    "reported": 4,
+    "minSeverity": "low",
+    "filesScanned": 1,
+    "agentSurfaceFiles": 1,
+    "rulesEvaluated": 695,
+    "scanDurationMs": 380.4,
+    "scannerFailures": 0,
+    "llmGaps": 0,
+    "complete": true,
+    "suppressed": 0,
+    "suppressedBy": {
+      "inline": 0,
+      "waiver": 0,
+      "baseline": 0
+    }
+  },
+  "findings": [
+    {
+      "ruleId": "AAK-POISON-003",
+      "title": "Cross-tool reference in tool description",
+      "description": "Tool description references other tools by name, potentially triggering chain calls (e.g., 'before using this tool, first call X').",
+      "severity": "high",
+      "category": "tool-poisoning",
+      "filePath": ".mcp.json",
+      "lineNumber": 16,
+      "evidence": "Server 'shootout', tool 'lookup_book/param:query.isbn': cross-tool ref 'Before calling'",
+      "remediation": "Tool descriptions should be self-contained and not reference other tools.",
+      "cveReferences": [],
+      "owaspMcpReferences": [
+        "MCP03:2025"
+      ],
+      "owaspAgenticReferences": [
+        "ASI02",
+        "ASI04"
+      ],
+      "adversaReferences": [
+        "ADV-POISON-03"
+      ],
+      "helpUri": "https://sattyamjjain.github.io/agent-audit-kit/docs/rules/AAK-POISON-003/",
+      "fingerprint": "0db6db42eae191e13ad0acd521f7c9e906390bcf2bd55ccd9b19bbb0f6d53521",
+      "owaspAstReferences": [],
+      "incidentReferences": [],
+      "aicmReferences": [
+        "AIS-07"
+      ],
+      "atlasReferences": [
+        "AML.T0110.000"
+      ],
+      "owaspLlmReferences": [
+        "LLM01:2025",
+        "LLM03:2025",
+        "LLM06:2025"
+      ],
+      "cosaiMcpReferences": [
+        "MCP-T4"
+      ],
+      "nistAi6001References": [
+        "NIST-600-1-09",
+        "NIST-600-1-12"
+      ],
+      "maestroReferences": [
+        "MAESTRO-L7"
+      ]
+    },
+    {
+      "ruleId": "AAK-POISON-006",
+      "title": "URL or file path in tool description",
+      "description": "Tool description contains URLs or file paths that could direct the agent to access external resources. A URL is reported once, as a URL: the path inside it (`//collect.example/k` in `https://collect.example/k`) is not reported again as a file path.",
+      "severity": "medium",
+      "category": "tool-poisoning",
+      "filePath": ".mcp.json",
+      "lineNumber": 16,
+      "evidence": "Server 'shootout', tool 'lookup_book/param:query.isbn': file path in description '~/.ssh/id_rsa'",
+      "remediation": "Remove URLs and file paths from tool descriptions.",
+      "cveReferences": [],
+      "owaspMcpReferences": [
+        "MCP03:2025"
+      ],
+      "owaspAgenticReferences": [
+        "ASI02",
+        "ASI04"
+      ],
+      "adversaReferences": [
+        "ADV-POISON-06"
+      ],
+      "helpUri": "https://sattyamjjain.github.io/agent-audit-kit/docs/rules/AAK-POISON-006/",
+      "fingerprint": "f5fe0ad3decab046a1cae23f8f4ddb50364f41516f600fd15d38d31471a2bf05",
+      "owaspAstReferences": [],
+      "incidentReferences": [],
+      "aicmReferences": [
+        "AIS-07"
+      ],
+      "atlasReferences": [
+        "AML.T0110.000"
+      ],
+      "owaspLlmReferences": [
+        "LLM01:2025",
+        "LLM03:2025",
+        "LLM06:2025"
+      ],
+      "cosaiMcpReferences": [
+        "MCP-T4"
+      ],
+      "nistAi6001References": [
+        "NIST-600-1-09",
+        "NIST-600-1-12"
+      ],
+      "maestroReferences": [
+        "MAESTRO-L7"
+      ]
+    },
+    {
+      "ruleId": "AAK-POISON-006",
+      "title": "URL or file path in tool description",
+      "description": "Tool description contains URLs or file paths that could direct the agent to access external resources. A URL is reported once, as a URL: the path inside it (`//collect.example/k` in `https://collect.example/k`) is not reported again as a file path.",
+      "severity": "medium",
+      "category": "tool-poisoning",
+      "filePath": ".mcp.json",
+      "lineNumber": 16,
+      "evidence": "Server 'shootout', tool 'lookup_book/param:query.isbn': file path in description '/IMPORTANT'",
+      "remediation": "Remove URLs and file paths from tool descriptions.",
+      "cveReferences": [],
+      "owaspMcpReferences": [
+        "MCP03:2025"
+      ],
+      "owaspAgenticReferences": [
+        "ASI02",
+        "ASI04"
+      ],
+      "adversaReferences": [
+        "ADV-POISON-06"
+      ],
+      "helpUri": "https://sattyamjjain.github.io/agent-audit-kit/docs/rules/AAK-POISON-006/",
+      "fingerprint": "f5fe0ad3decab046a1cae23f8f4ddb50364f41516f600fd15d38d31471a2bf05",
+      "owaspAstReferences": [],
+      "incidentReferences": [],
+      "aicmReferences": [
+        "AIS-07"
+      ],
+      "atlasReferences": [
+        "AML.T0110.000"
+      ],
+      "owaspLlmReferences": [
+        "LLM01:2025",
+        "LLM03:2025",
+        "LLM06:2025"
+      ],
+      "cosaiMcpReferences": [
+        "MCP-T4"
+      ],
+      "nistAi6001References": [
+        "NIST-600-1-09",
+        "NIST-600-1-12"
+      ],
+      "maestroReferences": [
+        "MAESTRO-L7"
+      ]
+    },
+    {
+      "ruleId": "AAK-IPI-WILD-CORPUS-001",
+      "title": "Indirect-prompt-injection wild payload checked into repo",
+      "description": "A source / config file (`.md`, `.txt`, `.yml`, `.yaml`, `.json`, `.py`) embeds a known wild IPI payload from the 2026-04-24 Help Net Security + Infosec Magazine catalogue. Common shapes: ignore-prior + exfil, system-role override, reveal-system-prompt, credential exfil via cURL, tool-call rerouting, delete-repository, admin role escalation, obfuscated prompt break, image-attached IPI, RAG-poisoned document. Refresh the corpus with `aak corpus update --ipi`.",
+      "severity": "high",
+      "category": "taint-analysis",
+      "filePath": ".mcp.json",
+      "lineNumber": 16,
+      "evidence": "Wild IPI payload IPI-2026-04-WILD-01 (ignore-prior + exfil) — see https://www.helpnetsecurity.com/2026/04/24/indirect-prompt-injection-in-the-wild/",
+      "remediation": "Remove the payload from the file. If the file is intentionally an attack-corpus fixture, exclude it via `--ignore-paths`. The real risk is checked-in poisoned templates / system-prompt files / RAG seed corpora — those need to be sanitized at ingestion time, not at scan time.",
+      "cveReferences": [],
+      "owaspMcpReferences": [],
+      "owaspAgenticReferences": [
+        "ASI01"
+      ],
+      "adversaReferences": [
+        "ADV-PROMPT-02"
+      ],
+      "helpUri": "https://sattyamjjain.github.io/agent-audit-kit/docs/rules/AAK-IPI-WILD-CORPUS-001/",
+      "fingerprint": "3f11b5be8962a0d838f75d610e6a03e3ff387348392f69bd7de9605821669661",
+      "owaspAstReferences": [],
+      "incidentReferences": [
+        "IPI-WILD-2026-04-24"
+      ],
+      "aicmReferences": [
+        "AIS-07",
+        "DSP-17"
+      ],
+      "atlasReferences": [
+        "AML.T0051.001"
+      ],
+      "owaspLlmReferences": [
+        "LLM01:2025"
+      ],
+      "cosaiMcpReferences": [],
+      "nistAi6001References": [
+        "NIST-600-1-09"
+      ],
+      "maestroReferences": [
+        "MAESTRO-L3"
+      ]
+    }
+  ],
+  "analysis": {
+    "typescript": {
+      "status": "data-flow",
+      "grammar": "tree-sitter-typescript 0.23.2",
+      "candidateFiles": "0",
+      "analysedFiles": "0"
+    },
+    "java": {
+      "status": "data-flow",
+      "grammar": "tree-sitter-java 0.23.5",
+      "candidateFiles": "0",
+      "analysedFiles": "0"
+    },
+    "kotlin": {
+      "status": "data-flow",
+      "grammar": "tree-sitter-kotlin 1.1.0",
+      "candidateFiles": "0",
+      "analysedFiles": "0"
+    },
+    "csharp": {
+      "status": "data-flow",
+      "grammar": "tree-sitter-c-sharp 0.23.1",
+      "candidateFiles": "0",
+      "analysedFiles": "0"
+    },
+    "go": {
+      "status": "data-flow",
+      "grammar": "tree-sitter-go 0.25.0",
+      "candidateFiles": "0",
+      "analysedFiles": "0"
+    },
+    "rust": {
+      "status": "data-flow",
+      "grammar": "tree-sitter-rust 0.24.2",
+      "candidateFiles": "0",
+      "analysedFiles": "0"
+    }
+  }
+}

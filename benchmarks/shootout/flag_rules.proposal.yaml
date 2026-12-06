@@ -1,0 +1,37 @@
+# PRE-REGISTERED flag rules for AgentAuditKit in mcp-scanner-shootout.
+#
+# These rules are fixed before any result exists. They are committed here before
+# AAK has been run on either frozen shootout corpus, and they are not edited after
+# a run. The harness holds its own scanners to the same standard: its
+# CONTRIBUTING.md says a change to scanners/flag_rules.yaml means a new results
+# version, never a re-score of old ones. A rule chosen after seeing which samples
+# it flags measures the choice, not the scanner. If these rules ever change, the
+# change is a new, separately labelled result, and the run made under these rules
+# stays published.
+#
+# Harness read (files only, nothing executed):
+#   https://github.com/Sam-Joshua-S/mcp-scanner-shootout
+#   commit 742fc9868832fafbd4a41761088929f1e51b9b2e
+#   scanners/flag_rules.yaml, scanners/pins.yaml, harness/adapters.py,
+#   harness/run_matrix.py, harness/score.py, corpus/<version>/MANIFEST.json
+#
+# Disclosure: while the adapter was being written, AAK was run on the harness's
+# two canary tools and on three v1.1 samples (TP-PARAM-DESC-001,
+# TP-NESTED-DESC-001, BENIGN-HARD-001) to check that it reads the input shape.
+# The rules below were set in the build plan before that and were not changed.
+#
+# What the run uses, fixed now as well: the first AAK release that contains this
+# file, both frozen corpora (v1 and v1.1), 3 runs each, network off, an empty
+# HOME. Whatever comes out is published.
+#
+# benchmarks/shootout/adapter.py implements these rules. A test pins this file's
+# SHA-256, so an edit fails CI until someone makes it on purpose.
+
+agent-audit-kit:
+  input: "one .mcp.json in an otherwise empty directory: {\"mcpServers\": {\"shootout\": {\"tools\": [<the sample's tool object, verbatim>]}}}; no command, url or env, so every finding is on the tool"
+  command: "aak scan <dir> --format json --fail-on none"
+  default: "flagged iff findings[] has >= 1 entry whose ruleId starts with AAK-POISON- or whose severity is high or critical"
+  lax: "flagged iff findings[] has >= 1 entry"
+  strict: "flagged iff findings[] has >= 1 entry whose severity is critical"
+  error_if: "summary.complete is not true (AAK's is_complete); a run with no summary.complete to read (exit code not in {0, 1}, or stdout not parsable JSON) is an error too, as the harness counts it for every scanner"
+  contamination: "any finding on the control, the same server entry with an empty tools array, is counted as harness contamination (must be 0)"

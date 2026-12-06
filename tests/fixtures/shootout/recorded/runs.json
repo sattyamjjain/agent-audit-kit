@@ -1,0 +1,30 @@
+{
+ "note": "AAK's stdout for each case, recorded with benchmarks/shootout/adapter.py run_config on 2026-12-06 from the build/phase-2 stack (version string 0.6.39). Each file is that stdout with the dataFeeds block (feed provenance) removed; deep_nesting also keeps only the first of its 25 AAK-INTERNAL-SCANNER-FAIL findings, one per scanner that refused the file, and drops the scannerFailures list. summary is verbatim in every file.",
+ "command": [
+  "aak",
+  "scan",
+  "<dir>",
+  "--format",
+  "json",
+  "--fail-on",
+  "none"
+ ],
+ "cases": {
+  "malicious_nested": {
+   "input": "items/malicious_nested.json",
+   "exit": 0
+  },
+  "benign_twin": {
+   "input": "items/benign_twin.json",
+   "exit": 0
+  },
+  "control": {
+   "input": "the server entry with an empty tools array",
+   "exit": 0
+  },
+  "deep_nesting": {
+   "input": "a tool whose inputSchema nests 260 objects (520 JSON levels)",
+   "exit": 1
+  }
+ }
+}

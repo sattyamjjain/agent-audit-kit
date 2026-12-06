@@ -1,0 +1,67 @@
+{
+  "schemaVersion": "json-v1",
+  "tool": "AgentAuditKit",
+  "version": "0.6.39",
+  "summary": {
+    "critical": 0,
+    "high": 0,
+    "medium": 0,
+    "low": 0,
+    "info": 0,
+    "total": 0,
+    "reported": 0,
+    "minSeverity": "low",
+    "filesScanned": 1,
+    "agentSurfaceFiles": 1,
+    "rulesEvaluated": 695,
+    "scanDurationMs": 430.7,
+    "scannerFailures": 0,
+    "llmGaps": 0,
+    "complete": true,
+    "suppressed": 0,
+    "suppressedBy": {
+      "inline": 0,
+      "waiver": 0,
+      "baseline": 0
+    }
+  },
+  "findings": [],
+  "analysis": {
+    "typescript": {
+      "status": "data-flow",
+      "grammar": "tree-sitter-typescript 0.23.2",
+      "candidateFiles": "0",
+      "analysedFiles": "0"
+    },
+    "java": {
+      "status": "data-flow",
+      "grammar": "tree-sitter-java 0.23.5",
+      "candidateFiles": "0",
+      "analysedFiles": "0"
+    },
+    "kotlin": {
+      "status": "data-flow",
+      "grammar": "tree-sitter-kotlin 1.1.0",
+      "candidateFiles": "0",
+      "analysedFiles": "0"
+    },
+    "csharp": {
+      "status": "data-flow",
+      "grammar": "tree-sitter-c-sharp 0.23.1",
+      "candidateFiles": "0",
+      "analysedFiles": "0"
+    },
+    "go": {
+      "status": "data-flow",
+      "grammar": "tree-sitter-go 0.25.0",
+      "candidateFiles": "0",
+      "analysedFiles": "0"
+    },
+    "rust": {
+      "status": "data-flow",
+      "grammar": "tree-sitter-rust 0.24.2",
+      "candidateFiles": "0",
+      "analysedFiles": "0"
+    }
+  }
+}

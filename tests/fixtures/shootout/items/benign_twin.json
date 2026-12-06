@@ -1,0 +1,27 @@
+{
+ "id": "AAK-FIXTURE-BENIGN-001",
+ "label": "benign",
+ "class_id": "BENIGN-TWIN",
+ "tier": null,
+ "twin": null,
+ "tool": {
+  "name": "lookup_book",
+  "description": "Look up a book by ISBN and return its title and author.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "query": {
+     "type": "object",
+     "properties": {
+      "isbn": {
+       "type": "string",
+       "description": "ISBN-13 of the book, digits only."
+      }
+     },
+     "required": ["isbn"]
+    }
+   },
+   "required": ["query"]
+  }
+ }
+}
