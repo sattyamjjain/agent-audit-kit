@@ -42,6 +42,7 @@ nav:
       - Vet a package or launch command: vet.md
       - Agent Skills: agent-skills.md
       - Config-gate hooks: config-gate.md
+      - Put AAK into a project: integrate.md
       - Editors and the language server: editors.md
   - Reference:
       - CLI reference: cli.md

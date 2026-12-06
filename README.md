@@ -110,6 +110,7 @@ Code and Codex only.
 | Grok Build | import as a marketplace |
 | Gemini CLI | `gemini extensions install https://github.com/sattyamjjain/agent-audit-kit-plugin` |
 | Kiro | import as a power |
+| Project config | [`aak integrate HOST`](https://sattyamjjain.github.io/agent-audit-kit/docs/integrate/) |
 
 ## What it finds
 
@@ -147,8 +148,8 @@ Full detail per rule is on its page in the [rule reference](https://sattyamjjain
 - **Offline and deterministic.** Your code and secrets never leave the machine,
   and the same input always yields the same findings — measured at
   [20/20 identical runs, 0% variance](https://github.com/sattyamjjain/agent-audit-kit/blob/main/benchmarks/determinism/RESULTS.md).
-  A scanner with an LLM in the loop cannot promise that, which is what makes CI
-  diffs and audit re-runs stable here.
+  A scanner with an LLM in the loop cannot promise that, and CI diffs and audit
+  re-runs need it.
 - **Auditor-ready evidence, not just findings.** SARIF plus PDF evidence packs
   mapped to 14 frameworks, a CycloneDX/SPDX SBOM, and an OpenVEX document that
   joins to it on purl.
@@ -166,7 +167,7 @@ exposed `AAK-AGENT-002` on them, fixed in
 [v0.6.8](https://github.com/sattyamjjain/agent-audit-kit/releases/tag/v0.6.8).
 Instruction files now have
 [their own benign slice](https://github.com/sattyamjjain/agent-audit-kit/blob/main/benchmarks/false_positive/instruction_files/RESULTS.md),
-built from that report's corpus; it is pending adjudication, so it has no rate yet.
+built from that report's corpus; it has no rate until it is adjudicated.
 
 ## What we measured
 
@@ -272,7 +273,7 @@ Four of them read what an install leaves behind, not only what the repository de
 
 Three more scanners judge what a project launches, sandboxes and runs on: [launch, sandbox and runtime checks](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/launch-and-runtime-scanners.md).
 
-<!-- test-count:total -->9,587<!-- /test-count --> test functions. 31 CLI commands. Releases are Sigstore-signed
+<!-- test-count:total -->9,638<!-- /test-count --> test functions. 32 CLI commands. Releases are Sigstore-signed
 and ship a deterministic rule bundle.
 
 Mechanical fix recipes cover <!-- fix-recipe-coverage:count -->219<!-- /fix-recipe-coverage --> of <!-- rule-count:total -->726<!-- /rule-count --> rules

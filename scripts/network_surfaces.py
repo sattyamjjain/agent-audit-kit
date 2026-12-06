@@ -556,6 +556,10 @@ COMMAND_NETWORK: dict[str, str] = {
         "without `--offline`, which downloads the package once)"
     ),
     "install-precommit": "No",
+    "integrate": (
+        "No (it writes project files; the MCP entry and the hooks it writes run `uvx`, which downloads "
+        "the pinned package once)"
+    ),
     "kill": "Only to 127.0.0.1, to ask the recorded proxy for its PID before signalling it",
     "mcp serve": (
         "No (it speaks MCP over stdin and stdout, starts no configured server and never fetches the card "

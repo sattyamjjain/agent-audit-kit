@@ -15,8 +15,8 @@ aak hook cursor before-shell --shell warn
 ```
 
 You do not run it by hand: a host's hook file does. The entries below come from one
-renderer, `agent_audit_kit/integrate/hosts.py`, which the plugin and the project
-installer of the same release write from.
+renderer, `agent_audit_kit/integrate/hosts.py`, which the plugin and
+[`aak integrate`](integrate.md) of the same release write from.
 
 ## What is gated
 
@@ -195,8 +195,8 @@ Cursor, Gemini CLI, Kiro and Antigravity are in `gate.hosts.UNVERIFIED` until a
 captured payload backs them: their parsers read the documented fields defensively
 (`file_path`, `path` or `filePath`; `content`, `contents` or `file_text`;
 `old_string` and `new_string` or `old_str` and `new_str`), and a path whose new
-content the payload does not give is denied as unchecked. The project installer
-writes an unverified host's hooks only when asked to. Two output details are
+content the payload does not give is denied as unchecked. `aak integrate`
+writes an unverified host's hooks only with `--experimental-hooks`. Two output details are
 unconfirmed: whether Cursor reads `{}` as "no decision", and whether Codex reads
 `additionalContext` on `PreToolUse`.
 

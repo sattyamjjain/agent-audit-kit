@@ -919,6 +919,8 @@ _TOOL_MARKER_RE = re.compile(
     r"|markdownlint-(?:disable|enable)(?:-next-line|-line|-file)?(?:\s+[Mm][Dd]\d{3})*"
     r"|markdownlint-(?:capture|restore)"
     r"|prettier-ignore(?:-start|-end)?"
+    # The two lines around the pointer block `aak integrate --with instructions` writes.
+    r"|agent-audit-kit:(?:begin|end)"
     r")\s*-->"
 )
 _ZERO_WIDTH_CHARS = frozenset({

@@ -27,6 +27,9 @@ this repository:
 cp -R integrations/plugin/skills/aak-* /path/to/project/.claude/skills/
 ```
 
+`aak integrate HOST --with skills` writes them into the folder each host reads,
+pinned to one release ([Put AAK into a project](integrate.md)).
+
 Each skill runs `uvx agent-audit-kit==<release>`, so it needs
 [uv](https://docs.astral.sh/uv/). uv downloads that release from PyPI once, on
 first use; every run after that is offline. Without uv, a skill uses

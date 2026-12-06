@@ -70,6 +70,7 @@ temporary directory with a minimal environment, to list its tools; see
 | `aak suggest --auto-pr` | A branch and a commit in the project's git repository, pushed to `origin` |
 | `aak report` | The file `--output` names, else `aak-compliance-<framework>.pdf` (or `.txt` without reportlab) in the current directory |
 | `aak install-precommit` | `.pre-commit-config.yaml` in the project |
+| `aak integrate` | The host config files [it names](../integrate.md), the skills and `.agent-audit-kit/integrations.json`, inside the project only, through `_replace_inside_project`; a user's own config file only with `--allow-user-config`. `--dry-run` writes nothing |
 | `aak pipelock import` | The file `--output` names, else `.agent-audit-kit.yml` in the current directory |
 | `aak proxy` | Its event log (`~/.agent-audit-kit/proxy/<UTC time>-<port>.jsonl`, or the file `--log` names) and `~/.agent-audit-kit/proxy.pid`. Message bodies are logged only with `--log-bodies` |
 | `aak watch-cve` | `watch-state.json` (the CVEs already printed) and, with `--online`, `nvd-cache.json`, under `~/.agent-audit-kit/` or `$AAK_HOME` |

@@ -1528,6 +1528,15 @@ def _gate_shell_prefilter(root: Path) -> tuple[list[object], set[str]]:
     return [], {"command.txt"}
 
 
+def _integrate_plan(root: Path) -> tuple[list[object], set[str]]:
+    """`aak integrate claude`'s plan over a server map and a hook list k entries long."""
+    from agent_audit_kit.integrate.plan import Request, plan
+
+    done = plan(root, Request(("claude",), ("mcp", "hooks"), "1.2.3"))
+    assert not done.refusals, done.refusals
+    return [], {".mcp.json"}
+
+
 def _lsp_one_line_diagnostics(root: Path) -> tuple[list[object], set[str]]:
     """Diagnostics for k findings on one long line of a buffer: the line is measured once."""
     from agent_audit_kit.ide import lsp_diag
@@ -2971,6 +2980,14 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "gate-copilot-toolargs-string": (_gate_copilot_toolargs, lambda k: {"payload.txt": json.dumps(
         {"toolName": "create", "toolArgs": '{"a":' * k + "1" + "}" * k})}, 2_000, False),
     "gate-shell-prefilter": (_gate_shell_prefilter, lambda k: {"command.txt": "ab-" * (10 * k)}, 2_000, False),
+    # `aak integrate`, before it was released: the place an entry goes is found by walking
+    # the text once per level (each value decoded once), a handler already there is found by
+    # one hash per item, and each edit is read back once.
+    "integrate-json-many-keys": (_integrate_plan, lambda k: {
+        ".mcp.json": json.dumps({"mcpServers": {f"s{i}": {"command": "x"} for i in range(k)}}, indent=2),
+        ".claude/settings.json": json.dumps({"hooks": {"PreToolUse": [
+            {"matcher": f"M{i}", "hooks": [{"type": "command", "command": "x"}]} for i in range(k)]}}),
+    }, 1_000, False),
     "lsp-one-line-diagnostics": (_lsp_one_line_diagnostics, lambda k: {"buffer.txt": "a" * (90 * k), "count.txt": str(4 * k)}, 1_000, False),
 }
 

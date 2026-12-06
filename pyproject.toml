@@ -169,6 +169,14 @@ packages = ["agent_audit_kit"]
 # under the package directory, so without this they would land in the wheel.
 exclude = ["**/CLAUDE.md"]
 
+# The Agent Skills and auditor agents `aak integrate` installs. Their source is the
+# plugin's tree, outside the package, so the wheel carries a copy
+# (agent_audit_kit/integrate/skills.py reads it, or the tree in a checkout).
+[tool.hatch.build.targets.wheel.force-include]
+"integrations/plugin/skills" = "agent_audit_kit/integrate/skills"
+"integrations/plugin/hosts/claude/agents" = "agent_audit_kit/integrate/agents/claude"
+"integrations/plugin/com.github.copilot/agents" = "agent_audit_kit/integrate/agents/copilot"
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 # tests/conftest.py adds `timing` to a test that bounds elapsed time; the Windows

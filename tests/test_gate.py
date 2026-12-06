@@ -24,7 +24,7 @@ from agent_audit_kit.engine import run_scan
 from agent_audit_kit.gate import decide, hosts, protect, render, settings
 from agent_audit_kit.gate.errors import Decision
 from agent_audit_kit.gate.payloads import parse, parse_bytes
-from agent_audit_kit.integrate.hosts import CLAUDE_GLOBS, HOSTS, HookOptions, hook_command, render_hooks
+from agent_audit_kit.integrate.hosts import CLAUDE_GLOBS, HOOK_HOSTS, HOSTS, HookOptions, hook_command, render_hooks
 
 REPO = Path(__file__).resolve().parent.parent
 FIXTURES = REPO / "tests" / "fixtures" / "gate_payloads"
@@ -472,7 +472,7 @@ def test_the_claude_handlers_stay_within_the_hook_count_rule() -> None:
     assert len(gated) == 2 * len(CLAUDE_GLOBS) == 12 and all(h["onFailure"] == "block" for h in gated)
 
 
-@pytest.mark.parametrize("host", sorted(HOSTS))
+@pytest.mark.parametrize("host", sorted(HOOK_HOSTS))
 def test_the_installed_hooks_trip_no_hook_rule_but_the_inventory_one(tmp_path: Path, host: str) -> None:
     spec = HOSTS[host]
     target = tmp_path / spec.hooks_path
@@ -499,7 +499,7 @@ def test_the_hook_paths_come_from_the_surface_table() -> None:
     assert HOSTS["copilot"].hooks_path == ".github/hooks/agent-audit-kit.json"
     assert HOSTS["kiro"].hooks_path == ".kiro/hooks/agent-audit-kit.json"
     for host, spec in HOSTS.items():
-        if spec.client is not None:
+        if spec.client is not None and spec.hooks_path is not None:
             assert filekinds.classify(spec.hooks_path).kind in ("hooks", "agent-settings"), host
 
 
@@ -520,7 +520,7 @@ def test_a_host_leaves_unverified_only_with_a_captured_payload() -> None:
     assert set(ledger) == on_disk
     captured = {name.split("/")[0] for name, entry in ledger.items() if entry["source"] == "captured"}
     assert set(hosts.HOSTS) - hosts.UNVERIFIED <= captured
-    assert hosts.UNVERIFIED <= set(hosts.HOSTS) and set(HOSTS) == set(hosts.HOSTS)
+    assert hosts.UNVERIFIED <= set(hosts.HOSTS) and set(HOOK_HOSTS) == set(hosts.HOSTS)
 
 
 # ---- The command ---------------------------------------------------------------------------------

@@ -51,6 +51,8 @@ silence the findings on itself.
 
 Pin the release, as for any MCP server (AAK's own rules report an unpinned
 launch). Each snippet goes in the client's project config.
+[`aak integrate HOST`](integrate.md) writes the entry into the right file for you
+and merges it with the servers already there.
 
 Claude Code:
 

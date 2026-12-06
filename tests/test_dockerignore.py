@@ -91,7 +91,12 @@ def test_no_test_fixture_or_other_tree_reaches_the_build_context() -> None:
     kept = [p for p in _tracked() if not _excluded(p, rules)]
     assert kept, ".dockerignore leaves nothing to build from"
     tops = {p.split("/")[0] for p in kept}
-    assert tops == {".gitignore", "LICENSE", "README.md", "agent_audit_kit", "entrypoint.sh", "pyproject.toml"}
+    assert tops == {".gitignore", "LICENSE", "README.md", "agent_audit_kit", "entrypoint.sh", "integrations",
+                    "pyproject.toml"}
+    # The wheel force-includes the skills and agents `aak integrate` installs, and nothing else of the plugin.
+    bundled = ("integrations/plugin/skills/", "integrations/plugin/hosts/claude/agents/",
+               "integrations/plugin/com.github.copilot/agents/")
+    assert {p for p in kept if p.startswith("integrations/")} == {p for p in _tracked() if p.startswith(bundled)}
     assert not [p for p in kept if p.endswith("CLAUDE.md")]
     assert all(_excluded(p, rules) for p in (
         "tests/fixtures/known_vulns/firing/lib/python3.12/site-packages/mlflow-3.16.0.dist-info/METADATA",
@@ -138,6 +143,9 @@ def test_a_wheel_built_from_the_context_is_the_wheel_built_from_the_checkout(tmp
     built = _wheel_entries(context, tmp_path / "from-context")
     assert built == _wheel_entries(checkout, tmp_path / "from-checkout")
     assert "agent_audit_kit/__init__.py" in built
+    assert "agent_audit_kit/integrate/skills/aak-audit-project/SKILL.md" in built
+    assert "agent_audit_kit/integrate/agents/claude/aak-auditor.md" in built
+    assert "agent_audit_kit/integrate/agents/copilot/aak-auditor.agent.md" in built
 
 
 def test_the_dockerfile_comment_names_its_base_image() -> None:

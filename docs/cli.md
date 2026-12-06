@@ -37,6 +37,7 @@ and which credential is read.
 | [`aak mcp serve`](#aak-mcp-serve) | Answer MCP requests on stdin and stdout until stdin closes (offline, read-only by default). | No (it speaks MCP over stdin and stdout, starts no configured server and never fetches the card `AAK_FETCH_SERVER_CARD_URL` names) |
 | [`aak mcp tools`](#aak-mcp-tools) | Print the tools `aak mcp serve` lists, without starting it. | No |
 | [`aak hook`](#aak-hook) | Judge an agent's edit or command before the host runs it (an assistant's hook runs this). | No (it reads the hook input on stdin and the files it names, runs nothing a payload names and never fetches the card `AAK_FETCH_SERVER_CARD_URL` names; the session-start hook AAK writes runs `uvx` without `--offline`, which downloads the package once) |
+| [`aak integrate`](#aak-integrate) | Write AgentAuditKit's MCP entry, config-gate hooks, skills or pointer into a project. | No (it writes project files; the MCP entry and the hooks it writes run `uvx`, which downloads the pinned package once) |
 | [`aak vet`](#aak-vet) | Check a package, a launch command or a downloaded skill or server directory before installing it. | No (it reads the offline feeds, runs nothing it checks and never fetches the card `AAK_FETCH_SERVER_CARD_URL` names) |
 
 #### Fix and track
@@ -328,7 +329,7 @@ A pin file that exists but cannot be read (not valid JSON, not UTF-8, not a map 
 Every option of every command except `aak scan`, whose flags are in [Scan flags](#scan-flags) above. Hidden options are left out, as `--help` leaves them out.
 
 <!-- cli-options:begin -->
-`--help` works on every command and `--version` on every command except `aak check-file`, `aak corpus update`, `aak hook`, `aak mcp serve`, `aak mcp tools`, `aak pipelock import`, `aak rule show`, `aak rule list`, `aak rule lint` and `aak vet`, so neither is repeated in the tables below.
+`--help` works on every command and `--version` on every command except `aak check-file`, `aak corpus update`, `aak hook`, `aak integrate`, `aak mcp serve`, `aak mcp tools`, `aak pipelock import`, `aak rule show`, `aak rule list`, `aak rule lint` and `aak vet`, so neither is repeated in the tables below.
 
 ### `aak`
 
@@ -472,6 +473,23 @@ Add an agent-audit-kit entry to the project's .pre-commit-config.yaml.
 `aak install-precommit [OPTIONS] [PATH]`
 
 No options.
+
+### `aak integrate`
+
+Write AgentAuditKit's MCP entry, config-gate hooks, skills or pointer into a project.
+
+`aak integrate [OPTIONS] HOST[,HOST...] [PATH]`
+
+| Option | Value | Default | What it does |
+|---|---|---|---|
+| `--with` | `COMPONENT[,...]` |  | What to write: mcp, hooks, skills, instructions, agent (default: mcp,hooks; with --uninstall, everything recorded). |
+| `--dry-run` | flag | off | Print each change as a unified diff and write nothing. |
+| `--uninstall` | flag | off | Remove what an earlier run wrote, and nothing else. |
+| `--on-failure` | `allow`, `block` | `block` | What an edit the hook cannot check gets: block denies it, allow lets it through. |
+| `--fail-on` | `critical`, `high`, `medium`, `low`, `info` | `high` | The severity at which the hooks deny an edit. |
+| `--pin` | `VERSION` |  | The release every entry runs (default: this one). |
+| `--experimental-hooks` | flag | off | Also write hooks for a host whose hook input is not yet verified against a real client. |
+| `--allow-user-config` | flag | off | Write a file that is a user's own configuration, such as ~/.gemini/settings.json when PATH is the home directory. |
 
 ### `aak kill`
 
