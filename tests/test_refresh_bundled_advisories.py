@@ -82,10 +82,25 @@ EXPORTS: dict[str, dict[str, dict[str, Any]]] = {
         "GHSA-0000-sk-dotnet": _record("GHSA-0000-sk-dotnet", [("NuGet", "Microsoft.SemanticKernel.Core")]),
         "GHSA-0000-not-lane4": _record("GHSA-0000-not-lane4", [("NuGet", "Newtonsoft.Json")]),
     },
+    # The Ruby SDK's gem (`mcp`) and the PHP SDK's package (`mcp/sdk`) hold the lane's token;
+    # the Swift SDK's repository holds none (`modelcontextprotocol`), so `EXTRA_SCOPES` keeps it.
+    # rack, laravel/framework and swift-nio are outside the lane.
+    "RubyGems": {
+        "GHSA-0000-ruby-mcp": _record("GHSA-0000-ruby-mcp", [("RubyGems", "mcp")]),
+        "GHSA-0000-not-lane5": _record("GHSA-0000-not-lane5", [("RubyGems", "rack")]),
+    },
+    "Packagist": {
+        "GHSA-0000-php-mcp": _record("GHSA-0000-php-mcp", [("Packagist", "mcp/sdk")]),
+        "GHSA-0000-not-lane6": _record("GHSA-0000-not-lane6", [("Packagist", "laravel/framework")]),
+    },
+    "SwiftURL": {
+        "GHSA-0000-swift-mcp": _record("GHSA-0000-swift-mcp", [("SwiftURL", "github.com/modelcontextprotocol/swift-sdk")]),
+        "GHSA-0000-not-lane7": _record("GHSA-0000-not-lane7", [("SwiftURL", "github.com/apple/swift-nio")]),
+    },
 }
 KEPT = {"GHSA-0000-lane-tokn", "GHSA-0000-lane-pins", "GHSA-0000-lane-xtra", "GHSA-0000-mixedpair",
         "GHSA-0000-mcp-scope", "GHSA-0000-surrealdb", "GHSA-0000-mcp-javasdk", "GHSA-0000-spring-mcp",
-        "GHSA-0000-sk-dotnet"}
+        "GHSA-0000-sk-dotnet", "GHSA-0000-ruby-mcp", "GHSA-0000-php-mcp", "GHSA-0000-swift-mcp"}
 
 
 def _export(records: dict[str, dict[str, Any]]) -> bytes:
@@ -186,8 +201,11 @@ def test_the_rebuild_keeps_the_lane_and_the_bundled_nvd_entries(feed: Path) -> N
     assert "GHSA-0000-mcp-javasdk" in {a.id for a in feed_read.match("Maven", "io.modelcontextprotocol.sdk:mcp-core",
                                                                      "1.0")}
     assert "GHSA-0000-sk-dotnet" in {a.id for a in feed_read.match("NuGet", "microsoft.semantickernel.core", "1.0")}
-    assert (out.written, out.packages, out.nvd, out.launch) == (True, 9, 12, 3)
-    assert out.counts == {"PyPI": 4, "npm": 1, "crates.io": 1, "Go": 0, "Maven": 2, "NuGet": 1}
+    assert "GHSA-0000-swift-mcp" in {a.id for a in feed_read.match(
+        "SwiftURL", "https://github.com/modelcontextprotocol/swift-sdk.git", "1.0.0")}
+    assert (out.written, out.packages, out.nvd, out.launch) == (True, 12, 12, 3)
+    assert out.counts == {"PyPI": 4, "npm": 1, "crates.io": 1, "Go": 0, "Maven": 2, "NuGet": 1, "RubyGems": 1,
+                          "Packagist": 1, "SwiftURL": 1}
 
 
 @pytest.mark.usefixtures("no_network")

@@ -138,7 +138,7 @@ def test_a_crate_purl_folds_as_cargo_compares_names(purl: str, expected: str) ->
     assert canonical_name("crates.io", found[1]) == expected == _lockfile_canon(found[1], "cargo.lock")
 
 
-@pytest.mark.parametrize("purl", ["pkg:maven/org.apache", "pkg:gem/rails", "pkg:cargo/two/segments", "pkg:cargo/", "pkg:golang/"])
+@pytest.mark.parametrize("purl", ["pkg:maven/org.apache", "pkg:hex/phoenix", "pkg:cargo/two/segments", "pkg:cargo/", "pkg:golang/"])
 def test_other_purls_name_nothing(purl: str) -> None:
     assert nvd_feed.purl_package(purl) is None
 
@@ -243,7 +243,8 @@ def test_aak_update_reads_the_crates_io_export(update: Any, tmp_path: Path) -> N
         "MAL-2026-1": _crate_record("MAL-2026-1", name="crate-c"),
     }))
     assert result.exit_code == 0, result.output
-    assert "1 packages (PyPI 0, npm 0, crates.io 1, Go 0, Maven 0, NuGet 0)" in result.output
+    assert ("1 packages (PyPI 0, npm 0, crates.io 1, Go 0, Maven 0, NuGet 0, RubyGems 0, Packagist 0, "
+            "SwiftURL 0)") in result.output
     assert result.calls.count(malicious_feed.OSV_EXPORT.format(ecosystem="crates.io")) == 1
     data = json.loads(advisory_feed.cache_path().read_text())
     assert [e["id"] for e in data["entries"]] == ["RUSTSEC-2026-0002"]
@@ -288,7 +289,8 @@ def test_no_export_leaves_a_download_behind(update: Any) -> None:
 
 def test_a_collector_counts_every_registry_it_read() -> None:
     written = advisory_feed.Collector().write(now=datetime(2026, 11, 7, tzinfo=timezone.utc))
-    assert written.counts == {"PyPI": 0, "npm": 0, "crates.io": 0, "Go": 0, "Maven": 0, "NuGet": 0}
+    assert written.counts == {"PyPI": 0, "npm": 0, "crates.io": 0, "Go": 0, "Maven": 0, "NuGet": 0,
+                              "RubyGems": 0, "Packagist": 0, "SwiftURL": 0}
 
 
 # -- who else reads the lockfile table -------------------------------------------------------
@@ -492,7 +494,8 @@ def test_aak_update_reads_the_go_export_and_counts_it(update: Any, tmp_path: Pat
     crates = _export({"RUSTSEC-2026-0002": _crate_record("RUSTSEC-2026-0002")})
     result = update(crates, go)
     assert result.exit_code == 0, result.output
-    assert "2 packages (PyPI 0, npm 0, crates.io 1, Go 1, Maven 0, NuGet 0)" in result.output
+    assert ("2 packages (PyPI 0, npm 0, crates.io 1, Go 1, Maven 0, NuGet 0, RubyGems 0, Packagist 0, "
+            "SwiftURL 0)") in result.output
     assert result.calls.count(malicious_feed.OSV_EXPORT.format(ecosystem="Go")) == 1
     data = json.loads(advisory_feed.cache_path().read_text())
     assert malicious_feed.OSV_EXPORT.format(ecosystem="Go") in data["source"]
@@ -520,8 +523,9 @@ def test_a_failed_go_download_rebuilds_neither_feed(update: Any) -> None:
     assert sorted(e["id"] for e in data["entries"]) == ["GHSA-aaaa", "RUSTSEC-2026-0002"]
 
 
-def test_both_feeds_read_the_same_six_registries() -> None:
-    assert malicious_feed.ECOSYSTEMS == ("PyPI", "npm", "crates.io", "Go", "Maven", "NuGet")
+def test_both_feeds_read_the_same_nine_registries() -> None:
+    assert malicious_feed.ECOSYSTEMS == ("PyPI", "npm", "crates.io", "Go", "Maven", "NuGet", "RubyGems", "Packagist",
+                                         "SwiftURL")
     assert advisory_feed.ADVISORY_ECOSYSTEMS == malicious_feed.ECOSYSTEMS
 
 

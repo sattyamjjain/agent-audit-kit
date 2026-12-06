@@ -1,9 +1,10 @@
 # The default hook runs when a commit touches a file AAK reads other than source
 # code: agent configs, hooks, skills and instruction files, and the manifests,
-# lockfiles (Maven's and NuGet's included), workflows and Dockerfiles its
-# supply-chain rules read. `files` is a suffix-and-name regex rather than a list of
-# agent paths because scanners also read generic names (README.md, openapi.json,
-# values.yaml, METADATA, packages.config).
+# lockfiles (Maven's, NuGet's, Bundler's, Composer's and SwiftPM's included),
+# workflows and Dockerfiles its supply-chain rules read. `files` is a
+# suffix-and-name regex rather than a list of agent paths because scanners also
+# read generic names (README.md, openapi.json, values.yaml, METADATA,
+# packages.config, Package.resolved).
 # tests/test_precommit_hook_selection.py fails when a scanner reports a finding on a
 # file this regex does not select, or when a project file `agent_audit_kit/surfaces.py`
 # says a scanner reads is not selected. Neither hook sets `types`: pre-commit requires a
@@ -25,7 +26,7 @@
       |(.*/)?\.env(\.[^/]*)?
       |(.*/)?\.(cursorrules|windsurfrules|roorules|clinerules|nvmrc|python-version|tool-versions|npmrc|pypirc)
       |(.*/)?\.(roo|kiro)/rules
-      |(.*/)?(METADATA|RECORD|Gemfile|Pipfile|sshd_config|CODEOWNERS|packages\.config)
+      |(.*/)?(METADATA|RECORD|Gemfile|Pipfile|sshd_config|CODEOWNERS|packages\.config|Package\.resolved)
     )$
 # For MCP server authors, whose source files carry the taint and sink rules: runs
 # the same scan on every commit, a source-only commit included.

@@ -24,7 +24,8 @@ What it reads (outside `SKIP_DIRS`, anywhere under the root):
   1.107.0; and the Maven and NuGet files `_ecosystem_deps` reads: gradle.lockfile
   and packages.lock.json for what they resolve, pom.xml, Gradle build files and
   version catalogs, .csproj, Directory.Packages.props and packages.config for the
-  exact versions they require, each version in its registry's own order.
+  exact versions they require, and Gemfile.lock, composer.lock and Package.resolved
+  for what they resolve, each version in its registry's own order.
 * An installed `<name>-<version>.dist-info` directory in a site-packages or
   dist-packages directory the `_site_packages` walk reaches, the venvs and an
   unpacked image root filesystem included.
@@ -119,9 +120,10 @@ _REGISTRY = {"py": "PyPI", "js": "npm"}
 
 def dependency_kind(path: Path) -> tuple[str, str] | None:
     """(registry, reader) for a file whose versions the feeds are matched against: a
-    lockfile in `_LOCKFILES`, or a Maven or NuGet file `_ecosystem_deps` reads (a
-    gradle.lockfile, packages.lock.json, pom.xml, Gradle build file or catalog,
-    .csproj, Directory.Packages.props or packages.config)."""
+    lockfile in `_LOCKFILES`, or a file `_ecosystem_deps` reads (a gradle.lockfile,
+    packages.lock.json, pom.xml, Gradle build file or catalog, .csproj,
+    Directory.Packages.props, packages.config, Gemfile.lock, composer.lock or
+    Package.resolved)."""
     found = _LOCKFILES.get(path.name.lower())
     return found if found is not None else dependency_file(path.name, path.parent.name)
 _IMAGE_FILE_BYTES = 2_000_000

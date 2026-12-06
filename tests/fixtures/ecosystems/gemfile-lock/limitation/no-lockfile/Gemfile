@@ -1,0 +1,4 @@
+source "https://rubygems.org"
+
+gem "mcp", "0.22.0"
+gem "request-guard"

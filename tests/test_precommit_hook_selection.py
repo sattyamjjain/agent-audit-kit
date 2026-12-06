@@ -66,6 +66,11 @@ SELECTED = tuple(dict.fromkeys((
     "Directory.Packages.props",
     "packages.lock.json",
     "packages.config",
+    # The RubyGems, Packagist and Swift lockfiles they read, an Xcode project's included.
+    "Gemfile.lock",
+    "composer.lock",
+    "Package.resolved",
+    "App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved",
     ".github/workflows/ci.yml",
     "Dockerfile",
     "Dockerfile.dev",

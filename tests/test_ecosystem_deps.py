@@ -1,5 +1,5 @@
-"""Maven and NuGet files: the readers in `_ecosystem_deps`, and AAK-KNOWN-VULN-001 and
-AAK-MALICIOUS-RELEASE-001 on them.
+"""Maven, NuGet, RubyGems, Packagist and Swift files: the readers in `_ecosystem_deps`,
+and AAK-KNOWN-VULN-001 and AAK-MALICIOUS-RELEASE-001 on them.
 
 The rules are driven by a small frozen feed of real OSV records (`_ecosystem_feeds`),
 installed as the cached copies under the test's empty home; nothing reads the
@@ -34,6 +34,10 @@ SCRIBE = "io.github.leetcrunch:scribejava-core"
 LOG4J = "org.apache.logging.log4j:log4j-core"
 WANTED = frozenset({MCP_CORE, SCRIBE, LOG4J, "newtonsoft.json", "microsoft.semantickernel.core",
                     "modernial.ui.winform"})
+NIO = "github.com/apple/swift-nio"
+NEURON = "neuron-core/neuron-ai"
+INTERCOM = "intercom/intercom-php"
+GEMS = frozenset({"mcp", "omniauth", "request-guard", "aws_codedeploy-agent"})
 
 
 @pytest.fixture
@@ -73,13 +77,21 @@ def _entries(text: str, reader: str) -> dict[str, list[tuple[int, str]]]:
     ("Directory.Build.props", "", None),
     ("packages.config", "", ("NuGet", "packages.config")),
     ("settings.gradle", "", None),
+    ("Gemfile.lock", "", ("RubyGems", "gemfile.lock")),
+    ("composer.lock", "", ("Packagist", "composer.lock")),
+    ("Package.resolved", "swiftpm", ("SwiftURL", "package.resolved")),
+    ("Gemfile", "", None),
+    ("gems.locked", "", None),
+    ("composer.json", "", None),
+    ("Package.swift", "", None),
 ])
-def test_dependency_file_names_the_maven_and_nuget_files(name: str, parent: str, expected: object) -> None:
+def test_dependency_file_names_the_files_this_module_reads(name: str, parent: str, expected: object) -> None:
     assert deps.dependency_file(name, parent) == expected
 
 
 def test_lockfiles_resolve_and_manifests_require() -> None:
-    assert [deps.verb(r) for r in ("gradle.lockfile", "packages.lock.json", "uv.lock")] == ["resolves"] * 3
+    assert [deps.verb(r) for r in ("gradle.lockfile", "packages.lock.json", "uv.lock", "gemfile.lock",
+                                   "composer.lock", "package.resolved")] == ["resolves"] * 6
     assert [deps.verb(r) for r in ("go.mod", "pom.xml", "build.gradle", "csproj", "packages.config")] == ["requires"] * 5
     assert deps.read_limit("pom.xml") == 2_000_000 and deps.read_limit("gradle.lockfile") == 32 * 1024 * 1024
 
@@ -241,6 +253,97 @@ def test_nothing_wanted_reads_nothing() -> None:
     assert deps.entries(_pom(_dependency("org.apache.logging.log4j", "log4j-core", "2.14.1")), "pom.xml", set()) == {}
 
 
+# ---- Gemfile.lock -----------------------------------------------------------------------------
+
+
+def test_a_gemfile_lock_reads_each_gem_section_s_specs_and_drops_the_platform() -> None:
+    text = ("GEM\n  remote: https://rubygems.org/\n  specs:\n    mcp (0.22.0)\n      json-schema (>= 4.1)\n"
+            "      omniauth (= 2.0.0.rc1)\n    omniauth (2.0.0.rc1-java)\r\n\n"
+            "GEM\n  remote: https://gems.example.com/\n  specs:\n    request-guard (1.0.1)\n\n"
+            "PLATFORMS\n  ruby\n\nDEPENDENCIES\n  mcp (= 0.22.0)\n  request-guard!\n\n"
+            "CHECKSUMS\n  mcp (0.22.0) sha256=00\n    omniauth (2.0.0.rc1)\n\nBUNDLED WITH\n   2.6.2\n")
+    assert deps.entries(text, "gemfile.lock", GEMS) == {
+        "mcp": [(4, "0.22.0")], "omniauth": [(7, "2.0.0.rc1")], "request-guard": [(12, "1.0.1")]}
+
+
+def test_a_gem_from_a_git_or_path_source_is_not_read() -> None:
+    text = ("GIT\n  remote: https://github.com/modelcontextprotocol/ruby-sdk.git\n  revision: 0a1b\n  specs:\n"
+            "    mcp (0.22.0)\n\nPATH\n  remote: vendor/omniauth\n  specs:\n    omniauth (2.0.0.rc1)\n\n"
+            "GEM\n  remote: https://rubygems.org/\n  specs:\n    request-guard (1.0.1)\n")
+    assert deps.entries(text, "gemfile.lock", GEMS) == {"request-guard": [(15, "1.0.1")]}
+
+
+def test_gem_names_compare_as_written() -> None:
+    assert deps.entries("GEM\n  specs:\n    MCP (0.22.0)\n    mcp (0.22.0)\n", "gemfile.lock", GEMS) == {
+        "mcp": [(4, "0.22.0")]}
+
+
+# ---- composer.lock ------------------------------------------------------------------------------
+
+
+def test_a_composer_lock_reads_packages_and_dev_packages_and_skips_an_author_s_name() -> None:
+    text = json.dumps({"packages": [
+        {"name": INTERCOM, "version": "5.0.2", "authors": [{"name": NEURON, "homepage": "x"}]},
+        {"name": "Neuron-Core/Neuron-AI", "version": "v2.8.11"}],
+        "packages-dev": [{"name": "modx/revolution", "version": "dev-main"}]}, indent=4)
+    assert deps.entries(text, "composer.lock", {INTERCOM, NEURON, "modx/revolution"}) == {
+        INTERCOM: [(4, "5.0.2")], NEURON: [(14, "v2.8.11")], "modx/revolution": [(20, "dev-main")]}
+
+
+def test_a_composer_name_with_escaped_slashes_is_read() -> None:
+    """PHP's json_encode escapes `/` unless told not to; Composer does not, other tools may."""
+    text = '{"packages": [{"name": "neuron-core\\/neuron-ai", "version": "2.8.11"}]}'
+    assert deps.entries(text, "composer.lock", {NEURON}) == {NEURON: [(1, "2.8.11")]}
+
+
+# ---- Package.resolved -----------------------------------------------------------------------------
+
+
+def test_package_resolved_reads_formats_1_2_and_3() -> None:
+    v1 = json.dumps({"object": {"pins": [{"package": "swift-nio", "repositoryURL": "https://github.com/apple/swift-nio.git",
+                                          "state": {"branch": None, "revision": "a", "version": "1.14.1"}}]},
+                     "version": 1}, indent=2)
+    v2 = json.dumps({"pins": [{"identity": "swift-nio", "kind": "remoteSourceControl",
+                               "location": "https://github.com/Apple/swift-nio", "state": {"revision": "a",
+                                                                                          "version": "2.12.0"}}],
+                     "version": 2}, indent=2).replace('": ', '" : ')
+    v3 = json.dumps({"originHash": "b", "pins": [{"identity": "swift-nio", "kind": "remoteSourceControl",
+                                                  "location": "git@github.com:apple/swift-nio.git",
+                                                  "state": {"revision": "a", "version": "2.13.0"}}],
+                     "version": 3})
+    assert deps.entries(v1, "package.resolved", {NIO}) == {NIO: [(6, "1.14.1")]}
+    assert deps.entries(v2, "package.resolved", {NIO}) == {NIO: [(6, "2.12.0")]}
+    assert deps.entries(v3, "package.resolved", {NIO}) == {NIO: [(1, "2.13.0")]}
+
+
+def test_a_branch_pin_has_no_version_and_an_empty_location_ends_the_pin_before_it() -> None:
+    text = json.dumps({"pins": [
+        {"identity": "swift-nio", "location": "https://github.com/apple/swift-nio.git",
+         "state": {"branch": "main", "revision": "a"}},
+        {"identity": "mona.linkedlist", "kind": "registry", "location": "", "state": {"version": "1.0.0"}},
+        {"identity": "local", "kind": "localSourceControl", "location": "/Users/me/swift-nio",
+         "state": {"version": "2.12.0"}}], "version": 2}, indent=2)
+    assert deps.entries(text, "package.resolved", {NIO}) == {NIO: [(5, "")]}
+
+
+@pytest.mark.parametrize("url", [
+    "https://github.com/apple/swift-nio.git", "https://github.com/apple/swift-nio", "https://github.com/Apple/swift-nio/",
+    "http://www.github.com/apple/swift-nio.git", "git@github.com:apple/swift-nio.git", "ssh://git@github.com/apple/swift-nio",
+    "https://git@github.com:443/apple/swift-nio.git", "github.com/apple/swift-nio", "https:\\/\\/github.com\\/apple\\/swift-nio",
+])
+def test_a_swift_repository_url_reads_as_osv_s_swifturl_name(url: str) -> None:
+    text = '{"pins": [{"location": "%s", "state": {"version": "2.12.0"}}]}' % url
+    assert deps.entries(text, "package.resolved", {NIO}) == {NIO: [(1, "2.12.0")]}
+
+
+@pytest.mark.parametrize("url, name", [
+    ("/Users/me/swift-nio", "/users/me/swift-nio"), ("", ""), ("https://gitlab.com/group/sub/repo.git/", "gitlab.com/group/sub/repo"),
+    ("git@host:repo.git", "host/repo"),
+])
+def test_other_swift_locations_keep_their_path(url: str, name: str) -> None:
+    assert malicious_feed.swift_url_name(url) == name
+
+
 # ---- the fixtures through both rules ---------------------------------------------------------
 
 FIXTURES = feeds.FIXTURES
@@ -273,6 +376,22 @@ EXPECTED: dict[str, list[tuple[str, str, int | None, str]]] = {
     "packages-lock/negative": [],
     "packages-config/vulnerable": [(KNOWN, "packages.config", 3, HIGH), (MALICIOUS, "packages.config", 4, CRITICAL)],
     "packages-config/negative": [],
+    "gemfile-lock/vulnerable": [(MALICIOUS, "Gemfile.lock", 6, CRITICAL), (KNOWN, "Gemfile.lock", 12, HIGH),
+                                (KNOWN, "Gemfile.lock", 16, CRITICAL), (MALICIOUS, "Gemfile.lock", 22, CRITICAL)],
+    "gemfile-lock/negative": [],
+    # A Gemfile is not read, and a gem from a GIT source is not judged.
+    "gemfile-lock/limitation": [],
+    "composer-lock/vulnerable": [(MALICIOUS, "composer.lock", 10, CRITICAL), (KNOWN, "composer.lock", 38, MEDIUM),
+                                 (KNOWN, "composer.lock", 52, CRITICAL)],
+    "composer-lock/negative": [],
+    # A composer.json is not read, and a development version (dev-main, 2.7.x-dev) is not judged.
+    "composer-lock/limitation": [],
+    "package-resolved/vulnerable": [
+        (KNOWN, "Package.resolved", 15, CRITICAL), (KNOWN, "legacy/Package.resolved", 6, CRITICAL),
+        (KNOWN, "WeatherApp.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved", 7, CRITICAL)],
+    "package-resolved/negative": [],
+    # A Package.swift is not read, and a pin to a branch is not judged.
+    "package-resolved/limitation": [],
 }
 
 
@@ -297,6 +416,56 @@ def test_the_evidence_says_what_the_file_does_and_names_the_advisory(feed: None)
     assert malicious.startswith(f"gradle.lockfile resolves {SCRIBE} 8.3.5, a malicious release: MAL-2025-2552")
     pom = {f.rule_id: f.evidence for f in _findings(FIXTURES / "pom" / "vulnerable")}
     assert pom[KNOWN].startswith(f"pom.xml requires {MCP_CORE} 1.0.0, which GHSA-hv2w-8mjj-jw22")
+
+
+def test_the_ruby_php_and_swift_evidence_names_the_lockfile_the_release_and_the_fix(feed: None) -> None:
+    gems = {f.line_number: f.evidence for f in _findings(FIXTURES / "gemfile-lock" / "vulnerable")}
+    assert gems[12].startswith("Gemfile.lock resolves mcp 0.22.0, which GHSA-5p9g-j988-pcwv (CVE-2026-67431, "
+                               "GitHub rates it HIGH) lists as affected; it is fixed in 0.23.0")
+    assert gems[16].startswith("Gemfile.lock resolves omniauth 2.0.0.rc1, which GHSA-pm55-qfxr-h247")
+    assert gems[22].startswith("Gemfile.lock resolves request-guard 1.0.1, a malicious release: MAL-2026-17569, "
+                               "which lists every release of request-guard")
+    php = {f.line_number: f.evidence for f in _findings(FIXTURES / "composer-lock" / "vulnerable")}
+    assert php[10].startswith(f"composer.lock resolves {INTERCOM} 5.0.2, a malicious release: MAL-2026-3637")
+    assert "fixed in 2.7.1-pl" in php[38] and "fixed in 2.8.12" in php[52]
+    swift = {f.file_path: f.evidence for f in _findings(FIXTURES / "package-resolved" / "vulnerable")}
+    assert swift["legacy/Package.resolved"].startswith(
+        f"Package.resolved resolves {NIO} 1.14.1, which GHSA-mgc4-wqv7-4pxm (CVSS 3.x 9.8) lists as affected; "
+        "it is fixed in 1.14.2")
+
+
+@pytest.mark.parametrize("version, affected", [
+    ("1.9.1", True), ("1.9.2", False), ("2.0.0.pre.rc1", True), ("2.0.0.pre.rc2", True), ("2.0.0.rc1", True),
+    ("2.0.0", False), ("2.0.0.1", False), ("2.0", False), ("2.0.0.a", False), ("1.10.0", False),
+])
+def test_omniauth_s_ranges_are_read_in_gem_version_order(feed: None, tmp_path: Path, version: str,
+                                                         affected: bool) -> None:
+    (tmp_path / "Gemfile.lock").write_text(f"GEM\n  remote: https://rubygems.org/\n  specs:\n    omniauth ({version})\n")
+    found = [f for f in known_vulns.scan(tmp_path)[0] if f.rule_id == KNOWN]
+    assert bool(found) is affected
+    if affected:
+        assert found[0].severity is Severity.CRITICAL and "CVE-2020-36599" in found[0].evidence
+
+
+@pytest.mark.parametrize("version, affected", [
+    ("v2.7.0-pl", True), ("2.7.1", True), ("2.7.1-RC1", True), ("v2.7.1-pl", False), ("2.7.1-pl1", False),
+    ("2.7.1.0-patch", False), ("2.8.0-beta1", False), ("2.7.x-dev", False), ("dev-2.x", False),
+])
+def test_modx_s_range_is_read_in_composer_order(feed: None, tmp_path: Path, version: str, affected: bool) -> None:
+    (tmp_path / "composer.lock").write_text(json.dumps({"packages": [{"name": "modx/revolution", "version": version}]}))
+    found = [f for f in known_vulns.scan(tmp_path)[0] if f.rule_id == KNOWN]
+    assert bool(found) is affected
+
+
+@pytest.mark.parametrize("version, affected", [
+    ("1.0.0", True), ("1.14.1", True), ("1.14.2", False), ("1.99.0", False), ("2.0.0-alpha.1", False),
+    ("2.0.0", True), ("2.13.0", True), ("2.13.1-rc.1", True), ("2.13.1", False), ("v2.12.0", True), ("2.12", False),
+])
+def test_swift_nio_s_ranges_are_read_in_semver_order(feed: None, tmp_path: Path, version: str, affected: bool) -> None:
+    (tmp_path / "Package.resolved").write_text(json.dumps({"pins": [
+        {"location": "https://github.com/apple/swift-nio.git", "state": {"version": version}}], "version": 2}))
+    found = [f for f in known_vulns.scan(tmp_path)[0] if f.rule_id == KNOWN]
+    assert bool(found) is affected
 
 
 def test_a_four_part_nuget_version_matches_only_itself(feed: None, tmp_path: Path) -> None:
@@ -324,8 +493,17 @@ def test_the_engine_reports_the_fixture_once_per_finding(feed: None) -> None:
 
 
 def test_without_the_feed_entries_the_bundled_copies_know_none_of_these(tmp_path: Path) -> None:
-    """The frozen bundled feeds hold no Maven or NuGet entries, so the fixtures are quiet."""
-    assert _findings(FIXTURES / "csproj" / "vulnerable") == []
+    """The frozen bundled feeds hold no entries for these registries, so the fixtures are quiet."""
+    for case in ("csproj", "gemfile-lock", "composer-lock", "package-resolved"):
+        assert _findings(FIXTURES / case / "vulnerable") == [], case
+
+
+def test_a_lockfile_over_32_mib_is_not_read(feed: None, tmp_path: Path) -> None:
+    lock = "GEM\n  remote: https://rubygems.org/\n  specs:\n    mcp (0.22.0)\n"
+    (tmp_path / "Gemfile.lock").write_text(lock + "#" * (32 * 1024 * 1024) + "\n")
+    assert _findings(tmp_path) == []
+    (tmp_path / "Gemfile.lock").write_text(lock)
+    assert [f.rule_id for f in _findings(tmp_path)] == [KNOWN]
 
 
 def test_a_manifest_over_2_mb_is_not_read(feed: None, tmp_path: Path) -> None:
@@ -366,6 +544,24 @@ def test_a_mal_record_s_ecosystem_range_is_kept_for_maven_and_nuget() -> None:
     assert [bool(feed.match("NuGet", "evil.pkg", v)) for v in ("1.0.0.4", "1.0.0.5", "0.9")] == [True, False, False]
 
 
+@pytest.mark.parametrize("ecosystem, name, kind, inside, outside", [
+    ("RubyGems", "evil-gem", "ECOSYSTEM", "1.0.1.rc1", "1.0.1"),
+    ("RubyGems", "evil-gem", "SEMVER", "1.0.0", "1.0.1.1"),
+    ("Packagist", "evil/pkg", "ECOSYSTEM", "1.0.1-RC1", "1.0.1-patch1"),
+    ("SwiftURL", "github.com/evil/pkg", "SEMVER", "1.0.1-beta.1", "1.0.1"),
+    ("SwiftURL", "github.com/evil/pkg", "ECOSYSTEM", "1.0.0", "1.0.1"),
+])
+def test_a_mal_record_s_range_is_kept_for_rubygems_packagist_and_swift(
+        ecosystem: str, name: str, kind: str, inside: str, outside: str) -> None:
+    record = {"id": "MAL-2026-2", "affected": [{"package": {"ecosystem": ecosystem, "name": name},
+                                                "ranges": [{"type": kind, "events": [
+                                                    {"introduced": "0.9.0"}, {"fixed": "1.0.1"}]}]}]}
+    (entry,) = malicious_feed.osv_entries(record, ecosystem)
+    assert entry["ranges"] == [{"introduced": "0.9.0", "fixed": "1.0.1"}]
+    feed = malicious_feed.parse_feed({"entries": [entry]}, "cached", Path("m.json"))
+    assert [bool(feed.match(ecosystem, name, v)) for v in (inside, outside, "0.8.0")] == [True, False, False]
+
+
 def test_github_malware_advisories_for_maven_and_nuget_are_read() -> None:
     advisory = {"ghsa_id": "GHSA-xxxx-xxxx-xxxx", "vulnerabilities": [
         {"package": {"ecosystem": "maven", "name": "com.evil:lib"}, "vulnerable_version_range": ">= 1.0, < 1.2"},
@@ -376,17 +572,37 @@ def test_github_malware_advisories_for_maven_and_nuget_are_read() -> None:
         ("NuGet", "Evil.Lib", None, ["2.0.0.1"])]
 
 
-def test_maven_names_compare_as_written_and_nuget_ids_without_case() -> None:
+def test_github_malware_advisories_for_rubygems_composer_and_swift_are_read() -> None:
+    advisory = {"ghsa_id": "GHSA-yyyy-yyyy-yyyy", "vulnerabilities": [
+        {"package": {"ecosystem": "rubygems", "name": "evil-gem"}, "vulnerable_version_range": ">= 0"},
+        {"package": {"ecosystem": "composer", "name": "evil/pkg"}, "vulnerable_version_range": "< 1.0.0-p2"},
+        {"package": {"ecosystem": "swift", "name": "github.com/evil/pkg"}, "vulnerable_version_range": "= 1.2.0"}]}
+    rows = malicious_feed.github_entries([advisory])
+    assert [(r["ecosystem"], r["name"], r.get("all_versions", False), r.get("ranges"), r["versions"]) for r in rows] == [
+        ("RubyGems", "evil-gem", True, None, []),
+        ("Packagist", "evil/pkg", False, [{"introduced": "0", "fixed": "1.0.0-p2"}], []),
+        ("SwiftURL", "github.com/evil/pkg", False, None, ["1.2.0"])]
+
+
+def test_names_compare_as_each_registry_compares_them() -> None:
     assert malicious_feed.canonical_name("Maven", " Org.Example:Lib ") == "Org.Example:Lib"
     assert malicious_feed.canonical_name("NuGet", "Newtonsoft.Json") == "newtonsoft.json"
+    assert malicious_feed.canonical_name("RubyGems", " RedCloth ") == "RedCloth"
+    assert malicious_feed.canonical_name("Packagist", "Neuron-Core/Neuron-AI") == NEURON
+    assert malicious_feed.canonical_name("SwiftURL", "github.com/weichsel/ZIPFoundation") == (
+        "github.com/weichsel/zipfoundation")
 
 
 def test_the_rules_name_the_new_files() -> None:
     for rule_id in (KNOWN, MALICIOUS):
         text = " ".join((RULES[rule_id].description, RULES[rule_id].limitations))
         for name in ("pom.xml", "gradle.lockfile", "packages.lock.json", ".csproj", "Directory.Packages.props",
-                     "Maven", "NuGet"):
+                     "Maven", "NuGet", "Gemfile.lock", "composer.lock", "Package.resolved", "RubyGems", "Packagist",
+                     "Swift"):
             assert name in text, (rule_id, name)
+    for name in ("Gemfile, composer.json and Package.swift", "GIT or PATH", "branch or a revision",
+                 "development version"):
+        assert name in RULES[KNOWN].limitations, name
 
 
 # ---- a dependency with no version it can judge -------------------------------------------------
@@ -453,15 +669,20 @@ def update(monkeypatch: pytest.MonkeyPatch) -> Any:
     return run
 
 
-def test_update_reads_maven_and_nuget_and_counts_them(update: Any) -> None:
+def test_update_reads_all_nine_registries_and_counts_them(update: Any) -> None:
     result = update()
     assert result.exit_code == 0, result.output
-    assert "OSV's PyPI, npm, crates.io, Go, Maven and NuGet exports (about 290 MB)" in result.output
-    assert "Maven 6, NuGet 2" in result.output and "OSV Maven 1, OSV NuGet 1" in result.output
-    assert len(result.calls) == 6
+    assert ("OSV's PyPI, npm, crates.io, Go, Maven, NuGet, RubyGems, Packagist and SwiftURL exports "
+            "(about 300 MB)") in result.output
+    assert "Maven 6, NuGet 2, RubyGems 2, Packagist 2, SwiftURL 1)" in result.output
+    assert "OSV Maven 1, OSV NuGet 1, OSV RubyGems 2, OSV Packagist 1, OSV SwiftURL 0" in result.output
+    assert len(result.calls) == 9
     feed = advisory_feed.load_feed()
     assert feed.origin == "cached" and feed.match("Maven", MCP_CORE, "1.0.0")
-    assert malicious_feed.load_feed().match("NuGet", "Modernial.UI.WinForm", "3.8.0.7")
+    assert feed.match("RubyGems", "mcp", "0.22.0") and feed.match("Packagist", NEURON, "2.8.11")
+    assert feed.match("SwiftURL", "https://github.com/apple/swift-nio.git", "2.12.0")
+    malicious = malicious_feed.load_feed()
+    assert malicious.match("NuGet", "Modernial.UI.WinForm", "3.8.0.7") and malicious.match("Packagist", INTERCOM, "5.0.2")
 
 
 def test_update_ecosystems_downloads_only_the_registries_named(update: Any) -> None:
@@ -469,10 +690,11 @@ def test_update_ecosystems_downloads_only_the_registries_named(update: Any) -> N
     assert result.exit_code == 0, result.output
     assert sorted(result.calls) == sorted(malicious_feed.OSV_EXPORT.format(ecosystem=e) for e in ("Maven", "NuGet"))
     assert "OSV's Maven and NuGet exports (about 10 MB)" in result.output
-    assert "Not downloaded (--ecosystems): PyPI, npm, crates.io, Go." in result.output
+    assert "Not downloaded (--ecosystems): PyPI, npm, crates.io, Go, RubyGems, Packagist, SwiftURL." in result.output
     data = json.loads(advisory_feed.cache_path().read_text())
     assert "Maven/all.zip" in data["source"] and "PyPI/all.zip" not in data["source"]
-    assert "for PyPI, npm, crates.io, Go, the entries bundled with agent-audit-kit" in data["source"]
+    assert ("for PyPI, npm, crates.io, Go, RubyGems, Packagist, SwiftURL, the entries bundled with "
+            "agent-audit-kit") in data["source"]
     # A registry left out keeps what the bundled copy knew about it.
     bundled = advisory_feed.parse_feed(json.loads(advisory_feed.BUNDLED_FEED.read_text()), "bundled", Path("b"))
     cached = advisory_feed.load_feed()
@@ -480,8 +702,9 @@ def test_update_ecosystems_downloads_only_the_registries_named(update: Any) -> N
 
 
 def test_update_ecosystems_refuses_a_registry_it_does_not_know(update: Any) -> None:
-    result = update("--ecosystems", "PyPI,rubygems")
-    assert result.exit_code == 2 and "'rubygems' is not one of PyPI, npm, crates.io, Go, Maven, NuGet" in result.output
+    result = update("--ecosystems", "PyPI,hex")
+    assert result.exit_code == 2 and ("'hex' is not one of PyPI, npm, crates.io, Go, Maven, NuGet, RubyGems, "
+                                      "Packagist, SwiftURL") in result.output
     assert result.calls == []
 
 
@@ -489,6 +712,11 @@ def test_update_ecosystems_accepts_the_other_names_a_registry_goes_by(update: An
     result = update("--ecosystems", "pip,cargo,golang")
     assert result.exit_code == 0, result.output
     assert sorted(result.calls) == sorted(malicious_feed.OSV_EXPORT.format(ecosystem=e) for e in ("PyPI", "crates.io", "Go"))
+    result = update("--ecosystems", "gem, COMPOSER,swift")
+    assert result.exit_code == 0, result.output
+    assert sorted(result.calls) == sorted(malicious_feed.OSV_EXPORT.format(ecosystem=e)
+                                          for e in ("RubyGems", "Packagist", "SwiftURL"))
+    assert "OSV's RubyGems, Packagist and SwiftURL exports (about 20 MB)" in result.output
 
 
 def test_github_malware_pages_only_the_registries_read() -> None:
@@ -499,4 +727,6 @@ def test_github_malware_pages_only_the_registries_read() -> None:
         return _Response(b"[]")
 
     list(malicious_feed._github_advisories("token", opener, 1.0, ("Maven", "NuGet")))
-    assert [url.split("ecosystem=")[1].split("&")[0] for url in pages] == ["maven", "nuget"]
+    list(malicious_feed._github_advisories("token", opener, 1.0, ("RubyGems", "Packagist", "SwiftURL")))
+    assert [url.split("ecosystem=")[1].split("&")[0] for url in pages] == [
+        "maven", "nuget", "rubygems", "composer", "swift"]

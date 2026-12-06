@@ -1,0 +1,27 @@
+GIT
+  remote: https://github.com/modelcontextprotocol/ruby-sdk.git
+  revision: 3c1f0a7e9b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e
+  tag: v0.22.0
+  specs:
+    mcp (0.22.0)
+      json-schema (>= 4.1)
+
+GEM
+  remote: https://rubygems.org/
+  specs:
+    addressable (2.8.7)
+      public_suffix (>= 2.0.2, < 7.0)
+    bigdecimal (3.1.8)
+    json-schema (5.1.1)
+      addressable (~> 2.8)
+      bigdecimal (~> 3.1)
+    public_suffix (6.0.1)
+
+PLATFORMS
+  ruby
+
+DEPENDENCIES
+  mcp!
+
+BUNDLED WITH
+   2.5.22

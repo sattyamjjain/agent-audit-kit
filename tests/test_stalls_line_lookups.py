@@ -1572,6 +1572,28 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "packages-lock-many-tfms": (_ECO_KNOWN, lambda k: {"packages.lock.json": json.dumps({
         "version": 1, "dependencies": {f"net{i}.0": {"Newtonsoft.Json": {"type": "Direct", "resolved": f"12.0.{i}"}}
                                        for i in range(k)}}, indent=2)}, 500, False),
+    # The RubyGems, Packagist and Swift lockfile readers, before they were released: a
+    # Gemfile.lock is cut into sections by one pass over its column-0 lines and each `GEM`
+    # section's spec lines read once; composer.lock and Package.resolved are read head to
+    # head, each head's value bounded and each version searched for only up to the next head.
+    "gemfile-lock-specs": (_ECO_MALICIOUS, lambda k: {"Gemfile.lock": "GEM\n  remote: https://rubygems.org/\n"
+                                                      "  specs:\n" + "".join(
+        f"    request-guard (1.0.{i})\n      rack (>= 2.0)\n" for i in range(k))}, 400, True),
+    "gemfile-lock-sections": (_ECO_KNOWN, lambda k: {"Gemfile.lock": "".join(
+        f"GEM\n  specs:\n    mcp (0.{i}.0)\nGIT\n  specs:\n    mcp (0.{i}.1)\n" for i in range(k))}, 1_000, False),
+    "gemfile-lock-long-lines": (_ECO_KNOWN, lambda k: {"Gemfile.lock": "GEM\n  specs:\n" + (
+        "    mcp (" + "1" * 200 + "\n") * (k // 50 + 1) + "    " + "m" * k + " (0.1.0)\n"}, 2_000, False),
+    "composer-lock-packages": (_ECO_KNOWN, lambda k: {"composer.lock": json.dumps({"packages": [
+        {"name": "neuron-core/neuron-ai", "version": f"2.{i}.0",
+         "authors": [{"name": "neuron-core/neuron-ai"}]} for i in range(k)]}, indent=4)}, 400, False),
+    "composer-lock-escaped-names": (_ECO_KNOWN, lambda k: {"composer.lock": (
+        '{"name": "' + "\\/" * 300 + '"}\n') * (k // 10 + 1) + '{"name": "' + "\\u00" * k}, 1_000, False),
+    "package-resolved-pins": (_ECO_KNOWN, lambda k: {"Package.resolved": json.dumps({"pins": [
+        {"identity": "swift-nio", "location": "https://github.com/apple/swift-nio.git",
+         "state": {"branch": "main" if i % 2 else None, "version": None if i % 2 else f"2.{i}.0"}}
+        for i in range(k)], "version": 2}, indent=2)}, 400, False),
+    "package-resolved-long-locations": (_ECO_KNOWN, lambda k: {"Package.resolved": (
+        '"location" : "' + "\\/" * 600 + '"\n') * (k // 20 + 1) + '"repositoryURL": "' + "a" * k}, 1_000, False),
     # agent_server_noauth, before it was released: rows that keep its cost to one pass
     # over the file for many `\`-continued script lines, many launcher calls in one
     # module and many compose services.

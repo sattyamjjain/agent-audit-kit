@@ -372,7 +372,7 @@ def _counting_opener(calls: list[str]):
         if request.full_url.endswith("/PyPI/all.zip"):
             return _Response(_export(_TWO_RECORDS))
         if request.full_url.endswith(("/npm/all.zip", "/Go/all.zip", "/crates.io/all.zip", "/Maven/all.zip",
-                                      "/NuGet/all.zip")):
+                                      "/NuGet/all.zip", "/RubyGems/all.zip", "/Packagist/all.zip", "/SwiftURL/all.zip")):
             return _Response(_export({}))
         raise AssertionError(request.full_url)
 
@@ -391,7 +391,8 @@ def test_one_download_of_each_export_builds_both_feeds() -> None:
     malicious = malicious_feed.load_feed()
     assert malicious.match("PyPI", "aak-evil", "1.0.0") and not malicious.match("PyPI", "aak-flawed", "1.0.0")
     advisories = advisory_feed.load_feed()
-    assert advisories.origin == "cached" and written.counts == {"PyPI": 1, "npm": 0, "crates.io": 0, "Go": 0, "Maven": 0, "NuGet": 0}
+    assert advisories.origin == "cached" and written.counts == {"PyPI": 1, "npm": 0, "crates.io": 0, "Go": 0, "Maven": 0, "NuGet": 0,
+                                                              "RubyGems": 0, "Packagist": 0, "SwiftURL": 0}
     assert [a.id for a in advisories.match("PyPI", "aak-flawed", "1.9.9")] == ["GHSA-aaaa-bbbb-cccc"]
     assert advisories.match("PyPI", "aak-evil", "1.0.0") == []
     assert not list(written.path.parent.glob(".advisories-*")) and not list(written.path.parent.glob(".osv-export-*"))
@@ -421,8 +422,9 @@ def test_aak_update_reports_both_feeds(monkeypatch: pytest.MonkeyPatch) -> None:
     assert result.exit_code == 0, result.output
     bundled = len(json.loads(malicious_feed.BUNDLED_FEED.read_text())["entries"])
     assert f"Malicious-release feed updated: {1 + bundled} entries" in result.output  # MAL-2026-9001 and the bundled ones
-    assert "Advisory feed updated: 1 entries for 1 packages (PyPI 1, npm 0, crates.io 0, Go 0, Maven 0, NuGet 0)" in result.output
-    assert len(calls) == 6  # PyPI, npm, crates.io, Go, Maven and NuGet, each once, read by both feeds
+    assert ("Advisory feed updated: 1 entries for 1 packages (PyPI 1, npm 0, crates.io 0, Go 0, Maven 0, NuGet 0, "
+            "RubyGems 0, Packagist 0, SwiftURL 0)") in result.output
+    assert len(calls) == 9  # every registry's export, each once, read by both feeds
 
 
 def test_aak_update_keeps_the_advisory_feed_when_the_download_fails(monkeypatch: pytest.MonkeyPatch,

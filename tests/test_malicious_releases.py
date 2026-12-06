@@ -237,10 +237,10 @@ def test_parse_feed_keeps_crates_io_and_go_and_skips_an_unknown_registry(tmp_pat
     feed = malicious_feed.parse_feed({"entries": [
         _entry("env-test-guard", ecosystem="crates.io", versions=["0.3.0"]),
         _entry("example.com/evil", ecosystem="Go", versions=["1.0.0"]),
-        _entry("evil", ecosystem="RubyGems", versions=["1.0.0"]),
+        _entry("evil", ecosystem="Hex", versions=["1.0.0"]),
     ]}, "cached", tmp_path / "feed.json")
     assert set(feed.names("crates.io")) == {"env-test-guard"} and set(feed.names("Go")) == {"example.com/evil"}
-    assert not feed.names("RubyGems")
+    assert not feed.names("Hex")
 
 
 def test_osv_entries_read_a_crates_io_record_by_its_versions() -> None:
@@ -589,7 +589,7 @@ def _opener(fail_on: str | None = None, github: list[tuple[list, str]] | None = 
             return _Response(_export(_PYPI))
         if url.endswith("/npm/all.zip"):
             return _Response(_export(_NPM))
-        if url.endswith(("/Go/all.zip", "/crates.io/all.zip", "/Maven/all.zip", "/NuGet/all.zip")):
+        if url.endswith(("/Go/all.zip", "/crates.io/all.zip", "/Maven/all.zip", "/NuGet/all.zip", "/RubyGems/all.zip", "/Packagist/all.zip", "/SwiftURL/all.zip")):
             return _Response(_export(exports.get(url.rsplit("/", 2)[-2], {})))
         if url.startswith("https://api.github.com/advisories"):
             body, link = pages.pop(0) if pages else ([], "")  # a registry with no queued page has none
@@ -614,7 +614,8 @@ def test_refresh_keeps_only_mal_records_and_carries_the_bundled_digests() -> Non
         "ARTEX-2026-11-05-TOMICDD", "ARTEX-2026-11-05-CONGDONGLINUX",
     ]
     assert done.counts == {"OSV PyPI": 1, "OSV npm": 2, "OSV crates.io": 0, "OSV Go": 0, "OSV Maven": 0,
-                           "OSV NuGet": 0, "bundled": len(bundled)}
+                           "OSV NuGet": 0, "OSV RubyGems": 0, "OSV Packagist": 0, "OSV SwiftURL": 0,
+                           "bundled": len(bundled)}
     feed = malicious_feed.load_feed()
     assert feed.origin == "cached"
     assert feed.repository("tomicdd/artex:latest").id == "ARTEX-2026-11-05-TOMICDD"

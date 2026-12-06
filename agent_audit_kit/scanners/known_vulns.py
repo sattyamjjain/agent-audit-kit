@@ -5,8 +5,8 @@ MCP hosts install (vLLM, MLflow, the OpenHands SDK and NVIDIA's NeMo Agent
 Toolkit), passed every rule on 0.6.28: AAK knew a vulnerable release only
 through a hand-written pin. This module checks every release a scan already
 resolves against the offline advisory feed (`agent_audit_kit.advisory_feed`),
-OSV's advisory records for PyPI, npm, Go, crates.io, Maven and NuGet, which `aak update` keeps from
-the exports it downloads. A scan never touches the network; without `aak update`
+OSV's advisory records for PyPI, npm, Go, crates.io, Maven, NuGet, RubyGems, Packagist
+and Swift, which `aak update` keeps from the exports it downloads. A scan never touches the network; without `aak update`
 the feed is the copy bundled with the release, kept to the agent and MCP lane
 (`advisory_feed`, "The bundled file").
 
@@ -27,6 +27,9 @@ AAK-MALICIOUS-RELEASE-001 reads it:
   build.gradle(.kts), libs.versions.toml, .csproj, Directory.Packages.props and
   packages.config "require" the exact version they write, which conflict resolution
   may raise, as a go.mod `require` may. A range or dynamic version there is not judged.
+* The RubyGems, Packagist and Swift lockfiles `_ecosystem_deps` reads, which "resolve"
+  a release: Gemfile.lock (a `GEM` section's specs), composer.lock and
+  Package.resolved (a pin to a branch or a revision has no version and is not judged).
 * A declaration in requirements*.txt, pyproject.toml, Pipfile, package.json
   (not its `scripts`) or an MCP config's launches. One that pins one release
   is judged as an install of it. A range is reported at the advisory's
@@ -60,9 +63,11 @@ pinned to one release stays -001's.
 
 A release matches as its registry orders versions (`malicious_feed.Range`):
 PEP 440 for PyPI, so MLflow's `>=3.12.0rc0, <3.17.0` takes 3.12.0rc0 and
-3.17.0rc1 and leaves 3.17.0, semver for npm, Go and crates.io, and Maven's and
-NuGet's own orders for theirs (`agent_audit_kit.versioning`), so Log4Shell's range
-from 2.0-beta9 takes 2.0-rc1 and a NuGet 3.8.0.7 sits above 3.8.0. A finding names the advisory,
+3.17.0rc1 and leaves 3.17.0, semver for npm, Go, crates.io and Swift, and Maven's,
+NuGet's, RubyGems' and Composer's own orders for theirs (`agent_audit_kit.versioning`),
+so Log4Shell's range from 2.0-beta9 takes 2.0-rc1, a NuGet 3.8.0.7 sits above 3.8.0,
+omniauth's from 2.0.0.pre.rc1 takes 2.0.0.rc1 and a Composer 2.7.1-pl sits above 2.7.1.
+A finding names the advisory,
 its CVE ids, the release and the fix, and carries the advisory's severity:
 CRITICAL from CVSS 9.0, HIGH from 7.0, MEDIUM otherwise (see
 `advisory_feed.record_severity`), INFO for a range. One finding per file,

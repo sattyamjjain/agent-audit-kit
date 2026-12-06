@@ -1,0 +1,45 @@
+{
+    "_readme": [
+        "This file locks the dependencies of your project to a known state",
+        "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
+        "This file is @generated automatically"
+    ],
+    "content-hash": "9a4d1e7c2b5f8a0d3c6e9b2f5a8d1c4e",
+    "packages": [
+        {
+            "name": "intercom/intercom-php",
+            "version": "5.0.1",
+            "type": "library",
+            "authors": [
+                {
+                    "name": "Intercom Platform Team",
+                    "homepage": "https://www.intercom.io"
+                }
+            ],
+            "description": "Intercom API client"
+        },
+        {
+            "name": "modx/revolution",
+            "version": "v2.7.1-pl",
+            "type": "library",
+            "description": "MODX Revolution"
+        },
+        {
+            "name": "neuron-core/neuron-ai",
+            "version": "2.8.12",
+            "type": "library",
+            "description": "The PHP Agentic Framework."
+        }
+    ],
+    "packages-dev": [],
+    "aliases": [],
+    "minimum-stability": "stable",
+    "stability-flags": {},
+    "prefer-stable": false,
+    "prefer-lowest": false,
+    "platform": {
+        "php": "^8.2"
+    },
+    "platform-dev": {},
+    "plugin-api-version": "2.6.0"
+}

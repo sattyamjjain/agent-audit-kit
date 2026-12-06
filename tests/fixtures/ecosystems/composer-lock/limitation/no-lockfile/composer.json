@@ -1,0 +1,8 @@
+{
+    "name": "example/weather-agent",
+    "require": {
+        "php": "^8.2",
+        "neuron-core/neuron-ai": "2.8.11",
+        "intercom/intercom-php": "5.0.2"
+    }
+}

@@ -1,0 +1,27 @@
+GEM
+  remote: https://rubygems.org/
+  specs:
+    addressable (2.8.7)
+      public_suffix (>= 2.0.2, < 7.0)
+    bigdecimal (3.1.8)
+    hashie (5.0.0)
+    json-schema (5.1.1)
+      addressable (~> 2.8)
+      bigdecimal (~> 3.1)
+    mcp (0.23.0)
+      json-schema (>= 4.1)
+    omniauth (2.0.0)
+      hashie (>= 3.4.6)
+      rack (>= 2.2.3)
+    public_suffix (6.0.1)
+    rack (3.1.8)
+
+PLATFORMS
+  ruby
+
+DEPENDENCIES
+  mcp (~> 0.23)
+  omniauth (~> 2.0)
+
+BUNDLED WITH
+   2.6.2

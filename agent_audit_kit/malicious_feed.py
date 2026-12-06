@@ -3,26 +3,29 @@
 A malicious release is a published artifact, not a flaw in a version range, and
 nothing else in AAK knew one: litellm 1.107.0 (21 Oct 2026) sat above every
 pinned floor, so every rule passed it. This feed lists releases a source has
-called malicious, by package version (PyPI, npm, crates.io, Go, Maven and NuGet)
-and by image digest.
+called malicious, by package version (PyPI, npm, crates.io, Go, Maven, NuGet,
+RubyGems, Packagist and Swift) and by image digest.
 
 Load order, as `vuln_db.load_database` reads its database: the cached feed at
 `~/.agent-audit-kit/malicious_releases.json` when it exists and parses, else the
 bundled `data/malicious_releases.json`. A scan never touches the network.
 `aak update` rebuilds the cached copy (`refresh`), from:
 
-* OSV's per-ecosystem exports for PyPI, npm, crates.io, Go, Maven and NuGet
-  (`<ECOSYSTEM>/all.zip`, the location https://google.github.io/osv.dev/data/
+* OSV's per-ecosystem exports for PyPI, npm, crates.io, Go, Maven, NuGet, RubyGems,
+  Packagist and SwiftURL (`<ECOSYSTEM>/all.zip`, the location https://google.github.io/osv.dev/data/
   gives), keeping only `MAL-` records, the OpenSSF Malicious Packages data. On
   2026-10-28 the PyPI export was 37 MB with 11,960 such records and the npm
   export 219 MB with 222,857; on 2026-11-07 the crates.io export (3.8 MB) held 21
   and the Go export (12.8 MB) 20; on 2026-12-06 the NuGet export (2.8 MB) held 786
-  and the Maven export (10.6 MB) 2. `aak update --ecosystems` reads a subset. The same walk over each export
+  and the Maven export (10.6 MB) 2, the RubyGems export (5.5 MB) 4,360, the Packagist
+  export (11.5 MB) 1 and the SwiftURL export (0.1 MB) none. `aak update --ecosystems`
+  reads a subset. The same walk over each export
   (`export_records`) hands every other record to the advisory feed
   (`agent_audit_kit.advisory_feed`), so `aak update` downloads and reads each
   export once for both: a crates.io or Go malware record (env-test-guard,
   MAL-2026-18776, 9 Nov 2026) comes out of the archive the advisory feed reads.
-* GitHub's global advisories of type `malware` for npm, pip, rust, go, maven and nuget, with
+* GitHub's global advisories of type `malware` for npm, pip, rust, go, maven, nuget,
+  rubygems, composer and swift, with
   `aak update --github-malware` and a token (`GITHUB_TOKEN` or `GH_TOKEN`). On
   2026-10-28 GitHub listed 109,402 for npm and 11,915 for pip, 1,215 pages of
   100 that took 16.5 minutes to page, so this is opt-in: a token is in the
@@ -57,9 +60,10 @@ An entry names one package on one registry and either the versions that are
 malicious, or every version (an OSV range opened at 0 and never closed, the shape
 of most typosquats), or, for every registry but PyPI, version ranges. A version
 matches exactly, after PEP 440 normalisation for PyPI (`1.107` is `1.107.0`;
-`1.107.0rc1` is not), in Maven's or NuGet's own order for those two
-(`agent_audit_kit.versioning`: a Maven `1.0` is `1.0.0`, a NuGet `1.0` is `1.0.0.0`),
-and as written for npm. npm's own `0.0.1-security` placeholder, which replaces a removed
+`1.107.0rc1` is not), in Maven's, NuGet's, RubyGems' or Composer's own order for
+those four (`agent_audit_kit.versioning`: a Maven `1.0` is `1.0.0`, a NuGet `1.0` is
+`1.0.0.0`, a gem `1.0.0.rc1` is `1.rc1`, a Composer `v1.0` is `1.0.0.0`), as written
+for npm, and without a leading `v` for Swift. npm's own `0.0.1-security` placeholder, which replaces a removed
 package, is never matched. An image entry names digests; a tag is listed for the
 record and never matched, because a tag moves and a digest does not.
 
@@ -95,21 +99,27 @@ BUNDLED_FEED: Path = Path(__file__).parent / "data" / "malicious_releases.json"
 FEED_FILE_NAME = "malicious_releases.json"
 OSV_EXPORT = "https://storage.googleapis.com/osv-vulnerabilities/{ecosystem}/all.zip"
 GITHUB_ADVISORIES = "https://api.github.com/advisories?type=malware&ecosystem={ecosystem}&per_page=100"
-#: The registries the feed covers, as OSV names them (its `ecosystems.txt`).
-ECOSYSTEMS = ("PyPI", "npm", "crates.io", "Go", "Maven", "NuGet")
+#: The registries the feed covers, as OSV names them (its `ecosystems.txt`): Swift
+#: packages are `SwiftURL`, named by the URL of their Git repository.
+ECOSYSTEMS = ("PyPI", "npm", "crates.io", "Go", "Maven", "NuGet", "RubyGems", "Packagist", "SwiftURL")
 #: Each OSV export's size in MB, as measured (PyPI and npm 2026-10-28, crates.io and Go
-#: 2026-11-07, Maven and NuGet 2026-12-06), for the size `aak update` announces.
-EXPORT_MB = {"PyPI": 37.0, "npm": 219.0, "crates.io": 3.8, "Go": 12.8, "Maven": 10.6, "NuGet": 2.8}
+#: 2026-11-07, the rest 2026-12-06), for the size `aak update` announces.
+EXPORT_MB = {"PyPI": 37.0, "npm": 219.0, "crates.io": 3.8, "Go": 12.8, "Maven": 10.6, "NuGet": 2.8,
+             "RubyGems": 5.5, "Packagist": 11.5, "SwiftURL": 0.1}
 # GitHub's REST names for them (GHSA-7w47-jmjx-gvm2 lists env-test-guard under "rust").
-_GITHUB_ECOSYSTEMS = {"npm": "npm", "pip": "PyPI", "rust": "crates.io", "go": "Go", "maven": "Maven", "nuget": "NuGet"}
+_GITHUB_ECOSYSTEMS = {"npm": "npm", "pip": "PyPI", "rust": "crates.io", "go": "Go", "maven": "Maven", "nuget": "NuGet",
+                      "rubygems": "RubyGems", "composer": "Packagist", "swift": "SwiftURL"}
 # The registries whose ranges are kept as intervals and read by `version_order`: semver
-# for npm, crates.io and Go, Maven's and NuGet's own orders for theirs. A PyPI range other
-# than every version is read through its version list.
-_INTERVAL_ECOSYSTEMS = frozenset({"npm", "crates.io", "Go", "Maven", "NuGet"})
+# for npm, crates.io, Go and Swift, each other registry's own order for its own. A PyPI
+# range other than every version is read through its version list.
+_INTERVAL_ECOSYSTEMS = frozenset({"npm", "crates.io", "Go", "Maven", "NuGet", "RubyGems", "Packagist", "SwiftURL"})
 # The OSV range types read as intervals for a `MAL-` record: SEMVER where the registry is
-# semver; ECOSYSTEM for Maven and NuGet, whose records use the registry's own order.
+# semver; ECOSYSTEM for Maven and NuGet, whose records use the registry's own order; either
+# for RubyGems, Packagist and Swift, whose GitHub records write SEMVER on Swift and
+# ECOSYSTEM elsewhere (the 65 ranged RubyGems `MAL-` records of 2026-12-06 write ECOSYSTEM).
 _MAL_RANGE_TYPES = {"npm": ("SEMVER",), "crates.io": ("SEMVER",), "Go": ("SEMVER",),
-                    "Maven": ("ECOSYSTEM",), "NuGet": ("ECOSYSTEM",)}
+                    "Maven": ("ECOSYSTEM",), "NuGet": ("ECOSYSTEM",), "RubyGems": ("ECOSYSTEM", "SEMVER"),
+                    "Packagist": ("ECOSYSTEM", "SEMVER"), "SwiftURL": ("ECOSYSTEM", "SEMVER")}
 
 
 def download_mb(ecosystems: Iterable[str] = ECOSYSTEMS) -> int:
@@ -140,16 +150,48 @@ _SEMVER_RE = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A
 
 
 def canonical_name(ecosystem: str, name: str) -> str:
-    """A package name as its registry compares it: PEP 503 for PyPI, lower case for npm
-    and NuGet (whose ids are case-insensitive), lower case with `-` and `_` equal for
-    crates.io, as cargo compares crate names, and as written for Go, whose module paths
-    are case-sensitive, and for Maven's `groupId:artifactId`."""
+    """A package name as its registry compares it: PEP 503 for PyPI, lower case for npm,
+    NuGet (whose ids are case-insensitive) and Packagist (`vendor/package`, which Composer
+    writes lower case), lower case with `-` and `_` equal for crates.io, as cargo compares
+    crate names, as written for Go, whose module paths are case-sensitive, for Maven's
+    `groupId:artifactId` and for a gem, and for Swift the repository URL as `swift_url_name`
+    reads it."""
     name = name.strip()
     if ecosystem == "PyPI":
         return _PEP503_RE.sub("-", name).lower()
-    if ecosystem in ("Go", "Maven"):
+    if ecosystem in ("Go", "Maven", "RubyGems"):
         return name
+    if ecosystem == "SwiftURL":
+        return swift_url_name(name)
     return name.lower().replace("_", "-") if ecosystem == "crates.io" else name.lower()
+
+
+_URL_SCHEME_RE = re.compile(r"[a-z][a-z0-9+.-]{0,31}://")
+
+
+def swift_url_name(url: str) -> str:
+    """A Swift package's repository URL as OSV's `SwiftURL` names it: lower case, with no
+    scheme, user, port, `www.`, trailing `/` or `.git`, so `https://github.com/apple/
+    swift-nio.git`, `git@github.com:apple/swift-nio` and `github.com/Apple/swift-nio/` are
+    all `github.com/apple/swift-nio`. A local path keeps its slashes and names no package."""
+    text = url.strip().lower()
+    scheme = _URL_SCHEME_RE.match(text)
+    if scheme is not None:
+        text = text[scheme.end():]
+    host, slash, path = text.partition("/")
+    if "@" in host:
+        host = host.rpartition("@")[2]
+    if ":" in host:  # a port, or scp's `host:owner/repo`
+        host, _, after = host.partition(":")
+        if after and not after.isdigit():
+            path = after + slash + path if slash else after
+            slash = "/"
+    if host.startswith("www."):
+        host = host[4:]
+    path = path.rstrip("/")
+    if path.endswith(".git"):
+        path = path[:-4].rstrip("/")
+    return host + slash + path if path else host
 
 
 def _digits(text: str | None) -> int:
@@ -225,8 +267,9 @@ def pep440_order(version: str) -> tuple[Any, ...] | None:
 
 
 def version_key(ecosystem: str, version: str) -> str:
-    """A version as the feed compares it for this registry: Maven's and NuGet's
-    canonical text (`versioning.key`), so two spellings of one version are equal."""
+    """A version as the feed compares it for this registry: Maven's, NuGet's,
+    RubyGems' and Composer's canonical text (`versioning.key`), so two spellings of one
+    version are equal."""
     if ecosystem == "PyPI":
         return pep440_key(version)
     if ecosystem in versioning.ORDERED_HERE:
@@ -236,10 +279,10 @@ def version_key(ecosystem: str, version: str) -> str:
 
 def version_order(ecosystem: str, version: str) -> tuple[Any, ...] | None:
     """A version as a tuple that orders as its registry orders versions: PEP 440
-    for PyPI, Maven's `ComparableVersion` and NuGet's order for those two
-    (`agent_audit_kit.versioning`), semver 2.0 for npm, Go and crates.io, so a Go
-    pseudo-version is a pre-release and `+incompatible` is build metadata. None when
-    the text is not such a version."""
+    for PyPI, Maven's `ComparableVersion`, NuGet's order, `Gem::Version` and Composer's
+    order for those four (`agent_audit_kit.versioning`), semver 2.0 for npm, Go, crates.io
+    and Swift, so a Go pseudo-version is a pre-release and `+incompatible` is build
+    metadata. None when the text is not such a version."""
     if ecosystem == "PyPI":
         return pep440_order(version)
     if ecosystem in versioning.ORDERED_HERE:
@@ -269,9 +312,9 @@ def _semver(version: str) -> tuple[Any, ...] | None:
 class Range:
     """One interval of an entry: from `introduced` (inclusive; "0" is the first
     release) to `fixed` (exclusive) or `last_affected` (inclusive), compared as
-    the entry's registry orders versions (`version_order`): semver for npm, crates.io
-    and Go, Maven's and NuGet's own orders for theirs, and PEP 440 for the advisory
-    feed's PyPI ones."""
+    the entry's registry orders versions (`version_order`): semver for npm, crates.io,
+    Go and Swift, Maven's, NuGet's, RubyGems' and Composer's own orders for theirs, and
+    PEP 440 for the advisory feed's PyPI ones."""
 
     introduced: str
     fixed: str | None = None
@@ -856,8 +899,9 @@ def _intervals(events: object) -> tuple[bool, list[dict[str, str]]]:
 def osv_entries(record: object, ecosystem: str) -> list[dict[str, Any]]:
     """Feed entries for one OSV `MAL-` record's packages on `ecosystem`.
 
-    A withdrawn record gives none. A SEMVER range on npm, crates.io or Go, and an
-    ECOSYSTEM range on Maven or NuGet, is kept as intervals; a PyPI range other than
+    A withdrawn record gives none. A SEMVER range on npm, crates.io or Go, an
+    ECOSYSTEM range on Maven or NuGet, and either on RubyGems, Packagist or SwiftURL, is
+    kept as intervals; a PyPI range other than
     "every version" is read through the record's version list, which every `MAL-`
     record read on 2026-10-28 carried.
     """

@@ -61,7 +61,7 @@ inputs:
     required: false
     default: 'auto'
   update-feeds:
-    description: 'Run `agent-audit-kit update --nvd-days 0` before the scan, so the malicious-release and advisory feeds are rebuilt from OSV that day (about 290 MB and 1.5 minutes) instead of read from the copies bundled with this release, which each release refreshes within 2 days of its tag. NVD is not read (120 days of it took 14 minutes); its entries are kept from the bundled feed. When the update fails the Action warns and scans anyway, and the scan names any feed older than 3 days. Set to false for an offline scan.'
+    description: 'Run `agent-audit-kit update --nvd-days 0` before the scan, so the malicious-release and advisory feeds are rebuilt from OSV that day (about 300 MB and 1.5 minutes) instead of read from the copies bundled with this release, which each release refreshes within 2 days of its tag. NVD is not read (120 days of it took 14 minutes); its entries are kept from the bundled feed. When the update fails the Action warns and scans anyway, and the scan names any feed older than 3 days. Set to false for an offline scan.'
     required: false
     default: 'true'
   # Inputs are declared in the order of runs.args below, which is the order

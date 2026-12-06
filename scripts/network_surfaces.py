@@ -168,7 +168,8 @@ NETWORK_SURFACES: tuple[NetworkSurface, ...] = (
         endpoints=(
             "`raw.githubusercontent.com` (`agent_audit_kit/data/vuln_db.json` on this repository's "
             "`main`); `storage.googleapis.com/osv-vulnerabilities` (OSV's `all.zip` exports for PyPI, "
-            "npm, crates.io, Go, Maven and NuGet, about 290 MB); `services.nvd.nist.gov/rest/json/cves/2.0` (records "
+            "npm, crates.io, Go, Maven, NuGet, RubyGems, Packagist and SwiftURL, about 300 MB); "
+            "`services.nvd.nist.gov/rest/json/cves/2.0` (records "
             "modified in the last `--nvd-days` days; `--nvd-days 0` skips it)"
         ),
         sends="GET requests with an AgentAuditKit User-Agent; NVD's queries carry only the date window and paging",
@@ -380,7 +381,7 @@ NETWORK_SURFACES: tuple[NetworkSurface, ...] = (
         env="",
         endpoints=(
             "As `aak update --nvd-days 0`: `raw.githubusercontent.com` and "
-            "`storage.googleapis.com/osv-vulnerabilities` (about 290 MB); NVD is not read"
+            "`storage.googleapis.com/osv-vulnerabilities` (about 300 MB); NVD is not read"
         ),
         sends="GET requests with an AgentAuditKit User-Agent",
         auth_used="None",

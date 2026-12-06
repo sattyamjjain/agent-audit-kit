@@ -58,8 +58,9 @@ def _kept(collector: Collector) -> str:
 _UNMAPPED_SHOWN = 10
 
 #: The registries `--ecosystems` names, as OSV does, and the names it also accepts.
-_ECOSYSTEM_NAMES = ("PyPI", "npm", "crates.io", "Go", "Maven", "NuGet")
-_ECOSYSTEM_ALIASES = {"pip": "PyPI", "cargo": "crates.io", "rust": "crates.io", "golang": "Go"}
+_ECOSYSTEM_NAMES = ("PyPI", "npm", "crates.io", "Go", "Maven", "NuGet", "RubyGems", "Packagist", "SwiftURL")
+_ECOSYSTEM_ALIASES = {"pip": "PyPI", "cargo": "crates.io", "rust": "crates.io", "golang": "Go", "gem": "RubyGems",
+                      "composer": "Packagist", "swift": "SwiftURL"}
 
 
 def _parse_ecosystems(ctx: click.Context, param: click.Parameter, value: str | None) -> tuple[str, ...]:
@@ -139,8 +140,9 @@ def _read_nvd(collector: Collector, nvd_days: int) -> bool:
 @click.option(
     "--github-malware",
     is_flag=True,
-    help="Also add GitHub's malware advisories for the registries read (npm, pip, rust, go, maven "
-         "and nuget) to the feed. Needs GITHUB_TOKEN or GH_TOKEN, and takes about 1,200 API requests.",
+    help="Also add GitHub's malware advisories for the registries read (npm, pip, rust, go, maven, "
+         "nuget, rubygems, composer and swift) to the feed. Needs GITHUB_TOKEN or GH_TOKEN, and takes "
+         "about 1,200 API requests.",
 )
 @click.option(
     "--ecosystems",
@@ -148,9 +150,9 @@ def _read_nvd(collector: Collector, nvd_days: int) -> bool:
     default=None,
     callback=_parse_ecosystems,
     metavar="LIST",
-    help="Comma-separated OSV registries to download: PyPI, npm, crates.io, Go, Maven, NuGet "
-         "(default: all six, about 290 MB, of which npm is about 220 MB). A registry left out keeps "
-         "the entries bundled with this release.",
+    help="Comma-separated OSV registries to download: PyPI, npm, crates.io, Go, Maven, NuGet, "
+         "RubyGems, Packagist, SwiftURL (also gem, composer, swift; default: all nine, about 300 MB, "
+         "of which npm is about 220 MB). A registry left out keeps the entries bundled with this release.",
 )
 @click.option(
     "--nvd-days",
@@ -165,8 +167,9 @@ def _read_nvd(collector: Collector, nvd_days: int) -> bool:
 def update_cmd(github_malware: bool, nvd_days: int, ecosystems: tuple[str, ...]) -> None:
     """Update the vulnerability database, the malicious-release feed and the advisory feed.
 
-    Both feeds are rebuilt from OSV's exports for PyPI, npm, crates.io, Go, Maven
-    and NuGet (--ecosystems picks fewer; each export is downloaded once): the
+    Both feeds are rebuilt from OSV's exports for PyPI, npm, crates.io, Go, Maven,
+    NuGet, RubyGems, Packagist and SwiftURL (--ecosystems picks fewer; each export is
+    downloaded once): the
     malicious-package records, plus GitHub's malware advisories with
     --github-malware, and every other advisory record. The advisory feed also reads
     NVD's records of CNA version data for CVEs OSV has no package record of
