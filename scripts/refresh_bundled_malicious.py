@@ -63,7 +63,12 @@ takeovers were kept. This script keeps it current, and
    `url`. A record that lists every version is written as it is only for a lane
    package whose advisory lists every version too; for a takeover it would report
    the clean releases the package was kept for, so the advisory's versions are
-   written instead.
+   written instead. A takeover whose record and advisory give only a range, no
+   explicit versions, is dropped with a line saying `aak update` carries it: a
+   takeover entry lists the releases it reports, and an open range such as
+   `>= 0.2.0` would also report every clean release the package ships after the
+   takeover. Since 2026-12-06, when GHSA-8568-jrmh-jq4r was the first such
+   record (`entry_for` had written its range as it was).
 
 Existing entries are never dropped or changed. When an entry is added, the new
 entries are appended, `generated_at` is set to the run's time, and a sentence
@@ -479,6 +484,26 @@ def entry_for(opener: Opener, ecosystem: str, name: str, advisory: dict[str, Any
     return entry
 
 
+def range_text(ranges: list[dict[str, str]]) -> str:
+    """`[{"introduced": "0.2.0"}]` as `>= 0.2.0`; intervals joined by "or"."""
+    marks = (("introduced", ">="), ("fixed", "<"), ("last_affected", "<="))
+    return " or ".join(", ".join(f"{op} {r[key]}" for key, op in marks if key in r) for r in ranges)
+
+
+def range_only_reason(entry: dict[str, Any]) -> str:
+    """Why a takeover whose entry lists no explicit version is left to `aak update`.
+
+    A takeover entry lists the releases it reports. A range with no end, such as
+    `>= 0.2.0`, would also report every clean release the package ships once its
+    owner has it back. `update` builds its list from OSV's full
+    export, which carries a `MAL-` record whatever its shape; a record OSV does not
+    have reaches that list only through `--github-malware`."""
+    given = f"only the range {range_text(entry['ranges'])}" if entry.get("ranges") else "every version"
+    carrier = "`aak update`" if entry["id"].startswith("MAL-") else "`aak update --github-malware`"
+    return (f"{entry['id']} gives {given}, no explicit versions, and a takeover entry lists the releases it "
+            f"reports; {carrier} carries it")
+
+
 # ---- the run ------------------------------------------------------------------------------
 
 
@@ -619,13 +644,15 @@ def decide_package(opener: Opener, advisory: dict[str, Any], ecosystem: str, nam
         return Decision(ecosystem, name, ghsa, "error", f"{type(exc).__name__}: {exc}")
     if entry is None:
         return Decision(ecosystem, name, ghsa, "error", "no entry could be written from OSV or the advisory")
+    if not entry["versions"]:
+        return Decision(ecosystem, name, ghsa, "dropped", range_only_reason(entry))
     if entry["id"] in known:
         return Decision(ecosystem, name, ghsa, "skipped", f"already bundled as {entry['id']}")
     known.update([entry["id"], *entry["aliases"]])
     version, when = found
-    lists = ", ".join(entry["versions"]) or "a range"
     return Decision(ecosystem, name, ghsa, "kept",
-                    f"{version} was released {when:%Y-%m-%d}; {entry['id']} lists {lists}", entry)
+                    f"{version} was released {when:%Y-%m-%d}; {entry['id']} lists {', '.join(entry['versions'])}",
+                    entry)
 
 
 def _decide_lane(opener: Opener, advisory: dict[str, Any], ecosystem: str, name: str, specs: list[str],
