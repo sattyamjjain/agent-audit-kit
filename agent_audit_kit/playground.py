@@ -15,9 +15,9 @@ for a directory holding that one file and nothing else, as a dict:
   leaving its rules out of a report that looks complete.
 - It reads only the feeds bundled with the package. For the call, the home
   directory (`HOME`, and `USERPROFILE` on Windows) points at an empty directory
-  and `vuln_db`'s cache path with it, so a copy `aak update` wrote under
-  `~/.agent-audit-kit/` is never read, and the report's `dataFeeds` names the
-  bundled copy for each feed. Pyodide's home has none to begin with.
+  and `AAK_HOME` is unset, so a copy `aak update` wrote under
+  `~/.agent-audit-kit/` or `AAK_HOME` is never read, and the report's `dataFeeds`
+  names the bundled copy for each feed. Pyodide's home has none to begin with.
 - It opens no connection: `AAK_FETCH_SERVER_CARD_URL`, the one environment
   variable that makes a scanner fetch (`scripts/network_surfaces.py`), is unset
   for the call.
@@ -44,7 +44,6 @@ from contextlib import contextmanager
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from agent_audit_kit import vuln_db
 from agent_audit_kit.engine import run_scan
 from agent_audit_kit.models import Severity
 from agent_audit_kit.output.json_report import format_results
@@ -86,26 +85,25 @@ _JSON_READERS: dict[str, Any] = {
 _NETWORK_ENV: tuple[str, ...] = ("AAK_FETCH_SERVER_CARD_URL",)
 #: Variables pointed at an empty directory for the call: where the feeds' caches live.
 _HOME_ENV: tuple[str, ...] = ("HOME", "USERPROFILE")
+#: Variables unset for the call: `AAK_HOME` moves the feeds' caches out of HOME.
+_STATE_ENV: tuple[str, ...] = ("AAK_HOME",)
 
 _LOCK = threading.Lock()
 
 
 @contextmanager
 def _bundled_feeds_offline(home: Path) -> Iterator[None]:
-    """Point the home directory at `home` and unset the network variables, then put both back."""
-    saved = {name: os.environ.get(name) for name in (*_HOME_ENV, *_NETWORK_ENV)}
-    cache_dir, cached_db = vuln_db.CACHE_DIR, vuln_db.CACHED_DB
+    """Point the home directory at `home` and unset `AAK_HOME` and the network
+    variables, then put all of them back. Every cache path is read at call time
+    (`paths.aak_home()`), so this moves the vulnerability database's too."""
+    saved = {name: os.environ.get(name) for name in (*_HOME_ENV, *_STATE_ENV, *_NETWORK_ENV)}
     try:
         for name in _HOME_ENV:
             os.environ[name] = str(home)
-        for name in _NETWORK_ENV:
+        for name in (*_STATE_ENV, *_NETWORK_ENV):
             os.environ.pop(name, None)
-        # Computed from the home directory when vuln_db was imported, so moved by hand.
-        vuln_db.CACHE_DIR = home / ".agent-audit-kit"
-        vuln_db.CACHED_DB = vuln_db.CACHE_DIR / cached_db.name
         yield
     finally:
-        vuln_db.CACHE_DIR, vuln_db.CACHED_DB = cache_dir, cached_db
         for name, value in saved.items():
             if value is None:
                 os.environ.pop(name, None)

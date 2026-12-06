@@ -55,8 +55,8 @@ def test_inside_the_pin_both_feeds_are_the_snapshot_and_home_is_empty(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _poisoned_feeds(tmp_path, monkeypatch)
-    vuln_db.CACHED_DB.parent.mkdir(parents=True, exist_ok=True)
-    vuln_db.CACHED_DB.write_text(json.dumps({"npm": {}, "python": {}, "rust": {}, "dmca_blocklist": []}))
+    vuln_db.cached_db_path().parent.mkdir(parents=True, exist_ok=True)
+    vuln_db.cached_db_path().write_text(json.dumps({"npm": {}, "python": {}, "rust": {}, "dmca_blocklist": []}))
     home, frozen_advisories = os.environ["HOME"], advisory_feed.BUNDLED_FEED
     with feed_snapshot.pinned_feeds():
         feed = malicious_feed.load_feed()
@@ -64,7 +64,7 @@ def test_inside_the_pin_both_feeds_are_the_snapshot_and_home_is_empty(
         assert feed.match("PyPI", "aak-snapshot-evil", "1.0.0") == []
         advisories = advisory_feed.load_feed()
         assert (advisories.origin, advisories.path) == ("bundled", feed_snapshot.ADVISORIES)
-        assert os.environ["HOME"] != home and not vuln_db.CACHED_DB.exists()
+        assert os.environ["HOME"] != home and not vuln_db.cached_db_path().exists()
         assert "axios" in vuln_db.load_database()["npm"]  # the bundled database, not the empty cache
     assert os.environ["HOME"] == home
     assert malicious_feed.BUNDLED_FEED == tmp_path / "malicious_releases.json"

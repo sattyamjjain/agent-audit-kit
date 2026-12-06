@@ -68,8 +68,8 @@ and which credential is read.
 | Command | What it does | Network |
 |---|---|---|
 | [`aak install-precommit`](#aak-install-precommit) | Add an agent-audit-kit entry to the project's .pre-commit-config.yaml. | No |
-| [`aak update`](#aak-update) | Update the vulnerability database, the malicious-release feed and the advisory feed. | Always: the vulnerability database from this repository on GitHub, OSV's exports, NVD (`--nvd-days 0` skips it), and GitHub's advisory API with `--github-malware` |
-| [`aak notify`](#aak-notify) | Run a scan and dispatch findings to configured notification sinks. | To the sinks in your notify config (`--config`, else `~/.agent-audit-kit/notify.yaml`), unless `--dry-run`; its scan also reads `AAK_FETCH_SERVER_CARD_URL` |
+| [`aak update`](#aak-update) | Update the vulnerability database, the malicious-release feed and the advisory feed. | Always, unless `--import` or `--export` with `--no-refresh`: the vulnerability database from this repository on GitHub, OSV's exports, NVD (`--nvd-days 0` skips it), and GitHub's advisory API with `--github-malware`; Sigstore and an OIDC sign-in with `--sign` |
+| [`aak notify`](#aak-notify) | Run a scan and dispatch findings to configured notification sinks. | To the sinks in your notify config (`--config`, else `notify.yaml` in `AAK_HOME`), unless `--dry-run`; its scan also reads `AAK_FETCH_SERVER_CARD_URL` |
 | [`aak watch-cve`](#aak-watch-cve) | \[experimental\] Poll the NVD feed and print each CVE not seen before. | Only with `--online` (NVD) |
 
 #### Editor and runtime
@@ -555,7 +555,7 @@ Run a scan and dispatch findings to configured notification sinks.
 
 | Option | Value | Default | What it does |
 |---|---|---|---|
-| `--config` | path |  | Your notify config: the sinks, and the environment variables their credentials and URL come from. Default: ~/.agent-audit-kit/notify.yaml. A .aak-notify.yaml in PATH is never read unless this option names it. |
+| `--config` | path |  | Your notify config: the sinks, and the environment variables their credentials and URL come from. Default: notify.yaml in AAK_HOME (~/.agent-audit-kit). A .aak-notify.yaml in PATH is never read unless this option names it. |
 | `--dry-run` | flag | off | Run a scan and print which sinks would have been notified, without making network calls. |
 
 ### `aak parity`
@@ -728,6 +728,18 @@ Update the vulnerability database, the malicious-release feed and the advisory f
 | `--github-malware` | flag | off | Also add GitHub's malware advisories for the registries read (npm, pip, rust, go, maven, nuget, rubygems, composer and swift) to the feed. Needs GITHUB_TOKEN or GH_TOKEN, and takes about 1,200 API requests. |
 | `--ecosystems` | `LIST` |  | Comma-separated OSV registries to download: PyPI, npm, crates.io, Go, Maven, NuGet, RubyGems, Packagist, SwiftURL (also gem, composer, swift; default: all nine, about 300 MB, of which npm is about 220 MB). A registry left out keeps the entries bundled with this release. |
 | `--nvd-days` | integer, 0 to 120 | `120` | Also read the CNA version data of NVD records modified in the last N days into the advisory feed, for CVEs OSV has no package record of (at most 120, NVD's window; about 20 minutes and 200 MB for 120 days). 0 keeps the NVD entries cached before. Uses NVD_API_KEY when it is set. |
+| `--export` | `BUNDLE` |  | After the update, pack the feeds in AAK_HOME into BUNDLE (a deterministic .tar.gz) for a host with no network, and write BUNDLE.sha256 beside it. A failed update exports nothing. |
+| `--no-refresh` | flag | off | With --export: pack the feeds already in AAK_HOME without updating them first (no network). |
+| `--sign` / `--no-sign` | flag | off | With --export: also sign BUNDLE with Sigstore, keyless, into BUNDLE.sigstore.json (network: Sigstore's Fulcio, Rekor and TUF services, and an OIDC sign-in, ambient in CI or in a browser). Needs pip install "agent-audit-kit\[verify\]". Default: not signed. |
+| `--import` | `BUNDLE` |  | Install the feeds from a bundle --export wrote, with no network. Checks its SHA-256 (--sha256, else BUNDLE.sha256 beside it) or its --signature, then every file against the bundle's manifest, and replaces the cached feeds only when all of it passes. |
+| `--to` | `DIR` |  | With --import: install into DIR instead of AAK_HOME (~/.agent-audit-kit); scan with AAK_HOME=DIR to read them. |
+| `--sha256` | `HEX` |  | With --import: the bundle's SHA-256, from a source you trust; else BUNDLE.sha256 is read. |
+| `--signature` | `PATH` |  | With --import: the bundle's Sigstore signature (BUNDLE.sigstore.json), checked offline against the trust root sigstore ships. Needs pip install "agent-audit-kit\[verify\]". |
+| `--release-tag` | `TAG` |  | With --signature: the signer must be this project's release workflow at TAG (vX.Y.Z). Without it, or --signer-identity, the release workflow at any version tag is accepted. |
+| `--signer-identity` | `ID` |  | With --signature: the signer a bundle your organisation signed must carry (the certificate's identity: an email address or a workflow URL at a ref). |
+| `--signer-issuer` | `URL` |  | With --signer-identity: the OIDC issuer that identity comes from. |
+| `--require-signature` | flag | off | With --import: refuse a bundle without --signature. |
+| `--allow-older` | flag | off | With --import: install a feed even when it was generated before the copy it replaces. |
 
 ### `aak verify`
 

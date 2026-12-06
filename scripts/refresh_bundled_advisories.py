@@ -225,10 +225,13 @@ def bundled_layout(document: dict[str, Any]) -> bytes:
 
 @contextmanager
 def _scratch_home() -> Iterator[Path]:
-    """HOME (and USERPROFILE) at a new empty directory, removed afterwards."""
+    """HOME (and USERPROFILE) at a new empty directory, removed afterwards, with
+    AAK_HOME unset: the feed caches follow AAK_HOME when it is set, so without
+    this the run would read and write the developer's own."""
     home = Path(tempfile.mkdtemp(prefix="aak-bundle-home-"))
-    saved = {name: os.environ.get(name) for name in ("HOME", "USERPROFILE")}
+    saved = {name: os.environ.get(name) for name in ("HOME", "USERPROFILE", "AAK_HOME")}
     os.environ["HOME"] = os.environ["USERPROFILE"] = str(home)
+    os.environ.pop("AAK_HOME", None)
     try:
         yield home
     finally:

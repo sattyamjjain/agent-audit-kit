@@ -83,6 +83,10 @@ inputs:
     description: 'Path in the workspace, such as .aak/badge.json, for a shields.io endpoint badge of the project''s grade, written after the scan by `agent-audit-kit score PATH --badge-json -o <this path>`, with NAME-provenance.json beside it (release, rule-bundle SHA-256, commit, date, counts). The grade is read with every rule: the rules, exclude-rules, preset, ignore-paths, config and baseline inputs do not change it; only aak-ignore comments and the waivers and baseline in the project''s own .agent-audit-kit.yml do. Empty writes no badge. See https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/guides/secure-your-mcp-server.md'
     required: false
     default: ''
+  feed-bundle:
+    description: 'Path in the workspace to a feed bundle: aak-feeds-X.Y.Z.tar.gz from a release, or one `agent-audit-kit update --export` wrote, with its .sha256 file beside it. When set, the Action runs `agent-audit-kit update --import <this path>` before the scan instead of update-feeds, so the scan reads those feeds and nothing is downloaded. The image has no sigstore, so check the signature in an earlier step (`agent-audit-kit verify-bundle BUNDLE --signature BUNDLE.sigstore.json --tag vX.Y.Z` with the verify extra). A refused import is a warning, and the scan runs with the feeds already on hand. Empty leaves it to update-feeds. See https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/how-to/air-gapped-ci.md'
+    required: false
+    default: ''
 
 outputs:
   findings-count:
@@ -121,3 +125,4 @@ runs:
     - ${{ inputs.baseline }}
     - ${{ inputs.sarif-suppressed }}
     - ${{ inputs.badge-json }}
+    - ${{ inputs.feed-bundle }}

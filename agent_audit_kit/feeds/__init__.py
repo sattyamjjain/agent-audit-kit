@@ -18,7 +18,8 @@ use instead, before anything is fetched. A fetcher is registered by setting
 point. Each iteration over the requested feeds:
 
     1. Fetch the feed.
-    2. Diff against the local "seen" set in `~/.agent-audit-kit/watch-state.json`.
+    2. Diff against the local "seen" set in `watch-state.json` in `AAK_HOME`
+       (`~/.agent-audit-kit/` by default).
     3. Print every new entry as one line of JSON, and record it as seen unless
        this is a dry run.
 """
@@ -31,23 +32,29 @@ import time
 from pathlib import Path
 from typing import Any, Callable
 
+from agent_audit_kit.paths import aak_home
 
-_STATE_DIR = Path(os.environ.get("AAK_HOME", str(Path.home() / ".agent-audit-kit")))
-_STATE_FILE = _STATE_DIR / "watch-state.json"
+
+def _state_file() -> Path:
+    """`watch-state.json` in `paths.aak_home()`, read at call time (it was worked
+    out from AAK_HOME when this module was imported, through 0.6.39)."""
+    return aak_home() / "watch-state.json"
 
 
 def _load_state() -> dict[str, Any]:
-    if not _STATE_FILE.is_file():
+    state_file = _state_file()
+    if not state_file.is_file():
         return {"seen": []}
     try:
-        return json.loads(_STATE_FILE.read_text(encoding="utf-8"))
+        return json.loads(state_file.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {"seen": []}
 
 
 def _save_state(state: dict[str, Any]) -> None:
-    _STATE_DIR.mkdir(parents=True, exist_ok=True)
-    _STATE_FILE.write_text(json.dumps(state, indent=2, sort_keys=True), encoding="utf-8")
+    state_file = _state_file()
+    state_file.parent.mkdir(parents=True, exist_ok=True)
+    state_file.write_text(json.dumps(state, indent=2, sort_keys=True), encoding="utf-8")
 
 
 # --- NVD 2.0 feed ------------------------------------------------------------
@@ -62,7 +69,6 @@ def _save_state(state: dict[str, Any]) -> None:
 _NVD_ENDPOINT = "https://services.nvd.nist.gov/rest/json/cves/2.0"
 _NVD_KEYWORD = os.environ.get("AAK_NVD_KEYWORD", "mcp")
 _NVD_RESULTS = 50
-_NVD_CACHE = _STATE_DIR / "nvd-cache.json"
 
 # Gates the ONLY network call in this module. Off by default so nothing polls the
 # network without the explicit opt-in.
@@ -70,7 +76,9 @@ _ONLINE = False
 
 
 def _nvd_cache_path() -> Path:
-    return Path(os.environ.get("AAK_NVD_CACHE", str(_NVD_CACHE)))
+    """`AAK_NVD_CACHE`, else `nvd-cache.json` in `paths.aak_home()`."""
+    named = os.environ.get("AAK_NVD_CACHE")
+    return Path(named) if named else aak_home() / "nvd-cache.json"
 
 
 def _parse_nvd(payload: dict[str, Any]) -> list[dict[str, Any]]:

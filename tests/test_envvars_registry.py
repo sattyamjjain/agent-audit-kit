@@ -83,7 +83,8 @@ def test_the_walk_sees_the_reads_it_must(package_sites: list[Site]) -> None:
     assert ("agent_audit_kit.discovery", "SOURCE_DATE_EPOCH") in names  # Mapping parameter
     assert ("agent_audit_kit.pq_probe", "https_proxy") in names  # comprehension over a module tuple
     assert ("agent_audit_kit.integrations.sinks.jira", "JIRA_API_TOKEN") in names  # helper in another module
-    assert ("agent_audit_kit.feeds", "AAK_HOME") in names  # module level
+    assert ("agent_audit_kit.feeds", "AAK_NVD_KEYWORD") in names  # module level
+    assert ("agent_audit_kit.paths", "AAK_HOME") in names  # read at call time, the one place it is
     assert any(s.function == "npm_cache_dir" and not s.resolved for s in package_sites)  # whole environment
 
 

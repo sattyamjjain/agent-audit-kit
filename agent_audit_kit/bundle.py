@@ -20,7 +20,7 @@ import hashlib
 import json
 from dataclasses import asdict
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from agent_audit_kit.rules.builtin import RULES
 
@@ -188,6 +188,48 @@ def _release_policy(tag: str | None) -> Any:
     return policy.AllOf([policy.OIDCIssuer(_GITHUB_OIDC_ISSUER), _ReleaseTag()])
 
 
+def identity_policy(identity: str, issuer: str) -> Any:
+    """The policy for a file someone other than this project signed: exactly the
+    signer ``identity`` (the certificate's SAN: an email address, or a workflow
+    URL at a ref) from the OIDC ``issuer``."""
+    from sigstore.verify import policy
+
+    return policy.Identity(identity=identity, issuer=issuer)
+
+
+def verify_file(
+    blob: bytes,
+    signature_path: Path,
+    policy: Callable[[], Any],
+    *,
+    offline: bool,
+) -> tuple[bool, str]:
+    """Verify ``blob`` against the Sigstore bundle at ``signature_path``.
+
+    ``policy`` builds the identity policy the signing certificate must meet
+    (`_release_policy`, `identity_policy`); it is called only once sigstore has
+    imported, since building one imports sigstore too. ``offline`` uses the
+    trust root that ships with sigstore instead of refreshing it over TUF. Both
+    `aak verify-bundle` and `aak update --import --signature` verify here.
+
+    Returns (ok, message): the signer on success, else why it failed. Never
+    raises: a missing sigstore, an unreadable or malformed signature file and a
+    failed check are each a False with the reason.
+    """
+    try:
+        from sigstore.models import Bundle
+        from sigstore.verify import Verifier
+    except ImportError:
+        return False, 'sigstore is not installed: pip install "agent-audit-kit[verify]" and re-run'
+    try:
+        signed = Bundle.from_json(signature_path.read_bytes())
+        Verifier.production(offline=offline).verify_artifact(blob, signed, policy())
+    except Exception as exc:  # noqa: BLE001 -- any failure is a failed verification, and says why
+        return False, f"sigstore verification failed: {exc}"
+    signers = ", ".join(_signers(signed.signing_certificate))
+    return True, f"sigstore verified · signed by {signers}"
+
+
 def verify_bundle(
     bundle_path: Path,
     signature_path: Path | None = None,
@@ -219,19 +261,7 @@ def verify_bundle(
     if signature_path is None:
         return True, f"sha256={digest} (signature not supplied; compare against trusted digest){note}"
 
-    try:
-        from sigstore.models import Bundle
-        from sigstore.verify import Verifier
-    except ImportError:
-        return False, (
-            'sigstore is not installed: pip install "agent-audit-kit[verify]" '
-            f"and re-run. Bundle SHA-256: {digest}"
-        )
-
-    try:
-        signed = Bundle.from_json(signature_path.read_bytes())
-        Verifier.production(offline=offline).verify_artifact(blob, signed, _release_policy(tag))
-    except Exception as exc:  # noqa: BLE001 -- any failure is a failed verification, and says why
-        return False, f"sigstore verification failed: {exc}. Bundle SHA-256: {digest}"
-    signers = ", ".join(_signers(signed.signing_certificate))
-    return True, f"sigstore verified · signed by {signers} · sha256={digest}{note}"
+    ok, message = verify_file(blob, signature_path, lambda: _release_policy(tag), offline=offline)
+    if not ok:
+        return False, f"{message}. Bundle SHA-256: {digest}"
+    return True, f"{message} · sha256={digest}{note}"

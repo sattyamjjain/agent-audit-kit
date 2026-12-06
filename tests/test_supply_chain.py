@@ -1032,7 +1032,7 @@ def test_the_npm_openclaw_placeholder_is_not_reported(tmp_path: Path, monkeypatc
     `0.0.1`, an empty placeholder: OpenClaw publishes calendar versions, which its
     CVE pins read with NVD's ranges. Neither rule reports the placeholder now. The
     bundled database is read, not one an earlier `aak update` cached."""
-    monkeypatch.setattr("agent_audit_kit.vuln_db.CACHED_DB", tmp_path / "no-cache" / "vuln_db.json")
+    monkeypatch.setenv("AAK_HOME", str(tmp_path / "no-cache"))
     lock = {"lockfileVersion": 3, "packages": {"node_modules/openclaw": {"version": "0.0.1"}}}
     (tmp_path / "package-lock.json").write_text(json.dumps(lock), encoding="utf-8")
     config = {"mcpServers": {"claw": {"command": "npx", "args": ["-y", "openclaw@0.0.1"]}}}

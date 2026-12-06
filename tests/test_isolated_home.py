@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from agent_audit_kit import feeds, vuln_db
+from agent_audit_kit.paths import aak_home
 
 
 #: The home this process started with, read when pytest imports this module, before
@@ -21,7 +22,7 @@ def _real_home() -> Path:
 
 def test_the_vuln_db_cache_is_not_in_the_real_home() -> None:
     real = _real_home()
-    for path in (vuln_db.CACHE_DIR, vuln_db.CACHED_DB, feeds._STATE_DIR, feeds._STATE_FILE, feeds._NVD_CACHE):
+    for path in (aak_home(), vuln_db.cached_db_path(), feeds._state_file(), feeds._nvd_cache_path()):
         assert real not in path.resolve().parents, path
     assert Path.home().resolve() != real
 
@@ -38,8 +39,8 @@ def test_aak_update_writes_into_the_isolated_home(monkeypatch: pytest.MonkeyPatc
 
     monkeypatch.setattr(vuln_db.urllib.request, "urlopen", fake_urlopen)
     vuln_db.update_database()
-    assert json.loads(vuln_db.CACHED_DB.read_text()) == published
-    assert _real_home() not in vuln_db.CACHED_DB.resolve().parents
+    assert json.loads(vuln_db.cached_db_path().read_text()) == published
+    assert _real_home() not in vuln_db.cached_db_path().resolve().parents
 
 
 def test_every_home_variable_points_into_the_isolated_home() -> None:

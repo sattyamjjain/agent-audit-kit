@@ -53,28 +53,26 @@ def snapshot_record() -> dict[str, Any]:
 def pinned_feeds() -> Iterator[None]:
     """Scan against the committed snapshot, with an empty HOME, then restore.
 
-    Patches the two modules' `BUNDLED_FEED` and `vuln_db`'s cache paths, which it
-    computes from HOME at import, and points HOME (USERPROFILE on Windows) at a
-    fresh empty directory, so `malicious_feed.cache_path()` and
-    `advisory_feed.cache_path()` name files that do not exist. Everything is put
-    back on exit, so a test that runs a harness keeps its own fixtures.
+    Patches the two modules' `BUNDLED_FEED`, points HOME (USERPROFILE on Windows)
+    at a fresh empty directory and unsets AAK_HOME, so every cache path
+    (`paths.aak_home()`, read at call time) names a file that does not exist.
+    Everything is put back on exit, so a test that runs a harness keeps its own
+    fixtures.
     """
-    from agent_audit_kit import advisory_feed, malicious_feed, vuln_db
+    from agent_audit_kit import advisory_feed, malicious_feed
 
     home = Path(tempfile.mkdtemp(prefix="aak-bench-home-"))
     saved_env = {name: os.environ.get(name) for name in _HOME_VARIABLES}
-    saved = (malicious_feed.BUNDLED_FEED, advisory_feed.BUNDLED_FEED, vuln_db.CACHE_DIR, vuln_db.CACHED_DB)
+    saved = (malicious_feed.BUNDLED_FEED, advisory_feed.BUNDLED_FEED)
     try:
         os.environ["HOME"] = str(home)
         os.environ["USERPROFILE"] = str(home)
         os.environ.pop("AAK_HOME", None)
         malicious_feed.BUNDLED_FEED = MALICIOUS_RELEASES
         advisory_feed.BUNDLED_FEED = ADVISORIES
-        vuln_db.CACHE_DIR = home / ".agent-audit-kit"
-        vuln_db.CACHED_DB = vuln_db.CACHE_DIR / "vuln_db.json"
         yield
     finally:
-        malicious_feed.BUNDLED_FEED, advisory_feed.BUNDLED_FEED, vuln_db.CACHE_DIR, vuln_db.CACHED_DB = saved
+        malicious_feed.BUNDLED_FEED, advisory_feed.BUNDLED_FEED = saved
         for name, value in saved_env.items():
             if value is None:
                 os.environ.pop(name, None)

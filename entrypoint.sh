@@ -23,6 +23,7 @@ set -euo pipefail
 #   $16 = baseline          (default: "")
 #   $17 = sarif-suppressed  (default: "omit")
 #   $18 = badge-json        (default: "")
+#   $19 = feed-bundle       (default: "")
 #
 # The slots are fixed. A new input takes the next number; a removed one keeps
 # its slot in action.yml's args as '' and is ignored here, so no later input
@@ -47,6 +48,7 @@ INPUT_WRITE_SARIF="${15:-true}"
 INPUT_BASELINE="${16:-}"
 INPUT_SARIF_SUPPRESSED="${17:-omit}"
 INPUT_BADGE_JSON="${18:-}"
+INPUT_FEED_BUNDLE="${19:-}"
 
 # upload-sarif never uploaded: it only printed the pointer to the upload step.
 # It is now the deprecated name of write-sarif, and a workflow that still sets
@@ -123,8 +125,23 @@ CMD+=(--sarif-suppressed "${INPUT_SARIF_SUPPRESSED}")
 # days of NVD took 14 minutes, and NVD rate-limits by address, which hosted
 # runners share. A failed update is a warning, not a failed job: the scan still
 # runs, and names any feed older than its --max-feed-age.
+#
+# feed-bundle, when set, replaces the update: `update --import` installs the
+# bundle the workflow put in the workspace (a release's aak-feeds-X.Y.Z.tar.gz,
+# or one `update --export` wrote) and downloads nothing. It checks the bundle
+# against the .sha256 beside it; the image has no sigstore, so a signature is
+# checked in an earlier step. A refused import is a warning too, and leaves the
+# feeds already in the image in place.
 # ---------------------------------------------------------------------------
-if [ "${INPUT_UPDATE_FEEDS}" = "true" ]; then
+if [ -n "${INPUT_FEED_BUNDLE}" ]; then
+    echo "::group::AgentAuditKit feed bundle"
+    IMPORT_EXIT=0
+    agent-audit-kit update --import "${INPUT_FEED_BUNDLE}" || IMPORT_EXIT=$?
+    echo "::endgroup::"
+    if [ "${IMPORT_EXIT}" -ne 0 ]; then
+        echo "::warning title=AgentAuditKit feeds::agent-audit-kit update --import exited ${IMPORT_EXIT}; scanning with the feeds already on hand (the scan names any stale one)."
+    fi
+elif [ "${INPUT_UPDATE_FEEDS}" = "true" ]; then
     echo "::group::AgentAuditKit feed update"
     UPDATE_EXIT=0
     agent-audit-kit update --nvd-days 0 || UPDATE_EXIT=$?

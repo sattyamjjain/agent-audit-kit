@@ -42,19 +42,25 @@ hook). Most surfaces are anchor-pinned. **One surface is not** — see §3.
 
 - `git tag vX.Y.Z <merge-commit>` after the PR is squash-merged.
 - `git push origin vX.Y.Z` triggers `release.yml`.
-- Watch the 14 release jobs, named as `release.yml` names them. Six start at once:
+- Watch the 16 release jobs, named as `release.yml` names them. Six start at once:
   Test suite (tagged commit), CVE-response gate, Bundled feeds fresh at tag,
   Repo description liveness, Repo-wide count liveness and CVE-to-rule latency
-  doc. Publish to PyPI, Push Docker image to GHCR and Rule bundle + SBOM
-  (Sigstore) wait for the test suite, the CVE gate and the bundled-feeds gate.
-  Three more publish what the release describes, once PyPI has it: Publish the
-  VS Code extension waits for the same three gates and PyPI; Publish to the MCP
-  Registry waits for PyPI and Docker; Mirror the agent plugin waits for PyPI.
-  Create GitHub Release waits for PyPI, Docker and the signed bundle. It also
-  waits for the VS Code extension job to finish, but runs whatever that job's
-  result, and attaches its `.vsix` when the job packaged one, beside the Codex
-  directory zip it builds itself. Sync repo metadata runs last and proposes the
-  README and docs pins as a pull request (§6), which you merge after the tag.
+  doc. Publish to PyPI, Push Docker image to GHCR, Rule bundle + SBOM
+  (Sigstore) and Feed bundle (Sigstore) wait for the test suite, the CVE gate and
+  the bundled-feeds gate. Three more publish what the release describes, once
+  PyPI has it: Publish the VS Code extension waits for the same three gates and
+  PyPI; Publish to the MCP Registry waits for PyPI and Docker; Mirror the agent
+  plugin waits for PyPI. Create GitHub Release waits for PyPI, Docker and the
+  signed bundle. It also waits for the VS Code extension job to finish, but runs
+  whatever that job's result, and attaches its `.vsix` when the job packaged one,
+  beside the Codex directory zip it builds itself. Attach the feed bundle waits
+  for the release and the feed bundle, and adds `aak-feeds-X.Y.Z.tar.gz` with its
+  `.sha256` and `.sigstore.json` to the release. The feed bundle refreshes the
+  feeds itself (`update --nvd-days 30`, with `NVD_API_KEY` from the repository
+  secret when set), so a slow or failed download delays or drops only that asset,
+  never the release; re-run the two jobs to attach it. Sync repo metadata runs
+  last and proposes the README and docs pins as a pull request (§6), which you
+  merge after the tag.
 - The two liveness jobs, the latency doc and the three jobs above that publish
   beyond PyPI turn the run red but gate nothing. A publishing job whose owner
   setup is missing (§8) does not fail: it writes what to set up to the run's

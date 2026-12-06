@@ -15,7 +15,8 @@ are judged the same way, each registry's versions in its own order
 registry it skips keeps the bundled file's entries (`Collector.keep_bundled_entries`).
 
 Load order, as `malicious_feed` reads its feed: the cached feed at
-`~/.agent-audit-kit/advisories.json` when it exists and parses, else the bundled
+`advisories.json` in `AAK_HOME` (`~/.agent-audit-kit/` by default) when it exists
+and parses, else the bundled
 `data/advisories.json`. A scan never touches the network. `aak update` rebuilds
 the cached copy with a `Collector` fed by `malicious_feed.refresh(on_record=...)`,
 so each export is downloaded and read once for both feeds.
@@ -123,6 +124,7 @@ from agent_audit_kit.malicious_feed import (
     version_key,
     version_order,
 )
+from agent_audit_kit.paths import aak_home
 
 #: Every registry this feed reads: the malicious-release feed's, from the same exports.
 ADVISORY_ECOSYSTEMS = ECOSYSTEMS
@@ -142,9 +144,9 @@ LAUNCH = "launch"
 
 
 def cache_path() -> Path:
-    """Where `aak update` keeps the rebuilt feed (read at call time, so a changed
-    HOME, as the tests set one, is honoured)."""
-    return Path.home() / ".agent-audit-kit" / FEED_FILE_NAME
+    """Where `aak update` keeps the rebuilt feed, in `paths.aak_home()` (read at
+    call time, so a changed HOME or AAK_HOME, as the tests set one, is honoured)."""
+    return aak_home() / FEED_FILE_NAME
 
 
 # ---- severity ------------------------------------------------------------------------------

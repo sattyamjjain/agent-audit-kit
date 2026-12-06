@@ -615,8 +615,8 @@ def watch_cmd(path: str, interval_seconds: int, webhook_url: str | None, once: b
     default=None,
     help=(
         "Your notify config: the sinks, and the environment variables their credentials "
-        "and URL come from. Default: ~/.agent-audit-kit/notify.yaml. A .aak-notify.yaml "
-        "in PATH is never read unless this option names it."
+        "and URL come from. Default: notify.yaml in AAK_HOME (~/.agent-audit-kit). A "
+        ".aak-notify.yaml in PATH is never read unless this option names it."
     ),
 )
 @click.option(
@@ -630,8 +630,8 @@ def notify_cmd(path: str, config_path: str | None, dry_run: bool) -> None:
 
     Slack incoming webhooks, PagerDuty Events API v2, Linear and Jira Cloud
     issues, a Teams Workflows webhook, and a generic webhook signed with
-    HMAC-SHA256. Closes #66. The sinks come from --config or
-    ~/.agent-audit-kit/notify.yaml, never from the scanned directory.
+    HMAC-SHA256. Closes #66. The sinks come from --config or notify.yaml in
+    AAK_HOME (~/.agent-audit-kit), never from the scanned directory.
     """
     from agent_audit_kit.integrations import (
         NotifyConfigError,

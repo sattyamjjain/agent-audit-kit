@@ -4,13 +4,24 @@ import json
 import urllib.request
 from pathlib import Path
 
+from agent_audit_kit.paths import aak_home
+
 BUNDLED_DB: Path = Path(__file__).parent / "data" / "vuln_db.json"
-CACHE_DIR: Path = Path.home() / ".agent-audit-kit"
-CACHED_DB: Path = CACHE_DIR / "vuln_db.json"
+CACHED_DB_NAME = "vuln_db.json"
 UPDATE_URL: str = (
     "https://raw.githubusercontent.com/sattyamjjain/agent-audit-kit/main/"
     "agent_audit_kit/data/vuln_db.json"
 )
+
+
+def cached_db_path() -> Path:
+    """Where `update_database` caches the database: `vuln_db.json` in `paths.aak_home()`.
+
+    Read at call time. Through 0.6.39 this was a module constant computed from
+    HOME at import, so `AAK_HOME` never moved it and a test or a playground run
+    had to patch it by hand.
+    """
+    return aak_home() / CACHED_DB_NAME
 
 
 def load_database() -> dict:
@@ -25,7 +36,7 @@ def load_database() -> dict:
         mapping package names to vulnerability details. Returns a
         default empty structure if no database can be loaded.
     """
-    for path in [CACHED_DB, BUNDLED_DB]:
+    for path in [cached_db_path(), BUNDLED_DB]:
         if path.is_file():
             try:
                 return json.loads(path.read_text(encoding="utf-8"))
@@ -38,7 +49,7 @@ def update_database() -> int:
     """Fetch the latest vulnerability database from the remote URL.
 
     Downloads the JSON database and caches it locally at
-    ``~/.agent-audit-kit/vuln_db.json``.
+    ``cached_db_path()`` (``~/.agent-audit-kit/vuln_db.json`` by default).
 
     Returns:
         The total number of vulnerability entries across all ecosystems
@@ -51,8 +62,9 @@ def update_database() -> int:
         )
         with urllib.request.urlopen(req, timeout=30) as resp:  # noqa: S310
             data = json.loads(resp.read().decode())
-        CACHE_DIR.mkdir(parents=True, exist_ok=True)
-        CACHED_DB.write_text(json.dumps(data, indent=2), encoding="utf-8")
+        target = cached_db_path()
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(json.dumps(data, indent=2), encoding="utf-8")
         total = sum(len(v) for v in data.values() if isinstance(v, dict))
         return total
     except Exception:  # noqa: BLE001

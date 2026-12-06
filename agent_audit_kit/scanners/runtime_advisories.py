@@ -9,8 +9,8 @@ in Google's Brotli decoder, is in the copy Node.js bundles (fixed in 22.23.4,
 PyPI (fixed in 1.2.1 and 1.2.1.0). A dependency pin never sees either: the
 version that matters is the runtime the image, the version file or the MCP
 launcher names. This module reads those against a bundled advisory file
-(`data/runtime_advisories.json`, or a copy at
-`~/.agent-audit-kit/runtime_advisories.json`, read first, as `vuln_db` reads its
+(`data/runtime_advisories.json`, or a copy at `runtime_advisories.json` in
+`AAK_HOME`, `~/.agent-audit-kit/` by default, read first, as `vuln_db` reads its
 cache). A scan never fetches it.
 
 * AAK-RUNTIME-ADV-001: a declared runtime below the fixed release on its line,
@@ -48,6 +48,7 @@ from typing import Iterator
 import yaml
 
 from agent_audit_kit.models import Finding, Severity
+from agent_audit_kit.paths import aak_home
 
 from ._dependency_pins import read_manifest, read_text
 from ._helpers import (
@@ -77,8 +78,9 @@ _DISPLAY = {"node": "Node.js", "php": "PHP", "python": "Python"}
 
 
 def cache_path() -> Path:
-    """A local copy of the advisory file, read before the bundled one."""
-    return Path.home() / ".agent-audit-kit" / FILE_NAME
+    """A local copy of the advisory file, read before the bundled one: in
+    `paths.aak_home()`, where `aak update --import` installs one."""
+    return aak_home() / FILE_NAME
 
 
 # ---- versions and lines -------------------------------------------------------------

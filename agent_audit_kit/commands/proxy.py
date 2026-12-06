@@ -2,7 +2,7 @@
 
 The proxies themselves are `agent_audit_kit/proxy/http_proxy.py` (`--target`)
 and `agent_audit_kit/proxy/stdio_proxy.py` (`--stdio -- CMD`); this module is
-their command line, the HTTP proxy's pid file `~/.agent-audit-kit/proxy.pid`
+their command line, the HTTP proxy's pid file `proxy.pid` in `AAK_HOME`
 (JSON `{"pid", "port"}`), and `kill`, which signals that PID only after the
 proxy answering on that port says it is that PID. The old pid file held a bare
 number, and `kill` sent SIGTERM to whatever process had it by then. A stdio
@@ -26,6 +26,7 @@ from click.core import ParameterSource
 
 from agent_audit_kit import __version__
 from agent_audit_kit.commands._common import EXIT_ERROR
+from agent_audit_kit.paths import aak_home
 
 if TYPE_CHECKING:
     from agent_audit_kit.proxy.http_proxy import ProxyServer
@@ -34,8 +35,8 @@ HEALTH_TIMEOUT = 2.0
 
 
 def pid_file() -> Path:
-    """Where a running proxy records itself."""
-    return Path.home() / ".agent-audit-kit" / "proxy.pid"
+    """Where a running proxy records itself: `proxy.pid` in `paths.aak_home()`."""
+    return aak_home() / "proxy.pid"
 
 
 def _write_pid_file(path: Path, port: int) -> None:

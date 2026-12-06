@@ -86,9 +86,12 @@ def test_only_allowlisted_header_values_are_logged() -> None:
     assert session_digest("abc").startswith("sha256:") and len(session_digest("abc")) == 15
 
 
-def test_default_log_path() -> None:
+def test_default_log_path(monkeypatch: pytest.MonkeyPatch) -> None:
     now = datetime(2026, 12, 6, 9, 5, 1, tzinfo=timezone.utc)
-    assert default_log_path(8765, Path("/h"), now) == Path("/h/.agent-audit-kit/proxy/20261206T090501-8765.jsonl")
+    assert default_log_path(8765, Path("/h/aak"), now) == Path("/h/aak/proxy/20261206T090501-8765.jsonl")
+    assert default_log_path(8765, None, now) == Path.home() / ".agent-audit-kit/proxy/20261206T090501-8765.jsonl"
+    monkeypatch.setenv("AAK_HOME", "/opt/aak")
+    assert default_log_path(8765, None, now) == Path("/opt/aak/proxy/20261206T090501-8765.jsonl")
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="POSIX file modes")

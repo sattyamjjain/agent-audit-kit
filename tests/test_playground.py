@@ -128,28 +128,30 @@ def test_an_aak_ignore_comment_gets_the_clis_notice() -> None:
     assert [n["kind"] for n in report.get("notices", [])] == ["inline-invalid"]
 
 
-def _plant_feed_caches(home: Path) -> None:
-    """A parseable copy of every feed under `home/.agent-audit-kit/`, as `aak update` writes them."""
-    state = home / ".agent-audit-kit"
+def _plant_feed_caches(state: Path) -> None:
+    """A parseable copy of every feed in `state`, as `aak update` writes them."""
     state.mkdir(parents=True)
     data = REPO / "agent_audit_kit" / "data"
     for name in ("malicious_releases.json", "advisories.json", "runtime_advisories.json", "vuln_db.json"):
         (state / name).write_text((data / name).read_text(encoding="utf-8"), encoding="utf-8")
 
 
+@pytest.mark.parametrize("aak_home", [False, True], ids=["home", "AAK_HOME"])
 def test_only_the_bundled_feeds_are_read_and_the_home_is_put_back(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, aak_home: bool
 ) -> None:
     home = tmp_path / "home"
-    _plant_feed_caches(home)
+    state = tmp_path / "aak-home" if aak_home else home / ".agent-audit-kit"
+    _plant_feed_caches(state)
     monkeypatch.setenv("HOME", str(home))
-    monkeypatch.setattr(vuln_db, "CACHE_DIR", home / ".agent-audit-kit")
-    monkeypatch.setattr(vuln_db, "CACHED_DB", home / ".agent-audit-kit" / "vuln_db.json")
+    if aak_home:
+        monkeypatch.setenv("AAK_HOME", str(state))
+    assert vuln_db.cached_db_path() == state / "vuln_db.json"
     reads: list[Path] = []
     real_load = vuln_db.load_database
 
     def watched() -> dict:
-        reads.append(vuln_db.CACHED_DB)
+        reads.append(vuln_db.cached_db_path())
         return real_load()
 
     monkeypatch.setattr(vuln_db, "load_database", watched)
@@ -158,9 +160,10 @@ def test_only_the_bundled_feeds_are_read_and_the_home_is_put_back(
 
     origins = {name: feed.get("origin") for name, feed in report["dataFeeds"].items()}
     assert set(origins.values()) == {"bundled"}, origins
-    assert all(home not in path.parents for path in reads), reads
+    assert all(state not in path.parents for path in reads), reads
     assert os.environ["HOME"] == str(home)
-    assert vuln_db.CACHED_DB == home / ".agent-audit-kit" / "vuln_db.json"
+    assert os.environ.get("AAK_HOME") == (str(state) if aak_home else None)
+    assert vuln_db.cached_db_path() == state / "vuln_db.json"
 
 
 def test_no_connection_is_opened_and_the_fetch_variable_comes_back(monkeypatch: pytest.MonkeyPatch) -> None:

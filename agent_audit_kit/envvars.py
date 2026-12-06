@@ -107,9 +107,12 @@ ENV_VARS: tuple[EnvVar, ...] = (
     ),
     EnvVar(
         "AAK_HOME",
-        "The directory `aak watch-cve` keeps its seen-CVE state and NVD cache in, read when that module loads. "
-        "Default `~/.agent-audit-kit`. The feed caches `aak update` writes stay under `~/.agent-audit-kit`.",
-        ("agent_audit_kit.feeds",), since="0.3.10",
+        "The directory AAK keeps its per-user files in: the feed caches `aak update` writes and every scan "
+        "reads first, where `aak update --import` installs a bundle and `--export` packs one from, the "
+        "`aak watch-cve` state and NVD cache, the `aak notify` config, and the proxy's PID file and logs. "
+        f"Read each time a path is needed. Default `~/.agent-audit-kit`. Through 0.6.39 it moved only the "
+        f"`aak watch-cve` files; from {UNRELEASED} it moves all of them. The playground unsets it for each scan.",
+        ("agent_audit_kit.paths", "agent_audit_kit.playground"), since="0.3.10",
     ),
     EnvVar(
         "AAK_NVD_CACHE",
@@ -212,8 +215,9 @@ ENV_VARS: tuple[EnvVar, ...] = (
     EnvVar(
         "HOME",
         "The home directory Python reports on Linux and macOS: the user configs `--include-user-config`, "
-        "`--machine` and `aak discover` read, the feed caches in `~/.agent-audit-kit` and the notify config "
-        "are found below it. The playground points it at an empty directory for each scan.",
+        "`--machine` and `aak discover` read, and, unless `AAK_HOME` moves them, the feed caches and the "
+        "notify config in `~/.agent-audit-kit`, are found below it. The playground points it at an empty "
+        "directory for each scan.",
         _PLAYGROUND,
     ),
     EnvVar(

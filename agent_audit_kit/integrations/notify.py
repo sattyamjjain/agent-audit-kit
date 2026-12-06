@@ -20,8 +20,8 @@ work.
 Where the config comes from. A sink entry names the environment variables its
 credentials are read from, and the Slack one names the variable that holds the
 URL findings are posted to. So the file is the operator's, and only the
-operator's: `aak notify` reads the file `--config` names, else
-`~/.agent-audit-kit/notify.yaml`, and never a `.aak-notify.yaml` in the
+operator's: `aak notify` reads the file `--config` names, else `notify.yaml` in
+`AAK_HOME` (`~/.agent-audit-kit/` by default), and never a `.aak-notify.yaml` in the
 directory it scans (`resolve_notify_config`). It used to read that file by
 default, which let a scanned repository name, say, `GITHUB_TOKEN` as its
 `routing_key_env` and have the operator's token sent to PagerDuty.
@@ -54,9 +54,10 @@ Programmatic use:
 
     from agent_audit_kit.engine import run_scan
     from agent_audit_kit.integrations import load_notify_config, run_notify
+    from agent_audit_kit.integrations.notify import user_notify_config_path
 
     result = run_scan(project_root=Path("."))
-    config = load_notify_config(Path.home() / ".agent-audit-kit" / "notify.yaml")
+    config = load_notify_config(user_notify_config_path())
     run_notify(result, config, project_root=Path("."))
 
 Pass `load_notify_config` a file you wrote, never one from a directory you scan.
@@ -423,8 +424,11 @@ class NotifyConfigError(Exception):
 
 
 def user_notify_config_path() -> Path:
-    """The operator's own notify config, `~/.agent-audit-kit/notify.yaml`."""
-    return Path.home() / ".agent-audit-kit" / "notify.yaml"
+    """The operator's own notify config: `notify.yaml` in `paths.aak_home()`
+    (`~/.agent-audit-kit/notify.yaml` unless `AAK_HOME` moves it)."""
+    from agent_audit_kit.paths import aak_home
+
+    return aak_home() / "notify.yaml"
 
 
 def _same_file(a: Path, b: Path) -> bool:

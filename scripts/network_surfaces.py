@@ -208,7 +208,7 @@ NETWORK_SURFACES: tuple[NetworkSurface, ...] = (
     ),
     NetworkSurface(
         command="update",
-        trigger="Always",
+        trigger="Always, unless `--import`, or `--export` with `--no-refresh`",
         flag="",
         env="",
         endpoints=(
@@ -221,7 +221,11 @@ NETWORK_SURFACES: tuple[NetworkSurface, ...] = (
         sends="GET requests with an AgentAuditKit User-Agent; NVD's queries carry only the date window and paging",
         auth_used="`NVD_API_KEY` when set, which raises NVD's rate limit",
         repo_settable=False,
-        notes="Writes the feeds under `~/.agent-audit-kit/`; a scan reads them and never fetches",
+        notes=(
+            "Writes the feeds into `AAK_HOME` (`~/.agent-audit-kit/` by default); a scan reads them and never "
+            "fetches. `--export` runs this update first and adds no connection of its own unless `--sign`; "
+            "`--import` installs a bundle with no connection at all"
+        ),
         modules=(
             "agent_audit_kit/vuln_db.py",
             "agent_audit_kit/malicious_feed.py",
@@ -239,6 +243,29 @@ NETWORK_SURFACES: tuple[NetworkSurface, ...] = (
         repo_settable=False,
         notes="",
         modules=("agent_audit_kit/malicious_feed.py",),
+    ),
+    NetworkSurface(
+        command="update",
+        trigger="`--sign`, with `--export`; off by default",
+        flag="--sign",
+        env="",
+        endpoints=(
+            "Sigstore's public services as its trust root names them: the TUF repository "
+            "(`tuf-repo-cdn.sigstore.dev`), Fulcio (`fulcio.sigstore.dev`) and Rekor (`rekor.sigstore.dev`); "
+            "and an OIDC provider: the CI job's own (GitHub Actions' token endpoint), else Sigstore's "
+            "`oauth2.sigstore.dev` sign-in in a browser"
+        ),
+        sends=(
+            "The bundle's SHA-256 and signature, a one-time public key and an OIDC identity token; Rekor "
+            "publishes the signer's identity. The bundle's contents are never sent"
+        ),
+        auth_used="An OIDC identity: the CI job's (`id-token: write` on GitHub Actions), else your browser sign-in",
+        repo_settable=False,
+        notes=(
+            "Needs the `verify` extra. `--import --signature` checks a signature offline, against the trust "
+            "root sigstore ships, and connects nowhere"
+        ),
+        modules=("agent_audit_kit/feed_bundle.py",),
     ),
     NetworkSurface(
         command="corpus update",
@@ -282,7 +309,7 @@ NETWORK_SURFACES: tuple[NetworkSurface, ...] = (
         sends="GET requests",
         auth_used="`NVD_API_KEY` when set",
         repo_settable=False,
-        notes="Without `--online` it reads its cache under `~/.agent-audit-kit/`",
+        notes="Without `--online` it reads its cache in `AAK_HOME` (`~/.agent-audit-kit/` by default)",
         modules=("agent_audit_kit/feeds/__init__.py",),
     ),
     NetworkSurface(
@@ -306,7 +333,7 @@ NETWORK_SURFACES: tuple[NetworkSurface, ...] = (
         repo_settable=False,
         notes=(
             "The sinks and the variables their credentials and URL come from are read only from the "
-            "file `--config` names, else `~/.agent-audit-kit/notify.yaml`. A `.aak-notify.yaml` in the "
+            "file `--config` names, else `notify.yaml` in `AAK_HOME` (`~/.agent-audit-kit/`). A `.aak-notify.yaml` in the "
             "scanned directory is never read unless `--config` names it; alone, it makes `aak notify` "
             "exit 2 before scanning"
         ),
@@ -381,7 +408,7 @@ NETWORK_SURFACES: tuple[NetworkSurface, ...] = (
         sends="Each request the client sends, unchanged but for the hop-by-hop headers and `Host`",
         auth_used="Whatever credentials the client's requests carry pass through",
         repo_settable=False,
-        notes="Logs to `~/.agent-audit-kit/proxy/` unless `--log` names a file; bodies only with `--log-bodies`",
+        notes="Logs to `proxy/` in `AAK_HOME` (`~/.agent-audit-kit/`) unless `--log` names a file; bodies only with `--log-bodies`",
         modules=("agent_audit_kit/proxy/http_proxy.py",),
     ),
     NetworkSurface(
@@ -389,7 +416,7 @@ NETWORK_SURFACES: tuple[NetworkSurface, ...] = (
         trigger="Always",
         flag="",
         env="",
-        endpoints="`127.0.0.1`, on the port recorded in `~/.agent-audit-kit/proxy.pid`",
+        endpoints="`127.0.0.1`, on the port recorded in `proxy.pid` in `AAK_HOME` (`~/.agent-audit-kit/`)",
         sends="`GET /.aak-proxy/health`, to confirm the process before signalling it",
         auth_used="None",
         repo_settable=False,
@@ -567,7 +594,7 @@ COMMAND_NETWORK: dict[str, str] = {
     ),
     "mcp tools": "No",
     "notify": (
-        "To the sinks in your notify config (`--config`, else `~/.agent-audit-kit/notify.yaml`), "
+        "To the sinks in your notify config (`--config`, else `notify.yaml` in `AAK_HOME`), "
         "unless `--dry-run`; its scan also reads `AAK_FETCH_SERVER_CARD_URL`"
     ),
     "parity": "No",
@@ -591,8 +618,9 @@ COMMAND_NETWORK: dict[str, str] = {
         "`--apply-trivial` or `--auto-pr` also reads `AAK_FETCH_SERVER_CARD_URL`"
     ),
     "update": (
-        "Always: the vulnerability database from this repository on GitHub, OSV's exports, NVD "
-        "(`--nvd-days 0` skips it), and GitHub's advisory API with `--github-malware`"
+        "Always, unless `--import` or `--export` with `--no-refresh`: the vulnerability database from this "
+        "repository on GitHub, OSV's exports, NVD (`--nvd-days 0` skips it), and GitHub's advisory API with "
+        "`--github-malware`; Sigstore and an OIDC sign-in with `--sign`"
     ),
     "verify": "Only with `--live`, which lists the configured MCP servers (stdio ones after your approval)",
     "verify-bundle": "Only with `--signature`, unless `--offline`",

@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/sattyamjjain/agent-audit-kit/main/schema/feed-bundle-v1.schema.json",
+  "title": "AgentAuditKit feed bundle manifest, feed-bundle-v1",
+  "description": "MANIFEST.json, the first member of the archive `aak update --export BUNDLE` writes and `aak update --import BUNDLE` reads (docs/how-to/air-gapped-ci.md). An import checks each listed file's size and SHA-256 before it installs any of them; the other fields are for the reader.",
+  "type": "object",
+  "required": ["schemaVersion", "tool", "aakVersion", "createdAt", "files", "ecosystems"],
+  "additionalProperties": true,
+  "properties": {
+    "schemaVersion": {"const": "feed-bundle-v1"},
+    "tool": {"const": "AgentAuditKit"},
+    "aakVersion": {"type": "string", "description": "The release that wrote the bundle."},
+    "createdAt": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$",
+      "description": "The newest generatedAt among the files (else the newest file's modification time), so the same cache always exports the same bytes. Each member's mtime in the archive."
+    },
+    "files": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "required": ["name", "sha256", "bytes", "generatedAt", "source", "entries"],
+        "additionalProperties": true,
+        "properties": {
+          "name": {"enum": ["advisories.json", "malicious_releases.json", "runtime_advisories.json", "vuln_db.json"]},
+          "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "bytes": {"type": "integer", "minimum": 0},
+          "generatedAt": {"type": "string", "description": "The file's own generated_at; empty for vuln_db.json, which records none."},
+          "source": {"type": "string", "description": "The file's own source text; empty for vuln_db.json."},
+          "entries": {"type": "integer", "minimum": 0}
+        }
+      }
+    },
+    "ecosystems": {
+      "type": "array",
+      "items": {"type": "string"},
+      "description": "The registries the malicious-release and advisory feeds hold entries for, sorted."
+    }
+  }
+}

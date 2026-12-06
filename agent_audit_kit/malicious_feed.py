@@ -7,7 +7,8 @@ called malicious, by package version (PyPI, npm, crates.io, Go, Maven, NuGet,
 RubyGems, Packagist and Swift) and by image digest.
 
 Load order, as `vuln_db.load_database` reads its database: the cached feed at
-`~/.agent-audit-kit/malicious_releases.json` when it exists and parses, else the
+`malicious_releases.json` in `AAK_HOME` (`~/.agent-audit-kit/` by default) when it
+exists and parses, else the
 bundled `data/malicious_releases.json`. A scan never touches the network.
 `aak update` rebuilds the cached copy (`refresh`), from:
 
@@ -94,6 +95,7 @@ from pathlib import Path
 from typing import AbstractSet, Any, Callable, Iterable, Iterator, Mapping
 
 from agent_audit_kit import __version__, versioning
+from agent_audit_kit.paths import aak_home
 
 BUNDLED_FEED: Path = Path(__file__).parent / "data" / "malicious_releases.json"
 FEED_FILE_NAME = "malicious_releases.json"
@@ -130,9 +132,9 @@ _DOWNLOAD_CHUNK = 1 << 20
 
 
 def cache_path() -> Path:
-    """Where `aak update` keeps the rebuilt feed (read at call time, so a
-    changed HOME, as the tests set one, is honoured)."""
-    return Path.home() / ".agent-audit-kit" / FEED_FILE_NAME
+    """Where `aak update` keeps the rebuilt feed, in `paths.aak_home()` (read at
+    call time, so a changed HOME or AAK_HOME, as the tests set one, is honoured)."""
+    return aak_home() / FEED_FILE_NAME
 
 
 # ---- names and versions ---------------------------------------------------------

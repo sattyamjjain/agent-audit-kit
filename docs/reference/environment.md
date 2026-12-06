@@ -17,7 +17,7 @@ does not list.
 | `AAK_GUARD_DISABLE` | `1`, `true`, `yes` or `on`: the config-gate hooks decide nothing, so every edit and command goes through. | no | no | 0.7.0 |
 | `AAK_GUARD_SKIP_ON_ERROR` | `1`, `true`, `yes` or `on`: an edit the config-gate hooks cannot check goes through with a note (`--on-failure allow`). | no | no | 0.7.0 |
 | `AAK_GUARD_SKIP_SHELL` | `1`, `true`, `yes` or `on`: the config-gate hooks do not vet shell commands (`--shell off`). | no | no | 0.7.0 |
-| `AAK_HOME` | The directory `aak watch-cve` keeps its seen-CVE state and NVD cache in, read when that module loads. Default `~/.agent-audit-kit`. The feed caches `aak update` writes stay under `~/.agent-audit-kit`. | no | no | 0.3.10 |
+| `AAK_HOME` | The directory AAK keeps its per-user files in: the feed caches `aak update` writes and every scan reads first, where `aak update --import` installs a bundle and `--export` packs one from, the `aak watch-cve` state and NVD cache, the `aak notify` config, and the proxy's PID file and logs. Read each time a path is needed. Default `~/.agent-audit-kit`. Through 0.6.39 it moved only the `aak watch-cve` files; from 0.7.0 it moves all of them. The playground unsets it for each scan. | no | no | 0.3.10 |
 | `AAK_NVD_CACHE` | The file `aak watch-cve` reads NVD entries from. Default `nvd-cache.json` in `AAK_HOME`. | no | no | 0.3.74 |
 | `AAK_NVD_KEYWORD` | The keyword `aak watch-cve --online` searches NVD for. Default `mcp`. | yes | no | 0.3.74 |
 | `AAK_TOXIC_FLOW` | Any value but empty, `0`, `false` or `False` turns on AAK-TOXICFLOW-001, which is off by default. | no | no | 0.3.5 |
@@ -36,7 +36,7 @@ does not list.
 | `GITHUB_ACTIONS` | `true` (GitHub Actions sets it): a SARIF report that keeps suppressed results says that code scanning shows them as open alerts. | no | no | 0.7.0 |
 | `GITHUB_STEP_SUMMARY` | The file `aak scan` appends a Markdown findings table to inside GitHub Actions (`--no-step-summary` turns it off). | no | no | 0.3.2 |
 | `GITHUB_TOKEN` | `aak update --github-malware` pages GitHub's advisory database with this token. | yes | yes | 0.3.81 |
-| `HOME` | The home directory Python reports on Linux and macOS: the user configs `--include-user-config`, `--machine` and `aak discover` read, the feed caches in `~/.agent-audit-kit` and the notify config are found below it. The playground points it at an empty directory for each scan. | no | no | Python |
+| `HOME` | The home directory Python reports on Linux and macOS: the user configs `--include-user-config`, `--machine` and `aak discover` read, and, unless `AAK_HOME` moves them, the feed caches and the notify config in `~/.agent-audit-kit`, are found below it. The playground points it at an empty directory for each scan. | no | no | Python |
 | `HTTPS_PROXY` | `--probe-tls` says so when it is set (either case): the probe connects directly and does not use it. | no | no | 0.6.39 |
 | `JIRA_API_TOKEN` | The API token of the `jira` notify sink, when the sink's `api_token_env` names no other variable. | yes | yes | 0.7.0 |
 | `JIRA_EMAIL` | The account email of the `jira` notify sink, when the sink's `email_env` names no other variable. | yes | no | 0.7.0 |

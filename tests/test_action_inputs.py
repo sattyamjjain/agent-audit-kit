@@ -47,6 +47,7 @@ SLOTS = [
     "baseline",               # 16
     "sarif-suppressed",       # 17
     "badge-json",             # 18
+    "feed-bundle",            # 19
 ]
 
 
@@ -108,14 +109,16 @@ _POINTER = "::notice title=AgentAuditKit SARIF::"
 
 
 def _run(
-    tmp_path: Path, exit_code: int = 0, slots: int = len(SLOTS), score_exit: int = 0, **inputs: str
+    tmp_path: Path, exit_code: int = 0, slots: int = len(SLOTS), score_exit: int = 0, update_exit: int = 0,
+    **inputs: str,
 ) -> tuple[subprocess.CompletedProcess[str], dict[str, str], Path]:
     """Run entrypoint.sh as the Action would, with ``inputs`` (underscores for
     hyphens) over action.yml's defaults, passing the first ``slots`` arguments.
     Returns the process, the step outputs and the workspace, which is also the
     working directory, as in a Docker action. The stand-in CLI logs every call
     to ``calls.txt``; its `score` writes ``{}`` to its ``-o`` file and exits
-    ``score_exit``, writing nothing when that is not 0."""
+    ``score_exit``, writing nothing when that is not 0; its `update` exits
+    ``update_exit``."""
     workspace, bin_dir = tmp_path / "ws", tmp_path / "bin"
     workspace.mkdir(exist_ok=True)
     bin_dir.mkdir()
@@ -123,6 +126,7 @@ def _run(
     fake.write_text(
         "#!/usr/bin/env bash\n"
         f"printf '%s\\n' \"$*\" >> '{tmp_path / 'calls.txt'}'\n"
+        f"if [ \"$1\" = update ]; then exit {update_exit}; fi\n"
         f"if [ \"$1\" = scan ]; then printf '%s\\n' \"$@\" > '{tmp_path / 'args.txt'}'; fi\n"
         'if [ "$1" = score ]; then\n'
         '  out=""; while [ $# -gt 0 ]; do if [ "$1" = "-o" ]; then out="$2"; fi; shift; done\n'
@@ -303,3 +307,44 @@ def test_a_failed_badge_warns_keeps_the_scan_exit_and_leaves_no_old_badge(tmp_pa
     assert not old.exists()
     warnings = [line for line in proc.stdout.splitlines() if line.startswith(_BADGE_WARNING)]
     assert len(warnings) == 1 and "exited 1" in warnings[0]
+
+
+# ---------------------------------------------------------------------------
+# feed-bundle (slot 19): import a bundle instead of downloading the feeds.
+# ---------------------------------------------------------------------------
+
+_FEEDS_WARNING = "::warning title=AgentAuditKit feeds::"
+
+
+def test_feed_bundle_defaults_to_empty() -> None:
+    assert _defaults()["feed-bundle"] == ""
+
+
+@needs_bash
+@pytest.mark.parametrize("update_feeds", ["true", "false"])
+def test_a_feed_bundle_is_imported_before_the_scan_instead_of_the_update(tmp_path: Path, update_feeds: str) -> None:
+    proc, _, _ = _run(tmp_path, feed_bundle="feeds/aak-feeds-0.7.0.tar.gz", update_feeds=update_feeds)
+
+    assert proc.returncode == 0, proc.stderr
+    calls = _calls(tmp_path)
+    assert calls[0] == "update --import feeds/aak-feeds-0.7.0.tar.gz"
+    assert calls[1].startswith("scan . ") and len(calls) == 2
+    assert _FEEDS_WARNING not in proc.stdout
+
+
+@needs_bash
+def test_a_refused_import_warns_and_scans_with_the_feeds_on_hand(tmp_path: Path) -> None:
+    proc, outputs, _ = _run(tmp_path, update_exit=2, feed_bundle="aak-feeds.tar.gz")
+
+    assert proc.returncode == 0, proc.stderr
+    assert outputs["exit-code"] == "0"
+    assert [call.split()[0] for call in _calls(tmp_path)] == ["update", "scan"]
+    warnings = [line for line in proc.stdout.splitlines() if line.startswith(_FEEDS_WARNING)]
+    assert warnings == [f"{_FEEDS_WARNING}agent-audit-kit update --import exited 2; scanning with the feeds "
+                        "already on hand (the scan names any stale one)."]
+
+
+@needs_bash
+def test_without_a_feed_bundle_update_feeds_still_decides(tmp_path: Path) -> None:
+    _run(tmp_path, update_feeds="true")
+    assert _calls(tmp_path)[0] == "update --nvd-days 0"

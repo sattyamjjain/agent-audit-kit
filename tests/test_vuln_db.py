@@ -6,6 +6,7 @@ Covers load_database() (bundled, cached, fallback), update_database()
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -39,28 +40,28 @@ class TestLoadDatabase:
     def test_prefers_cached_over_bundled(self, tmp_path: Path) -> None:
         cached = tmp_path / "vuln_db.json"
         cached.write_text(json.dumps({"npm": {"test-pkg": {"reason": "test"}}}))
-        with patch("agent_audit_kit.vuln_db.CACHED_DB", cached):
+        with patch("agent_audit_kit.vuln_db.cached_db_path", return_value=cached):
             db = load_database()
         assert "test-pkg" in db.get("npm", {})
 
     def test_falls_back_when_cached_invalid(self, tmp_path: Path) -> None:
         cached = tmp_path / "vuln_db.json"
         cached.write_text("not valid json")
-        with patch("agent_audit_kit.vuln_db.CACHED_DB", cached):
+        with patch("agent_audit_kit.vuln_db.cached_db_path", return_value=cached):
             db = load_database()
         assert isinstance(db, dict)
 
     def test_falls_back_to_bundled_when_cache_missing(self, tmp_path: Path) -> None:
         """When cached DB does not exist, bundled DB is used."""
         missing = tmp_path / "nonexistent.json"
-        with patch("agent_audit_kit.vuln_db.CACHED_DB", missing):
+        with patch("agent_audit_kit.vuln_db.cached_db_path", return_value=missing):
             db = load_database()
         assert isinstance(db, dict)
         assert "npm" in db
 
     def test_returns_empty_structure_when_nothing_available(self, tmp_path: Path) -> None:
         missing = tmp_path / "nonexistent.json"
-        with patch("agent_audit_kit.vuln_db.CACHED_DB", missing), \
+        with patch("agent_audit_kit.vuln_db.cached_db_path", return_value=missing), \
              patch("agent_audit_kit.vuln_db.BUNDLED_DB", missing):
             db = load_database()
         assert db == {"npm": {}, "python": {}, "rust": {}}
@@ -70,7 +71,7 @@ class TestLoadDatabase:
         cached = tmp_path / "vuln_db.json"
         cached.write_text(json.dumps({"npm": {"cached": {}}}))
         # Make the file unreadable by patching read_text
-        with patch("agent_audit_kit.vuln_db.CACHED_DB", cached), \
+        with patch("agent_audit_kit.vuln_db.cached_db_path", return_value=cached), \
              patch.object(Path, "read_text", side_effect=OSError("permission denied")):
             db = load_database()
         # Should still return a dict (either bundled fallback or empty default)
@@ -93,8 +94,7 @@ class TestUpdateDatabase:
         cache_dir = tmp_path / "cache"
         cached_db = cache_dir / "vuln_db.json"
 
-        with patch("agent_audit_kit.vuln_db.CACHE_DIR", cache_dir), \
-             patch("agent_audit_kit.vuln_db.CACHED_DB", cached_db), \
+        with patch.dict(os.environ, {"AAK_HOME": str(cache_dir)}), \
              patch("agent_audit_kit.vuln_db.urllib.request.urlopen", return_value=mock_resp):
             count = update_database()
 
@@ -113,8 +113,7 @@ class TestUpdateDatabase:
         cache_dir = tmp_path / "cache"
         cached_db = cache_dir / "vuln_db.json"
 
-        with patch("agent_audit_kit.vuln_db.CACHE_DIR", cache_dir), \
-             patch("agent_audit_kit.vuln_db.CACHED_DB", cached_db), \
+        with patch.dict(os.environ, {"AAK_HOME": str(cache_dir)}), \
              patch("agent_audit_kit.vuln_db.urllib.request.urlopen", return_value=mock_resp):
             update_database()
 
@@ -137,8 +136,7 @@ class TestUpdateDatabase:
         cache_dir = tmp_path / "new" / "nested" / "dir"
         cached_db = cache_dir / "vuln_db.json"
 
-        with patch("agent_audit_kit.vuln_db.CACHE_DIR", cache_dir), \
-             patch("agent_audit_kit.vuln_db.CACHED_DB", cached_db), \
+        with patch.dict(os.environ, {"AAK_HOME": str(cache_dir)}), \
              patch("agent_audit_kit.vuln_db.urllib.request.urlopen", return_value=mock_resp):
             count = update_database()
 
@@ -160,11 +158,10 @@ class TestUpdateDatabase:
         mock_resp.__exit__ = lambda s, *a: None
 
         cache_dir = tmp_path / "cache"
-        cached_db = cache_dir / "vuln_db.json"
 
-        with patch("agent_audit_kit.vuln_db.CACHE_DIR", cache_dir), \
-             patch("agent_audit_kit.vuln_db.CACHED_DB", cached_db), \
+        with patch.dict(os.environ, {"AAK_HOME": str(cache_dir)}), \
              patch("agent_audit_kit.vuln_db.urllib.request.urlopen", return_value=mock_resp):
             count = update_database()
 
         assert count == 6
+        assert (cache_dir / "vuln_db.json").is_file()

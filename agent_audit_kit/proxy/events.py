@@ -30,6 +30,7 @@ from typing import Any
 from agent_audit_kit.mcp_wire.jsonrpc import ERROR, INVALID, NOTIFICATION, REQUEST, RESULT, Message
 from agent_audit_kit.mcp_wire.streamable_http import SESSION_HEADER
 from agent_audit_kit.mcp_wire.versions import CLIENT_INFO_META_KEY, message_version
+from agent_audit_kit.paths import aak_home
 
 #: The headers whose values a log line keeps. Every other value, `Authorization`,
 #: `Cookie`, API-key headers and the `Mcp-Param-*` headers that mirror tool
@@ -58,11 +59,12 @@ def session_digest(value: str) -> str:
     return "sha256:" + hashlib.sha256(value.encode("utf-8", errors="replace")).hexdigest()[:8]
 
 
-def default_log_path(port: int | str, home: Path | None = None, now: datetime | None = None) -> Path:
-    """`~/.agent-audit-kit/proxy/<UTC yyyymmddThhmmss>-<port>.jsonl`; a stdio
-    proxy, which has no port, passes `stdio-<its pid>`."""
+def default_log_path(port: int | str, base: Path | None = None, now: datetime | None = None) -> Path:
+    """`proxy/<UTC yyyymmddThhmmss>-<port>.jsonl` in `base`, else in
+    `paths.aak_home()` (`~/.agent-audit-kit/` by default); a stdio proxy, which
+    has no port, passes `stdio-<its pid>`."""
     stamp = (now or datetime.now(timezone.utc)).strftime("%Y%m%dT%H%M%S")
-    return (home or Path.home()) / ".agent-audit-kit" / "proxy" / f"{stamp}-{port}.jsonl"
+    return (base or aak_home()) / "proxy" / f"{stamp}-{port}.jsonl"
 
 
 def loggable_headers(headers: Iterable[tuple[str, str]]) -> dict[str, str]:

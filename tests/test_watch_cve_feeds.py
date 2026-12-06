@@ -22,8 +22,7 @@ FIXTURE = Path(__file__).resolve().parent / "fixtures" / "nvd" / "nvd_2_0_mcp_sa
 @pytest.fixture(autouse=True)
 def _isolate_state(tmp_path, monkeypatch):
     """Keep every test off the real ~/.agent-audit-kit and off the network."""
-    monkeypatch.setattr(feeds, "_STATE_DIR", tmp_path)
-    monkeypatch.setattr(feeds, "_STATE_FILE", tmp_path / "watch-state.json")
+    monkeypatch.setenv("AAK_HOME", str(tmp_path))
     monkeypatch.setenv("AAK_NVD_CACHE", str(tmp_path / "nvd-cache.json"))
     monkeypatch.setattr(feeds, "_ONLINE", False)
 
@@ -58,7 +57,7 @@ def test_a_removed_feed_exits_2_before_fetching(removed: str, capsys, monkeypatc
     )
     assert rc == 2
     assert fetched == []
-    assert not feeds._STATE_FILE.exists()
+    assert not feeds._state_file().exists()
     err = capsys.readouterr().err
     assert f"unknown feed '{removed}' ({removed} was listed by earlier releases" in err
     assert "available: nvd" in err
@@ -103,10 +102,19 @@ def test_new_entries_print_as_json_lines_and_are_recorded(capsys, monkeypatch) -
     assert feeds.run_watch(feed_ids=["nvd"], interval_seconds=1, max_iterations=1, dry_run=False) == 0
     lines = capsys.readouterr().out.splitlines()
     assert [json.loads(line)["cve"] for line in lines] == ["CVE-1", "CVE-2"]
-    assert json.loads(feeds._STATE_FILE.read_text(encoding="utf-8"))["seen"] == ["CVE-1", "CVE-2"]
+    assert json.loads(feeds._state_file().read_text(encoding="utf-8"))["seen"] == ["CVE-1", "CVE-2"]
     # A second run has seen both, so prints nothing.
     assert feeds.run_watch(feed_ids=["nvd"], interval_seconds=1, max_iterations=1, dry_run=False) == 0
     assert capsys.readouterr().out == ""
+
+
+def test_the_state_follows_aak_home_set_after_import(tmp_path, monkeypatch) -> None:
+    """Read each time, not when the module loads: AAK_HOME set later still moves it."""
+    moved = tmp_path / "later"
+    monkeypatch.setenv("AAK_HOME", str(moved))
+    monkeypatch.delenv("AAK_NVD_CACHE")
+    assert feeds._state_file() == moved / "watch-state.json"
+    assert feeds._nvd_cache_path() == moved / "nvd-cache.json"
 
 
 def test_dry_run_prints_without_recording(capsys, monkeypatch) -> None:
@@ -114,7 +122,7 @@ def test_dry_run_prints_without_recording(capsys, monkeypatch) -> None:
     for _ in range(2):
         assert feeds.run_watch(feed_ids=["nvd"], interval_seconds=1, max_iterations=1, dry_run=True) == 0
         assert [json.loads(line)["cve"] for line in capsys.readouterr().out.splitlines()] == ["CVE-1"]
-    assert not feeds._STATE_FILE.exists()
+    assert not feeds._state_file().exists()
 
 
 def test_help_lists_no_removed_feed_and_no_emit() -> None:
