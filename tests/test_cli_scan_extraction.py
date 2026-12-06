@@ -76,6 +76,10 @@ EXPECTED_PARAMS = {
     "max_feed_age", "fail_on_stale_feed",
     # The opt-in TLS key-exchange probe (AAK-PQC-PROBE-001, tests/test_pq_probe.py).
     "probe_tls",
+    # Suppressions: the baseline, writing one, turning them all off, listing
+    # them, and whether SARIF keeps them (tests/test_baseline.py and the
+    # tests/test_suppression_*.py files).
+    "baseline", "create_baseline", "no_suppressions", "show_suppressed", "sarif_suppressed",
 }
 
 

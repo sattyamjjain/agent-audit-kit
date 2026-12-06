@@ -14,6 +14,8 @@ __all__ = [
     "Category",
     "Finding",
     "ScanResult",
+    "Suppression",
+    "Notice",
     "SCHEMA_VERSION",
     "INCOMPLETE_RULE_IDS",
 ]
@@ -80,6 +82,57 @@ class Category(Enum):
 SCHEMA_VERSION = 3
 
 
+@dataclass(frozen=True)
+class Suppression:
+    """Why a finding is not reported as open (`agent_audit_kit.suppression`).
+
+    ``kind`` is the mechanism: ``inline`` (an `aak-ignore` comment), ``waiver``
+    (an entry under `waivers` in `.agent-audit-kit.yml`) or ``baseline`` (the
+    finding is in the file `--baseline` names). ``status`` is ``accepted`` for a
+    suppressed finding and ``rejected`` for one whose waiver expired, which is
+    reported again. ``source`` says where the decision is written:
+    ``server.py:41``, ``.agent-audit-kit.yml waivers[2]`` or the baseline's path.
+    ``path`` and ``line`` locate an inline comment; the waiver fields are empty
+    for the other kinds.
+    """
+
+    kind: str
+    status: str
+    justification: str
+    source: str
+    owner: str = ""
+    expires: str = ""
+    ticket: str = ""
+    path: str = ""
+    line: int | None = None
+
+
+@dataclass(frozen=True)
+class Notice:
+    """Something about the suppressions themselves, as distinct from a finding.
+
+    ``kind`` is one of ``inline-invalid``, ``inline-content-rule``,
+    ``waiver-expired``, ``waiver-expiring``, ``waiver-long``, ``waiver-unused``
+    and ``baseline-stale``. A notice gates nothing; the reports print it, JSON
+    lists it under ``notices`` and SARIF as a tool configuration notification.
+    """
+
+    kind: str
+    message: str
+    path: str = ""
+    line: int | None = None
+
+    @property
+    def level(self) -> str:
+        """``warning`` when a suppression the user wrote is not doing what it
+        says (a malformed or refused comment, an expired waiver), else ``note``."""
+        return "warning" if self.kind in WARNING_NOTICE_KINDS else "note"
+
+
+#: Notice kinds printed as warnings; the rest are notes.
+WARNING_NOTICE_KINDS: frozenset[str] = frozenset({"inline-invalid", "inline-content-rule", "waiver-expired"})
+
+
 @dataclass
 class Finding:
     rule_id: str
@@ -117,6 +170,10 @@ class Finding:
     # SARIF `relatedLocations` so a code-scanning UI can navigate to each
     # contributing artifact.
     related_locations: list[dict] = field(default_factory=list)
+    # Set by `agent_audit_kit.suppression` after the scan: an accepted
+    # suppression on a finding moved to `ScanResult.suppressed`, or a rejected
+    # one (an expired waiver) on a finding still reported. None otherwise.
+    suppression: Suppression | None = None
 
     def __setattr__(self, name: str, value: object) -> None:
         """Redact credentials from evidence whenever it is set.
@@ -171,6 +228,18 @@ class ScanResult:
     # `ignore_paths`. 0 with nothing reported means the scan judged no agent
     # configuration, which `output.notices` says instead of an all-clear.
     agent_surface_files: int = 0
+    # Findings an `aak-ignore` comment, a waiver or the baseline suppressed,
+    # moved out of `findings` (so every count, score and gate reads only open
+    # findings) by `agent_audit_kit.suppression.apply_suppressions`, each with
+    # its `suppression` set. Reports that show them read this list.
+    suppressed: list[Finding] = field(default_factory=list)
+    # What the suppression step has to say about the suppressions themselves
+    # (`Notice`): a malformed comment, an expired or unused waiver, stale
+    # baseline entries.
+    notices: list[Notice] = field(default_factory=list)
+    # The baseline file the suppression step matched findings against, as
+    # given; None without one. SARIF then gives every result a `baselineState`.
+    baseline_file: str | None = None
 
     @property
     def critical_count(self) -> int:

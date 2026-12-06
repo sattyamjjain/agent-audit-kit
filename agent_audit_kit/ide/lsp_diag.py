@@ -18,6 +18,7 @@ from typing import Any
 
 from agent_audit_kit.engine import run_scan
 from agent_audit_kit.models import Severity
+from agent_audit_kit.suppression import apply_project_suppressions
 
 
 _LSP_SEVERITY: dict[Severity, int] = {
@@ -44,6 +45,13 @@ def diagnostics_for(target: Path) -> list[dict[str, Any]]:
     target = target.resolve()
     project_root = target.parent if target.is_file() else target
     result = run_scan(project_root=project_root)
+    # What `aak scan` would suppress there (its aak-ignore comments, waivers and
+    # baseline). A malformed suppression config hides nothing: the editor then
+    # shows every finding, the safe direction for diagnostics.
+    try:
+        apply_project_suppressions(result, project_root)
+    except ValueError:
+        pass
     diagnostics: list[dict[str, Any]] = []
     for finding in result.findings:
         if not finding.file_path:

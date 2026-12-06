@@ -71,6 +71,14 @@ inputs:
     description: 'Write the report to agent-audit-results.sarif in the workspace, set the `sarif-file` output to it, and, when format is sarif, print a pointer to the upload step. This action does not upload directly: add a `github/codeql-action/upload-sarif` step with `security-events: write`. See https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/cli.md#sarif-integration. `false` keeps the report out of the workspace and leaves `sarif-file` unset.'
     required: false
     default: 'true'
+  baseline:
+    description: 'Path to a baseline file (from `agent-audit-kit scan . --create-baseline FILE`, committed to the repository) or a SARIF report from an earlier run. Findings recorded in it are suppressed and only new ones are reported and gated. Empty uses the config''s `baseline` key, if any.'
+    required: false
+    default: ''
+  sarif-suppressed:
+    description: 'Whether the SARIF keeps findings an aak-ignore comment, a waiver or the baseline suppressed, as results carrying suppressions[] (include) or leaves them out (omit, the default). GitHub code scanning ignores suppressions[] and would open an alert for each included one.'
+    required: false
+    default: 'omit'
 
 outputs:
   findings-count:
@@ -106,3 +114,5 @@ runs:
     - ${{ inputs.fingerprint-strategy }}
     - ${{ inputs.update-feeds }}
     - ${{ inputs.write-sarif }}
+    - ${{ inputs.baseline }}
+    - ${{ inputs.sarif-suppressed }}

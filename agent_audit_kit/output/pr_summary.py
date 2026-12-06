@@ -16,7 +16,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from agent_audit_kit.models import ScanResult, Severity
-from agent_audit_kit.output.notices import no_agent_surface_notice
+from agent_audit_kit.output.notices import no_agent_surface_notice, suppressed_by_kind
 from agent_audit_kit.rules.gating import gates_build
 
 
@@ -62,6 +62,16 @@ def render_markdown(
     """
     total = len(result.findings)
     notice = no_agent_surface_notice(result, min_severity, project_root)
+    suppressed = _suppressed_line(result)
+    if total == 0 and suppressed:
+        return (
+            f"{PR_COMMENT_MARKER}\n"
+            "## AgentAuditKit — no unsuppressed findings ✅\n\n"
+            f"{suppressed}\n\n"
+            f"Scanner evaluated **{result.rules_evaluated}** rules across "
+            f"**{result.files_scanned}** files in "
+            f"**{result.scan_duration_ms:.0f} ms**.\n"
+        )
     if total == 0:
         if notice:
             return (
@@ -108,6 +118,8 @@ def render_markdown(
     ]
     if result.grade and result.score is not None:
         lines.append(f"**Score:** {result.score}/100 ({result.grade})")
+    if suppressed:
+        lines += ["", suppressed]
     if notice:
         # Every finding sits below the report's floor, and the scan read no agent
         # configuration.
@@ -140,6 +152,19 @@ def render_markdown(
             "precision is published (benchmarks/false_positive/RESULTS.md)._"
         )
     return "\n".join(lines) + "\n"
+
+
+def _suppressed_line(result: ScanResult) -> str:
+    """`_12 suppressed (inline 3, waiver 2, baseline 7); expired waivers: 1_`,
+    or '' when nothing is suppressed and no waiver expired."""
+    expired = sum(
+        1 for f in result.findings if f.suppression is not None and f.suppression.status == "rejected"
+    )
+    if not result.suppressed and not expired:
+        return ""
+    parts = ", ".join(f"{kind} {count}" for kind, count in suppressed_by_kind(result).items() if count)
+    text = f"{len(result.suppressed)} suppressed" + (f" ({parts})" if parts else "")
+    return f"_{text}; expired waivers: {expired}_"
 
 
 def write_step_summary(

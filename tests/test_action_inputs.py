@@ -44,6 +44,8 @@ SLOTS = [
     "fingerprint-strategy",   # 13
     "update-feeds",           # 14
     "write-sarif",            # 15
+    "baseline",               # 16
+    "sarif-suppressed",       # 17
 ]
 
 
@@ -117,6 +119,7 @@ def _run(
     fake = bin_dir / "agent-audit-kit"
     fake.write_text(
         "#!/usr/bin/env bash\n"
+        f"if [ \"$1\" = scan ]; then printf '%s\\n' \"$@\" > '{tmp_path / 'args.txt'}'; fi\n"
         "out=''\n"
         'while [ $# -gt 0 ]; do if [ "$1" = "-o" ]; then out="$2"; fi; shift; done\n'
         f"printf '%s' '{json.dumps(_SARIF)}' > \"$out\"\n"
@@ -213,3 +216,27 @@ def test_an_args_list_without_slot_15_gets_write_sarif_on(tmp_path: Path) -> Non
     assert outputs["sarif-file"] == SARIF_NAME
     assert (workspace / SARIF_NAME).is_file()
     assert _POINTER in proc.stdout
+
+
+def _scan_args(tmp_path: Path) -> list[str]:
+    return (tmp_path / "args.txt").read_text(encoding="utf-8").splitlines()
+
+
+@needs_bash
+def test_suppressed_results_are_omitted_and_no_baseline_is_passed_by_default(tmp_path: Path) -> None:
+    """GitHub code scanning ignores SARIF suppressions[], so the Action leaves
+    suppressed results out unless asked (`sarif-suppressed`)."""
+    proc, _, _ = _run(tmp_path)
+    assert proc.returncode == 0, proc.stderr
+    args = _scan_args(tmp_path)
+    assert args[args.index("--sarif-suppressed") + 1] == "omit"
+    assert "--baseline" not in args
+
+
+@needs_bash
+def test_the_baseline_and_sarif_suppressed_inputs_reach_the_scan(tmp_path: Path) -> None:
+    proc, _, _ = _run(tmp_path, baseline=".aak-baseline.json", sarif_suppressed="include")
+    assert proc.returncode == 0, proc.stderr
+    args = _scan_args(tmp_path)
+    assert args[args.index("--baseline") + 1] == ".aak-baseline.json"
+    assert args[args.index("--sarif-suppressed") + 1] == "include"

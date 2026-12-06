@@ -6,8 +6,12 @@ from typing import Any
 
 from agent_audit_kit import __version__
 from agent_audit_kit.malicious_feed import stale_feed_level, stale_feed_notices
-from agent_audit_kit.models import LLM_INCOMPLETE_RULE_ID, Finding, ScanResult, Severity
-from agent_audit_kit.output.notices import NO_AGENT_SURFACE_NOTICE_ID, no_agent_surface_notice
+from agent_audit_kit.models import LLM_INCOMPLETE_RULE_ID, Finding, Notice, ScanResult, Severity, Suppression
+from agent_audit_kit.output.notices import (
+    NO_AGENT_SURFACE_NOTICE_ID,
+    SUPPRESSION_NOTICE_ID,
+    no_agent_surface_notice,
+)
 from agent_audit_kit.rules.builtin import RULES
 from agent_audit_kit.rules.links import HELP_URI_BASE, help_uri
 from agent_audit_kit.sarif.fingerprints import (
@@ -203,7 +207,36 @@ def _finding_to_result(
     if related:
         result["relatedLocations"] = related
 
+    if finding.suppression is not None:
+        result["suppressions"] = [_suppression_to_sarif(finding.suppression)]
+
     return result
+
+
+def _suppression_to_sarif(suppression: Suppression) -> dict:
+    """A SARIF 2.1.0 `suppression` object (§3.35).
+
+    ``inSource`` for an `aak-ignore` comment, with the comment's location;
+    ``external`` for a waiver or the baseline. ``status`` is ``accepted``, or
+    ``rejected`` on a finding whose waiver expired (an open result). The AAK
+    details go in the property bag: which mechanism, where it is written, and a
+    waiver's owner, expiry and ticket.
+    """
+    entry: dict[str, Any] = {
+        "kind": "inSource" if suppression.kind == "inline" else "external",
+        "status": suppression.status,
+        "justification": suppression.justification,
+    }
+    if suppression.kind == "inline" and suppression.path:
+        phys: dict[str, Any] = {"artifactLocation": {"uri": suppression.path, "uriBaseId": "%SRCROOT%"}}
+        if suppression.line:
+            phys["region"] = {"startLine": suppression.line}
+        entry["location"] = {"physicalLocation": phys}
+    properties: dict[str, Any] = {"aakKind": suppression.kind, "source": suppression.source}
+    if suppression.kind == "waiver":
+        properties.update(owner=suppression.owner, expires=suppression.expires, ticket=suppression.ticket)
+    entry["properties"] = properties
+    return entry
 
 
 def format_results(
@@ -213,6 +246,7 @@ def format_results(
     fingerprint_strategy: str = "auto",
     *,
     line_cache: LineCache | None = None,
+    include_suppressed: bool = True,
 ) -> str:
     """Format scan results as SARIF 2.1.0 JSON for GitHub Code Scanning.
 
@@ -237,6 +271,11 @@ def format_results(
               forward-compat slot for when we add AST-based fingerprints.
             - ``disabled`` — emit no fingerprints. Useful for bespoke
               downstream processors that compute their own.
+        include_suppressed: also write each suppressed finding (at or above
+            ``min_severity``) as a result carrying `suppressions`, after the
+            open ones. GitHub code scanning ignores that property and opens
+            an alert for each, which is why the GitHub Action passes
+            ``--sarif-suppressed omit``.
     """
     if fingerprint_strategy not in FINGERPRINT_STRATEGIES:
         raise ValueError(
@@ -244,6 +283,8 @@ def format_results(
             f"expected one of {FINGERPRINT_STRATEGIES}"
         )
     filtered = result.findings_at_or_above(min_severity)
+    if include_suppressed:
+        filtered = filtered + [f for f in result.suppressed if f.severity >= min_severity]
     cache = line_cache if line_cache is not None else LineCache(project_root)
 
     # Build ordered rules list (preserving first-seen order, deduped)
@@ -291,7 +332,10 @@ def format_results(
                     }
                 ],
                 "results": [
-                    _finding_to_result(f, rule_index_map, project_root, fingerprint_strategy, cache)
+                    _with_baseline_state(
+                        _finding_to_result(f, rule_index_map, project_root, fingerprint_strategy, cache),
+                        f, result.baseline_file,
+                    )
                     for f in filtered
                 ],
             }
@@ -308,8 +352,41 @@ def format_results(
         # release can be told apart from a stale feed.
         properties["dataFeeds"] = result.data_feeds
     sarif_doc["runs"][0]["properties"] = properties
+    if result.notices:
+        # Suppression notices (SARIF 2.1.0 §3.20.22): about how the run was
+        # configured, so written only when there is one.
+        sarif_doc["runs"][0]["invocations"][0]["toolConfigurationNotifications"] = [
+            _suppression_notification(n) for n in result.notices
+        ]
 
     return json.dumps(sarif_doc, indent=2)
+
+
+def _with_baseline_state(sarif_result: dict, finding: Finding, baseline_file: str | None) -> dict:
+    """SARIF `baselineState` (§3.27.24) when the scan matched a baseline:
+    ``unchanged`` for a result the baseline accepted, ``new`` for any other."""
+    if baseline_file is not None:
+        accepted = finding.suppression is not None and finding.suppression.kind == "baseline"
+        sarif_result["baselineState"] = "unchanged" if accepted else "new"
+    return sarif_result
+
+
+def _suppression_notification(notice: Notice) -> dict:
+    """A tool configuration notification (§3.20.22, §3.58) for one suppression
+    notice: an `aak-ignore` comment that is malformed or not allowed, an expired,
+    expiring, long or unused waiver, stale baseline entries."""
+    entry: dict[str, Any] = {
+        "level": notice.level,
+        "message": {"text": notice.message},
+        "descriptor": {"id": SUPPRESSION_NOTICE_ID},
+        "properties": {"aakNotice": notice.kind},
+    }
+    if notice.path:
+        phys: dict[str, Any] = {"artifactLocation": {"uri": notice.path, "uriBaseId": "%SRCROOT%"}}
+        if notice.line:
+            phys["region"] = {"startLine": notice.line}
+        entry["locations"] = [{"physicalLocation": phys}]
+    return entry
 
 
 def _no_agent_surface_notifications(

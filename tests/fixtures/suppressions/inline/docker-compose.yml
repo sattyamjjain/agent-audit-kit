@@ -1,0 +1,16 @@
+# Inline suppression fixture: the # family in YAML (tests/test_suppression_inline.py).
+services:
+  trailing_target:  # aak-ignore: AAK-MCP-009 internal gateway, approved
+    image: example/a:1
+  # aak-ignore: AAK-MCP-009 approved in SEC-1
+  # a second comment line in the same block
+  above_target:
+    image: example/b:1
+  # aak-ignore: AAK-MCP-009 six lines up, out of reach
+  # one
+  # two
+  # three
+  # four
+  # five
+  far_target:
+    image: example/c:1

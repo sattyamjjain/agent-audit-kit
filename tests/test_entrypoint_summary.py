@@ -21,10 +21,12 @@ ENTRYPOINT = Path(__file__).resolve().parent.parent / "entrypoint.sh"
 pytestmark = pytest.mark.skipif(shutil.which("bash") is None, reason="needs bash")
 
 
-def _run(tmp_path: Path, results: list[dict], exit_code: int) -> tuple[subprocess.CompletedProcess[str], str]:
+def _run(
+    tmp_path: Path, results: list[dict], exit_code: int, rules: list[dict] | None = None,
+) -> tuple[subprocess.CompletedProcess[str], str]:
     sarif = {
         "version": "2.1.0",
-        "runs": [{"tool": {"driver": {"name": "agent-audit-kit", "rules": []}}, "results": results}],
+        "runs": [{"tool": {"driver": {"name": "agent-audit-kit", "rules": rules or []}}, "results": results}],
     }
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
@@ -74,3 +76,22 @@ def test_findings_over_the_threshold_still_read_as_failed(tmp_path: Path) -> Non
     assert "Result: FAILED (findings exceed --fail-on high threshold)" in proc.stdout
     assert "**Result: FAILED**" in summary
     assert "INCOMPLETE" not in proc.stdout
+
+
+def test_accepted_suppressions_are_not_counted(tmp_path: Path) -> None:
+    """With `sarif-suppressed: include`, a waived or baselined CRITICAL result is in
+    the SARIF with an accepted suppression; it must not count as a CRITICAL
+    finding. A rejected one (an expired waiver) is an open finding and does."""
+    accepted = {"kind": "external", "status": "accepted", "justification": "lab"}
+    rejected = {"kind": "external", "status": "rejected", "justification": "old"}
+    results = [
+        {**_result("AAK-MCP-001"), "suppressions": [accepted]},
+        {**_result("AAK-MCP-001"), "suppressions": [accepted]},
+        {**_result("AAK-MCP-001"), "suppressions": [rejected]},
+    ]
+    rules = [{"id": "AAK-MCP-001", "properties": {"security-severity": "9.5"}}]
+    proc, summary = _run(tmp_path, results, exit_code=1, rules=rules)
+
+    assert "  Findings:  1\n" in proc.stdout
+    assert "  Critical:  1\n" in proc.stdout
+    assert "| Critical | 1 |" in summary

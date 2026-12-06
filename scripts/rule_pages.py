@@ -916,6 +916,13 @@ def render_card(
         _BASH_FENCE,
     ]
 
+    # Whether a comment may suppress the rule is the scan's own test
+    # (`suppression.policy.inline_allowed`), so the page cannot promise one the
+    # scan would refuse.
+    from agent_audit_kit.rules.explain import suppress_text
+
+    out += ["", heading("Suppress a finding"), "", suppress_text(rule.rule_id)]
+
     limitations = (getattr(rule, "limitations", "") or "").strip()
     out += ["", heading("Limitations"), ""]
     if limitations:

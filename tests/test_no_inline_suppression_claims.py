@@ -1,12 +1,12 @@
-"""AAK reads no per-line suppression comment, so nothing may promise one.
+"""Only the comment AAK reads may be promised: `aak-ignore: RULE-ID reason`.
 
 Three rule pages told readers to silence a finding with
-`# aak: ignore[RULE-ID]`, and one remediation with `# noqa: RULE-ID`. No
-scanner reads either comment, so a reader who followed the advice kept the
-finding. The ways to silence a finding are `exclude-rules` / `--exclude-rules`
-for a rule and `ignore-paths` / `--ignore-paths` for a file. This test fails
-if a doc page or a rule's text promises a comment again before a scanner
-actually honours one.
+`# aak: ignore[RULE-ID]`, and one remediation with `# noqa: RULE-ID`. Nothing
+reads either comment, so a reader who followed the advice kept the finding.
+AAK now reads one spelling, `aak-ignore: RULE-ID reason`
+(`agent_audit_kit/suppression/inline.py`, docs/how-to/suppress-and-baseline.md),
+besides waivers, the baseline, `exclude-rules` and `ignore-paths`. This test
+fails if a doc page or a rule's text promises one of the old spellings again.
 """
 from __future__ import annotations
 
@@ -46,3 +46,5 @@ def test_the_check_catches_both_spellings() -> None:
     assert _CLAIM.search("silence it with `# aak: ignore[AAK-SSRF-TOCTOU-001]`")
     assert _CLAIM.search("add a `# noqa: AAK-AGENT-HARNESS-SHARED-STATE-001` comment")
     assert not _CLAIM.search("list the file under `ignore-paths` in `.agent-audit-kit.yml`")
+    # The spelling AAK reads is not one of the old ones.
+    assert not _CLAIM.search("# aak-ignore: AAK-MCP-009 internal gateway, approved")
