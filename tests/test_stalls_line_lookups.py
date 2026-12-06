@@ -51,12 +51,14 @@ from agent_audit_kit.scanners import (
     agent_config,
     agentic_skills,
     composition,
+    csharp_taint,
     dns_rebind,
     gha_hardening,
     guardrail_config,
     hook_rce,
     ide_task_rce,
     india_pii,
+    jvm_taint,
     known_vulns,
     known_vulns_launch,
     langchain_prompt_loader,
@@ -769,6 +771,147 @@ def _ts_flow_same_name_helpers(k: int) -> dict[str, str]:
     return {"server.ts": _TS_TOOL_HEAD + helpers + _ts_tool("".join("run(command);\n" for _ in range(k)))}
 
 
+# Java, Kotlin and C# data flow (`scanners/_taint/_clike.py`, `_jvm.py`, `_csharp.py`)
+# and their pattern arm (`_taint/_patterns.py`).
+_JAVA_HEAD = "import org.springframework.ai.tool.annotation.Tool;\nclass T {\n"
+_KT_TOOL_HEAD = "import org.springframework.ai.tool.annotation.Tool\nclass T {\n@Tool\nfun run(c: String) {\n"
+_CS_HEAD = "using ModelContextProtocol.Server;\npublic static class T {\n"
+
+
+def _java_tool(body: str) -> str:
+    return f"@Tool\nvoid run(String c) throws Exception {{\n{body}\n}}\n"
+
+
+def _jvm_annotated_methods(k: int) -> dict[str, str]:
+    """`k` `@Tool` methods, each executing its argument."""
+    return {"T.java": _JAVA_HEAD + "".join(
+        f"@Tool\nvoid t{i}(String c) throws Exception {{ Runtime.getRuntime().exec(c); }}\n" for i in range(k)) + "}\n"}
+
+
+def _jvm_format_chain(k: int) -> dict[str, str]:
+    """One handler, `k` names each formatted from the one before, the last run as SQL."""
+    body = "String v0 = c;\n" + "".join(f'String v{i} = String.format("%s x", v{i - 1});\n' for i in range(1, k))
+    return {"T.java": _JAVA_HEAD + _java_tool(body + f"stmt.executeQuery(v{k - 1});") + "}\n"}
+
+
+def _jvm_fanout(copies: int) -> dict[str, str]:
+    """Seven levels of ten names, each concatenating the ten below, `copies` handlers over."""
+    methods = []
+    for c in range(copies):
+        body = "".join(
+            f"String c{c}v{level}_{i} = "
+            + ("c" if level == 7 else " + ".join(f"c{c}v{level + 1}_{j}" for j in range(10)))
+            + ";\n"
+            for level in range(7, 0, -1) for i in range(10)
+        )
+        methods.append(f"@Tool\nvoid t{c}(String c) throws Exception {{\n{body}Runtime.getRuntime().exec(c{c}v1_0);\n}}\n")
+    return {"T.java": _JAVA_HEAD + "".join(methods) + "}\n"}
+
+
+def _jvm_helper_calls(k: int) -> dict[str, str]:
+    """One helper holding `k` sinks, called from each of `k` handlers."""
+    helper = "void helper(String c) throws Exception {\n" + "".join(f'  Runtime.getRuntime().exec(c + "{i}");\n' for i in range(k)) + "}\n"
+    return {"T.java": _JAVA_HEAD + helper + "".join(
+        f"@Tool\nvoid t{i}(String c) throws Exception {{ helper(c); }}\n" for i in range(k)) + "}\n"}
+
+
+def _jvm_nested_lambdas(k: int) -> dict[str, str]:
+    """`k` lambdas, each written inside the one before, each executing its parameter."""
+    body = "".join(f"list.forEach(a{i} -> {{\nRuntime.getRuntime().exec(a{i});\n" for i in range(k)) + "});\n" * k
+    return {"T.java": _JAVA_HEAD + _java_tool("List<String> list = List.of(c);\n" + body) + "}\n"}
+
+
+def _kotlin_handlers(k: int) -> dict[str, str]:
+    """`k` MCP Kotlin SDK `addTool` lambdas, each executing its request's arguments."""
+    return {"S.kt": "import io.modelcontextprotocol.kotlin.sdk.server.Server\nfun f(server: Server) {\n" + "".join(
+        f'server.addTool(name = "t{i}") {{ request -> Runtime.getRuntime().exec(request.arguments.toString()) }}\n'
+        for i in range(k)) + "}\n"}
+
+
+def _kotlin_template_chain(k: int) -> dict[str, str]:
+    """One handler, `k` names each a string template of the one before, the last run as SQL."""
+    body = "val v0 = c\n" + "".join(f'val v{i} = "$v{i - 1} x"\n' for i in range(1, k)) + f"stmt.executeQuery(v{k - 1})"
+    return {"T.kt": _KT_TOOL_HEAD + body + "\n}\n}\n"}
+
+
+def _kotlin_ktor_calls(k: int) -> dict[str, str]:
+    """`k` imports, the Ktor one last, and `k` Ktor client calls: the import
+    test is read once, not per call."""
+    imports = "".join(f"import p{i}.X{i}\n" for i in range(k)) + "import io.ktor.client.HttpClient\n"
+    body = "".join(f'client.get(c + "{i}")\n' for i in range(k))
+    return {"T.kt": imports + "import org.springframework.ai.tool.annotation.Tool\nclass T {\nval client = HttpClient(CIO)\n@Tool\nfun run(c: String) {\n" + body + "}\n}\n"}
+
+
+def _kotlin_call_of_call(k: int) -> dict[str, str]:
+    """`f(c)(0)(1)...`, `k` calls deep: each call's arguments are read once."""
+    body = "val x = f(c)" + "".join(f"({i})" for i in range(k)) + "\nRuntime.getRuntime().exec(c)\n"
+    return {"T.kt": _KT_TOOL_HEAD + body + "}\n}\n"}
+
+
+def _csharp_tool_methods(k: int) -> dict[str, str]:
+    """`k` `[McpServerTool]` methods, each starting its argument."""
+    return {"T.cs": _CS_HEAD + "".join(
+        f"[McpServerTool]\npublic static void T{i}(string c) {{ Process.Start(c); }}\n" for i in range(k)) + "}\n"}
+
+
+def _csharp_interpolation_chain(k: int) -> dict[str, str]:
+    """One handler, `k` names each interpolating the one before, the last run as SQL."""
+    body = "var v0 = c;\n" + "".join(f'var v{i} = $"{{v{i - 1}}} x";\n' for i in range(1, k)) + f"var cmd = new SqlCommand(v{k - 1}, conn);"
+    return {"T.cs": _CS_HEAD + f"[McpServerTool]\npublic static void Run(string c) {{\n{body}\n}}\n}}\n"}
+
+
+def _csharp_usings_bare_calls(k: int) -> dict[str, str]:
+    """`k` using directives and `k` bare calls `using static` brings in: the
+    directives are read once, not per call."""
+    usings = "".join(f"using N{i}.M{i};\n" for i in range(k)) + "using static System.IO.File;\n"
+    body = "".join(f'ReadAllText(c + "{i}");\n' for i in range(k))
+    return {"T.cs": usings + _CS_HEAD + f"[McpServerTool]\npublic static void Run(string c) {{\n{body}}}\n}}\n"}
+
+
+def _without_clike_grammars(scan: Callable[[Path], object]) -> Callable[[Path], object]:
+    """`scan` with the Java, Kotlin and C# grammars switched off: the pattern arm."""
+    from unittest import mock
+
+    from agent_audit_kit.scanners._taint import _csharp, _jvm
+
+    def run(root: Path) -> object:
+        with mock.patch.object(_jvm, "parser", lambda lang: None), mock.patch.object(_csharp, "parser", lambda lang="csharp": None):
+            return scan(root)
+
+    return run
+
+
+def _patterns_stacked_annotations(k: int) -> dict[str, str]:
+    """`k` `@Tool` lines over one method: one signature search, not `k`."""
+    return {"T.java": _JAVA_HEAD + "@Tool\n" * k + "void run(String c) throws Exception { Runtime.getRuntime().exec(c); }\n}\n"}
+
+
+def _patterns_dense_annotations(k: int) -> dict[str, str]:
+    """`k` `@Tool` annotations with no method after any: the text is searched once."""
+    return {"T.java": _JAVA_HEAD + "@Tool x " * k + "\n}\n"}
+
+
+def _patterns_dense_handlers(k: int) -> dict[str, str]:
+    """`k` `callHandler` words with no lambda after any."""
+    return {"T.java": "import io.modelcontextprotocol.server.McpServerFeatures;\n" + "callHandler x " * k + "\n"}
+
+
+def _patterns_stacked_attributes(k: int) -> dict[str, str]:
+    """`k` `[McpServerTool]` lines over one method."""
+    return {"T.cs": _CS_HEAD + "[McpServerTool]\n" * k + "public static void Run(string c) { Process.Start(c); }\n}\n"}
+
+
+def _patterns_long_body(k: int) -> dict[str, str]:
+    """One handler of `k` locals, each copied from the argument and executed."""
+    body = "".join(f'String v{i} = c + "{i}";\nRuntime.getRuntime().exec(v{i});\n' for i in range(k))
+    return {"T.java": _JAVA_HEAD + _java_tool(body) + "}\n"}
+
+
+def _patterns_unterminated(k: int) -> dict[str, str]:
+    """`k` unterminated comments, strings, characters and brackets ahead of a handler."""
+    return {"T.java": _JAVA_HEAD + "/* \" { ( '" * k + "\n" + _java_tool("Runtime.getRuntime().exec(c);") + "}\n"}
+
+
 # Protocol-0 pickles are ASCII, so these write as text like every other row.
 _PICKLE_TAIL = "cos\nsystem\n(S'x'\ntR."
 
@@ -893,6 +1036,13 @@ _TS_GRAMMAR_SHAPES = frozenset({
     "ts-stdio-fanout", "ts-stdio-nested-functions", "ts-stdio-nested-patterns",
     "ts-flow-chain", "ts-flow-fanout", "ts-flow-handlers", "ts-flow-helper-calls",
     "ts-flow-destructure", "ts-flow-imports", "ts-flow-nested-handlers", "ts-flow-same-name-helpers",
+})
+
+# Rows that read Java, Kotlin or C# through tree-sitter, and skip where it is not installed.
+_CLIKE_GRAMMAR_SHAPES = frozenset({
+    "jvm-annotated-methods", "jvm-string-format-chain", "jvm-fanout", "jvm-helper-calls",
+    "jvm-nested-lambdas", "kotlin-handlers", "kotlin-template-chain", "kotlin-ktor-imports-and-calls",
+    "kotlin-call-of-call", "csharp-tool-methods", "csharp-interpolation-chain", "csharp-usings-and-bare-calls",
 })
 
 
@@ -2053,7 +2203,41 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
         + "    PromptTemplate.from_template(t, template_format='jinja2')\n" * k)}, 600, True),
     "prompt-template-one-name": (langchain_prompt_loader.scan, _jinja_one_name, 600, False),
     "memory-bank-many-files": (agent_config.scan, _memory_bank_files, 200, True),
+    # The Java, Kotlin and C# data-flow engine and its pattern arm, before they
+    # were released. The large files are 0.13 to 0.8 MB and took 0.3 to 2.3 s at
+    # load 10 to 31. The rows hold the costs a version could have had: a name
+    # re-derived each time it is met (chains, fanout), a helper's sinks read once
+    # per call (helper-calls: 3,000 calls times 3,000 sinks), the imports or
+    # `using` directives searched per call (225 and 100 million tests at the
+    # large size, 13 s and 15 s before each was read once per file), a call of a
+    # call copying its arguments at every level (it recursed past the stack), and,
+    # in the pattern arm, a signature window read again for every annotation in
+    # it (the stacked and dense rows took 29 s and 20 s that way).
+    "jvm-annotated-methods": (jvm_taint.scan, _jvm_annotated_methods, 200, True),
+    "jvm-string-format-chain": (jvm_taint.scan, _jvm_format_chain, 1_500, False),
+    "jvm-fanout": (jvm_taint.scan, _jvm_fanout, 10, False),
+    "jvm-helper-calls": (jvm_taint.scan, _jvm_helper_calls, 300, False),
+    "jvm-nested-lambdas": (jvm_taint.scan, _jvm_nested_lambdas, 150, False),
+    "kotlin-handlers": (jvm_taint.scan, _kotlin_handlers, 200, True),
+    "kotlin-template-chain": (jvm_taint.scan, _kotlin_template_chain, 2_000, False),
+    "kotlin-ktor-imports-and-calls": (jvm_taint.scan, _kotlin_ktor_calls, 1_500, False),
+    "kotlin-call-of-call": (jvm_taint.scan, _kotlin_call_of_call, 3_000, False),
+    "csharp-tool-methods": (csharp_taint.scan, _csharp_tool_methods, 200, True),
+    "csharp-interpolation-chain": (csharp_taint.scan, _csharp_interpolation_chain, 1_500, False),
+    "csharp-usings-and-bare-calls": (csharp_taint.scan, _csharp_usings_bare_calls, 1_000, False),
+    "jvm-patterns-stacked-annotations": (_without_clike_grammars(jvm_taint.scan), _patterns_stacked_annotations, 10_000, False),
+    "jvm-patterns-dense-annotations": (_without_clike_grammars(jvm_taint.scan), _patterns_dense_annotations, 10_000, False),
+    "jvm-patterns-dense-handlers": (_without_clike_grammars(jvm_taint.scan), _patterns_dense_handlers, 5_000, False),
+    "csharp-patterns-stacked-attributes": (_without_clike_grammars(csharp_taint.scan), _patterns_stacked_attributes, 5_000, False),
+    "jvm-patterns-long-body": (_without_clike_grammars(jvm_taint.scan), _patterns_long_body, 1_000, True),
+    "jvm-patterns-unterminated": (_without_clike_grammars(jvm_taint.scan), _patterns_unterminated, 9_000, False),
 }
+
+
+def _clike_grammars() -> bool:
+    from agent_audit_kit.scanners import _taint
+
+    return all(_taint.available(lang) for lang in ("java", "kotlin", "csharp"))
 
 
 def _write(root: Path, files: dict[str, str]) -> None:
@@ -2078,6 +2262,8 @@ def _seconds(run: Callable[[], object]) -> float:
 def test_a_crafted_file_scans_in_linear_time(tmp_path: Path, shape: str) -> None:
     if shape in _TS_GRAMMAR_SHAPES and not _ts_stdio_taint.available():
         pytest.skip("the [taint] extra is not installed")
+    if shape in _CLIKE_GRAMMAR_SHAPES and not _clike_grammars():
+        pytest.skip("the [taint] extra's Java, Kotlin and C# grammars are not installed")
     scan, build, count, _reports = _SHAPES[shape]
     roots = []
     for name, k in (("small", count), ("large", 10 * count)):

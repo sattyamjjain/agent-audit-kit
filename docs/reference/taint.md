@@ -60,10 +60,21 @@ Each rule's full limitation text is on its page; the
 
 With the `taint` extra installed (the Docker image and the GitHub Action install
 it), a tree-sitter engine traces data flow from the tool handlers of nine
-frameworks; [TypeScript and JavaScript data flow](../taint.md) lists the entry
+frameworks; [Tool-handler data flow](../taint.md) lists the entry
 points it reads and how far it follows an argument. Without the extra, these
 rules fall back to pattern matches on the sink's own line, and each finding says
 which of the two ran.
+
+## Java, Kotlin and C#
+
+With the same extra, the engine reads Java and Kotlin tool handlers (Spring AI
+and LangChain4j `@Tool` methods, `@McpTool` methods, the MCP Java and Kotlin
+SDKs' handler lambdas) and C# ones (`[McpServerTool]` methods,
+`WithCallToolHandler`, Semantic Kernel `[KernelFunction]` methods), under rule
+ids of their own: AAK-TAINT-JVM-*, AAK-SPRING-AI-FILTER-EXPR-001 and
+AAK-TAINT-CSHARP-*. [Tool-handler data flow](../taint.md#java-and-kotlin) lists
+the entry points, the parameters each framework injects, and the sinks. Without
+the extra, a pattern arm reads the same handlers and says so in each finding.
 
 ## Rust
 

@@ -10,17 +10,17 @@
 | MCP Configuration | 74 |
 | Trust Boundaries | 41 |
 | Tool Poisoning | 34 |
+| Taint Analysis | 30 |
 | Transport Security | 27 |
 | Secret Exposure | 26 |
 | Agent Config | 24 |
 | A2A Protocol | 20 |
 | Legal Compliance | 19 |
-| Taint Analysis | 19 |
 | Hook Injection | 18 |
 | Agentic Skills (AST10) | 8 |
 | MCP Server Card | 4 |
 | Composition | 3 |
-| **Total** | **675** |
+| **Total** | **686** |
 
 <!-- END rules-summary -->
 
@@ -32,7 +32,9 @@ _Counts are generated from the rule registry; run `agent-audit-kit export-rules`
 > `taint_analysis.py`) and for **TypeScript/JavaScript tool handlers** when the
 > `taint` extra is installed (a tree-sitter engine in `scanners/_taint/`, which the
 > Docker image and the GitHub Action install; see
-> [TypeScript and JavaScript data flow](taint.md)). Without the extra,
+> [Tool-handler data flow](taint.md)), and for **Java, Kotlin and C# tool
+> handlers** the same way, under rule ids that report without failing a build
+> until their precision is published. Without the extra,
 > TypeScript/JavaScript, and **Rust** always, are covered by regex
 > **dangerous-sink pattern scanners** (`typescript_pattern_scan.py` /
 > `rust_pattern_scan.py`): they flag risky sinks (`eval`, `child_process.exec`,

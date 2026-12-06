@@ -44,10 +44,13 @@
     },
     "analysis": {
       "type": "object",
-      "description": "Per language, which analysis decided its code-flow rules (AAK-TAINT-001 to -005 for typescript): data flow through the taint extra's tree-sitter grammar, or the pattern fallback without it, and on how many files that register tools. Written by every run_scan.",
+      "description": "Per language, which analysis decided its code-flow rules (AAK-TAINT-001 to -005 for typescript; AAK-TAINT-JVM-* and AAK-SPRING-AI-FILTER-EXPR-001 for java and kotlin; AAK-TAINT-CSHARP-* for csharp): data flow through the taint extra's tree-sitter grammar, or the pattern fallback without it, and on how many files that register tools. Written by every run_scan.",
       "additionalProperties": {"$ref": "#/$defs/analysis"},
       "properties": {
-        "typescript": {"$ref": "#/$defs/analysis"}
+        "typescript": {"$ref": "#/$defs/analysis"},
+        "java": {"$ref": "#/$defs/analysis"},
+        "kotlin": {"$ref": "#/$defs/analysis"},
+        "csharp": {"$ref": "#/$defs/analysis"}
       }
     },
     "scannerFailures": {

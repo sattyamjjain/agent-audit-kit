@@ -31,7 +31,7 @@ import pytest
 from agent_audit_kit.engine import run_scan
 from agent_audit_kit.rules.builtin import RULES
 from agent_audit_kit.scanners import _taint
-from agent_audit_kit.scanners._taint import _ts
+from agent_audit_kit.scanners._taint import _csharp, _jvm, _ts
 
 FIXTURES = Path(__file__).parent / "fixtures" / "limitations"
 RULE_DIRS = sorted(p for p in FIXTURES.iterdir() if p.is_dir()) if FIXTURES.is_dir() else []
@@ -47,9 +47,27 @@ def _fires(rule_id: str, project: Path) -> bool:
     return any(f.rule_id == rule_id for f in result.findings)
 
 
+def _languages(rule_id: str) -> tuple[str, ...]:
+    """The grammars a rule's data-flow arm reads."""
+    if rule_id.startswith(("AAK-TAINT-JVM-", "AAK-SPRING-AI-")):
+        return ("java", "kotlin")
+    if rule_id.startswith("AAK-TAINT-CSHARP-"):
+        return ("csharp",)
+    return ("typescript",)
+
+
 def _needs_grammar(rule_dir: Path) -> None:
-    if (rule_dir / "blind_spot_fallback").is_dir() and not _taint.available():
+    languages = _languages(rule_dir.name)
+    data_flow = (rule_dir / "blind_spot_fallback").is_dir() or languages != ("typescript",)
+    if data_flow and not all(_taint.available(lang) for lang in languages):
         pytest.skip("the [taint] extra is not installed, so the data-flow pair cannot be judged")
+
+
+def _no_grammar(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(_ts, "parser", lambda dialect: None)
+    monkeypatch.setattr(_jvm, "parser", lambda lang: None)
+    monkeypatch.setattr(_csharp, "parser", lambda lang="csharp": None)
+    assert not any(_taint.available(lang) for lang in _taint.LANGUAGES)
 
 
 def test_fixture_tree_is_not_empty() -> None:
@@ -77,8 +95,7 @@ def test_limitation_is_proven(rule_dir: Path, monkeypatch: pytest.MonkeyPatch) -
 @pytest.mark.parametrize("rule_dir", FALLBACK_DIRS, ids=lambda p: p.name)
 def test_fallback_limitation_is_proven(rule_dir: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     rule_id = rule_dir.name
-    monkeypatch.setattr(_ts, "parser", lambda dialect: None)
-    assert not _taint.available()
+    _no_grammar(monkeypatch)
     assert _fires(rule_id, rule_dir / "positive_fallback"), (
         f"{rule_id}: without the grammar the rule does not fire on positive_fallback/"
     )

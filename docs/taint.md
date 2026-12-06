@@ -1,9 +1,12 @@
-# TypeScript and JavaScript data flow
+# Tool-handler data flow
 
 AAK-TAINT-001 to -005 report a tool argument that reaches a dangerous sink:
 a shell command, `eval`, a file path, a URL or a SQL query. In Python an AST
 pass decides them (`scanners/taint_analysis.py`). In TypeScript and JavaScript
 a tree-sitter engine does (`scanners/_taint/`), when its grammar is installed.
+The same engine reads Java, Kotlin and C# tool handlers under rule ids of their
+own ([Java and Kotlin](#java-and-kotlin), [C#](#c)), which do not fail a build
+until their precision is measured.
 
 ## Installing it
 
@@ -11,9 +14,13 @@ a tree-sitter engine does (`scanners/_taint/`), when its grammar is installed.
 pip install "agent-audit-kit[taint]"
 ```
 
-The extra adds `tree-sitter` (0.23 or later) and `tree-sitter-typescript`
-(0.23 or later), both prebuilt wheels. The Docker image installs it, and so
-does the GitHub Action, which runs that image; it added 6.6 MB to the image.
+The extra adds `tree-sitter` (0.23 or later), `tree-sitter-typescript` (0.23
+or later), `tree-sitter-java` (0.23 or later), `tree-sitter-kotlin` (1.0 or
+later) and `tree-sitter-c-sharp` (0.23.1 or later; exactly 0.23.1 on Python
+3.9, the last release with a 3.9 wheel), all prebuilt wheels. The Docker image
+installs it, and so does the GitHub Action, which runs that image; the
+TypeScript grammar added 6.6 MB to the image and the Java, Kotlin and C#
+grammars add 12.0 MB more.
 
 Without it, the TypeScript and JavaScript arms fall back to sink patterns:
 every `eval(`, `child_process.exec(` or interpolated `.query(` in a file that
@@ -67,7 +74,107 @@ What clears a value on its way:
 - A URL whose host is fixed before the argument (`https://api.example.com/users/${id}`, or a base value then `/`, `?` or `#`) only chooses the path, and is not reported.
 - A tagged template (`` sql`...${x}` ``, Prisma's `$queryRaw`) passes its values as parameters, and is not reported.
 
-## Scope
+## Java and Kotlin
+
+`scanners/jvm_taint.py` reads `.java`, `.kt` and `.kts` files with the Java and
+Kotlin grammars and reports under rule ids of its own.
+
+| Framework | Handler | Source |
+|---|---|---|
+| Spring AI | a method annotated `@Tool` from `org.springframework.ai.tool.annotation` | its parameters |
+| LangChain4j | a method annotated `@Tool` from `dev.langchain4j.agent.tool` | its parameters |
+| Spring AI MCP annotations | a method annotated `@McpTool` | its parameters; `request.arguments()` of a `CallToolRequest` parameter |
+| MCP Java SDK | `SyncToolSpecification` / `AsyncToolSpecification`: `.callHandler((exchange, request) -> ...)` | `request.arguments()` |
+| MCP Java SDK, older | `new SyncToolSpecification(tool, (exchange, arguments) -> ...)` | `arguments` |
+| MCP Kotlin SDK | `addTool(...) { request -> ... }` in a file importing `io.modelcontextprotocol.kotlin` | `request.arguments`, `request.params.arguments` |
+
+Parameters a framework injects are not sources: `ToolContext`, the MCP
+exchanges and request contexts, `McpMeta`, `McpTransportContext`, a
+`@McpProgressToken` or `@ToolMemoryId` parameter. A `@Tool` imported from any
+other package is not a handler.
+
+| Rule | Severity | Sinks |
+|---|---|---|
+| AAK-TAINT-JVM-001 | CRITICAL | `Runtime.exec` and `ProcessBuilder` (also `.command(...)`): the program, or the script a shell gets after `-c` or `/c`, or a whole command line or list built in a variable; Commons Exec `CommandLine.parse` |
+| AAK-TAINT-JVM-003 | HIGH | `java.nio.file.Files` reads, writes, deletes, copies, moves, creates, lists and walks; `FileInputStream`, `FileOutputStream`, `FileReader`, `FileWriter`, `RandomAccessFile`, `ZipFile`, `JarFile`; `File` and `Path` methods that read, write, rename or delete (Kotlin's `readText`, `writeText` and the rest), through `Paths.get`, `Path.of`, `File(...)` and `resolve` |
+| AAK-TAINT-JVM-004 | HIGH | `URL.openConnection` and `openStream`, `HttpRequest.newBuilder(uri)`, a `.uri(...)` builder call (java.net.http, Spring WebClient), RestTemplate's `getForObject` and its siblings, a Ktor client's request calls |
+| AAK-TAINT-JVM-005 | HIGH | SQL built by concatenation, a Kotlin template, `String.format`, `formatted` or a `StringBuilder`, reaching JDBC `execute*`, `addBatch`, `prepareStatement`, `prepareCall`, JdbcTemplate or JdbcClient, or JPA's `createQuery` and `createNativeQuery` |
+| AAK-TAINT-JVM-006 | MEDIUM | `new ObjectInputStream`, XStream `fromXML`, Jackson `readValue` in a file that turns on default typing, `Class.forName`, `loadClass`, `new URLClassLoader`, `ScriptEngine.eval`, SpEL `parseExpression` |
+| AAK-SPRING-AI-FILTER-EXPR-001 | CRITICAL | `SearchRequest.builder().filterExpression(...)`, `FilterExpressionTextParser.parse(...)`, and the key of a `FilterExpressionBuilder` comparison |
+
+AAK-SPRING-AI-FILTER-EXPR-001 is the agent-specific one. On Spring AI 1.0.0 to
+1.0.4 and 1.1.0 to 1.1.3, `SimpleVectorStore` evaluates a filter expression as
+SpEL, so a tool that passes its caller's text as the filter lets the caller run
+code (CVE-2026-22738); on fixed releases it still lets the caller rewrite the
+filter. Build the filter from fixed keys and pass the argument only as a value
+(`b.eq("tenant", tenant)`). Spring AI's version is not read: the version pin for
+the advisory belongs in `jvm_mcp_sdk_pins.py`.
+
+What clears a value: `Integer.parseInt` and the other number and boolean
+parsers, Kotlin's `toInt()` and its siblings, `UUID.fromString`, and `Math.*`
+clear it for every sink; `getFileName()`, `getName()` and Commons IO's
+`FilenameUtils.getName` clear it for paths. A `startsWith` check in an `if`
+condition on a path from `normalize()`, `toRealPath()` or a canonical path
+(`Path target = root.resolve(name).normalize(); if (!target.startsWith(root))
+throw ...`) clears it for the calls on that name to the end of the block. A
+URL whose host is fixed before the argument only chooses the path.
+
+## C\#
+
+`scanners/csharp_taint.py` reads `.cs` files (not under `bin/` or `obj/`) with
+the C# grammar.
+
+| Framework | Handler | Source |
+|---|---|---|
+| MCP C# SDK | a method with `[McpServerTool]` | its parameters; `context.Params.Arguments` of a `RequestContext<...>` parameter |
+| MCP C# SDK, low level | `WithCallToolHandler((request, cancellationToken) => ...)` | `request.Params.Arguments` |
+| Semantic Kernel | a method with `[KernelFunction]` | its parameters; a `KernelArguments` parameter as a whole |
+
+Parameters dependency injection fills in are not sources: `IMcpServer`,
+`McpServer`, `Kernel`, `CancellationToken`, `HttpClient`, `ILogger`,
+`ILoggerFactory`, `IServiceProvider`, `IProgress<...>`, `IConfiguration`, and
+anything marked `[FromServices]` or `[FromKeyedServices]`. Any other parameter
+is a source, a service of the project's own included.
+
+| Rule | Severity | Sinks |
+|---|---|---|
+| AAK-TAINT-CSHARP-001 | CRITICAL | `Process.Start` and `ProcessStartInfo` (constructor, initializer, or a later `FileName` or `Arguments` assignment): the program, or the arguments a shell gets after `/c` or `-c`; CliWrap `Cli.Wrap` |
+| AAK-TAINT-CSHARP-003 | HIGH | `File` and `Directory` reads, writes, appends, opens, creates, deletes, copies, moves and listings; `FileStream`, `StreamReader`, `StreamWriter`; `FileInfo` and `DirectoryInfo` methods, through `Path.Combine`, `Path.Join` and `Path.GetFullPath` |
+| AAK-TAINT-CSHARP-004 | HIGH | `HttpClient` `GetAsync`, `GetStringAsync`, `PostAsync` and the rest, `new HttpRequestMessage`, `WebRequest.Create`, `WebClient` downloads and uploads |
+| AAK-TAINT-CSHARP-005 | HIGH | SQL built by concatenation, an interpolated string, `string.Format`, `string.Concat` or a `StringBuilder`, reaching an ADO.NET command or its `CommandText`, or Dapper; the argument in any form reaching EF Core's `ExecuteSqlRaw`, `FromSqlRaw` or `SqlQueryRaw` |
+| AAK-TAINT-CSHARP-006 | MEDIUM | `BinaryFormatter` and the other dangerous formatters' `Deserialize`, `JsonConvert.DeserializeObject` in a file that turns `TypeNameHandling` on, `Type.GetType`, `Assembly.Load*`, Roslyn `CSharpScript` calls |
+
+What clears a value: `int.Parse` and the other parsers, `Convert.ToInt32` and
+its siblings, and `Math.*` clear it for every sink; `Path.GetFileName` and
+`Path.GetExtension` clear it for paths. A `StartsWith` check in an `if`
+condition on a path from `Path.GetFullPath` clears it for the calls on that
+name to the end of the block. EF Core's `FromSql`, `FromSqlInterpolated` and
+`ExecuteSqlInterpolated` take an interpolated string as parameters and are not
+sinks.
+
+## Java, Kotlin and C#: scope and fallback
+
+Both arms follow a tool argument within its handler, lambdas written inside it
+included, and into one method the same file defines (its first eight
+parameters), and back out of it when that method returns a value built from
+the parameter. They do not follow a value kept in a field, handed to a service
+injected from another class (the usual shape of a Spring or ASP.NET service
+layer), or passed two calls deep. A method called on a value that does not
+carry the argument returns nothing they follow, so a lookup in an allowlist is
+not followed. The caps are the TypeScript engine's (below).
+
+Without the grammar, the pattern arm reads the same handlers with regular
+expressions: a line in a handler's body that calls a sink and names a
+parameter, or a local assigned from one on an earlier line, is reported, with
+the tag `[pattern match: install agent-audit-kit[taint] for data-flow
+analysis]`. It sees no guard and no sanitizer, so it reports some lines the
+data-flow arm clears. With the grammar, a file whose handlers the engine does
+not recognise is read by neither arm.
+
+`ScanResult.analysis` has a row for `java`, `kotlin` and `csharp` as it has for
+`typescript`.
+
+## TypeScript and JavaScript: scope
 
 The engine follows a tool argument through assignments, destructuring,
 member access, template literals, `+`, array and object literals, spread,
@@ -122,7 +229,12 @@ NOTE when such files exist but the grammar is missing.
 
 ## Gating
 
-These rules gate builds as they did before the engine: their ids are not new,
-and the TypeScript arm of AAK-TAINT-004 is the only part new to a rule.
-Languages that get data flow later under their own rule ids ship without
-failing builds until their precision is measured.
+AAK-TAINT-001 to -005 gate builds as they did before the engine: their ids are
+not new, and the TypeScript arm of AAK-TAINT-004 is the only part new to a rule.
+
+AAK-TAINT-JVM-* and AAK-TAINT-CSHARP-* report at their severity but do not fail
+a build (`--fail-on`, `--ci`, the GitHub Action, `aak diff --fail-on-new`) until
+[`benchmarks/taint_polyglot/RESULTS.md`](https://github.com/sattyamjjain/agent-audit-kit/blob/main/benchmarks/taint_polyglot/RESULTS.md)
+publishes 30 or more adjudicated findings for a rule with a Wilson lower bound
+of at least 60% precision. AAK-SPRING-AI-FILTER-EXPR-001 gates from the start:
+it reads one narrow shape that an advisory names.

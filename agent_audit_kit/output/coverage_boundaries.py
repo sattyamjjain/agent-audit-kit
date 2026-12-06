@@ -686,8 +686,9 @@ _WRITTEN: dict[str, tuple[Facet, ...]] = {
     "ASI05": (
         _s("Hook commands, server launch lines, IDE tasks that run when a folder opens, "
            "Python startup hooks, install scripts, tool parameters that reach eval, "
-           "exec or deserialisation (data flow in Python, and in TypeScript and "
-           "JavaScript with the taint extra; patterns there without it), model files "
+           "exec or deserialisation (data flow in Python, and in TypeScript, "
+           "JavaScript, Java, Kotlin and C# with the taint extra; patterns there "
+           "without it), model files "
            "whose pickle imports a code-running callable, code that loads models "
            "through pickle or with remote code, MCP clients that write a server's "
            "icon into HTML, and LangChain prompt templates rendered as Jinja2 from text the "

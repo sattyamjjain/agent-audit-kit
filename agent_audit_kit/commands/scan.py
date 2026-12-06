@@ -814,7 +814,7 @@ def _run_scan(
     # that module for the promise and the exit criterion. They are listed
     # separately so a build that passes with a HIGH finding says why.
     if fail_on != "none":
-        from agent_audit_kit.rules.gating import NOT_GATING_REASON, gates_build
+        from agent_audit_kit.rules.gating import gates_build, reasons
 
         threshold_severity = SEVERITY_MAP[fail_on]
         at_threshold = [f for f in result.findings if f.severity >= threshold_severity]
@@ -824,7 +824,7 @@ def _run_scan(
             click.echo("", err=True)
             click.echo(
                 f"Reported, not gating: {len(held)} finding(s) at or above --fail-on "
-                f"{fail_on} come from {NOT_GATING_REASON}, so they do not fail this build:",
+                f"{fail_on} come from {reasons({f.rule_id for f in held})}, so they do not fail this build:",
                 err=True,
             )
             for f in held:

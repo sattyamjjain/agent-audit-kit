@@ -151,7 +151,9 @@ object is the SARIF run's `properties.dataFeeds`; the
 ## `analysis`
 
 One object per language whose code-flow rules depend on an optional grammar;
-today `typescript`, for AAK-TAINT-001 to -005 in TypeScript and JavaScript.
+`typescript` for AAK-TAINT-001 to -005 in TypeScript and JavaScript, `java` and
+`kotlin` for AAK-TAINT-JVM-* and AAK-SPRING-AI-FILTER-EXPR-001, `csharp` for
+AAK-TAINT-CSHARP-*.
 Every value is a string. `status` is `data-flow` when the `taint` extra's
 tree-sitter grammar loaded and `pattern-fallback` when it did not, `grammar`
 names the grammar package and version (empty without one), `candidateFiles`
@@ -159,7 +161,7 @@ counts the files the scan read that hold a call named like a tool registration
 the engine looks for (a marker, so a file it then finds no handler in counts
 too), and `analysedFiles` how many of those the data-flow engine decided (the
 rest were pattern-matched or refused). The same object is the SARIF run's
-`properties.aakAnalysis`. See [TypeScript and JavaScript data flow](../taint.md).
+`properties.aakAnalysis`. See [Tool-handler data flow](../taint.md).
 
 ## Examples with `jq`
 

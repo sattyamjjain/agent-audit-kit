@@ -624,6 +624,17 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-TAINT-006": ["AIS-07"],
     "AAK-TAINT-007": ["AIS-07"],
     "AAK-TAINT-008": ["AIS-07"],
+    "AAK-TAINT-JVM-001": ["AIS-07"],
+    "AAK-TAINT-JVM-003": ["AIS-07"],
+    "AAK-TAINT-JVM-004": ["AIS-07"],
+    "AAK-TAINT-JVM-005": ["AIS-07"],
+    "AAK-TAINT-JVM-006": ["AIS-07"],
+    "AAK-SPRING-AI-FILTER-EXPR-001": ["AIS-07"],
+    "AAK-TAINT-CSHARP-001": ["AIS-07"],
+    "AAK-TAINT-CSHARP-003": ["AIS-07"],
+    "AAK-TAINT-CSHARP-004": ["AIS-07"],
+    "AAK-TAINT-CSHARP-005": ["AIS-07"],
+    "AAK-TAINT-CSHARP-006": ["AIS-07"],
     "AAK-POISON-001": ["AIS-07"],
     "AAK-POISON-002": ["AIS-07"],
     "AAK-POISON-003": ["AIS-07"],
@@ -3934,6 +3945,352 @@ _r(
         "module-level helper functions it calls is not reported."
     ),
 )
+
+# ---------------------------------------------------------------------------
+# Java, Kotlin and C# tool-handler data flow (11 rules)
+# ---------------------------------------------------------------------------
+
+_CLIKE_FLOW_LIMITATION = (
+    "A tool argument is followed within its handler, lambdas written inside it "
+    "included, and into one method the same file defines, through that method's "
+    "first eight parameters; a value kept in a field, handed to a service injected "
+    "from another class, or passed two calls deep is not followed. A method called "
+    "on a value that does not carry the argument returns nothing the arm follows, "
+    "so a value looked up with it (`allowed.get(name)`) is not followed. Names are "
+    "matched by spelling, so a variable that once held the argument still counts "
+    "after it is reassigned. A file over 1,000,000 bytes is not read, handlers past "
+    "the file's 2,000th are not analysed, and a file whose syntax tree holds more "
+    "than 2,000,000 nodes, or whose methods cost more than four times that tree to "
+    "read once each, is refused and reported as not scanned. With the grammar "
+    "installed, a file whose handlers the arm does not recognise is read by neither "
+    "arm. Without the `taint` extra, the pattern arm reports a line in a handler's "
+    "body that calls the sink and names a parameter, or a local assigned from one "
+    "on an earlier line: a value copied twice, built on another line or passed to a "
+    "helper is missed."
+)
+
+_JVM_FLOW_LIMITATION = (
+    "The data-flow arm needs the `taint` extra's Java or Kotlin grammar. It reads a "
+    "method annotated `@Tool` (imported from Spring AI's "
+    "`org.springframework.ai.tool.annotation` or LangChain4j's "
+    "`dev.langchain4j.agent.tool`) or `@McpTool`, the handler lambda of the MCP Java "
+    "SDK's `callHandler` or of its older two-argument tool specification, and the "
+    "MCP Kotlin SDK's `addTool` lambda in a file importing "
+    "`io.modelcontextprotocol.kotlin`; a handler named by a method reference "
+    "(`this::run`) is not read. Parameters the framework injects (`ToolContext`, "
+    "the MCP exchanges and request contexts, `McpMeta`, a `@McpProgressToken` or "
+    "`@ToolMemoryId` parameter) are not sources. "
+    + _CLIKE_FLOW_LIMITATION
+)
+
+_CS_FLOW_LIMITATION = (
+    "The data-flow arm needs the `taint` extra's C# grammar. It reads a method with "
+    "`[McpServerTool]` (the MCP C# SDK) or `[KernelFunction]` (Semantic Kernel), "
+    "whatever its class carries, and the lambda given to `WithCallToolHandler`; a "
+    "tool made from a delegate (`McpServerTool.Create`) is not read. Parameters "
+    "dependency injection fills in (`IMcpServer`, `McpServer`, `Kernel`, "
+    "`CancellationToken`, `HttpClient`, `ILogger`, `IServiceProvider`, anything "
+    "marked `[FromServices]`) are not sources; any other parameter is, a service of "
+    "the project's own included. "
+    + _CLIKE_FLOW_LIMITATION
+)
+
+_r(
+    "AAK-TAINT-JVM-001",
+    "Java or Kotlin MCP tool argument reaches a command the JVM runs",
+    "A Java or Kotlin tool handler's argument reaches `Runtime.exec` or a "
+    "`ProcessBuilder` as the program to run, as the script a shell (`sh`, `bash`, "
+    "`cmd`, `powershell`) is given after `-c` or `/c`, or as a whole command line or "
+    "command list built in a variable; or reaches Apache Commons Exec's "
+    "`CommandLine.parse`. Handlers are Spring AI and LangChain4j `@Tool` methods, "
+    "Spring AI `@McpTool` methods, MCP Java SDK tool specifications and MCP Kotlin "
+    "SDK `addTool` lambdas.",
+    Severity.CRITICAL,
+    Category.TAINT_ANALYSIS,
+    "Run a fixed program with the argument as its own list element "
+    "(`new ProcessBuilder(\"git\", \"log\", \"--\", ref)`), never through a shell, and "
+    "check the argument against an allowlist first.",
+    sarif_name="JvmTaintCommand",
+    owasp_mcp_references=["MCP05:2025"],
+    owasp_agentic_references=["ASI05"],
+    adversa_references=["ADV-INJECT-04"],
+    limitations=(
+        _JVM_FLOW_LIMITATION
+        + " An argument added to a fixed program written in place "
+        "(`new ProcessBuilder(\"git\", \"log\", ref)`) is not reported: that chooses "
+        "neither the program nor a shell script."
+    ),
+)
+
+_r(
+    "AAK-TAINT-JVM-003",
+    "Java or Kotlin MCP tool argument reaches a file path",
+    "A Java or Kotlin tool handler's argument reaches the path of a "
+    "`java.nio.file.Files` read, write, delete, copy, move, create, list or walk "
+    "call, a `FileInputStream`, `FileOutputStream`, `FileReader`, `FileWriter`, "
+    "`RandomAccessFile`, `ZipFile` or `JarFile`, or a `File` or `Path` method that "
+    "reads, writes, renames or deletes (Kotlin's `readText` and `writeText` among "
+    "them), through `Paths.get`, `Path.of`, `File(...)` and `resolve` too.",
+    Severity.HIGH,
+    Category.TAINT_ANALYSIS,
+    "Resolve the name against a fixed root, normalise it "
+    "(`root.resolve(name).normalize()`), and refuse it unless `startsWith(root)` "
+    "holds, in an `if` before the call.",
+    sarif_name="JvmTaintPathTraversal",
+    owasp_mcp_references=["MCP05:2025"],
+    owasp_agentic_references=["ASI02"],
+    adversa_references=["ADV-INJECT-06"],
+    limitations=(
+        _JVM_FLOW_LIMITATION
+        + " A containment check counts only as `startsWith` in an `if` condition, on a "
+        "name assigned from `normalize()`, `toRealPath()` or a canonical path, or on "
+        "such a call written in place, or as a check whose name says it checks "
+        "containment (`isWithinRoot`); it guards that name from there to the end of "
+        "the enclosing block, the branch it rejects included. `getFileName()` and "
+        "`getName()` clear the path. File helpers of other libraries (Apache Commons "
+        "IO's `FileUtils`) are not sinks."
+    ),
+)
+
+_r(
+    "AAK-TAINT-JVM-004",
+    "Java or Kotlin MCP tool argument chooses the URL of an outbound request",
+    "A Java or Kotlin tool handler's argument reaches `URL.openConnection` or "
+    "`openStream`, `HttpRequest.newBuilder(uri)`, a `.uri(...)` builder call "
+    "(java.net.http, Spring WebClient), a RestTemplate `getForObject`, "
+    "`getForEntity`, `postForObject`, `postForEntity`, `postForLocation`, "
+    "`patchForObject`, `headForHeaders` or `optionsForAllow`, or, in Kotlin, a Ktor "
+    "client's request call.",
+    Severity.HIGH,
+    Category.TAINT_ANALYSIS,
+    "Fix the scheme and host in the code and let the argument choose only a path or "
+    "query value, or check the URL's host against an allowlist and refuse private "
+    "addresses before the request.",
+    sarif_name="JvmTaintSsrf",
+    owasp_mcp_references=["MCP05:2025"],
+    owasp_agentic_references=["ASI02"],
+    adversa_references=["ADV-SSRF-02"],
+    limitations=(
+        _JVM_FLOW_LIMITATION
+        + " A URL whose literal start fixes the scheme and host, followed by `/`, `?` "
+        "or `#`, in a concatenation, a Kotlin string template or a `String.format` "
+        "pattern, is not reported, whatever the path holds. OkHttp's "
+        "`Request.Builder().url(...)`, Apache HttpClient and Retrofit are not read, "
+        "and neither are RestTemplate's `exchange` and `execute`."
+    ),
+)
+
+_r(
+    "AAK-TAINT-JVM-005",
+    "Java or Kotlin MCP tool argument is built into a SQL statement",
+    "A Java or Kotlin tool handler's argument is built into SQL, by concatenation, "
+    "a Kotlin string template, `String.format`, `formatted` or a `StringBuilder`, "
+    "that reaches a JDBC `execute`, `executeQuery`, `executeUpdate`, `addBatch`, "
+    "`prepareStatement` or `prepareCall`, a JdbcTemplate or JdbcClient query or "
+    "update, or JPA's `createQuery` or `createNativeQuery`.",
+    Severity.HIGH,
+    Category.TAINT_ANALYSIS,
+    "Use bind parameters (`?` in JDBC, named parameters in JdbcTemplate and JPA) for "
+    "every value the caller supplies.",
+    sarif_name="JvmTaintSqlInjection",
+    owasp_mcp_references=["MCP05:2025"],
+    owasp_agentic_references=["ASI02"],
+    adversa_references=["ADV-INJECT-07"],
+    limitations=(
+        _JVM_FLOW_LIMITATION
+        + " Only a built query is reported: the caller's whole query passed as it is "
+        "(`stmt.executeQuery(sql)`) is not. `update` and `batchUpdate` count only on a "
+        "receiver declared as a `JdbcTemplate` or `JdbcClient`, or named like one "
+        "(`jdbc`, `template`, `statement`)."
+    ),
+)
+
+_r(
+    "AAK-TAINT-JVM-006",
+    "Java or Kotlin MCP tool argument is deserialized or names code to load",
+    "A Java or Kotlin tool handler's argument reaches `new ObjectInputStream`, "
+    "XStream's `fromXML`, Jackson's `readValue` in a file that turns on default "
+    "typing (`enableDefaultTyping`, `activateDefaultTyping`), `Class.forName`, "
+    "`loadClass`, `new URLClassLoader`, a `ScriptEngine`'s `eval`, or a SpEL "
+    "parser's `parseExpression`.",
+    Severity.MEDIUM,
+    Category.TAINT_ANALYSIS,
+    "Deserialize only into fixed types with a format that carries no type names "
+    "(Jackson without default typing, an `ObjectInputFilter` that allowlists "
+    "classes), and never load a class, script or expression the caller names.",
+    sarif_name="JvmTaintDeserialization",
+    owasp_mcp_references=["MCP05:2025"],
+    owasp_agentic_references=["ASI05"],
+    adversa_references=["ADV-INJECT-08"],
+    limitations=(
+        _JVM_FLOW_LIMITATION
+        + " Jackson default typing is read file-wide: a mapper configured in another "
+        "file is not seen. SnakeYAML's `load` is not a sink."
+    ),
+)
+
+_r(
+    "AAK-SPRING-AI-FILTER-EXPR-001",
+    "Spring AI tool argument becomes a vector-store filter expression",
+    "A Java or Kotlin tool handler's argument (a Spring AI `@Tool` or `@McpTool` "
+    "method's, or any handler the JVM data-flow arm reads) reaches "
+    "`SearchRequest.builder().filterExpression(...)`, "
+    "`FilterExpressionTextParser.parse(...)`, or the key of a "
+    "`FilterExpressionBuilder` comparison (`eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `in`, "
+    "`nin`, `isNull`, `isNotNull`). On Spring AI 1.0.0 to 1.0.4 and 1.1.0 to 1.1.3, "
+    "`SimpleVectorStore` evaluates the filter as a SpEL expression, so the caller runs "
+    "code (CVE-2026-22738); on fixed releases the caller can still rewrite the filter "
+    "and read other tenants' documents.",
+    Severity.CRITICAL,
+    Category.TAINT_ANALYSIS,
+    "Build the filter with `FilterExpressionBuilder` from fixed keys and pass the "
+    "argument only as a value (`b.eq(\"tenant\", tenant)`), and upgrade Spring AI to "
+    "1.0.5, 1.1.4 or later.",
+    sarif_name="SpringAiFilterExpressionInjection",
+    cve_references=["CVE-2026-22738"],
+    owasp_mcp_references=["MCP05:2025"],
+    owasp_agentic_references=["ASI05"],
+    adversa_references=["ADV-INJECT-05"],
+    limitations=(
+        _JVM_FLOW_LIMITATION
+        + " A value given to a builder comparison is not reported, only a key: "
+        "`b.eq(\"author\", name)` is the safe form. A `Filter.Expression` constructed "
+        "directly is not read. Spring AI's version is not checked, so a project on a "
+        "fixed release is reported too."
+    ),
+)
+
+_r(
+    "AAK-TAINT-CSHARP-001",
+    "C# MCP tool argument reaches a process start",
+    "A C# tool handler's argument reaches `Process.Start` or a `ProcessStartInfo` "
+    "(its constructor, its initializer, or a later `FileName` or `Arguments` "
+    "assignment) as the program to run, or as the arguments a shell (`cmd.exe`, "
+    "`powershell`, `pwsh`, `bash`, `sh`) is given after `/c` or `-c`; or reaches "
+    "CliWrap's `Cli.Wrap`. Handlers are MCP C# SDK `[McpServerTool]` methods and "
+    "`WithCallToolHandler` lambdas, and Semantic Kernel `[KernelFunction]` methods.",
+    Severity.CRITICAL,
+    Category.TAINT_ANALYSIS,
+    "Start a fixed program with `UseShellExecute = false` and the argument as its "
+    "own entry of `ArgumentList`, never through a shell, and check it against an "
+    "allowlist first.",
+    sarif_name="CSharpTaintCommand",
+    owasp_mcp_references=["MCP05:2025"],
+    owasp_agentic_references=["ASI05"],
+    adversa_references=["ADV-INJECT-04"],
+    limitations=(
+        _CS_FLOW_LIMITATION
+        + " Arguments given to a fixed program (`Arguments = \"log \" + reference` for "
+        "`git`) are not reported, and neither is `ArgumentList.Add`. A `/c` or `-c` "
+        "counts only among the first two words of the arguments' literal text."
+    ),
+)
+
+_r(
+    "AAK-TAINT-CSHARP-003",
+    "C# MCP tool argument reaches a file path",
+    "A C# tool handler's argument reaches the path of a `File` or `Directory` read, "
+    "write, append, open, create, delete, copy, move, replace or listing call, a "
+    "`FileStream`, `StreamReader` or `StreamWriter`, or a `FileInfo` or "
+    "`DirectoryInfo` method that opens, writes, moves or deletes, through "
+    "`Path.Combine`, `Path.Join` and `Path.GetFullPath` too.",
+    Severity.HIGH,
+    Category.TAINT_ANALYSIS,
+    "Combine the name with a fixed root, take `Path.GetFullPath` of the result, and "
+    "refuse it unless it starts with the root followed by a directory separator, in "
+    "an `if` before the call.",
+    sarif_name="CSharpTaintPathTraversal",
+    owasp_mcp_references=["MCP05:2025"],
+    owasp_agentic_references=["ASI02"],
+    adversa_references=["ADV-INJECT-06"],
+    limitations=(
+        _CS_FLOW_LIMITATION
+        + " A containment check counts only as `StartsWith` in an `if` condition, on a "
+        "name assigned from `Path.GetFullPath` or on such a call written in place, or "
+        "as a check whose name says it checks containment (`IsWithinRoot`); it guards "
+        "that name to the end of the enclosing block. A `StartsWith` with no separator "
+        "after the root counts as a check too, although `/srv/data-old` starts with "
+        "`/srv/data`. `Path.GetFileName` clears the path."
+    ),
+)
+
+_r(
+    "AAK-TAINT-CSHARP-004",
+    "C# MCP tool argument chooses the URL of an outbound request",
+    "A C# tool handler's argument reaches the URL of an `HttpClient` call "
+    "(`GetAsync`, `GetStringAsync`, `GetByteArrayAsync`, `GetStreamAsync`, "
+    "`PostAsync`, `PutAsync`, `DeleteAsync`, `PatchAsync`, the JSON extension calls), "
+    "a `new HttpRequestMessage`, `WebRequest.Create`, or a `WebClient` download or "
+    "upload.",
+    Severity.HIGH,
+    Category.TAINT_ANALYSIS,
+    "Fix the scheme and host in the code and let the argument choose only a path or "
+    "query value, or check the URL's host against an allowlist and refuse private "
+    "addresses before the request.",
+    sarif_name="CSharpTaintSsrf",
+    owasp_mcp_references=["MCP05:2025"],
+    owasp_agentic_references=["ASI02"],
+    adversa_references=["ADV-SSRF-02"],
+    limitations=(
+        _CS_FLOW_LIMITATION
+        + " A URL whose literal start fixes the scheme and host, followed by `/`, `?` "
+        "or `#`, in a concatenation or an interpolated string, is not reported. A "
+        "client whose `BaseAddress` the argument sets is not followed, and `SendAsync` "
+        "is a sink only through the `HttpRequestMessage` built for it."
+    ),
+)
+
+_r(
+    "AAK-TAINT-CSHARP-005",
+    "C# MCP tool argument is built into a SQL statement",
+    "A C# tool handler's argument is built into SQL, by concatenation, an "
+    "interpolated string, `string.Format`, `string.Concat` or a `StringBuilder`, "
+    "that reaches an ADO.NET command (`SqlCommand`, `NpgsqlCommand`, `MySqlCommand`, "
+    "`SqliteCommand`, `OracleCommand`, `OleDbCommand`, `OdbcCommand`, or a "
+    "`CommandText` assignment) or a Dapper query or execute call; or reaches EF "
+    "Core's `ExecuteSqlRaw`, `FromSqlRaw` or `SqlQueryRaw` in any form.",
+    Severity.HIGH,
+    Category.TAINT_ANALYSIS,
+    "Use parameters (`@name` with a `SqlParameter`, Dapper's parameter object, EF "
+    "Core's `FromSql` with an interpolated string) for every value the caller "
+    "supplies.",
+    sarif_name="CSharpTaintSqlInjection",
+    owasp_mcp_references=["MCP05:2025"],
+    owasp_agentic_references=["ASI02"],
+    adversa_references=["ADV-INJECT-07"],
+    limitations=(
+        _CS_FLOW_LIMITATION
+        + " EF Core's `FromSql`, `FromSqlInterpolated` and `ExecuteSqlInterpolated` "
+        "take an interpolated string as parameters and are not reported. An ADO.NET "
+        "command or a Dapper call reports only a built query, not the caller's whole "
+        "query passed as it is."
+    ),
+)
+
+_r(
+    "AAK-TAINT-CSHARP-006",
+    "C# MCP tool argument is deserialized or names code to load",
+    "A C# tool handler's argument reaches `Deserialize` on a `BinaryFormatter`, "
+    "`SoapFormatter`, `NetDataContractSerializer`, `LosFormatter` or "
+    "`ObjectStateFormatter`, `JsonConvert.DeserializeObject` in a file that sets "
+    "`TypeNameHandling` to `All`, `Auto`, `Objects` or `Arrays`, `Type.GetType`, "
+    "`Assembly.Load`, `LoadFrom`, `LoadFile` or `UnsafeLoadFrom`, or a Roslyn "
+    "scripting call (`CSharpScript.EvaluateAsync`, `RunAsync`, `Create`).",
+    Severity.MEDIUM,
+    Category.TAINT_ANALYSIS,
+    "Deserialize with `System.Text.Json` into fixed types, leave `TypeNameHandling` "
+    "at `None`, and never load a type, assembly or script the caller names.",
+    sarif_name="CSharpTaintDeserialization",
+    owasp_mcp_references=["MCP05:2025"],
+    owasp_agentic_references=["ASI05"],
+    adversa_references=["ADV-INJECT-08"],
+    limitations=(
+        _CS_FLOW_LIMITATION
+        + " `TypeNameHandling` is read file-wide: settings made in another file are "
+        "not seen. `XmlSerializer` and `DataContractSerializer` are not sinks."
+    ),
+)
+
 
 # ---------------------------------------------------------------------------
 # Transport Security (4 rules)

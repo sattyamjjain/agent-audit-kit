@@ -21,13 +21,15 @@ from dataclasses import dataclass
 from typing import Any, Iterator
 
 # One bit per sink class. A tool argument carries all of them; a sanitizer
-# clears some on the edge it sits on.
+# clears some on the edge it sits on. DESER is read only by the Java, Kotlin
+# and C# adapters, whose rule tables map each bit to their own ids.
 SHELL = 1
 EVAL = 2
 PATH = 4
 HTTP = 8
 SQL = 16
-ALL = SHELL | EVAL | PATH | HTTP | SQL
+DESER = 32
+ALL = SHELL | EVAL | PATH | HTTP | SQL | DESER
 
 RULE_OF_BIT: dict[int, str] = {
     SHELL: "AAK-TAINT-001",
@@ -121,7 +123,7 @@ class Graph:
         """Each vertex's bits, and the vertex each first took bits from (-1 for none).
 
         A vertex re-enters the worklist only when it gains a bit, and it can gain
-        at most five, so each edge is read at most five times.
+        at most six, so each edge is read at most six times.
         """
         mask = [0] * len(self.out)
         pred = [-1] * len(self.out)

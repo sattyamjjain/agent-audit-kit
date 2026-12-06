@@ -20,11 +20,20 @@ from agent_audit_kit.models import Category, Finding, ScanResult, Severity
 from agent_audit_kit.output.pr_summary import render_markdown
 from agent_audit_kit.output.sarif import SEVERITY_TO_LEVEL
 from agent_audit_kit.rules.builtin import RULES
-from agent_audit_kit.rules.gating import NOT_GATING, gates_build
+from agent_audit_kit.rules.gating import (
+    HELD,
+    INSTRUCTION_FILE_HELD,
+    INSTRUCTION_FILES,
+    NOT_GATING,
+    UNMEASURED_CODE_FLOW,
+    gates_build,
+    reason,
+)
 
 REPO = Path(__file__).resolve().parent.parent
 AGENT_CONFIG = REPO / "agent_audit_kit" / "scanners" / "agent_config.py"
 RESULTS_MD = REPO / "benchmarks" / "false_positive" / "RESULTS.md"
+POLYGLOT_MD = REPO / "benchmarks" / "taint_polyglot" / "RESULTS.md"
 
 # Rules that read instruction files from outside agent_config.py.
 _OTHER_INSTRUCTION_FILE_RULES = (
@@ -75,11 +84,42 @@ def _sarif_results(sarif: dict, rule_id: str) -> list[dict]:
 # ---------------------------------------------------------------------------
 
 
-def test_every_held_rule_is_real_and_reads_instruction_files() -> None:
-    readers = _instruction_file_rules()
-    for rule_id in NOT_GATING:
+def test_every_held_rule_is_real_and_held_for_a_known_reason() -> None:
+    assert NOT_GATING == frozenset(HELD)
+    for rule_id, hold in HELD.items():
         assert rule_id in RULES, f"{rule_id} is not in the registry"
+        assert hold in (INSTRUCTION_FILES, UNMEASURED_CODE_FLOW), rule_id
+        assert reason(rule_id).endswith(f"({hold.results_page})")
+
+
+def test_every_instruction_file_hold_reads_instruction_files() -> None:
+    readers = _instruction_file_rules()
+    for rule_id in INSTRUCTION_FILE_HELD:
         assert rule_id in readers, f"{rule_id} does not read instruction files"
+
+
+def test_every_code_flow_hold_is_decided_by_the_taint_engine() -> None:
+    """A code-flow rule is held only while its language's data-flow arm is
+    unmeasured: its id is one a `_taint` adapter maps a sink class to."""
+    from agent_audit_kit.scanners._taint import _csharp, _jvm
+
+    engine_rules = set(_jvm.FAMILY.rule_of_bit.values()) | set(_csharp.FAMILY.rule_of_bit.values())
+    for rule_id, hold in HELD.items():
+        if hold is UNMEASURED_CODE_FLOW:
+            assert rule_id in engine_rules, f"{rule_id} is held as code flow but no _taint adapter decides it"
+
+
+def test_the_code_flow_holds_and_the_polyglot_results_agree() -> None:
+    """Each held code-flow rule is listed on its results page, and a language
+    with no number says so; publishing a number and lifting its holds happen
+    in one change."""
+    text = " ".join(POLYGLOT_MD.read_text(encoding="utf-8").split())
+    for language, prefix in (("Java and Kotlin", "AAK-TAINT-JVM-"), ("C#", "AAK-TAINT-CSHARP-")):
+        held = sorted(r for r, h in HELD.items() if h is UNMEASURED_CODE_FLOW and r.startswith(prefix))
+        no_number = f"There is no number for {language} yet" in text
+        assert no_number == bool(held), f"{POLYGLOT_MD.name} and rules/gating.py disagree about {language}"
+        for rule_id in held:
+            assert rule_id in text, f"{rule_id} is held but {POLYGLOT_MD.name} does not list it"
 
 
 def test_no_high_instruction_file_rule_gates_unmeasured() -> None:
@@ -89,7 +129,7 @@ def test_no_high_instruction_file_rule_gates_unmeasured() -> None:
         rule_id for rule_id in _instruction_file_rules()
         if RULES[rule_id].severity >= Severity.HIGH and gates_build(rule_id)
     )
-    assert not unheld or not NOT_GATING, (
+    assert not unheld or not INSTRUCTION_FILE_HELD, (
         f"{unheld} read instruction files at HIGH or above and would fail builds "
         "before benchmarks/false_positive/RESULTS.md publishes a number for them; "
         "add them to agent_audit_kit/rules/gating.py NOT_GATING"
@@ -101,7 +141,7 @@ def test_the_set_and_results_md_agree() -> None:
     one change: the sentence saying there is no number goes with the set."""
     text = " ".join(RESULTS_MD.read_text(encoding="utf-8").split())
     no_number = "There is no number for instruction files" in text
-    assert no_number == bool(NOT_GATING), (
+    assert no_number == bool(INSTRUCTION_FILE_HELD), (
         "RESULTS.md and rules/gating.py disagree: "
         + ("RESULTS.md still has no instruction-file number but NOT_GATING is empty."
            if no_number else

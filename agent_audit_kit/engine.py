@@ -44,6 +44,8 @@ _OPTIONAL_SCANNERS: list[tuple[str, str, list[str]]] = [
     ("legal_compliance", "Legal compliance", []),
     ("typescript_pattern_scan", "TypeScript and JavaScript tool-handler data flow (tree-sitter) and sink patterns", []),
     ("rust_pattern_scan", "Rust pattern scan", []),
+    ("jvm_taint", "Java and Kotlin tool-handler data flow (Spring AI, LangChain4j, MCP Java and Kotlin SDKs)", []),
+    ("csharp_taint", "C# tool-handler data flow (MCP C# SDK, Semantic Kernel)", []),
     ("pin_drift", "Pin drift", []),
     ("marketplace_manifest", "Marketplace manifest", []),
     ("skill_poisoning", "Skill poisoning", []),

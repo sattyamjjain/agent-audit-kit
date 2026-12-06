@@ -17,7 +17,7 @@ from pathlib import Path
 
 from agent_audit_kit.models import ScanResult, Severity
 from agent_audit_kit.output.notices import no_agent_surface_notice, suppressed_by_kind
-from agent_audit_kit.rules.gating import gates_build
+from agent_audit_kit.rules.gating import gates_build, reasons
 
 
 PR_COMMENT_MARKER = "<!-- agent-audit-kit:pr-summary -->"
@@ -148,8 +148,9 @@ def render_markdown(
         lines.append(
             "_Reported, not gating: "
             + ", ".join(f"`{rid}`" for rid in held)
-            + " read instruction files, and do not fail a build until their "
-            "precision is published (benchmarks/false_positive/RESULTS.md)._"
+            + " are "
+            + reasons(set(held))
+            + ", and do not fail a build until it is._"
         )
     return "\n".join(lines) + "\n"
 
