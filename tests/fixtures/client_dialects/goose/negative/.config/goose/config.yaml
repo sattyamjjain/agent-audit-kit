@@ -1,0 +1,35 @@
+# The same extensions, configured safely: Goose's own tool sets, a server run by
+# absolute path with its secret from Goose's store, and an authenticated https one.
+GOOSE_PROVIDER: anthropic
+extensions:
+  developer:
+    type: builtin
+    name: developer
+    enabled: true
+    bundled: true
+    timeout: 300
+  computercontroller:
+    type: platform
+    name: computercontroller
+    display_name: Computer Controller
+    enabled: true
+    bundled: true
+  notes:
+    type: stdio
+    name: notes
+    enabled: true
+    cmd: /usr/local/bin/notes-mcp
+    args: ["--stdio"]
+    env_keys: [NOTES_API_KEY]
+    envs: {}
+    timeout: 300
+  remote-tools:
+    type: streamable_http
+    name: remote-tools
+    enabled: true
+    uri: "https://tools.example.com/mcp"
+    headers:
+      Authorization: "Bearer ${REMOTE_TOOLS_TOKEN}"
+    env_keys: [REMOTE_TOOLS_TOKEN]
+    envs: {}
+    timeout: 300

@@ -1381,7 +1381,7 @@ def _check_mcp_gateway_registry_pin(project_root: Path, scanned_files: set[str])
     for name in (
         "pyproject.toml", "Pipfile", "Pipfile.lock", "poetry.lock", "uv.lock",
         "package.json", "package-lock.json",
-        *MCP_SERVER_CONFIGS, "claude_desktop_config.json",
+        *MCP_SERVER_CONFIGS,
     ):
         p = project_root / name
         if p.is_file():
@@ -1460,7 +1460,7 @@ def _check_serena_pin(project_root: Path, scanned_files: set[str]) -> list[Findi
     for name in (
         "pyproject.toml", "Pipfile", "Pipfile.lock", "poetry.lock", "uv.lock",
         "package.json", "package-lock.json",
-        *MCP_SERVER_CONFIGS, "claude_desktop_config.json",
+        *MCP_SERVER_CONFIGS,
     ):
         p = project_root / name
         if p.is_file():
@@ -1925,7 +1925,7 @@ def _check_agent_zero_pin(project_root: Path, scanned_files: set[str]) -> list[F
     for name in (
         "package.json", "package-lock.json", "yarn.lock", "pnpm-lock.yaml",
         "pyproject.toml", "Pipfile", "Pipfile.lock", "poetry.lock", "uv.lock",
-        *MCP_SERVER_CONFIGS, "claude_desktop_config.json",
+        *MCP_SERVER_CONFIGS,
     ):
         p = project_root / name
         if p.is_file():

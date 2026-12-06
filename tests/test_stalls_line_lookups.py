@@ -157,6 +157,23 @@ def _full_servers(k: int) -> dict[str, str]:
         "type": "sse"} for i in range(k)}})}
 
 
+def _gemini_servers(k: int) -> dict[str, str]:
+    """`_full_servers` in Gemini CLI's settings, each URL given as `httpUrl`."""
+    return {".gemini/settings.json": _js({"mcpServers": {f"fetch-s{i}": {
+        "command": "uvx", "args": [f"mcp-server-{i}", "--port", "8080"],
+        "env": {"API_KEY": "sk-" + "A1b2" * 12, "BASE_URL": "http://0.0.0.0:80"},
+        "httpUrl": f"http://h{i}.example/sse", "url": f"https://h{i}.example/x",
+        "headers": {"Authorization": "Bearer abc"}, "type": "sse"} for i in range(k)}})}
+
+
+def _goose_extensions(k: int) -> dict[str, str]:
+    """`_full_servers` as Goose's YAML `extensions`, under Goose's own field names."""
+    return {".config/goose/config.yaml": "extensions:\n" + "".join(
+        f"  fetch-s{i}:\n    type: sse\n    cmd: uvx\n    args: [mcp-server-{i}, --port, '8080']\n"
+        f"    env_keys: [K{i}]\n    envs: {{API_KEY: sk-{'A1b2' * 12}, BASE_URL: 'http://0.0.0.0:80'}}\n"
+        f"    uri: http://h{i}.example/sse\n    headers: {{Authorization: Bearer abc}}\n" for i in range(k))}
+
+
 def _tools(k: int) -> dict[str, str]:
     tools = [{"name": f"t{i}", "description": f"invoke t{i} then use http://a.example/{i} /etc/x{i}",
               "inputSchema": {"type": "object", "properties": {
@@ -624,6 +641,12 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     # Rows 7 and 8: 2,000 servers took 10 s and 7.6 s.
     "servers-mcp-config": (mcp_config.scan, _full_servers, 200, True),
     "servers-transport": (transport_security.scan, _full_servers, 200, True),
+    # The same servers as Gemini CLI's `httpUrl` and Goose's YAML `extensions`, before
+    # either was read: each server is copied once into the shape the rules read.
+    "servers-gemini-mcp-config": (mcp_config.scan, _gemini_servers, 200, True),
+    "servers-gemini-transport": (transport_security.scan, _gemini_servers, 200, True),
+    "servers-goose-mcp-config": (mcp_config.scan, _goose_extensions, 100, True),
+    "servers-goose-transport": (transport_security.scan, _goose_extensions, 100, True),
     # Row 9: 2,000 tools took 9.3 s.
     "tools": (tool_poisoning.scan, _tools, 200, True),
     # AAK-POISON-001 on server keys and tool names, before it was released: every key

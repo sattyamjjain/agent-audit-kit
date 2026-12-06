@@ -83,10 +83,11 @@ TOOL_FIELDS = ("name", "description", "inputSchema", "annotations", "title", "ou
 LAUNCH_FIELDS = ("command", "args", "url", "type")
 
 #: The configs `pin` and `verify` read: every MCP server config the scanners read
-#: (`discovery.MCP_SERVER_CONFIGS`), plus `.goose/config.json`, which no scanner
-#: reads but this list always has, so a pin file holding its servers does not
-#: report them all removed.
-_CONFIG_NAMES = (*MCP_SERVER_CONFIGS, ".goose/config.json")
+#: (`discovery.MCP_SERVER_CONFIGS`), plus two this list always had that no scanner
+#: reads at the root, so a pin file holding their servers does not report them
+#: all removed: `.goose/config.json`, and `.kiro/mcp.json`, which Kiro does not
+#: load (its workspace servers are in `.kiro/settings/mcp.json`).
+_CONFIG_NAMES = (*MCP_SERVER_CONFIGS, ".goose/config.json", ".kiro/mcp.json")
 
 
 def _hash_tool(name: str, description: str, input_schema: str) -> str:

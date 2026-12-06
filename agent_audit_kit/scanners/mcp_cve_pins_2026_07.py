@@ -3497,13 +3497,13 @@ _PINS: tuple[_Pin, ...] = (
 )
 
 # The manifests and lockfiles at the project root, then every MCP server config
-# (`discovery.MCP_SERVER_CONFIGS`) and Claude Desktop's config. The MCP configs
+# (`discovery.MCP_SERVER_CONFIGS`, Claude Desktop's config among them). The MCP configs
 # were `.mcp.json` and `mcp.json` alone, so a launch of a pinned package in
 # `.cursor/mcp.json` passed that AAK-SUPPLY-001 judged in the same file.
 _CANDIDATE_NAMES = (
     "pyproject.toml", "Pipfile", "Pipfile.lock", "poetry.lock", "uv.lock",
     "package.json", "package-lock.json", "pnpm-lock.yaml", "yarn.lock",
-    *MCP_SERVER_CONFIGS, "claude_desktop_config.json",
+    *MCP_SERVER_CONFIGS,
 )
 _CANDIDATE_GLOBS = ("requirements*.txt", "*.mcp.yaml", "*.mcp.yml")
 

@@ -18,7 +18,7 @@
 
 Static security scanner for MCP-connected AI agent pipelines. It finds
 misconfigurations, hardcoded secrets, tool poisoning, rug pulls, trust-boundary
-violations and tainted data flows across **11 agent platforms** — and emits the
+violations and tainted data flows across **12 agent platforms** — and emits the
 compliance evidence an auditor asks for afterwards.
 
 It runs fully offline. No account, no telemetry, no model in the loop.
@@ -101,9 +101,9 @@ until their precision is published in
 | **Agentic Skills** | <!-- category-count:AGENTIC_SKILL -->5<!-- /category-count --> | OWASP Agentic Skills Top 10 surface in skill bundles |
 
 The scanners that read an MCP server config at the project root read it at each of these
-paths (`discovery.MCP_SERVER_CONFIGS`): <!-- mcp-config-locations -->`.mcp.json`, `.cursor/mcp.json`,
-`.vscode/mcp.json`, `.windsurf/mcp.json`, `.amazonq/mcp.json`, `.continue/config.json`,
-`.roo/mcp.json`, `.kiro/mcp.json` and `mcp.json`<!-- /mcp-config-locations -->.
+paths (`discovery.MCP_SERVER_CONFIGS`): <!-- mcp-config-locations -->`.mcp.json`, `claude_desktop_config.json`,
+`.cursor/mcp.json`, `.vscode/mcp.json`, `.windsurf/mcp.json`, `.amazonq/mcp.json`, `.gemini/settings.json`,
+`.continue/config.json`, `.roo/mcp.json`, `.kiro/settings/mcp.json` and `mcp.json`<!-- /mcp-config-locations -->.
 
 Every finding carries severity, evidence, a file and line, and remediation.
 Full detail per rule is in the [rule reference](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/rules.md).
@@ -229,7 +229,7 @@ Four of them read what an install leaves behind, not only what the repository de
 
 `runtime_advisories` reads the runtime a project runs on, which no dependency pin sees: Node.js, PHP and Python versions in Dockerfile `FROM` lines, version files, `engines.node`, managed `runtime:` keys and MCP launcher paths, plus Brotli and brotlicffi in lockfiles, against a bundled advisory file (PHP2Shell, CVE-2026-111497, Node.js's 11 Nov 2026 security release).
 
-<!-- test-count:total -->7,380<!-- /test-count --> test functions. 27 CLI commands. Releases are Sigstore-signed
+<!-- test-count:total -->7,407<!-- /test-count --> test functions. 27 CLI commands. Releases are Sigstore-signed
 and ship a deterministic rule bundle.
 
 Mechanical fix recipes cover <!-- fix-recipe-coverage:count -->11<!-- /fix-recipe-coverage --> of <!-- rule-count:total -->643<!-- /rule-count --> rules

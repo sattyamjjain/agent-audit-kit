@@ -442,6 +442,41 @@ def test_discover_path_reads_project_configs(
     assert by_name["Cursor"]["config_files"] == [str(project.resolve() / ".cursor" / "mcp.json")]
 
 
+def test_discover_path_lists_gemini_claude_desktop_kiro_and_roo(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Gemini CLI had no project path, Claude Desktop no row, Kiro was looked for
+    at `.kiro/mcp.json` and Roo Code's rules were taken for a file. A client file
+    no reader covers yet is listed under `not_scanned_files`."""
+    _empty_home(tmp_path, monkeypatch)
+    project = tmp_path / "project"
+    one = json.dumps({"mcpServers": {"a": {"command": "x"}}})
+    for rel in (".gemini/settings.json", "claude_desktop_config.json", ".kiro/settings/mcp.json", ".roo/mcp.json"):
+        (project / rel).parent.mkdir(parents=True, exist_ok=True)
+        (project / rel).write_text(one)
+    (project / ".roo" / "rules").mkdir()
+    (project / ".roo" / "rules" / "style.md").write_text("Use tabs.\n")
+    (project / ".roorules").write_text("Use tabs.\n")
+
+    payload = _discover_json([str(project)])
+
+    root = project.resolve()
+    by_name = {a["name"]: a for a in payload["agents"]}
+    assert set(by_name) == {"Gemini CLI", "Claude Desktop", "Kiro", "Roo Code"}
+    assert by_name["Gemini CLI"]["config_files"] == [str(root / ".gemini" / "settings.json")]
+    assert by_name["Claude Desktop"]["config_files"] == [str(root / "claude_desktop_config.json")]
+    assert by_name["Kiro"]["config_files"] == [str(root / ".kiro" / "settings" / "mcp.json")]
+    assert by_name["Roo Code"]["config_files"] == [str(root / ".roo" / "mcp.json")]
+    assert by_name["Roo Code"]["not_scanned_files"] == [str(root / ".roo" / "rules"), str(root / ".roorules")]
+    assert {name: a["mcp_server_count"] for name, a in by_name.items()} == dict.fromkeys(by_name, 1)
+    assert all(a["not_scanned_files"] == [] for name, a in by_name.items() if name != "Roo Code")
+
+    text = runner.invoke(cli, ["discover", str(project)])
+    assert text.exit_code == 0, text.output
+    assert f"{root / '.roorules'} (found; AAK does not read it as Roo Code config yet)" in text.output
+    assert f"    {root / '.roo' / 'mcp.json'}\n" in text.output
+
+
 def test_discover_path_keeps_home_configs(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

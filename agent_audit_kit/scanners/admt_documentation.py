@@ -81,7 +81,7 @@ _DECL_EXTS = {".py"}
 _DOC_EXTS = {".md", ".txt", ".rst", ".html"}
 _MAX_FILE_BYTES = 512_000
 
-_MCP_CONFIG_NAMES = (*MCP_SERVER_CONFIGS, "claude_desktop_config.json")
+_MCP_CONFIG_NAMES = MCP_SERVER_CONFIGS
 # The names the walk below reads at every depth. Not taken from the list above:
 # `.continue/config.json` would make it read every `config.json` in the tree.
 _NESTED_CONFIG_NAMES = frozenset({".mcp.json", "mcp.json", "claude_desktop_config.json"})

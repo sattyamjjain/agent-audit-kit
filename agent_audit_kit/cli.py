@@ -130,6 +130,8 @@ def discover_cmd(path: str | None, verbose: bool, output_format: str) -> None:
         click.echo(f"  {agent.name}")
         for cf in agent.config_files:
             click.echo(f"    {cf}")
+        for nf in agent.not_scanned_files:
+            click.echo(f"    {nf} (found; AAK does not read it as {agent.name} config yet)")
         if agent.mcp_server_count:
             click.echo(f"    MCP servers: {agent.mcp_server_count}")
         click.echo()

@@ -1668,6 +1668,117 @@ def iter_mcp_servers(data: object) -> Iterator[tuple[str, dict[str, Any]]]:
                 yield str(name), server
 
 
+#: The key Goose keeps its MCP servers under in its YAML config: each entry of
+#: `extensions` is one server, or one of Goose's own tool sets.
+GOOSE_SERVER_KEY = "extensions"
+
+#: Goose extension types that start no MCP server: tool sets built into Goose
+#: itself (`builtin`, `platform`), which carry no command and no URL.
+_GOOSE_IN_PROCESS_TYPES = frozenset({"builtin", "platform"})
+
+
+def is_gemini_settings(path: Path) -> bool:
+    """Whether `path` is a Gemini CLI settings file (`.gemini/settings.json`)."""
+    return path.name == "settings.json" and path.parent.name == ".gemini"
+
+
+def is_goose_config(path: Path) -> bool:
+    """Whether `path` is a Goose config file (`.../goose/config.yaml`), which is YAML."""
+    return path.name == "config.yaml" and path.parent.name == "goose"
+
+
+def _gemini_server(server: dict[str, Any]) -> dict[str, Any]:
+    """One Gemini CLI server, its streamable-HTTP `httpUrl` read as its `url`.
+
+    Gemini CLI picks a server's transport from the first of `httpUrl`
+    (streamable HTTP), `url` (SSE) and `command` (stdio) that is set, so a
+    server with `httpUrl` connects there and nowhere else
+    (`docs/tools/mcp-server.md`, "Transport selection"). The URL rules read
+    `url`, so a cleartext or unauthenticated `httpUrl` server came back clean.
+    A copy is returned only when `httpUrl` is a non-empty string: an empty one
+    is falsy to Gemini CLI, which then falls back to `url` as written. The copy
+    is shallow, so its `env` and `headers` are the server's own.
+    """
+    http_url = server.get("httpUrl")
+    if not isinstance(http_url, str) or not http_url:
+        return server
+    return {**server, "url": http_url}
+
+
+def _goose_server(extension: dict[str, Any]) -> dict[str, Any]:
+    """One Goose extension in the shape the MCP rules read a server.
+
+    Goose's own field names (`docs/guides/config-files.md`, "Extensions
+    Configuration"): a `stdio` extension runs `cmd` with `args` and the
+    environment `envs`, and an HTTP one (`streamable_http`, or the older `sse`)
+    connects to `uri` with `headers`. `env_keys` names variables Goose fills
+    from its secret store at launch, so each becomes a `${NAME}` reference, as a
+    JSON config writes one; a literal in `envs` under the same name wins. A
+    field of the wrong type is left out: Goose's typed parser refuses such an
+    entry, so the client would start nothing from it.
+    """
+    server: dict[str, Any] = {}
+    for theirs, ours, kind in (("type", "type", str), ("cmd", "command", str), ("args", "args", list),
+                               ("uri", "url", str), ("headers", "headers", dict)):
+        value = extension.get(theirs)
+        if isinstance(value, kind):
+            server[ours] = value
+    env: dict[str, Any] = {}
+    names = extension.get("env_keys")
+    if isinstance(names, list):
+        env.update((name, "${" + name + "}") for name in names if isinstance(name, str))
+    literals = extension.get("envs")
+    if isinstance(literals, dict):
+        env.update((str(name), value) for name, value in literals.items())
+    if env:
+        server["env"] = env
+    return server
+
+
+def goose_server_maps(data: object) -> list[tuple[str, dict[str, Any]]]:
+    """The MCP servers of a parsed Goose config, as one map under `GOOSE_SERVER_KEY`.
+
+    Each entry of `extensions` that starts a server becomes a server dict
+    (`_goose_server`); a `builtin` or `platform` extension, which runs inside
+    Goose, is skipped, and so is an entry that is not a mapping. A disabled
+    extension (`enabled: false`) is read like any other, as a disabled server
+    in a JSON config is.
+    """
+    if not isinstance(data, dict) or not isinstance(data.get(GOOSE_SERVER_KEY), dict):
+        return []
+    servers = {
+        str(name): _goose_server(extension)
+        for name, extension in data[GOOSE_SERVER_KEY].items()
+        if isinstance(extension, dict) and extension.get("type") not in _GOOSE_IN_PROCESS_TYPES
+    }
+    return [(GOOSE_SERVER_KEY, servers)]
+
+
+def client_server_maps(data: object, path: Path) -> list[tuple[str, dict[str, Any]]]:
+    """`mcp_server_maps`, with each server as the client that loads `path` reads it.
+
+    Two clients keep a server in a shape the rules did not read. Goose's YAML
+    config holds its servers under `extensions` with fields of its own
+    (`goose_server_maps`; `data` is the parsed YAML), and Gemini CLI's settings
+    take a streamable-HTTP server's endpoint as `httpUrl` (`_gemini_server`).
+    Any other file comes back as `mcp_server_maps(data, path)` returns it.
+
+    Only the readers that judge a server's URL, command and environment for
+    the MCP rules call this (`mcp_config`, `transport_security`); the rest read
+    `mcp_server_maps` and see neither dialect.
+    """
+    if is_goose_config(path):
+        return goose_server_maps(data)
+    maps = mcp_server_maps(data, path)
+    if not is_gemini_settings(path):
+        return maps
+    return [
+        (key, {name: _gemini_server(server) if isinstance(server, dict) else server
+               for name, server in servers.items()})
+        for key, servers in maps
+    ]
+
+
 def _entry_handlers(entry: object) -> Iterator[dict[str, Any]]:
     """Yield the hook handlers one entry of an event's list contributes.
 

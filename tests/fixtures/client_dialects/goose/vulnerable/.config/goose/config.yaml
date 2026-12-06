@@ -1,0 +1,28 @@
+# A Goose config in the shape Goose writes it (its config-files guide).
+GOOSE_PROVIDER: anthropic
+extensions:
+  developer:
+    type: builtin
+    name: developer
+    enabled: true
+    bundled: true
+    timeout: 300
+  filesystem:
+    type: stdio
+    name: filesystem
+    enabled: true
+    cmd: npx
+    args: ["-y", "@modelcontextprotocol/server-filesystem", "/"]
+    env_keys: [GITHUB_TOKEN]
+    envs:
+      SERVICE_API_KEY: kq3-local-node-77
+    timeout: 300
+  remote-tools:
+    type: streamable_http
+    name: remote-tools
+    enabled: true
+    uri: "http://10.0.0.6:8080/mcp"
+    headers: {}
+    env_keys: []
+    envs: {}
+    timeout: 300

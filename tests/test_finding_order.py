@@ -63,8 +63,10 @@ def test_deprecated_capability_findings_keep_one_order(tmp_path: Path) -> None:
     assert [r[0] for r in rows[:3]] == [
         "AAK-MCP-DEPRECATED-001", "AAK-MCP-DEPRECATED-002", "AAK-MCP-DEPRECATED-003",
     ]
+    # `discovery.MCP_SERVER_CONFIGS` order: Claude Desktop's config comes right
+    # after `.mcp.json`, now that it is one of the client configs on that list.
     assert [r[1] for r in rows[::3]] == [
-        ".mcp.json", "mcp.json", "claude_desktop_config.json", "package.json",
+        ".mcp.json", "claude_desktop_config.json", "mcp.json", "package.json",
     ]
 
 

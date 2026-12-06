@@ -5,13 +5,17 @@ import re
 from pathlib import Path
 from typing import Any
 
-from agent_audit_kit.discovery import MCP_SERVER_CONFIGS
+import yaml
+
+from agent_audit_kit.discovery import GOOSE_YAML_CONFIGS, MCP_SERVER_CONFIGS
 from agent_audit_kit.models import Finding
 from agent_audit_kit.scanners._helpers import (
     CONFIG_MAX_BYTES,
+    client_server_maps,
     in_skip_dir,
+    is_goose_config,
     is_loopback_url,
-    iter_mcp_servers,
+    load_yaml,
     loads_jsonc,
     make_finding,
     placed,
@@ -20,7 +24,8 @@ from agent_audit_kit.scanners._helpers import (
 )
 
 # ---- MCP config file discovery (mirrors mcp_config.py) ----
-_MCP_CONFIG_FILES: list[str] = list(MCP_SERVER_CONFIGS)
+# The root MCP configs, then Goose's YAML config, whose `extensions` hold servers.
+_MCP_CONFIG_FILES: list[str] = [*MCP_SERVER_CONFIGS, *GOOSE_YAML_CONFIGS]
 
 # ---- AAK-TRANSPORT-001: cleartext URLs (excluding localhost / loopback) ----
 #
@@ -195,8 +200,12 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
             raw_text = read_text_capped(config_path, CONFIG_MAX_BYTES, errors="replace")
             if len(raw_text) > 1_000_000:
                 continue
-            data = loads_jsonc(raw_text, config_path)
-        except (json.JSONDecodeError, OSError):
+            # Goose's config is YAML; a JSON parse failed on it, so it was skipped.
+            if is_goose_config(config_path):
+                data = load_yaml(raw_text, config_path)
+            else:
+                data = loads_jsonc(raw_text, config_path)
+        except (json.JSONDecodeError, yaml.YAMLError, OSError):
             continue
 
         rel_path = (
@@ -207,10 +216,14 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
         scanned_files.add(rel_path)
 
         # `mcpServers`, and VS Code's `servers`, which this read past until
-        # mcp_server_maps: a cleartext VS Code server came back clean.
+        # mcp_server_maps: a cleartext VS Code server came back clean. Each server
+        # is read as its client reads it (`client_server_maps`): a Goose
+        # extension's `uri`, and a Gemini CLI server's `httpUrl`, are its URL.
         unplaced: list[tuple[Finding, str]] = []
-        for server_name, server_cfg in iter_mcp_servers(data):
-            unplaced.extend(_check_server(server_name, server_cfg, rel_path))
+        for _key, servers in client_server_maps(data, config_path):
+            for server_name, server_cfg in servers.items():
+                if isinstance(server_cfg, dict):
+                    unplaced.extend(_check_server(str(server_name), server_cfg, rel_path))
         # Every finding's line in one pass over the file, not one search of it per finding.
         findings.extend(placed(raw_text, unplaced))
 
