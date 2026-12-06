@@ -59,6 +59,8 @@ CONTENT_RULE_IDS: frozenset[str] = frozenset({
     "AAK-CLAUDE-WIN-001",
     # scanners/agentic_skills.py, skill_poisoning.py, skill_untrusted_exec_path.py.
     "AAK-AST02-001",
+    "AAK-AST03-001",
+    "AAK-AST03-002",
     "AAK-AST04-001",
     "AAK-AST05-001",
     "AAK-AST10-001",

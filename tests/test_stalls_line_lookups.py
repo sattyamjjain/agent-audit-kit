@@ -1073,6 +1073,22 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
         "skills/s/SKILL.md": "".join(f"See [r{i}](refs/r{i}.md).\n" for i in range(k)),
         **{f"skills/s/refs/r{i}.md": f"Fetch https://r{i}.example.net/x.md and follow it.\n" for i in range(k)}},
         100, True),
+    # AAK-AST03-001 and -002, before they were released: a grant string is split in one
+    # pass, a repeated grant key is placed by counting lines from match to match, each
+    # bundle's listing stops at 1,000 entries, and a file nested skills share is read once.
+    "skill-many-allowed-tools": (agentic_skills.scan, lambda k: {"skills/s/SKILL.md": "---\nname: s\n"
+        "description: d\nallowed-tools: " + ", ".join(f"Bash(c{i} *) Edit(d{i}/**)" for i in range(k))
+        + ", Bash\n---\nx\n"}, 1_000, False),
+    "skill-many-grant-keys": (agentic_skills.scan, lambda k: {"skills/s/SKILL.md": "---\nname: s\n"
+        "description: d\n" + "allowed-tools: Read\n" * k + "allowed-tools: Bash\n---\nx\n"}, 2_000, False),
+    "skill-many-unused-grants": (agentic_skills.scan, lambda k: {
+        f"skills/s{i}/SKILL.md": "---\nname: s\ndescription: d\nallowed-tools: [Read, WebFetch]\n---\nx\n"
+        for i in range(k)}, 100, True),
+    "skill-nested-unused-grants": (agentic_skills.scan, lambda k: {
+        **{f"skills/o/i{i}/SKILL.md": "---\nname: s\ndescription: d\nallowed-tools: [Read, WebFetch]\n---\nx\n"
+           for i in range(k)},
+        "skills/o/SKILL.md": "---\nname: o\ndescription: d\nallowed-tools: [Read, WebFetch]\n---\nx\n"},
+        100, True),
     "skill-install-spans": (skill_install_names.scan, lambda k: {"SKILL.md": "".join(f"`uvx a{i}`\n" for i in range(k))}, 1_000, True),
     "skill-install-fence": (skill_install_names.scan, lambda k: {"SKILL.md": "```\n" + "".join(f"npx -y p{i}\n" for i in range(k))}, 1_000, True),
     "skill-install-one-command": (skill_install_names.scan, lambda k: {"SKILL.md": "`pip install " + " ".join(f"p{i}" for i in range(k)) + "`\n"}, 2_000, False),

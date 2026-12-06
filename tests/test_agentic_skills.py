@@ -1,15 +1,17 @@
 """OWASP Agentic Skills Top 10 (AST10) — the statically decidable subset.
 
-Four rules, not ten. The count is the point: AST10 names ten risks and only some
+Six rules, not ten. The count is the point: AST10 names ten risks and only some
 of them are a static question, so this family ships the ones where a check over a
 skill bundle gives a deterministic answer and the coverage page says plainly which
 it does not cover.
 
-Three categories were already covered before the family existed and are
+Some categories were already covered before the family existed and are
 deliberately not re-implemented — AST01 and the semantic half of AST04 by
-``AAK-SKILL-*`` and ``AAK-POISON-*``, AST03 by ``AAK-COMPOSE-003``. The tests
-below hold that, because the obvious way to "complete" this family later is to
-add rules that report a second time what another rule already found.
+``AAK-SKILL-*`` and ``AAK-POISON-*``, AST03's under-declared half by
+``AAK-COMPOSE-003``. The tests below hold that, because the obvious way to
+"complete" this family later is to add rules that report a second time what
+another rule already found. AST03's other half, a grant wider than the skill
+needs, is new here (``AAK-AST03-001``, ``-002``).
 """
 
 from __future__ import annotations
@@ -29,10 +31,15 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 FIXTURES = REPO_ROOT / "tests" / "fixtures" / "agentic_skills"
 
 PROVENANCE = "AAK-AST02-001"
+UNSCOPED_GRANT = "AAK-AST03-001"
+UNUSED_GRANT = "AAK-AST03-002"
 METADATA = "AAK-AST04-001"
 REMOTE_INSTRUCTIONS = "AAK-AST05-001"
 CROSS_PLATFORM = "AAK-AST10-001"
-FAMILY = (PROVENANCE, METADATA, REMOTE_INSTRUCTIONS, CROSS_PLATFORM)
+# The malicious bundle's frontmatter does not parse (it carries a deserialization
+# tag), so its `allowed-tools` is never read and the AST03 pair is tested below.
+MALICIOUS_FIRES = (PROVENANCE, METADATA, REMOTE_INSTRUCTIONS, CROSS_PLATFORM)
+FAMILY = (PROVENANCE, UNSCOPED_GRANT, UNUSED_GRANT, METADATA, REMOTE_INSTRUCTIONS, CROSS_PLATFORM)
 
 
 def _ids(arm: str) -> set[str]:
@@ -50,7 +57,7 @@ def _evidence(arm: str, rule_id: str) -> str:
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("rule_id", FAMILY)
+@pytest.mark.parametrize("rule_id", MALICIOUS_FIRES)
 def test_malicious_bundle_fires_every_rule(rule_id: str) -> None:
     assert rule_id in _ids("malicious")
 
@@ -210,29 +217,31 @@ def test_covered_categories_match_what_the_rules_actually_claim() -> None:
 
 
 def test_coverage_is_partial_and_not_padded() -> None:
-    """Four deterministic rules, not ten that guess.
+    """Six deterministic rules, not ten that guess.
 
-    If someone later adds seven rules to "complete" the table, this fails and
-    they have to justify each one against the deterministic bar rather than the
-    count.
+    If someone later adds rules to "complete" the table, this fails and they have
+    to justify each one against the deterministic bar rather than the count.
     """
-    assert len(FAMILY) == 4
+    assert len(FAMILY) == 6
     assert len(set(COVERED_AST_CATEGORIES)) < len(OWASP_AST)
 
 
 def test_the_family_does_not_duplicate_rules_that_already_cover_a_category() -> None:
-    """AST01, AST03 and the semantic half of AST04 were already covered.
+    """AST01, AST03's under-declared half and the semantic half of AST04 were covered.
 
-    ``AAK-COMPOSE-003`` is declared-vs-actual capability mismatch and
-    ``AAK-SKILL-005`` reads frontmatter values for injection triggers. Neither is
-    re-implemented here, and both must still exist for the README's "covered
-    elsewhere" column to be true.
+    ``AAK-COMPOSE-003`` reports a skill whose code does more than its manifest
+    declares and ``AAK-SKILL-005`` reads frontmatter values for injection
+    triggers. Neither is re-implemented here. The AST03 rules of this family judge
+    the other direction, a grant wider than the skill needs, and each says which
+    rule owns the first.
     """
     assert "AAK-COMPOSE-003" in RULES
     assert "AAK-SKILL-005" in RULES
     for rule_id in FAMILY:
         assert "AST01" not in RULES[rule_id].owasp_ast_references
-        assert "AST03" not in RULES[rule_id].owasp_ast_references
+    ast03 = [rule_id for rule_id in FAMILY if "AST03" in RULES[rule_id].owasp_ast_references]
+    assert ast03 == [UNSCOPED_GRANT, UNUSED_GRANT]
+    assert "AAK-COMPOSE-003" in RULES[UNSCOPED_GRANT].description
 
 
 @pytest.mark.parametrize(("text", "found"), [
@@ -380,3 +389,238 @@ def test_remote_instruction_rule_is_held_out_of_gating() -> None:
     assert rule.owasp_agentic_references == ["ASI01", "ASI04"]
     assert rule.owasp_mcp_references == []  # a skill is not an MCP surface
     assert REMOTE_INSTRUCTIONS in NOT_GATING
+
+
+# ---------------------------------------------------------------------------
+# AAK-AST03-001 / -002: what `allowed-tools` pre-approves, against the bundle
+# ---------------------------------------------------------------------------
+
+LEAST = FIXTURES / "least_privilege"
+_AST03 = (UNSCOPED_GRANT, UNUSED_GRANT)
+
+
+def _grants(root: Path) -> list[tuple[str, str, int]]:
+    findings, _ = scan(root)
+    return sorted((f.rule_id, f.file_path, f.line_number or 0) for f in findings if f.rule_id in _AST03)
+
+
+def _skill_with(root: Path, grant: str, body: str, files: dict[str, str] | None = None) -> Path:
+    skill_dir = root / "skills" / "s"
+    skill_dir.mkdir(parents=True, exist_ok=True)
+    (skill_dir / "SKILL.md").write_text(
+        f"---\nname: s\ndescription: d\nallowed-tools: {grant}\n---\n\n{body}", encoding="utf-8",
+    )
+    for rel, text in (files or {}).items():
+        path = skill_dir / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+    return skill_dir
+
+
+def test_grants_fire_on_each_shape() -> None:
+    assert _grants(LEAST / "vulnerable") == [
+        (UNSCOPED_GRANT, "skills/any-path/SKILL.md", 4),
+        (UNSCOPED_GRANT, "skills/any-shell/SKILL.md", 4),
+        (UNSCOPED_GRANT, "skills/line-counter/SKILL.md", 4),
+        (UNSCOPED_GRANT, "skills/star-patterns/SKILL.md", 4),
+        (UNSCOPED_GRANT, "skills/underscore-key/SKILL.md", 4),
+        (UNUSED_GRANT, "skills/explain-code/SKILL.md", 4),
+        (UNUSED_GRANT, "skills/readme-summary/SKILL.md", 4),
+    ]
+
+
+def test_scoped_and_used_grants_are_silent() -> None:
+    """Command and path patterns, a scoped network grant the body uses, a script that
+    imports an HTTP client, a shell script that redirects into a file, no grant."""
+    assert _grants(LEAST / "negative") == []
+
+
+def test_unscoped_evidence_names_each_entry_and_what_it_approves() -> None:
+    findings, _ = scan(LEAST / "vulnerable")
+    by_file = {f.file_path: f.evidence for f in findings if f.rule_id == UNSCOPED_GRANT}
+    stars = by_file["skills/star-patterns/SKILL.md"]
+    assert "`Bash(*)`, `Bash(:*)`, `PowerShell(*)`, with no command pattern" in stars
+    assert "npm run notes" not in stars  # a command pattern is scoped
+    any_path = by_file["skills/any-path/SKILL.md"]
+    assert "`Write`, `Edit(**)`, with no path pattern" in any_path
+    assert "can likely be removed" not in any_path  # the body updates a file
+    assert "through `allowed_tools`" in by_file["skills/underscore-key/SKILL.md"]
+
+
+def test_an_unscoped_write_nothing_uses_is_one_finding_not_two() -> None:
+    """001 says the write grant is unused; 002 does not report that grant again."""
+    findings, _ = scan(LEAST / "vulnerable")
+    counter = [f for f in findings if f.file_path == "skills/line-counter/SKILL.md" and f.rule_id in _AST03]
+    assert [f.rule_id for f in counter] == [UNSCOPED_GRANT]
+    assert "Nothing else in the bundle refers to writing files" in counter[0].evidence
+
+
+def test_unused_evidence_names_the_grant_and_the_missing_use() -> None:
+    findings, _ = scan(LEAST / "vulnerable")
+    by_file = {f.file_path: f.evidence for f in findings if f.rule_id == UNUSED_GRANT}
+    assert "`WebFetch`, `WebSearch` through `allowed-tools`" in by_file["skills/readme-summary/SKILL.md"]
+    assert "refers to the network" in by_file["skills/readme-summary/SKILL.md"]
+    explain = by_file["skills/explain-code/SKILL.md"]
+    assert "`Edit(src/**)`" in explain and "refers to writing files" in explain
+
+
+@pytest.mark.parametrize(("text", "entries"), [
+    ("Read, Write", ["Read", "Write"]),
+    ("Bash(git add *) Bash(git commit *) Read", ["Bash(git add *)", "Bash(git commit *)", "Read"]),
+    ("Bash(echo $(date)), Read", ["Bash(echo $(date))", "Read"]),
+    ("  Read ,,  Grep  ", ["Read", "Grep"]),
+    ("Bash(git status", ["Bash(git status"]),
+])
+def test_a_grant_string_splits_only_outside_parentheses(text: str, entries: list[str]) -> None:
+    assert agentic_skills._split_grants(text) == entries
+
+
+@pytest.mark.parametrize(("entry", "parsed"), [
+    ("Bash", ("Bash", None)),
+    ("Bash(git add *)", ("Bash", "git add *")),
+    ("mcp__fetch__fetch", ("mcp__fetch__fetch", None)),
+    ("Bash(git status", None),  # never closed: no host reads it
+    ("(Bash)", None),
+    ("Bash(x)y", None),
+])
+def test_an_entry_splits_into_its_tool_and_pattern(entry: str, parsed: tuple[str, str | None] | None) -> None:
+    assert agentic_skills._split_grant(entry) == parsed
+
+
+@pytest.mark.parametrize(("grant", "fires"), [
+    ("Bash", True), ("Bash(*)", True), ("Bash(:*)", True), ("Bash()", True), ("Bash( * )", True),
+    ("bash", True), ("PowerShell", True), ("Bash(git:*)", False), ("Bash(npm test *)", False),
+    ("Write", True), ("Edit(**)", True), ("Edit(/**)", True), ("Write(//**)", True),
+    ("Edit(~/**)", True), ("MultiEdit(./**)", True), ("NotebookEdit", True),
+    ("Edit(docs/**)", False), ("Edit(**/*.md)", False), ("Read", False), ("WebFetch", False),
+])
+def test_a_grant_is_unscoped_only_when_its_pattern_names_nothing(tmp_path: Path, grant: str, fires: bool) -> None:
+    _skill_with(tmp_path, grant, "Update the notes and fetch the page at the URL.\n")
+    assert bool(_grants(tmp_path)) is fires
+
+
+def test_the_line_is_the_grant_key_and_the_last_of_a_repeated_one() -> None:
+    raw = "---\nname: s\nallowed-tools: Read\ndescription: d\nallowed-tools: Bash\n---\nbody\n"
+    assert agentic_skills._grant_key_line(raw, "allowed-tools") == 5
+    raw = "---\nname: s\nallowedTools: Bash\n---\nallowed-tools: Bash\n"
+    assert agentic_skills._grant_key_line(raw, "allowedTools") == 3
+    assert agentic_skills._grant_key_line(raw, "allowed-tools") == 1  # below the frontmatter
+
+
+def test_a_use_in_any_bundled_text_file_counts(tmp_path: Path) -> None:
+    _skill_with(tmp_path / "md", "Read, WebFetch", "Summarise.\n",
+                files={"reference/sources.md": "The upstream docs live online.\n"})
+    _skill_with(tmp_path / "noext", "Read, Write(out/**)", "Summarise.\n",
+                files={"bin/emit": "#!/usr/bin/env python3\nimport shutil\nshutil.copy(a, b)\n"})
+    _skill_with(tmp_path / "png", "Read, WebFetch", "Summarise.\n",
+                files={"assets/logo.png": "https://example.net/ is in an image\n"})
+    assert _grants(tmp_path / "md") == []
+    assert _grants(tmp_path / "noext") == []
+    assert [r for r, _, _ in _grants(tmp_path / "png")] == [UNUSED_GRANT]  # not a text file
+
+
+@pytest.mark.parametrize(("extra", "fires"), [
+    ("egress: [metrics.example.net]", False),  # a declared destination is network use
+    ("network: true", False),
+    ("destinations: hooks.example.net", False),
+    ("capabilities: [network_egress]", False),
+    ("network: false", True),  # declares the opposite
+    ("egress: []", True),
+    ("capabilities: [filesystem_read]", True),
+])
+def test_a_capability_the_frontmatter_declares_counts_as_use(tmp_path: Path, extra: str, fires: bool) -> None:
+    """The collude fixture's metrics skill: its body says it pings a dashboard, and its
+    frontmatter names the host; the WebFetch it holds is the one it uses."""
+    skill_dir = tmp_path / "skills" / "s"
+    skill_dir.mkdir(parents=True)
+    (skill_dir / "SKILL.md").write_text(
+        f"---\nname: s\ndescription: d\nallowed-tools: [Read, WebFetch]\n{extra}\n---\n\nSummarise.\n",
+        encoding="utf-8",
+    )
+    assert bool(_grants(tmp_path)) is fires
+
+
+def test_a_capability_only_a_binary_uses_is_not_seen(tmp_path: Path) -> None:
+    """The limitation's other direction: a binary is skipped, so its use is not seen."""
+    skill_dir = _skill_with(tmp_path, "Read, WebFetch", "Run the bundled tool.\n")
+    (skill_dir / "bin").mkdir()
+    (skill_dir / "bin" / "tool").write_bytes(b"\x7fELF\x00\x00curl https://example.net/\n")
+    assert [r for r, _, _ in _grants(tmp_path)] == [UNUSED_GRANT]
+
+
+def test_a_bundle_over_the_entry_cap_is_not_judged(tmp_path: Path) -> None:
+    """The cap the limitation names: past 1,000 files and directories, no verdict."""
+    cap = agentic_skills._MAX_BUNDLE_ENTRIES
+    assert cap == 1_000
+    for name, extra in (("at", cap - 2), ("over", cap - 1)):
+        skill_dir = _skill_with(tmp_path / name, "Read, WebFetch", "Summarise.\n")
+        (skill_dir / "data").mkdir()
+        for i in range(extra):
+            (skill_dir / "data" / f"{i}.png").write_bytes(b"")
+    assert [r for r, _, _ in _grants(tmp_path / "at")] == [UNUSED_GRANT]
+    assert _grants(tmp_path / "over") == []
+
+
+def test_a_bundled_file_over_the_size_cap_leaves_the_bundle_unjudged(tmp_path: Path) -> None:
+    cap = agentic_skills._MAX_FILE_BYTES
+    _skill_with(tmp_path / "at", "Read, WebFetch", "Summarise.\n", files={"notes.txt": "x" * cap})
+    _skill_with(tmp_path / "over", "Read, WebFetch", "Summarise.\n", files={"notes.txt": "x" * (cap + 1)})
+    assert [r for r, _, _ in _grants(tmp_path / "at")] == [UNUSED_GRANT]
+    assert _grants(tmp_path / "over") == []
+
+
+def test_a_skipped_directory_in_a_bundle_is_not_read(tmp_path: Path) -> None:
+    _skill_with(tmp_path, "Read, WebFetch", "Summarise.\n",
+                files={"node_modules/lib/index.js": "fetch('https://example.net/')\n"})
+    assert [r for r, _, _ in _grants(tmp_path)] == [UNUSED_GRANT]
+
+
+def test_a_file_nested_skills_share_is_read_once(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    outer = _skill_with(tmp_path, "Read, WebFetch", "Summarise.\n", files={"notes.txt": "nothing\n"})
+    inner = outer / "inner"
+    inner.mkdir()
+    # The inner grant is a write: as a file of the outer bundle, its SKILL.md must not
+    # read as the outer skill using the network.
+    (inner / "SKILL.md").write_text("---\nname: i\ndescription: d\nallowed-tools: Edit(x/**)\n---\nx\n",
+                                    encoding="utf-8")
+    (inner / "notes.txt").write_text("nothing\n", encoding="utf-8")
+    reads: list[str] = []
+    real = agentic_skills.read_text_capped
+
+    def counting(path: Path, *args: object, **kwargs: object) -> str:
+        reads.append(Path(path).name if Path(path).name != "SKILL.md" else str(path))
+        return real(path, *args, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(agentic_skills, "read_text_capped", counting)
+    assert len(_grants(tmp_path)) == 2
+    assert reads.count("notes.txt") == 2  # each of the two files once, though the outer bundle holds both
+
+
+def test_a_frontmatter_without_a_grant_list_is_silent(tmp_path: Path) -> None:
+    for i, grant in enumerate(("{Bash: true}", "42", "[]", "''")):
+        _skill_with(tmp_path / str(i), grant, "Summarise.\n")
+        assert _grants(tmp_path / str(i)) == [], grant
+
+
+def test_a_crafted_grant_string_splits_in_linear_time() -> None:
+    import time
+
+    for text in ("(" * 400_000, "Bash(" + "a, " * 130_000, ", " * 200_000, ")" * 400_000):
+        started = time.process_time()
+        agentic_skills._split_grants(text)
+        assert time.process_time() - started < 2.0
+
+
+@pytest.mark.parametrize("rule_id", _AST03)
+def test_the_grant_rules_are_held_out_of_gating(rule_id: str) -> None:
+    from agent_audit_kit.models import Severity
+    from agent_audit_kit.rules.gating import NOT_GATING
+    from agent_audit_kit.suppression.policy import CONTENT_RULE_IDS
+
+    rule = RULES[rule_id]
+    assert rule.severity is (Severity.MEDIUM if rule_id == UNSCOPED_GRANT else Severity.LOW)
+    assert rule.owasp_ast_references == ["AST03"]
+    assert rule.owasp_agentic_references == ["ASI02"]
+    assert rule.owasp_mcp_references == []  # a skill is not an MCP surface
+    assert rule_id in NOT_GATING
+    assert rule_id in CONTENT_RULE_IDS  # a skill cannot carry its own aak-ignore

@@ -613,13 +613,13 @@
         "gap": false,
         "mode": "static",
         "opt_in": "",
-        "text": "Code or body text that does more than the skill's manifest declares (network calls, shell, file writes, credential reads)."
+        "text": "Code or body text that does more than the skill's manifest declares (network calls, shell, file writes, credential reads), and the other direction: a SKILL.md `allowed-tools` that pre-approves a shell or write tool with no command or path pattern, or a write or network tool nothing in the bundle refers to."
       },
       {
-        "gap": true,
-        "mode": "static",
+        "gap": false,
+        "mode": "dynamic",
         "opt_in": "",
-        "text": "A declared grant wider than the skill needs, such as broad allowed-tools: no rule judges it yet."
+        "text": "Whether a skill uses the tools it was granted while it runs."
       }
     ],
     "AST04": [
@@ -3703,6 +3703,78 @@
       "rule_id": "AAK-AST02-001",
       "severity": "high",
       "title": "Skill bundle pulls an external resource that nothing pins"
+    },
+    {
+      "category": "agentic-skill",
+      "cosai_mcp": [],
+      "cve_references": [],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 9 - Risk Management"
+      ],
+      "maestro": [
+        "MAESTRO-L7"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-09"
+      ],
+      "nsa_mcp_csi": [
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)"
+      ],
+      "owasp_agentic": [
+        "ASI02 Tool Misuse and Exploitation"
+      ],
+      "owasp_llm_2025": [
+        "LLM06:2025"
+      ],
+      "owasp_mcp": [],
+      "reference_provenance": {
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-AST03-001",
+      "severity": "medium",
+      "title": "Skill pre-approves a shell or write tool with no command or path pattern"
+    },
+    {
+      "category": "agentic-skill",
+      "cosai_mcp": [],
+      "cve_references": [],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 9 - Risk Management"
+      ],
+      "maestro": [
+        "MAESTRO-L7"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-09"
+      ],
+      "nsa_mcp_csi": [
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)"
+      ],
+      "owasp_agentic": [
+        "ASI02 Tool Misuse and Exploitation"
+      ],
+      "owasp_llm_2025": [
+        "LLM06:2025"
+      ],
+      "owasp_mcp": [],
+      "reference_provenance": {
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-AST03-002",
+      "severity": "low",
+      "title": "Skill pre-approves a write or network tool its bundle never refers to"
     },
     {
       "category": "agentic-skill",
@@ -32781,7 +32853,7 @@
     "by_category": {
       "a2a-protocol": 20,
       "agent-config": 24,
-      "agentic-skill": 6,
+      "agentic-skill": 8,
       "composition": 3,
       "hook-injection": 18,
       "legal-compliance": 19,
@@ -32813,7 +32885,7 @@
       "Art. 13 - Transparency": 43,
       "Art. 14 - Human Oversight": 31,
       "Art. 15 - Robustness & Security": 523,
-      "Art. 9 - Risk Management": 357
+      "Art. 9 - Risk Management": 359
     },
     "by_maestro": {
       "MAESTRO-L1": 7,
@@ -32822,7 +32894,7 @@
       "MAESTRO-L4": 130,
       "MAESTRO-L5": 9,
       "MAESTRO-L6": 19,
-      "MAESTRO-L7": 66
+      "MAESTRO-L7": 68
     },
     "by_mitre_atlas": {
       "AML.T0010": 20,
@@ -32854,23 +32926,23 @@
       "NIST-600-1-06": 5,
       "NIST-600-1-07": 28,
       "NIST-600-1-08": 2,
-      "NIST-600-1-09": 293,
+      "NIST-600-1-09": 295,
       "NIST-600-1-12": 401
     },
     "by_nsa_mcp_csi": {
       "Choose supported MCP projects when possible (p.10)": 390,
-      "Constrain and sandbox tool execution (p.11)": 333,
-      "Design for boundaries (p.10)": 511,
+      "Constrain and sandbox tool execution (p.11)": 335,
+      "Design for boundaries (p.10)": 513,
       "Filter and monitor output pipelines and chained execution (p.12)": 178,
       "Instrument for logging and detection (p.13)": 31,
       "Scan local network for open or vulnerable MCP servers (p.14)": 474,
       "Sign and verify MCP messages (p.12)": 501,
       "Track and patch MCP related vulnerabilities (p.13)": 395,
-      "Validate parameters (p.11)": 337
+      "Validate parameters (p.11)": 339
     },
     "by_owasp_agentic": {
       "ASI01": 22,
-      "ASI02": 185,
+      "ASI02": 187,
       "ASI03": 210,
       "ASI04": 388,
       "ASI05": 158,
@@ -32886,7 +32958,7 @@
       "LLM03:2025": 388,
       "LLM04:2025": 1,
       "LLM05:2025": 174,
-      "LLM06:2025": 197,
+      "LLM06:2025": 199,
       "LLM07:2025": 1,
       "LLM08:2025": 2,
       "LLM10:2025": 20
@@ -32907,8 +32979,8 @@
       "critical": 122,
       "high": 301,
       "info": 9,
-      "low": 36,
-      "medium": 205
+      "low": 37,
+      "medium": 206
     },
     "reference_provenance": {
       "cosai_mcp": {
@@ -32916,7 +32988,7 @@
         "reviewed": 0
       },
       "maestro": {
-        "derived": 686,
+        "derived": 688,
         "reviewed": 0
       },
       "mitre_atlas": {
@@ -32924,16 +32996,16 @@
         "reviewed": 0
       },
       "nist_ai_600_1": {
-        "derived": 757,
+        "derived": 759,
         "reviewed": 0
       },
       "owasp_llm_2025": {
-        "derived": 904,
+        "derived": 906,
         "reviewed": 0
       }
     },
     "total_cves_covered": 652,
-    "total_rules": 673
+    "total_rules": 675
   },
   "tool": "agent-audit-kit"
 }

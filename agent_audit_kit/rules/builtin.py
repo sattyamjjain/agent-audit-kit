@@ -16616,9 +16616,9 @@ _r(
 
 # ---------------------------------------------------------------------------
 # OWASP Agentic Skills Top 10 (AST10) — the statically decidable subset.
-# Three rules, not ten. AST01, AST03 and the semantic half of AST04 were already
-# covered by AAK-SKILL-*, AAK-POISON-* and AAK-COMPOSE-003, and the remaining
-# categories need runtime evidence. See scanners/agentic_skills.py.
+# Six rules, not ten. AST01, the under-declared half of AST03 and the semantic half
+# of AST04 were already covered by AAK-SKILL-*, AAK-POISON-* and AAK-COMPOSE-003,
+# and the remaining categories need runtime evidence. See scanners/agentic_skills.py.
 # ---------------------------------------------------------------------------
 
 _r(
@@ -16853,6 +16853,82 @@ _r(
         "characters of each other, so an instruction split across lines or paragraphs is "
         "missed. The verbs are AAK-AGENT-006's: a fetch said another way (\"consult\", "
         "\"check\") is not read as one. A file over 512,000 bytes is not read."
+    ),
+)
+
+_r(
+    "AAK-AST03-001",
+    "Skill pre-approves a shell or write tool with no command or path pattern",
+    "A skill's `SKILL.md` frontmatter lists, in `allowed-tools`, `Bash` or `PowerShell` with no "
+    "command pattern (bare, `Bash(*)`, `Bash(:*)`), or `Write`, `Edit`, `MultiEdit` or "
+    "`NotebookEdit` with no path pattern (bare, `Edit(**)`, `Write(/**)`). Claude Code reads "
+    "`allowed-tools` as tools the agent may use without asking permission once the skill is "
+    "invoked, so an unscoped shell entry approves any command and an unscoped write entry a write "
+    "to any file: an instruction injected into what the skill reads then runs with no prompt in "
+    "its way. This is OWASP AST03 Over-Privileged Skills in its declared form; the other "
+    "direction, a skill whose code does more than its manifest declares, is AAK-COMPOSE-003. "
+    "Where nothing else in the bundle refers to writing files, the evidence says so and "
+    "AAK-AST03-002 does not report that grant again. Claude Code ignores `allowed-tools` for "
+    "skills an MCP server provides, and in project and personal skills when managed settings set "
+    "`allowManagedPermissionRulesOnly`; this rule reads the skill, not those settings.",
+    Severity.MEDIUM,
+    Category.AGENTIC_SKILL,
+    "Scope each entry to what the skill runs: `Bash(git status *)` rather than `Bash`, "
+    "`Edit(docs/**)` rather than `Edit`, and a script the skill ships by its path "
+    "(`Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/render.py *)`). If the skill does not need the "
+    "tool without a prompt, remove the entry: a tool left out of `allowed-tools` stays available "
+    "under the user's own permission settings.",
+    sarif_name="AgenticSkillUnscopedToolGrant",
+    owasp_agentic_references=["ASI02"],
+    owasp_ast_references=["AST03"],
+    limitations=(
+        "A static read of the `allowed-tools` key of `SKILL.md` frontmatter (also spelled "
+        "`allowed_tools` or `allowedTools`), as a YAML list or as a string split at commas and "
+        "blanks outside a pattern's parentheses. Grants written in a platform manifest other than "
+        "SKILL.md frontmatter (`skill.json`, `manifest.json`, `package.json`) are read by "
+        "AAK-AST10-001, not here, and frontmatter that does not parse as YAML is not read. Tool "
+        "names are Claude Code's: a shell or write tool another host names otherwise "
+        "(`run_shell_command`, `write_file`) is not read. A command pattern reads as scoped "
+        "whatever its command is, so `Bash(sh *)` or `Bash(python3:*)`, which run any code, is "
+        "not reported."
+    ),
+)
+
+_r(
+    "AAK-AST03-002",
+    "Skill pre-approves a write or network tool its bundle never refers to",
+    "A skill's `SKILL.md` frontmatter lists, in `allowed-tools`, a write tool (`Write`, `Edit`, "
+    "`MultiEdit`, `NotebookEdit`) or a network tool (`WebFetch`, `WebSearch`), and nothing in the "
+    "skill's bundle refers to that capability: no word for writing, editing, creating or saving "
+    "files, or for fetching, sending, URLs, APIs or the web, in the SKILL.md body, name or "
+    "description; no `egress`, `network` or `destinations` entry, or `capabilities` entry "
+    "naming it, in the frontmatter (the keys AAK-AGENT-COMPOSE-001 reads); and no such word or "
+    "call (a file opened for writing, a shell redirect, `requests`, `fetch`, `curl`) in any other "
+    "text file of the skill's directory. Claude Code "
+    "runs a listed tool without a permission prompt while the skill is active, so a grant the "
+    "skill does not use buys nothing and widens what an injected instruction can do: a read-only "
+    "skill holding write access, or an offline one holding the network. This is OWASP AST03 "
+    "Over-Privileged Skills. A write grant AAK-AST03-001 already reports on the same skill, "
+    "because it names no path pattern, is not reported again here.",
+    Severity.LOW,
+    Category.AGENTIC_SKILL,
+    "Remove the entry the skill does not use. If it does need the tool, say what for in the "
+    "skill's instructions, so a reviewer can see why the grant is there, and scope it "
+    "(`Edit(docs/**)`, `WebFetch(domain:docs.example.com)`).",
+    sarif_name="AgenticSkillUnusedToolGrant",
+    owasp_agentic_references=["ASI02"],
+    owasp_ast_references=["AST03"],
+    limitations=(
+        "A static read: use is read from words and calls in the bundle, so a word for the "
+        "capability anywhere in it counts as use, a negated one included (\"never writes "
+        "files\"), and a grant the text only mentions is not reported. Bundled files are read "
+        "when their name has no suffix or a text or source suffix (`.md`, `.txt`, `.py`, `.sh`, "
+        "`.js`, `.json` and the like), and a file holding a NUL byte is taken for a binary, so a "
+        "capability only a binary or another file exercises is not seen and that grant is "
+        "reported. Only the write and network tools above are judged: an unused shell grant "
+        "(`Bash`) or MCP tool grant (`mcp__fetch__fetch`) is not reported. A bundle with more "
+        "than 1,000 files and directories below its SKILL.md, or with a file it would read that "
+        "is over 512,000 bytes, is not judged, since use cannot be ruled out without reading it."
     ),
 )
 

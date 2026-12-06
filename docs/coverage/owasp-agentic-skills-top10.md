@@ -24,7 +24,7 @@ Taxonomy version: **1.0 (2026)** (an OWASP incubator project). Coverage is parti
 | --- | --- | :---: | :---: | --- | --- |
 | **AST01** | Malicious Skills | 3 or more | 5 | static; dynamic: out of scope | `AAK-SKILL-001`, `AAK-SKILL-002`, `AAK-SKILL-003`, `AAK-SKILL-004`, `AAK-SKILL-006` |
 | **AST02** | Supply Chain Compromise | 3 or more | 3 | static; opt-in: `aak update`; dynamic: out of scope | `AAK-AST02-001`, `AAK-SKILL-INSTALL-MALICIOUS-001`, `AAK-SKILL-INSTALL-UNPINNED-002` |
-| **AST03** | Over-Privileged Skills | 1-2 | 1 | static; static: gap (no rule yet) | `AAK-COMPOSE-003` |
+| **AST03** | Over-Privileged Skills | 3 or more | 3 | static; dynamic: out of scope | `AAK-AST03-001`, `AAK-AST03-002`, `AAK-COMPOSE-003` |
 | **AST04** | Insecure Metadata | 3 or more | 3 | static | `AAK-AST04-001`, `AAK-SKILL-004`, `AAK-SKILL-005` |
 | **AST05** | Untrusted External Instructions | 1-2 | 1 | static; dynamic: out of scope | `AAK-AST05-001` |
 | **AST06** | Weak Isolation | none | 0 | dynamic: out of scope | — |
@@ -50,8 +50,8 @@ Each entry, split into the parts AAK can and cannot judge, with one label per pa
 
 ### AST03: Over-Privileged Skills
 
-- **static**: Code or body text that does more than the skill's manifest declares (network calls, shell, file writes, credential reads).
-- **static: gap (no rule yet)**: A declared grant wider than the skill needs, such as broad allowed-tools: no rule judges it yet.
+- **static**: Code or body text that does more than the skill's manifest declares (network calls, shell, file writes, credential reads), and the other direction: a SKILL.md `allowed-tools` that pre-approves a shell or write tool with no command or path pattern, or a write or network tool nothing in the bundle refers to.
+- **dynamic: out of scope**: Whether a skill uses the tools it was granted while it runs.
 
 ### AST04: Insecure Metadata
 

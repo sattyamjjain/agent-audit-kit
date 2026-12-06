@@ -36,7 +36,7 @@
     },
     {
       "module": "agentic_skills",
-      "name": "OWASP Agentic Skills Top 10 (AAK-AST02/04/10)"
+      "name": "OWASP Agentic Skills Top 10 (AAK-AST02/03/04/05/10)"
     },
     {
       "module": "approval_parser_desync",
