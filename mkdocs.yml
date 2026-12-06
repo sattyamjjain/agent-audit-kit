@@ -22,6 +22,9 @@ nav:
   - Home: index.md
   - Getting started:
       - Getting started: getting-started.md
+      # A standalone page (docs/playground/index.html), so linked by its address: a nav entry
+      # naming the file would make MkDocs render it as a Markdown page.
+      - 'Playground: scan a file in your browser': https://sattyamjjain.github.io/agent-audit-kit/docs/playground/
       - Secure your MCP server: guides/secure-your-mcp-server.md
       - Suppress findings and adopt a baseline: how-to/suppress-and-baseline.md
       - 'LLM scan (opt-in, network)': llm-scan.md

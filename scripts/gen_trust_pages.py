@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Regenerate, or check, the network table on docs/trust/data-handling.md.
+"""Regenerate, or check, the network tables on docs/trust/data-handling.md.
 
 The table between `<!-- network-surfaces:begin -->` and
 `<!-- network-surfaces:end -->` is written from `NETWORK_SURFACES` in
 `scripts/network_surfaces.py`, the list the CLI reference's Network column is
-written from too. A procurement reviewer reads this page to learn what
+written from too. The one between `<!-- playground-downloads:begin -->` and
+`<!-- playground-downloads:end -->` is written from `PLAYGROUND_DOWNLOADS`, the
+files the browser playground's page downloads. A procurement reviewer reads this page to learn what
 AgentAuditKit sends where, so it must say what the code does:
 `tests/test_trust_pages.py` fails when a module opens a connection that no row
 names, and this script's `--check` fails when the page differs from the rows.
@@ -30,19 +32,27 @@ PAGE = REPO_ROOT / "docs" / "trust" / "data-handling.md"
 
 BEGIN = "<!-- network-surfaces:begin -->"
 END = "<!-- network-surfaces:end -->"
+PLAYGROUND_BEGIN = "<!-- playground-downloads:begin -->"
+PLAYGROUND_END = "<!-- playground-downloads:end -->"
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from network_surfaces import render_table  # noqa: E402
+from network_surfaces import render_playground_table, render_table  # noqa: E402
+
+
+def _between(page_text: str, begin: str, end: str, table: str) -> str:
+    """`page_text` with what lies between `begin` and `end` replaced by `table`."""
+    start = page_text.find(begin)
+    stop = page_text.find(end, start + len(begin)) if start >= 0 else -1
+    if start < 0 or stop < 0:
+        raise SystemExit(f"gen_trust_pages: {PAGE.name} lost its {begin} ... {end} markers")
+    return page_text[: start + len(begin)] + "\n" + table + "\n" + page_text[stop:]
 
 
 def rendered(page_text: str) -> str:
-    """`page_text` with the table between the markers rewritten from the rows."""
-    start = page_text.find(BEGIN)
-    stop = page_text.find(END, start + len(BEGIN)) if start >= 0 else -1
-    if start < 0 or stop < 0:
-        raise SystemExit(f"gen_trust_pages: {PAGE.name} lost its {BEGIN} ... {END} markers")
-    return page_text[: start + len(BEGIN)] + "\n" + render_table() + "\n" + page_text[stop:]
+    """`page_text` with both tables between their markers rewritten from the rows."""
+    page_text = _between(page_text, BEGIN, END, render_table())
+    return _between(page_text, PLAYGROUND_BEGIN, PLAYGROUND_END, render_playground_table())
 
 
 def check(page: Path) -> int:

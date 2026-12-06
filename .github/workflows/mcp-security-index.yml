@@ -138,6 +138,16 @@ jobs:
             --ledger benchmarks/disclosure_ledger.json
 
       # ---- MkDocs ----
+      # The playground (docs/playground/) installs AgentAuditKit in the browser from a wheel
+      # published beside the page. scripts/mkdocs_hooks.py copies the wheel named here into
+      # the site with wheel.json, and fails the build if it is not this checkout's version.
+      - name: Build the playground's wheel
+        run: |
+          python -m pip install build
+          python -m build --wheel --outdir "$RUNNER_TEMP/playground-wheel" .
+          wheel=$(ls "$RUNNER_TEMP"/playground-wheel/agent_audit_kit-*-py3-none-any.whl)
+          echo "AAK_PLAYGROUND_WHEEL=$wheel" >> "$GITHUB_ENV"
+
       - name: Build MkDocs
         run: mkdocs build -d docs_build
 

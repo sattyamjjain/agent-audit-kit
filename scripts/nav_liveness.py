@@ -60,6 +60,18 @@ _RULE_PAGE_WORKERS = 4
 _UA = "agent-audit-kit-nav-liveness/1.0 (+https://github.com/sattyamjjain/agent-audit-kit)"
 
 _NAV_ENTRY_RE = re.compile(r":\s*([A-Za-z0-9_\-./]+\.md)\s*$", re.M)
+
+#: The browser playground's files, as site paths: the page, its script, style and examples, and
+#: the `wheel.json` the docs build writes (scripts/mkdocs_hooks.py). The nav links the page by its
+#: full address, which `_NAV_ENTRY_RE` does not read, so they are listed here;
+#: tests/test_playground.py checks each one is in docs/playground/ or written by the build.
+PLAYGROUND_PATHS: tuple[str, ...] = (
+    "playground/",
+    "playground/playground.js",
+    "playground/playground.css",
+    "playground/examples.json",
+    "playground/wheel.json",
+)
 _SITE_URL_RE = re.compile(r"^site_url:\s*(\S+)\s*$", re.M)
 _DIRECTORY_URLS_RE = re.compile(r"^use_directory_urls:\s*(\S+)\s*$", re.M)
 
@@ -129,11 +141,12 @@ def nav_urls(text: str | None = None) -> list[str]:
 
 
 def published_asset_urls(base: str | None = None) -> list[str]:
-    """The hook's published files that are NOT nav pages, as URLs.
+    """The hook's published files that are NOT nav pages, and the playground's files, as URLs.
 
     The PDF, `results.json`, the baseline snapshot and the two Black Hat
     abstracts are linked from docs pages and cited off-site, but they are not in
-    the nav, so the nav walk alone would not see them. link-check.yml excludes
+    the nav, so the nav walk alone would not see them. Nor would it see the
+    playground (`PLAYGROUND_PATHS`), which the nav links by its full address. link-check.yml excludes
     this site's `/docs/` subtree from lychee on the grounds that this job covers
     it — that is only true if "this job" covers the assets as well as the pages.
 
@@ -143,8 +156,9 @@ def published_asset_urls(base: str | None = None) -> list[str]:
     """
     if base is None:
         base = site_url()
+    playground = [base + path for path in PLAYGROUND_PATHS]
     if not HOOKS_PY.is_file():
-        return []
+        return playground
     tree = ast.parse(HOOKS_PY.read_text(encoding="utf-8"))
     names: list[str] = []
     research_dir = ""
@@ -169,9 +183,9 @@ def published_asset_urls(base: str | None = None) -> list[str]:
                     if isinstance(e, ast.Constant) and isinstance(e.value, str)
                 ]
     if not research_dir or not names:
-        return []
+        return playground
     nav = set(nav_sources())
-    out = []
+    out = list(playground)
     for name in names:
         rel = f"{research_dir}/{name}"
         if rel in nav:  # already walked as a page

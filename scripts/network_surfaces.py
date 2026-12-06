@@ -10,7 +10,9 @@ flag. This module is the one list. Two generators read it:
 - `scripts/gen_trust_pages.py` writes the table in docs/trust/data-handling.md
   from `NETWORK_SURFACES`, one row per network use: what turns it on, where it
   connects, what it sends, which credential it reads, and whether a file in the
-  scanned repository can turn it on.
+  scanned repository can turn it on. It writes the page's playground table from
+  `PLAYGROUND_DOWNLOADS` too: the files the browser playground's page downloads,
+  which the reader's browser fetches and no AgentAuditKit code does.
 
 `tests/test_trust_pages.py` holds the table to the code. It parses every module
 under `agent_audit_kit/`, and a module that imports a network library
@@ -465,6 +467,77 @@ NOT_NETWORK: dict[str, str] = {
         "passes, to refuse a private address. No AgentAuditKit command calls it."
     ),
 }
+
+
+#: The Pyodide release the browser playground (docs/playground/) loads. index.html and
+#: playground.js pin the same one, with its hashes; tests/test_playground.py holds the three
+#: together and scripts/playground_check.mjs runs AgentAuditKit in it.
+PLAYGROUND_PYODIDE_VERSION = "314.0.8"
+
+_PYODIDE_DIR = f"`cdn.jsdelivr.net/pyodide/v{PLAYGROUND_PYODIDE_VERSION}/full/`"
+
+
+class BrowserDownload(NamedTuple):
+    """One file the playground page downloads. The reader's browser makes the request, not AgentAuditKit."""
+
+    #: What the file is, as Markdown.
+    what: str
+    #: Where it comes from.
+    source: str
+    #: What checks it before it is used.
+    checked_by: str
+    #: When the page asks for it.
+    when: str
+
+
+PLAYGROUND_DOWNLOADS: tuple[BrowserDownload, ...] = (
+    BrowserDownload(
+        what="Pyodide's loader, `pyodide.js`",
+        source=_PYODIDE_DIR,
+        checked_by="The page's Subresource Integrity hash, the SHA-256 jsDelivr publishes for that file",
+        when="When the page opens",
+    ),
+    BrowserDownload(
+        what="Pyodide's package list, `pyodide-lock.json`",
+        source=_PYODIDE_DIR,
+        checked_by="A SHA-256 the page pins",
+        when="The first scan",
+    ),
+    BrowserDownload(
+        what="Pyodide's runtime: `pyodide.asm.mjs`, `pyodide.asm.wasm`, `python_stdlib.zip`",
+        source=_PYODIDE_DIR,
+        checked_by="No hash of the page's own: Pyodide's loader fetches them from its pinned release directory",
+        when="The first scan",
+    ),
+    BrowserDownload(
+        what="PyYAML, as Pyodide builds it",
+        source=_PYODIDE_DIR,
+        checked_by="Pyodide, against the SHA-256 in the package list",
+        when="The first scan",
+    ),
+    BrowserDownload(
+        what="`wheel.json` and the AgentAuditKit wheel it names",
+        source="This site, beside the page (`/docs/playground/`)",
+        checked_by="The wheel: the SHA-256 in `wheel.json`, written when the site was built",
+        when="The first scan",
+    ),
+    BrowserDownload(
+        what="`examples.json`, the example files",
+        source="This site, beside the page",
+        checked_by="None",
+        when="When an example is asked for",
+    ),
+)
+
+
+def render_playground_table() -> str:
+    """The data-handling page's playground table, one row per file the page downloads."""
+    head = ["| File | From | Checked by | When |", "|---|---|---|---|"]
+    rows = [
+        f"| {_cell(row.what)} | {_cell(row.source)} | {_cell(row.checked_by)} | {_cell(row.when)} |"
+        for row in PLAYGROUND_DOWNLOADS
+    ]
+    return "\n".join(head + rows)
 
 
 def surfaces_for(command: str) -> list[NetworkSurface]:

@@ -1,0 +1,64 @@
+name: Playground runs in Pyodide
+
+# docs/playground/ runs AgentAuditKit in the reader's browser, in Pyodide, whose CPython (3.14
+# for Pyodide 314) the test matrix does not cover, from a wheel installed without click. A
+# scanner that cannot import there, or a hash the page pins that no longer matches the release
+# it names, would otherwise show only in a reader's browser. This job builds the wheel and runs
+# it in Node's `pyodide` package at the version the page pins (scripts/playground_check.mjs says
+# what it checks). It downloads that release from npm and PyYAML from jsDelivr, as the page does.
+
+on:
+  pull_request:
+    paths:
+      - "agent_audit_kit/**"
+      - "docs/playground/**"
+      - "scripts/playground_check.mjs"
+      - "scripts/network_surfaces.py"
+      - "pyproject.toml"
+      - ".github/workflows/playground.yml"
+  push:
+    branches: [main]
+    paths:
+      - "agent_audit_kit/**"
+      - "docs/playground/**"
+      - "scripts/playground_check.mjs"
+      - "scripts/network_surfaces.py"
+      - "pyproject.toml"
+      - ".github/workflows/playground.yml"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  pyodide:
+    name: AgentAuditKit runs in the playground's Pyodide
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+
+      - name: Build the wheel
+        run: |
+          python -m pip install build
+          python -m build --wheel --outdir "$RUNNER_TEMP/wheel" .
+
+      - name: Install the Pyodide release the page pins
+        run: |
+          version=$(python -c "import sys; sys.path.insert(0, 'scripts'); import network_surfaces; print(network_surfaces.PLAYGROUND_PYODIDE_VERSION)")
+          npm install --prefix "$RUNNER_TEMP/pyodide" --no-save --no-audit --no-fund --ignore-scripts "pyodide@$version"
+
+      - name: Run the wheel in Pyodide
+        run: |
+          wheel=$(ls "$RUNNER_TEMP"/wheel/agent_audit_kit-*-py3-none-any.whl)
+          node scripts/playground_check.mjs "$wheel" "$RUNNER_TEMP/pyodide/node_modules/pyodide"

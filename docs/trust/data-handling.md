@@ -118,6 +118,29 @@ base image and installs the package and its dependencies from PyPI before
 the scan starts. The published image at `ghcr.io/sattyamjjain/agent-audit-kit` is
 built the same way in the release workflow.
 
+## The browser playground
+
+The [playground](../playground/index.html) runs AgentAuditKit in the reader's
+browser, in Pyodide, on one file pasted into the page. AgentAuditKit makes no
+request there either: `run_snippet` in `agent_audit_kit/playground.py` unsets
+`AAK_FETCH_SERVER_CARD_URL` for the scan and reads only the feeds bundled in the
+wheel. What is pasted is never sent; it is written to Pyodide's in-memory file
+system and scanned there. The page downloads the files below, and its
+Content-Security-Policy lets the browser connect only to this site and to
+`cdn.jsdelivr.net`. jsDelivr is a third party: like any CDN, it sees the
+reader's IP address and browser when the page asks it for Pyodide.
+
+<!-- playground-downloads:begin -->
+| File | From | Checked by | When |
+|---|---|---|---|
+| Pyodide's loader, `pyodide.js` | `cdn.jsdelivr.net/pyodide/v314.0.8/full/` | The page's Subresource Integrity hash, the SHA-256 jsDelivr publishes for that file | When the page opens |
+| Pyodide's package list, `pyodide-lock.json` | `cdn.jsdelivr.net/pyodide/v314.0.8/full/` | A SHA-256 the page pins | The first scan |
+| Pyodide's runtime: `pyodide.asm.mjs`, `pyodide.asm.wasm`, `python_stdlib.zip` | `cdn.jsdelivr.net/pyodide/v314.0.8/full/` | No hash of the page's own: Pyodide's loader fetches them from its pinned release directory | The first scan |
+| PyYAML, as Pyodide builds it | `cdn.jsdelivr.net/pyodide/v314.0.8/full/` | Pyodide, against the SHA-256 in the package list | The first scan |
+| `wheel.json` and the AgentAuditKit wheel it names | This site, beside the page (`/docs/playground/`) | The wheel: the SHA-256 in `wheel.json`, written when the site was built | The first scan |
+| `examples.json`, the example files | This site, beside the page | None | When an example is asked for |
+<!-- playground-downloads:end -->
+
 ## Running fully offline
 
 - CLI: run `aak scan` without `--verify-secrets`, `--probe-tls`, `--llm-scan`

@@ -426,6 +426,10 @@ def test_nothing_else_on_the_built_site_gains_a_row_header(site: Path) -> None:
     stray: list[str] = []
     fact_tables = 0
     for page in pages:
+        if (REPO_ROOT / "docs" / page.relative_to(site)).is_file():
+            # A hand-written HTML page under docs/ (the playground) is copied as it is, never
+            # rendered or rewritten, so its own `scope` attributes are its author's, not the hook's.
+            continue
         for table in _tables(page.read_text(encoding="utf-8")):
             cells = [cell for row in table["head"] + table["rows"] for cell in row]
             if _is_fact_table(table) or _is_listing(table):

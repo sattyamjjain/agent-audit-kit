@@ -65,12 +65,26 @@ shipped in | Title`` for the retired ones) get the same, because their first cel
 the rule its row is about. The HTML is read with ``html.parser`` and written back token
 by token, with no regular expression over markup, and a page without such a table is
 returned as it came.
+
+**The fifth job: the playground's wheel.** ``docs/playground/`` runs AgentAuditKit in
+the browser and installs it from a wheel published beside the page. The deploy workflow
+builds that wheel from the checkout and names it in ``AAK_PLAYGROUND_WHEEL``; ``on_files``
+publishes it at ``playground/<wheel name>`` with ``playground/wheel.json``, which gives
+the page the file name, the version and the hash it checks the download against. The
+wheel must be the checkout's own version, so a stale one fails the build. A build
+without the variable (a local preview, the strict build in CI) still writes
+``wheel.json``, saying there is no wheel, and the page shows that reason.
 """
 
 from __future__ import annotations
 
+import ast
+import base64
 import dataclasses
+import hashlib
 import importlib.util
+import json
+import os
 import re
 import sys
 from html.parser import HTMLParser
@@ -214,6 +228,77 @@ def _publish_rule_pages(files: Any, config: Any) -> None:
         files.append(File.generated(config, src_uri, content=markdown, inclusion=inclusion))
 
 
+#: The playground page's directory, in docs/ and in the site.
+PLAYGROUND_DIR = "playground"
+#: The variable naming the wheel to publish beside the playground page
+#: (mcp-security-index.yml sets it after building the wheel).
+PLAYGROUND_WHEEL_ENV = "AAK_PLAYGROUND_WHEEL"
+
+
+def checkout_version() -> str:
+    """``__version__`` from the checkout's ``agent_audit_kit/__init__.py``, read without importing it.
+
+    Read from the file because an editable install elsewhere (a worktree's
+    environment points at the main checkout) would answer with its own version.
+    """
+    tree = ast.parse((REPO_ROOT / "agent_audit_kit" / "__init__.py").read_text(encoding="utf-8"))
+    for node in tree.body:
+        if (
+            isinstance(node, ast.Assign)
+            and any(isinstance(t, ast.Name) and t.id == "__version__" for t in node.targets)
+            and isinstance(node.value, ast.Constant)
+            and isinstance(node.value.value, str)
+        ):
+            return node.value.value
+    raise ValueError("mkdocs_hooks: agent_audit_kit/__init__.py assigns no __version__ string")
+
+
+def playground_manifest(wheel: Path | None, version: str) -> dict[str, str | None]:
+    """The text of ``playground/wheel.json``: the wheel the page installs, or why there is none.
+
+    ``integrity`` is the wheel's SHA-256 in Subresource Integrity form, which the page
+    passes to ``fetch`` so the browser refuses a wheel that differs from the one built.
+
+    Raises:
+        ValueError: the wheel is not ``agent_audit_kit-<version>-py3-none-any.whl`` for
+            the checkout's version, so the page would install other code than these docs
+            describe.
+    """
+    if wheel is None:
+        return {
+            "wheel": None,
+            "version": version,
+            "integrity": None,
+            "reason": (
+                "this build of the documentation did not publish the AgentAuditKit wheel, so the "
+                "playground cannot run here; the published site at "
+                "https://sattyamjjain.github.io/agent-audit-kit/docs/playground/ can"
+            ),
+        }
+    expected = f"agent_audit_kit-{version}-py3-none-any.whl"
+    if wheel.name != expected:
+        raise ValueError(
+            f"mkdocs_hooks: {PLAYGROUND_WHEEL_ENV} names {wheel.name}, but this checkout is "
+            f"version {version}, whose wheel is {expected}. Build the wheel from this checkout."
+        )
+    digest = base64.b64encode(hashlib.sha256(wheel.read_bytes()).digest()).decode("ascii")
+    return {"wheel": wheel.name, "version": version, "integrity": f"sha256-{digest}"}
+
+
+def _publish_playground(files: Any, config: Any) -> None:
+    """Add ``playground/wheel.json`` and, when one was built, the wheel it names."""
+    raw = os.environ.get(PLAYGROUND_WHEEL_ENV, "").strip()
+    wheel = Path(raw) if raw else None
+    if wheel is not None and not wheel.is_file():
+        raise FileNotFoundError(f"mkdocs_hooks: {PLAYGROUND_WHEEL_ENV} names {raw}, which is not a file")
+    manifest = playground_manifest(wheel, checkout_version())
+    if wheel is not None:
+        files.append(File.generated(config, f"{PLAYGROUND_DIR}/{wheel.name}", abs_src_path=str(wheel.resolve())))
+    files.append(
+        File.generated(config, f"{PLAYGROUND_DIR}/wheel.json", content=json.dumps(manifest, indent=2) + "\n")
+    )
+
+
 def colliding_destinations(files: Any) -> dict[str, list[str]]:
     """Built file destination -> the source files that would be written to it, when more than one.
 
@@ -234,7 +319,7 @@ def colliding_destinations(files: Any) -> dict[str, list[str]]:
 
 
 def on_files(files: Any, config: Any) -> Any:
-    """Add the research artifacts and the per-rule pages to the build."""
+    """Add the research artifacts, the per-rule pages and the playground's wheel to the build."""
     for name in PUBLISHED_FILES:
         source = REPO_ROOT / RESEARCH_DIR / name
         if not source.is_file():
@@ -255,6 +340,7 @@ def on_files(files: Any, config: Any) -> Any:
             )
         )
     _publish_rule_pages(files, config)
+    _publish_playground(files, config)
     clashes = colliding_destinations(files)
     if clashes:
         # Loud, like the missing research file above: the alternative is a page that
