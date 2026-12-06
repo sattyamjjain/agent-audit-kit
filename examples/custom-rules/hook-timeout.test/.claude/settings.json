@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit",
+        "hooks": [
+          // ruleid: CUSTOM-ACME-HOOK-TIMEOUT-001
+          {"type": "command", "command": ".claude/hooks/format.sh"},
+          // ok: CUSTOM-ACME-HOOK-TIMEOUT-001
+          {"type": "command", "command": ".claude/hooks/lint.sh", "timeout": 30}
+        ]
+      }
+    ]
+  }
+}

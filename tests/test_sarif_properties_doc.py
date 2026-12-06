@@ -16,15 +16,18 @@ import json
 from pathlib import Path
 from typing import Any
 
+from agent_audit_kit.custom_rules import CustomRule, load_rule_file, make_custom_finding
 from agent_audit_kit.engine import _data_feeds
 from agent_audit_kit.models import Notice, ScanResult, Suppression
 from agent_audit_kit.output.sarif import format_results
+from agent_audit_kit.rules import lookup
 from agent_audit_kit.rules.builtin import RULES
 from agent_audit_kit.sarif.diff import diff_sarif
 from agent_audit_kit.scanners._helpers import make_finding
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PAGE = REPO_ROOT / "docs" / "reference" / "sarif.md"
+EXAMPLE_RULES = REPO_ROOT / "examples" / "custom-rules" / "npx-unpinned.yml"
 
 #: Objects whose own keys the page documents, besides every property bag.
 DOCUMENTED_OBJECTS = (
@@ -46,14 +49,20 @@ def _stale_feeds() -> dict[str, dict[str, str]]:
     return feeds
 
 
+def _custom_rule() -> CustomRule:
+    rules = load_rule_file(EXAMPLE_RULES, "examples/custom-rules/npx-unpinned.yml")
+    return rules[0]
+
+
 def _busy_result() -> ScanResult:
     rule_id = next(rid for rid, rule in RULES.items() if rule.remediation and rule.incident_references)
     finding = make_finding(rule_id, "skills/a/SKILL.md", "evidence", 2)
     finding.related_locations = [{"file_path": "skills/b/SKILL.md", "line_number": 3, "message": "with this"}]
     failure = make_finding("AAK-INTERNAL-SCANNER-FAIL", "", "scanner='Agent config' error=RuntimeError: boom")
     gap = make_finding("AAK-LLM-002", ".mcp.json", "tool 'x' not analyzed: no credential")
+    custom = make_custom_finding(_custom_rule(), ".mcp.json", "server acme", 3)
     result = ScanResult(
-        findings=[finding, failure, gap], files_scanned=2, data_feeds=_stale_feeds(), agent_surface_files=1,
+        findings=[finding, failure, gap, custom], files_scanned=2, data_feeds=_stale_feeds(), agent_surface_files=1,
         analysis={"typescript": {"status": "data-flow", "grammar": "tree-sitter-typescript 0.23.2",
                                  "candidateFiles": "1", "analysedFiles": "1"}},
     )
@@ -73,13 +82,17 @@ def _busy_result() -> ScanResult:
     baselined.suppression = Suppression("baseline", "accepted", "accepted in the baseline b.json", "b.json")
     finding.suppression = Suppression("waiver", "rejected", "old", ".agent-audit-kit.yml waivers[1]", owner="o", expires="2000-01-01")
     result.suppressed = [waived, commented, baselined]
-    result.notices = [Notice("inline-invalid", "aak-ignore suppresses nothing", "a.py", 9), Notice("waiver-unused", "unused")]
+    result.notices = [
+        Notice("inline-invalid", "aak-ignore suppresses nothing", "a.py", 9), Notice("waiver-unused", "unused"),
+        Notice("custom-rule-cap", "CUSTOM-X stopped at 100 findings in this file", ".mcp.json"),
+    ]
     result.baseline_file = "b.json"
     return result
 
 
 def _documents(tmp_path: Path) -> list[dict[str, Any]]:
-    busy = json.loads(format_results(_busy_result(), project_root=tmp_path))
+    with lookup.active([_custom_rule()]):
+        busy = json.loads(format_results(_busy_result(), project_root=tmp_path))
     empty = json.loads(format_results(ScanResult(data_feeds=_data_feeds()), project_root=tmp_path))
     diffed = diff_sarif(empty, busy)
     return [busy, empty, diffed]
@@ -126,7 +139,7 @@ def test_the_documents_exercise_every_branch(tmp_path: Path) -> None:
         "primaryLocationFingerprint", "primaryLocationLineHash", "relatedLocations",
         "aak_diff_state", "aak_diff_summary", "newly_introduced",
         "suppressions", "toolConfigurationNotifications", "aakKind", "aakNotice", "owner", "expires",
-        "ticket", "justification", "status", "kind",
+        "ticket", "justification", "status", "kind", "aakOrigin", "aakRuleSource",
     }
     assert expected <= keys, sorted(expected - keys)
 

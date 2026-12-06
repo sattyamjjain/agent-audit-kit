@@ -93,6 +93,8 @@ EXPECTED_PARAMS = {
     "live", "yes", "live_server", "live_timeout", "live_env", "live_allow_private", "live_out",
     # Advisory-tier findings, hidden by default (rules/tiers.py, tests/test_rule_tiers.py).
     "include_advisory",
+    # Custom rule files run beside AAK's rules (tests/test_custom_rules_scan.py).
+    "custom_rules",
 }
 
 

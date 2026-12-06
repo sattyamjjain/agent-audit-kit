@@ -18,7 +18,7 @@
         "required": ["ruleId", "path", "fingerprint", "count", "severity", "line", "title"],
         "additionalProperties": true,
         "properties": {
-          "ruleId": {"type": "string", "pattern": "^AAK-"},
+          "ruleId": {"type": "string", "pattern": "^(AAK|CUSTOM)-"},
           "path": {"type": "string", "description": "The finding's file, relative to the scanned directory, with / separators."},
           "fingerprint": {
             "type": "string",

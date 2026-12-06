@@ -114,8 +114,10 @@ class Notice:
 
     ``kind`` is one of ``inline-invalid``, ``inline-content-rule``,
     ``waiver-expired``, ``waiver-expiring``, ``waiver-long``, ``waiver-unused``
-    and ``baseline-stale``. A notice gates nothing; the reports print it, JSON
-    lists it under ``notices`` and SARIF as a tool configuration notification.
+    and ``baseline-stale``, or ``custom-rule-cap`` when a custom rule stopped at
+    a cap (`custom_rules.evaluate`). A notice gates nothing; the reports print
+    it, JSON lists it under ``notices`` and SARIF as a tool configuration
+    notification.
     """
 
     kind: str

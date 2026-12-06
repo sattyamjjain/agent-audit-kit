@@ -107,7 +107,7 @@ severity, because they say part of the run is missing.
 | `owaspMcpReferences` | string array | OWASP MCP Top 10 ids, such as `MCP05:2025` |
 | `owaspAgenticReferences` | string array | OWASP Top 10 for Agentic Applications ids, such as `ASI02` |
 | `adversaReferences` | string array | Adversa AI MCP Top 25 ids |
-| `helpUri` | string or null | The rule's page on the docs site, the same URL as SARIF's `helpUri`; null for a rule id the registry does not hold |
+| `helpUri` | string or null | The rule's page on the docs site, the same URL as SARIF's `helpUri`; for a [custom rule](../custom-rules.md), its `help-uri`; null for a rule id the registry does not hold and a custom rule without one |
 | `fingerprint` | string, 64 hex | SARIF's `partialFingerprints.primaryLocationLineHash` for this finding ([formula](sarif.md#fingerprints)). It stays the same when code above the line moves and changes when the line itself changes, so it identifies the same finding across runs the way GitHub code scanning does |
 | `owaspAstReferences` | string array | OWASP Agentic Skills Top 10 ids, such as `AST01` |
 | `incidentReferences` | string array | Disclosed incidents behind the rule, `<VENDOR>-<DATE>` |
@@ -119,6 +119,7 @@ severity, because they say part of the run is missing.
 | `maestroReferences` | string array | CSA MAESTRO layers, `MAESTRO-L1` to `-L7` |
 | `relatedLocations` | array | Only when the finding has them: other files that, with `filePath`, make up the finding, each `{file_path, line_number, message}` |
 | `suppression` | object | On every entry of `suppressedFindings`, and on an open finding whose waiver expired ([below](#suppressions)) |
+| `origin` | string | `custom`, only on a finding of a [custom rule](../custom-rules.md), whose `ruleId` starts `CUSTOM-` |
 
 ## Suppressions
 
@@ -136,9 +137,10 @@ baseline](../how-to/suppress-and-baseline.md). In the report, a finding's
 
 Each entry of `notices` is `{kind, level, message, path, line}`. `kind` is one
 of `inline-invalid`, `inline-content-rule`, `waiver-expired` (each `level`
-`warning`), `waiver-expiring`, `waiver-long`, `waiver-unused` and
-`baseline-stale` (`note`); `path` is empty and `line` null when the notice is
-not about one place. A notice gates nothing.
+`warning`), `waiver-expiring`, `waiver-long`, `waiver-unused`,
+`baseline-stale` and `custom-rule-cap` (a custom rule stopped at a cap; `note`);
+`path` is empty and `line` null when the notice is not about one place. A notice
+gates nothing.
 
 ## `dataFeeds`
 

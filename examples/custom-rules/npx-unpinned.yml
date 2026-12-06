@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../../schema/custom-rules-v1.schema.json
+# An internal package launched through npx without a version: the next run takes
+# whatever the registry serves that day.
+schemaVersion: custom-rules-v1
+rules:
+  - id: CUSTOM-ACME-NPX-UNPINNED-001
+    title: An @acme package launched through npx without a version
+    severity: high
+    target: mcp-server
+    category: supply-chain
+    remediation: Pin the package to a release, as in npx -y @acme/search@2.4.1.
+    references: [https://wiki.example.com/security/pinning]
+    owasp-mcp: [MCP04:2025]
+    help-uri: https://wiki.example.com/security/aak/npx-unpinned
+    match:
+      all:
+        - { path: command, equals: npx }
+        - { path: "args[*]", regex: "^@acme/" }
+        - not: { path: "args[*]", regex: "^@acme/[^@]+@[0-9]" }
+    message: "server {name} launches an @acme package with no version: {args}"

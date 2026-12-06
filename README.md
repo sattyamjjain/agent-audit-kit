@@ -142,13 +142,13 @@ paths (`discovery.MCP_SERVER_CONFIGS`): <!-- mcp-config-locations -->`.mcp.json`
 `.factory/mcp.json` and `mcp.json`<!-- /mcp-config-locations -->, and each other client's config in its own
 dialect ([client table](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/coverage/clients.md)).
 
-Every finding carries severity, evidence, a file and line, and remediation.
-Each rule has a page in the [rule reference](https://sattyamjjain.github.io/agent-audit-kit/docs/rules/).
+Every finding carries severity, evidence, file, line and remediation.
+Each rule has a page in the [rule reference](https://sattyamjjain.github.io/agent-audit-kit/docs/rules/); add [your own](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/custom-rules.md).
 
 ## Why not a hosted scanner
 
 - **Offline and deterministic.** Your code and secrets never leave the machine,
-  and the same input always yields the same findings — measured at
+  and the same input always yields the same findings, measured at
   [20/20 identical runs, 0% variance](https://github.com/sattyamjjain/agent-audit-kit/blob/main/benchmarks/determinism/RESULTS.md).
   An LLM in the loop cannot promise that, and CI diffs and audit
   re-runs need it.

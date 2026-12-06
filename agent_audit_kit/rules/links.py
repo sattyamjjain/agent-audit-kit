@@ -7,7 +7,7 @@ and follow it from GitHub's Security tab.
 
 from __future__ import annotations
 
-__all__ = ["DOCS_URL", "HELP_URI_BASE", "help_uri"]
+__all__ = ["DOCS_URL", "HELP_URI_BASE", "help_uri", "rule_help_uri"]
 
 #: The documentation site's root, served from the gh-pages branch.
 DOCS_URL = "https://sattyamjjain.github.io/agent-audit-kit/docs/"
@@ -46,3 +46,19 @@ def help_uri(rule_id: str) -> str:
     address an ingester should cache.
     """
     return f"{HELP_URI_BASE}/{rule_id}/"
+
+
+def rule_help_uri(rule_id: str) -> str | None:
+    """Where a report links a finding of `rule_id`: AAK's page for its own rule, a
+    custom rule's `help-uri` (None when it sets none), and None for an id no rule has.
+
+    A custom rule is found while the scan that loaded it runs (`rules.lookup`).
+    """
+    from agent_audit_kit.rules.lookup import lookup
+
+    rule = lookup(rule_id)
+    if rule is None:
+        return None
+    if getattr(rule, "origin", "") == "custom":
+        return getattr(rule, "help_uri", "") or None
+    return help_uri(rule_id)

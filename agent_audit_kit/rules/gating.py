@@ -170,10 +170,24 @@ def reports_at_info(family: str, rule_id: str) -> bool:
     return rule_id in MEASURING.get(family, frozenset())
 
 
+#: Why a custom rule whose rule file sets `gating: false` does not gate.
+CUSTOM_NOT_GATING_REASON = "custom rules whose rule file sets gating: false"
+
+
+def _custom_held(rule_id: str) -> bool:
+    """A custom rule of the running scan whose rule file sets `gating: false`."""
+    from agent_audit_kit.rules.lookup import custom_rule
+
+    custom = custom_rule(rule_id)
+    return custom is not None and not custom.gating
+
+
 def reason(rule_id: str) -> str:
     """Why `rule_id` does not gate, with the page its number will be on; "" when it gates."""
     hold = HELD.get(rule_id)
-    return f"{hold.reason} ({hold.results_page})" if hold is not None else ""
+    if hold is not None:
+        return f"{hold.reason} ({hold.results_page})"
+    return CUSTOM_NOT_GATING_REASON if _custom_held(rule_id) else ""
 
 
 def reasons(rule_ids: list[str] | set[str] | frozenset[str]) -> str:
@@ -193,6 +207,8 @@ def gates_build(rule_id: str) -> bool:
         rule_id: The finding's rule identifier.
 
     Returns:
-        False for the rules in ``NOT_GATING``, True for every other rule.
+        False for the rules in ``NOT_GATING`` and for a custom rule of the
+        running scan whose rule file sets ``gating: false``, True for every
+        other rule.
     """
-    return rule_id not in NOT_GATING
+    return rule_id not in NOT_GATING and not _custom_held(rule_id)

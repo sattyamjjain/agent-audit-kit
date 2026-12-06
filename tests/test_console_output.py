@@ -20,6 +20,7 @@ from click.testing import CliRunner
 from agent_audit_kit.cli import cli
 from agent_audit_kit.models import ScanResult
 from agent_audit_kit.output import console
+from agent_audit_kit.rules.builtin import RULES
 from agent_audit_kit.rules.links import help_uri
 from agent_audit_kit.scanners._helpers import make_finding
 
@@ -100,7 +101,7 @@ def test_rules_are_ordered_by_severity_then_count_then_id(plain: None) -> None:
     findings += _findings(3, ("AAK-SECRET-004",)).findings
     text = console.format_results(ScanResult(findings=findings), group_by="rule")
     headers = [line.split()[0] for line in text.splitlines() if line.startswith("AAK-")]
-    severities = {rid: console.RULES[rid].severity.numeric() for rid in headers}
+    severities = {rid: RULES[rid].severity.numeric() for rid in headers}
     assert [severities[h] for h in headers] == sorted(severities.values(), reverse=True)
 
 

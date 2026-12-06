@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    // ruleid: CUSTOM-ACME-MCP-ENV-PREFIX-001
+    "search": {"command": "/opt/acme/bin/search", "env": {"ACME_REGION": "eu", "CACHE_DIR": "/tmp/search"}},
+    // ok: CUSTOM-ACME-MCP-ENV-PREFIX-001
+    "tickets": {"command": "/opt/acme/bin/tickets", "env": {"ACME_REGION": "eu"}},
+    // ok: CUSTOM-ACME-MCP-ENV-PREFIX-001
+    "docs": {"command": "/opt/acme/bin/docs"}
+  }
+}

@@ -15,8 +15,8 @@ from pathlib import Path
 from agent_audit_kit import __version__
 from agent_audit_kit.models import Finding, Notice, ScanResult, Severity, Suppression
 from agent_audit_kit.output.notices import suppressed_by_kind
-from agent_audit_kit.rules.builtin import RULES
-from agent_audit_kit.rules.links import help_uri
+from agent_audit_kit.rules.links import rule_help_uri
+from agent_audit_kit.rules.lookup import is_custom
 from agent_audit_kit.sarif.fingerprints import LineCache, partial_fingerprint
 
 #: The value of the report's `schemaVersion`. `--format json-v1` names this
@@ -47,7 +47,7 @@ def _finding_to_dict(finding: Finding, line_cache: LineCache) -> dict:
         # not hold, which has none (SARIF leaves its helpUri out the same way).
         # The fingerprint is SARIF's primaryLocationLineHash, the value GitHub
         # matches alerts on, so a finding keyed on it here is the alert there.
-        "helpUri": help_uri(finding.rule_id) if finding.rule_id in RULES else None,
+        "helpUri": rule_help_uri(finding.rule_id),
         "fingerprint": partial_fingerprint(finding, line_cache),
         "owaspAstReferences": finding.owasp_ast_references,
         "incidentReferences": finding.incident_references,
@@ -63,6 +63,9 @@ def _finding_to_dict(finding: Finding, line_cache: LineCache) -> dict:
     }
     if finding.related_locations:
         d["relatedLocations"] = finding.related_locations
+    if is_custom(finding.rule_id):
+        # A finding of a custom rule (a rule file's, not AAK's); absent otherwise.
+        d["origin"] = "custom"
     if finding.suppression is not None:
         # On every entry of `suppressedFindings`, and on an open finding whose
         # waiver expired (status "rejected").

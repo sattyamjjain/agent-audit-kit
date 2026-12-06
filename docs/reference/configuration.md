@@ -40,6 +40,7 @@ The tables on this page are written from `agent_audit_kit/commands/_config_keys.
 | `ignore-paths` | list or comma-separated string | none | `--ignore-paths` | 0.2.0 | Paths to skip |
 | `rules` | list or comma-separated string | every rule | `--rules` | 0.2.0 | Run only these rules |
 | `exclude-rules` | list or comma-separated string | none | `--exclude-rules` | 0.2.0 | Turn these rules off everywhere |
+| `custom-rules` | paths, folders or globs, relative to this file | none | `--custom-rules` | 0.7.0 | Rule files of your own checks to run beside AAK's rules; each must resolve inside the scanned project ([custom rules](../custom-rules.md)) |
 | `verbose` | boolean | `false` | `-v`, `--verbose` | 0.2.0 | Progress on stderr; the console report shows each finding's fingerprint |
 | `score` | boolean | `false` | `--score` | 0.2.0 | Show the security score and grade |
 | `owasp-report` | boolean | `false` | `--owasp-report` | 0.2.0 | Print the OWASP coverage matrix instead of the findings |

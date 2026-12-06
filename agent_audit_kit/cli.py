@@ -827,31 +827,46 @@ def report_cmd(path: str, framework: str, report_format: str | None, output_file
         sys.exit(EXIT_ERROR)
 
     project = Path(path)
-    result = run_scan(project_root=project)
+    # The custom rules the project's .agent-audit-kit.yml lists, as `aak scan` runs them.
+    from agent_audit_kit.commands._common import _load_config
+    from agent_audit_kit.custom_rules import load_for_scan
+    from agent_audit_kit.custom_rules.evaluate import SCANNER_NAME
+    from agent_audit_kit.engine import _refused_file_findings
+    from agent_audit_kit.rules import lookup
 
-    if report_format != "text":
-        if output_file:
-            ok, msg = emit_pdf(result, framework, Path(output_file))
-        else:
-            try:
-                # "." rather than the current directory's path, so the file is opened
-                # from the directory itself and no directory above it can move the write.
-                ok, msg = emit_pdf_in(result, framework, Path("."))
-            except ReportWriteError as exc:
-                tail = "" if isinstance(exc.reason, _PartlyWritten) else f" {exc.name} was not changed."
-                click.echo(f"Cannot write the report: {exc}.{tail}", err=True)
+    import yaml
+
+    try:
+        custom = load_for_scan(_load_config(None, project), project)
+    except (ValueError, OSError, yaml.YAMLError) as exc:
+        click.echo(f"Error: .agent-audit-kit.yml: {exc}", err=True)
+        sys.exit(EXIT_ERROR)
+    with lookup.active(custom.rules):
+        result = run_scan(project_root=project, custom_rules=custom.rules)
+        result.findings.extend(_refused_file_findings(SCANNER_NAME, custom.refused, project))
+        if report_format != "text":
+            if output_file:
+                ok, msg = emit_pdf(result, framework, Path(output_file))
+            else:
+                try:
+                    # "." rather than the current directory's path, so the file is opened
+                    # from the directory itself and no directory above it can move the write.
+                    ok, msg = emit_pdf_in(result, framework, Path("."))
+                except ReportWriteError as exc:
+                    tail = "" if isinstance(exc.reason, _PartlyWritten) else f" {exc.name} was not changed."
+                    click.echo(f"Cannot write the report: {exc}.{tail}", err=True)
+                    sys.exit(EXIT_ERROR)
+            click.echo(msg, err=True)
+            if not ok and report_format == "pdf":
+                # reportlab was found but did not import; the text version is written.
                 sys.exit(EXIT_ERROR)
-        click.echo(msg, err=True)
-        if not ok and report_format == "pdf":
-            # reportlab was found but did not import; the text version is written.
-            sys.exit(EXIT_ERROR)
-    else:
-        text = _text_report(result, framework)
-        if output_file:
-            Path(output_file).write_text(text, encoding="utf-8")
-            click.echo(f"wrote {output_file}", err=True)
         else:
-            click.echo(text)
+            text = _text_report(result, framework)
+            if output_file:
+                Path(output_file).write_text(text, encoding="utf-8")
+                click.echo(f"wrote {output_file}", err=True)
+            else:
+                click.echo(text)
 
 
 # ---------------------------------------------------------------------------

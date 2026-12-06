@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../../schema/custom-rules-v1.schema.json
+# The old deploy script skips the release checks; an instruction file that still
+# names it sends the agent around them. One finding per line that names it.
+schemaVersion: custom-rules-v1
+rules:
+  - id: CUSTOM-ACME-LEGACY-DEPLOY-001
+    title: An instruction file names the retired deploy script
+    severity: medium
+    target: instruction
+    remediation: Point the agent at scripts/deploy.sh, which runs the release checks.
+    match: { path: text, regex: "legacy-deploy\\.sh", report: each-match }

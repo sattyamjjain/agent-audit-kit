@@ -1574,6 +1574,57 @@ def _user_mcp_servers(k: int) -> dict[str, str]:
     return {".cursor/mcp.json": json.dumps({"mcpServers": servers})}
 
 
+# Custom rules (`agent_audit_kit.custom_rules`): the rule file rides in the crafted tree as
+# `custom-rules.yml`, which no reader takes for an agent surface, and the scan loads it.
+def _custom_rules_scan(root: Path) -> object:
+    from agent_audit_kit.custom_rules import evaluate, load_rule_file
+
+    return evaluate.scan(root, load_rule_file(root / "custom-rules.yml"))
+
+
+def _custom_rule_file(rules: list[str]) -> str:
+    return "schemaVersion: custom-rules-v1\nrules:\n" + "".join(rules)
+
+
+def _custom_rule(i: int, target: str, match: str) -> str:
+    return (f"  - id: CUSTOM-STALL-{i:03d}\n    title: t\n    severity: low\n    target: {target}\n"
+            f"    remediation: r\n    match: {match}\n")
+
+
+#: Fifty rules over every server, each reading the launch a different way.
+_CUSTOM_FIFTY = _custom_rule_file([
+    _custom_rule(i, "mcp-server", f'{{all: [{{path: command, equals: npx}}, {{path: "args[*]", regex: "pkg-{i % 10}"}}, '
+                                  f'{{not: {{path: "env.@keys", regex: "^SAFE_{i}$"}}}}]}}')
+    for i in range(50)
+])
+
+
+def _custom_many_servers(k: int) -> dict[str, str]:
+    servers = {f"s{i}": {"command": "npx", "args": ["-y", f"pkg-{i}"], "env": {"K": "v"}} for i in range(k)}
+    return {".mcp.json": json.dumps({"mcpServers": servers}, indent=1), "custom-rules.yml": _CUSTOM_FIFTY}
+
+
+def _custom_wildcard_args(k: int) -> dict[str, str]:
+    rules = _custom_rule_file([
+        _custom_rule(1, "mcp-server", '{path: "args[*]", regex: "^@acme/(a+)+$", quantifier: all}'),
+        _custom_rule(2, "mcp-server", '{path: "args[*]", not-regex: "@[0-9]"}'),
+    ])
+    server = {"command": "npx", "args": ["@acme/" + "a" * 5] * k}
+    return {".mcp.json": json.dumps({"mcpServers": {"s": server}}), "custom-rules.yml": rules}
+
+
+def _custom_long_lines(k: int) -> dict[str, str]:
+    """Lines past the 4,096-character cut, read by a pattern `re` takes years over."""
+    rules = _custom_rule_file([_custom_rule(1, "instruction", '{path: text, regex: "(x+x+)+y", report: each-match}')])
+    return {"CLAUDE.md": ("x" * 5_000 + "\n") * (k // 50 or 1), "custom-rules.yml": rules}
+
+
+def _custom_catastrophic(k: int) -> dict[str, str]:
+    """One line of `a`s that `(a+)+$` makes `re` backtrack over for ever."""
+    rules = _custom_rule_file([_custom_rule(1, "instruction", '{path: text, regex: "(a+)+$"}')])
+    return {"CLAUDE.md": "a" * k + "!\n", "custom-rules.yml": rules}
+
+
 # Rows that read TypeScript through tree-sitter, and skip where it is not installed.
 _TS_GRAMMAR_SHAPES = frozenset({
     "ts-stdio-fanout", "ts-stdio-nested-functions", "ts-stdio-nested-patterns",
@@ -2989,6 +3040,13 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
             {"matcher": f"M{i}", "hooks": [{"type": "command", "command": "x"}]} for i in range(k)]}}),
     }, 1_000, False),
     "lsp-one-line-diagnostics": (_lsp_one_line_diagnostics, lambda k: {"buffer.txt": "a" * (90 * k), "count.txt": str(4 * k)}, 1_000, False),
+    # Custom rules: fifty rules over every server of a config, a wildcard over a long `args`
+    # list, and patterns `re` would backtrack over for years, on long lines and one long line.
+    # The matcher reads each character once, and each server is placed in one pass per file.
+    "custom-many-rules-many-servers": (_custom_rules_scan, _custom_many_servers, 300, True),
+    "custom-wildcard-args": (_custom_rules_scan, _custom_wildcard_args, 5_000, False),
+    "custom-instruction-long-lines": (_custom_rules_scan, _custom_long_lines, 500, False),
+    "custom-catastrophic-pattern": (_custom_rules_scan, _custom_catastrophic, 40_000, False),
 }
 
 

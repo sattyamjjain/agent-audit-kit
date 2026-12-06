@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=../../schema/custom-rules-v1.schema.json
+# A skill that pre-approves Bash with no pattern lets the agent run any command
+# while the skill is loaded.
+schemaVersion: custom-rules-v1
+rules:
+  - id: CUSTOM-ACME-SKILL-UNSCOPED-BASH-001
+    title: A skill pre-approves every Bash command
+    severity: medium
+    target: skill
+    remediation: Name the commands the skill needs, as in Bash(make test:*), instead of Bash.
+    owasp-ast: [AST03]
+    match: { path: "allowed_tools[*]", equals: Bash }
+    message: "skill {name} lists Bash in allowed-tools"

@@ -28,7 +28,7 @@ from __future__ import annotations
 
 from agent_audit_kit.models import INCOMPLETE_RULE_IDS
 
-__all__ = ["CONTENT_MODULES", "CONTENT_RULE_IDS", "inline_allowed", "never_suppressed"]
+__all__ = ["CONTENT_MODULES", "CONTENT_RULE_IDS", "CONTENT_TARGETS", "inline_allowed", "never_suppressed"]
 
 #: Scanner modules whose every rule judges agent-read text or a malware feed's
 #: verdict. `agent_audit_kit.llm_scan` is one too (its ids are listed below).
@@ -108,6 +108,20 @@ def never_suppressed(rule_id: str) -> bool:
     return rule_id in INCOMPLETE_RULE_IDS
 
 
+#: Custom rule targets whose documents are text an agent reads, which an
+#: `aak-ignore` comment inside that text must not be able to silence.
+CONTENT_TARGETS = frozenset({"skill", "instruction"})
+
+
 def inline_allowed(rule_id: str) -> bool:
-    """True when an `aak-ignore` comment may suppress a finding of `rule_id`."""
-    return rule_id not in CONTENT_RULE_IDS and not never_suppressed(rule_id)
+    """True when an `aak-ignore` comment may suppress a finding of `rule_id`.
+
+    A custom rule on a skill or an instruction file judges text an agent reads,
+    as the rules in `CONTENT_RULE_IDS` do, so it takes a waiver instead.
+    """
+    if rule_id in CONTENT_RULE_IDS or never_suppressed(rule_id):
+        return False
+    from agent_audit_kit.rules.lookup import custom_rule
+
+    custom = custom_rule(rule_id)
+    return custom is None or custom.target not in CONTENT_TARGETS

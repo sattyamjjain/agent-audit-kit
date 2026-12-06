@@ -141,13 +141,14 @@ def _text(entry: dict[str, Any], key: str, where: str) -> str:
 
 
 def _rule(value: object, where: str) -> str:
-    from agent_audit_kit.rules.builtin import RETIRED_RULE_IDS, RULES
+    from agent_audit_kit.rules.builtin import RETIRED_RULE_IDS
+    from agent_audit_kit.rules.lookup import lookup
 
     if not isinstance(value, str):
         raise ValueError(f"{where}: rule must be a rule id such as AAK-MCP-009")
     if value in INCOMPLETE_RULE_IDS:
         raise ValueError(f"{where}: {value} records a scan that did not finish and cannot be waived")
-    if value in RULES:
+    if lookup(value) is not None:
         return value
     retired = RETIRED_RULE_IDS.get(value)
     if retired is not None:

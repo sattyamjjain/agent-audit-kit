@@ -47,6 +47,10 @@ class RuleDefinition:
 
 RULES: dict[str, RuleDefinition] = {}
 
+#: The prefix of a custom rule's id. `_r()` refuses it, so a rule file's rule can
+#: never stand for, or be stood for by, one of AAK's.
+CUSTOM_RULE_PREFIX = "CUSTOM-"
+
 @dataclass(frozen=True)
 class RetiredRule:
     """A rule id that has left the registry, and what its help page says about it."""
@@ -766,6 +770,11 @@ def _r(
     owasp_ast_references: list[str] | None = None,
     limitations: str = "",
 ) -> None:
+    if rule_id.startswith(CUSTOM_RULE_PREFIX):
+        raise ValueError(
+            f"{rule_id}: {CUSTOM_RULE_PREFIX} ids belong to custom rules (agent_audit_kit.custom_rules), "
+            "which a rule file defines; AAK's own rules start AAK-."
+        )
     if rule_id in RETIRED_RULE_IDS:
         retired = RETIRED_RULE_IDS[rule_id]
         raise ValueError(

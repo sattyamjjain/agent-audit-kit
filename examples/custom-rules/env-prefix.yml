@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=../../schema/custom-rules-v1.schema.json
+# A team convention: an MCP server gets only ACME_ variables, so a server config
+# cannot quietly pass on a credential meant for something else.
+schemaVersion: custom-rules-v1
+rules:
+  - id: CUSTOM-ACME-MCP-ENV-PREFIX-001
+    title: An MCP server gets an environment variable outside the ACME_ prefix
+    severity: medium
+    target: mcp-server
+    remediation: Pass the server only ACME_ variables, or ask the platform team to add the variable to the allow list.
+    match: { path: "env.@keys", not-regex: "^ACME_" }
+    message: "server {name} sets {env}"

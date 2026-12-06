@@ -605,6 +605,8 @@ COMMAND_NETWORK: dict[str, str] = {
     "rule lint": "No",
     "rule list": "No",
     "rule show": "No",
+    "rule test": "No",
+    "rule validate": "No",
     "sbom": "No",
     "scan": (
         "Only with `--verify-secrets`, `--probe-tls`, `--llm-scan` (a local Ollama model stays on "

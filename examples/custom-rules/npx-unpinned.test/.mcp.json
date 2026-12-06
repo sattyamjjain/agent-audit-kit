@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    // ruleid: CUSTOM-ACME-NPX-UNPINNED-001
+    "acme-search": {"command": "npx", "args": ["-y", "@acme/search"]},
+    // ok: CUSTOM-ACME-NPX-UNPINNED-001
+    "acme-pinned": {"command": "npx", "args": ["-y", "@acme/search@2.4.1"]},
+    // ok: CUSTOM-ACME-NPX-UNPINNED-001
+    "elsewhere": {"command": "npx", "args": ["-y", "@other/tool@1.0.0"]}
+  }
+}

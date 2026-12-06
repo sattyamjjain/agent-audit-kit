@@ -548,10 +548,10 @@ def _finding_asi(finding: Finding) -> set[str]:
     A finding built by `make_finding` carries its rule's references already;
     one built by hand (tests, external adapters) may carry none, and the
     registry still knows what its rule evidences."""
-    from agent_audit_kit.rules.builtin import RULES
+    from agent_audit_kit.rules.lookup import lookup
 
     refs = set(finding.owasp_agentic_references)
-    rule = RULES.get(finding.rule_id)
+    rule = lookup(finding.rule_id)
     if rule is not None:
         refs.update(rule.owasp_agentic_references)
     return refs

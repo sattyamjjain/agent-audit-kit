@@ -53,6 +53,7 @@ baseline](../how-to/suppress-and-baseline.md)). Each has a `level`, a `message`,
 | `waiver-long` | `note` | A waiver ends more than 365 days out |
 | `waiver-unused` | `note` | A waiver matched no finding (not raised when `--rules`, `--exclude-rules`, `--diff` or a preset narrowed the run) |
 | `baseline-stale` | `note` | Baseline entries no longer match a finding |
+| `custom-rule-cap` | `note` | A [custom rule](../custom-rules.md) stopped at its 100 findings in one file, or the custom rules at 10,000 in the scan |
 
 ### Run `properties`
 
@@ -92,6 +93,11 @@ the rule's references), `defaultConfiguration.level` and a `properties` bag:
 `helpUri` is the rule's own page, `https://sattyamjjain.github.io/agent-audit-kit/docs/rules/<id>/`.
 A rule id the registry does not hold gets only `id`, `shortDescription` and
 `properties.precision`.
+
+A [custom rule](../custom-rules.md) (a `CUSTOM-` id from a rule file) gets the
+same descriptor from its rule file: its `helpUri` is the rule's `help-uri`, left
+out when it sets none, its last tag is `custom`, and its `properties` add
+`aakOrigin` (`custom`) and `aakRuleSource` (the rule file and line that define it).
 
 ## Results
 

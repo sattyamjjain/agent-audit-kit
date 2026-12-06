@@ -26,7 +26,7 @@ These names, importable from `agent_audit_kit`, are the public API:
 
 | Name | What it is |
 |---|---|
-| `run_scan(project_root, include_user_config=False, ignore_paths=None, rules=None, exclude_rules=None, verbose_callback=None, strict_loading=False, max_feed_age_days=None, only_modules=None, scope="project")` | Runs every scanner over `project_root` and returns a `ScanResult`; `scope="machine"` reads this user's and the machine-wide agent configs instead (`aak scan --machine`) |
+| `run_scan(project_root, include_user_config=False, ignore_paths=None, rules=None, exclude_rules=None, verbose_callback=None, strict_loading=False, max_feed_age_days=None, only_modules=None, scope="project", custom_rules=())` | Runs every scanner over `project_root` and returns a `ScanResult`; `scope="machine"` reads this user's and the machine-wide agent configs instead (`aak scan --machine`) |
 | `ScanResult` | The scan: `findings`, `files_scanned`, `rules_evaluated`, `scan_duration_ms`, `score`, `grade`, `data_feeds`, `agent_surface_files`, `suppressed` (findings a suppression moved out of `findings`), `notices` (about the suppressions themselves), `baseline_file`, `analysis` (per language, whether data flow or the pattern fallback decided the code-flow rules; the JSON report's `analysis`), `scope` (`project` or `machine`), and helpers such as `findings_at_or_above(severity)`, `exceeds_threshold(severity)`, `incomplete`, `scanner_failures` and the per-severity counts |
 | `Finding` | One finding: `rule_id`, `title`, `description`, `severity`, `category`, `file_path`, `line_number`, `evidence`, `remediation`, and the reference lists `cve_references`, `owasp_mcp_references`, `owasp_agentic_references`, `adversa_references`, `incident_references`, `aicm_references`, `owasp_ast_references`, plus `related_locations` and `suppression` (set by `agent_audit_kit.suppression`; None on a finding nothing suppressed) |
 | `Severity` | `CRITICAL`, `HIGH`, `MEDIUM`, `LOW`, `INFO`, ordered so `>=` compares them |
@@ -45,7 +45,10 @@ imported instead of skipping it, and `max_feed_age_days` is `--max-feed-age`.
 `aak scanners --json`) and imports no other, as [`aak check-file`](../check-file.md)
 does; None runs them all. `format_json`'s `file_check` is the `fileCheck` object
 `aak check-file` adds. `scope="machine"` is `--machine` (`project_root` is then the
-home directory).
+home directory). `custom_rules` takes `CustomRule` objects, the `rules` of what
+`agent_audit_kit.custom_rules.load_files` or `load_for_scan` returns
+([custom rules](../custom-rules.md)); wrap the scan and the formatting in
+`agent_audit_kit.rules.lookup.active(rules)` so the reports can describe them.
 
 Pass `project_root` to the formatters: it is where each finding's file is read
 to fingerprint its line. Without it the path is read relative to the working

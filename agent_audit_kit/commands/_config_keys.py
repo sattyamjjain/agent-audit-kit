@@ -152,6 +152,10 @@ CONFIG_KEYS: tuple[ConfigKey, ...] = (
     ConfigKey("ignore-paths", "ignore_paths", "list", since="0.2.0", doc="Paths to skip"),
     ConfigKey("rules", "rules", "list", since="0.2.0", default_doc="every rule", doc="Run only these rules"),
     ConfigKey("exclude-rules", "exclude_rules", "list", since="0.2.0", doc="Turn these rules off everywhere"),
+    ConfigKey("custom-rules", "custom_rules", "list", default=(), since=UNRELEASED,
+              value="paths, folders or globs, relative to this file",
+              doc="Rule files of your own checks to run beside AAK's rules; each must resolve inside the scanned "
+                  "project ([custom rules](../custom-rules.md))"),
     ConfigKey("verbose", "verbose", "bool", default=False, since="0.2.0",
               doc="Progress on stderr; the console report shows each finding's fingerprint"),
     ConfigKey("score", "show_score", "bool", default=False, since="0.2.0", doc="Show the security score and grade"),

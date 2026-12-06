@@ -215,7 +215,7 @@
       ],
       "additionalProperties": true,
       "properties": {
-        "ruleId": {"type": "string", "pattern": "^AAK-"},
+        "ruleId": {"type": "string", "pattern": "^(AAK|CUSTOM)-", "description": "AAK's own rules start AAK-; a custom rule from a rule file starts CUSTOM-."},
         "title": {"type": "string"},
         "description": {"type": "string"},
         "severity": {"$ref": "#/$defs/severity"},
@@ -246,6 +246,7 @@
         "cosaiMcpReferences": {"$ref": "#/$defs/references", "description": "CoSAI MCP threat ids, e.g. MCP-T4. Rule schema 4."},
         "nistAi6001References": {"$ref": "#/$defs/references", "description": "NIST AI 600-1 risks as AAK labels them, NIST-600-1-01 to -12 for the document's twelve risks in order. Rule schema 4."},
         "maestroReferences": {"$ref": "#/$defs/references", "description": "CSA MAESTRO layers, MAESTRO-L1 to -L7. Rule schema 4."},
+        "origin": {"enum": ["custom"], "description": "Written only on a finding of a custom rule (a CUSTOM- id from a rule file), never on one of AAK's own rules."},
         "relatedLocations": {
           "type": "array",
           "description": "Other files that, with filePath, make up the finding. Written only when there are some. Its keys are snake_case, as they were before json-v1.",
@@ -283,7 +284,7 @@
       "required": ["kind", "level", "message", "path", "line"],
       "additionalProperties": true,
       "properties": {
-        "kind": {"enum": ["inline-invalid", "inline-content-rule", "waiver-expired", "waiver-expiring", "waiver-long", "waiver-unused", "baseline-stale"]},
+        "kind": {"enum": ["inline-invalid", "inline-content-rule", "waiver-expired", "waiver-expiring", "waiver-long", "waiver-unused", "baseline-stale", "custom-rule-cap"]},
         "level": {"enum": ["warning", "note"], "description": "warning for inline-invalid, inline-content-rule and waiver-expired; note otherwise."},
         "message": {"type": "string"},
         "path": {"type": "string", "description": "The file the notice is about, or empty."},

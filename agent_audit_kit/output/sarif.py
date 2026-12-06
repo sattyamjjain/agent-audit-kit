@@ -14,8 +14,8 @@ from agent_audit_kit.output.notices import (
     SUPPRESSION_NOTICE_ID,
     no_agent_surface_notice,
 )
-from agent_audit_kit.rules.builtin import RULES
-from agent_audit_kit.rules.links import HELP_URI_BASE, help_uri
+from agent_audit_kit.rules.links import HELP_URI_BASE, help_uri, rule_help_uri
+from agent_audit_kit.rules.lookup import lookup
 from agent_audit_kit.sarif.fingerprints import (
     LineCache,
     full_fingerprint,
@@ -122,7 +122,7 @@ def _rule_to_sarif(rule_id: str, index: int) -> dict:  # noqa: ARG001
     Returns:
         SARIF-compliant rule descriptor dictionary.
     """
-    rule = RULES.get(rule_id)
+    rule = lookup(rule_id)
     if not rule:
         return {
             "id": rule_id,
@@ -130,7 +130,11 @@ def _rule_to_sarif(rule_id: str, index: int) -> dict:  # noqa: ARG001
             "properties": {"precision": "high"},
         }
 
+    custom = getattr(rule, "origin", "") == "custom"
     tags = _rule_tags(rule)
+    if custom:
+        # A team's own rule, from a rule file: the tag says so in the Security tab.
+        tags = tags[: SARIF_MAX_TAGS - 1] + ["custom"]
 
     # Build help text with remediation and references
     help_text = rule.remediation
@@ -146,17 +150,19 @@ def _rule_to_sarif(rule_id: str, index: int) -> dict:  # noqa: ARG001
     if rule.adversa_references:
         references.extend(f"Adversa: {r}" for r in rule.adversa_references)
     references.extend(_framework_references(rule))
+    if custom:
+        references.extend(getattr(rule, "references", []))
 
     if references:
         help_text += "\n\nReferences:\n" + "\n".join(f"- {ref}" for ref in references)
         help_markdown += "\n\n**References:**\n" + "\n".join(f"- {ref}" for ref in references)
 
-    return {
+    descriptor: dict[str, Any] = {
         "id": rule.rule_id,
         "name": rule.sarif_name or rule.rule_id.replace("-", ""),
         "shortDescription": {"text": rule.title},
         "fullDescription": {"text": rule.description},
-        "helpUri": help_uri(rule.rule_id),
+        "helpUri": rule_help_uri(rule.rule_id),
         "help": {
             "text": help_text,
             "markdown": help_markdown,
@@ -168,6 +174,13 @@ def _rule_to_sarif(rule_id: str, index: int) -> dict:  # noqa: ARG001
             "tags": tags,
         },
     }
+    if descriptor["helpUri"] is None:
+        # A custom rule without `help-uri` has no page, and a SARIF helpUri must be a URI.
+        del descriptor["helpUri"]
+    if custom:
+        descriptor["properties"]["aakOrigin"] = "custom"
+        descriptor["properties"]["aakRuleSource"] = getattr(rule, "source", "")
+    return descriptor
 
 
 FINGERPRINT_STRATEGIES = ("auto", "line-hash", "disabled")

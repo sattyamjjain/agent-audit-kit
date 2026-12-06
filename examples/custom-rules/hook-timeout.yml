@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=../../schema/custom-rules-v1.schema.json
+# A command hook with no timeout can hold every edit while it waits.
+schemaVersion: custom-rules-v1
+rules:
+  - id: CUSTOM-ACME-HOOK-TIMEOUT-001
+    title: A command hook with no timeout
+    severity: low
+    target: hook
+    remediation: Give the hook a timeout in seconds, as in "timeout" set to 30.
+    gating: false
+    match:
+      all:
+        - { path: type, equals: command }
+        - { path: timeout, exists: false }
+    message: "{event} hook for {matcher} runs {command} with no timeout"

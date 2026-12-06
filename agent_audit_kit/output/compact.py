@@ -19,8 +19,7 @@ from agent_audit_kit import __version__
 from agent_audit_kit.malicious_feed import stale_feed_warnings
 from agent_audit_kit.models import Finding, ScanResult, Severity
 from agent_audit_kit.output.notices import advisory_hidden_line
-from agent_audit_kit.rules.builtin import RULES
-from agent_audit_kit.rules.links import help_uri
+from agent_audit_kit.rules.links import rule_help_uri
 
 __all__ = [
     "COMPACT_SCHEMA_VERSION", "DEFAULT_MAX_FINDINGS", "EVIDENCE_CHARS", "FIX_CHARS", "compact_report", "format_results",
@@ -67,7 +66,7 @@ def _finding(finding: Finding) -> dict[str, Any]:
         # Evidence is redacted when it is set on the finding (`models.Finding`).
         "evidence": _cut(finding.evidence, EVIDENCE_CHARS),
         "fix": _cut(_first_sentence(finding.remediation), FIX_CHARS),
-        "docs": help_uri(finding.rule_id) if finding.rule_id in RULES else None,
+        "docs": rule_help_uri(finding.rule_id),
     }
 
 

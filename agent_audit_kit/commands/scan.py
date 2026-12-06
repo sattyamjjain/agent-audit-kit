@@ -40,9 +40,11 @@ from agent_audit_kit.malicious_feed import DEFAULT_MAX_FEED_AGE_DAYS, stale_feed
 from agent_audit_kit.models import Finding
 from agent_audit_kit.output.frameworks import COMPLIANCE_CHOICES
 from agent_audit_kit.output.notices import advisory_hidden_line, no_agent_surface_notice
+from agent_audit_kit.rules import lookup
 from agent_audit_kit.sarif.fingerprints import LineCache
 
 if TYPE_CHECKING:
+    from agent_audit_kit.custom_rules.loader import Loaded
     from agent_audit_kit.live.run import LiveReport
 
 __all__ = ["scan_cmd"]
@@ -95,6 +97,17 @@ DEFAULT_FAIL_ON_LINE = (
 )
 @click.option("--rules", default=None, help="Comma-separated rule IDs to run (default: all).")
 @click.option("--exclude-rules", default=None, help="Comma-separated rule IDs to skip.")
+@click.option(
+    "--custom-rules",
+    "custom_rules",
+    multiple=True,
+    default=(),
+    metavar="PATH",
+    help=(
+        "Also run the custom rules in this rule file, folder of rule files or glob (repeatable), beside those "
+        "`custom-rules` names in .agent-audit-kit.yml. See docs/custom-rules.md."
+    ),
+)
 @click.option(
     "--preset",
     "preset",
@@ -342,6 +355,7 @@ def scan_cmd(
     as_path: str | None,
     rules: str | None,
     exclude_rules: str | None,
+    custom_rules: tuple[str, ...],
     preset: str | None,
     profile: str | None,
     fail_on: str | None,
@@ -405,6 +419,7 @@ def scan_cmd(
                 "--advisories": bool(advisories_repo), "--ci": ci, "--baseline": bool(baseline),
                 "--include-user-config": include_user_config, "--preset": bool(preset),
                 "--profile": bool(profile), "--score": show_score, "--live": live,
+                "--custom-rules": bool(custom_rules),
             },
             output_format=output_format, min_severity=min_severity, output_file=output_file, fail_on=fail_on,
             config_path=config_path, rules=rules, exclude_rules=exclude_rules, ignore_paths=ignore_paths,
@@ -426,48 +441,52 @@ def scan_cmd(
                 rules = ",".join(sorted(set(rules.split(",")) | preset_rules))
             else:
                 rules = ",".join(sorted(preset_rules))
-        _run_scan(
-            path=path,
-            output_format=output_format,
-            min_severity=min_severity,
-            output_file=output_file,
-            include_user_config=include_user_config,
-            machine=machine,
-            ignore_paths=ignore_paths,
-            rules=rules,
-            exclude_rules=exclude_rules,
-            fail_on=fail_on,
-            allow_scanner_failure=allow_scanner_failure,
-            max_feed_age=max_feed_age,
-            fail_on_stale_feed=fail_on_stale_feed,
-            config_path=config_path,
-            ci=ci,
-            verbose=verbose,
-            show_score=show_score,
-            owasp_report=owasp_report,
-            compliance=compliance,
-            include_advisory=include_advisory,
-            verify_secrets=verify_secrets,
-            probe_tls=probe_tls,
-            diff_base=diff_base,
-            llm_scan=llm_scan,
-            sessions=sessions,
-            llm_model=llm_model,
-            strict_loading=strict_loading,
-            advisories_repo=advisories_repo,
-            advisories_dry_run=advisories_dry_run,
-            step_summary=step_summary,
-            pr_summary_out=pr_summary_out,
-            fingerprint_strategy=fingerprint_strategy,
-            quiet=quiet,
-            group_by=group_by,
-            baseline=baseline,
-            create_baseline=create_baseline,
-            no_suppressions=no_suppressions,
-            show_suppressed=show_suppressed,
-            sarif_suppressed=sarif_suppressed,
-            live=live_opts,
-        )
+        # The custom rules `_run_scan` loads stay known to the reports and the gate
+        # until it returns (`rules.lookup`).
+        with lookup.scope():
+            _run_scan(
+                path=path,
+                output_format=output_format,
+                min_severity=min_severity,
+                output_file=output_file,
+                include_user_config=include_user_config,
+                machine=machine,
+                ignore_paths=ignore_paths,
+                rules=rules,
+                exclude_rules=exclude_rules,
+                fail_on=fail_on,
+                allow_scanner_failure=allow_scanner_failure,
+                max_feed_age=max_feed_age,
+                fail_on_stale_feed=fail_on_stale_feed,
+                config_path=config_path,
+                ci=ci,
+                verbose=verbose,
+                show_score=show_score,
+                owasp_report=owasp_report,
+                compliance=compliance,
+                include_advisory=include_advisory,
+                verify_secrets=verify_secrets,
+                probe_tls=probe_tls,
+                diff_base=diff_base,
+                llm_scan=llm_scan,
+                sessions=sessions,
+                llm_model=llm_model,
+                strict_loading=strict_loading,
+                advisories_repo=advisories_repo,
+                advisories_dry_run=advisories_dry_run,
+                step_summary=step_summary,
+                pr_summary_out=pr_summary_out,
+                fingerprint_strategy=fingerprint_strategy,
+                quiet=quiet,
+                group_by=group_by,
+                baseline=baseline,
+                create_baseline=create_baseline,
+                no_suppressions=no_suppressions,
+                show_suppressed=show_suppressed,
+                sarif_suppressed=sarif_suppressed,
+                live=live_opts,
+                custom_rules=custom_rules,
+            )
     except Exception as exc:
         click.echo(f"Error: {exc}", err=True)
         sys.exit(EXIT_ERROR)
@@ -588,6 +607,7 @@ def _run_scan(
     machine: bool = False,
     live: LiveOptions | None = None,
     include_advisory: bool = False,
+    custom_rules: tuple[str, ...] = (),
 ) -> None:
     """Core scan logic, separated for clean exit-code handling."""
     from agent_audit_kit.output import console, json_report, sarif
@@ -611,6 +631,9 @@ def _run_scan(
     config = _load_config(config_path, project_root) if config_path or not machine else {}
     for line in config_warnings(config, config_path or ".agent-audit-kit.yml"):
         click.echo(f"Warning: {line}", err=True)
+    # Custom rules (`--custom-rules`, the config's `custom-rules`), loaded before the
+    # suppressions so a waiver may name one, and held for the reports and the gate.
+    custom = _load_custom_rules(config, project_root, config_path=config_path, cli_entries=custom_rules)
     merged = _apply_config_defaults(
         config,
         output_format=output_format,
@@ -692,6 +715,7 @@ def _run_scan(
             strict_loading=strict_loading,
             max_feed_age_days=max_feed_age,
             scope="machine" if machine else "project",
+            custom_rules=custom.rules,
         )
 
     # Live enumeration (opt-in: starts approved servers, connects to https ones;
@@ -724,6 +748,12 @@ def _run_scan(
         result = filtered
 
     result.findings.extend(live_found)
+    # A rule file the scan could not use: its rules did not run, so the run is INCOMPLETE.
+    if custom.refused:
+        from agent_audit_kit.custom_rules.evaluate import SCANNER_NAME
+        from agent_audit_kit.engine import _refused_file_findings
+
+        result.findings.extend(_refused_file_findings(SCANNER_NAME, custom.refused, project_root))
 
     # Active secret verification
     if verify_secrets:
@@ -1061,6 +1091,20 @@ def _run_scan(
 @contextmanager
 def _no_context() -> Iterator[None]:
     yield
+
+
+def _load_custom_rules(
+    config: dict, project_root: Path, *, config_path: str | None, cli_entries: tuple[str, ...],
+) -> Loaded:
+    """The custom rules of this scan (`custom_rules.load_for_scan`), held in
+    `rules.lookup` for the reports, with a warning line for an entry naming no file."""
+    from agent_audit_kit.custom_rules import load_for_scan
+
+    loaded = load_for_scan(config, project_root, config_path=config_path, cli_entries=cli_entries)
+    for line in loaded.warnings:
+        click.echo(f"Warning: {line}", err=True)
+    lookup.hold(loaded.rules)
+    return loaded
 
 
 def _run_live(

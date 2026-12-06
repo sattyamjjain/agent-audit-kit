@@ -14,9 +14,8 @@ from agent_audit_kit.output.notices import (
     suppressed_summary,
     suppression_notice_line,
 )
-from agent_audit_kit.rules.builtin import RULES
 from agent_audit_kit.rules.explain import HOW_TO_URL
-from agent_audit_kit.rules.links import help_uri
+from agent_audit_kit.rules.links import rule_help_uri
 from agent_audit_kit.sarif.fingerprints import LineCache, partial_fingerprint
 
 
@@ -68,8 +67,8 @@ GRADE_COLORS = {"A": GREEN, "B": GREEN, "C": YELLOW, "D": RED, "F": BOLD_RED}
 
 
 def _docs_url(rule_id: str) -> str | None:
-    """The rule's help page, for a registered rule; an id with no page gets none."""
-    return help_uri(rule_id) if rule_id in RULES else None
+    """The rule's help page: AAK's for its own rules, a custom rule's `help-uri`; else none."""
+    return rule_help_uri(rule_id)
 
 
 def _rule_ref(rule_id: str, color: str) -> str:

@@ -207,9 +207,10 @@ class _Run:
 
 def _unknown_rule(rule_id: str) -> str:
     """Why a directive's id names no rule ('' when it names one)."""
-    from agent_audit_kit.rules.builtin import RETIRED_RULE_IDS, RULES
+    from agent_audit_kit.rules.builtin import RETIRED_RULE_IDS
+    from agent_audit_kit.rules.lookup import lookup
 
-    if rule_id in RULES:
+    if lookup(rule_id) is not None:
         return ""
     retired = RETIRED_RULE_IDS.get(rule_id)
     if retired is not None:

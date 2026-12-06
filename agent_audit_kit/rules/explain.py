@@ -26,7 +26,7 @@ import textwrap
 from collections.abc import Iterable, Mapping
 from typing import Any
 
-from agent_audit_kit.rules.links import DOCS_URL, help_uri
+from agent_audit_kit.rules.links import DOCS_URL, help_uri, rule_help_uri
 from agent_audit_kit.suppression.policy import inline_allowed, never_suppressed
 
 __all__ = [
@@ -227,7 +227,28 @@ def references_text(rule: Any) -> list[tuple[str, str]]:
         titles = tables.get(field_name, {})
         shown = [f"{v} ({titles[v]})" if v in titles else v for v in values]
         out.append((label, ", ".join(shown)))
+    custom = list(getattr(rule, "references", []) or [])
+    if custom:
+        out.append(("References", ", ".join(custom)))
     return out
+
+
+def _verify(rule: Any) -> str:
+    """The command that runs only this rule. A custom rule's file is named on it,
+    unless `.agent-audit-kit.yml` already lists it."""
+    if getattr(rule, "origin", "") == "custom":
+        return f"aak scan . --custom-rules {getattr(rule, 'rule_file', '')} --rules {rule.rule_id}"
+    return f"aak scan . --rules {rule.rule_id}"
+
+
+def _docs(rule: Any) -> str:
+    """The rule's page: AAK's own, a custom rule's `help-uri`, or where a custom rule comes from."""
+    found = rule_help_uri(rule.rule_id)
+    if found is not None:
+        return found
+    if getattr(rule, "origin", "") == "custom":
+        return f"none: a custom rule from {getattr(rule, 'source', '') or 'a rule file'} with no help-uri"
+    return help_uri(rule.rule_id)
 
 
 def _value(v: Any) -> Any:
@@ -242,7 +263,7 @@ def rule_to_dict(rule: Any) -> dict[str, Any]:
 
     entry = rule_entry(rule)
     entry.update({
-        "helpUri": help_uri(rule.rule_id),
+        "helpUri": rule_help_uri(rule.rule_id) if getattr(rule, "origin", "") == "custom" else help_uri(rule.rule_id),
         "detection": rule_mode(rule.rule_id),
         "gating": gates_build(rule.rule_id),
         "inlineSuppressible": inline_allowed(rule.rule_id),
@@ -356,8 +377,8 @@ def render_text(rule: Any, width: int = 100) -> str:
         line for label, values in references for line in _wrap(f"{label}: {values}", width)
     ] or ["  None recorded."])
     section("Suppress", _markdown_as_text(suppress_text(rule.rule_id, how_to_url=HOW_TO_URL), width))
-    section("Verify", [f"  aak scan . --rules {rule.rule_id}"])
-    section("Docs", [f"  {help_uri(rule.rule_id)}"])
+    section("Verify", [f"  {_verify(rule)}"])
+    section("Docs", [f"  {_docs(rule)}"])
     return "\n".join(lines)
 
 
@@ -370,7 +391,7 @@ def render_markdown(rule: Any) -> str:
         f"- **Severity:** {severity}",
         f"- **Category:** `{_value(rule.category)}`",
         f"- **Detection:** {detection_text(rule.rule_id)}",
-        f"- **Docs:** {help_uri(rule.rule_id)}",
+        f"- **Docs:** {_docs(rule)}",
     ]
     gating = gating_text(rule.rule_id)
     if gating:
@@ -382,7 +403,7 @@ def render_markdown(rule: Any) -> str:
         ("References", "\n".join(f"- **{label}:** {values}" for label, values in references_text(rule))
          or "None recorded."),
         ("Suppress a finding", suppress_text(rule.rule_id, how_to_url=HOW_TO_URL)),
-        ("Verify", f"{_FENCE}bash\naak scan . --rules {rule.rule_id}\n{_FENCE}"),
+        ("Verify", f"{_FENCE}bash\n{_verify(rule)}\n{_FENCE}"),
     ]
     for name, body in sections:
         out += ["", f"## {name}", "", body]

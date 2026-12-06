@@ -38,6 +38,8 @@ RUN_SCAN_PARAMETERS = (
     # Added last, with a default: the scanner modules to run, for `aak check-file`.
     ("only_modules", None),
     ("scope", "project"),
+    # The custom rules a scan runs beside AAK's (`aak scan --custom-rules`).
+    ("custom_rules", ()),
 )
 
 #: Fields without a default, in order: the positional part of `Finding(...)`.

@@ -4,13 +4,17 @@ import importlib
 import os
 import time
 import traceback
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable
+from typing import TYPE_CHECKING, Any, Callable
 
 from agent_audit_kit.models import Category, Finding, ScanResult, Severity, SCANNER_FAIL_RULE_ID
 from agent_audit_kit.rules.builtin import all_rule_ids, get_rule
 from agent_audit_kit.surfaces import SURFACE_SCOPES, count_agent_surfaces
+
+if TYPE_CHECKING:
+    from agent_audit_kit.custom_rules.model import CustomRule
 
 # What other code may import from here; `run_scan` is also part of the package's
 # public API (`agent_audit_kit.__all__`, docs/reference/python-api.md). Every
@@ -419,6 +423,7 @@ def run_scan(
     max_feed_age_days: int | None = None,
     only_modules: frozenset[str] | None = None,
     scope: str = "project",
+    custom_rules: Sequence[CustomRule] = (),
 ) -> ScanResult:
     """Run every registered scanner over `project_root` and assemble the result.
 
@@ -438,6 +443,13 @@ def run_scan(
     table's user and system rows, `project_root` is the home directory whatever
     is passed, every path in the result is absolute, and `rules_evaluated` counts
     the rules those scanners name.
+
+    `custom_rules` (`custom_rules.load_for_scan`, `aak scan --custom-rules`) run after
+    the scanners, as the step "Custom rules" (`custom_rules.evaluate`): they join the
+    active rule set unless `rules` names a set without them, `exclude_rules` and
+    `ignore_paths` apply to them, and `rules_evaluated` counts them. They do not run
+    under `only_modules`. A caller that formats the result wraps the scan and the
+    formatting in `rules.lookup.active(custom_rules)`, so the reports can describe them.
     """
     return _scan(
         project_root,
@@ -450,6 +462,7 @@ def run_scan(
         max_feed_age_days=max_feed_age_days,
         only_modules=only_modules,
         scope=scope,
+        custom_rules=custom_rules,
     )
 
 
@@ -466,6 +479,7 @@ def _scan(
     only_modules: frozenset[str] | None = None,
     files_read: dict[str, set[str]] | None = None,
     scope: str = "project",
+    custom_rules: Sequence[CustomRule] = (),
 ) -> ScanResult:
     """`run_scan`'s body. `files_read`, when given, is filled with the files each
     module reported reading (POSIX, relative to the root), keyed by module name:
@@ -482,7 +496,7 @@ def _scan(
         if verbose_callback:
             verbose_callback(msg)
 
-    active_rules = set(rules) if rules else set(all_rule_ids())
+    active_rules = set(rules) if rules else set(all_rule_ids()) | {r.rule_id for r in custom_rules}
     if exclude_rules:
         active_rules -= set(exclude_rules)
     result.rules_evaluated = len(active_rules)
@@ -547,6 +561,29 @@ def _scan(
     # that pattern matching ran instead of data flow, rather than pass in silence.
     result.analysis = _taint.analysis_summary(candidates)
 
+    # Custom rules, after the scanners and run as one: a crash or a file they did not
+    # finish is reported as a scanner's is.
+    wanted_custom = [r for r in custom_rules if r.rule_id in active_rules] if only_modules is None else []
+    if wanted_custom:
+        from agent_audit_kit.custom_rules import evaluate as custom_evaluate
+
+        _log(f"Scanning {custom_evaluate.SCANNER_NAME}...")
+        with collecting_refusals() as refused:
+            try:
+                custom_run = custom_evaluate.run(
+                    project_root, wanted_custom, include_user_config=include_user_config, surface_scope=scope,
+                )
+            except Exception as exc:  # noqa: BLE001 — as for a registered scanner
+                _log(traceback.format_exc())
+                all_findings.append(_scanner_fail_finding(custom_evaluate.SCANNER_NAME, exc))
+            else:
+                all_findings.extend(custom_run.findings)
+                all_scanned_files.update(custom_run.files)
+                result.notices.extend(custom_run.notices)
+                _log(f"  {custom_evaluate.SCANNER_NAME}: {len(custom_run.files)} files, "
+                     f"{len(custom_run.findings)} findings")
+        all_findings.extend(_refused_file_findings(custom_evaluate.SCANNER_NAME, refused, project_root))
+
     # Every path leaves the scan in POSIX form, on Windows too, before anything
     # compares one: the ignore filter below, the stand-down passes, which key on
     # the path, and every report format.
@@ -557,7 +594,8 @@ def _scan(
         from agent_audit_kit.rule_owners import rules_named_by
 
         named = rules_named_by(reg.scan_fn.__module__ for reg in registry)
-        result.rules_evaluated = len(active_rules & (named | {f.rule_id for f in all_findings}))
+        custom_ids = {r.rule_id for r in wanted_custom}
+        result.rules_evaluated = len(active_rules & (named | custom_ids | {f.rule_id for f in all_findings}))
 
     # Apply global ignore_paths filter. Historically ignore_paths was
     # threaded only into secret_exposure (the only scanner that took
