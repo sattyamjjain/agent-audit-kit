@@ -255,7 +255,7 @@ Every option of every command except `aak scan`, whose flags are in [Scan flags]
 
 AgentAuditKit -- Security scanner for MCP-connected AI agent pipelines.
 
-`aak [OPTIONS] COMMAND [ARGS]...`
+`aak [OPTIONS] [COMMAND] [ARGS]...`
 
 | Option | Value | Default | What it does |
 |---|---|---|---|
@@ -375,7 +375,7 @@ Run a scan and dispatch findings to configured notification sinks.
 
 Report on @aak.parity.check invocations (Project-Deal-class drift).
 
-`aak parity [OPTIONS] [[report]]`
+`aak parity [OPTIONS] [report]`
 
 | Option | Value | Default | What it does |
 |---|---|---|---|

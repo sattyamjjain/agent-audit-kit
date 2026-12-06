@@ -19,6 +19,16 @@ Click objects themselves, between markers:
 
 Hidden commands and options are left out, as `--help` leaves them out.
 
+The output does not depend on which Click is installed (8.1 on Python 3.9, the
+newest release elsewhere). Later releases changed three things this page shows:
+an option declared without a default holds a truthy `Sentinel.UNSET` where 8.1
+and 8.2 held None (from 8.3; from 8.5 a flag too, where 8.2 held False), and
+from 8.4 a group that runs without a command prints `[COMMAND]` instead of
+`COMMAND` in its usage and an optional Choice argument prints `[a|b]` instead
+of `[[a|b]]`. So the Default cells and the usage lines are built from the
+parameter objects here, never from Click's formatted help; a sentinel reads as
+no default, and the usage lines take the 8.4 forms, which say what `aak` does.
+
 The Network column comes from `NETWORK` below, not from the code, because no
 Click attribute says whether a command opens a connection. The script fails when
 a command has no entry, so a new command cannot reach the page without saying
@@ -36,6 +46,7 @@ from __future__ import annotations
 
 import argparse
 import difflib
+import enum
 import inspect
 import re
 import sys
@@ -225,11 +236,35 @@ def _value(param: Any) -> str:
     return text
 
 
+def _is_click_sentinel(value: Any) -> bool:
+    """True for a marker Click stores in place of a value, such as `Sentinel.UNSET`.
+
+    Click 8.3 and later keep these as members of an enum defined inside the
+    `click` package; matching on that, rather than importing the private
+    `click._utils`, also works on 8.1 and 8.2, which have no such enum.
+    """
+    return isinstance(value, enum.Enum) and type(value).__module__.partition(".")[0] == "click"
+
+
+def _no_default(value: Any) -> bool:
+    """True when an option's stored default means it was declared without one.
+
+    That is None (Click 8.1 and 8.2), a Click sentinel (8.3 and later; it is
+    truthy, and from 8.5 a flag declared without a default holds one too, so a
+    bare truth test would call that flag "on"), or the empty tuple a `multiple`
+    option collects when none is given.
+    """
+    if value is None or _is_click_sentinel(value):
+        return True
+    return isinstance(value, tuple) and not value
+
+
 def _default(param: Any) -> str:
-    if getattr(param, "is_flag", False) and not getattr(param, "count", False):
-        return "on" if param.default else "off"
+    """The Default cell: "on" or "off" for a flag, else the value in a code span, or empty."""
     default = param.default
-    if default is None or default == () or callable(default):
+    if getattr(param, "is_flag", False) and not getattr(param, "count", False):
+        return "off" if _no_default(default) or not default else "on"
+    if _no_default(default) or callable(default):
         return ""
     return f"`{default}`"
 
@@ -262,8 +297,73 @@ def render_option_table(cmd: Any) -> list[str]:
     return rows
 
 
+#: The subcommand placeholders Click itself has defaulted to, in any release; a
+#: group whose `subcommand_metavar` is one of these gets `_subcommand_metavar`'s
+#: form instead, and one that set its own keeps it.
+_CLICK_SUBCOMMAND_METAVARS = frozenset({
+    "COMMAND [ARGS]...",
+    "[COMMAND] [ARGS]...",
+    "COMMAND1 [ARGS]... [COMMAND2 [ARGS]...]...",
+    "[COMMAND1] [ARGS]... [COMMAND2 [ARGS]...]...",
+})
+
+
+def _argument_metavar(param: Any) -> str:
+    """How an argument reads in a usage line, from the argument itself.
+
+    The forms are Click's: NAME when required, [NAME] when not, `...` after one
+    that takes several values, and a Choice as its values joined by `|`, braced
+    when required. One thing differs from Click 8.1 to 8.3, which print an
+    optional Choice argument as `[[a|b]]`: the brackets go on once, as 8.4 and
+    later print it. A `metavar` the command sets is used as written.
+    """
+    import click
+
+    if param.metavar is not None:
+        return str(param.metavar)
+    deprecated = "!" if getattr(param, "deprecated", False) else ""
+    if isinstance(param.type, click.Choice):
+        values = "|".join(str(c) for c in param.type.choices)
+        text = (f"{{{values}}}" if param.required else f"[{values}]") + deprecated
+    else:
+        text = str(param.name).upper() + deprecated
+        if not param.required:
+            text = f"[{text}]"
+    if param.nargs != 1:
+        text += "..."
+    return text
+
+
+def _subcommand_metavar(group: Any) -> str:
+    """The group's subcommand placeholder, bracketed when the group runs without one.
+
+    Click 8.4 and later bracket it for a group made with
+    `invoke_without_command=True` (`aak` alone runs a scan); earlier releases
+    never did.
+    """
+    if group.subcommand_metavar not in _CLICK_SUBCOMMAND_METAVARS:
+        return str(group.subcommand_metavar)
+    first = "COMMAND1" if group.chain else "COMMAND"
+    if group.invoke_without_command:
+        first = f"[{first}]"
+    return f"{first} [ARGS]... [COMMAND2 [ARGS]...]..." if group.chain else f"{first} [ARGS]..."
+
+
 def _usage(cmd: Any, ctx: Any) -> str:
-    return " ".join([ctx.command_path] + cmd.collect_usage_pieces(ctx))
+    """The usage line `--help` prints, built from the command's own parameters.
+
+    Click's `collect_usage_pieces` is not used: its output changed in 8.4 (see
+    `_argument_metavar` and `_subcommand_metavar`), and the page must not.
+    """
+    import click
+
+    pieces = [ctx.command_path]
+    if cmd.options_metavar:
+        pieces.append(cmd.options_metavar)
+    pieces += [_argument_metavar(p) for p in cmd.params if isinstance(p, click.Argument)]
+    if isinstance(cmd, click.Group):
+        pieces.append(_subcommand_metavar(cmd))
+    return " ".join(pieces)
 
 
 def _takes_version(cmd: Any) -> bool:
