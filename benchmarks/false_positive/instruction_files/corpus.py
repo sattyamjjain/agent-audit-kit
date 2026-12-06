@@ -67,6 +67,8 @@ if str(REPO_ROOT) not in sys.path:
 
 MANIFEST = _HERE / "manifest.json"
 SLICE_JSON = _HERE / "slice.json"
+#: The scoped rule, command and agent files of the same repositories, at the same commits.
+SCOPED_MANIFEST = _HERE / "manifest-scoped.json"
 
 
 def _default_cache_dir() -> Path:
@@ -86,6 +88,9 @@ def _default_cache_dir() -> Path:
 
 
 CACHE_DIR = _default_cache_dir()
+#: The git tree listings `fetch.py pin-scoped` reads, cached beside the files so a
+#: re-pin resumes instead of listing every repository again.
+TREE_CACHE_DIR = CACHE_DIR.parent / "fp-instruction-trees"
 
 SENTINEL_REPOSITORY = "GarvitAgrawal04/SENTINEL"
 SENTINEL_COMMIT = "2b70c363512dc7ba76f86d7e16bdedb82740cd66"
@@ -317,6 +322,194 @@ def slice_manifest(manifest_path: Path | None = None) -> dict[str, Any]:
     }
 
 
+# ---------------------------------------------------------------------------
+# Scoped rule, command and agent files (the `scoped-instructions` family)
+# ---------------------------------------------------------------------------
+#
+# AAK-AGENT-001 to -006 read each client's rule, command and agent files and the
+# prompts of prompt hooks (`surfaces.scoped_instruction_files`), and report there at
+# INFO while `rules.gating.MEASURING` holds them. The SENTINEL listings name root
+# files only, so the scoped files are pinned separately, from the same repositories
+# at the same commits: `fetch.py pin-scoped` lists each repository's tree at the
+# commit manifest.json pins and keeps every file a scoped row names. The root
+# manifest, slice and results do not move.
+
+#: At most this many scoped files per repository, chosen by `SCOPED_SELECTION_SEED`
+#: order rather than path order, so one client's folder cannot crowd out the rest.
+SCOPED_FILE_CAP = 40
+#: A scoped file larger than this is not pinned (recorded under `skipped`).
+SCOPED_BYTE_CAP = 512_000
+SCOPED_SELECTION_SEED = "aak-fp-instruction/scoped-files"
+
+
+def scoped_patterns() -> tuple[str, ...]:
+    """Every project pattern AAK-AGENT-001 to -006 read as a scoped file, sorted.
+
+    The `scoped-instructions` rows `agent_config` reads, plus the prompt-hook rows
+    it reads for their prompts. Taken from `surfaces` so a row added later makes
+    `--check` ask for a re-pin instead of the slice quietly not measuring it.
+    """
+    from agent_audit_kit import surfaces
+
+    found = {
+        s.pattern for s in surfaces.rows(scope="project", readers="agent_config")
+        if s.family == surfaces.SCOPED_INSTRUCTIONS or s.kind == "hooks"
+    }
+    return tuple(sorted(found))
+
+
+def _safe_rel(rel: str) -> bool:
+    parts = rel.split("/")
+    return bool(rel) and "\\" not in rel and "\0" not in rel and all(p not in ("", ".", "..") for p in parts)
+
+
+def scoped_files_in(paths: list[str] | tuple[str, ...] | set[str]) -> dict[str, tuple[str, str]]:
+    """`{path: (client, kind)}` for the paths `agent_config` would read as scoped files.
+
+    Decided by the scanner's own walkers, not a copy of their globs: each path is
+    laid down as an empty file in a scratch tree, and `surfaces.scoped_instruction_files`
+    and the prompt-hook rows' `surfaces.root_files` say which they read there.
+    """
+    import shutil
+    import tempfile
+
+    from agent_audit_kit import surfaces
+
+    tmp = Path(tempfile.mkdtemp(prefix="aak-scoped-paths-"))
+    try:
+        for rel in sorted(paths):
+            if not _safe_rel(rel):
+                continue
+            target = tmp / rel
+            try:
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.touch()
+            except OSError:
+                continue
+        out: dict[str, tuple[str, str]] = {}
+        for located in surfaces.scoped_instruction_files(tmp):
+            out[located.display] = (located.surface.client, located.surface.kind)
+        for located in surfaces.root_files(tmp, readers="agent_config", kinds=("hooks",)):
+            out.setdefault(located.display, (located.surface.client, "prompt-hooks"))
+        return out
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def load_scoped_manifest(path: Path | None = None) -> dict[str, Any]:
+    data: dict[str, Any] = json.loads((path or SCOPED_MANIFEST).read_text(encoding="utf-8"))
+    return data
+
+
+def _scoped_repo_problems(where: str, rec: dict[str, Any], commits: dict[str, str]) -> list[str]:
+    problems: list[str] = []
+    repo = str(rec.get("repo") or "")
+    if repo not in commits:
+        problems.append(f"{where}: {repo!r} is not a repository manifest.json pins")
+    elif rec.get("commit") != commits[repo]:
+        problems.append(f"{where} {repo}: commit is not the one manifest.json pins; re-pin both together")
+    files = rec.get("files") or []
+    if rec.get("listing_error") is not None and (files or not str(rec["listing_error"]).strip()):
+        problems.append(f"{where} {repo}: a listing_error carries a reason and no files")
+    if len(files) > SCOPED_FILE_CAP:
+        problems.append(f"{where} {repo}: more than {SCOPED_FILE_CAP} files")
+    if not isinstance(rec.get("matched"), int) or rec["matched"] < len(files):
+        problems.append(f"{where} {repo}: matched must count at least the pinned files")
+    seen: set[str] = set()
+    for f in files:
+        fp = str(f.get("path") or "")
+        if fp in seen:
+            problems.append(f"{where} {repo}: duplicate file {fp}")
+        seen.add(fp)
+        if not _HEX64.match(str(f.get("sha256") or "")):
+            problems.append(f"{where} {repo} {fp}: sha256 is not a 64-hex digest")
+        if not _HEX40.match(str(f.get("git_sha") or "")):
+            problems.append(f"{where} {repo} {fp}: git_sha is not a 40-hex SHA")
+        if not isinstance(f.get("bytes"), int) or not 0 <= f["bytes"] <= SCOPED_BYTE_CAP:
+            problems.append(f"{where} {repo} {fp}: bytes must be an int up to {SCOPED_BYTE_CAP}")
+        if not f.get("client") or not f.get("kind"):
+            problems.append(f"{where} {repo} {fp}: client and kind are required")
+    return problems
+
+
+def validate_scoped_manifest(data: dict[str, Any], base: dict[str, Any] | None = None,
+                             patterns: tuple[str, ...] | None = None, *, check_paths: bool = True) -> list[str]:
+    """Problems with manifest-scoped.json; empty when it is valid.
+
+    Every repository must be one manifest.json pins, at the same commit; every
+    file a path the scanner reads as a scoped file today (`scoped_files_in`), a
+    64-hex SHA-256 and a 40-hex git blob SHA; and the pattern list the pin was
+    taken with must be the scanners' current one, so a new scoped row forces a
+    re-pin.
+    """
+    problems: list[str] = []
+    expected = tuple(patterns) if patterns is not None else scoped_patterns()
+    if data.get("schema") != 1:
+        problems.append("schema must be 1")
+    if list(data.get("scoped_patterns") or []) != list(expected):
+        problems.append("scoped_patterns differs from the scanners' current scoped rows; "
+                        "re-pin with `make fp-instruction-pin-scoped`")
+    if (data.get("file_cap"), data.get("byte_cap")) != (SCOPED_FILE_CAP, SCOPED_BYTE_CAP):
+        problems.append(f"file_cap and byte_cap must be {SCOPED_FILE_CAP} and {SCOPED_BYTE_CAP}")
+    base_repos = (base if base is not None else load_manifest()).get("repos") or []
+    commits = {str(r["repo"]): str((r.get("github") or {}).get("commit")) for r in base_repos}
+    recs = data.get("repos") or []
+    for i, rec in enumerate(recs):
+        problems += _scoped_repo_problems(f"repos[{i}]", rec, commits)
+    names = [str(r.get("repo") or "") for r in recs]
+    if names != sorted(set(names)):
+        problems.append("repos must be sorted by repo, each once")
+    if check_paths:
+        for rec in recs:
+            paths = [str(f.get("path") or "") for f in rec.get("files") or []]
+            read = scoped_files_in(paths) if paths else {}
+            for f in rec.get("files") or []:
+                if read.get(f["path"]) != (f.get("client"), f.get("kind")):
+                    problems.append(f"{rec['repo']} {f['path']}: not read as a {f.get('client')} "
+                                    f"{f.get('kind')} file today")
+    return problems
+
+
+def scoped_slice(manifest_path: Path | None = None, scoped_path: Path | None = None) -> list[dict[str, Any]]:
+    """The benign slice's records with their scoped files in place of the root ones.
+
+    Same predicate, same repositories, same commits: a repository the root slice
+    excludes is excluded here, and one with no scoped file is left out. Each record
+    keeps the root record's keys, so `run._scan_repo` and the cache checks read it
+    unchanged.
+    """
+    scoped = {r["repo"]: r for r in load_scoped_manifest(scoped_path).get("repos") or []}
+    out: list[dict[str, Any]] = []
+    for rec in benign_slice(manifest_path):
+        files = (scoped.get(rec["repo"]) or {}).get("files") or []
+        if files:
+            out.append({**rec, "files": [dict(f) for f in files]})
+    return out
+
+
+def scoped_summary(manifest_path: Path | None = None, scoped_path: Path | None = None) -> dict[str, Any]:
+    """What the scoped pin holds, for the page: repositories listed, files by client and kind."""
+    data = load_scoped_manifest(scoped_path)
+    benign = {r["repo"] for r in benign_slice(manifest_path)}
+    recs = [r for r in data.get("repos") or [] if r["repo"] in benign]
+    files = [f for r in recs for f in r.get("files") or []]
+    return {
+        "repos": len(recs),
+        "repos_listed": sum(1 for r in recs if not r.get("listing_error")),
+        "repos_with_files": sum(1 for r in recs if r.get("files")),
+        "files": len(files),
+        "matched": sum(int(r.get("matched") or 0) for r in recs),
+        "repos_capped": sum(
+            1 for r in recs
+            if int(r.get("matched") or 0) - len(r.get("skipped") or []) > len(r.get("files") or [])
+        ),
+        "trees_truncated": sum(1 for r in recs if r.get("tree_truncated")),
+        "skipped": sum(len(r.get("skipped") or []) for r in recs),
+        "files_by_client": dict(sorted(Counter(f["client"] for f in files).items())),
+        "files_by_kind": dict(sorted(Counter(f["kind"] for f in files).items())),
+    }
+
+
 def main() -> int:
     import argparse
 
@@ -336,6 +529,11 @@ def main() -> int:
     if problems:
         print("manifest.json is invalid:\n  " + "\n  ".join(problems))
         return 1
+    if SCOPED_MANIFEST.is_file():
+        problems = validate_scoped_manifest(load_scoped_manifest())
+        if problems:
+            print("manifest-scoped.json is invalid:\n  " + "\n  ".join(problems[:20]))
+            return 1
 
     data = slice_manifest()
     blob = json.dumps(data, indent=2, sort_keys=True) + "\n"

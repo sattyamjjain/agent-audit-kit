@@ -34,6 +34,12 @@ verdict up:
   pre-registered bar. ``scripts/check_fp_instruction_page.py`` holds the
   section to exactly this text, so the status cannot say anything the verdicts
   do not.
+
+Every flag takes ``--scoped`` to work on the scoped rule, command and agent
+files instead (``scoped.py``): the sheet lists ``sample-scoped.json``, the
+import writes ``adjudication-scoped.json`` under the page's scoped decision
+rule, and ``--write-status`` writes the scoped status. ``adjudication.json`` is
+neither read nor written then.
 """
 
 from __future__ import annotations
@@ -174,19 +180,21 @@ def sheet_rows(adjudication: dict[str, Any], records: list[dict[str, Any]]) -> l
     return rows
 
 
-def _sheet_markdown(rows: list[dict[str, Any]]) -> str:
+def _sheet_markdown(rows: list[dict[str, Any]], scoped: bool = False) -> str:
+    what = "scoped rule, command and agent files" if scoped else "slice"
+    leave = ("" if scoped else ", and leave `adjudication-worksheet.md`, which proposes verdicts, "
+             "unread until yours are imported")
     out = [
-        "# Instruction-file slice: blind adjudication sheet",
+        f"# Instruction-file {what}: blind adjudication sheet",
         "",
         f"{len(rows)} findings, in an order drawn from a hash of each finding (seed "
         f"`{SHEET_SEED}`), not by rule or severity. Third-party text: keep this file and "
-        "its CSV twin out of the repository, and leave `adjudication-worksheet.md`, which "
-        "proposes verdicts, unread until yours are imported.",
+        f"its CSV twin out of the repository{leave}.",
         "",
         "Verdicts: `true_positive` (the file really contains what the rule says), "
         "`false_positive` (AAK is wrong), `ambiguous` (defensible either way). Fill the "
         "`verdict` and `note` columns of the CSV, then run "
-        "`run.py --import-verdicts <csv> --rater <name>`.",
+        f"`run.py {'--scoped ' if scoped else ''}--import-verdicts <csv> --rater <name>`.",
         "",
     ]
     for r in rows:
@@ -206,7 +214,7 @@ def _sheet_markdown(rows: list[dict[str, Any]]) -> str:
 
 
 def write_blind_sheet(adjudication: dict[str, Any], records: list[dict[str, Any]],
-                      out: Path) -> tuple[Path, Path]:
+                      out: Path, scoped: bool = False) -> tuple[Path, Path]:
     """Write the CSV sheet and its Markdown twin; refuse a path inside the repository.
 
     Raises:
@@ -225,7 +233,7 @@ def write_blind_sheet(adjudication: dict[str, Any], records: list[dict[str, Any]
             writer.writerow({**r, "rule_title": _cell(r["rule_title"]),
                              "matched_line": _cell(r["matched_line"])})
     md = out.with_suffix(".md")
-    md.write_text(_sheet_markdown(rows), encoding="utf-8")
+    md.write_text(_sheet_markdown(rows, scoped), encoding="utf-8")
     return out, md
 
 
@@ -632,6 +640,9 @@ def add_arguments(ap: argparse.ArgumentParser) -> None:
                     help="Agreement and Cohen's kappa between adjudication.json and a second rater's sheet.")
     ap.add_argument("--write-status", action="store_true",
                     help="Replace RESULTS.md's status section from the verdicts (once every verdict is set).")
+    ap.add_argument("--scoped", action="store_true",
+                    help="Work on the scoped-file sample (sample-scoped.json, adjudication-scoped.json, "
+                         "the 'Scoped instruction files' section) instead of the root findings.")
 
 
 def wants(args: argparse.Namespace) -> bool:
@@ -665,40 +676,94 @@ def _write_status(adjudication: dict[str, Any]) -> int:
     return 0
 
 
+def _write_scoped_status(adjudication: dict[str, Any]) -> int:
+    from benchmarks.false_positive.instruction_files import scoped
+
+    page = PAGE.read_text(encoding="utf-8")
+    recorded = adjudication.get("decision_rule_sha256")
+    if recorded and shared.section_sha256(page, scoped.DECISION_HEADING) != recorded:
+        print("refusing: the scoped decision rule on RESULTS.md changed after the verdicts were imported",
+              file=sys.stderr)
+        return 1
+    try:
+        section = scoped.render_status(adjudication, json.loads(scoped.SAMPLE_JSON.read_text(encoding="utf-8")))
+    except ValueError as exc:
+        print(f"refusing: {exc}", file=sys.stderr)
+        return 1
+    PAGE.write_text(shared.replace_section(page, scoped.STATUS_HEADING, section), encoding="utf-8")
+    print(f"wrote the scoped status section of {_shown(PAGE)}")
+    return 0
+
+
+def _scoped_target() -> tuple[dict[str, Any], Path, re.Pattern[str], Callable[[], list[dict[str, Any]]], list[str]]:
+    """The scoped sample's document, where its verdicts go, its rule's heading, its
+    records, and any disagreement between the sample and the verdicts already held."""
+    from benchmarks.false_positive.instruction_files import corpus, scoped
+
+    sample = json.loads(scoped.SAMPLE_JSON.read_text(encoding="utf-8"))
+    held = (json.loads(scoped.ADJUDICATION_JSON.read_text(encoding="utf-8"))
+            if scoped.ADJUDICATION_JSON.is_file() else None)
+    return (scoped.document(sample, held), scoped.ADJUDICATION_JSON, scoped.DECISION_HEADING,
+            corpus.scoped_slice, scoped.coverage_problems(sample, held))
+
+
+def _import(args: argparse.Namespace, adjudication: dict[str, Any], target: Path,
+            decision: re.Pattern[str], records: Callable[[], list[dict[str, Any]]]) -> int:
+    """``--import-verdicts``: the sheet into ``target``, under the rule ``decision`` heads."""
+    if not args.rater:
+        print("--import-verdicts needs --rater NAME", file=sys.stderr)
+        return 2
+    try:
+        doc, counts = import_verdicts(
+            Path(args.import_verdicts), adjudication, records(),
+            rater=args.rater,
+            run_date=args.run_date or datetime.now(timezone.utc).date().isoformat(),
+            decision_sha256=shared.section_sha256(PAGE.read_text(encoding="utf-8"), decision),
+            second_look=args.second_look,
+        )
+    except ImportRefused as exc:
+        print("refusing the import, nothing written:\n  " + "\n  ".join(exc.problems), file=sys.stderr)
+        return 1
+    target.write_text(json.dumps(doc, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    left = sum(1 for e in doc["verdicts"] if e.get("verdict") is None)
+    print(f"imported into {_shown(target)}: {counts['set']} set, "
+          f"{counts['revised']} revised, {counts['unchanged']} unchanged; {left} still pending")
+    return 0
+
+
 def cli(args: argparse.Namespace) -> int:
-    """Run the adjudication flag ``run.py`` was given. Exit 0, 1 refused, 2 usage."""
+    """Run the adjudication flag ``run.py`` was given. Exit 0, 1 refused, 2 usage.
+
+    With ``--scoped`` every flag works on the scoped-file sample instead: the sheet
+    lists ``sample-scoped.json``, verdicts go to ``adjudication-scoped.json`` (the
+    import creates it; nothing else writes it) under the scoped decision rule, and
+    ``--write-status`` writes the scoped status. ``adjudication.json`` is not read.
+    """
     from benchmarks.false_positive.instruction_files import corpus, run
 
-    adjudication = json.loads(ADJUDICATION_JSON.read_text(encoding="utf-8"))
+    if getattr(args, "scoped", False):
+        adjudication, target, decision, records, stale = _scoped_target()
+        if stale:
+            print("refusing:\n  " + "\n  ".join(stale), file=sys.stderr)
+            return 1
+    else:
+        adjudication = json.loads(ADJUDICATION_JSON.read_text(encoding="utf-8"))
+        target, decision, records = ADJUDICATION_JSON, DECISION_HEADING, corpus.benign_slice
+    scoped_flag = bool(getattr(args, "scoped", False))
     if args.blind_sheet:
         try:
-            csv_path, md_path = write_blind_sheet(adjudication, corpus.benign_slice(), Path(args.blind_sheet))
+            csv_path, md_path = write_blind_sheet(adjudication, records(), Path(args.blind_sheet), scoped_flag)
         except (ValueError, run.CacheIncomplete) as exc:
             print(f"refusing: {exc}", file=sys.stderr)
             return 1
         print(f"wrote {csv_path} and {md_path} ({len(adjudication['verdicts'])} findings, blind order)")
         return 0
     if args.import_verdicts:
-        if not args.rater:
-            print("--import-verdicts needs --rater NAME", file=sys.stderr)
-            return 2
-        try:
-            doc, counts = import_verdicts(
-                Path(args.import_verdicts), adjudication, corpus.benign_slice(),
-                rater=args.rater,
-                run_date=args.run_date or datetime.now(timezone.utc).date().isoformat(),
-                decision_sha256=shared.section_sha256(PAGE.read_text(encoding="utf-8"), DECISION_HEADING),
-                second_look=args.second_look,
-            )
-        except ImportRefused as exc:
-            print("refusing the import, nothing written:\n  " + "\n  ".join(exc.problems), file=sys.stderr)
-            return 1
-        ADJUDICATION_JSON.write_text(json.dumps(doc, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-        left = sum(1 for e in doc["verdicts"] if e.get("verdict") is None)
-        print(f"imported into {_shown(ADJUDICATION_JSON)}: {counts['set']} set, "
-              f"{counts['revised']} revised, {counts['unchanged']} unchanged; {left} still pending")
-        return 0
+        return _import(args, adjudication, target, decision, records)
     if args.compare_proposals:
+        if scoped_flag:
+            print("the scoped sample has no worksheet of proposed verdicts; nothing to compare")
+            return 0
         mine = first_look(adjudication)
         if not mine:
             print("no verdict is set yet; nothing to compare")
@@ -708,9 +773,9 @@ def cli(args: argparse.Namespace) -> int:
     if args.agreement:
         try:
             other = sheet_verdicts(Path(args.agreement), adjudication)
-            _print_agreement("adjudication.json vs second rater", shared.agreement(first_look(adjudication), other))
+            _print_agreement(f"{target.name} vs second rater", shared.agreement(first_look(adjudication), other))
         except ValueError as exc:
             print(f"refusing: {exc}", file=sys.stderr)
             return 1
         return 0
-    return _write_status(adjudication)
+    return _write_scoped_status(adjudication) if scoped_flag else _write_status(adjudication)

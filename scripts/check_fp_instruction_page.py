@@ -29,6 +29,17 @@ any verdict. Once a verdict is set, `adjudication.json` must record the rule's
 SHA-256 (`run.py --import-verdicts` does) and the rule must still hash to it, so
 its words cannot move after the verdicts are in.
 
+The "Scoped instruction files" section is judged on its own, against the
+scoped files' artifacts, and left out of every check above. Its "Scoped run"
+subsection must be exactly what `run.py --scoped --write` writes from
+`manifest-scoped.json`, `results-scoped.json` and `sample-scoped.json`, and the
+sample exactly what `scoped.draw_sample` draws from those results. While any
+sampled finding lacks a verdict (or `adjudication-scoped.json` does not exist
+yet) the section must say "pending adjudication" and state no percentage and no
+interval; once every one is set, its status must be exactly what
+`run.py --scoped --write-status` writes. Its pre-registered decision rule is
+pinned by the hash the scoped import records, like the root one.
+
 Callers: `make fp-instruction-check` (and so `make fp-check`), and
 `tests/test_fp_instruction_slice.py`.
 """
@@ -46,7 +57,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from benchmarks import adjudication as shared  # noqa: E402
-from benchmarks.false_positive.instruction_files import adjudicate  # noqa: E402
+from benchmarks.false_positive.instruction_files import adjudicate, corpus, scoped  # noqa: E402
 from benchmarks.false_positive.stats import pct, wilson_interval  # noqa: E402
 from scripts.check_fp_results_page import (  # noqa: E402
     _COUNT_RE,
@@ -110,10 +121,19 @@ def expected(results: dict[str, Any], adjudication: dict[str, Any]) -> dict[str,
     return out
 
 
+def without_scoped(text: str) -> str:
+    """The page with the "Scoped instruction files" section blanked, line numbers preserved."""
+    bounds = shared.section_bounds(text, scoped.SECTION_HEADING)
+    if bounds is None:
+        return text
+    start, end = bounds
+    return text[:start] + "\n" * text.count("\n", start, end) + text[end:]
+
+
 def find_disagreements(text: str, numbers: dict[str, Any]) -> list[str]:
     """``RESULTS.md:LINE: ...`` for each statement the run does not support."""
     problems = list(numbers["problems"])
-    body = body_without_history(text)
+    body = body_without_history(without_scoped(text))
     says_pending = bool(_PENDING_RE.search(body))
     if numbers["pending"] and not says_pending:
         problems.append("RESULTS.md: the slice is pending adjudication but the page does not say so")
@@ -192,6 +212,81 @@ def section_problems(
     return problems
 
 
+def _scoped_figures(section: str, adjudication: dict[str, Any] | None, pending: bool) -> list[str]:
+    """Percentages and intervals in the scoped section the scoped verdicts do not support."""
+    percentages, intervals = scoped.allowed_figures(None if pending else adjudication)
+    problems: list[str] = []
+    spans: list[tuple[int, int]] = []
+    for m in _INTERVAL_RE.finditer(section):
+        spans.append(m.span())
+        if (m.group(1), m.group(2)) not in intervals:
+            problems.append(f"RESULTS.md scoped section: interval [{m.group(1)}, {m.group(2)}] "
+                            + ("while the scoped sample is pending adjudication" if pending
+                               else "is not one the scoped verdicts give"))
+    for m in _PERCENT_RE.finditer(section):
+        if not any(start <= m.start() < end for start, end in spans) and m.group(1) not in percentages:
+            problems.append(f"RESULTS.md scoped section: '{m.group(1)}' "
+                            + ("while the scoped sample is pending adjudication" if pending
+                               else "is not one of the scoped verdicts' own figures"))
+    return problems
+
+
+def scoped_problems(text: str, results: dict[str, Any], sample: dict[str, Any],
+                    adjudication: dict[str, Any] | None, summary: dict[str, Any]) -> list[str]:
+    """What the scoped section states that its artifacts do not support."""
+    problems: list[str] = []
+    section = shared.section_text(text, scoped.SECTION_HEADING)
+    if section is None:
+        return ["RESULTS.md: no '## Scoped instruction files' section, though the scoped files are measured"]
+    if json.dumps(sample, sort_keys=True) != json.dumps(scoped.draw_sample(results), sort_keys=True):
+        problems.append("sample-scoped.json is not what scoped.draw_sample draws from results-scoped.json; "
+                        "run `make fp-instruction`")
+    run_block = shared.section_text(text, scoped.RUN_HEADING)
+    if run_block is None or run_block.rstrip("\n") != scoped.render_run(results, sample, summary).rstrip("\n"):
+        problems.append("RESULTS.md: the 'Scoped run' subsection is not what `run.py --scoped --write` writes")
+    problems += scoped.coverage_problems(sample, adjudication)
+    rule_sha = shared.section_sha256(text, scoped.DECISION_HEADING)
+    if rule_sha is None:
+        problems.append("RESULTS.md: no '### Scoped decision rule' subsection; it is pre-registered there "
+                        "before any scoped verdict exists")
+    verdicts = (adjudication or {}).get("verdicts") or []
+    if any(v.get("verdict") is not None for v in verdicts) and (adjudication or {}).get(
+            "decision_rule_sha256") != rule_sha:
+        problems.append("RESULTS.md: the scoped decision rule changed after scoped verdicts were imported, "
+                        "or they were not imported with `run.py --scoped --import-verdicts`")
+    pending = not verdicts or any(v.get("verdict") is None for v in verdicts)
+    says_pending = bool(_PENDING_RE.search(section))
+    if pending and not says_pending:
+        problems.append("RESULTS.md: the scoped sample is pending adjudication but its section does not say so")
+    if not pending:
+        status = shared.section_text(text, scoped.STATUS_HEADING)
+        wanted = scoped.render_status(adjudication or {}, sample)
+        if status is None or status.rstrip("\n") != wanted.rstrip("\n"):
+            problems.append("RESULTS.md: the scoped status is not what `run.py --scoped --write-status` writes")
+        if says_pending:
+            problems.append("RESULTS.md: every scoped verdict is set but the section still says "
+                            "'pending adjudication'")
+    return problems + _scoped_figures(section, adjudication, pending)
+
+
+def _scoped_check(text: str) -> list[str]:
+    """`scoped_problems` from the committed scoped artifacts; nothing when none exist yet."""
+    if not scoped.RESULTS_JSON.is_file():
+        return []
+    for f in (scoped.SAMPLE_JSON, corpus.SCOPED_MANIFEST):
+        if not f.is_file():
+            return [f"{f.relative_to(REPO_ROOT)} is missing beside results-scoped.json"]
+    adjudication = (json.loads(scoped.ADJUDICATION_JSON.read_text(encoding="utf-8"))
+                    if scoped.ADJUDICATION_JSON.is_file() else None)
+    return scoped_problems(
+        text,
+        json.loads(scoped.RESULTS_JSON.read_text(encoding="utf-8")),
+        json.loads(scoped.SAMPLE_JSON.read_text(encoding="utf-8")),
+        adjudication,
+        corpus.scoped_summary(),
+    )
+
+
 def main() -> int:
     for f in (PAGE, RESULTS, ADJUDICATION):
         if not f.is_file():
@@ -202,7 +297,8 @@ def main() -> int:
     text = PAGE.read_text(encoding="utf-8")
     proposals = (adjudicate.parse_proposals(WORKSHEET.read_text(encoding="utf-8"))
                  if WORKSHEET.is_file() else None)
-    problems = find_disagreements(text, numbers) + section_problems(text, adjudication, proposals)
+    problems = (find_disagreements(text, numbers) + section_problems(text, adjudication, proposals)
+                + _scoped_check(text))
     if problems:
         sys.stderr.write("fp-instruction-page: RESULTS.md is not supported by its run:\n  "
                          + "\n  ".join(problems) + "\n")

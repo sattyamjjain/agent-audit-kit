@@ -75,17 +75,22 @@ instruction files too. The run uses the whole engine, not only the
 `AAK-AGENT-*` scanners, for exactly this reason: the question is what fires on
 these files when a build scans them.
 
-All severities, 1,368 findings in total (1.53 per repository):
+All severities, 1,368 findings in total (1.54 per repository):
 
 | Severity | Findings |
 |----------|---------:|
 | critical | 12 |
 | high | 17 |
-| medium | 446 |
+| medium | 445 |
 | low | 893 |
+| info | 1 |
 
 The low count is almost entirely `AAK-AGENT-002` (a plain link in an instruction
 file, reported as inventory since v0.6.8), and no scanner failed on any file.
+The one INFO finding is also `AAK-AGENT-002`, on a `GEMINI.md`: the
+`AAK-AGENT-*` rules read `GEMINI.md` as a scoped instruction file, at INFO until
+[Scoped instruction files](#scoped-instruction-files) publishes their precision
+there.
 
 ## Method
 
@@ -188,7 +193,9 @@ browsing the findings; it is not for adjudicating.
   measured as it was then.
 - **Only the files SENTINEL listed.** `.claude/CLAUDE.md`, `.windsurfrules`,
   `.roo/rules` and `.kiro/rules` are read by the rules but appear in no listing,
-  so they are not measured here.
+  so they are not measured here. The scoped rule, command and agent files of the
+  same repositories are pinned from their git trees instead, and measured in
+  [Scoped instruction files](#scoped-instruction-files).
 - **The CVE-feed exclusion matches by name, and coarsely.** `supabase/mcp` is
   excluded because its repository name equals the `mcp` package, and
   `ruvnet/ruflo`, one of the three `AAK-AGENT-006` hits read in #771, is
@@ -200,9 +207,193 @@ browsing the findings; it is not for adjudicating.
   key each finding by repository, path, line and rule, with a SHA-256 of its
   evidence, so the scan cannot be re-run from the repository alone.
 
+## Scoped instruction files
+
+`AAK-AGENT-001` to `-006` also read each client's rule, command and agent files
+(`.cursor/rules/*.mdc`, `.github/instructions/`, `.github/prompts/`,
+`.claude/commands/`, `.claude/agents/`, `GEMINI.md`, Gemini CLI and Codex TOML
+prompts, the prompts of prompt hooks, and the rest of the `scoped-instructions`
+rows of `agent_audit_kit/surfaces.py`). They report there at INFO while
+`agent_audit_kit/rules/gating.py` `MEASURING` holds them, because nothing had
+measured them on such files. This section does. The root slice above does not
+move: the scoped files are pinned, scanned and adjudicated in files of their own
+(`manifest-scoped.json`, `results-scoped.json`, `sample-scoped.json` and, once a
+person imports verdicts, `adjudication-scoped.json`).
+
+**Corpus.** The same benign repositories at the same commits, under the same
+predicate. The SENTINEL listings name root files only, so `fetch.py pin-scoped`
+(`make fp-instruction-pin-scoped`, read-only `gh api` calls) lists each
+repository's root tree at the commit `manifest.json` pins, then each root
+directory a scoped row names, recursively, and keeps every file the scanner
+itself reads as a scoped file there (`corpus.scoped_files_in` asks the scanner's
+own walkers, so the pin cannot drift from a copy of their globs). Each file is
+fetched through `git/blobs` and checked against its git blob SHA, then pinned in
+`manifest-scoped.json` by repository, commit, path, git blob SHA and SHA-256; the
+bytes live only in the cache, like the root files. At most 40 files per
+repository, chosen in an order drawn from a hash of each path (seed
+`aak-fp-instruction/scoped-files`) so one client's folder cannot crowd out the
+others, and none over 512,000 bytes.
+
+**Not tuned on these files.** The `AAK-AGENT-*` matchers were reworked on these
+repositories' root files (#771, #869). Their scoped files were first read for
+this pin, on 2026-12-07, and no matcher has changed since.
+
+**Run.** `run.py --scoped --write` scans each repository's scoped files alone
+with the whole engine, against the committed feed snapshot, and records every
+finding with the severity the registry gives its rule, so the INFO shipping
+does not hide what is measured.
+
+### Scoped run
+
+Written by `run.py --scoped --write` from `manifest-scoped.json`, `results-scoped.json` and `sample-scoped.json`; `make fp-instruction-check` holds it to exactly that.
+
+890 of the slice's 891 repositories were listed at their pinned commits (1 commit the API no longer serves), and 188 keep at least one scoped file: 1,599 files in all, 1,353 of them pinned (3 repositories over the 40-file cap, 1 file skipped for size or case, 0 tree listings truncated).
+
+| Client | Files |
+|--------|------:|
+| claude-code | 628 |
+| cursor | 314 |
+| vscode-copilot | 232 |
+| opencode | 83 |
+| gemini-cli | 33 |
+| openai-codex | 25 |
+| kiro | 15 |
+| windsurf | 10 |
+| cline | 3 |
+| amp | 2 |
+| zed | 2 |
+| continue | 1 |
+| goose | 1 |
+| jetbrains-junie | 1 |
+| roo-code | 1 |
+| trae | 1 |
+| warp | 1 |
+
+| Kind of file | Files |
+|--------------|------:|
+| instructions | 567 |
+| commands | 433 |
+| subagents | 343 |
+| prompt-hooks | 10 |
+
+The engine raises 719 findings on them (0 scanner failures). The six measured rules, at the severity the registry gives them (they ship at INFO here), and what is adjudicated:
+
+| Rule | Registry severity | Findings | Repositories | Adjudicated | How chosen |
+|------|:-----------------:|---------:|-------------:|------------:|------------|
+| `AAK-AGENT-001` | CRITICAL | 3 | 2 | 3 | every finding |
+| `AAK-AGENT-002` | LOW | 498 | 51 | 50 | seeded sample of 50 |
+| `AAK-AGENT-003` | HIGH | 4 | 2 | 4 | every finding |
+| `AAK-AGENT-004` | MEDIUM | 18 | 5 | 18 | every finding |
+| `AAK-AGENT-005` | MEDIUM | 166 | 23 | 50 | seeded sample of 50 |
+| `AAK-AGENT-006` | HIGH | 2 | 2 | 2 | every finding |
+
+129 findings go to the blind sheet (sample seed `aak-fp-instruction/scoped-sample`).
+
+Other rules, which ship at their own severity here and are outside `MEASURING`: `AAK-HOOK-004` 13, `AAK-HEALTHCARE-AI-004` 7, `AAK-AGENT-TRUST-004` 3, `AAK-AIACT50-001` 3, `AAK-IPI-WILD-CORPUS-001` 2. Their findings at a registry severity of HIGH or CRITICAL (`AAK-IPI-WILD-CORPUS-001`) are on the sheet too, for the record; those verdicts decide nothing here.
+
+### Scoped decision rule (pre-registered)
+
+Written on 2026-12-07, before any scoped finding had a verdict, for the
+maintainer to approve before the first import. `run.py --scoped
+--import-verdicts` records this subsection's SHA-256 in
+`adjudication-scoped.json`, and `make fp-instruction-check` fails if a word of
+it changes after that, so the rule cannot be fitted to the verdicts it decides
+on.
+
+1. **What is judged.** The entries of `sample-scoped.json`. For each of
+   `AAK-AGENT-001` to `-006`: every finding on the scoped files when the
+   registry gives the rule HIGH or CRITICAL (`-001`, `-003`, `-006`); for a
+   MEDIUM or LOW rule (`-002`, `-004`, `-005`), every finding when it has 50 or
+   fewer, else the 50 that come first in the order a hash of each finding draws
+   (seed `aak-fp-instruction/scoped-sample`). Any other rule's finding whose
+   registry severity is HIGH or CRITICAL is on the sheet too, for the record,
+   and decides nothing below. Verdicts use the codes of the gate decision rule
+   above and [`../triage.md`](../triage.md), given blind on the sheet
+   `run.py --scoped --blind-sheet` writes.
+2. **The measure.** For each of the six rules, precision is its true positives
+   divided by all of its adjudicated findings on scoped files. An ambiguous
+   verdict counts in the denominator and never as a true positive. A sampled
+   rule's precision is its sample's. The bar is a point precision of at least
+   0.80. The Wilson 95% CI is printed beside it and does not decide.
+3. **One decision per rule, for every scoped row.** `MEASURING` is keyed by
+   family, so a rule leaves it for every `scoped-instructions` row at once:
+   every client, every kind of file, and prompt hooks. Counts by client and by
+   kind of file are printed and decide nothing, and no client, kind or file is
+   taken out of a rule's denominator after the verdicts are seen.
+4. **At or above the bar.** The rule leaves `MEASURING["scoped-instructions"]`
+   in the pull request that publishes its number in this section, and from then
+   on reports on scoped files at its registry severity. `AAK-AGENT-001`, `-003`
+   and `-006` are also held in `NOT_GATING` for root instruction files and stay
+   there until the gate decision rule above lets them go, so for them leaving
+   `MEASURING` changes the severity they report at, not whether they fail a
+   build.
+5. **Below the bar.** The rule stays in `MEASURING`, at INFO on scoped files,
+   and its limitations gain a sentence giving its precision there. A narrower
+   matcher is a later change: the scoped slice is re-run, every finding it
+   raises without a verdict is adjudicated blind, and the narrowed rule must
+   then meet the bar to leave.
+6. **No finding.** A rule with no finding on the scoped files stays in
+   `MEASURING`, and the status says it was measured at zero findings, not at a
+   precision.
+7. **All at once.** No rule leaves `MEASURING` until every entry in
+   `sample-scoped.json` has a verdict, and the status is written only then. A
+   re-pin or re-run that moves the sample under existing verdicts fails
+   `make fp-instruction-check`, and the moved entries are adjudicated again
+   before any rule leaves.
+
+### Scoped status: pending adjudication
+
+No scoped finding has a verdict yet, so this section states no precision for
+any rule, and all six `AAK-AGENT` rules stay in `MEASURING`, at INFO on scoped
+files. `adjudication-scoped.json` does not exist until the first import creates
+it.
+
+### Scoped adjudicating
+
+The same blind path as the root slice, with `--scoped`:
+
+1. `run.py --scoped --blind-sheet /outside/scoped.csv` writes one row per entry
+   of `sample-scoped.json`, with the rule's title, the matched line and three
+   lines either side from the cache, in an order drawn from a hash of each
+   finding, with no severity and no proposed verdict, and a Markdown twin beside
+   it. It refuses a path inside the repository.
+2. Fill the `verdict` (`true_positive`, `false_positive` or `ambiguous`) and
+   `note` columns, then run
+   `run.py --scoped --import-verdicts /outside/scoped.csv --rater NAME`. It
+   refuses exactly what the root import refuses, writes only
+   `adjudication-scoped.json` (creating it on the first import), and never reads
+   or writes `adjudication.json`. A blank row stays pending.
+3. `run.py --scoped --agreement OTHER.csv` compares a second rater's filled
+   sheet without importing it. There is no worksheet of proposed verdicts for
+   the scoped sample.
+4. Once every verdict is set, `run.py --scoped --write-status` replaces the
+   status above with each rule's counts and precision, its Wilson 95% CI, whether
+   it meets the bar and whether it is still in `MEASURING`. Apply the decision
+   rule to `agent_audit_kit/rules/gating.py` in the same change:
+   `tests/test_gating.py` fails if a rule leaves `MEASURING` without its
+   precision in this section.
+
+### Scoped limitations
+
+- **Most clients are thin.** Claude Code, Cursor and Copilot files are most of
+  the pin (the client table above); many clients have a handful of files or
+  none. The decision is per rule over the whole family (rule 3), so it covers
+  those clients' rows on evidence drawn mostly from the big three.
+- **HIGH and CRITICAL findings are rare here.** Their rules fire on few scoped
+  files, so their precision rests on a handful of verdicts; the Wilson interval
+  beside each says how little that decides.
+- **Root folders only.** The scanner reads these rows at the project root, so a
+  nested copy in a subdirectory is neither read nor pinned.
+- **Caps.** At most 40 files per repository and none over 512,000 bytes; the
+  run section counts what the caps left out.
+- **One snapshot**, at the commits the root slice pinned on 2026-10-10. A
+  repository whose pinned commit the API no longer serves is counted as not
+  listed.
+
 ## History
 
 | Run | Slice | HIGH/CRIT | FP / adjudicated | Rate | Note |
 |-----|------:|----------:|-----------------:|-----:|------|
 | 2026-10-10 | 892 | 29 | pending | — | First run. Corpus pinned the same day from SENTINEL `2b70c36`. |
-| 2026-12-02 | 891 | 29 | pending | — | NousResearch/hermes-agent left the slice once AAK-HERMES-CVE-2026-140425-001 put it in a shipped CVE feed. One LOW finding fewer; HIGH/CRITICAL unchanged. |
+| 2026-12-02 | 891 | 29 | pending | — | NousResearch/hermes-agent left the slice once AAK-HERMES-CVE-2026-140425-001 put it in a shipped CVE feed. One MEDIUM finding fewer (this row first said LOW; `results.json` at that run says MEDIUM); HIGH/CRITICAL unchanged. |
+| 2026-12-07 | 891 | 29 | pending | — | `AAK-AGENT-001` to `-006` read `GEMINI.md` as a scoped file, at INFO: one INFO finding more (1,367 to 1,368); HIGH/CRITICAL unchanged. The same repositories' scoped files pinned and scanned in their own section. |

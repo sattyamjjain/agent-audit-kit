@@ -17,7 +17,7 @@ RESULTS  := $(RESEARCH)/results.json
         cve-latency cve-latency-check cve-latency-queue-check cve-latency-refresh \
         remediation-corpus remediation-corpus-check \
         fp fp-check \
-        fp-instruction fp-instruction-check fp-instruction-pin fp-instruction-fetch \
+        fp-instruction fp-instruction-check fp-instruction-pin fp-instruction-pin-scoped fp-instruction-fetch \
         mcptox mcptox-check mcptox-fetch \
         bundled-feeds bundled-feeds-check \
         registry-parity cve-deferral-check
@@ -84,22 +84,27 @@ fp-check:
 	@$(MAKE) --no-print-directory fp-instruction-check
 
 ## fp-instruction: re-derive the instruction-file slice (slice.json) and re-scan it
-## (results.json) from the committed manifest and the local cache. Offline once
-## `fp-instruction-fetch` has filled the cache. Like `fp`, it never touches
-## adjudication.json: a run that moves the findings needs a fresh adjudication
-## (`run.py --init-adjudication`, which refuses to overwrite a set verdict).
+## (results.json) from the committed manifest and the local cache, then the scoped rule,
+## command and agent files (results-scoped.json, sample-scoped.json and the page's
+## "Scoped run" subsection). Offline once `fp-instruction-fetch` has filled the cache.
+## Like `fp`, it never touches adjudication.json or adjudication-scoped.json: a run that
+## moves the findings needs a fresh adjudication (`run.py --init-adjudication`, which
+## refuses to overwrite a set verdict; a moved scoped sample is adjudicated again).
 fp-instruction:
 	python benchmarks/false_positive/instruction_files/corpus.py --write
 	python benchmarks/false_positive/instruction_files/run.py --write
+	python benchmarks/false_positive/instruction_files/run.py --scoped --write
 
-## fp-instruction-check: the instruction slice's drift guard. The manifest validates and
-## matches the scanners' instruction paths, slice.json matches a fresh derivation, the
-## scan matches results.json (only when the cache is filled; otherwise it says NOT
-## CHECKED, which is a skip and not a pass), and RESULTS.md states no rate while the
-## adjudication is pending, then exactly the adjudicated one.
+## fp-instruction-check: the instruction slice's drift guard. Both manifests validate and
+## match the scanners' instruction paths and scoped rows, slice.json matches a fresh
+## derivation, the scans match results.json and results-scoped.json (only when the cache
+## is filled; otherwise each says NOT CHECKED, which is a skip and not a pass), and
+## RESULTS.md states no rate while an adjudication is pending, then exactly the
+## adjudicated one.
 fp-instruction-check:
 	@python benchmarks/false_positive/instruction_files/corpus.py --check
 	@python benchmarks/false_positive/instruction_files/run.py --check
+	@python benchmarks/false_positive/instruction_files/run.py --scoped --check
 	@python scripts/check_fp_instruction_page.py
 
 ## fp-instruction-pin: (network, one-time) re-pin the instruction-file corpus from the
@@ -107,6 +112,13 @@ fp-instruction-check:
 ## every instruction file by SHA-256. A re-pin is a corpus refresh and moves the slice.
 fp-instruction-pin:
 	python benchmarks/false_positive/instruction_files/fetch.py pin
+
+## fp-instruction-pin-scoped: (network, read-only `gh api`) pin the scoped rule, command and
+## agent files of the slice's repositories at the commits manifest.json pins: git tree
+## listings and blobs only, every file by SHA-256 in manifest-scoped.json, the bytes in the
+## cache. A re-pin moves the scoped sample, so it is never part of `make fp-instruction`.
+fp-instruction-pin-scoped:
+	python benchmarks/false_positive/instruction_files/fetch.py pin-scoped
 
 ## fp-instruction-fetch: (network) fill the cache from manifest.json, verifying every SHA-256.
 ## Third-party file contents live only there, never in a commit: the cache is a user cache
