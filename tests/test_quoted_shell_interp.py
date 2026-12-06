@@ -139,8 +139,9 @@ def ado_package_install(package: str) -> str:
 def test_taint_propagates_one_hop_through_a_local(tmp_path: Path) -> None:
     """The command is built into a local first — as every real advisory does.
 
-    AAK-TAINT-001 only matches a bare parameter handed straight to the sink,
-    which is why it saw neither CVE.
+    AAK-TAINT-001 only matches a parameter, or a local holding one, handed to
+    the sink as it is, not a command built from it, which is why it saw
+    neither CVE.
     """
     _write(tmp_path, "tools.py", """
 import subprocess

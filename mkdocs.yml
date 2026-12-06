@@ -33,6 +33,7 @@ nav:
       - JSON report: reference/json-report.md
       - SARIF output: reference/sarif.md
       - Python API: reference/python-api.md
+      - Taint analysis sources: reference/taint.md
       - Rule schema: rule-schema.md
   - Rules & coverage:
       - Per-rule pages: rules/index.md

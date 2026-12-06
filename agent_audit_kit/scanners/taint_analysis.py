@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import ast
 import string
+from collections.abc import Iterator, Mapping
 from pathlib import Path
 
 from agent_audit_kit.models import Finding
@@ -13,16 +14,14 @@ from agent_audit_kit.scanners._helpers import (
     refusing_overflow,
     walk_tree,
 )
-
-# ---- Tool decorator names to recognise ----
-_TOOL_DECORATORS: frozenset[str] = frozenset({
-    "tool",
-    "mcp.tool",
-    "server.tool",
-    "langchain.tools.tool",
-    "crewai.tool",
-    "autogen.tool",
-})
+# The decorator checks live with the other entry points; `_ssrf_reach` and
+# `quoted_shell_interp` import them from here, so they are re-exported.
+from agent_audit_kit.scanners._py_tool_entries import (
+    PyEntry,
+    _is_call_tool_handler as _is_call_tool_handler,
+    _is_tool_function as _is_tool_function,
+    tool_entry_points,
+)
 
 # ---- Dangerous sink categories, keyed by rule ID ----
 #
@@ -99,58 +98,6 @@ _SINK_LOOKUP: dict[tuple[str | None, str], str] = {}
 for _rule_id, _sink_set in _SINKS.items():
     for _sink in _sink_set:
         _SINK_LOOKUP[_sink] = _rule_id
-
-
-def _get_decorator_name(decorator: ast.expr) -> str:
-    """Extract the full dotted name from a decorator node.
-
-    Handles:
-      - ``@tool``                -> "tool"
-      - ``@mcp.tool``           -> "mcp.tool"
-      - ``@server.tool()``      -> "server.tool"
-      - ``@langchain.tools.tool`` -> "langchain.tools.tool"
-    """
-    node = decorator
-    # Unwrap Call nodes: @tool() -> tool, @server.tool() -> server.tool
-    if isinstance(node, ast.Call):
-        node = node.func
-
-    parts: list[str] = []
-    while isinstance(node, ast.Attribute):
-        parts.append(node.attr)
-        node = node.value
-    if isinstance(node, ast.Name):
-        parts.append(node.id)
-    parts.reverse()
-    return ".".join(parts)
-
-
-def _is_tool_function(func_def: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
-    """Return True if the function is decorated with a recognised tool decorator."""
-    for deco in func_def.decorator_list:
-        name = _get_decorator_name(deco)
-        if name in _TOOL_DECORATORS:
-            return True
-    return False
-
-
-def _is_call_tool_handler(func_def: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
-    """True for the low-level MCP SDK's tool handler, ``@<server>.call_tool()``.
-
-    `mcp.server.lowlevel.Server` registers no function per tool. It calls one
-    handler with the requested tool's name and the caller's `arguments` dict,
-    so that handler is where every tool's input arrives. It was not an entry
-    point here, and `subprocess.run(arguments["cmd"], shell=True)` inside it
-    scanned clean.
-
-    Any receiver counts. The SDK's own examples name the server `server` and
-    `app`, and unlike `.tool`, a decorator name other agent frameworks use too,
-    `call_tool` as a decorator belongs to this API.
-    """
-    for deco in func_def.decorator_list:
-        if _get_decorator_name(deco).endswith(".call_tool"):
-            return True
-    return False
 
 
 def _get_param_names(func_def: ast.FunctionDef | ast.AsyncFunctionDef) -> set[str]:
@@ -255,7 +202,34 @@ def _import_names(tree: ast.Module) -> dict[str, str]:
     }
 
 
-def _resolve_sink(node: ast.Call, imported: dict[str, str]) -> tuple[str | None, str] | None:
+class _LazyImports(Mapping[str, str]):
+    """`_import_names(tree)`, worked out on first use.
+
+    Most Python files register no tool, and the tool entry points read a
+    file's imports only to resolve a registration call or a receiver, so a
+    file with neither is never walked for them.
+    """
+
+    def __init__(self, tree: ast.Module) -> None:
+        self._tree = tree
+        self._names: dict[str, str] | None = None
+
+    def _map(self) -> dict[str, str]:
+        if self._names is None:
+            self._names = _import_names(self._tree)
+        return self._names
+
+    def __getitem__(self, name: str) -> str:
+        return self._map()[name]
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(self._map())
+
+    def __len__(self) -> int:
+        return len(self._map())
+
+
+def _resolve_sink(node: ast.Call, imported: Mapping[str, str]) -> tuple[str | None, str] | None:
     """`_resolve_callee`, with a name the file imports read as what it stands for.
 
     `run(...)` after `from subprocess import run` is `("subprocess", "run")`, and
@@ -332,17 +306,6 @@ def _call_uses_param(call_node: ast.Call, param_names: set[str]) -> bool:
     return False
 
 
-def _has_any_type_hints(func_def: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
-    """Return True if at least one parameter (excluding self/cls) has a type annotation."""
-    args = func_def.args
-    for arg in args.args + args.posonlyargs + args.kwonlyargs:
-        if arg.arg in ("self", "cls"):
-            continue
-        if arg.annotation is not None:
-            return True
-    return False
-
-
 def _is_literal(node: ast.expr) -> bool:
     """A literal operand: a constant, an f-string with no placeholders, or a list/tuple of literals (a fixed argv)."""
     if isinstance(node, ast.Constant):
@@ -401,7 +364,7 @@ def _fixed_target(node: ast.Call, callee: tuple[str | None, str]) -> bool:
 # local, unpushed branch `wip/taint-locals-formatted`.
 
 
-# ---- A `call_tool` handler's locals ----
+# ---- An entry point's locals ----
 #
 # Real handlers copy the caller's input into a local before using it,
 # `cmd = arguments["cmd"]` and then `subprocess.run(cmd, shell=True)`, and the
@@ -409,6 +372,9 @@ def _fixed_target(node: ast.Call, callee: tuple[str | None, str]) -> bool:
 # sink calls the `arguments` dict reaches inside handlers on 1,713 public Python
 # MCP server repositories, 106 go through such a local and 15 read the item
 # directly, so the handler entry point found about one in eight on its own.
+# The pass was written for the `call_tool` handler and now runs in every entry
+# point `_py_tool_entries` finds: a decorated tool, a function a framework's
+# registration call hands over, a class tool's method.
 #
 # This pass follows the locals that hold a parameter or an item read from one
 # (`x = arguments`, `x = arguments["k"]`, `x = arguments.get("k", default)`,
@@ -434,8 +400,10 @@ def _fixed_target(node: ast.Call, callee: tuple[str | None, str]) -> bool:
 # either way and is included with them. AAK-TAINT-002 (24 of 38, 14 false
 # positives from calculator tools that allowlist the expression before `eval`)
 # and AAK-TAINT-005 (32 of 44, the rest read-only SQL tools and SELECT-prefix
-# checks) were left out. `@tool` functions keep the behaviour they had: across
-# those repositories the pass added a single finding in one, and it was unclear.
+# checks) were left out. In `@tool` functions, then left out, the pass added a
+# single finding across those repositories, and it was unclear; they follow
+# their locals too since the entry points were widened, so a tool reads its
+# input the same way whichever way the file registers it.
 #
 # Both were measured again on 7,915 tool and handler files, and both stay out.
 # AAK-TAINT-002 added 27 findings and 16 were true (59%). Of the 11 false
@@ -501,7 +469,7 @@ def _evaluated(expr: ast.AST) -> list[tuple[ast.AST, frozenset[str]]]:
 
 
 class _Locals:
-    """The handler's locals that hold the caller's input, each with its depth.
+    """The entry point's locals that hold the caller's input, each with its depth.
 
     A branch is explored from the state it opens in, keeping an undo log of the
     names it writes. Closing it hands back what it left on those names and puts
@@ -552,14 +520,14 @@ class _Locals:
 
 
 class _HandlerFlow:
-    """Follow one `call_tool` handler's locals to the sinks they reach (see above)."""
+    """Follow one entry point's locals to the sinks they reach (see above)."""
 
     def __init__(
         self,
         func_def: ast.FunctionDef | ast.AsyncFunctionDef,
         rel_path: str,
         param_names: set[str],
-        imported: dict[str, str] | None = None,
+        imported: Mapping[str, str] | None = None,
         name_only: set[int] | None = None,
     ) -> None:
         self.func_def = func_def
@@ -758,8 +726,8 @@ class _HandlerFlow:
 #
 # A calculator tool that admits only digits and operators before `eval` hands
 # the sink nothing it can run: Python source needs a letter or an underscore to
-# name anything, and without a name it can call nothing. So in a `@tool`
-# function (not a `call_tool` handler) an `eval`, `exec` or `compile` call is
+# name anything, and without a name it can call nothing. So in a tool (any
+# entry point but a `call_tool` handler) an `eval`, `exec` or `compile` call is
 # not reported when all of the following hold, and is reported as before when
 # any one does not:
 #
@@ -900,7 +868,7 @@ class _NameUses:
 
 class _FileFacts:
     """What the allow-list skip needs from a whole file. Read on first use,
-    when a `@tool` function first reaches an `eval`, `exec` or `compile`."""
+    when a tool first reaches an `eval`, `exec` or `compile`."""
 
     def __init__(self, tree: ast.Module) -> None:
         self._tree = tree
@@ -1113,7 +1081,7 @@ def _mark_guarded_calls(expr: ast.expr, guarded: set[str], param_names: set[str]
 
 
 def _allow_listed_sinks(func_def: ast.FunctionDef | ast.AsyncFunctionDef, facts: _FileFacts) -> frozenset[int]:
-    """The `eval`, `exec` and `compile` calls in a `@tool` function that an
+    """The `eval`, `exec` and `compile` calls in a tool function that an
     allow-list check guards (see the block comment above), by node id.
 
     A function too deep to read gives none, so every call is reported as
@@ -1192,44 +1160,62 @@ def _alias_flow_findings(
     func_def: ast.FunctionDef | ast.AsyncFunctionDef,
     rel_path: str,
     param_names: set[str],
-    imported: dict[str, str] | None = None,
+    imported: Mapping[str, str] | None = None,
     name_only: set[int] | None = None,
 ) -> list[Finding]:
-    """Findings for sink calls a handler's locals reach (see the block comment above)."""
+    """Findings for sink calls an entry point's locals reach (see the block comment above)."""
     flow = _HandlerFlow(func_def, rel_path, param_names, imported, name_only)
     flow.visit(func_def.body)
     return flow.findings
 
 
+def _caller_params(entry: PyEntry) -> set[str]:
+    """The entry's parameters that hold the caller's input: all but `self`,
+    `cls` and those the framework fills in itself (`PyEntry.excluded_params`)."""
+    return _get_param_names(entry.func) - entry.excluded_params
+
+
+def _caller_typed(func_def: ast.FunctionDef | ast.AsyncFunctionDef, param_names: set[str]) -> bool:
+    """True if at least one of the caller's parameters carries a type annotation."""
+    args = func_def.args
+    return any(
+        arg.annotation is not None
+        for arg in args.args + args.posonlyargs + args.kwonlyargs
+        if arg.arg in param_names
+    )
+
+
 def _analyse_tool_function(
-    func_def: ast.FunctionDef | ast.AsyncFunctionDef,
+    entry: PyEntry,
     rel_path: str,
-    call_tool_handler: bool = False,
     file_facts: _FileFacts | None = None,
-    imported: dict[str, str] | None = None,
+    imported: Mapping[str, str] | None = None,
 ) -> list[Finding]:
-    """Perform taint analysis on a single @tool function.
+    """Perform taint analysis on one tool entry point.
 
     Args:
-        func_def: The decorated function.
+        entry: The function and how the file makes it a tool. Its locals are
+            followed for AAK-TAINT-001, -003, -004 and -006 whatever the kind
+            (see `_alias_flow_findings`). AAK-TAINT-007 and -008 apply only to
+            a decorated tool (`PyEntry.per_tool`): they describe one tool (its
+            parameters carry no type hints; its body reaches three kinds of
+            sink). A `call_tool` handler is every tool's dispatcher, its
+            signature the SDK's and its schema from `list_tools`, so on it they
+            would report the SDK's shape, not a tool's; a function handed to a
+            registration call, a class tool's method and a resource template
+            are left to the flow rules too. The flow rules, 001 to 006, apply
+            to every kind.
         rel_path: Its file, relative to the project root.
-        call_tool_handler: The function is a low-level `call_tool` handler. Its
-            locals are followed for AAK-TAINT-001, -003, -004 and -006 (see
-            `_alias_flow_findings`), and AAK-TAINT-007 and -008 do not apply.
-            Those two describe one tool (its parameters carry no type hints; its
-            body reaches three kinds of sink), and the handler is every tool's
-            dispatcher: its signature is the SDK's and its schema comes from
-            `list_tools`, so on it they would report the SDK's shape, not a
-            tool's. The flow rules, 001 to 006, apply to it as to any tool.
-        file_facts: The file's facts for the allow-list skip, given for a
-            `@tool` function only: it leaves out an AAK-TAINT-002 call an
-            allow-list check guards (see `_allow_listed_sinks`). None, as for a
-            `call_tool` handler, reads no checks.
+        file_facts: The file's facts for the allow-list skip, given for every
+            kind but a `call_tool` handler: it leaves out an AAK-TAINT-002 call
+            an allow-list check guards (see `_allow_listed_sinks`). None reads
+            no checks.
         imported: What the names the file binds by import stand for (see
             `_import_names`), so a sink imported under another name is found.
     """
+    func_def = entry.func
     findings: list[Finding] = []
-    param_names = _get_param_names(func_def)
+    param_names = _caller_params(entry)
     func_name = func_def.name
     name_only = _name_only_calls(func_def)
 
@@ -1270,12 +1256,12 @@ def _analyse_tool_function(
                 line,
             ))
 
-    if call_tool_handler:
-        findings.extend(_alias_flow_findings(func_def, rel_path, param_names, imported, name_only))
+    findings.extend(_alias_flow_findings(func_def, rel_path, param_names, imported, name_only))
+    if not entry.per_tool:
         return findings
 
-    # AAK-TAINT-007: No type hints on any parameter
-    if param_names and not _has_any_type_hints(func_def):
+    # AAK-TAINT-007: No type hints on any of the caller's parameters
+    if param_names and not _caller_typed(func_def, param_names):
         findings.append(make_finding(
             "AAK-TAINT-007",
             rel_path,
@@ -1297,14 +1283,17 @@ def _analyse_tool_function(
 
 
 def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
-    """Scan Python files for taint flows in @tool functions.
+    """Scan Python files for taint flows in tool functions.
 
     Algorithm:
         1. Recursively find .py files (skip SKIP_DIRS, skip files > 1 MB).
         2. Parse each file with ``ast.parse``.
-        3. Walk AST for FunctionDef / AsyncFunctionDef with tool decorators.
-        4. For each tool function, collect parameter names and walk the body
-           for calls to dangerous sinks that receive a parameter directly.
+        3. Find its tool entry points (`_py_tool_entries.tool_entry_points`):
+           decorated tools, `call_tool` handlers, functions a framework's
+           registration call hands over, and class tools' methods.
+        4. For each, collect the caller's parameters and walk the body for
+           calls to dangerous sinks that receive one, directly or through a
+           local.
 
     Args:
         project_root: The root directory of the project to scan.
@@ -1341,38 +1330,31 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
         scanned_files.add(rel_path)
         file_facts = _FileFacts(tree)
 
-        # Item reads and a handler's branches are followed recursively, so a
-        # file's tool functions and handlers are analysed in one `walk_tree`
-        # (one hand-over to the worker before 3.11, not one per function, and
-        # none for a file with neither), and a file too deep even for that is
-        # refused alone, its findings with it.
+        # Item reads and an entry's branches are followed recursively, so a
+        # file's entry points are analysed in one `walk_tree` (one hand-over
+        # to the worker before 3.11, not one per function, and none for a
+        # file with none), and a file too deep even for that is refused
+        # alone, its findings with it.
         with refusing_overflow(py_path):
-            targets: list[tuple[ast.FunctionDef | ast.AsyncFunctionDef, bool]] = []
-            for node in ast.walk(tree):
-                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                    if _is_tool_function(node):
-                        targets.append((node, False))
-                    elif _is_call_tool_handler(node):
-                        targets.append((node, True))
-            if targets:
-                findings.extend(walk_tree(_analyse_functions, targets, rel_path, file_facts, _import_names(tree)))
+            imported = _LazyImports(tree)
+            entries = tool_entry_points(tree, imported)
+            if entries:
+                findings.extend(walk_tree(_analyse_functions, entries, rel_path, file_facts, imported))
 
     return findings, scanned_files
 
 
 def _analyse_functions(
-    targets: list[tuple[ast.FunctionDef | ast.AsyncFunctionDef, bool]],
+    entries: list[PyEntry],
     rel_path: str,
     file_facts: _FileFacts,
-    imported: dict[str, str],
+    imported: Mapping[str, str],
 ) -> list[Finding]:
-    """`_analyse_tool_function` on each (function, is a `call_tool` handler).
-    A tool function is given the file's facts for the allow-list skip, and a
-    handler is not, as each was analysed before."""
+    """`_analyse_tool_function` on each entry point. Every entry but a
+    `call_tool` handler is given the file's facts for the allow-list skip,
+    as a decorated tool always was."""
     file_findings: list[Finding] = []
-    for node, call_tool_handler in targets:
-        if call_tool_handler:
-            file_findings.extend(_analyse_tool_function(node, rel_path, call_tool_handler=True, imported=imported))
-        else:
-            file_findings.extend(_analyse_tool_function(node, rel_path, file_facts=file_facts, imported=imported))
+    for entry in entries:
+        facts = None if entry.kind == "call_tool" else file_facts
+        file_findings.extend(_analyse_tool_function(entry, rel_path, file_facts=facts, imported=imported))
     return file_findings

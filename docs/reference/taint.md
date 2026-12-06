@@ -1,0 +1,62 @@
+# Taint analysis sources
+
+AAK-TAINT-001 to -006 report a tool's input reaching a dangerous call: a shell
+command, `eval`, a file path, an HTTP request, a SQL query or a deserializer.
+This page lists where that input comes from, the tool entry points each language
+arm reads. A function that is not one of them is not analysed, however its
+parameters are used.
+
+## Python
+
+A Python function is a tool when the file registers it as one. The table lists
+every shape read, and the parameters each framework fills in itself, which are
+not the caller's input.
+
+| Framework | Registration | Not the caller's input |
+|---|---|---|
+| Any | `@tool`, `@mcp.tool`, `@server.tool`, `@langchain.tools.tool`, `@crewai.tool`, `@autogen.tool` | none, unless the receiver is a FastMCP server (`mcp = FastMCP(...)`) or `tool` is LangChain's: that row's parameters then |
+| MCP SDK (low level) | `@<server>.call_tool()` handler | none |
+| FastMCP (`mcp.server.fastmcp`, `fastmcp`) | `@<x>.tool`, `@<x>.tool(...)`; `<x>.add_tool(f)`, `<x>.tool(f)`, `<x>.tool()(f)`; `Tool.from_function(f)` | a parameter annotated `Context` |
+| FastMCP resources | `@<x>.resource("notes://{name}")`: the parameters the URI names | every other parameter |
+| OpenAI Agents | `@function_tool`, `@function_tool(...)`, `function_tool(f)` | a parameter annotated `RunContextWrapper` or `ToolContext` |
+| Pydantic AI | `@<a>.tool`, `@<a>.tool_plain`; `Tool(f)`, `Tool(function=f)`; `Agent(tools=[f])` | the first parameter of `@<a>.tool` (or of `Tool(f, takes_ctx=True)`), and any `RunContext` |
+| Google ADK | `FunctionTool(f)`, `FunctionTool(func=f)`; `Agent(tools=[f])`, `LlmAgent(tools=[f])` | `tool_context` and `input_stream` by name, and a parameter annotated `ToolContext` or `Context` |
+| LlamaIndex | `FunctionTool.from_defaults(f)`, `fn=f`, `async_fn=f` | a parameter annotated `Context` |
+| DSPy | `Tool(f)`, `Tool(func=f)`; `ReAct(signature, tools=[f])` | none |
+| LangChain and LangGraph | `StructuredTool.from_function(f)`, `Tool.from_function(f)`, `Tool(name, f)`, `Tool(func=f)`; the `_run`, `_arun`, `run` and `arun` of a class on a `BaseTool` or `StructuredTool` base | `InjectedState`, `InjectedStore`, `InjectedToolCallId`, `InjectedToolArg` (bare or in `Annotated`), `RunnableConfig` |
+| smolagents | the `forward` of a class on a `Tool` or `PipelineTool` base, when the file imports smolagents or the class sets `inputs` and `output_type` | `self` |
+
+A framework object is known by what the file imports it as. `<x>` is a FastMCP
+server and `<a>` a Pydantic AI agent only when every binding of that name in
+the file, in any scope, is a call of the server or agent class the file imports
+from that framework (`app = FastMCP("x")`), or a parameter annotated with it
+(`def register(app: FastMCP)`). A name bound any other way as well, rebound to
+something else, unpacked, bound by `:=`, or a class imported two ways (a
+`try` / `except ImportError` fallback) is not resolved, and its tools are not
+analysed. The calls in the table are read the same way: `Tool(f)` counts only
+when `Tool` comes from DSPy, LangChain, Pydantic AI or FastMCP.
+
+The function handed over must be named and defined in the same file, outside
+a class body. A tool registered from another module, through an attribute
+(`tools=[helpers.search]`) or as a lambda is not analysed.
+
+Inside an entry point, the caller's input is a parameter, an item read from
+one (`arguments["cmd"]`, `arguments.get("cmd")`), or a local holding one at
+most two assignments away (`cmd = command`, then `os.system(cmd)`). Locals are
+followed for AAK-TAINT-001, -003, -004 and -006; AAK-TAINT-002 and -005 report
+only a parameter or an item read from one, as their measurement on public
+servers left them.
+
+AAK-TAINT-007 (no type hints) and AAK-TAINT-008 (three or more sink
+categories) describe one decorated tool, so they read only the decorator rows
+above: not a call-form registration, a class tool's method, a resource
+template or a `call_tool` dispatcher. A parameter the framework fills in does
+not count towards AAK-TAINT-007 either way.
+
+Each rule's full limitation text is on its page; the
+[per-rule index](../rules/index.md) links them all.
+
+## TypeScript, JavaScript and Rust
+
+These arms are pattern matches on the sink's own line, not data flow; each
+rule's page states which files they read and what they report.

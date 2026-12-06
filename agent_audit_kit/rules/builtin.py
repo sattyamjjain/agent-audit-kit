@@ -3344,6 +3344,40 @@ _JS_BUNDLE_LIMITATION = (
     "findings with it."
 )
 
+# What AAK-TAINT-001 to -006 read as a Python tool, and what AAK-TAINT-007 and
+# -008 read: the entry points `scanners/_py_tool_entries.py` finds.
+_PY_TOOL_ENTRIES = (
+    "In Python a tool is what the file registers as one: a function decorated "
+    "`@tool`, `@mcp.tool`, `@server.tool`, `@langchain.tools.tool`, `@crewai.tool`, "
+    "`@autogen.tool` or `@function_tool` (OpenAI Agents), `@<x>.tool` on a FastMCP "
+    "server or `@<x>.tool` or `@<x>.tool_plain` on a Pydantic AI agent; a low-level "
+    "`@<server>.call_tool()` handler; the parameters a FastMCP resource template's "
+    "URI names (`@<x>.resource(\"notes://{name}\")`); a function handed to a FastMCP "
+    "server's `add_tool` or `tool()`, to FastMCP's `Tool.from_function`, to "
+    "`function_tool(...)`, to Pydantic AI's `Tool(...)` or `Agent(tools=[...])`, to "
+    "Google ADK's `FunctionTool(...)` or an ADK `Agent(tools=[...])`, to LlamaIndex's "
+    "`FunctionTool.from_defaults(...)`, to DSPy's `Tool(...)` or `ReAct(..., "
+    "tools=[...])`, or to LangChain's `StructuredTool.from_function(...)` or "
+    "`Tool(name, func)`; the `_run`, `_arun`, `run` or `arun` method of a class on "
+    "a `BaseTool` or `StructuredTool` base; or a smolagents tool's `forward`. A "
+    "FastMCP server or Pydantic AI agent is one only when every binding of its name "
+    "in the file is a call of the class the file imports from that framework, or a "
+    "parameter annotated with that class. A parameter the framework fills in "
+    "(`ctx: Context`, `RunContextWrapper`, `RunContext`, ADK's `tool_context`, "
+    "LangChain's `InjectedState`) is not the caller's input. A tool registered from "
+    "another module, through an attribute (`tools=[helpers.search]`) or as a lambda "
+    "is not analysed. "
+)
+_PY_TOOL_DECORATORS = (
+    "Only a decorated Python tool is read: a function decorated `@tool`, `@mcp.tool`, "
+    "`@server.tool`, `@langchain.tools.tool`, `@crewai.tool`, `@autogen.tool` or "
+    "`@function_tool` (OpenAI Agents), `@<x>.tool` on a FastMCP server, or "
+    "`@<x>.tool` or `@<x>.tool_plain` on a Pydantic AI agent. A tool registered by a "
+    "call (`FunctionTool(func=search)`, `Agent(tools=[search])`), a class tool's "
+    "`_run` or `forward`, a FastMCP resource template and a `call_tool` handler are "
+    "not. "
+)
+
 _r(
     "AAK-TAINT-001",
     "Tool parameter flows to shell command",
@@ -3364,16 +3398,13 @@ _r(
     owasp_agentic_references=["ASI05"],
     adversa_references=["ADV-INJECT-04"],
     limitations=(
-        "Only functions decorated `@tool`, `@mcp.tool`, `@server.tool`, "
-        "`@langchain.tools.tool`, `@crewai.tool` or `@autogen.tool`, and a low-level "
-        "`@<server>.call_tool()` handler, are analysed, so a FastMCP instance under "
-        "another name (`@app.tool()`) is skipped. A call to `os.system`, "
+        _PY_TOOL_ENTRIES
+        + "A call to `os.system`, "
         "`os.popen`, an `os.exec*` function, a `subprocess` function or "
         "`asyncio.create_subprocess_shell` is reported only when its argument is a "
         "parameter or an item read from one (`arguments[\"cmd\"]`, "
-        "`arguments.get(\"cmd\")`), or, in a `call_tool` handler, a local holding "
-        "one at most two assignments away (`cmd = arguments[\"cmd\"]`). A local in "
-        "a `@tool` function (`cmd = command`) is not followed. Outside `os.exec*`, "
+        "`arguments.get(\"cmd\")`), or a local holding one at most two assignments "
+        "away (`cmd = arguments[\"cmd\"]`, `cmd = command`). Outside `os.exec*`, "
         "a literal first argument "
         "reads as a fixed command and the call is not reported whatever else it "
         "passes, so a fixed interpreter fed the caller's text on stdin "
@@ -3443,15 +3474,13 @@ _r(
     owasp_agentic_references=["ASI05"],
     adversa_references=["ADV-INJECT-05"],
     limitations=(
-        "Only functions decorated `@tool`, `@mcp.tool`, `@server.tool`, "
-        "`@langchain.tools.tool`, `@crewai.tool` or `@autogen.tool`, and a low-level "
-        "`@<server>.call_tool()` handler, are analysed, so a FastMCP instance under "
-        "another name (`@app.tool()`) is skipped. `eval`, `exec` and `compile` are "
+        _PY_TOOL_ENTRIES
+        + "`eval`, `exec` and `compile` are "
         "reported only when the argument is a parameter or an item read from one "
         "(`arguments[\"expr\"]`), so `eval(expression.strip())` and `exec(\"result = \" "
-        "+ code)` are not, and neither is a local holding one, even in a "
-        "`call_tool` handler (`expr = arguments[\"expr\"]`, then `eval(expr)`). In a "
-        "`@tool` function a call is also not reported when all of the following "
+        "+ code)` are not, and neither is a local holding one, in any kind of tool "
+        "(`expr = arguments[\"expr\"]`, then `eval(expr)`). In any tool but a "
+        "`call_tool` handler a call is also not reported when all of the following "
         "hold, and is reported as before when any does not; a `call_tool` handler is "
         "not read. Its first argument is a parameter by name, no other argument "
         "reads a parameter, and the function never rebinds that parameter, assigns "
@@ -3502,14 +3531,12 @@ _r(
     owasp_agentic_references=["ASI02"],
     adversa_references=["ADV-INJECT-06"],
     limitations=(
-        "Only functions decorated `@tool`, `@mcp.tool`, `@server.tool`, "
-        "`@langchain.tools.tool`, `@crewai.tool` or `@autogen.tool`, and a low-level "
-        "`@<server>.call_tool()` handler, are analysed, so a FastMCP instance under "
-        "another name (`@app.tool()`) is skipped. `open(...)` and `pathlib.Path(...)` "
+        _PY_TOOL_ENTRIES
+        + "`open(...)` and `pathlib.Path(...)` "
         "are reported only when the argument is a parameter or an item read from "
-        "one (`arguments[\"path\"]`) or, in a `call_tool` handler, a local holding "
-        "one at most two assignments away, so `open(os.path.join(ROOT, name))` is "
-        "not, nor is a local in a `@tool` function (`target = path`). `Path` "
+        "one (`arguments[\"path\"]`) or a local holding one at most two assignments "
+        "away (`target = path`), so `open(os.path.join(ROOT, name))` is not, nor is "
+        "a local three assignments away. `Path` "
         "imported under another name (`from pathlib import Path`) is read through "
         "the file's imports, but not when the file also binds that name some other "
         "way anywhere, a method or another function's parameter included "
@@ -3541,16 +3568,13 @@ _r(
     owasp_agentic_references=["ASI02"],
     adversa_references=["ADV-SSRF-02"],
     limitations=(
-        "Only functions decorated `@tool`, `@mcp.tool`, `@server.tool`, "
-        "`@langchain.tools.tool`, `@crewai.tool` or `@autogen.tool`, and a low-level "
-        "`@<server>.call_tool()` handler, are analysed, so a FastMCP instance under "
-        "another name (`@app.tool()`) is skipped. Reports "
+        _PY_TOOL_ENTRIES
+        + "Reports "
         "`requests.get/post/put/delete`, `httpx.get/post` and "
         "`urllib.request.urlopen`, written that way or imported under another name "
         "(`from urllib.request import urlopen`), when the URL is not a literal "
-        "and an argument is a parameter, an item read from one or, in a "
-        "`call_tool` handler, a local holding one at most two assignments away. A "
-        "local in a `@tool` function (`target = url`) is not followed. An imported "
+        "and an argument is a parameter, an item read from one or a local holding "
+        "one at most two assignments away (`target = url`). An imported "
         "name the file also binds some other way anywhere, a method included "
         "(`def get(self, key)` in an unrelated class silences `from requests import "
         "get`), and every name in a file with a star import, is matched by its "
@@ -3580,14 +3604,12 @@ _r(
     owasp_agentic_references=["ASI02"],
     adversa_references=["ADV-INJECT-07"],
     limitations=(
-        "Only functions decorated `@tool`, `@mcp.tool`, `@server.tool`, "
-        "`@langchain.tools.tool`, `@crewai.tool` or `@autogen.tool`, and a low-level "
-        "`@<server>.call_tool()` handler, are analysed, so a FastMCP instance under "
-        "another name (`@app.tool()`) is skipped. The Python arm reports "
+        _PY_TOOL_ENTRIES
+        + "The Python arm reports "
         "`cursor.execute`, `connection.execute` and `session.execute` only when a "
         "parameter, or an item read from one, is the whole argument, that is, a "
-        "caller-supplied query, and not when a local holds it, even in a `call_tool` "
-        "handler (`sql = arguments[\"sql\"]`, then `cursor.execute(sql)`). A query "
+        "caller-supplied query, and not when a local holds it, in any kind of tool "
+        "(`sql = arguments[\"sql\"]`, then `cursor.execute(sql)`). A query "
         "built from the parameter, whether by an f-string "
         "(`cursor.execute(f\"SELECT * FROM notes WHERE title = '{title}'\")`), "
         "`.format()`, `%` or `+`, the usual shape of SQL injection, is not reported, "
@@ -3619,14 +3641,11 @@ _r(
     owasp_agentic_references=["ASI05"],
     adversa_references=["ADV-INJECT-08"],
     limitations=(
-        "Only functions decorated `@tool`, `@mcp.tool`, `@server.tool`, "
-        "`@langchain.tools.tool`, `@crewai.tool` or `@autogen.tool`, and a low-level "
-        "`@<server>.call_tool()` handler, are analysed, so a FastMCP instance under "
-        "another name (`@app.tool()`) is skipped. Reports `pickle.load/loads`, "
+        _PY_TOOL_ENTRIES
+        + "Reports `pickle.load/loads`, "
         "`yaml.load/unsafe_load` and `marshal.loads` when the argument is a "
-        "parameter, an item read from one or, in a `call_tool` handler, a local "
-        "holding one at most two assignments away. A local in a `@tool` function "
-        "(`data = blob`) is not followed. Other loaders that can run "
+        "parameter, an item read from one or a local holding one at most two "
+        "assignments away (`data = blob`). Other loaders that can run "
         "code from the data are not sinks: `torch.load`, `joblib.load` and "
         "`dill.loads` are not reported."
     ),
@@ -3644,12 +3663,11 @@ _r(
     owasp_agentic_references=["ASI02"],
     adversa_references=["ADV-VALID-01"],
     limitations=(
-        "Only functions decorated `@tool`, `@mcp.tool`, `@server.tool`, "
-        "`@langchain.tools.tool`, `@crewai.tool` or `@autogen.tool` are analysed, "
-        "so a FastMCP instance under another name (`@app.tool()`) is skipped. A "
-        "tool counts as typed once any one parameter carries an annotation: `def "
-        "search(query: str, limit, path)` is not reported, however many parameters "
-        "have none."
+        _PY_TOOL_DECORATORS
+        + "A parameter the framework fills in (`ctx: Context`) is not counted, "
+        "either way. A tool counts as typed once any one of the caller's "
+        "parameters carries an annotation: `def search(query: str, limit, path)` is "
+        "not reported, however many parameters have none."
     ),
 )
 
@@ -3672,9 +3690,8 @@ _r(
     owasp_agentic_references=["ASI02"],
     adversa_references=["ADV-SCOPE-05"],
     limitations=(
-        "Only functions decorated `@tool`, `@mcp.tool`, `@server.tool`, "
-        "`@langchain.tools.tool`, `@crewai.tool` or `@autogen.tool` are analysed, "
-        "so a FastMCP instance under another name (`@app.tool()`) is skipped. Sink "
+        _PY_TOOL_DECORATORS
+        + "Sink "
         "categories are counted only for calls made in the body of the decorated "
         "function, so a tool that reaches a shell, a file and the network through "
         "module-level helper functions it calls is not reported."
@@ -4763,10 +4780,10 @@ _r(
         "Reads only files that contain `@tool`, `createTool`, `McpServer`, `FastMCP`, "
         "`mcp.tool`, `Server.run_streamable_http`, `BaseTool` or `StructuredTool`, or `def forward` "
         "and `output_type` with a class on a `Tool` base (a smolagents tool). In Python a fetch's URL counts as "
-        "caller input only inside a function read as a tool the way AAK-TAINT-001 reads "
-        "one (decorated `@tool`, `@mcp.tool`, `@server.tool`, `@langchain.tools.tool`, "
+        "caller input only inside a function "
+        "decorated `@tool`, `@mcp.tool`, `@server.tool`, `@langchain.tools.tool`, "
         "`@crewai.tool` or `@autogen.tool`, or a low-level `@<server>.call_tool()` "
-        "handler), or decorated `@function_tool`, or passed to `add_tool(...)`, as "
+        "handler, or decorated `@function_tool`, or passed to `add_tool(...)`, as "
         "`func=` or to `from_function(...)`, or the `_run`, `_arun`, `run` or `arun` "
         "method of a class whose bases reach `BaseTool` or `StructuredTool` in the same "
         "file (through the file's own classes, a name it imports or assigns the base "
@@ -15459,8 +15476,8 @@ _r(
 # ---------------------------------------------------------------------------
 # Shell interpolation precision (2026-08 wave)
 #
-# `AAK-TAINT-001` fires only when a bare parameter is passed straight to the
-# sink. Both August CVSS-8.4 advisories build a command string first, and both
+# `AAK-TAINT-001` fires only when a parameter, or a local holding one, is passed
+# to the sink as it is. Both August CVSS-8.4 advisories build a command string first, and both
 # quote the interpolation site — which stops nothing, because $(...) and
 # backticks expand inside double quotes.
 # ---------------------------------------------------------------------------
@@ -15484,8 +15501,8 @@ _r(
     "that method interpolates the parameter into the command. That is "
     "CVE-2026-94031, where nexus-mcp's `nexus_reauth` handler handed its `url` "
     "argument to a method that ran `open \"${loginUrl}\"` through `exec`. "
-    "Narrower and more precise than `AAK-TAINT-001`, which only matches a bare "
-    "parameter handed straight to the sink.",
+    "Narrower and more precise than `AAK-TAINT-001`, which only matches a "
+    "parameter, or a local holding one, handed to the sink as it is.",
     Severity.HIGH,
     Category.TAINT_ANALYSIS,
     "Do not build the command as a string. Pass an argv list with no shell, "

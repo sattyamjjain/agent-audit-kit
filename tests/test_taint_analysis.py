@@ -400,8 +400,8 @@ def test_a_literal_first_argument_does_not_hide_a_caller_chosen_target(
 
 
 # Real handlers copy the input into a local first (`cmd = arguments["cmd"]`, then
-# `subprocess.run(cmd, ...)`). In a `call_tool` handler such a local is followed
-# for AAK-TAINT-001, -003, -004 and -006.
+# `subprocess.run(cmd, ...)`). In a `call_tool` handler, as in every other entry
+# point, such a local is followed for AAK-TAINT-001, -003, -004 and -006.
 
 
 @pytest.mark.parametrize(("body", "rule"), [
@@ -457,12 +457,27 @@ def test_a_call_the_direct_rule_reports_is_not_reported_twice(tmp_path: Path) ->
     assert _low_level(tmp_path, body) == ["AAK-TAINT-001"]
 
 
-def test_a_local_in_a_tool_function_is_not_followed(tmp_path: Path) -> None:
-    """Only the `call_tool` handler follows locals; `@tool` behaviour is unchanged."""
+@pytest.mark.parametrize(("body", "rule"), [
+    ("    cmd = command\n    return subprocess.run(cmd, shell=True).returncode", "AAK-TAINT-001"),
+    ("    args = command\n    target = args\n    return open(target).read()", "AAK-TAINT-003"),
+])
+def test_a_local_in_a_tool_function_is_followed(tmp_path: Path, body: str, rule: str) -> None:
+    """Every entry point follows its locals, a decorated tool as a `call_tool`
+    handler does, at most two assignments away."""
+    (tmp_path / "server.py").write_text(
+        "import subprocess\nfrom mcp.server.fastmcp import FastMCP\n\nmcp = FastMCP('demo')\n\n\n"
+        f"@mcp.tool()\ndef run(command: str) -> int:\n{body}\n"
+    )
+    (finding,) = scan(tmp_path)[0]
+    assert finding.rule_id == rule
+    assert "via local" in finding.evidence
+
+
+def test_a_third_link_in_a_tool_function_is_not_followed(tmp_path: Path) -> None:
     (tmp_path / "server.py").write_text(
         "import subprocess\nfrom mcp.server.fastmcp import FastMCP\n\nmcp = FastMCP('demo')\n\n\n"
         "@mcp.tool()\ndef run(command: str) -> int:\n"
-        "    cmd = command\n    return subprocess.run(cmd, shell=True).returncode\n"
+        "    a = command\n    b = a\n    c = b\n    return subprocess.run(c, shell=True).returncode\n"
     )
     assert scan(tmp_path)[0] == []
 
