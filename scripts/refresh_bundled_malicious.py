@@ -176,7 +176,7 @@ COMPOUND_PREFIXES = tuple(sorted(
 COMPOUND_REST = 3
 #: At most this many lane packages are kept a run, oldest advisory first.
 LANE_CAP = 50
-_TOKEN_SPLIT_RE = re.compile(r"[-_./@]+")
+_TOKEN_SPLIT_RE = re.compile(r"[-_./@:]+")
 #: The list a pin-table match is reported under.
 PIN_TABLES = "the pin tables"
 
@@ -508,9 +508,10 @@ def range_only_reason(entry: dict[str, Any]) -> str:
 
 
 def lane_tokens(name: str) -> list[str]:
-    """The whole tokens of a package name: `-`, `_`, `.`, `/` and `@` split it, so an
+    """The whole tokens of a package name: `-`, `_`, `.`, `/`, `@` and `:` split it, so an
     npm scope and its basename both count (`@apexfdn/copilot-mcp` is apexfdn,
-    copilot, mcp) and a Go module path is read by segment."""
+    copilot, mcp), a Go module path is read by segment, and a Maven coordinate by
+    group and artifact (`io.modelcontextprotocol.sdk:mcp-core` holds `mcp`)."""
     return [t for t in _TOKEN_SPLIT_RE.split(name.lower()) if t]
 
 

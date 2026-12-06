@@ -580,7 +580,8 @@ Update the vulnerability database, the malicious-release feed and the advisory f
 
 | Option | Value | Default | What it does |
 |---|---|---|---|
-| `--github-malware` | flag | off | Also add GitHub's malware advisories for npm and pip to the feed. Needs GITHUB_TOKEN or GH_TOKEN, and takes about 1,200 API requests. |
+| `--github-malware` | flag | off | Also add GitHub's malware advisories for the registries read (npm, pip, rust, go, maven and nuget) to the feed. Needs GITHUB_TOKEN or GH_TOKEN, and takes about 1,200 API requests. |
+| `--ecosystems` | `LIST` |  | Comma-separated OSV registries to download: PyPI, npm, crates.io, Go, Maven, NuGet (default: all six, about 290 MB, of which npm is about 220 MB). A registry left out keeps the entries bundled with this release. |
 | `--nvd-days` | integer, 0 to 120 | `120` | Also read the CNA version data of NVD records modified in the last N days into the advisory feed, for CVEs OSV has no package record of (at most 120, NVD's window; about 20 minutes and 200 MB for 120 days). 0 keeps the NVD entries cached before. Uses NVD_API_KEY when it is set. |
 
 ### `aak verify`

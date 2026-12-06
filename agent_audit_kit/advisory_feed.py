@@ -7,8 +7,11 @@ scan knew a vulnerable release only through a hand-written pin, the bundled
 PyPI and npm exports for the malicious-release feed and kept nothing but their
 `MAL-` records. This feed keeps the advisory records from the same downloads,
 and AAK-KNOWN-VULN-001 matches them against every version a scan resolves. The
-same downloads include OSV's crates.io and Go exports, so a Cargo.lock and a go.mod
-are judged the same way.
+same downloads include OSV's crates.io, Go, Maven and NuGet exports, so a Cargo.lock,
+a go.mod, a pom.xml, a Gradle build or lockfile and a .csproj or packages.lock.json
+are judged the same way, each registry's versions in its own order
+(`malicious_feed.version_order`). `aak update --ecosystems` reads a subset; a
+registry it skips keeps the bundled file's entries (`Collector.keep_bundled_entries`).
 
 Load order, as `malicious_feed` reads its feed: the cached feed at
 `~/.agent-audit-kit/advisories.json` when it exists and parses, else the bundled
@@ -106,7 +109,7 @@ import tempfile
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import AbstractSet, Any, Callable
+from typing import AbstractSet, Any, Callable, Iterable
 
 from agent_audit_kit.malicious_feed import (
     ECOSYSTEMS,
@@ -714,9 +717,37 @@ class Collector:
         self.launch: list[dict[str, Any]] = []
         self.nvd_window: dict[str, Any] | None = None
         self.nvd_note = ""  # where the NVD half came from, as the feed's `source` says it
+        self.read: tuple[str, ...] = ADVISORY_ECOSYSTEMS  # the registries whose exports were read
+        self.kept_bundled: tuple[str, ...] = ()  # registries whose entries came from the bundled file
 
     def add(self, ecosystem: str, record: dict[str, Any]) -> None:
         self.entries.extend(advisory_entries(record, ecosystem))
+
+    def keep_bundled_entries(self, not_read: Iterable[str]) -> int:
+        """Carry the bundled file's OSV entries for registries this rebuild did not
+        download (`aak update --ecosystems`), so leaving a registry out never leaves a
+        scan knowing less about it than the bundled copy did. Returns how many."""
+        chosen = frozenset(not_read)
+        left_out = tuple(e for e in ADVISORY_ECOSYSTEMS if e in chosen)
+        self.read = tuple(e for e in ADVISORY_ECOSYSTEMS if e not in chosen)
+        self.kept_bundled = left_out
+        if not left_out:
+            return 0
+        try:
+            data = json.loads(BUNDLED_FEED.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return 0
+        if not isinstance(data, dict):
+            return 0
+        if isinstance(data.get("entries"), list):
+            rows = _dicts(data["entries"])
+        else:
+            rows = [row for record in _dicts(data.get("records")) for e in left_out
+                    for row in advisory_entries(record, e)]
+        kept = [row for row in rows if row.get("ecosystem") in chosen and isinstance(row.get("name"), str)
+                and isinstance(row.get("id"), str) and row.get("source") != "nvd"]
+        self.entries.extend(kept)
+        return len(kept)
 
     def add_nvd(self, entries: list[dict[str, Any]], window: dict[str, Any] | None) -> None:
         """The NVD half of this rebuild: entries `nvd_feed.fetch` read for `window`,
@@ -794,7 +825,9 @@ class Collector:
         generated = (now or datetime.now(timezone.utc)).strftime("%Y-%m-%dT%H:%M:%SZ")
         if source is None:
             source = ("OSV advisory records, every one but MAL- and withdrawn ones ("
-                      + ", ".join(OSV_EXPORT.format(ecosystem=e) for e in ECOSYSTEMS) + ")")
+                      + ", ".join(OSV_EXPORT.format(ecosystem=e) for e in self.read) + ")")
+            if self.kept_bundled:
+                source += f"; for {', '.join(self.kept_bundled)}, the entries bundled with agent-audit-kit"
             if self.nvd_note:
                 source += f"; {self.nvd_note}, where OSV has no record of the CVE"
         document: dict[str, Any] = {"generated_at": generated, "source": source, **(extra or {}),

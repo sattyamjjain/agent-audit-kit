@@ -184,20 +184,30 @@ def test_records_cite_the_vendor_source(cve: str, reference: str) -> None:
     (CALLBACK_READ, [("PyPI", "litellm", "packageURL")]),
     (TRANSFORM_READ, [("PyPI", "litellm", "packageURL")]),
     (FILESTASH, []),   # pkg:github, a git range
-    (LC4J, []),        # pkg:maven, dropped
+    # pkg:maven: dropped when this batch was disposed; read since Maven joined the feeds.
+    (LC4J, [("Maven", f"dev.langchain4j:langchain4j-{m}", "packageURL")
+            for m in ("chroma", "mariadb", "milvus", "milvus-v2", "mongodb-atlas", "pgvector")]),
 ])
 def test_which_registry_package_each_record_names(cve: str, packages: list[tuple[str, str, str]]) -> None:
     assert nvd_feed.record_packages(_nvd(cve), nvd_feed.load_package_map()) == packages
 
 
-def test_the_out_of_scope_records_name_nothing_aak_reads() -> None:
+def test_the_out_of_scope_records_name_nothing_aak_read_then() -> None:
+    """Filestash names a git range, which no feed reads. LangChain4j's record named only
+    Maven packages, which the feed did not read when the batch was disposed; it does now,
+    in Maven's own order, so the record's four release lines are judged as written."""
     (filestash,) = _nvd(FILESTASH)["cve"]["affected"][0]["affectedData"]
     assert filestash["packageURL"] == "pkg:github/mickael-kerjean/filestash"
     assert [v["versionType"] for v in filestash["versions"]] == ["git"]
     purls = {d["packageURL"] for d in _nvd(LC4J)["cve"]["affected"][0]["affectedData"]}
     assert purls == {f"pkg:maven/dev.langchain4j/langchain4j-{m}"
                      for m in ("pgvector", "mariadb", "milvus", "milvus-v2", "mongodb-atlas", "chroma")}
-    assert _entries(FILESTASH) == [] and _entries(LC4J) == []
+    assert _entries(FILESTASH) == []
+    entries = {e["name"]: e for e in _entries(LC4J)}
+    pgvector = advisory_feed._advisory("Maven", entries["dev.langchain4j:langchain4j-pgvector"])
+    assert [pgvector.matches(v) for v in ("1.5.3-beta10", "1.5.4-beta11", "1.6.0-beta12", "1.11.12-beta19",
+                                          "1.23.0-beta32", "1.23.0-beta33", "1.23.0")] == [
+        True, False, True, False, True, False, False]
 
 
 # ---- Langflow, CVE-2026-120068 --------------------------------------------------------------

@@ -5,7 +5,7 @@ MCP hosts install (vLLM, MLflow, the OpenHands SDK and NVIDIA's NeMo Agent
 Toolkit), passed every rule on 0.6.28: AAK knew a vulnerable release only
 through a hand-written pin. This module checks every release a scan already
 resolves against the offline advisory feed (`agent_audit_kit.advisory_feed`),
-OSV's advisory records for PyPI, npm, Go and crates.io, which `aak update` keeps from
+OSV's advisory records for PyPI, npm, Go, crates.io, Maven and NuGet, which `aak update` keeps from
 the exports it downloads. A scan never touches the network; without `aak update`
 the feed is the copy bundled with the release, kept to the agent and MCP lane
 (`advisory_feed`, "The bundled file").
@@ -22,6 +22,11 @@ AAK-MALICIOUS-RELEASE-001 reads it:
   modules outside the build list. A lockfile is read for its first
   `MAX_RELEASES_PER_PACKAGE` distinct releases of a package, which bounds the
   work a crafted lockfile can ask for.
+* The Maven and NuGet files `_ecosystem_deps` reads, through the same path as a
+  lockfile: gradle.lockfile and packages.lock.json "resolve" a release; pom.xml,
+  build.gradle(.kts), libs.versions.toml, .csproj, Directory.Packages.props and
+  packages.config "require" the exact version they write, which conflict resolution
+  may raise, as a go.mod `require` may. A range or dynamic version there is not judged.
 * A declaration in requirements*.txt, pyproject.toml, Pipfile, package.json
   (not its `scripts`) or an MCP config's launches. One that pins one release
   is judged as an install of it. A range is reported at the advisory's
@@ -55,7 +60,9 @@ pinned to one release stays -001's.
 
 A release matches as its registry orders versions (`malicious_feed.Range`):
 PEP 440 for PyPI, so MLflow's `>=3.12.0rc0, <3.17.0` takes 3.12.0rc0 and
-3.17.0rc1 and leaves 3.17.0, and semver for npm, Go and crates.io. A finding names the advisory,
+3.17.0rc1 and leaves 3.17.0, semver for npm, Go and crates.io, and Maven's and
+NuGet's own orders for theirs (`agent_audit_kit.versioning`), so Log4Shell's range
+from 2.0-beta9 takes 2.0-rc1 and a NuGet 3.8.0.7 sits above 3.8.0. A finding names the advisory,
 its CVE ids, the release and the fix, and carries the advisory's severity:
 CRITICAL from CVSS 9.0, HIGH from 7.0, MEDIUM otherwise (see
 `advisory_feed.record_severity`), INFO for a range. One finding per file,
@@ -91,11 +98,12 @@ from ._dependency_pins import read_text
 from ._helpers import MCP_SERVER_KEYS, kept_dirs, loads_json, make_finding
 from ._launcher_caches import npx_cached, resolved, uv_cached
 from ._launchers import is_registry_spec, launch_head
-from ._manifest_deps import MAX_LOCKFILE_BYTES, Declaration
+from ._ecosystem_deps import entries, read_limit, verb
+from ._manifest_deps import Declaration
 from ._site_packages import site_entries, site_package_dirs
 from ._versions import TOP, ZERO, Spans, intersect, interval_spans, parse_range
-from .malicious_releases import _LOCKFILES, _REGISTRY, _declared, _is_manifest, _version_line, exact_pin
-from .mcp_cve_pins_2026_07 import _lockfile_raw_entries, go_mod_incomplete_note
+from .malicious_releases import _REGISTRY, _declared, _is_manifest, _version_line, dependency_kind, exact_pin
+from .mcp_cve_pins_2026_07 import go_mod_incomplete_note
 
 RULE = "AAK-KNOWN-VULN-001"
 RULE_LAUNCH = "AAK-KNOWN-VULN-003"
@@ -127,7 +135,7 @@ def _files(project_root: Path) -> tuple[list[Path], list[Path]]:
     for dirpath, dirnames, filenames in os.walk(project_root):
         dirnames[:] = kept_dirs(dirpath, dirnames, project_root)
         for name in sorted(filenames):
-            if name.lower() in _LOCKFILES:
+            if dependency_kind(Path(dirpath) / name) is not None:
                 lockfiles.append(Path(dirpath) / name)
             elif _is_manifest(name):
                 manifests.append(Path(dirpath) / name)
@@ -254,18 +262,23 @@ def _feed_note(feed: AdvisoryFeed, advisory: Advisory) -> str:
 def _lockfile_findings(
     path: Path, rel: str, feed: AdvisoryFeed, resolved: dict[tuple[Path, str], set[str]]
 ) -> list[Finding]:
-    ecosystem, reader_name = _LOCKFILES[path.name.lower()]
-    text = read_text(path, MAX_LOCKFILE_BYTES)
-    if text is None:
+    kind = dependency_kind(path)
+    if kind is None:
         return []
+    ecosystem, reader_name = kind
     wanted = feed.names(ecosystem)
     if not wanted:
         return []
+    text = read_text(path, read_limit(reader_name))
+    if text is None:
+        return []
     findings: list[Finding] = []
-    # A `require` states a minimum, so a go.mod requires a release where a lockfile resolves one.
-    verb, note = ("requires", go_mod_incomplete_note(text)) if reader_name == "go.mod" else ("resolves", "")
+    # A `require`, or a manifest's version, states what the build asks for, which it may
+    # raise, so a go.mod or a manifest requires a release where a lockfile resolves one.
+    said = verb(reader_name)
+    note = go_mod_incomplete_note(text) if reader_name == "go.mod" else ""
     parents: dict[tuple[str, str], tuple[str, bool]] | None = None
-    for name, rows in sorted(_lockfile_raw_entries(text, reader_name, wanted).items()):
+    for name, rows in sorted(entries(text, reader_name, wanted).items()):
         resolved.setdefault((path.parent, ecosystem), set()).add(name)
         releases: dict[str, int] = {}  # release -> its first line, in file order
         for line, version in rows:
@@ -287,7 +300,7 @@ def _lockfile_findings(
                 more = f" (and {len(hit) - 1} more affected release{'s' if len(hit) > 2 else ''}: {shown})"
             findings.append(_finding(
                 rel,
-                f"{path.name} {verb} {name} {version}{more}, which {advisory.label()} lists as "
+                f"{path.name} {said} {name} {version}{more}, which {advisory.label()} lists as "
                 f"affected{_fix(advisory, version)}{_override_note(parents, name, version)}"
                 f"{_feed_note(feed, advisory)}{note}",
                 line,

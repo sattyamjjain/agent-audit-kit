@@ -192,7 +192,7 @@ Measured against that field on 2026-12-06, AAK still leads on:
 - **A public CVE-to-rule ledger.** None of the peer READMEs read for the
   survey publishes a CVE-to-detection latency.
 - **Supply-chain depth among scanners.** Dependency advisories from OSV and
-  NVD for PyPI, npm, crates.io and Go plus a malicious-release feed, read
+  NVD for PyPI, npm, crates.io, Go, Maven and NuGet plus a malicious-release feed, read
   offline. Ramparts and SkillSpector query OSV online, Cisco mcp-scanner
   covers Python dependencies, and Aguara checks malicious releases but not
   CVEs.

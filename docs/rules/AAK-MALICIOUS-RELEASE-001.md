@@ -80,12 +80,17 @@ read and when it was generated.
   check, and named no tag or digest. The six other namespaces it names as
   publishing an `artex` image are not called backdoored and are not listed.
 - `aak update` rebuilds the cached copy from OSV's exports for PyPI, npm,
-  crates.io and Go (about 280 MB), keeping only `MAL-` records, the OpenSSF
-  Malicious Packages data: 11,960 PyPI and 222,857 npm records on 2026-10-28, and
-  21 crates.io and 20 Go records on 2026-11-07, withdrawn ones dropped. The
-  advisory feed AAK-KNOWN-VULN-001 reads comes out of the same downloads.
+  crates.io, Go, Maven and NuGet (about 290 MB; `--ecosystems` reads fewer),
+  keeping only `MAL-` records, the OpenSSF Malicious Packages data: 11,960 PyPI
+  and 222,857 npm records on 2026-10-28, 21 crates.io and 20 Go records on
+  2026-11-07, and 786 NuGet and 2 Maven records on 2026-12-06, withdrawn ones
+  dropped. The advisory feed AAK-KNOWN-VULN-001 reads comes out of the same
+  downloads. A Maven or NuGet entry is matched against gradle.lockfile,
+  packages.lock.json, pom.xml, Gradle build files and catalogs, .csproj,
+  Directory.Packages.props and packages.config, each version in its registry's
+  own order ([supply-chain files](../reference/supply-chain-files.md)).
 - `aak update --github-malware`, with `GITHUB_TOKEN` or `GH_TOKEN` set, also
-  reads GitHub's malware advisories for npm, pip, rust and go: 109,402 for npm
+  reads GitHub's malware advisories for npm, pip, rust, go, maven and nuget: 109,402 for npm
   and 11,915 for pip on 2026-10-28, about 1,200 API requests. A failed update keeps the cached copy as
   it was and exits non-zero.
 

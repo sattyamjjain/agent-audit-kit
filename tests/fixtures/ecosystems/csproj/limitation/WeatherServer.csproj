@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Each reference below admits an affected release, and none is judged: a
+       version range, a floating version, and an MSBuild property. A
+       packages.lock.json beside the project would say which release resolved. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <NewtonsoftVersion>12.0.3</NewtonsoftVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Newtonsoft.Json" Version="[12.0.1,13.0.0)" />
+    <PackageReference Include="Microsoft.SemanticKernel.Core" Version="1.70.*" />
+    <PackageReference Include="Newtonsoft.Json" Version="$(NewtonsoftVersion)" />
+  </ItemGroup>
+
+</Project>

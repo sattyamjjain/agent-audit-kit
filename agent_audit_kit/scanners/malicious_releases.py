@@ -21,7 +21,10 @@ What it reads (outside `SKIP_DIRS`, anywhere under the root):
 * A lockfile's resolved versions: uv.lock, poetry.lock, Pipfile.lock,
   package-lock.json, npm-shrinkwrap.json, pnpm-lock.yaml and yarn.lock (v1),
   through the pin table's lockfile reader, compared whole, so 1.107.0rc1 is not
-  1.107.0.
+  1.107.0; and the Maven and NuGet files `_ecosystem_deps` reads: gradle.lockfile
+  and packages.lock.json for what they resolve, pom.xml, Gradle build files and
+  version catalogs, .csproj, Directory.Packages.props and packages.config for the
+  exact versions they require, each version in its registry's own order.
 * An installed `<name>-<version>.dist-info` directory in a site-packages or
   dist-packages directory the `_site_packages` walk reaches, the venvs and an
   unpacked image root filesystem included.
@@ -72,11 +75,11 @@ from agent_audit_kit.malicious_feed import (
 from agent_audit_kit.models import Finding
 
 from ._dependency_pins import read_manifest, read_text
+from ._ecosystem_deps import dependency_file, entries, read_limit, verb
 from ._helpers import MCP_SERVER_KEYS, find_line_numbers, kept_dirs, make_finding, read_text_capped, strip_jsonc
 from ._launcher_caches import metadata_version_line, npm_cache_dir, npx_cached, resolved, uv_cache_dir, uv_cached
 from ._launchers import is_registry_spec, launch_head
 from ._manifest_deps import (
-    MAX_LOCKFILE_BYTES,
     MAX_MANIFEST_BYTES,
     Declaration,
     declaration_lines,
@@ -88,7 +91,6 @@ from ._mcp_dialects import load as load_mcp_config
 from ._site_packages import site_entries, site_package_dirs
 from ._versions import exact_version, interval_spans, intersect, parse_range, parse_version
 from .container_image_pins import _COMMENT_RE, _IMAGE_KEY_RE, _helm_refs, _in_image_slot, _kind
-from .mcp_cve_pins_2026_07 import _lockfile_raw_entries
 
 _RULE = "AAK-MALICIOUS-RELEASE-001"
 _RULE_UNPINNED = "AAK-MALICIOUS-RELEASE-002"
@@ -113,6 +115,15 @@ _LOCKFILES = {
     "cargo.lock": ("crates.io", "cargo.lock"),
 }
 _REGISTRY = {"py": "PyPI", "js": "npm"}
+
+
+def dependency_kind(path: Path) -> tuple[str, str] | None:
+    """(registry, reader) for a file whose versions the feeds are matched against: a
+    lockfile in `_LOCKFILES`, or a Maven or NuGet file `_ecosystem_deps` reads (a
+    gradle.lockfile, packages.lock.json, pom.xml, Gradle build file or catalog,
+    .csproj, Directory.Packages.props or packages.config)."""
+    found = _LOCKFILES.get(path.name.lower())
+    return found if found is not None else dependency_file(path.name, path.parent.name)
 _IMAGE_FILE_BYTES = 2_000_000
 _DIGEST_RE = re.compile(r"@(sha256:[0-9a-f]{64})(?![0-9a-f])", re.I)
 # `_COMMENT_RE` with `^` at every line start, so a search begun at one finds a `#` there.
@@ -154,7 +165,7 @@ def _files(project_root: Path) -> Iterator[tuple[Path, str]]:
         dirnames[:] = kept_dirs(dirpath, dirnames, project_root)
         for name in sorted(filenames):
             path = Path(dirpath) / name
-            if name.lower() in _LOCKFILES:
+            if dependency_kind(path) is not None:
                 yield path, "lockfile"
             elif _is_manifest(name):
                 yield path, "manifest"
@@ -390,18 +401,22 @@ def _unpinned_evidence(declaration: Declaration, file_name: str, releases: list[
 
 
 def _lockfile_findings(path: Path, rel: str, feed: Feed) -> list[Finding]:
-    ecosystem, reader_name = _LOCKFILES[path.name.lower()]
-    text = read_text(path, MAX_LOCKFILE_BYTES)
-    if text is None:
+    kind = dependency_kind(path)
+    if kind is None:
         return []
+    ecosystem, reader_name = kind
     wanted = feed.names(ecosystem)
     if not wanted:
         return []
+    text = read_text(path, read_limit(reader_name))
+    if text is None:
+        return []
     findings: list[Finding] = []
-    # A go.mod's `require` states a minimum, which the build may raise, so it "requires"
-    # a version where a lockfile "resolves" one (as AAK-KNOWN-VULN-001 words it).
-    verb = "requires" if reader_name == "go.mod" else "resolves"
-    for name, rows in sorted(_lockfile_raw_entries(text, reader_name, wanted).items()):
+    # A go.mod's `require` or a manifest's version states what the build asks for, which
+    # it may raise, so it "requires" a version where a lockfile "resolves" one (as
+    # AAK-KNOWN-VULN-001 words it).
+    said = verb(reader_name)
+    for name, rows in sorted(entries(text, reader_name, wanted).items()):
         reported: set[str] = set()
         for line, version in rows:
             # One finding per release the lockfile resolves, at its first entry: a
@@ -412,7 +427,7 @@ def _lockfile_findings(path: Path, rel: str, feed: Feed) -> list[Finding]:
             for release in feed.match(ecosystem, name, version or None):
                 findings.append(make_finding(
                     _RULE, rel,
-                    f"{path.name} {verb} {name} {version}, a malicious release: "
+                    f"{path.name} {said} {name}{' ' + version if version else ''}, a malicious release: "
                     f"{release.describe(version)}{_feed_note(feed, release.url)}",
                     line,
                 ))
@@ -692,4 +707,4 @@ def scan(project_root: Path, include_user_config: bool = False) -> tuple[list[Fi
     return findings, scanned
 
 
-__all__ = ["scan", "exact_pin", "listed_release", "npm_cache_dir", "uv_cache_dir"]
+__all__ = ["dependency_kind", "scan", "exact_pin", "listed_release", "npm_cache_dir", "uv_cache_dir"]

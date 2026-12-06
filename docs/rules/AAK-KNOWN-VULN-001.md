@@ -80,8 +80,9 @@ run's `properties.dataFeeds.knownVulnerabilities` and the console summary say
 which copy was read and when it was generated.
 
 - `aak update` builds the cached copy in the same pass that rebuilds the
-  malicious-release feed, from the same four downloads (PyPI, npm, crates.io and
-  Go, about 280 MB). It keeps
+  malicious-release feed, from the same six downloads (PyPI, npm, crates.io, Go,
+  Maven and NuGet, about 290 MB; `--ecosystems` reads fewer, and a registry it
+  skips keeps the bundled entries). It keeps
   every record that is not `MAL-`, not withdrawn, and has an `ECOSYSTEM` or
   `SEMVER` range or a list of affected versions. On 2026-10-29 that was 23,579
   package entries for 5,392 packages (PyPI 15,252, npm 8,327), 8.7 MB.
