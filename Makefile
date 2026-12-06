@@ -13,7 +13,7 @@ MANIFEST := $(RESEARCH)/corpus/registry-manifest.json
 RESULTS  := $(RESEARCH)/results.json
 
 .PHONY: report corpus report-check report-pdf report-pdf-check report-figures-check count-check crosswalk crosswalk-check test lint typecheck repo-description \
-        cli-reference cli-reference-check trust-pages trust-pages-check reviewed-dates-check surfaces surfaces-check editor-surfaces editor-surfaces-check \
+        cli-reference cli-reference-check trust-pages trust-pages-check reviewed-dates-check surfaces surfaces-check editor-surfaces editor-surfaces-check plugin-files plugin-files-check \
         cve-latency cve-latency-check cve-latency-queue-check cve-latency-refresh \
         remediation-corpus remediation-corpus-check \
         fp fp-check \
@@ -214,6 +214,16 @@ editor-surfaces:
 
 editor-surfaces-check:
 	@PYTHONPATH=. python scripts/gen_editor_surfaces.py --check
+
+## plugin-files: regenerate the agent plugin's rendered files under integrations/plugin/ (the MCP,
+## LSP and Gemini entries and the four hook files) from integrations/mcp-registry/server.json,
+## agent_audit_kit/ide/selectors.py and agent_audit_kit/integrate/hosts.py (offline,
+## deterministic). plugin-files-check fails when any differs; tests/test_plugin_tree.py asserts the same.
+plugin-files:
+	@PYTHONPATH=. python scripts/gen_plugin_files.py
+
+plugin-files-check:
+	@PYTHONPATH=. python scripts/gen_plugin_files.py --check
 
 ## reviewed-dates-check: fail when a page whose claims go stale with time (the comparison
 ## page) was last reviewed longer ago than its limit in scripts/check_reviewed_dates.py.

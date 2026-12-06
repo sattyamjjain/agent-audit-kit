@@ -300,6 +300,61 @@ def test_paths_outside_the_root_are_refused(tmp_path: Path) -> None:
         _ask(server, _call(3, "aak_vet_install", {"path": str(outside)})))
 
 
+def test_a_plugin_root_without_a_project_is_recognised(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """An Agent Plugins host starts the server in the plugin root and names it in
+    PLUGIN_ROOT; only Claude Code also names the project (CLAUDE_PROJECT_DIR)."""
+    from agent_audit_kit import mcp_server
+
+    plugin = tmp_path / "plugin"
+    (plugin / "skills").mkdir(parents=True)
+    monkeypatch.delenv("CLAUDE_PROJECT_DIR", raising=False)
+    monkeypatch.delenv("PLUGIN_ROOT", raising=False)
+    monkeypatch.chdir(plugin)
+    assert not mcp_server.plugin_without_project()
+    monkeypatch.setenv("PLUGIN_ROOT", str(plugin))
+    assert mcp_server.plugin_without_project()
+    monkeypatch.chdir(plugin / "skills")
+    assert mcp_server.plugin_without_project()
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(tmp_path))
+    assert not mcp_server.plugin_without_project()
+    monkeypatch.delenv("CLAUDE_PROJECT_DIR")
+    monkeypatch.chdir(tmp_path)
+    assert not mcp_server.plugin_without_project()
+
+
+def test_without_a_project_the_project_tools_refuse_and_the_rest_answer(tmp_path: Path) -> None:
+    from agent_audit_kit.mcp_server import NO_PROJECT
+
+    server = _server(_project(tmp_path), no_project=NO_PROJECT, allow_write=True)
+    for i, (name, args) in enumerate([
+        ("aak_scan_project", {}), ("aak_check_config", {"path": ".mcp.json"}), ("aak_suggest_fix", {}),
+        ("aak_pin_verify", {}), ("aak_vet_install", {"path": "."}), ("aak_pin_write", {}),
+        ("aak_apply_fix", {"path": ".mcp.json", "rule_id": "AAK-MCP-005"}),
+    ]):
+        assert _error_text(_ask(server, _call(i, name, args))) == NO_PROJECT, name
+    for i, (name, args) in enumerate([
+        ("aak_explain_rule", {"rule_id": "AAK-MCP-001"}), ("aak_list_rules", {}), ("aak_feed_status", {}),
+        ("aak_vet_install", {"command": "npx -y left-pad@1.3.0"}),
+    ], start=20):
+        assert _ask(server, _call(i, name, args))["result"]["isError"] is False, name
+
+
+def test_a_server_a_plugin_starts_in_its_own_directory_scans_nothing(tmp_path: Path) -> None:
+    plugin = _project(tmp_path / "plugin")
+    env = {k: v for k, v in _env().items() if k != "CLAUDE_PROJECT_DIR"}
+    env["PLUGIN_ROOT"] = str(plugin)
+    messages = [_request(1, "server/discover", {"_meta": META}), _call(2, "aak_scan_project")]
+    proc = subprocess.run(
+        [sys.executable, "-m", "agent_audit_kit.cli", "mcp", "serve"],
+        input=b"".join(json.dumps(m).encode() + b"\n" for m in messages),
+        capture_output=True, timeout=120, env=env, cwd=plugin,
+    )
+    assert proc.returncode == 0, proc.stderr.decode()
+    scan = [json.loads(line) for line in proc.stdout.decode("utf-8").splitlines()][-1]
+    assert scan["id"] == 2 and "plugin's own directory" in _error_text(scan)
+    assert "plugin's own directory" in proc.stderr.decode()
+
+
 def test_include_user_config_needs_the_server_flag(tmp_path: Path) -> None:
     root = _project(tmp_path)
     text = _error_text(_ask(_server(root), _call(1, "aak_scan_project", {"include_user_config": True})))

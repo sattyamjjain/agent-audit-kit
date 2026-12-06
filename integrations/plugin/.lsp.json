@@ -1,0 +1,21 @@
+{
+  "agent-audit-kit": {
+    "command": "uvx",
+    "args": [
+      "agent-audit-kit==0.6.39",
+      "inspect-ide",
+      "--serve"
+    ],
+    "extensionToLanguage": {
+      ".code-workspace": "jsonc",
+      ".hook": "plaintext",
+      ".json": "json",
+      ".jsonc": "jsonc",
+      ".md": "markdown",
+      ".mdc": "markdown",
+      ".toml": "toml",
+      ".yaml": "yaml",
+      ".yml": "yaml"
+    }
+  }
+}

@@ -104,6 +104,16 @@ and Copilot's documentation did not say which directory they start a server in
 when this page was written; if a scan finds the wrong files, pass `--root` with
 the project's absolute path.
 
+A host that loads the server from an [agent plugin](agent-plugin.md) in the Agent
+Plugins format (Codex, Copilot CLI, VS Code, Grok Build, Kiro) starts it in the
+plugin's own directory and names that directory in `PLUGIN_ROOT`, with no variable
+for the project. Started that way, without `--root` or `CLAUDE_PROJECT_DIR`, the
+server reads no project files: the tools that would (`aak_scan_project`,
+`aak_check_config`, `aak_suggest_fix`, `aak_pin_verify`, `aak_vet_install` with a
+`path`, and the two writing tools) answer with that reason instead of scanning the
+plugin. Explaining and listing rules, vetting a command or package, and the feed
+status still work.
+
 ## Security model
 
 - Offline: no tool takes a network flag, the server-card fetch

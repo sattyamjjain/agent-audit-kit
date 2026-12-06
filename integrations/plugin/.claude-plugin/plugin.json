@@ -1,0 +1,35 @@
+{
+  "name": "agent-audit-kit",
+  "displayName": "AgentAuditKit",
+  "version": "0.6.39",
+  "description": "Offline security checks for agent configuration: MCP servers, hooks, skills, plugins and instruction files.",
+  "author": {
+    "name": "Sattyam Jain",
+    "url": "https://github.com/sattyamjjain"
+  },
+  "homepage": "https://sattyamjjain.github.io/agent-audit-kit/docs/agent-plugin/",
+  "repository": "https://github.com/sattyamjjain/agent-audit-kit",
+  "license": "Apache-2.0",
+  "keywords": [
+    "security",
+    "mcp",
+    "agent-security",
+    "scanner",
+    "hooks",
+    "skills",
+    "offline"
+  ],
+  "agents": [
+    "./hosts/claude/agents/aak-auditor.md"
+  ],
+  "hooks": "./hosts/claude/hooks.json",
+  "network": {
+    "hosts": [
+      "pypi.org",
+      "files.pythonhosted.org"
+    ]
+  },
+  "engines": {
+    "claude-code": ">=2.1.328"
+  }
+}

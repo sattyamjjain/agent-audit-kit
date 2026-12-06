@@ -317,11 +317,17 @@ def test_no_skill_file_states_a_count() -> None:
 # ---- AAK's own scan --------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("root", ["skills", "plugin"])
-def test_skills_pass_aak_scan(root: str) -> None:
-    result = run_scan(SKILLS if root == "skills" else PLUGIN, strict_loading=True)
+def test_skills_pass_aak_scan() -> None:
+    """The skills alone; the whole plugin's expected set is tests/test_plugin_dogfood.py's."""
+    result = run_scan(SKILLS, strict_loading=True)
     assert not result.incomplete
     assert [(f.rule_id, f.file_path, f.line_number) for f in result.findings] == []
+
+
+def test_no_plugin_finding_is_on_a_skill() -> None:
+    result = run_scan(PLUGIN, strict_loading=True)
+    assert not result.incomplete
+    assert [(f.rule_id, f.file_path) for f in result.findings if f.file_path.startswith("skills/")] == []
 
 
 @pytest.mark.parametrize("where", [".claude/skills", ".agents/skills", ".cursor/skills"])

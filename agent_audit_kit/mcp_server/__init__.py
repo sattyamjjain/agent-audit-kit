@@ -25,7 +25,14 @@ import sys
 from pathlib import Path
 from typing import IO
 
-__all__ = ["default_root", "serve"]
+__all__ = ["NO_PROJECT", "default_root", "plugin_without_project", "serve"]
+
+#: What a tool that reads the project answers when `plugin_without_project` holds.
+NO_PROJECT = (
+    "this server was started by a plugin in the plugin's own directory, and the host did not say "
+    "which project is open, so it reads no project files; run the aak-audit-project skill, or add "
+    "the server to the project's own MCP config with --root (docs/mcp-server.md)"
+)
 
 
 def default_root() -> Path:
@@ -33,6 +40,28 @@ def default_root() -> Path:
     else the working directory."""
     env = os.environ.get("CLAUDE_PROJECT_DIR")
     return Path(env) if env else Path.cwd()
+
+
+def plugin_without_project() -> bool:
+    """True when the default root would be a plugin's own directory.
+
+    An Agent Plugins host (Codex, Copilot CLI, VS Code, Grok Build, Kiro) starts a
+    plugin's stdio server in the plugin root and names that root in `PLUGIN_ROOT`
+    (Agent Plugins 1.0, sections 7.2.1 and 9.1), and the specification gives a
+    server no variable for the open project. Reading the working directory there
+    would scan the plugin and report its findings as the project's. Only for a
+    server started without `--root` and without `CLAUDE_PROJECT_DIR`.
+    """
+    if os.environ.get("CLAUDE_PROJECT_DIR"):
+        return False
+    plugin = os.environ.get("PLUGIN_ROOT")
+    if not plugin:
+        return False
+    try:
+        here, plugin_root = Path.cwd().resolve(), Path(plugin).resolve()
+    except OSError:
+        return False
+    return here == plugin_root or plugin_root in here.parents
 
 
 def serve(
@@ -43,6 +72,7 @@ def serve(
     allow_outside_root: bool = False,
     max_result_bytes: int | None = None,
     log_level: str = "warning",
+    no_project: bool = False,
     stdin: IO[bytes] | None = None,
     stdout: IO[bytes] | None = None,
 ) -> int:
@@ -55,6 +85,8 @@ def serve(
         allow_outside_root: Let a `path` argument leave the root.
         max_result_bytes: The largest tool result, in bytes of JSON.
         log_level: stderr logging: debug, info, warning or error.
+        no_project: `root` is not a project (`plugin_without_project`): every
+            tool that reads project files answers `NO_PROJECT` instead.
         stdin, stdout: The byte streams (default: the process's).
     """
     from agent_audit_kit.mcp_server import protocol
@@ -72,7 +104,10 @@ def serve(
         allow_write=allow_write,
         allow_user_config=allow_user_config,
         allow_outside_root=allow_outside_root,
+        no_project=NO_PROJECT if no_project else "",
     )
     server = protocol.Server(ctx, max_result_bytes=max_result_bytes or protocol.MAX_RESULT_BYTES)
+    if no_project:
+        logger.warning("%s", NO_PROJECT)
     logger.info("serving %d tools for %s", len(server.tools), ctx.root)
     return protocol.run(server, stdin or sys.stdin.buffer, stdout or sys.stdout.buffer)

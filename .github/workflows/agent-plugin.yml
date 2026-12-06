@@ -1,24 +1,47 @@
 name: Agent plugin
 
-# Checks the in-assistant integrations under integrations/ when they change.
+# Checks the in-assistant integrations under integrations/ when they, or the code
+# their files are rendered from, change. pytest (tests/test_plugin_tree.py,
+# tests/test_agent_skills.py, tests/test_registry_server_json.py) holds the schemas,
+# the rendered files and the version pins offline on every PR; these jobs run the
+# hosts' own validators, which pytest cannot.
 #
 # skills-ref is the Agent Skills specification's reference validator
 # (agentskills/agentskills, its skills-ref/ directory), installed from a pinned
 # commit. It reads each skill's frontmatter as the specification defines it: the
 # name and its match with the directory, the description and compatibility
-# lengths, and no field the specification lacks. tests/test_agent_skills.py holds
-# the same rules offline on every PR; this job runs the validator itself.
+# lengths, and no field the specification lacks.
+#
+# claude-validate builds the plugin's distribution tree (scripts/build_plugin_dist.py)
+# and runs Claude Code's own `claude plugin validate --strict` on its plugin manifest
+# and its marketplace. The validator reads files only and needs no credentials
+# (checked with an empty CLAUDE_CONFIG_DIR); the job gives it an empty one.
+#
+# registry-validate runs the MCP Registry's publisher, downloaded at a pinned
+# release and checked with cosign as the registry's GitHub Actions guide does, on
+# integrations/mcp-registry/server.json. `mcp-publisher validate` sends the entry
+# to the registry's public validate endpoint; it publishes nothing.
 
 on:
   push:
     branches: [main]
     paths:
       - "integrations/**"
+      - "agent_audit_kit/integrate/**"
+      - "agent_audit_kit/gate/**"
+      - "agent_audit_kit/mcp_server/**"
+      - "scripts/gen_plugin_files.py"
+      - "scripts/build_plugin_dist.py"
       - ".github/workflows/agent-plugin.yml"
   pull_request:
     branches: [main]
     paths:
       - "integrations/**"
+      - "agent_audit_kit/integrate/**"
+      - "agent_audit_kit/gate/**"
+      - "agent_audit_kit/mcp_server/**"
+      - "scripts/gen_plugin_files.py"
+      - "scripts/build_plugin_dist.py"
       - ".github/workflows/agent-plugin.yml"
 
 permissions:
@@ -47,3 +70,70 @@ jobs:
           for dir in integrations/plugin/skills/*/; do
             skills-ref validate "$dir"
           done
+
+  claude-validate:
+    name: Validate the plugin (claude plugin validate --strict)
+    runs-on: ubuntu-latest
+    env:
+      # The release the plugin's hooks were tested in; its validator knows every
+      # manifest key the plugin sets (`engines` and `network` need 2.1.328 or later).
+      CLAUDE_CODE_VERSION: "2.1.337"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Claude Code's npm package needs Node 22 or later.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+
+      - name: Build the distribution tree
+        run: python3 scripts/build_plugin_dist.py --out "$RUNNER_TEMP/dist"
+
+      - name: Install Claude Code
+        run: npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/claude" "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}"
+
+      - name: Validate the plugin and its marketplace
+        run: |
+          set -euo pipefail
+          claude="$RUNNER_TEMP/claude/node_modules/.bin/claude"
+          export CLAUDE_CONFIG_DIR="$RUNNER_TEMP/claude-config"
+          mkdir -p "$CLAUDE_CONFIG_DIR"
+          "$claude" --version
+          "$claude" plugin validate --strict "$RUNNER_TEMP/dist/.claude-plugin/plugin.json"
+          "$claude" plugin validate --strict "$RUNNER_TEMP/dist"
+
+  registry-validate:
+    name: Validate the MCP Registry entry (mcp-publisher validate)
+    runs-on: ubuntu-latest
+    env:
+      MCP_PUBLISHER_VERSION: v1.8.9
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+
+      - name: Download and verify mcp-publisher
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          os="$(uname -s | tr '[:upper:]' '[:lower:]')"
+          arch="$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')"
+          archive="mcp-publisher_${os}_${arch}.tar.gz"
+          base_url="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+          curl --fail --location --silent --show-error --output "$archive" "$base_url/$archive"
+          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base_url/$archive.sigstore.json"
+          cosign verify-blob \
+            --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "$archive"
+          tar xzf "$archive" mcp-publisher
+
+      - name: Validate server.json
+        working-directory: integrations/mcp-registry
+        run: '"$RUNNER_TEMP/mcp-publisher" validate server.json'

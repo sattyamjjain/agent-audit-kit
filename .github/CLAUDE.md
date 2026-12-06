@@ -22,6 +22,7 @@ The GitHub Actions workflows, plus Dependabot, CODEOWNERS, the issue and PR temp
   cve-watcher.yml        # files CVE issues through scripts/cve_watcher.py; the daily ageing gate
   vscode-extension.yml, zed-extension.yml
                          # build, test and package the editor extensions on a change under their trees; neither publishes
+  agent-plugin.yml       # on a change under integrations/: skills-ref, `claude plugin validate --strict`, `mcp-publisher validate`
   self-scan.yml, llm-scan-canary.yml (weekly, needs its API-key secret), docker-nightly.yml, ...
 ```
 

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "agent-audit-kit": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": [
+        "agent-audit-kit==0.6.39",
+        "mcp",
+        "serve"
+      ]
+    }
+  }
+}

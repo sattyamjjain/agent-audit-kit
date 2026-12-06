@@ -1,0 +1,13 @@
+{
+  "name": "agent-audit-kit",
+  "owner": {
+    "name": "Sattyam Jain"
+  },
+  "plugins": [
+    {
+      "name": "agent-audit-kit",
+      "source": "./",
+      "description": "Offline security checks for agent configuration: MCP servers, hooks, skills, plugins and instruction files."
+    }
+  ]
+}

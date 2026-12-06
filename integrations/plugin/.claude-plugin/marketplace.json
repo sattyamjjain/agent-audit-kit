@@ -1,0 +1,18 @@
+{
+  "name": "agent-audit-kit",
+  "owner": {
+    "name": "Sattyam Jain",
+    "url": "https://github.com/sattyamjjain"
+  },
+  "metadata": {
+    "description": "AgentAuditKit's plugin: offline security checks for agent configuration, from inside the assistant."
+  },
+  "plugins": [
+    {
+      "name": "agent-audit-kit",
+      "source": "./",
+      "description": "Offline security checks for agent configuration: MCP servers, hooks, skills, plugins and instruction files.",
+      "category": "security"
+    }
+  ]
+}

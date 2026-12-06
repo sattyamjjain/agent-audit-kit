@@ -55,7 +55,7 @@ def mcp_serve_cmd(
     log_level: str,
 ) -> None:
     """Answer MCP requests on stdin and stdout until stdin closes (offline, read-only by default)."""
-    from agent_audit_kit.mcp_server import default_root, serve
+    from agent_audit_kit.mcp_server import default_root, plugin_without_project, serve
 
     sys.exit(serve(
         Path(root) if root else default_root(),
@@ -64,6 +64,7 @@ def mcp_serve_cmd(
         allow_outside_root=allow_outside_root,
         max_result_bytes=max_result_bytes,
         log_level=log_level,
+        no_project=not root and plugin_without_project(),
     ))
 
 

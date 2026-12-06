@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "hooks": {
+    "preToolUse": [
+      {
+        "command": "uvx --offline agent-audit-kit==0.6.39 hook cursor pre-tool-use",
+        "matcher": "Write",
+        "failClosed": true,
+        "timeout": 15
+      }
+    ],
+    "beforeShellExecution": [
+      {
+        "command": "uvx --offline agent-audit-kit==0.6.39 hook cursor before-shell",
+        "failClosed": false,
+        "timeout": 15
+      }
+    ],
+    "sessionStart": [
+      {
+        "command": "uvx agent-audit-kit==0.6.39 hook cursor session-start",
+        "timeout": 60
+      }
+    ]
+  }
+}

@@ -44,6 +44,10 @@ EDITORS = "VS Code and Zed extensions"
 #: which an assistant runs, rather than a CLI command.
 SKILLS = "Agent Skills"
 
+#: The `command` of a row about the agent plugin in integrations/plugin/, whose MCP,
+#: language server and hook entries an assistant starts, rather than a CLI command.
+PLUGIN = "Agent plugin"
+
 #: Commands that run the scanners, so `AAK_FETCH_SERVER_CARD_URL` applies to each
 #: (`tests/test_trust_pages.py` finds them from their callbacks).
 SCANNING_COMMANDS: tuple[str, ...] = (
@@ -494,6 +498,38 @@ NETWORK_SURFACES: tuple[NetworkSurface, ...] = (
             "integrations/plugin/skills/aak-audit-project/SKILL.md",
             "integrations/plugin/skills/aak-explain-fix/SKILL.md",
             "integrations/plugin/skills/aak-vet-before-install/SKILL.md",
+        ),
+    ),
+    NetworkSurface(
+        command=PLUGIN,
+        trigger=(
+            "An assistant with the plugin in `integrations/plugin/` enabled starting its MCP server, "
+            "language server or session-start hook: each runs `uvx agent-audit-kit==<plugin version>`"
+        ),
+        flag="",
+        env="",
+        endpoints=(
+            "Through `uvx agent-audit-kit==<plugin version>`: the package index uv uses, PyPI unless you "
+            "configured another (`pypi.org`, `files.pythonhosted.org`), once per release; later starts use "
+            "uv's cache, and the per-edit hooks run `uvx --offline`"
+        ),
+        sends="uv's requests for that release of agent-audit-kit and its dependencies; nothing from the project",
+        auth_used="uv's own index credentials, if you configured any; the plugin reads none",
+        repo_settable=False,
+        notes=(
+            "uv's tool commands read only user and system uv configuration, never a project's `uv.toml` "
+            "or `pyproject.toml`, so a repository cannot choose the index. The plugin's skills are the "
+            "Agent Skills row's"
+        ),
+        modules=(
+            "integrations/plugin/.lsp.json",
+            "integrations/plugin/.mcp.json",
+            "integrations/plugin/com.github.copilot/hooks/hooks.json",
+            "integrations/plugin/gemini-extension.json",
+            "integrations/plugin/hosts/claude/hooks.json",
+            "integrations/plugin/hosts/codex/hooks.json",
+            "integrations/plugin/hosts/cursor/hooks.json",
+            "integrations/plugin/mcp.json",
         ),
     ),
 )

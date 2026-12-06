@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import ast
 import inspect
+import json
 import re
 import socket
 import sys
@@ -197,6 +198,8 @@ def test_every_row_names_a_real_command_and_option() -> None:
             continue  # test_editor_rows_match_the_extensions
         if row.command == ns.SKILLS:
             continue  # test_skill_rows_match_the_skills
+        if row.command == ns.PLUGIN:
+            continue  # test_plugin_rows_match_the_plugin
         assert row.command in commands, f"row for `aak {row.command}`, which is not a command"
         for also in row.also:
             assert also in commands, f"row lists `aak {also}`, which is not a command"
@@ -294,6 +297,42 @@ def test_skill_rows_match_the_skills() -> None:
         assert runs, path
         for run in runs:
             assert run.startswith(("uvx agent-audit-kit==", "agent-audit-kit ")), f"{path.parent.name} runs {run}"
+
+
+def _commands_in(doc: Any) -> list[str]:
+    """Every command line a plugin JSON file starts: hook `command`/`bash`/`powershell`
+    strings, and each `command` with its `args`."""
+    found: list[str] = []
+    if isinstance(doc, dict):
+        if isinstance(doc.get("command"), str):
+            args = doc.get("args")
+            found.append(" ".join([doc["command"], *args]) if isinstance(args, list) else doc["command"])
+        found += [doc[k] for k in ("bash", "powershell") if isinstance(doc.get(k), str)]
+        for value in doc.values():
+            found += _commands_in(value)
+    elif isinstance(doc, list):
+        for value in doc:
+            found += _commands_in(value)
+    return found
+
+
+def test_plugin_rows_match_the_plugin() -> None:
+    """The plugin's one network use is the pinned uvx run: every command its MCP,
+    language server and hook files start is that run, and the row names exactly the
+    files that start one. A file that ran anything else would need its own row."""
+    rows = [row for row in ns.NETWORK_SURFACES if row.command == ns.PLUGIN]
+    assert len(rows) == 1
+    (row,) = rows
+    plugin = REPO / "integrations" / "plugin"
+    starting = set()
+    for path in sorted(plugin.rglob("*.json")):
+        runs = _commands_in(json.loads(path.read_text(encoding="utf-8")))
+        if runs:
+            starting.add(path.relative_to(REPO).as_posix())
+        for run in runs:
+            assert run.startswith(("uvx agent-audit-kit==", "uvx --offline agent-audit-kit==")), f"{path.name} runs {run}"
+    assert set(row.modules) == starting
+    assert not row.repo_settable
 
 
 def test_no_cell_text_would_break_a_table() -> None:

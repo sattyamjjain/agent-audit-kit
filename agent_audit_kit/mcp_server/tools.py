@@ -51,15 +51,29 @@ class ToolContext:
     allow_write: bool = False
     allow_user_config: bool = False
     allow_outside_root: bool = False
+    #: Why the server reads no project, or "" when `root` is the project:
+    #: `mcp_server.plugin_without_project` explains the one case.
+    no_project: str = ""
+
+    def project(self) -> Path:
+        """The project root.
+
+        Raises:
+            ToolError: the server knows no project (`no_project`).
+        """
+        if self.no_project:
+            raise ToolError(self.no_project)
+        return self.root
 
     def resolve(self, value: str, *, kind: str = "any", must_exist: bool = True) -> Path:
         """`value` (relative to the root, or absolute) resolved, symlinks followed.
 
         Raises:
-            ToolError: it resolves outside the root (without `--allow-outside-root`),
-                does not exist when it must, or is not the `kind` ("file", "dir")
-                asked for.
+            ToolError: the server knows no project, `value` resolves outside the root
+                (without `--allow-outside-root`), does not exist when it must, or
+                is not the `kind` ("file", "dir") asked for.
         """
+        self.project()
         candidate = Path(value)
         if not candidate.is_absolute():
             candidate = self.root / candidate
@@ -323,7 +337,7 @@ def _findings_for(ctx: ToolContext, args: dict[str, Any]) -> tuple[list[Any], Pa
         findings = list(_file_check(ctx, target, None).result.findings)
     else:
         target = None
-        findings = list(_project_scan(ctx, ctx.root).findings)
+        findings = list(_project_scan(ctx, ctx.project()).findings)
     rule_id = (args.get("rule_id") or "").strip().upper()
     if rule_id:
         findings = [f for f in findings if f.rule_id == rule_id]
@@ -364,7 +378,7 @@ def suggest_fix(ctx: ToolContext, args: dict[str, Any]) -> dict[str, Any]:
 def pin_verify(ctx: ToolContext, args: dict[str, Any]) -> dict[str, Any]:
     from agent_audit_kit.pinning import PIN_FILE, PinFileError, pin_changes
 
-    if not (ctx.root / PIN_FILE).is_file():
+    if not (ctx.project() / PIN_FILE).is_file():
         return {"pinFile": "missing", "changes": [], "ok": False,
                 "reason": "no pin file; aak pin records one"}
     try:
@@ -423,7 +437,7 @@ def pin_write(ctx: ToolContext, args: dict[str, Any]) -> dict[str, Any]:
     if not ctx.allow_write:
         raise ToolError("the server was not started with --allow-write")
     try:
-        counts = write_pins(ctx.root)
+        counts = write_pins(ctx.project())
     except PinWriteError as exc:
         raise ToolError(f"the pin file was not written: {exc}") from exc
     return {"tools": counts.tools, "servers": counts.servers}

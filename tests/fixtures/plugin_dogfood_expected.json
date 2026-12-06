@@ -1,0 +1,55 @@
+{
+  "about": "What AAK reports about its own plugin (integrations/plugin/), read by tests/test_plugin_dogfood.py. Each entry is one (rule, severity, file) with its count and the reason it stays; the plugin's README.md shows every reason. A change that moves any of these updates this file with its reason. Nothing may be HIGH or CRITICAL.",
+  "in_place": [
+    {"ruleId": "AAK-MCP-005", "severity": "MEDIUM", "file": ".mcp.json", "count": 1, "reason": "The server is launched through uvx, which downloads a package; AAK reports every such launch, pinned or not."},
+    {"ruleId": "AAK-MCP-005", "severity": "MEDIUM", "file": "gemini-extension.json", "count": 1, "reason": "The server is launched through uvx, which downloads a package; AAK reports every such launch, pinned or not."},
+    {"ruleId": "AAK-MCP-005", "severity": "MEDIUM", "file": "mcp.json", "count": 1, "reason": "The server is launched through uvx, which downloads a package; AAK reports every such launch, pinned or not."},
+    {"ruleId": "AAK-MCP-ATTEST-001", "severity": "MEDIUM", "file": ".mcp.json", "count": 1, "reason": "No attestation key is set; adding an empty one to silence the rule would game it."},
+    {"ruleId": "AAK-MCP-ATTEST-001", "severity": "MEDIUM", "file": "gemini-extension.json", "count": 1, "reason": "No attestation key is set; adding an empty one to silence the rule would game it."},
+    {"ruleId": "AAK-MCP-ATTEST-001", "severity": "MEDIUM", "file": "mcp.json", "count": 1, "reason": "No attestation key is set; adding an empty one to silence the rule would game it."}
+  ],
+  "installed": {
+    "claude": {
+      "path": ".claude/plugins/cache/agent-audit-kit/agent-audit-kit/{version}",
+      "source": "Claude Code plugin docs: a marketplace plugin is copied under ~/.claude/plugins/cache/",
+      "findings": []
+    },
+    "codex": {
+      "path": ".codex/plugins/cache/agent-audit-kit/agent-audit-kit/{version}",
+      "source": "observed: codex-cli 0.154.0 `codex plugin add` from a local marketplace",
+      "findings": []
+    },
+    "copilot": {
+      "path": ".copilot/installed-plugins/agent-audit-kit/agent-audit-kit",
+      "source": "GitHub Copilot CLI configuration directory reference: installed-plugins/, one folder per marketplace",
+      "findings": []
+    },
+    "gemini": {
+      "path": ".gemini/extensions/agent-audit-kit",
+      "source": "Gemini CLI extension docs: each extension is a folder under ~/.gemini/extensions/",
+      "findings": [
+        {"ruleId": "AAK-MCP-005", "severity": "MEDIUM", "file": "gemini-extension.json", "count": 1, "reason": "The server is launched through uvx, which downloads a package; AAK reports every such launch, pinned or not."},
+        {"ruleId": "AAK-MCP-ATTEST-001", "severity": "MEDIUM", "file": "gemini-extension.json", "count": 1, "reason": "No attestation key is set; adding an empty one to silence the rule would game it."}
+      ]
+    },
+    "grok-build": {
+      "path": ".cursor/plugins/local/agent-audit-kit",
+      "source": "Grok Build plugin docs: a local plugin folder under ~/.cursor/plugins/local/",
+      "findings": []
+    }
+  },
+  "hooks": {
+    "claude": [
+      {"ruleId": "AAK-HOOK-004", "severity": "LOW", "count": 14, "reason": "An inventory entry for every hook handler, by design."}
+    ],
+    "codex": [
+      {"ruleId": "AAK-HOOK-004", "severity": "LOW", "count": 3, "reason": "An inventory entry for every hook handler, by design."}
+    ],
+    "copilot": [
+      {"ruleId": "AAK-HOOK-004", "severity": "LOW", "count": 4, "reason": "An inventory entry for every hook handler, by design."}
+    ],
+    "cursor": [
+      {"ruleId": "AAK-HOOK-004", "severity": "LOW", "count": 3, "reason": "An inventory entry for every hook handler, by design."}
+    ]
+  }
+}

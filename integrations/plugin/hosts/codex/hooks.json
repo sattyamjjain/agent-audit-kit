@@ -1,0 +1,37 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "^apply_patch$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uvx --offline agent-audit-kit==0.6.39 hook codex pre-tool-use",
+            "timeout": 15
+          }
+        ]
+      },
+      {
+        "matcher": "^Bash$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uvx --offline agent-audit-kit==0.6.39 hook codex pre-tool-use",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uvx agent-audit-kit==0.6.39 hook codex session-start",
+            "timeout": 60
+          }
+        ]
+      }
+    ]
+  }
+}

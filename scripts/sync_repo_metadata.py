@@ -1,21 +1,23 @@
 #!/usr/bin/env python3
 """Sync repo-level metadata with the shipped release.
 
-Four jobs:
+Five jobs:
 
 1. Rewrite every `sattyamjjain/agent-audit-kit@vX.Y.Z` reference, pre-commit
    `rev:`, pinned `ghcr.io/sattyamjjain/agent-audit-kit:X.Y.Z` image, pinned
    `uvx agent-audit-kit@X.Y.Z` run, `agent-audit-kit==X.Y.Z` requirement, GitLab
    template `AAK_VERSION: "X.Y.Z"`, tag-pinned GitLab include URL and Agent Skill
    `aak-version: "X.Y.Z"` in README.md + docs/**/*.md + the Markdown under
-   integrations/ (PLUGIN_TREE) + the copy-paste examples in EXAMPLE_FILES to the
-   version recorded in pyproject.toml.
+   integrations/ (PLUGIN_TREE) + the agent plugin's JSON files + the copy-paste
+   examples in EXAMPLE_FILES to the version recorded in pyproject.toml.
 2. Keep CITATION.cff's `version` / `date-released` on the shipped release.
 3. Generate the target GitHub repo-description string so CI can
    `gh repo edit --description "$(python scripts/sync_repo_metadata.py --description)"`.
 4. Keep the editor extensions on the release's version: the VS Code extension's
    `package.json`, and the Zed extension's `extension.toml`, `Cargo.toml` and
    `Cargo.lock` (`EDITOR_VERSION_FIELDS`).
+5. Keep the agent plugin's manifests and the MCP Registry entry on the release's
+   version, one JSON pointer per field (`PLUGIN_VERSION_FIELDS`).
 
 On (2): CITATION.cff carried a comment reading "Bump `version` and `date-released`
 with each release", which is an instruction to a human and was therefore obeyed
@@ -44,9 +46,12 @@ Hard constraints:
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
+from collections import defaultdict
 from pathlib import Path
+from typing import Any
 
 try:  # Python 3.11+ stdlib
     import tomllib  # type: ignore[import-not-found]
@@ -216,6 +221,85 @@ def _rewrite_editor_versions(version: str) -> list[Path]:
     return changed
 
 
+# The agent plugin (integrations/plugin/, docs/agent-plugin.md) states the release in
+# a manifest field per host, and the MCP Registry entry in two version fields and its
+# image tag. A manifest left on the previous release after a cut would offer users an
+# older plugin than its pins run, so each field moves here. A row is the file, a JSON
+# pointer (RFC 6901) to the field, and the value the field holds, `{v}` standing for
+# the release. `--write` rewrites a file as `json.dumps(indent=2)` writes it, which is
+# how each one is committed (`tests/test_plugin_tree.py` holds that).
+_PLUGIN_DIR = REPO_ROOT / "integrations" / "plugin"
+_REGISTRY_ENTRY_PATH = REPO_ROOT / "integrations" / "mcp-registry" / "server.json"
+PLUGIN_VERSION_FIELDS: tuple[tuple[Path, str, str], ...] = (
+    (_PLUGIN_DIR / "plugin.json", "/version", "{v}"),
+    (_PLUGIN_DIR / ".claude-plugin" / "plugin.json", "/version", "{v}"),
+    (_PLUGIN_DIR / ".cursor-plugin" / "plugin.json", "/version", "{v}"),
+    (_PLUGIN_DIR / "gemini-extension.json", "/version", "{v}"),
+    (_PLUGIN_DIR / ".github" / "plugin" / "marketplace.json", "/metadata/version", "{v}"),
+    (_PLUGIN_DIR / ".github" / "plugin" / "marketplace.json", "/plugins/0/version", "{v}"),
+    (_REGISTRY_ENTRY_PATH, "/version", "{v}"),
+    (_REGISTRY_ENTRY_PATH, "/packages/0/version", "{v}"),
+    (_REGISTRY_ENTRY_PATH, "/packages/1/identifier", "ghcr.io/sattyamjjain/agent-audit-kit:{v}"),
+)
+
+
+def _pointer_slot(doc: Any, pointer: str) -> tuple[Any, Any]:
+    """(container, slot) of the field `pointer` names in `doc`.
+
+    Raises:
+        KeyError, IndexError, TypeError, ValueError: the pointer names no field.
+    """
+    parts = [p.replace("~1", "/").replace("~0", "~") for p in pointer.split("/")[1:]]
+    if not parts:
+        raise ValueError("an empty pointer names the whole document")
+    node = doc
+    for part in parts[:-1]:
+        node = node[int(part)] if isinstance(node, list) else node[part]
+    slot: Any = int(parts[-1]) if isinstance(node, list) else parts[-1]
+    _ = node[slot]  # raises when the field is absent
+    return node, slot
+
+
+def _plugin_drift(version: str) -> list[str]:
+    """A line per plugin or registry version field that is missing or names another release."""
+    out: list[str] = []
+    for path, pointer, template in PLUGIN_VERSION_FIELDS:
+        want = template.format(v=version)
+        try:
+            node, slot = _pointer_slot(json.loads(path.read_text(encoding="utf-8")), pointer)
+        except OSError:
+            out.append(f"{_shown(path)} is missing")
+            continue
+        except (KeyError, IndexError, TypeError, ValueError):
+            out.append(f"{_shown(path)} has no field at {pointer}")
+            continue
+        if node[slot] != want:
+            out.append(f"{_shown(path)} {pointer} {node[slot]!r} should be {want!r}")
+    return out
+
+
+def _rewrite_plugin_versions(version: str) -> list[Path]:
+    """Set every plugin and registry version field to the release; the files changed."""
+    by_file: dict[Path, list[tuple[str, str]]] = defaultdict(list)
+    for path, pointer, template in PLUGIN_VERSION_FIELDS:
+        by_file[path].append((pointer, template.format(v=version)))
+    changed: list[Path] = []
+    for path, fields in by_file.items():
+        try:
+            text = path.read_text(encoding="utf-8")
+            doc = json.loads(text)
+            for pointer, want in fields:
+                node, slot = _pointer_slot(doc, pointer)
+                node[slot] = want
+        except (OSError, KeyError, IndexError, TypeError, ValueError):
+            continue  # `--check` names the file
+        new = json.dumps(doc, indent=2, ensure_ascii=False) + "\n"
+        if new != text:
+            path.write_text(new, encoding="utf-8")
+            changed.append(path)
+    return changed
+
+
 def _read_version() -> str:
     with PYPROJECT.open("rb") as fh:
         data = tomllib.load(fh)
@@ -287,6 +371,11 @@ def _iter_docs() -> list[Path]:
         out.extend(p for p in DOCS_DIR.rglob("*.md") if not _is_frozen(p))
     if PLUGIN_TREE.is_dir():
         out.extend(sorted(p for p in PLUGIN_TREE.rglob("*.md") if not _is_frozen(p)))
+    # The plugin's JSON files run the release (`uvx agent-audit-kit==X.Y.Z ...` in its
+    # MCP, LSP and hook files); scripts/gen_plugin_files.py renders the same pins, so
+    # its `--check` stays clean after `--write`.
+    if _PLUGIN_DIR.is_dir():
+        out.extend(sorted(_PLUGIN_DIR.rglob("*.json")))
     out.extend(p for p in EXAMPLE_FILES if p.is_file())
     return out
 
@@ -398,7 +487,8 @@ def main(argv: list[str] | None = None) -> int:
         drift = _check(target_ref, version)
         cff = _citation_drift(version)
         editors = _editor_drift(version)
-        if not drift and not cff and not editors:
+        plugin = _plugin_drift(version)
+        if not drift and not cff and not editors and not plugin:
             return 0
         if drift:
             sys.stderr.write(
@@ -407,7 +497,7 @@ def main(argv: list[str] | None = None) -> int:
             )
             for doc in drift:
                 sys.stderr.write(f"  - {doc.relative_to(REPO_ROOT)}\n")
-        for line in cff + editors:
+        for line in cff + editors + plugin:
             sys.stderr.write(f"  - {line}\n")
         sys.stderr.write(
             "Run `python scripts/sync_repo_metadata.py --write` to fix.\n"
@@ -432,6 +522,9 @@ def main(argv: list[str] | None = None) -> int:
         total += 1
     for path in _rewrite_editor_versions(version):
         sys.stdout.write(f"{_shown(path)}: version → {version}\n")
+        total += 1
+    for path in _rewrite_plugin_versions(version):
+        sys.stdout.write(f"{_shown(path)}: version fields → {version}\n")
         total += 1
     if total == 0:
         sys.stdout.write("no changes needed.\n")

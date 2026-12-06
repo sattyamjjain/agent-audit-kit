@@ -36,6 +36,7 @@ nav:
       - Launch, sandbox and runtime checks: launch-and-runtime-scanners.md
       - Models, gateways, vector stores, templates, guardrails and memory: adjacent-surfaces.md
   - In your assistant:
+      - The agent plugin: agent-plugin.md
       - Check one file: check-file.md
       - The MCP server: mcp-server.md
       - Vet a package or launch command: vet.md

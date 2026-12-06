@@ -16,8 +16,10 @@ compact output, the severities and the exit codes.
 
 ## Install
 
-Copy the three directories into the skills directory your assistant reads, in the
-project or in your home directory: `.claude/skills/` for Claude Code, or
+The [agent plugin](agent-plugin.md) installs all three, with the MCP server and the
+config-gate hooks. To add the skills alone, copy the three directories into the
+skills directory your assistant reads, in the project or in your home directory:
+`.claude/skills/` for Claude Code, or
 `.agents/skills/` or `.cursor/skills/` for clients that read those. From a clone of
 this repository:
 

@@ -1,0 +1,20 @@
+{
+  "name": "agent-audit-kit",
+  "interface": {
+    "displayName": "AgentAuditKit"
+  },
+  "plugins": [
+    {
+      "name": "agent-audit-kit",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

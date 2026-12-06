@@ -1,0 +1,134 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Write",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "Write(**/*.json*)",
+            "command": "uvx --offline agent-audit-kit==0.6.39 hook claude pre-tool-use",
+            "timeout": 15,
+            "onFailure": "block"
+          },
+          {
+            "type": "command",
+            "if": "Write(**/*.toml)",
+            "command": "uvx --offline agent-audit-kit==0.6.39 hook claude pre-tool-use",
+            "timeout": 15,
+            "onFailure": "block"
+          },
+          {
+            "type": "command",
+            "if": "Write(**/*.md*)",
+            "command": "uvx --offline agent-audit-kit==0.6.39 hook claude pre-tool-use",
+            "timeout": 15,
+            "onFailure": "block"
+          },
+          {
+            "type": "command",
+            "if": "Write(**/*.y*ml)",
+            "command": "uvx --offline agent-audit-kit==0.6.39 hook claude pre-tool-use",
+            "timeout": 15,
+            "onFailure": "block"
+          },
+          {
+            "type": "command",
+            "if": "Write(**/.*rules*)",
+            "command": "uvx --offline agent-audit-kit==0.6.39 hook claude pre-tool-use",
+            "timeout": 15,
+            "onFailure": "block"
+          },
+          {
+            "type": "command",
+            "if": "Write(~/**/*.json)",
+            "command": "uvx --offline agent-audit-kit==0.6.39 hook claude pre-tool-use",
+            "timeout": 15,
+            "onFailure": "block"
+          }
+        ]
+      },
+      {
+        "matcher": "Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "Edit(**/*.json*)",
+            "command": "uvx --offline agent-audit-kit==0.6.39 hook claude pre-tool-use",
+            "timeout": 15,
+            "onFailure": "block"
+          },
+          {
+            "type": "command",
+            "if": "Edit(**/*.toml)",
+            "command": "uvx --offline agent-audit-kit==0.6.39 hook claude pre-tool-use",
+            "timeout": 15,
+            "onFailure": "block"
+          },
+          {
+            "type": "command",
+            "if": "Edit(**/*.md*)",
+            "command": "uvx --offline agent-audit-kit==0.6.39 hook claude pre-tool-use",
+            "timeout": 15,
+            "onFailure": "block"
+          },
+          {
+            "type": "command",
+            "if": "Edit(**/*.y*ml)",
+            "command": "uvx --offline agent-audit-kit==0.6.39 hook claude pre-tool-use",
+            "timeout": 15,
+            "onFailure": "block"
+          },
+          {
+            "type": "command",
+            "if": "Edit(**/.*rules*)",
+            "command": "uvx --offline agent-audit-kit==0.6.39 hook claude pre-tool-use",
+            "timeout": 15,
+            "onFailure": "block"
+          },
+          {
+            "type": "command",
+            "if": "Edit(~/**/*.json)",
+            "command": "uvx --offline agent-audit-kit==0.6.39 hook claude pre-tool-use",
+            "timeout": 15,
+            "onFailure": "block"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uvx --offline agent-audit-kit==0.6.39 hook claude pre-tool-use",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "startup",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uvx agent-audit-kit==0.6.39 hook claude session-start",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "ConfigChange": [
+      {
+        "matcher": "user_settings|project_settings|local_settings|skills",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uvx --offline agent-audit-kit==0.6.39 hook claude config-change",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  }
+}
