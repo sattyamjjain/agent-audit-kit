@@ -178,8 +178,8 @@ def _exposure(fields: dict[str, Node]) -> tuple[str, int] | None:
     network = fields.get("network_mode")
     if isinstance(network, ScalarNode) and str(network.value) == "host":
         return "runs on the host's network", network.start_mark.line + 1
-    for host, line in compose_ports(fields.get("ports"), container_only_publishes=True):
-        if not is_loopback_bind(host or ""):
+    for host, line in compose_ports(fields.get("ports")):
+        if not is_loopback_bind(host):
             where = f"publishes a port on {host}" if host else "publishes a port on every interface"
             return where, line
     return None

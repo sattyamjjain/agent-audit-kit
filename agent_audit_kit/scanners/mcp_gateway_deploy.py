@@ -34,8 +34,10 @@ a) the gateway below 0.43.1, by image tag (`vX.Y.Z` or `dind-vX.Y.Z`, any regist
    and the CLI plugin, whose version no file states, are reported MEDIUM as "version
    unknown";
 b) the gateway on a network transport (`--transport sse|streaming`, or `--port`) whose
-   port is published beyond loopback (`8811:8811` and `0.0.0.0:8811:8811` both are;
-   `127.0.0.1:` and `[::1]:` are not), or run with host networking, or the CLI with no
+   port is published beyond loopback (`8811:8811` and `0.0.0.0:8811:8811` both are, and
+   so is a bare `8811`, a range or a long-syntax `target` with no `published`, which
+   Docker publishes on a host port it picks on every interface; `127.0.0.1:` and
+   `[::1]:` are not), or run with host networking, or the CLI with no
    loopback `--host` (the gateway then listens on every interface): HIGH, and CRITICAL with
    `--allow-unauthenticated`, which the gateway itself warns lets any client that reaches
    the listener run its tools;
@@ -140,7 +142,7 @@ class _Launch:
     gateway: bool = False
     mcp: bool = False
     args: list[tuple[str, int]] = field(default_factory=list)
-    ports: list[tuple[str | None, int]] = field(default_factory=list)   # (host ip or None, line)
+    ports: list[tuple[str, int]] = field(default_factory=list)   # (host ip, "" for every interface; line)
     host_network: int = 0
     sockets: list[tuple[str, int]] = field(default_factory=list)
 
@@ -575,7 +577,7 @@ def _exposed(launch: _Launch, port: tuple[str | None, int] | None) -> tuple[str,
     """Where the gateway's port reaches beyond loopback, and the line that says so."""
     if launch.host_network:
         return "the host's network", launch.host_network
-    open_ports = [(host, line) for host, line in launch.ports if not _loopback(host or "")]
+    open_ports = [(host, line) for host, line in launch.ports if not _loopback(host)]
     if open_ports:
         host, line = open_ports[0]
         return (f"a port published on {host}" if host else "a port published on every interface"), line

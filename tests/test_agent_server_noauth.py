@@ -155,6 +155,8 @@ def _compose(ports: str, extra: str = "", image: str = "ghcr.io/openhands/agent-
         ("      - 8000\n", "", True),
         ('      - "8000-8001:8000-8001"\n', "", True),
         ("      - target: 8000\n        published: 8000\n", "", True),
+        ('      - "8000-8001"\n', "", True),
+        ("      - target: 8000\n", "", True),
         ('      - "127.0.0.1:8000:8000"\n', "", False),
         ('      - "[::1]:8000:8000"\n', "", False),
         ("      - target: 8000\n        host_ip: 127.0.0.1\n", "", False),
@@ -170,6 +172,13 @@ def test_a_compose_service_publishing_the_agent_server(tmp_path: Path, ports: st
     assert bool(found) is fires
     if fires:
         assert found == [("compose.yaml", 2, Severity.MEDIUM)]
+
+
+def test_a_compose_service_that_only_exposes_the_port_is_not_read_as_published(tmp_path: Path) -> None:
+    """`expose:` reaches other containers on the network, never the host."""
+    (tmp_path / "compose.yaml").write_text(
+        "services:\n  agent:\n    image: ghcr.io/openhands/agent-server:latest-python\n    expose:\n      - \"8000\"\n")
+    assert _found(tmp_path) == []
 
 
 def test_a_compose_service_of_another_image_is_not_read(tmp_path: Path) -> None:

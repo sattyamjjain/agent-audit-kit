@@ -1,0 +1,19 @@
+# The fixed release on the streaming transport, each service publishing 8811 without
+# naming a host port: Docker picks one and binds it on every interface.
+services:
+  bare-port:
+    image: docker/mcp-gateway:v0.43.1
+    ports:
+      - "8811"
+    command: [--transport=streaming, --port=8811]
+  bare-range:
+    image: docker/mcp-gateway:v0.43.1
+    ports:
+      - "8811-8813"
+    command: [--transport=streaming, --port=8811]
+  long-target:
+    image: docker/mcp-gateway:v0.43.1
+    ports:
+      - target: 8811
+        protocol: tcp
+    command: [--transport=streaming, --port=8811]
