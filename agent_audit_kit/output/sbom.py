@@ -1,11 +1,20 @@
-"""SBOM emission for scanned MCP/agent projects (CycloneDX 1.5 + SPDX 2.3).
+"""SBOM emission for scanned MCP/agent projects (CycloneDX 1.7 + SPDX 2.3).
 
 Walks MCP config files and Python/Node manifests to enumerate the MCP
 server packages the project depends on, then emits a minimal but
 spec-compliant SBOM. Intended for EU AI Act Article 15 evidence bundles.
 
+CycloneDX is 1.7 by default; `spec_version` (`aak sbom --spec-version`) also
+writes 1.6 or 1.5 for an ingester that does not read 1.7 yet. 1.6 and 1.7 carry
+`$schema` and list the tool in the object form `metadata.tools.components`, as
+the CBOM (`output/cbom.py`) does; 1.5 is the document this module wrote before
+1.7 became the default, with the legacy `metadata.tools` array (deprecated
+since 1.5, still valid) and no `$schema`. The components are the same in all
+three, and every version validates against its own schema
+(`tests/fixtures/cyclonedx/`, `tests/test_sbom.py`).
+
 Refs:
-- CycloneDX 1.5: https://cyclonedx.org/docs/1.5
+- CycloneDX 1.7 (ECMA-424 2nd ed.): https://cyclonedx.org/docs/1.7/json/
 - SPDX 2.3: https://spdx.github.io/spdx-spec/v2.3
 """
 
@@ -21,6 +30,10 @@ from agent_audit_kit import __version__
 from agent_audit_kit.discovery import MCP_SERVER_CONFIGS
 from agent_audit_kit.scanners._helpers import iter_mcp_servers, loads_jsonc
 
+
+SPEC_VERSIONS: tuple[str, ...] = ("1.5", "1.6", "1.7")
+DEFAULT_SPEC_VERSION = "1.7"
+TOOL_NAME = "agent-audit-kit"
 
 _MCP_CONFIG_NAMES = MCP_SERVER_CONFIGS
 _PKG_NPM_RE = re.compile(r"@[\w\-./]+@[\d][\w\-.+]*")
@@ -90,7 +103,7 @@ _ML_MODEL_HINTS: tuple[tuple[str, str, str], ...] = (
 def _discover_agent_platform_components(project_root: Path) -> list[dict]:
     """Enumerate detected agent-platform SDKs from package.json + Python deps.
 
-    Returns CycloneDX 1.5 component dicts with type ``library``.
+    Returns CycloneDX component dicts with type ``library`` (the same in 1.5 to 1.7).
     """
 
     hits: list[dict] = []
@@ -144,7 +157,7 @@ def _discover_agent_platform_components(project_root: Path) -> list[dict]:
 
 
 def _discover_ml_model_components(project_root: Path) -> list[dict]:
-    """Return CycloneDX 1.5 ML/AI-BOM machine-learning-model components.
+    """Return CycloneDX ML/AI-BOM machine-learning-model components (1.5 to 1.7).
 
     Heuristic: presence of an API-client package hints at that vendor's
     model family. Deliberately coarse — v0.3.3 ships the emitter, the
@@ -172,14 +185,39 @@ def _discover_ml_model_components(project_root: Path) -> list[dict]:
     return hits
 
 
+def schema_url(spec_version: str) -> str:
+    """The `$schema` URL of one CycloneDX JSON schema version."""
+    return f"http://cyclonedx.org/schema/bom-{spec_version}.schema.json"
+
+
+def tool_component() -> dict:
+    """agent-audit-kit as a `metadata.tools.components` entry (1.5 onwards)."""
+    return {"type": "application", "name": TOOL_NAME, "version": __version__}
+
+
+def _tools(spec_version: str) -> list[dict] | dict:
+    """`metadata.tools`: the legacy array at 1.5, the object form from 1.6.
+
+    1.5 keeps the array so `--spec-version 1.5` writes what the emitter wrote
+    before 1.7 became the default, for an ingester that reads nothing newer.
+    """
+    if spec_version == "1.5":
+        return [{"vendor": TOOL_NAME, "name": TOOL_NAME, "version": __version__}]
+    return {"components": [tool_component()]}
+
+
 def emit_cyclonedx(
     project_root: Path,
     *,
     aibom: bool = False,
     rule_bundle_sha256: str | None = None,
     fired_incidents: list[str] | None = None,
+    spec_version: str = DEFAULT_SPEC_VERSION,
 ) -> str:
-    """Emit a CycloneDX 1.5 SBOM (or AI-BOM extension when ``aibom=True``).
+    """Emit a CycloneDX SBOM (or AI-BOM extension when ``aibom=True``).
+
+    ``spec_version`` is one of `SPEC_VERSIONS`, 1.7 by default; the module
+    docstring says what differs between them.
 
     When ``aibom`` is True the emitter adds:
     - ``machine-learning-model`` components per detected vendor SDK.
@@ -187,19 +225,18 @@ def emit_cyclonedx(
     - Metadata properties for the rule-bundle sha256 and fired incident
       references — surface that aligns with the procurement-artifact
       shape the April 2026 AI-BOM briefs are coalescing around.
+
+    Raises:
+        ValueError: ``spec_version`` is not one of `SPEC_VERSIONS`.
     """
+    if spec_version not in SPEC_VERSIONS:
+        raise ValueError(f"CycloneDX spec version {spec_version!r} is not one of {', '.join(SPEC_VERSIONS)}")
 
     pkgs = _discover_mcp_packages(project_root)
 
     metadata: dict = {
         "timestamp": datetime.now(timezone.utc).isoformat(),
-        "tools": [
-            {
-                "vendor": "agent-audit-kit",
-                "name": "agent-audit-kit",
-                "version": __version__,
-            }
-        ],
+        "tools": _tools(spec_version),
     }
 
     components: list[dict] = [
@@ -215,14 +252,15 @@ def emit_cyclonedx(
         for p in pkgs
     ]
 
-    doc: dict = {
+    doc: dict = {} if spec_version == "1.5" else {"$schema": schema_url(spec_version)}
+    doc.update({
         "bomFormat": "CycloneDX",
-        "specVersion": "1.5",
+        "specVersion": spec_version,
         "serialNumber": f"urn:uuid:{uuid.uuid4()}",
         "version": 1,
         "metadata": metadata,
         "components": components,
-    }
+    })
 
     if aibom:
         ml_models = _discover_ml_model_components(project_root)

@@ -46,7 +46,7 @@ and which credential is read.
 |---|---|---|
 | [`aak report`](#aak-report) | Produce an auditor-ready compliance report (EU AI Act Article 15 etc.). | Only with `AAK_FETCH_SERVER_CARD_URL` set, which its scan reads as `aak scan` does |
 | [`aak score`](#aak-score) | Score a project (legacy AAK letter grade) OR annotate a SARIF file with AIVSS v0.8 scores via --aivss. | Only with `AAK_FETCH_SERVER_CARD_URL` set, which its scan reads as `aak scan` does |
-| [`aak sbom`](#aak-sbom) | Emit a CycloneDX 1.5 / SPDX 2.3 SBOM, a CycloneDX AI-BOM (`--format aibom`) or a CycloneDX 1.7 CBOM (`--format cbom`). | No |
+| [`aak sbom`](#aak-sbom) | Emit a CycloneDX 1.7 SBOM or AI-BOM (`--format aibom`), an SPDX 2.3 SBOM, or a CycloneDX 1.7 CBOM (`--format cbom`). | No |
 | [`aak vex`](#aak-vex) | Emit an OpenVEX v0.2.0 exploitability document for the scanned project. | Only with `AAK_FETCH_SERVER_CARD_URL` set, which its scan reads as `aak scan` does |
 | [`aak coverage`](#aak-coverage) | Report AAK's coverage of external manifests (OX, Prisma AIRS). | No |
 | [`aak export-rules`](#aak-export-rules) | Write a deterministic JSON bundle of every rule (for Sigstore signing). | No |
@@ -100,7 +100,7 @@ and which credential is read.
 | `agent-audit-kit kill` | Stop that proxy, once it confirms its PID |
 | `agent-audit-kit export-rules --out rules.json` | Write deterministic rule bundle + SHA-256 (Sigstore-signable) |
 | `agent-audit-kit verify-bundle rules.json [--signature rules.json.sigstore.json] [--tag vX.Y.Z]` | Verify the bundle's digest, or its Sigstore signature and that release.yml signed it (needs `[verify]`) |
-| `agent-audit-kit sbom . --format {cyclonedx,spdx}` | Emit CycloneDX 1.5 / SPDX 2.3 SBOM for MCP deps |
+| `agent-audit-kit sbom . --format {cyclonedx,spdx}` | Emit a CycloneDX 1.7 (`--spec-version 1.6` or `1.5` for older ingesters) / SPDX 2.3 SBOM for MCP deps |
 | `agent-audit-kit sbom . --format cbom` | Emit a CycloneDX 1.7 cryptographic bill of materials ([post-quantum readiness](post-quantum.md)) |
 | `agent-audit-kit vex .` | Emit an OpenVEX 0.2.0 exploitability document, joined to the SBOM on purl |
 | `agent-audit-kit report . --framework FRAMEWORK --format pdf` | Auditor-ready compliance report (EU AI Act / SOC 2 / ISO 27001 / HIPAA / NIST AI RMF). The PDF needs `pip install 'agent-audit-kit[pdf]'`; without it `--format pdf` exits 2, and leaving `--format` out writes the text version with a NOTE |
@@ -525,13 +525,14 @@ Validate the RuleDefinition registry against AAK metadata invariants.
 
 ### `aak sbom`
 
-Emit a CycloneDX 1.5 / SPDX 2.3 SBOM, a CycloneDX AI-BOM (`--format aibom`) or a CycloneDX 1.7 CBOM (`--format cbom`).
+Emit a CycloneDX 1.7 SBOM or AI-BOM (`--format aibom`), an SPDX 2.3 SBOM, or a CycloneDX 1.7 CBOM (`--format cbom`).
 
 `aak sbom [OPTIONS] [PATH]`
 
 | Option | Value | Default | What it does |
 |---|---|---|---|
-| `--format` | `cyclonedx`, `spdx`, `aibom`, `cbom` | `cyclonedx` | SBOM format. `cyclonedx` + `spdx` are standard SBOMs; `aibom` emits a CycloneDX 1.5 AI/ML-BOM with machine-learning-model components, detected agent-platform SDKs, and rule-bundle provenance properties. `cbom` emits a CycloneDX 1.7 cryptographic bill of materials: the algorithms, protocol settings, certificates and key files (by path and PEM label, never their contents) that AAK's static readers saw, with each place they were seen; it is not a complete inventory and judges nothing. The companion exploitability document comes from `agent-audit-kit vex` and joins to the SBOM on purl. |
+| `--format` | `cyclonedx`, `spdx`, `aibom`, `cbom` | `cyclonedx` | SBOM format. `cyclonedx` + `spdx` are standard SBOMs; `aibom` emits a CycloneDX AI/ML-BOM with machine-learning-model components, detected agent-platform SDKs, and rule-bundle provenance properties. `cbom` emits a CycloneDX 1.7 cryptographic bill of materials: the algorithms, protocol settings, certificates and key files (by path and PEM label, never their contents) that AAK's static readers saw, with each place they were seen; it is not a complete inventory and judges nothing. The companion exploitability document comes from `agent-audit-kit vex` and joins to the SBOM on purl. |
+| `--spec-version` | `1.5`, `1.6`, `1.7` | `1.7` | CycloneDX version for `cyclonedx` and `aibom`, for an ingester that does not read 1.7 yet. 1.6 lists the tool as 1.7 does; 1.5 writes the document AAK wrote before 1.7 became the default (the legacy `metadata.tools` array, no `$schema`). The CBOM is 1.7 only and SPDX is 2.3, so naming another version with `cbom`, or any with `spdx`, is a usage error (exit 2). |
 | `--output`, `-o` | path |  | Write SBOM to file (defaults to stdout). |
 
 ### `aak scanners`

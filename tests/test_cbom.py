@@ -36,9 +36,10 @@ from agent_audit_kit.output.sbom import emit_cyclonedx
 from agent_audit_kit.scanners import _crypto_inventory
 from agent_audit_kit.scanners._crypto_assets import JOSE_ALGS, Algorithm, CryptoAsset
 
+import _cyclonedx
+
 REPO = Path(__file__).resolve().parent.parent
 FIXTURES = REPO / "tests" / "fixtures" / "cbom"
-SCHEMAS = REPO / "tests" / "fixtures" / "cyclonedx"
 GOLDEN = FIXTURES / "golden.cbom.json"
 CYCLONEDX_15_GOLDEN = FIXTURES / "cyclonedx-1.5.golden.json"
 INVENTORY_ONLY = ("agent_audit_kit.scanners._crypto_inventory",)
@@ -69,19 +70,11 @@ def _versionless(text: str) -> dict[str, Any]:
 
 
 def _validator() -> Any:
-    jsonschema = pytest.importorskip("jsonschema")
-    referencing = pytest.importorskip("referencing")
-    schemas = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(SCHEMAS.glob("*.schema.json"))]
-    registry = referencing.Registry().with_resources(
-        (s["$id"], referencing.Resource.from_contents(s)) for s in schemas)
-    bom = next(s for s in schemas if s["$id"].endswith("/bom-1.7.schema.json"))
-    validator_cls = jsonschema.Draft7Validator
-    return validator_cls(bom, registry=registry, format_checker=validator_cls.FORMAT_CHECKER)
+    return _cyclonedx.validator("1.7")
 
 
 def _assert_valid(doc: dict[str, Any]) -> None:
-    errors = sorted(_validator().iter_errors(doc), key=lambda e: list(e.absolute_path))
-    assert not errors, [(list(e.absolute_path), e.message[:200]) for e in errors[:5]]
+    assert not _cyclonedx.errors(doc, "1.7")
 
 
 def _by_name(doc: dict[str, Any]) -> dict[str, dict[str, Any]]:
@@ -631,18 +624,22 @@ def _masked_15(text: str) -> dict[str, Any]:
     return doc
 
 
-def test_the_cyclonedx_format_is_unchanged(tmp_path: Path) -> None:
-    """`--format cyclonedx` on the fixture project with an MCP server added is
-    what base 488e757c emitted (serial, timestamp and version masked)."""
+def test_the_cyclonedx_format_at_1_5_is_unchanged(tmp_path: Path) -> None:
+    """`--format cyclonedx --spec-version 1.5` on the fixture project with an MCP
+    server added is what base 488e757c emitted (serial, timestamp and version
+    masked), and the 1.7 default lists the same components with no crypto asset."""
     root = _project(tmp_path)
     (root / ".mcp.json").write_text(json.dumps({"mcpServers": {"fs": {
         "command": "npx", "args": ["-y", "@modelcontextprotocol/server-filesystem@2025.8.21", "."]}}}),
         encoding="utf-8")
-    res = CliRunner().invoke(cli, ["sbom", str(root), "--format", "cyclonedx"])
+    res = CliRunner().invoke(cli, ["sbom", str(root), "--format", "cyclonedx", "--spec-version", "1.5"])
     assert res.exit_code == 0, res.output
     assert _masked_15(res.output) == json.loads(CYCLONEDX_15_GOLDEN.read_text(encoding="utf-8"))
-    assert _masked_15(emit_cyclonedx(root)) == _masked_15(res.output)
-    assert not [c for c in json.loads(res.output)["components"] if c["type"] == "cryptographic-asset"]
+    assert _masked_15(emit_cyclonedx(root, spec_version="1.5")) == _masked_15(res.output)
+    default = CliRunner().invoke(cli, ["sbom", str(root), "--format", "cyclonedx"])
+    assert default.exit_code == 0, default.output
+    assert json.loads(default.output)["components"] == json.loads(res.output)["components"]
+    assert not [c for c in json.loads(default.output)["components"] if c["type"] == "cryptographic-asset"]
 
 
 def test_the_inventory_is_a_helper_not_a_scanner() -> None:
