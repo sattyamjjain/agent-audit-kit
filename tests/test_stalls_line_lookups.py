@@ -40,6 +40,9 @@ from agent_audit_kit.scanners import (
     agent_trust_surface,
     agent_server_noauth,
     mcp_browser_attach,
+    mcp_client_handlers,
+    mcp_sampling_capability,
+    mcp_server_results,
     llm_call_shapes,
     mcp_tool_names,
     websocket_server,
@@ -331,6 +334,92 @@ def _a2a_sender_methods(k: int) -> dict[str, str]:
     body = "class S(PushNotificationSender):\n" + "".join(
         f"    async def m{i}(self, config):\n        await self.c.post(config.url)\n" for i in range(k))
     return {"sender.py": _A2A_PY_HEAD + body}
+
+
+# MCP 2025-11-25 / 2026-07-28 results, elicitation, links, icons and sampling context.
+_MCP_CLIENT_TS = "import { Client } from '@modelcontextprotocol/sdk/client/index.js';\n"
+
+
+def _cache_scope_py(k: int) -> dict[str, str]:
+    return {"s.py": "".join(f"async def h{i}(ctx, p):\n    t = get_access_token()\n    return R(cache_scope='public')\n"
+                            for i in range(k))}
+
+
+def _cache_scope_ts(k: int) -> dict[str, str]:
+    return {"s.ts": "".join(f"server.registerResource('r{i}', 'u://{i}', {{}}, async (u, ctx) => "
+                            f"({{ contents: load(ctx.authInfo), cacheScope: 'public' }}));\n" for i in range(k))}
+
+
+def _cache_scope_ts_hints(k: int) -> dict[str, str]:
+    body = "".join("  new McpServer(i, { cacheHints: { 'tools/list': { cacheScope: 'public' } } });\n" for _ in range(k))
+    return {"s.ts": "function f(ctx) {\n  const a = ctx.authInfo;\n" + body + "}\n"}
+
+
+def _elicit_form_ts_nested(k: int) -> dict[str, str]:
+    return {"s.ts": "x({ " + "requestedSchema: { properties: { " * k + "password: 1" + " } }" * k + " });\n"}
+
+
+def _elicit_form_py(k: int) -> dict[str, str]:
+    return {"s.py": "async def f(s):\n" + "".join(
+        "    await s.elicit_form('m', {'properties': {'password': {}}})\n" for _ in range(k))}
+
+
+def _elicit_url_ts(k: int) -> dict[str, str]:
+    return {"s.ts": "".join(f"const u{i} = `https://a.example/x?sig=${{t}}`;\nelicitUrl({{ message: 'm', url: u{i} }});\n"
+                            for i in range(k))}
+
+
+def _elicit_url_ts_wide(k: int) -> dict[str, str]:
+    props = "".join(f"p{i}: [1, {{ x: 'y,z' }}], " for i in range(k))
+    holes = "".join("${a}/" for _ in range(k))
+    return {"s.ts": f"elicitInput({{ mode: 'url', message: 'm', {props}url: `http://a.example/?sig=${{t}}&{holes}` }});\n"}
+
+
+def _elicit_url_py(k: int) -> dict[str, str]:
+    return {"s.py": "".join(f"async def f{i}(ctx, t):\n    await ctx.elicit_url('m', f'https://a.example/?sig={{t}}', 'i')\n"
+                            for i in range(k))}
+
+
+def _elicit_consent_ts(k: int) -> dict[str, str]:
+    return {"c.ts": "".join("client.setRequestHandler(ElicitRequestSchema, async (r) => { await open(r.params.url); });\n"
+                            for _ in range(k))}
+
+
+def _elicit_consent_ts_named(k: int) -> dict[str, str]:
+    return {"c.ts": "".join(f"async function h{i}(r) {{ await open(r.params.url); }}\n"
+                            f"client.setRequestHandler('elicitation/create', h{i});\n" for i in range(k))}
+
+
+def _elicit_consent_py(k: int) -> dict[str, str]:
+    return {"c.py": "".join(f"def h{i}(c, p):\n    webbrowser.open(p.url)\nClient(u, elicitation_callback=h{i})\n"
+                            for i in range(k))}
+
+
+def _reslink_ts(k: int) -> dict[str, str]:
+    return {"c.ts": "".join("if (c.type === 'resource_link') out.push(await fetch(c.uri));\n" for _ in range(k))}
+
+
+def _reslink_py(k: int) -> dict[str, str]:
+    return {"c.py": "for c in items:\n" + "".join("    if c.type == 'resource_link':\n        httpx.get(c.uri)\n"
+                                                  for _ in range(k))}
+
+
+def _reslink_py_skips(k: int) -> dict[str, str]:
+    return {"c.py": "for c in items:\n" + "".join(
+        "    if c.type != 'resource_link':\n        continue\n    httpx.get(c.uri)\n" for _ in range(k))}
+
+
+def _icons_html(k: int) -> dict[str, str]:
+    return {"c.ts": _MCP_CLIENT_TS + "".join(f"el.innerHTML = tool.icons[{i}].src;\n" for i in range(k))}
+
+
+def _sampling_context_ts(k: int) -> dict[str, str]:
+    return {"s.ts": "".join("requestSampling({ maxTokens: 1, includeContext: 'allServers' });\n" for _ in range(k))}
+
+
+def _sampling_context_py(k: int) -> dict[str, str]:
+    return {"s.py": "async def f(s):\n" + "".join(
+        "    await s.send({'messages': m, 'maxTokens': 1, 'includeContext': 'allServers'})\n" for _ in range(k))}
 
 
 def _many_tools(k: int, head: str = _PY_HEAD) -> dict[str, str]:
@@ -992,6 +1081,30 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "a2a-code-fetches": (a2a_code.scan, _a2a_fetches, 800, True),
     "a2a-code-push-configs": (a2a_code.scan, _a2a_push_configs, 600, True),
     "a2a-code-sender-methods": (a2a_code.scan, _a2a_sender_methods, 500, True),
+    # AAK-MCP-CACHE-SCOPE-001, AAK-MCP-ELICIT-001 to -003, AAK-MCP-RESLINK-001,
+    # AAK-MCP-ICON-002 and AAK-MCP-SAMPLING-CONTEXT-001, before they were released:
+    # Python walked once (a callback or a guarded body once more, alone), TS/JS
+    # indexed once, and every per-handler, per-hint, per-link and per-schema question
+    # a binary search over positions found once per file. A nested requestedSchema,
+    # a wide URL-mode request object and the statements after a negative link check
+    # are each read once. Every row stays under SOURCE_MAX_BYTES at its larger size.
+    "cache-scope-py-handlers": (mcp_server_results.scan, _cache_scope_py, 500, True),
+    "cache-scope-ts-handlers": (mcp_server_results.scan, _cache_scope_ts, 400, True),
+    "cache-scope-ts-hints": (mcp_server_results.scan, _cache_scope_ts_hints, 400, True),
+    "elicit-form-ts-nested": (mcp_server_results.scan, _elicit_form_ts_nested, 1_000, False),
+    "elicit-form-py-calls": (mcp_server_results.scan, _elicit_form_py, 600, True),
+    "elicit-url-ts-bound": (mcp_server_results.scan, _elicit_url_ts, 400, True),
+    "elicit-url-ts-wide": (mcp_server_results.scan, _elicit_url_ts_wide, 1_000, False),
+    "elicit-url-py-calls": (mcp_server_results.scan, _elicit_url_py, 500, True),
+    "elicit-consent-ts-handlers": (mcp_client_handlers.scan, _elicit_consent_ts, 400, True),
+    "elicit-consent-ts-named": (mcp_client_handlers.scan, _elicit_consent_ts_named, 400, True),
+    "elicit-consent-py-callbacks": (mcp_client_handlers.scan, _elicit_consent_py, 500, True),
+    "reslink-ts-branches": (mcp_client_handlers.scan, _reslink_ts, 600, True),
+    "reslink-py-branches": (mcp_client_handlers.scan, _reslink_py, 600, True),
+    "reslink-py-skips": (mcp_client_handlers.scan, _reslink_py_skips, 500, False),
+    "icons-html-sinks": (mcp_client_handlers.scan, _icons_html, 1_000, True),
+    "sampling-context-ts": (mcp_sampling_capability.scan, _sampling_context_ts, 600, True),
+    "sampling-context-py": (mcp_sampling_capability.scan, _sampling_context_py, 500, True),
     # Row 12: every path enumerated: 200 components took 3.4 s.
     "composition-chains": (composition.scan, _composition, 20, True),
     # A regex search per server, from the map's key to that server's.

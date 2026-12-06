@@ -6599,6 +6599,247 @@ _r(
     ),
 )
 
+# ---------------------------------------------------------------------------
+# MCP 2025-11-25 / 2026-07-28: cacheable results, elicitation, resource links,
+# icons and sampling context (scanners/mcp_server_results.py,
+# scanners/mcp_client_handlers.py, scanners/mcp_sampling_capability.py). The
+# specification sections each rule rests on are in
+# tests/fixtures/spec_2026_results_elicitation/README.md.
+# ---------------------------------------------------------------------------
+
+_r(
+    "AAK-MCP-CACHE-SCOPE-001",
+    "MCP server marks a result that depends on the caller as publicly cacheable",
+    "Since MCP 2026-07-28 the results of `tools/list`, `prompts/list`, `resources/list`, "
+    "`resources/templates/list`, `resources/read` and `server/discover` carry a `cacheScope`, "
+    "and `\"public\"` tells every client, shared gateway and caching proxy that it may store "
+    "the result and serve it to any user, even when it came from an authenticated endpoint "
+    "(Caching, Cache Scope Field and Security Considerations). Server code here marks such a "
+    "result public although it reads who is calling: a handler that reads the access token, "
+    "the request's user or its Authorization header and sets `cacheScope` public on its own "
+    "result, a server-wide public hint for a method whose handler in the same file reads the "
+    "caller, or a public hint on a server built inside a function that reads the caller. A "
+    "shared cache can then hand one user's resources or tool list to another user.",
+    Severity.HIGH,
+    Category.SECRET_EXPOSURE,
+    "Mark every result that depends on the caller `\"private\"`: in the Python SDK leave that "
+    "method out of `cache_hints` or use `CacheHint(scope=\"private\")`, and in the TypeScript "
+    "SDK set `cacheScope: 'private'` in `cacheHints` or in the resource's `cacheHint`. Keep "
+    "`\"public\"` for lists and resources that are the same for every caller, and keep the "
+    "per-resource access checks: the specification says a server must not rely on "
+    "`cacheScope` alone to stop unauthorized access.",
+    sarif_name="McpPublicCacheScopeOnPerCallerResult",
+    owasp_mcp_references=["MCP10:2025"],
+    owasp_agentic_references=["ASI03"],
+    limitations=(
+        "Reads Python and TypeScript/JavaScript server code outside test files. The caller is "
+        "recognised by `get_access_token()`, `get_current_user()`, `get_authenticated_user()`, "
+        "an `auth_info` or `authInfo` attribute, `request.user` or `request.auth` (`req.` too) "
+        "and the Authorization header, read in the same function as the public scope or in the "
+        "handler itself: a caller read in middleware or in a helper the handler calls is not "
+        "tied to the handler. A scope chosen at run time (a variable or a conditional "
+        "expression) is not read. A source file over 512 KB is not read."
+    ),
+)
+
+_r(
+    "AAK-MCP-ELICIT-001",
+    "MCP server asks for a password, key or card number through form-mode elicitation",
+    "Form-mode elicitation shows a form in the MCP client and sends what the user types back "
+    "through the client, so the value passes through the client and can reach its logs and "
+    "the model's context. The MCP specification says servers MUST NOT use form mode to "
+    "request passwords, API keys, access tokens or payment credentials, and MUST use URL "
+    "mode for them (Elicitation, User Interaction Model and Form Mode Security, 2025-11-25 "
+    "and 2026-07-28). Server code here builds a form whose requested schema names such a "
+    "field: a property whose name ends in password, passphrase, secret, token, API key, "
+    "private key, card number, CVV, CVC, SSN or a one-time code, a property with "
+    "`format: \"password\"`, or a Pydantic field typed `SecretStr` or `SecretBytes`.",
+    Severity.HIGH,
+    Category.SECRET_EXPOSURE,
+    "Ask for credentials through URL-mode elicitation instead: send the user to an https "
+    "page on your own domain (`ctx.elicit_url(...)` in the Python SDK, `elicitInput({ mode: "
+    "'url', ... })` or `inputRequired.elicitUrl(...)` in the TypeScript SDK), collect the "
+    "secret there and store it on the server, bound to the user's identity. Keep form mode "
+    "for input that is not secret, such as names, dates and choices.",
+    sarif_name="McpFormElicitationAsksForSecret",
+    owasp_mcp_references=["MCP01:2025"],
+    owasp_agentic_references=["ASI09"],
+    limitations=(
+        "Reads Python and TypeScript/JavaScript code outside test files. A field is matched "
+        "by its name (ending in password, passwd, passphrase, secret, apikey, token, "
+        "privatekey, secretkey, cardnumber, creditcard, cvv, cvc, ssn, otp, totp or mfacode, "
+        "ignoring case, `_` and `-`), by `format: \"password\"`, or by a `SecretStr` or "
+        "`SecretBytes` annotation: a field whose name does not say what it holds, even with a "
+        "title that does, is not matched. In Python the schema is a dict literal or a Pydantic "
+        "model the same file defines, passed to `elicit` or `elicit_form` or as "
+        "`requested_schema=`; in TypeScript it is a `requestedSchema` object literal. A schema "
+        "built by a helper call or imported from another module is not read. A source file "
+        "over 512 KB is not read."
+    ),
+)
+
+_r(
+    "AAK-MCP-ELICIT-002",
+    "URL-mode elicitation sends a URL that carries a credential or uses plain http",
+    "URL-mode elicitation sends the user to a URL the server chooses, for sign-ins, payments "
+    "and other input that must not pass through the client. The MCP specification says the "
+    "server MUST NOT put credentials or other sensitive user data in that URL, MUST NOT send "
+    "a pre-authenticated URL (a malicious client could use it to impersonate the user), and "
+    "SHOULD use https outside development (Elicitation, Safe URL Handling, 2025-11-25 and "
+    "2026-07-28). Server code here builds the URL with a credential in its query (`token`, "
+    "`access_token`, `code`, `session`, `sid`, `sig`, `signature`, `key`, `apikey`, "
+    "`password`, `secret` and the like), interpolates a value whose name ends in token, "
+    "secret, password, apikey, signature, credential or jwt, or points it at a remote host "
+    "over plain http.",
+    Severity.MEDIUM,
+    Category.SECRET_EXPOSURE,
+    "Send a URL that grants nothing by itself: an https page on your own domain carrying only "
+    "an opaque, single-use identifier (the specification's example is a connect page keyed "
+    "by an elicitation id), and have that page confirm, through the user's own session with "
+    "your authorization server, that the person who opens it is the person the elicitation "
+    "was made for. Never put a token, authorization code, session id or signature in the URL.",
+    sarif_name="McpUrlElicitationCarriesCredential",
+    owasp_mcp_references=["MCP01:2025"],
+    owasp_agentic_references=["ASI09"],
+    limitations=(
+        "Reads the URL of the Python SDK's `elicit_url` (keyword or second argument), "
+        "`ElicitRequestURLParams(url=...)` and dicts with `\"mode\": \"url\"`, and of "
+        "TypeScript `elicitInput({ mode: \"url\", url })` and `elicitUrl({ url })` calls, "
+        "outside test files. The URL is read when it is a string literal, an f-string or "
+        "template literal, a Python `+` join of those, or a name assigned one of them earlier "
+        "(in Python in the same function, in TS/JS the nearest `const`, `let` or `var` before "
+        "the call). A URL built by a helper call, read from settings, or signed by a library "
+        "is not read. A source file over 512 KB is not read."
+    ),
+)
+
+_r(
+    "AAK-MCP-ELICIT-003",
+    "MCP client opens or fetches an elicitation URL without asking the user",
+    "A URL-mode elicitation asks the client to send its user to a URL the server chose. The "
+    "MCP specification says the client MUST NOT pre-fetch that URL or its metadata, MUST NOT "
+    "open it without the user's explicit consent, and MUST show the full URL first "
+    "(Elicitation, Safe URL Handling, 2025-11-25 and 2026-07-28). Client code here handles "
+    "elicitation requests and, before any call that asks the user, opens the server's URL in "
+    "a browser or with the system opener, or fetches it. A malicious or compromised server "
+    "can then open phishing pages on the user's screen, or make the client send requests to "
+    "any address it names.",
+    Severity.HIGH,
+    Category.TRUST_BOUNDARY,
+    "Before opening the URL, show the user the full URL with its domain highlighted and the "
+    "name of the server asking, and open it only after the user accepts (a confirm dialog, "
+    "a modal `vscode.window.showWarningMessage`, `click.confirm`). Never fetch the URL from "
+    "the client: open it in the system browser or another view the client cannot read, and "
+    "answer `decline` or `cancel` when the user says no.",
+    sarif_name="McpElicitationUrlOpenedWithoutConsent",
+    owasp_agentic_references=["ASI09"],
+    limitations=(
+        "Reads the TypeScript SDK's `setRequestHandler(ElicitRequestSchema, ...)` and "
+        "`setRequestHandler(\"elicitation/create\", ...)` handlers (inline, or a function the "
+        "same file defines by name whose body opens within 2,000 characters of the name) and "
+        "the Python SDK's `elicitation_callback=` (a function "
+        "the same file defines, or a lambda), outside test files. Consent is any call before "
+        "the open or fetch in the handler whose name holds confirm, consent, approv or prompt, "
+        "starts with ask, or is question, input, showMessageBox, showWarningMessage or "
+        "showInformationMessage, whatever its answer decides. A handler that passes the URL to "
+        "another function that opens it is not followed. A source file over 512 KB is not read."
+    ),
+)
+
+_r(
+    "AAK-MCP-RESLINK-001",
+    "MCP client fetches or reads a resource link's URI with no scheme check",
+    "A tool result can carry `resource_link` items, each a `uri` the server chose that the "
+    "client may read or fetch (Tools, Resource Links; Resources, Common URI Schemes and "
+    "Security Considerations, 2025-11-25 and 2026-07-28). Client code here takes a resource "
+    "link's `uri` straight to an HTTP fetch or a file read, with no check of its scheme or "
+    "host in between. The server then decides what the client reads: `file:` paths on the "
+    "user's machine, cloud metadata and other internal addresses, or plain-http hosts, and "
+    "whatever comes back can go into the model's context.",
+    Severity.MEDIUM,
+    Category.TRUST_BOUNDARY,
+    "Read resource links through the server that sent them (`resources/read`: "
+    "`client.readResource({ uri })` in the TypeScript SDK, `session.read_resource(uri)` in "
+    "Python) unless the URI is https. Before fetching one directly, check its scheme against "
+    "an allow-list (https only), refuse private, loopback and link-local hosts, and never "
+    "open a `file:` URI a server sent.",
+    sarif_name="McpResourceLinkFetchedUnchecked",
+    owasp_mcp_references=["MCP10:2025"],
+    owasp_agentic_references=["ASI02"],
+    limitations=(
+        "Reads client code that recognises a resource link: in TypeScript a comparison with "
+        "`\"resource_link\"` or a `case \"resource_link\"`, then the next 2,000 characters; in "
+        "Python an `if` on `.type == \"resource_link\"` or `isinstance(..., ResourceLink)`, a "
+        "comprehension filtered that way, or the statements after an `if` that skips anything "
+        "else. A link passed to another function before it is fetched is not followed. Any "
+        "call or name between the check and the fetch, or up to 300 characters before the "
+        "check, whose name says allow, trusted, safe or "
+        "scheme (and in Python valid or a `startswith` call; in TS/JS a `.protocol` read or a "
+        "`startsWith(\"https...\")`) counts as the scheme check, whatever it decides. A source "
+        "file over 512 KB is not read."
+    ),
+)
+
+_r(
+    "AAK-MCP-ICON-002",
+    "MCP client writes a server's icon into HTML or fetches it with credentials",
+    "Servers attach `icons` to tools, prompts, resources and themselves, and each icon's "
+    "`src` is a URL or data URI the server chose. The MCP specification tells consumers to "
+    "treat icon metadata and bytes as untrusted, warns that an SVG icon can carry script, "
+    "and says to fetch icons without cookies, Authorization headers or client credentials "
+    "(Overview, `icons`, 2025-11-25 and 2026-07-28). Client code here writes a server's icon "
+    "into HTML (`innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, React's "
+    "`dangerouslySetInnerHTML` or Vue's `v-html`), so the server can run script in the "
+    "client's page, or fetches the icon with `credentials: \"include\"`, `withCredentials` "
+    "or an Authorization header, so the server receives the user's credentials.",
+    Severity.MEDIUM,
+    Category.TRUST_BOUNDARY,
+    "Render icons only as images: set an image's `src` after checking the URI is https or a "
+    "`data:image/` URI of an allowed type, never build HTML from icon fields, and sanitise or "
+    "refuse SVG. Fetch icons with `credentials: \"omit\"` and no Authorization header, and "
+    "only from the server's own origin.",
+    sarif_name="McpIconRenderedAsHtml",
+    owasp_mcp_references=["MCP03:2025", "MCP01:2025"],
+    owasp_agentic_references=["ASI05"],
+    limitations=(
+        "TypeScript, JavaScript and Vue client code only, in files that name the MCP SDK or "
+        "list tools, prompts or resources; a Python client is not read. An icon is recognised "
+        "by a `.icons` member, or an `icon` or `icons` name followed by `.`, `?.` or `[`, in "
+        "the URL fetched or the value written, which is read whole when it is a string or "
+        "template literal and otherwise to the end of its line, at most 2,000 characters: an "
+        "icon copied into a variable of another name first is not followed. A source file "
+        "over 512 KB is not read."
+    ),
+)
+
+_r(
+    "AAK-MCP-SAMPLING-CONTEXT-001",
+    "MCP sampling request asks the client for every connected server's context",
+    "A server's `sampling/createMessage` request can set `includeContext`, and "
+    "`\"allServers\"` asks the client to add context from every MCP server it is connected "
+    "to, so this server reads what the user's other servers returned. The value was "
+    "soft-deprecated in 2025-11-25 and is deprecated in 2026-07-28, which tells servers to "
+    "omit the field or use `\"none\"` (Sampling, Capabilities and Context Inclusion), but a "
+    "client may still honour it. Server code here sends `includeContext` `\"allServers\"`. "
+    "A check of the client's `sampling.context` capability does not stand the rule down: "
+    "the value is deprecated whatever the client declares.",
+    Severity.MEDIUM,
+    Category.TRUST_BOUNDARY,
+    "Omit `includeContext` (it defaults to `\"none\"`) and put whatever context the server "
+    "needs into the sampling messages itself. Sampling is deprecated in 2026-07-28 as a "
+    "whole; plan to call a model provider directly.",
+    sarif_name="McpSamplingAllServersContext",
+    owasp_mcp_references=["MCP10:2025"],
+    owasp_agentic_references=["ASI07"],
+    limitations=(
+        "Reads Python and TypeScript/JavaScript code outside test files for the literal "
+        "value: in Python a keyword argument `include_context=` or `includeContext=` or a dict "
+        "key `\"includeContext\"`, in TS/JS an `includeContext` property, quoted or not. A "
+        "value held in a variable or a constant is not read, and `\"thisServer\"`, also "
+        "deprecated, is not reported. A source file over 512 KB is not read."
+    ),
+)
+
 _r(
     "AAK-PQC-JOSE-001",
     "A2A Agent Card allows or signs with only quantum-vulnerable JOSE algorithms",

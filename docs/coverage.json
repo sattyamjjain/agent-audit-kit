@@ -375,7 +375,7 @@
         "gap": false,
         "mode": "static",
         "opt_in": "",
-        "text": "Over-broad tool and permission grants, auto-approval and gates that fail open, tool descriptions written to steer the agent, tool handlers whose parameters reach files, URLs, SQL or code, A2A agents that post to webhook URLs a client registers, and capability chains across skills and servers that no single component shows."
+        "text": "Over-broad tool and permission grants, auto-approval and gates that fail open, tool descriptions written to steer the agent, tool handlers whose parameters reach files, URLs, SQL or code, A2A agents that post to webhook URLs a client registers, MCP clients that fetch or read a resource link's URI with no scheme check, and capability chains across skills and servers that no single component shows."
       },
       {
         "gap": false,
@@ -413,7 +413,7 @@
         "gap": false,
         "mode": "static",
         "opt_in": "",
-        "text": "Secrets in configs, code and CI; OAuth, token lifetime and audience settings; servers and agent cards with no authentication, or an A2A extended card with no scheme to require; permission settings and subagents that inherit every server."
+        "text": "Secrets in configs, code and CI; OAuth, token lifetime and audience settings; servers and agent cards with no authentication, or an A2A extended card with no scheme to require; results that depend on the caller marked publicly cacheable; permission settings and subagents that inherit every server."
       },
       {
         "gap": false,
@@ -477,7 +477,7 @@
         "gap": false,
         "mode": "static",
         "opt_in": "",
-        "text": "Hook commands, server launch lines, IDE tasks that run when a folder opens, Python startup hooks, install scripts, tool parameters that reach eval, exec or deserialisation (data flow in Python, and in TypeScript and JavaScript with the taint extra; patterns there without it), model files whose pickle imports a code-running callable, and code that loads models through pickle or with remote code."
+        "text": "Hook commands, server launch lines, IDE tasks that run when a folder opens, Python startup hooks, install scripts, tool parameters that reach eval, exec or deserialisation (data flow in Python, and in TypeScript and JavaScript with the taint extra; patterns there without it), model files whose pickle imports a code-running callable, code that loads models through pickle or with remote code, and MCP clients that write a server's icon into HTML."
       },
       {
         "gap": false,
@@ -517,7 +517,7 @@
         "gap": false,
         "mode": "static",
         "opt_in": "",
-        "text": "A2A agent cards and their signatures, clients that fetch a card without verifying it, push-notification configs, transport and token settings, cleartext and unverified TLS, missing Host and Origin checks, and TLS or SSH settings that leave out post-quantum key exchange."
+        "text": "A2A agent cards and their signatures, clients that fetch a card without verifying it, push-notification configs, transport and token settings, cleartext and unverified TLS, missing Host and Origin checks, TLS or SSH settings that leave out post-quantum key exchange, and MCP sampling requests for every connected server's context."
       },
       {
         "gap": false,
@@ -551,7 +551,7 @@
         "gap": false,
         "mode": "static",
         "opt_in": "",
-        "text": "Auto-approval and trust settings, tools labelled read-only that write, approval checks a command parser can get past, and clients that start project servers or code before the trust prompt."
+        "text": "Auto-approval and trust settings, tools labelled read-only that write, approval checks a command parser can get past, clients that start project servers or code before the trust prompt, MCP elicitation that asks for credentials in a form or puts them in a URL, and clients that open or fetch an elicitation URL before the user agrees."
       },
       {
         "gap": false,
@@ -1311,7 +1311,7 @@
         "gap": false,
         "mode": "static",
         "opt_in": "",
-        "text": "Secrets in configs, server env blocks, code and CI logs, tokens in URL query strings, credentials a task keeps after it ends, and version pins for servers that leak tokens."
+        "text": "Secrets in configs, server env blocks, code and CI logs, tokens in URL query strings, credentials a task keeps after it ends, credentials asked for through form-mode elicitation or put in an elicitation URL, icons fetched with the user's credentials, and version pins for servers that leak tokens."
       },
       {
         "gap": false,
@@ -1351,7 +1351,7 @@
         "gap": false,
         "mode": "static",
         "opt_in": "",
-        "text": "Tool descriptions, annotations and schemas in configs, server cards and code: hidden characters, injection phrasing, encoded content, cross-tool references, near-duplicate names and schema references that fetch."
+        "text": "Tool descriptions, annotations and schemas in configs, server cards and code: hidden characters, injection phrasing, encoded content, cross-tool references, near-duplicate names and schema references that fetch; and client code that writes a server's icons into HTML."
       },
       {
         "gap": false,
@@ -1503,7 +1503,7 @@
         "gap": false,
         "mode": "static",
         "opt_in": "",
-        "text": "Personal data in source and config, raw exception text sent to clients, the deprecated roots capability, task lifetime and authorization, and version pins for servers that leak across sessions or tenants."
+        "text": "Personal data in source and config, raw exception text sent to clients, the deprecated roots capability, task lifetime and authorization, results that depend on the caller marked publicly cacheable, resource links a client fetches unchecked, sampling requests for every server's context, and version pins for servers that leak across sessions or tenants."
       },
       {
         "gap": false,
@@ -11453,6 +11453,48 @@
       "title": "A browser-automation MCP server can reach the user's own browser"
     },
     {
+      "category": "secret-exposure",
+      "cosai_mcp": [
+        "MCP-T5"
+      ],
+      "cve_references": [],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L4"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-04",
+        "NIST-600-1-09"
+      ],
+      "nsa_mcp_csi": [
+        "Design for boundaries (p.10)",
+        "Sign and verify MCP messages (p.12)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI03 Identity and Privilege Abuse"
+      ],
+      "owasp_llm_2025": [
+        "LLM02:2025"
+      ],
+      "owasp_mcp": [
+        "MCP10:2025 Context Injection & Over-Sharing"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-MCP-CACHE-SCOPE-001",
+      "severity": "high",
+      "title": "MCP server marks a result that depends on the caller as publicly cacheable"
+    },
+    {
       "category": "mcp-server-card",
       "cosai_mcp": [
         "MCP-T4"
@@ -14103,6 +14145,121 @@
       "title": "EdgeEver image below 1.113.0: notebook names, memo titles and templates written through MCP run as script (stored XSS)"
     },
     {
+      "category": "secret-exposure",
+      "cosai_mcp": [
+        "MCP-T1"
+      ],
+      "cve_references": [],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 13 - Transparency",
+        "Art. 14 - Human Oversight"
+      ],
+      "maestro": [
+        "MAESTRO-L4"
+      ],
+      "mitre_atlas": [
+        "AML.T0055"
+      ],
+      "nist_ai_600_1": [
+        "NIST-600-1-07",
+        "NIST-600-1-09"
+      ],
+      "nsa_mcp_csi": [],
+      "owasp_agentic": [
+        "ASI09 Human-Agent Trust Exploitation"
+      ],
+      "owasp_llm_2025": [
+        "LLM02:2025"
+      ],
+      "owasp_mcp": [
+        "MCP01:2025 Token Mismanagement & Secret Exposure"
+      ],
+      "reference_provenance": {
+        "atlas_references": "derived",
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-MCP-ELICIT-001",
+      "severity": "high",
+      "title": "MCP server asks for a password, key or card number through form-mode elicitation"
+    },
+    {
+      "category": "secret-exposure",
+      "cosai_mcp": [
+        "MCP-T1"
+      ],
+      "cve_references": [],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 13 - Transparency",
+        "Art. 14 - Human Oversight"
+      ],
+      "maestro": [
+        "MAESTRO-L4"
+      ],
+      "mitre_atlas": [
+        "AML.T0055"
+      ],
+      "nist_ai_600_1": [
+        "NIST-600-1-07",
+        "NIST-600-1-09"
+      ],
+      "nsa_mcp_csi": [],
+      "owasp_agentic": [
+        "ASI09 Human-Agent Trust Exploitation"
+      ],
+      "owasp_llm_2025": [
+        "LLM02:2025"
+      ],
+      "owasp_mcp": [
+        "MCP01:2025 Token Mismanagement & Secret Exposure"
+      ],
+      "reference_provenance": {
+        "atlas_references": "derived",
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-MCP-ELICIT-002",
+      "severity": "medium",
+      "title": "URL-mode elicitation sends a URL that carries a credential or uses plain http"
+    },
+    {
+      "category": "trust-boundary",
+      "cosai_mcp": [],
+      "cve_references": [],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 13 - Transparency",
+        "Art. 14 - Human Oversight"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-07",
+        "NIST-600-1-09"
+      ],
+      "nsa_mcp_csi": [],
+      "owasp_agentic": [
+        "ASI09 Human-Agent Trust Exploitation"
+      ],
+      "owasp_llm_2025": [],
+      "owasp_mcp": [],
+      "reference_provenance": {
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived"
+      },
+      "rule_id": "AAK-MCP-ELICIT-003",
+      "severity": "high",
+      "title": "MCP client opens or fetches an elicitation URL without asking the user"
+    },
+    {
       "category": "supply-chain",
       "cosai_mcp": [
         "MCP-T3",
@@ -16335,6 +16492,57 @@
       "rule_id": "AAK-MCP-HTTP-NOAUTH-SERVER-001",
       "severity": "high",
       "title": "Published MCP HTTP/SSE server exposes an unauthenticated network-bound endpoint"
+    },
+    {
+      "category": "trust-boundary",
+      "cosai_mcp": [
+        "MCP-T1",
+        "MCP-T4"
+      ],
+      "cve_references": [],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 9 - Risk Management",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [
+        "AML.T0050",
+        "AML.T0055",
+        "AML.T0110.000"
+      ],
+      "nist_ai_600_1": [
+        "NIST-600-1-09"
+      ],
+      "nsa_mcp_csi": [
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)",
+        "Filter and monitor output pipelines and chained execution (p.12)"
+      ],
+      "owasp_agentic": [
+        "ASI05 Unexpected Code Execution (RCE)"
+      ],
+      "owasp_llm_2025": [
+        "LLM01:2025",
+        "LLM02:2025"
+      ],
+      "owasp_mcp": [
+        "MCP01:2025 Token Mismanagement & Secret Exposure",
+        "MCP03:2025 Tool Poisoning"
+      ],
+      "reference_provenance": {
+        "atlas_references": "derived",
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-MCP-ICON-002",
+      "severity": "medium",
+      "title": "MCP client writes a server's icon into HTML or fetches it with credentials"
     },
     {
       "category": "supply-chain",
@@ -21976,6 +22184,49 @@
       "title": "Server code trusts an echoed requestState as proof of approval or identity"
     },
     {
+      "category": "trust-boundary",
+      "cosai_mcp": [
+        "MCP-T5"
+      ],
+      "cve_references": [],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 9 - Risk Management"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-04",
+        "NIST-600-1-09"
+      ],
+      "nsa_mcp_csi": [
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)"
+      ],
+      "owasp_agentic": [
+        "ASI02 Tool Misuse and Exploitation"
+      ],
+      "owasp_llm_2025": [
+        "LLM02:2025",
+        "LLM06:2025"
+      ],
+      "owasp_mcp": [
+        "MCP10:2025 Context Injection & Over-Sharing"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-MCP-RESLINK-001",
+      "severity": "medium",
+      "title": "MCP client fetches or reads a resource link's URI with no scheme check"
+    },
+    {
       "category": "supply-chain",
       "cosai_mcp": [
         "MCP-T3",
@@ -22170,6 +22421,44 @@
       "rule_id": "AAK-MCP-SAMPLING-001",
       "severity": "high",
       "title": "MCP `sampling` capability declared without consent / elicitation guard"
+    },
+    {
+      "category": "trust-boundary",
+      "cosai_mcp": [
+        "MCP-T5"
+      ],
+      "cve_references": [],
+      "detection": "static",
+      "eu_ai_act": [],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-04",
+        "NIST-600-1-09"
+      ],
+      "nsa_mcp_csi": [
+        "Sign and verify MCP messages (p.12)"
+      ],
+      "owasp_agentic": [
+        "ASI07 Insecure Inter-Agent Communication"
+      ],
+      "owasp_llm_2025": [
+        "LLM02:2025"
+      ],
+      "owasp_mcp": [
+        "MCP10:2025 Context Injection & Over-Sharing"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-MCP-SAMPLING-CONTEXT-001",
+      "severity": "medium",
+      "title": "MCP sampling request asks the client for every connected server's context"
     },
     {
       "category": "trust-boundary",
@@ -32156,22 +32445,22 @@
       "legal-compliance": 19,
       "mcp-config": 74,
       "mcp-server-card": 4,
-      "secret-exposure": 22,
+      "secret-exposure": 25,
       "supply-chain": 358,
       "taint-analysis": 18,
       "tool-poisoning": 34,
       "transport-security": 27,
-      "trust-boundary": 31
+      "trust-boundary": 35
     },
     "by_cosai_mcp": {
-      "MCP-T1": 169,
+      "MCP-T1": 172,
       "MCP-T10": 7,
       "MCP-T11": 289,
       "MCP-T12": 4,
       "MCP-T2": 167,
       "MCP-T3": 170,
-      "MCP-T4": 19,
-      "MCP-T5": 21,
+      "MCP-T4": 20,
+      "MCP-T5": 24,
       "MCP-T6": 6,
       "MCP-T7": 15,
       "MCP-T8": 6,
@@ -32179,16 +32468,16 @@
     },
     "by_eu_ai_act": {
       "Art. 10 - Data Governance": 391,
-      "Art. 13 - Transparency": 38,
-      "Art. 14 - Human Oversight": 27,
-      "Art. 15 - Robustness & Security": 515,
-      "Art. 9 - Risk Management": 350
+      "Art. 13 - Transparency": 41,
+      "Art. 14 - Human Oversight": 30,
+      "Art. 15 - Robustness & Security": 517,
+      "Art. 9 - Risk Management": 352
     },
     "by_maestro": {
       "MAESTRO-L1": 7,
       "MAESTRO-L2": 1,
-      "MAESTRO-L3": 444,
-      "MAESTRO-L4": 123,
+      "MAESTRO-L3": 448,
+      "MAESTRO-L4": 126,
       "MAESTRO-L5": 9,
       "MAESTRO-L6": 19,
       "MAESTRO-L7": 66
@@ -32198,10 +32487,10 @@
       "AML.T0011.000": 3,
       "AML.T0011.001": 4,
       "AML.T0029": 2,
-      "AML.T0050": 33,
+      "AML.T0050": 34,
       "AML.T0051": 17,
       "AML.T0051.001": 5,
-      "AML.T0055": 17,
+      "AML.T0055": 20,
       "AML.T0068": 4,
       "AML.T0073": 1,
       "AML.T0074": 3,
@@ -32212,97 +32501,97 @@
       "AML.T0105": 1,
       "AML.T0109": 3,
       "AML.T0110": 5,
-      "AML.T0110.000": 12,
+      "AML.T0110.000": 13,
       "AML.T0132": 20,
       "AML.T0142": 13,
       "AML.T0148": 1
     },
     "by_nist_ai_600_1": {
       "NIST-600-1-03": 1,
-      "NIST-600-1-04": 24,
+      "NIST-600-1-04": 27,
       "NIST-600-1-06": 5,
-      "NIST-600-1-07": 24,
+      "NIST-600-1-07": 27,
       "NIST-600-1-08": 2,
-      "NIST-600-1-09": 277,
+      "NIST-600-1-09": 284,
       "NIST-600-1-12": 401
     },
     "by_nsa_mcp_csi": {
       "Choose supported MCP projects when possible (p.10)": 390,
-      "Constrain and sandbox tool execution (p.11)": 327,
-      "Design for boundaries (p.10)": 500,
-      "Filter and monitor output pipelines and chained execution (p.12)": 175,
+      "Constrain and sandbox tool execution (p.11)": 329,
+      "Design for boundaries (p.10)": 503,
+      "Filter and monitor output pipelines and chained execution (p.12)": 176,
       "Instrument for logging and detection (p.13)": 31,
-      "Scan local network for open or vulnerable MCP servers (p.14)": 468,
-      "Sign and verify MCP messages (p.12)": 494,
+      "Scan local network for open or vulnerable MCP servers (p.14)": 469,
+      "Sign and verify MCP messages (p.12)": 496,
       "Track and patch MCP related vulnerabilities (p.13)": 395,
-      "Validate parameters (p.11)": 331
+      "Validate parameters (p.11)": 333
     },
     "by_owasp_agentic": {
       "ASI01": 21,
-      "ASI02": 182,
-      "ASI03": 204,
+      "ASI02": 183,
+      "ASI03": 205,
       "ASI04": 388,
-      "ASI05": 155,
+      "ASI05": 156,
       "ASI06": 8,
-      "ASI07": 42,
+      "ASI07": 43,
       "ASI08": 16,
-      "ASI09": 19,
+      "ASI09": 22,
       "ASI10": 8
     },
     "by_owasp_llm_2025": {
-      "LLM01:2025": 41,
-      "LLM02:2025": 72,
+      "LLM01:2025": 42,
+      "LLM02:2025": 78,
       "LLM03:2025": 388,
       "LLM04:2025": 1,
       "LLM05:2025": 174,
-      "LLM06:2025": 194,
+      "LLM06:2025": 195,
       "LLM07:2025": 1,
       "LLM08:2025": 1,
       "LLM10:2025": 20
     },
     "by_owasp_mcp": {
-      "MCP01:2025": 52,
+      "MCP01:2025": 55,
       "MCP02:2025": 42,
-      "MCP03:2025": 18,
+      "MCP03:2025": 19,
       "MCP04:2025": 291,
       "MCP05:2025": 174,
       "MCP06:2025": 6,
       "MCP07:2025": 142,
       "MCP08:2025": 4,
       "MCP09:2025": 6,
-      "MCP10:2025": 21
+      "MCP10:2025": 24
     },
     "by_severity": {
       "critical": 122,
-      "high": 292,
+      "high": 295,
       "info": 9,
       "low": 35,
-      "medium": 199
+      "medium": 203
     },
     "reference_provenance": {
       "cosai_mcp": {
-        "derived": 874,
+        "derived": 881,
         "reviewed": 0
       },
       "maestro": {
-        "derived": 669,
+        "derived": 676,
         "reviewed": 0
       },
       "mitre_atlas": {
-        "derived": 177,
+        "derived": 182,
         "reviewed": 0
       },
       "nist_ai_600_1": {
-        "derived": 734,
+        "derived": 747,
         "reviewed": 0
       },
       "owasp_llm_2025": {
-        "derived": 892,
+        "derived": 900,
         "reviewed": 0
       }
     },
     "total_cves_covered": 652,
-    "total_rules": 657
+    "total_rules": 664
   },
   "tool": "agent-audit-kit"
 }

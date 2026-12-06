@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
-  "last_updated": "2026-12-06T15:11:01Z",
+  "last_updated": "2026-12-06T15:12:03Z",
   "aak_version": "0.6.39",
-  "rule_count": 657,
+  "rule_count": 664,
   "coverage": [
     {
       "asi_id": "ASI01",
@@ -204,11 +204,11 @@
     {
       "asi_id": "ASI02",
       "title": "Tool Misuse and Exploitation",
-      "rule_density": 182,
+      "rule_density": 183,
       "detection": [
         {
           "mode": "static",
-          "text": "Over-broad tool and permission grants, auto-approval and gates that fail open, tool descriptions written to steer the agent, tool handlers whose parameters reach files, URLs, SQL or code, A2A agents that post to webhook URLs a client registers, and capability chains across skills and servers that no single component shows.",
+          "text": "Over-broad tool and permission grants, auto-approval and gates that fail open, tool descriptions written to steer the agent, tool handlers whose parameters reach files, URLs, SQL or code, A2A agents that post to webhook URLs a client registers, MCP clients that fetch or read a resource link's URI with no scheme check, and capability chains across skills and servers that no single component shows.",
           "opt_in": "",
           "gap": false
         },
@@ -1535,6 +1535,12 @@
           ]
         },
         {
+          "id": "AAK-MCP-RESLINK-001",
+          "severity": "medium",
+          "cve_references": [],
+          "aicm_references": []
+        },
+        {
           "id": "AAK-MCP-SEQTHINKING-CVE-2026-81845-001",
           "severity": "medium",
           "cve_references": [
@@ -2138,11 +2144,11 @@
     {
       "asi_id": "ASI03",
       "title": "Identity and Privilege Abuse",
-      "rule_density": 204,
+      "rule_density": 205,
       "detection": [
         {
           "mode": "static",
-          "text": "Secrets in configs, code and CI; OAuth, token lifetime and audience settings; servers and agent cards with no authentication, or an A2A extended card with no scheme to require; permission settings and subagents that inherit every server.",
+          "text": "Secrets in configs, code and CI; OAuth, token lifetime and audience settings; servers and agent cards with no authentication, or an A2A extended card with no scheme to require; results that depend on the caller marked publicly cacheable; permission settings and subagents that inherit every server.",
           "opt_in": "",
           "gap": false
         },
@@ -2712,6 +2718,12 @@
         {
           "id": "AAK-MCP-BROWSER-ATTACH-001",
           "severity": "medium",
+          "cve_references": [],
+          "aicm_references": []
+        },
+        {
+          "id": "AAK-MCP-CACHE-SCOPE-001",
+          "severity": "high",
           "cve_references": [],
           "aicm_references": []
         },
@@ -8803,11 +8815,11 @@
     {
       "asi_id": "ASI05",
       "title": "Unexpected Code Execution (RCE)",
-      "rule_density": 155,
+      "rule_density": 156,
       "detection": [
         {
           "mode": "static",
-          "text": "Hook commands, server launch lines, IDE tasks that run when a folder opens, Python startup hooks, install scripts, tool parameters that reach eval, exec or deserialisation (data flow in Python, and in TypeScript and JavaScript with the taint extra; patterns there without it), model files whose pickle imports a code-running callable, and code that loads models through pickle or with remote code.",
+          "text": "Hook commands, server launch lines, IDE tasks that run when a folder opens, Python startup hooks, install scripts, tool parameters that reach eval, exec or deserialisation (data flow in Python, and in TypeScript and JavaScript with the taint extra; patterns there without it), model files whose pickle imports a code-running callable, code that loads models through pickle or with remote code, and MCP clients that write a server's icon into HTML.",
           "opt_in": "",
           "gap": false
         },
@@ -9680,6 +9692,12 @@
             "IAM-01",
             "STA-08"
           ]
+        },
+        {
+          "id": "AAK-MCP-ICON-002",
+          "severity": "medium",
+          "cve_references": [],
+          "aicm_references": []
         },
         {
           "id": "AAK-MCP-INSPECTOR-CVE-2026-23744-001",
@@ -10698,11 +10716,11 @@
     {
       "asi_id": "ASI07",
       "title": "Insecure Inter-Agent Communication",
-      "rule_density": 42,
+      "rule_density": 43,
       "detection": [
         {
           "mode": "static",
-          "text": "A2A agent cards and their signatures, clients that fetch a card without verifying it, push-notification configs, transport and token settings, cleartext and unverified TLS, missing Host and Origin checks, and TLS or SSH settings that leave out post-quantum key exchange.",
+          "text": "A2A agent cards and their signatures, clients that fetch a card without verifying it, push-notification configs, transport and token settings, cleartext and unverified TLS, missing Host and Origin checks, TLS or SSH settings that leave out post-quantum key exchange, and MCP sampling requests for every connected server's context.",
           "opt_in": "",
           "gap": false
         },
@@ -10967,6 +10985,12 @@
             "AIS-07",
             "IAM-01"
           ]
+        },
+        {
+          "id": "AAK-MCP-SAMPLING-CONTEXT-001",
+          "severity": "medium",
+          "cve_references": [],
+          "aicm_references": []
         },
         {
           "id": "AAK-MCP-SIDECAR-REBIND-001",
@@ -11306,11 +11330,11 @@
     {
       "asi_id": "ASI09",
       "title": "Human-Agent Trust Exploitation",
-      "rule_density": 19,
+      "rule_density": 22,
       "detection": [
         {
           "mode": "static",
-          "text": "Auto-approval and trust settings, tools labelled read-only that write, approval checks a command parser can get past, and clients that start project servers or code before the trust prompt.",
+          "text": "Auto-approval and trust settings, tools labelled read-only that write, approval checks a command parser can get past, clients that start project servers or code before the trust prompt, MCP elicitation that asks for credentials in a form or puts them in a URL, and clients that open or fetch an elicitation URL before the user agrees.",
           "opt_in": "",
           "gap": false
         },
@@ -11439,6 +11463,24 @@
             "IAM-01",
             "STA-08"
           ]
+        },
+        {
+          "id": "AAK-MCP-ELICIT-001",
+          "severity": "high",
+          "cve_references": [],
+          "aicm_references": []
+        },
+        {
+          "id": "AAK-MCP-ELICIT-002",
+          "severity": "medium",
+          "cve_references": [],
+          "aicm_references": []
+        },
+        {
+          "id": "AAK-MCP-ELICIT-003",
+          "severity": "high",
+          "cve_references": [],
+          "aicm_references": []
         },
         {
           "id": "AAK-MCP-KIMICODE-CVE-2026-95660-001",

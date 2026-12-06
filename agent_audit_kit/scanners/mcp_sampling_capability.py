@@ -22,10 +22,21 @@ This scanner fires when ALL hold:
 Also fires when an MCP config file (`.mcp.json` family) explicitly lists
 `"sampling"` in a per-server `capabilities` block without a sibling
 consent / `requires_consent` flag — captures host-side allow-lists.
+
+AAK-MCP-SAMPLING-CONTEXT-001 is read here too, from every Python and TS/JS
+source that is not a test (no SDK manifest needed): a sampling request that
+asks for `includeContext` `"allServers"`, the value that has the client put
+other servers' context into a request this server reads. It was soft-deprecated
+in 2025-11-25 and is deprecated in 2026-07-28 (Sampling, Capabilities and
+Context Inclusion). Python is read by its syntax tree (a keyword argument
+`include_context=` / `includeContext=`, or a dict key `"includeContext"`, with
+the literal value); TS/JS by the property `includeContext` with the literal
+value, in code or as a quoted key, never in a comment.
 """
 
 from __future__ import annotations
 
+import ast
 import json
 import re
 from pathlib import Path
@@ -45,7 +56,17 @@ from ._helpers import (
     load_yaml,
     loads_jsonc,
     make_finding,
+    parse_python,
     read_text_capped,
+    refusing_overflow,
+)
+from .mcp_server_results import JsFile, source_files
+
+CONTEXT_RULE = "AAK-MCP-SAMPLING-CONTEXT-001"
+_ALL_SERVERS = "allServers"
+_CONTEXT_KEYWORDS = frozenset({"include_context", "includeContext"})
+_JS_CONTEXT_RE = re.compile(
+    r"""(?:(?<![\w$])includeContext|(['"])includeContext\1)\s*:\s*(['"`])allServers\2"""
 )
 
 _LANG_EXTS = (".py", ".ts", ".tsx", ".js", ".mjs", ".cjs", ".java", ".kt", ".rs")
@@ -199,9 +220,65 @@ def _config_sampling_findings(project_root: Path) -> tuple[list[Finding], set[st
     return findings, scanned
 
 
+def _context_finding(rel: str, line: int, how: str) -> Finding:
+    return make_finding(
+        CONTEXT_RULE, rel,
+        f"a sampling request sets {how}, asking the client to add every connected server's "
+        "context to a request this server reads",
+        line,
+    )
+
+
+def _py_context_lines(text: str, path: Path) -> list[tuple[int, str]]:
+    try:
+        tree = parse_python(text, path)
+    except (SyntaxError, ValueError):
+        return []
+    lines: list[tuple[int, str]] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call):
+            for kw in node.keywords:
+                if kw.arg in _CONTEXT_KEYWORDS and isinstance(kw.value, ast.Constant) and kw.value.value == _ALL_SERVERS:
+                    lines.append((kw.value.lineno, f"{kw.arg}={_ALL_SERVERS!r}"))
+        elif isinstance(node, ast.Dict):
+            for key, value in zip(node.keys, node.values):
+                if (isinstance(key, ast.Constant) and key.value == "includeContext"
+                        and isinstance(value, ast.Constant) and value.value == _ALL_SERVERS):
+                    lines.append((value.lineno, f"includeContext {_ALL_SERVERS!r}"))
+    return lines
+
+
+def _context_findings(project_root: Path) -> tuple[list[Finding], set[str]]:
+    """AAK-MCP-SAMPLING-CONTEXT-001 over every Python and TS/JS source that is not a test."""
+    findings: list[Finding] = []
+    scanned: set[str] = set()
+    for path, rel, js in source_files(project_root):
+        try:
+            text = read_text_capped(path, SOURCE_MAX_BYTES, errors="replace")
+        except OSError:
+            continue
+        if _ALL_SERVERS not in text:
+            continue
+        scanned.add(rel)
+        if js:
+            source = JsFile(text)
+            lines = [(source.line(m.start()), f"includeContext {_ALL_SERVERS!r}") for m in source.coded(_JS_CONTEXT_RE)]
+        else:
+            lines = []
+            with refusing_overflow(path):
+                lines = _py_context_lines(text, path)
+        findings.extend(_context_finding(rel, line, how) for line, how in sorted(lines))
+    return findings, scanned
+
+
 def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     scanned: set[str] = set()
     findings: list[Finding] = []
+
+    # 0) Sampling requests that ask for every server's context — independent of SDK use.
+    context_findings, context_scanned = _context_findings(project_root)
+    findings.extend(context_findings)
+    scanned.update(context_scanned)
 
     # 1) Per-server config-side allow-listing — independent of SDK use.
     cfg_findings, cfg_scanned = _config_sampling_findings(project_root)
