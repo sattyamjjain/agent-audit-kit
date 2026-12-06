@@ -12,7 +12,7 @@ See [gitlab-ci-scan.yml](gitlab-ci-scan.yml) — adds a security scan stage to y
 
 ## Pre-commit Hook
 
-See [pre-commit-config.yaml](pre-commit-config.yaml) — scans MCP configs before every commit.
+See [pre-commit-config.yaml](pre-commit-config.yaml) — scans the project when a commit changes an agent config, instruction file, manifest, lockfile, workflow or Dockerfile.
 
 ## Docker
 

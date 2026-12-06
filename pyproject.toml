@@ -80,6 +80,11 @@ dev = [
     # the `referencing` registry that resolves the schemas' relative $refs
     # offline arrived there.
     "jsonschema>=4.18",
+    # tests/test_precommit_hook_selection.py checks which files the published hooks
+    # select with pre-commit's own manifest loader and classifier, and skips without
+    # it. The published hook selected nothing for many releases while a test of its
+    # ids passed. Pure Python; the cap holds the 4.x Classifier API the test calls.
+    "pre-commit>=4,<5",
 ]
 
 [project.scripts]

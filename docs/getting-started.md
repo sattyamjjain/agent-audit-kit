@@ -56,6 +56,12 @@ repos:
       - id: agent-audit-kit
 ```
 
+The hook runs when a commit changes an agent config, instruction file, manifest,
+lockfile, workflow or Dockerfile, and fails the commit on a HIGH or CRITICAL finding.
+Use `agent-audit-kit-all` instead to scan on every commit, as an MCP server's source
+needs. Releases up to 0.6.39 published a hook that never ran: run
+`pre-commit autoupdate` if your config pins one. See [CI/CD](ci-cd.md#pre-commit).
+
 ## GitHub Action
 
 ```yaml
