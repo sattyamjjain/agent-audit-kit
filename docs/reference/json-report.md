@@ -1,0 +1,151 @@
+# JSON report
+
+`aak scan PATH --format json` writes the scan as one JSON document on stdout
+(`-o FILE` writes it to a file). The document is versioned: it starts with
+`"schemaVersion": "json-v1"`, and
+[`schema/scan-report-v1.schema.json`](https://github.com/sattyamjjain/agent-audit-kit/blob/main/schema/scan-report-v1.schema.json)
+(JSON Schema draft 2020-12) describes every key.
+
+`--format json-v1` names this version explicitly and writes the same bytes as
+`--format json`. Use `json-v1` in automation that parses the report: when a
+`json-v2` exists, `--format json` moves to it and `--format json-v1` keeps
+writing this document.
+
+## The v1 promise
+
+Within `json-v1`, keys are only added. None is renamed, retyped or removed, and
+none changes meaning. A consumer must therefore ignore keys it does not know:
+every object in the schema allows additional properties, and later releases add
+keys to it. A change that would break a v1 consumer ships as `json-v2`.
+
+The exit code does not depend on the format: 0 pass, 1 findings at or above
+`--fail-on` or an incomplete scan, 2 an error or, with `--fail-on-stale-feed`, a
+stale feed (see the [CLI reference](../cli.md)).
+
+## What changed for consumers of earlier releases
+
+Up to 0.6.39 the report had no version. `json-v1` adds keys and changes nothing
+that was there:
+
+- A new first top-level key, `schemaVersion`.
+- Five new keys on every finding, after the existing ones: `helpUri`,
+  `fingerprint`, `owaspAstReferences`, `incidentReferences` and `aicmReferences`.
+- Every earlier key keeps its name, type, meaning and order, including
+  `relatedLocations`, whose items keep their snake_case keys (`file_path`,
+  `line_number`, `message`).
+
+The VS Code extension reads only earlier keys, and
+`tests/test_vscode_json_contract.py` holds the two sides together. To fill in
+`fingerprint`, the writer now reads the source line of each reported finding:
+one read per file that has a finding, of at most 2,000,000 bytes.
+
+## Top level
+
+| Key | Type | Always | Meaning |
+|---|---|---|---|
+| `schemaVersion` | `"json-v1"` | yes | The contract version of this document |
+| `tool` | `"AgentAuditKit"` | yes | |
+| `version` | string | yes | The AgentAuditKit release that wrote the report |
+| `summary` | object | yes | Counts for the whole scan (below) |
+| `findings` | array | yes | The reported findings (below) |
+| `dataFeeds` | object | from every scan | Which copy of each offline feed the scan read (below) |
+| `scannerFailures` | array | no | One `{scanner, evidence}` per scanner failure, when there is one |
+| `score` | integer 0-100 | no | Written when the result was scored (`--score`): 100 minus 20 per CRITICAL, 10 per HIGH, 5 per MEDIUM and 2 per LOW finding, never below 0 |
+| `grade` | `A`, `B`, `C`, `D` or `F` | no | Written with `score` |
+| `scoreReliable` | `false` | no | Written beside `score` when a scanner failed: the score counts only findings that exist, so it is an upper bound |
+
+## `summary`
+
+| Key | Type | Meaning |
+|---|---|---|
+| `critical`, `high`, `medium`, `low`, `info` | integer | Findings at each severity, counted before the `--severity` floor |
+| `total` | integer | Every finding the scan made, at any severity |
+| `reported` | integer | How many findings `findings` holds; always equal to its length |
+| `minSeverity` | string | The `--severity` floor (default `low`) |
+| `filesScanned` | integer | Files the scanners read |
+| `agentSurfaceFiles` | integer | How many of those are agent surfaces: an MCP client config, hook settings, a skill, a plugin manifest, an instruction file, an A2A card, an IDE task file. `0` with no findings means the scan judged no agent configuration, not that the project is clean |
+| `rulesEvaluated` | integer | Rules active in this run |
+| `scanDurationMs` | number | Wall time of the scan |
+| `scannerFailures` | integer | Scanner failures (`AAK-INTERNAL-SCANNER-FAIL` findings) |
+| `llmGaps` | integer | Tools `--llm-scan` was asked to analyze and did not (`AAK-LLM-002`) |
+| `complete` | boolean | `false` when either of the two counts above is above 0 |
+
+`total` and `reported` differ by design. The five severity counts and `total`
+describe everything the scan found; `findings` holds only what cleared
+`minSeverity`, so with the default floor an INFO finding is counted but not
+listed. Scanner failures and `--llm-scan` gaps are always listed, whatever their
+severity, because they say part of the run is missing.
+
+## `findings[]`
+
+| Key | Type | Meaning |
+|---|---|---|
+| `ruleId` | string | The rule, `AAK-...` |
+| `title`, `description` | string | The rule's title and description |
+| `severity` | string | `critical`, `high`, `medium`, `low` or `info` |
+| `category` | string | One of the 14 categories, such as `mcp-config` or `agentic-skill` |
+| `filePath` | string | The file; one inside the scanned directory is named relative to it |
+| `lineNumber` | integer or null | 1-based; null when the finding names no line |
+| `evidence` | string | What the rule matched, with credential values masked |
+| `remediation` | string | How to fix it |
+| `cveReferences` | string array | CVE ids |
+| `owaspMcpReferences` | string array | OWASP MCP Top 10 ids, such as `MCP05:2025` |
+| `owaspAgenticReferences` | string array | OWASP Top 10 for Agentic Applications ids, such as `ASI02` |
+| `adversaReferences` | string array | Adversa AI MCP Top 25 ids |
+| `helpUri` | string or null | The rule's page on the docs site, the same URL as SARIF's `helpUri`; null for a rule id the registry does not hold |
+| `fingerprint` | string, 64 hex | SARIF's `partialFingerprints.primaryLocationLineHash` for this finding ([formula](sarif.md#fingerprints)). It stays the same when code above the line moves and changes when the line itself changes, so it identifies the same finding across runs the way GitHub code scanning does |
+| `owaspAstReferences` | string array | OWASP Agentic Skills Top 10 ids, such as `AST01` |
+| `incidentReferences` | string array | Disclosed incidents behind the rule, `<VENDOR>-<DATE>` |
+| `aicmReferences` | string array | CSA AI Controls Matrix control ids |
+| `relatedLocations` | array | Only when the finding has them: other files that, with `filePath`, make up the finding, each `{file_path, line_number, message}` |
+
+## `dataFeeds`
+
+One object per offline feed: `maliciousReleases`, `knownVulnerabilities` and
+`runtimeAdvisories`. Every value is a string. `generatedAt` is when the copy was
+built, `origin` is `bundled` (shipped with the release) or `cached` (written by
+`aak update`), and the first two feeds also carry `ageDays` (such as `6.1`, or
+`unknown`) and `stale` (`true` past `--max-feed-age`). A feed that could not be
+read has `error` in place of `generatedAt`, `source` and `origin`. The same
+object is the SARIF run's `properties.dataFeeds`; the
+[SARIF page](sarif.md#run-properties) lists every key.
+
+## Examples with `jq`
+
+CRITICAL findings as tab-separated rule, file and line:
+
+```bash
+aak scan . --format json-v1 --fail-on none \
+  | jq -r '.findings[] | select(.severity == "critical") | [.ruleId, .filePath, .lineNumber] | @tsv'
+```
+
+Fail a pipeline step when the scan was incomplete:
+
+```bash
+aak scan . --format json-v1 -o aak.json --fail-on none --allow-scanner-failure
+jq -e '.summary.complete' aak.json > /dev/null
+```
+
+Findings per rule:
+
+```bash
+jq '[.findings[].ruleId] | group_by(.) | map({rule: .[0], count: length})' aak.json
+```
+
+Check that a stored report is one your parser understands:
+
+```bash
+jq -e '.schemaVersion == "json-v1"' aak.json > /dev/null
+```
+
+Validate a report against the schema (needs `pip install jsonschema`):
+
+```bash
+python -c "import json, jsonschema; jsonschema.validate(json.load(open('aak.json')), json.load(open('schema/scan-report-v1.schema.json')))"
+```
+
+## See also
+
+- [SARIF output](sarif.md): the same findings for code-scanning tools.
+- [Python API](python-api.md): `format_json` writes this document from a
+  `ScanResult` without the CLI.

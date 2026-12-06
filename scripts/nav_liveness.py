@@ -187,7 +187,7 @@ def rule_page_urls(
 ) -> list[str]:
     """The help page of every rule in `rules.json`, as deployed URLs.
 
-    These are the `helpUri` targets (`agent_audit_kit/output/sarif.py`), generated
+    These are the `helpUri` targets (`agent_audit_kit/rules/links.py`), generated
     at docs build time by `scripts/rule_pages.py`. The URL layout comes from
     `mkdocs.yml` the same way the nav's does, so a change to `site_url` or
     `use_directory_urls` moves both. The rules index is a nav entry and is walked

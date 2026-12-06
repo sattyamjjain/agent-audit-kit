@@ -29,6 +29,7 @@ from agent_audit_kit.engine import run_scan
 from agent_audit_kit.malicious_feed import DEFAULT_MAX_FEED_AGE_DAYS, stale_feed_warnings
 from agent_audit_kit.models import Finding
 from agent_audit_kit.output.notices import no_agent_surface_notice
+from agent_audit_kit.sarif.fingerprints import LineCache
 
 __all__ = ["scan_cmd"]
 
@@ -36,7 +37,13 @@ __all__ = ["scan_cmd"]
 @click.command("scan")
 @click.version_option(version=__version__)
 @click.argument("path", default=".", type=click.Path(exists=True, file_okay=False, resolve_path=True))
-@click.option("--format", "output_format", type=click.Choice(["console", "json", "sarif"]), default="console", help="Output format.")
+@click.option(
+    "--format",
+    "output_format",
+    type=click.Choice(["console", "json", "json-v1", "sarif"]),
+    default="console",
+    help="Output format. json writes the current JSON report version and json-v1 names version 1 (the same document today).",
+)
 @click.option("--severity", "min_severity", type=click.Choice(["critical", "high", "medium", "low", "info"]), default="low", help="Minimum severity to report.")
 @click.option("--output", "-o", "output_file", type=click.Path(), default=None, help="Write report to file.")
 @click.option(
@@ -526,6 +533,9 @@ def _run_scan(
         compute_score(result)
 
     # --- Output ---
+    # One reader of the source lines findings point at, so each file is read
+    # once however many findings, and formatters, fingerprint it.
+    line_cache = LineCache(project_root)
     if owasp_report:
         from agent_audit_kit.output.owasp_report import format_results as fmt_owasp
 
@@ -538,14 +548,17 @@ def _run_scan(
         from agent_audit_kit.output.compliance import format_results as fmt_compliance
 
         output = fmt_compliance(result, compliance)
-    elif output_format == "json":
-        output = json_report.format_results(result, severity)
+    elif output_format in json_report.JSON_FORMATS:
+        output = json_report.format_results(
+            result, severity, project_root=project_root, line_cache=line_cache,
+        )
     elif output_format == "sarif":
         output = sarif.format_results(
             result,
             severity,
             project_root=project_root,
             fingerprint_strategy=fingerprint_strategy,
+            line_cache=line_cache,
         )
     else:
         output = console.format_results(

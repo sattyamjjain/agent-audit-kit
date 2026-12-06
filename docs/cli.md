@@ -76,7 +76,7 @@ command makes no connection.
 
 | Flag | Default | Description |
 |------|---------|-------------|
-| `--format` | `console` | Output: `console`, `json`, `sarif` |
+| `--format` | `console` | Output: `console`, `json`, `json-v1`, `sarif`. `json` and `json-v1` write the same versioned [JSON report](reference/json-report.md) today; `json-v1` keeps writing it when a later version exists. Every SARIF key is listed in [SARIF output](reference/sarif.md) |
 | `--severity` | `low` | Minimum severity to report |
 | `--fail-on` | `none` | Exit 1 at this severity: `critical`, `high`, `medium`, `low`, `none` |
 | `--output` / `-o` | stdout | Write output to file |
@@ -105,7 +105,7 @@ command makes no connection.
 | `--advisories-dry-run` | | With `--advisories`, print each advisory instead of opening it |
 | `--step-summary` / `--no-step-summary` | on | Inside GitHub Actions, append a Markdown table of the findings to `$GITHUB_STEP_SUMMARY` |
 | `--pr-summary-out PATH` | | Also write the Markdown body of the PR comment to PATH (the Docker action uses it) |
-| `--fingerprint-strategy` | `auto` | SARIF fingerprints: `auto` writes a content hash when the source sits beside the report and a location hash otherwise, `line-hash` always writes the content hash, `disabled` writes none |
+| `--fingerprint-strategy` | `auto` | SARIF fingerprints: `auto` and `line-hash` (the same today) write a hash of the finding's source line, or of its location when the line cannot be read, and `disabled` writes none ([formulas](reference/sarif.md#fingerprints)). The JSON report's `fingerprint` is written either way |
 | `--quiet` / `-q` | | With `--format console`, print only the findings: no header, summary or tips |
 | `--verbose` / `-v` | | Detailed scan progress |
 
@@ -213,7 +213,7 @@ with `fingerprints`, `partialFingerprints`, `security-severity` scores, and
 links** via the rule-level `help`; per-finding remediation is in result
 `properties`. (No SARIF `fixes[]` — those require machine-applicable
 `artifactChanges`, so emitting prose there would make Code Scanning reject the
-upload.)
+upload.) [SARIF output](reference/sarif.md) lists every key AAK writes.
 
 Each finding quotes what its rule matched as evidence, and every format repeats
 it: the console, JSON, SARIF, the PR summary and `aak notify`. A credential in

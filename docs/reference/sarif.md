@@ -1,0 +1,135 @@
+# SARIF output
+
+`aak scan PATH --format sarif` (or `--ci`, which also sets `--fail-on high` and
+`-o agent-audit-results.sarif`) writes a [SARIF 2.1.0](https://json.schemastore.org/sarif-2.1.0.json)
+document with one run. This page lists every key AAK writes beyond the format's
+required minimum, so an ingester (GitHub code scanning, DefectDojo, a script)
+knows what it can read. For uploading to GitHub, see
+[SARIF Integration](../cli.md#sarif-integration).
+
+## Run
+
+| Key | Value |
+|---|---|
+| `tool.driver` | `name` `AgentAuditKit`, `version` and `semanticVersion` the release, `informationUri` the repository, `rules` the rules that have a result in this run |
+| `automationDetails` | `id` is `agent-audit-kit/`; GitHub reads the part before the final `/` as the analysis category |
+| `invocations` | One invocation: `executionSuccessful` and `toolExecutionNotifications` (below) |
+| `properties` | The run's property bag: `agentSurfaceFiles` and `dataFeeds` (below) |
+| `results` | One result per reported finding (below) |
+
+### `invocations[0]`
+
+`executionSuccessful` is `false` when the scan was incomplete: a scanner crashed
+or refused a file, or `--llm-scan` left a tool unanalyzed. The same run exits 1
+unless `--allow-scanner-failure` is set.
+
+`toolExecutionNotifications` holds facts about the run that are not findings in
+the code. Each notification has a `level`, a `message` with its `text`, and
+either a `descriptor` with an `id` or a `properties` bag:
+
+| Notification | `level` | Identified by |
+|---|---|---|
+| A scanner crashed, or refused a file it could not parse safely | `error` | `descriptor.id` `AAK-INTERNAL-SCANNER-FAIL` |
+| `--llm-scan` did not analyze a tool | `error` | `descriptor.id` `AAK-LLM-002` |
+| The malicious-release or advisory feed is stale | `note` for the copy bundled with the release, `warning` for a cached copy from `aak update` or an unreadable feed | `properties`: `feed` (`maliciousReleases` or `knownVulnerabilities`), `origin`, `generatedAt`, `ageDays` |
+| The scan read no agent configuration and reports no result | `warning` | `descriptor.id` `AAK-NOTICE-NO-AGENT-SURFACE`, a notification id, not a rule |
+
+The first two are also results (`AAK-INTERNAL-SCANNER-FAIL` and `AAK-LLM-002`),
+so a tool that reads only `results` still sees them.
+
+### Run `properties`
+
+| Key | Value |
+|---|---|
+| `agentSurfaceFiles` | Always written: how many files the scan read are agent surfaces (MCP client config, hook settings, skill, plugin manifest, instruction file, A2A card, IDE task file). `0` beside an empty `results` is a scan that judged no agent configuration, not a clean one |
+| `dataFeeds` | Which copy of each offline feed the scan read: `maliciousReleases`, `knownVulnerabilities` and `runtimeAdvisories`, each an object of strings |
+
+The keys of each feed in `dataFeeds`, all strings: `generatedAt` (when the copy
+was built), `source` (where its data came from) and `origin` (`bundled` or
+`cached`) for every feed; for the malicious-release feed `entries` (how many) and,
+on the bundled copy, `checkedAt` (when its refresh last checked every advisory);
+for the advisory feed `nvdWindow` (the dates of the NVD records it holds),
+`severityFloor` (the lowest severity kept, when a large feed was cut) and
+`bundledLists` (lists an older cached copy lacks, read from the bundled one);
+and for those two feeds `ageDays` (such as `6.1`, or `unknown`, counted from the
+later of `generatedAt` and `checkedAt`) and `stale` (`true` past
+`--max-feed-age`). A feed that could not be read has `error` in place of
+`generatedAt`, `source` and `origin`. The JSON report's `dataFeeds` is the same
+object.
+
+## Rules
+
+Each rule in `tool.driver.rules` (a SARIF `reportingDescriptor`) has `id`,
+`name` (the rule's SARIF name), `shortDescription` (the title),
+`fullDescription`, `helpUri`, `help` (`text` and `markdown`: the remediation and
+the rule's references), `defaultConfiguration.level` and a `properties` bag:
+
+| Key | Value |
+|---|---|
+| `security-severity` | The rule's severity as a score GitHub reads: `9.5` critical, `7.5` high, `5.0` medium, `2.0` low, `0.5` info |
+| `precision` | `high` for every rule today |
+| `tags` | `security`, the category, then each CVE id and `OWASP-Agentic-<id>`, `Adversa-<id>`, `incident-<id>` and `AICM-<id>` for the rule's references ([encoding](../rule-schema.md#sarif-tag-encoding)) |
+
+`helpUri` is the rule's own page, `https://sattyamjjain.github.io/agent-audit-kit/docs/rules/<id>/`.
+A rule id the registry does not hold gets only `id`, `shortDescription` and
+`properties.precision`.
+
+## Results
+
+| Key | Value |
+|---|---|
+| `ruleId`, `ruleIndex` | The rule and its position in `tool.driver.rules` |
+| `level` | `error` for critical and high, `warning` for medium, `note` for low and info |
+| `message` | `text`: the rule's description, then `Evidence:` and what the rule matched, with credential values masked |
+| `locations` | One `physicalLocation`: `artifactLocation` with `uri` (the path relative to the scanned directory) and `uriBaseId` `%SRCROOT%`, and a `region` with `startLine` when the finding names a line |
+| `fingerprints` | `primaryLocationFingerprint` ([below](#fingerprints)) |
+| `partialFingerprints` | `primaryLocationLineHash` ([below](#fingerprints)) |
+| `properties` | `security-severity` (the finding's severity, scored as for rules) and `remediation` (how to fix it, when the rule has one) |
+| `relatedLocations` | Only when the finding has them: the other files that, with the primary location, make up the finding, each a `physicalLocation` and a `message` |
+
+A result has no `fixes`. A SARIF fix needs machine-applicable `artifactChanges`,
+and one with prose only makes GitHub reject the whole upload, so the remediation
+goes in `properties` and in the rule's `help`.
+
+## Fingerprints
+
+| Key | Formula |
+|---|---|
+| `primaryLocationFingerprint` | SHA-256 of `rule_id:file_path:line:title`, with `0` for a finding that names no line |
+| `primaryLocationLineHash` | SHA-256 of the line text, NUL, rule_id (`<line text>\0<rule_id>`) when the finding's line can be read; otherwise SHA-256 of `rule_id:file_path:line` |
+
+GitHub code scanning matches an alert across runs on `primaryLocationLineHash`
+alone. Hashing the line's text rather than its number keeps an alert open, not
+closed and reopened, when code above it moves, and opens a new one when the
+line itself changes. The JSON report's `fingerprint` is this value.
+
+The line is read from the file at the scanned directory joined with the
+finding's path, then from the path relative to the working directory. Lines end
+at `\n`, `\r\n` or a lone `\r`, and nowhere else. A file larger than 2,000,000
+bytes is not read, and its findings get the location formula. Each file is read
+once per report, however many findings it has.
+
+`--fingerprint-strategy` chooses what is written: `auto` (the default) and
+`line-hash` both write the two fingerprints above (`line-hash` is kept for a
+future formula), and `disabled` writes neither. The JSON report's `fingerprint`
+does not depend on this flag.
+
+## `aak diff`
+
+`aak diff --baseline OLD.sarif --current NEW.sarif` writes the current run with
+each result tagged in its `properties`:
+
+| Key | Value |
+|---|---|
+| `aak_diff_state` | On each result: `newly_introduced` (in the current run only), `still_present` (in both) or `newly_resolved` (in the baseline only; the baseline's result) |
+| `aak_diff_summary` | On the run's `properties`: the counts `newly_introduced`, `newly_resolved` and `still_present` |
+
+`aak diff` keys a result on its rule, file, line and `primaryLocationLineHash`,
+so a finding whose line moved shows as one `newly_resolved` and one
+`newly_introduced`.
+
+## See also
+
+- [JSON report](json-report.md): the same findings with counts and feed ages,
+  under a versioned schema.
+- [Rule schema](../rule-schema.md): the reference fields behind `tags`.

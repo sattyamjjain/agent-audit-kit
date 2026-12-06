@@ -10,8 +10,13 @@ from agent_audit_kit.models import Category, Finding, ScanResult, Severity, SCAN
 from agent_audit_kit.rules.builtin import all_rule_ids, get_rule
 from agent_audit_kit.surfaces import count_agent_surfaces
 
+# What other code may import from here; `run_scan` is also part of the package's
+# public API (`agent_audit_kit.__all__`, docs/reference/python-api.md). Every
+# other name, `_`-prefixed or not, is internal.
+__all__ = ["run_scan", "ScannerLoadError", "scanner_manifest", "reset_registry"]
 
-ScanFn = Callable[..., tuple[list[Finding], set[str]]]
+
+ScanFn =Callable[..., tuple[list[Finding], set[str]]]
 
 
 class ScannerLoadError(RuntimeError):

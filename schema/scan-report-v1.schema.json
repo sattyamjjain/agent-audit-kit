@@ -1,0 +1,207 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/sattyamjjain/agent-audit-kit/main/schema/scan-report-v1.schema.json",
+  "title": "AgentAuditKit scan report, json-v1",
+  "description": "What `aak scan --format json` and `--format json-v1` write (docs/reference/json-report.md). Within json-v1 keys are only added, never renamed, retyped or removed, so a consumer must accept keys this schema does not list: every object here allows additional properties. A change that would break a v1 consumer ships as json-v2, and `--format json-v1` keeps writing this document.",
+  "type": "object",
+  "required": ["schemaVersion", "tool", "version", "summary", "findings"],
+  "additionalProperties": true,
+  "properties": {
+    "schemaVersion": {
+      "const": "json-v1",
+      "description": "The report's contract version. A consumer that reads only json-v1 should refuse any other value."
+    },
+    "tool": {"const": "AgentAuditKit"},
+    "version": {
+      "type": "string",
+      "description": "The AgentAuditKit release that wrote the report, e.g. 0.6.40."
+    },
+    "summary": {"$ref": "#/$defs/summary"},
+    "findings": {
+      "type": "array",
+      "description": "The findings at or above summary.minSeverity, plus every AAK-INTERNAL-SCANNER-FAIL and AAK-LLM-002 finding whatever their severity. len(findings) == summary.reported.",
+      "items": {"$ref": "#/$defs/finding"}
+    },
+    "dataFeeds": {
+      "type": "object",
+      "description": "Which copy of each offline feed the scan read and how old it is. Written when the scan read any feed, which run_scan always does.",
+      "additionalProperties": {"$ref": "#/$defs/dataFeed"},
+      "properties": {
+        "maliciousReleases": {"$ref": "#/$defs/dataFeed"},
+        "knownVulnerabilities": {"$ref": "#/$defs/dataFeed"},
+        "runtimeAdvisories": {"$ref": "#/$defs/dataFeed"}
+      }
+    },
+    "scannerFailures": {
+      "type": "array",
+      "description": "One entry per AAK-INTERNAL-SCANNER-FAIL finding (a scanner that raised, or one file a scanner refused). Written only when there is one; summary.scannerFailures is the count either way.",
+      "items": {
+        "type": "object",
+        "required": ["scanner", "evidence"],
+        "additionalProperties": true,
+        "properties": {
+          "scanner": {"type": "string", "description": "The scanner's display name, or unknown."},
+          "evidence": {"type": "string"}
+        }
+      }
+    },
+    "score": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "Written only when the result was scored (aak scan --score): 100 minus 20 per CRITICAL, 10 per HIGH, 5 per MEDIUM and 2 per LOW finding, clamped to 0."
+    },
+    "grade": {
+      "enum": ["A", "B", "C", "D", "F"],
+      "description": "The letter for score; written with it."
+    },
+    "scoreReliable": {
+      "type": "boolean",
+      "description": "Written, as false, beside score when a scanner failed: the score then counts only the findings that exist, so it is an upper bound."
+    }
+  },
+  "$defs": {
+    "severity": {"enum": ["critical", "high", "medium", "low", "info"]},
+    "category": {
+      "enum": [
+        "mcp-config",
+        "hook-injection",
+        "trust-boundary",
+        "secret-exposure",
+        "supply-chain",
+        "agent-config",
+        "tool-poisoning",
+        "taint-analysis",
+        "transport-security",
+        "a2a-protocol",
+        "legal-compliance",
+        "mcp-server-card",
+        "composition",
+        "agentic-skill"
+      ]
+    },
+    "references": {"type": "array", "items": {"type": "string"}},
+    "summary": {
+      "type": "object",
+      "required": [
+        "critical",
+        "high",
+        "medium",
+        "low",
+        "info",
+        "total",
+        "reported",
+        "minSeverity",
+        "filesScanned",
+        "agentSurfaceFiles",
+        "rulesEvaluated",
+        "scanDurationMs",
+        "scannerFailures",
+        "llmGaps",
+        "complete"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "critical": {"type": "integer", "minimum": 0, "description": "Findings at this severity, counted before the --severity floor."},
+        "high": {"type": "integer", "minimum": 0},
+        "medium": {"type": "integer", "minimum": 0},
+        "low": {"type": "integer", "minimum": 0},
+        "info": {"type": "integer", "minimum": 0},
+        "total": {"type": "integer", "minimum": 0, "description": "Every finding the scan made, at any severity: the five counts above added up."},
+        "reported": {"type": "integer", "minimum": 0, "description": "How many findings the findings array holds after the --severity floor; always len(findings)."},
+        "minSeverity": {"$ref": "#/$defs/severity", "description": "The --severity floor that set findings and reported."},
+        "filesScanned": {"type": "integer", "minimum": 0},
+        "agentSurfaceFiles": {"type": "integer", "minimum": 0, "description": "How many of the files read are agent surfaces (MCP client config, hook settings, skill, plugin manifest, instruction file, A2A card, IDE task file). 0 with no findings is a scan that judged no agent configuration, not a clean one."},
+        "rulesEvaluated": {"type": "integer", "minimum": 0},
+        "scanDurationMs": {"type": "number", "minimum": 0},
+        "scannerFailures": {"type": "integer", "minimum": 0, "description": "AAK-INTERNAL-SCANNER-FAIL findings; above 0 the rules those scanners own were not evaluated everywhere."},
+        "llmGaps": {"type": "integer", "minimum": 0, "description": "Tools --llm-scan was asked to analyze and did not (AAK-LLM-002)."},
+        "complete": {"type": "boolean", "description": "false when scannerFailures or llmGaps is above 0: part of the requested run is missing."}
+      }
+    },
+    "finding": {
+      "type": "object",
+      "required": [
+        "ruleId",
+        "title",
+        "description",
+        "severity",
+        "category",
+        "filePath",
+        "lineNumber",
+        "evidence",
+        "remediation",
+        "cveReferences",
+        "owaspMcpReferences",
+        "owaspAgenticReferences",
+        "adversaReferences",
+        "helpUri",
+        "fingerprint",
+        "owaspAstReferences",
+        "incidentReferences",
+        "aicmReferences"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "ruleId": {"type": "string", "pattern": "^AAK-"},
+        "title": {"type": "string"},
+        "description": {"type": "string"},
+        "severity": {"$ref": "#/$defs/severity"},
+        "category": {"$ref": "#/$defs/category"},
+        "filePath": {"type": "string", "description": "The file the finding is in; a file inside the scanned directory is named relative to it."},
+        "lineNumber": {"type": ["integer", "null"], "description": "1-based; null when the finding names no line."},
+        "evidence": {"type": "string", "description": "What the rule matched, with credential values masked."},
+        "remediation": {"type": "string"},
+        "cveReferences": {"$ref": "#/$defs/references"},
+        "owaspMcpReferences": {"$ref": "#/$defs/references", "description": "OWASP MCP Top 10 ids, e.g. MCP05:2025."},
+        "owaspAgenticReferences": {"$ref": "#/$defs/references", "description": "OWASP Top 10 for Agentic Applications ids, e.g. ASI02."},
+        "adversaReferences": {"$ref": "#/$defs/references"},
+        "helpUri": {
+          "type": ["string", "null"],
+          "format": "uri",
+          "description": "The rule's documentation page, the same URL as the SARIF rule's helpUri; null for a rule id the registry does not hold."
+        },
+        "fingerprint": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "The SARIF result's partialFingerprints.primaryLocationLineHash: SHA-256 of the finding's source line, a NUL and the rule id, or of rule:path:line when the line cannot be read. It follows the line when code above it moves."
+        },
+        "owaspAstReferences": {"$ref": "#/$defs/references", "description": "OWASP Agentic Skills Top 10 ids, e.g. AST01."},
+        "incidentReferences": {"$ref": "#/$defs/references", "description": "Disclosed incidents behind the rule, <VENDOR>-<DATE>."},
+        "aicmReferences": {"$ref": "#/$defs/references", "description": "CSA AI Controls Matrix control ids."},
+        "relatedLocations": {
+          "type": "array",
+          "description": "Other files that, with filePath, make up the finding. Written only when there are some. Its keys are snake_case, as they were before json-v1.",
+          "items": {
+            "type": "object",
+            "required": ["file_path"],
+            "additionalProperties": true,
+            "properties": {
+              "file_path": {"type": "string"},
+              "line_number": {"type": ["integer", "null"]},
+              "message": {"type": "string"}
+            }
+          }
+        }
+      }
+    },
+    "dataFeed": {
+      "type": "object",
+      "description": "One offline feed. Every value is a string. A feed that could not be read has error in place of generatedAt, source and origin.",
+      "additionalProperties": {"type": "string"},
+      "properties": {
+        "generatedAt": {"type": "string", "description": "When the copy was built, ISO 8601 UTC."},
+        "source": {"type": "string"},
+        "origin": {"type": "string", "description": "bundled (shipped with the release) or cached (written by aak update)."},
+        "entries": {"type": "string", "description": "How many entries the malicious-release feed holds."},
+        "checkedAt": {"type": "string", "description": "When the bundled malicious-release feed's refresh last checked every advisory; the age counts from the later of this and generatedAt."},
+        "nvdWindow": {"type": "string", "description": "The modification dates of the NVD records in the advisory feed."},
+        "severityFloor": {"type": "string", "description": "The lowest severity the advisory feed kept, when a large feed was cut."},
+        "bundledLists": {"type": "string", "description": "Lists a cached advisory feed predates, read from the bundled copy until aak update writes them."},
+        "ageDays": {"type": "string", "description": "Days since generatedAt, e.g. 6.1, or unknown."},
+        "stale": {"enum": ["true", "false"], "description": "Whether ageDays is past --max-feed-age."},
+        "error": {"type": "string"}
+      }
+    }
+  }
+}

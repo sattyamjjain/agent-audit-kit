@@ -5,6 +5,19 @@ from enum import Enum
 
 from agent_audit_kit.redaction import redact_evidence, redact_related_locations
 
+# `Finding`, `ScanResult`, `Severity` and `Category` are also part of the
+# package's public API (`agent_audit_kit.__all__`, docs/reference/python-api.md):
+# within a minor series no field or member is removed or renamed, and a new
+# field arrives with a default (tests/test_public_api.py pins the field names).
+__all__ = [
+    "Severity",
+    "Category",
+    "Finding",
+    "ScanResult",
+    "SCHEMA_VERSION",
+    "INCOMPLETE_RULE_IDS",
+]
+
 
 class Severity(Enum):
     CRITICAL = "critical"

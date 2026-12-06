@@ -20,7 +20,7 @@ inputs:
     required: false
     default: 'high'
   format:
-    description: 'Output format (console, json, sarif)'
+    description: 'Output format (console, json, json-v1, sarif)'
     required: false
     default: 'sarif'
   upload-sarif:

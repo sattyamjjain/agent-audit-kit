@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import hashlib
 import json
 from pathlib import Path
 from typing import Any
@@ -10,32 +9,28 @@ from agent_audit_kit.malicious_feed import stale_feed_level, stale_feed_notices
 from agent_audit_kit.models import LLM_INCOMPLETE_RULE_ID, Finding, ScanResult, Severity
 from agent_audit_kit.output.notices import NO_AGENT_SURFACE_NOTICE_ID, no_agent_surface_notice
 from agent_audit_kit.rules.builtin import RULES
+from agent_audit_kit.rules.links import HELP_URI_BASE, help_uri
+from agent_audit_kit.sarif.fingerprints import (
+    LineCache,
+    full_fingerprint,
+    partial_fingerprint,
+    partial_fingerprint_from_line,
+)
 
-# Public rule-doc URL per finding. Keep this stable -- SARIF ingesters cache
-# helpUri and follow it from the GH Security tab.
-#
-# This pointed at agent-audit-kit.dev until 2026-09-05, on a domain that has
-# never been registered (NXDOMAIN: no NS, A or MX), so every "more info" link
-# the Security tab offered was dead. It now points at the published docs site,
-# which is served from the gh-pages branch and resolves.
-#
-# Every rule links to its own page, `<base>/<rule id>/`. The page exists for
-# every registered rule because the docs build generates it from the registry:
-# scripts/rule_pages.py renders one per rule and scripts/mkdocs_hooks.py adds
-# them to the build, and a rule with a hand-written docs/rules/<id>.md keeps that
-# text on its page.
-#
-# This used to link only the rules that had a hand-written page (13 of 388) and
-# send the rest to the rules index, because a per-rule URL with no page behind it
-# is a 404. A frozen set in this package recorded which rules had one. The set is
-# gone: "which rules have a page" can no longer differ from "which rules exist".
-# tests/test_rule_pages.py builds the site and fails unless each registered
-# rule's page sits exactly where this URL points.
-#
-# A rule's page is published when the docs are rebuilt, which is why
-# mcp-security-index.yml also deploys on a change to agent_audit_kit/: a rule
-# merged on a Tuesday must not 404 from its own "more info" link until Monday.
-_HELP_URI_BASE = "https://sattyamjjain.github.io/agent-audit-kit/docs/rules"
+# The rule-page URL and the fingerprints moved to `rules/links.py` and
+# `sarif/fingerprints.py`, which the JSON report (and the suppressions that key
+# on a fingerprint) share. These names stay for the code and tests that import
+# them from here; the values are unchanged.
+_HELP_URI_BASE = HELP_URI_BASE
+_help_uri = help_uri
+_build_fingerprint = full_fingerprint
+_build_partial_fingerprint = partial_fingerprint_from_line
+
+
+def _read_finding_line(finding: Finding, project_root: Path | None) -> str | None:
+    """The source line at `finding.line_number`, or None (`LineCache.line`)."""
+    return LineCache(project_root).line(finding.file_path, finding.line_number)
+
 
 SEVERITY_TO_LEVEL: dict[Severity, str] = {
     Severity.CRITICAL: "error",
@@ -52,64 +47,6 @@ SEVERITY_TO_SCORE: dict[Severity, str] = {
     Severity.LOW: "2.0",
     Severity.INFO: "0.5",
 }
-
-
-def _help_uri(rule_id: str) -> str:
-    """The rule's own help page.
-
-    The trailing slash matters: the docs site is MkDocs with directory URLs, so
-    `/rules/AAK-FOO-001` redirects and `/rules/AAK-FOO-001/` is the canonical
-    address an ingester should cache.
-    """
-    return f"{_HELP_URI_BASE}/{rule_id}/"
-
-
-def _build_fingerprint(finding: Finding) -> str:
-    """Generate a full SHA-256 fingerprint for a finding."""
-    data = f"{finding.rule_id}:{finding.file_path}:{finding.line_number or 0}:{finding.title}"
-    return hashlib.sha256(data.encode()).hexdigest()
-
-
-def _read_finding_line(finding: Finding, project_root: Path | None) -> str | None:
-    """Best-effort read of the source line at `finding.line_number`.
-
-    Used to build a *content-aware* partialFingerprint so GitHub Code
-    Scanning dedupes the same alert across moves (line shifts) when the
-    surrounding code hasn't changed, and flags it as new when the code
-    DID change. Returns None if the file can't be read (binary, too
-    large, not on disk).
-    """
-    if not finding.line_number or not finding.file_path:
-        return None
-    candidates: list[Path] = []
-    if project_root:
-        candidates.append(project_root / finding.file_path)
-    candidates.append(Path(finding.file_path))
-    for path in candidates:
-        try:
-            if not path.is_file():
-                continue
-            # Cap at 2MB to keep SARIF emission fast.
-            if path.stat().st_size > 2_000_000:
-                return None
-            with path.open("r", encoding="utf-8", errors="replace") as fh:
-                for i, line in enumerate(fh, start=1):
-                    if i == finding.line_number:
-                        return line.rstrip("\r\n")
-        except OSError:
-            continue
-    return None
-
-
-def _build_partial_fingerprint(finding: Finding, line_content: str | None) -> str:
-    """SHA-256(line content + rule ID). Falls back to location-based hash
-    when the line content can't be read so we always emit *something*
-    stable for de-dup."""
-    if line_content is not None:
-        data = f"{line_content}\0{finding.rule_id}"
-    else:
-        data = f"{finding.rule_id}:{finding.file_path}:{finding.line_number or 0}"
-    return hashlib.sha256(data.encode()).hexdigest()
 
 
 def _rule_to_sarif(rule_id: str, index: int) -> dict:  # noqa: ARG001
@@ -166,7 +103,7 @@ def _rule_to_sarif(rule_id: str, index: int) -> dict:  # noqa: ARG001
         "name": rule.sarif_name or rule.rule_id.replace("-", ""),
         "shortDescription": {"text": rule.title},
         "fullDescription": {"text": rule.description},
-        "helpUri": _help_uri(rule.rule_id),
+        "helpUri": help_uri(rule.rule_id),
         "help": {
             "text": help_text,
             "markdown": help_markdown,
@@ -188,6 +125,7 @@ def _finding_to_result(
     rule_index_map: dict[str, int],
     project_root: Path | None = None,
     fingerprint_strategy: str = "auto",
+    line_cache: LineCache | None = None,
 ) -> dict:
     """Convert a Finding to a SARIF result object.
 
@@ -197,6 +135,8 @@ def _finding_to_result(
         project_root: used to resolve relative paths for content-aware
             partial-fingerprint hashing. Falls back to location-based
             hashing when the file can't be read.
+        line_cache: the source lines read so far, shared by every result of a
+            report; one is made from `project_root` when it is None.
     """
     location: dict = {
         "physicalLocation": {
@@ -221,19 +161,13 @@ def _finding_to_result(
     }
 
     if fingerprint_strategy != "disabled":
-        full_fingerprint = _build_fingerprint(finding)
-        result["fingerprints"] = {"primaryLocationFingerprint": full_fingerprint}
-        if fingerprint_strategy == "line-hash":
-            # Force content-hash mode even when source isn't on disk —
-            # falls back to location-hash inside _build_partial_fingerprint
-            # so the SARIF always validates.
-            line_content = _read_finding_line(finding, project_root)
-            partial_fingerprint = _build_partial_fingerprint(finding, line_content)
-        else:  # "auto"
-            line_content = _read_finding_line(finding, project_root)
-            partial_fingerprint = _build_partial_fingerprint(finding, line_content)
+        result["fingerprints"] = {"primaryLocationFingerprint": full_fingerprint(finding)}
+        # "auto" and "line-hash" are the same today: the content hash of the
+        # finding's line, or the location hash when that line cannot be read,
+        # so the SARIF always validates (`sarif/fingerprints.py`).
+        cache = line_cache if line_cache is not None else LineCache(project_root)
         result["partialFingerprints"] = {
-            "primaryLocationLineHash": partial_fingerprint,
+            "primaryLocationLineHash": partial_fingerprint(finding, cache),
         }
 
     if finding.evidence:
@@ -277,15 +211,24 @@ def format_results(
     min_severity: Severity = Severity.LOW,
     project_root: Path | None = None,
     fingerprint_strategy: str = "auto",
+    *,
+    line_cache: LineCache | None = None,
 ) -> str:
     """Format scan results as SARIF 2.1.0 JSON for GitHub Code Scanning.
+
+    Every key this writes is listed in docs/reference/sarif.md
+    (tests/test_sarif_properties_doc.py).
 
     Args:
         result: The scan result containing findings.
         min_severity: Minimum severity level to include.
         project_root: used for content-aware partialFingerprint hashing.
-            When omitted, partial fingerprints fall back to
-            location-based hashing.
+            When omitted, a finding's path is read relative to the working
+            directory, and one that is not found there gets the
+            location-based hash.
+        line_cache: the `LineCache` the caller already holds, so a file read
+            for one report is not read again for another; when None, one is
+            made from `project_root` and each file is read once.
         fingerprint_strategy: one of ``auto``, ``line-hash``, ``disabled``.
             - ``auto`` (default) — emit both full + partial fingerprints;
               use content hashing if source is co-located, location hash
@@ -301,6 +244,7 @@ def format_results(
             f"expected one of {FINGERPRINT_STRATEGIES}"
         )
     filtered = result.findings_at_or_above(min_severity)
+    cache = line_cache if line_cache is not None else LineCache(project_root)
 
     # Build ordered rules list (preserving first-seen order, deduped)
     seen_rules: list[str] = []
@@ -347,7 +291,7 @@ def format_results(
                     }
                 ],
                 "results": [
-                    _finding_to_result(f, rule_index_map, project_root, fingerprint_strategy)
+                    _finding_to_result(f, rule_index_map, project_root, fingerprint_strategy, cache)
                     for f in filtered
                 ],
             }
