@@ -55,6 +55,44 @@ KNOWN_BINARIES = frozenset({
     "docker", "deno", "bun", "cargo", "go", "java", "ruby",
 })
 
+# A Windows absolute path: a drive (`C:\`, `C:/`) or a UNC share (`\\server\share`).
+# Windows users commit these configs too, and they read the same on every OS.
+_WINDOWS_ABSOLUTE_RE = re.compile(r"[A-Za-z]:[\\/]|\\\\")
+# What Windows appends to a program name it finds on PATH; `node.exe` is `node`.
+_WINDOWS_PROGRAM_SUFFIXES = (".exe", ".cmd", ".bat")
+# AAK-MCP-010: an argument that is a filesystem or home root, as a whole. The
+# Windows spellings: a drive root, and the profile or home drive as cmd.exe and
+# VS Code (`${env:...}`) name them.
+_POSIX_ROOT_ARGS = frozenset({"/", "~", "/home", "/Users", "/etc", "/var", "$HOME"})
+_WINDOWS_ROOT_ARG_RE = re.compile(r"[A-Za-z]:[\\/]|(?i:%USERPROFILE%|%HOMEDRIVE%[\\/]?|\$\{env:USERPROFILE\})")
+
+
+def _is_absolute_command(program: str) -> bool:
+    """Whether a server's program is an absolute path, POSIX or Windows."""
+    return program.startswith("/") or bool(_WINDOWS_ABSOLUTE_RE.match(program))
+
+
+def _is_known_binary(program: str) -> bool:
+    """Whether `program` is one of `KNOWN_BINARIES`, also with a Windows suffix
+    (`node.exe`, `npx.cmd`), which Windows compares without regard to case."""
+    if program in KNOWN_BINARIES:
+        return True
+    lowered = program.lower()
+    for suffix in _WINDOWS_PROGRAM_SUFFIXES:
+        if lowered.endswith(suffix):
+            return lowered[: -len(suffix)] in KNOWN_BINARIES
+    return False
+
+
+def _is_path_argument(arg: str) -> bool:
+    """Whether a launcher argument is a local path rather than a package (AAK-MCP-007)."""
+    return arg.startswith(("/", "./", "../", ".\\", "..\\")) or bool(_WINDOWS_ABSOLUTE_RE.match(arg))
+
+
+def _grants_a_root(arg: str) -> bool:
+    """Whether a server argument is a filesystem or home root as a whole (AAK-MCP-010)."""
+    return arg in _POSIX_ROOT_ARGS or bool(_WINDOWS_ROOT_ARG_RE.fullmatch(arg))
+
 # Internal / localhost patterns
 INTERNAL_URL_PATTERNS = re.compile(
     r"(localhost|127\.0\.0\.1|0\.0\.0\.0|::1|10\.\d+\.\d+\.\d+|"
@@ -349,8 +387,8 @@ def _check_server(
 
     # AAK-MCP-006: Relative path command
     if command:
-        is_absolute = cmd_bin.startswith("/")
-        is_known = cmd_bin in KNOWN_BINARIES
+        is_absolute = _is_absolute_command(cmd_bin)
+        is_known = _is_known_binary(cmd_bin)
         if not is_absolute and not is_known and cmd_bin:
             findings.append((_make_finding(
                 "AAK-MCP-006", file_path,
@@ -364,7 +402,7 @@ def _check_server(
         for index, arg in enumerate(args):
             if isinstance(arg, str) and not arg.startswith("-"):
                 # Skip path-like arguments
-                if arg.startswith("/") or arg.startswith("./") or arg.startswith("../"):
+                if _is_path_argument(arg):
                     continue
                 # uvx takes PyPI specs, which pin with `==`: the npm test below read
                 # `mcp-runtime-report==1.0.0` as unpinned because it has no `@`. Its
@@ -425,7 +463,7 @@ def _check_server(
     # AAK-MCP-010: Filesystem root access
     if isinstance(args, list):
         for arg in args:
-            if isinstance(arg, str) and arg in ("/", "~", "/home", "/Users", "/etc", "/var"):
+            if isinstance(arg, str) and _grants_a_root(arg):
                 findings.append((_make_finding(
                     "AAK-MCP-010", file_path,
                     f"Server '{server_name}' grants access to '{arg}'",
@@ -516,7 +554,7 @@ def scan(project_root: Path, include_user_config: bool = False) -> tuple[list[Fi
         except (json.JSONDecodeError, yaml.YAMLError, OSError):
             continue
 
-        rel_path = str(config_path.relative_to(project_root)) if config_path.is_relative_to(project_root) else str(config_path)
+        rel_path = config_path.relative_to(project_root).as_posix() if config_path.is_relative_to(project_root) else str(config_path)
         scanned_files.add(rel_path)
         if not isinstance(data, dict):
             continue

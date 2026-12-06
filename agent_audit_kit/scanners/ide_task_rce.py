@@ -315,14 +315,14 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     flagged_by_dir: dict[Path, tuple[str, set[str]]] = {}
 
     for tf in _iter_config_files(project_root, "tasks.json"):
-        rel = str(tf.relative_to(project_root))
+        rel = tf.relative_to(project_root).as_posix()
         scanned.add(rel)
         task_findings, labels = _scan_tasks(tf, rel)
         findings.extend(task_findings)
         flagged_by_dir[tf.parent] = (rel, labels)
 
     for lf in _iter_config_files(project_root, "launch.json"):
-        rel = str(lf.relative_to(project_root))
+        rel = lf.relative_to(project_root).as_posix()
         scanned.add(rel)
         tasks_rel, labels = flagged_by_dir.get(lf.parent, (None, set()))
         findings.extend(_scan_launch(lf, rel, tasks_rel, labels))

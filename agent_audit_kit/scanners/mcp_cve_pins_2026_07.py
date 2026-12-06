@@ -4062,7 +4062,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
             text = read_text_refusing(path, limit, errors="replace")
         except OSError:
             continue
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         # Every candidate file that was opened and read counts as scanned, not
         # only the ones that produced a finding. `engine.run_scan` reports
         # `len(all_scanned_files)` as files_scanned, so gating this on a match

@@ -553,7 +553,7 @@ def _cards(project_root: Path) -> Iterator[tuple[Path, str, str, dict[str, Any]]
             continue
 
         rel_path = (
-            str(card_path.relative_to(project_root))
+            card_path.relative_to(project_root).as_posix()
             if card_path.is_relative_to(project_root)
             else str(card_path)
         )

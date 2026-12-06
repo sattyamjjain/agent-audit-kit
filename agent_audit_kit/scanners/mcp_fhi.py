@@ -129,7 +129,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
         except OSError:
             continue
 
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         matches: list[tuple[int, str]] = []  # (line, snippet)
 
         if suffix == ".py":

@@ -896,8 +896,12 @@ _r(
     limitations=(
         "Fires on a `command` that is not an absolute path, except for a fixed list of "
         "common launchers (node, python, python3, npx, uvx, bunx, pnpx, docker, deno, "
-        "bun, cargo, go, java, ruby). Those are resolved through PATH in the same way "
-        "and are never reported."
+        "bun, cargo, go, java, ruby), also with Windows' `.exe`, `.cmd` or `.bat` suffix "
+        "in any case (`node.exe`, `NPX.CMD`). Those are resolved through PATH in the same way "
+        "and are never reported. A POSIX path, a Windows drive path (`C:\\Tools\\x.exe`, "
+        "`C:/Tools/x.exe`) and a UNC share (`\\\\host\\share\\x.exe`) are absolute; a "
+        "command that starts with an environment variable (`%ProgramFiles%\\x.exe`) is "
+        "read as relative."
     ),
 )
 
@@ -924,7 +928,8 @@ _r(
         "`@latest`. After uvx an argument is read as a PyPI spec: `pkg==1.2.3`, uv's "
         "`pkg@1.2.3` and a git URL at a commit are pins, while no version, a range "
         "(`pkg>=1.0`) and `pkg@latest` are reported, and a local path (`~/...`, a drive "
-        "letter) is not. Every argument that does not start with `-`, `/`, `./` or `../` "
+        "letter) is not. Every argument that does not start with `-`, `/`, `./`, `../`, "
+        "`.\\`, `..\\`, a drive (`C:\\`, `C:/`) or `\\\\` "
         "is judged, including a value an option of the server itself takes, which is "
         "reported as having no version pin. The same package fetched through `cmd /c npx` "
         "is not checked."
@@ -1001,9 +1006,11 @@ _r(
     owasp_agentic_references=["ASI02"],
     adversa_references=["ADV-SCOPE-02"],
     limitations=(
-        "Fires when an argument is exactly `/`, `~`, `/home`, `/Users`, `/etc` or "
-        "`/var`. A home directory written as a specific path (`/Users/alice`), as `~/` "
-        "or as `${HOME}` is not matched."
+        "Fires when an argument is exactly `/`, `~`, `/home`, `/Users`, `/etc`, "
+        "`/var` or PowerShell's `$HOME`, or one of Windows' roots: a drive (`C:\\`, "
+        "`D:/`), or, in any case, `%USERPROFILE%`, `%HOMEDRIVE%` with or without a "
+        "trailing slash, or `${env:USERPROFILE}`. A home directory written as a specific "
+        "path (`/Users/alice`, `C:\\Users\\alice`), as `~/` or as `${HOME}` is not matched."
     ),
 )
 
@@ -1585,7 +1592,8 @@ _r(
     Category.HOOK_INJECTION,
     "Write only inside the project: use project-relative paths for anything the hook "
     "creates or changes. The rule reports a write to a path under `/tmp`, `~`, `/etc`, "
-    "`/var`, `/usr` or `/home`, such as a `>` redirect, `tee`, `cp`, `mv`, `sed -i`, "
+    "`/var`, `/usr` or `/home`, or Windows' temp folder, profile, or a drive's `Windows` "
+    "or `Users` folder, such as a `>` redirect, `tee`, `cp`, `mv`, `sed -i`, "
     "`curl -o` or `tar`; calling a tool by its absolute path, or reading such a path, "
     "does not fire it.",
     sarif_name="HookWriteOutsideProject",
@@ -1593,7 +1601,9 @@ _r(
     adversa_references=["ADV-ESCAPE-01"],
     limitations=(
         "Reads the hook's command line as shell commands and reports one that writes "
-        "a path under /tmp, ~, /etc, /var, /usr or /home: a `>` or `>>` redirect, "
+        "a path under /tmp, ~, /etc, /var, /usr or /home, or, in any case, under "
+        "`%TEMP%`, `%TMP%`, `%USERPROFILE%`, `$env:TEMP`, `$env:TMP`, `$env:USERPROFILE` "
+        "or a drive's `Windows` or `Users` folder (`C:/Users/...`): a `>` or `>>` redirect, "
         "`tee`, `mkdir`, `touch`, `chmod`, `chown` or `truncate` on it, the "
         "destination of `cp`, `mv`, `install` or `ln`, `sed -i` or `perl -i`, "
         "`curl -o`, `wget -O` or `-P`, `dd of=`, or `tar` creating or extracting "
@@ -1601,7 +1611,10 @@ _r(
         "names such a path (`cd /tmp/build`, reading `~/.config`) is not reported, "
         "and neither is deleting one. A path reached through `$HOME` or a relative "
         "climb (`../../shared/out.json`) is not matched, nor is a write made by a "
-        "script the hook runs. "
+        "script the hook runs. A Windows path is read as bash reads it, so a backslash "
+        "outside quotes escapes the next character: `C:\\Users\\x` unquoted names the "
+        "relative file `C:Usersx` and is not matched, while `\"C:\\Users\\x\"` and "
+        "`C:/Users/x` are. "
         "Hooks a plugin declares in `.claude-plugin/plugin.json` and hooks in a "
         "subagent's frontmatter are not read."
     ),

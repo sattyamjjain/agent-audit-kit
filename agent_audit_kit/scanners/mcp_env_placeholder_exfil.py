@@ -233,7 +233,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
             continue
         line_number = lined.count("\n", 0, offset) + 1
 
-        rel_path = str(path.relative_to(project_root))
+        rel_path = path.relative_to(project_root).as_posix()
         scanned_files.add(rel_path)
         findings.append(make_finding(
             _RULE_ID,

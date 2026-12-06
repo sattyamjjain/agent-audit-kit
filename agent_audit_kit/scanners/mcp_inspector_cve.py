@@ -173,7 +173,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
             continue
         if in_skip_dir(path, project_root, _INSPECTOR_SKIP_DIRS):
             continue
-        rel = str(rel_path)
+        rel = rel_path.as_posix()
         try:
             text = read_text_capped(path, SOURCE_MAX_BYTES, errors="replace")
         except OSError:

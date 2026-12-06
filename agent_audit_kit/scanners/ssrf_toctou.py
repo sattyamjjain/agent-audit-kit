@@ -298,7 +298,7 @@ def _walk_python(text: str, path: Path, project_root: Path, scanned: set[str]) -
     findings: list[Finding] = []
     body_guards = _guard_functions(tree, text)
     if _MAPPED_HINT_RE.search(text) and _URL_GUARD_RE.search(text) and not _MAPPED_ANSWER_RE.search(text):
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         mapped = walk_tree(_mapped_findings, tree, rel)
         if mapped:
             scanned.add(rel)
@@ -335,7 +335,7 @@ def _walk_python(text: str, path: Path, project_root: Path, scanned: set[str]) -
                 # Suppress if the function already pins the IP somewhere.
                 if _PIN_MARKERS_RE.search(_func_source(text, func)):
                     return
-                rel = str(path.relative_to(project_root))
+                rel = path.relative_to(project_root).as_posix()
                 scanned.add(rel)
                 findings.append(make_finding(
                     "AAK-SSRF-TOCTOU-001",
@@ -387,7 +387,7 @@ def _check_pin(project_root: Path, scanned: set[str]) -> list[Finding]:
         manifest = read_manifest(path)
         hit = pinned_dependency(manifest, _PIN) if manifest is not None else None
         if hit is not None:
-            rel = str(path.relative_to(project_root))
+            rel = path.relative_to(project_root).as_posix()
             scanned.add(rel)
             _fire(rel, f"referenced as {hit.quoted}", hit.line)
 

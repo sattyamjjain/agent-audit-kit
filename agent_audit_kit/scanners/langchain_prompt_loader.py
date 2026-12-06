@@ -101,7 +101,7 @@ def _walk_python(text: str, path: Path, project_root: Path, scanned: set[str]) -
     except SyntaxError:
         return []
     findings: list[Finding] = []
-    rel = str(path.relative_to(project_root))
+    rel = path.relative_to(project_root).as_posix()
 
     def _body_has(searched: dict[str, bool], pattern: re.Pattern[str], body: str) -> bool:
         """`pattern.search(body)`, once per pattern for one function's body.

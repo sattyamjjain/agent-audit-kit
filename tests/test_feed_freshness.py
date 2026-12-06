@@ -422,7 +422,10 @@ def _entrypoint(tmp_path: Path, update_feeds: str | None, update_exit: int = 0) 
     return proc, log.read_text().splitlines()
 
 
-needs_bash = pytest.mark.skipif(shutil.which("bash") is None, reason="needs bash")
+needs_bash = pytest.mark.skipif(
+    os.name == "nt" or shutil.which("bash") is None,
+    reason="needs bash; entrypoint.sh runs only in the Linux image",
+)
 
 
 @needs_bash

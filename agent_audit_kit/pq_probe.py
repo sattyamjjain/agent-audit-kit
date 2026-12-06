@@ -497,7 +497,7 @@ def endpoint(value: object) -> tuple[str, int] | None:
 
 
 def _rel(path: Path, project_root: Path) -> str:
-    return str(path.relative_to(project_root)) if path.is_relative_to(project_root) else str(path)
+    return path.relative_to(project_root).as_posix() if path.is_relative_to(project_root) else str(path)
 
 
 def _read(path: Path, zcode: bool = False) -> tuple[str, object] | None:

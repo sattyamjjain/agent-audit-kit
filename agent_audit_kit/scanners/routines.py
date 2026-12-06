@@ -121,7 +121,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     findings: list[Finding] = []
     scanned: set[str] = set()
     for path in _iter_routine_files(project_root):
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         scanned.add(rel)
         data, raw = _load(path)
         if isinstance(data, dict):

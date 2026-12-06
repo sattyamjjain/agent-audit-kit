@@ -128,7 +128,7 @@ def _check_package_json(project_root: Path, scanned: set[str]) -> list[Finding]:
     pkg = project_root / "package.json"
     if not pkg.is_file():
         return findings
-    rel = str(pkg.relative_to(project_root))
+    rel = pkg.relative_to(project_root).as_posix()
     scanned.add(rel)
     manifest = read_manifest(pkg)
     if manifest is None:
@@ -172,7 +172,7 @@ def _check_body_accumulation(project_root: Path, scanned: set[str]) -> list[Find
         stripped = _strip_comments(text)
         if _SIZE_GUARD_RE.search(stripped):
             continue
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         scanned.add(rel)
         findings.append(make_finding(
             "AAK-MCPFRAME-001",

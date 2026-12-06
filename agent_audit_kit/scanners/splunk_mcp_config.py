@@ -91,7 +91,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
         except OSError:
             continue
 
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         suspicious = False
         if path.suffix in (".yaml", ".yml"):
             suspicious = _yaml_routes_token_to_internal(text, path)

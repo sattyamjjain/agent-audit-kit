@@ -120,7 +120,7 @@ def _llm_sink_call(func: ast.FunctionDef | ast.AsyncFunctionDef) -> ast.Call | N
 def _is_in_commerce_context(text: str, project_root: Path, path: Path) -> bool:
     if _COMMERCE_HINT_RE.search(text):
         return True
-    rel = str(path.relative_to(project_root)).lower()
+    rel = path.relative_to(project_root).as_posix().lower()
     return any(part in rel for part in ("/pricing/", "/commerce/", "pricing/", "commerce/"))
 
 
@@ -153,7 +153,7 @@ def _walk_python(text: str, path: Path, project_root: Path, scanned: set[str]) -
             child = _llm_sink_call(func)
             if child is None:
                 return
-            rel = str(path.relative_to(project_root))
+            rel = path.relative_to(project_root).as_posix()
             scanned.add(rel)
             findings.append(make_finding(
                 "AAK-PROJECT-DEAL-DRIFT-001",

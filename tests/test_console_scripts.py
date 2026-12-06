@@ -9,9 +9,11 @@ any command named in the docs as `aak <cmd>` actually exists.
 
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 import sys
+import sysconfig
 from pathlib import Path
 
 import pytest
@@ -37,15 +39,22 @@ def test_both_console_scripts_are_declared() -> None:
 
 
 def test_both_scripts_share_one_entry_point() -> None:
-    """Same target, so the two names cannot drift apart."""
+    """Same target, so the two names cannot drift apart. `main` runs the Click group
+    after making stdout and stderr tolerate what their encoding cannot write."""
     targets = set(_declared_scripts().values())
-    assert targets == {"agent_audit_kit.cli:cli"}
+    assert targets == {"agent_audit_kit.cli:main"}
 
 
 @pytest.mark.parametrize("script", sorted(EXPECTED_SCRIPTS))
 def test_script_is_installed_and_runs(script: str) -> None:
-    """A declared script that is not on PATH is the 127 this test exists to catch."""
-    exe = Path(sys.executable).parent / script
+    """A declared script that is not on PATH is the 127 this test exists to catch.
+
+    Looked up where pip installs scripts for this interpreter, with Windows' `.exe`
+    suffix there, so the check runs on the Windows leg instead of skipping.
+    """
+    exe = Path(sysconfig.get_path("scripts")) / (script + (".exe" if os.name == "nt" else ""))
+    if not exe.exists():
+        exe = Path(sys.executable).parent / script
     if not exe.exists():
         pytest.skip(f"{script} not installed in this environment (pip install -e .)")
     out = subprocess.run([str(exe), "--version"], capture_output=True, text=True, check=False)

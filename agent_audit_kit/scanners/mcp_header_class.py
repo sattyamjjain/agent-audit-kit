@@ -955,7 +955,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
             except OSError:
                 continue
             files[rel] = path
-            native[rel] = str(rel_path)
+            native[rel] = rel_path.as_posix()
             if _HINT_RE.search(text):
                 roots.append(rel)
     if not roots:

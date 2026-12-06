@@ -353,7 +353,7 @@ def _check_ci_for_tunnel_tokens(
                 continue
             if len(raw) > 1_000_000:
                 continue
-            rel = str(p.relative_to(project_root))
+            rel = p.relative_to(project_root).as_posix()
             for line_no, line in enumerate(raw.splitlines(), 1):
                 stripped = line.strip()
                 if not stripped or stripped.startswith("#"):
@@ -406,7 +406,7 @@ def _check_committed_tunnel_pem_keys(project_root: Path) -> list[Finding]:
             continue
         if not _PEM_PRIVATE_KEY_RE.search(raw):
             continue
-        rel = str(p.relative_to(project_root))
+        rel = p.relative_to(project_root).as_posix()
         line_no = find_line_number(raw, "BEGIN")
         out.append(make_finding(
             "AAK-MCP-TUNNEL-003", rel,
@@ -440,7 +440,7 @@ def _check_committed_k8s_tunnel_secrets(project_root: Path) -> list[Finding]:
             docs = load_yaml_all(raw, p)
         except yaml.YAMLError:
             continue
-        rel = str(p.relative_to(project_root))
+        rel = p.relative_to(project_root).as_posix()
         for doc in docs:
             if not isinstance(doc, dict):
                 continue
@@ -500,7 +500,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
         configs = _proxy_configs(raw, cfg_path)
         if not configs:
             continue
-        rel = str(cfg_path.relative_to(project_root))
+        rel = cfg_path.relative_to(project_root).as_posix()
         scanned.add(rel)
         # Two documents that set the same thing would report it twice at the
         # line of its first occurrence; once is enough.

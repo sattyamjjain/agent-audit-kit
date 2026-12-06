@@ -821,7 +821,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
         for filename in sorted(filenames):
             path = Path(dirpath) / filename
             rel_path = path.relative_to(project_root)
-            rel = str(rel_path)
+            rel = rel_path.as_posix()
             suffix = path.suffix.lower()
             is_py = suffix == ".py" and not TEST_FILE_RE.search(rel_path.as_posix())
             is_hba = _is_hba_file(filename)

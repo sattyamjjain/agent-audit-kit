@@ -113,3 +113,36 @@ def test_claude_md_states_the_ci_matrix_range() -> None:
     stated = re.findall(r"CI matrix (3\.\d+)[\u2013-](3\.\d+)", text)
     assert stated, "CLAUDE.md no longer says `CI matrix A-B`; update this test with the new wording"
     assert all(pair == want for pair in stated), (stated, want)
+
+
+def _os_job() -> dict:
+    doc = yaml.safe_load((WORKFLOWS / "ci.yml").read_text(encoding="utf-8"))
+    return doc["jobs"]["test-os"]
+
+
+def test_the_suite_runs_on_windows_and_macos_on_pinned_images() -> None:
+    """One leg each, on a label that names its image version, as the Linux job's
+    ubuntu-24.04 does: `-latest` moves under the build without a commit."""
+    labels = _os_job()["strategy"]["matrix"]["os"]
+    assert sorted(label.split("-")[0] for label in labels) == ["macos", "windows"], labels
+    assert all(re.fullmatch(r"(windows|macos)-\d+", label) for label in labels), labels
+
+
+def test_the_os_legs_run_a_python_the_linux_matrix_tests() -> None:
+    steps = _os_job()["steps"]
+    versions = [s["with"]["python-version"] for s in steps if "setup-python" in str(s.get("uses", ""))]
+    assert len(versions) == 1 and isinstance(versions[0], str), versions
+    assert versions[0] in _matrix("ci.yml")
+    assert versions[0] in _os_job()["name"]
+
+
+def test_the_os_legs_gate_and_leave_timing_to_linux() -> None:
+    """The legs fail the build (no continue-on-error), and deselect only the tests
+    that bound elapsed time, the marker pyproject registers."""
+    job = _os_job()
+    assert "continue-on-error" not in job
+    assert not any("continue-on-error" in step for step in job["steps"])
+    pytest_runs = [s["run"] for s in job["steps"] if str(s.get("run", "")).startswith("pytest")]
+    assert pytest_runs == ['pytest -q --tb=short -m "not timing"'], pytest_runs
+    markers = _pyproject()["tool"]["pytest"]["ini_options"]["markers"]
+    assert any(m.startswith("timing:") for m in markers), markers

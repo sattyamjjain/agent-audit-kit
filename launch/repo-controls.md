@@ -102,8 +102,9 @@ holds the CI runs of a pull request that `GITHUB_TOKEN` opens or updates: click
 
 **c. Apply Step B.** It is Step A plus a pull-request rule with 0 required
 approvals (a sole maintainer cannot approve his own pull request) and the
-required checks `test (3.9)` to `test (3.13)` and `Rendered counts match the
-registry`, each from the GitHub Actions app. Update the same ruleset in place:
+required checks `test (3.9)` to `test (3.13)`, the Windows and macOS legs
+(`Tests (windows-2025, Python 3.12)`, `Tests (macos-15, Python 3.12)`) and
+`Rendered counts match the registry`, each from the GitHub Actions app. Update the same ruleset in place:
 
 ```sh
 gh auth switch --user sattyamjjain

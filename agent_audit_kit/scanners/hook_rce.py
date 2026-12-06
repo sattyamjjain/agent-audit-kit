@@ -138,7 +138,7 @@ def _check_json_settings(path: Path, project_root: Path) -> list[Finding]:
     if data is None:
         return []
     unplaced: list[tuple[Finding, str]] = []
-    rel = str(path.relative_to(project_root))
+    rel = path.relative_to(project_root).as_posix()
     raw = path.read_text(encoding="utf-8", errors="replace")
     for cmd in _walk_hook_commands(data):
         if _INTERPOLATION_RE.search(cmd):
@@ -160,7 +160,7 @@ def _check_hook_script(path: Path, project_root: Path) -> list[Finding]:
         text = read_text_capped(path, SOURCE_MAX_BYTES, errors="replace")
     except OSError:
         return findings
-    rel = str(path.relative_to(project_root))
+    rel = path.relative_to(project_root).as_posix()
     m_shell = _SHELL_TRUE_RE.search(text)
     if m_shell:
         # The line comes from the match offset: a match that runs over several
@@ -198,7 +198,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     findings: list[Finding] = []
     scanned: set[str] = set()
     for path in _iter_hook_files(project_root):
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         scanned.add(rel)
         if path.suffix.lower() == ".json":
             findings.extend(_check_json_settings(path, project_root))

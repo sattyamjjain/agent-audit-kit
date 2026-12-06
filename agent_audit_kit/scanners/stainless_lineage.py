@@ -140,7 +140,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
         has_banner, line_no, matched = _file_has_banner(path)
         if not has_banner:
             continue
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         scanned.add(rel)
         banner_fires += 1
         findings.append(make_finding(

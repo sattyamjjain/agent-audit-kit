@@ -252,7 +252,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
             text = read_text_capped(path, 1_000_000, errors="replace")
         except OSError:
             continue
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         hits = _analyze(text, rel)
         if hits:
             findings.extend(hits)

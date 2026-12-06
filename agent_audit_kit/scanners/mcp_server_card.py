@@ -280,7 +280,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
             continue
         if not path.is_file():
             continue
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         try:
             if path.stat().st_size > 1_000_000:
                 continue

@@ -75,6 +75,63 @@ jobs:
       - name: Verify score
         run: agent-audit-kit score .
 
+  # The suite on Windows and macOS, one Python each; the Linux legs above keep the
+  # version spread. Labels are pinned, as ubuntu-24.04 is above, so an image
+  # change arrives as a commit here rather than as a red build.
+  test-os:
+    name: Tests (${{ matrix.os }}, Python 3.12)
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, macos-15]
+    defaults:
+      run:
+        # Git Bash on Windows, so a comma list stays one argument (PowerShell
+        # would split it into an array) and every step reads the same on both.
+        shell: bash
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # test_version_consistency resolves the README's Action pin to a tag.
+          fetch-tags: true
+          fetch-depth: 0
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Run tests
+        # The tests that bound elapsed time are left to the Linux legs
+        # (tests/_os_legs.py). PYTHONUTF8: the tests write and read their own
+        # files without naming an encoding, which on Windows means the ANSI code
+        # page; the package names UTF-8 itself (tests/test_posix_paths.py), and
+        # the steps below run it without this.
+        env:
+          PYTHONUTF8: "1"
+        run: pytest -q --tb=short -m "not timing"
+
+      # The console report prints emoji to a pipe here, which Windows encodes
+      # with the ANSI code page: the step proves `aak` replaces what it cannot
+      # write instead of stopping.
+      - name: Self-scan (console report)
+        run: agent-audit-kit scan . --fail-on none --ignore-paths tests/fixtures,benchmarks/sample_configs
+
+      - name: Self-scan (JSON report)
+        run: agent-audit-kit scan . --format json --fail-on none --ignore-paths tests/fixtures,benchmarks/sample_configs -o self-scan.json
+
+      - name: Verify discovery
+        run: agent-audit-kit discover
+
   counts:
     name: Rendered counts match the registry
     runs-on: ubuntu-latest

@@ -106,7 +106,11 @@ def test_ruleset_step_b_requires_only_checks_ci_reports_on_a_pull_request() -> N
     assert required <= reported, f"no ci.yml job reports {sorted(required - reported)}"
     jobs = yaml.safe_load(CI.read_text(encoding="utf-8"))["jobs"]
     legs = {f"test ({v})" for v in jobs["test"]["strategy"]["matrix"]["python-version"]}
-    assert legs | {jobs["counts"]["name"]} <= required, "every test leg and the counts job gate"
+    os_legs = {
+        jobs["test-os"]["name"].replace("${{ matrix.os }}", os_label)
+        for os_label in jobs["test-os"]["strategy"]["matrix"]["os"]
+    }
+    assert legs | os_legs | {jobs["counts"]["name"]} <= required, "every test leg and the counts job gate"
 
 
 def test_issue_chooser_sends_security_reports_to_the_private_form() -> None:

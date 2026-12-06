@@ -347,7 +347,7 @@ def _check_python_file(path: Path, project_root: Path) -> list[Finding]:
         return []
 
     findings: list[Finding] = []
-    rel = str(path.relative_to(project_root))
+    rel = path.relative_to(project_root).as_posix()
 
     # Track parameters of @tool-decorated functions as taint sources. A
     # decorator written with parentheses (`@mcp.tool()`, `@server.call_tool()`)
@@ -463,7 +463,7 @@ def _check_js_file(path: Path, project_root: Path) -> list[Finding]:
         return []
     if not _JS_MCP_HINT_RE.search(text):
         return []
-    rel = str(path.relative_to(project_root))
+    rel = path.relative_to(project_root).as_posix()
 
     # Each finding is made without a line and keyed by the first line of its match;
     # `placed` then looks every key up in one pass over the text. Looking each match
@@ -501,12 +501,12 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     findings: list[Finding] = []
     scanned: set[str] = set()
     for path in _iter_python_files(project_root):
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         scanned.add(rel)
         with refusing_overflow(path):
             findings.extend(_check_python_file(path, project_root))
     for path in _iter_js_files(project_root):
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         scanned.add(rel)
         findings.extend(_check_js_file(path, project_root))
     findings.extend(_check_flowise(project_root, scanned))
@@ -546,7 +546,7 @@ def _check_flowise(project_root: Path, scanned: set[str]) -> list[Finding]:
     if pkg.is_file():
         import json as _json
 
-        rel = str(pkg.relative_to(project_root))
+        rel = pkg.relative_to(project_root).as_posix()
         scanned.add(rel)
         try:
             data = loads_json(read_text_capped(pkg, MANIFEST_MAX_BYTES, errors="replace"), pkg)
@@ -581,7 +581,7 @@ def _check_flowise(project_root: Path, scanned: set[str]) -> list[Finding]:
         for path in project_root.glob(pattern):
             if not path.is_file():
                 continue
-            rel = str(path.relative_to(project_root))
+            rel = path.relative_to(project_root).as_posix()
             scanned.add(rel)
             try:
                 text = read_text_capped(path, CONFIG_MAX_BYTES, errors="replace")

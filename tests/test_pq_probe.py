@@ -344,6 +344,7 @@ def test_an_answer_that_names_no_group_is_not_probed(serve, reply: bytes, reason
     assert reason in (result.reason or ""), result.reason
 
 
+@pytest.mark.timing  # a wall-clock bound
 def test_silence_is_not_probed_within_the_timeout(serve) -> None:
     server = serve(None)
     started = time.monotonic()
@@ -357,6 +358,7 @@ def test_a_refused_connection_is_not_probed() -> None:
     assert result.outcome == pq_probe.NOT_PROBED and "could not connect" in (result.reason or "")
 
 
+@pytest.mark.timing  # a wall-clock bound
 def test_a_slow_name_lookup_counts_against_the_same_timeout(monkeypatch: pytest.MonkeyPatch) -> None:
     """getaddrinfo ignores socket timeouts, so the lookup is bounded separately."""
     monkeypatch.setattr(socket, "getaddrinfo", lambda *a, **k: time.sleep(3))

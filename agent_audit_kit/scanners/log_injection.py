@@ -211,7 +211,7 @@ def _check_file(path: Path, project_root: Path) -> list[Finding]:
         return []
 
     findings: list[Finding] = []
-    rel = str(path.relative_to(project_root))
+    rel = path.relative_to(project_root).as_posix()
     # A function's source is its lines joined with newlines; the file is split
     # once. Each tool function used to split it again, so 6,000 of them took
     # 3.1 s, growing with the square of their number.
@@ -275,7 +275,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
                 continue
         except OSError:
             continue
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         scanned.add(rel)
         findings.extend(_check_file(path, project_root))
     return findings, scanned

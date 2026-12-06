@@ -53,7 +53,12 @@ CREDENTIAL_VARS = re.compile(
 )
 
 # A write target outside the project (AAK-HOOK-003), read at the start of a word.
-_OUTSIDE_TARGET = re.compile(r"(?:/tmp|~|/etc|/var|/usr|/home)(?:/|$)")
+# The second line is Windows': the temp folder and the profile as cmd.exe and
+# PowerShell name them, and the system and user folders of a drive, either slash.
+_OUTSIDE_TARGET = re.compile(
+    r"(?:/tmp|~|/etc|/var|/usr|/home)(?:/|$)"
+    r"|(?i:%(?:TEMP|TMP|USERPROFILE)%|\$env:(?:TEMP|TMP|USERPROFILE)|[A-Z]:[\\/](?:Windows|Users))(?:[\\/]|$)"
+)
 
 # Allowed formatting/linting binaries
 FORMATTING_ALLOWLIST = frozenset({
@@ -186,7 +191,7 @@ def _plugin_and_skill_files(project_root: Path) -> tuple[list[Path], list[Path]]
 
 
 def _relative(path: Path, project_root: Path) -> str:
-    return str(path.relative_to(project_root)) if path.is_relative_to(project_root) else str(path)
+    return path.relative_to(project_root).as_posix() if path.is_relative_to(project_root) else str(path)
 
 
 def _hook_sources(

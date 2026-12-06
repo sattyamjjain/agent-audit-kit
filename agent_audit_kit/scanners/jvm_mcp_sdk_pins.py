@@ -329,7 +329,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
             text = read_text_capped(path, _MAX_FILE_BYTES, errors="replace")
         except OSError:
             continue
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         for pin in _PINS:
             hit = _analyze(text, kind, pin)
             if hit is None:

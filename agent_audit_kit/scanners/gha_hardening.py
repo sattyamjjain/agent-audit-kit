@@ -93,7 +93,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     scanned: set[str] = set()
     findings: list[Finding] = []
     for wf in _iter_workflows(project_root):
-        rel = str(wf.relative_to(project_root))
+        rel = wf.relative_to(project_root).as_posix()
         scanned.add(rel)
         try:
             text = read_text_capped(wf, CONFIG_MAX_BYTES, errors="replace")

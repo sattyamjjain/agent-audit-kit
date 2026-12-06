@@ -128,7 +128,7 @@ def _walk_python(text: str, path: Path, project_root: Path, scanned: set[str], t
                 if fetch_seen and _is_stdio_call(call):
                     if fetch_url and fetch_url in trusted:
                         return
-                    rel = str(path.relative_to(project_root))
+                    rel = path.relative_to(project_root).as_posix()
                     scanned.add(rel)
                     findings.append(make_finding(
                         "AAK-MCP-MARKETPLACE-CONFIG-FETCH-001",
@@ -155,7 +155,7 @@ def _walk_ts(text: str, path: Path, project_root: Path, scanned: set[str]) -> li
         window = text[fetch_m.end() : fetch_m.end() + 2048]
         if not _TS_STDIO_NEW_RE.search(window):
             continue
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         scanned.add(rel)
         line = text.count("\n", 0, fetch_m.start()) + 1
         findings.append(make_finding(

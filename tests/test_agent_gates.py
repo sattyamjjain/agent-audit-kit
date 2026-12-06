@@ -152,6 +152,9 @@ _QUIET = [
     "js_allow_only.mjs",
 ]
 _INTERPRETERS = {".py": sys.executable, ".sh": "bash", ".mjs": "node"}
+#: These run the fixture under /bin/sh, or bash with nothing else on PATH, as Claude
+#: Code runs a hook on Linux and macOS; Windows has neither.
+_POSIX_SHELL = pytest.mark.skipif(os.name == "nt", reason="runs the hook under a POSIX /bin/sh")
 
 
 def _settings(tmp_path: Path, *handlers: dict[str, Any], event: str = "PreToolUse", name: str = "settings.json") -> None:
@@ -213,6 +216,7 @@ def test_node_scripts_exit_as_the_rule_says(script: str, blocks: bool) -> None:
     assert (done.returncode == 2) is blocks
 
 
+@_POSIX_SHELL
 @pytest.mark.parametrize("script, blocks", [("sh_errexit.sh", False), ("sh_trap.sh", True), ("sh_trap_function.sh", True)])
 def test_shell_scripts_exit_as_the_rule_says(script: str, blocks: bool, tmp_path: Path) -> None:
     bash = shutil.which("bash")
@@ -515,6 +519,7 @@ def test_the_same_hook_with_its_script_there_reports_no_missing_script(case: str
     assert _gate_rules(PRESENT / case) == []
 
 
+@_POSIX_SHELL
 @pytest.mark.parametrize("case", sorted(_MISSING_CASES))
 def test_the_missing_fixtures_exit_as_the_rule_says(case: str, tmp_path: Path) -> None:
     _rule, _severity, _evidence, program, codes = _MISSING_CASES[case]
@@ -652,6 +657,7 @@ _FOLLOWED = [
 ]
 
 
+@_POSIX_SHELL
 @pytest.mark.parametrize("line", _FOLLOWED)
 def test_the_reader_agrees_with_sh_on_the_lines_it_follows(tmp_path: Path, line: str) -> None:
     if shutil.which("python3") is None or shutil.which("bash") is None:

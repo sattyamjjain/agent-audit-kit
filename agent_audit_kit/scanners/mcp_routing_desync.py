@@ -116,7 +116,7 @@ def _check_file(path: Path, project_root: Path) -> list[Finding]:
         return []
     if _BODY_CROSSCHECK_RE.search(text):
         return []  # correct guard present — do not fire
-    rel = str(path.relative_to(project_root))
+    rel = path.relative_to(project_root).as_posix()
     return [
         make_finding(
             "AAK-MCP-ROUTING-DESYNC-001",
@@ -134,7 +134,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     findings: list[Finding] = []
     scanned: set[str] = set()
     for path in _iter_source(project_root):
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         scanned.add(rel)
         findings.extend(_check_file(path, project_root))
     return findings, scanned

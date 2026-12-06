@@ -164,7 +164,7 @@ def _repo_tool_origins(project_root: Path) -> dict[str, tuple[str, int]]:
             continue
         if "@tool" not in text and "@mcp.tool" not in text and "@server.tool" not in text:
             continue
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         # Cheap pass: pair @-decorator with the immediately following def.
         lines = text.splitlines()
         for i, line in enumerate(lines):

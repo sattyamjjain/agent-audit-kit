@@ -160,7 +160,7 @@ def _walk_python(text: str, path: Path, project_root: Path, scanned: set[str]) -
     except SyntaxError:
         return []
 
-    rel = str(path.relative_to(project_root))
+    rel = path.relative_to(project_root).as_posix()
     alias_map = _build_alias_map(tree)
     outermost = _outermost_functions(tree)
     lines = text.splitlines()

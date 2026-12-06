@@ -537,6 +537,7 @@ def test_comment_statement_forms(body: str, expected: str) -> None:
     assert ground_truth.comment_statement(body) == expected
 
 
+@pytest.mark.timing  # a wall-clock bound
 def test_comment_statement_is_linear_on_hostile_whitespace() -> None:
     started = time.monotonic()
     assert ground_truth.comment_statement("## Disposition" + " " * 200_000 + "\n") == ""

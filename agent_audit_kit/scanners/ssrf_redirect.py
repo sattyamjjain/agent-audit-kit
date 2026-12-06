@@ -193,7 +193,7 @@ def _walk_python(text: str, path: Path, project_root: Path, scanned: set[str]) -
                     continue
                 if _is_redirect_disabled(child):
                     continue
-                rel = str(path.relative_to(project_root))
+                rel = path.relative_to(project_root).as_posix()
                 scanned.add(rel)
                 findings.append(make_finding(
                     "AAK-LANGCHAIN-SSRF-REDIR-001",
@@ -222,7 +222,7 @@ def _walk_ts(text: str, path: Path, project_root: Path, scanned: set[str]) -> li
         # Search for redirect-off marker anywhere in the same window.
         if _TS_REDIRECT_OFF_RE.search(window[: fmatch.end() + 256]):
             continue
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         scanned.add(rel)
         line = text.count("\n", 0, vmatch.start() + fmatch.start()) + 1
         findings.append(make_finding(
@@ -283,7 +283,7 @@ def _check_pin(project_root: Path, scanned: set[str]) -> list[Finding]:
         manifest = read_manifest(path)
         hit = pinned_dependency(manifest, _PIN) if manifest is not None else None
         if hit is not None:
-            rel = str(path.relative_to(project_root))
+            rel = path.relative_to(project_root).as_posix()
             scanned.add(rel)
             _fire(rel, f"referenced as {hit.quoted}", hit.line)
 
@@ -336,7 +336,7 @@ def _check_lmdeploy_vl(project_root: Path, scanned: set[str]) -> list[Finding]:
             continue
         if "ALLOWED_HOSTS" in text or "TrustedHostMiddleware" in text:
             continue
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         scanned.add(rel)
         m = _LMDEPLOY_VL_RE.search(text)
         line = (text.count("\n", 0, m.start()) + 1) if m else None

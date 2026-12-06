@@ -1574,7 +1574,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
             text = read_text_capped(path, _MAX_FILE_BYTES, errors="replace")
         except OSError:
             continue
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         scanned.add(rel)
         if kind == "json":
             # MCP clients read these as JSONC, so a reference inside a `//` or

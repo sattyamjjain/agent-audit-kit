@@ -247,7 +247,7 @@ def _check_python_pin(project_root: Path, scanned: set[str]) -> list[Finding]:
         manifest = read_manifest(path)
         if manifest is None:
             continue
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         if path.suffix == ".txt":
             scanned.add(rel)
         hit = pinned_dependency(manifest, _PY_PIN)
@@ -269,7 +269,7 @@ def _check_package_json_pin(project_root: Path, scanned: set[str]) -> list[Findi
     pkg = project_root / "package.json"
     if not pkg.is_file():
         return findings
-    rel = str(pkg.relative_to(project_root))
+    rel = pkg.relative_to(project_root).as_posix()
     scanned.add(rel)
     manifest = read_manifest(pkg)
     if manifest is None:
@@ -335,7 +335,7 @@ def _check_java_pin(project_root: Path, scanned: set[str]) -> list[Finding]:
     findings: list[Finding] = []
     pom = project_root / "pom.xml"
     if pom.is_file():
-        rel = str(pom.relative_to(project_root))
+        rel = pom.relative_to(project_root).as_posix()
         scanned.add(rel)
         root = _read_pom(pom)
         if root is not None:
@@ -363,7 +363,7 @@ def _check_java_pin(project_root: Path, scanned: set[str]) -> list[Finding]:
         p = project_root / gradle
         if not p.is_file():
             continue
-        rel = str(p.relative_to(project_root))
+        rel = p.relative_to(project_root).as_posix()
         scanned.add(rel)
         try:
             text = read_text_capped(p, MANIFEST_MAX_BYTES, errors="replace")
@@ -585,7 +585,7 @@ def _check_listener_routes(path: Path, text: str, project_root: Path, scanned: s
     relative = path.relative_to(project_root)
     if TEST_FILE_RE.search(relative.as_posix()):
         return None
-    rel = str(relative)
+    rel = relative.as_posix()
     scanned.add(rel)
     routes = _open_routes(path, text)
     if not routes:
@@ -610,7 +610,7 @@ def _check_header_gate(path: Path, text: str, project_root: Path, scanned: set[s
     found = header_gate(path, text)
     if found is None:
         return None
-    rel = str(relative)
+    rel = relative.as_posix()
     scanned.add(rel)
     return _Gate(path, rel, found)
 
@@ -672,7 +672,7 @@ def _check_streamable_pattern(project_root: Path, scanned: set[str]) -> list[Fin
         state = _mcp_state(candidate.path, project_root, seen) if candidate.sdk_on_loopback else None
         if state == _MCP_FIXED:
             continue
-        rel = str(candidate.path.relative_to(project_root))
+        rel = candidate.path.relative_to(project_root).as_posix()
         scanned.add(rel)
         findings.append(make_finding("AAK-DNS-REBIND-001", rel, _evidence(candidate, state),
                                      line_number=candidate.line))

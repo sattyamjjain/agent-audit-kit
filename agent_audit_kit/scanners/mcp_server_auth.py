@@ -133,7 +133,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
         # file has *any* auth marker, assume the route handler is wired.
         if _AUTH_MARKER_RE.search(text):
             continue
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         scanned.add(rel)
         for m in matches:
             line = text.count("\n", 0, m.start()) + 1

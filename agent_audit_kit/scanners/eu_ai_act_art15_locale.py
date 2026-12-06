@@ -373,7 +373,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
         if len(covered) >= 2:
             continue
 
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         scanned.add(rel)
         declared_sorted = ", ".join(sorted(declared))
         covered_sorted = ", ".join(sorted(covered)) if covered else "none"

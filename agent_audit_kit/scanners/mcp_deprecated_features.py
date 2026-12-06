@@ -214,7 +214,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
             text = read_text_refusing(path, _MAX_FILE_BYTES, errors="replace")
         except OSError:
             continue
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         scanned.add(rel)
         has_hint = bool(_MCP_HINT.search(text))
         jsonc = path.suffix == ".json" and path.name != "package.json"

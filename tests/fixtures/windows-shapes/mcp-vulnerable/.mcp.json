@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "relative-exe": {"command": "server.exe", "args": ["--stdio"]},
+    "env-rooted": {"command": "%ProgramFiles%\\tools\\server.exe"},
+    "drive-root": {"command": "node", "args": ["server.js", "C:\\"]},
+    "drive-root-slash": {"command": "node", "args": ["server.js", "D:/"]},
+    "profile": {"command": "node", "args": ["server.js", "%USERPROFILE%"]},
+    "profile-lower": {"command": "node", "args": ["server.js", "%userprofile%"]},
+    "home-drive": {"command": "node", "args": ["server.js", "%HOMEDRIVE%\\"]},
+    "vscode-profile": {"command": "node", "args": ["server.js", "${env:USERPROFILE}"]},
+    "powershell-home": {"command": "node", "args": ["server.js", "$HOME"]},
+    "unpinned": {"command": "npx", "args": ["-y", "some-mcp-server"]}
+  }
+}

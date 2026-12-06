@@ -112,12 +112,12 @@ dev = [
 ]
 
 [project.scripts]
-agent-audit-kit = "agent_audit_kit.cli:cli"
+agent-audit-kit = "agent_audit_kit.cli:main"
 # `aak` is the shorthand the docs, changelogs and release notes have used for
 # many releases (`aak scan`, `aak score`, `aak watch-cve`, ...) without ever
 # being installable, so every one of those snippets exits 127 when copied.
 # Same entry point, so the two names cannot drift.
-aak = "agent_audit_kit.cli:cli"
+aak = "agent_audit_kit.cli:main"
 
 [project.urls]
 # PyPI shows these in the sidebar. Documentation pointed at the Pages root, which
@@ -140,6 +140,9 @@ exclude = ["**/CLAUDE.md"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# tests/conftest.py adds `timing` to a test that bounds elapsed time; the Windows
+# and macOS CI legs deselect them (tests/_os_legs.py says why).
+markers = ["timing: bounds elapsed time; run on the Linux legs only"]
 
 [tool.ruff]
 # CVE fixtures contain intentionally broken / vulnerable code; they are

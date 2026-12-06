@@ -2195,7 +2195,7 @@ def declares_mcp_sdk(project_root: Path) -> tuple[bool, list[str]]:
     for req in sorted(project_root.glob("requirements*.txt")):
         text = _read_text(req)
         if text is not None and _requirements_declare_mcp(text):
-            manifests.append(str(req.relative_to(project_root)))
+            manifests.append(req.relative_to(project_root).as_posix())
 
     pkg = project_root / "package.json"
     if pkg.is_file():

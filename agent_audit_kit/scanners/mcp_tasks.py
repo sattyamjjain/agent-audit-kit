@@ -125,7 +125,7 @@ def _check_file(path: Path, project_root: Path) -> list[Finding]:
         return findings
     if not _TASK_HINT.search(text):
         return findings
-    rel = str(path.relative_to(project_root))
+    rel = path.relative_to(project_root).as_posix()
 
     m_get = _TASK_GET_RE.search(text)
     if m_get:
@@ -187,7 +187,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     findings: list[Finding] = []
     scanned: set[str] = set()
     for path in _iter_source(project_root):
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         scanned.add(rel)
         findings.extend(_check_file(path, project_root))
     return findings, scanned

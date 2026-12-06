@@ -112,7 +112,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
             continue
         if not _DOCSGPT_HINT_RE.search(text):
             continue
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         scanned.add(rel)
 
         # Only fire when the config advertises a non-stdio transport but

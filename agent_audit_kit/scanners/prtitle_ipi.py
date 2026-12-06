@@ -304,7 +304,7 @@ def _walk_python(text: str, path: Path, project_root: Path, scanned: set[str]) -
             source = reader.reported(line_starts[first], line_starts[last] - 1)
             if source is None:
                 return
-            rel = str(path.relative_to(project_root))
+            rel = path.relative_to(project_root).as_posix()
             scanned.add(rel)
             # The title source's line.
             line_no = bisect.bisect_right(line_starts, source)
@@ -334,7 +334,7 @@ def _walk_ts(text: str, path: Path, project_root: Path, scanned: set[str]) -> li
         return findings
     if _SANITIZE_RE.search(text) or _escaped_substitutions(text):
         return findings
-    rel = str(path.relative_to(project_root))
+    rel = path.relative_to(project_root).as_posix()
     scanned.add(rel)
     line = text.count("\n", 0, title) + 1
     findings.append(make_finding(

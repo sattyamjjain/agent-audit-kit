@@ -559,7 +559,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
         if ts_path.suffix.lower() in _JS_SUFFIXES and _is_bundle(ts_path.name, source):
             continue
 
-        rel_path = str(ts_path.relative_to(project_root))
+        rel_path = ts_path.relative_to(project_root).as_posix()
         scanned_files.add(rel_path)
 
         findings.extend(_scan_file(source, rel_path))

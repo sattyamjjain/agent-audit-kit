@@ -127,7 +127,7 @@ def _check_pin(project_root: Path, scanned: set[str]) -> list[Finding]:
         version = _semver3(m.group(1))
         if version is None or version >= _FIXED_IN:
             continue
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         scanned.add(rel)
         # From the offset of the name, not a text search: the match can open with
         # the preceding newline, which no single line contains.
@@ -157,7 +157,7 @@ def _check_pattern(project_root: Path, scanned: set[str]) -> list[Finding]:
             continue
         if not _DANGEROUS_SINK_RE.search(text):
             continue
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         scanned.add(rel)
         m = _DANGEROUS_SINK_RE.search(text)
         line = (text.count("\n", 0, m.start()) + 1) if m else None
@@ -243,7 +243,7 @@ def _check_attachment_traversal(project_root: Path, scanned: set[str]) -> list[F
             continue
         if _PATH_VALIDATION_RE.search(code):
             continue
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         scanned.add(rel)
         findings.append(make_finding(
             "AAK-MCP-ATLASSIAN-CVE-2026-73498-001",

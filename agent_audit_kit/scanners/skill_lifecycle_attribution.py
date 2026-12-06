@@ -166,7 +166,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
             tree = parse_python(src, path)
         except SyntaxError:
             continue
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         qualifies: list[ast.FunctionDef | ast.AsyncFunctionDef] = []
         with refusing_overflow(path):
             qualifies = walk_tree(_skill_functions, tree, path)

@@ -653,7 +653,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
                 continue
             if "mcp" not in text.lower():
                 continue
-            rel = str(path.relative_to(project_root))
+            rel = path.relative_to(project_root).as_posix()
             if kind == "yaml":
                 if "services" not in text:
                     continue

@@ -281,7 +281,7 @@ def _scan_mcp_configs_for_supply_chain(project_root: Path) -> list[Finding]:
         except (json.JSONDecodeError, UnicodeDecodeError, OSError):
             continue
 
-        rel_path = str(mcp_path.relative_to(project_root))
+        rel_path = mcp_path.relative_to(project_root).as_posix()
         unplaced: list[tuple[Finding, str]] = []
         # Both server maps: VS Code keeps its servers under `servers` in
         # .vscode/mcp.json, and reading `mcpServers` alone never judged one.
@@ -349,7 +349,7 @@ def _scan_npm_lockfile(project_root: Path) -> list[Finding]:
     if not isinstance(data, dict):
         return findings
 
-    rel_path = str(lockfile.relative_to(project_root))
+    rel_path = lockfile.relative_to(project_root).as_posix()
 
     # Check packages in lockfile v2/v3 format
     packages = data.get("packages")
@@ -432,7 +432,7 @@ def _scan_package_json(project_root: Path) -> list[Finding]:
     if not isinstance(data, dict):
         return findings
 
-    rel_path = str(pkg_json.relative_to(project_root))
+    rel_path = pkg_json.relative_to(project_root).as_posix()
     scripts = data.get("scripts", {})
     if isinstance(scripts, dict):
         declared = _declared_packages(data)
@@ -700,7 +700,7 @@ def _check_lockfile_exists(project_root: Path) -> list[Finding]:
         if not has_lock:
             findings.append(_make_finding(
                 "AAK-SUPPLY-004",
-                str(npm_manifest.relative_to(project_root)),
+                npm_manifest.relative_to(project_root).as_posix(),
                 "package.json exists but no lockfile found",
             ))
 
@@ -713,7 +713,7 @@ def _check_lockfile_exists(project_root: Path) -> list[Finding]:
         if not has_lock:
             findings.append(_make_finding(
                 "AAK-SUPPLY-004",
-                str(pyproject.relative_to(project_root)),
+                pyproject.relative_to(project_root).as_posix(),
                 "pyproject.toml exists but no lockfile found",
             ))
 
@@ -721,7 +721,7 @@ def _check_lockfile_exists(project_root: Path) -> list[Finding]:
     if pipfile.is_file() and not (project_root / "Pipfile.lock").is_file():
         findings.append(_make_finding(
             "AAK-SUPPLY-004",
-            str(pipfile.relative_to(project_root)),
+            pipfile.relative_to(project_root).as_posix(),
             "Pipfile exists but no Pipfile.lock found",
         ))
 
@@ -729,7 +729,7 @@ def _check_lockfile_exists(project_root: Path) -> list[Finding]:
     if cargo_toml.is_file() and not (project_root / "Cargo.lock").is_file():
         findings.append(_make_finding(
             "AAK-SUPPLY-004",
-            str(cargo_toml.relative_to(project_root)),
+            cargo_toml.relative_to(project_root).as_posix(),
             "Cargo.toml exists but no Cargo.lock found",
         ))
 
@@ -772,7 +772,7 @@ def _scan_python_deps(project_root: Path) -> list[Finding]:
             raw = read_text_capped(req_file, MAX_MANIFEST_BYTES, errors="replace")
         except OSError:
             continue
-        rel_path = str(req_file.relative_to(project_root))
+        rel_path = req_file.relative_to(project_root).as_posix()
         for line in raw.splitlines():
             pkg_name, version = _extract_python_package_version(line)
             if pkg_name in python_vulns and version:
@@ -791,7 +791,7 @@ def _scan_python_deps(project_root: Path) -> list[Finding]:
             if pipfile_lock.stat().st_size <= MAX_LOCKFILE_BYTES:
                 raw = read_text_capped(pipfile_lock, MAX_LOCKFILE_BYTES, errors="replace")
                 data = loads_json(raw, pipfile_lock)
-                rel_path = str(pipfile_lock.relative_to(project_root))
+                rel_path = pipfile_lock.relative_to(project_root).as_posix()
                 for section in ["default", "develop"]:
                     # A top level that is not an object, or a version that is
                     # not a string, raised here (see `_scan_npm_lockfile`).
@@ -846,7 +846,7 @@ def _scan_rust_deps(project_root: Path) -> list[Finding]:
     except OSError:
         return findings
 
-    rel_path = str(cargo_lock.relative_to(project_root))
+    rel_path = cargo_lock.relative_to(project_root).as_posix()
 
     # Parse TOML-style Cargo.lock: [[package]] blocks
     current_name = ""
@@ -916,7 +916,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
 
     for req_file in project_root.glob("requirements*.txt"):
         if req_file.is_file():
-            scanned_files.add(str(req_file.relative_to(project_root)))
+            scanned_files.add(req_file.relative_to(project_root).as_posix())
 
     findings.extend(_scan_mcp_configs_for_supply_chain(project_root))
     findings.extend(_scan_npm_lockfile(project_root))
@@ -1291,7 +1291,7 @@ def _check_doris_mcp_pin(project_root: Path, scanned_files: set[str]) -> list[Fi
         raw = _affected_pin(path, text, ("apache-doris-mcp-server",), _DORIS_PATCHED,
                             requires_version=True)
         if raw is not None:
-            rel = str(path.relative_to(project_root))
+            rel = path.relative_to(project_root).as_posix()
             scanned_files.add(rel)
             _fire(rel, raw)
     return findings
@@ -1401,7 +1401,7 @@ def _check_mcp_gateway_registry_pin(project_root: Path, scanned_files: set[str])
             if raw is None and _runs_unversioned(path, text, _MCP_GATEWAY_REGISTRY_NAMES):
                 raw = ""
         if raw is not None:
-            rel = str(path.relative_to(project_root))
+            rel = path.relative_to(project_root).as_posix()
             scanned_files.add(rel)
             _fire(rel, raw)
     return findings
@@ -1481,7 +1481,7 @@ def _check_serena_pin(project_root: Path, scanned_files: set[str]) -> list[Findi
             if raw is None and _runs_unversioned(path, text, _SERENA_NAMES):
                 raw = ""
         if raw is not None:
-            rel = str(path.relative_to(project_root))
+            rel = path.relative_to(project_root).as_posix()
             scanned_files.add(rel)
             _fire(rel, raw)
     return findings
@@ -1520,7 +1520,7 @@ def _check_excel_mcp_pin(project_root: Path, scanned_files: set[str]) -> list[Fi
         raw = _affected_pin(path, text, ("excel-mcp-server",), _EXCEL_FIRST_PATCHED,
                             requires_version=True)
         if raw is not None:
-            rel = str(path.relative_to(project_root))
+            rel = path.relative_to(project_root).as_posix()
             scanned_files.add(rel)
             _fire(rel, raw)
     return findings
@@ -1589,7 +1589,7 @@ def _check_azure_mcp_auth(
             continue
         if _AUTH_HINT_RE.search(text):
             continue
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         scanned_files.add(rel)
         findings.append(make_finding(
             "AAK-AZURE-MCP-001",
@@ -1626,7 +1626,7 @@ def _check_mcp_specific_vulns(project_root: Path) -> list[Finding]:
             data = loads_jsonc(read_text_capped(mcp_path, CONFIG_MAX_BYTES, errors="replace"), mcp_path)
         except (json.JSONDecodeError, UnicodeDecodeError, OSError):
             continue
-        rel_path = str(mcp_path.relative_to(project_root))
+        rel_path = mcp_path.relative_to(project_root).as_posix()
         for server_name, cfg in iter_mcp_servers(data):
             findings.extend(_vulnerable_launches(rel_path, server_name, cfg, npm_vulns))
     return findings
@@ -1731,7 +1731,7 @@ def _check_astro_mcp_pin(project_root: Path, scanned_files: set[str]) -> list[Fi
             continue
         if "astro-mcp-server" not in text:
             continue
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         m = _ASTRO_MCP_PACKAGE_JSON_RE.search(text)
         if m:
             version = _semver3(m.group(1))
@@ -1795,7 +1795,7 @@ def _scan_astro_mcp_query_concat(
             continue
         if not _ASTRO_MCP_IMPORT_RE.search(text):
             continue
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         for m in _ASTRO_MCP_CONCAT_RE.finditer(text):
             scanned_files.add(rel)
             line_no = text.count("\n", 0, m.start()) + 1
@@ -1941,7 +1941,7 @@ def _check_agent_zero_pin(project_root: Path, scanned_files: set[str]) -> list[F
             continue
         if not _AGENT_ZERO_GIT_RE.search(text):
             continue
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
 
         ref = _AGENT_ZERO_REF_RE.search(text)
         if ref is None:
@@ -1995,7 +1995,7 @@ def _check_chatgpt_mcp_pin(project_root: Path, scanned_files: set[str]) -> list[
             continue
         if "chatgpt-mcp-server" not in text and "Toowiredd/chatgpt-mcp-server" not in text:
             continue
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         # Try JSON-shape pin first (any value — including git URL — is vulnerable
         # because the package has no published patched version).
         m = _CHATGPT_MCP_PACKAGE_RE.search(text)
@@ -2083,7 +2083,7 @@ def _check_docsgpt_mcp_pin(project_root: Path, scanned_files: set[str]) -> list[
             continue
         if "docsgpt" not in text.lower() and "arc53/DocsGPT" not in text:
             continue
-        rel = str(p.relative_to(project_root))
+        rel = p.relative_to(project_root).as_posix()
         # Git-URL / GitHub-shorthand wins first — every git ref to
         # arc53/DocsGPT is unpatched until the user explicitly tracks
         # a tagged release post-0.6.4.
@@ -2128,7 +2128,7 @@ def _check_docsgpt_mcp_pin(project_root: Path, scanned_files: set[str]) -> list[
             continue
         if "docsgpt" not in text.lower():
             continue
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         m = _DOCSGPT_PYTHON_RE.search(text)
         if m:
             raw = m.group(1).strip()
@@ -2192,7 +2192,7 @@ def _check_mcp_calculate_server_pin(project_root: Path, scanned_files: set[str])
         low = text.lower()
         if "mcp-calculate-server" not in low and "mcp_calculate_server" not in low:
             continue
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         m = _MCP_CALC_PYTHON_RE.search(text)
         if m:
             raw = m.group(1).strip()
@@ -2258,7 +2258,7 @@ def _check_semantic_kernel_pin(project_root: Path, scanned_files: set[str]) -> l
             continue
         if "semantic-kernel" not in text.lower() and "semantic_kernel" not in text.lower():
             continue
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         m = _SEMANTIC_KERNEL_PYTHON_RE.search(text)
         if m:
             raw = m.group(1).strip()
@@ -2377,7 +2377,7 @@ def _check_claudecode_pin(project_root: Path, scanned_files: set[str]) -> list[F
             continue
         if "@anthropic-ai/claude-code" not in text:
             continue
-        rel = str(p.relative_to(project_root))
+        rel = p.relative_to(project_root).as_posix()
         m = _CLAUDECODE_PACKAGE_JSON_RE.search(text)
         if m:
             raw = m.group(1).strip()
@@ -2465,7 +2465,7 @@ def _check_gpt_researcher_mcp_pin(project_root: Path, scanned_files: set[str]) -
             continue
         if "gpt-researcher" not in text.lower() and "gpt_researcher" not in text.lower():
             continue
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         m = _GPT_RESEARCHER_PYTHON_RE.search(text)
         if m:
             raw = m.group(1).strip()
@@ -2489,7 +2489,7 @@ def _check_gpt_researcher_mcp_pin(project_root: Path, scanned_files: set[str]) -
         low = text.lower()
         if "gpt-researcher" not in low and "assafelovic/gpt-researcher" not in text:
             continue
-        rel = str(p.relative_to(project_root))
+        rel = p.relative_to(project_root).as_posix()
         m3 = _GPT_RESEARCHER_GIT_RE.search(text)
         if m3:
             scanned_files.add(rel)
@@ -2538,7 +2538,7 @@ def _check_litellm_pin(project_root: Path, scanned_files: set[str]) -> list[Find
             continue
         raw = _affected_pin(path, text, ("litellm",), _LITELLM_PATCHED, requires_version=True)
         if raw is not None:
-            rel = str(path.relative_to(project_root))
+            rel = path.relative_to(project_root).as_posix()
             scanned_files.add(rel)
             _fire(rel, raw)
     return findings

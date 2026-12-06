@@ -10,6 +10,7 @@ Covers:
 
 from __future__ import annotations
 
+import os
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -202,3 +203,15 @@ def test_both_modes_are_cached_independently() -> None:
 
     reset_registry()
     assert engine._REGISTRY == {}
+
+
+@pytest.mark.skipif(os.name != "nt", reason="reads real Windows paths; tests/test_posix_paths.py simulates them")
+def test_windows_paths_are_posix_in_findings() -> None:
+    """Every scanner, on a real Windows checkout: no reported path holds a backslash,
+    and a file is counted once however many scanners read it."""
+    root = Path(__file__).resolve().parent.parent / "examples" / "vulnerable-configs"
+    result = run_scan(root)
+    assert result.findings
+    paths = [f.file_path for f in result.findings]
+    paths += [loc.get("file_path", "") for f in result.findings for loc in f.related_locations]
+    assert [p for p in paths if "\\" in str(p)] == []

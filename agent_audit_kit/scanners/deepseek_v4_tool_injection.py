@@ -524,7 +524,7 @@ def _walk_python(text: str, path: Path, project_root: Path, scanned: set[str]) -
         # literal with `description` key in the function body.
         if not tools.within(start, end) or not described.within(start, end):
             continue
-        rel = str(path.relative_to(project_root))
+        rel = path.relative_to(project_root).as_posix()
         scanned.add(rel)
         findings.append(make_finding(
             "AAK-DEEPSEEK-V4-MOE-TOOL-INJ-001",

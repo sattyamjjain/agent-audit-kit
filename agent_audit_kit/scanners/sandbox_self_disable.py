@@ -203,7 +203,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
         except json.JSONDecodeError:
             continue
 
-        rel_path = str(json_path.relative_to(project_root))
+        rel_path = json_path.relative_to(project_root).as_posix()
         scanned_files.add(rel_path)
 
         for param_path, name, ops_only in _scan_document(data):
