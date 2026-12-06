@@ -13,7 +13,13 @@ framework mappings. Only how it decides moved.
 Deliberately optional. `tree_sitter` and `tree_sitter_typescript` are lazy
 imported and never required: when the grammar is unavailable `available()`
 returns False and the caller keeps its proximity behaviour, so the package stays
-installable with no new hard dependency and offline with no download.
+installable with no new hard dependency and offline with no download. The
+`taint` extra's floor is py-tree-sitter 0.23, the first release whose
+`Language` takes the capsule tree-sitter-typescript 0.23 returns: 0.21 wants
+`Language(ptr, name)`, and 0.22 takes only the int pointer the 0.21 grammar
+returned, so beside the current grammar either one made `_load()` return None,
+and the scanner fell back to proximity in silence on an install that asked
+for data flow.
 
 Scope is the slice #22 defines and nothing wider:
 
@@ -25,15 +31,51 @@ Scope is the slice #22 defines and nothing wider:
            template literals, and single-hop helper returns
 
 Everything else in the epic — other TS sinks, Rust, Go — stays out.
+
+How it decides, and what that costs. An expression's text is tainted when it
+names a source, or when, through the identifiers and calls written in it, it
+reaches a source within six steps: a step is from an identifier to a value
+assigned to it (a declaration, an assignment, or the value of a destructuring
+pattern that binds it), or from a call to an expression a function of that
+name returns (its own returns and those of the functions written inside it).
+Through 0.6.39 that was a recursion that re-derived every name each time it was
+met, with no memo, so its cost grew as the fan-out to the sixth power: a
+7,400-character file of seven `const` levels, each name reading the twelve
+below, took 4.5 s, and one twice as wide would take minutes. It is now a
+shortest-path search, one forward pass from every transport's `command` and
+`args` that marks what lies within six steps, then one backward pass from the
+sources among those, so each expression, name and function is read once. Each
+transport gets the answer the recursion gave, and a differential test holds it
+to that; the values of every transport are searched together, where the
+recursion stopped at the first tainted one, and the line reported is the same.
+
+Two more costs went with it. The walk read every named function's whole body
+again for its returns, and every destructuring pattern again for its names, so
+n nested functions or patterns cost n squared or worse (4,000 functions in
+134 KB took 17 s, 2,000 patterns in 73 KB 20 s); it now walks the file once,
+carrying the function and the patterns it is inside. And the text of a value
+holds the text of every value nested in it, so a file of n nested declarations
+held n squared characters: 405 KB of them held 3.3 GB. Values are kept as
+offsets and read only when the search reaches them, and what the walk and the
+search read, together, is capped at `_READ_FACTOR` times the file's size, or
+`_READ_FLOOR` bytes if that is more. A file over it raises `TooMuchText`, and
+the caller refuses it (`_helpers.refuse`), so the scan says it did not judge
+that file rather than staying quiet or taking minutes on it. Ordinary code
+reads its expressions once or twice over: real bundles of 220 to 350 KB held
+0.3 to 1.8 times their size in such text.
 """
 
 from __future__ import annotations
 
 import functools
 import re
-from typing import Any, Iterator
+from collections import deque
+from typing import Any, Iterable, Iterator
 
 _SINK_CTORS = ("StdioClientTransport", "StdioServerTransport")
+# A constructor whose text is longer than every sink name is never decoded: a
+# `new` whose constructor holds another `new` held the text of every one inside.
+_SINK_CTOR_BYTES = frozenset(len(name.encode()) for name in _SINK_CTORS)
 _SINK_PROPS = ("command", "args")
 
 # Roots whose members are caller-controlled.
@@ -41,6 +83,32 @@ _TAINT_ROOTS = ("req", "request", "ctx", "context")
 _TAINT_MEMBERS = ("body", "query", "params", "headers")
 
 _MAX_DEPTH = 6
+_FAR = _MAX_DEPTH + 1
+
+# One search for every source form. It matches wherever any one of the separate
+# searches it replaced matched (`\broot\.member\b` for each pair, then the env,
+# JSON.parse, fetch and axios forms), and reads the text once instead of
+# nineteen times.
+_SOURCE_RE = re.compile(
+    rf"\b(?:{'|'.join(_TAINT_ROOTS)})\.(?:{'|'.join(_TAINT_MEMBERS)})\b"
+    r"|\bprocess\.env\.[A-Za-z_]"
+    r"|\bJSON\.parse\s*\("
+    r"|\bawait\s+fetch\s*\("
+    r"|\bawait\s+axios\s*\."
+)
+_IDENT_RE = re.compile(r"[A-Za-z_$][\w$]*")
+_CALL_RE = re.compile(r"\b([A-Za-z_$][\w$]*)\s*\(")
+
+_FUNCTIONS = ("function_declaration", "method_definition", "function_expression")
+_BOUND_NAMES = ("shorthand_property_identifier_pattern", "identifier")
+
+# What one file may cost the walk and the search, in bytes of its text read.
+_READ_FACTOR = 16
+_READ_FLOOR = 1_000_000
+
+
+class TooMuchText(Exception):
+    """The file's expressions nest too deeply to read within the cap."""
 
 
 @functools.lru_cache(maxsize=1)
@@ -62,10 +130,6 @@ def available() -> bool:
     return _load() is not None
 
 
-def _text(node: Any, src: bytes) -> str:
-    return src[node.start_byte:node.end_byte].decode("utf-8", errors="replace")
-
-
 def _walk(node: Any) -> Iterator[Any]:
     """Every node under `node`, itself first, in document order. Iterative: a
     `yield from` per level took a deeply nested file past the recursion limit
@@ -79,98 +143,244 @@ def _walk(node: Any) -> Iterator[Any]:
 
 def _is_taint_source(expr: str) -> bool:
     """Does this expression text name a caller-controlled source directly?"""
-    for root in _TAINT_ROOTS:
-        for member in _TAINT_MEMBERS:
-            if re.search(rf"\b{root}\.{member}\b", expr):
-                return True
-    if re.search(r"\bprocess\.env\.[A-Za-z_][A-Za-z0-9_]*", expr):
-        return True
-    if re.search(r"\bJSON\.parse\s*\(", expr):
-        return True
-    if re.search(r"\bawait\s+fetch\s*\(", expr) or re.search(r"\bawait\s+axios\s*\.", expr):
-        return True
-    return False
+    return _SOURCE_RE.search(expr) is not None
 
 
+class _Transport:
+    """One `new StdioClientTransport(...)` and what it reads."""
+
+    __slots__ = ("line", "outer", "members", "options")
+
+    def __init__(self, line: int, outer: int, options: list[str]) -> None:
+        self.line = line
+        # The transport whose arguments hold this one, or -1.
+        self.outer = outer
+        # Texts of `command` / `args` values in the arguments, nested ones too.
+        self.members: list[str] = []
+        # `new StdioClientTransport(opts)`: identifiers passed whole.
+        self.options = options
 
 
 class _Model:
-    """Assignments and function returns collected once per file."""
+    """A file's bindings, named functions and transports, from one walk.
+
+    Values and returns are kept as byte offsets and decoded only when the
+    search reaches them. A name bound by a destructuring pattern points at the
+    pattern, and the pattern at its value and at the pattern it sits inside,
+    so a name nested n patterns deep costs one entry, not n. A named function
+    keeps its own returns and the named functions written in it, which stand
+    for the returns of its whole body.
+    """
 
     def __init__(self, root: Any, src: bytes) -> None:
         self.src = src
-        # identifier -> list of RHS expression texts
-        self.assign: dict[str, list[str]] = {}
-        # function name -> list of returned expression texts
-        self.returns: dict[str, list[str]] = {}
+        self.allowance = max(_READ_FLOOR, _READ_FACTOR * len(src))
+        # identifier -> offsets of the values assigned to it
+        self.assign: dict[str, list[tuple[int, int]]] = {}
+        # identifier -> the destructuring patterns that bind it
+        self.bound_in: dict[str, list[int]] = {}
+        self.pattern_value: list[tuple[int, int]] = []
+        self.pattern_outer: list[int] = []
+        # function name -> its functions; per function, its own returns and the
+        # named functions directly inside it
+        self.functions: dict[str, list[int]] = {}
+        self.fn_returns: list[list[tuple[int, int]]] = []
+        self.fn_inner: list[list[int]] = []
+        self.transports: list[_Transport] = []
         self._collect(root)
 
-    def _add_assign(self, name: str, value: str) -> None:
-        self.assign.setdefault(name, []).append(value)
+    def _text(self, start: int, end: int) -> str:
+        self.allowance -= end - start
+        if self.allowance < 0:
+            raise TooMuchText(
+                f"TypeScript expressions nested too deeply for the data-flow check to read "
+                f"(more than {_READ_FACTOR} times the file's size, or {_READ_FLOOR:,} bytes)"
+            )
+        return self.src[start:end].decode("utf-8", errors="replace")
+
+    def _read(self, node: Any) -> str:
+        return self._text(node.start_byte, node.end_byte)
 
     def _collect(self, root: Any) -> None:
-        for node in _walk(root):
-            if node.type == "variable_declarator":
+        # (node, enclosing named function, innermost pattern whose names it is
+        # among, innermost transport whose arguments hold it); -1 for none.
+        stack: list[tuple[Any, int, int, int]] = [(root, -1, -1, -1)]
+        while stack:
+            node, fn, pattern, transport = stack.pop()
+            kind = node.type
+            children = node.children
+            inner_fn = fn
+            # The one child, by its offsets, that opens a pattern or a transport.
+            opened = (-1, -1)
+            opened_pattern, opened_transport = pattern, transport
+            if kind == "variable_declarator":
                 name_node = node.child_by_field_name("name")
                 value_node = node.child_by_field_name("value")
-                if name_node is None or value_node is None:
-                    continue
-                value = _text(value_node, self.src)
-                if name_node.type == "identifier":
-                    self._add_assign(_text(name_node, self.src), value)
-                else:
-                    # Destructuring: `const { command, args } = body;` — each
-                    # bound name inherits the taint of the right-hand side.
-                    for sub in _walk(name_node):
-                        if sub.type in ("shorthand_property_identifier_pattern", "identifier"):
-                            self._add_assign(_text(sub, self.src), value)
-
-            elif node.type == "assignment_expression":
+                if name_node is not None and value_node is not None:
+                    value = (value_node.start_byte, value_node.end_byte)
+                    if name_node.type == "identifier":
+                        self.assign.setdefault(self._read(name_node), []).append(value)
+                    else:
+                        # `const { command, args } = body;`: every name in the
+                        # pattern takes the value, as do the names in any
+                        # pattern inside it.
+                        opened = (name_node.start_byte, name_node.end_byte)
+                        opened_pattern = len(self.pattern_value)
+                        self.pattern_value.append(value)
+                        self.pattern_outer.append(pattern)
+            elif kind == "assignment_expression":
                 left = node.child_by_field_name("left")
                 right = node.child_by_field_name("right")
                 if left is not None and right is not None and left.type == "identifier":
-                    self._add_assign(_text(left, self.src), _text(right, self.src))
-
-            elif node.type in ("function_declaration", "method_definition", "function_expression"):
+                    self.assign.setdefault(self._read(left), []).append((right.start_byte, right.end_byte))
+            elif kind in _FUNCTIONS:
                 name_node = node.child_by_field_name("name")
-                if name_node is None:
-                    continue
-                fname = _text(name_node, self.src)
-                for sub in _walk(node):
-                    if sub.type == "return_statement":
-                        for child in sub.children:
-                            if child.type not in ("return", ";"):
-                                self.returns.setdefault(fname, []).append(_text(child, self.src))
+                if name_node is not None:
+                    inner_fn = len(self.fn_returns)
+                    self.fn_returns.append([])
+                    self.fn_inner.append([])
+                    self.functions.setdefault(self._read(name_node), []).append(inner_fn)
+                    if fn >= 0:
+                        self.fn_inner[fn].append(inner_fn)
+            elif kind == "return_statement":
+                if fn >= 0:
+                    self.fn_returns[fn].extend(
+                        (child.start_byte, child.end_byte)
+                        for child in children
+                        if child.type not in ("return", ";")
+                    )
+            elif kind == "new_expression":
+                args = self._transport_arguments(node, transport)
+                if args is not None:
+                    opened = (args.start_byte, args.end_byte)
+                    opened_transport = len(self.transports) - 1
+            elif kind == "pair" and transport >= 0:
+                key = node.child_by_field_name("key")
+                value_node = node.child_by_field_name("value")
+                if key is not None and value_node is not None and self._read(key).strip("\"'") in _SINK_PROPS:
+                    self.transports[transport].members.append(self._read(value_node))
+            elif kind == "shorthand_property_identifier" and transport >= 0:
+                # `{ command, args }`, the natural way to write the sink when the
+                # value came from destructuring, one of the flows this rule covers.
+                name = self._read(node)
+                if name in _SINK_PROPS:
+                    self.transports[transport].members.append(name)
+            if pattern >= 0 and kind in _BOUND_NAMES:
+                self.bound_in.setdefault(self._read(node), []).append(pattern)
+            for child in reversed(children):
+                if child.start_byte == opened[0] and child.end_byte == opened[1]:
+                    stack.append((child, inner_fn, opened_pattern, opened_transport))
+                else:
+                    stack.append((child, inner_fn, pattern, transport))
 
-    def tainted(self, expr: str, depth: int = 0) -> bool:
-        """Does `expr` derive from a caller-controlled source?"""
-        if depth > _MAX_DEPTH or not expr:
-            return False
-        if _is_taint_source(expr):
-            return True
+    def _transport_arguments(self, node: Any, outer: int) -> Any | None:
+        """Record `node` when it builds a transport, and return its arguments."""
+        ctor = node.child_by_field_name("constructor")
+        if ctor is None or ctor.end_byte - ctor.start_byte not in _SINK_CTOR_BYTES:
+            return None
+        if self._read(ctor) not in _SINK_CTORS:
+            return None
+        args = node.child_by_field_name("arguments")
+        if args is None:
+            return None
+        # `new StdioClientTransport(opts)`: the options object itself may be a
+        # tainted variable rather than an inline literal.
+        options = [self._read(child) for child in args.children if child.type == "identifier"]
+        self.transports.append(_Transport(int(node.start_point[0]) + 1, outer, options))
+        return args
 
-        # A single-hop helper call: `buildCommand(...)` -> its return expressions.
-        for call in re.finditer(r"\b([A-Za-z_$][\w$]*)\s*\(", expr):
-            for ret in self.returns.get(call.group(1), []):
-                if self.tainted(ret, depth + 1):
-                    return True
+    def _edges(self, node: Any) -> Iterator[tuple[Any, int]]:
+        """The steps out of `node`: (next node, 1 for a step, 0 for a link).
 
-        # Any identifier in the expression whose assignment is tainted.
-        for ident in set(re.findall(r"[A-Za-z_$][\w$]*", expr)):
-            for rhs in self.assign.get(ident, []):
-                if rhs.strip() == ident:
-                    continue
-                if self.tainted(rhs, depth + 1):
-                    return True
-        return False
+        An expression is its text; ("i", name) an identifier, ("c", name) a
+        call, ("p", n) a pattern and ("f", n) a named function. Only a step
+        from a name or a function to an expression counts towards the six.
+        """
+        if isinstance(node, str):
+            for name in dict.fromkeys(m.group(1) for m in _CALL_RE.finditer(node)):
+                yield ("c", name), 0
+            for name in dict.fromkeys(_IDENT_RE.findall(node)):
+                yield ("i", name), 0
+            return
+        kind, ref = node
+        if kind == "i":
+            for start, end in self.assign.get(ref, ()):
+                yield self._text(start, end), 1
+            for pattern in self.bound_in.get(ref, ()):
+                yield ("p", pattern), 0
+        elif kind == "p":
+            yield self._text(*self.pattern_value[ref]), 1
+            outer = self.pattern_outer[ref]
+            if outer >= 0:
+                yield ("p", outer), 0
+        elif kind == "c":
+            for fn in self.functions.get(ref, ()):
+                yield ("f", fn), 0
+        else:
+            for start, end in self.fn_returns[ref]:
+                yield self._text(start, end), 1
+            for inner in self.fn_inner[ref]:
+                yield ("f", inner), 0
+
+    def tainted(self, queries: Iterable[str]) -> set[str]:
+        """The queries that reach a source within six steps.
+
+        The recursion this replaced skipped a value whose text was only the name
+        being followed (`x = x`); that step leads back to the name it came
+        from, one step longer, so it never shortens a path, and it is kept.
+        """
+        asked = list(dict.fromkeys(queries))
+        ahead: dict[Any, int] = dict.fromkeys(asked, 0)
+        todo: deque[tuple[int, Any]] = deque((0, query) for query in asked)
+        # Forward: every node within six steps of a query, and the edges
+        # between them. A source ends a path, so nothing after it is followed.
+        back: dict[Any, list[tuple[Any, int]]] = {}
+        sources: list[str] = []
+        while todo:
+            hops, node = todo.popleft()
+            if hops != ahead[node]:
+                continue
+            if isinstance(node, str) and _SOURCE_RE.search(node):
+                sources.append(node)
+                continue
+            if hops == _MAX_DEPTH:
+                continue
+            for succ, weight in self._edges(node):
+                back.setdefault(succ, []).append((node, weight))
+                reach = hops + weight
+                if reach < ahead.get(succ, _FAR):
+                    ahead[succ] = reach
+                    if weight:
+                        todo.append((reach, succ))
+                    else:
+                        todo.appendleft((reach, succ))
+        # Backward: steps to the nearest source, over those edges alone.
+        near: dict[Any, int] = dict.fromkeys(sources, 0)
+        todo.extend((0, source) for source in sources)
+        while todo:
+            hops, node = todo.popleft()
+            if hops != near[node]:
+                continue
+            for pred, weight in back.get(node, ()):
+                reach = hops + weight
+                if reach <= _MAX_DEPTH and reach < near.get(pred, _FAR):
+                    near[pred] = reach
+                    if weight:
+                        todo.append((reach, pred))
+                    else:
+                        todo.appendleft((reach, pred))
+        return {query for query in asked if query in near}
 
 
 def find_tainted_sink(source: str) -> int | None:
     """Line of the first StdioTransport whose command/args derive from input.
 
     Returns None when nothing reaches a sink, or when the grammar is absent —
-    the caller distinguishes those with `available()`.
+    the caller distinguishes those with `available()`. Raises `TooMuchText`
+    when the file's expressions nest past what the check reads.
     """
+    if not any(ctor in source for ctor in _SINK_CTORS):
+        return None
     parser = _load()
     if parser is None:
         return None
@@ -181,42 +391,20 @@ def find_tainted_sink(source: str) -> int | None:
         return None
 
     model = _Model(tree.root_node, src)
-
-    for node in _walk(tree.root_node):
-        if node.type != "new_expression":
-            continue
-        ctor = node.child_by_field_name("constructor")
-        if ctor is None or _text(ctor, src) not in _SINK_CTORS:
-            continue
-        args = node.child_by_field_name("arguments")
-        if args is None:
-            continue
-
-        for prop in _walk(args):
-            # `{ command: cmd }` — explicit key/value pair.
-            if prop.type == "pair":
-                key_node = prop.child_by_field_name("key")
-                val_node = prop.child_by_field_name("value")
-                if key_node is None or val_node is None:
-                    continue
-                if _text(key_node, src).strip("\"'") not in _SINK_PROPS:
-                    continue
-                if model.tainted(_text(val_node, src)):
-                    return int(node.start_point[0]) + 1
-
-            # `{ command, args }` — shorthand, where the identifier is both the
-            # key and the value. This is the natural way to write the sink when
-            # the value came from destructuring, which is one of the flows this
-            # rule is meant to cover, so it must not be skipped.
-            elif prop.type == "shorthand_property_identifier":
-                name = _text(prop, src)
-                if name in _SINK_PROPS and model.tainted(name):
-                    return int(node.start_point[0]) + 1
-
-        # `new StdioClientTransport(opts)` — the options object itself may be
-        # a tainted variable rather than an inline literal.
-        for child in args.children:
-            if child.type == "identifier" and model.tainted(_text(child, src)):
-                return int(node.start_point[0]) + 1
-
+    transports = model.transports
+    if not transports:
+        return None
+    tainted = model.tainted(
+        query for transport in transports for query in (*transport.members, *transport.options)
+    )
+    # A transport's arguments hold the members of every transport inside them,
+    # and a transport comes before the ones inside it.
+    hot = [any(member in tainted for member in transport.members) for transport in transports]
+    for index in range(len(transports) - 1, -1, -1):
+        outer = transports[index].outer
+        if hot[index] and outer >= 0:
+            hot[outer] = True
+    for transport, members_hot in zip(transports, hot):
+        if members_hot or any(option in tainted for option in transport.options):
+            return transport.line
     return None

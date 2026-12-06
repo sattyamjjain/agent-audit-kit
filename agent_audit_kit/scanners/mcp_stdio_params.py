@@ -53,6 +53,7 @@ from ._helpers import (
     make_finding,
     parse_python,
     read_text_capped,
+    refuse,
     refusing_overflow,
     unparse,
 )
@@ -819,7 +820,13 @@ def _walk_ts(text: str, path: Path, project_root: Path, scanned: set[str]) -> li
     if not _ts_stdio_taint.available():
         return _walk_ts_proximity(text, path, project_root, scanned)
 
-    line = _ts_stdio_taint.find_tainted_sink(text)
+    try:
+        line = _ts_stdio_taint.find_tainted_sink(text)
+    except _ts_stdio_taint.TooMuchText as exc:
+        # Expressions nested past what the check reads: the file is refused,
+        # so the scan reports it as not judged rather than as clean.
+        refuse(path, str(exc))
+        return []
     if line is None:
         return []
 

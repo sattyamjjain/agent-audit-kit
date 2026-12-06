@@ -32,6 +32,7 @@ import pytest
 
 from agent_audit_kit.scanners import (
     _helpers,
+    _ts_stdio_taint,
     a2a_protocol,
     agent_gates,
     agent_trust_surface,
@@ -412,6 +413,37 @@ def _scoped_guard(test: str) -> str:
     return ('@app.middleware("http")\nasync def g(request: Request, call_next):\n    p = request.url.path\n'
             f'    if {test}:\n        if request.headers.get("authorization") != "Bearer k":\n'
             "            return J(status_code=401)\n    return await call_next(request)\n")
+
+
+_TS_HEAD = 'import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio";\n'
+
+
+def _ts_fanout(copies: int) -> dict[str, str]:
+    """Seven `const` levels, each name reading the ten names below it, `copies`
+    times over, each copy read by a transport of its own."""
+    parts = [_TS_HEAD]
+    for c in range(copies):
+        for level in range(7, 0, -1):
+            below = "1" if level == 7 else " + ".join(f"c{c}v{level + 1}_{j}" for j in range(10))
+            parts.extend(f"const c{c}v{level}_{i} = {below};\n" for i in range(10))
+        parts.append(f"new StdioClientTransport({{ command: c{c}v1_0 }});\n")
+    return {"server.ts": "".join(parts)}
+
+
+def _ts_nested_functions(k: int) -> dict[str, str]:
+    """`k` named functions, each written inside the one before it, each returning."""
+    return {"server.ts": _TS_HEAD + "".join(f"function f{i}() {{ return {i};\n" for i in range(k))
+            + "}\n" * k + "new StdioClientTransport({ command: f0() });\n"}
+
+
+def _ts_nested_patterns(k: int) -> dict[str, str]:
+    """`k` destructuring declarations, each in a default of the one outside it."""
+    return {"server.ts": _TS_HEAD + "".join(f"const {{ a{i} = (() => {{\n" for i in range(k)) + "return 1;\n"
+            + "})() } = y;\n" * k + "new StdioClientTransport({ command: a0 });\n"}
+
+
+# Rows that read TypeScript through tree-sitter, and skip where it is not installed.
+_TS_GRAMMAR_SHAPES = frozenset({"ts-stdio-fanout", "ts-stdio-nested-functions", "ts-stdio-nested-patterns"})
 
 
 _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str]], int, bool]] = {
@@ -1350,6 +1382,15 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
         f"paramiko==5.1.{i}\ncryptography==48.0.{i}\n" for i in range(k))}, 1_500, False),
     "pq-runtime-engines-alternatives": (pq_runtime.scan, lambda k: {"package.json": _js(
         {"name": "x", "engines": {"node": " || ".join(f">=26.{i}.0" for i in range(k))}})}, 1_000, False),
+    # AAK-MCP-STDIO-CMD-INJ-002's TypeScript data-flow check, on [taint] installs (these rows
+    # skip without the grammar). Through 0.6.39 it re-derived every name it met, six levels
+    # deep with no memo, and read each named function's body again for its returns and each
+    # destructuring pattern again for its names: ten copies of seven `const` levels, each
+    # name reading the ten below it (65 KB), took 18.5 s on main, 4,000 nested functions
+    # (134 KB) 17.1 s, and 2,000 nested patterns (73 KB) 19.7 s.
+    "ts-stdio-fanout": (mcp_stdio_params.scan, _ts_fanout, 1, False),
+    "ts-stdio-nested-functions": (mcp_stdio_params.scan, _ts_nested_functions, 400, False),
+    "ts-stdio-nested-patterns": (mcp_stdio_params.scan, _ts_nested_patterns, 200, False),
 }
 
 
@@ -1373,6 +1414,8 @@ def _seconds(run: Callable[[], object]) -> float:
 
 @pytest.mark.parametrize("shape", sorted(_SHAPES))
 def test_a_crafted_file_scans_in_linear_time(tmp_path: Path, shape: str) -> None:
+    if shape in _TS_GRAMMAR_SHAPES and not _ts_stdio_taint.available():
+        pytest.skip("the [taint] extra is not installed")
     scan, build, count, _reports = _SHAPES[shape]
     roots = []
     for name, k in (("small", count), ("large", 10 * count)):

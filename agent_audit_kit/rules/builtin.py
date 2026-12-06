@@ -8660,7 +8660,11 @@ _r(
         "whether or not it flows in. A source further back, such as a helper at the top of a "
         "long file, is missed. The fallback reads a `/` right after a block's closing brace "
         "as a division (`if (a) {} /'/.test(s)`), as it reads one after an object's, so a "
-        "quote in such a regex can hide the `command` and `args` after it."
+        "quote in such a regex can hide the `command` and `args` after it. With the extra, a "
+        "value more than six assignments or helper returns away from its source is not "
+        "followed, and a file whose expressions nest so deeply that the check would read more "
+        "than 16 times the file's size in their text, or 1,000,000 bytes if that is more, is "
+        "not judged: it is reported as AAK-INTERNAL-SCANNER-FAIL."
         " A source file over 512 KB is not read."
     ),
 )
