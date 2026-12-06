@@ -77,7 +77,10 @@ def test_as_posix_is_the_native_text_on_posix_and_slashes_on_windows() -> None:
 def _text_io_without_encoding(node: ast.Call) -> bool:
     """A text-mode `open(...)`, `.read_text(...)`, `.write_text(...)` or `.open(mode)`
     that names no encoding. A bare `.open()` is not read: the package calls one on
-    objects that are not files (`taint_analysis`'s scope stack)."""
+    objects that are not files (`taint_analysis`'s scope stack). Nor is `.open(x)`
+    whose first argument is not a string literal: that is `ZipFile.open(member)`
+    (`_mcp_dialects` streams a bundle's manifest that way, bytes only), not
+    `Path.open(mode)`, whose mode the package always writes as a literal."""
     keywords = {k.arg for k in node.keywords}
     if "encoding" in keywords:
         return False
@@ -97,6 +100,8 @@ def _text_io_without_encoding(node: ast.Call) -> bool:
     ):
         mode = node.args[0] if node.args else next((k.value for k in node.keywords if k.arg == "mode"), None)
         if mode is None:
+            return False
+        if node.args and not (isinstance(mode, ast.Constant) and isinstance(mode.value, str)):
             return False
     else:
         return False
