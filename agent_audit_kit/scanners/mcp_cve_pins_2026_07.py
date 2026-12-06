@@ -3550,10 +3550,14 @@ def _pin_applies(pin: _Pin, ecosystem: str | None) -> bool:
 
     `ecosystem` is a lockfile's registry, or a declaration's: a manifest's for
     its entries, the launcher's for an MCP config entry (`npx` is npm, `uvx`
-    PyPI), and None for a program run by name.
+    PyPI), and None for a program run by name. A pin with no ecosystem names a
+    PyPI or npm package, so a dnx launch (`"nuget"`) of the same name is another
+    package.
     """
-    if pin.ecosystem is None or ecosystem is None:
+    if ecosystem is None:
         return True
+    if pin.ecosystem is None:
+        return ecosystem in ("py", "js")
     return pin.ecosystem == ecosystem
 
 

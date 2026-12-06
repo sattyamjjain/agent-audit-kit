@@ -160,8 +160,9 @@ _NO_OP_COMMANDS = frozenset({"true", "false", ":", "exit", "echo"})
 _MAX_JUDGED_SCRIPT = 4096
 _SHELL_PUNCTUATION = frozenset("();<>|&")
 
-# Package fetchers for MCP config
-PACKAGE_FETCHERS = frozenset({"npx", "uvx", "bunx", "pnpx"})
+# Package fetchers for MCP config: AAK-SUPPLY-001 judges a server whose command is
+# one of these. `dnx` is .NET 10's NuGet tool launcher (`dnx Pkg@1.2.3 --yes`).
+PACKAGE_FETCHERS = frozenset({"npx", "uvx", "bunx", "pnpx", "dnx"})
 
 # The client configs AAK-SUPPLY-001 and AAK-SUPPLY-006 read, at the project root.
 # AAK-SUPPLY-006 kept a list of its own, .mcp.json and .vscode/mcp.json, so a
@@ -1643,14 +1644,14 @@ def _vulnerable_launches(
     args = cfg.get("args", [])
     if not isinstance(args, list):
         return findings
-    # The table is npm's, so a PyPI launch is not looked up in it: uvx reads
-    # `openclaw@2.0.2` as the PyPI `openclaw`, an unrelated installer for the
-    # cmdop CLI, not as OpenClaw.
+    # The table is npm's, so a PyPI or NuGet launch is not looked up in it: uvx
+    # reads `openclaw@2.0.2` as the PyPI `openclaw`, an unrelated installer for
+    # the cmdop CLI, not as OpenClaw, and dnx reads a NuGet id.
     command = cfg.get("command")
     argv = command.split() if isinstance(command, str) else []
     argv += [a for a in args if isinstance(a, str)]
     launches = invocation_packages(argv)
-    if launches and all(launched.ecosystem == "py" for launched in launches):
+    if launches and all(launched.ecosystem != "js" for launched in launches):
         return findings
     for arg in args:
         if not isinstance(arg, str) or arg.startswith("-"):

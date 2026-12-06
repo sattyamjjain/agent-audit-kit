@@ -1021,6 +1021,8 @@ def test_a_pypi_launch_is_not_looked_up_in_the_npm_table(tmp_path: Path) -> None
 
     assert supply006("uvx") == []
     assert supply006("uv tool run") == []
+    # dnx reads a NuGet package id, which the npm table says nothing about either.
+    assert supply006("dnx") == []
     hits = supply006("npx")
     assert len(hits) == 1 and hits[0].startswith("Server 'x' uses axios@1.14.1"), hits
 

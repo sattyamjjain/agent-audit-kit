@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "isRoot": true,
+  "tools": {
+    "microsoft.semantickernel.core": {
+      "version": "1.71.0",
+      "commands": ["sk"],
+      "rollForward": false
+    }
+  }
+}

@@ -1776,6 +1776,17 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
         for i in range(k)], "version": 2}, indent=2)}, 400, False),
     "package-resolved-long-locations": (_ECO_KNOWN, lambda k: {"Package.resolved": (
         '"location" : "' + "\\/" * 600 + '"\n') * (k // 20 + 1) + '"repositoryURL": "' + "a" * k}, 1_000, False),
+    # dnx launches (`_launchers._dnx`), before they were released: dnx's options may follow
+    # the package, so its option scan reads on past it, in one pass, and stops at the next
+    # launcher's first word, so a line of many launches is read once rather than once a launch.
+    "dnx-launches": (_ECO_MALICIOUS, lambda k: {".mcp.json": _js({"mcpServers": {
+        f"s{i}": {"command": "dnx", "args": ["Modernial.UI.WinForm", "--yes"]} for i in range(k)}})}, 200, True),
+    "dnx-options-after-package": (_ECO_KNOWN, lambda k: {".mcp.json": _js({"mcpServers": {"s": {
+        "command": "dnx", "args": ["Microsoft.SemanticKernel.Core"] + ["--add-source", "s"] * k}}})}, 1_000, False),
+    "dnx-supply-options": (supply_chain.scan, lambda k: {".mcp.json": _js({"mcpServers": {"s": {
+        "command": "dnx", "args": ["Pkg"] + ["--source", "s", "-y"] * k}}})}, 1_000, False),
+    "dnx-many-on-one-line": (_ECO_MALICIOUS, lambda k: {".mcp.json": _js({"mcpServers": {"s": {
+        "command": "bash", "args": ["-c", "dnx Modernial.UI.WinForm --yes " * k]}}})}, 2_000, False),
     # agent_server_noauth, before it was released: rows that keep its cost to one pass
     # over the file for many `\`-continued script lines, many launcher calls in one
     # module and many compose services.

@@ -59,7 +59,10 @@ AAK-MALICIOUS-RELEASE-002 reads a launch. It carries the advisory's severity
 when every release the launch can fetch is affected (the advisory names no end,
 or a range admits only affected releases), and MEDIUM otherwise: the release
 that runs is the one the launcher picks, which the config does not say. A launch
-pinned to one release stays -001's.
+pinned to one release stays -001's. A `dnx` launch of a NuGet package is read
+the same way: `Pkg@1.2.3`, `--version 1.2.3` or `[1.2.3]` pins one release, and
+a NuGet range or floating version (`1.*`, `[1.0,2.0)`) is not read, so it counts
+as able to fetch any release.
 
 A release matches as its registry orders versions (`malicious_feed.Range`):
 PEP 440 for PyPI, so MLflow's `>=3.12.0rc0, <3.17.0` takes 3.12.0rc0 and
@@ -107,7 +110,15 @@ from ._ecosystem_deps import entries, read_limit, verb
 from ._manifest_deps import Declaration
 from ._site_packages import site_entries, site_package_dirs
 from ._versions import TOP, ZERO, Spans, intersect, interval_spans, parse_range
-from .malicious_releases import _REGISTRY, _declared, _is_manifest, _version_line, dependency_kind, exact_pin
+from .malicious_releases import (
+    _REGISTRY,
+    _declared,
+    _is_manifest,
+    _version_line,
+    dependency_kind,
+    exact_pin,
+    unpinned_state,
+)
 from .mcp_cve_pins_2026_07 import go_mod_incomplete_note
 
 RULE = "AAK-KNOWN-VULN-001"
@@ -429,7 +440,11 @@ def _launch_fix(declaration: Declaration, ecosystem: str, advisory: Advisory) ->
                 "start is affected: stop launching the package, or keep the flawed component unreachable.")
     fixed = max(advisory.fixed, key=lambda v: (version_order(ecosystem, v) or (), v))
     launcher = declaration.text[: -len(declaration.spec)].strip() if declaration.spec else declaration.text.split(" ")[0]
-    if ecosystem == "npm":
+    if ecosystem == "NuGet":
+        # The text may go on past the spec (`dnx Pkg --version 1.*`); the launcher is what precedes it.
+        launcher = declaration.text.partition(" " + declaration.spec)[0] if declaration.spec else "dnx"
+        example = f"{launcher} {declaration.name}@{fixed}"
+    elif ecosystem == "npm":
         example = f"{launcher} -y {declaration.name}@{fixed}" if launcher == "npx" else f"{launcher} {declaration.name}@{fixed}"
     else:
         example = f"{launcher} {declaration.name}=={fixed}"
@@ -460,8 +475,12 @@ def _launch_findings(
     server = where[1] if len(where) == 2 and where[0] in MCP_SERVER_KEYS and isinstance(where[1], str) else None
     head = (f"{launch_head(server, declaration.spec)} is launched by `{declaration.text}` in {path.name}"
             if server is not None and declaration.spec else f"`{declaration.text}` in {path.name} is a launch")
-    state = "with no version pinned" if not text else (
-        f"pinned only to `{text}`, which admits affected releases")
+    state = unpinned_state(declaration, "affected releases")
+    # npx's and uv's caches are read with `--include-user-config`; dnx's NuGet packages folder is not.
+    cache = ("The NuGet packages folder dnx runs it from (`dotnet nuget locals global-packages --list` "
+             "prints it) may hold an affected release already fetched, and AAK does not read it"
+             if declaration.ecosystem == "nuget" else
+             "`aak scan --include-user-config` reads npx's and uv's caches for an affected release already fetched")
     findings: list[Finding] = []
     for advisory in advisories:
         key = (RULE_LAUNCH + "\0" + advisory.id, repr((declaration.text, declaration.spec, where)))
@@ -476,8 +495,7 @@ def _launch_findings(
             rel,
             f"{head} {state}, and {advisory.label()} lists {declaration.name} {_affected_text(advisory)} "
             f"as affected{_below(advisory)}. {_launch_fix(declaration, ecosystem, advisory)} "
-            "`aak scan --include-user-config` reads npx's and uv's caches for an affected release "
-            f"already fetched{_feed_note(feed, advisory)}",
+            f"{cache}{_feed_note(feed, advisory)}",
             line,
             level,
             RULE_LAUNCH,

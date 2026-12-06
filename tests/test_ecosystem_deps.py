@@ -392,6 +392,14 @@ EXPECTED: dict[str, list[tuple[str, str, int | None, str]]] = {
     "package-resolved/negative": [],
     # A Package.swift is not read, and a pin to a branch is not judged.
     "package-resolved/limitation": [],
+    # dnx launches of NuGet packages in an MCP config (tests/test_dnx_launches.py runs them through the engine).
+    "dnx/vulnerable": [(KNOWN, ".vscode/mcp.json", 16, CRITICAL), (KNOWN, ".vscode/mcp.json", 26, HIGH),
+                       ("AAK-KNOWN-VULN-003", ".vscode/mcp.json", 11, MEDIUM),
+                       (MALICIOUS, ".vscode/mcp.json", 21, CRITICAL),
+                       ("AAK-MALICIOUS-RELEASE-002", ".vscode/mcp.json", 6, HIGH)],
+    "dnx/negative": [],
+    "dnx/limitation": [("AAK-KNOWN-VULN-003", ".vscode/mcp.json", line, MEDIUM) for line in (11, 16, 21)]
+                      + [("AAK-MALICIOUS-RELEASE-002", ".vscode/mcp.json", 6, HIGH)],
 }
 
 

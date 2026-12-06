@@ -42,10 +42,10 @@ reported as soon as the feed lists it.
 
 A launch in an MCP client config (`.mcp.json`, `mcp.json` such as
 `.vscode/mcp.json` or `.cursor/mcp.json`, `claude_desktop_config.json`,
-`*.mcp.json`, `*.mcp.yaml`, `*.mcp.yml`) of a PyPI or npm package, through the
+`*.mcp.json`, `*.mcp.yaml`, `*.mcp.yml`) of a PyPI, npm or NuGet package, through the
 launch grammar AAK-SUPPLY-001 reads (npx, pnpx, bunx, `npm exec`, `pnpm dlx`,
-`yarn dlx`, uvx, `uv tool run`, `pipx run`, and `--with` packages), when the
-launch:
+`yarn dlx`, uvx, `uv tool run`, `pipx run`, `--with` packages, and .NET 10's
+`dnx` and `dotnet tool exec`), when the launch:
 
 - names no version (`npx -y local-commander-agent`, `uvx litellm`);
 - names a tag (`local-commander-agent@latest`), which is whatever the registry
@@ -55,6 +55,16 @@ launch:
 
 and the feed lists particular releases of the package as malicious. Both
 `mcpServers` and VS Code's `servers` map are read.
+
+A `dnx` launch (`dnx Some.Server@1.2.3 --yes`, the config NuGet.org prints for an
+MCP server) pins one release with `@1.2.3`, `--version 1.2.3` or `@[1.2.3]`. A
+NuGet range or floating version (`@[1.0,2.0)`, `@1.*`) is not read and counts
+as able to run any release, and a launch with no version is reported even where
+a local tool manifest (`.config/dotnet-tools.json`) pins the package, which
+dnx would then run. The NuGet packages folder dnx runs a tool from is not read
+by the cache check below; `dotnet nuget locals global-packages --list` prints
+where it is. [Supply-chain files](../reference/supply-chain-files.md) has the
+grammar.
 
 It stays quiet for:
 
