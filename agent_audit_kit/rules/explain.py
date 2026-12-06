@@ -69,14 +69,25 @@ REFERENCE_LABELS: dict[str, str] = {
     "adversa_references": "Adversa AI MCP Top 25 (AAK-defined ids)",
     "incident_references": "Incidents and advisories",
     "aicm_references": "CSA AI Controls Matrix (AICM)",
+    "owasp_llm_references": "OWASP Top 10 for LLM Applications 2025",
+    "atlas_references": "MITRE ATLAS",
+    "cosai_mcp_references": "CoSAI MCP threats",
+    "nist_ai_600_1_references": "NIST AI 600-1 (AAK labels for its twelve risks)",
+    "maestro_references": "CSA MAESTRO layer",
 }
 
-#: Field -> name of its id->title table in `output.owasp_report`.
+#: Field -> `module.TABLE`, its id->title table under `agent_audit_kit.output`.
 _TITLE_TABLES: dict[str, str] = {
-    "owasp_mcp_references": "OWASP_MCP",
-    "owasp_agentic_references": "OWASP_AGENTIC",
-    "owasp_ast_references": "OWASP_AST",
-    "adversa_references": "ADVERSA_TOP_25",
+    "owasp_mcp_references": "owasp_report.OWASP_MCP",
+    "owasp_agentic_references": "owasp_report.OWASP_AGENTIC",
+    "owasp_ast_references": "owasp_report.OWASP_AST",
+    "adversa_references": "owasp_report.ADVERSA_TOP_25",
+    "aicm_references": "taxonomies.CSA_AICM_TITLES",
+    "owasp_llm_references": "taxonomies.OWASP_LLM_2025",
+    "atlas_references": "taxonomies.MITRE_ATLAS",
+    "cosai_mcp_references": "taxonomies.COSAI_MCP",
+    "nist_ai_600_1_references": "taxonomies.NIST_AI_600_1",
+    "maestro_references": "taxonomies.MAESTRO",
 }
 
 #: The OWASP reference fields `aak rule list --owasp` matches against.
@@ -186,19 +197,33 @@ def gating_text(rule_id: str) -> str:
 
 
 def _title_tables() -> dict[str, Mapping[str, str]]:
-    from agent_audit_kit.output import owasp_report
+    from agent_audit_kit.output import owasp_report, taxonomies
 
-    return {field: getattr(owasp_report, table, {}) for field, table in _TITLE_TABLES.items()}
+    modules = {"owasp_report": owasp_report, "taxonomies": taxonomies}
+    tables: dict[str, Mapping[str, str]] = {}
+    for field, qualified in _TITLE_TABLES.items():
+        module_name, _, table = qualified.partition(".")
+        tables[field] = getattr(modules[module_name], table, {})
+    return tables
 
 
 def references_text(rule: Any) -> list[tuple[str, str]]:
-    """(label, values) for each non-empty reference field, OWASP and Adversa ids with their titles."""
+    """(label, values) for each non-empty reference field, each id with its title.
+
+    A schema-4 field's label says whether a person reviewed the mapping, as the
+    rule page does (`rules/taxonomy_map.py`).
+    """
     tables = _title_tables()
+    provenance = getattr(rule, "reference_provenance", None) or {}
     out: list[tuple[str, str]] = []
     for field_name, label in REFERENCE_LABELS.items():
         values = list(getattr(rule, field_name, []) or [])
         if not values:
             continue
+        if provenance.get(field_name) == "derived":
+            label += ", derived, not reviewed"
+        elif provenance.get(field_name) == "reviewed":
+            label += ", reviewed"
         titles = tables.get(field_name, {})
         shown = [f"{v} ({titles[v]})" if v in titles else v for v in values]
         out.append((label, ", ".join(shown)))

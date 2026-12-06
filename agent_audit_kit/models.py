@@ -73,13 +73,13 @@ class Category(Enum):
 # RuleDefinition. Consumers (SARIF, rules.json, PR-summary) read this so
 # they can gracefully ignore unknown fields from newer scanners.
 #
-# 2: added `incident_references` + `aicm_references` (v0.3.2). The CSA
-# MCP Security Baseline v0.1 RC is expected to drop this week — when
-# it does, we'll tag rules with `csa_mcp_baseline_references` as a v3
-# addition. Track at:
-#   https://cloudsecurityalliance.org/blog/2025/08/20/securing-the-agentic-ai-control-plane-announcing-the-mcp-security-resource-center
-#   https://cloudsecurityalliance.org/artifacts/ai-controls-matrix
-SCHEMA_VERSION = 3
+# 2: added `incident_references` + `aicm_references` (v0.3.2).
+# 3: added `owasp_ast_references` (v0.3.85).
+# 4: added `atlas_references`, `owasp_llm_references`, `cosai_mcp_references`,
+#    `nist_ai_600_1_references` and `maestro_references`, and on rules
+#    `reference_provenance` (`rules/taxonomy_map.py`). A reader written for 3
+#    ignores the new keys; docs/rule-schema.md lists every version's fields.
+SCHEMA_VERSION = 4
 
 
 @dataclass(frozen=True)
@@ -174,6 +174,18 @@ class Finding:
     # suppression on a finding moved to `ScanResult.suppressed`, or a rejected
     # one (an expired waiver) on a finding still reported. None otherwise.
     suppression: Suppression | None = None
+    # SCHEMA_VERSION 4: MITRE ATLAS technique ids (`AML.T0051`), OWASP Top 10 for
+    # LLM Applications 2025 ids (`LLM01:2025`), CoSAI MCP threat ids (`MCP-T1`),
+    # NIST AI 600-1 risks (`NIST-600-1-09`, AAK's labels for the document's
+    # positions) and CSA MAESTRO layers (`MAESTRO-L4`). The tables are in
+    # `output/taxonomies.py`; which rule carries which, and whether a person
+    # reviewed it, is `rules/taxonomy_map.py`. Last, so positional construction
+    # written for 3 keeps working.
+    atlas_references: list[str] = field(default_factory=list)
+    owasp_llm_references: list[str] = field(default_factory=list)
+    cosai_mcp_references: list[str] = field(default_factory=list)
+    nist_ai_600_1_references: list[str] = field(default_factory=list)
+    maestro_references: list[str] = field(default_factory=list)
 
     def __setattr__(self, name: str, value: object) -> None:
         """Redact credentials from evidence whenever it is set.

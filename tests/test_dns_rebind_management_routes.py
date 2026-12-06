@@ -62,8 +62,8 @@ def test_the_compliance_map_matches_the_endpoint_rule() -> None:
     from agent_audit_kit.rules import builtin
 
     source = Path(builtin.__file__).read_text(encoding="utf-8")
-    assert '"AAK-DNS-REBIND-003": ["IVS-04", "CEK-08"],' in source
-    assert '"AAK-DNS-REBIND-001": ["IVS-04", "CEK-08"],' in source
+    assert '"AAK-DNS-REBIND-003": ["I&S-04", "CEK-03"],' in source
+    assert '"AAK-DNS-REBIND-001": ["I&S-04", "CEK-03"],' in source
 
 
 # ---- the order's fixtures ---------------------------------------------------------------

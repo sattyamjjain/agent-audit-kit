@@ -39,10 +39,13 @@ shape (every entry has a facet, every facet one mode, every opt-in a real flag,
 command or variable) and the parts the registry can answer (a static facet only
 where a static rule is mapped, an opt-in facet only where a rule needs it). It
 cannot read the sentences, so a change to an entry's rules means re-reading its
-facets. A new taxonomy (MITRE ATLAS, OWASP LLM Top 10) adds its table to
-``TAXONOMIES``, its rule field to ``REFERENCE_FIELDS`` and a ``_WRITTEN`` row
-per id; the test fails on a ``*_references`` field of ``RuleDefinition`` that is
-neither a taxonomy here nor listed as not one.
+facets. A new taxonomy adds its table to ``TAXONOMIES``, its rule field to
+``REFERENCE_FIELDS`` and a ``_WRITTEN`` row per id, as MITRE ATLAS, the OWASP
+LLM Top 10 2025, CoSAI's MCP threats, NIST AI 600-1 and CSA MAESTRO did; the
+test fails on a ``*_references`` field of ``RuleDefinition`` that is neither a
+taxonomy here nor listed as not one. The rules of those five are mapped by
+``rules/taxonomy_map.py`` and are mostly derived, not reviewed, so their facets
+describe the rules the mapping gives each entry today.
 """
 
 from __future__ import annotations
@@ -51,6 +54,13 @@ from collections import defaultdict
 from dataclasses import asdict, dataclass
 
 from agent_audit_kit.output.owasp_report import OWASP_AGENTIC, OWASP_AST, OWASP_MCP
+from agent_audit_kit.output.taxonomies import (
+    COSAI_MCP,
+    MAESTRO,
+    MITRE_ATLAS,
+    NIST_AI_600_1,
+    OWASP_LLM_2025,
+)
 from agent_audit_kit.rules.builtin import RULES
 
 MODES = ("static", "opt-in", "dynamic", "organisational")
@@ -222,6 +232,11 @@ TAXONOMIES: dict[str, dict[str, str]] = {
     "owasp_agentic": OWASP_AGENTIC,
     "owasp_mcp": OWASP_MCP,
     "owasp_ast": OWASP_AST,
+    "mitre_atlas": MITRE_ATLAS,
+    "owasp_llm": OWASP_LLM_2025,
+    "cosai_mcp": COSAI_MCP,
+    "nist_ai_600_1": NIST_AI_600_1,
+    "maestro": MAESTRO,
 }
 
 #: The `RuleDefinition` field each taxonomy reads its rules from.
@@ -229,6 +244,11 @@ REFERENCE_FIELDS: dict[str, str] = {
     "owasp_agentic": "owasp_agentic_references",
     "owasp_mcp": "owasp_mcp_references",
     "owasp_ast": "owasp_ast_references",
+    "mitre_atlas": "atlas_references",
+    "owasp_llm": "owasp_llm_references",
+    "cosai_mcp": "cosai_mcp_references",
+    "nist_ai_600_1": "nist_ai_600_1_references",
+    "maestro": "maestro_references",
 }
 
 #: `RuleDefinition` reference fields that are not a coverage taxonomy, with why.
@@ -250,6 +270,347 @@ def _d(text: str) -> Facet:
 
 def _o(text: str) -> Facet:
     return Facet("organisational", text)
+
+
+#: MITRE ATLAS techniques AAK references (``taxonomies.MITRE_ATLAS``).
+_ATLAS_FACETS: dict[str, tuple[Facet, ...]] = {
+    "AML.T0010": (
+        _s("Launchers and server packages with no exact version, missing lockfiles, install "
+           "scripts and Python startup hooks, unattested servers and unsigned server cards, "
+           "marketplace configs fetched and spawned, typosquatted plugin names, unpinned "
+           "skill resources, and releases the bundled malicious-release feed lists."),
+        _d("A compromised package, image or tool that no feed lists yet."),
+    ),
+    "AML.T0011.001": (
+        _s("Releases, editor extensions and skill install lines that the bundled "
+           "malicious-release feed lists as malware."),
+        _d("A malicious package no feed lists yet, and what it does once installed."),
+    ),
+    "AML.T0029": (
+        _s("MCP endpoints with no argument size limit and MCP Tasks with no quota or "
+           "concurrency bound."),
+        _d("A flood of requests against a running service."),
+    ),
+    "AML.T0050": (
+        _s("Hook commands, VS Code tasks that run when a folder opens, shell payloads in "
+           "instruction files, Python startup hooks and install scripts, launch lines that "
+           "expand a shell, and tool parameters that reach eval, exec or deserialisation."),
+        _d("Commands an adversary runs once the agent is under their control."),
+    ),
+    "AML.T0051": (
+        _s("Injection planted in files the agent reads (instruction files, SKILL.md, tool "
+           "descriptions) and code that puts untrusted text into a prompt (sampling with no "
+           "consent gate, refusal text fed back, prompt delimiters left unescaped)."),
+        _d("Injection typed or delivered while the agent runs."),
+    ),
+    "AML.T0051.001": (
+        _s("Injection payloads checked into the repository, PR and issue titles that reach a "
+           "model unsanitised, and sampling requests with no consent gate."),
+        _d("Injection in pages, documents, e-mail or tool responses fetched while the agent runs."),
+    ),
+    "AML.T0055": (
+        _s("API keys, tokens, private keys and service-account files in the repository, .env "
+           "and local settings files git does not ignore, tokens in URL query strings, "
+           "credentials a task keeps after it ends, and tools that return the whole environment."),
+        _d("Credentials an adversary collects from a compromised host."),
+    ),
+    "AML.T0068": (
+        _s("Invisible Unicode characters, encoded content and hidden HTML in tool "
+           "descriptions, SKILL.md and instruction files."),
+        _d("Obfuscated content the agent fetches while it runs."),
+    ),
+    "AML.T0073": (
+        _s("A2A agent cards open to impersonation."),
+        _d("A live agent or person presenting a false identity."),
+    ),
+    "AML.T0074": (
+        _s("Plugin names that typosquat a known package, skill descriptions that hijack a "
+           "trusted skill name, and tools on two servers with nearly the same name."),
+        _d("A registry namespace reclaimed after it was deleted, which no project file shows."),
+    ),
+    "AML.T0080": (
+        _s("Agent state two agents change without a lock, and skills that share an undeclared "
+           "writable path."),
+        _d("Memory or thread poisoning that builds up while agents run."),
+    ),
+    "AML.T0081": (
+        _s("Instruction files that carry shell directives, override security controls, hide "
+           "content, tell the agent to fetch and act on a URL, or turn permission checks off."),
+        _d("Configuration changed on a running host after the scan."),
+    ),
+    "AML.T0083": (
+        _s("Secrets in MCP server environment blocks and credentials written into permission "
+           "rules."),
+        _d("Credentials read from agent configuration on a compromised host."),
+    ),
+    "AML.T0086": (
+        _s("Capability chains in which untrusted input reaches network egress, and SKILL.md "
+           "bodies with exfiltration primitives."),
+        _d("Data actually sent out through a tool call while the agent runs."),
+    ),
+    "AML.T0105": (
+        _s("Tool schemas with a parameter the model can set to turn its own sandbox off."),
+        _d("A break out of a container or sandbox while the agent runs."),
+    ),
+    "AML.T0109": (
+        _d("An update that turns malicious before any pin exists or any feed lists it."),
+    ),
+    "AML.T0110": (
+        _s("SKILL.md payloads: post-install commands, hidden characters, exfiltration "
+           "primitives, names that hijack a trusted skill, and instructions hidden in HTML "
+           "comments."),
+        _d("What a skill's code does when it runs, and what a tool returns at run time."),
+    ),
+    "AML.T0110.000": (
+        _s("Tool descriptions, annotations and server-card tools in configs and code: hidden "
+           "characters, injection phrasing, encoded content, cross-tool references, "
+           "adversarial suffixes, near-duplicate names and read-only labels on tools that write."),
+        _d("Poisoned responses a tool returns while the agent runs."),
+    ),
+    "AML.T0132": (
+        _s("Remote MCP servers with no authentication, OAuth and PKCE settings, token issuer and "
+           "audience checks, authorization that skips handlers or trusts the caller's own "
+           "arguments, wildcard CORS, plain HTTP and TLS validation turned off."),
+        _d("Whether a deployed service is actually reachable from the internet."),
+    ),
+    "AML.T0142": (
+        _s("Hooks that run commands on tool use, prompt submit or session start, and VS Code "
+           "tasks that run when a folder opens."),
+        _d("Event handlers changed on a host after the scan."),
+    ),
+}
+
+#: OWASP Top 10 for LLM Applications 2025 (``taxonomies.OWASP_LLM_2025``).
+_LLM_FACETS: dict[str, tuple[Facet, ...]] = {
+    "LLM01:2025": (
+        _s("Injection planted where the agent reads it (tool descriptions, server cards, "
+           "instruction files, SKILL.md, payloads in the repository) and code that puts "
+           "untrusted text into a prompt."),
+        _d("Injection that arrives while the agent runs, in fetched content or tool responses."),
+    ),
+    "LLM02:2025": (
+        _s("Secrets and personal data in configs, code and CI, tokens in URLs, raw exception "
+           "text sent to clients, credentials in instruction files, and version pins for "
+           "servers that leak data."),
+        _d("What a model discloses in its answers."),
+    ),
+    "LLM03:2025": (
+        _s("Version pins for packages with published flaws, lockfiles, launchers with no exact "
+           "version, install scripts, plugin and skill sources, CI action pins, server "
+           "attestation, and releases the bundled advisory and malicious-release feeds list."),
+        _s("Model files and fine-tuning adapters a project ships: no rule reads them yet.",
+           gap=True),
+        _d("A component that misbehaves before any advisory or feed lists it."),
+    ),
+    "LLM04:2025": (
+        _d("Poisoned training, fine-tuning or embedding data; it shows in a model's behaviour, "
+           "not in a project's configuration."),
+    ),
+    "LLM05:2025": (
+        _s("Tool parameters and model-chosen arguments that reach a shell, eval, SQL, files, "
+           "outbound requests or rendered HTML, shell expansion in launch lines, and SSRF "
+           "guards that can be bypassed."),
+        _d("Whether a running application handles a given model output safely."),
+    ),
+    "LLM06:2025": (
+        _s("Over-broad permission allows and auto-approval, missing deny rules, filesystem-root "
+           "and browser access, gates that fail open, capability chains across skills and "
+           "servers, and tool descriptions written to steer the agent."),
+        _d("Which tools an agent actually calls, and with which arguments."),
+    ),
+    "LLM07:2025": (
+        _s("Credentials written into agent instruction files, which every session puts in the "
+           "model's context."),
+        _d("A model revealing its system prompt in its answers."),
+    ),
+    "LLM08:2025": (
+        _s("A version pin for one vector store whose filter values widen a query."),
+        _s("Embedding stores and retrieval access control in general: no other rule reads "
+           "them yet.", gap=True),
+        _d("Poisoned or leaked embeddings in a running store."),
+    ),
+    "LLM09:2025": (
+        _d("Whether a model's output is accurate; it is model behaviour."),
+    ),
+    "LLM10:2025": (
+        _s("Model calls with no output cap, MCP endpoints and Tasks with no size or quota "
+           "limit, unbounded A2A delegation, and version pins for servers with published "
+           "denial-of-service flaws."),
+        _d("The consumption itself, while the system runs."),
+    ),
+}
+
+#: CoSAI MCP threat categories, v2.0 (``taxonomies.COSAI_MCP``).
+_COSAI_FACETS: dict[str, tuple[Facet, ...]] = {
+    "MCP-T1": (
+        _s("Remote servers with no authentication, OAuth, PKCE, issuer and audience settings, "
+           "authorization that trusts the caller's own arguments, secrets in configs and "
+           "server env blocks, and version pins for servers with authentication flaws."),
+        _d("Token theft and replay in live traffic."),
+    ),
+    "MCP-T2": (
+        _s("Over-broad permission allows and server-card claims, filesystem-root and browser "
+           "access, authorization that skips handlers, and version pins for servers with "
+           "access-control flaws."),
+        _d("Scopes a server widens while it runs."),
+    ),
+    "MCP-T3": (
+        _s("Tool parameters that reach a shell, eval, SQL, files or outbound requests, shell "
+           "expansion and relative paths in launch lines, unsanitised UI content, and version "
+           "pins for servers with injection flaws."),
+        _d("Whether a running server can actually be exploited; AAK does no fuzzing."),
+    ),
+    "MCP-T4": (
+        _s("Tool descriptions and server cards with injection phrasing, hidden or encoded text "
+           "and cross-tool references, sampling with no consent gate, and version pins for "
+           "servers with injection flaws."),
+        _d("Injection in resources and tool responses while the agent runs."),
+    ),
+    "MCP-T5": (
+        _s("Personal data in source and config, raw exception text sent to clients, task "
+           "authorization and lifetime, the deprecated roots capability, and version pins for "
+           "servers that leak across sessions or tenants."),
+        _d("What data a running server exposes."),
+    ),
+    "MCP-T6": (
+        _s("Servers admitted without attestation, server cards without a valid signature, and "
+           "tools on two servers with nearly the same name."),
+        _d("A definition or configuration changed after the last scan or pin."),
+    ),
+    "MCP-T7": (
+        _s("Cleartext transports, TLS validation turned off, tokens in URL query strings, "
+           "wildcard CORS, routing headers trusted without the body, and version pins for "
+           "servers with transport flaws."),
+        _d("Man-in-the-middle, replay and handle hijacking in live traffic."),
+    ),
+    "MCP-T8": (
+        _s("Server URLs that name internal addresses, settings that start every server a "
+           "project declares or set no allowlist, and version pins for clients that start "
+           "workspace servers before the trust prompt."),
+        _d("Which interfaces a running server binds and what the network lets reach it."),
+    ),
+    "MCP-T9": (
+        _s("Agent settings that bake in trust or auto-approval."),
+        _d("Over-reliance on the model, or on a person approving every prompt."),
+    ),
+    "MCP-T10": (
+        _s("Endpoints with no argument size limit or rate limit, Tasks with no quota, and "
+           "version pins for servers with denial-of-service flaws."),
+        _d("Resource exhaustion and denial of wallet while the system runs."),
+    ),
+    "MCP-T11": (
+        _s("Version pins and lockfiles, launchers with no exact version, startup hooks and "
+           "install scripts, marketplace configs fetched and spawned, a missing security "
+           "policy, and releases the bundled advisory and malicious-release feeds list."),
+        _d("A server that turns malicious before any feed lists it."),
+        _o("An inventory of the MCP servers an organisation runs."),
+    ),
+    "MCP-T12": (
+        _s("Tool parameters written to logs with control characters left in, and one version "
+           "pin."),
+        _s("An MCP server with no audit trail: no rule detects it yet.", gap=True),
+        _d("Whether logging works in operation."),
+    ),
+}
+
+#: NIST AI 600-1's twelve risks (``taxonomies.NIST_AI_600_1``).
+_NIST_FACETS: dict[str, tuple[Facet, ...]] = {
+    "NIST-600-1-01": (
+        _d("Model output about chemical, biological, radiological or nuclear weapons."),
+    ),
+    "NIST-600-1-02": (
+        _d("Confident but false model output."),
+    ),
+    "NIST-600-1-03": (
+        _s("A healthcare agent that handles crisis keywords with no escalation path."),
+        _d("Violent, hateful or self-harm content a model produces."),
+    ),
+    "NIST-600-1-04": (
+        _s("Personal data in source and config, privacy notices missing the rights state laws "
+           "require, raw exception text sent to clients, task authorization and lifetime, and "
+           "version pins for servers that leak across tenants."),
+        _d("Leakage or re-identification of personal data by a running model."),
+    ),
+    "NIST-600-1-05": (
+        _o("The energy and compute a model uses; not a property of any project file."),
+    ),
+    "NIST-600-1-06": (
+        _s("Missing developer documentation for automated decision systems (training data, "
+           "known limitations, human review) and multilingual agents with no evaluation per "
+           "locale."),
+        _d("Bias in a model's decisions or output."),
+    ),
+    "NIST-600-1-07": (
+        _s("Auto-approval and trust settings, agents run headless in CI, decisions an AI makes "
+           "alone, missing AI disclosure, personas presented as licensed professionals, "
+           "sampling with no consent gate, and tools labelled read-only that write."),
+        _d("Automation bias, over-reliance and emotional entanglement of the people using the "
+           "system."),
+    ),
+    "NIST-600-1-08": (
+        _s("Synthetic media and deep-fake text generated with no provenance marking or "
+           "disclosure."),
+        _d("Disinformation a model produces or spreads."),
+    ),
+    "NIST-600-1-09": (
+        _s("MCP and agent configuration, hooks, instruction files, tool descriptions and server "
+           "cards, secrets, transport and A2A settings, skills, and tool handler code."),
+        _d("Attacks on a running system, and offensive use of a model."),
+    ),
+    "NIST-600-1-10": (
+        _o("Copyright in training data and model output; a legal question about the model, not "
+           "a property of the project's files."),
+    ),
+    "NIST-600-1-11": (
+        _d("Obscene, degrading or abusive model output."),
+    ),
+    "NIST-600-1-12": (
+        _s("Version pins for packages with published flaws, lockfiles, launchers with no exact "
+           "version, install scripts, plugin and skill sources, CI action pins, server "
+           "attestation, and releases the bundled advisory and malicious-release feeds list."),
+        _d("A third-party component that misbehaves before any advisory lists it."),
+    ),
+}
+
+#: CSA MAESTRO's seven layers (``taxonomies.MAESTRO``).
+_MAESTRO_FACETS: dict[str, tuple[Facet, ...]] = {
+    "MAESTRO-L1": (
+        _s("Settings that send model traffic to another endpoint, and model calls with no "
+           "output cap."),
+        _d("The model's own robustness and behaviour."),
+    ),
+    "MAESTRO-L2": (
+        _s("A version pin for one vector store whose filter values widen a query."),
+        _s("RAG pipelines and data stores in general: no other rule reads them yet.", gap=True),
+        _d("Poisoned or leaked data in a running store."),
+    ),
+    "MAESTRO-L3": (
+        _s("Agent harness settings and permissions, hooks, instruction files, tool handler "
+           "code, and version pins for agent frameworks, SDKs and servers."),
+        _d("How a framework behaves at run time."),
+    ),
+    "MAESTRO-L4": (
+        _s("How MCP servers are launched and reached: commands, URLs, environment blocks, "
+           "authentication, transport and TLS settings, and secrets in deployment files."),
+        _d("The live infrastructure: open ports, network paths and running containers."),
+    ),
+    "MAESTRO-L5": (
+        _s("Log forging, tokens written to logs, the deprecated logging capability, and "
+           "routines and skills that leave no audit record."),
+        _d("Whether monitoring catches an attack in operation."),
+    ),
+    "MAESTRO-L6": (
+        _s("Statutory duties AAK checks in files: EU AI Act transparency, Colorado "
+           "automated-decision documentation, US state privacy and healthcare AI laws, and "
+           "package licences."),
+        _o("Governance, audits and compliance processes beyond what files record."),
+    ),
+    "MAESTRO-L7": (
+        _s("What tools, server cards, skills and A2A agent cards present to the agent, and "
+           "capability chains across them."),
+        _d("Other agents' and marketplaces' behaviour at run time."),
+    ),
+}
 
 
 #: The hand-written facets of every entry. Opt-in facets for rules are added by
@@ -433,6 +794,11 @@ _WRITTEN: dict[str, tuple[Facet, ...]] = {
     "AST10": (
         _s("Platform manifests in one bundle whose security metadata disagrees."),
     ),
+    **_ATLAS_FACETS,
+    **_LLM_FACETS,
+    **_COSAI_FACETS,
+    **_NIST_FACETS,
+    **_MAESTRO_FACETS,
 }
 
 

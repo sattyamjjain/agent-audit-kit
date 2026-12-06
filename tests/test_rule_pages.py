@@ -665,6 +665,8 @@ def test_every_rule_definition_field_is_rendered_or_acknowledged() -> None:
     handled = {
         "rule_id", "title", "description", "severity", "category", "remediation",
         "sarif_name", "auto_fixable", "limitations",
+        # Rendered beside each schema-4 reference label ("derived, not reviewed").
+        "reference_provenance",
     }
     unhandled = sorted(
         f.name

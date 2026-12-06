@@ -77,7 +77,7 @@ def test_the_rule_is_critical_transport_security_beside_dns_rebind_003() -> None
     assert rule.sarif_name == "HeaderTrustedLoopbackGate"
     assert rule.cve_references == ["CVE-2026-137189", "CVE-2026-9186"]
     assert "CWE-346" in rule.description
-    assert rule.aicm_references == RULES[REBIND_ROUTES].aicm_references == ["IVS-04", "CEK-08"]
+    assert rule.aicm_references == RULES[REBIND_ROUTES].aicm_references == ["I&S-04", "CEK-03"]
     assert rule.limitations
 
 

@@ -119,7 +119,7 @@ def test_helio_rule() -> None:
     assert rule.severity is Severity.MEDIUM
     assert rule.category.value == "supply-chain"
     assert rule.owasp_mcp_references == ["MCP04:2025", "MCP07:2025"]
-    assert rule.aicm_references == ["IAM-01", "IVS-04", "STA-08"]
+    assert rule.aicm_references == ["IAM-01", "I&S-04", "STA-08"]
     assert HELIO_GHSA in rule.description
     assert "allow_open_mode" in rule.description and "api_secret" in rule.limitations
 

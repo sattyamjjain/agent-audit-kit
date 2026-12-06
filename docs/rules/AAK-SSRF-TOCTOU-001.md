@@ -11,7 +11,7 @@
 | CWE | CWE-367 (TOCTOU) + CWE-918 (SSRF) |
 | OWASP MCP | MCP05:2025 (Command Injection & Execution) |
 | OWASP Agentic | ASI02 (Tool Misuse and Exploitation) |
-| AICM | IVS-04, AIS-08 |
+| AICM | I&S-04, AIS-08 |
 | CVE | [CVE-2026-41488](https://nvd.nist.gov/vuln/detail/CVE-2026-41488) |
 | Advisory | [GHSA-r7w7-9xr2-qq2r](https://github.com/advisories/GHSA-r7w7-9xr2-qq2r) |
 

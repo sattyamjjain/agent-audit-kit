@@ -104,7 +104,7 @@ def test_siyuan_rule() -> None:
     assert rule.category.value == "supply-chain"
     assert rule.owasp_mcp_references == ["MCP04:2025"]
     assert rule.adversa_references == ["ADV-SSRF-02"]
-    assert rule.aicm_references == ["IVS-04", "STA-08"]
+    assert rule.aicm_references == ["I&S-04", "STA-08"]
     assert SIYUAN_GHSA in rule.description and "3e1b977e" in rule.description
     assert "v3.8.9 fires this rule and that one alone" in rule.limitations
 

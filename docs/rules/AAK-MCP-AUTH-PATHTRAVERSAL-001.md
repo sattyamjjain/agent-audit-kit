@@ -11,7 +11,7 @@
 | CWE | CWE-22 (Path Traversal) |
 | OWASP MCP | MCP07:2025 (Insufficient Authentication & Authorization) |
 | OWASP Agentic | ASI03 (Identity and Privilege Abuse) |
-| AICM | IAM-01, IVS-04 |
+| AICM | IAM-01, I&S-04 |
 | CVE | [CVE-2026-52830](https://nvd.nist.gov/vuln/detail/CVE-2026-52830) (CVSS 9.4) |
 
 ## What it catches

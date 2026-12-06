@@ -71,3 +71,47 @@ def test_toolkit_note_is_sourced_and_honest() -> None:
     assert "https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications" in text
     # honest framing — static scanner vs runtime enforcement, not a head-to-head
     assert "static" in text.lower() and "runtime" in text.lower()
+
+
+_TAXONOMY_PAGES = (
+    "mitre-atlas.md",
+    "owasp-llm-top10-2025.md",
+    "cosai-mcp-threats.md",
+    "nist-ai-600-1.md",
+    "csa-maestro.md",
+    "csa-aicm.md",
+)
+
+
+def test_the_six_taxonomy_pages_are_generated_checked_and_in_the_nav() -> None:
+    targets = {path.name for path, _ in gen_coverage._targets()}
+    nav = (_ROOT / "mkdocs.yml").read_text(encoding="utf-8")
+    for name in _TAXONOMY_PAGES:
+        assert name in targets, name
+        assert (_ROOT / "docs" / "coverage" / name).is_file(), name
+        assert f"coverage/{name}" in nav, name
+
+
+def test_each_taxonomy_page_states_reviewed_and_derived_counts() -> None:
+    from agent_audit_kit.rules import taxonomy_map
+    from agent_audit_kit.rules.builtin import RULES
+
+    for page in gen_coverage._taxonomy_pages():
+        counts = taxonomy_map.provenance_counts(RULES, page.field)
+        text = gen_coverage.render_taxonomy(page)
+        assert (
+            f"{counts['reviewed']} reviewed by a person, {counts['derived']} derived." in text
+        ), page.path.name
+        assert "| Reviewed / derived |" in text, page.path.name
+
+
+def test_the_aicm_page_counts_controls_out_of_247() -> None:
+    from agent_audit_kit.output import taxonomies
+    from agent_audit_kit.rules.builtin import RULES
+
+    touched = {c for rule in RULES.values() for c in rule.aicm_references}
+    text = gen_coverage.render_aicm()
+    assert f"**Controls touched: {len(touched)} of 247 (v1.1).**" in text
+    for prefix, (_title, total) in taxonomies.CSA_AICM_DOMAINS.items():
+        k = sum(1 for c in touched if taxonomies.aicm_domain(c) == prefix)
+        assert f"| {prefix} | " in text and f" | {k} of {total} |" in text, prefix

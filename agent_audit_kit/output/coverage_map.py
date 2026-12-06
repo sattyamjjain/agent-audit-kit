@@ -6,7 +6,9 @@ For every rule in the built-in registry this emits: id, title, severity,
 category, the CVE(s) it covers, its OWASP MCP Top-10 slot, its OWASP Agentic
 Top-10 (2026) slot, the NSA MCP CSI control it evidences, the EU AI Act
 article it maps to and its detection label (``static`` unless the rule needs an
-opt-in mode, from ``coverage_boundaries.rule_mode``) — then groups and counts by
+opt-in mode, from ``coverage_boundaries.rule_mode``), its MITRE ATLAS, OWASP LLM
+2025, CoSAI MCP, NIST AI 600-1 and CSA MAESTRO ids with whether each set was
+reviewed or derived (``rules/taxonomy_map.py``) — then groups and counts by
 framework. ``boundaries`` carries, for every OWASP entry, which part a static
 scan can judge, which part needs an opt-in mode and which part is out of scope. Every mapping is
 derived from the committed registry and the existing compliance / OWASP tables
@@ -25,7 +27,9 @@ from typing import Any, cast
 
 from agent_audit_kit.output.compliance import FRAMEWORKS
 from agent_audit_kit.output.coverage_boundaries import boundaries_json, label, rule_mode
+from agent_audit_kit.output import taxonomies as tax
 from agent_audit_kit.output.owasp_report import OWASP_AGENTIC, OWASP_MCP
+from agent_audit_kit.rules import taxonomy_map
 from agent_audit_kit.rules.builtin import RULES
 
 _CSI = cast("dict[str, Any]", FRAMEWORKS["nsa-mcp-csi-2026"])
@@ -77,9 +81,59 @@ def _labelled(codes: list[str], titles: dict[str, str]) -> list[str]:
     return [f"{c} {titles[c]}" if c in titles else c for c in codes]
 
 
+#: Schema-4 field -> the key its ids are listed under in each row, and counted
+#: under (``by_<key>``) in the summary.
+_SCHEMA4_KEYS: dict[str, str] = {
+    taxonomy_map.ATLAS: "mitre_atlas",
+    taxonomy_map.LLM: "owasp_llm_2025",
+    taxonomy_map.COSAI: "cosai_mcp",
+    taxonomy_map.NIST: "nist_ai_600_1",
+    taxonomy_map.MAESTRO_FIELD: "maestro",
+}
+
+
+def _schema4_frameworks() -> dict[str, Any]:
+    used_aicm = sorted({c for rule in RULES.values() for c in rule.aicm_references})
+    return {
+        "mitre_atlas": {
+            "version": tax.MITRE_ATLAS_VERSION,
+            "source": tax.MITRE_ATLAS_SOURCE,
+            "techniques": tax.MITRE_ATLAS,
+        },
+        "owasp_llm_top10_2025": tax.OWASP_LLM_2025,
+        "cosai_mcp_threats": {
+            "version": tax.COSAI_MCP_VERSION,
+            "status": tax.COSAI_MCP_STATUS,
+            "source": tax.COSAI_MCP_SOURCE,
+            "threats": tax.COSAI_MCP,
+        },
+        "nist_ai_600_1": {
+            "version": tax.NIST_AI_600_1_VERSION,
+            "source": tax.NIST_AI_600_1_URL,
+            "note": "NIST gives the risks no ids; NIST-600-1-01 to -12 are AAK's labels for "
+            "section 2.1 to 2.12",
+            "risks": tax.NIST_AI_600_1,
+        },
+        "csa_maestro": {"source": tax.MAESTRO_URL, "layers": tax.MAESTRO},
+        "csa_aicm": {
+            "version": tax.CSA_AICM_VERSION,
+            "total_controls": tax.CSA_AICM_TOTAL,
+            "controls_touched": len(used_aicm),
+        },
+    }
+
+
+def _provenance_summary() -> dict[str, dict[str, int]]:
+    return {
+        key: taxonomy_map.provenance_counts(RULES, field_name)
+        for field_name, key in _SCHEMA4_KEYS.items()
+    }
+
+
 def build_coverage() -> dict[str, Any]:
     """The full crosswalk: per-rule rows + framework roll-ups + reserved slots."""
     rows: list[dict[str, Any]] = []
+    by_schema4: dict[str, dict[str, int]] = {key: {} for key in _SCHEMA4_KEYS.values()}
     cve_set: set[str] = set()
     by_sev: dict[str, int] = {}
     by_cat: dict[str, int] = {}
@@ -104,8 +158,13 @@ def build_coverage() -> dict[str, Any]:
             "nsa_mcp_csi": csi,
             "eu_ai_act": eu,
             "detection": rule_mode(rid),
+            **{key: list(getattr(rule, field_name)) for field_name, key in _SCHEMA4_KEYS.items()},
+            "reference_provenance": dict(sorted(rule.reference_provenance.items())),
         }
         rows.append(row)
+        for field_name, key in _SCHEMA4_KEYS.items():
+            for code in getattr(rule, field_name):
+                by_schema4[key][code] = by_schema4[key].get(code, 0) + 1
 
         cve_set.update(rule.cve_references)
         by_sev[rule.severity.value] = by_sev.get(rule.severity.value, 0) + 1
@@ -143,12 +202,15 @@ def build_coverage() -> dict[str, Any]:
             "by_owasp_mcp": dict(sorted(by_mcp.items())),
             "by_nsa_mcp_csi": dict(sorted(by_csi.items())),
             "by_eu_ai_act": dict(sorted(by_eu.items())),
+            **{f"by_{key}": dict(sorted(counts.items())) for key, counts in by_schema4.items()},
+            "reference_provenance": _provenance_summary(),
         },
         "frameworks": {
             "owasp_agentic_top10_2026": OWASP_AGENTIC,
             "owasp_mcp_top10_2025": OWASP_MCP,
             "nsa_mcp_csi_2026": _CSI["source"],
             "eu_ai_act": {"name": _EU["name"], "articles": sorted(_EU["controls"])},
+            **_schema4_frameworks(),
         },
         "reserved_surfaces_2026_07_28": reserved,
         "boundaries": boundaries_json(),
@@ -182,6 +244,13 @@ def render_markdown() -> str:
         f"| OWASP MCP Top-10 (2025) | {_fmt_counts(s['by_owasp_mcp'])} |",
         f"| NSA MCP CSI ({src['doc_id']}) | {len(s['by_nsa_mcp_csi'])} / 9 controls |",
         f"| EU AI Act | {len(s['by_eu_ai_act'])} / {len(data['frameworks']['eu_ai_act']['articles'])} articles |",
+        f"| MITRE ATLAS {tax.MITRE_ATLAS_VERSION} (derived) | {_fmt_counts(s['by_mitre_atlas'])} |",
+        f"| OWASP LLM Top 10 2025 (derived) | {_fmt_counts(s['by_owasp_llm_2025'])} |",
+        f"| CoSAI MCP threats (derived) | {_fmt_counts(s['by_cosai_mcp'])} |",
+        f"| NIST AI 600-1 (derived) | {_fmt_counts(s['by_nist_ai_600_1'])} |",
+        f"| CSA MAESTRO (derived) | {_fmt_counts(s['by_maestro'])} |",
+        f"| CSA AICM v{tax.CSA_AICM_VERSION} | "
+        f"{data['frameworks']['csa_aicm']['controls_touched']} / {tax.CSA_AICM_TOTAL} controls |",
         "",
         "## 2026-07-28 MCP-final surfaces (crosswalk slots)",
         "",
@@ -193,7 +262,7 @@ def render_markdown() -> str:
         out.append(f"| {r['surface']} | {r['reference']} | {r['status']} | {rules} |")
     out += [
         "",
-        "## Detection per OWASP entry",
+        "## Detection per taxonomy entry",
         "",
         "A rule count is not a detection claim. Each label says which part of the entry "
         "a default scan judges (`static`), which part needs an opt-in mode and which "

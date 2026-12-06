@@ -11,7 +11,7 @@
 | CWE | CWE-601 (Open Redirect) + CWE-918 (SSRF) |
 | OWASP MCP | MCP05:2025 (Command Injection & Execution) |
 | OWASP Agentic | ASI02 (Tool Misuse and Exploitation) |
-| AICM | IVS-04, AIS-08 |
+| AICM | I&S-04, AIS-08 |
 | CVE | [CVE-2026-41481](https://nvd.nist.gov/vuln/detail/CVE-2026-41481) |
 | Advisory | [GHSA-fv5p-p927-qmxr](https://github.com/advisories/GHSA-fv5p-p927-qmxr) |
 

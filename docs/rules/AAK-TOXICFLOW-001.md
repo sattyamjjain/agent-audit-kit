@@ -11,7 +11,7 @@
 | Data | `agent_audit_kit/data/toxic_flow_pairs.yml` |
 | OWASP MCP | none |
 | OWASP Agentic | ASI02 (Tool Misuse and Exploitation) |
-| AICM | AIS-12, CCC-08 |
+| AICM | AIS-12, AIS-11 |
 | Origin | [Snyk Agent Scan](https://github.com/snyk/agent-scan) parity |
 
 ## Feature-flag status

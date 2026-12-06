@@ -90,6 +90,11 @@ def _violations_for(rule_id: str, rule: Any) -> list[dict[str, str]]:
             getattr(rule, "severity", Severity.INFO) != Severity.INFO
             and category != Category.LEGAL_COMPLIANCE
         ):
+            # The schema-4 taxonomies count only when a person reviewed the
+            # mapping: a derived MAESTRO layer or NIST risk comes from the
+            # rule's category alone, so every rule has one and the check
+            # would pass for all of them.
+            provenance = getattr(rule, "reference_provenance", None) or {}
             has_any_external = any(
                 getattr(rule, attr, None)
                 for attr in (
@@ -99,7 +104,7 @@ def _violations_for(rule_id: str, rule: Any) -> list[dict[str, str]]:
                     "aicm_references",
                     "cve_references",
                 )
-            )
+            ) or any(how == "reviewed" for how in provenance.values())
             if not has_any_external:
                 out.append({
                     "rule_id": rule_id,
