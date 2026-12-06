@@ -84,6 +84,15 @@ MCP Go SDK (`mcp.AddTool`, `server.AddTool`), under rule ids of their own:
 AAK-TAINT-GO-*. [Tool-handler data flow](../taint.md#go) lists what each SDK
 hands a handler that counts as the caller's input. Go has no pattern arm: without
 the extra no Go handler is analysed, and the scan says so.
+## Ruby, PHP and Swift
+
+With the same extra, the engine reads Ruby tool handlers (MCP Ruby SDK
+`MCP::Tool` classes and define blocks, fast-mcp tool classes) and PHP ones
+(`#[McpTool]` methods, `addTool` and `withTool` closures, Laravel MCP
+`Tool::handle`), under AAK-TAINT-RUBY-* and AAK-TAINT-PHP-*. Swift tool handlers
+(`withMethodHandler(CallTool.self)`) are read by patterns alone, under
+AAK-TAINT-SWIFT-*: no Swift grammar loads on Python 3.9. [Tool-handler data
+flow](../taint.md#ruby) lists the entry points and the sinks.
 
 ## Rust
 

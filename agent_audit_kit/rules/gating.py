@@ -45,7 +45,8 @@ touch each definition instead of one line.
 
 A second reason holds rules since the Java, Kotlin and C# data-flow arms: a rule
 for a language new to data flow (AAK-TAINT-JVM-*, AAK-TAINT-CSHARP-*,
-AAK-TAINT-GO-*) reports
+AAK-TAINT-GO-*, AAK-TAINT-RUBY-*, AAK-TAINT-PHP-*, and AAK-TAINT-SWIFT-*, whose
+only arm is a pattern one) reports
 but does not gate until ``benchmarks/taint_polyglot/RESULTS.md`` publishes its
 precision from 30 or more adjudicated findings with a Wilson lower bound of at
 least 60%, and leaves ``HELD`` in the change that publishes it.
@@ -109,6 +110,21 @@ HELD: dict[str, Hold] = {
     "AAK-TAINT-GO-003": UNMEASURED_CODE_FLOW,
     "AAK-TAINT-GO-004": UNMEASURED_CODE_FLOW,
     "AAK-TAINT-GO-005": UNMEASURED_CODE_FLOW,
+    "AAK-TAINT-RUBY-001": UNMEASURED_CODE_FLOW,
+    "AAK-TAINT-RUBY-002": UNMEASURED_CODE_FLOW,
+    "AAK-TAINT-RUBY-003": UNMEASURED_CODE_FLOW,
+    "AAK-TAINT-RUBY-004": UNMEASURED_CODE_FLOW,
+    "AAK-TAINT-RUBY-005": UNMEASURED_CODE_FLOW,
+    "AAK-TAINT-PHP-001": UNMEASURED_CODE_FLOW,
+    "AAK-TAINT-PHP-002": UNMEASURED_CODE_FLOW,
+    "AAK-TAINT-PHP-003": UNMEASURED_CODE_FLOW,
+    "AAK-TAINT-PHP-004": UNMEASURED_CODE_FLOW,
+    "AAK-TAINT-PHP-005": UNMEASURED_CODE_FLOW,
+    "AAK-TAINT-SWIFT-001": UNMEASURED_CODE_FLOW,
+    "AAK-TAINT-SWIFT-002": UNMEASURED_CODE_FLOW,
+    "AAK-TAINT-SWIFT-003": UNMEASURED_CODE_FLOW,
+    "AAK-TAINT-SWIFT-004": UNMEASURED_CODE_FLOW,
+    "AAK-TAINT-SWIFT-005": UNMEASURED_CODE_FLOW,
 }
 
 NOT_GATING: frozenset[str] = frozenset(HELD)

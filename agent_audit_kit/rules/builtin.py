@@ -642,6 +642,21 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-TAINT-GO-003": ["AIS-07"],
     "AAK-TAINT-GO-004": ["AIS-07"],
     "AAK-TAINT-GO-005": ["AIS-07"],
+    "AAK-TAINT-RUBY-001": ["AIS-07"],
+    "AAK-TAINT-RUBY-002": ["AIS-07"],
+    "AAK-TAINT-RUBY-003": ["AIS-07"],
+    "AAK-TAINT-RUBY-004": ["AIS-07"],
+    "AAK-TAINT-RUBY-005": ["AIS-07"],
+    "AAK-TAINT-PHP-001": ["AIS-07"],
+    "AAK-TAINT-PHP-002": ["AIS-07"],
+    "AAK-TAINT-PHP-003": ["AIS-07"],
+    "AAK-TAINT-PHP-004": ["AIS-07"],
+    "AAK-TAINT-PHP-005": ["AIS-07"],
+    "AAK-TAINT-SWIFT-001": ["AIS-07"],
+    "AAK-TAINT-SWIFT-002": ["AIS-07"],
+    "AAK-TAINT-SWIFT-003": ["AIS-07"],
+    "AAK-TAINT-SWIFT-004": ["AIS-07"],
+    "AAK-TAINT-SWIFT-005": ["AIS-07"],
     "AAK-POISON-001": ["AIS-07"],
     "AAK-POISON-002": ["AIS-07"],
     "AAK-POISON-003": ["AIS-07"],
@@ -4701,6 +4716,419 @@ _r(
         + " Only `database/sql` methods are sinks: an ORM's or another driver's "
         "raw-query API (`gorm`'s `Raw`, `pgx`'s `Query`) is not, and neither is the "
         "caller's whole query passed as it is (`db.Query(query)`)."
+    ),
+)
+
+
+# ---------------------------------------------------------------------------
+# Ruby, PHP and Swift tool-handler sinks (15 rules)
+# ---------------------------------------------------------------------------
+
+_SCRIPT_FLOW_LIMITATION = (
+    "A tool argument is followed within its handler, blocks and closures written "
+    "inside it included, and into one method or function the same file defines, "
+    "through its first eight parameters; a value kept in an instance variable or a "
+    "property, or passed two calls deep, is not followed. A function the arm does "
+    "not know returns nothing it follows, and neither does a lookup in a constant or "
+    "an array that does not carry the argument. Names are matched by spelling, so a "
+    "variable that once held the argument still counts after it is reassigned. A "
+    "file over 1,000,000 bytes is not read, handlers past the file's 2,000th are not "
+    "analysed, and a file whose syntax tree holds more than 2,000,000 nodes, or whose "
+    "methods cost more than four times that tree to read once each, is refused and "
+    "reported as not scanned. With the grammar installed, a file whose handlers the "
+    "arm does not recognise is read by neither arm. Without the `taint` extra, the "
+    "pattern arm reports a line in a handler's body that calls the sink and names a "
+    "parameter, or a name assigned from one on an earlier line of the body: a value "
+    "built over several lines (a heredoc) or passed to a helper is missed, and no "
+    "guard or sanitizer is seen."
+)
+
+_RUBY_FLOW_LIMITATION = (
+    "The data-flow arm needs the `taint` extra's Ruby grammar. It reads a class whose "
+    "superclass is written `MCP::Tool` (its `self.call`), `FastMcp::Tool`, "
+    "`ActionTool::Base` or `ApplicationTool` (its `call`), and the block given to "
+    "`MCP::Tool.define` or a server's `define_tool`; a tool class whose superclass is "
+    "another class of the project's own is not read. `server_context:` and a block "
+    "parameter are not sources. "
+    + _SCRIPT_FLOW_LIMITATION
+)
+
+_PHP_FLOW_LIMITATION = (
+    "The data-flow arm needs the `taint` extra's PHP grammar. It reads a method with "
+    "`#[McpTool]` (or the `__invoke` of a class with it), a closure or arrow function "
+    "given to `->addTool()` or `->withTool()`, and the `handle` method of a class "
+    "extending Laravel MCP's `Tool`, whose `Request` parameter alone is a source; a "
+    "handler given as `[Tools::class, 'run']` is not read. Parameters typed "
+    "`RequestContext`, `ClientGateway`, `SessionInterface` or `MessageFactory`, which "
+    "the SDK fills in, or `int`, `float` or `bool`, which hold no text, are not "
+    "sources. "
+    + _SCRIPT_FLOW_LIMITATION
+)
+
+_SWIFT_LIMITATION = (
+    "Swift is read by patterns alone: no Swift grammar loads in the py-tree-sitter "
+    "release Python 3.9 gets, so there is no data-flow arm, and each finding says so. "
+    "The arm reads the closure given to the MCP Swift SDK's "
+    "`withMethodHandler(CallTool.self)`, whose `params.arguments` is the source. It "
+    "reports a line in the closure's body that calls the sink and names "
+    "`params.arguments`, or a name assigned from it on an earlier line of the body; a "
+    "value passed to a function (one function per tool, chosen by `switch "
+    "params.name`), built over several lines or kept in a property is missed, and no "
+    "guard or sanitizer is seen. A file over 1,000,000 bytes is not read, and handlers "
+    "past the file's 2,000th are not analysed."
+)
+
+_r(
+    "AAK-TAINT-RUBY-001",
+    "Ruby MCP tool argument reaches a command the server runs",
+    "A Ruby tool handler's argument reaches `system`, `exec`, `spawn`, backticks or "
+    "`%x()`, an `Open3` call, `IO.popen` or `PTY.spawn` as the whole command line, as "
+    "the program to run, or as the script a shell (`sh`, `bash`) is given after `-c`. "
+    "Handlers are MCP Ruby SDK `MCP::Tool` classes, `MCP::Tool.define` and "
+    "`define_tool` blocks, and fast-mcp tool classes.",
+    Severity.CRITICAL,
+    Category.TAINT_ANALYSIS,
+    "Run a fixed program with the argument as its own element "
+    "(`system(\"git\", \"log\", \"--\", ref)`), never as one command line or through a "
+    "shell, and check the argument against an allowlist first.",
+    sarif_name="RubyTaintCommand",
+    owasp_mcp_references=["MCP05:2025"],
+    owasp_agentic_references=["ASI05"],
+    adversa_references=["ADV-INJECT-04"],
+    limitations=(
+        _RUBY_FLOW_LIMITATION
+        + " Arguments given to a fixed program written in place "
+        "(`system(\"git\", \"log\", ref)`) are not reported: they choose neither the "
+        "program nor a shell script."
+    ),
+)
+
+_r(
+    "AAK-TAINT-RUBY-002",
+    "Ruby MCP tool argument is evaluated, loaded or called by name",
+    "A Ruby tool handler's argument reaches `eval`, `instance_eval`, `class_eval` or "
+    "`module_eval` as a string, `load`, `require` or `require_relative`, or the method "
+    "name `send`, `public_send` or `__send__` is given.",
+    Severity.CRITICAL,
+    Category.TAINT_ANALYSIS,
+    "Never evaluate or load what the caller sends; map the argument to a fixed set of "
+    "methods or files (`ACTIONS.fetch(name)`) and call that.",
+    sarif_name="RubyTaintCodeInjection",
+    owasp_mcp_references=["MCP05:2025"],
+    owasp_agentic_references=["ASI05"],
+    adversa_references=["ADV-INJECT-05"],
+    limitations=(
+        _RUBY_FLOW_LIMITATION
+        + " `Marshal.load`, `YAML.load`, `Object.const_get` and `constantize` are not "
+        "sinks."
+    ),
+)
+
+_r(
+    "AAK-TAINT-RUBY-003",
+    "Ruby MCP tool argument reaches a file path",
+    "A Ruby tool handler's argument reaches the path of a `File` or `IO` read, write, "
+    "open, delete, rename or link call, a `FileUtils` call, a `Dir` listing, create or "
+    "delete, `Kernel#open`, or a `Pathname` method that reads, writes or deletes (a "
+    "`Pathname.new`, `Pathname(...)` or `Rails.root` value), through `File.join`, "
+    "`File.expand_path` and `Pathname#join` too.",
+    Severity.HIGH,
+    Category.TAINT_ANALYSIS,
+    "Expand the name against a fixed root (`File.expand_path(name, ROOT)`) and refuse "
+    "it unless it starts with the root followed by a separator, in an `if` or "
+    "`unless` before the call.",
+    sarif_name="RubyTaintPathTraversal",
+    owasp_mcp_references=["MCP05:2025"],
+    owasp_agentic_references=["ASI02"],
+    adversa_references=["ADV-INJECT-06"],
+    limitations=(
+        _RUBY_FLOW_LIMITATION
+        + " A containment check counts only as `start_with?` in an `if` or `unless` "
+        "condition (a statement or a modifier), on a name assigned from "
+        "`File.expand_path`, `File.realpath` or `Pathname#cleanpath` or on such a call "
+        "written in place, or as a method whose name says it checks containment "
+        "(`within_root?`); it guards that name to the end of the enclosing block. A "
+        "`start_with?` with no separator after the root counts as a check too, although "
+        "`/srv/data-old` starts with `/srv/data`. `File.basename` clears the path. "
+        "`Dir[...]`, written with brackets, is not a sink."
+    ),
+)
+
+_r(
+    "AAK-TAINT-RUBY-004",
+    "Ruby MCP tool argument chooses the URL of an outbound request",
+    "A Ruby tool handler's argument reaches the URL or host of `Net::HTTP` (`get`, "
+    "`get_response`, `post`, `post_form`, `start`, `new`), `URI.open`, `URI(...).open` "
+    "or `.read`, or an HTTParty, Faraday, RestClient, http.rb, Excon or Typhoeus "
+    "request or client.",
+    Severity.HIGH,
+    Category.TAINT_ANALYSIS,
+    "Fix the scheme and host in the code and let the argument choose only a path or "
+    "query value, or check the URL's host against an allowlist and refuse private "
+    "addresses before the request.",
+    sarif_name="RubyTaintSsrf",
+    owasp_mcp_references=["MCP05:2025"],
+    owasp_agentic_references=["ASI02"],
+    adversa_references=["ADV-SSRF-02"],
+    limitations=(
+        _RUBY_FLOW_LIMITATION
+        + " A URL whose literal start fixes the scheme and host, followed by `/`, `?` "
+        "or `#`, in an interpolated string, a `+`, `format` or `URI.join`, is not "
+        "reported, whatever the path holds. A `URI` kept in a variable and opened later "
+        "(`uri = URI(url)`, then `uri.open`) is not followed, and neither are a Faraday "
+        "connection's own verbs (`conn.get(path)`)."
+    ),
+)
+
+_r(
+    "AAK-TAINT-RUBY-005",
+    "Ruby MCP tool argument is built into a SQL statement",
+    "A Ruby tool handler's argument is built into SQL, by interpolation (a heredoc "
+    "included), `+`, `%` or `format`, that reaches `execute`, `exec`, `exec_query`, "
+    "`exec_params`, `query`, `prepare`, `select_all` and its siblings, `find_by_sql`, "
+    "or an Active Record string condition (`where`, `order`, `group`, `having`, "
+    "`joins`, `pluck`, `from`, `update_all`, `delete_all`).",
+    Severity.HIGH,
+    Category.TAINT_ANALYSIS,
+    "Use placeholders (`where(\"name = ?\", name)`, `exec_params`, a hash condition) "
+    "for every value the caller supplies.",
+    sarif_name="RubyTaintSqlInjection",
+    owasp_mcp_references=["MCP05:2025"],
+    owasp_agentic_references=["ASI02"],
+    adversa_references=["ADV-INJECT-07"],
+    limitations=(
+        _RUBY_FLOW_LIMITATION
+        + " Only a built query is reported: the caller's whole query passed as it is "
+        "(`db.execute(sql)`) is not. Sequel's `DB[...]` is not read."
+    ),
+)
+
+_r(
+    "AAK-TAINT-PHP-001",
+    "PHP MCP tool argument reaches a command the server runs",
+    "A PHP tool handler's argument reaches `exec`, `shell_exec`, `system`, "
+    "`passthru`, `popen`, backticks or Symfony's `Process::fromShellCommandline` as "
+    "the command line, or `proc_open`, `pcntl_exec` or a Symfony `Process` as the "
+    "command line, the program, or the script a shell is given after `-c`. Handlers "
+    "are MCP PHP SDK `#[McpTool]` methods and `addTool` closures, php-mcp/server "
+    "`withTool` closures, and Laravel MCP `Tool::handle` methods.",
+    Severity.CRITICAL,
+    Category.TAINT_ANALYSIS,
+    "Run a fixed program with the argument as its own array element "
+    "(`new Process(['git', 'log', '--', $ref])`), never as one command line, or quote "
+    "it with `escapeshellarg`, and check it against an allowlist first.",
+    sarif_name="PhpTaintCommand",
+    owasp_mcp_references=["MCP05:2025"],
+    owasp_agentic_references=["ASI05"],
+    adversa_references=["ADV-INJECT-04"],
+    limitations=(
+        _PHP_FLOW_LIMITATION
+        + " Arguments given to a fixed program written as an array "
+        "(`proc_open(['git', 'log', $ref], ...)`) are not reported: they choose neither "
+        "the program nor a shell script."
+    ),
+)
+
+_r(
+    "AAK-TAINT-PHP-002",
+    "PHP MCP tool argument is evaluated, included or called by name",
+    "A PHP tool handler's argument reaches `eval`, `assert` or `create_function`, "
+    "`include`, `require` or their `_once` forms, or names the function "
+    "`call_user_func`, `call_user_func_array` or a variable call (`$name(...)`) runs.",
+    Severity.CRITICAL,
+    Category.TAINT_ANALYSIS,
+    "Never evaluate or include what the caller sends; map the argument to a fixed set "
+    "of callables or files and call that.",
+    sarif_name="PhpTaintCodeInjection",
+    owasp_mcp_references=["MCP05:2025"],
+    owasp_agentic_references=["ASI05"],
+    adversa_references=["ADV-INJECT-05"],
+    limitations=(
+        _PHP_FLOW_LIMITATION
+        + " `unserialize` is not a sink, and neither is a method called by a name the "
+        "caller chose (`$this->$method()`)."
+    ),
+)
+
+_r(
+    "AAK-TAINT-PHP-003",
+    "PHP MCP tool argument reaches a file path",
+    "A PHP tool handler's argument reaches the path of a filesystem function "
+    "(`file_get_contents`, `file_put_contents`, `fopen`, `file`, `readfile`, "
+    "`unlink`, `mkdir`, `rmdir`, `copy`, `rename`, `scandir`, `glob` and the rest), a "
+    "`SplFileObject` or directory iterator, or Laravel's `File` facade, through string "
+    "concatenation and `realpath` too.",
+    Severity.HIGH,
+    Category.TAINT_ANALYSIS,
+    "Take `realpath` of the root joined with the name and refuse it unless it is "
+    "inside the root (`str_starts_with($real, $root . '/')`), in an `if` before the call.",
+    sarif_name="PhpTaintPathTraversal",
+    owasp_mcp_references=["MCP05:2025"],
+    owasp_agentic_references=["ASI02"],
+    adversa_references=["ADV-INJECT-06"],
+    limitations=(
+        _PHP_FLOW_LIMITATION
+        + " A containment check counts only as `str_starts_with` in an `if` condition, "
+        "on a name assigned from `realpath` or on `realpath(...)` written in place, or "
+        "as a function whose name says it checks containment; it guards that name to "
+        "the end of the enclosing block. A `str_starts_with` with no separator after the "
+        "root counts as a check too. `basename` clears the path. Filesystem classes of "
+        "other libraries (Symfony's `Filesystem`, Flysystem) are not sinks."
+    ),
+)
+
+_r(
+    "AAK-TAINT-PHP-004",
+    "PHP MCP tool argument chooses the URL of an outbound request",
+    "A PHP tool handler's argument reaches `curl_init`, a `curl_setopt` of "
+    "`CURLOPT_URL`, `get_headers` or `fsockopen`, the URL of a Guzzle or Symfony "
+    "HttpClient `request('GET', ...)`, a Guzzle client's `get` or `post`, Laravel's "
+    "`Http` facade, or a Guzzle client's `base_uri`.",
+    Severity.HIGH,
+    Category.TAINT_ANALYSIS,
+    "Fix the scheme and host in the code and let the argument choose only a path or "
+    "query value, or check the URL's host against an allowlist and refuse private "
+    "addresses before the request.",
+    sarif_name="PhpTaintSsrf",
+    owasp_mcp_references=["MCP05:2025"],
+    owasp_agentic_references=["ASI02"],
+    adversa_references=["ADV-SSRF-02"],
+    limitations=(
+        _PHP_FLOW_LIMITATION
+        + " A URL whose literal start fixes the scheme and host, followed by `/`, `?` "
+        "or `#`, in a concatenation, an interpolated string or `sprintf`, is not "
+        "reported. A client's `get` and `post` count only on a variable or property "
+        "declared or made as a Guzzle `Client`, a `ClientInterface` or a Symfony "
+        "`HttpClientInterface`, and `curl_setopt_array` is not read."
+    ),
+)
+
+_r(
+    "AAK-TAINT-PHP-005",
+    "PHP MCP tool argument is built into a SQL statement",
+    "A PHP tool handler's argument is built into SQL, by interpolation, `.`, "
+    "`sprintf`, `implode` or `.=`, that reaches `mysqli_query`, `pg_query` and their "
+    "kin, a PDO or mysqli `query`, `exec` or `prepare`, Doctrine DBAL's "
+    "`executeQuery` or `executeStatement`, `createQuery`, WordPress's `$wpdb` queries, "
+    "Laravel's `DB` facade or a query builder's `*Raw` methods.",
+    Severity.HIGH,
+    Category.TAINT_ANALYSIS,
+    "Use a prepared statement with placeholders (`$pdo->prepare('... WHERE name = "
+    "?')`, `$wpdb->prepare`, query-builder bindings) for every value the caller "
+    "supplies.",
+    sarif_name="PhpTaintSqlInjection",
+    owasp_mcp_references=["MCP05:2025"],
+    owasp_agentic_references=["ASI02"],
+    adversa_references=["ADV-INJECT-07"],
+    limitations=(
+        _PHP_FLOW_LIMITATION
+        + " Only a built query is reported: the caller's whole query passed as it is "
+        "(`$pdo->query($sql)`) is not. A query builder's other methods "
+        "(`where('name', $name)`) bind their values and are not sinks."
+    ),
+)
+
+_r(
+    "AAK-TAINT-SWIFT-001",
+    "Swift MCP tool argument reaches a command the server runs",
+    "In an MCP Swift SDK `withMethodHandler(CallTool.self)` closure, a line sets a "
+    "`Process`'s `executableURL` or `launchPath`, calls `Process.run`, `system`, "
+    "`popen`, `posix_spawn` or an `exec` function, or sets `arguments` beside a `-c`, "
+    "and names the tool's arguments or a value assigned from them.",
+    Severity.CRITICAL,
+    Category.TAINT_ANALYSIS,
+    "Run a fixed executable with the argument as its own element of `arguments`, "
+    "never through `/bin/sh -c`, and check it against an allowlist first.",
+    sarif_name="SwiftTaintCommand",
+    owasp_mcp_references=["MCP05:2025"],
+    owasp_agentic_references=["ASI05"],
+    adversa_references=["ADV-INJECT-04"],
+    limitations=(
+        _SWIFT_LIMITATION
+        + " Arguments given to a fixed executable are reported only on an `arguments` "
+        "line that holds a `-c`, `/c` or `-lc` literal."
+    ),
+)
+
+_r(
+    "AAK-TAINT-SWIFT-002",
+    "Swift MCP tool argument is evaluated or loaded",
+    "In an MCP Swift SDK `withMethodHandler(CallTool.self)` closure, a line calls "
+    "`NSExpression(format:)`, a JavaScriptCore `evaluateScript` or `dlopen` and names "
+    "the tool's arguments or a value assigned from them.",
+    Severity.CRITICAL,
+    Category.TAINT_ANALYSIS,
+    "Never evaluate an expression or script, or load a library, the caller names; "
+    "parse the input into fixed values first.",
+    sarif_name="SwiftTaintCodeInjection",
+    owasp_mcp_references=["MCP05:2025"],
+    owasp_agentic_references=["ASI05"],
+    adversa_references=["ADV-INJECT-05"],
+    limitations=_SWIFT_LIMITATION + " `NSPredicate(format:)` is not a sink.",
+)
+
+_r(
+    "AAK-TAINT-SWIFT-003",
+    "Swift MCP tool argument reaches a file path",
+    "In an MCP Swift SDK `withMethodHandler(CallTool.self)` closure, a line calls a "
+    "`FileManager` method that reads, writes, moves, copies, lists or removes, "
+    "`String(contentsOfFile:)`, `Data(contentsOf:)`, a `write(to:)` or "
+    "`write(toFile:)`, or a `FileHandle` initializer, and names the tool's arguments "
+    "or a value assigned from them.",
+    Severity.HIGH,
+    Category.TAINT_ANALYSIS,
+    "Resolve the name against a fixed root (`standardizedFileURL`) and refuse it "
+    "unless its path starts with the root's path followed by a separator.",
+    sarif_name="SwiftTaintPathTraversal",
+    owasp_mcp_references=["MCP05:2025"],
+    owasp_agentic_references=["ASI02"],
+    adversa_references=["ADV-INJECT-06"],
+    limitations=_SWIFT_LIMITATION,
+)
+
+_r(
+    "AAK-TAINT-SWIFT-004",
+    "Swift MCP tool argument chooses the URL of an outbound request",
+    "In an MCP Swift SDK `withMethodHandler(CallTool.self)` closure, a line makes a "
+    "`URLSession` request (`data`, `dataTask`, `download`, `upload`, `bytes`), a "
+    "`URLRequest`, an Alamofire `AF.request` or an AsyncHTTPClient "
+    "`HTTPClientRequest`, and names the tool's arguments or a value assigned from them.",
+    Severity.HIGH,
+    Category.TAINT_ANALYSIS,
+    "Fix the scheme and host in the code and let the argument choose only a path or "
+    "query value, or check the URL's host against an allowlist and refuse private "
+    "addresses before the request.",
+    sarif_name="SwiftTaintSsrf",
+    owasp_mcp_references=["MCP05:2025"],
+    owasp_agentic_references=["ASI02"],
+    adversa_references=["ADV-SSRF-02"],
+    limitations=(
+        _SWIFT_LIMITATION
+        + " A line whose URL literal fixes the scheme and host before the argument is "
+        "not reported, and neither is a name assigned from such a line."
+    ),
+)
+
+_r(
+    "AAK-TAINT-SWIFT-005",
+    "Swift MCP tool argument is built into a SQL statement",
+    "In an MCP Swift SDK `withMethodHandler(CallTool.self)` closure, SQL built from "
+    "the tool's arguments by interpolation, `+` or `String(format:)` reaches "
+    "`sqlite3_exec` or `sqlite3_prepare`, GRDB's `execute(sql:)` or a "
+    "`fetchAll(db, sql:)`, or SQLite.swift's `run`, `prepare` or `scalar`.",
+    Severity.HIGH,
+    Category.TAINT_ANALYSIS,
+    "Bind every value the caller supplies (`?` with `sqlite3_bind_text`, GRDB's "
+    "`arguments:` or `literal:`, SQLite.swift's bindings).",
+    sarif_name="SwiftTaintSqlInjection",
+    owasp_mcp_references=["MCP05:2025"],
+    owasp_agentic_references=["ASI02"],
+    adversa_references=["ADV-INJECT-07"],
+    limitations=(
+        _SWIFT_LIMITATION
+        + " Only a built query is reported: the caller's whole query passed as it is "
+        "is not. PostgresNIO's `query` and GRDB's `literal:` bind interpolated values "
+        "and are not sinks."
     ),
 )
 

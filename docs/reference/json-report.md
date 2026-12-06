@@ -153,7 +153,8 @@ object is the SARIF run's `properties.dataFeeds`; the
 One object per language whose code-flow rules depend on an optional grammar;
 `typescript` for AAK-TAINT-001 to -005 in TypeScript and JavaScript, `java` and
 `kotlin` for AAK-TAINT-JVM-* and AAK-SPRING-AI-FILTER-EXPR-001, `csharp` for
-AAK-TAINT-CSHARP-*.
+AAK-TAINT-CSHARP-*, `ruby` for AAK-TAINT-RUBY-*, `php` for AAK-TAINT-PHP-*.
+Swift has no row: its rules come from patterns whatever is installed.
 Every value is a string. `status` is `data-flow` when the `taint` extra's
 tree-sitter grammar loaded and `pattern-fallback` when it did not, `grammar`
 names the grammar package and version (empty without one), `candidateFiles`

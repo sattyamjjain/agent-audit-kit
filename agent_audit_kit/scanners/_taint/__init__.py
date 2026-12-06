@@ -7,7 +7,9 @@ check in `_ts_stdio_taint` loads its grammar from here. `jvm_taint` and
 `csharp_taint` ask it for Java, Kotlin and C# (`analyse_source`), and keep a
 pattern fallback of their own (`_patterns.py`). `go_taint` asks it for Go and
 has no fallback; `rust_pattern_scan` asks it for Rust and keeps its sink
-patterns for the files it does not decide.
+patterns for the files it does not decide. `ruby_php_swift_sinks` asks it for
+Ruby and PHP, and keeps a pattern fallback of its own
+(`_ruby_php_swift_patterns.py`, which is also the only arm that reads Swift).
 
 Optional, like before: `tree_sitter` and each grammar are imported lazily, and
 without one `available(lang)` is False and its callers fall back to pattern
@@ -20,7 +22,7 @@ import contextlib
 from contextvars import ContextVar
 from typing import Any, Iterator
 
-from . import _csharp, _go, _jvm, _rust, _ts
+from . import _csharp, _go, _jvm, _php, _ruby, _rust, _ts
 from ._clike import Family as _Family
 from ._clike import File as _ClikeFile
 from ._clike import Syntax as _Syntax
@@ -63,6 +65,8 @@ LANGUAGES: dict[str, str] = {
     "csharp": "C#",
     "go": "Go",
     "rust": "Rust",
+    "ruby": "Ruby",
+    "php": "PHP",
 }
 
 #: Languages with no pattern arm: without the grammar their rules do not run.
@@ -80,6 +84,10 @@ def _parser(lang: str) -> Any | None:
         return _go.parser("go")
     if lang == "rust":
         return _rust.parser("rust")
+    if lang == "ruby":
+        return _ruby.parser("ruby")
+    if lang == "php":
+        return _php.parser("php")
     return None
 
 
@@ -99,6 +107,10 @@ def _grammar_version(lang: str) -> str:
         return _go.grammar_version()
     if lang == "rust":
         return _rust.grammar_version()
+    if lang == "ruby":
+        return _ruby.grammar_version()
+    if lang == "php":
+        return _php.grammar_version()
     return _jvm.grammar_version(lang)
 
 
@@ -115,7 +127,7 @@ def grammar_status() -> dict[str, dict[str, str]]:
 
 
 def analyse_source(text: str, lang: str) -> list[Flow] | None:
-    """The flows in one Java, Kotlin, C#, Go or Rust file, one per rule and line.
+    """The flows in one Java, Kotlin, C#, Go, Rust, Ruby or PHP file, one per rule and line.
 
     None when the engine did not decide the file: no grammar, no marker, or no
     tool handler it recognises (the caller's pattern arm reads it then). An
@@ -130,6 +142,10 @@ def analyse_source(text: str, lang: str) -> list[Flow] | None:
         marked, syntax, family = _go.has_marker(text), _go.SYNTAX, _go.FAMILY
     elif lang == "rust":
         marked, syntax, family = _rust.has_marker(text), _rust.SYNTAX, _rust.FAMILY
+    elif lang == "ruby":
+        marked, syntax, family = _ruby.has_marker(text), _ruby.SYNTAX, _ruby.FAMILY
+    elif lang == "php":
+        marked, syntax, family = _php.has_marker(text), _php.SYNTAX, _php.FAMILY
     else:
         marked, syntax, family = _jvm.has_marker(text), _jvm.SYNTAX[lang], _jvm.FAMILY
     if not marked:

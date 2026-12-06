@@ -108,7 +108,7 @@ def suppressed_summary(result: ScanResult) -> str:
 #: What a report calls each language `ScanResult.analysis` names.
 _LANGUAGE_NAMES = {
     "typescript": "TypeScript or JavaScript", "java": "Java", "kotlin": "Kotlin", "csharp": "C#",
-    "go": "Go", "rust": "Rust",
+    "go": "Go", "rust": "Rust", "ruby": "Ruby", "php": "PHP",
 }
 
 

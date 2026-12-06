@@ -58,6 +58,12 @@ dependencies = [
 # Python 3.9 wheel only for 0.23.1: the later releases ship a 3.10+ wheel and an
 # sdist that builds a module missing its external scanner on 3.9, which fails to
 # import.
+# The Ruby and PHP grammars decide AAK-TAINT-RUBY-* and AAK-TAINT-PHP-*.
+# tree-sitter-php's newest release for Python 3.9 is 0.23.11 (pip picks it
+# there; 0.24 and later need 3.10); its node types are the ones 0.25 writes.
+# No tree-sitter-swift release loads on 3.9 (0.7.x is grammar ABI 15, which
+# py-tree-sitter 0.23.2 cannot read), so Swift has no data-flow arm and none
+# is listed here: AAK-TAINT-SWIFT-* are pattern rules.
 #   pip install "agent-audit-kit[taint]"
 taint = [
     "tree-sitter>=0.23",
@@ -70,6 +76,8 @@ taint = [
     "tree-sitter-go>=0.23,<0.24; python_version < '3.10'",
     "tree-sitter-rust>=0.23; python_version >= '3.10'",
     "tree-sitter-rust>=0.23,<0.23.3; python_version < '3.10'",
+    "tree-sitter-ruby>=0.23.1",
+    "tree-sitter-php>=0.23.11",
 ]
 # Signature verification for `agent-audit-kit verify-bundle --signature`, lazy-
 # imported like the taint extra. 4.1 is the floor: the oldest release checked to

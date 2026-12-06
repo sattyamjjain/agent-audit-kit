@@ -285,6 +285,7 @@ _STAT_THEN_READ: tuple[tuple[str, str, int, dict[str, str]], ...] = (
     ("oauth_misconfig", "oauth.toml", 512_000, {}),
     ("policy_truncation", "server.py", 1_000_000, {}),
     ("quoted_shell_interp", "server.py", 400_000, {}),
+    ("ruby_php_swift_sinks", "app/tools.rb", 1_000_000, {}),
     ("rust_pattern_scan", "src/main.rs", 1_000_000, {}),
     ("sandbox_self_disable", "settings.json", 1_000_000, {}),
     ("shared_resource_authz", "manifest.json", 1_000_000, {}),

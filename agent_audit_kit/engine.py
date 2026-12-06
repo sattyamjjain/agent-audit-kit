@@ -47,6 +47,7 @@ _OPTIONAL_SCANNERS: list[tuple[str, str, list[str]]] = [
     ("jvm_taint", "Java and Kotlin tool-handler data flow (Spring AI, LangChain4j, MCP Java and Kotlin SDKs)", []),
     ("csharp_taint", "C# tool-handler data flow (MCP C# SDK, Semantic Kernel)", []),
     ("go_taint", "Go MCP tool-handler data flow (mcp-go, go-sdk)", []),
+    ("ruby_php_swift_sinks", "Ruby and PHP tool-handler data flow, Swift tool-handler sink patterns (MCP Ruby, PHP and Swift SDKs)", []),
     ("pin_drift", "Pin drift", []),
     ("marketplace_manifest", "Marketplace manifest", []),
     ("skill_poisoning", "Skill poisoning", []),

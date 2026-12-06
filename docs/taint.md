@@ -4,10 +4,12 @@ AAK-TAINT-001 to -005 report a tool argument that reaches a dangerous sink:
 a shell command, `eval`, a file path, a URL or a SQL query. In Python an AST
 pass decides them (`scanners/taint_analysis.py`). In TypeScript and JavaScript
 a tree-sitter engine does (`scanners/_taint/`), when its grammar is installed.
-The same engine reads Java, Kotlin, C# and Go tool handlers under rule ids of
-their own ([Java and Kotlin](#java-and-kotlin), [C#](#c), [Go](#go)), which do
-not fail a build until their precision is measured, and Rust's rmcp tool
-handlers under AAK-TAINT-001, -003, -004 and -005 ([Rust](#rust)).
+The same engine reads Java, Kotlin, C#, Go, Ruby and PHP tool handlers under
+rule ids of their own ([Java and Kotlin](#java-and-kotlin), [C#](#c), [Go](#go),
+[Ruby](#ruby), [PHP](#php)), and a pattern arm reads Swift ones
+([Swift](#swift)); none of those rules fails a build until its precision is
+measured. Rust's rmcp tool handlers report under AAK-TAINT-001, -003, -004 and
+-005 ([Rust](#rust)).
 
 ## Installing it
 
@@ -19,12 +21,16 @@ The extra adds `tree-sitter` (0.23 or later), `tree-sitter-typescript` (0.23
 or later), `tree-sitter-java` (0.23 or later), `tree-sitter-kotlin` (1.0 or
 later), `tree-sitter-c-sharp` (0.23.1 or later; exactly 0.23.1 on Python
 3.9, the last release with a 3.9 wheel), `tree-sitter-go` (0.23 or later;
-below 0.24 on Python 3.9) and `tree-sitter-rust` (0.23 or later; below 0.23.3
-on Python 3.9, whose py-tree-sitter cannot load the later builds), all
-prebuilt wheels. The Docker image installs it, and so does the GitHub Action,
-which runs that image; the TypeScript grammar added 6.6 MB to the image, the
-Java, Kotlin and C# grammars 12.0 MB more, and the Go and Rust grammars 2.5 MB
-more.
+below 0.24 on Python 3.9), `tree-sitter-rust` (0.23 or later; below 0.23.3
+on Python 3.9, whose py-tree-sitter cannot load the later builds),
+`tree-sitter-ruby` (0.23.1 or later) and `tree-sitter-php` (0.23.11 or later;
+pip takes 0.23.11 on Python 3.9, the last release with a 3.9 wheel), all
+prebuilt wheels. There is no Swift grammar in it: no tree-sitter-swift release
+loads in the py-tree-sitter Python 3.9 gets. The Docker image installs the
+extra, and so does the GitHub Action, which runs that image; the TypeScript
+grammar added 6.6 MB to the image, the Java, Kotlin and C# grammars 12.0 MB
+more, the Go and Rust grammars 2.5 MB more, and the Ruby and PHP grammars
+6.3 MB more.
 
 Without it, the TypeScript and JavaScript arms fall back to sink patterns:
 every `eval(`, `child_process.exec(` or interpolated `.query(` in a file that
@@ -241,6 +247,127 @@ other languages do (within the handler and into one function the same file
 defines, called by name or, in Rust, as a `self` method); a Go method call
 (`h.run(cmd)`) and a value kept in a struct field are not followed.
 
+## Ruby
+
+`scanners/ruby_php_swift_sinks.py` reads `.rb` files with the Ruby grammar (not
+under `vendor/`).
+
+| Framework | Handler | Source |
+|---|---|---|
+| MCP Ruby SDK | a class whose superclass is `MCP::Tool`: its `def self.call` (or `def call` in `class << self`) | its parameters |
+| MCP Ruby SDK | `MCP::Tool.define(...) do \|args, server_context:\|`, `server.define_tool(...) do \|args, server_context:\|` | the block's parameters |
+| fast-mcp | a class whose superclass is `FastMcp::Tool`, `ActionTool::Base` or `ApplicationTool`: its `def call` | its parameters |
+
+`server_context:` (the SDK fills it in) and a `&block` parameter are not
+sources. A tool class whose superclass is another class of the project's own
+is not read.
+
+| Rule | Severity | Sinks |
+|---|---|---|
+| AAK-TAINT-RUBY-001 | CRITICAL | `system`, `exec`, `spawn`, backticks and `%x()`, `Open3`, `IO.popen`, `PTY.spawn`: the whole command line, the program, or the script a shell gets after `-c` |
+| AAK-TAINT-RUBY-002 | CRITICAL | `eval`, `instance_eval`, `class_eval`, `module_eval` on a string; `load`, `require`, `require_relative`; the method name `send`, `public_send` or `__send__` is given |
+| AAK-TAINT-RUBY-003 | HIGH | `File` and `IO` reads, writes, opens, deletes, renames and links; `FileUtils`; `Dir` listings, creates and deletes; `Kernel#open`; `Pathname` methods (on a `Pathname.new`, `Pathname(...)` or `Rails.root` value), through `File.join`, `File.expand_path` and `Pathname#join` |
+| AAK-TAINT-RUBY-004 | HIGH | `Net::HTTP` (`get`, `get_response`, `post`, `post_form`, `start`, `new`), `URI.open`, `URI(...).open` and `.read`, HTTParty, Faraday, RestClient, http.rb, Excon, Typhoeus |
+| AAK-TAINT-RUBY-005 | HIGH | SQL built by interpolation (a heredoc included), `+`, `%` or `format`, reaching `execute`, `exec`, `exec_query`, `query`, `prepare`, `find_by_sql`, `select_all` and its siblings, or an Active Record string condition (`where`, `order`, `group`, `having`, `joins`, `pluck`, `from`, `update_all`, `delete_all`) |
+
+What clears a value: `Integer()`, `Float()`, `to_i`, `to_f` and the predicates
+(`empty?`, `include?`, `size`) clear it for every sink; `File.basename` clears
+it for paths; `Shellwords.escape` and `shellescape` for commands; `quote`,
+`sanitize_sql` and their siblings for SQL. A `start_with?` check in an `if` or
+`unless` condition (a statement or a modifier) on a path from
+`File.expand_path`, `File.realpath` or `Pathname#cleanpath` clears it for the
+calls on that name to the end of the block. A URL whose host is fixed before the
+argument, in an interpolated string, a `+`, `format` or `URI.join`, only
+chooses the path.
+
+## PHP
+
+`scanners/ruby_php_swift_sinks.py` reads `.php` files with the PHP grammar (not
+under `vendor/`).
+
+| Framework | Handler | Source |
+|---|---|---|
+| MCP PHP SDK (and php-mcp/server) | a method with `#[McpTool]`, or the `__invoke` of a class with it | its parameters |
+| MCP PHP SDK | `->addTool(function (...) {...})`, `->addTool(handler: fn (...) => ...)` | the closure's parameters |
+| php-mcp/server | `->withTool(function (...) {...})` | the closure's parameters |
+| Laravel MCP | `handle(Request $request)` of a class extending `Laravel\Mcp\Server\Tool` | the `Request` parameter alone |
+
+Parameters typed `RequestContext`, `ClientGateway`, `SessionInterface` or
+`MessageFactory` (the SDK injects them), or `int`, `float` or `bool` (they hold
+no text), are not sources. A handler named as `[Tools::class, 'run']` is not
+read.
+
+| Rule | Severity | Sinks |
+|---|---|---|
+| AAK-TAINT-PHP-001 | CRITICAL | `exec`, `shell_exec`, `system`, `passthru`, `popen`, backticks and `Process::fromShellCommandline` (the command line); `proc_open`, `pcntl_exec` and `new Process` (the command line, the program, or the script a shell gets after `-c`) |
+| AAK-TAINT-PHP-002 | CRITICAL | `eval`, `assert`, `create_function`; `include`, `require` and their `_once` forms; `call_user_func`, `call_user_func_array` and `$name(...)` given the function's name |
+| AAK-TAINT-PHP-003 | HIGH | filesystem functions (`file_get_contents`, `file_put_contents`, `fopen`, `file`, `readfile`, `unlink`, `mkdir`, `copy`, `rename`, `scandir`, `glob` and the rest), `SplFileObject` and the directory iterators, Laravel's `File` facade, through concatenation and `realpath` |
+| AAK-TAINT-PHP-004 | HIGH | `curl_init`, `curl_setopt` of `CURLOPT_URL`, `get_headers`, `fsockopen`; Guzzle and Symfony HttpClient `request('GET', $url)`; a Guzzle client's `get` and `post` on a variable or property declared or made as one; Laravel's `Http` facade; a Guzzle `base_uri` |
+| AAK-TAINT-PHP-005 | HIGH | SQL built by interpolation, `.`, `.=`, `sprintf` or `implode`, reaching `mysqli_query`, `pg_query` and their kin, PDO and mysqli `query`, `exec`, `prepare`, Doctrine DBAL, `$wpdb`, Laravel's `DB` facade or a query builder's `*Raw` methods |
+
+What clears a value: `intval`, `(int)` and the other numeric and boolean casts,
+`filter_var` with an integer, float or boolean filter, and the predicates
+(`is_numeric`, `in_array`, `preg_match`) clear it for every sink; `basename`
+for paths; `escapeshellarg` for commands (`escapeshellcmd` does not, since it
+leaves option injection open); `mysqli_real_escape_string`,
+`pg_escape_string` and `PDO::quote` for SQL. A `str_starts_with` check in an
+`if` condition on a path from `realpath` (or on `realpath(...)` written in
+place) clears it for the calls on that name to the end of the block.
+
+## Swift
+
+Swift has no data-flow arm: no tree-sitter-swift release loads in the
+py-tree-sitter Python 3.9 gets (the current ones are grammar ABI 15, which
+py-tree-sitter 0.23 cannot read), so `scanners/ruby_php_swift_sinks.py` reads
+`.swift` files (not under `.build/`, `Pods/`, `Carthage/` or `DerivedData/`)
+with patterns alone, with or without the extra. Its findings end
+`[pattern match: no data-flow analysis for Swift]`.
+
+It reads the closure given to the MCP Swift SDK's
+`server.withMethodHandler(CallTool.self) { params in ... }` (the `handler:`
+form too). `params.arguments` is the source, and so is a name assigned from it
+on an earlier line of the closure, through any number of assignments;
+`params.name`, the tool's name, is not. A line that calls a sink and names one
+is reported.
+
+| Rule | Severity | Sinks |
+|---|---|---|
+| AAK-TAINT-SWIFT-001 | CRITICAL | a `Process`'s `executableURL` or `launchPath`, `Process.run`, `system`, `popen`, `posix_spawn`, the `exec` functions; `arguments` on a line holding `-c` |
+| AAK-TAINT-SWIFT-002 | CRITICAL | `NSExpression(format:)`, JavaScriptCore `evaluateScript`, `dlopen` |
+| AAK-TAINT-SWIFT-003 | HIGH | `FileManager` reads, writes, moves, copies, listings and removals, `String(contentsOfFile:)`, `Data(contentsOf:)`, `write(to:)` and `write(toFile:)`, `FileHandle` |
+| AAK-TAINT-SWIFT-004 | HIGH | `URLSession` requests, `URLRequest(url:)`, Alamofire `AF.request`, AsyncHTTPClient `HTTPClientRequest(url:)` |
+| AAK-TAINT-SWIFT-005 | HIGH | SQL built by interpolation, `+` or `String(format:)`, reaching `sqlite3_exec`, `sqlite3_prepare`, GRDB's `execute(sql:)` or `fetchAll(db, sql:)`, SQLite.swift's `run`, `prepare` or `scalar` |
+
+It sees no guard and no sanitizer, does not follow a value into a function (the
+usual `switch params.name` that calls one function per tool), and misses a
+value built over several lines. A line whose URL literal fixes the scheme and
+host before the argument is not reported as a request. PostgresNIO's `query`
+and GRDB's `literal:` bind interpolated values and are not sinks.
+
+## Ruby and PHP: scope and fallback
+
+The data-flow arm follows a tool argument within its handler, blocks and
+closures written inside it included, into one method or function the same file
+defines (its first eight parameters), and back out of it when that method
+returns a value built from the parameter (Ruby's implicit return of the last
+expression included). It does not follow a value kept in an instance variable
+or a property, or passed two calls deep, and a function it does not know
+returns nothing it follows. A call to a method the file defines (`self.execute`,
+`$this->exec()`) is followed into that method, never taken for the database or
+shell call it is named like.
+
+Without the grammar, the pattern arm reads the same handlers with regular
+expressions: Ruby bodies by counting `def`, `do` and `end` keywords, PHP bodies
+by matching braces. A line in a handler's body that calls a sink and names a
+parameter, or a name assigned from one on an earlier line of the body, is
+reported with the tag `[pattern match: install agent-audit-kit[taint] for
+data-flow analysis]`. It sees no guard and no sanitizer, follows no helper, and
+misses a value built over several lines (a heredoc), so it reports some lines
+the data-flow arm clears and misses some it reports.
+
+`ScanResult.analysis` has a row for `ruby` and `php`; Swift has none, since
+installing the extra would not change how Swift is read.
+
 ## TypeScript and JavaScript: scope
 
 The engine follows a tool argument through assignments, destructuring,
@@ -286,6 +413,8 @@ Each finding's evidence ends with the path that decided it:
   the grammar is not installed.
 - `[pattern match: no tool registration the data-flow check recognises]`: the
   grammar is installed, but the file registers no tool the engine knows.
+- `[pattern match: no data-flow analysis for Swift]`: a Swift finding, which
+  only the pattern arm makes.
 
 The scan reports it too, as `analysis` in the JSON report and
 `properties.aakAnalysis` in the SARIF run: per language, `status`
@@ -302,7 +431,8 @@ not new. The TypeScript arm of AAK-TAINT-004 and the Rust arms of AAK-TAINT-003
 and -004 are the parts new to a rule; the Rust arm replaces the Rust patterns
 on the same ids, as the TypeScript arm did.
 
-AAK-TAINT-JVM-*, AAK-TAINT-CSHARP-* and AAK-TAINT-GO-* report at their severity but do not fail
+AAK-TAINT-JVM-*, AAK-TAINT-CSHARP-*, AAK-TAINT-GO-*, AAK-TAINT-RUBY-*,
+AAK-TAINT-PHP-* and AAK-TAINT-SWIFT-* report at their severity but do not fail
 a build (`--fail-on`, `--ci`, the GitHub Action, `aak diff --fail-on-new`) until
 [`benchmarks/taint_polyglot/RESULTS.md`](https://github.com/sattyamjjain/agent-audit-kit/blob/main/benchmarks/taint_polyglot/RESULTS.md)
 publishes 30 or more adjudicated findings for a rule with a Wilson lower bound

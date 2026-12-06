@@ -2,8 +2,10 @@
 
 The Java, Kotlin, C# and Go data-flow arms (`agent_audit_kit/scanners/_taint/_jvm.py`,
 `_csharp.py` and `_go.py`, run by the `jvm_taint`, `csharp_taint` and `go_taint`
-scanners) report under rule ids of their own, so they can stay out of a build's
-gate until their precision is measured on code nobody wrote for a test. This page is where that
+scanners), the Ruby and PHP ones (`_ruby.py`, `_php.py`) and the Swift pattern
+arm (`_ruby_php_swift_patterns.py`), the last three run by `ruby_php_swift_sinks`,
+report under rule ids of their own, so they can stay out of a build's gate until
+their precision is measured on code nobody wrote for a test. This page is where that
 measurement goes. Every rule it lists as having no number is held in
 `agent_audit_kit/rules/gating.py` (`HELD`, reason `UNMEASURED_CODE_FLOW`): it
 reports at its severity, in every output, but `--fail-on`, `--ci`, the GitHub
@@ -22,7 +24,9 @@ Not run yet. The corpus will come from GitHub code search for each handler
 shape the arms read (`@Tool` from Spring AI and LangChain4j, `@McpTool`,
 `callHandler`, the Kotlin SDK's `addTool`, `[McpServerTool]`, `[KernelFunction]`,
 `WithCallToolHandler`, mcp-go's and the MCP Go SDK's `AddTool`, rmcp's `#[tool]`
-and `ServerHandler`'s `call_tool`), deduplicated by blob and frozen by repository, commit
+and `ServerHandler`'s `call_tool`, `< MCP::Tool`, `define_tool`,
+`< FastMcp::Tool`, `#[McpTool]`, `->addTool(`, `extends Tool` beside
+`Laravel\Mcp`, `withMethodHandler(CallTool.self)`), deduplicated by blob and frozen by repository, commit
 and SHA-256 per file before anything is measured. Every finding is adjudicated
 by hand up to 200 per language, a uniform sample beyond that, and the verdicts
 are kept beside the results, never regenerated.
@@ -68,3 +72,34 @@ Rust pattern arm on the same ids, as the TypeScript arm did. Its precision
 belongs on this page with the rest of the corpus; if it is under the bar, the
 Rust arm moves behind ids of its own and into `HELD` in the change that
 publishes the number.
+## Ruby
+
+There is no number for Ruby yet. Held until there is:
+
+- AAK-TAINT-RUBY-001 (command)
+- AAK-TAINT-RUBY-002 (evaluation, loading and calls by name)
+- AAK-TAINT-RUBY-003 (file path)
+- AAK-TAINT-RUBY-004 (outbound URL)
+- AAK-TAINT-RUBY-005 (SQL)
+
+## PHP
+
+There is no number for PHP yet. Held until there is:
+
+- AAK-TAINT-PHP-001 (command)
+- AAK-TAINT-PHP-002 (evaluation, inclusion and calls by name)
+- AAK-TAINT-PHP-003 (file path)
+- AAK-TAINT-PHP-004 (outbound URL)
+- AAK-TAINT-PHP-005 (SQL)
+
+## Swift
+
+There is no number for Swift yet. Its rules come from a pattern arm alone (no
+Swift grammar loads on Python 3.9), so the number, when it comes, measures
+line patterns, not data flow. Held until there is:
+
+- AAK-TAINT-SWIFT-001 (command)
+- AAK-TAINT-SWIFT-002 (evaluation and loading)
+- AAK-TAINT-SWIFT-003 (file path)
+- AAK-TAINT-SWIFT-004 (outbound URL)
+- AAK-TAINT-SWIFT-005 (SQL)

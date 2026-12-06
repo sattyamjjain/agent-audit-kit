@@ -8,8 +8,8 @@
 |----------|-------|
 | Supply Chain | 359 |
 | MCP Configuration | 74 |
+| Taint Analysis | 49 |
 | Trust Boundaries | 41 |
-| Taint Analysis | 34 |
 | Tool Poisoning | 34 |
 | Transport Security | 27 |
 | Agent Config | 26 |
@@ -20,7 +20,7 @@
 | Agentic Skills (AST10) | 8 |
 | MCP Server Card | 4 |
 | Composition | 3 |
-| **Total** | **695** |
+| **Total** | **710** |
 
 <!-- END rules-summary -->
 

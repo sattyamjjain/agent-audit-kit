@@ -31,7 +31,7 @@ import pytest
 from agent_audit_kit.engine import run_scan
 from agent_audit_kit.rules.builtin import RULES
 from agent_audit_kit.scanners import _taint
-from agent_audit_kit.scanners._taint import _csharp, _go, _jvm, _rust, _ts
+from agent_audit_kit.scanners._taint import _csharp, _go, _jvm, _php, _ruby, _rust, _ts
 
 FIXTURES = Path(__file__).parent / "fixtures" / "limitations"
 RULE_DIRS = sorted(p for p in FIXTURES.iterdir() if p.is_dir()) if FIXTURES.is_dir() else []
@@ -57,6 +57,12 @@ def _languages(rule_id: str) -> tuple[str, ...]:
         return ("go",)
     if rule_id in ("AAK-TAINT-001", "AAK-TAINT-003", "AAK-TAINT-004", "AAK-TAINT-005"):
         return ("typescript", "rust")
+    if rule_id.startswith("AAK-TAINT-RUBY-"):
+        return ("ruby",)
+    if rule_id.startswith("AAK-TAINT-PHP-"):
+        return ("php",)
+    if rule_id.startswith("AAK-TAINT-SWIFT-"):
+        return ()  # patterns alone: nothing to install
     return ("typescript",)
 
 
@@ -73,6 +79,8 @@ def _no_grammar(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(_csharp, "parser", lambda lang="csharp": None)
     monkeypatch.setattr(_go, "parser", lambda lang="go": None)
     monkeypatch.setattr(_rust, "parser", lambda lang="rust": None)
+    monkeypatch.setattr(_ruby, "parser", lambda lang="ruby": None)
+    monkeypatch.setattr(_php, "parser", lambda lang="php": None)
     assert not any(_taint.available(lang) for lang in _taint.LANGUAGES)
 
 

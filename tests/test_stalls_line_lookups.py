@@ -47,6 +47,7 @@ from agent_audit_kit.scanners import (
     mcp_server_results,
     llm_call_shapes,
     mcp_tool_names,
+    ruby_php_swift_sinks,
     websocket_server,
     skill_install_names,
     agent_config,
@@ -1070,6 +1071,129 @@ def _rust_arg_chain(k: int) -> dict[str, str]:
     return {"src/server.rs": _RUST_HEAD + method + "}\n"}
 
 
+# Ruby and PHP data flow (`scanners/_taint/_ruby.py`, `_php.py`) and the Ruby,
+# PHP and Swift pattern arm (`_taint/_ruby_php_swift_patterns.py`).
+_RB_TOOL_HEAD = "class T < MCP::Tool\n  def self.call(c:, server_context:)\n"
+_PHP_TOOL_HEAD = "<?php\nclass T {\n    #[McpTool]\n    public function run(string $c): void {\n"
+_SWIFT_HANDLER = "server.withMethodHandler(CallTool.self) { params in\n"
+
+
+def _ruby_tool_classes(k: int) -> dict[str, str]:
+    """`k` `MCP::Tool` classes, each running its argument."""
+    return {"t.rb": "".join(f"class T{i} < MCP::Tool\n  def self.call(c:, server_context:)\n    system(c)\n  end\nend\n" for i in range(k))}
+
+
+def _ruby_interpolation_chain(k: int) -> dict[str, str]:
+    """One handler, `k` names each interpolating the one before, the last run as SQL."""
+    body = "    v0 = c\n" + "".join(f'    v{i} = "#{{v{i - 1}}} x"\n' for i in range(1, k))
+    return {"t.rb": _RB_TOOL_HEAD + body + f"    DB.execute(v{k - 1})\n  end\nend\n"}
+
+
+def _ruby_heredocs(k: int) -> dict[str, str]:
+    """One handler of `k` heredocs, each interpolating the argument and run: each
+    opening is paired with its body once, not by a search per heredoc."""
+    body = "".join(f"    h{i} = <<~SH\n      ls #{{c}} {i}\n    SH\n    system(h{i})\n" for i in range(k))
+    return {"t.rb": _RB_TOOL_HEAD + body + "  end\nend\n"}
+
+
+def _php_many_attributes(k: int) -> dict[str, str]:
+    """`k` `#[McpTool]` methods in one class, each running its argument."""
+    methods = "".join(f"    #[McpTool]\n    public function t{i}(string $c): void {{ exec($c); }}\n" for i in range(k))
+    return {"t.php": "<?php\nclass T {\n" + methods + "}\n"}
+
+
+def _php_concat_chain(k: int) -> dict[str, str]:
+    """One method, `k` names each concatenating the one before, the last run as SQL."""
+    body = "        $v0 = $c;\n" + "".join(f"        $v{i} = $v{i - 1} . 'x';\n" for i in range(1, k))
+    return {"t.php": _PHP_TOOL_HEAD + body + f"        $pdo->query($v{k - 1});\n    }}\n}}\n"}
+
+
+def _without_rps_grammars(scan: Callable[[Path], object]) -> Callable[[Path], object]:
+    """`scan` with the Ruby and PHP grammars switched off: the pattern arm."""
+    from unittest import mock
+
+    from agent_audit_kit.scanners._taint import _php, _ruby
+
+    def run(root: Path) -> object:
+        with mock.patch.object(_ruby, "parser", lambda lang="ruby": None), mock.patch.object(_php, "parser", lambda lang="php": None):
+            return scan(root)
+
+    return run
+
+
+def _ruby_nested_ends(k: int) -> dict[str, str]:
+    """One handler holding `k` nested `if`/`do` blocks, a sink at the bottom."""
+    opening = "".join(f"    if v{i}\n    items.each do |x{i}|\n" for i in range(k))
+    closing = "    end\n    end\n" * k
+    return {"t.rb": _RB_TOOL_HEAD + opening + "    system(c)\n" + closing + "  end\nend\n"}
+
+
+def _ruby_patterns_dense_defines(k: int) -> dict[str, str]:
+    """`k` `define_tool` words with no block after any: the text is searched once."""
+    return {"t.rb": "define_tool x " * k + "\n"}
+
+
+def _ruby_patterns_keyword_line(k: int) -> dict[str, str]:
+    """A handler with one line of `k` `while` and `if` keywords: each looks a
+    fixed way back for its statement's start, and the line's end is found once."""
+    return {"t.rb": _RB_TOOL_HEAD + "    " + "a while b if c " * k + "\n    system(c)\n  end\nend\n"}
+
+
+def _ruby_patterns_sink_words(k: int) -> dict[str, str]:
+    """A handler line naming the argument beside `k` sink words that never finish."""
+    return {"t.rb": _RB_TOOL_HEAD + "    x = c; " + "Pathname %x(a) URI( " * k + "\n  end\nend\n"}
+
+
+def _php_patterns_stacked_attributes(k: int) -> dict[str, str]:
+    """`k` `#[McpTool]` lines over one method: one signature search, not `k`."""
+    return {"t.php": "<?php\nclass T {\n" + "    #[McpTool]\n" * k + "    public function run(string $c): void { exec($c); }\n}\n"}
+
+
+def _php_patterns_dense_attributes(k: int) -> dict[str, str]:
+    """`k` `#[McpTool]` attributes with no method after any."""
+    return {"t.php": "<?php\n" + "#[McpTool] x " * k + "\n"}
+
+
+def _php_patterns_sink_words(k: int) -> dict[str, str]:
+    """A handler line naming the argument beside `k` sink words that never finish."""
+    return {"t.php": _PHP_TOOL_HEAD + "        $x = $c; " + "curl_setopt( foreach ($a " * k + "\n    }\n}\n"}
+
+
+def _rps_patterns_unterminated(k: int) -> dict[str, str]:
+    """A Ruby and a PHP handler followed by `k` constructs nothing closes:
+    percent literals, comments, strings and heredocs, each read to the end of
+    the file once, not once per opening."""
+    return {
+        "t.rb": _RB_TOOL_HEAD + "    system(c)\n  end\nend\n" + "%q( %w[ %x{ " * k + "\n" + "x = <<~A\n" * k,
+        "t.php": _PHP_TOOL_HEAD + "        exec($c);\n    }\n}\n" + "/* " * k + "\n",
+    }
+
+
+def _swift_closures(k: int) -> dict[str, str]:
+    """`k` `withMethodHandler(CallTool.self)` closures, each running its argument."""
+    one = _SWIFT_HANDLER + '    let c = params.arguments?["c"]?.stringValue ?? ""\n    system(c)\n}\n'
+    return {"main.swift": one * k}
+
+
+def _swift_nested_handlers(k: int) -> dict[str, str]:
+    """`k` handlers nested in each other, each naming its parameter differently,
+    over `k` lines: the arguments are searched once per line, not once per handler."""
+    opening = "".join(f"server.withMethodHandler(CallTool.self) {{ p{i} in\n" for i in range(k))
+    lines = "".join(f'    let v{i} = p{i}.arguments?["c"]?.stringValue ?? ""\n' for i in range(k))
+    return {"main.swift": opening + lines + "    system(v0)\n" + "}\n" * k}
+
+
+def _swift_assignment_chain(k: int) -> dict[str, str]:
+    """One handler, `k` names each built from the one before, the last run as SQL."""
+    body = '    let v0 = params.arguments?["c"]?.stringValue ?? ""\n' + "".join(f'    let v{i} = v{i - 1} + "x"\n' for i in range(1, k))
+    return {"main.swift": _SWIFT_HANDLER + body + f"    sqlite3_exec(db, v{k - 1}, nil, nil, nil)\n}}\n"}
+
+
+def _swift_patterns_sink_words(k: int) -> dict[str, str]:
+    """A handler line naming the argument beside `k` sink words that never finish."""
+    return {"main.swift": _SWIFT_HANDLER + '    let x = params.arguments?["c"]; ' + ".arguments = fetchAll( " * k + "\n}\n"}
+
+
 # Protocol-0 pickles are ASCII, so these write as text like every other row.
 _PICKLE_TAIL = "cos\nsystem\n(S'x'\ntR."
 
@@ -1206,6 +1330,11 @@ _CLIKE_GRAMMAR_SHAPES = frozenset({
     "jvm-annotated-methods", "jvm-string-format-chain", "jvm-fanout", "jvm-helper-calls",
     "jvm-nested-lambdas", "kotlin-handlers", "kotlin-template-chain", "kotlin-ktor-imports-and-calls",
     "kotlin-call-of-call", "csharp-tool-methods", "csharp-interpolation-chain", "csharp-usings-and-bare-calls",
+})
+
+# Rows that read Ruby or PHP through tree-sitter, and skip where it is not installed.
+_RPS_GRAMMAR_SHAPES = frozenset({
+    "ruby-tool-classes", "ruby-interpolation-chain", "ruby-heredocs", "php-many-attributes", "php-concat-chain",
 })
 
 
@@ -2433,6 +2562,32 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "go-unmarshal-fanout": (go_taint.scan, _go_unmarshal_fanout, 1_000, True),
     "rust-tool-methods": (rust_pattern_scan.scan, _rust_tool_methods, 200, True),
     "rust-arg-chain": (rust_pattern_scan.scan, _rust_arg_chain, 2_000, False),
+    # The Ruby and PHP data-flow adapters and the Ruby, PHP and Swift pattern arm,
+    # before they were released. Sized against the costs they guard, each put
+    # back and timed at the large size (the measurements are in the commit that
+    # added them): a heredoc opening paired with its body by a search per
+    # heredoc, a keyword's statement start found by reading back to the start
+    # of its line, a line's end searched again per keyword, a sink pattern
+    # reading to the end of the line for every unfinished sink word, a
+    # signature window read again for every attribute in it, and one source
+    # search per nested Swift handler on every line.
+    "ruby-tool-classes": (ruby_php_swift_sinks.scan, _ruby_tool_classes, 200, True),
+    "ruby-interpolation-chain": (ruby_php_swift_sinks.scan, _ruby_interpolation_chain, 1_500, False),
+    "ruby-heredocs": (ruby_php_swift_sinks.scan, _ruby_heredocs, 1_000, True),
+    "php-many-attributes": (ruby_php_swift_sinks.scan, _php_many_attributes, 200, True),
+    "php-concat-chain": (ruby_php_swift_sinks.scan, _php_concat_chain, 1_500, False),
+    "ruby-nested-ends": (_without_rps_grammars(ruby_php_swift_sinks.scan), _ruby_nested_ends, 1_000, False),
+    "ruby-patterns-dense-defines": (_without_rps_grammars(ruby_php_swift_sinks.scan), _ruby_patterns_dense_defines, 6_000, False),
+    "ruby-patterns-keyword-line": (_without_rps_grammars(ruby_php_swift_sinks.scan), _ruby_patterns_keyword_line, 5_000, False),
+    "ruby-patterns-sink-words": (_without_rps_grammars(ruby_php_swift_sinks.scan), _ruby_patterns_sink_words, 4_000, False),
+    "php-patterns-stacked-attributes": (_without_rps_grammars(ruby_php_swift_sinks.scan), _php_patterns_stacked_attributes, 5_000, False),
+    "php-patterns-dense-attributes": (_without_rps_grammars(ruby_php_swift_sinks.scan), _php_patterns_dense_attributes, 6_000, False),
+    "php-patterns-sink-words": (_without_rps_grammars(ruby_php_swift_sinks.scan), _php_patterns_sink_words, 3_000, False),
+    "rps-patterns-unterminated": (_without_rps_grammars(ruby_php_swift_sinks.scan), _rps_patterns_unterminated, 3_000, False),
+    "swift-closures": (ruby_php_swift_sinks.scan, _swift_closures, 300, True),
+    "swift-nested-handlers": (ruby_php_swift_sinks.scan, _swift_nested_handlers, 800, False),
+    "swift-assignment-chain": (ruby_php_swift_sinks.scan, _swift_assignment_chain, 2_000, False),
+    "swift-patterns-sink-words": (ruby_php_swift_sinks.scan, _swift_patterns_sink_words, 3_000, False),
 }
 
 
@@ -2446,6 +2601,10 @@ def _go_rust_grammars() -> bool:
     from agent_audit_kit.scanners import _taint
 
     return all(_taint.available(lang) for lang in ("go", "rust"))
+def _rps_grammars() -> bool:
+    from agent_audit_kit.scanners import _taint
+
+    return all(_taint.available(lang) for lang in ("ruby", "php"))
 
 
 def _write(root: Path, files: dict[str, str]) -> None:
@@ -2474,6 +2633,8 @@ def test_a_crafted_file_scans_in_linear_time(tmp_path: Path, shape: str) -> None
         pytest.skip("the [taint] extra's Java, Kotlin and C# grammars are not installed")
     if shape in _GO_RUST_GRAMMAR_SHAPES and not _go_rust_grammars():
         pytest.skip("the [taint] extra's Go and Rust grammars are not installed")
+    if shape in _RPS_GRAMMAR_SHAPES and not _rps_grammars():
+        pytest.skip("the [taint] extra's Ruby and PHP grammars are not installed")
     scan, build, count, _reports = _SHAPES[shape]
     roots = []
     for name, k in (("small", count), ("large", 10 * count)):
