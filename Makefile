@@ -19,6 +19,7 @@ RESULTS  := $(RESEARCH)/results.json
         fp fp-check \
         fp-instruction fp-instruction-check fp-instruction-pin fp-instruction-fetch \
         mcptox mcptox-check mcptox-fetch \
+        bundled-feeds bundled-feeds-check \
         registry-parity cve-deferral-check
 
 ## report: regenerate results.json from the corpus + manifest (offline, deterministic)
@@ -208,6 +209,22 @@ remediation-corpus:
 ## gitignored benchmarks/data crawl, so CI never does: run this locally when a rule change can move it.
 remediation-corpus-check:
 	@python scripts/gen_remediation_key_corpus.py --check
+
+## bundled-feeds: (network, the release cut's step) refresh both feeds the wheel ships:
+## the malicious-release feed from GitHub's malware advisories since it was last checked,
+## then the advisory feed from OSV's four exports and NVD's last 120 days, kept to the
+## agent lane (about 280 MB plus the NVD read; set NVD_API_KEY to shorten it). Commit both
+## data files in the release PR. Never run by a test or a CI job: tests read a frozen feed
+## and the benchmarks a committed snapshot (benchmarks/feed_snapshot).
+bundled-feeds:
+	python scripts/refresh_bundled_malicious.py --since-checked
+	python scripts/refresh_bundled_advisories.py
+
+## bundled-feeds-check: (offline) fail when either bundled feed is more than 2 days older
+## than HEAD's commit, the check release.yml's bundled-feeds job runs on the tagged commit
+## before anything publishes. Passes on the release PR head right after bundled-feeds.
+bundled-feeds-check:
+	@python scripts/check_bundled_feeds.py --release-time "$$(git log -1 --format=%cI)" --max-lag-days 2
 
 ## registry-parity: does the version we declare actually exist on PyPI? (network)
 ## The only check here that looks OUTSIDE the repo. Every other version guard

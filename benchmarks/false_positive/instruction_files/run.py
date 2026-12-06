@@ -49,6 +49,7 @@ if str(REPO_ROOT) not in sys.path:
 from agent_audit_kit.engine import run_scan  # noqa: E402
 
 from benchmarks.false_positive.instruction_files import corpus  # noqa: E402
+from benchmarks.feed_snapshot import pinned_feeds  # noqa: E402
 
 RESULTS_JSON = _HERE / "results.json"
 ADJUDICATION_JSON = _HERE / "adjudication.json"
@@ -125,8 +126,11 @@ def run_benchmark(records: list[dict[str, Any]] | None = None) -> dict[str, Any]
     slice_records = corpus.benign_slice() if records is None else records
     n = len(slice_records)
     findings: list[dict[str, Any]] = []
-    for rec in slice_records:
-        findings.extend(_scan_repo(rec))
+    # Against the committed feed snapshot with an empty HOME (`benchmarks.feed_snapshot`),
+    # so a release's feed refresh or a local `aak update` cache does not move the slice.
+    with pinned_feeds():
+        for rec in slice_records:
+            findings.extend(_scan_repo(rec))
     findings.sort(key=_sort_key)
 
     hc = [f for f in findings if f["severity"] in _HIGH_CRIT]
