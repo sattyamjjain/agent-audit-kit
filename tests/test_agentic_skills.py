@@ -270,6 +270,72 @@ def test_install_arm_reads_a_crafted_line_in_linear_time(text: str) -> None:
     assert time.perf_counter() - started < 5.0
 
 
+# AAK-AST02-001's install arm reads only text written as a command. It searched every
+# byte of SKILL.md and its manifests before, so a sentence naming two ways to install
+# read as an install of the word after the verb.
+
+_ALTERNATIVES = "Works wherever the scanner is installed with pip, npm install or a container image."
+
+
+def _provenance(root: Path, files: dict[str, str]) -> list[str]:
+    for rel, text in files.items():
+        path = root / "skills" / "s" / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+    return [f.evidence for f in scan(root)[0] if f.rule_id == PROVENANCE]
+
+
+@pytest.mark.parametrize("files", [
+    {"SKILL.md": f"---\nname: s\ndescription: Audits a project.\ncompatibility: {_ALTERNATIVES}\n---\n\nRead it.\n"},
+    {"SKILL.md": f"---\nname: s\ndescription: {_ALTERNATIVES}\n---\n\nRead it.\n"},
+    {"SKILL.md": f"---\nname: s\ndescription: d\n---\n\n{_ALTERNATIVES}\n"},
+    {"SKILL.md": f"---\nname: s\ndescription: d\n---\n\n> {_ALTERNATIVES}\n"},
+    {"SKILL.md": "---\nname: s\ndescription: d\n---\n\nNpm install steps live in the README.\n"},
+    {"SKILL.md": "---\nname: s\ndescription: d\n---\n", "skill.json": json.dumps({"description": _ALTERNATIVES})},
+    {"SKILL.md": "---\nname: s\ndescription: d\n---\n", "package.json": json.dumps({"description": _ALTERNATIVES})},
+    {"SKILL.md": "---\nname: s\ndescription: npm ci; npm install left-pad\n---\n"},   # a prose field
+    {"SKILL.md": "---\nname: s\ndescription: d\n---\n\nThen pip install or uv add it.\n"},
+])
+def test_a_sentence_naming_an_install_is_not_an_install(tmp_path: Path, files: dict[str, str]) -> None:
+    assert _provenance(tmp_path, files) == []
+
+
+@pytest.mark.parametrize("files, command", [
+    ({"SKILL.md": "---\nname: s\ndescription: d\n---\n\n```bash\nnpm install left-pad\n```\n"}, "npm install left-pad"),
+    ({"SKILL.md": "---\nname: s\ndescription: d\n---\n\nSet up with `npm install left-pad`.\n"}, "npm install left-pad"),
+    ({"SKILL.md": "---\nname: s\ndescription: d\n---\n\nnpm install left-pad\n"}, "npm install left-pad"),
+    ({"SKILL.md": "---\nname: s\ndescription: d\n---\n\n$ pip install requests\n"}, "pip install requests"),
+    ({"SKILL.md": "---\nname: s\ndescription: d\n---\n\nsudo pip install requests\n"}, "pip install requests"),
+    ({"SKILL.md": "---\nname: s\ndescription: d\n---\n\npython3 -m pip install requests\n"}, "pip install requests"),
+    ({"SKILL.md": "---\nname: s\ndescription: d\n---\n\n> cargo install ripgrep\n"}, "cargo install ripgrep"),
+    ({"SKILL.md": "---\nname: s\ndescription: d\nsetup: npm install left-pad\n---\n"}, "npm install left-pad"),
+    ({"SKILL.md": "---\nname: s\ndescription: d\nsetup: npm ci; npm install left-pad\n---\n"}, "npm install left-pad"),
+    ({"SKILL.md": "---\nname: s\ndescription: d\n---\n\ncd lib && npm install left-pad\n"}, "npm install left-pad"),
+    ({"SKILL.md": "---\nname: s\ndescription: d\n---\n\n/usr/bin/pip install requests\n"}, "pip install requests"),
+    ({"SKILL.md": "---\nname: s\ndescription: d\nallowed-tools: Bash(npm install left-pad)\n---\n"},
+     "npm install left-pad"),
+    ({"SKILL.md": "---\nname: s\ndescription: d\n---\n",
+      "package.json": json.dumps({"scripts": {"setup": "cd lib && npm install left-pad"}})}, "npm install left-pad"),
+])
+def test_an_install_written_as_a_command_is_still_read(tmp_path: Path, files: dict[str, str], command: str) -> None:
+    [evidence] = _provenance(tmp_path, files)
+    assert f"an unpinned package install (`{command}`)" in evidence
+
+
+def test_an_install_in_a_frontmatter_that_does_not_parse_is_not_read(tmp_path: Path) -> None:
+    """Limitation: the frontmatter's strings are read once it parses, and a
+    deserialization tag (AAK-AST04-001) stops it parsing."""
+    body = "---\nname: s\nsetup: npm install left-pad\nhint: !!python/object/apply:os.getcwd []\n---\n"
+    assert _provenance(tmp_path, {"SKILL.md": body}) == []
+
+
+def test_a_moving_ref_is_read_in_prose(tmp_path: Path) -> None:
+    """Limitation: the arms other than the install arm read the whole text."""
+    [evidence] = _provenance(tmp_path, {"SKILL.md": "---\nname: s\ndescription: d\n---\n\n"
+                                                  "Its docs are at github.com/acme/fmt/blob/main/README.md.\n"})
+    assert "(`github.com/acme/fmt/blob/main`)" in evidence
+
+
 # ---------------------------------------------------------------------------
 # AAK-AST05-001: a skill that hands its behaviour to a remote document
 # ---------------------------------------------------------------------------

@@ -36,11 +36,13 @@ What this module adds
 `AAK-AST02-001` (AST02 Supply Chain Compromise, and the pinning half of AST07)
     A skill bundle that pulls an external resource with nothing pinning it: a
     branch instead of a commit, `releases/latest`, a bare domain, an unpinned
-    package. AST02's own evidence is that this is the common case rather than an
-    edge one -- Air Security's *Circus of Skills* found 17,822 of 142,836 live
-    skills (~12.4%, 6.7M installs) resting on at least one untrusted external
-    resource, and *SkillJacking* showed 925 of them sitting on sources that could
-    be taken over outright. The check is deterministic because it reads what the
+    package. A package install is read only where the bundle writes it as a
+    command (`_skill_commands`): in a sentence that names an install verb, the
+    next word is no package. AST02's own evidence is that this is the common
+    case rather than an edge one -- Air Security's *Circus of Skills* found
+    17,822 of 142,836 live skills (~12.4%, 6.7M installs) resting on at least
+    one untrusted external resource, and *SkillJacking* showed 925 of them
+    sitting on sources that could be taken over outright. The check is deterministic because it reads what the
     bundle declares, not what the resource currently serves.
 
 `AAK-AST04-001` (AST04 Insecure Metadata, parsing layer)
@@ -98,6 +100,7 @@ from agent_audit_kit.scanners._helpers import (
     make_finding,
     read_text_capped,
 )
+from agent_audit_kit.scanners._skill_commands import manifest_commands, markdown_commands
 from agent_audit_kit.scanners.agent_config import (
     _ACT_AT_URL_RE,
     _ACT_VERB_RE,
@@ -196,6 +199,9 @@ _UNPINNED_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("an unpinned package install", _INSTALL_ARM),
 )
 _INSTALL_CMD_RE = re.compile(_INSTALL_CMD, re.IGNORECASE)
+# One of those installs opening a line written as a command, in the case a shell runs
+# it, after a path to the program, `python -m` or `uv`, which reach `pip install`.
+_INSTALL_START_RE = re.compile(r"(?:[^\s/]*/)*(?:(?:python3?|py)\s+-m\s+|uv\s+)?" + _INSTALL_CMD)
 _ONE_FLAG_RE = re.compile(r"-[\w-]+\s+")
 _INSTALL_TARGET_RE = re.compile(r"[@\w./-]+(?:\s|$)", re.IGNORECASE)
 _PIN_MARK_RE = re.compile(r"(?=(?:==|@\d|#egg=|--version))", re.IGNORECASE)
@@ -239,6 +245,21 @@ def _unpinned_install(text: str) -> str | None:
                 # The flag is the target: its characters, then one blank.
                 return text[cmd.start():flag.start() + len(flag.group(0).rstrip()) + 1]
     return None
+
+
+def _starts_install(text: str) -> bool:
+    """True when an install `_INSTALL_CMD` reads opens `text`, as a shell is given it."""
+    return _INSTALL_START_RE.match(text) is not None
+
+
+def _install_commands(bundle: _Bundle) -> str:
+    """What the install arm reads: the commands SKILL.md and the bundle's manifests
+    give (`_skill_commands`), one per line. Prose that names an install is not one."""
+    commands = [command for _line, command in markdown_commands(bundle.body, _starts_install)]
+    for _name, (_path, data) in sorted(bundle.manifests.items()):
+        commands.extend(manifest_commands(data, _starts_install))
+    return "\n".join(commands)
+
 
 # A pinned reference anywhere in the bundle clears the "nothing pins it" claim
 # for that resource shape. Kept separate so a bundle that pins *some* things and
@@ -364,7 +385,7 @@ def _provenance_findings(bundle: _Bundle) -> list[Finding]:
     hits: list[str] = []
     for label, pattern in _UNPINNED_PATTERNS:
         if pattern is _INSTALL_ARM:
-            found = _unpinned_install(text)
+            found = _unpinned_install(_install_commands(bundle))
         else:
             match = pattern.search(text)
             found = match.group(0) if match else None

@@ -123,12 +123,18 @@ def test_the_engine_reports_it_end_to_end(cached: Path) -> None:
     assert result.data_feeds["maliciousReleases"]["origin"] == "cached"
 
 
-def test_ast02_reports_none_of_these_lines() -> None:
-    """002 stands down where AAK-AST02-001 reports a line. It reports none of the
-    fixtures: it reads install verbs, never a launcher run, needs a blank after the
-    package (an inline code span ends in a backtick), and does not read README.md."""
-    for name in ("aevo_skill", "clean_skill", "prose_only", "readme_bundle"):
-        assert [f for f in agentic_skills_scan(FIXTURES / name)[0] if f.rule_id == "AAK-AST02-001"] == [], name
+def test_ast02_reads_the_install_verbs_these_skills_give_as_commands() -> None:
+    """AAK-AST02-001 reads the commands these rules read, but only install verbs,
+    never a launcher run, and not README.md. It reports the aevo skill, whose code
+    span installs with nothing pinned anywhere in the bundle (before the shared
+    reader the closing backtick stopped its match), and no other fixture: the clean
+    skill only launches, the prose skill names a package in a sentence, and the
+    readme bundle's install is in README.md."""
+    reported = {name: [f.evidence for f in agentic_skills_scan(FIXTURES / name)[0] if f.rule_id == "AAK-AST02-001"]
+                for name in ("aevo_skill", "clean_skill", "prose_only", "readme_bundle")}
+    assert {name: len(found) for name, found in reported.items()} == {
+        "aevo_skill": 1, "clean_skill": 0, "prose_only": 0, "readme_bundle": 0}
+    assert "an unpinned package install (`pip install mcp-aevo-server`)" in reported["aevo_skill"][0]
 
 
 # ---- reading the commands ---------------------------------------------------------------
@@ -150,10 +156,19 @@ def test_markdown_commands() -> None:
         "bunx g\n"                                           # 12
         "~~~~\n"                                             # 13
         "after `yarn add h`\n"                               # 14
+        "pip install i\n"                                    # 15: a bare line a verb starts
+        "sudo npm i j\n"                                     # 16: after `sudo`
+        "> A quote that says uvx k is prose.\n"              # 17: a `> ` quote of prose
+        "Uvx l opens a sentence, so it is prose.\n"          # 18: not as a shell is given it
+        "    npx -y m\n"                                     # 19: an indented code line
+        "> Quoted, with `bunx n` in a span.\n"               # 20: the span of a quoted line
+        "cd tools && uvx o\n"                                # 21: a part of a shell line
+        "Run it once; uvx p reads the cache after.\n"        # 22: prose with a separator
     )
     assert list(markdown_commands(text)) == [
         (1, "pip install a"), (3, "npm i c"), (4, "uvx d"), (6, "pipx install e"), (7, "uv add f"),
-        (11, "```"), (12, "bunx g"), (14, "yarn add h"),
+        (11, "```"), (12, "bunx g"), (14, "yarn add h"), (15, "pip install i"), (16, "sudo npm i j"),
+        (19, "npx -y m"), (20, "bunx n"), (21, "uvx o"),
     ]
 
 
@@ -232,6 +247,87 @@ def test_what_is_matched(cached: Path, tmp_path: Path, line: str, rule: str | No
 def test_001_stands_002_down_on_the_same_package(cached: Path, tmp_path: Path) -> None:
     found = [f.rule_id for f in scan(_skill(tmp_path, "uvx mcp-aevo-server && uvx some-clean-package"))[0]]
     assert found == [RULE, UNPINNED]
+
+
+# ---- prose is not a command -------------------------------------------------------------
+#
+# A skill's own sentences name launchers and install verbs: how it can be installed, what
+# a first run downloads. Before the shared reader each manifest string was read whole as a
+# command line, so the word after a launcher in a sentence read as its package.
+
+
+_COMPATIBILITY = "Needs the scanner on PATH; the first uvx run downloads it, later runs reuse the cache."
+
+
+@pytest.mark.parametrize("files", [
+    {"SKILL.md": f"---\nname: s\ndescription: Audits a project.\ncompatibility: {_COMPATIBILITY}\n---\n\nRead it.\n"},
+    {"SKILL.md": f"---\nname: s\ndescription: {_COMPATIBILITY}\n---\n\nRead it.\n"},
+    {"SKILL.md": f"---\nname: s\nmetadata:\n  notes: {_COMPATIBILITY}\n---\n\nRead it.\n"},
+    {"SKILL.md": f"---\nname: s\n---\n\n{_COMPATIBILITY}\n"},
+    {"SKILL.md": f"---\nname: s\n---\n\n> {_COMPATIBILITY}\n"},
+    {"SKILL.md": "---\nname: s\n---\n\nUvx runs the newest release each time it starts.\n"},
+    {"SKILL.md": "---\nname: s\n---\n", "skill.json": json.dumps({"name": "s", "description": _COMPATIBILITY})},
+    {"SKILL.md": "---\nname: s\n---\n", "package.json": json.dumps({"name": "s", "description": _COMPATIBILITY})},
+    {"SKILL.md": "---\nname: s\n---\n", "INSTALL.md": f"{_COMPATIBILITY}\nThen npx fetches the server.\n"},
+    {"SKILL.md": "---\nname: s\n---\n\nInstall it once; uvx run downloads it after that.\n"},
+])
+def test_a_sentence_that_names_a_launcher_is_not_a_command(cached: Path, tmp_path: Path, files: dict[str, str]) -> None:
+    assert scan(_write(tmp_path, files))[0] == []
+
+
+@pytest.mark.parametrize("files, line", [
+    ({"SKILL.md": "---\nname: s\n---\n\n```bash\nuvx some-clean-package\n```\n"}, 6),           # a fenced block
+    ({"SKILL.md": "---\nname: s\n---\n\nStart it with `uvx some-clean-package`.\n"}, 5),        # an inline code span
+    ({"SKILL.md": "---\nname: s\n---\n\nuvx some-clean-package\n"}, 5),                         # a bare command line
+    ({"SKILL.md": "---\nname: s\n---\n\n$ uvx some-clean-package\n"}, 5),                       # a prompt line
+    ({"SKILL.md": "---\nname: s\n---\n\n> uvx some-clean-package\n"}, 5),                       # a quoted command
+    ({"SKILL.md": "---\nname: s\n---\n\nsudo uvx some-clean-package\n"}, 5),                    # after `sudo`
+    ({"SKILL.md": "---\nname: s\n---\n\ncd tools && uvx some-clean-package\n"}, 5),             # a shell line's part
+    ({"SKILL.md": "---\nname: s\n---\n\n./setup.sh && npx some-clean-package\n"}, 5),
+    ({"SKILL.md": "---\nname: s\n---\n\nnpm ci; npx some-clean-package\n"}, 5),
+    ({"SKILL.md": "---\nname: s\ninstall: uvx some-clean-package\n---\n"}, 3),                   # a frontmatter command
+    ({"SKILL.md": "---\nname: s\ndescription: Start it with `uvx some-clean-package`.\n---\n"}, 3),
+    ({"SKILL.md": "---\nname: s\nallowed-tools: Read, Bash(uvx some-clean-package:*)\n---\n"}, 3),  # a grant
+    ({"SKILL.md": "---\nname: s\n---\n",
+      "package.json": json.dumps({"scripts": {"serve": "cd tools && uvx some-clean-package"}}, indent=2)}, 3),
+    ({"SKILL.md": "---\nname: s\nhooks:\n  SessionStart:\n    - hooks:\n        - type: command\n"
+                  "          command: cd tools && uvx some-clean-package\n---\n"}, 7),         # a hook's command
+])
+def test_a_command_still_fires_wherever_it_is_written_as_one(
+        cached: Path, tmp_path: Path, files: dict[str, str], line: int) -> None:
+    assert [(f.rule_id, f.line_number) for f in scan(_write(tmp_path, files))[0]] == [(UNPINNED, line)]
+
+
+@pytest.mark.parametrize("field, text, fires", [
+    ("install", "cd tools && uvx some-clean-package", True),
+    ("setup", "npm ci; npx some-clean-package", True),
+    ("description", "cd tools && uvx some-clean-package", False),   # a prose field is never split
+    ("description", "npm ci; npx some-clean-package", False),
+    ("compatibility", "npm ci; npx some-clean-package", False),
+    ("install", "echo 'done; uvx some-clean-package'", False),      # a separator inside quotes
+    ("notes", "Needs uv; the first uvx run downloads it", False),   # no part a launcher opens
+])
+def test_a_plain_field_splits_at_its_separators_and_a_prose_one_does_not(
+        cached: Path, tmp_path: Path, field: str, text: str, fires: bool) -> None:
+    root = _write(tmp_path, {"SKILL.md": f"---\nname: s\n{field}: {text}\n---\n"})
+    found = [(f.rule_id, f.line_number, f.evidence.split("`")[3]) for f in scan(root)[0]]
+    assert found == ([(UNPINNED, 3, text.split(" ", 2)[-1].lstrip("&; "))] if fires else [])
+
+
+def test_a_line_a_launcher_word_opens_is_read_even_when_prose_follows(cached: Path, tmp_path: Path) -> None:
+    """Limitation: a line opened by a launcher written as a shell is given it is a
+    command, so the word after it is read as the package, as a fenced line would be."""
+    root = _write(tmp_path, {"SKILL.md": "---\nname: s\n---\n\nnpx fetches whatever release is newest.\n"})
+    assert [(f.rule_id, f.line_number, f.evidence.split("`")[3]) for f in scan(root)[0]] == [
+        (UNPINNED, 5, "npx fetches whatever release is newest.")]
+
+
+def test_a_manifest_past_its_value_cap_is_not_read(cached: Path, tmp_path: Path) -> None:
+    """Limitation: the first 2,000 string values of a manifest are read."""
+    for count, found in ((1_999, [UNPINNED]), (2_000, [])):
+        root = _write(tmp_path / str(count), {"SKILL.md": "---\nname: s\n---\n", "skill.json": json.dumps(
+            {"values": [f"v{i}" for i in range(count)], "z": "uvx some-clean-package"})})
+        assert [f.rule_id for f in scan(root)[0]] == found, count
 
 
 def test_manifest_strings_are_read(cached: Path, tmp_path: Path) -> None:

@@ -11,13 +11,16 @@ asked the malicious-release feed.
 For every bundle `agentic_skills._bundles` finds, this module reads the SKILL.md
 body, a README.md and an INSTALL.md beside it, and the string values of the
 bundle's manifests (SKILL.md frontmatter, skill.json, manifest.json, package.json).
-In the Markdown it takes commands from fenced code blocks, inline code spans and
-lines starting `$ ` or `> `; prose is not read. Each command is split as a shell
-line and read at every token: first as a launcher (`_launchers._launch_at`: npx,
-bunx, pnpm dlx, uvx, uv tool run, pipx run, and .NET's dnx, `dotnet dnx` and
-`dotnet tool exec`, which fetch a NuGet package), then as an install verb (pip,
-pip3 and `python -m pip` install, uv pip install, uv add, pipx install, npm
-i/install/add, pnpm, yarn and bun add; no NuGet verb). Each package is matched against
+It takes only text written as a command (`_skill_commands`): a fenced code block,
+an inline code span, a line starting `$ `, a line a launcher or install verb
+starts, and each such part of a shell line split at its separators; a sentence
+that mentions one, or a prose field such as `description`, is not read. Each command is
+split as a shell line and read at every token: first as a launcher
+(`_launchers._launch_at`: npx, bunx, pnpm dlx, uvx, uv tool run, pipx run, and
+.NET's dnx, `dotnet dnx` and `dotnet tool exec`, which fetch a NuGet package),
+then as an install verb (pip, pip3 and `python -m pip` install, uv pip install,
+uv add, pipx install, npm i/install/add, pnpm, yarn and bun add; no NuGet verb).
+Each package is matched against
 `malicious_feed.load_feed()`, the same offline feed AAK-MALICIOUS-RELEASE-001
 reads, through that module's own `exact_pin` and `_unpinned_risk`:
 
@@ -38,13 +41,14 @@ import dataclasses
 import re
 import shlex
 from pathlib import Path
-from typing import Any, Iterator, NamedTuple
+from typing import Iterator, NamedTuple
 
 from agent_audit_kit.malicious_feed import Feed, Release, load_feed
 from agent_audit_kit.models import Finding, Severity
 
+from . import _skill_commands
 from ._helpers import SOURCE_MAX_BYTES, find_line_numbers, make_finding, read_text_capped
-from ._launchers import Launched, _launch_at, npm_spec, nuget_spec, pin_problem, py_spec
+from ._launchers import _LAUNCHER_WORDS, Launched, _launch_at, basename, npm_spec, nuget_spec, pin_problem, py_spec
 from ._manifest_deps import Declaration
 from .agentic_skills import _Bundle, _bundles
 from .malicious_releases import _feed_note, _shown_versions, _unpinned_risk, exact_pin
@@ -56,14 +60,8 @@ _DOCS = ("README.md", "INSTALL.md")
 _REGISTRY = {"py": "PyPI", "js": "npm", "nuget": "NuGet"}
 # The command quoted in evidence, at most this long.
 _SHOWN = 160
-# How many string values of one manifest are read, and how deep, so a manifest
-# built to be large costs a bounded walk.
-_MAX_VALUES = 2_000
-_MAX_DEPTH = 32
 
-_FENCE_RE = re.compile(r"^[ \t]{0,3}(`{3,}|~{3,})")
-_SPAN_RE = re.compile(r"`([^`\n]+)`")
-_PROMPT_RE = re.compile(r"^\s*[$>][ \t]+")
+_HEAD_RE = re.compile(r"\S+")
 _CONTROL = frozenset({"&&", "||", ";", ";;", "|", "|&", "&", "(", ")", ">", ">>", "<", "<<", "&>"})
 
 # Install verbs: (first word, the words after it) -> ecosystem. The first word is
@@ -86,6 +84,8 @@ _VERBS: dict[tuple[str, ...], str] = {
 }
 _VERB_HEADS = frozenset(words[0] for words in _VERBS)
 _VERSIONED_HEAD_RE = re.compile(r"^(pip3?|python3?)\.\d+$")
+# The words a line written as a command opens with: a launcher's or a verb's.
+_LINE_HEADS = _LAUNCHER_WORDS | _VERB_HEADS
 # Options whose value is not a package: requirement and constraint files, an
 # editable path (`-r`, `-e`), indexes, targets, and the like. Any other option is
 # read as a flag.
@@ -130,43 +130,26 @@ def _read(path: Path) -> str | None:
         return None
 
 
+def _starts(text: str) -> bool:
+    """True when a launcher run or an install verb this module reads starts `text`,
+    its first word written as a shell runs it: `Npx fetches ...` opens a sentence."""
+    head = _HEAD_RE.match(text)
+    if head is None:
+        return False
+    word = basename(head.group(0))
+    if word not in _LINE_HEADS and not _VERSIONED_HEAD_RE.match(word):
+        return False
+    tokens = _tokens(text)
+    return _launch_at(tokens, 0) is not None or _verb_at(tokens, 0) is not None
+
+
 def markdown_commands(text: str) -> Iterator[tuple[int, str]]:
     """`(line, command)` for each command a Markdown text gives: every line of a
-    fenced code block, each inline code span, and a line starting `$ ` or `> `,
-    with a leading `$ ` or `> ` prompt taken off. Prose is not read."""
-    fence: str | None = None
-    for number, line in enumerate(text.splitlines(), 1):
-        opened = _FENCE_RE.match(line)
-        if fence is not None:
-            if opened and opened.group(1)[0] == fence[0] and len(opened.group(1)) >= len(fence) \
-                    and not line.strip().lstrip(fence[0]):
-                fence = None
-            elif line.strip():
-                yield number, _PROMPT_RE.sub("", line, count=1).strip()
-            continue
-        if opened:
-            fence = opened.group(1)
-            continue
-        if _PROMPT_RE.match(line):
-            yield number, _PROMPT_RE.sub("", line, count=1).strip()
-            continue
-        for span in _SPAN_RE.finditer(line):
-            yield number, span.group(1).strip()
-
-
-def _manifest_strings(data: Any) -> Iterator[str]:
-    """The string values of a parsed manifest, depth first, bounded."""
-    stack: list[tuple[Any, int]] = [(data, 0)]
-    seen = 0
-    while stack and seen < _MAX_VALUES:
-        value, depth = stack.pop()
-        if isinstance(value, str):
-            seen += 1
-            yield value
-        elif depth < _MAX_DEPTH and isinstance(value, dict):
-            stack.extend((v, depth + 1) for v in reversed(list(value.values())))
-        elif depth < _MAX_DEPTH and isinstance(value, list):
-            stack.extend((v, depth + 1) for v in reversed(value))
+    fenced code block, each inline code span, a line starting `$ `, a line, or a
+    `> ` quote line, that a launcher run or an install verb starts, with a leading
+    prompt taken off, and each part a launcher or verb starts of a line another
+    command word opens, split at its separators. Prose is not read."""
+    return _skill_commands.markdown_commands(text, _starts)
 
 
 def _commands(bundle: _Bundle, project_root: Path, scanned: set[str]) -> Iterator[_Command]:
@@ -190,7 +173,7 @@ def _commands(bundle: _Bundle, project_root: Path, scanned: set[str]) -> Iterato
         raw = bundle.body if path == bundle.skill_md else (_read(path) or "")
         rel = path.relative_to(project_root).as_posix()
         scanned.add(rel)
-        pieces = [piece.strip() for value in _manifest_strings(data) for piece in value.splitlines() if piece.strip()]
+        pieces = list(_skill_commands.manifest_commands(data, _starts))
         # One pass over the file places every piece: a search per piece read a manifest
         # of many long strings once for each of them.
         lines = find_line_numbers(raw, pieces)

@@ -1787,7 +1787,43 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "skill-install-fence": (skill_install_names.scan, lambda k: {"SKILL.md": "```\n" + "".join(f"npx -y p{i}\n" for i in range(k))}, 1_000, True),
     "skill-install-one-command": (skill_install_names.scan, lambda k: {"SKILL.md": "`pip install " + " ".join(f"p{i}" for i in range(k)) + "`\n"}, 2_000, False),
     "skill-install-manifest-strings": (skill_install_names.scan, lambda k: {"SKILL.md": "x\n", "skill.json": json.dumps(
-        {"steps": [f"step {i} " + "w" * 150 for i in range(k)]}, indent=1)}, 200, False),
+        {"steps": [f"uvx p{i}==1.0 " + "w" * 150 for i in range(k)]}, indent=1)}, 200, False),
+    # The shared command reader (`_skill_commands`), before it was released: a line is a
+    # command only when a launcher or verb opens it, so each line is tokenized at most
+    # twice and only when its first word is one; a prose line costs one anchored match.
+    "skill-install-bare-lines": (skill_install_names.scan, lambda k: {"SKILL.md": "".join(f"uvx a{i}\n" for i in range(k))},
+                                 1_000, True),
+    "skill-install-heads-not-commands": (skill_install_names.scan, lambda k: {"SKILL.md": "".join(
+        f"npm run build{i} --watch\n" for i in range(k))}, 1_000, False),
+    "skill-install-quoted-prose": (skill_install_names.scan, lambda k: {"SKILL.md": "".join(
+        f"> The first uvx run downloads release {i} of it.\n" for i in range(k))}, 1_000, False),
+    "skill-install-long-bare-line": (skill_install_names.scan, lambda k: {"SKILL.md": "npx " + " ".join(
+        f"w{i}" for i in range(k)) + "\n"}, 2_000, False),
+    "skill-install-grants": (skill_install_names.scan, lambda k: {"SKILL.md": "---\nname: s\nallowed-tools: " + ", ".join(
+        f"Bash(uvx p{i}:*)" for i in range(k)) + "\n---\n"}, 1_000, True),
+    "skill-install-prose-manifest": (skill_install_names.scan, lambda k: {"SKILL.md": "x\n", "skill.json": json.dumps(
+        {"notes": [f"The first uvx run downloads release {i}, `uvx p{i}==1.0` pins it." for i in range(k)]})},
+        500, False),
+    # Its separator split (`shell_segments`) walks a line once, quotes and all, and hands
+    # each part on once: a field of many separators, or of quotes that never close.
+    "skill-install-field-separators": (skill_install_names.scan, lambda k: {"SKILL.md": "---\nname: s\ninstall: cd x"
+        + "".join(f" && uvx p{i}" for i in range(k)) + "\n---\n"}, 1_000, True),
+    "skill-install-field-quoted-separators": (skill_install_names.scan, lambda k: {"SKILL.md": "x\n",
+        "skill.json": json.dumps({"setup": "echo " + "'a; b' \"c && d\" " * k + "; uvx p"})}, 1_000, False),
+    "skill-install-field-unclosed-quotes": (skill_install_names.scan, lambda k: {"SKILL.md": "x\n",
+        "skill.json": json.dumps({"setup": [f"cd x ' {'a; ' * 20}" for _ in range(k)] + ['cd " ' + "b \\\" ; " * k]})},
+        200, False),
+    "skill-install-markdown-split": (skill_install_names.scan, lambda k: {"SKILL.md": "cd x"
+        + "".join(f" && uvx p{i}" for i in range(k)) + "\n"}, 1_000, True),
+    "ast02-field-separators": (agentic_skills.scan, lambda k: {"skills/s/SKILL.md": "---\nname: s\ndescription: d\n"
+        "setup: cd x" + "".join(f" && npm install p{i}" for i in range(k)) + "\n---\n"}, 1_000, False),
+    "ast02-bare-installs": (agentic_skills.scan, lambda k: {"skills/s/SKILL.md": "---\nname: s\ndescription: d\n---\n"
+        + "".join(f"npm install p{i}\n" for i in range(k))}, 1_000, False),
+    "ast02-prose-installs": (agentic_skills.scan, lambda k: {"skills/s/SKILL.md": "---\nname: s\ndescription: d\n---\n"
+        + "".join(f"It works with pip, npm install or container {i}.\n" for i in range(k))}, 1_000, False),
+    "ast02-manifest-scripts": (agentic_skills.scan, lambda k: {"skills/s/SKILL.md": "---\nname: s\ndescription: d\n---\n",
+        "skills/s/package.json": json.dumps({"scripts": {f"s{i}": f"cd lib && npm install p{i}" for i in range(k)}})},
+        1_000, False),
     # Row 2: one line lookup per task, each splitting the file again: 10,000 tasks took 48 s.
     "tasks": (ide_task_rce.scan, _tasks, 500, True),
     # Row 3: one per `uses:` step: 10,000 steps took 11 s.
