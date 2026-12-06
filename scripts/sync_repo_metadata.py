@@ -4,7 +4,8 @@
 Three jobs:
 
 1. Rewrite every `sattyamjjain/agent-audit-kit@vX.Y.Z` reference, pre-commit
-   `rev:` and pinned `ghcr.io/sattyamjjain/agent-audit-kit:X.Y.Z` image in
+   `rev:`, pinned `ghcr.io/sattyamjjain/agent-audit-kit:X.Y.Z` image, GitLab
+   template `AAK_VERSION: "X.Y.Z"` and tag-pinned GitLab include URL in
    README.md + docs/**/*.md + the copy-paste examples in EXAMPLE_FILES to the
    version recorded in pyproject.toml.
 2. Keep CITATION.cff's `version` / `date-released` on the shipped release.
@@ -69,6 +70,15 @@ _HISTORY_STEM_RE = re.compile(r"release-notes-v\d+\.\d+\.\d+")
 # looked at image tags at all.
 _IMAGE_TAG_RE = re.compile(r"ghcr\.io/sattyamjjain/agent-audit-kit:\d+\.\d+\.\d+")
 _IMAGE = "ghcr.io/sattyamjjain/agent-audit-kit"
+# The GitLab template's release pin and the tag-pinned include that fetches it.
+# The template sat on `AAK_VERSION: "0.3.0"` through 0.6.39 because neither
+# pattern was here: nothing a release ran ever looked at the file. The include
+# names the tag rather than main because the release PR merges before the tag's
+# image exists, so main's template can name an image tag nobody can pull yet.
+_GITLAB_VERSION_RE = re.compile(r'(AAK_VERSION:\s*")\d+\.\d+\.\d+(")')
+_RAW_TAG_RE = re.compile(
+    r"(raw\.githubusercontent\.com/sattyamjjain/agent-audit-kit/)v\d+\.\d+\.\d+(/ci/gitlab/)"
+)
 
 CITATION = REPO_ROOT / "CITATION.cff"
 CHANGELOG = REPO_ROOT / "CHANGELOG.md"
@@ -176,6 +186,7 @@ def _is_frozen(path: Path) -> bool:
 EXAMPLE_FILES: tuple[Path, ...] = (
     REPO_ROOT / "examples" / "ci-integration" / "github-actions-sarif.yml",
     REPO_ROOT / "examples" / "ci-integration" / "pre-commit-config.yaml",
+    REPO_ROOT / "ci" / "gitlab" / "agent-audit-kit.gitlab-ci.yml",
 )
 
 
@@ -195,26 +206,39 @@ def _rewrite(doc: Path, target_ref: str, target_version: str) -> tuple[bool, int
         new_text,
     )
     new_text, n_image = _IMAGE_TAG_RE.subn(f"{_IMAGE}:{target_version}", new_text)
-    total = n_action + n_rev + n_image
+    new_text, n_gitlab = _GITLAB_VERSION_RE.subn(
+        lambda m: f"{m.group(1)}{target_version}{m.group(2)}", new_text
+    )
+    new_text, n_raw = _RAW_TAG_RE.subn(
+        lambda m: f"{m.group(1)}v{target_version}{m.group(2)}", new_text
+    )
+    total = n_action + n_rev + n_image + n_gitlab + n_raw
     if total and new_text != text:
         doc.write_text(new_text, encoding="utf-8")
         return True, total
     return False, 0
 
 
-def _check(target_ref: str, target_version: str) -> list[Path]:
-    drift: list[Path] = []
+def _drifts(text: str, target_ref: str, target_version: str) -> bool:
+    """True when ``text`` pins any release other than ``target_version``."""
     target_rev = f"v{target_version}"
     target_image = f"{_IMAGE}:{target_version}"
-    for doc in _iter_docs():
-        text = doc.read_text(encoding="utf-8")
-        if (
-            any(m.group(0) != target_ref for m in _REPO_REF_RE.finditer(text))
-            or any(not m.group(0).endswith(target_rev) for m in _PRECOMMIT_BLOCK_RE.finditer(text))
-            or any(m.group(0) != target_image for m in _IMAGE_TAG_RE.finditer(text))
-        ):
-            drift.append(doc)
-    return drift
+    target_gitlab = f'"{target_version}"'
+    target_raw = f"/{target_rev}/ci/gitlab/"
+    return (
+        any(m.group(0) != target_ref for m in _REPO_REF_RE.finditer(text))
+        or any(not m.group(0).endswith(target_rev) for m in _PRECOMMIT_BLOCK_RE.finditer(text))
+        or any(m.group(0) != target_image for m in _IMAGE_TAG_RE.finditer(text))
+        or any(not m.group(0).endswith(target_gitlab) for m in _GITLAB_VERSION_RE.finditer(text))
+        or any(not m.group(0).endswith(target_raw) for m in _RAW_TAG_RE.finditer(text))
+    )
+
+
+def _check(target_ref: str, target_version: str) -> list[Path]:
+    return [
+        doc for doc in _iter_docs()
+        if _drifts(doc.read_text(encoding="utf-8"), target_ref, target_version)
+    ]
 
 
 def _description_string() -> str:

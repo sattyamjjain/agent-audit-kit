@@ -58,6 +58,16 @@ run `pre-commit autoupdate`.
 
 ## GitLab CI
 
+Include the [template](gitlab-ci.md#include-the-template) from a release tag.
+It adds a gating job and a SARIF report job:
+
+```yaml
+include:
+  - remote: 'https://raw.githubusercontent.com/sattyamjjain/agent-audit-kit/v0.6.39/ci/gitlab/agent-audit-kit.gitlab-ci.yml'
+```
+
+Or write the report job yourself:
+
 ```yaml
 agent-audit:
   image: python:3.12

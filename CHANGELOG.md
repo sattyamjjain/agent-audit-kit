@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - The pre-commit hook selected no file (its two types were ANDed), so it never ran; it now runs on any change to an agent config, instruction file, manifest, lockfile, workflow or Dockerfile, prints console output instead of writing SARIF into the tree, and `agent-audit-kit-all` runs on every commit. Run `pre-commit autoupdate` to pick it up.
+- The GitLab template (`ci/gitlab/agent-audit-kit.gitlab-ci.yml`) installed 0.3.0 and filed its SARIF as a `sast` report, which GitLab does not read. It now runs the release's image, splits into a gating job and a report job that always succeeds and files `reports:sarif` (GitLab ingests a report only from a job that succeeds), no longer replaces the stages of a project that includes it, and runs on every pipeline instead of only when one of nine paths changed. It also moves with each release: `scripts/sync_repo_metadata.py --write`, which the release cut runs, rewrites its version and the tag-pinned include URL that `docs/gitlab-ci.md` now shows, and a test fails when the template's version differs from the package's.
 
 ## [0.6.39] - 2026-12-05
 
