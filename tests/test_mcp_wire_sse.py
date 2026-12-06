@@ -90,12 +90,22 @@ def _cpu_seconds(data: bytes, step: int) -> tuple[float, list[SseEvent]]:
 
 
 def test_many_small_events_parse_in_linear_time() -> None:
-    """4 MiB of one-byte events, in 64 KiB pieces as the proxy reads them: about
-    0.45 s on a loaded machine (load 5)."""
-    data = b"data: x\n\n" * (MAX_EVENT_BYTES // 9)
-    seconds, events = _cpu_seconds(data, 65536)
-    assert len(events) == MAX_EVENT_BYTES // 9
-    assert seconds < 2.0, f"{seconds:.2f} s of CPU for {len(events)} events"
+    """4 MiB of one-byte events, in 64 KiB pieces as the proxy reads them.
+
+    Judged by how the cost grows, not by a fixed CPU bound: the full input took
+    0.45 s on a loaded laptop and 2.01 s on a CI runner (2026-12-06), so a 2 s
+    wall failed on runner speed alone. Four times the events costs about four
+    times as much when parsing is linear and about sixteen times when it is
+    quadratic, so a ratio under 8 separates the two on any machine. The 20 s
+    ceiling only catches a parser that has become pathologically slow.
+    """
+    n = MAX_EVENT_BYTES // 9
+    small_seconds, small_events = _cpu_seconds(b"data: x\n\n" * (n // 4), 65536)
+    seconds, events = _cpu_seconds(b"data: x\n\n" * n, 65536)
+    assert len(small_events) == n // 4 and len(events) == n
+    ratio = seconds / max(small_seconds, 1e-3)
+    assert ratio < 8.0, f"4x the events cost {ratio:.1f}x the CPU ({small_seconds:.2f} s, {seconds:.2f} s)"
+    assert seconds < 20.0, f"{seconds:.2f} s of CPU for {len(events)} events"
 
 
 @pytest.mark.parametrize("extra", [0, 1], ids=["at-the-cap", "past-the-cap"])
