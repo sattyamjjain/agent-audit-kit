@@ -2,6 +2,8 @@
 
 <p align="center"><strong>The missing <code>npm audit</code> for AI agents.</strong></p>
 
+<p align="center">Maintained by <a href="https://www.sattyamjjain.in">Sattyam Jain</a></p>
+
 <p align="center">
   <a href="https://github.com/sattyamjjain/agent-audit-kit/actions/workflows/ci.yml"><img src="https://github.com/sattyamjjain/agent-audit-kit/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://pypi.org/project/agent-audit-kit/"><img src="https://img.shields.io/pypi/v/agent-audit-kit.svg" alt="PyPI"></a>
@@ -140,7 +142,8 @@ built from that report's corpus; it is pending adjudication, so it has no rate y
 ## What we measured
 
 From the [State of MCP Security 2026](https://sattyamjjain.github.io/agent-audit-kit/docs/research/state-of-mcp-2026/REPORT/)
-report ([how to cite](https://sattyamjjain.github.io/agent-audit-kit/docs/research/state-of-mcp-2026/REPORT/#how-to-cite-this-report)):
+report ([how to cite](https://sattyamjjain.github.io/agent-audit-kit/docs/research/state-of-mcp-2026/REPORT/#how-to-cite-this-report);
+[census summary](https://www.sattyamjjain.in/research/state-of-mcp-security-2026)):
 
 - <!-- report:corpus -->2,303<!-- /report --> distinct public MCP configs scanned.
 - <!-- report:noauth-pct -->50.6<!-- /report -->% (<!-- report:noauth-n -->1,166<!-- /report -->) declare a remote server with **no authentication**.
@@ -214,7 +217,8 @@ surfaced by a watcher that reads NVD for MCP-related CVEs and OSV for every
 package the pin tables name, malicious releases included, and logged in
 [CHANGELOG.cves.md](https://github.com/sattyamjjain/agent-audit-kit/blob/main/CHANGELOG.cves.md). The measured disclosure-to-rule
 latency is published in [docs/cve-latency.md](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/cve-latency.md) and
-regenerated from the ledger, not asserted.
+regenerated from the ledger, not asserted. A summary of the ledger is on
+[sattyamjjain.in](https://www.sattyamjjain.in/oss/agent-audit-kit/cve-ledger).
 
 ## Under the hood
 

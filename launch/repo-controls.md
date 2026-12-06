@@ -52,18 +52,16 @@ Nothing to label yet: the only open issues are the `cve-response` queue. The
 `good first issue` label exists. File the four example issues in
 [`launch/community-seeds.md`](community-seeds.md) with that label.
 
-## 5. Lists and website (after 0.6.40 is on PyPI)
+## 5. Lists (after 0.6.40 is on PyPI)
 
 [`launch/awesome-list-prs/`](awesome-list-prs/) has one file per list, with
 its contribution rule as read and the text to paste: ottosulin/awesome-ai-security
 (submit), Puliczek/awesome-mcp-security (submit the State of MCP report; the
 scanner waits for 50 stars) and punkpeye/awesome-mcp-servers (on hold for
-the new `mcp serve` command). Then point the repository website at the docs:
+the new `mcp serve` command).
 
-```sh
-gh auth switch --user sattyamjjain
-gh repo edit sattyamjjain/agent-audit-kit --homepage https://sattyamjjain.github.io/agent-audit-kit/docs/
-```
+The repository website needs no step: it is already set to
+https://www.sattyamjjain.in/oss/agent-audit-kit, the same page as PyPI's Homepage.
 
 ## 6. Later, before Step B: let Actions open pull requests
 
