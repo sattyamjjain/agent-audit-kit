@@ -23,6 +23,13 @@ name: Sync repo metadata
 # have. Without a METADATA_SYNC_TOKEN secret this job can still do the README and
 # docs pin rewrite, and it now says plainly that it could not do the description
 # rather than exiting 0 in silence.
+#
+# The README and docs pins are proposed as a pull request from
+# bot/repo-metadata (scripts/bot_pr.py) instead of pushed to main, so the
+# checkout uses the job's own token: the admin token is needed only for the
+# description edit. release.yml's metadata-sync job, which calls this workflow,
+# has to grant the same permissions as the job below, or the call fails before
+# it starts.
 
 on:
   release:
@@ -39,12 +46,14 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      pull-requests: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           fetch-depth: 0
           ref: ${{ github.event.repository.default_branch }}
-          token: ${{ secrets.METADATA_SYNC_TOKEN || secrets.GITHUB_TOKEN }}
+          # The branch push in the last step needs the job token in the checkout.
+          persist-credentials: true
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
@@ -94,17 +103,17 @@ jobs:
             exit 1
           fi
 
-      - name: Commit drift fixes
+      - name: Open or update the pull request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if [ -z "$(git status --porcelain)" ]; then
-            echo "no drift to commit"
-            exit 0
-          fi
-          git add README.md docs
-          git commit -m "chore(sync): refresh README + docs pins for ${GITHUB_REF_NAME}"
-          # No `|| true`: a push that cannot land is the failure this workflow
-          # spent its whole life hiding.
-          git push
+          # No `|| true`: a branch push or a pull request that cannot land is the
+          # failure this workflow spent its whole life hiding. The one refusal
+          # that stays green is GitHub's "Actions may not open pull requests"
+          # setting, which bot_pr.py reports as a warning naming the setting.
+          python scripts/bot_pr.py --close-when-unchanged \
+            --branch bot/repo-metadata \
+            --title "chore(sync): refresh README + docs pins for ${GITHUB_REF_NAME}" \
+            README.md docs

@@ -42,10 +42,11 @@ hook). Most surfaces are anchor-pinned. **One surface is not** — see §3.
   Repo description liveness, Repo-wide count liveness and CVE-to-rule latency
   doc. Publish to PyPI, Push Docker image to GHCR and Rule bundle + SBOM
   (Sigstore) wait for the test suite, the CVE gate and the bundled-feeds gate;
-  Create GitHub Release waits for those three; Sync repo metadata runs last. The
-  two liveness jobs and the latency doc turn the run red but gate nothing. When
-  Bundled feeds fresh at tag fails, nothing publishes: run `make bundled-feeds`
-  in a new PR and tag its merge.
+  Create GitHub Release waits for those three; Sync repo metadata runs last and
+  proposes the README and docs pins as a pull request (§6), which you merge
+  after the tag. The two liveness jobs and the latency doc turn the run red but
+  gate nothing. When Bundled feeds fresh at tag fails, nothing publishes: run
+  `make bundled-feeds` in a new PR and tag its merge.
 
 ## 3. Post-tag — re-PATCH the GitHub repo description
 
@@ -165,3 +166,33 @@ daily cycles. **Fixed in v0.3.20** — `scripts/cve_watcher.py` now queries
 `state=all` so a closed issue still suppresses a re-file. This line read
 "Fix queued for v0.3.17" until 2026-09-12, three patch releases after the fix
 had actually shipped.
+
+## 6. Bot pull requests
+
+No workflow pushes to `main`. The five that regenerate committed files hand
+them to `scripts/bot_pr.py`, which pushes the bot's own branch, rebuilt from
+`main` on every run, and opens or updates one pull request from it:
+
+| Workflow | Branch | Proposes |
+|---|---|---|
+| `sync-rule-count.yml` | `bot/rule-count-sync` | count surfaces the sync scripts rewrote |
+| `coverage-page.yml` | `bot/coverage-page` | `site/coverage/`, nightly |
+| `badge-ox-coverage.yml` | `bot/ox-coverage-badge` | `public/badges/ox-coverage.json` |
+| `sync-repo-metadata.yml` | `bot/repo-metadata` | README and docs pins, after each release |
+| `malicious-feed-bundle.yml` | `chore/malicious-feed-bundle` | the bundled malicious-release feed, daily |
+
+- GitHub holds the CI runs of a pull request that `GITHUB_TOKEN` opens or
+  updates. Click "Approve workflows to run" in its merge box, wait for the
+  checks, then merge.
+- When a regenerator finds nothing to change on `main`, it closes its open
+  pull request (except the feed bundle, whose run reads only the last 3 days of
+  advisories), because `main` already carries what it proposed.
+- Merge the coverage-page pull request at least weekly: the counts job fails
+  every pull request once the committed page's CVE-latency figure is more than
+  7 days old.
+- While Settings > Actions > General > "Allow GitHub Actions to create and
+  approve pull requests" is off, the branch is pushed, GitHub refuses the pull
+  request, and the run stays green with a warning naming the setting; the job
+  summary links to the page that opens it by hand. Any other failure fails the
+  run. Turning the setting on, and the ruleset that then requires pull requests
+  and status checks on `main`, are owner steps in `launch/repo-controls.md` §6.

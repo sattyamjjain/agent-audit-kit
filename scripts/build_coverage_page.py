@@ -238,9 +238,10 @@ def check_figure_freshness() -> int:
     if age > MAX_FIGURE_AGE_DAYS:
         print(
             f"coverage page CVE-latency figure was computed {computed.isoformat()} "
-            f"({age} days ago, limit {MAX_FIGURE_AGE_DAYS}). The nightly "
-            "coverage-page workflow has not published in over a week — check it "
-            "before trusting the number on the page.",
+            f"({age} days ago, limit {MAX_FIGURE_AGE_DAYS}). Either the nightly "
+            "coverage-page workflow has stopped running, or its pull request from "
+            "bot/coverage-page has not been merged in over a week; merge it, or "
+            "check the workflow, before trusting the number on the page.",
             file=sys.stderr,
         )
         return 1

@@ -12,13 +12,23 @@ on:
 permissions:
   contents: read
 
+# The badge JSON is proposed as a pull request from bot/ox-coverage-badge
+# (scripts/bot_pr.py) instead of pushed to main.
+concurrency:
+  group: bot-pr-ox-coverage-badge
+  cancel-in-progress: false
+
 jobs:
   publish-badge:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      pull-requests: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          # The branch push in the last step needs the job token in the checkout.
+          persist-credentials: true
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
@@ -32,14 +42,13 @@ jobs:
           agent-audit-kit coverage --source ox --format badge -o public/badges/ox-coverage.json
           cat public/badges/ox-coverage.json
 
-      - name: Commit & push badge
+      - name: Open or update the pull request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if ! git diff --quiet -- public/badges/ox-coverage.json; then
-            git config user.name "aak-bot"
-            git config user.email "aak-bot@users.noreply.github.com"
-            git add public/badges/ox-coverage.json
-            git commit -m "chore: refresh OX-coverage badge"
-            git push
-          else
-            echo "no badge change"
-          fi
+          git config user.name "aak-bot"
+          git config user.email "aak-bot@users.noreply.github.com"
+          python scripts/bot_pr.py --close-when-unchanged \
+            --branch bot/ox-coverage-badge \
+            --title "chore: refresh OX-coverage badge" \
+            public/badges/ox-coverage.json

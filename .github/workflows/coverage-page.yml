@@ -24,13 +24,25 @@ on:
 permissions:
   contents: read
 
+# The page is proposed as a pull request from bot/coverage-page
+# (scripts/bot_pr.py), rebuilt each night, instead of pushed to main. Merge it
+# at least once a week: ci.yml's counts job fails every pull request once the
+# committed page's CVE-latency figure is more than 7 days old.
+concurrency:
+  group: bot-pr-coverage-page
+  cancel-in-progress: false
+
 jobs:
   build-and-publish:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      pull-requests: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          # The branch push in the last step needs the job token in the checkout.
+          persist-credentials: true
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
@@ -44,14 +56,13 @@ jobs:
       # workflow runs in CI, against the COMMITTED page.
       - name: Latency figure carries a computed-on date
         run: python scripts/build_coverage_page.py --check
-      - name: Commit + push
+      - name: Open or update the pull request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if ! git diff --quiet -- site/coverage/; then
-            git config user.name "aak-bot"
-            git config user.email "aak-bot@users.noreply.github.com"
-            git add site/coverage/
-            git commit -m "chore: refresh public coverage page"
-            git push
-          else
-            echo "no coverage-page change"
-          fi
+          git config user.name "aak-bot"
+          git config user.email "aak-bot@users.noreply.github.com"
+          python scripts/bot_pr.py --close-when-unchanged \
+            --branch bot/coverage-page \
+            --title "chore: refresh public coverage page" \
+            site/coverage/

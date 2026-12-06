@@ -10,7 +10,7 @@ every place in the repo that advertises the scanner-module count:
 
 Same posture as `sync_rule_count.py`:
     * pre-commit hook (blocks human drift)
-    * .github/workflows/sync-rule-count.yml step (auto-commits)
+    * .github/workflows/sync-rule-count.yml step (opens a pull request)
 
 Why this exists: README's lead paragraph drifted from "28 scanner
 modules" while the codebase grew past 50 detectors over twelve minor

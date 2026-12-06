@@ -1,8 +1,11 @@
 """The repository-control files say what the owner steps rely on.
 
-`.github/ruleset-main.json` is applied by hand (`launch/repo-controls.md`), so
-nothing in CI would notice a rule added to it that breaks the four workflows
-that push to `main`. The issue chooser and SECURITY.md must name the same
+`.github/ruleset-main.json` (Step A) and `.github/ruleset-main-step-b.json` are
+applied by hand (`launch/repo-controls.md`), so nothing in CI would notice a
+rule in Step A that refuses a push, or a Step B status check that no CI job
+reports, which would block every pull request. Step B is safe only because the
+bot workflows open pull requests instead of pushing to `main`
+(`tests/test_bot_workflows.py`). The issue chooser and SECURITY.md must name the same
 private reporting route. The README carries the Scorecard badge, and no Best
 Practices badge until bestpractices.dev has assigned a project number. The
 awesome-list drafts are public copy in the owner's name.
@@ -10,6 +13,7 @@ awesome-list drafts are public copy in the owner's name.
 
 from __future__ import annotations
 
+import itertools
 import json
 import re
 import sys
@@ -24,22 +28,22 @@ sys.path.insert(0, str(REPO / "scripts"))
 import add_best_practices_badge as badge  # noqa: E402
 
 RULESET = REPO / ".github" / "ruleset-main.json"
+RULESET_B = REPO / ".github" / "ruleset-main-step-b.json"
+CI = REPO / ".github" / "workflows" / "ci.yml"
+#: GitHub Actions' app id: a required check must come from it, not from any app
+#: that posts a status with the same name.
+GITHUB_ACTIONS_APP = 15368
 ISSUE_CONFIG = REPO / ".github" / "ISSUE_TEMPLATE" / "config.yml"
 ADVISORY_FORM = "https://github.com/sattyamjjain/agent-audit-kit/security/advisories/new"
 DRAFTS = REPO / "launch" / "awesome-list-prs"
 
-#: Workflows that push to the default branch with GITHUB_TOKEN. Step A must not
-#: carry a rule that refuses their pushes.
-_BOT_PUSHERS = (
-    "sync-rule-count.yml",
-    "coverage-page.yml",
-    "badge-ox-coverage.yml",
-    "sync-repo-metadata.yml",
-)
+#: Rule types that refuse a direct push to the branch.
+_REFUSE_A_PUSH = {"pull_request", "required_status_checks", "required_deployments",
+                  "required_signatures", "update", "creation"}
 
 
-def _ruleset() -> dict:
-    return json.loads(RULESET.read_text(encoding="utf-8"))
+def _ruleset(path: Path = RULESET) -> dict:
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
 def test_ruleset_step_a_blocks_force_push_and_deletion_only() -> None:
@@ -51,18 +55,58 @@ def test_ruleset_step_a_blocks_force_push_and_deletion_only() -> None:
     assert data["bypass_actors"] == []
 
 
-def test_ruleset_step_a_still_lets_the_bot_workflows_push() -> None:
-    """A pull-request or status-check rule refuses a direct push, the bots' too.
+def test_ruleset_step_a_refuses_no_push() -> None:
+    """Step A stays live until a bot pull request has flowed (repo-controls step 6)."""
+    assert not _REFUSE_A_PUSH & {rule["type"] for rule in _ruleset()["rules"]}
 
-    Step B adds them once these workflows open pull requests instead. If this
-    fails because one of them now opens a PR, drop it from `_BOT_PUSHERS`.
-    """
-    blocking = {"pull_request", "required_status_checks", "required_deployments",
-                "required_signatures", "update", "creation"}
-    assert not blocking & {rule["type"] for rule in _ruleset()["rules"]}
-    for name in _BOT_PUSHERS:
-        text = (REPO / ".github" / "workflows" / name).read_text(encoding="utf-8")
-        assert "git push" in text, f"{name} no longer pushes; Step B may be ready"
+
+def _pull_request_check_names() -> set[str]:
+    """The check-run names ci.yml reports on a pull request, as GitHub forms them:
+    the job's name, or its key, then the matrix values in parentheses."""
+    ci = yaml.safe_load(CI.read_text(encoding="utf-8"))
+    triggers = ci.get(True, ci.get("on"))  # PyYAML reads the bare key `on` as True
+    assert "pull_request" in triggers, "ci.yml no longer runs on pull requests"
+    names = set()
+    for key, job in ci["jobs"].items():
+        if "if" in job:
+            continue  # may be skipped on a pull request, so it cannot be required
+        matrix = (job.get("strategy") or {}).get("matrix") or {}
+        assert not {"include", "exclude"} & set(matrix), (
+            f"ci.yml job {key} uses matrix include/exclude; teach this helper those names"
+        )
+        for combo in itertools.product(*matrix.values()):
+            name = str(job.get("name", key))
+            for dim, value in zip(matrix, combo):
+                name = name.replace("${{ matrix.%s }}" % dim, str(value))
+            if combo and "${{" not in str(job.get("name", "")):
+                name += " (" + ", ".join(str(v) for v in combo) + ")"
+            names.add(name)
+    return names
+
+
+def test_ruleset_step_b_is_step_a_plus_pull_requests_and_checks() -> None:
+    a, b = _ruleset(), _ruleset(RULESET_B)
+    assert {k: v for k, v in b.items() if k != "rules"} == {k: v for k, v in a.items() if k != "rules"}
+    assert b["rules"][: len(a["rules"])] == a["rules"]
+    added = {rule["type"]: rule["parameters"] for rule in b["rules"][len(a["rules"]):]}
+    assert sorted(added) == ["pull_request", "required_status_checks"]
+    review = added["pull_request"]
+    assert review["required_approving_review_count"] == 0, "a solo maintainer cannot approve his own PR"
+    assert review["require_code_owner_review"] is False
+    assert added["required_status_checks"]["strict_required_status_checks_policy"] is False
+
+
+def test_ruleset_step_b_requires_only_checks_ci_reports_on_a_pull_request() -> None:
+    """A required check nothing reports blocks every merge, so each must be a ci.yml job."""
+    rule = next(r for r in _ruleset(RULESET_B)["rules"] if r["type"] == "required_status_checks")
+    checks = rule["parameters"]["required_status_checks"]
+    assert all(check["integration_id"] == GITHUB_ACTIONS_APP for check in checks)
+    required = {check["context"] for check in checks}
+    reported = _pull_request_check_names()
+    assert required <= reported, f"no ci.yml job reports {sorted(required - reported)}"
+    jobs = yaml.safe_load(CI.read_text(encoding="utf-8"))["jobs"]
+    legs = {f"test ({v})" for v in jobs["test"]["strategy"]["matrix"]["python-version"]}
+    assert legs | {jobs["counts"]["name"]} <= required, "every test leg and the counts job gate"
 
 
 def test_issue_chooser_sends_security_reports_to_the_private_form() -> None:
