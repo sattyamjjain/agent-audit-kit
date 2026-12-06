@@ -31,6 +31,10 @@ nav:
       - Per-rule pages: rules/index.md
       - OWASP mapping: owasp-mapping.md
       - OWASP Agentic coverage: owasp-agentic-coverage.md
+      - OWASP Agentic Top 10: coverage/owasp-agentic-top10.md
+      - OWASP MCP Top 10: coverage/owasp-mcp-top10.md
+      - OWASP Agentic Skills Top 10: coverage/owasp-agentic-skills-top10.md
+      - What AAK does not do: coverage/out-of-scope.md
       - Session transcripts: session-transcripts.md
   - Compliance & evidence:
       - VEX and SBOM: vex.md

@@ -7,10 +7,18 @@ Emits three Markdown tables from the **live rule registry** so they cannot drift
   docs/coverage/owasp-mcp-top10.md              (MCP01:2025–MCP10:2025)
   docs/coverage/owasp-agentic-skills-top10.md   (AST01–AST10)
 
-Each OWASP category maps to the AAK rule IDs that reference it, plus a
-transparent coverage label — Full / Partial / None — defined by a *published*
-threshold (below), not by self-assessment. Run ``--check`` in CI to fail if the
-committed tables are stale.
+Each OWASP category maps to the AAK rule IDs that reference it, how many there
+are, and a detection label from ``agent_audit_kit.output.coverage_boundaries``:
+which part of the entry a default scan judges (``static``), which part needs an
+opt-in mode (``opt-in: --llm-scan`` and the like) and which part is out of scope
+(``dynamic`` or ``organisational``). The count used to be labelled Full at three
+rules, which read as "fully detectable"; it is now only bucketed (3 or more,
+1-2, none) and the label beside it says what a scan can judge. A fourth page,
+
+  docs/coverage/out-of-scope.md                 (what AAK does not do)
+
+renders the module's out-of-scope register. Run ``--check`` in CI to fail if
+the committed pages are stale.
 
 Deterministic + offline: pure functions of ``agent_audit_kit.rules.builtin.RULES``
 plus the official taxonomy titles shipped in ``agent_audit_kit.output.owasp_report``
@@ -37,6 +45,7 @@ from agent_audit_kit.output.owasp_report import (  # noqa: E402
     OWASP_MCP_SOURCE_COMMIT,
     OWASP_MCP_VERSION,
 )
+from agent_audit_kit.output import coverage_boundaries as boundaries  # noqa: E402
 
 # Kept as a name for callers and tests that read the generator's own table.
 ASI_TITLES: dict[str, str] = dict(OWASP_AGENTIC)
@@ -47,41 +56,14 @@ COVERAGE_DIR = REPO_ROOT / "docs" / "coverage"
 AGENTIC_PAGE = COVERAGE_DIR / "owasp-agentic-top10.md"
 MCP_PAGE = COVERAGE_DIR / "owasp-mcp-top10.md"
 AST_PAGE = COVERAGE_DIR / "owasp-agentic-skills-top10.md"
+OUT_OF_SCOPE_PAGE = COVERAGE_DIR / "out-of-scope.md"
 
-# Transparent coverage thresholds (published in the methodology header so the
-# label is reproducible and cannot be inflated): Full = >= 3 mapped rules,
-# Partial = 1–2, None = 0.
+# How many rules map to an entry, bucketed. This says nothing about how much of
+# the entry a scan can judge; the Detection column does (coverage_boundaries).
 FULL_THRESHOLD = 3
 
 OWASP_MCP_URL = "https://github.com/OWASP/www-project-mcp-top-10"
 
-# Why an AST category has no rule, or only part of one. Stated on the page so a
-# "None" says whether it is a scope boundary (a static scan cannot decide it) or a
-# gap (decidable, not written yet).
-_AST_GAP_NOTES: dict[str, str] = {
-    "AST05": (
-        "Gap, not a boundary: no rule yet reads the external documents a skill tells "
-        "the agent to load. `AAK-AST02-001` flags unpinned code and packages, not "
-        "textual instructions."
-    ),
-    "AST07": (
-        "`AAK-AST02-001` covers the pinning half. Detecting that a *deployed* skill "
-        "drifted from its known-good version needs the deployed copy and a baseline, "
-        "which a repository scan does not have."
-    ),
-    "AST06": (
-        "Whether a skill is sandboxed is a property of the runtime that loads it, "
-        "not of anything in the bundle."
-    ),
-    "AST08": (
-        "A risk about a registry's scanning process; nothing in a bundle records "
-        "whether the marketplace scanned it."
-    ),
-    "AST09": (
-        "Organisational: inventories, approval workflows, revocation. Not a property "
-        "of any file."
-    ),
-}
 # Microsoft Agent Governance Toolkit (open-sourced 2026-04-02, MIT) — states
 # 10/10 OWASP Agentic coverage. We report AAK's honest per-category rule counts
 # next to it. Sources: the launch blog + the toolkit repo.
@@ -100,12 +82,13 @@ def _coverage_by(field: str) -> dict[str, list[str]]:
     return dict(cov)
 
 
-def _label(n: int) -> str:
+def _bucket(n: int) -> str:
+    """How many rules map to an entry, bucketed. Not a statement about detection."""
     if n == 0:
-        return "None"
+        return "none"
     if n < FULL_THRESHOLD:
-        return "Partial"
-    return "Full"
+        return f"1-{FULL_THRESHOLD - 1}"
+    return f"{FULL_THRESHOLD} or more"
 
 
 def _methodology(kind: str, project_url: str, total: int, covered: int) -> list[str]:
@@ -116,20 +99,65 @@ def _methodology(kind: str, project_url: str, total: int, covered: int) -> list[
         "`python scripts/gen_coverage.py` to regenerate; CI fails if it drifts "
         "(`scripts/gen_coverage.py --check`).",
         "",
+        "What AAK does not do, and what it offers instead: "
+        "[out-of-scope register](./out-of-scope.md).",
+        "",
         "## Methodology",
         "",
         "Every row is derived from the live AAK rule registry "
         "(`agent_audit_kit/rules/builtin.py`): a rule lands in a category iff it "
-        "declares that category in its OWASP references. Coverage labels are "
-        f"**reproducible thresholds, not self-assessment** — **Full** = ≥ "
-        f"{FULL_THRESHOLD} mapped rules, **Partial** = 1–2, **None** = 0. "
+        "declares that category in its OWASP references. **Rules mapped** buckets "
+        f"that count (≥ {FULL_THRESHOLD}, 1-{FULL_THRESHOLD - 1} or none). The rule "
+        "count says how many rules map to an entry, not that the entry is fully "
+        "detectable; the **Detection** column says which part a static scan can "
+        "judge, which part needs an opt-in mode and which part is out of scope, and "
+        "[Detection labels](#detection-labels) below spell out each part. "
         "Deterministic and offline: same registry → same table, byte-for-byte.",
         "",
+        *_label_legend(),
         f"**AAK covers {covered}/{total} categories** with ≥ 1 deterministic "
         "rule. Rule IDs are listed so the claim is auditable — click through to "
         f"`docs/rules/`. Source taxonomy: <{project_url}>.",
         "",
     ]
+
+
+def _label_legend() -> list[str]:
+    lines = ["What each label means:", ""]
+    for name, meaning in boundaries.MODE_MEANINGS.items():
+        lines.append(f"- `{name}`: {meaning}.")
+    return lines + [""]
+
+
+_TABLE_HEAD = [
+    "| OWASP | Title | Rules mapped | # rules | Detection | Rule IDs |",
+    "| --- | --- | :---: | :---: | --- | --- |",
+]
+
+
+def _table(codes: dict[str, str], cov: dict[str, list[str]]) -> list[str]:
+    lines = list(_TABLE_HEAD)
+    for code in sorted(codes):
+        rules = cov.get(code, [])
+        rule_text = ", ".join(f"`{r}`" for r in rules) or "—"
+        lines.append(
+            f"| **{code}** | {codes[code]} | {_bucket(len(rules))} | {len(rules)} "
+            f"| {boundaries.markdown_label(code)} | {rule_text} |"
+        )
+    return lines + [""]
+
+
+def _detection_section(codes: dict[str, str]) -> list[str]:
+    lines = [
+        "## Detection labels",
+        "",
+        "Each entry, split into the parts AAK can and cannot judge, with one label per "
+        "part. An opt-in part names the rules that need the mode.",
+        "",
+    ]
+    for code in sorted(codes):
+        lines += boundaries.markdown_facets(code, codes[code])
+    return lines
 
 
 def render_agentic() -> str:
@@ -149,13 +177,9 @@ def render_agentic() -> str:
         "agent itself.",
         "",
     ]
-    lines += ["| OWASP | Title | Coverage | # rules | Rule IDs |",
-              "| --- | --- | :---: | :---: | --- |"]
-    for asi in sorted(ASI_TITLES):
-        rules = cov.get(asi, [])
-        rule_text = ", ".join(f"`{r}`" for r in rules) or "—"
-        lines.append(f"| **{asi}** | {ASI_TITLES[asi]} | {_label(len(rules))} | {len(rules)} | {rule_text} |")
-    lines += ["", _toolkit_note(covered, len(ASI_TITLES)), ""]
+    lines += _table(ASI_TITLES, cov)
+    lines += _detection_section(ASI_TITLES)
+    lines += [_toolkit_note(covered, len(ASI_TITLES)), ""]
     return "\n".join(lines)
 
 
@@ -189,8 +213,8 @@ def render_mcp() -> str:
             + "; ".join(
                 f"{c} ({', '.join(f'`{r}`' for r in cov[c])})" for c in thin
             )
-            + ". Partial means few rules, not partial detection; read the rule to see "
-            "which part of the entry it covers.",
+            + ". Read the entry's detection labels below for which part of it those "
+            "rules judge.",
             "",
         ]
     if "MCP08:2025" in thin and cov.get("MCP08:2025") == ["AAK-LOGINJ-001"]:
@@ -199,13 +223,8 @@ def render_mcp() -> str:
             "detects a missing audit trail on an MCP server.",
             "",
         ]
-    lines += ["| OWASP | Title | Coverage | # rules | Rule IDs |",
-              "| --- | --- | :---: | :---: | --- |"]
-    for code in sorted(OWASP_MCP):
-        rules = cov.get(code, [])
-        rule_text = ", ".join(f"`{r}`" for r in rules) or "—"
-        lines.append(f"| **{code}** | {OWASP_MCP[code]} | {_label(len(rules))} | {len(rules)} | {rule_text} |")
-    lines += [""]
+    lines += _table(OWASP_MCP, cov)
+    lines += _detection_section(OWASP_MCP)
     return "\n".join(lines)
 
 
@@ -218,20 +237,48 @@ def render_ast() -> str:
     lines += [
         f"Taxonomy version: **{OWASP_AST_VERSION}** (an OWASP incubator project). "
         "Coverage is partial on purpose: a rule ships only where a static check over a "
-        "skill bundle gives a deterministic answer. The notes column says whether an "
-        "uncovered category is outside what a static scan can see or simply unwritten.",
+        "skill bundle gives a deterministic answer. The Detection column says whether "
+        "an uncovered category is outside what a static scan can see or simply "
+        "unwritten (`static: gap`).",
         "",
-        "| OWASP | Title | Coverage | # rules | Rule IDs | Notes |",
-        "| --- | --- | :---: | :---: | --- | --- |",
     ]
-    for code in sorted(OWASP_AST):
-        rules = cov.get(code, [])
-        rule_text = ", ".join(f"`{r}`" for r in rules) or "—"
-        note = _AST_GAP_NOTES.get(code, "")
-        lines.append(
-            f"| **{code}** | {OWASP_AST[code]} | {_label(len(rules))} | {len(rules)} | {rule_text} | {note} |"
-        )
-    lines += [""]
+    lines += _table(OWASP_AST, cov)
+    lines += _detection_section(OWASP_AST)
+    return "\n".join(lines)
+
+
+def render_out_of_scope() -> str:
+    lines = [
+        "# What AgentAuditKit does not do",
+        "",
+        "> **Generated file — do not edit by hand.** It is rendered from "
+        "`OUT_OF_SCOPE` in `agent_audit_kit/output/coverage_boundaries.py`; run "
+        "`python scripts/gen_coverage.py` to regenerate.",
+        "",
+        "A scanner that claims to be complete has to say what it will not do. Each "
+        "item below was considered and recorded rather than built. The OWASP coverage "
+        "pages ([Agentic Top 10](./owasp-agentic-top10.md), "
+        "[MCP Top 10](./owasp-mcp-top10.md), "
+        "[Agentic Skills Top 10](./owasp-agentic-skills-top10.md)) label the matching "
+        "part of each entry `dynamic: out of scope` or `organisational: out of scope`. "
+        "What AAK offers instead is listed as it ships today; an item marked "
+        "*Planned* is on the [roadmap](../roadmap.md), not in a release yet.",
+        "",
+    ]
+    for kind, heading in boundaries.OUT_OF_SCOPE_KINDS.items():
+        lines += [
+            f"## {heading}",
+            "",
+            "| Item | Why it is not built | What AAK offers instead | Revisit when |",
+            "| --- | --- | --- | --- |",
+        ]
+        for row in boundaries.OUT_OF_SCOPE:
+            if row.kind == kind:
+                instead = row.instead.replace("Planned:", "*Planned:*")
+                lines.append(
+                    f"| {row.item} | {row.why} | {instead} | {row.revisit or '—'} |"
+                )
+        lines.append("")
     return "\n".join(lines)
 
 
@@ -259,6 +306,7 @@ def _targets() -> list[tuple[Path, str]]:
         (AGENTIC_PAGE, render_agentic()),
         (MCP_PAGE, render_mcp()),
         (AST_PAGE, render_ast()),
+        (OUT_OF_SCOPE_PAGE, render_out_of_scope()),
     ]
 
 
@@ -278,7 +326,7 @@ def check() -> int:
             stale.append(str(path.relative_to(REPO_ROOT)))
     if stale:
         sys.stderr.write(
-            "Stale OWASP coverage tables: " + ", ".join(stale)
+            "Stale OWASP coverage pages: " + ", ".join(stale)
             + "\nRun `python scripts/gen_coverage.py` and commit.\n"
         )
         return 1

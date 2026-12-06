@@ -1,4 +1,546 @@
 {
+  "boundaries": {
+    "ASI01": [
+      {
+        "gap": false,
+        "mode": "static",
+        "opt_in": "",
+        "text": "Instructions planted where the agent reads them (instruction files, SKILL.md, tool descriptions, payloads checked into the repository) and code that puts untrusted text into a prompt (PR and issue titles, unescaped prompt delimiters, sampling without a consent gate)."
+      },
+      {
+        "gap": false,
+        "mode": "dynamic",
+        "opt_in": "",
+        "text": "Injection that arrives while the agent runs, in fetched pages, documents, e-mail or tool responses."
+      }
+    ],
+    "ASI02": [
+      {
+        "gap": false,
+        "mode": "static",
+        "opt_in": "",
+        "text": "Over-broad tool and permission grants, auto-approval and gates that fail open, tool descriptions written to steer the agent, tool handlers whose parameters reach files, URLs, SQL or code, and capability chains across skills and servers that no single component shows."
+      },
+      {
+        "gap": false,
+        "mode": "opt-in",
+        "opt_in": "--llm-scan",
+        "text": "A model reads tool metadata and reports what it judges manipulative; the text goes to that model's provider. Rule: AAK-LLM-001."
+      },
+      {
+        "gap": false,
+        "mode": "opt-in",
+        "opt_in": "--sessions",
+        "text": "Reads transcripts that agent frameworks write and reports tool-call arguments spliced across a session. Rule: AAK-AGENT-COMPOSE-002."
+      },
+      {
+        "gap": false,
+        "mode": "opt-in",
+        "opt_in": "aak pin",
+        "text": "Records tool definitions, so later scans report a definition that changed, appeared or went away. Rules: AAK-RUGPULL-001, AAK-RUGPULL-002."
+      },
+      {
+        "gap": false,
+        "mode": "opt-in",
+        "opt_in": "AAK_FETCH_SERVER_CARD_URL",
+        "text": "Fetches the MCP server card at that URL and audits it with the server-card rules. Rule: AAK-MCP-CARD-001."
+      },
+      {
+        "gap": false,
+        "mode": "dynamic",
+        "opt_in": "",
+        "text": "Which tools an agent actually calls while it runs, and with which arguments."
+      }
+    ],
+    "ASI03": [
+      {
+        "gap": false,
+        "mode": "static",
+        "opt_in": "",
+        "text": "Secrets in configs, code and CI; OAuth, token lifetime and audience settings; servers and agent cards with no authentication; permission settings and subagents that inherit every server."
+      },
+      {
+        "gap": false,
+        "mode": "opt-in",
+        "opt_in": "--verify-secrets",
+        "text": "Asks the issuing service whether a key found in the files is live. Rules: AAK-SECRET-001, AAK-SECRET-002, AAK-SECRET-008."
+      },
+      {
+        "gap": false,
+        "mode": "opt-in",
+        "opt_in": "AAK_FETCH_SERVER_CARD_URL",
+        "text": "Fetches the MCP server card at that URL and audits it with the server-card rules. Rules: AAK-MCP-CARD-002, AAK-MCP-CARD-004."
+      },
+      {
+        "gap": false,
+        "mode": "dynamic",
+        "opt_in": "",
+        "text": "Token replay and session hijacking in live traffic."
+      }
+    ],
+    "ASI04": [
+      {
+        "gap": false,
+        "mode": "static",
+        "opt_in": "",
+        "text": "Version pins and lockfiles, launchers with no exact version, releases the bundled advisory and malicious-release feeds list, plugin and marketplace manifests, CI action pins, skill bundles and tool descriptions."
+      },
+      {
+        "gap": false,
+        "mode": "opt-in",
+        "opt_in": "--llm-scan",
+        "text": "A model reads tool metadata and reports what it judges manipulative; the text goes to that model's provider. Rule: AAK-LLM-001."
+      },
+      {
+        "gap": false,
+        "mode": "opt-in",
+        "opt_in": "aak pin",
+        "text": "Records tool definitions, so later scans report a definition that changed, appeared or went away. Rules: AAK-RUGPULL-001, AAK-RUGPULL-002, AAK-RUGPULL-003."
+      },
+      {
+        "gap": false,
+        "mode": "opt-in",
+        "opt_in": "aak update",
+        "text": "Downloads advisory, malicious-release and vulnerability feeds fresher than the copies bundled with the release. Rules: AAK-KNOWN-VULN-001, AAK-KNOWN-VULN-002, AAK-KNOWN-VULN-003, AAK-MALICIOUS-EXTENSION-001, AAK-MALICIOUS-RELEASE-001, AAK-MALICIOUS-RELEASE-002, AAK-SKILL-INSTALL-MALICIOUS-001, AAK-SUPPLY-006."
+      },
+      {
+        "gap": false,
+        "mode": "opt-in",
+        "opt_in": "AAK_FETCH_SERVER_CARD_URL",
+        "text": "Fetches the MCP server card at that URL and audits it with the server-card rules. Rules: AAK-MCP-CARD-001, AAK-MCP-CARD-003."
+      },
+      {
+        "gap": false,
+        "mode": "dynamic",
+        "opt_in": "",
+        "text": "A package or server that misbehaves before any advisory or feed lists it."
+      }
+    ],
+    "ASI05": [
+      {
+        "gap": false,
+        "mode": "static",
+        "opt_in": "",
+        "text": "Hook commands, server launch lines, IDE tasks that run when a folder opens, Python startup hooks, install scripts, and tool parameters that reach eval, exec or deserialisation (data flow in Python, patterns in TypeScript and JavaScript)."
+      },
+      {
+        "gap": false,
+        "mode": "opt-in",
+        "opt_in": "aak update",
+        "text": "Downloads advisory, malicious-release and vulnerability feeds fresher than the copies bundled with the release. Rules: AAK-MALICIOUS-EXTENSION-001, AAK-MALICIOUS-RELEASE-001, AAK-SKILL-INSTALL-MALICIOUS-001."
+      },
+      {
+        "gap": false,
+        "mode": "dynamic",
+        "opt_in": "",
+        "text": "Code the model writes and runs while the agent works."
+      }
+    ],
+    "ASI06": [
+      {
+        "gap": false,
+        "mode": "static",
+        "opt_in": "",
+        "text": "Agent state shared without a lock, skills that share an undeclared writable path, and version pins for memory, chat-history and document servers with published flaws."
+      },
+      {
+        "gap": true,
+        "mode": "static",
+        "opt_in": "",
+        "text": "Memory files an agent writes and reads back: no rule reads them yet."
+      },
+      {
+        "gap": false,
+        "mode": "dynamic",
+        "opt_in": "",
+        "text": "Poisoning that builds up in an agent's memory across sessions."
+      }
+    ],
+    "ASI07": [
+      {
+        "gap": false,
+        "mode": "static",
+        "opt_in": "",
+        "text": "A2A agent cards, transport and token settings, cleartext and unverified TLS, missing Host and Origin checks, and TLS or SSH settings that leave out post-quantum key exchange."
+      },
+      {
+        "gap": false,
+        "mode": "opt-in",
+        "opt_in": "--probe-tls",
+        "text": "Connects to the https endpoints the project names and reports one that chooses a classical key exchange. Rule: AAK-PQC-PROBE-001."
+      },
+      {
+        "gap": false,
+        "mode": "dynamic",
+        "opt_in": "",
+        "text": "Tampering with or replaying messages in transit."
+      }
+    ],
+    "ASI08": [
+      {
+        "gap": false,
+        "mode": "static",
+        "opt_in": "",
+        "text": "Missing output caps, quotas, size limits and delegation bounds, and version pins for servers with published denial-of-service flaws."
+      },
+      {
+        "gap": false,
+        "mode": "dynamic",
+        "opt_in": "",
+        "text": "The cascade itself, as a failure spreads between running agents."
+      }
+    ],
+    "ASI09": [
+      {
+        "gap": false,
+        "mode": "static",
+        "opt_in": "",
+        "text": "Auto-approval and trust settings, tools labelled read-only that write, approval checks a command parser can get past, and clients that start project servers or code before the trust prompt."
+      },
+      {
+        "gap": false,
+        "mode": "dynamic",
+        "opt_in": "",
+        "text": "Consent fatigue, overreliance and persuasion of the person using the agent."
+      }
+    ],
+    "ASI10": [
+      {
+        "gap": false,
+        "mode": "static",
+        "opt_in": "",
+        "text": "Routines with wider permissions than the interactive path or no audit trail, agent impersonation in A2A cards, and tool schemas that let the model turn its own sandbox off."
+      },
+      {
+        "gap": false,
+        "mode": "dynamic",
+        "opt_in": "",
+        "text": "An agent acting outside its intended scope while it runs."
+      }
+    ],
+    "AST01": [
+      {
+        "gap": false,
+        "mode": "static",
+        "opt_in": "",
+        "text": "SKILL.md payloads: post-install commands, hidden characters, exfiltration primitives, names that hijack a trusted skill, and instructions hidden in HTML comments."
+      },
+      {
+        "gap": false,
+        "mode": "dynamic",
+        "opt_in": "",
+        "text": "What a skill's scripts do when they run."
+      }
+    ],
+    "AST02": [
+      {
+        "gap": false,
+        "mode": "static",
+        "opt_in": "",
+        "text": "External resources a skill bundle pulls with nothing pinned, launcher runs with no exact version, and installs of packages the bundled malicious-release feed lists."
+      },
+      {
+        "gap": false,
+        "mode": "opt-in",
+        "opt_in": "aak update",
+        "text": "Downloads advisory, malicious-release and vulnerability feeds fresher than the copies bundled with the release. Rule: AAK-SKILL-INSTALL-MALICIOUS-001."
+      },
+      {
+        "gap": false,
+        "mode": "dynamic",
+        "opt_in": "",
+        "text": "A source that turns malicious before any feed lists it."
+      }
+    ],
+    "AST03": [
+      {
+        "gap": false,
+        "mode": "static",
+        "opt_in": "",
+        "text": "Code or body text that does more than the skill's manifest declares (network calls, shell, file writes, credential reads)."
+      },
+      {
+        "gap": true,
+        "mode": "static",
+        "opt_in": "",
+        "text": "A declared grant wider than the skill needs, such as broad allowed-tools: no rule judges it yet."
+      }
+    ],
+    "AST04": [
+      {
+        "gap": false,
+        "mode": "static",
+        "opt_in": "",
+        "text": "Frontmatter that executes when parsed, descriptions that hijack a trusted skill name, and injection triggers in frontmatter."
+      }
+    ],
+    "AST05": [
+      {
+        "gap": true,
+        "mode": "static",
+        "opt_in": "",
+        "text": "The external documents a skill tells the agent to load: no rule reads those instructions yet. AAK-AST02-001 reports unpinned code and packages, not textual instructions."
+      },
+      {
+        "gap": false,
+        "mode": "dynamic",
+        "opt_in": "",
+        "text": "What those documents say when the agent fetches them."
+      }
+    ],
+    "AST06": [
+      {
+        "gap": false,
+        "mode": "dynamic",
+        "opt_in": "",
+        "text": "Whether a skill runs sandboxed is a property of the runtime that loads it, not of anything in the bundle."
+      }
+    ],
+    "AST07": [
+      {
+        "gap": false,
+        "mode": "static",
+        "opt_in": "",
+        "text": "The pinning half: external resources a bundle pulls with nothing pinned."
+      },
+      {
+        "gap": false,
+        "mode": "dynamic",
+        "opt_in": "",
+        "text": "Whether a deployed copy drifted from its known-good version; that needs the deployed copy and a baseline, which a repository scan does not have."
+      }
+    ],
+    "AST08": [
+      {
+        "gap": false,
+        "mode": "organisational",
+        "opt_in": "",
+        "text": "Whether a registry or marketplace scanned a skill; nothing in a bundle records it."
+      }
+    ],
+    "AST09": [
+      {
+        "gap": false,
+        "mode": "organisational",
+        "opt_in": "",
+        "text": "Inventories, approval workflows and revocation; not a property of any file."
+      }
+    ],
+    "AST10": [
+      {
+        "gap": false,
+        "mode": "static",
+        "opt_in": "",
+        "text": "Platform manifests in one bundle whose security metadata disagrees."
+      }
+    ],
+    "MCP01:2025": [
+      {
+        "gap": false,
+        "mode": "static",
+        "opt_in": "",
+        "text": "Secrets in configs, server env blocks, code and CI logs, tokens in URL query strings, credentials a task keeps after it ends, and version pins for servers that leak tokens."
+      },
+      {
+        "gap": false,
+        "mode": "opt-in",
+        "opt_in": "--verify-secrets",
+        "text": "Asks the issuing service whether a key found in the files is live. Rules: AAK-SECRET-001, AAK-SECRET-002, AAK-SECRET-008."
+      },
+      {
+        "gap": false,
+        "mode": "dynamic",
+        "opt_in": "",
+        "text": "Tokens leaking in live responses or logs."
+      }
+    ],
+    "MCP02:2025": [
+      {
+        "gap": false,
+        "mode": "static",
+        "opt_in": "",
+        "text": "Wildcard permission allows, missing deny rules, filesystem-root and browser access, over-broad server-card claims, and tool functions that reach many dangerous sinks."
+      },
+      {
+        "gap": false,
+        "mode": "opt-in",
+        "opt_in": "AAK_FETCH_SERVER_CARD_URL",
+        "text": "Fetches the MCP server card at that URL and audits it with the server-card rules. Rule: AAK-MCP-CARD-004."
+      },
+      {
+        "gap": false,
+        "mode": "dynamic",
+        "opt_in": "",
+        "text": "Scopes a server widens while it runs."
+      }
+    ],
+    "MCP03:2025": [
+      {
+        "gap": false,
+        "mode": "static",
+        "opt_in": "",
+        "text": "Tool descriptions, annotations and schemas in configs, server cards and code: hidden characters, injection phrasing, encoded content, cross-tool references, near-duplicate names and schema references that fetch."
+      },
+      {
+        "gap": false,
+        "mode": "opt-in",
+        "opt_in": "--llm-scan",
+        "text": "A model reads tool metadata and reports what it judges manipulative; the text goes to that model's provider. Rule: AAK-LLM-001."
+      },
+      {
+        "gap": false,
+        "mode": "opt-in",
+        "opt_in": "aak pin",
+        "text": "Records tool definitions, so later scans report a definition that changed, appeared or went away. Rules: AAK-RUGPULL-001, AAK-RUGPULL-002, AAK-RUGPULL-003."
+      },
+      {
+        "gap": false,
+        "mode": "opt-in",
+        "opt_in": "AAK_FETCH_SERVER_CARD_URL",
+        "text": "Fetches the MCP server card at that URL and audits it with the server-card rules. Rules: AAK-MCP-CARD-001, AAK-MCP-CARD-003."
+      },
+      {
+        "gap": false,
+        "mode": "dynamic",
+        "opt_in": "",
+        "text": "Poisoned tool responses returned while the agent runs."
+      }
+    ],
+    "MCP04:2025": [
+      {
+        "gap": false,
+        "mode": "static",
+        "opt_in": "",
+        "text": "Version pins and lockfiles, npx and uvx launches with no exact version, install scripts and startup hooks, releases the bundled advisory and malicious-release feeds list, and server attestation and provenance."
+      },
+      {
+        "gap": false,
+        "mode": "opt-in",
+        "opt_in": "aak update",
+        "text": "Downloads advisory, malicious-release and vulnerability feeds fresher than the copies bundled with the release. Rules: AAK-KNOWN-VULN-001, AAK-KNOWN-VULN-002, AAK-KNOWN-VULN-003, AAK-MALICIOUS-RELEASE-001, AAK-MALICIOUS-RELEASE-002, AAK-SUPPLY-006."
+      },
+      {
+        "gap": false,
+        "mode": "opt-in",
+        "opt_in": "AAK_FETCH_SERVER_CARD_URL",
+        "text": "Fetches the MCP server card at that URL and audits it with the server-card rules. Rule: AAK-MCP-CARD-003."
+      },
+      {
+        "gap": false,
+        "mode": "dynamic",
+        "opt_in": "",
+        "text": "Compromised behaviour that no advisory or feed lists yet."
+      }
+    ],
+    "MCP05:2025": [
+      {
+        "gap": false,
+        "mode": "static",
+        "opt_in": "",
+        "text": "Shell expansion and relative paths in launch lines, configs fetched and then spawned, tool parameters that reach a shell, eval, SQL, files or outbound requests, and SSRF guards that can be bypassed."
+      },
+      {
+        "gap": false,
+        "mode": "dynamic",
+        "opt_in": "",
+        "text": "Whether a running server can actually be exploited; AAK does no fuzzing."
+      }
+    ],
+    "MCP06:2025": [
+      {
+        "gap": false,
+        "mode": "static",
+        "opt_in": "",
+        "text": "Sampling with no consent gate, session files in the project whose tool calls splice a denied path or URL, and version pins for servers with indirect-injection flaws."
+      },
+      {
+        "gap": false,
+        "mode": "opt-in",
+        "opt_in": "--sessions",
+        "text": "Reads transcripts that agent frameworks write and reports tool-call arguments spliced across a session. Rule: AAK-AGENT-COMPOSE-002."
+      },
+      {
+        "gap": false,
+        "mode": "dynamic",
+        "opt_in": "",
+        "text": "Subversion through context the agent gathers while it runs."
+      }
+    ],
+    "MCP07:2025": [
+      {
+        "gap": false,
+        "mode": "static",
+        "opt_in": "",
+        "text": "Remote servers with no authentication, OAuth and PKCE settings, token audience checks, authorization that skips handlers or trusts the caller's own arguments, and CORS and TLS settings."
+      },
+      {
+        "gap": false,
+        "mode": "opt-in",
+        "opt_in": "AAK_FETCH_SERVER_CARD_URL",
+        "text": "Fetches the MCP server card at that URL and audits it with the server-card rules. Rule: AAK-MCP-CARD-002."
+      },
+      {
+        "gap": false,
+        "mode": "dynamic",
+        "opt_in": "",
+        "text": "Whether a live endpoint enforces authentication."
+      }
+    ],
+    "MCP08:2025": [
+      {
+        "gap": false,
+        "mode": "static",
+        "opt_in": "",
+        "text": "Tool parameters written to logs with control characters left in (log forging), and one version pin."
+      },
+      {
+        "gap": true,
+        "mode": "static",
+        "opt_in": "",
+        "text": "An MCP server with no audit trail: no rule detects it yet."
+      },
+      {
+        "gap": false,
+        "mode": "dynamic",
+        "opt_in": "",
+        "text": "Whether logging works in operation."
+      }
+    ],
+    "MCP09:2025": [
+      {
+        "gap": false,
+        "mode": "static",
+        "opt_in": "",
+        "text": "Configs that name internal addresses, settings that start every server a project declares or set no allowlist, and clients that start workspace servers without approval."
+      },
+      {
+        "gap": false,
+        "mode": "opt-in",
+        "opt_in": "--include-user-config",
+        "text": "Servers added in the user's own configs, which the repository does not show."
+      },
+      {
+        "gap": false,
+        "mode": "dynamic",
+        "opt_in": "",
+        "text": "Finding unlisted servers on the network."
+      }
+    ],
+    "MCP10:2025": [
+      {
+        "gap": false,
+        "mode": "static",
+        "opt_in": "",
+        "text": "Personal data in source and config, raw exception text sent to clients, the deprecated roots capability, task lifetime and authorization, and version pins for servers that leak across sessions or tenants."
+      },
+      {
+        "gap": false,
+        "mode": "dynamic",
+        "opt_in": "",
+        "text": "What context a client actually shares with a server while it runs."
+      }
+    ]
+  },
   "frameworks": {
     "eu_ai_act": {
       "articles": [
@@ -80,6 +622,7 @@
     {
       "category": "a2a-protocol",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [
         "Design for boundaries (p.10)",
@@ -96,6 +639,7 @@
     {
       "category": "a2a-protocol",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -116,6 +660,7 @@
     {
       "category": "a2a-protocol",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [
         "Validate parameters (p.11)",
@@ -132,6 +677,7 @@
     {
       "category": "a2a-protocol",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [
         "Sign and verify MCP messages (p.12)"
@@ -147,6 +693,7 @@
     {
       "category": "a2a-protocol",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -166,6 +713,7 @@
     {
       "category": "a2a-protocol",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -186,6 +734,7 @@
     {
       "category": "a2a-protocol",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 14 - Human Oversight",
@@ -209,6 +758,7 @@
     {
       "category": "a2a-protocol",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -229,6 +779,7 @@
     {
       "category": "a2a-protocol",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -250,6 +801,7 @@
     {
       "category": "a2a-protocol",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -271,6 +823,7 @@
     {
       "category": "a2a-protocol",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [
         "Sign and verify MCP messages (p.12)"
@@ -286,6 +839,7 @@
     {
       "category": "a2a-protocol",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [
         "Sign and verify MCP messages (p.12)"
@@ -301,6 +855,7 @@
     {
       "category": "legal-compliance",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [],
       "owasp_agentic": [],
@@ -312,6 +867,7 @@
     {
       "category": "legal-compliance",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [],
       "owasp_agentic": [],
@@ -323,6 +879,7 @@
     {
       "category": "legal-compliance",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [],
       "owasp_agentic": [],
@@ -334,6 +891,7 @@
     {
       "category": "legal-compliance",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [],
       "owasp_agentic": [],
@@ -345,6 +903,7 @@
     {
       "category": "agent-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 13 - Transparency",
@@ -369,6 +928,7 @@
     {
       "category": "agent-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [
         "Instrument for logging and detection (p.13)"
@@ -382,6 +942,7 @@
     {
       "category": "agent-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 13 - Transparency"
@@ -400,6 +961,7 @@
     {
       "category": "agent-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -420,6 +982,7 @@
     {
       "category": "agent-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 13 - Transparency"
@@ -438,6 +1001,7 @@
     {
       "category": "agent-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -462,6 +1026,7 @@
     {
       "category": "trust-boundary",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management"
       ],
@@ -481,6 +1046,7 @@
     {
       "category": "trust-boundary",
       "cve_references": [],
+      "detection": "static; opt-in: --sessions",
       "eu_ai_act": [
         "Art. 9 - Risk Management"
       ],
@@ -502,6 +1068,7 @@
     {
       "category": "a2a-protocol",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -523,6 +1090,7 @@
       "cve_references": [
         "CVE-2026-112346"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 15 - Robustness & Security"
@@ -549,6 +1117,7 @@
       "cve_references": [
         "CVE-2026-44654"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -570,6 +1139,7 @@
     {
       "category": "agent-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -589,6 +1159,7 @@
     {
       "category": "hook-injection",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 13 - Transparency",
@@ -613,6 +1184,7 @@
     {
       "category": "hook-injection",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 15 - Robustness & Security"
@@ -637,6 +1209,7 @@
     {
       "category": "agent-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 13 - Transparency",
@@ -661,6 +1234,7 @@
     {
       "category": "agent-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 13 - Transparency",
@@ -684,6 +1258,7 @@
     {
       "category": "agent-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 13 - Transparency"
@@ -707,6 +1282,7 @@
       "cve_references": [
         "CVE-2026-30624"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -739,6 +1315,7 @@
       "cve_references": [
         "CVE-2026-142652"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -764,6 +1341,7 @@
       "cve_references": [
         "CVE-2026-77418"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -793,6 +1371,7 @@
       "cve_references": [
         "CVE-2026-123023"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -825,6 +1404,7 @@
         "CVE-2026-138389",
         "CVE-2026-143808"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -848,6 +1428,7 @@
     {
       "category": "legal-compliance",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [],
       "owasp_agentic": [],
@@ -859,6 +1440,7 @@
     {
       "category": "legal-compliance",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [],
       "owasp_agentic": [],
@@ -870,6 +1452,7 @@
     {
       "category": "legal-compliance",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [],
       "owasp_agentic": [],
@@ -881,6 +1464,7 @@
     {
       "category": "supply-chain",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 15 - Robustness & Security"
@@ -906,6 +1490,7 @@
       "cve_references": [
         "CVE-2026-19591"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 13 - Transparency",
@@ -930,6 +1515,7 @@
     {
       "category": "agentic-skill",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -951,6 +1537,7 @@
     {
       "category": "agentic-skill",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -978,6 +1565,7 @@
     {
       "category": "agentic-skill",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -1001,6 +1589,7 @@
       "cve_references": [
         "CVE-2026-7591"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -1032,6 +1621,7 @@
       "cve_references": [
         "CVE-2026-140348"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -1053,6 +1643,7 @@
     {
       "category": "trust-boundary",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -1077,6 +1668,7 @@
         "CVE-2026-130178",
         "CVE-2026-133448"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -1106,6 +1698,7 @@
       "cve_references": [
         "CVE-2026-133449"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -1131,6 +1724,7 @@
       "cve_references": [
         "CVE-2026-32211"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -1154,6 +1748,7 @@
       "cve_references": [
         "CVE-2026-32211"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -1177,6 +1772,7 @@
       "cve_references": [
         "CVE-2026-138328"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -1202,6 +1798,7 @@
       "cve_references": [
         "CVE-2026-75128"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -1232,6 +1829,7 @@
       "cve_references": [
         "CVE-2026-7061"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -1264,6 +1862,7 @@
       "cve_references": [
         "CVE-2026-35603"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -1296,6 +1895,7 @@
         "CVE-2026-86063",
         "CVE-2026-88968"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 13 - Transparency",
@@ -1323,6 +1923,7 @@
         "CVE-2026-83816",
         "CVE-2026-83817"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -1351,6 +1952,7 @@
     {
       "category": "composition",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management"
       ],
@@ -1370,6 +1972,7 @@
     {
       "category": "composition",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance"
       ],
@@ -1385,6 +1988,7 @@
     {
       "category": "composition",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -1411,6 +2015,7 @@
         "CVE-2026-2286",
         "CVE-2026-2287"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 15 - Robustness & Security"
@@ -1435,6 +2040,7 @@
       "cve_references": [
         "CVE-2026-2275"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 15 - Robustness & Security"
@@ -1459,6 +2065,7 @@
       "cve_references": [
         "CVE-2026-2285"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management"
       ],
@@ -1481,6 +2088,7 @@
       "cve_references": [
         "CVE-2026-2286"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management"
       ],
@@ -1503,6 +2111,7 @@
       "cve_references": [
         "CVE-2026-2287"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 15 - Robustness & Security"
@@ -1527,6 +2136,7 @@
       "cve_references": [
         "CVE-2026-137681"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -1550,6 +2160,7 @@
     {
       "category": "tool-poisoning",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 13 - Transparency"
@@ -1578,6 +2189,7 @@
         "CVE-2026-77363",
         "CVE-2026-81102"
       ],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [
         "Sign and verify MCP messages (p.12)"
@@ -1600,6 +2212,7 @@
         "CVE-2026-35568",
         "CVE-2026-35577"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -1627,6 +2240,7 @@
       "cve_references": [
         "CVE-2026-77359"
       ],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [
         "Sign and verify MCP messages (p.12)"
@@ -1646,6 +2260,7 @@
       "cve_references": [
         "CVE-2026-26015"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -1674,6 +2289,7 @@
         "CVE-2025-66335",
         "CVE-2025-66336"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -1703,6 +2319,7 @@
     {
       "category": "legal-compliance",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [],
       "owasp_agentic": [],
@@ -1716,6 +2333,7 @@
       "cve_references": [
         "CVE-2026-40576"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -1753,6 +2371,7 @@
         "CVE-2026-69263",
         "CVE-2026-73601"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -1785,6 +2404,7 @@
       "cve_references": [
         "CVE-2026-119978"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -1812,6 +2432,7 @@
     {
       "category": "supply-chain",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -1833,6 +2454,7 @@
     {
       "category": "supply-chain",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -1854,6 +2476,7 @@
     {
       "category": "secret-exposure",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -1881,6 +2504,7 @@
       "cve_references": [
         "CVE-2025-65720"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -1906,6 +2530,7 @@
     {
       "category": "legal-compliance",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 13 - Transparency",
         "Art. 14 - Human Oversight"
@@ -1922,6 +2547,7 @@
     {
       "category": "legal-compliance",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [],
       "owasp_agentic": [],
@@ -1933,6 +2559,7 @@
     {
       "category": "legal-compliance",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [],
       "owasp_agentic": [],
@@ -1944,6 +2571,7 @@
     {
       "category": "legal-compliance",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [],
       "owasp_agentic": [],
@@ -1955,6 +2583,7 @@
     {
       "category": "legal-compliance",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [],
       "owasp_agentic": [],
@@ -1969,6 +2598,7 @@
         "CVE-2026-140425",
         "CVE-2026-53869"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -1999,6 +2629,7 @@
       "cve_references": [
         "CVE-2025-59536"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 15 - Robustness & Security"
@@ -2020,6 +2651,7 @@
     {
       "category": "hook-injection",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -2039,6 +2671,7 @@
     {
       "category": "hook-injection",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 15 - Robustness & Security"
@@ -2060,6 +2693,7 @@
     {
       "category": "hook-injection",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 15 - Robustness & Security"
@@ -2081,6 +2715,7 @@
     {
       "category": "hook-injection",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 15 - Robustness & Security"
@@ -2102,6 +2737,7 @@
     {
       "category": "hook-injection",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -2121,6 +2757,7 @@
     {
       "category": "hook-injection",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [],
       "owasp_agentic": [],
@@ -2132,6 +2769,7 @@
     {
       "category": "hook-injection",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 15 - Robustness & Security"
@@ -2153,6 +2791,7 @@
     {
       "category": "hook-injection",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 15 - Robustness & Security"
@@ -2174,6 +2813,7 @@
     {
       "category": "hook-injection",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management"
       ],
@@ -2193,6 +2833,7 @@
     {
       "category": "hook-injection",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [],
       "owasp_agentic": [],
@@ -2206,6 +2847,7 @@
       "cve_references": [
         "CVE-2025-59536"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 15 - Robustness & Security"
@@ -2229,6 +2871,7 @@
       "cve_references": [
         "CVE-2025-59536"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 15 - Robustness & Security"
@@ -2252,6 +2895,7 @@
       "cve_references": [
         "CVE-2025-59536"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 13 - Transparency",
@@ -2279,6 +2923,7 @@
         "CVE-2026-137189",
         "CVE-2026-9186"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -2300,6 +2945,7 @@
     {
       "category": "hook-injection",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 15 - Robustness & Security"
@@ -2321,6 +2967,7 @@
     {
       "category": "hook-injection",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 15 - Robustness & Security"
@@ -2342,6 +2989,7 @@
     {
       "category": "hook-injection",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 15 - Robustness & Security"
@@ -2363,6 +3011,7 @@
     {
       "category": "agent-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [],
       "owasp_agentic": [],
@@ -2374,6 +3023,7 @@
     {
       "category": "secret-exposure",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [],
       "owasp_agentic": [],
@@ -2387,6 +3037,7 @@
     {
       "category": "secret-exposure",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [],
       "owasp_agentic": [],
@@ -2400,6 +3051,7 @@
     {
       "category": "secret-exposure",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [],
       "owasp_agentic": [],
@@ -2413,6 +3065,7 @@
     {
       "category": "secret-exposure",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [],
       "owasp_agentic": [],
@@ -2426,6 +3079,7 @@
     {
       "category": "secret-exposure",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [],
       "owasp_agentic": [],
@@ -2439,6 +3093,7 @@
     {
       "category": "secret-exposure",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [],
       "owasp_agentic": [],
@@ -2452,6 +3107,7 @@
     {
       "category": "agent-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [],
       "owasp_agentic": [],
@@ -2463,6 +3119,7 @@
     {
       "category": "taint-analysis",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 13 - Transparency"
@@ -2483,6 +3140,7 @@
       "cve_references": [
         "CVE-2026-139889"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -2511,6 +3169,7 @@
       "cve_references": [
         "CVE-2026-144226"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -2534,6 +3193,7 @@
     {
       "category": "supply-chain",
       "cve_references": [],
+      "detection": "static; opt-in: aak update",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -2557,6 +3217,7 @@
     {
       "category": "supply-chain",
       "cve_references": [],
+      "detection": "static; opt-in: aak update",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -2580,6 +3241,7 @@
     {
       "category": "supply-chain",
       "cve_references": [],
+      "detection": "static; opt-in: aak update",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -2605,6 +3267,7 @@
       "cve_references": [
         "CVE-2026-34070"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -2633,6 +3296,7 @@
       "cve_references": [
         "CVE-2026-34070"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -2661,6 +3325,7 @@
       "cve_references": [
         "CVE-2025-68664"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -2690,6 +3355,7 @@
       "cve_references": [
         "CVE-2026-34070"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -2718,6 +3384,7 @@
       "cve_references": [
         "CVE-2026-41481"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management"
       ],
@@ -2742,6 +3409,7 @@
       "cve_references": [
         "CVE-2026-115550"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -2771,6 +3439,7 @@
       "cve_references": [
         "CVE-2026-115555"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -2800,6 +3469,7 @@
       "cve_references": [
         "CVE-2026-120068"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -2830,6 +3500,7 @@
       "cve_references": [
         "CVE-2026-120069"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -2859,6 +3530,7 @@
       "cve_references": [
         "CVE-2026-120601"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -2889,6 +3561,7 @@
       "cve_references": [
         "CVE-2026-122088"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -2918,6 +3591,7 @@
       "cve_references": [
         "CVE-2026-127065"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -2947,6 +3621,7 @@
       "cve_references": [
         "CVE-2026-127066"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -2973,6 +3648,7 @@
       "cve_references": [
         "CVE-2026-127067"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -2996,6 +3672,7 @@
     {
       "category": "agent-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [],
       "owasp_agentic": [],
@@ -3007,6 +3684,7 @@
     {
       "category": "legal-compliance",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [],
       "owasp_agentic": [],
@@ -3018,6 +3696,7 @@
     {
       "category": "legal-compliance",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [],
       "owasp_agentic": [],
@@ -3029,6 +3708,7 @@
     {
       "category": "legal-compliance",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [],
       "owasp_agentic": [],
@@ -3045,6 +3725,7 @@
         "CVE-2026-12798",
         "CVE-2026-30623"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -3075,6 +3756,7 @@
     {
       "category": "tool-poisoning",
       "cve_references": [],
+      "detection": "opt-in: --llm-scan",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -3103,6 +3785,7 @@
     {
       "category": "tool-poisoning",
       "cve_references": [],
+      "detection": "opt-in: --llm-scan",
       "eu_ai_act": [],
       "nsa_mcp_csi": [],
       "owasp_agentic": [],
@@ -3114,6 +3797,7 @@
     {
       "category": "trust-boundary",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -3133,6 +3817,7 @@
       "cve_references": [
         "CVE-2026-25879"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 15 - Robustness & Security"
@@ -3157,6 +3842,7 @@
       "cve_references": [
         "CVE-2026-33626"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management"
       ],
@@ -3179,6 +3865,7 @@
       "cve_references": [
         "CVE-2026-6494"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 13 - Transparency",
         "Art. 14 - Human Oversight"
@@ -3199,6 +3886,7 @@
     {
       "category": "supply-chain",
       "cve_references": [],
+      "detection": "static; opt-in: aak update",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -3226,6 +3914,7 @@
     {
       "category": "supply-chain",
       "cve_references": [],
+      "detection": "static; opt-in: aak update",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -3255,6 +3944,7 @@
     {
       "category": "supply-chain",
       "cve_references": [],
+      "detection": "static; opt-in: aak update",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -3278,6 +3968,7 @@
     {
       "category": "supply-chain",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -3299,6 +3990,7 @@
     {
       "category": "supply-chain",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management"
       ],
@@ -3319,6 +4011,7 @@
     {
       "category": "supply-chain",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -3340,6 +4033,7 @@
     {
       "category": "supply-chain",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -3361,6 +4055,7 @@
     {
       "category": "supply-chain",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -3382,6 +4077,7 @@
     {
       "category": "mcp-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -3403,6 +4099,7 @@
     {
       "category": "mcp-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 15 - Robustness & Security"
@@ -3426,6 +4123,7 @@
     {
       "category": "mcp-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -3449,6 +4147,7 @@
       "cve_references": [
         "CVE-2026-21852"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management"
       ],
@@ -3470,6 +4169,7 @@
     {
       "category": "mcp-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -3493,6 +4193,7 @@
     {
       "category": "mcp-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 15 - Robustness & Security"
@@ -3516,6 +4217,7 @@
     {
       "category": "mcp-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -3539,6 +4241,7 @@
     {
       "category": "mcp-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 15 - Robustness & Security"
@@ -3562,6 +4265,7 @@
     {
       "category": "mcp-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [
         "Scan local network for open or vulnerable MCP servers (p.14)"
@@ -3577,6 +4281,7 @@
     {
       "category": "mcp-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management"
       ],
@@ -3600,6 +4305,7 @@
       "cve_references": [
         "CVE-2026-33032"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -3623,6 +4329,7 @@
       "cve_references": [
         "CVE-2026-33032"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -3644,6 +4351,7 @@
     {
       "category": "mcp-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -3665,6 +4373,7 @@
     {
       "category": "mcp-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -3690,6 +4399,7 @@
         "CVE-2026-77248",
         "CVE-2026-94044"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management"
       ],
@@ -3711,6 +4421,7 @@
     {
       "category": "mcp-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management"
       ],
@@ -3730,6 +4441,7 @@
     {
       "category": "mcp-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [
         "Sign and verify MCP messages (p.12)"
@@ -3747,6 +4459,7 @@
     {
       "category": "mcp-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -3768,6 +4481,7 @@
     {
       "category": "mcp-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -3791,6 +4505,7 @@
       "cve_references": [
         "CVE-2026-33032"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -3814,6 +4529,7 @@
       "cve_references": [
         "CVE-2026-108586"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -3845,6 +4561,7 @@
         "CVE-2026-62312",
         "CVE-2026-63732"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -3877,6 +4594,7 @@
       "cve_references": [
         "CVE-2026-144453"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -3908,6 +4626,7 @@
       "cve_references": [
         "CVE-2026-58195"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -3940,6 +4659,7 @@
       "cve_references": [
         "CVE-2026-57495"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -3970,6 +4690,7 @@
         "CVE-2026-123022",
         "CVE-2026-123024"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -4004,6 +4725,7 @@
       "cve_references": [
         "CVE-2026-141488"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -4032,6 +4754,7 @@
       "cve_references": [
         "CVE-2026-117558"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -4064,6 +4787,7 @@
       "cve_references": [
         "CVE-2026-140348"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -4089,6 +4813,7 @@
       "cve_references": [
         "CVE-2026-18655"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -4118,6 +4843,7 @@
     {
       "category": "tool-poisoning",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 13 - Transparency",
@@ -4144,6 +4870,7 @@
       "cve_references": [
         "CVE-2026-71563"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -4173,6 +4900,7 @@
         "CVE-2026-46341",
         "CVE-2026-50143"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -4205,6 +4933,7 @@
       "cve_references": [
         "CVE-2026-124726"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -4237,6 +4966,7 @@
       "cve_references": [
         "CVE-2026-58500"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -4267,6 +4997,7 @@
     {
       "category": "tool-poisoning",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 15 - Robustness & Security"
@@ -4290,6 +5021,7 @@
     {
       "category": "tool-poisoning",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 15 - Robustness & Security"
@@ -4317,6 +5049,7 @@
         "CVE-2026-134327",
         "CVE-2026-134329"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -4350,6 +5083,7 @@
       "cve_references": [
         "CVE-2026-134337"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -4382,6 +5116,7 @@
       "cve_references": [
         "CVE-2026-108585"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -4413,6 +5148,7 @@
       "cve_references": [
         "CVE-2026-53822"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 15 - Robustness & Security"
@@ -4438,6 +5174,7 @@
       "cve_references": [
         "CVE-2026-15501"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -4469,6 +5206,7 @@
       "cve_references": [
         "CVE-2026-133632"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -4501,6 +5239,7 @@
       "cve_references": [
         "CVE-2026-124503"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -4532,6 +5271,7 @@
       "cve_references": [
         "CVE-2026-27825"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -4564,6 +5304,7 @@
       "cve_references": [
         "CVE-2026-27826"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -4617,6 +5358,7 @@
         "CVE-2026-77270",
         "CVE-2026-77272"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -4648,6 +5390,7 @@
       "cve_references": [
         "CVE-2026-91988"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -4673,6 +5416,7 @@
     {
       "category": "mcp-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -4699,6 +5443,7 @@
       "cve_references": [
         "CVE-2026-52830"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -4722,6 +5467,7 @@
       "cve_references": [
         "CVE-2026-49857"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -4751,6 +5497,7 @@
     {
       "category": "trust-boundary",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -4774,6 +5521,7 @@
       "cve_references": [
         "CVE-2026-133462"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -4807,6 +5555,7 @@
       "cve_references": [
         "CVE-2026-115413"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -4835,6 +5584,7 @@
       "cve_references": [
         "CVE-2026-16584"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -4866,6 +5616,7 @@
       "cve_references": [
         "CVE-2026-130901"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -4897,6 +5648,7 @@
       "cve_references": [
         "CVE-2026-135614"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -4930,6 +5682,7 @@
         "CVE-2026-137931",
         "CVE-2026-137932"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 13 - Transparency",
@@ -4960,6 +5713,7 @@
         "CVE-2026-85787",
         "CVE-2026-87911"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -4992,6 +5746,7 @@
       "cve_references": [
         "CVE-2026-126816"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -5023,6 +5778,7 @@
       "cve_references": [
         "CVE-2026-87913"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -5053,6 +5809,7 @@
       "cve_references": [
         "CVE-2026-138027"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -5085,6 +5842,7 @@
       "cve_references": [
         "CVE-2026-138028"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -5121,6 +5879,7 @@
         "CVE-2026-67333",
         "CVE-2026-67336"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -5149,6 +5908,7 @@
       "cve_references": [
         "CVE-2026-55557"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -5178,6 +5938,7 @@
     {
       "category": "mcp-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -5199,6 +5960,7 @@
     {
       "category": "mcp-server-card",
       "cve_references": [],
+      "detection": "static; opt-in: AAK_FETCH_SERVER_CARD_URL",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -5227,6 +5989,7 @@
     {
       "category": "mcp-server-card",
       "cve_references": [],
+      "detection": "static; opt-in: AAK_FETCH_SERVER_CARD_URL",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -5248,6 +6011,7 @@
     {
       "category": "mcp-server-card",
       "cve_references": [],
+      "detection": "static; opt-in: AAK_FETCH_SERVER_CARD_URL",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -5272,6 +6036,7 @@
     {
       "category": "mcp-server-card",
       "cve_references": [],
+      "detection": "static; opt-in: AAK_FETCH_SERVER_CARD_URL",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -5295,6 +6060,7 @@
       "cve_references": [
         "CVE-2026-73222"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -5324,6 +6090,7 @@
       "cve_references": [
         "CVE-2026-102878"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -5359,6 +6126,7 @@
         "CVE-2026-73845",
         "CVE-2026-73846"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -5390,6 +6158,7 @@
       "cve_references": [
         "CVE-2026-76812"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -5423,6 +6192,7 @@
       "cve_references": [
         "CVE-2026-92146"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -5454,6 +6224,7 @@
       "cve_references": [
         "CVE-2026-96620"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -5486,6 +6257,7 @@
       "cve_references": [
         "CVE-2026-103012"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -5511,6 +6283,7 @@
       "cve_references": [
         "CVE-2026-59723"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -5543,6 +6316,7 @@
       "cve_references": [
         "CVE-2026-85297"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -5576,6 +6350,7 @@
         "CVE-2026-114495",
         "CVE-2026-114496"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -5609,6 +6384,7 @@
         "CVE-2026-114497",
         "CVE-2026-114499"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -5636,6 +6412,7 @@
       "cve_references": [
         "CVE-2026-120338"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -5668,6 +6445,7 @@
       "cve_references": [
         "CVE-2026-120338"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 15 - Robustness & Security"
@@ -5693,6 +6471,7 @@
       "cve_references": [
         "CVE-2026-77604"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -5724,6 +6503,7 @@
       "cve_references": [
         "CVE-2026-87008"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -5755,6 +6535,7 @@
       "cve_references": [
         "CVE-2026-68934"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -5788,6 +6569,7 @@
         "CVE-2026-75857",
         "CVE-2026-75858"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 13 - Transparency",
@@ -5817,6 +6599,7 @@
       "cve_references": [
         "CVE-2026-109402"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -5846,6 +6629,7 @@
     {
       "category": "mcp-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [],
       "owasp_agentic": [],
@@ -5859,6 +6643,7 @@
       "cve_references": [
         "CVE-2026-53957"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -5889,6 +6674,7 @@
         "CVE-2026-110278",
         "CVE-2026-110279"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -5921,6 +6707,7 @@
       "cve_references": [
         "CVE-2026-136657"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -5957,6 +6744,7 @@
         "CVE-2026-18484",
         "CVE-2026-94407"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -5995,6 +6783,7 @@
         "CVE-2026-78573",
         "CVE-2026-8355"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -6029,6 +6818,7 @@
       "cve_references": [
         "CVE-2026-49986"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -6061,6 +6851,7 @@
       "cve_references": [
         "CVE-2026-138026"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -6089,6 +6880,7 @@
       "cve_references": [
         "CVE-2026-114123"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -6117,6 +6909,7 @@
       "cve_references": [
         "CVE-2026-102943"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -6148,6 +6941,7 @@
       "cve_references": [
         "CVE-2026-141488"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -6171,6 +6965,7 @@
       "cve_references": [
         "CVE-2026-134803"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -6203,6 +6998,7 @@
       "cve_references": [
         "CVE-2026-136441"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -6236,6 +7032,7 @@
       "cve_references": [
         "CVE-2026-142225"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -6269,6 +7066,7 @@
         "CVE-2026-44970",
         "CVE-2026-55837"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -6302,6 +7100,7 @@
         "CVE-2026-55604",
         "CVE-2026-55605"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -6329,6 +7128,7 @@
     {
       "category": "mcp-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [],
       "owasp_agentic": [],
@@ -6342,6 +7142,7 @@
     {
       "category": "mcp-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 13 - Transparency"
@@ -6360,6 +7161,7 @@
     {
       "category": "mcp-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [],
       "owasp_agentic": [],
@@ -6374,6 +7176,7 @@
         "CVE-2026-85666",
         "CVE-2026-86122"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management"
       ],
@@ -6397,6 +7200,7 @@
       "cve_references": [
         "CVE-2026-105761"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -6425,6 +7229,7 @@
       "cve_references": [
         "CVE-2026-113731"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -6456,6 +7261,7 @@
       "cve_references": [
         "CVE-2026-142221"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -6484,6 +7290,7 @@
       "cve_references": [
         "CVE-2026-142222"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -6510,6 +7317,7 @@
       "cve_references": [
         "CVE-2026-18954"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -6541,6 +7349,7 @@
       "cve_references": [
         "CVE-2026-75518"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -6575,6 +7384,7 @@
       "cve_references": [
         "CVE-2026-117559"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -6609,6 +7419,7 @@
         "CVE-2026-123810",
         "CVE-2026-123812"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -6640,6 +7451,7 @@
       "cve_references": [
         "CVE-2026-123811"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -6669,6 +7481,7 @@
         "CVE-2026-109557",
         "CVE-2026-109558"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -6701,6 +7514,7 @@
       "cve_references": [
         "CVE-2026-108542"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -6730,6 +7544,7 @@
     {
       "category": "secret-exposure",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -6753,6 +7568,7 @@
       "cve_references": [
         "CVE-2026-32625"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -6774,6 +7590,7 @@
     {
       "category": "mcp-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [
         "Sign and verify MCP messages (p.12)"
@@ -6793,6 +7610,7 @@
       "cve_references": [
         "CVE-2026-86041"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -6822,6 +7640,7 @@
       "cve_references": [
         "CVE-2026-102610"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -6855,6 +7674,7 @@
       "cve_references": [
         "CVE-2026-55096"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -6887,6 +7707,7 @@
         "CVE-2025-65513",
         "CVE-2026-141591"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -6918,6 +7739,7 @@
       "cve_references": [
         "CVE-2026-117568"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -6948,6 +7770,7 @@
     {
       "category": "tool-poisoning",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -6979,6 +7802,7 @@
       "cve_references": [
         "CVE-2026-19984"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -7010,6 +7834,7 @@
       "cve_references": [
         "CVE-2026-133853"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -7039,6 +7864,7 @@
       "cve_references": [
         "CVE-2026-130796"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -7069,6 +7895,7 @@
         "CVE-2026-91931",
         "CVE-2026-91932"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -7102,6 +7929,7 @@
         "CVE-2026-55786",
         "CVE-2026-67425"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -7141,6 +7969,7 @@
         "CVE-2026-77315",
         "CVE-2026-77316"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -7176,6 +8005,7 @@
         "CVE-2026-115750",
         "CVE-2026-115751"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -7207,6 +8037,7 @@
       "cve_references": [
         "CVE-2026-59973"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -7239,6 +8070,7 @@
         "CVE-2026-59973",
         "CVE-2026-67531"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -7271,6 +8103,7 @@
       "cve_references": [
         "CVE-2026-59176"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -7310,6 +8143,7 @@
         "CVE-2026-76097",
         "CVE-2026-76099"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 15 - Robustness & Security"
@@ -7339,6 +8173,7 @@
       "cve_references": [
         "CVE-2026-100307"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -7368,6 +8203,7 @@
       "cve_references": [
         "CVE-2026-125926"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -7398,6 +8234,7 @@
       "cve_references": [
         "CVE-2026-14471"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -7429,6 +8266,7 @@
       "cve_references": [
         "CVE-2026-54785"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -7460,6 +8298,7 @@
       "cve_references": [
         "CVE-2026-142216"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -7493,6 +8332,7 @@
       "cve_references": [
         "CVE-2026-55637"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -7521,6 +8361,7 @@
       "cve_references": [
         "CVE-2026-123142"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -7550,6 +8391,7 @@
       "cve_references": [
         "CVE-2026-135221"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -7581,6 +8423,7 @@
       "cve_references": [
         "CVE-2026-137187"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -7609,6 +8452,7 @@
       "cve_references": [
         "CVE-2026-140426"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -7639,6 +8483,7 @@
         "CVE-2026-61560",
         "CVE-2026-61568"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -7668,6 +8513,7 @@
       "cve_references": [
         "CVE-2026-19337"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -7700,6 +8546,7 @@
         "CVE-2026-15583",
         "CVE-2026-19516"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -7731,6 +8578,7 @@
       "cve_references": [
         "CVE-2026-142487"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 15 - Robustness & Security"
@@ -7756,6 +8604,7 @@
       "cve_references": [
         "CVE-2026-15643"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -7787,6 +8636,7 @@
       "cve_references": [
         "CVE-2026-142134"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -7819,6 +8669,7 @@
       "cve_references": [
         "CVE-2026-15415"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -7850,6 +8701,7 @@
       "cve_references": [
         "CVE-2026-65957"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -7878,6 +8730,7 @@
       "cve_references": [
         "CVE-2026-100858"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -7909,6 +8762,7 @@
       "cve_references": [
         "CVE-2026-67546"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -7960,6 +8814,7 @@
         "CVE-2026-77254",
         "CVE-2026-90617"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -7983,6 +8838,7 @@
       "cve_references": [
         "CVE-2026-23744"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -8015,6 +8871,7 @@
       "cve_references": [
         "CVE-2026-135747"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -8043,6 +8900,7 @@
       "cve_references": [
         "CVE-2026-108395"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -8070,6 +8928,7 @@
       "cve_references": [
         "CVE-2026-142487"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -8104,6 +8963,7 @@
       "cve_references": [
         "CVE-2026-49856"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -8135,6 +8995,7 @@
       "cve_references": [
         "CVE-2026-111091"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -8167,6 +9028,7 @@
       "cve_references": [
         "CVE-2026-137189"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -8195,6 +9057,7 @@
       "cve_references": [
         "CVE-2026-77318"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -8223,6 +9086,7 @@
       "cve_references": [
         "CVE-2026-89039"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -8255,6 +9119,7 @@
         "CVE-2026-102735",
         "CVE-2026-134817"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -8286,6 +9151,7 @@
       "cve_references": [
         "CVE-2026-61459"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -8317,6 +9183,7 @@
       "cve_references": [
         "CVE-2026-130007"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -8345,6 +9212,7 @@
       "cve_references": [
         "CVE-2026-141546"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -8376,6 +9244,7 @@
       "cve_references": [
         "CVE-2026-95660"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 13 - Transparency",
@@ -8406,6 +9275,7 @@
         "CVE-2026-86439",
         "CVE-2026-88938"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -8437,6 +9307,7 @@
       "cve_references": [
         "CVE-2026-108115"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -8468,6 +9339,7 @@
       "cve_references": [
         "CVE-2026-108714"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -8495,6 +9367,7 @@
       "cve_references": [
         "CVE-2026-144586"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -8527,6 +9400,7 @@
       "cve_references": [
         "CVE-2026-54449"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -8561,6 +9435,7 @@
       "cve_references": [
         "CVE-2026-106119"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -8585,6 +9460,7 @@
       "cve_references": [
         "CVE-2026-105799"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -8609,6 +9485,7 @@
       "cve_references": [
         "CVE-2026-120628"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -8638,6 +9515,7 @@
       "cve_references": [
         "CVE-2026-128867"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -8672,6 +9550,7 @@
       "cve_references": [
         "CVE-2026-128876"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -8706,6 +9585,7 @@
       "cve_references": [
         "CVE-2026-128877"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -8812,6 +9692,7 @@
         "CVE-2026-97679",
         "CVE-2026-97680"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -8844,6 +9725,7 @@
       "cve_references": [
         "CVE-2026-118668"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -8867,6 +9749,7 @@
       "cve_references": [
         "CVE-2026-55235"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -8893,6 +9776,7 @@
         "CVE-2026-115883",
         "CVE-2026-71433"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -8918,6 +9802,7 @@
       "cve_references": [
         "CVE-2026-115885"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -8944,6 +9829,7 @@
         "CVE-2026-48121",
         "CVE-2026-55253"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -8969,6 +9855,7 @@
       "cve_references": [
         "CVE-2026-104873"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -8994,6 +9881,7 @@
       "cve_references": [
         "CVE-2026-118667"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -9022,6 +9910,7 @@
         "CVE-2026-4964",
         "CVE-2026-4965"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -9052,6 +9941,7 @@
         "CVE-2026-54031",
         "CVE-2026-54032"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -9081,6 +9971,7 @@
     {
       "category": "supply-chain",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [
         "Choose supported MCP projects when possible (p.10)",
@@ -9097,6 +9988,7 @@
       "cve_references": [
         "CVE-2026-114612"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -9130,6 +10022,7 @@
       "cve_references": [
         "CVE-2026-136535"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -9162,6 +10055,7 @@
       "cve_references": [
         "CVE-2026-40217"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -9194,6 +10088,7 @@
         "CVE-2026-59820",
         "CVE-2026-59822"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -9222,6 +10117,7 @@
       "cve_references": [
         "CVE-2026-75149"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -9254,6 +10150,7 @@
       "cve_references": [
         "CVE-2026-79534"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -9283,6 +10180,7 @@
     {
       "category": "supply-chain",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -9323,6 +10221,7 @@
         "CVE-2026-79749",
         "CVE-2026-79750"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -9352,6 +10251,7 @@
       "cve_references": [
         "CVE-2026-140133"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -9384,6 +10284,7 @@
       "cve_references": [
         "CVE-2026-50027"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -9412,6 +10313,7 @@
         "CVE-2026-79537",
         "CVE-2026-79538"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -9445,6 +10347,7 @@
       "cve_references": [
         "CVE-2026-63129"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -9476,6 +10379,7 @@
       "cve_references": [
         "CVE-2026-59971"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -9505,6 +10409,7 @@
         "CVE-2026-126386",
         "CVE-2026-126387"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -9539,6 +10444,7 @@
         "CVE-2026-110852",
         "CVE-2026-59207"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -9572,6 +10478,7 @@
       "cve_references": [
         "CVE-2026-65594"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -9604,6 +10511,7 @@
         "CVE-2026-77073",
         "CVE-2026-85166"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -9639,6 +10547,7 @@
         "CVE-2026-54052",
         "CVE-2026-55608"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -9667,6 +10576,7 @@
       "cve_references": [
         "CVE-2026-18482"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -9699,6 +10609,7 @@
       "cve_references": [
         "CVE-2026-57207"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -9728,6 +10639,7 @@
         "CVE-2026-54446",
         "CVE-2026-57496"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -9758,6 +10670,7 @@
         "CVE-2026-109331",
         "CVE-2026-73614"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -9790,6 +10703,7 @@
       "cve_references": [
         "CVE-2026-109332"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -9818,6 +10732,7 @@
       "cve_references": [
         "CVE-2026-130750"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -9846,6 +10761,7 @@
       "cve_references": [
         "CVE-2026-55640"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -9874,6 +10790,7 @@
       "cve_references": [
         "CVE-2026-94486"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -9901,6 +10818,7 @@
       "cve_references": [
         "CVE-2026-111385"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -9932,6 +10850,7 @@
         "CVE-2026-84319",
         "CVE-2026-84360"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -9967,6 +10886,7 @@
         "CVE-2026-46701",
         "CVE-2026-48814"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -9990,6 +10910,7 @@
       "cve_references": [
         "CVE-2026-110616"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -10022,6 +10943,7 @@
         "CVE-2026-101084",
         "CVE-2026-103758"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -10051,6 +10973,7 @@
       "cve_references": [
         "CVE-2026-105138"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -10082,6 +11005,7 @@
         "CVE-2026-130767",
         "CVE-2026-130768"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -10117,6 +11041,7 @@
       "cve_references": [
         "CVE-2026-77283"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -10146,6 +11071,7 @@
         "CVE-2026-115477",
         "CVE-2026-115478"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 13 - Transparency",
@@ -10179,6 +11105,7 @@
         "CVE-2026-77364",
         "CVE-2026-77366"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -10207,6 +11134,7 @@
       "cve_references": [
         "CVE-2026-108861"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -10235,6 +11163,7 @@
       "cve_references": [
         "CVE-2025-71427"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -10266,6 +11195,7 @@
       "cve_references": [
         "CVE-2026-62674"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -10298,6 +11228,7 @@
     {
       "category": "tool-poisoning",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [
         "Filter and monitor output pipelines and chained execution (p.12)"
@@ -10311,6 +11242,7 @@
     {
       "category": "tool-poisoning",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [
         "Filter and monitor output pipelines and chained execution (p.12)"
@@ -10324,6 +11256,7 @@
     {
       "category": "tool-poisoning",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [
         "Filter and monitor output pipelines and chained execution (p.12)"
@@ -10339,6 +11272,7 @@
       "cve_references": [
         "CVE-2026-102807"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -10372,6 +11306,7 @@
         "CVE-2026-62197",
         "CVE-2026-62208"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -10400,6 +11335,7 @@
       "cve_references": [
         "CVE-2026-108721"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -10431,6 +11367,7 @@
       "cve_references": [
         "CVE-2026-54140"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -10460,6 +11397,7 @@
       "cve_references": [
         "CVE-2026-136620"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -10491,6 +11429,7 @@
       "cve_references": [
         "CVE-2026-105806"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -10520,6 +11459,7 @@
       "cve_references": [
         "CVE-2026-138030"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -10551,6 +11491,7 @@
       "cve_references": [
         "CVE-2026-62264"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -10579,6 +11520,7 @@
       "cve_references": [
         "CVE-2026-75519"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -10610,6 +11552,7 @@
       "cve_references": [
         "CVE-2026-100868"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -10637,6 +11580,7 @@
       "cve_references": [
         "CVE-2026-45805"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -10673,6 +11617,7 @@
         "CVE-2026-126196",
         "CVE-2026-126197"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -10708,6 +11653,7 @@
         "CVE-2026-126198",
         "CVE-2026-126199"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -10740,6 +11686,7 @@
     {
       "category": "supply-chain",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -10773,6 +11720,7 @@
       "cve_references": [
         "CVE-2026-102911"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -10805,6 +11753,7 @@
       "cve_references": [
         "CVE-2026-137188"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -10836,6 +11785,7 @@
       "cve_references": [
         "CVE-2026-137186"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -10868,6 +11818,7 @@
       "cve_references": [
         "CVE-2026-135300"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -10897,6 +11848,7 @@
       "cve_references": [
         "CVE-2026-85620"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -10928,6 +11880,7 @@
       "cve_references": [
         "CVE-2026-141281"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -10960,6 +11913,7 @@
       "cve_references": [
         "CVE-2026-137184"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -10988,6 +11942,7 @@
       "cve_references": [
         "CVE-2026-145055"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -11030,6 +11985,7 @@
         "CVE-2026-61427",
         "CVE-2026-61438"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -11059,6 +12015,7 @@
         "CVE-2026-57134",
         "CVE-2026-57139"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -11087,6 +12044,7 @@
       "cve_references": [
         "CVE-2026-55546"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -11119,6 +12077,7 @@
       "cve_references": [
         "CVE-2026-129875"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -11147,6 +12106,7 @@
       "cve_references": [
         "CVE-2026-108716"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -11179,6 +12139,7 @@
         "CVE-2026-51997",
         "CVE-2026-52001"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -11210,6 +12171,7 @@
       "cve_references": [
         "CVE-2026-49988"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -11239,6 +12201,7 @@
     {
       "category": "trust-boundary",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -11262,6 +12225,7 @@
       "cve_references": [
         "CVE-2026-113378"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -11292,6 +12256,7 @@
     {
       "category": "transport-security",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -11317,6 +12282,7 @@
       "cve_references": [
         "CVE-2026-59726"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -11347,6 +12313,7 @@
     {
       "category": "mcp-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 13 - Transparency",
@@ -11369,6 +12336,7 @@
       "cve_references": [
         "CVE-2026-42074"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 14 - Human Oversight",
@@ -11397,6 +12365,7 @@
       "cve_references": [
         "CVE-2026-135432"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -11426,6 +12395,7 @@
       "cve_references": [
         "CVE-2026-115563"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -11458,6 +12428,7 @@
         "CVE-2026-52870",
         "CVE-2026-59950"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -11492,6 +12463,7 @@
         "CVE-2026-116686",
         "CVE-2026-59951"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -11523,6 +12495,7 @@
       "cve_references": [
         "CVE-2026-58483"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -11548,6 +12521,7 @@
       "cve_references": [
         "CVE-2026-81845"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -11579,6 +12553,7 @@
       "cve_references": [
         "CVE-2026-49471"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -11611,6 +12586,7 @@
       "cve_references": [
         "CVE-2026-134492"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -11642,6 +12618,7 @@
       "cve_references": [
         "CVE-2026-134465"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -11673,6 +12650,7 @@
       "cve_references": [
         "CVE-2026-117561"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -11705,6 +12683,7 @@
       "cve_references": [
         "CVE-2026-102906"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -11739,6 +12718,7 @@
         "CVE-2026-55156",
         "CVE-2026-73222"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -11763,6 +12743,7 @@
         "CVE-2026-49471",
         "CVE-2026-55156"
       ],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [
         "Sign and verify MCP messages (p.12)"
@@ -11782,6 +12763,7 @@
       "cve_references": [
         "CVE-2026-135162"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -11811,6 +12793,7 @@
       "cve_references": [
         "CVE-2026-116168"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -11842,6 +12825,7 @@
       "cve_references": [
         "CVE-2026-123492"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -11869,6 +12853,7 @@
       "cve_references": [
         "CVE-2026-126393"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -11900,6 +12885,7 @@
         "CVE-2026-129995",
         "CVE-2026-77383"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -11935,6 +12921,7 @@
         "CVE-2026-104120",
         "CVE-2026-14748"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management"
       ],
@@ -11958,6 +12945,7 @@
       "cve_references": [
         "CVE-2026-130008"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -11991,6 +12979,7 @@
         "CVE-2026-47708",
         "CVE-2026-55071"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -12021,6 +13010,7 @@
     {
       "category": "mcp-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [],
       "owasp_agentic": [],
@@ -12032,6 +13022,7 @@
     {
       "category": "mcp-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [
         "Track and patch MCP related vulnerabilities (p.13)"
@@ -12047,6 +13038,7 @@
     {
       "category": "mcp-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [],
       "owasp_agentic": [],
@@ -12058,6 +13050,7 @@
     {
       "category": "mcp-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [],
       "owasp_agentic": [],
@@ -12079,6 +13072,7 @@
         "CVE-2026-6980",
         "CVE-2026-93965"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 15 - Robustness & Security"
@@ -12111,6 +13105,7 @@
         "CVE-2026-40933",
         "CVE-2026-6980"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 15 - Robustness & Security"
@@ -12143,6 +13138,7 @@
         "CVE-2026-40933",
         "CVE-2026-6980"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 15 - Robustness & Security"
@@ -12175,6 +13171,7 @@
         "CVE-2026-40933",
         "CVE-2026-6980"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 15 - Robustness & Security"
@@ -12200,6 +13197,7 @@
       "cve_references": [
         "CVE-2026-90898"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 15 - Robustness & Security"
@@ -12225,6 +13223,7 @@
       "cve_references": [
         "CVE-2026-40933"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 15 - Robustness & Security"
@@ -12250,6 +13249,7 @@
       "cve_references": [
         "CVE-2026-53937"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -12275,6 +13275,7 @@
       "cve_references": [
         "CVE-2026-55609"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -12306,6 +13307,7 @@
       "cve_references": [
         "CVE-2026-134293"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -12339,6 +13341,7 @@
       "cve_references": [
         "CVE-2026-77329"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -12367,6 +13370,7 @@
       "cve_references": [
         "CVE-2026-15138"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -12398,6 +13402,7 @@
       "cve_references": [
         "CVE-2026-126681"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -12430,6 +13435,7 @@
       "cve_references": [
         "CVE-2026-76807"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -12456,6 +13462,7 @@
     {
       "category": "trust-boundary",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -12479,6 +13486,7 @@
       "cve_references": [
         "CVE-2026-78430"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 15 - Robustness & Security"
@@ -12504,6 +13512,7 @@
       "cve_references": [
         "CVE-2026-144453"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -12535,6 +13544,7 @@
       "cve_references": [
         "CVE-2026-44717"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 15 - Robustness & Security"
@@ -12560,6 +13570,7 @@
       "cve_references": [
         "CVE-2026-102242"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -12591,6 +13602,7 @@
       "cve_references": [
         "CVE-2026-93328"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -12623,6 +13635,7 @@
       "cve_references": [
         "CVE-2026-11624"
       ],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [
         "Sign and verify MCP messages (p.12)"
@@ -12643,6 +13656,7 @@
         "CVE-2026-46519",
         "CVE-2026-77243"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management"
       ],
@@ -12666,6 +13680,7 @@
       "cve_references": [
         "CVE-2026-84289"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -12685,6 +13700,7 @@
       "cve_references": [
         "CVE-2026-81096"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -12718,6 +13734,7 @@
       "cve_references": [
         "CVE-2026-82456"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -12741,6 +13758,7 @@
       "cve_references": [
         "CVE-2026-122140"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -12772,6 +13790,7 @@
       "cve_references": [
         "CVE-2026-114090"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -12800,6 +13819,7 @@
       "cve_references": [
         "CVE-2026-108756"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -12828,6 +13848,7 @@
       "cve_references": [
         "CVE-2026-104850"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -12856,6 +13877,7 @@
       "cve_references": [
         "CVE-2026-111767"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -12884,6 +13906,7 @@
       "cve_references": [
         "CVE-2026-111768"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -12911,6 +13934,7 @@
       "cve_references": [
         "CVE-2026-111769"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -12939,6 +13963,7 @@
       "cve_references": [
         "CVE-2026-111770"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -12965,6 +13990,7 @@
       "cve_references": [
         "CVE-2026-111771"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -12991,6 +14017,7 @@
     {
       "category": "mcp-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management"
       ],
@@ -13012,6 +14039,7 @@
     {
       "category": "mcp-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [
         "Design for boundaries (p.10)",
@@ -13030,6 +14058,7 @@
     {
       "category": "mcp-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -13053,6 +14082,7 @@
       "cve_references": [
         "CVE-2026-73296"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -13081,6 +14111,7 @@
       "cve_references": [
         "CVE-2026-58497"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -13112,6 +14143,7 @@
       "cve_references": [
         "CVE-2026-108865"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -13140,6 +14172,7 @@
       "cve_references": [
         "CVE-2026-101057"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -13167,6 +14200,7 @@
       "cve_references": [
         "CVE-2026-138033"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -13198,6 +14232,7 @@
       "cve_references": [
         "CVE-2026-79535"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -13230,6 +14265,7 @@
       "cve_references": [
         "CVE-2026-46555"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -13261,6 +14297,7 @@
       "cve_references": [
         "CVE-2026-138032"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -13293,6 +14330,7 @@
       "cve_references": [
         "CVE-2026-75612"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -13324,6 +14362,7 @@
       "cve_references": [
         "CVE-2026-88755"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -13356,6 +14395,7 @@
       "cve_references": [
         "CVE-2026-59563"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 13 - Transparency",
@@ -13385,6 +14425,7 @@
       "cve_references": [
         "CVE-2026-44717"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -13417,6 +14458,7 @@
       "cve_references": [
         "CVE-2026-39313"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -13443,6 +14485,7 @@
         "CVE-2026-27944",
         "CVE-2026-33032"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -13467,6 +14510,7 @@
         "CVE-2026-48039",
         "CVE-2026-54549"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -13494,6 +14538,7 @@
     {
       "category": "tool-poisoning",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 13 - Transparency"
@@ -13512,6 +14557,7 @@
     {
       "category": "tool-poisoning",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 13 - Transparency"
@@ -13532,6 +14578,7 @@
       "cve_references": [
         "CVE-2026-142024"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -13557,6 +14604,7 @@
       "cve_references": [
         "CVE-2026-35402"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -13589,6 +14637,7 @@
         "CVE-2026-120311",
         "CVE-2026-120312"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -13614,6 +14663,7 @@
       "cve_references": [
         "CVE-2026-40608"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -13637,6 +14687,7 @@
     {
       "category": "mcp-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -13658,6 +14709,7 @@
     {
       "category": "mcp-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -13679,6 +14731,7 @@
     {
       "category": "mcp-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -13700,6 +14753,7 @@
     {
       "category": "mcp-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -13721,6 +14775,7 @@
     {
       "category": "mcp-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -13742,6 +14797,7 @@
     {
       "category": "mcp-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -13763,6 +14819,7 @@
     {
       "category": "mcp-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -13786,6 +14843,7 @@
       "cve_references": [
         "CVE-2026-63127"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -13808,6 +14866,7 @@
     {
       "category": "supply-chain",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -13829,6 +14888,7 @@
     {
       "category": "trust-boundary",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -13854,6 +14914,7 @@
       "cve_references": [
         "CVE-2026-145077"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -13884,6 +14945,7 @@
       "cve_references": [
         "CVE-2026-138167"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -13910,6 +14972,7 @@
     {
       "category": "trust-boundary",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management"
       ],
@@ -13931,6 +14994,7 @@
       "cve_references": [
         "CVE-2026-141488"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -13950,6 +15014,7 @@
     {
       "category": "tool-poisoning",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -13979,6 +15044,7 @@
     {
       "category": "tool-poisoning",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -14008,6 +15074,7 @@
     {
       "category": "tool-poisoning",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -14037,6 +15104,7 @@
     {
       "category": "tool-poisoning",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -14066,6 +15134,7 @@
     {
       "category": "tool-poisoning",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -14095,6 +15164,7 @@
     {
       "category": "tool-poisoning",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -14124,6 +15194,7 @@
     {
       "category": "trust-boundary",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management"
       ],
@@ -14143,6 +15214,7 @@
     {
       "category": "trust-boundary",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management"
       ],
@@ -14164,6 +15236,7 @@
       "cve_references": [
         "CVE-2026-73614"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 15 - Robustness & Security"
@@ -14185,6 +15258,7 @@
     {
       "category": "trust-boundary",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management"
       ],
@@ -14204,6 +15278,7 @@
     {
       "category": "transport-security",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [],
       "owasp_agentic": [],
@@ -14215,6 +15290,7 @@
     {
       "category": "a2a-protocol",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [
         "Sign and verify MCP messages (p.12)"
@@ -14230,6 +15306,7 @@
     {
       "category": "transport-security",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [
         "Sign and verify MCP messages (p.12)"
@@ -14245,6 +15322,7 @@
     {
       "category": "transport-security",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [
         "Sign and verify MCP messages (p.12)"
@@ -14260,6 +15338,7 @@
     {
       "category": "transport-security",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [
         "Sign and verify MCP messages (p.12)"
@@ -14275,6 +15354,7 @@
     {
       "category": "transport-security",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [
         "Sign and verify MCP messages (p.12)"
@@ -14290,6 +15370,7 @@
     {
       "category": "transport-security",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [
         "Sign and verify MCP messages (p.12)"
@@ -14305,6 +15386,7 @@
     {
       "category": "transport-security",
       "cve_references": [],
+      "detection": "opt-in: --probe-tls",
       "eu_ai_act": [],
       "nsa_mcp_csi": [
         "Sign and verify MCP messages (p.12)"
@@ -14320,6 +15402,7 @@
     {
       "category": "supply-chain",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [
         "Sign and verify MCP messages (p.12)"
@@ -14337,6 +15420,7 @@
       "cve_references": [
         "CVE-2026-61438"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -14364,6 +15448,7 @@
     {
       "category": "agent-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [],
       "owasp_agentic": [],
@@ -14375,6 +15460,7 @@
     {
       "category": "taint-analysis",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 13 - Transparency"
@@ -14391,6 +15477,7 @@
     {
       "category": "taint-analysis",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 13 - Transparency"
@@ -14411,6 +15498,7 @@
       "cve_references": [
         "CVE-2026-133505"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -14439,6 +15527,7 @@
       "cve_references": [
         "CVE-2026-133161"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -14464,6 +15553,7 @@
       "cve_references": [
         "CVE-2026-136638"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -14492,6 +15582,7 @@
       "cve_references": [
         "CVE-2026-136641"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -14520,6 +15611,7 @@
       "cve_references": [
         "CVE-2026-137953"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -14543,6 +15635,7 @@
     {
       "category": "agent-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 14 - Human Oversight"
@@ -14565,6 +15658,7 @@
     {
       "category": "agent-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 14 - Human Oversight"
@@ -14583,6 +15677,7 @@
     {
       "category": "agent-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 14 - Human Oversight"
@@ -14601,6 +15696,7 @@
     {
       "category": "tool-poisoning",
       "cve_references": [],
+      "detection": "opt-in: aak pin",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -14630,6 +15726,7 @@
     {
       "category": "tool-poisoning",
       "cve_references": [],
+      "detection": "opt-in: aak pin",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -14659,6 +15756,7 @@
     {
       "category": "tool-poisoning",
       "cve_references": [],
+      "detection": "opt-in: aak pin",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -14703,6 +15801,7 @@
         "CVE-2026-123877",
         "CVE-2026-126051"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -14752,6 +15851,7 @@
         "CVE-2026-123877",
         "CVE-2026-126051"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -14777,6 +15877,7 @@
       "cve_references": [
         "CVE-2026-111497"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -14809,6 +15910,7 @@
         "CVE-2026-53710",
         "CVE-2026-81096"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 15 - Robustness & Security"
@@ -14832,6 +15934,7 @@
     {
       "category": "supply-chain",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -14855,6 +15958,7 @@
     {
       "category": "secret-exposure",
       "cve_references": [],
+      "detection": "static; opt-in: --verify-secrets",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -14876,6 +15980,7 @@
     {
       "category": "secret-exposure",
       "cve_references": [],
+      "detection": "static; opt-in: --verify-secrets",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -14897,6 +16002,7 @@
     {
       "category": "secret-exposure",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -14918,6 +16024,7 @@
     {
       "category": "secret-exposure",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -14939,6 +16046,7 @@
     {
       "category": "secret-exposure",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -14960,6 +16068,7 @@
     {
       "category": "secret-exposure",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -14981,6 +16090,7 @@
     {
       "category": "secret-exposure",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -15002,6 +16112,7 @@
     {
       "category": "secret-exposure",
       "cve_references": [],
+      "detection": "static; opt-in: --verify-secrets",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -15023,6 +16134,7 @@
     {
       "category": "secret-exposure",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -15044,6 +16156,7 @@
     {
       "category": "secret-exposure",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -15065,6 +16178,7 @@
     {
       "category": "secret-exposure",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -15089,6 +16203,7 @@
         "CVE-2026-55071",
         "CVE-2026-55157"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management"
       ],
@@ -15114,6 +16229,7 @@
         "CVE-2026-55157",
         "CVE-2026-94031"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 15 - Robustness & Security"
@@ -15139,6 +16255,7 @@
       "cve_references": [
         "CVE-2026-137469"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -15168,6 +16285,7 @@
       "cve_references": [
         "CVE-2026-26030"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -15195,6 +16313,7 @@
     {
       "category": "tool-poisoning",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -15222,6 +16341,7 @@
     {
       "category": "tool-poisoning",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -15247,6 +16367,7 @@
     {
       "category": "tool-poisoning",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -15274,6 +16395,7 @@
     {
       "category": "tool-poisoning",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -15296,6 +16418,7 @@
     {
       "category": "tool-poisoning",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -15321,6 +16444,7 @@
     {
       "category": "tool-poisoning",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -15345,6 +16469,7 @@
     {
       "category": "agentic-skill",
       "cve_references": [],
+      "detection": "static; opt-in: aak update",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -15372,6 +16497,7 @@
     {
       "category": "agentic-skill",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -15393,6 +16519,7 @@
     {
       "category": "tool-poisoning",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [],
       "owasp_agentic": [],
@@ -15406,6 +16533,7 @@
       "cve_references": [
         "CVE-2026-53819"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 15 - Robustness & Security"
@@ -15429,6 +16557,7 @@
       "cve_references": [
         "CVE-2026-20205"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -15453,6 +16582,7 @@
       "cve_references": [
         "CVE-2026-20205"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -15475,6 +16605,7 @@
     {
       "category": "mcp-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management"
       ],
@@ -15496,6 +16627,7 @@
     {
       "category": "mcp-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management"
       ],
@@ -15518,6 +16650,7 @@
     {
       "category": "mcp-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management"
       ],
@@ -15540,6 +16673,7 @@
     {
       "category": "mcp-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management"
       ],
@@ -15561,6 +16695,7 @@
     {
       "category": "mcp-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management"
       ],
@@ -15584,6 +16719,7 @@
       "cve_references": [
         "CVE-2026-80347"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management"
       ],
@@ -15605,6 +16741,7 @@
     {
       "category": "transport-security",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management"
       ],
@@ -15630,6 +16767,7 @@
         "CVE-2026-53708",
         "CVE-2026-55096"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management"
       ],
@@ -15651,6 +16789,7 @@
     {
       "category": "supply-chain",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -15678,6 +16817,7 @@
     {
       "category": "supply-chain",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -15707,6 +16847,7 @@
     {
       "category": "supply-chain",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -15730,6 +16871,7 @@
     {
       "category": "supply-chain",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -15759,6 +16901,7 @@
     {
       "category": "supply-chain",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -15788,6 +16931,7 @@
     {
       "category": "legal-compliance",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [],
       "owasp_agentic": [],
@@ -15799,6 +16943,7 @@
     {
       "category": "legal-compliance",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [],
       "owasp_agentic": [],
@@ -15810,6 +16955,7 @@
     {
       "category": "legal-compliance",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [],
       "owasp_agentic": [],
@@ -15831,6 +16977,7 @@
         "CVE-2026-30625",
         "CVE-2026-33224"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 15 - Robustness & Security"
@@ -15856,6 +17003,7 @@
       "cve_references": [
         "CVE-2026-137930"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -15879,6 +17027,7 @@
     {
       "category": "supply-chain",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -15902,6 +17051,7 @@
     {
       "category": "supply-chain",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -15925,6 +17075,7 @@
     {
       "category": "supply-chain",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 10 - Data Governance",
@@ -15954,6 +17105,7 @@
     {
       "category": "supply-chain",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -15977,6 +17129,7 @@
     {
       "category": "supply-chain",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -16000,6 +17153,7 @@
     {
       "category": "supply-chain",
       "cve_references": [],
+      "detection": "static; opt-in: aak update",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -16025,6 +17179,7 @@
       "cve_references": [
         "CVE-2026-90617"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 15 - Robustness & Security"
@@ -16048,6 +17203,7 @@
     {
       "category": "taint-analysis",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 15 - Robustness & Security"
@@ -16071,6 +17227,7 @@
     {
       "category": "taint-analysis",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management"
       ],
@@ -16092,6 +17249,7 @@
     {
       "category": "taint-analysis",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management"
       ],
@@ -16113,6 +17271,7 @@
     {
       "category": "taint-analysis",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management"
       ],
@@ -16134,6 +17293,7 @@
     {
       "category": "taint-analysis",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 15 - Robustness & Security"
@@ -16157,6 +17317,7 @@
     {
       "category": "taint-analysis",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management"
       ],
@@ -16178,6 +17339,7 @@
     {
       "category": "taint-analysis",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management"
       ],
@@ -16199,6 +17361,7 @@
     {
       "category": "mcp-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -16221,6 +17384,7 @@
     {
       "category": "mcp-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -16242,6 +17406,7 @@
     {
       "category": "mcp-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [],
       "owasp_agentic": [],
@@ -16255,6 +17420,7 @@
     {
       "category": "mcp-config",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -16273,6 +17439,7 @@
     {
       "category": "trust-boundary",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
         "Art. 13 - Transparency",
@@ -16291,6 +17458,7 @@
     {
       "category": "tool-poisoning",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management"
       ],
@@ -16312,6 +17480,7 @@
     {
       "category": "tool-poisoning",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management"
       ],
@@ -16333,6 +17502,7 @@
       "cve_references": [
         "CVE-2026-91988"
       ],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [
         "Sign and verify MCP messages (p.12)"
@@ -16350,6 +17520,7 @@
     {
       "category": "transport-security",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [
         "Sign and verify MCP messages (p.12)"
@@ -16367,6 +17538,7 @@
     {
       "category": "transport-security",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [],
       "nsa_mcp_csi": [
         "Sign and verify MCP messages (p.12)"
@@ -16382,6 +17554,7 @@
     {
       "category": "transport-security",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -16405,6 +17578,7 @@
       "cve_references": [
         "CVE-2026-21852"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 13 - Transparency",
@@ -16434,6 +17608,7 @@
       "cve_references": [
         "CVE-2026-21852"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -16453,6 +17628,7 @@
     {
       "category": "trust-boundary",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management"
       ],
@@ -16474,6 +17650,7 @@
     {
       "category": "trust-boundary",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management"
       ],
@@ -16497,6 +17674,7 @@
       "cve_references": [
         "CVE-2026-21852"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -16516,6 +17694,7 @@
     {
       "category": "trust-boundary",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management"
       ],
@@ -16537,6 +17716,7 @@
     {
       "category": "trust-boundary",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 10 - Data Governance",
         "Art. 15 - Robustness & Security"
@@ -16561,6 +17741,7 @@
     {
       "category": "trust-boundary",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -16581,6 +17762,7 @@
     {
       "category": "trust-boundary",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 15 - Robustness & Security"
       ],
@@ -16600,6 +17782,7 @@
     {
       "category": "trust-boundary",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management"
       ],
@@ -16619,6 +17802,7 @@
     {
       "category": "trust-boundary",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management"
       ],
@@ -16638,6 +17822,7 @@
     {
       "category": "transport-security",
       "cve_references": [],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management"
       ],
@@ -16659,6 +17844,7 @@
       "cve_references": [
         "CVE-2026-132121"
       ],
+      "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management"
       ],

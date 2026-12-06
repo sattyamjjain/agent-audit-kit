@@ -30,8 +30,16 @@ def test_agentic_table_covers_all_ten() -> None:
     text = gen_coverage.render_agentic()
     for asi in gen_coverage.ASI_TITLES:
         assert asi in text
-    # honesty: no ASI row should be labelled None (every category has a rule)
-    assert "| None |" not in text
+    # honesty: no ASI row maps no rule (every category has a rule)
+    assert "| none |" not in text
+    # A rule count is not a detection claim: "Full" read as "fully detectable".
+    assert "Full" not in text and "Partial" not in text
+
+
+def test_no_coverage_page_calls_an_entry_full() -> None:
+    for page in sorted((_ROOT / "docs" / "coverage").glob("*.md")):
+        text = page.read_text(encoding="utf-8")
+        assert "| Full |" not in text and "| Partial |" not in text, page.name
 
 
 def test_mcp_table_covers_all_ten() -> None:

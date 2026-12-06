@@ -6,7 +6,11 @@ CVEs and the Prisma AIRS catalog — and emits a static HTML matrix at
 `site/coverage/index.html` (gh-pages target).
 
 Each row links back to the rule documentation and the upstream
-disclosure. Re-runnable; the GitHub workflow at
+disclosure, and carries a detection label from
+`agent_audit_kit.output.coverage_boundaries`: the covering rules' modes
+(`static`, or the opt-in mode a rule needs), `static: gap (no rule yet)` for a
+row no rule covers, and `dynamic: out of scope` for a catalog entry only a
+running system can show. Re-runnable; the GitHub workflow at
 `.github/workflows/coverage-page.yml` invokes this nightly.
 """
 from __future__ import annotations
@@ -20,6 +24,7 @@ from pathlib import Path
 
 from agent_audit_kit import __version__
 from agent_audit_kit.coverage import load_manifest, summarize as ox_summarize
+from agent_audit_kit.output.coverage_boundaries import rule_mode
 from agent_audit_kit.translators.prisma_airs import summarize as airs_summarize
 
 
@@ -55,7 +60,26 @@ _HTML_HEAD = """<!doctype html>
 <h1>AAK coverage — v{version}</h1>
 <p class="meta">Static matrix. Generated nightly. Source manifests under
 <code>agent_audit_kit/data/</code>.</p>
+<p>The Detection column says whether a default scan judges a row
+(<code>static</code>), whether the covering rule needs an opt-in mode, or whether
+the row is out of scope. What AAK does not do, and what it offers instead:
+<a href="{out_of_scope_url}">out-of-scope register</a>.</p>
 """
+
+#: The out-of-scope register on the docs site (docs/coverage/out-of-scope.md).
+OUT_OF_SCOPE_URL = "https://sattyamjjain.github.io/agent-audit-kit/docs/coverage/out-of-scope/"
+
+_GAP = "static: gap (no rule yet)"
+
+
+def _detection(rule_ids: list[str]) -> str:
+    """The distinct detection labels of the covering rules, in their order."""
+    modes: list[str] = []
+    for rule_id in rule_ids:
+        mode = rule_mode(rule_id)
+        if mode not in modes:
+            modes.append(mode)
+    return "; ".join(modes) or _GAP
 
 
 def _render_ox(summary: dict) -> str:
@@ -65,12 +89,13 @@ def _render_ox(summary: dict) -> str:
         rules = ", ".join(f"<code>{r}</code>" for r in entry["rules"]) or "—"
         rows.append(
             f"<tr><td>{entry['cve']}</td><td>{entry['title']}</td>"
-            f"<td>{mark}</td><td>{rules}</td></tr>"
+            f"<td>{mark}</td><td>{_detection(entry['rules'])}</td><td>{rules}</td></tr>"
         )
     return (
         f"<h2>OX-disclosed CVEs ({summary['covered']}/{summary['total']} "
         f"= {summary['coverage_pct']}%)</h2>"
-        "<table><tr><th>CVE / disclosure</th><th>Title</th><th>Status</th><th>Covering rule(s)</th></tr>"
+        "<table><tr><th>CVE / disclosure</th><th>Title</th><th>Status</th><th>Detection</th>"
+        "<th>Covering rule(s)</th></tr>"
         + "".join(rows)
         + "</table>"
     )
@@ -79,25 +104,42 @@ def _render_ox(summary: dict) -> str:
 def _render_airs(summary: dict) -> str:
     rows = []
     for entry in summary["entries"]:
-        if entry["status"] == "covered" and entry["aak_rule_ids"]:
-            mark = "<span class='ok'>covered</span>"
-        elif entry["status"] in {"runtime-only", "catalog-private"}:
-            mark = f"<span class='runtime'>{entry['status']}</span>"
-        else:
-            mark = "<span class='miss'>uncovered</span>"
+        mark, detection = _airs_status(entry)
         rules = ", ".join(f"<code>{r}</code>" for r in entry["aak_rule_ids"]) or "—"
         rows.append(
             f"<tr><td>{entry['airs_attack_id']}</td><td>{entry['title']}</td>"
-            f"<td>{mark}</td><td>{rules}</td></tr>"
+            f"<td>{mark}</td><td>{detection}</td><td>{rules}</td></tr>"
         )
     return (
         f"<h2>Prisma AIRS attack catalog "
         f"({summary['covered']}/{summary['total_static']} static-relevant "
         f"= {summary['coverage_pct']}%)</h2>"
-        "<table><tr><th>Attack ID</th><th>Title</th><th>Status</th><th>Covering rule(s)</th></tr>"
+        "<table><tr><th>Attack ID</th><th>Title</th><th>Status</th><th>Detection</th>"
+        "<th>Covering rule(s)</th></tr>"
         + "".join(rows)
         + "</table>"
     )
+
+
+def _airs_status(entry: dict) -> tuple[str, str]:
+    """The status cell and the detection label of one Prisma AIRS row.
+
+    The catalog marks some attacks `runtime-only`: only a running system shows
+    them, so the row says `dynamic: out of scope`, the label the OWASP pages use
+    for the same boundary. A `catalog-private` entry's details are not public,
+    so AAK cannot say what a scan of files could judge of it.
+    """
+    status = entry["status"]
+    if status == "covered" and entry["aak_rule_ids"]:
+        return "<span class='ok'>covered</span>", _detection(entry["aak_rule_ids"])
+    if status == "runtime-only":
+        return "<span class='runtime'>out of scope</span>", "dynamic: out of scope"
+    if status == "catalog-private":
+        return (
+            "<span class='runtime'>catalog-private</span>",
+            "not assessed: the catalog entry is not public",
+        )
+    return "<span class='miss'>uncovered</span>", _GAP
 
 
 # --- CVE response latency -----------------------------------------------------
@@ -230,7 +272,7 @@ def main(argv: "list[str] | None" = None) -> int:
     airs = airs_summarize()
     stats = _latency_stats()
     html = (
-        _HTML_HEAD.format(version=__version__)
+        _HTML_HEAD.format(version=__version__, out_of_scope_url=OUT_OF_SCOPE_URL)
         + _render_ox(ox)
         + _render_airs(airs)
         + _render_latency(stats)

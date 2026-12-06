@@ -177,9 +177,28 @@ def _build_coverage_map(framework: dict[str, str], ref_field: str) -> dict[str, 
     return coverage
 
 
+def _status(code: str, rules: list[str]) -> str:
+    """The rule count of an entry and, beside it, which part a scan can judge.
+
+    A bare count read as "fully detected" (ASI06 is eight rules, mostly CVE pins,
+    and no rule reads memory files), so the detection label from
+    `coverage_boundaries` goes on the same line. Imported here because that module
+    reads this one's tables.
+    """
+    from agent_audit_kit.output.coverage_boundaries import BOUNDARIES, label
+
+    count = f"\u2705 {len(rules)} rule(s)" if rules else "\u274c Not covered"
+    return f"{count} [{label(code)}]" if code in BOUNDARIES else count
+
+
 def format_results(result: ScanResult) -> str:
     lines: list[str] = []
     lines.append("\n\u2501\u2501\u2501 OWASP Coverage Report \u2501\u2501\u2501\n")
+    lines.append(
+        "A rule count is not a detection claim: the label in brackets says which part "
+        "of each entry a default scan judges (static), which part needs an opt-in mode "
+        "and which part is out of scope.\n"
+    )
 
     # OWASP Agentic Top 10
     lines.append(f"OWASP Agentic Top 10 (ASI01-ASI10): {OWASP_AGENTIC_VERSION}")
@@ -188,7 +207,7 @@ def format_results(result: ScanResult) -> str:
     agentic_covered = sum(1 for rules in agentic_map.values() if rules)
     for code, desc in OWASP_AGENTIC.items():
         rules = agentic_map.get(code, [])
-        status = f"\u2705 {len(rules)} rule(s)" if rules else "\u274c Not covered"
+        status = _status(code, rules)
         lines.append(f"  {code} {desc}: {status}")
         if rules:
             lines.append(f"         Rules: {', '.join(rules[:5])}")
@@ -201,7 +220,7 @@ def format_results(result: ScanResult) -> str:
     mcp_covered = sum(1 for rules in mcp_map.values() if rules)
     for code, desc in OWASP_MCP.items():
         rules = mcp_map.get(code, [])
-        status = f"\u2705 {len(rules)} rule(s)" if rules else "\u274c Not covered"
+        status = _status(code, rules)
         lines.append(f"  {code} {desc}: {status}")
         if rules:
             lines.append(f"         Rules: {', '.join(rules[:5])}")

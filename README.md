@@ -179,29 +179,32 @@ rules mapped to 14 frameworks: [compliance reference](https://github.com/sattyam
 Against the [OWASP Top 10 for Agentic Applications](https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/)
 (Version 2026, December 2025), with OWASP's own titles. A rule is counted when
 it detects the risk, or the absence of a control the entry prescribes for it.
+A count is not a detection claim. Detection names each part of an entry:
+`static` (a default scan judges it), `gap` (no rule yet), `opt-in` (needs a
+flag or command) or `dynamic` (needs a running system, so out of scope).
 
 <!-- owasp-coverage:start -->
-| ASI | Title | # rules |
-| --- | --- | --- |
-| **ASI01** | Agent Goal Hijack | 20 |
-| **ASI02** | Tool Misuse and Exploitation | 181 |
-| **ASI03** | Identity and Privilege Abuse | 203 |
-| **ASI04** | Agentic Supply Chain Vulnerabilities | 384 |
-| **ASI05** | Unexpected Code Execution (RCE) | 152 |
-| **ASI06** | Memory & Context Poisoning | 8 |
-| **ASI07** | Insecure Inter-Agent Communication | 36 |
-| **ASI08** | Cascading Failures | 16 |
-| **ASI09** | Human-Agent Trust Exploitation | 19 |
-| **ASI10** | Rogue Agents | 5 |
+| ASI | Title | # rules | Detection |
+| --- | --- | --- | --- |
+| **ASI01** | Agent Goal Hijack | 20 | static, dynamic |
+| **ASI02** | Tool Misuse and Exploitation | 181 | static, opt-in, dynamic |
+| **ASI03** | Identity and Privilege Abuse | 203 | static, opt-in, dynamic |
+| **ASI04** | Agentic Supply Chain Vulnerabilities | 384 | static, opt-in, dynamic |
+| **ASI05** | Unexpected Code Execution (RCE) | 152 | static, opt-in, dynamic |
+| **ASI06** | Memory & Context Poisoning | 8 | static, gap, dynamic |
+| **ASI07** | Insecure Inter-Agent Communication | 36 | static, opt-in, dynamic |
+| **ASI08** | Cascading Failures | 16 | static, dynamic |
+| **ASI09** | Human-Agent Trust Exploitation | 19 | static, dynamic |
+| **ASI10** | Rogue Agents | 5 | static, dynamic |
 <!-- owasp-coverage:end -->
 
 Per-entry rule lists, generated from the registry:
 [Agentic Top 10](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/coverage/owasp-agentic-top10.md) ·
 [MCP Top 10 (v0.1, 2025 edition)](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/coverage/owasp-mcp-top10.md) ·
 [Agentic Skills Top 10](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/coverage/owasp-agentic-skills-top10.md).
-Every MCP Top 10 entry has at least one rule, but not evenly; the MCP table
-labels the thin entries Partial and names their rules. The rule-by-rule NSA MCP
-CSI and OWASP Agentic view is the
+Each page labels every part of every entry, and
+[what AAK does not do](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/coverage/out-of-scope.md)
+lists the boundary. The rule-by-rule NSA MCP CSI and OWASP Agentic view is the
 [standards crosswalk](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/crosswalk/nsa-csi-owasp-agentic.md).
 
 ## MCP Security Index

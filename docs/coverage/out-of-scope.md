@@ -1,0 +1,43 @@
+# What AgentAuditKit does not do
+
+> **Generated file — do not edit by hand.** It is rendered from `OUT_OF_SCOPE` in `agent_audit_kit/output/coverage_boundaries.py`; run `python scripts/gen_coverage.py` to regenerate.
+
+A scanner that claims to be complete has to say what it will not do. Each item below was considered and recorded rather than built. The OWASP coverage pages ([Agentic Top 10](./owasp-agentic-top10.md), [MCP Top 10](./owasp-mcp-top10.md), [Agentic Skills Top 10](./owasp-agentic-skills-top10.md)) label the matching part of each entry `dynamic: out of scope` or `organisational: out of scope`. What AAK offers instead is listed as it ships today; an item marked *Planned* is on the [roadmap](../roadmap.md), not in a release yet.
+
+## A scan of files cannot judge it
+
+| Item | Why it is not built | What AAK offers instead | Revisit when |
+| --- | --- | --- | --- |
+| Tool responses and fetched content that carry an injection while the agent runs (indirect prompt injection) | The payload arrives at run time, after any scan of files. | `aak proxy` logs MCP traffic for review; `--sessions` reads transcripts, though only for tool-call arguments spliced across a session. | Never as static rules. |
+| Memory and thread poisoning across sessions (the run-time half of ASI06) | State builds up while agents run. Memory files themselves stay in scope. | Rules for shared agent state and undeclared writable paths. *Planned:* rules that read memory files. | — |
+| Cascading failures, rogue agents and emergent multi-agent behaviour (ASI08, ASI10) | These are behaviours of running agents; a scan sees only the missing quota, scope or audit trail. | Rules for missing limits, delegation bounds and audit trails. | — |
+| Consent fatigue, overreliance and URL-elicitation phishing in practice (ASI09) | They are about the interface and the person using it. | Rules for auto-approval and trust settings. *Planned:* a rule for code that opens elicitation URLs on its own. | — |
+| Whether a remote server actually enforces authentication, TLS and rate limits | It needs a live endpoint. | `--probe-tls` (the key exchange only) and `AAK_FETCH_SERVER_CARD_URL` (one server card). *Planned:* `aak scan --live`, which lists a server's tools. | — |
+| Network scanning for shadow MCP servers (the network half of MCP09) | It is network discovery, not file analysis. | Config rules, `--include-user-config` and `aak discover` for the user's own configs. *Planned:* machine-wide discovery. | Device-management vendors ask for it. |
+| Exfiltration or data destruction in practice, denial-of-wallet volume, live man-in-the-middle and session hijacking | They depend on what the model chooses at run time or on live traffic. | The composition and toxic-flow rules give a static upper bound; transport and limit rules cover the settings. | — |
+| Model jailbreaks, training-data poisoning, model extraction and misinformation (OWASP LLM04, LLM09) | They are model behaviour, not agent configuration. | Nothing; out of scope by design. | — |
+| Skill isolation, registry scanning as a product, and organisational governance (AST06, AST08, AST09) | Runtime or organisational, as the Agentic Skills coverage page records. | The MCP Security Index keeps grading public servers. | — |
+
+## It would change how AAK works
+
+| Item | Why it is not built | What AAK offers instead | Revisit when |
+| --- | --- | --- | --- |
+| A hosted dashboard or fleet console | AAK runs offline and keeps results on the machine that ran it; a hosted service would change that, and it is a different product. | Reports written locally (JSON, SARIF, PDF) and `aak discover --format json`. *Planned:* an HTML report, a versioned inventory format and a command that merges inventories from many machines. | Not planned. |
+| A runtime gateway or proxy that blocks traffic | That is a separate product category, and gateways that enforce policy already exist. | `aak proxy` logs and inspects MCP traffic; it does not enforce. Pins and allow-lists could later be exported as gateway policy. | A gateway vendor asks to consume AAK policy. |
+| Dynamic testing, red teaming and fuzzing | A scan runs no code from the project, and red-team tools already cover this. | *Planned:* `aak scan --live` lists a server's tools after you consent to each server it starts, and never calls a tool. | Never as a core mode. |
+| A hosted OAuth MCP server | It would end offline operation and add an attack surface. | *Planned:* AAK as a local MCP server over stdio, on your own machine. | — |
+| Instruction files that AAK writes into a project and an agent loads on every turn | They cost context on every turn and are an injection surface themselves. | *Planned:* short pointers that AAK adds to an instruction file only when you ask. | — |
+
+## Waiting on demand or on someone else
+
+| Item | Why it is not built | What AAK offers instead | Revisit when |
+| --- | --- | --- | --- |
+| A check in Claude Code's InstructionsLoaded hook | Claude Code ignores that hook's exit code, so a check there cannot stop an instruction file from loading. | `aak scan` reads instruction files. *Planned:* a check at session start in the config-gate hooks. | Claude Code lets that hook block. |
+| AAK publishing its own A2A agent card or endpoint | There is no sign of demand; scanning other agents' cards stays in scope. | A2A rules for cards, transport and tokens. *Planned:* rules for A2A 1.0. | An orchestrator asks for A2A-callable security agents. |
+| Agent commerce protocols (AP2, UCP, ACP), AG-UI, OpenAI Apps SDK widget rules and voice agents | Repositories rarely commit them, and most of their risk is at run time. | MCP rules still apply to their servers. | Repositories start committing mandates, profiles or widget CSPs. |
+| CSAF VEX and the SPDX 3.0 AI profile | There is no sign that buyers ask a static scanner for them. | OpenVEX (`aak vex`) and CycloneDX (`aak sbom`). | A buyer asks (SPDX 3.0 first). |
+| Reproducible builds, long-term-support branches and foundation membership | They are rare for Python tools, and the last two need more than one maintainer. | Each release's rule bundle and SBOMs are signed with Sigstore. *Planned:* a versioning policy and SLSA level 3 provenance. | A second maintainer joins. |
+| A JetBrains-specific plugin, and plugins for Windsurf, Cline or Roo Code | Agents that speak ACP bring skills and MCP into JetBrains IDEs, and no plugin program was found for the others. | AAK keeps reading these clients' files. *Planned:* an MCP server and agent skills any of them can load. | A plugin program appears. |
+| Native EDR plugins, apt and yum repositories, CodeClimate and SonarQube formats | Niche for this audience. | JSON and SARIF output. *Planned:* standalone binaries and Homebrew. | Demand appears. |
+| Registry submission hooks or a GitHub App | Speculative until the MCP Registry offers a check API. | *Planned:* rules for the registry's `server.json`. | The registry publishes a hook. |
+| NIST COSAIS agent overlays | Not published yet. | A watch item. | Publication. |
