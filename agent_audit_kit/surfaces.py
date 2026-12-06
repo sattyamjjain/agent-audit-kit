@@ -48,11 +48,20 @@ AGENT_SURFACE_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
         r"(^|/)zcode\.json$",
         r"(^|/)\.zcode/config\.json$",
         r"(^|/)\.codex/config\.toml$",
+        # Claude Code's user config, read under `--include-user-config`; Goose's
+        # config; MCP server cards (SEP-1649), which `mcp_server_card` reads.
+        r"(^|/)\.claude\.json$",
+        r"(^|/)\.config/goose/config\.ya?ml$",
+        r"(^|/)[^/]*server[-_]card\.json$",
+        r"(^|/)\.well-known/mcp/[^/]+\.json$",
     ),
     *_family(
         "hooks",
         r"(^|/)\.claude/settings(\.local)?\.json$",
         r"(^|/)hooks/hooks\.json$",
+        # Hook scripts (`hook_rce`) and Claude Code's managed settings.
+        r"(^|/)\.claude/hooks/[^/]+$",
+        r"(^|/)managed-settings\.json$",
     ),
     *_family(
         "skill-or-plugin",
@@ -66,6 +75,9 @@ AGENT_SURFACE_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
         r"(^|/)\.claude/CLAUDE\.md$",
         r"(^|/)\.(cursorrules|windsurfrules|roorules|clinerules)$",
         r"(^|/)\.github/copilot-instructions\.md$",
+        # Claude Code's slash commands and subagents (`agent_gates`) and routines.
+        r"(^|/)\.claude/(commands|agents)/.+\.md$",
+        r"(^|/)\.claude/routines/.+\.(json|ya?ml)$",
     ),
     *_family(
         "a2a",
@@ -93,11 +105,17 @@ SAMPLE_PATHS: dict[str, tuple[str, ...]] = {
         "zcode.json",
         ".zcode/config.json",
         ".codex/config.toml",
+        ".claude.json",
+        ".config/goose/config.yaml",
+        ".well-known/mcp/server-card.json",
+        "server_card.json",
     ),
     "hooks": (
         ".claude/settings.json",
         ".claude/settings.local.json",
         "plugins/audit/hooks/hooks.json",
+        ".claude/hooks/guard.sh",
+        "managed-settings.json",
     ),
     "skill-or-plugin": (
         "skills/x/SKILL.md",
@@ -115,6 +133,10 @@ SAMPLE_PATHS: dict[str, tuple[str, ...]] = {
         ".cursorrules",
         ".windsurfrules",
         ".github/copilot-instructions.md",
+        ".claude/commands/fmt.md",
+        ".claude/commands/team/review.md",
+        ".claude/agents/reader.md",
+        ".claude/routines/nightly.yml",
     ),
     "a2a": (
         ".well-known/agent.json",

@@ -1,0 +1,44 @@
+# Who reviews what. GitHub asks the owners of the last pattern that matches a
+# changed file, so the catch-all comes first and narrower paths follow it.
+#
+# One maintainer today, so every line names the same owner. The narrower lines
+# say which paths need a release owner's review once a second maintainer joins.
+# Keep "Require review from Code Owners" off in the main ruleset until then:
+# nobody can approve their own pull request, so it would block every merge.
+#
+# Patterns here use three forms only (tests/test_codeowners.py holds them to
+# it): the catch-all `*`, a file from the root (`/name`), and a directory from
+# the root (`/dir/`).
+
+*                                   @sattyamjjain
+
+# Versioned and published: the version's source of truth, the rule registry,
+# the bundled feeds and the signed rule bundle.
+/pyproject.toml                     @sattyamjjain
+/agent_audit_kit/__init__.py        @sattyamjjain
+/agent_audit_kit/rules/             @sattyamjjain
+/agent_audit_kit/data/              @sattyamjjain
+/rules.json                         @sattyamjjain
+
+# What CI and the release run, and what users install from this repository.
+/.github/workflows/                 @sattyamjjain
+/action.yml                         @sattyamjjain
+/entrypoint.sh                      @sattyamjjain
+/Dockerfile                         @sattyamjjain
+/.dockerignore                      @sattyamjjain
+/.pre-commit-hooks.yaml             @sattyamjjain
+/ci/gitlab/                         @sattyamjjain
+/scripts/release_sbom.py            @sattyamjjain
+/scripts/sync_repo_metadata.py      @sattyamjjain
+/scripts/check_cve_deferrals.py     @sattyamjjain
+
+# Repository controls and the security reporting channel.
+/.github/CODEOWNERS                 @sattyamjjain
+/.github/ruleset-main.json          @sattyamjjain
+/SECURITY.md                        @sattyamjjain
+
+# This repository's own scan settings. Exclusions and waivers here narrow what
+# the self-scan gates on, so they get the same review. The baseline file does
+# not exist yet; it arrives with baselines and waivers.
+/.agent-audit-kit.yml               @sattyamjjain
+/.aak-baseline.json                 @sattyamjjain

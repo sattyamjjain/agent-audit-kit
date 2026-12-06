@@ -84,28 +84,65 @@ def test_each_historical_defect_is_caught(tmp_path, monkeypatch, text, label) ->
     assert rows, f"guard missed {label}"
 
 
+def _current_share() -> str:
+    """The current credential-field claim, typed out from the governed values."""
+    v = mod.governed_values()
+    return (
+        f"{v['inline-auth-pct']:g}% ({int(v['inline-auth-n']):,}/{int(v['inline-auth-d']):,}) "
+        "of remote configs carry a credential field"
+    )
+
+
 def test_a_correct_but_unmarked_value_is_still_a_defect(tmp_path, monkeypatch) -> None:
-    """424 typed by hand is the same class of defect as 421 typed by hand.
+    """A right value typed by hand is the same class of defect as a wrong one.
 
     It passes today and rots on the next corpus run, which is the whole failure
     this guard exists to end. The message must say so rather than reporting a
     value mismatch that does not exist.
     """
-    (tmp_path / "README.md").write_text(
-        "100% (424/424) of inline-auth remote configs", encoding="utf-8"
-    )
+    text = _current_share()
+    (tmp_path / "README.md").write_text(text, encoding="utf-8")
     monkeypatch.setattr(mod, "REPO_ROOT", tmp_path)
     rows = mod.scan_file("README.md", must_be_marked=True)
     assert len(rows) == 1
     assert "not marker-driven" in rows[0]
 
 
+def test_the_retired_v1_6_sentence_fails_even_in_prose(tmp_path, monkeypatch) -> None:
+    """Report v1.6's "100% (424 of 424) of inline-auth remote configs hardcode a
+    static credential" divided the configs with a credential field, less those
+    naming RFC 9728 discovery, by themselves, so it read 100% on any corpus where
+    no config names it. A prose surface may state the current share unmarked; it
+    may not bring that sentence back."""
+    rel = "CITATION.cff"
+    assert rel in mod.MUST_AGREE
+    (tmp_path / rel).write_text(
+        "  abstract: >-\n    and 100% (424 of 424) of inline-auth remote configs\n"
+        "    hardcoding a static credential.\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(mod, "REPO_ROOT", tmp_path)
+    rows = mod.scan_file(rel, must_be_marked=False)
+    assert len(rows) == 1 and "retired" in rows[0] and "results.json says" in rows[0]
+
+
+def test_a_prose_surface_may_state_the_current_share_unmarked(tmp_path, monkeypatch) -> None:
+    rel = "CITATION.cff"
+    (tmp_path / rel).write_text(
+        "  abstract: >-\n    " + _current_share().replace("/", " of ").replace("carry", "carrying") + "\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(mod, "REPO_ROOT", tmp_path)
+    assert mod.scan_file(rel, must_be_marked=False) == []
+
+
 def test_a_marked_figure_is_invisible_to_the_guard(tmp_path, monkeypatch) -> None:
     """Masking is what makes a correctly generated surface pass."""
     marked = (
-        "<!-- report:inline-auth-pct -->100<!-- /report -->% "
+        "<!-- report:inline-auth-pct -->25.7<!-- /report -->% "
         "(<!-- report:inline-auth-n -->424<!-- /report -->/"
-        "<!-- report:inline-auth-d -->424<!-- /report -->) of inline-auth configs"
+        "<!-- report:inline-auth-d -->1,648<!-- /report -->) of remote configs "
+        "carry a credential field"
     )
     (tmp_path / "README.md").write_text(marked, encoding="utf-8")
     monkeypatch.setattr(mod, "REPO_ROOT", tmp_path)

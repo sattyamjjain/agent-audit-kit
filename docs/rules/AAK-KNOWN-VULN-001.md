@@ -75,7 +75,7 @@ advisory names for server-filesystem, is not where to go any more.
 ## The feed
 
 A scan reads `~/.agent-audit-kit/advisories.json` when `aak update` has written
-it, else the records bundled with AAK, and never touches the network. The SARIF
+it, else the copy bundled with the release, and never touches the network. The SARIF
 run's `properties.dataFeeds.knownVulnerabilities` and the console summary say
 which copy was read and when it was generated.
 
@@ -90,19 +90,18 @@ which copy was read and when it was generated.
   notices and cargo-audit reports them as warnings.
 - A cached copy over 60 MB would keep only HIGH and CRITICAL advisories, and
   `aak update` and the summary would say so. The feed is well under it today.
-- The bundled copy holds four OSV records exactly as OSV returned them: on
-  2026-10-29, GHSA-h3rc-j82p-2c3h (vLLM) and GHSA-26p8-2jq9-3vq9 (MLflow), and on
-  2026-11-07, GHSA-82r6-8w77-94w6 and GHSA-5p39-cfhj-2xmp (anyio below 4.14.2). OSV
-  had no record for the OpenHands SDK or the NeMo Agent Toolkit advisory that
-  day, so neither is bundled; once OSV publishes one, `aak update` picks it up.
-  It also holds the entries `nvd_feed` converts from NVD's records as NVD served
-  them on 2026-10-30, 2026-10-31 for lmdeploy and 2026-11-07 for crates.io's
-  surrealdb and Go's mcp-go and ChatCLI (saved
-  unedited under `tests/fixtures/nvd_cna`, and listed under
-  [Related advisories](#related-advisories)): three against langflow, one against
-  lmdeploy, and one against the npm packages open,
-  @modelcontextprotocol/inspector and opencode-ai. Every one of the five maps to a
-  package, so none was left out. Without `aak update`, nothing else is known.
+- The bundled copy is rebuilt at each release cut (`make bundled-feeds`, which
+  runs `scripts/refresh_bundled_advisories.py`) from the same four OSV exports and
+  NVD's last 120 days of CNA records, kept to a lane: the packages the version
+  pins name, agent, MCP and model-runtime names (a name token such as `mcp`,
+  `agent`, `langchain`, `gradio` or `vllm`, a compound such as `mcpserver`), the
+  `@modelcontextprotocol` npm scope, and a reviewed list of packages earlier
+  copies held (MLflow, anyio, SurrealDB, lmdeploy and others). It stays under
+  2.5 MB, and a release is not published when its copy is more than 2 days older
+  than its tag. Through 0.6.39 the bundled copy held only the five OSV records and
+  fifteen NVD entries named under [Related advisories](#related-advisories).
+  Without `aak update`, an advisory for a package outside the lane, or one
+  published after the release, is not known.
 
 ## Sources
 
@@ -223,8 +222,8 @@ Upgrade to the release the finding names as fixed on that line, re-lock, and
 rebuild the environment or image. For a manifest range, raise its lower bound
 past the fix. Where the advisory lists no fixed release, remove or replace the
 package, or keep the component the advisory names unreachable until one ships.
-Run `aak update` so the scan reads the current advisories rather than the
-bundled few.
+Run `aak update` so the scan reads the current advisories rather than the copy
+bundled with the release.
 
 ## Related advisories
 

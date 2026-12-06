@@ -537,7 +537,8 @@ def test_reports_name_the_feed_copy_and_its_age() -> None:
 
 def test_an_empty_scan_result_has_no_feed_note() -> None:
     sarif = json.loads(format_results(ScanResult()))
-    assert "properties" not in sarif["runs"][0]
+    # The run's property bag always holds `agentSurfaceFiles`, and no feed without a feed.
+    assert "dataFeeds" not in sarif["runs"][0]["properties"]
 
 
 # ---- `aak update`: rebuilding the cached feed ----------------------------------------------------
@@ -937,13 +938,16 @@ def test_the_cache_directories_follow_the_documented_defaults(monkeypatch: pytes
     assert npm_cache_dir() == tmp_path / "npm"
 
 
-def test_aak_scan_include_user_config_reads_the_caches(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_aak_scan_include_user_config_reads_the_caches(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, split_runner: CliRunner,
+) -> None:
     monkeypatch.setenv("npm_config_cache", str(_npx_cache(tmp_path, "local-commander-agent", "0.3.52")))
     project = tmp_path / "project"
     project.mkdir()
     args = ["scan", str(project), "--format", "json", "--severity", "info", "--fail-on", "none"]
-    plain = json.loads(CliRunner().invoke(cli, args).output)
-    asked = json.loads(CliRunner().invoke(cli, args + ["--include-user-config"]).output)
+    # The empty project's run prints the no-agent-surface NOTICE on stderr: read stdout alone.
+    plain = json.loads(split_runner.invoke(cli, args).stdout)
+    asked = json.loads(split_runner.invoke(cli, args + ["--include-user-config"]).stdout)
     assert RULE not in {f["ruleId"] for f in plain["findings"]}
     assert RULE in {f["ruleId"] for f in asked["findings"]}
 

@@ -6,8 +6,9 @@ from pathlib import Path
 from typing import Any
 
 from agent_audit_kit import __version__
-from agent_audit_kit.malicious_feed import stale_feed_notices
+from agent_audit_kit.malicious_feed import stale_feed_level, stale_feed_notices
 from agent_audit_kit.models import LLM_INCOMPLETE_RULE_ID, Finding, ScanResult, Severity
+from agent_audit_kit.output.notices import NO_AGENT_SURFACE_NOTICE_ID, no_agent_surface_notice
 from agent_audit_kit.rules.builtin import RULES
 
 # Public rule-doc URL per finding. Keep this stable -- SARIF ingesters cache
@@ -341,7 +342,8 @@ def format_results(
                         "toolExecutionNotifications": [
                             _scanner_failure_notification(f)
                             for f in result.scanner_failures + result.llm_gaps
-                        ] + _stale_feed_notifications(result.data_feeds),
+                        ] + _stale_feed_notifications(result.data_feeds)
+                        + _no_agent_surface_notifications(result, min_severity, project_root),
                     }
                 ],
                 "results": [
@@ -351,24 +353,48 @@ def format_results(
             }
         ],
     }
+    # SARIF 2.1.0 §3.8: a run's property bag. How many agent surfaces the scanners
+    # read, always, so a run with no results on a project that has none can be told
+    # apart from a clean one without parsing the notification's text.
+    properties: dict[str, Any] = {"agentSurfaceFiles": result.agent_surface_files}
     if result.data_feeds:
-        # SARIF 2.1.0 §3.8: a run's property bag. Which copy of each offline feed
-        # the scan read, when it was generated, and for the malicious-release and
-        # advisory feeds how old it is (`ageDays`) and whether that is too old
-        # (`stale`), so a clean result on a known-malicious release can be told
-        # apart from a stale feed.
-        sarif_doc["runs"][0]["properties"] = {"dataFeeds": result.data_feeds}
+        # Which copy of each offline feed the scan read, when it was generated, and
+        # for the malicious-release and advisory feeds how old it is (`ageDays`) and
+        # whether that is too old (`stale`), so a clean result on a known-malicious
+        # release can be told apart from a stale feed.
+        properties["dataFeeds"] = result.data_feeds
+    sarif_doc["runs"][0]["properties"] = properties
 
     return json.dumps(sarif_doc, indent=2)
 
 
-def _stale_feed_notifications(data_feeds: dict[str, dict[str, str]]) -> list[dict]:
-    """One `warning` notification (§3.58) per stale feed: a run that read an old
-    malicious-release or advisory feed ran, but what it checked against is old,
-    which is a fact about the tool's run rather than a finding in the code."""
+def _no_agent_surface_notifications(
+    result: ScanResult, min_severity: Severity, project_root: Path | None,
+) -> list[dict]:
+    """One `warning` notification (§3.58) when the scan read no agent surface and
+    reports no result: the run succeeded, but an empty `results` array would read as
+    a clean bill for agent configuration it never saw (`output.notices`)."""
+    text = no_agent_surface_notice(result, min_severity, project_root)
+    if text is None:
+        return []
     return [
         {
             "level": "warning",
+            "message": {"text": text},
+            "descriptor": {"id": NO_AGENT_SURFACE_NOTICE_ID},
+        }
+    ]
+
+
+def _stale_feed_notifications(data_feeds: dict[str, dict[str, str]]) -> list[dict]:
+    """One notification (§3.58) per stale feed: a run that read an old
+    malicious-release or advisory feed ran, but what it checked against is old,
+    which is a fact about the tool's run rather than a finding in the code. Its
+    level is `note` for the copy bundled with the release and `warning` for a
+    cached copy or an unreadable feed (`malicious_feed.stale_feed_level`)."""
+    return [
+        {
+            "level": stale_feed_level(data_feeds[key]),
             "message": {"text": text},
             "properties": {
                 "feed": key,

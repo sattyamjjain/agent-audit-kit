@@ -5,9 +5,10 @@ import hashlib
 import os
 import shutil
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 
 import pytest
+from click.testing import CliRunner
 
 FIXTURES_DIR = Path(__file__).parent / "fixtures"
 
@@ -133,6 +134,21 @@ def full_disk(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture
+def split_runner() -> CliRunner:
+    """A CliRunner whose `stdout` holds stdout alone, on Click 8.1 (the Python 3.9
+    leg) as on 8.2, which always keeps stderr apart and dropped the argument.
+
+    For a test that parses `aak scan --format json` or `sarif` from stdout: a scan
+    of a project with no agent surface prints its NOTICE on stderr, which
+    `result.output` interleaves with the report.
+    """
+    try:
+        return CliRunner(mix_stderr=False)  # type: ignore[call-arg]
+    except TypeError:
+        return CliRunner()
+
+
+@pytest.fixture
 def fixtures_dir() -> Path:
     return FIXTURES_DIR
 
@@ -207,3 +223,52 @@ def _feed_age_unchecked(monkeypatch: pytest.MonkeyPatch) -> None:
     from agent_audit_kit import malicious_feed
 
     monkeypatch.setattr(malicious_feed, "DEFAULT_MAX_FEED_AGE_DAYS", 0)
+
+
+#: The advisory feed every test reads as the bundled copy: the shipped file as it
+#: was on 2026-12-06 (five OSV records, twelve NVD and three launch entries).
+FROZEN_ADVISORY_FEED = FIXTURES_DIR / "feeds" / "advisories-frozen.json"
+#: The advisory feed this checkout ships, which each release cut rebuilds.
+SHIPPED_ADVISORY_FEED = Path(__file__).resolve().parent.parent / "agent_audit_kit" / "data" / "advisories.json"
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    config.addinivalue_line(
+        "markers",
+        "shipped_feeds: read the advisory feed shipped in agent_audit_kit/data, not the frozen test copy",
+    )
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _frozen_advisory_bundle_for_the_session() -> Iterator[None]:
+    """Point `advisory_feed.BUNDLED_FEED` at a frozen copy of the shipped file.
+
+    From 0.6.40 every release cut rebuilds `agent_audit_kit/data/advisories.json`
+    from OSV and NVD (`make bundled-feeds`), so a test that read the shipped file
+    would change its expectations, or start failing, at each release for a reason
+    no code change made. The frozen copy keeps the records the tests were written
+    against. Session-wide, because a module-scoped fixture is built before any
+    function-scoped one: `test_skip_dirs.py`'s baseline scan read the shipped file
+    while its tests read the frozen one. A test about the shipped file itself (its
+    form, its size budget, its lane) takes the `shipped_feeds` marker and reads the
+    real one; such a test must not depend on which advisories the file holds, nor on
+    the date. Collection runs before any fixture, so a parametrize that reads the
+    feed names the frozen file itself (`test_pin_floors_vs_advisories.py`).
+    """
+    from agent_audit_kit import advisory_feed
+
+    shipped = advisory_feed.BUNDLED_FEED
+    advisory_feed.BUNDLED_FEED = FROZEN_ADVISORY_FEED
+    try:
+        yield
+    finally:
+        advisory_feed.BUNDLED_FEED = shipped
+
+
+@pytest.fixture(autouse=True)
+def _frozen_advisory_bundle(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The shipped advisory feed for a test marked `shipped_feeds`, else the frozen one."""
+    from agent_audit_kit import advisory_feed
+
+    marked = request.node.get_closest_marker("shipped_feeds") is not None
+    monkeypatch.setattr(advisory_feed, "BUNDLED_FEED", SHIPPED_ADVISORY_FEED if marked else FROZEN_ADVISORY_FEED)

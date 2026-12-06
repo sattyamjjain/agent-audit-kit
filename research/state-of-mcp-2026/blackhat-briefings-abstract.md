@@ -33,16 +33,19 @@ Skeleton of verified facts to draw from (each carries n / denominator):
 - **35.1% (482/1,374)** declare a remote MCP server with **no authentication**.
 - **0% (0/1,374)** use RFC 9728 Protected Resource Metadata discovery — the
   discovery mechanism the ratified 2025-11-25 auth spec defines.
-- Of configs that authenticate to a remote server inline, **100% (318/318)**
-  hardcode a static credential rather than obtain an audience-bound token.
+- **23.1% (318/1,374)** carry a credential field for a remote server, such as an
+  `Authorization` header, in the config itself, and none of them uses RFC 9728
+  discovery. The check reads the field, not its value. (An earlier line here said
+  all 318 hardcode a static credential. That share was circular, since no config
+  names RFC 9728 discovery, and report v1.7 withdrew it.)
 - **36.0% (494/1,374)** carry at least one critical-severity finding; median
   config grades **B**.
 
 ## Key takeaways (bullets — keep as bullets)
 
 1. The public MCP ecosystem is, in this sample, not structured for the ratified
-   auth spec: discovery-based auth (RFC 9728) is at 0%, static credentials at
-   100% of inline-auth configs.
+   auth spec: discovery-based auth (RFC 9728) is at 0%, while 23.1% of configs
+   set a credential field for a remote server in the config itself.
 2. Migration exposure is asymmetric and partly unmeasurable from configs — stated
    honestly: the 2026-07-28 stateless-transport break has a **config-visible
    proxy** (deprecated SSE, 1.9%), but the `initialize`-handshake /

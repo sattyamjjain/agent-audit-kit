@@ -18,6 +18,7 @@ from agent_audit_kit.commands._common import (
     _to_list,
 )
 from agent_audit_kit.commands.install_precommit import install_precommit_cmd
+from agent_audit_kit.commands.proxy import kill_cmd, proxy_cmd
 from agent_audit_kit.commands.sbom import sbom_cmd
 from agent_audit_kit.commands.scan import scan_cmd
 from agent_audit_kit.commands.update import update_cmd
@@ -78,6 +79,8 @@ cli.add_command(scan_cmd)
 cli.add_command(install_precommit_cmd)
 cli.add_command(update_cmd)
 cli.add_command(sbom_cmd)
+cli.add_command(proxy_cmd)
+cli.add_command(kill_cmd)
 
 
 @cli.command("discover")
@@ -317,40 +320,6 @@ def score_cmd(path: str, badge: bool, aivss: bool, output_file: str | None) -> N
             click.echo(f"Badge written to {output_file}")
         else:
             click.echo(svg)
-
-
-@cli.command("proxy")
-@click.version_option(version=__version__)
-@click.option("--port", default=8765, help="Port to listen on.")
-@click.option("--target", required=True, help="Target MCP server URL to proxy.")
-def proxy_cmd(port: int, target: str) -> None:
-    """Start a local MCP proxy for runtime monitoring."""
-    from agent_audit_kit.proxy.interceptor import start_proxy
-
-    click.echo(f"Starting MCP proxy on port {port} -> {target}")
-    click.echo("Press Ctrl+C to stop.")
-    start_proxy(port=port, target=target)
-
-
-@cli.command("kill")
-@click.version_option(version=__version__)
-def kill_cmd() -> None:
-    """Terminate any running MCP proxy connections."""
-    import os
-    import signal
-
-    pid_file = Path.home() / ".agent-audit-kit" / "proxy.pid"
-    if pid_file.is_file():
-        try:
-            pid = int(pid_file.read_text().strip())
-            os.kill(pid, signal.SIGTERM)
-            pid_file.unlink()
-            click.echo(f"Proxy (PID {pid}) terminated.")
-        except (ProcessLookupError, ValueError):
-            pid_file.unlink(missing_ok=True)
-            click.echo("No running proxy found.")
-    else:
-        click.echo("No running proxy found.")
 
 
 @cli.group("corpus")
@@ -674,6 +643,7 @@ def notify_cmd(path: str, config_path: str | None, dry_run: bool) -> None:
         load_notify_config,
         run_notify,
     )
+    from agent_audit_kit.integrations.notify import _gated
 
     project_root = Path(path)
     cfg_path = Path(config_path) if config_path else project_root / ".aak-notify.yaml"
@@ -694,10 +664,7 @@ def notify_cmd(path: str, config_path: str | None, dry_run: bool) -> None:
 
     if dry_run:
         for sink in cfg.sinks:
-            gated = [
-                f for f in result.findings
-                if f.severity.value >= sink.min_severity.value
-            ]
+            gated = _gated(result.findings, sink.min_severity)
             click.echo(
                 f"  [dry-run] {sink.kind}: would post {len(gated)} finding(s) "
                 f"at or above {sink.min_severity.name}",
@@ -706,10 +673,7 @@ def notify_cmd(path: str, config_path: str | None, dry_run: bool) -> None:
 
     sent = run_notify(result, cfg)
     for kind, count in sent.items():
-        if count == -1:
-            click.echo(f"  {kind}: STUB (NotImplementedError) — not yet shipped")
-        else:
-            click.echo(f"  {kind}: posted {count} finding(s)")
+        click.echo(f"  {kind}: posted {count} finding(s)")
 
 
 @cli.command("export-rules")
@@ -837,17 +801,19 @@ def vex_cmd(path: str, vex_format: str, output_file: str | None) -> None:
     "--format",
     "report_format",
     type=click.Choice(["pdf", "text"]),
-    default="pdf",
-    help="Output format. 'pdf' requires reportlab; falls back to text when missing.",
+    default=None,
+    help="pdf or text. Without --format: pdf when reportlab is installed, else text. "
+    "PDF output needs the pdf extra: pip install 'agent-audit-kit[pdf]'.",
 )
 @click.option("--output", "-o", "output_file", type=click.Path(), default=None)
-def report_cmd(path: str, framework: str, report_format: str, output_file: str | None) -> None:
+def report_cmd(path: str, framework: str, report_format: str | None, output_file: str | None) -> None:
     """Produce an auditor-ready compliance report (EU AI Act Article 15 etc.).
 
-    Without --output, the PDF (or, without reportlab, its text fallback) goes into
-    the current directory; exits 2, leaving that file as it was, when it cannot be
-    written inside the directory, for instance because it is a link that leads out
-    of it.
+    Without --output, the PDF (or, without reportlab and without --format, the text
+    version, with a NOTE saying so) goes into the current directory; exits 2,
+    leaving that file as it was, when it cannot be written inside the directory, for
+    instance because it is a link that leads out of it. An explicit --format pdf
+    without reportlab exits 2 before scanning and writes nothing.
     """
     # The standards crosswalk is a static rule→control mapping — no scan needed.
     if framework == "standards-crosswalk":
@@ -862,12 +828,20 @@ def report_cmd(path: str, framework: str, report_format: str, output_file: str |
         return
 
     from agent_audit_kit.fix import _PartlyWritten
-    from agent_audit_kit.output.pdf_report import ReportWriteError, emit_pdf, emit_pdf_in, _text_report
+    from agent_audit_kit.output.pdf_report import (
+        PDF_EXTRA_INSTALL, ReportWriteError, emit_pdf, emit_pdf_in, _text_report, reportlab_installed,
+    )
+
+    # Asked for a PDF by name: a text file in its place, exit 0, read as success to
+    # anything that only checks the exit code, so say what to install and stop.
+    if report_format == "pdf" and not reportlab_installed():
+        click.echo(f"PDF output needs reportlab: {PDF_EXTRA_INSTALL}, or pass --format text.", err=True)
+        sys.exit(EXIT_ERROR)
 
     project = Path(path)
     result = run_scan(project_root=project)
 
-    if report_format == "pdf":
+    if report_format != "text":
         if output_file:
             ok, msg = emit_pdf(result, framework, Path(output_file))
         else:
@@ -880,9 +854,9 @@ def report_cmd(path: str, framework: str, report_format: str, output_file: str |
                 click.echo(f"Cannot write the report: {exc}.{tail}", err=True)
                 sys.exit(EXIT_ERROR)
         click.echo(msg, err=True)
-        if not ok:
-            # The text fallback is already written; nothing else to do.
-            return
+        if not ok and report_format == "pdf":
+            # reportlab was found but did not import; the text version is written.
+            sys.exit(EXIT_ERROR)
     else:
         text = _text_report(result, framework)
         if output_file:
@@ -1159,8 +1133,7 @@ def parity_cmd(
 @click.option(
     "--feeds",
     default="nvd",
-    help="Comma-separated feed IDs. Live: nvd (NVD 2.0 API). Stubbed (no fetcher "
-    "yet): ox, cert-cc, thaicert, ironplate.",
+    help="Comma-separated feed IDs. Available: nvd (NVD 2.0 API; network only with --online).",
 )
 @click.option(
     "--online",
@@ -1170,14 +1143,17 @@ def parity_cmd(
     "offline runs never make a network call; without it the nvd feed reads its "
     "on-disk cache.",
 )
-@click.option(
-    "--emit",
-    default=None,
-    help="Notification sink: slack://...|webhook://...|github://owner/repo",
-)
+# Hidden, and exits 2 on any value: it named three sinks that only printed the
+# payload to stderr. Kept one more release so an old script hears why.
+@click.option("--emit", default=None, hidden=True)
 @click.option("--interval-seconds", type=int, default=1800)
 @click.option("--max-iterations", type=int, default=0, help="0 = run forever.")
-@click.option("--dry-run", is_flag=True, default=False)
+@click.option(
+    "--dry-run",
+    is_flag=True,
+    default=False,
+    help="Print new entries without recording them as seen, so the next run prints them again.",
+)
 def watch_cve_cmd(
     feeds: str,
     online: bool,
@@ -1186,20 +1162,19 @@ def watch_cve_cmd(
     max_iterations: int,
     dry_run: bool,
 ) -> None:
-    """[experimental] Poll CVE feeds and surface new entries that lack an AAK rule.
+    """[experimental] Poll the NVD feed and print each CVE not seen before.
 
-    Exactly one feed is live: nvd (the NVD 2.0 API). Its network call is opt-in
-    behind --online; without that flag the feed reads its on-disk cache, so a
-    default run never touches the network. The other feeds (ox, cert-cc, thaicert,
-    ironplate) are unimplemented stubs and print "not implemented"; the command
-    exits non-zero only when every requested feed is a stub, and 0 when at least one
-    live feed polled cleanly. Distinct from `aak watch` (the pin-drift monitor)."""
+    One feed: nvd (the NVD 2.0 API). Its network call is opt-in behind --online;
+    without that flag the feed reads its on-disk cache, so a default run never
+    touches the network. Each new CVE goes to stdout as one line of JSON, to pipe
+    into a notifier. An unknown feed id exits 2. Distinct from `aak watch` (the
+    pin-drift monitor)."""
     from agent_audit_kit.feeds import run_watch as run_feed_watch
 
     feed_ids = [f.strip() for f in feeds.split(",") if f.strip()]
     rc = run_feed_watch(
         feed_ids=feed_ids,
-        emit=emit,
+        emit=emit,  # set only by an old script; run_watch then exits 2 and says why
         interval_seconds=interval_seconds,
         max_iterations=max_iterations,
         dry_run=dry_run,

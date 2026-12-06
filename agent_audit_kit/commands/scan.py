@@ -28,6 +28,7 @@ from agent_audit_kit.commands._common import (
 from agent_audit_kit.engine import run_scan
 from agent_audit_kit.malicious_feed import DEFAULT_MAX_FEED_AGE_DAYS, stale_feed_warnings
 from agent_audit_kit.models import Finding
+from agent_audit_kit.output.notices import no_agent_surface_notice
 
 __all__ = ["scan_cmd"]
 
@@ -92,8 +93,9 @@ __all__ = ["scan_cmd"]
     metavar="DAYS",
     help=(
         "Call the malicious-release and advisory feeds stale when they are older than DAYS "
-        f"days (default {DEFAULT_MAX_FEED_AGE_DAYS}): the console prints a WARNING line and the "
-        "SARIF run a warning notification. 0 turns the age test off (a feed of unknown age is "
+        f"days (default {DEFAULT_MAX_FEED_AGE_DAYS}): the console prints a line and the SARIF "
+        "run a notification, a NOTE for the copy bundled with this release and a WARNING for a "
+        "cached copy or an unreadable feed. 0 turns the age test off (a feed of unknown age is "
         "still stale). `agent-audit-kit update` refreshes both."
     ),
 )
@@ -546,7 +548,9 @@ def _run_scan(
             fingerprint_strategy=fingerprint_strategy,
         )
     else:
-        output = console.format_results(result, severity, show_score=show_score, quiet=quiet)
+        output = console.format_results(
+            result, severity, show_score=show_score, quiet=quiet, project_root=project_root,
+        )
 
     if output_file:
         Path(output_file).write_text(output, encoding="utf-8")
@@ -555,27 +559,34 @@ def _run_scan(
     else:
         click.echo(output)
 
-    # A stale feed's WARNING line is in the console report's footer. Any other
+    # A stale feed's NOTE or WARNING line is in the console report's footer. Any other
     # report, one written to a file, and --quiet carry none on the terminal (the
     # GitHub Action writes SARIF to a file), so the line goes to stderr there.
+    # The no-agent-surface NOTICE takes the same route: the console report prints
+    # it in place of the clean line, and every other run prints it on stderr, as
+    # a scan that read no agent configuration must not pass for a clean one in
+    # CI either. It never changes the exit code.
     stale = stale_feed_warnings(result.data_feeds)
     footer_shown = (output_format == "console" and not (owasp_report or compliance)
                     and not output_file and not quiet)
     if stale and not footer_shown:
         for line in stale:
             click.echo(line, err=True)
+    notice = no_agent_surface_notice(result, severity, project_root)
+    if notice and not footer_shown:
+        click.echo(notice, err=True)
 
     # --- PR-comment markdown: $GITHUB_STEP_SUMMARY + optional explicit path ---
     if step_summary or pr_summary_out:
         from agent_audit_kit.output.pr_summary import render_markdown, write_step_summary
 
-        body = render_markdown(result)
+        body = render_markdown(result, project_root=project_root, min_severity=severity)
         if pr_summary_out:
             Path(pr_summary_out).write_text(body, encoding="utf-8")
             if verbose:
                 click.echo(f"pr-summary written to {pr_summary_out}", err=True)
         if step_summary:
-            write_step_summary(result)
+            write_step_summary(result, project_root=project_root, min_severity=severity)
 
     # --- Optional: open GitHub Security Advisories for CRITICAL findings ---
     if advisories_repo:

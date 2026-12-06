@@ -2,13 +2,19 @@
 
 <p align="center"><strong>The missing <code>npm audit</code> for AI agents.</strong></p>
 
+<p align="center">Maintained by <a href="https://www.sattyamjjain.in">Sattyam Jain</a></p>
+
 <p align="center">
   <a href="https://github.com/sattyamjjain/agent-audit-kit/actions/workflows/ci.yml"><img src="https://github.com/sattyamjjain/agent-audit-kit/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://pypi.org/project/agent-audit-kit/"><img src="https://img.shields.io/pypi/v/agent-audit-kit.svg" alt="PyPI"></a>
   <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/python-3.9+-blue.svg" alt="Python 3.9+"></a>
   <a href="https://www.apache.org/licenses/LICENSE-2.0"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License: Apache-2.0"></a>
   <a href="#what-it-finds"><img src="https://img.shields.io/badge/rules-644-blue.svg" alt="Rules: 644"></a>
+  <a href="https://scorecard.dev/viewer/?uri=github.com/sattyamjjain/agent-audit-kit"><img src="https://api.scorecard.dev/projects/github.com/sattyamjjain/agent-audit-kit/badge" alt="OpenSSF Scorecard"></a>
+  <a href="#what-it-finds"><img src="https://img.shields.io/badge/rules-644-blue.svg" alt="Rules: 644"></a>
   <a href="https://sattyamjjain.github.io/agent-audit-kit/docs/research/state-of-mcp-2026/REPORT/#how-to-cite-this-report"><img src="https://img.shields.io/badge/cite-State_of_MCP_Security_2026_v1.6-informational.svg" alt="Cite the State of MCP Security 2026 report, version 1.6"></a>
+  <a href="#what-it-finds"><img src="https://img.shields.io/badge/rules-644-blue.svg" alt="Rules: 644"></a>
+  <a href="https://sattyamjjain.github.io/agent-audit-kit/docs/research/state-of-mcp-2026/REPORT/#how-to-cite-this-report"><img src="https://img.shields.io/badge/cite-State_of_MCP_Security_2026_v1.7-informational.svg" alt="Cite the State of MCP Security 2026 report, version 1.7"></a>
   <!-- fp-badge --><a href="https://github.com/sattyamjjain/agent-audit-kit/blob/main/benchmarks/false_positive/RESULTS.md"><img src="https://img.shields.io/badge/benign--slice%20536%20MCP%20configs-1%20HIGH%2FCRIT%20finding%2C%200%20false-brightgreen.svg" alt="Benign-slice false-positive measurement: 536 MCP configs scanned, 0 of 1 HIGH/CRITICAL findings were false positives (0.0%)"></a><!-- /fp-badge -->
 </p>
 
@@ -59,14 +65,15 @@ In CI:
   with:
     severity: medium
     fail-on: high
-- uses: github/codeql-action/upload-sarif@v3
+- uses: github/codeql-action/upload-sarif@v4
   if: always()
   with:
     sarif_file: ${{ steps.scan.outputs.sarif-file }}
 ```
 
 The action writes SARIF and the second step uploads it, which lands findings
-in the GitHub Security tab. Its `update-feeds` input (default `'true'`) runs
+in the GitHub Security tab; the action never uploads by itself, so keep that
+step. Its `update-feeds` input (default `'true'`) runs
 `agent-audit-kit update --nvd-days 0` in the container first, so the scan checks
 releases against the malware and advisories OSV published that day rather than
 the copies bundled with the release; set it to `'false'` for an offline scan. Full
@@ -106,7 +113,7 @@ paths (`discovery.MCP_SERVER_CONFIGS`): <!-- mcp-config-locations -->`.mcp.json`
 `.continue/config.json`, `.roo/mcp.json`, `.kiro/settings/mcp.json` and `mcp.json`<!-- /mcp-config-locations -->.
 
 Every finding carries severity, evidence, a file and line, and remediation.
-Full detail per rule is in the [rule reference](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/rules.md).
+Full detail per rule is on its page in the [rule reference](https://sattyamjjain.github.io/agent-audit-kit/docs/rules/).
 
 ## Why not a hosted scanner
 
@@ -137,12 +144,13 @@ built from that report's corpus; it is pending adjudication, so it has no rate y
 ## What we measured
 
 From the [State of MCP Security 2026](https://sattyamjjain.github.io/agent-audit-kit/docs/research/state-of-mcp-2026/REPORT/)
-report ([how to cite](https://sattyamjjain.github.io/agent-audit-kit/docs/research/state-of-mcp-2026/REPORT/#how-to-cite-this-report)):
+report ([how to cite](https://sattyamjjain.github.io/agent-audit-kit/docs/research/state-of-mcp-2026/REPORT/#how-to-cite-this-report);
+[census summary](https://www.sattyamjjain.in/research/state-of-mcp-security-2026)):
 
 - <!-- report:corpus -->2,303<!-- /report --> distinct public MCP configs scanned.
 - <!-- report:noauth-pct -->50.6<!-- /report -->% (<!-- report:noauth-n -->1,166<!-- /report -->) declare a remote server with **no authentication**.
 - <!-- report:rfc9728-n -->0<!-- /report --> reference RFC 9728 Protected-Resource-Metadata discovery in the config.
-- <!-- report:inline-auth-pct -->100<!-- /report -->% (<!-- report:inline-auth-n -->424<!-- /report -->/<!-- report:inline-auth-d -->424<!-- /report -->) of inline-auth remote configs **hardcode a static credential**.
+- <!-- report:inline-auth-pct -->25.7<!-- /report -->% (<!-- report:inline-auth-n -->424<!-- /report -->/<!-- report:inline-auth-d -->1,648<!-- /report -->) of remote configs carry a credential field, such as an `Authorization` header, in the config itself. The scan reads the field, not its value, so a literal and an env-var reference count alike.
 
 These regenerate from `results.json` and are asserted in CI, so they cannot
 drift from the report.
@@ -156,6 +164,7 @@ force that most scanners do not carry: **EU AI Act Article 50** (transparency,
 since 2026-08-02) and **Colorado SB 26-189 ADMT** (effective 2027-01-01).
 
 ```bash
+pip install 'agent-audit-kit[pdf]'   # reportlab, for the PDF
 agent-audit-kit report . --framework eu-ai-act --format pdf
 agent-audit-kit sbom . --format cyclonedx -o sbom.cdx.json
 agent-audit-kit vex  . -o vex.openvex.json
@@ -210,7 +219,8 @@ surfaced by a watcher that reads NVD for MCP-related CVEs and OSV for every
 package the pin tables name, malicious releases included, and logged in
 [CHANGELOG.cves.md](https://github.com/sattyamjjain/agent-audit-kit/blob/main/CHANGELOG.cves.md). The measured disclosure-to-rule
 latency is published in [docs/cve-latency.md](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/cve-latency.md) and
-regenerated from the ledger, not asserted.
+regenerated from the ledger, not asserted. A summary of the ledger is on
+[sattyamjjain.in](https://www.sattyamjjain.in/oss/agent-audit-kit/cve-ledger).
 
 ## Under the hood
 
@@ -229,7 +239,7 @@ Four of them read what an install leaves behind, not only what the repository de
 
 `runtime_advisories` reads the runtime a project runs on, which no dependency pin sees: Node.js, PHP and Python versions in Dockerfile `FROM` lines, version files, `engines.node`, managed `runtime:` keys and MCP launcher paths, plus Brotli and brotlicffi in lockfiles, against a bundled advisory file (PHP2Shell, CVE-2026-111497, Node.js's 11 Nov 2026 security release).
 
-<!-- test-count:total -->7,462<!-- /test-count --> test functions. 27 CLI commands. Releases are Sigstore-signed
+<!-- test-count:total -->7,650<!-- /test-count --> test functions. 27 CLI commands. Releases are Sigstore-signed
 and ship a deterministic rule bundle.
 
 Mechanical fix recipes cover <!-- fix-recipe-coverage:count -->11<!-- /fix-recipe-coverage --> of <!-- rule-count:total -->644<!-- /rule-count --> rules
@@ -247,9 +257,10 @@ built from `docs/` by MkDocs and deployed alongside the MCP Security Index.
 
 [Getting started](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/getting-started.md) ·
 [CLI reference](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/cli.md) ·
-[Rule reference](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/rules.md) ·
+[Rule reference](https://sattyamjjain.github.io/agent-audit-kit/docs/rules/) ·
 [CI/CD](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/ci-cd.md) ·
 [Comparison with other scanners](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/comparisons.md) ·
+[Roadmap](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/roadmap.md) ·
 [All documentation](https://github.com/sattyamjjain/agent-audit-kit/tree/main/docs)
 
 ## Contributing

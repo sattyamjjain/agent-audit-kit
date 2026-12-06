@@ -2,10 +2,12 @@ from __future__ import annotations
 
 import os
 import sys
+from pathlib import Path
 
 from agent_audit_kit import __version__
 from agent_audit_kit.malicious_feed import stale_feed_warnings
 from agent_audit_kit.models import Finding, ScanResult, Severity
+from agent_audit_kit.output.notices import no_agent_surface_notice
 
 
 def _use_color() -> bool:
@@ -67,6 +69,8 @@ def format_results(
     min_severity: Severity = Severity.LOW,
     show_score: bool = False,
     quiet: bool = False,
+    *,
+    project_root: Path | str | None = None,
 ) -> str:
     """Render a console-format report.
 
@@ -75,8 +79,12 @@ def format_results(
         min_severity: Lowest severity to surface.
         show_score: Append the AAK letter-grade score line.
         quiet: When True, suppress the header / summary band / footer
-            tips and emit only the findings themselves (or a single
-            "no findings" line when nothing fired). Closes #13.
+            tips and emit only the findings themselves (nothing at all
+            when nothing fired). Closes #13. The no-agent-surface notice
+            is not printed here then; the CLI sends it to stderr.
+        project_root: The scanned directory, named in the no-agent-surface
+            notice that replaces the clean line when the scan read no agent
+            configuration (`output.notices`).
     """
     filtered = result.findings_at_or_above(min_severity)
     failures = result.scanner_failures
@@ -107,10 +115,17 @@ def format_results(
     if not filtered:
         if quiet:
             return ""
+        # A scan that read no agent configuration says so in place of the green
+        # all-clear, which on an empty directory or a source-only checkout claimed
+        # a clean bill for configuration nothing had read.
+        notice = no_agent_surface_notice(result, min_severity, project_root)
         clean = f"  \u2705 No findings at or above {min_severity.value} severity.\n"
-        lines.append(clean if not result.incomplete else
-                     f"  {RED}No findings at or above {min_severity.value} severity, "
-                     f"but the scan was incomplete (see above).{RESET}\n")
+        if notice:
+            lines.append(f"  {YELLOW}{notice}{RESET}\n")
+        else:
+            lines.append(clean if not result.incomplete else
+                         f"  {RED}No findings at or above {min_severity.value} severity, "
+                         f"but the scan was incomplete (see above).{RESET}\n")
     else:
         severity_order = [Severity.CRITICAL, Severity.HIGH, Severity.MEDIUM, Severity.LOW, Severity.INFO]
         for severity in severity_order:
@@ -186,8 +201,9 @@ def format_results(
         )
     # Not dim: through 0.6.36 the feed line above was the only sign of an old feed, and
     # a scan read a six-day-old bundled copy and passed a release published as malware.
+    # A WARNING is yellow; a NOTE (the copy bundled with the release) is plain text.
     for warning in stale_feed_warnings(result.data_feeds):
-        lines.append(f"{YELLOW}{warning}{RESET}")
+        lines.append(f"{YELLOW}{warning}{RESET}" if warning.startswith("WARNING") else warning)
     lines.append(f"{DIM}Time: {result.scan_duration_ms:.0f}ms{RESET}")
     # The tip names this release's tag. It said `@v1` until 0.6.33, a ref the
     # repository never had, so a workflow copied from it failed to resolve.

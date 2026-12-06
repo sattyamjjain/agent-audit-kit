@@ -59,6 +59,11 @@ def format_results(result: ScanResult, min_severity: Severity = Severity.LOW) ->
             "reported": len(filtered),
             "minSeverity": min_severity.value,
             "filesScanned": result.files_scanned,
+            # How many of those files are agent surfaces (MCP client config, hook
+            # settings, skill, plugin manifest, instruction file, ...). 0 beside an
+            # empty `findings` is a scan that judged no agent configuration, not a
+            # clean one; the console and SARIF say so in words (`output.notices`).
+            "agentSurfaceFiles": result.agent_surface_files,
             "rulesEvaluated": result.rules_evaluated,
             "scanDurationMs": round(result.scan_duration_ms, 1),
             # A machine-readable "do not trust this run" flag. Consumers that

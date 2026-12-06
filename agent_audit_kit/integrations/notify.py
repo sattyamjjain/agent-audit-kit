@@ -41,6 +41,7 @@ Programmatic use:
 
 from __future__ import annotations
 
+import abc
 import json
 import os
 import urllib.error
@@ -53,13 +54,16 @@ from agent_audit_kit.models import Finding, ScanResult, Severity
 from agent_audit_kit.scanners._helpers import CONFIG_MAX_BYTES, load_yaml, read_text_capped
 
 
-_SEVERITY_ORDER: dict[Severity, int] = {
-    Severity.INFO: 0,
-    Severity.LOW: 1,
-    Severity.MEDIUM: 2,
-    Severity.HIGH: 3,
-    Severity.CRITICAL: 4,
-}
+def _gated(findings: list[Finding], min_severity: Severity) -> list[Finding]:
+    """The findings at or above ``min_severity``, by `Severity`'s own ordering.
+
+    Every sink and `aak notify --dry-run` count through this one function. The
+    dry run compared the severities' string values, so "critical" sorted below
+    "high" and a CRITICAL finding went uncounted at ``min_severity: high`` while
+    the real send posted it.
+    """
+    return [f for f in findings if f.severity >= min_severity]
+
 
 _SEVERITY_FROM_STR: dict[str, Severity] = {
     "info": Severity.INFO,
@@ -123,13 +127,19 @@ def _post_json(url: str, payload: dict, headers: dict, who: str) -> Any:
 
 
 @dataclass
-class NotifySink:
-    """Base interface for a notification sink."""
+class NotifySink(abc.ABC):
+    """Base interface for a notification sink.
+
+    `send` is abstract, so a sink class that does not define it cannot be built
+    at all; `run_notify` used to catch the base method's NotImplementedError and
+    report the sink as a stub instead.
+    """
     kind: str
     min_severity: Severity = Severity.HIGH
 
-    def send(self, findings: list[Finding], result: ScanResult) -> int:  # pragma: no cover
-        raise NotImplementedError
+    @abc.abstractmethod
+    def send(self, findings: list[Finding], result: ScanResult) -> int:
+        """Post the findings that clear `min_severity`; return how many."""
 
 
 @dataclass
@@ -141,7 +151,7 @@ class SlackSink(NotifySink):
     def send(self, findings: list[Finding], result: ScanResult) -> int:
         """POST findings as a Slack attachment payload. Returns the
         number of findings posted (0 if none met the severity floor)."""
-        gated = [f for f in findings if _SEVERITY_ORDER[f.severity] >= _SEVERITY_ORDER[self.min_severity]]
+        gated = _gated(findings, self.min_severity)
         if not gated:
             return 0
 
@@ -200,7 +210,7 @@ class PagerDutySink(NotifySink):
     kind: str = "pagerduty"
 
     def send(self, findings: list[Finding], result: ScanResult) -> int:
-        gated = [f for f in findings if _SEVERITY_ORDER[f.severity] >= _SEVERITY_ORDER[self.min_severity]]
+        gated = _gated(findings, self.min_severity)
         if not gated:
             return 0
         if not self.routing_key:
@@ -251,7 +261,7 @@ class LinearTicketSink(NotifySink):
     kind: str = "linear"
 
     def send(self, findings: list[Finding], result: ScanResult) -> int:
-        gated = [f for f in findings if _SEVERITY_ORDER[f.severity] >= _SEVERITY_ORDER[self.min_severity]]
+        gated = _gated(findings, self.min_severity)
         if not gated:
             return 0
         if not self.api_key or not self.team_id:
@@ -377,15 +387,5 @@ def run_notify(result: ScanResult, config: NotifyConfig) -> dict[str, int]:
     """
     sent: dict[str, int] = {}
     for sink in config.sinks:
-        try:
-            count = sink.send(result.findings, result)
-        except NotImplementedError:
-            # No sink raises this any more -- PagerDuty and Linear were the
-            # last two and both ship as of v0.6.2. The arm stays because
-            # NotifySink.send still raises it, so a third-party sink subclass
-            # that forgets to override send reports -1 rather than crashing
-            # every other sink in the same dispatch.
-            sent[sink.kind] = -1
-            continue
-        sent[sink.kind] = count
+        sent[sink.kind] = sink.send(result.findings, result)
     return sent

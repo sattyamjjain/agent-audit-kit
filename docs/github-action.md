@@ -21,7 +21,7 @@ steps:
       fail-on: high
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}   # only for comment-on-pr
-  - uses: github/codeql-action/upload-sarif@v3
+  - uses: github/codeql-action/upload-sarif@v4
     if: always()           # upload even when the scan step failed the build
     with:
       sarif_file: ${{ steps.scan.outputs.sarif-file }}
@@ -38,7 +38,7 @@ What the SARIF carries is in the CLI reference's
 | `severity` | `low` | Minimum severity to report: `critical`, `high`, `medium`, `low`, `info` |
 | `fail-on` | `high` | Fail at this severity or above (`none` = never fail) |
 | `format` | `sarif` | Output format: `sarif`, `json`, `console` |
-| `upload-sarif` | `true` | Prints a notice that names the `sarif-file` output and the upload step to add. The Action never uploads itself |
+| `upload-sarif` | | Deprecated name of `write-sarif`, removed in 0.9.0. When set, it prints a deprecation warning and its value is used for `write-sarif`. It never uploaded anything |
 | `include-user-config` | `false` | Also read user-level state outside the project: `~/.claude.json`, `~/.claude/settings.json`, the npx and uv launcher caches, and the editor extension folders |
 | `rules` | | Comma-separated rule IDs to run (default: all) |
 | `exclude-rules` | | Comma-separated rule IDs to skip |
@@ -47,7 +47,8 @@ What the SARIF carries is in the CLI reference's
 | `config` | | Path to `.agent-audit-kit.yml` |
 | `comment-on-pr` | `true` | On a `pull_request` event with `GITHUB_TOKEN` in the step's env, post one sticky comment summarising the findings and update it on later runs. A Markdown table goes to the job summary on every run |
 | `fingerprint-strategy` | `auto` | SARIF fingerprints: `auto` (content hash when the source is present, else location hash), `line-hash` (always content hash) or `disabled` |
-| `update-feeds` | `true` | Run `agent-audit-kit update --nvd-days 0` before the scan, so the malicious-release and advisory feeds come from OSV that day (about 280 MB and 1.5 minutes) rather than from the copies bundled with the release. NVD is not read; its entries are kept from the bundled feed. If the update fails the Action prints a warning and scans anyway, and the scan names any feed older than 3 days. `false` scans offline |
+| `update-feeds` | `true` | Run `agent-audit-kit update --nvd-days 0` before the scan, so the malicious-release and advisory feeds come from OSV that day (about 280 MB and 1.5 minutes) rather than from the copies bundled with the release, which each release refreshes within 2 days of its tag. NVD is not read; its entries are kept from the bundled feed. If the update fails the Action prints a warning and scans anyway, and the scan names any feed older than 3 days. `false` scans offline |
+| `write-sarif` | `true` | Write the report to `agent-audit-results.sarif` in the workspace, set the `sarif-file` output to it, and, when `format` is `sarif`, print a notice naming the upload step to add. The Action never uploads itself. `false` keeps the report out of the workspace and leaves `sarif-file` unset |
 
 `fail-on` skips the instruction-file rules `AAK-AGENT-001`, `AAK-AGENT-003` and
 `AAK-AGENT-006` until their precision is published. Their findings still land
@@ -61,7 +62,7 @@ See the [CLI exit codes](cli.md#exit-codes).
 | `findings-count` | Total number of findings |
 | `critical-count` | Count of CRITICAL findings |
 | `high-count` | Count of HIGH findings |
-| `sarif-file` | Path to the SARIF file, for the upload step |
+| `sarif-file` | Path to the SARIF file, for the upload step; unset when `write-sarif` is `false` |
 | `exit-code` | 0 = pass, 1 = findings at or above `fail-on`, 2 = error |
 
 ---

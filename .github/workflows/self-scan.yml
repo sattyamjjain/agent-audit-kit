@@ -48,7 +48,7 @@ jobs:
           severity: 'low'
           fail-on: 'critical'
           format: 'sarif'
-          upload-sarif: 'true'
+          write-sarif: 'true'
           # Skip intentionally-vulnerable trees so the scan only
           # surfaces issues in the actual product surface:
           # - tests/                    test suite + fixtures
@@ -108,7 +108,7 @@ jobs:
           severity: 'low'
           fail-on: 'critical'
           format: 'sarif'
-          upload-sarif: 'false'  # avoid double-upload colliding with default-scan
+          write-sarif: 'false'  # keep this job's report out of the workspace; default-scan writes one
           ignore-paths: 'tests,benchmarks,examples,docs,CLAUDE.md,rules.json,agent_audit_kit/rules/builtin.py,agent_audit_kit/data,agent_audit_kit/scanners/mcp_env_placeholder_exfil.py,agent_audit_kit/scanners/llm_sql_rce.py,agent_audit_kit/scanners/mcp_http_noauth_server.py,agent_audit_kit/scanners/mcp_transport_session_unauth.py'
           preset: 'mcp-ox-2026-04'
           comment-on-pr: 'false'  # default-scan already posts the sticky comment

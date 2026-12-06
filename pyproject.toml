@@ -10,11 +10,12 @@ readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.9"
 authors = [
-    {name = "AgentAuditKit Contributors"}
+    {name = "Sattyam Jain"}
 ]
 keywords = ["mcp", "security", "scanner", "ai-agents", "claude-code"]
 classifiers = [
     "Development Status :: 4 - Beta",
+    "Environment :: Console",
     "Intended Audience :: Developers",
     "License :: OSI Approved :: Apache Software License",
     "Programming Language :: Python :: 3",
@@ -55,6 +56,13 @@ taint = [
 verify = [
     "sigstore>=4.1",
 ]
+# PDF output for `agent-audit-kit report` and `make report`, lazy-imported like the
+# two above. Without it `report` writes its text version and says so, and an
+# explicit `--format pdf` exits 2 with this install line instead of scanning.
+#   pip install "agent-audit-kit[pdf]"
+pdf = [
+    "reportlab>=4.0",
+]
 
 dev = [
     # Pulls in the optional taint extra so CI exercises the tree-sitter
@@ -66,6 +74,9 @@ dev = [
     # release signature and skips without sigstore, and until 0.6.9 nothing ran
     # that path at all -- which is how it broke with sigstore 3.0 unnoticed.
     "agent-audit-kit[verify]",
+    # And for the pdf extra: the report tests that build a real PDF skip without
+    # reportlab, so before it was declared CI only ever ran the text fallback.
+    "agent-audit-kit[pdf]",
     "pytest>=7.0",
     "pytest-cov>=4.0",
     "mypy>=1.0",
@@ -91,6 +102,13 @@ dev = [
     # it. The published hook selected nothing for many releases while a test of its
     # ids passed. Pure Python; the cap holds the 4.x Classifier API the test calls.
     "pre-commit>=4,<5",
+    # tests/test_proxy_real_client.py puts `aak proxy` between the official MCP
+    # Python SDK's server and client, the first real client the proxy is held to.
+    # Test-only: the proxy and the rest of AAK are stdlib and never import it. The
+    # SDK needs Python 3.10, so the 3.9 leg skips that file (and a guard test fails
+    # a CI run on 3.10+ where it did not install). The test is written for 2.x and
+    # skips on 1.x, whose client hangs a second test's session on a stale event loop.
+    "mcp>=2.3,<3; python_version >= '3.10'",
 ]
 
 [project.scripts]
@@ -102,11 +120,16 @@ agent-audit-kit = "agent_audit_kit.cli:cli"
 aak = "agent_audit_kit.cli:cli"
 
 [project.urls]
-Homepage = "https://github.com/sattyamjjain/agent-audit-kit"
-Repository = "https://github.com/sattyamjjain/agent-audit-kit"
+# PyPI shows these in the sidebar. Documentation pointed at the Pages root, which
+# serves the MCP Security Index, not the docs; tests/test_pyproject_urls.py now
+# holds every github.io URL to the Index root or a /docs/ page that has a source.
+# Homepage is the project page on the author's site.
+Homepage = "https://www.sattyamjjain.in/oss/agent-audit-kit"
+Documentation = "https://sattyamjjain.github.io/agent-audit-kit/docs/getting-started/"
+Source = "https://github.com/sattyamjjain/agent-audit-kit"
 Issues = "https://github.com/sattyamjjain/agent-audit-kit/issues"
-Documentation = "https://sattyamjjain.github.io/agent-audit-kit/"
 Changelog = "https://github.com/sattyamjjain/agent-audit-kit/blob/main/CHANGELOG.md"
+"MCP Security Index" = "https://sattyamjjain.github.io/agent-audit-kit/"
 
 [tool.hatch.build.targets.wheel]
 packages = ["agent_audit_kit"]

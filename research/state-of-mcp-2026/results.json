@@ -150,10 +150,10 @@
       "denominator": 2303,
       "pct": 71.6
     },
-    "remote_auth_static_credential": {
+    "remote_inline_credential": {
       "n": 424,
-      "denominator": 424,
-      "pct": 100.0
+      "denominator": 1648,
+      "pct": 25.7
     },
     "sse_transport_stateless_break_proxy": {
       "n": 47,
@@ -411,5 +411,12 @@
   "excluded_advisory_rules": [
     "AAK-MCP-007",
     "AAK-MCP-ATTEST-001"
-  ]
+  ],
+  "feed_snapshot": {
+    "path": "benchmarks/feed_snapshot",
+    "sha256": {
+      "advisories.json": "b830e7f1375f7a5aef161f59782ee30bb794e2a3160b470f1665ee6570d53327",
+      "malicious_releases.json": "b9fdf7579334c3b720770f3a2cb93a20894a955a2880662168607a50d4ded8f1"
+    }
+  }
 }

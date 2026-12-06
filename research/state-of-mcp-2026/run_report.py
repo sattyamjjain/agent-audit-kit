@@ -25,6 +25,10 @@ Reproduce (offline, deterministic — no network, no LLM):
         --corpus benchmarks/data \
         --registry-manifest research/state-of-mcp-2026/corpus/registry-manifest.json \
         --out research/state-of-mcp-2026/results.json
+
+Every config is scanned against the malicious-release and advisory feeds
+committed in ``benchmarks/feed_snapshot``, never the copies bundled with the
+release or cached by ``aak update`` (see ``aggregate``).
 """
 
 from __future__ import annotations
@@ -33,19 +37,28 @@ import argparse
 import hashlib
 import json
 import shutil
+import sys
 import tempfile
 from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from agent_audit_kit.engine import run_scan
-from agent_audit_kit.rules.builtin import RULES
-from agent_audit_kit.scanners.oauth_misconfig import (
+# The repository root, for `benchmarks.feed_snapshot`: run as a script, only this
+# file's directory is on the path.
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from agent_audit_kit.engine import run_scan  # noqa: E402
+from agent_audit_kit.rules.builtin import RULES  # noqa: E402
+from agent_audit_kit.scanners.oauth_misconfig import (  # noqa: E402
     _MCP_INLINE_AUTH_RE,
     _MCP_REMOTE_RE,
     _PRM_DISCOVERY_RE,
 )
-from agent_audit_kit.scoring import compute_score
+from agent_audit_kit.scoring import compute_score  # noqa: E402
+
+from benchmarks.feed_snapshot import pinned_feeds, snapshot_record  # noqa: E402
 
 # Findings AAK reports that are advisory *posture* signals, not exploitable
 # misconfigurations. Excluded from the "top misconfigurations" headline and from
@@ -176,6 +189,17 @@ def _ranked(counter: Counter[str]) -> list[tuple[str, int]]:
 
 
 def aggregate(corpus: Path, registry_manifest: Path | None) -> dict[str, Any]:
+    """The report's figures for a corpus, every config scanned against the committed
+    feed snapshot with an empty HOME (`benchmarks.feed_snapshot`), so neither a
+    release's refreshed bundled feeds nor a maintainer's `aak update` cache moves
+    them; `feed_snapshot` records which snapshot that was."""
+    with pinned_feeds():
+        data = _aggregate(corpus, registry_manifest)
+    data["feed_snapshot"] = snapshot_record()
+    return data
+
+
+def _aggregate(corpus: Path, registry_manifest: Path | None) -> dict[str, Any]:
     sources = _config_sources(corpus, registry_manifest)
     seen_keys: set[str] = set()
 
@@ -197,8 +221,7 @@ def aggregate(corpus: Path, registry_manifest: Path | None) -> dict[str, Any]:
     no_auth = 0
     prm_discovery = 0
     remote_configs = 0
-    remote_auth_configs = 0
-    static_cred_configs = 0
+    remote_inline_cred = 0
     sse_deprecated = 0
     removal_clock = 0
 
@@ -224,11 +247,17 @@ def aggregate(corpus: Path, registry_manifest: Path | None) -> dict[str, Any]:
         has_prm = bool(_PRM_DISCOVERY_RE.search(text))
         if has_prm:
             prm_discovery += 1
-        has_inline_auth = bool(_MCP_INLINE_AUTH_RE.search(text)) and bool(_MCP_REMOTE_RE.search(text))
-        if has_inline_auth:
-            remote_auth_configs += 1
-            if not has_prm:
-                static_cred_configs += 1
+        # A remote config that sets a credential field in the config itself:
+        # an `Authorization` header, a bearer token, a token or API-key field,
+        # or an `auth` block (AAK-OAUTH-008's pattern). The pattern reads the
+        # field, not its value, so a literal secret and a `${VAR}` reference
+        # count alike; a registry config carries the converter's `${SECRET}`.
+        # Up to report v1.6 this count was the denominator of a "static
+        # credential" share whose numerator was the same configs minus those
+        # naming RFC 9728 discovery. No config names it, so the share was 100%
+        # and only restated the RFC 9728 count.
+        if is_remote and _MCP_INLINE_AUTH_RE.search(text) and _MCP_REMOTE_RE.search(text):
+            remote_inline_cred += 1
 
         rules_here: set[str] = set()
         cats_here: set[str] = set()
@@ -311,7 +340,7 @@ def aggregate(corpus: Path, registry_manifest: Path | None) -> dict[str, Any]:
             "no_authentication": _metric(no_auth, total),
             "rfc9728_prm_discovery": _metric(prm_discovery, total),
             "remote_configs": _metric(remote_configs, total),
-            "remote_auth_static_credential": _metric(static_cred_configs, remote_auth_configs),
+            "remote_inline_credential": _metric(remote_inline_cred, remote_configs),
             "sse_transport_stateless_break_proxy": _metric(sse_deprecated, total),
             "removal_clock_features_measured_from_config": _metric(removal_clock, total),
         },
@@ -356,8 +385,8 @@ def main() -> int:
         f"critical: {data['configs_with_critical']} ({data['configs_with_critical_pct']}%)\n"
         f"no-auth: {ap['no_authentication']['n']} ({ap['no_authentication']['pct']}%) | "
         f"PRM: {ap['rfc9728_prm_discovery']['n']} ({ap['rfc9728_prm_discovery']['pct']}%) | "
-        f"static-cred: {ap['remote_auth_static_credential']['n']}/"
-        f"{ap['remote_auth_static_credential']['denominator']}\n"
+        f"inline-cred: {ap['remote_inline_credential']['n']}/"
+        f"{ap['remote_inline_credential']['denominator']} remote\n"
         f"wrote {out}"
     )
     return 0

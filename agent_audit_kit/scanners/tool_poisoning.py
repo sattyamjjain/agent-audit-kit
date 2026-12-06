@@ -275,39 +275,47 @@ def _extract_tool_descriptions(data: Any) -> list[tuple[str, str, str]]:
     """
     results: list[tuple[str, str, str]] = []
     for server_name, server_cfg in iter_mcp_servers(data):
-        # Shape 1: tools as array of objects with name/description
-        tools = server_cfg.get("tools", [])
-        if isinstance(tools, list):
-            for tool in tools:
-                if isinstance(tool, dict):
-                    t_name = tool.get("name", "<unnamed>")
-                    t_desc = tool.get("description", "")
-                    if isinstance(t_desc, str) and t_desc:
-                        results.append((server_name, str(t_name), t_desc))
-                    # Schema-level description + every per-parameter
-                    # description nested under the tool's input schema.
-                    for schema_key in _PARAM_SCHEMA_KEYS:
-                        input_schema = tool.get(schema_key)
-                        if not isinstance(input_schema, dict):
-                            continue
-                        schema_desc = input_schema.get("description", "")
-                        if isinstance(schema_desc, str) and schema_desc:
-                            results.append(
-                                (server_name, f"{t_name}/{schema_key}", schema_desc)
-                            )
-                        for param_path, param_desc in _iter_param_descriptions(
-                            input_schema, ""
-                        ):
-                            results.append(
-                                (server_name, f"{t_name}/param:{param_path}", param_desc)
-                            )
+        results.extend(_server_tool_descriptions(server_name, server_cfg))
+    return results
 
-        # Shape 2: toolDescriptions map
-        tool_descriptions = server_cfg.get("toolDescriptions", {})
-        if isinstance(tool_descriptions, dict):
-            for t_name, t_desc in tool_descriptions.items():
+
+def _server_tool_descriptions(server_name: str, server_cfg: dict[str, Any]) -> list[tuple[str, str, str]]:
+    """The (server_name, tool_name, description) triples of one server entry,
+    in the shapes `_extract_tool_descriptions` lists."""
+    results: list[tuple[str, str, str]] = []
+    # Shape 1: tools as array of objects with name/description
+    tools = server_cfg.get("tools", [])
+    if isinstance(tools, list):
+        for tool in tools:
+            if isinstance(tool, dict):
+                t_name = tool.get("name", "<unnamed>")
+                t_desc = tool.get("description", "")
                 if isinstance(t_desc, str) and t_desc:
                     results.append((server_name, str(t_name), t_desc))
+                # Schema-level description + every per-parameter
+                # description nested under the tool's input schema.
+                for schema_key in _PARAM_SCHEMA_KEYS:
+                    input_schema = tool.get(schema_key)
+                    if not isinstance(input_schema, dict):
+                        continue
+                    schema_desc = input_schema.get("description", "")
+                    if isinstance(schema_desc, str) and schema_desc:
+                        results.append(
+                            (server_name, f"{t_name}/{schema_key}", schema_desc)
+                        )
+                    for param_path, param_desc in _iter_param_descriptions(
+                        input_schema, ""
+                    ):
+                        results.append(
+                            (server_name, f"{t_name}/param:{param_path}", param_desc)
+                        )
+
+    # Shape 2: toolDescriptions map
+    tool_descriptions = server_cfg.get("toolDescriptions", {})
+    if isinstance(tool_descriptions, dict):
+        for t_name, t_desc in tool_descriptions.items():
+            if isinstance(t_desc, str) and t_desc:
+                results.append((server_name, str(t_name), t_desc))
 
     return results
 
@@ -336,18 +344,25 @@ def _check_names(data: Any, rel_path: str) -> list[tuple[Finding, str]]:
     finding is placed by the name as the file writes it (see `_place_names`)."""
     findings: list[tuple[Finding, str]] = []
     for server_name, server_cfg in iter_mcp_servers(data):
-        named = [(f"Server key {server_name!r}", server_name)] + [
-            (f"Server {server_name!r}, tool name {t_name!r}", t_name) for t_name in _tool_names(server_cfg)
-        ]
-        for ctx, name in named:
-            hits = _has_invisible_unicode(name)
-            if hits:
-                codepoints = ", ".join(cp for cp, _ in hits[:5])
-                findings.append((make_finding(
-                    "AAK-POISON-001",
-                    rel_path,
-                    f"{ctx}: invisible chars {codepoints}",
-                ), name))
+        findings.extend(_check_server_names(server_name, server_cfg, rel_path))
+    return findings
+
+
+def _check_server_names(server_name: str, server_cfg: dict[str, Any], rel_path: str) -> list[tuple[Finding, str]]:
+    """`_check_names` for one server entry."""
+    findings: list[tuple[Finding, str]] = []
+    named = [(f"Server key {server_name!r}", server_name)] + [
+        (f"Server {server_name!r}, tool name {t_name!r}", t_name) for t_name in _tool_names(server_cfg)
+    ]
+    for ctx, name in named:
+        hits = _has_invisible_unicode(name)
+        if hits:
+            codepoints = ", ".join(cp for cp, _ in hits[:5])
+            findings.append((make_finding(
+                "AAK-POISON-001",
+                rel_path,
+                f"{ctx}: invisible chars {codepoints}",
+            ), name))
     return findings
 
 
@@ -460,6 +475,42 @@ def _check_description(
     return findings
 
 
+def _server_findings(
+    server_name: str, server_cfg: dict[str, Any], rel_path: str,
+) -> tuple[list[tuple[Finding, str]], list[tuple[Finding, str]]]:
+    """Every POISON finding for one server entry, unplaced: its name findings
+    (`_check_server_names`) and its description findings (`_check_description`
+    on each of `_server_tool_descriptions`), each with the key it is placed by.
+    The one path `scan` and `check_server_tools` share."""
+    names = _check_server_names(server_name, server_cfg, rel_path)
+    descriptions: list[tuple[Finding, str]] = []
+    for _, tool_name, description in _server_tool_descriptions(server_name, server_cfg):
+        descriptions.extend(_check_description(server_name, tool_name, description, rel_path))
+    return names, descriptions
+
+
+def check_server_tools(server_name: str, tools: Any, rel_path: str = "", raw_text: str = "") -> list[Finding]:
+    """AAK-POISON-001 to -006, and the send-a-secret-to-a-URL arm of -002, on one
+    server's tool list, wherever that list came from.
+
+    `tools` is a `tools/list` result's `tools` array (tool objects with `name`,
+    `description` and `inputSchema`), as a server returns it at run time or a
+    config states it inline. The checks are exactly those `scan` runs on a
+    config's `mcpServers.<name>.tools`, through the same code: the server name
+    and each tool name for invisible characters, then every description, the
+    input schema's and each parameter's included. Findings are filed against
+    `rel_path`; with `raw_text` (the file `tools` was read from) each gets the
+    line its key is on, as `scan` places them, otherwise none.
+
+    Callers: `aak proxy` on each `tools/list` result it forwards
+    (`proxy/inspect.py`); `aak scan --live` is planned to reuse it.
+    """
+    names, descriptions = _server_findings(server_name, {"tools": tools}, rel_path)
+    if raw_text:
+        return _place_names(raw_text, names) + placed(raw_text, descriptions)
+    return [finding for finding, _ in names] + [finding for finding, _ in descriptions]
+
+
 def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     """Scan MCP config files for tool description poisoning.
 
@@ -488,11 +539,16 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
         )
         scanned_files.add(rel_path)
 
+        names: list[tuple[Finding, str]] = []
         unplaced: list[tuple[Finding, str]] = []
-        for server_name, tool_name, description in _extract_tool_descriptions(data):
-            unplaced.extend(_check_description(server_name, tool_name, description, rel_path))
-        # Every finding's line in one pass over the file, not one search of it per finding.
-        findings.extend(_place_names(raw_text, _check_names(data, rel_path)))
+        for server_name, server_cfg in iter_mcp_servers(data):
+            server_names, server_descriptions = _server_findings(server_name, server_cfg, rel_path)
+            names.extend(server_names)
+            unplaced.extend(server_descriptions)
+        # Every finding's line in one pass over the file, not one search of it
+        # per finding (or per server): names first, then descriptions, as before
+        # the per-server split.
+        findings.extend(_place_names(raw_text, names))
         findings.extend(placed(raw_text, unplaced))
 
     return findings, scanned_files
