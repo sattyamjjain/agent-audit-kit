@@ -80,7 +80,7 @@ anything; run without the options it names, a command makes no connection.
 
 | Command | Description |
 |---------|-------------|
-| `agent-audit-kit scan .` | Full security scan |
+| `agent-audit-kit scan .` | Full security scan; exits 1 on a CRITICAL finding |
 | `agent-audit-kit scan . --ci` | CI mode: SARIF + `--fail-on high` |
 | `agent-audit-kit rule show AAK-MCP-001` | Explain a rule offline: what it detects, how to fix and suppress it, its limitations and references, and its page |
 | `agent-audit-kit rule list --owasp MCP07 --severity critical` | List the rules that match every filter given; `--format ids` prints one id per line |
@@ -109,7 +109,7 @@ anything; run without the options it names, a command makes no connection.
 |------|---------|-------------|
 | `--format` | `console` | Output: `console`, `json`, `json-v1`, `sarif`. `json` and `json-v1` write the same versioned [JSON report](reference/json-report.md) today; `json-v1` keeps writing it when a later version exists. Every SARIF key is listed in [SARIF output](reference/sarif.md) |
 | `--severity` | `low` | Minimum severity to report |
-| `--fail-on` | `none` | Exit 1 at this severity: `critical`, `high`, `medium`, `low`, `none` |
+| `--fail-on` | `critical` | Exit 1 when an open finding is at or above this severity: `critical`, `high`, `medium`, `low`, `none` (never fails). Without the flag, the config's `fail-on` applies, else `critical`; before 0.7.0 the default was `none` |
 | `--output` / `-o` | stdout | Write output to file |
 | `--ci` | | Shorthand: `--format sarif --fail-on high -o agent-audit-results.sarif` |
 | `--config` | | Path to `.agent-audit-kit.yml` |
@@ -163,9 +163,17 @@ first that applies. An error can end it earlier, with 2.
 |:----:|---------|
 | 2 | A feed is stale and `--fail-on-stale-feed` is set |
 | 1 | INCOMPLETE: a scanner crashed or refused a file it could not parse safely, or `--llm-scan` left a tool unanalyzed. This exits 1 whatever `--fail-on` says, unless `--allow-scanner-failure` is set, and the JSON report's `summary` says `"complete": false` |
-| 1 | Open findings at or above `--fail-on`. Its default is `none`, so this needs `--fail-on`, `--ci` or a `fail-on:` key in the config. A finding an `aak-ignore` comment, a waiver or the baseline suppressed does not count; with `--create-baseline` this check is skipped |
+| 1 | Open findings at or above `--fail-on` (default `critical`; `--ci` sets `high`, and a `fail-on:` key in the config replaces the default). A finding an `aak-ignore` comment, a waiver or the baseline suppressed does not count; with `--create-baseline` this check is skipped. When neither the flag nor the config set the threshold, the FAILED block ends with a line saying so |
 | 2 | Error: an invalid path, a malformed config and the like |
 | 0 | None of the above |
+
+Before 0.7.0, `--fail-on` had no default, so a scan exited 0 whatever it found
+unless `--fail-on`, `--ci` or the config set a threshold. From 0.7.0 an open
+CRITICAL finding fails it. To keep the old exit 0, pass `--fail-on none` or set
+`fail-on: none` in `.agent-audit-kit.yml`. To adopt AAK on a repository that has
+CRITICAL findings today, record them in a
+[baseline](how-to/suppress-and-baseline.md#adopt-aak-on-an-existing-repository)
+first: `aak scan . --create-baseline .aak-baseline.json`.
 
 `AAK-AGENT-001`, `AAK-AGENT-003` and `AAK-AGENT-006` read instruction files
 (`CLAUDE.md`, `AGENTS.md` and the like). They report at their severities, but

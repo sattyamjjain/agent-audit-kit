@@ -29,6 +29,9 @@ agent-audit-kit scan examples/case-studies/damn-vulnerable-mcp/configs/ --format
 agent-audit-kit scan examples/case-studies/damn-vulnerable-mcp/configs/ --format sarif
 ```
 
+These configs carry CRITICAL findings, so each scan exits 1 (`aak scan` fails on
+CRITICAL by default). Add `--fail-on none` to write the report without failing.
+
 ## Findings Summary
 
 AgentAuditKit detects vulnerabilities across **7 of 13 security categories** in these configs:

@@ -25,6 +25,9 @@ Scan the current directory:
 agent-audit-kit scan .
 ```
 
+The scan exits 1 when it reports a CRITICAL finding. Add `--fail-on none` to
+report without failing.
+
 Scan with SARIF output for CI/CD:
 ```bash
 agent-audit-kit scan . --format sarif -o report.sarif
@@ -79,15 +82,16 @@ user (`~/.claude.json`, `~/.claude/settings.json`, `~/.codex/config.toml`), run
 
 ## CI/CD Mode
 
-Exit with code 1 if any finding at or above threshold:
+A plain `agent-audit-kit scan .` already fails the job on a CRITICAL finding.
+`--ci` fails on HIGH as well and writes SARIF to `agent-audit-results.sarif`:
 ```bash
 agent-audit-kit scan . --ci --severity high
 ```
 
-Without `--fail-on` (which `--ci` sets to `high`), findings don't change the exit
-code, though an incomplete scan still exits 1. From 0.7.0 a CRITICAL finding exits
-1 unless you pass `--fail-on none`. The [exit codes](cli.md#exit-codes) are listed
-in full in the CLI reference.
+To pick the threshold yourself, pass `--fail-on` (`critical`, `high`, `medium`,
+`low` or `none`) or set `fail-on:` in `.agent-audit-kit.yml`. On a repository
+that already has findings, record them in a baseline first and gate on new ones
+only: see [Suppress findings and adopt a baseline](how-to/suppress-and-baseline.md).
 
 ## Pre-commit
 

@@ -549,7 +549,7 @@ def test_scan_probe_tls_reports_a_classical_endpoint(serve, tmp_path: Path, monk
     _route_to(monkeypatch, server.port)
     _write(tmp_path, {".mcp.json": _mcp("https://mcp.stripe.example/mcp")})
     result = _runner().invoke(cli, [
-        "scan", str(tmp_path), "--probe-tls", "--severity", "info", "--format", "json",
+        "scan", str(tmp_path), "--probe-tls", "--severity", "info", "--format", "json", "--fail-on", "none",
         "--rules", "AAK-MCP-001",  # the filters run before the probe's findings join
     ])
     assert result.exit_code == 0, result.output
@@ -574,7 +574,7 @@ def test_no_probe_runs_without_the_option(tmp_path: Path, monkeypatch: pytest.Mo
         # The repository's own config cannot switch the probe on.
         ".agent-audit-kit.yml": "probe-tls: true\nprobe_tls: true\nseverity: info\n",
     })
-    result = _runner().invoke(cli, ["scan", str(tmp_path), "--format", "json"])
+    result = _runner().invoke(cli, ["scan", str(tmp_path), "--format", "json", "--fail-on", "none"])
     assert result.exit_code == 0, result.output
     assert asked == []
     assert RULE not in result.stdout and "TLS probe" not in result.stderr

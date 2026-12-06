@@ -115,7 +115,7 @@ def test_ci_flag_sets_fail_on_high(tmp_path: Path) -> None:
 def test_format_json_valid(tmp_path: Path) -> None:
     """--format json should produce valid JSON output."""
     _write_vulnerable_mcp(tmp_path)
-    result = runner.invoke(cli, ["scan", str(tmp_path), "--format", "json"])
+    result = runner.invoke(cli, ["scan", str(tmp_path), "--format", "json", "--fail-on", "none"])
     assert result.exit_code == 0
     data = json.loads(result.output)
     assert "findings" in data
@@ -167,7 +167,7 @@ def test_rules_filter_runs_only_specified(tmp_path: Path) -> None:
     _write_vulnerable_mcp(tmp_path)
     result = runner.invoke(
         cli,
-        ["scan", str(tmp_path), "--format", "json", "--rules", "AAK-MCP-001"],
+        ["scan", str(tmp_path), "--format", "json", "--rules", "AAK-MCP-001", "--fail-on", "none"],
     )
     assert result.exit_code == 0
     data = json.loads(result.output)

@@ -29,7 +29,7 @@ waivers:
 |---|---|---|---|---|
 | `format` | `console`, `json`, `json-v1` or `sarif` | `console` | `--format` | The report format |
 | `severity` | `critical`, `high`, `medium`, `low` or `info` | `low` | `--severity` | The lowest severity a report lists |
-| `fail-on` | `critical`, `high`, `medium`, `low` or `none` | `none` | `--fail-on` | Exit 1 when an open finding is at or above this severity |
+| `fail-on` | `critical`, `high`, `medium`, `low` or `none` | `critical` | `--fail-on` | Exit 1 when an open finding is at or above this severity; `none` never fails. The default was `none` before 0.7.0 |
 | `output` | path | stdout | `-o`, `--output` | Write the report to this file |
 | `include-user-config` | boolean | `false` | `--include-user-config` | Also read this user's state outside the project (`~/.claude.json`, Codex's config, the launcher caches, editor extensions) |
 | `ignore-paths` | list or comma-separated string | none | `--ignore-paths` | Paths to skip |
@@ -49,9 +49,10 @@ waivers:
 | `inline-suppressions` | boolean | `true` | none | `false` turns `aak-ignore` comments off for this repository |
 | `sarif-suppressed` | `include` or `omit` | `include` | `--sarif-suppressed` | Whether SARIF keeps suppressed findings as results carrying `suppressions[]` |
 
-A malformed value of `max-feed-age`, `waivers`, `baseline`,
+A malformed value of `fail-on`, `max-feed-age`, `waivers`, `baseline`,
 `inline-suppressions` or `sarif-suppressed` makes `aak scan` print the problem
-and exit 2, naming the waiver entry when it is one.
+and exit 2, naming the waiver entry when it is one. A `fail-on:` key with no
+value counts as unset.
 
 ## Command line only
 

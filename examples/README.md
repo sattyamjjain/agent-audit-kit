@@ -14,6 +14,9 @@ agent-audit-kit scan examples/vulnerable-configs/01-no-auth-remote/
 bash examples/run-all-examples.sh
 ```
 
+A default scan exits 1 on an example with a CRITICAL finding, as `aak scan`
+fails on CRITICAL by default; add `--fail-on none` when you only want the report.
+
 ## Vulnerable Configs
 
 13 intentionally vulnerable configurations covering 10 of the 14 security categories. Each directory contains the vulnerable files and an `expected-findings.json` listing the rules that should trigger.

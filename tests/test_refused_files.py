@@ -544,7 +544,7 @@ def _scan_in_child(root: Path, *python_flags: str) -> tuple[set[str], str]:
     out = root.parent / f"{root.name}-{len(python_flags)}.json"
     proc = subprocess.run(
         [sys.executable, *python_flags, "-m", "agent_audit_kit.cli", "scan", str(root), "--format", "json",
-         "-o", str(out)],
+         "-o", str(out), "--fail-on", "none"],
         capture_output=True, text=True, timeout=300, cwd=ROOT,
         env={"PYTHONPATH": str(ROOT), "PATH": "", "HOME": tempfile.mkdtemp(prefix="aak-home-")},
     )
