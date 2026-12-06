@@ -1,10 +1,10 @@
-"""Maven and NuGet dependency files, read for the offline feeds.
+"""Maven, NuGet, RubyGems, Packagist and Swift dependency files, read for the offline feeds.
 
 AAK-KNOWN-VULN-001 and AAK-MALICIOUS-RELEASE-001 judged what a project's PyPI,
-npm, crates.io and Go files name; a Java, Kotlin or .NET project, where the MCP
-Java, Kotlin and C# SDKs and Semantic Kernel live, named nothing either rule read.
-This module reads the Maven and NuGet files a build resolves from, in the shape
-`mcp_cve_pins_2026_07._lockfile_raw_entries` returns (canonical name ->
+npm, crates.io and Go files name; a Java, Kotlin, .NET, Ruby, PHP or Swift project,
+where the MCP Java, Kotlin, C#, Ruby, PHP and Swift SDKs and Semantic Kernel live,
+named nothing either rule read. This module reads the files a build resolves from,
+in the shape `mcp_cve_pins_2026_07._lockfile_raw_entries` returns (canonical name ->
 [(line, version)], file order), and `entries` is the one dispatcher both
 scanners call, so neither grows a branch per format.
 
@@ -16,7 +16,24 @@ Lockfiles, read for what they resolve (`MAX_LOCKFILE_BYTES`, 32 MiB):
 * `packages.lock.json`: every `dependencies.<framework>[/<runtime>].<Id>` object's
   `resolved` version, read as the npm lockfile reader reads entries (an entry's
   version between its key and the next object key), so a project reference, which
-  has none, is skipped.
+  has none, is skipped;
+* `Gemfile.lock`: each gem line of a `GEM` section's `specs:`, four spaces in,
+  `name (version)` or `name (version-platform)`, the platform dropped; the six-space
+  lines under it are that gem's own requirements and are skipped, and so are the
+  `GIT` and `PATH` sections, whose gems come from a repository or a directory rather
+  than from rubygems.org, and `CHECKSUMS`;
+* `composer.lock`: each package's `"name"` and the `"version"` after it, up to the
+  next `"name"` key, in `packages` and `packages-dev` alike; Composer writes the name
+  first and the version second, and a `"name"` with no version after it (an author's)
+  is skipped;
+* `Package.resolved` (SwiftPM's lockfile, format 1, 2 or 3, at the package root or
+  inside an Xcode project or workspace): each pin's repository, `repositoryURL` (1)
+  or `location` (2 and 3), read as `malicious_feed.swift_url_name` names it, and its
+  `state`'s `version`, up to the next pin; a pin to a branch or a revision has no
+  version, so the advisory rule skips it.
+
+A Gemfile, a composer.json and a Package.swift state ranges, which their lockfiles
+resolve, and are not read.
 
 Manifests, read for the exact versions they require (`MAX_MANIFEST_BYTES`, 2 MB). A
 version there is what the build asks for and may be raised by conflict resolution,
@@ -61,6 +78,8 @@ that closes many pops each once.
 
 from __future__ import annotations
 
+import itertools
+import json
 import re
 from typing import AbstractSet, Callable, Iterator, NamedTuple
 
@@ -77,7 +96,8 @@ MAX_PROPERTY_DEPTH = 8
 _MAX_RESOLVED_CHARS = 256
 
 # The readers this module owns, by the name `dependency_file` gives them.
-LOCKFILE_READERS = frozenset({"gradle.lockfile", "packages.lock.json"})
+LOCKFILE_READERS = frozenset({"gradle.lockfile", "packages.lock.json", "gemfile.lock", "composer.lock",
+                              "package.resolved"})
 MANIFEST_READERS = frozenset({
     "pom.xml", "build.gradle", "libs.versions.toml", "csproj", "directory.packages.props", "packages.config",
 })
@@ -91,7 +111,8 @@ _DEFAULT_PLUGIN_GROUP = "org.apache.maven.plugins"
 
 
 def dependency_file(name: str, parent: str = "") -> tuple[str, str] | None:
-    """(registry, reader) for a Maven or NuGet file this module reads, else None.
+    """(registry, reader) for a Maven, NuGet, RubyGems, Packagist or Swift file this
+    module reads, else None.
 
     Args:
         name: The file's name, any case.
@@ -115,6 +136,12 @@ def dependency_file(name: str, parent: str = "") -> tuple[str, str] | None:
         return "NuGet", "directory.packages.props"
     if low == "packages.config":
         return "NuGet", "packages.config"
+    if low == "gemfile.lock":
+        return "RubyGems", "gemfile.lock"
+    if low == "composer.lock":
+        return "Packagist", "composer.lock"
+    if low == "package.resolved":
+        return "SwiftURL", "package.resolved"
     return None
 
 
@@ -514,6 +541,69 @@ def _nuget_lock(text: str, wanted: AbstractSet[str]) -> list[tuple[int, str, str
     return [(offset, canonical_name("NuGet", name), version) for offset, name, version in rows if version]
 
 
+# ---- RubyGems, Packagist and Swift ------------------------------------------------------------
+
+# A Gemfile.lock section header (`GEM`, `GIT`, `PATH`, `PLATFORMS`, `DEPENDENCIES`, ...): a line
+# that starts at column 0. Each match is one line.
+_LOCK_HEADER_RE = re.compile(r"^[^ \t\r\n][^\n]*", re.M)
+# Bundler's spec line: four spaces, a gem name, then ` (version)` or ` (version-platform)`. A
+# gem's own requirements sit six spaces in, so the name's first character fails on them.
+_GEM_SPEC_RE = re.compile(r"^    ([A-Za-z0-9_.-]{1,200}) \(([0-9][^()\s]{0,127})\)[ \t]*\r?$", re.M)
+
+
+def _gemfile_lock(text: str, wanted: AbstractSet[str]) -> list[tuple[int, str, str]]:
+    """Each gem a `GEM` section's specs resolve, with its version, the platform dropped
+    (Bundler writes no `-` in a version, so the first one starts the platform)."""
+    found: list[tuple[int, str, str]] = []
+    section: tuple[int, str] | None = None
+    for header in itertools.chain(_LOCK_HEADER_RE.finditer(text), (None,)):
+        stop = len(text) if header is None else header.start()
+        if section is not None and section[1] == "GEM":
+            for m in _GEM_SPEC_RE.finditer(text, section[0], stop):
+                if m.group(1) in wanted:
+                    found.append((m.start(1), m.group(1), m.group(2).partition("-")[0]))
+        if header is not None:
+            section = (header.end(), header.group().strip())
+    return found
+
+
+# A JSON key and its string value, each character of the value plain or escaped (PHP and
+# Swift escape `/` by default), read once; an escaped value is decoded as JSON decodes it.
+_COMPOSER_NAME_RE = re.compile(r'"name"[ \t\r\n]*:[ \t\r\n]*"((?:[^"\\\n]|\\[^\n]){1,256})"')
+_JSON_STRING_VERSION_RE = re.compile(r'"version"[ \t\r\n]*:[ \t\r\n]*"([^"\\\n]{1,128})"')
+_SWIFT_PIN_RE = re.compile(
+    r'"(?:location|repositoryURL)"[ \t\r\n]*:[ \t\r\n]*"((?:[^"\\\n]|\\[^\n]){0,1024})"')
+
+
+def _json_value(raw: str) -> str:
+    """A JSON string's body, its escapes decoded; as written when they do not decode."""
+    if "\\" not in raw:
+        return raw
+    try:
+        decoded = json.loads(f'"{raw}"')
+    except ValueError:
+        return raw
+    return decoded if isinstance(decoded, str) else raw
+
+
+def _composer_lock(text: str, wanted: AbstractSet[str]) -> list[tuple[int, str, str]]:
+    """Each package's name and the version written after it, up to the next `"name"`;
+    an entry with no version (an author's name) is dropped."""
+    heads = ((m.start(), m.end(), canonical_name("Packagist", _json_value(m.group(1))))
+             for m in _COMPOSER_NAME_RE.finditer(text))
+    rows = _entry_versions(text, "composer.lock", heads, _JSON_STRING_VERSION_RE, wanted)
+    return [row for row in rows if row[2]]
+
+
+def _package_resolved(text: str, wanted: AbstractSet[str]) -> list[tuple[int, str, str]]:
+    """Each pin's repository and the version its `state` gives, up to the next pin; ""
+    for a pin to a branch or a revision. A pin with an empty or local location is still
+    a head, so it ends the pin before it."""
+    heads = ((m.start(), m.end(), canonical_name("SwiftURL", _json_value(m.group(1))))
+             for m in _SWIFT_PIN_RE.finditer(text))
+    return _entry_versions(text, "package.resolved", heads, _JSON_STRING_VERSION_RE, wanted)
+
+
 # ---- the dispatcher --------------------------------------------------------------------------
 
 _READERS: dict[str, Callable[[str, AbstractSet[str]], list[tuple[int, str, str]]]] = {
@@ -525,13 +615,17 @@ _READERS: dict[str, Callable[[str, AbstractSet[str]], list[tuple[int, str, str]]
     "csproj": _nuget_items("csproj"),
     "directory.packages.props": _nuget_items("directory.packages.props"),
     "packages.config": _nuget_items("packages.config"),
+    "gemfile.lock": _gemfile_lock,
+    "composer.lock": _composer_lock,
+    "package.resolved": _package_resolved,
 }
 
 
 def entries(text: str, reader: str, wanted: AbstractSet[str]) -> dict[str, list[tuple[int, str]]]:
     """canonical name -> [(line, version)] for each release of a package in `wanted`
-    the file names, in file order: this module's readers for the Maven and NuGet
-    files, `mcp_cve_pins_2026_07._lockfile_raw_entries` for every other lockfile."""
+    the file names, in file order: this module's readers for the Maven, NuGet,
+    RubyGems, Packagist and Swift files, `mcp_cve_pins_2026_07._lockfile_raw_entries`
+    for every other lockfile."""
     read = _READERS.get(reader)
     if read is None:
         return _lockfile_raw_entries(text, reader, wanted)

@@ -12,7 +12,8 @@ after the copy it ships (`scripts/check_bundled_feeds.py`).
 
 What it does:
 
-1. Reads OSV's PyPI, npm, crates.io, Go, Maven and NuGet exports (about 290 MB) through
+1. Reads OSV's PyPI, npm, crates.io, Go, Maven, NuGet, RubyGems, Packagist and SwiftURL
+   exports (about 300 MB) through
    `malicious_feed.refresh(on_record=...)`, the walk `aak update` makes, with HOME
    pointed at a temporary directory, so the downloads and the malicious-release
    copy `refresh` writes land there and the maintainer's own cache is untouched.
@@ -22,8 +23,10 @@ What it does:
    `langchain`, `openai`, `gradio` or `vllm`, a compound such as `mcpserver` or
    `agentdock`, a typosquat of an agent-host dependency, or a package the
    scanner's pin tables name), the npm scope of the MCP SDK and Inspector, the MCP
-   Java and Kotlin SDKs' Maven group and the C# SDK's NuGet ids, Spring AI's Maven group
-   and Semantic Kernel's NuGet ids (`EXTRA_SCOPES`), and the packages in `EXTRA_PACKAGES`: those the 0.6.39 bundle
+   Java and Kotlin SDKs' Maven group and the C# SDK's NuGet ids, the Swift SDK's
+   repository, Spring AI's Maven group and Semantic Kernel's NuGet ids (`EXTRA_SCOPES`;
+   the Ruby SDK's `mcp` gem and the PHP SDK's `mcp/sdk` hold the lane's token), and the
+   packages in `EXTRA_PACKAGES`: those the 0.6.39 bundle
    named, which CVE batches picked by hand and `agent_lane` does not admit (MLflow,
    SurrealDB, lmdeploy, ...), so the rebuilt file covers everything the old one
    did. A package a CVE batch bundles by hand goes in that list too, or the next
@@ -84,13 +87,17 @@ LANE = "agent"
 #: `io.modelcontextprotocol.sdk`) and the C# SDK (NuGet `ModelContextProtocol`,
 #: `ModelContextProtocol.AspNetCore`, ...); and the JVM and .NET agent frameworks whose
 #: names hold no lane token either, Spring AI (`org.springframework.ai`) and Semantic
-#: Kernel (`Microsoft.SemanticKernel*`). Canonical names: a Maven coordinate as written,
-#: a NuGet id lower case.
+#: Kernel (`Microsoft.SemanticKernel*`); and the Swift SDK's repository
+#: (`github.com/modelcontextprotocol/swift-sdk`), whose tokens hold none. The Ruby SDK's
+#: gem (`mcp`) and the PHP SDK's package (`mcp/sdk`) hold `mcp` and need no prefix.
+#: Canonical names: a Maven coordinate as written, a NuGet id lower case, a Swift
+#: repository as `malicious_feed.swift_url_name` writes it.
 EXTRA_SCOPES = (
     ("npm", "@modelcontextprotocol/"),
     ("Maven", "io.modelcontextprotocol:"), ("Maven", "io.modelcontextprotocol.sdk:"),
     ("Maven", "org.springframework.ai:"),
     ("NuGet", "modelcontextprotocol"), ("NuGet", "microsoft.semantickernel"),
+    ("SwiftURL", "github.com/modelcontextprotocol/"),
 )
 #: Packages the bundle keeps beyond `agent_lane`: every one the 0.6.39 bundle named
 #: that the lane does not admit, each added by hand in a CVE batch (anyio, MLflow and
@@ -245,8 +252,9 @@ def _source(now: datetime, nvd_days: int, window: str, kept_nvd: bool) -> str:
         f"records, every one but MAL- and withdrawn ones ({exports}), and {nvd}, kept only for packages in the "
         "agent lane: a name refresh_bundled_malicious.agent_lane admits (a whole token such as mcp, agent, "
         "langchain, gradio or vllm, a compound such as mcpserver, a typosquat of an agent-host dependency), a "
-        "package the scanner's pin tables name, the @modelcontextprotocol npm scope, the MCP SDKs' Maven groups "
-        "and NuGet ids, Spring AI's Maven group and Semantic Kernel's NuGet ids (EXTRA_SCOPES), or a package "
+        "package the scanner's pin tables name, the @modelcontextprotocol npm scope, the MCP SDKs' Maven groups, "
+        "NuGet ids and Swift repository, Spring AI's Maven group and Semantic Kernel's NuGet ids (EXTRA_SCOPES), "
+        "or a package "
         "earlier CVE batches bundled by hand (EXTRA_PACKAGES). `agent-audit-kit update` replaces it with every advisory "
         "OSV exports and NVD's CNA records of the last 120 days."
     )

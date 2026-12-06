@@ -16,6 +16,9 @@ and never touches the network.
 | Go | not read (`go.sum` lists modules outside the build) | `go.mod` `require` lines, after its `replace` lines |
 | Maven | `gradle.lockfile`, `gradle/dependency-locks/*.lockfile` | `pom.xml`, `build.gradle`, `build.gradle.kts`, `libs.versions.toml` |
 | NuGet | `packages.lock.json` | `*.csproj`, `*.fsproj`, `*.vbproj`, `Directory.Packages.props`, `packages.config` |
+| RubyGems | `Gemfile.lock` | not read (`Gemfile`) |
+| Packagist | `composer.lock` | not read (`composer.json`) |
+| Swift (OSV's `SwiftURL`) | `Package.resolved` (formats 1, 2 and 3; an Xcode project's or workspace's too) | not read (`Package.swift`) |
 
 A lockfile finding says the file *resolves* a release. A manifest finding says
 the file *requires* it: the version is what the build asks for, and conflict
@@ -69,6 +72,31 @@ does. A package OSV lists under another repository (an ecosystem of
 Not judged: a version range (`[12.0.1,13.0.0)`, `[12.0.3]`), a floating version
 (`12.*`) and an MSBuild property (`$(NewtonsoftVersion)`).
 
+## RubyGems, Packagist and Swift
+
+Only the lockfiles are read: a `Gemfile`, a `composer.json` and a `Package.swift`
+state ranges, and their lockfiles say what was installed.
+
+- `Gemfile.lock`: each gem in the `specs:` of a `GEM` section, four spaces in
+  (`mcp (0.22.0)`), every `GEM` section when the lockfile names several sources.
+  A platform after the version (`nokogiri (1.16.7-x86_64-linux)`) is dropped.
+  The six-space lines under a gem are its own requirements and are not read, nor
+  are `PLATFORMS`, `DEPENDENCIES` and `CHECKSUMS`.
+- `composer.lock`: each package's `name` and `version`, in `packages` and
+  `packages-dev` alike.
+- `Package.resolved`: each pin's repository (`repositoryURL` in format 1,
+  `location` in formats 2 and 3) and its `state`'s `version`. The repository is
+  compared as OSV's `SwiftURL` names it: lower case, with no scheme, user, port,
+  `www.`, trailing `/` or `.git`, so `git@github.com:apple/swift-nio.git` is
+  `github.com/apple/swift-nio`.
+
+Not judged: a gem from a `GIT` or `PATH` section (it comes from a repository or
+a directory, not rubygems.org), a Composer development version (`dev-main`,
+`2.7.x-dev`), a Swift pin to a branch or a revision (no version), and a Swift
+version short of three numbers. Against the malicious-release feed such an
+entry still matches an entry that lists every release of the package. A gem
+name compares as written, a Packagist name and a Swift repository without case.
+
 ## Version order
 
 Each registry's versions are compared in its own order, so a range in an
@@ -77,13 +105,16 @@ advisory means what it says:
 | Registry | Order | Examples |
 |---|---|---|
 | PyPI | PEP 440 | `3.12.0rc0` < `3.12.0`, `1.107` = `1.107.0` |
-| npm, crates.io, Go | SemVer 2.0 | `1.0.0-beta.2` < `1.0.0-beta.11`; a Go pseudo-version is a pre-release |
+| npm, crates.io, Go, Swift | SemVer 2.0 | `1.0.0-beta.2` < `1.0.0-beta.11`; a Go pseudo-version is a pre-release |
 | Maven | Maven's `ComparableVersion` | `2.0-beta9` < `2.0-rc1` < `2.0`; `1.0` = `1.0.0` = `1-ga`; `5.3.18.RELEASE` = `5.3.18`; `1-rc1` < `1` < `1-sp` |
 | NuGet | NuGet's order | `1.0` = `1.0.0.0`; `3.8.0` < `3.8.0.7` < `3.8.1-beta`; `1.0.0-RC1` = `1.0.0-rc1` |
+| RubyGems | RubyGems' `Gem::Version` | `1.0.0.a` < `1.0.0.rc1` < `1.0.0` < `1.0.0.1`; `2.0.0.pre.rc1` < `2.0.0.rc1`; `1.0.0.rc1` = `1.rc1` |
+| Packagist | Composer's (normalised, then PHP's `version_compare`) | `1.0.0-beta1` < `1.0.0-RC1` < `1.0.0` < `1.0.0-pl` < `1.0.1`; `v1.0` = `1.0.0.0`; `1.0.0-rc.1` = `1.0.0-RC1` |
 
 ## Size limits
 
 A manifest over 2 MB and a lockfile over 32 MiB are not read. `aak update`
-downloads about 290 MB for all six registries; `aak update --ecosystems
-Maven,NuGet` downloads only those (about 10 MB), and the registries it leaves
+downloads about 300 MB for all nine registries; `aak update --ecosystems
+Maven,NuGet` downloads only those (about 10 MB), `--ecosystems gem,composer,swift`
+RubyGems', Packagist's and Swift's (about 20 MB), and the registries it leaves
 out keep the entries bundled with the release.

@@ -211,7 +211,7 @@ def test_the_bundled_copy_names_its_entry_count() -> None:
     assert line == (
         f"{NOTE} is the copy bundled with agent-audit-kit {__version__}, checked {day} (6.1 days ago, "
         f"{count:,} entries). Malware published since then is not checked. Run `agent-audit-kit update` "
-        "(network, about 290 MB) to fetch newer data, or set update-feeds: 'true' on the GitHub Action."
+        "(network, about 300 MB) to fetch newer data, or set update-feeds: 'true' on the GitHub Action."
     )
 
 

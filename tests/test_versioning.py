@@ -1,11 +1,16 @@
-"""Maven's and NuGet's version orders (`agent_audit_kit.versioning`).
+"""Maven's, NuGet's, RubyGems' and Composer's version orders (`agent_audit_kit.versioning`).
 
 The Maven cases are the examples Maven's own documentation of version order gives
 (maven.apache.org, "Version Order Specification") and `ComparableVersion`'s tests,
 plus the shapes OSV's Maven records use (Log4Shell's `2.0-beta9`, Spring's
 `.RELEASE`, Guava's `-jre`, Jetty's `.v2023...`). The NuGet cases are NuGet's
 documented rules: four numbers, a missing one 0, SemVer 2.0 labels without case.
-A wrong order is a false clean, so every pair is checked both ways.
+The gem cases are `Gem::Version`'s documented examples and the shapes OSV's RubyGems
+records use (`2.0.0.pre.rc1`, `4.2.0.beta2`, `1.0.0.rc2`); the order was checked
+against RubyGems 4.1's own `<=>` on 1,200 generated versions, every pair. The
+Composer cases are `VersionParser::normalize`'s test vectors and the shapes OSV's
+Packagist records use (`2.7.1-pl`, `2.4.5-p1`, `2.0.0-beta0`). A wrong order is a
+false clean, so every pair is checked both ways.
 """
 
 from __future__ import annotations
@@ -16,6 +21,10 @@ from agent_audit_kit import malicious_feed
 from agent_audit_kit.versioning import (
     MAX_VERSION_CHARS,
     MAX_VERSION_TOKENS,
+    composer_key,
+    composer_order,
+    gem_key,
+    gem_order,
     maven_key,
     maven_order,
     nuget_key,
@@ -157,3 +166,144 @@ def test_a_range_bound_orders_on_its_registry() -> None:
     nuget = malicious_feed.Range("3.8.0", "3.8.1", None, "NuGet")
     assert [nuget.admits(v) for v in ("3.7.9", "3.8.0", "3.8.0.7", "3.8.1-beta", "3.8.1")] == [
         False, True, True, True, False]
+
+
+# ---- RubyGems --------------------------------------------------------------------------------
+
+
+def _gem(text: str) -> tuple:
+    key = gem_order(text)
+    assert key is not None, text
+    return key
+
+
+GEM_ASCENDING = [
+    ["1.0.0.a", "1.0.0.b1", "1.0.0.rc1", "1.0.0", "1.0.0.1", "1.0.1", "1.1"],
+    ["2.0.0.pre.rc1", "2.0.0.pre.rc2", "2.0.0.rc1", "2.0.0"],
+    ["4.2.0.beta1", "4.2.0.beta2", "4.2.0"],
+    ["1.9.2", "1.10.0"],
+    ["1.0.0.RC1", "1.0.0.rc1"],
+    ["3.b.z.2", "3.0.b0.a1.9"],
+    ["0.a", "0.1", "1.a", "1"],
+]
+
+GEM_EQUAL = [
+    ("1", "1.0", "1.0.0"),
+    ("1.0.0.rc1", "1.rc1", "1.0.rc1"),
+    ("1.0-1", "1.0.pre.1", "1.pre.1"),
+    ("1.01", "1.1"),
+    ("3.b.0z2", "3.b.z2"),
+]
+
+
+@pytest.mark.parametrize("ascending", GEM_ASCENDING, ids=lambda chain: " < ".join(chain))
+def test_gem_versions_sort_as_rubygems_sorts_them(ascending: list[str]) -> None:
+    for low, high in zip(ascending, ascending[1:]):
+        assert _gem(low) < _gem(high), (low, high)
+        assert not _gem(high) < _gem(low), (low, high)
+        assert _gem(low) != _gem(high), (low, high)
+
+
+@pytest.mark.parametrize("same", GEM_EQUAL, ids=lambda group: " = ".join(group))
+def test_gem_versions_rubygems_calls_equal_are_equal_and_print_the_same(same: tuple[str, ...]) -> None:
+    for other in same[1:]:
+        assert _gem(same[0]) == _gem(other), (same[0], other)
+        assert gem_key(same[0]) == gem_key(other), (same[0], other)
+        assert hash(_gem(same[0])) == hash(_gem(other))
+
+
+@pytest.mark.parametrize("version", [
+    "1.0.0.rc1", "0.a", "1.0.a.2.0.b", "1.a.0b", "2.0.0.pre.rc1", "0", "1.10", "100.0", "3.b.0z2",
+])
+def test_a_gem_key_reads_back_as_the_same_version(version: str) -> None:
+    """A key prints a `0` before its first word, for the parse to drop, so a later zero
+    before a word (`1.a.2.0.b`) is kept as the version had it."""
+    assert gem_order(gem_key(version)) == gem_order(version)
+
+
+@pytest.mark.parametrize("text", ["", "a1", "1..2", "1.0.0-x86_64_linux", "~> 1.0", ">= 0", "1.0 beta",
+                                  "1" * (MAX_VERSION_CHARS + 1), ".".join(["1"] * (MAX_VERSION_TOKENS + 1))])
+def test_text_that_is_not_a_gem_version_has_no_order(text: str) -> None:
+    assert gem_order(text) is None
+
+
+# ---- Composer (Packagist) --------------------------------------------------------------------
+
+
+def _composer(text: str) -> tuple:
+    key = composer_order(text)
+    assert key is not None, text
+    return key
+
+
+COMPOSER_ASCENDING = [
+    ["1.0.0-alpha", "1.0.0-alpha2", "1.0.0-beta", "1.0.0-beta1", "1.0.0-beta2", "1.0.0-RC1", "1.0.0",
+     "1.0.0-pl", "1.0.0-patch1", "1.0.1"],
+    ["2.7.0-pl", "2.7.1-RC1", "2.7.1", "2.7.1-pl", "2.7.1-pl1", "2.7.2"],
+    ["2.4.4", "2.4.4-p1", "2.4.4-p3", "2.4.5", "2.4.5-p1"],
+    ["2.0.0-beta0", "2.0.0-beta1"],
+    ["1.9", "1.10"],
+    ["1.0.0.1", "1.0.1"],
+]
+
+COMPOSER_EQUAL = [
+    ("1", "1.0", "1.0.0", "1.0.0.0", "v1.0.0", "V1.0", "1.0.0-stable", "1.0.0+build.5"),
+    ("1.0.0-RC1", "1.0.0-rc1", "1.0.0-rc.1", "1.0.0RC1", "1.0.0.RC1"),
+    ("2.7.1-pl", "2.7.1-p", "2.7.1-patch", "v2.7.1-pl"),
+    ("1.0.0-beta.5", "1.0.0-beta5", "1.0.0-b5", "1.0.0-beta-5"),
+    ("1.0.0-a", "1.0.0-alpha"),
+    ("00.01.03.04", "0.1.3.4"),
+]
+
+
+@pytest.mark.parametrize("ascending", COMPOSER_ASCENDING, ids=lambda chain: " < ".join(chain))
+def test_composer_versions_sort_as_composer_sorts_them(ascending: list[str]) -> None:
+    for low, high in zip(ascending, ascending[1:]):
+        assert _composer(low) < _composer(high), (low, high)
+        assert not _composer(high) < _composer(low), (low, high)
+
+
+@pytest.mark.parametrize("same", COMPOSER_EQUAL, ids=lambda group: " = ".join(group))
+def test_composer_versions_composer_calls_equal_are_equal_and_print_the_same(same: tuple[str, ...]) -> None:
+    for other in same[1:]:
+        assert _composer(same[0]) == _composer(other), (same[0], other)
+        assert composer_key(same[0]) == composer_key(other), (same[0], other)
+
+
+def test_composer_keys_are_normalised_text_that_reads_back() -> None:
+    versions = ("v1.0", "1.0.0-rc.1", "2.7.1-pl", "1.0.0-alpha.3.1+foo", "1.01")
+    assert [composer_key(v) for v in versions] == [
+        "1.0.0.0", "1.0.0.0-RC1", "2.7.1.0-patch", "1.0.0.0-alpha3.1", "1.1.0.0"]
+    assert all(composer_order(composer_key(v)) == composer_order(v) for v in versions)
+
+
+@pytest.mark.parametrize("text", [
+    "", "dev-main", "dev-feature/x", "1.0.x-dev", "2.0.0-beta1-dev", "1.0.0RC1dev", "master", "20230101",
+    "1.0.0.0.0", "1.0.0-meh", "1.0.0-SNAPSHOT", "^1.0", ">=1.0", "1.0.0 as 2.0.0", "1.0.0+foo bar",
+    "1." + "1" * MAX_VERSION_CHARS, "1.0.0-beta" + ".1" * (MAX_VERSION_TOKENS + 1),
+])
+def test_text_that_is_not_a_composer_release_has_no_order(text: str) -> None:
+    assert composer_order(text) is None
+
+
+# ---- the feeds ------------------------------------------------------------------------------------
+
+
+def test_the_feeds_order_gems_composer_and_swift_with_these() -> None:
+    assert malicious_feed.version_order("RubyGems", "2.0.0.pre.rc1") == gem_order("2.0.0.pre.rc1")
+    assert malicious_feed.version_order("Packagist", "v2.7.1-pl") == composer_order("2.7.1-pl")
+    assert malicious_feed.version_key("RubyGems", "1.0.0.rc1") == malicious_feed.version_key("RubyGems", "1.rc1")
+    assert malicious_feed.version_key("Packagist", "V1.0") == "1.0.0.0"
+    assert malicious_feed.version_order("SwiftURL", "v2.12.0") == (2, 12, 0, (1,))
+    assert malicious_feed.version_order("SwiftURL", "2.12") is None
+
+
+def test_a_gem_and_a_composer_range_bound_order_on_their_registry() -> None:
+    """omniauth's GHSA-pm55-qfxr-h247 opens an interval at 2.0.0.pre.rc1, which semver
+    cannot read; modx's GHSA-vwqw-wfhv-2xcq closes one at 2.7.1-pl, above 2.7.1."""
+    gem = malicious_feed.Range("2.0.0.pre.rc1", "2.0.0", None, "RubyGems")
+    assert [gem.admits(v) for v in ("2.0.0.a", "2.0.0.pre.rc1", "2.0.0.rc1", "2.0.0", "1.9.1")] == [
+        False, True, True, False, False]
+    composer = malicious_feed.Range("0", "2.7.1-pl", None, "Packagist")
+    assert [composer.admits(v) for v in ("2.7.0-pl", "2.7.1", "v2.7.1-pl", "2.7.1-pl1", "dev-main")] == [
+        True, True, False, False, False]

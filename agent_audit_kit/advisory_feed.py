@@ -7,8 +7,9 @@ scan knew a vulnerable release only through a hand-written pin, the bundled
 PyPI and npm exports for the malicious-release feed and kept nothing but their
 `MAL-` records. This feed keeps the advisory records from the same downloads,
 and AAK-KNOWN-VULN-001 matches them against every version a scan resolves. The
-same downloads include OSV's crates.io, Go, Maven and NuGet exports, so a Cargo.lock,
-a go.mod, a pom.xml, a Gradle build or lockfile and a .csproj or packages.lock.json
+same downloads include OSV's crates.io, Go, Maven, NuGet, RubyGems, Packagist and
+SwiftURL exports, so a Cargo.lock, a go.mod, a pom.xml, a Gradle build or lockfile, a
+.csproj or packages.lock.json, a Gemfile.lock, a composer.lock and a Package.resolved
 are judged the same way, each registry's versions in its own order
 (`malicious_feed.version_order`). `aak update --ecosystems` reads a subset; a
 registry it skips keeps the bundled file's entries (`Collector.keep_bundled_entries`).

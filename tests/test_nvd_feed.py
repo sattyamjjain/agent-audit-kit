@@ -246,7 +246,13 @@ def test_through_the_engine_the_langflow_pin_reports_it_and_this_rule_stands_dow
     ("pkg:maven/org.example/lib@1.0", ("Maven", "org.example:lib")),
     ("pkg:maven/org.example", None),
     ("pkg:nuget/Newtonsoft.Json@12.0.3", ("NuGet", "Newtonsoft.Json")),
-    ("pkg:gem/rails@7.0", None),
+    ("pkg:gem/rails@7.0", ("RubyGems", "rails")),
+    ("pkg:gem/ibm/langflow", None),
+    ("pkg:composer/neuron-core/neuron-ai@2.8.11", ("Packagist", "neuron-core/neuron-ai")),
+    ("pkg:composer/neuron-ai", None),
+    ("pkg:swift/github.com/apple/swift-nio@2.12.0", ("SwiftURL", "github.com/apple/swift-nio")),
+    ("pkg:swift/github.com/swift-nio", None),
+    ("pkg:hex/phoenix@1.7.0", None),
     ("pkg:npm/%40scope", None),
     ("pkg:npm/a/b/c", None),
     ("pkg:pypi/ns/name", None),
@@ -667,7 +673,7 @@ def _osv(request: urllib.request.Request, timeout: float | None = None) -> _Resp
     if request.full_url.endswith("/PyPI/all.zip"):
         return _Response(_export({"GHSA-aaaa-bbbb-cccc": _OSV_FLAWED}))
     if request.full_url.endswith(("/npm/all.zip", "/Go/all.zip", "/crates.io/all.zip", "/Maven/all.zip",
-                                  "/NuGet/all.zip")):
+                                  "/NuGet/all.zip", "/RubyGems/all.zip", "/Packagist/all.zip", "/SwiftURL/all.zip")):
         return _Response(_export({}))
     raise AssertionError(request.full_url)
 
@@ -701,7 +707,8 @@ def test_aak_update_reads_nvd_into_the_feed(offline_osv: None, monkeypatch: pyte
     assert ("3 carry CNA version data: 2 name a package on a registry the feed reads or software a launch row lists (4 package and 0 "
             "launch entries), 1 name none that maps and are dropped") in result.output
     assert "The CNA (vendor, product) pairs most often mapped to nothing: nobody / nothing (1)." in result.output
-    assert "Advisory feed updated: 1 entries for 1 packages (PyPI 1, npm 0, crates.io 0, Go 0, Maven 0, NuGet 0)" in result.output
+    assert ("Advisory feed updated: 1 entries for 1 packages (PyPI 1, npm 0, crates.io 0, Go 0, Maven 0, NuGet 0, "
+            "RubyGems 0, Packagist 0, SwiftURL 0)") in result.output
     assert "NVD CNA records: 4 package and 0 launch entries, 0 more dropped because OSV already lists their CVE." in (
         result.output)
     data = _cached()
@@ -731,7 +738,8 @@ def test_an_nvd_outage_keeps_the_cached_nvd_entries_and_rebuilds_osv(offline_osv
     assert result.exit_code == 2, result.output
     assert "NVD read failed: URLError: <urlopen error offline>. The advisory feed is rebuilt from OSV and keeps " \
            "the 1 NVD entries of the cached feed and the 3 launch entries of the bundled feed." in result.output
-    assert "Advisory feed updated: 1 entries for 1 packages (PyPI 1, npm 0, crates.io 0, Go 0, Maven 0, NuGet 0)" in result.output
+    assert ("Advisory feed updated: 1 entries for 1 packages (PyPI 1, npm 0, crates.io 0, Go 0, Maven 0, NuGet 0, "
+            "RubyGems 0, Packagist 0, SwiftURL 0)") in result.output
     data = _cached()
     assert [e["id"] for e in data["entries"]] == ["GHSA-aaaa-bbbb-cccc"]  # the OSV half, rebuilt
     assert data["nvd"] == cached_nvd and data["nvd_window"] == window
@@ -1079,3 +1087,56 @@ def test_a_nuget_record_reads_github_s_grammar_but_not_a_lower_bound_after_a_ver
         packageURL="pkg:nuget/Newtonsoft.Json")), ())
     assert (entry["ecosystem"], entry["name"], entry["ranges"]) == (
         "NuGet", "Newtonsoft.Json", [{"introduced": "0", "fixed": "13.0.1"}])
+
+
+# ---- RubyGems, Packagist and Swift -------------------------------------------------------------
+
+
+@pytest.mark.parametrize("url, name, expected", [
+    ("https://rubygems.org", "mcp", ("RubyGems", "mcp")),
+    ("https://rubygems.org/gems/omniauth", None, ("RubyGems", "omniauth")),
+    ("https://rubygems.org/gems/omniauth/", "omniauth", ("RubyGems", "omniauth")),
+    ("https://rubygems.org/gems/omniauth", "OmniAuth", False),
+    ("https://rubygems.org", None, False),
+    ("https://rubygems.org/downloads/x.gem", None, None),
+    ("https://packagist.org", "neuron-core/neuron-ai", ("Packagist", "neuron-core/neuron-ai")),
+    ("https://repo.packagist.org", "modx/revolution", ("Packagist", "modx/revolution")),
+    ("https://packagist.org/packages/Neuron-Core/neuron-ai", "neuron-core/neuron-ai",
+     ("Packagist", "neuron-core/neuron-ai")),
+    ("https://packagist.org/packages/neuron-core/neuron-ai", None, ("Packagist", "neuron-core/neuron-ai")),
+    ("https://packagist.org/packages/neuron-core/neuron-ai", "neuron-core/other", False),
+    ("https://packagist.org", "neuron-ai", False),
+])
+def test_rubygems_and_packagist_collection_urls_name_a_package(url: str, name: str | None, expected: object) -> None:
+    assert nvd_feed.collection_package(url, name) == expected
+
+
+def test_a_gem_record_is_read_in_gem_order_but_not_a_lower_bound_after_a_version() -> None:
+    """`> x` starts at the first version after x, which neither RubyGems (1.2.3.0.1) nor
+    Composer (1.2.3-patch) has in semver's sense; a Swift tag is semver, which does."""
+    assert nvd_feed.comparator_ranges("> 0.22.0", "RubyGems") is None
+    assert nvd_feed.comparator_ranges("> 2.7.1", "Packagist") is None
+    assert nvd_feed.comparator_ranges("> 2.12.0, < 2.13.1", "SwiftURL") == (
+        [nvd_feed.Range("2.12.1-0", "2.13.1", None, "SwiftURL")], [])
+    (entry,) = nvd_feed.record_entries(_cna(_affected(
+        [{"version": "2.0.0.pre.rc1", "lessThan": "2.0.0", "versionType": "custom", "status": "affected"}],
+        packageURL="pkg:gem/omniauth@2.0.0.rc1")), ())
+    assert (entry["ecosystem"], entry["name"], entry["ranges"]) == (
+        "RubyGems", "omniauth", [{"introduced": "2.0.0.pre.rc1", "fixed": "2.0.0"}])
+    feed = advisory_feed.parse_feed({"entries": [], "nvd": [entry]}, "cached", Path("a.json"))
+    assert [bool(feed.match("RubyGems", "omniauth", v)) for v in ("2.0.0.rc1", "2.0.0", "2.0.0.a")] == [
+        True, False, False]
+
+
+def test_a_composer_and_a_swift_record_map_by_packageurl() -> None:
+    (php,) = nvd_feed.record_entries(_cna(_affected(
+        [{"version": "< 2.7.1-pl", "status": "affected"}], packageURL="pkg:composer/modx/revolution")), ())
+    assert (php["ecosystem"], php["name"], php["ranges"]) == (
+        "Packagist", "modx/revolution", [{"introduced": "0", "fixed": "2.7.1-pl"}])
+    (swift,) = nvd_feed.record_entries(_cna(_affected(
+        [{"version": "2.0.0", "lessThan": "2.13.1", "versionType": "semver", "status": "affected"}],
+        packageURL="pkg:swift/github.com/apple/swift-nio@2.12.0")), ())
+    feed = advisory_feed.parse_feed({"entries": [], "nvd": [php, swift]}, "cached", Path("a.json"))
+    assert feed.match("Packagist", "MODX/Revolution", "2.7.1")
+    assert not feed.match("Packagist", "modx/revolution", "2.7.1-pl")
+    assert feed.match("SwiftURL", "git@github.com:apple/swift-nio.git", "2.12.0")
