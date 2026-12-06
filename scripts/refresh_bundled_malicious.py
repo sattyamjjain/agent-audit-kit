@@ -77,8 +77,13 @@ byte of the file is kept.
 Network: GitHub, the four registries and OSV, each through the opener the
 caller passes (`refresh_bundled(opener=...)`), so the tests stub all of it.
 
+`--since-checked` widens the window to every day since the feed was last
+checked (its `checked_at`, else `generated_at`), plus one day of overlap: the
+release cut runs it that way (`make bundled-feeds`), because a fixed window after
+a gap longer than itself would set `checked_at` over days nobody read.
+
 Usage:
-    python scripts/refresh_bundled_malicious.py [--days N] [--dry-run] [--feed PATH]
+    python scripts/refresh_bundled_malicious.py [--days N] [--since-checked] [--dry-run] [--feed PATH]
 
 Exit status: 0 when every package was decided (whether or not the file
 changed), 1 when a registry or OSV lookup failed for some package (the others
@@ -90,6 +95,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import re
 import sys
@@ -106,6 +112,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from agent_audit_kit.malicious_feed import (  # noqa: E402
     BUNDLED_FEED,
     canonical_name,
+    checked_since,
     github_entries,
     osv_entries,
     version_key,
@@ -769,6 +776,26 @@ def refresh_bundled(
     return Outcome(decisions, added, True, checked=checked is not None)
 
 
+def days_since_checked(feed: Path, now: datetime) -> int:
+    """Whole days from when `feed` was last checked (`malicious_feed.checked_since`
+    of its `checked_at` and `generated_at`) to `now`, plus one day of overlap.
+
+    Raises:
+        RefreshError: The file cannot be read or names no readable time.
+    """
+    try:
+        data = json.loads(feed.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise RefreshError(f"reading {feed}: {type(exc).__name__}: {exc}") from exc
+    data = data if isinstance(data, dict) else {}
+    when = checked_since({"generatedAt": str(data.get("generated_at") or ""),
+                          "checkedAt": str(data.get("checked_at") or "")})
+    if when is None:
+        raise RefreshError(f"{feed} has no readable checked_at or generated_at")
+    elapsed = max(0.0, (now - when).total_seconds() / 86400.0)
+    return math.ceil(elapsed) + 1
+
+
 def _github_token() -> str | None:
     """GITHUB_TOKEN, else GH_TOKEN, else None (GitHub then allows 60 requests an
     hour, enough for a few days of advisories)."""
@@ -785,11 +812,17 @@ def main(argv: list[str] | None = None) -> int:
                         help=f"read advisories published in the last N days (default {DEFAULT_DAYS})")
     parser.add_argument("--feed", type=Path, default=BUNDLED_FEED, help="the bundled feed file to update")
     parser.add_argument("--dry-run", action="store_true", help="print the decisions and write nothing")
+    parser.add_argument("--since-checked", action="store_true",
+                        help="read every day since the feed was last checked, plus one, and at least --days")
     args = parser.parse_args(argv)
     if args.days < 1:
         parser.error("--days must be 1 or more")
+    now = datetime.now(timezone.utc)
     try:
-        outcome = refresh_bundled(args.feed, days=args.days, token=_github_token(), dry_run=args.dry_run)
+        days = max(args.days, days_since_checked(args.feed, now)) if args.since_checked else args.days
+        if days != args.days:
+            print(f"reading the {days} days since {args.feed.name} was last checked")
+        outcome = refresh_bundled(args.feed, now=now, days=days, token=_github_token(), dry_run=args.dry_run)
     except RefreshError as exc:
         print(f"refresh failed, {args.feed} unchanged: {exc}", file=sys.stderr)
         return 2

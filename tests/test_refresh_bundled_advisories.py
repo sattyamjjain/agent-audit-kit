@@ -1,0 +1,275 @@
+"""`scripts/refresh_bundled_advisories.py`: the release cut's rebuild of the bundled advisory feed.
+
+Through 0.6.39 the advisory feed in the wheel held five OSV records and fifteen
+NVD entries picked by hand, and nothing refreshed it. The script rebuilds it from
+the OSV exports and NVD's CNA records `aak update` reads, keeping only packages
+in the agent lane and the packages earlier bundles named, within a size budget.
+Every download here is stubbed; a test that reached the network would fail.
+"""
+
+from __future__ import annotations
+
+import http.client
+import importlib.util
+import io
+import json
+import shutil
+import socket
+import urllib.request
+import zipfile
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from agent_audit_kit import advisory_feed, malicious_feed
+
+REPO = Path(__file__).resolve().parent.parent
+FROZEN = REPO / "tests" / "fixtures" / "feeds" / "advisories-frozen.json"
+NVD_FIXTURES = REPO / "tests" / "fixtures" / "nvd_cna"
+NOW = datetime(2026, 12, 6, 9, 0, tzinfo=timezone.utc)
+
+
+def _module():
+    spec = importlib.util.spec_from_file_location(
+        "refresh_bundled_advisories", REPO / "scripts" / "refresh_bundled_advisories.py")
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+script = _module()
+
+
+def _record(ident: str, packages: list[tuple[str, str]], severity: str = "HIGH", fixed: str = "2.0.0") -> dict[str, Any]:
+    return {"id": ident, "aliases": [], "modified": "2026-12-01T00:00:00Z",
+            "database_specific": {"severity": severity},
+            "affected": [{"package": {"ecosystem": eco, "name": name},
+                          "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": fixed}]}]}
+                         for eco, name in packages]}
+
+
+#: One export per registry: a lane package by token, one by the pin tables, one by
+#: the extras list, one by the MCP SDK scope, packages outside the lane, a record
+#: naming one of each, and a malware record, which belongs to the other feed.
+EXPORTS: dict[str, dict[str, dict[str, Any]]] = {
+    "PyPI": {
+        "GHSA-0000-lane-tokn": _record("GHSA-0000-lane-tokn", [("PyPI", "mcp-server-fetch")]),
+        "GHSA-0000-lane-pins": _record("GHSA-0000-lane-pins", [("PyPI", "langflow")], "CRITICAL"),
+        "GHSA-0000-lane-xtra": _record("GHSA-0000-lane-xtra", [("PyPI", "mlflow")], "MEDIUM"),
+        "GHSA-0000-not-lane1": _record("GHSA-0000-not-lane1", [("PyPI", "requests")]),
+        "GHSA-0000-mixedpair": _record("GHSA-0000-mixedpair", [("PyPI", "django"), ("PyPI", "langchain-core")]),
+        "MAL-2026-0001": {"id": "MAL-2026-0001", "affected": [
+            {"package": {"ecosystem": "PyPI", "name": "mcp-evil"}, "versions": ["1.0.0"]}]},
+    },
+    "npm": {
+        "GHSA-0000-mcp-scope": _record("GHSA-0000-mcp-scope", [("npm", "@modelcontextprotocol/sdk")]),
+        "GHSA-0000-not-lane2": _record("GHSA-0000-not-lane2", [("npm", "lodash")], "MEDIUM"),
+    },
+    "crates.io": {"GHSA-0000-surrealdb": _record("GHSA-0000-surrealdb", [("crates.io", "surrealdb")])},
+    "Go": {},
+}
+KEPT = {"GHSA-0000-lane-tokn", "GHSA-0000-lane-pins", "GHSA-0000-lane-xtra", "GHSA-0000-mixedpair",
+        "GHSA-0000-mcp-scope", "GHSA-0000-surrealdb"}
+
+
+def _export(records: dict[str, dict[str, Any]]) -> bytes:
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        for name, record in records.items():
+            archive.writestr(f"{name}.json", json.dumps(record))
+    return buffer.getvalue()
+
+
+class _Response(io.BytesIO):
+    headers: dict[str, str] = {"Link": ""}
+
+
+def _osv_opener(calls: list[str]):
+    def opener(request: urllib.request.Request, timeout: float | None = None) -> _Response:
+        calls.append(request.full_url)
+        for ecosystem, records in EXPORTS.items():
+            if request.full_url == malicious_feed.OSV_EXPORT.format(ecosystem=ecosystem):
+                return _Response(_export(records))
+        raise AssertionError(f"unexpected request {request.full_url}")
+
+    return opener
+
+
+@pytest.fixture
+def feed(tmp_path: Path) -> Path:
+    """A copy of the 0.6.39 bundle to rebuild, so the shipped file is never written."""
+    path = tmp_path / "advisories.json"
+    shutil.copyfile(FROZEN, path)
+    return path
+
+
+@pytest.fixture
+def no_network(monkeypatch: pytest.MonkeyPatch) -> None:
+    def refuse(*_args: object, **_kwargs: object) -> None:
+        raise OSError("the test reached the network")
+
+    monkeypatch.setattr(urllib.request, "urlopen", refuse)
+    monkeypatch.setattr(urllib.request.OpenerDirector, "open", refuse)
+    monkeypatch.setattr(http.client.HTTPConnection, "connect", refuse)
+    monkeypatch.setattr(socket, "create_connection", refuse)
+    monkeypatch.setattr(socket.socket, "connect", refuse)
+
+
+def _written(path: Path) -> dict[str, Any]:
+    data: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+    return data
+
+
+# ---- the lane ------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "ecosystem, name, reason",
+    [
+        ("PyPI", "mcp-server-fetch", "mcp (AGENT_LANE_TOKENS)"),
+        ("PyPI", "langflow", "a package the pin tables name"),
+        ("PyPI", "MLflow", "EXTRA_PACKAGES"),
+        ("npm", "@modelcontextprotocol/inspector", "EXTRA_SCOPES"),
+        ("Go", "github.com/diillson/chatcli", "EXTRA_PACKAGES"),
+        ("PyPI", "requests", None),
+        ("npm", "@modelcontextprotocolx/sdk", None),   # a look-alike scope is not the SDK's
+    ],
+)
+def test_the_lane_names_why_it_keeps_a_package(ecosystem: str, name: str, reason: str | None) -> None:
+    assert script.bundle_lane(ecosystem, name) == reason
+
+
+def test_every_package_the_0_6_39_bundle_named_is_in_the_lane() -> None:
+    """The rebuilt file covers everything the hand-picked one did."""
+    data = json.loads(FROZEN.read_text(encoding="utf-8"))
+    feed = advisory_feed.parse_feed(data, "bundled", FROZEN)
+    named = [(eco, name) for eco in advisory_feed.ADVISORY_ECOSYSTEMS for name in feed.names(eco)]
+    assert len(named) == 14
+    assert [pair for pair in named if script.bundle_lane(*pair) is None] == []
+
+
+# ---- the rebuild ----------------------------------------------------------------------------------
+
+
+@pytest.mark.usefixtures("no_network")
+def test_the_rebuild_keeps_the_lane_and_the_bundled_nvd_entries(feed: Path) -> None:
+    calls: list[str] = []
+    before = _written(feed)
+    out = script.refresh_bundled(feed, opener=_osv_opener(calls), nvd_days=0, now=NOW)
+    assert sorted(calls) == sorted(malicious_feed.OSV_EXPORT.format(ecosystem=e) for e in EXPORTS)
+    data = _written(feed)
+    assert {e["id"] for e in data["entries"]} == KEPT
+    assert [e["name"] for e in data["entries"] if e["id"] == "GHSA-0000-mixedpair"] == ["langchain-core"]
+    assert (data["generated_at"], data["bundled_lane"], data["severity_floor"]) == ("2026-12-06T09:00:00Z", "agent", "")
+    assert "kept only for packages in the agent lane" in data["source"] and "on 2026-12-06" in data["source"]
+    # --nvd-days 0 keeps the bundle's NVD and launch entries; every one is in the lane.
+    assert sorted((e["name"], e["id"]) for e in data["nvd"]) == sorted((e["name"], e["id"]) for e in before["nvd"])
+    assert {e["id"] for e in data["launch"]} == {e["id"] for e in before["launch"]}
+    feed_read = advisory_feed.parse_feed(data, "bundled", feed)
+    assert "GHSA-0000-lane-pins" in {a.id for a in feed_read.match("PyPI", "langflow", "1.0.0")}
+    assert (out.written, out.packages, out.nvd, out.launch) == (True, 6, 12, 3)
+    assert out.counts == {"PyPI": 4, "npm": 1, "crates.io": 1, "Go": 0}
+
+
+@pytest.mark.usefixtures("no_network")
+def test_the_file_is_one_entry_a_line(feed: Path) -> None:
+    script.refresh_bundled(feed, opener=_osv_opener([]), nvd_days=0, now=NOW)
+    text = feed.read_text(encoding="utf-8")
+    assert script.bundled_layout(json.loads(text)).decode("utf-8") == text
+    entry_lines = [line for line in text.splitlines() if line.startswith('    {"id": "GHSA-0000-')]
+    assert len(entry_lines) == len(KEPT)
+
+
+@pytest.mark.usefixtures("no_network")
+def test_nvd_entries_outside_the_lane_are_dropped(feed: Path) -> None:
+    """NVD's record of prefab-ui (an extras package) is kept; the same record naming
+    `requests` is not, and every launch entry is kept."""
+    prefab = json.loads((NVD_FIXTURES / "CVE-2026-120338.json").read_text(encoding="utf-8"))["vulnerabilities"][0]
+    other = json.loads(json.dumps(prefab))
+    other["cve"]["id"] = "CVE-2026-99999"
+    data = other["cve"]["affected"][0]["affectedData"][0]
+    data.update(collectionURL="https://pypi.org/project/requests/", packageName="requests", product="requests")
+    moling = json.loads((NVD_FIXTURES / "CVE-2026-62863.json").read_text(encoding="utf-8"))["vulnerabilities"][0]
+    page = {"resultsPerPage": 3, "startIndex": 0, "totalResults": 3, "format": "NVD_CVE", "version": "2.0",
+            "vulnerabilities": [prefab, other, moling]}
+    requests: list[str] = []
+
+    def nvd(request: urllib.request.Request, timeout: float | None = None) -> io.BytesIO:
+        requests.append(request.full_url)
+        return io.BytesIO(json.dumps(page).encode("utf-8"))
+
+    script.refresh_bundled(feed, opener=_osv_opener([]), nvd_opener=nvd, nvd_days=30, now=NOW)
+    written = _written(feed)
+    assert [(e["name"], e["id"]) for e in written["nvd"]] == [("prefab-ui", "CVE-2026-120338")]
+    assert [e["id"] for e in written["launch"]] == ["CVE-2026-62863"]
+    assert len(requests) == 1 and requests[0].startswith(script.nvd_feed.NVD_API)
+    assert "modified 2026-11-06 to 2026-12-06" in written["source"]
+
+
+@pytest.mark.usefixtures("no_network")
+def test_over_the_budget_it_keeps_high_and_critical(feed: Path) -> None:
+    full = script.refresh_bundled(feed, opener=_osv_opener([]), nvd_days=0, now=NOW, dry_run=True)
+    cut = script.refresh_bundled(feed, opener=_osv_opener([]), nvd_days=0, now=NOW, limit=full.size - 1)
+    data = _written(feed)
+    assert cut.severity_floor == data["severity_floor"] == "HIGH" and cut.full_size == full.size
+    assert {e["id"] for e in data["entries"]} == KEPT - {"GHSA-0000-lane-xtra"}  # the MEDIUM one
+    assert all(e["severity"] in ("HIGH", "CRITICAL") for e in data["nvd"] + data["launch"])
+    assert f"the full feed being {full.size:,} bytes" in data["source"]
+    advisory_feed.parse_feed(data, "bundled", feed)
+
+
+@pytest.mark.usefixtures("no_network")
+def test_still_over_the_budget_nothing_is_written(feed: Path) -> None:
+    before = feed.read_bytes()
+    with pytest.raises(script.RefreshError, match="over the 100-byte budget"):
+        script.refresh_bundled(feed, opener=_osv_opener([]), nvd_days=0, now=NOW, limit=100)
+    assert feed.read_bytes() == before
+
+
+@pytest.mark.usefixtures("no_network")
+def test_a_dry_run_writes_nothing(feed: Path) -> None:
+    before = feed.read_bytes()
+    out = script.refresh_bundled(feed, opener=_osv_opener([]), nvd_days=0, now=NOW, dry_run=True)
+    assert not out.written and feed.read_bytes() == before
+
+
+@pytest.mark.usefixtures("no_network")
+def test_without_a_stub_the_refresh_fails_and_writes_nothing(feed: Path) -> None:
+    """With the network refused, the default opener's first download fails: the file
+    is left as it was and the error says which half failed."""
+    before = feed.read_bytes()
+    with pytest.raises(script.RefreshError, match="^OSV exports: OSError: the test reached the network"):
+        script.refresh_bundled(feed, nvd_days=0, now=NOW)
+    assert feed.read_bytes() == before
+
+
+@pytest.mark.usefixtures("no_network")
+def test_a_failed_nvd_read_writes_nothing(feed: Path) -> None:
+    def down(request: urllib.request.Request, timeout: float | None = None) -> io.BytesIO:
+        raise OSError("NVD is down")
+
+    before = feed.read_bytes()
+    with pytest.raises(script.RefreshError, match="^NVD: OSError: NVD is down"):
+        script.refresh_bundled(feed, opener=_osv_opener([]), nvd_opener=down, nvd_days=30, now=NOW)
+    assert feed.read_bytes() == before
+
+
+@pytest.mark.usefixtures("no_network")
+def test_the_maintainers_own_cache_is_untouched(feed: Path) -> None:
+    """The downloads and the malicious-release copy `refresh` writes go to a
+    temporary HOME, which is removed; HOME is restored."""
+    import os
+
+    home = os.environ["HOME"]
+    script.refresh_bundled(feed, opener=_osv_opener([]), nvd_days=0, now=NOW)
+    assert os.environ["HOME"] == home
+    assert not malicious_feed.cache_path().exists() and not advisory_feed.cache_path().exists()
+
+
+def test_the_cli_refuses_an_nvd_window_past_nvds(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit):
+        script.main(["--nvd-days", "121"])
+    assert "--nvd-days must be 0 to 120" in capsys.readouterr().err

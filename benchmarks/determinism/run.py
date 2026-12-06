@@ -24,15 +24,20 @@ import argparse
 import hashlib
 import json
 import shutil
+import sys
 import tempfile
 import time
 from pathlib import Path
 
-from agent_audit_kit.engine import run_scan
-
 RUNS = 20
 _HERE = Path(__file__).resolve().parent
 _REPO = _HERE.parents[1]
+if str(_REPO) not in sys.path:
+    sys.path.insert(0, str(_REPO))
+
+from agent_audit_kit.engine import run_scan  # noqa: E402
+
+from benchmarks.feed_snapshot import pinned_feeds  # noqa: E402
 RESULTS_MD = _HERE / "RESULTS.md"
 
 # Fixed, committed corpus: the benchmark sample configs + two committed test
@@ -96,10 +101,13 @@ def run_benchmark(runs: int = RUNS) -> dict:
         digests: list[str] = []
         findings_count = 0
         start = time.perf_counter()
-        for _ in range(runs):
-            result = run_scan(tmp)
-            findings_count = len(result.findings)
-            digests.append(_finding_digest(result))
+        # The committed feed snapshot with an empty HOME (`benchmarks.feed_snapshot`),
+        # so the published digest does not move when a release refreshes the feeds.
+        with pinned_feeds():
+            for _ in range(runs):
+                result = run_scan(tmp)
+                findings_count = len(result.findings)
+                digests.append(_finding_digest(result))
         elapsed = time.perf_counter() - start
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

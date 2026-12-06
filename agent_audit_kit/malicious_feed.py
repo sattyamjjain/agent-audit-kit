@@ -40,11 +40,15 @@ packages named after the models and runtimes wired into agents (qwen-tts-runtime
 and typosquats of agent-host dependencies (agentkpalive), not the other
 typosquats the full OSV list carries. `scripts/refresh_bundled_malicious.py` adds new ones from
 GitHub's malware advisories on a daily schedule
-(`.github/workflows/malicious-feed-bundle.yml`).
+(`.github/workflows/malicious-feed-bundle.yml`), and every release cut runs it
+(`make bundled-feeds`), so a release ships a copy checked within two days of its
+tag (`scripts/check_bundled_feeds.py`, the `bundled-feeds` job of release.yml).
 A scan reports how old the copy it read is (`feed_staleness`) and calls it stale
 past `DEFAULT_MAX_FEED_AGE_DAYS`, which `aak scan --max-feed-age` changes: the
-console prints a WARNING line, the SARIF run a warning notification, and
-`--fail-on-stale-feed` exits 2.
+console prints a line and the SARIF run a notification, a NOTE for the copy
+bundled with the release (it is as old as the release by design) and a WARNING
+for a cached copy `aak update` wrote or a feed that could not be read, and
+`--fail-on-stale-feed` exits 2 for either.
 
 What a feed entry means
 -----------------------
@@ -81,6 +85,8 @@ from datetime import datetime, timezone
 from functools import cached_property
 from pathlib import Path
 from typing import AbstractSet, Any, Callable, Iterable, Iterator, Mapping
+
+from agent_audit_kit import __version__
 
 BUNDLED_FEED: Path = Path(__file__).parent / "data" / "malicious_releases.json"
 FEED_FILE_NAME = "malicious_releases.json"
@@ -706,18 +712,56 @@ STALE_CHECKED_FEEDS = (
 
 
 def stale_feed_warnings(data_feeds: Mapping[str, Mapping[str, str]]) -> list[str]:
-    """One plain-text warning line per stale feed in a scan's `data_feeds`, in
-    `STALE_CHECKED_FEEDS` order; the console report and `aak scan` print them."""
+    """One plain-text line per stale feed in a scan's `data_feeds`, in
+    `STALE_CHECKED_FEEDS` order, a NOTE or a WARNING as `stale_feed_level` says;
+    the console report and `aak scan` print them."""
     return [text for _key, text in stale_feed_notices(data_feeds)]
 
 
+def stale_feed_level(feed: Mapping[str, str]) -> str:
+    """The level of a stale feed's line: `note` for the copy bundled with this
+    release, of a known age; `warning` for a cached copy `aak update` wrote, a copy
+    of unknown age, or a feed that could not be read.
+
+    A bundled copy is as old as the release by design: from 0.6.40 each release
+    cut refreshes it and `release.yml` refuses a tag more than two days after the
+    refresh, so a NOTE says how old the release's data is and how to fetch newer.
+    A cached copy someone refreshed once and then let age, an unreadable feed, and
+    a copy whose time cannot be read are not that, and keep the WARNING. The
+    `stale` verdict, `--max-feed-age` and `--fail-on-stale-feed` do not depend on
+    the level.
+    """
+    if "error" in feed or feed.get("origin") != "bundled" or feed.get("ageDays", "unknown") == "unknown":
+        return "warning"
+    return "note"
+
+
+def _bundled_note(feed: Mapping[str, str], noun: str, missed: str) -> str:
+    """The NOTE line for a stale bundled copy of a known age: which release it came
+    with, the day it is current as of (`checked_since`) and how to fetch newer data."""
+    when = checked_since(feed)
+    detail = f"{feed.get('ageDays')} days ago"
+    if (feed.get("entries") or "").isdigit():
+        count = int(feed["entries"])
+        detail += f", {count:,} {'entry' if count == 1 else 'entries'}"
+    day = f"{when:%Y-%m-%d}" if when is not None else "on an unknown day"
+    return (
+        f"NOTE: {noun} is the copy bundled with agent-audit-kit {__version__}, checked {day} ({detail}). "
+        f"{missed} Run `agent-audit-kit update` (network, about 280 MB) to fetch newer data, "
+        "or set update-feeds: 'true' on the GitHub Action."
+    )
+
+
 def stale_feed_notices(data_feeds: Mapping[str, Mapping[str, str]]) -> list[tuple[str, str]]:
-    """`(data_feeds key, warning line)` for each stale feed, in `STALE_CHECKED_FEEDS`
-    order; the SARIF report writes one notification from each."""
+    """`(data_feeds key, line)` for each stale feed, in `STALE_CHECKED_FEEDS` order;
+    the SARIF report writes one notification from each, at `stale_feed_level`."""
     lines: list[tuple[str, str]] = []
     for key, noun, missed in STALE_CHECKED_FEEDS:
         feed = data_feeds.get(key)
         if not feed or feed.get("stale") != "true":
+            continue
+        if stale_feed_level(feed) == "note":
+            lines.append((key, _bundled_note(feed, noun, missed)))
             continue
         if "error" in feed:
             state = f"could not be read ({feed['error']}), so nothing is checked against it."
@@ -727,15 +771,11 @@ def stale_feed_notices(data_feeds: Mapping[str, Mapping[str, str]]) -> list[tupl
             if age == "unknown":
                 state = f"is the {origin} copy, of unknown age (no readable generated_at). {missed}"
             else:
-                detail = f"{age} days old"
-                if origin == "bundled" and (feed.get("entries") or "").isdigit():
-                    count = int(feed["entries"])
-                    detail += f", {count:,} {'entry' if count == 1 else 'entries'}"
                 day = (feed.get("generatedAt") or "")[:10]
                 checked = parse_generated_at(feed.get("checkedAt", ""))
                 if checked is not None and checked > (parse_generated_at(feed.get("generatedAt", "")) or checked):
                     day += f", last checked {checked:%Y-%m-%d}"
-                state = f"is the {origin} copy from {day} ({detail}). {missed}"
+                state = f"is the {origin} copy from {day} ({age} days old). {missed}"
         lines.append((key, (
             f"WARNING: {noun} {state} Run `agent-audit-kit update` first, "
             "or set update-feeds: 'true' on the GitHub Action."

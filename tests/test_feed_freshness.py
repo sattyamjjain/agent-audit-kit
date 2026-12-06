@@ -4,9 +4,11 @@ On 2026-11-18 a scan of `agent-framework==1.26.2` (OSV MAL-2026-20101, published
 that day) said "No findings.": no `aak update` had run, so it read the bundled
 feed from 2026-11-12, and the only sign was a dim footer line. These tests pin
 what a scan now says about an old feed: `ageDays` and `stale` in every report, a
-WARNING line in the console footer, a warning notification in the SARIF run,
-`--max-feed-age` and `--fail-on-stale-feed`, the Action's `update-feeds` input,
-and the bundled agent-framework entry. The clock is pinned and nothing is fetched.
+line in the console footer and a notification in the SARIF run (from 0.6.40 a
+NOTE for the copy bundled with the release and a WARNING for a cached or
+unreadable one), `--max-feed-age` and `--fail-on-stale-feed`, the Action's
+`update-feeds` input, and the bundled agent-framework entry. The clock is pinned
+and nothing is fetched.
 """
 
 from __future__ import annotations
@@ -25,7 +27,7 @@ from pathlib import Path
 import pytest
 from click.testing import CliRunner
 
-from agent_audit_kit import advisory_feed, malicious_feed
+from agent_audit_kit import __version__, advisory_feed, malicious_feed
 from agent_audit_kit.cli import cli
 from agent_audit_kit.commands._common import EXIT_ERROR
 from agent_audit_kit.engine import run_scan
@@ -38,6 +40,7 @@ FIXTURES = REPO / "tests" / "fixtures" / "malicious_releases"
 RULE = "AAK-MALICIOUS-RELEASE-001"
 NOW = datetime(2026, 11, 20, 12, 0, tzinfo=timezone.utc)
 WARNING = "WARNING: malicious-release feed"
+NOTE = "NOTE: malicious-release feed"
 
 
 def _stamp(days_old: float) -> str:
@@ -137,8 +140,9 @@ def test_a_bundled_copy_checked_since_it_was_generated_is_measured_from_the_chec
         "ageDays": "5.0", "stale": "true"}
     assert malicious_feed.feed_staleness({"generatedAt": "", "checkedAt": _stamp(2)}, 3, now=NOW)["ageDays"] == "2.0"
     stale = {**summary, "checkedAt": _stamp(4), **malicious_feed.feed_staleness({**summary, "checkedAt": _stamp(4)}, 3, now=NOW)}
-    [warning] = malicious_feed.stale_feed_warnings({"maliciousReleases": stale})
-    assert f"bundled copy from {_stamp(5)[:10]}, last checked {_stamp(4)[:10]} (4.0 days old" in warning
+    [note] = malicious_feed.stale_feed_warnings({"maliciousReleases": stale})
+    assert note.startswith(f"{NOTE} is the copy bundled with agent-audit-kit {__version__}, checked "
+                           f"{_stamp(4)[:10]} (4.0 days ago, ")
 
 
 def test_a_summary_without_generated_at_is_stale() -> None:
@@ -198,7 +202,84 @@ def test_the_bundled_copy_names_its_entry_count() -> None:
     assert feed["entries"] == str(count)
     stale = {**feed, "stale": "true", "ageDays": "6.1"}
     [line] = malicious_feed.stale_feed_warnings({"maliciousReleases": stale})
-    assert f"{WARNING} is the bundled copy from {feed['generatedAt'][:10]} (6.1 days old, {count} entries)." in line
+    day = f"{malicious_feed.checked_since(feed):%Y-%m-%d}"
+    assert line == (
+        f"{NOTE} is the copy bundled with agent-audit-kit {__version__}, checked {day} (6.1 days ago, "
+        f"{count:,} entries). Malware published since then is not checked. Run `agent-audit-kit update` "
+        "(network, about 280 MB) to fetch newer data, or set update-feeds: 'true' on the GitHub Action."
+    )
+
+
+def _bundled_copies(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, malicious_age: float,
+                    advisories_age: float) -> None:
+    """Bundled copies of both feeds generated at the given ages, and no cached copy."""
+    data = json.loads(malicious_feed.BUNDLED_FEED.read_text(encoding="utf-8"))
+    malicious = tmp_path / "malicious_releases.json"
+    malicious.write_text(json.dumps({**data, "generated_at": _stamp(malicious_age), "checked_at": _stamp(malicious_age)}))
+    advisories = tmp_path / "advisories.json"
+    advisories.write_text(json.dumps({"generated_at": _stamp(advisories_age), "source": "test", "entries": [],
+                                      "nvd": [], "launch": []}))
+    monkeypatch.setattr(malicious_feed, "BUNDLED_FEED", malicious)
+    monkeypatch.setattr(advisory_feed, "BUNDLED_FEED", advisories)
+
+
+def test_a_stale_bundled_copy_is_a_note_and_a_stale_cached_copy_a_warning(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A bundled copy is as old as its release by design: its line is a NOTE naming the
+    release and how to fetch newer data, `note` in SARIF. A cached copy someone let
+    age keeps the WARNING and `warning`."""
+    _bundled_copies(tmp_path, monkeypatch, malicious_age=5, advisories_age=1)
+    advisory_feed.cache_path().parent.mkdir(parents=True, exist_ok=True)
+    advisory_feed.cache_path().write_text(json.dumps({"generated_at": _stamp(9), "source": "t", "entries": [],
+                                                      "nvd": [], "launch": []}))
+    result = run_scan(project_root=FIXTURES / "negative")
+    feeds = result.data_feeds
+    assert (feeds["maliciousReleases"]["origin"], feeds["maliciousReleases"]["stale"]) == ("bundled", "true")
+    assert (feeds["knownVulnerabilities"]["origin"], feeds["knownVulnerabilities"]["stale"]) == ("cached", "true")
+    note, warning = malicious_feed.stale_feed_warnings(feeds)
+    assert note.startswith(f"{NOTE} is the copy bundled with agent-audit-kit {__version__}, checked {_stamp(5)[:10]} "
+                           "(5.0 days ago, ")
+    assert warning.startswith("WARNING: advisory feed is the cached copy from ") and "(9.0 days old)" in warning
+    console = console_results(result)
+    assert note in console and warning in console
+    sarif = json.loads(sarif_results(result))
+    assert [(n["properties"]["feed"], n["level"]) for n in _notifications(sarif)] == [
+        ("maliciousReleases", "note"), ("knownVulnerabilities", "warning")]
+
+
+@pytest.mark.parametrize(
+    "feed, level",
+    [
+        ({"origin": "bundled", "ageDays": "5.0", "stale": "true", "generatedAt": "2026-11-15T12:00:00Z"}, "note"),
+        ({"origin": "cached", "ageDays": "5.0", "stale": "true", "generatedAt": "2026-11-15T12:00:00Z"}, "warning"),
+        ({"origin": "bundled", "ageDays": "unknown", "stale": "true", "generatedAt": ""}, "warning"),
+        ({"error": "ValueError: no entries", "ageDays": "unknown", "stale": "true"}, "warning"),
+    ],
+    ids=["bundled", "cached", "bundled-unknown-age", "unreadable"],
+)
+def test_the_level_follows_the_copy(feed: dict[str, str], level: str) -> None:
+    assert malicious_feed.stale_feed_level(feed) == level
+    [line] = malicious_feed.stale_feed_warnings({"knownVulnerabilities": feed})
+    assert line.startswith("NOTE: advisory feed" if level == "note" else "WARNING: advisory feed")
+
+
+def test_fail_on_stale_feed_exits_2_on_a_stale_bundled_copy_too(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The NOTE changes the label, not the verdict: CI gates keep their meaning."""
+    _bundled_copies(tmp_path, monkeypatch, malicious_age=5, advisories_age=1)
+    stale = _scan("--fail-on-stale-feed")
+    assert stale.exit_code == EXIT_ERROR, stale.output
+    assert NOTE in stale.output and "STALE FEED: 1 feed(s) older than --max-feed-age 3 day(s)" in stale.output
+    assert _scan("--fail-on-stale-feed", "--max-feed-age", "7").exit_code == 0
+
+
+def test_a_bundled_copy_within_the_release_lag_prints_nothing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A release ships copies at most 2 days older than its tag, so a scan on the day
+    of the release prints no feed line at all."""
+    _bundled_copies(tmp_path, monkeypatch, malicious_age=2, advisories_age=2)
+    result = _scan()
+    assert result.exit_code == 0, result.output
+    assert "WARNING" not in result.output and "NOTE:" not in result.output
 
 
 def test_max_feed_age_zero_turns_the_age_test_off() -> None:

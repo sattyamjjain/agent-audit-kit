@@ -619,3 +619,50 @@ def test_the_28_nov_skill_names_are_kept_without_the_registry(feed: Path) -> Non
         "skilldrop-cli": ("kept", "agent lane: skilldrop (COMPOUND; skill+drop); the advisory lists = 1.19.0"),
         "lilith-skill": ("kept", "agent lane: skill (AGENT_LANE_TOKENS); the advisory lists = 0.1.3"),
     }
+
+
+# ---- --since-checked (`make bundled-feeds`) ------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "generated, checked, days",
+    [
+        (NOW - timedelta(days=2.1), NOW - timedelta(days=2.1), 4),   # 2.1 days read as 3, plus one
+        (NOW - timedelta(days=9), NOW - timedelta(days=2), 3),       # from the later of the two
+        (NOW - timedelta(days=2), None, 3),                          # no checked_at: generated_at
+        (NOW + timedelta(hours=1), None, 1),                         # a time ahead of the clock
+    ],
+)
+def test_days_since_checked_covers_every_day_since_the_last_check(
+    tmp_path: Path, generated: datetime, checked: datetime | None, days: int,
+) -> None:
+    path = tmp_path / "malicious_releases.json"
+    data = {"generated_at": generated.strftime("%Y-%m-%dT%H:%M:%SZ"), "entries": []}
+    if checked is not None:
+        data["checked_at"] = checked.strftime("%Y-%m-%dT%H:%M:%SZ")
+    path.write_text(json.dumps(data))
+    assert script.days_since_checked(path, NOW) == days
+
+
+def test_days_since_checked_refuses_a_feed_without_a_time(tmp_path: Path) -> None:
+    path = tmp_path / "malicious_releases.json"
+    path.write_text(json.dumps({"generated_at": "", "entries": []}))
+    with pytest.raises(script.RefreshError, match="no readable checked_at or generated_at"):
+        script.days_since_checked(path, NOW)
+
+
+def test_since_checked_widens_the_window_and_never_narrows_it(feed: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A fixed window after a longer gap would set `checked_at` over days nobody read."""
+    asked: list[int] = []
+
+    def fake(path: Path, *, now: datetime, days: int, token: str | None, dry_run: bool) -> Any:
+        asked.append(days)
+        return script.Outcome([], [], False)
+
+    monkeypatch.setattr(script, "refresh_bundled", fake)
+    monkeypatch.setattr(script, "days_since_checked", lambda path, now: 10)
+    assert script.main(["--feed", str(feed), "--since-checked"]) == 0
+    monkeypatch.setattr(script, "days_since_checked", lambda path, now: 2)
+    assert script.main(["--feed", str(feed), "--since-checked", "--days", "5"]) == 0
+    assert script.main(["--feed", str(feed)]) == 0
+    assert asked == [10, 5, script.DEFAULT_DAYS]

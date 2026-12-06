@@ -1,0 +1,340 @@
+"""Rebuild the bundled advisory feed for a release: every OSV and NVD advisory for
+the packages in the agent lane, within a size budget.
+
+`agent_audit_kit/data/advisories.json` is the advisory feed AAK-KNOWN-VULN-001,
+-002 and -003 read when `agent-audit-kit update` has not built a cached copy:
+every fresh install, and every GitHub Action run with `update-feeds: 'false'`.
+Through 0.6.39 it held five OSV records, twelve NVD entries and three launch
+entries, hand-picked during CVE batches, and nothing refreshed it: 0.6.39 shipped
+with a copy generated 22 days before its tag. The release cut now runs this
+script (`make bundled-feeds`), and `release.yml` refuses a tag more than two days
+after the copy it ships (`scripts/check_bundled_feeds.py`).
+
+What it does:
+
+1. Reads OSV's PyPI, npm, crates.io and Go exports (about 280 MB) through
+   `malicious_feed.refresh(on_record=...)`, the walk `aak update` makes, with HOME
+   pointed at a temporary directory, so the downloads and the malicious-release
+   copy `refresh` writes land there and the maintainer's own cache is untouched.
+2. Keeps an advisory entry only for a package in the lane (`bundle_lane`): what
+   `scripts/refresh_bundled_malicious.py`'s `agent_lane` admits, the rule the daily
+   malicious-release bundle uses (a whole name token such as `mcp`, `agent`,
+   `langchain`, `openai`, `gradio` or `vllm`, a compound such as `mcpserver` or
+   `agentdock`, a typosquat of an agent-host dependency, or a package the
+   scanner's pin tables name), the npm scope of the MCP SDK and Inspector
+   (`EXTRA_SCOPES`), and the packages in `EXTRA_PACKAGES`: those the 0.6.39 bundle
+   named, which CVE batches picked by hand and `agent_lane` does not admit (MLflow,
+   SurrealDB, lmdeploy, ...), so the rebuilt file covers everything the old one
+   did. A package a CVE batch bundles by hand goes in that list too, or the next
+   refresh drops it (`tests/test_shipped_advisory_feed.py` fails first). AAK's
+   users scan agent projects, and the lane keeps the wheel small while covering
+   the packages AAK's own rules name.
+3. Reads NVD's records of CNA version data modified in the last `--nvd-days` days
+   (`nvd_feed.fetch`, 120 by default, NVD's window; about 20 minutes without
+   `NVD_API_KEY`), keeping the package entries in the lane and every launch entry
+   (each comes from a reviewed launch row). With `--nvd-days 0` the bundled file's
+   current NVD and launch entries are kept instead, lane-filtered the same way.
+4. Writes the file in the cached form (`entries`, `nvd`, `launch`) that
+   `advisory_feed.parse_feed` reads, one entry a line so a refresh reviews as a
+   diff, with `generated_at`, a `source` naming the lane rule and the date, and
+   `"bundled_lane": "agent"`. Over `BUNDLED_ADVISORY_MAX_BYTES` it keeps HIGH and
+   CRITICAL entries only and sets `severity_floor: "HIGH"`, as `aak update` does for
+   its cache at 60 MB; still over the budget, nothing is written.
+
+Network: OSV's export bucket and NVD's CVE API, through the openers the caller
+passes (`refresh_bundled(opener=..., nvd_opener=...)`), so the tests stub all of it.
+
+Usage:
+    python scripts/refresh_bundled_advisories.py [--nvd-days N] [--dry-run] [--feed PATH]
+
+Exit status: 0 when the file was written (or, with --dry-run, would have been),
+2 when a download, the NVD read, the budget or the write failed (nothing written).
+"""
+
+from __future__ import annotations
+
+import argparse
+import importlib.util
+import json
+import os
+import shutil
+import sys
+import tempfile
+from contextlib import contextmanager
+from datetime import datetime, timezone
+from pathlib import Path
+from types import ModuleType
+from typing import Any, Callable, Iterator, NamedTuple
+
+# The checkout's own package, not whatever an editable install points at.
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from agent_audit_kit import advisory_feed, malicious_feed, nvd_feed  # noqa: E402
+from agent_audit_kit.malicious_feed import canonical_name  # noqa: E402
+
+Opener = Callable[..., Any]
+
+#: The most bytes the bundled advisory file may take in the wheel.
+BUNDLED_ADVISORY_MAX_BYTES = 2_500_000
+#: The lane the file keeps, as its `bundled_lane` key names it.
+LANE = "agent"
+#: npm scopes the bundle keeps whatever the package's name: the MCP SDK
+#: (`@modelcontextprotocol/sdk`) and Inspector, whose names hold no lane token.
+EXTRA_SCOPES = (("npm", "@modelcontextprotocol/"),)
+#: Packages the bundle keeps beyond `agent_lane`: every one the 0.6.39 bundle named
+#: that the lane does not admit, each added by hand in a CVE batch (anyio, MLflow and
+#: OpenTelemetry's GHSA records; NVD's records of lmdeploy, prefab-ui, open,
+#: opencode-ai, SurrealDB and chatcli). Add a package here when a CVE batch bundles it.
+EXTRA_PACKAGES = (
+    ("PyPI", "anyio"), ("PyPI", "lmdeploy"), ("PyPI", "mlflow"), ("PyPI", "opentelemetry-api"),
+    ("PyPI", "prefab-ui"), ("npm", "open"), ("npm", "opencode-ai"), ("crates.io", "surrealdb"),
+    ("Go", "github.com/diillson/chatcli"),
+)
+_EXTRA = frozenset((ecosystem, canonical_name(ecosystem, name)) for ecosystem, name in EXTRA_PACKAGES)
+DEFAULT_NVD_DAYS = nvd_feed.MAX_WINDOW_DAYS
+
+
+class RefreshError(RuntimeError):
+    """A failure that leaves the bundled feed as it was."""
+
+
+class Outcome(NamedTuple):
+    """What a refresh built."""
+
+    path: Path
+    written: bool
+    generated_at: str
+    counts: dict[str, int]  # entries per registry
+    packages: int
+    nvd: int
+    launch: int
+    size: int
+    full_size: int
+    severity_floor: str
+
+
+_LANE_MODULE: ModuleType | None = None
+
+
+def _lane_module() -> ModuleType:
+    """`scripts/refresh_bundled_malicious.py`, loaded by path, for `agent_lane`."""
+    global _LANE_MODULE
+    if _LANE_MODULE is None:
+        path = Path(__file__).resolve().parent / "refresh_bundled_malicious.py"
+        spec = importlib.util.spec_from_file_location("_aak_refresh_bundled_malicious", path)
+        if spec is None or spec.loader is None:
+            raise RefreshError(f"cannot load {path}")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        _LANE_MODULE = module
+    return _LANE_MODULE
+
+
+def bundle_lane(ecosystem: str, name: str) -> str | None:
+    """Why the bundle keeps a package's advisories, or None when it does not: a
+    listed package or scope, else the reason `agent_lane` admits it."""
+    canonical = canonical_name(ecosystem, name)
+    if (ecosystem, canonical) in _EXTRA:
+        return "EXTRA_PACKAGES"
+    if any(ecosystem == e and canonical.startswith(scope) for e, scope in EXTRA_SCOPES):
+        return "EXTRA_SCOPES"
+    match = _lane_module().agent_lane(ecosystem, name)
+    return match.describe() if match is not None else None
+
+
+class LaneCollector(advisory_feed.Collector):
+    """An `advisory_feed.Collector` that keeps only entries for packages in the lane.
+
+    `add` is the `on_record` hook of `malicious_feed.refresh`: it looks at the
+    package names a record names before converting it, so the hundreds of
+    thousands of records outside the lane cost a name check each.
+    """
+
+    def __init__(self, in_lane: Callable[[str, str], bool] | None = None) -> None:
+        super().__init__()
+        self._in_lane = in_lane or (lambda ecosystem, name: bundle_lane(ecosystem, name) is not None)
+        self._decided: dict[tuple[str, str], bool] = {}
+
+    def admits(self, ecosystem: str, name: str) -> bool:
+        key = (ecosystem, canonical_name(ecosystem, name))
+        decided = self._decided.get(key)
+        if decided is None:
+            decided = self._decided[key] = bool(self._in_lane(ecosystem, name))
+        return decided
+
+    def add(self, ecosystem: str, record: dict[str, Any]) -> None:
+        if not isinstance(record, dict) or str(record.get("id") or "").startswith("MAL-"):
+            return
+        names = {
+            package["name"]
+            for affected in record.get("affected") or ()
+            if isinstance(affected, dict)
+            for package in (affected.get("package"),)
+            if isinstance(package, dict) and package.get("ecosystem") == ecosystem
+            and isinstance(package.get("name"), str) and package["name"].strip()
+        }
+        if not any(self.admits(ecosystem, name) for name in names):
+            return
+        self.entries.extend(e for e in advisory_feed.advisory_entries(record, ecosystem)
+                            if self.admits(ecosystem, e["name"]))
+
+    def lane_nvd(self, entries: list[dict[str, Any]], window: dict[str, Any] | None, note: str) -> None:
+        """The NVD half: package entries in the lane and every launch entry."""
+        kept = [e for e in entries if isinstance(e, dict) and (
+            "match" in e or (isinstance(e.get("ecosystem"), str) and isinstance(e.get("name"), str)
+                             and self.admits(e["ecosystem"], e["name"])))]
+        self.add_nvd(kept, window)
+        self.nvd_note = note
+
+
+def bundled_layout(document: dict[str, Any]) -> bytes:
+    """The bundled file's bytes: a top-level key a line, and each list entry on its
+    own line, so a release's refresh reads as a diff of added and removed advisories."""
+    lines = ["{"]
+    items = list(document.items())
+    for index, (key, value) in enumerate(items):
+        comma = "," if index < len(items) - 1 else ""
+        if isinstance(value, list) and value:
+            lines.append(f"  {json.dumps(key)}: [")
+            lines.extend(f"    {json.dumps(item, ensure_ascii=False)}{',' if i < len(value) - 1 else ''}"
+                         for i, item in enumerate(value))
+            lines.append(f"  ]{comma}")
+        else:
+            lines.append(f"  {json.dumps(key)}: {json.dumps(value, ensure_ascii=False)}{comma}")
+    lines.append("}")
+    return ("\n".join(lines) + "\n").encode("utf-8")
+
+
+@contextmanager
+def _scratch_home() -> Iterator[Path]:
+    """HOME (and USERPROFILE) at a new empty directory, removed afterwards."""
+    home = Path(tempfile.mkdtemp(prefix="aak-bundle-home-"))
+    saved = {name: os.environ.get(name) for name in ("HOME", "USERPROFILE")}
+    os.environ["HOME"] = os.environ["USERPROFILE"] = str(home)
+    try:
+        yield home
+    finally:
+        for name, value in saved.items():
+            if value is None:
+                os.environ.pop(name, None)
+            else:
+                os.environ[name] = value
+        shutil.rmtree(home, ignore_errors=True)
+
+
+def _source(now: datetime, nvd_days: int, window: str, kept_nvd: bool) -> str:
+    exports = ", ".join(malicious_feed.OSV_EXPORT.format(ecosystem=e) for e in malicious_feed.ECOSYSTEMS)
+    if kept_nvd:
+        nvd = "the NVD and launch entries of the previous bundled copy (--nvd-days 0)"
+    else:
+        nvd = (f"entries converted from NVD's records of CNA version data modified {window or f'in the last {nvd_days} days'}"
+               ", where OSV has no record of the CVE, and every launch entry a reviewed row maps")
+    return (
+        f"Bundled with agent-audit-kit by scripts/refresh_bundled_advisories.py on {now:%Y-%m-%d}: OSV advisory "
+        f"records, every one but MAL- and withdrawn ones ({exports}), and {nvd}, kept only for packages in the "
+        "agent lane: a name refresh_bundled_malicious.agent_lane admits (a whole token such as mcp, agent, "
+        "langchain, gradio or vllm, a compound such as mcpserver, a typosquat of an agent-host dependency), a "
+        "package the scanner's pin tables name, the @modelcontextprotocol npm scope, or a package earlier CVE "
+        "batches bundled by hand (EXTRA_PACKAGES). `agent-audit-kit update` replaces it with every advisory "
+        "OSV exports and NVD's CNA records of the last 120 days."
+    )
+
+
+def refresh_bundled(
+    feed: Path = advisory_feed.BUNDLED_FEED,
+    *,
+    opener: Opener | None = None,
+    nvd_opener: Opener | None = None,
+    nvd_days: int = DEFAULT_NVD_DAYS,
+    nvd_api_key: str | None = None,
+    now: datetime | None = None,
+    limit: int = BUNDLED_ADVISORY_MAX_BYTES,
+    dry_run: bool = False,
+    in_lane: Callable[[str, str], bool] | None = None,
+    progress: Callable[[str], None] | None = None,
+) -> Outcome:
+    """Rebuild `feed` from OSV and NVD, keeping the lane; see the module docstring.
+
+    Raises:
+        RefreshError: A download, the NVD read or the write failed, or the lane is
+            over `limit` even at HIGH and CRITICAL. Nothing was written.
+    """
+    say = progress or (lambda _line: None)
+    now = now or datetime.now(timezone.utc)
+    collector = LaneCollector(in_lane)
+    kept_nvd = nvd_days == 0
+    with _scratch_home():
+        say("Reading OSV's PyPI, npm, crates.io and Go exports (about 280 MB)...")
+        try:
+            malicious_feed.refresh(opener=opener, now=now, on_record=collector.add)
+        except malicious_feed.FeedUpdateError as exc:
+            raise RefreshError(f"OSV exports: {exc}") from exc
+        if kept_nvd:
+            try:
+                current = json.loads(feed.read_text(encoding="utf-8"))
+            except (OSError, ValueError) as exc:
+                raise RefreshError(f"reading {feed} for its NVD entries: {type(exc).__name__}: {exc}") from exc
+            current = current if isinstance(current, dict) else {}
+            listed = [e for key in ("nvd", "launch") for e in current.get(key) or () if isinstance(e, dict)]
+            window = current.get("nvd_window")
+            collector.lane_nvd(listed, window if isinstance(window, dict) else None, "")
+        else:
+            say(f"Reading NVD's records modified in the last {nvd_days} days...")
+            try:
+                fetched = nvd_feed.fetch(nvd_days, api_key=nvd_api_key, opener=nvd_opener, now=now)
+            except nvd_feed.NvdUpdateError as exc:
+                raise RefreshError(f"NVD: {exc}") from exc
+            collector.lane_nvd(fetched.entries, fetched.window, "")
+    window = advisory_feed._window_text(collector.nvd_window)
+    try:
+        built = collector.build(now, limit, source=_source(now, nvd_days, window, kept_nvd),
+                                extra={"bundled_lane": LANE}, render=bundled_layout)
+    except ValueError as exc:
+        raise RefreshError(f"the rebuilt feed does not parse: {exc}") from exc
+    if len(built.body) > limit:
+        raise RefreshError(f"the lane is {len(built.body):,} bytes even at HIGH and CRITICAL, over the "
+                           f"{limit:,}-byte budget; {feed} unchanged")
+    if not dry_run:
+        temporary = feed.with_name(feed.name + ".tmp")
+        try:
+            temporary.write_bytes(built.body)
+            os.replace(temporary, feed)
+        except OSError as exc:
+            temporary.unlink(missing_ok=True)
+            raise RefreshError(f"writing {feed}: {exc}") from exc
+    entries = built.document["entries"]
+    counts = {e: sum(1 for row in entries if row["ecosystem"] == e) for e in advisory_feed.ADVISORY_ECOSYSTEMS}
+    packages = len({(row["ecosystem"], canonical_name(row["ecosystem"], row["name"])) for row in entries})
+    return Outcome(feed, not dry_run, built.document["generated_at"], counts, packages,
+                   len(built.document["nvd"]), len(built.document["launch"]), len(built.body),
+                   built.full_size, built.document["severity_floor"])
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n", 1)[0])
+    parser.add_argument("--nvd-days", type=int, default=DEFAULT_NVD_DAYS,
+                        help=f"read NVD's records modified in the last N days (default {DEFAULT_NVD_DAYS}); "
+                             "0 keeps the bundled file's current NVD and launch entries")
+    parser.add_argument("--feed", type=Path, default=advisory_feed.BUNDLED_FEED, help="the bundled feed file to rebuild")
+    parser.add_argument("--dry-run", action="store_true", help="build and report, write nothing")
+    args = parser.parse_args(argv)
+    if not 0 <= args.nvd_days <= nvd_feed.MAX_WINDOW_DAYS:
+        parser.error(f"--nvd-days must be 0 to {nvd_feed.MAX_WINDOW_DAYS}")
+    try:
+        out = refresh_bundled(args.feed, nvd_days=args.nvd_days, nvd_api_key=os.environ.get("NVD_API_KEY") or None,
+                              dry_run=args.dry_run, progress=print)
+    except RefreshError as exc:
+        print(f"refresh failed, {args.feed} unchanged: {exc}", file=sys.stderr)
+        return 2
+    per_registry = ", ".join(f"{registry} {n:,}" for registry, n in out.counts.items())
+    state = "written" if out.written else "not written (--dry-run)"
+    print(f"{sum(out.counts.values()):,} OSV entries for {out.packages:,} packages ({per_registry}), "
+          f"{out.nvd:,} NVD and {out.launch:,} launch entries, {out.size:,} bytes "
+          f"(budget {BUNDLED_ADVISORY_MAX_BYTES:,}), generated {out.generated_at}; {out.path.name} {state}.")
+    if out.severity_floor:
+        print(f"The lane was {out.full_size:,} bytes, over the budget, so the file keeps HIGH and CRITICAL "
+              "advisories only.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

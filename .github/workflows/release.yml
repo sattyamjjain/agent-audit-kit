@@ -281,10 +281,43 @@ jobs:
           python scripts/cve_latency.py --check
 
   # --------------------------------------------------------------------------
+  # 0c. Gate: the feeds bundled in the wheel are as fresh as the tag.
+  #
+  #     A fresh install scans against agent_audit_kit/data/malicious_releases.json
+  #     and advisories.json. 0.6.39 was tagged on 2026-12-05 with an advisory
+  #     feed generated on 2026-11-14, so every offline scan of the newest release
+  #     warned, on the day it shipped, that its feed was 22 days old. The release
+  #     PR now runs `make bundled-feeds`; this job checks the tagged commit's files
+  #     and does not rewrite them, because the wheel, the image and the signed
+  #     bundle must be the bytes the tag points at. A tag more than 2 days after
+  #     the refresh fails here and nothing publishes: refresh in a new PR and tag
+  #     its merge. Offline; the script imports only the standard library.
+  # --------------------------------------------------------------------------
+  bundled-feeds:
+    name: Bundled feeds fresh at tag
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+
+      - name: Fail if a bundled feed is more than 2 days older than the tagged commit
+        run: |
+          set -euo pipefail
+          python scripts/check_bundled_feeds.py --release-time "$(git log -1 --format=%cI)" --max-lag-days 2
+
+  # --------------------------------------------------------------------------
   # 1. Publish to PyPI using trusted publishing (OIDC)
   # --------------------------------------------------------------------------
   pypi:
-    needs: [cve-response-gate, test]
+    needs: [bundled-feeds, cve-response-gate, test]
     name: Publish to PyPI
     runs-on: ubuntu-latest
     environment:
@@ -316,7 +349,7 @@ jobs:
   # --------------------------------------------------------------------------
   docker:
     name: Push Docker image to GHCR
-    needs: [cve-response-gate, test]
+    needs: [bundled-feeds, cve-response-gate, test]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -419,7 +452,7 @@ jobs:
   # --------------------------------------------------------------------------
   bundle-and-sign:
     name: Rule bundle + SBOM (Sigstore)
-    needs: [cve-response-gate, test]
+    needs: [bundled-feeds, cve-response-gate, test]
     runs-on: ubuntu-latest
     permissions:
       id-token: write

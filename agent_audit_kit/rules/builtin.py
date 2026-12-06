@@ -21463,7 +21463,7 @@ _r(
     "version data, for the CVEs OSV has no package record of. SurrealDB's MCP session "
     "takeover of 3 Nov 2026 (CVSS 8.1) is one: NVD's record names `pkg:cargo/surrealdb`, "
     "and OSV has none. A scan reads the copy "
-    "cached at `~/.agent-audit-kit/advisories.json`, else the records bundled with AAK, "
+    "cached at `~/.agent-audit-kit/advisories.json`, else the copy bundled with the release, "
     "and never touches the network. The finding carries the advisory's severity: CRITICAL from "
     "a CVSS 3.x base score of 9.0, HIGH from 7.0, MEDIUM below that or unscored, and "
     "INFO for a manifest range that admits affected and unaffected releases.",
@@ -21476,7 +21476,7 @@ _r(
     "or keep the component the advisory names unreachable until one ships; where an NVD "
     "entry names only the last affected release, upgrade past it to the release the "
     "vendor's advisory names as fixed. Run `aak update` so the scan reads the current "
-    "advisories rather than the bundled few. Where the finding says a parent pins the release "
+    "advisories rather than the copy bundled with the release. Where the finding says a parent pins the release "
     "exactly, the upgrade needs an override: `[tool.uv] override-dependencies` or a pip constraint.",
     sarif_name="KnownVulnerableRelease",
     owasp_mcp_references=["MCP04:2025"],
@@ -21537,13 +21537,13 @@ _r(
         "version type other than semver, custom or python, and a `defaultStatus: affected` "
         "whose exceptions no interval states are not read; an NVD entry without a CVSS 3.x "
         "vector takes its CVSS 4.0 label, else MEDIUM; and one whose CVE an OSV entry for "
-        "the package names is dropped for OSV's. The bundled records are the two OSV "
-        "advisories of 27 and 28 Oct 2026 against vLLM and MLflow, the two against anyio below 4.14.2, "
-        "and nine entries from "
-        "NVD's records of seven CVEs of 29 Oct to 2 Nov 2026 against langflow, lmdeploy, "
-        "prefab-ui, open, @modelcontextprotocol/inspector, opencode-ai and "
-        "@samanhappy/mcphub, so without `aak update` nothing "
-        "else is known; a feed over 60 MB keeps only HIGH and CRITICAL "
+        "the package names is dropped for OSV's. Without `aak update` the feed is the copy "
+        "bundled with the release, rebuilt at each release cut from the same OSV exports and NVD "
+        "window but kept to a lane: the packages the version pins name, agent, MCP and "
+        "model-runtime names (a name token such as `mcp`, `agent`, `langchain`, `gradio` or `vllm`), "
+        "the `@modelcontextprotocol` npm scope and a reviewed list of packages earlier copies held, "
+        "within 2.5 MB, so an advisory for any other package, or one published after the release, "
+        "is not known; a feed over 60 MB keeps only HIGH and CRITICAL "
         "records and says so. `.egg-info` installs, `node_modules`, conda metadata and "
         "image layers are not read. A manifest over 2 MB or a lockfile over 32 MiB is "
         "not read."
@@ -21573,7 +21573,7 @@ _r(
     "binary's release, then restart the server or redeploy. For a launch AAK could not "
     "read, check which release it runs and pin it. Where the advisory lists no fixed "
     "release, stop running it or keep the flawed component unreachable. Run `aak update` "
-    "so the scan reads the current NVD records rather than the bundled few.",
+    "so the scan reads the current NVD records rather than the copy bundled with the release.",
     sarif_name="KnownVulnerableLaunch",
     owasp_mcp_references=["MCP04:2025"],
     owasp_agentic_references=["ASI04"],
@@ -21601,9 +21601,10 @@ _r(
         "the launch uses the flawed feature: MoLing's flaw is in its SSE mode, and a "
         "stdio launch of 0.4.0 is reported too. One finding per file and advisory; where "
         "another rule reports every CVE id of the advisory on the same line of the same "
-        "file at or above this finding's severity, only that rule's finding is kept. The "
-        "bundled launch entries are NVD's three records of 30 Oct 2026 against MoLing "
-        "and TAKO, so without `aak update` nothing else is known. A file over 2 MB is not "
+        "file at or above this finding's severity, only that rule's finding is kept. Without "
+        "`aak update` the launch entries are those in the copy bundled with the release, read "
+        "from NVD at a release cut, so a record published after the release is not known. A file "
+        "over 2 MB is not "
         "read."
     ),
 )
@@ -21630,7 +21631,7 @@ _r(
     "run `aak scan --include-user-config` to check whether npx or uv already cached an "
     "affected release, and clear that cache entry if so. Where the advisory names no fixed "
     "release, stop launching the package or keep the flawed component unreachable. Run `aak "
-    "update` so the scan reads the current advisories rather than the bundled few.",
+    "update` so the scan reads the current advisories rather than the copy bundled with the release.",
     sarif_name="UnpinnedLaunchOfVulnerablePackage",
     owasp_mcp_references=["MCP04:2025"],
     owasp_agentic_references=["ASI04"],
@@ -21649,8 +21650,8 @@ _r(
         "CVE id of the advisory on the same line of the same file at or above this finding's "
         "severity, only that rule's finding is kept. AAK-SUPPLY-001 and AAK-MCP-007 stand down only "
         "on a launch of a server in a top-level `mcpServers` or `servers` map. Without `aak update` "
-        "the feed is the few records bundled with AAK (npm's open, @modelcontextprotocol/inspector, "
-        "opencode-ai and @samanhappy/mcphub among them), so nothing else is known. A config over 2 MB "
+        "the feed is the copy bundled with the release, which keeps only the agent and MCP lane "
+        "AAK-KNOWN-VULN-001 describes, so a launch of any other package is not judged. A config over 2 MB "
         "is not read."
     ),
 )

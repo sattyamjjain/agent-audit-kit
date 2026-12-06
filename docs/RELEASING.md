@@ -14,6 +14,18 @@ hook). Most surfaces are anchor-pinned. **One surface is not** — see §3.
   it derives from `pyproject.toml`. It used to be a hardcoded literal, so every
   release hand-edited a test file — and the assertion could only disagree with a
   bump that had already happened, never catch a missed one.
+- Run `make bundled-feeds` (network: about 280 MB from OSV plus NVD's last 120
+  days; the advisory half took 14 minutes without `NVD_API_KEY` on 2026-12-06) and commit both
+  `agent_audit_kit/data/malicious_releases.json` and
+  `agent_audit_kit/data/advisories.json`. A fresh install scans against these
+  copies; 0.6.39 shipped an advisory feed nearly 22 days older than its tag. If the
+  malicious-feed step prints a `REVIEW` line (its lane cap held packages back),
+  run it again until it does not, or `checked_at` stays where it was. Then
+  `make bundled-feeds-check`: it fails when either file is more than 2 days
+  older than HEAD's commit, as the Bundled feeds fresh at tag job will on the
+  tag, so merge and tag within 2 days of the refresh. The benchmarks read the
+  committed snapshot in `benchmarks/feed_snapshot`, so the refresh moves no
+  published figure.
 - Run `python3 scripts/sync_rule_count.py --regenerate`.
 - Run `python3 scripts/sync_scanner_count.py`.
 - Run `python3 scripts/sync_repo_metadata.py --write`.
@@ -25,13 +37,15 @@ hook). Most surfaces are anchor-pinned. **One surface is not** — see §3.
 
 - `git tag vX.Y.Z <merge-commit>` after the PR is squash-merged.
 - `git push origin vX.Y.Z` triggers `release.yml`.
-- Watch the 10 release jobs, named as `release.yml` names them. Five start at once:
-  Test suite (tagged commit), CVE-response gate, Repo description liveness,
-  Repo-wide count liveness and CVE-to-rule latency doc. Publish to PyPI, Push
-  Docker image to GHCR and Rule bundle + SBOM (Sigstore) wait for the test suite
-  and the CVE gate; Create GitHub Release waits for those three; Sync repo
-  metadata runs last. The two liveness jobs and the latency doc turn the run red
-  but gate nothing.
+- Watch the 11 release jobs, named as `release.yml` names them. Six start at once:
+  Test suite (tagged commit), CVE-response gate, Bundled feeds fresh at tag,
+  Repo description liveness, Repo-wide count liveness and CVE-to-rule latency
+  doc. Publish to PyPI, Push Docker image to GHCR and Rule bundle + SBOM
+  (Sigstore) wait for the test suite, the CVE gate and the bundled-feeds gate;
+  Create GitHub Release waits for those three; Sync repo metadata runs last. The
+  two liveness jobs and the latency doc turn the run red but gate nothing. When
+  Bundled feeds fresh at tag fails, nothing publishes: run `make bundled-feeds`
+  in a new PR and tag its merge.
 
 ## 3. Post-tag — re-PATCH the GitHub repo description
 

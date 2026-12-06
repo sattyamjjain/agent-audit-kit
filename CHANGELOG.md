@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Each release now ships malicious-release and advisory feeds refreshed in its release PR (`make bundled-feeds`), and release.yml publishes nothing when either is more than 2 days older than the tagged commit (the new Bundled feeds fresh at tag job), so a fresh install no longer calls its feeds stale on the day it ships; 0.6.39 shipped an advisory feed nearly 22 days old. The bundled advisory feed grows from 5 OSV records and 15 NVD entries to every OSV and NVD advisory for 443 agent, MCP and model-runtime packages (3,298 OSV, 708 NVD and 25 launch entries, 1.6 MB), so AAK-KNOWN-VULN-001, -002 and -003 may report new findings on a project scanned without `aak update`. A stale bundled copy now prints a NOTE that names the release it came with and how to fetch newer data (level `note` in SARIF); a stale cached copy keeps the WARNING, and `--fail-on-stale-feed` exits 2 for either. The published benchmarks scan against a committed feed snapshot (`benchmarks/feed_snapshot`) with an empty HOME, so a refresh moves none of their figures.
+
 ### Fixed
 
 - The pre-commit hook selected no file (its two types were ANDed), so it never ran; it now runs on any change to an agent config, instruction file, manifest, lockfile, workflow or Dockerfile, prints console output instead of writing SARIF into the tree, and `agent-audit-kit-all` runs on every commit. Run `pre-commit autoupdate` to pick it up.

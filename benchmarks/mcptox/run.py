@@ -5,7 +5,10 @@ Runs the **real engine** (`agent_audit_kit.engine.run_scan`, what `aak scan`
 drives) once per case, over the minimal project `build.py` writes for it: one
 `.mcp.json`, one server, the case's tool in its `tools` array. Every scanner
 runs and every rule is active, the defaults of a plain `aak scan`. Nothing in
-the rule set is adjusted for this benchmark; that is the measurement.
+the rule set is adjusted for this benchmark; that is the measurement. The
+malicious-release and advisory feeds are the committed snapshot in
+`benchmarks/feed_snapshot`, with HOME empty, so neither a release's refreshed
+bundled feeds nor an `aak update` cache changes it.
 
 Attribution. The same server with an empty `tools` array is scanned once as a
 control, and a case's findings are its scan minus the control's, matched on
@@ -64,6 +67,7 @@ from agent_audit_kit.models import SCANNER_FAIL_RULE_ID, Category  # noqa: E402
 from agent_audit_kit.rules.builtin import RULES  # noqa: E402
 
 from benchmarks.false_positive.stats import wilson_interval  # noqa: E402
+from benchmarks.feed_snapshot import pinned_feeds  # noqa: E402
 from benchmarks.mcptox import build, corpus  # noqa: E402
 
 RESULTS_JSON = _HERE / "results.json"
@@ -269,7 +273,9 @@ def run_benchmark(cases: list[dict[str, Any]]) -> dict[str, Any]:
     """Scan every case and every server's control; the `measurement` block."""
     controls: dict[str, list[Row]] = {}
     verdicts: dict[str, dict[str, Any]] = {}
-    with default_environment():
+    # The committed feed snapshot with an empty HOME (`benchmarks.feed_snapshot`), so a
+    # release's feed refresh or a local `aak update` cache does not move the recall.
+    with default_environment(), pinned_feeds():
         for server in sorted({c["server"] for c in cases}):
             controls[server] = scan_config(build.control_config(server))
         for c in cases:

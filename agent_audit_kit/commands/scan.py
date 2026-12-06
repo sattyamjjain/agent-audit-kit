@@ -92,8 +92,9 @@ __all__ = ["scan_cmd"]
     metavar="DAYS",
     help=(
         "Call the malicious-release and advisory feeds stale when they are older than DAYS "
-        f"days (default {DEFAULT_MAX_FEED_AGE_DAYS}): the console prints a WARNING line and the "
-        "SARIF run a warning notification. 0 turns the age test off (a feed of unknown age is "
+        f"days (default {DEFAULT_MAX_FEED_AGE_DAYS}): the console prints a line and the SARIF "
+        "run a notification, a NOTE for the copy bundled with this release and a WARNING for a "
+        "cached copy or an unreadable feed. 0 turns the age test off (a feed of unknown age is "
         "still stale). `agent-audit-kit update` refreshes both."
     ),
 )
@@ -555,7 +556,7 @@ def _run_scan(
     else:
         click.echo(output)
 
-    # A stale feed's WARNING line is in the console report's footer. Any other
+    # A stale feed's NOTE or WARNING line is in the console report's footer. Any other
     # report, one written to a file, and --quiet carry none on the terminal (the
     # GitHub Action writes SARIF to a file), so the line goes to stderr there.
     stale = stale_feed_warnings(result.data_feeds)

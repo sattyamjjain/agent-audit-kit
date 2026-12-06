@@ -12,6 +12,7 @@ Reuses (no scanning/scoring reimplemented):
   - `agent_audit_kit.engine.run_scan`      — the scan entrypoint
   - `agent_audit_kit.rules.builtin.RULES`  — rule titles + severity/family
   - `benchmarks.false_positive.corpus`     — the benign-slice predicate
+  - `benchmarks.feed_snapshot`             — the committed feed snapshot every scan reads
 
 Deterministic: output uses `sort_keys=True`, stable tie-breaks, and a
 finding-set SHA-256 digest — no wall-clock in the persisted result. Offline, no
@@ -27,18 +28,22 @@ import argparse
 import hashlib
 import json
 import shutil
+import sys
 import tempfile
 from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from agent_audit_kit.engine import run_scan
-from agent_audit_kit.rules.builtin import RULES
-
-from corpus import PREDICATE, benign_slice  # type: ignore[import-not-found]
-
 _HERE = Path(__file__).resolve().parent
 _REPO = _HERE.parents[1]
+if str(_REPO) not in sys.path:
+    sys.path.insert(0, str(_REPO))
+
+from agent_audit_kit.engine import run_scan  # noqa: E402
+from agent_audit_kit.rules.builtin import RULES  # noqa: E402
+
+from benchmarks.feed_snapshot import pinned_feeds  # noqa: E402
+from corpus import PREDICATE, benign_slice  # type: ignore[import-not-found]  # noqa: E402
 RESULTS_JSON = _HERE / "results.json"
 
 _SEV_RANK = {"critical": 0, "high": 1, "medium": 2, "low": 3, "info": 4}
@@ -85,9 +90,12 @@ def run_benchmark(servers: list[dict[str, Any]] | None = None) -> dict[str, Any]
     slice_servers: list[dict[str, Any]] = benign_slice() if servers is None else servers
     n = len(slice_servers)
 
+    # Against the committed feed snapshot with an empty HOME, so a release's feed
+    # refresh or a local `aak update` cache does not move the benchmark.
     all_findings: list[dict[str, str]] = []
-    for s in slice_servers:
-        all_findings.extend(_scan_config(str(s.get("name")), json.dumps(s.get("config"))))
+    with pinned_feeds():
+        for s in slice_servers:
+            all_findings.extend(_scan_config(str(s.get("name")), json.dumps(s.get("config"))))
 
     severity = Counter(f["severity"] for f in all_findings)
     hc = [f for f in all_findings if f["severity"] in _HIGH_CRIT]

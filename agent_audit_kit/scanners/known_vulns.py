@@ -7,7 +7,8 @@ through a hand-written pin. This module checks every release a scan already
 resolves against the offline advisory feed (`agent_audit_kit.advisory_feed`),
 OSV's advisory records for PyPI, npm, Go and crates.io, which `aak update` keeps from
 the exports it downloads. A scan never touches the network; without `aak update`
-the feed is the few records bundled with AAK.
+the feed is the copy bundled with the release, kept to the agent and MCP lane
+(`advisory_feed`, "The bundled file").
 
 What it reads (outside `SKIP_DIRS`, anywhere under the root), as
 AAK-MALICIOUS-RELEASE-001 reads it:
