@@ -1,0 +1,12 @@
+{
+  "name": "aak-proxy-stdio-ts-client",
+  "private": true,
+  "description": "The TypeScript MCP client of tests/test_proxy_stdio_real_client.py. Run npm install here to enable that test; the test suite never installs it.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/client": "2.4.0"
+  }
+}

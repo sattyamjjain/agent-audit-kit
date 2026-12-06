@@ -12,8 +12,8 @@ with its size and no data, and its bytes are dropped as they arrive rather than
 buffered, so one endless line costs the cap at most.
 
 Users: `aak scan --live` (`agent_audit_kit/live/stdio.py`), through
-`mcp_wire.process`; the planned stdio proxy and `aak mcp serve` read and write
-the same frames.
+`mcp_wire.process`; `aak proxy --stdio`, which splits a copy of each direction
+to read it while the bytes pass unchanged; and `aak mcp serve`.
 """
 
 from __future__ import annotations

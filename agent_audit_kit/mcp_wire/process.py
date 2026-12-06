@@ -11,6 +11,11 @@ Bounds: each line is capped (`max_line_bytes`), and so is everything read from
 stdout (`max_bytes`): past it the reader stops, `over_cap` is set and the queue
 ends, so a peer that floods its pipe costs the cap and no more.
 
+A relay (the stdio proxy) passes `on_stdout` instead: every chunk read goes to
+it unsplit, nothing is queued but the end marker, and no total cap applies,
+since a session can carry any amount; and `inherit_stderr` hands the child this
+process's own stderr rather than a pipe and ring.
+
 Stopping follows MCP's stdio shutdown: close the child's stdin, give it
 `grace` seconds to exit, then signal the whole group, SIGTERM and after another
 `grace` seconds SIGKILL (on Windows `taskkill /T /F`, which ends the tree, then
@@ -18,8 +23,8 @@ Stopping follows MCP's stdio shutdown: close the child's stdin, give it
 grandchild it left running is still in it. A process that left the group (a
 daemon that called `setsid`) is out of reach, and is not stopped.
 
-Users: `aak scan --live` (`agent_audit_kit/live/stdio.py`); the planned stdio
-proxy and `aak mcp serve` start and stop their peers the same way.
+Users: `aak scan --live` (`agent_audit_kit/live/stdio.py`) and `aak proxy
+--stdio` (`agent_audit_kit/proxy/stdio_proxy.py`).
 """
 
 from __future__ import annotations
@@ -30,7 +35,7 @@ import signal
 import subprocess
 import threading
 import time
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from typing import IO, Any
 
 from agent_audit_kit.mcp_wire.framing import MAX_LINE_BYTES, Line, LineSplitter
@@ -59,6 +64,13 @@ class ManagedProcess:
         env: Its whole environment (nothing is inherited beyond this).
         max_line_bytes: The longest stdout line kept whole.
         max_bytes: How much of its stdout is read at most.
+        on_stdout: When given, called with each chunk of stdout as read, in
+            order and unsplit; `lines` then only ever receives the end marker
+            (None), and `max_bytes` does not apply. If it raises OSError (its
+            own reader went away), the child's stdout is closed, so the child's
+            next write fails as it would have without a relay in between.
+        inherit_stderr: The child writes to this process's stderr directly;
+            `stderr_tail` is then empty.
 
     Raises:
         OSError: The program could not be started.
@@ -72,9 +84,12 @@ class ManagedProcess:
         env: Mapping[str, str],
         max_line_bytes: int = MAX_LINE_BYTES,
         max_bytes: int = 16 * 1024 * 1024,
+        on_stdout: Callable[[bytes], None] | None = None,
+        inherit_stderr: bool = False,
     ) -> None:
         self._max_line = max_line_bytes
         self._max_bytes = max_bytes
+        self._on_stdout = on_stdout
         self.received = 0
         self.over_cap = False
         self.lines: queue.Queue[Line | None] = queue.Queue()
@@ -90,16 +105,16 @@ class ManagedProcess:
             list(argv),
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
+            stderr=None if inherit_stderr else subprocess.PIPE,
             cwd=cwd,
             env=dict(env),
             close_fds=True,
             **group,
         )
-        self._threads = [
-            threading.Thread(target=self._read_stdout, name=f"mcp-stdout-{self.pid}", daemon=True),
-            threading.Thread(target=self._read_stderr, name=f"mcp-stderr-{self.pid}", daemon=True),
-        ]
+        self._threads = [threading.Thread(target=self._read_stdout, name=f"mcp-stdout-{self.pid}", daemon=True)]
+        if not inherit_stderr:
+            self._threads.append(
+                threading.Thread(target=self._read_stderr, name=f"mcp-stderr-{self.pid}", daemon=True))
         for thread in self._threads:
             thread.start()
 
@@ -126,6 +141,32 @@ class ManagedProcess:
         except (BrokenPipeError, ValueError, OSError) as exc:
             raise ProcessGone(f"the process closed its stdin ({type(exc).__name__})") from exc
 
+    def close_stdin(self) -> None:
+        """Close the child's stdin and leave it running: the end of its input,
+        which is how an MCP client starts a stdio server's shutdown."""
+        stdin = self._proc.stdin
+        if stdin is not None:
+            try:
+                stdin.close()
+            except OSError:
+                pass
+
+    def send_signal(self, sig: int) -> None:
+        """Pass `sig` on as a terminal passes one to a foreground job: to the
+        child's whole process group on POSIX. Windows has no such signals; there
+        SIGINT and SIGBREAK become a Ctrl+Break to the child's process group,
+        and anything else ends the tree as `stop` does."""
+        if os.name != "nt":
+            _signal_group(self._proc.pid, sig)
+            return
+        if sig in (signal.SIGINT, getattr(signal, "SIGBREAK", -1)):
+            try:
+                os.kill(self._proc.pid, getattr(signal, "CTRL_BREAK_EVENT", 1))
+            except OSError:
+                pass
+            return
+        self._stop_windows_tree(0.0)
+
     def next_line(self, timeout: float) -> Line | None | object:
         """The next stdout line; None at the end of stdout; `TIMEOUT` when none came in time."""
         try:
@@ -139,11 +180,14 @@ class ManagedProcess:
             return bytes(self._stderr).decode("utf-8", errors="replace")
 
     def _read_stdout(self) -> None:
+        if self._on_stdout is not None:
+            self._relay_stdout(self._on_stdout)
+            return
         splitter = LineSplitter(self._max_line)
         stream = self._proc.stdout
         try:
             while stream is not None:
-                chunk = _read_some(stream)
+                chunk = read_some(stream)
                 if not chunk:
                     break
                 self.received += len(chunk)
@@ -161,11 +205,29 @@ class ManagedProcess:
                     self.lines.put(tail)
             self.lines.put(None)
 
+    def _relay_stdout(self, sink: Callable[[bytes], None]) -> None:
+        stream = self._proc.stdout
+        try:
+            while stream is not None:
+                chunk = read_some(stream)
+                if not chunk:
+                    break
+                self.received += len(chunk)
+                sink(chunk)
+        except (OSError, ValueError):
+            if stream is not None:
+                try:
+                    stream.close()  # the child's next write now fails, as it would have
+                except OSError:
+                    pass
+        finally:
+            self.lines.put(None)
+
     def _read_stderr(self) -> None:
         stream = self._proc.stderr
         try:
             while stream is not None:
-                chunk = _read_some(stream)
+                chunk = read_some(stream)
                 if not chunk:
                     return
                 with self._stderr_lock:
@@ -246,8 +308,9 @@ class ManagedProcess:
                 pass
 
 
-def _read_some(stream: IO[bytes]) -> bytes:
-    """Up to `READ_SIZE` bytes, returning as soon as any are available."""
+def read_some(stream: IO[bytes]) -> bytes:
+    """Up to `READ_SIZE` bytes, returning as soon as any are available; b"" at
+    the end of the stream."""
     read1 = getattr(stream, "read1", None)
     if read1 is not None:
         return bytes(read1(READ_SIZE))

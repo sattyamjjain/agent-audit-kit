@@ -23,9 +23,9 @@ header that is not this listener (421) or an Origin that is not a loopback page
 (403), the DNS-rebinding guard; a request body over the cap (413); more than
 `max_concurrent` requests at once (503).
 
-Not handled: stdio servers (planned), the deprecated HTTP+SSE transport of
-2024-11-05, WebSocket upgrades, and decoding a body compressed with anything but
-gzip or deflate for inspection (it is still forwarded).
+Not handled here: stdio servers (`stdio_proxy.py`), the deprecated HTTP+SSE
+transport of 2024-11-05, WebSocket upgrades, and decoding a body compressed with
+anything but gzip or deflate for inspection (it is still forwarded).
 """
 
 from __future__ import annotations
@@ -63,7 +63,7 @@ from agent_audit_kit.mcp_wire.streamable_http import (
     read_body,
     routing_header_problems,
 )
-from agent_audit_kit.proxy.events import EventLog, clip, loggable_headers, session_digest, summarize
+from agent_audit_kit.proxy.events import EventLog, clip, describe, loggable_headers, session_digest, summarize
 from agent_audit_kit.proxy.inspect import tools_list_events
 
 HEALTH_PATH = "/.aak-proxy/health"
@@ -90,12 +90,6 @@ _BODY_METHODS = frozenset({"POST", "PUT", "PATCH"})
 _CHUNKED = "chunked"
 _LENGTH = "length"
 _CLOSE = "close"
-
-
-def describe(exc: BaseException) -> str:
-    """An exception as one log field: its type, and its message when it has one."""
-    text = str(exc)
-    return clip(f"{type(exc).__name__}: {text}" if text else type(exc).__name__)
 
 
 @dataclass

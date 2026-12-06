@@ -162,9 +162,10 @@ def test_proxy_help_says_experimental_and_never_blocks() -> None:
     result = CliRunner().invoke(cli, ["proxy", "--help"])
     assert result.exit_code == 0
     text = " ".join(result.output.split())
-    assert "[experimental] Log-and-inspect proxy for one Streamable HTTP MCP server (stdio: planned)" in text
+    assert "[experimental] Log-and-inspect proxy for one MCP server, Streamable HTTP or stdio." in text
     assert "Forwards everything unchanged; never blocks." in text
-    for option in ("--target", "--port", "--log", "--log-bodies", "--no-inspect", "--idle-timeout"):
+    for option in ("--target", "--stdio", "--name", "--port", "--log", "--log-bodies", "--no-inspect",
+                   "--idle-timeout"):
         assert option in text
 
 

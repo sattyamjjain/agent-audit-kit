@@ -14,13 +14,12 @@ every AAK component that talks to an MCP peer shares. Stdlib only.
   by what it sends rather than refused.
 - `framing`: stdio's newline-delimited frames, split with a per-line cap.
 - `process`: a child started in a process group of its own, its stdout read
-  into lines by a thread, its stderr kept in a ring buffer, and stopped with
-  every process left in its group.
+  into lines by a thread (or relayed chunk by chunk), its stderr kept in a ring
+  buffer (or inherited), and stopped with every process left in its group.
 
-Users: `aak proxy` (`agent_audit_kit/proxy/`) and `aak scan --live`
-(`agent_audit_kit/live/`). The planned stdio proxy and `aak mcp serve` build on
-the same modules, so the JSON-RPC, SSE, framing and process rules are written
-once.
+Users: `aak proxy`, HTTP and stdio (`agent_audit_kit/proxy/`), `aak scan
+--live` (`agent_audit_kit/live/`) and `aak mcp serve`, so the JSON-RPC, SSE,
+framing and process rules are written once.
 """
 
 from __future__ import annotations

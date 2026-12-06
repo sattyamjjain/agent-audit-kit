@@ -75,7 +75,7 @@ and which credential is read.
 | Command | What it does | Network |
 |---|---|---|
 | [`aak inspect-ide`](#aak-inspect-ide) | Run AAK and emit IDE-shaped diagnostics (LSP / JSON / text). | Only for a directory PATH with `AAK_FETCH_SERVER_CARD_URL` set, which its scan reads as `aak scan` does; a file PATH and `--serve` check one file as `aak check-file` does and never fetch the card (`--serve` speaks LSP over stdin and stdout) |
-| [`aak proxy`](#aak-proxy) | \[experimental\] Log-and-inspect proxy for one Streamable HTTP MCP server (stdio: planned). | Always: listens on 127.0.0.1 `--port` and forwards each request to `--target` |
+| [`aak proxy`](#aak-proxy) | \[experimental\] Log-and-inspect proxy for one MCP server, Streamable HTTP or stdio. | With `--target`: listens on 127.0.0.1 `--port` and forwards each request to it; `--stdio` connects nowhere |
 | [`aak kill`](#aak-kill) | Stop the running `aak proxy`, after it confirms it is the recorded process. | Only to 127.0.0.1, to ask the recorded proxy for its PID before signalling it |
 | [`aak parity`](#aak-parity) | Report on @aak.parity.check invocations (Project-Deal-class drift). | No |
 
@@ -543,18 +543,20 @@ Translate a Pipelock v2.3 YAML policy → .agent-audit-kit.yml.
 
 ### `aak proxy`
 
-\[experimental\] Log-and-inspect proxy for one Streamable HTTP MCP server (stdio: planned).
+\[experimental\] Log-and-inspect proxy for one MCP server, Streamable HTTP or stdio.
 
-`aak proxy [OPTIONS]`
+`aak proxy [OPTIONS] [-- CMD [ARGS]...]`
 
 | Option | Value | Default | What it does |
 |---|---|---|---|
 | `--target` | `URL` |  | The MCP server's Streamable HTTP endpoint, an http:// or https:// URL. |
-| `--port` | integer, 0 to 65535 | `8765` | Port to listen on, on 127.0.0.1 only; 0 picks a free one and prints it. |
-| `--log` | path |  | Event log (JSONL). Default: ~/.agent-audit-kit/proxy/&lt;UTC time&gt;-&lt;port&gt;.jsonl. |
+| `--stdio` | flag | off | Proxy a stdio server instead: start the command given after `--` and relay its stdin and stdout unchanged. |
+| `--name` | `NAME` |  | With --stdio: the server's name in the event log and in inspect events (default: the program's file name). |
+| `--port` | integer, 0 to 65535 | `8765` | With --target: port to listen on, on 127.0.0.1 only; 0 picks a free one and prints it. |
+| `--log` | path |  | Event log (JSONL). Default: ~/.agent-audit-kit/proxy/&lt;UTC time&gt;-&lt;port&gt;.jsonl, or &lt;UTC time&gt;-stdio-&lt;pid&gt;.jsonl with --stdio. |
 | `--log-bodies` | flag | off | Also log every message in full, argument values and results included, so the log holds whatever secrets pass through. Off by default. |
 | `--no-inspect` | flag | off | Do not check tools/list results for poisoned tool descriptions. |
-| `--idle-timeout` | number, 0 or more | `300.0` | Seconds an upstream response may send nothing before the proxy closes it; 0 waits forever. |
+| `--idle-timeout` | number, 0 or more | `300.0` | With --target: seconds an upstream response may send nothing before the proxy closes it; 0 waits forever. |
 
 ### `aak report`
 

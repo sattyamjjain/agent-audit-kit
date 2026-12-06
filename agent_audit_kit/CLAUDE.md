@@ -36,8 +36,8 @@ agent_audit_kit/
   sessions/            # Session transcript adapters (adapters.py)
   checks/, sanitizers/ # Runtime guards shipped to users, each paired with a rule (e.g. checks/economic_drift.py ↔ AAK-PROJECT-DEAL-DRIFT-001); not scanner helpers
   output/              # Report formatters, one module each (Conventions below); compact.py is `--format compact` (`compact-v1`), the short JSON an agent reads
-  proxy/               # `aak proxy`, experimental: forwards one Streamable HTTP server's traffic unchanged, logs it, checks tools/list through `tool_poisoning.check_server_tools`
-  mcp_wire/            # stdlib JSON-RPC, SSE and Streamable HTTP helpers for the proxy and the planned stdio proxy, `--live` and `mcp serve`
+  proxy/               # `aak proxy`, experimental: relays one HTTP (`--target`) or stdio (`--stdio -- CMD`) server's traffic unchanged, logs it, checks tools/list via `tool_poisoning.check_server_tools`
+  mcp_wire/            # stdlib JSON-RPC, SSE, Streamable HTTP, stdio framing and process helpers for both proxies, `--live` and `mcp serve`
   ide/                 # The language server (`inspect-ide --serve`): lsp_diag.py checks each buffer through `configured_check` (no second detection path), framing.py reads LSP frames with caps, selectors.py derives the editors' file lists from filekinds (`make editor-surfaces` writes them into vscode-extension/ and editors/zed/)
   parity/ (runtime parity-check decorator), translators/ (Pipelock policy → AAK config; Prisma AIRS coverage map), integrations/ (notify sinks)
   presets/ (curated rule-id bundles), remediation/ (SARIF → PR-body hints), corpus/ (digest-pinned IPI/FHI payload refresh), sarif/ (baseline diff, fingerprints)

@@ -1,10 +1,10 @@
 # MCP proxy (`aak proxy`, experimental)
 
-`aak proxy` sits between an MCP client and one MCP server that speaks the
-Streamable HTTP transport. It forwards every request and response unchanged,
-writes a log line for each JSON-RPC message, and checks the tool lists the
-server returns for poisoned descriptions. It never blocks, rewrites or delays a
-message, so it shows you what a client and a server say to each other without
+`aak proxy` sits between an MCP client and one MCP server, over the Streamable
+HTTP transport (`--target`) or over stdio (`--stdio`). It forwards every message
+unchanged, writes a log line for each JSON-RPC message, and checks the tool
+lists the server returns for poisoned descriptions. It never blocks or rewrites
+a message, so it shows you what a client and a server say to each other without
 changing what they do.
 
 ```bash
@@ -23,8 +23,57 @@ with Ctrl+C, or run `aak kill` from another shell.
 
 It is experimental until a second, independent MCP client passes the real-client
 test. The official MCP Python SDK 2.x passes it today, as client and as server,
-in both of its client modes and all four of its server shapes. The TypeScript SDK
-is next. stdio servers are planned: until then the proxy handles HTTP only.
+over HTTP in both of its client modes and all four of its server shapes, and over
+stdio in both client modes. The TypeScript SDK client has a stdio test pinned to
+`@modelcontextprotocol/client` 2.4.0 that runs where that package is installed
+(`npm install` in `tests/fixtures/proxy_stdio/ts_client/`); the label goes once
+it passes.
+
+## stdio servers
+
+Put `aak proxy --stdio --` in front of the server's command where the client
+starts it. In a client config that reads `"command": "node", "args":
+["server.js"]`, that becomes `"command": "aak"` with `"args": ["proxy",
+"--stdio", "--name", "notes", "--", "node", "server.js"]`. Proxy options go
+before the command; everything from the command on is the server's.
+
+The proxy starts the command itself, without a shell, in a process group of its
+own, with the proxy's environment and working directory. It takes the command
+only from its own command line and reads no config file, so it asks no consent:
+you wrote the command. It then relays bytes: what the client writes goes to the
+server's stdin and what the server writes to stdout goes back, each chunk as it
+arrives and unchanged (CRs, invalid UTF-8, lines of any length, a last line with
+no newline). The server's stderr is the proxy's stderr. The proxy writes nothing
+to stdout; its own notes go to stderr.
+
+Each chunk is read just before it is passed on: lines are split and parsed as
+JSON-RPC messages and logged as over HTTP, so a response always finds its
+request's method, in either direction. A line over 4 MiB is relayed whole and
+logged as `not-inspected`.
+
+Lifetime follows the server's:
+
+- When the client closes the proxy's stdin, the proxy closes the server's, which
+  is where MCP's stdio shutdown starts.
+- SIGINT, SIGTERM, SIGHUP, SIGQUIT, SIGUSR1 and SIGUSR2 sent to the proxy go to
+  the server's process group. A server still running 1 second after a SIGTERM is
+  killed with its group, since the client's next step would be a SIGKILL the
+  proxy could not pass on.
+- When the server exits, the proxy stops anything left in its group and exits
+  with the server's exit code, or 128 + N when signal N ended it; 127 when the
+  command was not found and 126 when it could not be run.
+- When the client stops reading, the proxy closes the server's stdout, so the
+  server's next write fails as it would have.
+
+A proxy killed with SIGKILL passes nothing on: the server sees its stdin close
+and its stdout break, and a server that ignores both keeps running. A process
+that leaves the server's group (a daemon that calls `setsid`) is not stopped.
+On Windows, SIGINT and SIGBREAK reach the server as a Ctrl+Break to its group and other
+signals end its process tree; no test covers that path yet.
+
+A stdio proxy writes no pid file and opens no port, so `aak kill` and the health
+endpoint stay HTTP-only: an MCP client starts one proxy per server and stops it
+as it would stop the server.
 
 ## What passes through
 
@@ -53,13 +102,15 @@ Protocol revisions:
 ## The event log
 
 One JSON object per line, in `~/.agent-audit-kit/proxy/<UTC time>-<port>.jsonl`
-unless `--log` names another file. The file is created mode 0600 in a 0700
-directory, and a log path that is a symlink is refused. Every line has `ts`
-and `event`; the lines of one HTTP exchange share an `exchange` number.
+(`<UTC time>-stdio-<pid>.jsonl` for a stdio proxy) unless `--log` names another
+file. The file is created mode 0600 in a 0700 directory, and a log path that is
+a symlink is refused. Every line has `ts` and `event`; the lines of one HTTP
+exchange share an `exchange` number. A stdio log has the same `message`,
+`inspect`, `not-inspected` and `reader-error` lines, without `exchange`.
 
 | `event` | When | Fields |
 |---|---|---|
-| `start`, `stop` | the proxy starts and stops | target (query string hidden), port, pid, version, settings |
+| `start`, `stop` | the proxy starts and stops | target (query string hidden) and port, or for stdio the server name, program file name and argument count (never the arguments); pid, version, settings |
 | `request` | a request arrives | method, path, bytes, the logged headers |
 | `message` | each JSON-RPC message, in either direction | see below |
 | `response` | the upstream's status line arrives | status, contentType, session digest, contentEncoding |
@@ -70,6 +121,10 @@ and `event`; the lines of one HTTP exchange share an `exchange` number.
 | `not-inspected` | a body the proxy forwarded but could not read | reason (compressed with something other than gzip or deflate, over the size cap, cut off mid-event) |
 | `refused` | the proxy turned a request away (below) | method, path, status, reason |
 | `client-error`, `reader-error`, `proxy-error` | something failed; forwarding went on where it could | stage, error |
+| `server-started`, `spawn-failed` | stdio: the command started, or could not | serverPid; error, exitStatus |
+| `client-eof`, `server-stdin-closed`, `client-stdout-closed` | stdio: one side closed a pipe | droppedBytes, error |
+| `signal`, `killed` | stdio: a signal passed on; the group killed after SIGTERM | signal, reason |
+| `exit` | stdio: the server exited | returnCode, exitStatus, signal |
 
 A `message` line holds the message's kind (request, notification, result, error,
 invalid), id and method (a response carries its request's method), its size,
@@ -128,14 +183,14 @@ checks; for a private CA, point `SSL_CERT_FILE` at its certificate.
 
 ## Stopping it
 
-`aak proxy` records its PID and port in `~/.agent-audit-kit/proxy.pid`. `aak kill`
+These are the HTTP proxy's; a stdio proxy stops with its server (above).
+`aak proxy --target` records its PID and port in `~/.agent-audit-kit/proxy.pid`. `aak kill`
 asks the process on that port for its PID (`GET /.aak-proxy/health`) and sends
 SIGTERM only when it matches the record. When nothing answers, or a different
 process does, it removes the stale file and sends nothing.
 
 ## Not covered yet
 
-- stdio servers (planned, with the same log format).
 - The HTTP+SSE transport of 2024-11-05, and WebSocket.
 - `Mcp-Param-*` headers checked against the tool's input schema.
 - More than one target per proxy: run one proxy per server.

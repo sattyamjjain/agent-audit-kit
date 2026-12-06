@@ -8,7 +8,8 @@ result content and error messages are never written, and of the headers only
 the five in `LOGGED_HEADERS` keep their values; the session id header is written as
 a short SHA-256 digest so a session can be followed without the log holding a
 token that resumes it. `aak proxy --log-bodies` adds the whole message, and says
-before starting that the log will then hold whatever secrets pass through.
+before starting that the log will then hold whatever secrets pass through. Both
+proxies, HTTP and stdio, write their lines through here.
 
 The file is created mode 0600 (its directory 0700) and opened without following
 a symlink, and every line is flushed as it is written.
@@ -45,14 +46,21 @@ def clip(text: str) -> str:
     return text if len(text) <= _MAX_TEXT else text[:_MAX_TEXT] + "..."
 
 
+def describe(exc: BaseException) -> str:
+    """An exception as one log field: its type, and its message when it has one."""
+    text = str(exc)
+    return clip(f"{type(exc).__name__}: {text}" if text else type(exc).__name__)
+
+
 def session_digest(value: str) -> str:
     """How a session id appears in the log: enough to tell sessions apart, not
     enough to resume one."""
     return "sha256:" + hashlib.sha256(value.encode("utf-8", errors="replace")).hexdigest()[:8]
 
 
-def default_log_path(port: int, home: Path | None = None, now: datetime | None = None) -> Path:
-    """`~/.agent-audit-kit/proxy/<UTC yyyymmddThhmmss>-<port>.jsonl`."""
+def default_log_path(port: int | str, home: Path | None = None, now: datetime | None = None) -> Path:
+    """`~/.agent-audit-kit/proxy/<UTC yyyymmddThhmmss>-<port>.jsonl`; a stdio
+    proxy, which has no port, passes `stdio-<its pid>`."""
     stamp = (now or datetime.now(timezone.utc)).strftime("%Y%m%dT%H%M%S")
     return (home or Path.home()) / ".agent-audit-kit" / "proxy" / f"{stamp}-{port}.jsonl"
 
