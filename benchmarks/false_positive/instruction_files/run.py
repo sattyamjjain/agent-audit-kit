@@ -13,7 +13,9 @@ missed a real true positive on this corpus.
 
 Nothing here labels a finding true or false. `adjudication.json` is a human
 judgement; `--init-adjudication` writes the empty template for it and refuses to
-touch a file that already holds a verdict.
+touch a file that already holds a verdict. The verdicts reach it through
+`adjudicate.py`'s flags, which this script hands over: `--blind-sheet`,
+`--import-verdicts`, `--compare-proposals`, `--agreement` and `--write-status`.
 
 Committed output carries no third-party text: each finding is keyed by
 repository, path, line and rule, with a SHA-256 of its evidence. `--sheet`
@@ -27,6 +29,9 @@ order-independent finding-set digest, no wall-clock.
     python benchmarks/false_positive/instruction_files/run.py            # summary
     python benchmarks/false_positive/instruction_files/run.py --write    # results.json
     python benchmarks/false_positive/instruction_files/run.py --check    # drift guard
+    python benchmarks/false_positive/instruction_files/run.py --blind-sheet /outside/sheet.csv
+    python benchmarks/false_positive/instruction_files/run.py --import-verdicts /outside/sheet.csv --rater NAME
+    python benchmarks/false_positive/instruction_files/run.py --write-status
 """
 
 from __future__ import annotations
@@ -48,7 +53,7 @@ if str(REPO_ROOT) not in sys.path:
 
 from agent_audit_kit.engine import run_scan  # noqa: E402
 
-from benchmarks.false_positive.instruction_files import corpus  # noqa: E402
+from benchmarks.false_positive.instruction_files import adjudicate, corpus  # noqa: E402
 from benchmarks.feed_snapshot import pinned_feeds  # noqa: E402
 
 RESULTS_JSON = _HERE / "results.json"
@@ -170,11 +175,12 @@ def adjudication_template(results: dict[str, Any]) -> dict[str, Any]:
     return {
         "_comment": (
             "Human adjudication of EVERY HIGH/CRITICAL finding on the instruction-file "
-            "benign slice. No script writes a verdict. Set each `verdict` to "
-            "true_positive, false_positive or ambiguous (ambiguous counts in the "
-            "denominator only, as in the MCP slice), fill in rater and run_date, then "
-            "update RESULTS.md and run `make fp-instruction-check`. While any verdict "
-            "is null the slice is pending and no rate may be stated."
+            "benign slice. No script writes a verdict except run.py --import-verdicts, "
+            "which copies them from the blind sheet a person filled in "
+            "(run.py --blind-sheet). Verdicts are true_positive, false_positive or "
+            "ambiguous (ambiguous counts in the denominator only, as in the MCP slice); "
+            "then run.py --write-status and `make fp-instruction-check`. While any "
+            "verdict is null the slice is pending and no rate may be stated."
         ),
         "rater": None,
         "run_date": None,
@@ -233,7 +239,11 @@ def main() -> int:
         help="Write the empty adjudication.json for the committed results; refuses if any verdict is set.",
     )
     ap.add_argument("--sheet", default=None, help="Write the adjudication sheet (with third-party text) here.")
+    adjudicate.add_arguments(ap)
     args = ap.parse_args()
+
+    if adjudicate.wants(args):
+        return adjudicate.cli(args)
 
     if args.init_adjudication:
         results = json.loads(RESULTS_JSON.read_text(encoding="utf-8"))

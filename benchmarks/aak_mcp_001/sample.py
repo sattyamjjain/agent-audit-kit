@@ -34,19 +34,31 @@ Outputs:
   third-party evidence (URLs, registry text, probe answers), all redacted.
 
     python benchmarks/aak_mcp_001/sample.py --population P.jsonl --write --sheet-dir /outside/repo
-    python benchmarks/aak_mcp_001/sample.py --import-csv /outside/repo/adjudication-sheet.csv
+    python benchmarks/aak_mcp_001/sample.py --import-csv /outside/repo/adjudication-sheet.csv --rater NAME
+    python benchmarks/aak_mcp_001/sample.py --agreement /outside/repo/second-rater.csv
+    python benchmarks/aak_mcp_001/sample.py --write-status
     python benchmarks/aak_mcp_001/sample.py --status
+
+``--import-csv`` is all or nothing and records the rater, the date, ``"blind":
+true`` and the SHA-256 of RESULTS.md's pre-registered "Step 3 decision rule";
+it refuses to run while the page has none. A verdict already set changes only
+with ``--second-look``, which keeps the row's ``blind_verdict`` and marks it
+``revised``. ``--agreement`` prints Cohen's kappa between ``verdicts.json`` and
+a second rater's filled sheet without importing it. ``--write-status`` (in
+``status.py``) replaces the page's status section once every verdict is set.
 """
 
 from __future__ import annotations
 
 import argparse
+import copy
 import csv
 import hashlib
 import io
 import json
 import sys
 from collections import Counter
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -55,6 +67,7 @@ REPO = HERE.parents[1]
 SAMPLE_JSON = HERE / "sample.json"
 VERDICTS_JSON = HERE / "verdicts.json"
 CODEBOOK_MD = HERE / "CODEBOOK.md"
+RESULTS_MD = HERE / "RESULTS.md"
 
 SAMPLE_SIZE = 150
 MIN_PER_STRATUM = 4
@@ -406,40 +419,145 @@ def write_sheet(sample_doc: dict[str, Any], records: list[dict[str, Any]], out_d
     return md_path, csv_path
 
 
-def _endpoints() -> Any:
+def _by_path(key: str, path: Path) -> Any:
     import importlib.util
 
-    key = "aak_mcp_001_endpoints"
     if key in sys.modules:
         return sys.modules[key]
-    spec = importlib.util.spec_from_file_location(key, HERE / "endpoints.py")
+    spec = importlib.util.spec_from_file_location(key, path)
     if spec is None or spec.loader is None:
-        raise ImportError("endpoints.py")
+        raise ImportError(path.name)
     mod = importlib.util.module_from_spec(spec)
     sys.modules[key] = mod
     spec.loader.exec_module(mod)
     return mod
 
 
-def import_csv(csv_path: Path, verdicts_doc: dict[str, Any]) -> tuple[dict[str, Any], int]:
-    """Copy filled ``verdict``/``note`` cells into a verdicts document. Rejects an
-    unknown code or a hit_id that is not in the sample; blank cells stay null."""
-    by_id = {v["hit_id"]: v for v in verdicts_doc["verdicts"]}
-    set_count = 0
+def _endpoints() -> Any:
+    return _by_path("aak_mcp_001_endpoints", HERE / "endpoints.py")
+
+
+def _status() -> Any:
+    return _by_path("aak_mcp_001_status", HERE / "status.py")
+
+
+def _row_changes(rows: list[dict[str, str]], by_id: dict[str, dict[str, Any]],
+                 second_look: bool) -> tuple[list[str], list[tuple[dict[str, Any], str, str]]]:
+    """Per-row checks of a filled sheet; the problems and the rows that carry a code."""
+    problems: list[str] = []
+    changes: list[tuple[dict[str, Any], str, str]] = []
+    seen: set[str] = set()
+    for row in rows:
+        hid = (row.get("hit_id") or "").strip()
+        verdict = (row.get("verdict") or "").strip()
+        sheet_no = (row.get("sheet_no") or "").strip()
+        label = f"sheet {sheet_no or '?'}"
+        if hid not in by_id:
+            problems.append(f"{label}: hit_id {hid!r} is not in the sample")
+            continue
+        if hid in seen:
+            problems.append(f"{label}: hit_id {hid} is listed twice")
+            continue
+        seen.add(hid)
+        entry = by_id[hid]
+        if sheet_no and sheet_no != str(entry["sheet_no"]):
+            problems.append(f"{label}: hit {hid} is sheet {entry['sheet_no']}; the sheet was edited or reordered")
+        if not verdict:
+            continue
+        if verdict not in LABELS:
+            problems.append(f"{label}: {verdict!r} is not a code ({', '.join(LABELS)})")
+            continue
+        old = entry.get("verdict")
+        if old is None and second_look:
+            problems.append(f"{label}: --second-look revises verdicts already given blind, and this hit "
+                            "has none yet; import it blind first")
+        elif old is not None and old != verdict and not second_look:
+            problems.append(f"{label}: verdicts.json already says {old}; re-import with --second-look "
+                            "to revise a verdict after a comparison")
+        changes.append((entry, verdict, (row.get("note") or "").strip()))
+    return problems, changes
+
+
+def import_csv(csv_path: Path, verdicts_doc: dict[str, Any], *, rater: str | None = None,
+               run_date: str | None = None, second_look: bool = False,
+               decision_sha256: str | None = None) -> tuple[dict[str, Any], int]:
+    """Copy filled ``verdict``/``note`` cells into a copy of a verdicts document.
+
+    All or nothing: every problem is collected and one ValueError lists them.
+    Refused: a sheet inside the repository, a hit_id that is not in the sample
+    or is listed twice, a sheet_no that is not the hit's, an unknown code, a
+    changed verdict without ``second_look``, a second look at a hit with no
+    verdict yet, a second rater, and a decision rule whose SHA-256 differs from
+    the one an earlier import recorded. Blank cells stay null.
+
+    Returns:
+        The updated copy and how many verdicts it sets or revises.
+    """
+    if _inside_repo(csv_path):
+        raise ValueError("the sheet is inside the repository; it holds third-party evidence, so keep it outside")
+    problems: list[str] = []
+    if rater is not None and verdicts_doc.get("rater") not in (None, rater):
+        problems.append(f"verdicts.json holds {verdicts_doc['rater']}'s verdicts; compare a second rater's "
+                        "sheet with --agreement instead of importing it")
+    if decision_sha256 is not None and verdicts_doc.get("decision_rule_sha256") not in (None, decision_sha256):
+        problems.append("the Step 3 decision rule on RESULTS.md changed after verdicts were imported")
+    if run_date is not None:
+        try:
+            date.fromisoformat(run_date)
+        except ValueError:
+            problems.append(f"run date {run_date!r} is not YYYY-MM-DD")
+    doc = copy.deepcopy(verdicts_doc)
+    by_id = {v["hit_id"]: v for v in doc["verdicts"]}
     with csv_path.open(encoding="utf-8", newline="") as fh:
-        for row in csv.DictReader(fh):
-            hid = (row.get("hit_id") or "").strip()
-            verdict = (row.get("verdict") or "").strip()
-            if hid not in by_id:
-                raise ValueError(f"hit_id {hid!r} is not in the sample")
-            if not verdict:
-                continue
-            if verdict not in LABELS:
-                raise ValueError(f"sheet {row.get('sheet_no')}: {verdict!r} is not a code ({', '.join(LABELS)})")
-            by_id[hid]["verdict"] = verdict
-            by_id[hid]["note"] = (row.get("note") or "").strip()
-            set_count += 1
-    return verdicts_doc, set_count
+        row_problems, changes = _row_changes(list(csv.DictReader(fh)), by_id, second_look)
+    problems += row_problems
+    if problems:
+        raise ValueError("\n".join(problems))
+    prior = any(v.get("verdict") is not None for v in verdicts_doc["verdicts"])
+    fresh = revised = 0
+    for entry, verdict, note in changes:
+        old = entry.get("verdict")
+        if old == verdict:
+            if note:
+                entry["note"] = note
+            continue
+        if old is None:
+            fresh += 1
+        else:
+            revised += 1
+            entry.setdefault("blind_verdict", old)
+            entry["revised"] = entry["blind_verdict"] != verdict
+            if not entry["revised"]:
+                del entry["blind_verdict"], entry["revised"]
+        entry["verdict"], entry["note"] = verdict, note
+    if rater is not None:
+        doc["rater"] = rater
+    if run_date is not None and fresh:
+        doc["run_date"] = run_date
+    if run_date is not None and revised:
+        doc["second_look_date"] = run_date
+    doc["blind"] = bool(verdicts_doc.get("blind")) if prior else True
+    if decision_sha256 is not None:
+        doc["decision_rule_sha256"] = decision_sha256
+    return doc, fresh + revised
+
+
+def first_look(verdicts_doc: dict[str, Any]) -> dict[str, str]:
+    """Each set verdict as it was given blind, before any second look."""
+    return {v["hit_id"]: str(v.get("blind_verdict") or v["verdict"])
+            for v in verdicts_doc["verdicts"] if v.get("verdict") is not None}
+
+
+def sheet_codes(csv_path: Path, verdicts_doc: dict[str, Any]) -> dict[str, str]:
+    """A second rater's filled sheet as ``{hit_id: code}``, validated, never imported."""
+    if _inside_repo(csv_path):
+        raise ValueError("the sheet is inside the repository; keep it outside")
+    by_id = {v["hit_id"]: {**v, "verdict": None} for v in verdicts_doc["verdicts"]}
+    with csv_path.open(encoding="utf-8", newline="") as fh:
+        problems, changes = _row_changes(list(csv.DictReader(fh)), by_id, False)
+    if problems:
+        raise ValueError("\n".join(problems))
+    return {entry["hit_id"]: verdict for entry, verdict, _ in changes}
 
 
 def write_artifacts(sample_doc: dict[str, Any], sample_path: Path = SAMPLE_JSON,
@@ -467,6 +585,52 @@ def _inside_repo(path: Path) -> bool:
     return True
 
 
+def _adjudication_cli(args: argparse.Namespace) -> int:
+    """``--agreement`` and ``--write-status``. Exit 0, or 1 when refused."""
+    status = _status()
+    verdicts_doc = json.loads(VERDICTS_JSON.read_text(encoding="utf-8"))
+    try:
+        if args.agreement:
+            shared = status.shared()
+            result = shared.agreement(first_look(verdicts_doc), sheet_codes(args.agreement, verdicts_doc))
+            print(f"verdicts.json vs second rater: {result['agree']} of {result['n']} agree, Cohen's kappa "
+                  f"{shared.format_kappa(result['kappa'])}")
+            for hid, a, b in result["disagreements"]:
+                print(f"  {hid}: {a} vs {b}")
+            return 0
+        sample_doc = json.loads(SAMPLE_JSON.read_text(encoding="utf-8"))
+        status.write_status(RESULTS_MD, sample_doc, verdicts_doc)
+    except ValueError as exc:
+        print(f"refusing: {exc}", file=sys.stderr)
+        return 1
+    print(f"wrote the status section of {RESULTS_MD.name}")
+    return 0
+
+
+def _import_cli(args: argparse.Namespace) -> int:
+    """``--import-csv``: 0 imported, 1 refused (nothing written), 2 no ``--rater``."""
+    if not args.rater:
+        print("--import-csv needs --rater NAME", file=sys.stderr)
+        return 2
+    status = _status()
+    rule_sha = status.shared().section_sha256(RESULTS_MD.read_text(encoding="utf-8"), status.DECISION_HEADING)
+    if rule_sha is None:
+        print("refusing: RESULTS.md has no pre-registered Step 3 decision rule", file=sys.stderr)
+        return 1
+    try:
+        doc, n = import_csv(
+            args.import_csv, json.loads(VERDICTS_JSON.read_text(encoding="utf-8")),
+            rater=args.rater, second_look=args.second_look, decision_sha256=rule_sha,
+            run_date=args.run_date or datetime.now(timezone.utc).date().isoformat(),
+        )
+    except ValueError as exc:
+        print(f"refusing the import, nothing written:\n{exc}", file=sys.stderr)
+        return 1
+    VERDICTS_JSON.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
+    print(f"imported {n} verdicts into {VERDICTS_JSON.name}")
+    return 0
+
+
 def read_population(path: Path) -> list[dict[str, Any]]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
@@ -477,15 +641,25 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--write", action="store_true", help="write sample.json, verdicts.json, CODEBOOK.md")
     ap.add_argument("--sheet-dir", type=Path, default=None, help="where the blind sheet goes (outside the repo)")
     ap.add_argument("--import-csv", type=Path, default=None, help="copy verdicts from a filled sheet CSV")
+    ap.add_argument("--rater", default=None, help="with --import-csv: who gave the verdicts")
+    ap.add_argument("--run-date", default=None, help="with --import-csv: YYYY-MM-DD (default: today, UTC)")
+    ap.add_argument("--second-look", action="store_true",
+                    help="with --import-csv: revise verdicts already given, after a comparison")
+    ap.add_argument("--agreement", type=Path, default=None,
+                    help="Cohen's kappa between verdicts.json and a second rater's filled sheet")
+    ap.add_argument("--write-status", action="store_true",
+                    help="replace RESULTS.md's status section from the verdicts (every verdict set)")
     ap.add_argument("--status", action="store_true", help="how many verdicts are set")
     args = ap.parse_args(argv)
 
+    if args.agreement or args.write_status:
+        return _adjudication_cli(args)
+    if args.import_csv:
+        code = _import_cli(args)
+        if code:
+            return code
     if args.status or args.import_csv:
         doc = json.loads(VERDICTS_JSON.read_text(encoding="utf-8"))
-        if args.import_csv:
-            doc, n = import_csv(args.import_csv, doc)
-            VERDICTS_JSON.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
-            print(f"imported {n} verdicts into {VERDICTS_JSON.relative_to(REPO)}")
         counts = Counter(v["verdict"] or "(pending)" for v in doc["verdicts"])
         print(f"verdicts: {dict(sorted(counts.items()))}")
         return 0
