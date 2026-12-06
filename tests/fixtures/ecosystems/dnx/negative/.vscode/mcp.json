@@ -1,0 +1,29 @@
+{
+  "servers": {
+    "winforms": {
+      "type": "stdio",
+      "command": "dnx",
+      "args": ["Modernial.UI.WinForm@3.8.0.8", "--yes"]
+    },
+    "kernel": {
+      "type": "stdio",
+      "command": "dnx",
+      "args": ["Microsoft.SemanticKernel.Core@[1.71.0]", "--yes"]
+    },
+    "kernel-option": {
+      "type": "stdio",
+      "command": "dnx",
+      "args": ["--yes", "Microsoft.SemanticKernel.Core", "--version", "1.71.0"]
+    },
+    "json-tool-exec": {
+      "type": "stdio",
+      "command": "dotnet",
+      "args": ["tool", "exec", "Newtonsoft.Json@13.0.1", "--yes"]
+    },
+    "refused-by-dnx": {
+      "type": "stdio",
+      "command": "dnx",
+      "args": ["Modernial.UI.WinForm@3.8.0.7", "--version", "3.8.0.7", "--yes"]
+    }
+  }
+}

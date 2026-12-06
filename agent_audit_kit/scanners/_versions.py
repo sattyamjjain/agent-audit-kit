@@ -428,7 +428,10 @@ def parse_range(spec: str, dialect: str) -> Spans | None:
 
     Args:
         spec: The specifier as written: `^1.2.3`, `>=1.0,<2`, `1.2.x || 2.x`.
-        dialect: "npm", "poetry" or "pep440".
+        dialect: "npm", "poetry" or "pep440". "nuget" (a dnx launch's version)
+            is never read here: NuGet writes ranges in interval notation and
+            versions with four numbers, so it is always None, and an exact
+            version is read by `_launchers.nuget_exact` instead.
 
     Returns:
         A sorted tuple of disjoint `[lo, hi)` spans, empty when the specifier
@@ -436,7 +439,7 @@ def parse_range(spec: str, dialect: str) -> Spans | None:
         read.
     """
     text = spec.strip()
-    if not text or text in ("*", "x", "X"):
+    if not text or text in ("*", "x", "X") or dialect == "nuget":
         return None
     if dialect == "npm":
         alternatives = text.split("||")

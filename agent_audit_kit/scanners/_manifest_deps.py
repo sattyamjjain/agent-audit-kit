@@ -79,6 +79,7 @@ from agent_audit_kit.scanners._launchers import (
     basename,
     launched_packages,
     npm_spec,
+    nuget_spec,
     py_spec,
     shell_tokens,
     starts_with_launcher,
@@ -106,8 +107,8 @@ class Declaration:
 
     name: str               # the package name as written
     version: str            # the version text as written; empty when none
-    dialect: str            # how to read `version`: "npm", "poetry" or "pep440"
-    ecosystem: str | None   # "js", "py", or None when the registry is unknown
+    dialect: str            # how to read `version`: "npm", "poetry", "pep440" or "nuget"
+    ecosystem: str | None   # "js", "py", "nuget" (a dnx launch), or None when the registry is unknown
     kind: str               # "dependency", "constraint", "override" or "launch"
     text: str               # the declaration as it reads, for the evidence
     # Which install the declaration belongs to: a requirements file, a PEP 621
@@ -452,6 +453,15 @@ def _launch_declarations(
             if parts.kind == "registry" and parts.name:
                 found.append(Declaration(parts.name, parts.version, "npm", "js", "launch", text,
                                          argv=line, path=where, spec=launched.spec))
+        elif launched.ecosystem == "nuget":
+            # dnx: the version is the spec's (`Pkg@1.2.3`) or `--version`'s, which
+            # the declaration's text then shows.
+            parts = nuget_spec(launched.spec)
+            if parts.kind == "registry" and parts.name:
+                if launched.version and not parts.version:
+                    text += f" --version {launched.version}"
+                found.append(Declaration(parts.name, parts.version or launched.version, "nuget", "nuget",
+                                         "launch", text, argv=line, path=where, spec=launched.spec))
         else:
             parts = py_spec(launched.spec)
             if parts.kind != "local" and parts.name:

@@ -264,6 +264,8 @@ def packages(command: str) -> list[_Package]:
         if hit is not None:
             launched, resume, _command_at = hit
             for one in launched:
+                if one.ecosystem not in _REGISTRY:
+                    continue  # a dnx (NuGet) launch: these rules read PyPI and npm packages
                 declaration = _declaration(one.ecosystem, one.spec, f"{one.launcher} {one.spec}")
                 if declaration is not None:
                     found.append(_Package(dataclasses.replace(declaration, kind="launch"), one))

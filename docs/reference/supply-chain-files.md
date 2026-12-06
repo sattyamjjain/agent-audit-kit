@@ -15,7 +15,7 @@ and never touches the network.
 | crates.io | `Cargo.lock` (blocks with a `source` line) | not read |
 | Go | not read (`go.sum` lists modules outside the build) | `go.mod` `require` lines, after its `replace` lines |
 | Maven | `gradle.lockfile`, `gradle/dependency-locks/*.lockfile` | `pom.xml`, `build.gradle`, `build.gradle.kts`, `libs.versions.toml` |
-| NuGet | `packages.lock.json` | `*.csproj`, `*.fsproj`, `*.vbproj`, `Directory.Packages.props`, `packages.config` |
+| NuGet | `packages.lock.json` | `*.csproj`, `*.fsproj`, `*.vbproj`, `Directory.Packages.props`, `packages.config`, MCP config `dnx` launches |
 | RubyGems | `Gemfile.lock` | not read (`Gemfile`) |
 | Packagist | `composer.lock` | not read (`composer.json`) |
 | Swift (OSV's `SwiftURL`) | `Package.resolved` (formats 1, 2 and 3; an Xcode project's or workspace's too) | not read (`Package.swift`) |
@@ -71,6 +71,40 @@ does. A package OSV lists under another repository (an ecosystem of
 
 Not judged: a version range (`[12.0.1,13.0.0)`, `[12.0.3]`), a floating version
 (`12.*`) and an MSBuild property (`$(NewtonsoftVersion)`).
+
+### `dnx` launches
+
+.NET 10's `dnx` fetches a NuGet tool package and runs it, and NuGet.org prints an
+MCP server's config as a `dnx` launch:
+
+```json
+{"servers": {"Contoso.SampleMcpServer": {"type": "stdio", "command": "dnx",
+  "args": ["Contoso.SampleMcpServer@0.0.1-beta", "--yes"]}}}
+```
+
+AAK reads it, and `dotnet tool exec` (the command `dnx` runs), with the grammar of
+[`dotnet tool exec`](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-tool-exec):
+the first argument that is no option and no option's value is the package,
+`Package` or `Package@version`; options may come before or after it, up to `--`;
+`--version`, `--source`, `--add-source`, `--configfile`, `-v|--verbosity`,
+`-a|--arch` and `--framework` take a value. A bare version is that one release, as
+dnx reads it, and so are `--version 1.2.3` and `@[1.2.3]`; dnx refuses a launch
+that names a version both ways, or beside `--prerelease`, so such a launch runs
+nothing and is not judged.
+
+| Launch | AAK-SUPPLY-001 | Feed rules |
+|---|---|---|
+| `dnx Some.Server@1.2.3 --yes` | pinned | AAK-MALICIOUS-RELEASE-001 and AAK-KNOWN-VULN-001 judge 1.2.3 |
+| `dnx Some.Server --version 1.2.3` | pinned | as above |
+| `dnx Some.Server --yes` | no version pin | AAK-MALICIOUS-RELEASE-002 and AAK-KNOWN-VULN-003, any release |
+| `dnx Some.Server@1.*`, `@[1.0,2.0)`, `--prerelease` | not pinned | as above: a NuGet range is not read |
+| `dotnet tool exec Some.Server` | not read | as above |
+
+A launch with no version runs the version a local tool manifest
+(`.config/dotnet-tools.json`) names when one lists the package; the manifest is
+not read, so such a launch is still reported. `aak scan --include-user-config`
+reads npx's and uv's caches, not the NuGet packages folder dnx runs a tool from
+(`dotnet nuget locals global-packages --list` prints it).
 
 ## RubyGems, Packagist and Swift
 

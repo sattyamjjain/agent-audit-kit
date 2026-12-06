@@ -1,0 +1,24 @@
+{
+  "servers": {
+    "winforms-range": {
+      "type": "stdio",
+      "command": "dnx",
+      "args": ["Modernial.UI.WinForm@[4.0,5.0)", "--yes"]
+    },
+    "kernel-range": {
+      "type": "stdio",
+      "command": "dnx",
+      "args": ["Microsoft.SemanticKernel.Core@[2.0,3.0)", "--yes"]
+    },
+    "kernel-manifest": {
+      "type": "stdio",
+      "command": "dnx",
+      "args": ["Microsoft.SemanticKernel.Core", "--yes"]
+    },
+    "json-tool-exec": {
+      "type": "stdio",
+      "command": "dotnet",
+      "args": ["tool", "exec", "Newtonsoft.Json", "--yes"]
+    }
+  }
+}

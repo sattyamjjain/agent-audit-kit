@@ -13,8 +13,8 @@ What it reads (outside `SKIP_DIRS`, anywhere under the root):
 * A declaration that pins one version: requirements*.txt, pyproject.toml,
   Pipfile and package.json (its dependency maps and overrides, not its
   scripts), read by `_dependency_pins` as the version pins read them, and MCP
-  configs, whose launches (`npx -y pkg@1.2.3`, `uvx pkg==1.2.3`) `_manifest_deps`
-  reads. A range, or no version, matches only an entry that lists
+  configs, whose launches (`npx -y pkg@1.2.3`, `uvx pkg==1.2.3`, NuGet's
+  `dnx Pkg@1.2.3`) `_manifest_deps` reads. A range, or no version, matches only an entry that lists
   every release of the package (a typosquat): a range does not say which
   release was installed, and the vendor's own advice after 1.107.0 was a range
   that excluded it.
@@ -79,7 +79,7 @@ from ._dependency_pins import read_manifest, read_text
 from ._ecosystem_deps import dependency_file, entries, read_limit, verb
 from ._helpers import MCP_SERVER_KEYS, find_line_numbers, kept_dirs, make_finding, read_text_capped, strip_jsonc
 from ._launcher_caches import metadata_version_line, npm_cache_dir, npx_cached, resolved, uv_cache_dir, uv_cached
-from ._launchers import is_registry_spec, launch_head
+from ._launchers import is_registry_spec, launch_head, nuget_exact
 from ._manifest_deps import (
     MAX_MANIFEST_BYTES,
     Declaration,
@@ -115,7 +115,7 @@ _LOCKFILES = {
     "go.mod": ("Go", "go.mod"),
     "cargo.lock": ("crates.io", "cargo.lock"),
 }
-_REGISTRY = {"py": "PyPI", "js": "npm"}
+_REGISTRY = {"py": "PyPI", "js": "npm", "nuget": "NuGet"}
 
 
 def dependency_kind(path: Path) -> tuple[str, str] | None:
@@ -187,7 +187,10 @@ def _dialect_name(name: str) -> bool:
 
 def exact_pin(declaration: Declaration) -> str | None:
     """The one version a declaration pins, as written, or None for a range or
-    no version. Exactness is judged by the pin table's range reader."""
+    no version. Exactness is judged by the pin table's range reader, and a dnx
+    launch's NuGet version by `nuget_exact`."""
+    if declaration.dialect == "nuget":
+        return nuget_exact(declaration.version)
     spans = parse_range(declaration.version, declaration.dialect)
     if spans is None or exact_version(spans) is None:
         return None
@@ -391,15 +394,35 @@ def _unpinned_evidence(declaration: Declaration, file_name: str, releases: list[
         f"{' (' + r.url + ')' if r.url else ''}"
         for r in releases
     )
-    state = "with no version pinned" if not declaration.version.strip() else (
-        f"pinned only to `{declaration.version}`, which admits a listed release")
     return (
-        f"{head} {state}, and the malicious-release feed lists releases of {declaration.name}: {listing}. "
+        f"{head} {unpinned_state(declaration, 'a listed release')}, and the malicious-release feed "
+        f"lists releases of {declaration.name}: {listing}. "
         "An unpinned launch runs whichever release the registry or the launcher's cache hands it. "
-        "Pin a release outside the list, and check the launcher cache "
-        "(`aak scan --include-user-config` reads npx's and uv's). "
+        f"Pin a release outside the list, and {cache_advice(declaration)}. "
         f"Feed: the {feed.origin} copy generated {feed.generated_at}."
     )
+
+
+def unpinned_state(declaration: Declaration, admitted: str) -> str:
+    """How an unpinned launch's evidence says what it pins: nothing, or a range
+    that admits `admitted`. A dnx launch's NuGet range or floating version is not
+    read (`_versions.parse_range`), so it counts as admitting any release."""
+    version = declaration.version.strip()
+    if not version:
+        return "with no version pinned"
+    if declaration.dialect == "nuget":
+        return f"pinned only to `{version}`, a NuGet range or floating version AAK does not read, so any release counts"
+    return f"pinned only to `{version}`, which admits {admitted}"
+
+
+def cache_advice(declaration: Declaration) -> str:
+    """Where to look for a release the launcher already fetched: AAK reads npx's
+    and uv's caches (`--include-user-config`), not the NuGet packages folder dnx
+    runs a tool from."""
+    if declaration.ecosystem == "nuget":
+        return ("check the NuGet packages folder dnx runs it from (`dotnet nuget locals global-packages "
+                "--list` prints it), which AAK does not read")
+    return "check the launcher cache (`aak scan --include-user-config` reads npx's and uv's)"
 
 
 def _lockfile_findings(path: Path, rel: str, feed: Feed) -> list[Finding]:

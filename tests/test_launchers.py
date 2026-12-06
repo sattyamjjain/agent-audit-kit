@@ -9,8 +9,15 @@ from agent_audit_kit.scanners._launchers import (
     image_pin_problem,
     image_reference,
     invocation,
+    invocation_packages,
+    is_registry_spec,
+    launch_evidence,
+    launch_subject,
     launched_packages,
     npm_spec,
+    nuget_exact,
+    nuget_spec,
+    pin_problem,
     py_spec,
     run_image,
     shell_tokens,
@@ -216,3 +223,105 @@ def test_image_pin_problem(image: str, problem: str | None) -> None:
 def test_image_reference(token: str, parts: tuple[str, str | None, str | None] | None) -> None:
     ref = image_reference(token)
     assert (None if ref is None else (ref.name, ref.tag, ref.digest)) == parts
+
+
+# ---- dnx (.NET 10), the NuGet tool launcher -------------------------------------
+#
+# The grammar is `dotnet tool exec`'s: learn.microsoft.com/dotnet/core/tools/dotnet-tool-exec
+# and dotnet/sdk's ToolExecuteCommandDefinition.cs, CommonArguments.cs and
+# VersionRangeUtilities.cs (tests/fixtures/ecosystems/dnx/README.md cites each).
+
+
+def _dnx(argv: list[str]) -> list[tuple[str, str, str, str]]:
+    return [(x.ecosystem, x.spec, x.launcher, x.version) for x in invocation_packages(argv)]
+
+
+@pytest.mark.parametrize(("argv", "expected"), [
+    # NuGet.org's own MCP config: the option after the package is dnx's.
+    (["dnx", "Contoso.SampleMcpServer@0.0.1-beta", "--yes"],
+     [("nuget", "Contoso.SampleMcpServer@0.0.1-beta", "dnx", "")]),
+    (["dnx", "-y", "Pkg"], [("nuget", "Pkg", "dnx", "")]),
+    # `--version` names the version, before or after the package, `=` or `:` inline.
+    (["dnx", "--yes", "Pkg", "--version", "1.2.3"], [("nuget", "Pkg", "dnx", "1.2.3")]),
+    (["dnx", "--version", "1.2.3", "Pkg"], [("nuget", "Pkg", "dnx", "1.2.3")]),
+    (["dnx", "--version:1.2.3", "Pkg"], [("nuget", "Pkg", "dnx", "1.2.3")]),
+    (["dnx", "--version=1.2.3", "Pkg"], [("nuget", "Pkg", "dnx", "1.2.3")]),
+    # Option values are skipped; `--interactive` takes only `true` or `false`.
+    (["dnx", "--add-source", "https://feed.example/v3/index.json", "Pkg"], [("nuget", "Pkg", "dnx", "")]),
+    (["dnx", "--source", "s", "--configfile", "nuget.config", "-v", "q", "Pkg"], [("nuget", "Pkg", "dnx", "")]),
+    (["dnx", "--interactive", "Pkg"], [("nuget", "Pkg", "dnx", "")]),
+    (["dnx", "--interactive", "false", "Pkg"], [("nuget", "Pkg", "dnx", "")]),
+    # After `--` everything is the tool's, `--version` included.
+    (["dnx", "Pkg", "--", "--version", "1.0.0"], [("nuget", "Pkg", "dnx", "")]),
+    # A version both ways, or beside `--prerelease`, is refused by dnx: nothing runs.
+    (["dnx", "Pkg@1.0.0", "--version", "1.0.0"], []),
+    (["dnx", "Pkg@1.0.0", "--prerelease"], []),
+    (["dnx", "--prerelease", "Pkg", "--version", "1.0.0"], []),
+    (["dnx", "Pkg", "--prerelease"], [("nuget", "Pkg", "dnx", "")]),
+    # `dotnet tool exec` (and `execute`) is the command dnx runs; `dotnet dnx` its alias.
+    (["dotnet", "tool", "exec", "Pkg@1.0.0"], [("nuget", "Pkg@1.0.0", "dotnet tool exec", "")]),
+    (["dotnet", "tool", "execute", "Pkg"], [("nuget", "Pkg", "dotnet tool execute", "")]),
+    (["dotnet", "dnx", "Pkg"], [("nuget", "Pkg", "dotnet dnx", "")]),
+    (["/usr/share/dotnet/dnx.cmd", "Pkg"], [("nuget", "Pkg", "dnx", "")]),
+    # `dotnet run` and `dotnet tool run` fetch nothing.
+    (["dotnet", "run", "--project", "Server.csproj"], []),
+    (["dotnet", "tool", "run", "sk"], []),
+    (["dnx"], []),
+])
+def test_dnx_grammar(argv: list[str], expected: list[tuple[str, str, str, str]]) -> None:
+    assert _dnx(argv) == expected
+
+
+def test_a_dnx_option_scan_stops_at_the_next_launcher() -> None:
+    # Each launch is read once, so a line of many is read in one pass.
+    assert _specs(["bash", "-c", "dnx A --yes dnx B@1.0.0 && npx -y c@1.0.0"]) == [
+        ("nuget", "A", False), ("nuget", "B@1.0.0", False), ("js", "c@1.0.0", False)]
+    assert starts_with_launcher(["dnx", "Pkg"])
+    assert invocation(["dnx", "Pkg", "serve"]) == (invocation_packages(["dnx", "Pkg"]), [])
+
+
+@pytest.mark.parametrize(("spec", "expected"), [
+    ("Pkg", ("registry", "Pkg", "")),
+    ("Pkg@1.2.3", ("registry", "Pkg", "1.2.3")),
+    ("Pkg@[1.0,2.0)", ("registry", "Pkg", "[1.0,2.0)")),
+    ("Pkg@1.0@x", ("registry", "Pkg", "1.0")),
+    ("./artifacts/Pkg.1.0.0.nupkg", ("local", "", "")),
+    ("https://feed.example/Pkg", ("local", "", "")),
+])
+def test_nuget_spec(spec: str, expected: tuple[str, str, str]) -> None:
+    parts = nuget_spec(spec)
+    assert (parts.kind, parts.name, parts.version) == expected
+
+
+@pytest.mark.parametrize(("version", "exact"), [
+    ("1.2.3", "1.2.3"), ("1.2.3.4", "1.2.3.4"), ("1.0.0-beta", "1.0.0-beta"), ("[1.2.3]", "1.2.3"),
+    ("1.*", None), ("[1.0,2.0)", None), ("(,2.0]", None), ("*-*", None), ("latest", None), ("", None),
+])
+def test_nuget_exact(version: str, exact: str | None) -> None:
+    assert nuget_exact(version) == exact
+
+
+@pytest.mark.parametrize(("argv", "problem"), [
+    (["dnx", "Pkg@1.2.3", "--yes"], None),
+    (["dnx", "Pkg@[1.2.3]"], None),
+    (["dnx", "Pkg", "--version", "1.2.3.4"], None),
+    (["dnx", "Pkg", "--yes"], "no version pin"),
+    (["dnx", "Pkg", "--prerelease"], "no version pin"),
+    (["dnx", "Pkg@1.*"], "floating version `1.*`"),
+    (["dnx", "Pkg@[1.0,2.0]"], "version range `[1.0,2.0]`"),
+    (["dnx", "Pkg", "--version", "2.*"], "floating version `2.*` given to `--version`"),
+    # A parenthesis would end the evidence's `(<problem>)` early, so the range is not quoted.
+    (["dnx", "Pkg@[1.0,2.0)"], "version range"),
+    (["dnx", "./Pkg.nupkg"], None),
+])
+def test_dnx_pin_problem(argv: list[str], problem: str | None) -> None:
+    [launched] = invocation_packages(argv)
+    assert pin_problem(launched) == problem
+    if problem is not None:
+        evidence = launch_evidence("s", launched.spec, problem)
+        assert launch_subject(evidence) == f"Server 's' arg: {launched.spec}"
+
+
+def test_a_dnx_spec_is_a_registry_spec_unless_it_is_a_path() -> None:
+    assert is_registry_spec("nuget", "Pkg@1.0.0")
+    assert not is_registry_spec("nuget", "./Pkg.nupkg")

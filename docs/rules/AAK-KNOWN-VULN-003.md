@@ -38,8 +38,9 @@ this question of malware; this rule asks it of every advisory in the feed.
 A launch in an MCP client config (`.mcp.json`, `mcp.json` such as
 `.vscode/mcp.json`, `claude_desktop_config.json`, `*.mcp.json`, `*.mcp.yaml`,
 `*.mcp.yml`), through the launch grammar AAK-SUPPLY-001 reads (npx, pnpx, bunx,
-`npm exec`, `pnpm dlx`, `yarn dlx`, uvx, `uv tool run`, `pipx run`, and `--with`
-packages), of a PyPI or npm package from its registry, when the launch:
+`npm exec`, `pnpm dlx`, `yarn dlx`, uvx, `uv tool run`, `pipx run`, `--with`
+packages, and .NET 10's `dnx` and `dotnet tool exec`), of a PyPI, npm or NuGet
+package from its registry, when the launch:
 
 - names no version (`npx -y @bytebase/dbhub`, `uvx vllm`), or a tag (`@latest`,
   whatever the registry says today): it can fetch any release;
@@ -58,9 +59,16 @@ and the advisory feed holds an advisory whose affected releases it admits.
 | `npx -y github:bytebase/dbhub` | nothing: not the registry |
 | a package whose advisory names no fixed release | the advisory's severity |
 | `npx -y lodash@<4.17.0` (every release it admits affected) | the advisory's severity |
+| `dnx Microsoft.SemanticKernel.Core --yes` (GHSA-2ww3-72rp-wpp4, below 1.71.0) | MEDIUM |
+| `dnx Microsoft.SemanticKernel.Core@1.70.0 --yes`, or `--version 1.70.0` | [AAK-KNOWN-VULN-001](AAK-KNOWN-VULN-001.md): one release |
+| `dnx Microsoft.SemanticKernel.Core@[2.0,3.0) --yes` | MEDIUM: a NuGet range is not read, so it counts as any release |
 
 One finding per launch and advisory: two servers that launch one package are two
-launches.
+launches. A `dnx` launch with no version is judged even where a local tool
+manifest (`.config/dotnet-tools.json`) pins the package, which dnx would then
+run; the manifest is not read, and neither is the NuGet packages folder dnx
+runs a tool from. [Supply-chain files](../reference/supply-chain-files.md) has
+the grammar.
 
 ## Severity
 
