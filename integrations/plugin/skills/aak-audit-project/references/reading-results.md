@@ -16,7 +16,7 @@ object, `compact-v1`. Keys are only ever added within `compact-v1`, never rename
 | `findings` | The listed findings, worst first. |
 | `byRule` | Each rule with listed or omitted findings, with `ruleId` and `count`, the most frequent first. |
 | `feeds` | Per offline feed (`maliciousReleases`, `knownVulnerabilities`), `ageDays` and `stale`. |
-| `notes` | Sentences to pass on: an incomplete scan, findings counted below the floor, suppressed findings, a stale feed. |
+| `notes` | Sentences to pass on: an incomplete scan, findings counted below the floor, suppressed findings, advisory findings hidden (`--include-advisory` lists them), a stale feed. |
 | `fileCheck` | Only from `check-file`: which file kind it judged, the scanners it ran, and the rules a one-file check cannot run. |
 
 Each entry of `findings`:

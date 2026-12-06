@@ -4,7 +4,7 @@ Every handler runs code `aak` itself runs, so a tool and its command never disag
 
 | Tool | Runs |
 |---|---|
-| `aak_scan_project` | `engine.run_scan`, the root's config and suppressions, `output.compact` |
+| `aak_scan_project` | `engine.run_scan`, the root's config and suppressions, `rules.tiers.hide_advisory`, `output.compact` |
 | `aak_check_config` | `commands.check_file.configured_check` (so `fastpath.check_file`) |
 | `aak_vet_install` | `vet.vet_command`, `vet.vet_package`, `vet.vet_dir` |
 | `aak_explain_rule`, `aak_list_rules` | the registry and `rules.explain` |
@@ -174,6 +174,14 @@ def _project_scan(ctx: ToolContext, target: Path, include_user_config: bool = Fa
     return result
 
 
+def _hide_advisory(result: Any, config: dict[str, Any]) -> None:
+    """`aak scan`'s advisory tier (`rules.tiers`), with the project config's
+    `include-advisory` and `rules` in place of the flags, which a tool does not take."""
+    from agent_audit_kit.rules.tiers import hide_advisory
+
+    hide_advisory(result, include=bool(config.get("include-advisory", False)), rules=_config_list(config, "rules"))
+
+
 def _file_check(ctx: ToolContext, target: Path, content: bytes | None) -> Any:
     from agent_audit_kit.commands.check_file import configured_check
     from agent_audit_kit.fastpath import FileCheckError
@@ -211,6 +219,7 @@ def scan_project(ctx: ToolContext, args: dict[str, Any]) -> dict[str, Any]:
         raise ToolError("include_user_config needs the server started with --allow-user-config")
     target = ctx.resolve(args.get("path", "."), kind="dir")
     result = _project_scan(ctx, target, include_user_config=bool(args.get("include_user_config")))
+    _hide_advisory(result, _config(target))
     doc = compact_report(result, min_severity=_severity(args.get("severity", "medium")),
                          max_findings=int(args.get("max_findings", 25)))
     doc["root"] = target.as_posix()

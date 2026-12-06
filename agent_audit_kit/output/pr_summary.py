@@ -16,7 +16,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from agent_audit_kit.models import ScanResult, Severity
-from agent_audit_kit.output.notices import no_agent_surface_notice, suppressed_by_kind
+from agent_audit_kit.output.notices import advisory_hidden_line, no_agent_surface_notice, suppressed_by_kind
 from agent_audit_kit.rules.gating import gates_build, reasons
 
 
@@ -63,11 +63,15 @@ def render_markdown(
     total = len(result.findings)
     notice = no_agent_surface_notice(result, min_severity, project_root)
     suppressed = _suppressed_line(result)
+    advisory = advisory_hidden_line(result.advisory_hidden)
+    # A paragraph of its own under the heading, when advisory findings were hidden.
+    hidden = f"_{advisory}_\n\n" if advisory else ""
     if total == 0 and suppressed:
         return (
             f"{PR_COMMENT_MARKER}\n"
             "## AgentAuditKit — no unsuppressed findings ✅\n\n"
             f"{suppressed}\n\n"
+            f"{hidden}"
             f"Scanner evaluated **{result.rules_evaluated}** rules across "
             f"**{result.files_scanned}** files in "
             f"**{result.scan_duration_ms:.0f} ms**.\n"
@@ -78,6 +82,7 @@ def render_markdown(
                 f"{PR_COMMENT_MARKER}\n"
                 "## AgentAuditKit — no agent configuration found\n\n"
                 f"{notice}\n\n"
+                f"{hidden}"
                 f"Scanner evaluated **{result.rules_evaluated}** rules across "
                 f"**{result.files_scanned}** files in "
                 f"**{result.scan_duration_ms:.0f} ms**.\n"
@@ -85,6 +90,7 @@ def render_markdown(
         return (
             f"{PR_COMMENT_MARKER}\n"
             "## AgentAuditKit — no security findings ✅\n\n"
+            f"{hidden}"
             f"Scanner evaluated **{result.rules_evaluated}** rules across "
             f"**{result.files_scanned}** files in "
             f"**{result.scan_duration_ms:.0f} ms**.\n"
@@ -120,6 +126,8 @@ def render_markdown(
         lines.append(f"**Score:** {result.score}/100 ({result.grade})")
     if suppressed:
         lines += ["", suppressed]
+    if advisory:
+        lines += ["", f"_{advisory}_"]
     if notice:
         # Every finding sits below the report's floor, and the scan read no agent
         # configuration.

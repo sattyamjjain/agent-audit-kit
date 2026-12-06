@@ -14,7 +14,7 @@ knows what it can read. For uploading to GitHub, see
 | `tool.driver` | `name` `AgentAuditKit`, `version` and `semanticVersion` the release, `informationUri` the repository, `rules` the rules that have a result in this run |
 | `automationDetails` | `id` is `agent-audit-kit/`; GitHub reads the part before the final `/` as the analysis category |
 | `invocations` | One invocation: `executionSuccessful`, `toolExecutionNotifications` and, when there is one, `toolConfigurationNotifications` (below) |
-| `properties` | The run's property bag: `agentSurfaceFiles`, `dataFeeds` and `aakAnalysis` (below) |
+| `properties` | The run's property bag: `agentSurfaceFiles`, `dataFeeds`, `aakAnalysis` and `advisoryHidden` (below) |
 | `results` | One result per reported finding, then, unless `--sarif-suppressed omit`, one per suppressed finding (below) |
 
 ### `invocations[0]`
@@ -59,6 +59,7 @@ baseline](../how-to/suppress-and-baseline.md)). Each has a `level`, a `message`,
 | Key | Value |
 |---|---|
 | `agentSurfaceFiles` | Always written: how many files the scan read are agent surfaces (MCP client config, hook settings, skill, plugin manifest, instruction file, A2A card, IDE task file). `0` beside an empty `results` is a scan that judged no agent configuration, not a clean one |
+| `advisoryHidden` | Written only when `aak scan` hid one: how many findings of advisory-tier rules, posture checks that fire on nearly every config, it left out of `results` because `--include-advisory` was not given ([advisory findings](../cli.md#advisory-findings)) |
 | `dataFeeds` | Which copy of each offline feed the scan read: `maliciousReleases`, `knownVulnerabilities` and `runtimeAdvisories`, each an object of strings |
 | `aakAnalysis` | Which analysis decided each language's code-flow rules: `typescript` (AAK-TAINT-001 to -005), `java` and `kotlin` (AAK-TAINT-JVM-* and AAK-SPRING-AI-FILTER-EXPR-001), `csharp` (AAK-TAINT-CSHARP-*), `ruby` (AAK-TAINT-RUBY-*) and `php` (AAK-TAINT-PHP-*), each an object of strings: `status` (`data-flow`, or `pattern-fallback` without the `taint` extra's grammar), `grammar` (package and version, or empty), `candidateFiles` (files holding a call named like a tool registration) and `analysedFiles` (those the data-flow engine decided). The JSON report's `analysis` is the same object |
 

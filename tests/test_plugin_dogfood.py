@@ -15,6 +15,11 @@ scanned three ways, each compared with that file exactly:
 A finding is compared as (rule, severity, file) with its count, not its line, so a
 reworded manifest moves nothing here. A handler added to the Claude Code hooks would
 cross AAK-HOOK-007's threshold and fail the hook comparison (MASTER-PLAN R46).
+
+Each comparison is made in two parts, as `aak scan` splits a result: the findings it
+lists, and those of advisory-tier rules (`rules/tiers.py`), which it counts and lists
+only with `--include-advisory`. The expected file marks the second kind
+`"advisory": true`.
 """
 
 from __future__ import annotations
@@ -30,7 +35,8 @@ import pytest
 from agent_audit_kit import __version__
 from agent_audit_kit.engine import run_scan
 from agent_audit_kit.integrate.hosts import HOSTS
-from agent_audit_kit.models import Finding, Severity
+from agent_audit_kit.models import Finding, ScanResult, Severity
+from agent_audit_kit.rules.tiers import ADVISORY, hide_advisory
 
 REPO = Path(__file__).resolve().parent.parent
 PLUGIN = REPO / "integrations" / "plugin"
@@ -65,16 +71,30 @@ def _got(findings: list[Finding], base: Path | None = None) -> Counter[Key]:
     return out
 
 
+def _split(result: ScanResult) -> tuple[list[Finding], list[Finding]]:
+    """What `aak scan` lists by default, and the advisory-tier findings it hides."""
+    advisory = [f for f in result.findings if f.rule_id in ADVISORY]
+    assert hide_advisory(result) == len(advisory)
+    return result.findings, advisory
+
+
+def _check(result: ScanResult, entries: list[dict[str, Any]], *, base: Path | None = None,
+           file: str | None = None) -> None:
+    """The listed findings match the entries not marked advisory, the hidden ones the rest."""
+    assert not result.incomplete
+    _no_high(result.findings)
+    listed, advisory = _split(result)
+    assert _got(listed, base) == _want([e for e in entries if not e.get("advisory")], file)
+    assert _got(advisory, base) == _want([e for e in entries if e.get("advisory")], file)
+
+
 def _no_high(findings: list[Finding]) -> None:
     high = [(f.rule_id, f.file_path) for f in findings if f.severity >= Severity.HIGH]
     assert high == [], high
 
 
 def test_the_plugin_in_place_reports_exactly_the_expected_set() -> None:
-    result = run_scan(PLUGIN, strict_loading=True)
-    assert not result.incomplete
-    _no_high(result.findings)
-    assert _got(result.findings) == _want(_expected()["in_place"])
+    _check(run_scan(PLUGIN, strict_loading=True), _expected()["in_place"])
 
 
 @pytest.mark.parametrize("host", sorted(_expected()["installed"]))
@@ -89,9 +109,7 @@ def test_the_plugin_installed_reports_exactly_the_expected_set(host: str, mode: 
         result = run_scan(project, strict_loading=True, scope="machine")
     else:
         result = run_scan(project, strict_loading=True, include_user_config=True)
-    assert not result.incomplete
-    _no_high(result.findings)
-    assert _got(result.findings, installed) == _want(entry["findings"])
+    _check(result, entry["findings"], base=installed)
 
 
 @pytest.mark.parametrize("host", sorted(HOOK_FILES))
@@ -99,10 +117,7 @@ def test_each_hook_file_where_its_host_reads_it_reports_exactly_the_expected_set
     target = tmp_path / HOSTS[host].hooks_path
     target.parent.mkdir(parents=True)
     shutil.copyfile(PLUGIN / HOOK_FILES[host], target)
-    result = run_scan(tmp_path, strict_loading=True)
-    assert not result.incomplete
-    _no_high(result.findings)
-    assert _got(result.findings) == _want(_expected()["hooks"][host], HOSTS[host].hooks_path)
+    _check(run_scan(tmp_path, strict_loading=True), _expected()["hooks"][host], file=HOSTS[host].hooks_path)
 
 
 def test_the_expected_set_covers_every_hook_file_the_plugin_ships() -> None:
@@ -122,10 +137,14 @@ def _entries() -> list[dict[str, Any]]:
 
 
 def test_every_expected_finding_has_a_reason_the_readme_shows() -> None:
-    readme = (PLUGIN / "README.md").read_text(encoding="utf-8")
+    """A listed finding's row is in the README's first table, an advisory one's in the
+    table after the line naming `--include-advisory`."""
+    lines = (PLUGIN / "README.md").read_text(encoding="utf-8").splitlines()
+    split = next(i for i, line in enumerate(lines) if "--include-advisory" in line)
     for entry in _entries():
         assert entry["reason"].strip(), entry
-        assert entry["reason"] in readme, entry["reason"]
-        row = next((line for line in readme.splitlines() if line.startswith(f"| {entry['ruleId']} |")), None)
+        assert entry.get("advisory", False) is (entry["ruleId"] in ADVISORY), entry["ruleId"]
+        table = lines[split:] if entry.get("advisory") else lines[:split]
+        row = next((line for line in table if line.startswith(f"| {entry['ruleId']} |")), None)
         assert row is not None and f"| {entry['severity']} |" in row and entry["reason"] in row, entry["ruleId"]
     assert all(e["severity"] in {"MEDIUM", "LOW", "INFO"} for e in _entries())

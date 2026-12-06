@@ -22,6 +22,7 @@ from agent_audit_kit.models import Notice, ScanResult, Severity
 
 __all__ = [
     "NO_AGENT_SURFACE_NOTICE_ID",
+    "advisory_hidden_line",
     "analysis_notes",
     "SUPPRESSION_NOTICE_ID",
     "no_agent_surface_notice",
@@ -109,6 +110,18 @@ def suppressed_summary(result: ScanResult) -> str:
         return ""
     parts = ", ".join(f"{kind} {count}" for kind, count in suppressed_by_kind(result).items() if count)
     return f"{len(result.suppressed)} ({parts})"
+
+
+def advisory_hidden_line(count: int) -> str:
+    """What every report says when `aak scan` hid `count` advisory-tier findings
+    (`rules.tiers`), or '' when it hid none."""
+    if not count:
+        return ""
+    noun = "finding" if count == 1 else "findings"
+    return (
+        f"{count} advisory {noun} hidden (posture checks that fire on nearly every config): "
+        "--include-advisory shows them"
+    )
 
 
 #: What a report calls each language `ScanResult.analysis` names.

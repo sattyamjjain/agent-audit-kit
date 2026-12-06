@@ -83,6 +83,7 @@ one read per file that has a finding, of at most 2,000,000 bytes.
 | `complete` | boolean | `false` when either of the two counts above is above 0 |
 | `suppressed` | integer | Findings an `aak-ignore` comment, a waiver or the baseline suppressed, at any severity |
 | `suppressedBy` | object | `suppressed` by mechanism: `{"inline": n, "waiver": n, "baseline": n}` |
+| `advisoryHidden` | integer | Written only when `aak scan` hid one: findings of advisory-tier rules, posture checks that fire on nearly every config, left out because `--include-advisory` was not given, at any severity. None of them is in `total`, the severity counts, the score or the gate ([advisory findings](../cli.md#advisory-findings)) |
 
 `total` and `reported` differ by design. The five severity counts and `total`
 describe everything the scan found; `findings` holds only what cleared

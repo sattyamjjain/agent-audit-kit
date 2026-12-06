@@ -402,6 +402,10 @@ def format_results(
         # Per language, whether AAK-TAINT-* ran as data flow or as the pattern
         # fallback (no grammar installed), and on how many files.
         properties["aakAnalysis"] = result.analysis
+    if result.advisory_hidden:
+        # Findings of advisory-tier rules (`rules.tiers`) `aak scan` left out of
+        # `results` because `--include-advisory` was not given; written only then.
+        properties["advisoryHidden"] = result.advisory_hidden
     sarif_doc["runs"][0]["properties"] = properties
     if result.notices:
         # Suppression notices (SARIF 2.1.0 §3.20.22): about how the run was

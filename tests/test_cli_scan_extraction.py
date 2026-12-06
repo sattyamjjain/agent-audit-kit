@@ -91,6 +91,8 @@ EXPECTED_PARAMS = {
     "machine",
     # Opt-in live enumeration and its companions (tests/test_live_*.py).
     "live", "yes", "live_server", "live_timeout", "live_env", "live_allow_private", "live_out",
+    # Advisory-tier findings, hidden by default (rules/tiers.py, tests/test_rule_tiers.py).
+    "include_advisory",
 }
 
 

@@ -182,6 +182,10 @@ CONFIG_KEYS: tuple[ConfigKey, ...] = (
     ConfigKey("sarif-suppressed", "sarif_suppressed", "choice", SARIF_SUPPRESSED_CHOICES, "include",
               since=UNRELEASED,
               doc="Whether SARIF keeps suppressed findings as results carrying `suppressions[]`"),
+    ConfigKey("include-advisory", "include_advisory", "bool", default=False, floor=True, since=UNRELEASED,
+              doc="Also list the findings of advisory-tier rules, posture checks that fire on nearly every config "
+                  "(AAK-MCP-ATTEST-001); without it a report counts them and leaves them out, and so do the score "
+                  "and `fail-on`"),
     ConfigKey("gate", None, "map", since=UNRELEASED,
               doc="The config-gate hooks' settings, in the table below; each can only make the hooks stricter "
                   "than the hook command and the environment set them "

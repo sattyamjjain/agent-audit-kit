@@ -58,6 +58,7 @@ def _busy_result() -> ScanResult:
                                  "candidateFiles": "1", "analysedFiles": "1"}},
     )
     result.score, result.grade = 70, "C"
+    result.advisory_hidden = 2
     # A suppressed finding of each kind, an expired waiver's open one, a notice,
     # and a baseline, so `suppressions`, `baselineState` and the configuration
     # notifications are written.
@@ -120,6 +121,7 @@ def test_the_documents_exercise_every_branch(tmp_path: Path) -> None:
     expected = {
         "automationDetails", "invocations", "toolExecutionNotifications", "executionSuccessful",
         "descriptor", "feed", "ageDays", "dataFeeds", "agentSurfaceFiles", "aakAnalysis", "candidateFiles",
+        "advisoryHidden",
         "security-severity", "precision", "tags", "remediation",
         "primaryLocationFingerprint", "primaryLocationLineHash", "relatedLocations",
         "aak_diff_state", "aak_diff_summary", "newly_introduced",

@@ -102,6 +102,7 @@ def _everything_result() -> ScanResult:
         data_feeds=_stale_feeds(),
         agent_surface_files=2,
         analysis={"typescript": {"status": "pattern-fallback", "grammar": "", "candidateFiles": "2", "analysedFiles": "0"}},
+        advisory_hidden=2,
     )
     compute_score(result)
     return result
@@ -143,6 +144,7 @@ def test_the_everything_report_holds_every_optional_part() -> None:
     assert doc["scannerFailures"] == [{"scanner": "Agent config", "evidence": doc["scannerFailures"][0]["evidence"]}]
     assert "relatedLocations" in doc["findings"][0]
     assert doc["dataFeeds"]["maliciousReleases"]["stale"] == "true"
+    assert doc["summary"]["advisoryHidden"] == 2
 
 
 def test_schema_version_comes_first() -> None:
@@ -158,7 +160,9 @@ def test_required_keys_are_exactly_the_keys_always_written() -> None:
     always = [k for k in doc["findings"][0] if k != "relatedLocations"]
     assert sorted(finding["required"]) == sorted(always)
     assert "relatedLocations" in finding["properties"] and "relatedLocations" not in finding["required"]
-    assert sorted(schema["$defs"]["summary"]["required"]) == sorted(doc["summary"])
+    summary = schema["$defs"]["summary"]
+    assert sorted(summary["required"]) == sorted(k for k in doc["summary"] if k != "advisoryHidden")
+    assert "advisoryHidden" in summary["properties"] and "advisoryHidden" not in summary["required"]
     bare = json.loads(format_results(ScanResult()))
     assert sorted(schema["required"]) == sorted(bare)
 

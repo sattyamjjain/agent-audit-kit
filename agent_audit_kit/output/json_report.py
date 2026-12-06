@@ -168,6 +168,12 @@ def format_results(
         },
         "findings": [_finding_to_dict(f, cache) for f in filtered],
     }
+    if result.advisory_hidden:
+        # Findings of advisory-tier rules (`rules.tiers`) `aak scan` left out because
+        # `--include-advisory` was not given, at any severity; none of them is in
+        # `total` or the counts above. Written only when one was hidden, so a run
+        # with `--include-advisory` writes the same document as before the tier.
+        report["summary"]["advisoryHidden"] = result.advisory_hidden
     if result.suppressed:
         report["suppressedFindings"] = [
             _finding_to_dict(f, cache) for f in result.suppressed if f.severity >= min_severity

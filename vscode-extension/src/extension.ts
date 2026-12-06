@@ -39,6 +39,8 @@ interface AuditReport {
     filesScanned: number;
     rulesEvaluated: number;
     scanDurationMs: number;
+    /** Written only when the scan hid advisory-tier findings (--include-advisory shows them). */
+    advisoryHidden?: number;
   };
   findings: AuditFinding[];
   score?: number;
@@ -180,9 +182,12 @@ async function scanAndPublishDiagnostics(
   }
   const report = result.report;
 
+  const advisory = report.summary.advisoryHidden
+    ? `; ${findingCount(report.summary.advisoryHidden)} from advisory-tier rules hidden`
+    : "";
   outputChannel.appendLine(
     `Scan complete: ${findingCount(report.findings.length)} at ${severity} or above ` +
-      `(${report.summary.total} in all) in ${report.summary.scanDurationMs} ms`
+      `(${report.summary.total} in all${advisory}) in ${report.summary.scanDurationMs} ms`
   );
 
   // Replaces the previous scan's diagnostics; findings the language server already

@@ -130,6 +130,7 @@ SCAN_OPTION_SECTIONS: dict[str, str] = {
     "show_score": "Output",
     "owasp_report": "Output",
     "compliance": "Output",
+    "include_advisory": "Output",
     # What to scan
     "path": "What to scan",
     "include_user_config": "What to scan",

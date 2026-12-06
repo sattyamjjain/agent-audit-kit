@@ -269,6 +269,12 @@ class ScanResult:
     # under `include_user_config`, the user's files; "machine" (`aak scan --machine`),
     # this user's and the machine-wide agent configs alone, every path absolute.
     scope: str = "project"
+    # Findings of advisory-tier rules (`rules.tiers.ADVISORY`, posture checks that
+    # fire on nearly every config) that `aak scan` dropped from `findings` because
+    # `--include-advisory` was not given (`tiers.hide_advisory`), at any severity.
+    # None of them is in a count, the score or the gate; every report that hides
+    # some says how many. 0 when nothing was hidden.
+    advisory_hidden: int = 0
 
     @property
     def critical_count(self) -> int:

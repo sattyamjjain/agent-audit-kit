@@ -40,6 +40,12 @@ def _scan(runner: CliRunner, root: Path, *args: str) -> tuple[int, dict, str]:
     return invoked.exit_code, doc, invoked.stderr
 
 
+def _open(doc: dict) -> int:
+    """Every open finding the scan made: those listed and the advisory-tier ones it hid,
+    which a baseline also records (suppression runs before the tier, rules/tiers.py)."""
+    return doc["summary"]["total"] + doc["summary"].get("advisoryHidden", 0)
+
+
 def _create(runner: CliRunner, root: Path, *args: str) -> Path:
     baseline = root / ".aak-baseline.json"
     code, _doc, err = _scan(runner, root, "--create-baseline", str(baseline), "--fail-on", "low", *args)
@@ -55,8 +61,8 @@ def test_create_then_scan_suppresses_everything(project: Path, split_runner: Cli
     code, after, err = _scan(split_runner, project, "--baseline", str(baseline), "--fail-on", "low")
     assert code == 0, err
     assert after["findings"] == [] and after["summary"]["total"] == 0
-    assert after["summary"]["suppressed"] == before["summary"]["total"]
-    assert after["summary"]["suppressedBy"] == {"inline": 0, "waiver": 0, "baseline": before["summary"]["total"]}
+    assert after["summary"]["suppressed"] == _open(before)
+    assert after["summary"]["suppressedBy"] == {"inline": 0, "waiver": 0, "baseline": _open(before)}
     assert "notices" not in after
 
 
@@ -66,7 +72,7 @@ def test_create_baseline_reports_and_exits_0_whatever_fail_on_says(project: Path
     assert code == 0
     assert doc["findings"], "the report is still written"
     written = sum(e["count"] for e in json.loads(baseline.read_text(encoding="utf-8"))["findings"])
-    assert written == doc["summary"]["total"]
+    assert written == _open(doc) > doc["summary"]["total"]
     assert f"baseline: {written} findings written to {baseline}" in err
 
 

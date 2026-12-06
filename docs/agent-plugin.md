@@ -87,10 +87,13 @@ findings it does report, and why each stays, are listed in the plugin's
 
 - AAK-MCP-005 (MEDIUM) on each MCP entry: the server is launched through `uvx`,
   and the rule reports every such launch, pinned or not.
-- AAK-MCP-ATTEST-001 (MEDIUM) on each MCP entry: no attestation key is set, and an
-  empty one added to silence the rule would game it.
 - AAK-HOOK-004 (LOW) on each hook handler once installed: an inventory entry by
   design.
+
+With `--include-advisory`, `aak scan` also lists AAK-MCP-ATTEST-001 (MEDIUM) on
+each MCP entry: no attestation key is set, and an empty one added to silence the
+rule would game it. It is an advisory-tier rule, a posture check that fires on
+nearly every MCP config, so by default the scan counts it and leaves it out.
 
 ## How it is built
 

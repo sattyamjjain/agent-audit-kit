@@ -114,6 +114,7 @@ def _apply_config_defaults(
     fail_on_stale_feed: bool = False,
     baseline: str | None = None,
     sarif_suppressed: str | None = None,
+    include_advisory: bool = False,
     *,
     given: Collection[str] | None = None,
 ) -> dict[str, Any]:
@@ -155,6 +156,7 @@ def _apply_config_defaults(
         "owasp_report": owasp_report, "compliance": compliance, "verify_secrets": verify_secrets,
         "diff_base": diff_base, "llm_scan": llm_scan, "max_feed_age": max_feed_age,
         "fail_on_stale_feed": fail_on_stale_feed, "baseline": baseline, "sarif_suppressed": sarif_suppressed,
+        "include_advisory": include_advisory,
     }
     merged: dict[str, Any] = {}
     for key in CONFIG_KEYS:

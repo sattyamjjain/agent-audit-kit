@@ -60,8 +60,15 @@ and these at MEDIUM and LOW, each left in place on purpose:
 | Rule | Severity | Where | Why it stays |
 |---|---|---|---|
 | AAK-MCP-005 | MEDIUM | `.mcp.json`, `mcp.json`, `gemini-extension.json` | The server is launched through uvx, which downloads a package; AAK reports every such launch, pinned or not. |
-| AAK-MCP-ATTEST-001 | MEDIUM | `.mcp.json`, `mcp.json`, `gemini-extension.json` | No attestation key is set; adding an empty one to silence the rule would game it. |
 | AAK-HOOK-004 | LOW | each hook file, once installed where its host reads hooks | An inventory entry for every hook handler, by design. |
+
+`aak scan --include-advisory` also lists this one. It comes from an advisory-tier
+rule, a posture check that fires on nearly every MCP config, so `aak scan` only
+counts it by default:
+
+| Rule | Severity | Where | Why it stays |
+|---|---|---|---|
+| AAK-MCP-ATTEST-001 | MEDIUM | `.mcp.json`, `mcp.json`, `gemini-extension.json` | No attestation key is set; adding an empty one to silence the rule would game it. |
 
 ## License
 

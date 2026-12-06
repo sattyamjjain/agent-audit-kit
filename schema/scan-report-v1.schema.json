@@ -178,6 +178,11 @@
             "waiver": {"type": "integer", "minimum": 0},
             "baseline": {"type": "integer", "minimum": 0}
           }
+        },
+        "advisoryHidden": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Written only when aak scan hid one: findings of advisory-tier rules (posture checks that fire on nearly every config) left out because --include-advisory was not given, at any severity. None of them is in total, the severity counts, the score or the gate."
         }
       }
     },

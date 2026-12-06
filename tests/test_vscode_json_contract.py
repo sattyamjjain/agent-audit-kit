@@ -77,8 +77,22 @@ def test_every_report_key_the_extension_reads_is_written() -> None:
     assert not missing, f"extension.ts AuditReport reads keys json_report.py no longer writes: {missing}"
 
     summary_wanted = _fields(_block(_block(ts, "interface AuditReport {"), "summary: {"))
-    summary_missing = sorted(k for k in summary_wanted if k not in report["summary"])
+    summary_missing = sorted(
+        k for k, optional in summary_wanted.items() if not optional and k not in report["summary"]
+    )
     assert not summary_missing, f"extension.ts reads summary keys json_report.py no longer writes: {summary_missing}"
+
+
+def test_every_optional_summary_key_the_extension_reads_is_a_key_the_report_writes() -> None:
+    """An optional key (`advisoryHidden`) is written only sometimes, so it is checked
+    against a report that has it."""
+    ts = _ts()
+    summary_wanted = _fields(_block(_block(ts, "interface AuditReport {"), "summary: {"))
+    optional = sorted(k for k, opt in summary_wanted.items() if opt)
+    assert optional == ["advisoryHidden"]
+    rule_id = next(rid for rid, rule in RULES.items() if rule.severity is Severity.HIGH)
+    result = ScanResult(findings=[make_finding(rule_id, ".mcp.json", "evidence", 3)], advisory_hidden=1)
+    assert set(optional) <= set(json.loads(format_results(result))["summary"])
 
 
 def test_the_severity_union_matches_the_enum() -> None:

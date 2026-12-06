@@ -39,7 +39,7 @@ from agent_audit_kit.live.options import LiveOptions
 from agent_audit_kit.malicious_feed import DEFAULT_MAX_FEED_AGE_DAYS, stale_feed_warnings
 from agent_audit_kit.models import Finding
 from agent_audit_kit.output.frameworks import COMPLIANCE_CHOICES
-from agent_audit_kit.output.notices import no_agent_surface_notice
+from agent_audit_kit.output.notices import advisory_hidden_line, no_agent_surface_notice
 from agent_audit_kit.sarif.fingerprints import LineCache
 
 if TYPE_CHECKING:
@@ -172,6 +172,17 @@ DEFAULT_FAIL_ON_LINE = (
 @click.option("--score", "show_score", is_flag=True, default=False, help="Show security score and grade.")
 @click.option("--owasp-report", is_flag=True, default=False, help="Show OWASP coverage matrix.")
 @click.option("--compliance", default=None, type=click.Choice(COMPLIANCE_CHOICES), help="Print a compliance report for this framework instead of the findings (the frameworks `aak report --framework` takes); aicm writes the CSA AI Controls Matrix as CSV.")
+@click.option(
+    "--include-advisory",
+    "include_advisory",
+    is_flag=True,
+    default=False,
+    help=(
+        "Also list the findings of advisory-tier rules, posture checks that fire on nearly every config "
+        "(AAK-MCP-ATTEST-001), which the report otherwise counts and leaves out, as do the score and "
+        "--fail-on. Their severity is unchanged; naming such a rule in --rules lists it too."
+    ),
+)
 @click.option("--verify-secrets", is_flag=True, default=False, help="Actively verify whether detected Anthropic, OpenAI, GitHub and GitLab keys are live (makes network calls; AWS and GCP keys are reported but not checked).")
 @click.option(
     "--probe-tls",
@@ -343,6 +354,7 @@ def scan_cmd(
     show_score: bool,
     owasp_report: bool,
     compliance: str | None,
+    include_advisory: bool,
     verify_secrets: bool,
     probe_tls: bool,
     diff_base: str | None,
@@ -434,6 +446,7 @@ def scan_cmd(
             show_score=show_score,
             owasp_report=owasp_report,
             compliance=compliance,
+            include_advisory=include_advisory,
             verify_secrets=verify_secrets,
             probe_tls=probe_tls,
             diff_base=diff_base,
@@ -574,6 +587,7 @@ def _run_scan(
     sarif_suppressed: str | None = None,
     machine: bool = False,
     live: LiveOptions | None = None,
+    include_advisory: bool = False,
 ) -> None:
     """Core scan logic, separated for clean exit-code handling."""
     from agent_audit_kit.output import console, json_report, sarif
@@ -618,6 +632,7 @@ def _run_scan(
         fail_on_stale_feed=fail_on_stale_feed,
         baseline=baseline,
         sarif_suppressed=sarif_suppressed,
+        include_advisory=include_advisory,
         given=given_params(click.get_current_context(silent=True)),
     )
     # Waivers, inline comments and the baseline (`agent_audit_kit.suppression`),
@@ -648,6 +663,7 @@ def _run_scan(
     max_feed_age = merged["max_feed_age"]
     fail_on_stale_feed = merged["fail_on_stale_feed"]
     sarif_suppressed = merged["sarif_suppressed"]
+    include_advisory = merged["include_advisory"]
     if machine:
         # A config file named with --config may turn on a project-only option.
         _check_machine_options(path_given=False, diff_base=diff_base, sessions=None, llm_scan=llm_scan,
@@ -823,6 +839,13 @@ def _run_scan(
         verbose=verbose, create_baseline=create_baseline,
     )
 
+    # The advisory tier (`rules/tiers.py`): after the suppressions, so a baseline
+    # `--create-baseline` wrote above holds advisory findings too, and before the
+    # score and the gate, which then judge only what the report lists.
+    from agent_audit_kit.rules.tiers import hide_advisory
+
+    hide_advisory(result, include=bool(include_advisory), rules=parsed_rules)
+
     # Compute score
     if show_score or compliance or owasp_report:
         from agent_audit_kit.scoring import compute_score
@@ -894,6 +917,10 @@ def _run_scan(
         framework_report=bool(owasp_report or compliance), sarif_suppressed=sarif_suppressed,
     ):
         click.echo(line, err=True)
+    # The console footer, JSON's `summary.advisoryHidden`, SARIF's run property and
+    # compact's notes carry the hidden count; a framework report and --quiet do not.
+    if result.advisory_hidden and (owasp_report or compliance or (output_format == "console" and quiet)):
+        click.echo(advisory_hidden_line(result.advisory_hidden), err=True)
 
     # --- PR-comment markdown: $GITHUB_STEP_SUMMARY + optional explicit path ---
     if step_summary or pr_summary_out:

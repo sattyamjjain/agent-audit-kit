@@ -34,7 +34,7 @@ before adding it."
 
 Each tool runs what an `aak` command runs, so a tool and its command never
 disagree: `aak_scan_project` is `aak scan` with the project's
-`.agent-audit-kit.yml` (rules, ignore paths, waivers, baseline) and the
+`.agent-audit-kit.yml` (rules, ignore paths, waivers, baseline, `include-advisory`) and the
 `--format compact` report; `aak_check_config` is [`aak check-file`](check-file.md);
 `aak_vet_install` is [`aak vet`](vet.md); `aak_suggest_fix` is
 `aak fix --dry-run --unsafe-fixes --format json`; `aak_apply_fix` is `aak fix`, which

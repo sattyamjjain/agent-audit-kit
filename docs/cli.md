@@ -138,6 +138,7 @@ and which credential is read.
 | `--score` | | Show security score and grade |
 | `--owasp-report` | | Generate OWASP coverage matrix |
 | `--compliance FRAMEWORK` | | Print a compliance report for one framework instead of the findings: <!-- compliance-values -->`alabama-dppa`, `colorado-admt`, `eu-ai-act`, `eu-ai-act-art50`, `eu-ai-act-art55`, `hipaa`, `india-dpdp`, `iso27001`, `iso42001`, `mcp-2026-roadmap`, `nist-ai-rmf`, `nsa-mcp-csi-2026`, `singapore-agentic`, `soc2`, `tennessee-sb1580`, and `aicm` (CSA AI Controls Matrix, written as CSV)<!-- /compliance-values --> |
+| `--include-advisory` | | Also list the findings of [advisory-tier rules](#advisory-findings), posture checks that fire on nearly every config (AAK-MCP-ATTEST-001). Without it the scan counts them and leaves them out of the report, the score and `--fail-on`; their severity is unchanged, and naming such a rule in `--rules` lists it too. Config key `include-advisory` |
 | `--verify-secrets` | | Ask Anthropic, OpenAI, GitHub and GitLab whether leaked keys are live (opt-in, network; AWS and GCP keys are reported but not checked) |
 | `--probe-tls` | | Send one TLS 1.3 ClientHello to each https remote MCP or A2A URL in the project and report an endpoint that chose a classical group over X25519MLKEM768 (opt-in, network; at most 10 endpoints, 5 s each; no config-file key) |
 | `--diff BASE_REF` | | Only report findings in files changed since BASE_REF |
@@ -186,7 +187,7 @@ first that applies. An error can end it earlier, with 2.
 |:----:|---------|
 | 2 | A feed is stale and `--fail-on-stale-feed` is set |
 | 1 | INCOMPLETE: a scanner crashed or refused a file it could not parse safely, `--llm-scan` left a tool unanalyzed, or `--live` could not list a server it contacted. This exits 1 whatever `--fail-on` says, unless `--allow-scanner-failure` is set, and the JSON report's `summary` says `"complete": false` |
-| 1 | Open findings at or above `--fail-on` (default `critical`; `--ci` sets `high`, and a `fail-on:` key in the config replaces the default). A finding an `aak-ignore` comment, a waiver or the baseline suppressed does not count; with `--create-baseline` this check is skipped. When neither the flag nor the config set the threshold, the FAILED block ends with a line saying so |
+| 1 | Open findings at or above `--fail-on` (default `critical`; `--ci` sets `high`, and a `fail-on:` key in the config replaces the default). A finding an `aak-ignore` comment, a waiver or the baseline suppressed does not count, nor does a hidden [advisory finding](#advisory-findings); with `--create-baseline` this check is skipped. When neither the flag nor the config set the threshold, the FAILED block ends with a line saying so |
 | 2 | Error: an invalid path, a malformed config and the like |
 | 0 | None of the above |
 
@@ -213,6 +214,23 @@ stderr for `--quiet`, `-o`, JSON, SARIF and `--ci` runs. The SARIF run gets a
 summary says the same, and JSON's `summary.agentSurfaceFiles` (also SARIF's
 `runs[0].properties.agentSurfaceFiles`) counts the agent surfaces the scan read.
 The exit code does not change.
+
+#### Advisory findings
+
+A rule that fires on nearly every MCP config says more about the ecosystem than
+about your project, so it sits in the advisory tier
+(`agent_audit_kit/rules/tiers.py`). A rule joins only when it fires on at least
+80% of the configs in the State of MCP corpus, and the tier holds nothing above
+MEDIUM, so the default gate and `--ci` never see a difference. Today it holds
+AAK-MCP-ATTEST-001. `aak scan` counts these findings and leaves them out of the
+report, the score and `--fail-on`, and says how many it hid: a line in the
+console summary (on stderr for `--quiet`, `--owasp-report` and `--compliance`),
+`summary.advisoryHidden` in JSON, `runs[0].properties.advisoryHidden` in SARIF, a
+note in `--format compact` and a line in the PR summary. `--include-advisory`,
+`include-advisory: true` in `.agent-audit-kit.yml`, or the rule's id in `--rules`
+lists them, unchanged; the MCP server's `aak_scan_project` reads the same two keys.
+The one-file checks (`aak check-file`, `aak scan --stdin`, the editor's language
+server and the config-gate hooks) and `aak score` still list every finding.
 
 ---
 ## Configuration
@@ -256,6 +274,9 @@ agent-audit-kit score .
 | F | 0-39 | Critical — immediate action required |
 
 Generate an SVG badge for your README: `agent-audit-kit score . --badge`
+
+`aak score` counts every open finding. `aak scan --score` scores what its report
+lists, so the [advisory findings](#advisory-findings) it hides cost nothing there.
 
 `agent-audit-kit score . --badge-json -o .aak/badge.json` writes a shields.io
 endpoint badge instead, and `.aak/badge-provenance.json` beside it with the

@@ -53,6 +53,7 @@ The tables on this page are written from `agent_audit_kit/commands/_config_keys.
 | `baseline` | path, relative to the scanned directory | none | `--baseline` | 0.7.0 | Suppress the findings recorded in this baseline file or SARIF report ([baseline](../how-to/suppress-and-baseline.md#adopt-aak-on-an-existing-repository)) |
 | `inline-suppressions` | boolean | `true` | none | 0.7.0 | `false` turns `aak-ignore` comments off for this repository |
 | `sarif-suppressed` | `include` or `omit` | `include` | `--sarif-suppressed` | 0.7.0 | Whether SARIF keeps suppressed findings as results carrying `suppressions[]` |
+| `include-advisory` | boolean | `false` | `--include-advisory` | 0.7.0 | Also list the findings of advisory-tier rules, posture checks that fire on nearly every config (AAK-MCP-ATTEST-001); without it a report counts them and leaves them out, and so do the score and `fail-on` |
 | `gate` | map | none | none | 0.7.0 | The config-gate hooks' settings, in the table below; each can only make the hooks stricter than the hook command and the environment set them ([config-gate hooks](../config-gate.md#settings)) |
 | `accepts_locale_coverage_gap` | boolean | `false` | none | 0.3.26 | `true`, with a non-empty `justification`: AAK-EU-AI-ACT-ART15-LOCALE-001 reports nothing in this repository |
 | `accepts_sampling_risk` | boolean | `false` | none | 0.3.24 | `true`, with a non-empty `justification`: AAK-MCP-SAMPLING-001 does not report the server's source |
