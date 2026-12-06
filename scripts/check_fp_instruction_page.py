@@ -13,13 +13,21 @@ before it is adjudicated:
   repositories with a HIGH/CRITICAL finding, which is a measurement, not a
   verdict.
 - **Adjudicated**, once every verdict is set. The rate, its Wilson 95% interval
-  and the counts must all match, and the page must stop saying "pending".
+  and the counts must all match, and the page must stop saying "pending". The
+  per-rule rates and precisions the status section prints are the run's own
+  figures too, and the section itself must be exactly what
+  `run.py --write-status` writes from the verdicts (`adjudicate.render_status`).
 
 Either way `adjudication.json` must cover exactly the HIGH/CRITICAL findings in
 `results.json`, matched by repository, path, line and rule. A re-run that moves
 the findings then invalidates the adjudication instead of keeping verdicts for
 findings that no longer exist, and every verdict must be one of
 true_positive, false_positive or ambiguous.
+
+The page must also carry its pre-registered gate decision rule, written before
+any verdict. Once a verdict is set, `adjudication.json` must record the rule's
+SHA-256 (`run.py --import-verdicts` does) and the rule must still hash to it, so
+its words cannot move after the verdicts are in.
 
 Callers: `make fp-instruction-check` (and so `make fp-check`), and
 `tests/test_fp_instruction_slice.py`.
@@ -37,6 +45,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from benchmarks import adjudication as shared  # noqa: E402
+from benchmarks.false_positive.instruction_files import adjudicate  # noqa: E402
 from benchmarks.false_positive.stats import pct, wilson_interval  # noqa: E402
 from scripts.check_fp_results_page import (  # noqa: E402
     _COUNT_RE,
@@ -49,6 +59,7 @@ SLICE_DIR = REPO_ROOT / "benchmarks" / "false_positive" / "instruction_files"
 PAGE = SLICE_DIR / "RESULTS.md"
 RESULTS = SLICE_DIR / "results.json"
 ADJUDICATION = SLICE_DIR / "adjudication.json"
+WORKSHEET = SLICE_DIR / "adjudication-worksheet.md"
 
 VERDICTS = frozenset({"true_positive", "false_positive", "ambiguous"})
 _KEY = ("repo", "path", "line", "rule_id")
@@ -86,13 +97,16 @@ def expected(results: dict[str, Any], adjudication: dict[str, Any]) -> dict[str,
         "high_critical": int(results.get("high_critical_findings") or 0),
         "percentages": {repo_rate},
         "interval": None,
+        "intervals": set(),
     }
     if not pending:
         fps = sum(1 for v in verdicts if v.get("verdict") == "false_positive")
         low, high = wilson_interval(fps, len(verdicts))
         rate = pct(fps / len(verdicts)) if verdicts else pct(0.0)
-        out["percentages"] = {repo_rate, rate, pct(low), pct(high)}
+        per_rule, per_rule_intervals = adjudicate.allowed_figures(verdicts)
+        out["percentages"] = {repo_rate, rate, pct(low), pct(high)} | per_rule
         out["interval"] = (pct(low), pct(high))
+        out["intervals"] = {out["interval"]} | per_rule_intervals
     return out
 
 
@@ -122,11 +136,12 @@ def find_disagreements(text: str, numbers: dict[str, Any]) -> list[str]:
                 f"RESULTS.md:{_line(body, m.start())}: interval [{m.group(1)}, {m.group(2)}] "
                 "stated while the slice is pending adjudication; no rate exists yet"
             )
-        elif (m.group(1), m.group(2)) != numbers["interval"]:
+        elif (m.group(1), m.group(2)) not in (numbers.get("intervals") or {numbers["interval"]}):
             low, high = numbers["interval"]
             problems.append(
                 f"RESULTS.md:{_line(body, m.start())}: interval [{m.group(1)}, {m.group(2)}] "
-                f"but the adjudicated Wilson 95% interval is [{low}, {high}]"
+                f"but the adjudicated Wilson 95% interval is [{low}, {high}] (or a per-rule one "
+                "the status section prints)"
             )
 
     for m in _PERCENT_RE.finditer(body):
@@ -143,16 +158,51 @@ def find_disagreements(text: str, numbers: dict[str, Any]) -> list[str]:
     return problems
 
 
+def section_problems(
+    text: str,
+    adjudication: dict[str, Any],
+    proposals: dict[Any, str] | None = None,
+    held: frozenset[str] | None = None,
+) -> list[str]:
+    """The pre-registered decision rule is on the page and unchanged since the
+    import, and an adjudicated status section is the writer's text exactly."""
+    problems: list[str] = []
+    verdicts = adjudication.get("verdicts") or []
+    rule_sha = shared.section_sha256(text, adjudicate.DECISION_HEADING)
+    recorded = adjudication.get("decision_rule_sha256")
+    if rule_sha is None:
+        problems.append("RESULTS.md: no '## Gate decision rule' section; the bar is pre-registered "
+                        "there before any verdict exists")
+    if any(v.get("verdict") is not None for v in verdicts):
+        if not recorded:
+            problems.append("adjudication.json holds verdicts but no decision_rule_sha256; import "
+                            "verdicts with `run.py --import-verdicts`, which records it")
+        elif rule_sha is not None and rule_sha != recorded:
+            problems.append("RESULTS.md: the gate decision rule changed after the verdicts were "
+                            "imported; a pre-registered rule cannot move once verdicts exist")
+    if verdicts and all(v.get("verdict") is not None for v in verdicts):
+        try:
+            wanted = adjudicate.render_status(adjudication, proposals, held)
+        except ValueError as exc:
+            return problems + [f"adjudication.json: {exc}"]
+        current = shared.section_text(text, adjudicate.STATUS_HEADING)
+        if current is None or current.rstrip("\n") != wanted.rstrip("\n"):
+            problems.append("RESULTS.md: the status section is not what `run.py --write-status` "
+                            "writes from the verdicts; run it")
+    return problems
+
+
 def main() -> int:
     for f in (PAGE, RESULTS, ADJUDICATION):
         if not f.is_file():
             sys.stderr.write(f"fp-instruction-page: {f.relative_to(REPO_ROOT)} is missing\n")
             return 1
-    numbers = expected(
-        json.loads(RESULTS.read_text(encoding="utf-8")),
-        json.loads(ADJUDICATION.read_text(encoding="utf-8")),
-    )
-    problems = find_disagreements(PAGE.read_text(encoding="utf-8"), numbers)
+    adjudication = json.loads(ADJUDICATION.read_text(encoding="utf-8"))
+    numbers = expected(json.loads(RESULTS.read_text(encoding="utf-8")), adjudication)
+    text = PAGE.read_text(encoding="utf-8")
+    proposals = (adjudicate.parse_proposals(WORKSHEET.read_text(encoding="utf-8"))
+                 if WORKSHEET.is_file() else None)
+    problems = find_disagreements(text, numbers) + section_problems(text, adjudication, proposals)
     if problems:
         sys.stderr.write("fp-instruction-page: RESULTS.md is not supported by its run:\n  "
                          + "\n  ".join(problems) + "\n")
