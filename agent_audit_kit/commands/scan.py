@@ -22,6 +22,7 @@ from agent_audit_kit import __version__
 from agent_audit_kit.commands import _suppress
 from agent_audit_kit.commands._help import SectionedCommand
 from agent_audit_kit.commands._live_options import live_options, live_settings
+from agent_audit_kit.commands._config_keys import config_warnings, given_params
 from agent_audit_kit.commands._common import (
     DEFAULT_FAIL_ON,
     EXIT_ERROR,
@@ -594,6 +595,8 @@ def _run_scan(
 
     # --- Config file loading ---
     config = _load_config(config_path, project_root) if config_path or not machine else {}
+    for line in config_warnings(config, config_path or ".agent-audit-kit.yml"):
+        click.echo(f"Warning: {line}", err=True)
     merged = _apply_config_defaults(
         config,
         output_format=output_format,
@@ -615,6 +618,7 @@ def _run_scan(
         fail_on_stale_feed=fail_on_stale_feed,
         baseline=baseline,
         sarif_suppressed=sarif_suppressed,
+        given=given_params(click.get_current_context(silent=True)),
     )
     # Waivers, inline comments and the baseline (`agent_audit_kit.suppression`),
     # validated and loaded before the scan, so a malformed waiver or a missing

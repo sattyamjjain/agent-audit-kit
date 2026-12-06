@@ -5,7 +5,9 @@
 wins over the same key in the file; the file supplies the default. The file is
 read as the scanners read a repository's YAML: a regular file of at most 1 MB,
 nested no deeper than 100 levels. A file that is not a YAML mapping is treated
-as no config.
+as no config. A key `aak scan` does not know is ignored with a warning on
+stderr that names it, and the key it probably means when one is close, so a
+typo such as `fail_on` does not pass silently.
 
 ```yaml
 severity: low
@@ -25,48 +27,83 @@ waivers:
 
 ## Keys
 
-| Key | Type | Default | Command line | Meaning |
-|---|---|---|---|---|
-| `format` | `console`, `json`, `json-v1` or `sarif` | `console` | `--format` | The report format |
-| `severity` | `critical`, `high`, `medium`, `low` or `info` | `low` | `--severity` | The lowest severity a report lists |
-| `fail-on` | `critical`, `high`, `medium`, `low` or `none` | `critical` | `--fail-on` | Exit 1 when an open finding is at or above this severity; `none` never fails. The default was `none` before 0.7.0 |
-| `output` | path | stdout | `-o`, `--output` | Write the report to this file |
-| `include-user-config` | boolean | `false` | `--include-user-config` | Also read this user's state outside the project (`~/.claude.json`, Codex's config, the launcher caches, editor extensions) |
-| `ignore-paths` | list or comma-separated string | none | `--ignore-paths` | Paths to skip |
-| `rules` | list or comma-separated string | every rule | `--rules` | Run only these rules |
-| `exclude-rules` | list or comma-separated string | none | `--exclude-rules` | Turn these rules off everywhere |
-| `verbose` | boolean | `false` | `-v`, `--verbose` | Progress on stderr; the console report shows each finding's fingerprint |
-| `score` | boolean | `false` | `--score` | Show the security score and grade |
-| `owasp-report` | boolean | `false` | `--owasp-report` | Print the OWASP coverage matrix instead of the findings |
-| `compliance` | framework name | none | `--compliance` | Print a compliance report instead of the findings |
-| `verify-secrets` | boolean | `false` | `--verify-secrets` | Check whether detected keys are live (network) |
-| `diff` | git ref | none | `--diff` | Report only findings in files changed since the ref |
-| `llm-scan` | boolean | `false` | `--llm-scan` | Ask a model about tool metadata (network unless the model is local) |
-| `max-feed-age` | whole number of days, 0 or more | `3` | `--max-feed-age` | When the malicious-release and advisory feeds count as stale |
-| `fail-on-stale-feed` | `true` | `false` | `--fail-on-stale-feed` | Exit 2 after the report when a feed is stale |
-| `waivers` | list of waivers | none | none | Accepted findings, each with a rule, a reason, an owner and an `expires` date ([waivers](../how-to/suppress-and-baseline.md#accept-a-finding-with-a-waiver)) |
-| `baseline` | path, relative to the scanned directory | none | `--baseline` | Suppress the findings recorded in this baseline file or SARIF report ([baseline](../how-to/suppress-and-baseline.md#adopt-aak-on-an-existing-repository)) |
-| `inline-suppressions` | boolean | `true` | none | `false` turns `aak-ignore` comments off for this repository |
-| `sarif-suppressed` | `include` or `omit` | `include` | `--sarif-suppressed` | Whether SARIF keeps suppressed findings as results carrying `suppressions[]` |
+The tables on this page are written from `agent_audit_kit/commands/_config_keys.py`
+(`make reference`).
+
+<!-- config-keys:begin -->
+| Key | Type | Default | Command line | Since | Meaning |
+|---|---|---|---|---|---|
+| `format` | `console`, `json`, `json-v1`, `sarif` or `compact` | `console` | `--format` | 0.2.0 | The report format |
+| `severity` | `critical`, `high`, `medium`, `low` or `info` | `low` | `--severity` | 0.2.0 | The lowest severity a report lists |
+| `fail-on` | `critical`, `high`, `medium`, `low` or `none` | `critical` | `--fail-on` | 0.2.0 | Exit 1 when an open finding is at or above this severity; `none` never fails. The default was `none` before 0.7.0 |
+| `include-user-config` | boolean | `false` | `--include-user-config` | 0.2.0 | Also read this user's state outside the project (`~/.claude.json`, Codex's config, the launcher caches, editor extensions) |
+| `ignore-paths` | list or comma-separated string | none | `--ignore-paths` | 0.2.0 | Paths to skip |
+| `rules` | list or comma-separated string | every rule | `--rules` | 0.2.0 | Run only these rules |
+| `exclude-rules` | list or comma-separated string | none | `--exclude-rules` | 0.2.0 | Turn these rules off everywhere |
+| `verbose` | boolean | `false` | `-v`, `--verbose` | 0.2.0 | Progress on stderr; the console report shows each finding's fingerprint |
+| `score` | boolean | `false` | `--score` | 0.2.0 | Show the security score and grade |
+| `owasp-report` | boolean | `false` | `--owasp-report` | 0.2.0 | Print the OWASP coverage matrix instead of the findings |
+| `compliance` | framework name (as `--compliance` takes it) | none | `--compliance` | 0.2.0 | Print a compliance report instead of the findings |
+| `verify-secrets` | boolean | `false` | `--verify-secrets` | 0.2.0 | Check whether detected keys are live (network) |
+| `diff` | git ref | none | `--diff` | 0.2.0 | Report only findings in files changed since the ref |
+| `llm-scan` | boolean | `false` | `--llm-scan` | 0.2.0 | Ask a model about tool metadata (network unless the model is local) |
+| `max-feed-age` | whole number of days, 0 or more | `3` | `--max-feed-age` | 0.6.37 | When the malicious-release and advisory feeds count as stale |
+| `fail-on-stale-feed` | `true` | `false` | `--fail-on-stale-feed` | 0.6.37 | Exit 2 after the report when a feed is stale |
+| `waivers` | list of waivers | none | none | 0.7.0 | Accepted findings, each with a rule, a reason, an owner and an `expires` date ([waivers](../how-to/suppress-and-baseline.md#accept-a-finding-with-a-waiver)) |
+| `baseline` | path, relative to the scanned directory | none | `--baseline` | 0.7.0 | Suppress the findings recorded in this baseline file or SARIF report ([baseline](../how-to/suppress-and-baseline.md#adopt-aak-on-an-existing-repository)) |
+| `inline-suppressions` | boolean | `true` | none | 0.7.0 | `false` turns `aak-ignore` comments off for this repository |
+| `sarif-suppressed` | `include` or `omit` | `include` | `--sarif-suppressed` | 0.7.0 | Whether SARIF keeps suppressed findings as results carrying `suppressions[]` |
+| `gate` | map | none | none | 0.7.0 | The config-gate hooks' settings, in the table below; each can only make the hooks stricter than the hook command and the environment set them ([config-gate hooks](../config-gate.md#settings)) |
+| `accepts_locale_coverage_gap` | boolean | `false` | none | 0.3.26 | `true`, with a non-empty `justification`: AAK-EU-AI-ACT-ART15-LOCALE-001 reports nothing in this repository |
+| `accepts_sampling_risk` | boolean | `false` | none | 0.3.24 | `true`, with a non-empty `justification`: AAK-MCP-SAMPLING-001 does not report the server's source |
+| `accepts_stateless_migration_risk` | boolean | `false` | none | 0.3.25 | `true`, with a non-empty `justification`: AAK-MCP-STATELESS-001 to -004 report nothing in this repository |
+| `accepts_stdio_risk` | boolean | `false` | none | 0.3.3 | `true`, with a non-empty `justification`: AAK-ANTHROPIC-SDK-001 reports nothing in this repository |
+| `justification` | text | none | none | 0.3.3 | Why the risk an `accepts_*` key accepts is acceptable; without it the key does nothing |
+<!-- config-keys:end -->
 
 A malformed value of `fail-on`, `max-feed-age`, `waivers`, `baseline`,
 `inline-suppressions` or `sarif-suppressed` makes `aak scan` print the problem
 and exit 2, naming the waiver entry when it is one. A `fail-on:` key with no
 value counts as unset.
 
+### `gate:` keys
+
+Under `gate:`, read by the config-gate hooks (`aak hook`), never by `aak scan`.
+Each can only make the hooks stricter than the hook command and the environment
+set them; a looser value is ignored with a note.
+
+<!-- config-gate:begin -->
+| Key | Values | Default | Since | Meaning |
+|---|---|---|---|---|
+| `fail-on` | `critical`, `high`, `medium`, `low` or `info` | `high` | 0.7.0 | The hooks deny an edit that adds a finding at or above this severity |
+| `on-failure` | `allow` or `block` | `block` | 0.7.0 | `block` denies an edit to a gated file the hooks cannot check; `allow` lets it through with a note |
+| `shell` | `off`, `warn` or `block` | `block` | 0.7.0 | `block` denies a launch or install command the feeds list, `warn` only notes it, `off` does not look |
+<!-- config-gate:end -->
+
 ## Command line only
 
-These flags have no key, so a repository's own `.agent-audit-kit.yml` cannot
-turn them on:
+These settings have no key, so a repository's own `.agent-audit-kit.yml` cannot
+choose them. The same name as a key in the file is ignored with a warning that
+names the flag:
 
+<!-- config-cli-only:begin -->
 | Flag | Why it has no key |
 |---|---|
+| `-o`, `--output` | A scanned repository must not choose where `aak scan` writes a file. The config's `output` was read before 0.7.0 |
 | `--probe-tls` | It connects to hosts and ports the repository names |
+| `--live` | It starts the programs the repository's configs name and connects to its servers |
+| `--yes` | It approves starting those programs without asking |
+| `--live-server NAME` | Part of `--live`, which has no key |
+| `--live-timeout SECONDS` | Part of `--live`, which has no key |
+| `--live-env NAME` | It chooses which of your environment variables reach a server the repository names |
+| `--live-allow-private` | It lets `--live` reach servers at private addresses |
+| `--live-out FILE` | It writes a file |
 | `--no-suppressions` | It exists to ignore what the repository's own comments and config accept |
 | `--create-baseline FILE` | It writes a file and changes the exit code; it is an adoption step, not a setting |
 | `--show-suppressed` | A console listing for the person running the scan |
-| `--config PATH` | It chooses the file itself |
+| `--config` | It chooses the file itself |
 | `--ci` | Shorthand for `--format sarif --fail-on high -o agent-audit-results.sarif` |
+<!-- config-cli-only:end -->
 
 ## When you scan someone else's repository
 
@@ -80,4 +117,5 @@ file of your own (an empty one is no config) to ignore the rest.
 ## See also
 
 - [Suppress findings and adopt a baseline](../how-to/suppress-and-baseline.md)
+- [Environment variables](environment.md)
 - [CLI reference](../cli.md)

@@ -234,7 +234,9 @@ CLI flags always take precedence over config file values. Every key, including
 `waivers`, `baseline`, `inline-suppressions` and `sarif-suppressed`, is listed in
 the [configuration reference](reference/configuration.md); how to accept findings
 with a comment, a waiver or a baseline is in
-[Suppress findings and adopt a baseline](how-to/suppress-and-baseline.md).
+[Suppress findings and adopt a baseline](how-to/suppress-and-baseline.md), and
+every environment variable AAK reads in the
+[environment reference](reference/environment.md).
 
 ---
 ## Security Scoring

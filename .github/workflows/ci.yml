@@ -179,6 +179,12 @@ jobs:
       - name: CLI reference matches the commands
         run: make cli-reference-check
 
+      # docs/reference/configuration.md and environment.md list every config key and
+      # environment variable; their tables are written from the two registries, and
+      # pytest also fails on a key or variable the code reads without a row.
+      - name: Configuration and environment pages match the registries
+        run: make reference-check
+
       # docs/trust/data-handling.md tells a reviewer what AAK sends where. Its table
       # is written from scripts/network_surfaces.py, the list the CLI reference's
       # Network column comes from; pytest also fails on a module that opens a

@@ -233,13 +233,15 @@ def test_scanning_commands_are_the_commands_whose_callback_scans() -> None:
 
 
 def test_repo_settable_matches_the_config_keys() -> None:
-    """A scan option is repo-settable exactly when `.agent-audit-kit.yml` has a key for it."""
-    source = (PACKAGE / "commands" / "_common.py").read_text(encoding="utf-8")
+    """A scan option is repo-settable exactly when `.agent-audit-kit.yml` may set its
+    key: the config-key registry, which tests/test_config_keys.py holds to the code."""
+    from agent_audit_kit.commands._config_keys import CONFIG_KEYS
+
+    file_keys = {f"--{k.name}" for k in CONFIG_KEYS if k.repo_settable and k.param}
     for row in ns.NETWORK_SURFACES:
         if row.command != "scan" or not row.flag:
             continue
-        has_key = f'config.get("{row.flag.lstrip("-")}"' in source
-        assert row.repo_settable == has_key, f"{row.flag}: repo_settable says {row.repo_settable}"
+        assert row.repo_settable == (row.flag in file_keys), f"{row.flag}: repo_settable says {row.repo_settable}"
 
 
 #: What entrypoint.sh must contain for each Action row to be true.

@@ -10,9 +10,17 @@ modules to register them — see ``agent_audit_kit.commands.__init__``.
 
 from __future__ import annotations
 
+from collections.abc import Callable, Collection
 from pathlib import Path
 from typing import Any
 
+from agent_audit_kit.commands._config_keys import (
+    CONFIG_KEYS,
+    DEFAULT_FAIL_ON,
+    FAIL_ON_CHOICES,
+    SARIF_SUPPRESSED_CHOICES,
+    cli_set,
+)
 from agent_audit_kit.models import Severity
 from agent_audit_kit.scanners._helpers import CONFIG_MAX_BYTES, load_yaml, read_text_capped
 
@@ -24,13 +32,17 @@ SEVERITY_MAP: dict[str, Severity] = {
     "info": Severity.INFO,
 }
 
-FAIL_ON_CHOICES = ["critical", "high", "medium", "low", "none"]
-
-# What `aak scan` gates on when neither `--fail-on` (nor `--ci`) nor the
-# config's `fail-on` sets a threshold. Before 0.7.0 it was "none", so a scan
-# that reported a CRITICAL finding still exited 0 unless the caller asked
-# otherwise; `--fail-on none` or `fail-on: none` restores that.
-DEFAULT_FAIL_ON = "critical"
+# FAIL_ON_CHOICES, DEFAULT_FAIL_ON and SARIF_SUPPRESSED_CHOICES are defined
+# beside the config keys that take them (`_config_keys`) and re-exported here.
+__all__ = [
+    "DEFAULT_FAIL_ON",
+    "EXIT_ERROR",
+    "EXIT_FINDINGS",
+    "EXIT_PASS",
+    "FAIL_ON_CHOICES",
+    "SARIF_SUPPRESSED_CHOICES",
+    "SEVERITY_MAP",
+]
 
 # Exit codes
 EXIT_PASS = 0
@@ -102,11 +114,23 @@ def _apply_config_defaults(
     fail_on_stale_feed: bool = False,
     baseline: str | None = None,
     sarif_suppressed: str | None = None,
+    *,
+    given: Collection[str] | None = None,
 ) -> dict[str, Any]:
     """Merge config file defaults with CLI flags. CLI flags take priority.
 
+    One pass over `_config_keys.CONFIG_KEYS`: for each key with a `scan`
+    parameter among the arguments, the command line's value when it was set
+    there (`_config_keys.cli_set`: Click says so through `given`, or code such
+    as `--ci` changed it from the default), else the config's, else the built-in
+    default. A key only the command line sets (`output`) never comes from the
+    file. `aak scan` passes `given` from `_config_keys.given_params`, so an
+    explicit `--format console` wins over a config's `format: json`; a caller
+    without a Click context leaves it None and gets the compare-to-default test
+    alone, as before.
+
     Returns:
-        Merged settings dictionary.
+        Merged settings dictionary, keyed by the `scan` parameter names.
 
     `baseline` is the `--baseline` value, else the config's `baseline`, which is
     read relative to the scanned directory (`baseline_from_config` says which).
@@ -124,31 +148,31 @@ def _apply_config_defaults(
             is not include or omit, or its `fail-on` is not one of
             `FAIL_ON_CHOICES` (`aak scan` prints it and exits 2).
     """
-    # Config file values serve as defaults; CLI-provided values override them.
-    # We detect "CLI-provided" by checking against Click's own defaults.
-    return {
-        "output_format": output_format if output_format != "console" else config.get("format", output_format),
-        "min_severity": min_severity if min_severity != "low" else config.get("severity", min_severity),
-        "fail_on": _fail_on(fail_on, config),
-        "fail_on_default": fail_on is None and config.get("fail-on") is None,
-        "output_file": output_file or config.get("output", None),
-        "include_user_config": include_user_config or config.get("include-user-config", False),
-        "ignore_paths": ignore_paths or config.get("ignore-paths", None),
-        "rules": rules or config.get("rules", None),
-        "exclude_rules": exclude_rules or config.get("exclude-rules", None),
-        "verbose": verbose or config.get("verbose", False),
-        "show_score": show_score or config.get("score", False),
-        "owasp_report": owasp_report or config.get("owasp-report", False),
-        "compliance": compliance or config.get("compliance", None),
-        "verify_secrets": verify_secrets or config.get("verify-secrets", False),
-        "diff_base": diff_base or config.get("diff", None),
-        "llm_scan": llm_scan or config.get("llm-scan", False),
-        "max_feed_age": _max_feed_age(max_feed_age, config),
-        "fail_on_stale_feed": fail_on_stale_feed or config.get("fail-on-stale-feed", False) is True,
-        "baseline": baseline or _config_baseline(config),
-        "baseline_from_config": not baseline and _config_baseline(config) is not None,
-        "sarif_suppressed": _sarif_suppressed(sarif_suppressed, config),
+    cli: dict[str, Any] = {
+        "output_format": output_format, "min_severity": min_severity, "fail_on": fail_on,
+        "output_file": output_file, "include_user_config": include_user_config, "ignore_paths": ignore_paths,
+        "rules": rules, "exclude_rules": exclude_rules, "verbose": verbose, "show_score": show_score,
+        "owasp_report": owasp_report, "compliance": compliance, "verify_secrets": verify_secrets,
+        "diff_base": diff_base, "llm_scan": llm_scan, "max_feed_age": max_feed_age,
+        "fail_on_stale_feed": fail_on_stale_feed, "baseline": baseline, "sarif_suppressed": sarif_suppressed,
     }
+    merged: dict[str, Any] = {}
+    for key in CONFIG_KEYS:
+        if key.param not in cli:
+            continue
+        value = cli[key.param]
+        from_cli = not key.repo_settable or cli_set(key, value, given)
+        checked = _CHECKED.get(key.param)
+        if checked is not None:
+            merged[key.param] = checked(value if from_cli else None, config)
+        elif not from_cli:
+            # The registry's own loop: every key here is a CONFIG_KEYS row the file may set.
+            merged[key.param] = config.get(key.name, value)
+        else:
+            merged[key.param] = value
+    merged["fail_on_default"] = fail_on is None and config.get("fail-on") is None
+    merged["baseline_from_config"] = not baseline and _config_baseline(config) is not None
+    return merged
 
 
 def _fail_on(cli_value: str | None, config: dict[str, Any]) -> str:
@@ -177,9 +201,6 @@ def _config_baseline(config: dict[str, Any]) -> str | None:
     if not isinstance(value, str):
         raise ValueError(f"baseline in the config must be a path to a baseline file (got {value!r})")
     return value
-
-
-SARIF_SUPPRESSED_CHOICES = ("include", "omit")
 
 
 def _sarif_suppressed(cli_value: str | None, config: dict[str, Any]) -> str:
@@ -225,3 +246,25 @@ def _max_feed_age(cli_value: int | None, config: dict[str, Any]) -> int:
     if isinstance(value, bool) or not isinstance(value, int) or value < 0:
         raise ValueError(f"max-feed-age in the config must be a whole number of days, 0 or more (got {value!r})")
     return value
+
+
+def _baseline_value(cli_value: str | None, config: dict[str, Any]) -> str | None:
+    """`--baseline`, else the config's `baseline`."""
+    return cli_value or _config_baseline(config)
+
+
+def _stale_feed_gate(cli_value: bool | None, config: dict[str, Any]) -> bool:
+    """`--fail-on-stale-feed`, else the config's `fail-on-stale-feed: true` (only `true`)."""
+    return bool(cli_value) or config.get("fail-on-stale-feed", False) is True
+
+
+#: The keys whose config value is checked before the scan, by `scan` parameter:
+#: each reader takes the command line's value (None when the file decides) and
+#: the config.
+_CHECKED: dict[str, Callable[[Any, dict[str, Any]], Any]] = {
+    "fail_on": _fail_on,
+    "max_feed_age": _max_feed_age,
+    "sarif_suppressed": _sarif_suppressed,
+    "baseline": _baseline_value,
+    "fail_on_stale_feed": _stale_feed_gate,
+}
