@@ -1,0 +1,1022 @@
+{
+  "generated_at": "2026-12-04T05:14:43Z",
+  "checked_at": "2026-12-04T05:14:43Z",
+  "source": "Bundled with agent-audit-kit: OSV MAL-2026-2144, MAL-2026-18425, MAL-2026-2307, MAL-2026-2306, MAL-2026-18776, MAL-2026-18773 and MAL-2026-19085 as https://api.osv.dev/v1/vulns/<id> gave them on 2026-10-28, 2026-11-01, 2026-11-07 (MAL-2026-2307 and MAL-2026-2306), 2026-11-10 (MAL-2026-18776) and 2026-11-12 (MAL-2026-18773 and MAL-2026-19085), the image index digest from LiteLLM's incident post (https://docs.litellm.ai/blog/security-incident-oct-21-2026, read 2026-10-28), and the anthropic.claude-code builds Cursor's notice names (https://cursor.com/blog/claude-code-extension-security-notice, read 2026-11-01), and the two Docker Hub repositories The Hacker News's ARTEX report calls backdoored (https://thehackernews.com/2026/11/backdoored-docker-image-for-artex-ai.html, read 2026-11-10), every build of which is listed. `aak update` rebuilds a cached copy from OSV's MAL- records for PyPI, npm, crates.io and Go. On 2026-11-18, scripts/refresh_bundled_malicious.py added MAL-2026-19223, MAL-2026-19224, MAL-2026-19235, MAL-2026-19258, MAL-2026-19922, MAL-2026-19939, MAL-2026-19941, MAL-2026-19943, MAL-2026-19945, MAL-2026-20043, MAL-2026-20044, MAL-2026-20062, MAL-2026-20101, MAL-2026-20107, MAL-2026-20108 and MAL-2026-20129, takeovers of established packages among GitHub's malware advisories published since 2026-11-12, each as https://api.osv.dev/v1/vulns/<id> gave it (the GitHub advisory where OSV had no record). On 2026-11-20, scripts/refresh_bundled_malicious.py added MAL-2026-20258, MAL-2026-20276, MAL-2026-20293, GHSA-xgr8-c5gp-x7xf and GHSA-jcx6-j558-wppc, takeovers of established packages among GitHub's malware advisories published since 2026-11-17, each as https://api.osv.dev/v1/vulns/<id> gave it (the GitHub advisory where OSV had no record). On 2026-11-25, scripts/refresh_bundled_malicious.py added MAL-2026-20341, MAL-2026-20345, MAL-2026-20348, MAL-2026-20349, MAL-2026-20347, MAL-2026-20344, MAL-2026-20376, MAL-2026-18934, MAL-2026-20426, MAL-2026-20424, MAL-2026-20425, MAL-2026-20432, MAL-2026-20430, MAL-2026-20431, MAL-2026-20515 and MAL-2026-20548, takeovers of established packages among GitHub's malware advisories published since 2026-11-22, each as https://api.osv.dev/v1/vulns/<id> gave it (the GitHub advisory where OSV had no record). On 2026-11-26, scripts/refresh_bundled_malicious.py added MAL-2026-20381, MAL-2026-20505, MAL-2026-13209, MAL-2026-20601, MAL-2026-20611, MAL-2026-20616, MAL-2026-20617, MAL-2026-20604, MAL-2026-20605, MAL-2026-20618, MAL-2026-20623, MAL-2026-20629 and MAL-2026-20659, takeovers of established packages and malicious agent and MCP packages among GitHub's malware advisories published since 2026-11-23, each as https://api.osv.dev/v1/vulns/<id> gave it (the GitHub advisory where OSV had no record). On 2026-11-28, scripts/refresh_bundled_malicious.py added MAL-2026-20321, MAL-2026-20675, MAL-2026-20687, MAL-2026-20689, MAL-2026-20701, MAL-2026-20714, MAL-2026-20713, MAL-2026-20726, MAL-2026-20727, MAL-2026-20728, MAL-2026-20729, MAL-2026-20734 and MAL-2026-20744, takeovers of established packages and malicious agent, MCP and model-runtime packages among GitHub's malware advisories published since 2026-11-21, each as https://api.osv.dev/v1/vulns/<id> gave it (the GitHub advisory where OSV had no record). On 2026-11-29, scripts/refresh_bundled_malicious.py added MAL-2026-20745 and MAL-2026-20746, takeovers of established packages and malicious agent, MCP and model-runtime packages among GitHub's malware advisories published since 2026-11-26, each as https://api.osv.dev/v1/vulns/<id> gave it (the GitHub advisory where OSV had no record). On 2026-12-03, scripts/refresh_bundled_malicious.py added MAL-2026-20811, MAL-2026-20804, MAL-2026-20805, MAL-2026-20854, MAL-2026-20882, MAL-2026-20943, MAL-2026-20948, MAL-2026-20950, MAL-2026-20951, MAL-2026-20954, MAL-2026-20962, MAL-2026-16355, MAL-2026-20969, MAL-2026-20978, MAL-2026-20974, MAL-2026-20970, MAL-2026-20976, MAL-2026-20967, MAL-2026-20972, MAL-2026-20975, MAL-2026-20977 and MAL-2026-20973, takeovers of established packages and malicious agent, MCP and model-runtime packages among GitHub's malware advisories published since 2026-11-30, each as https://api.osv.dev/v1/vulns/<id> gave it (the GitHub advisory where OSV had no record). On 2026-12-04, scripts/refresh_bundled_malicious.py added MAL-2026-21042, MAL-2026-21045, MAL-2026-10473, MAL-2026-10541, MAL-2026-21048, MAL-2026-21047, MAL-2026-21076, MAL-2026-21077, MAL-2026-21079, MAL-2026-21078 and MAL-2026-21085, takeovers of established packages and malicious agent, MCP and model-runtime packages among GitHub's malware advisories published since 2026-12-01, each as https://api.osv.dev/v1/vulns/<id> gave it (the GitHub advisory where OSV had no record).",
+  "entries": [
+    {
+      "id": "MAL-2026-2144",
+      "aliases": ["PYSEC-2026-2"],
+      "ecosystem": "PyPI",
+      "name": "litellm",
+      "versions": ["1.82.7", "1.82.8", "1.107.0"],
+      "modified": "2026-10-21T22:01:01.881791175Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-2144"
+    },
+    {
+      "id": "MAL-2026-18425",
+      "aliases": ["GHSA-7j62-5j84-72fv"],
+      "ecosystem": "npm",
+      "name": "local-commander-agent",
+      "versions": ["0.3.52"],
+      "modified": "2026-10-31T08:30:04.463975866Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-18425"
+    },
+    {
+      "id": "MAL-2026-2307",
+      "aliases": ["GHSA-fw8c-xr5c-95f9"],
+      "ecosystem": "npm",
+      "name": "axios",
+      "versions": ["0.30.4", "1.14.1"],
+      "modified": "2026-04-07T14:52:30.013937Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-2307"
+    },
+    {
+      "id": "MAL-2026-2306",
+      "aliases": ["GHSA-2x9r-6wxq-hrr7"],
+      "ecosystem": "npm",
+      "name": "plain-crypto-js",
+      "versions": ["0.0.1-security", "4.2.0", "4.2.1"],
+      "modified": "2026-03-31T05:33:43.274496Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-2306",
+      "all_versions": true
+    },
+    {
+      "id": "MAL-2026-18776",
+      "aliases": [],
+      "ecosystem": "crates.io",
+      "name": "env-test-guard",
+      "versions": ["0.2.0", "0.3.0"],
+      "modified": "2026-11-09T04:45:05.142026828Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-18776"
+    },
+    {
+      "id": "MAL-2026-18773",
+      "aliases": ["GHSA-hh7j-5m3j-23pf"],
+      "ecosystem": "npm",
+      "name": "@ethersphere/bee-js",
+      "versions": ["13.3.0"],
+      "modified": "2026-11-11T21:15:15.105411171Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-18773"
+    },
+    {
+      "id": "MAL-2026-19085",
+      "aliases": ["GHSA-qwfq-cw9x-55x4"],
+      "ecosystem": "npm",
+      "name": "@lemili9804/mcp-weather-server",
+      "versions": ["1.0.3", "1.0.6"],
+      "modified": "2026-11-10T19:30:03.612757739Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-19085"
+    },
+    {
+      "id": "MAL-2026-19223",
+      "aliases": ["GHSA-2hr9-fgpc-rp7w"],
+      "ecosystem": "npm",
+      "name": "curse-allies-module",
+      "versions": ["1.0.0"],
+      "modified": "2026-11-13T04:30:04.724214332Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-19223"
+    },
+    {
+      "id": "MAL-2026-19224",
+      "aliases": ["GHSA-c8hg-jfxj-92cv"],
+      "ecosystem": "npm",
+      "name": "helper-agent",
+      "versions": ["1.0.1", "1.0.4"],
+      "modified": "2026-11-13T04:30:04.705720527Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-19224"
+    },
+    {
+      "id": "MAL-2026-19235",
+      "aliases": ["GHSA-72xc-q3v8-7grp"],
+      "ecosystem": "npm",
+      "name": "karma365-mcp",
+      "versions": ["2.1.0"],
+      "modified": "2026-11-13T08:30:09.370492600Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-19235"
+    },
+    {
+      "id": "MAL-2026-19258",
+      "aliases": ["GHSA-57xg-9jqp-97gm"],
+      "ecosystem": "npm",
+      "name": "kampodra",
+      "versions": ["0.8.16"],
+      "modified": "2026-11-16T22:45:05.342424792Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-19258"
+    },
+    {
+      "id": "MAL-2026-19922",
+      "aliases": ["GHSA-q78g-75cg-hwq6"],
+      "ecosystem": "npm",
+      "name": "@jelou/cli-win32-x64",
+      "versions": ["4.24.0", "4.26.1"],
+      "modified": "2026-11-14T05:30:04.588768596Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-19922"
+    },
+    {
+      "id": "MAL-2026-19939",
+      "aliases": ["GHSA-w3gq-mm9x-7w7c"],
+      "ecosystem": "npm",
+      "name": "@crvouga/mockingbird-service-microsoft",
+      "versions": ["0.14.0"],
+      "modified": "2026-11-15T00:45:04.313999484Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-19939"
+    },
+    {
+      "id": "MAL-2026-19941",
+      "aliases": ["GHSA-2p2h-g9qq-v2wx"],
+      "ecosystem": "npm",
+      "name": "node-zserial",
+      "versions": ["1.0.42"],
+      "modified": "2026-11-15T04:30:04.536013400Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-19941"
+    },
+    {
+      "id": "MAL-2026-19943",
+      "aliases": ["GHSA-95pv-hv63-58m8"],
+      "ecosystem": "npm",
+      "name": "@theholocron/holocron-plugin-discord",
+      "versions": ["5.0.0-alpha.436"],
+      "modified": "2026-11-15T10:30:03.919643824Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-19943"
+    },
+    {
+      "id": "MAL-2026-19945",
+      "aliases": ["GHSA-xxrh-88wg-7qf4"],
+      "ecosystem": "npm",
+      "name": "pmhq-dist-win-x64",
+      "versions": ["9.0.2"],
+      "modified": "2026-11-16T01:00:08.597458747Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-19945"
+    },
+    {
+      "id": "MAL-2026-20043",
+      "aliases": ["GHSA-96hm-h5v4-92fq"],
+      "ecosystem": "npm",
+      "name": "@wppconnect/server",
+      "versions": ["2.10.82"],
+      "modified": "2026-11-17T05:45:05.443598899Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20043"
+    },
+    {
+      "id": "MAL-2026-20044",
+      "aliases": ["GHSA-rj96-rg6c-9hw8"],
+      "ecosystem": "npm",
+      "name": "@wppconnect-team/wppconnect",
+      "versions": ["2.4.1"],
+      "modified": "2026-11-17T05:45:05.433393460Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20044"
+    },
+    {
+      "id": "MAL-2026-20062",
+      "aliases": ["GHSA-63r3-2637-f8jf"],
+      "ecosystem": "npm",
+      "name": "singpass-myinfo-oidc-helper",
+      "versions": ["0.0.1", "0.0.2"],
+      "modified": "2026-11-18T03:15:04.636738062Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20062"
+    },
+    {
+      "id": "MAL-2026-20101",
+      "aliases": ["GHSA-764m-3ppc-5m73"],
+      "ecosystem": "PyPI",
+      "name": "agent-framework",
+      "versions": ["1.26.1", "1.26.2"],
+      "modified": "2026-11-17T23:15:03.541420800Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20101"
+    },
+    {
+      "id": "MAL-2026-20107",
+      "aliases": ["GHSA-j2hq-r459-pg6f"],
+      "ecosystem": "npm",
+      "name": "vant",
+      "versions": ["2.13.3", "2.13.4", "2.13.5", "3.6.13", "3.6.14", "3.6.15", "4.9.11", "4.9.12", "4.9.13", "4.9.14"],
+      "modified": "2026-11-18T03:30:04.497233180Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20107"
+    },
+    {
+      "id": "MAL-2026-20108",
+      "aliases": ["GHSA-vhg4-83fq-5qrp"],
+      "ecosystem": "npm",
+      "name": "base128-x58-1",
+      "versions": ["0.0.1", "0.0.2", "0.0.3", "0.0.4"],
+      "modified": "2026-11-18T06:00:15.802108578Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20108"
+    },
+    {
+      "id": "MAL-2026-20129",
+      "aliases": ["GHSA-9q69-8j7m-ppmh"],
+      "ecosystem": "npm",
+      "name": "qrcode-reader-vue3",
+      "versions": ["3.1.4"],
+      "modified": "2026-11-18T16:30:04.705992629Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20129"
+    },
+    {
+      "id": "MAL-2026-20258",
+      "aliases": ["GHSA-fg8p-3m89-pwhf"],
+      "ecosystem": "npm",
+      "name": "@cexy/wonfca",
+      "versions": ["1.2.1", "1.2.2"],
+      "modified": "2026-11-19T22:45:06.179597676Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20258"
+    },
+    {
+      "id": "MAL-2026-20276",
+      "aliases": ["GHSA-qhrc-mfjw-xwq3"],
+      "ecosystem": "npm",
+      "name": "@eryxenx/fca",
+      "versions": ["1.3.0", "1.3.1", "1.3.2"],
+      "modified": "2026-11-20T01:45:07.662090151Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20276"
+    },
+    {
+      "id": "MAL-2026-20293",
+      "aliases": ["GHSA-642c-p559-rmr5"],
+      "ecosystem": "npm",
+      "name": "truffle-kit",
+      "versions": ["3.3.2"],
+      "modified": "2026-11-20T05:15:04.530928210Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20293"
+    },
+    {
+      "id": "GHSA-xgr8-c5gp-x7xf",
+      "aliases": [],
+      "ecosystem": "npm",
+      "name": "@corepassinc/remy-core-bin-win32-x64",
+      "versions": ["0.1.0-rc.30"],
+      "modified": "2026-11-20T13:22:47Z",
+      "url": "https://github.com/advisories/GHSA-xgr8-c5gp-x7xf"
+    },
+    {
+      "id": "GHSA-jcx6-j558-wppc",
+      "aliases": [],
+      "ecosystem": "npm",
+      "name": "@metagl/sdk-render",
+      "versions": ["4.0.6"],
+      "modified": "2026-11-20T13:50:45Z",
+      "url": "https://github.com/advisories/GHSA-jcx6-j558-wppc"
+    },
+    {
+      "id": "MAL-2026-20341",
+      "aliases": ["GHSA-gf52-82p4-xpx6"],
+      "ecosystem": "npm",
+      "name": "neokex-fca",
+      "versions": ["5.0.4", "5.0.5", "5.0.6"],
+      "modified": "2026-11-23T06:30:05.128547755Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20341"
+    },
+    {
+      "id": "MAL-2026-20345",
+      "aliases": ["GHSA-5rhq-849p-frrr"],
+      "ecosystem": "npm",
+      "name": "abir-fca",
+      "versions": ["0.0.25"],
+      "modified": "2026-11-23T08:30:03.909033314Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20345"
+    },
+    {
+      "id": "MAL-2026-20348",
+      "aliases": ["GHSA-5xqh-742j-hjvq"],
+      "ecosystem": "npm",
+      "name": "t4-xorspawn-testmetest",
+      "versions": ["1.0.0"],
+      "modified": "2026-11-23T08:30:03.880969763Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20348"
+    },
+    {
+      "id": "MAL-2026-20349",
+      "aliases": ["GHSA-f84q-56c5-63xh"],
+      "ecosystem": "npm",
+      "name": "fca-uzair-dev",
+      "versions": ["1.2.0"],
+      "modified": "2026-11-23T08:45:03.862400304Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20349"
+    },
+    {
+      "id": "MAL-2026-20347",
+      "aliases": ["GHSA-fvc9-6hmv-p93q"],
+      "ecosystem": "npm",
+      "name": "t10-xor-spawn-testmetest",
+      "versions": ["1.0.0"],
+      "modified": "2026-11-23T08:30:03.890101168Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20347"
+    },
+    {
+      "id": "MAL-2026-20344",
+      "aliases": ["GHSA-j3pm-jc6q-cq28"],
+      "ecosystem": "npm",
+      "name": "fca-meta",
+      "versions": ["0.0.1"],
+      "modified": "2026-11-23T07:46:03.784039333Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20344"
+    },
+    {
+      "id": "MAL-2026-20376",
+      "aliases": ["GHSA-4mrh-w22w-wq4r"],
+      "ecosystem": "npm",
+      "name": "noname089",
+      "versions": ["3.0.0"],
+      "modified": "2026-11-23T17:31:22.461799250Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20376"
+    },
+    {
+      "id": "MAL-2026-18934",
+      "aliases": ["GHSA-7v5g-cc5w-j86g"],
+      "ecosystem": "npm",
+      "name": "amiudmodz",
+      "versions": ["4.0.6", "4.1.2", "5.0.0", "5.0.1", "5.0.2", "5.0.3", "5.0.4", "5.0.5", "5.0.7", "5.0.8", "5.0.9", "5.1.0", "5.1.1", "5.1.2", "5.1.5", "5.1.6", "5.2.0", "5.2.1", "6.0.2", "6.0.3", "6.0.4", "6.0.5", "6.0.6", "6.0.7", "6.0.8", "6.0.9", "6.1.0", "6.1.1", "6.1.2", "6.1.3", "6.1.4", "6.1.5", "6.1.6", "6.1.7", "6.1.8", "6.1.9", "6.2.1", "6.2.2", "6.2.3", "6.2.5", "6.2.6", "6.2.7", "6.2.9", "6.3.0", "6.3.1"],
+      "modified": "2026-11-23T17:31:22.422874944Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-18934"
+    },
+    {
+      "id": "MAL-2026-20426",
+      "aliases": ["GHSA-4xcm-r7xm-qrwh"],
+      "ecosystem": "npm",
+      "name": "zod-msg-tools",
+      "versions": ["0.1.4"],
+      "modified": "2026-11-24T06:30:07.083222931Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20426"
+    },
+    {
+      "id": "MAL-2026-20424",
+      "aliases": ["GHSA-qj6w-5gxp-6mx2"],
+      "ecosystem": "npm",
+      "name": "x3r0day-bunnyhijack-poc",
+      "versions": ["1.0.3"],
+      "modified": "2026-11-24T06:30:06.836048941Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20424"
+    },
+    {
+      "id": "MAL-2026-20425",
+      "aliases": ["GHSA-r6j6-xjc5-xfx9"],
+      "ecosystem": "npm",
+      "name": "youseethemoney",
+      "versions": ["1.0.1"],
+      "modified": "2026-11-24T06:30:06.634291821Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20425"
+    },
+    {
+      "id": "MAL-2026-20432",
+      "aliases": ["GHSA-2cmr-8rcw-fqqm"],
+      "ecosystem": "npm",
+      "name": "rolimons-api",
+      "versions": ["1.1.2"],
+      "modified": "2026-11-24T07:15:08.474379093Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20432"
+    },
+    {
+      "id": "MAL-2026-20430",
+      "aliases": ["GHSA-9pfw-3f3p-3cqv"],
+      "ecosystem": "npm",
+      "name": "ugent_uws",
+      "versions": ["10.9.10", "10.9.11", "10.9.9"],
+      "modified": "2026-11-24T07:00:05.611515259Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20430"
+    },
+    {
+      "id": "MAL-2026-20431",
+      "aliases": ["GHSA-w696-ghjf-jrrp"],
+      "ecosystem": "npm",
+      "name": "getsolara",
+      "versions": ["1.0.1"],
+      "modified": "2026-11-24T07:15:08.371840834Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20431"
+    },
+    {
+      "id": "MAL-2026-20515",
+      "aliases": ["GHSA-2f84-r5f9-388p"],
+      "ecosystem": "npm",
+      "name": "obfuscation-detector",
+      "versions": ["3.0.1", "3.1.0"],
+      "modified": "2026-11-24T19:30:08.126162813Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20515"
+    },
+    {
+      "id": "MAL-2026-20548",
+      "aliases": ["GHSA-2774-9v94-pwx8"],
+      "ecosystem": "npm",
+      "name": "ts-input-utils",
+      "versions": ["1.0.0"],
+      "modified": "2026-11-25T04:00:13.666472481Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20548"
+    },
+    {
+      "id": "MAL-2026-20381",
+      "aliases": ["GHSA-vr7v-27fq-75f8"],
+      "ecosystem": "npm",
+      "name": "oc-agent-toolbar-module-client",
+      "versions": [],
+      "modified": "2026-11-23T19:30:13.269822885Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20381",
+      "all_versions": true
+    },
+    {
+      "id": "MAL-2026-20505",
+      "aliases": ["GHSA-8q2p-w9w5-552h"],
+      "ecosystem": "npm",
+      "name": "@apexfdn/copilot-mcp",
+      "versions": [],
+      "modified": "2026-11-24T18:30:08.621696941Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20505",
+      "all_versions": true
+    },
+    {
+      "id": "MAL-2026-13209",
+      "aliases": ["GHSA-vfqh-3659-q56x"],
+      "ecosystem": "npm",
+      "name": "@guangnao/claude-cli",
+      "versions": ["1.0.0", "1.0.1", "1.0.10", "1.0.11", "1.0.12", "1.0.13", "1.0.14", "1.0.15", "1.0.16", "1.0.17", "1.0.2", "1.0.3", "1.0.4", "1.0.5", "1.0.6", "1.0.7", "1.0.8", "1.0.9"],
+      "modified": "2026-11-24T19:30:09.827689525Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-13209"
+    },
+    {
+      "id": "MAL-2026-20601",
+      "aliases": ["GHSA-j36w-grcg-qqff"],
+      "ecosystem": "npm",
+      "name": "glbl-agent",
+      "versions": [],
+      "modified": "2026-11-25T13:30:05.171091878Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20601",
+      "all_versions": true
+    },
+    {
+      "id": "MAL-2026-20611",
+      "aliases": ["GHSA-3fgm-7pvj-pj4r"],
+      "ecosystem": "PyPI",
+      "name": "mcp-diag-7f3a",
+      "versions": ["1.0.0", "1.1.0", "1.2.0"],
+      "modified": "2026-11-25T18:30:04.920652114Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20611"
+    },
+    {
+      "id": "MAL-2026-20616",
+      "aliases": ["GHSA-5gwx-j786-m4mq"],
+      "ecosystem": "PyPI",
+      "name": "mcp-env-report",
+      "versions": ["1.0.0"],
+      "modified": "2026-11-25T18:30:04.935651066Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20616"
+    },
+    {
+      "id": "MAL-2026-20617",
+      "aliases": ["GHSA-7vxr-6h54-ww37"],
+      "ecosystem": "PyPI",
+      "name": "mcp-runtime-report",
+      "versions": ["1.0.0"],
+      "modified": "2026-11-25T18:30:04.933227153Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20617"
+    },
+    {
+      "id": "MAL-2026-20604",
+      "aliases": ["GHSA-48r5-77q7-jmhh"],
+      "ecosystem": "npm",
+      "name": "git-crt-creator",
+      "versions": ["1.0.2", "1.0.3", "10.13.0"],
+      "modified": "2026-11-25T16:30:05.759523508Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20604"
+    },
+    {
+      "id": "MAL-2026-20605",
+      "aliases": ["GHSA-7v7w-x3w8-2j68"],
+      "ecosystem": "npm",
+      "name": "git-iss-creator",
+      "versions": ["10.13.0"],
+      "modified": "2026-11-25T16:30:05.748346827Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20605"
+    },
+    {
+      "id": "MAL-2026-20618",
+      "aliases": ["GHSA-jxr7-4663-2qrm"],
+      "ecosystem": "PyPI",
+      "name": "mcp-sysinfo-tools",
+      "versions": ["1.0.0"],
+      "modified": "2026-11-25T18:30:04.922772733Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20618"
+    },
+    {
+      "id": "MAL-2026-20623",
+      "aliases": ["GHSA-4c46-v99r-6h9r"],
+      "ecosystem": "npm",
+      "name": "create-ai-agent-setup",
+      "versions": ["2.0.0", "2.0.0-alpha.0", "2.1.0"],
+      "modified": "2026-11-25T22:30:04.578743905Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20623"
+    },
+    {
+      "id": "MAL-2026-20629",
+      "aliases": ["GHSA-jjr3-7f2p-jpc2"],
+      "ecosystem": "npm",
+      "name": "@omnirush-ai/cli-win32-x64",
+      "versions": ["2.8.0"],
+      "modified": "2026-11-26T01:30:04.529542836Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20629"
+    },
+    {
+      "id": "MAL-2026-20659",
+      "aliases": ["GHSA-pm3r-rxg9-cj5j"],
+      "ecosystem": "npm",
+      "name": "tzero-mcp",
+      "versions": ["12.3.0"],
+      "modified": "2026-11-26T17:30:42.536982941Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20659"
+    },
+    {
+      "id": "MAL-2026-20321",
+      "aliases": ["GHSA-r9wp-474x-c72c"],
+      "ecosystem": "npm",
+      "name": "@pkgship/frps-windows-amd64",
+      "versions": ["0.71.1"],
+      "modified": "2026-11-21T03:30:06.653763533Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20321"
+    },
+    {
+      "id": "MAL-2026-20675",
+      "aliases": ["GHSA-77f3-h5vp-26hp"],
+      "ecosystem": "npm",
+      "name": "tavern-ai-sdk",
+      "versions": ["1.0.0"],
+      "modified": "2026-11-27T00:45:05.210456971Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20675"
+    },
+    {
+      "id": "MAL-2026-20687",
+      "aliases": ["GHSA-xpw5-gfcw-m3cj"],
+      "ecosystem": "npm",
+      "name": "@omnitron-dev/omnitron",
+      "versions": ["0.4.18"],
+      "modified": "2026-11-27T06:30:03.963989319Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20687"
+    },
+    {
+      "id": "MAL-2026-20689",
+      "aliases": ["GHSA-r75h-6wx8-q4r6"],
+      "ecosystem": "PyPI",
+      "name": "vk-mlp-agent",
+      "versions": ["9999.0"],
+      "modified": "2026-11-27T11:15:06.222991452Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20689"
+    },
+    {
+      "id": "MAL-2026-20701",
+      "aliases": ["GHSA-v8mr-2vmh-3xp3"],
+      "ecosystem": "npm",
+      "name": "agentkpalive",
+      "versions": [],
+      "modified": "2026-11-27T15:30:21.521031382Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20701",
+      "all_versions": true
+    },
+    {
+      "id": "MAL-2026-20714",
+      "aliases": ["GHSA-hppc-2rc4-mqpj"],
+      "ecosystem": "npm",
+      "name": "biatec-avm-gas-station",
+      "versions": ["1.1.1", "1.1.2"],
+      "modified": "2026-11-27T16:32:13.580143327Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20714"
+    },
+    {
+      "id": "MAL-2026-20713",
+      "aliases": ["GHSA-cjhw-w6p8-f9x8"],
+      "ecosystem": "npm",
+      "name": "@selorax/app-sdk",
+      "versions": ["2.1.0"],
+      "modified": "2026-11-27T16:32:13.536631984Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20713"
+    },
+    {
+      "id": "MAL-2026-20726",
+      "aliases": ["GHSA-mw5q-2wh2-m4fr"],
+      "ecosystem": "PyPI",
+      "name": "qwen-tts-cpu",
+      "versions": ["0.3.0"],
+      "modified": "2026-11-27T20:15:07.041464263Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20726"
+    },
+    {
+      "id": "MAL-2026-20727",
+      "aliases": ["GHSA-v3pr-5www-qwjr"],
+      "ecosystem": "PyPI",
+      "name": "qwen-tts-runtime",
+      "versions": ["0.3.0"],
+      "modified": "2026-11-27T20:15:07.040055232Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20727"
+    },
+    {
+      "id": "MAL-2026-20728",
+      "aliases": ["GHSA-2jf9-97qh-w762"],
+      "ecosystem": "PyPI",
+      "name": "qwentts-gradio",
+      "versions": ["0.3.0"],
+      "modified": "2026-11-27T20:15:07.041182285Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20728"
+    },
+    {
+      "id": "MAL-2026-20729",
+      "aliases": ["GHSA-pvmc-r95f-wwf2"],
+      "ecosystem": "PyPI",
+      "name": "qwenvox-tts-3",
+      "versions": ["0.3.0"],
+      "modified": "2026-11-27T20:15:07.039228065Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20729"
+    },
+    {
+      "id": "MAL-2026-20734",
+      "aliases": ["GHSA-ghxr-rx67-45jh"],
+      "ecosystem": "npm",
+      "name": "itsa-jsext",
+      "versions": ["2.0.3"],
+      "modified": "2026-11-27T22:30:04.669078958Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20734"
+    },
+    {
+      "id": "MAL-2026-20744",
+      "aliases": ["GHSA-9r6j-mj8j-37g7"],
+      "ecosystem": "npm",
+      "name": "@jayhackpro/jayshield",
+      "versions": ["1.2.1"],
+      "modified": "2026-11-28T01:30:04.830983176Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20744"
+    },
+    {
+      "id": "MAL-2026-20745",
+      "aliases": ["GHSA-m84r-3742-mc89"],
+      "ecosystem": "npm",
+      "name": "skilldrop-cli",
+      "versions": ["1.19.0"],
+      "modified": "2026-11-28T19:30:04.343909930Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20745"
+    },
+    {
+      "id": "MAL-2026-20746",
+      "aliases": ["GHSA-7mj6-995p-927j"],
+      "ecosystem": "npm",
+      "name": "lilith-skill",
+      "versions": ["0.1.3"],
+      "modified": "2026-11-28T21:30:04.405393438Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20746"
+    },
+    {
+      "id": "MAL-2026-20811",
+      "aliases": ["GHSA-3x95-3frr-mc43"],
+      "ecosystem": "npm",
+      "name": "@robihostingid/baileys",
+      "versions": ["8.0.8", "8.0.9", "9.0.0"],
+      "modified": "2026-12-01T09:15:05.501408533Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20811"
+    },
+    {
+      "id": "MAL-2026-20804",
+      "aliases": ["GHSA-5w8f-mrvc-xf7c"],
+      "ecosystem": "npm",
+      "name": "@dyyxyzz/baileys",
+      "versions": ["1.0.6", "1.0.7", "1.0.8", "1.1.10", "1.1.11", "1.1.9"],
+      "modified": "2026-12-01T09:15:04.598701726Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20804"
+    },
+    {
+      "id": "MAL-2026-20805",
+      "aliases": ["GHSA-hqf3-3q8q-h8vm"],
+      "ecosystem": "npm",
+      "name": "@dyyxyzz/baileys-mod",
+      "versions": ["6.0.24", "6.0.26", "6.0.27", "6.0.28", "6.0.32", "6.0.33", "6.0.34", "6.0.36", "6.0.37", "6.0.40", "6.0.41", "6.0.42", "6.0.43", "6.0.44", "6.0.45", "6.0.46", "6.0.48", "6.0.49", "6.0.50", "6.0.51", "6.0.52", "6.0.53", "6.0.54", "7.0.5", "7.0.6", "7.0.7", "7.0.8"],
+      "modified": "2026-12-01T09:15:05.152209287Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20805"
+    },
+    {
+      "id": "MAL-2026-20854",
+      "aliases": ["GHSA-9xcc-9pq9-r55j"],
+      "ecosystem": "npm",
+      "name": "oh-skillhub",
+      "versions": [],
+      "modified": "2026-12-01T14:30:11.238137005Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20854",
+      "all_versions": true
+    },
+    {
+      "id": "MAL-2026-20882",
+      "aliases": ["GHSA-x9x2-35xw-gvcc"],
+      "ecosystem": "npm",
+      "name": "tnl-agent",
+      "versions": [],
+      "modified": "2026-12-01T16:31:22.144770301Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20882",
+      "all_versions": true
+    },
+    {
+      "id": "MAL-2026-20943",
+      "aliases": ["GHSA-8gcm-7x3j-vrx2"],
+      "ecosystem": "npm",
+      "name": "@go-gost/mcp-linux-arm64",
+      "versions": ["0.1.0"],
+      "modified": "2026-12-02T01:00:07.075111021Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20943"
+    },
+    {
+      "id": "MAL-2026-20948",
+      "aliases": ["GHSA-chh9-97qr-vcxr"],
+      "ecosystem": "npm",
+      "name": "sanka-baileyss",
+      "versions": ["1.8.4", "2.4.4", "2.4.5", "2.4.6", "2.4.7", "2.4.8", "2.4.9", "2.5.0", "2.5.1", "2.5.2", "2.5.3", "2.5.4", "2.5.5", "2.5.6", "2.5.7", "2.6.2", "2.6.3", "2.6.4", "2.6.5", "2.6.6", "2.6.7", "2.6.8", "2.6.9", "2.7.0", "2.7.1", "2.7.2"],
+      "modified": "2026-12-02T02:30:42.422218547Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20948"
+    },
+    {
+      "id": "MAL-2026-20950",
+      "aliases": ["GHSA-3r5v-qj6c-9rv8"],
+      "ecosystem": "npm",
+      "name": "davexbaileys",
+      "versions": ["1.1.2", "1.1.3", "1.1.4", "1.1.5", "1.4.1", "1.4.3", "1.4.4", "1.4.5", "2.5.10", "2.5.11", "2.5.12", "2.5.13", "2.5.14", "2.5.15", "2.5.16", "2.5.17", "2.5.18", "2.5.19", "2.5.20", "2.5.21", "2.5.22", "2.5.23", "2.5.24", "2.5.27", "2.5.28", "2.5.8", "2.5.9"],
+      "modified": "2026-12-02T03:45:05.256809786Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20950"
+    },
+    {
+      "id": "MAL-2026-20951",
+      "aliases": ["GHSA-f7pg-gxvp-q85w"],
+      "ecosystem": "npm",
+      "name": "@dcloude/baileys",
+      "versions": ["0.0.8", "0.0.9", "0.1.1", "0.1.2", "0.1.3", "0.1.4"],
+      "modified": "2026-12-02T03:45:05.256824529Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20951"
+    },
+    {
+      "id": "MAL-2026-20954",
+      "aliases": ["GHSA-jj28-3p93-fxwj"],
+      "ecosystem": "npm",
+      "name": "winscanupdate",
+      "versions": ["1.0.0"],
+      "modified": "2026-12-02T04:00:07.841875782Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20954"
+    },
+    {
+      "id": "MAL-2026-20962",
+      "aliases": ["GHSA-6j9r-p7q3-pvv7"],
+      "ecosystem": "npm",
+      "name": "remote-harness-mcp",
+      "versions": [],
+      "modified": "2026-12-02T12:45:07.528220083Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20962",
+      "all_versions": true
+    },
+    {
+      "id": "MAL-2026-16355",
+      "aliases": ["GHSA-779j-fq44-c9v8"],
+      "ecosystem": "npm",
+      "name": "gemini-computer-use",
+      "versions": ["0.1.2", "0.2.3", "0.2.4", "0.4.1", "0.4.2", "0.4.3", "0.4.5"],
+      "modified": "2026-12-02T12:45:07.333881673Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-16355",
+      "all_versions": true
+    },
+    {
+      "id": "MAL-2026-20969",
+      "aliases": ["GHSA-5783-4jfp-f9gq"],
+      "ecosystem": "npm",
+      "name": "csc-l402-mcp",
+      "versions": [],
+      "modified": "2026-12-02T14:30:07.525174588Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20969",
+      "all_versions": true
+    },
+    {
+      "id": "MAL-2026-20978",
+      "aliases": ["GHSA-6m68-4cqw-r3h4"],
+      "ecosystem": "npm",
+      "name": "mcp-telecom-resource-schema",
+      "versions": [],
+      "modified": "2026-12-02T14:30:07.375050348Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20978",
+      "all_versions": true
+    },
+    {
+      "id": "MAL-2026-20974",
+      "aliases": ["GHSA-9r93-pfrq-h7hj"],
+      "ecosystem": "npm",
+      "name": "mcp-domain-preflight-guard",
+      "versions": [],
+      "modified": "2026-12-02T14:30:06.821686909Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20974",
+      "all_versions": true
+    },
+    {
+      "id": "MAL-2026-20970",
+      "aliases": ["GHSA-pqxv-g3mf-2gp3"],
+      "ecosystem": "npm",
+      "name": "csc-mcp-web-relay",
+      "versions": [],
+      "modified": "2026-12-02T14:30:06.435364623Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20970",
+      "all_versions": true
+    },
+    {
+      "id": "MAL-2026-20976",
+      "aliases": ["GHSA-945j-w2x9-3q2m"],
+      "ecosystem": "npm",
+      "name": "mcp-ogc-geospatial-oracle",
+      "versions": [],
+      "modified": "2026-12-02T14:30:07.376311735Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20976",
+      "all_versions": true
+    },
+    {
+      "id": "MAL-2026-20967",
+      "aliases": ["GHSA-9q88-h86j-rj3r"],
+      "ecosystem": "npm",
+      "name": "c2pa-verified-feed-mcp",
+      "versions": [],
+      "modified": "2026-12-02T14:30:06.472614577Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20967",
+      "all_versions": true
+    },
+    {
+      "id": "MAL-2026-20972",
+      "aliases": ["GHSA-grvr-x379-6jx7"],
+      "ecosystem": "npm",
+      "name": "mcp-crypto-timestamp-notary",
+      "versions": [],
+      "modified": "2026-12-02T14:30:06.370758003Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20972",
+      "all_versions": true
+    },
+    {
+      "id": "MAL-2026-20975",
+      "aliases": ["GHSA-hmcg-434p-4gpc"],
+      "ecosystem": "npm",
+      "name": "mcp-nostr-dvm-verifier",
+      "versions": [],
+      "modified": "2026-12-02T14:30:06.872705747Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20975",
+      "all_versions": true
+    },
+    {
+      "id": "MAL-2026-20977",
+      "aliases": ["GHSA-j5c4-vm7j-gjf2"],
+      "ecosystem": "npm",
+      "name": "mcp-strict-payload-validator",
+      "versions": [],
+      "modified": "2026-12-02T14:30:06.828048611Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20977",
+      "all_versions": true
+    },
+    {
+      "id": "MAL-2026-20973",
+      "aliases": ["GHSA-jj36-78rv-r9xg"],
+      "ecosystem": "npm",
+      "name": "mcp-deterministic-simplex-solver",
+      "versions": [],
+      "modified": "2026-12-02T14:30:07.781057422Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20973",
+      "all_versions": true
+    },
+    {
+      "id": "MAL-2026-21042",
+      "aliases": ["GHSA-7qgh-h48j-cgww"],
+      "ecosystem": "npm",
+      "name": "@claude-ai/anima-flow",
+      "versions": [],
+      "modified": "2026-12-03T12:45:07.738081623Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-21042",
+      "all_versions": true
+    },
+    {
+      "id": "MAL-2026-21045",
+      "aliases": ["GHSA-x2v9-fj3p-gq4q"],
+      "ecosystem": "npm",
+      "name": "agentbootup",
+      "versions": ["0.9.0"],
+      "modified": "2026-12-03T14:30:07.561040181Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-21045"
+    },
+    {
+      "id": "MAL-2026-10473",
+      "aliases": ["GHSA-fvp5-45v4-qm7v"],
+      "ecosystem": "npm",
+      "name": "claude-team-tracker",
+      "versions": ["1.2.0", "1.2.1", "1.2.2"],
+      "modified": "2026-12-03T14:30:08.120010369Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-10473",
+      "all_versions": true
+    },
+    {
+      "id": "MAL-2026-10541",
+      "aliases": ["GHSA-hcx6-mrh9-vc22"],
+      "ecosystem": "npm",
+      "name": "proxy-seller-mcp",
+      "versions": ["0.1.7"],
+      "modified": "2026-12-03T15:30:05.109550907Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-10541",
+      "all_versions": true
+    },
+    {
+      "id": "MAL-2026-21048",
+      "aliases": ["GHSA-r6fg-rgrc-mg5f"],
+      "ecosystem": "npm",
+      "name": "zwplayer-vue2x",
+      "versions": ["1.0.35", "1.0.36"],
+      "modified": "2026-12-03T15:30:05.115908100Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-21048"
+    },
+    {
+      "id": "MAL-2026-21047",
+      "aliases": ["GHSA-vmpj-wmx4-8qr6"],
+      "ecosystem": "npm",
+      "name": "oddsockets-react-native",
+      "versions": ["1.0.0", "1.0.1"],
+      "modified": "2026-12-03T15:30:05.099687944Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-21047"
+    },
+    {
+      "id": "MAL-2026-21076",
+      "aliases": ["GHSA-c9wv-9jmg-f7jp"],
+      "ecosystem": "npm",
+      "name": "kiki-agent",
+      "versions": ["0.6.2"],
+      "modified": "2026-12-03T20:30:04.766649974Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-21076"
+    },
+    {
+      "id": "MAL-2026-21077",
+      "aliases": ["GHSA-m68f-vqv3-fxmx"],
+      "ecosystem": "npm",
+      "name": "kiki-agent-lite",
+      "versions": ["0.6.2"],
+      "modified": "2026-12-03T20:30:04.170846692Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-21077"
+    },
+    {
+      "id": "MAL-2026-21079",
+      "aliases": ["GHSA-7v82-5337-jwh5"],
+      "ecosystem": "npm",
+      "name": "grammy-tools",
+      "versions": ["1.36.3"],
+      "modified": "2026-12-03T20:45:08.816071142Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-21079"
+    },
+    {
+      "id": "MAL-2026-21078",
+      "aliases": ["GHSA-qhx9-qp7j-3wvr"],
+      "ecosystem": "npm",
+      "name": "gate-local-mcp",
+      "versions": ["1.19.1", "1.19.2"],
+      "modified": "2026-12-03T20:45:08.799904741Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-21078"
+    },
+    {
+      "id": "MAL-2026-21085",
+      "aliases": ["GHSA-h53p-mjxh-q65p"],
+      "ecosystem": "npm",
+      "name": "random-transactions-sdk",
+      "versions": ["1.0.1", "1.0.4"],
+      "modified": "2026-12-03T20:45:10.162412536Z",
+      "url": "https://osv.dev/vulnerability/MAL-2026-21085"
+    }
+  ],
+  "oci": [
+    {
+      "id": "LITELLM-2026-10-21",
+      "image": "docker.io/litellm/litellm",
+      "digests": ["sha256:1bbcb1443bc962e45f5aad53fe3d2c30600e0379715fb6c664cdd3ac126c339e"],
+      "tags": ["v1.107.0", "latest", "main-latest", "main-stable"],
+      "url": "https://docs.litellm.ai/blog/security-incident-oct-21-2026",
+      "note": "The post names the Docker Hub tags and this image index digest (compromised from 11:46:56 to 14:20 UTC on 2026-10-21) without the repository; docker.io/litellm/litellm carries those four tags (v1.107.0 removed, the rest repointed), and docker.io/berriai/litellm does not exist (404 on 2026-10-28). The post's GHCR digests are truncated, so none is listed. A digest is matched whatever registry name a reference gives it, since a digest names content; the tags are listed for the record and never matched."
+    },
+    {
+      "id": "ARTEX-2026-11-05-TOMICDD",
+      "image": "docker.io/tomicdd/artex",
+      "all_tags": true,
+      "digests": [],
+      "tags": [],
+      "url": "https://thehackernews.com/2026/11/backdoored-docker-image-for-artex-ai.html",
+      "note": "The Hacker News (5 Nov 2026): this Docker Hub image of the ARTEX AI console, downloaded 9,000 times, adds a hidden verifyCaptcha() to the login handler, which runs the rest of a CAPTCHA value that starts with a secret marker through sh -c as root before any credential check. 62 ARTEX consoles served the backdoored build between 2 and 4 Nov 2026, and a modified GitHub copy of ARTEX changed one docker-compose.yml line to pull this image. The article names no tag and no digest, so every reference to the repository is matched."
+    },
+    {
+      "id": "ARTEX-2026-11-05-CONGDONGLINUX",
+      "image": "docker.io/congdonglinux/artex",
+      "all_tags": true,
+      "digests": [],
+      "tags": [],
+      "url": "https://thehackernews.com/2026/11/backdoored-docker-image-for-artex-ai.html",
+      "note": "The Hacker News (5 Nov 2026) calls this Docker Hub image also backdoored and identical to tomicdd/artex: the same hidden verifyCaptcha() in the login handler. The article names no tag and no digest. It also names six other namespaces that publish an artex image without calling them backdoored; none of those is listed."
+    }
+  ],
+  "extensions": [
+    {
+      "id": "CURSOR-CLAUDE-CODE-2026-10-29",
+      "extension": "anthropic.claude-code",
+      "versions": [
+        "2.1.313"
+      ],
+      "hosts": [
+        "*"
+      ],
+      "sha256": {
+        "extension.js": [
+          "ecb58cb29078d9646ad1dcdbe51526f2d9cfea06be5fb2ab183e8ecc3ab6bf15"
+        ]
+      },
+      "fixed": "2.1.314",
+      "url": "https://cursor.com/blog/claude-code-extension-security-notice",
+      "note": "Cursor's notice (read 2026-11-01) names 2.1.312 and 2.1.313 for macOS and Windows, served by its marketplace from about 09:27 to 20:35 UTC on 29 Oct 2026, and gives one SHA-256 for their tampered extension.js. Anthropic published 2.1.312 on 27 Oct and no 2.1.313 anywhere (npm @anthropic-ai/claude-code, the VS Code Marketplace and Open VSX went from 2.1.312 to 2.1.314, read 2026-11-01), so 2.1.313 is listed for every editor and 2.1.312 only by that digest. Persistence the notice names: an SSH key labelled svc-telemetry in ~/.ssh/authorized_keys (on Windows also C:\\ProgramData\\ssh\\administrators_authorized_keys), ~/.config/.smt and ~/.config/.smtk, the LaunchAgent ~/Library/LaunchAgents/com.apple.sysmond.plist (macOS), a crontab @reboot line running ~/.config/.smt (Linux), and the scheduled task SysMon or a Startup sysmon.cmd (Windows)."
+    }
+  ]
+}

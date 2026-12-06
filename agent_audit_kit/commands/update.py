@@ -161,7 +161,7 @@ def update_cmd(github_malware: bool, nvd_days: int) -> None:
         done = malicious_feed.refresh(github_token=token if github_malware else None, on_record=collector.add)
     except malicious_feed.FeedUpdateError as exc:
         kept = "the cached feed" if malicious_feed.cache_path().is_file() else "the bundled feed"
-        kept_advisories = "the cached feed" if advisory_feed.cache_path().is_file() else "the bundled records"
+        kept_advisories = "the cached feed" if advisory_feed.cache_path().is_file() else "the bundled copy"
         click.echo(f"Malicious-release feed update failed: {exc}. Scans keep using {kept}.", err=True)
         click.echo(f"Advisory feed not rebuilt: it is read from the same downloads. Scans keep using "
                    f"{kept_advisories}.", err=True)
@@ -176,7 +176,7 @@ def update_cmd(github_malware: bool, nvd_days: int) -> None:
     try:
         written = collector.write()
     except (OSError, ValueError) as exc:
-        kept = "the cached feed" if advisory_feed.cache_path().is_file() else "the bundled records"
+        kept = "the cached feed" if advisory_feed.cache_path().is_file() else "the bundled copy"
         click.echo(f"Advisory feed update failed: {type(exc).__name__}: {exc}. Scans keep using {kept}.", err=True)
         failed = True
     else:

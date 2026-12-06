@@ -4,17 +4,18 @@ On 0.6.29 the langflow pin stopped at 1.12.0 while IBM's records of 29 Oct named
 Langflow OSS 1.0.0 through 1.12.8 (CVE-2026-110186, CVSS 9.8), and nothing
 failed: the advisory feed knew nothing of them, and no test compared a pin's
 floor with what an advisory says. This test reads every OSV and NVD entry in the
-bundled data/advisories.json against the `_Pin` rows naming its package, on
+0.6.39 bundle (frozen in tests/fixtures/feeds) against the `_Pin` rows naming its package, on
 release triples as `_fires` reads a version, and fails when the advisory lists a
 release at or above a row's floor that no row reports, unless the rule of a row
 naming the package names the CVE: a disposition someone wrote down. It failed
 on the tree that first bundled IBM's entries, while the langflow floor was still
-1.12.0. Offline: the feed is the bundled file, never the cached one.
+1.12.0. Offline: the feed is that frozen file, never the shipped or cached one.
 """
 
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from typing import Iterator
 
 import pytest
@@ -37,8 +38,16 @@ from agent_audit_kit.scanners.mcp_cve_pins_2026_07 import _PINS, _fires, _Pin
 _REGISTRY = {"py": "PyPI", "js": "npm"}
 
 
+#: The 0.6.39 bundle the test was written against, named here rather than read from
+#: `advisory_feed.BUNDLED_FEED`: the parametrize below runs at collection, before
+#: conftest's `_frozen_advisory_bundle` points that at this file, and from 0.6.40 the
+#: shipped file is rebuilt at each release with every advisory for 443 agent-lane
+#: packages, most of them flaws no single-CVE pin row was written to report.
+FROZEN_BUNDLE = Path(__file__).resolve().parent / "fixtures" / "feeds" / "advisories-frozen.json"
+
+
 def _bundled() -> Iterator[advisory_feed.Advisory]:
-    path = advisory_feed.BUNDLED_FEED
+    path = FROZEN_BUNDLE
     feed = advisory_feed.parse_feed(json.loads(path.read_text(encoding="utf-8")), "bundled", path)
     for ecosystem in ("PyPI", "npm"):
         for name in sorted(feed.names(ecosystem)):

@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_audit_kit import __version__
-from agent_audit_kit.malicious_feed import stale_feed_notices
+from agent_audit_kit.malicious_feed import stale_feed_level, stale_feed_notices
 from agent_audit_kit.models import LLM_INCOMPLETE_RULE_ID, Finding, ScanResult, Severity
 from agent_audit_kit.output.notices import NO_AGENT_SURFACE_NOTICE_ID, no_agent_surface_notice
 from agent_audit_kit.rules.builtin import RULES
@@ -387,12 +387,14 @@ def _no_agent_surface_notifications(
 
 
 def _stale_feed_notifications(data_feeds: dict[str, dict[str, str]]) -> list[dict]:
-    """One `warning` notification (§3.58) per stale feed: a run that read an old
+    """One notification (§3.58) per stale feed: a run that read an old
     malicious-release or advisory feed ran, but what it checked against is old,
-    which is a fact about the tool's run rather than a finding in the code."""
+    which is a fact about the tool's run rather than a finding in the code. Its
+    level is `note` for the copy bundled with the release and `warning` for a
+    cached copy or an unreadable feed (`malicious_feed.stale_feed_level`)."""
     return [
         {
-            "level": "warning",
+            "level": stale_feed_level(data_feeds[key]),
             "message": {"text": text},
             "properties": {
                 "feed": key,

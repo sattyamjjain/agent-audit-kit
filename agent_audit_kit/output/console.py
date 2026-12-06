@@ -201,8 +201,9 @@ def format_results(
         )
     # Not dim: through 0.6.36 the feed line above was the only sign of an old feed, and
     # a scan read a six-day-old bundled copy and passed a release published as malware.
+    # A WARNING is yellow; a NOTE (the copy bundled with the release) is plain text.
     for warning in stale_feed_warnings(result.data_feeds):
-        lines.append(f"{YELLOW}{warning}{RESET}")
+        lines.append(f"{YELLOW}{warning}{RESET}" if warning.startswith("WARNING") else warning)
     lines.append(f"{DIM}Time: {result.scan_duration_ms:.0f}ms{RESET}")
     # The tip names this release's tag. It said `@v1` until 0.6.33, a ref the
     # repository never had, so a workflow copied from it failed to resolve.

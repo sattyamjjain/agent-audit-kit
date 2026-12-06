@@ -103,9 +103,9 @@ advisory lists is reported at the advisory's severity, with evidence such as
   release, so an advisory fixed long ago is still reported, at MEDIUM. The cache
   check above says what was fetched.
 - A pre-release beside an affected release counts as it when a range is read.
-- Without `aak update` the feed is the few records bundled with AAK (npm's open,
-  @modelcontextprotocol/inspector, opencode-ai and @samanhappy/mcphub among
-  them), so nothing else is known.
+- Without `aak update` the feed is the copy bundled with the release, which
+  keeps only the agent and MCP lane AAK-KNOWN-VULN-001 describes, so a launch of
+  any other package is not judged.
 - A config over 2 MB.
 
 ## How to fix

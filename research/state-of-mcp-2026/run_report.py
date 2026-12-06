@@ -25,6 +25,10 @@ Reproduce (offline, deterministic — no network, no LLM):
         --corpus benchmarks/data \
         --registry-manifest research/state-of-mcp-2026/corpus/registry-manifest.json \
         --out research/state-of-mcp-2026/results.json
+
+Every config is scanned against the malicious-release and advisory feeds
+committed in ``benchmarks/feed_snapshot``, never the copies bundled with the
+release or cached by ``aak update`` (see ``aggregate``).
 """
 
 from __future__ import annotations
@@ -33,19 +37,28 @@ import argparse
 import hashlib
 import json
 import shutil
+import sys
 import tempfile
 from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from agent_audit_kit.engine import run_scan
-from agent_audit_kit.rules.builtin import RULES
-from agent_audit_kit.scanners.oauth_misconfig import (
+# The repository root, for `benchmarks.feed_snapshot`: run as a script, only this
+# file's directory is on the path.
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from agent_audit_kit.engine import run_scan  # noqa: E402
+from agent_audit_kit.rules.builtin import RULES  # noqa: E402
+from agent_audit_kit.scanners.oauth_misconfig import (  # noqa: E402
     _MCP_INLINE_AUTH_RE,
     _MCP_REMOTE_RE,
     _PRM_DISCOVERY_RE,
 )
-from agent_audit_kit.scoring import compute_score
+from agent_audit_kit.scoring import compute_score  # noqa: E402
+
+from benchmarks.feed_snapshot import pinned_feeds, snapshot_record  # noqa: E402
 
 # Findings AAK reports that are advisory *posture* signals, not exploitable
 # misconfigurations. Excluded from the "top misconfigurations" headline and from
@@ -176,6 +189,17 @@ def _ranked(counter: Counter[str]) -> list[tuple[str, int]]:
 
 
 def aggregate(corpus: Path, registry_manifest: Path | None) -> dict[str, Any]:
+    """The report's figures for a corpus, every config scanned against the committed
+    feed snapshot with an empty HOME (`benchmarks.feed_snapshot`), so neither a
+    release's refreshed bundled feeds nor a maintainer's `aak update` cache moves
+    them; `feed_snapshot` records which snapshot that was."""
+    with pinned_feeds():
+        data = _aggregate(corpus, registry_manifest)
+    data["feed_snapshot"] = snapshot_record()
+    return data
+
+
+def _aggregate(corpus: Path, registry_manifest: Path | None) -> dict[str, Any]:
     sources = _config_sources(corpus, registry_manifest)
     seen_keys: set[str] = set()
 

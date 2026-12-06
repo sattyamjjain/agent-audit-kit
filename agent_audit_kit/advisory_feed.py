@@ -45,8 +45,25 @@ vulnerabilities. For each package a record names:
   carries GitHub's 8.1 (AC:H), while NVD scored the same CVE 9.8.
 
 A cached file larger than `MAX_FEED_BYTES` keeps only HIGH and CRITICAL records
-and records that in `severity_floor`. The bundled file holds the records exactly
-as OSV returned them (`records`), read through the same conversion.
+and records that in `severity_floor`.
+
+The bundled file
+----------------
+From 0.6.40 each release cut rebuilds the bundled file
+(`scripts/refresh_bundled_advisories.py`, run by `make bundled-feeds`) from the
+same OSV exports and NVD read, through this `Collector`, keeping only the
+packages in the bundle's lane (`bundled_lane: "agent"`): the packages the
+scanner's pin tables name, and the agent, MCP and model-runtime names
+`scripts/refresh_bundled_malicious.py`'s `agent_lane` admits (a name token such as
+`mcp`, `agent`, `langchain`, `gradio` or `vllm`, a compound such as `mcpserver`,
+or a typosquat of an agent-host dependency), the `@modelcontextprotocol` npm
+scope, and the packages earlier bundles held that the lane does not admit (the
+script's `EXTRA_PACKAGES`: MLflow, SurrealDB, lmdeploy, ...). On 2026-12-06 that
+was 3,298 OSV, 708 NVD and 25 launch entries for 443 packages, 1.6 MB. It is
+written in the cached form
+(`entries`) and kept under `BUNDLED_ADVISORY_MAX_BYTES` of the script by the same
+cut to HIGH and CRITICAL. Through 0.6.39 it held five OSV records as OSV
+returned them (`records`), which `parse_feed` still reads.
 
 NVD's CNA records
 -----------------
@@ -89,7 +106,7 @@ import tempfile
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import AbstractSet, Any
+from typing import AbstractSet, Any, Callable
 
 from agent_audit_kit.malicious_feed import (
     ECOSYSTEMS,
@@ -663,6 +680,16 @@ class Written:
 
 
 @dataclass(frozen=True)
+class Built:
+    """A feed document `Collector.build` assembled, and the bytes it renders to."""
+
+    document: dict[str, Any]
+    body: bytes
+    full_size: int  # bytes before a cut to HIGH and CRITICAL; == len(body) when none
+    nvd_twins: int  # NVD entries dropped because OSV already names their CVE
+
+
+@dataclass(frozen=True)
 class Kept:
     """What `Collector.keep_cached_nvd` carried over: per list, how many entries
     and from which file ("cached", "bundled", or "" when neither lists any)."""
@@ -730,16 +757,31 @@ class Collector:
             self.nvd_note = ""
         return Kept(len(self.nvd), nvd_origin, len(self.launch), launch_origin)
 
-    def write(self, now: datetime | None = None, limit: int = MAX_FEED_BYTES) -> Written:
-        """Write the cached feed atomically; the old one stays on any failure.
+    def build(
+        self,
+        now: datetime | None = None,
+        limit: int = MAX_FEED_BYTES,
+        *,
+        source: str | None = None,
+        extra: dict[str, Any] | None = None,
+        render: Callable[[dict[str, Any]], bytes] | None = None,
+    ) -> Built:
+        """The feed document for what was gathered, and its bytes, without writing it.
 
         Args:
             now: The time recorded as `generated_at` (tests pin it).
             limit: The size above which only HIGH and CRITICAL records are kept.
+            source: The `source` text; by default the cached feed's, naming the OSV
+                exports and the NVD half.
+            extra: Keys written after `source` (the bundled file's `bundled_lane`).
+            render: Turns the document into the bytes measured against `limit` and
+                written; compact JSON by default.
 
         Raises:
-            OSError: The file could not be written; nothing was replaced.
+            FeedError: The bytes would not parse as a feed (nothing is written).
         """
+        render = render or _compact
+
         def order(e: dict[str, Any]) -> tuple[str, str, str]:
             return e["ecosystem"], canonical_name(e["ecosystem"], e["name"]), e["id"]
 
@@ -750,14 +792,15 @@ class Collector:
         launch = sorted((e for e in self.launch if e.get("ecosystem") == LAUNCH and isinstance(e.get("name"), str)
                          and isinstance(e.get("id"), str) and isinstance(e.get("match"), dict)), key=order)
         generated = (now or datetime.now(timezone.utc)).strftime("%Y-%m-%dT%H:%M:%SZ")
-        source = ("OSV advisory records, every one but MAL- and withdrawn ones ("
-                  + ", ".join(OSV_EXPORT.format(ecosystem=e) for e in ECOSYSTEMS) + ")")
-        if self.nvd_note:
-            source += f"; {self.nvd_note}, where OSV has no record of the CVE"
-        document: dict[str, Any] = {"generated_at": generated, "source": source, "severity_floor": "",
-                                    "entries": entries, "nvd": nvd, "launch": launch,
+        if source is None:
+            source = ("OSV advisory records, every one but MAL- and withdrawn ones ("
+                      + ", ".join(OSV_EXPORT.format(ecosystem=e) for e in ECOSYSTEMS) + ")")
+            if self.nvd_note:
+                source += f"; {self.nvd_note}, where OSV has no record of the CVE"
+        document: dict[str, Any] = {"generated_at": generated, "source": source, **(extra or {}),
+                                    "severity_floor": "", "entries": entries, "nvd": nvd, "launch": launch,
                                     "nvd_window": self.nvd_window}
-        body = json.dumps(document, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+        body = render(document)
         full_size = len(body)
         if full_size > limit:
             kept = [e for e in entries if e["severity"] in ("HIGH", "CRITICAL")]
@@ -765,9 +808,23 @@ class Collector:
             kept_launch = [e for e in launch if e.get("severity") in ("HIGH", "CRITICAL")]
             document.update(severity_floor="HIGH", entries=kept, nvd=kept_nvd, launch=kept_launch,
                             source=source + f"; HIGH and CRITICAL only, the full feed being {full_size:,} bytes")
-            body = json.dumps(document, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+            body = render(document)
+        parse_feed(json.loads(body), "cached", cache_path())  # refuse to write what a scan could not read
+        return Built(document, body, full_size, twins)
+
+    def write(self, now: datetime | None = None, limit: int = MAX_FEED_BYTES) -> Written:
+        """Write the cached feed atomically; the old one stays on any failure.
+
+        Args:
+            now: The time recorded as `generated_at` (tests pin it).
+            limit: The size above which only HIGH and CRITICAL records are kept.
+
+        Raises:
+            OSError: The file could not be written; nothing was replaced.
+        """
+        built = self.build(now, limit)
+        document, body = built.document, built.body
         target = cache_path()
-        parse_feed(json.loads(body), "cached", target)  # refuse to write what a scan could not read
         target.parent.mkdir(parents=True, exist_ok=True)
         fd, name = tempfile.mkstemp(prefix=".advisories-", suffix=".json", dir=target.parent)
         temporary = Path(name)
@@ -783,8 +840,14 @@ class Collector:
         kept_entries = document["entries"]
         counts = {e: sum(1 for row in kept_entries if row["ecosystem"] == e) for e in ADVISORY_ECOSYSTEMS}
         packages = len({(row["ecosystem"], canonical_name(row["ecosystem"], row["name"])) for row in kept_entries})
-        return Written(target, generated, counts, packages, len(body), full_size, document["severity_floor"],
-                       nvd=len(document["nvd"]), nvd_twins=twins, launch=len(document["launch"]))
+        return Written(target, document["generated_at"], counts, packages, len(body), built.full_size,
+                       document["severity_floor"], nvd=len(document["nvd"]), nvd_twins=built.nvd_twins,
+                       launch=len(document["launch"]))
+
+
+def _compact(document: dict[str, Any]) -> bytes:
+    """A feed document as the cached file stores it: compact UTF-8 JSON."""
+    return json.dumps(document, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
 
 
 __all__ = [
@@ -792,6 +855,7 @@ __all__ = [
     "Advisory",
     "AdvisoryFeed",
     "BUNDLED_FEED",
+    "Built",
     "Collector",
     "Kept",
     "LAUNCH",

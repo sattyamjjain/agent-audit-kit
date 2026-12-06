@@ -114,7 +114,7 @@ binary's release. Then restart the server or redeploy. For a launch AAK could
 not read, check which release it runs and pin it. Where the advisory lists no
 fixed release, stop running the software or keep the flawed component
 unreachable. Run `aak update` so the scan reads the current NVD records rather
-than the bundled few.
+than the copy bundled with the release.
 
 ## Related advisories
 
