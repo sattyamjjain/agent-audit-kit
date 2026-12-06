@@ -1147,7 +1147,10 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     # Codex's own settings (AAK-CODEX-001..003), before they were released: each legacy
     # profile is judged once and placed from one pass over the file's keys, a value over
     # several lines is skipped whole, and the agent files beside the config are not read.
-    "codex-profiles": (_codex_user_scan, _codex_profiles, 1_000, True),
+    # Each table yields two findings, and building a finding (evidence redaction)
+    # costs more than reading the table, so this row is sized to stay under the
+    # bound on a loaded machine: 3,000 tables took 1.1 s at load 23, linear in k.
+    "codex-profiles": (_codex_user_scan, _codex_profiles, 300, True),
     "codex-long-values": (codex_config.scan, _codex_long_values, 1_000, False),
     "codex-agents": (codex_config.scan, _codex_agents, 200, False),
     "dialect-claude-projects": (_user_claude_json, _claude_projects, 500, True),
