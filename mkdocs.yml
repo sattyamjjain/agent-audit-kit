@@ -24,6 +24,7 @@ nav:
       - Getting started: getting-started.md
       - CLI reference: cli.md
       - 'LLM scan (opt-in, network)': llm-scan.md
+      - 'MCP proxy (experimental)': proxy.md
       - Configuration & rule schema: rule-schema.md
       - Scan a container image's files: scan-image-rootfs.md
   - Rules & coverage:

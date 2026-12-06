@@ -102,6 +102,13 @@ dev = [
     # it. The published hook selected nothing for many releases while a test of its
     # ids passed. Pure Python; the cap holds the 4.x Classifier API the test calls.
     "pre-commit>=4,<5",
+    # tests/test_proxy_real_client.py puts `aak proxy` between the official MCP
+    # Python SDK's server and client, the first real client the proxy is held to.
+    # Test-only: the proxy and the rest of AAK are stdlib and never import it. The
+    # SDK needs Python 3.10, so the 3.9 leg skips that file (and a guard test fails
+    # a CI run on 3.10+ where it did not install). The test is written for 2.x and
+    # skips on 1.x, whose client hangs a second test's session on a stale event loop.
+    "mcp>=2.3,<3; python_version >= '3.10'",
 ]
 
 [project.scripts]

@@ -26,12 +26,12 @@ command makes no connection.
 | [`aak fix`](#aak-fix) | Auto-fix known security issues. | No |
 | [`aak inspect-ide`](#aak-inspect-ide) | Run AAK and emit IDE-shaped diagnostics (LSP / JSON / text). | No (`--serve` speaks LSP over stdin and stdout) |
 | [`aak install-precommit`](#aak-install-precommit) | Add an agent-audit-kit entry to the project's .pre-commit-config.yaml. | No |
-| [`aak kill`](#aak-kill) | Terminate any running MCP proxy connections. | No |
+| [`aak kill`](#aak-kill) | Stop the running `aak proxy`, after it confirms it is the recorded process. | Only to 127.0.0.1, to ask the recorded proxy for its PID before signalling it |
 | [`aak notify`](#aak-notify) | Run a scan and dispatch findings to configured notification sinks. | To the sinks in `.aak-notify.yaml`, unless `--dry-run` |
 | [`aak parity`](#aak-parity) | Report on @aak.parity.check invocations (Project-Deal-class drift). | No |
 | [`aak pin`](#aak-pin) | Pin current MCP tool definitions and server launches for rug pull detection. | No |
 | [`aak pipelock import`](#aak-pipelock-import) | Translate a Pipelock v2.3 YAML policy → .agent-audit-kit.yml. | No |
-| [`aak proxy`](#aak-proxy) | Start a local MCP proxy for runtime monitoring. | Always: listens on `--port` and forwards to `--target` |
+| [`aak proxy`](#aak-proxy) | \[experimental\] Log-and-inspect proxy for one Streamable HTTP MCP server (stdio: planned). | Always: listens on 127.0.0.1 `--port` and forwards each request to `--target` |
 | [`aak report`](#aak-report) | Produce an auditor-ready compliance report (EU AI Act Article 15 etc.). | No |
 | [`aak rule lint`](#aak-rule-lint) | Validate the RuleDefinition registry against AAK metadata invariants. | No |
 | [`aak sbom`](#aak-sbom) | Emit a CycloneDX 1.5 / SPDX 2.3 SBOM, a CycloneDX AI-BOM (`--format aibom`) or a CycloneDX 1.7 CBOM (`--format cbom`). | No |
@@ -62,8 +62,8 @@ command makes no connection.
 | `agent-audit-kit suggest run.sarif --auto-pr` | Apply allow-listed mechanical fixes on a branch and open a **draft** PR |
 | `agent-audit-kit score .` | Security grade (A-F) + SVG badge |
 | `agent-audit-kit update` | Update the vulnerability database, rebuild the malicious-release feed from OSV (`--github-malware` adds GitHub's malware advisories; needs a token), and rebuild the advisory feed from OSV's PyPI, npm, Go and crates.io exports and NVD's CNA records (`--nvd-days`) |
-| `agent-audit-kit proxy --port 8765 --target URL` | Start MCP interception proxy |
-| `agent-audit-kit kill` | Terminate running proxy |
+| `agent-audit-kit proxy --target URL` | Experimental: log and inspect the traffic to one Streamable HTTP MCP server, forwarding it unchanged ([guide](proxy.md)) |
+| `agent-audit-kit kill` | Stop that proxy, once it confirms its PID |
 | `agent-audit-kit export-rules --out rules.json` | Write deterministic rule bundle + SHA-256 (Sigstore-signable) |
 | `agent-audit-kit verify-bundle rules.json [--signature rules.json.sigstore.json] [--tag vX.Y.Z]` | Verify the bundle's digest, or its Sigstore signature and that release.yml signed it (needs `[verify]`) |
 | `agent-audit-kit sbom . --format {cyclonedx,spdx}` | Emit CycloneDX 1.5 / SPDX 2.3 SBOM for MCP deps |
@@ -354,7 +354,7 @@ No options.
 
 ### `aak kill`
 
-Terminate any running MCP proxy connections.
+Stop the running `aak proxy`, after it confirms it is the recorded process.
 
 `aak kill [OPTIONS]`
 
@@ -405,14 +405,18 @@ Translate a Pipelock v2.3 YAML policy → .agent-audit-kit.yml.
 
 ### `aak proxy`
 
-Start a local MCP proxy for runtime monitoring.
+\[experimental\] Log-and-inspect proxy for one Streamable HTTP MCP server (stdio: planned).
 
 `aak proxy [OPTIONS]`
 
 | Option | Value | Default | What it does |
 |---|---|---|---|
-| `--port` | integer | `8765` | Port to listen on. |
-| `--target` | text |  | Target MCP server URL to proxy. |
+| `--target` | `URL` |  | The MCP server's Streamable HTTP endpoint, an http:// or https:// URL. |
+| `--port` | integer, 0 to 65535 | `8765` | Port to listen on, on 127.0.0.1 only; 0 picks a free one and prints it. |
+| `--log` | path |  | Event log (JSONL). Default: ~/.agent-audit-kit/proxy/&lt;UTC time&gt;-&lt;port&gt;.jsonl. |
+| `--log-bodies` | flag | off | Also log every message in full, argument values and results included, so the log holds whatever secrets pass through. Off by default. |
+| `--no-inspect` | flag | off | Do not check tools/list results for poisoned tool descriptions. |
+| `--idle-timeout` | number, 0 or more | `300.0` | Seconds an upstream response may send nothing before the proxy closes it; 0 waits forever. |
 
 ### `aak report`
 
