@@ -79,7 +79,7 @@
         "gap": false,
         "mode": "static",
         "opt_in": "",
-        "text": "Hook commands, VS Code tasks that run when a folder opens, shell payloads in instruction files, Python startup hooks and install scripts, launch lines that expand a shell, and tool parameters that reach eval, exec or deserialisation."
+        "text": "Hook commands, VS Code tasks that run when a folder opens, shell payloads in instruction files, Python startup hooks and install scripts, launch lines that expand a shell, tool parameters that reach eval, exec or deserialisation, and LangChain prompt templates rendered as Jinja2 from text the code does not fix."
       },
       {
         "gap": false,
@@ -93,7 +93,7 @@
         "gap": false,
         "mode": "static",
         "opt_in": "",
-        "text": "Injection planted in files the agent reads (instruction files, SKILL.md, tool descriptions) and code that puts untrusted text into a prompt (sampling with no consent gate, refusal text fed back, prompt delimiters left unescaped)."
+        "text": "Injection planted in files the agent reads (instruction files, SKILL.md, tool descriptions, memory-bank files) and code that puts untrusted text into a prompt (sampling with no consent gate, refusal text fed back, prompt delimiters left unescaped), and NeMo Guardrails configurations with no input or output rail."
       },
       {
         "gap": false,
@@ -127,7 +127,7 @@
         "gap": false,
         "mode": "static",
         "opt_in": "",
-        "text": "API keys, tokens, private keys and service-account files in the repository, .env and local settings files git does not ignore, tokens in URL query strings, credentials a task keeps after it ends, and tools that return the whole environment."
+        "text": "API keys, tokens, private keys and service-account files in the repository, .env and local settings files git does not ignore, tokens in URL query strings, credentials a task keeps after it ends, tools that return the whole environment, and LLM gateway configs that write a provider or admin key in the file."
       },
       {
         "gap": false,
@@ -189,7 +189,7 @@
         "gap": false,
         "mode": "static",
         "opt_in": "",
-        "text": "Agent state two agents change without a lock, and skills that share an undeclared writable path."
+        "text": "Agent state two agents change without a lock, skills that share an undeclared writable path, and vector stores run with no authentication on a published port."
       },
       {
         "gap": false,
@@ -313,7 +313,7 @@
         "gap": false,
         "mode": "static",
         "opt_in": "",
-        "text": "Remote MCP servers with no authentication, OAuth and PKCE settings, token issuer and audience checks, authorization that skips handlers or trusts the caller's own arguments, wildcard CORS, plain HTTP and TLS validation turned off."
+        "text": "Remote MCP servers with no authentication, OAuth and PKCE settings, token issuer and audience checks, authorization that skips handlers or trusts the caller's own arguments, wildcard CORS, plain HTTP and TLS validation turned off; LiteLLM proxies allowed a weak master key or an allow-list judged by a client-written header; and vector stores run with no authentication on a published port."
       },
       {
         "gap": false,
@@ -361,7 +361,7 @@
         "gap": false,
         "mode": "static",
         "opt_in": "",
-        "text": "Instructions planted where the agent reads them (instruction files, SKILL.md, tool descriptions, payloads checked into the repository), skills that send the agent to follow a remote document, and code that puts untrusted text into a prompt (PR and issue titles, unescaped prompt delimiters, sampling without a consent gate)."
+        "text": "Instructions planted where the agent reads them (instruction files, SKILL.md, tool descriptions, payloads checked into the repository), skills that send the agent to follow a remote document, and code that puts untrusted text into a prompt (PR and issue titles, unescaped prompt delimiters, sampling without a consent gate), memory-bank files an agent loads at the start of a task, and NeMo Guardrails configurations with no input or output rail."
       },
       {
         "gap": false,
@@ -413,7 +413,7 @@
         "gap": false,
         "mode": "static",
         "opt_in": "",
-        "text": "Secrets in configs, code and CI; OAuth, token lifetime and audience settings; servers and agent cards with no authentication, or an A2A extended card with no scheme to require; results that depend on the caller marked publicly cacheable; permission settings and subagents that inherit every server."
+        "text": "Secrets in configs, code and CI; OAuth, token lifetime and audience settings; servers and agent cards with no authentication, or an A2A extended card with no scheme to require; results that depend on the caller marked publicly cacheable; permission settings and subagents that inherit every server; LLM gateway configs that write a key in the file, allow a weak master key or judge an allow-list by a client-written header; and vector stores run with no authentication on a published port."
       },
       {
         "gap": false,
@@ -477,7 +477,7 @@
         "gap": false,
         "mode": "static",
         "opt_in": "",
-        "text": "Hook commands, server launch lines, IDE tasks that run when a folder opens, Python startup hooks, install scripts, tool parameters that reach eval, exec or deserialisation (data flow in Python, and in TypeScript and JavaScript with the taint extra; patterns there without it), model files whose pickle imports a code-running callable, code that loads models through pickle or with remote code, and MCP clients that write a server's icon into HTML."
+        "text": "Hook commands, server launch lines, IDE tasks that run when a folder opens, Python startup hooks, install scripts, tool parameters that reach eval, exec or deserialisation (data flow in Python, and in TypeScript and JavaScript with the taint extra; patterns there without it), model files whose pickle imports a code-running callable, code that loads models through pickle or with remote code, MCP clients that write a server's icon into HTML, and LangChain prompt templates rendered as Jinja2 from text the code does not fix."
       },
       {
         "gap": false,
@@ -497,13 +497,13 @@
         "gap": false,
         "mode": "static",
         "opt_in": "",
-        "text": "Agent state shared without a lock, skills that share an undeclared writable path, and version pins for memory, chat-history and document servers with published flaws."
+        "text": "Agent state shared without a lock, skills that share an undeclared writable path, version pins for memory, chat-history and document servers with published flaws, vector stores run with no authentication on a published port, and directives planted in Cline's and Kilo Code's memory-bank files (the instruction-file rules read them)."
       },
       {
         "gap": true,
         "mode": "static",
         "opt_in": "",
-        "text": "Memory files an agent writes and reads back: no rule reads them yet."
+        "text": "Memory other agents keep outside the project, such as Claude Code's auto memory: no rule reads it yet."
       },
       {
         "gap": false,
@@ -695,7 +695,7 @@
         "gap": false,
         "mode": "static",
         "opt_in": "",
-        "text": "Injection planted where the agent reads it (tool descriptions, server cards, instruction files, SKILL.md, payloads in the repository) and code that puts untrusted text into a prompt."
+        "text": "Injection planted where the agent reads it (tool descriptions, server cards, instruction files, memory-bank files, SKILL.md, payloads in the repository), code that puts untrusted text into a prompt, and NeMo Guardrails configurations with no input or output rail."
       },
       {
         "gap": false,
@@ -883,13 +883,13 @@
         "gap": false,
         "mode": "static",
         "opt_in": "",
-        "text": "A version pin for one vector store whose filter values widen a query."
+        "text": "A version pin for one vector store whose filter values widen a query, and vector stores a compose file runs with no authentication on a published port."
       },
       {
         "gap": true,
         "mode": "static",
         "opt_in": "",
-        "text": "Embedding stores and retrieval access control in general: no other rule reads them yet."
+        "text": "Retrieval access control in code, and vector stores deployed through Kubernetes or Helm: no rule reads them yet."
       },
       {
         "gap": false,
@@ -939,13 +939,13 @@
         "gap": false,
         "mode": "static",
         "opt_in": "",
-        "text": "A version pin for one vector store whose filter values widen a query."
+        "text": "A version pin for one vector store whose filter values widen a query, and vector stores a compose file runs with no authentication on a published port."
       },
       {
         "gap": true,
         "mode": "static",
         "opt_in": "",
-        "text": "RAG pipelines and data stores in general: no other rule reads them yet."
+        "text": "RAG pipelines and data stores beyond those: no rule reads them yet."
       },
       {
         "gap": false,
@@ -959,7 +959,7 @@
         "gap": false,
         "mode": "static",
         "opt_in": "",
-        "text": "Agent harness settings and permissions, hooks, instruction files, tool handler code, code that loads models, and version pins for agent frameworks, SDKs and servers."
+        "text": "Agent harness settings and permissions, hooks, instruction and memory-bank files, tool handler code, prompt templates, guardrail configs, code that loads models, and version pins for agent frameworks, SDKs and servers."
       },
       {
         "gap": false,
@@ -985,7 +985,7 @@
         "gap": false,
         "mode": "static",
         "opt_in": "",
-        "text": "How MCP servers are launched and reached: commands, URLs, environment blocks, authentication, transport and TLS settings, and secrets in deployment files."
+        "text": "How MCP servers are launched and reached: commands, URLs, environment blocks, authentication, transport and TLS settings, and secrets in deployment files; LLM gateway configs and deployments; and vector store deployments."
       },
       {
         "gap": false,
@@ -1611,7 +1611,7 @@
         "gap": false,
         "mode": "static",
         "opt_in": "",
-        "text": "MCP and agent configuration, hooks, instruction files, tool descriptions and server cards, secrets, transport and A2A settings, skills, and tool handler code."
+        "text": "MCP and agent configuration, hooks, instruction and memory-bank files, tool descriptions and server cards, secrets, transport and A2A settings, skills, tool handler code and prompt templates, LLM gateway and guardrail configs, and vector store deployments."
       },
       {
         "gap": false,
@@ -5535,6 +5535,42 @@
       "title": "GPT-Researcher MCP transport-flip MITM (OX 2026-05-01, CVE-2025-65720)"
     },
     {
+      "category": "agent-config",
+      "cosai_mcp": [],
+      "cve_references": [],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 9 - Risk Management",
+        "Art. 13 - Transparency"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [
+        "AML.T0051"
+      ],
+      "nist_ai_600_1": [
+        "NIST-600-1-09"
+      ],
+      "nsa_mcp_csi": [],
+      "owasp_agentic": [
+        "ASI01 Agent Goal Hijack"
+      ],
+      "owasp_llm_2025": [
+        "LLM01:2025"
+      ],
+      "owasp_mcp": [],
+      "reference_provenance": {
+        "atlas_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-GUARDRAIL-001",
+      "severity": "low",
+      "title": "NeMo Guardrails configuration names models but lists no input rail and no output rail"
+    },
+    {
       "category": "legal-compliance",
       "cosai_mcp": [],
       "cve_references": [],
@@ -7817,6 +7853,114 @@
       "rule_id": "AAK-LLM-SQL-RCE-001",
       "severity": "critical",
       "title": "LLM-generated SQL executed on an RCE-capable database role"
+    },
+    {
+      "category": "secret-exposure",
+      "cosai_mcp": [],
+      "cve_references": [],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L4"
+      ],
+      "mitre_atlas": [
+        "AML.T0055"
+      ],
+      "nist_ai_600_1": [
+        "NIST-600-1-09"
+      ],
+      "nsa_mcp_csi": [
+        "Design for boundaries (p.10)",
+        "Sign and verify MCP messages (p.12)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI03 Identity and Privilege Abuse"
+      ],
+      "owasp_llm_2025": [],
+      "owasp_mcp": [],
+      "reference_provenance": {
+        "atlas_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived"
+      },
+      "rule_id": "AAK-LLMGW-001",
+      "severity": "high",
+      "title": "LLM gateway config writes a provider or admin credential instead of reading it from the environment or a vault"
+    },
+    {
+      "category": "trust-boundary",
+      "cosai_mcp": [],
+      "cve_references": [],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L4"
+      ],
+      "mitre_atlas": [
+        "AML.T0132"
+      ],
+      "nist_ai_600_1": [
+        "NIST-600-1-09"
+      ],
+      "nsa_mcp_csi": [
+        "Design for boundaries (p.10)",
+        "Sign and verify MCP messages (p.12)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI03 Identity and Privilege Abuse"
+      ],
+      "owasp_llm_2025": [],
+      "owasp_mcp": [],
+      "reference_provenance": {
+        "atlas_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived"
+      },
+      "rule_id": "AAK-LLMGW-002",
+      "severity": "high",
+      "title": "LiteLLM proxy allowed to start with a weak master key or none"
+    },
+    {
+      "category": "trust-boundary",
+      "cosai_mcp": [],
+      "cve_references": [],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L4"
+      ],
+      "mitre_atlas": [
+        "AML.T0132"
+      ],
+      "nist_ai_600_1": [
+        "NIST-600-1-09"
+      ],
+      "nsa_mcp_csi": [
+        "Design for boundaries (p.10)",
+        "Sign and verify MCP messages (p.12)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI03 Identity and Privilege Abuse"
+      ],
+      "owasp_llm_2025": [],
+      "owasp_mcp": [],
+      "reference_provenance": {
+        "atlas_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived"
+      },
+      "rule_id": "AAK-LLMGW-003",
+      "severity": "medium",
+      "title": "LiteLLM IP allow-list judged by the client-written X-Forwarded-For header"
     },
     {
       "category": "transport-security",
@@ -28206,6 +28350,44 @@
       "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [
+        "AML.T0050"
+      ],
+      "nist_ai_600_1": [
+        "NIST-600-1-09"
+      ],
+      "nsa_mcp_csi": [
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)",
+        "Filter and monitor output pipelines and chained execution (p.12)"
+      ],
+      "owasp_agentic": [
+        "ASI05 Unexpected Code Execution (RCE)"
+      ],
+      "owasp_llm_2025": [],
+      "owasp_mcp": [],
+      "reference_provenance": {
+        "atlas_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived"
+      },
+      "rule_id": "AAK-PROMPT-TEMPLATE-001",
+      "severity": "high",
+      "title": "LangChain prompt template rendered as Jinja2 from text the code does not fix"
+    },
+    {
+      "category": "taint-analysis",
+      "cosai_mcp": [],
+      "cve_references": [],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 9 - Risk Management",
         "Art. 13 - Transparency"
       ],
       "maestro": [
@@ -28459,6 +28641,49 @@
       "rule_id": "AAK-PYDANTICDEEP-CVE-2026-137953-001",
       "severity": "high",
       "title": "Pydantic Deep from 0.2.18 below 0.4.0: the bundled DeepResearch app serves its sessions, files and agent on every interface with no authentication"
+    },
+    {
+      "category": "trust-boundary",
+      "cosai_mcp": [],
+      "cve_references": [],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L2",
+        "MAESTRO-L4"
+      ],
+      "mitre_atlas": [
+        "AML.T0080",
+        "AML.T0132"
+      ],
+      "nist_ai_600_1": [
+        "NIST-600-1-09"
+      ],
+      "nsa_mcp_csi": [
+        "Design for boundaries (p.10)",
+        "Sign and verify MCP messages (p.12)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI03 Identity and Privilege Abuse",
+        "ASI06 Memory & Context Poisoning"
+      ],
+      "owasp_llm_2025": [
+        "LLM08:2025"
+      ],
+      "owasp_mcp": [],
+      "reference_provenance": {
+        "atlas_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-RAG-VECTORDB-001",
+      "severity": "high",
+      "title": "Vector store run with no authentication on a port published beyond loopback"
     },
     {
       "category": "agent-config",
@@ -32555,19 +32780,19 @@
   "summary": {
     "by_category": {
       "a2a-protocol": 20,
-      "agent-config": 23,
+      "agent-config": 24,
       "agentic-skill": 6,
       "composition": 3,
       "hook-injection": 18,
       "legal-compliance": 19,
       "mcp-config": 74,
       "mcp-server-card": 4,
-      "secret-exposure": 25,
+      "secret-exposure": 26,
       "supply-chain": 358,
-      "taint-analysis": 18,
+      "taint-analysis": 19,
       "tool-poisoning": 34,
       "transport-security": 27,
-      "trust-boundary": 38
+      "trust-boundary": 41
     },
     "by_cosai_mcp": {
       "MCP-T1": 172,
@@ -32584,17 +32809,17 @@
       "MCP-T9": 1
     },
     "by_eu_ai_act": {
-      "Art. 10 - Data Governance": 391,
-      "Art. 13 - Transparency": 42,
+      "Art. 10 - Data Governance": 392,
+      "Art. 13 - Transparency": 43,
       "Art. 14 - Human Oversight": 31,
-      "Art. 15 - Robustness & Security": 518,
-      "Art. 9 - Risk Management": 355
+      "Art. 15 - Robustness & Security": 523,
+      "Art. 9 - Risk Management": 357
     },
     "by_maestro": {
       "MAESTRO-L1": 7,
-      "MAESTRO-L2": 1,
-      "MAESTRO-L3": 451,
-      "MAESTRO-L4": 126,
+      "MAESTRO-L2": 2,
+      "MAESTRO-L3": 453,
+      "MAESTRO-L4": 130,
       "MAESTRO-L5": 9,
       "MAESTRO-L6": 19,
       "MAESTRO-L7": 66
@@ -32604,14 +32829,14 @@
       "AML.T0011.000": 3,
       "AML.T0011.001": 4,
       "AML.T0029": 2,
-      "AML.T0050": 35,
-      "AML.T0051": 17,
+      "AML.T0050": 36,
+      "AML.T0051": 18,
       "AML.T0051.001": 5,
-      "AML.T0055": 20,
+      "AML.T0055": 21,
       "AML.T0068": 4,
       "AML.T0073": 1,
       "AML.T0074": 3,
-      "AML.T0080": 2,
+      "AML.T0080": 3,
       "AML.T0081": 6,
       "AML.T0083": 3,
       "AML.T0086": 2,
@@ -32619,7 +32844,7 @@
       "AML.T0109": 3,
       "AML.T0110": 5,
       "AML.T0110.000": 13,
-      "AML.T0132": 20,
+      "AML.T0132": 23,
       "AML.T0142": 13,
       "AML.T0148": 1
     },
@@ -32629,41 +32854,41 @@
       "NIST-600-1-06": 5,
       "NIST-600-1-07": 28,
       "NIST-600-1-08": 2,
-      "NIST-600-1-09": 287,
+      "NIST-600-1-09": 293,
       "NIST-600-1-12": 401
     },
     "by_nsa_mcp_csi": {
       "Choose supported MCP projects when possible (p.10)": 390,
-      "Constrain and sandbox tool execution (p.11)": 332,
-      "Design for boundaries (p.10)": 506,
-      "Filter and monitor output pipelines and chained execution (p.12)": 177,
+      "Constrain and sandbox tool execution (p.11)": 333,
+      "Design for boundaries (p.10)": 511,
+      "Filter and monitor output pipelines and chained execution (p.12)": 178,
       "Instrument for logging and detection (p.13)": 31,
-      "Scan local network for open or vulnerable MCP servers (p.14)": 470,
-      "Sign and verify MCP messages (p.12)": 497,
+      "Scan local network for open or vulnerable MCP servers (p.14)": 474,
+      "Sign and verify MCP messages (p.12)": 501,
       "Track and patch MCP related vulnerabilities (p.13)": 395,
-      "Validate parameters (p.11)": 336
+      "Validate parameters (p.11)": 337
     },
     "by_owasp_agentic": {
-      "ASI01": 21,
+      "ASI01": 22,
       "ASI02": 185,
-      "ASI03": 206,
+      "ASI03": 210,
       "ASI04": 388,
-      "ASI05": 157,
-      "ASI06": 8,
+      "ASI05": 158,
+      "ASI06": 9,
       "ASI07": 43,
       "ASI08": 16,
       "ASI09": 23,
       "ASI10": 8
     },
     "by_owasp_llm_2025": {
-      "LLM01:2025": 42,
+      "LLM01:2025": 43,
       "LLM02:2025": 78,
       "LLM03:2025": 388,
       "LLM04:2025": 1,
       "LLM05:2025": 174,
       "LLM06:2025": 197,
       "LLM07:2025": 1,
-      "LLM08:2025": 1,
+      "LLM08:2025": 2,
       "LLM10:2025": 20
     },
     "by_owasp_mcp": {
@@ -32680,10 +32905,10 @@
     },
     "by_severity": {
       "critical": 122,
-      "high": 297,
+      "high": 301,
       "info": 9,
-      "low": 35,
-      "medium": 204
+      "low": 36,
+      "medium": 205
     },
     "reference_provenance": {
       "cosai_mcp": {
@@ -32691,24 +32916,24 @@
         "reviewed": 0
       },
       "maestro": {
-        "derived": 679,
+        "derived": 686,
         "reviewed": 0
       },
       "mitre_atlas": {
-        "derived": 183,
+        "derived": 190,
         "reviewed": 0
       },
       "nist_ai_600_1": {
-        "derived": 751,
+        "derived": 757,
         "reviewed": 0
       },
       "owasp_llm_2025": {
-        "derived": 902,
+        "derived": 904,
         "reviewed": 0
       }
     },
     "total_cves_covered": 652,
-    "total_rules": 667
+    "total_rules": 673
   },
   "tool": "agent-audit-kit"
 }

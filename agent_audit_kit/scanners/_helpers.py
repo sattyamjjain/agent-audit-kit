@@ -3286,3 +3286,87 @@ def compose_yaml_all(text: str, path: Path | str | None) -> list[Node]:
     bounded as `load_yaml` is. A node an alias reaches is shared, not copied,
     so a walker of the result visits each node once (by `id`) to stay linear."""
     return [node for _loader, node in _yaml_documents(text, path, single=False, cycles_ok=True)]
+
+
+# ---- Compose files ------------------------------------------------------------------
+#
+# Lifted from mcp_gateway_deploy, which read a compose service's ports, environment
+# and loopback binds first; vector_store_deploy and llm_gateway_config read the same
+# shapes. Each takes a node `compose_yaml_all` gave and reads a fixed depth, so none
+# recurses into what an alias shares.
+
+#: The host addresses a published port or a listener reads as loopback.
+LOOPBACK_BIND_PREFIXES = ("127.", "::1", "[::1]", "localhost")
+
+
+def yaml_fields(node: MappingNode) -> dict[str, Node]:
+    """A composed mapping's values by their scalar keys; a repeated key keeps its
+    last value, as `safe_load` keeps it."""
+    return {str(k.value): v for k, v in node.value if isinstance(k, ScalarNode)}
+
+
+def compose_pairs(node: Node | None) -> list[tuple[str, str, int]]:
+    """`KEY=VALUE` items or a `KEY: VALUE` mapping, as (key, value, line)."""
+    out: list[tuple[str, str, int]] = []
+    if isinstance(node, SequenceNode):
+        for item in node.value:
+            if isinstance(item, ScalarNode):
+                key, _, value = str(item.value).partition("=")
+                out.append((key.strip(), value.strip(), item.start_mark.line + 1))
+    elif isinstance(node, MappingNode):
+        for key, value in node.value:
+            if isinstance(key, ScalarNode) and isinstance(value, ScalarNode):
+                out.append((str(key.value), str(value.value), key.start_mark.line + 1))
+    return out
+
+
+def published_host(spec: str, container_only_publishes: bool = False) -> str | None:
+    """The host address of a short-syntax published port: `""` for every interface.
+
+    An entry that names only the container port (`8811`) is `None` by default,
+    as `mcp_gateway_deploy` has always read it; with `container_only_publishes`
+    it is `""`, since Docker publishes it on a random host port on every
+    interface.
+    """
+    spec = spec.split("/", 1)[0].strip()
+    if spec.startswith("["):
+        host, _, rest = spec[1:].partition("]")
+        return host if rest.startswith(":") else None
+    parts = spec.rsplit(":", 2)
+    if len(parts) == 3:
+        return parts[0]
+    if len(parts) == 2:
+        return ""
+    return "" if container_only_publishes and spec else None
+
+
+def compose_ports(node: Node | None, container_only_publishes: bool = False) -> list[tuple[str | None, int]]:
+    """A service's published ports as (host address, line): `""` for every interface.
+
+    A long-syntax entry counts when it has `published`, or, with
+    `container_only_publishes`, a `target` alone (see `published_host`).
+    """
+    out: list[tuple[str | None, int]] = []
+    if not isinstance(node, SequenceNode):
+        return out
+    for item in node.value:
+        line = item.start_mark.line + 1
+        if isinstance(item, ScalarNode):
+            host = published_host(str(item.value), container_only_publishes)
+            if host is not None:
+                out.append((host, line))
+        elif isinstance(item, MappingNode):
+            fields = yaml_fields(item)
+            if "published" not in fields and not (container_only_publishes and "target" in fields):
+                continue
+            ip = fields.get("host_ip")
+            out.append((str(ip.value) if isinstance(ip, ScalarNode) else "", line))
+    return out
+
+
+def is_loopback_bind(host: str) -> bool:
+    """A loopback host, or a variable whose default is one (`${HOST:-127.0.0.1}`)."""
+    low = host.lower()
+    if "${" in low:
+        return any(name in low for name in ("127.", "::1", "localhost"))
+    return bool(low) and low.startswith(LOOPBACK_BIND_PREFIXES)

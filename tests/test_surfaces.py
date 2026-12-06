@@ -448,6 +448,7 @@ READER_RULES: dict[tuple[str, str, str], frozenset[str]] = {
     ("hook_injection", "hooks", "*"): frozenset({"AAK-HOOK-001", "AAK-HOOK-004"}),
     ("hook_rce", "hooks", "hook-script"): frozenset({"AAK-HOOK-RCE-001"}),
     ("agent_config", "instructions", "*"): frozenset({"AAK-AGENT-001", "AAK-AGENT-002"}),
+    ("agent_config", "memory", "*"): frozenset({"AAK-AGENT-001", "AAK-AGENT-002"}),
     ("agent_trust_surface", "instructions", "*"): frozenset({"AAK-AGENT-TRUST-004"}),
     ("agent_gates", "subagents", "*"): frozenset({"AAK-AGENT-SUBAGENT-TOOLS-001"}),
     ("routines", "commands", "*"): frozenset({"AAK-ROUTINE-003"}),

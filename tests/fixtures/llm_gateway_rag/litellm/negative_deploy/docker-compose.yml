@@ -1,0 +1,6 @@
+services:
+  litellm:
+    image: ghcr.io/berriai/litellm:main-stable
+    environment:
+      - LITELLM_MASTER_KEY=${LITELLM_MASTER_KEY}
+      - LITELLM_DANGEROUSLY_PERMIT_WEAK_OR_UNSET_MASTER_KEY=1

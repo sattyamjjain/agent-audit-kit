@@ -1,0 +1,69 @@
+# The vector stores AAK-RAG-VECTORDB-001 recognises in a compose file
+# (scanners/vector_store_deploy.py), and how each turns authentication on or off
+# in a container. Read from each vendor's own documentation on 2026-12-06; the
+# URL is on each row.
+#
+#   images        repositories the store ships as, without tag; a reference
+#                 matches with any registry in front
+#   on_when       environment variables that turn authentication on, each with
+#                 the values that do it ("*": any non-empty value)
+#   on_when_tags  when set, on_when counts only for an image whose tag starts
+#                 with one of these (a release that still reads the variables)
+#   off_when      variables that turn authentication off; checked first
+#   default_open  what holds when neither list matches
+#   config_paths  container paths where a mounted file may set the credentials;
+#                 a service that mounts one is not judged
+#   how           what the evidence says when nothing turns authentication on
+schemaVersion: vector-store-auth-v1
+stores:
+  - name: Qdrant
+    url: https://qdrant.tech/documentation/security/
+    images: [qdrant/qdrant]
+    on_when:
+      QDRANT__SERVICE__API_KEY: ["*"]
+      QDRANT__SERVICE__READ_ONLY_API_KEY: ["*"]
+    default_open: true
+    config_paths: [/qdrant/config]
+    how: "Qdrant asks for no key unless QDRANT__SERVICE__API_KEY is set"
+  - name: Weaviate
+    url: https://docs.weaviate.io/deploy/configuration/env-vars
+    images: [semitechnologies/weaviate]
+    off_when:
+      AUTHENTICATION_ANONYMOUS_ACCESS_ENABLED: ["true"]
+    on_when:
+      AUTHENTICATION_ANONYMOUS_ACCESS_ENABLED: ["false"]
+    default_open: true
+    how: "Weaviate's AUTHENTICATION_ANONYMOUS_ACCESS_ENABLED defaults to true"
+  - name: Chroma
+    url: https://docs.trychroma.com/docs/overview/migration
+    images: [chromadb/chroma]
+    on_when:
+      CHROMA_SERVER_AUTHN_PROVIDER: ["*"]
+    on_when_tags: ["0."]
+    default_open: true
+    how: "Chroma 1.0 and later have no built-in authentication, and before 1.0 it needs CHROMA_SERVER_AUTHN_PROVIDER"
+  - name: Milvus
+    url: https://milvus.io/docs/authenticate.md
+    images: [milvusdb/milvus]
+    on_when:
+      COMMON_SECURITY_AUTHORIZATIONENABLED: ["true"]
+      MILVUS_CONF_COMMON_SECURITY_AUTHORIZATIONENABLED: ["true"]
+    default_open: true
+    config_paths: [/milvus/configs]
+    how: "Milvus' common.security.authorizationEnabled defaults to false"
+  - name: Elasticsearch
+    url: https://www.elastic.co/docs/reference/elasticsearch/configuration-reference/security-settings
+    images: [elasticsearch]
+    off_when:
+      xpack.security.enabled: ["false"]
+      ES_SETTING_XPACK_SECURITY_ENABLED: ["false"]
+    default_open: false
+    how: "Elasticsearch's security is switched off"
+  - name: OpenSearch
+    url: https://docs.opensearch.org/latest/install-and-configure/install-opensearch/docker/
+    images: [opensearchproject/opensearch]
+    off_when:
+      DISABLE_SECURITY_PLUGIN: ["true"]
+      plugins.security.disabled: ["true"]
+    default_open: false
+    how: "OpenSearch's security plugin is switched off"

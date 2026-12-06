@@ -1,0 +1,9 @@
+# A provider key in the top-level environment_variables block is not read.
+model_list:
+  - model_name: gpt-4o
+    litellm_params:
+      model: openai/gpt-4o
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+environment_variables:
+  OPENAI_API_KEY: replace-with-the-provider-key

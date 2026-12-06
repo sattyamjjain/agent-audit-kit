@@ -5,6 +5,7 @@ import unicodedata
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from agent_audit_kit import surfaces
 from agent_audit_kit.models import Finding
 from agent_audit_kit.scanners._helpers import (
     CONFIG_MAX_BYTES,
@@ -1034,12 +1035,22 @@ def _codex_global_instructions() -> list[Path]:
 
 
 def _find_agent_config_files(project_root: Path, include_user_config: bool = False) -> list[Path]:
-    """Locate agent configuration / instruction files in the project."""
+    """Locate agent configuration / instruction files in the project.
+
+    The root instruction files, then the memory files the surface table names
+    this module as a reader of (Cline's and Kilo Code's memory bank): an agent
+    loads those into its context at the start of a task, so a directive planted
+    in one is read as an instruction.
+    """
     found: list[Path] = []
     for rel in _AGENT_CONFIG_FILES:
         p = project_root / rel
         if p.is_file():
             found.append(p)
+    found.extend(
+        located.path
+        for located in surfaces.rooted_project_files(project_root, kinds=("memory",), readers="agent_config")
+    )
     if include_user_config:
         local = {path.resolve() for path in found}
         found.extend(path for path in _codex_global_instructions() if path.resolve() not in local)

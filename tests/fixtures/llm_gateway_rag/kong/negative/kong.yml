@@ -1,0 +1,16 @@
+_format_version: "3.0"
+plugins:
+  - name: ai-proxy
+    config:
+      route_type: llm/v1/chat
+      auth:
+        header_name: Authorization
+        header_value: "{vault://env/openai-api-key}"
+      model:
+        provider: openai
+        name: gpt-4o
+  - name: ai-proxy
+    config:
+      auth:
+        header_name: Authorization
+        header_value: Bearer ${{ env "DECK_OPENAI_API_KEY" }}

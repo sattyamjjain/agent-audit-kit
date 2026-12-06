@@ -68,14 +68,19 @@ import yaml
 from agent_audit_kit.models import Finding, Severity
 
 from ._helpers import (
+    compose_pairs as _pairs,
+    compose_ports as _compose_ports,
     compose_yaml_all,
     find_line_numbers,
+    is_loopback_bind as _loopback,
     iter_mcp_servers,
     kept_dirs,
     loads_json,
     loads_jsonc,
     make_finding,
+    published_host as _short_port,
     read_text_refusing,
+    yaml_fields as _fields,
 )
 from .container_image_pins import _kind
 
@@ -110,7 +115,6 @@ _TAG_VERSION_RE = re.compile(r"(?:dind-)?v?(\d+)\.(\d+)(?:\.(\d+))?(?![\w.])", r
 _CLI_RE = re.compile(r"\bdocker\s+mcp\s+gateway\s+run\b")
 _DOCKER_RUN_RE = re.compile(r"\b(?:docker|podman)\s+(?:container\s+)?run\b")
 _SOCKETS = ("/var/run/docker.sock", "/run/docker.sock", "//./pipe/docker_engine", "\\\\.\\pipe\\docker_engine")
-_LOOPBACK_HOSTS = ("127.", "::1", "[::1]", "localhost")
 _SCRIPT_SUFFIXES = (".sh", ".bash", ".zsh", ".mk")
 _SCRIPT_NAMES = ("makefile", "gnumakefile", "justfile", "devcontainer.json", ".devcontainer.json")
 _NETWORK_TRANSPORTS = ("sse", "streaming", "streamable", "http")
@@ -212,57 +216,6 @@ def _scalars(node: yaml.Node | None) -> list[tuple[str, int]]:
     if isinstance(node, yaml.SequenceNode):
         return [(str(item.value), item.start_mark.line + 1) for item in node.value if isinstance(item, yaml.ScalarNode)]
     return []
-
-
-def _pairs(node: yaml.Node | None) -> list[tuple[str, str, int]]:
-    """`KEY=VALUE` items or a `KEY: VALUE` mapping, as (key, value, line)."""
-    out: list[tuple[str, str, int]] = []
-    if isinstance(node, yaml.SequenceNode):
-        for item in node.value:
-            if isinstance(item, yaml.ScalarNode):
-                key, _, value = str(item.value).partition("=")
-                out.append((key.strip(), value.strip(), item.start_mark.line + 1))
-    elif isinstance(node, yaml.MappingNode):
-        for key, value in node.value:
-            if isinstance(key, yaml.ScalarNode) and isinstance(value, yaml.ScalarNode):
-                out.append((str(key.value), str(value.value), key.start_mark.line + 1))
-    return out
-
-
-def _fields(node: yaml.MappingNode) -> dict[str, yaml.Node]:
-    return {str(k.value): v for k, v in node.value if isinstance(k, yaml.ScalarNode)}
-
-
-def _short_port(spec: str) -> str | None:
-    """The host address of a short-syntax published port: `""` for every interface,
-    `None` when the entry publishes nothing (`8811` alone is the container port)."""
-    spec = spec.split("/", 1)[0].strip()
-    if spec.startswith("["):
-        host, _, rest = spec[1:].partition("]")
-        return host if rest.startswith(":") else None
-    parts = spec.rsplit(":", 2)
-    if len(parts) == 3:
-        return parts[0]
-    return "" if len(parts) == 2 else None
-
-
-def _compose_ports(node: yaml.Node | None) -> list[tuple[str | None, int]]:
-    out: list[tuple[str | None, int]] = []
-    if not isinstance(node, yaml.SequenceNode):
-        return out
-    for item in node.value:
-        line = item.start_mark.line + 1
-        if isinstance(item, yaml.ScalarNode):
-            host = _short_port(str(item.value))
-            if host is not None:
-                out.append((host, line))
-        elif isinstance(item, yaml.MappingNode):
-            fields = _fields(item)
-            if "published" not in fields:
-                continue
-            ip = fields.get("host_ip")
-            out.append((str(ip.value) if isinstance(ip, yaml.ScalarNode) else "", line))
-    return out
 
 
 def _compose_sockets(volumes: yaml.Node | None, env: list[tuple[str, str, int]]) -> list[tuple[str, int]]:
@@ -616,14 +569,6 @@ def _exposure_finding(rel: str, launch: _Launch) -> list[Finding]:
         line,
     )
     return [finding if open_flag else replace(finding, severity=Severity.HIGH)]
-
-
-def _loopback(host: str) -> bool:
-    """A loopback host, or a variable whose default is one (`${HOST:-127.0.0.1}`)."""
-    low = host.lower()
-    if "${" in low:
-        return any(name in low for name in ("127.", "::1", "localhost"))
-    return bool(low) and low.startswith(_LOOPBACK_HOSTS)
 
 
 def _exposed(launch: _Launch, port: tuple[str | None, int] | None) -> tuple[str, int] | None:

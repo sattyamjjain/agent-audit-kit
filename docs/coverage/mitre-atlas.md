@@ -26,7 +26,7 @@ ATLAS describes what an adversary does. A version pin for a published vulnerabil
 
 ## Reviewed and derived
 
-**183 references on 137 of the 667 rules: 0 reviewed by a person, 183 derived.**
+**190 references on 143 of the 673 rules: 0 reviewed by a person, 190 derived.**
 
 A derived reference was not judged rule by rule. `agent_audit_kit/rules/taxonomy_map.py` gives it from the rule's category, from the rule's OWASP references (which a person reviewed), or from a per-rule row nobody has reviewed yet. A reference becomes reviewed when a person confirms it there (`REVIEWED`). Each rule's page says which kind its references are, and `rules.json` carries the same answer as `reference_provenance`.
 
@@ -38,14 +38,14 @@ A derived reference was not judged rule by rule. `agent_audit_kit/rules/taxonomy
 | **AML.T0011.000** | User Execution: Unsafe AI Artifacts | 3 or more | 3 | 0 / 3 | static; dynamic: out of scope | `AAK-MODEL-LOAD-001`, `AAK-MODEL-PICKLE-001`, `AAK-MODEL-REMOTE-CODE-001` |
 | **AML.T0011.001** | User Execution: Malicious Package | 3 or more | 4 | 0 / 4 | static; opt-in: `aak update`; dynamic: out of scope | `AAK-MALICIOUS-EXTENSION-001`, `AAK-MALICIOUS-RELEASE-001`, `AAK-MALICIOUS-RELEASE-002`, `AAK-SKILL-INSTALL-MALICIOUS-001` |
 | **AML.T0029** | Denial of AI Service | 1-2 | 2 | 0 / 2 | static; dynamic: out of scope | `AAK-MCP-016`, `AAK-TASKS-004` |
-| **AML.T0050** | Command and Scripting Interpreter | 3 or more | 35 | 0 / 35 | static; dynamic: out of scope | `AAK-AGENT-001`, `AAK-AGENT-TRUST-001`, `AAK-AGENT-TRUST-002`, `AAK-AGENT-TRUST-004`, `AAK-ANTHROPIC-SDK-001`, `AAK-AST04-001`, `AAK-CODEX-002`, `AAK-HOOK-001`, `AAK-HOOK-003`, `AAK-HOOK-004`, `AAK-HOOK-005`, `AAK-HOOK-008`, `AAK-HOOK-009`, `AAK-HOOK-RCE-001`, `AAK-HOOK-RCE-002`, `AAK-IDE-TASK-001`, `AAK-IDE-TASK-002`, `AAK-IDE-TASK-003`, `AAK-MCP-002`, `AAK-MCP-006`, `AAK-MCP-008`, `AAK-MCP-APPS-001`, `AAK-MCP-APPS-002`, `AAK-MCP-ICON-002`, `AAK-MCP-MARKETPLACE-CONFIG-FETCH-001`, `AAK-MCP-PGEDGE-PLPERL-001`, `AAK-MCP-TOOL-UNSAFE-EVAL-001`, `AAK-SKILL-001`, `AAK-STARTUP-HOOK-CONFTEST-001`, `AAK-STARTUP-HOOK-DOCKERFILE-001`, `AAK-STARTUP-HOOK-PTH-001`, `AAK-STARTUP-HOOK-SITECUSTOMIZE-001`, `AAK-SUPPLY-003`, `AAK-TAINT-002`, `AAK-TAINT-006` |
-| **AML.T0051** | LLM Prompt Injection | 3 or more | 17 | 0 / 17 | static; dynamic: out of scope | `AAK-AGENT-001`, `AAK-AGENT-003`, `AAK-AGENT-005`, `AAK-AGENT-006`, `AAK-AGENT-TRUST-004`, `AAK-AGENT-TRUST-012`, `AAK-AST05-001`, `AAK-DEEPSEEK-V4-MOE-TOOL-INJ-001`, `AAK-MCP-DEPRECATED-002`, `AAK-MCP-SAMPLING-001`, `AAK-METIS-REFUSAL-REFEED-001`, `AAK-METIS-SCORING-SINK-001`, `AAK-PROMPT-DELIMITER-001`, `AAK-SKILL-002`, `AAK-SKILL-005`, `AAK-SKILL-006`, `AAK-TIKTOK-AGENT-HIJACK-001` |
+| **AML.T0050** | Command and Scripting Interpreter | 3 or more | 36 | 0 / 36 | static; dynamic: out of scope | `AAK-AGENT-001`, `AAK-AGENT-TRUST-001`, `AAK-AGENT-TRUST-002`, `AAK-AGENT-TRUST-004`, `AAK-ANTHROPIC-SDK-001`, `AAK-AST04-001`, `AAK-CODEX-002`, `AAK-HOOK-001`, `AAK-HOOK-003`, `AAK-HOOK-004`, `AAK-HOOK-005`, `AAK-HOOK-008`, `AAK-HOOK-009`, `AAK-HOOK-RCE-001`, `AAK-HOOK-RCE-002`, `AAK-IDE-TASK-001`, `AAK-IDE-TASK-002`, `AAK-IDE-TASK-003`, `AAK-MCP-002`, `AAK-MCP-006`, `AAK-MCP-008`, `AAK-MCP-APPS-001`, `AAK-MCP-APPS-002`, `AAK-MCP-ICON-002`, `AAK-MCP-MARKETPLACE-CONFIG-FETCH-001`, `AAK-MCP-PGEDGE-PLPERL-001`, `AAK-MCP-TOOL-UNSAFE-EVAL-001`, `AAK-PROMPT-TEMPLATE-001`, `AAK-SKILL-001`, `AAK-STARTUP-HOOK-CONFTEST-001`, `AAK-STARTUP-HOOK-DOCKERFILE-001`, `AAK-STARTUP-HOOK-PTH-001`, `AAK-STARTUP-HOOK-SITECUSTOMIZE-001`, `AAK-SUPPLY-003`, `AAK-TAINT-002`, `AAK-TAINT-006` |
+| **AML.T0051** | LLM Prompt Injection | 3 or more | 18 | 0 / 18 | static; dynamic: out of scope | `AAK-AGENT-001`, `AAK-AGENT-003`, `AAK-AGENT-005`, `AAK-AGENT-006`, `AAK-AGENT-TRUST-004`, `AAK-AGENT-TRUST-012`, `AAK-AST05-001`, `AAK-DEEPSEEK-V4-MOE-TOOL-INJ-001`, `AAK-GUARDRAIL-001`, `AAK-MCP-DEPRECATED-002`, `AAK-MCP-SAMPLING-001`, `AAK-METIS-REFUSAL-REFEED-001`, `AAK-METIS-SCORING-SINK-001`, `AAK-PROMPT-DELIMITER-001`, `AAK-SKILL-002`, `AAK-SKILL-005`, `AAK-SKILL-006`, `AAK-TIKTOK-AGENT-HIJACK-001` |
 | **AML.T0051.001** | LLM Prompt Injection: Indirect | 3 or more | 5 | 0 / 5 | static; opt-in: `--sessions`; dynamic: out of scope | `AAK-AGENT-COMPOSE-002`, `AAK-IPI-WILD-CORPUS-001`, `AAK-MCP-DEPRECATED-002`, `AAK-MCP-SAMPLING-001`, `AAK-PRTITLE-IPI-001` |
-| **AML.T0055** | Unsecured Credentials | 3 or more | 20 | 0 / 20 | static; opt-in: `--verify-secrets`; dynamic: out of scope | `AAK-GHA-SECRET-DUMP-001`, `AAK-MCP-014`, `AAK-MCP-ELICIT-001`, `AAK-MCP-ELICIT-002`, `AAK-MCP-ENV-DUMP-001`, `AAK-MCP-ENV-PLACEHOLDER-EXFIL-001`, `AAK-MCP-ICON-002`, `AAK-MCP-TUNNEL-003`, `AAK-OAUTH-005`, `AAK-SECRET-001`, `AAK-SECRET-002`, `AAK-SECRET-003`, `AAK-SECRET-004`, `AAK-SECRET-005`, `AAK-SECRET-006`, `AAK-SECRET-008`, `AAK-SECRET-009`, `AAK-SECRET-011`, `AAK-TASKS-002`, `AAK-TRANSPORT-004` |
+| **AML.T0055** | Unsecured Credentials | 3 or more | 21 | 0 / 21 | static; opt-in: `--verify-secrets`; dynamic: out of scope | `AAK-GHA-SECRET-DUMP-001`, `AAK-LLMGW-001`, `AAK-MCP-014`, `AAK-MCP-ELICIT-001`, `AAK-MCP-ELICIT-002`, `AAK-MCP-ENV-DUMP-001`, `AAK-MCP-ENV-PLACEHOLDER-EXFIL-001`, `AAK-MCP-ICON-002`, `AAK-MCP-TUNNEL-003`, `AAK-OAUTH-005`, `AAK-SECRET-001`, `AAK-SECRET-002`, `AAK-SECRET-003`, `AAK-SECRET-004`, `AAK-SECRET-005`, `AAK-SECRET-006`, `AAK-SECRET-008`, `AAK-SECRET-009`, `AAK-SECRET-011`, `AAK-TASKS-002`, `AAK-TRANSPORT-004` |
 | **AML.T0068** | LLM Prompt Obfuscation | 3 or more | 4 | 0 / 4 | static; dynamic: out of scope | `AAK-AGENT-005`, `AAK-POISON-001`, `AAK-POISON-004`, `AAK-SKILL-002` |
 | **AML.T0073** | Impersonation | 1-2 | 1 | 0 / 1 | static; dynamic: out of scope | `AAK-A2A-007` |
 | **AML.T0074** | Masquerading | 3 or more | 3 | 0 / 3 | static; dynamic: out of scope | `AAK-MARKETPLACE-003`, `AAK-SKILL-004`, `AAK-TOOL-NEAR-DUPLICATE-001` |
-| **AML.T0080** | AI Agent Context Poisoning | 1-2 | 2 | 0 / 2 | static; dynamic: out of scope | `AAK-AGENT-HARNESS-SHARED-STATE-001`, `AAK-COMPOSE-002` |
+| **AML.T0080** | AI Agent Context Poisoning | 3 or more | 3 | 0 / 3 | static; dynamic: out of scope | `AAK-AGENT-HARNESS-SHARED-STATE-001`, `AAK-COMPOSE-002`, `AAK-RAG-VECTORDB-001` |
 | **AML.T0081** | Modify AI Agent Configuration | 3 or more | 6 | 0 / 6 | static; dynamic: out of scope | `AAK-AGENT-001`, `AAK-AGENT-003`, `AAK-AGENT-005`, `AAK-AGENT-006`, `AAK-AGENT-TRUST-004`, `AAK-AGENT-TRUST-012` |
 | **AML.T0083** | Credentials from AI Agent Configuration | 3 or more | 3 | 0 / 3 | static; dynamic: out of scope | `AAK-MCP-003`, `AAK-SECRET-007`, `AAK-SECRET-010` |
 | **AML.T0086** | Exfiltration via AI Agent Tool Invocation | 1-2 | 2 | 0 / 2 | static; dynamic: out of scope | `AAK-COMPOSE-001`, `AAK-SKILL-003` |
@@ -53,7 +53,7 @@ A derived reference was not judged rule by rule. `agent_audit_kit/rules/taxonomy
 | **AML.T0109** | AI Supply Chain Rug Pull | 3 or more | 3 | 0 / 3 | opt-in: `aak pin`; dynamic: out of scope | `AAK-RUGPULL-001`, `AAK-RUGPULL-002`, `AAK-RUGPULL-003` |
 | **AML.T0110** | AI Agent Tool Poisoning | 3 or more | 5 | 0 / 5 | static; dynamic: out of scope | `AAK-SKILL-001`, `AAK-SKILL-002`, `AAK-SKILL-003`, `AAK-SKILL-004`, `AAK-SKILL-006` |
 | **AML.T0110.000** | AI Agent Tool Poisoning: Definition and Instructions | 3 or more | 13 | 0 / 13 | static; opt-in: `--llm-scan`, `AAK_FETCH_SERVER_CARD_URL`; dynamic: out of scope | `AAK-LLM-001`, `AAK-MCP-ANNOTATION-MISMATCH-001`, `AAK-MCP-CARD-001`, `AAK-MCP-CARD-003`, `AAK-MCP-FHI-001`, `AAK-MCP-ICON-002`, `AAK-POISON-001`, `AAK-POISON-002`, `AAK-POISON-003`, `AAK-POISON-004`, `AAK-POISON-005`, `AAK-POISON-006`, `AAK-TOOL-NEAR-DUPLICATE-001` |
-| **AML.T0132** | Misconfigured or Publicly Exposed AI Services | 3 or more | 20 | 0 / 20 | static; opt-in: `AAK_FETCH_SERVER_CARD_URL`; dynamic: out of scope | `AAK-AUTHZ-CALLER-INPUT-001`, `AAK-MCP-001`, `AAK-MCP-013`, `AAK-MCP-017`, `AAK-MCP-018`, `AAK-MCP-019`, `AAK-MCP-AUTHZ-COVERAGE-001`, `AAK-MCP-CARD-002`, `AAK-MCP-REQUESTSTATE-001`, `AAK-MCP-ROUTING-DESYNC-001`, `AAK-MCP-TOKENVERIFIER-AUD-001`, `AAK-MCP-TUNNEL-002`, `AAK-OAUTH-001`, `AAK-OAUTH-002`, `AAK-OAUTH-003`, `AAK-OAUTH-004`, `AAK-OAUTH-006`, `AAK-OAUTH-007`, `AAK-TASKS-001`, `AAK-TRANSPORT-002` |
+| **AML.T0132** | Misconfigured or Publicly Exposed AI Services | 3 or more | 23 | 0 / 23 | static; opt-in: `AAK_FETCH_SERVER_CARD_URL`; dynamic: out of scope | `AAK-AUTHZ-CALLER-INPUT-001`, `AAK-LLMGW-002`, `AAK-LLMGW-003`, `AAK-MCP-001`, `AAK-MCP-013`, `AAK-MCP-017`, `AAK-MCP-018`, `AAK-MCP-019`, `AAK-MCP-AUTHZ-COVERAGE-001`, `AAK-MCP-CARD-002`, `AAK-MCP-REQUESTSTATE-001`, `AAK-MCP-ROUTING-DESYNC-001`, `AAK-MCP-TOKENVERIFIER-AUD-001`, `AAK-MCP-TUNNEL-002`, `AAK-OAUTH-001`, `AAK-OAUTH-002`, `AAK-OAUTH-003`, `AAK-OAUTH-004`, `AAK-OAUTH-006`, `AAK-OAUTH-007`, `AAK-RAG-VECTORDB-001`, `AAK-TASKS-001`, `AAK-TRANSPORT-002` |
 | **AML.T0142** | Event Triggered Execution | 3 or more | 13 | 0 / 13 | static; dynamic: out of scope | `AAK-HOOK-001`, `AAK-HOOK-002`, `AAK-HOOK-003`, `AAK-HOOK-004`, `AAK-HOOK-005`, `AAK-HOOK-006`, `AAK-HOOK-008`, `AAK-HOOK-009`, `AAK-HOOK-RCE-001`, `AAK-HOOK-RCE-002`, `AAK-IDE-TASK-001`, `AAK-IDE-TASK-002`, `AAK-IDE-TASK-003` |
 | **AML.T0148** | Embed Malicious Code in AI Artifacts | 1-2 | 1 | 0 / 1 | static; dynamic: out of scope | `AAK-MODEL-PICKLE-001` |
 
@@ -86,12 +86,12 @@ Each entry, split into the parts AAK can and cannot judge, with one label per pa
 
 ### AML.T0050: Command and Scripting Interpreter
 
-- **static**: Hook commands, VS Code tasks that run when a folder opens, shell payloads in instruction files, Python startup hooks and install scripts, launch lines that expand a shell, and tool parameters that reach eval, exec or deserialisation.
+- **static**: Hook commands, VS Code tasks that run when a folder opens, shell payloads in instruction files, Python startup hooks and install scripts, launch lines that expand a shell, tool parameters that reach eval, exec or deserialisation, and LangChain prompt templates rendered as Jinja2 from text the code does not fix.
 - **dynamic: out of scope**: Commands an adversary runs once the agent is under their control.
 
 ### AML.T0051: LLM Prompt Injection
 
-- **static**: Injection planted in files the agent reads (instruction files, SKILL.md, tool descriptions) and code that puts untrusted text into a prompt (sampling with no consent gate, refusal text fed back, prompt delimiters left unescaped).
+- **static**: Injection planted in files the agent reads (instruction files, SKILL.md, tool descriptions, memory-bank files) and code that puts untrusted text into a prompt (sampling with no consent gate, refusal text fed back, prompt delimiters left unescaped), and NeMo Guardrails configurations with no input or output rail.
 - **dynamic: out of scope**: Injection typed or delivered while the agent runs.
 
 ### AML.T0051.001: LLM Prompt Injection: Indirect
@@ -102,7 +102,7 @@ Each entry, split into the parts AAK can and cannot judge, with one label per pa
 
 ### AML.T0055: Unsecured Credentials
 
-- **static**: API keys, tokens, private keys and service-account files in the repository, .env and local settings files git does not ignore, tokens in URL query strings, credentials a task keeps after it ends, and tools that return the whole environment.
+- **static**: API keys, tokens, private keys and service-account files in the repository, .env and local settings files git does not ignore, tokens in URL query strings, credentials a task keeps after it ends, tools that return the whole environment, and LLM gateway configs that write a provider or admin key in the file.
 - **opt-in: `--verify-secrets`**: Asks the issuing service whether a key found in the files is live. Rules: AAK-SECRET-001, AAK-SECRET-002, AAK-SECRET-008.
 - **dynamic: out of scope**: Credentials an adversary collects from a compromised host.
 
@@ -123,7 +123,7 @@ Each entry, split into the parts AAK can and cannot judge, with one label per pa
 
 ### AML.T0080: AI Agent Context Poisoning
 
-- **static**: Agent state two agents change without a lock, and skills that share an undeclared writable path.
+- **static**: Agent state two agents change without a lock, skills that share an undeclared writable path, and vector stores run with no authentication on a published port.
 - **dynamic: out of scope**: Memory or thread poisoning that builds up while agents run.
 
 ### AML.T0081: Modify AI Agent Configuration
@@ -165,7 +165,7 @@ Each entry, split into the parts AAK can and cannot judge, with one label per pa
 
 ### AML.T0132: Misconfigured or Publicly Exposed AI Services
 
-- **static**: Remote MCP servers with no authentication, OAuth and PKCE settings, token issuer and audience checks, authorization that skips handlers or trusts the caller's own arguments, wildcard CORS, plain HTTP and TLS validation turned off.
+- **static**: Remote MCP servers with no authentication, OAuth and PKCE settings, token issuer and audience checks, authorization that skips handlers or trusts the caller's own arguments, wildcard CORS, plain HTTP and TLS validation turned off; LiteLLM proxies allowed a weak master key or an allow-list judged by a client-written header; and vector stores run with no authentication on a published port.
 - **opt-in: `AAK_FETCH_SERVER_CARD_URL`**: Fetches the MCP server card at that URL and audits it with the server-card rules. Rule: AAK-MCP-CARD-002.
 - **dynamic: out of scope**: Whether a deployed service is actually reachable from the internet.
 

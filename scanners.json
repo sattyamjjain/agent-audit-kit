@@ -1,6 +1,6 @@
 {
   "_comment": "count = scanner modules the engine registers and runs. unregistered_shims are back-compat re-exports kept so old import paths resolve; they run no detection of their own. count + len(unregistered_shims) == non-private *.py files in agent_audit_kit/scanners/, asserted by scripts/check_counts.py.",
-  "count": 135,
+  "count": 138,
   "scanners": [
     {
       "module": "a2a_code",
@@ -95,6 +95,10 @@
       "name": "GPT-Researcher MCP transport-flip MITM (OX-MCP-2026-05-01)"
     },
     {
+      "module": "guardrail_config",
+      "name": "NeMo Guardrails configurations with no input or output rail"
+    },
+    {
       "module": "healthcare_ai",
       "name": "Healthcare AI legal triggers"
     },
@@ -149,6 +153,10 @@
     {
       "module": "llm_call_shapes",
       "name": "Unescaped prompt delimiters and request handlers with no output cap"
+    },
+    {
+      "module": "llm_gateway_config",
+      "name": "LLM gateway configs: LiteLLM proxy keys, weak master key, forwarded-for allow-list"
     },
     {
       "module": "llm_sql_rce",
@@ -537,6 +545,10 @@
     {
       "module": "ufo_mobile_mcp",
       "name": "Microsoft UFO mobile MCP servers unauthenticated on 8020/8021 (CVE-2026-73296)"
+    },
+    {
+      "module": "vector_store_deploy",
+      "name": "Vector stores a compose file runs with no authentication on a published port"
     },
     {
       "module": "websocket_server",
