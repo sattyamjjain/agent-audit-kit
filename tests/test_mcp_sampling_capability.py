@@ -208,3 +208,46 @@ def test_a_crafted_source_file_scans_in_linear_time(tmp_path: Path, unit: str) -
     hits = _declare_sdk_and_write(tmp_path, "caps.ts", unit * (1_000_000 // len(unit)))
     assert time.perf_counter() - started < 5.0
     assert hits == []
+
+
+# ---------------------------------------------------------------------------
+# AAK-MCP-SAMPLING-CONTEXT-001: a sampling request for every server's context
+# (2025-11-25 soft-deprecates `allServers`, 2026-07-28 deprecates it; the
+# sections are cited in tests/fixtures/spec_2026_results_elicitation/README.md)
+# ---------------------------------------------------------------------------
+
+CONTEXT_RULE = "AAK-MCP-SAMPLING-CONTEXT-001"
+SPEC_FIXTURES = Path(__file__).parent / "fixtures" / "spec_2026_results_elicitation"
+
+
+def _context(tmp_path: Path, name: str, source: str) -> list:
+    (tmp_path / name).write_text(source, encoding="utf-8")
+    return [f for f in mcp_sampling_capability.scan(tmp_path)[0] if f.rule_id == CONTEXT_RULE]
+
+
+def test_context_rule_reports_its_fixtures_without_an_sdk_manifest() -> None:
+    vulnerable = [(f.file_path, f.line_number) for f in mcp_sampling_capability.scan(
+        SPEC_FIXTURES / "vulnerable" / CONTEXT_RULE)[0] if f.rule_id == CONTEXT_RULE]
+    assert sorted(vulnerable) == [("summarize.ts", 9), ("summarize_server.py", 13)]
+    negative = mcp_sampling_capability.scan(SPEC_FIXTURES / "negative" / CONTEXT_RULE)[0]
+    assert not [f for f in negative if f.rule_id == CONTEXT_RULE]
+
+
+@pytest.mark.parametrize(("name", "source", "lines"), [
+    ("s.py", "await session.create_message(messages=m, max_tokens=5, includeContext='allServers')\n", [1]),
+    ("s.py", "params = {'messages': [], 'maxTokens': 5,\n          'includeContext': 'allServers'}\n", [2]),
+    ("s.py", "# include_context='allServers' in a comment\nDOC = \"include_context='allServers'\"\n", []),
+    ("s.py", "await session.create_message(messages=m, max_tokens=5, include_context='thisServer')\n", []),
+    ("s.ts", "await server.createMessage({ messages, maxTokens: 5, \"includeContext\": \"allServers\" });\n", [1]),
+    ("s.ts", "// includeContext: 'allServers'\nconst doc = \"includeContext: 'allServers'\";\n", []),
+    ("s.mjs", "inputRequired.createMessage({ messages, maxTokens: 5, includeContext: `allServers` });\n", [1]),
+])
+def test_context_rule_shapes(tmp_path: Path, name: str, source: str, lines: list[int]) -> None:
+    assert [f.line_number for f in _context(tmp_path, name, source)] == lines
+
+
+def test_context_rule_skips_test_files(tmp_path: Path) -> None:
+    (tmp_path / "tests").mkdir()
+    found = _context(tmp_path, "tests/test_server.py",
+                     "await session.create_message(messages=m, max_tokens=5, include_context='allServers')\n")
+    assert found == []

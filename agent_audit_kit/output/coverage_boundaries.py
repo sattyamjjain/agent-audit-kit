@@ -648,14 +648,16 @@ _WRITTEN: dict[str, tuple[Facet, ...]] = {
         _s("Over-broad tool and permission grants, auto-approval and gates that fail "
            "open, tool descriptions written to steer the agent, tool handlers whose "
            "parameters reach files, URLs, SQL or code, A2A agents that post to webhook "
-           "URLs a client registers, and capability chains across skills and servers that "
+           "URLs a client registers, MCP clients that fetch or read a resource link's URI "
+           "with no scheme check, and capability chains across skills and servers that "
            "no single component shows."),
         _d("Which tools an agent actually calls while it runs, and with which arguments."),
     ),
     "ASI03": (
         _s("Secrets in configs, code and CI; OAuth, token lifetime and audience settings; "
            "servers and agent cards with no authentication, or an A2A extended card "
-           "with no scheme to require; permission settings and "
+           "with no scheme to require; results that depend on the caller marked publicly "
+           "cacheable; permission settings and "
            "subagents that inherit every server."),
         _d("Token replay and session hijacking in live traffic, and whether a server "
            "enforces the authentication its agent card declares."),
@@ -672,8 +674,9 @@ _WRITTEN: dict[str, tuple[Facet, ...]] = {
            "Python startup hooks, install scripts, tool parameters that reach eval, "
            "exec or deserialisation (data flow in Python, and in TypeScript and "
            "JavaScript with the taint extra; patterns there without it), model files "
-           "whose pickle imports a code-running callable, and code that loads models "
-           "through pickle or with remote code."),
+           "whose pickle imports a code-running callable, code that loads models "
+           "through pickle or with remote code, and MCP clients that write a server's "
+           "icon into HTML."),
         _d("Code the model writes and runs while the agent works."),
     ),
     "ASI06": (
@@ -687,8 +690,9 @@ _WRITTEN: dict[str, tuple[Facet, ...]] = {
         _s("A2A agent cards and their signatures, clients that fetch a card without "
            "verifying it, push-notification configs, transport and token settings, "
            "cleartext and unverified TLS, "
-           "missing Host and Origin checks, and TLS or SSH settings that leave out "
-           "post-quantum key exchange."),
+           "missing Host and Origin checks, TLS or SSH settings that leave out "
+           "post-quantum key exchange, and MCP sampling requests for every connected "
+           "server's context."),
         _d("Tampering with or replaying messages in transit."),
     ),
     "ASI08": (
@@ -698,8 +702,10 @@ _WRITTEN: dict[str, tuple[Facet, ...]] = {
     ),
     "ASI09": (
         _s("Auto-approval and trust settings, tools labelled read-only that write, "
-           "approval checks a command parser can get past, and clients that start "
-           "project servers or code before the trust prompt."),
+           "approval checks a command parser can get past, clients that start "
+           "project servers or code before the trust prompt, MCP elicitation that asks "
+           "for credentials in a form or puts them in a URL, and clients that open or "
+           "fetch an elicitation URL before the user agrees."),
         _d("Consent fatigue, overreliance and persuasion of the person using the agent."),
     ),
     "ASI10": (
@@ -711,8 +717,9 @@ _WRITTEN: dict[str, tuple[Facet, ...]] = {
     ),
     "MCP01:2025": (
         _s("Secrets in configs, server env blocks, code and CI logs, tokens in URL query "
-           "strings, credentials a task keeps after it ends, and version pins for servers "
-           "that leak tokens."),
+           "strings, credentials a task keeps after it ends, credentials asked for through "
+           "form-mode elicitation or put in an elicitation URL, icons fetched with the "
+           "user's credentials, and version pins for servers that leak tokens."),
         _d("Tokens leaking in live responses or logs."),
     ),
     "MCP02:2025": (
@@ -724,7 +731,8 @@ _WRITTEN: dict[str, tuple[Facet, ...]] = {
     "MCP03:2025": (
         _s("Tool descriptions, annotations and schemas in configs, server cards and code: "
            "hidden characters, injection phrasing, encoded content, cross-tool "
-           "references, near-duplicate names and schema references that fetch."),
+           "references, near-duplicate names and schema references that fetch; and "
+           "client code that writes a server's icons into HTML."),
         _d("Poisoned tool responses returned while the agent runs."),
     ),
     "MCP04:2025": (
@@ -769,7 +777,9 @@ _WRITTEN: dict[str, tuple[Facet, ...]] = {
     ),
     "MCP10:2025": (
         _s("Personal data in source and config, raw exception text sent to clients, the "
-           "deprecated roots capability, task lifetime and authorization, and version "
+           "deprecated roots capability, task lifetime and authorization, results that "
+           "depend on the caller marked publicly cacheable, resource links a client "
+           "fetches unchecked, sampling requests for every server's context, and version "
            "pins for servers that leak across sessions or tenants."),
         _d("What context a client actually shares with a server while it runs."),
     ),
@@ -970,8 +980,8 @@ OUT_OF_SCOPE: tuple[OutOfScope, ...] = (
         "runtime",
         "Consent fatigue, overreliance and URL-elicitation phishing in practice (ASI09)",
         "They are about the interface and the person using it.",
-        "Rules for auto-approval and trust settings. Planned: a rule for code that opens "
-        "elicitation URLs on its own.",
+        "Rules for auto-approval and trust settings, and for client code that opens or "
+        "fetches an elicitation URL before the user agrees.",
     ),
     OutOfScope(
         "runtime",
