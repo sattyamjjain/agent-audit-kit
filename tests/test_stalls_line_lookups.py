@@ -42,7 +42,9 @@ from agent_audit_kit.scanners import (
     agent_server_noauth,
     codex_config,
     mcp_browser_attach,
+    mcp_auth_2026,
     mcp_client_handlers,
+    mcp_meta_trust,
     mcp_sampling_capability,
     mcp_server_results,
     llm_call_shapes,
@@ -565,6 +567,71 @@ def _sampling_context_ts(k: int) -> dict[str, str]:
 def _sampling_context_py(k: int) -> dict[str, str]:
     return {"s.py": "async def f(s):\n" + "".join(
         "    await s.send({'messages': m, 'maxTokens': 1, 'includeContext': 'allServers'})\n" for _ in range(k))}
+
+
+# MCP 2025-11-25 / 2026-07-28 authorization and per-request identity.
+_CIMD_PY_HEAD = "import httpx\nM = {'client_id_metadata_document_supported': 1}\n"
+_EMA_PY_HEAD = "import jwt\nG = 'urn:ietf:params:oauth:grant-type:jwt-bearer'\nT = 'oauth-id-jag+jwt'\n"
+
+
+def _cimd_fetch_py(k: int) -> dict[str, str]:
+    return {"a.py": _CIMD_PY_HEAD + "".join(
+        f"def authorize{i}(client_id, redirect_uri):\n    r = httpx.get(client_id)\n    d = r.json()\n"
+        f"    return d['client_name'] + redirect_uri\n" for i in range(k))}
+
+
+def _cimd_fetch_ts(k: int) -> dict[str, str]:
+    return {"a.ts": "".join(
+        f"app.get('/authorize', async (q, s) => {{ const c{i} = q.query.client_id; "
+        f"const d{i} = await (await fetch(c{i})).json(); s.send(d{i}.client_name); }});\n" for i in range(k))}
+
+
+def _cimd_document(k: int) -> dict[str, str]:
+    uris = ", ".join(f'"http://h{i}.example/cb"' for i in range(k))
+    return {"client.json": f'{{"client_id": "http://a", "client_name": "x", "redirect_uris": [{uris}]}}\n'}
+
+
+def _ema_decode_py(k: int) -> dict[str, str]:
+    return {"t.py": _EMA_PY_HEAD + "def f(a):\n" + "".join(
+        "    jwt.decode(a, options={'verify_signature': False})\n" for _ in range(k))}
+
+
+def _ema_exchange_ts(k: int) -> dict[str, str]:
+    return {"e.ts": "".join(f"const b{i} = {{ requested_token_type: ID_JAG, subject_token: t }};\n" for i in range(k))}
+
+
+def _ema_exchange_nested_ts(k: int) -> dict[str, str]:
+    return {"e.ts": "x(" + "{ requested_token_type: ID_JAG, n: " * k + "1" + " }" * k + ");\n"}
+
+
+def _meta_compare_py(k: int) -> dict[str, str]:
+    return {"s.py": "def f(ctx):\n" + "".join(
+        f"    if ctx.session.client_params.clientInfo.name == 'c{i}':\n        raise PermissionError()\n"
+        for i in range(k))}
+
+
+def _meta_compare_ts(k: int) -> dict[str, str]:
+    return {"s.ts": "".join(f"if (server.getClientVersion()?.name === 'c{i}') {{ throw new Error(); }}\n"
+                            for i in range(k))}
+
+
+def _meta_clauses_ts(k: int) -> dict[str, str]:
+    clauses = " && ".join(f"f.c{i}" for i in range(200))
+    return {"s.ts": "".join(f"if ({clauses} && server.getClientVersion()?.name === 'c') throw e;\n"
+                            for _ in range(k))}
+
+
+def _param_route_py(k: int) -> dict[str, str]:
+    return {"g.py": "def f(request):\n" + "".join(
+        f"    t{i} = request.headers.get('Mcp-Param-T{i}')\n    UPSTREAMS[t{i}]\n" for i in range(k))}
+
+
+def _param_nginx(k: int) -> dict[str, str]:
+    return {"nginx.conf": "".join(f"set $b{i} $http_mcp_param_t{i};\n" for i in range(k))}
+
+
+def _param_yaml(k: int) -> dict[str, str]:
+    return {"envoy.yaml": "route_config:\n" + "".join(f"headers:\n- name: mcp-param-t{i}\n" for i in range(k))}
 
 
 def _many_tools(k: int, head: str = _PY_HEAD) -> dict[str, str]:
@@ -1838,6 +1905,18 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "icons-html-sinks": (mcp_client_handlers.scan, _icons_html, 1_000, True),
     "sampling-context-ts": (mcp_sampling_capability.scan, _sampling_context_ts, 600, True),
     "sampling-context-py": (mcp_sampling_capability.scan, _sampling_context_py, 500, True),
+    "cimd-fetch-handlers": (mcp_auth_2026.scan, _cimd_fetch_py, 300, True),
+    "cimd-fetch-handlers-ts": (mcp_auth_2026.scan, _cimd_fetch_ts, 300, True),
+    "cimd-document-uris": (mcp_auth_2026.scan, _cimd_document, 2_000, False),
+    "ema-decode-calls": (mcp_auth_2026.scan, _ema_decode_py, 500, True),
+    "ema-exchange-objects-ts": (mcp_auth_2026.scan, _ema_exchange_ts, 400, True),
+    "ema-exchange-nested-ts": (mcp_auth_2026.scan, _ema_exchange_nested_ts, 1_000, True),
+    "meta-compare-many": (mcp_meta_trust.scan, _meta_compare_py, 400, True),
+    "meta-compare-many-ts": (mcp_meta_trust.scan, _meta_compare_ts, 400, True),
+    "meta-test-clauses-ts": (mcp_meta_trust.scan, _meta_clauses_ts, 20, False),
+    "param-route-many": (mcp_meta_trust.scan, _param_route_py, 400, True),
+    "param-nginx-lines": (mcp_meta_trust.scan, _param_nginx, 2_000, True),
+    "param-yaml-lines": (mcp_meta_trust.scan, _param_yaml, 2_000, True),
     # Row 12: every path enumerated: 200 components took 3.4 s.
     "composition-chains": (composition.scan, _composition, 20, True),
     # A regex search per server, from the map's key to that server's.

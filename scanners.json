@@ -1,6 +1,6 @@
 {
   "_comment": "count = scanner modules the engine registers and runs. unregistered_shims are back-compat re-exports kept so old import paths resolve; they run no detection of their own. count + len(unregistered_shims) == non-private *.py files in agent_audit_kit/scanners/, asserted by scripts/check_counts.py.",
-  "count": 146,
+  "count": 148,
   "scanners": [
     {
       "module": "a2a_code",
@@ -211,6 +211,10 @@
       "name": "MCP server and Claude Code telemetry switched off (AAK-MCP-AUDIT-002, AAK-TELEMETRY-OFF-001)"
     },
     {
+      "module": "mcp_auth_2026",
+      "name": "MCP authorization: client ID metadata documents fetched or used unchecked, insecure metadata documents, ID-JAGs accepted unverified or requested with no audience"
+    },
+    {
       "module": "mcp_auth_pathtraversal",
       "name": "MCP bearer-token joined into session file path (CVE-2026-52830)"
     },
@@ -285,6 +289,10 @@
     {
       "module": "mcp_marketplace_fetch",
       "name": "MCP marketplace-fetch \u2192 StdioServerParameters"
+    },
+    {
+      "module": "mcp_meta_trust",
+      "name": "Decisions on values a peer or the model chose: self-reported clientInfo and serverInfo, Mcp-Param headers in code and gateway configs"
     },
     {
       "module": "mcp_middleware",

@@ -63,6 +63,7 @@ nav:
       - CSA MAESTRO: coverage/csa-maestro.md
       - CSA AI Controls Matrix: coverage/csa-aicm.md
       - Agent clients and files read: coverage/clients.md
+      - MCP specification features: coverage/mcp-spec-features.md
       - What AAK does not do: coverage/out-of-scope.md
       - Session transcripts: session-transcripts.md
   - Compliance & evidence:

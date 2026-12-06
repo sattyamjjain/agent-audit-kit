@@ -1,0 +1,16 @@
+static_resources:
+  listeners:
+  - name: mcp
+    filter_chains:
+    - filters:
+      - name: envoy.filters.network.http_connection_manager
+        typed_config:
+          route_config:
+            virtual_hosts:
+            - name: mcp
+              domains: ["*"]
+              request_headers_to_add:
+              - header: {key: mcp-param-source, value: gateway}
+              routes:
+              - match: {prefix: "/mcp"}
+                route: {cluster: mcp}

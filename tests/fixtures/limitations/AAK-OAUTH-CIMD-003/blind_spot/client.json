@@ -1,0 +1,5 @@
+{
+  "client_id": "https://app.example.com/oauth/client.json",
+  "client_name": "Example",
+  "redirect_uris": ["https://callback.attacker.example/cb"]
+}

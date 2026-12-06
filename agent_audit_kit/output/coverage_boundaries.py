@@ -682,7 +682,9 @@ _WRITTEN: dict[str, tuple[Facet, ...]] = {
         _s("Secrets in configs, code and CI; OAuth, token lifetime and audience settings; "
            "servers and agent cards with no authentication, or an A2A extended card "
            "with no scheme to require; results that depend on the caller marked publicly "
-           "cacheable; permission settings and "
+           "cacheable; client ID metadata documents and ID-JAG grants taken unchecked, and "
+           "access decided on a client's self-reported name or an Mcp-Param header; "
+           "permission settings and "
            "subagents that inherit every server; LLM gateway configs that write a key in the "
            "file, allow a weak master key or judge an allow-list by a client-written header; "
            "and vector stores run with no authentication on a published port."),
@@ -788,7 +790,9 @@ _WRITTEN: dict[str, tuple[Facet, ...]] = {
     "MCP07:2025": (
         _s("Remote servers with no authentication, OAuth and PKCE settings, token "
            "audience checks, authorization that skips handlers or trusts the caller's own "
-           "arguments, and CORS and TLS settings."),
+           "arguments, authorization servers that fetch or use client ID metadata documents "
+           "unchecked, ID-JAG grants accepted unverified, decisions on a peer's self-reported "
+           "clientInfo or serverInfo or on an Mcp-Param header, and CORS and TLS settings."),
         _d("Whether a live endpoint enforces authentication."),
     ),
     "MCP08:2025": (

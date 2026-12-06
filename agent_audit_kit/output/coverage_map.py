@@ -23,22 +23,24 @@ byte-identical output (guarded by ``tests/test_coverage_map.py``).
 from __future__ import annotations
 
 import json
-from typing import Any
+from typing import Any, NamedTuple
 
 from agent_audit_kit.output.frameworks import FRAMEWORKS
 from agent_audit_kit.output.coverage_boundaries import boundaries_json, label, rule_mode
 from agent_audit_kit.output import taxonomies as tax
 from agent_audit_kit.output.owasp_report import OWASP_AGENTIC, OWASP_MCP
-from agent_audit_kit.rules import taxonomy_map
+from agent_audit_kit.rules import gating, taxonomy_map
 from agent_audit_kit.rules.builtin import RULES
 
 _CSI = FRAMEWORKS["nsa-mcp-csi-2026"]
 _EU = FRAMEWORKS["eu-ai-act"]
 
 # 2026-07-28 MCP-final surfaces. The crosswalk reserves a slot for each so a
-# future rule slots in without a schema change. SEP-1865 / SEP-2663 already have
-# rules (added in the spec-ahead pack); the other two are reserved — NO rule is
-# invented here. AAK-MCP-SCHEMA-001 to -003 fill the JSON Schema slot.
+# future rule slots in without a schema change. SEP-1865 / SEP-2663 have rules
+# from the spec-ahead pack, per-request `_meta` from AAK-MCP-META-001/002, and the
+# JSON Schema slot from AAK-MCP-SCHEMA-001 to -003. A slot is filled by the rule
+# ids under its prefix, never by hand. `SPEC_FEATURES` below is the per-feature
+# table the spec-features page renders.
 _RESERVED_2026_07_28: tuple[dict[str, Any], ...] = (
     {
         "surface": "Stateless _meta-per-request",
@@ -61,6 +63,130 @@ _RESERVED_2026_07_28: tuple[dict[str, Any], ...] = (
         "rule_id_prefix": "AAK-MCP-SCHEMA",
     },
 )
+
+
+_SPEC = "https://modelcontextprotocol.io/specification/2026-07-28"
+
+
+class SpecFeature(NamedTuple):
+    """One feature of the MCP specification and what AAK reads of it.
+
+    A row with rule ids is `covered`; one with a `boundary` reason is a
+    `boundary`, a feature no scan of files can judge; one with neither is a `gap`
+    whose `note` says what no rule reads yet. A covered row's `note` says what
+    its rules leave out.
+    """
+
+    feature: str
+    revision: str  # the revision that introduced it
+    url: str
+    rule_ids: tuple[str, ...] = ()
+    boundary: str = ""
+    note: str = ""
+
+
+#: The MCP 2025-11-25 and 2026-07-28 features, one row each, in the order of
+#: the Phase 5 design's table. A rule for a row adds its id there.
+SPEC_FEATURES: tuple[SpecFeature, ...] = (
+    SpecFeature(
+        "Client ID Metadata Documents", "2025-11-25",
+        f"{_SPEC}/basic/authorization/client-registration#client-id-metadata-documents",
+        ("AAK-OAUTH-CIMD-001", "AAK-OAUTH-CIMD-002", "AAK-OAUTH-CIMD-003"),
+    ),
+    SpecFeature(
+        "Enterprise-Managed Authorization (ID-JAG)", "2026-07-28 (extension)",
+        "https://modelcontextprotocol.io/extensions/auth/enterprise-managed-authorization",
+        ("AAK-MCP-EMA-001", "AAK-MCP-EMA-002"),
+    ),
+    SpecFeature(
+        "Per-request `_meta` clientInfo and serverInfo", "2026-07-28", f"{_SPEC}/basic/index#_meta",
+        ("AAK-MCP-META-001", "AAK-MCP-META-002"),
+    ),
+    SpecFeature(
+        "`x-mcp-header` and `Mcp-Param-*` headers", "2026-07-28",
+        f"{_SPEC}/basic/transports/streamable-http#custom-headers-from-tool-parameters",
+        ("AAK-MCP-SCHEMA-002", "AAK-MCP-PARAM-HEADER-AUTHZ-001"),
+    ),
+    SpecFeature(
+        "JSON Schema 2020-12 tool schemas: `$ref` resolution and composition bounds", "2026-07-28",
+        f"{_SPEC}/basic/index#ref-resolution",
+        ("AAK-MCP-SCHEMA-001", "AAK-MCP-SCHEMA-003", "AAK-MCP-TOOL-SCHEMA-REF-FETCH-001"),
+    ),
+    SpecFeature(
+        "Cacheable results: `ttlMs` and `cacheScope`", "2026-07-28", f"{_SPEC}/server/utilities/caching",
+        ("AAK-MCP-CACHE-SCOPE-001",),
+    ),
+    SpecFeature(
+        "Elicitation, form and URL mode", "2025-11-25", f"{_SPEC}/client/elicitation",
+        ("AAK-MCP-ELICIT-001", "AAK-MCP-ELICIT-002", "AAK-MCP-ELICIT-003"),
+    ),
+    SpecFeature(
+        "Sampling `includeContext` `thisServer` and `allServers` (deprecated)", "2026-07-28",
+        f"{_SPEC}/client/sampling",
+        ("AAK-MCP-SAMPLING-CONTEXT-001",),
+        note="`thisServer` is not reported.",
+    ),
+    SpecFeature(
+        "Icons", "2025-11-25", f"{_SPEC}/basic/index#icons",
+        ("AAK-MCP-ICON-001", "AAK-MCP-ICON-002"),
+    ),
+    SpecFeature(
+        "Resource links", "2025-06-18", f"{_SPEC}/server/tools#resource-links",
+        ("AAK-MCP-RESLINK-001",),
+    ),
+    SpecFeature(
+        "`server/discover`", "2026-07-28", f"{_SPEC}/server/discover",
+        boundary="Every server must implement it; implementing it is interoperability, not a security property.",
+    ),
+    SpecFeature(
+        "`server/discover` `instructions`", "2026-07-28", f"{_SPEC}/server/discover",
+        ("AAK-POISON-007",),
+    ),
+    SpecFeature(
+        "`extensions` capability", "2026-07-28", f"{_SPEC}/basic/versioning#extension-negotiation",
+        ("AAK-MCP-EXT-001",),
+    ),
+    SpecFeature(
+        "Client credentials keyed by issuer (SEP-2352)", "2026-07-28",
+        f"{_SPEC}/basic/authorization/client-registration#authorization-server-binding",
+        boundary="Clients key stored credentials by the authorization server's issuer at run time, in their own "
+                 "credential stores. No client config format was found that keeps a static OAuth client secret for "
+                 "a remote server, the one place a scan of files could check the binding.",
+    ),
+    SpecFeature(
+        "`application_type` in Dynamic Client Registration (SEP-837)", "2026-07-28",
+        f"{_SPEC}/basic/authorization/client-registration#application-type-and-redirect-uri-constraints",
+        boundary="It avoids OpenID Connect redirect-URI conflicts, an interoperability matter, and Dynamic Client "
+                 "Registration itself is deprecated.",
+    ),
+)
+
+
+def spec_feature_status(row: SpecFeature) -> str:
+    if row.rule_ids:
+        return "covered"
+    return "boundary" if row.boundary else "gap"
+
+
+def spec_feature_held(row: SpecFeature) -> list[str]:
+    """The row's rules that report but fail no build yet (`rules/gating.py`)."""
+    return [rule_id for rule_id in row.rule_ids if rule_id in gating.NOT_GATING]
+
+
+def spec_features() -> list[dict[str, Any]]:
+    """`SPEC_FEATURES` as `docs/coverage.json` carries it."""
+    return [
+        {
+            "feature": row.feature,
+            "revision": row.revision,
+            "url": row.url,
+            "status": spec_feature_status(row),
+            "rule_ids": list(row.rule_ids),
+            "held_rule_ids": spec_feature_held(row),
+            "reason": row.boundary or row.note,
+        }
+        for row in SPEC_FEATURES
+    ]
 
 
 def _csi_controls_for(rule_id: str, category: str, asi: set[str]) -> list[str]:
@@ -207,6 +333,7 @@ def build_coverage() -> dict[str, Any]:
             **_schema4_frameworks(),
         },
         "reserved_surfaces_2026_07_28": reserved,
+        "spec_features": spec_features(),
         "boundaries": boundaries_json(),
         "rules": rows,
     }

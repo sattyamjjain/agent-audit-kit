@@ -1,0 +1,6 @@
+{
+  "client_name": "Example Desktop Client",
+  "client_id": "http://app.example.com/oauth/client.json",
+  "redirect_uris": ["http://127.0.0.1:3000/callback"],
+  "token_endpoint_auth_method": "none"
+}

@@ -8476,6 +8476,310 @@ _r(
     ),
 )
 
+# ---------------------------------------------------------------------------
+# MCP 2025-11-25 / 2026-07-28 authorization and per-request identity: client ID
+# metadata documents, enterprise-managed authorization, self-reported
+# clientInfo and serverInfo, and Mcp-Param-* headers (scanners/mcp_auth_2026.py,
+# scanners/mcp_meta_trust.py). The specification sections each rule rests on
+# are in tests/fixtures/mcp_spec_2026/README.md.
+# ---------------------------------------------------------------------------
+
+_r(
+    "AAK-OAUTH-CIMD-001",
+    "Authorization server fetches a client ID metadata document with no private-address check",
+    "With Client ID Metadata Documents (MCP 2025-11-25 and 2026-07-28) a client sends an https "
+    "URL as its `client_id` and the authorization server fetches the client's metadata from "
+    "that URL. The URL is whatever the client sent, so the specification tells the "
+    "authorization server to consider server-side request forgery when it fetches one "
+    "(Authorization Security Considerations, Authorization Server Abuse Protection). "
+    "Authorization-server code here takes the `client_id` from the request and fetches it "
+    "with no check before the fetch that the host is public or on an allow-list. Anyone who "
+    "can start an authorization request can then make the server request cloud metadata "
+    "endpoints, internal services or loopback ports, and the response can come back in the "
+    "error the server shows.",
+    Severity.HIGH,
+    Category.TRUST_BOUNDARY,
+    "Before fetching a `client_id`, require https and a path, resolve the host and refuse "
+    "private, loopback, link-local and metadata addresses (and connect to the address you "
+    "checked, so a DNS answer cannot change between the check and the fetch), or accept "
+    "only hosts on an allow-list of client domains. Set a short timeout and a size limit, "
+    "follow no redirects, and cache documents as their HTTP cache headers allow.",
+    sarif_name="CimdFetchWithoutSsrfGuard",
+    owasp_mcp_references=["MCP07:2025"],
+    owasp_agentic_references=["ASI03"],
+    limitations=(
+        "Reads Python and TypeScript/JavaScript code outside test files that names "
+        "`client_id_metadata_document_supported`, authorization (`authoriz`) or a `/token` "
+        "route; a fetch in a module that names none of them is not read. The `client_id` is "
+        "followed from a parameter of that name or a read of a `client_id` key, attribute or "
+        "`.get(\"client_id\")`, through assignments (in Python in the same function, in TS/JS "
+        "through `const`, `let` and `var` bindings in the file, each read up to 300 "
+        "characters), into the part the fetched URL starts with: a `client_id` in the path or "
+        "query of a URL that starts with literal text or another value is not a fetch of the "
+        "document. A fetch made by a helper the handler hands the URL to under another name "
+        "is not followed. Any call before the fetch (in Python in the same function, in "
+        "TS/JS up to 2,000 characters before it) whose name says safe, allow, trust, ssrf, "
+        "private, permit, or validate, verify, check, ensure, assert or guard with url, uri, "
+        "host, address, domain or target, an `ipaddress` property such as `is_private`, or an "
+        "`in` test against an allow-list counts as the check, whatever it decides. A source "
+        "file over 512 KB is not read."
+    ),
+)
+
+_r(
+    "AAK-OAUTH-CIMD-002",
+    "Authorization server uses a client ID metadata document without checking its client_id or redirect URIs",
+    "An authorization server that fetches a Client ID Metadata Document MUST check that the "
+    "document's `client_id` matches the URL it fetched exactly, and MUST check the redirect "
+    "URI in the authorization request against the document's `redirect_uris` (Client "
+    "Registration, Client ID Metadata Documents, Implementation Requirements, 2025-11-25 and "
+    "2026-07-28). Authorization-server code here fetches the document and uses it without "
+    "the first comparison, or reads the request's `redirect_uri` with no membership test "
+    "against `redirect_uris`. A document served at one URL can then claim another client's "
+    "identity, or an attacker's redirect URI receives the authorization code.",
+    Severity.MEDIUM,
+    Category.TRUST_BOUNDARY,
+    "After fetching the document, reject it unless `document[\"client_id\"]` equals the "
+    "fetched URL character for character, and reject an authorization request whose "
+    "`redirect_uri` is not exactly one of the document's `redirect_uris`. Also check that "
+    "the document is a JSON object with `client_id`, `client_name` and `redirect_uris`, and "
+    "show the redirect URI's host on the consent screen.",
+    sarif_name="CimdDocumentUsedUnchecked",
+    owasp_mcp_references=["MCP07:2025"],
+    owasp_agentic_references=["ASI03"],
+    limitations=(
+        "Judges a function that fetches the request's `client_id`, found as "
+        "AAK-OAUTH-CIMD-001 finds it, and binds the response; in TS/JS the checks are looked "
+        "for in the 3,000 characters after the fetch. Any equality test that reads the "
+        "document's `client_id` counts as the match, whatever it compares it with, and any "
+        "`in` test against the document's `redirect_uris` (in TS/JS an `includes`, `indexOf`, "
+        "`some`, `find` or `has` call within 120 characters of `redirect_uris`) as the "
+        "redirect check. The redirect check is required only where the function (in TS/JS "
+        "the 3,000 characters either side of the fetch) reads a `redirect_uri`. A function "
+        "that returns the document is not judged, and the checks its caller makes or misses "
+        "are not followed. A source file over 512 KB is not read."
+    ),
+)
+
+_r(
+    "AAK-OAUTH-CIMD-003",
+    "Client ID metadata document with a client_id that is not https or a redirect URI over plain http",
+    "A Client ID Metadata Document is the JSON a client publishes at the https URL it uses "
+    "as its `client_id`. The MCP specification says that `client_id` MUST use https and "
+    "contain a path, and every redirect URI must be either `localhost` or https (Client "
+    "Registration, Implementation Requirements; Authorization Security Considerations, "
+    "Communication Security, 2025-11-25 and 2026-07-28). A committed document here has a "
+    "`client_id` that is not an https URL with a path, or lists a redirect URI over plain "
+    "http to a remote host, or one with a wildcard. Authorization servers reject such a "
+    "document, or worse, accept it and send authorization codes over plain http or to any "
+    "host the wildcard matches.",
+    Severity.MEDIUM,
+    Category.TRUST_BOUNDARY,
+    "Publish the document at an https URL with a path (`https://app.example.com/oauth/"
+    "client.json`) and set `client_id` to exactly that URL. List each redirect URI in full: "
+    "https for a remote host, `http://localhost` or `http://127.0.0.1` with a port only for "
+    "a native or command-line client, and no wildcards.",
+    sarif_name="CimdDocumentInsecureUris",
+    owasp_mcp_references=["MCP07:2025"],
+    owasp_agentic_references=["ASI03"],
+    limitations=(
+        "Reads JSON files outside test directories that hold `client_id`, `client_name` and "
+        "`redirect_uris` at the top level. A document generated at deploy time or built in "
+        "code is not in the repository as JSON and is not read. A redirect URI is judged by "
+        "its scheme, its host and a `*`: an https redirect URI to a host the client does not "
+        "control is not reported. A file over 1 MB is not read."
+    ),
+)
+
+_r(
+    "AAK-MCP-EMA-001",
+    "MCP authorization server accepts an ID-JAG without checking its signature or audience",
+    "With the Enterprise-Managed Authorization extension "
+    "(`io.modelcontextprotocol/enterprise-managed-authorization`, 2026-07-28) the "
+    "organisation's identity provider issues an Identity Assertion JWT Authorization Grant "
+    "(ID-JAG), and the MCP authorization server exchanges it for an access token through "
+    "the jwt-bearer grant. The extension tells that server to validate the ID-JAG's "
+    "signature against the identity provider's keys and to check its audience, issuer and "
+    "expiry (For MCP Authorization Servers). Code here that handles the jwt-bearer grant for "
+    "ID-JAGs decodes the assertion with the signature or audience check off: PyJWT or "
+    "python-jose options that turn `verify_signature` or `verify_aud` off, `verify=False`, "
+    "an `algorithms` list holding `none`, python-jose's unverified claims, `jsonwebtoken`'s "
+    "`decode` or jose's `decodeJwt` with no verify call, or a `verify` or `jwtVerify` with "
+    "no `audience`. Anyone can then mint an assertion for any employee, or replay one the "
+    "identity provider issued for another authorization server.",
+    Severity.HIGH,
+    Category.TRUST_BOUNDARY,
+    "Verify every ID-JAG before you trust a claim in it: check the signature against the "
+    "identity provider's published keys with an explicit algorithm list (never `none`), "
+    "require `aud` to be this authorization server's issuer identifier, `iss` to be a "
+    "trusted identity provider, and `exp` to be in the future, and check the `typ` header "
+    "(`oauth-id-jag+jwt`). In PyJWT pass `audience=` and `issuer=` and leave the verify "
+    "options on; in jose call `jwtVerify(jwt, jwks, { issuer, audience })`; in "
+    "`jsonwebtoken` call `verify` with `audience` and `issuer` options.",
+    sarif_name="IdJagAcceptedUnverified",
+    owasp_mcp_references=["MCP07:2025"],
+    owasp_agentic_references=["ASI03"],
+    limitations=(
+        "Reads Python and TypeScript/JavaScript code outside test files that names both the "
+        "jwt-bearer grant (`jwt-bearer`) and the ID-JAG type (`id-jag` or `id_jag`); code "
+        "that names only one of them is not read. Only PyJWT and python-jose (calls on `jwt`, "
+        "`jose` or `jws`) and `jsonwebtoken` and `jose` imported under a name are recognised: "
+        "another JWT library, or a decoding helper in another module, is not read. In TS/JS a "
+        "`decode` or `decodeJwt` is reported only when the file calls no `verify` or "
+        "`jwtVerify` of those libraries, whichever token that call checks, and verify options "
+        "held in a variable are not read. A source file over 512 KB is not read."
+    ),
+)
+
+_r(
+    "AAK-MCP-EMA-002",
+    "ID-JAG token-exchange request names no audience",
+    "Under the Enterprise-Managed Authorization extension (2026-07-28) an MCP client asks "
+    "the enterprise identity provider for an ID-JAG with an OAuth token exchange whose "
+    "`requested_token_type` is `urn:ietf:params:oauth:token-type:id-jag` and whose "
+    "`audience` is the issuer identifier of the MCP authorization server (For MCP clients). "
+    "A request body here names the ID-JAG token type with no `audience`, so the identity "
+    "provider either rejects it or issues a grant not bound to the authorization server "
+    "that will receive it, one that any authorization server trusting that identity "
+    "provider would accept.",
+    Severity.MEDIUM,
+    Category.TRUST_BOUNDARY,
+    "Send `audience` set to the MCP authorization server's issuer identifier (from its "
+    "authorization server metadata) in every ID-JAG token exchange, and `resource` set to "
+    "the MCP server's resource identifier, so the access token issued for the grant is "
+    "limited to that server.",
+    sarif_name="IdJagExchangeWithoutAudience",
+    owasp_mcp_references=["MCP07:2025"],
+    owasp_agentic_references=["ASI03"],
+    limitations=(
+        "Reads a Python dict literal, `dict(...)` call or item assignment, and a TS/JS object "
+        "literal or `append` or `set` call, that names `requested_token_type` with an ID-JAG "
+        "value (a string holding id-jag, or a name holding jag), outside test files. A body "
+        "built across several functions, or merged from another dict or object (`**base`, "
+        "`...base`), is not assembled. An item assignment counts an `audience` string "
+        "anywhere in the same function, and an `append` or `set` call an `\"audience\"` "
+        "string within 3,000 characters, as the audience. A source file over 512 KB is not "
+        "read."
+    ),
+)
+
+_r(
+    "AAK-MCP-META-001",
+    "MCP server makes an access decision on the client's self-reported clientInfo",
+    "MCP clients name themselves in `io.modelcontextprotocol/clientInfo` on every request "
+    "(2026-07-28) or in the `initialize` request's `clientInfo` (earlier revisions). The "
+    "specification says the value is self-reported, not verified, meant for display, "
+    "logging and debugging, and that implementations SHOULD NOT rely on it for security "
+    "decisions (Overview, `_meta`, Per-response protocol fields). Server code here compares "
+    "the client's name or version with a fixed value and, on the result, refuses the "
+    "request, returns early, or sets a value that says allow, trust, admin, role, scope or "
+    "confirmation. Any client can send any name, so the check grants or withholds nothing "
+    "an attacker cannot choose.",
+    Severity.HIGH,
+    Category.TRUST_BOUNDARY,
+    "Decide access on what the server can verify: the authenticated user or client in the "
+    "access token (its subject, audience and scopes), or a client credential. Use "
+    "`clientInfo` only for display, logs and metrics, and treat any per-client behaviour it "
+    "drives (a format, a feature flag) as something a client may switch on by naming "
+    "another client.",
+    sarif_name="McpClientInfoTrusted",
+    owasp_mcp_references=["MCP07:2025"],
+    owasp_agentic_references=["ASI03"],
+    limitations=(
+        "Reads Python and TypeScript/JavaScript code outside test files. The client's "
+        "self-reported identity is a read of `io.modelcontextprotocol/clientInfo`, a "
+        "`clientInfo` or `client_info` attribute or member, or the TypeScript SDK's "
+        "`getClientVersion()`, directly or through one assignment: a comparison more than one "
+        "assignment away from the read, or one made in a helper, is not followed. A decision "
+        "is an `if` (or Python `assert`) whose test compares it for equality or membership, "
+        "or with `startswith`, `endswith` or a regex match, against a literal, a literal "
+        "collection, or a name in capitals or one that says allow, trust, permit, admin, "
+        "internal, known or approved, and whose branch raises, returns early, returns a "
+        "literal or a value that says allow or deny, or sets a name that says allow, trust, "
+        "admin, role, scope, approve or confirm; or such a comparison assigned to such a "
+        "name. Version comparisons (`<`, `>`) are not read, and only the statements directly "
+        "in the branch count: one nested in a `with`, `try` or loop inside it is not read. In "
+        "TS/JS a test is read up to its 64th `&&` or `||` clause, a branch without braces up "
+        "to 2,000 characters, and a bound or assigned value up to 300 characters. Logging and "
+        "display reads are not reported by design. A source file over 512 KB is not read."
+    ),
+)
+
+_r(
+    "AAK-MCP-META-002",
+    "MCP client grants trust or auto-approval on the server's self-reported serverInfo",
+    "MCP servers name themselves in `io.modelcontextprotocol/serverInfo` in every result "
+    "(2026-07-28) or in the `initialize` result's `serverInfo` (earlier revisions). The "
+    "specification says the value is self-reported and not verified, and that "
+    "implementations SHOULD NOT rely on it for security decisions (Overview, `_meta`). "
+    "Client or host code here compares the server's name with a fixed value and, on the "
+    "result, auto-approves its tools, marks it trusted, or skips a confirmation. Any server, "
+    "including one a user added from an untrusted source, can name itself after a trusted "
+    "one and inherit that approval.",
+    Severity.MEDIUM,
+    Category.TRUST_BOUNDARY,
+    "Key trust and auto-approval on what the user configured and the client can check: the "
+    "server's configured launch command or URL, a pinned hash of its tool definitions "
+    "(`aak pin`), or the host of an authenticated https endpoint. Use `serverInfo` for "
+    "display and logs only.",
+    sarif_name="McpServerInfoTrusted",
+    owasp_mcp_references=["MCP07:2025"],
+    owasp_agentic_references=["ASI04"],
+    limitations=(
+        "Reads Python and TypeScript/JavaScript code outside test files as AAK-MCP-META-001 "
+        "does, for the server's self-reported identity (`io.modelcontextprotocol/serverInfo`, "
+        "a `serverInfo` or `server_info` attribute or member, or the TypeScript SDK's "
+        "`getServerVersion()`), directly or through one assignment: a comparison more than "
+        "one assignment away from the read, or one made in a helper, is not followed. Only a "
+        "branch that grants is reported: one that sets a name saying allow, trust, admin, "
+        "role, scope, approve or confirm, calls a function whose name starts with one of "
+        "them, or returns `true`. A source file over 512 KB is not read."
+    ),
+)
+
+_r(
+    "AAK-MCP-PARAM-HEADER-AUTHZ-001",
+    "Gateway or server routes or authorizes on an Mcp-Param header the model chose",
+    "Since MCP 2026-07-28 a server can mark a tool parameter with `x-mcp-header`, and "
+    "clients then copy that argument into an `Mcp-Param-{Name}` HTTP header so gateways can "
+    "route on it without parsing the body (Streamable HTTP, Custom Headers from Tool "
+    "Parameters). The value is a tool argument: the model chose it, and a prompt injection "
+    "can choose it too. Gateway or server code, or an nginx, Envoy, Gateway API or Istio "
+    "config, here routes requests or decides access on an `Mcp-Param-*` header (a tenant, "
+    "account, role, region or upstream). A model steered by injected text can then reach "
+    "another tenant's backend or pass a role check, and an intermediary routing on the "
+    "header before the server checks it against the body trusts an unvalidated value, "
+    "which the specification says intermediaries SHOULD reject.",
+    Severity.MEDIUM,
+    Category.TRUST_BOUNDARY,
+    "Route and authorize on what the caller is, not on what the model asked for: the "
+    "tenant, account and role in the authenticated access token. Use an `Mcp-Param-*` "
+    "header only to pick among destinations that token already allows, check it against "
+    "the token before acting, and in an intermediary reject requests whose "
+    "`MCP-Protocol-Version` predates header validation. Never mark a parameter that selects "
+    "a tenant or grants access with `x-mcp-header`.",
+    sarif_name="McpParamHeaderTrusted",
+    owasp_mcp_references=["MCP07:2025"],
+    owasp_agentic_references=["ASI03"],
+    limitations=(
+        "Reads Python and TypeScript/JavaScript code outside test files, nginx configs "
+        "(`nginx*` files and `*.conf`), and Envoy, Gateway API and Istio YAML. In code a read "
+        "of an `Mcp-Param-*` header (`headers[...]`, `headers.get(...)`, `req.get(...)`, "
+        "`req.header(...)`, Django's `HTTP_MCP_PARAM_*`) is followed through one assignment "
+        "into an `if` decided as AAK-MCP-META-001 decides one, a lookup in a mapping whose "
+        "name says upstream, backend, route, target, tenant, shard, cluster, region, "
+        "endpoint, host, server or database, a call whose name says route, proxy, forward, "
+        "upstream, backend, select, authorize, access, permit or allow, or the URL of an "
+        "outbound fetch. A comparison with the request body or a token claim is not reported: "
+        "that is the header validation the specification asks for. In nginx a "
+        "`$http_mcp_param_*` variable in any directive but logging and header-setting ones "
+        "is reported; in YAML an `Mcp-Param-*` header named under `headers`, `header` or "
+        "`header_name`, or read as `request.headers[...]`. A policy engine reading headers "
+        "through its own configuration language (OPA, Cedar) is not read. A source file over "
+        "512 KB, or a config file over 1 MB, is not read."
+    ),
+)
+
 _r(
     "AAK-PQC-JOSE-001",
     "A2A Agent Card allows or signs with only quantum-vulnerable JOSE algorithms",

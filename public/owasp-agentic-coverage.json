@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
-  "last_updated": "2026-12-06T21:16:34Z",
+  "last_updated": "2026-12-06T21:28:32Z",
   "aak_version": "0.6.39",
-  "rule_count": 718,
+  "rule_count": 726,
   "coverage": [
     {
       "asi_id": "ASI01",
@@ -2350,11 +2350,11 @@
     {
       "asi_id": "ASI03",
       "title": "Identity and Privilege Abuse",
-      "rule_density": 211,
+      "rule_density": 218,
       "detection": [
         {
           "mode": "static",
-          "text": "Secrets in configs, code and CI; OAuth, token lifetime and audience settings; servers and agent cards with no authentication, or an A2A extended card with no scheme to require; results that depend on the caller marked publicly cacheable; permission settings and subagents that inherit every server; LLM gateway configs that write a key in the file, allow a weak master key or judge an allow-list by a client-written header; and vector stores run with no authentication on a published port.",
+          "text": "Secrets in configs, code and CI; OAuth, token lifetime and audience settings; servers and agent cards with no authentication, or an A2A extended card with no scheme to require; results that depend on the caller marked publicly cacheable; client ID metadata documents and ID-JAG grants taken unchecked, and access decided on a client's self-reported name or an Mcp-Param header; permission settings and subagents that inherit every server; LLM gateway configs that write a key in the file, allow a weak master key or judge an allow-list by a client-written header; and vector stores run with no authentication on a published port.",
           "opt_in": "",
           "gap": false
         },
@@ -3140,6 +3140,18 @@
           ]
         },
         {
+          "id": "AAK-MCP-EMA-001",
+          "severity": "high",
+          "cve_references": [],
+          "aicm_references": []
+        },
+        {
+          "id": "AAK-MCP-EMA-002",
+          "severity": "medium",
+          "cve_references": [],
+          "aicm_references": []
+        },
+        {
           "id": "AAK-MCP-ENV-DUMP-001",
           "severity": "high",
           "cve_references": [],
@@ -3590,6 +3602,12 @@
           ]
         },
         {
+          "id": "AAK-MCP-META-001",
+          "severity": "high",
+          "cve_references": [],
+          "aicm_references": []
+        },
+        {
           "id": "AAK-MCP-MYSQLMCP-CVE-2026-59971-001",
           "severity": "critical",
           "cve_references": [
@@ -3889,6 +3907,12 @@
             "IAM-01",
             "STA-08"
           ]
+        },
+        {
+          "id": "AAK-MCP-PARAM-HEADER-AUTHZ-001",
+          "severity": "medium",
+          "cve_references": [],
+          "aicm_references": []
         },
         {
           "id": "AAK-MCP-PAYLOAD-CVE-2026-105806-001",
@@ -4399,6 +4423,24 @@
           ]
         },
         {
+          "id": "AAK-OAUTH-CIMD-001",
+          "severity": "high",
+          "cve_references": [],
+          "aicm_references": []
+        },
+        {
+          "id": "AAK-OAUTH-CIMD-002",
+          "severity": "medium",
+          "cve_references": [],
+          "aicm_references": []
+        },
+        {
+          "id": "AAK-OAUTH-CIMD-003",
+          "severity": "medium",
+          "cve_references": [],
+          "aicm_references": []
+        },
+        {
           "id": "AAK-OAUTH-SCOPE-001",
           "severity": "high",
           "cve_references": [],
@@ -4632,7 +4674,7 @@
     {
       "asi_id": "ASI04",
       "title": "Agentic Supply Chain Vulnerabilities",
-      "rule_density": 392,
+      "rule_density": 393,
       "detection": [
         {
           "mode": "static",
@@ -7247,6 +7289,12 @@
           "cve_references": [
             "CVE-2026-50027"
           ],
+          "aicm_references": []
+        },
+        {
+          "id": "AAK-MCP-META-002",
+          "severity": "medium",
+          "cve_references": [],
           "aicm_references": []
         },
         {

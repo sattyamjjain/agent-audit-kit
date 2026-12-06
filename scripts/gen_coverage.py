@@ -27,6 +27,11 @@ taxonomies rules are mapped to:
   docs/coverage/csa-maestro.md            (MAESTRO-L1-L7)
   docs/coverage/csa-aicm.md               (controls touched out of 247)
 
+and one more lists the MCP specification's 2025-11-25 and 2026-07-28 features
+with the rules that read each, or why none can:
+
+  docs/coverage/mcp-spec-features.md      (agent_audit_kit.output.coverage_map.SPEC_FEATURES)
+
 The first five also count how many references a person reviewed and how many
 were derived (``agent_audit_kit/rules/taxonomy_map.py``). Run ``--check`` in CI
 to fail if the committed pages are stale.
@@ -72,6 +77,7 @@ MCP_PAGE = COVERAGE_DIR / "owasp-mcp-top10.md"
 AST_PAGE = COVERAGE_DIR / "owasp-agentic-skills-top10.md"
 OUT_OF_SCOPE_PAGE = COVERAGE_DIR / "out-of-scope.md"
 AICM_PAGE = COVERAGE_DIR / "csa-aicm.md"
+SPEC_FEATURES_PAGE = COVERAGE_DIR / "mcp-spec-features.md"
 
 # How many rules map to an entry, bucketed. This says nothing about how much of
 # the entry a scan can judge; the Detection column does (coverage_boundaries).
@@ -587,6 +593,53 @@ def render_aicm() -> str:
     return "\n".join(lines + [""])
 
 
+_SPEC_STATUS_WORDS = {
+    "covered": "covered",
+    "boundary": "boundary: no scan of files can judge it",
+    "gap": "gap: no rule yet",
+}
+
+
+def render_spec_features() -> str:
+    """The MCP spec-features page: one row per feature, its rules or why none."""
+    from agent_audit_kit.output.coverage_map import SPEC_FEATURES, spec_feature_held, spec_feature_status
+
+    counts = {status: 0 for status in _SPEC_STATUS_WORDS}
+    for row in SPEC_FEATURES:
+        counts[spec_feature_status(row)] += 1
+    lines = [
+        "# MCP specification features — AgentAuditKit coverage",
+        "",
+        "> **Generated file — do not edit by hand.** Run "
+        "`python scripts/gen_coverage.py` to regenerate; CI fails if it drifts "
+        "(`scripts/gen_coverage.py --check`).",
+        "",
+        "The features the MCP specification added in revisions 2025-11-25 and 2026-07-28 "
+        "(and the Enterprise-Managed Authorization extension), each with the rules that read "
+        "it. A **boundary** is a feature no scan of files can judge, with the reason; a **gap** "
+        "is one no rule reads yet. The table is `SPEC_FEATURES` in "
+        "`agent_audit_kit/output/coverage_map.py`, and `docs/coverage.json` carries it under "
+        "`spec_features`. A rule marked held reports its findings but fails no build until its "
+        "precision is published (`agent_audit_kit/rules/gating.py`). What AAK does not do at all is in the "
+        "[out-of-scope register](./out-of-scope.md).",
+        "",
+        f"**{len(SPEC_FEATURES)} features: {counts['covered']} covered, {counts['boundary']} "
+        f"boundary, {counts['gap']} gap.**",
+        "",
+        "| Feature | Since | Status | Rules | Not read, or why not |",
+        "| --- | --- | --- | --- | --- |",
+    ]
+    for row in SPEC_FEATURES:
+        held = set(spec_feature_held(row))
+        rules = ", ".join(f"`{r}`" + (" (held)" if r in held else "") for r in row.rule_ids) or "none"
+        reason = (row.boundary or row.note or "").replace("|", "\\|")
+        lines.append(
+            f"| [{row.feature}]({row.url}) | {row.revision} | {_SPEC_STATUS_WORDS[spec_feature_status(row)]} "
+            f"| {rules} | {reason} |"
+        )
+    return "\n".join(lines + [""])
+
+
 def _toolkit_note(covered: int, total: int) -> str:
     return "\n".join([
         "## Coverage vs. named toolkits",
@@ -614,6 +667,7 @@ def _targets() -> list[tuple[Path, str]]:
         (OUT_OF_SCOPE_PAGE, render_out_of_scope()),
         *((page.path, render_taxonomy(page)) for page in _taxonomy_pages()),
         (AICM_PAGE, render_aicm()),
+        (SPEC_FEATURES_PAGE, render_spec_features()),
     ]
 
 

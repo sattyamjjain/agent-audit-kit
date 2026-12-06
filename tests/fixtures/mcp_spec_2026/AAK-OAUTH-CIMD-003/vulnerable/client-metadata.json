@@ -1,0 +1,9 @@
+{
+  "client_id": "https://app.example.com",
+  "client_name": "Example MCP Client",
+  "redirect_uris": [
+    "http://callback.example.com/oauth/callback",
+    "http://localhost:3000/callback",
+    "https://*.example.com/callback"
+  ]
+}

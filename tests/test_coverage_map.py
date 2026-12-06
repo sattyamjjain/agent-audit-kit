@@ -15,6 +15,7 @@ from click.testing import CliRunner
 from agent_audit_kit.cli import cli
 from agent_audit_kit.output import coverage_map
 from agent_audit_kit.rules.builtin import RULES
+from agent_audit_kit.rules.gating import NOT_GATING
 
 REPO = Path(__file__).resolve().parent.parent
 COVERAGE_JSON = REPO / "docs" / "coverage.json"
@@ -82,14 +83,74 @@ def test_reserved_surfaces_status() -> None:
     assert reserved["MCP Apps sandboxed iframes"]["status"] == "covered"
     assert "AAK-MCP-APPS-001" in reserved["MCP Apps sandboxed iframes"]["rule_ids"]
     assert reserved["Tasks handles"]["status"] == "covered"
-    # Stateless per-request _meta stays reserved until a rule reads it (no rule invented).
-    assert reserved["Stateless _meta-per-request"]["status"] == "reserved"
-    assert reserved["Stateless _meta-per-request"]["rule_ids"] == []
+    # Per-request _meta is filled by the clientInfo and serverInfo rules.
+    assert reserved["Stateless _meta-per-request"]["status"] == "covered"
+    assert reserved["Stateless _meta-per-request"]["rule_ids"] == ["AAK-MCP-META-001", "AAK-MCP-META-002"]
     # JSON Schema 2020-12 tool schemas: network $refs, x-mcp-header secrets, composition bounds.
     assert reserved["JSON-Schema-2020-12 tool schemas"]["status"] == "covered"
     assert reserved["JSON-Schema-2020-12 tool schemas"]["rule_ids"] == [
         "AAK-MCP-SCHEMA-001", "AAK-MCP-SCHEMA-002", "AAK-MCP-SCHEMA-003",
     ]
+
+
+# ---------------------------------------------------------------------------
+# MCP specification features (SPEC_FEATURES)
+# ---------------------------------------------------------------------------
+
+
+def test_every_spec_feature_names_real_rules_or_a_reason() -> None:
+    features = [row.feature for row in coverage_map.SPEC_FEATURES]
+    assert len(features) == len(set(features))
+    for row in coverage_map.SPEC_FEATURES:
+        assert all(rule_id in RULES for rule_id in row.rule_ids), row.feature
+        assert row.url.startswith("https://modelcontextprotocol.io/"), row.feature
+        status = coverage_map.spec_feature_status(row)
+        if status == "covered":
+            assert not row.boundary, row.feature
+        else:
+            assert (row.boundary if status == "boundary" else row.note).strip(), row.feature
+
+
+def test_the_spec_features_list_the_design_table() -> None:
+    by_feature = {row["feature"]: row for row in coverage_map.build_coverage()["spec_features"]}
+    assert by_feature["Client ID Metadata Documents"]["rule_ids"] == [
+        "AAK-OAUTH-CIMD-001", "AAK-OAUTH-CIMD-002", "AAK-OAUTH-CIMD-003"]
+    assert by_feature["Enterprise-Managed Authorization (ID-JAG)"]["rule_ids"] == ["AAK-MCP-EMA-001", "AAK-MCP-EMA-002"]
+    assert by_feature["Per-request `_meta` clientInfo and serverInfo"]["status"] == "covered"
+    assert "AAK-MCP-PARAM-HEADER-AUTHZ-001" in by_feature["`x-mcp-header` and `Mcp-Param-*` headers"]["rule_ids"]
+    assert by_feature["Cacheable results: `ttlMs` and `cacheScope`"]["rule_ids"] == ["AAK-MCP-CACHE-SCOPE-001"]
+    # The P1-15 PR5 rules (tool schemas, icons in definitions, instructions, extensions).
+    assert by_feature["`x-mcp-header` and `Mcp-Param-*` headers"]["rule_ids"] == [
+        "AAK-MCP-SCHEMA-002", "AAK-MCP-PARAM-HEADER-AUTHZ-001"]
+    assert by_feature["JSON Schema 2020-12 tool schemas: `$ref` resolution and composition bounds"]["rule_ids"] == [
+        "AAK-MCP-SCHEMA-001", "AAK-MCP-SCHEMA-003", "AAK-MCP-TOOL-SCHEMA-REF-FETCH-001"]
+    assert by_feature["Icons"]["rule_ids"] == ["AAK-MCP-ICON-001", "AAK-MCP-ICON-002"]
+    assert by_feature["`extensions` capability"]["rule_ids"] == ["AAK-MCP-EXT-001"]
+    instructions = by_feature["`server/discover` `instructions`"]
+    assert instructions["status"] == "covered" and instructions["rule_ids"] == ["AAK-POISON-007"]
+    # Held in rules/gating.py until measured, and the table says so.
+    assert instructions["held_rule_ids"] == (["AAK-POISON-007"] if "AAK-POISON-007" in NOT_GATING else [])
+    assert all(row["status"] != "gap" for row in by_feature.values())
+    for feature in ("`server/discover`", "Client credentials keyed by issuer (SEP-2352)",
+                    "`application_type` in Dynamic Client Registration (SEP-837)"):
+        assert by_feature[feature]["status"] == "boundary" and by_feature[feature]["reason"], feature
+    assert not any(r.startswith("AAK-MCP-ISSUER") for r in RULES)
+
+
+def test_the_spec_features_page_lists_every_feature_and_is_fresh() -> None:
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("gen_coverage_spec", REPO / "scripts" / "gen_coverage.py")
+    assert spec is not None and spec.loader is not None
+    gen = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gen)
+    page = gen.render_spec_features()
+    for row in coverage_map.SPEC_FEATURES:
+        assert f"[{row.feature}]({row.url})" in page
+        for rule_id in row.rule_ids:
+            assert f"`{rule_id}`" + (" (held)" if rule_id in NOT_GATING else "") in page
+    committed = (REPO / "docs" / "coverage" / "mcp-spec-features.md").read_text(encoding="utf-8")
+    assert committed == page.rstrip() + "\n", "run `python scripts/gen_coverage.py`"
 
 
 # ---------------------------------------------------------------------------

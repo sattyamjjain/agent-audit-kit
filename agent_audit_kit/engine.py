@@ -128,6 +128,8 @@ _OPTIONAL_SCANNERS: list[tuple[str, str, list[str]]] = [
     ("mcp_sampling_capability", "MCP `sampling` capability consent guard, and sampling requests for every server's context", []),
     ("mcp_server_results", "MCP server results and elicitation requests: public cache scope on per-caller results, credentials in form or URL elicitation", []),
     ("mcp_client_handlers", "MCP client handling of server URLs and icons: elicitation URLs opened without consent, resource links fetched unchecked, icons written into HTML", []),
+    ("mcp_auth_2026", "MCP authorization: client ID metadata documents fetched or used unchecked, insecure metadata documents, ID-JAGs accepted unverified or requested with no audience", []),
+    ("mcp_meta_trust", "Decisions on values a peer or the model chose: self-reported clientInfo and serverInfo, Mcp-Param headers in code and gateway configs", []),
     ("mcp_stateless_migration", "MCP 2026-07-28 stateless-migration smells (SEP-2567/1442/2575)", []),
     ("eu_ai_act_art15_locale", "EU AI Act Art. 15 multilingual-eval coverage (advisory)", []),
     ("mcp_tunnel", "MCP Tunnels gateway config + credential exposure (Anthropic 2026-05-19 research preview)", []),
