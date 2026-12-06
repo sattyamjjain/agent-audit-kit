@@ -55,16 +55,16 @@ import json
 from pathlib import Path
 from typing import Any, NamedTuple
 
+from agent_audit_kit import surfaces
 from agent_audit_kit.discovery import MCP_SERVER_CONFIGS
 from agent_audit_kit.models import Finding
 from agent_audit_kit.scanners._helpers import (
     CONFIG_MAX_BYTES,
-    iter_mcp_servers,
     loads_json,
-    loads_jsonc,
     make_finding,
     read_text_capped,
 )
+from agent_audit_kit.scanners._mcp_dialects import load as load_mcp_config
 
 #: The pin format `write_pins` writes. An entry without ``"v"`` predates it.
 PIN_VERSION = 2
@@ -83,11 +83,23 @@ TOOL_FIELDS = ("name", "description", "inputSchema", "annotations", "title", "ou
 LAUNCH_FIELDS = ("command", "args", "url", "type")
 
 #: The configs `pin` and `verify` read: every MCP server config the scanners read
-#: (`discovery.MCP_SERVER_CONFIGS`), plus two this list always had that no scanner
-#: reads at the root, so a pin file holding their servers does not report them
-#: all removed: `.goose/config.json`, and `.kiro/mcp.json`, which Kiro does not
+#: at the root (`discovery.MCP_SERVER_CONFIGS`, then each other client's in its own
+#: dialect, `surfaces.mcp_config_files`), plus two this list always had that no
+#: scanner reads at the root, so a pin file holding their servers does not report
+#: them all removed: `.goose/config.json`, and `.kiro/mcp.json`, which Kiro does not
 #: load (its workspace servers are in `.kiro/settings/mcp.json`).
 _CONFIG_NAMES = (*MCP_SERVER_CONFIGS, ".goose/config.json", ".kiro/mcp.json")
+_EXTRA_CONFIG_NAMES = _CONFIG_NAMES[len(MCP_SERVER_CONFIGS):]
+
+
+def _config_paths(project_root: Path) -> list[Path]:
+    """The files of `_CONFIG_NAMES` and every other client's root MCP config."""
+    found = dict.fromkeys(surfaces.mcp_config_files(project_root, reach="root"))
+    for name in _EXTRA_CONFIG_NAMES:
+        path = project_root / name
+        if path.is_file():
+            found.setdefault(path, None)
+    return list(found)
 
 
 def _hash_tool(name: str, description: str, input_schema: str) -> str:
@@ -161,19 +173,16 @@ def _discover(project_root: Path) -> dict[str, dict[str, Any]]:
         The entries, in the order above.
     """
     current: dict[str, dict[str, Any]] = {}
-    for config_name in _CONFIG_NAMES:
-        config_path = project_root / config_name
-        if not config_path.is_file():
-            continue
-        try:
-            data = loads_jsonc(read_text_capped(config_path, CONFIG_MAX_BYTES, encoding=None, errors="replace"), config_path)
-        except (json.JSONDecodeError, OSError):
+    for config_path in _config_paths(project_root):
+        config = load_mcp_config(config_path, encoding=None)
+        if config is None:
             continue
 
         # `mcpServers`, and the `servers` map of VS Code's `.vscode/mcp.json`.
         # That file was on the list while only `mcpServers` was read, so `pin`
         # recorded none of its tools and a rug pull there was never reported.
-        for server_name, server_cfg in iter_mcp_servers(data):
+        # Every other client's map comes in the same shape (`_mcp_dialects`).
+        for server_name, server_cfg, _map in config.servers():
             current[f"{server_name}/"] = {"kind": "server", "name": server_name, "hash": _hash_launch(server_cfg)}
             server_tools = server_cfg.get("tools", [])
             if not isinstance(server_tools, list):

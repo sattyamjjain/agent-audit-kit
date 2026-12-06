@@ -24,7 +24,7 @@
 
 Static security scanner for MCP-connected AI agent pipelines. It finds
 misconfigurations, hardcoded secrets, tool poisoning, rug pulls, trust-boundary
-violations and tainted data flows across **12 agent platforms** — and emits the
+violations and tainted data flows across **18 agent platforms** — and emits the
 compliance evidence an auditor asks for afterwards.
 
 It runs fully offline on Linux, macOS and Windows. No account, no telemetry, no
@@ -116,8 +116,10 @@ until their precision is published in
 
 The scanners that read an MCP server config at the project root read it at each of these
 paths (`discovery.MCP_SERVER_CONFIGS`): <!-- mcp-config-locations -->`.mcp.json`, `claude_desktop_config.json`,
-`.cursor/mcp.json`, `.vscode/mcp.json`, `.windsurf/mcp.json`, `.amazonq/mcp.json`, `.gemini/settings.json`,
-`.continue/config.json`, `.roo/mcp.json`, `.kiro/settings/mcp.json` and `mcp.json`<!-- /mcp-config-locations -->.
+`.cursor/mcp.json`, `.vscode/mcp.json`, `.github/mcp.json`, `.windsurf/mcp.json`, `.amazonq/mcp.json`,
+`.gemini/settings.json`, `.continue/config.json`, `.roo/mcp.json`, `.kiro/settings/mcp.json`, `.junie/mcp/mcp.json`,
+`.factory/mcp.json` and `mcp.json`<!-- /mcp-config-locations -->, and each other client's config in its own
+dialect ([client table](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/coverage/clients.md)).
 
 Every finding carries severity, evidence, a file and line, and remediation.
 Full detail per rule is on its page in the [rule reference](https://sattyamjjain.github.io/agent-audit-kit/docs/rules/).

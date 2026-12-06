@@ -32,6 +32,7 @@ import pytest
 
 from agent_audit_kit.scanners import (
     _helpers,
+    _mcp_dialects,
     _ts_stdio_taint,
     a2a_code,
     a2a_protocol,
@@ -180,6 +181,73 @@ def _goose_extensions(k: int) -> dict[str, str]:
         f"  fetch-s{i}:\n    type: sse\n    cmd: uvx\n    args: [mcp-server-{i}, --port, '8080']\n"
         f"    env_keys: [K{i}]\n    envs: {{API_KEY: sk-{'A1b2' * 12}, BASE_URL: 'http://0.0.0.0:80'}}\n"
         f"    uri: http://h{i}.example/sse\n    headers: {{Authorization: Bearer abc}}\n" for i in range(k))}
+
+
+def _continue_list(k: int) -> dict[str, str]:
+    """`_full_servers` as a Continue block's `mcpServers` list, each item named."""
+    return {".continue/mcpServers/many.yaml": "name: many\nversion: 0.0.1\nschema: v1\nmcpServers:\n" + "".join(
+        f"  - name: fetch-s{i}\n    type: sse\n    command: uvx\n    args: [mcp-server-{i}, --port, '8080']\n"
+        f"    env: {{API_KEY: sk-{'A1b2' * 12}, BASE_URL: 'http://0.0.0.0:80'}}\n"
+        f"    url: http://h{i}.example/sse\n" for i in range(k))}
+
+
+def _opencode_servers(k: int) -> dict[str, str]:
+    """`_full_servers` in OpenCode's `mcp`, each command an argv list."""
+    return {"opencode.json": _js({"mcp": {f"fetch-s{i}": {
+        "type": "local", "command": ["uvx", f"mcp-server-{i}", "--port", "8080"],
+        "environment": {"API_KEY": "sk-" + "A1b2" * 12, "BASE_URL": "{env:BASE_URL}"},
+        "url": f"http://h{i}.example/sse", "headers": {"X-Probe-Token": "{env:T}"}} for i in range(k)}})}
+
+
+def _zed_objects(k: int) -> dict[str, str]:
+    """Zed's older object form, `command: {path, args, env}`, one per server."""
+    return {".zed/settings.json": _js({"context_servers": {f"fetch-s{i}": {"command": {
+        "path": "uvx", "args": [f"mcp-server-{i}", "--port", "8080"],
+        "env": {"API_KEY": "sk-" + "A1b2" * 12}}} for i in range(k)}})}
+
+
+def _serverjson_packages(k: int) -> dict[str, str]:
+    """An MCP Registry `server.json` of `k` npm packages with five arguments each."""
+    return {"server.json": _js({"name": "io.github.probe/many", "packages": [{
+        "registryType": "npm", "identifier": f"pkg-{i}", "runtimeHint": "npx",
+        "runtimeArguments": [{"type": "named", "name": "-y"}],
+        "packageArguments": [{"type": "named", "name": f"--opt{j}", "value": "{v}"} for j in range(4)],
+        "environmentVariables": [{"name": "API_KEY"}]} for i in range(k)]})}
+
+
+def _codex_tables(k: int) -> dict[str, str]:
+    """`k` `[mcp_servers.sN]` tables in a Codex `config.toml`."""
+    return {".codex/config.toml": "".join(
+        f'[mcp_servers.s{i}]\ncommand = "uvx"\nargs = ["mcp-server-{i}"]\nenv_vars = ["K{i}"]\n'
+        f'bearer_token_env_var = "T{i}"\n\n' for i in range(k))}
+
+
+def _claude_projects(k: int) -> dict[str, str]:
+    """A user `.claude.json` of `k` projects with one local-scope server each."""
+    return {".claude.json": _js({"mcpServers": {}, "projects": {
+        f"/work/p{i}": {"mcpServers": {f"s{i}": {"url": f"http://h{i}.example/mcp"}}} for i in range(k)}})}
+
+
+def _many_manifests(k: int) -> dict[str, str]:
+    """`k` browser-extension `manifest.json` files, none an MCP Bundle's."""
+    return {f"ext/e{i}/manifest.json": _js({"manifest_version": 3, "name": f"e{i}", "version": "1.0",
+                                              "permissions": ["tabs"] * 20}) for i in range(k)}
+
+
+def _read_dialect(rel: str, dialect: str) -> Callable[[Path], object]:
+    """The dialect reader alone, for a file no scanner reads yet or one read only
+    from the user's home: the Codex tables, `~/.claude.json`'s projects."""
+    def run(root: Path) -> object:
+        path = root / rel
+        return _mcp_dialects.read_server_maps(path.read_text(encoding="utf-8"), path, dialect)
+    return run
+
+
+def _user_claude_json(root: Path) -> object:
+    """`mcp_config`'s server rules on a user `.claude.json`, as `--include-user-config` reads it."""
+    config = _mcp_dialects.load(root / ".claude.json", "claude-user-json")
+    assert config is not None
+    return mcp_config._config_findings(config, ".claude.json"), set()
 
 
 def _tools(k: int) -> dict[str, str]:
@@ -833,6 +901,16 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "servers-gemini-transport": (transport_security.scan, _gemini_servers, 200, True),
     "servers-goose-mcp-config": (mcp_config.scan, _goose_extensions, 100, True),
     "servers-goose-transport": (transport_security.scan, _goose_extensions, 100, True),
+    # Each other client's dialect (`_mcp_dialects`): one copy of each server into the
+    # shape the rules read, each line found in one pass, a Continue name line in one.
+    "dialect-continue-list": (mcp_config.scan, _continue_list, 100, True),
+    "dialect-opencode-servers": (mcp_config.scan, _opencode_servers, 200, True),
+    "dialect-zed-objects": (mcp_config.scan, _zed_objects, 200, True),
+    "dialect-serverjson-packages": (mcp_config.scan, _serverjson_packages, 100, True),
+    "dialect-codex-tables": (_read_dialect(".codex/config.toml", "codex-toml"), _codex_tables, 200, False),
+    "dialect-claude-projects": (_user_claude_json, _claude_projects, 500, True),
+    # A browser-extension monorepo: each `manifest.json` is looked at, and none parsed.
+    "dialect-many-manifests": (mcp_config.scan, _many_manifests, 100, False),
     # Row 9: 2,000 tools took 9.3 s.
     "tools": (tool_poisoning.scan, _tools, 200, True),
     # AAK-POISON-001 on server keys and tool names, before it was released: every key

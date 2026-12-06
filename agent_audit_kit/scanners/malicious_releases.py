@@ -60,6 +60,7 @@ import re
 from pathlib import Path
 from typing import Callable, Iterator
 
+from agent_audit_kit import surfaces
 from agent_audit_kit.malicious_feed import (
     Feed,
     Image,
@@ -71,7 +72,7 @@ from agent_audit_kit.malicious_feed import (
 from agent_audit_kit.models import Finding
 
 from ._dependency_pins import read_manifest, read_text
-from ._helpers import MCP_SERVER_KEYS, kept_dirs, make_finding, read_text_capped, strip_jsonc
+from ._helpers import MCP_SERVER_KEYS, find_line_numbers, kept_dirs, make_finding, read_text_capped, strip_jsonc
 from ._launcher_caches import metadata_version_line, npm_cache_dir, npx_cached, resolved, uv_cache_dir, uv_cached
 from ._launchers import is_registry_spec, launch_head
 from ._manifest_deps import (
@@ -80,7 +81,10 @@ from ._manifest_deps import (
     Declaration,
     declaration_lines,
     declarations,
+    mcp_config_declarations,
 )
+from ._mcp_dialects import McpFile
+from ._mcp_dialects import load as load_mcp_config
 from ._site_packages import site_entries, site_package_dirs
 from ._versions import exact_version, interval_spans, intersect, parse_range, parse_version
 from .container_image_pins import _COMMENT_RE, _IMAGE_KEY_RE, _helm_refs, _in_image_slot, _kind
@@ -137,7 +141,15 @@ def _is_manifest(name: str) -> bool:
 
 
 def _files(project_root: Path) -> Iterator[tuple[Path, str]]:
-    """(file, kind) for every manifest, lockfile and image-reference file."""
+    """(file, kind) for every manifest, lockfile and image-reference file.
+
+    An MCP config in another client's dialect is kind `mcp-dialect`: each client's
+    own file at the root (Zed's, OpenCode's, Amp's, a Continue block, Goose's, VS
+    Code's settings) and a Gemini CLI extension, MCPB manifest or bundle, or MCP
+    Registry `server.json` at any depth, which `_dialect_findings` reads through
+    `_mcp_dialects`. A JSON `mcp.json` stays a manifest, read whole as before.
+    """
+    at_root = set(surfaces.mcp_config_files(project_root, reach="root"))
     for dirpath, dirnames, filenames in os.walk(project_root):
         dirnames[:] = kept_dirs(dirpath, dirnames, project_root)
         for name in sorted(filenames):
@@ -146,8 +158,18 @@ def _files(project_root: Path) -> Iterator[tuple[Path, str]]:
                 yield path, "lockfile"
             elif _is_manifest(name):
                 yield path, "manifest"
+            elif path in at_root or _dialect_name(name):
+                yield path, "mcp-dialect"
             if _kind(name) is not None:
                 yield path, "image"
+
+
+#: The publisher and extension manifests read at any depth (`surfaces.mcp_config_files`).
+_DIALECT_NAMES = frozenset({"gemini-extension.json", "manifest.json", "server.json"})
+
+
+def _dialect_name(name: str) -> bool:
+    return name in _DIALECT_NAMES or name.endswith(".mcpb")
 
 
 def exact_pin(declaration: Declaration) -> str | None:
@@ -205,8 +227,62 @@ def _declared(path: Path) -> tuple[tuple[Declaration, ...], Callable[[Declaratio
     return manifest.declarations, manifest.line_of
 
 
-def _manifest_findings(path: Path, rel: str, feed: Feed) -> list[Finding]:
-    declared = _declared(path)
+def _dialect_declared(config: McpFile) -> tuple[tuple[Declaration, ...], Callable[[Declaration], int | None]]:
+    """The launches of a config in another client's dialect, and where each is written.
+
+    Each server map is read in the `.mcp.json` shape (`_mcp_dialects`) and its
+    launches taken as `mcp_config_declarations` takes a `.mcp.json`'s, under the
+    servers' own names, so AAK-MALICIOUS-RELEASE-002 names the launch
+    AAK-SUPPLY-001 does. A launch's line is the line of its word as the file
+    writes it, else its server's (a Registry package's built `pkg@version`); a
+    bundle's launches have none.
+    """
+    found: list[Declaration] = []
+    words: dict[Declaration, str] = {}
+    for smap in config.maps:
+        servers = {name: server for name, server in smap.servers.items() if isinstance(server, dict)}
+        for declaration in mcp_config_declarations({"mcpServers": servers}):
+            found.append(declaration)
+            words[declaration] = _declared_word(servers, declaration.path)
+    keys = {d: config.key(words[d]) for d in found}
+    anchors = {d: config.anchor(str(d.path[1])) for d in found if len(d.path) > 1}
+    lines = find_line_numbers(config.text, [*keys.values(), *anchors.values()]) if config.text else {}
+
+    def line_of(declaration: Declaration) -> int | None:
+        if not config.text:
+            return None
+        line = lines.get(keys.get(declaration, ""))
+        return line if line is not None else lines.get(anchors.get(declaration, ""))
+
+    return tuple(found), line_of
+
+
+def _declared_word(servers: dict, path: tuple[str | int, ...]) -> str:
+    """The word of a server's command line a declaration's path points at."""
+    if len(path) < 3 or not isinstance(servers.get(path[1]), dict):
+        return ""
+    value: object = servers[path[1]].get(str(path[2]))
+    if len(path) > 3 and isinstance(value, list) and isinstance(path[3], int) and path[3] < len(value):
+        value = value[path[3]]
+    return value if isinstance(value, str) else ""
+
+
+def _dialect_findings(path: Path, rel: str, feed: Feed) -> list[Finding] | None:
+    """`_manifest_findings` for a config in another client's dialect; None when the
+    file is no MCP config to read (a `manifest.json` of another program)."""
+    config = load_mcp_config(path)
+    if config is None:
+        return None
+    return _manifest_findings(path, rel, feed, _dialect_declared(config))
+
+
+def _manifest_findings(
+    path: Path,
+    rel: str,
+    feed: Feed,
+    declared: tuple[tuple[Declaration, ...], Callable[[Declaration], int | None]] | None = None,
+) -> list[Finding]:
+    declared = declared if declared is not None else _declared(path)
     if declared is None:
         return []
     found, line_of = declared
@@ -595,7 +671,12 @@ def scan(project_root: Path, include_user_config: bool = False) -> tuple[list[Fi
     scanned: set[str] = set()
     for path, kind in _files(project_root):
         rel = path.relative_to(project_root).as_posix()
-        if kind == "manifest":
+        if kind == "mcp-dialect":
+            dialect_found = _dialect_findings(path, rel, feed)
+            if dialect_found is None:
+                continue
+            found = dialect_found
+        elif kind == "manifest":
             found = _manifest_findings(path, rel, feed)
         elif kind == "lockfile":
             found = _lockfile_findings(path, rel, feed)

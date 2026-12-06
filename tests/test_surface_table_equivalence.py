@@ -33,7 +33,10 @@ AGENT_CONFIGS = {
     "Claude Code": [".mcp.json", ".claude/settings.json", ".claude/settings.local.json", ".claude/CLAUDE.md"],
     "Claude Desktop": ["claude_desktop_config.json"],
     "Cursor": [".cursor/mcp.json", ".cursorrules"],
-    "VS Code Copilot": [".vscode/mcp.json", ".github/copilot-instructions.md", ".vscode/tasks.json", ".vscode/launch.json"],
+    "VS Code Copilot": [
+        ".vscode/mcp.json", ".github/copilot-instructions.md", ".vscode/tasks.json", ".vscode/launch.json",
+        ".github/mcp.json",
+    ],
     "Windsurf": [".windsurf/mcp.json", ".windsurfrules"],
     "Amazon Q": [".amazonq/mcp.json"],
     "Gemini CLI": [".gemini/settings.json"],
@@ -42,6 +45,13 @@ AGENT_CONFIGS = {
     "Roo Code": [".roo/mcp.json", ".roo/rules", ".roorules"],
     "Kiro": [".kiro/settings/mcp.json", ".kiro/steering"],
     "ZCode": ["zcode.json", ".zcode/config.json"],
+    # The six clients the MCP dialect reader added (feat/mcp-dialects).
+    "Devin Desktop": [".devin/mcp_config.json", ".devin/mcp_config.local.json"],
+    "Zed": [".zed/settings.json"],
+    "OpenCode": ["opencode.json", "opencode.jsonc", ".opencode/opencode.json", ".opencode/opencode.jsonc"],
+    "Amp": [".amp/settings.json", ".amp/settings.jsonc"],
+    "JetBrains Junie": [".junie/mcp/mcp.json"],
+    "Factory": [".factory/mcp.json"],
 }
 USER_AGENT_CONFIGS = {
     "Claude Code (user)": ["~/.claude.json", "~/.claude/settings.json"],
@@ -54,18 +64,21 @@ MCP_SERVER_CONFIGS = (
     "claude_desktop_config.json",
     ".cursor/mcp.json",
     ".vscode/mcp.json",
+    ".github/mcp.json",
     ".windsurf/mcp.json",
     ".amazonq/mcp.json",
     ".gemini/settings.json",
     ".continue/config.json",
     ".roo/mcp.json",
     ".kiro/settings/mcp.json",
+    ".junie/mcp/mcp.json",
+    ".factory/mcp.json",
     "mcp.json",
 )
-NOT_YET_SCANNED = (".goose/config.yaml", ".goose/config.json", ".roo/rules", ".roorules", ".kiro/steering")
+NOT_YET_SCANNED = (".goose/config.json", ".roo/rules", ".roorules", ".kiro/steering")
 SCANNED_WHEN_A_FILE = frozenset({".roo/rules"})
 HOOK_CONFIGS = {"Claude Code": {".claude/settings.json", ".claude/settings.local.json"}}
-GOOSE_YAML_CONFIGS = (".config/goose/config.yaml",)
+GOOSE_YAML_CONFIGS = (".config/goose/config.yaml", ".goose/config.yaml")
 HEADLESS_MCP_CONFIGS = (".mcp.json", ".cursor/mcp.json")
 
 #: The Phase 0 seed's `(family, pattern)` rows, as they were.
@@ -130,9 +143,9 @@ def test_a_scanner_constant_derived_from_them_is_unchanged() -> None:
     assert agent_trust_surface._HEADLESS_MCP_CONFIGS == HEADLESS_MCP_CONFIGS
 
 
-def test_the_platform_count_is_unchanged() -> None:
+def test_the_platform_count_is_the_one_written_here() -> None:
     """`check_counts.py` counts `len(discovery.AGENT_CONFIGS)` as the platform count."""
-    assert len(discovery.AGENT_CONFIGS) == len(AGENT_CONFIGS) == 12
+    assert len(discovery.AGENT_CONFIGS) == len(AGENT_CONFIGS) == 18
 
 
 def _corpus_dirs() -> list[Path]:
@@ -203,8 +216,21 @@ def test_the_surface_patterns_accept_what_the_seed_accepted_on_the_corpus() -> N
         return any(p.search(path) for p in OLD_PATTERNS)
 
     changed = sorted(p for p in paths if old(p) != surfaces.is_agent_surface(p))
-    assert changed == []
+    # Since the table landed, the MCP dialect reader made each other client's MCP
+    # config a surface (Zed's, OpenCode's, Amp's, VS Code's settings, MCPB and
+    # Registry manifests): those paths are added, and nothing the seed accepted is lost.
+    assert [p for p in changed if not (surfaces.is_agent_surface(p) and _read_mcp_dialect_row(p))] == []
     assert sum(map(old, paths)) > 500
+
+
+_MCP_DIALECT_ROWS = tuple(
+    surfaces._any_depth(s.pattern) for s in surfaces.rows(scope="project")
+    if s.dialect in surfaces.MCP_SERVER_DIALECTS and s.readers
+)
+
+
+def _read_mcp_dialect_row(path: str) -> bool:
+    return any(regex.search(path) for regex in _MCP_DIALECT_ROWS)
 
 
 def test_every_seed_sample_is_still_a_sample() -> None:

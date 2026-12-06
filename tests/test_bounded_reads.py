@@ -16,11 +16,12 @@ import subprocess
 import sys
 import textwrap
 import time
+import zipfile
 from pathlib import Path
 
 import pytest
 
-from agent_audit_kit.scanners import _helpers
+from agent_audit_kit.scanners import _helpers, _mcp_dialects
 from agent_audit_kit.scanners._helpers import FileNotRead, read_bytes_capped, read_text_capped
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -161,6 +162,9 @@ _TARGETS = (
     "agent-card.json", ".agent-audit-kit.yml", ".aak/composition-boundaries.yaml",
     "flows/f.json", "Cargo.toml", ".claude/routines/r.json", "AGENTS.md", "CLAUDE.md",
     ".agent-audit-kit/tool-pins.json",
+    # Each other client's MCP config, read through `_mcp_dialects`.
+    ".zed/settings.json", "opencode.json", ".continue/mcpServers/x.yaml", "gemini-extension.json",
+    "server.json", "manifest.json", "bundle.mcpb",
 )
 
 _SCAN = textwrap.dedent("""
@@ -435,3 +439,110 @@ def test_read_text_refusing_reads_as_read_text_capped_and_refuses_only_an_oversi
         with pytest.raises(FileNotRead):
             _helpers.read_text_refusing(path, 10)
     assert refused == {str(path): f"larger than 10 {_UNDERSTATED_REASON}"}
+
+
+# ---------------------------------------------------------------------------
+# MCP Bundles and the other config dialects (`scanners/_mcp_dialects.py`)
+# ---------------------------------------------------------------------------
+#
+# An `.mcpb` is a zip a publisher ships with its `node_modules`. Only its root
+# `manifest.json` is read: the archive's central directory is counted entry by
+# entry before `zipfile` builds a member list from it, and the manifest member is
+# decompressed up to the config cap. Each bound is refused against the archive, so
+# `run_scan` reports it as not read.
+
+_MCPB_MANIFEST = {
+    "manifest_version": "0.3", "name": "probe", "version": "1.0.0",
+    "server": {"type": "node", "entry_point": "server/index.js",
+               "mcp_config": {"command": "npx", "args": ["-y", "some-mcp-server"]}},
+}
+
+
+def _bundle(path: Path, members: dict[str, bytes | str], method: int = zipfile.ZIP_DEFLATED) -> Path:
+    with zipfile.ZipFile(path, "w", method) as archive:
+        for name, data in members.items():
+            archive.writestr(name, data)
+    return path
+
+
+def _bundle_refusal(path: Path) -> dict[str, str]:
+    with _helpers.collecting_refusals() as refused:
+        assert _mcp_dialects.load(path) is None
+    return refused
+
+
+def test_a_bundle_within_its_bounds_is_read(tmp_path: Path) -> None:
+    path = _bundle(tmp_path / "ok.mcpb", {"manifest.json": json.dumps(_MCPB_MANIFEST), "server/index.js": "1"})
+    with _helpers.collecting_refusals() as refused:
+        loaded = _mcp_dialects.load(path)
+    assert refused == {} and loaded is not None
+    assert [name for name, _server, _map in loaded.servers()] == ["probe"]
+
+
+def test_a_bundle_over_its_size_cap_is_refused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    path = _bundle(tmp_path / "big.mcpb", {"manifest.json": json.dumps(_MCPB_MANIFEST), "pad.bin": os.urandom(4096)})
+    cap = path.stat().st_size - 1
+    monkeypatch.setattr(_mcp_dialects, "BUNDLE_MAX_BYTES", cap)
+    assert _bundle_refusal(path) == {str(path): f"an MCP bundle larger than {cap:,} bytes"}
+    assert _mcp_dialects.BUNDLE_MAX_BYTES == cap != 256 * 1024 * 1024
+
+
+def test_a_bundle_of_more_than_50_000_members_is_refused_before_they_are_listed(tmp_path: Path) -> None:
+    members: dict[str, bytes | str] = {f"node_modules/m{i}.js": b"" for i in range(60_000)}
+    members["manifest.json"] = json.dumps(_MCPB_MANIFEST)
+    path = _bundle(tmp_path / "many.mcpb", members, zipfile.ZIP_STORED)
+    started = time.process_time()
+    assert _bundle_refusal(path) == {str(path): "an MCP bundle with more than 50,000 members"}
+    assert time.process_time() - started < 2.0
+
+
+def test_a_bundle_manifest_compressed_more_than_100_to_1_is_refused(tmp_path: Path) -> None:
+    padded = json.dumps({**_MCPB_MANIFEST, "description": " " * 400_000})
+    path = _bundle(tmp_path / "ratio.mcpb", {"manifest.json": padded})
+    info = zipfile.ZipFile(path).getinfo("manifest.json")
+    assert info.file_size / info.compress_size > 200
+    assert _bundle_refusal(path) == {str(path): "an MCP bundle whose manifest.json is compressed more than 100 to 1"}
+
+
+def test_a_bundle_manifest_over_the_config_cap_is_refused(tmp_path: Path) -> None:
+    padded = json.dumps({**_MCPB_MANIFEST, "description": os.urandom(600_000).hex()})
+    path = _bundle(tmp_path / "over.mcpb", {"manifest.json": padded}, zipfile.ZIP_STORED)
+    assert _bundle_refusal(path) == {str(path): "an MCP bundle whose manifest.json is larger than 1,000,000 bytes"}
+
+
+def test_a_bundle_without_a_root_manifest_is_refused(tmp_path: Path) -> None:
+    path = _bundle(tmp_path / "nested.mcpb", {"pkg/manifest.json": json.dumps(_MCPB_MANIFEST)})
+    assert _bundle_refusal(path) == {str(path): "an MCP bundle without a manifest.json at its root"}
+
+
+def test_a_file_named_mcpb_that_is_no_zip_is_skipped_without_a_refusal(tmp_path: Path) -> None:
+    path = tmp_path / "fake.mcpb"
+    path.write_bytes(b"not a zip at all")
+    assert _bundle_refusal(path) == {}
+
+
+@needs_fifo
+def test_a_bundle_that_is_a_fifo_is_skipped_without_waiting(tmp_path: Path) -> None:
+    path = tmp_path / "pipe.mcpb"
+    os.mkfifo(path)
+    assert _bundle_refusal(path) == {}
+
+
+def test_a_codex_table_of_70_dotted_parts_is_refused(tmp_path: Path) -> None:
+    path = tmp_path / ".codex" / "config.toml"
+    path.parent.mkdir()
+    path.write_text("mcp_servers." + ".".join(f"k{i}" for i in range(70)) + ' = "x"\n')
+    with _helpers.collecting_refusals() as refused:
+        assert _mcp_dialects.load(path, "codex-toml") is None
+    assert list(refused) == [str(path)]
+
+
+def test_a_continue_block_whose_aliases_grow_is_refused(tmp_path: Path) -> None:
+    path = tmp_path / ".continue" / "mcpServers" / "bomb.yaml"
+    path.parent.mkdir(parents=True)
+    path.write_text("a: &a [" + ", ".join(["x"] * 50) + "]\n" + "".join(
+        f"{chr(98 + i)}: &{chr(98 + i)} [" + ", ".join([f"*{chr(97 + i)}"] * 50) + "]\n" for i in range(6)
+    ) + "mcpServers: []\n")
+    with _helpers.collecting_refusals() as refused:
+        assert _mcp_dialects.load(path) is None
+    assert list(refused) == [str(path)]

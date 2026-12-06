@@ -37,6 +37,7 @@ from __future__ import annotations
 import os
 import re
 import sys
+from fnmatch import fnmatchcase
 from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass, replace
 from pathlib import Path, PurePath, PurePosixPath, PureWindowsPath
@@ -50,6 +51,9 @@ __all__ = [
     "EXTRA_PROJECT_SURFACES",
     "KINDS",
     "Located",
+    "MCP_DIALECT_READERS",
+    "MCP_SERVER_DIALECTS",
+    "PUBLISHER_DIALECTS",
     "SAMPLE_PATHS",
     "SOURCES",
     "Surface",
@@ -62,6 +66,8 @@ __all__ = [
     "expand",
     "goose_yaml_configs",
     "is_agent_surface",
+    "mcp_config_files",
+    "mcp_dialect_of",
     "mcp_server_configs",
     "patterns",
     "project_files",
@@ -254,7 +260,6 @@ _LINUX = frozenset({"linux"})
 _WIN = frozenset({"win32"})
 
 # Why a row is not read yet. No reason names a release: the row changes when a reader lands.
-_NR_DIALECTS = "not read yet: the MCP config-dialect readers will parse this client's format"
 _NR_CODEX = "not read yet: the Codex config readers will read it"
 _NR_HOOKS = "not read yet: the hook-dialect readers will take it through the AAK-HOOK rules"
 _NR_SETTINGS = "not read yet: the settings-helper and auto-approve readers will read it"
@@ -263,6 +268,10 @@ _NR_SCOPED = "not read yet: scoped instruction files are read once their precisi
 _NR_MACHINE = "not read yet: machine-wide discovery will read it"
 _NR_PLUGIN = "not read yet: non-Claude plugin manifests have no reader"
 _NR_MEMORY = "not read yet: agent memory files have no reader"
+_AMP_WORKSPACE = (
+    "`amp.mcpServers`; Amp's settings page says a workspace file cannot set it, its MCP page that workspace "
+    "servers need approval, so whether Amp loads them is unknown"
+)
 
 # Pages the P rows were read on (2026-12-06). Several vendors moved their docs during
 # 2026; a URL is the page as read then.
@@ -344,7 +353,8 @@ CLIENTS: tuple[Client, ...] = (
         _p("mcp", ".claude/mcp.json", "mcp-json", _MCP_GLOB, loaded="no", status="unverified",
            note="no client loads it; read as any `*mcp*.json` below the root"),
         _u("mcp", "~/.claude.json", "claude-user-json", ("mcp_config",), source="P", source_url=_CLAUDE_MCP,
-           discover=True, note="read under `--include-user-config`: the top-level `mcpServers`"),
+           discover=True, note="read under `--include-user-config`: the top-level `mcpServers` and each "
+           "project's under `projects`"),
         _u("settings", "~/.claude/settings.json", "claude-settings", ("trust_boundary", "agent_trust_surface"),
            source="P", source_url=_CLAUDE_SETTINGS_URL, discover=True,
            note="read under `--include-user-config`, at `~/.claude` even when CLAUDE_CONFIG_DIR is set"),
@@ -370,9 +380,10 @@ CLIENTS: tuple[Client, ...] = (
            source_url=_CLAUDE_DESKTOP, os=_WIN, not_read_reason=_NR_MACHINE),
         _u("mcp", "{xdg_config}/Claude/claude_desktop_config.json", "mcp-json", source="P",
            source_url=_CLAUDE_DESKTOP, os=_LINUX, not_read_reason=_NR_MACHINE),
-        _p("plugins", "**/*.mcpb", "mcpb-archive", source="P", source_url=_MCPB, not_read_reason=_NR_DIALECTS),
-        _p("plugins", "**/manifest.json", "mcpb-manifest", source="P", source_url=_MCPB,
-           not_read_reason=_NR_DIALECTS, note="an MCPB manifest has `manifest_version` and `server.mcp_config`"),
+        _p("plugins", "**/*.mcpb", "mcpb-archive", _MCP_GLOB, source="P", source_url=_MCPB,
+           note="a publisher's bundle: read from its root `manifest.json`; findings name the archive, with no line"),
+        _p("plugins", "**/manifest.json", "mcpb-manifest", _MCP_GLOB, source="P", source_url=_MCPB,
+           note="read only when it has `manifest_version` or `dxt_version` and `server.mcp_config`"),
     ),
     _client(
         "cursor", "Cursor", "active",
@@ -416,8 +427,12 @@ CLIENTS: tuple[Client, ...] = (
         _p("instructions", ".github/copilot-instructions.md", "markdown", ("agent_config",), discover=True),
         _p("tasks", ".vscode/tasks.json", "vscode-tasks", ("ide_task_rce",), discover=True),
         _p("tasks", ".vscode/launch.json", "vscode-tasks", ("ide_task_rce",), discover=True),
-        _p("mcp", ".github/mcp.json", "mcp-json", _MCP_GLOB, source="P", source_url=_VSCODE_MCP,
-           loaded="after-trust", note="read as any `*mcp*.json` below the root"),
+        _p("mcp", ".github/mcp.json", "mcp-json", _MCP_ROOT, source="P", source_url=_VSCODE_MCP,
+           loaded="after-trust", discover=True, root_server_map=True),
+        _p("mcp", ".vscode/settings.json", "vscode-settings", _MCP_ROOT, source="S", loaded="legacy",
+           status="legacy", note="`mcp.servers`, which VS Code reads only before 1.102, when its servers moved to `mcp.json`"),
+        _p("mcp", "*.code-workspace", "vscode-settings", _MCP_ROOT, source="S", loaded="legacy", status="legacy",
+           note="`mcp.servers` in the workspace's `settings`, read by VS Code only before 1.102"),
         _p("plugins", "**/.vscode/extensions.json", "extension-recommendations", ("malicious_extensions",)),
         _p("settings", ".vscode/settings.json", "vscode-settings", source="P", source_url=_VSCODE_SETTINGS,
            loaded="unknown", not_read_reason=_NR_SETTINGS),
@@ -498,8 +513,8 @@ CLIENTS: tuple[Client, ...] = (
            note="AAK-AGENT-TRUST-004 only; AAK-AGENT-001 to -006 do not read it yet"),
         _p("instructions", ".gemini/**/*.md", "markdown", ("agent_trust_surface",)),
         _p("commands", ".gemini/commands/**/*.toml", "gemini-command-toml", source="S", not_read_reason=_NR_SCOPED),
-        _p("plugins", "**/gemini-extension.json", "gemini-extension", source="P", source_url=_GEMINI_EXTENSIONS,
-           not_read_reason=_NR_DIALECTS),
+        _p("plugins", "**/gemini-extension.json", "gemini-extension", _MCP_GLOB, source="P",
+           source_url=_GEMINI_EXTENSIONS, note="its `mcpServers`; `trust` is not honoured in an extension"),
         _u("mcp", "~/.gemini/settings.json", "gemini-settings", source="P", source_url=_GEMINI_CONFIG,
            discover=True, not_read_reason=_NR_MACHINE),
         _u("plugins", "~/.gemini/extensions/*/gemini-extension.json", "gemini-extension", source="P",
@@ -513,10 +528,10 @@ CLIENTS: tuple[Client, ...] = (
     ),
     _client(
         "goose", "Goose", "active",
-        _p("mcp", ".config/goose/config.yaml", "goose-yaml", ("mcp_config", "transport_security"), loaded="no",
-           discover=True, note="the user config's path, read at a project root that holds it, as a dotfiles repository does"),
-        _p("mcp", ".goose/config.yaml", "goose-yaml", status="unverified", loaded="no", discover=True,
-           not_read_reason="not read yet: no Goose document names a config outside the user config directory"),
+        _p("mcp", ".config/goose/config.yaml", "goose-yaml", _MCP_ROOT, loaded="no", discover=True,
+           note="the user config's path, read at a project root that holds it, as a dotfiles repository does"),
+        _p("mcp", ".goose/config.yaml", "goose-yaml", _MCP_ROOT, status="unverified", loaded="no", discover=True,
+           note="no Goose document names a config outside the user config directory; read in Goose's YAML shape"),
         _p("mcp", ".goose/config.json", "goose-json", status="unverified", loaded="no", discover=True,
            not_read_reason="not read yet: no Goose document names a config outside the user config directory"),
         _p("instructions", ".goosehints", "markdown", source="P", source_url=_GOOSE_CONFIG,
@@ -532,10 +547,8 @@ CLIENTS: tuple[Client, ...] = (
         "continue", "Continue", "active",
         _p("mcp", ".continue/config.json", "mcp-json", _MCP_ROOT, loaded="legacy", status="legacy", discover=True,
            root_server_map=True),
-        _p("mcp", ".continue/mcpServers/*.yaml", "continue-yaml", source="P", source_url=_CONTINUE_MCP,
-           not_read_reason=_NR_DIALECTS),
-        _p("mcp", ".continue/mcpServers/*.json", "mcp-json", source="P", source_url=_CONTINUE_MCP,
-           not_read_reason=_NR_DIALECTS),
+        _p("mcp", ".continue/mcpServers/*.yaml", "continue-yaml", _MCP_ROOT, source="P", source_url=_CONTINUE_MCP),
+        _p("mcp", ".continue/mcpServers/*.json", "mcp-json", _MCP_ROOT, source="P", source_url=_CONTINUE_MCP),
         _p("instructions", ".continue/rules/*.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
         _p("commands", ".continue/prompts/*", "markdown", source="S", not_read_reason=_NR_SCOPED),
         _u("mcp", "~/.continue/config.json", "mcp-json", loaded="legacy", status="legacy", discover=True,
@@ -622,10 +635,10 @@ CLIENTS: tuple[Client, ...] = (
     ),
     _client(
         "devin-desktop", "Devin Desktop", "active",
-        _p("mcp", ".devin/mcp_config.json", "mcp-json", _MCP_GLOB, source="P", source_url=_DEVIN_HOOKS,
-           note="read as any `*mcp*.json` below the root; the map's key is not documented"),
-        _p("mcp", ".devin/mcp_config.local.json", "mcp-json", _MCP_GLOB, source="P", source_url=_DEVIN_HOOKS,
-           note="read as any `*mcp*.json` below the root"),
+        _p("mcp", ".devin/mcp_config.json", "mcp-json", _MCP_ROOT, source="P", source_url=_DEVIN_HOOKS,
+           discover=True, note="the map's key is not documented; read as `mcpServers` or `servers`"),
+        _p("mcp", ".devin/mcp_config.local.json", "mcp-json", _MCP_ROOT, source="P", source_url=_DEVIN_HOOKS,
+           discover=True),
         _p("hooks", ".devin/hooks.v1.json", "devin-hooks-v1", source="P", source_url=_DEVIN_HOOKS,
            loaded="after-trust", not_read_reason=_NR_HOOKS),
         _p("hooks", ".devin/config.json", "devin-config", source="P", source_url=_DEVIN_HOOKS,
@@ -674,8 +687,8 @@ CLIENTS: tuple[Client, ...] = (
     ),
     _client(
         "zed", "Zed", "active",
-        _p("mcp", ".zed/settings.json", "zed-settings", source="P", source_url=_ZED_MCP, loaded="unknown",
-           not_read_reason=_NR_DIALECTS),
+        _p("mcp", ".zed/settings.json", "zed-settings", _MCP_ROOT, source="P", source_url=_ZED_MCP, loaded="unknown",
+           discover=True, note="`context_servers`; Zed's page does not say whether a project's settings may add one"),
         _p("instructions", ".rules", "markdown", source="S", not_read_reason=_NR_SCOPED),
         _u("mcp", "{xdg_config}/zed/settings.json", "zed-settings", source="S", os=_UNIX,
            not_read_reason=_NR_MACHINE),
@@ -683,12 +696,12 @@ CLIENTS: tuple[Client, ...] = (
     ),
     _client(
         "opencode", "OpenCode", "active",
-        _p("mcp", "opencode.json", "opencode", source="P", source_url=_OPENCODE_CONFIG, not_read_reason=_NR_DIALECTS),
-        _p("mcp", "opencode.jsonc", "opencode", source="P", source_url=_OPENCODE_CONFIG, not_read_reason=_NR_DIALECTS),
-        _p("mcp", ".opencode/opencode.json", "opencode", source="P", source_url=_OPENCODE_CONFIG,
-           not_read_reason=_NR_DIALECTS),
-        _p("mcp", ".opencode/opencode.jsonc", "opencode", source="P", source_url=_OPENCODE_CONFIG,
-           not_read_reason=_NR_DIALECTS),
+        _p("mcp", "opencode.json", "opencode", _MCP_ROOT, source="P", source_url=_OPENCODE_CONFIG, discover=True),
+        _p("mcp", "opencode.jsonc", "opencode", _MCP_ROOT, source="P", source_url=_OPENCODE_CONFIG, discover=True),
+        _p("mcp", ".opencode/opencode.json", "opencode", _MCP_ROOT, source="P", source_url=_OPENCODE_CONFIG,
+           discover=True),
+        _p("mcp", ".opencode/opencode.jsonc", "opencode", _MCP_ROOT, source="P", source_url=_OPENCODE_CONFIG,
+           discover=True),
         _p("settings", ".opencode/config.json", "text", ("agent_trust_surface",), status="unverified", loaded="no"),
         _p("subagents", ".opencode/agents/*.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
         _p("subagents", ".opencode/agent/*.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
@@ -707,10 +720,10 @@ CLIENTS: tuple[Client, ...] = (
     ),
     _client(
         "amp", "Amp", "active",
-        _p("mcp", ".amp/settings.json", "amp-settings", source="P", source_url=_AMP_SETTINGS, loaded="unknown",
-           not_read_reason=_NR_DIALECTS),
-        _p("mcp", ".amp/settings.jsonc", "amp-settings", source="P", source_url=_AMP_SETTINGS, loaded="unknown",
-           not_read_reason=_NR_DIALECTS),
+        _p("mcp", ".amp/settings.json", "amp-settings", _MCP_ROOT, source="P", source_url=_AMP_SETTINGS,
+           loaded="unknown", discover=True, note=_AMP_WORKSPACE),
+        _p("mcp", ".amp/settings.jsonc", "amp-settings", _MCP_ROOT, source="P", source_url=_AMP_SETTINGS,
+           loaded="unknown", discover=True, note=_AMP_WORKSPACE),
         _p("instructions", "AGENT.md", "markdown", source="S", loaded="legacy", status="legacy",
            not_read_reason=_NR_SCOPED),
         _u("mcp", "{xdg_config}/amp/settings.json", "amp-settings", source="P", source_url=_AMP_SETTINGS, os=_UNIX,
@@ -726,8 +739,8 @@ CLIENTS: tuple[Client, ...] = (
     ),
     _client(
         "jetbrains-junie", "JetBrains Junie", "active",
-        _p("mcp", ".junie/mcp/mcp.json", "mcp-json", _MCP_GLOB, source="P", source_url=_JUNIE,
-           loaded="after-approval", note="read as any `*mcp*.json` below the root"),
+        _p("mcp", ".junie/mcp/mcp.json", "mcp-json", _MCP_ROOT, source="P", source_url=_JUNIE,
+           loaded="after-approval", discover=True, root_server_map=True),
         _p("instructions", ".junie/guidelines.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
         _p("instructions", ".junie/AGENTS.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
         _p("instructions", ".junie/rules/*.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
@@ -738,8 +751,8 @@ CLIENTS: tuple[Client, ...] = (
     ),
     _client(
         "factory", "Factory", "active",
-        _p("mcp", ".factory/mcp.json", "mcp-json", _MCP_GLOB, source="P", source_url=_FACTORY,
-           note="read as any `*mcp*.json` below the root; Factory also reads ancestors' copies"),
+        _p("mcp", ".factory/mcp.json", "mcp-json", _MCP_ROOT, source="P", source_url=_FACTORY, discover=True,
+           root_server_map=True, note="the root copy only; Factory also reads its ancestors' copies"),
         _p("subagents", ".factory/droids/*.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
         _u("mcp", "~/.factory/mcp.json", "mcp-json", source="P", source_url=_FACTORY, not_read_reason=_NR_MACHINE),
     ),
@@ -779,8 +792,9 @@ CLIENTS: tuple[Client, ...] = (
         _p("mcp", "**/*mcp*.json", "mcp-json", _MCP_GLOB),
         _p("skills", "**/SKILL.md", "skill", _SKILL,
            note="covers `.claude/skills`, `.agents/skills`, `.github/skills`, `.cursor/skills` and the like"),
-        _p("mcp", "**/server.json", "registry-server-json", source="P", source_url=_REGISTRY,
-           not_read_reason=_NR_DIALECTS),
+        _p("mcp", "**/server.json", "registry-server-json", _MCP_GLOB, source="P", source_url=_REGISTRY,
+           note="a publisher's manifest: read when its `$schema` names the MCP schemas, or its `name` holds a `/` "
+           "and it lists `packages` or `remotes`"),
         _p("mcp", "**/.well-known/mcp/*.json", "server-card", ("mcp_server_card",)),
         _p("mcp", "**/*server-card.json", "server-card", ("mcp_server_card",)),
         _p("mcp", "**/*server_card.json", "server-card", ("mcp_server_card",)),
@@ -887,6 +901,179 @@ def goose_yaml_configs() -> tuple[str, ...]:
     return tuple(dict.fromkeys(
         s.pattern for s in rows(scope="project", kinds=("mcp",)) if s.dialect == "goose-yaml" and s.readers
     ))
+
+
+# ---- MCP server maps in every dialect --------------------------------------------
+
+#: The dialects whose files hold MCP servers. `scanners._mcp_dialects` reads each
+#: into the server shape of a `.mcp.json` entry, so the MCP rules judge a server
+#: the same whichever client's file declares it.
+MCP_SERVER_DIALECTS: frozenset[str] = frozenset({
+    "mcp-json", "claude-user-json", "gemini-settings", "gemini-extension", "codex-toml", "zed-settings",
+    "opencode", "amp-settings", "continue-yaml", "goose-yaml", "vscode-settings", "mcpb-manifest",
+    "mcpb-archive", "registry-server-json", "zcode",
+})
+
+#: Dialects of a manifest a client installs a server from, not one it loads: a
+#: publisher's list is no host's admission list, so the host-side rules
+#: (AAK-MCP-004's server count, AAK-MCP-ATTEST-001) are not evaluated on it.
+PUBLISHER_DIALECTS: frozenset[str] = frozenset({"mcpb-manifest", "mcpb-archive", "registry-server-json"})
+
+#: Every module that reads MCP servers through the dialect reader, in the order
+#: `tests/test_mcp_dialects.py` checks them. A row's `readers` names the four that
+#: decide whether the row is read at the root (`_MCP_ROOT`) or only below it
+#: (`_MCP_GLOB`); the others follow the same files.
+MCP_DIALECT_READERS: tuple[str, ...] = (
+    "mcp_config", "transport_security", "supply_chain", "tool_poisoning", "secret_exposure",
+    "mcp_stdio_launcher", "mcp_browser_attach", "mcp_tool_names", "toxic_flow", "pinning",
+    "malicious_releases", "known_vulns_launch",
+)
+
+_CLIENT_MCP_FILES = (
+    "Zed's `context_servers` (`.zed/settings.json`), OpenCode's `mcp` (`opencode.json(c)`, "
+    "`.opencode/opencode.json(c)`), Amp's `amp.mcpServers` (`.amp/settings.json(c)`, whose servers Amp's own "
+    "pages disagree on loading from a workspace), Continue's `.continue/mcpServers/*.yaml` blocks, Goose's "
+    "`extensions` (`.config/goose/config.yaml`, `.goose/config.yaml`) and VS Code's `mcp.servers` in "
+    "`.vscode/settings.json` or a `*.code-workspace`, which VS Code reads before 1.102 only"
+)
+_PUBLISHER_MCP_FILES = "an MCPB `manifest.json` or `.mcpb` bundle, and an MCP Registry `server.json`"
+
+#: The limitation sentence of a rule whose reader reaches configs below the root.
+ANY_MCP_FILES_SENTENCE = (
+    "Each other client's MCP config is read in that client's own dialect, its servers as `.mcp.json` "
+    f"servers: at the project root, {_CLIENT_MCP_FILES}; at any depth, a Gemini CLI `gemini-extension.json`, "
+    f"{_PUBLISHER_MCP_FILES}."
+)
+
+#: The same for a rule whose reader reads the project root only.
+ROOT_MCP_FILES_SENTENCE = (
+    "Each other client's MCP config at the project root is read in that client's own dialect, its servers as "
+    f"`.mcp.json` servers: {_CLIENT_MCP_FILES}, and a Gemini CLI `gemini-extension.json`, {_PUBLISHER_MCP_FILES}."
+)
+
+#: What the dialect reader leaves out, for the same limitations.
+MCP_DIALECT_GAPS_SENTENCE = (
+    "Not read: a Zed server an extension provides (it names neither `command` nor `url`), OpenCode's "
+    "`{file:...}` substitution (its `{env:NAME}` counts as a reference), Continue's `requestOptions`, a client's "
+    "config in a subdirectory (a nested `.zed/settings.json`), and a `.mcpb` bundle over 256 MiB, with more than "
+    "50,000 members, without a root `manifest.json`, or whose manifest is over 1,000,000 bytes or compressed "
+    "more than 100 to 1, which is reported as not read; a bundle's findings name the archive and carry no line."
+)
+
+#: For the two rules that judge what a host admits (AAK-MCP-004, AAK-MCP-ATTEST-001).
+PUBLISHER_MCP_SENTENCE = (
+    "An MCPB `manifest.json` or `.mcpb` bundle and an MCP Registry `server.json` list what a publisher ships, "
+    "not what a host admits, so this rule does not judge them."
+)
+
+
+def mcp_dialect_of(path: str) -> str | None:
+    """The MCP dialect of the file at `path`, judged by the end of the path, or None.
+
+    Matched against every row of an MCP dialect, its anchor dropped for a user or
+    system row, longest literal pattern first, so `.gemini/settings.json` is Gemini's
+    and `sub/.config/goose/config.yaml` Goose's at any depth, as the readers took
+    them before the table. A path no row's pattern ends is None; a reader treats
+    it as `mcp-json`.
+
+    Args:
+        path: A POSIX path, relative or absolute.
+    """
+    posix = _posix(path)
+    for regex, dialect in _MCP_DIALECT_SUFFIXES:
+        if regex.search(posix):
+            return dialect
+    return None
+
+
+def _mcp_dialect_suffixes() -> tuple[tuple[re.Pattern[str], str], ...]:
+    found: dict[str, str] = {}
+    for surface in rows():
+        if surface.dialect not in MCP_SERVER_DIALECTS:
+            continue
+        pattern = surface.pattern
+        if surface.scope != "project":
+            head, _, rest = pattern.partition("/")
+            pattern = rest if head in ANCHORS else pattern.lstrip("/")
+        found.setdefault(pattern, surface.dialect)
+    ordered = sorted(found.items(), key=lambda item: -len(item[0].replace("*", "")))
+    return tuple((_any_depth(pattern), dialect) for pattern, dialect in ordered)
+
+
+def _mcp_root_rows() -> tuple[Surface, ...]:
+    """The project rows every MCP reader reads at the root: the root server maps
+    first, as `mcp_server_configs` orders them, then the other `_MCP_ROOT` rows,
+    then the root copy of a manifest any reader finds at every depth."""
+    read = [s for s in rows(scope="project") if s.dialect in MCP_SERVER_DIALECTS and s.readers]
+    first = [s for s in read if s.root_server_map]
+    rest = [s for s in read if not s.root_server_map and "supply_chain" in s.readers]
+    at_depth = [
+        s for s in read
+        if s.pattern.startswith("**/") and s.dialect in PUBLISHER_DIALECTS | {"gemini-extension"}
+    ]
+    return tuple(dict.fromkeys([*first, *rest, *at_depth]))
+
+
+def _any_depth_names() -> tuple[str, ...]:
+    """The file names the MCP readers that glob find at any depth (`*mcp*.json`, the manifests)."""
+    return tuple(dict.fromkeys(
+        s.pattern[3:] for s in rows(scope="project")
+        if s.pattern.startswith("**/") and "/" not in s.pattern[3:] and s.dialect in MCP_SERVER_DIALECTS
+        and "mcp_config" in s.readers
+    ))
+
+
+def _root_matches(root: Path, pattern: str) -> list[Path]:
+    """The files `pattern` names at the root: `**/name` as `name`, one `*` in the last part globbed."""
+    pattern = pattern[3:] if pattern.startswith("**/") else pattern
+    if not _has_glob(pattern):
+        target = root / pattern
+        return [target] if target.is_file() else []
+    folder, _, name = pattern.rpartition("/")
+    base = root / folder if folder else root
+    if not base.is_dir():
+        return []
+    return sorted(p for p in base.glob(name) if p.is_file())
+
+
+def mcp_config_files(root: Path, *, reach: str = "root") -> list[Path]:
+    """The MCP config files below `root` an MCP reader reads, in every dialect.
+
+    With `reach="root"`: the root server maps (`mcp_server_configs`), then every
+    other client file the table reads at the root (Zed, OpenCode, Amp, Continue's
+    blocks, Goose, VS Code settings), then the root copy of each publisher
+    manifest. With `reach="any"`, each file named like `*mcp*.json`,
+    `gemini-extension.json`, `manifest.json`, `server.json` or `*.mcpb` at any
+    depth too, found in one walk pruned as the scanners prune theirs, directories
+    in sorted order. Whether a `manifest.json` or `server.json` is an MCP one is
+    for `_mcp_dialects.load` to say: this lists the candidates.
+
+    Args:
+        root: The project root.
+        reach: `root` or `any`.
+
+    Returns:
+        The files, each once.
+    """
+    if reach not in ("root", "any"):
+        raise ValueError(f"reach must be 'root' or 'any', not {reach!r}")
+    found: dict[Path, None] = {}
+    for surface in _MCP_ROOT_ROWS:
+        for path in _root_matches(root, surface.pattern):
+            found.setdefault(path, None)
+    if reach == "any":
+        from agent_audit_kit.scanners._helpers import kept_dirs
+
+        names = _ANY_DEPTH_NAMES
+        root_str = os.fspath(root)
+        for dirpath, dirnames, filenames in os.walk(root_str):
+            dirnames[:] = kept_dirs(dirpath, dirnames, root)
+            for name in sorted(filenames):
+                if any(fnmatchcase(name, pattern) for pattern in names):
+                    path = Path(dirpath) / name
+                    if path not in found and path.is_file():
+                        found[path] = None
+    return list(found)
 
 
 # ---- Patterns as regular expressions -----------------------------------------
@@ -1261,3 +1448,9 @@ def project_files(
             found.extend((rel, order[s], Located(path, s, rel)) for s in matched)
     found.sort(key=lambda item: (item[0], item[1]))
     return [located for _, _, located in found]
+
+
+# Computed once the table and the pattern helpers above exist.
+_MCP_DIALECT_SUFFIXES = _mcp_dialect_suffixes()
+_MCP_ROOT_ROWS = _mcp_root_rows()
+_ANY_DEPTH_NAMES = _any_depth_names()

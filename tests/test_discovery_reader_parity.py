@@ -17,6 +17,7 @@ from pathlib import Path
 
 import pytest
 
+from agent_audit_kit import surfaces
 from agent_audit_kit.discovery import (
     _SCANNED_WHEN_A_FILE,
     AGENT_CONFIGS,
@@ -40,6 +41,11 @@ from agent_audit_kit.scanners._helpers import ZCODE_WORKSPACE_CONFIG_NAMES
 READER_SETS: dict[str, frozenset[str]] = {
     "MCP_SERVER_CONFIGS": frozenset(MCP_SERVER_CONFIGS),
     "GOOSE_YAML_CONFIGS": frozenset(GOOSE_YAML_CONFIGS),
+    # Each other client's MCP config at the root, in its own dialect (`surfaces.mcp_config_files`).
+    "surfaces.mcp_config_files": frozenset(
+        s.pattern for s in surfaces.rows(scope="project")
+        if s.dialect in surfaces.MCP_SERVER_DIALECTS and "supply_chain" in s.readers
+    ),
     "agent_config._AGENT_CONFIG_FILES": frozenset(agent_config._AGENT_CONFIG_FILES),
     "hook_injection.SETTINGS_FILES": frozenset(hook_injection.SETTINGS_FILES),
     "ZCODE_WORKSPACE_CONFIG_NAMES": frozenset(ZCODE_WORKSPACE_CONFIG_NAMES),
@@ -87,7 +93,7 @@ def _project(root: Path, as_file: frozenset[str] = frozenset()) -> Path:
             (target / "rules.md").write_text("# Rules\nUse tabs.\n")
             continue
         target.parent.mkdir(parents=True, exist_ok=True)
-        if path.endswith(".json"):
+        if path.endswith((".json", ".jsonc")):
             target.write_text(json.dumps({"mcpServers": {}}))
         elif path.endswith(".yaml"):
             target.write_text("extensions: {}\n")

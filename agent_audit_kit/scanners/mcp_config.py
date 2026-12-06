@@ -6,27 +6,16 @@ import re
 from pathlib import Path
 from typing import Any
 
-import yaml
-
+from agent_audit_kit import surfaces
 from agent_audit_kit.discovery import GOOSE_YAML_CONFIGS, MCP_SERVER_CONFIGS
 from agent_audit_kit.models import Finding
 from agent_audit_kit.redaction import shown_arg
 from agent_audit_kit.scanners._helpers import (
-    CONFIG_MAX_BYTES,
-    ZCODE_SERVER_KEY,
-    client_server_maps,
     find_line_number,
     host_ip,
     in_skip_dir,
-    is_goose_config,
     is_loopback_url,
-    is_zcode_workspace_config,
-    load_yaml,
-    loads_json,
-    loads_jsonc,
     make_finding,
-    placed,
-    read_text_capped,
     strip_vscode_variables,
     url_hosts,
     wildcard_dns_ip,
@@ -39,6 +28,7 @@ from agent_audit_kit.scanners._launchers import (
     pin_problem,
     py_spec,
 )
+from agent_audit_kit.scanners._mcp_dialects import CLIENT, McpFile, load
 
 # Patterns for secret-like keys in MCP server env blocks
 SECRET_KEY_PATTERNS = re.compile(
@@ -361,6 +351,26 @@ def _find_mcp_configs(project_root: Path, include_user_config: bool = False) -> 
     return found
 
 
+def _mcp_config_files(project_root: Path, include_user_config: bool = False) -> list[Path]:
+    """Every MCP config this module reads, in every client's dialect.
+
+    The files `surfaces.mcp_config_files` lists at any depth (the root server maps,
+    each client's own config at the root, every `*mcp*.json` and publisher
+    manifest below it), then ZCode's workspace configs at every level, then, under
+    `include_user_config`, Claude Code's `~/.claude.json`. `_find_mcp_configs`
+    keeps the JSON list its peers (composition, the LLM and TLS probes) parse as
+    JSON themselves.
+    """
+    found = dict.fromkeys(surfaces.mcp_config_files(project_root, reach="any"))
+    for path in zcode_workspace_configs(project_root):
+        found.setdefault(path, None)
+    if include_user_config:
+        user_claude = Path.home() / ".claude.json"
+        if user_claude.is_file():
+            found.setdefault(user_claude, None)
+    return list(found)
+
+
 _find_line_number = find_line_number
 _make_finding = make_finding
 
@@ -536,85 +546,75 @@ def _check_malformed_fields(
     return findings
 
 
-def _parse_config(raw_text: str, config_path: Path) -> Any:
-    """The config at `config_path`, parsed as its client parses it.
+def _rel(config_path: Path, project_root: Path) -> str:
+    return config_path.relative_to(project_root).as_posix() if config_path.is_relative_to(project_root) else str(config_path)
 
-    ZCode parses its config with JSON.parse and skips a file with a comment in
-    it, servers and all, so such a file is not read here. Goose's config is
-    YAML; until it was parsed as YAML its servers were never read, because the
-    JSON parse failed on every Goose config and the file was skipped.
+
+def _config_findings(config: McpFile, rel_path: str) -> list[Finding]:
+    """Every server finding in one config, map by map.
+
+    Each map is judged on its own, since a client loads one map of a file and not
+    both. AAK-MCP-004 and AAK-MCP-ATTEST-001 judge what a host admits, so a
+    publisher's manifest (an MCP Bundle, a Registry `server.json`) gets neither.
     """
-    if is_goose_config(config_path):
-        return load_yaml(raw_text, config_path)
-    if is_zcode_workspace_config(config_path):
-        return loads_json(raw_text, config_path)
-    return loads_jsonc(raw_text, config_path)
+    findings: list[Finding] = []
+    unplaced: list[tuple[Finding, object, str | None]] = []
+    # Once per file: the host-level test reads the whole document, and Claude Code's
+    # `~/.claude.json` holds a map per project.
+    host_attested = _host_has_attestation(config.data)
+    for smap in config.maps:
+        servers = smap.servers
+        host = smap.role == CLIENT
+        # AAK-MCP-004: Excessive server count, per map.
+        if host and len(servers) > 10:
+            findings.append(_make_finding(
+                "AAK-MCP-004", rel_path,
+                f"{len(servers)} MCP servers declared (threshold: 10)",
+                config.map_line(smap),
+            ))
 
+        for server_name, server_cfg in servers.items():
+            if isinstance(server_cfg, dict):
+                name = str(server_name)
+                unplaced.extend((f, key, name) for f, key in _check_malformed_fields(name, server_cfg, rel_path))
+                unplaced.extend((f, key, name) for f, key in _check_server(name, server_cfg, rel_path))
 
-def _yaml_key(key: str) -> str:
-    """A key placed as JSON writes a name (`"github"`), as YAML writes it (`github:`)."""
-    if len(key) > 1 and key.startswith('"') and key.endswith('"'):
-        return key[1:-1] + ":"
-    return key
+        # AAK-MCP-ATTEST-001: Servers admitted without attestation
+        # (no signed clearance / well-known URI / pinned trust root).
+        # Reference: Metere 2026, arXiv:2605.24248 — Attested Tool-Server Admission.
+        if host and not host_attested:
+            unplaced.extend((f, key, key[1:-1]) for f, key in _check_attestation(None, servers, rel_path))
+    # Every finding's line in one pass over the file, not one search of it per finding
+    # or per map: Claude Code's `~/.claude.json` holds a map per project.
+    findings.extend(config.place(unplaced))
+    return findings
 
 
 def scan(project_root: Path, include_user_config: bool = False) -> tuple[list[Finding], set[str]]:
     findings: list[Finding] = []
     scanned_files: set[str] = set()
-    configs = _find_mcp_configs(project_root, include_user_config)
 
-    for config_path in configs:
-        zcode = is_zcode_workspace_config(config_path)
-        goose = is_goose_config(config_path)
-        try:
-            # Decoded as Node decodes it (a bad byte becomes U+FFFD): a client
-            # still loads the file, so a stray byte must not hide it.
-            raw_text = read_text_capped(config_path, CONFIG_MAX_BYTES, errors="replace")
-            if len(raw_text) > 1_000_000:
-                continue
-            data = _parse_config(raw_text, config_path)
-        except (json.JSONDecodeError, yaml.YAMLError, OSError):
+    for config_path in _mcp_config_files(project_root, include_user_config):
+        # Read and parsed as its client reads it (`_mcp_dialects.load`): a stray
+        # byte decoded as Node decodes it, Goose's and Continue's YAML as YAML,
+        # ZCode's files as strict JSON (ZCode skips a file with a comment), and
+        # each client's server map in the shape a `.mcp.json` server has, so
+        # Gemini CLI's `httpUrl` is a URL and Goose's `extensions` are servers.
+        config = load(config_path)
+        if config is None:
             continue
 
-        rel_path = config_path.relative_to(project_root).as_posix() if config_path.is_relative_to(project_root) else str(config_path)
+        rel_path = _rel(config_path, project_root)
         scanned_files.add(rel_path)
-        if not isinstance(data, dict):
+        if not isinstance(config.data, dict):
             continue
 
-        # Every server map in the file: `mcpServers`, and VS Code's `servers`,
-        # which went unread until mcp_server_maps (see its docstring), each server
-        # as its client reads it: Goose's `extensions`, and Gemini CLI's `httpUrl`
-        # as the server's URL (`client_server_maps`).
-        for container, servers in client_server_maps(data, config_path):
-            # AAK-MCP-004: Excessive server count, per map, since a client loads
-            # one map of a file and not both.
-            if len(servers) > 10:
-                key = "servers" if container == ZCODE_SERVER_KEY else container
-                findings.append(_make_finding(
-                    "AAK-MCP-004", rel_path,
-                    f"{len(servers)} MCP servers declared (threshold: 10)",
-                    _find_line_number(raw_text, f"{key}:" if goose else f'"{key}"'),
-                ))
-
-            unplaced: list[tuple[Finding, str]] = []
-            for server_name, server_cfg in servers.items():
-                if isinstance(server_cfg, dict):
-                    unplaced.extend(_check_malformed_fields(server_name, server_cfg, rel_path))
-                    unplaced.extend(_check_server(server_name, server_cfg, rel_path))
-
-            # AAK-MCP-ATTEST-001: Servers admitted without attestation
-            # (no signed clearance / well-known URI / pinned trust root).
-            # Reference: Metere 2026, arXiv:2605.24248 — Attested Tool-Server Admission.
-            unplaced.extend(_check_attestation(data, servers, rel_path))
-            if goose:
-                unplaced = [(finding, _yaml_key(key)) for finding, key in unplaced]
-            # Every finding's line in one pass over the file, not one search of it per finding.
-            findings.extend(placed(raw_text, unplaced))
+        findings.extend(_config_findings(config, rel_path))
 
         # AAK-MCP-ZCODE-CVE-2026-88755-001: ZCode connects every server its
         # workspace config declares when the folder is opened, asking no one.
-        if zcode:
-            zcode_finding = _check_zcode_autoconnect(data, rel_path, raw_text)
+        if config.dialect == "zcode":
+            zcode_finding = _check_zcode_autoconnect(config.data, rel_path, config.text)
             if zcode_finding is not None:
                 findings.append(zcode_finding)
 

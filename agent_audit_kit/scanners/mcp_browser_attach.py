@@ -10,7 +10,6 @@ What the rule reads, and where it stops, is in the registry's limitations.
 
 from __future__ import annotations
 
-import json
 import re
 from pathlib import Path
 from typing import Any
@@ -18,15 +17,11 @@ from typing import Any
 from agent_audit_kit.models import Finding
 
 from ._helpers import (
-    CONFIG_MAX_BYTES,
-    find_line_numbers,
     is_loopback_url,
-    iter_mcp_servers,
-    loads_jsonc,
     make_finding,
-    read_text_capped,
 )
-from .mcp_config import _find_mcp_configs
+from ._mcp_dialects import load
+from .mcp_config import _mcp_config_files
 
 RULE = "AAK-MCP-BROWSER-ATTACH-001"
 
@@ -125,20 +120,17 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     """
     findings: list[Finding] = []
     scanned: set[str] = set()
-    for path in _find_mcp_configs(project_root):
-        if path.suffix.lower() != ".json":
-            continue
-        try:
-            raw = read_text_capped(path, CONFIG_MAX_BYTES, errors="replace")
-            data = loads_jsonc(raw, path)
-        except (json.JSONDecodeError, OSError):
+    # Every client's MCP config, each in its own dialect (`_mcp_dialects`).
+    for path in _mcp_config_files(project_root):
+        config = load(path)
+        if config is None:
             continue
         rel = path.relative_to(project_root).as_posix()
         scanned.add(rel)
-        hits = [(str(name), reasons) for name, server in iter_mcp_servers(data) if (reasons := _server_reasons(str(name), server))]
-        lines = find_line_numbers(raw, [name for name, _ in hits])
-        for name, reasons in hits:
-            findings.append(make_finding(RULE, rel, f"Server {name!r}: {'; '.join(reasons)}", lines.get(name)))
+        hits = [(name, reasons) for name, server, _map in config.servers() if (reasons := _server_reasons(name, server))]
+        findings.extend(config.place(
+            (make_finding(RULE, rel, f"Server {name!r}: {'; '.join(reasons)}"), name, name) for name, reasons in hits
+        ))
     return findings, scanned
 
 

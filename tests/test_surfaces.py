@@ -18,6 +18,7 @@ import importlib.util
 import json
 import os
 import re
+import zipfile
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from types import ModuleType, SimpleNamespace
 from typing import Any
@@ -355,6 +356,28 @@ _LAUNCH = {"version": "0.2.0", "configurations": [
     {"name": "probe", "type": "node", "request": "launch", "preLaunchTask": "probe"},
 ]}
 _A2A = {"name": "probe", "url": "http://10.0.0.5:8080/a2a", "version": "1.0", "skills": []}
+# The probe servers in each other client's MCP dialect (`scanners/_mcp_dialects.py`).
+_REMOTE_URL = _SERVERS["remote"]["url"]
+_OPENCODE = {"mcp": {
+    "remote": {"type": "remote", "url": _REMOTE_URL},
+    "local": {"type": "local", "command": ["npx", "-y", "some-mcp-server"]},
+}}
+_CONTINUE = (
+    "name: probe\nversion: 0.0.1\nschema: v1\nmcpServers:\n"
+    f"  - name: remote\n    type: streamable-http\n    url: {_REMOTE_URL}\n"
+    "  - name: local\n    command: npx\n    args: ['-y', 'some-mcp-server']\n"
+)
+_MCPB = {"manifest_version": "0.3", "name": "probe", "version": "1.0.0", "server": {
+    "type": "node", "entry_point": "server/index.js",
+    "mcp_config": {"command": "npx", "args": ["-y", "some-mcp-server"]},
+}}
+_REGISTRY = {
+    "$schema": "https://static.modelcontextprotocol.io/schemas/2025-09-29/server.schema.json",
+    "name": "io.github.probe/probe", "version": "1.0.0",
+    "packages": [{"registryType": "npm", "identifier": "some-mcp-server", "version": "latest",
+                  "transport": {"type": "stdio"}}],
+    "remotes": [{"type": "streamable-http", "url": _REMOTE_URL}],
+}
 _CARD = {"serverInfo": {"name": "probe"}, "transport": {"type": "streamable-http", "url": "http://10.0.0.5:8080/mcp"}}
 
 #: What each dialect's probe file holds, and the companions it needs to be read.
@@ -378,6 +401,14 @@ PROBE_TEXT: dict[str, str] = {
     "extension-index": "[]",
     "server-card": json.dumps(_CARD),
     "a2a-card": json.dumps(_A2A),
+    "zed-settings": json.dumps({"context_servers": _SERVERS}),
+    "opencode": json.dumps(_OPENCODE),
+    "amp-settings": json.dumps({"amp.mcpServers": _SERVERS}),
+    "continue-yaml": _CONTINUE,
+    "vscode-settings": json.dumps({"mcp": {"servers": _SERVERS}}),
+    "gemini-extension": json.dumps({"name": "probe", "version": "1.0.0", "mcpServers": _SERVERS}),
+    "mcpb-manifest": json.dumps(_MCPB),
+    "registry-server-json": json.dumps(_REGISTRY),
 }
 
 #: A dialect no reader reads gets a probe by its file's suffix: rich enough that a
@@ -399,6 +430,12 @@ _MCP_RULES = frozenset({"AAK-MCP-001", "AAK-MCP-005", "AAK-MCP-009", "AAK-MCP-AT
 READER_RULES: dict[tuple[str, str, str], frozenset[str]] = {
     ("mcp_config", "mcp", "*"): _MCP_RULES,
     ("mcp_config", "mcp", "zcode"): _MCP_RULES | {"AAK-MCP-ZCODE-CVE-2026-88755-001"},
+    # A publisher's manifest is no host's admission list: no AAK-MCP-ATTEST-001.
+    ("mcp_config", "mcp", "registry-server-json"): _MCP_RULES - {"AAK-MCP-ATTEST-001"},
+    ("mcp_config", "plugins", "mcpb-manifest"): frozenset({"AAK-MCP-005"}),
+    ("mcp_config", "plugins", "mcpb-archive"): frozenset({"AAK-MCP-005"}),
+    ("mcp_config", "plugins", "gemini-extension"): _MCP_RULES,
+    ("transport_security", "plugins", "gemini-extension"): frozenset({"AAK-TRANSPORT-001"}),
     ("transport_security", "mcp", "*"): frozenset({"AAK-TRANSPORT-001"}),
     ("supply_chain", "mcp", "*"): frozenset({"AAK-SUPPLY-001"}),
     ("mcp_server_card", "mcp", "*"): frozenset({"AAK-MCP-CARD-003"}),
@@ -424,6 +461,10 @@ READER_RULES: dict[tuple[str, str, str], frozenset[str]] = {
 #: task it chains to, which `_companions` writes beside it.
 PATTERN_PROBES: dict[str, tuple[str, frozenset[str]]] = {
     ".vscode/launch.json": (json.dumps(_LAUNCH), frozenset({"AAK-IDE-TASK-003"})),
+    "*.code-workspace": (
+        json.dumps({"folders": [{"path": "."}], "settings": {"mcp": {"servers": _SERVERS}}}),
+        _MCP_RULES | {"AAK-TRANSPORT-001", "AAK-SUPPLY-001"},
+    ),
     ".claude/routines/**/*.json": (json.dumps(_ROUTINE), frozenset({"AAK-ROUTINE-003"})),
 }
 
@@ -461,6 +502,11 @@ def _expected(surface: surfaces.Surface) -> frozenset[str]:
 
 def _write(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
+    if path.suffix == ".mcpb":
+        # An MCP Bundle is a zip whose root `manifest.json` names its server.
+        with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as bundle:
+            bundle.writestr("manifest.json", json.dumps(_MCPB))
+        return
     path.write_text(text, encoding="utf-8")
 
 
@@ -688,7 +734,7 @@ _AGENT_PATH = re.compile(
 #: one drops it here in the same change.
 SPELT_PATHS: dict[str, frozenset[str]] = {
     "scanners/_agent_permission_secrets.py": frozenset({".claude"}),
-    "scanners/_helpers.py": frozenset({".claude", ".codex", ".gemini"}),
+    "scanners/_helpers.py": frozenset({".claude", ".codex"}),
     "scanners/agent_config.py": frozenset({".claude/CLAUDE.md", ".kiro/rules", ".roo/rules"}),
     "scanners/agent_gates.py": frozenset({
         ".claude/CLAUDE.md", ".claude/agents", ".claude/commands", ".claude/settings.json",

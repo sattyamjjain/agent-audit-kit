@@ -20,7 +20,6 @@ does both.
 
 from __future__ import annotations
 
-import json
 import os
 import re
 from pathlib import Path
@@ -28,19 +27,18 @@ from typing import Iterable
 
 import yaml
 
-from agent_audit_kit.discovery import MCP_SERVER_CONFIGS
+from agent_audit_kit import surfaces
 from agent_audit_kit.models import Finding
 
 from ._helpers import (
     CONFIG_MAX_BYTES,
     SOURCE_MAX_BYTES,
     in_skip_dir,
-    iter_mcp_servers,
     load_yaml,
-    loads_jsonc,
     make_finding,
     read_text_capped,
 )
+from ._mcp_dialects import load as load_mcp_config
 
 
 _DATA_DIR = Path(__file__).resolve().parent.parent / "data"
@@ -83,9 +81,6 @@ def _load_trust(project_root: Path) -> set[tuple[str, str]]:
     return out
 
 
-_MCP_CONFIG_FILES: tuple[str, ...] = MCP_SERVER_CONFIGS
-
-
 def _mcp_tool_origins(project_root: Path) -> tuple[dict[str, str], set[str]]:
     """Tool/server identifiers from MCP config files, each with the file it came from.
 
@@ -97,20 +92,18 @@ def _mcp_tool_origins(project_root: Path) -> tuple[dict[str, str], set[str]]:
     """
     origins: dict[str, str] = {}
     parsed: set[str] = set()
-    for cfg in _MCP_CONFIG_FILES:
-        p = project_root / cfg
-        if not p.is_file():
+    # Every client's MCP config at the root, each in its own dialect (`_mcp_dialects`).
+    for p in surfaces.mcp_config_files(project_root, reach="root"):
+        config = load_mcp_config(p)
+        if config is None:
             continue
-        try:
-            data = loads_jsonc(read_text_capped(p, CONFIG_MAX_BYTES, errors="replace"), p)
-        except (json.JSONDecodeError, OSError):
-            continue
+        cfg = p.relative_to(project_root).as_posix()
         parsed.add(cfg)
         # VS Code's `servers` map counts too: `.vscode/mcp.json` was on the
         # list while only `mcpServers` was read, so a VS Code project exposed
         # no MCP tools here. An entry that is not an object declares no
         # server, so its name is not taken as a tool identifier.
-        for name, cfg_data in iter_mcp_servers(data):
+        for name, cfg_data, _map in config.servers():
             origins.setdefault(name, cfg)
             args = cfg_data.get("args")
             if isinstance(args, list):

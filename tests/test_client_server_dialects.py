@@ -5,7 +5,9 @@ every Goose config failed the parse and was skipped: a probe with a Goose YAML
 returned zero scanned files. Gemini CLI connects a streamable-HTTP server at its
 `httpUrl`, and the rules read `url`, so `{"httpUrl": "http://10.0.0.5:8080/mcp"}`
 in `.gemini/settings.json` produced no finding from `mcp_config` or
-`transport_security`. Both now reach the rules through `client_server_maps`.
+`transport_security`. Both now reach the rules through the dialect reader,
+`scanners._mcp_dialects`, which every MCP reader reads servers through; these
+probes stay as its regression tests.
 """
 
 from __future__ import annotations
@@ -19,7 +21,8 @@ import pytest
 from agent_audit_kit.discovery import discover_agents
 from agent_audit_kit.engine import run_scan
 from agent_audit_kit.scanners import mcp_config, transport_security
-from agent_audit_kit.scanners._helpers import client_server_maps, goose_server_maps, mcp_server_maps
+from agent_audit_kit.scanners._helpers import mcp_server_maps
+from agent_audit_kit.scanners._mcp_dialects import dialect_of, goose_server_maps, server_maps
 
 FIXTURES = Path(__file__).parent / "fixtures" / "client_dialects"
 GOOSE = ".config/goose/config.yaml"
@@ -28,6 +31,11 @@ GEMINI = ".gemini/settings.json"
 # The server rules these two readers own; AAK-MCP-ATTEST-001 fires on nearly
 # every server and is left out of the negative cases.
 _SERVER_RULES = ("AAK-MCP-0", "AAK-TRANSPORT-")
+
+
+def client_server_maps(data: object, path: Path) -> list[tuple[str, dict]]:
+    """The maps the dialect reader gives a parsed `data` at `path`, as `(key, servers)`."""
+    return [(smap.key, smap.servers) for smap in server_maps(data, path, dialect_of(path))]
 
 
 def _server_findings(project: Path) -> Counter[str]:
@@ -43,11 +51,17 @@ def test_a_vulnerable_goose_config_gets_the_mcp_and_transport_findings() -> None
         "AAK-MCP-001": 1,        # remote-tools: no auth header
         "AAK-MCP-003": 1,        # filesystem: literal SERVICE_API_KEY in envs
         "AAK-MCP-005": 1,        # filesystem: npx
-        "AAK-MCP-007": 1,        # filesystem: unpinned package
         "AAK-MCP-009": 1,        # remote-tools: 10.0.0.6
         "AAK-MCP-010": 1,        # filesystem: "/"
         "AAK-TRANSPORT-001": 1,  # remote-tools: http://
     })
+    # The unpinned package is AAK-SUPPLY-001's now that every MCP reader reads Goose's
+    # config, and it stands AAK-MCP-007 down on the same launch, as on a `.mcp.json`.
+    supply = [f for f in run_scan(project_root=FIXTURES / "goose" / "vulnerable").findings
+              if f.rule_id == "AAK-SUPPLY-001"]
+    assert [f.evidence.split(" (")[0] for f in supply] == [
+        "Server 'filesystem' arg: @modelcontextprotocol/server-filesystem"
+    ]
 
 
 def test_a_safe_goose_config_gets_no_server_finding() -> None:

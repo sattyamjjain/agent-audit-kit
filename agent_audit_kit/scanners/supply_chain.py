@@ -8,20 +8,20 @@ from typing import Any
 
 import yaml
 
+from agent_audit_kit import surfaces
 from agent_audit_kit.discovery import MCP_SERVER_CONFIGS
 from agent_audit_kit.models import Finding
 from agent_audit_kit.scanners._helpers import (
     find_line_number,
     find_line_numbers,
     in_skip_dir,
-    CONFIG_MAX_BYTES,
-    iter_mcp_servers,
     load_yaml,
     loads_json,
     loads_jsonc,
     make_finding,
     read_text_capped,
 )
+from agent_audit_kit.scanners._mcp_dialects import load as load_mcp_config
 from agent_audit_kit.scanners._launchers import (
     Launched,
     _shell_split,
@@ -269,23 +269,27 @@ def _unpinned_image(rel_path: str, server_name: str, argv: list[str]) -> tuple[F
     return _make_finding("AAK-SUPPLY-001", rel_path, launch_evidence(server_name, image, problem)), image
 
 
+def _root_mcp_configs(project_root: Path) -> list[Path]:
+    """The MCP configs AAK-SUPPLY-001 and AAK-SUPPLY-006 read: every client's at the
+    project root, each in its own dialect (`surfaces.mcp_config_files`), the root
+    server maps (`_MCP_CONFIGS`) first."""
+    return surfaces.mcp_config_files(project_root, reach="root")
+
+
 def _scan_mcp_configs_for_supply_chain(project_root: Path) -> list[Finding]:
     """Check MCP configs for unpinned packages and images (AAK-SUPPLY-001)."""
     findings: list[Finding] = []
-    for mcp_path in (project_root / name for name in _MCP_CONFIGS):
-        if not mcp_path.is_file():
-            continue
-        try:
-            raw = read_text_capped(mcp_path, CONFIG_MAX_BYTES, errors="replace")
-            data = loads_jsonc(raw, mcp_path)
-        except (json.JSONDecodeError, UnicodeDecodeError, OSError):
+    for mcp_path in _root_mcp_configs(project_root):
+        config = load_mcp_config(mcp_path)
+        if config is None:
             continue
 
         rel_path = mcp_path.relative_to(project_root).as_posix()
-        unplaced: list[tuple[Finding, str]] = []
+        unplaced: list[tuple[Finding, object, str | None]] = []
         # Both server maps: VS Code keeps its servers under `servers` in
         # .vscode/mcp.json, and reading `mcpServers` alone never judged one.
-        for server_name, server_cfg in iter_mcp_servers(data):
+        # Every other client's map comes in the same shape (`_mcp_dialects`).
+        for server_name, server_cfg, _map in config.servers():
             command = server_cfg.get("command", "")
             args = server_cfg.get("args", [])
 
@@ -311,7 +315,7 @@ def _scan_mcp_configs_for_supply_chain(project_root: Path) -> list[Finding]:
             if argv[0] not in PACKAGE_FETCHERS:
                 image = _unpinned_image(rel_path, server_name, argv)
                 if image is not None:
-                    unplaced.append(image)
+                    unplaced.append((*image, server_name))
                 continue
             for launched in invocation_packages(argv):
                 problem = pin_problem(launched)
@@ -319,12 +323,9 @@ def _scan_mcp_configs_for_supply_chain(project_root: Path) -> list[Finding]:
                     unplaced.append((_make_finding(
                         "AAK-SUPPLY-001", rel_path,
                         launch_evidence(server_name, launched.spec, problem),
-                    ), launched.spec))
+                    ), launched.spec, server_name))
         # Every launch's line in one pass over the file, not one search of it per launch.
-        lines = find_line_numbers(raw, (spec for _, spec in unplaced))
-        for finding, spec in unplaced:
-            finding.line_number = lines[spec]
-            findings.append(finding)
+        findings.extend(config.place(unplaced))
     return findings
 
 
@@ -917,6 +918,11 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     for req_file in project_root.glob("requirements*.txt"):
         if req_file.is_file():
             scanned_files.add(req_file.relative_to(project_root).as_posix())
+    # Each other client's config at the root that holds MCP servers in its own dialect.
+    for mcp_path in _root_mcp_configs(project_root):
+        rel = mcp_path.relative_to(project_root).as_posix()
+        if rel not in scanned_files and load_mcp_config(mcp_path) is not None:
+            scanned_files.add(rel)
 
     findings.extend(_scan_mcp_configs_for_supply_chain(project_root))
     findings.extend(_scan_npm_lockfile(project_root))
@@ -1607,8 +1613,8 @@ def _check_azure_mcp_auth(
 def _check_mcp_specific_vulns(project_root: Path) -> list[Finding]:
     """AAK-SUPPLY-006: Check MCP server packages against vuln DB.
 
-    Reads the configs AAK-SUPPLY-001 reads (`_MCP_CONFIGS`), both server maps of
-    each through `iter_mcp_servers`: VS Code keeps its servers under `servers`.
+    Reads the configs AAK-SUPPLY-001 reads (`_root_mcp_configs`), every server map
+    of each: VS Code keeps its servers under `servers`, Zed under `context_servers`.
     """
     findings: list[Finding] = []
     try:
@@ -1618,16 +1624,12 @@ def _check_mcp_specific_vulns(project_root: Path) -> list[Finding]:
         return findings
 
     npm_vulns = db.get("npm", {})
-    for name in _MCP_CONFIGS:
-        mcp_path = project_root / name
-        if not mcp_path.is_file():
-            continue
-        try:
-            data = loads_jsonc(read_text_capped(mcp_path, CONFIG_MAX_BYTES, errors="replace"), mcp_path)
-        except (json.JSONDecodeError, UnicodeDecodeError, OSError):
+    for mcp_path in _root_mcp_configs(project_root):
+        config = load_mcp_config(mcp_path)
+        if config is None:
             continue
         rel_path = mcp_path.relative_to(project_root).as_posix()
-        for server_name, cfg in iter_mcp_servers(data):
+        for server_name, cfg, _map in config.servers():
             findings.extend(_vulnerable_launches(rel_path, server_name, cfg, npm_vulns))
     return findings
 
