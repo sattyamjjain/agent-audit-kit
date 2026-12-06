@@ -72,6 +72,7 @@ __all__ = [
     "patterns",
     "project_files",
     "root_files",
+    "rooted_project_files",
     "rows",
     "user_files",
 ]
@@ -301,6 +302,8 @@ _KIRO_HOOKS = "https://kiro.dev/docs/hooks/"
 _KIRO_STEERING = "https://kiro.dev/docs/steering"
 _CLINE_MCP = "https://docs.cline.bot/mcp/configuring-mcp-servers"
 _CLINE_HOOKS = "https://cline.bot/blog/cline-v3-36-hooks"
+_CLINE_MEMORY = "https://docs.cline.bot/best-practices/memory-bank"
+_KILO_MEMORY = "https://kilo.ai/docs/customize/agents-md"
 _ROO_MCP = "https://docs.roocode.com/features/mcp/using-mcp-in-roo"
 _CONTINUE_MCP = "https://docs.continue.dev/customize/deep-dives/mcp"
 _ZED_MCP = "https://zed.dev/docs/ai/mcp"
@@ -666,6 +669,9 @@ CLIENTS: tuple[Client, ...] = (
         _p("instructions", ".clinerules", "markdown", source="S", not_read_reason=_NR_SCOPED),
         _p("instructions", ".clinerules/**/*.md", "markdown", source="S", not_read_reason=_NR_SCOPED,
            note="the rule files outside `hooks/`, workflows included"),
+        _p("memory", "memory-bank/**/*.md", "markdown", ("agent_config",), source="P", source_url=_CLINE_MEMORY,
+           note="a prompt convention: `.clinerules/memory-bank.md` tells Cline to read every file here at the "
+           "start of each task"),
         _u("mcp", "~/.cline/data/settings/cline_mcp_settings.json", "mcp-json", source="P", source_url=_CLINE_MCP,
            not_read_reason=_NR_MACHINE),
         _u("mcp", "{mac_app_support}/Code/User/globalStorage/saoudrizwan.claude-dev/settings/cline_mcp_settings.json",
@@ -687,6 +693,10 @@ CLIENTS: tuple[Client, ...] = (
            not_read_reason="not read: the format is not confirmed, and sources disagree"),
         _p("instructions", ".kilocode/rules/**/*.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
         _p("instructions", ".kilo/rules/**/*.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
+        _p("memory", ".kilo/rules/memory-bank/**/*.md", "markdown", ("agent_config",), source="P",
+           source_url=_KILO_MEMORY, note="deprecated in favour of `AGENTS.md`; an existing memory bank still loads"),
+        _p("memory", ".kilocode/rules/memory-bank/**/*.md", "markdown", ("agent_config",), source="P",
+           source_url=_KILO_MEMORY, status="legacy", note="the memory bank's older folder"),
         _u("settings", "{xdg_config}/kilo/kilo.jsonc", "kilo", source="S", os=_UNIX, loaded="unknown",
            not_read_reason="not read: the format is not confirmed, and sources disagree"),
     ),
@@ -1213,6 +1223,11 @@ SAMPLE_PATHS: dict[str, tuple[str, ...]] = {
         ".vscode/tasks.json",
         ".vscode/launch.json",
     ),
+    "memory": (
+        "memory-bank/activeContext.md",
+        ".kilo/rules/memory-bank/context.md",
+        ".kilocode/rules/memory-bank/brief.md",
+    ),
 }
 
 
@@ -1482,6 +1497,74 @@ def project_files(
             found.extend((rel, order[s], Located(path, s, rel)) for s in matched)
     found.sort(key=lambda item: (item[0], item[1]))
     return [located for _, _, located in found]
+
+
+
+def _fixed_directory(pattern: str) -> str:
+    """The directories a project pattern names before its first glob segment:
+    `memory-bank` for `memory-bank/**/*.md`, `""` for `**/SKILL.md`."""
+    out: list[str] = []
+    for part in pattern.split("/")[:-1]:
+        if "*" in part:
+            break
+        out.append(part)
+    return "/".join(out)
+
+
+def rooted_project_files(root: Path, *, kinds: Iterable[str], readers: str) -> list[Located]:
+    """`project_files` for rows whose pattern starts in a fixed directory, walking
+    only below that directory.
+
+    For a reader that reads a few rows rooted at known folders (`memory-bank/`)
+    and would otherwise walk the whole tree for them. A row whose pattern starts
+    with a glob is walked from the root. A fixed directory that resolves outside
+    `root` (a symlink out of the project) is not walked.
+
+    Args:
+        root: The project root.
+        kinds: Only rows of these kinds.
+        readers: Only rows this scanner module reads.
+
+    Returns:
+        One `Located` per file, sorted by display path; a file two rows name is
+        given with the first row in table order.
+    """
+    from agent_audit_kit.scanners._helpers import kept_dirs
+
+    found: dict[str, Located] = {}
+    try:
+        real_root = root.resolve()
+    except OSError:
+        return []
+    for surface in rows(scope="project", kinds=kinds, readers=readers):
+        if surface.dialect == "rules-dir":
+            continue
+        regex = _rooted(surface.pattern)
+        if not _has_glob(surface.pattern):
+            target = root / surface.pattern
+            if target.is_file():
+                found.setdefault(surface.pattern, Located(target, surface, surface.pattern))
+            continue
+        fixed = _fixed_directory(surface.pattern)
+        base = root / fixed if fixed else root
+        try:
+            if not base.is_dir() or not base.resolve().is_relative_to(real_root):
+                continue
+        except OSError:
+            continue
+        root_str = os.fspath(root)
+        for dirpath, dirnames, filenames in os.walk(os.fspath(base)):
+            dirnames[:] = kept_dirs(dirpath, dirnames, root)
+            rel_dir = os.path.relpath(dirpath, root_str)
+            rel_dir = "" if rel_dir == os.curdir else rel_dir.replace(os.sep, "/") + "/"
+            for name in filenames:
+                rel = rel_dir + name
+                if rel in found or not regex.fullmatch(rel):
+                    continue
+                path = Path(dirpath) / name
+                if path.is_file():
+                    found[rel] = Located(path, surface, rel)
+    return [found[rel] for rel in sorted(found)]
 
 
 # Computed once the table and the pattern helpers above exist.

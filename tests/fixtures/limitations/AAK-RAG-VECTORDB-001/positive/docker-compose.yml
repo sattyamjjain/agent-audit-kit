@@ -1,0 +1,5 @@
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.15.0
+    ports:
+      - "6333:6333"

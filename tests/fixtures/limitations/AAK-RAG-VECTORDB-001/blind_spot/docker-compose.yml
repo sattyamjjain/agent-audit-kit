@@ -1,0 +1,9 @@
+# The config folder is mounted, so the service is not judged, though the file
+# sets no key.
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.15.0
+    ports:
+      - "6333:6333"
+    volumes:
+      - ./qdrant-config:/qdrant/config

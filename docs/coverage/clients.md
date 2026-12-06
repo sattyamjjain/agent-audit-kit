@@ -4,7 +4,7 @@
 
 Every file an agent client loads that AAK knows of: where each client keeps it, in a project, in your home directory or machine-wide, and whether a scanner reads it. A row no scanner reads says why. `aak discover --list-surfaces` prints the same table for your operating system, and `--list-surfaces --all-os --format json` all of it.
 
-The table holds 234 places across 27 clients and the file formats several clients share. AAK reads 90 of them and does not read 144 yet.
+The table holds 237 places across 27 clients and the file formats several clients share. AAK reads 93 of them and does not read 144 yet.
 
 - **Scope**: `project` paths are below the project root (`**/` is any depth); `user` and `system` paths start with an anchor, such as `~` (your home), `{appdata}` (`%APPDATA%`), `{xdg_config}` (`$XDG_CONFIG_HOME`, else `~/.config`), `{codex_home}` (`$CODEX_HOME`, else `~/.codex`). AAK reads a `user` file only under `aak scan --include-user-config`.
 - **Loaded**: whether the client loads the file from that scope: `yes`, `after-trust` (once the folder is trusted), `after-approval`, `legacy` (older client versions), `no`, or `unknown`.
@@ -252,6 +252,7 @@ The table holds 234 places across 27 clients and the file formats several client
 | hooks | project | `.clinerules/hooks/*` | macOS, Linux | not read yet: the hook-dialect readers will take it through the AAK-HOOK rules | yes | P: `https://cline.bot/blog/cline-v3-36-hooks` |
 | instructions | project | `.clinerules` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
 | instructions | project | `.clinerules/**/*.md` | all | not read yet: scoped instruction files are read once their precision is measured (the rule files outside `hooks/`, workflows included) | yes | S |
+| memory | project | `memory-bank/**/*.md` | all | `agent_config` (a prompt convention: `.clinerules/memory-bank.md` tells Cline to read every file here at the start of each task) | yes | P: `https://docs.cline.bot/best-practices/memory-bank` |
 | mcp | user | `~/.cline/data/settings/cline_mcp_settings.json` | all | not read yet: machine-wide discovery will read it | yes | P: `https://docs.cline.bot/mcp/configuring-mcp-servers` |
 | mcp | user | `{mac_app_support}/Code/User/globalStorage/saoudrizwan.claude-dev/settings/cline_mcp_settings.json` | macOS | not read yet: machine-wide discovery will read it | yes | S |
 | mcp | user | `{appdata}/Code/User/globalStorage/saoudrizwan.claude-dev/settings/cline_mcp_settings.json` | Windows | not read yet: machine-wide discovery will read it | yes | S |
@@ -267,6 +268,8 @@ The table holds 234 places across 27 clients and the file formats several client
 | settings | project | `.kilo/kilo.jsonc` | all | not read: the format is not confirmed, and sources disagree | unknown | S |
 | instructions | project | `.kilocode/rules/**/*.md` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
 | instructions | project | `.kilo/rules/**/*.md` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
+| memory | project | `.kilo/rules/memory-bank/**/*.md` | all | `agent_config` (deprecated in favour of `AGENTS.md`; an existing memory bank still loads) | yes | P: `https://kilo.ai/docs/customize/agents-md` |
+| memory | project | `.kilocode/rules/memory-bank/**/*.md` | all | `agent_config` (the memory bank's older folder) | yes | P: `https://kilo.ai/docs/customize/agents-md`, legacy |
 | settings | user | `{xdg_config}/kilo/kilo.jsonc` | macOS, Linux | not read: the format is not confirmed, and sources disagree | unknown | S |
 
 ## Zed

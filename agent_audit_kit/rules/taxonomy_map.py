@@ -279,6 +279,15 @@ EXPLICIT: dict[str, dict[str, tuple[str, ...]]] = {
         MAESTRO_FIELD: ("MAESTRO-L1",),
     },
     **_rows(_MODEL_LOADS, atlas=("AML.T0011.000",), maestro=("MAESTRO-L1", "MAESTRO-L3")),
+    # LLM gateways and vector stores are infrastructure an agent's model traffic
+    # and retrieval run through: a credential left in a gateway config is an
+    # unsecured credential, a gateway or store left open is an exposed AI service,
+    # and a vector store is the data layer LLM08 names.
+    "AAK-LLMGW-001": {ATLAS: ("AML.T0055",), MAESTRO_FIELD: ("MAESTRO-L4",)},
+    **_rows(("AAK-LLMGW-002", "AAK-LLMGW-003"), atlas=("AML.T0132",), maestro=("MAESTRO-L4",)),
+    "AAK-RAG-VECTORDB-001": {
+        ATLAS: ("AML.T0080", "AML.T0132"), LLM: ("LLM08:2025",), MAESTRO_FIELD: ("MAESTRO-L2", "MAESTRO-L4"),
+    },
     # Logging and audit trails.
     "AAK-LOGINJ-001": {MAESTRO_FIELD: ("MAESTRO-L3", "MAESTRO-L5")},
     "AAK-ROUTINE-003": {MAESTRO_FIELD: ("MAESTRO-L3", "MAESTRO-L5")},

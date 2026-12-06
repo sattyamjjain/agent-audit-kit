@@ -703,6 +703,13 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-MODEL-PICKLE-001": ["STA-10"],
     "AAK-MODEL-LOAD-001": ["AIS-09"],
     "AAK-MODEL-REMOTE-CODE-001": ["STA-10"],
+    # ---- LLM gateways, vector stores, prompt templates, guardrails ------
+    "AAK-LLMGW-001": ["DSP-17"],
+    "AAK-LLMGW-002": ["IAM-02"],
+    "AAK-LLMGW-003": ["I&S-09"],
+    "AAK-RAG-VECTORDB-001": ["IAM-16", "I&S-09"],
+    "AAK-PROMPT-TEMPLATE-001": ["AIS-09"],
+    "AAK-GUARDRAIL-001": ["AIS-09"],
 }
 
 
@@ -3027,8 +3034,10 @@ _r(
     limitations=(
         "Reports the presence of a link, never its content or its reputation, so an "
         "advert for a gateway is one more link. Reads the instruction files at the root of "
-        "the scanned directory and, under `--include-user-config`, Codex's "
-        "`$CODEX_HOME/AGENTS.md` and `AGENTS.override.md`. "
+        "the scanned directory, the memory-bank files Cline and Kilo Code load "
+        "(`memory-bank/`, `.kilo/rules/memory-bank/`, `.kilocode/rules/memory-bank/`) and, "
+        "under `--include-user-config`, Codex's `$CODEX_HOME/AGENTS.md` and "
+        "`AGENTS.override.md`. "
         "The allowlist is a list of hosts whose links are ordinarily "
         "documentation; it is not a trust decision, and a link to an "
         "allowlisted host can still be hostile — an attacker can host on "
@@ -29575,6 +29584,196 @@ _r(
         "config (`trust_remote_code: true`) or a command-line flag (`--trust-remote-code` in "
         "a launch script or compose file) is not read. A pinned `revision` does not clear the "
         "finding; the evidence says whether `revision` is a 40-character commit hash."
+    ),
+)
+
+_r(
+    "AAK-LLMGW-001",
+    "LLM gateway config writes a provider or admin credential instead of reading it from the environment or a vault",
+    "An LLM gateway's configuration carries a credential as a literal: the LiteLLM proxy's "
+    "`general_settings.master_key` (the key that administers the proxy and mints every "
+    "virtual key), a `general_settings.database_url` with its password in it, or a model's "
+    "`litellm_params.api_key` or `aws_secret_access_key`; or a Kong `ai-proxy` or "
+    "`ai-proxy-advanced` plugin's `auth.header_value` or `auth.param_value`. LiteLLM reads "
+    "any config value from the environment when it is written `os.environ/NAME`, and Kong "
+    "resolves a `{vault://...}` reference, so a literal is the secret itself, in every clone "
+    "of the repository and every image built from it.",
+    Severity.HIGH,
+    Category.SECRET_EXPOSURE,
+    "Write the value as `os.environ/NAME` in a LiteLLM config (`master_key: "
+    "os.environ/LITELLM_MASTER_KEY`, `api_key: os.environ/OPENAI_API_KEY`) or as a vault "
+    "reference in Kong (`{vault://env/openai-api-key}`), set it from a secret store when the "
+    "gateway is deployed, and rotate any key that was committed: it stays in the "
+    "repository's history.",
+    sarif_name="LlmGatewayLiteralCredential",
+    owasp_agentic_references=["ASI03"],
+    limitations=(
+        "Reads YAML files whose first document has LiteLLM's shape (a `model_list` list beside "
+        "a `general_settings` or `litellm_settings` mapping), and Kong `ai-proxy` and "
+        "`ai-proxy-advanced` plugin entries in any YAML file; a file over 1,000,000 bytes is not "
+        "read. A LiteLLM config with a `model_list` alone, Portkey configs (made in its "
+        "dashboard or sent with each request) and other gateways are not read. In a LiteLLM "
+        "config the master key, the database URL and each model's `api_key` and "
+        "`aws_secret_access_key` are read; other provider fields (`vertex_credentials`, "
+        "`azure_ad_token`) and the top-level `environment_variables` block are not. A value "
+        "written `${NAME}`, `{{ ... }}` or `{vault://...}` is taken as filled in when the "
+        "gateway is deployed. A model or Kong credential shorter than 8 characters, or a "
+        "placeholder word (`none`, `EMPTY`, `dummy`, `fake`, `sk-no-key-required` and the "
+        "like), is taken as no key, so a backend that needs none is not reported."
+    ),
+)
+
+_r(
+    "AAK-LLMGW-002",
+    "LiteLLM proxy allowed to start with a weak master key or none",
+    "From 1.104.0 the LiteLLM proxy refuses to start when its master key is unset, empty or "
+    "a known example key, because the master key administers the proxy: it creates virtual "
+    "keys, reads spend and changes the models served. "
+    "`general_settings.dangerously_permit_weak_or_unset_master_key: true` in the config, or "
+    "`LITELLM_DANGEROUSLY_PERMIT_WEAK_OR_UNSET_MASTER_KEY=true` in the proxy's environment, "
+    "turns that refusal off. LiteLLM's documentation gives it for local development only; in "
+    "a deployment file it lets the proxy run with an admin key anyone can guess.",
+    Severity.HIGH,
+    Category.TRUST_BOUNDARY,
+    "Remove the setting and the variable from deployment files, and give the proxy a long "
+    "random master key from a secret store (`master_key: os.environ/LITELLM_MASTER_KEY`). Keep "
+    "the opt-out to a developer's own machine.",
+    sarif_name="LitellmWeakMasterKeyAllowed",
+    owasp_agentic_references=["ASI03"],
+    limitations=(
+        "Reads the setting in a LiteLLM config, where only the YAML boolean `true` counts, as "
+        "LiteLLM checks it (a quoted `\"true\"` is a string, which LiteLLM ignores), and the "
+        "variable in a compose service's `environment` and a Kubernetes container's `env` list "
+        "in any YAML file, set to `true` in any case, the only value LiteLLM reads as on. The "
+        "variable set in a `.env` file, a Dockerfile `ENV` line or a shell script is not read. "
+        "A weak master key without the opt-out is not reported here, since LiteLLM refuses to "
+        "start with it; a master key written in the config is AAK-LLMGW-001."
+    ),
+)
+
+_r(
+    "AAK-LLMGW-003",
+    "LiteLLM IP allow-list judged by the client-written X-Forwarded-For header",
+    "A LiteLLM config sets `general_settings.use_x_forwarded_for: true` beside an "
+    "`allowed_ips` list. LiteLLM's IP check (`_check_valid_ip` in `auth_utils.py`, read in "
+    "1.112.2) then takes the client's address from the whole `X-Forwarded-For` header "
+    "whenever a request carries one, and compares that string with the allow-list, so any "
+    "client that writes the header with an allowed address passes the check.",
+    Severity.MEDIUM,
+    Category.TRUST_BOUNDARY,
+    "Leave `use_x_forwarded_for` off and enforce the allow-list at the network edge (a "
+    "firewall, a security group, or the reverse proxy itself), or have the proxy in front of "
+    "LiteLLM overwrite `X-Forwarded-For` with the peer's address and let LiteLLM accept "
+    "connections only from that proxy.",
+    sarif_name="LitellmAllowListFromForwardedFor",
+    owasp_agentic_references=["ASI03"],
+    limitations=(
+        "Reads the two settings in a LiteLLM config. Whether a reverse proxy in front of "
+        "LiteLLM overwrites the header is not read, so a deployment where one does, and "
+        "LiteLLM is reachable only through it, is reported too. LiteLLM's documentation says "
+        "the headers are honoured only when `mcp_trusted_proxy_ranges` is set; in its code "
+        "that range applies to MCP access only, so it does not clear this finding."
+    ),
+)
+
+_r(
+    "AAK-RAG-VECTORDB-001",
+    "Vector store run with no authentication on a port published beyond loopback",
+    "A compose service runs a vector store (Qdrant, Weaviate, Chroma, Milvus, Elasticsearch "
+    "or OpenSearch, from the table in `data/vector_store_auth.yaml`) whose environment leaves "
+    "authentication off, and publishes a port beyond loopback or runs on the host's network. "
+    "Qdrant asks for no key unless `QDRANT__SERVICE__API_KEY` is set; Weaviate allows "
+    "anonymous access unless `AUTHENTICATION_ANONYMOUS_ACCESS_ENABLED` is `false`, even with "
+    "API keys on beside it; Chroma 1.0 and later have no built-in authentication; Milvus' "
+    "authorization is off by default; Elasticsearch and OpenSearch are reported when the "
+    "environment switches their security off. Whoever reaches the port reads every document "
+    "the agent embedded and writes what it will retrieve next.",
+    Severity.HIGH,
+    Category.TRUST_BOUNDARY,
+    "Turn the store's authentication on (Qdrant's `QDRANT__SERVICE__API_KEY`, Weaviate's "
+    "`AUTHENTICATION_ANONYMOUS_ACCESS_ENABLED: 'false'` with API keys or OIDC, Milvus' "
+    "`common.security.authorizationEnabled`, Elasticsearch's and OpenSearch's security left "
+    "on, and Chroma 1.x behind an authenticating proxy), and publish the port on `127.0.0.1` "
+    "or not at all, so only the agent's own network reaches it.",
+    sarif_name="VectorStoreNoAuthPublished",
+    owasp_agentic_references=["ASI06", "ASI03"],
+    limitations=(
+        "Reads compose files (YAML with a `services` key that names one of the table's "
+        "images); Kubernetes manifests, Helm values and `env_file` files are not read, and "
+        "only the images in the table are recognised. A service is judged by the `environment` "
+        "it writes, and a YAML merge key (`<<:`) there is not followed. A service that mounts a "
+        "volume at the store's config folder (`/qdrant/config`, `/milvus/configs`) may set its "
+        "credentials in a file there and is not judged. Elasticsearch and OpenSearch are "
+        "reported only when the environment switches their security off, not for a release "
+        "whose default leaves it off. A port entry that names only the container port counts "
+        "as published, since Docker then publishes it on a random host port on every "
+        "interface. A Chroma auth variable counts only on an image tag starting `0.`; an "
+        "untagged or `latest` Chroma is judged as 1.0 or later."
+    ),
+)
+
+_r(
+    "AAK-PROMPT-TEMPLATE-001",
+    "LangChain prompt template rendered as Jinja2 from text the code does not fix",
+    "Python code builds a LangChain prompt template with `template_format=\"jinja2\"` "
+    "(`PromptTemplate`, its `from_template` or `from_file`, `ChatPromptTemplate.from_template` "
+    "or `from_messages`, or a message template's `from_template`) from text taken from a "
+    "parameter of the enclosing function, a request, the command line, the environment, "
+    "`input()`, or a file at a path taken from one of those. LangChain renders such a template "
+    "with Jinja2, so the template is code, not text: whoever writes it writes template "
+    "expressions that run when the prompt is formatted. LangChain's documentation says never "
+    "to accept a Jinja2 template from an untrusted source; its sandbox narrows what an "
+    "expression reaches, and an escape from that sandbox is what a template-injection attack "
+    "looks for.",
+    Severity.HIGH,
+    Category.TAINT_ANALYSIS,
+    "Keep Jinja2 templates in the code or in files the project ships, and pass untrusted text "
+    "in as a variable when the prompt is formatted, never as the template. A template built at "
+    "run time should use LangChain's default `f-string` format. If users must write templates, "
+    "render them with an engine you control, an allow-list of variables and no attribute "
+    "access.",
+    sarif_name="PromptTemplateJinja2FromInput",
+    owasp_agentic_references=["ASI05"],
+    limitations=(
+        "Reads Python files (`.py`) that import a prompt-template class or module from a "
+        "`langchain` package; a Python file over 512,000 bytes is not read. A template is "
+        "followed through up to three assignments in its own function and at the module's top "
+        "level, and through string concatenation, f-strings, `str`, `Path` and `os.path.join`. "
+        "A template passed through another function first (a helper that reads or returns it, "
+        "an attribute such as `self.template`, a variable of an enclosing function) is not "
+        "followed, and a `template_format` set from a variable is not judged. A template read "
+        "from a file whose path the code fixes is taken as part of the project and not "
+        "reported. `FewShotPromptTemplate` is not read, and `load_prompt` is "
+        "AAK-LANGCHAIN-PROMPT-LOADER-PATH-001's."
+    ),
+)
+
+_r(
+    "AAK-GUARDRAIL-001",
+    "NeMo Guardrails configuration names models but lists no input rail and no output rail",
+    "A NeMo Guardrails configuration (`config.yml` or `config.yaml` whose `models` list holds "
+    "an entry with a `type` and an `engine`) lists no flow under `rails.input.flows` and none "
+    "under `rails.output.flows`. Input rails check what a user sends before the model sees it "
+    "and output rails check what the model returns before the user sees it, so a project that "
+    "ships this configuration as its guardrail checks neither side: only the dialog flows its "
+    "Colang files define run.",
+    Severity.LOW,
+    Category.AGENT_CONFIG,
+    "List the checks the application needs under `rails.input.flows` (for example `self check "
+    "input`, a jailbreak or content-safety check) and `rails.output.flows` (for example `self "
+    "check output`, a fact-checking or content-safety check), with the prompts those flows "
+    "need, and test them against the inputs they are meant to stop.",
+    sarif_name="GuardrailNoInputOutputRails",
+    owasp_agentic_references=["ASI01"],
+    limitations=(
+        "Reads files named `config.yml` and `config.yaml` at any depth; models named only in a "
+        "YAML file of another name, and a configuration built in code "
+        "(`RailsConfig.from_content`), are not read. Before reporting, the other `.yml` and "
+        "`.yaml` files of the folder and its subfolders, which NeMo Guardrails merges into the "
+        "configuration, are read for a rail list, the first 20 in name order. A configuration "
+        "that sets `colang_version` to 2.x and lists no rail is not judged, because Colang 2 "
+        "can activate rails in its `.co` files, and a listed flow is counted without checking "
+        "that a Colang file or the built-in library defines it."
     ),
 )
 

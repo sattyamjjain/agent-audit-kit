@@ -1,0 +1,2 @@
+FROM ghcr.io/berriai/litellm:main-stable
+ENV LITELLM_DANGEROUSLY_PERMIT_WEAK_OR_UNSET_MASTER_KEY=true

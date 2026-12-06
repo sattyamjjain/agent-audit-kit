@@ -299,13 +299,15 @@ _ATLAS_FACETS: dict[str, tuple[Facet, ...]] = {
     "AML.T0050": (
         _s("Hook commands, VS Code tasks that run when a folder opens, shell payloads in "
            "instruction files, Python startup hooks and install scripts, launch lines that "
-           "expand a shell, and tool parameters that reach eval, exec or deserialisation."),
+           "expand a shell, tool parameters that reach eval, exec or deserialisation, and "
+           "LangChain prompt templates rendered as Jinja2 from text the code does not fix."),
         _d("Commands an adversary runs once the agent is under their control."),
     ),
     "AML.T0051": (
         _s("Injection planted in files the agent reads (instruction files, SKILL.md, tool "
-           "descriptions) and code that puts untrusted text into a prompt (sampling with no "
-           "consent gate, refusal text fed back, prompt delimiters left unescaped)."),
+           "descriptions, memory-bank files) and code that puts untrusted text into a prompt "
+           "(sampling with no consent gate, refusal text fed back, prompt delimiters left "
+           "unescaped), and NeMo Guardrails configurations with no input or output rail."),
         _d("Injection typed or delivered while the agent runs."),
     ),
     "AML.T0051.001": (
@@ -316,7 +318,8 @@ _ATLAS_FACETS: dict[str, tuple[Facet, ...]] = {
     "AML.T0055": (
         _s("API keys, tokens, private keys and service-account files in the repository, .env "
            "and local settings files git does not ignore, tokens in URL query strings, "
-           "credentials a task keeps after it ends, and tools that return the whole environment."),
+           "credentials a task keeps after it ends, tools that return the whole environment, "
+           "and LLM gateway configs that write a provider or admin key in the file."),
         _d("Credentials an adversary collects from a compromised host."),
     ),
     "AML.T0068": (
@@ -334,8 +337,8 @@ _ATLAS_FACETS: dict[str, tuple[Facet, ...]] = {
         _d("A registry namespace reclaimed after it was deleted, which no project file shows."),
     ),
     "AML.T0080": (
-        _s("Agent state two agents change without a lock, and skills that share an undeclared "
-           "writable path."),
+        _s("Agent state two agents change without a lock, skills that share an undeclared "
+           "writable path, and vector stores run with no authentication on a published port."),
         _d("Memory or thread poisoning that builds up while agents run."),
     ),
     "AML.T0081": (
@@ -375,7 +378,9 @@ _ATLAS_FACETS: dict[str, tuple[Facet, ...]] = {
     "AML.T0132": (
         _s("Remote MCP servers with no authentication, OAuth and PKCE settings, token issuer and "
            "audience checks, authorization that skips handlers or trusts the caller's own "
-           "arguments, wildcard CORS, plain HTTP and TLS validation turned off."),
+           "arguments, wildcard CORS, plain HTTP and TLS validation turned off; LiteLLM "
+           "proxies allowed a weak master key or an allow-list judged by a client-written "
+           "header; and vector stores run with no authentication on a published port."),
         _d("Whether a deployed service is actually reachable from the internet."),
     ),
     "AML.T0142": (
@@ -394,8 +399,9 @@ _ATLAS_FACETS: dict[str, tuple[Facet, ...]] = {
 _LLM_FACETS: dict[str, tuple[Facet, ...]] = {
     "LLM01:2025": (
         _s("Injection planted where the agent reads it (tool descriptions, server cards, "
-           "instruction files, SKILL.md, payloads in the repository) and code that puts "
-           "untrusted text into a prompt."),
+           "instruction files, memory-bank files, SKILL.md, payloads in the repository), code "
+           "that puts untrusted text into a prompt, and NeMo Guardrails configurations with no "
+           "input or output rail."),
         _d("Injection that arrives while the agent runs, in fetched content or tool responses."),
     ),
     "LLM02:2025": (
@@ -438,9 +444,10 @@ _LLM_FACETS: dict[str, tuple[Facet, ...]] = {
         _d("A model revealing its system prompt in its answers."),
     ),
     "LLM08:2025": (
-        _s("A version pin for one vector store whose filter values widen a query."),
-        _s("Embedding stores and retrieval access control in general: no other rule reads "
-           "them yet.", gap=True),
+        _s("A version pin for one vector store whose filter values widen a query, and vector "
+           "stores a compose file runs with no authentication on a published port."),
+        _s("Retrieval access control in code, and vector stores deployed through Kubernetes or "
+           "Helm: no rule reads them yet.", gap=True),
         _d("Poisoned or leaked embeddings in a running store."),
     ),
     "LLM09:2025": (
@@ -568,8 +575,10 @@ _NIST_FACETS: dict[str, tuple[Facet, ...]] = {
         _d("Disinformation a model produces or spreads."),
     ),
     "NIST-600-1-09": (
-        _s("MCP and agent configuration, hooks, instruction files, tool descriptions and server "
-           "cards, secrets, transport and A2A settings, skills, and tool handler code."),
+        _s("MCP and agent configuration, hooks, instruction and memory-bank files, tool "
+           "descriptions and server cards, secrets, transport and A2A settings, skills, tool "
+           "handler code and prompt templates, LLM gateway and guardrail configs, and vector "
+           "store deployments."),
         _d("Attacks on a running system, and offensive use of a model."),
     ),
     "NIST-600-1-10": (
@@ -596,19 +605,21 @@ _MAESTRO_FACETS: dict[str, tuple[Facet, ...]] = {
         _d("The model's own robustness and behaviour."),
     ),
     "MAESTRO-L2": (
-        _s("A version pin for one vector store whose filter values widen a query."),
-        _s("RAG pipelines and data stores in general: no other rule reads them yet.", gap=True),
+        _s("A version pin for one vector store whose filter values widen a query, and vector "
+           "stores a compose file runs with no authentication on a published port."),
+        _s("RAG pipelines and data stores beyond those: no rule reads them yet.", gap=True),
         _d("Poisoned or leaked data in a running store."),
     ),
     "MAESTRO-L3": (
-        _s("Agent harness settings and permissions, hooks, instruction files, tool handler "
-           "code, code that loads models, and version pins for agent frameworks, SDKs and "
-           "servers."),
+        _s("Agent harness settings and permissions, hooks, instruction and memory-bank files, "
+           "tool handler code, prompt templates, guardrail configs, code that loads models, and "
+           "version pins for agent frameworks, SDKs and servers."),
         _d("How a framework behaves at run time."),
     ),
     "MAESTRO-L4": (
         _s("How MCP servers are launched and reached: commands, URLs, environment blocks, "
-           "authentication, transport and TLS settings, and secrets in deployment files."),
+           "authentication, transport and TLS settings, and secrets in deployment files; LLM "
+           "gateway configs and deployments; and vector store deployments."),
         _d("The live infrastructure: open ports, network paths and running containers."),
     ),
     "MAESTRO-L5": (
@@ -640,7 +651,8 @@ _WRITTEN: dict[str, tuple[Facet, ...]] = {
            "tool descriptions, payloads checked into the repository), skills that send the "
            "agent to follow a remote document, and code that puts "
            "untrusted text into a prompt (PR and issue titles, unescaped prompt delimiters, "
-           "sampling without a consent gate)."),
+           "sampling without a consent gate), memory-bank files an agent loads at the start of "
+           "a task, and NeMo Guardrails configurations with no input or output rail."),
         _d("Injection that arrives while the agent runs, in fetched pages, documents, "
            "e-mail or tool responses."),
     ),
@@ -658,7 +670,9 @@ _WRITTEN: dict[str, tuple[Facet, ...]] = {
            "servers and agent cards with no authentication, or an A2A extended card "
            "with no scheme to require; results that depend on the caller marked publicly "
            "cacheable; permission settings and "
-           "subagents that inherit every server."),
+           "subagents that inherit every server; LLM gateway configs that write a key in the "
+           "file, allow a weak master key or judge an allow-list by a client-written header; "
+           "and vector stores run with no authentication on a published port."),
         _d("Token replay and session hijacking in live traffic, and whether a server "
            "enforces the authentication its agent card declares."),
     ),
@@ -675,15 +689,19 @@ _WRITTEN: dict[str, tuple[Facet, ...]] = {
            "exec or deserialisation (data flow in Python, and in TypeScript and "
            "JavaScript with the taint extra; patterns there without it), model files "
            "whose pickle imports a code-running callable, code that loads models "
-           "through pickle or with remote code, and MCP clients that write a server's "
-           "icon into HTML."),
+           "through pickle or with remote code, MCP clients that write a server's "
+           "icon into HTML, and LangChain prompt templates rendered as Jinja2 from text the "
+           "code does not fix."),
         _d("Code the model writes and runs while the agent works."),
     ),
     "ASI06": (
         _s("Agent state shared without a lock, skills that share an undeclared writable "
-           "path, and version pins for memory, chat-history and document servers with "
-           "published flaws."),
-        _s("Memory files an agent writes and reads back: no rule reads them yet.", gap=True),
+           "path, version pins for memory, chat-history and document servers with "
+           "published flaws, vector stores run with no authentication on a published port, "
+           "and directives planted in Cline's and Kilo Code's memory-bank files (the "
+           "instruction-file rules read them)."),
+        _s("Memory other agents keep outside the project, such as Claude Code's auto memory: no "
+           "rule reads it yet.", gap=True),
         _d("Poisoning that builds up in an agent's memory across sessions."),
     ),
     "ASI07": (
@@ -966,8 +984,8 @@ OUT_OF_SCOPE: tuple[OutOfScope, ...] = (
         "runtime",
         "Memory and thread poisoning across sessions (the run-time half of ASI06)",
         "State builds up while agents run. Memory files themselves stay in scope.",
-        "Rules for shared agent state and undeclared writable paths. Planned: rules "
-        "that read memory files.",
+        "Rules for shared agent state and undeclared writable paths; the instruction-file "
+        "rules read Cline's and Kilo Code's memory-bank files.",
     ),
     OutOfScope(
         "runtime",

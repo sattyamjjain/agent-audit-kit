@@ -1,0 +1,5 @@
+# Models named in a file not called config.yml are not read.
+models:
+  - type: main
+    engine: openai
+    model: gpt-4o
