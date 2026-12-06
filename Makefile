@@ -13,7 +13,7 @@ MANIFEST := $(RESEARCH)/corpus/registry-manifest.json
 RESULTS  := $(RESEARCH)/results.json
 
 .PHONY: report corpus report-check report-pdf report-pdf-check report-figures-check count-check crosswalk crosswalk-check test lint typecheck repo-description \
-        cli-reference cli-reference-check reviewed-dates-check \
+        cli-reference cli-reference-check trust-pages trust-pages-check reviewed-dates-check \
         cve-latency cve-latency-check cve-latency-queue-check cve-latency-refresh \
         remediation-corpus remediation-corpus-check \
         fp fp-check \
@@ -171,6 +171,17 @@ cli-reference:
 
 cli-reference-check:
 	@PYTHONPATH=. python scripts/gen_cli_reference.py --check
+
+## trust-pages: regenerate the network table on docs/trust/data-handling.md from
+## scripts/network_surfaces.py, the one list of AAK's network uses (the CLI
+## reference's Network column reads it too; offline, deterministic). trust-pages-check
+## fails when the page differs; the counts job runs it and tests/test_trust_pages.py
+## asserts the same, and also fails on a module that connects without a row.
+trust-pages:
+	@PYTHONPATH=. python scripts/gen_trust_pages.py
+
+trust-pages-check:
+	@PYTHONPATH=. python scripts/gen_trust_pages.py --check
 
 ## reviewed-dates-check: fail when a page whose claims go stale with time (the comparison
 ## page) was last reviewed longer ago than its limit in scripts/check_reviewed_dates.py.

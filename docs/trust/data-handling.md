@@ -1,0 +1,122 @@
+# Data handling
+
+What AgentAuditKit reads, what it writes, and what it sends over the network.
+A default `aak scan` makes no network connection. Every network use is opt-in
+(a flag, a command or an environment variable), with one exception: the GitHub
+Action's `update-feeds` input defaults to `'true'`, which downloads the feeds
+before the scan. AgentAuditKit has no account, no telemetry and no usage
+reporting.
+
+## What a scan reads
+
+- The directory you name (`.` when you name none), except the directories
+  `SKIP_DIRS` in `agent_audit_kit/scanners/_helpers.py` lists (`node_modules`,
+  `.git`, `dist`, `build`, `.venv` and others) and Claude Code worktrees under
+  `.claude/worktrees/`.
+- `.agent-audit-kit.yml` in that directory, or the file `--config` names.
+- The offline feeds: `malicious_releases.json`, `advisories.json`,
+  `vuln_db.json` and `runtime_advisories.json` under `~/.agent-audit-kit/`
+  when a copy there parses (`aak update` writes the first three), otherwise
+  the copies that ship inside the package. A scan never downloads them.
+- With `--include-user-config`, files outside the project: `~/.claude.json`,
+  `~/.claude/settings.json`, Codex's `config.toml`, `AGENTS.md` and
+  `AGENTS.override.md` under `$CODEX_HOME` (`~/.codex`), the npx and uv
+  launcher caches, and the editor extension folders (`~/.cursor/extensions`
+  and the others the flag's help lists).
+- With `--sessions PATH`, the transcripts at that path.
+
+`aak discover` with no path reads the agent configs in your home directory
+(`USER_AGENT_CONFIGS` in `agent_audit_kit/discovery.py`); with a path it reads
+that project's configs.
+
+The scanners read files through the size-capped readers in
+`agent_audit_kit/scanners/_helpers.py`, and the parsers there refuse input
+nested past a fixed depth. A file a reader or parser refuses (a FIFO or device,
+a file that outgrows its cap while it is read, input nested too deep) is
+reported as an `AAK-INTERNAL-SCANNER-FAIL` finding, and the scan exits 1 as
+INCOMPLETE. Some scanners skip a file larger than their own cap without
+reading it. The scanners parse files (Python's `ast`, `yaml.safe_load`,
+JSON, TOML and regular expressions); they do not import, run or install code
+from the scanned directory. Two options run `git` there: `--diff` and
+`aak suggest --auto-pr` (see the [threat model](threat-model.md)).
+
+## What it writes
+
+| Command | Writes |
+|---|---|
+| `aak scan` | The report to standard output, or to the file `-o` names. `--ci` writes `agent-audit-results.sarif` in the working directory. Inside GitHub Actions it appends a findings table to `$GITHUB_STEP_SUMMARY` (`--no-step-summary` stops that). `--pr-summary-out FILE` and `--create-baseline FILE` write those files |
+| `aak update` | `vuln_db.json`, `malicious_releases.json` and `advisories.json` under `~/.agent-audit-kit/` |
+| `aak pin` | `.agent-audit-kit/tool-pins.json` in the project |
+| `aak fix`, `aak suggest --apply-trivial` | The fixed files and `.agent-audit-kit/fix-log.json`, inside the project only: `_write_inside_project` in `agent_audit_kit/fix.py` refuses a symlink, a FIFO or a path outside the project. `--dry-run` writes nothing |
+| `aak suggest --auto-pr` | A branch and a commit in the project's git repository, pushed to `origin` |
+| `aak report` | The file `--output` names, else `aak-compliance-<framework>.pdf` (or `.txt` without reportlab) in the current directory |
+| `aak install-precommit` | `.pre-commit-config.yaml` in the project |
+| `aak pipelock import` | The file `--output` names, else `.agent-audit-kit.yml` in the current directory |
+| `aak proxy` | Its event log (`~/.agent-audit-kit/proxy/<UTC time>-<port>.jsonl`, or the file `--log` names) and `~/.agent-audit-kit/proxy.pid`. Message bodies are logged only with `--log-bodies` |
+| `aak watch-cve` | `watch-state.json` (the CVEs already printed) and, with `--online`, `nvd-cache.json`, under `~/.agent-audit-kit/` or `$AAK_HOME` |
+| `aak corpus update` | The corpus files, in the installed package's `data/` directory |
+| `aak score`, `aak sbom`, `aak vex`, `aak coverage`, `aak export-rules` | The file `-o` (or `--out`) names, else standard output |
+
+## Secrets in reports
+
+A finding's evidence quotes what the rule matched, and every output repeats it:
+the console, JSON, SARIF and the code-scanning alerts built from it, PR
+summaries, `aak notify` messages and the advisories `--advisories` opens.
+`Finding` masks credential values whenever its evidence is set
+(`agent_audit_kit/models.py`, using `agent_audit_kit/redaction.py`): a token in
+a URL, a `--api-key` value or an `Authorization` header keeps its shape and
+loses its value (`?token=***`, `Bearer ***`). The secret rules print only a
+short prefix of the key they found. `--verify-secrets` reads the full key again
+from the file, keeps it in memory for the run, and writes it nowhere.
+
+## Network use
+
+One row per way AgentAuditKit opens a connection. `scripts/gen_trust_pages.py`
+writes this table from `scripts/network_surfaces.py`, the same list the
+[CLI reference](../cli.md)'s Network column comes from, and
+`tests/test_trust_pages.py` fails when a module under `agent_audit_kit/`
+imports a network library, or runs `gh` or `git push`, without a row here.
+"The scanned repository can turn it on" means a file in the scanned directory
+(`.agent-audit-kit.yml`, `.aak-notify.yaml`) can switch the use on or choose
+where it goes.
+
+<!-- network-surfaces:begin -->
+| Command | Turned on by | Connects to | Sends | Credential read | The scanned repository can turn it on | Notes |
+|---|---|---|---|---|---|---|
+| `aak scan` | `--verify-secrets` | `api.anthropic.com/v1/models`, `api.openai.com/v1/models`, `api.github.com/user`, `gitlab.com/api/v4/user` | Each Anthropic, OpenAI, GitHub or GitLab key the scan found, in a request header, to the service that issued it. AWS, GCP and OpenAI admin keys are reported without a request | The keys found in the scanned files, read again from the file; none of yours | Yes | `verify-secrets: true` in `.agent-audit-kit.yml` turns it on |
+| `aak scan` | `--probe-tls` | Each https MCP server and Agent Card host the project names, at most 10, on the port its URL names (443 when none), 5 seconds each, connecting directly | One TLS 1.3 ClientHello with the host name as SNI, and nothing from the project. The handshake is never completed | None | No | Command line only: the repository names the hosts, so its config cannot turn it on |
+| `aak scan` | `--llm-scan` | By `--llm`: `claude-*` to `api.anthropic.com/v1/messages`, `gpt-*` to `api.openai.com/v1/chat/completions`, `gemini-*` to `generativelanguage.googleapis.com`, `ollama/<model>` (the default) to `localhost:11434`, which stays on the machine | For each tool: its name, server, description and parameter descriptions; for each skill: its SKILL.md text. At most 100,000 characters per tool, with a fixed system prompt | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or `GEMINI_API_KEY`, for the provider `--llm` names | Yes | `llm-scan: true` in `.agent-audit-kit.yml` turns it on. `--llm` has no config key, so a repository's config reaches only the local default |
+| `aak scan` | `--advisories OWNER/NAME` | GitHub's API through the `gh` CLI: `POST /repos/OWNER/NAME/security-advisories` | One private draft advisory per CRITICAL finding: rule id, title, severity, category, file and line, description, evidence (redacted) and remediation | `gh`'s own login; AgentAuditKit reads no token | No | `--advisories-dry-run` prints the advisories instead |
+| `aak scan` and every command that runs the scanners | `AAK_FETCH_SERVER_CARD_URL` set | `<URL>/.well-known/mcp/server-card.json`: one GET, 15 second timeout | A GET with `Accept: application/json`, and nothing from the project | None | No | Read inside the scanners, so every command that runs them, and the Python API's `run_scan`, makes the same request |
+| `aak update` | Always | `raw.githubusercontent.com` (`agent_audit_kit/data/vuln_db.json` on this repository's `main`); `storage.googleapis.com/osv-vulnerabilities` (OSV's `all.zip` exports for PyPI, npm, crates.io and Go, about 280 MB); `services.nvd.nist.gov/rest/json/cves/2.0` (records modified in the last `--nvd-days` days; `--nvd-days 0` skips it) | GET requests with an AgentAuditKit User-Agent; NVD's queries carry only the date window and paging | `NVD_API_KEY` when set, which raises NVD's rate limit | No | Writes the feeds under `~/.agent-audit-kit/`; a scan reads them and never fetches |
+| `aak update` | `--github-malware` | `api.github.com/advisories`: malware advisories for npm and pip, about 1,200 requests | GET requests | `GITHUB_TOKEN` or `GH_TOKEN`, required | No |  |
+| `aak corpus update` | Always | The manifest (`public/corpora/manifest.json` on this repository's `main`, at `raw.githubusercontent.com`, or the URL `--manifest` names), then each file it lists | GET requests | None | No | Each file must match the SHA-256 the manifest gives before it is written into the installed package's `data/` directory |
+| `aak watch` | `--webhook URL`, or `AAK_WEBHOOK_URL` set | The URL given | On a drift, one JSON POST naming the project path, the number of drift findings and their rule ids | None beyond the URL itself | No |  |
+| `aak watch-cve` | `--online` | `services.nvd.nist.gov/rest/json/cves/2.0`: a keyword search (`AAK_NVD_KEYWORD`, default `mcp`) every `--interval-seconds` | GET requests | `NVD_API_KEY` when set | No | Without `--online` it reads its cache under `~/.agent-audit-kit/` |
+| `aak notify` | Always, unless `--dry-run` | Slack: the incoming-webhook URL held in the variable `webhook_url_env` names (default `SLACK_WEBHOOK_URL`); PagerDuty: `events.pagerduty.com/v2/enqueue`; Linear: `api.linear.app/graphql` | For each finding at or above a sink's `min_severity`: rule id, title, severity, file and line, evidence (redacted) and remediation; PagerDuty and Linear also get the CVE ids | The routing key and API key in the variables `routing_key_env` and `api_key_env` name (default `PD_ROUTING_KEY` and `LINEAR_API_KEY`) | Yes | `aak notify PATH` reads `PATH/.aak-notify.yaml` unless `--config` names another file, and that file chooses the sinks and the variables their credentials come from |
+| `aak proxy` | Always | Listens on 127.0.0.1, on the port `--port` names; forwards every request to the `--target` URL | Each request the client sends, unchanged but for the hop-by-hop headers and `Host` | Whatever credentials the client's requests carry pass through | No | Logs to `~/.agent-audit-kit/proxy/` unless `--log` names a file; bodies only with `--log-bodies` |
+| `aak kill` | Always | `127.0.0.1`, on the port recorded in `~/.agent-audit-kit/proxy.pid` | `GET /.aak-proxy/health`, to confirm the process before signalling it | None | No |  |
+| `aak suggest` | `--auto-pr` | The project's `origin` remote (`git push`) and GitHub through `gh pr create` | A branch holding the fix commit, and a draft pull request listing the fixes | git's and `gh`'s own logins; AgentAuditKit reads no token | No | `--dry-run` prints the plan instead |
+| `aak verify-bundle` | `--signature`, unless `--offline` | Sigstore's TUF repository, `tuf-repo-cdn.sigstore.dev`, to refresh the trust root | TUF metadata requests, and nothing about the file being verified | None | No | `--offline` uses the trust root bundled with sigstore |
+| GitHub Action | `update-feeds`, default `'true'` | As `aak update --nvd-days 0`: `raw.githubusercontent.com` and `storage.googleapis.com/osv-vulnerabilities` (about 280 MB); NVD is not read | GET requests with an AgentAuditKit User-Agent | None | No | On by default. `update-feeds: 'false'` keeps the Action's scan offline; it then reads the feeds bundled in the image |
+| GitHub Action | `comment-on-pr`, default `'true'` | `api.github.com`: the pull request's comments (one list request, then one create or update) | The Markdown summary of the findings, as one sticky comment | `GITHUB_TOKEN`, only when the step's environment sets it | No | Only on `pull_request` events, and only with `GITHUB_TOKEN` in the step's `env` |
+<!-- network-surfaces:end -->
+
+Building the GitHub Action's image downloads too: the Action runs from the
+repository's `Dockerfile`, so the runner pulls the pinned `python:3.13-slim`
+base image and installs the package and its dependencies from PyPI before
+the scan starts. The published image at `ghcr.io/sattyamjjain/agent-audit-kit` is
+built the same way in the release workflow.
+
+## Running fully offline
+
+- CLI: run `aak scan` without `--verify-secrets`, `--probe-tls`, `--llm-scan`
+  (or with the default local Ollama model) and `--advisories`, and with
+  `AAK_FETCH_SERVER_CARD_URL` unset. Run `aak update` on a connected machine
+  and copy `~/.agent-audit-kit/` across to get fresher feeds than the
+  installed release carries.
+- GitHub Action: set `update-feeds: 'false'`. The scan then reads the feeds
+  bundled in the image, and names any feed older than its `--max-feed-age`.
+- `tests/test_trust_pages.py` runs a default scan over a project full of
+  remote server URLs with every socket connection and name lookup trapped, and
+  fails if the scan makes one.

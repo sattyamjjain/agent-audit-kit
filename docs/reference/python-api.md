@@ -77,13 +77,14 @@ default, so code written against an earlier release of the same series keeps
 working. Members may be added to `Category`. A removal or rename happens only
 in a new minor release, and the CHANGELOG lists it.
 `tests/test_public_api.py` pins all of this, so a change to it fails the
-build until it is made on purpose.
+build until it is made on purpose. The [versioning policy](../trust/versioning.md)
+holds the same promise beside the ones for the CLI, the reports and rule ids.
 
 Everything else is internal and can change in any release: the scanner modules,
 the rule registry's layout, `agent_audit_kit.commands`, the output modules
 except the two formatters above, and every name starting with `_`. Rule ids
-are not part of this API: they follow the rule lifecycle (a retired id is never
-reused, and its page stays where old reports link to).
+are not part of this API: they follow the [rule-id policy](../trust/versioning.md#rule-ids)
+(a retired id is never reused, and its page stays where old reports link to).
 
 The JSON report has its own promise, the [json-v1 contract](json-report.md#the-v1-promise).
 

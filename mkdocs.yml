@@ -59,6 +59,14 @@ nav:
       - CVE-to-rule latency: cve-latency.md
       - Releasing: RELEASING.md
       - Metrics: metrics.md
+  - Trust:
+      - Overview: trust/index.md
+      - Data handling: trust/data-handling.md
+      - Architecture and data flow: trust/architecture.md
+      - Threat model: trust/threat-model.md
+      - Support: trust/support.md
+      - Versioning and deprecation: trust/versioning.md
+      - OSPS Baseline self-assessment: trust/osps-baseline.md
   - Research:
       - Coverage & crosswalk: STATE-OF-MCP-SECURITY-2026.md
       - 'The State of MCP Security, 2026 (corpus study)': research/state-of-mcp-2026/REPORT.md
