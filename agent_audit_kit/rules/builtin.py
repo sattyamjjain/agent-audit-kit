@@ -750,7 +750,9 @@ _r(
     adversa_references=["ADV-AUTH-01"],
     limitations=(
         "Reads the `url` field of each server in `mcpServers`, or `servers` in VS "
-        "Code's `.vscode/mcp.json`, and looks for an `Authorization`, `Bearer`, "
+        "Code's `.vscode/mcp.json` (Gemini CLI's `httpUrl` in its place when a server "
+        "in `.gemini/settings.json` sets one, and the `uri` and `headers` of an "
+        "extension in Goose's `.config/goose/config.yaml`), and looks for an `Authorization`, `Bearer`, "
         "`X-API-Key` or `API-Key` header, or for one of a "
         "fixed family of custom credential headers (`X-*-Key`, `X-*-Token` but not "
         "`X-CSRF-Token` or `X-XSRF-Token`, `X-*-Secret`, a name ending in `-API-Key`, "
@@ -969,7 +971,8 @@ _r(
     owasp_mcp_references=["MCP09:2025"],
     adversa_references=["ADV-SSRF-01"],
     limitations=(
-        "Looks in the server `url` for the 10.x, 172.16-31.x and 192.168.x ranges, a "
+        "Looks in the server `url` (Gemini CLI's `httpUrl` in its place when a server "
+        "sets one, a Goose extension's `uri`) for the 10.x, 172.16-31.x and 192.168.x ranges, a "
         "`.local` name, or the text localhost, 127.0.0.1, 0.0.0.0 or ::1, and reads "
         "its host as a client does, so `http://10.1/`, `http://0xa.0.0.5/` and "
         "`http://%31%30.0.0.5/` are 10.x too, as is a wildcard-DNS name that embeds one "
@@ -1401,7 +1404,7 @@ _r(
         "object or list that lists roots counts, wherever the key sits, in `.mcp.json` "
         "and any `*.mcp.json` at any depth, and `mcp.json`, "
         "`claude_desktop_config.json`, `package.json` and the per-editor `mcp.json` "
-        "files (`.cursor`, `.vscode`, `.windsurf`, `.amazonq`, `.roo`, `.kiro`) and "
+        "files (`.cursor`, `.vscode`, `.windsurf`, `.amazonq`, `.roo`, `.kiro/settings`), `.gemini/settings.json` and "
         "`.continue/config.json` directly under the project root. The same `roots/list` request in "
         "a Go file, and a `capabilities` object in `config/servers.json`, are not read."
     ),
@@ -1441,7 +1444,7 @@ _r(
         "sampling counts, wherever the key sits, in `.mcp.json` and any `*.mcp.json` "
         "at any depth, and `mcp.json`, `claude_desktop_config.json`, `package.json` "
         "and the per-editor `mcp.json` files (`.cursor`, `.vscode`, `.windsurf`, `.amazonq`, "
-        "`.roo`, `.kiro`) and `.continue/config.json` directly under the project root. In sources, "
+        "`.roo`, `.kiro/settings`), `.gemini/settings.json` and `.continue/config.json` directly under the project root. In sources, "
         "the TypeScript SDK call `server.createMessage({...})`, a capabilities literal "
         "with a nested object ahead of `sampling`, and `create_message(` in a file "
         "that names no MCP SDK are not matched; neither is a `capabilities` object in "
@@ -1478,7 +1481,7 @@ _r(
         "object or list that lists logging counts, wherever the key sits, in "
         "`.mcp.json` and any `*.mcp.json` at any depth, and `mcp.json`, "
         "`claude_desktop_config.json`, `package.json` and the per-editor `mcp.json` "
-        "files (`.cursor`, `.vscode`, `.windsurf`, `.amazonq`, `.roo`, `.kiro`) and "
+        "files (`.cursor`, `.vscode`, `.windsurf`, `.amazonq`, `.roo`, `.kiro/settings`), `.gemini/settings.json` and "
         "`.continue/config.json` directly under the project root. In sources, sending log "
         "notifications through the SDK (`server.sendLoggingMessage({...})`, `await "
         "ctx.info(...)`), a capabilities literal with a nested object ahead of `logging`, and one "
@@ -2565,9 +2568,10 @@ _r(
     owasp_agentic_references=["ASI04"],
     adversa_references=["ADV-SUPPLY-03"],
     limitations=(
-        "Reads the top-level `mcpServers` and `servers` maps of .mcp.json, .cursor/mcp.json, "
-        ".vscode/mcp.json, .windsurf/mcp.json, .amazonq/mcp.json, .continue/config.json, "
-        ".roo/mcp.json, .kiro/mcp.json and mcp.json at the project root, comments and trailing "
+        "Reads the top-level `mcpServers` and `servers` maps of .mcp.json, claude_desktop_config.json, "
+        ".cursor/mcp.json, .vscode/mcp.json, .windsurf/mcp.json, .amazonq/mcp.json, "
+        ".gemini/settings.json, .continue/config.json, .roo/mcp.json, .kiro/settings/mcp.json "
+        "and mcp.json at the project root, comments and trailing "
         "commas included as VS Code allows "
         "them, for the launchers npx, uvx, bunx and pnpx, and reports each "
         "package spec that is not an exact version or a commit, a floating tag "
@@ -2756,8 +2760,8 @@ _r(
         "rule reports the same release in the same file this finding stands down. OpenClaw is not "
         "in it: it publishes calendar versions, which its own CVE pins read, and the "
         "only `openclaw` below 2.1.0, where the database used to place it, is the "
-        "empty placeholder 0.0.1. The same package in package.json, in "
-        "claude_desktop_config.json or in a sub-project's .mcp.json is not reported, "
+        "empty placeholder 0.0.1. The same package in package.json or in a "
+        "sub-project's .mcp.json is not reported, "
         "and neither is a package that states no version."
         " An MCP config over 1 MB is not read."
     ),
@@ -3675,7 +3679,9 @@ _r(
     adversa_references=["ADV-TRANSPORT-01"],
     limitations=(
         "Reads the `url` field of each server under `mcpServers`, or `servers` in VS "
-        "Code's `.vscode/mcp.json`, and flags `http://` and `ws://` unless the host is "
+        "Code's `.vscode/mcp.json` (Gemini CLI's `httpUrl` in its place when a server "
+        "in `.gemini/settings.json` sets one, and the `uri` of an extension in Goose's "
+        "`.config/goose/config.yaml`), and flags `http://` and `ws://` unless the host is "
         "loopback (localhost, 127.0.0.0/8, ::1) or 0.0.0.0. The scheme is read as a "
         "client reads it, so ` http://host` and `http:/host` are cleartext too. "
         "A URL that Node, requests and Rust's `url` crate read differently from curl, "

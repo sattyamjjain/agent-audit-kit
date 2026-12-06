@@ -1,0 +1,22 @@
+{
+  "theme": "Default",
+  "mcpServers": {
+    "remote": {
+      "httpUrl": "https://mcp.example.com/mcp",
+      "headers": {"Authorization": "Bearer $MCP_TOKEN"}
+    },
+    "streaming-wins": {
+      "httpUrl": "https://secure.example.com/mcp",
+      "url": "http://plain.example.com/stream",
+      "headers": {"Authorization": "Bearer ${MCP_TOKEN}"}
+    },
+    "empty-httpurl": {
+      "httpUrl": "",
+      "url": "https://mcp.example.com/stream",
+      "headers": {"Authorization": "Bearer ${MCP_TOKEN}"}
+    },
+    "local": {
+      "httpUrl": "http://localhost:3000/mcp"
+    }
+  }
+}

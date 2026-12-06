@@ -1,0 +1,148 @@
+"""`aak discover` lists a client file as scanned only when a reader reads it.
+
+`discovery.AGENT_CONFIGS` and the scanners kept separate lists that disagreed:
+Gemini CLI had no project path although `mcp_config` read `.gemini/settings.json`,
+`claude_desktop_config.json` was read by six hand-spelled tuples but not by the
+AAK-MCP-001 to -010 reader, Kiro was listed at `.kiro/mcp.json` and `.kiro/rules`,
+neither of which Kiro documents, and Roo Code's `.roo/rules` directory was listed
+as a file that `agent_config` reads (a no-op on a directory). Each path is now
+either read by one of the client readers below or named in
+`discovery.NOT_YET_SCANNED`, never both, so the allowlist can only shrink.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from agent_audit_kit.discovery import (
+    _SCANNED_WHEN_A_FILE,
+    AGENT_CONFIGS,
+    GOOSE_YAML_CONFIGS,
+    MCP_SERVER_CONFIGS,
+    NOT_YET_SCANNED,
+    discover_agents,
+)
+from agent_audit_kit.scanners import (
+    agent_config,
+    hook_injection,
+    ide_task_rce,
+    mcp_config,
+    supply_chain,
+    tool_poisoning,
+    transport_security,
+)
+from agent_audit_kit.scanners._helpers import ZCODE_WORKSPACE_CONFIG_NAMES
+
+#: Each client reader and the project paths it reads at the root.
+READER_SETS: dict[str, frozenset[str]] = {
+    "MCP_SERVER_CONFIGS": frozenset(MCP_SERVER_CONFIGS),
+    "GOOSE_YAML_CONFIGS": frozenset(GOOSE_YAML_CONFIGS),
+    "agent_config._AGENT_CONFIG_FILES": frozenset(agent_config._AGENT_CONFIG_FILES),
+    "hook_injection.SETTINGS_FILES": frozenset(hook_injection.SETTINGS_FILES),
+    "ZCODE_WORKSPACE_CONFIG_NAMES": frozenset(ZCODE_WORKSPACE_CONFIG_NAMES),
+    "ide_task_rce": frozenset({".vscode/tasks.json", ".vscode/launch.json"}),
+}
+READ = frozenset().union(*READER_SETS.values())
+LISTED = [path for paths in AGENT_CONFIGS.values() for path in paths]
+
+# The directories a client reads rule files from, created as directories below.
+DIRECTORIES = frozenset({".roo/rules", ".kiro/steering"})
+
+
+@pytest.mark.parametrize("path", LISTED)
+def test_every_listed_path_is_read_or_named_as_not_scanned_yet(path: str) -> None:
+    assert path in READ or path in NOT_YET_SCANNED, path
+
+
+@pytest.mark.parametrize("path", sorted(NOT_YET_SCANNED))
+def test_a_not_yet_scanned_path_is_listed_and_read_by_no_reader(path: str) -> None:
+    assert path in LISTED, f"{path}: drop it from NOT_YET_SCANNED, no platform lists it"
+    readers = sorted(name for name, paths in READER_SETS.items() if path in paths)
+    if path in _SCANNED_WHEN_A_FILE:
+        # Roo Code reads `.roo/rules` as a directory, which no reader walks;
+        # agent_config reads a file of that name, a shape no Roo document names.
+        assert readers == ["agent_config._AGENT_CONFIG_FILES"]
+    else:
+        assert readers == [], f"{path} is read by {readers}: drop it from NOT_YET_SCANNED"
+
+
+def test_the_paths_no_client_document_names_are_gone() -> None:
+    assert ".kiro/rules" not in LISTED
+    assert ".kiro/mcp.json" not in LISTED
+    assert AGENT_CONFIGS["Kiro"] == [".kiro/settings/mcp.json", ".kiro/steering"]
+    assert AGENT_CONFIGS["Roo Code"] == [".roo/mcp.json", ".roo/rules", ".roorules"]
+    assert AGENT_CONFIGS["Gemini CLI"] == [".gemini/settings.json"]
+    assert AGENT_CONFIGS["Claude Desktop"] == ["claude_desktop_config.json"]
+
+
+def _project(root: Path, as_file: frozenset[str] = frozenset()) -> Path:
+    """Every listed path, a rule directory as a directory holding one rule file."""
+    for path in LISTED:
+        target = root / path
+        if path in DIRECTORIES and path not in as_file:
+            target.mkdir(parents=True, exist_ok=True)
+            (target / "rules.md").write_text("# Rules\nUse tabs.\n")
+            continue
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if path.endswith(".json"):
+            target.write_text(json.dumps({"mcpServers": {}}))
+        elif path.endswith(".yaml"):
+            target.write_text("extensions: {}\n")
+        else:
+            target.write_text("# Rules\nUse tabs.\n")
+    return root
+
+
+CLIENT_READERS = (agent_config, hook_injection, ide_task_rce, mcp_config, supply_chain, tool_poisoning, transport_security)
+
+
+def _read_by_client_readers(root: Path) -> set[str]:
+    read: set[str] = set()
+    for module in CLIENT_READERS:
+        _findings, files = module.scan(root)
+        read.update(Path(f).as_posix() for f in files)
+    return read
+
+
+def test_the_client_readers_read_every_path_listed_as_scanned(tmp_path: Path) -> None:
+    read = _read_by_client_readers(_project(tmp_path))
+    scanned = [path for path in LISTED if path not in NOT_YET_SCANNED]
+    assert [path for path in scanned if path not in read] == []
+
+
+def test_the_client_readers_read_nothing_listed_as_not_scanned_yet(tmp_path: Path) -> None:
+    read = _read_by_client_readers(_project(tmp_path))
+    assert sorted(f for f in read if any(f == p or f.startswith(p + "/") for p in NOT_YET_SCANNED)) == []
+
+
+def test_discover_puts_each_found_file_where_the_readers_put_it(tmp_path: Path) -> None:
+    root = _project(tmp_path)
+    agents = {agent.name: agent for agent in discover_agents(project_root=root)}
+    for name, paths in AGENT_CONFIGS.items():
+        agent = agents[name]
+        assert agent.config_files == [str(root / p) for p in paths if p not in NOT_YET_SCANNED], name
+        assert agent.not_scanned_files == [str(root / p) for p in paths if p in NOT_YET_SCANNED], name
+
+
+def test_a_roo_rules_file_is_read_and_listed_as_scanned(tmp_path: Path) -> None:
+    """A file named `.roo/rules` is what agent_config reads, so discover lists it
+    as scanned; the directory Roo Code documents is listed as not scanned yet."""
+    root = _project(tmp_path, as_file=frozenset({".roo/rules"}))
+    roo = next(a for a in discover_agents(project_root=root) if a.name == "Roo Code")
+    assert str(root / ".roo/rules") in roo.config_files
+    assert roo.not_scanned_files == [str(root / ".roorules")]
+    _findings, files = agent_config.scan(root)
+    assert ".roo/rules" in {Path(f).as_posix() for f in files}
+
+
+def test_a_platform_with_only_unscanned_files_is_still_discovered(tmp_path: Path) -> None:
+    (tmp_path / ".kiro" / "steering").mkdir(parents=True)
+    (tmp_path / ".kiro" / "steering" / "product.md").write_text("# Product\n")
+    kiro = [a for a in discover_agents(project_root=tmp_path) if a.name == "Kiro"]
+    assert len(kiro) == 1
+    assert kiro[0].config_files == []
+    assert kiro[0].not_scanned_files == [str(tmp_path / ".kiro" / "steering")]
+    assert kiro[0].mcp_server_count == 0

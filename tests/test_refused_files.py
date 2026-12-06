@@ -733,12 +733,15 @@ _SCAN_ONE = """
     ("crew.yaml", "eu_ai_act_art15_locale"),
     ("server.mcp.yml", "mcp_cve_pins_2026_07"),
     ("mcp-tunnels/config.yaml", "mcp_tunnel"),
+    (".config/goose/config.yaml", "mcp_config"),
+    (".config/goose/config.yaml", "transport_security"),
 ])
 def test_each_yaml_scanner_refuses_an_alias_bomb_in_linear_time(
     tmp_path: Path, rel: str, scanner_module: str
 ) -> None:
     """The five scanners stall row 1 named, each on the bomb shape that held it,
-    in a child: before the bound, the larger file held each one for hours."""
+    in a child: before the bound, the larger file held each one for hours. The
+    two readers of Goose's YAML config parse it through the same bounded loader."""
 
     def project(width: int) -> Path:
         root = tmp_path / f"w{width}"
@@ -749,6 +752,8 @@ def test_each_yaml_scanner_refuses_an_alias_bomb_in_linear_time(
             "eu_ai_act_art15_locale": f"agents: *{top}\n",
             "mcp_cve_pins_2026_07": f"mcpServers: *{top}\n",
             "mcp_tunnel": f"tunnel_domain: x\nroutes: *{top}\n",
+            "mcp_config": f"extensions: *{top}\n",
+            "transport_security": f"extensions: *{top}\n",
         }[scanner_module]
         _write(root, {rel: _alias_bomb(levels=9, width=width) + body})
         return root

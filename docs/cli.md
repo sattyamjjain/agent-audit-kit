@@ -11,7 +11,7 @@ Nothing here was cut; it is the same content with a home of its own.
 | `agent-audit-kit scan .` | Full security scan |
 | `agent-audit-kit scan . --ci` | CI mode: SARIF + `--fail-on high` |
 | `agent-audit-kit discover` | Find the AI agent configs in your home directory |
-| `agent-audit-kit discover .` | Same, plus the project's own per-platform configs (`.mcp.json`, `.cursor/mcp.json`, ...) |
+| `agent-audit-kit discover .` | Same, plus the project's own per-platform configs (`.mcp.json`, `.cursor/mcp.json`, ...); a client file AAK does not read as that client's config yet is marked so (`not_scanned_files` in `--format json`) |
 | `agent-audit-kit pin .` | Pin tool definitions and server launches (SHA-256 hashes) |
 | `agent-audit-kit verify .` | Check tools and servers against pins (detect rug pulls) |
 | `agent-audit-kit fix . --dry-run` | Auto-fix common misconfigurations |

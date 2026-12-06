@@ -6,21 +6,25 @@ import re
 from pathlib import Path
 from typing import Any
 
-from agent_audit_kit.discovery import MCP_SERVER_CONFIGS
+import yaml
+
+from agent_audit_kit.discovery import GOOSE_YAML_CONFIGS, MCP_SERVER_CONFIGS
 from agent_audit_kit.models import Finding
 from agent_audit_kit.redaction import shown_arg
 from agent_audit_kit.scanners._helpers import (
     CONFIG_MAX_BYTES,
     ZCODE_SERVER_KEY,
+    client_server_maps,
     find_line_number,
     host_ip,
     in_skip_dir,
+    is_goose_config,
     is_loopback_url,
     is_zcode_workspace_config,
+    load_yaml,
     loads_json,
     loads_jsonc,
     make_finding,
-    mcp_server_maps,
     placed,
     read_text_capped,
     strip_vscode_variables,
@@ -233,19 +237,10 @@ def _server_declares_auth(headers: Any) -> bool:
             return True
     return False
 
-# Every client's MCP config at the project root (`discovery.MCP_SERVER_CONFIGS`),
+# Every client's MCP config at the project root (`discovery.MCP_SERVER_CONFIGS`,
+# Gemini CLI's `.gemini/settings.json` and Claude Desktop's config among them),
 # the list each root-anchored reader shares; the glob below adds the rest.
 MCP_CONFIG_FILES = list(MCP_SERVER_CONFIGS)
-
-# Config files that use a different key structure or format
-_YAML_CONFIG_FILES = [
-    ".config/goose/config.yaml",
-]
-
-# Gemini uses a settings.json that may contain MCP config
-_SETTINGS_CONFIG_FILES = [
-    ".gemini/settings.json",
-]
 
 
 def _find_mcp_configs(project_root: Path, include_user_config: bool = False) -> list[Path]:
@@ -254,13 +249,9 @@ def _find_mcp_configs(project_root: Path, include_user_config: bool = False) -> 
         p = project_root / name
         if p.is_file():
             found.append(p)
-    # Check settings-style configs (Gemini)
-    for name in _SETTINGS_CONFIG_FILES:
-        p = project_root / name
-        if p.is_file() and p not in found:
-            found.append(p)
-    # Check YAML configs (Goose)
-    for name in _YAML_CONFIG_FILES:
+    # Goose's YAML config, which `scan` parses as YAML. The peers that take this
+    # list parse each file as JSON, which a YAML file fails, so they skip it.
+    for name in GOOSE_YAML_CONFIGS:
         p = project_root / name
         if p.is_file() and p not in found:
             found.append(p)
@@ -485,6 +476,28 @@ def _check_malformed_fields(
     return findings
 
 
+def _parse_config(raw_text: str, config_path: Path) -> Any:
+    """The config at `config_path`, parsed as its client parses it.
+
+    ZCode parses its config with JSON.parse and skips a file with a comment in
+    it, servers and all, so such a file is not read here. Goose's config is
+    YAML; until it was parsed as YAML its servers were never read, because the
+    JSON parse failed on every Goose config and the file was skipped.
+    """
+    if is_goose_config(config_path):
+        return load_yaml(raw_text, config_path)
+    if is_zcode_workspace_config(config_path):
+        return loads_json(raw_text, config_path)
+    return loads_jsonc(raw_text, config_path)
+
+
+def _yaml_key(key: str) -> str:
+    """A key placed as JSON writes a name (`"github"`), as YAML writes it (`github:`)."""
+    if len(key) > 1 and key.startswith('"') and key.endswith('"'):
+        return key[1:-1] + ":"
+    return key
+
+
 def scan(project_root: Path, include_user_config: bool = False) -> tuple[list[Finding], set[str]]:
     findings: list[Finding] = []
     scanned_files: set[str] = set()
@@ -492,16 +505,15 @@ def scan(project_root: Path, include_user_config: bool = False) -> tuple[list[Fi
 
     for config_path in configs:
         zcode = is_zcode_workspace_config(config_path)
+        goose = is_goose_config(config_path)
         try:
             # Decoded as Node decodes it (a bad byte becomes U+FFFD): a client
             # still loads the file, so a stray byte must not hide it.
             raw_text = read_text_capped(config_path, CONFIG_MAX_BYTES, errors="replace")
             if len(raw_text) > 1_000_000:
                 continue
-            # ZCode parses its config with JSON.parse and skips a file with a
-            # comment in it, servers and all, so such a file is not read here.
-            data = loads_json(raw_text, config_path) if zcode else loads_jsonc(raw_text, config_path)
-        except (json.JSONDecodeError, OSError):
+            data = _parse_config(raw_text, config_path)
+        except (json.JSONDecodeError, yaml.YAMLError, OSError):
             continue
 
         rel_path = str(config_path.relative_to(project_root)) if config_path.is_relative_to(project_root) else str(config_path)
@@ -510,8 +522,10 @@ def scan(project_root: Path, include_user_config: bool = False) -> tuple[list[Fi
             continue
 
         # Every server map in the file: `mcpServers`, and VS Code's `servers`,
-        # which went unread until mcp_server_maps (see its docstring).
-        for container, servers in mcp_server_maps(data, config_path):
+        # which went unread until mcp_server_maps (see its docstring), each server
+        # as its client reads it: Goose's `extensions`, and Gemini CLI's `httpUrl`
+        # as the server's URL (`client_server_maps`).
+        for container, servers in client_server_maps(data, config_path):
             # AAK-MCP-004: Excessive server count, per map, since a client loads
             # one map of a file and not both.
             if len(servers) > 10:
@@ -519,7 +533,7 @@ def scan(project_root: Path, include_user_config: bool = False) -> tuple[list[Fi
                 findings.append(_make_finding(
                     "AAK-MCP-004", rel_path,
                     f"{len(servers)} MCP servers declared (threshold: 10)",
-                    _find_line_number(raw_text, f'"{key}"'),
+                    _find_line_number(raw_text, f"{key}:" if goose else f'"{key}"'),
                 ))
 
             unplaced: list[tuple[Finding, str]] = []
@@ -532,6 +546,8 @@ def scan(project_root: Path, include_user_config: bool = False) -> tuple[list[Fi
             # (no signed clearance / well-known URI / pinned trust root).
             # Reference: Metere 2026, arXiv:2605.24248 — Attested Tool-Server Admission.
             unplaced.extend(_check_attestation(data, servers, rel_path))
+            if goose:
+                unplaced = [(finding, _yaml_key(key)) for finding, key in unplaced]
             # Every finding's line in one pass over the file, not one search of it per finding.
             findings.extend(placed(raw_text, unplaced))
 

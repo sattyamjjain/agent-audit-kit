@@ -50,7 +50,7 @@ _LANG_EXTS = {".py", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".rs", ".java
 # iterates in an order that changes with each process's hash seed, so two runs
 # of `aak scan` listed the same findings in different orders.
 _CONFIG_NAMES = (
-    *MCP_SERVER_CONFIGS, "claude_desktop_config.json",
+    *MCP_SERVER_CONFIGS,
     "package.json", "pyproject.toml",
 )
 _CONFIG_GLOBS = ("*.mcp.json", "*.mcp.yaml", "*.mcp.yml")
