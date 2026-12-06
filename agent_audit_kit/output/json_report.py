@@ -1,12 +1,33 @@
+"""The JSON report (`aak scan --format json`, `--format json-v1`).
+
+The document is the `json-v1` contract: `schema/scan-report-v1.schema.json`
+describes every key, docs/reference/json-report.md explains them, and
+tests/test_json_report_schema.py fails when this writer emits a key the schema
+does not list. Within v1 keys are only added, never renamed or removed, and a
+consumer must ignore keys it does not know.
+"""
+
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 from agent_audit_kit import __version__
 from agent_audit_kit.models import Finding, ScanResult, Severity
+from agent_audit_kit.rules.builtin import RULES
+from agent_audit_kit.rules.links import help_uri
+from agent_audit_kit.sarif.fingerprints import LineCache, partial_fingerprint
+
+#: The value of the report's `schemaVersion`. `--format json-v1` names this
+#: version; `--format json` is the current one. When a json-v2 exists, `json`
+#: moves to it and `json-v1` keeps writing this document.
+REPORT_SCHEMA_VERSION = "json-v1"
+
+#: The `--format` values this module writes, the same document today.
+JSON_FORMATS = ("json", REPORT_SCHEMA_VERSION)
 
 
-def _finding_to_dict(finding: Finding) -> dict:
+def _finding_to_dict(finding: Finding, line_cache: LineCache) -> dict:
     d: dict = {
         "ruleId": finding.rule_id,
         "title": finding.title,
@@ -21,14 +42,36 @@ def _finding_to_dict(finding: Finding) -> dict:
         "owaspMcpReferences": finding.owasp_mcp_references,
         "owaspAgenticReferences": finding.owasp_agentic_references,
         "adversaReferences": finding.adversa_references,
+        # json-v1 additions. The rule's page, null for an id the registry does
+        # not hold, which has none (SARIF leaves its helpUri out the same way).
+        # The fingerprint is SARIF's primaryLocationLineHash, the value GitHub
+        # matches alerts on, so a finding keyed on it here is the alert there.
+        "helpUri": help_uri(finding.rule_id) if finding.rule_id in RULES else None,
+        "fingerprint": partial_fingerprint(finding, line_cache),
+        "owaspAstReferences": finding.owasp_ast_references,
+        "incidentReferences": finding.incident_references,
+        "aicmReferences": finding.aicm_references,
     }
     if finding.related_locations:
         d["relatedLocations"] = finding.related_locations
     return d
 
 
-def format_results(result: ScanResult, min_severity: Severity = Severity.LOW) -> str:
-    """Render a scan result as JSON.
+def format_results(
+    result: ScanResult,
+    min_severity: Severity = Severity.LOW,
+    project_root: Path | None = None,
+    *,
+    line_cache: LineCache | None = None,
+) -> str:
+    """Render a scan result as the json-v1 report.
+
+    `project_root` is where each finding's file is read to fingerprint its line
+    (`sarif/fingerprints.py`); without it the path is read relative to the
+    working directory, and a file not found there gets the location hash.
+    `line_cache` is a `LineCache` the caller already holds, so a file read for
+    one report is not read again for another; when None, one is made from
+    `project_root` and each file is read once.
 
     On the two counts in ``summary``: the severity histogram and ``total`` describe
     everything the scan found, while ``findings`` contains only what cleared
@@ -44,7 +87,9 @@ def format_results(result: ScanResult, min_severity: Severity = Severity.LOW) ->
     ``total`` are unaffected.
     """
     filtered = result.findings_at_or_above(min_severity)
+    cache = line_cache if line_cache is not None else LineCache(project_root)
     report: dict = {
+        "schemaVersion": REPORT_SCHEMA_VERSION,
         "tool": "AgentAuditKit",
         "version": __version__,
         "summary": {
@@ -76,7 +121,7 @@ def format_results(result: ScanResult, min_severity: Severity = Severity.LOW) ->
             "llmGaps": len(result.llm_gaps),
             "complete": not result.incomplete,
         },
-        "findings": [_finding_to_dict(f) for f in filtered],
+        "findings": [_finding_to_dict(f, cache) for f in filtered],
     }
     if result.data_feeds:
         # Which copy of each offline feed the scan read and when it was built, with
@@ -100,7 +145,7 @@ def format_results(result: ScanResult, min_severity: Severity = Severity.LOW) ->
     return json.dumps(report, indent=2)
 
 
-def _scanner_name(finding) -> str:
+def _scanner_name(finding: Finding) -> str:
     """Pull the scanner name back out of the failure evidence string."""
     ev = finding.evidence or ""
     if ev.startswith("scanner=") and " error=" in ev:

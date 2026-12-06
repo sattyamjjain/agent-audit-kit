@@ -37,7 +37,7 @@ What the SARIF carries is in the CLI reference's
 | `path` | `.` | Directory to scan |
 | `severity` | `low` | Minimum severity to report: `critical`, `high`, `medium`, `low`, `info` |
 | `fail-on` | `high` | Fail at this severity or above (`none` = never fail) |
-| `format` | `sarif` | Output format: `sarif`, `json`, `console` |
+| `format` | `sarif` | Output format: `sarif`, `json`, `json-v1`, `console` |
 | `upload-sarif` | | Deprecated name of `write-sarif`, removed in 0.9.0. When set, it prints a deprecation warning and its value is used for `write-sarif`. It never uploaded anything |
 | `include-user-config` | `false` | Also read user-level state outside the project: `~/.claude.json`, `~/.claude/settings.json`, the npx and uv launcher caches, and the editor extension folders |
 | `rules` | | Comma-separated rule IDs to run (default: all) |

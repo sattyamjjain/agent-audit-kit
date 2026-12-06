@@ -133,7 +133,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 BLOB_BASE = "https://github.com/sattyamjjain/agent-audit-kit/blob/main"
 
 #: Directory under ``docs/`` that holds per-rule pages, and the URL segment they
-#: publish under. ``agent_audit_kit.output.sarif._HELP_URI_BASE`` ends in the
+#: publish under. ``agent_audit_kit.rules.links.HELP_URI_BASE`` ends in the
 #: same segment; ``tests/test_rule_pages.py`` fails if the two drift.
 RULES_DIR = "rules"
 INDEX_URI = f"{RULES_DIR}/index.md"

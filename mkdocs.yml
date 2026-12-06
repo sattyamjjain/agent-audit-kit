@@ -22,11 +22,15 @@ nav:
   - Home: index.md
   - Getting started:
       - Getting started: getting-started.md
-      - CLI reference: cli.md
       - 'LLM scan (opt-in, network)': llm-scan.md
       - 'MCP proxy (experimental)': proxy.md
-      - Configuration & rule schema: rule-schema.md
       - Scan a container image's files: scan-image-rootfs.md
+  - Reference:
+      - CLI reference: cli.md
+      - JSON report: reference/json-report.md
+      - SARIF output: reference/sarif.md
+      - Python API: reference/python-api.md
+      - Rule schema: rule-schema.md
   - Rules & coverage:
       - Per-rule pages: rules/index.md
       - OWASP mapping: owasp-mapping.md
