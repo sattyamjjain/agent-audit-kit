@@ -53,6 +53,62 @@ SEVERITY_TO_SCORE: dict[Severity, str] = {
 }
 
 
+#: GitHub code scanning rejects a whole SARIF file when one rule carries more than
+#: 20 tags, and shows the first 10 ("SARIF data limits" in GitHub's SARIF support
+#: docs). A pin rule can name dozens of CVEs (one Langflow rule names 80), which
+#: before this cap made any upload that reported it fail.
+SARIF_MAX_TAGS = 20
+
+
+def _rule_tags(rule: Any) -> list[str]:
+    """A rule's SARIF tags: security and the category, the CVEs, then every framework id.
+
+    When they do not fit in `SARIF_MAX_TAGS`, CVE tags are dropped first, since
+    each CVE stays listed under the help text's references; then tags from the end.
+    Tags are rule metadata, not fingerprints, so a changed tag never re-keys an alert.
+    """
+    head = ["security", rule.category.value]
+    rest = [
+        *(f"OWASP-Agentic-{r}" for r in rule.owasp_agentic_references),
+        *(f"Adversa-{r}" for r in rule.adversa_references),
+        *(f"incident-{r}" for r in rule.incident_references),
+        *(f"AICM-{r}" for r in rule.aicm_references),
+        *(f"OWASP-MCP-{r}" for r in rule.owasp_mcp_references),
+        *(f"OWASP-AST-{r}" for r in rule.owasp_ast_references),
+        *(f"OWASP-LLM-{r}" for r in getattr(rule, "owasp_llm_references", [])),
+        *(f"ATLAS-{r}" for r in getattr(rule, "atlas_references", [])),
+        *(f"CoSAI-{r}" for r in getattr(rule, "cosai_mcp_references", [])),
+        # These two ids already carry their framework's name (NIST-600-1-09, MAESTRO-L4).
+        *getattr(rule, "nist_ai_600_1_references", []),
+        *getattr(rule, "maestro_references", []),
+    ]
+    room = max(SARIF_MAX_TAGS - len(head) - len(rest), 0)
+    return (head + list(rule.cve_references)[:room] + rest)[:SARIF_MAX_TAGS]
+
+
+#: The schema-4 reference fields, as the help text names them.
+_FRAMEWORK_LABELS: tuple[tuple[str, str], ...] = (
+    ("owasp_llm_references", "OWASP LLM Top 10 2025"),
+    ("atlas_references", "MITRE ATLAS"),
+    ("cosai_mcp_references", "CoSAI MCP threats"),
+    ("nist_ai_600_1_references", "NIST AI 600-1"),
+    ("maestro_references", "CSA MAESTRO"),
+)
+
+
+def _framework_references(rule: object) -> list[str]:
+    """One help line per schema-4 framework the rule maps to, saying when the
+    mapping was derived rather than reviewed by a person (`rules/taxonomy_map.py`)."""
+    provenance = getattr(rule, "reference_provenance", {}) or {}
+    lines: list[str] = []
+    for field_name, label in _FRAMEWORK_LABELS:
+        ids = getattr(rule, field_name, []) or []
+        if ids:
+            how = provenance.get(field_name, "derived")
+            lines.append(f"{label} ({how}): {', '.join(ids)}")
+    return lines
+
+
 def _rule_to_sarif(rule_id: str, index: int) -> dict:  # noqa: ARG001
     del index  # kept for call-site compat; SARIF rules[] index is positional
     """Convert a rule definition to a SARIF reportingDescriptor.
@@ -72,17 +128,7 @@ def _rule_to_sarif(rule_id: str, index: int) -> dict:  # noqa: ARG001
             "properties": {"precision": "high"},
         }
 
-    tags = ["security", rule.category.value]
-    if rule.cve_references:
-        tags.extend(rule.cve_references)
-    if rule.owasp_agentic_references:
-        tags.extend(f"OWASP-Agentic-{r}" for r in rule.owasp_agentic_references)
-    if rule.adversa_references:
-        tags.extend(f"Adversa-{r}" for r in rule.adversa_references)
-    if rule.incident_references:
-        tags.extend(f"incident-{r}" for r in rule.incident_references)
-    if rule.aicm_references:
-        tags.extend(f"AICM-{r}" for r in rule.aicm_references)
+    tags = _rule_tags(rule)
 
     # Build help text with remediation and references
     help_text = rule.remediation
@@ -97,6 +143,7 @@ def _rule_to_sarif(rule_id: str, index: int) -> dict:  # noqa: ARG001
         references.extend(f"OWASP Agentic: {r}" for r in rule.owasp_agentic_references)
     if rule.adversa_references:
         references.extend(f"Adversa: {r}" for r in rule.adversa_references)
+    references.extend(_framework_references(rule))
 
     if references:
         help_text += "\n\nReferences:\n" + "\n".join(f"- {ref}" for ref in references)

@@ -209,6 +209,12 @@ Per-entry rule lists, generated from the registry:
 [Agentic Top 10](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/coverage/owasp-agentic-top10.md) ·
 [MCP Top 10 (v0.1, 2025 edition)](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/coverage/owasp-mcp-top10.md) ·
 [Agentic Skills Top 10](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/coverage/owasp-agentic-skills-top10.md).
+Rules also map to [MITRE ATLAS](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/coverage/mitre-atlas.md),
+the [OWASP LLM Top 10 2025](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/coverage/owasp-llm-top10-2025.md),
+[CoSAI's MCP threats](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/coverage/cosai-mcp-threats.md),
+[NIST AI 600-1](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/coverage/nist-ai-600-1.md)
+and [CSA MAESTRO](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/coverage/csa-maestro.md),
+mostly derived rather than reviewed; each page says which.
 Each page labels every part of every entry, and
 [what AAK does not do](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/coverage/out-of-scope.md)
 lists the boundary. The rule-by-rule NSA MCP CSI and OWASP Agentic view is the
@@ -245,7 +251,7 @@ Four of them read what an install leaves behind, not only what the repository de
 
 Three more scanners judge what a project launches, sandboxes and runs on: [launch, sandbox and runtime checks](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/launch-and-runtime-scanners.md).
 
-<!-- test-count:total -->8,092<!-- /test-count --> test functions. 27 CLI commands. Releases are Sigstore-signed
+<!-- test-count:total -->8,126<!-- /test-count --> test functions. 27 CLI commands. Releases are Sigstore-signed
 and ship a deterministic rule bundle.
 
 Mechanical fix recipes cover <!-- fix-recipe-coverage:count -->11<!-- /fix-recipe-coverage --> of <!-- rule-count:total -->650<!-- /rule-count --> rules

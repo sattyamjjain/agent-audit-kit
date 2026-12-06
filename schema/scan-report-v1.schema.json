@@ -163,7 +163,12 @@
         "fingerprint",
         "owaspAstReferences",
         "incidentReferences",
-        "aicmReferences"
+        "aicmReferences",
+        "atlasReferences",
+        "owaspLlmReferences",
+        "cosaiMcpReferences",
+        "nistAi6001References",
+        "maestroReferences"
       ],
       "additionalProperties": true,
       "properties": {
@@ -193,6 +198,11 @@
         "owaspAstReferences": {"$ref": "#/$defs/references", "description": "OWASP Agentic Skills Top 10 ids, e.g. AST01."},
         "incidentReferences": {"$ref": "#/$defs/references", "description": "Disclosed incidents behind the rule, <VENDOR>-<DATE>."},
         "aicmReferences": {"$ref": "#/$defs/references", "description": "CSA AI Controls Matrix control ids."},
+        "atlasReferences": {"$ref": "#/$defs/references", "description": "MITRE ATLAS technique ids, e.g. AML.T0051. Rule schema 4; mostly derived, see the rule's reference_provenance in rules.json."},
+        "owaspLlmReferences": {"$ref": "#/$defs/references", "description": "OWASP Top 10 for LLM Applications 2025 ids, e.g. LLM01:2025. Rule schema 4."},
+        "cosaiMcpReferences": {"$ref": "#/$defs/references", "description": "CoSAI MCP threat ids, e.g. MCP-T4. Rule schema 4."},
+        "nistAi6001References": {"$ref": "#/$defs/references", "description": "NIST AI 600-1 risks as AAK labels them, NIST-600-1-01 to -12 for the document's twelve risks in order. Rule schema 4."},
+        "maestroReferences": {"$ref": "#/$defs/references", "description": "CSA MAESTRO layers, MAESTRO-L1 to -L7. Rule schema 4."},
         "relatedLocations": {
           "type": "array",
           "description": "Other files that, with filePath, make up the finding. Written only when there are some. Its keys are snake_case, as they were before json-v1.",

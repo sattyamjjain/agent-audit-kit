@@ -17,8 +17,19 @@ rules, which read as "fully detectable"; it is now only bucketed (3 or more,
 
   docs/coverage/out-of-scope.md                 (what AAK does not do)
 
-renders the module's out-of-scope register. Run ``--check`` in CI to fail if
-the committed pages are stale.
+renders the module's out-of-scope register, and six more cover the other
+taxonomies rules are mapped to:
+
+  docs/coverage/mitre-atlas.md            (the ATLAS techniques AAK references)
+  docs/coverage/owasp-llm-top10-2025.md   (LLM01:2025-LLM10:2025)
+  docs/coverage/cosai-mcp-threats.md      (MCP-T1-MCP-T12)
+  docs/coverage/nist-ai-600-1.md          (NIST-600-1-01-12)
+  docs/coverage/csa-maestro.md            (MAESTRO-L1-L7)
+  docs/coverage/csa-aicm.md               (controls touched out of 247)
+
+The first five also count how many references a person reviewed and how many
+were derived (``agent_audit_kit/rules/taxonomy_map.py``). Run ``--check`` in CI
+to fail if the committed pages are stale.
 
 Deterministic + offline: pure functions of ``agent_audit_kit.rules.builtin.RULES``
 plus the official taxonomy titles shipped in ``agent_audit_kit.output.owasp_report``
@@ -32,6 +43,7 @@ import argparse
 import sys
 from collections import defaultdict
 from pathlib import Path
+from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from agent_audit_kit.output.owasp_report import (  # noqa: E402
@@ -46,6 +58,8 @@ from agent_audit_kit.output.owasp_report import (  # noqa: E402
     OWASP_MCP_VERSION,
 )
 from agent_audit_kit.output import coverage_boundaries as boundaries  # noqa: E402
+from agent_audit_kit.output import taxonomies as tax  # noqa: E402
+from agent_audit_kit.rules import taxonomy_map as tax_map  # noqa: E402
 
 # Kept as a name for callers and tests that read the generator's own table.
 ASI_TITLES: dict[str, str] = dict(OWASP_AGENTIC)
@@ -57,6 +71,7 @@ AGENTIC_PAGE = COVERAGE_DIR / "owasp-agentic-top10.md"
 MCP_PAGE = COVERAGE_DIR / "owasp-mcp-top10.md"
 AST_PAGE = COVERAGE_DIR / "owasp-agentic-skills-top10.md"
 OUT_OF_SCOPE_PAGE = COVERAGE_DIR / "out-of-scope.md"
+AICM_PAGE = COVERAGE_DIR / "csa-aicm.md"
 
 # How many rules map to an entry, bucketed. This says nothing about how much of
 # the entry a scan can judge; the Detection column does (coverage_boundaries).
@@ -259,7 +274,10 @@ def render_out_of_scope() -> str:
         "item below was considered and recorded rather than built. The OWASP coverage "
         "pages ([Agentic Top 10](./owasp-agentic-top10.md), "
         "[MCP Top 10](./owasp-mcp-top10.md), "
-        "[Agentic Skills Top 10](./owasp-agentic-skills-top10.md)) label the matching "
+        "[Agentic Skills Top 10](./owasp-agentic-skills-top10.md)) and the pages for "
+        "[MITRE ATLAS](./mitre-atlas.md), the [OWASP LLM Top 10](./owasp-llm-top10-2025.md), "
+        "[CoSAI's MCP threats](./cosai-mcp-threats.md), [NIST AI 600-1](./nist-ai-600-1.md) "
+        "and [CSA MAESTRO](./csa-maestro.md) label the matching "
         "part of each entry `dynamic: out of scope` or `organisational: out of scope`. "
         "What AAK offers instead is listed as it ships today; an item marked "
         "*Planned* is on the [roadmap](../roadmap.md), not in a release yet.",
@@ -280,6 +298,292 @@ def render_out_of_scope() -> str:
                 )
         lines.append("")
     return "\n".join(lines)
+
+
+# ---------------------------------------------------------------------------
+# MITRE ATLAS, OWASP LLM Top 10 2025, CoSAI MCP, NIST AI 600-1, CSA MAESTRO
+# ---------------------------------------------------------------------------
+
+
+class TaxonomyPage(NamedTuple):
+    """One taxonomy page: where it is written and what its header says.
+
+    A NamedTuple, not a dataclass: tests load this script by path without adding
+    it to ``sys.modules``, and ``@dataclass`` needs its module there.
+    """
+
+    path: Path
+    key: str  # a key of coverage_boundaries.TAXONOMIES
+    field: str  # the RuleDefinition field it reads
+    heading: str
+    version_line: str
+    notes: tuple[str, ...] = ()
+
+
+def _taxonomy_pages() -> tuple[TaxonomyPage, ...]:
+    return (
+        TaxonomyPage(
+            COVERAGE_DIR / "mitre-atlas.md", "mitre_atlas", tax_map.ATLAS, "MITRE ATLAS",
+            f"MITRE ATLAS **{tax.MITRE_ATLAS_VERSION}** (released {tax.MITRE_ATLAS_RELEASED}, "
+            f"data format {tax.MITRE_ATLAS_DATA_FORMAT}), titles from "
+            f"[`ATLAS-{tax.MITRE_ATLAS_VERSION}.yaml`]({tax.MITRE_ATLAS_SOURCE}) at commit "
+            f"`{tax.MITRE_ATLAS_SOURCE_COMMIT[:8]}`. A sub-technique is titled `Parent: Sub`, "
+            f"as [the ATLAS site]({tax.MITRE_ATLAS_URL}) shows it.",
+            (
+                f"Only the {len(tax.MITRE_ATLAS)} techniques AAK references are listed, out of "
+                f"the {tax.MITRE_ATLAS_TECHNIQUES_IN_RELEASE} techniques and sub-techniques in "
+                "the release. The rest describe what an adversary does to a model or a running "
+                "system (reconnaissance, model access and evasion, training-data poisoning, "
+                "model extraction, exfiltration through inference), which a scan of files does "
+                "not see; the [out-of-scope register](./out-of-scope.md) says what AAK offers "
+                "instead.",
+                "ATLAS describes what an adversary does. A version pin for a published "
+                "vulnerability names a flaw, not a technique, so rules with CVE references and "
+                "the rules that match an advisory feed carry an ATLAS id only where a per-rule "
+                "row gives one.",
+            ),
+        ),
+        TaxonomyPage(
+            COVERAGE_DIR / "owasp-llm-top10-2025.md", "owasp_llm", tax_map.LLM,
+            "OWASP Top 10 for LLM Applications 2025",
+            f"OWASP Top 10 for LLM Applications **{tax.OWASP_LLM_VERSION}**, ids and titles as "
+            f"[the project's list]({tax.OWASP_LLM_URL}) writes them.",
+            (
+                "This list is about applications built on a model. AAK scans the agent "
+                "configuration and code around one, so entries about the model's own "
+                "behaviour (LLM04, LLM09) have no rule.",
+            ),
+        ),
+        TaxonomyPage(
+            COVERAGE_DIR / "cosai-mcp-threats.md", "cosai_mcp", tax_map.COSAI,
+            "CoSAI MCP threat categories",
+            f"CoSAI, *Model Context Protocol (MCP) Security*, version **{tax.COSAI_MCP_VERSION}**, "
+            f"threats MCP-T1 to MCP-T12 as [the whitepaper]({tax.COSAI_MCP_SOURCE}) titles them "
+            f"at commit `{tax.COSAI_MCP_SOURCE_COMMIT[:8]}`. The document carries a "
+            f"\"Status: {tax.COSAI_MCP_STATUS}\" heading.",
+            (
+                "CoSAI's threats are MCP's, so only rules with an OWASP MCP reference carry "
+                "one; hooks, skills, instruction files and A2A rules do not. The id comes from "
+                "the row of CoSAI's own crosswalk to the OWASP MCP Top 10 (section 3.3.3) whose "
+                "threat names the same risk.",
+            ),
+        ),
+        TaxonomyPage(
+            COVERAGE_DIR / "nist-ai-600-1.md", "nist_ai_600_1", tax_map.NIST,
+            "NIST AI 600-1 (Generative AI Profile)",
+            f"NIST AI 600-1, *Artificial Intelligence Risk Management Framework: Generative "
+            f"Artificial Intelligence Profile*, **{tax.NIST_AI_600_1_VERSION}** "
+            f"([{tax.NIST_AI_600_1_URL}]({tax.NIST_AI_600_1_URL})), section 2.",
+            (
+                "NIST numbers its twelve risks 2.1 to 2.12 and gives them no ids. "
+                "`NIST-600-1-01` to `NIST-600-1-12` are AAK's labels for those positions, not "
+                "identifiers NIST publishes.",
+            ),
+        ),
+        TaxonomyPage(
+            COVERAGE_DIR / "csa-maestro.md", "maestro", tax_map.MAESTRO_FIELD,
+            "CSA MAESTRO layers",
+            f"CSA MAESTRO (Multi-Agent Environment, Security, Threat, Risk, and Outcome), "
+            f"[published {tax.MAESTRO_VERSION}]({tax.MAESTRO_URL}). The layer numbers are "
+            "CSA's; `MAESTRO-L1` to `MAESTRO-L7` are AAK's labels for them.",
+            (
+                "Each rule sits in one layer, the one its category's surface belongs to; a "
+                "per-rule row adds a second where the rule also reads a model endpoint (L1), "
+                "a data store (L2) or a log (L5). Layer 6 is MAESTRO's vertical layer for "
+                "security and compliance, which holds AAK's statutory rules.",
+            ),
+        ),
+    )
+
+
+def _rules_by(field_name: str) -> dict[str, list[str]]:
+    from agent_audit_kit.rules.builtin import RULES
+
+    by: dict[str, list[str]] = defaultdict(list)
+    for rid in sorted(RULES):
+        for code in getattr(RULES[rid], field_name):
+            by[code].append(rid)
+    return dict(by)
+
+
+def _provenance_by(field_name: str) -> dict[str, dict[str, int]]:
+    """Per id: how many of the rules carrying it were reviewed and how many derived."""
+    from agent_audit_kit.rules.builtin import RULES
+
+    by: dict[str, dict[str, int]] = defaultdict(lambda: {"reviewed": 0, "derived": 0})
+    for rule in RULES.values():
+        how = rule.reference_provenance.get(field_name, "derived")
+        for code in getattr(rule, field_name):
+            by[code][how] += 1
+    return dict(by)
+
+
+def _taxonomy_table(page: TaxonomyPage) -> list[str]:
+    table = boundaries.TAXONOMIES[page.key]
+    cov = _rules_by(page.field)
+    prov = _provenance_by(page.field)
+    lines = [
+        "| Id | Title | Rules mapped | # rules | Reviewed / derived | Detection | Rule IDs |",
+        "| --- | --- | :---: | :---: | :---: | --- | --- |",
+    ]
+    for code in table:
+        rules = cov.get(code, [])
+        counts = prov.get(code, {"reviewed": 0, "derived": 0})
+        rule_text = ", ".join(f"`{r}`" for r in rules) or "—"
+        lines.append(
+            f"| **{code}** | {table[code]} | {_bucket(len(rules))} | {len(rules)} "
+            f"| {counts['reviewed']} / {counts['derived']} "
+            f"| {boundaries.markdown_label(code)} | {rule_text} |"
+        )
+    return lines + [""]
+
+
+def _provenance_summary(field_name: str) -> list[str]:
+    from agent_audit_kit.rules.builtin import RULES
+
+    counts = tax_map.provenance_counts(RULES, field_name)
+    rules = sum(1 for rule in RULES.values() if getattr(rule, field_name))
+    return [
+        "## Reviewed and derived",
+        "",
+        f"**{counts['reviewed'] + counts['derived']} references on {rules} of the {len(RULES)} rules: "
+        f"{counts['reviewed']} reviewed by a person, {counts['derived']} derived.**",
+        "",
+        "A derived reference was not judged rule by rule. `agent_audit_kit/rules/"
+        "taxonomy_map.py` gives it from the rule's category, from the rule's OWASP "
+        "references (which a person reviewed), or from a per-rule row nobody has reviewed "
+        "yet. A reference becomes reviewed when a person confirms it there (`REVIEWED`). "
+        "Each rule's page says which kind its references are, and `rules.json` carries "
+        "the same answer as `reference_provenance`.",
+        "",
+    ]
+
+
+def _unmapped_section(table: dict[str, str]) -> list[str]:
+    rows = [code for code in table if code in tax_map.UNMAPPED]
+    if not rows:
+        return []
+    lines = ["## Entries no rule carries", ""]
+    lines += [f"- **{code}** ({table[code]}): {tax_map.UNMAPPED[code]}" for code in rows]
+    return lines + [""]
+
+
+def render_taxonomy(page: TaxonomyPage) -> str:
+    table = boundaries.TAXONOMIES[page.key]
+    cov = _rules_by(page.field)
+    covered = sum(1 for code in table if cov.get(code))
+    lines = [
+        f"# {page.heading} — AgentAuditKit coverage",
+        "",
+        "> **Generated file — do not edit by hand.** Run "
+        "`python scripts/gen_coverage.py` to regenerate; CI fails if it drifts "
+        "(`scripts/gen_coverage.py --check`).",
+        "",
+        "What AAK does not do, and what it offers instead: "
+        "[out-of-scope register](./out-of-scope.md).",
+        "",
+        page.version_line,
+        "",
+        "## Methodology",
+        "",
+        "Every row is read from the live rule registry: a rule lands on an entry when it "
+        f"carries that id in `{page.field}`. **Rules mapped** buckets the count "
+        f"(≥ {FULL_THRESHOLD}, 1-{FULL_THRESHOLD - 1} or none); it says how many rules name "
+        "an entry, not that the entry is fully detectable. The **Detection** column says which "
+        "part a static scan can judge, which part needs an opt-in mode and which part is out "
+        "of scope, and [Detection labels](#detection-labels) below spell out each part. "
+        "**Reviewed / derived** counts the rules on the entry whose mapping a person reviewed "
+        "and those whose mapping was derived.",
+        "",
+        *_label_legend(),
+        f"**{covered} of {len(table)} entries** carry at least one rule.",
+        "",
+    ]
+    for note in page.notes:
+        lines += [note, ""]
+    lines += _provenance_summary(page.field)
+    lines += ["## Entries", ""]
+    lines += _taxonomy_table(page)
+    lines += _unmapped_section(table)
+    lines += _detection_section_ordered(table)
+    return "\n".join(lines)
+
+
+def _detection_section_ordered(codes: dict[str, str]) -> list[str]:
+    lines = [
+        "## Detection labels",
+        "",
+        "Each entry, split into the parts AAK can and cannot judge, with one label per "
+        "part. An opt-in part names the rules that need the mode.",
+        "",
+    ]
+    for code in codes:
+        lines += boundaries.markdown_facets(code, codes[code])
+    return lines
+
+
+def render_aicm() -> str:
+    """The CSA AICM page: controls touched out of the v1.1 total, per domain."""
+    from agent_audit_kit.rules.builtin import RULES
+
+    cov = _rules_by("aicm_references")
+    touched = sorted(cov, key=lambda c: (list(tax.CSA_AICM_DOMAINS).index(tax.aicm_domain(c)), c))
+    lines = [
+        "# CSA AI Controls Matrix (AICM) — AgentAuditKit coverage",
+        "",
+        "> **Generated file — do not edit by hand.** Run "
+        "`python scripts/gen_coverage.py` to regenerate; CI fails if it drifts "
+        "(`scripts/gen_coverage.py --check`).",
+        "",
+        f"CSA AI Controls Matrix **v{tax.CSA_AICM_VERSION}** (released {tax.CSA_AICM_RELEASED}; "
+        f"control titles from CSA's machine-readable bundle {tax.CSA_AICM_BUNDLE}), "
+        f"[{tax.CSA_AICM_URL}]({tax.CSA_AICM_URL}).",
+        "",
+        f"**Controls touched: {len(touched)} of {tax.CSA_AICM_TOTAL} (v{tax.CSA_AICM_VERSION}).** "
+        f"{sum(1 for r in RULES.values() if r.aicm_references)} of {len(RULES)} rules carry at "
+        "least one AICM control.",
+        "",
+        "AICM is a control framework, not a list of risks: most of its controls are "
+        "processes (policies, audits, training, business continuity) that no file in a "
+        "repository shows. A control is touched when a rule reports a file that falls short "
+        "of it; that is evidence for an assessor, not a claim that the control is met or "
+        "assessed. Each tag is written per rule in the registry "
+        "(`agent_audit_kit/rules/builtin.py`); none is derived from a category. "
+        "`aak scan --compliance aicm` writes the findings as CSV, one row per control.",
+        "",
+        "## Per domain",
+        "",
+        "| Domain | Title | Controls touched |",
+        "| --- | --- | :---: |",
+    ]
+    for prefix, (title, total) in tax.CSA_AICM_DOMAINS.items():
+        k = sum(1 for c in touched if tax.aicm_domain(c) == prefix)
+        lines.append(f"| {prefix} | {title} | {k} of {total} |")
+    lines += [
+        "",
+        "## Controls touched",
+        "",
+        "| Control | Title (v1.1) | # rules | Rule IDs |",
+        "| --- | --- | :---: | --- |",
+    ]
+    for control in touched:
+        rules = cov[control]
+        rule_text = ", ".join(f"`{r}`" for r in rules)
+        lines.append(
+            f"| {control} | {tax.CSA_AICM_TITLES[control]} | {len(rules)} | {rule_text} |"
+        )
+    lines += [
+        "",
+        "## Re-tagged for v1.1",
+        "",
+        "The registry's AICM tags were checked against v1.1's control titles. These ids "
+        "were replaced:",
+        "",
+        "| Former id | Now, and why |",
+        "| --- | --- |",
+    ]
+    lines += [f"| {old} | {why} |" for old, why in tax.AICM_RETAGGED_FOR_V1_1.items()]
+    return "\n".join(lines + [""])
 
 
 def _toolkit_note(covered: int, total: int) -> str:
@@ -307,6 +611,8 @@ def _targets() -> list[tuple[Path, str]]:
         (MCP_PAGE, render_mcp()),
         (AST_PAGE, render_ast()),
         (OUT_OF_SCOPE_PAGE, render_out_of_scope()),
+        *((page.path, render_taxonomy(page)) for page in _taxonomy_pages()),
+        (AICM_PAGE, render_aicm()),
     ]
 
 
@@ -326,11 +632,11 @@ def check() -> int:
             stale.append(str(path.relative_to(REPO_ROOT)))
     if stale:
         sys.stderr.write(
-            "Stale OWASP coverage pages: " + ", ".join(stale)
+            "Stale coverage pages: " + ", ".join(stale)
             + "\nRun `python scripts/gen_coverage.py` and commit.\n"
         )
         return 1
-    print("OWASP coverage tables are up to date.")
+    print("Coverage pages are up to date.")
     return 0
 
 

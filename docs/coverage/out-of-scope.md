@@ -2,7 +2,7 @@
 
 > **Generated file — do not edit by hand.** It is rendered from `OUT_OF_SCOPE` in `agent_audit_kit/output/coverage_boundaries.py`; run `python scripts/gen_coverage.py` to regenerate.
 
-A scanner that claims to be complete has to say what it will not do. Each item below was considered and recorded rather than built. The OWASP coverage pages ([Agentic Top 10](./owasp-agentic-top10.md), [MCP Top 10](./owasp-mcp-top10.md), [Agentic Skills Top 10](./owasp-agentic-skills-top10.md)) label the matching part of each entry `dynamic: out of scope` or `organisational: out of scope`. What AAK offers instead is listed as it ships today; an item marked *Planned* is on the [roadmap](../roadmap.md), not in a release yet.
+A scanner that claims to be complete has to say what it will not do. Each item below was considered and recorded rather than built. The OWASP coverage pages ([Agentic Top 10](./owasp-agentic-top10.md), [MCP Top 10](./owasp-mcp-top10.md), [Agentic Skills Top 10](./owasp-agentic-skills-top10.md)) and the pages for [MITRE ATLAS](./mitre-atlas.md), the [OWASP LLM Top 10](./owasp-llm-top10-2025.md), [CoSAI's MCP threats](./cosai-mcp-threats.md), [NIST AI 600-1](./nist-ai-600-1.md) and [CSA MAESTRO](./csa-maestro.md) label the matching part of each entry `dynamic: out of scope` or `organisational: out of scope`. What AAK offers instead is listed as it ships today; an item marked *Planned* is on the [roadmap](../roadmap.md), not in a release yet.
 
 ## A scan of files cannot judge it
 

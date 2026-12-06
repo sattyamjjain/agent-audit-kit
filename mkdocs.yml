@@ -41,6 +41,12 @@ nav:
       - OWASP Agentic Top 10: coverage/owasp-agentic-top10.md
       - OWASP MCP Top 10: coverage/owasp-mcp-top10.md
       - OWASP Agentic Skills Top 10: coverage/owasp-agentic-skills-top10.md
+      - OWASP LLM Top 10 2025: coverage/owasp-llm-top10-2025.md
+      - MITRE ATLAS: coverage/mitre-atlas.md
+      - CoSAI MCP threats: coverage/cosai-mcp-threats.md
+      - NIST AI 600-1: coverage/nist-ai-600-1.md
+      - CSA MAESTRO: coverage/csa-maestro.md
+      - CSA AI Controls Matrix: coverage/csa-aicm.md
       - Agent clients and files read: coverage/clients.md
       - What AAK does not do: coverage/out-of-scope.md
       - Session transcripts: session-transcripts.md

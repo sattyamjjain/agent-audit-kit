@@ -875,6 +875,11 @@ def make_finding(
         aicm_references=rule.aicm_references,
         owasp_ast_references=rule.owasp_ast_references,
         related_locations=related_locations or [],
+        atlas_references=rule.atlas_references,
+        owasp_llm_references=rule.owasp_llm_references,
+        cosai_mcp_references=rule.cosai_mcp_references,
+        nist_ai_600_1_references=rule.nist_ai_600_1_references,
+        maestro_references=rule.maestro_references,
     )
 
 

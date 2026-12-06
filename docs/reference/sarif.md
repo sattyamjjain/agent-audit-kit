@@ -85,7 +85,7 @@ the rule's references), `defaultConfiguration.level` and a `properties` bag:
 |---|---|
 | `security-severity` | The rule's severity as a score GitHub reads: `9.5` critical, `7.5` high, `5.0` medium, `2.0` low, `0.5` info |
 | `precision` | `high` for every rule today |
-| `tags` | `security`, the category, then each CVE id and `OWASP-Agentic-<id>`, `Adversa-<id>`, `incident-<id>` and `AICM-<id>` for the rule's references ([encoding](../rule-schema.md#sarif-tag-encoding)) |
+| `tags` | `security`, the category, then each CVE id and `OWASP-Agentic-<id>`, `Adversa-<id>`, `incident-<id>`, `AICM-<id>`, `OWASP-MCP-<id>`, `OWASP-AST-<id>`, `OWASP-LLM-<id>`, `ATLAS-<id>`, `CoSAI-<id>` and the NIST AI 600-1 and MAESTRO ids for the rule's references ([encoding](../rule-schema.md#sarif-tag-encoding)), at most 20: GitHub rejects a file with more on one rule, so surplus CVE tags are dropped first (each CVE stays in the help text's references) |
 
 `helpUri` is the rule's own page, `https://sattyamjjain.github.io/agent-audit-kit/docs/rules/<id>/`.
 A rule id the registry does not hold gets only `id`, `shortDescription` and

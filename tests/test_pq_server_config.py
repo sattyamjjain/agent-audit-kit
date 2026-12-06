@@ -47,7 +47,7 @@ def test_the_rules_are_low_transport_findings_with_their_framework_references(ru
     assert rule.severity is Severity.LOW
     assert rule.category is Category.TRANSPORT_SECURITY
     assert rule.owasp_agentic_references == ["ASI07"]
-    assert rule.aicm_references == ["CEK-08"]
+    assert rule.aicm_references == ["CEK-03"]
     assert not rule.owasp_mcp_references and not rule.cve_references
     text = " ".join((rule.title, rule.description, rule.remediation, rule.limitations)).lower()
     assert "quantum-safe" not in text and "broken" not in text

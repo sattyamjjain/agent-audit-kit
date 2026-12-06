@@ -52,6 +52,14 @@ def _finding_to_dict(finding: Finding, line_cache: LineCache) -> dict:
         "owaspAstReferences": finding.owasp_ast_references,
         "incidentReferences": finding.incident_references,
         "aicmReferences": finding.aicm_references,
+        # Rule schema 4: MITRE ATLAS, OWASP LLM Top 10 2025, CoSAI MCP threats,
+        # NIST AI 600-1 and CSA MAESTRO. Mostly derived, not reviewed: the rule's
+        # `reference_provenance` in rules.json says which (`rules/taxonomy_map.py`).
+        "atlasReferences": finding.atlas_references,
+        "owaspLlmReferences": finding.owasp_llm_references,
+        "cosaiMcpReferences": finding.cosai_mcp_references,
+        "nistAi6001References": finding.nist_ai_600_1_references,
+        "maestroReferences": finding.maestro_references,
     }
     if finding.related_locations:
         d["relatedLocations"] = finding.related_locations

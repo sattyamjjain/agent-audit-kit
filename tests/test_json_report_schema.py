@@ -168,7 +168,8 @@ def test_existing_consumers_keep_every_pre_v1_key_in_place() -> None:
     assert tuple(keys[: len(PRE_V1_FINDING_KEYS)]) == PRE_V1_FINDING_KEYS
     assert keys[len(PRE_V1_FINDING_KEYS):] == [
         "helpUri", "fingerprint", "owaspAstReferences", "incidentReferences", "aicmReferences",
-        "relatedLocations",
+        "atlasReferences", "owaspLlmReferences", "cosaiMcpReferences", "nistAi6001References",
+        "maestroReferences", "relatedLocations",
     ]
     assert set(PRE_V1_SUMMARY_KEYS) <= set(doc["summary"])
     assert {"tool", "version", "summary", "findings"} <= set(doc)
@@ -197,6 +198,13 @@ def test_a_finding_from_the_registry_carries_its_reference_lists() -> None:
     assert written["owaspAstReferences"] == RULES[rule_id].owasp_ast_references
     assert written["incidentReferences"] == finding.incident_references
     assert written["aicmReferences"] == finding.aicm_references
+    rule = RULES[rule_id]
+    assert written["atlasReferences"] == rule.atlas_references
+    assert written["owaspLlmReferences"] == rule.owasp_llm_references
+    assert written["cosaiMcpReferences"] == rule.cosai_mcp_references
+    assert written["nistAi6001References"] == rule.nist_ai_600_1_references
+    assert written["maestroReferences"] == rule.maestro_references
+    assert rule.maestro_references, "every mapped rule sits in a MAESTRO layer"
 
 
 def test_json_and_json_v1_write_the_same_bytes(

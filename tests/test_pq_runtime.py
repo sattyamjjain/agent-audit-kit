@@ -120,7 +120,7 @@ def test_the_rule_is_info_supply_chain_and_says_what_it_cannot_see() -> None:
     rule = RULES[RULE]
     assert rule.severity is Severity.INFO
     assert rule.category is Category.SUPPLY_CHAIN
-    assert rule.owasp_agentic_references == ["ASI07"] and rule.aicm_references == ["CEK-08"]
+    assert rule.owasp_agentic_references == ["ASI07"] and rule.aicm_references == ["CEK-03"]
     assert not rule.owasp_mcp_references and not rule.cve_references
     text = f"{rule.title} {rule.description} {rule.remediation} {rule.limitations}".lower()
     for word in ("quantum-safe", "is vulnerable", "negotiates classical", "broken"):

@@ -52,6 +52,11 @@ FINDING_FIELDS = FINDING_REQUIRED + (
     "owasp_ast_references",
     "related_locations",
     "suppression",
+    "atlas_references",
+    "owasp_llm_references",
+    "cosai_mcp_references",
+    "nist_ai_600_1_references",
+    "maestro_references",
 )
 SCAN_RESULT_FIELDS = (
     "findings",

@@ -69,7 +69,7 @@ def test_mcpwn_rule_tagged_iam_01() -> None:
 
 
 def test_loginj_rule_tagged_log_06() -> None:
-    assert "LOG-06" in RULES["AAK-LOGINJ-001"].aicm_references
+    assert "LOG-02" in RULES["AAK-LOGINJ-001"].aicm_references
 
 
 def test_overlay_idempotent() -> None:
@@ -92,7 +92,7 @@ def test_csv_ordered_by_control_then_rule() -> None:
         _finding("AAK-MCPWN-001"),       # IAM-01
         _finding("AAK-SECRET-001"),      # DSP-17
         _finding("AAK-SECRET-002"),      # DSP-17
-        _finding("AAK-LOGINJ-001"),      # LOG-06
+        _finding("AAK-LOGINJ-001"),      # LOG-02
     ]
     csv_text = fmt_aicm(result)
     rows = list(csv.reader(io.StringIO(csv_text)))
@@ -100,8 +100,8 @@ def test_csv_ordered_by_control_then_rule() -> None:
     assert header[0] == "aicm_control"
     body = rows[1:]
     controls = [r[0] for r in body]
-    # DSP-17 entries first, then IAM-01, then LOG-06.
-    assert controls == ["DSP-17", "DSP-17", "IAM-01", "LOG-06"]
+    # DSP-17 entries first, then IAM-01, then LOG-02.
+    assert controls == ["DSP-17", "DSP-17", "IAM-01", "LOG-02"]
     # Within the DSP-17 group, sorted by rule_id.
     assert [r[1] for r in body[:2]] == ["AAK-SECRET-001", "AAK-SECRET-002"]
 

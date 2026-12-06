@@ -28,8 +28,10 @@ Up to 0.6.39 the report had no version. `json-v1` adds keys and changes nothing
 that was there:
 
 - A new first top-level key, `schemaVersion`.
-- Five new keys on every finding, after the existing ones: `helpUri`,
-  `fingerprint`, `owaspAstReferences`, `incidentReferences` and `aicmReferences`.
+- Ten new keys on every finding, after the existing ones: `helpUri`,
+  `fingerprint`, `owaspAstReferences`, `incidentReferences`, `aicmReferences`,
+  and the rule schema 4 references `atlasReferences`, `owaspLlmReferences`,
+  `cosaiMcpReferences`, `nistAi6001References` and `maestroReferences`.
 - Every earlier key keeps its name, type, meaning and order, including
   `relatedLocations`, whose items keep their snake_case keys (`file_path`,
   `line_number`, `message`).
@@ -106,6 +108,11 @@ severity, because they say part of the run is missing.
 | `owaspAstReferences` | string array | OWASP Agentic Skills Top 10 ids, such as `AST01` |
 | `incidentReferences` | string array | Disclosed incidents behind the rule, `<VENDOR>-<DATE>` |
 | `aicmReferences` | string array | CSA AI Controls Matrix control ids |
+| `atlasReferences` | string array | MITRE ATLAS technique ids, such as `AML.T0051` |
+| `owaspLlmReferences` | string array | OWASP Top 10 for LLM Applications 2025 ids, such as `LLM01:2025` |
+| `cosaiMcpReferences` | string array | CoSAI MCP threat ids, such as `MCP-T4` |
+| `nistAi6001References` | string array | NIST AI 600-1 risks, `NIST-600-1-01` to `-12` (AAK's labels for the document's twelve risks in order) |
+| `maestroReferences` | string array | CSA MAESTRO layers, `MAESTRO-L1` to `-L7` |
 | `relatedLocations` | array | Only when the finding has them: other files that, with `filePath`, make up the finding, each `{file_path, line_number, message}` |
 | `suppression` | object | On every entry of `suppressedFindings`, and on an open finding whose waiver expired ([below](#suppressions)) |
 
