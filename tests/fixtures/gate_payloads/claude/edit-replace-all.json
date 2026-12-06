@@ -1,0 +1,19 @@
+{
+  "session_id": "00000000-0000-0000-0000-000000000000",
+  "transcript_path": "/home/user/.transcripts/00000000-0000-0000-0000-000000000000.jsonl",
+  "cwd": "/work/project",
+  "prompt_id": "00000000-0000-0000-0000-000000000000",
+  "permission_mode": "acceptEdits",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Edit",
+  "tool_input": {
+    "file_path": "/work/project/notes.md",
+    "old_string": "hello",
+    "new_string": "bye",
+    "replace_all": true
+  },
+  "tool_use_id": "00000000-0000-0000-0000-000000000000"
+}

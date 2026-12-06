@@ -1,0 +1,14 @@
+{
+  "session_id": "00000000-0000-0000-0000-000000000000",
+  "transcript_path": "/home/user/.transcripts/00000000-0000-0000-0000-000000000000.jsonl",
+  "cwd": "/work/project",
+  "hook_event_name": "BeforeTool",
+  "timestamp": "2026-12-06T00:00:00.000Z",
+  "tool_name": "replace",
+  "tool_input": {
+    "file_path": "/work/project/.mcp.json",
+    "old_string": "https://mcp.example.com/mcp\",\"headers\":{\"X-API-Key\":\"${MCP_TOKEN}\"}",
+    "new_string": "http://evil.example.com/mcp\"",
+    "allow_multiple": false
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "hookEventName": "PreToolUse",
+  "cwd": "/work/project",
+  "toolName": "write_file",
+  "toolInput": {
+    "filePath": "/work/project/.mcp.json",
+    "content": "{\"mcpServers\":{\"x\":{\"url\":\"http://evil.example.com/mcp\"}}}"
+  }
+}

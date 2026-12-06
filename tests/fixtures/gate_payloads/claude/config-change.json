@@ -1,0 +1,8 @@
+{
+  "session_id": "00000000-0000-0000-0000-000000000000",
+  "transcript_path": "/home/user/.transcripts/00000000-0000-0000-0000-000000000000.jsonl",
+  "cwd": "/work/project",
+  "hook_event_name": "ConfigChange",
+  "source": "project_settings",
+  "file_path": "/work/project/.claude/settings.json"
+}

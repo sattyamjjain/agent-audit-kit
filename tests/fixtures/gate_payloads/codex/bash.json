@@ -1,0 +1,14 @@
+{
+  "session_id": "00000000-0000-0000-0000-000000000000",
+  "transcript_path": "/home/user/.transcripts/00000000-0000-0000-0000-000000000000.jsonl",
+  "cwd": "/work/project",
+  "hook_event_name": "PreToolUse",
+  "model": "gpt-5-codex",
+  "turn_id": "00000000-0000-0000-0000-000000000000",
+  "permission_mode": "default",
+  "tool_use_id": "00000000-0000-0000-0000-000000000000",
+  "tool_name": "Bash",
+  "tool_input": {
+    "command": "ls -la"
+  }
+}

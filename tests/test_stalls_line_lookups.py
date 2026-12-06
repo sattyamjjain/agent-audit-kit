@@ -1500,6 +1500,34 @@ def _vet_command(root: Path) -> tuple[list[object], set[str]]:
     return [], {"command.txt"}
 
 
+def _codex_patch_hunks(root: Path) -> tuple[list[object], set[str]]:
+    """The config gate applying a Codex patch: every hunk's search starts where the last matched."""
+    from agent_audit_kit.gate import codex_patch
+
+    [op] = codex_patch.parse((root / "patch.txt").read_text(encoding="utf-8"))
+    codex_patch.apply(op, (root / "file.txt").read_text(encoding="utf-8"))
+    return [], {"patch.txt"}
+
+
+def _gate_copilot_toolargs(root: Path) -> tuple[list[object], set[str]]:
+    """The config gate reading Copilot's `toolArgs` string: nesting past the reader's limit is refused."""
+    from agent_audit_kit.gate import payloads
+
+    try:
+        payloads.parse("copilot", "pre-tool-use", payloads.parse_bytes((root / "payload.txt").read_bytes()))
+    except payloads.PayloadError:
+        pass
+    return [], {"payload.txt"}
+
+
+def _gate_shell_prefilter(root: Path) -> tuple[list[object], set[str]]:
+    """The config gate's shell prefilter on one long command line."""
+    from agent_audit_kit.gate import shell
+
+    shell.PREFILTER.search((root / "command.txt").read_text(encoding="utf-8"))
+    return [], {"command.txt"}
+
+
 def _lsp_one_line_diagnostics(root: Path) -> tuple[list[object], set[str]]:
     """Diagnostics for k findings on one long line of a buffer: the line is measured once."""
     from agent_audit_kit.ide import lsp_diag
@@ -2896,6 +2924,17 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "vet-command-tokens": (_vet_command, lambda k: {"command.txt": "npx -y some-pkg@1.0.0 " + " ".join(f"--a{i}" for i in range(k))}, 500, False),
     "vet-command-installs": (_vet_command, lambda k: {"command.txt": "pip install " + " ".join(f"p{i}==1.0" for i in range(k))}, 500, False),
     "vet-command-segments": (_vet_command, lambda k: {"command.txt": " && ".join("echo x" for _ in range(k))}, 500, False),
+    # The config gate, before it was released: a patch's hunks are each searched for from
+    # where the last one matched (Knuth-Morris-Pratt over lines), a toolArgs string nested
+    # past the JSON reader's limit is refused after one count, and the shell prefilter is one
+    # regex search over the command line.
+    "codex-patch-hunks": (_codex_patch_hunks, lambda k: {
+        "file.txt": "".join(f"line {i}\n" for i in range(k)),
+        "patch.txt": "*** Begin Patch\n*** Update File: f\n" + "".join(f"@@\n-line {i}\n+LINE {i}\n" for i in range(k))
+        + "*** End Patch\n"}, 2_000, False),
+    "gate-copilot-toolargs-string": (_gate_copilot_toolargs, lambda k: {"payload.txt": json.dumps(
+        {"toolName": "create", "toolArgs": '{"a":' * k + "1" + "}" * k})}, 2_000, False),
+    "gate-shell-prefilter": (_gate_shell_prefilter, lambda k: {"command.txt": "ab-" * (10 * k)}, 2_000, False),
     "lsp-one-line-diagnostics": (_lsp_one_line_diagnostics, lambda k: {"buffer.txt": "a" * (90 * k), "count.txt": str(4 * k)}, 1_000, False),
 }
 

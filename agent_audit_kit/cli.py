@@ -22,6 +22,7 @@ from agent_audit_kit.commands._help import START_HERE, SectionedGroup
 from agent_audit_kit.commands.check_file import check_file_cmd
 from agent_audit_kit.commands.discover import discover_cmd
 from agent_audit_kit.commands.fix import fix_cmd
+from agent_audit_kit.commands.hook import hook_cmd
 from agent_audit_kit.commands._live_options import live_options, live_settings
 from agent_audit_kit.commands.inspect_ide import inspect_ide_cmd
 from agent_audit_kit.commands.install_precommit import install_precommit_cmd
@@ -99,6 +100,7 @@ cli.add_command(rule_cmd)
 cli.add_command(fix_cmd)
 cli.add_command(mcp_cmd)
 cli.add_command(vet_cmd)
+cli.add_command(hook_cmd)
 
 
 @cli.command("pin")

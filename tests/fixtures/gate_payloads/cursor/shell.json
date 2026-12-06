@@ -1,0 +1,10 @@
+{
+  "conversation_id": "00000000-0000-0000-0000-000000000000",
+  "generation_id": "00000000-0000-0000-0000-000000000000",
+  "hook_event_name": "beforeShellExecution",
+  "command": "ls -la",
+  "cwd": "/work/project",
+  "workspace_roots": [
+    "/work/project"
+  ]
+}

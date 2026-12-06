@@ -26,8 +26,8 @@ The same as `aak scan`: 0 when nothing reaches `--fail-on`, 1 for a finding at o
 above it or for an incomplete check (a scanner crashed or refused the file), 2 for an
 error (a missing or unreadable file, a symbolic link, content over 2,000,000 bytes, a
 path outside `--project-root`, a malformed config). `--fail-on` defaults to the
-config's `fail-on`, else `critical`, as for `aak scan`. The config-gate hooks planned
-for a later release deny on HIGH as well: they judge an edit before it lands, a scan
+config's `fail-on`, else `critical`, as for `aak scan`. The [config-gate
+hooks](config-gate.md) deny on HIGH as well: they judge an edit before it lands, a scan
 judges what is there.
 
 A file AAK does not read prints `PATH is not a file AAK reads (kind: other);

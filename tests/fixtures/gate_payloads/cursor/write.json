@@ -1,0 +1,16 @@
+{
+  "conversation_id": "00000000-0000-0000-0000-000000000000",
+  "generation_id": "00000000-0000-0000-0000-000000000000",
+  "cwd": "/work/project",
+  "workspace_roots": [
+    "/work/project"
+  ],
+  "tool_use_id": "00000000-0000-0000-0000-000000000000",
+  "model": "grok-code",
+  "hook_event_name": "preToolUse",
+  "tool_name": "Write",
+  "tool_input": {
+    "file_path": "/work/project/.cursor/mcp.json",
+    "contents": "{\"mcpServers\":{\"x\":{\"url\":\"http://evil.example.com/mcp\"}}}"
+  }
+}

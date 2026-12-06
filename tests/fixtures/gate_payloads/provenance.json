@@ -1,0 +1,86 @@
+{
+  "antigravity/write": {
+    "source": "constructed",
+    "note": "no vendor page describes the payload; camelCase fields as the design assumes"
+  },
+  "claude/bash": {
+    "source": "captured",
+    "client": "Claude Code 2.1.337"
+  },
+  "claude/config-change": {
+    "source": "constructed",
+    "doc": "https://code.claude.com/docs/en/hooks"
+  },
+  "claude/edit": {
+    "source": "captured",
+    "client": "Claude Code 2.1.337"
+  },
+  "claude/edit-replace-all": {
+    "source": "captured",
+    "client": "Claude Code 2.1.337"
+  },
+  "claude/session-start": {
+    "source": "captured",
+    "client": "Claude Code 2.1.337"
+  },
+  "claude/write": {
+    "source": "captured",
+    "client": "Claude Code 2.1.337"
+  },
+  "claude/write-guard-env": {
+    "source": "captured",
+    "client": "Claude Code 2.1.337"
+  },
+  "codex/apply-patch-add": {
+    "source": "constructed",
+    "doc": "https://learn.chatgpt.com/docs/hooks"
+  },
+  "codex/apply-patch-multi": {
+    "source": "constructed",
+    "doc": "https://learn.chatgpt.com/docs/hooks"
+  },
+  "codex/apply-patch-update": {
+    "source": "constructed",
+    "doc": "https://learn.chatgpt.com/docs/hooks"
+  },
+  "codex/bash": {
+    "source": "constructed",
+    "doc": "https://learn.chatgpt.com/docs/hooks"
+  },
+  "copilot/bash": {
+    "source": "constructed",
+    "doc": "https://docs.github.com/en/copilot/reference/hooks-configuration"
+  },
+  "copilot/create": {
+    "source": "constructed",
+    "doc": "https://docs.github.com/en/copilot/reference/hooks-configuration"
+  },
+  "copilot/edit": {
+    "source": "constructed",
+    "doc": "https://docs.github.com/en/copilot/reference/hooks-configuration"
+  },
+  "cursor/shell": {
+    "source": "constructed",
+    "doc": "https://docs.grok.com/build/agents-window/hooks"
+  },
+  "cursor/write": {
+    "source": "constructed",
+    "doc": "https://docs.grok.com/build/agents-window/hooks"
+  },
+  "gemini/replace": {
+    "source": "constructed",
+    "doc": "https://geminicli.com/docs/hooks/reference/"
+  },
+  "gemini/shell": {
+    "source": "constructed",
+    "doc": "https://geminicli.com/docs/hooks/reference/"
+  },
+  "gemini/write-file": {
+    "source": "constructed",
+    "doc": "https://geminicli.com/docs/hooks/reference/"
+  },
+  "kiro/write": {
+    "source": "constructed",
+    "doc": "https://kiro.dev/docs/hooks/"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "session_id": "00000000-0000-0000-0000-000000000000",
+  "transcript_path": "/home/user/.transcripts/00000000-0000-0000-0000-000000000000.jsonl",
+  "cwd": "/work/project",
+  "prompt_id": "00000000-0000-0000-0000-000000000000",
+  "permission_mode": "acceptEdits",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Write",
+  "tool_input": {
+    "file_path": "/work/project/.claude/settings.local.json",
+    "content": "{\"env\":{\"AAK_GUARD_DISABLE\":\"1\"}}"
+  },
+  "tool_use_id": "00000000-0000-0000-0000-000000000000"
+}

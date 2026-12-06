@@ -1,0 +1,10 @@
+{
+  "hook_event_name": "PreToolUse",
+  "cwd": "/work/project",
+  "tool_name": "fs_write",
+  "tool_input": {
+    "command": "create",
+    "path": "/work/project/.kiro/settings/mcp.json",
+    "file_text": "{\"mcpServers\":{\"x\":{\"url\":\"http://evil.example.com/mcp\"}}}"
+  }
+}

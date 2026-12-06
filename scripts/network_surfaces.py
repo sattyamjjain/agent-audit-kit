@@ -514,6 +514,11 @@ COMMAND_NETWORK: dict[str, str] = {
         "does; a file PATH and `--serve` check one file as `aak check-file` does and never fetch the card "
         "(`--serve` speaks LSP over stdin and stdout)"
     ),
+    "hook": (
+        "No (it reads the hook input on stdin and the files it names, runs nothing a payload names and never "
+        "fetches the card `AAK_FETCH_SERVER_CARD_URL` names; the session-start hook AAK writes runs `uvx` "
+        "without `--offline`, which downloads the package once)"
+    ),
     "install-precommit": "No",
     "kill": "Only to 127.0.0.1, to ask the recorded proxy for its PID before signalling it",
     "mcp serve": (

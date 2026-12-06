@@ -39,7 +39,7 @@ __all__ = [
 #: Top-level commands by section, in the order `aak --help` prints them.
 COMMAND_SECTIONS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("Start here", ("scan", "check-file", "discover", "rule")),
-    ("In your assistant", ("mcp", "vet")),
+    ("In your assistant", ("mcp", "hook", "vet")),
     ("Fix and track", ("fix", "suggest", "diff", "pin", "verify", "watch")),
     ("Reports and evidence", ("report", "score", "sbom", "vex", "coverage", "export-rules", "verify-bundle")),
     ("CI and alerts", ("install-precommit", "update", "notify", "watch-cve")),

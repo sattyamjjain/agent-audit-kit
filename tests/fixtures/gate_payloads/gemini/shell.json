@@ -1,0 +1,11 @@
+{
+  "session_id": "00000000-0000-0000-0000-000000000000",
+  "transcript_path": "/home/user/.transcripts/00000000-0000-0000-0000-000000000000.jsonl",
+  "cwd": "/work/project",
+  "hook_event_name": "BeforeTool",
+  "timestamp": "2026-12-06T00:00:00.000Z",
+  "tool_name": "run_shell_command",
+  "tool_input": {
+    "command": "ls -la"
+  }
+}

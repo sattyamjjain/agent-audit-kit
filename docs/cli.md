@@ -36,6 +36,7 @@ and which credential is read.
 |---|---|---|
 | [`aak mcp serve`](#aak-mcp-serve) | Answer MCP requests on stdin and stdout until stdin closes (offline, read-only by default). | No (it speaks MCP over stdin and stdout, starts no configured server and never fetches the card `AAK_FETCH_SERVER_CARD_URL` names) |
 | [`aak mcp tools`](#aak-mcp-tools) | Print the tools `aak mcp serve` lists, without starting it. | No |
+| [`aak hook`](#aak-hook) | Judge an agent's edit or command before the host runs it (an assistant's hook runs this). | No (it reads the hook input on stdin and the files it names, runs nothing a payload names and never fetches the card `AAK_FETCH_SERVER_CARD_URL` names; the session-start hook AAK writes runs `uvx` without `--offline`, which downloads the package once) |
 | [`aak vet`](#aak-vet) | Check a package, a launch command or a downloaded skill or server directory before installing it. | No (it reads the offline feeds, runs nothing it checks and never fetches the card `AAK_FETCH_SERVER_CARD_URL` names) |
 
 #### Fix and track
@@ -325,7 +326,7 @@ A pin file that exists but cannot be read (not valid JSON, not UTF-8, not a map 
 Every option of every command except `aak scan`, whose flags are in [Scan flags](#scan-flags) above. Hidden options are left out, as `--help` leaves them out.
 
 <!-- cli-options:begin -->
-`--help` works on every command and `--version` on every command except `aak check-file`, `aak corpus update`, `aak mcp serve`, `aak mcp tools`, `aak pipelock import`, `aak rule show`, `aak rule list`, `aak rule lint` and `aak vet`, so neither is repeated in the tables below.
+`--help` works on every command and `--version` on every command except `aak check-file`, `aak corpus update`, `aak hook`, `aak mcp serve`, `aak mcp tools`, `aak pipelock import`, `aak rule show`, `aak rule list`, `aak rule lint` and `aak vet`, so neither is repeated in the tables below.
 
 ### `aak`
 
@@ -435,6 +436,18 @@ Auto-fix known security issues.
 | `--diff` | flag | off | With --dry-run, print the unified diff of each file a fix would change (credential values masked). |
 | `--rule` | `ID`, repeatable |  | Only run the fix for this rule id; repeat for more. |
 | `--file` | `PATH`, repeatable |  | Only fix findings in this file, relative to PATH or absolute inside it; repeat for more. |
+
+### `aak hook`
+
+Judge an agent's edit or command before the host runs it (an assistant's hook runs this).
+
+`aak hook [OPTIONS] {claude|codex|copilot|cursor|gemini|kiro|antigravity} {pre-tool-use|config-change|session-start|before-shell|before-tool}`
+
+| Option | Value | Default | What it does |
+|---|---|---|---|
+| `--fail-on` | `critical`, `high`, `medium`, `low`, `info` |  | Deny an edit that adds a finding at or above this severity (default: high). |
+| `--on-failure` | `allow`, `block` |  | What an edit the gate cannot check gets: block denies it (default), allow lets it through with a note. |
+| `--shell` | `off`, `warn`, `block` |  | Launch and install commands the offline feeds flag: block denies them (default), warn notes them, off does not look. |
 
 ### `aak inspect-ide`
 

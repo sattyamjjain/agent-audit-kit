@@ -1,0 +1,7 @@
+{
+  "sessionId": "00000000-0000-0000-0000-000000000000",
+  "timestamp": 1765000000000,
+  "cwd": "/work/project",
+  "toolName": "bash",
+  "toolArgs": "{\"command\": \"ls -la\"}"
+}
