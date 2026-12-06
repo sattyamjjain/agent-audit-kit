@@ -32,6 +32,7 @@ from agent_audit_kit.commands._common import (
 from agent_audit_kit.engine import run_scan
 from agent_audit_kit.malicious_feed import DEFAULT_MAX_FEED_AGE_DAYS, stale_feed_warnings
 from agent_audit_kit.models import Finding
+from agent_audit_kit.output.frameworks import COMPLIANCE_CHOICES
 from agent_audit_kit.output.notices import no_agent_surface_notice
 from agent_audit_kit.sarif.fingerprints import LineCache
 
@@ -143,7 +144,7 @@ DEFAULT_FAIL_ON_LINE = (
 @click.option("--verbose", "-v", is_flag=True, default=False, help="Show detailed scan progress.")
 @click.option("--score", "show_score", is_flag=True, default=False, help="Show security score and grade.")
 @click.option("--owasp-report", is_flag=True, default=False, help="Show OWASP coverage matrix.")
-@click.option("--compliance", default=None, help="Compliance framework: eu-ai-act, soc2, iso27001, iso42001, hipaa, nist-ai-rmf, nsa-mcp-csi-2026 (NSA AISC MCP Security CSI, U/OO/6030316-26), aicm (CSA AI Controls Matrix, CSV output), mcp-2026-roadmap (MCP 2026 Roadmap conformance).")
+@click.option("--compliance", default=None, type=click.Choice(COMPLIANCE_CHOICES), help="Print a compliance report for this framework instead of the findings (the frameworks `aak report --framework` takes); aicm writes the CSA AI Controls Matrix as CSV.")
 @click.option("--verify-secrets", is_flag=True, default=False, help="Actively verify whether detected Anthropic, OpenAI, GitHub and GitLab keys are live (makes network calls; AWS and GCP keys are reported but not checked).")
 @click.option(
     "--probe-tls",

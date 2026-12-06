@@ -78,13 +78,13 @@ def test_description_string_carries_every_derived_count() -> None:
     the wrong string in place.
     """
     from agent_audit_kit.models import Category
-    from agent_audit_kit.output import pdf_report
+    from agent_audit_kit.output.frameworks import FRAMEWORK_COUNT
 
     module = _load_module()
     desc = module._description_string()
     assert str(module._read_rule_count()) in desc
     assert str(len(list(Category))) in desc
-    assert str(len(pdf_report._FRAMEWORK_TITLES)) in desc
+    assert str(FRAMEWORK_COUNT) in desc
     assert "MCP" in desc
 
 

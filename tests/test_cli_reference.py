@@ -31,7 +31,7 @@ import gen_cli_reference as gen  # noqa: E402
 from agent_audit_kit.cli import cli  # noqa: E402
 from agent_audit_kit.commands._help import COMMAND_SECTIONS  # noqa: E402
 from agent_audit_kit.commands.scan import scan_cmd  # noqa: E402
-from agent_audit_kit.output.compliance import FRAMEWORKS  # noqa: E402
+from agent_audit_kit.output.frameworks import FRAMEWORK_KEYS  # noqa: E402
 
 
 def _page() -> str:
@@ -167,7 +167,7 @@ def test_every_long_option_of_scan_is_in_the_scan_flags_table() -> None:
 def test_compliance_row_lists_what_the_code_accepts() -> None:
     row = next(line for line in _page().splitlines() if line.startswith("| `--compliance"))
     values = re.findall(r"`([a-z0-9-]+)`", _between(row, gen.COMPLIANCE_BEGIN, gen.COMPLIANCE_END))
-    assert values == sorted(FRAMEWORKS) + ["aicm"]
+    assert values == list(FRAMEWORK_KEYS) + ["aicm"]
     assert len(values) >= 9
 
 

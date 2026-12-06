@@ -90,7 +90,7 @@ class TestSoc2:
 class TestIso27001:
     def test_produces_output_with_control_ids(self) -> None:
         output = format_results(_make_empty_result(), "iso27001")
-        assert "ISO 27001" in output
+        assert "ISO/IEC 27001:2022" in output
         assert "A.8.9" in output
         assert "A.8.24" in output
 

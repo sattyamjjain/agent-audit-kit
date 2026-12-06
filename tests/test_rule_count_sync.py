@@ -196,29 +196,32 @@ def test_historical_snapshot_files_carry_banner() -> None:
 
 
 def test_report_framework_choices_match_titles() -> None:
-    """`len(_FRAMEWORK_TITLES)` is only a legitimate canonical number if it is the
-    exact set of `report --framework` targets. Read the Click choices off the live
-    command object (never re-listed by hand) and assert they equal the title keys
-    once the single non-framework value `standards-crosswalk` is removed. If these
-    drift, the "N frameworks" prose fence is measuring the wrong thing."""
+    """`FRAMEWORK_COUNT` is only a legitimate canonical number if the table it
+    counts is exactly what the commands accept. Read the Click choices off the
+    live command objects (never re-listed by hand): `report --framework` minus
+    `standards-crosswalk` and `scan --compliance` minus `aicm` must both equal
+    the table's keys. If these drift, the "N frameworks" prose fence is
+    measuring the wrong thing."""
     import click
 
     from agent_audit_kit.cli import cli
-    from agent_audit_kit.output import pdf_report
+    from agent_audit_kit.output.frameworks import FRAMEWORKS
 
-    report_cmd = cli.commands["report"]
-    framework_param = next(p for p in report_cmd.params if p.name == "framework")
-    param_type = framework_param.type
-    assert isinstance(param_type, click.Choice), "--framework is no longer a Click Choice"
-    choices = set(param_type.choices)
-    choices.discard("standards-crosswalk")
+    def choices(command: str, param: str, extra: str) -> set[str]:
+        option = next(p for p in cli.commands[command].params if p.name == param)
+        assert isinstance(option.type, click.Choice), f"{command} --{param} is no longer a Click Choice"
+        values = set(option.type.choices)
+        values.discard(extra)
+        return values
 
-    titles = set(pdf_report._FRAMEWORK_TITLES)
-    assert choices == titles, (
-        "report --framework choices (minus standards-crosswalk) diverged from "
-        f"pdf_report._FRAMEWORK_TITLES: only-in-choices={sorted(choices - titles)}, "
-        f"only-in-titles={sorted(titles - choices)}"
-    )
+    keys = set(FRAMEWORKS)
+    for command, param, extra in (("report", "framework", "standards-crosswalk"), ("scan", "compliance", "aicm")):
+        accepted = choices(command, param, extra)
+        assert accepted == keys, (
+            f"{command} --{param} choices (minus {extra}) diverged from "
+            f"frameworks.FRAMEWORKS: only-in-choices={sorted(accepted - keys)}, "
+            f"only-in-table={sorted(keys - accepted)}"
+        )
 
 
 def test_rule_count_is_canonical() -> None:

@@ -1762,7 +1762,7 @@
         "Art. 15 - Robustness & Security",
         "Art. 9 - Risk Management"
       ],
-      "name": "EU AI Act"
+      "name": "EU AI Act \u2014 High-risk system requirements (Art. 9, 10, 13, 14, 15)"
     },
     "mitre_atlas": {
       "source": "https://github.com/mitre-atlas/atlas-data/blob/1d789c03d4a76db50bad63c0cd7a1a7e79e23e0e/dist/v6/ATLAS-2026.11.yaml",

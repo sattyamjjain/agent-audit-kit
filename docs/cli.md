@@ -124,7 +124,7 @@ and which credential is read.
 | `--include-user-config` | | Also read this user's state outside the project: `~/.claude.json`, `~/.claude/settings.json`, `config.toml` (AAK-TRUST-009), `AGENTS.md` and `AGENTS.override.md` (the AAK-AGENT rules) under `$CODEX_HOME`, by default `~/.codex`, the npx and uv launcher caches ([AAK-MALICIOUS-RELEASE-001](rules/AAK-MALICIOUS-RELEASE-001.md), [AAK-KNOWN-VULN-001](rules/AAK-KNOWN-VULN-001.md)), and the editor extension folders such as `~/.cursor/extensions` ([AAK-MALICIOUS-EXTENSION-001](rules/AAK-MALICIOUS-EXTENSION-001.md)) |
 | `--score` | | Show security score and grade |
 | `--owasp-report` | | Generate OWASP coverage matrix |
-| `--compliance FRAMEWORK` | | Print a compliance report for one framework instead of the findings: <!-- compliance-values -->`eu-ai-act`, `hipaa`, `iso27001`, `iso42001`, `mcp-2026-roadmap`, `nist-ai-rmf`, `nsa-mcp-csi-2026`, `soc2`, and `aicm` (CSA AI Controls Matrix, written as CSV)<!-- /compliance-values --> |
+| `--compliance FRAMEWORK` | | Print a compliance report for one framework instead of the findings: <!-- compliance-values -->`alabama-dppa`, `colorado-admt`, `eu-ai-act`, `eu-ai-act-art50`, `eu-ai-act-art55`, `hipaa`, `india-dpdp`, `iso27001`, `iso42001`, `mcp-2026-roadmap`, `nist-ai-rmf`, `nsa-mcp-csi-2026`, `singapore-agentic`, `soc2`, `tennessee-sb1580`, and `aicm` (CSA AI Controls Matrix, written as CSV)<!-- /compliance-values --> |
 | `--verify-secrets` | | Ask Anthropic, OpenAI, GitHub and GitLab whether leaked keys are live (opt-in, network; AWS and GCP keys are reported but not checked) |
 | `--probe-tls` | | Send one TLS 1.3 ClientHello to each https remote MCP or A2A URL in the project and report an endpoint that chose a classical group over X25519MLKEM768 (opt-in, network; at most 10 endpoints, 5 s each; no config-file key) |
 | `--diff BASE_REF` | | Only report findings in files changed since BASE_REF |
@@ -480,7 +480,7 @@ Produce an auditor-ready compliance report (EU AI Act Article 15 etc.).
 
 | Option | Value | Default | What it does |
 |---|---|---|---|
-| `--framework` | `eu-ai-act`, `eu-ai-act-art55`, `soc2`, `iso27001`, `iso42001`, `hipaa`, `nist-ai-rmf`, `nsa-mcp-csi-2026`, `singapore-agentic`, `india-dpdp`, `alabama-dppa`, `tennessee-sb1580`, `colorado-admt`, `eu-ai-act-art50`, `standards-crosswalk` |  | Compliance framework to format for. 'standards-crosswalk' emits the static rule → NSA MCP CSI + OWASP Agentic Top-10 mapping (no scan). |
+| `--framework` | `alabama-dppa`, `colorado-admt`, `eu-ai-act`, `eu-ai-act-art50`, `eu-ai-act-art55`, `hipaa`, `india-dpdp`, `iso27001`, `iso42001`, `mcp-2026-roadmap`, `nist-ai-rmf`, `nsa-mcp-csi-2026`, `singapore-agentic`, `soc2`, `tennessee-sb1580`, `standards-crosswalk` |  | Compliance framework to format for. 'standards-crosswalk' emits the static rule → NSA MCP CSI + OWASP Agentic Top-10 mapping (no scan). |
 | `--format` | `pdf`, `text` |  | pdf or text. Without --format: pdf when reportlab is installed, else text. PDF output needs the pdf extra: pip install 'agent-audit-kit\[pdf\]'. |
 | `--output`, `-o` | path |  |  |
 

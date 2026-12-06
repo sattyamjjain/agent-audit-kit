@@ -31,7 +31,7 @@ trusting it:
 
 ```bash
 python -c "import agent_audit_kit as a; print(a.RULE_COUNT, a.SCANNER_COUNT)"
-python -c "from agent_audit_kit.output.pdf_report import _FRAMEWORK_TITLES as F; print(len(F))"
+python -c "from agent_audit_kit.output.frameworks import FRAMEWORK_COUNT; print(FRAMEWORK_COUNT)"
 grep -A4 '| Median |' docs/cve-latency.md
 ```
 

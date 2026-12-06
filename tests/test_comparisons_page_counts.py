@@ -10,7 +10,7 @@ sat in the one shape nothing looked at.
 Two layers close it, and both are asserted here:
 
 1. the cell carries a `<!-- framework-count:total -->` anchor that
-   `scripts/sync_rule_count.py` writes from `pdf_report._FRAMEWORK_TITLES`, so
+   `scripts/sync_rule_count.py` writes from `frameworks.FRAMEWORK_COUNT`, so
    the value is injected rather than typed;
 2. `check_counts.find_table_cell_faults` reads the table *shape* -- row label in
    the first cell, this project's column located from the header -- so a bare
@@ -42,9 +42,9 @@ _FRAMEWORK_CELL_RE = re.compile(
 
 
 def _live_framework_count() -> int:
-    from agent_audit_kit.output import pdf_report
+    from agent_audit_kit.output.frameworks import FRAMEWORK_COUNT
 
-    return len(pdf_report._FRAMEWORK_TITLES)
+    return FRAMEWORK_COUNT
 
 
 # ---------------------------------------------------------------------------

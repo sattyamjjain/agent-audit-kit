@@ -8,7 +8,8 @@ from click.testing import CliRunner
 
 from agent_audit_kit.cli import cli
 from agent_audit_kit.engine import run_scan
-from agent_audit_kit.output.pdf_report import _FRAMEWORK_TITLES, _text_report
+from agent_audit_kit.output.frameworks import FRAMEWORKS
+from agent_audit_kit.output.pdf_report import _text_report
 
 
 def test_all_frameworks_have_titles() -> None:
@@ -23,8 +24,8 @@ def test_all_frameworks_have_titles() -> None:
         "singapore-agentic",
         "india-dpdp",
     ]:
-        assert fw in _FRAMEWORK_TITLES
-        assert _FRAMEWORK_TITLES[fw]
+        assert fw in FRAMEWORKS
+        assert FRAMEWORKS[fw].title
 
 
 def test_singapore_framework_emits_pillar_controls(tmp_path: Path) -> None:

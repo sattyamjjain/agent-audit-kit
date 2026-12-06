@@ -12,7 +12,7 @@ reviewed or derived (``rules/taxonomy_map.py``) — then groups and counts by
 framework. ``boundaries`` carries, for every OWASP entry, which part a static
 scan can judge, which part needs an opt-in mode and which part is out of scope. Every mapping is
 derived from the committed registry and the existing compliance / OWASP tables
-(``compliance.FRAMEWORKS``, ``owasp_report.OWASP_*``); nothing is hand-typed, so
+(``frameworks.FRAMEWORKS``, ``owasp_report.OWASP_*``); nothing is hand-typed, so
 the artifact cannot drift from the code, and ``total_rules`` is always
 ``len(RULES)``.
 
@@ -23,17 +23,17 @@ byte-identical output (guarded by ``tests/test_coverage_map.py``).
 from __future__ import annotations
 
 import json
-from typing import Any, cast
+from typing import Any
 
-from agent_audit_kit.output.compliance import FRAMEWORKS
+from agent_audit_kit.output.frameworks import FRAMEWORKS
 from agent_audit_kit.output.coverage_boundaries import boundaries_json, label, rule_mode
 from agent_audit_kit.output import taxonomies as tax
 from agent_audit_kit.output.owasp_report import OWASP_AGENTIC, OWASP_MCP
 from agent_audit_kit.rules import taxonomy_map
 from agent_audit_kit.rules.builtin import RULES
 
-_CSI = cast("dict[str, Any]", FRAMEWORKS["nsa-mcp-csi-2026"])
-_EU = cast("dict[str, Any]", FRAMEWORKS["eu-ai-act"])
+_CSI = FRAMEWORKS["nsa-mcp-csi-2026"]
+_EU = FRAMEWORKS["eu-ai-act"]
 
 # 2026-07-28 MCP-final surfaces. The crosswalk reserves a slot for each so a
 # future rule slots in without a schema change. SEP-1865 / SEP-2663 already have
@@ -63,18 +63,12 @@ _RESERVED_2026_07_28: tuple[dict[str, Any], ...] = (
 )
 
 
-def _csi_controls_for(rule_id: str, asi: set[str]) -> list[str]:
-    out: list[str] = []
-    for name, spec in _CSI["controls"].items():
-        if not isinstance(spec, dict):
-            continue
-        if rule_id in spec.get("rule_ids", []) or (asi & set(spec.get("also_covers_asi", []))):
-            out.append(name)
-    return out
+def _csi_controls_for(rule_id: str, category: str, asi: set[str]) -> list[str]:
+    return [name for name, spec in _CSI.controls.items() if spec.covers(rule_id, category, asi)]
 
 
-def _eu_articles_for(asi: set[str]) -> list[str]:
-    return [art for art, tokens in _EU["controls"].items() if asi & set(tokens)]
+def _eu_articles_for(rule_id: str, category: str, asi: set[str]) -> list[str]:
+    return [art for art, spec in _EU.controls.items() if spec.covers(rule_id, category, asi)]
 
 
 def _labelled(codes: list[str], titles: dict[str, str]) -> list[str]:
@@ -145,8 +139,8 @@ def build_coverage() -> dict[str, Any]:
     for rid in sorted(RULES):
         rule = RULES[rid]
         asi = set(rule.owasp_agentic_references)
-        csi = _csi_controls_for(rid, asi)
-        eu = _eu_articles_for(asi)
+        csi = _csi_controls_for(rid, rule.category.value, asi)
+        eu = _eu_articles_for(rid, rule.category.value, asi)
         row = {
             "rule_id": rid,
             "title": rule.title,
@@ -208,8 +202,8 @@ def build_coverage() -> dict[str, Any]:
         "frameworks": {
             "owasp_agentic_top10_2026": OWASP_AGENTIC,
             "owasp_mcp_top10_2025": OWASP_MCP,
-            "nsa_mcp_csi_2026": _CSI["source"],
-            "eu_ai_act": {"name": _EU["name"], "articles": sorted(_EU["controls"])},
+            "nsa_mcp_csi_2026": _CSI.source,
+            "eu_ai_act": {"name": _EU.title, "articles": sorted(_EU.controls)},
             **_schema4_frameworks(),
         },
         "reserved_surfaces_2026_07_28": reserved,
