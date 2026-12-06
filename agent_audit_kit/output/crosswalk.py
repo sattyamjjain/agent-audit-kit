@@ -12,22 +12,19 @@ AgentAuditKit rule set against two agentic-security standards:
 
 This is provenance evidence: it shows, rule by rule, which recognized control a
 finding satisfies. Reuses the committed mappings in
-`agent_audit_kit.output.compliance` and `.owasp_report` — no mapping is invented
+`agent_audit_kit.output.frameworks` and `.owasp_report` — no mapping is invented
 here, so the crosswalk cannot drift from the compliance reports.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, cast
 
-from agent_audit_kit.output.compliance import FRAMEWORKS
+from agent_audit_kit.output.frameworks import FRAMEWORKS
 from agent_audit_kit.output.owasp_report import OWASP_AGENTIC
 from agent_audit_kit.rules.builtin import RULES
 
-# FRAMEWORKS values are heterogeneous (str name + nested control/source dicts);
-# the NSA CSI entry is a mapping — narrow it once so field access is typed.
-_CSI: dict[str, Any] = cast("dict[str, Any]", FRAMEWORKS["nsa-mcp-csi-2026"])
+_CSI = FRAMEWORKS["nsa-mcp-csi-2026"]
 
 
 @dataclass(frozen=True)
@@ -39,17 +36,10 @@ class CrosswalkRow:
     owasp_agentic: list[str] = field(default_factory=list)
 
 
-def _csi_controls_for(rule_id: str, asi_tokens: list[str]) -> list[str]:
+def _csi_controls_for(rule_id: str, category: str, asi_tokens: list[str]) -> list[str]:
     """CSI recommendation sections a rule evidences — explicit listing OR ASI
-    fan-out (`also_covers_asi`), mirroring the compliance report's own logic."""
-    out: list[str] = []
-    asi = set(asi_tokens)
-    for control_name, spec in _CSI["controls"].items():
-        if not isinstance(spec, dict):
-            continue
-        if rule_id in spec.get("rule_ids", []) or (asi & set(spec.get("also_covers_asi", []))):
-            out.append(control_name)
-    return out
+    fan-out, the same test the compliance reports use."""
+    return [name for name, spec in _CSI.controls.items() if spec.covers(rule_id, category, asi_tokens)]
 
 
 def build_crosswalk() -> list[CrosswalkRow]:
@@ -62,7 +52,7 @@ def build_crosswalk() -> list[CrosswalkRow]:
             rule_id=rid,
             category=rule.category.value,
             severity=rule.severity.value,
-            nsa_csi_controls=_csi_controls_for(rid, asi),
+            nsa_csi_controls=_csi_controls_for(rid, rule.category.value, asi),
             owasp_agentic=[f"{a} {OWASP_AGENTIC.get(a, a)}" for a in asi],
         ))
     return rows
@@ -75,7 +65,7 @@ def _short_csi(name: str) -> str:
 
 def render_markdown() -> str:
     rows = build_crosswalk()
-    src = _CSI["source"]
+    src = _CSI.source
     mapped = sum(1 for r in rows if r.nsa_csi_controls or r.owasp_agentic)
     out: list[str] = [
         "# AgentAuditKit standards crosswalk",
@@ -122,7 +112,7 @@ def render_markdown() -> str:
 def render_text() -> str:
     """Plain-text variant for `report --framework standards-crosswalk --format text`."""
     rows = build_crosswalk()
-    src = _CSI["source"]
+    src = _CSI.source
     out: list[str] = [
         "AgentAuditKit standards crosswalk",
         "=" * 34,

@@ -303,12 +303,12 @@ def test_funding_manifest_counts_are_current() -> None:
     import json
 
     from agent_audit_kit import RULE_COUNT
-    from agent_audit_kit.output.pdf_report import _FRAMEWORK_TITLES
+    from agent_audit_kit.output.frameworks import FRAMEWORK_COUNT
 
     text = (REPO / "funding.json").read_text(encoding="utf-8")
     json.loads(text)  # it must also stay valid JSON
     assert f"{RULE_COUNT} rules" in text, "funding.json states a stale rule count"
-    assert f"{len(_FRAMEWORK_TITLES)} compliance frameworks" in text
+    assert f"{FRAMEWORK_COUNT} compliance frameworks" in text
 
 
 def test_count_guard_sees_non_markdown_surfaces() -> None:

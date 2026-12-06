@@ -23,11 +23,8 @@ from click.testing import CliRunner
 
 from agent_audit_kit.cli import cli
 from agent_audit_kit.engine import run_scan
-from agent_audit_kit.output.pdf_report import (
-    _CATEGORY_TO_CONTROL,
-    _FRAMEWORK_TITLES,
-    _text_report,
-)
+from agent_audit_kit.output.frameworks import FRAMEWORKS, category_controls
+from agent_audit_kit.output.pdf_report import _text_report
 from agent_audit_kit.rules.builtin import RULES
 from agent_audit_kit.scanners import admt_documentation
 
@@ -250,10 +247,10 @@ def test_all_four_rules_are_registered_under_legal_compliance() -> None:
 
 
 def test_framework_arm_covers_the_same_categories_as_its_peers() -> None:
-    assert set(_CATEGORY_TO_CONTROL["colorado-admt"]) == set(
-        _CATEGORY_TO_CONTROL["alabama-dppa"]
+    assert set(category_controls("colorado-admt")) == set(
+        category_controls("alabama-dppa")
     )
-    assert "2027-01-01" in _FRAMEWORK_TITLES["colorado-admt"]
+    assert "2027-01-01" in FRAMEWORKS["colorado-admt"].title
 
 
 def test_rows_that_cannot_be_evidenced_carry_no_subsection() -> None:
@@ -262,7 +259,7 @@ def test_rows_that_cannot_be_evidenced_carry_no_subsection() -> None:
     The row says so instead of printing a control number, which is the whole
     reason the arm is hand-written rather than filled in for symmetry.
     """
-    row = _CATEGORY_TO_CONTROL["colorado-admt"]["a2a-protocol"]
+    row = category_controls("colorado-admt")["a2a-protocol"]
     assert "6-1-1702(" not in row
     assert "no developer subsection" in row
 
@@ -275,7 +272,7 @@ def test_every_other_row_cites_a_subsection_that_exists_in_the_act() -> None:
         "6-1-1702(1)(e)", "6-1-1702(2)(a)", "6-1-1702(4)",
         "6-1-1702(1)(a)-(d)",
     }
-    for category, row in _CATEGORY_TO_CONTROL["colorado-admt"].items():
+    for category, row in category_controls("colorado-admt").items():
         if "6-1-1702(" not in row:
             continue
         cited = [token for token in real if token in row]

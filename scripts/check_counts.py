@@ -144,14 +144,15 @@ def canonical_counts() -> dict[str, int]:
     from agent_audit_kit import SCANNER_COUNT, discovery
     from agent_audit_kit.cli import cli
     from agent_audit_kit.models import Category
-    from agent_audit_kit.output import pdf_report
+    from agent_audit_kit.output.frameworks import FRAMEWORK_COUNT
     from agent_audit_kit.rules.builtin import RULES
 
     return {
         "rules": len(RULES),
         "scanners": SCANNER_COUNT,
         "commands": len(cli.commands),
-        "frameworks": len(pdf_report._FRAMEWORK_TITLES),
+        # Every framework in output/frameworks.py but the conformance kind.
+        "frameworks": FRAMEWORK_COUNT,
         "platforms": len(discovery.AGENT_CONFIGS),
         "categories": len(list(Category)),
         # Non-private modules in scanners/: registered scanners plus the

@@ -17,7 +17,8 @@ from click.testing import CliRunner
 
 from agent_audit_kit.cli import cli
 from agent_audit_kit.engine import run_scan
-from agent_audit_kit.output.pdf_report import _FRAMEWORK_TITLES, _text_report
+from agent_audit_kit.output.frameworks import FRAMEWORKS
+from agent_audit_kit.output.pdf_report import _text_report
 from agent_audit_kit.rules.builtin import RULES
 from agent_audit_kit.scanners import healthcare_ai, state_privacy
 
@@ -380,8 +381,8 @@ def test_state_privacy_ignores_non_policy_files(tmp_path: Path) -> None:
 
 def test_alabama_and_tennessee_framework_titles_registered() -> None:
     for fw in ("alabama-dppa", "tennessee-sb1580", "colorado-admt"):
-        assert fw in _FRAMEWORK_TITLES
-        assert _FRAMEWORK_TITLES[fw]
+        assert fw in FRAMEWORKS
+        assert FRAMEWORKS[fw].title
 
 
 def test_tennessee_report_mentions_pra(tmp_path: Path) -> None:

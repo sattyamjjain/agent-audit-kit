@@ -643,9 +643,9 @@ def _update_total_anchor_doc(rel: str, count: int, *, check: bool) -> bool:
     new = _README_ANCHOR_RE.sub(_sub, text)
 
     def _sub_frameworks(match: re.Match) -> str:
-        from agent_audit_kit.output import pdf_report
+        from agent_audit_kit.output.frameworks import FRAMEWORK_COUNT
 
-        return f"{match.group(1)}{len(pdf_report._FRAMEWORK_TITLES)}{match.group(3)}"
+        return f"{match.group(1)}{FRAMEWORK_COUNT}{match.group(3)}"
 
     new = _FRAMEWORK_ANCHOR_RE.sub(_sub_frameworks, new)
     if new == text:

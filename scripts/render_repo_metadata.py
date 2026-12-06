@@ -92,14 +92,14 @@ def render() -> str:
 
     from agent_audit_kit import RULE_COUNT
     from agent_audit_kit.models import Category
-    from agent_audit_kit.output import pdf_report
+    from agent_audit_kit.output.frameworks import FRAMEWORK_COUNT
 
     template = load_description_template(_METADATA.read_text(encoding="utf-8"))
     return (
         template
         .replace("{RULE_COUNT}", str(RULE_COUNT))
         .replace("{CATEGORY_COUNT}", str(len(list(Category))))
-        .replace("{FRAMEWORK_COUNT}", str(len(pdf_report._FRAMEWORK_TITLES)))
+        .replace("{FRAMEWORK_COUNT}", str(FRAMEWORK_COUNT))
     )
 
 

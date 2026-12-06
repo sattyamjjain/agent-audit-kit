@@ -27,6 +27,7 @@ from agent_audit_kit.commands.sbom import sbom_cmd
 from agent_audit_kit.commands.scan import scan_cmd
 from agent_audit_kit.commands.update import update_cmd
 from agent_audit_kit.engine import run_scan
+from agent_audit_kit.output.frameworks import REPORT_CHOICES
 
 # Re-exported so `from agent_audit_kit.cli import SEVERITY_MAP` (and the rest)
 # keeps resolving after the #701 split. Listed explicitly rather than left to
@@ -734,23 +735,7 @@ def vex_cmd(path: str, vex_format: str, output_file: str | None) -> None:
 @click.option(
     "--framework",
     required=True,
-    type=click.Choice([
-        "eu-ai-act",
-        "eu-ai-act-art55",
-        "soc2",
-        "iso27001",
-        "iso42001",
-        "hipaa",
-        "nist-ai-rmf",
-        "nsa-mcp-csi-2026",
-        "singapore-agentic",
-        "india-dpdp",
-        "alabama-dppa",
-        "tennessee-sb1580",
-        "colorado-admt",
-        "eu-ai-act-art50",
-        "standards-crosswalk",
-    ]),
+    type=click.Choice(REPORT_CHOICES),
     help="Compliance framework to format for. 'standards-crosswalk' emits the "
          "static rule → NSA MCP CSI + OWASP Agentic Top-10 mapping (no scan).",
 )

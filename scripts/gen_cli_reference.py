@@ -16,7 +16,8 @@ Click objects themselves, between markers:
   command's options);
 - `<!-- compliance-values -->` ... `<!-- /compliance-values -->`, inside the
   `--compliance` row of that table: the frameworks `scan --compliance` accepts,
-  read from `output.compliance.FRAMEWORKS` plus the `aicm` route.
+  read from `output.frameworks.COMPLIANCE_CHOICES`, the frameworks plus the
+  `aicm` route.
 
 Hidden commands and options are left out, as `--help` leaves them out.
 
@@ -416,9 +417,9 @@ def render_options(cli: Any) -> str:
 
 def render_compliance_values() -> str:
     sys.path.insert(0, str(REPO_ROOT))
-    from agent_audit_kit.output.compliance import FRAMEWORKS
+    from agent_audit_kit.output.frameworks import FRAMEWORK_KEYS
 
-    values = [f"`{key}`" for key in sorted(FRAMEWORKS)]
+    values = [f"`{key}`" for key in FRAMEWORK_KEYS]
     return ", ".join(values) + ", and `aicm` (CSA AI Controls Matrix, written as CSV)"
 
 

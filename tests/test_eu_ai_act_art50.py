@@ -15,11 +15,8 @@ from click.testing import CliRunner
 
 from agent_audit_kit.cli import cli
 from agent_audit_kit.engine import run_scan
-from agent_audit_kit.output.pdf_report import (
-    _CATEGORY_TO_CONTROL,
-    _FRAMEWORK_TITLES,
-    _text_report,
-)
+from agent_audit_kit.output.frameworks import FRAMEWORKS, category_controls
+from agent_audit_kit.output.pdf_report import _text_report
 from agent_audit_kit.rules.builtin import RULES
 from agent_audit_kit.scanners import eu_ai_act_art50 as art50
 
@@ -166,21 +163,23 @@ def test_rules_are_registered_under_legal_compliance() -> None:
 
 
 def test_framework_title_states_it_is_already_in_force() -> None:
-    title = _FRAMEWORK_TITLES["eu-ai-act-art50"]
+    title = FRAMEWORKS["eu-ai-act-art50"].title
     assert "Article 50" in title
     assert "2026-08-02" in title
 
 
 def test_arm_covers_the_same_categories_as_its_peers() -> None:
-    assert set(_CATEGORY_TO_CONTROL["eu-ai-act-art50"]) == set(
-        _CATEGORY_TO_CONTROL["eu-ai-act"]
+    # eu-ai-act maps by ASI token since the two framework tables merged; the
+    # Article 55 pack is the EU peer that still maps by category.
+    assert set(category_controls("eu-ai-act-art50")) == set(
+        category_controls("eu-ai-act-art55")
     )
 
 
 def test_rows_that_cannot_be_evidenced_cite_no_paragraph() -> None:
     """transport-security has no Art. 50 paragraph behind it, and 50(3) has no
     rule. Both say so rather than printing a citation they cannot support."""
-    arm = _CATEGORY_TO_CONTROL["eu-ai-act-art50"]
+    arm = category_controls("eu-ai-act-art50")
     assert "Art. 50(" not in arm["transport-security"]
     assert "Supporting evidence only" in arm["transport-security"]
     assert "50(3)" in arm["legal-compliance"]
@@ -190,7 +189,7 @@ def test_rows_that_cannot_be_evidenced_cite_no_paragraph() -> None:
 def test_cited_paragraphs_exist_in_article_50() -> None:
     # Article 50 runs (1) through (7). This scanner evidences 1, 2, 4 and 5.
     real = {"50(1)", "50(2)", "50(3)", "50(4)", "50(5)"}
-    for category, row in _CATEGORY_TO_CONTROL["eu-ai-act-art50"].items():
+    for category, row in category_controls("eu-ai-act-art50").items():
         if "50(" not in row:
             continue
         assert any(tok in row for tok in real), (category, row)
