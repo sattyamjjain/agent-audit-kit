@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(**)",
+      "Shell(git)",
+      "Shell(*)",
+      "Write(src/**)",
+      "WebFetch(docs.example.com)",
+      "Mcp(github:*)"
+    ],
+    "deny": ["Shell(rm)"]
+  }
+}

@@ -294,11 +294,15 @@ _WIN = frozenset({"win32"})
 _NR_HELD_HOOKS = "not read yet: held until the hook-file precision measurement reports on this client's files"
 _PER_KEY = "whether a key is loaded from it is per key (`KEY_LOADED`)"
 _USER_READ = "read under `--include-user-config`"
-_NR_PERMISSIONS = "not read yet: the permission-dialect readers will read it"
 _NR_SCOPED = "not read yet: scoped instruction files are read once their precision is measured"
 _NR_MACHINE = "not read yet: machine-wide discovery will read it"
 _NR_PLUGIN = "not read yet: non-Claude plugin manifests have no reader"
 _NR_MEMORY = "not read yet: agent memory files have no reader"
+_CLINE_APPROVALS = (
+    "each server's `autoApprove`, " + _USER_READ + "; Cline has no project MCP file, so a committed copy is not loaded"
+)
+_ZED_USER = "its `agent` section, " + _USER_READ + "; a project's `.zed/settings.json` has no `agent` section to set"
+_AMP_USER = "`amp.dangerouslyAllowAll`, " + _USER_READ + "; Amp ignores it in a workspace's settings"
 _AMP_WORKSPACE = (
     "`amp.mcpServers`; Amp's settings page says a workspace file cannot set it, its MCP page that workspace "
     "servers need approval, so whether Amp loads them is unknown"
@@ -343,6 +347,11 @@ _ROO_MCP = "https://docs.roocode.com/features/mcp/using-mcp-in-roo"
 _CONTINUE_MCP = "https://docs.continue.dev/customize/deep-dives/mcp"
 _ZED_MCP = "https://zed.dev/docs/ai/mcp"
 _OPENCODE_CONFIG = "https://opencode.ai/docs/config"
+_OPENCODE_PERMISSIONS = "https://opencode.ai/docs/permissions"
+_CURSOR_PERMISSIONS = "https://docs.grok.com/build/agents-window/reference/permissions"
+_CURSOR_CLI_PERMISSIONS = "https://cursor.com/docs/cli/reference/permissions"
+_ZED_TOOL_PERMISSIONS = "https://zed.dev/docs/ai/tool-permissions"
+_ZED_PROJECT_SETTINGS = "https://github.com/zed-industries/zed/blob/main/crates/settings_content/src/project.rs"
 _AMP_SETTINGS = "https://ampcode.com/docs/cli/settings"
 _GOOSE_CONFIG = "https://goose-docs.ai/docs/guides/config-files"
 _JUNIE = "https://junie.jetbrains.com"
@@ -433,9 +442,12 @@ CLIENTS: tuple[Client, ...] = (
            discover=True),
         _p("settings", ".cursor/settings.json", "text", ("agent_trust_surface",), loaded="unknown"),
         _p("settings", ".cursor/environment.json", "text", ("agent_trust_surface",), loaded="unknown"),
-        _p("settings", ".cursor/permissions.json", "cursor-permissions", source="P", source_url=_CURSOR_HOOKS,
-           loaded="unknown", not_read_reason=_NR_PERMISSIONS, note="a secondary source says the project file is ignored"),
-        _p("settings", ".cursor/cli.json", "cursor-cli", source="S", loaded="unknown", not_read_reason=_NR_PERMISSIONS),
+        _p("settings", ".cursor/permissions.json", "cursor-permissions", ("agent_permissions",), source="P",
+           source_url=_CURSOR_PERMISSIONS, loaded="unknown",
+           note="Cursor's page says it is read with the user's copy; forum reports say the project copy is ignored"),
+        _p("settings", ".cursor/cli.json", "cursor-cli", ("agent_permissions",), source="S",
+           source_url=_CURSOR_CLI_PERMISSIONS, status="legacy", loaded="legacy",
+           note="the legacy Cursor CLI (`cursor-agent`), which takes only `permissions` from a project"),
         _p("hooks", ".cursor/hooks.json", "cursor-hooks", _HOOKS, source="P", source_url=_CURSOR_HOOKS,
            loaded="after-trust", discover=True,
            note="Cursor's page says project hooks need a trusted workspace, and also that they run without a "
@@ -511,8 +523,8 @@ CLIENTS: tuple[Client, ...] = (
            source_url=_VSCODE_SETTINGS, os=_WIN, note=_USER_READ),
         _u("settings", "{xdg_config}/Code/User/settings.json", "vscode-settings", ("agent_permissions",),
            source="P", source_url=_VSCODE_SETTINGS, os=_LINUX, note=_USER_READ),
-        _u("settings", "{copilot_home}/settings.json", "copilot-settings", ("settings_helpers",), source="P",
-           source_url=_COPILOT_DIR, note=_USER_READ),
+        _u("settings", "{copilot_home}/settings.json", "copilot-settings", ("settings_helpers", "agent_permissions"),
+           source="P", source_url=_COPILOT_DIR, note=_USER_READ),
         _u("hooks", "{copilot_home}/hooks/*.json", "copilot-hooks", source="P", source_url=_COPILOT_HOOKS,
            not_read_reason=_NR_MACHINE),
         _u("plugins", "~/.vscode/extensions/extensions.json", "extension-index", ("malicious_extensions",),
@@ -553,8 +565,8 @@ CLIENTS: tuple[Client, ...] = (
         _p("mcp", ".gemini/settings.json", "gemini-settings", _MCP_ROOT, source="P", source_url=_GEMINI_CONFIG,
            loaded="after-trust", discover=True, root_server_map=True,
            note="Gemini CLI ignores the whole file in an untrusted folder"),
-        _p("settings", ".gemini/settings.json", "gemini-settings", ("agent_trust_surface",), source="P",
-           source_url=_GEMINI_CONFIG, loaded="after-trust", discover=True),
+        _p("settings", ".gemini/settings.json", "gemini-settings", ("agent_trust_surface", "agent_permissions"),
+           source="P", source_url=_GEMINI_CONFIG, loaded="after-trust", discover=True),
         _p("hooks", ".gemini/settings.json", "gemini-settings", _HOOKS, source="P", source_url=_GEMINI_HOOKS,
            loaded="after-trust", discover=True),
         _p("instructions", "GEMINI.md", "markdown", ("agent_trust_surface",), source="P", source_url=_GEMINI_CONFIG,
@@ -567,6 +579,8 @@ CLIENTS: tuple[Client, ...] = (
            note="at an extension's root, beside its `gemini-extension.json`"),
         _u("mcp", "~/.gemini/settings.json", "gemini-settings", source="P", source_url=_GEMINI_CONFIG,
            discover=True, not_read_reason=_NR_MACHINE),
+        _u("settings", "~/.gemini/settings.json", "gemini-settings", ("agent_permissions",), source="P",
+           source_url=_GEMINI_CONFIG, note="its approval keys, " + _USER_READ),
         _u("plugins", "~/.gemini/extensions/*/gemini-extension.json", "gemini-extension", source="P",
            source_url=_GEMINI_EXTENSIONS, not_read_reason=_NR_MACHINE),
         _sys("settings", "/etc/gemini-cli/settings.json", "gemini-settings", source="P", source_url=_GEMINI_CONFIG,
@@ -610,6 +624,8 @@ CLIENTS: tuple[Client, ...] = (
         "roo-code", "Roo Code", "archived",
         _p("mcp", ".roo/mcp.json", "mcp-json", _MCP_ROOT, source="P", source_url=_ROO_MCP, discover=True,
            root_server_map=True),
+        _p("settings", ".roo/mcp.json", "mcp-json", ("agent_permissions",), source="P", source_url=_ROO_MCP,
+           note="each server's `alwaysAllow`"),
         _p("instructions", ".roo/rules", "rules-dir", discover=True,
            not_read_reason="not read yet: a directory of Roo Code rule files, which no reader walks"),
         _p("instructions", ".roo/rules", "markdown", ("agent_config",), status="unverified", loaded="no",
@@ -622,6 +638,8 @@ CLIENTS: tuple[Client, ...] = (
         "kiro", "Kiro", "active",
         _p("mcp", ".kiro/settings/mcp.json", "mcp-json", _MCP_ROOT, source="P", source_url=_KIRO_MCP, discover=True,
            root_server_map=True),
+        _p("settings", ".kiro/settings/mcp.json", "mcp-json", ("agent_permissions",), source="P",
+           source_url=_KIRO_MCP, loaded="after-trust", note="each server's `autoApprove`"),
         _p("instructions", ".kiro/steering", "rules-dir", source="P", source_url=_KIRO_STEERING, discover=True,
            not_read_reason="not read yet: a directory of Kiro steering files, which no reader walks"),
         _p("mcp", ".kiro/mcp.json", "mcp-json", _MCP_GLOB, status="unverified", loaded="no",
@@ -731,6 +749,14 @@ CLIENTS: tuple[Client, ...] = (
            "mcp-json", source="S", os=_WIN, not_read_reason=_NR_MACHINE),
         _u("mcp", "{xdg_config}/Code/User/globalStorage/saoudrizwan.claude-dev/settings/cline_mcp_settings.json",
            "mcp-json", source="S", os=_LINUX, not_read_reason=_NR_MACHINE),
+        _u("settings", "~/.cline/data/settings/cline_mcp_settings.json", "mcp-json", ("agent_permissions",),
+           source="P", source_url=_CLINE_MCP, note=_CLINE_APPROVALS),
+        _u("settings", "{mac_app_support}/Code/User/globalStorage/saoudrizwan.claude-dev/settings/cline_mcp_settings.json",
+           "mcp-json", ("agent_permissions",), source="S", os=_DARWIN, note=_CLINE_APPROVALS),
+        _u("settings", "{appdata}/Code/User/globalStorage/saoudrizwan.claude-dev/settings/cline_mcp_settings.json",
+           "mcp-json", ("agent_permissions",), source="S", os=_WIN, note=_CLINE_APPROVALS),
+        _u("settings", "{xdg_config}/Code/User/globalStorage/saoudrizwan.claude-dev/settings/cline_mcp_settings.json",
+           "mcp-json", ("agent_permissions",), source="S", os=_LINUX, note=_CLINE_APPROVALS),
         _u("hooks", "~/Documents/Cline/Rules/Hooks/*", "cline-hook-script", source="P", source_url=_CLINE_HOOKS,
            os=_UNIX, not_read_reason=_NR_MACHINE),
     ),
@@ -759,6 +785,10 @@ CLIENTS: tuple[Client, ...] = (
         _u("mcp", "{xdg_config}/zed/settings.json", "zed-settings", source="S", os=_UNIX,
            not_read_reason=_NR_MACHINE),
         _u("mcp", "{appdata}/Zed/settings.json", "zed-settings", source="S", os=_WIN, not_read_reason=_NR_MACHINE),
+        _u("settings", "{xdg_config}/zed/settings.json", "zed-settings", ("agent_permissions",), source="P",
+           source_url=_ZED_TOOL_PERMISSIONS, os=_UNIX, note=_ZED_USER),
+        _u("settings", "{appdata}/Zed/settings.json", "zed-settings", ("agent_permissions",), source="P",
+           source_url=_ZED_TOOL_PERMISSIONS, os=_WIN, note=_ZED_USER),
     ),
     _client(
         "opencode", "OpenCode", "active",
@@ -768,6 +798,9 @@ CLIENTS: tuple[Client, ...] = (
            discover=True),
         _p("mcp", ".opencode/opencode.jsonc", "opencode", _MCP_ROOT, source="P", source_url=_OPENCODE_CONFIG,
            discover=True),
+        *(_p("settings", name, "opencode", ("agent_permissions",), source="P", source_url=_OPENCODE_PERMISSIONS,
+             note="`permissions` and the older `permission`, at the top level and per agent")
+          for name in ("opencode.json", "opencode.jsonc", ".opencode/opencode.json", ".opencode/opencode.jsonc")),
         _p("settings", ".opencode/config.json", "text", ("agent_trust_surface",), status="unverified", loaded="no"),
         _p("subagents", ".opencode/agents/*.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
         _p("subagents", ".opencode/agent/*.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
@@ -796,6 +829,10 @@ CLIENTS: tuple[Client, ...] = (
            not_read_reason=_NR_MACHINE),
         _u("mcp", "~/.config/amp/settings.json", "amp-settings", source="P", source_url=_AMP_SETTINGS, os=_WIN,
            not_read_reason=_NR_MACHINE),
+        _u("settings", "{xdg_config}/amp/settings.json", "amp-settings", ("agent_permissions",), source="P",
+           source_url=_AMP_SETTINGS, os=_UNIX, note=_AMP_USER),
+        _u("settings", "~/.config/amp/settings.json", "amp-settings", ("agent_permissions",), source="P",
+           source_url=_AMP_SETTINGS, os=_WIN, note=_AMP_USER),
         _sys("settings", "{mac_system_app_support}/ampcode/managed-settings.json", "amp-settings", source="P",
              source_url=_AMP_SETTINGS, os=_DARWIN, not_read_reason=_NR_MACHINE),
         _sys("settings", "/etc/ampcode/managed-settings.json", "amp-settings", source="P", source_url=_AMP_SETTINGS,
@@ -1168,6 +1205,49 @@ def _key_rows() -> dict[tuple[str, str, str], KeyScope]:
     for key, (project, user) in vscode.items():
         rows[("vscode-copilot", key, "project")] = project
         rows[("vscode-copilot", key, "user")] = user
+    rows.update(_permission_key_rows())
+    return rows
+
+
+_COPILOT_REPOSITORY = "GitHub Copilot reads a fixed list of keys from a repository's settings, and not this one"
+
+
+def _permission_key_rows() -> dict[tuple[str, str, str], KeyScope]:
+    """The approval keys of the clients other than VS Code (`agent_permissions`), as their
+    pages give them on 2026-12-06."""
+    rows: dict[tuple[str, str, str], KeyScope] = {}
+    for key in ("permissions", "agents.permissions", "permission", "agent.permission"):
+        rows[("opencode", key, "project")] = KeyScope("yes", "", _OPENCODE_PERMISSIONS)
+    unstated = (
+        "Cursor's page says a project's copy is read with the user's, forum reports say it is ignored, and it "
+        "applies only in the Auto-review, Allowlist and Run Everything run modes"
+    )
+    for key in ("mcpAllowlist", "terminalAllowlist"):
+        rows[("cursor", key, "project")] = KeyScope("unknown", unstated, _CURSOR_PERMISSIONS)
+    rows[("cursor", "permissions.allow", "project")] = KeyScope(
+        "legacy", "the legacy Cursor CLI (`cursor-agent`) reads it; Grok Build's terminal reads `.grok/config.toml`",
+        _CURSOR_CLI_PERMISSIONS)
+    rows[("kiro", "autoApprove", "project")] = KeyScope("after-trust", "", _KIRO_MCP)
+    rows[("roo-code", "alwaysAllow", "project")] = KeyScope(
+        "yes", "Roo Code was archived in May 2026; installed copies still read it", _ROO_MCP)
+    rows[("cline", "autoApprove", "user")] = KeyScope("yes", "", _CLINE_MCP)
+    for key in ("mcpServers.trust", "tools.allowed", "general.defaultApprovalMode"):
+        rows[("gemini-cli", key, "project")] = KeyScope("after-trust", "", _GEMINI_CONFIG)
+        rows[("gemini-cli", key, "user")] = KeyScope("yes", "", _GEMINI_CONFIG)
+    no_agent = KeyScope("no", "Zed's project settings have no `agent` section", _ZED_PROJECT_SETTINGS)
+    rows[("zed", "agent.tool_permissions", "project")] = no_agent
+    rows[("zed", "agent.tool_permissions", "user")] = KeyScope("yes", "", _ZED_TOOL_PERMISSIONS)
+    rows[("zed", "agent.always_allow_tool_actions", "project")] = no_agent
+    rows[("zed", "agent.always_allow_tool_actions", "user")] = KeyScope(
+        "legacy", "Zed before v0.224.0 read it; later releases read `agent.tool_permissions`", _ZED_TOOL_PERMISSIONS)
+    rows[("amp", "amp.dangerouslyAllowAll", "project")] = KeyScope(
+        "no", "Amp ignores it in a workspace's settings", _AMP_SETTINGS)
+    rows[("amp", "amp.dangerouslyAllowAll", "user")] = KeyScope(
+        "legacy", "Amp releases that asked before running tools read it; current Amp asks before none",
+        _AMP_SETTINGS)
+    for key in ("defaultPermissionMode", "allowedUrls"):
+        rows[("vscode-copilot", key, "project")] = KeyScope("no", _COPILOT_REPOSITORY, _COPILOT_DIR)
+        rows[("vscode-copilot", key, "user")] = KeyScope("yes", "", _COPILOT_DIR)
     return rows
 
 

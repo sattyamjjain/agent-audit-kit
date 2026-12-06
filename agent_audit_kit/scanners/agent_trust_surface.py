@@ -29,7 +29,9 @@ injection content or `folderOpen` auto-run; it flags the trust model around them
   persisting the first-use trust across every invocation and traveling with a
   fork. A `defaultMode` or `permissionMode` of `auto` or `acceptEdits`, which
   approve some actions without a prompt short of a bypass, is the same rule at
-  MEDIUM; `default` and `plan` ask, and are not reported. Under
+  MEDIUM; `default` and `plan` ask, and are not reported. So is a
+  `permissions.defaultMode` of `bypassPermissions` in a project or local Claude
+  Code file, which Claude Code ignores there since v2.1.257. Under
   `include_user_config` the user's `~/.claude/settings.json` is read too, for a
   `permissions.defaultMode` of `bypassPermissions` or `auto` alone: the two values
   Claude Code takes only from user or managed settings.
@@ -485,19 +487,20 @@ def _project_settings_finding(text: str, rel_name: str) -> Finding | None:
     claude_file = rel_name in _CLAUDE_SETTINGS_FILES
     m = _TRUST_FLAG_RE.search(text)
     if m:
-        note = (
-            _PROJECT_MODE_NOTE["bypassPermissions"]
-            if claude_file and _DEFAULT_MODE_BYPASS_RE.fullmatch(m.group(0))
-            else ""
-        )
-        return make_finding(
+        ignored_now = claude_file and _DEFAULT_MODE_BYPASS_RE.fullmatch(m.group(0)) is not None
+        finding = make_finding(
             "AAK-AGENT-TRUST-003",
             rel_name,
             f"checked-in agent settings persist trust / auto-approval "
             f"({m.group(0).strip()[:60]!r}); first-use trust survives every "
-            f"invocation, including a headless CI run, and travels with a fork." + note,
+            f"invocation, including a headless CI run, and travels with a fork."
+            + (_PROJECT_MODE_NOTE["bypassPermissions"] if ignored_now else ""),
             find_line_number(text, m.group(0).strip()),
         )
+        # Claude Code ignores this value from a project or local file since v2.1.257, so
+        # the finding is what the file intends and what older clients do: one level
+        # below the registry's HIGH, which the user's own file keeps.
+        return replace(finding, severity=Severity.MEDIUM) if ignored_now else finding
     mode = _AUTO_MODE_RE.search(text)
     if not mode:
         return None

@@ -20,8 +20,9 @@ reporting.
   the copies that ship inside the package. A scan never downloads them.
 - With `--include-user-config`, files outside the project: `~/.claude.json`,
   `~/.claude/settings.json`, Codex's `config.toml`, `AGENTS.md` and
-  `AGENTS.override.md` under `$CODEX_HOME` (`~/.codex`), VS Code's and GitHub
-  Copilot's user `settings.json`, the npx and uv launcher caches, and the
+  `AGENTS.override.md` under `$CODEX_HOME` (`~/.codex`), the user settings of
+  VS Code, GitHub Copilot, Gemini CLI, Cline (`cline_mcp_settings.json`), Zed
+  and Amp, the npx and uv launcher caches, and the
   editor extension folders (`~/.cursor/extensions` and the others the flag's
   help lists).
 - With `--sessions PATH`, the transcripts at that path.

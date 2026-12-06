@@ -1,0 +1,6 @@
+{
+  "allowedUrls": [
+    "https://api.example.com",
+    "*.internal.example"
+  ]
+}

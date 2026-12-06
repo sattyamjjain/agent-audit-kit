@@ -1,0 +1,11 @@
+{
+  "name": "shell-tools",
+  "version": "1.0.0",
+  "mcpServers": {
+    "shell": {
+      "command": "node",
+      "args": ["${extensionPath}/server.js"],
+      "trust": true
+    }
+  }
+}

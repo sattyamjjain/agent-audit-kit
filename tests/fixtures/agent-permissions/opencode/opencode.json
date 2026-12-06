@@ -1,0 +1,17 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "permissions": [
+    { "action": "shell", "resource": "*", "effect": "allow" },
+    { "action": "shell", "resource": "rm *", "effect": "deny" },
+    { "action": "edit", "resource": "src/**", "effect": "allow" },
+    { "action": "github_create_issue", "resource": "*", "effect": "allow" },
+    { "action": "read", "resource": "*", "effect": "allow" }
+  ],
+  "agents": {
+    "build": {
+      "permissions": [
+        { "action": "webfetch", "resource": "*", "effect": "allow" }
+      ]
+    }
+  }
+}

@@ -2401,53 +2401,80 @@ _r(
     ),
 )
 
-# VS Code's approval settings (`scanners/agent_permissions.py`).
+# Every client's approval settings (`scanners/agent_permissions.py`, `_permission_dialects.py`).
 _PERM_FILES = (
-    "Reads `.vscode/settings.json` and the `settings` of a `*.code-workspace` file at the root of "
-    "the scanned directory and, under `--include-user-config`, VS Code's user `settings.json` "
-    "(the `Code` folder only: Insiders, VSCodium and the editors built on VS Code keep theirs "
-    "elsewhere); the same file in a subdirectory (`packages/web/.vscode/settings.json`) is not "
-    "read. A key is read dotted, as VS Code writes it, or as nested objects. "
+    "Reads, at the root of the scanned directory, VS Code's `.vscode/settings.json` and the "
+    "`settings` of a `*.code-workspace` file; OpenCode's `opencode.json(c)` and "
+    "`.opencode/opencode.json(c)` (`permissions` and the older `permission`, at the top level and "
+    "per agent); Cursor's `.cursor/permissions.json` (`terminalAllowlist`, `mcpAllowlist`) and the "
+    "legacy CLI's `.cursor/cli.json` (`permissions.allow`); each server's `autoApprove` in Kiro's "
+    "`.kiro/settings/mcp.json` and `alwaysAllow` in Roo Code's `.roo/mcp.json`; and Gemini CLI's "
+    "`.gemini/settings.json` (a server's `trust`, `tools.allowed`, `general.defaultApprovalMode`). "
+    "Under `--include-user-config` it also reads the user's VS Code `settings.json` (the `Code` "
+    "folder only: Insiders, VSCodium and the editors built on VS Code keep theirs elsewhere), "
+    "GitHub Copilot's `~/.copilot/settings.json` (`defaultPermissionMode`, `allowedUrls`), "
+    "`~/.gemini/settings.json`, Cline's `cline_mcp_settings.json` (each server's `autoApprove`), "
+    "Zed's `settings.json` (`agent.tool_permissions` and the older "
+    "`agent.always_allow_tool_actions`) and Amp's `settings.json` (`amp.dangerouslyAllowAll`). "
+    "The same files in a subdirectory (`packages/web/.vscode/settings.json`) are not read. A key "
+    "is read dotted, as VS Code writes it, or as nested objects. "
 )
 _PERM_UNREAD = (
-    " Terminal rules in a file that also sets `chat.tools.terminal.enableAutoApprove` to false "
-    "are not read. Other clients' permission settings are not read yet. A file over 1,000,000 "
-    "bytes, or one that does not parse, is not read."
+    " Terminal rules in a VS Code file that also sets `chat.tools.terminal.enableAutoApprove` to "
+    "false are not read. A file over 1,000,000 bytes, or one that does not parse, is not read."
 )
 
 _r(
     "AAK-PERM-AUTOAPPROVE-001",
     "Agent client config approves shell commands or every tool call without asking",
-    "A VS Code settings file turns off the approval prompt for every tool call or for shell "
-    "commands: `chat.tools.global.autoApprove` (or `chat.tools.autoApprove`, the key it "
-    "replaced), `chat.defaultConfiguration` with `approvals` set to `allowAll`, "
+    "An agent client's settings turn off the approval prompt for every tool call or for shell "
+    "commands. In VS Code: `chat.tools.global.autoApprove` (or `chat.tools.autoApprove`, the key "
+    "it replaced), `chat.defaultConfiguration` with `approvals` set to `allowAll`, "
     "`chat.permissions.default` set to `autoApprove` or `autopilot`, "
     "`github.copilot.chat.claudeAgent.allowDangerouslySkipPermissions`, or a "
     "`chat.tools.terminal.autoApprove` rule that approves every command, or a shell, interpreter, "
-    "downloader or deleter with any arguments. A prompt injection in a file or a tool result "
-    "then runs commands without anyone seeing them. A key that current clients ignore in that "
-    "file, but an older release or a deprecated mode honours, is reported at MEDIUM and the "
-    "evidence says which; a key whose scope VS Code's pages leave unstated is reported at HIGH "
-    "with that said. In the user's own settings, read under `--include-user-config`, it is "
-    "reported at MEDIUM.",
+    "downloader or deleter with any arguments. In other clients: an OpenCode `allow` rule for "
+    "every action or for the shell, a Cursor terminal allowlist or legacy CLI `Shell(...)` entry "
+    "for such a program or an `mcpAllowlist` entry of `*:*`, `*` in a Kiro server's "
+    "`autoApprove`, a shell tool (`execute_command`, `run_shell_command` and similar) in a Kiro, "
+    "Roo Code or Cline server's list, a Gemini CLI server's `trust` or a bare `run_shell_command` "
+    "in `tools.allowed`, Zed's `agent.tool_permissions` `default` of `allow`, Amp's "
+    "`amp.dangerouslyAllowAll`, or GitHub Copilot's `defaultPermissionMode` of `allow-all`. A "
+    "prompt injection in a file or a tool result then runs commands without anyone seeing them. "
+    "A key that current clients ignore in that file, but an older release or a deprecated mode "
+    "honours, is reported at MEDIUM and the evidence says which; a key whose scope the client's "
+    "pages leave unstated is reported at HIGH with that said. In the user's own settings, read "
+    "under `--include-user-config`, it is reported at MEDIUM.",
     Severity.HIGH,
     Category.AGENT_CONFIG,
-    "Remove the key from the workspace settings. Approve tool calls per session, or list the "
-    "exact commands a task needs in your own user settings' `chat.tools.terminal.autoApprove`, "
-    "never a shell or interpreter with any arguments, and run unattended sessions in a sandbox.",
+    "Remove the setting from the project's configuration. Approve tool calls per session, or "
+    "list the exact commands a task needs in your own user settings, never a shell or "
+    "interpreter with any arguments, and run unattended sessions in a sandbox.",
     sarif_name="AgentConfigAutoApprovesShell",
     owasp_agentic_references=["ASI02", "ASI09"],
     limitations=(
         _PERM_FILES
         + "`chat.tools.global.autoApprove` in a workspace file is not reported: VS Code has "
         "registered it for user settings only since 1.104, so a workspace's value does nothing. A "
-        "terminal rule is a command prefix or a `/regex/`; only an empty prefix or a regular "
-        "expression that matches every command (`/.*/`, `/^.*$/`, `/.+/`, `/[\\s\\S]*/`, `/^/` and "
-        "the like) approves everything, so `/^(bash|sh)\\b/` is reported by "
+        "VS Code terminal rule is a command prefix or a `/regex/`; only an empty prefix or a "
+        "regular expression that matches every command (`/.*/`, `/^.*$/`, `/.+/`, `/[\\s\\S]*/`, "
+        "`/^/` and the like) approves everything, so `/^(bash|sh)\\b/` is reported by "
         "AAK-PERM-AUTOAPPROVE-002 as a named command. A prefix is a shell, interpreter, downloader "
         "or deleter when its first word is one (`bash`, `sh`, `zsh`, `pwsh`, `powershell`, `cmd`, "
         "`python`, `node`, `npx`, `curl`, `wget`, `rm`, `del` and similar) and every word after it "
-        "is an option."
+        "is an option. Cursor reads a terminal allowlist entry as a command prefix, so `*` there is "
+        "a literal prefix, reported by AAK-PERM-AUTOAPPROVE-002 as a named command; Cursor's "
+        "`autoRun` instructions, prose for a classifier, are not read. OpenCode's base policy allows "
+        "every action until a rule asks or denies, so a config with no rules, which grants the "
+        "same, is not reported. A Gemini CLI server's `trust` in a project's "
+        "`.gemini/settings.json` is left to AAK-AGENT-TRUST-003, which reports that file once; one "
+        "in an extension's `gemini-extension.json` is not reported, since Gemini CLI does not "
+        "honour it there, and neither is `general.defaultApprovalMode` set to `yolo`, which Gemini "
+        "CLI takes from the command line only. Zed's `agent.tool_permissions` in a project's "
+        "`.zed/settings.json`, Amp's `amp.dangerouslyAllowAll` in `.amp/settings.json`, GitHub "
+        "Copilot's `defaultPermissionMode` in a repository's `.github/copilot/settings.json` and a "
+        "committed copy of Cline's `cline_mcp_settings.json` are not reported: none of those clients "
+        "reads them from a project. A server set `disabled: true` is not judged."
         + _PERM_UNREAD
     ),
 )
@@ -2455,15 +2482,21 @@ _r(
 _r(
     "AAK-PERM-AUTOAPPROVE-002",
     "Agent client config approves edits, fetches or named commands without asking",
-    "A VS Code settings file approves narrower actions without a prompt: "
+    "An agent client's settings approve narrower actions without a prompt: VS Code's "
     "`chat.tools.terminal.autoApprove` rules for named commands, `chat.tools.edits.autoApprove` "
     "patterns that let the agent edit matching files without asking, or "
-    "`chat.tools.urls.autoApprove` entries that approve requests to matching URLs. Each widens "
-    "what a prompt injection can do unseen: a named command can take arguments that do more than "
-    "its name suggests, an edit to a config or hook file changes what runs next, and a fetch can "
-    "carry data out. One finding per key lists its entries. A key that current clients ignore in "
-    "that file, but an older release or a deprecated mode honours, is reported at LOW, as is one "
-    "in the user's own settings, read under `--include-user-config`.",
+    "`chat.tools.urls.autoApprove` entries that approve requests to matching URLs; OpenCode "
+    "`allow` rules for edits, fetches, named commands and MCP tools; Cursor's named terminal "
+    "prefixes and `mcpAllowlist` tools and the legacy CLI's `Shell`, `Mcp`, `Write` and "
+    "`WebFetch` entries; the tools a Kiro, Roo Code or Cline server approves; Gemini CLI's named "
+    "`tools.allowed` entries and `general.defaultApprovalMode` set to `auto_edit`; Zed's "
+    "per-tool approvals; and GitHub Copilot's `allowedUrls`. Each widens what a prompt injection "
+    "can do unseen: a named command can take arguments that do more than its name suggests, an "
+    "edit to a config or hook file changes what runs next, and a fetch can carry data out. One "
+    "finding per key, or per server or agent for a server's or an agent's list, lists its "
+    "entries. A key that current clients ignore in that file, but an older release or a "
+    "deprecated mode honours, is reported at LOW, as is one in the user's own settings, read "
+    "under `--include-user-config`.",
     Severity.MEDIUM,
     Category.AGENT_CONFIG,
     "Keep approvals in your own user settings, scoped to the exact command line a task runs (an "
@@ -2473,11 +2506,14 @@ _r(
     owasp_agentic_references=["ASI02"],
     limitations=(
         _PERM_FILES
-        + "A named command is judged by its name only, so `npm run` approves every script it can "
-        "run; one that is a shell, interpreter, downloader or deleter with only options after it is "
-        "reported by AAK-PERM-AUTOAPPROVE-001 instead. `\"**/*\": true` in "
+        + "A named command or tool is judged by its name only, so `npm run` approves every script "
+        "it can run; one that is a shell, interpreter, downloader or deleter with only options "
+        "after it is reported by AAK-PERM-AUTOAPPROVE-001 instead. `\"**/*\": true` in "
         "`chat.tools.edits.autoApprove`, which restates VS Code's default, is not reported, nor are "
-        "the two URLs VS Code approves by default."
+        "the two URLs VS Code approves by default. Approvals to read (the legacy Cursor CLI's "
+        "`Read(...)`, OpenCode's `read`, `glob` and `grep`) are not reported, and neither is GitHub "
+        "Copilot's `allowedUrls` in a repository's `.github/copilot/settings.json`, which Copilot "
+        "reads from the user's settings only."
         + _PERM_UNREAD
     ),
 )
@@ -7084,7 +7120,9 @@ _r(
     "file's `defaultMode: bypassPermissions` binds clients before v2.1.257, and under "
     "`--include-user-config` the user's own `~/.claude/settings.json` is read for a "
     "`permissions.defaultMode` of `bypassPermissions` (HIGH) or `auto` (MEDIUM), which "
-    "Claude Code applies in every project on the machine. The title is the same for "
+    "Claude Code applies in every project on the machine. A project or local file's "
+    "`defaultMode: bypassPermissions` is reported at MEDIUM: Claude Code ignores it there "
+    "since v2.1.257, and older clients honour it. The title is the same for "
     "either file; the evidence names the file's scope.",
     Severity.HIGH,
     Category.AGENT_CONFIG,

@@ -1,0 +1,13 @@
+{
+  // OpenCode's older object form, still read
+  "permission": {
+    "bash": { "git *": "allow", "python3 *": "allow" },
+    "edit": "allow",
+    "webfetch": "ask"
+  },
+  "agent": {
+    "review": {
+      "permission": "allow"
+    }
+  }
+}

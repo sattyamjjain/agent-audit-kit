@@ -243,16 +243,19 @@ def test_the_surface_patterns_accept_what_the_seed_accepted_on_the_corpus() -> N
     changed = sorted(p for p in paths if old(p) != surfaces.is_agent_surface(p))
     # Since the table landed, the MCP dialect reader made each other client's MCP
     # config a surface (Zed's, OpenCode's, Amp's, VS Code's settings, MCPB and
-    # Registry manifests), the hook dialect reader each other client's hook file, and
-    # the memory rows a memory bank: those paths are added, and nothing the seed
-    # accepted is lost.
+    # Registry manifests), the hook dialect reader each other client's hook file, the
+    # permission dialect reader Cursor's `permissions.json` and `cli.json`, and the
+    # memory rows a memory bank: those paths are added, and nothing the seed accepted
+    # is lost.
     assert [p for p in changed if not (surfaces.is_agent_surface(p) and _read_dialect_row(p))] == []
     assert sum(map(old, paths)) > 500
 
 
 _DIALECT_ROWS = tuple(
     surfaces._any_depth(s.pattern) for s in surfaces.rows(scope="project")
-    if s.readers and (s.dialect in surfaces.MCP_SERVER_DIALECTS or s.kind in ("hooks", "memory"))
+    if s.readers and (
+        s.dialect in surfaces.MCP_SERVER_DIALECTS or s.kind in ("hooks", "memory") or "agent_permissions" in s.readers
+    )
 )
 
 

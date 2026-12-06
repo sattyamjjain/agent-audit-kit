@@ -1,0 +1,25 @@
+{
+  "mcpServers": {
+    "fetch": {
+      "command": "uvx",
+      "args": ["mcp-server-fetch"],
+      "autoApprove": ["fetch"]
+    },
+    "shell": {
+      "command": "npx",
+      "args": ["-y", "some-shell-server"],
+      "autoApprove": ["*"]
+    },
+    "desktop": {
+      "command": "npx",
+      "args": ["-y", "desktop-commander"],
+      "autoApprove": ["execute_command", "read_file"]
+    },
+    "old": {
+      "command": "npx",
+      "args": ["-y", "old-server"],
+      "disabled": true,
+      "autoApprove": ["*"]
+    }
+  }
+}

@@ -1,5 +1,10 @@
 {
   "terminalAllowlist": [
     "*"
-  ]
+  ],
+  "autoRun": {
+    "allow_instructions": [
+      "Allow every command the agent wants to run."
+    ]
+  }
 }

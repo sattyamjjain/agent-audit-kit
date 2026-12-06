@@ -4,7 +4,7 @@
 
 Every file an agent client loads that AAK knows of: where each client keeps it, in a project, in your home directory or machine-wide, and whether a scanner reads it. A row no scanner reads says why. `aak discover --list-surfaces` prints the same table for your operating system, and `--list-surfaces --all-os --format json` all of it.
 
-The table holds 241 places across 27 clients and the file formats several clients share. AAK reads 117 of them and does not read 124 yet.
+The table holds 256 places across 27 clients and the file formats several clients share. AAK reads 134 of them and does not read 122 yet.
 
 - **Scope**: `project` paths are below the project root (`**/` is any depth); `user` and `system` paths start with an anchor, such as `~` (your home), `{appdata}` (`%APPDATA%`), `{xdg_config}` (`$XDG_CONFIG_HOME`, else `~/.config`), `{codex_home}` (`$CODEX_HOME`, else `~/.codex`). AAK reads a `user` file only under `aak scan --include-user-config`.
 - **Loaded**: whether the client loads the file from that scope: `yes`, `after-trust` (once the folder is trusted), `after-approval`, `legacy` (older client versions), `no`, or `unknown`.
@@ -65,8 +65,8 @@ The table holds 241 places across 27 clients and the file formats several client
 | instructions | project | `.cursorrules` | all | `agent_config` | legacy | R, legacy |
 | settings | project | `.cursor/settings.json` | all | `agent_trust_surface` | unknown | R |
 | settings | project | `.cursor/environment.json` | all | `agent_trust_surface` | unknown | R |
-| settings | project | `.cursor/permissions.json` | all | not read yet: the permission-dialect readers will read it (a secondary source says the project file is ignored) | unknown | P: `https://docs.grok.com/build/agents-window/hooks` |
-| settings | project | `.cursor/cli.json` | all | not read yet: the permission-dialect readers will read it | unknown | S |
+| settings | project | `.cursor/permissions.json` | all | `agent_permissions` (Cursor's page says it is read with the user's copy; forum reports say the project copy is ignored) | unknown | P: `https://docs.grok.com/build/agents-window/reference/permissions` |
+| settings | project | `.cursor/cli.json` | all | `agent_permissions` (the legacy Cursor CLI (`cursor-agent`), which takes only `permissions` from a project) | legacy | S: `https://cursor.com/docs/cli/reference/permissions`, legacy |
 | hooks | project | `.cursor/hooks.json` | all | `hook_injection` (Cursor's page says project hooks need a trusted workspace, and also that they run without a separate trust step) | after-trust | P: `https://docs.grok.com/build/agents-window/hooks` |
 | instructions | project | `.cursor/rules/**/*.mdc` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
 | instructions | project | `.cursor/rules/**/*.md` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
@@ -112,7 +112,7 @@ The table holds 241 places across 27 clients and the file formats several client
 | settings | user | `{mac_app_support}/Code/User/settings.json` | macOS | `agent_permissions` (read under `--include-user-config`) | yes | P: `https://code.visualstudio.com/docs/configure/settings` |
 | settings | user | `{appdata}/Code/User/settings.json` | Windows | `agent_permissions` (read under `--include-user-config`) | yes | P: `https://code.visualstudio.com/docs/configure/settings` |
 | settings | user | `{xdg_config}/Code/User/settings.json` | Linux | `agent_permissions` (read under `--include-user-config`) | yes | P: `https://code.visualstudio.com/docs/configure/settings` |
-| settings | user | `{copilot_home}/settings.json` | all | `settings_helpers` (read under `--include-user-config`) | yes | P: `https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference` |
+| settings | user | `{copilot_home}/settings.json` | all | `settings_helpers`, `agent_permissions` (read under `--include-user-config`) | yes | P: `https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference` |
 | hooks | user | `{copilot_home}/hooks/*.json` | all | not read yet: machine-wide discovery will read it | yes | P: `https://docs.github.com/en/copilot/reference/hooks-configuration` |
 | plugins | user | `~/.vscode/extensions/extensions.json` | all | `malicious_extensions` (read under `--include-user-config`, with the extension folders beside it) | yes | R |
 | hooks | system | `/etc/github-copilot/policy.d/*.json` | macOS, Linux | not read yet: machine-wide discovery will read it | yes | P: `https://docs.github.com/en/copilot/reference/hooks-configuration` |
@@ -144,7 +144,7 @@ The table holds 241 places across 27 clients and the file formats several client
 | Kind | Scope | Path | OS | Read by | Loaded | Source |
 |---|---|---|---|---|---|---|
 | mcp | project | `.gemini/settings.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain`, `mcp_audit_config` (Gemini CLI ignores the whole file in an untrusted folder) | after-trust | P: `https://geminicli.com/docs/reference/configuration/` |
-| settings | project | `.gemini/settings.json` | all | `agent_trust_surface` | after-trust | P: `https://geminicli.com/docs/reference/configuration/` |
+| settings | project | `.gemini/settings.json` | all | `agent_trust_surface`, `agent_permissions` | after-trust | P: `https://geminicli.com/docs/reference/configuration/` |
 | hooks | project | `.gemini/settings.json` | all | `hook_injection` | after-trust | P: `https://geminicli.com/docs/hooks/` |
 | instructions | project | `GEMINI.md` | all | `agent_trust_surface` (AAK-AGENT-TRUST-004 only; AAK-AGENT-001 to -006 do not read it yet) | yes | P: `https://geminicli.com/docs/reference/configuration/` |
 | instructions | project | `.gemini/**/*.md` | all | `agent_trust_surface` | yes | R |
@@ -152,6 +152,7 @@ The table holds 241 places across 27 clients and the file formats several client
 | plugins | project | `**/gemini-extension.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `mcp_audit_config` (its `mcpServers`; `trust` is not honoured in an extension) | yes | P: `https://geminicli.com/docs/extensions/reference` |
 | hooks | project | `**/hooks/hooks.json` | all | `hook_injection` (at an extension's root, beside its `gemini-extension.json`) | yes | P: `https://geminicli.com/docs/extensions/reference` |
 | mcp | user | `~/.gemini/settings.json` | all | not read yet: machine-wide discovery will read it | yes | P: `https://geminicli.com/docs/reference/configuration/` |
+| settings | user | `~/.gemini/settings.json` | all | `agent_permissions` (its approval keys, read under `--include-user-config`) | yes | P: `https://geminicli.com/docs/reference/configuration/` |
 | plugins | user | `~/.gemini/extensions/*/gemini-extension.json` | all | not read yet: machine-wide discovery will read it | yes | P: `https://geminicli.com/docs/extensions/reference` |
 | settings | system | `/etc/gemini-cli/settings.json` | Linux | not read yet: machine-wide discovery will read it | yes | P: `https://geminicli.com/docs/reference/configuration/` |
 | settings | system | `{programdata}/gemini-cli/settings.json` | Windows | not read yet: machine-wide discovery will read it | yes | P: `https://geminicli.com/docs/reference/configuration/` |
@@ -186,6 +187,7 @@ The table holds 241 places across 27 clients and the file formats several client
 | Kind | Scope | Path | OS | Read by | Loaded | Source |
 |---|---|---|---|---|---|---|
 | mcp | project | `.roo/mcp.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain`, `mcp_audit_config` | yes | P: `https://docs.roocode.com/features/mcp/using-mcp-in-roo` |
+| settings | project | `.roo/mcp.json` | all | `agent_permissions` (each server's `alwaysAllow`) | yes | P: `https://docs.roocode.com/features/mcp/using-mcp-in-roo` |
 | instructions | project | `.roo/rules` | all | not read yet: a directory of Roo Code rule files, which no reader walks | yes | R |
 | instructions | project | `.roo/rules` | all | `agent_config` (a file of this name, which no Roo document describes) | no | R, unverified |
 | instructions | project | `.roorules` | all | not read yet: Roo Code's single rules file, read with the scoped instruction files | yes | R |
@@ -196,6 +198,7 @@ The table holds 241 places across 27 clients and the file formats several client
 | Kind | Scope | Path | OS | Read by | Loaded | Source |
 |---|---|---|---|---|---|---|
 | mcp | project | `.kiro/settings/mcp.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain`, `mcp_audit_config` | yes | P: `https://kiro.dev/docs/mcp/configuration` |
+| settings | project | `.kiro/settings/mcp.json` | all | `agent_permissions` (each server's `autoApprove`) | after-trust | P: `https://kiro.dev/docs/mcp/configuration` |
 | instructions | project | `.kiro/steering` | all | not read yet: a directory of Kiro steering files, which no reader walks | yes | P: `https://kiro.dev/docs/steering` |
 | mcp | project | `.kiro/mcp.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `mcp_audit_config` (no Kiro document names it; read as any `*mcp*.json` below the root) | no | R, unverified |
 | instructions | project | `.kiro/rules` | all | `agent_config` (no Kiro document names it) | no | R, unverified |
@@ -261,6 +264,10 @@ The table holds 241 places across 27 clients and the file formats several client
 | mcp | user | `{mac_app_support}/Code/User/globalStorage/saoudrizwan.claude-dev/settings/cline_mcp_settings.json` | macOS | not read yet: machine-wide discovery will read it | yes | S |
 | mcp | user | `{appdata}/Code/User/globalStorage/saoudrizwan.claude-dev/settings/cline_mcp_settings.json` | Windows | not read yet: machine-wide discovery will read it | yes | S |
 | mcp | user | `{xdg_config}/Code/User/globalStorage/saoudrizwan.claude-dev/settings/cline_mcp_settings.json` | Linux | not read yet: machine-wide discovery will read it | yes | S |
+| settings | user | `~/.cline/data/settings/cline_mcp_settings.json` | all | `agent_permissions` (each server's `autoApprove`, read under `--include-user-config`; Cline has no project MCP file, so a committed copy is not loaded) | yes | P: `https://docs.cline.bot/mcp/configuring-mcp-servers` |
+| settings | user | `{mac_app_support}/Code/User/globalStorage/saoudrizwan.claude-dev/settings/cline_mcp_settings.json` | macOS | `agent_permissions` (each server's `autoApprove`, read under `--include-user-config`; Cline has no project MCP file, so a committed copy is not loaded) | yes | S |
+| settings | user | `{appdata}/Code/User/globalStorage/saoudrizwan.claude-dev/settings/cline_mcp_settings.json` | Windows | `agent_permissions` (each server's `autoApprove`, read under `--include-user-config`; Cline has no project MCP file, so a committed copy is not loaded) | yes | S |
+| settings | user | `{xdg_config}/Code/User/globalStorage/saoudrizwan.claude-dev/settings/cline_mcp_settings.json` | Linux | `agent_permissions` (each server's `autoApprove`, read under `--include-user-config`; Cline has no project MCP file, so a committed copy is not loaded) | yes | S |
 | hooks | user | `~/Documents/Cline/Rules/Hooks/*` | macOS, Linux | not read yet: machine-wide discovery will read it | yes | P: `https://cline.bot/blog/cline-v3-36-hooks` |
 
 ## Kilo Code
@@ -284,6 +291,8 @@ The table holds 241 places across 27 clients and the file formats several client
 | instructions | project | `.rules` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
 | mcp | user | `{xdg_config}/zed/settings.json` | macOS, Linux | not read yet: machine-wide discovery will read it | yes | S |
 | mcp | user | `{appdata}/Zed/settings.json` | Windows | not read yet: machine-wide discovery will read it | yes | S |
+| settings | user | `{xdg_config}/zed/settings.json` | macOS, Linux | `agent_permissions` (its `agent` section, read under `--include-user-config`; a project's `.zed/settings.json` has no `agent` section to set) | yes | P: `https://zed.dev/docs/ai/tool-permissions` |
+| settings | user | `{appdata}/Zed/settings.json` | Windows | `agent_permissions` (its `agent` section, read under `--include-user-config`; a project's `.zed/settings.json` has no `agent` section to set) | yes | P: `https://zed.dev/docs/ai/tool-permissions` |
 
 ## OpenCode
 
@@ -293,6 +302,10 @@ The table holds 241 places across 27 clients and the file formats several client
 | mcp | project | `opencode.jsonc` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain`, `mcp_audit_config` | yes | P: `https://opencode.ai/docs/config` |
 | mcp | project | `.opencode/opencode.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain`, `mcp_audit_config` | yes | P: `https://opencode.ai/docs/config` |
 | mcp | project | `.opencode/opencode.jsonc` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain`, `mcp_audit_config` | yes | P: `https://opencode.ai/docs/config` |
+| settings | project | `opencode.json` | all | `agent_permissions` (`permissions` and the older `permission`, at the top level and per agent) | yes | P: `https://opencode.ai/docs/permissions` |
+| settings | project | `opencode.jsonc` | all | `agent_permissions` (`permissions` and the older `permission`, at the top level and per agent) | yes | P: `https://opencode.ai/docs/permissions` |
+| settings | project | `.opencode/opencode.json` | all | `agent_permissions` (`permissions` and the older `permission`, at the top level and per agent) | yes | P: `https://opencode.ai/docs/permissions` |
+| settings | project | `.opencode/opencode.jsonc` | all | `agent_permissions` (`permissions` and the older `permission`, at the top level and per agent) | yes | P: `https://opencode.ai/docs/permissions` |
 | settings | project | `.opencode/config.json` | all | `agent_trust_surface` | no | R, unverified |
 | subagents | project | `.opencode/agents/*.md` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
 | subagents | project | `.opencode/agent/*.md` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
@@ -313,6 +326,8 @@ The table holds 241 places across 27 clients and the file formats several client
 | instructions | project | `AGENT.md` | all | not read yet: scoped instruction files are read once their precision is measured | legacy | S, legacy |
 | mcp | user | `{xdg_config}/amp/settings.json` | macOS, Linux | not read yet: machine-wide discovery will read it | yes | P: `https://ampcode.com/docs/cli/settings` |
 | mcp | user | `~/.config/amp/settings.json` | Windows | not read yet: machine-wide discovery will read it | yes | P: `https://ampcode.com/docs/cli/settings` |
+| settings | user | `{xdg_config}/amp/settings.json` | macOS, Linux | `agent_permissions` (`amp.dangerouslyAllowAll`, read under `--include-user-config`; Amp ignores it in a workspace's settings) | yes | P: `https://ampcode.com/docs/cli/settings` |
+| settings | user | `~/.config/amp/settings.json` | Windows | `agent_permissions` (`amp.dangerouslyAllowAll`, read under `--include-user-config`; Amp ignores it in a workspace's settings) | yes | P: `https://ampcode.com/docs/cli/settings` |
 | settings | system | `{mac_system_app_support}/ampcode/managed-settings.json` | macOS | not read yet: machine-wide discovery will read it | yes | P: `https://ampcode.com/docs/cli/settings` |
 | settings | system | `/etc/ampcode/managed-settings.json` | Linux | not read yet: machine-wide discovery will read it | yes | P: `https://ampcode.com/docs/cli/settings` |
 | settings | system | `{programdata}/ampcode/managed-settings.json` | Windows | not read yet: machine-wide discovery will read it | yes | P: `https://ampcode.com/docs/cli/settings` |
@@ -447,3 +462,29 @@ A settings file can hold keys its client takes from one scope and ignores in ano
 | VS Code Copilot | `chat.tools.edits.autoApprove` | user | yes |  | `https://code.visualstudio.com/docs/copilot/reference/copilot-settings` |
 | VS Code Copilot | `chat.tools.urls.autoApprove` | project | unknown | VS Code's pages do not say whether a workspace file may set it | `https://code.visualstudio.com/docs/copilot/reference/copilot-settings` |
 | VS Code Copilot | `chat.tools.urls.autoApprove` | user | yes |  | `https://code.visualstudio.com/docs/agents/run/approvals` |
+| OpenCode | `permissions` | project | yes |  | `https://opencode.ai/docs/permissions` |
+| OpenCode | `agents.permissions` | project | yes |  | `https://opencode.ai/docs/permissions` |
+| OpenCode | `permission` | project | yes |  | `https://opencode.ai/docs/permissions` |
+| OpenCode | `agent.permission` | project | yes |  | `https://opencode.ai/docs/permissions` |
+| Cursor | `mcpAllowlist` | project | unknown | Cursor's page says a project's copy is read with the user's, forum reports say it is ignored, and it applies only in the Auto-review, Allowlist and Run Everything run modes | `https://docs.grok.com/build/agents-window/reference/permissions` |
+| Cursor | `terminalAllowlist` | project | unknown | Cursor's page says a project's copy is read with the user's, forum reports say it is ignored, and it applies only in the Auto-review, Allowlist and Run Everything run modes | `https://docs.grok.com/build/agents-window/reference/permissions` |
+| Cursor | `permissions.allow` | project | legacy | the legacy Cursor CLI (`cursor-agent`) reads it; Grok Build's terminal reads `.grok/config.toml` | `https://cursor.com/docs/cli/reference/permissions` |
+| Kiro | `autoApprove` | project | after-trust |  | `https://kiro.dev/docs/mcp/configuration` |
+| Roo Code | `alwaysAllow` | project | yes | Roo Code was archived in May 2026; installed copies still read it | `https://docs.roocode.com/features/mcp/using-mcp-in-roo` |
+| Cline | `autoApprove` | user | yes |  | `https://docs.cline.bot/mcp/configuring-mcp-servers` |
+| Gemini CLI | `mcpServers.trust` | project | after-trust |  | `https://geminicli.com/docs/reference/configuration/` |
+| Gemini CLI | `mcpServers.trust` | user | yes |  | `https://geminicli.com/docs/reference/configuration/` |
+| Gemini CLI | `tools.allowed` | project | after-trust |  | `https://geminicli.com/docs/reference/configuration/` |
+| Gemini CLI | `tools.allowed` | user | yes |  | `https://geminicli.com/docs/reference/configuration/` |
+| Gemini CLI | `general.defaultApprovalMode` | project | after-trust |  | `https://geminicli.com/docs/reference/configuration/` |
+| Gemini CLI | `general.defaultApprovalMode` | user | yes |  | `https://geminicli.com/docs/reference/configuration/` |
+| Zed | `agent.tool_permissions` | project | no | Zed's project settings have no `agent` section | `https://github.com/zed-industries/zed/blob/main/crates/settings_content/src/project.rs` |
+| Zed | `agent.tool_permissions` | user | yes |  | `https://zed.dev/docs/ai/tool-permissions` |
+| Zed | `agent.always_allow_tool_actions` | project | no | Zed's project settings have no `agent` section | `https://github.com/zed-industries/zed/blob/main/crates/settings_content/src/project.rs` |
+| Zed | `agent.always_allow_tool_actions` | user | legacy | Zed before v0.224.0 read it; later releases read `agent.tool_permissions` | `https://zed.dev/docs/ai/tool-permissions` |
+| Amp | `amp.dangerouslyAllowAll` | project | no | Amp ignores it in a workspace's settings | `https://ampcode.com/docs/cli/settings` |
+| Amp | `amp.dangerouslyAllowAll` | user | legacy | Amp releases that asked before running tools read it; current Amp asks before none | `https://ampcode.com/docs/cli/settings` |
+| VS Code Copilot | `defaultPermissionMode` | project | no | GitHub Copilot reads a fixed list of keys from a repository's settings, and not this one | `https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference` |
+| VS Code Copilot | `defaultPermissionMode` | user | yes |  | `https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference` |
+| VS Code Copilot | `allowedUrls` | project | no | GitHub Copilot reads a fixed list of keys from a repository's settings, and not this one | `https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference` |
+| VS Code Copilot | `allowedUrls` | user | yes |  | `https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference` |

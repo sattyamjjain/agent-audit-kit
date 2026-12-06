@@ -51,6 +51,16 @@ None of these corpora was drawn to hold these keys: the 214 files were sampled f
 hooks, the others for instruction files, PQ readiness, tool descriptions and MCP
 configs. Zero findings is a fact about the corpora, not a rate.
 
+The same run after AAK-PERM-AUTOAPPROVE-001 and -002 began reading the other clients'
+approval settings (OpenCode's `opencode.json(c)`, Cursor's `.cursor/permissions.json`
+and `.cursor/cli.json`, Kiro's `.kiro/settings/mcp.json`, Roo Code's `.roo/mcp.json`,
+Gemini CLI's `.gemini/settings.json`) read none of those files in the 2,678
+directories, so their precision on those files is not measured either. The two rules
+stay gating as they did for VS Code's keys: each arm reports a setting the client's
+own pages say approves without asking, read from its parsed key, and the one judgement
+it makes, whether a named tool or command runs anything, moves a finding between the
+two rules rather than making one.
+
 ## Not measured
 
 AAK-SETTINGS-HELPER-002's precision. It needs the settings files people commit with

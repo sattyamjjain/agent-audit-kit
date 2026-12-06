@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "old-shell": {
+      "command": "npx",
+      "args": ["-y", "some-shell-server"],
+      "disabled": true,
+      "autoApprove": ["*"]
+    }
+  }
+}

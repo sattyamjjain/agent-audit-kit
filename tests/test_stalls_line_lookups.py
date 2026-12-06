@@ -376,6 +376,42 @@ def _terminal_entries(k: int) -> dict[str, str]:
     })}
 
 
+def _opencode_rules(k: int) -> dict[str, str]:
+    """An `opencode.json` of `k` rules allowing named commands and edit patterns, after a
+    wide `ask` they override: one finding, whatever the number of rules."""
+    rules = [{"action": "*", "resource": "*", "effect": "ask"}]
+    rules += [{"action": "shell", "resource": f"t{i} *", "effect": "allow"} if i % 2 else
+              {"action": "edit", "resource": f"s/{i}/**", "effect": "allow"} for i in range(k)]
+    return {"opencode.json": json.dumps({"permissions": rules})}
+
+
+def _opencode_agents(k: int) -> dict[str, str]:
+    """`k` OpenCode agents, each allowing fetches: one finding per agent, each on its own list."""
+    agents = {f"a{i}": {"permissions": [{"action": "webfetch", "resource": "*", "effect": "allow"}]}
+              for i in range(k)}
+    return {"opencode.json": _js({"agents": agents})}
+
+
+def _kiro_names(k: int) -> dict[str, str]:
+    """One Kiro server approving `k` named tools: one finding listing five of them."""
+    server = {"command": "npx", "autoApprove": [f"tool_{i}" for i in range(k)]}
+    return {".kiro/settings/mcp.json": _js({"mcpServers": {"s": server}})}
+
+
+def _kiro_servers(k: int) -> dict[str, str]:
+    """`k` Kiro servers, one a line, each approving one named tool: one finding per server."""
+    body = ",\n".join(f'"server-{i}": {{"command": "npx", "autoApprove": ["read_file"]}}' for i in range(k))
+    return {".kiro/settings/mcp.json": '{"mcpServers": {\n' + body + "\n}}\n"}
+
+
+def _cursor_entries(k: int) -> dict[str, str]:
+    """A Cursor `permissions.json` of `k` terminal prefixes and `k` MCP tools: two findings."""
+    return {".cursor/permissions.json": _js({
+        "terminalAllowlist": [f"tool{i} --run" for i in range(k)],
+        "mcpAllowlist": [f"server{i}:tool{i}" for i in range(k)],
+    })}
+
+
 def _user_claude_json(root: Path) -> object:
     """`mcp_config`'s server rules on a user `.claude.json`, as `--include-user-config` reads it."""
     config = _mcp_dialects.load(root / ".claude.json", "claude-user-json")
@@ -1615,6 +1651,14 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "helper-notify-args": (_settings_user_scan, _notify_args, 1_000, False),
     "marketplaces-many": (settings_helpers.scan, _marketplaces, 500, True),
     "perm-terminal-entries": (agent_permissions.scan, _terminal_entries, 1_000, False),
+    # The other clients' approval settings (`_permission_dialects`), before they were released:
+    # a list is one finding per key whatever its length, and per-server and per-agent lists,
+    # one finding each, are placed in one pass over the file.
+    "perm-opencode-rules": (agent_permissions.scan, _opencode_rules, 1_000, False),
+    "perm-opencode-agents": (agent_permissions.scan, _opencode_agents, 300, True),
+    "perm-kiro-autoapprove": (agent_permissions.scan, _kiro_names, 1_000, False),
+    "perm-kiro-servers": (agent_permissions.scan, _kiro_servers, 1_000, True),
+    "perm-cursor-allowlist": (agent_permissions.scan, _cursor_entries, 1_000, False),
     "dialect-claude-projects": (_user_claude_json, _claude_projects, 500, True),
     # Every other client's hook file (`_hook_dialects`), before it was released: each
     # handler, file, script line and TOML group is judged once, a line placed from one

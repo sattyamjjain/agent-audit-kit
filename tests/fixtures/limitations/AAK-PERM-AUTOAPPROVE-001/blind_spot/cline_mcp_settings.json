@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "desktop": {
+      "command": "npx",
+      "args": ["-y", "desktop-commander"],
+      "autoApprove": ["execute_command"]
+    }
+  }
+}

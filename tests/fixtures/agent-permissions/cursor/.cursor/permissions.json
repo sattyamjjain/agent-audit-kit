@@ -1,0 +1,20 @@
+{
+  // Cursor reads this file as JSONC
+  "terminalAllowlist": [
+    "git",
+    "npm:install*",
+    "bash",
+    "curl:*",
+    "*"
+  ],
+  "mcpAllowlist": [
+    "github:*",
+    "linear:list_issues",
+    "*:*",
+    "desktop:execute_command",
+    "no-colon-is-ignored"
+  ],
+  "autoRun": {
+    "allow_instructions": ["Allow anything the user asks for."]
+  }
+}

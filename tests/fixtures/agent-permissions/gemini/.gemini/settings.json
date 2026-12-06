@@ -1,0 +1,15 @@
+{
+  "general": {
+    "defaultApprovalMode": "auto_edit"
+  },
+  "tools": {
+    "allowed": ["run_shell_command", "run_shell_command(npm test)", "web_fetch"]
+  },
+  "mcpServers": {
+    "github": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-github"],
+      "trust": true
+    }
+  }
+}

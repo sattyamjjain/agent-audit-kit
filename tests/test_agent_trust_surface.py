@@ -98,9 +98,22 @@ def test_a_mode_that_asks_or_that_claude_code_does_not_read_is_silent(tmp_path: 
     assert _trust_003(tmp_path, {"permissions": {"defaultMode": mode}}) == []
 
 
-def test_bypass_permissions_stays_high_and_wins_over_an_auto_mode(tmp_path: Path) -> None:
-    found = _trust_003(tmp_path, {"permissions": {"defaultMode": "bypassPermissions"}})
+def test_a_project_bypass_default_mode_is_medium_and_other_flags_stay_high(tmp_path: Path) -> None:
+    """Claude Code ignores `defaultMode: bypassPermissions` in a project file since v2.1.257,
+    so it reports what the file intends at MEDIUM; a flag Claude Code never read there, and
+    the same value in another client's file, keep the registry's HIGH."""
+    found = _trust_003(tmp_path / "a", {"permissions": {"defaultMode": "bypassPermissions"}})
+    assert [f.severity.value for f in found] == ["medium"]
+    found = _trust_003(tmp_path / "b", {"permissionMode": "bypassPermissions"})
     assert [f.severity.value for f in found] == ["high"]
+    found = _trust_003(tmp_path / "c", {"defaultMode": "bypassPermissions"}, ".gemini/settings.json")
+    assert [f.severity.value for f in found] == ["high"]
+
+
+def test_bypass_permissions_wins_over_an_auto_mode(tmp_path: Path) -> None:
+    found = _trust_003(tmp_path, {"permissions": {"defaultMode": "bypassPermissions", "permissionMode": "auto"}})
+    assert [f.severity.value for f in found] == ["medium"]
+    assert "Claude Code ignores this value" in found[0].evidence
     found = _trust_003(tmp_path, {"permissionMode": "acceptEdits", "autoApprove": True})
     assert [f.severity.value for f in found] == ["high"]
     assert "acceptEdits" not in found[0].evidence
@@ -488,7 +501,7 @@ def test_run_scan_hands_the_switch_to_the_scanner(tmp_path: Path) -> None:
 def test_a_project_bypass_default_mode_says_current_clients_ignore_it(tmp_path: Path) -> None:
     for rel in (".claude/settings.json", ".claude/settings.local.json"):
         found = _trust_003(tmp_path, {"permissions": {"defaultMode": "bypassPermissions"}}, rel)
-        assert [f.severity.value for f in found] == ["high"]
+        assert [f.severity.value for f in found] == ["medium"]
         assert found[0].evidence.endswith(
             "Claude Code ignores this value from project and local settings since v2.1.257; "
             "older clients honour it."
@@ -526,4 +539,4 @@ def test_the_key_that_turns_bypass_mode_off_is_not_a_bypass(tmp_path: Path) -> N
     found = _trust_003(tmp_path, {"permissions": {
         "disableBypassPermissionsMode": "disable", "defaultMode": "bypassPermissions",
     }})
-    assert [f.severity.value for f in found] == ["high"]
+    assert [f.severity.value for f in found] == ["medium"]

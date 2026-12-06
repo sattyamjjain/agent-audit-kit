@@ -91,9 +91,10 @@ SEVERITY_OVERRIDE_MODULES = {
         "Claude Code, Copilot and Codex settings, read under --include-user-config"
     ),
     "agent_permissions.py": (
-        "AAK-PERM-AUTOAPPROVE-001 is MEDIUM and -002 LOW, one level below the registry, for a VS Code key "
-        "current clients ignore in a workspace file but an older release or the deprecated Local harness "
-        "honours, and for the user's own settings, read under --include-user-config"
+        "AAK-PERM-AUTOAPPROVE-001 is MEDIUM and -002 LOW, one level below the registry, for a key current "
+        "clients ignore in that file but an older release or a deprecated mode honours (VS Code's Local "
+        "harness, the legacy Cursor CLI, Zed before v0.224.0, Amp before it stopped asking), and for the "
+        "user's own settings, read under --include-user-config"
     ),
     "agent_server_noauth.py": (
         "AAK-AGENT-SERVER-NOAUTH-001 is MEDIUM for a Docker launch on 1.52.0 or a "
@@ -101,7 +102,9 @@ SEVERITY_OVERRIDE_MODULES = {
     ),
     "agent_trust_surface.py": (
         "AAK-AGENT-TRUST-003 is MEDIUM for a permission mode of `auto` or `acceptEdits`, "
-        "which approve some actions without a prompt short of the registry's HIGH bypass"
+        "which approve some actions without a prompt short of the registry's HIGH bypass, and "
+        "for a project or local Claude Code file's `defaultMode: bypassPermissions`, which "
+        "Claude Code ignores there since v2.1.257"
     ),
     "startup_hooks.py": (
         "AAK-STARTUP-HOOK-CONFTEST-001 is MEDIUM when the environment goes to a file "
@@ -175,6 +178,9 @@ SCAN_ROOTS = (
     FIXTURES / "limitations" / "AAK-PQC-KEX-003" / "positive",
     FIXTURES / "settings-helpers" / "every-key",
     FIXTURES / "agent-permissions" / "workspace",
+    FIXTURES / "agent-permissions" / "cursor-cli",
+    FIXTURES / "agent-permissions" / "kiro",
+    FIXTURES / "agent-permissions" / "opencode",
 )
 
 # The rules whose scanners built findings by hand until this guard existed.
