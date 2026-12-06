@@ -13,10 +13,12 @@ name: Bundled malicious-release feed
 # `agent-audit-kit update` builds the full list.
 #
 # When the file changed, the job pushes it to the chore/malicious-feed-bundle
-# branch and opens a pull request (or updates the open one). A pull request
-# opened with GITHUB_TOKEN does not start CI on its own: push an empty commit to
-# the branch, or close and reopen the pull request, to run the checks before
-# merging.
+# branch and opens a pull request (or updates the open one) through
+# scripts/bot_pr.py. GitHub holds the CI runs of a pull request GITHUB_TOKEN
+# opens or updates until someone with write access approves them in the merge
+# box. While "Allow GitHub Actions to create and approve pull requests" is off,
+# the branch is still pushed and the run warns, naming the setting, instead of
+# failing; the job summary links to where the pull request is opened by hand.
 
 on:
   schedule:
@@ -70,28 +72,24 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          branch=chore/malicious-feed-bundle
           git config user.name 'agent-audit-kit-bot'
           git config user.email 'agent-audit-kit-bot@users.noreply.github.com'
-          git switch -c "$branch"
-          git add agent_audit_kit/data/malicious_releases.json
-          git commit -m "chore(feeds): add takeovers and agent-lane packages from GitHub's malware advisories to the bundled feed"
-          git push --force origin "HEAD:refs/heads/$branch"
           {
             echo "scripts/refresh_bundled_malicious.py, run by .github/workflows/malicious-feed-bundle.yml, kept these packages:"
             echo
             grep '^kept' "$RUNNER_TEMP/refresh.log" | sed 's/^/- /'
             echo
-            echo "Every decision of the run is in the workflow log. This pull request was opened with GITHUB_TOKEN, so CI has not run: push an empty commit or close and reopen it first."
+            echo "Every decision of the run is in the workflow log."
           } > "$RUNNER_TEMP/body.md"
-          open=$(gh pr list --head "$branch" --state open --json number --jq 'length')
-          if [ "$open" = "0" ]; then
-            gh pr create --base main --head "$branch" \
-              --title "chore(feeds): refresh the bundled malicious-release feed" \
-              --body-file "$RUNNER_TEMP/body.md"
-          else
-            gh pr edit "$branch" --body-file "$RUNNER_TEMP/body.md"
-          fi
+          # No --close-when-unchanged: the refresh reads only the last 3 days
+          # of advisories, so a run that adds nothing says nothing about what
+          # the open pull request still carries.
+          python scripts/bot_pr.py \
+            --branch chore/malicious-feed-bundle \
+            --title "chore(feeds): refresh the bundled malicious-release feed" \
+            --message "chore(feeds): add takeovers and agent-lane packages from GitHub's malware advisories to the bundled feed" \
+            --body-file "$RUNNER_TEMP/body.md" \
+            agent_audit_kit/data/malicious_releases.json
 
       - name: Fail when a package could not be checked
         if: steps.refresh.outputs.status == '1'

@@ -1,12 +1,16 @@
 """The rule-count bot commits everything its sync scripts rewrote.
 
 `sync-rule-count.yml` runs `sync_rule_count.py --regenerate` and
-`sync_scanner_count.py`, checks `git diff --quiet`, and commits. Its commit step
+`sync_scanner_count.py`, then commits what they rewrote. Its commit step
 used to `git add` four named files while the scripts also rewrite
 `scanners.json`, `docs/rules.md` and the anchored docs pages, so a run that
 touched any of those would have pushed a partial sync and left the rest
 drifting on main. A hand-copied file list is the failure this repo keeps
-having; staging every tracked change commits exactly what the drift check saw.
+having; staging every tracked change commits exactly what the sync rewrote.
+
+The bot now proposes the sync as a pull request through `scripts/bot_pr.py`
+(`tests/test_bot_workflows.py` holds that shape); `--tracked` is that script's
+`git add -u`, which `tests/test_bot_pr.py` runs for real.
 """
 
 from __future__ import annotations
@@ -29,12 +33,10 @@ def test_the_sync_steps_are_the_ones_this_guard_assumes() -> None:
     assert "python scripts/sync_scanner_count.py" in runs["Sync scanner-module count"]
 
 
-def test_the_drift_check_and_the_commit_see_the_same_files() -> None:
-    """`git diff --quiet` sees tracked changes only, and so does `git add -u`."""
+def test_the_pull_request_carries_every_tracked_file_the_sync_rewrote() -> None:
     runs = _step_runs()
-    assert "git diff --quiet" in runs["Check for drift"]
-    adds = [line.strip() for line in runs["Commit"].splitlines() if line.strip().startswith("git add")]
-    assert adds == ["git add -u"], (
-        "stage with `git add -u` so the commit carries every file the sync "
-        f"scripts rewrote, not a hand-kept list; got {adds}"
+    script = " ".join(runs["Open or update the pull request"].split())
+    assert "python scripts/bot_pr.py --tracked" in script, (
+        "stage with --tracked (git add -u) so the pull request carries every file "
+        f"the sync scripts rewrote, not a hand-kept list; got {script}"
     )

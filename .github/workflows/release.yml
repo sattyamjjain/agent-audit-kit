@@ -549,8 +549,11 @@ jobs:
     name: Sync repo metadata
     needs: github-release
     uses: ./.github/workflows/sync-repo-metadata.yml
+    # A called workflow's job gets no more than this grant: it pushes a branch
+    # and opens a pull request with the README and docs pins.
     permissions:
       contents: write
+      pull-requests: write
     secrets: inherit
 
   github-release:

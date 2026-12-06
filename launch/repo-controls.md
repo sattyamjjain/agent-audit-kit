@@ -10,9 +10,10 @@ command: the active account can revert to a read-only one mid-session.
 
 Step A blocks force-pushes to `main` and deleting it, nothing else. It has no
 pull-request or status-check rule, because a ruleset's required checks also
-apply to direct pushes, and four workflows push to `main` with `GITHUB_TOKEN`
+apply to direct pushes, and four workflows pushed to `main` with `GITHUB_TOKEN`
 (`sync-rule-count.yml`, `coverage-page.yml`, `badge-ox-coverage.yml`,
-`sync-repo-metadata.yml`).
+`sync-repo-metadata.yml`). They now open pull requests instead; step 6 turns
+on what they need and then applies Step B.
 
 A disabled ruleset named `main` already exists (id 14711490, created
 2026-04-05) with both rules but no target branch. Update it in place from a
@@ -63,11 +64,61 @@ the new `mcp serve` command).
 The repository website needs no step: it is already set to
 https://www.sattyamjjain.in/oss/agent-audit-kit, the same page as PyPI's Homepage.
 
-## 6. Later, before Step B: let Actions open pull requests
+## 6. Let the bots open pull requests, then apply Step B
 
-Settings > Actions > General > Workflow permissions: tick "Allow GitHub
-Actions to create and approve pull requests". It is off today, which is why
-`malicious-feed-bundle.yml` pushes its branch but cannot open its PR. With it
-on, the four workflows above can open PRs instead of pushing to `main`, and
-then Step B adds the pull-request rule (0 required approvals) and the required
-status checks to `.github/ruleset-main.json`.
+Five workflows regenerate committed files and now propose them through
+`scripts/bot_pr.py`: each pushes its own branch and opens or updates one pull
+request into `main`.
+
+| Workflow | Branch | Runs |
+|---|---|---|
+| `sync-rule-count.yml` | `bot/rule-count-sync` | push to `main` touching rules or scanners |
+| `coverage-page.yml` | `bot/coverage-page` | nightly, and on a manifest or ledger change |
+| `badge-ox-coverage.yml` | `bot/ox-coverage-badge` | push to `main` touching the OX manifest |
+| `sync-repo-metadata.yml` | `bot/repo-metadata` | last job of `release.yml` |
+| `malicious-feed-bundle.yml` | `chore/malicious-feed-bundle` | daily |
+
+**a. Turn the setting on.** Settings > Actions > General > Workflow
+permissions: tick "Allow GitHub Actions to create and approve pull requests"
+and save. It is off today. Until it is on, each bot still pushes its branch
+but GitHub refuses the pull request; the run stays green with a warning naming
+the setting, and its job summary links to the page that opens the pull request
+by hand.
+
+```sh
+gh auth switch --user sattyamjjain
+gh api -X PUT repos/sattyamjjain/agent-audit-kit/actions/permissions/workflow \
+  -F can_approve_pull_request_reviews=true -f default_workflow_permissions=read
+```
+
+Check: `gh api repos/sattyamjjain/agent-audit-kit/actions/permissions/workflow`
+prints `"can_approve_pull_request_reviews":true` and
+`"default_workflow_permissions":"read"`.
+
+**b. Watch one bot pull request flow.** Run `gh workflow run coverage-page.yml`
+(or wait for 04:17 UTC). A pull request from `bot/coverage-page` opens. GitHub
+holds the CI runs of a pull request that `GITHUB_TOKEN` opens or updates: click
+"Approve workflows to run" in its merge box, wait for the checks, and merge.
+
+**c. Apply Step B.** It is Step A plus a pull-request rule with 0 required
+approvals (a sole maintainer cannot approve his own pull request) and the
+required checks `test (3.9)` to `test (3.13)` and `Rendered counts match the
+registry`, each from the GitHub Actions app. Update the same ruleset in place:
+
+```sh
+gh auth switch --user sattyamjjain
+id=$(gh api repos/sattyamjjain/agent-audit-kit/rulesets --jq '.[] | select(.name == "main") | .id')
+gh api -X PUT "repos/sattyamjjain/agent-audit-kit/rulesets/$id" --input .github/ruleset-main-step-b.json
+```
+
+Check: `gh api repos/sattyamjjain/agent-audit-kit/rules/branches/main --jq '.[].type'`
+prints `deletion`, `non_fast_forward`, `pull_request` and
+`required_status_checks`. Rename a CI job or add a matrix leg and the Step B
+file has to follow: `tests/test_repo_controls.py` fails when it names a check
+`ci.yml` does not report, because such a check would block every merge.
+
+**After Step B.** Every change to `main` arrives by pull request, the bots'
+too. Merge the coverage-page pull request at least once a week: CI's counts
+job fails every pull request once the committed page's CVE-latency figure is
+more than 7 days old. Tags are not covered by the ruleset, so release tagging
+does not change.

@@ -120,7 +120,8 @@ def test_committed_figure_is_currently_fresh(page: str) -> None:
     age = (date.today() - computed).days
     assert age <= MAX_FIGURE_AGE_DAYS, (
         f"the committed coverage page's latency figure is {age} days old; "
-        "the nightly coverage-page workflow has stopped publishing"
+        "the nightly coverage-page workflow has stopped running, or its pull "
+        "request from bot/coverage-page has not been merged"
     )
 
 

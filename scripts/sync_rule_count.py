@@ -13,7 +13,7 @@ Exits 1 if the bundle can't be read or the regex anchor isn't found.
 
 Runs as:
     * pre-commit hook (blocks human drift)
-    * .github/workflows/sync-rule-count.yml (auto-commits after rules.json changes)
+    * .github/workflows/sync-rule-count.yml (opens a pull request after rules.json changes)
 
 Usage:
     python scripts/sync_rule_count.py                # uses ./rules.json

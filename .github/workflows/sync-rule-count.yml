@@ -3,8 +3,9 @@ name: Sync rule count
 # Keeps the generated count surfaces (rules.json, RULE_COUNT/SCANNER_COUNT,
 # the README badge and anchors, action.yml, scanners.json, docs/rules.md and
 # the anchored docs pages) in lockstep with the registry. Runs on every push
-# to main that touches the rule or scanner source, then commits whatever
-# drifted back.
+# to main that touches the rule or scanner source, and proposes whatever
+# drifted as a pull request from bot/rule-count-sync (scripts/bot_pr.py). It
+# used to push to main, which a ruleset requiring pull requests refuses.
 
 on:
   push:
@@ -21,17 +22,25 @@ on:
 permissions:
   contents: read
 
+# Two pushes in quick succession would race on the branch and the pull request;
+# the later run, built from the later main, is the one that should land.
+concurrency:
+  group: bot-pr-rule-count-sync
+  cancel-in-progress: false
+
 jobs:
   sync:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      pull-requests: write
     if: github.actor != 'github-actions[bot]'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-          token: ${{ secrets.GITHUB_TOKEN }}
+          # The branch push in the last step needs the job token in the checkout.
+          persist-credentials: true
 
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -48,26 +57,16 @@ jobs:
       - name: Sync scanner-module count
         run: python scripts/sync_scanner_count.py
 
-      - name: Check for drift
-        id: diff
-        run: |
-          if git diff --quiet; then
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-            git diff --stat
-          fi
-
-      - name: Commit
-        if: steps.diff.outputs.changed == 'true'
+      - name: Open or update the pull request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git config user.name 'agent-audit-kit-bot'
           git config user.email 'agent-audit-kit-bot@users.noreply.github.com'
-          # Stage every tracked file the two sync scripts rewrote: exactly what
-          # the `git diff --quiet` drift check above saw. This used to name four
-          # files while the scripts also write scanners.json, docs/rules.md and
-          # the anchored docs pages, so a run that touched those would push a
-          # partial sync and leave the rest drifting on main.
-          git add -u
-          git commit -m "chore(rule-count): auto-sync after rules.json change"
-          git push
+          # --tracked stages every tracked file the two sync scripts rewrote
+          # (git add -u), not a hand-kept list: scanners.json, docs/rules.md and
+          # the anchored docs pages included. No drift closes the open pull
+          # request, since main then already matches the registry.
+          python scripts/bot_pr.py --tracked --close-when-unchanged \
+            --branch bot/rule-count-sync \
+            --title "chore(rule-count): auto-sync after rules.json change"
