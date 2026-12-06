@@ -53,9 +53,12 @@ DEFAULT_FAIL_ON_LINE = (
 @click.option(
     "--format",
     "output_format",
-    type=click.Choice(["console", "json", "json-v1", "sarif"]),
+    type=click.Choice(["console", "json", "json-v1", "sarif", "compact"]),
     default="console",
-    help="Output format. json writes the current JSON report version and json-v1 names version 1 (the same document today).",
+    help=(
+        "Output format. json writes the current JSON report version and json-v1 names version 1 (the same "
+        "document today); compact is a short JSON summary for an agent to read (the worst 25 findings, then counts)."
+    ),
 )
 @click.option("--severity", "min_severity", type=click.Choice(["critical", "high", "medium", "low", "info"]), default="low", help="Minimum severity to report.")
 @click.option("--output", "-o", "output_file", type=click.Path(), default=None, help="Write report to file.")
@@ -67,6 +70,16 @@ DEFAULT_FAIL_ON_LINE = (
          "the npx and uv launcher caches, and the editor extension folders (~/.cursor/extensions, ...).",
 )
 @click.option("--ignore-paths", default=None, help="Comma-separated paths to skip.")
+@click.option(
+    "--stdin", "from_stdin", is_flag=True, default=False,
+    help="With --as PATH: check the content on stdin as the file PATH below the scanned directory would hold "
+         "it, with the scanners that read its kind (as aak check-file --stdin does).",
+)
+@click.option(
+    "--as", "as_path", default=None, metavar="PATH",
+    help="With --stdin: the path below the scanned directory the content is checked as (.mcp.json, "
+         ".claude/settings.json, ...).",
+)
 @click.option("--rules", default=None, help="Comma-separated rule IDs to run (default: all).")
 @click.option("--exclude-rules", default=None, help="Comma-separated rule IDs to skip.")
 @click.option(
@@ -299,6 +312,8 @@ def scan_cmd(
     output_file: str | None,
     include_user_config: bool,
     ignore_paths: str | None,
+    from_stdin: bool,
+    as_path: str | None,
     rules: str | None,
     exclude_rules: str | None,
     preset: str | None,
@@ -334,6 +349,22 @@ def scan_cmd(
     sarif_suppressed: str | None,
 ) -> None:
     """Scan a project for MCP agent security vulnerabilities."""
+    if from_stdin or as_path:
+        _check_stdin(
+            path, as_path, from_stdin,
+            rejected={
+                "--llm-scan": llm_scan, "--diff": bool(diff_base), "--sessions": bool(sessions),
+                "--verify-secrets": verify_secrets, "--probe-tls": probe_tls, "--compliance": bool(compliance),
+                "--owasp-report": owasp_report, "--create-baseline": bool(create_baseline),
+                "--advisories": bool(advisories_repo), "--ci": ci, "--baseline": bool(baseline),
+                "--include-user-config": include_user_config, "--preset": bool(preset),
+                "--profile": bool(profile), "--score": show_score,
+            },
+            output_format=output_format, min_severity=min_severity, output_file=output_file, fail_on=fail_on,
+            config_path=config_path, rules=rules, exclude_rules=exclude_rules, ignore_paths=ignore_paths,
+            max_feed_age=max_feed_age, no_suppressions=no_suppressions,
+        )
+        return
     try:
         # Preset/profile → rules expansion. A preset (or its --profile alias)
         # narrows the rule set to a curated list; combining with --rules unions
@@ -391,6 +422,53 @@ def scan_cmd(
     except Exception as exc:
         click.echo(f"Error: {exc}", err=True)
         sys.exit(EXIT_ERROR)
+
+
+def _check_stdin(
+    path: str,
+    as_path: str | None,
+    from_stdin: bool,
+    *,
+    rejected: dict[str, bool],
+    output_format: str,
+    min_severity: str,
+    output_file: str | None,
+    fail_on: str | None,
+    config_path: str | None,
+    rules: str | None,
+    exclude_rules: str | None,
+    ignore_paths: str | None,
+    max_feed_age: int | None,
+    no_suppressions: bool,
+) -> None:
+    """`aak scan PATH --stdin --as REL`: `aak check-file` on the content on stdin,
+    checked as the file REL below PATH, with PATH as the project root."""
+    from agent_audit_kit.commands.check_file import run_check
+    from agent_audit_kit.fastpath import CONTENT_MAX_BYTES
+
+    if not (from_stdin and as_path):
+        raise click.UsageError("--stdin and --as go together: --stdin --as PATH checks the content on stdin as PATH")
+    used = [flag for flag, on in rejected.items() if on]
+    if used:
+        raise click.UsageError(f"{', '.join(used)} cannot be combined with --stdin, which checks one file")
+    rel = as_path.replace("\\", "/")
+    if Path(as_path).is_absolute() or rel.startswith("/") or ".." in rel.split("/") or not rel.strip("/."):
+        raise click.UsageError("--as takes a path below the scanned directory, such as .mcp.json")
+    run_check(
+        Path(path) / rel,
+        content=sys.stdin.buffer.read(CONTENT_MAX_BYTES + 1),
+        project_root=Path(path),
+        output_format="json" if output_format in ("json", "json-v1") else output_format,
+        min_severity=min_severity,
+        fail_on=fail_on,
+        config_path=config_path,
+        rules=rules,
+        exclude_rules=exclude_rules,
+        ignore_paths=ignore_paths,
+        max_feed_age=max_feed_age,
+        no_suppressions=no_suppressions,
+        output_file=output_file,
+    )
 
 
 def _run_scan(
@@ -671,6 +749,10 @@ def _run_scan(
         output = json_report.format_results(
             result, severity, project_root=project_root, line_cache=line_cache,
         )
+    elif output_format == "compact":
+        from agent_audit_kit.output.compact import format_results as fmt_compact
+
+        output = fmt_compact(result, severity)
     elif output_format == "sarif":
         output = sarif.format_results(
             result,

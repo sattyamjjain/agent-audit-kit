@@ -24,6 +24,7 @@ and which credential is read.
 | Command | What it does | Network |
 |---|---|---|
 | [`aak scan`](#scan-flags) | Scan a project for MCP agent security vulnerabilities. | Only with `--verify-secrets`, `--probe-tls`, `--llm-scan` (a local Ollama model stays on the machine), `--advisories`, or `AAK_FETCH_SERVER_CARD_URL` set |
+| [`aak check-file`](#aak-check-file) | Check one agent file, or content not yet written, in a fraction of a scan's time. | No (it never fetches the card `AAK_FETCH_SERVER_CARD_URL` names) |
 | [`aak discover`](#aak-discover) | Discover AI agent configurations. | No |
 | [`aak rule show`](#aak-rule-show) | Explain a rule offline: what it detects, how to fix and suppress it, its limits. | No |
 | [`aak rule list`](#aak-rule-list) | List the rules, filtered by category, severity, OWASP id, CVE, detection mode or text. | No |
@@ -110,7 +111,7 @@ and which credential is read.
 
 | Flag | Default | Description |
 |------|---------|-------------|
-| `--format` | `console` | Output: `console`, `json`, `json-v1`, `sarif`. `json` and `json-v1` write the same versioned [JSON report](reference/json-report.md) today; `json-v1` keeps writing it when a later version exists. Every SARIF key is listed in [SARIF output](reference/sarif.md) |
+| `--format` | `console` | Output: `console`, `json`, `json-v1`, `sarif`, `compact`. `json` and `json-v1` write the same versioned [JSON report](reference/json-report.md) today; `json-v1` keeps writing it when a later version exists. Every SARIF key is listed in [SARIF output](reference/sarif.md). `compact` is a short JSON summary for an agent to read: the worst 25 findings, each with a one-sentence fix and its rule page, then counts (`schema/compact-v1.schema.json`) |
 | `--severity` | `low` | Minimum severity to report |
 | `--fail-on` | `critical` | Exit 1 when an open finding is at or above this severity: `critical`, `high`, `medium`, `low`, `none` (never fails). Without the flag, the config's `fail-on` applies, else `critical`; before 0.7.0 the default was `none` |
 | `--output` / `-o` | stdout | Write output to file |
@@ -118,6 +119,7 @@ and which credential is read.
 | `--config` | | Path to `.agent-audit-kit.yml` |
 | `--rules` | all | Comma-separated rule IDs to include |
 | `--exclude-rules` | | Comma-separated rule IDs to skip |
+| `--stdin` / `--as` | | Together: check the content on stdin as the file `--as PATH` below the scanned directory, with the scanners that read its kind, as [`aak check-file --stdin`](check-file.md) does. Not with `--llm-scan`, `--diff`, `--sessions`, `--verify-secrets`, `--probe-tls`, `--compliance`, `--owasp-report`, `--score`, `--baseline`, `--create-baseline`, `--advisories`, `--ci`, `--include-user-config`, `--preset` or `--profile` (exit 2) |
 | `--preset NAME` | | Run only the rules of a curated preset (a YAML file under `agent_audit_kit/presets/`), as if they were passed to `--rules`; with `--rules` as well, the two lists are joined. Example: `--preset mcp-ox-2026-04` |
 | `--profile NAME` | | Another name for `--preset`. Example: `--profile mcp-2026-07-28` |
 | `--ignore-paths` | | Comma-separated paths to exclude |
@@ -307,7 +309,7 @@ A pin file that exists but cannot be read (not valid JSON, not UTF-8, not a map 
 Every option of every command except `aak scan`, whose flags are in [Scan flags](#scan-flags) above. Hidden options are left out, as `--help` leaves them out.
 
 <!-- cli-options:begin -->
-`--help` works on every command and `--version` on every command except `aak corpus update`, `aak pipelock import`, `aak rule show`, `aak rule list` and `aak rule lint`, so neither is repeated in the tables below.
+`--help` works on every command and `--version` on every command except `aak check-file`, `aak corpus update`, `aak pipelock import`, `aak rule show`, `aak rule list` and `aak rule lint`, so neither is repeated in the tables below.
 
 ### `aak`
 
@@ -319,6 +321,27 @@ AgentAuditKit -- Security scanner for MCP-connected AI agent pipelines.
 |---|---|---|---|
 | `--emit-coverage` | flag | off | Emit the per-rule framework coverage crosswalk (id, severity, CVEs, OWASP MCP, OWASP Agentic, NSA MCP CSI, EU AI Act) and exit. |
 | `--format` | `json`, `md` | `md` | Output format for --emit-coverage (default: md). |
+
+### `aak check-file`
+
+Check one agent file, or content not yet written, in a fraction of a scan's time.
+
+`aak check-file [OPTIONS] PATH`
+
+| Option | Value | Default | What it does |
+|---|---|---|---|
+| `--stdin` | flag | off | Check the content on stdin, as the file PATH would hold it; PATH need not exist. |
+| `--project-root` | path |  | The project root to judge PATH under. Default: the nearest directory above it holding .agent-audit-kit.yml, else .git, else the one above a client path such as .claude/. |
+| `--format` | `console`, `json`, `sarif`, `compact` | `console` | Output format. |
+| `--severity` | `critical`, `high`, `medium`, `low`, `info` | `low` | Minimum severity to report. |
+| `--fail-on` | `critical`, `high`, `medium`, `low`, `none` |  | Exit 1 if any finding is at or above this severity. Default: the config's fail-on, else critical, as for aak scan. |
+| `--config` | path |  | Path to .agent-audit-kit.yml. |
+| `--rules` | text |  | Comma-separated rule IDs to run (default: all). |
+| `--exclude-rules` | text |  | Comma-separated rule IDs to skip. |
+| `--max-findings` | integer, 1 to 200 | `25` | With --format compact, the most findings listed (the rest are counted). |
+| `--max-feed-age` | `DAYS` |  | Call the malicious-release and advisory feeds stale past DAYS days, as aak scan does. |
+| `--all-scanners` | flag | off | Run every scanner on the one-file root, not only those that read its kind (to debug the selection). |
+| `--no-suppressions` | flag | off | Ignore aak-ignore comments, waivers and the baseline. |
 
 ### `aak corpus update`
 

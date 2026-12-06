@@ -35,6 +35,8 @@ RUN_SCAN_PARAMETERS = (
     ("verbose_callback", None),
     ("strict_loading", False),
     ("max_feed_age_days", None),
+    # Added last, with a default: the scanner modules to run, for `aak check-file`.
+    ("only_modules", None),
 )
 
 #: Fields without a default, in order: the positional part of `Finding(...)`.

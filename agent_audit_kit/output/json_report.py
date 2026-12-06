@@ -98,8 +98,13 @@ def format_results(
     project_root: Path | None = None,
     *,
     line_cache: LineCache | None = None,
+    file_check: dict | None = None,
 ) -> str:
     """Render a scan result as the json-v1 report.
+
+    `file_check` is the `fileCheck` object `aak check-file` and `aak scan --stdin`
+    add: which file was checked, as what kind, under which root, by which scanners,
+    and the rules a one-file check does not run.
 
     `project_root` is where each finding's file is read to fingerprint its line
     (`sarif/fingerprints.py`); without it the path is read relative to the
@@ -184,6 +189,8 @@ def format_results(
         report["scannerFailures"] = [
             {"scanner": _scanner_name(f), "evidence": f.evidence} for f in failures
         ]
+    if file_check is not None:
+        report["fileCheck"] = file_check
     if result.score is not None:
         report["score"] = result.score
         report["grade"] = result.grade

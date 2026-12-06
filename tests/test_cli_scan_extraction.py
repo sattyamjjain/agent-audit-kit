@@ -84,6 +84,9 @@ EXPECTED_PARAMS = {
     # The console layout: one block per finding, or one per rule above 50
     # findings (tests/test_console_output.py).
     "group_by",
+    # One file's content on stdin, checked as a path below the scanned directory
+    # (tests/test_check_file.py).
+    "from_stdin", "as_path",
 }
 
 

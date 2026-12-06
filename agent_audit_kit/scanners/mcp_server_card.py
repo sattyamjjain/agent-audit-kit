@@ -37,6 +37,7 @@ import json
 import os
 import re
 import urllib.request
+from contextvars import ContextVar
 from pathlib import Path
 from typing import Any
 
@@ -59,6 +60,11 @@ from agent_audit_kit.scanners.tool_poisoning import (
     _PROMPT_INJECTION_RE,
     _has_invisible_unicode,
 )
+
+#: Whether `scan` may fetch the card `AAK_FETCH_SERVER_CARD_URL` names. `aak
+#: check-file` (`fastpath`) judges one file and keeps only its findings, so it sets
+#: this False for the length of a check and the check stays offline.
+FETCH_ALLOWED: ContextVar[bool] = ContextVar("aak_server_card_fetch_allowed", default=True)
 
 _CARD_POISON = "AAK-MCP-CARD-001"
 _CARD_MISMATCH = "AAK-MCP-CARD-002"
@@ -310,7 +316,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
 
     # Optional opt-in fetch of a single explicitly-configured card URL.
     fetch_url = os.environ.get("AAK_FETCH_SERVER_CARD_URL")
-    if fetch_url:
+    if fetch_url and FETCH_ALLOWED.get():
         data = fetch_card(fetch_url)
         if isinstance(data, dict):
             rel = f"<fetched:{fetch_url}>"

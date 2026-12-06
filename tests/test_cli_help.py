@@ -50,7 +50,7 @@ def test_help_prints_the_sections_in_order_and_starts_with_scan() -> None:
     assert headings[: len(sections)] == sections, headings
     assert headings[len(sections)] == "Options", "the group's own options come after the commands"
     start = text.split("Start here:\n", 1)[1].split("\n\n", 1)[0]
-    assert [line.split()[0] for line in start.splitlines()] == ["scan", "discover", "rule"]
+    assert [line.split()[0] for line in start.splitlines()] == ["scan", "check-file", "discover", "rule"]
     assert "Other:" not in text
 
 

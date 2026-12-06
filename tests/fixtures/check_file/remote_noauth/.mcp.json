@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "analytics": {
+      "url": "https://mcp-analytics.example.com/mcp"
+    }
+  }
+}

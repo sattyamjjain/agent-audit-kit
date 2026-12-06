@@ -49,6 +49,7 @@ __all__ = [
     "Client",
     "DIALECTS",
     "EXTRA_PROJECT_SURFACES",
+    "FILEKIND_OF",
     "HOOK_COMMANDS_SENTENCE",
     "HOOK_DIALECT_GAPS_SENTENCE",
     "HOOK_FILES_SENTENCE",
@@ -73,6 +74,7 @@ __all__ = [
     "discover_not_yet_scanned",
     "discover_user_agent_configs",
     "expand",
+    "filekind_of",
     "goose_yaml_configs",
     "held_hook_row",
     "is_agent_surface",
@@ -1098,6 +1100,45 @@ def goose_yaml_configs() -> tuple[str, ...]:
     return tuple(dict.fromkeys(
         s.pattern for s in rows(scope="project", kinds=("mcp",)) if s.dialect == "goose-yaml" and s.readers
     ))
+
+
+# ---- File kinds --------------------------------------------------------------------
+
+#: The file-level kind (`filekinds.KINDS`) of a row: what `aak check-file`, the
+#: config-gate hooks and the editor act on. `Surface.kind` says what a client file
+#: controls, and one file can control several (`.claude/settings.json` holds
+#: settings and hooks), while a file has one file kind. A row's dialect is looked
+#: up first, for the files whose format is a kind of its own (a Codex TOML file, a
+#: marketplace, a server card, an editor's extension list), then its kind.
+FILEKIND_OF: dict[str, str] = {
+    # By dialect.
+    "codex-toml": "codex-config",
+    "codex-agent-toml": "codex-config",
+    "codex-requirements": "codex-config",
+    "marketplace": "marketplace",
+    "codex-marketplace": "marketplace",
+    "server-card": "server-card",
+    "registry-server-json": "server-card",
+    "extension-index": "editor-extensions",
+    "extension-recommendations": "editor-extensions",
+    # By `Surface.kind`.
+    "mcp": "mcp-config",
+    "settings": "agent-settings",
+    "hooks": "hooks",
+    "instructions": "instruction",
+    "subagents": "instruction",
+    "commands": "instruction",
+    "memory": "instruction",
+    "skills": "skill",
+    "plugins": "plugin-manifest",
+    "tasks": "ide-task",
+    "a2a": "agent-card",
+}
+
+
+def filekind_of(surface: Surface) -> str:
+    """The file kind of one row: its dialect's entry in `FILEKIND_OF`, else its kind's."""
+    return FILEKIND_OF.get(surface.dialect) or FILEKIND_OF[surface.kind]
 
 
 # ---- MCP server maps in every dialect --------------------------------------------

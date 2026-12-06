@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/sattyamjjain/agent-audit-kit/schema/compact-v1.schema.json",
+  "title": "AgentAuditKit compact report, version 1",
+  "description": "aak scan --format compact and aak check-file --format compact: the worst findings first, at most a set number of them, each with a one-sentence fix and its rule page, then the counts that say what was left out. Within compact-v1 keys are only added; a consumer ignores keys it does not know.",
+  "type": "object",
+  "required": ["schemaVersion", "version", "complete", "counts", "shown", "omitted", "findings", "byRule", "feeds", "notes"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {"const": "compact-v1"},
+    "version": {"type": "string", "description": "The AgentAuditKit version that wrote it."},
+    "complete": {"type": "boolean", "description": "False when a scanner crashed or refused a file: the rules it owns may be missing findings, so no finding is not a clean result."},
+    "counts": {
+      "type": "object",
+      "description": "Every finding by severity, listed or not.",
+      "required": ["critical", "high", "medium", "low", "info"],
+      "additionalProperties": false,
+      "properties": {
+        "critical": {"type": "integer", "minimum": 0},
+        "high": {"type": "integer", "minimum": 0},
+        "medium": {"type": "integer", "minimum": 0},
+        "low": {"type": "integer", "minimum": 0},
+        "info": {"type": "integer", "minimum": 0}
+      }
+    },
+    "shown": {"type": "integer", "minimum": 0, "description": "How many findings are listed."},
+    "omitted": {"type": "integer", "minimum": 0, "description": "Findings at or above the severity floor left out by the listing cap."},
+    "findings": {
+      "type": "array",
+      "description": "Sorted by severity (worst first), then file, line and rule id.",
+      "items": {
+        "type": "object",
+        "required": ["ruleId", "severity", "file", "line", "title", "evidence", "fix", "docs"],
+        "additionalProperties": false,
+        "properties": {
+          "ruleId": {"type": "string"},
+          "severity": {"enum": ["critical", "high", "medium", "low", "info"]},
+          "file": {"type": "string"},
+          "line": {"type": ["integer", "null"]},
+          "title": {"type": "string"},
+          "evidence": {"type": "string", "maxLength": 300, "description": "Redacted, whitespace folded, at most 300 characters."},
+          "fix": {"type": "string", "maxLength": 240, "description": "The first sentence of the rule's remediation, at most 240 characters."},
+          "docs": {"type": ["string", "null"], "description": "The rule's page; null for an id the registry does not hold."}
+        }
+      }
+    },
+    "byRule": {
+      "type": "array",
+      "description": "Findings at or above the floor per rule, most first.",
+      "items": {
+        "type": "object",
+        "required": ["ruleId", "count"],
+        "additionalProperties": false,
+        "properties": {
+          "ruleId": {"type": "string"},
+          "count": {"type": "integer", "minimum": 1}
+        }
+      }
+    },
+    "feeds": {
+      "type": "object",
+      "description": "The age of the malicious-release and advisory feeds the run read, and whether it is past the limit.",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["ageDays", "stale"],
+        "properties": {
+          "ageDays": {"type": "string"},
+          "stale": {"type": "string"}
+        }
+      }
+    },
+    "notes": {"type": "array", "items": {"type": "string"}, "description": "What the counts do not say: an incomplete run, findings below the floor, suppressed findings, a stale feed."},
+    "fileCheck": {
+      "type": "object",
+      "description": "Written by aak check-file and aak scan --stdin: the one file checked, the same object as the JSON report's fileCheck (schema/scan-report-v1.schema.json)."
+    }
+  }
+}

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import importlib
 import os
 import time
 import traceback
@@ -182,27 +183,49 @@ _OPTIONAL_SCANNERS: list[tuple[str, str, list[str]]] = [
 ]
 
 
-def _build_registry(strict_loading: bool = False) -> list[ScannerRegistration]:
-    from agent_audit_kit.scanners import (
-        mcp_config,
-        hook_injection,
-        trust_boundary,
-        secret_exposure,
-        supply_chain,
-    )
-    regs = [
-        ScannerRegistration("MCP configuration", mcp_config.scan, ["include_user_config"]),
-        ScannerRegistration("Hook injection", hook_injection.scan, ["include_user_config"]),
-        ScannerRegistration("Trust boundary", trust_boundary.scan, ["include_user_config"]),
-        ScannerRegistration("Secret exposure", secret_exposure.scan, ["ignore_paths"]),
-        ScannerRegistration("Supply chain", supply_chain.scan, []),
-    ]
+#: The always-on core, by module, in the order the registry runs them: each takes
+#: the kwargs named, and none may fail to import (no ImportError guard).
+_CORE_SCANNERS: list[tuple[str, str, list[str]]] = [
+    ("mcp_config", "MCP configuration", ["include_user_config"]),
+    ("hook_injection", "Hook injection", ["include_user_config"]),
+    ("trust_boundary", "Trust boundary", ["include_user_config"]),
+    ("secret_exposure", "Secret exposure", ["ignore_paths"]),
+    ("supply_chain", "Supply chain", []),
+]
+
+
+def registered_modules() -> frozenset[str]:
+    """The module names of every scanner the registry would load, from the two
+    tables, with nothing imported (`scanner_surfaces` checks its keys against it)."""
+    return frozenset(m for m, _n, _k in (*_CORE_SCANNERS, *_OPTIONAL_SCANNERS))
+
+
+def _build_registry(
+    strict_loading: bool = False,
+    only_modules: frozenset[str] | None = None,
+) -> list[ScannerRegistration]:
+    """Import the scanners and register them in run order.
+
+    With `only_modules`, only the modules named are imported, core ones included:
+    `aak check-file` runs the few scanners that read one kind of file, and
+    importing all of them costs more than running the few (`fastpath`). A name no
+    table lists raises ValueError, so a typo cannot quietly select nothing.
+    """
+    if only_modules is not None:
+        unknown = sorted(only_modules - registered_modules())
+        if unknown:
+            raise ValueError(f"not registered scanner modules: {', '.join(unknown)}")
+    regs: list[ScannerRegistration] = []
+    for module_name, display_name, kwargs in _CORE_SCANNERS:
+        if only_modules is not None and module_name not in only_modules:
+            continue
+        module = importlib.import_module(f"agent_audit_kit.scanners.{module_name}")
+        regs.append(ScannerRegistration(display_name, module.scan, kwargs))
     for module_name, display_name, kwargs in _OPTIONAL_SCANNERS:
+        if only_modules is not None and module_name not in only_modules:
+            continue
         try:
-            module = __import__(
-                f"agent_audit_kit.scanners.{module_name}",
-                fromlist=["scan"],
-            )
+            module = importlib.import_module(f"agent_audit_kit.scanners.{module_name}")
         except ImportError as exc:
             if strict_loading:
                 raise ScannerLoadError(
@@ -214,8 +237,9 @@ def _build_registry(strict_loading: bool = False) -> list[ScannerRegistration]:
 
 
 def reset_registry() -> None:
-    """Clear the cached scanner registry (for tests that toggle strict_loading)."""
+    """Clear the cached scanner registries (for tests that toggle strict_loading)."""
     _REGISTRY.clear()
+    _SELECTED.clear()
 
 
 # Keyed by ``strict_loading``. A single shared slot would bake the first
@@ -225,8 +249,28 @@ def reset_registry() -> None:
 # skipped instead of raising ScannerLoadError.
 _REGISTRY: dict[bool, list[ScannerRegistration]] = {}
 
+# The registries of a selection (`run_scan(only_modules=...)`), keyed by mode and
+# selection. A selection is taken from the full registry when that is already
+# built, so it costs no import and runs the same registrations.
+_SELECTED: dict[tuple[bool, frozenset[str]], list[ScannerRegistration]] = {}
 
-def _get_registry(strict_loading: bool = False) -> list[ScannerRegistration]:
+
+def _module_of(reg: ScannerRegistration) -> str:
+    return reg.scan_fn.__module__.rsplit(".", 1)[-1]
+
+
+def _get_registry(
+    strict_loading: bool = False,
+    only_modules: frozenset[str] | None = None,
+) -> list[ScannerRegistration]:
+    if only_modules is not None:
+        key = (strict_loading, frozenset(only_modules))
+        if key not in _SELECTED:
+            if strict_loading in _REGISTRY:
+                _SELECTED[key] = [r for r in _REGISTRY[strict_loading] if _module_of(r) in key[1]]
+            else:
+                _SELECTED[key] = _build_registry(strict_loading=strict_loading, only_modules=key[1])
+        return _SELECTED[key]
     if strict_loading not in _REGISTRY:
         _REGISTRY[strict_loading] = _build_registry(strict_loading=strict_loading)
     return _REGISTRY[strict_loading]
@@ -244,8 +288,7 @@ def scanner_manifest() -> list[dict[str, str]]:
     """
     seen: dict[str, str] = {}
     for reg in _get_registry():
-        module = reg.scan_fn.__module__.rsplit(".", 1)[-1]
-        seen.setdefault(module, reg.name)
+        seen.setdefault(_module_of(reg), reg.name)
     return [{"module": m, "name": n} for m, n in sorted(seen.items())]
 
 
@@ -341,13 +384,49 @@ def run_scan(
     verbose_callback: Callable[[str], None] | None = None,
     strict_loading: bool = False,
     max_feed_age_days: int | None = None,
+    only_modules: frozenset[str] | None = None,
 ) -> ScanResult:
     """Run every registered scanner over `project_root` and assemble the result.
 
     `max_feed_age_days` is the age past which the malicious-release and advisory
     feeds are reported stale in `ScanResult.data_feeds` (`aak scan --max-feed-age`;
     None is `malicious_feed.DEFAULT_MAX_FEED_AGE_DAYS`, 0 turns the age test off).
+
+    `only_modules` runs only the scanner modules named (`scanner_manifest()`'s
+    `module` values) and imports no other: `aak check-file` runs the ones that
+    read one kind of file (`scanner_surfaces.modules_for`). None runs them all.
+    `rules_evaluated` still counts the active rule set, not the rules the
+    selected modules own.
     """
+    return _scan(
+        project_root,
+        include_user_config=include_user_config,
+        ignore_paths=ignore_paths,
+        rules=rules,
+        exclude_rules=exclude_rules,
+        verbose_callback=verbose_callback,
+        strict_loading=strict_loading,
+        max_feed_age_days=max_feed_age_days,
+        only_modules=only_modules,
+    )
+
+
+def _scan(
+    project_root: Path,
+    *,
+    include_user_config: bool = False,
+    ignore_paths: list[str] | None = None,
+    rules: list[str] | None = None,
+    exclude_rules: list[str] | None = None,
+    verbose_callback: Callable[[str], None] | None = None,
+    strict_loading: bool = False,
+    max_feed_age_days: int | None = None,
+    only_modules: frozenset[str] | None = None,
+    files_read: dict[str, set[str]] | None = None,
+) -> ScanResult:
+    """`run_scan`'s body. `files_read`, when given, is filled with the files each
+    module reported reading (POSIX, relative to the root), keyed by module name:
+    `fastpath` asks whether any scanner read the one file it checks."""
     start = time.monotonic()
     result = ScanResult()
 
@@ -380,8 +459,14 @@ def run_scan(
 
     # `_taint.recording` counts the files that register tools, per language, and
     # how many the data-flow engine decided, for `result.analysis` below.
+    # A full scan calls `_get_registry` with the mode alone, as it always has, so a
+    # test that stands its own registry in for it keeps working.
+    registry = (
+        _get_registry(strict_loading=strict_loading) if only_modules is None
+        else _get_registry(strict_loading=strict_loading, only_modules=only_modules)
+    )
     with _taint.recording() as candidates:
-        for reg in _get_registry(strict_loading=strict_loading):
+        for reg in registry:
             _log(f"Scanning {reg.name}...")
             scanner_kwargs: dict[str, Any] = {"project_root": project_root}
             for key in reg.kwargs_keys:
@@ -398,6 +483,10 @@ def run_scan(
             all_findings.extend(findings)
             all_findings.extend(_refused_file_findings(reg.name, refused, project_root))
             all_scanned_files.update(files)
+            if files_read is not None:
+                files_read.setdefault(_module_of(reg), set()).update(
+                    _posix(f) if _BACKSLASH_PATHS and isinstance(f, str) else f for f in files
+                )
             _log(f"  {reg.name}: {len(files)} files, {len(findings)} findings")
             for path, reason in refused.items():
                 _log(f"  {reg.name}: refused {path}: {reason}")

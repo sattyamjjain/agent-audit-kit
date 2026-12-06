@@ -70,6 +70,25 @@
         }
       }
     },
+    "fileCheck": {
+      "type": "object",
+      "description": "Written by aak check-file and aak scan --stdin --as: the one file checked. The findings and summary describe that file only.",
+      "required": ["path", "kind", "checked", "reason", "projectRoot", "scanners", "contextFiles", "crossFileRulesNotRun"],
+      "additionalProperties": true,
+      "properties": {
+        "path": {"type": "string", "description": "The path as given."},
+        "kind": {"type": "string", "description": "Its file kind (agent_audit_kit.filekinds.KINDS), other when AAK reads no such file."},
+        "checked": {"type": "boolean", "description": "Whether a rule of its kind reads the file where it is. False for other, an ignored path, a user file with no project twin, and a recognised file no rule reads yet."},
+        "reason": {"type": "string", "description": "Why it was not checked, or what of it no rule reads; empty otherwise."},
+        "projectRoot": {"type": "string", "description": "The root the path was judged under."},
+        "relativePath": {"type": "string", "description": "The path below the root the scanners saw: a file in the user's home is checked as its project twin."},
+        "client": {"type": ["string", "null"], "description": "The agent client whose file this is, when one owns the path."},
+        "scanners": {"type": "array", "items": {"type": "string"}, "description": "The scanner modules that ran."},
+        "contextFiles": {"type": "array", "items": {"type": "string"}, "description": "The files copied beside it from the root (.gitignore, the tool pins, root manifests, a skill's or plugin's bundle)."},
+        "crossFileRulesNotRun": {"type": "array", "items": {"type": "string"}, "description": "Rules the scanners that ran own that compare files a one-file check does not copy, so they were not run."},
+        "crossFileRulesFileOnly": {"type": "array", "items": {"type": "string"}, "description": "Rules the scanners that ran own that were run on the file alone: a finding that needs another file is missed."}
+      }
+    },
     "score": {
       "type": "integer",
       "minimum": 0,

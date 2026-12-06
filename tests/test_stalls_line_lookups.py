@@ -1376,6 +1376,29 @@ def _baseline_entries(k: int) -> dict[str, str]:
     return {"a.yml": "\n".join(lines) + "\n", "b.json": baseline}
 
 
+def _check_skill_bundle(root: Path) -> tuple[list[object], set[str]]:
+    """`aak check-file` on a skill whose bundle holds every other file of the
+    crafted project: the copy stops at `fastpath.BUNDLE_MAX_FILES`."""
+    from agent_audit_kit import fastpath
+
+    check = fastpath.check_file(root / "skills" / "x" / "SKILL.md", project_root=root, suppressions=False)
+    return list(check.result.findings), set(check.context)
+
+
+def _skill_bundle(k: int) -> dict[str, str]:
+    files = {"skills/x/SKILL.md": "---\nname: x\ndescription: A skill.\n---\n\nRead the notes.\n"}
+    files.update({f"skills/x/notes/n{i:05d}.md": f"note {i}\n" for i in range(k)})
+    return files
+
+
+def _classify_path_file(root: Path) -> tuple[list[object], set[str]]:
+    """`filekinds.classify` on the path the crafted file holds."""
+    from agent_audit_kit import filekinds
+
+    filekinds.classify((root / "path.txt").read_text(encoding="utf-8"))
+    return [], {"path.txt"}
+
+
 # Rows that read TypeScript through tree-sitter, and skip where it is not installed.
 _TS_GRAMMAR_SHAPES = frozenset({
     "ts-stdio-fanout", "ts-stdio-nested-functions", "ts-stdio-nested-patterns",
@@ -2667,6 +2690,11 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "swift-nested-handlers": (ruby_php_swift_sinks.scan, _swift_nested_handlers, 800, False),
     "swift-assignment-chain": (ruby_php_swift_sinks.scan, _swift_assignment_chain, 2_000, False),
     "swift-patterns-sink-words": (ruby_php_swift_sinks.scan, _swift_patterns_sink_words, 3_000, False),
+    # The one-file fast path, before it was released: a skill's bundle is copied up
+    # to its caps whatever the skill directory holds, and a path is classified
+    # segment by segment, each segment matched against a row's head once.
+    "check-file-skill-bundle": (_check_skill_bundle, _skill_bundle, 50, False),
+    "filekinds-deep-path": (_classify_path_file, lambda k: {"path.txt": ".claude/rules/" * k + "x.md"}, 5_000, False),
 }
 
 

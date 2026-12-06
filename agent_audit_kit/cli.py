@@ -19,6 +19,7 @@ from agent_audit_kit.commands._common import (
     _to_list,
 )
 from agent_audit_kit.commands._help import START_HERE, SectionedGroup
+from agent_audit_kit.commands.check_file import check_file_cmd
 from agent_audit_kit.commands.discover import discover_cmd
 from agent_audit_kit.commands.install_precommit import install_precommit_cmd
 from agent_audit_kit.commands.proxy import kill_cmd, proxy_cmd
@@ -81,6 +82,7 @@ def cli(ctx: click.Context, emit_coverage: bool, coverage_format: str) -> None:
 # agent_audit_kit/commands/, and a `@cli.command` there would need to import
 # this module, which imports them. See issue #701.
 cli.add_command(scan_cmd)
+cli.add_command(check_file_cmd)
 cli.add_command(discover_cmd)
 cli.add_command(install_precommit_cmd)
 cli.add_command(update_cmd)

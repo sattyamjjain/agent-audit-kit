@@ -412,6 +412,7 @@ NETWORK_SURFACES: tuple[NetworkSurface, ...] = (
 #: Network column of docs/cli.md. "No" means it never does. A cell that is not
 #: "No" names the flag or variable of every row for its command.
 COMMAND_NETWORK: dict[str, str] = {
+    "check-file": "No (it never fetches the card `AAK_FETCH_SERVER_CARD_URL` names)",
     "corpus update": "Always: the corpus manifest from this repository on GitHub, and the files it lists",
     "coverage": "No",
     "diff": "No",

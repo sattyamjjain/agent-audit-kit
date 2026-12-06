@@ -38,7 +38,7 @@ __all__ = [
 
 #: Top-level commands by section, in the order `aak --help` prints them.
 COMMAND_SECTIONS: tuple[tuple[str, tuple[str, ...]], ...] = (
-    ("Start here", ("scan", "discover", "rule")),
+    ("Start here", ("scan", "check-file", "discover", "rule")),
     ("Fix and track", ("fix", "suggest", "diff", "pin", "verify", "watch")),
     ("Reports and evidence", ("report", "score", "sbom", "vex", "coverage", "export-rules", "verify-bundle")),
     ("CI and alerts", ("install-precommit", "update", "notify", "watch-cve")),
@@ -140,6 +140,8 @@ SCAN_OPTION_SECTIONS: dict[str, str] = {
     "config_path": "What to scan",
     "diff_base": "What to scan",
     "sessions": "What to scan",
+    "from_stdin": "What to scan",
+    "as_path": "What to scan",
     # Gating and exit code
     "fail_on": "Gating and exit code",
     "allow_scanner_failure": "Gating and exit code",
