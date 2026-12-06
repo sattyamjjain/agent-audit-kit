@@ -113,9 +113,10 @@ def _expected() -> dict[str, float]:
         "rfc9728-n": float(auth["rfc9728_prm_discovery"]["n"]),
         "noauth-pct": float(auth["no_authentication"]["pct"]),
         "noauth-n": float(auth["no_authentication"]["n"]),
-        "inline-auth-pct": float(auth["remote_auth_static_credential"]["pct"]),
-        "inline-auth-n": float(auth["remote_auth_static_credential"]["n"]),
-        "inline-auth-d": float(auth["remote_auth_static_credential"]["denominator"]),
+        # Remote configs with a credential field, over remote configs (v1.7 on).
+        "inline-auth-pct": _pct(auth["remote_inline_credential"]["n"], auth["remote_configs"]["n"]),
+        "inline-auth-n": float(auth["remote_inline_credential"]["n"]),
+        "inline-auth-d": float(auth["remote_configs"]["n"]),
         "critical-pct": float(data["configs_with_critical_pct"]),
         "critical-n": float(data["configs_with_critical"]),
         # PREVALENCE.md row 3 and REPORT.md's OAuth table state the same figure
@@ -460,9 +461,10 @@ def test_citation_abstract_agrees_with_results_json() -> None:
             "no-auth pct and n",
         ),
         (
-            rf"{exp['inline-auth-pct']:g}% \({int(exp['inline-auth-n'])} of "
-            rf"{int(exp['inline-auth-d'])}\)",
-            "inline-auth ratio",
+            rf"{exp['inline-auth-pct']:g}% \({int(exp['inline-auth-n']):,} of "
+            rf"{int(exp['inline-auth-d']):,}\) of\s+remote\s+configs\s+carrying\s+a\s+"
+            r"credential\s+field",
+            "inline-credential share of remote configs",
         ),
     ]
     for pattern, label in checks:
@@ -502,8 +504,9 @@ def test_report_prose_agrees_with_results_json() -> None:
             "no-auth n and pct",
         ),
         (
-            rf"{int(exp['inline-auth-n']):,} of {int(exp['inline-auth-d']):,} \({exp['inline-auth-pct']:g}%\)",
-            "inline-auth ratio",
+            rf"{int(exp['inline-auth-n']):,} of {int(exp['inline-auth-d']):,} \({exp['inline-auth-pct']:g}%\)\*\* "
+            "carry a credential field",
+            "inline-credential share of remote configs",
         ),
     ]
     for pattern, label in checks:

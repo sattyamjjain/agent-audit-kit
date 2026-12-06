@@ -57,8 +57,8 @@ preferred-citation:
   institution:
     name: "AgentAuditKit"
   year: 2026
-  month: 11
-  version: "1.6"
+  month: 12
+  version: "1.7"
   license: Apache-2.0
   url: "https://sattyamjjain.github.io/agent-audit-kit/docs/research/state-of-mcp-2026/REPORT/"
   abstract: >-
@@ -66,6 +66,7 @@ preferred-citation:
     configurations, collected 2026-07-26 from GitHub-crawled .mcp.json files and
     the official MCP Registry. Findings include 0 of 2,303 configs referencing RFC 9728
     Protected Resource Metadata discovery, 50.6% (1,166) declaring a remote server
-    with no authentication, and 100% (424 of 424) of inline-auth remote configs
-    hardcoding a static credential. Offline and deterministic; reproducible from the
-    committed corpus manifest with `make report`.
+    with no authentication, and 25.7% (424 of 1,648) of remote configs carrying a
+    credential field, such as an Authorization header, in the config itself.
+    Offline and deterministic; reproducible from the committed corpus manifest with
+    `make report`.

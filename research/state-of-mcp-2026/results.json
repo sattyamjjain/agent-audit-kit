@@ -150,10 +150,10 @@
       "denominator": 2303,
       "pct": 71.6
     },
-    "remote_auth_static_credential": {
+    "remote_inline_credential": {
       "n": 424,
-      "denominator": 424,
-      "pct": 100.0
+      "denominator": 1648,
+      "pct": 25.7
     },
     "sse_transport_stateless_break_proxy": {
       "n": 47,

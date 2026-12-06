@@ -586,13 +586,14 @@ def emit_report_pdf(
 
     ap = results.get("auth_profile_2026_07_28", {})
     na = ap.get("no_authentication", {})
-    static = ap.get("remote_auth_static_credential", {})
+    inline = ap.get("remote_inline_credential", {})
     story.append(Paragraph("<b>Authentication posture (2026-07-28 profile)</b>", styles["Heading2"]))
     story.append(Paragraph(
         f"No authentication: {_number(na.get('n'))} of {n:,} ({na.get('pct')}%). "
         f"RFC 9728 PRM discovery: {_number(ap.get('rfc9728_prm_discovery', {}).get('n'))} of {n:,}. "
-        f"Of inline-auth remotes, {_number(static.get('n'))} of {_number(static.get('denominator'))} "
-        "hardcode a static credential.",
+        f"Remote configs with a credential field in the config: {_number(inline.get('n'))} of "
+        f"{_number(inline.get('denominator'))} ({inline.get('pct')}%), a literal or an env-var "
+        "reference alike.",
         body,
     ))
     story.append(Spacer(1, 0.15 * inch))
