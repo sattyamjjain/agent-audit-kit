@@ -1,6 +1,6 @@
 # AgentAuditKit standards crosswalk
 
-Every AgentAuditKit rule (644 total; 604 mapped) against two agentic-security standards. Static and deterministic — generated from the committed rule registry and compliance mappings, no scan required.
+Every AgentAuditKit rule (650 total; 610 mapped) against two agentic-security standards. Static and deterministic — generated from the committed rule registry and compliance mappings, no scan required.
 
 **Standards**
 
@@ -25,6 +25,12 @@ Every AgentAuditKit rule (644 total; 604 mapped) against two agentic-security st
 | `AAK-A2A-010` | high | a2a-protocol | Design for boundaries; Sign and verify MCP messages; Instrument for logging and detection; Scan local network for open or vulnerable MCP servers | ASI03 Identity and Privilege Abuse; ASI08 Cascading Failures |
 | `AAK-A2A-011` | medium | a2a-protocol | Sign and verify MCP messages | ASI07 Insecure Inter-Agent Communication |
 | `AAK-A2A-012` | medium | a2a-protocol | Sign and verify MCP messages | ASI07 Insecure Inter-Agent Communication |
+| `AAK-A2A-013` | low | a2a-protocol | Sign and verify MCP messages | ASI07 Insecure Inter-Agent Communication |
+| `AAK-A2A-014` | medium | a2a-protocol | Sign and verify MCP messages | ASI07 Insecure Inter-Agent Communication |
+| `AAK-A2A-015` | low | a2a-protocol | Sign and verify MCP messages | ASI07 Insecure Inter-Agent Communication |
+| `AAK-A2A-016` | high | a2a-protocol | Design for boundaries; Validate parameters; Constrain and sandbox tool execution; Sign and verify MCP messages | ASI07 Insecure Inter-Agent Communication; ASI02 Tool Misuse and Exploitation |
+| `AAK-A2A-017` | medium | a2a-protocol | Sign and verify MCP messages | ASI07 Insecure Inter-Agent Communication |
+| `AAK-A2A-018` | high | a2a-protocol | Design for boundaries; Sign and verify MCP messages; Scan local network for open or vulnerable MCP servers | ASI03 Identity and Privilege Abuse; ASI07 Insecure Inter-Agent Communication |
 | `AAK-ADMT-001` | medium | legal-compliance | — | — |
 | `AAK-ADMT-002` | medium | legal-compliance | — | — |
 | `AAK-ADMT-003` | medium | legal-compliance | — | — |

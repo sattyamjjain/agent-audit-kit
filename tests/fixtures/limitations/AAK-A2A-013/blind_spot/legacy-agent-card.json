@@ -1,0 +1,22 @@
+{
+  "id": "invoice-agent",
+  "name": "Invoice Agent",
+  "description": "Reads and files supplier invoices.",
+  "url": "https://invoices.example.com/a2a",
+  "authentication": {
+    "type": "bearer"
+  },
+  "skills": [
+    {
+      "name": "file_invoice",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "po": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  ]
+}

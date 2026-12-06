@@ -38,6 +38,7 @@ _OPTIONAL_SCANNERS: list[tuple[str, str, list[str]]] = [
     ("transport_security", "Transport security", []),
     ("pq_kex", "Post-quantum key exchange switched off in code, runtime settings or go.mod", []),
     ("a2a_protocol", "A2A protocol", []),
+    ("a2a_code", "A2A client and push-notification code on the Python a2a-sdk (AAK-A2A-015/016/017)", []),
     ("pq_certs", "Committed CA certificates on P-256 or smaller curves, and the certificate inventory", []),
     ("legal_compliance", "Legal compliance", []),
     ("typescript_pattern_scan", "TypeScript pattern scan", []),
