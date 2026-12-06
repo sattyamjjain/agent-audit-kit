@@ -64,12 +64,12 @@ NETWORK: dict[str, str] = {
     "fix": "No",
     "inspect-ide": "No (`--serve` speaks LSP over stdin and stdout)",
     "install-precommit": "No",
-    "kill": "No",
+    "kill": "Only to 127.0.0.1, to ask the recorded proxy for its PID before signalling it",
     "notify": "To the sinks in `.aak-notify.yaml`, unless `--dry-run`",
     "parity": "No",
     "pin": "No",
     "pipelock import": "No",
-    "proxy": "Always: listens on `--port` and forwards to `--target`",
+    "proxy": "Always: listens on 127.0.0.1 `--port` and forwards each request to `--target`",
     "report": "No",
     "rule lint": "No",
     "sbom": "No",
@@ -208,6 +208,13 @@ def _value(param: Any) -> str:
             text = f"integer, {kind.min} or more"
         else:
             text = "integer"
+    elif isinstance(kind, click.FloatRange):
+        if kind.min is not None and kind.max is not None:
+            text = f"number, {kind.min:g} to {kind.max:g}"
+        elif kind.min is not None:
+            text = f"number, {kind.min:g} or more"
+        else:
+            text = "number"
     elif isinstance(kind, click.Path):
         text = "path"
     else:

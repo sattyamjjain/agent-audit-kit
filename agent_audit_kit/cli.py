@@ -18,6 +18,7 @@ from agent_audit_kit.commands._common import (
     _to_list,
 )
 from agent_audit_kit.commands.install_precommit import install_precommit_cmd
+from agent_audit_kit.commands.proxy import kill_cmd, proxy_cmd
 from agent_audit_kit.commands.sbom import sbom_cmd
 from agent_audit_kit.commands.scan import scan_cmd
 from agent_audit_kit.commands.update import update_cmd
@@ -78,6 +79,8 @@ cli.add_command(scan_cmd)
 cli.add_command(install_precommit_cmd)
 cli.add_command(update_cmd)
 cli.add_command(sbom_cmd)
+cli.add_command(proxy_cmd)
+cli.add_command(kill_cmd)
 
 
 @cli.command("discover")
@@ -317,40 +320,6 @@ def score_cmd(path: str, badge: bool, aivss: bool, output_file: str | None) -> N
             click.echo(f"Badge written to {output_file}")
         else:
             click.echo(svg)
-
-
-@cli.command("proxy")
-@click.version_option(version=__version__)
-@click.option("--port", default=8765, help="Port to listen on.")
-@click.option("--target", required=True, help="Target MCP server URL to proxy.")
-def proxy_cmd(port: int, target: str) -> None:
-    """Start a local MCP proxy for runtime monitoring."""
-    from agent_audit_kit.proxy.interceptor import start_proxy
-
-    click.echo(f"Starting MCP proxy on port {port} -> {target}")
-    click.echo("Press Ctrl+C to stop.")
-    start_proxy(port=port, target=target)
-
-
-@cli.command("kill")
-@click.version_option(version=__version__)
-def kill_cmd() -> None:
-    """Terminate any running MCP proxy connections."""
-    import os
-    import signal
-
-    pid_file = Path.home() / ".agent-audit-kit" / "proxy.pid"
-    if pid_file.is_file():
-        try:
-            pid = int(pid_file.read_text().strip())
-            os.kill(pid, signal.SIGTERM)
-            pid_file.unlink()
-            click.echo(f"Proxy (PID {pid}) terminated.")
-        except (ProcessLookupError, ValueError):
-            pid_file.unlink(missing_ok=True)
-            click.echo("No running proxy found.")
-    else:
-        click.echo("No running proxy found.")
 
 
 @cli.group("corpus")
