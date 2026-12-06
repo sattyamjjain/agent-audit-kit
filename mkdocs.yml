@@ -27,6 +27,7 @@ nav:
       - 'MCP proxy (experimental)': proxy.md
       - Scan a container image's files: scan-image-rootfs.md
       - Launch, sandbox and runtime checks: launch-and-runtime-scanners.md
+      - Model files and the code that loads them: adjacent-surfaces.md
   - Reference:
       - CLI reference: cli.md
       - Configuration file: reference/configuration.md

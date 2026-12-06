@@ -18,15 +18,15 @@ What each label means:
 - `dynamic: out of scope`: needs a running system, which a scan of files does not have.
 - `organisational: out of scope`: a process or a decision, not a property of any file.
 
-**20 of 20 entries** carry at least one rule.
+**22 of 22 entries** carry at least one rule.
 
-Only the 20 techniques AAK references are listed, out of the 235 techniques and sub-techniques in the release. The rest describe what an adversary does to a model or a running system (reconnaissance, model access and evasion, training-data poisoning, model extraction, exfiltration through inference), which a scan of files does not see; the [out-of-scope register](./out-of-scope.md) says what AAK offers instead.
+Only the 22 techniques AAK references are listed, out of the 235 techniques and sub-techniques in the release. The rest describe what an adversary does to a model or a running system (reconnaissance, model access and evasion, training-data poisoning, model extraction, exfiltration through inference), which a scan of files does not see; the [out-of-scope register](./out-of-scope.md) says what AAK offers instead.
 
 ATLAS describes what an adversary does. A version pin for a published vulnerability names a flaw, not a technique, so rules with CVE references and the rules that match an advisory feed carry an ATLAS id only where a per-rule row gives one.
 
 ## Reviewed and derived
 
-**173 references on 130 of the 654 rules: 0 reviewed by a person, 173 derived.**
+**177 references on 133 of the 657 rules: 0 reviewed by a person, 177 derived.**
 
 A derived reference was not judged rule by rule. `agent_audit_kit/rules/taxonomy_map.py` gives it from the rule's category, from the rule's OWASP references (which a person reviewed), or from a per-rule row nobody has reviewed yet. A reference becomes reviewed when a person confirms it there (`REVIEWED`). Each rule's page says which kind its references are, and `rules.json` carries the same answer as `reference_provenance`.
 
@@ -35,6 +35,7 @@ A derived reference was not judged rule by rule. `agent_audit_kit/rules/taxonomy
 | Id | Title | Rules mapped | # rules | Reviewed / derived | Detection | Rule IDs |
 | --- | --- | :---: | :---: | :---: | --- | --- |
 | **AML.T0010** | Supply Chain Compromise | 3 or more | 20 | 0 / 20 | static; opt-in: `aak update`, `AAK_FETCH_SERVER_CARD_URL`; dynamic: out of scope | `AAK-AST02-001`, `AAK-MALICIOUS-EXTENSION-001`, `AAK-MALICIOUS-RELEASE-001`, `AAK-MALICIOUS-RELEASE-002`, `AAK-MARKETPLACE-003`, `AAK-MCP-005`, `AAK-MCP-007`, `AAK-MCP-ATTEST-001`, `AAK-MCP-CARD-003`, `AAK-MCP-MARKETPLACE-CONFIG-FETCH-001`, `AAK-MCP-PGEDGE-PLPERL-001`, `AAK-SKILL-INSTALL-MALICIOUS-001`, `AAK-SKILL-INSTALL-UNPINNED-002`, `AAK-STARTUP-HOOK-DOCKERFILE-001`, `AAK-STARTUP-HOOK-NPM-INSTALL-001`, `AAK-STARTUP-HOOK-PTH-001`, `AAK-STARTUP-HOOK-SITECUSTOMIZE-001`, `AAK-SUPPLY-001`, `AAK-SUPPLY-003`, `AAK-SUPPLY-004` |
+| **AML.T0011.000** | User Execution: Unsafe AI Artifacts | 3 or more | 3 | 0 / 3 | static; dynamic: out of scope | `AAK-MODEL-LOAD-001`, `AAK-MODEL-PICKLE-001`, `AAK-MODEL-REMOTE-CODE-001` |
 | **AML.T0011.001** | User Execution: Malicious Package | 3 or more | 4 | 0 / 4 | static; opt-in: `aak update`; dynamic: out of scope | `AAK-MALICIOUS-EXTENSION-001`, `AAK-MALICIOUS-RELEASE-001`, `AAK-MALICIOUS-RELEASE-002`, `AAK-SKILL-INSTALL-MALICIOUS-001` |
 | **AML.T0029** | Denial of AI Service | 1-2 | 2 | 0 / 2 | static; dynamic: out of scope | `AAK-MCP-016`, `AAK-TASKS-004` |
 | **AML.T0050** | Command and Scripting Interpreter | 3 or more | 33 | 0 / 33 | static; dynamic: out of scope | `AAK-AGENT-001`, `AAK-AGENT-TRUST-001`, `AAK-AGENT-TRUST-002`, `AAK-AGENT-TRUST-004`, `AAK-ANTHROPIC-SDK-001`, `AAK-AST04-001`, `AAK-HOOK-001`, `AAK-HOOK-003`, `AAK-HOOK-004`, `AAK-HOOK-005`, `AAK-HOOK-008`, `AAK-HOOK-009`, `AAK-HOOK-RCE-001`, `AAK-HOOK-RCE-002`, `AAK-IDE-TASK-001`, `AAK-IDE-TASK-002`, `AAK-IDE-TASK-003`, `AAK-MCP-002`, `AAK-MCP-006`, `AAK-MCP-008`, `AAK-MCP-APPS-001`, `AAK-MCP-APPS-002`, `AAK-MCP-MARKETPLACE-CONFIG-FETCH-001`, `AAK-MCP-PGEDGE-PLPERL-001`, `AAK-MCP-TOOL-UNSAFE-EVAL-001`, `AAK-SKILL-001`, `AAK-STARTUP-HOOK-CONFTEST-001`, `AAK-STARTUP-HOOK-DOCKERFILE-001`, `AAK-STARTUP-HOOK-PTH-001`, `AAK-STARTUP-HOOK-SITECUSTOMIZE-001`, `AAK-SUPPLY-003`, `AAK-TAINT-002`, `AAK-TAINT-006` |
@@ -54,6 +55,7 @@ A derived reference was not judged rule by rule. `agent_audit_kit/rules/taxonomy
 | **AML.T0110.000** | AI Agent Tool Poisoning: Definition and Instructions | 3 or more | 12 | 0 / 12 | static; opt-in: `--llm-scan`, `AAK_FETCH_SERVER_CARD_URL`; dynamic: out of scope | `AAK-LLM-001`, `AAK-MCP-ANNOTATION-MISMATCH-001`, `AAK-MCP-CARD-001`, `AAK-MCP-CARD-003`, `AAK-MCP-FHI-001`, `AAK-POISON-001`, `AAK-POISON-002`, `AAK-POISON-003`, `AAK-POISON-004`, `AAK-POISON-005`, `AAK-POISON-006`, `AAK-TOOL-NEAR-DUPLICATE-001` |
 | **AML.T0132** | Misconfigured or Publicly Exposed AI Services | 3 or more | 20 | 0 / 20 | static; opt-in: `AAK_FETCH_SERVER_CARD_URL`; dynamic: out of scope | `AAK-AUTHZ-CALLER-INPUT-001`, `AAK-MCP-001`, `AAK-MCP-013`, `AAK-MCP-017`, `AAK-MCP-018`, `AAK-MCP-019`, `AAK-MCP-AUTHZ-COVERAGE-001`, `AAK-MCP-CARD-002`, `AAK-MCP-REQUESTSTATE-001`, `AAK-MCP-ROUTING-DESYNC-001`, `AAK-MCP-TOKENVERIFIER-AUD-001`, `AAK-MCP-TUNNEL-002`, `AAK-OAUTH-001`, `AAK-OAUTH-002`, `AAK-OAUTH-003`, `AAK-OAUTH-004`, `AAK-OAUTH-006`, `AAK-OAUTH-007`, `AAK-TASKS-001`, `AAK-TRANSPORT-002` |
 | **AML.T0142** | Event Triggered Execution | 3 or more | 13 | 0 / 13 | static; dynamic: out of scope | `AAK-HOOK-001`, `AAK-HOOK-002`, `AAK-HOOK-003`, `AAK-HOOK-004`, `AAK-HOOK-005`, `AAK-HOOK-006`, `AAK-HOOK-008`, `AAK-HOOK-009`, `AAK-HOOK-RCE-001`, `AAK-HOOK-RCE-002`, `AAK-IDE-TASK-001`, `AAK-IDE-TASK-002`, `AAK-IDE-TASK-003` |
+| **AML.T0148** | Embed Malicious Code in AI Artifacts | 1-2 | 1 | 0 / 1 | static; dynamic: out of scope | `AAK-MODEL-PICKLE-001` |
 
 ## Detection labels
 
@@ -65,6 +67,11 @@ Each entry, split into the parts AAK can and cannot judge, with one label per pa
 - **opt-in: `aak update`**: Downloads advisory, malicious-release and vulnerability feeds fresher than the copies bundled with the release. Rules: AAK-MALICIOUS-EXTENSION-001, AAK-MALICIOUS-RELEASE-001, AAK-MALICIOUS-RELEASE-002, AAK-SKILL-INSTALL-MALICIOUS-001.
 - **opt-in: `AAK_FETCH_SERVER_CARD_URL`**: Fetches the MCP server card at that URL and audits it with the server-card rules. Rule: AAK-MCP-CARD-003.
 - **dynamic: out of scope**: A compromised package, image or tool that no feed lists yet.
+
+### AML.T0011.000: User Execution: Unsafe AI Artifacts
+
+- **static**: Pickle-based model files that import code-running callables, code that loads model files through pickle, and models loaded with remote code.
+- **dynamic: out of scope**: A model file someone downloads and opens outside the project.
 
 ### AML.T0011.001: User Execution: Malicious Package
 
@@ -166,3 +173,8 @@ Each entry, split into the parts AAK can and cannot judge, with one label per pa
 
 - **static**: Hooks that run commands on tool use, prompt submit or session start, and VS Code tasks that run when a folder opens.
 - **dynamic: out of scope**: Event handlers changed on a host after the scan.
+
+### AML.T0148: Embed Malicious Code in AI Artifacts
+
+- **static**: Pickle-based model files committed to the repository that import a callable that runs commands or code.
+- **dynamic: out of scope**: Payloads in model formats AAK does not read, or added to a model after the scan.

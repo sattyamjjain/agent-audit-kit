@@ -696,6 +696,10 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-CREWAI-CVE-2026-2286-001": ["I&S-04"],
     "AAK-CREWAI-CVE-2026-2287-001": ["AIS-07", "I&S-04"],
     "AAK-LANGCHAIN-PROMPT-LOADER-PATH-001": ["AIS-07"],
+    # ---- Model artifacts -------------------------------------------------
+    "AAK-MODEL-PICKLE-001": ["STA-10"],
+    "AAK-MODEL-LOAD-001": ["AIS-09"],
+    "AAK-MODEL-REMOTE-CODE-001": ["STA-10"],
 }
 
 
@@ -3761,7 +3765,9 @@ _r(
         "parameter, an item read from one or a local holding one at most two "
         "assignments away (`data = blob`). Other loaders that can run "
         "code from the data are not sinks: `torch.load`, `joblib.load` and "
-        "`dill.loads` are not reported."
+        "`dill.loads` are not reported here. AAK-MODEL-LOAD-001 reports a `torch.load` "
+        "that may unpickle and a `joblib.load` of a path the code does not fix, in any "
+        "function."
     ),
 )
 
@@ -29101,6 +29107,125 @@ _r(
         "read. The record names the repository with no package coordinate, so "
         "AAK-KNOWN-VULN-001 does not report it. Mirrors under another registry are not matched, "
         "and commented-out lines are skipped."
+    ),
+)
+
+
+# ---------------------------------------------------------------------------
+# Model artifacts (scanners/model_artifacts.py): pickle-based model files and
+# the Python code that loads models
+# ---------------------------------------------------------------------------
+
+_r(
+    "AAK-MODEL-PICKLE-001",
+    "Pickle-based model file imports a callable that runs commands or code",
+    "A model or data file in the repository stored as a pickle (`.pkl`, `.pickle`, `.pt`, "
+    "`.pth`, `.bin`, `.ckpt`, `.joblib`, or the `data.pkl` inside a PyTorch zip file) "
+    "imports a callable that runs commands or code, such as `os.system`, "
+    "`subprocess.Popen`, `builtins.eval` or `builtins.exec`. Loading the file with "
+    "`pickle`, `joblib.load`, `pandas.read_pickle`, `numpy.load(allow_pickle=True)` or a "
+    "`torch.load` that is allowed to unpickle calls it, so whoever could change the file "
+    "runs code on every machine that loads the model. AAK reads the file's opcodes without "
+    "loading it.",
+    Severity.CRITICAL,
+    Category.SUPPLY_CHAIN,
+    "Do not load the file. Find out where it came from, and replace it with a copy from a "
+    "source you trust, in a format that holds no code: safetensors for tensors, `.npy` "
+    "without object arrays, or JSON, Parquet or ONNX for other data. Where a pickle must "
+    "stay, load it only with `torch.load(path, weights_only=True)` on torch 2.6 or later, "
+    "which refuses these imports. Pin downloaded models to a commit and check their hash "
+    "before loading them.",
+    sarif_name="ModelPickleImportsCodeRunner",
+    owasp_agentic_references=["ASI04", "ASI05"],
+    limitations=(
+        "Reads files named `*.pkl`, `*.pickle`, `*.pt`, `*.pth`, `*.bin`, `*.ckpt` and "
+        "`*.joblib` whose first byte is a pickle opcode or that are zip archives, without "
+        "loading them: the opcodes are read with the standard library's pickle opcode table, "
+        "consecutive pickles in one file in turn, and each import a pickle names (`GLOBAL`, "
+        "`INST`, `STACK_GLOBAL`) is compared with a fixed list of callables that run "
+        "commands or code: the `os`, `posix` and `nt` `system`, `popen`, exec and spawn "
+        "functions, anything in `subprocess`, `runpy` or `socket`, `builtins` `eval`, `exec`, "
+        "`compile`, `__import__` and `getattr`, `importlib.import_module`, `webbrowser.open`, "
+        "`shutil.rmtree` and `pty.spawn`. An import of any other callable, such as a library "
+        "function that itself runs a string as code, is not reported. An import whose module "
+        "or name the pickle computes rather than writes as a string is reported. In a zip "
+        "archive only members named `<folder>/data.pkl`, the pickle of a PyTorch file, are "
+        "read. The walk stops at the first byte that is not an opcode, so in a joblib file "
+        "anything after the first array, which joblib writes as raw bytes, is not read, and "
+        "a compressed joblib file is not read at all. Safetensors, ONNX, Keras and "
+        "TensorFlow files are not read. A file over 64 MiB is not read. A pickle past "
+        "5,000,000 opcodes, one that stores an object at a memo index no pickler writes, a "
+        "zip archive whose central directory is over 4 MiB or that Python's `zipfile` cannot "
+        "read, or a `data.pkl` over 64 MiB once decompressed is reported as not read "
+        "(AAK-INTERNAL-SCANNER-FAIL) unless an import on the list was already found in it."
+    ),
+)
+
+_r(
+    "AAK-MODEL-LOAD-001",
+    "Model file loaded through pickle: torch.load that may unpickle, or a pickle load of a path the code does not fix",
+    "Python code loads a model or data file through pickle, which calls whatever the file "
+    "imports: `torch.load` with `weights_only=False`, with a `pickle_module` and no "
+    "`weights_only` (which turns it off), or with no `weights_only` where the project's "
+    "torch may be below 2.6, the release that made `weights_only=True` the default; "
+    "`numpy.load` with `allow_pickle=True`; or `joblib.load` or `pandas.read_pickle`. For "
+    "the last three the path is not a string literal, so it may name a file the code "
+    "downloaded or was given. Whoever controls that file runs code in the process that "
+    "loads it.",
+    Severity.HIGH,
+    Category.SUPPLY_CHAIN,
+    "Load tensors with `torch.load(path, weights_only=True)` and require torch 2.6 or later "
+    "(`torch>=2.6`); allow any extra classes the checkpoint needs with "
+    "`torch.serialization.add_safe_globals` instead of turning `weights_only` off. Keep "
+    "`allow_pickle=False`, numpy's default, and store arrays without object dtype. Store "
+    "tensors as safetensors and other data in a format that holds no code (JSON, Parquet, "
+    "ONNX), and load a pickle, joblib or pandas pickle file only from a path the code fixes "
+    "and a file you produced.",
+    sarif_name="ModelLoadedThroughPickle",
+    owasp_agentic_references=["ASI04", "ASI05"],
+    limitations=(
+        "Reads Python files (`.py`), not notebooks (`.ipynb`); a Python file over 512,000 "
+        "bytes is not read. A call is recognised by the name it is imported under (`import "
+        "torch as t`, `from torch import load`): a function assigned to another name first "
+        "(`load = torch.load`), or arguments passed through `**kwargs`, are not read, and a "
+        "`weights_only` or `allow_pickle` set from a variable is not judged. The torch "
+        "version comes from the nearest directory, from the file's own up to the project "
+        "root, whose `uv.lock`, `poetry.lock`, `Pipfile.lock`, `requirements*.txt` or "
+        "`pyproject.toml` names torch; a torch version set only somewhere else (`setup.py`, a "
+        "conda environment file, another lockfile) counts as unpinned and is reported. On "
+        "torch below 2.6 a call with `weights_only=True` is not reported, though releases up "
+        "to 2.5.1 had a published way past that check: upgrade torch. A path built only from "
+        "string literals (`Path(\"model.pkl\")`, `os.path.join(\"models\", \"m.pkl\")`) "
+        "counts as fixed."
+    ),
+)
+
+_r(
+    "AAK-MODEL-REMOTE-CODE-001",
+    "Model loaded with trust_remote_code: Python code from the model repository runs on load",
+    "Python code passes `trust_remote_code=True` to a loader: `from_pretrained`, "
+    "`pipeline`, `load_dataset`, an `AutoModel`, `AutoTokenizer` or `AutoConfig` class, or "
+    "any other call that takes the option, such as a sentence-transformers or vLLM model. "
+    "Hugging Face libraries then download the Python files the model or dataset repository "
+    "ships and run them in the loading process, so whoever can push to that repository runs "
+    "code on every machine that loads it. Without a `revision` pinned to a commit, the next "
+    "push changes the code that runs.",
+    Severity.HIGH,
+    Category.SUPPLY_CHAIN,
+    "Load models whose architecture the installed library supports natively and drop "
+    "`trust_remote_code=True`. Where the remote code is needed, read it, pin `revision=` to "
+    "the full 40-character commit hash you reviewed, and keep a copy of those files in the "
+    "project, or in a mirror you control, so a later push cannot change what runs.",
+    sarif_name="ModelTrustRemoteCode",
+    owasp_agentic_references=["ASI04", "ASI05"],
+    limitations=(
+        "Reads Python files (`.py`), not notebooks (`.ipynb`); a Python file over 512,000 "
+        "bytes is not read. Reports a call given `trust_remote_code=True` as a keyword, and a "
+        "dict written with the key `\"trust_remote_code\"` set to `True` (a `model_kwargs` "
+        "argument, say). The option set from a variable, a config object, a YAML training "
+        "config (`trust_remote_code: true`) or a command-line flag (`--trust-remote-code` in "
+        "a launch script or compose file) is not read. A pinned `revision` does not clear the "
+        "finding; the evidence says whether `revision` is a 40-character commit hash."
     ),
 )
 

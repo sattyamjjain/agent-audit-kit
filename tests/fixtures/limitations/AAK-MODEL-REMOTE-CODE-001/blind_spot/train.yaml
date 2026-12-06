@@ -1,0 +1,4 @@
+base_model: example-org/custom-model
+trust_remote_code: true
+datasets:
+  - path: example-org/instructions

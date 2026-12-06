@@ -26,6 +26,20 @@
         "text": "A compromised package, image or tool that no feed lists yet."
       }
     ],
+    "AML.T0011.000": [
+      {
+        "gap": false,
+        "mode": "static",
+        "opt_in": "",
+        "text": "Pickle-based model files that import code-running callables, code that loads model files through pickle, and models loaded with remote code."
+      },
+      {
+        "gap": false,
+        "mode": "dynamic",
+        "opt_in": "",
+        "text": "A model file someone downloads and opens outside the project."
+      }
+    ],
     "AML.T0011.001": [
       {
         "gap": false,
@@ -328,6 +342,20 @@
         "text": "Event handlers changed on a host after the scan."
       }
     ],
+    "AML.T0148": [
+      {
+        "gap": false,
+        "mode": "static",
+        "opt_in": "",
+        "text": "Pickle-based model files committed to the repository that import a callable that runs commands or code."
+      },
+      {
+        "gap": false,
+        "mode": "dynamic",
+        "opt_in": "",
+        "text": "Payloads in model formats AAK does not read, or added to a model after the scan."
+      }
+    ],
     "ASI01": [
       {
         "gap": false,
@@ -411,7 +439,7 @@
         "gap": false,
         "mode": "static",
         "opt_in": "",
-        "text": "Version pins and lockfiles, launchers with no exact version, releases the bundled advisory and malicious-release feeds list, plugin and marketplace manifests, CI action pins, skill bundles and tool descriptions."
+        "text": "Version pins and lockfiles, launchers with no exact version, releases the bundled advisory and malicious-release feeds list, plugin and marketplace manifests, CI action pins, skill bundles, tool descriptions, pickle-based model files and models loaded with remote code."
       },
       {
         "gap": false,
@@ -449,7 +477,7 @@
         "gap": false,
         "mode": "static",
         "opt_in": "",
-        "text": "Hook commands, server launch lines, IDE tasks that run when a folder opens, Python startup hooks, install scripts, and tool parameters that reach eval, exec or deserialisation (data flow in Python, and in TypeScript and JavaScript with the taint extra; patterns there without it)."
+        "text": "Hook commands, server launch lines, IDE tasks that run when a folder opens, Python startup hooks, install scripts, tool parameters that reach eval, exec or deserialisation (data flow in Python, and in TypeScript and JavaScript with the taint extra; patterns there without it), model files whose pickle imports a code-running callable, and code that loads models through pickle or with remote code."
       },
       {
         "gap": false,
@@ -728,10 +756,16 @@
         "text": "Version pins for packages with published flaws, lockfiles, launchers with no exact version, install scripts, plugin and skill sources, CI action pins, server attestation, and releases the bundled advisory and malicious-release feeds list."
       },
       {
+        "gap": false,
+        "mode": "static",
+        "opt_in": "",
+        "text": "Pickle-based model files a project ships that import code-running callables, code that loads model files through pickle, and models loaded with remote code."
+      },
+      {
         "gap": true,
         "mode": "static",
         "opt_in": "",
-        "text": "Model files and fine-tuning adapters a project ships: no rule reads them yet."
+        "text": "Model files in other formats (Keras, ONNX, TensorFlow) and fine-tuning adapters: no rule reads them yet."
       },
       {
         "gap": false,
@@ -765,6 +799,12 @@
       }
     ],
     "LLM04:2025": [
+      {
+        "gap": false,
+        "mode": "static",
+        "opt_in": "",
+        "text": "Pickle-based model files committed to the repository that import a callable that runs commands or code (malicious pickling)."
+      },
       {
         "gap": false,
         "mode": "dynamic",
@@ -885,7 +925,7 @@
         "gap": false,
         "mode": "static",
         "opt_in": "",
-        "text": "Settings that send model traffic to another endpoint, and model calls with no output cap."
+        "text": "Settings that send model traffic to another endpoint, model calls with no output cap, pickle-based model files that import code-running callables, and code that loads models through pickle or with remote code."
       },
       {
         "gap": false,
@@ -919,7 +959,7 @@
         "gap": false,
         "mode": "static",
         "opt_in": "",
-        "text": "Agent harness settings and permissions, hooks, instruction files, tool handler code, and version pins for agent frameworks, SDKs and servers."
+        "text": "Agent harness settings and permissions, hooks, instruction files, tool handler code, code that loads models, and version pins for agent frameworks, SDKs and servers."
       },
       {
         "gap": false,
@@ -1728,6 +1768,7 @@
       "source": "https://github.com/mitre-atlas/atlas-data/blob/1d789c03d4a76db50bad63c0cd7a1a7e79e23e0e/dist/v6/ATLAS-2026.11.yaml",
       "techniques": {
         "AML.T0010": "Supply Chain Compromise",
+        "AML.T0011.000": "User Execution: Unsafe AI Artifacts",
         "AML.T0011.001": "User Execution: Malicious Package",
         "AML.T0029": "Denial of AI Service",
         "AML.T0050": "Command and Scripting Interpreter",
@@ -1746,7 +1787,8 @@
         "AML.T0110": "AI Agent Tool Poisoning",
         "AML.T0110.000": "AI Agent Tool Poisoning: Definition and Instructions",
         "AML.T0132": "Misconfigured or Publicly Exposed AI Services",
-        "AML.T0142": "Event Triggered Execution"
+        "AML.T0142": "Event Triggered Execution",
+        "AML.T0148": "Embed Malicious Code in AI Artifacts"
       },
       "version": "2026.11"
     },
@@ -25998,6 +26040,151 @@
     {
       "category": "supply-chain",
       "cosai_mcp": [],
+      "cve_references": [],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 9 - Risk Management",
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L1",
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [
+        "AML.T0011.000"
+      ],
+      "nist_ai_600_1": [
+        "NIST-600-1-12"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)",
+        "Sign and verify MCP messages (p.12)",
+        "Filter and monitor output pipelines and chained execution (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI04 Agentic Supply Chain Vulnerabilities",
+        "ASI05 Unexpected Code Execution (RCE)"
+      ],
+      "owasp_llm_2025": [
+        "LLM03:2025"
+      ],
+      "owasp_mcp": [],
+      "reference_provenance": {
+        "atlas_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-MODEL-LOAD-001",
+      "severity": "high",
+      "title": "Model file loaded through pickle: torch.load that may unpickle, or a pickle load of a path the code does not fix"
+    },
+    {
+      "category": "supply-chain",
+      "cosai_mcp": [],
+      "cve_references": [],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 9 - Risk Management",
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L1"
+      ],
+      "mitre_atlas": [
+        "AML.T0011.000",
+        "AML.T0148"
+      ],
+      "nist_ai_600_1": [
+        "NIST-600-1-12"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)",
+        "Sign and verify MCP messages (p.12)",
+        "Filter and monitor output pipelines and chained execution (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI04 Agentic Supply Chain Vulnerabilities",
+        "ASI05 Unexpected Code Execution (RCE)"
+      ],
+      "owasp_llm_2025": [
+        "LLM03:2025",
+        "LLM04:2025"
+      ],
+      "owasp_mcp": [],
+      "reference_provenance": {
+        "atlas_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-MODEL-PICKLE-001",
+      "severity": "critical",
+      "title": "Pickle-based model file imports a callable that runs commands or code"
+    },
+    {
+      "category": "supply-chain",
+      "cosai_mcp": [],
+      "cve_references": [],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 9 - Risk Management",
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L1",
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [
+        "AML.T0011.000"
+      ],
+      "nist_ai_600_1": [
+        "NIST-600-1-12"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)",
+        "Sign and verify MCP messages (p.12)",
+        "Filter and monitor output pipelines and chained execution (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI04 Agentic Supply Chain Vulnerabilities",
+        "ASI05 Unexpected Code Execution (RCE)"
+      ],
+      "owasp_llm_2025": [
+        "LLM03:2025"
+      ],
+      "owasp_mcp": [],
+      "reference_provenance": {
+        "atlas_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-MODEL-REMOTE-CODE-001",
+      "severity": "high",
+      "title": "Model loaded with trust_remote_code: Python code from the model repository runs on load"
+    },
+    {
+      "category": "supply-chain",
+      "cosai_mcp": [],
       "cve_references": [
         "CVE-2026-142024"
       ],
@@ -31970,7 +32157,7 @@
       "mcp-config": 74,
       "mcp-server-card": 4,
       "secret-exposure": 22,
-      "supply-chain": 355,
+      "supply-chain": 358,
       "taint-analysis": 18,
       "tool-poisoning": 34,
       "transport-security": 27,
@@ -31991,16 +32178,16 @@
       "MCP-T9": 1
     },
     "by_eu_ai_act": {
-      "Art. 10 - Data Governance": 388,
+      "Art. 10 - Data Governance": 391,
       "Art. 13 - Transparency": 38,
       "Art. 14 - Human Oversight": 27,
-      "Art. 15 - Robustness & Security": 512,
-      "Art. 9 - Risk Management": 347
+      "Art. 15 - Robustness & Security": 515,
+      "Art. 9 - Risk Management": 350
     },
     "by_maestro": {
-      "MAESTRO-L1": 4,
+      "MAESTRO-L1": 7,
       "MAESTRO-L2": 1,
-      "MAESTRO-L3": 442,
+      "MAESTRO-L3": 444,
       "MAESTRO-L4": 123,
       "MAESTRO-L5": 9,
       "MAESTRO-L6": 19,
@@ -32008,6 +32195,7 @@
     },
     "by_mitre_atlas": {
       "AML.T0010": 20,
+      "AML.T0011.000": 3,
       "AML.T0011.001": 4,
       "AML.T0029": 2,
       "AML.T0050": 33,
@@ -32026,7 +32214,8 @@
       "AML.T0110": 5,
       "AML.T0110.000": 12,
       "AML.T0132": 20,
-      "AML.T0142": 13
+      "AML.T0142": 13,
+      "AML.T0148": 1
     },
     "by_nist_ai_600_1": {
       "NIST-600-1-03": 1,
@@ -32035,25 +32224,25 @@
       "NIST-600-1-07": 24,
       "NIST-600-1-08": 2,
       "NIST-600-1-09": 277,
-      "NIST-600-1-12": 398
+      "NIST-600-1-12": 401
     },
     "by_nsa_mcp_csi": {
-      "Choose supported MCP projects when possible (p.10)": 387,
-      "Constrain and sandbox tool execution (p.11)": 324,
-      "Design for boundaries (p.10)": 497,
-      "Filter and monitor output pipelines and chained execution (p.12)": 172,
+      "Choose supported MCP projects when possible (p.10)": 390,
+      "Constrain and sandbox tool execution (p.11)": 327,
+      "Design for boundaries (p.10)": 500,
+      "Filter and monitor output pipelines and chained execution (p.12)": 175,
       "Instrument for logging and detection (p.13)": 31,
-      "Scan local network for open or vulnerable MCP servers (p.14)": 465,
-      "Sign and verify MCP messages (p.12)": 491,
-      "Track and patch MCP related vulnerabilities (p.13)": 392,
-      "Validate parameters (p.11)": 328
+      "Scan local network for open or vulnerable MCP servers (p.14)": 468,
+      "Sign and verify MCP messages (p.12)": 494,
+      "Track and patch MCP related vulnerabilities (p.13)": 395,
+      "Validate parameters (p.11)": 331
     },
     "by_owasp_agentic": {
       "ASI01": 21,
       "ASI02": 182,
       "ASI03": 204,
-      "ASI04": 385,
-      "ASI05": 152,
+      "ASI04": 388,
+      "ASI05": 155,
       "ASI06": 8,
       "ASI07": 42,
       "ASI08": 16,
@@ -32063,7 +32252,8 @@
     "by_owasp_llm_2025": {
       "LLM01:2025": 41,
       "LLM02:2025": 72,
-      "LLM03:2025": 385,
+      "LLM03:2025": 388,
+      "LLM04:2025": 1,
       "LLM05:2025": 174,
       "LLM06:2025": 194,
       "LLM07:2025": 1,
@@ -32083,8 +32273,8 @@
       "MCP10:2025": 21
     },
     "by_severity": {
-      "critical": 121,
-      "high": 290,
+      "critical": 122,
+      "high": 292,
       "info": 9,
       "low": 35,
       "medium": 199
@@ -32095,24 +32285,24 @@
         "reviewed": 0
       },
       "maestro": {
-        "derived": 664,
+        "derived": 669,
         "reviewed": 0
       },
       "mitre_atlas": {
-        "derived": 173,
+        "derived": 177,
         "reviewed": 0
       },
       "nist_ai_600_1": {
-        "derived": 731,
+        "derived": 734,
         "reviewed": 0
       },
       "owasp_llm_2025": {
-        "derived": 888,
+        "derived": 892,
         "reviewed": 0
       }
     },
     "total_cves_covered": 652,
-    "total_rules": 654
+    "total_rules": 657
   },
   "tool": "agent-audit-kit"
 }

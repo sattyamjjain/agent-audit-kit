@@ -43,6 +43,7 @@ REPO = Path(__file__).resolve().parent.parent
 
 PINNED_ATLAS: dict[str, str] = {
     "AML.T0010": "Supply Chain Compromise",
+    "AML.T0011.000": "User Execution: Unsafe AI Artifacts",
     "AML.T0011.001": "User Execution: Malicious Package",
     "AML.T0029": "Denial of AI Service",
     "AML.T0050": "Command and Scripting Interpreter",
@@ -62,6 +63,7 @@ PINNED_ATLAS: dict[str, str] = {
     "AML.T0110.000": "AI Agent Tool Poisoning: Definition and Instructions",
     "AML.T0132": "Misconfigured or Publicly Exposed AI Services",
     "AML.T0142": "Event Triggered Execution",
+    "AML.T0148": "Embed Malicious Code in AI Artifacts",
 }
 
 PINNED_LLM: dict[str, str] = {
