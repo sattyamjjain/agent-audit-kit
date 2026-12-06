@@ -58,6 +58,7 @@ one read per file that has a finding, of at most 2,000,000 bytes.
 | `suppressedFindings` | array | no | Written when the scan suppressed any finding: the suppressed findings at or above `minSeverity`, each with its `suppression` ([below](#suppressions)) |
 | `notices` | array | no | Written when there is one: what the scan has to say about the suppressions themselves ([below](#suppressions)) |
 | `dataFeeds` | object | from every scan | Which copy of each offline feed the scan read (below) |
+| `analysis` | object | from every scan | Which analysis decided each language's code-flow rules, data flow or the pattern fallback ([below](#analysis)) |
 | `scannerFailures` | array | no | One `{scanner, evidence}` per scanner failure, when there is one |
 | `score` | integer 0-100 | no | Written when the result was scored (`--score`): 100 minus 20 per CRITICAL, 10 per HIGH, 5 per MEDIUM and 2 per LOW finding, never below 0 |
 | `grade` | `A`, `B`, `C`, `D` or `F` | no | Written with `score` |
@@ -146,6 +147,19 @@ built, `origin` is `bundled` (shipped with the release) or `cached` (written by
 read has `error` in place of `generatedAt`, `source` and `origin`. The same
 object is the SARIF run's `properties.dataFeeds`; the
 [SARIF page](sarif.md#run-properties) lists every key.
+
+## `analysis`
+
+One object per language whose code-flow rules depend on an optional grammar;
+today `typescript`, for AAK-TAINT-001 to -005 in TypeScript and JavaScript.
+Every value is a string. `status` is `data-flow` when the `taint` extra's
+tree-sitter grammar loaded and `pattern-fallback` when it did not, `grammar`
+names the grammar package and version (empty without one), `candidateFiles`
+counts the files the scan read that hold a call named like a tool registration
+the engine looks for (a marker, so a file it then finds no handler in counts
+too), and `analysedFiles` how many of those the data-flow engine decided (the
+rest were pattern-matched or refused). The same object is the SARIF run's
+`properties.aakAnalysis`. See [TypeScript and JavaScript data flow](../taint.md).
 
 ## Examples with `jq`
 

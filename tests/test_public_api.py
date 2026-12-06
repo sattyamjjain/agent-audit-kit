@@ -70,6 +70,7 @@ SCAN_RESULT_FIELDS = (
     "suppressed",
     "notices",
     "baseline_file",
+    "analysis",
 )
 SEVERITY_MEMBERS = {"CRITICAL": "critical", "HIGH": "high", "MEDIUM": "medium", "LOW": "low", "INFO": "info"}
 CATEGORY_MEMBERS = {

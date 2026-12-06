@@ -101,6 +101,7 @@ def _everything_result() -> ScanResult:
         scan_duration_ms=12.5,
         data_feeds=_stale_feeds(),
         agent_surface_files=2,
+        analysis={"typescript": {"status": "pattern-fallback", "grammar": "", "candidateFiles": "2", "analysedFiles": "0"}},
     )
     compute_score(result)
     return result
@@ -136,7 +137,7 @@ def test_reports_validate_and_list_only_keys_the_schema_names(tmp_path: Path) ->
 def test_the_everything_report_holds_every_optional_part() -> None:
     doc = json.loads(format_results(_everything_result()))
     assert set(doc) == {"schemaVersion", "tool", "version", "summary", "findings",
-                        "dataFeeds", "scannerFailures", "score", "grade", "scoreReliable"}
+                        "dataFeeds", "analysis", "scannerFailures", "score", "grade", "scoreReliable"}
     assert doc["scoreReliable"] is False
     assert doc["summary"]["complete"] is False
     assert doc["scannerFailures"] == [{"scanner": "Agent config", "evidence": doc["scannerFailures"][0]["evidence"]}]

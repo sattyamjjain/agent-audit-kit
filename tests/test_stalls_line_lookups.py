@@ -86,6 +86,7 @@ from agent_audit_kit.scanners import (
     tool_poisoning,
     transport_security,
     trust_boundary,
+    typescript_pattern_scan,
     pq_kex,
 )
 from agent_audit_kit import pq_probe, surfaces
@@ -482,6 +483,79 @@ def _ts_nested_patterns(k: int) -> dict[str, str]:
             + "})() } = y;\n" * k + "new StdioClientTransport({ command: a0 });\n"}
 
 
+_TS_TOOL_HEAD = (
+    'import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";\n'
+    'import { exec } from "node:child_process";\nimport { z } from "zod";\n'
+    'const server = new McpServer({ name: "demo", version: "1.0.0" });\n'
+)
+
+
+def _ts_tool(body: str, params: str = "{ command }") -> str:
+    return f'server.tool("run", {{ command: z.string() }}, async ({params}) => {{\n{body}\nreturn {{ content: [] }};\n}});\n'
+
+
+def _ts_flow_chain(k: int) -> dict[str, str]:
+    """One handler, `k` names each built from the one before, the last executed."""
+    body = "const v0 = command;\n" + "".join(f"const v{i} = v{i - 1} + 'x';\n" for i in range(1, k)) + f"exec(v{k - 1});"
+    return {"server.ts": _TS_TOOL_HEAD + _ts_tool(body)}
+
+
+def _ts_flow_fanout(copies: int) -> dict[str, str]:
+    """F1's graph inside tool handlers: seven levels of ten names, each reading
+    the ten below it, `copies` handlers over."""
+    handlers = []
+    for c in range(copies):
+        body = "".join(
+            f"const c{c}v{level}_{i} = "
+            + ("command" if level == 7 else " + ".join(f"c{c}v{level + 1}_{j}" for j in range(10)))
+            + ";\n"
+            for level in range(7, 0, -1) for i in range(10)
+        )
+        handlers.append(_ts_tool(body + f"exec(c{c}v1_0);"))
+    return {"server.ts": _TS_TOOL_HEAD + "".join(handlers)}
+
+
+def _ts_flow_handlers(k: int) -> dict[str, str]:
+    """`k` registrations, each handler executing its argument."""
+    return {"server.ts": _TS_TOOL_HEAD + "".join(
+        f'server.tool("t{i}", {{ command: z.string() }}, async ({{ command }}) => {{ exec(command); return {{ content: [] }}; }});\n'
+        for i in range(k))}
+
+
+def _ts_flow_helper_calls(k: int) -> dict[str, str]:
+    """One helper holding `k` sinks, called from each of `k` handlers."""
+    helper = "function run(c: string) {\n" + "".join(f"  exec(c + '{i}');\n" for i in range(k)) + "}\n"
+    return {"server.ts": _TS_TOOL_HEAD + helper + "".join(
+        f'server.tool("t{i}", {{ command: z.string() }}, async ({{ command }}) => {{ run(command); return {{ content: [] }}; }});\n'
+        for i in range(k))}
+
+
+def _ts_flow_destructure(k: int) -> dict[str, str]:
+    """A handler destructuring `k` names from its parameter and again from one of them."""
+    params = "{ " + ", ".join(f"p{i}" for i in range(k)) + ", command }"
+    body = "const { " + ", ".join(f"a{i}" for i in range(k)) + " } = command;\n" + "".join(f"exec(a{i});\n" for i in range(0, k, 10))
+    return {"server.ts": _TS_TOOL_HEAD + _ts_tool(body, params)}
+
+
+def _ts_flow_imports(k: int) -> dict[str, str]:
+    """`k` import specifiers and `k` requires ahead of one handler."""
+    imports = "".join(f'import {{ e{i} as x{i} }} from "m{i}";\nconst r{i} = require("r{i}");\n' for i in range(k))
+    return {"server.ts": imports + _TS_TOOL_HEAD + _ts_tool("exec(command);")}
+
+
+def _ts_flow_nested_handlers(k: int) -> dict[str, str]:
+    """`k` handlers, each registered inside the one before, each executing its argument."""
+    return {"server.ts": _TS_TOOL_HEAD + "".join(
+        f'server.tool("t{i}", {{ c{i}: z.string() }}, async ({{ c{i} }}) => {{\nexec(c{i});\n' for i in range(k))
+        + "});\n" * k}
+
+
+def _ts_flow_same_name_helpers(k: int) -> dict[str, str]:
+    """`k` helpers under one name, called `k` times from one handler."""
+    helpers = "".join("function run(c: string) { exec(c); }\n" for _ in range(k))
+    return {"server.ts": _TS_TOOL_HEAD + helpers + _ts_tool("".join("run(command);\n" for _ in range(k)))}
+
+
 def _suppress_lines(root: Path) -> tuple[list[object], set[str]]:
     """The suppression step over a crafted project: one AAK-MCP-009 finding on
     every line of every file that is not a whole-line comment, matched against
@@ -519,7 +593,11 @@ def _baseline_entries(k: int) -> dict[str, str]:
 
 
 # Rows that read TypeScript through tree-sitter, and skip where it is not installed.
-_TS_GRAMMAR_SHAPES = frozenset({"ts-stdio-fanout", "ts-stdio-nested-functions", "ts-stdio-nested-patterns"})
+_TS_GRAMMAR_SHAPES = frozenset({
+    "ts-stdio-fanout", "ts-stdio-nested-functions", "ts-stdio-nested-patterns",
+    "ts-flow-chain", "ts-flow-fanout", "ts-flow-handlers", "ts-flow-helper-calls",
+    "ts-flow-destructure", "ts-flow-imports", "ts-flow-nested-handlers", "ts-flow-same-name-helpers",
+})
 
 
 _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str]], int, bool]] = {
@@ -1476,6 +1554,22 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "ts-stdio-fanout": (mcp_stdio_params.scan, _ts_fanout, 1, False),
     "ts-stdio-nested-functions": (mcp_stdio_params.scan, _ts_nested_functions, 400, False),
     "ts-stdio-nested-patterns": (mcp_stdio_params.scan, _ts_nested_patterns, 200, False),
+    # AAK-TAINT-001 to -005's TypeScript data-flow engine (`scanners/_taint/`), before it
+    # was released, on [taint] installs. Each large file is 0.12 to 0.85 MB and took 0.17
+    # to 0.71 s here (load 9 to 20). The rows hold the costs a version of it had or could
+    # have had: a name re-derived each time it is met (chain, fanout), a helper's sinks
+    # reported once per call (helper-calls: 2,000 analysed calls times 3,000 sinks at the
+    # large size), the innermost handler looked up by a scan of the whole group per sink
+    # (nested-handlers), and every definition of a name bound at every call
+    # (same-name-helpers).
+    "ts-flow-chain": (typescript_pattern_scan.scan, _ts_flow_chain, 3_000, False),
+    "ts-flow-fanout": (typescript_pattern_scan.scan, _ts_flow_fanout, 10, True),
+    "ts-flow-handlers": (typescript_pattern_scan.scan, _ts_flow_handlers, 200, True),
+    "ts-flow-helper-calls": (typescript_pattern_scan.scan, _ts_flow_helper_calls, 300, True),
+    "ts-flow-destructure": (typescript_pattern_scan.scan, _ts_flow_destructure, 3_000, False),
+    "ts-flow-imports": (typescript_pattern_scan.scan, _ts_flow_imports, 1_000, False),
+    "ts-flow-nested-handlers": (typescript_pattern_scan.scan, _ts_flow_nested_handlers, 150, True),
+    "ts-flow-same-name-helpers": (typescript_pattern_scan.scan, _ts_flow_same_name_helpers, 300, True),
     # Suppressions, before they were released: each finding reads its own line and
     # at most five comment lines above it, each cut to 4,096 characters, from one
     # read of the file; a directive per line, one line of directives near 1 MB, a

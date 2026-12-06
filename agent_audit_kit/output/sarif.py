@@ -398,6 +398,10 @@ def format_results(
         # whether that is too old (`stale`), so a clean result on a known-malicious
         # release can be told apart from a stale feed.
         properties["dataFeeds"] = result.data_feeds
+    if result.analysis:
+        # Per language, whether AAK-TAINT-* ran as data flow or as the pattern
+        # fallback (no grammar installed), and on how many files.
+        properties["aakAnalysis"] = result.analysis
     sarif_doc["runs"][0]["properties"] = properties
     if result.notices:
         # Suppression notices (SARIF 2.1.0 §3.20.22): about how the run was

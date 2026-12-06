@@ -649,8 +649,8 @@ _WRITTEN: dict[str, tuple[Facet, ...]] = {
     "ASI05": (
         _s("Hook commands, server launch lines, IDE tasks that run when a folder opens, "
            "Python startup hooks, install scripts, and tool parameters that reach eval, "
-           "exec or deserialisation (data flow in Python, patterns in TypeScript and "
-           "JavaScript)."),
+           "exec or deserialisation (data flow in Python, and in TypeScript and "
+           "JavaScript with the taint extra; patterns there without it)."),
         _d("Code the model writes and runs while the agent works."),
     ),
     "ASI06": (

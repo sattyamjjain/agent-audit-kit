@@ -71,7 +71,7 @@ Each entry, split into the parts AAK can and cannot judge, with one label per pa
 
 ### ASI05: Unexpected Code Execution (RCE)
 
-- **static**: Hook commands, server launch lines, IDE tasks that run when a folder opens, Python startup hooks, install scripts, and tool parameters that reach eval, exec or deserialisation (data flow in Python, patterns in TypeScript and JavaScript).
+- **static**: Hook commands, server launch lines, IDE tasks that run when a folder opens, Python startup hooks, install scripts, and tool parameters that reach eval, exec or deserialisation (data flow in Python, and in TypeScript and JavaScript with the taint extra; patterns there without it).
 - **opt-in: `aak update`**: Downloads advisory, malicious-release and vulnerability feeds fresher than the copies bundled with the release. Rules: AAK-MALICIOUS-EXTENSION-001, AAK-MALICIOUS-RELEASE-001, AAK-SKILL-INSTALL-MALICIOUS-001.
 - **dynamic: out of scope**: Code the model writes and runs while the agent works.
 

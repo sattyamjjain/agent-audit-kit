@@ -28,13 +28,16 @@ _Counts are generated from the rule registry; run `agent-audit-kit export-rules`
 
 > **Language coverage — flow analysis vs pattern matching.** Real data-flow (taint)
 > analysis, which models reachability from a user-controlled source to a dangerous
-> sink, is implemented for **Python only** (an AST source→sink pass in
-> `taint_analysis.py`). **TypeScript/JavaScript and Rust** are covered by regex
+> sink, is implemented for **Python** (an AST source→sink pass in
+> `taint_analysis.py`) and for **TypeScript/JavaScript tool handlers** when the
+> `taint` extra is installed (a tree-sitter engine in `scanners/_taint/`, which the
+> Docker image and the GitHub Action install; see
+> [TypeScript and JavaScript data flow](taint.md)). Without the extra,
+> TypeScript/JavaScript, and **Rust** always, are covered by regex
 > **dangerous-sink pattern scanners** (`typescript_pattern_scan.py` /
 > `rust_pattern_scan.py`): they flag risky sinks (`eval`, `child_process.exec`,
 > `std::process::Command` with `format!`, etc.) but do **not** track flow from a
-> source to those sinks. A true tree-sitter AST flow analyzer for TS/Rust is tracked
-> as [issue #22](https://github.com/sattyamjjain/agent-audit-kit/issues/22).
+> source to those sinks.
 
 > **What AAK looks at — the artifact boundary.** AAK scans the artifacts an
 > agent loads, not every file in the repository: MCP configs

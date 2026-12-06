@@ -12,6 +12,14 @@ The test fails when the rule stops firing on ``positive/`` (the pair no longer
 shows a working rule, so the blind spot proves nothing), when it starts firing
 on ``blind_spot/`` (the limitation is no longer true: rewrite or delete it), or
 when the registry states no limitation for a rule that has a fixture.
+
+A rule decided by the tree-sitter data-flow engine where its grammar is
+installed, and by patterns where it is not, states both: ``positive/`` and
+``blind_spot/`` are judged with the grammar (the ``[dev]`` install has it), and
+``positive_fallback/`` and ``blind_spot_fallback/`` with it switched off, for
+the sentences that begin "Without the `taint` extra". A file in
+``blind_spot_fallback/`` that the data-flow arm reports shows what the extra
+adds; one both arms miss sits in both blind-spot directories.
 """
 
 from __future__ import annotations
@@ -22,9 +30,12 @@ import pytest
 
 from agent_audit_kit.engine import run_scan
 from agent_audit_kit.rules.builtin import RULES
+from agent_audit_kit.scanners import _taint
+from agent_audit_kit.scanners._taint import _ts
 
 FIXTURES = Path(__file__).parent / "fixtures" / "limitations"
 RULE_DIRS = sorted(p for p in FIXTURES.iterdir() if p.is_dir()) if FIXTURES.is_dir() else []
+FALLBACK_DIRS = [p for p in RULE_DIRS if (p / "blind_spot_fallback").is_dir()]
 
 # A rule that is off by default is measured with its opt-in set: its limitation
 # says what it misses once it runs, and without the switch positive/ proves nothing.
@@ -34,6 +45,11 @@ OPT_IN_ENV = {"AAK-TOXICFLOW-001": {"AAK_TOXIC_FLOW": "1"}}
 def _fires(rule_id: str, project: Path) -> bool:
     result = run_scan(project_root=project, rules=[rule_id])
     return any(f.rule_id == rule_id for f in result.findings)
+
+
+def _needs_grammar(rule_dir: Path) -> None:
+    if (rule_dir / "blind_spot_fallback").is_dir() and not _taint.available():
+        pytest.skip("the [taint] extra is not installed, so the data-flow pair cannot be judged")
 
 
 def test_fixture_tree_is_not_empty() -> None:
@@ -49,9 +65,43 @@ def test_limitation_is_proven(rule_dir: Path, monkeypatch: pytest.MonkeyPatch) -
     assert RULES[rule_id].limitations.strip(), (
         f"{rule_id}: has a fixture but the registry states no limitation"
     )
+    _needs_grammar(rule_dir)
     assert _fires(rule_id, rule_dir / "positive"), (
         f"{rule_id}: the rule does not fire on positive/, so the pair proves nothing"
     )
     assert not _fires(rule_id, rule_dir / "blind_spot"), (
         f"{rule_id}: the rule fires on blind_spot/, so the stated limitation is no longer true"
     )
+
+
+@pytest.mark.parametrize("rule_dir", FALLBACK_DIRS, ids=lambda p: p.name)
+def test_fallback_limitation_is_proven(rule_dir: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    rule_id = rule_dir.name
+    monkeypatch.setattr(_ts, "parser", lambda dialect: None)
+    assert not _taint.available()
+    assert _fires(rule_id, rule_dir / "positive_fallback"), (
+        f"{rule_id}: without the grammar the rule does not fire on positive_fallback/"
+    )
+    assert not _fires(rule_id, rule_dir / "blind_spot_fallback"), (
+        f"{rule_id}: without the grammar the rule fires on blind_spot_fallback/, "
+        "so the stated fallback limitation is no longer true"
+    )
+
+
+@pytest.mark.parametrize("rule_dir", FALLBACK_DIRS, ids=lambda p: p.name)
+def test_every_fallback_blind_spot_is_one_the_data_flow_arm_reports_or_states(rule_dir: Path) -> None:
+    """A file only the pattern arm misses is reported by the data-flow arm; one
+    both miss is also in blind_spot/, where the data-flow limitation covers it."""
+    _needs_grammar(rule_dir)
+    rule_id = rule_dir.name
+    both = {p.name for p in (rule_dir / "blind_spot").iterdir()}
+    for path in sorted((rule_dir / "blind_spot_fallback").iterdir()):
+        if path.name in both or not path.suffix:
+            continue
+        project = rule_dir / "blind_spot_fallback"
+        result = run_scan(project_root=project, rules=[rule_id])
+        hits = {f.file_path for f in result.findings if f.rule_id == rule_id}
+        assert path.name in hits, (
+            f"{rule_id}: {path.name} is missed by both arms; move a copy to blind_spot/ "
+            "and state it in the data-flow sentences"
+        )

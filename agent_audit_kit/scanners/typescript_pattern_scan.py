@@ -1,18 +1,27 @@
-"""TypeScript / JavaScript dangerous-sink pattern scanner.
+"""TypeScript and JavaScript tool-handler data flow, and sink patterns.
 
-This is a **regex pattern scan**, not a real taint analyzer. It looks for
-dangerous sinks (eval, child_process.exec, fs.writeFile, SQL template
-literals, etc.) in files that appear to implement an MCP server. It does
-NOT track flow from user-controlled sources to those sinks.
+Two arms decide AAK-TAINT-001 to -005 here.
 
-The module used to be named `typescript_scan.py` and documented as
-"TypeScript taint analysis". That overstated what the scanner does; a
-real taint tracer would walk the TypeScript AST (via tree-sitter or the
-`tsc` compiler API) and model source/sink reachability. A true AST-based
-analyzer may ship in a later release in a separate module.
+The data-flow arm (`_taint`, with the `taint` extra's tree-sitter grammar)
+reads a file that registers tools in a way it recognises (the MCP TypeScript
+SDK, FastMCP, the Vercel AI SDK, OpenAI Agents JS, Mastra, LangChain.js,
+Genkit, a `createTool` or `defineTool` factory) and reports a sink only when a
+tool handler's parameter reaches it, within the handler or one function the
+file defines. In such a file it replaces the patterns below: they report every
+sink in an MCP-looking file, reached or not, and the same sink twice would be
+the same defect twice. Its findings end `[data flow]`.
 
-For the Python taint analyzer — which IS AST-based — see
-`scanners/taint_analysis.py`.
+The pattern arm is what ran before: regular expressions for dangerous sinks
+(eval, child_process.exec, fs.writeFile, SQL template literals) in files that
+look like an MCP server, with no flow from a source to the sink. It reads the
+files the data-flow arm did not decide: every file without the grammar, and,
+with it, a file whose tools are registered in a way the engine does not
+recognise. Its findings end in a tag saying which of the two it was.
+
+AAK-MCP-TOOL-ARG-OSCMD-001 (a shell command composed at the process boundary
+of a tool handler) stays a pattern rule under both arms.
+
+For the Python taint analyzer, see `scanners/taint_analysis.py`.
 """
 
 from __future__ import annotations
@@ -23,7 +32,9 @@ from collections.abc import Iterator
 from pathlib import Path
 
 from agent_audit_kit.models import Finding
-from agent_audit_kit.scanners._helpers import kept_dirs, make_finding, read_text_refusing
+from agent_audit_kit.scanners import _taint
+from agent_audit_kit.scanners._helpers import kept_dirs, make_finding, read_text_refusing, refuse
+from agent_audit_kit.scanners._taint import _ts as _ts_flow
 
 # ---- Patterns that indicate an MCP server implementation ----
 # `@tool` sits outside the leading `\b` here and in `_TOOL_HANDLER_RE`: a
@@ -419,18 +430,54 @@ def _is_bundle(name: str, source: str) -> bool:
     return punctuation * 100 >= long_size
 
 
+# What a pattern-arm finding says about the arm that did not run.
+_FALLBACK_TAG = "[pattern match: install agent-audit-kit[taint] for data-flow analysis]"
+_UNRECOGNISED_TAG = "[pattern match: no tool registration the data-flow check recognises]"
+
+
+def _flows(source: str, rel_path: str, path: Path | None) -> list[_taint.Flow] | None:
+    """The data-flow arm's flows for this file, or None when it did not decide
+    the file. A file over the engine's caps is refused: it decided nothing,
+    and the scan says so instead of reporting the file clean or pattern-matched."""
+    if not _ts_flow.has_marker(source):
+        return None
+    try:
+        flows = _taint.analyse(source, rel_path)
+    except _taint.TooManyNodes as exc:
+        refuse(path, str(exc))
+        _taint.note("typescript", False)
+        return []
+    _taint.note("typescript", flows is not None)
+    return flows
+
+
+def _flow_evidence(flow: _taint.Flow, lines: list[str]) -> str:
+    entry = flow.entry
+    tool = f' tool "{entry.tool}"' if entry.tool else " tool handler"
+    names = " -> ".join(flow.via) if flow.via else "its argument"
+    hop = f" inside {flow.hop}()" if flow.hop else ""
+    code = lines[flow.line - 1].strip()[:120] if 0 < flow.line <= len(lines) else ""
+    return (
+        f"{_ts_flow.framework_name(entry.framework)} {entry.shape}{tool} (line {entry.line}) "
+        f"passes its argument ({names}) to {flow.sink}{hop} (line {flow.line}): {code} [data flow]"
+    )
+
+
 def _scan_file(
     source: str,
     rel_path: str,
+    path: Path | None = None,
 ) -> list[Finding]:
-    """Scan a single TypeScript or JavaScript file for dangerous sink patterns.
+    """Scan a single TypeScript or JavaScript file for dangerous sinks.
 
-    Only files that contain MCP server or tool-handler patterns are scanned,
-    with the JavaScript gates for a JavaScript file.
+    The data-flow arm decides a file that registers tools it recognises. Every
+    other file is pattern-scanned when it contains MCP server or tool-handler
+    patterns, with the JavaScript gates for a JavaScript file.
 
     Args:
         source: The raw source text of the file.
         rel_path: The relative file path for reporting.
+        path: The file on disk, which a refusal names.
 
     Returns:
         A list of findings for dangerous patterns found in the file.
@@ -442,7 +489,8 @@ def _scan_file(
     else:
         is_server = _is_mcp_server_file(source)
         is_handler = _is_tool_handler_file(source)
-    if not (is_server or is_handler):
+    flows = _flows(source, rel_path, path)
+    if flows is None and not (is_server or is_handler):
         return []
 
     findings: list[Finding] = []
@@ -476,8 +524,15 @@ def _scan_file(
 
     # Pass 2 -- the generic sinks. AAK-TAINT-001 is dropped where the specific
     # rule already reported: two findings on one line is the same defect twice.
+    if flows is not None:
+        for flow in flows:
+            if flow.rule_id == _SUPERSEDED_RULE and flow.line in owned:
+                continue
+            findings.append(make_finding(flow.rule_id, rel_path, _flow_evidence(flow, lines), flow.line))
+        return findings
     if not is_server:
         return findings
+    tag = _UNRECOGNISED_TAG if _taint.available() else _FALLBACK_TAG
 
     cp_sink = _child_process_sink(source)
     sinks: list[tuple[re.Pattern[str] | _ChildProcessSink, str, str]] = [
@@ -501,7 +556,7 @@ def _scan_file(
                 findings.append(make_finding(
                     rule_id,
                     rel_path,
-                    f"{description} (line {line_no}): {line.strip()[:120]}",
+                    f"{description} (line {line_no}): {line.strip()[:120]} {tag}",
                     line_no,
                 ))
 
@@ -527,13 +582,14 @@ def _source_files(project_root: Path) -> Iterator[Path]:
 
 
 def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
-    """Scan TypeScript and JavaScript files for dangerous sinks in MCP server implementations.
+    """Scan TypeScript and JavaScript files for dangerous sinks in tool handlers.
 
-    Uses regex-based pattern matching (not AST) to detect dangerous sinks
-    in files that contain MCP server patterns (createServer, McpServer, @tool
-    in TypeScript; the SDK's server modules, a registered tool or a
-    CallToolRequestSchema handler in JavaScript). Minified JavaScript and
-    one-line bundles are skipped.
+    With the `taint` extra, a file that registers tools the engine recognises
+    is decided by data flow from the handlers' parameters. Every other file is
+    pattern-matched when it contains MCP server patterns (createServer,
+    McpServer, @tool in TypeScript; the SDK's server modules, a registered
+    tool or a CallToolRequestSchema handler in JavaScript). Minified
+    JavaScript and one-line bundles are skipped by both arms.
 
     Args:
         project_root: The root directory of the project to scan.
@@ -562,6 +618,6 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
         rel_path = ts_path.relative_to(project_root).as_posix()
         scanned_files.add(rel_path)
 
-        findings.extend(_scan_file(source, rel_path))
+        findings.extend(_scan_file(source, rel_path, ts_path))
 
     return findings, scanned_files
