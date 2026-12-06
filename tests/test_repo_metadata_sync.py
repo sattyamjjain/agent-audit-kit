@@ -51,8 +51,16 @@ def test_example_pins_are_under_the_sync() -> None:
             r"repo:\s*https://github\.com/sattyamjjain/agent-audit-kit\s*\n\s*rev:\s*v(\d+\.\d+\.\d+)",
             text,
         )
-        assert pins or revs, f"{example} pins no release, so it does not belong in EXAMPLE_FILES"
-        for found in (*pins, *revs):
+        # The GitLab template pins its image through a variable and its include
+        # through the raw URL's tag; it sat on 0.3.0 while neither was synced.
+        gitlab = re.findall(r'AAK_VERSION:\s*"(\d+\.\d+\.\d+)"', text)
+        raw_tags = re.findall(
+            r"raw\.githubusercontent\.com/sattyamjjain/agent-audit-kit/v(\d+\.\d+\.\d+)/ci/gitlab/",
+            text,
+        )
+        found_pins = (*pins, *revs, *gitlab, *raw_tags)
+        assert found_pins, f"{example} pins no release, so it does not belong in EXAMPLE_FILES"
+        for found in found_pins:
             assert found == version, (
                 f"{example.relative_to(REPO_ROOT)} pins v{found}, pyproject is v{version}. "
                 "Run `python scripts/sync_repo_metadata.py --write`."

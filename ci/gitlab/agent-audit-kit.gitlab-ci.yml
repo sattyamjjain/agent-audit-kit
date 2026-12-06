@@ -1,47 +1,73 @@
 # agent-audit-kit for GitLab CI
-# One-line include:
+#
+# Include it from a release tag, not from main:
 #
 #   include:
-#     - remote: 'https://raw.githubusercontent.com/sattyamjjain/agent-audit-kit/main/ci/gitlab/agent-audit-kit.gitlab-ci.yml'
+#     - remote: 'https://raw.githubusercontent.com/sattyamjjain/agent-audit-kit/v0.6.39/ci/gitlab/agent-audit-kit.gitlab-ci.yml'
 #
-# This defines an `agent-audit-kit` job you can extend or override.
+# That adds two jobs to the `test` stage, both running the release's image
+# (ghcr.io/sattyamjjain/agent-audit-kit, tagged AAK_VERSION):
 #
-#   my-scan:
-#     extends: .agent-audit-kit
+#   agent-audit-kit        the gate: fails the pipeline on findings at
+#                          AAK_FAIL_ON or above.
+#   agent-audit-kit-sarif  the report: always succeeds and files the SARIF under
+#                          reports:sarif (GitLab Ultimate 19.1 or later). GitLab
+#                          ingests a report only from a job that succeeds, so the
+#                          gate and the report are separate jobs. On other tiers
+#                          the file is kept as a job artifact.
+#
+# The file declares no `stages:`, so it leaves your pipeline's stages alone. If
+# your project declares its own `stages:` without `test`, move the jobs:
+#
+#   agent-audit-kit:
+#     stage: security
+#   agent-audit-kit-sarif:
+#     stage: security
+#
+# Both jobs run on every pipeline. To limit them, add `rules:` in your own file:
+#
+#   agent-audit-kit:
+#     rules:
+#       - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+#
+# Override the variables the same way:
+#
+#   agent-audit-kit:
 #     variables:
 #       AAK_FAIL_ON: "critical"
 
-stages:
-  - test
+.agent-audit-kit-base:
+  stage: test
+  image:
+    name: ghcr.io/sattyamjjain/agent-audit-kit:${AAK_VERSION}
+    # GitLab starts its own shell in the image; the image's entrypoint is the
+    # CLI, which would receive that shell's arguments instead.
+    entrypoint: [""]
+  variables:
+    AAK_VERSION: "0.6.39"
+    AAK_SEVERITY: "low"
 
 .agent-audit-kit:
-  stage: test
-  image: python:3.11-slim
+  extends: .agent-audit-kit-base
   variables:
-    AAK_VERSION: "0.3.0"
     AAK_FAIL_ON: "high"
-    AAK_SEVERITY: "low"
   script:
-    - pip install --no-cache-dir "agent-audit-kit==${AAK_VERSION}"
-    - agent-audit-kit scan . --format sarif --severity "${AAK_SEVERITY}" --fail-on "${AAK_FAIL_ON}" --output agent-audit-results.sarif
+    - agent-audit-kit scan . --severity "${AAK_SEVERITY}" --fail-on "${AAK_FAIL_ON}"
+
+.agent-audit-kit-sarif:
+  extends: .agent-audit-kit-base
+  script:
+    - agent-audit-kit scan . --format sarif --severity "${AAK_SEVERITY}" --fail-on none --output agent-audit-results.sarif
   artifacts:
     when: always
     reports:
-      sast: agent-audit-results.sarif
+      sarif: agent-audit-results.sarif
     paths:
       - agent-audit-results.sarif
     expire_in: 30 days
-  rules:
-    - changes:
-        - "**/*.mcp.json"
-        - "**/mcp*.json"
-        - ".continue/config.json"
-        - ".claude/**/*"
-        - ".claude-plugin/**/*"
-        - "package.json"
-        - "pyproject.toml"
-        - "requirements*.txt"
-        - "**/SKILL.md"
 
 agent-audit-kit:
   extends: .agent-audit-kit
+
+agent-audit-kit-sarif:
+  extends: .agent-audit-kit-sarif
