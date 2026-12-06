@@ -1,0 +1,6 @@
+services:
+  gateway:
+    image: docker/mcp-gateway:v0.43.1
+    command:
+      - --transport=stdio
+      - --log-calls=false

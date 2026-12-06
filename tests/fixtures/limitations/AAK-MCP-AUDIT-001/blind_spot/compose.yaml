@@ -1,0 +1,6 @@
+services:
+  gateway:
+    image: ghcr.io/example/agent-mcp-gateway:2.1.0
+    command:
+      - --transport=stdio
+      - --audit-log=false

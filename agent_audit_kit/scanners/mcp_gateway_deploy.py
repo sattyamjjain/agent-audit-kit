@@ -46,6 +46,10 @@ c) the Docker socket (`/var/run/docker.sock`, `/run/docker.sock`, Windows'
    change its config through it mounts the host;
 d) `--verify-signatures=false` (or `0`): MEDIUM.
 
+It also reports AAK-MCP-AUDIT-001 (OWASP MCP08) on a gateway launch whose last
+`--log-calls=` switches the gateway's tool-call log off, the one form Go's flag
+parser reads as off (`_switched_off`).
+
 A file is read only when it names `mcp` somewhere, and a YAML file only when it also has a
 `services` key. Each command line is read for at most `_COMMAND_LONGEST` characters.
 """
@@ -76,6 +80,9 @@ from ._helpers import (
 from .container_image_pins import _kind
 
 RULE_ID = "AAK-MCP-GATEWAY-DEPLOY-001"
+AUDIT_RULE = "AAK-MCP-AUDIT-001"
+# What Go's `strconv.ParseBool` reads as false, which the gateway's bool flags go through.
+_GO_FALSE = frozenset({"0", "f", "F", "false", "FALSE", "False"})
 _FIXED = (0, 43, 1)
 # Each record's range, as the GitHub CNA records give them (read 2026-12-03).
 _RECORDS: tuple[tuple[str, tuple[int, int, int] | None, tuple[int, int, int]], ...] = (
@@ -152,6 +159,24 @@ def _flag(args: list[tuple[str, int]], name: str) -> tuple[str | None, int] | No
         if word.startswith(name + "="):
             return word.split("=", 1)[1], line
     return None
+
+
+def _switched_off(args: list[tuple[str, int]], name: str) -> tuple[str, int] | None:
+    """The word and line of a bool `--name` flag that leaves it off, or None when it is on or absent.
+
+    The gateway's flags go through Go's flag parser, where a bool flag takes its
+    value only after `=`: `--log-calls false` sets it on and leaves `false` as an
+    argument. The last occurrence wins, as it does there.
+    """
+    state: tuple[bool, str, int] | None = None
+    for word, line in args:
+        if word == name:
+            state = (True, word, line)
+        elif word.startswith(name + "="):
+            state = (word.split("=", 1)[1] not in _GO_FALSE, word, line)
+    if state is None or state[0]:
+        return None
+    return state[1], state[2]
 
 
 def _below_fix(tag: str | None) -> bool | None:
@@ -513,6 +538,14 @@ def _findings(rel: str, launch: _Launch) -> list[Finding]:
                 signatures[1],
             )
             out.append(replace(finding, severity=Severity.MEDIUM))
+        log_off = _switched_off(launch.args, "--log-calls")
+        if log_off is not None:
+            out.append(make_finding(
+                AUDIT_RULE, rel,
+                f"`{log_off[0]}`: the gateway keeps no log of the tool calls its clients make, so "
+                "which tools an agent called, and when, cannot be reconstructed afterwards",
+                log_off[1],
+            ))
     for source, line in launch.sockets:
         if launch.gateway:
             why = ("reaches the Docker gateway: a caller who can add a server or change its config mounts "

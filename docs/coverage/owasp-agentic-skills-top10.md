@@ -16,7 +16,7 @@ What each label means:
 - `dynamic: out of scope`: needs a running system, which a scan of files does not have.
 - `organisational: out of scope`: a process or a decision, not a property of any file.
 
-**AAK covers 6/10 categories** with ≥ 1 deterministic rule. Rule IDs are listed so the claim is auditable — click through to `docs/rules/`. Source taxonomy: <https://owasp.org/www-project-agentic-skills-top-10/>.
+**AAK covers 7/10 categories** with ≥ 1 deterministic rule. Rule IDs are listed so the claim is auditable — click through to `docs/rules/`. Source taxonomy: <https://owasp.org/www-project-agentic-skills-top-10/>.
 
 Taxonomy version: **1.0 (2026)** (an OWASP incubator project). Coverage is partial on purpose: a rule ships only where a static check over a skill bundle gives a deterministic answer. The Detection column says whether an uncovered category is outside what a static scan can see or simply unwritten (`static: gap`).
 
@@ -26,7 +26,7 @@ Taxonomy version: **1.0 (2026)** (an OWASP incubator project). Coverage is parti
 | **AST02** | Supply Chain Compromise | 3 or more | 3 | static; opt-in: `aak update`; dynamic: out of scope | `AAK-AST02-001`, `AAK-SKILL-INSTALL-MALICIOUS-001`, `AAK-SKILL-INSTALL-UNPINNED-002` |
 | **AST03** | Over-Privileged Skills | 1-2 | 1 | static; static: gap (no rule yet) | `AAK-COMPOSE-003` |
 | **AST04** | Insecure Metadata | 3 or more | 3 | static | `AAK-AST04-001`, `AAK-SKILL-004`, `AAK-SKILL-005` |
-| **AST05** | Untrusted External Instructions | none | 0 | static: gap (no rule yet); dynamic: out of scope | — |
+| **AST05** | Untrusted External Instructions | 1-2 | 1 | static; dynamic: out of scope | `AAK-AST05-001` |
 | **AST06** | Weak Isolation | none | 0 | dynamic: out of scope | — |
 | **AST07** | Update Drift | 1-2 | 1 | static; dynamic: out of scope | `AAK-AST02-001` |
 | **AST08** | Poor Scanning | none | 0 | organisational: out of scope | — |
@@ -59,7 +59,7 @@ Each entry, split into the parts AAK can and cannot judge, with one label per pa
 
 ### AST05: Untrusted External Instructions
 
-- **static: gap (no rule yet)**: The external documents a skill tells the agent to load: no rule reads those instructions yet. AAK-AST02-001 reports unpinned code and packages, not textual instructions.
+- **static**: A SKILL.md, or a markdown file of its bundle that it links, telling the agent to fetch a remote document and follow what it says. AAK-AST02-001 reports unpinned code and packages, not textual instructions.
 - **dynamic: out of scope**: What those documents say when the agent fetches them.
 
 ### AST06: Weak Isolation

@@ -333,7 +333,7 @@
         "gap": false,
         "mode": "static",
         "opt_in": "",
-        "text": "Instructions planted where the agent reads them (instruction files, SKILL.md, tool descriptions, payloads checked into the repository) and code that puts untrusted text into a prompt (PR and issue titles, unescaped prompt delimiters, sampling without a consent gate)."
+        "text": "Instructions planted where the agent reads them (instruction files, SKILL.md, tool descriptions, payloads checked into the repository), skills that send the agent to follow a remote document, and code that puts untrusted text into a prompt (PR and issue titles, unescaped prompt delimiters, sampling without a consent gate)."
       },
       {
         "gap": false,
@@ -537,7 +537,7 @@
         "gap": false,
         "mode": "static",
         "opt_in": "",
-        "text": "Routines with wider permissions than the interactive path or no audit trail, agent impersonation in A2A cards, and tool schemas that let the model turn its own sandbox off."
+        "text": "Routines with wider permissions than the interactive path or no audit trail, agent impersonation in A2A cards, tool schemas that let the model turn its own sandbox off, and gateways, MCP server launches and Claude Code project settings that switch call logging or telemetry export off."
       },
       {
         "gap": false,
@@ -604,10 +604,10 @@
     ],
     "AST05": [
       {
-        "gap": true,
+        "gap": false,
         "mode": "static",
         "opt_in": "",
-        "text": "The external documents a skill tells the agent to load: no rule reads those instructions yet. AAK-AST02-001 reports unpinned code and packages, not textual instructions."
+        "text": "A SKILL.md, or a markdown file of its bundle that it links, telling the agent to fetch a remote document and follow what it says. AAK-AST02-001 reports unpinned code and packages, not textual instructions."
       },
       {
         "gap": false,
@@ -971,7 +971,7 @@
         "gap": false,
         "mode": "static",
         "opt_in": "",
-        "text": "Log forging, tokens written to logs, the deprecated logging capability, and routines and skills that leave no audit record."
+        "text": "Log forging, tokens written to logs, the deprecated logging capability, routines and skills that leave no audit record, and gateways, MCP server launches and Claude Code project settings that switch call logging or telemetry export off."
       },
       {
         "gap": false,
@@ -1103,13 +1103,13 @@
         "gap": false,
         "mode": "static",
         "opt_in": "",
-        "text": "Tool parameters written to logs with control characters left in, and one version pin."
+        "text": "Tool parameters written to logs with control characters left in, one version pin, Docker's MCP Gateway run with its tool-call log switched off, and MCP server launches whose env switches OpenTelemetry export off."
       },
       {
         "gap": true,
         "mode": "static",
         "opt_in": "",
-        "text": "An MCP server with no audit trail: no rule detects it yet."
+        "text": "A server whose own code keeps no audit trail: no rule reads that yet."
       },
       {
         "gap": false,
@@ -1423,13 +1423,13 @@
         "gap": false,
         "mode": "static",
         "opt_in": "",
-        "text": "Tool parameters written to logs with control characters left in (log forging), and one version pin."
+        "text": "Tool parameters written to logs with control characters left in (log forging), one version pin, Docker's MCP Gateway run with its tool-call log switched off, and MCP server launches whose env switches OpenTelemetry export off."
       },
       {
         "gap": true,
         "mode": "static",
         "opt_in": "",
-        "text": "An MCP server with no audit trail: no rule detects it yet."
+        "text": "A server whose own code keeps no audit trail: no rule reads that yet."
       },
       {
         "gap": false,
@@ -3709,6 +3709,52 @@
       "rule_id": "AAK-AST04-001",
       "severity": "critical",
       "title": "Skill frontmatter carries a deserialization tag that executes on parse"
+    },
+    {
+      "category": "agentic-skill",
+      "cosai_mcp": [],
+      "cve_references": [],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 9 - Risk Management",
+        "Art. 10 - Data Governance",
+        "Art. 13 - Transparency",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L7"
+      ],
+      "mitre_atlas": [
+        "AML.T0051"
+      ],
+      "nist_ai_600_1": [
+        "NIST-600-1-09",
+        "NIST-600-1-12"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Sign and verify MCP messages (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI01 Agent Goal Hijack",
+        "ASI04 Agentic Supply Chain Vulnerabilities"
+      ],
+      "owasp_llm_2025": [
+        "LLM01:2025",
+        "LLM03:2025"
+      ],
+      "owasp_mcp": [],
+      "reference_provenance": {
+        "atlas_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-AST05-001",
+      "severity": "medium",
+      "title": "Skill tells the agent to fetch a remote document and follow it"
     },
     {
       "category": "agentic-skill",
@@ -10410,6 +10456,82 @@
       "rule_id": "AAK-MCP-ATTEST-001",
       "severity": "medium",
       "title": "MCP server admitted without attestation"
+    },
+    {
+      "category": "mcp-config",
+      "cosai_mcp": [
+        "MCP-T12"
+      ],
+      "cve_references": [],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 9 - Risk Management",
+        "Art. 14 - Human Oversight"
+      ],
+      "maestro": [
+        "MAESTRO-L4",
+        "MAESTRO-L5"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-09"
+      ],
+      "nsa_mcp_csi": [
+        "Instrument for logging and detection (p.13)"
+      ],
+      "owasp_agentic": [
+        "ASI10 Rogue Agents"
+      ],
+      "owasp_llm_2025": [],
+      "owasp_mcp": [
+        "MCP08:2025 Lack of Audit and Telemetry"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived"
+      },
+      "rule_id": "AAK-MCP-AUDIT-001",
+      "severity": "medium",
+      "title": "Docker MCP Gateway run with tool-call logging switched off"
+    },
+    {
+      "category": "mcp-config",
+      "cosai_mcp": [
+        "MCP-T12"
+      ],
+      "cve_references": [],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 9 - Risk Management",
+        "Art. 14 - Human Oversight"
+      ],
+      "maestro": [
+        "MAESTRO-L4",
+        "MAESTRO-L5"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-09"
+      ],
+      "nsa_mcp_csi": [
+        "Instrument for logging and detection (p.13)"
+      ],
+      "owasp_agentic": [
+        "ASI10 Rogue Agents"
+      ],
+      "owasp_llm_2025": [],
+      "owasp_mcp": [
+        "MCP08:2025 Lack of Audit and Telemetry"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived"
+      },
+      "rule_id": "AAK-MCP-AUDIT-002",
+      "severity": "low",
+      "title": "MCP server launched with its OpenTelemetry export switched off"
     },
     {
       "category": "mcp-config",
@@ -31031,6 +31153,39 @@
       "title": "MCP Tasks creation has no quota / concurrency bound (task-flood DoS)"
     },
     {
+      "category": "agent-config",
+      "cosai_mcp": [],
+      "cve_references": [],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 9 - Risk Management",
+        "Art. 14 - Human Oversight"
+      ],
+      "maestro": [
+        "MAESTRO-L3",
+        "MAESTRO-L5"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-09"
+      ],
+      "nsa_mcp_csi": [
+        "Instrument for logging and detection (p.13)"
+      ],
+      "owasp_agentic": [
+        "ASI10 Rogue Agents"
+      ],
+      "owasp_llm_2025": [],
+      "owasp_mcp": [],
+      "reference_provenance": {
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived"
+      },
+      "rule_id": "AAK-TELEMETRY-OFF-001",
+      "severity": "medium",
+      "title": "Claude Code project settings switch telemetry export off"
+    },
+    {
       "category": "trust-boundary",
       "cosai_mcp": [],
       "cve_references": [],
@@ -31807,12 +31962,12 @@
   "summary": {
     "by_category": {
       "a2a-protocol": 20,
-      "agent-config": 22,
-      "agentic-skill": 5,
+      "agent-config": 23,
+      "agentic-skill": 6,
       "composition": 3,
       "hook-injection": 18,
       "legal-compliance": 19,
-      "mcp-config": 72,
+      "mcp-config": 74,
       "mcp-server-card": 4,
       "secret-exposure": 22,
       "supply-chain": 355,
@@ -31825,7 +31980,7 @@
       "MCP-T1": 169,
       "MCP-T10": 7,
       "MCP-T11": 289,
-      "MCP-T12": 2,
+      "MCP-T12": 4,
       "MCP-T2": 167,
       "MCP-T3": 170,
       "MCP-T4": 19,
@@ -31836,27 +31991,27 @@
       "MCP-T9": 1
     },
     "by_eu_ai_act": {
-      "Art. 10 - Data Governance": 387,
-      "Art. 13 - Transparency": 37,
-      "Art. 14 - Human Oversight": 24,
-      "Art. 15 - Robustness & Security": 511,
-      "Art. 9 - Risk Management": 343
+      "Art. 10 - Data Governance": 388,
+      "Art. 13 - Transparency": 38,
+      "Art. 14 - Human Oversight": 27,
+      "Art. 15 - Robustness & Security": 512,
+      "Art. 9 - Risk Management": 347
     },
     "by_maestro": {
       "MAESTRO-L1": 4,
       "MAESTRO-L2": 1,
-      "MAESTRO-L3": 441,
-      "MAESTRO-L4": 121,
-      "MAESTRO-L5": 6,
+      "MAESTRO-L3": 442,
+      "MAESTRO-L4": 123,
+      "MAESTRO-L5": 9,
       "MAESTRO-L6": 19,
-      "MAESTRO-L7": 65
+      "MAESTRO-L7": 66
     },
     "by_mitre_atlas": {
       "AML.T0010": 20,
       "AML.T0011.001": 4,
       "AML.T0029": 2,
       "AML.T0050": 33,
-      "AML.T0051": 16,
+      "AML.T0051": 17,
       "AML.T0051.001": 5,
       "AML.T0055": 17,
       "AML.T0068": 4,
@@ -31879,36 +32034,36 @@
       "NIST-600-1-06": 5,
       "NIST-600-1-07": 24,
       "NIST-600-1-08": 2,
-      "NIST-600-1-09": 273,
-      "NIST-600-1-12": 397
+      "NIST-600-1-09": 277,
+      "NIST-600-1-12": 398
     },
     "by_nsa_mcp_csi": {
-      "Choose supported MCP projects when possible (p.10)": 386,
+      "Choose supported MCP projects when possible (p.10)": 387,
       "Constrain and sandbox tool execution (p.11)": 324,
       "Design for boundaries (p.10)": 497,
       "Filter and monitor output pipelines and chained execution (p.12)": 172,
-      "Instrument for logging and detection (p.13)": 28,
-      "Scan local network for open or vulnerable MCP servers (p.14)": 464,
-      "Sign and verify MCP messages (p.12)": 490,
-      "Track and patch MCP related vulnerabilities (p.13)": 391,
+      "Instrument for logging and detection (p.13)": 31,
+      "Scan local network for open or vulnerable MCP servers (p.14)": 465,
+      "Sign and verify MCP messages (p.12)": 491,
+      "Track and patch MCP related vulnerabilities (p.13)": 392,
       "Validate parameters (p.11)": 328
     },
     "by_owasp_agentic": {
-      "ASI01": 20,
+      "ASI01": 21,
       "ASI02": 182,
       "ASI03": 204,
-      "ASI04": 384,
+      "ASI04": 385,
       "ASI05": 152,
       "ASI06": 8,
       "ASI07": 42,
       "ASI08": 16,
       "ASI09": 19,
-      "ASI10": 5
+      "ASI10": 8
     },
     "by_owasp_llm_2025": {
-      "LLM01:2025": 40,
+      "LLM01:2025": 41,
       "LLM02:2025": 72,
-      "LLM03:2025": 384,
+      "LLM03:2025": 385,
       "LLM05:2025": 174,
       "LLM06:2025": 194,
       "LLM07:2025": 1,
@@ -31923,7 +32078,7 @@
       "MCP05:2025": 174,
       "MCP06:2025": 6,
       "MCP07:2025": 142,
-      "MCP08:2025": 2,
+      "MCP08:2025": 4,
       "MCP09:2025": 6,
       "MCP10:2025": 21
     },
@@ -31931,33 +32086,33 @@
       "critical": 121,
       "high": 290,
       "info": 9,
-      "low": 34,
-      "medium": 196
+      "low": 35,
+      "medium": 199
     },
     "reference_provenance": {
       "cosai_mcp": {
-        "derived": 872,
+        "derived": 874,
         "reviewed": 0
       },
       "maestro": {
-        "derived": 657,
+        "derived": 664,
         "reviewed": 0
       },
       "mitre_atlas": {
-        "derived": 172,
+        "derived": 173,
         "reviewed": 0
       },
       "nist_ai_600_1": {
-        "derived": 726,
+        "derived": 731,
         "reviewed": 0
       },
       "owasp_llm_2025": {
-        "derived": 886,
+        "derived": 888,
         "reviewed": 0
       }
     },
     "total_cves_covered": 652,
-    "total_rules": 650
+    "total_rules": 654
   },
   "tool": "agent-audit-kit"
 }

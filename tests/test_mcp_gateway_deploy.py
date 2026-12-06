@@ -226,3 +226,48 @@ def test_the_engine_reports_it_once_per_shape_on_its_line() -> None:
     result = run_scan(project_root=FIXTURES / "compose_v040")
     found = [(f.file_path, f.line_number) for f in result.findings if f.rule_id == RULE]
     assert found == [("compose.yaml", 5), ("compose.yaml", 7), ("compose.yaml", 11), ("compose.yaml", 16)]
+
+
+# ---- AAK-MCP-AUDIT-001: the gateway's tool-call log switched off ------------------------
+
+AUDIT_RULE = "AAK-MCP-AUDIT-001"
+
+
+def _audit(root: Path) -> list[tuple[str, int, str]]:
+    return [(f.file_path, f.line_number or 0, f.evidence) for f in scan(root)[0] if f.rule_id == AUDIT_RULE]
+
+
+def test_the_audit_rule_is_mcp08_medium() -> None:
+    rule = RULES[AUDIT_RULE]
+    assert rule.severity is Severity.MEDIUM
+    assert rule.owasp_mcp_references == ["MCP08:2025"]
+    assert rule.owasp_agentic_references == ["ASI10"]
+    assert "Other gateways' logging switches are not read." in rule.limitations
+
+
+def test_log_calls_switched_off_is_reported_on_its_line() -> None:
+    found = _audit(FIXTURES / "log_calls_off")
+    assert [(rel, line) for rel, line, _ in found] == [("compose.yaml", 7), ("run.sh", 3)]
+    assert found[0][2].startswith("`--log-calls=false`")
+    assert found[1][2].startswith("`--log-calls=0`")
+
+
+def test_log_calls_left_on_is_not_reported() -> None:
+    """A later bare `--log-calls` turns it back on, and Go's flag parser reads
+    `--log-calls false` as the flag set and `false` as an argument."""
+    assert _audit(FIXTURES / "log_calls_on") == []
+
+
+@pytest.mark.parametrize(("flag", "off"), [
+    ("--log-calls=false", True), ("--log-calls=False", True), ("--log-calls=FALSE", True),
+    ("--log-calls=0", True), ("--log-calls=f", True), ("--log-calls=true", False),
+    ("--log-calls=no", False), ("--log-calls", False), ("--verbose", False),
+])
+def test_the_switch_is_read_as_go_reads_a_bool_flag(tmp_path: Path, flag: str, off: bool) -> None:
+    _write(tmp_path, {"compose.yaml": _compose(f"{GATEWAY}:v0.43.1", command=f"--transport=stdio {flag}")})
+    assert bool(_audit(tmp_path)) is off
+
+
+def test_only_the_gateway_is_judged(tmp_path: Path) -> None:
+    _write(tmp_path, {"compose.yaml": _compose("ghcr.io/example/other-mcp-gateway:1.0", command="--log-calls=false")})
+    assert _audit(tmp_path) == []

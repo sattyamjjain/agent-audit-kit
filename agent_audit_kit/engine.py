@@ -36,6 +36,7 @@ _OPTIONAL_SCANNERS: list[tuple[str, str, list[str]]] = [
     ("tool_poisoning", "Tool poisoning", []),
     ("taint_analysis", "Taint analysis", []),
     ("transport_security", "Transport security", []),
+    ("mcp_audit_config", "MCP server and Claude Code telemetry switched off (AAK-MCP-AUDIT-002, AAK-TELEMETRY-OFF-001)", []),
     ("pq_kex", "Post-quantum key exchange switched off in code, runtime settings or go.mod", []),
     ("a2a_protocol", "A2A protocol", []),
     ("pq_certs", "Committed CA certificates on P-256 or smaller curves, and the certificate inventory", []),

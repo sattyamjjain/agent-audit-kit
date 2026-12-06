@@ -1,17 +1,17 @@
 {
   "schema_version": "1",
-  "last_updated": "2026-12-06T14:58:57Z",
+  "last_updated": "2026-12-06T15:08:52Z",
   "aak_version": "0.6.39",
-  "rule_count": 650,
+  "rule_count": 654,
   "coverage": [
     {
       "asi_id": "ASI01",
       "title": "Agent Goal Hijack",
-      "rule_density": 20,
+      "rule_density": 21,
       "detection": [
         {
           "mode": "static",
-          "text": "Instructions planted where the agent reads them (instruction files, SKILL.md, tool descriptions, payloads checked into the repository) and code that puts untrusted text into a prompt (PR and issue titles, unescaped prompt delimiters, sampling without a consent gate).",
+          "text": "Instructions planted where the agent reads them (instruction files, SKILL.md, tool descriptions, payloads checked into the repository), skills that send the agent to follow a remote document, and code that puts untrusted text into a prompt (PR and issue titles, unescaped prompt delimiters, sampling without a consent gate).",
           "opt_in": "",
           "gap": false
         },
@@ -67,6 +67,14 @@
           "aicm_references": [
             "IAM-05",
             "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-AST05-001",
+          "severity": "medium",
+          "cve_references": [],
+          "aicm_references": [
+            "STA-10"
           ]
         },
         {
@@ -4358,7 +4366,7 @@
     {
       "asi_id": "ASI04",
       "title": "Agentic Supply Chain Vulnerabilities",
-      "rule_density": 384,
+      "rule_density": 385,
       "detection": [
         {
           "mode": "static",
@@ -4473,6 +4481,14 @@
           "severity": "critical",
           "cve_references": [],
           "aicm_references": []
+        },
+        {
+          "id": "AAK-AST05-001",
+          "severity": "medium",
+          "cve_references": [],
+          "aicm_references": [
+            "STA-10"
+          ]
         },
         {
           "id": "AAK-AST10-001",
@@ -11455,11 +11471,11 @@
     {
       "asi_id": "ASI10",
       "title": "Rogue Agents",
-      "rule_density": 5,
+      "rule_density": 8,
       "detection": [
         {
           "mode": "static",
-          "text": "Routines with wider permissions than the interactive path or no audit trail, agent impersonation in A2A cards, and tool schemas that let the model turn its own sandbox off.",
+          "text": "Routines with wider permissions than the interactive path or no audit trail, agent impersonation in A2A cards, tool schemas that let the model turn its own sandbox off, and gateways, MCP server launches and Claude Code project settings that switch call logging or telemetry export off.",
           "opt_in": "",
           "gap": false
         },
@@ -11477,6 +11493,22 @@
           "cve_references": [],
           "aicm_references": [
             "IAM-04"
+          ]
+        },
+        {
+          "id": "AAK-MCP-AUDIT-001",
+          "severity": "medium",
+          "cve_references": [],
+          "aicm_references": [
+            "LOG-02"
+          ]
+        },
+        {
+          "id": "AAK-MCP-AUDIT-002",
+          "severity": "low",
+          "cve_references": [],
+          "aicm_references": [
+            "LOG-02"
           ]
         },
         {
@@ -11506,6 +11538,14 @@
           "severity": "medium",
           "cve_references": [],
           "aicm_references": []
+        },
+        {
+          "id": "AAK-TELEMETRY-OFF-001",
+          "severity": "medium",
+          "cve_references": [],
+          "aicm_references": [
+            "LOG-02"
+          ]
         }
       ]
     }
