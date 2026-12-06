@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - CI runs the test suite on Python 3.13 too (3.9 to 3.13, the versions the classifiers claim), and so does the release's tagged-commit test. The Docker image, which the GitHub Action runs, moves from Python 3.15, which no CI leg tested, to `python:3.13-slim` pinned by digest, and the release smoke run checks that the image's interpreter is the one the Dockerfile names. Dependabot no longer proposes a new Python minor for the image, and `tests/test_python_versions.py` holds the classifiers, `requires-python`, the image and both test matrices together.
+### Added
+
+- Repository controls: `.github/CODEOWNERS`, with its own lines for what a release builds or publishes; an issue chooser that sends security reports to the private advisory form `SECURITY.md` names and questions to Discussions Q&A; the OpenSSF Scorecard badge in the README; and `.github/ruleset-main.json`, the first step of the `main` ruleset, which blocks force-pushes and deletion only, so the workflows that push to `main` keep working. `scripts/add_best_practices_badge.py` adds the OpenSSF Best Practices badge once bestpractices.dev assigns the project a number, and `launch/` holds the current awesome-list and Discussions drafts.
+
 ### Deprecated
 
 - The GitHub Action's `upload-sarif` input never uploaded anything; it only printed a pointer to the upload step. It is now the deprecated name of the new `write-sarif` input (default `'true'`): when a workflow sets it, the Action prints a deprecation warning and uses its value for `write-sarif`, until 0.9.0 removes it. `write-sarif: false` keeps the report out of the workspace and leaves the `sarif-file` output unset. Upload `sarif-file` with `github/codeql-action/upload-sarif@v4`, as the README and the Action reference now show.

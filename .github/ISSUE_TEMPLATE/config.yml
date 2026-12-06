@@ -1,0 +1,11 @@
+# The "New issue" chooser. A security report goes to the private advisory form
+# that SECURITY.md names, never to a public issue; tests/test_repo_controls.py
+# checks the two agree.
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/sattyamjjain/agent-audit-kit/security/advisories/new
+    about: Report it privately through a GitHub security advisory, not in a public issue. SECURITY.md says what to include.
+  - name: Ask a question or check a finding
+    url: https://github.com/sattyamjjain/agent-audit-kit/discussions/categories/q-a
+    about: Questions, and findings you think are false positives, go to Discussions Q&A.

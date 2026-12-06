@@ -6,6 +6,8 @@ labels: bug
 assignees: ''
 ---
 
+<!-- A security vulnerability in AgentAuditKit itself? Please don't file it here. Report it privately at https://github.com/sattyamjjain/agent-audit-kit/security/advisories/new (SECURITY.md has the details). -->
+
 ## Describe the bug
 
 A clear and concise description of what the bug is.
