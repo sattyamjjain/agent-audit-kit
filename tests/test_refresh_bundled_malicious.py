@@ -267,6 +267,62 @@ def test_the_osv_record_is_matched_by_alias(feed: Path) -> None:
     assert (entry["id"], entry["aliases"], entry["versions"]) == ("MAL-2026-80002", [ghsa], ["5.0.0"])
 
 
+def _osv_from(ident: str, ecosystem: str, name: str, introduced: str, aliases: list[str]) -> dict:
+    """A `MAL-` record that gives a SEMVER range with no end and no version list,
+    the shape of MAL-2026-21125 (entiergo.org/merkletree-basic, `>= 0.2.0`)."""
+    return {"id": ident, "modified": "2026-11-19T01:02:03.456789123Z", "aliases": aliases,
+            "affected": [{"package": {"ecosystem": ecosystem, "name": name},
+                          "ranges": [{"type": "SEMVER", "events": [{"introduced": introduced}]}]}]}
+
+
+@pytest.mark.parametrize(("spec", "records", "reason"), [
+    (">= 2.0.0", [_osv_from("MAL-2026-80010", "npm", "aak-ranged", "2.0.0", ["GHSA-aaaa-bbbb-0010"])],
+     "MAL-2026-80010 gives only the range >= 2.0.0, no explicit versions, and a takeover entry lists the "
+     "releases it reports; `aak update` carries it"),
+    (">= 2.0.0, < 2.1.0", [],
+     "GHSA-aaaa-bbbb-0010 gives only the range >= 2.0.0, < 2.1.0, no explicit versions, and a takeover entry "
+     "lists the releases it reports; `aak update --github-malware` carries it"),
+])
+def test_a_takeover_given_only_a_range_is_left_to_update(feed: Path, spec: str, records: list[dict],
+                                                         reason: str) -> None:
+    """A clean 1.0.0 two years old makes the package a takeover, but neither OSV nor
+    the advisory names a malicious release, and an entry with a range would report
+    the clean releases after the takeover too: the package is dropped, the run still
+    counts as a full check, and the line says where the record is carried."""
+    advisory = _advisory("GHSA-aaaa-bbbb-0010", "npm", "aak-ranged", spec)
+    url, doc = _npm("aak-ranged", {"1.0.0": NOW - timedelta(days=730), "2.0.0": PUBLISHED})
+    network = Network(advisories={"npm": [advisory]}, registry={url: doc}, osv={"aak-ranged": records})
+    outcome = script.refresh_bundled(feed, opener=network, now=NOW)
+    [decision] = outcome.decisions
+    assert (decision.outcome, decision.reason) == ("dropped", reason)
+    assert decision.line().startswith("dropped npm aak-ranged (GHSA-aaaa-bbbb-0010): ")
+    assert not outcome.written and outcome.added == [] and outcome.checked
+
+
+def test_a_takeover_whose_osv_record_lists_the_versions_is_kept_whatever_the_advisory_range(feed: Path) -> None:
+    """The drop is about the entry, not the advisory: a record that names the
+    malicious releases is written with them, as before."""
+    ghsa = "GHSA-aaaa-bbbb-0011"
+    advisory = _advisory(ghsa, "npm", "aak-named", ">= 2.0.0")
+    url, doc = _npm("aak-named", {"1.0.0": NOW - timedelta(days=730), "2.0.0": PUBLISHED, "2.0.1": PUBLISHED})
+    records = [_osv("MAL-2026-80011", "npm", "aak-named", ["2.0.0", "2.0.1"], aliases=[ghsa])]
+    outcome = script.refresh_bundled(
+        feed, opener=Network(advisories={"npm": [advisory]}, registry={url: doc}, osv={"aak-named": records}), now=NOW)
+    [decision] = outcome.decisions
+    assert decision.outcome == "kept" and decision.reason.endswith("MAL-2026-80011 lists 2.0.0, 2.0.1")
+    [entry] = outcome.added
+    assert (entry["versions"], entry.get("ranges")) == (["2.0.0", "2.0.1"], None)
+
+
+@pytest.mark.parametrize(("ranges", "text"), [
+    ([{"introduced": "0.2.0"}], ">= 0.2.0"),
+    ([{"introduced": "1.0.0", "fixed": "1.2.0"}], ">= 1.0.0, < 1.2.0"),
+    ([{"introduced": "1.0.0", "last_affected": "1.1.9"}, {"introduced": "3.0.0"}], ">= 1.0.0, <= 1.1.9 or >= 3.0.0"),
+])
+def test_range_text(ranges: list[dict[str, str]], text: str) -> None:
+    assert script.range_text(ranges) == text
+
+
 def test_an_existing_entry_survives_a_run(feed: Path) -> None:
     before = json.loads(feed.read_text())["entries"]
     # An advisory the feed already holds under an alias (axios, GHSA-fw8c-xr5c-95f9) is not
