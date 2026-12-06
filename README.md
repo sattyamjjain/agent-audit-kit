@@ -107,7 +107,7 @@ paths (`discovery.MCP_SERVER_CONFIGS`): <!-- mcp-config-locations -->`.mcp.json`
 `.continue/config.json`, `.roo/mcp.json`, `.kiro/settings/mcp.json` and `mcp.json`<!-- /mcp-config-locations -->.
 
 Every finding carries severity, evidence, a file and line, and remediation.
-Full detail per rule is in the [rule reference](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/rules.md).
+Full detail per rule is on its page in the [rule reference](https://sattyamjjain.github.io/agent-audit-kit/docs/rules/).
 
 ## Why not a hosted scanner
 
@@ -231,7 +231,7 @@ Four of them read what an install leaves behind, not only what the repository de
 
 `runtime_advisories` reads the runtime a project runs on, which no dependency pin sees: Node.js, PHP and Python versions in Dockerfile `FROM` lines, version files, `engines.node`, managed `runtime:` keys and MCP launcher paths, plus Brotli and brotlicffi in lockfiles, against a bundled advisory file (PHP2Shell, CVE-2026-111497, Node.js's 11 Nov 2026 security release).
 
-<!-- test-count:total -->7,462<!-- /test-count --> test functions. 27 CLI commands. Releases are Sigstore-signed
+<!-- test-count:total -->7,533<!-- /test-count --> test functions. 27 CLI commands. Releases are Sigstore-signed
 and ship a deterministic rule bundle.
 
 Mechanical fix recipes cover <!-- fix-recipe-coverage:count -->11<!-- /fix-recipe-coverage --> of <!-- rule-count:total -->644<!-- /rule-count --> rules
@@ -249,9 +249,10 @@ built from `docs/` by MkDocs and deployed alongside the MCP Security Index.
 
 [Getting started](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/getting-started.md) ·
 [CLI reference](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/cli.md) ·
-[Rule reference](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/rules.md) ·
+[Rule reference](https://sattyamjjain.github.io/agent-audit-kit/docs/rules/) ·
 [CI/CD](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/ci-cd.md) ·
 [Comparison with other scanners](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/comparisons.md) ·
+[Roadmap](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/roadmap.md) ·
 [All documentation](https://github.com/sattyamjjain/agent-audit-kit/tree/main/docs)
 
 ## Contributing

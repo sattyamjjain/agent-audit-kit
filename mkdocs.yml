@@ -23,6 +23,7 @@ nav:
   - Getting started:
       - Getting started: getting-started.md
       - CLI reference: cli.md
+      - 'LLM scan (opt-in, network)': llm-scan.md
       - Configuration & rule schema: rule-schema.md
       - Scan a container image's files: scan-image-rootfs.md
   - Rules & coverage:
@@ -52,6 +53,7 @@ nav:
       - Prevalence & score calibration: research/state-of-mcp-2026/PREVALENCE.md
       - Research log: research-log.md
   - Comparison: comparisons.md
+  - Roadmap: roadmap.md
 
 # `research/state-of-mcp-2026/` lives outside docs/, so MkDocs cannot see it and
 # the corpus study had no https address. The hook adds those files to the build

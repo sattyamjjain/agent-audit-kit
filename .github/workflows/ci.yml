@@ -114,6 +114,14 @@ jobs:
       - name: Crosswalk page matches its generator
         run: make crosswalk-check
 
+      # docs/cli.md listed 18 of the 27 commands and six of the nine --compliance
+      # values while every check was green, because nothing compared the page with
+      # the commands. Its command table, option tables and --compliance values are
+      # now generated from the Click objects; pytest asserts the same equality, and
+      # this step names the surface when it is the thing that went stale.
+      - name: CLI reference matches the commands
+        run: make cli-reference-check
+
       # The marker test can only see numbers that already carry a marker, so an
       # unmarked second copy is invisible to it. That is not theoretical: four
       # published sites stated 421/18.3% while results.json said 424/18.4% and
