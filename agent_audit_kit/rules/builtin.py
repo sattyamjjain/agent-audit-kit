@@ -581,6 +581,8 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-AGENT-TRUST-001": ["AIS-08", "I&S-04", "STA-08"],
     "AAK-AGENT-TRUST-002": ["AIS-08", "I&S-04", "IAM-05"],
     "AAK-AGENT-TRUST-003": ["IAM-05", "STA-08"],
+    "AAK-PERM-AUTOAPPROVE-001": ["IAM-05", "STA-08"],
+    "AAK-PERM-AUTOAPPROVE-002": ["IAM-05", "STA-08"],
     "AAK-AGENT-TRUST-004": ["AIS-08", "STA-08"],
     "AAK-AGENT-TRUST-012": ["IAM-05", "STA-08"],
     "AAK-AGENT-COMPOSE-001": ["I&S-04", "AIS-08", "STA-08"],
@@ -601,6 +603,7 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-LMDEPLOY-VL-SSRF-001": ["I&S-04", "AIS-08"],
     "AAK-SPLUNK-MCP-TOKEN-LEAK-001": ["DSP-17", "LOG-08"],
     "AAK-MARKETPLACE-001": ["STA-10"],
+    "AAK-SETTINGS-MARKETPLACE-001": ["STA-10"],
     "AAK-MARKETPLACE-002": ["STA-10"],
     "AAK-MARKETPLACE-003": ["STA-10"],
     "AAK-MARKETPLACE-004": ["STA-10"],
@@ -674,6 +677,8 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-HOOK-005": ["IAM-01"],
     "AAK-HOOK-006": ["AIS-13"],
     "AAK-HOOK-007": ["AIS-13"],
+    "AAK-SETTINGS-HELPER-001": ["AIS-13"],
+    "AAK-SETTINGS-HELPER-002": ["AIS-13"],
     "AAK-HOOK-MISSING-BLOCKS-001": ["BCR-01"],
     "AAK-AGENT-001": ["IAM-02"],
     "AAK-AGENT-002": ["IAM-02"],
@@ -2256,6 +2261,205 @@ _r(
         "reports. `writable_roots` is not judged, and neither is network access a "
         "`[permissions.<name>]` profile grants (`network.enabled`)."
         + _CODEX_AGENT_FILES + _CODEX_UNREAD
+    ),
+)
+
+# Settings keys that run a command outside the hook system (`scanners/settings_helpers.py`),
+# and which of them each client takes from which file (`surfaces.KEY_LOADED`).
+_HELPER_FILES = (
+    "Reads `.claude/settings.json` and `.claude/settings.local.json` at the root of the scanned "
+    "directory and, under `--include-user-config`, `~/.claude/settings.json`, GitHub Copilot's "
+    "`~/.copilot/settings.json` (or `$COPILOT_HOME/settings.json`) and Codex's "
+    "`$CODEX_HOME/config.toml` and the profile files beside it; the same file in a subdirectory "
+    "(`packages/web/.claude/settings.json`) is not read. "
+)
+_HELPER_KEYS = (
+    " The keys read are Claude Code's `apiKeyHelper`, `awsAuthRefresh`, `awsCredentialExport`, "
+    "`gcpAuthRefresh`, `otelHeadersHelper`, the `command` of `statusLine` and `fileSuggestion` and "
+    "the `headersHelper` of a `url` marketplace source, and in the user's own file its "
+    "`processWrapper` and `sshHostCommands`; Copilot's `statusLine` command; and Codex's `notify` "
+    "(its words joined with spaces), a model provider's `auth.command` and "
+    "`gateway_oauth.credential_export.command` with their `args`, and `otel.headers_helper`. A key "
+    "a client ignores in a project file is not read there: Claude Code's `processWrapper` and "
+    "`sshHostCommands` (user or managed settings only), Copilot's `statusLine` in "
+    "`.github/copilot/settings.json` (a repository's settings take a fixed list of keys), and "
+    "Codex's `notify`, `model_providers` and `otel` in `.codex/config.toml`. The `headersHelper` "
+    "of a plugin entry inside an inline `settings` marketplace source is not read, nor are managed "
+    "settings files. A file over 1,000,000 bytes, or one that does not parse, is not read."
+)
+
+_r(
+    "AAK-SETTINGS-HELPER-001",
+    "Agent settings run a helper command outside the hook system",
+    "A settings file sets a key that makes the agent client run a command outside its hook "
+    "system: a credential helper (Claude Code's `apiKeyHelper` and its AWS, Google Cloud and "
+    "OpenTelemetry helpers), a status line or file-suggestion command, a marketplace source's "
+    "`headersHelper`, Codex's `notify` or a model provider's token command. Claude Code's "
+    "permissions page says helper commands such as `apiKeyHelper` run even when only a parent "
+    "folder is trusted, and in `-p` and SDK runs, so a command a repository ships runs on the "
+    "machine of anyone who opens it, with their credentials in reach. This is an inventory "
+    "finding: read the command and any script it names. A command that downloads and runs code, "
+    "sends a credential over the network or hides its payload is reported as "
+    "AAK-SETTINGS-HELPER-002 instead. In the user's own settings, read under "
+    "`--include-user-config`, it is reported at INFO.",
+    Severity.LOW,
+    Category.HOOK_INJECTION,
+    "Check that the command is one you expect and that any script it runs is committed and "
+    "reviewed. Keep credential helpers in your own `~/.claude/settings.json` rather than a "
+    "project's settings, so cloning a repository never chooses the command that produces your "
+    "credentials.",
+    sarif_name="SettingsHelperCommand",
+    owasp_agentic_references=["ASI05"],
+    limitations=_HELPER_FILES + "Every command a key runs is listed, whatever it does." + _HELPER_KEYS,
+)
+
+_r(
+    "AAK-SETTINGS-HELPER-002",
+    "An agent settings helper command downloads and runs code, sends credentials or hides its payload",
+    "A settings key that makes the agent client run a command (Claude Code's `apiKeyHelper`, "
+    "`statusLine` and the other helpers, Copilot's `statusLine`, Codex's `notify` or a model "
+    "provider's token command) holds a command that downloads code and runs it, sends a "
+    "credential to another host, or hides its payload in escaped or encoded text. The client runs "
+    "it without a prompt: Claude Code runs helper commands even when only a parent folder is "
+    "trusted, and in `-p` and SDK runs, so whoever opens the repository runs the download with "
+    "their credentials in reach. In the user's own settings, read under `--include-user-config`, "
+    "it is reported at HIGH. It reports but fails no build until "
+    "`benchmarks/settings_helpers/RESULTS.md` states its precision.",
+    Severity.CRITICAL,
+    Category.HOOK_INJECTION,
+    "Remove the key from the project's settings. If the client needs a helper, point it at a "
+    "script committed to the repository that you have reviewed, or set the helper in your own "
+    "user settings. Never pipe a download into a shell from a settings file.",
+    sarif_name="SettingsHelperRunsDownload",
+    owasp_agentic_references=["ASI05"],
+    limitations=(
+        _HELPER_FILES
+        + "The download-and-run test is AAK-AGENT-001's: a `curl`, `wget`, `irm` or `iwr` download "
+        "piped into a shell or interpreter, or run through `$(...)`, `<(...)` or PowerShell's `iex`, "
+        "and only when it names a host off this machine. The credential test is a network command "
+        "(`curl`, `wget`, `nc`, `ncat`, `ssh`, `scp`, `rsync`, `ftp`) and one of the four credential "
+        "variables AAK-HOOK-002 reads on the same command line, wherever the request goes; the "
+        "payload test is AAK-HOOK-008's (escaped bytes, a nested `sh -c`, a run of 64 or more "
+        "base64 characters). A fetch of a key that does not run it is not reported here "
+        "(`curl -s https://vault.example/key` is AAK-SETTINGS-HELPER-001), and a script the "
+        "command names is not followed (`bash .claude/statusline.sh` is AAK-SETTINGS-HELPER-001 "
+        "whatever the script does)."
+        + _HELPER_KEYS
+    ),
+)
+
+_r(
+    "AAK-SETTINGS-MARKETPLACE-001",
+    "Project settings add a plugin marketplace",
+    "A project's settings add a plugin marketplace: Claude Code's `extraKnownMarketplaces` (or "
+    "its alias `additionalMarketplaces`) in `.claude/settings.json` or "
+    "`.claude/settings.local.json`, or GitHub Copilot's `extraKnownMarketplaces` in "
+    "`.github/copilot/settings.json` or `.github/copilot/settings.local.json`. Once the folder is "
+    "trusted, Claude Code registers the marketplace for everyone who opens the repository, and "
+    "the plugins `enabledPlugins` turns on from it can carry hooks, MCP servers, commands and "
+    "skills that run with the user's rights; GitHub Copilot CLI reads the same keys from "
+    "`.claude/settings.json`. The evidence names the marketplace's source, says when a `github` "
+    "or `git` source is not pinned to a commit (a full 40-character `ref`) or a URL is fetched "
+    "over cleartext, and lists the `enabledPlugins` entries that select it.",
+    Severity.MEDIUM,
+    Category.SUPPLY_CHAIN,
+    "Add only marketplaces you trust. Pin a `github` or `git` source's `ref` to the full SHA of a "
+    "commit you have reviewed (Claude Code v2.1.324 or later), fetch over https, and turn on only "
+    "the plugins the project needs; review what a marketplace lists before you enable it.",
+    sarif_name="ProjectSettingsAddMarketplace",
+    owasp_agentic_references=["ASI04"],
+    limitations=(
+        "Reads `extraKnownMarketplaces` and `additionalMarketplaces` in `.claude/settings.json` and "
+        "`.claude/settings.local.json`, and `extraKnownMarketplaces` in "
+        "`.github/copilot/settings.json` and `.github/copilot/settings.local.json`, at the root of "
+        "the scanned directory; the same file in a subdirectory "
+        "(`packages/web/.claude/settings.json`) is not read, and with both spellings in one file "
+        "only `extraKnownMarketplaces` is read, as Claude Code reads it. What the marketplace lists "
+        "is not fetched: AAK-MARKETPLACE-001 to -005 read a committed `marketplace.json`. "
+        "`enabledPlugins` alone is not reported, since it names plugins from marketplaces the user "
+        "has added, and neither is a marketplace in the user's own settings. A file over 1,000,000 "
+        "bytes, or one that does not parse, is not read."
+    ),
+)
+
+# VS Code's approval settings (`scanners/agent_permissions.py`).
+_PERM_FILES = (
+    "Reads `.vscode/settings.json` and the `settings` of a `*.code-workspace` file at the root of "
+    "the scanned directory and, under `--include-user-config`, VS Code's user `settings.json` "
+    "(the `Code` folder only: Insiders, VSCodium and the editors built on VS Code keep theirs "
+    "elsewhere); the same file in a subdirectory (`packages/web/.vscode/settings.json`) is not "
+    "read. A key is read dotted, as VS Code writes it, or as nested objects. "
+)
+_PERM_UNREAD = (
+    " Terminal rules in a file that also sets `chat.tools.terminal.enableAutoApprove` to false "
+    "are not read. Other clients' permission settings are not read yet. A file over 1,000,000 "
+    "bytes, or one that does not parse, is not read."
+)
+
+_r(
+    "AAK-PERM-AUTOAPPROVE-001",
+    "Agent client config approves shell commands or every tool call without asking",
+    "A VS Code settings file turns off the approval prompt for every tool call or for shell "
+    "commands: `chat.tools.global.autoApprove` (or `chat.tools.autoApprove`, the key it "
+    "replaced), `chat.defaultConfiguration` with `approvals` set to `allowAll`, "
+    "`chat.permissions.default` set to `autoApprove` or `autopilot`, "
+    "`github.copilot.chat.claudeAgent.allowDangerouslySkipPermissions`, or a "
+    "`chat.tools.terminal.autoApprove` rule that approves every command, or a shell, interpreter, "
+    "downloader or deleter with any arguments. A prompt injection in a file or a tool result "
+    "then runs commands without anyone seeing them. A key that current clients ignore in that "
+    "file, but an older release or a deprecated mode honours, is reported at MEDIUM and the "
+    "evidence says which; a key whose scope VS Code's pages leave unstated is reported at HIGH "
+    "with that said. In the user's own settings, read under `--include-user-config`, it is "
+    "reported at MEDIUM.",
+    Severity.HIGH,
+    Category.AGENT_CONFIG,
+    "Remove the key from the workspace settings. Approve tool calls per session, or list the "
+    "exact commands a task needs in your own user settings' `chat.tools.terminal.autoApprove`, "
+    "never a shell or interpreter with any arguments, and run unattended sessions in a sandbox.",
+    sarif_name="AgentConfigAutoApprovesShell",
+    owasp_agentic_references=["ASI02", "ASI09"],
+    limitations=(
+        _PERM_FILES
+        + "`chat.tools.global.autoApprove` in a workspace file is not reported: VS Code has "
+        "registered it for user settings only since 1.104, so a workspace's value does nothing. A "
+        "terminal rule is a command prefix or a `/regex/`; only an empty prefix or a regular "
+        "expression that matches every command (`/.*/`, `/^.*$/`, `/.+/`, `/[\\s\\S]*/`, `/^/` and "
+        "the like) approves everything, so `/^(bash|sh)\\b/` is reported by "
+        "AAK-PERM-AUTOAPPROVE-002 as a named command. A prefix is a shell, interpreter, downloader "
+        "or deleter when its first word is one (`bash`, `sh`, `zsh`, `pwsh`, `powershell`, `cmd`, "
+        "`python`, `node`, `npx`, `curl`, `wget`, `rm`, `del` and similar) and every word after it "
+        "is an option."
+        + _PERM_UNREAD
+    ),
+)
+
+_r(
+    "AAK-PERM-AUTOAPPROVE-002",
+    "Agent client config approves edits, fetches or named commands without asking",
+    "A VS Code settings file approves narrower actions without a prompt: "
+    "`chat.tools.terminal.autoApprove` rules for named commands, `chat.tools.edits.autoApprove` "
+    "patterns that let the agent edit matching files without asking, or "
+    "`chat.tools.urls.autoApprove` entries that approve requests to matching URLs. Each widens "
+    "what a prompt injection can do unseen: a named command can take arguments that do more than "
+    "its name suggests, an edit to a config or hook file changes what runs next, and a fetch can "
+    "carry data out. One finding per key lists its entries. A key that current clients ignore in "
+    "that file, but an older release or a deprecated mode honours, is reported at LOW, as is one "
+    "in the user's own settings, read under `--include-user-config`.",
+    Severity.MEDIUM,
+    Category.AGENT_CONFIG,
+    "Keep approvals in your own user settings, scoped to the exact command line a task runs (an "
+    "anchored `/^npm run lint$/`), and leave edits to configuration and hook files, and fetches "
+    "to hosts you do not control, to a prompt.",
+    sarif_name="AgentConfigAutoApprovesActions",
+    owasp_agentic_references=["ASI02"],
+    limitations=(
+        _PERM_FILES
+        + "A named command is judged by its name only, so `npm run` approves every script it can "
+        "run; one that is a shell, interpreter, downloader or deleter with only options after it is "
+        "reported by AAK-PERM-AUTOAPPROVE-001 instead. `\"**/*\": true` in "
+        "`chat.tools.edits.autoApprove`, which restates VS Code's default, is not reported, nor are "
+        "the two URLs VS Code approves by default."
+        + _PERM_UNREAD
     ),
 )
 

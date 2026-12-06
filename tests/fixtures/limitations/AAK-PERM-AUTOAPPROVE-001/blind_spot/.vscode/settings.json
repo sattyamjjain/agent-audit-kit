@@ -1,0 +1,6 @@
+{
+  "chat.tools.global.autoApprove": true,
+  "chat.tools.terminal.autoApprove": {
+    "/^(bash|sh)\\b/": true
+  }
+}

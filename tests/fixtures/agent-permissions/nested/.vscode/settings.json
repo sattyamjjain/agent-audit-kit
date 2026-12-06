@@ -1,0 +1,7 @@
+{
+  "chat": {
+    "tools": {
+      "autoApprove": true
+    }
+  }
+}

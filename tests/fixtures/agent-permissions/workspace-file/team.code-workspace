@@ -1,0 +1,11 @@
+{
+  "folders": [
+    {
+      "path": "."
+    }
+  ],
+  "settings": {
+    "chat.permissions.default": "autoApprove",
+    "github.copilot.chat.claudeAgent.allowDangerouslySkipPermissions": true
+  }
+}

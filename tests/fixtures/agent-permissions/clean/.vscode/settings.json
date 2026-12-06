@@ -1,0 +1,13 @@
+{
+  "chat.tools.global.autoApprove": false,
+  "chat.defaultConfiguration": {
+    "approvals": "manual"
+  },
+  "chat.tools.terminal.autoApprove": {
+    "rm": false,
+    "/^git status$/": false
+  },
+  "chat.tools.edits.autoApprove": {
+    "**/*": true
+  }
+}

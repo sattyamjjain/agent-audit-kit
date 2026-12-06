@@ -53,7 +53,9 @@ __all__ = [
     "HOOK_DIALECT_GAPS_SENTENCE",
     "HOOK_FILES_SENTENCE",
     "HOOK_PRECISION_HELD",
+    "KEY_LOADED",
     "KINDS",
+    "KeyScope",
     "Located",
     "MCP_DIALECT_READERS",
     "MCP_SERVER_DIALECTS",
@@ -71,6 +73,7 @@ __all__ = [
     "goose_yaml_configs",
     "held_hook_row",
     "is_agent_surface",
+    "key_scope",
     "mcp_config_files",
     "mcp_dialect_of",
     "mcp_server_configs",
@@ -80,6 +83,7 @@ __all__ = [
     "root_matches",
     "rooted_project_files",
     "rows",
+    "severity_steps",
     "user_files",
 ]
 
@@ -288,7 +292,8 @@ _WIN = frozenset({"win32"})
 
 # Why a row is not read yet. No reason names a release: the row changes when a reader lands.
 _NR_HELD_HOOKS = "not read yet: held until the hook-file precision measurement reports on this client's files"
-_NR_SETTINGS = "not read yet: the settings-helper and auto-approve readers will read it"
+_PER_KEY = "whether a key is loaded from it is per key (`KEY_LOADED`)"
+_USER_READ = "read under `--include-user-config`"
 _NR_PERMISSIONS = "not read yet: the permission-dialect readers will read it"
 _NR_SCOPED = "not read yet: scoped instruction files are read once their precision is measured"
 _NR_MACHINE = "not read yet: machine-wide discovery will read it"
@@ -318,6 +323,10 @@ _COPILOT_DIR = "https://docs.github.com/en/copilot/reference/copilot-cli-referen
 _VSCODE_MCP = "https://code.visualstudio.com/docs/agents/reference/mcp-configuration"
 _VSCODE_HOOKS = "https://code.visualstudio.com/docs/copilot/customization/hooks"
 _VSCODE_SETTINGS = "https://code.visualstudio.com/docs/configure/settings"
+_VSCODE_APPROVALS = "https://code.visualstudio.com/docs/agents/run/approvals"
+_VSCODE_AI_SETTINGS = "https://code.visualstudio.com/docs/copilot/reference/copilot-settings"
+_CLAUDE_SETTINGS_REFERENCE = "https://code.claude.com/docs/en/settings-reference"
+_CLAUDE_PERMISSIONS = "https://code.claude.com/docs/en/permissions"
 _GEMINI_CONFIG = "https://geminicli.com/docs/reference/configuration/"
 _GEMINI_HOOKS = "https://geminicli.com/docs/hooks/"
 _GEMINI_EXTENSIONS = "https://geminicli.com/docs/extensions/reference"
@@ -348,10 +357,11 @@ CLIENTS: tuple[Client, ...] = (
         "claude-code", "Claude Code", "active",
         _p("mcp", ".mcp.json", "mcp-json", _MCP_ROOT, source="P", source_url=_CLAUDE_MCP,
            loaded="after-trust", discover=True, root_server_map=True),
-        _p("settings", ".claude/settings.json", "claude-settings", (*_CLAUDE_SETTINGS, "mcp_audit_config"), source="P",
+        _p("settings", ".claude/settings.json", "claude-settings",
+           (*_CLAUDE_SETTINGS, "mcp_audit_config", "settings_helpers"), source="P",
            source_url=_CLAUDE_SETTINGS_URL, loaded="after-trust", discover=True),
-        _p("settings", ".claude/settings.local.json", "claude-settings", _CLAUDE_SETTINGS, source="P",
-           source_url=_CLAUDE_SETTINGS_URL, loaded="after-trust", discover=True),
+        _p("settings", ".claude/settings.local.json", "claude-settings", (*_CLAUDE_SETTINGS, "settings_helpers"),
+           source="P", source_url=_CLAUDE_SETTINGS_URL, loaded="after-trust", discover=True),
         _p("hooks", ".claude/settings.json", "claude-settings", _CLAUDE_HOOKS, source="P",
            source_url=_CLAUDE_HOOKS_URL, loaded="after-trust", discover=True),
         _p("hooks", ".claude/settings.local.json", "claude-settings", _CLAUDE_HOOKS, source="P",
@@ -385,8 +395,8 @@ CLIENTS: tuple[Client, ...] = (
         _u("mcp", "~/.claude.json", "claude-user-json", ("mcp_config",), source="P", source_url=_CLAUDE_MCP,
            discover=True, note="read under `--include-user-config`: the top-level `mcpServers` and each "
            "project's under `projects`"),
-        _u("settings", "~/.claude/settings.json", "claude-settings", ("trust_boundary", "agent_trust_surface"),
-           source="P", source_url=_CLAUDE_SETTINGS_URL, discover=True,
+        _u("settings", "~/.claude/settings.json", "claude-settings",
+           ("trust_boundary", "agent_trust_surface", "settings_helpers"), source="P", source_url=_CLAUDE_SETTINGS_URL, discover=True,
            note="read under `--include-user-config`, at `~/.claude` even when CLAUDE_CONFIG_DIR is set"),
         _u("hooks", "~/.claude/settings.json", "claude-settings", ("hook_injection",), source="P",
            source_url=_CLAUDE_HOOKS_URL, discover=True, note="read under `--include-user-config`"),
@@ -466,20 +476,21 @@ CLIENTS: tuple[Client, ...] = (
         _p("mcp", "*.code-workspace", "vscode-settings", _MCP_ROOT, source="S", loaded="legacy", status="legacy",
            note="`mcp.servers` in the workspace's `settings`, read by VS Code only before 1.102"),
         _p("plugins", "**/.vscode/extensions.json", "extension-recommendations", ("malicious_extensions",)),
-        _p("settings", ".vscode/settings.json", "vscode-settings", source="P", source_url=_VSCODE_SETTINGS,
-           loaded="unknown", not_read_reason=_NR_SETTINGS),
-        _p("settings", "*.code-workspace", "vscode-settings", source="P", source_url=_VSCODE_SETTINGS,
-           loaded="unknown", not_read_reason=_NR_SETTINGS),
-        _p("settings", ".github/copilot/settings.json", "copilot-settings", source="P", source_url=_COPILOT_DIR,
-           loaded="after-trust", not_read_reason=_NR_SETTINGS),
-        _p("settings", ".github/copilot/settings.local.json", "copilot-settings", source="P",
-           source_url=_COPILOT_DIR, loaded="after-trust", not_read_reason=_NR_SETTINGS),
+        _p("settings", ".vscode/settings.json", "vscode-settings", ("agent_permissions",), source="P",
+           source_url=_VSCODE_SETTINGS, loaded="unknown", note=_PER_KEY),
+        _p("settings", "*.code-workspace", "vscode-settings", ("agent_permissions",), source="P",
+           source_url=_VSCODE_SETTINGS, loaded="unknown", note="its `settings` object; " + _PER_KEY),
         _p("hooks", ".github/hooks/*.json", "copilot-hooks", _HOOKS, source="P", source_url=_COPILOT_HOOKS,
            loaded="after-trust", discover=True),
         _p("hooks", ".github/copilot/settings.json", "copilot-settings", _HOOKS, source="P",
            source_url=_COPILOT_HOOKS, loaded="after-trust", discover=True, note="its top-level `hooks`"),
         _p("hooks", ".github/copilot/settings.local.json", "copilot-settings", _HOOKS, source="P",
            source_url=_COPILOT_HOOKS, loaded="after-trust", discover=True, note="its top-level `hooks`"),
+        # After the hook rows, so a path both read is a hook surface first (`AGENT_SURFACE_PATTERNS`).
+        _p("settings", ".github/copilot/settings.json", "copilot-settings", ("settings_helpers",), source="P",
+           source_url=_COPILOT_DIR, loaded="after-trust", note="a fixed list of keys; " + _PER_KEY),
+        _p("settings", ".github/copilot/settings.local.json", "copilot-settings", ("settings_helpers",),
+           source="P", source_url=_COPILOT_DIR, loaded="after-trust", note="a fixed list of keys; " + _PER_KEY),
         _p("instructions", ".github/instructions/**/*.instructions.md", "markdown", source="S",
            not_read_reason=_NR_SCOPED),
         _p("commands", ".github/prompts/*.prompt.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
@@ -494,14 +505,14 @@ CLIENTS: tuple[Client, ...] = (
            not_read_reason=_NR_MACHINE),
         _u("mcp", "{xdg_config}/Code/User/mcp.json", "mcp-json", source="P", source_url=_VSCODE_MCP, os=_LINUX,
            not_read_reason=_NR_MACHINE),
-        _u("settings", "{mac_app_support}/Code/User/settings.json", "vscode-settings", source="P",
-           source_url=_VSCODE_SETTINGS, os=_DARWIN, not_read_reason=_NR_MACHINE),
-        _u("settings", "{appdata}/Code/User/settings.json", "vscode-settings", source="P",
-           source_url=_VSCODE_SETTINGS, os=_WIN, not_read_reason=_NR_MACHINE),
-        _u("settings", "{xdg_config}/Code/User/settings.json", "vscode-settings", source="P",
-           source_url=_VSCODE_SETTINGS, os=_LINUX, not_read_reason=_NR_MACHINE),
-        _u("settings", "{copilot_home}/settings.json", "copilot-settings", source="P", source_url=_COPILOT_DIR,
-           not_read_reason=_NR_MACHINE),
+        _u("settings", "{mac_app_support}/Code/User/settings.json", "vscode-settings", ("agent_permissions",),
+           source="P", source_url=_VSCODE_SETTINGS, os=_DARWIN, note=_USER_READ),
+        _u("settings", "{appdata}/Code/User/settings.json", "vscode-settings", ("agent_permissions",), source="P",
+           source_url=_VSCODE_SETTINGS, os=_WIN, note=_USER_READ),
+        _u("settings", "{xdg_config}/Code/User/settings.json", "vscode-settings", ("agent_permissions",),
+           source="P", source_url=_VSCODE_SETTINGS, os=_LINUX, note=_USER_READ),
+        _u("settings", "{copilot_home}/settings.json", "copilot-settings", ("settings_helpers",), source="P",
+           source_url=_COPILOT_DIR, note=_USER_READ),
         _u("hooks", "{copilot_home}/hooks/*.json", "copilot-hooks", source="P", source_url=_COPILOT_HOOKS,
            not_read_reason=_NR_MACHINE),
         _u("plugins", "~/.vscode/extensions/extensions.json", "extension-index", ("malicious_extensions",),
@@ -658,9 +669,9 @@ CLIENTS: tuple[Client, ...] = (
            "`extensions` object"),
         _p("plugins", ".agents/plugins/marketplace.json", "codex-marketplace", ("marketplace_manifest",),
            source="P", source_url=_CODEX_PLUGINS, note="read as a Claude Code marketplace manifest"),
-        _u("settings", "{codex_home}/config.toml", "codex-toml", ("trust_boundary", "codex_config"), source="P",
-           source_url=_CODEX_CONFIG, note="read under `--include-user-config`"),
-        _u("settings", "{codex_home}/*.config.toml", "codex-toml", ("codex_config",), source="P",
+        _u("settings", "{codex_home}/config.toml", "codex-toml", ("trust_boundary", "codex_config", "settings_helpers"),
+           source="P", source_url=_CODEX_CONFIG, note="read under `--include-user-config`"),
+        _u("settings", "{codex_home}/*.config.toml", "codex-toml", ("codex_config", "settings_helpers"), source="P",
            source_url=_CODEX_CONFIG, note="a profile file `--profile` selects; read under `--include-user-config`"),
         _u("hooks", "{codex_home}/hooks.json", "codex-hooks-json", source="P", source_url=_CODEX_HOOKS,
            not_read_reason=_NR_MACHINE),
@@ -1064,6 +1075,126 @@ HOOK_COMMANDS_SENTENCE = (
     "commands, whatever language it is written in, so a command continued onto the next line with a trailing `\\` "
     "is read as two."
 )
+
+
+# ---- Settings keys that run a command or approve without asking -------------------
+
+
+@dataclass(frozen=True)
+class KeyScope:
+    """Whether a client honours one settings key from one scope, as its pages say.
+
+    A row's `loaded` says whether the client loads the file; a settings file holds
+    keys the client takes from one scope and ignores in another (Codex ignores
+    `notify` in a project's `.codex/config.toml`; VS Code registers
+    `chat.tools.global.autoApprove` for user settings only), so the readers of
+    command-running and auto-approve keys look each key up here.
+
+    Attributes:
+        loaded: One of `LOADED`.
+        note: What a finding's evidence adds: which clients honour a `legacy` key,
+            or that the client's pages leave an `unknown` key's scope unstated.
+        source_url: The page, or source file, the fact was read on (2026-12-06).
+    """
+
+    loaded: str
+    note: str = ""
+    source_url: str = ""
+
+
+_VSCODE_CHAT_SOURCE = (
+    "https://github.com/microsoft/vscode/blob/main/src/vs/workbench/contrib/chat/browser/chat.shared.contribution.ts"
+)
+_UNSTATED = "VS Code's pages do not say whether a workspace file may set it"
+_CLAUDE_HELPERS = ("apiKeyHelper", "awsAuthRefresh", "awsCredentialExport", "gcpAuthRefresh", "otelHeadersHelper")
+_CODEX_COMMANDS = (
+    "notify", "model_providers.auth", "model_providers.gateway_oauth.credential_export", "otel.headers_helper",
+)
+
+
+def _key_rows() -> dict[tuple[str, str, str], KeyScope]:
+    rows: dict[tuple[str, str, str], KeyScope] = {}
+    for key in _CLAUDE_HELPERS:
+        rows[("claude-code", key, "project")] = KeyScope("yes", "", _CLAUDE_PERMISSIONS)
+    for key in ("statusLine", "fileSuggestion", "extraKnownMarketplaces.source.headersHelper"):
+        rows[("claude-code", key, "project")] = KeyScope("after-trust", "", _CLAUDE_SETTINGS_REFERENCE)
+    for key in ("processWrapper", "sshHostCommands"):
+        rows[("claude-code", key, "project")] = KeyScope(
+            "no", "Claude Code reads it from user or managed settings only", _CLAUDE_SETTINGS_REFERENCE)
+    for client, key, _scope in list(rows):
+        rows[(client, key, "user")] = KeyScope("yes", "", _CLAUDE_SETTINGS_REFERENCE)
+    rows[("claude-code", "extraKnownMarketplaces", "project")] = KeyScope(
+        "after-trust", "", _CLAUDE_SETTINGS_REFERENCE)
+    rows[("claude-code", "additionalMarketplaces", "project")] = KeyScope(
+        "after-trust", "an alias Claude Code reads from v2.1.232; earlier versions ignore it",
+        _CLAUDE_SETTINGS_REFERENCE)
+    rows[("vscode-copilot", "statusLine", "project")] = KeyScope(
+        "no", "GitHub Copilot reads a fixed list of keys from a repository's settings", _COPILOT_DIR)
+    rows[("vscode-copilot", "statusLine", "user")] = KeyScope("yes", "", _COPILOT_DIR)
+    rows[("vscode-copilot", "extraKnownMarketplaces", "project")] = KeyScope("yes", "", _COPILOT_DIR)
+    for key in _CODEX_COMMANDS:
+        rows[("openai-codex", key, "project")] = KeyScope(
+            "no", "Codex ignores it in a project's `.codex/config.toml`", _CODEX_CONFIG)
+        rows[("openai-codex", key, "user")] = KeyScope("yes", "", _CODEX_CONFIG)
+    vscode = {
+        "chat.tools.global.autoApprove": (
+            KeyScope("no", "VS Code registers it for user settings only, since 1.104", _VSCODE_CHAT_SOURCE),
+            KeyScope("yes", "", _VSCODE_APPROVALS)),
+        "chat.tools.autoApprove": (
+            KeyScope("legacy", "VS Code 1.99 to 1.102 read it from a workspace; 1.103 read it from user settings "
+                     "only, and 1.104 renamed it `chat.tools.global.autoApprove`", _VSCODE_CHAT_SOURCE),
+            KeyScope("legacy", "VS Code 1.99 to 1.103 read it; 1.104 renamed it `chat.tools.global.autoApprove`",
+                     _VSCODE_CHAT_SOURCE)),
+        "chat.defaultConfiguration": (
+            KeyScope("unknown", _UNSTATED, _VSCODE_AI_SETTINGS), KeyScope("yes", "", _VSCODE_APPROVALS)),
+        "chat.permissions.default": (
+            KeyScope("legacy", "only the Local harness reads it, which VS Code has deprecated and removes in "
+                     "February 2027", _VSCODE_APPROVALS),
+            KeyScope("legacy", "only the Local harness reads it, which VS Code has deprecated and removes in "
+                     "February 2027", _VSCODE_APPROVALS)),
+        "github.copilot.chat.claudeAgent.allowDangerouslySkipPermissions": (
+            KeyScope("unknown", _UNSTATED, _VSCODE_AI_SETTINGS), KeyScope("yes", "", _VSCODE_AI_SETTINGS)),
+        "chat.tools.terminal.autoApprove": (
+            KeyScope("legacy", "Copilot sessions read terminal rules from user settings only; the deprecated Local "
+                     "harness reads a workspace's", _VSCODE_APPROVALS),
+            KeyScope("yes", "", _VSCODE_APPROVALS)),
+        "chat.tools.edits.autoApprove": (
+            KeyScope("legacy", "current VS Code reads it from user settings only; releases up to at least 1.112 "
+                     "read a workspace's", _VSCODE_CHAT_SOURCE),
+            KeyScope("yes", "", _VSCODE_AI_SETTINGS)),
+        "chat.tools.urls.autoApprove": (
+            KeyScope("unknown", _UNSTATED, _VSCODE_AI_SETTINGS), KeyScope("yes", "", _VSCODE_APPROVALS)),
+    }
+    for key, (project, user) in vscode.items():
+        rows[("vscode-copilot", key, "project")] = project
+        rows[("vscode-copilot", key, "user")] = user
+    return rows
+
+
+#: `(client, key, scope) -> KeyScope` for every settings key a reader of commands a
+#: settings file runs (`settings_helpers`) or of approvals it grants
+#: (`agent_permissions`) judges. `scope` is `project` or `user`. A key path with
+#: a placeholder part is written without it: `model_providers.auth` is every
+#: provider's `auth` table.
+KEY_LOADED: dict[tuple[str, str, str], KeyScope] = _key_rows()
+
+
+def key_scope(client: str, key: str, scope: str) -> KeyScope:
+    """The `KEY_LOADED` entry for one key; KeyError for a key the table does not list."""
+    return KEY_LOADED[(client, key, scope)]
+
+
+def severity_steps(loaded: str, scope: str) -> int | None:
+    """How many levels below its rule's severity a finding on a key is reported.
+
+    None when the key is `no` (no client reads it from that file: not reported);
+    one level for a `legacy` key (current clients ignore it there, older or
+    deprecated ones honour it) and for a key in the user's own file (`user`),
+    which the user may have chosen; the two never add up; else none.
+    """
+    if loaded == "no":
+        return None
+    return 1 if loaded == "legacy" or scope != "project" else 0
 
 
 def mcp_dialect_of(path: str) -> str | None:

@@ -1,0 +1,7 @@
+notify = ["/opt/notify.sh"]
+
+[otel]
+headers_helper = "/opt/otel-headers"
+
+[model_providers.corp.auth]
+command = "/opt/token"

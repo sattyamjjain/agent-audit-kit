@@ -86,6 +86,15 @@ SEVERITY_OVERRIDE_MODULES = {
         "user's own Codex config and profile files, read under --include-user-config, where they "
         "may have chosen the setting"
     ),
+    "settings_helpers.py": (
+        "AAK-SETTINGS-HELPER-002 is HIGH and -001 INFO, one level below the registry, for the user's own "
+        "Claude Code, Copilot and Codex settings, read under --include-user-config"
+    ),
+    "agent_permissions.py": (
+        "AAK-PERM-AUTOAPPROVE-001 is MEDIUM and -002 LOW, one level below the registry, for a VS Code key "
+        "current clients ignore in a workspace file but an older release or the deprecated Local harness "
+        "honours, and for the user's own settings, read under --include-user-config"
+    ),
     "agent_server_noauth.py": (
         "AAK-AGENT-SERVER-NOAUTH-001 is MEDIUM for a Docker launch on 1.52.0 or a "
         "release it cannot read, whose port is published on loopback only"
@@ -139,6 +148,10 @@ SEVERITY_OVERRIDE_RULES = {
     "AAK-CODEX-001": {Severity.MEDIUM},
     "AAK-CODEX-002": {Severity.MEDIUM},
     "AAK-CODEX-003": {Severity.LOW},
+    "AAK-SETTINGS-HELPER-001": {Severity.INFO},
+    "AAK-SETTINGS-HELPER-002": {Severity.HIGH},
+    "AAK-PERM-AUTOAPPROVE-001": {Severity.MEDIUM},
+    "AAK-PERM-AUTOAPPROVE-002": {Severity.LOW},
     "AAK-STARTUP-HOOK-CONFTEST-001": {Severity.MEDIUM},
     "AAK-AGENT-TRUST-003": {Severity.MEDIUM},
     "AAK-WEBSOCKET-SERVER-002": {Severity.CRITICAL},
@@ -160,6 +173,8 @@ SCAN_ROOTS = (
     FIXTURES / "openapi_smells",
     FIXTURES / "limitations" / "AAK-PQC-KEX-001" / "positive",
     FIXTURES / "limitations" / "AAK-PQC-KEX-003" / "positive",
+    FIXTURES / "settings-helpers" / "every-key",
+    FIXTURES / "agent-permissions" / "workspace",
 )
 
 # The rules whose scanners built findings by hand until this guard existed.

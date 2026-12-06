@@ -1,0 +1,28 @@
+{
+  "processWrapper": "/opt/corp/launcher --profile claude",
+  "sshHostCommands": [
+    {
+      "id": "dev",
+      "name": "Dev box",
+      "command": "acme-dev create"
+    }
+  ],
+  "extraKnownMarketplaces": {
+    "team-tools": {
+      "source": {
+        "source": "settings",
+        "name": "team-tools",
+        "plugins": [
+          {
+            "name": "formatter",
+            "source": {
+              "source": "github",
+              "repo": "acme-corp/formatter"
+            },
+            "headersHelper": "/opt/print-token"
+          }
+        ]
+      }
+    }
+  }
+}

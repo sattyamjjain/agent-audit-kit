@@ -26,6 +26,7 @@ from agent_audit_kit.rules.gating import (
     INSTRUCTION_FILES,
     NOT_GATING,
     UNMEASURED_CODE_FLOW,
+    UNMEASURED_SETTINGS,
     gates_build,
     reason,
 )
@@ -34,6 +35,7 @@ REPO = Path(__file__).resolve().parent.parent
 AGENT_CONFIG = REPO / "agent_audit_kit" / "scanners" / "agent_config.py"
 RESULTS_MD = REPO / "benchmarks" / "false_positive" / "RESULTS.md"
 POLYGLOT_MD = REPO / "benchmarks" / "taint_polyglot" / "RESULTS.md"
+SETTINGS_MD = REPO / "benchmarks" / "settings_helpers" / "RESULTS.md"
 
 # Rules that read instruction files from outside agent_config.py.
 _OTHER_INSTRUCTION_FILE_RULES = (
@@ -88,7 +90,7 @@ def test_every_held_rule_is_real_and_held_for_a_known_reason() -> None:
     assert NOT_GATING == frozenset(HELD)
     for rule_id, hold in HELD.items():
         assert rule_id in RULES, f"{rule_id} is not in the registry"
-        assert hold in (INSTRUCTION_FILES, UNMEASURED_CODE_FLOW), rule_id
+        assert hold in (INSTRUCTION_FILES, UNMEASURED_CODE_FLOW, UNMEASURED_SETTINGS), rule_id
         assert reason(rule_id).endswith(f"({hold.results_page})")
 
 
@@ -120,6 +122,17 @@ def test_the_code_flow_holds_and_the_polyglot_results_agree() -> None:
         assert no_number == bool(held), f"{POLYGLOT_MD.name} and rules/gating.py disagree about {language}"
         for rule_id in held:
             assert rule_id in text, f"{rule_id} is held but {POLYGLOT_MD.name} does not list it"
+
+
+def test_the_settings_holds_and_the_settings_results_agree() -> None:
+    """The held settings-helper rule is listed on its results page, which says there is
+    no number while it is held; publishing the number and lifting the hold are one change."""
+    text = " ".join(SETTINGS_MD.read_text(encoding="utf-8").split())
+    held = sorted(r for r, h in HELD.items() if h is UNMEASURED_SETTINGS)
+    assert held == ["AAK-SETTINGS-HELPER-002"]
+    assert ("There is no number for settings helpers yet" in text) == bool(held)
+    for rule_id in held:
+        assert rule_id in text, f"{rule_id} is held but {SETTINGS_MD.name} does not list it"
 
 
 def test_no_high_instruction_file_rule_gates_unmeasured() -> None:

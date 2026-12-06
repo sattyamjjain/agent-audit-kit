@@ -1,6 +1,6 @@
 {
   "_comment": "count = scanner modules the engine registers and runs. unregistered_shims are back-compat re-exports kept so old import paths resolve; they run no detection of their own. count + len(unregistered_shims) == non-private *.py files in agent_audit_kit/scanners/, asserted by scripts/check_counts.py.",
-  "count": 140,
+  "count": 142,
   "scanners": [
     {
       "module": "a2a_code",
@@ -25,6 +25,10 @@
     {
       "module": "agent_harness_shared_state",
       "name": "Multi-agent shared-state lock (Code-as-Harness, arXiv:2605.18747)"
+    },
+    {
+      "module": "agent_permissions",
+      "name": "Client configs that approve commands, edits or tools without asking"
     },
     {
       "module": "agent_server_noauth",
@@ -453,6 +457,10 @@
     {
       "module": "session_splice",
       "name": "Session-scoped tool-call argument splicing (AAK-AGENT-COMPOSE-002)"
+    },
+    {
+      "module": "settings_helpers",
+      "name": "Agent settings that run commands outside hooks, and project plugin marketplaces"
     },
     {
       "module": "shared_resource_authz",

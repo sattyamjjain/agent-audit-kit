@@ -4,7 +4,7 @@
 
 Every file an agent client loads that AAK knows of: where each client keeps it, in a project, in your home directory or machine-wide, and whether a scanner reads it. A row no scanner reads says why. `aak discover --list-surfaces` prints the same table for your operating system, and `--list-surfaces --all-os --format json` all of it.
 
-The table holds 241 places across 27 clients and the file formats several clients share. AAK reads 109 of them and does not read 132 yet.
+The table holds 241 places across 27 clients and the file formats several clients share. AAK reads 117 of them and does not read 124 yet.
 
 - **Scope**: `project` paths are below the project root (`**/` is any depth); `user` and `system` paths start with an anchor, such as `~` (your home), `{appdata}` (`%APPDATA%`), `{xdg_config}` (`$XDG_CONFIG_HOME`, else `~/.config`), `{codex_home}` (`$CODEX_HOME`, else `~/.codex`). AAK reads a `user` file only under `aak scan --include-user-config`.
 - **Loaded**: whether the client loads the file from that scope: `yes`, `after-trust` (once the folder is trusted), `after-approval`, `legacy` (older client versions), `no`, or `unknown`.
@@ -16,8 +16,8 @@ The table holds 241 places across 27 clients and the file formats several client
 | Kind | Scope | Path | OS | Read by | Loaded | Source |
 |---|---|---|---|---|---|---|
 | mcp | project | `.mcp.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain`, `mcp_audit_config` | after-trust | P: `https://code.claude.com/docs/en/mcp` |
-| settings | project | `.claude/settings.json` | all | `trust_boundary`, `agent_trust_surface`, `agent_gates`, `mcp_audit_config` | after-trust | P: `https://code.claude.com/docs/en/settings` |
-| settings | project | `.claude/settings.local.json` | all | `trust_boundary`, `agent_trust_surface`, `agent_gates` | after-trust | P: `https://code.claude.com/docs/en/settings` |
+| settings | project | `.claude/settings.json` | all | `trust_boundary`, `agent_trust_surface`, `agent_gates`, `mcp_audit_config`, `settings_helpers` | after-trust | P: `https://code.claude.com/docs/en/settings` |
+| settings | project | `.claude/settings.local.json` | all | `trust_boundary`, `agent_trust_surface`, `agent_gates`, `settings_helpers` | after-trust | P: `https://code.claude.com/docs/en/settings` |
 | hooks | project | `.claude/settings.json` | all | `hook_injection`, `hook_rce` | after-trust | P: `https://code.claude.com/docs/en/hooks` |
 | hooks | project | `.claude/settings.local.json` | all | `hook_injection`, `hook_rce` | after-trust | P: `https://code.claude.com/docs/en/hooks` |
 | instructions | project | `.claude/CLAUDE.md` | all | `agent_config`, `agent_gates` | yes | P: `https://code.claude.com/docs/en/memory` |
@@ -37,7 +37,7 @@ The table holds 241 places across 27 clients and the file formats several client
 | plugins | project | `.claude-plugin/marketplace.json` | all | `marketplace_manifest` | yes | P: `https://code.claude.com/docs/en/plugin-marketplaces` |
 | mcp | project | `.claude/mcp.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `mcp_audit_config` (no client loads it; read as any `*mcp*.json` below the root) | no | R, unverified |
 | mcp | user | `~/.claude.json` | all | `mcp_config` (read under `--include-user-config`: the top-level `mcpServers` and each project's under `projects`) | yes | P: `https://code.claude.com/docs/en/mcp` |
-| settings | user | `~/.claude/settings.json` | all | `trust_boundary`, `agent_trust_surface` (read under `--include-user-config`, at `~/.claude` even when CLAUDE_CONFIG_DIR is set) | yes | P: `https://code.claude.com/docs/en/settings` |
+| settings | user | `~/.claude/settings.json` | all | `trust_boundary`, `agent_trust_surface`, `settings_helpers` (read under `--include-user-config`, at `~/.claude` even when CLAUDE_CONFIG_DIR is set) | yes | P: `https://code.claude.com/docs/en/settings` |
 | hooks | user | `~/.claude/settings.json` | all | `hook_injection` (read under `--include-user-config`) | yes | P: `https://code.claude.com/docs/en/hooks` |
 | instructions | user | `{claude_config}/CLAUDE.md` | all | not read yet: machine-wide discovery will read it | yes | S |
 | instructions | user | `{claude_config}/rules/**/*.md` | all | not read yet: machine-wide discovery will read it | yes | S |
@@ -94,13 +94,13 @@ The table holds 241 places across 27 clients and the file formats several client
 | mcp | project | `.vscode/settings.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain`, `mcp_audit_config` (`mcp.servers`, which VS Code reads only before 1.102, when its servers moved to `mcp.json`) | legacy | S, legacy |
 | mcp | project | `*.code-workspace` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain`, `mcp_audit_config` (`mcp.servers` in the workspace's `settings`, read by VS Code only before 1.102) | legacy | S, legacy |
 | plugins | project | `**/.vscode/extensions.json` | all | `malicious_extensions` | yes | R |
-| settings | project | `.vscode/settings.json` | all | not read yet: the settings-helper and auto-approve readers will read it | unknown | P: `https://code.visualstudio.com/docs/configure/settings` |
-| settings | project | `*.code-workspace` | all | not read yet: the settings-helper and auto-approve readers will read it | unknown | P: `https://code.visualstudio.com/docs/configure/settings` |
-| settings | project | `.github/copilot/settings.json` | all | not read yet: the settings-helper and auto-approve readers will read it | after-trust | P: `https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference` |
-| settings | project | `.github/copilot/settings.local.json` | all | not read yet: the settings-helper and auto-approve readers will read it | after-trust | P: `https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference` |
+| settings | project | `.vscode/settings.json` | all | `agent_permissions` (whether a key is loaded from it is per key (`KEY_LOADED`)) | unknown | P: `https://code.visualstudio.com/docs/configure/settings` |
+| settings | project | `*.code-workspace` | all | `agent_permissions` (its `settings` object; whether a key is loaded from it is per key (`KEY_LOADED`)) | unknown | P: `https://code.visualstudio.com/docs/configure/settings` |
 | hooks | project | `.github/hooks/*.json` | all | `hook_injection` | after-trust | P: `https://docs.github.com/en/copilot/reference/hooks-configuration` |
 | hooks | project | `.github/copilot/settings.json` | all | `hook_injection` (its top-level `hooks`) | after-trust | P: `https://docs.github.com/en/copilot/reference/hooks-configuration` |
 | hooks | project | `.github/copilot/settings.local.json` | all | `hook_injection` (its top-level `hooks`) | after-trust | P: `https://docs.github.com/en/copilot/reference/hooks-configuration` |
+| settings | project | `.github/copilot/settings.json` | all | `settings_helpers` (a fixed list of keys; whether a key is loaded from it is per key (`KEY_LOADED`)) | after-trust | P: `https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference` |
+| settings | project | `.github/copilot/settings.local.json` | all | `settings_helpers` (a fixed list of keys; whether a key is loaded from it is per key (`KEY_LOADED`)) | after-trust | P: `https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference` |
 | instructions | project | `.github/instructions/**/*.instructions.md` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
 | commands | project | `.github/prompts/*.prompt.md` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
 | subagents | project | `.github/agents/*.agent.md` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
@@ -109,10 +109,10 @@ The table holds 241 places across 27 clients and the file formats several client
 | mcp | user | `{mac_app_support}/Code/User/mcp.json` | macOS | not read yet: machine-wide discovery will read it (also the Insiders, VSCodium, Cursor and Windsurf folders) | yes | P: `https://code.visualstudio.com/docs/agents/reference/mcp-configuration` |
 | mcp | user | `{appdata}/Code/User/mcp.json` | Windows | not read yet: machine-wide discovery will read it | yes | P: `https://code.visualstudio.com/docs/agents/reference/mcp-configuration` |
 | mcp | user | `{xdg_config}/Code/User/mcp.json` | Linux | not read yet: machine-wide discovery will read it | yes | P: `https://code.visualstudio.com/docs/agents/reference/mcp-configuration` |
-| settings | user | `{mac_app_support}/Code/User/settings.json` | macOS | not read yet: machine-wide discovery will read it | yes | P: `https://code.visualstudio.com/docs/configure/settings` |
-| settings | user | `{appdata}/Code/User/settings.json` | Windows | not read yet: machine-wide discovery will read it | yes | P: `https://code.visualstudio.com/docs/configure/settings` |
-| settings | user | `{xdg_config}/Code/User/settings.json` | Linux | not read yet: machine-wide discovery will read it | yes | P: `https://code.visualstudio.com/docs/configure/settings` |
-| settings | user | `{copilot_home}/settings.json` | all | not read yet: machine-wide discovery will read it | yes | P: `https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference` |
+| settings | user | `{mac_app_support}/Code/User/settings.json` | macOS | `agent_permissions` (read under `--include-user-config`) | yes | P: `https://code.visualstudio.com/docs/configure/settings` |
+| settings | user | `{appdata}/Code/User/settings.json` | Windows | `agent_permissions` (read under `--include-user-config`) | yes | P: `https://code.visualstudio.com/docs/configure/settings` |
+| settings | user | `{xdg_config}/Code/User/settings.json` | Linux | `agent_permissions` (read under `--include-user-config`) | yes | P: `https://code.visualstudio.com/docs/configure/settings` |
+| settings | user | `{copilot_home}/settings.json` | all | `settings_helpers` (read under `--include-user-config`) | yes | P: `https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference` |
 | hooks | user | `{copilot_home}/hooks/*.json` | all | not read yet: machine-wide discovery will read it | yes | P: `https://docs.github.com/en/copilot/reference/hooks-configuration` |
 | plugins | user | `~/.vscode/extensions/extensions.json` | all | `malicious_extensions` (read under `--include-user-config`, with the extension folders beside it) | yes | R |
 | hooks | system | `/etc/github-copilot/policy.d/*.json` | macOS, Linux | not read yet: machine-wide discovery will read it | yes | P: `https://docs.github.com/en/copilot/reference/hooks-configuration` |
@@ -224,8 +224,8 @@ The table holds 241 places across 27 clients and the file formats several client
 | plugins | project | `.codex-plugin/plugin.json` | all | not read yet: the manifest's own fields have no reader; its presence marks a plugin root | yes | P: `https://developers.openai.com/codex/plugins/build` |
 | hooks | project | `**/hooks/hooks.json` | all | `hook_injection` (at a Codex plugin's root: a `.codex-plugin/` beside it, or a root `plugin.json` with an `extensions` object) | yes | P: `https://developers.openai.com/codex/plugins/build` |
 | plugins | project | `.agents/plugins/marketplace.json` | all | `marketplace_manifest` (read as a Claude Code marketplace manifest) | yes | P: `https://developers.openai.com/codex/plugins/build` |
-| settings | user | `{codex_home}/config.toml` | all | `trust_boundary`, `codex_config` (read under `--include-user-config`) | yes | P: `https://learn.chatgpt.com/docs/config-file/config-reference` |
-| settings | user | `{codex_home}/*.config.toml` | all | `codex_config` (a profile file `--profile` selects; read under `--include-user-config`) | yes | P: `https://learn.chatgpt.com/docs/config-file/config-reference` |
+| settings | user | `{codex_home}/config.toml` | all | `trust_boundary`, `codex_config`, `settings_helpers` (read under `--include-user-config`) | yes | P: `https://learn.chatgpt.com/docs/config-file/config-reference` |
+| settings | user | `{codex_home}/*.config.toml` | all | `codex_config`, `settings_helpers` (a profile file `--profile` selects; read under `--include-user-config`) | yes | P: `https://learn.chatgpt.com/docs/config-file/config-reference` |
 | hooks | user | `{codex_home}/hooks.json` | all | not read yet: machine-wide discovery will read it | yes | P: `https://learn.chatgpt.com/docs/hooks` |
 | instructions | user | `{codex_home}/AGENTS.md` | all | `agent_config` (read under `--include-user-config`) | yes | P: `https://learn.chatgpt.com/docs/config-file/config-reference` |
 | instructions | user | `{codex_home}/AGENTS.override.md` | all | `agent_config` (read under `--include-user-config`) | yes | P: `https://learn.chatgpt.com/docs/config-file/config-reference` |
@@ -391,3 +391,59 @@ The table holds 241 places across 27 clients and the file formats several client
 | a2a | project | `**/.well-known/agent-card.json` | all | `a2a_protocol` | yes | R |
 | a2a | project | `**/agent-card.json` | all | `a2a_protocol` | yes | R |
 | mcp | project | `mcp.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain`, `mcp_audit_config` | yes | R |
+
+## Settings keys read per scope
+
+A settings file can hold keys its client takes from one scope and ignores in another. The readers of keys that run a command (`settings_helpers`) or approve without asking (`agent_permissions`) look each key up here: `no` is not reported, `legacy` is reported one level lower, and a key in your own user file is reported one level lower too, never two.
+
+| Client | Key | Scope | Loaded | Note | Source |
+|---|---|---|---|---|---|
+| Claude Code | `apiKeyHelper` | project | yes |  | `https://code.claude.com/docs/en/permissions` |
+| Claude Code | `awsAuthRefresh` | project | yes |  | `https://code.claude.com/docs/en/permissions` |
+| Claude Code | `awsCredentialExport` | project | yes |  | `https://code.claude.com/docs/en/permissions` |
+| Claude Code | `gcpAuthRefresh` | project | yes |  | `https://code.claude.com/docs/en/permissions` |
+| Claude Code | `otelHeadersHelper` | project | yes |  | `https://code.claude.com/docs/en/permissions` |
+| Claude Code | `statusLine` | project | after-trust |  | `https://code.claude.com/docs/en/settings-reference` |
+| Claude Code | `fileSuggestion` | project | after-trust |  | `https://code.claude.com/docs/en/settings-reference` |
+| Claude Code | `extraKnownMarketplaces.source.headersHelper` | project | after-trust |  | `https://code.claude.com/docs/en/settings-reference` |
+| Claude Code | `processWrapper` | project | no | Claude Code reads it from user or managed settings only | `https://code.claude.com/docs/en/settings-reference` |
+| Claude Code | `sshHostCommands` | project | no | Claude Code reads it from user or managed settings only | `https://code.claude.com/docs/en/settings-reference` |
+| Claude Code | `apiKeyHelper` | user | yes |  | `https://code.claude.com/docs/en/settings-reference` |
+| Claude Code | `awsAuthRefresh` | user | yes |  | `https://code.claude.com/docs/en/settings-reference` |
+| Claude Code | `awsCredentialExport` | user | yes |  | `https://code.claude.com/docs/en/settings-reference` |
+| Claude Code | `gcpAuthRefresh` | user | yes |  | `https://code.claude.com/docs/en/settings-reference` |
+| Claude Code | `otelHeadersHelper` | user | yes |  | `https://code.claude.com/docs/en/settings-reference` |
+| Claude Code | `statusLine` | user | yes |  | `https://code.claude.com/docs/en/settings-reference` |
+| Claude Code | `fileSuggestion` | user | yes |  | `https://code.claude.com/docs/en/settings-reference` |
+| Claude Code | `extraKnownMarketplaces.source.headersHelper` | user | yes |  | `https://code.claude.com/docs/en/settings-reference` |
+| Claude Code | `processWrapper` | user | yes |  | `https://code.claude.com/docs/en/settings-reference` |
+| Claude Code | `sshHostCommands` | user | yes |  | `https://code.claude.com/docs/en/settings-reference` |
+| Claude Code | `extraKnownMarketplaces` | project | after-trust |  | `https://code.claude.com/docs/en/settings-reference` |
+| Claude Code | `additionalMarketplaces` | project | after-trust | an alias Claude Code reads from v2.1.232; earlier versions ignore it | `https://code.claude.com/docs/en/settings-reference` |
+| VS Code Copilot | `statusLine` | project | no | GitHub Copilot reads a fixed list of keys from a repository's settings | `https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference` |
+| VS Code Copilot | `statusLine` | user | yes |  | `https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference` |
+| VS Code Copilot | `extraKnownMarketplaces` | project | yes |  | `https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference` |
+| OpenAI Codex | `notify` | project | no | Codex ignores it in a project's `.codex/config.toml` | `https://learn.chatgpt.com/docs/config-file/config-reference` |
+| OpenAI Codex | `notify` | user | yes |  | `https://learn.chatgpt.com/docs/config-file/config-reference` |
+| OpenAI Codex | `model_providers.auth` | project | no | Codex ignores it in a project's `.codex/config.toml` | `https://learn.chatgpt.com/docs/config-file/config-reference` |
+| OpenAI Codex | `model_providers.auth` | user | yes |  | `https://learn.chatgpt.com/docs/config-file/config-reference` |
+| OpenAI Codex | `model_providers.gateway_oauth.credential_export` | project | no | Codex ignores it in a project's `.codex/config.toml` | `https://learn.chatgpt.com/docs/config-file/config-reference` |
+| OpenAI Codex | `model_providers.gateway_oauth.credential_export` | user | yes |  | `https://learn.chatgpt.com/docs/config-file/config-reference` |
+| OpenAI Codex | `otel.headers_helper` | project | no | Codex ignores it in a project's `.codex/config.toml` | `https://learn.chatgpt.com/docs/config-file/config-reference` |
+| OpenAI Codex | `otel.headers_helper` | user | yes |  | `https://learn.chatgpt.com/docs/config-file/config-reference` |
+| VS Code Copilot | `chat.tools.global.autoApprove` | project | no | VS Code registers it for user settings only, since 1.104 | `https://github.com/microsoft/vscode/blob/main/src/vs/workbench/contrib/chat/browser/chat.shared.contribution.ts` |
+| VS Code Copilot | `chat.tools.global.autoApprove` | user | yes |  | `https://code.visualstudio.com/docs/agents/run/approvals` |
+| VS Code Copilot | `chat.tools.autoApprove` | project | legacy | VS Code 1.99 to 1.102 read it from a workspace; 1.103 read it from user settings only, and 1.104 renamed it `chat.tools.global.autoApprove` | `https://github.com/microsoft/vscode/blob/main/src/vs/workbench/contrib/chat/browser/chat.shared.contribution.ts` |
+| VS Code Copilot | `chat.tools.autoApprove` | user | legacy | VS Code 1.99 to 1.103 read it; 1.104 renamed it `chat.tools.global.autoApprove` | `https://github.com/microsoft/vscode/blob/main/src/vs/workbench/contrib/chat/browser/chat.shared.contribution.ts` |
+| VS Code Copilot | `chat.defaultConfiguration` | project | unknown | VS Code's pages do not say whether a workspace file may set it | `https://code.visualstudio.com/docs/copilot/reference/copilot-settings` |
+| VS Code Copilot | `chat.defaultConfiguration` | user | yes |  | `https://code.visualstudio.com/docs/agents/run/approvals` |
+| VS Code Copilot | `chat.permissions.default` | project | legacy | only the Local harness reads it, which VS Code has deprecated and removes in February 2027 | `https://code.visualstudio.com/docs/agents/run/approvals` |
+| VS Code Copilot | `chat.permissions.default` | user | legacy | only the Local harness reads it, which VS Code has deprecated and removes in February 2027 | `https://code.visualstudio.com/docs/agents/run/approvals` |
+| VS Code Copilot | `github.copilot.chat.claudeAgent.allowDangerouslySkipPermissions` | project | unknown | VS Code's pages do not say whether a workspace file may set it | `https://code.visualstudio.com/docs/copilot/reference/copilot-settings` |
+| VS Code Copilot | `github.copilot.chat.claudeAgent.allowDangerouslySkipPermissions` | user | yes |  | `https://code.visualstudio.com/docs/copilot/reference/copilot-settings` |
+| VS Code Copilot | `chat.tools.terminal.autoApprove` | project | legacy | Copilot sessions read terminal rules from user settings only; the deprecated Local harness reads a workspace's | `https://code.visualstudio.com/docs/agents/run/approvals` |
+| VS Code Copilot | `chat.tools.terminal.autoApprove` | user | yes |  | `https://code.visualstudio.com/docs/agents/run/approvals` |
+| VS Code Copilot | `chat.tools.edits.autoApprove` | project | legacy | current VS Code reads it from user settings only; releases up to at least 1.112 read a workspace's | `https://github.com/microsoft/vscode/blob/main/src/vs/workbench/contrib/chat/browser/chat.shared.contribution.ts` |
+| VS Code Copilot | `chat.tools.edits.autoApprove` | user | yes |  | `https://code.visualstudio.com/docs/copilot/reference/copilot-settings` |
+| VS Code Copilot | `chat.tools.urls.autoApprove` | project | unknown | VS Code's pages do not say whether a workspace file may set it | `https://code.visualstudio.com/docs/copilot/reference/copilot-settings` |
+| VS Code Copilot | `chat.tools.urls.autoApprove` | user | yes |  | `https://code.visualstudio.com/docs/agents/run/approvals` |

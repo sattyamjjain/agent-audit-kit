@@ -24,7 +24,7 @@ CoSAI's threats are MCP's, so only rules with an OWASP MCP reference carry one; 
 
 ## Reviewed and derived
 
-**892 references on 460 of the 686 rules: 0 reviewed by a person, 892 derived.**
+**892 references on 460 of the 691 rules: 0 reviewed by a person, 892 derived.**
 
 A derived reference was not judged rule by rule. `agent_audit_kit/rules/taxonomy_map.py` gives it from the rule's category, from the rule's OWASP references (which a person reviewed), or from a per-rule row nobody has reviewed yet. A reference becomes reviewed when a person confirms it there (`REVIEWED`). Each rule's page says which kind its references are, and `rules.json` carries the same answer as `reference_provenance`.
 

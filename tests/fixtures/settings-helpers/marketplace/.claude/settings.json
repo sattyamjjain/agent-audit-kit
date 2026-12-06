@@ -1,0 +1,37 @@
+{
+  "extraKnownMarketplaces": {
+    "acme-tools": {
+      "source": {
+        "source": "github",
+        "repo": "acme-corp/claude-plugins"
+      }
+    },
+    "pinned": {
+      "source": {
+        "source": "github",
+        "repo": "acme-corp/pinned",
+        "ref": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    },
+    "tagged": {
+      "source": {
+        "source": "git",
+        "url": "https://git.example/team/plugins.git",
+        "ref": "v1.2.0"
+      },
+      "autoUpdate": true
+    },
+    "cleartext": {
+      "source": {
+        "source": "url",
+        "url": "http://plugins.example/marketplace.json"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "formatter@acme-tools": true,
+    "deployer@acme-tools": true,
+    "old@acme-tools": false,
+    "other@personal": true
+  }
+}

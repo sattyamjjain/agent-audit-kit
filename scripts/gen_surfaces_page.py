@@ -88,7 +88,28 @@ def rendered() -> str:
                 f"{s.loaded} | {source} |"
             )
         lines.append("")
-    return "\n".join(lines)
+    return "\n".join(lines + _key_section(surfaces))
+
+
+def _key_section(surfaces: object) -> list[str]:
+    """The settings keys whose scope decides a finding's severity (`surfaces.KEY_LOADED`)."""
+    names = {c.id: c.name for c in surfaces.CLIENTS}  # type: ignore[attr-defined]
+    lines = [
+        "## Settings keys read per scope",
+        "",
+        "A settings file can hold keys its client takes from one scope and ignores in another. The readers of "
+        "keys that run a command (`settings_helpers`) or approve without asking (`agent_permissions`) look each "
+        "key up here: `no` is not reported, `legacy` is reported one level lower, and a key in your own user "
+        "file is reported one level lower too, never two.",
+        "",
+        "| Client | Key | Scope | Loaded | Note | Source |",
+        "|---|---|---|---|---|---|",
+    ]
+    for (client, key, scope), entry in surfaces.KEY_LOADED.items():  # type: ignore[attr-defined]
+        source = f"`{entry.source_url}`" if entry.source_url else ""
+        lines.append(f"| {names[client]} | `{key}` | {scope} | {entry.loaded} | {_cell(entry.note)} | {source} |")
+    lines.append("")
+    return lines
 
 
 def check(page: Path) -> int:

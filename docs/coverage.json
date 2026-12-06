@@ -27540,6 +27540,82 @@
       "title": "permissions.ask is the control while bypass mode stays available"
     },
     {
+      "category": "agent-config",
+      "cosai_mcp": [],
+      "cve_references": [],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 9 - Risk Management",
+        "Art. 13 - Transparency",
+        "Art. 14 - Human Oversight"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-07",
+        "NIST-600-1-09"
+      ],
+      "nsa_mcp_csi": [
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)"
+      ],
+      "owasp_agentic": [
+        "ASI02 Tool Misuse and Exploitation",
+        "ASI09 Human-Agent Trust Exploitation"
+      ],
+      "owasp_llm_2025": [
+        "LLM06:2025"
+      ],
+      "owasp_mcp": [],
+      "reference_provenance": {
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-PERM-AUTOAPPROVE-001",
+      "severity": "high",
+      "title": "Agent client config approves shell commands or every tool call without asking"
+    },
+    {
+      "category": "agent-config",
+      "cosai_mcp": [],
+      "cve_references": [],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 9 - Risk Management"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-09"
+      ],
+      "nsa_mcp_csi": [
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)"
+      ],
+      "owasp_agentic": [
+        "ASI02 Tool Misuse and Exploitation"
+      ],
+      "owasp_llm_2025": [
+        "LLM06:2025"
+      ],
+      "owasp_mcp": [],
+      "reference_provenance": {
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-PERM-AUTOAPPROVE-002",
+      "severity": "medium",
+      "title": "Agent client config approves edits, fetches or named commands without asking"
+    },
+    {
       "category": "trust-boundary",
       "cosai_mcp": [],
       "cve_references": [
@@ -29775,6 +29851,120 @@
       "rule_id": "AAK-SECRET-011",
       "severity": "medium",
       "title": "Claude Code's settings.local.json is not ignored by git"
+    },
+    {
+      "category": "hook-injection",
+      "cosai_mcp": [],
+      "cve_references": [],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 9 - Risk Management",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [
+        "AML.T0050"
+      ],
+      "nist_ai_600_1": [
+        "NIST-600-1-09"
+      ],
+      "nsa_mcp_csi": [
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)",
+        "Filter and monitor output pipelines and chained execution (p.12)"
+      ],
+      "owasp_agentic": [
+        "ASI05 Unexpected Code Execution (RCE)"
+      ],
+      "owasp_llm_2025": [],
+      "owasp_mcp": [],
+      "reference_provenance": {
+        "atlas_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived"
+      },
+      "rule_id": "AAK-SETTINGS-HELPER-001",
+      "severity": "low",
+      "title": "Agent settings run a helper command outside the hook system"
+    },
+    {
+      "category": "hook-injection",
+      "cosai_mcp": [],
+      "cve_references": [],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 9 - Risk Management",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [
+        "AML.T0050"
+      ],
+      "nist_ai_600_1": [
+        "NIST-600-1-09"
+      ],
+      "nsa_mcp_csi": [
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)",
+        "Filter and monitor output pipelines and chained execution (p.12)"
+      ],
+      "owasp_agentic": [
+        "ASI05 Unexpected Code Execution (RCE)"
+      ],
+      "owasp_llm_2025": [],
+      "owasp_mcp": [],
+      "reference_provenance": {
+        "atlas_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived"
+      },
+      "rule_id": "AAK-SETTINGS-HELPER-002",
+      "severity": "critical",
+      "title": "An agent settings helper command downloads and runs code, sends credentials or hides its payload"
+    },
+    {
+      "category": "supply-chain",
+      "cosai_mcp": [],
+      "cve_references": [],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-12"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Sign and verify MCP messages (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI04 Agentic Supply Chain Vulnerabilities"
+      ],
+      "owasp_llm_2025": [
+        "LLM03:2025"
+      ],
+      "owasp_mcp": [],
+      "reference_provenance": {
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-SETTINGS-MARKETPLACE-001",
+      "severity": "medium",
+      "title": "Project settings add a plugin marketplace"
     },
     {
       "category": "mcp-config",
@@ -33333,15 +33523,15 @@
   "summary": {
     "by_category": {
       "a2a-protocol": 20,
-      "agent-config": 24,
+      "agent-config": 26,
       "agentic-skill": 8,
       "composition": 3,
-      "hook-injection": 18,
+      "hook-injection": 20,
       "legal-compliance": 19,
       "mcp-config": 74,
       "mcp-server-card": 4,
       "secret-exposure": 26,
-      "supply-chain": 358,
+      "supply-chain": 359,
       "taint-analysis": 30,
       "tool-poisoning": 34,
       "transport-security": 27,
@@ -33362,16 +33552,16 @@
       "MCP-T9": 1
     },
     "by_eu_ai_act": {
-      "Art. 10 - Data Governance": 392,
-      "Art. 13 - Transparency": 43,
-      "Art. 14 - Human Oversight": 31,
-      "Art. 15 - Robustness & Security": 528,
-      "Art. 9 - Risk Management": 370
+      "Art. 10 - Data Governance": 393,
+      "Art. 13 - Transparency": 44,
+      "Art. 14 - Human Oversight": 32,
+      "Art. 15 - Robustness & Security": 531,
+      "Art. 9 - Risk Management": 374
     },
     "by_maestro": {
       "MAESTRO-L1": 7,
       "MAESTRO-L2": 2,
-      "MAESTRO-L3": 464,
+      "MAESTRO-L3": 469,
       "MAESTRO-L4": 130,
       "MAESTRO-L5": 9,
       "MAESTRO-L6": 19,
@@ -33382,7 +33572,7 @@
       "AML.T0011.000": 3,
       "AML.T0011.001": 4,
       "AML.T0029": 2,
-      "AML.T0050": 40,
+      "AML.T0050": 42,
       "AML.T0051": 18,
       "AML.T0051.001": 5,
       "AML.T0055": 21,
@@ -33405,41 +33595,41 @@
       "NIST-600-1-03": 1,
       "NIST-600-1-04": 27,
       "NIST-600-1-06": 5,
-      "NIST-600-1-07": 28,
+      "NIST-600-1-07": 29,
       "NIST-600-1-08": 2,
-      "NIST-600-1-09": 306,
-      "NIST-600-1-12": 401
+      "NIST-600-1-09": 310,
+      "NIST-600-1-12": 402
     },
     "by_nsa_mcp_csi": {
-      "Choose supported MCP projects when possible (p.10)": 390,
-      "Constrain and sandbox tool execution (p.11)": 346,
-      "Design for boundaries (p.10)": 524,
-      "Filter and monitor output pipelines and chained execution (p.12)": 183,
+      "Choose supported MCP projects when possible (p.10)": 391,
+      "Constrain and sandbox tool execution (p.11)": 350,
+      "Design for boundaries (p.10)": 528,
+      "Filter and monitor output pipelines and chained execution (p.12)": 185,
       "Instrument for logging and detection (p.13)": 31,
-      "Scan local network for open or vulnerable MCP servers (p.14)": 474,
-      "Sign and verify MCP messages (p.12)": 501,
-      "Track and patch MCP related vulnerabilities (p.13)": 395,
-      "Validate parameters (p.11)": 350
+      "Scan local network for open or vulnerable MCP servers (p.14)": 475,
+      "Sign and verify MCP messages (p.12)": 502,
+      "Track and patch MCP related vulnerabilities (p.13)": 396,
+      "Validate parameters (p.11)": 354
     },
     "by_owasp_agentic": {
       "ASI01": 22,
-      "ASI02": 193,
+      "ASI02": 195,
       "ASI03": 210,
-      "ASI04": 388,
-      "ASI05": 163,
+      "ASI04": 389,
+      "ASI05": 165,
       "ASI06": 9,
       "ASI07": 43,
       "ASI08": 16,
-      "ASI09": 23,
+      "ASI09": 24,
       "ASI10": 8
     },
     "by_owasp_llm_2025": {
       "LLM01:2025": 43,
       "LLM02:2025": 78,
-      "LLM03:2025": 388,
+      "LLM03:2025": 389,
       "LLM04:2025": 1,
       "LLM05:2025": 185,
-      "LLM06:2025": 205,
+      "LLM06:2025": 207,
       "LLM07:2025": 1,
       "LLM08:2025": 2,
       "LLM10:2025": 20
@@ -33457,11 +33647,11 @@
       "MCP10:2025": 24
     },
     "by_severity": {
-      "critical": 125,
-      "high": 307,
+      "critical": 126,
+      "high": 308,
       "info": 9,
-      "low": 37,
-      "medium": 208
+      "low": 38,
+      "medium": 210
     },
     "reference_provenance": {
       "cosai_mcp": {
@@ -33469,24 +33659,24 @@
         "reviewed": 0
       },
       "maestro": {
-        "derived": 699,
+        "derived": 704,
         "reviewed": 0
       },
       "mitre_atlas": {
-        "derived": 194,
+        "derived": 196,
         "reviewed": 0
       },
       "nist_ai_600_1": {
-        "derived": 770,
+        "derived": 776,
         "reviewed": 0
       },
       "owasp_llm_2025": {
-        "derived": 923,
+        "derived": 926,
         "reviewed": 0
       }
     },
     "total_cves_covered": 653,
-    "total_rules": 686
+    "total_rules": 691
   },
   "tool": "agent-audit-kit"
 }

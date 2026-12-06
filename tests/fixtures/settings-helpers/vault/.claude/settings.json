@@ -1,0 +1,3 @@
+{
+  "apiKeyHelper": "curl -s https://vault.example/key"
+}

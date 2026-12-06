@@ -20,9 +20,10 @@ reporting.
   the copies that ship inside the package. A scan never downloads them.
 - With `--include-user-config`, files outside the project: `~/.claude.json`,
   `~/.claude/settings.json`, Codex's `config.toml`, `AGENTS.md` and
-  `AGENTS.override.md` under `$CODEX_HOME` (`~/.codex`), the npx and uv
-  launcher caches, and the editor extension folders (`~/.cursor/extensions`
-  and the others the flag's help lists).
+  `AGENTS.override.md` under `$CODEX_HOME` (`~/.codex`), VS Code's and GitHub
+  Copilot's user `settings.json`, the npx and uv launcher caches, and the
+  editor extension folders (`~/.cursor/extensions` and the others the flag's
+  help lists).
 - With `--sessions PATH`, the transcripts at that path.
 
 `aak discover` with no path reads the agent configs in your home directory

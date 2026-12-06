@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
-  "last_updated": "2026-12-06T17:28:08Z",
+  "last_updated": "2026-12-06T17:37:48Z",
   "aak_version": "0.6.39",
-  "rule_count": 686,
+  "rule_count": 691,
   "coverage": [
     {
       "asi_id": "ASI01",
@@ -212,7 +212,7 @@
     {
       "asi_id": "ASI02",
       "title": "Tool Misuse and Exploitation",
-      "rule_density": 193,
+      "rule_density": 195,
       "detection": [
         {
           "mode": "static",
@@ -1859,6 +1859,24 @@
           "cve_references": [],
           "aicm_references": [
             "IAM-02"
+          ]
+        },
+        {
+          "id": "AAK-PERM-AUTOAPPROVE-001",
+          "severity": "high",
+          "cve_references": [],
+          "aicm_references": [
+            "IAM-05",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-PERM-AUTOAPPROVE-002",
+          "severity": "medium",
+          "cve_references": [],
+          "aicm_references": [
+            "IAM-05",
+            "STA-08"
           ]
         },
         {
@@ -4506,7 +4524,7 @@
     {
       "asi_id": "ASI04",
       "title": "Agentic Supply Chain Vulnerabilities",
-      "rule_density": 388,
+      "rule_density": 389,
       "detection": [
         {
           "mode": "static",
@@ -8734,6 +8752,14 @@
           ]
         },
         {
+          "id": "AAK-SETTINGS-MARKETPLACE-001",
+          "severity": "medium",
+          "cve_references": [],
+          "aicm_references": [
+            "STA-10"
+          ]
+        },
+        {
           "id": "AAK-SIYUAN-CVE-2026-137469-001",
           "severity": "high",
           "cve_references": [
@@ -8943,7 +8969,7 @@
     {
       "asi_id": "ASI05",
       "title": "Unexpected Code Execution (RCE)",
-      "rule_density": 163,
+      "rule_density": 165,
       "detection": [
         {
           "mode": "static",
@@ -10605,6 +10631,22 @@
           "aicm_references": []
         },
         {
+          "id": "AAK-SETTINGS-HELPER-001",
+          "severity": "low",
+          "cve_references": [],
+          "aicm_references": [
+            "AIS-13"
+          ]
+        },
+        {
+          "id": "AAK-SETTINGS-HELPER-002",
+          "severity": "critical",
+          "cve_references": [],
+          "aicm_references": [
+            "AIS-13"
+          ]
+        },
+        {
           "id": "AAK-SHELL-QUOTED-INTERP-001",
           "severity": "high",
           "cve_references": [
@@ -11526,7 +11568,7 @@
     {
       "asi_id": "ASI09",
       "title": "Human-Agent Trust Exploitation",
-      "rule_density": 23,
+      "rule_density": 24,
       "detection": [
         {
           "mode": "static",
@@ -11739,6 +11781,15 @@
           ],
           "aicm_references": [
             "IAM-01",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-PERM-AUTOAPPROVE-001",
+          "severity": "high",
+          "cve_references": [],
+          "aicm_references": [
+            "IAM-05",
             "STA-08"
           ]
         },

@@ -1,0 +1,13 @@
+{
+  "folders": [
+    {
+      "path": "."
+    }
+  ],
+  "settings": {
+    "chat.tools.terminal.autoApprove": {
+      "/.*/": true
+    },
+    "chat.tools.terminal.enableAutoApprove": false
+  }
+}

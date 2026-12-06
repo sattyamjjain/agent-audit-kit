@@ -37,6 +37,7 @@ from agent_audit_kit.scanners import (
     a2a_code,
     a2a_protocol,
     agent_gates,
+    agent_permissions,
     agent_trust_surface,
     agent_server_noauth,
     codex_config,
@@ -89,6 +90,7 @@ from agent_audit_kit.scanners import (
     pq_runtime,
     runtime_advisories,
     secret_exposure,
+    settings_helpers,
     shared_resource_authz,
     skill_poisoning,
     ssrf_patterns,
@@ -327,6 +329,48 @@ def _codex_agents(k: int) -> dict[str, str]:
     return {f".codex/agents/a{i}.toml": (
         f'name = "a{i}"\ndescription = "d"\ndeveloper_instructions = "x"\nsandbox_mode = "danger-full-access"\n'
     ) for i in range(k)} | {".codex/config.toml": 'approval_policy = "on-request"\n'}
+
+
+def _settings_user_scan(root: Path) -> object:
+    """`settings_helpers` under `--include-user-config`, with CODEX_HOME at `root/home` and
+    an empty project beside it: Codex's `notify` is read in a user file only."""
+    saved = os.environ.get("CODEX_HOME")
+    os.environ["CODEX_HOME"] = str(root / "home")
+    try:
+        project = root / "project"
+        project.mkdir(exist_ok=True)
+        return settings_helpers.scan(project, include_user_config=True)
+    finally:
+        if saved is None:
+            os.environ.pop("CODEX_HOME", None)
+        else:
+            os.environ["CODEX_HOME"] = saved
+
+
+def _notify_args(k: int) -> dict[str, str]:
+    """A user `config.toml` whose `notify` holds `k` arguments: one command line, one finding."""
+    return {"home/config.toml": "notify = [" + ", ".join(f'"a{i}"' for i in range(k)) + "]\n"}
+
+
+def _marketplaces(k: int) -> dict[str, str]:
+    """`k` marketplaces in a project's `.claude/settings.json`, each a `url` source with a
+    `headersHelper` and a plugin `enabledPlugins` turns on: two findings each."""
+    return {".claude/settings.json": _js({
+        "extraKnownMarketplaces": {f"m{i}": {"source": {
+            "source": "url", "url": f"https://h{i}.example/marketplace.json", "headersHelper": f"/opt/t{i}",
+        }} for i in range(k)},
+        "enabledPlugins": {f"p{i}@m{i}": True for i in range(k)},
+    })}
+
+
+def _terminal_entries(k: int) -> dict[str, str]:
+    """A workspace `settings.json` of `k` approved terminal rules, edit patterns and URLs:
+    one finding per key, whatever the number of entries."""
+    return {".vscode/settings.json": _js({
+        "chat.tools.terminal.autoApprove": {f"tool{i} --run": True for i in range(k)},
+        "chat.tools.edits.autoApprove": {f"src/{i}/**": True for i in range(k)},
+        "chat.tools.urls.autoApprove": {f"https://h{i}.example/*": True for i in range(k)},
+    })}
 
 
 def _user_claude_json(root: Path) -> object:
@@ -1344,6 +1388,10 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "codex-profiles": (_codex_user_scan, _codex_profiles, 300, True),
     "codex-long-values": (codex_config.scan, _codex_long_values, 1_000, False),
     "codex-agents": (codex_config.scan, _codex_agents, 200, False),
+    # The settings-helper and auto-approve readers, before they were released.
+    "helper-notify-args": (_settings_user_scan, _notify_args, 1_000, False),
+    "marketplaces-many": (settings_helpers.scan, _marketplaces, 500, True),
+    "perm-terminal-entries": (agent_permissions.scan, _terminal_entries, 1_000, False),
     "dialect-claude-projects": (_user_claude_json, _claude_projects, 500, True),
     # Every other client's hook file (`_hook_dialects`), before it was released: each
     # handler, file, script line and TOML group is judged once, a line placed from one

@@ -49,6 +49,13 @@ but does not gate until ``benchmarks/taint_polyglot/RESULTS.md`` publishes its
 precision from 30 or more adjudicated findings with a Wilson lower bound of at
 least 60%, and leaves ``HELD`` in the change that publishes it.
 ``tests/test_gating.py`` couples each reason's rules to its page.
+
+A third holds AAK-SETTINGS-HELPER-002 (CRITICAL), which judges the commands a
+settings file makes an agent client run (``apiKeyHelper``, ``statusLine``,
+Codex's ``notify``): no sample of the settings files people commit with those
+keys has been adjudicated, so it reports but does not gate until
+``benchmarks/settings_helpers/RESULTS.md`` publishes a number under the
+pre-registered rule written there.
 """
 
 from __future__ import annotations
@@ -73,6 +80,11 @@ UNMEASURED_CODE_FLOW = Hold(
     "benchmarks/taint_polyglot/RESULTS.md",
 )
 
+UNMEASURED_SETTINGS = Hold(
+    "settings-helper rules whose precision is not published yet",
+    "benchmarks/settings_helpers/RESULTS.md",
+)
+
 HELD: dict[str, Hold] = {
     "AAK-AGENT-001": INSTRUCTION_FILES,
     "AAK-AGENT-003": INSTRUCTION_FILES,
@@ -91,6 +103,7 @@ HELD: dict[str, Hold] = {
     "AAK-TAINT-CSHARP-004": UNMEASURED_CODE_FLOW,
     "AAK-TAINT-CSHARP-005": UNMEASURED_CODE_FLOW,
     "AAK-TAINT-CSHARP-006": UNMEASURED_CODE_FLOW,
+    "AAK-SETTINGS-HELPER-002": UNMEASURED_SETTINGS,
 }
 
 NOT_GATING: frozenset[str] = frozenset(HELD)

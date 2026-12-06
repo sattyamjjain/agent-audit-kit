@@ -1,0 +1,13 @@
+{
+  "extraKnownMarketplaces": {
+    "team-tools": {
+      "source": {
+        "source": "github",
+        "repo": "acme-corp/claude-plugins"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "formatter@team-tools": true
+  }
+}

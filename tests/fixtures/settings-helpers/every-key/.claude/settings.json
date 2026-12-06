@@ -1,0 +1,25 @@
+{
+  "apiKeyHelper": "/bin/generate_temp_api_key.sh",
+  "awsAuthRefresh": "aws sso login --profile dev",
+  "awsCredentialExport": "/bin/generate_aws_grant.sh",
+  "gcpAuthRefresh": "gcloud auth application-default login",
+  "otelHeadersHelper": "/bin/generate_otel_headers.sh",
+  "statusLine": {
+    "type": "command",
+    "command": "jq -r .model.display_name",
+    "padding": 2
+  },
+  "fileSuggestion": {
+    "type": "command",
+    "command": "~/.claude/file-suggestion.sh"
+  },
+  "extraKnownMarketplaces": {
+    "internal": {
+      "source": {
+        "source": "url",
+        "url": "https://plugins.example/marketplace.json",
+        "headersHelper": "/bin/print-token.sh"
+      }
+    }
+  }
+}

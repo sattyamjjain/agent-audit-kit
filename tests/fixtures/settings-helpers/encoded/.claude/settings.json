@@ -1,0 +1,3 @@
+{
+  "awsCredentialExport": "echo aGVsbG8gd29ybGQgdGhpcyBpcyBhIGxvbmcgYmFzZTY0IHBheWxvYWQgZm9yIHRlc3Rpbmc0MjQy | base64 -d"
+}
