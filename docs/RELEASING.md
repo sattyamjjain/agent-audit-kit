@@ -29,8 +29,11 @@ hook). Most surfaces are anchor-pinned. **One surface is not** — see §3.
 - Run `python3 scripts/sync_rule_count.py --regenerate`.
 - Run `python3 scripts/sync_scanner_count.py`.
 - Run `python3 scripts/sync_repo_metadata.py --write`. Besides the docs pins and
-  CITATION.cff, it moves the VS Code extension's `package.json` version and the Zed
-  extension's `extension.toml`, `Cargo.toml` and `Cargo.lock` to the release.
+  CITATION.cff, it moves the VS Code extension's `package.json` version, the Zed
+  extension's `extension.toml`, `Cargo.toml` and `Cargo.lock`, every agent plugin
+  manifest version and `integrations/mcp-registry/server.json`
+  (`PLUGIN_VERSION_FIELDS`) to the release. The MCP Registry, plugin mirror and
+  VS Code extension jobs each refuse a tag their manifest does not name.
 - Re-grep `pyproject.toml` `^version` and `__init__.py` `__version__`. Both must read the new version.
 - `pytest -q && ruff check . && mypy agent_audit_kit/ && agent-audit-kit rule lint`.
 - Update `CHANGELOG.md` and `CHANGELOG.cves.md`.
@@ -39,16 +42,24 @@ hook). Most surfaces are anchor-pinned. **One surface is not** — see §3.
 
 - `git tag vX.Y.Z <merge-commit>` after the PR is squash-merged.
 - `git push origin vX.Y.Z` triggers `release.yml`.
-- Watch the 11 release jobs, named as `release.yml` names them. Six start at once:
+- Watch the 14 release jobs, named as `release.yml` names them. Six start at once:
   Test suite (tagged commit), CVE-response gate, Bundled feeds fresh at tag,
   Repo description liveness, Repo-wide count liveness and CVE-to-rule latency
   doc. Publish to PyPI, Push Docker image to GHCR and Rule bundle + SBOM
-  (Sigstore) wait for the test suite, the CVE gate and the bundled-feeds gate;
-  Create GitHub Release waits for those three; Sync repo metadata runs last and
-  proposes the README and docs pins as a pull request (§6), which you merge
-  after the tag. The two liveness jobs and the latency doc turn the run red but
-  gate nothing. When Bundled feeds fresh at tag fails, nothing publishes: run
-  `make bundled-feeds` in a new PR and tag its merge.
+  (Sigstore) wait for the test suite, the CVE gate and the bundled-feeds gate.
+  Three more publish what the release describes, once PyPI has it: Publish the
+  VS Code extension waits for the same three gates and PyPI; Publish to the MCP
+  Registry waits for PyPI and Docker; Mirror the agent plugin waits for PyPI.
+  Create GitHub Release waits for PyPI, Docker and the signed bundle. It also
+  waits for the VS Code extension job to finish, but runs whatever that job's
+  result, and attaches its `.vsix` when the job packaged one, beside the Codex
+  directory zip it builds itself. Sync repo metadata runs last and proposes the
+  README and docs pins as a pull request (§6), which you merge after the tag.
+- The two liveness jobs, the latency doc and the three jobs above that publish
+  beyond PyPI turn the run red but gate nothing. A publishing job whose owner
+  setup is missing (§8) does not fail: it writes what to set up to the run's
+  step summary and stays green. When Bundled feeds fresh at tag fails, nothing
+  publishes: run `make bundled-feeds` in a new PR and tag its merge.
 
 ## 3. Post-tag — re-PATCH the GitHub repo description
 
@@ -111,6 +122,23 @@ correct number. Future releases use the README-grep form.
   listed none.
 - README badges (rule count, framework count, version pin) all atomic.
 - GitHub repo description re-PATCHED per §3.
+- The GitHub Release carries `agent-audit-kit-codex-X.zip` and, when the VS Code
+  extension job packaged it, `agent-audit-kit-X.vsix`.
+- The MCP Registry lists X: the Publish to the MCP Registry job's summary links
+  `https://registry.modelcontextprotocol.io/v0.1/servers/io.github.sattyamjjain%2Fagent-audit-kit/versions/X`.
+- Once §8's prerequisites are in place: the mirror has tag `vX`
+  (`git ls-remote --tags https://github.com/sattyamjjain/agent-audit-kit-plugin vX`),
+  and the Visual Studio Marketplace and Open VSX both show X for
+  `sattyamjjain.agent-audit-kit` (`npx ovsx show sattyamjjain.agent-audit-kit`).
+- Smoke the release from outside the repository, so the checkout cannot shadow
+  the published package: `uvx agent-audit-kit==X mcp tools | head`,
+  `uvx agent-audit-kit==X check-file <a .mcp.json in a temp dir>` and
+  `uvx agent-audit-kit==X vet --command "npx -y left-pad"`.
+- A clean Claude Code profile installs the plugin from the mirror
+  (`/plugin marketplace add sattyamjjain/agent-audit-kit-plugin`, then
+  `/plugin install agent-audit-kit@agent-audit-kit`), and VS Code installs the
+  `.vsix` (or the Marketplace build) in a clean profile and reports AAK-MCP-001
+  on an unsaved `.mcp.json` buffer with a remote server and no auth.
 
 ## 5. CVE-gate hygiene
 
@@ -204,5 +232,95 @@ them to `scripts/bot_pr.py`, which pushes the bot's own branch, rebuilt from
 A maintainer with release rights, as
 [MAINTAINERS.md](https://github.com/sattyamjjain/agent-audit-kit/blob/main/MAINTAINERS.md)
 lists them. That file also lists every setting release rights touch: the
-repository role, the reviewers on the `pypi` environment, PyPI and
-container-registry access, and the repository secrets.
+repository role, the reviewers on the `pypi` and `vscode-marketplace`
+environments, PyPI, container-registry and extension-registry access, the
+plugin repository, and the repository secrets.
+
+## 8. Publishing beyond PyPI
+
+Three release jobs publish what PyPI and GHCR already carry to the places
+assistants and editors install from. None of them gates a release.
+
+| Job | Publishes | Needs from the owner | Without it |
+|---|---|---|---|
+| Publish to the MCP Registry | `integrations/mcp-registry/server.json` as `io.github.sattyamjjain/agent-audit-kit`, with `mcp-publisher` v1.8.9 (verified with cosign) and the workflow's OIDC token | nothing | runs on every tag |
+| Mirror the agent plugin | `scripts/build_plugin_dist.py`'s tree to `sattyamjjain/agent-audit-kit-plugin`, one `release vX` commit and tag `vX` | the repository and its deploy key (1 below) | skipped, with a notice in the run's summary |
+| Publish the VS Code extension | the `.vsix` to the Visual Studio Marketplace (`vsce publish --oidc`) and Open VSX (`ovsx publish`); the GitHub Release attaches it either way | the Marketplace publisher (2 below) and the Open VSX namespace (3 below) | each registry skipped on its own, with a notice; the `.vsix` is still attached |
+
+Create GitHub Release also builds `agent-audit-kit-codex-X.zip`
+(`build_plugin_dist.py --target codex-directory --zip`), the plugin without its
+hooks, for OpenAI's plugin directory.
+
+### Owner prerequisites, before the first tag that should publish
+
+1. Plugin mirror (O3-2).
+   1. Create the public repository `sattyamjjain/agent-audit-kit-plugin` with
+      the Apache-2.0 licence chosen on the create page, so it has a first
+      commit on `main` (the job checks out that branch and replaces its tree).
+   2. Add the topic `gemini-cli-extension` to it.
+   3. Make a key pair (`ssh-keygen -t ed25519 -N "" -f plugin-deploy-key`),
+      add `plugin-deploy-key.pub` there under Settings > Deploy keys with
+      **Allow write access**, and save the private key in this repository as
+      the secret `PLUGIN_REPO_DEPLOY_KEY`. Then delete both files.
+2. Visual Studio Marketplace (O3-3).
+   1. Confirm or create the publisher `sattyamjjain` at
+      marketplace.visualstudio.com/manage.
+   2. Add a trusted publishing policy to it: owner `sattyamjjain`, repository
+      `agent-audit-kit`, workflow `release.yml`, environment
+      `vscode-marketplace`.
+   3. In this repository, create the environment `vscode-marketplace`
+      (Settings > Environments). If you limit its deployment branches, allow
+      tags matching `v*`. If you give it required reviewers, Create GitHub
+      Release waits for that approval too, because it attaches the `.vsix`.
+   4. In that environment, add the variable `VSCE_TRUSTED_PUBLISHING` with the
+      value `true`. The job publishes only when it is set, so set it after the
+      policy exists.
+3. Open VSX (O3-4).
+   1. Create an eclipse.org account with the same GitHub login and sign the
+      publisher agreement on open-vsx.org.
+   2. Create the namespace (`npx ovsx create-namespace sattyamjjain -p <token>`)
+      and claim its ownership.
+   3. Either register this repository's `release.yml` as a trusted publisher of
+      the namespace (with the environment `vscode-marketplace` if you pin one)
+      and add the variable `OVSX_TRUSTED_PUBLISHING` with the value `true` to
+      the `vscode-marketplace` environment, or save an Open VSX access token as
+      the secret `OVSX_PAT` in that environment. A token wins when both are set.
+4. MCP Registry: nothing. The workflow's OIDC token proves the
+   `io.github.sattyamjjain/` namespace on the first run.
+
+### After a release: submissions only the owner can make
+
+Each listing below is reviewed by its host. Re-submit only when what it lists
+changes.
+
+1. MCP Registry: confirm the entry (the job's summary links it) and that
+   GitHub's MCP registry picks it up.
+2. Docker MCP Catalog: open a pull request to `docker/mcp-registry` adding
+   `servers/agent-audit-kit/server.yaml` and `tools.json` from
+   `integrations/docker-mcp/`. Set `source.commit` to the tag's 40-hex commit,
+   set `icon`, and check `run` and `volumes` against the image. Run
+   `task build -- --tools agent-audit-kit` there first (Go 1.24 or later,
+   Docker Desktop and Task). A Docker reviewer approves it.
+3. Anthropic plugin directory: work through
+   `claude.com/docs/plugins/pre-submission-checklist`, then submit the mirror
+   repository at claude.ai/directory/manage (needs a paid claude.ai plan).
+4. Codex and ChatGPT plugin directory: complete the verified developer identity
+   at platform.openai.com, then upload `agent-audit-kit-codex-X.zip` from the
+   GitHub Release through "Submit desktop-only plugins". The zip carries no
+   hooks, which that directory does not accept.
+5. Copilot `awesome-copilot`: open an external-plugin issue (not a pull request
+   to `plugins/external.json`) naming the mirror repository,
+   `source.source: "github"`, tag `vX` and the 40-hex commit the Mirror the
+   agent plugin job printed.
+6. Grok Build marketplace: submit the mirror repository at
+   cursor.com/marketplace/publish.
+7. Kiro: submit the mirror repository's URL at kiro.dev/powers/submit.
+8. Zed: open a pull request to `zed-industries/extensions` that adds this
+   repository as the submodule `extensions/agent-audit-kit-lsp`, an
+   `extensions.toml` entry `[agent-audit-kit-lsp]` with
+   `submodule = "extensions/agent-audit-kit-lsp"`, `path = "editors/zed"` and
+   `version = "X"`, and runs `pnpm sort-extensions`. Repeat it only when
+   `editors/zed/` changes.
+9. Glama: claim the server's listing, then open the punkpeye/awesome-mcp-servers
+   pull request that links it.
+10. Set the GitHub About text (§3) if the CLI command count in it moved.

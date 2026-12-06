@@ -124,6 +124,7 @@
     "@types/vscode": "1.91.0",
     "@types/node": "^20.11.0",
     "typescript": "^7.0.2",
-    "@vscode/vsce": "^4.0.0"
+    "@vscode/vsce": "4.1.1",
+    "ovsx": "1.4.0"
   }
 }

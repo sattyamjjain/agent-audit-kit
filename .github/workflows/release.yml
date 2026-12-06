@@ -548,6 +548,9 @@ jobs:
   metadata-sync:
     name: Sync repo metadata
     needs: github-release
+    # Explicit, because the implicit success() also reads the jobs behind
+    # github-release, and the VS Code extension job is allowed to fail there.
+    if: ${{ !cancelled() && needs.github-release.result == 'success' }}
     uses: ./.github/workflows/sync-repo-metadata.yml
     # A called workflow's job gets no more than this grant: it pushes a branch
     # and opens a pull request with the README and docs pins.
@@ -559,7 +562,11 @@ jobs:
   github-release:
     name: Create GitHub Release
     runs-on: ubuntu-latest
-    needs: [pypi, docker, bundle-and-sign]
+    # vscode-extension is optional: the release is created whether that job
+    # succeeded, failed or skipped, and carries its .vsix whenever it packaged
+    # one. Only the three publish jobs decide.
+    needs: [pypi, docker, bundle-and-sign, vscode-extension]
+    if: ${{ !cancelled() && needs.pypi.result == 'success' && needs.docker.result == 'success' && needs.bundle-and-sign.result == 'success' }}
     permissions:
       contents: write
     steps:
@@ -573,11 +580,28 @@ jobs:
           name: signed-bundle
           path: signed
 
+      - name: Download the VS Code extension package
+        if: needs.vscode-extension.outputs.vsix != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: vscode-extension
+          path: vsix
+
       # The docker job pushes the image as the tag without its `v`; the notes
       # said `docker pull ...:v0.6.9`, which is a 404. Same step, same id.
       - name: Extract version from tag
         id: version
         run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+
+      # What OpenAI's plugin directory accepts: the plugin without its hooks
+      # (docs/agent-plugin.md). Uploaded there by hand from this release.
+      - name: Build the Codex directory zip
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          python3 scripts/build_plugin_dist.py --out "$RUNNER_TEMP/codex-directory" \
+            --target codex-directory --zip "agent-audit-kit-codex-${VERSION}.zip"
 
       - name: Create release
         uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
@@ -591,6 +615,8 @@ jobs:
             signed/*.sigstore
             signed/*.sigstore.json
             signed/*.sig
+            vsix/*.vsix
+            agent-audit-kit-codex-*.zip
           body: |
             ## Installation
 
@@ -610,6 +636,11 @@ jobs:
               with:
                 fail-on: high
             ```
+
+            **Editors and agent plugins:**
+
+            - `agent-audit-kit-${{ steps.version.outputs.version }}.vsix` — the VS Code extension, for **Extensions: Install from VSIX...** (attached when this release packaged it)
+            - `agent-audit-kit-codex-${{ steps.version.outputs.version }}.zip` — the agent plugin without its hooks, as OpenAI's plugin directory takes it; other hosts install from [`sattyamjjain/agent-audit-kit-plugin`](https://github.com/sattyamjjain/agent-audit-kit-plugin)
 
             ## Supply chain
 
@@ -677,3 +708,310 @@ jobs:
               echo "To automate it, create a fine-grained PAT with **Administration: write** on this repository and save it as the \`REPO_ADMIN_TOKEN\` secret."
             } >> "$GITHUB_STEP_SUMMARY"
           fi
+
+  # --------------------------------------------------------------------------
+  # 6. Publishing beyond PyPI and GHCR: the MCP Registry, the agent plugin's
+  #    own repository, and the two VS Code extension registries.
+  #
+  #    None of these is a dependency of pypi, docker or bundle-and-sign, and
+  #    github-release does not wait on their success. Like the liveness jobs,
+  #    a failure turns the run red and blocks nothing already published.
+  #    A job that needs something only the owner can set up (a deploy key, a
+  #    registry account) checks for it first; when it is missing, the job says
+  #    what to set up in the step summary and stays green, because a registry
+  #    account nobody has created yet is a known state, not a broken release.
+  #    docs/RELEASING.md section 8 lists every prerequisite.
+  # --------------------------------------------------------------------------
+  mcp-registry:
+    name: Publish to the MCP Registry
+    # The registry checks that the PyPI package and the GHCR image the entry
+    # lists exist and name this server, so it runs after both are published.
+    needs: [pypi, docker]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # `mcp-publisher login github-oidc` proves the io.github.sattyamjjain/
+      # namespace with the workflow's OIDC token; no secret is stored.
+      id-token: write
+    env:
+      # One version here and in agent-plugin.yml's registry-validate job;
+      # tests/test_releasing_doc.py holds them equal.
+      MCP_PUBLISHER_VERSION: v1.8.9
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: The registry entry names this release
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          if ! jq -e --arg v "$version" '
+              .version == $v
+              and ([.packages[] | select(.registryType == "pypi") | .version == $v] | all)
+              and ([.packages[] | select(.registryType == "oci") | .identifier | endswith(":" + $v)] | all)
+            ' integrations/mcp-registry/server.json > /dev/null; then
+            echo "::error::integrations/mcp-registry/server.json does not name ${version} everywhere; the release PR's sync_repo_metadata.py --write moves it"
+            exit 1
+          fi
+
+      # PyPI's JSON API can lag the upload by minutes (docs/RELEASING.md §4),
+      # and the registry refuses an entry whose package it cannot find.
+      - name: Wait until PyPI serves the release
+        run: |
+          set -euo pipefail
+          url="https://pypi.org/pypi/agent-audit-kit/${GITHUB_REF_NAME#v}/json"
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent --output /dev/null "$url"; then
+              echo "PyPI serves ${url} (attempt ${attempt})"
+              exit 0
+            fi
+            sleep 20
+          done
+          echo "::error::PyPI did not serve ${url} within 10 minutes; nothing was sent to the registry"
+          exit 1
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+
+      # As agent-plugin.yml's registry-validate job and the registry's own
+      # GitHub Actions guide do it: a pinned release whose Sigstore bundle is
+      # checked against the registry's release workflow before it is unpacked.
+      - name: Download and verify mcp-publisher
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          os="$(uname -s | tr '[:upper:]' '[:lower:]')"
+          arch="$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')"
+          archive="mcp-publisher_${os}_${arch}.tar.gz"
+          base_url="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+          curl --fail --location --silent --show-error --output "$archive" "$base_url/$archive"
+          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base_url/$archive.sigstore.json"
+          cosign verify-blob \
+            --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "$archive"
+          tar xzf "$archive" mcp-publisher
+
+      - name: Log in with the workflow's OIDC token
+        run: '"$RUNNER_TEMP/mcp-publisher" login github-oidc'
+
+      - name: Publish server.json
+        working-directory: integrations/mcp-registry
+        run: '"$RUNNER_TEMP/mcp-publisher" publish'
+
+      - name: The registry lists this version
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          url="https://registry.modelcontextprotocol.io/v0.1/servers/io.github.sattyamjjain%2Fagent-audit-kit/versions/${version}"
+          for _ in $(seq 1 6); do
+            if curl --fail --silent --output /dev/null "$url"; then
+              echo "MCP Registry: \`io.github.sattyamjjain/agent-audit-kit\` ${version} is listed: ${url}" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::the publish step succeeded but ${url} does not answer"
+          exit 1
+
+  plugin-mirror:
+    name: Mirror the agent plugin
+    # The plugin launches `uvx agent-audit-kit==<this release>`, so the mirror
+    # moves only once PyPI has that release.
+    needs: pypi
+    runs-on: ubuntu-latest
+    # Read-only on this repository: the push goes to
+    # sattyamjjain/agent-audit-kit-plugin with that repository's deploy key.
+    permissions:
+      contents: read
+    env:
+      # 'true' or 'false', never the key itself: a step's `if:` cannot read
+      # secrets, and only the mirror checkout below is handed the key.
+      HAS_DEPLOY_KEY: ${{ secrets.PLUGIN_REPO_DEPLOY_KEY != '' }}
+    steps:
+      - name: Skip with a notice when the mirror's deploy key is not configured
+        id: key
+        run: |
+          set -euo pipefail
+          if [ "$HAS_DEPLOY_KEY" = "true" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "configured=false" >> "$GITHUB_OUTPUT"
+          echo "::notice title=Plugin mirror skipped::No PLUGIN_REPO_DEPLOY_KEY secret, so sattyamjjain/agent-audit-kit-plugin was not updated. See docs/RELEASING.md section 8."
+          {
+            echo "### Plugin mirror skipped"
+            echo ""
+            echo "No \`PLUGIN_REPO_DEPLOY_KEY\` secret is configured, so \`sattyamjjain/agent-audit-kit-plugin\` was not updated for this release."
+            echo "Create that repository with a first commit, add a deploy key with write access there, and save its private key in this repository as the \`PLUGIN_REPO_DEPLOY_KEY\` secret (docs/RELEASING.md section 8)."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.key.outputs.configured == 'true'
+        with:
+          path: source
+          persist-credentials: false
+
+      # The one checkout in this workflow that keeps its credentials: the last
+      # step pushes the release to the mirror with this deploy key.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.key.outputs.configured == 'true'
+        with:
+          repository: sattyamjjain/agent-audit-kit-plugin
+          ssh-key: ${{ secrets.PLUGIN_REPO_DEPLOY_KEY }}
+          persist-credentials: true
+          path: mirror
+
+      - name: Replace the mirror's tree with this release's plugin
+        if: steps.key.outputs.configured == 'true'
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          python3 source/scripts/build_plugin_dist.py --out "$RUNNER_TEMP/plugin"
+          got="$(jq -r .version "$RUNNER_TEMP/plugin/plugin.json")"
+          if [ "$got" != "$version" ]; then
+            echo "::error::the plugin manifest says ${got} and the tag ${version}; the release PR's sync_repo_metadata.py --write moves it"
+            exit 1
+          fi
+          cd mirror
+          git rm -r -q --ignore-unmatch -- .
+          cp -R "$RUNNER_TEMP/plugin/." .
+          git add -A
+
+      - name: Commit, tag and push the release to the mirror
+        if: steps.key.outputs.configured == 'true'
+        working-directory: mirror
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          if git ls-remote --exit-code --tags origin "refs/tags/${tag}" > /dev/null; then
+            echo "::notice::the mirror already has ${tag}; nothing pushed"
+            echo "Plugin mirror: already at ${tag}, nothing pushed." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          branch="$(git symbolic-ref --short HEAD)"
+          if ! git diff --cached --quiet; then
+            git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -q -m "release ${tag}" -m "Built from ${GITHUB_REPOSITORY}@${GITHUB_SHA} by scripts/build_plugin_dist.py."
+          fi
+          git tag "$tag"
+          git push --atomic origin "HEAD:refs/heads/${branch}" "refs/tags/${tag}"
+          echo "Plugin mirror: \`sattyamjjain/agent-audit-kit-plugin\` ${branch} and ${tag} at \`$(git rev-parse HEAD)\`." >> "$GITHUB_STEP_SUMMARY"
+
+  vscode-extension:
+    name: Publish the VS Code extension
+    # Behind the same gates as the publish jobs, and after PyPI: with no
+    # command configured, the extension starts `uvx agent-audit-kit==<its own
+    # version>`, which has to exist before anyone installs it.
+    needs: [bundled-feeds, cve-response-gate, test, pypi]
+    runs-on: ubuntu-latest
+    # The Marketplace's trusted publishing policy names this environment (and
+    # Open VSX's trusted publisher may). Its variables say which registry the
+    # owner has set up; docs/RELEASING.md section 8.
+    environment: vscode-marketplace
+    permissions:
+      contents: read
+      # `vsce publish --oidc` and `ovsx publish --trusted-publishing` exchange
+      # the workflow's OIDC token; neither needs a stored token.
+      id-token: write
+    outputs:
+      # Set once the .vsix is kept as an artifact, so github-release attaches
+      # it even when a publish step below fails.
+      vsix: ${{ steps.kept.outputs.vsix }}
+    defaults:
+      run:
+        working-directory: vscode-extension
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # vsce and ovsx need Node 22 or later.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+
+      - name: The manifest names this release
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          got="$(node -p 'require("./package.json").version')"
+          if [ "$got" != "$version" ]; then
+            echo "::error::vscode-extension/package.json says ${got} and the tag ${version}; the release PR's sync_repo_metadata.py --write moves it"
+            exit 1
+          fi
+
+      # vsce and ovsx are exact-version devDependencies, run with
+      # `npx --no-install` so nothing else is fetched at publish time.
+      - name: Install
+        run: npm install --no-audit --no-fund
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Package (compiles first through vscode:prepublish)
+        id: package
+        run: |
+          set -euo pipefail
+          file="agent-audit-kit-${GITHUB_REF_NAME#v}.vsix"
+          npx --no-install vsce package --out "$RUNNER_TEMP/$file"
+          echo "file=$file" >> "$GITHUB_OUTPUT"
+
+      - name: Keep the package for the GitHub Release
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vscode-extension
+          path: ${{ runner.temp }}/${{ steps.package.outputs.file }}
+          if-no-files-found: error
+
+      - name: Record the kept package
+        id: kept
+        env:
+          VSIX: ${{ steps.package.outputs.file }}
+        run: echo "vsix=$VSIX" >> "$GITHUB_OUTPUT"
+
+      - name: Publish to the Visual Studio Marketplace
+        env:
+          VSIX: ${{ steps.package.outputs.file }}
+          TRUSTED_PUBLISHING: ${{ vars.VSCE_TRUSTED_PUBLISHING }}
+        run: |
+          set -euo pipefail
+          if [ "${TRUSTED_PUBLISHING:-}" != "true" ]; then
+            echo "::notice title=Marketplace publish skipped::The vscode-marketplace environment does not set VSCE_TRUSTED_PUBLISHING to true. See docs/RELEASING.md section 8."
+            {
+              echo "### Visual Studio Marketplace publish skipped"
+              echo ""
+              echo "The \`vscode-marketplace\` environment does not set the variable \`VSCE_TRUSTED_PUBLISHING\` to \`true\`, so ${VSIX} was not published there. It is attached to the GitHub Release."
+              echo "Set it once publisher \`sattyamjjain\` has a trusted publishing policy for this repository, \`release.yml\` and that environment (docs/RELEASING.md section 8)."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          npx --no-install vsce publish --oidc --packagePath "$RUNNER_TEMP/$VSIX" --skip-duplicate
+          echo "Visual Studio Marketplace: published ${VSIX}." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish to Open VSX
+        env:
+          VSIX: ${{ steps.package.outputs.file }}
+          # ovsx reads the token from OVSX_PAT, so it never reaches a command line.
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+          OVSX_TRUSTED: ${{ vars.OVSX_TRUSTED_PUBLISHING }}
+        run: |
+          set -euo pipefail
+          if [ -n "${OVSX_PAT:-}" ]; then
+            npx --no-install ovsx publish "$RUNNER_TEMP/$VSIX" --skip-duplicate
+          elif [ "${OVSX_TRUSTED:-}" = "true" ]; then
+            npx --no-install ovsx publish "$RUNNER_TEMP/$VSIX" --trusted-publishing --skip-duplicate
+          else
+            echo "::notice title=Open VSX publish skipped::No OVSX_PAT secret, and OVSX_TRUSTED_PUBLISHING is not true. See docs/RELEASING.md section 8."
+            {
+              echo "### Open VSX publish skipped"
+              echo ""
+              echo "Neither the \`OVSX_PAT\` secret nor the variable \`OVSX_TRUSTED_PUBLISHING\` set to \`true\` is configured, so ${VSIX} was not published to Open VSX. It is attached to the GitHub Release."
+              echo "Claim the \`sattyamjjain\` namespace on open-vsx.org, then register this workflow as a trusted publisher or save a token as \`OVSX_PAT\` (docs/RELEASING.md section 8)."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "Open VSX: published ${VSIX}." >> "$GITHUB_STEP_SUMMARY"

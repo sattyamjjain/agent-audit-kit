@@ -5,7 +5,7 @@
 
 VS Code extension with two halves. A language client starts AAK's language server (`agent-audit-kit inspect-ide --serve`) and sends it every open file a generated glob matches, so the server checks each buffer as `aak check-file` does, as you type. The older half runs `agent-audit-kit scan` over the first workspace folder on the scan command (and on save when `autoScanOnSave` is on, default off) and imports SARIF files. With the server on, nothing scans the workspace at activation.
 
-On the release train: `package.json` `version` is AAK's `__version__` (`tests/test_version_consistency.py`), moved by `scripts/sync_repo_metadata.py --write` in the release PR, because the extension's fallback server is `uvx agent-audit-kit==<its own version>`. Not yet on the Marketplace or Open VSX: the publishing jobs are a later queue item, and the publisher accounts are the owner's. The manifest's `license` mirrors the root Apache-2.0, and `LICENSE` is a byte copy of the root one (`tests/test_editor_surfaces.py`).
+On the release train: `package.json` `version` is AAK's `__version__` (`tests/test_version_consistency.py`), moved by `scripts/sync_repo_metadata.py --write` in the release PR, because the extension's fallback server is `uvx agent-audit-kit==<its own version>`. On every tag, `release.yml`'s `vscode-extension` job runs `npm test`, packages the .vsix (attached to the GitHub Release) and publishes it to the Marketplace (`vsce publish --oidc`) and Open VSX (`ovsx publish`); each publish skips with a step-summary notice until the owner's publisher accounts exist (`docs/RELEASING.md` section 8). The manifest's `license` mirrors the root Apache-2.0, and `LICENSE` is a byte copy of the root one (`tests/test_editor_surfaces.py`).
 
 <!-- END AUTO-MANAGED -->
 
@@ -71,7 +71,7 @@ vscode-extension/
 - `@types/vscode` — VS Code API types, pinned to exactly the `engines.vscode` floor (`1.91.0`), so `tsc` rejects an API newer than the oldest VS Code the manifest claims (a test holds the two equal)
 - `@types/node` — Node.js types (`node:test` included)
 - `typescript` — compiler
-- `@vscode/vsce` — extension packaging
+- `@vscode/vsce` — packaging and Marketplace publishing; `ovsx` — Open VSX publishing. Both pinned exactly and run with `npx --no-install`, so the release job fetches no other version
 
 The lockfile is not tracked, so the runtime dependency's own dependencies (semver, minimatch) resolve fresh on each build. The `agent-audit-kit` CLI (or uv) is a runtime prerequisite rather than a package dependency.
 

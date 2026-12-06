@@ -9,9 +9,10 @@ to `scripts/bot_pr.py`, which pushes a bot branch and opens or updates a pull
 request. These tests hold the shapes that makes Step B safe to apply and keeps
 the write grants where they belong:
 
-- no `run:` script pushes except mcp-security-index's push to `gh-pages`, and
-  only the known jobs hold `contents: write`, so a new workflow that writes to
-  the repository has to be looked at here first;
+- no `run:` script pushes except mcp-security-index's push to `gh-pages` and
+  the release's push to the plugin's own repository, and only the known jobs
+  hold `contents: write`, so a new workflow that writes to the repository has to
+  be looked at here first;
 - each bot workflow is read-only at the top, its one writing job holds exactly
   `contents: write` and `pull-requests: write`, and `gh` runs on the job's own
   `GITHUB_TOKEN`;
@@ -42,9 +43,14 @@ BOT_PR_WORKFLOWS = {
     "malicious-feed-bundle.yml": "chore/malicious-feed-bundle",
 }
 
-#: The only push a `run:` script makes: the docs site to gh-pages, which the
-#: main ruleset does not cover.
-ALLOWED_PUSHES = {("mcp-security-index.yml", "git push --force origin gh-pages")}
+#: The only pushes a `run:` script makes: the docs site to gh-pages, which the
+#: main ruleset does not cover, and the release's plugin-mirror job, which pushes
+#: to sattyamjjain/agent-audit-kit-plugin with that repository's deploy key, never
+#: to this repository.
+ALLOWED_PUSHES = {
+    ("mcp-security-index.yml", "git push --force origin gh-pages"),
+    ("release.yml", 'git push --atomic origin "HEAD:refs/heads/${branch}" "refs/tags/${tag}"'),
+}
 
 #: Jobs allowed `contents: write` besides the bot jobs: the gh-pages deploy,
 #: the release itself, and release.yml's call into sync-repo-metadata.yml.
