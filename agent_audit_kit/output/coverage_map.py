@@ -38,7 +38,7 @@ _EU = FRAMEWORKS["eu-ai-act"]
 # 2026-07-28 MCP-final surfaces. The crosswalk reserves a slot for each so a
 # future rule slots in without a schema change. SEP-1865 / SEP-2663 already have
 # rules (added in the spec-ahead pack); the other two are reserved — NO rule is
-# invented here.
+# invented here. AAK-MCP-SCHEMA-001 to -003 fill the JSON Schema slot.
 _RESERVED_2026_07_28: tuple[dict[str, Any], ...] = (
     {
         "surface": "Stateless _meta-per-request",

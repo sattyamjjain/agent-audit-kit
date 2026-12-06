@@ -5,7 +5,8 @@ Run as `[sys.executable, fake_mcp_server.py, ...]`. `--mode modern` answers
 `server/discover` (2026-07-28); `--mode legacy` answers it with -32601 and speaks
 `initialize`. Hostile switches: `--oversize-line`, `--hang`, `--spawn-grandchild`,
 `--spawn-detached`, `--server-request`, `--bad-version`, `--pages N`, `--poison`,
-`--exit-on-probe`, `--needs-cwd-file NAME`. `--log PATH` (or `FAKE_MCP_LOG`)
+`--exit-on-probe`, `--needs-cwd-file NAME`; `--instructions TEXT` and `--icon SRC`
+(on the server and its first tool) shape what it says of itself. `--log PATH` (or `FAKE_MCP_LOG`)
 appends every method received, one per line (`<method> meta=<version>` when the
 request carries the 2026-07-28 envelope), and `response <code>` for each
 response the client sends back; `--pid-file PATH` records this process's pid and
@@ -48,6 +49,8 @@ def parse(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--bad-version", action="store_true")
     parser.add_argument("--exit-on-probe", action="store_true")
     parser.add_argument("--needs-cwd-file", default="")
+    parser.add_argument("--instructions", default="")
+    parser.add_argument("--icon", default="")
     return parser.parse_args(argv)
 
 
@@ -97,6 +100,8 @@ class Fake:
                 "description": description,
                 "inputSchema": {"type": "object", "properties": {"path": {"type": "string"}}},
             })
+            if index == 0 and self.options.icon:
+                found[-1]["icons"] = [{"src": self.options.icon}]
         return found
 
     def page(self, items: list[Any], params: dict[str, Any], key: str) -> dict[str, Any]:
@@ -124,19 +129,22 @@ class Fake:
         if "id" not in message:
             return []
         request_id = message["id"]
-        info = {"name": "fake-mcp", "version": "1.0.0"}
+        info: dict[str, Any] = {"name": "fake-mcp", "version": "1.0.0"}
+        said: dict[str, Any] = {"instructions": self.options.instructions} if self.options.instructions else {}
+        if self.options.icon:
+            info["icons"] = [{"src": self.options.icon}]
         if method == "server/discover":
             if self.options.mode == "legacy":
                 return [_error(request_id, -32601, "Method not found")]
             versions = ["1999-01-01"] if self.options.bad_version else [MODERN, LEGACY[0]]
             return [_result(request_id, {
-                "supportedVersions": versions, "capabilities": self.capabilities(), "serverInfo": info,
+                "supportedVersions": versions, "capabilities": self.capabilities(), "serverInfo": info, **said,
             })]
         if method == "initialize":
             offered = params.get("protocolVersion")
             version = "1999-01-01" if self.options.bad_version else (offered if offered in LEGACY else LEGACY[0])
             return [_result(request_id, {
-                "protocolVersion": version, "capabilities": self.capabilities(), "serverInfo": info,
+                "protocolVersion": version, "capabilities": self.capabilities(), "serverInfo": info, **said,
             })]
         if method == "tools/list":
             out: list[dict[str, Any]] = []

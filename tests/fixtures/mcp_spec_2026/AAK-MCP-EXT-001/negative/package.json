@@ -1,0 +1,8 @@
+{
+  "name": "client",
+  "version": "1.0.0",
+  "dependencies": {
+    "@modelcontextprotocol/experimental-ext-tasks": "github:modelcontextprotocol/experimental-ext-tasks#4f1c2d9e8b7a",
+    "@acme/experimental-ext-skills": "0.2.0"
+  }
+}

@@ -1,0 +1,2 @@
+mcp>=1.20
+git+https://github.com/modelcontextprotocol/experimental-ext-tasks.git@main#egg=ext-tasks

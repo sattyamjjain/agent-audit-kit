@@ -7,6 +7,12 @@
 - Prompt and resource names and descriptions go through the same description
   checks (`tool_poisoning.check_server_texts`), named "prompt <name>" or
   "resource <name>"; a prompt's argument descriptions too.
+- Each list's definitions go through `mcp_tool_schema.check_definitions` (a
+  tool's schemas, AAK-MCP-SCHEMA-001 to -003; every item's icons,
+  AAK-MCP-ICON-001), the server's own icons through
+  `mcp_tool_schema.check_server_info`, and the `instructions` it gave through
+  `tool_poisoning.check_server_instructions` (AAK-POISON-007), the last two
+  prefixed with the method that returned them (`server/discover` or `initialize`).
 - Tool names across servers, live and configured, go through
   `mcp_tool_names.near_duplicate_findings` (AAK-TOOL-NEAR-DUPLICATE-001), and,
   with `AAK_TOXIC_FLOW=1`, through `toxic_flow.with_live_tools`
@@ -27,9 +33,9 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from agent_audit_kit.models import Finding
-from agent_audit_kit.scanners import mcp_fhi, mcp_tool_names, toxic_flow
+from agent_audit_kit.scanners import mcp_fhi, mcp_tool_names, mcp_tool_schema, toxic_flow
 from agent_audit_kit.scanners._helpers import make_finding
-from agent_audit_kit.scanners.tool_poisoning import check_server_texts, check_server_tools
+from agent_audit_kit.scanners.tool_poisoning import check_server_instructions, check_server_texts, check_server_tools
 
 if TYPE_CHECKING:
     from agent_audit_kit.live.inventory import Declared
@@ -89,6 +95,17 @@ def server_findings(outcome: Outcome, suffixes: list[str] | None = None) -> list
             lead = prefix(method, transport, version)
             for finding in check_server_texts(declared.name, kind, _texts(items, arguments), declared.config):
                 found.append(_placed(finding, declared, lead))
+        for kind, method, items in (("tool", "tools/list", outcome.tools), ("prompt", "prompts/list", outcome.prompts),
+                                    ("resource", "resources/list", outcome.resources)):
+            lead = prefix(method, transport, version)
+            for finding in mcp_tool_schema.check_definitions(declared.name, kind, items, declared.config):
+                found.append(_placed(finding, declared, lead))
+        lead = prefix("server/discover" if outcome.modern else "initialize", transport, version)
+        server_level = mcp_tool_schema.check_server_info(declared.name, outcome.server_info, declared.config)
+        if outcome.instructions:
+            server_level += check_server_instructions(declared.name, outcome.instructions, declared.config)
+        for finding in server_level:
+            found.append(_placed(finding, declared, lead))
     return found
 
 

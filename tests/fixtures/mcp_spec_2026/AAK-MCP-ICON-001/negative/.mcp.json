@@ -1,0 +1,27 @@
+{
+  "mcpServers": {
+    "weather": {
+      "command": "node",
+      "args": [
+        "server.js"
+      ],
+      "tools": [
+        {
+          "name": "lookup",
+          "description": "Looks up a city.",
+          "inputSchema": {
+            "type": "object"
+          },
+          "icons": [
+            {
+              "src": "https://icons.example.com/lookup.png"
+            },
+            {
+              "src": "http://localhost:8080/lookup.png"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

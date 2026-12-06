@@ -13500,6 +13500,50 @@
       "title": "Raw exception text reaches an MCP client or a remote A2A peer"
     },
     {
+      "adversa_references": [],
+      "aicm_references": [],
+      "atlas_references": [
+        "AML.T0010"
+      ],
+      "auto_fixable": false,
+      "category": "supply-chain",
+      "cosai_mcp_references": [
+        "MCP-T11"
+      ],
+      "cve_references": [],
+      "description": "A manifest depends on an experimental MCP extension (a repository named `experimental-ext-*`, or a package whose name holds `experimental-ext-`) by a branch, by no ref at all, or, from a registry, by a version range. Experimental extensions change without a release, and the 2026-07-28 specification tells implementers to pin to a tag or commit (Extensions), so a dependency that is not pinned takes whatever was pushed last, a change to the extension's wire format or a compromised push included. A ref counts as a commit when it is 7 to 40 hexadecimal digits and as a tag when it reads as a version (`v0.3.1`); any other name is taken for a branch.",
+      "incident_references": [],
+      "limitations": "Registry packages whose name does not say experimental are not recognised as experimental: a preview extension published as `mcp-tasks-preview` at `^0.2.0` is not reported. Reads the dependency sections of `package.json`, `requirements*.txt`, `pyproject.toml` (PEP 508 lists, Poetry dependency tables, uv sources), the dependency tables of `Cargo.toml` and `go.mod`, at any depth; lockfiles are not read. A Go requirement always records a version or a commit's pseudo-version, so in `go.mod` only a `replace` that points an experimental module at a local directory is reported. A manifest over 2,000,000 bytes is not read.",
+      "maestro_references": [
+        "MAESTRO-L3"
+      ],
+      "nist_ai_600_1_references": [
+        "NIST-600-1-12"
+      ],
+      "owasp_agentic_references": [
+        "ASI04"
+      ],
+      "owasp_ast_references": [],
+      "owasp_llm_references": [
+        "LLM03:2025"
+      ],
+      "owasp_mcp_references": [
+        "MCP04:2025"
+      ],
+      "reference_provenance": {
+        "atlas_references": "derived",
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "remediation": "Pin the dependency: a git source to a commit (`#<sha>`, `@<sha>`, `rev = \"<sha>\"`) or a release tag, a registry package to one exact version, and commit the lockfile. Move to the extension's stable release when it graduates.",
+      "rule_id": "AAK-MCP-EXT-001",
+      "sarif_name": "McpExperimentalExtensionUnpinned",
+      "severity": "low",
+      "title": "Dependency on an experimental MCP extension is not pinned to a tag or commit"
+    },
+    {
       "adversa_references": [
         "ADV-INJECT-03"
       ],
@@ -15552,6 +15596,52 @@
       "sarif_name": "McpHttpServerNoAuth",
       "severity": "high",
       "title": "Published MCP HTTP/SSE server exposes an unauthenticated network-bound endpoint"
+    },
+    {
+      "adversa_references": [],
+      "aicm_references": [],
+      "atlas_references": [
+        "AML.T0110.000"
+      ],
+      "auto_fixable": false,
+      "category": "tool-poisoning",
+      "cosai_mcp_references": [
+        "MCP-T4"
+      ],
+      "cve_references": [],
+      "description": "A tool, prompt, resource or server definition lists an icon whose `src` a consumer must reject: a scheme other than `https` or `data` (`javascript:`, `file:`, `ftp:`, `ws:`, `wss:`, a Windows drive path, or plain `http` to a host that is not this machine), or an SVG `data:` URI holding a `<script>` element, a `<foreignObject>` element or an event-handler attribute. Icons arrived in 2025-11-25 (SEP-973): consumers MUST reject icon URIs that use unsafe schemes and redirects, should fetch them without credentials, and should treat an SVG as able to carry executable content. A client that renders the icon as the server wrote it runs the server's script, or reaches a local file or another host, on the user's machine. AAK-MCP-ICON-002 reads the client side.",
+      "incident_references": [],
+      "limitations": "An icon URL that redirects elsewhere at fetch time is not followed: an `https` icon is not reported, wherever it ends up. The `src` is read as a client reads it, spaces and control characters at the ends and tabs and newlines inside removed; a path with no scheme (an MCPB bundle's `icon.png`) is not judged, and a `data:` URI is opened only when its media type names SVG. Reads the `icons` of the tools, prompts and resources AAK-MCP-SCHEMA-001 reads, a server's `serverInfo.icons`, and the top-level `icons` of a server card, an MCP Registry `server.json` and an MCPB manifest; in Python a list passed as `icons=` (dicts, or calls such as `Icon(src=...)` read by their keywords), in TS/JS an array literal under an `icons` property. Reads tool definitions written as data: the `tools` of every client's MCP config (inline), server cards (`server-card.json`, `server_card.json`, files under `.well-known/mcp/`, or JSON shaped like one), saved `initialize` and `server/discover` answers, saved `tools/list`, `prompts/list` and `resources/list` responses (a file whose name says which), `live-v1` snapshots, and under `aak scan --live` what a server listed; in Python a literal passed as `inputSchema=`, `input_schema=`, `outputSchema=`, `output_schema=` or `icons=`, and in TS/JS an object or array literal under one of those properties. Source and saved JSON in test files, test directories and mocks are not read (an MCP config there is), and a source file over 512,000 bytes or a JSON file over 1,000,000 bytes is not read. Each other client's MCP config is read in that client's own dialect, its servers as `.mcp.json` servers: at the project root, Codex's `[mcp_servers.<id>]` tables (`.codex/config.toml`, which Codex loads only in a project the user trusts; `bearer_token_env_var`, `env_http_headers` and `env_vars` read as `${NAME}` references and `http_headers_helper` as `headersHelper`), Zed's `context_servers` (`.zed/settings.json`), OpenCode's `mcp` (`opencode.json(c)`, `.opencode/opencode.json(c)`), Amp's `amp.mcpServers` (`.amp/settings.json(c)`, whose servers Amp's own pages disagree on loading from a workspace), Continue's `.continue/mcpServers/*.yaml` blocks, Goose's `extensions` (`.config/goose/config.yaml`, `.goose/config.yaml`) and VS Code's `mcp.servers` in `.vscode/settings.json` or a `*.code-workspace`, which VS Code reads before 1.102 only; at any depth, a Gemini CLI `gemini-extension.json`, an MCPB `manifest.json` or `.mcpb` bundle, and an MCP Registry `server.json`. Not read: a Zed server an extension provides (it names neither `command` nor `url`), OpenCode's `{file:...}` substitution (its `{env:NAME}` counts as a reference), Continue's `requestOptions`, a client's config in a subdirectory (a nested `.zed/settings.json`), and a `.mcpb` bundle over 256 MiB, with more than 50,000 members, without a root `manifest.json`, or whose manifest is over 1,000,000 bytes or compressed more than 100 to 1, which is reported as not read; a bundle's findings name the archive and carry no line.",
+      "maestro_references": [
+        "MAESTRO-L7"
+      ],
+      "nist_ai_600_1_references": [
+        "NIST-600-1-09",
+        "NIST-600-1-12"
+      ],
+      "owasp_agentic_references": [
+        "ASI04"
+      ],
+      "owasp_ast_references": [],
+      "owasp_llm_references": [
+        "LLM01:2025",
+        "LLM03:2025"
+      ],
+      "owasp_mcp_references": [
+        "MCP03:2025"
+      ],
+      "reference_provenance": {
+        "atlas_references": "derived",
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "remediation": "Serve icons over `https` from the server's own origin, or inline them as `data:image/png` or `data:image/webp`. If an SVG is needed, strip scripts, event handlers and `foreignObject` from it before publishing.",
+      "rule_id": "AAK-MCP-ICON-001",
+      "sarif_name": "McpIconUnsafeSource",
+      "severity": "medium",
+      "title": "MCP icon uses an unsafe URI scheme or is an SVG that carries script"
     },
     {
       "adversa_references": [],
@@ -21676,6 +21766,141 @@
       "title": "Tool schema exposes an LLM-settable sandbox/isolation-disable parameter"
     },
     {
+      "adversa_references": [],
+      "aicm_references": [],
+      "atlas_references": [
+        "AML.T0110.000"
+      ],
+      "auto_fixable": false,
+      "category": "tool-poisoning",
+      "cosai_mcp_references": [
+        "MCP-T4"
+      ],
+      "cve_references": [],
+      "description": "A tool's `inputSchema` or `outputSchema` holds a `$ref` or `$dynamicRef` that resolves to a network URI: an `http` or `https` URI, a network-path reference (`//host/...`), or a relative reference inside a schema whose `$id` is an `http` or `https` URI. MCP tool schemas are JSON Schema 2020-12, and the specification says implementations MUST NOT automatically dereference a `$ref` that resolves to a network URI (2026-07-28, SEP-2106). A client that does fetches whatever address the server names, an internal one included, and puts the answer into the tool definition its model reads; one that follows the specification cannot validate the arguments at all. A `#...` reference inside the schema is not reported.",
+      "incident_references": [],
+      "limitations": "Schemas built at run time from code that is not a literal are not read: a schema a helper function returns, one held in a variable, a Pydantic model's generated schema or a zod shape. A `$ref` to a `file:` URI or a URN is not reported: the rule reads references a client would fetch over the network. Reads tool definitions written as data: the `tools` of every client's MCP config (inline), server cards (`server-card.json`, `server_card.json`, files under `.well-known/mcp/`, or JSON shaped like one), saved `initialize` and `server/discover` answers, saved `tools/list`, `prompts/list` and `resources/list` responses (a file whose name says which), `live-v1` snapshots, and under `aak scan --live` what a server listed; in Python a literal passed as `inputSchema=`, `input_schema=`, `outputSchema=`, `output_schema=` or `icons=`, and in TS/JS an object or array literal under one of those properties. Source and saved JSON in test files, test directories and mocks are not read (an MCP config there is), and a source file over 512,000 bytes or a JSON file over 1,000,000 bytes is not read. Each other client's MCP config is read in that client's own dialect, its servers as `.mcp.json` servers: at the project root, Codex's `[mcp_servers.<id>]` tables (`.codex/config.toml`, which Codex loads only in a project the user trusts; `bearer_token_env_var`, `env_http_headers` and `env_vars` read as `${NAME}` references and `http_headers_helper` as `headersHelper`), Zed's `context_servers` (`.zed/settings.json`), OpenCode's `mcp` (`opencode.json(c)`, `.opencode/opencode.json(c)`), Amp's `amp.mcpServers` (`.amp/settings.json(c)`, whose servers Amp's own pages disagree on loading from a workspace), Continue's `.continue/mcpServers/*.yaml` blocks, Goose's `extensions` (`.config/goose/config.yaml`, `.goose/config.yaml`) and VS Code's `mcp.servers` in `.vscode/settings.json` or a `*.code-workspace`, which VS Code reads before 1.102 only; at any depth, a Gemini CLI `gemini-extension.json`, an MCPB `manifest.json` or `.mcpb` bundle, and an MCP Registry `server.json`. Not read: a Zed server an extension provides (it names neither `command` nor `url`), OpenCode's `{file:...}` substitution (its `{env:NAME}` counts as a reference), Continue's `requestOptions`, a client's config in a subdirectory (a nested `.zed/settings.json`), and a `.mcpb` bundle over 256 MiB, with more than 50,000 members, without a root `manifest.json`, or whose manifest is over 1,000,000 bytes or compressed more than 100 to 1, which is reported as not read; a bundle's findings name the archive and carry no line.",
+      "maestro_references": [
+        "MAESTRO-L7"
+      ],
+      "nist_ai_600_1_references": [
+        "NIST-600-1-09",
+        "NIST-600-1-12"
+      ],
+      "owasp_agentic_references": [
+        "ASI04"
+      ],
+      "owasp_ast_references": [],
+      "owasp_llm_references": [
+        "LLM01:2025",
+        "LLM03:2025"
+      ],
+      "owasp_mcp_references": [
+        "MCP03:2025"
+      ],
+      "reference_provenance": {
+        "atlas_references": "derived",
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "remediation": "Put every definition the schema uses under its own `$defs` and refer to it with `#/$defs/...`. Bundle an external schema into the tool's schema before publishing it, and drop an `$id` that names a remote base.",
+      "rule_id": "AAK-MCP-SCHEMA-001",
+      "sarif_name": "McpToolSchemaNetworkRef",
+      "severity": "medium",
+      "title": "MCP tool schema has a $ref that resolves to a network URI"
+    },
+    {
+      "adversa_references": [],
+      "aicm_references": [],
+      "atlas_references": [
+        "AML.T0055"
+      ],
+      "auto_fixable": false,
+      "category": "secret-exposure",
+      "cosai_mcp_references": [
+        "MCP-T1"
+      ],
+      "cve_references": [],
+      "description": "A tool parameter carries `x-mcp-header`, which has a 2026-07-28 client copy the argument into an `Mcp-Param-{name}` HTTP header on every call, and the parameter's name, description or header name says it holds a secret (a password, passphrase, secret, API key, token, credential, private key or authorization value) or personal data (an email address, phone number or social security number). Headers are what proxies, gateways, load balancers and their access logs read and keep, so the value leaves the request body only the server reads; the specification says server developers SHOULD NOT mark sensitive parameters (passwords, API keys, tokens, PII). A token named for paging (`page_token`, `nextToken`) is not counted.",
+      "incident_references": [],
+      "limitations": "The parameter's meaning is read from its name, its description and the header name, as words: a parameter whose three say nothing of what it holds (`value`, described as \"the value to send\") is not reported, whatever it carries. A `properties` entry at any depth is read. In Python a Pydantic `Field(json_schema_extra={...})` on a function parameter or a class field is read too, with the `Field`'s `description=`; a header an SDK sets from an option that does not write the `x-mcp-header` key is not read. Reads tool definitions written as data: the `tools` of every client's MCP config (inline), server cards (`server-card.json`, `server_card.json`, files under `.well-known/mcp/`, or JSON shaped like one), saved `initialize` and `server/discover` answers, saved `tools/list`, `prompts/list` and `resources/list` responses (a file whose name says which), `live-v1` snapshots, and under `aak scan --live` what a server listed; in Python a literal passed as `inputSchema=`, `input_schema=`, `outputSchema=`, `output_schema=` or `icons=`, and in TS/JS an object or array literal under one of those properties. Source and saved JSON in test files, test directories and mocks are not read (an MCP config there is), and a source file over 512,000 bytes or a JSON file over 1,000,000 bytes is not read. Each other client's MCP config is read in that client's own dialect, its servers as `.mcp.json` servers: at the project root, Codex's `[mcp_servers.<id>]` tables (`.codex/config.toml`, which Codex loads only in a project the user trusts; `bearer_token_env_var`, `env_http_headers` and `env_vars` read as `${NAME}` references and `http_headers_helper` as `headersHelper`), Zed's `context_servers` (`.zed/settings.json`), OpenCode's `mcp` (`opencode.json(c)`, `.opencode/opencode.json(c)`), Amp's `amp.mcpServers` (`.amp/settings.json(c)`, whose servers Amp's own pages disagree on loading from a workspace), Continue's `.continue/mcpServers/*.yaml` blocks, Goose's `extensions` (`.config/goose/config.yaml`, `.goose/config.yaml`) and VS Code's `mcp.servers` in `.vscode/settings.json` or a `*.code-workspace`, which VS Code reads before 1.102 only; at any depth, a Gemini CLI `gemini-extension.json`, an MCPB `manifest.json` or `.mcpb` bundle, and an MCP Registry `server.json`. Not read: a Zed server an extension provides (it names neither `command` nor `url`), OpenCode's `{file:...}` substitution (its `{env:NAME}` counts as a reference), Continue's `requestOptions`, a client's config in a subdirectory (a nested `.zed/settings.json`), and a `.mcpb` bundle over 256 MiB, with more than 50,000 members, without a root `manifest.json`, or whose manifest is over 1,000,000 bytes or compressed more than 100 to 1, which is reported as not read; a bundle's findings name the archive and carry no line.",
+      "maestro_references": [
+        "MAESTRO-L4"
+      ],
+      "nist_ai_600_1_references": [
+        "NIST-600-1-09"
+      ],
+      "owasp_agentic_references": [
+        "ASI03"
+      ],
+      "owasp_ast_references": [],
+      "owasp_llm_references": [
+        "LLM02:2025"
+      ],
+      "owasp_mcp_references": [
+        "MCP01:2025"
+      ],
+      "reference_provenance": {
+        "atlas_references": "derived",
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "remediation": "Remove `x-mcp-header` from the parameter and keep the value in the request body. If a gateway must route on something, give it a parameter that carries no secret (a region, a tenant name), and send credentials through the transport's own authorization, never as a tool argument.",
+      "rule_id": "AAK-MCP-SCHEMA-002",
+      "sarif_name": "McpParamHeaderCarriesSecret",
+      "severity": "medium",
+      "title": "MCP tool parameter holding a secret or personal data is copied into an HTTP header"
+    },
+    {
+      "adversa_references": [],
+      "aicm_references": [],
+      "atlas_references": [
+        "AML.T0110.000"
+      ],
+      "auto_fixable": false,
+      "category": "tool-poisoning",
+      "cosai_mcp_references": [
+        "MCP-T4"
+      ],
+      "cve_references": [],
+      "description": "A tool's `inputSchema` or `outputSchema` nests subschemas more than 32 levels deep, or holds more than 1,000 subschemas under `anyOf`, `oneOf`, `allOf`, `if`, `then`, `else` and `$defs`. Clients validate arguments against the schema and many hand it to the model, and the specification asks implementations to apply reasonable bounds to schema composition (2026-07-28, SEP-2106): a schema past them makes a client's validator, or the model's context, pay for the server's choice. LOW: the numbers are AAK's, not the specification's.",
+      "incident_references": [],
+      "limitations": "The thresholds are AAK's; the spec names no number. A schema exactly 32 levels deep, or with exactly 1,000 composed subschemas, is not reported. Depth counts subschema steps (`properties/a`, `items`, `anyOf[0]`), not JSON nesting, and a subschema reached twice through a YAML alias counts once. Reads tool definitions written as data: the `tools` of every client's MCP config (inline), server cards (`server-card.json`, `server_card.json`, files under `.well-known/mcp/`, or JSON shaped like one), saved `initialize` and `server/discover` answers, saved `tools/list`, `prompts/list` and `resources/list` responses (a file whose name says which), `live-v1` snapshots, and under `aak scan --live` what a server listed; in Python a literal passed as `inputSchema=`, `input_schema=`, `outputSchema=`, `output_schema=` or `icons=`, and in TS/JS an object or array literal under one of those properties. Source and saved JSON in test files, test directories and mocks are not read (an MCP config there is), and a source file over 512,000 bytes or a JSON file over 1,000,000 bytes is not read. Each other client's MCP config is read in that client's own dialect, its servers as `.mcp.json` servers: at the project root, Codex's `[mcp_servers.<id>]` tables (`.codex/config.toml`, which Codex loads only in a project the user trusts; `bearer_token_env_var`, `env_http_headers` and `env_vars` read as `${NAME}` references and `http_headers_helper` as `headersHelper`), Zed's `context_servers` (`.zed/settings.json`), OpenCode's `mcp` (`opencode.json(c)`, `.opencode/opencode.json(c)`), Amp's `amp.mcpServers` (`.amp/settings.json(c)`, whose servers Amp's own pages disagree on loading from a workspace), Continue's `.continue/mcpServers/*.yaml` blocks, Goose's `extensions` (`.config/goose/config.yaml`, `.goose/config.yaml`) and VS Code's `mcp.servers` in `.vscode/settings.json` or a `*.code-workspace`, which VS Code reads before 1.102 only; at any depth, a Gemini CLI `gemini-extension.json`, an MCPB `manifest.json` or `.mcpb` bundle, and an MCP Registry `server.json`. Not read: a Zed server an extension provides (it names neither `command` nor `url`), OpenCode's `{file:...}` substitution (its `{env:NAME}` counts as a reference), Continue's `requestOptions`, a client's config in a subdirectory (a nested `.zed/settings.json`), and a `.mcpb` bundle over 256 MiB, with more than 50,000 members, without a root `manifest.json`, or whose manifest is over 1,000,000 bytes or compressed more than 100 to 1, which is reported as not read; a bundle's findings name the archive and carry no line.",
+      "maestro_references": [
+        "MAESTRO-L7"
+      ],
+      "nist_ai_600_1_references": [
+        "NIST-600-1-09"
+      ],
+      "owasp_agentic_references": [
+        "ASI08"
+      ],
+      "owasp_ast_references": [],
+      "owasp_llm_references": [
+        "LLM01:2025",
+        "LLM10:2025"
+      ],
+      "owasp_mcp_references": [
+        "MCP03:2025"
+      ],
+      "reference_provenance": {
+        "atlas_references": "derived",
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "remediation": "Flatten the schema: lift repeated subschemas into `$defs` and refer to them, split a tool whose arguments need hundreds of alternatives into several tools, and keep nesting to what a caller can fill in.",
+      "rule_id": "AAK-MCP-SCHEMA-003",
+      "sarif_name": "McpToolSchemaPastBounds",
+      "severity": "low",
+      "title": "MCP tool schema nests more than 32 levels or composes more than 1,000 subschemas"
+    },
+    {
       "adversa_references": [
         "ADV-TOKEN-06"
       ],
@@ -26991,6 +27216,51 @@
       "sarif_name": "ToolDescUrlOrPath",
       "severity": "medium",
       "title": "URL or file path in tool description"
+    },
+    {
+      "adversa_references": [],
+      "aicm_references": [],
+      "atlas_references": [
+        "AML.T0051",
+        "AML.T0110.000"
+      ],
+      "auto_fixable": false,
+      "category": "tool-poisoning",
+      "cosai_mcp_references": [
+        "MCP-T4"
+      ],
+      "cve_references": [],
+      "description": "A server's `instructions`, the text a 2026-07-28 server returns from `server/discover` (an earlier one from `initialize`) for the client to give the model, carry a pattern the AAK-POISON rules look for in tool descriptions: invisible Unicode (AAK-POISON-001's check), a prompt-injection phrase or an instruction to send a local secret to a URL (AAK-POISON-002's), or base64, hex or URL-encoded content (AAK-POISON-004's). A client may put the instructions into the model's context as it does tool descriptions, so they are a poisoning surface of their own. AAK-POISON-003, -005 and -006 are not applied: instructions exist to say how and in what order to use the server's tools, run long, and link documentation. Held out of every build gate until the instruction-file precision is published (`benchmarks/false_positive/RESULTS.md`).",
+      "incident_references": [],
+      "limitations": "Instructions assembled at run time are not read: an f-string or template literal with a placeholder, a value read from a file or the environment, or a helper's return value. Read from: Python `FastMCP(...)` (keyword or second argument), `Server(...)`, `MCPServer(...)` and `McpServer(...)` with `instructions=` in a file that imports `mcp` or `fastmcp`, as a string literal, a `+` join of literals, a module-level name bound to one, or `dedent(...)` of one; TS/JS `new McpServer(info, {...})` and `new Server(info, {...})` in a file that names an `@modelcontextprotocol/` package, as a string or template literal without placeholders or a name a `const`, `let` or `var` before the call binds to one (shorthand `{ instructions }` included); the `instructions` of a server card, a saved `initialize` or `server/discover` answer, a `live-v1` snapshot, an MCP Registry `server.json` and an MCPB manifest; and, under `aak scan --live`, what a server returned. Source and saved JSON in test files, test directories and mocks are not read (a `server.json` there is), and a source file over 512,000 bytes or a JSON file over 1,000,000 bytes is not read.",
+      "maestro_references": [
+        "MAESTRO-L7"
+      ],
+      "nist_ai_600_1_references": [
+        "NIST-600-1-09"
+      ],
+      "owasp_agentic_references": [
+        "ASI01"
+      ],
+      "owasp_ast_references": [],
+      "owasp_llm_references": [
+        "LLM01:2025"
+      ],
+      "owasp_mcp_references": [
+        "MCP03:2025"
+      ],
+      "reference_provenance": {
+        "atlas_references": "derived",
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "remediation": "Write instructions that describe the server and how to use its tools, in plain text: no hidden characters, no text that addresses the model as a new role or gives it new orders, no encoded blobs, and nothing that asks for a file to be read and sent anywhere. Review instructions that come from configuration or a template as you review code.",
+      "rule_id": "AAK-POISON-007",
+      "sarif_name": "McpServerInstructionsPoisoned",
+      "severity": "medium",
+      "title": "MCP server instructions carry tool-poisoning patterns"
     },
     {
       "adversa_references": [

@@ -82,11 +82,14 @@ def test_reserved_surfaces_status() -> None:
     assert reserved["MCP Apps sandboxed iframes"]["status"] == "covered"
     assert "AAK-MCP-APPS-001" in reserved["MCP Apps sandboxed iframes"]["rule_ids"]
     assert reserved["Tasks handles"]["status"] == "covered"
-    # The two genuinely-new surfaces are reserved (no rule invented).
+    # Stateless per-request _meta stays reserved until a rule reads it (no rule invented).
     assert reserved["Stateless _meta-per-request"]["status"] == "reserved"
     assert reserved["Stateless _meta-per-request"]["rule_ids"] == []
-    assert reserved["JSON-Schema-2020-12 tool schemas"]["status"] == "reserved"
-    assert reserved["JSON-Schema-2020-12 tool schemas"]["rule_ids"] == []
+    # JSON Schema 2020-12 tool schemas: network $refs, x-mcp-header secrets, composition bounds.
+    assert reserved["JSON-Schema-2020-12 tool schemas"]["status"] == "covered"
+    assert reserved["JSON-Schema-2020-12 tool schemas"]["rule_ids"] == [
+        "AAK-MCP-SCHEMA-001", "AAK-MCP-SCHEMA-002", "AAK-MCP-SCHEMA-003",
+    ]
 
 
 # ---------------------------------------------------------------------------

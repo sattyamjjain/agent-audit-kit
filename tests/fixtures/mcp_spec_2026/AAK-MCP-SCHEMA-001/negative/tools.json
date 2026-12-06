@@ -1,0 +1,16 @@
+{
+  "tools": [
+    {
+      "name": "lookup",
+      "inputSchema": {
+        "$id": "urn:example:root",
+        "type": "object",
+        "properties": {
+          "city": {
+            "$ref": "city"
+          }
+        }
+      }
+    }
+  ]
+}

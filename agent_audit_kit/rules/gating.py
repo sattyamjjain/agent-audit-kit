@@ -24,7 +24,10 @@ it, so it joined the set in the release that added it and fails no
 AAK-AST03-002 (LOW) read the same files for what `allowed-tools` pre-approves
 and whether the bundle refers to it, and joined the set the same way: a bare
 `Bash` grant is common in public skills, and no slice says how often the
-finding is one a maintainer would act on.
+finding is one a maintainer would act on. AAK-POISON-007 (MEDIUM) reads a
+server's `instructions`, prose written for the model as an instruction file is,
+with the AAK-POISON phrase patterns; it joined the set in the release that added
+it, since no slice has measured those patterns on instructions.
 
 Their severities are unchanged, so scores, SARIF levels and existing
 code-scanning alerts are unchanged too. Only the gates change: ``scan
@@ -104,6 +107,7 @@ HELD: dict[str, Hold] = {
     "AAK-AST03-001": INSTRUCTION_FILES,
     "AAK-AST03-002": INSTRUCTION_FILES,
     "AAK-AST05-001": INSTRUCTION_FILES,
+    "AAK-POISON-007": INSTRUCTION_FILES,
     "AAK-TAINT-JVM-001": UNMEASURED_CODE_FLOW,
     "AAK-TAINT-JVM-003": UNMEASURED_CODE_FLOW,
     "AAK-TAINT-JVM-004": UNMEASURED_CODE_FLOW,

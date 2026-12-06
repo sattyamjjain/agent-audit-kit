@@ -99,10 +99,14 @@ daemon that calls `setsid`) is out of reach.
 ## Findings
 
 What the servers list goes through AAK-POISON-001 to -006, AAK-MCP-FHI-001,
+AAK-MCP-SCHEMA-001 to -003 and AAK-MCP-ICON-001,
 AAK-TOOL-NEAR-DUPLICATE-001 and, with `AAK_TOXIC_FLOW=1`, AAK-TOXICFLOW-001.
+The server's own icons go through AAK-MCP-ICON-001 and the `instructions` it
+gives through AAK-POISON-007.
 Each finding is filed on the config line that declares the server, and its
 evidence starts `[live tools/list over stdio, protocol 2025-11-25]` (or
-`prompts/list`, `resources/list`). A finding the static scan already made is
+`prompts/list`, `resources/list`, and `server/discover` or `initialize` for
+what the server says of itself). A finding the static scan already made is
 not repeated. `--rules`, `--exclude-rules` and `--ignore-paths` filter them as
 they filter any finding.
 

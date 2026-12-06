@@ -35,7 +35,6 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import urllib.request
 from contextvars import ContextVar
 from pathlib import Path
@@ -51,6 +50,11 @@ from agent_audit_kit.scanners._helpers import (
     read_text_capped,
     url_readings,
 )
+
+# The card shape is shared with mcp_tool_schema and tool_poisoning (AAK-MCP-SCHEMA-*,
+# AAK-MCP-ICON-001 and AAK-POISON-007 read a card's tools, icons and instructions).
+from agent_audit_kit.scanners._mcp_definitions import CARD_NAME_RE as _CARD_NAME_RE
+from agent_audit_kit.scanners._mcp_definitions import looks_like_card as _looks_like_card
 
 # Reuse the tool-poisoning detectors — do NOT duplicate the regexes.
 from agent_audit_kit.scanners.tool_poisoning import (
@@ -71,12 +75,9 @@ _CARD_MISMATCH = "AAK-MCP-CARD-002"
 _CARD_UNSIGNED = "AAK-MCP-CARD-003"
 _CARD_BROAD = "AAK-MCP-CARD-004"
 
-# A file is a server card if it is named like one, or its JSON carries the
-# SEP-1649 shape (serverInfo + tools/capabilities).
-_CARD_NAME_RE = re.compile(
-    r"server-card\.json$|server_card\.json$|\.well-known[/\\]mcp[/\\]",
-    re.IGNORECASE,
-)
+# A file is a server card if it is named like one (`_CARD_NAME_RE`), or its JSON
+# carries the SEP-1649 shape (`_looks_like_card`: serverInfo, or tools beside
+# capabilities, transport, protocolVersion or authentication).
 _STDIO_TRANSPORTS = {"stdio", "local"}
 _REMOTE_TRANSPORTS = {"http", "https", "sse", "streamable-http", "streamable_http", "ws", "wss"}
 
@@ -98,17 +99,6 @@ _PLACEHOLDER = {"", "todo", "changeme", "none", "null", "unsigned", "n/a",
 _WILDCARD_SCOPES = {"*", "all", "any", "full", "admin", "root", "*:*"}
 
 _JSON_SUFFIXES = (".json",)
-
-
-def _looks_like_card(data: Any) -> bool:
-    if not isinstance(data, dict):
-        return False
-    if "serverInfo" in data or "server_info" in data:
-        return True
-    # tools + at least one of the SEP-1649 sibling fields
-    if "tools" in data and any(k in data for k in ("capabilities", "transport", "protocolVersion", "authentication")):
-        return True
-    return False
 
 
 def _get(data: dict, *keys: str) -> Any:

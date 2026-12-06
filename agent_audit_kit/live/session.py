@@ -133,8 +133,8 @@ class Transport(Protocol):
 
 @dataclass
 class Listing:
-    """What a session found: the version agreed, the server's own description,
-    the three lists, and why a list stopped short, if one did."""
+    """What a session found: the version agreed, the server's own description and
+    instructions, the three lists, and why a list stopped short, if one did."""
 
     version: str
     modern: bool
@@ -143,6 +143,7 @@ class Listing:
     prompts: list[Any] = field(default_factory=list)
     resources: list[Any] = field(default_factory=list)
     cut: list[str] = field(default_factory=list)
+    instructions: str | None = None
 
 
 def envelope(version: str) -> dict[str, Any]:
@@ -174,6 +175,13 @@ class _Decided:
     version: str | None = None
     capabilities: dict[str, Any] = field(default_factory=dict)
     server_info: Any = None
+    instructions: str | None = None
+
+
+def _instructions(result: dict[str, Any]) -> str | None:
+    """The `instructions` a `server/discover` or `initialize` answer gave, when text."""
+    value = result.get("instructions")
+    return value if isinstance(value, str) else None
 
 
 def _probe(transport: Transport, version: str, deadline: Deadline) -> Reply | None:
@@ -208,7 +216,8 @@ def _read_discover(transport: Transport, reply: Reply | None, deadline: Deadline
     if era(shared) != MODERN:
         return _Decided()
     capabilities = result.get("capabilities")
-    return _Decided(shared, capabilities if isinstance(capabilities, dict) else {}, result.get("serverInfo"))
+    return _Decided(shared, capabilities if isinstance(capabilities, dict) else {}, result.get("serverInfo"),
+                    _instructions(result))
 
 
 def _legacy(transport: Transport, deadline: Deadline) -> _Decided:
@@ -228,7 +237,8 @@ def _legacy(transport: Transport, deadline: Deadline) -> _Decided:
     transport.negotiated(answered, modern=False)
     transport.notify("notifications/initialized", None)
     capabilities = result.get("capabilities")
-    return _Decided(answered, capabilities if isinstance(capabilities, dict) else {}, result.get("serverInfo"))
+    return _Decided(answered, capabilities if isinstance(capabilities, dict) else {}, result.get("serverInfo"),
+                    _instructions(result))
 
 
 def negotiate(transport: Transport, deadline: Deadline) -> tuple[_Decided, bool]:
@@ -282,7 +292,8 @@ def _paged(transport: Transport, method: str, key: str, decided: _Decided, moder
 def list_server(transport: Transport, deadline: Deadline) -> Listing:
     """Negotiate, then read every list the server's capabilities name."""
     decided, modern = negotiate(transport, deadline)
-    listing = Listing(version=str(decided.version), modern=modern, server_info=decided.server_info)
+    listing = Listing(version=str(decided.version), modern=modern, server_info=decided.server_info,
+                      instructions=decided.instructions)
     for capability, method, key in LISTS:
         if not isinstance(decided.capabilities.get(capability), dict):
             continue

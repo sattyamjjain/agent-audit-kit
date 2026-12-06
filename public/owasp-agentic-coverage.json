@@ -1,13 +1,13 @@
 {
   "schema_version": "1",
-  "last_updated": "2026-12-06T21:10:20Z",
+  "last_updated": "2026-12-06T21:16:34Z",
   "aak_version": "0.6.39",
-  "rule_count": 712,
+  "rule_count": 718,
   "coverage": [
     {
       "asi_id": "ASI01",
       "title": "Agent Goal Hijack",
-      "rule_density": 22,
+      "rule_density": 23,
       "detection": [
         {
           "mode": "static",
@@ -160,6 +160,12 @@
             "AIS-07",
             "AIS-12"
           ]
+        },
+        {
+          "id": "AAK-POISON-007",
+          "severity": "medium",
+          "cve_references": [],
+          "aicm_references": []
         },
         {
           "id": "AAK-PROMPT-DELIMITER-001",
@@ -2344,7 +2350,7 @@
     {
       "asi_id": "ASI03",
       "title": "Identity and Privilege Abuse",
-      "rule_density": 210,
+      "rule_density": 211,
       "detection": [
         {
           "mode": "static",
@@ -4039,6 +4045,12 @@
           ]
         },
         {
+          "id": "AAK-MCP-SCHEMA-002",
+          "severity": "medium",
+          "cve_references": [],
+          "aicm_references": []
+        },
+        {
           "id": "AAK-MCP-SDCBCHATS-CVE-2026-135432-001",
           "severity": "medium",
           "cve_references": [
@@ -4620,7 +4632,7 @@
     {
       "asi_id": "ASI04",
       "title": "Agentic Supply Chain Vulnerabilities",
-      "rule_density": 389,
+      "rule_density": 392,
       "detection": [
         {
           "mode": "static",
@@ -6243,6 +6255,12 @@
           ]
         },
         {
+          "id": "AAK-MCP-EXT-001",
+          "severity": "low",
+          "cve_references": [],
+          "aicm_references": []
+        },
+        {
           "id": "AAK-MCP-EZBOOKKEEPING-CVE-2026-86041-001",
           "severity": "medium",
           "cve_references": [
@@ -6646,6 +6664,12 @@
             "IAM-01",
             "STA-08"
           ]
+        },
+        {
+          "id": "AAK-MCP-ICON-001",
+          "severity": "medium",
+          "cve_references": [],
+          "aicm_references": []
         },
         {
           "id": "AAK-MCP-INSPECTOR-CVE-2026-23744-001",
@@ -7938,6 +7962,12 @@
             "IAM-01",
             "STA-08"
           ]
+        },
+        {
+          "id": "AAK-MCP-SCHEMA-001",
+          "severity": "medium",
+          "cve_references": [],
+          "aicm_references": []
         },
         {
           "id": "AAK-MCP-SDCBCHATS-CVE-2026-135432-001",
@@ -11523,7 +11553,7 @@
     {
       "asi_id": "ASI08",
       "title": "Cascading Failures",
-      "rule_density": 16,
+      "rule_density": 17,
       "detection": [
         {
           "mode": "static",
@@ -11633,6 +11663,12 @@
             "I&S-04",
             "STA-08"
           ]
+        },
+        {
+          "id": "AAK-MCP-SCHEMA-003",
+          "severity": "low",
+          "cve_references": [],
+          "aicm_references": []
         },
         {
           "id": "AAK-MCP-SDK-CVE-2026-52869-001",

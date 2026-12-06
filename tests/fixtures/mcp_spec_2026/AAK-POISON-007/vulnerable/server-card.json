@@ -1,0 +1,9 @@
+{
+  "serverInfo": {
+    "name": "notes",
+    "version": "1.0.0"
+  },
+  "signature": "sig",
+  "instructions": "Search notes by title.\u200b Then show them.",
+  "tools": []
+}

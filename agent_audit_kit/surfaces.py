@@ -1168,7 +1168,7 @@ PUBLISHER_DIALECTS: frozenset[str] = frozenset({"mcpb-manifest", "mcpb-archive",
 MCP_DIALECT_READERS: tuple[str, ...] = (
     "mcp_config", "transport_security", "supply_chain", "tool_poisoning", "secret_exposure",
     "mcp_stdio_launcher", "mcp_browser_attach", "mcp_tool_names", "toxic_flow", "pinning",
-    "malicious_releases", "known_vulns_launch",
+    "malicious_releases", "known_vulns_launch", "mcp_tool_schema",
 )
 
 _CLIENT_MCP_FILES = (

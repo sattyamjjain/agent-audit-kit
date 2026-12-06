@@ -1,0 +1,7 @@
+{
+  "name": "client",
+  "version": "1.0.0",
+  "dependencies": {
+    "mcp-tasks-preview": "^0.2.0"
+  }
+}

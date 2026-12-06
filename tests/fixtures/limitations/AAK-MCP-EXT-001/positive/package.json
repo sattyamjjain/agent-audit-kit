@@ -1,0 +1,7 @@
+{
+  "name": "client",
+  "version": "1.0.0",
+  "dependencies": {
+    "@acme/experimental-ext-tasks": "^0.2.0"
+  }
+}

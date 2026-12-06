@@ -67,6 +67,7 @@ class Outcome:
     resources: list[Any] = field(default_factory=list)
     cut: list[str] = field(default_factory=list)
     stderr: str = ""
+    instructions: str | None = None
 
     @property
     def listed(self) -> bool:
@@ -149,6 +150,7 @@ class LiveReport:
                 "reason": outcome.reason,
                 "protocolVersion": outcome.version,
                 "serverInfo": outcome.server_info if isinstance(outcome.server_info, dict) else None,
+                "instructions": outcome.instructions,
                 "tools": outcome.tools,
                 "prompts": outcome.prompts,
                 "resources": outcome.resources,
@@ -287,6 +289,7 @@ def _list(plan: Plan, options: LiveOptions, open_transport: Callable[[], Any]) -
         outcome = Outcome(
             plan, PARTIAL if listing.cut else LISTED, "; ".join(listing.cut), listing.version, listing.modern,
             listing.server_info, listing.tools, listing.prompts, listing.resources, listing.cut,
+            instructions=listing.instructions,
         )
     except Skipped as exc:
         outcome = Outcome(plan, SKIPPED, str(exc))

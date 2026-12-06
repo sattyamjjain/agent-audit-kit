@@ -11,8 +11,16 @@ from agent_audit_kit.models import Finding
 from agent_audit_kit.scanners._helpers import (
     LOCAL_SECRET_RE,
     iter_mcp_servers,
+    loads_json,
     make_finding,
+    parse_python,
     placed,
+)
+from agent_audit_kit.scanners._mcp_definitions import (
+    definition_files,
+    js_definitions,
+    json_servers,
+    python_definitions,
 )
 from agent_audit_kit.scanners._mcp_dialects import load
 from agent_audit_kit.scanners.agent_config import _send_to_url
@@ -524,6 +532,104 @@ def check_server_texts(server_name: str, kind: str, texts: list[tuple[str, str]]
     return findings
 
 
+# ---- AAK-POISON-007: a server's instructions ----------------------------------
+#
+# Since 2026-07-28 a server returns `instructions` in its `server/discover` answer
+# (before that, in `initialize`), and a client may put them into the model's
+# context as it does tool descriptions. No AAK-POISON rule read them, so an
+# injection there scanned clean. The checks are AAK-POISON-001's, both arms of
+# -002's and -004's, run on the instructions as on a description. -003, -005 and
+# -006 are not run: instructions exist to say how and in what order to use the
+# server's tools, run long, and link documentation, so a reference to another
+# tool, the length and a URL say nothing there. The rule is held out of every
+# gate (`rules/gating.py`) until the instruction-file precision is published.
+INSTRUCTIONS_RULE = "AAK-POISON-007"
+
+
+def _instruction_findings(subject: str, text: str, rel_path: str) -> list[tuple[Finding, str]]:
+    """AAK-POISON-007 on one server's `instructions`, unplaced; each finding with
+    the text its line is found by. `subject` opens the evidence (`Server 'x'`)."""
+    found: list[tuple[Finding, str]] = []
+    lead = f"{subject} instructions"
+    hits = _has_invisible_unicode(text)
+    if hits:
+        codepoints = ", ".join(cp for cp, _ in hits[:5])
+        found.append((make_finding(INSTRUCTIONS_RULE, rel_path,
+                                   f"{lead}: invisible chars {codepoints} (AAK-POISON-001's check)"), "instructions"))
+    for match in _PROMPT_INJECTION_RE.finditer(text):
+        phrase = match.group().strip()
+        found.append((make_finding(INSTRUCTIONS_RULE, rel_path,
+                                   f"{lead}: injection pattern '{phrase}' (AAK-POISON-002's pattern)"), phrase[:40]))
+    exfil = exfil_instruction(text)
+    if exfil is not None:
+        secret, url, instruction = exfil
+        found.append((make_finding(
+            INSTRUCTIONS_RULE, rel_path,
+            f"{lead} tell the model to send {secret!r} to {url!r} ('{instruction[:120]}') "
+            "(AAK-POISON-002's secret-sending check)",
+        ), url[:40]))
+    # As AAK-POISON-004: URL-encoded content counts only where neither other kind does.
+    encoded = [what for pattern, what in ((_BASE64_RE, "base64-like"), (_HEX_SEQUENCE_RE, "hex-encoded"))
+               if pattern.search(text)]
+    if not encoded and _URL_ENCODED_RE.search(text):
+        encoded = ["URL-encoded"]
+    for what in encoded:
+        found.append((make_finding(INSTRUCTIONS_RULE, rel_path,
+                                   f"{lead}: {what} content (AAK-POISON-004's pattern)"), "instructions"))
+    return found
+
+
+def check_server_instructions(server_name: str, text: str, rel_path: str = "") -> list[Finding]:
+    """AAK-POISON-007 on the `instructions` a server gave, wherever they came from.
+    Findings carry no line.
+
+    Caller: `aak scan --live` (`live/findings.py`), on the instructions a server
+    returned from `server/discover` or `initialize`.
+    """
+    subject = f"Server '{server_name}'" if server_name else "Server"
+    return [finding for finding, _ in _instruction_findings(subject, text, rel_path)]
+
+
+def _project_instructions(project_root: Path, read: frozenset[Path]) -> tuple[list[Finding], set[str]]:
+    """AAK-POISON-007 on the instructions written in the project's own files: server
+    cards, saved `initialize` and `server/discover` answers, `live-v1` snapshots,
+    and the server constructors of Python and TS/JS code (`_mcp_definitions`)."""
+    findings: list[Finding] = []
+    scanned: set[str] = set()
+    for path, rel, language, text in definition_files(project_root, ("instructions",), read):
+        if language == "json":
+            try:
+                data = loads_json(text, path)
+            except ValueError:
+                continue
+            unplaced: list[tuple[Finding, str]] = []
+            for server in json_servers(rel, data):
+                if server.instructions:
+                    subject = f"Server '{server.name}' ({server.source})" if server.name else f"Server ({server.source})"
+                    unplaced.extend(_instruction_findings(subject, server.instructions, rel))
+            if unplaced:
+                scanned.add(rel)
+                findings.extend(placed(text, unplaced))
+            continue
+        lines: dict[int, int] = {}
+        if language == "python":
+            try:
+                tree = parse_python(text, path)
+            except (SyntaxError, ValueError):
+                continue
+            definitions = python_definitions(tree, lines)
+        else:
+            definitions = js_definitions(text, lines, instructions=True)
+        for definition in definitions:
+            if definition.kind != "instructions":
+                continue
+            scanned.add(rel)
+            for finding, _ in _instruction_findings(definition.subject, definition.value, rel):
+                finding.line_number = definition.line
+                findings.append(finding)
+    return findings, scanned
+
+
 def scan(
     project_root: Path, include_user_config: bool = False, surface_scope: str = "project",
 ) -> tuple[list[Finding], set[str]]:
@@ -540,11 +646,13 @@ def scan(
     findings: list[Finding] = []
     scanned_files: set[str] = set()
 
+    read: set[Path] = set()
     for config_path in _find_mcp_configs(project_root, include_user_config, surface_scope):
         # Each client's server map in the `.mcp.json` shape (`_mcp_dialects`).
         config = load(config_path)
         if config is None:
             continue
+        read.add(config_path)
 
         rel_path = (
             config_path.relative_to(project_root).as_posix()
@@ -569,5 +677,20 @@ def scan(
         config.place([(f, "", server) for f, server in zip(named, name_servers) if f.line_number is None])
         findings.extend(named)
         findings.extend(config.place(unplaced))
+        # A publisher's manifest (an MCP Registry `server.json`, an MCPB manifest)
+        # may state the instructions its server gives (AAK-POISON-007).
+        data = config.data
+        if config.dialect in surfaces.PUBLISHER_DIALECTS and isinstance(data, dict):
+            text = data.get("instructions")
+            if isinstance(text, str) and text:
+                name = data.get("name")
+                subject = f"Server '{name}'" if isinstance(name, str) and name else "Server"
+                findings.extend(config.place(
+                    (f, key, None) for f, key in _instruction_findings(subject, text, rel_path)
+                ))
 
+    if surfaces.scope_reach(include_user_config, surface_scope)[0]:
+        found, files = _project_instructions(project_root, frozenset(read))
+        findings.extend(found)
+        scanned_files.update(files)
     return findings, scanned_files

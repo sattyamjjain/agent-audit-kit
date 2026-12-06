@@ -1,0 +1,13 @@
+{
+  "serverInfo": {
+    "name": "weather",
+    "version": "1.0.0",
+    "icons": [
+      {
+        "src": "file:///etc/passwd"
+      }
+    ]
+  },
+  "signature": "sig",
+  "tools": []
+}

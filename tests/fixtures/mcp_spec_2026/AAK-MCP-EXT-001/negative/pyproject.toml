@@ -1,0 +1,7 @@
+[project]
+name = "client"
+version = "1.0.0"
+dependencies = ["ext-tasks"]
+
+[tool.uv.sources]
+ext-tasks = { git = "https://github.com/modelcontextprotocol/experimental-ext-tasks", rev = "4f1c2d9e8b7a" }

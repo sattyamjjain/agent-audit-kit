@@ -49,6 +49,7 @@
         "reason": {"type": "string", "description": "Why it was skipped, failed or cut; empty when listed."},
         "protocolVersion": {"type": ["string", "null"], "description": "The revision agreed, newest first; null when none was."},
         "serverInfo": {"type": ["object", "null"], "description": "The server's own name and version, as it gave them."},
+        "instructions": {"type": ["string", "null"], "description": "The instructions the server gave in its server/discover or initialize answer, null when it gave none."},
         "tools": {"type": "array", "description": "What `tools/list` returned, every page joined, at most 2,000 items."},
         "prompts": {"type": "array", "description": "What `prompts/list` returned, when the server offers prompts."},
         "resources": {"type": "array", "description": "What `resources/list` returned, when the server offers resources."}

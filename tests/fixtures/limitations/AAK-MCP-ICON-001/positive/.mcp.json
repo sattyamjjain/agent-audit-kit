@@ -1,0 +1,23 @@
+{
+  "mcpServers": {
+    "weather": {
+      "command": "node",
+      "args": [
+        "server.js"
+      ],
+      "tools": [
+        {
+          "name": "lookup",
+          "inputSchema": {
+            "type": "object"
+          },
+          "icons": [
+            {
+              "src": "javascript:alert(1)"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

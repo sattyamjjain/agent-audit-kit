@@ -128,6 +128,7 @@ SCANNER_SURFACES: dict[str, frozenset[str]] = {
     }),
     "mcp_destination_guard": frozenset({"source-python"}),
     "mcp_env_placeholder_exfil": frozenset({"source-python"}),
+    "mcp_extensions": frozenset({"package-manifest"}),
     "mcp_fhi": frozenset({"source-js", "source-python"}),
     "mcp_gateway_deploy": frozenset({"container", "mcp-config", "source-other"}),
     "mcp_header_class": frozenset({"source-python"}),
@@ -154,6 +155,10 @@ SCANNER_SURFACES: dict[str, frozenset[str]] = {
     "mcp_tasks": frozenset({"hooks", "source-js", "source-python"}),
     "mcp_tool_names": frozenset({
         "aak-config", "agent-settings", "codex-config", "config-file", "mcp-config", "plugin-manifest", "server-card",
+    }),
+    "mcp_tool_schema": frozenset({
+        "agent-settings", "codex-config", "config-file", "marketplace", "mcp-config", "plugin-manifest",
+        "server-card", "skill", "source-js", "source-python",
     }),
     "mcp_tool_unsafe_eval": frozenset({"source-python"}),
     "mcp_toolbox_hosts": frozenset({"mcp-config"}),
@@ -214,7 +219,8 @@ SCANNER_SURFACES: dict[str, frozenset[str]] = {
     }),
     "taint_analysis": frozenset({"hooks", "source-js", "source-python", "source-rust"}),
     "tool_poisoning": frozenset({
-        "agent-settings", "codex-config", "marketplace", "mcp-config", "plugin-manifest", "server-card", "skill",
+        "agent-settings", "codex-config", "config-file", "marketplace", "mcp-config", "plugin-manifest",
+        "server-card", "skill", "source-js", "source-python",
     }),
     "toxic_flow": frozenset({"agent-settings", "mcp-config", "source-js", "source-python"}),
     "transport_limits": frozenset({"package-manifest", "source-go", "source-js", "source-python"}),

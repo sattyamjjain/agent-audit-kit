@@ -1,0 +1,33 @@
+{
+  "mcpServers": {
+    "weather": {
+      "command": "node",
+      "args": [
+        "server.js"
+      ],
+      "tools": [
+        {
+          "name": "lookup",
+          "description": "Looks up a city.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "region": {
+                "type": "string",
+                "x-mcp-header": "Region"
+              },
+              "page_token": {
+                "type": "string",
+                "x-mcp-header": "Page",
+                "description": "The pagination token"
+              },
+              "password": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}
