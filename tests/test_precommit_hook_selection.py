@@ -39,7 +39,7 @@ ALL_ID = "agent-audit-kit-all"
 # Source files carry the taint and sink rules. The default hook leaves them to
 # `agent-audit-kit-all`, so a finding on one is no gap in the default hook's selection.
 SOURCE_SUFFIXES = frozenset(
-    {"py", "pyi", "ts", "tsx", "mts", "cts", "js", "jsx", "mjs", "cjs", "go", "rs", "java", "kt", "cs", "rb", "php", "swift"}
+    {"py", "pyi", "ts", "tsx", "mts", "cts", "js", "jsx", "mjs", "cjs", "vue", "go", "rs", "java", "kt", "cs", "rb", "php", "swift"}
 )
 
 # Every agent surface and every MCP config location a scanner reads, then the
