@@ -302,3 +302,18 @@ def project_files(project_root: Path) -> list[HookFile]:
         if loaded is not None:
             out.append(loaded)
     return out
+
+
+def host_files(*, user: bool = True, system: bool = False) -> list[HookFile]:
+    """Every other client's hook file in this user's home (`user`) and machine-wide
+    (`system`), read, in table order: the user and system rows of `surfaces.CLIENTS`
+    that `hook_injection` reads, each read where its row points and nowhere else.
+    Claude Code's own settings are `hook_injection`'s. A file is named by its
+    absolute path in POSIX form.
+    """
+    out: list[HookFile] = []
+    for located in surfaces.host_files(readers="hook_injection", kinds=("hooks",), user=user, system=system):
+        loaded = load(located.path, located.surface.dialect, located.display)
+        if loaded is not None:
+            out.append(loaded)
+    return out

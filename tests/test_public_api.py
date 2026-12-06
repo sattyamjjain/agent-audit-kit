@@ -37,6 +37,7 @@ RUN_SCAN_PARAMETERS = (
     ("max_feed_age_days", None),
     # Added last, with a default: the scanner modules to run, for `aak check-file`.
     ("only_modules", None),
+    ("scope", "project"),
 )
 
 #: Fields without a default, in order: the positional part of `Finding(...)`.
@@ -73,6 +74,7 @@ SCAN_RESULT_FIELDS = (
     "notices",
     "baseline_file",
     "analysis",
+    "scope",
 )
 SEVERITY_MEMBERS = {"CRITICAL": "critical", "HIGH": "high", "MEDIUM": "medium", "LOW": "low", "INFO": "info"}
 CATEGORY_MEMBERS = {

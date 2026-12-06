@@ -21,7 +21,8 @@ agent_audit_kit/
   rules/               # builtin.py (the registry, Conventions below), gating.py (`HELD`, a reason per rule; `NOT_GATING` is its keys), explain.py (the text `aak rule show` and each rule's help page print), links.py (`help_uri`, the rule-page link SARIF, the JSON report and the console print)
   models.py            # Finding (rule_id, severity, category, evidence, remediation + OWASP MCP/Agentic/AST, CVE, Adversa, incident, AICM, and schema-4 ATLAS/LLM/CoSAI/NIST/MAESTRO refs) and ScanResult dataclasses; Severity, Category enums
   scoring/             # Penalty-based score (100 minus per-severity deductions, clamped to [0,100], mapped to a letter grade); aivss.py = AIVSS vector scoring
-  discovery.py         # Agent platform discovery (AGENT_CONFIGS)
+  discovery.py         # Agent platform discovery (AGENT_CONFIGS) and the machine-wide `discover-v1` inventory (`inventory`, schema/discover-v1.schema.json)
+  rule_owners.py       # Which modules name a rule id in code: the rule pages' Scanner row and `aak scan --machine`'s rules-evaluated count
   pinning.py           # SHA-256 pins of MCP tool definitions behind `pin`/`verify`; scanners/pin_drift.py and watch.py reuse verify_pins
   verification.py      # `scan --verify-secrets` (network): probes Anthropic/OpenAI (AAK-SECRET-001/002) and GitHub/GitLab (008) with the key re-read from the file, never from the truncated evidence; AWS (003) and GCP (009) are reported, not checked
   fix.py, autofix/     # Auto-fix engine and per-rule strategies, and the project writers (Conventions below)

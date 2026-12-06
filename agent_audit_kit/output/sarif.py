@@ -171,6 +171,16 @@ def _rule_to_sarif(rule_id: str, index: int) -> dict:  # noqa: ARG001
 FINGERPRINT_STRATEGIES = ("auto", "line-hash", "disabled")
 
 
+def _artifact_location(path: str) -> dict[str, str]:
+    """A result's `artifactLocation`: relative to `%SRCROOT%` for a project file, a
+    `file:` URI for an absolute path (a user's or a machine-wide config, read under
+    `--include-user-config` or `aak scan --machine`), which no base resolves."""
+    native = Path(path)
+    if native.is_absolute():
+        return {"uri": native.as_uri()}
+    return {"uri": path, "uriBaseId": "%SRCROOT%"}
+
+
 def _finding_to_result(
     finding: Finding,
     rule_index_map: dict[str, int],
@@ -189,14 +199,7 @@ def _finding_to_result(
         line_cache: the source lines read so far, shared by every result of a
             report; one is made from `project_root` when it is None.
     """
-    location: dict = {
-        "physicalLocation": {
-            "artifactLocation": {
-                "uri": finding.file_path,
-                "uriBaseId": "%SRCROOT%",
-            },
-        }
-    }
+    location: dict = {"physicalLocation": {"artifactLocation": _artifact_location(finding.file_path)}}
     if finding.line_number:
         location["physicalLocation"]["region"] = {"startLine": finding.line_number}
 
@@ -239,12 +242,7 @@ def _finding_to_result(
     # finding is navigable to every contributing file, not just the anchor.
     related = []
     for rel in finding.related_locations:
-        phys: dict = {
-            "artifactLocation": {
-                "uri": rel["file_path"],
-                "uriBaseId": "%SRCROOT%",
-            },
-        }
+        phys: dict = {"artifactLocation": _artifact_location(rel["file_path"])}
         if rel.get("line_number"):
             phys["region"] = {"startLine": rel["line_number"]}
         entry: dict = {"physicalLocation": phys}

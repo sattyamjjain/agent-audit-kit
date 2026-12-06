@@ -45,6 +45,7 @@ import re
 from pathlib import Path
 from typing import Iterator
 
+from agent_audit_kit import surfaces
 from agent_audit_kit.malicious_feed import ExtensionRelease, Feed, load_feed
 from agent_audit_kit.models import Finding
 
@@ -310,7 +311,9 @@ def _recommendation_findings(root: Path, feed: Feed, scanned: set[str]) -> list[
     return findings
 
 
-def scan(project_root: Path, include_user_config: bool = False) -> tuple[list[Finding], set[str]]:
+def scan(
+    project_root: Path, include_user_config: bool = False, surface_scope: str = "project",
+) -> tuple[list[Finding], set[str]]:
     """Report installed or recommended editor extensions the feed lists as malicious.
 
     Args:
@@ -318,6 +321,8 @@ def scan(project_root: Path, include_user_config: bool = False) -> tuple[list[Fi
             image root filesystem.
         include_user_config: Also read this user's own editor extension folders
             (`~/.cursor/extensions`, `~/.vscode/extensions`, ...). Off by default.
+        surface_scope: `machine` (`aak scan --machine`) reads this user's extension
+            folders alone: no project and no workspace recommendation.
 
     Returns:
         A tuple of (list of findings, set of scanned file paths: relative to the
@@ -328,8 +333,9 @@ def scan(project_root: Path, include_user_config: bool = False) -> tuple[list[Fi
     scanned: set[str] = set()
     if not feed.extensions:
         return findings, scanned
-    homes = _homes(project_root)
-    if include_user_config:
+    project, user, _system = surfaces.scope_reach(include_user_config, surface_scope)
+    homes = _homes(project_root) if project else []
+    if user:
         home = Path.home()
         if home.is_dir() and not any(home == h for h in homes):
             homes.append(home)
@@ -341,7 +347,8 @@ def scan(project_root: Path, include_user_config: bool = False) -> tuple[list[Fi
                 continue
             seen.add(key)
             findings.extend(_installed_findings(host, extensions, project_root, feed, scanned))
-    findings.extend(_recommendation_findings(project_root, feed, scanned))
+    if project:
+        findings.extend(_recommendation_findings(project_root, feed, scanned))
     return findings, scanned
 
 

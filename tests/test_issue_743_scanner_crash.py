@@ -100,7 +100,7 @@ def test_no_scanner_returns_a_rule_id_as_a_scanned_path(tmp_path: Path) -> None:
     for reg in engine._get_registry():
         kwargs = {"project_root": empty}
         for key in reg.kwargs_keys:
-            kwargs[key] = False if key == "include_user_config" else None
+            kwargs[key] = {"include_user_config": False, "surface_scope": "project"}.get(key)
         _, scanned = reg.scan_fn(**kwargs)
         assert scanned == set(), (
             f"{reg.name} returned {sorted(scanned)} for an empty directory; the "

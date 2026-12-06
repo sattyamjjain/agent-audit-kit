@@ -257,38 +257,44 @@ def _file_findings(path: Path, rel_path: str, is_user_file: bool) -> list[Findin
     return findings
 
 
-def _config_files(project_root: Path, include_user_config: bool) -> list[tuple[Path, str, bool]]:
+def _config_files(
+    project_root: Path, include_user_config: bool, surface_scope: str = "project",
+) -> list[tuple[Path, str, bool]]:
     """(path, path as reported, is the user's own) for every Codex config to read.
 
     The project's file from the surface table's project rows, then, under
-    `include_user_config`, the user's `config.toml` and profile files. A
-    `CODEX_HOME` that is the project's own `.codex` is read once, as the project's.
+    `include_user_config`, the user's `config.toml` and profile files; under
+    `surface_scope="machine"` the user's alone. A `CODEX_HOME` that is the
+    project's own `.codex` is read once, as the project's.
     """
-    found = [(loc.path, loc.display, False) for loc in surfaces.root_files(project_root, readers="codex_config")]
-    if include_user_config:
-        project = {path.resolve() for path, _display, _user in found}
-        try:
-            located = surfaces.user_files(kinds=("settings",), readers="codex_config")
-        except (RuntimeError, KeyError):  # no home directory to read (`Path.home()`)
-            located = []
-        found.extend((loc.path, loc.display, True) for loc in located if loc.path.resolve() not in project)
+    project, user, _system = surfaces.scope_reach(include_user_config, surface_scope)
+    found = [
+        (loc.path, loc.display, False) for loc in surfaces.root_files(project_root, readers="codex_config")
+    ] if project else []
+    if user:
+        local = {path.resolve() for path, _display, _user in found}
+        located = surfaces.host_files(kinds=("settings",), readers="codex_config")
+        found.extend((loc.path, loc.display, True) for loc in located if loc.path.resolve() not in local)
     return found
 
 
-def scan(project_root: Path, include_user_config: bool = False) -> tuple[list[Finding], set[str]]:
+def scan(
+    project_root: Path, include_user_config: bool = False, surface_scope: str = "project",
+) -> tuple[list[Finding], set[str]]:
     """AAK-CODEX-001, -002 and -003 on the project's Codex config and, under
     `include_user_config`, the user's.
 
     Args:
         project_root: The project root.
         include_user_config: Also read `$CODEX_HOME/config.toml` and the profile files beside it.
+        surface_scope: `machine` reads the user's files alone.
 
     Returns:
         The findings, and the files read (relative to the root, or absolute in POSIX form).
     """
     findings: list[Finding] = []
     scanned: set[str] = set()
-    for path, display, is_user_file in _config_files(project_root, include_user_config):
+    for path, display, is_user_file in _config_files(project_root, include_user_config, surface_scope):
         found = _file_findings(path, display, is_user_file)
         if found is None:
             continue

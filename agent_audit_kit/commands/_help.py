@@ -132,6 +132,7 @@ SCAN_OPTION_SECTIONS: dict[str, str] = {
     # What to scan
     "path": "What to scan",
     "include_user_config": "What to scan",
+    "machine": "What to scan",
     "ignore_paths": "What to scan",
     "rules": "What to scan",
     "exclude_rules": "What to scan",

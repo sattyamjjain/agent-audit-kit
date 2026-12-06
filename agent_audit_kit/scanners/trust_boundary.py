@@ -21,6 +21,7 @@ from agent_audit_kit.scanners._helpers import (
     make_finding,
     placed,
     read_text_capped,
+    shown_path,
     url_host,
 )
 
@@ -68,18 +69,22 @@ def _user_settings_path() -> Path | None:
         return None
 
 
-def _find_settings(project_root: Path, include_user_config: bool = False) -> list[Path]:
-    """The project's two settings files and, under `include_user_config`, the user's.
+def _find_settings(
+    project_root: Path, include_user_config: bool = False, surface_scope: str = "project",
+) -> list[Path]:
+    """The project's two settings files and, under `include_user_config`, the user's;
+    the user's alone under `surface_scope="machine"`.
 
     A user file that is one of the project's (the scanned root is the home directory)
     is listed once: listed twice, each of its findings was reported twice.
     """
+    project, user, _system = surfaces.scope_reach(include_user_config, surface_scope)
     found: list[Path] = []
-    for name in SETTINGS_FILES:
+    for name in SETTINGS_FILES if project else ():
         p = project_root / name
         if p.is_file():
             found.append(p)
-    user_settings = _user_settings_path() if include_user_config else None
+    user_settings = _user_settings_path() if user else None
     if user_settings is not None and user_settings.is_file() and not any(map(_is_user_settings, found)):
         found.append(user_settings)
     return found
@@ -172,10 +177,12 @@ def _is_anthropic_endpoint(value: str) -> bool:
     return host == _ANTHROPIC_DOMAIN or host.endswith("." + _ANTHROPIC_DOMAIN)
 
 
-def scan(project_root: Path, include_user_config: bool = False) -> tuple[list[Finding], set[str]]:
+def scan(
+    project_root: Path, include_user_config: bool = False, surface_scope: str = "project",
+) -> tuple[list[Finding], set[str]]:
     findings: list[Finding] = []
     scanned_files: set[str] = set()
-    settings_files = _find_settings(project_root, include_user_config)
+    settings_files = _find_settings(project_root, include_user_config, surface_scope)
 
     for settings_path in settings_files:
         try:
@@ -186,7 +193,7 @@ def scan(project_root: Path, include_user_config: bool = False) -> tuple[list[Fi
         except (json.JSONDecodeError, OSError):
             continue
 
-        rel_path = settings_path.relative_to(project_root).as_posix() if settings_path.is_relative_to(project_root) else str(settings_path)
+        rel_path = shown_path(settings_path, project_root)
         scanned_files.add(rel_path)
         if not isinstance(data, dict):
             continue
@@ -289,7 +296,7 @@ def scan(project_root: Path, include_user_config: bool = False) -> tuple[list[Fi
         findings.extend(_proxy_ca_findings(settings_path, rel_path, raw_text, data.get("env")))
         findings.extend(_guard_off_findings(project_root, settings_path, rel_path, raw_text, data.get("env")))
 
-    findings.extend(_codex_findings(project_root, include_user_config, scanned_files))
+    findings.extend(_codex_findings(project_root, include_user_config, scanned_files, surface_scope))
     return findings, scanned_files
 
 
@@ -367,37 +374,38 @@ def _codex_provider_findings(
     return findings
 
 
-def _codex_config_files(project_root: Path, include_user_config: bool) -> list[tuple[Path, bool]]:
+def _codex_config_files(
+    project_root: Path, include_user_config: bool, surface_scope: str = "project",
+) -> list[tuple[Path, bool]]:
     """(path, is the user's own config), from the surface table's Codex rows this module
     reads. A CODEX_HOME that is the project's own `.codex` is read once."""
+    project, user, _system = surfaces.scope_reach(include_user_config, surface_scope)
     found = [
         (loc.path, False) for loc in surfaces.root_files(project_root, readers="trust_boundary")
         if loc.surface.dialect == "codex-toml"
-    ]
-    if include_user_config:
-        project = {path.resolve() for path, _user in found}
-        try:
-            located = surfaces.user_files(kinds=("settings",), readers="trust_boundary")
-        except (RuntimeError, KeyError):  # no home directory to read, as `_user_settings_path` allows
-            located = []
+    ] if project else []
+    if user:
+        local = {path.resolve() for path, _user in found}
+        # No home directory to read gives no user files, as `_user_settings_path` allows.
+        located = surfaces.host_files(kinds=("settings",), readers="trust_boundary")
         found.extend(
             (loc.path, True) for loc in located
-            if loc.surface.dialect == "codex-toml" and loc.path.resolve() not in project
+            if loc.surface.dialect == "codex-toml" and loc.path.resolve() not in local
         )
     return found
 
 
 def _codex_findings(
-    project_root: Path, include_user_config: bool, scanned_files: set[str],
+    project_root: Path, include_user_config: bool, scanned_files: set[str], surface_scope: str = "project",
 ) -> list[Finding]:
     findings: list[Finding] = []
-    for path, is_user_file in _codex_config_files(project_root, include_user_config):
+    for path, is_user_file in _codex_config_files(project_root, include_user_config, surface_scope):
         try:
             raw = read_text_capped(path, CONFIG_MAX_BYTES, errors="replace")
             config = loads_toml(raw, path)
         except (OSError, ValueError):  # TOMLDecodeError and RefusedTOML are ValueErrors
             continue
-        rel_path = path.relative_to(project_root).as_posix() if path.is_relative_to(project_root) else str(path)
+        rel_path = shown_path(path, project_root)
         scanned_files.add(rel_path)
         findings.extend(_codex_provider_findings(raw, rel_path, config, is_user_file))
     return findings

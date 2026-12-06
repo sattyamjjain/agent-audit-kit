@@ -16,7 +16,7 @@ from typing import Iterator
 
 from agent_audit_kit.models import Finding
 
-from ._helpers import CONFIG_MAX_BYTES, loads_json, make_finding, read_text_capped
+from ._helpers import CONFIG_MAX_BYTES, loads_json, make_finding, read_text_capped, shown_path
 from ._mcp_dialects import load
 from .mcp_config import _mcp_config_files
 
@@ -53,14 +53,16 @@ def _edit_keys(stem: str) -> Iterator[str]:
             yield stem[:index] + stem[index + 1:]
 
 
-def _config_tools(project_root: Path, scanned: set[str]) -> Iterator[tuple[str, str, str]]:
+def _config_tools(
+    project_root: Path, scanned: set[str], include_user_config: bool = False, surface_scope: str = "project",
+) -> Iterator[tuple[str, str, str]]:
     """`(file, server, tool name)` for every tool a config lists."""
-    for path in _mcp_config_files(project_root):
+    for path in _mcp_config_files(project_root, include_user_config, surface_scope):
         # Every client's MCP config, each in its own dialect (`_mcp_dialects`).
         config = load(path)
         if config is None:
             continue
-        rel = path.relative_to(project_root).as_posix()
+        rel = shown_path(path, project_root)
         scanned.add(rel)
         for server_name, server, _map in config.servers():
             tools = server.get("tools")
@@ -85,17 +87,23 @@ def _pinned_tools(project_root: Path, scanned: set[str]) -> Iterator[tuple[str, 
             yield PIN_FILE, server, name
 
 
-def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
+def scan(
+    project_root: Path, include_user_config: bool = False, surface_scope: str = "project",
+) -> tuple[list[Finding], set[str]]:
     """Report tools on different servers whose names are nearly the same.
 
     Args:
         project_root: The root directory of the project.
+        include_user_config: Also read every client's user MCP config the surface table lists.
+        surface_scope: `machine` reads the user's and the machine-wide MCP configs alone, and
+            no pin file.
 
     Returns:
         A tuple of (list of findings, set of scanned file relative paths).
     """
     scanned: set[str] = set()
-    tools = sorted(set(_config_tools(project_root, scanned)) | set(_pinned_tools(project_root, scanned)))
+    pinned = set(_pinned_tools(project_root, scanned)) if surface_scope == "project" else set()
+    tools = sorted(set(_config_tools(project_root, scanned, include_user_config, surface_scope)) | pinned)
     # A key maps to the first tool seen under it for each name, so a thousand tools with one
     # stem cost one comparison each and one finding between them.
     by_stem: dict[str, tuple[str, str, str]] = {}

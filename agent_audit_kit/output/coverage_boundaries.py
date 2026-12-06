@@ -1015,8 +1015,8 @@ OUT_OF_SCOPE: tuple[OutOfScope, ...] = (
         "runtime",
         "Network scanning for shadow MCP servers (the network half of MCP09)",
         "It is network discovery, not file analysis.",
-        "Config rules, `--include-user-config` and `aak discover` for the user's own "
-        "configs. Planned: machine-wide discovery.",
+        "Config rules, `--include-user-config`, `aak discover` (every client's user and "
+        "machine-wide configs) and `aak scan --machine`, which scans them.",
         "Device-management vendors ask for it.",
     ),
     OutOfScope(

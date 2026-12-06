@@ -87,6 +87,8 @@ EXPECTED_PARAMS = {
     # One file's content on stdin, checked as a path below the scanned directory
     # (tests/test_check_file.py).
     "from_stdin", "as_path",
+    # This machine's agent configs instead of a project (tests/test_scan_machine.py).
+    "machine",
 }
 
 

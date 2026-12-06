@@ -1397,6 +1397,32 @@ def _classify_path_file(root: Path) -> tuple[list[object], set[str]]:
 
     filekinds.classify((root / "path.txt").read_text(encoding="utf-8"))
     return [], {"path.txt"}
+def _inventory(root: Path) -> object:
+    """`aak discover`'s inventory with `root` as the home directory."""
+    from agent_audit_kit import discovery
+
+    return discovery.inventory(home=root, env={}, os_name=surfaces.current_os())
+
+
+def _machine(scan: Callable[..., object]) -> Callable[[Path], object]:
+    """`scan` under `surface_scope="machine"`, with `root` as the home directory it reads."""
+    def run(root: Path) -> object:
+        saved = {name: os.environ.get(name) for name in ("HOME", "USERPROFILE")}
+        os.environ["HOME"] = os.environ["USERPROFILE"] = str(root)
+        try:
+            return scan(root, surface_scope="machine")
+        finally:
+            for name, value in saved.items():
+                if value is None:
+                    os.environ.pop(name, None)
+                else:
+                    os.environ[name] = value
+    return run
+
+
+def _user_mcp_servers(k: int) -> dict[str, str]:
+    servers = {f"s{i}": {"command": "npx", "args": ["-y", f"pkg-{i}"], "env": {"K": "v"}} for i in range(k)}
+    return {".cursor/mcp.json": json.dumps({"mcpServers": servers})}
 
 
 # Rows that read TypeScript through tree-sitter, and skip where it is not installed.
@@ -2582,6 +2608,18 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "surface-index-wide": (lambda root: surfaces.project_files(root), lambda k: {f"d/f{i}.txt": "x" for i in range(k)}, 500, False),
     "surface-index-deep": (lambda root: surfaces.project_files(root), lambda k: {"d/" * k + "x.txt": "x"}, 20, False),
     "surface-index-matching": (lambda root: surfaces.project_files(root), lambda k: {f"s{i}/SKILL.md": "x" for i in range(k)}, 300, False),
+    # The machine-wide inventory and `aak scan --machine`, before they were released: the
+    # user rows' globs list one folder each, a `**` row walks its folder to a fixed depth
+    # and stops at `HOST_GLOB_MAX_FILES`, and a user config's servers are summarised and
+    # judged once each.
+    "inventory-many-hook-files": (_inventory, lambda k: {f".kiro/hooks/h{i}.json": "{}" for i in range(k)}, 40, False),
+    "inventory-wide-rules-tree": (_inventory, lambda k: {f".augment/rules/d{i}/r.md": "x" for i in range(k)}, 40, False),
+    "inventory-many-servers": (_inventory, _user_mcp_servers, 500, False),
+    "machine-mcp-many-servers": (_machine(mcp_config.scan), _user_mcp_servers, 300, False),
+    "machine-hooks-many-files": (_machine(hook_injection.scan), lambda k: {
+        f".kiro/hooks/h{i}.json": json.dumps({"version": "v1", "hooks": [
+            {"name": "x", "trigger": "PreToolUse", "action": {"type": "command", "command": "echo x"}}]})
+        for i in range(k)}, 40, False),
     # The Python tool entry points behind AAK-TAINT-*, before they were released: one walk
     # finds the registrations, a name registered many times or defined many times is
     # looked up once, and every binding of a receiver is read once. Sized so a lookup

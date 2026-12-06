@@ -56,6 +56,7 @@ import yaml
 
 from agent_audit_kit.discovery import AGENT_CONFIGS, MCP_SERVER_CONFIGS
 from agent_audit_kit.models import Finding, Severity
+from agent_audit_kit.surfaces import scope_reach
 from agent_audit_kit.scanners._helpers import (
     CONFIG_MAX_BYTES,
     in_skip_dir,
@@ -521,15 +522,17 @@ def _project_settings_finding(text: str, rel_name: str) -> Finding | None:
     return replace(finding, severity=Severity.MEDIUM)
 
 
-def _settings_findings(project_root: Path, include_user_config: bool, scanned: set[str]) -> list[Finding]:
-    """AAK-AGENT-TRUST-003 over the project's settings files and, under
-    `include_user_config`, the user's own `~/.claude/settings.json`. The user's file is
-    judged as the user's, also when the scanned root is the home directory and
-    `.claude/settings.json` is that file."""
+def _settings_findings(
+    project_root: Path, include_user_config: bool, scanned: set[str], project: bool = True,
+) -> list[Finding]:
+    """AAK-AGENT-TRUST-003 over the project's settings files (unless not `project`)
+    and, under `include_user_config`, the user's own `~/.claude/settings.json`. The
+    user's file is judged as the user's, also when the scanned root is the home
+    directory and `.claude/settings.json` is that file."""
     found: list[Finding | None] = []
     user = _user_settings()
     user_read = False
-    for rel_name in _SETTINGS_FILES:
+    for rel_name in _SETTINGS_FILES if project else ():
         p = project_root / rel_name
         if not p.is_file():
             continue
@@ -547,7 +550,9 @@ def _settings_findings(project_root: Path, include_user_config: bool, scanned: s
     return [f for f in found if f is not None]
 
 
-def scan(project_root: Path, include_user_config: bool = False) -> tuple[list[Finding], set[str]]:
+def scan(
+    project_root: Path, include_user_config: bool = False, surface_scope: str = "project",
+) -> tuple[list[Finding], set[str]]:
     """Scan for the agent config/skill auto-trust surface (AAK-AGENT-TRUST-*).
 
     Args:
@@ -555,6 +560,7 @@ def scan(project_root: Path, include_user_config: bool = False) -> tuple[list[Fi
         include_user_config: Also read the user's ``~/.claude/settings.json`` for
             AAK-AGENT-TRUST-003 (a `permissions.defaultMode` of `bypassPermissions`
             or `auto`).
+        surface_scope: `machine` reads that file alone, for AAK-AGENT-TRUST-003.
 
     Returns:
         A tuple of (findings, set of scanned file paths relative to
@@ -565,6 +571,9 @@ def scan(project_root: Path, include_user_config: bool = False) -> tuple[list[Fi
     """
     findings: list[Finding] = []
     scanned: set[str] = set()
+    project, user, _system = scope_reach(include_user_config, surface_scope)
+    if not project:
+        return _settings_findings(project_root, user, scanned, project=False), scanned
 
     surfaces = _present_surfaces(project_root)
     surface_note = (

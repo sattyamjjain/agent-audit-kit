@@ -160,10 +160,15 @@ def exfil_instruction_finding(subject: str, description: str, rel_path: str) -> 
     return None if found is None else _exfil_finding(subject, found, rel_path)
 
 
-def _find_mcp_configs(project_root: Path) -> list[Path]:
+def _find_mcp_configs(
+    project_root: Path, include_user_config: bool = False, surface_scope: str = "project",
+) -> list[Path]:
     """The MCP configs read here: every client's at the root, in its own dialect,
-    and every `*mcp*.json` and publisher manifest below it (`surfaces.mcp_config_files`)."""
-    return surfaces.mcp_config_files(project_root, reach="any")
+    and every `*mcp*.json` and publisher manifest below it (`surfaces.mcp_config_files`);
+    the user's and the machine-wide ones as the scope asks (`surfaces.scoped_mcp_config_files`)."""
+    return surfaces.scoped_mcp_config_files(
+        project_root, reach="any", include_user_config=include_user_config, surface_scope=surface_scope,
+    )
 
 
 def _has_invisible_unicode(text: str) -> list[tuple[str, int]]:
@@ -495,11 +500,15 @@ def check_server_tools(server_name: str, tools: Any, rel_path: str = "", raw_tex
     return [finding for finding, _ in names] + [finding for finding, _ in descriptions]
 
 
-def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
+def scan(
+    project_root: Path, include_user_config: bool = False, surface_scope: str = "project",
+) -> tuple[list[Finding], set[str]]:
     """Scan MCP config files for tool description poisoning.
 
     Args:
         project_root: The root directory of the project to scan.
+        include_user_config: Also read every client's user MCP config the surface table lists.
+        surface_scope: `machine` reads the user's and the machine-wide MCP configs alone.
 
     Returns:
         A tuple of (list of findings, set of scanned file relative paths).
@@ -507,7 +516,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     findings: list[Finding] = []
     scanned_files: set[str] = set()
 
-    for config_path in _find_mcp_configs(project_root):
+    for config_path in _find_mcp_configs(project_root, include_user_config, surface_scope):
         # Each client's server map in the `.mcp.json` shape (`_mcp_dialects`).
         config = load(config_path)
         if config is None:

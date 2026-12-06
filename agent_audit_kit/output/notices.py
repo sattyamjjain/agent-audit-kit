@@ -64,6 +64,12 @@ def no_agent_surface_notice(
     """
     if result.agent_surface_files or result.findings_at_or_above(min_severity):
         return None
+    if result.scope == "machine":
+        return (
+            "NOTICE: no agent configuration was found for this user or machine-wide in the places "
+            "`aak discover --list-surfaces` lists; nothing was judged. Project configs are read by "
+            "`aak scan PATH`."
+        )
     where = str(project_root) if project_root is not None else "the scanned directory"
     scanned = result.files_scanned
     if scanned == 0:

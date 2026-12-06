@@ -113,7 +113,6 @@ Usage:
 from __future__ import annotations
 
 import argparse
-import ast
 import dataclasses
 import html
 import importlib.util
@@ -124,6 +123,8 @@ import unicodedata
 from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any
+
+from agent_audit_kit.rule_owners import _code_literals, named_in_code  # noqa: F401
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -143,9 +144,6 @@ INDEX_URI = f"{RULES_DIR}/index.md"
 #: as emitted (see ``render_scanner_row``).
 SCANNER_DIR = "scanners"
 
-#: The registry defines every id, so finding an id there proves nothing.
-_REGISTRY_DIR = "rules"
-
 _BASH_FENCE = "```"
 
 
@@ -154,49 +152,8 @@ _BASH_FENCE = "```"
 # --------------------------------------------------------------------------
 
 
-def _code_literals(path: Path) -> set[str]:
-    """Every string literal in ``path``'s code, docstrings and comments excluded.
-
-    A docstring is a bare expression statement, so any ``ast.Expr`` wrapping a
-    string is prose, including the string-after-assignment "attribute docstring"
-    convention. Comments never reach the AST at all, which is the other half of
-    why this is an AST walk and not ``grep``.
-    """
-    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
-    prose = {
-        id(node.value)
-        for node in ast.walk(tree)
-        if isinstance(node, ast.Expr)
-        and isinstance(node.value, ast.Constant)
-        and isinstance(node.value.value, str)
-    }
-    return {
-        node.value
-        for node in ast.walk(tree)
-        if isinstance(node, ast.Constant)
-        and isinstance(node.value, str)
-        and id(node) not in prose
-    }
-
-
-def named_in_code(package_dir: Path, rule_ids: Iterable[str]) -> dict[str, tuple[str, ...]]:
-    """Map each rule id to the modules that contain it as a string literal in code.
-
-    Paths are posix and start at the package directory's own name
-    (``agent_audit_kit/scanners/mcp_config.py``), so they read as repository
-    paths and can be appended to ``BLOB_BASE``. A rule absent from the result is
-    named by no module at all.
-    """
-    wanted = set(rule_ids)
-    found: dict[str, set[str]] = {}
-    for path in sorted(package_dir.rglob("*.py")):
-        relative = path.relative_to(package_dir)
-        if relative.parts[0] == _REGISTRY_DIR:
-            continue
-        module = f"{package_dir.name}/{relative.as_posix()}"
-        for literal in _code_literals(path) & wanted:
-            found.setdefault(literal, set()).add(module)
-    return {rule_id: tuple(sorted(modules)) for rule_id, modules in found.items()}
+# `_code_literals` and `named_in_code` live in `agent_audit_kit/rule_owners.py`, which
+# `aak scan --machine` reads too, and are imported above under the names they had here.
 
 
 def split_scanners(modules: Iterable[str], package_name: str) -> tuple[tuple[str, ...], tuple[str, ...]]:

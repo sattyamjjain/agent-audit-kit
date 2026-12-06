@@ -47,7 +47,7 @@ A file in your home directory is checked as its project twin, the same format at
 same place in a project: `~/.cursor/mcp.json` as `.cursor/mcp.json`,
 `~/.claude/settings.json` as `.claude/settings.json`, `$CODEX_HOME/config.toml` as
 `.codex/config.toml`. A user file with no project twin, such as `~/.claude.json`, is not
-checked; `aak scan --include-user-config` reads it.
+checked; `aak scan --machine` and `--include-user-config` read it ([machine scans](discover.md)).
 
 ## What kind of file it is
 

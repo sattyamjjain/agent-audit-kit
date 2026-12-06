@@ -259,6 +259,10 @@ class ScanResult:
     # the data-flow engine decided}}, every value a string. Last, so a caller
     # that builds a ScanResult by position is not moved by it.
     analysis: dict[str, dict[str, str]] = field(default_factory=dict)
+    # What the scan read (`engine.run_scan`'s `scope`): "project", a directory and,
+    # under `include_user_config`, the user's files; "machine" (`aak scan --machine`),
+    # this user's and the machine-wide agent configs alone, every path absolute.
+    scope: str = "project"
 
     @property
     def critical_count(self) -> int:

@@ -360,19 +360,22 @@ def _file_findings(located: surfaces.Located, scope: str, raw: str, data: dict[s
     return findings
 
 
-def scan(project_root: Path, include_user_config: bool = False) -> tuple[list[Finding], set[str]]:
+def scan(
+    project_root: Path, include_user_config: bool = False, surface_scope: str = "project",
+) -> tuple[list[Finding], set[str]]:
     """AAK-SETTINGS-HELPER-001/-002 and AAK-SETTINGS-MARKETPLACE-001.
 
     Args:
         project_root: The project root.
         include_user_config: Also read the user's Claude Code, Copilot and Codex settings.
+        surface_scope: `machine` reads the user's files alone.
 
     Returns:
         The findings, and the files read (relative to the root, or absolute in POSIX form).
     """
     findings: list[Finding] = []
     scanned: set[str] = set()
-    for located, scope in _settings_keys.config_files(project_root, "settings_helpers", include_user_config):
+    for located, scope in _settings_keys.config_files(project_root, "settings_helpers", include_user_config, surface_scope):
         read = _read(located)
         if read is None:
             continue

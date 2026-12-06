@@ -112,13 +112,16 @@ _MAX_HOOK_FILE_CHARS = 1_000_000
 _MAX_PLUGIN_OR_SKILL_BYTES = 512_000
 
 
-def _find_settings(project_root: Path, include_user_config: bool = False) -> list[Path]:
+def _find_settings(
+    project_root: Path, include_user_config: bool = False, surface_scope: str = "project",
+) -> list[Path]:
+    project, user, _system = surfaces.scope_reach(include_user_config, surface_scope)
     found: list[Path] = []
-    for name in SETTINGS_FILES:
+    for name in SETTINGS_FILES if project else ():
         p = project_root / name
         if p.is_file():
             found.append(p)
-    if include_user_config:
+    if user:
         user_settings = Path.home() / ".claude" / "settings.json"
         if user_settings.is_file():
             found.append(user_settings)
@@ -234,7 +237,8 @@ def _hook_sources(
 
 
 def _sources(
-    project_root: Path, include_user_config: bool, scanned_files: set[str], claude_only: bool
+    project_root: Path, include_user_config: bool, scanned_files: set[str], claude_only: bool,
+    surface_scope: str = "project",
 ) -> Iterator[tuple[str, str, Any, str]]:
     """``(relative path, text, hooks block, dialect)`` for Claude Code's hook files.
 
@@ -247,9 +251,10 @@ def _sources(
     way hooks are shared, could ship `curl ... | sh` on every tool call unread.
     A Codex plugin and a Gemini CLI extension keep their hooks in the same file
     in the same shape, so it is read at their roots too unless `claude_only`.
-    Every other client's file is read through `_hook_dialects`.
+    Every other client's file is read through `_hook_dialects`. Under
+    `surface_scope="machine"` only the user's settings file: no tree is walked.
     """
-    for path in _find_settings(project_root, include_user_config):
+    for path in _find_settings(project_root, include_user_config, surface_scope):
         try:
             raw_text = read_text_capped(path, _MAX_HOOK_FILE_CHARS, errors="replace")
             if len(raw_text) > _MAX_HOOK_FILE_CHARS:
@@ -262,6 +267,8 @@ def _sources(
         if not isinstance(data, dict):
             continue
         yield rel_path, raw_text, data.get("hooks", {}), "claude-settings"
+    if surface_scope != "project":
+        return
     plugin_files, skill_files = _plugin_and_skill_files(project_root)
     for path, clients in plugin_files:
         if claude_only and "claude-code" not in clients:
@@ -690,14 +697,37 @@ def _reads_source(words: list[str]) -> bool:
     return any(_SOURCE_FILE.search(f) for f in files)
 
 
-def scan(project_root: Path, include_user_config: bool = False) -> tuple[list[Finding], set[str]]:
+def scan(
+    project_root: Path, include_user_config: bool = False, surface_scope: str = "project",
+) -> tuple[list[Finding], set[str]]:
+    """AAK-HOOK-001 to -009 over every client's hook files.
+
+    Args:
+        project_root: The project root.
+        include_user_config: Also read the user's hook files: Claude Code's
+            `~/.claude/settings.json` and every other client's user hook file the
+            surface table lists.
+        surface_scope: `machine` reads the user's hook files and the machine-wide
+            ones (`/etc/cursor/hooks.json`, `/etc/codex/hooks.json`, ...) alone.
+    """
     findings: list[Finding] = []
     scanned_files: set[str] = set()
-    for rel_path, raw_text, hooks, dialect in _sources(project_root, include_user_config, scanned_files, False):
+    project, user, system = surfaces.scope_reach(include_user_config, surface_scope)
+    sources = _sources(project_root, include_user_config, scanned_files, False, surface_scope)
+    for rel_path, raw_text, hooks, dialect in sources:
         if hooks:
             findings.extend(_scan_hooks(rel_path, raw_text, hooks, dialect))
-    # Every other client's hook file at the project root, in its own dialect.
-    for hook_file in _hook_dialects.project_files(project_root):
+    # Every other client's hook file at the project root, in its own dialect, then
+    # the user's and the machine-wide ones as the scope asks.
+    hook_files = _hook_dialects.project_files(project_root) if project else []
+    if user or system:
+        local = {hook_file.path.resolve() for hook_file in hook_files}
+        hook_files.extend(
+            # A user file that is the project's own (the scanned root is the home) is read once.
+            hook_file for hook_file in _hook_dialects.host_files(user=user, system=system)
+            if hook_file.path.resolve() not in local
+        )
+    for hook_file in hook_files:
         scanned_files.add(hook_file.display)
         if hook_file.dialect == "cline-hook-script":
             findings.extend(_script_findings(hook_file))

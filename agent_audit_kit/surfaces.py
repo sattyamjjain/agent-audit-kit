@@ -28,8 +28,11 @@ The Phase 0 names stay: `AGENT_SURFACE_PATTERNS` and `is_agent_surface` answer
 tests check the patterns and the pre-commit hook against.
 
 Imports are stdlib only: `engine`, `discovery` and the CLI import this module, and
-nothing here reads a file except `project_files` and `user_files`, which a caller
-asks for by name.
+nothing here reads a file except the `*_files` functions, which a caller asks for
+by name. `host_files` and `host_mcp_files` are what `--include-user-config` (the
+user rows) and `aak scan --machine` (the user and system rows) read: a scanner
+given `surface_scope="machine"` reads those and never the project tree
+(`scope_reach`).
 """
 
 from __future__ import annotations
@@ -54,6 +57,8 @@ __all__ = [
     "HOOK_DIALECT_GAPS_SENTENCE",
     "HOOK_FILES_SENTENCE",
     "HOOK_PRECISION_HELD",
+    "HOST_GLOB_MAX_DEPTH",
+    "HOST_GLOB_MAX_FILES",
     "KEY_LOADED",
     "KINDS",
     "KeyScope",
@@ -66,6 +71,7 @@ __all__ = [
     "SCOPED_INSTRUCTION_FILES_SENTENCE",
     "SCOPED_INSTRUCTION_GAPS_SENTENCE",
     "SOURCES",
+    "SURFACE_SCOPES",
     "Surface",
     "count_agent_surfaces",
     "current_os",
@@ -77,6 +83,8 @@ __all__ = [
     "filekind_of",
     "goose_yaml_configs",
     "held_hook_row",
+    "host_files",
+    "host_mcp_files",
     "is_agent_surface",
     "key_scope",
     "mcp_config_files",
@@ -89,6 +97,8 @@ __all__ = [
     "rooted_project_files",
     "scoped_instruction_files",
     "rows",
+    "scope_reach",
+    "scoped_mcp_config_files",
     "severity_steps",
     "user_files",
 ]
@@ -304,6 +314,12 @@ _MCP_ROOT = ("mcp_config", "transport_security", "tool_poisoning", "supply_chain
 _MCP_GLOB = ("mcp_config", "transport_security", "tool_poisoning", "mcp_audit_config")
 _CLAUDE_SETTINGS = ("trust_boundary", "agent_trust_surface", "agent_gates")
 _CLAUDE_HOOKS = ("hook_injection", "hook_rce")
+# The readers of an MCP server map in the user's home or machine-wide: user rows under
+# `--include-user-config`, user and system rows under `aak scan --machine`. The other
+# MCP readers that take the scope follow the files these name (`host_mcp_files`);
+# `mcp_audit_config` reads project files only.
+_MCP_HOST = ("mcp_config", "transport_security", "tool_poisoning", "supply_chain")
+_MCP_HOST_GLOB = ("mcp_config", "transport_security", "tool_poisoning")
 # Every other client's hook file, in that client's dialect (`scanners/_hook_dialects.py`).
 _HOOKS = ("hook_injection",)
 # A hook file whose dialect has prompt hooks (a handler that hands the model a prompt
@@ -319,7 +335,10 @@ _WIN = frozenset({"win32"})
 _NR_HELD_HOOKS = "not read yet: held until the hook-file precision measurement reports on this client's files"
 _PER_KEY = "whether a key is loaded from it is per key (`KEY_LOADED`)"
 _USER_READ = "read under `--include-user-config`"
-_NR_MACHINE = "not read yet: machine-wide discovery will read it"
+_NR_MANAGED = "not read yet: no reader judges an administrator's managed settings"
+_NR_AMP_SETTINGS = "not read yet: no reader judges Amp's managed settings keys"
+_NR_USER_SCOPED = "not read yet: scoped rule, command and agent files are read in a project only"
+_MACHINE_READ = "read under `--machine`"
 _NR_PLUGIN = "not read yet: non-Claude plugin manifests have no reader"
 _NR_MEMORY = "not read yet: agent memory files have no reader"
 _CLINE_APPROVALS = (
@@ -461,7 +480,7 @@ CLIENTS: tuple[Client, ...] = (
            source_url=_CLAUDE_MARKETPLACES),
         _p("mcp", ".claude/mcp.json", "mcp-json", _MCP_GLOB, loaded="no", status="unverified",
            note="no client loads it; read as any `*mcp*.json` below the root"),
-        _u("mcp", "~/.claude.json", "claude-user-json", ("mcp_config",), source="P", source_url=_CLAUDE_MCP,
+        _u("mcp", "~/.claude.json", "claude-user-json", _MCP_HOST, source="P", source_url=_CLAUDE_MCP,
            discover=True, note="read under `--include-user-config`: the top-level `mcpServers` and each "
            "project's under `projects`"),
         _u("settings", "~/.claude/settings.json", "claude-settings",
@@ -469,26 +488,27 @@ CLIENTS: tuple[Client, ...] = (
            note="read under `--include-user-config`, at `~/.claude` even when CLAUDE_CONFIG_DIR is set"),
         _u("hooks", "~/.claude/settings.json", "claude-settings", ("hook_injection",), source="P",
            source_url=_CLAUDE_HOOKS_URL, discover=True, note="read under `--include-user-config`"),
-        _u("instructions", "{claude_config}/CLAUDE.md", "markdown", source="S", not_read_reason=_NR_MACHINE),
-        _u("instructions", "{claude_config}/rules/**/*.md", "markdown", source="S", not_read_reason=_NR_MACHINE),
+        _u("instructions", "{claude_config}/CLAUDE.md", "markdown", ("agent_config",), source="S",
+           note="read under `--include-user-config`"),
+        _u("instructions", "{claude_config}/rules/**/*.md", "markdown", source="S", not_read_reason=_NR_USER_SCOPED),
         _u("memory", "{claude_config}/projects/*/memory/*.md", "markdown", source="S", not_read_reason=_NR_MEMORY),
-        _sys("mcp", "{claude_managed}/managed-mcp.json", "mcp-json", source="P", source_url=_CLAUDE_MCP,
-             not_read_reason=_NR_MACHINE),
+        _sys("mcp", "{claude_managed}/managed-mcp.json", "mcp-json", _MCP_HOST, source="P",
+             source_url=_CLAUDE_MCP, note=_MACHINE_READ),
         _sys("settings", "{claude_managed}/managed-settings.json", "claude-settings", source="P",
-             source_url=_CLAUDE_SETTINGS_URL, not_read_reason=_NR_MACHINE),
+             source_url=_CLAUDE_SETTINGS_URL, not_read_reason=_NR_MANAGED),
         _sys("settings", "{claude_managed}/managed-settings.d/*.json", "claude-settings", source="P",
-             source_url=_CLAUDE_SETTINGS_URL, not_read_reason=_NR_MACHINE),
+             source_url=_CLAUDE_SETTINGS_URL, not_read_reason=_NR_MANAGED),
     ),
     _client(
         "claude-desktop", "Claude Desktop", "active",
         _p("mcp", "claude_desktop_config.json", "mcp-json", _MCP_ROOT, loaded="no", discover=True,
            root_server_map=True, note="a committed copy hands its servers to whoever installs it"),
         _u("mcp", "{mac_app_support}/Claude/claude_desktop_config.json", "mcp-json", source="P",
-           source_url=_CLAUDE_DESKTOP, os=_DARWIN, not_read_reason=_NR_MACHINE),
+           source_url=_CLAUDE_DESKTOP, os=_DARWIN, readers=_MCP_HOST),
         _u("mcp", "{appdata}/Claude/claude_desktop_config.json", "mcp-json", source="P",
-           source_url=_CLAUDE_DESKTOP, os=_WIN, not_read_reason=_NR_MACHINE),
+           source_url=_CLAUDE_DESKTOP, os=_WIN, readers=_MCP_HOST),
         _u("mcp", "{xdg_config}/Claude/claude_desktop_config.json", "mcp-json", source="P",
-           source_url=_CLAUDE_DESKTOP, os=_LINUX, not_read_reason=_NR_MACHINE),
+           source_url=_CLAUDE_DESKTOP, os=_LINUX, readers=_MCP_HOST),
         _p("plugins", "**/*.mcpb", "mcpb-archive", _MCP_GLOB, source="P", source_url=_MCPB,
            note="a publisher's bundle: read from its root `manifest.json`; findings name the archive, with no line"),
         _p("plugins", "**/manifest.json", "mcpb-manifest", _MCP_GLOB, source="P", source_url=_MCPB,
@@ -522,22 +542,21 @@ CLIENTS: tuple[Client, ...] = (
         _scoped("subagents", ".cursor/agents/*.md", source="P", source_url=_CURSOR_SUBAGENTS),
         _scoped("subagents", ".grok/agents/*.md", source="P", source_url=_CURSOR_SUBAGENTS),
         _p("plugins", ".cursor-plugin/plugin.json", "plugin-manifest", source="S", not_read_reason=_NR_PLUGIN),
-        _u("mcp", "~/.cursor/mcp.json", "mcp-json", source="P", source_url=_CURSOR_HOOKS,
-           not_read_reason=_NR_MACHINE),
-        _u("settings", "~/.cursor/permissions.json", "cursor-permissions", source="P", source_url=_CURSOR_HOOKS,
-           not_read_reason=_NR_MACHINE),
-        _u("settings", "~/.cursor/cli-config.json", "cursor-cli", source="S", loaded="unknown",
-           not_read_reason=_NR_MACHINE),
-        _u("hooks", "~/.cursor/hooks.json", "cursor-hooks", source="P", source_url=_CURSOR_HOOKS,
-           not_read_reason=_NR_MACHINE),
+        _u("mcp", "~/.cursor/mcp.json", "mcp-json", _MCP_HOST, source="P", source_url=_CURSOR_HOOKS),
+        _u("settings", "~/.cursor/permissions.json", "cursor-permissions", ("agent_permissions",), source="P",
+           source_url=_CURSOR_PERMISSIONS, note=_USER_READ),
+        _u("settings", "~/.cursor/cli-config.json", "cursor-cli", ("agent_permissions",), source="S",
+           source_url=_CURSOR_CLI_PERMISSIONS, status="legacy", loaded="legacy",
+           note="the legacy Cursor CLI (`cursor-agent`)'s permissions; " + _USER_READ),
+        _u("hooks", "~/.cursor/hooks.json", "cursor-hooks", _HOOKS, source="P", source_url=_CURSOR_HOOKS),
         _u("plugins", "~/.cursor/extensions/extensions.json", "extension-index", ("malicious_extensions",),
            note="read under `--include-user-config`, with the extension folders beside it"),
-        _sys("hooks", "{mac_system_app_support}/Cursor/hooks.json", "cursor-hooks", source="P",
-             source_url=_CURSOR_HOOKS, os=_DARWIN, not_read_reason=_NR_MACHINE),
-        _sys("hooks", "/etc/cursor/hooks.json", "cursor-hooks", source="P", source_url=_CURSOR_HOOKS, os=_LINUX,
-             not_read_reason=_NR_MACHINE),
-        _sys("hooks", "{programdata}/Cursor/hooks.json", "cursor-hooks", source="P", source_url=_CURSOR_HOOKS,
-             os=_WIN, not_read_reason=_NR_MACHINE),
+        _sys("hooks", "{mac_system_app_support}/Cursor/hooks.json", "cursor-hooks", _HOOKS, source="P",
+             source_url=_CURSOR_HOOKS, os=_DARWIN, note=_MACHINE_READ),
+        _sys("hooks", "/etc/cursor/hooks.json", "cursor-hooks", _HOOKS, source="P", source_url=_CURSOR_HOOKS,
+             os=_LINUX, note=_MACHINE_READ),
+        _sys("hooks", "{programdata}/Cursor/hooks.json", "cursor-hooks", _HOOKS, source="P",
+             source_url=_CURSOR_HOOKS, os=_WIN, note=_MACHINE_READ),
     ),
     _client(
         "vscode-copilot", "VS Code Copilot", "active",
@@ -575,14 +594,11 @@ CLIENTS: tuple[Client, ...] = (
                 note="`*.agent.md` or `*.md`"),
         _scoped("subagents", ".github/chatmodes/*.chatmode.md", source="S", status="legacy", loaded="legacy",
                 note="the pages now say to rename a chat mode to `.agent.md`"),
-        _u("mcp", "{copilot_home}/mcp-config.json", "mcp-json", source="P", source_url=_COPILOT_DIR,
-           not_read_reason=_NR_MACHINE),
-        _u("mcp", "{mac_app_support}/Code/User/mcp.json", "mcp-json", source="P", source_url=_VSCODE_MCP,
-           os=_DARWIN, not_read_reason=_NR_MACHINE, note="also the Insiders, VSCodium, Cursor and Windsurf folders"),
-        _u("mcp", "{appdata}/Code/User/mcp.json", "mcp-json", source="P", source_url=_VSCODE_MCP, os=_WIN,
-           not_read_reason=_NR_MACHINE),
-        _u("mcp", "{xdg_config}/Code/User/mcp.json", "mcp-json", source="P", source_url=_VSCODE_MCP, os=_LINUX,
-           not_read_reason=_NR_MACHINE),
+        _u("mcp", "{copilot_home}/mcp-config.json", "mcp-json", _MCP_HOST, source="P", source_url=_COPILOT_DIR),
+        _u("mcp", "{mac_app_support}/Code/User/mcp.json", "mcp-json", _MCP_HOST, source="P", source_url=_VSCODE_MCP,
+           os=_DARWIN, note="VS Code's own folder; the Insiders, VSCodium, Cursor and Windsurf folders are not read"),
+        _u("mcp", "{appdata}/Code/User/mcp.json", "mcp-json", _MCP_HOST, source="P", source_url=_VSCODE_MCP, os=_WIN),
+        _u("mcp", "{xdg_config}/Code/User/mcp.json", "mcp-json", _MCP_HOST, source="P", source_url=_VSCODE_MCP, os=_LINUX),
         _u("settings", "{mac_app_support}/Code/User/settings.json", "vscode-settings", ("agent_permissions",),
            source="P", source_url=_VSCODE_SETTINGS, os=_DARWIN, note=_USER_READ),
         _u("settings", "{appdata}/Code/User/settings.json", "vscode-settings", ("agent_permissions",), source="P",
@@ -591,14 +607,13 @@ CLIENTS: tuple[Client, ...] = (
            source="P", source_url=_VSCODE_SETTINGS, os=_LINUX, note=_USER_READ),
         _u("settings", "{copilot_home}/settings.json", "copilot-settings", ("settings_helpers", "agent_permissions"),
            source="P", source_url=_COPILOT_DIR, note=_USER_READ),
-        _u("hooks", "{copilot_home}/hooks/*.json", "copilot-hooks", source="P", source_url=_COPILOT_HOOKS,
-           not_read_reason=_NR_MACHINE),
+        _u("hooks", "{copilot_home}/hooks/*.json", "copilot-hooks", _HOOKS, source="P", source_url=_COPILOT_HOOKS),
         _u("plugins", "~/.vscode/extensions/extensions.json", "extension-index", ("malicious_extensions",),
            note="read under `--include-user-config`, with the extension folders beside it"),
-        _sys("hooks", "/etc/github-copilot/policy.d/*.json", "copilot-hooks", source="P", source_url=_COPILOT_HOOKS,
-             os=_UNIX, not_read_reason=_NR_MACHINE),
-        _sys("hooks", "{programdata}/GitHub/Copilot/policy.d/*.json", "copilot-hooks", source="P",
-             source_url=_COPILOT_HOOKS, os=_WIN, not_read_reason=_NR_MACHINE),
+        _sys("hooks", "/etc/github-copilot/policy.d/*.json", "copilot-hooks", _HOOKS, source="P",
+             source_url=_COPILOT_HOOKS, os=_UNIX, note=_MACHINE_READ),
+        _sys("hooks", "{programdata}/GitHub/Copilot/policy.d/*.json", "copilot-hooks", _HOOKS, source="P",
+             source_url=_COPILOT_HOOKS, os=_WIN, note=_MACHINE_READ),
     ),
     _client(
         "windsurf", "Windsurf", "superseded",
@@ -612,19 +627,17 @@ CLIENTS: tuple[Client, ...] = (
                 note="still imported by Devin Desktop; `trigger` and `globs` pick when a rule applies"),
         _scoped("commands", ".windsurf/workflows/*.md", source="P", source_url=_DEVIN_WORKFLOWS, status="legacy",
                 note="still imported by Devin Desktop"),
-        _u("mcp", "~/.codeium/windsurf/mcp_config.json", "mcp-json", loaded="legacy", not_read_reason=_NR_MACHINE),
-        _u("hooks", "~/.codeium/windsurf/hooks.json", "windsurf-hooks", source="S", loaded="legacy",
-           not_read_reason=_NR_MACHINE),
-        _sys("hooks", "{mac_system_app_support}/Windsurf/hooks.json", "windsurf-hooks", source="S", os=_DARWIN,
-             loaded="legacy", not_read_reason=_NR_MACHINE),
-        _sys("hooks", "/etc/windsurf/hooks.json", "windsurf-hooks", source="S", os=_LINUX, loaded="legacy",
-             not_read_reason=_NR_MACHINE),
+        _u("mcp", "~/.codeium/windsurf/mcp_config.json", "mcp-json", _MCP_HOST, loaded="legacy"),
+        _u("hooks", "~/.codeium/windsurf/hooks.json", "windsurf-hooks", _HOOKS, source="S", loaded="legacy"),
+        _sys("hooks", "{mac_system_app_support}/Windsurf/hooks.json", "windsurf-hooks", _HOOKS, source="S", os=_DARWIN,
+             loaded="legacy", note=_MACHINE_READ),
+        _sys("hooks", "/etc/windsurf/hooks.json", "windsurf-hooks", _HOOKS, source="S", os=_LINUX, loaded="legacy", note=_MACHINE_READ),
     ),
     _client(
         "amazon-q", "Amazon Q", "active",
         _p("mcp", ".amazonq/mcp.json", "mcp-json", _MCP_ROOT, discover=True, root_server_map=True),
-        _u("mcp", "~/.aws/amazonq/mcp.json", "mcp-json", source="NF", status="unverified", loaded="unknown",
-           not_read_reason=_NR_MACHINE),
+        _u("mcp", "~/.aws/amazonq/mcp.json", "mcp-json", _MCP_HOST, source="NF", status="unverified",
+           loaded="unknown"),
     ),
     _client(
         "gemini-cli", "Gemini CLI", "superseded",
@@ -646,18 +659,19 @@ CLIENTS: tuple[Client, ...] = (
            source_url=_GEMINI_EXTENSIONS, note="its `mcpServers`; `trust` is not honoured in an extension"),
         _p("hooks", "**/hooks/hooks.json", "claude-plugin-hooks", _HOOKS, source="P", source_url=_GEMINI_EXTENSIONS,
            note="at an extension's root, beside its `gemini-extension.json`"),
-        _u("mcp", "~/.gemini/settings.json", "gemini-settings", source="P", source_url=_GEMINI_CONFIG,
-           discover=True, not_read_reason=_NR_MACHINE),
+        _u("mcp", "~/.gemini/settings.json", "gemini-settings", _MCP_HOST, source="P", source_url=_GEMINI_CONFIG,
+           discover=True),
+        _u("hooks", "~/.gemini/settings.json", "gemini-settings", _HOOKS, source="P", source_url=_GEMINI_HOOKS),
         _u("settings", "~/.gemini/settings.json", "gemini-settings", ("agent_permissions",), source="P",
            source_url=_GEMINI_CONFIG, note="its approval keys, " + _USER_READ),
-        _u("plugins", "~/.gemini/extensions/*/gemini-extension.json", "gemini-extension", source="P",
-           source_url=_GEMINI_EXTENSIONS, not_read_reason=_NR_MACHINE),
+        _u("plugins", "~/.gemini/extensions/*/gemini-extension.json", "gemini-extension", _MCP_HOST_GLOB, source="P",
+           source_url=_GEMINI_EXTENSIONS),
         _sys("settings", "/etc/gemini-cli/settings.json", "gemini-settings", source="P", source_url=_GEMINI_CONFIG,
-             os=_LINUX, not_read_reason=_NR_MACHINE),
+             os=_LINUX, not_read_reason=_NR_MANAGED),
         _sys("settings", "{programdata}/gemini-cli/settings.json", "gemini-settings", source="P",
-             source_url=_GEMINI_CONFIG, os=_WIN, not_read_reason=_NR_MACHINE),
+             source_url=_GEMINI_CONFIG, os=_WIN, not_read_reason=_NR_MANAGED),
         _sys("settings", "{mac_system_app_support}/GeminiCli/settings.json", "gemini-settings", source="P",
-             source_url=_GEMINI_CONFIG, os=_DARWIN, not_read_reason=_NR_MACHINE),
+             source_url=_GEMINI_CONFIG, os=_DARWIN, not_read_reason=_NR_MANAGED),
     ),
     _client(
         "goose", "Goose", "active",
@@ -668,12 +682,11 @@ CLIENTS: tuple[Client, ...] = (
         _p("mcp", ".goose/config.json", "goose-json", status="unverified", loaded="no", discover=True,
            not_read_reason="not read yet: no Goose document names a config outside the user config directory"),
         _scoped("instructions", ".goosehints", source="P", source_url=_GOOSE_HINTS),
-        _u("mcp", "~/.config/goose/config.yaml", "goose-yaml", source="P", source_url=_GOOSE_CONFIG, discover=True,
-           not_read_reason=_NR_MACHINE),
-        _u("mcp", "{appdata}/Block/goose/config/config.yaml", "goose-yaml", source="P", source_url=_GOOSE_CONFIG,
-           os=_WIN, not_read_reason=_NR_MACHINE),
+        _u("mcp", "~/.config/goose/config.yaml", "goose-yaml", _MCP_HOST, source="P", source_url=_GOOSE_CONFIG, discover=True),
+        _u("mcp", "{appdata}/Block/goose/config/config.yaml", "goose-yaml", _MCP_HOST, source="P", source_url=_GOOSE_CONFIG,
+           os=_WIN),
         _u("instructions", "{xdg_config}/goose/.goosehints", "markdown", source="P", source_url=_GOOSE_CONFIG,
-           os=_UNIX, not_read_reason=_NR_MACHINE),
+           os=_UNIX, not_read_reason=_NR_USER_SCOPED),
     ),
     _client(
         "continue", "Continue", "active",
@@ -685,10 +698,8 @@ CLIENTS: tuple[Client, ...] = (
                 note="`alwaysApply`, `globs` and `regex` pick when a rule applies"),
         _scoped("commands", ".continue/prompts/*", source="P", source_url=_CONTINUE_PROMPTS,
                 note="`.md` or the older `.prompt`; one without `invokable` loads as a rule"),
-        _u("mcp", "~/.continue/config.json", "mcp-json", loaded="legacy", status="legacy", discover=True,
-           not_read_reason=_NR_MACHINE),
-        _u("mcp", "~/.continue/config.yaml", "continue-yaml", source="P", source_url=_CONTINUE_MCP,
-           not_read_reason=_NR_MACHINE),
+        _u("mcp", "~/.continue/config.json", "mcp-json", _MCP_HOST, loaded="legacy", status="legacy", discover=True),
+        _u("mcp", "~/.continue/config.yaml", "continue-yaml", _MCP_HOST, source="P", source_url=_CONTINUE_MCP),
     ),
     _client(
         "roo-code", "Roo Code", "archived",
@@ -725,10 +736,8 @@ CLIENTS: tuple[Client, ...] = (
            "disagree on them"),
         _scoped("commands", ".kiro/prompts/*.md", source="P", source_url=_KIRO_PROMPTS,
                 note="the page names the folder, not the files' extension"),
-        _u("mcp", "~/.kiro/settings/mcp.json", "mcp-json", source="P", source_url=_KIRO_MCP,
-           not_read_reason=_NR_MACHINE),
-        _u("hooks", "~/.kiro/hooks/*.json", "kiro-hooks", source="P", source_url=_KIRO_HOOKS,
-           not_read_reason=_NR_MACHINE),
+        _u("mcp", "~/.kiro/settings/mcp.json", "mcp-json", _MCP_HOST, source="P", source_url=_KIRO_MCP),
+        _u("hooks", "~/.kiro/hooks/*.json", "kiro-hooks", _HOOKS, source="P", source_url=_KIRO_HOOKS),
     ),
     _client(
         "zcode", "ZCode", "active",
@@ -762,25 +771,26 @@ CLIENTS: tuple[Client, ...] = (
            source="P", source_url=_CODEX_PLUGINS, note="read as a Claude Code marketplace manifest"),
         _u("settings", "{codex_home}/config.toml", "codex-toml", ("trust_boundary", "codex_config", "settings_helpers"),
            source="P", source_url=_CODEX_CONFIG, note="read under `--include-user-config`"),
+        _u("mcp", "{codex_home}/config.toml", "codex-toml", _MCP_HOST, source="P", source_url=_CODEX_CONFIG,
+           note="`[mcp_servers.<id>]` tables"),
         _u("settings", "{codex_home}/*.config.toml", "codex-toml", ("codex_config", "settings_helpers"), source="P",
            source_url=_CODEX_CONFIG, note="a profile file `--profile` selects; read under `--include-user-config`"),
-        _u("hooks", "{codex_home}/hooks.json", "codex-hooks-json", source="P", source_url=_CODEX_HOOKS,
-           not_read_reason=_NR_MACHINE),
+        _u("hooks", "{codex_home}/hooks.json", "codex-hooks-json", _HOOKS, source="P", source_url=_CODEX_HOOKS),
         _u("instructions", "{codex_home}/AGENTS.md", "markdown", ("agent_config",), source="P",
            source_url=_CODEX_CONFIG, note="read under `--include-user-config`"),
         _u("instructions", "{codex_home}/AGENTS.override.md", "markdown", ("agent_config",), source="P",
            source_url=_CODEX_CONFIG, note="read under `--include-user-config`"),
         _u("subagents", "{codex_home}/agents/*.toml", "codex-agent-toml", source="P", source_url=_CODEX_CONFIG,
-           not_read_reason=_NR_MACHINE),
+           not_read_reason=_NR_USER_SCOPED),
         _sys("settings", "/etc/codex/requirements.toml", "codex-requirements", source="P", source_url=_CODEX_CONFIG,
              os=_UNIX, not_read_reason="not read: an admin restriction file tightens a client, never loosens it"),
         _sys("settings", "{programdata}/OpenAI/Codex/requirements.toml", "codex-requirements", source="P",
              source_url=_CODEX_CONFIG, os=_WIN,
              not_read_reason="not read: an admin restriction file tightens a client, never loosens it"),
-        _sys("hooks", "/etc/codex/hooks.json", "codex-hooks-json", source="P", source_url=_CODEX_HOOKS, os=_UNIX,
-             not_read_reason=_NR_MACHINE),
-        _sys("hooks", "{programdata}/OpenAI/Codex/hooks.json", "codex-hooks-json", source="P",
-             source_url=_CODEX_HOOKS, os=_WIN, not_read_reason=_NR_MACHINE),
+        _sys("hooks", "/etc/codex/hooks.json", "codex-hooks-json", _HOOKS, source="P", source_url=_CODEX_HOOKS,
+             os=_UNIX, note=_MACHINE_READ),
+        _sys("hooks", "{programdata}/OpenAI/Codex/hooks.json", "codex-hooks-json", _HOOKS, source="P",
+             source_url=_CODEX_HOOKS, os=_WIN, note=_MACHINE_READ),
     ),
     _client(
         "devin-desktop", "Devin Desktop", "active",
@@ -797,14 +807,14 @@ CLIENTS: tuple[Client, ...] = (
            loaded="after-trust", discover=True),
         _p("hooks", ".devin/config.local.json", "devin-config", _PROMPT_HOOKS, source="P", source_url=_DEVIN_HOOKS,
            loaded="after-trust", discover=True),
-        _u("mcp", "{xdg_config}/devin/mcp_config.json", "mcp-json", source="P", source_url=_DEVIN_HOOKS, os=_UNIX,
-           not_read_reason=_NR_MACHINE),
-        _u("mcp", "{appdata}/devin/mcp_config.json", "mcp-json", source="P", source_url=_DEVIN_HOOKS, os=_WIN,
-           not_read_reason=_NR_MACHINE),
-        _u("hooks", "{xdg_config}/devin/config.json", "devin-config", source="P", source_url=_DEVIN_HOOKS, os=_UNIX,
-           not_read_reason=_NR_MACHINE),
-        _u("hooks", "{appdata}/devin/config.json", "devin-config", source="P", source_url=_DEVIN_HOOKS, os=_WIN,
-           not_read_reason=_NR_MACHINE),
+        _u("mcp", "{xdg_config}/devin/mcp_config.json", "mcp-json", _MCP_HOST, source="P", source_url=_DEVIN_HOOKS,
+           os=_UNIX),
+        _u("mcp", "{appdata}/devin/mcp_config.json", "mcp-json", _MCP_HOST, source="P", source_url=_DEVIN_HOOKS,
+           os=_WIN),
+        _u("hooks", "{xdg_config}/devin/config.json", "devin-config", _HOOKS, source="P", source_url=_DEVIN_HOOKS,
+           os=_UNIX),
+        _u("hooks", "{appdata}/devin/config.json", "devin-config", _HOOKS, source="P", source_url=_DEVIN_HOOKS,
+           os=_WIN),
     ),
     _client(
         "cline", "Cline", "active",
@@ -820,14 +830,14 @@ CLIENTS: tuple[Client, ...] = (
         _p("memory", "memory-bank/**/*.md", "markdown", ("agent_config",), source="P", source_url=_CLINE_MEMORY,
            note="a prompt convention: `.clinerules/memory-bank.md` tells Cline to read every file here at the "
            "start of each task"),
-        _u("mcp", "~/.cline/data/settings/cline_mcp_settings.json", "mcp-json", source="P", source_url=_CLINE_MCP,
-           not_read_reason=_NR_MACHINE),
+        _u("mcp", "~/.cline/data/settings/cline_mcp_settings.json", "mcp-json", _MCP_HOST, source="P",
+           source_url=_CLINE_MCP),
         _u("mcp", "{mac_app_support}/Code/User/globalStorage/saoudrizwan.claude-dev/settings/cline_mcp_settings.json",
-           "mcp-json", source="S", os=_DARWIN, not_read_reason=_NR_MACHINE),
+           "mcp-json", _MCP_HOST, source="S", os=_DARWIN),
         _u("mcp", "{appdata}/Code/User/globalStorage/saoudrizwan.claude-dev/settings/cline_mcp_settings.json",
-           "mcp-json", source="S", os=_WIN, not_read_reason=_NR_MACHINE),
+           "mcp-json", _MCP_HOST, source="S", os=_WIN),
         _u("mcp", "{xdg_config}/Code/User/globalStorage/saoudrizwan.claude-dev/settings/cline_mcp_settings.json",
-           "mcp-json", source="S", os=_LINUX, not_read_reason=_NR_MACHINE),
+           "mcp-json", _MCP_HOST, source="S", os=_LINUX),
         _u("settings", "~/.cline/data/settings/cline_mcp_settings.json", "mcp-json", ("agent_permissions",),
            source="P", source_url=_CLINE_MCP, note=_CLINE_APPROVALS),
         _u("settings", "{mac_app_support}/Code/User/globalStorage/saoudrizwan.claude-dev/settings/cline_mcp_settings.json",
@@ -836,8 +846,8 @@ CLIENTS: tuple[Client, ...] = (
            "mcp-json", ("agent_permissions",), source="S", os=_WIN, note=_CLINE_APPROVALS),
         _u("settings", "{xdg_config}/Code/User/globalStorage/saoudrizwan.claude-dev/settings/cline_mcp_settings.json",
            "mcp-json", ("agent_permissions",), source="S", os=_LINUX, note=_CLINE_APPROVALS),
-        _u("hooks", "~/Documents/Cline/Rules/Hooks/*", "cline-hook-script", source="P", source_url=_CLINE_HOOKS,
-           os=_UNIX, not_read_reason=_NR_MACHINE),
+        _u("hooks", "~/Documents/Cline/Rules/Hooks/*", "cline-hook-script", _HOOKS, source="P", source_url=_CLINE_HOOKS,
+           os=_UNIX, note="a script named for its hook, with no extension"),
     ),
     _client(
         "kilo-code", "Kilo Code", "active",
@@ -866,9 +876,8 @@ CLIENTS: tuple[Client, ...] = (
            discover=True, note="`context_servers`; Zed's page does not say whether a project's settings may add one"),
         _scoped("instructions", ".rules", source="P", source_url=_ZED_INSTRUCTIONS,
                 note="Zed reads the first of its instruction file names it finds"),
-        _u("mcp", "{xdg_config}/zed/settings.json", "zed-settings", source="S", os=_UNIX,
-           not_read_reason=_NR_MACHINE),
-        _u("mcp", "{appdata}/Zed/settings.json", "zed-settings", source="S", os=_WIN, not_read_reason=_NR_MACHINE),
+        _u("mcp", "{xdg_config}/zed/settings.json", "zed-settings", _MCP_HOST, source="S", os=_UNIX),
+        _u("mcp", "{appdata}/Zed/settings.json", "zed-settings", _MCP_HOST, source="S", os=_WIN),
         _u("settings", "{xdg_config}/zed/settings.json", "zed-settings", ("agent_permissions",), source="P",
            source_url=_ZED_TOOL_PERMISSIONS, os=_UNIX, note=_ZED_USER),
         _u("settings", "{appdata}/Zed/settings.json", "zed-settings", ("agent_permissions",), source="P",
@@ -891,16 +900,15 @@ CLIENTS: tuple[Client, ...] = (
                 note="the singular folder, which the agents page no longer names"),
         _scoped("commands", ".opencode/commands/*.md", source="P", source_url=_OPENCODE_COMMANDS),
         _scoped("commands", ".opencode/command/*.md", source="P", source_url=_OPENCODE_COMMANDS, status="legacy"),
-        _u("mcp", "{xdg_config}/opencode/opencode.json", "opencode", source="P", source_url=_OPENCODE_CONFIG,
-           os=_UNIX, not_read_reason=_NR_MACHINE),
-        _u("mcp", "{xdg_config}/opencode/opencode.jsonc", "opencode", source="P", source_url=_OPENCODE_CONFIG,
-           os=_UNIX, not_read_reason=_NR_MACHINE),
-        _sys("mcp", "{mac_system_app_support}/opencode/opencode.json", "opencode", source="P",
-             source_url=_OPENCODE_CONFIG, os=_DARWIN, not_read_reason=_NR_MACHINE),
-        _sys("mcp", "/etc/opencode/opencode.json", "opencode", source="P", source_url=_OPENCODE_CONFIG, os=_LINUX,
-             not_read_reason=_NR_MACHINE),
-        _sys("mcp", "{programdata}/opencode/opencode.json", "opencode", source="P", source_url=_OPENCODE_CONFIG,
-             os=_WIN, not_read_reason=_NR_MACHINE),
+        _u("mcp", "{xdg_config}/opencode/opencode.json", "opencode", _MCP_HOST, source="P", source_url=_OPENCODE_CONFIG,
+           os=_UNIX),
+        _u("mcp", "{xdg_config}/opencode/opencode.jsonc", "opencode", _MCP_HOST, source="P", source_url=_OPENCODE_CONFIG,
+           os=_UNIX),
+        _sys("mcp", "{mac_system_app_support}/opencode/opencode.json", "opencode", _MCP_HOST, source="P",
+             source_url=_OPENCODE_CONFIG, os=_DARWIN, note=_MACHINE_READ),
+        _sys("mcp", "/etc/opencode/opencode.json", "opencode", _MCP_HOST, source="P", source_url=_OPENCODE_CONFIG, os=_LINUX, note=_MACHINE_READ),
+        _sys("mcp", "{programdata}/opencode/opencode.json", "opencode", _MCP_HOST, source="P", source_url=_OPENCODE_CONFIG,
+             os=_WIN, note=_MACHINE_READ),
     ),
     _client(
         "amp", "Amp", "active",
@@ -910,20 +918,18 @@ CLIENTS: tuple[Client, ...] = (
            loaded="unknown", discover=True, note=_AMP_WORKSPACE),
         _scoped("instructions", "AGENT.md", source="P", source_url=_AMP_AGENTS_MD,
                 note="read where a folder has no `AGENTS.md`"),
-        _u("mcp", "{xdg_config}/amp/settings.json", "amp-settings", source="P", source_url=_AMP_SETTINGS, os=_UNIX,
-           not_read_reason=_NR_MACHINE),
-        _u("mcp", "~/.config/amp/settings.json", "amp-settings", source="P", source_url=_AMP_SETTINGS, os=_WIN,
-           not_read_reason=_NR_MACHINE),
+        _u("mcp", "{xdg_config}/amp/settings.json", "amp-settings", _MCP_HOST, source="P", source_url=_AMP_SETTINGS, os=_UNIX),
+        _u("mcp", "~/.config/amp/settings.json", "amp-settings", _MCP_HOST, source="P", source_url=_AMP_SETTINGS, os=_WIN),
         _u("settings", "{xdg_config}/amp/settings.json", "amp-settings", ("agent_permissions",), source="P",
            source_url=_AMP_SETTINGS, os=_UNIX, note=_AMP_USER),
         _u("settings", "~/.config/amp/settings.json", "amp-settings", ("agent_permissions",), source="P",
            source_url=_AMP_SETTINGS, os=_WIN, note=_AMP_USER),
         _sys("settings", "{mac_system_app_support}/ampcode/managed-settings.json", "amp-settings", source="P",
-             source_url=_AMP_SETTINGS, os=_DARWIN, not_read_reason=_NR_MACHINE),
+             source_url=_AMP_SETTINGS, os=_DARWIN, not_read_reason=_NR_AMP_SETTINGS),
         _sys("settings", "/etc/ampcode/managed-settings.json", "amp-settings", source="P", source_url=_AMP_SETTINGS,
-             os=_LINUX, not_read_reason=_NR_MACHINE),
+             os=_LINUX, not_read_reason=_NR_AMP_SETTINGS),
         _sys("settings", "{programdata}/ampcode/managed-settings.json", "amp-settings", source="P",
-             source_url=_AMP_SETTINGS, os=_WIN, not_read_reason=_NR_MACHINE),
+             source_url=_AMP_SETTINGS, os=_WIN, not_read_reason=_NR_AMP_SETTINGS),
     ),
     _client(
         "jetbrains-junie", "JetBrains Junie", "active",
@@ -937,21 +943,19 @@ CLIENTS: tuple[Client, ...] = (
         _scoped("instructions", ".junie/rules/*.md", source="P", source_url=_JUNIE_GUIDELINES),
         _scoped("commands", ".junie/commands/*.md", source="P", source_url=_JUNIE_COMMANDS),
         _scoped("subagents", ".junie/agents/*.md", source="P", source_url=_JUNIE_SUBAGENTS),
-        _u("mcp", "~/.junie/mcp/mcp.json", "mcp-json", source="P", source_url=_JUNIE, loaded="after-approval",
-           not_read_reason=_NR_MACHINE),
-        _u("mcp", "~/.jetbrains/mcp/mcp.json", "mcp-json", source="P", source_url=_JUNIE, loaded="after-approval",
-           not_read_reason=_NR_MACHINE),
+        _u("mcp", "~/.junie/mcp/mcp.json", "mcp-json", _MCP_HOST, source="P", source_url=_JUNIE, loaded="after-approval"),
+        _u("mcp", "~/.jetbrains/mcp/mcp.json", "mcp-json", _MCP_HOST, source="P", source_url=_JUNIE, loaded="after-approval"),
     ),
     _client(
         "factory", "Factory", "active",
         _p("mcp", ".factory/mcp.json", "mcp-json", _MCP_ROOT, source="P", source_url=_FACTORY, discover=True,
            root_server_map=True, note="the root copy only; Factory also reads its ancestors' copies"),
         _scoped("subagents", ".factory/droids/*.md", source="P", source_url=_FACTORY_DROIDS),
-        _u("mcp", "~/.factory/mcp.json", "mcp-json", source="P", source_url=_FACTORY, not_read_reason=_NR_MACHINE),
+        _u("mcp", "~/.factory/mcp.json", "mcp-json", _MCP_HOST, source="P", source_url=_FACTORY),
     ),
     _client(
         "lm-studio", "LM Studio", "active",
-        _u("mcp", "~/.lmstudio/mcp.json", "mcp-json", source="S", not_read_reason=_NR_MACHINE),
+        _u("mcp", "~/.lmstudio/mcp.json", "mcp-json", _MCP_HOST, source="S"),
     ),
     _client(
         "trae", "Trae", "active",
@@ -965,7 +969,7 @@ CLIENTS: tuple[Client, ...] = (
                 note="`type` (`always_apply`, `agent_requested`, `manual`) picks when a rule applies"),
         _scoped("instructions", ".augment/rules/**/*.mdc", source="P", source_url=_AUGMENT_RULES, discover=True),
         _scoped("instructions", ".augment-guidelines", source="P", source_url=_AUGMENT_GUIDELINES, discover=True),
-        _u("instructions", "~/.augment/rules/**/*.md", "markdown", source="S", not_read_reason=_NR_MACHINE),
+        _u("instructions", "~/.augment/rules/**/*.md", "markdown", source="S", not_read_reason=_NR_USER_SCOPED),
     ),
     _client(
         "warp", "Warp", "active",
@@ -1407,6 +1411,11 @@ def _permission_key_rows() -> dict[tuple[str, str, str], KeyScope]:
         rows[("cursor", key, "project")] = KeyScope("unknown", unstated, _CURSOR_PERMISSIONS)
     rows[("cursor", "permissions.allow", "project")] = KeyScope(
         "legacy", "the legacy Cursor CLI (`cursor-agent`) reads it; Grok Build's terminal reads `.grok/config.toml`",
+        _CURSOR_CLI_PERMISSIONS)
+    for key in ("mcpAllowlist", "terminalAllowlist"):
+        rows[("cursor", key, "user")] = KeyScope("yes", "", _CURSOR_PERMISSIONS)
+    rows[("cursor", "permissions.allow", "user")] = KeyScope(
+        "legacy", "the legacy Cursor CLI (`cursor-agent`) reads it; Grok Build's terminal reads `~/.grok/config.toml`",
         _CURSOR_CLI_PERMISSIONS)
     rows[("kiro", "autoApprove", "project")] = KeyScope("after-trust", "", _KIRO_MCP)
     rows[("roo-code", "alwaysAllow", "project")] = KeyScope(
@@ -1903,14 +1912,160 @@ def user_files(
         if expanded is None:
             continue
         target = Path(str(expanded))
+        if scope == "system" and _SYSTEM_ROOT is not None:
+            target = _SYSTEM_ROOT.joinpath(*target.parts[1:])
         if not _has_glob(surface.pattern):
-            found = [target] if target.is_file() else []
+            found = [target] if _is_file(target) else []
         else:
-            parts = target.parts
-            first = next(i for i, part in enumerate(parts) if "*" in part)
-            found = sorted(p for p in Path(*parts[:first]).glob("/".join(parts[first:])) if p.is_file())
+            found = _host_glob(target)
         out.extend(Located(p, surface, p.as_posix()) for p in found)
     return out
+
+
+#: The directory a system row's absolute path is looked for below; None is the file
+#: system's own root. Tests point it at a directory that stands in for `/` (or `C:\`),
+#: since `/etc` and `/Library/Application Support` cannot be written there.
+_SYSTEM_ROOT: Path | None = None
+
+#: At most this many files one user or system row's glob names, the first in sorted
+#: order; a `**` row is walked at most `HOST_GLOB_MAX_DEPTH` directories below its fixed
+#: part, and its walk stops at the cap. A home folder is the user's own, but
+#: `aak discover` and `aak scan --machine` must not grow without bound on a folder of a
+#: million files.
+HOST_GLOB_MAX_FILES = 500
+HOST_GLOB_MAX_DEPTH = 8
+
+
+def _is_file(path: Path) -> bool:
+    """`path.is_file()`, False where the user may not look (a system folder without
+    read permission raises rather than answering on Python 3.9 to 3.13)."""
+    try:
+        return path.is_file()
+    except OSError:
+        return False
+
+
+def _host_glob(target: Path) -> list[Path]:
+    """The files a user or system row's globbed path names, capped (`HOST_GLOB_MAX_FILES`)."""
+    from agent_audit_kit.scanners._helpers import kept_dirs
+
+    parts = target.parts
+    first = next(i for i, part in enumerate(parts) if "*" in part)
+    base = Path(*parts[:first])
+    rest = "/".join(parts[first:])
+    if "**" not in parts[first:]:
+        try:
+            matches = sorted(p for p in base.glob(rest) if _is_file(p))
+        except OSError:
+            return []
+        return matches[:HOST_GLOB_MAX_FILES]
+    regex = _rooted(rest)
+    found: list[Path] = []
+    base_str = os.fspath(base)
+    for dirpath, dirnames, filenames in os.walk(base_str):
+        rel_dir = os.path.relpath(dirpath, base_str)
+        depth = 0 if rel_dir == os.curdir else rel_dir.count(os.sep) + 1
+        dirnames[:] = sorted(kept_dirs(dirpath, dirnames, base)) if depth < HOST_GLOB_MAX_DEPTH else []
+        prefix = "" if rel_dir == os.curdir else rel_dir.replace(os.sep, "/") + "/"
+        for name in sorted(filenames):
+            path = Path(dirpath) / name
+            if regex.fullmatch(prefix + name) and _is_file(path):
+                found.append(path)
+                if len(found) >= HOST_GLOB_MAX_FILES:
+                    return found
+    return found
+
+
+def host_files(
+    *,
+    kinds: Iterable[str] = KINDS,
+    readers: str | None = None,
+    user: bool = True,
+    system: bool = False,
+    os_name: str | None = None,
+    env: Mapping[str, str] | None = None,
+    home: Path | None = None,
+) -> list[Located]:
+    """The files of this machine's user rows, system rows or both, each file once.
+
+    What `--include-user-config` reads (`user`) and `aak scan --machine` reads (`user`
+    and `system`), through the rows alone: nothing outside the paths the table names
+    is opened. A home directory Python cannot find (`Path.home()` raising) leaves the
+    user rows out; the system rows do not depend on it.
+
+    Args:
+        kinds: Only rows of these kinds.
+        readers: Only rows this scanner module reads.
+        user: The user rows.
+        system: The system rows.
+        os_name: The OS whose rows apply; this one by default.
+        env: The environment the anchors read; `os.environ` by default.
+        home: The home directory; `Path.home()` by default.
+
+    Returns:
+        One `Located` per file, user rows first, in table order; a file two rows name
+        is given with the first.
+    """
+    try:
+        home_dir: Path | None = Path.home() if home is None else home
+    except (RuntimeError, KeyError):
+        home_dir = None
+    found: dict[Path, Located] = {}
+    wanted = [("user", home_dir)] if user and home_dir is not None else []
+    if system:
+        wanted.append(("system", home_dir or Path(os.sep)))
+    for scope, base in wanted:
+        assert base is not None
+        for loc in user_files(kinds=kinds, scope=scope, readers=readers, os_name=os_name, env=env, home=base):
+            found.setdefault(loc.path, loc)
+    return list(found.values())
+
+
+#: The values a scanner's `surface_scope` takes: `project` reads the project, and the
+#: user's files too under `include_user_config`; `machine` (`aak scan --machine`) reads
+#: this user's files and the machine-wide ones, and never walks a project tree.
+SURFACE_SCOPES: tuple[str, ...] = ("project", "machine")
+
+
+def scope_reach(include_user_config: bool, surface_scope: str) -> tuple[bool, bool, bool]:
+    """`(project, user, system)`: which rows' files a scanner given these reads.
+
+    Raises:
+        ValueError: For a `surface_scope` not in `SURFACE_SCOPES`.
+    """
+    if surface_scope == "machine":
+        return False, True, True
+    if surface_scope != "project":
+        raise ValueError(f"surface_scope must be one of {SURFACE_SCOPES}, not {surface_scope!r}")
+    return True, include_user_config, False
+
+
+def host_mcp_files(*, user: bool = True, system: bool = False) -> list[Located]:
+    """The user and system MCP configs the MCP readers read, in every dialect: the
+    rows of an MCP dialect `mcp_config` reads (`_MCP_HOST`, `_MCP_HOST_GLOB`), which
+    every other MCP reader that takes the scope follows."""
+    return [
+        loc for loc in host_files(readers="mcp_config", user=user, system=system)
+        if loc.surface.dialect in MCP_SERVER_DIALECTS
+    ]
+
+
+def scoped_mcp_config_files(
+    root: Path, *, reach: str = "any", include_user_config: bool = False, surface_scope: str = "project",
+) -> list[Path]:
+    """`mcp_config_files(root, reach=reach)` for a project scan, with the user's MCP
+    configs after them under `include_user_config`; under `surface_scope="machine"`
+    the user's and the machine-wide ones alone (`host_mcp_files`), no walk of `root`.
+
+    A user file that is also one of the project's (the scanned root is the home
+    directory) is listed once, as the project's.
+    """
+    project, user, system = scope_reach(include_user_config, surface_scope)
+    found: dict[Path, None] = dict.fromkeys(mcp_config_files(root, reach=reach)) if project else {}
+    if user or system:
+        for loc in host_mcp_files(user=user, system=system):
+            found.setdefault(loc.path, None)
+    return list(found)
 
 
 def root_files(root: Path, *, readers: str, kinds: Iterable[str] = KINDS) -> list[Located]:

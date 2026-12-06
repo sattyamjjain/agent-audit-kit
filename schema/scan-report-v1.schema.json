@@ -16,6 +16,10 @@
       "type": "string",
       "description": "The AgentAuditKit release that wrote the report, e.g. 0.6.40."
     },
+    "scope": {
+      "enum": ["machine"],
+      "description": "Written by `aak scan --machine`, which reads this user's and the machine-wide agent configs alone; every finding's filePath is then absolute. A project scan writes no scope."
+    },
     "summary": {"$ref": "#/$defs/summary"},
     "findings": {
       "type": "array",

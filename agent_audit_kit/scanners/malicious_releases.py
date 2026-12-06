@@ -77,7 +77,9 @@ from agent_audit_kit.models import Finding
 
 from ._dependency_pins import read_manifest, read_text
 from ._ecosystem_deps import dependency_file, entries, read_limit, verb
-from ._helpers import MCP_SERVER_KEYS, find_line_numbers, kept_dirs, make_finding, read_text_capped, strip_jsonc
+from ._helpers import (
+    MCP_SERVER_KEYS, find_line_numbers, kept_dirs, make_finding, read_text_capped, shown_path, strip_jsonc,
+)
 from ._launcher_caches import metadata_version_line, npm_cache_dir, npx_cached, resolved, uv_cache_dir, uv_cached
 from ._launchers import is_registry_spec, launch_head, nuget_exact
 from ._manifest_deps import (
@@ -691,7 +693,9 @@ def _repository_findings(path: Path, text: str, rel: str, feed: Feed) -> list[Fi
     return findings
 
 
-def scan(project_root: Path, include_user_config: bool = False) -> tuple[list[Finding], set[str]]:
+def scan(
+    project_root: Path, include_user_config: bool = False, surface_scope: str = "project",
+) -> tuple[list[Finding], set[str]]:
     """Report declared, resolved, installed, cached or referenced malicious
     releases, and unpinned launches of packages that have any.
 
@@ -699,17 +703,22 @@ def scan(project_root: Path, include_user_config: bool = False) -> tuple[list[Fi
         project_root: The root directory of the project, or an unpacked image
             root filesystem.
         include_user_config: Also read this host's npx and uv caches, outside the
-            project (`aak scan --include-user-config`). Off by default: a scan
-            reads the user's home only when asked.
+            project, and every client's user MCP config the surface table lists
+            (`aak scan --include-user-config`). Off by default: a scan reads the
+            user's home only when asked.
+        surface_scope: `machine` (`aak scan --machine`) reads the user's and the
+            machine-wide MCP configs and the launcher caches alone: no project
+            file and no site-packages directory.
 
     Returns:
         A tuple of (list of findings, set of scanned file paths: relative to the
-        root, absolute for a cache outside it).
+        root, absolute for a cache or a user's config outside it).
     """
     feed = load_feed()
     findings: list[Finding] = []
     scanned: set[str] = set()
-    for path, kind in _files(project_root):
+    project, user, system = surfaces.scope_reach(include_user_config, surface_scope)
+    for path, kind in _files(project_root) if project else ():
         rel = path.relative_to(project_root).as_posix()
         if kind == "mcp-dialect":
             dialect_found = _dialect_findings(path, rel, feed)
@@ -724,9 +733,18 @@ def scan(project_root: Path, include_user_config: bool = False) -> tuple[list[Fi
             found = _image_findings(path, rel, feed)
         scanned.add(rel)
         findings.extend(found)
+    for located in surfaces.host_mcp_files(user=user, system=system) if user or system else ():
+        rel = shown_path(located.path, project_root)
+        if rel in scanned:
+            continue  # a user file that is the project's own (the scanned root is the home)
+        host_found = _dialect_findings(located.path, rel, feed)
+        if host_found is not None:
+            scanned.add(rel)
+            findings.extend(host_found)
     reported: set[Path] = set()
-    findings.extend(_installed_findings(project_root, feed, scanned, reported))
-    if include_user_config:
+    if project:
+        findings.extend(_installed_findings(project_root, feed, scanned, reported))
+    if user:
         findings.extend(_npx_cache_findings(feed, scanned))
         findings.extend(_uv_cache_findings(feed, scanned, reported))
     return findings, scanned

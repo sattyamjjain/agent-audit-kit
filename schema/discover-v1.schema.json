@@ -1,0 +1,140 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/sattyamjjain/agent-audit-kit/main/schema/discover-v1.schema.json",
+  "title": "AgentAuditKit agent inventory, discover-v1",
+  "description": "What `aak discover --format json` writes (docs/discover.md): every agent client config file found on this machine, and in the project when a PATH is given. Within discover-v1 keys are only added, never renamed, retyped or removed, so a consumer must accept keys this schema does not list. No value a config holds beyond a server's name, launcher, fetched package spec and URL host is written: no environment value, header, argument or token.",
+  "type": "object",
+  "required": [
+    "schemaVersion", "tool", "generatedAt", "host", "user", "scope", "projectRoot", "summary", "clients",
+    "count", "agents"
+  ],
+  "additionalProperties": true,
+  "properties": {
+    "schemaVersion": {
+      "const": "discover-v1",
+      "description": "The inventory's contract version. A consumer that reads only discover-v1 should refuse any other value."
+    },
+    "tool": {
+      "type": "object",
+      "required": ["name", "version"],
+      "properties": {
+        "name": {"const": "agent-audit-kit"},
+        "version": {"type": "string", "description": "The AgentAuditKit release that wrote the inventory."}
+      }
+    },
+    "generatedAt": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$",
+      "description": "When the inventory was taken, UTC; SOURCE_DATE_EPOCH when that variable is set."
+    },
+    "host": {
+      "type": "object",
+      "required": ["name", "os", "osVersion", "arch"],
+      "properties": {
+        "name": {"type": "string", "description": "The host name, or with --redact-identity `sha256:` and 12 hex digits of its salted hash."},
+        "os": {"enum": ["darwin", "linux", "win32"]},
+        "osVersion": {"type": "string"},
+        "arch": {"type": "string"}
+      }
+    },
+    "user": {
+      "type": "object",
+      "required": ["name", "home"],
+      "properties": {
+        "name": {"type": "string", "description": "The login name, or with --redact-identity its salted hash; empty when the uid has none."},
+        "home": {"type": "string", "description": "The home directory the user rows were looked for in, `~` with --redact-identity, empty when Python found none."}
+      }
+    },
+    "scope": {
+      "enum": ["machine", "project+machine"],
+      "description": "machine without a PATH; project+machine with one, which adds the project's own config files."
+    },
+    "projectRoot": {"type": ["string", "null"], "description": "The project's absolute path in POSIX form, or null."},
+    "summary": {
+      "type": "object",
+      "required": ["clients", "surfaces", "mcpServers", "hooks"],
+      "properties": {
+        "clients": {"type": "integer", "minimum": 0, "description": "Clients with at least one file found."},
+        "surfaces": {"type": "integer", "minimum": 0, "description": "Files found, each (client, file) once."},
+        "mcpServers": {"type": "integer", "minimum": 0},
+        "hooks": {"type": "integer", "minimum": 0}
+      }
+    },
+    "clients": {
+      "type": "array",
+      "description": "Each client with a file found, in the order of the surface table (`aak discover --list-surfaces`).",
+      "items": {"$ref": "#/$defs/client"}
+    },
+    "count": {
+      "type": "integer",
+      "minimum": 0,
+      "deprecated": true,
+      "description": "Deprecated: the length of agents. Kept with its pre-discover-v1 meaning; removed in a later minor release, as docs/discover.md says."
+    },
+    "agents": {
+      "type": "array",
+      "deprecated": true,
+      "description": "Deprecated: the list `aak discover --format json` wrote before discover-v1, one entry per client with its project files and its home-directory files under a `<client> (user)` name. Use clients instead.",
+      "items": {
+        "type": "object",
+        "required": ["name", "config_files", "mcp_server_count", "hook_count", "not_scanned_files"],
+        "properties": {
+          "name": {"type": "string"},
+          "config_files": {"type": "array", "items": {"type": "string"}},
+          "mcp_server_count": {"type": "integer", "minimum": 0},
+          "hook_count": {"type": "integer", "minimum": 0},
+          "not_scanned_files": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "client": {
+      "type": "object",
+      "required": ["id", "name", "status", "surfaces"],
+      "properties": {
+        "id": {"type": "string"},
+        "name": {"type": "string"},
+        "status": {"enum": ["active", "superseded", "archived", "format"]},
+        "surfaces": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/surface"}}
+      }
+    },
+    "surface": {
+      "type": "object",
+      "required": [
+        "kind", "kinds", "scope", "pattern", "path", "sizeBytes", "modified", "parse", "scanned", "mcpServers",
+        "hookCount", "hookEvents"
+      ],
+      "properties": {
+        "kind": {"type": "string", "description": "The first kind the surface table gives the file for this client."},
+        "kinds": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+        "scope": {"enum": ["project", "user", "system"]},
+        "pattern": {"type": "string", "description": "The surface table's pattern, its anchor ({appdata}, {xdg_config}, ~, ...) unexpanded."},
+        "path": {"type": "string", "description": "The absolute path in POSIX form; ~/... under the home with --redact-identity."},
+        "sizeBytes": {"type": "integer", "minimum": 0},
+        "modified": {"type": "string", "description": "The modification time, ISO 8601 UTC, or empty when it could not be read."},
+        "parse": {
+          "enum": ["ok", "error", "refused", "not-parsed"],
+          "description": "ok; error, unreadable or not valid in its dialect; refused, a hostile file the capped readers refused; not-parsed, a kind the inventory does not open or a file no scanner reads yet."
+        },
+        "scanned": {"type": "boolean", "description": "Whether a scanner reads it: a project file in `aak scan PATH`, a user file under --include-user-config or --machine, a system file under --machine."},
+        "mcpServers": {"type": "array", "items": {"$ref": "#/$defs/server"}},
+        "hookCount": {"type": "integer", "minimum": 0},
+        "hookEvents": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "server": {
+      "type": "object",
+      "required": ["name", "transport", "launcher", "package", "host", "disabled"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"type": "string"},
+        "transport": {"enum": ["stdio", "http", "sse", "unknown"]},
+        "launcher": {"type": "string", "description": "The basename of the server's command (npx, uvx, docker, node), empty for a remote server."},
+        "package": {"type": "string", "description": "The package spec or image the launcher fetches, credentials masked; empty when it fetches none."},
+        "host": {"type": "string", "description": "A remote server's URL host, without user, password, path or query."},
+        "disabled": {"type": "boolean"}
+      }
+    }
+  }
+}

@@ -23,9 +23,9 @@ and which credential is read.
 
 | Command | What it does | Network |
 |---|---|---|
-| [`aak scan`](#scan-flags) | Scan a project for MCP agent security vulnerabilities. | Only with `--verify-secrets`, `--probe-tls`, `--llm-scan` (a local Ollama model stays on the machine), `--advisories`, or `AAK_FETCH_SERVER_CARD_URL` set |
+| [`aak scan`](#scan-flags) | Scan a project for MCP agent security vulnerabilities. | Only with `--verify-secrets`, `--probe-tls`, `--llm-scan` (a local Ollama model stays on the machine), `--advisories`, or `AAK_FETCH_SERVER_CARD_URL` set; --machine and --include-user-config read local files only |
 | [`aak check-file`](#aak-check-file) | Check one agent file, or content not yet written, in a fraction of a scan's time. | No (it never fetches the card `AAK_FETCH_SERVER_CARD_URL` names) |
-| [`aak discover`](#aak-discover) | Discover AI agent configurations. | No |
+| [`aak discover`](#aak-discover) | Discover AI agent configurations. | No (it reads local files only, the machine-wide inventory included) |
 | [`aak rule show`](#aak-rule-show) | Explain a rule offline: what it detects, how to fix and suppress it, its limits. | No |
 | [`aak rule list`](#aak-rule-list) | List the rules, filtered by category, severity, OWASP id, CVE, detection mode or text. | No |
 | [`aak rule lint`](#aak-rule-lint) | Validate the RuleDefinition registry against AAK metadata invariants. | No |
@@ -123,7 +123,8 @@ and which credential is read.
 | `--preset NAME` | | Run only the rules of a curated preset (a YAML file under `agent_audit_kit/presets/`), as if they were passed to `--rules`; with `--rules` as well, the two lists are joined. Example: `--preset mcp-ox-2026-04` |
 | `--profile NAME` | | Another name for `--preset`. Example: `--profile mcp-2026-07-28` |
 | `--ignore-paths` | | Comma-separated paths to exclude |
-| `--include-user-config` | | Also read this user's state outside the project: `~/.claude.json`, `~/.claude/settings.json`, `config.toml` (AAK-TRUST-009), `AGENTS.md` and `AGENTS.override.md` (the AAK-AGENT rules) under `$CODEX_HOME`, by default `~/.codex`, VS Code's user `settings.json` and GitHub Copilot's `~/.copilot/settings.json` (the AAK-PERM-AUTOAPPROVE and AAK-SETTINGS-HELPER rules), the user settings of Gemini CLI, Cline (`cline_mcp_settings.json`), Zed and Amp (the AAK-PERM-AUTOAPPROVE rules), the npx and uv launcher caches ([AAK-MALICIOUS-RELEASE-001](rules/AAK-MALICIOUS-RELEASE-001.md), [AAK-KNOWN-VULN-001](rules/AAK-KNOWN-VULN-001.md)), and the editor extension folders such as `~/.cursor/extensions` ([AAK-MALICIOUS-EXTENSION-001](rules/AAK-MALICIOUS-EXTENSION-001.md)) |
+| `--include-user-config` | | Also read this user's agent configs: every client's user file `aak discover --list-surfaces` lists (`~/.claude.json`, `~/.cursor/mcp.json`, Claude Desktop's, VS Code's and Copilot's, Codex's `config.toml` and `AGENTS.md` under `$CODEX_HOME`, each client's user hook files, the approval settings of Copilot, Cursor, Gemini CLI, Cline, Zed and Amp, ...), the npx and uv launcher caches ([AAK-MALICIOUS-RELEASE-001](rules/AAK-MALICIOUS-RELEASE-001.md), [AAK-KNOWN-VULN-001](rules/AAK-KNOWN-VULN-001.md)), and the editor extension folders such as `~/.cursor/extensions` ([AAK-MALICIOUS-EXTENSION-001](rules/AAK-MALICIOUS-EXTENSION-001.md)). A key in the user's own settings is reported one level lower than in a project's |
+| `--machine` | | Scan this machine's agent configs instead of a project: every client's user files and the machine-wide ones (`/etc/...`, `/Library/Application Support/...`, `%ProgramData%`) the surface table lists for this OS, the launcher caches and the extension folders, through the scanners that read them. Offline. Takes no PATH, and not `--diff`, `--sessions`, `--llm-scan`, `--probe-tls` or `--stdin`. See [Discover and scan this machine](discover.md) |
 | `--score` | | Show security score and grade |
 | `--owasp-report` | | Generate OWASP coverage matrix |
 | `--compliance FRAMEWORK` | | Print a compliance report for one framework instead of the findings: <!-- compliance-values -->`alabama-dppa`, `colorado-admt`, `eu-ai-act`, `eu-ai-act-art50`, `eu-ai-act-art55`, `hipaa`, `india-dpdp`, `iso27001`, `iso42001`, `mcp-2026-roadmap`, `nist-ai-rmf`, `nsa-mcp-csi-2026`, `singapore-agentic`, `soc2`, `tennessee-sb1580`, and `aicm` (CSA AI Controls Matrix, written as CSV)<!-- /compliance-values --> |
@@ -391,7 +392,8 @@ Discover AI agent configurations.
 | Option | Value | Default | What it does |
 |---|---|---|---|
 | `--verbose`, `-v` | flag | off |  |
-| `--format` | `console`, `json` | `console` | Output format. JSON emits a stable schema for programmatic use. |
+| `--format` | `console`, `json` | `console` | Output format. json writes the versioned discover-v1 inventory (schema/discover-v1.schema.json); its count and agents keys are deprecated. |
+| `--redact-identity` | flag | off | In the JSON, replace the host and user names with salted hashes and write paths under the home directory as ~/..., for an inventory shared outside this machine. |
 | `--list-surfaces` | flag | off | Print the per-client surface table instead: every file each agent client loads, in a project, the user's home or machine-wide, which scanners read it, and why the rest are not read yet. Reads no file; PATH is not used. |
 | `--all-os` | flag | off | With --list-surfaces, list the rows of macOS, Linux and Windows, not only this OS's. |
 

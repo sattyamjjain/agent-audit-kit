@@ -19,6 +19,7 @@ from agent_audit_kit.models import Finding
 from ._helpers import (
     is_loopback_url,
     make_finding,
+    shown_path,
 )
 from ._mcp_dialects import load
 from .mcp_config import _mcp_config_files
@@ -109,11 +110,15 @@ def _server_reasons(name: str, server: dict[str, Any]) -> list[str]:
     return list(dict.fromkeys(reasons))
 
 
-def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
+def scan(
+    project_root: Path, include_user_config: bool = False, surface_scope: str = "project",
+) -> tuple[list[Finding], set[str]]:
     """Report browser-automation MCP servers that can reach the user's own browser.
 
     Args:
         project_root: The root directory of the project.
+        include_user_config: Also read every client's user MCP config the surface table lists.
+        surface_scope: `machine` reads the user's and the machine-wide MCP configs alone.
 
     Returns:
         A tuple of (list of findings, set of scanned file relative paths).
@@ -121,11 +126,11 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     findings: list[Finding] = []
     scanned: set[str] = set()
     # Every client's MCP config, each in its own dialect (`_mcp_dialects`).
-    for path in _mcp_config_files(project_root):
+    for path in _mcp_config_files(project_root, include_user_config, surface_scope):
         config = load(path)
         if config is None:
             continue
-        rel = path.relative_to(project_root).as_posix()
+        rel = shown_path(path, project_root)
         scanned.add(rel)
         hits = [(name, reasons) for name, server, _map in config.servers() if (reasons := _server_reasons(name, server))]
         findings.extend(config.place(

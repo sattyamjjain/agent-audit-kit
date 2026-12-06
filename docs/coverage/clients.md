@@ -4,7 +4,7 @@
 
 Every file an agent client loads that AAK knows of: where each client keeps it, in a project, in your home directory or machine-wide, and whether a scanner reads it. A row no scanner reads says why. `aak discover --list-surfaces` prints the same table for your operating system, and `--list-surfaces --all-os --format json` all of it.
 
-The table holds 270 places across 27 clients and the file formats several clients share. AAK reads 189 of them and does not read 81 yet.
+The table holds 272 places across 27 clients and the file formats several clients share. AAK reads 248 of them and does not read 24 yet.
 
 - **Scope**: `project` paths are below the project root (`**/` is any depth); `user` and `system` paths start with an anchor, such as `~` (your home), `{appdata}` (`%APPDATA%`), `{xdg_config}` (`$XDG_CONFIG_HOME`, else `~/.config`), `{codex_home}` (`$CODEX_HOME`, else `~/.codex`). AAK reads a `user` file only under `aak scan --include-user-config`.
 - **Loaded**: whether the client loads the file from that scope: `yes`, `after-trust` (once the folder is trusted), `after-approval`, `legacy` (older client versions), `no`, or `unknown`.
@@ -36,24 +36,24 @@ The table holds 270 places across 27 clients and the file formats several client
 | plugins | project | `.claude-plugin/plugin.json` | all | not read yet: the manifest's own fields have no reader; its presence marks a plugin root | yes | P: `https://code.claude.com/docs/en/plugins` |
 | plugins | project | `.claude-plugin/marketplace.json` | all | `marketplace_manifest` | yes | P: `https://code.claude.com/docs/en/plugin-marketplaces` |
 | mcp | project | `.claude/mcp.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `mcp_audit_config` (no client loads it; read as any `*mcp*.json` below the root) | no | R, unverified |
-| mcp | user | `~/.claude.json` | all | `mcp_config` (read under `--include-user-config`: the top-level `mcpServers` and each project's under `projects`) | yes | P: `https://code.claude.com/docs/en/mcp` |
+| mcp | user | `~/.claude.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` (read under `--include-user-config`: the top-level `mcpServers` and each project's under `projects`) | yes | P: `https://code.claude.com/docs/en/mcp` |
 | settings | user | `~/.claude/settings.json` | all | `trust_boundary`, `agent_trust_surface`, `settings_helpers` (read under `--include-user-config`, at `~/.claude` even when CLAUDE_CONFIG_DIR is set) | yes | P: `https://code.claude.com/docs/en/settings` |
 | hooks | user | `~/.claude/settings.json` | all | `hook_injection` (read under `--include-user-config`) | yes | P: `https://code.claude.com/docs/en/hooks` |
-| instructions | user | `{claude_config}/CLAUDE.md` | all | not read yet: machine-wide discovery will read it | yes | S |
-| instructions | user | `{claude_config}/rules/**/*.md` | all | not read yet: machine-wide discovery will read it | yes | S |
+| instructions | user | `{claude_config}/CLAUDE.md` | all | `agent_config` (read under `--include-user-config`) | yes | S |
+| instructions | user | `{claude_config}/rules/**/*.md` | all | not read yet: scoped rule, command and agent files are read in a project only | yes | S |
 | memory | user | `{claude_config}/projects/*/memory/*.md` | all | not read yet: agent memory files have no reader | yes | S |
-| mcp | system | `{claude_managed}/managed-mcp.json` | all | not read yet: machine-wide discovery will read it | yes | P: `https://code.claude.com/docs/en/mcp` |
-| settings | system | `{claude_managed}/managed-settings.json` | all | not read yet: machine-wide discovery will read it | yes | P: `https://code.claude.com/docs/en/settings` |
-| settings | system | `{claude_managed}/managed-settings.d/*.json` | all | not read yet: machine-wide discovery will read it | yes | P: `https://code.claude.com/docs/en/settings` |
+| mcp | system | `{claude_managed}/managed-mcp.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` (read under `--machine`) | yes | P: `https://code.claude.com/docs/en/mcp` |
+| settings | system | `{claude_managed}/managed-settings.json` | all | not read yet: no reader judges an administrator's managed settings | yes | P: `https://code.claude.com/docs/en/settings` |
+| settings | system | `{claude_managed}/managed-settings.d/*.json` | all | not read yet: no reader judges an administrator's managed settings | yes | P: `https://code.claude.com/docs/en/settings` |
 
 ## Claude Desktop
 
 | Kind | Scope | Path | OS | Read by | Loaded | Source |
 |---|---|---|---|---|---|---|
 | mcp | project | `claude_desktop_config.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain`, `mcp_audit_config` (a committed copy hands its servers to whoever installs it) | no | R |
-| mcp | user | `{mac_app_support}/Claude/claude_desktop_config.json` | macOS | not read yet: machine-wide discovery will read it | yes | P: `https://modelcontextprotocol.io/docs/develop/connect-local-servers` |
-| mcp | user | `{appdata}/Claude/claude_desktop_config.json` | Windows | not read yet: machine-wide discovery will read it | yes | P: `https://modelcontextprotocol.io/docs/develop/connect-local-servers` |
-| mcp | user | `{xdg_config}/Claude/claude_desktop_config.json` | Linux | not read yet: machine-wide discovery will read it | yes | P: `https://modelcontextprotocol.io/docs/develop/connect-local-servers` |
+| mcp | user | `{mac_app_support}/Claude/claude_desktop_config.json` | macOS | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` | yes | P: `https://modelcontextprotocol.io/docs/develop/connect-local-servers` |
+| mcp | user | `{appdata}/Claude/claude_desktop_config.json` | Windows | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` | yes | P: `https://modelcontextprotocol.io/docs/develop/connect-local-servers` |
+| mcp | user | `{xdg_config}/Claude/claude_desktop_config.json` | Linux | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` | yes | P: `https://modelcontextprotocol.io/docs/develop/connect-local-servers` |
 | plugins | project | `**/*.mcpb` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `mcp_audit_config` (a publisher's bundle: read from its root `manifest.json`; findings name the archive, with no line) | yes | P: `https://github.com/modelcontextprotocol/mcpb` |
 | plugins | project | `**/manifest.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `mcp_audit_config` (read only when it has `manifest_version` or `dxt_version` and `server.mcp_config`) | yes | P: `https://github.com/modelcontextprotocol/mcpb` |
 
@@ -75,14 +75,14 @@ The table holds 270 places across 27 clients and the file formats several client
 | subagents | project | `.cursor/agents/*.md` | all | `agent_config` | yes | P: `https://docs.grok.com/build/agents-window/subagents` |
 | subagents | project | `.grok/agents/*.md` | all | `agent_config` | yes | P: `https://docs.grok.com/build/agents-window/subagents` |
 | plugins | project | `.cursor-plugin/plugin.json` | all | not read yet: non-Claude plugin manifests have no reader | yes | S |
-| mcp | user | `~/.cursor/mcp.json` | all | not read yet: machine-wide discovery will read it | yes | P: `https://docs.grok.com/build/agents-window/hooks` |
-| settings | user | `~/.cursor/permissions.json` | all | not read yet: machine-wide discovery will read it | yes | P: `https://docs.grok.com/build/agents-window/hooks` |
-| settings | user | `~/.cursor/cli-config.json` | all | not read yet: machine-wide discovery will read it | unknown | S |
-| hooks | user | `~/.cursor/hooks.json` | all | not read yet: machine-wide discovery will read it | yes | P: `https://docs.grok.com/build/agents-window/hooks` |
+| mcp | user | `~/.cursor/mcp.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` | yes | P: `https://docs.grok.com/build/agents-window/hooks` |
+| settings | user | `~/.cursor/permissions.json` | all | `agent_permissions` (read under `--include-user-config`) | yes | P: `https://docs.grok.com/build/agents-window/reference/permissions` |
+| settings | user | `~/.cursor/cli-config.json` | all | `agent_permissions` (the legacy Cursor CLI (`cursor-agent`)'s permissions; read under `--include-user-config`) | legacy | S: `https://cursor.com/docs/cli/reference/permissions`, legacy |
+| hooks | user | `~/.cursor/hooks.json` | all | `hook_injection` | yes | P: `https://docs.grok.com/build/agents-window/hooks` |
 | plugins | user | `~/.cursor/extensions/extensions.json` | all | `malicious_extensions` (read under `--include-user-config`, with the extension folders beside it) | yes | R |
-| hooks | system | `{mac_system_app_support}/Cursor/hooks.json` | macOS | not read yet: machine-wide discovery will read it | yes | P: `https://docs.grok.com/build/agents-window/hooks` |
-| hooks | system | `/etc/cursor/hooks.json` | Linux | not read yet: machine-wide discovery will read it | yes | P: `https://docs.grok.com/build/agents-window/hooks` |
-| hooks | system | `{programdata}/Cursor/hooks.json` | Windows | not read yet: machine-wide discovery will read it | yes | P: `https://docs.grok.com/build/agents-window/hooks` |
+| hooks | system | `{mac_system_app_support}/Cursor/hooks.json` | macOS | `hook_injection` (read under `--machine`) | yes | P: `https://docs.grok.com/build/agents-window/hooks` |
+| hooks | system | `/etc/cursor/hooks.json` | Linux | `hook_injection` (read under `--machine`) | yes | P: `https://docs.grok.com/build/agents-window/hooks` |
+| hooks | system | `{programdata}/Cursor/hooks.json` | Windows | `hook_injection` (read under `--machine`) | yes | P: `https://docs.grok.com/build/agents-window/hooks` |
 
 ## VS Code Copilot
 
@@ -107,18 +107,18 @@ The table holds 270 places across 27 clients and the file formats several client
 | commands | project | `.github/prompts/*.prompt.md` | all | `agent_config` | yes | P: `https://code.visualstudio.com/docs/copilot/customization/prompt-files` |
 | subagents | project | `.github/agents/*.md` | all | `agent_config` (`*.agent.md` or `*.md`) | yes | P: `https://code.visualstudio.com/docs/agents/reference/custom-agent-file-reference` |
 | subagents | project | `.github/chatmodes/*.chatmode.md` | all | `agent_config` (the pages now say to rename a chat mode to `.agent.md`) | legacy | S, legacy |
-| mcp | user | `{copilot_home}/mcp-config.json` | all | not read yet: machine-wide discovery will read it | yes | P: `https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference` |
-| mcp | user | `{mac_app_support}/Code/User/mcp.json` | macOS | not read yet: machine-wide discovery will read it (also the Insiders, VSCodium, Cursor and Windsurf folders) | yes | P: `https://code.visualstudio.com/docs/agents/reference/mcp-configuration` |
-| mcp | user | `{appdata}/Code/User/mcp.json` | Windows | not read yet: machine-wide discovery will read it | yes | P: `https://code.visualstudio.com/docs/agents/reference/mcp-configuration` |
-| mcp | user | `{xdg_config}/Code/User/mcp.json` | Linux | not read yet: machine-wide discovery will read it | yes | P: `https://code.visualstudio.com/docs/agents/reference/mcp-configuration` |
+| mcp | user | `{copilot_home}/mcp-config.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` | yes | P: `https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference` |
+| mcp | user | `{mac_app_support}/Code/User/mcp.json` | macOS | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` (VS Code's own folder; the Insiders, VSCodium, Cursor and Windsurf folders are not read) | yes | P: `https://code.visualstudio.com/docs/agents/reference/mcp-configuration` |
+| mcp | user | `{appdata}/Code/User/mcp.json` | Windows | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` | yes | P: `https://code.visualstudio.com/docs/agents/reference/mcp-configuration` |
+| mcp | user | `{xdg_config}/Code/User/mcp.json` | Linux | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` | yes | P: `https://code.visualstudio.com/docs/agents/reference/mcp-configuration` |
 | settings | user | `{mac_app_support}/Code/User/settings.json` | macOS | `agent_permissions` (read under `--include-user-config`) | yes | P: `https://code.visualstudio.com/docs/configure/settings` |
 | settings | user | `{appdata}/Code/User/settings.json` | Windows | `agent_permissions` (read under `--include-user-config`) | yes | P: `https://code.visualstudio.com/docs/configure/settings` |
 | settings | user | `{xdg_config}/Code/User/settings.json` | Linux | `agent_permissions` (read under `--include-user-config`) | yes | P: `https://code.visualstudio.com/docs/configure/settings` |
 | settings | user | `{copilot_home}/settings.json` | all | `settings_helpers`, `agent_permissions` (read under `--include-user-config`) | yes | P: `https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference` |
-| hooks | user | `{copilot_home}/hooks/*.json` | all | not read yet: machine-wide discovery will read it | yes | P: `https://docs.github.com/en/copilot/reference/hooks-configuration` |
+| hooks | user | `{copilot_home}/hooks/*.json` | all | `hook_injection` | yes | P: `https://docs.github.com/en/copilot/reference/hooks-configuration` |
 | plugins | user | `~/.vscode/extensions/extensions.json` | all | `malicious_extensions` (read under `--include-user-config`, with the extension folders beside it) | yes | R |
-| hooks | system | `/etc/github-copilot/policy.d/*.json` | macOS, Linux | not read yet: machine-wide discovery will read it | yes | P: `https://docs.github.com/en/copilot/reference/hooks-configuration` |
-| hooks | system | `{programdata}/GitHub/Copilot/policy.d/*.json` | Windows | not read yet: machine-wide discovery will read it | yes | P: `https://docs.github.com/en/copilot/reference/hooks-configuration` |
+| hooks | system | `/etc/github-copilot/policy.d/*.json` | macOS, Linux | `hook_injection` (read under `--machine`) | yes | P: `https://docs.github.com/en/copilot/reference/hooks-configuration` |
+| hooks | system | `{programdata}/GitHub/Copilot/policy.d/*.json` | Windows | `hook_injection` (read under `--machine`) | yes | P: `https://docs.github.com/en/copilot/reference/hooks-configuration` |
 
 ## Windsurf (superseded)
 
@@ -129,17 +129,17 @@ The table holds 270 places across 27 clients and the file formats several client
 | hooks | project | `.windsurf/hooks.json` | all | `hook_injection` (Windsurf's hooks page now redirects to Devin's; the shape is from secondary sources) | legacy | S, legacy |
 | instructions | project | `.windsurf/rules/*.md` | all | `agent_config` (still imported by Devin Desktop; `trigger` and `globs` pick when a rule applies) | yes | P: `https://docs.devin.ai/desktop/cascade/memories`, legacy |
 | commands | project | `.windsurf/workflows/*.md` | all | `agent_config` (still imported by Devin Desktop) | yes | P: `https://docs.devin.ai/desktop/cascade/workflows`, legacy |
-| mcp | user | `~/.codeium/windsurf/mcp_config.json` | all | not read yet: machine-wide discovery will read it | legacy | R |
-| hooks | user | `~/.codeium/windsurf/hooks.json` | all | not read yet: machine-wide discovery will read it | legacy | S |
-| hooks | system | `{mac_system_app_support}/Windsurf/hooks.json` | macOS | not read yet: machine-wide discovery will read it | legacy | S |
-| hooks | system | `/etc/windsurf/hooks.json` | Linux | not read yet: machine-wide discovery will read it | legacy | S |
+| mcp | user | `~/.codeium/windsurf/mcp_config.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` | legacy | R |
+| hooks | user | `~/.codeium/windsurf/hooks.json` | all | `hook_injection` | legacy | S |
+| hooks | system | `{mac_system_app_support}/Windsurf/hooks.json` | macOS | `hook_injection` (read under `--machine`) | legacy | S |
+| hooks | system | `/etc/windsurf/hooks.json` | Linux | `hook_injection` (read under `--machine`) | legacy | S |
 
 ## Amazon Q
 
 | Kind | Scope | Path | OS | Read by | Loaded | Source |
 |---|---|---|---|---|---|---|
 | mcp | project | `.amazonq/mcp.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain`, `mcp_audit_config` | yes | R |
-| mcp | user | `~/.aws/amazonq/mcp.json` | all | not read yet: machine-wide discovery will read it | unknown | NF, unverified |
+| mcp | user | `~/.aws/amazonq/mcp.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` | unknown | NF, unverified |
 
 ## Gemini CLI (superseded)
 
@@ -154,12 +154,13 @@ The table holds 270 places across 27 clients and the file formats several client
 | subagents | project | `.gemini/agents/*.md` | all | `agent_config`, `agent_trust_surface` | yes | P: `https://geminicli.com/docs/core/subagents/` |
 | plugins | project | `**/gemini-extension.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `mcp_audit_config` (its `mcpServers`; `trust` is not honoured in an extension) | yes | P: `https://geminicli.com/docs/extensions/reference` |
 | hooks | project | `**/hooks/hooks.json` | all | `hook_injection` (at an extension's root, beside its `gemini-extension.json`) | yes | P: `https://geminicli.com/docs/extensions/reference` |
-| mcp | user | `~/.gemini/settings.json` | all | not read yet: machine-wide discovery will read it | yes | P: `https://geminicli.com/docs/reference/configuration/` |
+| mcp | user | `~/.gemini/settings.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` | yes | P: `https://geminicli.com/docs/reference/configuration/` |
+| hooks | user | `~/.gemini/settings.json` | all | `hook_injection` | yes | P: `https://geminicli.com/docs/hooks/` |
 | settings | user | `~/.gemini/settings.json` | all | `agent_permissions` (its approval keys, read under `--include-user-config`) | yes | P: `https://geminicli.com/docs/reference/configuration/` |
-| plugins | user | `~/.gemini/extensions/*/gemini-extension.json` | all | not read yet: machine-wide discovery will read it | yes | P: `https://geminicli.com/docs/extensions/reference` |
-| settings | system | `/etc/gemini-cli/settings.json` | Linux | not read yet: machine-wide discovery will read it | yes | P: `https://geminicli.com/docs/reference/configuration/` |
-| settings | system | `{programdata}/gemini-cli/settings.json` | Windows | not read yet: machine-wide discovery will read it | yes | P: `https://geminicli.com/docs/reference/configuration/` |
-| settings | system | `{mac_system_app_support}/GeminiCli/settings.json` | macOS | not read yet: machine-wide discovery will read it | yes | P: `https://geminicli.com/docs/reference/configuration/` |
+| plugins | user | `~/.gemini/extensions/*/gemini-extension.json` | all | `mcp_config`, `transport_security`, `tool_poisoning` | yes | P: `https://geminicli.com/docs/extensions/reference` |
+| settings | system | `/etc/gemini-cli/settings.json` | Linux | not read yet: no reader judges an administrator's managed settings | yes | P: `https://geminicli.com/docs/reference/configuration/` |
+| settings | system | `{programdata}/gemini-cli/settings.json` | Windows | not read yet: no reader judges an administrator's managed settings | yes | P: `https://geminicli.com/docs/reference/configuration/` |
+| settings | system | `{mac_system_app_support}/GeminiCli/settings.json` | macOS | not read yet: no reader judges an administrator's managed settings | yes | P: `https://geminicli.com/docs/reference/configuration/` |
 
 ## Goose
 
@@ -169,9 +170,9 @@ The table holds 270 places across 27 clients and the file formats several client
 | mcp | project | `.goose/config.yaml` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain`, `mcp_audit_config` (no Goose document names a config outside the user config directory; read in Goose's YAML shape) | no | R, unverified |
 | mcp | project | `.goose/config.json` | all | not read yet: no Goose document names a config outside the user config directory | no | R, unverified |
 | instructions | project | `.goosehints` | all | `agent_config` | yes | P: `https://goose-docs.ai/docs/guides/context-engineering/using-goosehints` |
-| mcp | user | `~/.config/goose/config.yaml` | all | not read yet: machine-wide discovery will read it | yes | P: `https://goose-docs.ai/docs/guides/config-files` |
-| mcp | user | `{appdata}/Block/goose/config/config.yaml` | Windows | not read yet: machine-wide discovery will read it | yes | P: `https://goose-docs.ai/docs/guides/config-files` |
-| instructions | user | `{xdg_config}/goose/.goosehints` | macOS, Linux | not read yet: machine-wide discovery will read it | yes | P: `https://goose-docs.ai/docs/guides/config-files` |
+| mcp | user | `~/.config/goose/config.yaml` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` | yes | P: `https://goose-docs.ai/docs/guides/config-files` |
+| mcp | user | `{appdata}/Block/goose/config/config.yaml` | Windows | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` | yes | P: `https://goose-docs.ai/docs/guides/config-files` |
+| instructions | user | `{xdg_config}/goose/.goosehints` | macOS, Linux | not read yet: scoped rule, command and agent files are read in a project only | yes | P: `https://goose-docs.ai/docs/guides/config-files` |
 
 ## Continue
 
@@ -182,8 +183,8 @@ The table holds 270 places across 27 clients and the file formats several client
 | mcp | project | `.continue/mcpServers/*.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain`, `mcp_audit_config` | yes | P: `https://docs.continue.dev/customize/deep-dives/mcp` |
 | instructions | project | `.continue/rules/*.md` | all | `agent_config` (`alwaysApply`, `globs` and `regex` pick when a rule applies) | yes | P: `https://docs.continue.dev/customize/deep-dives/rules` |
 | commands | project | `.continue/prompts/*` | all | `agent_config` (`.md` or the older `.prompt`; one without `invokable` loads as a rule) | yes | P: `https://docs.continue.dev/customize/deep-dives/prompts` |
-| mcp | user | `~/.continue/config.json` | all | not read yet: machine-wide discovery will read it | legacy | R, legacy |
-| mcp | user | `~/.continue/config.yaml` | all | not read yet: machine-wide discovery will read it | yes | P: `https://docs.continue.dev/customize/deep-dives/mcp` |
+| mcp | user | `~/.continue/config.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` | legacy | R, legacy |
+| mcp | user | `~/.continue/config.yaml` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` | yes | P: `https://docs.continue.dev/customize/deep-dives/mcp` |
 
 ## Roo Code (archived)
 
@@ -208,8 +209,8 @@ The table holds 270 places across 27 clients and the file formats several client
 | hooks | project | `.kiro/hooks/*.json` | all | `hook_injection`, `agent_config` | yes | P: `https://kiro.dev/docs/hooks/` |
 | hooks | project | `.kiro/hooks/*.kiro.hook` | all | `hook_injection`, `agent_config` (Kiro's pages name the format and its trigger names but not its action fields; secondary sources disagree on them) | legacy | P: `https://kiro.dev/docs/ide/whats-new-v1/hooks/`, legacy |
 | commands | project | `.kiro/prompts/*.md` | all | `agent_config` (the page names the folder, not the files' extension) | yes | P: `https://kiro.dev/docs/cli/chat/manage-prompts/` |
-| mcp | user | `~/.kiro/settings/mcp.json` | all | not read yet: machine-wide discovery will read it | yes | P: `https://kiro.dev/docs/mcp/configuration` |
-| hooks | user | `~/.kiro/hooks/*.json` | all | not read yet: machine-wide discovery will read it | yes | P: `https://kiro.dev/docs/hooks/` |
+| mcp | user | `~/.kiro/settings/mcp.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` | yes | P: `https://kiro.dev/docs/mcp/configuration` |
+| hooks | user | `~/.kiro/hooks/*.json` | all | `hook_injection` | yes | P: `https://kiro.dev/docs/hooks/` |
 
 ## ZCode
 
@@ -231,15 +232,16 @@ The table holds 270 places across 27 clients and the file formats several client
 | hooks | project | `**/hooks/hooks.json` | all | `hook_injection` (at a Codex plugin's root: a `.codex-plugin/` beside it, or a root `plugin.json` with an `extensions` object) | yes | P: `https://developers.openai.com/codex/plugins/build` |
 | plugins | project | `.agents/plugins/marketplace.json` | all | `marketplace_manifest` (read as a Claude Code marketplace manifest) | yes | P: `https://developers.openai.com/codex/plugins/build` |
 | settings | user | `{codex_home}/config.toml` | all | `trust_boundary`, `codex_config`, `settings_helpers` (read under `--include-user-config`) | yes | P: `https://learn.chatgpt.com/docs/config-file/config-reference` |
+| mcp | user | `{codex_home}/config.toml` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` (`[mcp_servers.<id>]` tables) | yes | P: `https://learn.chatgpt.com/docs/config-file/config-reference` |
 | settings | user | `{codex_home}/*.config.toml` | all | `codex_config`, `settings_helpers` (a profile file `--profile` selects; read under `--include-user-config`) | yes | P: `https://learn.chatgpt.com/docs/config-file/config-reference` |
-| hooks | user | `{codex_home}/hooks.json` | all | not read yet: machine-wide discovery will read it | yes | P: `https://learn.chatgpt.com/docs/hooks` |
+| hooks | user | `{codex_home}/hooks.json` | all | `hook_injection` | yes | P: `https://learn.chatgpt.com/docs/hooks` |
 | instructions | user | `{codex_home}/AGENTS.md` | all | `agent_config` (read under `--include-user-config`) | yes | P: `https://learn.chatgpt.com/docs/config-file/config-reference` |
 | instructions | user | `{codex_home}/AGENTS.override.md` | all | `agent_config` (read under `--include-user-config`) | yes | P: `https://learn.chatgpt.com/docs/config-file/config-reference` |
-| subagents | user | `{codex_home}/agents/*.toml` | all | not read yet: machine-wide discovery will read it | yes | P: `https://learn.chatgpt.com/docs/config-file/config-reference` |
+| subagents | user | `{codex_home}/agents/*.toml` | all | not read yet: scoped rule, command and agent files are read in a project only | yes | P: `https://learn.chatgpt.com/docs/config-file/config-reference` |
 | settings | system | `/etc/codex/requirements.toml` | macOS, Linux | not read: an admin restriction file tightens a client, never loosens it | yes | P: `https://learn.chatgpt.com/docs/config-file/config-reference` |
 | settings | system | `{programdata}/OpenAI/Codex/requirements.toml` | Windows | not read: an admin restriction file tightens a client, never loosens it | yes | P: `https://learn.chatgpt.com/docs/config-file/config-reference` |
-| hooks | system | `/etc/codex/hooks.json` | macOS, Linux | not read yet: machine-wide discovery will read it | yes | P: `https://learn.chatgpt.com/docs/hooks` |
-| hooks | system | `{programdata}/OpenAI/Codex/hooks.json` | Windows | not read yet: machine-wide discovery will read it | yes | P: `https://learn.chatgpt.com/docs/hooks` |
+| hooks | system | `/etc/codex/hooks.json` | macOS, Linux | `hook_injection` (read under `--machine`) | yes | P: `https://learn.chatgpt.com/docs/hooks` |
+| hooks | system | `{programdata}/OpenAI/Codex/hooks.json` | Windows | `hook_injection` (read under `--machine`) | yes | P: `https://learn.chatgpt.com/docs/hooks` |
 
 ## Devin Desktop
 
@@ -252,10 +254,10 @@ The table holds 270 places across 27 clients and the file formats several client
 | hooks | project | `.devin/hooks.v1.json` | all | `hook_injection`, `agent_config` (the whole file is the event map) | after-trust | P: `https://docs.devin.ai/cli/extensibility/hooks/overview.md` |
 | hooks | project | `.devin/config.json` | all | `hook_injection`, `agent_config` | after-trust | P: `https://docs.devin.ai/cli/extensibility/hooks/overview.md` |
 | hooks | project | `.devin/config.local.json` | all | `hook_injection`, `agent_config` | after-trust | P: `https://docs.devin.ai/cli/extensibility/hooks/overview.md` |
-| mcp | user | `{xdg_config}/devin/mcp_config.json` | macOS, Linux | not read yet: machine-wide discovery will read it | yes | P: `https://docs.devin.ai/cli/extensibility/hooks/overview.md` |
-| mcp | user | `{appdata}/devin/mcp_config.json` | Windows | not read yet: machine-wide discovery will read it | yes | P: `https://docs.devin.ai/cli/extensibility/hooks/overview.md` |
-| hooks | user | `{xdg_config}/devin/config.json` | macOS, Linux | not read yet: machine-wide discovery will read it | yes | P: `https://docs.devin.ai/cli/extensibility/hooks/overview.md` |
-| hooks | user | `{appdata}/devin/config.json` | Windows | not read yet: machine-wide discovery will read it | yes | P: `https://docs.devin.ai/cli/extensibility/hooks/overview.md` |
+| mcp | user | `{xdg_config}/devin/mcp_config.json` | macOS, Linux | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` | yes | P: `https://docs.devin.ai/cli/extensibility/hooks/overview.md` |
+| mcp | user | `{appdata}/devin/mcp_config.json` | Windows | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` | yes | P: `https://docs.devin.ai/cli/extensibility/hooks/overview.md` |
+| hooks | user | `{xdg_config}/devin/config.json` | macOS, Linux | `hook_injection` | yes | P: `https://docs.devin.ai/cli/extensibility/hooks/overview.md` |
+| hooks | user | `{appdata}/devin/config.json` | Windows | `hook_injection` | yes | P: `https://docs.devin.ai/cli/extensibility/hooks/overview.md` |
 
 ## Cline
 
@@ -267,15 +269,15 @@ The table holds 270 places across 27 clients and the file formats several client
 | instructions | project | `.cline/rules/**/*.md` | all | `agent_config` | yes | P: `https://docs.cline.bot/features/cline-rules` |
 | commands | project | `.cline/workflows/*.md` | all | `agent_config` | yes | P: `https://docs.cline.bot/features/cline-rules` |
 | memory | project | `memory-bank/**/*.md` | all | `agent_config` (a prompt convention: `.clinerules/memory-bank.md` tells Cline to read every file here at the start of each task) | yes | P: `https://docs.cline.bot/best-practices/memory-bank` |
-| mcp | user | `~/.cline/data/settings/cline_mcp_settings.json` | all | not read yet: machine-wide discovery will read it | yes | P: `https://docs.cline.bot/mcp/configuring-mcp-servers` |
-| mcp | user | `{mac_app_support}/Code/User/globalStorage/saoudrizwan.claude-dev/settings/cline_mcp_settings.json` | macOS | not read yet: machine-wide discovery will read it | yes | S |
-| mcp | user | `{appdata}/Code/User/globalStorage/saoudrizwan.claude-dev/settings/cline_mcp_settings.json` | Windows | not read yet: machine-wide discovery will read it | yes | S |
-| mcp | user | `{xdg_config}/Code/User/globalStorage/saoudrizwan.claude-dev/settings/cline_mcp_settings.json` | Linux | not read yet: machine-wide discovery will read it | yes | S |
+| mcp | user | `~/.cline/data/settings/cline_mcp_settings.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` | yes | P: `https://docs.cline.bot/mcp/configuring-mcp-servers` |
+| mcp | user | `{mac_app_support}/Code/User/globalStorage/saoudrizwan.claude-dev/settings/cline_mcp_settings.json` | macOS | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` | yes | S |
+| mcp | user | `{appdata}/Code/User/globalStorage/saoudrizwan.claude-dev/settings/cline_mcp_settings.json` | Windows | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` | yes | S |
+| mcp | user | `{xdg_config}/Code/User/globalStorage/saoudrizwan.claude-dev/settings/cline_mcp_settings.json` | Linux | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` | yes | S |
 | settings | user | `~/.cline/data/settings/cline_mcp_settings.json` | all | `agent_permissions` (each server's `autoApprove`, read under `--include-user-config`; Cline has no project MCP file, so a committed copy is not loaded) | yes | P: `https://docs.cline.bot/mcp/configuring-mcp-servers` |
 | settings | user | `{mac_app_support}/Code/User/globalStorage/saoudrizwan.claude-dev/settings/cline_mcp_settings.json` | macOS | `agent_permissions` (each server's `autoApprove`, read under `--include-user-config`; Cline has no project MCP file, so a committed copy is not loaded) | yes | S |
 | settings | user | `{appdata}/Code/User/globalStorage/saoudrizwan.claude-dev/settings/cline_mcp_settings.json` | Windows | `agent_permissions` (each server's `autoApprove`, read under `--include-user-config`; Cline has no project MCP file, so a committed copy is not loaded) | yes | S |
 | settings | user | `{xdg_config}/Code/User/globalStorage/saoudrizwan.claude-dev/settings/cline_mcp_settings.json` | Linux | `agent_permissions` (each server's `autoApprove`, read under `--include-user-config`; Cline has no project MCP file, so a committed copy is not loaded) | yes | S |
-| hooks | user | `~/Documents/Cline/Rules/Hooks/*` | macOS, Linux | not read yet: machine-wide discovery will read it | yes | P: `https://cline.bot/blog/cline-v3-36-hooks` |
+| hooks | user | `~/Documents/Cline/Rules/Hooks/*` | macOS, Linux | `hook_injection` (a script named for its hook, with no extension) | yes | P: `https://cline.bot/blog/cline-v3-36-hooks` |
 
 ## Kilo Code
 
@@ -299,8 +301,8 @@ The table holds 270 places across 27 clients and the file formats several client
 |---|---|---|---|---|---|---|
 | mcp | project | `.zed/settings.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain`, `mcp_audit_config` (`context_servers`; Zed's page does not say whether a project's settings may add one) | unknown | P: `https://zed.dev/docs/ai/mcp` |
 | instructions | project | `.rules` | all | `agent_config` (Zed reads the first of its instruction file names it finds) | yes | P: `https://zed.dev/docs/ai/instructions` |
-| mcp | user | `{xdg_config}/zed/settings.json` | macOS, Linux | not read yet: machine-wide discovery will read it | yes | S |
-| mcp | user | `{appdata}/Zed/settings.json` | Windows | not read yet: machine-wide discovery will read it | yes | S |
+| mcp | user | `{xdg_config}/zed/settings.json` | macOS, Linux | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` | yes | S |
+| mcp | user | `{appdata}/Zed/settings.json` | Windows | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` | yes | S |
 | settings | user | `{xdg_config}/zed/settings.json` | macOS, Linux | `agent_permissions` (its `agent` section, read under `--include-user-config`; a project's `.zed/settings.json` has no `agent` section to set) | yes | P: `https://zed.dev/docs/ai/tool-permissions` |
 | settings | user | `{appdata}/Zed/settings.json` | Windows | `agent_permissions` (its `agent` section, read under `--include-user-config`; a project's `.zed/settings.json` has no `agent` section to set) | yes | P: `https://zed.dev/docs/ai/tool-permissions` |
 
@@ -321,11 +323,11 @@ The table holds 270 places across 27 clients and the file formats several client
 | subagents | project | `.opencode/agent/*.md` | all | `agent_config` (the singular folder, which the agents page no longer names) | yes | S, unverified |
 | commands | project | `.opencode/commands/*.md` | all | `agent_config` | yes | P: `https://opencode.ai/docs/commands/` |
 | commands | project | `.opencode/command/*.md` | all | `agent_config` | yes | P: `https://opencode.ai/docs/commands/`, legacy |
-| mcp | user | `{xdg_config}/opencode/opencode.json` | macOS, Linux | not read yet: machine-wide discovery will read it | yes | P: `https://opencode.ai/docs/config` |
-| mcp | user | `{xdg_config}/opencode/opencode.jsonc` | macOS, Linux | not read yet: machine-wide discovery will read it | yes | P: `https://opencode.ai/docs/config` |
-| mcp | system | `{mac_system_app_support}/opencode/opencode.json` | macOS | not read yet: machine-wide discovery will read it | yes | P: `https://opencode.ai/docs/config` |
-| mcp | system | `/etc/opencode/opencode.json` | Linux | not read yet: machine-wide discovery will read it | yes | P: `https://opencode.ai/docs/config` |
-| mcp | system | `{programdata}/opencode/opencode.json` | Windows | not read yet: machine-wide discovery will read it | yes | P: `https://opencode.ai/docs/config` |
+| mcp | user | `{xdg_config}/opencode/opencode.json` | macOS, Linux | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` | yes | P: `https://opencode.ai/docs/config` |
+| mcp | user | `{xdg_config}/opencode/opencode.jsonc` | macOS, Linux | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` | yes | P: `https://opencode.ai/docs/config` |
+| mcp | system | `{mac_system_app_support}/opencode/opencode.json` | macOS | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` (read under `--machine`) | yes | P: `https://opencode.ai/docs/config` |
+| mcp | system | `/etc/opencode/opencode.json` | Linux | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` (read under `--machine`) | yes | P: `https://opencode.ai/docs/config` |
+| mcp | system | `{programdata}/opencode/opencode.json` | Windows | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` (read under `--machine`) | yes | P: `https://opencode.ai/docs/config` |
 
 ## Amp
 
@@ -334,13 +336,13 @@ The table holds 270 places across 27 clients and the file formats several client
 | mcp | project | `.amp/settings.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain`, `mcp_audit_config` (`amp.mcpServers`; Amp's settings page says a workspace file cannot set it, its MCP page that workspace servers need approval, so whether Amp loads them is unknown) | unknown | P: `https://ampcode.com/docs/cli/settings` |
 | mcp | project | `.amp/settings.jsonc` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain`, `mcp_audit_config` (`amp.mcpServers`; Amp's settings page says a workspace file cannot set it, its MCP page that workspace servers need approval, so whether Amp loads them is unknown) | unknown | P: `https://ampcode.com/docs/cli/settings` |
 | instructions | project | `AGENT.md` | all | `agent_config` (read where a folder has no `AGENTS.md`) | yes | P: `https://ampcode.com/docs/customize/agents-md` |
-| mcp | user | `{xdg_config}/amp/settings.json` | macOS, Linux | not read yet: machine-wide discovery will read it | yes | P: `https://ampcode.com/docs/cli/settings` |
-| mcp | user | `~/.config/amp/settings.json` | Windows | not read yet: machine-wide discovery will read it | yes | P: `https://ampcode.com/docs/cli/settings` |
+| mcp | user | `{xdg_config}/amp/settings.json` | macOS, Linux | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` | yes | P: `https://ampcode.com/docs/cli/settings` |
+| mcp | user | `~/.config/amp/settings.json` | Windows | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` | yes | P: `https://ampcode.com/docs/cli/settings` |
 | settings | user | `{xdg_config}/amp/settings.json` | macOS, Linux | `agent_permissions` (`amp.dangerouslyAllowAll`, read under `--include-user-config`; Amp ignores it in a workspace's settings) | yes | P: `https://ampcode.com/docs/cli/settings` |
 | settings | user | `~/.config/amp/settings.json` | Windows | `agent_permissions` (`amp.dangerouslyAllowAll`, read under `--include-user-config`; Amp ignores it in a workspace's settings) | yes | P: `https://ampcode.com/docs/cli/settings` |
-| settings | system | `{mac_system_app_support}/ampcode/managed-settings.json` | macOS | not read yet: machine-wide discovery will read it | yes | P: `https://ampcode.com/docs/cli/settings` |
-| settings | system | `/etc/ampcode/managed-settings.json` | Linux | not read yet: machine-wide discovery will read it | yes | P: `https://ampcode.com/docs/cli/settings` |
-| settings | system | `{programdata}/ampcode/managed-settings.json` | Windows | not read yet: machine-wide discovery will read it | yes | P: `https://ampcode.com/docs/cli/settings` |
+| settings | system | `{mac_system_app_support}/ampcode/managed-settings.json` | macOS | not read yet: no reader judges Amp's managed settings keys | yes | P: `https://ampcode.com/docs/cli/settings` |
+| settings | system | `/etc/ampcode/managed-settings.json` | Linux | not read yet: no reader judges Amp's managed settings keys | yes | P: `https://ampcode.com/docs/cli/settings` |
+| settings | system | `{programdata}/ampcode/managed-settings.json` | Windows | not read yet: no reader judges Amp's managed settings keys | yes | P: `https://ampcode.com/docs/cli/settings` |
 
 ## JetBrains Junie
 
@@ -353,8 +355,8 @@ The table holds 270 places across 27 clients and the file formats several client
 | instructions | project | `.junie/rules/*.md` | all | `agent_config` | yes | P: `https://junie.jetbrains.com/docs/guidelines-and-memory.html` |
 | commands | project | `.junie/commands/*.md` | all | `agent_config` | yes | P: `https://junie.jetbrains.com/docs/custom-slash-commands.html` |
 | subagents | project | `.junie/agents/*.md` | all | `agent_config` | yes | P: `https://junie.jetbrains.com/docs/junie-cli-subagents.html` |
-| mcp | user | `~/.junie/mcp/mcp.json` | all | not read yet: machine-wide discovery will read it | after-approval | P: `https://junie.jetbrains.com` |
-| mcp | user | `~/.jetbrains/mcp/mcp.json` | all | not read yet: machine-wide discovery will read it | after-approval | P: `https://junie.jetbrains.com` |
+| mcp | user | `~/.junie/mcp/mcp.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` | after-approval | P: `https://junie.jetbrains.com` |
+| mcp | user | `~/.jetbrains/mcp/mcp.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` | after-approval | P: `https://junie.jetbrains.com` |
 
 ## Factory
 
@@ -362,13 +364,13 @@ The table holds 270 places across 27 clients and the file formats several client
 |---|---|---|---|---|---|---|
 | mcp | project | `.factory/mcp.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain`, `mcp_audit_config` (the root copy only; Factory also reads its ancestors' copies) | yes | P: `https://docs.factory.com` |
 | subagents | project | `.factory/droids/*.md` | all | `agent_config` | yes | P: `https://docs.factory.com/cli/configuration/custom-droids` |
-| mcp | user | `~/.factory/mcp.json` | all | not read yet: machine-wide discovery will read it | yes | P: `https://docs.factory.com` |
+| mcp | user | `~/.factory/mcp.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` | yes | P: `https://docs.factory.com` |
 
 ## LM Studio
 
 | Kind | Scope | Path | OS | Read by | Loaded | Source |
 |---|---|---|---|---|---|---|
-| mcp | user | `~/.lmstudio/mcp.json` | all | not read yet: machine-wide discovery will read it | yes | S |
+| mcp | user | `~/.lmstudio/mcp.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` | yes | S |
 
 ## Trae
 
@@ -384,7 +386,7 @@ The table holds 270 places across 27 clients and the file formats several client
 | instructions | project | `.augment/rules/**/*.md` | all | `agent_config` (`type` (`always_apply`, `agent_requested`, `manual`) picks when a rule applies) | yes | P: `https://docs.augmentcode.com/cli/rules` |
 | instructions | project | `.augment/rules/**/*.mdc` | all | `agent_config` | yes | P: `https://docs.augmentcode.com/cli/rules` |
 | instructions | project | `.augment-guidelines` | all | `agent_config` | yes | P: `https://docs.augmentcode.com/setup-augment/guidelines` |
-| instructions | user | `~/.augment/rules/**/*.md` | all | not read yet: machine-wide discovery will read it | yes | S |
+| instructions | user | `~/.augment/rules/**/*.md` | all | not read yet: scoped rule, command and agent files are read in a project only | yes | S |
 
 ## Warp
 
@@ -483,6 +485,9 @@ A settings file can hold keys its client takes from one scope and ignores in ano
 | Cursor | `mcpAllowlist` | project | unknown | Cursor's page says a project's copy is read with the user's, forum reports say it is ignored, and it applies only in the Auto-review, Allowlist and Run Everything run modes | `https://docs.grok.com/build/agents-window/reference/permissions` |
 | Cursor | `terminalAllowlist` | project | unknown | Cursor's page says a project's copy is read with the user's, forum reports say it is ignored, and it applies only in the Auto-review, Allowlist and Run Everything run modes | `https://docs.grok.com/build/agents-window/reference/permissions` |
 | Cursor | `permissions.allow` | project | legacy | the legacy Cursor CLI (`cursor-agent`) reads it; Grok Build's terminal reads `.grok/config.toml` | `https://cursor.com/docs/cli/reference/permissions` |
+| Cursor | `mcpAllowlist` | user | yes |  | `https://docs.grok.com/build/agents-window/reference/permissions` |
+| Cursor | `terminalAllowlist` | user | yes |  | `https://docs.grok.com/build/agents-window/reference/permissions` |
+| Cursor | `permissions.allow` | user | legacy | the legacy Cursor CLI (`cursor-agent`) reads it; Grok Build's terminal reads `~/.grok/config.toml` | `https://cursor.com/docs/cli/reference/permissions` |
 | Kiro | `autoApprove` | project | after-trust |  | `https://kiro.dev/docs/mcp/configuration` |
 | Roo Code | `alwaysAllow` | project | yes | Roo Code was archived in May 2026; installed copies still read it | `https://docs.roocode.com/features/mcp/using-mcp-in-roo` |
 | Cline | `autoApprove` | user | yes |  | `https://docs.cline.bot/mcp/configuring-mcp-servers` |

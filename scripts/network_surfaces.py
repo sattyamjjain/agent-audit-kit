@@ -416,7 +416,7 @@ COMMAND_NETWORK: dict[str, str] = {
     "corpus update": "Always: the corpus manifest from this repository on GitHub, and the files it lists",
     "coverage": "No",
     "diff": "No",
-    "discover": "No",
+    "discover": "No (it reads local files only, the machine-wide inventory included)",
     "export-rules": "No",
     "fix": "Only with `AAK_FETCH_SERVER_CARD_URL` set, which its scan reads as `aak scan` does",
     "inspect-ide": (
@@ -440,7 +440,8 @@ COMMAND_NETWORK: dict[str, str] = {
     "sbom": "No",
     "scan": (
         "Only with `--verify-secrets`, `--probe-tls`, `--llm-scan` (a local Ollama model stays on "
-        "the machine), `--advisories`, or `AAK_FETCH_SERVER_CARD_URL` set"
+        "the machine), `--advisories`, or `AAK_FETCH_SERVER_CARD_URL` set; --machine and "
+        "--include-user-config read local files only"
     ),
     "scanners": "No",
     "score": "Only with `AAK_FETCH_SERVER_CARD_URL` set, which its scan reads as `aak scan` does",

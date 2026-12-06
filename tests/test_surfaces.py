@@ -698,10 +698,15 @@ def fake_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return home
 
 
+#: A user or system row whose `*` must be a name its client runs: Cline runs a hook
+#: script named for its event.
+HOST_EXAMPLES = {"cline-hook-script": "PreToolUse"}
+
+
 def _user_file(surface: surfaces.Surface, home: Path) -> Path:
     expanded = surfaces.expand(surface.pattern, os_name=surfaces.current_os(), env=os.environ, home=home)
     assert expanded is not None
-    path = Path(str(expanded).replace("*", "probe"))
+    path = Path(str(expanded).replace("*", HOST_EXAMPLES.get(surface.dialect, "probe")))
     _write(path, _probe_text(surface, path.name))
     return path
 
@@ -725,9 +730,9 @@ def test_every_user_surface_is_read_under_include_user_config(
 
 def test_no_client_reader_reads_an_unread_user_surface(tmp_path: Path, fake_home: Path) -> None:
     """No reader reads an unread user row's file, but a reader of the same file as another
-    kind: `~/.gemini/settings.json` is read for its approvals, not yet for its servers."""
+    kind (none does today; the check stays for the next such row)."""
     paths = {_user_file(surface, fake_home).as_posix(): surface for surface in UNREAD_USER_ROWS}
-    assert len(paths) > 20
+    assert len(paths) >= 5
     project = tmp_path / "project"
     project.mkdir()
     read: dict[str, set[str]] = {}
@@ -738,6 +743,84 @@ def test_no_client_reader_reads_an_unread_user_surface(tmp_path: Path, fake_home
         path: sorted(read[path] - _readers_for_other_kinds(surface)) for path, surface in paths.items() if path in read
     }
     assert {path: names for path, names in unexpected.items() if names} == {}
+
+
+READ_SYSTEM_ROWS = [s for s in ALL_ROWS if s.scope == "system" and s.readers and surfaces.current_os() in s.os]
+UNREAD_SYSTEM_ROWS = [s for s in ALL_ROWS if s.scope == "system" and not s.readers and surfaces.current_os() in s.os]
+
+
+@pytest.fixture
+def fake_system_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """A directory standing in for the file system's root, where system rows are looked for."""
+    root = tmp_path / "system"
+    root.mkdir()
+    monkeypatch.setattr(surfaces, "_SYSTEM_ROOT", root)
+    for name in ("ProgramData", "ProgramFiles", "PROGRAMDATA", "PROGRAMFILES"):
+        monkeypatch.delenv(name, raising=False)
+    return root
+
+
+def _system_file(surface: surfaces.Surface, root: Path) -> Path:
+    expanded = surfaces.expand(surface.pattern, os_name=surfaces.current_os(), env={}, home=root)
+    assert expanded is not None
+    path = root.joinpath(*Path(str(expanded)).parts[1:])
+    path = Path(str(path).replace("*", HOST_EXAMPLES.get(surface.dialect, "probe")))
+    _write(path, _probe_text(surface, path.name))
+    return path
+
+
+def _machine_readers() -> list[str]:
+    return [name for name in CLIENT_READERS if "surface_scope" in _module(name).scan.__code__.co_varnames]
+
+
+@pytest.mark.parametrize("surface", READ_SYSTEM_ROWS, ids=_row_id)
+def test_every_system_surface_is_read_by_a_machine_scan(
+    tmp_path: Path, fake_home: Path, fake_system_root: Path, surface: surfaces.Surface
+) -> None:
+    path = _system_file(surface, fake_system_root)
+    fired: set[str] = set()
+    for reader in surface.readers:
+        read, findings = _run(reader, fake_home, surface_scope="machine")
+        assert path.as_posix() in read, f"{reader} does not read {path}"
+        fired |= {f.rule_id for f in findings if Path(f.file_path).as_posix() == path.as_posix()}
+    assert _expected(surface) <= fired, sorted(fired)
+    found = surfaces.host_files(kinds=(surface.kind,), user=False, system=True)
+    assert any(loc.path == path and loc.surface == surface for loc in found)
+    # A project scan never reads a system file, with or without the user's.
+    project = tmp_path / "project"
+    project.mkdir()
+    for reader in surface.readers:
+        assert path.as_posix() not in _run(reader, project, include_user_config=True)[0]
+
+
+def test_no_client_reader_reads_an_unread_system_surface(fake_home: Path, fake_system_root: Path) -> None:
+    paths = [_system_file(surface, fake_system_root) for surface in UNREAD_SYSTEM_ROWS]
+    assert paths
+    read: set[str] = set()
+    for name in _machine_readers():
+        read |= _run(name, fake_home, surface_scope="machine")[0]
+    assert sorted(p.as_posix() for p in paths if p.as_posix() in read) == []
+
+
+def test_a_machine_scope_reader_reads_only_user_and_system_rows(fake_home: Path, fake_system_root: Path) -> None:
+    """Under `surface_scope="machine"` a reader reads the table's user and system rows
+    alone: the probe of every read project row, planted in the home directory the
+    engine passes as the root, is read only where a user row names the same file."""
+    for surface in READ_PROJECT_ROWS:
+        try:
+            _project(surface, fake_home)
+        except (IsADirectoryError, NotADirectoryError, FileExistsError):
+            continue  # a row naming a file where another row's probe made a folder (`.roo/rules`)
+    for surface in READ_USER_ROWS:
+        _user_file(surface, fake_home)
+    for surface in READ_SYSTEM_ROWS:
+        _system_file(surface, fake_system_root)
+    allowed = {loc.path.as_posix() for loc in surfaces.host_files(user=True, system=True)}
+    assert len(allowed) > 20
+    for name in _machine_readers():
+        read = _run(name, fake_home, surface_scope="machine")[0]
+        outside = sorted(f for f in read if (f if Path(f).is_absolute() else (fake_home / f).as_posix()) not in allowed)
+        assert outside == [], name
 
 
 # ---------------------------------------------------------------------------

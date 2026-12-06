@@ -64,10 +64,14 @@ DEFAULT_FAIL_ON_LINE = (
 @click.option("--output", "-o", "output_file", type=click.Path(), default=None, help="Write report to file.")
 @click.option(
     "--include-user-config", is_flag=True, default=False,
-    help="Also read this user's state outside the project: ~/.claude.json and ~/.claude/settings.json, "
-         "Codex's config.toml, AGENTS.md and AGENTS.override.md under $CODEX_HOME (~/.codex), "
-         "the user settings of VS Code, GitHub Copilot, Gemini CLI, Cline, Zed and Amp, "
-         "the npx and uv launcher caches, and the editor extension folders (~/.cursor/extensions, ...).",
+    help="Also read this user's agent configs for every client `aak discover --list-surfaces` lists, "
+         "the npx and uv launcher caches, and the editor extension folders.",
+)
+@click.option(
+    "--machine", is_flag=True, default=False,
+    help="Scan this machine's agent configs instead of a project: every client's user configs and "
+         "the machine-wide ones `aak discover --list-surfaces` lists, the launcher caches and the "
+         "extension folders. Offline; takes no PATH.",
 )
 @click.option("--ignore-paths", default=None, help="Comma-separated paths to skip.")
 @click.option(
@@ -311,6 +315,7 @@ def scan_cmd(
     min_severity: str,
     output_file: str | None,
     include_user_config: bool,
+    machine: bool,
     ignore_paths: str | None,
     from_stdin: bool,
     as_path: str | None,
@@ -349,6 +354,14 @@ def scan_cmd(
     sarif_suppressed: str | None,
 ) -> None:
     """Scan a project for MCP agent security vulnerabilities."""
+    if machine:
+        if from_stdin or as_path:
+            raise click.UsageError(
+                "--machine and --stdin cannot be combined: --machine scans this machine's agent configs, "
+                "--stdin --as checks one file's content"
+            )
+        _check_machine_options(path_given=_given("path"), diff_base=diff_base, sessions=sessions,
+                               llm_scan=llm_scan, probe_tls=probe_tls)
     if from_stdin or as_path:
         _check_stdin(
             path, as_path, from_stdin,
@@ -386,6 +399,7 @@ def scan_cmd(
             min_severity=min_severity,
             output_file=output_file,
             include_user_config=include_user_config,
+            machine=machine,
             ignore_paths=ignore_paths,
             rules=rules,
             exclude_rules=exclude_rules,
@@ -471,6 +485,32 @@ def _check_stdin(
     )
 
 
+def _given(name: str) -> bool:
+    """Whether the current command's parameter `name` was given, not defaulted."""
+    source = click.get_current_context().get_parameter_source(name)
+    return source is not None and source is not click.core.ParameterSource.DEFAULT
+
+
+def _check_machine_options(
+    *, path_given: bool, diff_base: str | None, sessions: str | None, llm_scan: bool, probe_tls: bool,
+) -> None:
+    """`--machine` reads the surface table's user and system files, never a project
+    tree, so the options that judge a project's files are usage errors beside it."""
+    if path_given:
+        raise click.UsageError(
+            "--machine reads this machine's agent configs, not a project; drop PATH, "
+            "or scan the project with --include-user-config"
+        )
+    clashing = [flag for flag, on in (
+        ("--diff", diff_base), ("--sessions", sessions), ("--llm-scan", llm_scan), ("--probe-tls", probe_tls),
+    ) if on]
+    if clashing:
+        raise click.UsageError(
+            f"--machine cannot be combined with {', '.join(clashing)}, which judge a project's files; "
+            "scan the project with --include-user-config instead"
+        )
+
+
 def _run_scan(
     *,
     path: str,
@@ -510,11 +550,15 @@ def _run_scan(
     no_suppressions: bool = False,
     show_suppressed: bool = False,
     sarif_suppressed: str | None = None,
+    machine: bool = False,
 ) -> None:
     """Core scan logic, separated for clean exit-code handling."""
     from agent_audit_kit.output import console, json_report, sarif
 
-    project_root = Path(path)
+    # `--machine` reads this user's and the machine-wide agent configs; the home
+    # directory is the root findings below it are named against, and its
+    # `.agent-audit-kit.yml` is read only when `--config` names it.
+    project_root = Path.home() if machine else Path(path)
 
     # --- CI shorthand overrides ---
     if ci:
@@ -523,7 +567,7 @@ def _run_scan(
         output_file = output_file or "agent-audit-results.sarif"
 
     # --- Config file loading ---
-    config = _load_config(config_path, project_root)
+    config = _load_config(config_path, project_root) if config_path or not machine else {}
     merged = _apply_config_defaults(
         config,
         output_format=output_format,
@@ -574,9 +618,14 @@ def _run_scan(
     max_feed_age = merged["max_feed_age"]
     fail_on_stale_feed = merged["fail_on_stale_feed"]
     sarif_suppressed = merged["sarif_suppressed"]
+    if machine:
+        # A config file named with --config may turn on a project-only option.
+        _check_machine_options(path_given=False, diff_base=diff_base, sessions=None, llm_scan=llm_scan,
+                               probe_tls=False)
 
     if verbose:
-        click.echo(f"Scanning {project_root.resolve()}...", err=True)
+        where = "this machine's agent configs" if machine else str(project_root.resolve())
+        click.echo(f"Scanning {where}...", err=True)
 
     parsed_ignore = _to_list(ignore_paths)
     parsed_rules = _to_list(rules)
@@ -593,6 +642,7 @@ def _run_scan(
         verbose_callback=verbose_cb,
         strict_loading=strict_loading,
         max_feed_age_days=max_feed_age,
+        scope="machine" if machine else "project",
     )
 
     # Diff-aware filtering

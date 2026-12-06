@@ -77,7 +77,9 @@ from agent_audit_kit.advisory_feed import LAUNCH, Advisory, AdvisoryFeed, Launch
 from agent_audit_kit.malicious_feed import version_order
 from agent_audit_kit.models import Finding, Severity
 
-from ._helpers import iter_mcp_servers, kept_dirs, linear_find, loads_jsonc, make_finding, placed, read_text_capped
+from ._helpers import (
+    iter_mcp_servers, kept_dirs, linear_find, loads_jsonc, make_finding, placed, read_text_capped, shown_path,
+)
 from ._mcp_dialects import McpFile
 from ._mcp_dialects import load as load_mcp_config
 from ._launchers import basename, image_reference, shell_tokens
@@ -536,20 +538,29 @@ def _read(path: Path) -> str | None:
 _DIALECT_NAMES = frozenset({"gemini-extension.json", "manifest.json", "server.json"})
 
 
-def _candidates(project_root: Path) -> Iterator[tuple[Path, str]]:
+def _candidates(
+    project_root: Path, include_user_config: bool = False, surface_scope: str = "project",
+) -> Iterator[tuple[Path, str]]:
     """`container_image_pins`' candidates, and the other clients' MCP configs as
     kind `mcp-dialect`: each client's own file at the root, and the publisher and
-    extension manifests at any depth, which `_mcp_dialects` reads."""
-    at_root = set(surfaces.mcp_config_files(project_root, reach="root"))
-    for dirpath, dirnames, filenames in os.walk(project_root):
-        dirnames[:] = kept_dirs(dirpath, dirnames, project_root)
-        for name in sorted(filenames):
-            path = Path(dirpath) / name
-            kind = _kind(name)
-            if kind != "json" and (path in at_root or name in _DIALECT_NAMES or name.endswith(".mcpb")):
-                kind = "mcp-dialect"
-            if kind is not None:
-                yield path, kind
+    extension manifests at any depth, which `_mcp_dialects` reads; then every client's
+    user MCP config under `include_user_config`. Under `surface_scope="machine"` the
+    user's and the machine-wide MCP configs alone, and no walk."""
+    project, user, system = surfaces.scope_reach(include_user_config, surface_scope)
+    if project:
+        at_root = set(surfaces.mcp_config_files(project_root, reach="root"))
+        for dirpath, dirnames, filenames in os.walk(project_root):
+            dirnames[:] = kept_dirs(dirpath, dirnames, project_root)
+            for name in sorted(filenames):
+                path = Path(dirpath) / name
+                kind = _kind(name)
+                if kind != "json" and (path in at_root or name in _DIALECT_NAMES or name.endswith(".mcpb")):
+                    kind = "mcp-dialect"
+                if kind is not None:
+                    yield path, kind
+    if user or system:
+        for located in surfaces.host_mcp_files(user=user, system=system):
+            yield located.path, "mcp-dialect"
 
 
 def _dialect_findings(project_root: Path, path: Path, feed: AdvisoryFeed, index: _Index,
@@ -558,7 +569,9 @@ def _dialect_findings(project_root: Path, path: Path, feed: AdvisoryFeed, index:
     config = load_mcp_config(path)
     if config is None:
         return []
-    rel = path.relative_to(project_root).as_posix()
+    rel = shown_path(path, project_root)
+    if rel in scanned:
+        return []  # a user file that is the project's own (the scanned root is the home)
     scanned.add(rel)
     per: dict[LaunchAdvisory, list[_Launch]] = {}
     servers: dict[int, str] = {}
@@ -578,11 +591,15 @@ def _dialect_findings(project_root: Path, path: Path, feed: AdvisoryFeed, index:
     return config.place(unplaced)
 
 
-def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
+def scan(
+    project_root: Path, include_user_config: bool = False, surface_scope: str = "project",
+) -> tuple[list[Finding], set[str]]:
     """Report launched MCP servers, binaries and images an NVD advisory lists as affected.
 
     Args:
         project_root: The root directory of the project to scan.
+        include_user_config: Also read every client's user MCP config the surface table lists.
+        surface_scope: `machine` reads the user's and the machine-wide MCP configs alone.
 
     Returns:
         A tuple of (list of findings, set of scanned file relative paths).
@@ -593,7 +610,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     index = _index(feed.launch)
     findings: list[Finding] = []
     scanned: set[str] = set()
-    for path, kind in _candidates(project_root):
+    for path, kind in _candidates(project_root, include_user_config, surface_scope):
         if kind == "mcp-dialect":
             findings.extend(_dialect_findings(project_root, path, feed, index, scanned))
             continue

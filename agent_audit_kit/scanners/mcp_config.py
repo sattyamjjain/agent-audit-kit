@@ -16,6 +16,7 @@ from agent_audit_kit.scanners._helpers import (
     in_skip_dir,
     is_loopback_url,
     make_finding,
+    shown_path,
     strip_vscode_variables,
     url_hosts,
     wildcard_dns_ip,
@@ -361,23 +362,27 @@ def _find_mcp_configs(project_root: Path, include_user_config: bool = False) -> 
     return found
 
 
-def _mcp_config_files(project_root: Path, include_user_config: bool = False) -> list[Path]:
+def _mcp_config_files(
+    project_root: Path, include_user_config: bool = False, surface_scope: str = "project",
+) -> list[Path]:
     """Every MCP config this module reads, in every client's dialect.
 
     The files `surfaces.mcp_config_files` lists at any depth (the root server maps,
     each client's own config at the root, every `*mcp*.json` and publisher
     manifest below it), then ZCode's workspace configs at every level, then, under
-    `include_user_config`, Claude Code's `~/.claude.json`. `_find_mcp_configs`
-    keeps the JSON list its peers (composition, the LLM and TLS probes) parse as
-    JSON themselves.
+    `include_user_config`, every client's user MCP config the surface table lists
+    (`~/.claude.json`, `~/.cursor/mcp.json`, Claude Desktop's, ...). Under
+    `surface_scope="machine"`, those and the machine-wide ones alone
+    (`surfaces.scoped_mcp_config_files`). `_find_mcp_configs` keeps the JSON list
+    its peers (composition, the LLM and TLS probes) parse as JSON themselves.
     """
-    found = dict.fromkeys(surfaces.mcp_config_files(project_root, reach="any"))
-    for path in zcode_workspace_configs(project_root):
-        found.setdefault(path, None)
-    if include_user_config:
-        user_claude = Path.home() / ".claude.json"
-        if user_claude.is_file():
-            found.setdefault(user_claude, None)
+    project, _user, _system = surfaces.scope_reach(include_user_config, surface_scope)
+    found = dict.fromkeys(surfaces.scoped_mcp_config_files(
+        project_root, reach="any", include_user_config=include_user_config, surface_scope=surface_scope,
+    ))
+    if project:
+        for path in zcode_workspace_configs(project_root):
+            found.setdefault(path, None)
     return list(found)
 
 
@@ -557,7 +562,7 @@ def _check_malformed_fields(
 
 
 def _rel(config_path: Path, project_root: Path) -> str:
-    return config_path.relative_to(project_root).as_posix() if config_path.is_relative_to(project_root) else str(config_path)
+    return shown_path(config_path, project_root)
 
 
 def _config_findings(config: McpFile, rel_path: str) -> list[Finding]:
@@ -600,11 +605,13 @@ def _config_findings(config: McpFile, rel_path: str) -> list[Finding]:
     return findings
 
 
-def scan(project_root: Path, include_user_config: bool = False) -> tuple[list[Finding], set[str]]:
+def scan(
+    project_root: Path, include_user_config: bool = False, surface_scope: str = "project",
+) -> tuple[list[Finding], set[str]]:
     findings: list[Finding] = []
     scanned_files: set[str] = set()
 
-    for config_path in _mcp_config_files(project_root, include_user_config):
+    for config_path in _mcp_config_files(project_root, include_user_config, surface_scope):
         # Read and parsed as its client reads it (`_mcp_dialects.load`): a stray
         # byte decoded as Node decodes it, Goose's and Continue's YAML as YAML,
         # ZCode's files as strict JSON (ZCode skips a file with a comment), and

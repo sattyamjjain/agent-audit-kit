@@ -184,6 +184,10 @@ def format_results(
         # Per language, whether the code-flow rules ran as data flow or as the
         # pattern fallback, and on how many files that register tools.
         report["analysis"] = result.analysis
+    if result.scope != "project":
+        # `aak scan --machine`: this user's and the machine-wide agent configs,
+        # every path absolute. A project scan writes no `scope`, as before.
+        report["scope"] = result.scope
     failures = result.scanner_failures
     if failures:
         report["scannerFailures"] = [

@@ -72,10 +72,15 @@ _TOKEN_QUERY_RE = re.compile(
 )
 
 
-def _find_mcp_configs(project_root: Path) -> list[Path]:
+def _find_mcp_configs(
+    project_root: Path, include_user_config: bool = False, surface_scope: str = "project",
+) -> list[Path]:
     """The MCP configs read here: every client's at the root, in its own dialect,
-    and every `*mcp*.json` and publisher manifest below it (`surfaces.mcp_config_files`)."""
-    return surfaces.mcp_config_files(project_root, reach="any")
+    and every `*mcp*.json` and publisher manifest below it (`surfaces.mcp_config_files`);
+    the user's and the machine-wide ones as the scope asks (`surfaces.scoped_mcp_config_files`)."""
+    return surfaces.scoped_mcp_config_files(
+        project_root, reach="any", include_user_config=include_user_config, surface_scope=surface_scope,
+    )
 
 
 def _check_server(
@@ -160,11 +165,15 @@ def _check_server(
     return findings
 
 
-def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
+def scan(
+    project_root: Path, include_user_config: bool = False, surface_scope: str = "project",
+) -> tuple[list[Finding], set[str]]:
     """Scan MCP config files for transport security issues.
 
     Args:
         project_root: The root directory of the project to scan.
+        include_user_config: Also read every client's user MCP config the surface table lists.
+        surface_scope: `machine` reads the user's and the machine-wide MCP configs alone.
 
     Returns:
         A tuple of (list of findings, set of scanned file relative paths).
@@ -172,7 +181,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     findings: list[Finding] = []
     scanned_files: set[str] = set()
 
-    for config_path in _find_mcp_configs(project_root):
+    for config_path in _find_mcp_configs(project_root, include_user_config, surface_scope):
         # Goose's config is YAML; a JSON parse failed on it, so it was skipped.
         config = load(config_path)
         if config is None:

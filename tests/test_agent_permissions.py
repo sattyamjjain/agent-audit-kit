@@ -53,7 +53,8 @@ def fake_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 def _user_settings(home: Path, settings: dict[str, object]) -> Path:
-    row = next(s for s in surfaces.rows(scope="user", readers="agent_permissions", os_name=surfaces.current_os()))
+    row = next(s for s in surfaces.rows(scope="user", readers="agent_permissions", os_name=surfaces.current_os())
+               if s.dialect == "vscode-settings")
     path = Path(str(surfaces.expand(row.pattern, os_name=surfaces.current_os(), env=os.environ, home=home)))
     path.parent.mkdir(parents=True)
     path.write_text(json.dumps(settings, indent=2), encoding="utf-8")

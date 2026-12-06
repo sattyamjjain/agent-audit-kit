@@ -10,7 +10,7 @@ from typing import Any, Callable
 
 from agent_audit_kit.models import Category, Finding, ScanResult, Severity, SCANNER_FAIL_RULE_ID
 from agent_audit_kit.rules.builtin import all_rule_ids, get_rule
-from agent_audit_kit.surfaces import count_agent_surfaces
+from agent_audit_kit.surfaces import SURFACE_SCOPES, count_agent_surfaces
 
 # What other code may import from here; `run_scan` is also part of the package's
 # public API (`agent_audit_kit.__all__`, docs/reference/python-api.md). Every
@@ -32,11 +32,18 @@ class ScannerRegistration:
     kwargs_keys: list[str] = field(default_factory=list)
 
 
+#: The keyword arguments of a scanner that reads this user's agent configs under
+#: `include_user_config` and, under `surface_scope="machine"` (`aak scan --machine`),
+#: this user's and the machine-wide ones alone, from the surface table's user and
+#: system rows (`surfaces.host_files`), never walking a tree. A machine scan runs only
+#: the scanners that declare `surface_scope`.
+_HOST_KWARGS = ["include_user_config", "surface_scope"]
+
 _OPTIONAL_SCANNERS: list[tuple[str, str, list[str]]] = [
-    ("agent_config", "Agent config", ["include_user_config"]),
-    ("tool_poisoning", "Tool poisoning", []),
+    ("agent_config", "Agent config", _HOST_KWARGS),
+    ("tool_poisoning", "Tool poisoning", _HOST_KWARGS),
     ("taint_analysis", "Taint analysis", []),
-    ("transport_security", "Transport security", []),
+    ("transport_security", "Transport security", _HOST_KWARGS),
     ("mcp_audit_config", "MCP server and Claude Code telemetry switched off (AAK-MCP-AUDIT-002, AAK-TELEMETRY-OFF-001)", []),
     ("pq_kex", "Post-quantum key exchange switched off in code, runtime settings or go.mod", []),
     ("a2a_protocol", "A2A protocol", []),
@@ -57,13 +64,13 @@ _OPTIONAL_SCANNERS: list[tuple[str, str, list[str]]] = [
     ("oauth_misconfig", "OAuth 2.1 misconfig", []),
     ("hook_rce", "Hook RCE", []),
     ("ide_task_rce", "VS Code IDE task/launch folder-open RCE", []),
-    ("agent_trust_surface", "Agent config/skill auto-trust (headless -p in CI)", ["include_user_config"]),
+    ("agent_trust_surface", "Agent config/skill auto-trust (headless -p in CI)", _HOST_KWARGS),
     ("codex_config", "Codex config: approval policy, sandbox and sandbox network access (AAK-CODEX-001/002/003)",
-     ["include_user_config"]),
+     _HOST_KWARGS),
     ("settings_helpers", "Agent settings that run commands outside hooks, and project plugin marketplaces",
-     ["include_user_config"]),
+     _HOST_KWARGS),
     ("agent_permissions", "Client configs that approve commands, edits or tools without asking",
-     ["include_user_config"]),
+     _HOST_KWARGS),
     ("skill_composition", "Skill-set capability-union composition (AAK-AGENT-COMPOSE-001)", []),
     ("composition", "Capability-graph composition (AAK-COMPOSE-001/002/003)", []),
     ("agentic_skills", "OWASP Agentic Skills Top 10 (AAK-AST02/03/04/05/10)", []),
@@ -126,7 +133,7 @@ _OPTIONAL_SCANNERS: list[tuple[str, str, list[str]]] = [
     ("mcp_tunnel", "MCP Tunnels gateway config + credential exposure (Anthropic 2026-05-19 research preview)", []),
     ("sandbox_self_disable", "Tool-schema sandbox self-disable parameter (CVE-2026-42074)", []),
     ("shared_resource_authz", "Shared/multi-agent resource missing per-actor authz (CVE-2026-44654)", []),
-    ("mcp_stdio_launcher", "MCP stdio launcher-injection config (CVE-2026-40933)", []),
+    ("mcp_stdio_launcher", "MCP stdio launcher-injection config (CVE-2026-40933)", _HOST_KWARGS),
     ("mcp_toolgate_asymmetry", "MCP tool-gate list-vs-call enforcement asymmetry (CVE-2026-46519)", []),
     ("mcp_env_placeholder_exfil", "MCP ${VAR} env-placeholder secret exfiltration (CVE-2026-32625)", []),
     ("mcp_http_noauth_server", "Unauthenticated MCP HTTP/SSE server on 0.0.0.0 / wildcard CORS", []),
@@ -150,9 +157,9 @@ _OPTIONAL_SCANNERS: list[tuple[str, str, list[str]]] = [
     ("mcp_routing_desync", "MCP 2026-07-28 routable-header ↔ body desync (SEP-2243)", []),
     ("mcp_apps_ui", "MCP Apps UI iframe sandbox / sanitization (SEP-1865)", []),
     ("mcp_codeexec_sandbox", "Code-execution tool sandboxes with open runtime permissions (prefab-ui GenerativeUI, Deno)", []),
-    ("mcp_browser_attach", "Browser-automation MCP servers that can reach the user's own browser", []),
+    ("mcp_browser_attach", "Browser-automation MCP servers that can reach the user's own browser", _HOST_KWARGS),
     ("llm_call_shapes", "Unescaped prompt delimiters and request handlers with no output cap", []),
-    ("mcp_tool_names", "Near-duplicate tool names across configured MCP servers", []),
+    ("mcp_tool_names", "Near-duplicate tool names across configured MCP servers", _HOST_KWARGS),
     ("websocket_server", "WebSocket servers for MCP, model and policy traffic with open defaults", []),
     ("agent_gates", "Gates that pass on nothing (optional trust inputs, fail-open PreToolUse hooks, wildcard subagents)", []),
     ("mcp_authz_code", "MCP authorization on caller input, across handlers, and the token audience", []),
@@ -167,12 +174,12 @@ _OPTIONAL_SCANNERS: list[tuple[str, str, list[str]]] = [
     ("pq_server_config", "Server, proxy and SSH configs that leave no post-quantum key exchange", []),
     ("startup_hooks", "Python startup hooks (.pth, .start, sitecustomize), npm install scripts (litellm 1.107.0) and conftest.py environment flows", []),
     ("malicious_releases", "Known malicious releases from the offline feed (OSV MAL- records, image digests)",
-     ["include_user_config"]),
+     _HOST_KWARGS),
     ("malicious_extensions", "Installed editor extensions the malicious-release feed lists (Cursor, VS Code)",
-     ["include_user_config"]),
+     _HOST_KWARGS),
     ("known_vulns", "Locked, pinned, installed and launched packages against OSV advisories (offline feed)",
-     ["include_user_config"]),
-    ("known_vulns_launch", "Launched MCP servers, binaries and images against NVD advisories (offline feed)", []),
+     _HOST_KWARGS),
+    ("known_vulns_launch", "Launched MCP servers, binaries and images against NVD advisories (offline feed)", _HOST_KWARGS),
     ("agent_server_noauth", "OpenHands sandbox agent server without a session key (CVE-2026-112346)", []),
     ("runtime_advisories", "Runtime and bundled-codec advisories: Node.js, PHP, Python, Brotli (PHP2Shell, CVE-2026-111497)", []),
     ("pq_runtime", "Runtimes older than the first release with post-quantum key exchange on by default", []),
@@ -186,11 +193,11 @@ _OPTIONAL_SCANNERS: list[tuple[str, str, list[str]]] = [
 #: The always-on core, by module, in the order the registry runs them: each takes
 #: the kwargs named, and none may fail to import (no ImportError guard).
 _CORE_SCANNERS: list[tuple[str, str, list[str]]] = [
-    ("mcp_config", "MCP configuration", ["include_user_config"]),
-    ("hook_injection", "Hook injection", ["include_user_config"]),
-    ("trust_boundary", "Trust boundary", ["include_user_config"]),
+    ("mcp_config", "MCP configuration", _HOST_KWARGS),
+    ("hook_injection", "Hook injection", _HOST_KWARGS),
+    ("trust_boundary", "Trust boundary", _HOST_KWARGS),
     ("secret_exposure", "Secret exposure", ["ignore_paths"]),
-    ("supply_chain", "Supply chain", []),
+    ("supply_chain", "Supply chain", _HOST_KWARGS),
 ]
 
 
@@ -375,6 +382,27 @@ def _posix_paths(findings: list[Finding], files: set[str]) -> set[str]:
     return {_posix(name) if isinstance(name, str) else name for name in files}
 
 
+def _absolute(text: str, home: Path) -> str:
+    """A path a machine-scope scanner reported, absolute in POSIX form: a file below
+    the home directory is reported relative to it, a machine-wide file absolute
+    already, and `<scanner>`-style placeholders are left alone."""
+    if not text or text.startswith("<") or Path(text).is_absolute() or text.startswith("/"):
+        return text
+    return (home / text).as_posix()
+
+
+def _absolute_paths(findings: list[Finding], files: set[str], home: Path) -> set[str]:
+    """In a machine scan, every finding's path, its related locations' paths and
+    `files` absolute in POSIX form (`_absolute`); returns the rewritten `files`."""
+    for finding in findings:
+        finding.file_path = _absolute(finding.file_path, home)
+        for location in finding.related_locations:
+            shown = location.get("file_path")
+            if isinstance(shown, str):
+                location["file_path"] = _absolute(shown, home)
+    return {_absolute(name, home) if isinstance(name, str) else name for name in files}
+
+
 def run_scan(
     project_root: Path,
     include_user_config: bool = False,
@@ -385,6 +413,7 @@ def run_scan(
     strict_loading: bool = False,
     max_feed_age_days: int | None = None,
     only_modules: frozenset[str] | None = None,
+    scope: str = "project",
 ) -> ScanResult:
     """Run every registered scanner over `project_root` and assemble the result.
 
@@ -397,6 +426,13 @@ def run_scan(
     read one kind of file (`scanner_surfaces.modules_for`). None runs them all.
     `rules_evaluated` still counts the active rule set, not the rules the
     selected modules own.
+
+    `scope="machine"` (`aak scan --machine`) reads this user's and the machine-wide
+    agent configs instead of a project: only the scanners that declare
+    `surface_scope` run (of `only_modules`, when given), each reading the surface
+    table's user and system rows, `project_root` is the home directory whatever
+    is passed, every path in the result is absolute, and `rules_evaluated` counts
+    the rules those scanners name.
     """
     return _scan(
         project_root,
@@ -408,6 +444,7 @@ def run_scan(
         strict_loading=strict_loading,
         max_feed_age_days=max_feed_age_days,
         only_modules=only_modules,
+        scope=scope,
     )
 
 
@@ -423,12 +460,18 @@ def _scan(
     max_feed_age_days: int | None = None,
     only_modules: frozenset[str] | None = None,
     files_read: dict[str, set[str]] | None = None,
+    scope: str = "project",
 ) -> ScanResult:
     """`run_scan`'s body. `files_read`, when given, is filled with the files each
     module reported reading (POSIX, relative to the root), keyed by module name:
     `fastpath` asks whether any scanner read the one file it checks."""
+    if scope not in SURFACE_SCOPES:
+        raise ValueError(f"scope must be one of {SURFACE_SCOPES}, not {scope!r}")
     start = time.monotonic()
-    result = ScanResult()
+    result = ScanResult(scope=scope)
+    machine = scope == "machine"
+    if machine:
+        project_root = Path.home()
 
     def _log(msg: str) -> None:
         if verbose_callback:
@@ -449,6 +492,7 @@ def _scan(
     kwargs_map: dict[str, Any] = {
         "include_user_config": include_user_config,
         "ignore_paths": ignore_paths,
+        "surface_scope": scope,
     }
 
     # A file a scanner's parser refuses (nested too deep, YAML aliases grown too
@@ -465,6 +509,10 @@ def _scan(
         _get_registry(strict_loading=strict_loading) if only_modules is None
         else _get_registry(strict_loading=strict_loading, only_modules=only_modules)
     )
+    if machine:
+        # A new list over the cached one: the mode-keyed and selection caches keep
+        # every registration, whichever scope asked first.
+        registry = [reg for reg in registry if "surface_scope" in reg.kwargs_keys]
     with _taint.recording() as candidates:
         for reg in registry:
             _log(f"Scanning {reg.name}...")
@@ -499,6 +547,12 @@ def _scan(
     # the path, and every report format.
     if _BACKSLASH_PATHS:
         all_scanned_files = _posix_paths(all_findings, all_scanned_files)
+    if machine:
+        all_scanned_files = _absolute_paths(all_findings, all_scanned_files, project_root)
+        from agent_audit_kit.rule_owners import rules_named_by
+
+        named = rules_named_by(reg.scan_fn.__module__ for reg in registry)
+        result.rules_evaluated = len(active_rules & (named | {f.rule_id for f in all_findings}))
 
     # Apply global ignore_paths filter. Historically ignore_paths was
     # threaded only into secret_exposure (the only scanner that took
@@ -539,6 +593,14 @@ def _scan(
     result.agent_surface_files = count_agent_surfaces(
         p for p in all_scanned_files if not _is_ignored(p)
     )
+    if machine:
+        # Every file a user or system row names is an agent surface by the table's
+        # own definition, whatever its path looks like (`Code/User/settings.json`);
+        # the launcher caches and extension folders a machine scan also reads are not.
+        from agent_audit_kit.surfaces import host_files
+
+        host = {loc.path.as_posix() for loc in host_files(user=True, system=True)}
+        result.agent_surface_files = len({p for p in all_scanned_files if p in host and not _is_ignored(p)})
     result.data_feeds = _data_feeds(max_feed_age_days)
     result.scan_duration_ms = (time.monotonic() - start) * 1000
     _log(f"Scan complete: {result.files_scanned} files, {len(result.findings)} findings in {result.scan_duration_ms:.0f}ms")

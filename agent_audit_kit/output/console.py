@@ -264,7 +264,14 @@ def format_results(
                 f"every file, so this is an upper bound, not a measurement.{RESET}"
             )
 
-    lines.append(f"\n{DIM}Files scanned: {result.files_scanned}{RESET}")
+    if result.scope == "machine":
+        lines.append(
+            f"\n{DIM}Scope: this user's and this machine's agent configs "
+            f"({result.agent_surface_files} files; see `aak discover`){RESET}"
+        )
+        lines.append(f"{DIM}Files scanned: {result.files_scanned}{RESET}")
+    else:
+        lines.append(f"\n{DIM}Files scanned: {result.files_scanned}{RESET}")
     lines.append(f"{DIM}Rules evaluated: {result.rules_evaluated}{RESET}")
     feed = result.data_feeds.get("maliciousReleases")
     if feed:

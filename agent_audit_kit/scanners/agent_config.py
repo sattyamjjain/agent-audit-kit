@@ -14,7 +14,6 @@ from agent_audit_kit.scanners import _hook_dialects
 from agent_audit_kit.scanners._helpers import (
     CONFIG_MAX_BYTES,
     SOURCE_MAX_BYTES,
-    codex_home,
     finditer_up_to_last,
     host_ip,
     in_skip_dir,
@@ -1030,36 +1029,39 @@ def _zero_width_is_expected(text: str, index: int, at_file_start: bool = False) 
     return False
 
 
-def _codex_global_instructions() -> list[Path]:
-    """`$CODEX_HOME/AGENTS.override.md` and `AGENTS.md`.
-
-    Codex reads the override when it exists and `AGENTS.md` otherwise. Both are read
-    here: the one Codex skips today is the one it reads once the other is gone.
-    """
-    home = codex_home()
-    return [path for path in (home / "AGENTS.override.md", home / "AGENTS.md") if path.is_file()]
-
-
-def _find_agent_config_files(project_root: Path, include_user_config: bool = False) -> list[Path]:
+def _find_agent_config_files(
+    project_root: Path, include_user_config: bool = False, surface_scope: str = "project",
+) -> list[Path]:
     """Locate agent configuration / instruction files in the project.
 
     The root instruction files, then the memory files the surface table names
     this module as a reader of (Cline's and Kilo Code's memory bank): an agent
     loads those into its context at the start of a task, so a directive planted
-    in one is read as an instruction.
+    in one is read as an instruction. Under `include_user_config`, then the user
+    instruction files the table's user rows name this module for (Claude Code's
+    `CLAUDE.md` in its config directory; Codex's `AGENTS.md` and
+    `AGENTS.override.md`, both read: Codex reads the override when it exists and
+    `AGENTS.md` otherwise, and the one skipped today is read once the other is
+    gone); under `surface_scope="machine"`, those alone.
     """
+    project, user, system = surfaces.scope_reach(include_user_config, surface_scope)
     found: list[Path] = []
-    for rel in _AGENT_CONFIG_FILES:
+    for rel in _AGENT_CONFIG_FILES if project else ():
         p = project_root / rel
         if p.is_file():
             found.append(p)
-    found.extend(
-        located.path
-        for located in surfaces.rooted_project_files(project_root, kinds=("memory",), readers="agent_config")
-    )
-    if include_user_config:
+    if project:
+        found.extend(
+            located.path
+            for located in surfaces.rooted_project_files(project_root, kinds=("memory",), readers="agent_config")
+        )
+    if user or system:
         local = {path.resolve() for path in found}
-        found.extend(path for path in _codex_global_instructions() if path.resolve() not in local)
+        found.extend(
+            located.path for located in surfaces.host_files(
+                kinds=("instructions", "memory"), readers="agent_config", user=user, system=system)
+            if located.path.resolve() not in local
+        )
     return found
 
 
@@ -1244,12 +1246,16 @@ def _content_findings(content: str, rel_path: str) -> list[Finding]:
     return findings
 
 
-def scan(project_root: Path, include_user_config: bool = False) -> tuple[list[Finding], set[str]]:
+def scan(
+    project_root: Path, include_user_config: bool = False, surface_scope: str = "project",
+) -> tuple[list[Finding], set[str]]:
     """Scan agent configuration files for security issues.
 
     Args:
         project_root: The root directory of the project to scan.
-        include_user_config: Also read Codex's global instruction files.
+        include_user_config: Also read the user instruction files the surface table
+            names (Claude Code's and Codex's).
+        surface_scope: `machine` reads those alone.
 
     Returns:
         A tuple of (list of findings, set of scanned file relative paths).
@@ -1257,7 +1263,7 @@ def scan(project_root: Path, include_user_config: bool = False) -> tuple[list[Fi
     findings: list[Finding] = []
     scanned_files: set[str] = set()
 
-    for config_path in _find_agent_config_files(project_root, include_user_config):
+    for config_path in _find_agent_config_files(project_root, include_user_config, surface_scope):
         try:
             content = read_text_capped(config_path, CONFIG_MAX_BYTES, errors="ignore")
             if len(content) > 1_000_000:
@@ -1271,6 +1277,10 @@ def scan(project_root: Path, include_user_config: bool = False) -> tuple[list[Fi
         )
         scanned_files.add(rel_path)
         findings.extend(_check_content(content, rel_path))
+
+    # A machine scan reads the user instruction files above and no project file.
+    if surface_scope != "project":
+        return findings, scanned_files
 
     # The scoped rule, command and agent files, and the prompts of prompt hooks, which
     # report at INFO until their precision is published (`gating.MEASURING`).

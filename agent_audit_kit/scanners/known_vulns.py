@@ -101,12 +101,13 @@ import re
 from pathlib import Path
 from typing import Any, Callable
 
+from agent_audit_kit import surfaces
 from agent_audit_kit.advisory_feed import Advisory, AdvisoryFeed, load_feed
 from agent_audit_kit.malicious_feed import canonical_name, version_order
 from agent_audit_kit.models import Finding, Severity
 
 from ._dependency_pins import read_text
-from ._helpers import MCP_SERVER_KEYS, loads_json, make_finding
+from ._helpers import MCP_SERVER_KEYS, loads_json, make_finding, shown_path
 from ._launcher_caches import npx_cached, resolved, uv_cached
 from ._launchers import is_registry_spec, launch_head
 from ._ecosystem_deps import entries, read_limit, verb
@@ -577,7 +578,9 @@ def _cache_findings(feed: AdvisoryFeed, scanned: set[str], reported: set[Path]) 
     return findings
 
 
-def scan(project_root: Path, include_user_config: bool = False) -> tuple[list[Finding], set[str]]:
+def scan(
+    project_root: Path, include_user_config: bool = False, surface_scope: str = "project",
+) -> tuple[list[Finding], set[str]]:
     """Report locked, pinned, installed or cached releases an advisory lists as
     affected, and launches that pin no release of a package with an advisory.
 
@@ -585,17 +588,21 @@ def scan(project_root: Path, include_user_config: bool = False) -> tuple[list[Fi
         project_root: The root directory of the project, or an unpacked image
             root filesystem.
         include_user_config: Also read this host's npx and uv caches, outside the
-            project (`aak scan --include-user-config`). Off by default.
+            project, and every client's user MCP config the surface table lists
+            (`aak scan --include-user-config`). Off by default.
+        surface_scope: `machine` (`aak scan --machine`) reads the user's and the
+            machine-wide MCP configs and the launcher caches alone.
 
     Returns:
         A tuple of (list of findings, set of scanned file paths: relative to the
-        root, absolute for a cache outside it).
+        root, absolute for a cache or a user's config outside it).
     """
     feed = load_feed()
     findings: list[Finding] = []
     scanned: set[str] = set()
     resolved: dict[tuple[Path, str], set[str]] = {}  # (directory, registry) -> packages a lockfile there resolves
-    lockfiles, manifests, dialects = _files(project_root)
+    project, user, system = surfaces.scope_reach(include_user_config, surface_scope)
+    lockfiles, manifests, dialects = _files(project_root) if project else ([], [], [])
     for path in lockfiles:
         rel = path.relative_to(project_root).as_posix()
         scanned.add(rel)
@@ -611,9 +618,17 @@ def scan(project_root: Path, include_user_config: bool = False) -> tuple[list[Fi
         rel = path.relative_to(project_root).as_posix()
         scanned.add(rel)
         findings.extend(_manifest_findings(path, rel, feed, resolved, _dialect_declared(config)))
+    for located in surfaces.host_mcp_files(user=user, system=system) if user or system else ():
+        rel = shown_path(located.path, project_root)
+        config = load_mcp_config(located.path)
+        if config is None or rel in scanned:
+            continue  # unreadable, or a user file that is the project's own (the scanned root is the home)
+        scanned.add(rel)
+        findings.extend(_manifest_findings(located.path, rel, feed, resolved, _dialect_declared(config)))
     reported: set[Path] = set()
-    findings.extend(_installed_findings(project_root, feed, scanned, reported))
-    if include_user_config:
+    if project:
+        findings.extend(_installed_findings(project_root, feed, scanned, reported))
+    if user:
         findings.extend(_cache_findings(feed, scanned, reported))
     return findings, scanned
 

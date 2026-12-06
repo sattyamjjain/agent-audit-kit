@@ -112,8 +112,12 @@ def _isolated_home(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest
         monkeypatch.delenv(key)
     monkeypatch.setenv("npm_config_cache", str(home / ".npm"))
     monkeypatch.setenv("UV_CACHE_DIR", str(home / ".cache" / "uv"))
-    from agent_audit_kit import feeds, vuln_db
+    from agent_audit_kit import feeds, surfaces, vuln_db
 
+    # The surface table's system rows (`/etc/codex/hooks.json`, `{programdata}/...`)
+    # are looked for below an empty stand-in for the file system's root, so
+    # `aak scan --machine` and `aak discover` never read the runner's own.
+    monkeypatch.setattr(surfaces, "_SYSTEM_ROOT", home / "system-root")
     state = home / ".agent-audit-kit"
     monkeypatch.setattr(vuln_db, "CACHE_DIR", state)
     monkeypatch.setattr(vuln_db, "CACHED_DB", state / "vuln_db.json")

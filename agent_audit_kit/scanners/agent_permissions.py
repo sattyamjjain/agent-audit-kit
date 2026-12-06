@@ -234,22 +234,25 @@ def _read(located: surfaces.Located) -> tuple[str, dict[str, Any]] | None:
     return (raw, data) if isinstance(data, dict) else (raw, {})
 
 
-def scan(project_root: Path, include_user_config: bool = False) -> tuple[list[Finding], set[str]]:
+def scan(
+    project_root: Path, include_user_config: bool = False, surface_scope: str = "project",
+) -> tuple[list[Finding], set[str]]:
     """AAK-PERM-AUTOAPPROVE-001 and -002 on every client's approval settings the
     surface table names at the project root and, under `include_user_config`, in
     the user's home.
 
     Args:
         project_root: The project root.
-        include_user_config: Also read the user's VS Code, Copilot, Gemini CLI,
+        include_user_config: Also read the user's VS Code, Copilot, Cursor, Gemini CLI,
             Cline, Zed and Amp settings.
+        surface_scope: `machine` reads the user's files alone.
 
     Returns:
         The findings, and the files read (relative to the root, or absolute in POSIX form).
     """
     findings: list[Finding] = []
     scanned: set[str] = set()
-    for located, scope in _settings_keys.config_files(project_root, "agent_permissions", include_user_config):
+    for located, scope in _settings_keys.config_files(project_root, "agent_permissions", include_user_config, surface_scope):
         read = _read(located)
         if read is None:
             continue

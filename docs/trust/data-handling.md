@@ -18,18 +18,24 @@ reporting.
   `vuln_db.json` and `runtime_advisories.json` under `~/.agent-audit-kit/`
   when a copy there parses (`aak update` writes the first three), otherwise
   the copies that ship inside the package. A scan never downloads them.
-- With `--include-user-config`, files outside the project: `~/.claude.json`,
-  `~/.claude/settings.json`, Codex's `config.toml`, `AGENTS.md` and
-  `AGENTS.override.md` under `$CODEX_HOME` (`~/.codex`), the user settings of
-  VS Code, GitHub Copilot, Gemini CLI, Cline (`cline_mcp_settings.json`), Zed
-  and Amp, the npx and uv launcher caches, and the
-  editor extension folders (`~/.cursor/extensions` and the others the flag's
-  help lists).
+- With `--include-user-config`, files outside the project: every client's user
+  file the surface table lists for this OS (`aak discover --list-surfaces`:
+  `~/.claude.json`, `~/.cursor/mcp.json`, Claude Desktop's and VS Code's
+  configs, Codex's `config.toml` and `AGENTS.md` under `$CODEX_HOME`, each
+  client's user hook files, ...), the npx and uv launcher caches, and the editor
+  extension folders (`~/.cursor/extensions` and the others the flag's help
+  lists).
+- With `--machine`, no project: the same user files and the machine-wide ones the
+  table lists (`/etc/...`, `/Library/Application Support/...`, `%ProgramData%`),
+  the launcher caches and the extension folders, and no other file.
 - With `--sessions PATH`, the transcripts at that path.
 
-`aak discover` with no path reads the agent configs in your home directory
-(`USER_AGENT_CONFIGS` in `agent_audit_kit/discovery.py`); with a path it reads
-that project's configs.
+`aak discover` with no path reads every client's user and machine-wide config
+the surface table lists for this OS; with a path it also reads that project's
+configs. Its JSON inventory names the host and the user unless
+`--redact-identity` is given, and holds no environment value, header, argument
+or token from a config ([Discover and scan this machine](../discover.md)). It
+stays on the machine unless you send it.
 
 `aak notify` reads its sinks, the names of the environment variables their
 credentials and webhook URLs come from, and the Jira site and webhook URL they

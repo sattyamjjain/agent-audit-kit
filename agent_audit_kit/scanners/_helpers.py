@@ -323,6 +323,13 @@ def kept_dirs(
     return sorted(d for d in dirnames if d not in skip_dirs and (parent, d) not in SKIP_DIR_PAIRS)
 
 
+def shown_path(path: Path, root: Path) -> str:
+    """How a finding names `path`: in POSIX form below `root`, else the whole path in
+    POSIX form (a user's or a machine-wide file, read under `--include-user-config`
+    or `aak scan --machine`)."""
+    return path.relative_to(root).as_posix() if path.is_relative_to(root) else path.as_posix()
+
+
 def _parts_below(path: Path, root: Path) -> tuple[str, ...]:
     """The components of `path` below `root`; `()` when it is not under it."""
     try:

@@ -509,7 +509,8 @@ def test_discover_without_path_ignores_the_cwd_project(
     (project / ".mcp.json").write_text(json.dumps({"mcpServers": {"a": {}}}))
     monkeypatch.chdir(project)
 
-    assert _discover_json([]) == {"count": 0, "agents": []}
+    payload = _discover_json([])
+    assert (payload["count"], payload["agents"], payload["clients"]) == (0, [], [])
 
 
 def test_discover_nonexistent_path_exits_2(tmp_path: Path) -> None:

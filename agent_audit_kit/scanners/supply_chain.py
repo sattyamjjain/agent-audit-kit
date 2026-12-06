@@ -20,6 +20,7 @@ from agent_audit_kit.scanners._helpers import (
     loads_jsonc,
     make_finding,
     read_text_capped,
+    shown_path,
 )
 from agent_audit_kit.scanners._mcp_dialects import load as load_mcp_config
 from agent_audit_kit.scanners._launchers import (
@@ -270,22 +271,29 @@ def _unpinned_image(rel_path: str, server_name: str, argv: list[str]) -> tuple[F
     return _make_finding("AAK-SUPPLY-001", rel_path, launch_evidence(server_name, image, problem)), image
 
 
-def _root_mcp_configs(project_root: Path) -> list[Path]:
+def _root_mcp_configs(
+    project_root: Path, include_user_config: bool = False, surface_scope: str = "project",
+) -> list[Path]:
     """The MCP configs AAK-SUPPLY-001 and AAK-SUPPLY-006 read: every client's at the
     project root, each in its own dialect (`surfaces.mcp_config_files`), the root
-    server maps (`_MCP_CONFIGS`) first."""
-    return surfaces.mcp_config_files(project_root, reach="root")
+    server maps (`_MCP_CONFIGS`) first; then the user's, and under the machine scope
+    the machine-wide ones in place of the project's (`surfaces.scoped_mcp_config_files`)."""
+    return surfaces.scoped_mcp_config_files(
+        project_root, reach="root", include_user_config=include_user_config, surface_scope=surface_scope,
+    )
 
 
-def _scan_mcp_configs_for_supply_chain(project_root: Path) -> list[Finding]:
+def _scan_mcp_configs_for_supply_chain(
+    project_root: Path, include_user_config: bool = False, surface_scope: str = "project",
+) -> list[Finding]:
     """Check MCP configs for unpinned packages and images (AAK-SUPPLY-001)."""
     findings: list[Finding] = []
-    for mcp_path in _root_mcp_configs(project_root):
+    for mcp_path in _root_mcp_configs(project_root, include_user_config, surface_scope):
         config = load_mcp_config(mcp_path)
         if config is None:
             continue
 
-        rel_path = mcp_path.relative_to(project_root).as_posix()
+        rel_path = shown_path(mcp_path, project_root)
         unplaced: list[tuple[Finding, object, str | None]] = []
         # Both server maps: VS Code keeps its servers under `servers` in
         # .vscode/mcp.json, and reading `mcpServers` alone never judged one.
@@ -901,9 +909,22 @@ def _scan_rust_deps(project_root: Path) -> list[Finding]:
     return findings
 
 
-def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
+def scan(
+    project_root: Path, include_user_config: bool = False, surface_scope: str = "project",
+) -> tuple[list[Finding], set[str]]:
+    """AAK-SUPPLY-* and the per-CVE pins over a project's manifests and MCP configs.
+
+    Under `include_user_config` AAK-SUPPLY-001 also reads every client's user MCP
+    config; under `surface_scope="machine"` it reads those and the machine-wide
+    ones alone, and no manifest or lockfile is read (a home directory is no project).
+    """
     findings: list[Finding] = []
     scanned_files: set[str] = set()
+    if surface_scope == "machine":
+        for mcp_path in _root_mcp_configs(project_root, include_user_config, surface_scope):
+            if load_mcp_config(mcp_path) is not None:
+                scanned_files.add(shown_path(mcp_path, project_root))
+        return _scan_mcp_configs_for_supply_chain(project_root, include_user_config, surface_scope), scanned_files
 
     # Track which files exist and were scanned
     for candidate in [
@@ -919,13 +940,14 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     for req_file in project_root.glob("requirements*.txt"):
         if req_file.is_file():
             scanned_files.add(req_file.relative_to(project_root).as_posix())
-    # Each other client's config at the root that holds MCP servers in its own dialect.
-    for mcp_path in _root_mcp_configs(project_root):
-        rel = mcp_path.relative_to(project_root).as_posix()
+    # Each other client's config at the root that holds MCP servers in its own dialect,
+    # and the user's under `include_user_config`.
+    for mcp_path in _root_mcp_configs(project_root, include_user_config):
+        rel = shown_path(mcp_path, project_root)
         if rel not in scanned_files and load_mcp_config(mcp_path) is not None:
             scanned_files.add(rel)
 
-    findings.extend(_scan_mcp_configs_for_supply_chain(project_root))
+    findings.extend(_scan_mcp_configs_for_supply_chain(project_root, include_user_config))
     findings.extend(_scan_npm_lockfile(project_root))
     findings.extend(_scan_package_json(project_root))
     findings.extend(_scan_python_deps(project_root))

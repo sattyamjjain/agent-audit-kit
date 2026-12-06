@@ -61,6 +61,7 @@ one read per file that has a finding, of at most 2,000,000 bytes.
 | `analysis` | object | from every scan | Which analysis decided each language's code-flow rules, data flow or the pattern fallback ([below](#analysis)) |
 | `scannerFailures` | array | no | One `{scanner, evidence}` per scanner failure, when there is one |
 | `fileCheck` | object | no | Written by [`aak check-file`](../check-file.md) and `aak scan --stdin --as`: the one file checked (`path`, `kind`, `checked`, `reason`, `projectRoot`, `relativePath`, `client`, `scanners`, `contextFiles`, `crossFileRulesNotRun`, `crossFileRulesFileOnly`). The findings and `summary` then describe that file only |
+| `scope` | `"machine"` | no | Written by `aak scan --machine`, which reads this user's and the machine-wide agent configs alone; every `filePath` is then absolute |
 | `score` | integer 0-100 | no | Written when the result was scored (`--score`): 100 minus 20 per CRITICAL, 10 per HIGH, 5 per MEDIUM and 2 per LOW finding, never below 0 |
 | `grade` | `A`, `B`, `C`, `D` or `F` | no | Written with `score` |
 | `scoreReliable` | `false` | no | Written beside `score` when a scanner failed: the score counts only findings that exist, so it is an upper bound |

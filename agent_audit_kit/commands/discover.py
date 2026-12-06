@@ -10,13 +10,15 @@ registers it with ``add_command``.
 from __future__ import annotations
 
 import json
-from dataclasses import asdict
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import click
 
 from agent_audit_kit import __version__, surfaces
+
+if TYPE_CHECKING:  # `discovery` imports the scanner helpers; the command loads it when run
+    from agent_audit_kit.discovery import FoundSurface, Inventory
 
 __all__ = ["discover_cmd", "surfaces_payload"]
 
@@ -37,7 +39,19 @@ SURFACES_SCHEMA = "surfaces-v1"
     "output_format",
     type=click.Choice(["console", "json"]),
     default="console",
-    help="Output format. JSON emits a stable schema for programmatic use.",
+    help=(
+        "Output format. json writes the versioned discover-v1 inventory "
+        "(schema/discover-v1.schema.json); its count and agents keys are deprecated."
+    ),
+)
+@click.option(
+    "--redact-identity",
+    is_flag=True,
+    default=False,
+    help=(
+        "In the JSON, replace the host and user names with salted hashes and write paths "
+        "under the home directory as ~/..., for an inventory shared outside this machine."
+    ),
 )
 @click.option(
     "--list-surfaces",
@@ -55,15 +69,21 @@ SURFACES_SCHEMA = "surfaces-v1"
     default=False,
     help="With --list-surfaces, list the rows of macOS, Linux and Windows, not only this OS's.",
 )
-def discover_cmd(path: str | None, verbose: bool, output_format: str, list_surfaces: bool, all_os: bool) -> None:
+def discover_cmd(
+    path: str | None, verbose: bool, output_format: str, redact_identity: bool, list_surfaces: bool, all_os: bool,
+) -> None:
     """Discover AI agent configurations.
 
-    Without PATH, lists the home-directory configs on this machine. With
-    PATH, also checks that project for each platform's own config files
-    (.mcp.json, .cursor/mcp.json, .vscode/mcp.json, ...).
+    Without PATH, lists every agent client config on this machine: each client's
+    user configs and the machine-wide ones the surface table names for this OS
+    (aak discover --list-surfaces). With PATH, also that project's own config
+    files (.mcp.json, .cursor/mcp.json, .vscode/mcp.json, ...). Reads local files
+    only and always exits 0.
     """
     if all_os and not list_surfaces:
         raise click.UsageError("--all-os only applies with --list-surfaces")
+    if redact_identity and output_format != "json":
+        raise click.UsageError("--redact-identity only applies with --format json")
     if list_surfaces:
         oses = sorted(surfaces.ALL_OS) if all_os else [surfaces.current_os()]
         if output_format == "json":
@@ -72,36 +92,66 @@ def discover_cmd(path: str | None, verbose: bool, output_format: str, list_surfa
             _print_surfaces(oses)
         return
 
-    from agent_audit_kit.discovery import discover_agents
+    from agent_audit_kit.discovery import discover_agents, inventory, inventory_payload
 
     # Project-level configs (discovery.AGENT_CONFIGS) are only read under a
     # project root. Until PATH existed the command never passed one, so the
     # per-platform list was reachable from tests alone and `discover` saw
     # nothing but the home directory.
-    agents = discover_agents(project_root=Path(path) if path else None, verbose=verbose)
+    project_root = Path(path) if path else None
+    inv = inventory(project_root)
 
     if output_format == "json":
-        # Stable schema: {"count": int, "agents": [{...DiscoveredAgent}]}
-        payload = {
-            "count": len(agents),
-            "agents": [asdict(a) for a in agents],
-        }
-        click.echo(json.dumps(payload, indent=2, default=str))
+        # `count` and `agents` keep the meaning they had before discover-v1, from
+        # `discover_agents`; they are deprecated and leave in a later minor release.
+        legacy = discover_agents(project_root=project_root, verbose=verbose)
+        payload = inventory_payload(inv, version=__version__, redact_identity=redact_identity, legacy=legacy)
+        click.echo(json.dumps(payload, indent=2))
         return
+    _print_inventory(inv)
 
-    if not agents:
+
+_OS_NAMES = {"darwin": "macOS", "linux": "Linux", "win32": "Windows"}
+
+
+def _print_inventory(inv: Inventory) -> None:
+    """The console report: each client, then each file found, with what it holds."""
+    by_client: dict[str, list[FoundSurface]] = {}
+    for found in inv.surfaces:
+        by_client.setdefault(found.client_id, []).append(found)
+    names = {client.id: client.name for client in surfaces.CLIENTS}
+    if not by_client:
         click.echo("No AI agent configurations found.")
-        return
-    click.echo(f"\nDiscovered {len(agents)} agent configuration(s):\n")
-    for agent in agents:
-        click.echo(f"  {agent.name}")
-        for cf in agent.config_files:
-            click.echo(f"    {cf}")
-        for nf in agent.not_scanned_files:
-            click.echo(f"    {nf} (found; AAK does not read it as {agent.name} config yet)")
-        if agent.mcp_server_count:
-            click.echo(f"    MCP servers: {agent.mcp_server_count}")
+    else:
+        click.echo(f"\nDiscovered {len(by_client)} agent client(s) with {len(inv.surfaces)} config file(s):\n")
+    for client_id, found_files in by_client.items():
+        name = names.get(client_id, client_id)
+        click.echo(f"  {name}")
+        for found in found_files:
+            shown = str(Path(found.path))  # the platform's own spelling, as before discover-v1
+            if not found.scanned:
+                click.echo(f"    {shown} (found; AAK does not read it as {name} config yet)")
+                continue
+            click.echo(f"    {shown}")
+            click.echo(f"      {_describe(found)}")
         click.echo()
+    clients = len({s.client for s in surfaces.rows(os_name=inv.os_name)})
+    where = _OS_NAMES.get(inv.os_name, inv.os_name)
+    click.echo(f"Scanned for {clients} clients on {where}; see `aak discover --list-surfaces`.")
+
+
+def _describe(found: FoundSurface) -> str:
+    """One line on what a found file is and holds."""
+    parts = [f"{'/'.join(found.kinds)}, {found.scope}"]
+    if found.parse == "error":
+        parts.append("could not be parsed")
+    elif found.parse == "refused":
+        parts.append("refused by the capped readers")
+    if found.mcp_servers:
+        parts.append(f"{len(found.mcp_servers)} MCP server(s)")
+    if found.hook_count:
+        parts.append(f"{found.hook_count} hook(s)")
+    return "; ".join(parts)
 
 
 def _rows_for(client: surfaces.Client, oses: list[str]) -> list[surfaces.Surface]:
