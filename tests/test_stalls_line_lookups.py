@@ -94,7 +94,28 @@ from agent_audit_kit import pq_probe, surfaces
 from agent_audit_kit.output import cbom
 from agent_audit_kit.scanners import _crypto_inventory
 
-_PY_HEAD = "import subprocess, requests\nfrom mcp.server.fastmcp import FastMCP\nmcp = FastMCP('x')\n"
+import _ecosystem_feeds
+
+
+def _with_ecosystem_feeds(scan: Callable[[Path], object]) -> Callable[[Path], object]:
+    """`scan` with the Maven and NuGet test feed installed as the cached copies (once a
+    test), so the readers in `_ecosystem_deps` run: with the bundled feeds alone a
+    Maven or NuGet file names nothing wanted and is never parsed."""
+    def run(root: Path) -> object:
+        _ecosystem_feeds.install()
+        return scan(root)
+
+    return run
+
+
+_ECO_KNOWN = _with_ecosystem_feeds(known_vulns.scan)
+_ECO_MALICIOUS = _with_ecosystem_feeds(malicious_releases.scan)
+_SCRIBE_DEPENDENCY = ("<dependency><groupId>io.github.leetcrunch</groupId><artifactId>scribejava-core</artifactId>"
+                      "<version>{}</version></dependency>\n")
+_MCP_CORE_DEPENDENCY = ("<dependency><groupId>io.modelcontextprotocol.sdk</groupId><artifactId>mcp-core</artifactId>"
+                        "<version>{}</version></dependency>\n")
+
+_PY_HEAD ="import subprocess, requests\nfrom mcp.server.fastmcp import FastMCP\nmcp = FastMCP('x')\n"
 _LANGCHAIN_HEAD = "from langchain.prompts import load_prompt\n"
 _PY_ENTRY_HEAD = (
     "import os\nfrom fastmcp import FastMCP\nfrom google.adk.agents import Agent\n"
@@ -1245,6 +1266,41 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
         f"vllm==0.31.{i}\n" for i in range(k))}, 1_000, True),
     "known-vulns-ranges": (known_vulns.scan, lambda k: {"requirements.txt": "".join(
         f"vllm>=0.{i}\n" for i in range(k))}, 1_000, False),
+    # The Maven and NuGet readers (`_ecosystem_deps`), before they were released: each
+    # file is read in one pass. An XML file is walked tag by tag with a stack whose names
+    # are counted, so stray closers, unclosed openers and unclosed quotes cost one look
+    # each; a property chain is resolved at most eight levels deep for each reference; a
+    # Gradle string or catalog line is read with bounded patterns from a quote or a word.
+    "pom-many-dependencies": (_ECO_MALICIOUS, lambda k: {"pom.xml": "<project><dependencies>\n" + "".join(
+        _SCRIBE_DEPENDENCY.format(f"8.3.{i}") for i in range(k)) + "</dependencies></project>\n"}, 400, True),
+    "pom-unclosed-dependency": (_ECO_KNOWN, lambda k: {"pom.xml": "<project><dependencies>\n" + (
+        "<dependency><groupId>io.modelcontextprotocol.sdk</groupId>\n" * k) + "</dependencies></project>\n"},
+        1_000, False),
+    "pom-property-chain": (_ECO_KNOWN, lambda k: {"pom.xml": "<project><properties>\n" + "".join(
+        f"<p{i}>${{p{i + 1}}}</p{i}>\n" for i in range(k)) + f"<p{k}>1.0.0</p{k}>\n</properties><dependencies>\n"
+        + "".join(_MCP_CORE_DEPENDENCY.format(f"${{p{i}}}") for i in range(k)) + "</dependencies></project>\n"},
+        400, False),
+    "xml-stray-closers": (_ECO_KNOWN, lambda k: {"pom.xml": "<project>" + "<a>" * k + "</b>" * k + "</project>"},
+                          5_000, False),
+    "xml-unclosed-quotes": (_ECO_KNOWN, lambda k: {"Server.csproj": '<PackageReference Include="' * k},
+                            2_000, False),
+    "xml-comments": (_ECO_KNOWN, lambda k: {"Server.csproj": "<!-- <a> -->" * k + "<!--" + "-" * k},
+                     5_000, False),
+    "gradle-lockfile-lines": (_ECO_MALICIOUS, lambda k: {"gradle.lockfile": "".join(
+        f"io.github.leetcrunch:scribejava-core:8.3.{i}=runtimeClasspath\n" for i in range(k))}, 400, True),
+    "gradle-kts-many-vals": (_ECO_KNOWN, lambda k: {"build.gradle.kts": "".join(
+        f'val v{i} = "1.0.{i}"\n' for i in range(k)) + "".join(
+        f'implementation("io.modelcontextprotocol.sdk:mcp-core:$v{i}")\n' for i in range(k))}, 1_000, False),
+    "gradle-unclosed-quotes": (_ECO_KNOWN, lambda k: {
+        "build.gradle": "'io.modelcontextprotocol.sdk:mcp-core:" * k + "\n/*" + " " * k}, 1_000, False),
+    "catalog-long-line": (_ECO_KNOWN, lambda k: {"libs.versions.toml": "[libraries]\nx = { " + (
+        'module = "io.modelcontextprotocol.sdk:mcp-core", ' * k) + "}\n"}, 1_000, False),
+    "csproj-many-references": (_ECO_MALICIOUS, lambda k: {"Server.csproj": "<Project><ItemGroup>\n" + "".join(
+        f'<PackageReference Include="Modernial.UI.WinForm" Version="3.8.{i}.7" />\n' for i in range(k))
+        + "</ItemGroup></Project>\n"}, 1_000, False),
+    "packages-lock-many-tfms": (_ECO_KNOWN, lambda k: {"packages.lock.json": json.dumps({
+        "version": 1, "dependencies": {f"net{i}.0": {"Newtonsoft.Json": {"type": "Direct", "resolved": f"12.0.{i}"}}
+                                       for i in range(k)}}, indent=2)}, 500, False),
     # agent_server_noauth, before it was released: rows that keep its cost to one pass
     # over the file for many `\`-continued script lines, many launcher calls in one
     # module and many compose services.

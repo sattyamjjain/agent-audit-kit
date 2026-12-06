@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Every mcp-core below is an affected release, and none is judged: a range, a
+     versionless dependency whose version comes from a BOM, a property set in a
+     parent POM, and a property nine levels deep. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>com.example</groupId>
+    <artifactId>parent</artifactId>
+    <version>3</version>
+  </parent>
+  <artifactId>weather-mcp-server</artifactId>
+
+  <properties>
+    <p1>${p2}</p1>
+    <p2>${p3}</p2>
+    <p3>${p4}</p3>
+    <p4>${p5}</p4>
+    <p5>${p6}</p5>
+    <p6>${p7}</p6>
+    <p7>${p8}</p7>
+    <p8>${p9}</p8>
+    <p9>1.0.0</p9>
+  </properties>
+
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>io.modelcontextprotocol.sdk</groupId>
+        <artifactId>mcp-bom</artifactId>
+        <version>${mcp.from.parent}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+
+  <dependencies>
+    <dependency>
+      <groupId>io.modelcontextprotocol.sdk</groupId>
+      <artifactId>mcp-core</artifactId>
+      <version>[1.0.0,1.0.1)</version>
+    </dependency>
+    <dependency>
+      <groupId>io.modelcontextprotocol.sdk</groupId>
+      <artifactId>mcp-core</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>io.modelcontextprotocol.sdk</groupId>
+      <artifactId>mcp-core</artifactId>
+      <version>${mcp.from.parent}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.modelcontextprotocol.sdk</groupId>
+      <artifactId>mcp-core</artifactId>
+      <version>${p1}</version>
+    </dependency>
+  </dependencies>
+</project>

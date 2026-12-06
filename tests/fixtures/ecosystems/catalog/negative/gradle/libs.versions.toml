@@ -1,0 +1,5 @@
+[versions]
+mcp = "1.0.1"
+
+[libraries]
+mcp-core = { group = "io.modelcontextprotocol.sdk", name = "mcp-core", version.ref = "mcp" }

@@ -57,6 +57,31 @@ def _kept(collector: Collector) -> str:
 #: How many of the CNA (vendor, product) pairs that mapped to nothing `aak update` prints.
 _UNMAPPED_SHOWN = 10
 
+#: The registries `--ecosystems` names, as OSV does, and the names it also accepts.
+_ECOSYSTEM_NAMES = ("PyPI", "npm", "crates.io", "Go", "Maven", "NuGet")
+_ECOSYSTEM_ALIASES = {"pip": "PyPI", "cargo": "crates.io", "rust": "crates.io", "golang": "Go"}
+
+
+def _parse_ecosystems(ctx: click.Context, param: click.Parameter, value: str | None) -> tuple[str, ...]:
+    """`--ecosystems`: a comma-separated list of OSV registry names, any case; every
+    registry when it is not given."""
+    if value is None or not value.strip():
+        return _ECOSYSTEM_NAMES
+    by_lower = {name.lower(): name for name in _ECOSYSTEM_NAMES}
+    by_lower.update(_ECOSYSTEM_ALIASES)
+    chosen: list[str] = []
+    for part in value.split(","):
+        word = part.strip()
+        if not word:
+            continue
+        name = by_lower.get(word.lower())
+        if name is None:
+            raise click.BadParameter(f"{word!r} is not one of {', '.join(_ECOSYSTEM_NAMES)}", ctx, param)
+        chosen.append(name)
+    if not chosen:
+        raise click.BadParameter("name at least one registry", ctx, param)
+    return tuple(name for name in _ECOSYSTEM_NAMES if name in chosen)
+
 
 def _unmapped_line(pairs: Counter[tuple[str, str]]) -> str:
     """The most frequent CNA (vendor, product) pairs no row mapped, so the map can
@@ -98,7 +123,7 @@ def _read_nvd(collector: Collector, nvd_days: int) -> bool:
     launch = sum(1 for entry in fetched.entries if "match" in entry)
     click.echo(
         f"NVD: {tally.records:,} records modified {fetched.window['start'][:10]} to {fetched.window['end'][:10]}. "
-        f"{tally.with_cna:,} carry CNA version data: {tally.mapped:,} name a PyPI, npm, Go or crates.io package or software a "
+        f"{tally.with_cna:,} carry CNA version data: {tally.mapped:,} name a package on a registry the feed reads or software a "
         f"launch row lists ({len(fetched.entries) - launch:,} package and {launch:,} launch entries), "
         f"{tally.unmapped:,} name none that maps and are dropped, "
         f"{tally.no_range:,} map but state no version range that can be read. {tally.no_cna:,} carry none "
@@ -114,8 +139,18 @@ def _read_nvd(collector: Collector, nvd_days: int) -> bool:
 @click.option(
     "--github-malware",
     is_flag=True,
-    help="Also add GitHub's malware advisories for npm and pip to the feed. Needs "
-         "GITHUB_TOKEN or GH_TOKEN, and takes about 1,200 API requests.",
+    help="Also add GitHub's malware advisories for the registries read (npm, pip, rust, go, maven "
+         "and nuget) to the feed. Needs GITHUB_TOKEN or GH_TOKEN, and takes about 1,200 API requests.",
+)
+@click.option(
+    "--ecosystems",
+    "ecosystems",
+    default=None,
+    callback=_parse_ecosystems,
+    metavar="LIST",
+    help="Comma-separated OSV registries to download: PyPI, npm, crates.io, Go, Maven, NuGet "
+         "(default: all six, about 290 MB, of which npm is about 220 MB). A registry left out keeps "
+         "the entries bundled with this release.",
 )
 @click.option(
     "--nvd-days",
@@ -127,17 +162,16 @@ def _read_nvd(collector: Collector, nvd_days: int) -> bool:
          "20 minutes and 200 MB for 120 days). 0 keeps the NVD entries cached before. Uses "
          "NVD_API_KEY when it is set.",
 )
-def update_cmd(github_malware: bool, nvd_days: int) -> None:
+def update_cmd(github_malware: bool, nvd_days: int, ecosystems: tuple[str, ...]) -> None:
     """Update the vulnerability database, the malicious-release feed and the advisory feed.
 
-    Both feeds are rebuilt from OSV's exports for PyPI, npm, crates.io and Go
-    (about 280 MB, each downloaded once): the malicious-package records, plus
-    GitHub's malware advisories with --github-malware, and every other advisory
-    record. The advisory feed also reads NVD's records of CNA version data for
-    CVEs OSV has no package record of (--nvd-days). Scans
-    never fetch them; they read
-    the copies this writes, else the bundled ones. Any failure keeps what was
-    cached before and exits non-zero.
+    Both feeds are rebuilt from OSV's exports for PyPI, npm, crates.io, Go, Maven
+    and NuGet (--ecosystems picks fewer; each export is downloaded once): the
+    malicious-package records, plus GitHub's malware advisories with
+    --github-malware, and every other advisory record. The advisory feed also reads
+    NVD's records of CNA version data for CVEs OSV has no package record of
+    (--nvd-days). Scans never fetch them; they read the copies this writes, else
+    the bundled ones. Any failure keeps what was cached before and exits non-zero.
     """
     from agent_audit_kit import advisory_feed, malicious_feed
     from agent_audit_kit.vuln_db import update_database
@@ -154,11 +188,14 @@ def update_cmd(github_malware: bool, nvd_days: int) -> None:
     else:
         click.echo("Update failed. Using bundled database.", err=True)
         failed = True
-    click.echo("Rebuilding the malicious-release and advisory feeds from OSV's PyPI, npm, crates.io and Go "
-               "exports (about 280 MB)...")
+    listed = ", ".join(ecosystems[:-1]) + (" and " if len(ecosystems) > 1 else "") + ecosystems[-1]
+    click.echo(f"Rebuilding the malicious-release and advisory feeds from OSV's {listed} "
+               f"export{'s' if len(ecosystems) > 1 else ''} (about {malicious_feed.download_mb(ecosystems)} MB)...")
     collector = advisory_feed.Collector()
+    skipped = [name for name in malicious_feed.ECOSYSTEMS if name not in ecosystems]
     try:
-        done = malicious_feed.refresh(github_token=token if github_malware else None, on_record=collector.add)
+        done = malicious_feed.refresh(github_token=token if github_malware else None, on_record=collector.add,
+                                      ecosystems=ecosystems)
     except malicious_feed.FeedUpdateError as exc:
         kept = "the cached feed" if malicious_feed.cache_path().is_file() else "the bundled feed"
         kept_advisories = "the cached feed" if advisory_feed.cache_path().is_file() else "the bundled copy"
@@ -171,6 +208,10 @@ def update_cmd(github_malware: bool, nvd_days: int) -> None:
         f"Malicious-release feed updated: {sum(done.counts.values()):,} entries ({counts}), "
         f"generated {done.generated_at}, written to {done.path}. GitHub: {done.github}."
     )
+    if skipped:
+        carried = collector.keep_bundled_entries(skipped)
+        click.echo(f"Not downloaded (--ecosystems): {', '.join(skipped)}. The advisory feed keeps the "
+                   f"{carried:,} bundled entries for them, and the malicious-release feed its bundled entries.")
     if not _read_nvd(collector, nvd_days):
         failed = True
     try:

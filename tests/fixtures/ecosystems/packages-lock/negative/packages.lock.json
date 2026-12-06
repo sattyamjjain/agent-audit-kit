@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "dependencies": {
+    "net8.0": {
+      "Microsoft.SemanticKernel.Core": {
+        "type": "Direct",
+        "requested": "[1.71.0, )",
+        "resolved": "1.71.0",
+        "contentHash": "fixture",
+        "dependencies": {
+          "Newtonsoft.Json": "13.0.3"
+        }
+      },
+      "Newtonsoft.Json": {
+        "type": "Transitive",
+        "resolved": "13.0.3",
+        "contentHash": "fixture"
+      }
+    }
+  }
+}

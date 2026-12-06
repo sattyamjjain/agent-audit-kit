@@ -12,7 +12,7 @@ after the copy it ships (`scripts/check_bundled_feeds.py`).
 
 What it does:
 
-1. Reads OSV's PyPI, npm, crates.io and Go exports (about 280 MB) through
+1. Reads OSV's PyPI, npm, crates.io, Go, Maven and NuGet exports (about 290 MB) through
    `malicious_feed.refresh(on_record=...)`, the walk `aak update` makes, with HOME
    pointed at a temporary directory, so the downloads and the malicious-release
    copy `refresh` writes land there and the maintainer's own cache is untouched.
@@ -21,8 +21,9 @@ What it does:
    malicious-release bundle uses (a whole name token such as `mcp`, `agent`,
    `langchain`, `openai`, `gradio` or `vllm`, a compound such as `mcpserver` or
    `agentdock`, a typosquat of an agent-host dependency, or a package the
-   scanner's pin tables name), the npm scope of the MCP SDK and Inspector
-   (`EXTRA_SCOPES`), and the packages in `EXTRA_PACKAGES`: those the 0.6.39 bundle
+   scanner's pin tables name), the npm scope of the MCP SDK and Inspector, the MCP
+   Java and Kotlin SDKs' Maven group and the C# SDK's NuGet ids, Spring AI's Maven group
+   and Semantic Kernel's NuGet ids (`EXTRA_SCOPES`), and the packages in `EXTRA_PACKAGES`: those the 0.6.39 bundle
    named, which CVE batches picked by hand and `agent_lane` does not admit (MLflow,
    SurrealDB, lmdeploy, ...), so the rebuilt file covers everything the old one
    did. A package a CVE batch bundles by hand goes in that list too, or the next
@@ -77,9 +78,20 @@ Opener = Callable[..., Any]
 BUNDLED_ADVISORY_MAX_BYTES = 2_500_000
 #: The lane the file keeps, as its `bundled_lane` key names it.
 LANE = "agent"
-#: npm scopes the bundle keeps whatever the package's name: the MCP SDK
-#: (`@modelcontextprotocol/sdk`) and Inspector, whose names hold no lane token.
-EXTRA_SCOPES = (("npm", "@modelcontextprotocol/"),)
+#: Name prefixes the bundle keeps whatever the rest of the name: the MCP SDK
+#: (`@modelcontextprotocol/sdk`) and Inspector, whose names hold no lane token; the MCP
+#: Java and Kotlin SDKs (Maven groups `io.modelcontextprotocol` and
+#: `io.modelcontextprotocol.sdk`) and the C# SDK (NuGet `ModelContextProtocol`,
+#: `ModelContextProtocol.AspNetCore`, ...); and the JVM and .NET agent frameworks whose
+#: names hold no lane token either, Spring AI (`org.springframework.ai`) and Semantic
+#: Kernel (`Microsoft.SemanticKernel*`). Canonical names: a Maven coordinate as written,
+#: a NuGet id lower case.
+EXTRA_SCOPES = (
+    ("npm", "@modelcontextprotocol/"),
+    ("Maven", "io.modelcontextprotocol:"), ("Maven", "io.modelcontextprotocol.sdk:"),
+    ("Maven", "org.springframework.ai:"),
+    ("NuGet", "modelcontextprotocol"), ("NuGet", "microsoft.semantickernel"),
+)
 #: Packages the bundle keeps beyond `agent_lane`: every one the 0.6.39 bundle named
 #: that the lane does not admit, each added by hand in a CVE batch (anyio, MLflow and
 #: OpenTelemetry's GHSA records; NVD's records of lmdeploy, prefab-ui, open,
@@ -233,8 +245,9 @@ def _source(now: datetime, nvd_days: int, window: str, kept_nvd: bool) -> str:
         f"records, every one but MAL- and withdrawn ones ({exports}), and {nvd}, kept only for packages in the "
         "agent lane: a name refresh_bundled_malicious.agent_lane admits (a whole token such as mcp, agent, "
         "langchain, gradio or vllm, a compound such as mcpserver, a typosquat of an agent-host dependency), a "
-        "package the scanner's pin tables name, the @modelcontextprotocol npm scope, or a package earlier CVE "
-        "batches bundled by hand (EXTRA_PACKAGES). `agent-audit-kit update` replaces it with every advisory "
+        "package the scanner's pin tables name, the @modelcontextprotocol npm scope, the MCP SDKs' Maven groups "
+        "and NuGet ids, Spring AI's Maven group and Semantic Kernel's NuGet ids (EXTRA_SCOPES), or a package "
+        "earlier CVE batches bundled by hand (EXTRA_PACKAGES). `agent-audit-kit update` replaces it with every advisory "
         "OSV exports and NVD's CNA records of the last 120 days."
     )
 
@@ -263,7 +276,8 @@ def refresh_bundled(
     collector = LaneCollector(in_lane)
     kept_nvd = nvd_days == 0
     with _scratch_home():
-        say("Reading OSV's PyPI, npm, crates.io and Go exports (about 280 MB)...")
+        say(f"Reading OSV's {', '.join(malicious_feed.ECOSYSTEMS)} exports "
+            f"(about {malicious_feed.download_mb()} MB)...")
         try:
             malicious_feed.refresh(opener=opener, now=now, on_record=collector.add)
         except malicious_feed.FeedUpdateError as exc:

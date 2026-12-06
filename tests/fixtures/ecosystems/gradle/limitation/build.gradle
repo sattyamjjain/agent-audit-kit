@@ -1,0 +1,10 @@
+plugins {
+    id 'java'
+}
+
+dependencies {
+    // A dynamic version and a version set in gradle.properties are not judged here;
+    // the gradle.lockfile beside this file says which release resolved, and is.
+    implementation 'io.modelcontextprotocol.sdk:mcp-core:1.0.+'
+    implementation "io.modelcontextprotocol.sdk:mcp-core:$mcpFromProperties"
+}

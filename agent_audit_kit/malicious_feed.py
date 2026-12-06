@@ -3,25 +3,26 @@
 A malicious release is a published artifact, not a flaw in a version range, and
 nothing else in AAK knew one: litellm 1.107.0 (21 Oct 2026) sat above every
 pinned floor, so every rule passed it. This feed lists releases a source has
-called malicious, by package version (PyPI, npm, crates.io and Go) and by image
-digest.
+called malicious, by package version (PyPI, npm, crates.io, Go, Maven and NuGet)
+and by image digest.
 
 Load order, as `vuln_db.load_database` reads its database: the cached feed at
 `~/.agent-audit-kit/malicious_releases.json` when it exists and parses, else the
 bundled `data/malicious_releases.json`. A scan never touches the network.
 `aak update` rebuilds the cached copy (`refresh`), from:
 
-* OSV's per-ecosystem exports for PyPI, npm, crates.io and Go
+* OSV's per-ecosystem exports for PyPI, npm, crates.io, Go, Maven and NuGet
   (`<ECOSYSTEM>/all.zip`, the location https://google.github.io/osv.dev/data/
   gives), keeping only `MAL-` records, the OpenSSF Malicious Packages data. On
   2026-10-28 the PyPI export was 37 MB with 11,960 such records and the npm
   export 219 MB with 222,857; on 2026-11-07 the crates.io export (3.8 MB) held 21
-  and the Go export (12.8 MB) 20. The same walk over each export
+  and the Go export (12.8 MB) 20; on 2026-12-06 the NuGet export (2.8 MB) held 786
+  and the Maven export (10.6 MB) 2. `aak update --ecosystems` reads a subset. The same walk over each export
   (`export_records`) hands every other record to the advisory feed
   (`agent_audit_kit.advisory_feed`), so `aak update` downloads and reads each
   export once for both: a crates.io or Go malware record (env-test-guard,
   MAL-2026-18776, 9 Nov 2026) comes out of the archive the advisory feed reads.
-* GitHub's global advisories of type `malware` for npm, pip, rust and go, with
+* GitHub's global advisories of type `malware` for npm, pip, rust, go, maven and nuget, with
   `aak update --github-malware` and a token (`GITHUB_TOKEN` or `GH_TOKEN`). On
   2026-10-28 GitHub listed 109,402 for npm and 11,915 for pip, 1,215 pages of
   100 that took 16.5 minutes to page, so this is opt-in: a token is in the
@@ -54,9 +55,11 @@ What a feed entry means
 -----------------------
 An entry names one package on one registry and either the versions that are
 malicious, or every version (an OSV range opened at 0 and never closed, the shape
-of most typosquats), or, for npm, semver ranges. A version matches exactly, after
-PEP 440 normalisation for PyPI (`1.107` is `1.107.0`; `1.107.0rc1` is not) and as
-written for npm. npm's own `0.0.1-security` placeholder, which replaces a removed
+of most typosquats), or, for every registry but PyPI, version ranges. A version
+matches exactly, after PEP 440 normalisation for PyPI (`1.107` is `1.107.0`;
+`1.107.0rc1` is not), in Maven's or NuGet's own order for those two
+(`agent_audit_kit.versioning`: a Maven `1.0` is `1.0.0`, a NuGet `1.0` is `1.0.0.0`),
+and as written for npm. npm's own `0.0.1-security` placeholder, which replaces a removed
 package, is never matched. An image entry names digests; a tag is listed for the
 record and never matched, because a tag moves and a digest does not.
 
@@ -86,19 +89,33 @@ from functools import cached_property
 from pathlib import Path
 from typing import AbstractSet, Any, Callable, Iterable, Iterator, Mapping
 
-from agent_audit_kit import __version__
+from agent_audit_kit import __version__, versioning
 
 BUNDLED_FEED: Path = Path(__file__).parent / "data" / "malicious_releases.json"
 FEED_FILE_NAME = "malicious_releases.json"
 OSV_EXPORT = "https://storage.googleapis.com/osv-vulnerabilities/{ecosystem}/all.zip"
 GITHUB_ADVISORIES = "https://api.github.com/advisories?type=malware&ecosystem={ecosystem}&per_page=100"
-#: The registries the feed covers, as OSV names them, and as GitHub does.
-ECOSYSTEMS = ("PyPI", "npm", "crates.io", "Go")
+#: The registries the feed covers, as OSV names them (its `ecosystems.txt`).
+ECOSYSTEMS = ("PyPI", "npm", "crates.io", "Go", "Maven", "NuGet")
+#: Each OSV export's size in MB, as measured (PyPI and npm 2026-10-28, crates.io and Go
+#: 2026-11-07, Maven and NuGet 2026-12-06), for the size `aak update` announces.
+EXPORT_MB = {"PyPI": 37.0, "npm": 219.0, "crates.io": 3.8, "Go": 12.8, "Maven": 10.6, "NuGet": 2.8}
 # GitHub's REST names for them (GHSA-7w47-jmjx-gvm2 lists env-test-guard under "rust").
-_GITHUB_ECOSYSTEMS = {"npm": "npm", "pip": "PyPI", "rust": "crates.io", "go": "Go"}
-# The registries whose versions are semver, so a range is kept as intervals and read by
-# `version_order`. A PyPI range other than every version is read through its version list.
-_SEMVER_ECOSYSTEMS = frozenset({"npm", "crates.io", "Go"})
+_GITHUB_ECOSYSTEMS = {"npm": "npm", "pip": "PyPI", "rust": "crates.io", "go": "Go", "maven": "Maven", "nuget": "NuGet"}
+# The registries whose ranges are kept as intervals and read by `version_order`: semver
+# for npm, crates.io and Go, Maven's and NuGet's own orders for theirs. A PyPI range other
+# than every version is read through its version list.
+_INTERVAL_ECOSYSTEMS = frozenset({"npm", "crates.io", "Go", "Maven", "NuGet"})
+# The OSV range types read as intervals for a `MAL-` record: SEMVER where the registry is
+# semver; ECOSYSTEM for Maven and NuGet, whose records use the registry's own order.
+_MAL_RANGE_TYPES = {"npm": ("SEMVER",), "crates.io": ("SEMVER",), "Go": ("SEMVER",),
+                    "Maven": ("ECOSYSTEM",), "NuGet": ("ECOSYSTEM",)}
+
+
+def download_mb(ecosystems: Iterable[str] = ECOSYSTEMS) -> int:
+    """About how many MB `aak update` downloads for these registries, to the nearest ten."""
+    total = sum(EXPORT_MB.get(e, 0.0) for e in ecosystems)
+    return max(10, int(round(total / 10.0)) * 10)
 _DOWNLOAD_CHUNK = 1 << 20
 
 
@@ -123,13 +140,14 @@ _SEMVER_RE = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A
 
 
 def canonical_name(ecosystem: str, name: str) -> str:
-    """A package name as its registry compares it: PEP 503 for PyPI, lower case for npm,
-    lower case with `-` and `_` equal for crates.io, as cargo compares crate names, and as
-    written for Go, whose module paths are case-sensitive."""
+    """A package name as its registry compares it: PEP 503 for PyPI, lower case for npm
+    and NuGet (whose ids are case-insensitive), lower case with `-` and `_` equal for
+    crates.io, as cargo compares crate names, and as written for Go, whose module paths
+    are case-sensitive, and for Maven's `groupId:artifactId`."""
     name = name.strip()
     if ecosystem == "PyPI":
         return _PEP503_RE.sub("-", name).lower()
-    if ecosystem == "Go":
+    if ecosystem in ("Go", "Maven"):
         return name
     return name.lower().replace("_", "-") if ecosystem == "crates.io" else name.lower()
 
@@ -207,18 +225,25 @@ def pep440_order(version: str) -> tuple[Any, ...] | None:
 
 
 def version_key(ecosystem: str, version: str) -> str:
-    """A version as the feed compares it for this registry."""
+    """A version as the feed compares it for this registry: Maven's and NuGet's
+    canonical text (`versioning.key`), so two spellings of one version are equal."""
     if ecosystem == "PyPI":
         return pep440_key(version)
+    if ecosystem in versioning.ORDERED_HERE:
+        return versioning.key(ecosystem, version)
     return version.strip().lstrip("=v").strip().lower()
 
 
 def version_order(ecosystem: str, version: str) -> tuple[Any, ...] | None:
     """A version as a tuple that orders as its registry orders versions: PEP 440
-    for PyPI, semver 2.0 for npm, Go and crates.io, so a Go pseudo-version is a pre-release
-    and `+incompatible` is build metadata. None when the text is not such a version."""
+    for PyPI, Maven's `ComparableVersion` and NuGet's order for those two
+    (`agent_audit_kit.versioning`), semver 2.0 for npm, Go and crates.io, so a Go
+    pseudo-version is a pre-release and `+incompatible` is build metadata. None when
+    the text is not such a version."""
     if ecosystem == "PyPI":
         return pep440_order(version)
+    if ecosystem in versioning.ORDERED_HERE:
+        return versioning.order(ecosystem, version)
     return _semver(version_key(ecosystem, version))
 
 
@@ -245,7 +270,8 @@ class Range:
     """One interval of an entry: from `introduced` (inclusive; "0" is the first
     release) to `fixed` (exclusive) or `last_affected` (inclusive), compared as
     the entry's registry orders versions (`version_order`): semver for npm, crates.io
-    and Go, the malicious feed's ranges, and PEP 440 for the advisory feed's PyPI ones."""
+    and Go, Maven's and NuGet's own orders for theirs, and PEP 440 for the advisory
+    feed's PyPI ones."""
 
     introduced: str
     fixed: str | None = None
@@ -486,7 +512,7 @@ def _release(ecosystem: str, raw: dict[str, Any]) -> Release:
         Range(str(r["introduced"]), _optional(r.get("fixed")), _optional(r.get("last_affected")), ecosystem)
         for r in raw.get("ranges") or ()
         if isinstance(r, dict) and isinstance(r.get("introduced"), str)
-    ) if ecosystem in _SEMVER_ECOSYSTEMS else ()
+    ) if ecosystem in _INTERVAL_ECOSYSTEMS else ()
     return Release(
         id=str(raw["id"]),
         aliases=_strings(raw.get("aliases")),
@@ -747,7 +773,7 @@ def _bundled_note(feed: Mapping[str, str], noun: str, missed: str) -> str:
     day = f"{when:%Y-%m-%d}" if when is not None else "on an unknown day"
     return (
         f"NOTE: {noun} is the copy bundled with agent-audit-kit {__version__}, checked {day} ({detail}). "
-        f"{missed} Run `agent-audit-kit update` (network, about 280 MB) to fetch newer data, "
+        f"{missed} Run `agent-audit-kit update` (network, about {download_mb()} MB) to fetch newer data, "
         "or set update-feeds: 'true' on the GitHub Action."
     )
 
@@ -830,9 +856,10 @@ def _intervals(events: object) -> tuple[bool, list[dict[str, str]]]:
 def osv_entries(record: object, ecosystem: str) -> list[dict[str, Any]]:
     """Feed entries for one OSV `MAL-` record's packages on `ecosystem`.
 
-    A withdrawn record gives none. A SEMVER range on npm, crates.io or Go is kept
-    as intervals; a PyPI range other than "every version" is read through the
-    record's version list, which every `MAL-` record read on 2026-10-28 carried.
+    A withdrawn record gives none. A SEMVER range on npm, crates.io or Go, and an
+    ECOSYSTEM range on Maven or NuGet, is kept as intervals; a PyPI range other than
+    "every version" is read through the record's version list, which every `MAL-`
+    record read on 2026-10-28 carried.
     """
     if not isinstance(record, dict) or record.get("withdrawn"):
         return []
@@ -854,7 +881,7 @@ def osv_entries(record: object, ecosystem: str) -> list[dict[str, Any]]:
                 continue
             all_of_it, intervals = _intervals(found.get("events"))
             every = every or all_of_it
-            if ecosystem in _SEMVER_ECOSYSTEMS and found.get("type") == "SEMVER":
+            if found.get("type") in _MAL_RANGE_TYPES.get(ecosystem, ()):
                 ranges.extend(intervals)
         if not (versions or every or ranges):
             continue
@@ -964,7 +991,7 @@ def github_entries(advisories: Iterable[object]) -> list[dict[str, Any]]:
             if ecosystem is None or not isinstance(name, str) or not isinstance(spec, str):
                 continue
             every, versions, interval = _github_interval(spec)
-            if interval is not None and ecosystem not in _SEMVER_ECOSYSTEMS:
+            if interval is not None and ecosystem not in _INTERVAL_ECOSYSTEMS:
                 continue  # a PyPI range other than every version is not evaluated
             if not (every or versions or interval):
                 continue
@@ -985,7 +1012,9 @@ def github_entries(advisories: Iterable[object]) -> list[dict[str, Any]]:
     return out
 
 
-def _github_advisories(token: str, opener: Opener, timeout: float) -> Iterable[object]:
+def _github_advisories(
+    token: str, opener: Opener, timeout: float, ecosystems: Iterable[str] = ECOSYSTEMS
+) -> Iterable[object]:
     from agent_audit_kit import __version__
 
     headers = {
@@ -994,7 +1023,8 @@ def _github_advisories(token: str, opener: Opener, timeout: float) -> Iterable[o
         "X-GitHub-Api-Version": "2022-11-28",
         "User-Agent": f"agent-audit-kit/{__version__}",
     }
-    for github_ecosystem in _GITHUB_ECOSYSTEMS:
+    chosen = frozenset(ecosystems)
+    for github_ecosystem in [name for name, feed_name in _GITHUB_ECOSYSTEMS.items() if feed_name in chosen]:
         url: str | None = GITHUB_ADVISORIES.format(ecosystem=github_ecosystem)
         pages = 0
         while url:
@@ -1031,6 +1061,7 @@ def refresh(
     timeout: float = 300.0,
     now: datetime | None = None,
     on_record: Callable[[str, dict[str, Any]], None] | None = None,
+    ecosystems: Iterable[str] = ECOSYSTEMS,
 ) -> Refreshed:
     """Rebuild the cached feed. Network; called by `aak update`, never by a scan.
 
@@ -1044,6 +1075,9 @@ def refresh(
             export, `MAL-` or not, as the export is read: `aak update` builds the
             advisory feed this way from the same downloads. None reads only the
             `MAL-` records.
+        ecosystems: The registries whose exports are read (`aak update
+            --ecosystems`), in `ECOSYSTEMS` order whatever order they are given in;
+            the bundled entries are kept for every registry, read or not.
 
     Returns:
         What was written.
@@ -1055,11 +1089,13 @@ def refresh(
     opener = opener or urllib.request.urlopen
     target = cache_path()
     downloads: list[Path] = []
+    chosen = frozenset(ecosystems)
+    read = tuple(e for e in ECOSYSTEMS if e in chosen)
     try:
         target.parent.mkdir(parents=True, exist_ok=True)
         entries: list[dict[str, Any]] = []
         counts: dict[str, int] = {}
-        for ecosystem in ECOSYSTEMS:
+        for ecosystem in read:
             archive = _download(OSV_EXPORT.format(ecosystem=ecosystem), target.parent, opener, timeout)
             downloads.append(archive)
             rows: list[dict[str, Any]] = []
@@ -1072,7 +1108,8 @@ def refresh(
         known = {e["id"] for e in entries} | {alias for e in entries for alias in e["aliases"]}
         github = "skipped (add them with --github-malware and a GITHUB_TOKEN or GH_TOKEN)"
         if github_token:
-            rows = [r for r in github_entries(_github_advisories(github_token, opener, timeout)) if r["id"] not in known]
+            rows = [r for r in github_entries(_github_advisories(github_token, opener, timeout, read))
+                    if r["id"] not in known]
             counts["GitHub"] = len(rows)
             entries.extend(rows)
             github = "read"
@@ -1083,7 +1120,7 @@ def refresh(
         entries.extend(kept)
         entries.sort(key=lambda e: (e["ecosystem"], canonical_name(e["ecosystem"], e["name"]), e["id"]))
         generated = (now or datetime.now(timezone.utc)).strftime("%Y-%m-%dT%H:%M:%SZ")
-        source = "OSV MAL- records (" + ", ".join(OSV_EXPORT.format(ecosystem=e) for e in ECOSYSTEMS) + ")"
+        source = "OSV MAL- records (" + ", ".join(OSV_EXPORT.format(ecosystem=e) for e in read) + ")"
         if github == "read":
             source += ", GitHub malware advisories (api.github.com/advisories?type=malware)"
         source += ", and the entries, image digests and editor extensions bundled with agent-audit-kit"

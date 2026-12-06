@@ -70,9 +70,22 @@ EXPORTS: dict[str, dict[str, dict[str, Any]]] = {
     },
     "crates.io": {"GHSA-0000-surrealdb": _record("GHSA-0000-surrealdb", [("crates.io", "surrealdb")])},
     "Go": {},
+    # The MCP Java SDK's group and Semantic Kernel's NuGet ids are kept by `EXTRA_SCOPES`, a
+    # Maven coordinate holding a lane token (`spring-ai-mcp`) by `agent_lane`, which splits
+    # on `:`; log4j and Newtonsoft.Json are outside the lane.
+    "Maven": {
+        "GHSA-0000-mcp-javasdk": _record("GHSA-0000-mcp-javasdk", [("Maven", "io.modelcontextprotocol.sdk:mcp-core")]),
+        "GHSA-0000-spring-mcp": _record("GHSA-0000-spring-mcp", [("Maven", "com.example:spring-ai-mcp")]),
+        "GHSA-0000-not-lane3": _record("GHSA-0000-not-lane3", [("Maven", "org.apache.logging.log4j:log4j-core")]),
+    },
+    "NuGet": {
+        "GHSA-0000-sk-dotnet": _record("GHSA-0000-sk-dotnet", [("NuGet", "Microsoft.SemanticKernel.Core")]),
+        "GHSA-0000-not-lane4": _record("GHSA-0000-not-lane4", [("NuGet", "Newtonsoft.Json")]),
+    },
 }
 KEPT = {"GHSA-0000-lane-tokn", "GHSA-0000-lane-pins", "GHSA-0000-lane-xtra", "GHSA-0000-mixedpair",
-        "GHSA-0000-mcp-scope", "GHSA-0000-surrealdb"}
+        "GHSA-0000-mcp-scope", "GHSA-0000-surrealdb", "GHSA-0000-mcp-javasdk", "GHSA-0000-spring-mcp",
+        "GHSA-0000-sk-dotnet"}
 
 
 def _export(records: dict[str, dict[str, Any]]) -> bytes:
@@ -170,8 +183,11 @@ def test_the_rebuild_keeps_the_lane_and_the_bundled_nvd_entries(feed: Path) -> N
     assert {e["id"] for e in data["launch"]} == {e["id"] for e in before["launch"]}
     feed_read = advisory_feed.parse_feed(data, "bundled", feed)
     assert "GHSA-0000-lane-pins" in {a.id for a in feed_read.match("PyPI", "langflow", "1.0.0")}
-    assert (out.written, out.packages, out.nvd, out.launch) == (True, 6, 12, 3)
-    assert out.counts == {"PyPI": 4, "npm": 1, "crates.io": 1, "Go": 0}
+    assert "GHSA-0000-mcp-javasdk" in {a.id for a in feed_read.match("Maven", "io.modelcontextprotocol.sdk:mcp-core",
+                                                                     "1.0")}
+    assert "GHSA-0000-sk-dotnet" in {a.id for a in feed_read.match("NuGet", "microsoft.semantickernel.core", "1.0")}
+    assert (out.written, out.packages, out.nvd, out.launch) == (True, 9, 12, 3)
+    assert out.counts == {"PyPI": 4, "npm": 1, "crates.io": 1, "Go": 0, "Maven": 2, "NuGet": 1}
 
 
 @pytest.mark.usefixtures("no_network")

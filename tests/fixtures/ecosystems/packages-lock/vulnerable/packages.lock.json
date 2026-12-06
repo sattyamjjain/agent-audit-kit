@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "dependencies": {
+    "net8.0": {
+      "Microsoft.SemanticKernel.Core": {
+        "type": "Direct",
+        "requested": "[1.70.0, )",
+        "resolved": "1.70.0",
+        "contentHash": "fixture",
+        "dependencies": {
+          "Microsoft.SemanticKernel.Abstractions": "1.70.0",
+          "Newtonsoft.Json": "12.0.3"
+        }
+      },
+      "Modernial.UI.WinForm": {
+        "type": "Direct",
+        "requested": "[3.8.0.7, )",
+        "resolved": "3.8.0.7",
+        "contentHash": "fixture"
+      },
+      "Newtonsoft.Json": {
+        "type": "Transitive",
+        "resolved": "12.0.3",
+        "contentHash": "fixture"
+      },
+      "WeatherLib": {
+        "type": "Project",
+        "dependencies": {
+          "Newtonsoft.Json": "[12.0.3, )"
+        }
+      }
+    },
+    "net8.0/linux-x64": {
+      "Newtonsoft.Json": {
+        "type": "Transitive",
+        "resolved": "12.0.3",
+        "contentHash": "fixture"
+      }
+    }
+  }
+}

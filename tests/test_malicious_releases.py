@@ -589,7 +589,7 @@ def _opener(fail_on: str | None = None, github: list[tuple[list, str]] | None = 
             return _Response(_export(_PYPI))
         if url.endswith("/npm/all.zip"):
             return _Response(_export(_NPM))
-        if url.endswith(("/Go/all.zip", "/crates.io/all.zip")):
+        if url.endswith(("/Go/all.zip", "/crates.io/all.zip", "/Maven/all.zip", "/NuGet/all.zip")):
             return _Response(_export(exports.get(url.rsplit("/", 2)[-2], {})))
         if url.startswith("https://api.github.com/advisories"):
             body, link = pages.pop(0) if pages else ([], "")  # a registry with no queued page has none
@@ -613,7 +613,8 @@ def test_refresh_keeps_only_mal_records_and_carries_the_bundled_digests() -> Non
     assert [image["id"] for image in data["oci"] if image.get("all_tags") is True] == [
         "ARTEX-2026-11-05-TOMICDD", "ARTEX-2026-11-05-CONGDONGLINUX",
     ]
-    assert done.counts == {"OSV PyPI": 1, "OSV npm": 2, "OSV crates.io": 0, "OSV Go": 0, "bundled": len(bundled)}
+    assert done.counts == {"OSV PyPI": 1, "OSV npm": 2, "OSV crates.io": 0, "OSV Go": 0, "OSV Maven": 0,
+                           "OSV NuGet": 0, "bundled": len(bundled)}
     feed = malicious_feed.load_feed()
     assert feed.origin == "cached"
     assert feed.repository("tomicdd/artex:latest").id == "ARTEX-2026-11-05-TOMICDD"
@@ -695,7 +696,7 @@ def test_a_token_alone_does_not_page_github(monkeypatch: pytest.MonkeyPatch) -> 
     assert seen["github_token"] is None
     assert CliRunner().invoke(cli, ["update", "--github-malware", "--nvd-days", "0"]).exit_code == 0
     assert seen["github_token"] == "test-token"
-    assert set(seen) == {"github_token", "on_record"}  # the advisory feed reads the same downloads
+    assert set(seen) == {"github_token", "on_record", "ecosystems"}  # the advisory feed reads the same downloads
 
 
 def test_a_lockfile_repeating_one_release_reports_it_once(tmp_path: Path) -> None:

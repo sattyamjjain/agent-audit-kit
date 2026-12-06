@@ -243,7 +243,10 @@ def test_through_the_engine_the_langflow_pin_reports_it_and_this_rule_stands_dow
     ("pkg:npm/@scope/name@1.0.0?arch=x#sub", ("npm", "@scope/name")),
     ("pkg:pypi/langflow@1.12.8", ("PyPI", "langflow")),
     ("PKG:PyPI/Lang_Flow", ("PyPI", "Lang_Flow")),
-    ("pkg:maven/org.example/lib@1.0", None),
+    ("pkg:maven/org.example/lib@1.0", ("Maven", "org.example:lib")),
+    ("pkg:maven/org.example", None),
+    ("pkg:nuget/Newtonsoft.Json@12.0.3", ("NuGet", "Newtonsoft.Json")),
+    ("pkg:gem/rails@7.0", None),
     ("pkg:npm/%40scope", None),
     ("pkg:npm/a/b/c", None),
     ("pkg:pypi/ns/name", None),
@@ -270,7 +273,7 @@ def test_a_packageurl_wins_over_the_map_and_one_of_another_registry_is_dropped()
     tally = nvd_feed.Tally()
     (entry,) = nvd_feed.record_entries(_cna(_affected(versions, packageURL="pkg:pypi/langflow-base")), rows, tally)
     assert (entry["name"], entry["mapped_by"]) == ("langflow-base", "packageURL")
-    assert nvd_feed.record_entries(_cna(_affected(versions, packageURL="pkg:maven/ibm/langflow")), rows, tally) == []
+    assert nvd_feed.record_entries(_cna(_affected(versions, packageURL="pkg:gem/ibm/langflow")), rows, tally) == []
     assert (tally.mapped, tally.unmapped) == (1, 1)
 
 
@@ -663,7 +666,8 @@ class _Response(io.BytesIO):
 def _osv(request: urllib.request.Request, timeout: float | None = None) -> _Response:
     if request.full_url.endswith("/PyPI/all.zip"):
         return _Response(_export({"GHSA-aaaa-bbbb-cccc": _OSV_FLAWED}))
-    if request.full_url.endswith(("/npm/all.zip", "/Go/all.zip", "/crates.io/all.zip")):
+    if request.full_url.endswith(("/npm/all.zip", "/Go/all.zip", "/crates.io/all.zip", "/Maven/all.zip",
+                                  "/NuGet/all.zip")):
         return _Response(_export({}))
     raise AssertionError(request.full_url)
 
@@ -694,10 +698,10 @@ def test_aak_update_reads_nvd_into_the_feed(offline_osv: None, monkeypatch: pyte
     assert result.exit_code == 0, result.output
     assert "test-nvd-key-0123" not in result.output and opener.requests[0].get_header("Apikey") == "test-nvd-key-0123"
     assert "NVD: 3 records modified " in result.output
-    assert ("3 carry CNA version data: 2 name a PyPI, npm, Go or crates.io package or software a launch row lists (4 package and 0 "
+    assert ("3 carry CNA version data: 2 name a package on a registry the feed reads or software a launch row lists (4 package and 0 "
             "launch entries), 1 name none that maps and are dropped") in result.output
     assert "The CNA (vendor, product) pairs most often mapped to nothing: nobody / nothing (1)." in result.output
-    assert "Advisory feed updated: 1 entries for 1 packages (PyPI 1, npm 0, crates.io 0, Go 0)" in result.output
+    assert "Advisory feed updated: 1 entries for 1 packages (PyPI 1, npm 0, crates.io 0, Go 0, Maven 0, NuGet 0)" in result.output
     assert "NVD CNA records: 4 package and 0 launch entries, 0 more dropped because OSV already lists their CVE." in (
         result.output)
     data = _cached()
@@ -727,7 +731,7 @@ def test_an_nvd_outage_keeps_the_cached_nvd_entries_and_rebuilds_osv(offline_osv
     assert result.exit_code == 2, result.output
     assert "NVD read failed: URLError: <urlopen error offline>. The advisory feed is rebuilt from OSV and keeps " \
            "the 1 NVD entries of the cached feed and the 3 launch entries of the bundled feed." in result.output
-    assert "Advisory feed updated: 1 entries for 1 packages (PyPI 1, npm 0, crates.io 0, Go 0)" in result.output
+    assert "Advisory feed updated: 1 entries for 1 packages (PyPI 1, npm 0, crates.io 0, Go 0, Maven 0, NuGet 0)" in result.output
     data = _cached()
     assert [e["id"] for e in data["entries"]] == ["GHSA-aaaa-bbbb-cccc"]  # the OSV half, rebuilt
     assert data["nvd"] == cached_nvd and data["nvd_window"] == window
@@ -1002,7 +1006,7 @@ def test_a_go_or_cargo_packageurl_maps_to_its_one_range(cve: str, ecosystem: str
     ("pkg:golang/github.com%2Ffoo%2Fbar", ("Go", "github.com/foo/bar")),
     ("PKG:GOLANG/github.com/foo/bar", ("Go", "github.com/foo/bar")),
     ("pkg:cargo/surrealdb", ("crates.io", "surrealdb")),
-    ("pkg:maven/org.apache/log4j", None),
+    ("pkg:maven/org.apache/log4j", ("Maven", "org.apache:log4j")),
     ("pkg:golang/", None),
     ("pkg:golang/github.com/foo bar", None),
     ("pkg:cargo/two/segments", None),
@@ -1030,3 +1034,48 @@ def test_incompatible_is_ignored_for_ordering() -> None:
 def test_a_go_path_keeps_its_case_where_a_crate_name_folds() -> None:
     assert malicious_feed.canonical_name("Go", "github.com/BurntSushi/toml") == "github.com/BurntSushi/toml"
     assert malicious_feed.canonical_name("crates.io", "Surreal_DB") == "surreal-db"
+
+
+# ---- Maven and NuGet -------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("url, name, expected", [
+    ("https://repo.maven.apache.org/maven2", "org.apache.logging.log4j:log4j-core",
+     ("Maven", "org.apache.logging.log4j:log4j-core")),
+    ("https://repo1.maven.org/maven2/", "io.modelcontextprotocol.sdk:mcp-core",
+     ("Maven", "io.modelcontextprotocol.sdk:mcp-core")),
+    ("https://repo.maven.apache.org/maven2", None, False),
+    ("https://repo.maven.apache.org/maven2", "log4j-core", False),
+    ("https://repo.maven.apache.org/other", "a:b", None),
+    ("https://api.nuget.org/v3/index.json", "Newtonsoft.Json", ("NuGet", "Newtonsoft.Json")),
+    ("https://www.nuget.org/packages/Newtonsoft.Json", None, ("NuGet", "Newtonsoft.Json")),
+    ("https://www.nuget.org/packages/Newtonsoft.Json/", "newtonsoft.json", ("NuGet", "newtonsoft.json")),
+    ("https://www.nuget.org/packages/Newtonsoft.Json", "System.Text.Json", False),
+])
+def test_maven_central_and_nuget_collection_urls_name_a_package(url: str, name: str | None, expected: object) -> None:
+    assert nvd_feed.collection_package(url, name) == expected
+
+
+def test_a_maven_record_is_read_in_maven_order_with_its_version_type() -> None:
+    versions = [{"version": "2.0-beta9", "lessThan": "2.15.0", "versionType": "maven", "status": "affected"}]
+    (entry,) = nvd_feed.record_entries(
+        _cna(_affected(versions, packageURL="pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1")), ())
+    assert (entry["ecosystem"], entry["name"], entry["ranges"]) == (
+        "Maven", "org.apache.logging.log4j:log4j-core", [{"introduced": "2.0-beta9", "fixed": "2.15.0"}])
+    feed = advisory_feed.parse_feed({"entries": [], "nvd": [entry]}, "cached", Path("a.json"))
+    assert [bool(feed.match("Maven", entry["name"], v)) for v in ("2.0-rc1", "2.14.1", "2.15.0", "2.0-alpha1")] == [
+        True, True, False, False]
+
+
+def test_a_nuget_record_reads_github_s_grammar_but_not_a_lower_bound_after_a_version() -> None:
+    """`> x` starts at the first version after x, which NuGet (1.2.3.1) and Maven
+    (1.2.3-sp) do not have in semver's sense, so neither is read there."""
+    assert nvd_feed.comparator_ranges(">= 12.0.0, < 13.0.1", "NuGet") == (
+        [nvd_feed.Range("12.0.0", "13.0.1", None, "NuGet")], [])
+    assert nvd_feed.comparator_ranges("> 12.0.0", "NuGet") is None
+    assert nvd_feed.comparator_ranges("> 2.0", "Maven") is None
+    (entry,) = nvd_feed.record_entries(_cna(_affected(
+        [{"version": "< 13.0.1", "versionType": "nuget", "status": "affected"}],
+        packageURL="pkg:nuget/Newtonsoft.Json")), ())
+    assert (entry["ecosystem"], entry["name"], entry["ranges"]) == (
+        "NuGet", "Newtonsoft.Json", [{"introduced": "0", "fixed": "13.0.1"}])

@@ -14,7 +14,7 @@ hook). Most surfaces are anchor-pinned. **One surface is not** — see §3.
   it derives from `pyproject.toml`. It used to be a hardcoded literal, so every
   release hand-edited a test file — and the assertion could only disagree with a
   bump that had already happened, never catch a missed one.
-- Run `make bundled-feeds` (network: about 280 MB from OSV plus NVD's last 120
+- Run `make bundled-feeds` (network: about 290 MB from OSV plus NVD's last 120
   days; the advisory half took 14 minutes without `NVD_API_KEY` on 2026-12-06) and commit both
   `agent_audit_kit/data/malicious_releases.json` and
   `agent_audit_kit/data/advisories.json`. A fresh install scans against these

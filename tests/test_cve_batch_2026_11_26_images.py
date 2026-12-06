@@ -404,14 +404,18 @@ def test_the_arcadedb_wheel_limitation_fixture_is_silent() -> None:
     assert not [p for p in mcp_cve_pins_2026_07._PINS if any("arcadedb" in n for n in p.names)]
 
 
-def test_a_maven_coordinate_is_not_read(tmp_path: Path) -> None:
-    """Stated in the limitations: no reader opens a JVM manifest for com.arcadedb."""
+def test_a_maven_coordinate_is_not_read_by_the_image_rules(tmp_path: Path) -> None:
+    """Stated in the limitations: the image rules read no JVM manifest for com.arcadedb.
+    After `aak update` reads NVD's records, AAK-KNOWN-VULN-001 judges the coordinate from
+    their Maven packageURLs, which the feed has read since Maven joined it."""
     (tmp_path / "pom.xml").write_text(
         "<project><dependencies><dependency><groupId>com.arcadedb</groupId>"
         "<artifactId>arcadedb-mcp</artifactId><version>26.10.2</version></dependency>"
         "</dependencies></project>\n", encoding="utf-8")
     _cache(GREMLIN, SCHEMA, EXISTS, NATIVE)
-    assert not {f.rule_id for f in run_scan(tmp_path).findings} & {ARCADE_RULE, NATIVE_RULE, KNOWN}
+    fired = {f.rule_id for f in run_scan(tmp_path).findings}
+    assert not fired & {ARCADE_RULE, NATIVE_RULE} and KNOWN in fired
+    assert _feed(tmp_path).keys() == {GREMLIN, EXISTS}
 
 
 # ---- SurrealDB (CVE-2026-134293) ------------------------------------------------------------
@@ -465,12 +469,16 @@ def test_only_the_two_rules_that_need_a_suffix_set_one() -> None:
     (POMERIUM, ("Go", "github.com/pomerium/pomerium")),
     (SURREAL_HELP, ("crates.io", "surrealdb")),
     (SURREAL_SQL, ("crates.io", "surrealdb")),
-    (GREMLIN, None), (SCHEMA, None), (EXISTS, None), (NATIVE, None), (REDIRECT, None), (DIALOG, None),
+    # ArcadeDB's records name Maven packages, which the feed has read since Maven joined it.
+    (GREMLIN, [("Maven", "com.arcadedb:arcadedb-gremlin"), ("Maven", "com.arcadedb:arcadedb-mcp")]),
+    (SCHEMA, [("Maven", f"com.arcadedb:arcadedb-{m}") for m in ("engine", "grpcw", "ha-raft", "postgresw")]),
+    (EXISTS, ("Maven", "com.arcadedb:arcadedb-mcp")), (NATIVE, ("Maven", "com.arcadedb:arcadedb-native")),
+    (REDIRECT, None), (DIALOG, None),
 ])
-def test_what_the_nvd_records_map_to(cve: str, package: tuple[str, str] | None) -> None:
-    """ArcadeDB's records name Maven packages and LibreChat's none, so no feed entry exists."""
+def test_what_the_nvd_records_map_to(cve: str, package: tuple[str, str] | list[tuple[str, str]] | None) -> None:
+    """LibreChat's records name no package, so no feed entry exists."""
     mapped = [(p[0], p[1]) for p in nvd_feed.record_packages(_record(cve), nvd_feed.load_package_map())]
-    assert mapped == ([] if package is None else [package])
+    assert mapped == ([] if package is None else package if isinstance(package, list) else [package])
 
 
 def _go_mod(root: Path, module: str, version: str) -> Path:

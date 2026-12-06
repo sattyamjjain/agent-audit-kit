@@ -68,6 +68,7 @@ from pathlib import Path
 
 from agent_audit_kit.models import Finding
 
+from ._ecosystem_deps import _versions_table
 from ._helpers import in_skip_dir, make_finding, read_text_capped
 
 _Ver = tuple[int, int, int]
@@ -137,19 +138,8 @@ _MAVEN_FILES = ("pom.xml",)
 _MAX_FILE_BYTES = 2_000_000
 
 _VER_RE = re.compile(r"^(\d+)\.(\d+)(?:\.(\d+))?")
-# `val mcpVersion = "0.12.0"` / `mcpVersion = '0.12.0'` / `ext.mcp = "0.12.0"`
-# The old `(?:val|var|def|ext\.)?\s*([\w.]+)` let a match start at every
-# character of a long word or blank run and read to its end, so a build file of
-# either grew with the square of the run. A match now starts only where one
-# could first succeed: at the start of a blank run (the name after it is read
-# whole), at the start of a `[\w.]` run (a leading `val` / `var` / `def` /
-# `ext.` is dropped from the name, as before), or at one of those words that
-# ends a run (`myval x = "1"` names `x`). Every other start failed for the same
-# reason as one of these, so the table is unchanged.
-_ASSIGN_RE = re.compile(
-    r"""(?:(?<!\s)\s+|(?<![\w.])(?:(?:val|var|def|ext\.)\s*)?|(?:val|var|def|ext\.)(?![\w.])\s*)"""
-    r"""([\w.]+)\s*=\s*["']v?([\d][\w.\-]*)["']"""
-)
+# `val mcpVersion = "0.12.0"` assignments are read by `_ecosystem_deps._versions_table`
+# (and its `_ASSIGN_RE`), shared with the Maven readers AAK-KNOWN-VULN-001 uses.
 _VERSION_REF_RE = re.compile(r"""version\.ref\s*=\s*["']([\w.\-]+)["']""")
 _VERSION_LIT_RE = re.compile(r"""version\s*=\s*["']v?([\d][\w.\-]*)["']""")
 _MAVEN_PROP_RE = re.compile(r"<([\w.\-]+)>\s*v?([\d][\w.\-]*)\s*</\1>")
@@ -221,10 +211,6 @@ def _resolve(token: str | None, table: dict[str, str]) -> str | None:
         if key in table:
             return table[key] if _semver(table[key]) is not None else None
     return None
-
-
-def _versions_table(text: str) -> dict[str, str]:
-    return {m.group(1): m.group(2) for m in _ASSIGN_RE.finditer(text)}
 
 
 def _maven_props(text: str) -> dict[str, str]:
