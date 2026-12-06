@@ -58,6 +58,15 @@ Codex's ``notify``): no sample of the settings files people commit with those
 keys has been adjudicated, so it reports but does not gate until
 ``benchmarks/settings_helpers/RESULTS.md`` publishes a number under the
 pre-registered rule written there.
+
+``MEASURING`` is a different hold, kept beside these: it lowers severity rather
+than skipping a gate. AAK-AGENT-001 to -006 read scoped rule, command and agent
+files (``.cursor/rules/*.mdc``, ``.github/instructions/``, ``.claude/commands/``,
+``GEMINI.md``, prompt hooks and the rest of the ``scoped-instructions`` rows of
+``surfaces.CLIENTS``) and report there at INFO until
+``benchmarks/false_positive/instruction_files/RESULTS.md`` publishes each rule's
+precision on them. A rule leaves its family's set in the change that publishes
+its number; ``tests/test_gating.py`` holds the set and the page together.
 """
 
 from __future__ import annotations
@@ -138,6 +147,23 @@ INSTRUCTION_FILE_HELD: frozenset[str] = frozenset(
 NOT_GATING_REASON = (
     f"{INSTRUCTION_FILES.reason} ({INSTRUCTION_FILES.results_page})"
 )
+
+
+#: Where the scoped-instruction precision will be published.
+SCOPED_RESULTS_PAGE = "benchmarks/false_positive/instruction_files/RESULTS.md"
+
+#: Instruction-file families whose AAK-AGENT-* findings report at INFO until
+#: `SCOPED_RESULTS_PAGE` states their precision (`surfaces.Surface.family`).
+MEASURING: dict[str, frozenset[str]] = {
+    "scoped-instructions": frozenset({
+        "AAK-AGENT-001", "AAK-AGENT-002", "AAK-AGENT-003", "AAK-AGENT-004", "AAK-AGENT-005", "AAK-AGENT-006",
+    }),
+}
+
+
+def reports_at_info(family: str, rule_id: str) -> bool:
+    """Whether a finding of `rule_id` on a file of `family` reports at INFO while it is measured."""
+    return rule_id in MEASURING.get(family, frozenset())
 
 
 def reason(rule_id: str) -> str:

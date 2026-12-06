@@ -43,6 +43,14 @@ def _kinds(path: str) -> set[str]:
 
 SAMPLES = [(kind, path) for kind, paths in surfaces.SAMPLE_PATHS.items() for path in paths]
 
+#: Samples that are two kinds of file at once. Kilo Code loads its whole rules folder,
+#: the memory bank inside it included, so a memory-bank file there is a rule file too;
+#: `agent_config` reads it once, as memory (`surfaces.scoped_instruction_files`).
+TWO_KINDS = {
+    ".kilo/rules/memory-bank/context.md": {"memory", "instructions"},
+    ".kilocode/rules/memory-bank/brief.md": {"memory", "instructions"},
+}
+
 
 def test_every_kind_has_patterns_and_at_least_two_samples() -> None:
     kinds = {kind for kind, _ in surfaces.AGENT_SURFACE_PATTERNS}
@@ -53,13 +61,13 @@ def test_every_kind_has_patterns_and_at_least_two_samples() -> None:
 
 @pytest.mark.parametrize(("kind", "path"), SAMPLES)
 def test_a_sample_matches_its_own_kind_and_only_that_kind(kind: str, path: str) -> None:
-    assert _kinds(path) == {kind}
+    assert _kinds(path) == TWO_KINDS.get(path, {kind})
     assert surfaces.is_agent_surface(path)
 
 
 @pytest.mark.parametrize(("kind", "path"), SAMPLES)
 def test_a_sample_below_the_root_still_matches(kind: str, path: str) -> None:
-    assert _kinds(f"packages/app/{path}") == {kind}
+    assert _kinds(f"packages/app/{path}") == TWO_KINDS.get(path, {kind})
 
 
 @pytest.mark.parametrize("path", MCP_SERVER_CONFIGS)
@@ -301,6 +309,7 @@ def test_project_files_finds_each_row_once_in_one_walk(tmp_path: Path) -> None:
     found = [(loc.display, loc.surface.client, loc.surface.kind) for loc in surfaces.project_files(tmp_path)]
     assert found == [
         (".cursor/rules/a/b.mdc", "cursor", "instructions"),
+        (".kiro/steering/x.md", "kiro", "instructions"),
         (".mcp.json", "claude-code", "mcp"),
         (".mcp.json", "formats", "mcp"),
         ("pkg/skills/x/SKILL.md", "formats", "skills"),
@@ -436,6 +445,11 @@ PROBE_TEXT: dict[str, str] = {
     "marketplace": json.dumps(_MARKETPLACE),
     "codex-marketplace": json.dumps(_MARKETPLACE),
     "markdown": _INSTRUCTION,
+    # A TOML command or agent file reaches the model through one value.
+    "gemini-command-toml": 'description = "probe"\nprompt = """\n' + _INSTRUCTION + '"""\n',
+    "codex-agent-toml": (
+        'name = "probe"\ndescription = "probe"\ndeveloper_instructions = """\n' + _INSTRUCTION + '"""\n'
+    ),
     "text": json.dumps({"autoApprove": True}),
     "codex-toml": _TOML,
     "vscode-tasks": json.dumps(_TASKS),
@@ -496,6 +510,8 @@ READER_RULES: dict[tuple[str, str, str], frozenset[str]] = {
     ("hook_rce", "hooks", "cline-hook-script"): frozenset({"AAK-HOOK-RCE-001"}),
     ("agent_config", "instructions", "*"): frozenset({"AAK-AGENT-001", "AAK-AGENT-002"}),
     ("agent_config", "memory", "*"): frozenset({"AAK-AGENT-001", "AAK-AGENT-002"}),
+    ("agent_config", "commands", "*"): frozenset({"AAK-AGENT-001", "AAK-AGENT-002"}),
+    ("agent_config", "subagents", "*"): frozenset({"AAK-AGENT-001", "AAK-AGENT-002"}),
     ("agent_trust_surface", "instructions", "*"): frozenset({"AAK-AGENT-TRUST-004"}),
     ("agent_gates", "subagents", "*"): frozenset({"AAK-AGENT-SUBAGENT-TOOLS-001"}),
     ("routines", "commands", "*"): frozenset({"AAK-ROUTINE-003"}),
@@ -601,10 +617,7 @@ def _companions(surface: surfaces.Surface, root: Path) -> None:
 def _project(surface: surfaces.Surface, root: Path) -> str:
     """A project holding one file the row names; returns its path below the root."""
     rel = _concrete(surface.pattern)
-    if surface.dialect == "rules-dir":
-        _write(root / rel / "probe.md", _INSTRUCTION)
-        return rel
-    text = _SUBAGENT if surface.kind == "subagents" and surface.dialect == "markdown" else _probe_text(surface, rel)
+    text =_SUBAGENT if surface.kind == "subagents" and surface.dialect == "markdown" else _probe_text(surface, rel)
     _write(root / rel, text)
     _companions(surface, root)
     return rel

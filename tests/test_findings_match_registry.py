@@ -132,6 +132,11 @@ SEVERITY_OVERRIDE_MODULES = {
         "CRITICAL beside a database-login server; AAK-MCP-AIDB-CVE-2026-141488-001 is MEDIUM with the "
         "endpoint turned off or no version stated"
     ),
+    "agent_config.py": (
+        "AAK-AGENT-001 to -006 are INFO on a scoped rule, command or agent file and on a hook's prompt "
+        "(the `scoped-instructions` family) until benchmarks/false_positive/instruction_files/RESULTS.md "
+        "publishes their precision there (rules.gating.MEASURING)"
+    ),
     "mcp_gateway_deploy.py": (
         "AAK-MCP-GATEWAY-DEPLOY-001 is HIGH for a gateway port published beyond loopback, and MEDIUM "
         "for a gateway whose version no file states and for signature checks turned off; a release "
@@ -165,6 +170,12 @@ SEVERITY_OVERRIDE_RULES = {
     "AAK-MCP-DB-LOGIN-AUTH-001": {Severity.CRITICAL},
     "AAK-PG-HBA-NOPASS-001": {Severity.HIGH, Severity.MEDIUM},
     "AAK-MCP-AIDB-CVE-2026-141488-001": {Severity.MEDIUM},
+    "AAK-AGENT-001": {Severity.INFO},
+    "AAK-AGENT-002": {Severity.INFO},
+    "AAK-AGENT-003": {Severity.INFO},
+    "AAK-AGENT-004": {Severity.INFO},
+    "AAK-AGENT-005": {Severity.INFO},
+    "AAK-AGENT-006": {Severity.INFO},
 }
 
 # The fixtures root fires most scanners. These three only read configs at the

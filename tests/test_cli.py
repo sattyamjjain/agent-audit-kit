@@ -446,8 +446,9 @@ def test_discover_path_lists_gemini_claude_desktop_kiro_and_roo(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Gemini CLI had no project path, Claude Desktop no row, Kiro was looked for
-    at `.kiro/mcp.json` and Roo Code's rules were taken for a file. A client file
-    no reader covers yet is listed under `not_scanned_files`."""
+    at `.kiro/mcp.json` and Roo Code's rules were taken for a file; the files in Roo
+    Code's rules folder are read now and listed as scanned. A client file no reader
+    covers yet is listed under `not_scanned_files`."""
     _empty_home(tmp_path, monkeypatch)
     project = tmp_path / "project"
     one = json.dumps({"mcpServers": {"a": {"command": "x"}}})
@@ -457,24 +458,31 @@ def test_discover_path_lists_gemini_claude_desktop_kiro_and_roo(
     (project / ".roo" / "rules").mkdir()
     (project / ".roo" / "rules" / "style.md").write_text("Use tabs.\n")
     (project / ".roorules").write_text("Use tabs.\n")
+    (project / ".goose").mkdir()
+    (project / ".goose" / "config.json").write_text(one)
 
     payload = _discover_json([str(project)])
 
     root = project.resolve()
     by_name = {a["name"]: a for a in payload["agents"]}
-    assert set(by_name) == {"Gemini CLI", "Claude Desktop", "Kiro", "Roo Code"}
+    assert set(by_name) == {"Gemini CLI", "Claude Desktop", "Kiro", "Roo Code", "Goose"}
     assert by_name["Gemini CLI"]["config_files"] == [str(root / ".gemini" / "settings.json")]
     assert by_name["Claude Desktop"]["config_files"] == [str(root / "claude_desktop_config.json")]
     assert by_name["Kiro"]["config_files"] == [str(root / ".kiro" / "settings" / "mcp.json")]
-    assert by_name["Roo Code"]["config_files"] == [str(root / ".roo" / "mcp.json")]
-    assert by_name["Roo Code"]["not_scanned_files"] == [str(root / ".roo" / "rules"), str(root / ".roorules")]
-    assert {name: a["mcp_server_count"] for name, a in by_name.items()} == dict.fromkeys(by_name, 1)
-    assert all(a["not_scanned_files"] == [] for name, a in by_name.items() if name != "Roo Code")
+    assert by_name["Roo Code"]["config_files"] == [
+        str(root / ".roo" / "mcp.json"), str(root / ".roo" / "rules" / "style.md"), str(root / ".roorules"),
+    ]
+    assert by_name["Goose"]["config_files"] == []
+    assert by_name["Goose"]["not_scanned_files"] == [str(root / ".goose" / "config.json")]
+    scanned = {name: a for name, a in by_name.items() if name != "Goose"}
+    assert {name: a["mcp_server_count"] for name, a in scanned.items()} == dict.fromkeys(scanned, 1)
+    assert all(a["not_scanned_files"] == [] for a in scanned.values())
 
     text = runner.invoke(cli, ["discover", str(project)])
     assert text.exit_code == 0, text.output
-    assert f"{root / '.roorules'} (found; AAK does not read it as Roo Code config yet)" in text.output
+    assert f"{root / '.goose' / 'config.json'} (found; AAK does not read it as Goose config yet)" in text.output
     assert f"    {root / '.roo' / 'mcp.json'}\n" in text.output
+    assert f"    {root / '.roorules'}\n" in text.output
 
 
 def test_discover_path_keeps_home_configs(

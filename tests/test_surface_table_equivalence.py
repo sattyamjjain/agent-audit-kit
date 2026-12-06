@@ -44,8 +44,10 @@ AGENT_CONFIGS = {
     "Gemini CLI": [".gemini/settings.json"],
     "Goose": [".config/goose/config.yaml", ".goose/config.yaml", ".goose/config.json"],
     "Continue": [".continue/config.json"],
-    "Roo Code": [".roo/mcp.json", ".roo/rules", ".roorules"],
-    "Kiro": [".kiro/settings/mcp.json", ".kiro/steering", ".kiro/hooks/*.json", ".kiro/hooks/*.kiro.hook"],
+    # Roo Code's and Kiro's rule folders, listed by the files in them once the scoped
+    # instruction reader reads them (feat/scoped-instructions).
+    "Roo Code": [".roo/mcp.json", ".roo/rules/**/*", ".roorules"],
+    "Kiro": [".kiro/settings/mcp.json", ".kiro/steering/**/*.md", ".kiro/hooks/*.json", ".kiro/hooks/*.kiro.hook"],
     "ZCode": ["zcode.json", ".zcode/config.json"],
     # Codex, once its config reader and the MCP readers read `.codex/config.toml` (feat/codex-config).
     "OpenAI Codex": [".codex/config.toml", ".codex/hooks.json"],
@@ -56,11 +58,18 @@ AGENT_CONFIGS = {
     ],
     # Cline, whose only project files AAK reads are its hook scripts (feat/hook-dialects).
     "Cline": [".clinerules/hooks/*"],
+    "Kilo Code": [".kilocode/rules/**/*.md", ".kilo/rules/**/*.md"],
     "Zed": [".zed/settings.json"],
     "OpenCode": ["opencode.json", "opencode.jsonc", ".opencode/opencode.json", ".opencode/opencode.jsonc"],
     "Amp": [".amp/settings.json", ".amp/settings.jsonc"],
     "JetBrains Junie": [".junie/mcp/mcp.json"],
     "Factory": [".factory/mcp.json"],
+    # Four of the five clients whose only project files AAK reads are their rule files
+    # (feat/scoped-instructions); Kilo Code, the fifth, sits after Cline.
+    "Trae": [".trae/rules/**/*.md"],
+    "Augment": [".augment/rules/**/*.md", ".augment/rules/**/*.mdc", ".augment-guidelines"],
+    "Warp": ["WARP.md"],
+    "JetBrains AI Assistant": [".aiassistant/rules/*.md"],
 }
 USER_AGENT_CONFIGS = {
     "Claude Code (user)": ["~/.claude.json", "~/.claude/settings.json"],
@@ -84,8 +93,8 @@ MCP_SERVER_CONFIGS = (
     ".factory/mcp.json",
     "mcp.json",
 )
-NOT_YET_SCANNED = (".goose/config.json", ".roo/rules", ".roorules", ".kiro/steering")
-SCANNED_WHEN_A_FILE = frozenset({".roo/rules"})
+NOT_YET_SCANNED = (".goose/config.json",)
+SCANNED_WHEN_A_FILE: frozenset[str] = frozenset()
 HOOK_CONFIGS = {
     "Claude Code": {".claude/settings.json": "claude-settings", ".claude/settings.local.json": "claude-settings"},
     "Cursor": {".cursor/hooks.json": "cursor-hooks"},
@@ -170,7 +179,7 @@ def test_a_scanner_constant_derived_from_them_is_unchanged() -> None:
 
 def test_the_platform_count_is_the_one_written_here() -> None:
     """`check_counts.py` counts `len(discovery.AGENT_CONFIGS)` as the platform count."""
-    assert len(discovery.AGENT_CONFIGS) == len(AGENT_CONFIGS) == 20
+    assert len(discovery.AGENT_CONFIGS) == len(AGENT_CONFIGS) == 25
 
 
 def _corpus_dirs() -> list[Path]:
@@ -244,8 +253,9 @@ def test_the_surface_patterns_accept_what_the_seed_accepted_on_the_corpus() -> N
     # Since the table landed, the MCP dialect reader made each other client's MCP
     # config a surface (Zed's, OpenCode's, Amp's, VS Code's settings, MCPB and
     # Registry manifests), the hook dialect reader each other client's hook file, the
-    # permission dialect reader Cursor's `permissions.json` and `cli.json`, and the
-    # memory rows a memory bank: those paths are added, and nothing the seed accepted
+    # permission dialect reader Cursor's `permissions.json` and `cli.json`, the
+    # memory rows a memory bank, and the scoped instruction rows each client's rule,
+    # command and agent files: those paths are added, and nothing the seed accepted
     # is lost.
     assert [p for p in changed if not (surfaces.is_agent_surface(p) and _read_dialect_row(p))] == []
     assert sum(map(old, paths)) > 500
@@ -255,6 +265,7 @@ _DIALECT_ROWS = tuple(
     surfaces._any_depth(s.pattern) for s in surfaces.rows(scope="project")
     if s.readers and (
         s.dialect in surfaces.MCP_SERVER_DIALECTS or s.kind in ("hooks", "memory") or "agent_permissions" in s.readers
+        or s.family == surfaces.SCOPED_INSTRUCTIONS
     )
 )
 

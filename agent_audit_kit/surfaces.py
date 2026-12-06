@@ -61,6 +61,9 @@ __all__ = [
     "MCP_SERVER_DIALECTS",
     "PUBLISHER_DIALECTS",
     "SAMPLE_PATHS",
+    "SCOPED_INSTRUCTIONS",
+    "SCOPED_INSTRUCTION_FILES_SENTENCE",
+    "SCOPED_INSTRUCTION_GAPS_SENTENCE",
     "SOURCES",
     "Surface",
     "count_agent_surfaces",
@@ -82,6 +85,7 @@ __all__ = [
     "root_files",
     "root_matches",
     "rooted_project_files",
+    "scoped_instruction_files",
     "rows",
     "severity_steps",
     "user_files",
@@ -115,6 +119,11 @@ STATUSES: tuple[str, ...] = ("current", "legacy", "unverified")
 #: Does the client load this file from this scope?
 LOADED: tuple[str, ...] = ("yes", "after-trust", "after-approval", "legacy", "no", "unknown")
 
+#: The instruction family of a row `agent_config` reads as a scoped rule, command or
+#: agent file (`Surface.family`).
+SCOPED_INSTRUCTIONS = "scoped-instructions"
+FAMILIES: tuple[str, ...] = ("", SCOPED_INSTRUCTIONS)
+
 CLIENT_STATUSES: tuple[str, ...] = ("active", "superseded", "archived", "format")
 
 #: How a file is written: the parser that reads it, or would.
@@ -129,7 +138,6 @@ DIALECTS: dict[str, str] = {
     "marketplace": "a Claude Code plugin marketplace manifest",
     "routine": "a Claude Code routine (a scheduled prompt)",
     "markdown": "an instruction, rule, command or subagent file in Markdown",
-    "rules-dir": "a directory of rule files, listed as a directory",
     "text": "a settings file read as text for auto-approval keys",
     "codex-toml": "Codex `config.toml`",
     "codex-requirements": "Codex `requirements.toml`, an admin restriction file",
@@ -202,6 +210,10 @@ class Surface:
         discover: Whether `aak discover` lists the path.
         root_server_map: Whether the path is one of `discovery.MCP_SERVER_CONFIGS`.
         note: Anything else the row needs said: a repository citation, a caveat.
+        family: One of `FAMILIES`: `scoped-instructions` for a rule, command or agent
+            file AAK-AGENT-001 to -006 read beside the root instruction files, whose
+            findings report at INFO while `rules.gating.MEASURING` holds them; empty
+            for every other row.
     """
 
     client: str
@@ -219,6 +231,7 @@ class Surface:
     discover: bool = False
     root_server_map: bool = False
     note: str = ""
+    family: str = ""
 
 
 @dataclass(frozen=True)
@@ -254,6 +267,13 @@ def _sys(kind: str, pattern: str, dialect: str, readers: tuple[str, ...] = (), *
     return _row("system", kind, pattern, dialect, readers, **kw)
 
 
+def _scoped(
+    kind: str, pattern: str, dialect: str = "markdown", readers: tuple[str, ...] = ("agent_config",), **kw: object
+) -> Surface:
+    """A project rule, command or agent file AAK-AGENT-001 to -006 read as a scoped one."""
+    return _p(kind, pattern, dialect, readers, family=SCOPED_INSTRUCTIONS, **kw)
+
+
 #: Clients whose hook files stay unread until the hook-file precision measurement
 #: (`benchmarks/hook_files/RESULTS.md`) reports on them. Holding a client is adding
 #: its id here: its project hook rows then name no reader (`discover` lists the
@@ -284,6 +304,9 @@ _CLAUDE_SETTINGS = ("trust_boundary", "agent_trust_surface", "agent_gates")
 _CLAUDE_HOOKS = ("hook_injection", "hook_rce")
 # Every other client's hook file, in that client's dialect (`scanners/_hook_dialects.py`).
 _HOOKS = ("hook_injection",)
+# A hook file whose dialect has prompt hooks (a handler that hands the model a prompt
+# rather than running a command): AAK-AGENT-001 to -006 read each prompt.
+_PROMPT_HOOKS = (*_HOOKS, "agent_config")
 _SKILL =("skill_poisoning", "agentic_skills", "skill_composition", "skill_install_names", "hook_injection", "agent_gates")
 _UNIX = frozenset({"darwin", "linux"})
 _DARWIN = frozenset({"darwin"})
@@ -294,7 +317,6 @@ _WIN = frozenset({"win32"})
 _NR_HELD_HOOKS = "not read yet: held until the hook-file precision measurement reports on this client's files"
 _PER_KEY = "whether a key is loaded from it is per key (`KEY_LOADED`)"
 _USER_READ = "read under `--include-user-config`"
-_NR_SCOPED = "not read yet: scoped instruction files are read once their precision is measured"
 _NR_MACHINE = "not read yet: machine-wide discovery will read it"
 _NR_PLUGIN = "not read yet: non-Claude plugin manifests have no reader"
 _NR_MEMORY = "not read yet: agent memory files have no reader"
@@ -357,6 +379,41 @@ _GOOSE_CONFIG = "https://goose-docs.ai/docs/guides/config-files"
 _JUNIE = "https://junie.jetbrains.com"
 _FACTORY = "https://docs.factory.com"
 _MCPB = "https://github.com/modelcontextprotocol/mcpb"
+_CLAUDE_SUBAGENTS = "https://code.claude.com/docs/en/sub-agents"
+_CLAUDE_COMMANDS = "https://code.claude.com/docs/en/slash-commands"
+_CLAUDE_OUTPUT_STYLES = "https://code.claude.com/docs/en/output-styles"
+_CURSOR_RULES = "https://docs.grok.com/build/agents-window/rules"
+_CURSOR_SUBAGENTS = "https://docs.grok.com/build/agents-window/subagents"
+_GROK_PROJECT_RULES = "https://docs.grok.com/build/features/project-rules.md"
+_VSCODE_INSTRUCTIONS = "https://code.visualstudio.com/docs/agents/reference/custom-instructions-reference"
+_VSCODE_PROMPTS = "https://code.visualstudio.com/docs/copilot/customization/prompt-files"
+_VSCODE_AGENTS = "https://code.visualstudio.com/docs/agents/reference/custom-agent-file-reference"
+_GEMINI_COMMANDS = "https://geminicli.com/docs/cli/custom-commands/"
+_GEMINI_SUBAGENTS = "https://geminicli.com/docs/core/subagents/"
+_DEVIN_RULES = "https://docs.devin.ai/desktop/cascade/memories"
+_DEVIN_WORKFLOWS = "https://docs.devin.ai/desktop/cascade/workflows"
+_KIRO_PROMPTS = "https://kiro.dev/docs/cli/chat/manage-prompts/"
+_CLINE_RULES = "https://docs.cline.bot/features/cline-rules"
+_ROO_RULES = "https://roocodeinc.github.io/Roo-Code/features/custom-instructions"
+_KILO_RULES = "https://kilo.ai/docs/customize/custom-rules"
+_KILO_WORKFLOWS = "https://kilo.ai/docs/customize/workflows"
+_KILO_MODES = "https://kilo.ai/docs/customize/custom-modes"
+_CONTINUE_RULES = "https://docs.continue.dev/customize/deep-dives/rules"
+_CONTINUE_PROMPTS = "https://docs.continue.dev/customize/deep-dives/prompts"
+_JUNIE_GUIDELINES = "https://junie.jetbrains.com/docs/guidelines-and-memory.html"
+_JUNIE_COMMANDS = "https://junie.jetbrains.com/docs/custom-slash-commands.html"
+_JUNIE_SUBAGENTS = "https://junie.jetbrains.com/docs/junie-cli-subagents.html"
+_GOOSE_HINTS = "https://goose-docs.ai/docs/guides/context-engineering/using-goosehints"
+_AMP_AGENTS_MD = "https://ampcode.com/docs/customize/agents-md"
+_WARP_RULES = "https://docs.warp.dev/knowledge-and-collaboration/rules"
+_ZED_INSTRUCTIONS = "https://zed.dev/docs/ai/instructions"
+_AUGMENT_RULES = "https://docs.augmentcode.com/cli/rules"
+_AUGMENT_GUIDELINES = "https://docs.augmentcode.com/setup-augment/guidelines"
+_TRAE_RULES = "https://docs.trae.ai/ide/rules"
+_JETBRAINS_AI_RULES = "https://www.jetbrains.com/help/ai-assistant/configure-project-rules.html"
+_FACTORY_DROIDS = "https://docs.factory.com/cli/configuration/custom-droids"
+_OPENCODE_AGENTS = "https://opencode.ai/docs/agents/"
+_OPENCODE_COMMANDS = "https://opencode.ai/docs/commands/"
 _REGISTRY = "https://github.com/modelcontextprotocol/registry/blob/main/docs/reference/server-json/generic-server-json.md"
 
 
@@ -379,14 +436,15 @@ CLIENTS: tuple[Client, ...] = (
            source_url=_CLAUDE_MEMORY, discover=True),
         _p("instructions", "CLAUDE.md", "markdown", ("agent_config", "agent_gates"), source="P",
            source_url=_CLAUDE_MEMORY),
-        _p("instructions", "CLAUDE.local.md", "markdown", ("agent_gates",), source="P", source_url=_CLAUDE_MEMORY,
-           note="AAK-AGENT-001 to -006 do not read it yet; the scoped instruction readers add it"),
-        _p("instructions", ".claude/rules/**/*.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
-        _p("instructions", ".claude/output-styles/*.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
-        _p("subagents", ".claude/agents/**/*.md", "markdown", ("agent_gates",), source="S",
-           note="read only for the MCP servers a subagent inherits; AAK-AGENT-001 to -006 do not read it yet"),
-        _p("commands", ".claude/commands/**/*.md", "markdown", ("agent_gates",), source="S",
-           note="AAK-AGENT-001 to -006 do not read it yet"),
+        _scoped("instructions", "CLAUDE.local.md", readers=("agent_config", "agent_gates"), source="P",
+                source_url=_CLAUDE_MEMORY),
+        _scoped("instructions", ".claude/rules/**/*.md", source="P", source_url=_CLAUDE_MEMORY,
+                note="frontmatter `paths` narrows a rule to matching files; without it the rule always loads"),
+        _scoped("instructions", ".claude/output-styles/*.md", source="P", source_url=_CLAUDE_OUTPUT_STYLES),
+        _scoped("subagents", ".claude/agents/**/*.md", readers=("agent_config", "agent_gates"), source="P",
+                source_url=_CLAUDE_SUBAGENTS, note="agent_gates reads it for the MCP servers a subagent inherits"),
+        _scoped("commands", ".claude/commands/**/*.md", readers=("agent_config", "agent_gates"), source="P",
+                source_url=_CLAUDE_COMMANDS, note="still read, though commands are now written as skills"),
         _p("commands", ".claude/routines/**/*.json", "routine", ("routines",)),
         _p("commands", ".claude/routines/**/*.yml", "routine", ("routines",)),
         _p("commands", ".claude/routines/**/*.yaml", "routine", ("routines",)),
@@ -448,14 +506,19 @@ CLIENTS: tuple[Client, ...] = (
         _p("settings", ".cursor/cli.json", "cursor-cli", ("agent_permissions",), source="S",
            source_url=_CURSOR_CLI_PERMISSIONS, status="legacy", loaded="legacy",
            note="the legacy Cursor CLI (`cursor-agent`), which takes only `permissions` from a project"),
-        _p("hooks", ".cursor/hooks.json", "cursor-hooks", _HOOKS, source="P", source_url=_CURSOR_HOOKS,
+        _p("hooks", ".cursor/hooks.json", "cursor-hooks", _PROMPT_HOOKS, source="P", source_url=_CURSOR_HOOKS,
            loaded="after-trust", discover=True,
            note="Cursor's page says project hooks need a trusted workspace, and also that they run without a "
            "separate trust step"),
-        _p("instructions", ".cursor/rules/**/*.mdc", "markdown", source="S", not_read_reason=_NR_SCOPED),
-        _p("instructions", ".cursor/rules/**/*.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
-        _p("commands", ".cursor/commands/*.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
-        _p("subagents", ".cursor/agents/*.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
+        _scoped("instructions", ".cursor/rules/**/*.mdc", source="P", source_url=_CURSOR_RULES,
+                note="`alwaysApply`, `globs` and `description` pick when a rule applies"),
+        _scoped("instructions", ".cursor/rules/*.md", source="P", source_url=_GROK_PROJECT_RULES,
+                note="the terminal UI reads these flat, frontmatter stripped; the Agents Window reads `.mdc` only"),
+        _scoped("instructions", ".grok/rules/*.md", source="P", source_url=_GROK_PROJECT_RULES),
+        _scoped("commands", ".cursor/commands/*.md", source="S",
+                note="the current pages name only the user's commands folder; commands became skills"),
+        _scoped("subagents", ".cursor/agents/*.md", source="P", source_url=_CURSOR_SUBAGENTS),
+        _scoped("subagents", ".grok/agents/*.md", source="P", source_url=_CURSOR_SUBAGENTS),
         _p("plugins", ".cursor-plugin/plugin.json", "plugin-manifest", source="S", not_read_reason=_NR_PLUGIN),
         _u("mcp", "~/.cursor/mcp.json", "mcp-json", source="P", source_url=_CURSOR_HOOKS,
            not_read_reason=_NR_MACHINE),
@@ -503,12 +566,13 @@ CLIENTS: tuple[Client, ...] = (
            source_url=_COPILOT_DIR, loaded="after-trust", note="a fixed list of keys; " + _PER_KEY),
         _p("settings", ".github/copilot/settings.local.json", "copilot-settings", ("settings_helpers",),
            source="P", source_url=_COPILOT_DIR, loaded="after-trust", note="a fixed list of keys; " + _PER_KEY),
-        _p("instructions", ".github/instructions/**/*.instructions.md", "markdown", source="S",
-           not_read_reason=_NR_SCOPED),
-        _p("commands", ".github/prompts/*.prompt.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
-        _p("subagents", ".github/agents/*.agent.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
-        _p("subagents", ".github/chatmodes/*.chatmode.md", "markdown", source="S", status="legacy",
-           loaded="legacy", not_read_reason=_NR_SCOPED),
+        _scoped("instructions", ".github/instructions/**/*.instructions.md", source="P",
+                source_url=_VSCODE_INSTRUCTIONS, note="`applyTo` globs pick the files; `excludeAgent` drops one agent"),
+        _scoped("commands", ".github/prompts/*.prompt.md", source="P", source_url=_VSCODE_PROMPTS),
+        _scoped("subagents", ".github/agents/*.md", source="P", source_url=_VSCODE_AGENTS,
+                note="`*.agent.md` or `*.md`"),
+        _scoped("subagents", ".github/chatmodes/*.chatmode.md", source="S", status="legacy", loaded="legacy",
+                note="the pages now say to rename a chat mode to `.agent.md`"),
         _u("mcp", "{copilot_home}/mcp-config.json", "mcp-json", source="P", source_url=_COPILOT_DIR,
            not_read_reason=_NR_MACHINE),
         _u("mcp", "{mac_app_support}/Code/User/mcp.json", "mcp-json", source="P", source_url=_VSCODE_MCP,
@@ -542,10 +606,10 @@ CLIENTS: tuple[Client, ...] = (
            discover=True),
         _p("hooks", ".windsurf/hooks.json", "windsurf-hooks", _HOOKS, source="S", status="legacy", loaded="legacy",
            discover=True, note="Windsurf's hooks page now redirects to Devin's; the shape is from secondary sources"),
-        _p("instructions", ".windsurf/rules/*.md", "markdown", source="S", loaded="legacy",
-           not_read_reason=_NR_SCOPED),
-        _p("commands", ".windsurf/workflows/*.md", "markdown", source="S", loaded="legacy",
-           not_read_reason=_NR_SCOPED),
+        _scoped("instructions", ".windsurf/rules/*.md", source="P", source_url=_DEVIN_RULES, status="legacy",
+                note="still imported by Devin Desktop; `trigger` and `globs` pick when a rule applies"),
+        _scoped("commands", ".windsurf/workflows/*.md", source="P", source_url=_DEVIN_WORKFLOWS, status="legacy",
+                note="still imported by Devin Desktop"),
         _u("mcp", "~/.codeium/windsurf/mcp_config.json", "mcp-json", loaded="legacy", not_read_reason=_NR_MACHINE),
         _u("hooks", "~/.codeium/windsurf/hooks.json", "windsurf-hooks", source="S", loaded="legacy",
            not_read_reason=_NR_MACHINE),
@@ -569,10 +633,13 @@ CLIENTS: tuple[Client, ...] = (
            source="P", source_url=_GEMINI_CONFIG, loaded="after-trust", discover=True),
         _p("hooks", ".gemini/settings.json", "gemini-settings", _HOOKS, source="P", source_url=_GEMINI_HOOKS,
            loaded="after-trust", discover=True),
-        _p("instructions", "GEMINI.md", "markdown", ("agent_trust_surface",), source="P", source_url=_GEMINI_CONFIG,
-           note="AAK-AGENT-TRUST-004 only; AAK-AGENT-001 to -006 do not read it yet"),
+        _scoped("instructions", "GEMINI.md", readers=("agent_config", "agent_trust_surface"), source="P",
+                source_url=_GEMINI_CONFIG, note="the default `contextFileName`"),
         _p("instructions", ".gemini/**/*.md", "markdown", ("agent_trust_surface",)),
-        _p("commands", ".gemini/commands/**/*.toml", "gemini-command-toml", source="S", not_read_reason=_NR_SCOPED),
+        _scoped("commands", ".gemini/commands/**/*.toml", "gemini-command-toml", source="P",
+                source_url=_GEMINI_COMMANDS, note="its `prompt` value"),
+        _scoped("subagents", ".gemini/agents/*.md", readers=("agent_config", "agent_trust_surface"), source="P",
+                source_url=_GEMINI_SUBAGENTS),
         _p("plugins", "**/gemini-extension.json", "gemini-extension", _MCP_GLOB, source="P",
            source_url=_GEMINI_EXTENSIONS, note="its `mcpServers`; `trust` is not honoured in an extension"),
         _p("hooks", "**/hooks/hooks.json", "claude-plugin-hooks", _HOOKS, source="P", source_url=_GEMINI_EXTENSIONS,
@@ -598,8 +665,7 @@ CLIENTS: tuple[Client, ...] = (
            note="no Goose document names a config outside the user config directory; read in Goose's YAML shape"),
         _p("mcp", ".goose/config.json", "goose-json", status="unverified", loaded="no", discover=True,
            not_read_reason="not read yet: no Goose document names a config outside the user config directory"),
-        _p("instructions", ".goosehints", "markdown", source="P", source_url=_GOOSE_CONFIG,
-           not_read_reason=_NR_SCOPED),
+        _scoped("instructions", ".goosehints", source="P", source_url=_GOOSE_HINTS),
         _u("mcp", "~/.config/goose/config.yaml", "goose-yaml", source="P", source_url=_GOOSE_CONFIG, discover=True,
            not_read_reason=_NR_MACHINE),
         _u("mcp", "{appdata}/Block/goose/config/config.yaml", "goose-yaml", source="P", source_url=_GOOSE_CONFIG,
@@ -613,8 +679,10 @@ CLIENTS: tuple[Client, ...] = (
            root_server_map=True),
         _p("mcp", ".continue/mcpServers/*.yaml", "continue-yaml", _MCP_ROOT, source="P", source_url=_CONTINUE_MCP),
         _p("mcp", ".continue/mcpServers/*.json", "mcp-json", _MCP_ROOT, source="P", source_url=_CONTINUE_MCP),
-        _p("instructions", ".continue/rules/*.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
-        _p("commands", ".continue/prompts/*", "markdown", source="S", not_read_reason=_NR_SCOPED),
+        _scoped("instructions", ".continue/rules/*.md", source="P", source_url=_CONTINUE_RULES,
+                note="`alwaysApply`, `globs` and `regex` pick when a rule applies"),
+        _scoped("commands", ".continue/prompts/*", source="P", source_url=_CONTINUE_PROMPTS,
+                note="`.md` or the older `.prompt`; one without `invokable` loads as a rule"),
         _u("mcp", "~/.continue/config.json", "mcp-json", loaded="legacy", status="legacy", discover=True,
            not_read_reason=_NR_MACHINE),
         _u("mcp", "~/.continue/config.yaml", "continue-yaml", source="P", source_url=_CONTINUE_MCP,
@@ -626,13 +694,14 @@ CLIENTS: tuple[Client, ...] = (
            root_server_map=True),
         _p("settings", ".roo/mcp.json", "mcp-json", ("agent_permissions",), source="P", source_url=_ROO_MCP,
            note="each server's `alwaysAllow`"),
-        _p("instructions", ".roo/rules", "rules-dir", discover=True,
-           not_read_reason="not read yet: a directory of Roo Code rule files, which no reader walks"),
+        _scoped("instructions", ".roo/rules/**/*", source="P", source_url=_ROO_RULES, discover=True,
+                note="every file in the folder, at any depth"),
         _p("instructions", ".roo/rules", "markdown", ("agent_config",), status="unverified", loaded="no",
            note="a file of this name, which no Roo document describes"),
-        _p("instructions", ".roorules", "markdown", discover=True,
-           not_read_reason="not read yet: Roo Code's single rules file, read with the scoped instruction files"),
-        _p("instructions", ".roo/rules-*/**/*", "markdown", source="S", not_read_reason=_NR_SCOPED),
+        _scoped("instructions", ".roorules", source="P", source_url=_ROO_RULES, discover=True,
+                note="read when `.roo/rules/` is absent or empty"),
+        _scoped("instructions", ".roo/rules-*/**/*", source="P", source_url=_ROO_RULES,
+                note="a mode's own rules, `rules-<mode>`"),
     ),
     _client(
         "kiro", "Kiro", "active",
@@ -640,18 +709,20 @@ CLIENTS: tuple[Client, ...] = (
            root_server_map=True),
         _p("settings", ".kiro/settings/mcp.json", "mcp-json", ("agent_permissions",), source="P",
            source_url=_KIRO_MCP, loaded="after-trust", note="each server's `autoApprove`"),
-        _p("instructions", ".kiro/steering", "rules-dir", source="P", source_url=_KIRO_STEERING, discover=True,
-           not_read_reason="not read yet: a directory of Kiro steering files, which no reader walks"),
+        _scoped("instructions", ".kiro/steering/**/*.md", source="P", source_url=_KIRO_STEERING, discover=True,
+                note="`inclusion` (`always`, `fileMatch`, `manual`, `auto`) and `fileMatchPattern` pick when it "
+                "applies; the page does not say whether subfolders are read"),
         _p("mcp", ".kiro/mcp.json", "mcp-json", _MCP_GLOB, status="unverified", loaded="no",
            note="no Kiro document names it; read as any `*mcp*.json` below the root"),
         _p("instructions", ".kiro/rules", "markdown", ("agent_config",), status="unverified", loaded="no",
            note="no Kiro document names it"),
-        _p("hooks", ".kiro/hooks/*.json", "kiro-hooks", _HOOKS, source="P", source_url=_KIRO_HOOKS, discover=True),
-        _p("hooks", ".kiro/hooks/*.kiro.hook", "kiro-hook-legacy", _HOOKS, source="P", source_url=_KIRO_V1,
+        _p("hooks", ".kiro/hooks/*.json", "kiro-hooks", _PROMPT_HOOKS, source="P", source_url=_KIRO_HOOKS, discover=True),
+        _p("hooks", ".kiro/hooks/*.kiro.hook", "kiro-hook-legacy", _PROMPT_HOOKS, source="P", source_url=_KIRO_V1,
            status="legacy", loaded="legacy", discover=True,
            note="Kiro's pages name the format and its trigger names but not its action fields; secondary sources "
            "disagree on them"),
-        _p("instructions", ".kiro/prompts/*.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
+        _scoped("commands", ".kiro/prompts/*.md", source="P", source_url=_KIRO_PROMPTS,
+                note="the page names the folder, not the files' extension"),
         _u("mcp", "~/.kiro/settings/mcp.json", "mcp-json", source="P", source_url=_KIRO_MCP,
            not_read_reason=_NR_MACHINE),
         _u("hooks", "~/.kiro/hooks/*.json", "kiro-hooks", source="P", source_url=_KIRO_HOOKS,
@@ -676,10 +747,10 @@ CLIENTS: tuple[Client, ...] = (
            loaded="after-trust", discover=True, note="`[hooks]` tables"),
         _p("hooks", ".codex/hooks.json", "codex-hooks-json", _HOOKS, source="P", source_url=_CODEX_HOOKS,
            loaded="after-trust", discover=True),
-        _p("subagents", ".codex/agents/*.toml", "codex-agent-toml", source="P", source_url=_CODEX_SUBAGENTS,
-           loaded="after-trust", not_read_reason=_NR_SCOPED,
-           note="its `sandbox_mode`, `approval_policy`, `model_provider` and `mcp_servers` do not override the "
-           "parent session's, so no rule reads them there"),
+        _scoped("subagents", ".codex/agents/*.toml", "codex-agent-toml", source="P", source_url=_CODEX_SUBAGENTS,
+                loaded="after-trust",
+                note="its `developer_instructions` value; its `sandbox_mode`, `approval_policy`, `model_provider` "
+                "and `mcp_servers` do not override the parent session's, so no rule reads them there"),
         _p("plugins", ".codex-plugin/plugin.json", "plugin-manifest", source="P", source_url=_CODEX_PLUGINS,
            not_read_reason="not read yet: the manifest's own fields have no reader; its presence marks a plugin root"),
         _p("hooks", "**/hooks/hooks.json", "claude-plugin-hooks", _HOOKS, source="P", source_url=_CODEX_PLUGINS,
@@ -715,11 +786,14 @@ CLIENTS: tuple[Client, ...] = (
            discover=True, note="the map's key is not documented; read as `mcpServers` or `servers`"),
         _p("mcp", ".devin/mcp_config.local.json", "mcp-json", _MCP_ROOT, source="P", source_url=_DEVIN_HOOKS,
            discover=True),
-        _p("hooks", ".devin/hooks.v1.json", "devin-hooks-v1", _HOOKS, source="P", source_url=_DEVIN_HOOKS,
+        _scoped("instructions", ".devin/rules/*.md", source="P", source_url=_DEVIN_RULES,
+                note="`trigger` (`always_on`, `glob`, `model_decision`, `manual`) and `globs` pick when it applies"),
+        _scoped("commands", ".devin/workflows/*.md", source="P", source_url=_DEVIN_WORKFLOWS),
+        _p("hooks", ".devin/hooks.v1.json", "devin-hooks-v1", _PROMPT_HOOKS, source="P", source_url=_DEVIN_HOOKS,
            loaded="after-trust", discover=True, note="the whole file is the event map"),
-        _p("hooks", ".devin/config.json", "devin-config", _HOOKS, source="P", source_url=_DEVIN_HOOKS,
+        _p("hooks", ".devin/config.json", "devin-config", _PROMPT_HOOKS, source="P", source_url=_DEVIN_HOOKS,
            loaded="after-trust", discover=True),
-        _p("hooks", ".devin/config.local.json", "devin-config", _HOOKS, source="P", source_url=_DEVIN_HOOKS,
+        _p("hooks", ".devin/config.local.json", "devin-config", _PROMPT_HOOKS, source="P", source_url=_DEVIN_HOOKS,
            loaded="after-trust", discover=True),
         _u("mcp", "{xdg_config}/devin/mcp_config.json", "mcp-json", source="P", source_url=_DEVIN_HOOKS, os=_UNIX,
            not_read_reason=_NR_MACHINE),
@@ -735,9 +809,12 @@ CLIENTS: tuple[Client, ...] = (
         _p("hooks", ".clinerules/hooks/*", "cline-hook-script", ("hook_injection", "hook_rce"), source="P",
            source_url=_CLINE_HOOKS, os=_UNIX, discover=True,
            note="a script named for its hook, with no extension; Cline runs hooks on macOS and Linux only"),
-        _p("instructions", ".clinerules", "markdown", source="S", not_read_reason=_NR_SCOPED),
-        _p("instructions", ".clinerules/**/*.md", "markdown", source="S", not_read_reason=_NR_SCOPED,
-           note="the rule files outside `hooks/`, workflows included"),
+        _scoped("instructions", ".clinerules", source="S", status="legacy",
+                note="the single-file form, which the current pages no longer name"),
+        _scoped("instructions", ".clinerules/**/*.md", source="P", source_url=_CLINE_RULES,
+                note="the rule files outside `hooks/`, the older workflows folder included; `paths` narrows a rule"),
+        _scoped("instructions", ".cline/rules/**/*.md", source="P", source_url=_CLINE_RULES),
+        _scoped("commands", ".cline/workflows/*.md", source="P", source_url=_CLINE_RULES),
         _p("memory", "memory-bank/**/*.md", "markdown", ("agent_config",), source="P", source_url=_CLINE_MEMORY,
            note="a prompt convention: `.clinerules/memory-bank.md` tells Cline to read every file here at the "
            "start of each task"),
@@ -768,8 +845,12 @@ CLIENTS: tuple[Client, ...] = (
            not_read_reason="not read: the format is not confirmed, and sources disagree"),
         _p("settings", ".kilo/kilo.jsonc", "kilo", source="S", loaded="unknown",
            not_read_reason="not read: the format is not confirmed, and sources disagree"),
-        _p("instructions", ".kilocode/rules/**/*.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
-        _p("instructions", ".kilo/rules/**/*.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
+        _scoped("instructions", ".kilocode/rules/**/*.md", source="P", source_url=_KILO_RULES, status="legacy",
+                discover=True, note="the older folder, still included"),
+        _scoped("instructions", ".kilo/rules/**/*.md", source="P", source_url=_KILO_RULES, discover=True),
+        _scoped("commands", ".kilo/commands/*.md", source="P", source_url=_KILO_WORKFLOWS),
+        _scoped("subagents", ".kilo/agents/*.md", source="P", source_url=_KILO_MODES),
+        _scoped("subagents", ".kilo/agent/*.md", source="P", source_url=_KILO_MODES),
         _p("memory", ".kilo/rules/memory-bank/**/*.md", "markdown", ("agent_config",), source="P",
            source_url=_KILO_MEMORY, note="deprecated in favour of `AGENTS.md`; an existing memory bank still loads"),
         _p("memory", ".kilocode/rules/memory-bank/**/*.md", "markdown", ("agent_config",), source="P",
@@ -781,7 +862,8 @@ CLIENTS: tuple[Client, ...] = (
         "zed", "Zed", "active",
         _p("mcp", ".zed/settings.json", "zed-settings", _MCP_ROOT, source="P", source_url=_ZED_MCP, loaded="unknown",
            discover=True, note="`context_servers`; Zed's page does not say whether a project's settings may add one"),
-        _p("instructions", ".rules", "markdown", source="S", not_read_reason=_NR_SCOPED),
+        _scoped("instructions", ".rules", source="P", source_url=_ZED_INSTRUCTIONS,
+                note="Zed reads the first of its instruction file names it finds"),
         _u("mcp", "{xdg_config}/zed/settings.json", "zed-settings", source="S", os=_UNIX,
            not_read_reason=_NR_MACHINE),
         _u("mcp", "{appdata}/Zed/settings.json", "zed-settings", source="S", os=_WIN, not_read_reason=_NR_MACHINE),
@@ -802,10 +884,11 @@ CLIENTS: tuple[Client, ...] = (
              note="`permissions` and the older `permission`, at the top level and per agent")
           for name in ("opencode.json", "opencode.jsonc", ".opencode/opencode.json", ".opencode/opencode.jsonc")),
         _p("settings", ".opencode/config.json", "text", ("agent_trust_surface",), status="unverified", loaded="no"),
-        _p("subagents", ".opencode/agents/*.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
-        _p("subagents", ".opencode/agent/*.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
-        _p("commands", ".opencode/commands/*.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
-        _p("commands", ".opencode/command/*.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
+        _scoped("subagents", ".opencode/agents/*.md", source="P", source_url=_OPENCODE_AGENTS),
+        _scoped("subagents", ".opencode/agent/*.md", source="S", status="unverified",
+                note="the singular folder, which the agents page no longer names"),
+        _scoped("commands", ".opencode/commands/*.md", source="P", source_url=_OPENCODE_COMMANDS),
+        _scoped("commands", ".opencode/command/*.md", source="P", source_url=_OPENCODE_COMMANDS, status="legacy"),
         _u("mcp", "{xdg_config}/opencode/opencode.json", "opencode", source="P", source_url=_OPENCODE_CONFIG,
            os=_UNIX, not_read_reason=_NR_MACHINE),
         _u("mcp", "{xdg_config}/opencode/opencode.jsonc", "opencode", source="P", source_url=_OPENCODE_CONFIG,
@@ -823,8 +906,8 @@ CLIENTS: tuple[Client, ...] = (
            loaded="unknown", discover=True, note=_AMP_WORKSPACE),
         _p("mcp", ".amp/settings.jsonc", "amp-settings", _MCP_ROOT, source="P", source_url=_AMP_SETTINGS,
            loaded="unknown", discover=True, note=_AMP_WORKSPACE),
-        _p("instructions", "AGENT.md", "markdown", source="S", loaded="legacy", status="legacy",
-           not_read_reason=_NR_SCOPED),
+        _scoped("instructions", "AGENT.md", source="P", source_url=_AMP_AGENTS_MD,
+                note="read where a folder has no `AGENTS.md`"),
         _u("mcp", "{xdg_config}/amp/settings.json", "amp-settings", source="P", source_url=_AMP_SETTINGS, os=_UNIX,
            not_read_reason=_NR_MACHINE),
         _u("mcp", "~/.config/amp/settings.json", "amp-settings", source="P", source_url=_AMP_SETTINGS, os=_WIN,
@@ -844,9 +927,14 @@ CLIENTS: tuple[Client, ...] = (
         "jetbrains-junie", "JetBrains Junie", "active",
         _p("mcp", ".junie/mcp/mcp.json", "mcp-json", _MCP_ROOT, source="P", source_url=_JUNIE,
            loaded="after-approval", discover=True, root_server_map=True),
-        _p("instructions", ".junie/guidelines.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
-        _p("instructions", ".junie/AGENTS.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
-        _p("instructions", ".junie/rules/*.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
+        _scoped("instructions", ".junie/guidelines.md", source="P", source_url=_JUNIE_GUIDELINES,
+                status="legacy"),
+        _scoped("instructions", ".junie/AGENTS.md", source="P", source_url=_JUNIE_GUIDELINES,
+                note="where present, Junie merges no other guideline file"),
+        _scoped("instructions", ".junie/playbook.md", source="P", source_url=_JUNIE_GUIDELINES),
+        _scoped("instructions", ".junie/rules/*.md", source="P", source_url=_JUNIE_GUIDELINES),
+        _scoped("commands", ".junie/commands/*.md", source="P", source_url=_JUNIE_COMMANDS),
+        _scoped("subagents", ".junie/agents/*.md", source="P", source_url=_JUNIE_SUBAGENTS),
         _u("mcp", "~/.junie/mcp/mcp.json", "mcp-json", source="P", source_url=_JUNIE, loaded="after-approval",
            not_read_reason=_NR_MACHINE),
         _u("mcp", "~/.jetbrains/mcp/mcp.json", "mcp-json", source="P", source_url=_JUNIE, loaded="after-approval",
@@ -856,7 +944,7 @@ CLIENTS: tuple[Client, ...] = (
         "factory", "Factory", "active",
         _p("mcp", ".factory/mcp.json", "mcp-json", _MCP_ROOT, source="P", source_url=_FACTORY, discover=True,
            root_server_map=True, note="the root copy only; Factory also reads its ancestors' copies"),
-        _p("subagents", ".factory/droids/*.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
+        _scoped("subagents", ".factory/droids/*.md", source="P", source_url=_FACTORY_DROIDS),
         _u("mcp", "~/.factory/mcp.json", "mcp-json", source="P", source_url=_FACTORY, not_read_reason=_NR_MACHINE),
     ),
     _client(
@@ -866,21 +954,26 @@ CLIENTS: tuple[Client, ...] = (
     _client(
         "trae", "Trae", "active",
         _p("mcp", ".trae/mcp.json", "mcp-json", _MCP_GLOB, source="S", note="read as any `*mcp*.json` below the root"),
-        _p("instructions", ".trae/rules/*.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
+        _scoped("instructions", ".trae/rules/**/*.md", source="P", source_url=_TRAE_RULES, discover=True,
+                note="up to three levels down; `alwaysApply`, `globs` and `scene` pick when a rule applies"),
     ),
     _client(
         "augment", "Augment", "active",
-        _p("instructions", ".augment/rules/**/*.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
-        _p("instructions", ".augment-guidelines", "markdown", source="S", not_read_reason=_NR_SCOPED),
+        _scoped("instructions", ".augment/rules/**/*.md", source="P", source_url=_AUGMENT_RULES, discover=True,
+                note="`type` (`always_apply`, `agent_requested`, `manual`) picks when a rule applies"),
+        _scoped("instructions", ".augment/rules/**/*.mdc", source="P", source_url=_AUGMENT_RULES, discover=True),
+        _scoped("instructions", ".augment-guidelines", source="P", source_url=_AUGMENT_GUIDELINES, discover=True),
         _u("instructions", "~/.augment/rules/**/*.md", "markdown", source="S", not_read_reason=_NR_MACHINE),
     ),
     _client(
         "warp", "Warp", "active",
-        _p("instructions", "WARP.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
+        _scoped("instructions", "WARP.md", source="P", source_url=_WARP_RULES, discover=True,
+                note="read beside, and before, a folder's `AGENTS.md`"),
     ),
     _client(
         "jetbrains-ai-assistant", "JetBrains AI Assistant", "active",
-        _p("instructions", ".aiassistant/rules/*.md", "markdown", source="S", not_read_reason=_NR_SCOPED),
+        _scoped("instructions", ".aiassistant/rules/*.md", source="P", source_url=_JETBRAINS_AI_RULES,
+                discover=True, note="the IDE writes the rule type as `apply` and `patterns` frontmatter"),
     ),
     _client(
         "aider", "Aider", "active",
@@ -970,9 +1063,9 @@ def discover_user_agent_configs() -> dict[str, list[str]]:
 def discover_not_yet_scanned() -> dict[str, str]:
     """`discovery.NOT_YET_SCANNED`: the project paths `discover` lists that no row reads.
 
-    A path one row lists unread and another reads in another shape (Roo Code's
-    `.roo/rules`, a directory to Roo and a file to `agent_config`) is in here too;
-    `discovery` asks the file system which shape it found.
+    A path one row lists unread and another reads in another shape (a client's folder
+    that `agent_config` reads when it is a file) is in here too; `discovery` asks the
+    file system which shape it found.
     """
     return {
         s.pattern: s.not_read_reason
@@ -1096,8 +1189,9 @@ HOOK_DIALECT_GAPS_SENTENCE = (
     "Another client's hook file is not read below the project root (a nested `sub/.cursor/hooks.json`), in the "
     "user's home or machine-wide, and only a Cline script with no extension, named for its hook, is read "
     "(`.clinerules/hooks/PreToolUse.sh` is not). A hook that runs a prompt instead of a command (Cursor's and "
-    "Devin's `type: \"prompt\"`, a Kiro `agent` action or `askAgent`) is not read, and neither are hooks a Codex "
-    "plugin's manifest declares inline or at another path. Kiro's legacy file is read with its event in "
+    "Devin's `type: \"prompt\"`, a Kiro `agent` action or `askAgent`) is not judged by these rules, whose "
+    "subject is a command (AAK-AGENT-001 to -006 read its prompt), and hooks a Codex plugin's manifest declares "
+    "inline or at another path are not read. Kiro's legacy file is read with its event in "
     "`when.type` or `event` and its command in `then.command` beside a `then.type` of `runCommand`, in "
     "`then.runCommand` or in `runCommand`, since Kiro's pages leave the action fields out and secondary sources "
     "disagree; Windsurf's file, which Windsurf's own pages no longer describe, is read as secondary sources do. A "
@@ -1111,6 +1205,52 @@ HOOK_COMMANDS_SENTENCE = (
     "`commandWindows`, so one handler can be reported twice. A Cline hook script is judged line by line as shell "
     "commands, whatever language it is written in, so a command continued onto the next line with a trailing `\\` "
     "is read as two."
+)
+
+
+# ---- Scoped rule, command and agent files ------------------------------------------
+
+
+def _code_list(patterns: Iterable[str]) -> str:
+    items = [f"`{p}`" for p in patterns]
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def _scoped_files_sentence() -> str:
+    by_client = []
+    for client in CLIENTS:
+        found = [s.pattern for s in client.surfaces
+                 if s.family == SCOPED_INSTRUCTIONS and s.scope == "project" and s.readers]
+        if found:
+            by_client.append(f"{client.name}'s {_code_list(dict.fromkeys(found))}")
+    prompt_hooks = [
+        f"{client.name}'s {_code_list(dict.fromkeys(found))}" for client in CLIENTS
+        for found in [[s.pattern for s in client.surfaces
+                       if s.scope == "project" and s.kind == "hooks" and "agent_config" in s.readers]]
+        if found
+    ]
+    return (
+        "Each client's scoped rule, command and agent files at the project root are read too: "
+        + "; ".join(by_client)
+        + "; and the prompt of each prompt hook (a handler that hands the model a prompt rather than running a "
+        "command) in " + "; ".join(prompt_hooks[:-1]) + "; and " + prompt_hooks[-1] + ". A finding on one of them "
+        "reports at INFO until `benchmarks/false_positive/instruction_files/RESULTS.md` publishes the rule's "
+        "precision on such files, and its evidence names the client, the kind of file and the scope keys its "
+        "frontmatter sets (`globs`, `alwaysApply`, `applyTo`, `paths`, `inclusion`, `trigger` and the like)."
+    )
+
+
+#: Which scoped files AAK-AGENT-001 to -006 read (`scoped_instruction_files`), generated
+#: from the rows of the `scoped-instructions` family and the hook rows `agent_config` reads.
+SCOPED_INSTRUCTION_FILES_SENTENCE = _scoped_files_sentence()
+
+#: What the scoped reading leaves out, for the same rules.
+SCOPED_INSTRUCTION_GAPS_SENTENCE = (
+    "A TOML command or agent file is judged on its `prompt` (Gemini CLI) or `developer_instructions` (Codex) "
+    "value only, so text in its `description` is not. Not read: a copy of any of these files below another "
+    "directory (a nested `packages/web/.cursor/rules/`), a user's own rule files, a file in Cline's hook folder "
+    "`.clinerules/hooks/`, and a file over 1,000,000 bytes. A memory-bank file inside a rules folder "
+    "(`.kilo/rules/memory-bank/`) is read once, as memory, at the rule's own severity."
 )
 
 
@@ -1334,8 +1474,15 @@ def _any_depth_names() -> tuple[str, ...]:
 
 
 def root_matches(root: Path, pattern: str) -> list[Path]:
-    """The files `pattern` names at the root: `**/name` as `name`, one `*` in the last part globbed."""
+    """The files `pattern` names at the root: `**/name` as `name`, one `*` in the last part
+    globbed, and a `**` below a fixed folder (`.kiro/steering/**/*.md`) walked from that folder."""
     pattern = pattern[3:] if pattern.startswith("**/") else pattern
+    if "**" in pattern.split("/"):
+        try:
+            real_root = root.resolve()
+        except OSError:
+            return []
+        return sorted(path for _, path in _below_fixed_directory(root, real_root, pattern))
     if not _has_glob(pattern):
         target = root / pattern
         return [target] if target.is_file() else []
@@ -1506,15 +1653,27 @@ SAMPLE_PATHS: dict[str, tuple[str, ...]] = {
         ".cursorrules",
         ".windsurfrules",
         ".github/copilot-instructions.md",
+        ".cursor/rules/team/style.mdc",
+        ".github/instructions/ts.instructions.md",
+        ".kiro/steering/product.md",
+        ".roo/rules-code/01-style.md",
+        ".goosehints",
+        ".rules",
+        ".augment-guidelines",
     ),
     "commands": (
         ".claude/commands/fmt.md",
         ".claude/commands/team/review.md",
         ".claude/routines/nightly.yml",
+        ".github/prompts/release.prompt.md",
+        ".gemini/commands/git/commit.toml",
+        ".continue/prompts/review",
     ),
     "subagents": (
         ".claude/agents/reader.md",
         ".claude/agents/team/writer.md",
+        ".github/agents/reviewer.agent.md",
+        ".codex/agents/reviewer.toml",
     ),
     "a2a": (
         ".well-known/agent.json",
@@ -1748,8 +1907,7 @@ def project_files(
 
     One `os.walk` of the tree, pruned as the scanners prune theirs
     (`_helpers.kept_dirs`), whatever the number of rows: a walk per row cost seconds
-    on a large tree. A row whose pattern names a directory (`rules-dir`) finds
-    nothing here. No scanner reads through this yet; `engine.run_scan` does not
+    on a large tree. No scanner reads through this yet; `engine.run_scan` does not
     share one walk between scanners until the first one does.
 
     Args:
@@ -1768,7 +1926,7 @@ def project_files(
     by_name: dict[str, list[tuple[Surface, re.Pattern[str]]]] = {}
     globbed: list[tuple[Surface, str, re.Pattern[str]]] = []
     for surface in rows(scope="project", kinds=kinds, readers=readers):
-        if surface.dialect == "rules-dir" or (wanted_dialects is not None and surface.dialect not in wanted_dialects):
+        if wanted_dialects is not None and surface.dialect not in wanted_dialects:
             continue
         last = surface.pattern.rsplit("/", 1)[-1]
         if not _has_glob(surface.pattern):
@@ -1813,6 +1971,36 @@ def _fixed_directory(pattern: str) -> str:
     return "/".join(out)
 
 
+def _below_fixed_directory(root: Path, real_root: Path, pattern: str) -> Iterator[tuple[str, Path]]:
+    """`(path below root, file)` for each file below the pattern's fixed directory that
+    the pattern names, in walk order, pruned as the scanners prune their walks.
+
+    A pattern that starts with a glob is walked from the root. A fixed directory that
+    is missing, or resolves outside `root` (a symlink out of the project), is not walked.
+    """
+    from agent_audit_kit.scanners._helpers import kept_dirs
+
+    regex = _rooted(pattern)
+    fixed = _fixed_directory(pattern)
+    base = root / fixed if fixed else root
+    try:
+        if not base.is_dir() or not base.resolve().is_relative_to(real_root):
+            return
+    except OSError:
+        return
+    root_str = os.fspath(root)
+    for dirpath, dirnames, filenames in os.walk(os.fspath(base)):
+        dirnames[:] = kept_dirs(dirpath, dirnames, root)
+        rel_dir = os.path.relpath(dirpath, root_str)
+        rel_dir = "" if rel_dir == os.curdir else rel_dir.replace(os.sep, "/") + "/"
+        for name in filenames:
+            rel = rel_dir + name
+            if regex.fullmatch(rel):
+                path = Path(dirpath) / name
+                if path.is_file():
+                    yield rel, path
+
+
 def rooted_project_files(root: Path, *, kinds: Iterable[str], readers: str) -> list[Located]:
     """`project_files` for rows whose pattern starts in a fixed directory, walking
     only below that directory.
@@ -1831,42 +2019,48 @@ def rooted_project_files(root: Path, *, kinds: Iterable[str], readers: str) -> l
         One `Located` per file, sorted by display path; a file two rows name is
         given with the first row in table order.
     """
-    from agent_audit_kit.scanners._helpers import kept_dirs
-
     found: dict[str, Located] = {}
     try:
         real_root = root.resolve()
     except OSError:
         return []
     for surface in rows(scope="project", kinds=kinds, readers=readers):
-        if surface.dialect == "rules-dir":
-            continue
-        regex = _rooted(surface.pattern)
         if not _has_glob(surface.pattern):
             target = root / surface.pattern
             if target.is_file():
                 found.setdefault(surface.pattern, Located(target, surface, surface.pattern))
             continue
-        fixed = _fixed_directory(surface.pattern)
-        base = root / fixed if fixed else root
-        try:
-            if not base.is_dir() or not base.resolve().is_relative_to(real_root):
-                continue
-        except OSError:
-            continue
-        root_str = os.fspath(root)
-        for dirpath, dirnames, filenames in os.walk(os.fspath(base)):
-            dirnames[:] = kept_dirs(dirpath, dirnames, root)
-            rel_dir = os.path.relpath(dirpath, root_str)
-            rel_dir = "" if rel_dir == os.curdir else rel_dir.replace(os.sep, "/") + "/"
-            for name in filenames:
-                rel = rel_dir + name
-                if rel in found or not regex.fullmatch(rel):
-                    continue
-                path = Path(dirpath) / name
-                if path.is_file():
-                    found[rel] = Located(path, surface, rel)
+        for rel, path in _below_fixed_directory(root, real_root, surface.pattern):
+            found.setdefault(rel, Located(path, surface, rel))
     return [found[rel] for rel in sorted(found)]
+
+
+#: The project kinds AAK-AGENT-001 to -006 read as rule, command or agent files.
+_INSTRUCTION_KINDS = ("instructions", "subagents", "commands")
+
+
+def scoped_instruction_files(root: Path) -> list[Located]:
+    """The scoped rule, command and agent files below `root` that `agent_config` reads.
+
+    The rows of the `scoped-instructions` family, each walked below its own fixed
+    folder (`rooted_project_files`). A file a hook or memory row also names is left
+    out: a Cline hook script under `.clinerules/hooks/` is a hook, and a Kilo Code
+    memory bank under `.kilo/rules/memory-bank/` is read as memory.
+
+    Args:
+        root: The project root.
+
+    Returns:
+        One `Located` per file, sorted by display path.
+    """
+    claimed = tuple(
+        _rooted(s.pattern) for s in rows(scope="project", kinds=("hooks", "memory")) if s.readers
+    )
+    return [
+        located for located in rooted_project_files(root, kinds=_INSTRUCTION_KINDS, readers="agent_config")
+        if located.surface.family == SCOPED_INSTRUCTIONS
+        and not any(regex.fullmatch(located.display) for regex in claimed)
+    ]
 
 
 # Computed once the table and the pattern helpers above exist.

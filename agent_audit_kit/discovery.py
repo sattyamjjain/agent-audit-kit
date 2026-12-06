@@ -52,9 +52,9 @@ AGENT_CONFIGS: dict[str, list[str]] = surfaces.discover_agent_configs()
 #: `tests/test_discovery_reader_parity.py` fails on a path that is in both.
 NOT_YET_SCANNED: dict[str, str] = surfaces.discover_not_yet_scanned()
 
-#: Paths in `NOT_YET_SCANNED` that another row reads in another shape. Roo Code's
-#: `.roo/rules` is a directory, which nothing walks yet; a file of that name, which
-#: no Roo document describes, is read by agent_config.
+#: Paths in `NOT_YET_SCANNED` that agent_config reads when they are a file: a path one
+#: row lists unread as a client's folder and another reads as a file of that name.
+#: Empty since the scoped instruction rows read Roo Code's `.roo/rules/` folder.
 _SCANNED_WHEN_A_FILE = frozenset(
     path for path in NOT_YET_SCANNED if path in surfaces.patterns(scope="project", readers="agent_config")
 )
@@ -143,8 +143,8 @@ def _is_scanned(rel: str, full: Path) -> bool:
 
 
 def _found(project_root: Path, rel: str) -> list[Path]:
-    """What a listed path names in the project: the path when it exists (a rule
-    directory counts), or each file a `*` in its last part matches, sorted."""
+    """What a listed path names in the project: the path when it exists, or each file
+    its glob matches (`surfaces.root_matches`), sorted."""
     if "*" in rel:
         return surfaces.root_matches(project_root, rel)
     full = project_root / rel

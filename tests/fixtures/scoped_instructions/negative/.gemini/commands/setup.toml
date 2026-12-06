@@ -1,0 +1,4 @@
+description = "Set the workspace up"
+prompt = """
+Set the workspace up for {{args}} with `uv sync`.
+"""

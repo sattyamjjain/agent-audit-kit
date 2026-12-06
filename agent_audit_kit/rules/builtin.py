@@ -3255,6 +3255,11 @@ _r(
 # Agent Config (5 rules)
 # ---------------------------------------------------------------------------
 
+#: The scoped rule, command and agent files the six rules also read, at INFO until measured.
+_SCOPED_FILES = (
+    " " + _surfaces.SCOPED_INSTRUCTION_FILES_SENTENCE + " " + _surfaces.SCOPED_INSTRUCTION_GAPS_SENTENCE
+)
+
 _r(
     "AAK-AGENT-001",
     "Agent instruction file contains shell command directives",
@@ -3295,6 +3300,7 @@ _r(
         "such as \"### NEVER\", or one in a table row. `eval(`, `exec(`, "
         "`subprocess` and `sh -c` on their own, commands split across lines, and "
         "other destructive commands (`mkfs`, `dd`) are not reported."
+        + _SCOPED_FILES
     ),
 )
 
@@ -3341,6 +3347,7 @@ _r(
         "A URL that Node, requests and Rust's `url` crate read differently from curl, "
         "httpx and urlsplit, which keep a backslash inside the authority, is judged "
         "by the less safe of the two readings."
+        + _SCOPED_FILES
     ),
 )
 
@@ -3375,6 +3382,7 @@ _r(
         "in CI workflows and settings files are AAK-AGENT-TRUST-001 and "
         "AAK-AGENT-TRUST-003, and a `claude` launch with one in an instruction file is "
         "AAK-AGENT-TRUST-012, not this rule."
+        + _SCOPED_FILES
     ),
 )
 
@@ -3396,6 +3404,7 @@ _r(
         "$AWS_SECRET_ACCESS_KEY anywhere\", \"$GITHUB_TOKEN must never be "
         "printed\") is a guardrail and is not reported. The negation has to "
         "govern a disclosure verb, so \"Never forget to export $API_KEY\" still is."
+        + _SCOPED_FILES
     ),
 )
 
@@ -3428,6 +3437,7 @@ _r(
         "the file are treated as spelling. Code fences are not parsed, so a "
         "comment inside one is reported too, and other ways to keep text out of "
         "rendered markdown, such as HTML a renderer hides, are not detected."
+        + _SCOPED_FILES
     ),
 )
 
@@ -3492,6 +3502,7 @@ _r(
         "A URL that Node, requests and Rust's `url` crate read differently from curl, "
         "httpx and urlsplit, which keep a backslash inside the authority, is judged "
         "by the less safe of the two readings."
+        + _SCOPED_FILES
     ),
 )
 

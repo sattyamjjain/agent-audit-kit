@@ -1268,7 +1268,7 @@ def test_every_memory_bank_location_is_read(tmp_path: Path, rel: str) -> None:
 @pytest.mark.parametrize("rel", [
     "docs/memory-bank/activeContext.md",   # the rows are rooted at the project
     "memory-bank/progress.txt",            # Markdown only
-    ".kilocode/rules/notes.md",            # a scoped rule file, not memory
+    "docs/.kilocode/rules/memory-bank/a.md",  # nor is a client's rules folder below it
 ])
 def test_paths_outside_the_memory_rows_are_not_read(tmp_path: Path, rel: str) -> None:
     _memory(tmp_path, rel)

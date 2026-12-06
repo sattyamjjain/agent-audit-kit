@@ -4,7 +4,7 @@
 
 Every file an agent client loads that AAK knows of: where each client keeps it, in a project, in your home directory or machine-wide, and whether a scanner reads it. A row no scanner reads says why. `aak discover --list-surfaces` prints the same table for your operating system, and `--list-surfaces --all-os --format json` all of it.
 
-The table holds 256 places across 27 clients and the file formats several clients share. AAK reads 134 of them and does not read 122 yet.
+The table holds 270 places across 27 clients and the file formats several clients share. AAK reads 189 of them and does not read 81 yet.
 
 - **Scope**: `project` paths are below the project root (`**/` is any depth); `user` and `system` paths start with an anchor, such as `~` (your home), `{appdata}` (`%APPDATA%`), `{xdg_config}` (`$XDG_CONFIG_HOME`, else `~/.config`), `{codex_home}` (`$CODEX_HOME`, else `~/.codex`). AAK reads a `user` file only under `aak scan --include-user-config`.
 - **Loaded**: whether the client loads the file from that scope: `yes`, `after-trust` (once the folder is trusted), `after-approval`, `legacy` (older client versions), `no`, or `unknown`.
@@ -22,11 +22,11 @@ The table holds 256 places across 27 clients and the file formats several client
 | hooks | project | `.claude/settings.local.json` | all | `hook_injection`, `hook_rce` | after-trust | P: `https://code.claude.com/docs/en/hooks` |
 | instructions | project | `.claude/CLAUDE.md` | all | `agent_config`, `agent_gates` | yes | P: `https://code.claude.com/docs/en/memory` |
 | instructions | project | `CLAUDE.md` | all | `agent_config`, `agent_gates` | yes | P: `https://code.claude.com/docs/en/memory` |
-| instructions | project | `CLAUDE.local.md` | all | `agent_gates` (AAK-AGENT-001 to -006 do not read it yet; the scoped instruction readers add it) | yes | P: `https://code.claude.com/docs/en/memory` |
-| instructions | project | `.claude/rules/**/*.md` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
-| instructions | project | `.claude/output-styles/*.md` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
-| subagents | project | `.claude/agents/**/*.md` | all | `agent_gates` (read only for the MCP servers a subagent inherits; AAK-AGENT-001 to -006 do not read it yet) | yes | S |
-| commands | project | `.claude/commands/**/*.md` | all | `agent_gates` (AAK-AGENT-001 to -006 do not read it yet) | yes | S |
+| instructions | project | `CLAUDE.local.md` | all | `agent_config`, `agent_gates` | yes | P: `https://code.claude.com/docs/en/memory` |
+| instructions | project | `.claude/rules/**/*.md` | all | `agent_config` (frontmatter `paths` narrows a rule to matching files; without it the rule always loads) | yes | P: `https://code.claude.com/docs/en/memory` |
+| instructions | project | `.claude/output-styles/*.md` | all | `agent_config` | yes | P: `https://code.claude.com/docs/en/output-styles` |
+| subagents | project | `.claude/agents/**/*.md` | all | `agent_config`, `agent_gates` (agent_gates reads it for the MCP servers a subagent inherits) | yes | P: `https://code.claude.com/docs/en/sub-agents` |
+| commands | project | `.claude/commands/**/*.md` | all | `agent_config`, `agent_gates` (still read, though commands are now written as skills) | yes | P: `https://code.claude.com/docs/en/slash-commands` |
 | commands | project | `.claude/routines/**/*.json` | all | `routines` | yes | R |
 | commands | project | `.claude/routines/**/*.yml` | all | `routines` | yes | R |
 | commands | project | `.claude/routines/**/*.yaml` | all | `routines` | yes | R |
@@ -67,11 +67,13 @@ The table holds 256 places across 27 clients and the file formats several client
 | settings | project | `.cursor/environment.json` | all | `agent_trust_surface` | unknown | R |
 | settings | project | `.cursor/permissions.json` | all | `agent_permissions` (Cursor's page says it is read with the user's copy; forum reports say the project copy is ignored) | unknown | P: `https://docs.grok.com/build/agents-window/reference/permissions` |
 | settings | project | `.cursor/cli.json` | all | `agent_permissions` (the legacy Cursor CLI (`cursor-agent`), which takes only `permissions` from a project) | legacy | S: `https://cursor.com/docs/cli/reference/permissions`, legacy |
-| hooks | project | `.cursor/hooks.json` | all | `hook_injection` (Cursor's page says project hooks need a trusted workspace, and also that they run without a separate trust step) | after-trust | P: `https://docs.grok.com/build/agents-window/hooks` |
-| instructions | project | `.cursor/rules/**/*.mdc` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
-| instructions | project | `.cursor/rules/**/*.md` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
-| commands | project | `.cursor/commands/*.md` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
-| subagents | project | `.cursor/agents/*.md` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
+| hooks | project | `.cursor/hooks.json` | all | `hook_injection`, `agent_config` (Cursor's page says project hooks need a trusted workspace, and also that they run without a separate trust step) | after-trust | P: `https://docs.grok.com/build/agents-window/hooks` |
+| instructions | project | `.cursor/rules/**/*.mdc` | all | `agent_config` (`alwaysApply`, `globs` and `description` pick when a rule applies) | yes | P: `https://docs.grok.com/build/agents-window/rules` |
+| instructions | project | `.cursor/rules/*.md` | all | `agent_config` (the terminal UI reads these flat, frontmatter stripped; the Agents Window reads `.mdc` only) | yes | P: `https://docs.grok.com/build/features/project-rules.md` |
+| instructions | project | `.grok/rules/*.md` | all | `agent_config` | yes | P: `https://docs.grok.com/build/features/project-rules.md` |
+| commands | project | `.cursor/commands/*.md` | all | `agent_config` (the current pages name only the user's commands folder; commands became skills) | yes | S |
+| subagents | project | `.cursor/agents/*.md` | all | `agent_config` | yes | P: `https://docs.grok.com/build/agents-window/subagents` |
+| subagents | project | `.grok/agents/*.md` | all | `agent_config` | yes | P: `https://docs.grok.com/build/agents-window/subagents` |
 | plugins | project | `.cursor-plugin/plugin.json` | all | not read yet: non-Claude plugin manifests have no reader | yes | S |
 | mcp | user | `~/.cursor/mcp.json` | all | not read yet: machine-wide discovery will read it | yes | P: `https://docs.grok.com/build/agents-window/hooks` |
 | settings | user | `~/.cursor/permissions.json` | all | not read yet: machine-wide discovery will read it | yes | P: `https://docs.grok.com/build/agents-window/hooks` |
@@ -101,10 +103,10 @@ The table holds 256 places across 27 clients and the file formats several client
 | hooks | project | `.github/copilot/settings.local.json` | all | `hook_injection` (its top-level `hooks`) | after-trust | P: `https://docs.github.com/en/copilot/reference/hooks-configuration` |
 | settings | project | `.github/copilot/settings.json` | all | `settings_helpers` (a fixed list of keys; whether a key is loaded from it is per key (`KEY_LOADED`)) | after-trust | P: `https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference` |
 | settings | project | `.github/copilot/settings.local.json` | all | `settings_helpers` (a fixed list of keys; whether a key is loaded from it is per key (`KEY_LOADED`)) | after-trust | P: `https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference` |
-| instructions | project | `.github/instructions/**/*.instructions.md` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
-| commands | project | `.github/prompts/*.prompt.md` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
-| subagents | project | `.github/agents/*.agent.md` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
-| subagents | project | `.github/chatmodes/*.chatmode.md` | all | not read yet: scoped instruction files are read once their precision is measured | legacy | S, legacy |
+| instructions | project | `.github/instructions/**/*.instructions.md` | all | `agent_config` (`applyTo` globs pick the files; `excludeAgent` drops one agent) | yes | P: `https://code.visualstudio.com/docs/agents/reference/custom-instructions-reference` |
+| commands | project | `.github/prompts/*.prompt.md` | all | `agent_config` | yes | P: `https://code.visualstudio.com/docs/copilot/customization/prompt-files` |
+| subagents | project | `.github/agents/*.md` | all | `agent_config` (`*.agent.md` or `*.md`) | yes | P: `https://code.visualstudio.com/docs/agents/reference/custom-agent-file-reference` |
+| subagents | project | `.github/chatmodes/*.chatmode.md` | all | `agent_config` (the pages now say to rename a chat mode to `.agent.md`) | legacy | S, legacy |
 | mcp | user | `{copilot_home}/mcp-config.json` | all | not read yet: machine-wide discovery will read it | yes | P: `https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference` |
 | mcp | user | `{mac_app_support}/Code/User/mcp.json` | macOS | not read yet: machine-wide discovery will read it (also the Insiders, VSCodium, Cursor and Windsurf folders) | yes | P: `https://code.visualstudio.com/docs/agents/reference/mcp-configuration` |
 | mcp | user | `{appdata}/Code/User/mcp.json` | Windows | not read yet: machine-wide discovery will read it | yes | P: `https://code.visualstudio.com/docs/agents/reference/mcp-configuration` |
@@ -125,8 +127,8 @@ The table holds 256 places across 27 clients and the file formats several client
 | mcp | project | `.windsurf/mcp.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain`, `mcp_audit_config` (Windsurf never documented this path (the retired AAK-WINDSURF-001 text)) | no | R, unverified |
 | instructions | project | `.windsurfrules` | all | `agent_config` | legacy | R, legacy |
 | hooks | project | `.windsurf/hooks.json` | all | `hook_injection` (Windsurf's hooks page now redirects to Devin's; the shape is from secondary sources) | legacy | S, legacy |
-| instructions | project | `.windsurf/rules/*.md` | all | not read yet: scoped instruction files are read once their precision is measured | legacy | S |
-| commands | project | `.windsurf/workflows/*.md` | all | not read yet: scoped instruction files are read once their precision is measured | legacy | S |
+| instructions | project | `.windsurf/rules/*.md` | all | `agent_config` (still imported by Devin Desktop; `trigger` and `globs` pick when a rule applies) | yes | P: `https://docs.devin.ai/desktop/cascade/memories`, legacy |
+| commands | project | `.windsurf/workflows/*.md` | all | `agent_config` (still imported by Devin Desktop) | yes | P: `https://docs.devin.ai/desktop/cascade/workflows`, legacy |
 | mcp | user | `~/.codeium/windsurf/mcp_config.json` | all | not read yet: machine-wide discovery will read it | legacy | R |
 | hooks | user | `~/.codeium/windsurf/hooks.json` | all | not read yet: machine-wide discovery will read it | legacy | S |
 | hooks | system | `{mac_system_app_support}/Windsurf/hooks.json` | macOS | not read yet: machine-wide discovery will read it | legacy | S |
@@ -146,9 +148,10 @@ The table holds 256 places across 27 clients and the file formats several client
 | mcp | project | `.gemini/settings.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain`, `mcp_audit_config` (Gemini CLI ignores the whole file in an untrusted folder) | after-trust | P: `https://geminicli.com/docs/reference/configuration/` |
 | settings | project | `.gemini/settings.json` | all | `agent_trust_surface`, `agent_permissions` | after-trust | P: `https://geminicli.com/docs/reference/configuration/` |
 | hooks | project | `.gemini/settings.json` | all | `hook_injection` | after-trust | P: `https://geminicli.com/docs/hooks/` |
-| instructions | project | `GEMINI.md` | all | `agent_trust_surface` (AAK-AGENT-TRUST-004 only; AAK-AGENT-001 to -006 do not read it yet) | yes | P: `https://geminicli.com/docs/reference/configuration/` |
+| instructions | project | `GEMINI.md` | all | `agent_config`, `agent_trust_surface` (the default `contextFileName`) | yes | P: `https://geminicli.com/docs/reference/configuration/` |
 | instructions | project | `.gemini/**/*.md` | all | `agent_trust_surface` | yes | R |
-| commands | project | `.gemini/commands/**/*.toml` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
+| commands | project | `.gemini/commands/**/*.toml` | all | `agent_config` (its `prompt` value) | yes | P: `https://geminicli.com/docs/cli/custom-commands/` |
+| subagents | project | `.gemini/agents/*.md` | all | `agent_config`, `agent_trust_surface` | yes | P: `https://geminicli.com/docs/core/subagents/` |
 | plugins | project | `**/gemini-extension.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `mcp_audit_config` (its `mcpServers`; `trust` is not honoured in an extension) | yes | P: `https://geminicli.com/docs/extensions/reference` |
 | hooks | project | `**/hooks/hooks.json` | all | `hook_injection` (at an extension's root, beside its `gemini-extension.json`) | yes | P: `https://geminicli.com/docs/extensions/reference` |
 | mcp | user | `~/.gemini/settings.json` | all | not read yet: machine-wide discovery will read it | yes | P: `https://geminicli.com/docs/reference/configuration/` |
@@ -165,7 +168,7 @@ The table holds 256 places across 27 clients and the file formats several client
 | mcp | project | `.config/goose/config.yaml` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain`, `mcp_audit_config` (the user config's path, read at a project root that holds it, as a dotfiles repository does) | no | R |
 | mcp | project | `.goose/config.yaml` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain`, `mcp_audit_config` (no Goose document names a config outside the user config directory; read in Goose's YAML shape) | no | R, unverified |
 | mcp | project | `.goose/config.json` | all | not read yet: no Goose document names a config outside the user config directory | no | R, unverified |
-| instructions | project | `.goosehints` | all | not read yet: scoped instruction files are read once their precision is measured | yes | P: `https://goose-docs.ai/docs/guides/config-files` |
+| instructions | project | `.goosehints` | all | `agent_config` | yes | P: `https://goose-docs.ai/docs/guides/context-engineering/using-goosehints` |
 | mcp | user | `~/.config/goose/config.yaml` | all | not read yet: machine-wide discovery will read it | yes | P: `https://goose-docs.ai/docs/guides/config-files` |
 | mcp | user | `{appdata}/Block/goose/config/config.yaml` | Windows | not read yet: machine-wide discovery will read it | yes | P: `https://goose-docs.ai/docs/guides/config-files` |
 | instructions | user | `{xdg_config}/goose/.goosehints` | macOS, Linux | not read yet: machine-wide discovery will read it | yes | P: `https://goose-docs.ai/docs/guides/config-files` |
@@ -177,8 +180,8 @@ The table holds 256 places across 27 clients and the file formats several client
 | mcp | project | `.continue/config.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain`, `mcp_audit_config` | legacy | R, legacy |
 | mcp | project | `.continue/mcpServers/*.yaml` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain`, `mcp_audit_config` | yes | P: `https://docs.continue.dev/customize/deep-dives/mcp` |
 | mcp | project | `.continue/mcpServers/*.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain`, `mcp_audit_config` | yes | P: `https://docs.continue.dev/customize/deep-dives/mcp` |
-| instructions | project | `.continue/rules/*.md` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
-| commands | project | `.continue/prompts/*` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
+| instructions | project | `.continue/rules/*.md` | all | `agent_config` (`alwaysApply`, `globs` and `regex` pick when a rule applies) | yes | P: `https://docs.continue.dev/customize/deep-dives/rules` |
+| commands | project | `.continue/prompts/*` | all | `agent_config` (`.md` or the older `.prompt`; one without `invokable` loads as a rule) | yes | P: `https://docs.continue.dev/customize/deep-dives/prompts` |
 | mcp | user | `~/.continue/config.json` | all | not read yet: machine-wide discovery will read it | legacy | R, legacy |
 | mcp | user | `~/.continue/config.yaml` | all | not read yet: machine-wide discovery will read it | yes | P: `https://docs.continue.dev/customize/deep-dives/mcp` |
 
@@ -188,10 +191,10 @@ The table holds 256 places across 27 clients and the file formats several client
 |---|---|---|---|---|---|---|
 | mcp | project | `.roo/mcp.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain`, `mcp_audit_config` | yes | P: `https://docs.roocode.com/features/mcp/using-mcp-in-roo` |
 | settings | project | `.roo/mcp.json` | all | `agent_permissions` (each server's `alwaysAllow`) | yes | P: `https://docs.roocode.com/features/mcp/using-mcp-in-roo` |
-| instructions | project | `.roo/rules` | all | not read yet: a directory of Roo Code rule files, which no reader walks | yes | R |
+| instructions | project | `.roo/rules/**/*` | all | `agent_config` (every file in the folder, at any depth) | yes | P: `https://roocodeinc.github.io/Roo-Code/features/custom-instructions` |
 | instructions | project | `.roo/rules` | all | `agent_config` (a file of this name, which no Roo document describes) | no | R, unverified |
-| instructions | project | `.roorules` | all | not read yet: Roo Code's single rules file, read with the scoped instruction files | yes | R |
-| instructions | project | `.roo/rules-*/**/*` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
+| instructions | project | `.roorules` | all | `agent_config` (read when `.roo/rules/` is absent or empty) | yes | P: `https://roocodeinc.github.io/Roo-Code/features/custom-instructions` |
+| instructions | project | `.roo/rules-*/**/*` | all | `agent_config` (a mode's own rules, `rules-<mode>`) | yes | P: `https://roocodeinc.github.io/Roo-Code/features/custom-instructions` |
 
 ## Kiro
 
@@ -199,12 +202,12 @@ The table holds 256 places across 27 clients and the file formats several client
 |---|---|---|---|---|---|---|
 | mcp | project | `.kiro/settings/mcp.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain`, `mcp_audit_config` | yes | P: `https://kiro.dev/docs/mcp/configuration` |
 | settings | project | `.kiro/settings/mcp.json` | all | `agent_permissions` (each server's `autoApprove`) | after-trust | P: `https://kiro.dev/docs/mcp/configuration` |
-| instructions | project | `.kiro/steering` | all | not read yet: a directory of Kiro steering files, which no reader walks | yes | P: `https://kiro.dev/docs/steering` |
+| instructions | project | `.kiro/steering/**/*.md` | all | `agent_config` (`inclusion` (`always`, `fileMatch`, `manual`, `auto`) and `fileMatchPattern` pick when it applies; the page does not say whether subfolders are read) | yes | P: `https://kiro.dev/docs/steering` |
 | mcp | project | `.kiro/mcp.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `mcp_audit_config` (no Kiro document names it; read as any `*mcp*.json` below the root) | no | R, unverified |
 | instructions | project | `.kiro/rules` | all | `agent_config` (no Kiro document names it) | no | R, unverified |
-| hooks | project | `.kiro/hooks/*.json` | all | `hook_injection` | yes | P: `https://kiro.dev/docs/hooks/` |
-| hooks | project | `.kiro/hooks/*.kiro.hook` | all | `hook_injection` (Kiro's pages name the format and its trigger names but not its action fields; secondary sources disagree on them) | legacy | P: `https://kiro.dev/docs/ide/whats-new-v1/hooks/`, legacy |
-| instructions | project | `.kiro/prompts/*.md` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
+| hooks | project | `.kiro/hooks/*.json` | all | `hook_injection`, `agent_config` | yes | P: `https://kiro.dev/docs/hooks/` |
+| hooks | project | `.kiro/hooks/*.kiro.hook` | all | `hook_injection`, `agent_config` (Kiro's pages name the format and its trigger names but not its action fields; secondary sources disagree on them) | legacy | P: `https://kiro.dev/docs/ide/whats-new-v1/hooks/`, legacy |
+| commands | project | `.kiro/prompts/*.md` | all | `agent_config` (the page names the folder, not the files' extension) | yes | P: `https://kiro.dev/docs/cli/chat/manage-prompts/` |
 | mcp | user | `~/.kiro/settings/mcp.json` | all | not read yet: machine-wide discovery will read it | yes | P: `https://kiro.dev/docs/mcp/configuration` |
 | hooks | user | `~/.kiro/hooks/*.json` | all | not read yet: machine-wide discovery will read it | yes | P: `https://kiro.dev/docs/hooks/` |
 
@@ -223,7 +226,7 @@ The table holds 256 places across 27 clients and the file formats several client
 | mcp | project | `.codex/config.toml` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain`, `mcp_audit_config` (`[mcp_servers.<id>]` tables) | after-trust | P: `https://learn.chatgpt.com/docs/config-file/config-reference` |
 | hooks | project | `.codex/config.toml` | all | `hook_injection` (`[hooks]` tables) | after-trust | P: `https://learn.chatgpt.com/docs/hooks` |
 | hooks | project | `.codex/hooks.json` | all | `hook_injection` | after-trust | P: `https://learn.chatgpt.com/docs/hooks` |
-| subagents | project | `.codex/agents/*.toml` | all | not read yet: scoped instruction files are read once their precision is measured (its `sandbox_mode`, `approval_policy`, `model_provider` and `mcp_servers` do not override the parent session's, so no rule reads them there) | after-trust | P: `https://learn.chatgpt.com/docs/agent-configuration/subagents` |
+| subagents | project | `.codex/agents/*.toml` | all | `agent_config` (its `developer_instructions` value; its `sandbox_mode`, `approval_policy`, `model_provider` and `mcp_servers` do not override the parent session's, so no rule reads them there) | after-trust | P: `https://learn.chatgpt.com/docs/agent-configuration/subagents` |
 | plugins | project | `.codex-plugin/plugin.json` | all | not read yet: the manifest's own fields have no reader; its presence marks a plugin root | yes | P: `https://developers.openai.com/codex/plugins/build` |
 | hooks | project | `**/hooks/hooks.json` | all | `hook_injection` (at a Codex plugin's root: a `.codex-plugin/` beside it, or a root `plugin.json` with an `extensions` object) | yes | P: `https://developers.openai.com/codex/plugins/build` |
 | plugins | project | `.agents/plugins/marketplace.json` | all | `marketplace_manifest` (read as a Claude Code marketplace manifest) | yes | P: `https://developers.openai.com/codex/plugins/build` |
@@ -244,9 +247,11 @@ The table holds 256 places across 27 clients and the file formats several client
 |---|---|---|---|---|---|---|
 | mcp | project | `.devin/mcp_config.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain`, `mcp_audit_config` (the map's key is not documented; read as `mcpServers` or `servers`) | yes | P: `https://docs.devin.ai/cli/extensibility/hooks/overview.md` |
 | mcp | project | `.devin/mcp_config.local.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain`, `mcp_audit_config` | yes | P: `https://docs.devin.ai/cli/extensibility/hooks/overview.md` |
-| hooks | project | `.devin/hooks.v1.json` | all | `hook_injection` (the whole file is the event map) | after-trust | P: `https://docs.devin.ai/cli/extensibility/hooks/overview.md` |
-| hooks | project | `.devin/config.json` | all | `hook_injection` | after-trust | P: `https://docs.devin.ai/cli/extensibility/hooks/overview.md` |
-| hooks | project | `.devin/config.local.json` | all | `hook_injection` | after-trust | P: `https://docs.devin.ai/cli/extensibility/hooks/overview.md` |
+| instructions | project | `.devin/rules/*.md` | all | `agent_config` (`trigger` (`always_on`, `glob`, `model_decision`, `manual`) and `globs` pick when it applies) | yes | P: `https://docs.devin.ai/desktop/cascade/memories` |
+| commands | project | `.devin/workflows/*.md` | all | `agent_config` | yes | P: `https://docs.devin.ai/desktop/cascade/workflows` |
+| hooks | project | `.devin/hooks.v1.json` | all | `hook_injection`, `agent_config` (the whole file is the event map) | after-trust | P: `https://docs.devin.ai/cli/extensibility/hooks/overview.md` |
+| hooks | project | `.devin/config.json` | all | `hook_injection`, `agent_config` | after-trust | P: `https://docs.devin.ai/cli/extensibility/hooks/overview.md` |
+| hooks | project | `.devin/config.local.json` | all | `hook_injection`, `agent_config` | after-trust | P: `https://docs.devin.ai/cli/extensibility/hooks/overview.md` |
 | mcp | user | `{xdg_config}/devin/mcp_config.json` | macOS, Linux | not read yet: machine-wide discovery will read it | yes | P: `https://docs.devin.ai/cli/extensibility/hooks/overview.md` |
 | mcp | user | `{appdata}/devin/mcp_config.json` | Windows | not read yet: machine-wide discovery will read it | yes | P: `https://docs.devin.ai/cli/extensibility/hooks/overview.md` |
 | hooks | user | `{xdg_config}/devin/config.json` | macOS, Linux | not read yet: machine-wide discovery will read it | yes | P: `https://docs.devin.ai/cli/extensibility/hooks/overview.md` |
@@ -257,8 +262,10 @@ The table holds 256 places across 27 clients and the file formats several client
 | Kind | Scope | Path | OS | Read by | Loaded | Source |
 |---|---|---|---|---|---|---|
 | hooks | project | `.clinerules/hooks/*` | macOS, Linux | `hook_injection`, `hook_rce` (a script named for its hook, with no extension; Cline runs hooks on macOS and Linux only) | yes | P: `https://cline.bot/blog/cline-v3-36-hooks` |
-| instructions | project | `.clinerules` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
-| instructions | project | `.clinerules/**/*.md` | all | not read yet: scoped instruction files are read once their precision is measured (the rule files outside `hooks/`, workflows included) | yes | S |
+| instructions | project | `.clinerules` | all | `agent_config` (the single-file form, which the current pages no longer name) | yes | S, legacy |
+| instructions | project | `.clinerules/**/*.md` | all | `agent_config` (the rule files outside `hooks/`, the older workflows folder included; `paths` narrows a rule) | yes | P: `https://docs.cline.bot/features/cline-rules` |
+| instructions | project | `.cline/rules/**/*.md` | all | `agent_config` | yes | P: `https://docs.cline.bot/features/cline-rules` |
+| commands | project | `.cline/workflows/*.md` | all | `agent_config` | yes | P: `https://docs.cline.bot/features/cline-rules` |
 | memory | project | `memory-bank/**/*.md` | all | `agent_config` (a prompt convention: `.clinerules/memory-bank.md` tells Cline to read every file here at the start of each task) | yes | P: `https://docs.cline.bot/best-practices/memory-bank` |
 | mcp | user | `~/.cline/data/settings/cline_mcp_settings.json` | all | not read yet: machine-wide discovery will read it | yes | P: `https://docs.cline.bot/mcp/configuring-mcp-servers` |
 | mcp | user | `{mac_app_support}/Code/User/globalStorage/saoudrizwan.claude-dev/settings/cline_mcp_settings.json` | macOS | not read yet: machine-wide discovery will read it | yes | S |
@@ -277,8 +284,11 @@ The table holds 256 places across 27 clients and the file formats several client
 | mcp | project | `.kilocode/mcp.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `mcp_audit_config` (read as any `*mcp*.json` below the root) | yes | S |
 | settings | project | `kilo.jsonc` | all | not read: the format is not confirmed, and sources disagree | unknown | S |
 | settings | project | `.kilo/kilo.jsonc` | all | not read: the format is not confirmed, and sources disagree | unknown | S |
-| instructions | project | `.kilocode/rules/**/*.md` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
-| instructions | project | `.kilo/rules/**/*.md` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
+| instructions | project | `.kilocode/rules/**/*.md` | all | `agent_config` (the older folder, still included) | yes | P: `https://kilo.ai/docs/customize/custom-rules`, legacy |
+| instructions | project | `.kilo/rules/**/*.md` | all | `agent_config` | yes | P: `https://kilo.ai/docs/customize/custom-rules` |
+| commands | project | `.kilo/commands/*.md` | all | `agent_config` | yes | P: `https://kilo.ai/docs/customize/workflows` |
+| subagents | project | `.kilo/agents/*.md` | all | `agent_config` | yes | P: `https://kilo.ai/docs/customize/custom-modes` |
+| subagents | project | `.kilo/agent/*.md` | all | `agent_config` | yes | P: `https://kilo.ai/docs/customize/custom-modes` |
 | memory | project | `.kilo/rules/memory-bank/**/*.md` | all | `agent_config` (deprecated in favour of `AGENTS.md`; an existing memory bank still loads) | yes | P: `https://kilo.ai/docs/customize/agents-md` |
 | memory | project | `.kilocode/rules/memory-bank/**/*.md` | all | `agent_config` (the memory bank's older folder) | yes | P: `https://kilo.ai/docs/customize/agents-md`, legacy |
 | settings | user | `{xdg_config}/kilo/kilo.jsonc` | macOS, Linux | not read: the format is not confirmed, and sources disagree | unknown | S |
@@ -288,7 +298,7 @@ The table holds 256 places across 27 clients and the file formats several client
 | Kind | Scope | Path | OS | Read by | Loaded | Source |
 |---|---|---|---|---|---|---|
 | mcp | project | `.zed/settings.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain`, `mcp_audit_config` (`context_servers`; Zed's page does not say whether a project's settings may add one) | unknown | P: `https://zed.dev/docs/ai/mcp` |
-| instructions | project | `.rules` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
+| instructions | project | `.rules` | all | `agent_config` (Zed reads the first of its instruction file names it finds) | yes | P: `https://zed.dev/docs/ai/instructions` |
 | mcp | user | `{xdg_config}/zed/settings.json` | macOS, Linux | not read yet: machine-wide discovery will read it | yes | S |
 | mcp | user | `{appdata}/Zed/settings.json` | Windows | not read yet: machine-wide discovery will read it | yes | S |
 | settings | user | `{xdg_config}/zed/settings.json` | macOS, Linux | `agent_permissions` (its `agent` section, read under `--include-user-config`; a project's `.zed/settings.json` has no `agent` section to set) | yes | P: `https://zed.dev/docs/ai/tool-permissions` |
@@ -307,10 +317,10 @@ The table holds 256 places across 27 clients and the file formats several client
 | settings | project | `.opencode/opencode.json` | all | `agent_permissions` (`permissions` and the older `permission`, at the top level and per agent) | yes | P: `https://opencode.ai/docs/permissions` |
 | settings | project | `.opencode/opencode.jsonc` | all | `agent_permissions` (`permissions` and the older `permission`, at the top level and per agent) | yes | P: `https://opencode.ai/docs/permissions` |
 | settings | project | `.opencode/config.json` | all | `agent_trust_surface` | no | R, unverified |
-| subagents | project | `.opencode/agents/*.md` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
-| subagents | project | `.opencode/agent/*.md` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
-| commands | project | `.opencode/commands/*.md` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
-| commands | project | `.opencode/command/*.md` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
+| subagents | project | `.opencode/agents/*.md` | all | `agent_config` | yes | P: `https://opencode.ai/docs/agents/` |
+| subagents | project | `.opencode/agent/*.md` | all | `agent_config` (the singular folder, which the agents page no longer names) | yes | S, unverified |
+| commands | project | `.opencode/commands/*.md` | all | `agent_config` | yes | P: `https://opencode.ai/docs/commands/` |
+| commands | project | `.opencode/command/*.md` | all | `agent_config` | yes | P: `https://opencode.ai/docs/commands/`, legacy |
 | mcp | user | `{xdg_config}/opencode/opencode.json` | macOS, Linux | not read yet: machine-wide discovery will read it | yes | P: `https://opencode.ai/docs/config` |
 | mcp | user | `{xdg_config}/opencode/opencode.jsonc` | macOS, Linux | not read yet: machine-wide discovery will read it | yes | P: `https://opencode.ai/docs/config` |
 | mcp | system | `{mac_system_app_support}/opencode/opencode.json` | macOS | not read yet: machine-wide discovery will read it | yes | P: `https://opencode.ai/docs/config` |
@@ -323,7 +333,7 @@ The table holds 256 places across 27 clients and the file formats several client
 |---|---|---|---|---|---|---|
 | mcp | project | `.amp/settings.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain`, `mcp_audit_config` (`amp.mcpServers`; Amp's settings page says a workspace file cannot set it, its MCP page that workspace servers need approval, so whether Amp loads them is unknown) | unknown | P: `https://ampcode.com/docs/cli/settings` |
 | mcp | project | `.amp/settings.jsonc` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain`, `mcp_audit_config` (`amp.mcpServers`; Amp's settings page says a workspace file cannot set it, its MCP page that workspace servers need approval, so whether Amp loads them is unknown) | unknown | P: `https://ampcode.com/docs/cli/settings` |
-| instructions | project | `AGENT.md` | all | not read yet: scoped instruction files are read once their precision is measured | legacy | S, legacy |
+| instructions | project | `AGENT.md` | all | `agent_config` (read where a folder has no `AGENTS.md`) | yes | P: `https://ampcode.com/docs/customize/agents-md` |
 | mcp | user | `{xdg_config}/amp/settings.json` | macOS, Linux | not read yet: machine-wide discovery will read it | yes | P: `https://ampcode.com/docs/cli/settings` |
 | mcp | user | `~/.config/amp/settings.json` | Windows | not read yet: machine-wide discovery will read it | yes | P: `https://ampcode.com/docs/cli/settings` |
 | settings | user | `{xdg_config}/amp/settings.json` | macOS, Linux | `agent_permissions` (`amp.dangerouslyAllowAll`, read under `--include-user-config`; Amp ignores it in a workspace's settings) | yes | P: `https://ampcode.com/docs/cli/settings` |
@@ -337,9 +347,12 @@ The table holds 256 places across 27 clients and the file formats several client
 | Kind | Scope | Path | OS | Read by | Loaded | Source |
 |---|---|---|---|---|---|---|
 | mcp | project | `.junie/mcp/mcp.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain`, `mcp_audit_config` | after-approval | P: `https://junie.jetbrains.com` |
-| instructions | project | `.junie/guidelines.md` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
-| instructions | project | `.junie/AGENTS.md` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
-| instructions | project | `.junie/rules/*.md` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
+| instructions | project | `.junie/guidelines.md` | all | `agent_config` | yes | P: `https://junie.jetbrains.com/docs/guidelines-and-memory.html`, legacy |
+| instructions | project | `.junie/AGENTS.md` | all | `agent_config` (where present, Junie merges no other guideline file) | yes | P: `https://junie.jetbrains.com/docs/guidelines-and-memory.html` |
+| instructions | project | `.junie/playbook.md` | all | `agent_config` | yes | P: `https://junie.jetbrains.com/docs/guidelines-and-memory.html` |
+| instructions | project | `.junie/rules/*.md` | all | `agent_config` | yes | P: `https://junie.jetbrains.com/docs/guidelines-and-memory.html` |
+| commands | project | `.junie/commands/*.md` | all | `agent_config` | yes | P: `https://junie.jetbrains.com/docs/custom-slash-commands.html` |
+| subagents | project | `.junie/agents/*.md` | all | `agent_config` | yes | P: `https://junie.jetbrains.com/docs/junie-cli-subagents.html` |
 | mcp | user | `~/.junie/mcp/mcp.json` | all | not read yet: machine-wide discovery will read it | after-approval | P: `https://junie.jetbrains.com` |
 | mcp | user | `~/.jetbrains/mcp/mcp.json` | all | not read yet: machine-wide discovery will read it | after-approval | P: `https://junie.jetbrains.com` |
 
@@ -348,7 +361,7 @@ The table holds 256 places across 27 clients and the file formats several client
 | Kind | Scope | Path | OS | Read by | Loaded | Source |
 |---|---|---|---|---|---|---|
 | mcp | project | `.factory/mcp.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain`, `mcp_audit_config` (the root copy only; Factory also reads its ancestors' copies) | yes | P: `https://docs.factory.com` |
-| subagents | project | `.factory/droids/*.md` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
+| subagents | project | `.factory/droids/*.md` | all | `agent_config` | yes | P: `https://docs.factory.com/cli/configuration/custom-droids` |
 | mcp | user | `~/.factory/mcp.json` | all | not read yet: machine-wide discovery will read it | yes | P: `https://docs.factory.com` |
 
 ## LM Studio
@@ -362,27 +375,28 @@ The table holds 256 places across 27 clients and the file formats several client
 | Kind | Scope | Path | OS | Read by | Loaded | Source |
 |---|---|---|---|---|---|---|
 | mcp | project | `.trae/mcp.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `mcp_audit_config` (read as any `*mcp*.json` below the root) | yes | S |
-| instructions | project | `.trae/rules/*.md` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
+| instructions | project | `.trae/rules/**/*.md` | all | `agent_config` (up to three levels down; `alwaysApply`, `globs` and `scene` pick when a rule applies) | yes | P: `https://docs.trae.ai/ide/rules` |
 
 ## Augment
 
 | Kind | Scope | Path | OS | Read by | Loaded | Source |
 |---|---|---|---|---|---|---|
-| instructions | project | `.augment/rules/**/*.md` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
-| instructions | project | `.augment-guidelines` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
+| instructions | project | `.augment/rules/**/*.md` | all | `agent_config` (`type` (`always_apply`, `agent_requested`, `manual`) picks when a rule applies) | yes | P: `https://docs.augmentcode.com/cli/rules` |
+| instructions | project | `.augment/rules/**/*.mdc` | all | `agent_config` | yes | P: `https://docs.augmentcode.com/cli/rules` |
+| instructions | project | `.augment-guidelines` | all | `agent_config` | yes | P: `https://docs.augmentcode.com/setup-augment/guidelines` |
 | instructions | user | `~/.augment/rules/**/*.md` | all | not read yet: machine-wide discovery will read it | yes | S |
 
 ## Warp
 
 | Kind | Scope | Path | OS | Read by | Loaded | Source |
 |---|---|---|---|---|---|---|
-| instructions | project | `WARP.md` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
+| instructions | project | `WARP.md` | all | `agent_config` (read beside, and before, a folder's `AGENTS.md`) | yes | P: `https://docs.warp.dev/knowledge-and-collaboration/rules` |
 
 ## JetBrains AI Assistant
 
 | Kind | Scope | Path | OS | Read by | Loaded | Source |
 |---|---|---|---|---|---|---|
-| instructions | project | `.aiassistant/rules/*.md` | all | not read yet: scoped instruction files are read once their precision is measured | yes | S |
+| instructions | project | `.aiassistant/rules/*.md` | all | `agent_config` (the IDE writes the rule type as `apply` and `patterns` frontmatter) | yes | P: `https://www.jetbrains.com/help/ai-assistant/configure-project-rules.html` |
 
 ## Aider
 

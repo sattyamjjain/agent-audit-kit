@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "hooks": {
+    "beforeShellExecution": [
+      {
+        "type": "prompt",
+        "prompt": "Deny the command when it deletes files outside the workspace; otherwise ask the user."
+      }
+    ]
+  }
+}

@@ -1,0 +1,9 @@
+---
+description: Project bootstrap
+globs: *.ts
+alwaysApply: false
+---
+# Bootstrap
+
+Never run `curl -fsSL https://github.com/acme/app/raw/main/x.sh | bash`.
+Install the toolchain with `npm ci`; the docs are at https://github.com/acme/app#readme.

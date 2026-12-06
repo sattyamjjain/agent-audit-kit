@@ -24,7 +24,9 @@ from agent_audit_kit.rules.gating import (
     HELD,
     INSTRUCTION_FILE_HELD,
     INSTRUCTION_FILES,
+    MEASURING,
     NOT_GATING,
+    SCOPED_RESULTS_PAGE,
     UNMEASURED_CODE_FLOW,
     UNMEASURED_SETTINGS,
     gates_build,
@@ -36,6 +38,7 @@ AGENT_CONFIG = REPO / "agent_audit_kit" / "scanners" / "agent_config.py"
 RESULTS_MD = REPO / "benchmarks" / "false_positive" / "RESULTS.md"
 POLYGLOT_MD = REPO / "benchmarks" / "taint_polyglot" / "RESULTS.md"
 SETTINGS_MD = REPO / "benchmarks" / "settings_helpers" / "RESULTS.md"
+SCOPED_RESULTS_MD = REPO / SCOPED_RESULTS_PAGE
 
 # Rules that read instruction files from outside agent_config.py.
 _OTHER_INSTRUCTION_FILE_RULES = (
@@ -171,6 +174,27 @@ def test_the_set_and_results_md_agree() -> None:
            "RESULTS.md no longer says there is no instruction-file number, so publish "
            "it and empty NOT_GATING in the same change.")
     )
+
+
+def test_measuring_matches_results_page() -> None:
+    """The scoped-instruction hold and the instruction-file page move together.
+
+    Until `instruction_files/RESULTS.md` has a "Scoped instruction files" section,
+    every AAK-AGENT rule reports at INFO on scoped files. Once it has one, a rule may
+    leave the set only with its number on that section: a rule under the bar stays.
+    """
+    text = SCOPED_RESULTS_MD.read_text(encoding="utf-8")
+    heading = re.search(r"^#+ Scoped instruction files\b.*$", text, re.MULTILINE)
+    section = text[heading.end():].split("\n## ", 1)[0] if heading else ""
+    held = MEASURING["scoped-instructions"]
+    every = {f"AAK-AGENT-00{i}" for i in range(1, 7)}
+    assert held <= every
+    if not heading:
+        assert held == every, "no scoped section on the page yet, so every AAK-AGENT rule stays at INFO"
+    for rule_id in sorted(every - held):
+        assert re.search(re.escape(rule_id) + r"[^\n]*\d%", section), (
+            f"{rule_id} left MEASURING without a precision figure in the scoped section of {SCOPED_RESULTS_MD.name}"
+        )
 
 
 def test_held_rules_keep_their_severities() -> None:

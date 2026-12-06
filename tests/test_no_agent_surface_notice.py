@@ -28,6 +28,7 @@ from agent_audit_kit.output.notices import NO_AGENT_SURFACE_NOTICE_ID, no_agent_
 from agent_audit_kit.output.pr_summary import render_markdown
 from agent_audit_kit.output.sarif import format_results as sarif_results
 from agent_audit_kit.rules.builtin import RETIRED_RULE_IDS, RULES
+from agent_audit_kit.surfaces import is_agent_surface
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 NOTICE = "NOTICE: no agent configuration was found in "
@@ -238,8 +239,11 @@ def test_the_engine_counts_surfaces_among_the_files_it_read(tmp_path: Path) -> N
 
 def test_a_surface_no_scanner_reads_is_not_counted(tmp_path: Path) -> None:
     """The count is taken from what the scanners read, never from a walk of the tree:
-    a Cursor rule file is an agent surface by name, but no scanner reads one."""
-    result = run_scan(_tree(tmp_path / "project", {".cursor/rules/style.mdc": "Prefer tabs.\n"}))
+    a Cursor rule file below a subdirectory is an agent surface by name, but the rule
+    readers read the project root's alone."""
+    rel = "packages/web/.cursor/rules/style.mdc"
+    assert is_agent_surface(rel)
+    result = run_scan(_tree(tmp_path / "project", {rel: "Prefer tabs.\n"}))
     assert result.agent_surface_files == 0
 
 

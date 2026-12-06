@@ -26,6 +26,8 @@
       |(.*/)?\.env(\.[^/]*)?
       |(.*/)?\.(cursorrules|windsurfrules|roorules|clinerules|nvmrc|python-version|tool-versions|npmrc|pypirc)
       |(.*/)?\.(roo|kiro)/rules
+      |(.*/)?\.(goosehints|rules|augment-guidelines)
+      |(.*/)?\.roo/rules(-[^/]+)?/.+|(.*/)?\.continue/prompts/[^/]+
       |(.*/)?\.kiro/hooks/[^/]+\.kiro\.hook|(.*/)?\.clinerules/hooks/[^/]+
       |(.*/)?(METADATA|RECORD|Gemfile|Pipfile|sshd_config|CODEOWNERS|packages\.config|Package\.resolved)
     )$
