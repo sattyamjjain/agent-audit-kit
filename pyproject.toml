@@ -34,19 +34,24 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# Data-flow analysis for AAK-MCP-STDIO-CMD-INJ-002 (TS/JS). Strictly optional:
-# the scanner lazy-imports these and falls back to its proximity heuristic when
-# they are absent, so the default install stays dependency-light and offline.
+# Data-flow analysis for TypeScript and JavaScript: AAK-TAINT-001 to -005 from
+# tool-handler parameters (`scanners/_taint/`) and AAK-MCP-STDIO-CMD-INJ-002.
+# Strictly optional: the scanners lazy-import these and fall back to sink
+# patterns and a proximity heuristic when they are absent, so the default
+# install stays dependency-light and offline. The Docker image (and so the
+# GitHub Action) installs it.
 # 0.23 is py-tree-sitter's floor: the first release whose `Language` takes the
 # capsule tree-sitter-typescript 0.23 returns. 0.21 wants `Language(ptr, name)`,
 # and 0.22 takes only the int pointer tree-sitter-typescript 0.21 returned, so
 # beside the current grammar either one failed to load it and the scan fell
-# back to proximity in silence. 0.23 to 0.26 still take that int, so the
-# grammar's floor stands; 0.23.2 is the newest py-tree-sitter for Python 3.9.
+# back in silence. 0.23.2 is the newest py-tree-sitter for Python 3.9.
+# tree-sitter-typescript 0.23 is the grammar the engine's node types and field
+# names were read from and tested on; older grammars name some of them
+# differently, and a node the engine does not know is a flow it misses.
 #   pip install "agent-audit-kit[taint]"
 taint = [
     "tree-sitter>=0.23",
-    "tree-sitter-typescript>=0.21",
+    "tree-sitter-typescript>=0.23",
 ]
 # Signature verification for `agent-audit-kit verify-bundle --signature`, lazy-
 # imported like the taint extra. 4.1 is the floor: the oldest release checked to

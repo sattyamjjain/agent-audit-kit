@@ -1,6 +1,6 @@
 {
   "schema_version": "1",
-  "last_updated": "2026-12-06T14:22:36Z",
+  "last_updated": "2026-12-06T14:42:08Z",
   "aak_version": "0.6.39",
   "rule_count": 650,
   "coverage": [
@@ -8767,7 +8767,7 @@
       "detection": [
         {
           "mode": "static",
-          "text": "Hook commands, server launch lines, IDE tasks that run when a folder opens, Python startup hooks, install scripts, and tool parameters that reach eval, exec or deserialisation (data flow in Python, patterns in TypeScript and JavaScript).",
+          "text": "Hook commands, server launch lines, IDE tasks that run when a folder opens, Python startup hooks, install scripts, and tool parameters that reach eval, exec or deserialisation (data flow in Python, and in TypeScript and JavaScript with the taint extra; patterns there without it).",
           "opt_in": "",
           "gap": false
         },

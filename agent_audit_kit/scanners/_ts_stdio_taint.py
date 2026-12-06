@@ -10,6 +10,12 @@ This replaces the decision — for this one rule — with reachability over a re
 parse. What the rule *reports* is unchanged: same rule_id, severity and
 framework mappings. Only how it decides moved.
 
+The grammar and the tree walk come from the shared engine in `_taint/`, which
+decides AAK-TAINT-001 to -005 for TypeScript and JavaScript tool handlers. This
+rule keeps its own model below: its sources are a web request, a fetch result,
+the environment and parsed JSON rather than tool parameters, and #2's
+differential test holds its findings to the ones the 0.6.39 recursion gave.
+
 Deliberately optional. `tree_sitter` and `tree_sitter_typescript` are lazy
 imported and never required: when the grammar is unavailable `available()`
 returns False and the caller keeps its proximity behaviour, so the package stays
@@ -72,6 +78,9 @@ import re
 from collections import deque
 from typing import Any, Iterable, Iterator
 
+from ._taint import _ts as _shared
+from ._taint._core import walk as _shared_walk
+
 _SINK_CTORS = ("StdioClientTransport", "StdioServerTransport")
 # A constructor whose text is longer than every sink name is never decoded: a
 # `new` whose constructor holds another `new` held the text of every one inside.
@@ -114,15 +123,7 @@ class TooMuchText(Exception):
 @functools.lru_cache(maxsize=1)
 def _load() -> Any | None:
     """Build the TS parser once, or return None when the grammar is absent."""
-    try:
-        import tree_sitter_typescript as ts_ts
-        from tree_sitter import Language, Parser
-    except Exception:
-        return None
-    try:
-        return Parser(Language(ts_ts.language_typescript()))
-    except Exception:
-        return None
+    return _shared.load_parser("typescript")
 
 
 def available() -> bool:
@@ -134,11 +135,7 @@ def _walk(node: Any) -> Iterator[Any]:
     """Every node under `node`, itself first, in document order. Iterative: a
     `yield from` per level took a deeply nested file past the recursion limit
     (`[taint]` installs only), and the scanner down with it."""
-    stack = [node]
-    while stack:
-        current = stack.pop()
-        yield current
-        stack.extend(reversed(current.children))
+    return _shared_walk(node)
 
 
 def _is_taint_source(expr: str) -> bool:

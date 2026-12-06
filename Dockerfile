@@ -23,7 +23,11 @@ WORKDIR /app
 # and CVE-2026-23949 (setuptools' jaraco.context) on them after the Debian CVEs
 # were cleared, and upgrading pip instead brought its vendored msgpack and
 # urllib3 into the report.
-RUN pip install --no-cache-dir . \
+# The `taint` extra (tree-sitter and its TypeScript grammar, both prebuilt
+# wheels) is installed so the image, and the Action built from it, trace data
+# flow in TypeScript and JavaScript tool handlers instead of pattern-matching
+# their sinks. It added 6.6 MB to the 248.6 MB image (measured 2026-12-06).
+RUN pip install --no-cache-dir ".[taint]" \
     && pip uninstall -y pip setuptools wheel
 
 # The GitHub Action bridge. action.yml selects it with `runs.entrypoint`; it

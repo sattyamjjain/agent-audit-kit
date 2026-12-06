@@ -3377,6 +3377,37 @@ _PY_TOOL_DECORATORS = (
     "`_run` or `forward`, a FastMCP resource template and a `call_tool` handler are "
     "not. "
 )
+# AAK-TAINT-001 to -005's TypeScript and JavaScript data-flow arm (`scanners/_taint/`).
+# Each rule adds the sinks it reports, then the pattern arm's sentences, which
+# begin "Without the `taint` extra" and are proven by the fallback fixture pair.
+_TS_FLOW_LIMITATION = (
+    " With the `taint` extra installed (the Docker image and the GitHub Action "
+    "install it), the TypeScript and JavaScript arm traces data flow. It reads a "
+    "file that registers tools through the MCP TypeScript SDK (`registerTool` "
+    "when its config declares an `inputSchema`, `tool` with a schema before the "
+    "handler, `setRequestHandler(CallToolRequestSchema, ...)`, whose "
+    "`params.arguments` alone is the source, and a resource template's "
+    "variables), FastMCP's `addTool`, `tool({ execute })` imported from `ai` or "
+    "`@openai/agents`, Mastra's `createTool`, LangChain.js's `tool`, "
+    "`DynamicStructuredTool` or `DynamicTool`, Genkit's `defineTool`, or a "
+    "`createTool` or `defineTool` from any other package, and reports a sink only "
+    "when a handler's parameter reaches it. It follows the argument within its "
+    "handler, closures written inside it included, and into one function or "
+    "`this` method the same file defines, through that function's first eight "
+    "parameters; a value kept in a class field or a module-level variable, passed "
+    "two calls deep or to a function another file defines, or returned by one, is "
+    "not followed. Names are matched by spelling, so a variable that once held the "
+    "argument still counts after it is reassigned to a constant. Sinks are "
+    "resolved through the file's own imports, so one reached through an object's "
+    "property (`deps.cp.exec`), `module.require` or a local module that "
+    "re-exports it is not reported. A file with no registration it recognises "
+    "(its handlers registered in another file, or through a wrapper of the "
+    "project's own) is read by the pattern arm instead. A file over 1,000,000 "
+    "bytes is not read, a handler past the file's 2,000th registration is not "
+    "analysed, and a file whose syntax tree holds more than 2,000,000 nodes, or "
+    "whose functions nest so deeply that reading each handler and helper once "
+    "costs more than four times that tree, is refused and reported as not scanned."
+)
 
 _r(
     "AAK-TAINT-001",
@@ -3418,8 +3449,15 @@ _r(
         "function's parameter included (`def run(self)` in an unrelated class), is "
         "matched by its spelling only, so a call through that name is not reported. "
         "A file with a star import reads no name through its imports, so "
-        "`from subprocess import *` never resolves `run`. "
-        "The TypeScript and JavaScript arm reports `exec`, "
+        "`from subprocess import *` never resolves `run`."
+        + _TS_FLOW_LIMITATION
+        + " It reports the argument reaching the command of `child_process`'s "
+        "`exec`, `execSync`, `spawn`, `spawnSync`, `execFile` or `execFileSync`, "
+        "any argument of the last four when an option sets `shell`, execa's and "
+        "shelljs's command calls, and the first element of `Bun.spawn`; an argument "
+        "handed to a fixed program (`execFile(\"git\", [\"log\", ref])`) is not "
+        "reported, and `shell-quote`'s `quote` clears it. "
+        "Without the `taint` extra, the TypeScript and JavaScript arm reports `exec`, "
         "`execSync`, `spawn` and `spawnSync` called on `child_process` or on "
         "`require(\"child_process\")`, on a name bound to the module, or under a "
         "name imported from it, also when the call is split across two lines at "
@@ -3504,7 +3542,12 @@ _r(
         "repeated (`[0-9+*/() -]+`) with no flags. Every character A or P admits is "
         "an ASCII digit, punctuation other than `_`, or whitespace. Such a call "
         "still evaluates the caller's arithmetic, which can hold the process "
-        "(`9**9**9`). The "
+        "(`9**9**9`)."
+        + _TS_FLOW_LIMITATION
+        + " It reports the argument reaching `eval`, `Function` (called or "
+        "constructed), `vm`'s run and compile calls, `new vm.Script`, or a string "
+        "passed to `setTimeout` or `setInterval`, in `.js` files as in `.ts` files. "
+        "Without the `taint` extra, the "
         "TypeScript arm reads `.ts`, `.tsx`, `.mts` and `.cts` files only: "
         "the same `eval(...)` in a `.js` file is not read. JavaScript is read for "
         "the other rules but not for this one: in JavaScript MCP servers from code "
@@ -3541,7 +3584,18 @@ _r(
         "the file's imports, but not when the file also binds that name some other "
         "way anywhere, a method or another function's parameter included "
         "(`def describe(Path)`), or has a star import: the call is then matched by "
-        "its spelling only. The "
+        "its spelling only."
+        + _TS_FLOW_LIMITATION
+        + " It reports the argument reaching the path of an `fs`, `fs/promises` or "
+        "`fs-extra` read, write, append, open, stream, unlink, remove, rename, "
+        "mkdir, truncate, link or copy call, through `path.join` or `path.resolve` "
+        "too. `path.basename` clears it, and so does a `startsWith` check on the "
+        "variable the call is given, or a call whose name says it checks "
+        "containment (`isPathWithinAllowedDirectories`), in an `if` condition "
+        "earlier in the same block. The check is placed by position, so a call in "
+        "the branch the check rejects is not reported either. Listing and "
+        "inspecting a path (`readdir`, `stat`, `access`, `realpath`) is not "
+        "reported. Without the `taint` extra, the "
         "TypeScript and JavaScript arm looks at `fs.writeFile` and `appendFile` "
         "calls only: a tool that reads a path with `fs.readFileSync(path)` is not "
         "reported. It reads a `.js`, `.jsx`, `.mjs` or `.cjs` file only when the "
@@ -3556,7 +3610,9 @@ _r(
     "AAK-TAINT-004",
     "Tool parameter flows to HTTP request",
     "A @tool function parameter is passed to requests.get/post or urllib, "
-    "enabling SSRF attacks.",
+    "enabling SSRF attacks. In TypeScript and JavaScript, with the taint extra "
+    "installed, a tool handler's argument reaches the URL of fetch, axios, "
+    "http(s), got, undici or ky.",
     Severity.HIGH,
     Category.TAINT_ANALYSIS,
     "Validate the URL against a host allowlist and refuse internal and private "
@@ -3581,6 +3637,15 @@ _r(
         "spelling only. A client "
         "instance (`await client.get(url)` on an "
         "`httpx.AsyncClient`) and `requests.request(\"GET\", url)` are not matched."
+        + _TS_FLOW_LIMITATION
+        + " It reports the argument reaching the URL of `fetch`, axios, `http` and "
+        "`https` `get` and `request`, got, ky or undici, or the `url`, `baseURL`, "
+        "`host` or `hostname` of an options object, but not when a fixed "
+        "`scheme://host`, or a leading base value, and then a `/`, `?` or `#` come "
+        "before the argument in a template literal or a concatenation: that only "
+        "chooses the path. A client made with `axios.create`, and any other "
+        "instance, is not followed. Without the `taint` extra no TypeScript or "
+        "JavaScript file is read for this rule."
     ),
 )
 
@@ -3589,11 +3654,13 @@ _r(
     "Tool parameter flows to SQL query",
     "In Python, a @tool function parameter, or an item read from one, is passed as the "
     "whole query to cursor.execute(), connection.execute() or session.execute(), so the "
-    "caller chooses the SQL that runs. The TypeScript and JavaScript arm reports a "
+    "caller chooses the SQL that runs. The TypeScript and JavaScript arm reports SQL "
+    "built from a tool handler's argument by interpolation or concatenation reaching "
+    ".query(), .execute() or .raw(), and the argument reaching Prisma's "
+    "$queryRawUnsafe and $executeRawUnsafe (with the taint extra; without it, a "
     "template literal with an interpolation passed to .query(), .execute() or "
-    ".raw(), a string literal "
-    "concatenated into .query() or .execute(), and Prisma's $queryRawUnsafe and "
-    "$executeRawUnsafe; the Rust arm, a sql!, query! or query_as! macro given a "
+    ".raw(), a string literal concatenated into .query() or .execute(), and those "
+    "two Prisma calls, in an MCP server file); the Rust arm, a sql!, query! or query_as! macro given a "
     "format! string or a concatenation that starts with a bare name "
     "(`sql!(base + id)`).",
     Severity.HIGH,
@@ -3614,7 +3681,16 @@ _r(
         "(`cursor.execute(f\"SELECT * FROM notes WHERE title = '{title}'\")`), "
         "`.format()`, `%` or `+`, the usual shape of SQL injection, is not reported, "
         "and neither is the same call on a variable under another name "
-        "(`conn.execute(query)`). The TypeScript and JavaScript arm reads the "
+        "(`conn.execute(query)`)."
+        + _TS_FLOW_LIMITATION
+        + " It reports SQL built from the argument by a template literal with an "
+        "interpolation or by concatenation, at the call or in a variable first, "
+        "reaching `.query`, `.execute` or `.raw`, and the argument in any form "
+        "reaching Prisma's `$queryRawUnsafe` or `$executeRawUnsafe` or "
+        "postgres.js's `sql.unsafe`. A tagged template (`` sql`...` ``, Prisma's "
+        "`$queryRaw`) passes its values as parameters and is not reported, and "
+        "neither is the caller's whole query passed as it is (`db.query(statement)`). "
+        "Without the `taint` extra, the TypeScript and JavaScript arm reads the "
         "template literal or the concatenation on the call's own line, so a query "
         "built into a variable first (`db.query(sql)`), or one whose `${` falls on a "
         "later line, is not reported. It reads a `.js`, `.jsx`, `.mjs` or `.cjs` file "

@@ -252,6 +252,13 @@ class ScanResult:
     # The baseline file the suppression step matched findings against, as
     # given; None without one. SARIF then gives every result a `baselineState`.
     baseline_file: str | None = None
+    # Which analysis decided each language's code-flow rules (`engine.run_scan`,
+    # from `scanners._taint.analysis_summary`): {"typescript": {"status":
+    # "data-flow" | "pattern-fallback", "grammar": "tree-sitter-typescript 0.23.2"
+    # or "", "candidateFiles": files holding a tool-registration call, "analysedFiles": those
+    # the data-flow engine decided}}, every value a string. Last, so a caller
+    # that builds a ScanResult by position is not moved by it.
+    analysis: dict[str, dict[str, str]] = field(default_factory=dict)
 
     @property
     def critical_count(self) -> int:

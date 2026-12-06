@@ -175,6 +175,10 @@ def format_results(
         # same object SARIF puts in the run's property bag, so a clean JSON report
         # on an old feed says so.
         report["dataFeeds"] = result.data_feeds
+    if result.analysis:
+        # Per language, whether the code-flow rules ran as data flow or as the
+        # pattern fallback, and on how many files that register tools.
+        report["analysis"] = result.analysis
     failures = result.scanner_failures
     if failures:
         report["scannerFailures"] = [

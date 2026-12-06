@@ -41,7 +41,7 @@ _OPTIONAL_SCANNERS: list[tuple[str, str, list[str]]] = [
     ("a2a_code", "A2A client and push-notification code on the Python a2a-sdk (AAK-A2A-015/016/017)", []),
     ("pq_certs", "Committed CA certificates on P-256 or smaller curves, and the certificate inventory", []),
     ("legal_compliance", "Legal compliance", []),
-    ("typescript_pattern_scan", "TypeScript pattern scan", []),
+    ("typescript_pattern_scan", "TypeScript and JavaScript tool-handler data flow (tree-sitter) and sink patterns", []),
     ("rust_pattern_scan", "Rust pattern scan", []),
     ("pin_drift", "Pin drift", []),
     ("marketplace_manifest", "Marketplace manifest", []),
@@ -358,28 +358,35 @@ def run_scan(
     # A file a scanner's parser refuses (nested too deep, YAML aliases grown too
     # large) costs that file alone: the scanner goes on, and each refusal is
     # reported against its file (see `scanners._helpers.refuse`).
+    from agent_audit_kit.scanners import _taint
     from agent_audit_kit.scanners._helpers import collecting_refusals
 
-    for reg in _get_registry(strict_loading=strict_loading):
-        _log(f"Scanning {reg.name}...")
-        scanner_kwargs: dict[str, Any] = {"project_root": project_root}
-        for key in reg.kwargs_keys:
-            if key in kwargs_map:
-                scanner_kwargs[key] = kwargs_map[key]
-        try:
-            with collecting_refusals() as refused:
-                findings, files = reg.scan_fn(**scanner_kwargs)
-        except Exception as exc:  # noqa: BLE001 — intentional broad catch; see docstring
-            _log(f"  {reg.name}: CRASHED ({type(exc).__name__}: {exc})")
-            _log(traceback.format_exc())
-            all_findings.append(_scanner_fail_finding(reg.name, exc))
-            continue
-        all_findings.extend(findings)
-        all_findings.extend(_refused_file_findings(reg.name, refused, project_root))
-        all_scanned_files.update(files)
-        _log(f"  {reg.name}: {len(files)} files, {len(findings)} findings")
-        for path, reason in refused.items():
-            _log(f"  {reg.name}: refused {path}: {reason}")
+    # `_taint.recording` counts the files that register tools, per language, and
+    # how many the data-flow engine decided, for `result.analysis` below.
+    with _taint.recording() as candidates:
+        for reg in _get_registry(strict_loading=strict_loading):
+            _log(f"Scanning {reg.name}...")
+            scanner_kwargs: dict[str, Any] = {"project_root": project_root}
+            for key in reg.kwargs_keys:
+                if key in kwargs_map:
+                    scanner_kwargs[key] = kwargs_map[key]
+            try:
+                with collecting_refusals() as refused:
+                    findings, files = reg.scan_fn(**scanner_kwargs)
+            except Exception as exc:  # noqa: BLE001 — intentional broad catch; see docstring
+                _log(f"  {reg.name}: CRASHED ({type(exc).__name__}: {exc})")
+                _log(traceback.format_exc())
+                all_findings.append(_scanner_fail_finding(reg.name, exc))
+                continue
+            all_findings.extend(findings)
+            all_findings.extend(_refused_file_findings(reg.name, refused, project_root))
+            all_scanned_files.update(files)
+            _log(f"  {reg.name}: {len(files)} files, {len(findings)} findings")
+            for path, reason in refused.items():
+                _log(f"  {reg.name}: refused {path}: {reason}")
+    # Which analysis decided the code-flow rules, per language: a report can say
+    # that pattern matching ran instead of data flow, rather than pass in silence.
+    result.analysis = _taint.analysis_summary(candidates)
 
     # Every path leaves the scan in POSIX form, on Windows too, before anything
     # compares one: the ignore filter below, the stand-down passes, which key on

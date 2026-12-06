@@ -512,7 +512,7 @@
     },
     {
       "module": "typescript_pattern_scan",
-      "name": "TypeScript pattern scan"
+      "name": "TypeScript and JavaScript tool-handler data flow (tree-sitter) and sink patterns"
     },
     {
       "module": "ufo_mobile_mcp",

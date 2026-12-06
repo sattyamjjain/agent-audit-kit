@@ -37,6 +37,7 @@ nav:
       - Rule schema: rule-schema.md
   - Rules & coverage:
       - Per-rule pages: rules/index.md
+      - TypeScript and JavaScript data flow: taint.md
       - OWASP mapping: owasp-mapping.md
       - OWASP Agentic coverage: owasp-agentic-coverage.md
       - OWASP Agentic Top 10: coverage/owasp-agentic-top10.md

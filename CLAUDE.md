@@ -6,7 +6,7 @@
 **AgentAuditKit** (version tracked in `pyproject.toml` / `agent_audit_kit.__version__`) — Security scanner for MCP-connected AI agent pipelines. The "npm audit" for AI agents.
 
 - **650 rules** across 14 security categories
-- **130 scanner modules** including AST-based Python taint analysis plus regex dangerous-sink pattern scanners for TypeScript/JavaScript and Rust (pattern matching, not taint flow)
+- **130 scanner modules** including AST-based Python taint analysis, tree-sitter data flow from TypeScript/JavaScript tool handlers (`scanners/_taint/`, with the `taint` extra; regex sink patterns without it), and regex dangerous-sink patterns for Rust (pattern matching, not taint flow)
 - **27 CLI commands**: `scan`, `discover`, `pin`, `verify`, `fix`, `score`, `update`, `proxy`, `kill`, `diff`, `suggest`, `watch`, `watch-cve`, `notify`, `install-precommit`, `export-rules`, `verify-bundle`, `sbom`, `vex`, `report`, `coverage`, `inspect-ide`, `parity`, `corpus`, `pipelock`, `rule`, `scanners`
 - **OWASP coverage**: Agentic Top 10 (10/10), MCP Top 10 (10/10), and the Agentic Skills Top 10 only where a static read of a skill bundle decides (`docs/coverage/owasp-agentic-skills-top10.md`), under OWASP's official ids; how a rule cites them, and the AAK-defined `ADV-*` ids, is in `agent_audit_kit/CLAUDE.md`
 - **Other taxonomies** (rule schema 4): MITRE ATLAS, OWASP LLM Top 10 2025, CoSAI MCP threats, NIST AI 600-1 and CSA MAESTRO ids, tables pinned in `output/taxonomies.py` (`tests/test_taxonomy_pins.py`), set on every rule by `rules/taxonomy_map.py` with a `reviewed` or `derived` provenance per field; AICM tags are checked against v1.1
@@ -118,7 +118,7 @@ vscode-extension/      # VS Code extension (TypeScript) — separate subtree, ha
 - **Data models**: `@dataclass` (stdlib), not Pydantic — `Finding`, `ScanResult`, `RuleDefinition`
 - **Enums**: `Severity` (CRITICAL…INFO, with custom comparison operators) and `Category` (14 members), both `enum.Enum`
 - **Type hints**: On all function signatures; `X | None`, never `Optional[X]` (`tests/test_no_optional_annotations.py` fails on one in `agent_audit_kit/` or `scripts/`), and lowercase generics (`list[str]`). On 3.9, `X | None` is legal only inside annotations (courtesy of the future import), so keep it out of runtime expressions such as `isinstance` checks or type aliases
-- **Optional dependencies**: lazy-import inside the module that needs them and fall back (tree-sitter in the STDIO taint path, reportlab in `pdf_report`, sigstore in `bundle`)
+- **Optional dependencies**: lazy-import inside the module that needs them and fall back (tree-sitter in `scanners/_taint/`, for the TS/JS data flow and the STDIO check; reportlab in `pdf_report`; sigstore in `bundle`)
 - **Lint scope**: ruff `select = ["E4", "E7", "E9", "F"]` with `tests/fixtures/cves` and `tests/fixtures/startup_hooks_conftest` excluded; pyproject's mypy config waives missing imports only for `reportlab` and `sigstore`
 - **CLI**: Click decorators, exit codes: 0=pass, 1=findings, 2=error (`EXIT_*` in `commands/_common.py`)
 - **Tests**: pytest, fixture-based (`tmp_path`, custom fixtures in `conftest.py`); a scanner's tests live in `tests/test_<module>.py`, a file named for its rule or feature (`tests/test_gha_secret_dump.py` covers `gha_hardening`), a per-CVE `tests/test_cve_<id>.py`, a disposition batch's `tests/test_cve_batch_<date>[_<topic>].py`, or the release-wave file that introduced it (`tests/test_v0_3_<n>_rules.py`, `tests/test_cves_2026.py`), so grep the rule id

@@ -7,7 +7,12 @@ from pathlib import Path
 from agent_audit_kit import __version__
 from agent_audit_kit.malicious_feed import stale_feed_warnings
 from agent_audit_kit.models import Finding, ScanResult, Severity
-from agent_audit_kit.output.notices import no_agent_surface_notice, suppressed_summary, suppression_notice_line
+from agent_audit_kit.output.notices import (
+    analysis_notes,
+    no_agent_surface_notice,
+    suppressed_summary,
+    suppression_notice_line,
+)
 from agent_audit_kit.rules.builtin import RULES
 from agent_audit_kit.rules.explain import HOW_TO_URL
 from agent_audit_kit.rules.links import help_uri
@@ -288,6 +293,7 @@ def format_results(
     # A WARNING is yellow; a NOTE (the copy bundled with the release) is plain text.
     for warning in stale_feed_warnings(result.data_feeds):
         lines.append(f"{YELLOW}{warning}{RESET}" if warning.startswith("WARNING") else warning)
+    lines.extend(analysis_notes(result.analysis))
     for suppression_notice in result.notices:
         lines.append(f"{YELLOW}{suppression_notice_line(suppression_notice)}{RESET}")
     lines.append(f"{DIM}Time: {result.scan_duration_ms:.0f}ms{RESET}")

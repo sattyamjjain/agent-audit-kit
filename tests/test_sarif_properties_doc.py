@@ -54,6 +54,8 @@ def _busy_result() -> ScanResult:
     gap = make_finding("AAK-LLM-002", ".mcp.json", "tool 'x' not analyzed: no credential")
     result = ScanResult(
         findings=[finding, failure, gap], files_scanned=2, data_feeds=_stale_feeds(), agent_surface_files=1,
+        analysis={"typescript": {"status": "data-flow", "grammar": "tree-sitter-typescript 0.23.2",
+                                 "candidateFiles": "1", "analysedFiles": "1"}},
     )
     result.score, result.grade = 70, "C"
     # A suppressed finding of each kind, an expired waiver's open one, a notice,
@@ -117,7 +119,7 @@ def test_the_documents_exercise_every_branch(tmp_path: Path) -> None:
         _collect(doc, keys)
     expected = {
         "automationDetails", "invocations", "toolExecutionNotifications", "executionSuccessful",
-        "descriptor", "feed", "ageDays", "dataFeeds", "agentSurfaceFiles",
+        "descriptor", "feed", "ageDays", "dataFeeds", "agentSurfaceFiles", "aakAnalysis", "candidateFiles",
         "security-severity", "precision", "tags", "remediation",
         "primaryLocationFingerprint", "primaryLocationLineHash", "relatedLocations",
         "aak_diff_state", "aak_diff_summary", "newly_introduced",

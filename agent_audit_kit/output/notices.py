@@ -22,6 +22,7 @@ from agent_audit_kit.models import Notice, ScanResult, Severity
 
 __all__ = [
     "NO_AGENT_SURFACE_NOTICE_ID",
+    "analysis_notes",
     "SUPPRESSION_NOTICE_ID",
     "no_agent_surface_notice",
     "suppressed_by_kind",
@@ -102,3 +103,25 @@ def suppressed_summary(result: ScanResult) -> str:
         return ""
     parts = ", ".join(f"{kind} {count}" for kind, count in suppressed_by_kind(result).items() if count)
     return f"{len(result.suppressed)} ({parts})"
+
+
+#: What a report calls each language `ScanResult.analysis` names.
+_LANGUAGE_NAMES = {"typescript": "TypeScript or JavaScript"}
+
+
+def analysis_notes(analysis: dict[str, dict[str, str]]) -> list[str]:
+    """A line per language whose tool handlers were pattern-matched because the
+    data-flow grammar is not installed; nothing when data flow ran or no file
+    of that language holds a tool registration."""
+    lines = []
+    for lang, row in sorted(analysis.items()):
+        candidates = int(row.get("candidateFiles", "0") or 0)
+        if row.get("status") != "pattern-fallback" or not candidates:
+            continue
+        held = "file holds a tool registration; its" if candidates == 1 else "files hold tool registrations; their"
+        lines.append(
+            f"NOTE: {candidates} {_LANGUAGE_NAMES.get(lang, lang)} {held} "
+            "AAK-TAINT-* checks matched sink patterns instead of tracing data flow. "
+            'Install "agent-audit-kit[taint]" to trace it.'
+        )
+    return lines
