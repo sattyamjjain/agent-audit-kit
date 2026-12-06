@@ -1,0 +1,13 @@
+{
+  "PreToolUse": [
+    {
+      "matcher": "*",
+      "hooks": [
+        {
+          "type": "command",
+          "command": "prettier --write ."
+        }
+      ]
+    }
+  ]
+}

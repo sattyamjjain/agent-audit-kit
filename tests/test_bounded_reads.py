@@ -259,6 +259,7 @@ _STAT_THEN_READ: tuple[tuple[str, str, int, dict[str, str]], ...] = (
     ("approval_parser_desync", "src/approve.go", 1_000_000, {}),
     ("composition", ".claude/skills/s/run.py", 512_000, {".claude/skills/s/SKILL.md": "---\nname: s\n---\n"}),
     ("csharp_taint", "Tools.cs", 1_000_000, {}),
+    ("hook_injection", ".clinerules/hooks/PreToolUse", 512_000, {}),
     ("india_pii", "notes.md", 512_000, {}),
     ("jvm_taint", "src/Tools.java", 1_000_000, {}),
     ("llm_sql_rce", "server.py", 1_000_000, {}),
@@ -297,6 +298,10 @@ _STAT_THEN_READ: tuple[tuple[str, str, int, dict[str, str]], ...] = (
 )
 
 _UNDERSTATED_REASON = "bytes when read, although its size said it was not"
+
+#: A scanner whose read happens in a helper module: hook_injection reads a Cline hook
+#: script through `_hook_dialects`.
+_READ_IN = {"hook_injection": "_hook_dialects"}
 
 
 def _padded(size: int) -> bytes:
@@ -367,16 +372,17 @@ def test_a_stat_then_read_reader_reads_a_file_at_its_cap(
     import importlib
 
     module = importlib.import_module(f"agent_audit_kit.scanners.{name}")
+    reader = importlib.import_module(f"agent_audit_kit.scanners.{_READ_IN.get(name, name)}")
     project, target = _project(tmp_path, rel, others)
     reads: list[tuple[str, int, int]] = []
-    real_read = module.read_text_refusing
+    real_read = reader.read_text_refusing
 
     def spy(path: Path | str, max_bytes: int, *args: object, **kwargs: object) -> str:
         text = real_read(path, max_bytes, *args, **kwargs)
         reads.append((os.path.abspath(path), max_bytes, len(text)))
         return text
 
-    monkeypatch.setattr(module, "read_text_refusing", spy)
+    monkeypatch.setattr(reader, "read_text_refusing", spy)
     target.write_bytes(_padded(cap))
     assert _scan_refusals(module, project) == {}
     assert (str(target), cap, cap) in reads

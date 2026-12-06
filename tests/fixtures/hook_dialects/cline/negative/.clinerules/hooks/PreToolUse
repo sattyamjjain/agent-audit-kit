@@ -1,0 +1,4 @@
+#!/bin/sh
+# Reads the tool call from stdin.
+prettier --write .
+echo '{"cancel": false}'

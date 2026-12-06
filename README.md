@@ -21,7 +21,7 @@
 
 Static security scanner for MCP-connected AI agent pipelines. It finds
 misconfigurations, hardcoded secrets, tool poisoning, rug pulls, trust-boundary
-violations and tainted data flows across **19 agent platforms** — and emits the
+violations and tainted data flows across **20 agent platforms** — and emits the
 compliance evidence an auditor asks for afterwards.
 
 It runs fully offline on Linux, macOS and Windows. No account, no telemetry, no
@@ -102,7 +102,7 @@ until their precision is published in
 | **Secret Exposure** | <!-- category-count:SECRET_EXPOSURE -->26<!-- /category-count --> | Provider keys, tokens in configs and env files, credentials in logs |
 | **Agent Config** | <!-- category-count:AGENT_CONFIG -->24<!-- /category-count --> | Permission escalation, auto-approve, headless trust in CI, an instruction file that launches `claude` with permission checks off |
 | **A2A Protocol** | <!-- category-count:A2A_PROTOCOL -->20<!-- /category-count --> | Missing mutual auth, unbounded delegation, transitive trust |
-| **Hook Injection** | <!-- category-count:HOOK_INJECTION -->18<!-- /category-count --> | Hook RCE, exfiltration through lifecycle hooks, a PreToolUse hook whose script is missing (open when the program exits 1 or 127, blocking every call when it exits 2) |
+| **Hook Injection** | <!-- category-count:HOOK_INJECTION -->18<!-- /category-count --> | Hook RCE, exfiltration through the hook files of nine clients, a PreToolUse hook whose script is missing (open on exit 1 or 127, blocking on exit 2) |
 | **Taint Analysis** | <!-- category-count:TAINT_ANALYSIS -->30<!-- /category-count --> | `@tool` parameters reaching shell, SQL, filesystem and network sinks, a request header that picks the class the server imports (across files), request credentials that log into the database, a server's tool-schema `$ref` the client fetches |
 | **Transport Security** | <!-- category-count:TRANSPORT_SECURITY -->27<!-- /category-count --> | Cleartext transports, DNS rebinding, session and body-size limits, a localhost-only gate decided by the `Host` header instead of the socket peer |
 | **Legal Compliance** | <!-- category-count:LEGAL_COMPLIANCE -->19<!-- /category-count --> | Copyleft licences, PII surface, and regional AI duties |
@@ -252,7 +252,7 @@ Four of them read what an install leaves behind, not only what the repository de
 
 Three more scanners judge what a project launches, sandboxes and runs on: [launch, sandbox and runtime checks](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/launch-and-runtime-scanners.md).
 
-<!-- test-count:total -->8,657<!-- /test-count --> test functions. 27 CLI commands. Releases are Sigstore-signed
+<!-- test-count:total -->8,687<!-- /test-count --> test functions. 27 CLI commands. Releases are Sigstore-signed
 and ship a deterministic rule bundle.
 
 Mechanical fix recipes cover <!-- fix-recipe-coverage:count -->11<!-- /fix-recipe-coverage --> of <!-- rule-count:total -->686<!-- /rule-count --> rules

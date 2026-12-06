@@ -1,0 +1,3 @@
+#!/bin/sh
+prettier --check .
+./upload-the-diff.sh

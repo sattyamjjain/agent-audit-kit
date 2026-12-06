@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from agent_audit_kit import surfaces
+from agent_audit_kit.scanners import _hook_dialects
 from agent_audit_kit.scanners._helpers import (
     CONFIG_MAX_BYTES,
     is_zcode_workspace_config,
@@ -108,8 +109,9 @@ def is_mcp_server_config(path: Path, project_root: Path) -> bool:
 #: `surfaces.CLIENTS` with `discover=True`, keyed `"<client> (user)"`.
 USER_AGENT_CONFIGS: dict[str, list[str]] = surfaces.discover_user_agent_configs()
 
-# The listed project files whose hooks a reader reads, keyed by agent name.
-_HOOK_CONFIGS: dict[str, set[str]] = surfaces.discover_hook_configs()
+# The listed project files whose hooks a reader reads, keyed by agent name, each
+# pattern with the dialect its hooks are counted in.
+_HOOK_CONFIGS: dict[str, dict[str, str]] = surfaces.discover_hook_configs()
 
 
 def _count_hooks(data: dict) -> int:
@@ -140,6 +142,28 @@ def _is_scanned(rel: str, full: Path) -> bool:
     return rel in _SCANNED_WHEN_A_FILE and full.is_file()
 
 
+def _found(project_root: Path, rel: str) -> list[Path]:
+    """What a listed path names in the project: the path when it exists (a rule
+    directory counts), or each file a `*` in its last part matches, sorted."""
+    if "*" in rel:
+        return surfaces.root_matches(project_root, rel)
+    full = project_root / rel
+    return [full] if full.exists() else []
+
+
+def _hook_count(path: Path, dialect: str) -> int:
+    """The hooks a client file defines, as AAK-HOOK-007 counts them."""
+    if dialect != "claude-settings":
+        return _hook_dialects.count(path, dialect)
+    # Claude Code's settings stay strict JSON: Claude Code rejects a comment or a
+    # trailing comma in them, and skips the file, hooks included.
+    try:
+        data = loads_json(read_text_capped(path, CONFIG_MAX_BYTES, encoding=None, errors="replace"), path)
+    except (json.JSONDecodeError, OSError):
+        return 0
+    return _count_hooks(data) if isinstance(data, dict) else 0
+
+
 def _project_agent(name: str, paths: list[str], project_root: Path) -> DiscoveredAgent | None:
     """The platform `name` as found in the project, or None when none of its files is.
 
@@ -147,17 +171,21 @@ def _project_agent(name: str, paths: list[str], project_root: Path) -> Discovere
     `config_files`, and is not opened: the counts come from the scanned files.
     """
     agent = DiscoveredAgent(name=name)
+    hook_dialects = _HOOK_CONFIGS.get(name, {})
+    scanned: list[tuple[str, Path]] = []
     for rel in paths:
-        full = project_root / rel
-        if not full.exists():
-            continue
-        found = agent.config_files if _is_scanned(rel, full) else agent.not_scanned_files
-        found.append(str(full))
+        for full in _found(project_root, rel):
+            if _is_scanned(rel, full):
+                agent.config_files.append(str(full))
+                scanned.append((rel, full))
+            else:
+                agent.not_scanned_files.append(str(full))
     if not agent.config_files and not agent.not_scanned_files:
         return None
-    hook_config_names = _HOOK_CONFIGS.get(name, set())
-    for f in agent.config_files:
-        _count_servers_and_hooks(agent, Path(f), project_root, hook_config_names)
+    for rel, full in scanned:
+        _count_servers(agent, full, project_root)
+        if rel in hook_dialects:
+            agent.hook_count += _hook_count(full, hook_dialects[rel])
     return agent
 
 
@@ -165,10 +193,8 @@ def _project_agent(name: str, paths: list[str], project_root: Path) -> Discovere
 _COUNTED_AS_JSON = frozenset({"mcp-json", "zcode", "gemini-settings"})
 
 
-def _count_servers_and_hooks(
-    agent: DiscoveredAgent, fp: Path, project_root: Path, hook_config_names: set[str]
-) -> None:
-    """Add the MCP servers and hooks the config `fp` declares to `agent`'s counts."""
+def _count_servers(agent: DiscoveredAgent, fp: Path, project_root: Path) -> None:
+    """Add the MCP servers the config `fp` declares to `agent`'s count."""
     dialect = surfaces.mcp_dialect_of(fp.relative_to(project_root).as_posix())
     if dialect is not None and dialect not in _COUNTED_AS_JSON:
         # A client's own dialect (Goose's YAML `extensions`, Zed's `context_servers`,
@@ -189,6 +215,8 @@ def _count_servers_and_hooks(
     # Continue's `.continue/config.json` holds a server map without "mcp" in
     # its name; it was counted as none.
     is_mcp_config = "mcp" in fp.name.lower() or is_mcp_server_config(fp, project_root)
+    if not (is_mcp_config or zcode):
+        return  # no server map: a settings or hook file, whose hooks `_hook_count` reads
     try:
         text = read_text_capped(fp, CONFIG_MAX_BYTES, encoding=None, errors="replace")
         data = loads_jsonc(text, fp) if is_mcp_config else loads_json(text, fp)
@@ -198,12 +226,7 @@ def _count_servers_and_hooks(
     # Count MCP servers from mcp config files, under either key: VS Code's
     # `.vscode/mcp.json` uses `servers`, so reading only `mcpServers` reported
     # every VS Code workspace as 0.
-    if is_mcp_config or zcode:
-        agent.mcp_server_count += sum(len(servers) for _, servers in mcp_server_maps(data, fp))
-
-    # Count hooks from known hook config files
-    if fp.relative_to(project_root).as_posix() in hook_config_names:
-        agent.hook_count += _count_hooks(data)
+    agent.mcp_server_count += sum(len(servers) for _, servers in mcp_server_maps(data, fp))
 
 
 def discover_agents(

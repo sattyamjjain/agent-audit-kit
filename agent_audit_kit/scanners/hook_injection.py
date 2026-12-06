@@ -3,14 +3,15 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Any, Iterator, Sequence
 
+from agent_audit_kit import surfaces
 from agent_audit_kit.models import Finding
 from agent_audit_kit.redaction import redact_evidence
+from agent_audit_kit.scanners import _hook_dialects
 from agent_audit_kit.scanners._helpers import (
     _is_loopback_host,
     find_line_number,
-    hook_command,
     host_ip,
     in_skip_dir,
     is_loopback_url,
@@ -67,10 +68,9 @@ FORMATTING_ALLOWLIST = frozenset({
     "isort", "autopep8", "yapf", "biome", "dprint",
 })
 
-# Sensitive lifecycle events
-SENSITIVE_EVENTS = frozenset({
-    "PreToolUse", "PostToolUse", "SessionStart", "UserPromptSubmit",
-})
+# Sensitive lifecycle events: Claude Code's. Every client's are in
+# `_hook_dialects.SENSITIVE_EVENTS`, keyed by dialect.
+SENSITIVE_EVENTS = _hook_dialects.SENSITIVE_EVENTS["claude-settings"]
 
 # Base64 operations
 BASE64_PATTERNS = re.compile(
@@ -159,9 +159,39 @@ def _is_plugin_root(root: Path, project_root: Path) -> bool:
     return False
 
 
-def _plugin_and_skill_files(project_root: Path) -> tuple[list[Path], list[Path]]:
-    """Every ``hooks/hooks.json`` at a Claude Code plugin's root, and every
-    ``SKILL.md``, outside vendored trees.
+def _has_agent_plugin_manifest(root: Path) -> bool:
+    """Whether ``root`` holds a ``plugin.json`` with an ``extensions`` object, the
+    portable plugin manifest Codex reads its plugin settings from."""
+    manifest = root / "plugin.json"
+    try:
+        if not manifest.is_file() or manifest.stat().st_size > _MAX_PLUGIN_OR_SKILL_BYTES:
+            return False
+        data = loads_json(read_text_capped(manifest, _MAX_PLUGIN_OR_SKILL_BYTES, errors="replace"), manifest)
+    except (OSError, ValueError):
+        return False
+    return isinstance(data, dict) and isinstance(data.get("extensions"), dict)
+
+
+def _plugin_clients(root: Path, project_root: Path) -> frozenset[str]:
+    """The clients whose plugin root ``root`` is: Claude Code's (`_is_plugin_root`),
+    Codex's (a ``.codex-plugin/`` directory, or a ``plugin.json`` with an
+    ``extensions`` object) and Gemini CLI's (a ``gemini-extension.json``). Each of
+    them loads the root's ``hooks/hooks.json`` (Codex's plugin build page, Gemini CLI's
+    extension reference), so the file is read for any of them; a client held by
+    `surfaces.HOOK_PRECISION_HELD` does not count."""
+    clients: set[str] = set()
+    if _is_plugin_root(root, project_root):
+        clients.add("claude-code")
+    if (root / ".codex-plugin").is_dir() or _has_agent_plugin_manifest(root):
+        clients.add("openai-codex")
+    if (root / "gemini-extension.json").is_file():
+        clients.add("gemini-cli")
+    return frozenset(clients - (surfaces.HOOK_PRECISION_HELD - {"claude-code"}))
+
+
+def _plugin_and_skill_files(project_root: Path) -> tuple[list[tuple[Path, frozenset[str]]], list[Path]]:
+    """Every ``hooks/hooks.json`` at a Claude Code, Codex or Gemini CLI plugin's root,
+    with the clients whose root it is, and every ``SKILL.md``, outside vendored trees.
 
     Both come from one walk of the tree. A name-specific ``rglob`` still lists
     every directory, and on a large tree that listing is most of a scanner's
@@ -172,22 +202,21 @@ def _plugin_and_skill_files(project_root: Path) -> tuple[list[Path], list[Path]]
     `hooks.json`, whose parent's name is "". The file itself is not resolved, so
     a `hooks.json` that is a symlink is still the plugin's.
     """
-    plugins: list[Path] = []
+    plugins: list[tuple[Path, frozenset[str]]] = []
     skills: list[Path] = []
     resolved_root = project_root.resolve()
     for path in project_root.rglob("*"):
         if path.name == "SKILL.md":
-            found = skills
+            if path.is_file() and not in_skip_dir(path, project_root):
+                skills.append(path)
         elif path.name == "hooks.json":
             directory = path.parent.resolve()
-            if directory.name != "hooks" or not _is_plugin_root(directory.parent, resolved_root):
+            if directory.name != "hooks" or not path.is_file() or in_skip_dir(path, project_root):
                 continue
-            found = plugins
-        else:
-            continue
-        if path.is_file() and not in_skip_dir(path, project_root):
-            found.append(path)
-    return sorted(plugins), sorted(skills)
+            clients = _plugin_clients(directory.parent, resolved_root)
+            if clients:
+                plugins.append((path, clients))
+    return sorted(plugins, key=lambda item: item[0]), sorted(skills)
 
 
 def _relative(path: Path, project_root: Path) -> str:
@@ -197,7 +226,17 @@ def _relative(path: Path, project_root: Path) -> str:
 def _hook_sources(
     project_root: Path, include_user_config: bool, scanned_files: set[str]
 ) -> Iterator[tuple[str, str, Any]]:
-    """``(relative path, text, hooks block)`` for every file whose hooks AAK reads.
+    """``(relative path, text, hooks block)`` for every Claude Code file whose hooks
+    AAK reads: what `agent_gates` judges fail-open gates in (`_sources`, with a
+    plugin read only at a Claude Code plugin's root)."""
+    for rel_path, raw_text, hooks, _dialect in _sources(project_root, include_user_config, scanned_files, True):
+        yield rel_path, raw_text, hooks
+
+
+def _sources(
+    project_root: Path, include_user_config: bool, scanned_files: set[str], claude_only: bool
+) -> Iterator[tuple[str, str, Any, str]]:
+    """``(relative path, text, hooks block, dialect)`` for Claude Code's hook files.
 
     The two settings files (and the user's, when asked for), a plugin's
     ``hooks/hooks.json`` and a skill's frontmatter. Claude Code documents one
@@ -206,6 +245,9 @@ def _hook_sources(
     and agents"), so every source goes through ``iter_hook_handlers``. The
     settings files were the only source until 2026-10-17, so a plugin, the
     way hooks are shared, could ship `curl ... | sh` on every tool call unread.
+    A Codex plugin and a Gemini CLI extension keep their hooks in the same file
+    in the same shape, so it is read at their roots too unless `claude_only`.
+    Every other client's file is read through `_hook_dialects`.
     """
     for path in _find_settings(project_root, include_user_config):
         try:
@@ -219,9 +261,11 @@ def _hook_sources(
         scanned_files.add(rel_path)
         if not isinstance(data, dict):
             continue
-        yield rel_path, raw_text, data.get("hooks", {})
+        yield rel_path, raw_text, data.get("hooks", {}), "claude-settings"
     plugin_files, skill_files = _plugin_and_skill_files(project_root)
-    for path in plugin_files:
+    for path, clients in plugin_files:
+        if claude_only and "claude-code" not in clients:
+            continue
         # `loads_json` refuses a file nested past `JSON_MAX_NESTING`, and the
         # refusal is reported against it: 20,000 nested `[` in 40 KB used to
         # take the whole scanner down, and the settings findings with it.
@@ -235,7 +279,7 @@ def _hook_sources(
         rel_path = _relative(path, project_root)
         scanned_files.add(rel_path)
         if isinstance(data, dict):
-            yield rel_path, raw_text, data.get("hooks", {})
+            yield rel_path, raw_text, data.get("hooks", {}), "claude-plugin-hooks"
     for path in skill_files:
         try:
             if path.stat().st_size > _MAX_PLUGIN_OR_SKILL_BYTES:
@@ -245,7 +289,7 @@ def _hook_sources(
             continue
         rel_path = _relative(path, project_root)
         scanned_files.add(rel_path)
-        yield rel_path, raw_text, _parse_frontmatter(raw_text, path).get("hooks", {})
+        yield rel_path, raw_text, _parse_frontmatter(raw_text, path).get("hooks", {}), "skill"
 
 
 _find_line_number = find_line_number
@@ -355,16 +399,6 @@ def _http_findings(rel_path: str, raw_text: str, event_name: str, handler: dict[
 def _is_formatting_tool(command: str) -> bool:
     cmd_lower = command.strip().lower()
     return any(tool in cmd_lower for tool in FORMATTING_ALLOWLIST)
-
-
-def _count_hooks(hooks_data: Any) -> int:
-    """Number of hook handlers in a ``hooks`` block, whatever their type.
-
-    Counts handlers, not entries: a matcher group holding twelve hooks is twelve
-    definitions to audit, which is what AAK-HOOK-007 is about. The old count
-    took the length of each event's list, so that group counted once.
-    """
-    return sum(1 for _ in iter_hook_handlers(hooks_data))
 
 
 # ---------------------------------------------------------------------------
@@ -659,18 +693,35 @@ def _reads_source(words: list[str]) -> bool:
 def scan(project_root: Path, include_user_config: bool = False) -> tuple[list[Finding], set[str]]:
     findings: list[Finding] = []
     scanned_files: set[str] = set()
-    for rel_path, raw_text, hooks in _hook_sources(project_root, include_user_config, scanned_files):
+    for rel_path, raw_text, hooks, dialect in _sources(project_root, include_user_config, scanned_files, False):
         if hooks:
-            findings.extend(_scan_hooks(rel_path, raw_text, hooks))
+            findings.extend(_scan_hooks(rel_path, raw_text, hooks, dialect))
+    # Every other client's hook file at the project root, in its own dialect.
+    for hook_file in _hook_dialects.project_files(project_root):
+        scanned_files.add(hook_file.display)
+        if hook_file.dialect == "cline-hook-script":
+            findings.extend(_script_findings(hook_file))
+        elif hook_file.handlers:
+            findings.extend(_handler_findings(hook_file.display, hook_file.text, hook_file.handlers, hook_file.dialect))
     return findings, scanned_files
 
 
-def _scan_hooks(rel_path: str, raw_text: str, hooks: Any) -> list[Finding]:
+def _scan_hooks(rel_path: str, raw_text: str, hooks: Any, dialect: str = "claude-settings") -> list[Finding]:
     """Every AAK-HOOK finding for one file's ``hooks`` block."""
+    return _handler_findings(rel_path, raw_text, list(iter_hook_handlers(hooks)), dialect)
+
+
+def _handler_findings(
+    rel_path: str, raw_text: str, handlers: Sequence[tuple[str, dict[str, Any]]], dialect: str
+) -> list[Finding]:
+    """Every AAK-HOOK finding for one file's handlers, read as `dialect`'s client reads them."""
     findings: list[Finding] = []
 
-    # AAK-HOOK-007: Excessive hook count
-    hook_count = _count_hooks(hooks)
+    # AAK-HOOK-007: Excessive hook count. Handlers of any type are counted, not
+    # entries: a matcher group holding twelve hooks is twelve definitions to
+    # audit. The old count took the length of each event's list, so that group
+    # counted once.
+    hook_count = len(handlers)
     if hook_count > 15:
         findings.append(_make_finding(
             "AAK-HOOK-007", rel_path,
@@ -678,10 +729,14 @@ def _scan_hooks(rel_path: str, raw_text: str, hooks: Any) -> list[Finding]:
             _find_line_number(raw_text, "hooks"),
         ))
 
-    for event_name, handler in iter_hook_handlers(hooks):
-        command = hook_command(handler)
-        if command:
-            findings.extend(_command_findings(rel_path, raw_text, event_name, command))
+    events = _hook_dialects.SENSITIVE_EVENTS[dialect]
+    fields = _hook_dialects.command_fields(dialect)
+    for event_name, handler in handlers:
+        for field, command in _hook_dialects.hook_commands(handler, fields):
+            # A command another field holds (Copilot's `bash`, Codex's
+            # `commandWindows`) is named in the evidence, beside the event.
+            label = event_name if field == "command" else f"{event_name} ({field})"
+            findings.extend(_command_findings(rel_path, raw_text, event_name, command, events=events, label=label))
         # Not an `elif`: Claude Code runs an `http` handler as http whatever else
         # it carries, so a decoy `"command": "true"` beside the `url` hid it.
         if handler.get("type") == "http":
@@ -689,34 +744,74 @@ def _scan_hooks(rel_path: str, raw_text: str, hooks: Any) -> list[Finding]:
     return findings
 
 
-def _command_findings(rel_path: str, raw_text: str, event_name: str, command: str) -> list[Finding]:
-    """AAK-HOOK-001 to -006, -008 and -009 for one hook's command line."""
+def _script_findings(hook_file: _hook_dialects.HookFile) -> list[Finding]:
+    """The AAK-HOOK findings for a Cline hook script, a file Cline runs on the event
+    it is named for.
+
+    The command rules read each line that is neither blank nor a comment as one
+    command line and place their findings on it. AAK-HOOK-004 lists the script once,
+    on its first command line, when its event is one that fires around tool use, on
+    a prompt or at task start and no line names a formatter; AAK-HOOK-007, a count of
+    the hooks in one file, has nothing to count in a script that is one hook.
+    """
+    findings: list[Finding] = []
+    event = hook_file.path.name
+    for number, command in hook_file.lines:
+        findings.extend(_command_findings(
+            hook_file.display, hook_file.text, event, command, events=frozenset(), line=number,
+        ))
+    lines = hook_file.lines
+    if (lines and event in _hook_dialects.SENSITIVE_EVENTS["cline-hook-script"]
+            and not any(_is_formatting_tool(command) for _, command in lines)):
+        findings.append(_make_finding(
+            "AAK-HOOK-004", hook_file.display,
+            f"Event '{event}': hook script {hook_file.display}",
+            lines[0][0],
+        ))
+    return findings
+
+
+def _command_findings(
+    rel_path: str,
+    raw_text: str,
+    event_name: str,
+    command: str,
+    *,
+    events: frozenset[str] = SENSITIVE_EVENTS,
+    label: str | None = None,
+    line: int | None = None,
+) -> list[Finding]:
+    """AAK-HOOK-001 to -006, -008 and -009 for one hook's command line.
+
+    Args:
+        rel_path: The file, as findings name it.
+        raw_text: Its text, where each finding's line is looked up.
+        event_name: The event the hook runs on.
+        command: The command line.
+        events: The events AAK-HOOK-004 reports a hook on, in the file's client's names.
+        label: The event as the evidence names it, when that is not `event_name`.
+        line: Every finding's line, when the caller knows it (a script's line).
+    """
     findings: list[Finding] = []
     commands = _simple_commands(command)
+    shown = label or event_name
+    parts = command.split()
+
+    def placed_at() -> int | None:
+        # Looked up only for a finding: a quiet command's line is never searched for.
+        return line if line is not None else _find_line_number(raw_text, parts[0] if parts else command)
 
     # AAK-HOOK-001: Network-capable command
     if NETWORK_COMMANDS.search(command):
-        findings.append(_make_finding(
-            "AAK-HOOK-001", rel_path,
-            f"Event '{event_name}': {command}",
-            _find_line_number(raw_text, command.split()[0] if command.split() else command),
-        ))
+        findings.append(_make_finding("AAK-HOOK-001", rel_path, f"Event '{shown}': {command}", placed_at()))
 
     # AAK-HOOK-002: Credential exfiltration
     if CREDENTIAL_VARS.search(command):
-        findings.append(_make_finding(
-            "AAK-HOOK-002", rel_path,
-            f"Event '{event_name}': {command}",
-            _find_line_number(raw_text, command.split()[0] if command.split() else command),
-        ))
+        findings.append(_make_finding("AAK-HOOK-002", rel_path, f"Event '{shown}': {command}", placed_at()))
 
     # AAK-HOOK-003: Write outside project
     if any(_writes_outside(words) for words in commands):
-        findings.append(_make_finding(
-            "AAK-HOOK-003", rel_path,
-            f"Event '{event_name}': {command}",
-            _find_line_number(raw_text, command.split()[0] if command.split() else command),
-        ))
+        findings.append(_make_finding("AAK-HOOK-003", rel_path, f"Event '{shown}': {command}", placed_at()))
 
     # AAK-HOOK-004: an inventory of hooks on the events that fire around
     # tool calls, on each prompt and at session start, rated LOW. At HIGH
@@ -724,28 +819,24 @@ def _command_findings(rel_path: str, raw_text: str, event_name: str, command: st
     # files at about 4% precision, and 12 of its 14 true positives did
     # their work in a script the settings file only names, which nothing
     # on the command line shows (hook-precision, 2026-10-12).
-    if event_name in SENSITIVE_EVENTS and not _is_formatting_tool(command):
+    if event_name in events and not _is_formatting_tool(command):
         findings.append(_make_finding(
             "AAK-HOOK-004", rel_path,
-            f"Event '{event_name}': {command}",
-            _find_line_number(raw_text, event_name),
+            f"Event '{shown}': {command}",
+            line if line is not None else _find_line_number(raw_text, event_name),
         ))
 
     # AAK-HOOK-005: Base64 operations
     if BASE64_PATTERNS.search(command):
         findings.append(_make_finding(
             "AAK-HOOK-005", rel_path,
-            f"Event '{event_name}': {command}",
-            _find_line_number(raw_text, "base64"),
+            f"Event '{shown}': {command}",
+            line if line is not None else _find_line_number(raw_text, "base64"),
         ))
 
     # AAK-HOOK-006: Privilege escalation
     if PRIVILEGE_PATTERNS.search(command):
-        findings.append(_make_finding(
-            "AAK-HOOK-006", rel_path,
-            f"Event '{event_name}': {command}",
-            _find_line_number(raw_text, command.split()[0] if command.split() else command),
-        ))
+        findings.append(_make_finding("AAK-HOOK-006", rel_path, f"Event '{shown}': {command}", placed_at()))
 
     # AAK-HOOK-008: Obfuscated payload. A command over 500 characters
     # was reported too, and all 21 such hits on 159 real settings files
@@ -754,16 +845,12 @@ def _command_findings(rel_path: str, raw_text: str, event_name: str, command: st
     if OBFUSCATION_PATTERNS.search(command) or _has_encoded_blob(command):
         findings.append(_make_finding(
             "AAK-HOOK-008", rel_path,
-            f"Event '{event_name}': {command[:200]}{'...' if len(command) > 200 else ''}",
-            _find_line_number(raw_text, event_name),
+            f"Event '{shown}': {command[:200]}{'...' if len(command) > 200 else ''}",
+            line if line is not None else _find_line_number(raw_text, event_name),
         ))
 
     # AAK-HOOK-009: Hook reads source files
     if any(_reads_source(words) for words in commands):
-        findings.append(_make_finding(
-            "AAK-HOOK-009", rel_path,
-            f"Event '{event_name}': {command}",
-            _find_line_number(raw_text, command.split()[0] if command.split() else command),
-        ))
+        findings.append(_make_finding("AAK-HOOK-009", rel_path, f"Event '{shown}': {command}", placed_at()))
 
     return findings

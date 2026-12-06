@@ -48,6 +48,11 @@ READER_SETS: dict[str, frozenset[str]] = {
     ),
     "agent_config._AGENT_CONFIG_FILES": frozenset(agent_config._AGENT_CONFIG_FILES),
     "hook_injection.SETTINGS_FILES": frozenset(hook_injection.SETTINGS_FILES),
+    # Every other client's hook file at the root, in its own dialect (`_hook_dialects.project_files`).
+    "_hook_dialects.project_files": frozenset(
+        s.pattern for s in surfaces.rows(scope="project", kinds=("hooks",), readers="hook_injection")
+        if "**" not in s.pattern
+    ),
     "ZCODE_WORKSPACE_CONFIG_NAMES": frozenset(ZCODE_WORKSPACE_CONFIG_NAMES),
     "ide_task_rce": frozenset({".vscode/tasks.json", ".vscode/launch.json"}),
 }
@@ -78,22 +83,29 @@ def test_a_not_yet_scanned_path_is_listed_and_read_by_no_reader(path: str) -> No
 def test_the_paths_no_client_document_names_are_gone() -> None:
     assert ".kiro/rules" not in LISTED
     assert ".kiro/mcp.json" not in LISTED
-    assert AGENT_CONFIGS["Kiro"] == [".kiro/settings/mcp.json", ".kiro/steering"]
+    assert AGENT_CONFIGS["Kiro"] == [
+        ".kiro/settings/mcp.json", ".kiro/steering", ".kiro/hooks/*.json", ".kiro/hooks/*.kiro.hook",
+    ]
     assert AGENT_CONFIGS["Roo Code"] == [".roo/mcp.json", ".roo/rules", ".roorules"]
     assert AGENT_CONFIGS["Gemini CLI"] == [".gemini/settings.json"]
     assert AGENT_CONFIGS["Claude Desktop"] == ["claude_desktop_config.json"]
 
 
+def _concrete(path: str) -> str:
+    """A file a listed path names: a `*` in a hook folder's pattern as `probe`."""
+    return path.replace("*", "probe")
+
+
 def _project(root: Path, as_file: frozenset[str] = frozenset()) -> Path:
     """Every listed path, a rule directory as a directory holding one rule file."""
     for path in LISTED:
-        target = root / path
+        target = root / _concrete(path)
         if path in DIRECTORIES and path not in as_file:
             target.mkdir(parents=True, exist_ok=True)
             (target / "rules.md").write_text("# Rules\nUse tabs.\n")
             continue
         target.parent.mkdir(parents=True, exist_ok=True)
-        if path.endswith((".json", ".jsonc")):
+        if path.endswith((".json", ".jsonc", ".hook")):
             target.write_text(json.dumps({"mcpServers": {}}))
         elif path.endswith(".yaml"):
             target.write_text("extensions: {}\n")
@@ -117,7 +129,7 @@ def _read_by_client_readers(root: Path) -> set[str]:
 
 def test_the_client_readers_read_every_path_listed_as_scanned(tmp_path: Path) -> None:
     read = _read_by_client_readers(_project(tmp_path))
-    scanned = [path for path in LISTED if path not in NOT_YET_SCANNED]
+    scanned = [_concrete(path) for path in LISTED if path not in NOT_YET_SCANNED]
     assert [path for path in scanned if path not in read] == []
 
 
@@ -131,8 +143,8 @@ def test_discover_puts_each_found_file_where_the_readers_put_it(tmp_path: Path) 
     agents = {agent.name: agent for agent in discover_agents(project_root=root)}
     for name, paths in AGENT_CONFIGS.items():
         agent = agents[name]
-        assert agent.config_files == [str(root / p) for p in paths if p not in NOT_YET_SCANNED], name
-        assert agent.not_scanned_files == [str(root / p) for p in paths if p in NOT_YET_SCANNED], name
+        assert agent.config_files == [str(root / _concrete(p)) for p in paths if p not in NOT_YET_SCANNED], name
+        assert agent.not_scanned_files == [str(root / _concrete(p)) for p in paths if p in NOT_YET_SCANNED], name
 
 
 def test_a_roo_rules_file_is_read_and_listed_as_scanned(tmp_path: Path) -> None:

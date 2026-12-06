@@ -1,0 +1,11 @@
+{
+  "name": "guard",
+  "version": "1.0.0",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Guard"
+      }
+    }
+  }
+}

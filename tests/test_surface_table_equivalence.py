@@ -32,23 +32,30 @@ CORPUS_ROOTS = (REPO_ROOT / "tests" / "fixtures", REPO_ROOT / "examples")
 AGENT_CONFIGS = {
     "Claude Code": [".mcp.json", ".claude/settings.json", ".claude/settings.local.json", ".claude/CLAUDE.md"],
     "Claude Desktop": ["claude_desktop_config.json"],
-    "Cursor": [".cursor/mcp.json", ".cursorrules"],
+    # Each client's project hook files, once the hook dialect reader reads them (feat/hook-dialects).
+    "Cursor": [".cursor/mcp.json", ".cursorrules", ".cursor/hooks.json"],
     "VS Code Copilot": [
         ".vscode/mcp.json", ".github/copilot-instructions.md", ".vscode/tasks.json", ".vscode/launch.json",
-        ".github/mcp.json",
+        ".github/mcp.json", ".github/hooks/*.json", ".github/copilot/settings.json",
+        ".github/copilot/settings.local.json",
     ],
-    "Windsurf": [".windsurf/mcp.json", ".windsurfrules"],
+    "Windsurf": [".windsurf/mcp.json", ".windsurfrules", ".windsurf/hooks.json"],
     "Amazon Q": [".amazonq/mcp.json"],
     "Gemini CLI": [".gemini/settings.json"],
     "Goose": [".config/goose/config.yaml", ".goose/config.yaml", ".goose/config.json"],
     "Continue": [".continue/config.json"],
     "Roo Code": [".roo/mcp.json", ".roo/rules", ".roorules"],
-    "Kiro": [".kiro/settings/mcp.json", ".kiro/steering"],
+    "Kiro": [".kiro/settings/mcp.json", ".kiro/steering", ".kiro/hooks/*.json", ".kiro/hooks/*.kiro.hook"],
     "ZCode": ["zcode.json", ".zcode/config.json"],
     # Codex, once its config reader and the MCP readers read `.codex/config.toml` (feat/codex-config).
-    "OpenAI Codex": [".codex/config.toml"],
-    # The six clients the MCP dialect reader added (feat/mcp-dialects).
-    "Devin Desktop": [".devin/mcp_config.json", ".devin/mcp_config.local.json"],
+    "OpenAI Codex": [".codex/config.toml", ".codex/hooks.json"],
+    # The six clients the MCP dialect reader added (feat/mcp-dialects), Devin's hook files with them.
+    "Devin Desktop": [
+        ".devin/mcp_config.json", ".devin/mcp_config.local.json", ".devin/hooks.v1.json", ".devin/config.json",
+        ".devin/config.local.json",
+    ],
+    # Cline, whose only project files AAK reads are its hook scripts (feat/hook-dialects).
+    "Cline": [".clinerules/hooks/*"],
     "Zed": [".zed/settings.json"],
     "OpenCode": ["opencode.json", "opencode.jsonc", ".opencode/opencode.json", ".opencode/opencode.jsonc"],
     "Amp": [".amp/settings.json", ".amp/settings.jsonc"],
@@ -79,7 +86,23 @@ MCP_SERVER_CONFIGS = (
 )
 NOT_YET_SCANNED = (".goose/config.json", ".roo/rules", ".roorules", ".kiro/steering")
 SCANNED_WHEN_A_FILE = frozenset({".roo/rules"})
-HOOK_CONFIGS = {"Claude Code": {".claude/settings.json", ".claude/settings.local.json"}}
+HOOK_CONFIGS = {
+    "Claude Code": {".claude/settings.json": "claude-settings", ".claude/settings.local.json": "claude-settings"},
+    "Cursor": {".cursor/hooks.json": "cursor-hooks"},
+    "VS Code Copilot": {
+        ".github/hooks/*.json": "copilot-hooks", ".github/copilot/settings.json": "copilot-settings",
+        ".github/copilot/settings.local.json": "copilot-settings",
+    },
+    "Windsurf": {".windsurf/hooks.json": "windsurf-hooks"},
+    "Gemini CLI": {".gemini/settings.json": "gemini-settings"},
+    "Kiro": {".kiro/hooks/*.json": "kiro-hooks", ".kiro/hooks/*.kiro.hook": "kiro-hook-legacy"},
+    "OpenAI Codex": {".codex/config.toml": "codex-toml", ".codex/hooks.json": "codex-hooks-json"},
+    "Devin Desktop": {
+        ".devin/hooks.v1.json": "devin-hooks-v1", ".devin/config.json": "devin-config",
+        ".devin/config.local.json": "devin-config",
+    },
+    "Cline": {".clinerules/hooks/*": "cline-hook-script"},
+}
 GOOSE_YAML_CONFIGS = (".config/goose/config.yaml", ".goose/config.yaml")
 HEADLESS_MCP_CONFIGS = (".mcp.json", ".cursor/mcp.json")
 
@@ -147,7 +170,7 @@ def test_a_scanner_constant_derived_from_them_is_unchanged() -> None:
 
 def test_the_platform_count_is_the_one_written_here() -> None:
     """`check_counts.py` counts `len(discovery.AGENT_CONFIGS)` as the platform count."""
-    assert len(discovery.AGENT_CONFIGS) == len(AGENT_CONFIGS) == 19
+    assert len(discovery.AGENT_CONFIGS) == len(AGENT_CONFIGS) == 20
 
 
 def _corpus_dirs() -> list[Path]:
@@ -220,19 +243,21 @@ def test_the_surface_patterns_accept_what_the_seed_accepted_on_the_corpus() -> N
     changed = sorted(p for p in paths if old(p) != surfaces.is_agent_surface(p))
     # Since the table landed, the MCP dialect reader made each other client's MCP
     # config a surface (Zed's, OpenCode's, Amp's, VS Code's settings, MCPB and
-    # Registry manifests): those paths are added, and nothing the seed accepted is lost.
-    assert [p for p in changed if not (surfaces.is_agent_surface(p) and _read_mcp_dialect_row(p))] == []
+    # Registry manifests), the hook dialect reader each other client's hook file, and
+    # the memory rows a memory bank: those paths are added, and nothing the seed
+    # accepted is lost.
+    assert [p for p in changed if not (surfaces.is_agent_surface(p) and _read_dialect_row(p))] == []
     assert sum(map(old, paths)) > 500
 
 
-_MCP_DIALECT_ROWS = tuple(
+_DIALECT_ROWS = tuple(
     surfaces._any_depth(s.pattern) for s in surfaces.rows(scope="project")
-    if s.dialect in surfaces.MCP_SERVER_DIALECTS and s.readers
+    if s.readers and (s.dialect in surfaces.MCP_SERVER_DIALECTS or s.kind in ("hooks", "memory"))
 )
 
 
-def _read_mcp_dialect_row(path: str) -> bool:
-    return any(regex.search(path) for regex in _MCP_DIALECT_ROWS)
+def _read_dialect_row(path: str) -> bool:
+    return any(regex.search(path) for regex in _DIALECT_ROWS)
 
 
 def test_every_seed_sample_is_still_a_sample() -> None:

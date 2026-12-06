@@ -1,0 +1,9 @@
+approval_policy = "on-request"
+
+[[hooks.PreToolUse]]
+matcher = "^Bash$"
+
+[[hooks.PreToolUse.hooks]]
+type = "command"
+command = 'prettier --write .'
+timeout = 30

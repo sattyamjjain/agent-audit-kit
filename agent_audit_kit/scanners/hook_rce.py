@@ -22,6 +22,7 @@ import re
 from pathlib import Path
 from typing import Iterable
 
+from agent_audit_kit import surfaces
 from agent_audit_kit.models import Finding
 from agent_audit_kit.scanners._helpers import (
     CONFIG_MAX_BYTES,
@@ -34,6 +35,7 @@ from agent_audit_kit.scanners._helpers import (
     placed,
     read_text_capped,
 )
+from agent_audit_kit.scanners._hook_dialects import is_cline_script
 
 
 _HOOK_SETTINGS_NAMES = (
@@ -154,13 +156,36 @@ def _check_json_settings(path: Path, project_root: Path) -> list[Finding]:
     return placed(raw, unplaced)
 
 
-def _check_hook_script(path: Path, project_root: Path) -> list[Finding]:
+def _cline_scripts(project_root: Path) -> list[Path]:
+    """Cline's hook scripts: each file named for its hook, with no extension, in the
+    folder the surface table names (`.clinerules/hooks/`)."""
+    return [
+        located.path
+        for located in surfaces.root_files(project_root, readers="hook_rce", kinds=("hooks",))
+        if located.surface.dialect == "cline-hook-script" and is_cline_script(located.path.name)
+    ]
+
+
+def _script_kind(text: str) -> str:
+    """The extension a script with none is read as, from its `#!` line: Python's or
+    Node's, else a shell script's, which is what Cline runs a hook file as."""
+    first = text.split("\n", 1)[0]
+    if first.startswith("#!"):
+        if "python" in first:
+            return ".py"
+        if any(name in first for name in ("node", "deno", "bun")):
+            return ".js"
+    return ".sh"
+
+
+def _check_hook_script(path: Path, project_root: Path, cline: bool = False) -> list[Finding]:
     findings: list[Finding] = []
     try:
         text = read_text_capped(path, SOURCE_MAX_BYTES, errors="replace")
     except OSError:
         return findings
     rel = path.relative_to(project_root).as_posix()
+    suffix = _script_kind(text) if cline else path.suffix.lower()
     m_shell = _SHELL_TRUE_RE.search(text)
     if m_shell:
         # The line comes from the match offset: a match that runs over several
@@ -180,8 +205,8 @@ def _check_hook_script(path: Path, project_root: Path) -> list[Finding]:
     # building (e.g. a template literal in a UI helper). Shell scripts
     # (.sh/.bash) are themselves a shell context, so interpolation alone
     # remains sufficient there.
-    is_shell_lang = path.suffix.lower() in _SHELL_LANG_EXTS
-    if m_interp and path.suffix.lower() in _HOOK_SCRIPT_EXTS:
+    is_shell_lang = suffix in _SHELL_LANG_EXTS
+    if m_interp and suffix in _HOOK_SCRIPT_EXTS:
         if not is_shell_lang or _SHELL_SINK_RE.search(text):
             findings.append(
                 make_finding(
@@ -204,4 +229,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
             findings.extend(_check_json_settings(path, project_root))
         else:
             findings.extend(_check_hook_script(path, project_root))
+    for path in _cline_scripts(project_root):
+        scanned.add(path.relative_to(project_root).as_posix())
+        findings.extend(_check_hook_script(path, project_root, cline=True))
     return findings, scanned

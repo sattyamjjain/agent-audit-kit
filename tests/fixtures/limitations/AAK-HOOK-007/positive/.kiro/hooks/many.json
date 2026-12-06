@@ -1,0 +1,133 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "h0",
+      "trigger": "PostToolUse",
+      "action": {
+        "type": "command",
+        "command": "echo 0"
+      }
+    },
+    {
+      "name": "h1",
+      "trigger": "PostToolUse",
+      "action": {
+        "type": "command",
+        "command": "echo 1"
+      }
+    },
+    {
+      "name": "h2",
+      "trigger": "PostToolUse",
+      "action": {
+        "type": "command",
+        "command": "echo 2"
+      }
+    },
+    {
+      "name": "h3",
+      "trigger": "PostToolUse",
+      "action": {
+        "type": "command",
+        "command": "echo 3"
+      }
+    },
+    {
+      "name": "h4",
+      "trigger": "PostToolUse",
+      "action": {
+        "type": "command",
+        "command": "echo 4"
+      }
+    },
+    {
+      "name": "h5",
+      "trigger": "PostToolUse",
+      "action": {
+        "type": "command",
+        "command": "echo 5"
+      }
+    },
+    {
+      "name": "h6",
+      "trigger": "PostToolUse",
+      "action": {
+        "type": "command",
+        "command": "echo 6"
+      }
+    },
+    {
+      "name": "h7",
+      "trigger": "PostToolUse",
+      "action": {
+        "type": "command",
+        "command": "echo 7"
+      }
+    },
+    {
+      "name": "h8",
+      "trigger": "PostToolUse",
+      "action": {
+        "type": "command",
+        "command": "echo 8"
+      }
+    },
+    {
+      "name": "h9",
+      "trigger": "PostToolUse",
+      "action": {
+        "type": "command",
+        "command": "echo 9"
+      }
+    },
+    {
+      "name": "h10",
+      "trigger": "PostToolUse",
+      "action": {
+        "type": "command",
+        "command": "echo 10"
+      }
+    },
+    {
+      "name": "h11",
+      "trigger": "PostToolUse",
+      "action": {
+        "type": "command",
+        "command": "echo 11"
+      }
+    },
+    {
+      "name": "h12",
+      "trigger": "PostToolUse",
+      "action": {
+        "type": "command",
+        "command": "echo 12"
+      }
+    },
+    {
+      "name": "h13",
+      "trigger": "PostToolUse",
+      "action": {
+        "type": "command",
+        "command": "echo 13"
+      }
+    },
+    {
+      "name": "h14",
+      "trigger": "PostToolUse",
+      "action": {
+        "type": "command",
+        "command": "echo 14"
+      }
+    },
+    {
+      "name": "h15",
+      "trigger": "PostToolUse",
+      "action": {
+        "type": "command",
+        "command": "echo 15"
+      }
+    }
+  ]
+}
