@@ -180,6 +180,13 @@ def format_results(
         lines.append(
             f"{RED}  A tool the model did not analyze is not a clean tool.{RESET}\n"
         )
+    live_gaps = result.live_gaps
+    if live_gaps:
+        lines.append(
+            f"{RED}{BOLD}⚠ INCOMPLETE LIVE LISTING: --live could not list every server it "
+            f"contacted ({len(live_gaps)} AAK-LIVE-002 finding(s)).{RESET}"
+        )
+        lines.append(f"{RED}  A server whose tools were not read is not a clean server.{RESET}\n")
 
     if not filtered:
         if quiet:

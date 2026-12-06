@@ -41,9 +41,9 @@ import re
 import time
 import urllib.error
 import urllib.request
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import Any, Callable, Iterator
+from typing import Any, Callable, Iterator, Sequence
 
 import yaml
 
@@ -156,6 +156,7 @@ _SOURCE_LABELS: dict[str, str] = {
     "javascript": "tool registered in TypeScript/JavaScript source",
     "skill": "agent skill (SKILL.md)",
     "benchmark": "MCP tool",
+    "live": "MCP tool a running server listed (aak scan --live)",
 }
 
 
@@ -1005,14 +1006,26 @@ def _run_gap_finding(model: str, why: str, tools: list[ToolText]) -> Finding:
     )
 
 
-def run_llm_scan(project_root: Path, model: str = DEFAULT_MODEL) -> LlmScanReport:
+def live_tool_text(tool: Any, config: str, line: int | None, server: str) -> ToolText | None:
+    """A tool a server listed under `aak scan --live`, as the analysis reads it,
+    placed on the line of the config that declares its server."""
+    if not isinstance(tool, dict):
+        return None
+    text = _tool_from_mapping(tool, "live", config, "", server)
+    return None if text is None else replace(text, line_number=line)
+
+
+def run_llm_scan(project_root: Path, model: str = DEFAULT_MODEL, extra: Sequence[ToolText] = ()) -> LlmScanReport:
     """Analyze every tool's metadata with ``model`` and report each one's state.
+
+    ``extra`` joins the tools read from files: `aak scan --live` passes what the
+    servers it listed returned (`live_tool_text`).
 
     Raises:
         ValueError: ``model`` names no supported provider.
     """
     provider = _resolve_provider(model)
-    tools = collect_tool_texts(project_root)
+    tools = collect_tool_texts(project_root) + list(extra)
     report = LlmScanReport(model=model, provider=provider.name, tools_found=len(tools))
     if not tools:
         return report

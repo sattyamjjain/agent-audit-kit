@@ -7780,6 +7780,42 @@
     },
     {
       "category": "tool-poisoning",
+      "cosai_mcp": [],
+      "cve_references": [],
+      "detection": "opt-in: --live",
+      "eu_ai_act": [],
+      "maestro": [],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [],
+      "nsa_mcp_csi": [],
+      "owasp_agentic": [],
+      "owasp_llm_2025": [],
+      "owasp_mcp": [],
+      "reference_provenance": {},
+      "rule_id": "AAK-LIVE-001",
+      "severity": "info",
+      "title": "Live enumeration skipped a configured MCP server"
+    },
+    {
+      "category": "tool-poisoning",
+      "cosai_mcp": [],
+      "cve_references": [],
+      "detection": "opt-in: --live",
+      "eu_ai_act": [],
+      "maestro": [],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [],
+      "nsa_mcp_csi": [],
+      "owasp_agentic": [],
+      "owasp_llm_2025": [],
+      "owasp_mcp": [],
+      "reference_provenance": {},
+      "rule_id": "AAK-LIVE-002",
+      "severity": "info",
+      "title": "Live enumeration could not list a configured server's tools"
+    },
+    {
+      "category": "tool-poisoning",
       "cosai_mcp": [
         "MCP-T4"
       ],
@@ -34359,7 +34395,7 @@
       "secret-exposure": 26,
       "supply-chain": 359,
       "taint-analysis": 49,
-      "tool-poisoning": 34,
+      "tool-poisoning": 36,
       "transport-security": 27,
       "trust-boundary": 41
     },
@@ -34475,7 +34511,7 @@
     "by_severity": {
       "critical": 133,
       "high": 320,
-      "info": 9,
+      "info": 11,
       "low": 38,
       "medium": 210
     },
@@ -34502,7 +34538,7 @@
       }
     },
     "total_cves_covered": 653,
-    "total_rules": 710
+    "total_rules": 712
   },
   "tool": "agent-audit-kit"
 }

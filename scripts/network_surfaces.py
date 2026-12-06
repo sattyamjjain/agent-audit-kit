@@ -131,6 +131,37 @@ NETWORK_SURFACES: tuple[NetworkSurface, ...] = (
         ),
         modules=("agent_audit_kit/llm_scan.py",),
     ),
+    *(
+        NetworkSurface(
+            command=_live_command,
+            trigger="`--live`",
+            flag="--live",
+            env="",
+            endpoints=(
+                "Each https MCP server the configs name, on the address its host resolved to once, 5 seconds "
+                "to connect and `--live-timeout` seconds (default 20) per server; loopback and, with "
+                "`--live-allow-private`, private addresses too, never link-local or cloud metadata ones. "
+                "Each stdio server you approve (`--yes` for all) is started locally, and its launcher may "
+                "download its package"
+            ),
+            sends=(
+                "MCP `server/discover`, `initialize` and the `tools/list`, `prompts/list` and "
+                "`resources/list` requests, with AgentAuditKit's name and version; never a tool call, and "
+                "nothing from the project"
+            ),
+            auth_used=(
+                "None: no config header is sent unless every variable it names is given to `--live-env`, "
+                "and a stdio server gets only `PATH`, `HOME`, the temporary-directory variables and `LANG`"
+            ),
+            repo_settable=False,
+            notes=(
+                "Command line only: the repository names the servers, so its config cannot turn it on. "
+                "Starting a stdio server runs its code; in CI use a disposable container"
+            ),
+            modules=("agent_audit_kit/live/http.py",),
+        )
+        for _live_command in ("scan", "pin", "verify")
+    ),
     NetworkSurface(
         command="scan",
         trigger="`--advisories OWNER/NAME`",
@@ -431,7 +462,7 @@ COMMAND_NETWORK: dict[str, str] = {
         "unless `--dry-run`; its scan also reads `AAK_FETCH_SERVER_CARD_URL`"
     ),
     "parity": "No",
-    "pin": "No",
+    "pin": "Only with `--live`, which lists the configured MCP servers (stdio ones after your approval)",
     "pipelock import": "No",
     "proxy": "Always: listens on 127.0.0.1 `--port` and forwards each request to `--target`",
     "report": "Only with `AAK_FETCH_SERVER_CARD_URL` set, which its scan reads as `aak scan` does",
@@ -441,8 +472,8 @@ COMMAND_NETWORK: dict[str, str] = {
     "sbom": "No",
     "scan": (
         "Only with `--verify-secrets`, `--probe-tls`, `--llm-scan` (a local Ollama model stays on "
-        "the machine), `--advisories`, or `AAK_FETCH_SERVER_CARD_URL` set; --machine and "
-        "--include-user-config read local files only"
+        "the machine), `--advisories`, `--live` (which also starts the stdio servers you approve), or "
+        "`AAK_FETCH_SERVER_CARD_URL` set; --machine and --include-user-config read local files only"
     ),
     "scanners": "No",
     "score": "Only with `AAK_FETCH_SERVER_CARD_URL` set, which its scan reads as `aak scan` does",
@@ -454,7 +485,7 @@ COMMAND_NETWORK: dict[str, str] = {
         "Always: the vulnerability database from this repository on GitHub, OSV's exports, NVD "
         "(`--nvd-days 0` skips it), and GitHub's advisory API with `--github-malware`"
     ),
-    "verify": "No",
+    "verify": "Only with `--live`, which lists the configured MCP servers (stdio ones after your approval)",
     "verify-bundle": "Only with `--signature`, unless `--offline`",
     "vex": "Only with `AAK_FETCH_SERVER_CARD_URL` set, which its scan reads as `aak scan` does",
     "watch": "Only with `--webhook` or `AAK_WEBHOOK_URL` set, to post a drift",

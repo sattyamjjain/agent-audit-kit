@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/sattyamjjain/agent-audit-kit/main/schema/live-v1.schema.json",
+  "title": "AgentAuditKit live listing, live-v1",
+  "description": "What `aak scan --live --live-out FILE` (and `aak pin --live` and `aak verify --live` with `--live-out`) writes (docs/live.md): per distinct server launch, where it is declared, how it was reached, what it listed, and why it was not contacted or not listed to the end. Within live-v1 keys are only added, never renamed, retyped or removed, so a consumer must accept keys this schema does not list. No environment value, header, argument or credential is written; the lists are as the server returned them.",
+  "type": "object",
+  "required": ["schemaVersion", "tool", "servers"],
+  "additionalProperties": true,
+  "properties": {
+    "schemaVersion": {
+      "const": "live-v1",
+      "description": "The document's contract version. A consumer that reads only live-v1 should refuse any other value."
+    },
+    "tool": {
+      "type": "object",
+      "required": ["name", "version"],
+      "properties": {
+        "name": {"const": "agent-audit-kit"},
+        "version": {"type": "string"}
+      }
+    },
+    "servers": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/server"}
+    }
+  },
+  "$defs": {
+    "server": {
+      "type": "object",
+      "required": [
+        "name", "config", "line", "alsoDeclaredIn", "transport", "status", "reason", "protocolVersion",
+        "serverInfo", "tools", "prompts", "resources"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "name": {"type": "string", "description": "The server's name in the first config that declares it."},
+        "config": {"type": "string", "description": "That config file, relative to the scanned directory, or absolute for a user or machine file."},
+        "line": {"type": ["integer", "null"], "description": "The line the server's name is on, when known."},
+        "alsoDeclaredIn": {
+          "type": "array",
+          "items": {"type": "string"},
+          "description": "Other configs declaring the same launch, as `file:line`; it was started once."
+        },
+        "transport": {"enum": ["stdio", "http", null], "description": "null for a server that names neither a command nor a URL."},
+        "status": {
+          "enum": ["listed", "partial", "skipped", "failed"],
+          "description": "listed: every list read to the end; partial: a cap cut a list (AAK-LIVE-002); skipped: not contacted (AAK-LIVE-001); failed: contacted and not listed (AAK-LIVE-002)."
+        },
+        "reason": {"type": "string", "description": "Why it was skipped, failed or cut; empty when listed."},
+        "protocolVersion": {"type": ["string", "null"], "description": "The revision agreed, newest first; null when none was."},
+        "serverInfo": {"type": ["object", "null"], "description": "The server's own name and version, as it gave them."},
+        "tools": {"type": "array", "description": "What `tools/list` returned, every page joined, at most 2,000 items."},
+        "prompts": {"type": "array", "description": "What `prompts/list` returned, when the server offers prompts."},
+        "resources": {"type": "array", "description": "What `resources/list` returned, when the server offers resources."}
+      }
+    }
+  }
+}

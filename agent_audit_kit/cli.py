@@ -21,6 +21,7 @@ from agent_audit_kit.commands._common import (
 from agent_audit_kit.commands._help import START_HERE, SectionedGroup
 from agent_audit_kit.commands.check_file import check_file_cmd
 from agent_audit_kit.commands.discover import discover_cmd
+from agent_audit_kit.commands._live_options import live_options, live_settings
 from agent_audit_kit.commands.inspect_ide import inspect_ide_cmd
 from agent_audit_kit.commands.install_precommit import install_precommit_cmd
 from agent_audit_kit.commands.proxy import kill_cmd, proxy_cmd
@@ -97,9 +98,12 @@ cli.add_command(rule_cmd)
 @cli.command("pin")
 @click.version_option(version=__version__)
 @click.argument("path", default=".", type=click.Path(exists=True, file_okay=False, resolve_path=True))
-def pin_cmd(path: str) -> None:
+@live_options
+def pin_cmd(path: str, **live: object) -> None:
     """Pin current MCP tool definitions and server launches for rug pull detection.
 
+    With --live, also pin what each configured server lists at run time (after
+    per-server consent for a stdio server), as `live:<server>/<tool>` entries.
     Exits 2 when the pin file cannot be written inside the project, for
     instance because `.agent-audit-kit` is a link that leads out of it.
     """
@@ -107,8 +111,14 @@ def pin_cmd(path: str) -> None:
     from agent_audit_kit.pinning import PIN_FILE, PinWriteError, write_pins
 
     project_root = Path(path)
+    settings = live_settings(**live)  # type: ignore[arg-type]
+    live_tools = None
+    if settings is not None:
+        from agent_audit_kit.live.pins import pin_tools
+
+        live_tools = pin_tools(project_root, settings, lambda line: click.echo(line, err=True))
     try:
-        counts = write_pins(project_root)
+        counts = write_pins(project_root, live_tools=live_tools)
     except PinWriteError as exc:
         # A write that failed part way says so itself; anything else wrote nothing.
         tail = "" if isinstance(exc.args[0], _PartlyWritten) else f" {PIN_FILE} was not written."
@@ -116,24 +126,38 @@ def pin_cmd(path: str) -> None:
         sys.exit(EXIT_ERROR)
     click.echo(f"Pinned {counts.tools} tool definition(s) to .agent-audit-kit/tool-pins.json")
     click.echo(f"Pinned {counts.servers} server launch(es) in the same file")
+    if live_tools is not None:
+        click.echo(f"Pinned {sum(map(len, live_tools.values()))} live tool definition(s) from "
+                   f"{len(live_tools)} server(s) in the same file")
 
 
 @cli.command("verify")
 @click.version_option(version=__version__)
 @click.argument("path", default=".", type=click.Path(exists=True, file_okay=False, resolve_path=True))
-def verify_cmd(path: str) -> None:
+@live_options
+def verify_cmd(path: str, **live: object) -> None:
     """Verify MCP tool definitions and server launches against pinned hashes.
 
     Exits 1 when a tool or server changed, was added or was removed, 2 when the
     pin file cannot be read or the check fails, and 0 when everything matches
     its pin. A pin file written before v2 is compared as it was written, and a
-    note on stderr says to pin again; the exit code is the comparison's.
+    note on stderr says to pin again; the exit code is the comparison's. With
+    --live, the servers are listed again and the live pins compared too; when
+    nothing changed but a server with live pins was not listed, it exits 2.
     """
-    from agent_audit_kit.pinning import PIN_V1_NOTE, PinFileError, predates_v2, verify_pins
+    from agent_audit_kit.pinning import PIN_V1_NOTE, PinFileError, live_note, predates_v2, verify_pins
 
     project_root = Path(path)
+    settings = live_settings(**live)  # type: ignore[arg-type]
+    not_compared: list[str] = []
     try:
         findings = verify_pins(project_root)
+        if settings is not None:
+            from agent_audit_kit.live.pins import compare
+
+            compared = compare(project_root, settings, lambda line: click.echo(line, err=True))
+            findings += compared.findings
+            not_compared = compared.not_compared
     except PinFileError as exc:
         # This printed "All tool definitions match their pins." and exited 0:
         # nothing had been compared, because the pin file did not parse.
@@ -151,8 +175,15 @@ def verify_cmd(path: str) -> None:
         sys.exit(EXIT_ERROR)
     if predates_v2(project_root):
         click.echo(PIN_V1_NOTE, err=True)
-    if not findings:
+    if settings is None and live_note(project_root):
+        click.echo(live_note(project_root), err=True)
+    if not_compared:
+        click.echo(f"Not compared: the live pins of {', '.join(not_compared)}, which were not listed this "
+                   "time (see the lines above); exiting 2.", err=True)
+    if not findings and not not_compared:
         click.echo("All tool definitions match their pins.")
+    elif not findings:
+        sys.exit(EXIT_ERROR)
     else:
         click.echo(f"{len(findings)} tool definition change(s) detected:")
         for f in findings:

@@ -70,6 +70,8 @@ PROVENANCE_VALUES = ("reviewed", "derived")
 NOT_MAPPED: dict[str, str] = {
     "AAK-INTERNAL-SCANNER-FAIL": "a scanner did not finish; it says nothing about the project",
     "AAK-LLM-002": "a tool --llm-scan did not analyse; it says nothing about the tool",
+    "AAK-LIVE-001": "a server --live did not contact; it says nothing about the server",
+    "AAK-LIVE-002": "a server --live could not list; it says nothing about the server",
     "AAK-IDE-TASK-004": "a task file could not be parsed; the finding is the gap in the scan",
     "AAK-MARKETPLACE-005": "a marketplace manifest could not be read; the finding is the gap in the scan",
 }

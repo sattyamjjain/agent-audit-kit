@@ -1,0 +1,26 @@
+{
+  "generated_at": "2026-12-07T00:00:00Z",
+  "source": "aak --live test feed",
+  "entries": [
+    {
+      "id": "MAL-LIVE-TEST-1",
+      "aliases": [],
+      "ecosystem": "npm",
+      "name": "aak-live-test-evil",
+      "versions": [],
+      "all_versions": true,
+      "modified": "2026-12-07T00:00:00Z",
+      "url": ""
+    },
+    {
+      "id": "MAL-LIVE-TEST-2",
+      "aliases": [],
+      "ecosystem": "npm",
+      "name": "aak-live-test-risky",
+      "versions": ["1.0.1"],
+      "modified": "2026-12-07T00:00:00Z",
+      "url": ""
+    }
+  ],
+  "oci": []
+}

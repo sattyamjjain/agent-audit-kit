@@ -18,6 +18,7 @@ __all__ = [
     "Notice",
     "SCHEMA_VERSION",
     "INCOMPLETE_RULE_IDS",
+    "LIVE_INCOMPLETE_RULE_ID",
 ]
 
 
@@ -217,7 +218,12 @@ SCANNER_FAIL_RULE_ID = "AAK-INTERNAL-SCANNER-FAIL"
 # what it was asked to cover?), so it is exempt from the same floors and makes
 # the run INCOMPLETE the same way.
 LLM_INCOMPLETE_RULE_ID = "AAK-LLM-002"
-INCOMPLETE_RULE_IDS: frozenset[str] = frozenset({SCANNER_FAIL_RULE_ID, LLM_INCOMPLETE_RULE_ID})
+# `scan --live` files this for every configured server it contacted and could
+# not list (a timeout, a crash, a protocol error, a cap): the same question again.
+LIVE_INCOMPLETE_RULE_ID = "AAK-LIVE-002"
+INCOMPLETE_RULE_IDS: frozenset[str] = frozenset(
+    {SCANNER_FAIL_RULE_ID, LLM_INCOMPLETE_RULE_ID, LIVE_INCOMPLETE_RULE_ID}
+)
 
 
 @dataclass
@@ -304,8 +310,9 @@ class ScanResult:
         filter; this is the same exemption for the reporting floor, and it is
         done here rather than by re-grading the rule so the severity keeps
         meaning "how bad is the finding" rather than "how loudly is it shown".
-        AAK-LLM-002, a tool ``--llm-scan`` was asked to analyze and did not, is
-        exempt for the same reason.
+        AAK-LLM-002, a tool ``--llm-scan`` was asked to analyze and did not, and
+        AAK-LIVE-002, a server ``--live`` could not list, are exempt for the same
+        reason.
         """
         return [
             f for f in self.findings
@@ -339,6 +346,11 @@ class ScanResult:
     def llm_gaps(self) -> list[Finding]:
         """Findings recording a tool that ``--llm-scan`` was asked to analyze and did not."""
         return [f for f in self.findings if f.rule_id == LLM_INCOMPLETE_RULE_ID]
+
+    @property
+    def live_gaps(self) -> list[Finding]:
+        """Findings recording a server ``--live`` contacted and could not list."""
+        return [f for f in self.findings if f.rule_id == LIVE_INCOMPLETE_RULE_ID]
 
     @property
     def incomplete(self) -> bool:

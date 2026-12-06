@@ -36,6 +36,15 @@ Env values never enter a hash, the pin file or a finding's evidence: they are
 where tokens live, and the pin file is committed. Only the key names are pinned,
 so an added or removed variable changes the launch and a rotated token does not.
 
+Live pins
+---------
+`aak pin --live` adds what each server returned from `tools/list` at run time
+(`agent_audit_kit/live/`), keyed ``"live:<server>/<tool>"`` with ``"v": 2``,
+``"kind": "tool"``, ``"source": "live"`` and the v2 tool hash. `verify_pins`
+leaves them alone: only `verify_live_pins`, run by `aak verify --live` and
+`aak scan --live` on a fresh listing, compares them, and every other reader
+prints `LIVE_NOTE` instead. A plain `aak pin` keeps them as they are.
+
 Pin files written before v2
 ---------------------------
 An entry without ``"v"`` is compared with the hash it was written with,
@@ -52,6 +61,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, NamedTuple
 
@@ -74,6 +85,36 @@ PIN_VERSION = 2
 PIN_V1_NOTE = (
     "pin file predates v2; run aak pin to also cover annotations, title, outputSchema and server launch"
 )
+
+#: The key prefix of a pin `aak pin --live` wrote from a server's live `tools/list`.
+LIVE_PREFIX = "live:"
+
+#: Printed once on stderr by `aak verify` and by the pin-drift scanner when the pin
+#: file holds live pins, which only `--live` compares.
+LIVE_NOTE = "{count} live pin(s) not compared; run `aak verify --live`"
+
+#: True while `aak scan --live` runs the scanners: it compares the live pins
+#: itself, so the pin-drift scanner prints no `LIVE_NOTE` (`live_pins_compared`).
+_LIVE_COMPARED = [False]
+
+
+@contextmanager
+def live_pins_compared() -> Iterator[None]:
+    """While inside, `live_note` is empty: the caller compares the live pins."""
+    _LIVE_COMPARED[0] = True
+    try:
+        yield
+    finally:
+        _LIVE_COMPARED[0] = False
+
+
+def live_note(project_root: Path) -> str:
+    """`LIVE_NOTE` for the pin file's live pins, or "" when there are none to note."""
+    if _LIVE_COMPARED[0]:
+        return ""
+    count = live_pin_count(project_root)
+    return LIVE_NOTE.format(count=count) if count else ""
+
 
 #: The tool keys a v2 tool hash covers, in hash order.
 TOOL_FIELDS = ("name", "description", "inputSchema", "annotations", "title", "outputSchema")
@@ -225,12 +266,15 @@ class PinCounts(NamedTuple):
     servers: int
 
 
-def write_pins(project_root: Path) -> PinCounts:
+def write_pins(project_root: Path, live_tools: dict[str, list[Any]] | None = None) -> PinCounts:
     """Pin every tool and every server launch the project's MCP configs declare.
 
     Writes `PIN_FILE` in the v2 format (see the module docstring): one entry per
     tool and one ``"<server>/"`` entry per server, each with ``"v": 2``, its
-    ``kind``, its ``name`` and its ``hash``.
+    ``kind``, its ``name`` and its ``hash``. The live pins already in the file are
+    kept; `live_tools` (server name to the tools it listed, from `aak pin --live`)
+    replaces those of each server it names. The counts are of the configs' tools
+    and servers alone.
 
     The scanned repository can ship anything under `.agent-audit-kit`, and
     `Path.mkdir(exist_ok=True)` with `Path.write_text` took the pins through a
@@ -262,6 +306,11 @@ def write_pins(project_root: Path) -> PinCounts:
         }
         for key, entry in _discover(project_root).items()
     }
+    counts = PinCounts(
+        tools=sum(1 for pin in pins.values() if pin["kind"] == "tool"),
+        servers=sum(1 for pin in pins.values() if pin["kind"] == "server"),
+    )
+    pins.update(_live_entries(project_root, live_tools or {}))
     pin_dir = project_root / ".agent-audit-kit"
     refused = _make_dir_inside_project(pin_dir, project_root)
     if refused is None:
@@ -269,8 +318,36 @@ def write_pins(project_root: Path) -> PinCounts:
         refused = _write_inside_project(pin_dir / "tool-pins.json", text, project_root)
     if refused is not None:
         raise PinWriteError(refused)
-    servers = sum(1 for pin in pins.values() if pin["kind"] == "server")
-    return PinCounts(tools=len(pins) - servers, servers=servers)
+    return counts
+
+
+def live_key(server: str, tool: str) -> str:
+    """The pin key of a tool a server listed live."""
+    return f"{LIVE_PREFIX}{server}/{tool}"
+
+
+def _live_entries(project_root: Path, live_tools: dict[str, list[Any]]) -> dict[str, dict[str, Any]]:
+    """The live pins to write: those in the file, less each server `live_tools`
+    names, plus that server's tools now. A file that cannot be read keeps none."""
+    kept: dict[str, dict[str, Any]] = {}
+    pin_file = project_root / PIN_FILE
+    if pin_file.is_file():
+        try:
+            kept = {k: v for k, v in _load_pins(pin_file).items() if k.startswith(LIVE_PREFIX)}
+        except PinFileError:
+            kept = {}
+    for server in live_tools:
+        prefix = live_key(server, "")
+        kept = {k: v for k, v in kept.items() if not k.startswith(prefix)}
+    for server, tools in live_tools.items():
+        for tool in tools:
+            name = tool.get("name") if isinstance(tool, dict) else None
+            if not isinstance(name, str) or not name or name.endswith("/"):
+                continue
+            kept[live_key(server, name)] = {
+                "v": PIN_VERSION, "kind": "tool", "source": "live", "name": name, "hash": _hash_tool_v2(tool),
+            }
+    return kept
 
 
 def create_pins(project_root: Path) -> int:
@@ -405,6 +482,8 @@ def _load_pins(pin_file: Path) -> dict[str, dict[str, Any]]:
             raise PinFileError(
                 f"{PIN_FILE} entry {key!r} has `kind` {_shown(entry['kind'])}, not \"tool\" or \"server\""
             )
+        if entry.get("source") not in (None, "live"):
+            raise PinFileError(f"{PIN_FILE} entry {key!r} has `source` {_shown(entry['source'])}, not \"live\"")
     return pins
 
 
@@ -470,7 +549,8 @@ def verify_pins(project_root: Path) -> list[Finding]:
     pin_file = project_root / PIN_FILE
     if not pin_file.is_file():
         return []
-    old_pins = _load_pins(pin_file)
+    # A live pin is compared only with a live listing (`verify_live_pins`).
+    old_pins = {k: v for k, v in _load_pins(pin_file).items() if not k.startswith(LIVE_PREFIX)}
     servers_pinned = not _holds_v1_entry(old_pins)
 
     current = _discover(project_root)
@@ -501,3 +581,81 @@ def verify_pins(project_root: Path) -> list[Finding]:
             report("AAK-RUGPULL-002", f"New server '{key[:-1]}' added since last pin")
 
     return findings
+
+
+def live_pin_count(project_root: Path) -> int:
+    """How many live pins the pin file holds (0 when it is absent or unreadable)."""
+    pin_file = project_root / PIN_FILE
+    if not pin_file.is_file():
+        return 0
+    try:
+        return sum(1 for key in _load_pins(pin_file) if key.startswith(LIVE_PREFIX))
+    except PinFileError:
+        return 0
+
+
+class LiveComparison(NamedTuple):
+    """What `verify_live_pins` found, and the servers it could not compare or had no pin for."""
+
+    findings: list[Finding]
+    not_compared: list[str]
+    unpinned: list[str]
+
+
+def _live_server(key: str, servers: list[str]) -> str | None:
+    """The server a live pin key belongs to, of `servers` (the longest name that fits)."""
+    matches = [s for s in servers if key.startswith(live_key(s, ""))]
+    return max(matches, key=len) if matches else None
+
+
+def verify_live_pins(
+    project_root: Path, complete: dict[str, list[Any]], partial: dict[str, list[Any]] | None = None,
+) -> LiveComparison:
+    """Compare the live pins with what the servers just listed.
+
+    `complete` maps each server whose lists were read to the end to its tools;
+    `partial` each server whose `tools/list` stopped at a cap. A pinned tool whose
+    v2 hash differs is AAK-RUGPULL-001, a tool not pinned on a server that has
+    live pins is AAK-RUGPULL-002, and a pinned tool a complete listing lacks is
+    AAK-RUGPULL-003 (a partial listing proves no tool gone). Evidence starts
+    `[live]`. A pin of a server in neither map was not compared, and is named in
+    `not_compared`; a listed server with no live pin at all in `unpinned`.
+
+    Raises:
+        PinFileError: as `verify_pins`.
+    """
+    partial = partial or {}
+    pin_file = project_root / PIN_FILE
+    old = {k: v for k, v in _load_pins(pin_file).items() if k.startswith(LIVE_PREFIX)} if pin_file.is_file() else {}
+    listed = {**partial, **complete}
+    servers = sorted(listed)
+    current: dict[str, str] = {}
+    for server, tools in listed.items():
+        for tool in tools:
+            name = tool.get("name") if isinstance(tool, dict) else None
+            if isinstance(name, str) and name and not name.endswith("/"):
+                current[live_key(server, name)] = _hash_tool_v2(tool)
+    findings: list[Finding] = []
+    not_compared: dict[str, None] = {}
+    pinned_servers: set[str] = set()
+
+    def report(rule_id: str, evidence: str) -> None:
+        findings.append(make_finding(rule_id, PIN_FILE, f"[live] {evidence}"))
+
+    for key, entry in old.items():
+        owner = _live_server(key, servers)
+        if owner is None:
+            not_compared.setdefault(key[len(LIVE_PREFIX):].rsplit("/", 1)[0], None)
+            continue
+        pinned_servers.add(owner)
+        now = current.get(key)
+        if now is None:
+            if owner in complete:
+                report("AAK-RUGPULL-003", f"Tool '{key}' was removed since last pin")
+        elif now != entry["hash"]:
+            report("AAK-RUGPULL-001", f"Tool '{key}' definition changed since last pin")
+    for key in current:
+        if key not in old and _live_server(key, servers) in pinned_servers:
+            report("AAK-RUGPULL-002", f"New tool '{key}' added since last pin")
+    unpinned = [s for s in servers if s not in pinned_servers]
+    return LiveComparison(findings, list(not_compared), unpinned)

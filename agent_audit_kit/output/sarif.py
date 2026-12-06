@@ -6,7 +6,9 @@ from typing import Any
 
 from agent_audit_kit import __version__
 from agent_audit_kit.malicious_feed import stale_feed_level, stale_feed_notices
-from agent_audit_kit.models import LLM_INCOMPLETE_RULE_ID, Finding, Notice, ScanResult, Severity, Suppression
+from agent_audit_kit.models import (
+    LIVE_INCOMPLETE_RULE_ID, LLM_INCOMPLETE_RULE_ID, Finding, Notice, ScanResult, Severity, Suppression,
+)
 from agent_audit_kit.output.notices import (
     NO_AGENT_SURFACE_NOTICE_ID,
     SUPPRESSION_NOTICE_ID,
@@ -371,7 +373,7 @@ def format_results(
                         "executionSuccessful": not result.incomplete,
                         "toolExecutionNotifications": [
                             _scanner_failure_notification(f)
-                            for f in result.scanner_failures + result.llm_gaps
+                            for f in result.scanner_failures + result.llm_gaps + result.live_gaps
                         ] + _stale_feed_notifications(result.data_feeds)
                         + _no_agent_surface_notifications(result, min_severity, project_root),
                     }
@@ -479,10 +481,12 @@ def _stale_feed_notifications(data_feeds: dict[str, dict[str, str]]) -> list[dic
 
 def _scanner_failure_notification(finding) -> dict:
     """A SARIF `notification` object (§3.58) for one scanner failure: a
-    scanner that crashed, one file a scanner refused, or a tool `--llm-scan`
-    did not analyze."""
+    scanner that crashed, one file a scanner refused, a tool `--llm-scan`
+    did not analyze, or a server `--live` could not list."""
     if finding.rule_id == LLM_INCOMPLETE_RULE_ID:
         text = f"--llm-scan did not analyze a tool. {finding.evidence}"
+    elif finding.rule_id == LIVE_INCOMPLETE_RULE_ID:
+        text = f"--live could not list a server. {finding.evidence}"
     else:
         text = (
             f"Scanner did not finish (a crash or a refused file); the rules it "

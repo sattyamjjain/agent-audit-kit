@@ -24,7 +24,7 @@ NIST numbers its twelve risks 2.1 to 2.12 and gives them no ids. `NIST-600-1-01`
 
 ## Reviewed and derived
 
-**795 references on 703 of the 710 rules: 0 reviewed by a person, 795 derived.**
+**795 references on 703 of the 712 rules: 0 reviewed by a person, 795 derived.**
 
 A derived reference was not judged rule by rule. `agent_audit_kit/rules/taxonomy_map.py` gives it from the rule's category, from the rule's OWASP references (which a person reviewed), or from a per-rule row nobody has reviewed yet. A reference becomes reviewed when a person confirms it there (`REVIEWED`). Each rule's page says which kind its references are, and `rules.json` carries the same answer as `reference_provenance`.
 

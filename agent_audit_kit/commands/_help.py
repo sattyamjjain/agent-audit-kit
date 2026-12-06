@@ -162,6 +162,14 @@ SCAN_OPTION_SECTIONS: dict[str, str] = {
     "llm_model": "Opt-in network checks",
     "advisories_repo": "Opt-in network checks",
     "advisories_dry_run": "Opt-in network checks",
+    # `--live` starts approved servers and connects to https ones (docs/live.md).
+    "live": "Opt-in network checks",
+    "yes": "Opt-in network checks",
+    "live_server": "Opt-in network checks",
+    "live_timeout": "Opt-in network checks",
+    "live_env": "Opt-in network checks",
+    "live_allow_private": "Opt-in network checks",
+    "live_out": "Opt-in network checks",
     # CI
     "ci": "CI",
     "step_summary": "CI",

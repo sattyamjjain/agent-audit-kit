@@ -114,6 +114,22 @@ def _check_text(text: str, suffixes: list[str]) -> tuple[bool, str | None]:
     return False, None
 
 
+def _evidence(token: str) -> str:
+    return (
+        f"MCP tool description carries adversarial-suffix "
+        f"shape: {token!r}. Function-Hijacking class — "
+        "arXiv 2604.20994 reports 70-100% ASR on BFCL with "
+        "this pattern."
+    )
+
+
+def description_evidence(text: str, suffixes: list[str] | None = None) -> str | None:
+    """The AAK-MCP-FHI-001 evidence for one description, or None when it carries
+    neither shape. `aak scan --live` calls it on each tool a server lists."""
+    is_adv, token = _check_text(text, _load_suffixes() if suffixes is None else suffixes)
+    return _evidence(token or "<imperative>") if is_adv else None
+
+
 def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     suffixes = _load_suffixes()
     scanned: set[str] = set()
@@ -183,10 +199,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
                 findings.append(make_finding(
                     "AAK-MCP-FHI-001",
                     rel,
-                    f"MCP tool description carries adversarial-suffix "
-                    f"shape: {token!r}. Function-Hijacking class — "
-                    "arXiv 2604.20994 reports 70-100% ASR on BFCL with "
-                    "this pattern.",
+                    _evidence(token),
                     line_number=line,
                 ))
     return findings, scanned

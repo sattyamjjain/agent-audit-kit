@@ -3740,6 +3740,70 @@ _r(
     sarif_name="LlmAnalysisIncomplete",
 )
 
+# `aak scan --live` (agent_audit_kit/live/): what it sends, starts and refuses.
+# Each sentence has a test in tests/test_live_*.py.
+_LIVE_LIMITATIONS = (
+    "Runs only under `aak scan --live`, `aak pin --live` or `aak verify --live`; no "
+    "`.agent-audit-kit.yml` key turns it on. It sends `server/discover`, `initialize`, "
+    "`notifications/initialized`, `tools/list`, `prompts/list` and `resources/list` and nothing "
+    "else: no `tools/call`, `resources/read` or `prompts/get` is ever sent, so a tool that turns "
+    "hostile only when it is called, or a resource whose content carries the injection, is not "
+    "seen. Nothing from your environment goes out unless named with `--live-env`: a started "
+    "server gets `PATH`, `HOME`, the temporary-directory variables and `LANG` (and the five Windows "
+    "variables npx needs) and the literal entries of its own `env`, a `${NAME}` there is expanded "
+    "only for a NAME given to `--live-env`, and an https request carries only the config headers "
+    "whose every `${NAME}` is so named, so a server that needs a credential is skipped or fails. "
+    "The HTTP+SSE transport (2024-11-05) is not enumerated. At "
+    "most 50 servers are contacted per run, 50 pages and 2,000 items are read per list, 16 MiB per "
+    "server, 4 MiB per line or response, for `--live-timeout` seconds (default 20) per server. A "
+    "stdio server runs in a new temporary directory, so a server that needs the project as its "
+    "working directory may fail, and is reported by AAK-LIVE-002. A process a server starts that "
+    "leaves its process group (a daemon that calls `setsid`) is not stopped. A publisher's manifest "
+    "(an MCPB `manifest.json`, a Registry `server.json`) is not started."
+)
+
+_r(
+    "AAK-LIVE-001",
+    "Live enumeration skipped a configured MCP server",
+    "`aak scan --live` lists the tools, prompts and resources of the MCP servers the project's "
+    "configs declare, and this records one it did not contact, with the reason: no consent was "
+    "given (without a terminal, a stdio server starts only with `--yes`); the launch was refused "
+    "whatever `--yes` says (the offline malicious-release feed lists it, its command is a shell "
+    "wrapper, carries shell metacharacters or runs a shell, or it raises privileges with `sudo`, "
+    "`doas`, `pkexec` or `runas`); the server is disabled in its config or not named by "
+    "`--live-server`; the https server requires authentication, which `--live` does not send; its "
+    "address is link-local, a cloud metadata address, multicast, unspecified or reserved, or private "
+    "without `--live-allow-private`; its URL is cleartext `http://` to a host that is not loopback; "
+    "or it serves the deprecated HTTP+SSE transport. A skip is a choice the user can change, so it "
+    "does not make the run incomplete.",
+    Severity.INFO,
+    Category.TOOL_POISONING,
+    "Nothing to fix in the project. To list the server, approve it at the prompt or pass `--yes` "
+    "(in a disposable container: starting a stdio server runs its code), name it with "
+    "`--live-server`, name a variable its headers need with `--live-env`, or pass "
+    "`--live-allow-private` for a private address. A refused launch stays refused: read why.",
+    sarif_name="LiveEnumerationSkipped",
+    limitations=_LIVE_LIMITATIONS,
+)
+
+_r(
+    "AAK-LIVE-002",
+    "Live enumeration could not list a configured server's tools",
+    "`aak scan --live` contacted a configured MCP server and could not read its lists to the end: "
+    "the program did not start, the server timed out, crashed or closed the connection, answered a "
+    "protocol error, shared no protocol version, redirected, asked for input, or passed a cap (a "
+    "line or response over 4 MiB, 16 MiB in all, 50 pages, 2,000 items), or the run passed its "
+    "50-server cap. What it did list is still checked. Like a crashed scanner, this makes the run "
+    "INCOMPLETE: a server whose tools were not read has not been shown clean.",
+    Severity.INFO,
+    Category.TOOL_POISONING,
+    "Fix the cause the evidence names and re-run (`-v` prints the end of the server's stderr), or "
+    "pass `--allow-scanner-failure` to accept the gap. A server that needs the project as its "
+    "working directory, a credential or a longer `--live-timeout` cannot be listed as configured.",
+    sarif_name="LiveEnumerationIncomplete",
+    limitations=_LIVE_LIMITATIONS,
+)
+
 _r(
     "AAK-PQC-PROBE-001",
     "Remote MCP or A2A endpoint chose a classical key exchange when offered X25519MLKEM768",
@@ -5773,7 +5837,8 @@ _r(
     limitations=(
         "Compares the tool definitions and server launches written in the MCP config "
         "files with `.agent-audit-kit/tool-pins.json`; what a server returns from "
-        "`tools/list` at run time is never compared. A tool's hash covers its `name`, "
+        "`tools/list` at run time is compared only when `aak pin --live` pinned it and "
+        "`aak verify --live` or `aak scan --live` lists it again. A tool's hash covers its `name`, "
         "`description`, `inputSchema`, `annotations`, `title` and `outputSchema`, so a "
         "schema kept under `parameters` is not a change here. A server's launch hash "
         "covers `command`, `args`, `url`, `type` and the names of its `env` keys: a "

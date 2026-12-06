@@ -6334,6 +6334,54 @@
     },
     {
       "adversa_references": [],
+      "aicm_references": [],
+      "atlas_references": [],
+      "auto_fixable": false,
+      "category": "tool-poisoning",
+      "cosai_mcp_references": [],
+      "cve_references": [],
+      "description": "`aak scan --live` lists the tools, prompts and resources of the MCP servers the project's configs declare, and this records one it did not contact, with the reason: no consent was given (without a terminal, a stdio server starts only with `--yes`); the launch was refused whatever `--yes` says (the offline malicious-release feed lists it, its command is a shell wrapper, carries shell metacharacters or runs a shell, or it raises privileges with `sudo`, `doas`, `pkexec` or `runas`); the server is disabled in its config or not named by `--live-server`; the https server requires authentication, which `--live` does not send; its address is link-local, a cloud metadata address, multicast, unspecified or reserved, or private without `--live-allow-private`; its URL is cleartext `http://` to a host that is not loopback; or it serves the deprecated HTTP+SSE transport. A skip is a choice the user can change, so it does not make the run incomplete.",
+      "incident_references": [],
+      "limitations": "Runs only under `aak scan --live`, `aak pin --live` or `aak verify --live`; no `.agent-audit-kit.yml` key turns it on. It sends `server/discover`, `initialize`, `notifications/initialized`, `tools/list`, `prompts/list` and `resources/list` and nothing else: no `tools/call`, `resources/read` or `prompts/get` is ever sent, so a tool that turns hostile only when it is called, or a resource whose content carries the injection, is not seen. Nothing from your environment goes out unless named with `--live-env`: a started server gets `PATH`, `HOME`, the temporary-directory variables and `LANG` (and the five Windows variables npx needs) and the literal entries of its own `env`, a `${NAME}` there is expanded only for a NAME given to `--live-env`, and an https request carries only the config headers whose every `${NAME}` is so named, so a server that needs a credential is skipped or fails. The HTTP+SSE transport (2024-11-05) is not enumerated. At most 50 servers are contacted per run, 50 pages and 2,000 items are read per list, 16 MiB per server, 4 MiB per line or response, for `--live-timeout` seconds (default 20) per server. A stdio server runs in a new temporary directory, so a server that needs the project as its working directory may fail, and is reported by AAK-LIVE-002. A process a server starts that leaves its process group (a daemon that calls `setsid`) is not stopped. A publisher's manifest (an MCPB `manifest.json`, a Registry `server.json`) is not started.",
+      "maestro_references": [],
+      "nist_ai_600_1_references": [],
+      "owasp_agentic_references": [],
+      "owasp_ast_references": [],
+      "owasp_llm_references": [],
+      "owasp_mcp_references": [],
+      "reference_provenance": {},
+      "remediation": "Nothing to fix in the project. To list the server, approve it at the prompt or pass `--yes` (in a disposable container: starting a stdio server runs its code), name it with `--live-server`, name a variable its headers need with `--live-env`, or pass `--live-allow-private` for a private address. A refused launch stays refused: read why.",
+      "rule_id": "AAK-LIVE-001",
+      "sarif_name": "LiveEnumerationSkipped",
+      "severity": "info",
+      "title": "Live enumeration skipped a configured MCP server"
+    },
+    {
+      "adversa_references": [],
+      "aicm_references": [],
+      "atlas_references": [],
+      "auto_fixable": false,
+      "category": "tool-poisoning",
+      "cosai_mcp_references": [],
+      "cve_references": [],
+      "description": "`aak scan --live` contacted a configured MCP server and could not read its lists to the end: the program did not start, the server timed out, crashed or closed the connection, answered a protocol error, shared no protocol version, redirected, asked for input, or passed a cap (a line or response over 4 MiB, 16 MiB in all, 50 pages, 2,000 items), or the run passed its 50-server cap. What it did list is still checked. Like a crashed scanner, this makes the run INCOMPLETE: a server whose tools were not read has not been shown clean.",
+      "incident_references": [],
+      "limitations": "Runs only under `aak scan --live`, `aak pin --live` or `aak verify --live`; no `.agent-audit-kit.yml` key turns it on. It sends `server/discover`, `initialize`, `notifications/initialized`, `tools/list`, `prompts/list` and `resources/list` and nothing else: no `tools/call`, `resources/read` or `prompts/get` is ever sent, so a tool that turns hostile only when it is called, or a resource whose content carries the injection, is not seen. Nothing from your environment goes out unless named with `--live-env`: a started server gets `PATH`, `HOME`, the temporary-directory variables and `LANG` (and the five Windows variables npx needs) and the literal entries of its own `env`, a `${NAME}` there is expanded only for a NAME given to `--live-env`, and an https request carries only the config headers whose every `${NAME}` is so named, so a server that needs a credential is skipped or fails. The HTTP+SSE transport (2024-11-05) is not enumerated. At most 50 servers are contacted per run, 50 pages and 2,000 items are read per list, 16 MiB per server, 4 MiB per line or response, for `--live-timeout` seconds (default 20) per server. A stdio server runs in a new temporary directory, so a server that needs the project as its working directory may fail, and is reported by AAK-LIVE-002. A process a server starts that leaves its process group (a daemon that calls `setsid`) is not stopped. A publisher's manifest (an MCPB `manifest.json`, a Registry `server.json`) is not started.",
+      "maestro_references": [],
+      "nist_ai_600_1_references": [],
+      "owasp_agentic_references": [],
+      "owasp_ast_references": [],
+      "owasp_llm_references": [],
+      "owasp_mcp_references": [],
+      "reference_provenance": {},
+      "remediation": "Fix the cause the evidence names and re-run (`-v` prints the end of the server's stderr), or pass `--allow-scanner-failure` to accept the gap. A server that needs the project as its working directory, a credential or a longer `--live-timeout` cannot be listed as configured.",
+      "rule_id": "AAK-LIVE-002",
+      "sarif_name": "LiveEnumerationIncomplete",
+      "severity": "info",
+      "title": "Live enumeration could not list a configured server's tools"
+    },
+    {
+      "adversa_references": [],
       "aicm_references": [
         "AIS-07"
       ],
@@ -28015,7 +28063,7 @@
       "incident_references": [
         "DEADBUGZ-2026-09"
       ],
-      "limitations": "Compares the tool definitions and server launches written in the MCP config files with `.agent-audit-kit/tool-pins.json`; what a server returns from `tools/list` at run time is never compared. A tool's hash covers its `name`, `description`, `inputSchema`, `annotations`, `title` and `outputSchema`, so a schema kept under `parameters` is not a change here. A server's launch hash covers `command`, `args`, `url`, `type` and the names of its `env` keys: a changed env value (never read, so that no secret reaches the pin file), `cwd`, `headers`, or a URL under another key such as Windsurf's `serverUrl` is not a change here. A pin file written before v2 (entries without `\"v\"`) is compared on each tool's name, description and `inputSchema` only, as it was written, and on no launch at all, until `aak pin` writes it again; `aak verify` and `aak scan` print a note on stderr meanwhile. A pin file over 1 MB, or one nested past 500 levels, is not read: the scan reports it as incomplete and compares nothing. Each other client's MCP config at the project root is read in that client's own dialect, its servers as `.mcp.json` servers: Codex's `[mcp_servers.<id>]` tables (`.codex/config.toml`, which Codex loads only in a project the user trusts; `bearer_token_env_var`, `env_http_headers` and `env_vars` read as `${NAME}` references and `http_headers_helper` as `headersHelper`), Zed's `context_servers` (`.zed/settings.json`), OpenCode's `mcp` (`opencode.json(c)`, `.opencode/opencode.json(c)`), Amp's `amp.mcpServers` (`.amp/settings.json(c)`, whose servers Amp's own pages disagree on loading from a workspace), Continue's `.continue/mcpServers/*.yaml` blocks, Goose's `extensions` (`.config/goose/config.yaml`, `.goose/config.yaml`) and VS Code's `mcp.servers` in `.vscode/settings.json` or a `*.code-workspace`, which VS Code reads before 1.102 only, and a Gemini CLI `gemini-extension.json`, an MCPB `manifest.json` or `.mcpb` bundle, and an MCP Registry `server.json`. Not read: a Zed server an extension provides (it names neither `command` nor `url`), OpenCode's `{file:...}` substitution (its `{env:NAME}` counts as a reference), Continue's `requestOptions`, a client's config in a subdirectory (a nested `.zed/settings.json`), and a `.mcpb` bundle over 256 MiB, with more than 50,000 members, without a root `manifest.json`, or whose manifest is over 1,000,000 bytes or compressed more than 100 to 1, which is reported as not read; a bundle's findings name the archive and carry no line.",
+      "limitations": "Compares the tool definitions and server launches written in the MCP config files with `.agent-audit-kit/tool-pins.json`; what a server returns from `tools/list` at run time is compared only when `aak pin --live` pinned it and `aak verify --live` or `aak scan --live` lists it again. A tool's hash covers its `name`, `description`, `inputSchema`, `annotations`, `title` and `outputSchema`, so a schema kept under `parameters` is not a change here. A server's launch hash covers `command`, `args`, `url`, `type` and the names of its `env` keys: a changed env value (never read, so that no secret reaches the pin file), `cwd`, `headers`, or a URL under another key such as Windsurf's `serverUrl` is not a change here. A pin file written before v2 (entries without `\"v\"`) is compared on each tool's name, description and `inputSchema` only, as it was written, and on no launch at all, until `aak pin` writes it again; `aak verify` and `aak scan` print a note on stderr meanwhile. A pin file over 1 MB, or one nested past 500 levels, is not read: the scan reports it as incomplete and compares nothing. Each other client's MCP config at the project root is read in that client's own dialect, its servers as `.mcp.json` servers: Codex's `[mcp_servers.<id>]` tables (`.codex/config.toml`, which Codex loads only in a project the user trusts; `bearer_token_env_var`, `env_http_headers` and `env_vars` read as `${NAME}` references and `http_headers_helper` as `headersHelper`), Zed's `context_servers` (`.zed/settings.json`), OpenCode's `mcp` (`opencode.json(c)`, `.opencode/opencode.json(c)`), Amp's `amp.mcpServers` (`.amp/settings.json(c)`, whose servers Amp's own pages disagree on loading from a workspace), Continue's `.continue/mcpServers/*.yaml` blocks, Goose's `extensions` (`.config/goose/config.yaml`, `.goose/config.yaml`) and VS Code's `mcp.servers` in `.vscode/settings.json` or a `*.code-workspace`, which VS Code reads before 1.102 only, and a Gemini CLI `gemini-extension.json`, an MCPB `manifest.json` or `.mcpb` bundle, and an MCP Registry `server.json`. Not read: a Zed server an extension provides (it names neither `command` nor `url`), OpenCode's `{file:...}` substitution (its `{env:NAME}` counts as a reference), Continue's `requestOptions`, a client's config in a subdirectory (a nested `.zed/settings.json`), and a `.mcpb` bundle over 256 MiB, with more than 50,000 members, without a root `manifest.json`, or whose manifest is over 1,000,000 bytes or compressed more than 100 to 1, which is reported as not read; a bundle's findings name the archive and carry no line.",
       "maestro_references": [
         "MAESTRO-L7"
       ],

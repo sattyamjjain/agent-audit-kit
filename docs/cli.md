@@ -23,7 +23,7 @@ and which credential is read.
 
 | Command | What it does | Network |
 |---|---|---|
-| [`aak scan`](#scan-flags) | Scan a project for MCP agent security vulnerabilities. | Only with `--verify-secrets`, `--probe-tls`, `--llm-scan` (a local Ollama model stays on the machine), `--advisories`, or `AAK_FETCH_SERVER_CARD_URL` set; --machine and --include-user-config read local files only |
+| [`aak scan`](#scan-flags) | Scan a project for MCP agent security vulnerabilities. | Only with `--verify-secrets`, `--probe-tls`, `--llm-scan` (a local Ollama model stays on the machine), `--advisories`, `--live` (which also starts the stdio servers you approve), or `AAK_FETCH_SERVER_CARD_URL` set; --machine and --include-user-config read local files only |
 | [`aak check-file`](#aak-check-file) | Check one agent file, or content not yet written, in a fraction of a scan's time. | No (it never fetches the card `AAK_FETCH_SERVER_CARD_URL` names) |
 | [`aak discover`](#aak-discover) | Discover AI agent configurations. | No (it reads local files only, the machine-wide inventory included) |
 | [`aak rule show`](#aak-rule-show) | Explain a rule offline: what it detects, how to fix and suppress it, its limits. | No |
@@ -37,8 +37,8 @@ and which credential is read.
 | [`aak fix`](#aak-fix) | Auto-fix known security issues. | Only with `AAK_FETCH_SERVER_CARD_URL` set, which its scan reads as `aak scan` does |
 | [`aak suggest`](#aak-suggest) | Generate per-finding remediation hints from a SARIF run. | Only with `--auto-pr`, which pushes a branch and opens a draft PR through `gh`; a scan for `--apply-trivial` or `--auto-pr` also reads `AAK_FETCH_SERVER_CARD_URL` |
 | [`aak diff`](#aak-diff) | Diff two SARIF files: tag every result with newly_introduced / newly_resolved / still_present. | No |
-| [`aak pin`](#aak-pin) | Pin current MCP tool definitions and server launches for rug pull detection. | No |
-| [`aak verify`](#aak-verify) | Verify MCP tool definitions and server launches against pinned hashes. | No |
+| [`aak pin`](#aak-pin) | Pin current MCP tool definitions and server launches for rug pull detection. | Only with `--live`, which lists the configured MCP servers (stdio ones after your approval) |
+| [`aak verify`](#aak-verify) | Verify MCP tool definitions and server launches against pinned hashes. | Only with `--live`, which lists the configured MCP servers (stdio ones after your approval) |
 | [`aak watch`](#aak-watch) | Continuously monitor pinned tool surface for drift (Ctrl-C to stop). | Only with `--webhook` or `AAK_WEBHOOK_URL` set, to post a drift |
 
 #### Reports and evidence
@@ -133,7 +133,14 @@ and which credential is read.
 | `--diff BASE_REF` | | Only report findings in files changed since BASE_REF |
 | `--llm-scan` | | Ask a model whether each tool's metadata tries to manipulate the agent (opt-in; sends that text to the provider). See [LLM scan](llm-scan.md) |
 | `--llm MODEL` | `ollama/gemma2:2b` | Model for `--llm-scan`: `claude-*` (`ANTHROPIC_API_KEY`), `gpt-*` (`OPENAI_API_KEY`), `gemini-*` (`GEMINI_API_KEY`) or `ollama/<model>` (local) |
-| `--allow-scanner-failure` | | Exit 0 even when a scanner crashed or `--llm-scan` left a tool unanalyzed |
+| `--live` | | Start each configured stdio MCP server after you approve it, connect to each https one, list their tools, prompts and resources, and run the tool-poisoning rules on what they return (opt-in, starts processes and makes network connections; never calls a tool; no config-file key). See [Live enumeration](live.md) |
+| `--yes` | | With `--live`: approve every stdio server without asking, for CI; each is printed with its command line before it starts |
+| `--live-server NAME` | | With `--live`: contact only this configured server (repeatable) |
+| `--live-timeout SECONDS` | `20` | With `--live`: the time one server gets, from its start to its last list (1 to 120) |
+| `--live-env NAME` | | With `--live`: expand `${NAME}` in a server's env and headers from your environment (repeatable); nothing else of yours is passed |
+| `--live-allow-private` | | With `--live`: also contact https servers at private addresses; link-local and cloud metadata addresses never |
+| `--live-out FILE` | | With `--live`: write what each server listed, and why any was not, as JSON (`live-v1`) |
+| `--allow-scanner-failure` | | Exit 0 even when a scanner crashed, `--llm-scan` left a tool unanalyzed or `--live` could not list a server |
 | `--max-feed-age DAYS` | `3` | Call the malicious-release and advisory feeds stale past this age: a line in the console (on stderr for JSON, SARIF, `-o` and `--quiet`), a notification in the SARIF run, and `ageDays` and `stale` in each report's `dataFeeds`. The line is a NOTE, and the notification level `note`, for the copy bundled with the release, which each release refreshes within two days of its tag; a cached copy from `agent-audit-kit update` or an unreadable feed gets a WARNING and level `warning`. `0` turns the age test off; a feed of unknown age is always stale. `agent-audit-kit update` refreshes both feeds |
 | `--fail-on-stale-feed` | | Exit 2 after writing the report when either feed is stale |
 | `--sessions PATH` | | Run the session-scoped rules over agent transcripts — OpenAI Agents SDK traces, LangGraph checkpoints, JSONL. See [Session transcripts](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/session-transcripts.md) |
@@ -168,7 +175,7 @@ first that applies. An error can end it earlier, with 2.
 | Code | Meaning |
 |:----:|---------|
 | 2 | A feed is stale and `--fail-on-stale-feed` is set |
-| 1 | INCOMPLETE: a scanner crashed or refused a file it could not parse safely, or `--llm-scan` left a tool unanalyzed. This exits 1 whatever `--fail-on` says, unless `--allow-scanner-failure` is set, and the JSON report's `summary` says `"complete": false` |
+| 1 | INCOMPLETE: a scanner crashed or refused a file it could not parse safely, `--llm-scan` left a tool unanalyzed, or `--live` could not list a server it contacted. This exits 1 whatever `--fail-on` says, unless `--allow-scanner-failure` is set, and the JSON report's `summary` says `"complete": false` |
 | 1 | Open findings at or above `--fail-on` (default `critical`; `--ci` sets `high`, and a `fail-on:` key in the config replaces the default). A finding an `aak-ignore` comment, a waiver or the baseline suppressed does not count; with `--create-baseline` this check is skipped. When neither the flag nor the config set the threshold, the FAILED block ends with a line saying so |
 | 2 | Error: an invalid path, a malformed config and the like |
 | 0 | None of the above |
@@ -475,7 +482,15 @@ Pin current MCP tool definitions and server launches for rug pull detection.
 
 `aak pin [OPTIONS] [PATH]`
 
-No options.
+| Option | Value | Default | What it does |
+|---|---|---|---|
+| `--live` | flag | off | Start each configured stdio MCP server after you approve it, connect to each https server, and list their tools, prompts and resources, then run the tool-poisoning rules on what they return. Never calls a tool or sends a credential. Starts local processes and makes network connections; command line only, no config-file key. |
+| `--yes` | flag | off | With --live: approve every stdio server without asking, for CI (in a disposable container: starting a server runs its code). Each is printed with its command line before it starts. |
+| `--live-server` | `NAME`, repeatable |  | With --live: contact only the configured server NAME (repeatable). |
+| `--live-timeout` | `SECONDS` | `20` | With --live: the time one server gets, from its start to its last list (1 to 120, default 20). |
+| `--live-env` | `NAME`, repeatable |  | With --live: expand ${NAME} in a server's env and headers from your environment (repeatable). An entry naming any other variable is left unset, and a header without one is not sent. |
+| `--live-allow-private` | flag | off | With --live: also contact https servers at private addresses (RFC 1918, CGNAT, unique-local). Link-local and cloud metadata addresses are never contacted. |
+| `--live-out` | `FILE` |  | With --live: write what each server listed, and why any was not, to FILE as JSON (live-v1). |
 
 ### `aak pipelock import`
 
@@ -622,7 +637,15 @@ Verify MCP tool definitions and server launches against pinned hashes.
 
 `aak verify [OPTIONS] [PATH]`
 
-No options.
+| Option | Value | Default | What it does |
+|---|---|---|---|
+| `--live` | flag | off | Start each configured stdio MCP server after you approve it, connect to each https server, and list their tools, prompts and resources, then run the tool-poisoning rules on what they return. Never calls a tool or sends a credential. Starts local processes and makes network connections; command line only, no config-file key. |
+| `--yes` | flag | off | With --live: approve every stdio server without asking, for CI (in a disposable container: starting a server runs its code). Each is printed with its command line before it starts. |
+| `--live-server` | `NAME`, repeatable |  | With --live: contact only the configured server NAME (repeatable). |
+| `--live-timeout` | `SECONDS` | `20` | With --live: the time one server gets, from its start to its last list (1 to 120, default 20). |
+| `--live-env` | `NAME`, repeatable |  | With --live: expand ${NAME} in a server's env and headers from your environment (repeatable). An entry naming any other variable is left unset, and a header without one is not sent. |
+| `--live-allow-private` | flag | off | With --live: also contact https servers at private addresses (RFC 1918, CGNAT, unique-local). Link-local and cloud metadata addresses are never contacted. |
+| `--live-out` | `FILE` |  | With --live: write what each server listed, and why any was not, to FILE as JSON (live-v1). |
 
 ### `aak verify-bundle`
 

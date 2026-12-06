@@ -11,13 +11,17 @@ one way only.
 from __future__ import annotations
 
 import sys
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import click
 
 from agent_audit_kit import __version__
 from agent_audit_kit.commands import _suppress
 from agent_audit_kit.commands._help import SectionedCommand
+from agent_audit_kit.commands._live_options import live_options, live_settings
 from agent_audit_kit.commands._common import (
     DEFAULT_FAIL_ON,
     EXIT_ERROR,
@@ -30,11 +34,15 @@ from agent_audit_kit.commands._common import (
     _to_list,
 )
 from agent_audit_kit.engine import run_scan
+from agent_audit_kit.live.options import LiveOptions
 from agent_audit_kit.malicious_feed import DEFAULT_MAX_FEED_AGE_DAYS, stale_feed_warnings
 from agent_audit_kit.models import Finding
 from agent_audit_kit.output.frameworks import COMPLIANCE_CHOICES
 from agent_audit_kit.output.notices import no_agent_surface_notice
 from agent_audit_kit.sarif.fingerprints import LineCache
+
+if TYPE_CHECKING:
+    from agent_audit_kit.live.run import LiveReport
 
 __all__ = ["scan_cmd"]
 
@@ -309,6 +317,7 @@ DEFAULT_FAIL_ON_LINE = (
         "so the GitHub Action passes omit."
     ),
 )
+@live_options
 def scan_cmd(
     path: str,
     output_format: str,
@@ -352,8 +361,19 @@ def scan_cmd(
     no_suppressions: bool,
     show_suppressed: bool,
     sarif_suppressed: str | None,
+    live: bool,
+    yes: bool,
+    live_server: tuple[str, ...],
+    live_timeout: int,
+    live_env: tuple[str, ...],
+    live_allow_private: bool,
+    live_out: str | None,
 ) -> None:
     """Scan a project for MCP agent security vulnerabilities."""
+    live_opts = live_settings(
+        live=live, yes=yes, live_server=live_server, live_timeout=live_timeout, live_env=live_env,
+        live_allow_private=live_allow_private, live_out=live_out, verbose=verbose,
+    )
     if machine:
         if from_stdin or as_path:
             raise click.UsageError(
@@ -371,7 +391,7 @@ def scan_cmd(
                 "--owasp-report": owasp_report, "--create-baseline": bool(create_baseline),
                 "--advisories": bool(advisories_repo), "--ci": ci, "--baseline": bool(baseline),
                 "--include-user-config": include_user_config, "--preset": bool(preset),
-                "--profile": bool(profile), "--score": show_score,
+                "--profile": bool(profile), "--score": show_score, "--live": live,
             },
             output_format=output_format, min_severity=min_severity, output_file=output_file, fail_on=fail_on,
             config_path=config_path, rules=rules, exclude_rules=exclude_rules, ignore_paths=ignore_paths,
@@ -432,6 +452,7 @@ def scan_cmd(
             no_suppressions=no_suppressions,
             show_suppressed=show_suppressed,
             sarif_suppressed=sarif_suppressed,
+            live=live_opts,
         )
     except Exception as exc:
         click.echo(f"Error: {exc}", err=True)
@@ -551,9 +572,14 @@ def _run_scan(
     show_suppressed: bool = False,
     sarif_suppressed: str | None = None,
     machine: bool = False,
+    live: LiveOptions | None = None,
 ) -> None:
     """Core scan logic, separated for clean exit-code handling."""
     from agent_audit_kit.output import console, json_report, sarif
+
+    # What `--live` reaches beyond the project is the command line's choice alone:
+    # the config's `include-user-config` widens the files read, never the servers started.
+    live_user_config = include_user_config
 
     # `--machine` reads this user's and the machine-wide agent configs; the home
     # directory is the root findings below it are named against, and its
@@ -633,17 +659,31 @@ def _run_scan(
     severity = SEVERITY_MAP[min_severity]
     verbose_cb = (lambda msg: click.echo(msg, err=True)) if verbose else None
 
-    result = run_scan(
-        project_root=project_root,
-        include_user_config=include_user_config,
-        ignore_paths=parsed_ignore,
-        rules=parsed_rules,
-        exclude_rules=parsed_excludes,
-        verbose_callback=verbose_cb,
-        strict_loading=strict_loading,
-        max_feed_age_days=max_feed_age,
-        scope="machine" if machine else "project",
-    )
+    from agent_audit_kit.pinning import live_pins_compared
+
+    with live_pins_compared() if live is not None else _no_context():
+        result = run_scan(
+            project_root=project_root,
+            include_user_config=include_user_config,
+            ignore_paths=parsed_ignore,
+            rules=parsed_rules,
+            exclude_rules=parsed_excludes,
+            verbose_callback=verbose_cb,
+            strict_loading=strict_loading,
+            max_feed_age_days=max_feed_age,
+            scope="machine" if machine else "project",
+        )
+
+    # Live enumeration (opt-in: starts approved servers, connects to https ones;
+    # agent_audit_kit/live/). Its findings are filtered by --rules, --exclude-rules
+    # and ignore_paths as scanner findings are, and appended after --diff.
+    live_report = None
+    live_found: list[Finding] = []
+    if live is not None:
+        live_report, live_found = _run_live(
+            project_root, live, result.findings, include_user_config=live_user_config, machine=machine,
+            rules=parsed_rules or [], exclude_rules=parsed_excludes or [], ignore_paths=parsed_ignore or [],
+        )
 
     # Diff-aware filtering
     if diff_base:
@@ -662,6 +702,8 @@ def _run_scan(
                 err=True,
             )
         result = filtered
+
+    result.findings.extend(live_found)
 
     # Active secret verification
     if verify_secrets:
@@ -695,7 +737,8 @@ def _run_scan(
         from agent_audit_kit.llm_scan import GAP_RULE_ID, run_llm_scan
 
         try:
-            report = run_llm_scan(project_root, model=llm_model)
+            report = run_llm_scan(project_root, model=llm_model,
+                                  extra=live_report.tool_texts() if live_report is not None else ())
         except ValueError as e:
             click.echo(f"LLM scan config error: {e}", err=True)
             sys.exit(EXIT_ERROR)
@@ -909,7 +952,8 @@ def _run_scan(
     # cover, so it cannot exit as clean.
     failures = result.scanner_failures
     gaps = result.llm_gaps
-    if (failures or gaps) and not allow_scanner_failure:
+    live_gaps = result.live_gaps
+    if (failures or gaps or live_gaps) and not allow_scanner_failure:
         click.echo("", err=True)
         if failures:
             click.echo(
@@ -927,6 +971,14 @@ def _run_scan(
                 err=True,
             )
             for f in gaps:
+                click.echo(f"  {f.evidence}", err=True)
+        if live_gaps:
+            click.echo(
+                "INCOMPLETE: --live could not list every server it contacted, so it cannot show a clean "
+                "result for them (AAK-LIVE-002).",
+                err=True,
+            )
+            for f in live_gaps:
                 click.echo(f"  {f.evidence}", err=True)
         hint = "  Pass --allow-scanner-failure to exit 0 anyway"
         if failures:
@@ -973,6 +1025,50 @@ def _run_scan(
             if fail_on_default:
                 click.echo(DEFAULT_FAIL_ON_LINE, err=True)
             sys.exit(EXIT_FINDINGS)
+
+
+@contextmanager
+def _no_context() -> Iterator[None]:
+    yield
+
+
+def _run_live(
+    project_root: Path,
+    live: LiveOptions,
+    static: list[Finding],
+    *,
+    include_user_config: bool,
+    machine: bool,
+    rules: list[str],
+    exclude_rules: list[str],
+    ignore_paths: list[str],
+) -> tuple[LiveReport, list[Finding]]:
+    """`--live`: list the servers, report on stderr, write `--live-out`, and return
+    the report and its findings, less those the static scan made, filtered."""
+    from agent_audit_kit.live import findings as live_findings
+    from agent_audit_kit.live.pins import write_snapshot
+    from agent_audit_kit.live.run import run_live
+    from agent_audit_kit.models import INCOMPLETE_RULE_IDS
+    from agent_audit_kit.pinning import live_pin_count, verify_live_pins
+
+    report = run_live(
+        project_root, live, include_user_config=include_user_config,
+        surface_scope="machine" if machine else "project",
+        echo=lambda line: click.echo(line, err=True),
+    )
+    for line in report.stderr_lines(live.verbose):
+        click.echo(line, err=True)
+    if live.out:
+        write_snapshot(report, live.out)
+    found = live_findings.drop_static_duplicates(report.findings, static)
+    if not machine and live_pin_count(project_root):
+        compared = verify_live_pins(
+            project_root, report.tools_by_server(complete=True), report.tools_by_server(complete=False),
+        )
+        found.extend(compared.findings)
+    return report, live_findings.filtered(
+        found, rules=rules, exclude_rules=exclude_rules, ignore_paths=ignore_paths, keep=INCOMPLETE_RULE_IDS,
+    )
 
 
 def _finding_line(f: Finding) -> str:

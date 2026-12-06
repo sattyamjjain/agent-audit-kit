@@ -198,20 +198,35 @@ def _classify(tool_id: str, family_map: dict[str, list[str]]) -> set[str]:
 def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     if not _flag_enabled():
         return [], set()
+    origins, scanned = _mcp_tool_origins(project_root)
+    repo_origins = _repo_tool_origins(project_root)
+    # A file that declared a tool was read for the graph, like a config.
+    scanned |= {rel for rel, _ in repo_origins.values()}
+    return _pair_findings(project_root, origins, repo_origins), scanned
 
+
+def with_live_tools(project_root: Path, live: dict[str, str]) -> list[Finding]:
+    """The rule with the tools servers listed under `aak scan --live` added, each
+    mapped to the config that declares its server; [] unless `AAK_TOXIC_FLOW=1`."""
+    if not _flag_enabled():
+        return []
+    origins, _scanned = _mcp_tool_origins(project_root)
+    for tool, config in live.items():
+        origins.setdefault(tool, config)
+    return _pair_findings(project_root, origins, _repo_tool_origins(project_root))
+
+
+def _pair_findings(
+    project_root: Path, origins: dict[str, str], repo_origins: dict[str, tuple[str, int]],
+) -> list[Finding]:
     pairs_cfg = _load_pairs()
     sources_map = pairs_cfg.get("sources") or {}
     sinks_map = pairs_cfg.get("sinks") or {}
     pair_rules: list[dict] = pairs_cfg.get("pairs") or []
     trust = _load_trust(project_root)
-
-    origins, scanned = _mcp_tool_origins(project_root)
-    repo_origins = _repo_tool_origins(project_root)
-    # A file that declared a tool was read for the graph, like a config.
-    scanned |= {rel for rel, _ in repo_origins.values()}
     discovered = set(origins) | set(repo_origins)
     if not discovered:
-        return [], scanned
+        return []
 
     # Map each discovered tool to its source/sink families.
     source_families: dict[str, set[str]] = {}
@@ -261,7 +276,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
             evidence,
             line,
         ))
-    return findings, scanned
+    return findings
 
 
 def discovered_tools(project_root: Path) -> Iterable[str]:

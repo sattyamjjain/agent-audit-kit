@@ -370,11 +370,13 @@ def _check_description(
     tool_name: str,
     description: str,
     rel_path: str,
+    kind: str = "tool",
 ) -> list[tuple[Finding, str]]:
     """Run all six POISON rules against a single tool description; each finding
-    comes with the key its line is found by (see `placed`)."""
+    comes with the key its line is found by (see `placed`). `kind` names what the
+    text describes in the evidence: a tool, or a live server's prompt or resource."""
     findings: list[tuple[Finding, str]] = []
-    ctx = f"Server '{server_name}', tool '{tool_name}'"
+    ctx = f"Server '{server_name}', {kind} '{tool_name}'"
 
     # AAK-POISON-001: Invisible Unicode
     invisible_hits = _has_invisible_unicode(description)
@@ -492,12 +494,34 @@ def check_server_tools(server_name: str, tools: Any, rel_path: str = "", raw_tex
     line its key is on, as `scan` places them, otherwise none.
 
     Callers: `aak proxy` on each `tools/list` result it forwards
-    (`proxy/inspect.py`); `aak scan --live` is planned to reuse it.
+    (`proxy/inspect.py`), and `aak scan --live` on each server's live list
+    (`live/findings.py`).
     """
     names, descriptions = _server_findings(server_name, {"tools": tools}, rel_path)
     if raw_text:
         return _place_names(raw_text, names) + placed(raw_text, descriptions)
     return [finding for finding, _ in names] + [finding for finding, _ in descriptions]
+
+
+def check_server_texts(server_name: str, kind: str, texts: list[tuple[str, str]], rel_path: str = "") -> list[Finding]:
+    """AAK-POISON-001 to -006 on text a server returns that is not a tool: each
+    `(name, description)` of its prompts or resources (`kind` is "prompt" or
+    "resource"), through the description checks a tool's text goes through, and
+    each name for invisible characters. Findings carry no line.
+
+    Caller: `aak scan --live` (`live/findings.py`).
+    """
+    findings: list[Finding] = []
+    for name, description in texts:
+        hits = _has_invisible_unicode(name)
+        if hits:
+            codepoints = ", ".join(cp for cp, _ in hits[:5])
+            findings.append(make_finding(
+                "AAK-POISON-001", rel_path, f"Server {server_name!r}, {kind} name {name!r}: invisible chars {codepoints}",
+            ))
+        if description:
+            findings.extend(f for f, _ in _check_description(server_name, name, description, rel_path, kind))
+    return findings
 
 
 def scan(

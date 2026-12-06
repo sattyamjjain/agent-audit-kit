@@ -118,8 +118,11 @@ def test_the_network_section_holds_exactly_the_scan_flags_that_connect() -> None
     connects = set(re.findall(r"`(--[a-z-]+)`", gen.NETWORK["scan"]))
     assert connects <= flags, f"connecting flags outside the section: {connects - flags}"
     # The rest are the companions of those flags: the model for --llm-scan, the
-    # preview for --advisories.
-    assert flags - connects == {"--llm", "--advisories-dry-run"}
+    # preview for --advisories, and the --live options.
+    assert flags - connects == {
+        "--llm", "--advisories-dry-run", "--yes", "--live-server", "--live-timeout", "--live-env",
+        "--live-allow-private", "--live-out",
+    }
 
 
 def test_cli_py_stays_under_its_limit() -> None:

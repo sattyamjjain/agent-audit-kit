@@ -72,10 +72,16 @@ def _finding(finding: Finding) -> dict[str, Any]:
 
 def _notes(result: ScanResult, min_severity: Severity, below: int) -> list[str]:
     notes: list[str] = []
-    if result.incomplete:
+    live_gaps = result.live_gaps
+    if result.incomplete and (result.scanner_failures or result.llm_gaps or not live_gaps):
         notes.append(
             f"INCOMPLETE: {len(result.scanner_failures)} scanner failure(s) or refused file(s); the rules "
             "they own may be missing findings, so this is not a clean result"
+        )
+    if live_gaps:
+        notes.append(
+            f"INCOMPLETE: --live could not list {len(live_gaps)} server(s) it contacted (AAK-LIVE-002), "
+            "so this is not a clean result for them"
         )
     if below:
         notes.append(f"{below} finding(s) below {min_severity.value} are counted, not listed")

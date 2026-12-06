@@ -28,6 +28,7 @@ nav:
       - Secure your MCP server: guides/secure-your-mcp-server.md
       - Suppress findings and adopt a baseline: how-to/suppress-and-baseline.md
       - 'LLM scan (opt-in, network)': llm-scan.md
+      - 'Live enumeration (opt-in)': live.md
       - 'MCP proxy (experimental)': proxy.md
       - Scan a container image's files: scan-image-rootfs.md
       - Discover and scan this machine: discover.md

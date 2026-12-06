@@ -22,7 +22,8 @@ answer and a test can check it against the registry:
   when a mapping changes. The one hand-written opt-in kind is a mode that makes
   existing rules read more files (``OptInMode.widens_scope``).
 * ``RULE_DETECTION`` names the rules a default scan does not fully decide:
-  ``AAK-LLM-001``/``-002`` (``--llm-scan``), ``AAK-PQC-PROBE-001``
+  ``AAK-LLM-001``/``-002`` (``--llm-scan``), ``AAK-LIVE-001``/``-002``
+  (``--live``), ``AAK-PQC-PROBE-001``
   (``--probe-tls``), ``AAK-RUGPULL-001`` to ``-003`` (``aak pin``),
   ``AAK-AGENT-COMPOSE-002`` (``--sessions``), ``AAK-MCP-CARD-001`` to ``-004``
   (the ``AAK_FETCH_SERVER_CARD_URL`` environment variable), the keys
@@ -122,6 +123,10 @@ OPT_IN_MODES: dict[str, OptInMode] = {
         "flag", "Connects to the https endpoints the project names and reports one "
         "that chooses a classical key exchange",
     ),
+    "--live": OptInMode(
+        "flag", "Starts each approved stdio MCP server and connects to each https one to list "
+        "its tools, prompts and resources, never calling a tool",
+    ),
     "aak pin": OptInMode(
         "command", "Records tool definitions, so later scans report a definition "
         "that changed, appeared or went away",
@@ -180,9 +185,17 @@ _FEED = RuleDetection(
     note="Reads the feed bundled with the release; `aak update` downloads a fresher copy.",
 )
 
+_LIVE = RuleDetection(
+    "--live",
+    note="Reported only by `aak scan --live`, which starts the stdio servers you approve and "
+    "connects to the https ones to list what they offer.",
+)
+
 RULE_DETECTION: dict[str, RuleDetection] = {
     "AAK-LLM-001": _LLM,
     "AAK-LLM-002": _LLM,
+    "AAK-LIVE-001": _LIVE,
+    "AAK-LIVE-002": _LIVE,
     "AAK-PQC-PROBE-001": RuleDetection(
         "--probe-tls",
         note="Reported only by `aak scan --probe-tls`, which connects to the https "

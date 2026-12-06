@@ -89,6 +89,8 @@ EXPECTED_PARAMS = {
     "from_stdin", "as_path",
     # This machine's agent configs instead of a project (tests/test_scan_machine.py).
     "machine",
+    # Opt-in live enumeration and its companions (tests/test_live_*.py).
+    "live", "yes", "live_server", "live_timeout", "live_env", "live_allow_private", "live_out",
 }
 
 
