@@ -24,7 +24,7 @@
 
 <!-- END rules-summary -->
 
-_Counts are generated from the rule registry; run `agent-audit-kit export-rules` for the authoritative machine-readable list._
+_Counts are generated from the rule registry; run `agent-audit-kit export-rules` for the authoritative machine-readable list, `agent-audit-kit rule list` to filter the rules by category, severity, OWASP id, CVE or text, and `agent-audit-kit rule show <ID>` to read one offline._
 
 > **Language coverage — flow analysis vs pattern matching.** Real data-flow (taint)
 > analysis, which models reachability from a user-controlled source to a dangerous

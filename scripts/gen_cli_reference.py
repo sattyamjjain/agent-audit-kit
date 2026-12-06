@@ -8,7 +8,8 @@ Click objects themselves, between markers:
 
 - `<!-- cli-commands:begin -->` ... `<!-- cli-commands:end -->`: one row per
   command a user can type (groups expanded, so `aak corpus update`, not
-  `aak corpus`), with its short help and when it uses the network;
+  `aak corpus`), with its short help and when it uses the network, in one
+  table per section of `aak --help` (`commands/_help.COMMAND_SECTIONS`);
 - `<!-- cli-options:begin -->` ... `<!-- cli-options:end -->`: every visible
   option of every command except `scan`, whose flags have the hand-written
   table on the same page (tests/test_cli_reference.py holds that table to the
@@ -33,6 +34,8 @@ The Network column comes from `NETWORK` below, not from the code, because no
 Click attribute says whether a command opens a connection. The script fails when
 a command has no entry, so a new command cannot reach the page without saying
 whether it goes online, and when an entry names a command that no longer exists.
+It also fails when a top-level command is in no `COMMAND_SECTIONS` section,
+which `aak --help` would print under "Other".
 
 Usage:
     python scripts/gen_cli_reference.py            # rewrite the generated regions
@@ -83,6 +86,8 @@ NETWORK: dict[str, str] = {
     "proxy": "Always: listens on 127.0.0.1 `--port` and forwards each request to `--target`",
     "report": "No",
     "rule lint": "No",
+    "rule list": "No",
+    "rule show": "No",
     "sbom": "No",
     "scan": (
         "Only with `--verify-secrets`, `--probe-tls`, `--llm-scan` (a local Ollama model stays on "
@@ -185,16 +190,42 @@ def _anchor(name: str) -> str:
     return HAND_WRITTEN_ANCHOR if name == HAND_WRITTEN else "#aak-" + name.replace(" ", "-")
 
 
-def render_commands(cli: Any) -> str:
-    commands = list(iter_commands(cli))
-    check_network_map([name for name, _, _ in commands])
-    rows = ["| Command | What it does | Network |", "|---|---|---|"]
-    for name, cmd, _ in commands:
-        rows.append(
-            f"| [`aak {name}`]({_anchor(name)}) | {md_inline(cmd.get_short_help_str(limit=150))} "
-            f"| {md_inline(NETWORK[name])} |"
+def sectioned_commands(cli: Any) -> list[tuple[str, list[tuple[str, Any, Any]]]]:
+    """`iter_commands` under the headings `aak --help` prints, in its order.
+
+    A group's subcommands stay under the group's section. A top-level command
+    in no section fails the script, as a command missing from `NETWORK` does.
+    """
+    from agent_audit_kit.commands._help import OTHER, command_sections
+
+    by_top: dict[str, list[tuple[str, Any, Any]]] = {}
+    for name, cmd, ctx in iter_commands(cli):
+        by_top.setdefault(name.split(" ")[0], []).append((name, cmd, ctx))
+    sections = command_sections(list(by_top))
+    unlisted = [name for title, names in sections if title == OTHER for name in names]
+    if unlisted:
+        raise SystemExit(
+            "gen_cli_reference: no COMMAND_SECTIONS section for: "
+            + ", ".join(f"`aak {n}`" for n in unlisted)
+            + " (add it to agent_audit_kit/commands/_help.py)"
         )
-    return "\n".join(rows)
+    return [(title, [row for top in names for row in by_top[top]]) for title, names in sections]
+
+
+def render_commands(cli: Any) -> str:
+    sections = sectioned_commands(cli)
+    check_network_map([name for _, rows in sections for name, _, _ in rows])
+    out: list[str] = []
+    for title, rows in sections:
+        if out:
+            out.append("")
+        out += [f"#### {title}", "", "| Command | What it does | Network |", "|---|---|---|"]
+        for name, cmd, _ in rows:
+            out.append(
+                f"| [`aak {name}`]({_anchor(name)}) | {md_inline(cmd.get_short_help_str(limit=150))} "
+                f"| {md_inline(NETWORK[name])} |"
+            )
+    return "\n".join(out)
 
 
 def _is_version_option(param: Any) -> bool:

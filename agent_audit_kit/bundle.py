@@ -39,17 +39,23 @@ def build_bundle() -> dict:
         # schema-version string is bumped whenever RuleDefinition grows
         # new reference fields. v2 adds incident_references + aicm_references.
         "schema": f"agent-audit-kit/rule-bundle/{SCHEMA_VERSION}",
-        "rules": [
-            {
-                "rule_id": rid,
-                **{
-                    k: (v.value if hasattr(v, "value") else v)
-                    for k, v in asdict(rule).items()
-                    if k != "rule_id"
-                },
-            }
-            for rid, rule in entries
-        ],
+        "rules": [rule_entry(rule) for _, rule in entries],
+    }
+
+
+def rule_entry(rule: Any) -> dict:
+    """One rule as the bundle writes it: its fields, enums as their values.
+
+    `aak rule show --format json` prints the same entry, so the two cannot
+    describe a rule differently.
+    """
+    return {
+        "rule_id": rule.rule_id,
+        **{
+            k: (v.value if hasattr(v, "value") else v)
+            for k, v in asdict(rule).items()
+            if k != "rule_id"
+        },
     }
 
 

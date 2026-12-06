@@ -2,9 +2,21 @@
 
 ## Installation
 
+Run it once without installing (`uvx`, which needs uv), install it on its own with
+`pipx`, which puts `aak` on your PATH, install it into the current environment with
+`pip`, or run the Docker image:
+
 ```bash
+uvx agent-audit-kit scan .
+pipx install agent-audit-kit
 pip install agent-audit-kit
+docker run --rm -v "$PWD":/project ghcr.io/sattyamjjain/agent-audit-kit:0.6.39 scan /project
 ```
+
+`uvx agent-audit-kit scan .` runs the newest release. A CI job should run the
+same release every time, so name it there, as in `uvx agent-audit-kit@0.6.39 scan .`,
+the current release. `aak` is installed beside `agent-audit-kit` as a shorter name
+for the same command.
 
 ## Basic Usage
 
@@ -38,6 +50,23 @@ Compliance check:
 agent-audit-kit scan . --compliance eu-ai-act
 ```
 
+### Reading the output
+
+Each finding names its rule, where it is, the evidence and the fix. In a
+terminal the rule id is a link to the rule's page; where the output is piped,
+written to a file or `NO_COLOR` is set, a `Docs:` line gives the URL instead.
+Above 50 findings the report groups them by rule: each rule's fix and page
+once, then one line per finding, and the Summary lists the ten rules with the
+most findings. `--group-by severity` keeps one block per finding, and
+`--group-by rule` groups a short report too.
+
+`aak rule show <ID>` explains a rule offline: what it detects, how to fix it,
+its limitations, its OWASP and CVE references and how to suppress a finding.
+`aak rule list` finds rules by category, severity, OWASP id, CVE or text, for
+example `aak rule list --owasp MCP07 --severity critical`. To accept a finding
+rather than fix it, see
+[Suppress findings and adopt a baseline](how-to/suppress-and-baseline.md).
+
 ### If the scan says no agent configuration was found
 
 `NOTICE: no agent configuration was found in ...` means the scan read no MCP
@@ -54,6 +83,11 @@ Exit with code 1 if any finding at or above threshold:
 ```bash
 agent-audit-kit scan . --ci --severity high
 ```
+
+Without `--fail-on` (which `--ci` sets to `high`), findings don't change the exit
+code, though an incomplete scan still exits 1. From 0.7.0 a CRITICAL finding exits
+1 unless you pass `--fail-on none`. The [exit codes](cli.md#exit-codes) are listed
+in full in the CLI reference.
 
 ## Pre-commit
 

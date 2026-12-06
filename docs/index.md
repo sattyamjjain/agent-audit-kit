@@ -6,10 +6,19 @@ The missing `npm audit` for the agentic AI stack. Scans MCP configurations, hook
 
 ## Quick Start
 
+Run it once without installing (`uvx`, which needs uv), install it on its own with
+`pipx`, which puts `aak` on your PATH, install it into the current environment with
+`pip`, or run the Docker image:
+
 ```bash
+uvx agent-audit-kit scan .
+pipx install agent-audit-kit
 pip install agent-audit-kit
-agent-audit-kit scan .
+docker run --rm -v "$PWD":/project ghcr.io/sattyamjjain/agent-audit-kit:0.6.39 scan /project
 ```
+
+Then `agent-audit-kit scan .`, and `agent-audit-kit rule show <ID>` to explain a finding. See
+[Getting started](getting-started.md).
 
 ## Features
 
@@ -33,6 +42,8 @@ agent-audit-kit scan .
 |---------|-------------|
 | `agent-audit-kit scan .` | Scan a project |
 | `agent-audit-kit discover .` | Find AI agent configs in a project and your home directory |
+| `agent-audit-kit rule show ID` | Explain a rule offline: what it detects, how to fix and suppress it |
+| `agent-audit-kit rule list` | List the rules, filtered by category, severity, OWASP id, CVE or text |
 | `agent-audit-kit pin` | Pin tool definitions |
 | `agent-audit-kit verify` | Verify tool pins |
 | `agent-audit-kit fix` | Auto-fix issues |

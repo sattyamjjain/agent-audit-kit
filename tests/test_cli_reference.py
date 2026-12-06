@@ -29,6 +29,7 @@ sys.path.insert(0, str(REPO_ROOT / "scripts"))
 import gen_cli_reference as gen  # noqa: E402
 
 from agent_audit_kit.cli import cli  # noqa: E402
+from agent_audit_kit.commands._help import COMMAND_SECTIONS  # noqa: E402
 from agent_audit_kit.commands.scan import scan_cmd  # noqa: E402
 from agent_audit_kit.output.compliance import FRAMEWORKS  # noqa: E402
 
@@ -80,7 +81,12 @@ def test_every_command_is_in_the_table() -> None:
     block = _between(_page(), gen.COMMANDS_BEGIN, gen.COMMANDS_END)
     rows = re.findall(r"^\| \[`aak ([a-z -]+)`\]", block, re.M)
     leaves = [name for name, _ in _leaf_commands()]
-    assert rows == leaves
+    assert sorted(rows) == sorted(leaves) and len(rows) == len(set(rows))
+    # In the order and under the headings `aak --help` prints.
+    sections = gen.sectioned_commands(cli)
+    assert rows == [name for _, commands in sections for name, _, _ in commands]
+    headings = re.findall(r"^#### (.+)$", block, re.M)
+    assert headings == [title for title, _ in sections] == [title for title, _ in COMMAND_SECTIONS]
     top_level = cli.list_commands(click.Context(cli))
     assert len(top_level) >= 27
     assert sorted({row.split(" ")[0] for row in rows}) == sorted(top_level), (
