@@ -1,0 +1,19 @@
+# The fixed release on the streaming transport, published on loopback only or not at all:
+# `expose` makes the port reachable from other containers on the network, not the host.
+services:
+  loopback:
+    image: docker/mcp-gateway:v0.43.1
+    ports:
+      - "127.0.0.1:8811:8811"
+    command: [--transport=streaming, --port=8811]
+  loopback-long:
+    image: docker/mcp-gateway:v0.43.1
+    ports:
+      - target: 8811
+        host_ip: 127.0.0.1
+    command: [--transport=streaming, --port=8811]
+  exposed-only:
+    image: docker/mcp-gateway:v0.43.1
+    expose:
+      - "8811"
+    command: [--transport=streaming, --port=8811]

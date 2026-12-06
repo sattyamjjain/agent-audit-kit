@@ -55,6 +55,7 @@ def test_evidence_names_why_the_store_is_open() -> None:
 @pytest.mark.parametrize(("ports", "reported"), [
     ('["6333:6333"]', True),
     ('["6333"]', True),  # Docker publishes a bare container port on a random host port
+    ('["6333-6334"]', True),
     ("[{target: 6333}]", True),
     ("[{target: 6333, published: 6333, host_ip: 127.0.0.1}]", False),
     ('["127.0.0.1:6333:6333"]', False),
@@ -65,6 +66,21 @@ def test_evidence_names_why_the_store_is_open() -> None:
 def test_only_a_port_published_beyond_loopback_counts(tmp_path: Path, ports: str, reported: bool) -> None:
     _compose(tmp_path, f"  qdrant:\n    image: qdrant/qdrant\n    ports: {ports}\n")
     assert bool(scan(tmp_path)[0]) is reported
+
+
+def test_a_port_published_without_a_host_port_counts() -> None:
+    """A bare port, a bare range and a long-syntax `target` with no `published`: Docker
+    publishes each on a host port it picks, on every interface (the Compose
+    specification's `ports` short syntax; `tests/fixtures/mcp_gateway_deploy/README.md`
+    records the run)."""
+    findings, _ = scan(FIXTURES / "vulnerable_bare_ports")
+    assert [(f.evidence.split("`")[1], f.line_number) for f in findings] == [
+        ("bare-port", 7), ("bare-range", 11), ("long-target", 15)]
+    assert all("publishes a port on every interface" in f.evidence for f in findings)
+
+
+def test_a_port_on_loopback_or_only_exposed_is_not_published() -> None:
+    assert scan(FIXTURES / "negative_unpublished") == ([], {"docker-compose.yml"})
 
 
 def test_an_exposed_port_alone_is_not_published(tmp_path: Path) -> None:

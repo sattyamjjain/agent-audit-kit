@@ -3320,13 +3320,17 @@ def compose_pairs(node: Node | None) -> list[tuple[str, str, int]]:
     return out
 
 
-def published_host(spec: str, container_only_publishes: bool = False) -> str | None:
-    """The host address of a short-syntax published port: `""` for every interface.
+def published_host(spec: str) -> str | None:
+    """The host address of a short-syntax published port (a Compose `ports` entry
+    or `docker run -p`): `""` for every interface, None when it is no port.
 
-    An entry that names only the container port (`8811`) is `None` by default,
-    as `mcp_gateway_deploy` has always read it; with `container_only_publishes`
-    it is `""`, since Docker publishes it on a random host port on every
-    interface.
+    An entry that names only the container port (`8811`, or a range `8000-8010`)
+    is `""`. The Compose specification's `ports` short syntax says so ("You can
+    either specify both ports (`HOST:CONTAINER`), or just the container port. In
+    the latter case, the container runtime automatically allocates any unassigned
+    port of the host", and a `HOST` left unset binds all network interfaces), and
+    Docker binds such a port on every IPv4 and IPv6 address. `mcp_gateway_deploy`
+    once read it as unpublished, and missed a gateway published that way.
     """
     spec = spec.split("/", 1)[0].strip()
     if spec.startswith("["):
@@ -3335,29 +3339,28 @@ def published_host(spec: str, container_only_publishes: bool = False) -> str | N
     parts = spec.rsplit(":", 2)
     if len(parts) == 3:
         return parts[0]
-    if len(parts) == 2:
-        return ""
-    return "" if container_only_publishes and spec else None
+    return "" if spec else None
 
 
-def compose_ports(node: Node | None, container_only_publishes: bool = False) -> list[tuple[str | None, int]]:
+def compose_ports(node: Node | None) -> list[tuple[str, int]]:
     """A service's published ports as (host address, line): `""` for every interface.
 
-    A long-syntax entry counts when it has `published`, or, with
-    `container_only_publishes`, a `target` alone (see `published_host`).
+    A long-syntax entry counts when it has `published` or a `target`: one with
+    no `published` is published on a host port Docker picks, as a short-syntax
+    entry that names only the container port is (see `published_host`).
     """
-    out: list[tuple[str | None, int]] = []
+    out: list[tuple[str, int]] = []
     if not isinstance(node, SequenceNode):
         return out
     for item in node.value:
         line = item.start_mark.line + 1
         if isinstance(item, ScalarNode):
-            host = published_host(str(item.value), container_only_publishes)
+            host = published_host(str(item.value))
             if host is not None:
                 out.append((host, line))
         elif isinstance(item, MappingNode):
             fields = yaml_fields(item)
-            if "published" not in fields and not (container_only_publishes and "target" in fields):
+            if "published" not in fields and "target" not in fields:
                 continue
             ip = fields.get("host_ip")
             out.append((str(ip.value) if isinstance(ip, ScalarNode) else "", line))

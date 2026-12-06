@@ -21,6 +21,7 @@ import pytest
 from agent_audit_kit.engine import run_scan
 from agent_audit_kit.models import Severity
 from agent_audit_kit.rules.builtin import RULES
+from agent_audit_kit.scanners._helpers import compose_ports, compose_yaml_all, published_host
 from agent_audit_kit.scanners.mcp_gateway_deploy import scan
 
 FIXTURES = Path(__file__).parent / "fixtures" / "mcp_gateway_deploy"
@@ -95,8 +96,10 @@ def test_the_cli_on_a_network_transport_is_unknown_and_open() -> None:
     assert "no loopback `--host`" in found[1][2]
 
 
-@pytest.mark.parametrize("case", ["fixed_loopback", "non_mcp_socket"])
+@pytest.mark.parametrize("case", ["fixed_loopback", "non_mcp_socket", "loopback_or_expose"])
 def test_the_fixed_release_on_loopback_and_a_non_mcp_socket_are_silent(case: str) -> None:
+    """`loopback_or_expose` publishes 8811 on 127.0.0.1 only (short and long syntax, and
+    `docker run -p 127.0.0.1::8811`) or lists it under `expose:` alone."""
     assert _found(FIXTURES / case) == []
 
 
@@ -155,11 +158,42 @@ def test_a_dockerfile_from_the_gateway_is_read(tmp_path: Path) -> None:
     ("127.0.0.1:8811:8811", False),
     ("[::1]:8811:8811", False),
     ("${BIND:-127.0.0.1}:8811:8811", False),
-    ("8811", False),
+    ("8811", True),
+    ("8811-8813", True),
+    ("8811/tcp", True),
+    ("127.0.0.1::8811", False),
 ])
 def test_a_published_port_beyond_loopback_is_exposure(tmp_path: Path, ports: str, exposed: bool) -> None:
     _write(tmp_path, {"compose.yaml": _compose(f"{GATEWAY}:v0.43.1", ports, "--transport=streaming --port=8811")})
     assert [sev for sev, _, _ in _found(tmp_path)] == ([Severity.HIGH] if exposed else []), ports
+
+
+def test_a_port_published_without_a_host_port_is_exposure() -> None:
+    """A bare `8811`, a bare range, a long-syntax `target` with no `published` and
+    `docker run -p 8811`: Docker publishes each on a host port it picks, on every
+    interface (the Compose specification's `ports` short syntax; the fixture README
+    records the run). Each was read as unpublished before, so each was missed."""
+    findings = [f for f in scan(FIXTURES / "bare_port")[0] if f.rule_id == RULE]
+    assert [(f.file_path, f.line_number, f.severity) for f in findings] == [
+        ("compose.yaml", 7, Severity.HIGH), ("compose.yaml", 12, Severity.HIGH),
+        ("compose.yaml", 17, Severity.HIGH), ("run.sh", 3, Severity.HIGH)]
+    assert all("a port published on every interface" in f.evidence for f in findings)
+
+
+@pytest.mark.parametrize(("spec", "host"), [
+    ("8811", ""), ("8811-8813", ""), ("8811/udp", ""), ("8811:8811", ""),
+    ("127.0.0.1:8811:8811", "127.0.0.1"), ("127.0.0.1::8811", "127.0.0.1"), ("[::1]:8811:8811", "::1"),
+    ("::1:6000:6000", "::1"), ("", None), ("[::1]", None),
+])
+def test_the_shared_reader_gives_every_interface_for_a_bare_container_port(spec: str, host: str | None) -> None:
+    assert published_host(spec) == host
+
+
+def test_the_shared_reader_counts_a_long_syntax_target_without_published() -> None:
+    text = ("ports:\n  - target: 8811\n  - target: 8812\n    host_ip: 127.0.0.1\n"
+            "  - published: 8813\n  - name: docs-only\n  - 8814\n")
+    (doc,) = compose_yaml_all(text, None)
+    assert compose_ports(doc.value[0][1]) == [("", 2), ("127.0.0.1", 3), ("", 5), ("", 7)]
 
 
 def test_stdio_host_network_and_allow_unauthenticated(tmp_path: Path) -> None:

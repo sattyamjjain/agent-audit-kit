@@ -1,0 +1,16 @@
+# Qdrant with no API key, each service publishing its port without naming a host port:
+# Docker picks one and binds it on every interface.
+services:
+  bare-port:
+    image: qdrant/qdrant:v1.15.0
+    ports:
+      - "6333"
+  bare-range:
+    image: qdrant/qdrant:v1.15.0
+    ports:
+      - "6333-6334"
+  long-target:
+    image: qdrant/qdrant:v1.15.0
+    ports:
+      - target: 6333
+        protocol: tcp
