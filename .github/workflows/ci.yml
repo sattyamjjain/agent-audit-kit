@@ -122,6 +122,13 @@ jobs:
       - name: CLI reference matches the commands
         run: make cli-reference-check
 
+      # docs/trust/data-handling.md tells a reviewer what AAK sends where. Its table
+      # is written from scripts/network_surfaces.py, the list the CLI reference's
+      # Network column comes from; pytest also fails on a module that opens a
+      # connection without a row there.
+      - name: Trust pages match the network table
+        run: make trust-pages-check
+
       # The marker test can only see numbers that already carry a marker, so an
       # unmarked second copy is invisible to it. That is not theoretical: four
       # published sites stated 421/18.3% while results.json said 424/18.4% and

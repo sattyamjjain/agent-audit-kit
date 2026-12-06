@@ -1,0 +1,436 @@
+"""Every way AgentAuditKit opens a network connection, in one table.
+
+A default scan is offline, and the opt-in network uses were listed in three
+places that nothing compared: the root CLAUDE.md overview, the Network column of
+docs/cli.md (a dict in `scripts/gen_cli_reference.py`) and the help text of each
+flag. This module is the one list. Two generators read it:
+
+- `scripts/gen_cli_reference.py` writes the Network column of docs/cli.md from
+  `COMMAND_NETWORK`, one cell per command;
+- `scripts/gen_trust_pages.py` writes the table in docs/trust/data-handling.md
+  from `NETWORK_SURFACES`, one row per network use: what turns it on, where it
+  connects, what it sends, which credential it reads, and whether a file in the
+  scanned repository can turn it on.
+
+`tests/test_trust_pages.py` holds the table to the code. It parses every module
+under `agent_audit_kit/`, and a module that imports a network library
+(`urllib.request`, `http.client`, `socket`, `ssl`, `sigstore`, ...) or runs
+`gh` or `git push` must be named by a row's `modules` or by `NOT_NETWORK` with
+its reason; a row whose module makes no connection any more fails too. It also
+checks each row's flag against the command's options, each Action row against
+action.yml, and each row against its command's cell here, so a new network use
+cannot reach a release without a row and a cell.
+
+Rows are `typing.NamedTuple`, not dataclasses: tests load scripts by path, and a
+dataclass defined in a module that is not in `sys.modules` fails at import.
+
+Usage: imported, never run.
+"""
+
+from __future__ import annotations
+
+from typing import NamedTuple
+
+#: The `command` of a row about the GitHub Action rather than a CLI command.
+ACTION = "GitHub Action"
+
+#: Commands that run the scanners, so `AAK_FETCH_SERVER_CARD_URL` applies to each
+#: (`tests/test_trust_pages.py` finds them from their callbacks).
+SCANNING_COMMANDS: tuple[str, ...] = (
+    "fix", "inspect-ide", "notify", "report", "score", "suggest", "vex",
+)
+
+
+class NetworkSurface(NamedTuple):
+    """One network use: a command and the option, variable or input that turns it on."""
+
+    #: The words after `aak` ("scan", "corpus update"), or `ACTION`.
+    command: str
+    #: What turns it on, as Markdown.
+    trigger: str
+    #: The option (or, for `ACTION`, the input) that turns it on; "" when the
+    #: command always connects or an environment variable does.
+    flag: str
+    #: The environment variable that turns it on, or "".
+    env: str
+    #: Where it connects.
+    endpoints: str
+    #: What goes out.
+    sends: str
+    #: The credential it reads, or "None".
+    auth_used: str
+    #: True when a file in the scanned directory can turn it on or choose where it goes.
+    repo_settable: bool
+    #: Why `repo_settable` is what it is, or what else to know.
+    notes: str
+    #: The files that make the connection: modules under `agent_audit_kit/`, or
+    #: `entrypoint.sh` for `ACTION`.
+    modules: tuple[str, ...]
+    #: Other commands the same use applies to.
+    also: tuple[str, ...] = ()
+
+
+NETWORK_SURFACES: tuple[NetworkSurface, ...] = (
+    NetworkSurface(
+        command="scan",
+        trigger="`--verify-secrets`",
+        flag="--verify-secrets",
+        env="",
+        endpoints=(
+            "`api.anthropic.com/v1/models`, `api.openai.com/v1/models`, `api.github.com/user`, "
+            "`gitlab.com/api/v4/user`"
+        ),
+        sends=(
+            "Each Anthropic, OpenAI, GitHub or GitLab key the scan found, in a request header, to the "
+            "service that issued it. AWS, GCP and OpenAI admin keys are reported without a request"
+        ),
+        auth_used="The keys found in the scanned files, read again from the file; none of yours",
+        repo_settable=True,
+        notes="`verify-secrets: true` in `.agent-audit-kit.yml` turns it on",
+        modules=("agent_audit_kit/verification.py",),
+    ),
+    NetworkSurface(
+        command="scan",
+        trigger="`--probe-tls`",
+        flag="--probe-tls",
+        env="",
+        endpoints=(
+            "Each https MCP server and Agent Card host the project names, at most 10, on the port its "
+            "URL names (443 when none), 5 seconds each, connecting directly"
+        ),
+        sends=(
+            "One TLS 1.3 ClientHello with the host name as SNI, and nothing from the project. The "
+            "handshake is never completed"
+        ),
+        auth_used="None",
+        repo_settable=False,
+        notes="Command line only: the repository names the hosts, so its config cannot turn it on",
+        modules=("agent_audit_kit/pq_probe.py",),
+    ),
+    NetworkSurface(
+        command="scan",
+        trigger="`--llm-scan`",
+        flag="--llm-scan",
+        env="",
+        endpoints=(
+            "By `--llm`: `claude-*` to `api.anthropic.com/v1/messages`, `gpt-*` to "
+            "`api.openai.com/v1/chat/completions`, `gemini-*` to `generativelanguage.googleapis.com`, "
+            "`ollama/<model>` (the default) to `localhost:11434`, which stays on the machine"
+        ),
+        sends=(
+            "For each tool: its name, server, description and parameter descriptions; for each skill: "
+            "its SKILL.md text. At most 100,000 characters per tool, with a fixed system prompt"
+        ),
+        auth_used="`ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or `GEMINI_API_KEY`, for the provider `--llm` names",
+        repo_settable=True,
+        notes=(
+            "`llm-scan: true` in `.agent-audit-kit.yml` turns it on. `--llm` has no config key, so a "
+            "repository's config reaches only the local default"
+        ),
+        modules=("agent_audit_kit/llm_scan.py",),
+    ),
+    NetworkSurface(
+        command="scan",
+        trigger="`--advisories OWNER/NAME`",
+        flag="--advisories",
+        env="",
+        endpoints="GitHub's API through the `gh` CLI: `POST /repos/OWNER/NAME/security-advisories`",
+        sends=(
+            "One private draft advisory per CRITICAL finding: rule id, title, severity, category, file and line, "
+            "description, evidence (redacted) and remediation"
+        ),
+        auth_used="`gh`'s own login; AgentAuditKit reads no token",
+        repo_settable=False,
+        notes="`--advisories-dry-run` prints the advisories instead",
+        modules=("agent_audit_kit/advisories.py",),
+    ),
+    NetworkSurface(
+        command="scan",
+        trigger="`AAK_FETCH_SERVER_CARD_URL` set",
+        flag="",
+        env="AAK_FETCH_SERVER_CARD_URL",
+        endpoints="`<URL>/.well-known/mcp/server-card.json`: one GET, 15 second timeout",
+        sends="A GET with `Accept: application/json`, and nothing from the project",
+        auth_used="None",
+        repo_settable=False,
+        notes=(
+            "Read inside the scanners, so every command that runs them, and the Python API's "
+            "`run_scan`, makes the same request"
+        ),
+        modules=("agent_audit_kit/scanners/mcp_server_card.py",),
+        also=SCANNING_COMMANDS,
+    ),
+    NetworkSurface(
+        command="update",
+        trigger="Always",
+        flag="",
+        env="",
+        endpoints=(
+            "`raw.githubusercontent.com` (`agent_audit_kit/data/vuln_db.json` on this repository's "
+            "`main`); `storage.googleapis.com/osv-vulnerabilities` (OSV's `all.zip` exports for PyPI, "
+            "npm, crates.io and Go, about 280 MB); `services.nvd.nist.gov/rest/json/cves/2.0` (records "
+            "modified in the last `--nvd-days` days; `--nvd-days 0` skips it)"
+        ),
+        sends="GET requests with an AgentAuditKit User-Agent; NVD's queries carry only the date window and paging",
+        auth_used="`NVD_API_KEY` when set, which raises NVD's rate limit",
+        repo_settable=False,
+        notes="Writes the feeds under `~/.agent-audit-kit/`; a scan reads them and never fetches",
+        modules=(
+            "agent_audit_kit/vuln_db.py",
+            "agent_audit_kit/malicious_feed.py",
+            "agent_audit_kit/nvd_feed.py",
+        ),
+    ),
+    NetworkSurface(
+        command="update",
+        trigger="`--github-malware`",
+        flag="--github-malware",
+        env="",
+        endpoints="`api.github.com/advisories`: malware advisories for npm and pip, about 1,200 requests",
+        sends="GET requests",
+        auth_used="`GITHUB_TOKEN` or `GH_TOKEN`, required",
+        repo_settable=False,
+        notes="",
+        modules=("agent_audit_kit/malicious_feed.py",),
+    ),
+    NetworkSurface(
+        command="corpus update",
+        trigger="Always",
+        flag="",
+        env="",
+        endpoints=(
+            "The manifest (`public/corpora/manifest.json` on this repository's `main`, at "
+            "`raw.githubusercontent.com`, or the URL `--manifest` names), then each file it lists"
+        ),
+        sends="GET requests",
+        auth_used="None",
+        repo_settable=False,
+        notes=(
+            "Each file must match the SHA-256 the manifest gives before it is written into the "
+            "installed package's `data/` directory"
+        ),
+        modules=("agent_audit_kit/corpus/manifest.py",),
+    ),
+    NetworkSurface(
+        command="watch",
+        trigger="`--webhook URL`, or `AAK_WEBHOOK_URL` set",
+        flag="--webhook",
+        env="AAK_WEBHOOK_URL",
+        endpoints="The URL given",
+        sends="On a drift, one JSON POST naming the project path, the number of drift findings and their rule ids",
+        auth_used="None beyond the URL itself",
+        repo_settable=False,
+        notes="",
+        modules=("agent_audit_kit/watch.py",),
+    ),
+    NetworkSurface(
+        command="watch-cve",
+        trigger="`--online`",
+        flag="--online",
+        env="",
+        endpoints=(
+            "`services.nvd.nist.gov/rest/json/cves/2.0`: a keyword search (`AAK_NVD_KEYWORD`, default "
+            "`mcp`) every `--interval-seconds`"
+        ),
+        sends="GET requests",
+        auth_used="`NVD_API_KEY` when set",
+        repo_settable=False,
+        notes="Without `--online` it reads its cache under `~/.agent-audit-kit/`",
+        modules=("agent_audit_kit/feeds/__init__.py",),
+    ),
+    NetworkSurface(
+        command="notify",
+        trigger="Always, unless `--dry-run`",
+        flag="",
+        env="",
+        endpoints=(
+            "Slack: the incoming-webhook URL held in the variable `webhook_url_env` names (default "
+            "`SLACK_WEBHOOK_URL`); PagerDuty: `events.pagerduty.com/v2/enqueue`; Linear: "
+            "`api.linear.app/graphql`"
+        ),
+        sends=(
+            "For each finding at or above a sink's `min_severity`: rule id, title, severity, file and "
+            "line, evidence (redacted) and remediation; PagerDuty and Linear also get the CVE ids"
+        ),
+        auth_used=(
+            "The routing key and API key in the variables `routing_key_env` and `api_key_env` name "
+            "(default `PD_ROUTING_KEY` and `LINEAR_API_KEY`)"
+        ),
+        repo_settable=True,
+        notes=(
+            "`aak notify PATH` reads `PATH/.aak-notify.yaml` unless `--config` names another file, and "
+            "that file chooses the sinks and the variables their credentials come from"
+        ),
+        modules=("agent_audit_kit/integrations/notify.py",),
+    ),
+    NetworkSurface(
+        command="proxy",
+        trigger="Always",
+        flag="",
+        env="",
+        endpoints="Listens on 127.0.0.1, on the port `--port` names; forwards every request to the `--target` URL",
+        sends="Each request the client sends, unchanged but for the hop-by-hop headers and `Host`",
+        auth_used="Whatever credentials the client's requests carry pass through",
+        repo_settable=False,
+        notes="Logs to `~/.agent-audit-kit/proxy/` unless `--log` names a file; bodies only with `--log-bodies`",
+        modules=("agent_audit_kit/proxy/http_proxy.py",),
+    ),
+    NetworkSurface(
+        command="kill",
+        trigger="Always",
+        flag="",
+        env="",
+        endpoints="`127.0.0.1`, on the port recorded in `~/.agent-audit-kit/proxy.pid`",
+        sends="`GET /.aak-proxy/health`, to confirm the process before signalling it",
+        auth_used="None",
+        repo_settable=False,
+        notes="",
+        modules=("agent_audit_kit/commands/proxy.py",),
+    ),
+    NetworkSurface(
+        command="suggest",
+        trigger="`--auto-pr`",
+        flag="--auto-pr",
+        env="",
+        endpoints="The project's `origin` remote (`git push`) and GitHub through `gh pr create`",
+        sends="A branch holding the fix commit, and a draft pull request listing the fixes",
+        auth_used="git's and `gh`'s own logins; AgentAuditKit reads no token",
+        repo_settable=False,
+        notes="`--dry-run` prints the plan instead",
+        modules=("agent_audit_kit/autopr.py",),
+    ),
+    NetworkSurface(
+        command="verify-bundle",
+        trigger="`--signature`, unless `--offline`",
+        flag="--signature",
+        env="",
+        endpoints="Sigstore's TUF repository, `tuf-repo-cdn.sigstore.dev`, to refresh the trust root",
+        sends="TUF metadata requests, and nothing about the file being verified",
+        auth_used="None",
+        repo_settable=False,
+        notes="`--offline` uses the trust root bundled with sigstore",
+        modules=("agent_audit_kit/bundle.py",),
+    ),
+    NetworkSurface(
+        command=ACTION,
+        trigger="`update-feeds`, default `'true'`",
+        flag="update-feeds",
+        env="",
+        endpoints=(
+            "As `aak update --nvd-days 0`: `raw.githubusercontent.com` and "
+            "`storage.googleapis.com/osv-vulnerabilities` (about 280 MB); NVD is not read"
+        ),
+        sends="GET requests with an AgentAuditKit User-Agent",
+        auth_used="None",
+        repo_settable=False,
+        notes=(
+            "On by default. `update-feeds: 'false'` keeps the Action's scan offline; it then reads the "
+            "feeds bundled in the image"
+        ),
+        modules=("entrypoint.sh",),
+    ),
+    NetworkSurface(
+        command=ACTION,
+        trigger="`comment-on-pr`, default `'true'`",
+        flag="comment-on-pr",
+        env="",
+        endpoints="`api.github.com`: the pull request's comments (one list request, then one create or update)",
+        sends="The Markdown summary of the findings, as one sticky comment",
+        auth_used="`GITHUB_TOKEN`, only when the step's environment sets it",
+        repo_settable=False,
+        notes="Only on `pull_request` events, and only with `GITHUB_TOKEN` in the step's `env`",
+        modules=("entrypoint.sh",),
+    ),
+)
+
+#: When each command connects to anything, keyed by the words after `aak`: the
+#: Network column of docs/cli.md. "No" means it never does. A cell that is not
+#: "No" names the flag or variable of every row for its command.
+COMMAND_NETWORK: dict[str, str] = {
+    "corpus update": "Always: the corpus manifest from this repository on GitHub, and the files it lists",
+    "coverage": "No",
+    "diff": "No",
+    "discover": "No",
+    "export-rules": "No",
+    "fix": "Only with `AAK_FETCH_SERVER_CARD_URL` set, which its scan reads as `aak scan` does",
+    "inspect-ide": (
+        "Only with `AAK_FETCH_SERVER_CARD_URL` set, which its scan reads as `aak scan` does "
+        "(`--serve` speaks LSP over stdin and stdout)"
+    ),
+    "install-precommit": "No",
+    "kill": "Only to 127.0.0.1, to ask the recorded proxy for its PID before signalling it",
+    "notify": (
+        "To the sinks in `.aak-notify.yaml`, unless `--dry-run`; its scan also reads "
+        "`AAK_FETCH_SERVER_CARD_URL`"
+    ),
+    "parity": "No",
+    "pin": "No",
+    "pipelock import": "No",
+    "proxy": "Always: listens on 127.0.0.1 `--port` and forwards each request to `--target`",
+    "report": "Only with `AAK_FETCH_SERVER_CARD_URL` set, which its scan reads as `aak scan` does",
+    "rule lint": "No",
+    "rule list": "No",
+    "rule show": "No",
+    "sbom": "No",
+    "scan": (
+        "Only with `--verify-secrets`, `--probe-tls`, `--llm-scan` (a local Ollama model stays on "
+        "the machine), `--advisories`, or `AAK_FETCH_SERVER_CARD_URL` set"
+    ),
+    "scanners": "No",
+    "score": "Only with `AAK_FETCH_SERVER_CARD_URL` set, which its scan reads as `aak scan` does",
+    "suggest": (
+        "Only with `--auto-pr`, which pushes a branch and opens a draft PR through `gh`; a scan for "
+        "`--apply-trivial` or `--auto-pr` also reads `AAK_FETCH_SERVER_CARD_URL`"
+    ),
+    "update": (
+        "Always: the vulnerability database from this repository on GitHub, OSV's exports, NVD "
+        "(`--nvd-days 0` skips it), and GitHub's advisory API with `--github-malware`"
+    ),
+    "verify": "No",
+    "verify-bundle": "Only with `--signature`, unless `--offline`",
+    "vex": "Only with `AAK_FETCH_SERVER_CARD_URL` set, which its scan reads as `aak scan` does",
+    "watch": "Only with `--webhook` or `AAK_WEBHOOK_URL` set, to post a drift",
+    "watch-cve": "Only with `--online` (NVD)",
+}
+
+#: Modules that import a network library but are not a network use of AAK's own,
+#: each with the reason. `tests/test_trust_pages.py` fails on an entry that no
+#: longer imports one.
+NOT_NETWORK: dict[str, str] = {
+    "agent_audit_kit/sanitizers/crewai.py": (
+        "A runtime guard that user code imports and calls; it resolves the host name its caller "
+        "passes, to refuse a private address. No AgentAuditKit command calls it."
+    ),
+}
+
+
+def surfaces_for(command: str) -> list[NetworkSurface]:
+    """The rows that apply to `command`, its own and those that list it in `also`."""
+    return [row for row in NETWORK_SURFACES if row.command == command or command in row.also]
+
+
+def _cell(text: str) -> str:
+    """One table cell: no pipe (it would split the cell) and no line break."""
+    if "|" in text:
+        raise ValueError(f"a network-surface field holds a pipe, which would split its table cell: {text}")
+    return " ".join(text.split())
+
+
+def render_table() -> str:
+    """The data-handling page's table, one row per network use."""
+    head = [
+        "| Command | Turned on by | Connects to | Sends | Credential read "
+        "| The scanned repository can turn it on | Notes |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    rows = []
+    for row in NETWORK_SURFACES:
+        command = row.command if row.command == ACTION else f"`aak {row.command}`"
+        if row.also:
+            command += " and every command that runs the scanners"
+        settable = "Yes" if row.repo_settable else "No"
+        rows.append(
+            f"| {_cell(command)} | {_cell(row.trigger)} | {_cell(row.endpoints)} | {_cell(row.sends)} "
+            f"| {_cell(row.auth_used)} | {settable} | {_cell(row.notes)} |"
+        )
+    return "\n".join(head + rows)

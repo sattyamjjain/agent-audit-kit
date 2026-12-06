@@ -80,7 +80,11 @@ response times (median and p90) are in [`docs/cve-latency.md`](docs/cve-latency.
 | Latest release (0.6.x) | Yes |
 | Older releases | No |
 
-Only the latest release receives security updates. We recommend always running the most recent version.
+Only the latest release receives security updates; a fix ships in a new release and is not backported. We recommend always running the most recent version. The [versioning policy](docs/trust/versioning.md) says what an upgrade can change.
+
+## More on AgentAuditKit's own security
+
+[docs/trust/](docs/trust/index.md) has what AgentAuditKit reads, writes and sends over the network, its architecture, its threat model, the support model, and the OpenSSF Baseline self-assessment.
 
 ## Scope
 

@@ -244,7 +244,7 @@ Four of them read what an install leaves behind, not only what the repository de
 
 Three more scanners judge what a project launches, sandboxes and runs on: [launch, sandbox and runtime checks](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/launch-and-runtime-scanners.md).
 
-<!-- test-count:total -->7,934<!-- /test-count --> test functions. 27 CLI commands. Releases are Sigstore-signed
+<!-- test-count:total -->7,961<!-- /test-count --> test functions. 27 CLI commands. Releases are Sigstore-signed
 and ship a deterministic rule bundle.
 
 Mechanical fix recipes cover <!-- fix-recipe-coverage:count -->11<!-- /fix-recipe-coverage --> of <!-- rule-count:total -->644<!-- /rule-count --> rules
@@ -282,6 +282,7 @@ registry invariants.
 
 Report vulnerabilities per [SECURITY.md](https://github.com/sattyamjjain/agent-audit-kit/blob/main/SECURITY.md). AgentAuditKit
 publishes no fixed CVE-response SLA; it publishes the measured latency instead.
+[Trust pages](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/trust/index.md): data handling, threat model, support and versioning.
 
 ## License
 

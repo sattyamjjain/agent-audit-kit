@@ -30,10 +30,13 @@ of `[[a|b]]`. So the Default cells and the usage lines are built from the
 parameter objects here, never from Click's formatted help; a sentinel reads as
 no default, and the usage lines take the 8.4 forms, which say what `aak` does.
 
-The Network column comes from `NETWORK` below, not from the code, because no
-Click attribute says whether a command opens a connection. The script fails when
-a command has no entry, so a new command cannot reach the page without saying
-whether it goes online, and when an entry names a command that no longer exists.
+The Network column comes from `NETWORK`, which is
+`scripts/network_surfaces.COMMAND_NETWORK`: no Click attribute says whether a
+command opens a connection, and that module is the one list of network uses
+(docs/trust/data-handling.md prints the same rows in full). The script fails
+when a command has no entry, so a new command cannot reach the page without
+saying whether it goes online, and when an entry names a command that no longer
+exists.
 It also fails when a top-level command is in no `COMMAND_SECTIONS` section,
 which `aak --help` would print under "Other".
 
@@ -67,45 +70,14 @@ OPTIONS_END = "<!-- cli-options:end -->"
 COMPLIANCE_BEGIN = "<!-- compliance-values -->"
 COMPLIANCE_END = "<!-- /compliance-values -->"
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from network_surfaces import COMMAND_NETWORK  # noqa: E402
+
 #: When each command connects to anything, keyed by the words after `aak`. A
-#: command not listed here fails the script; "No" means it never does.
-NETWORK: dict[str, str] = {
-    "corpus update": "Always: the corpus manifest from this repository on GitHub, and the files it lists",
-    "coverage": "No",
-    "diff": "No",
-    "discover": "No",
-    "export-rules": "No",
-    "fix": "No",
-    "inspect-ide": "No (`--serve` speaks LSP over stdin and stdout)",
-    "install-precommit": "No",
-    "kill": "Only to 127.0.0.1, to ask the recorded proxy for its PID before signalling it",
-    "notify": "To the sinks in `.aak-notify.yaml`, unless `--dry-run`",
-    "parity": "No",
-    "pin": "No",
-    "pipelock import": "No",
-    "proxy": "Always: listens on 127.0.0.1 `--port` and forwards each request to `--target`",
-    "report": "No",
-    "rule lint": "No",
-    "rule list": "No",
-    "rule show": "No",
-    "sbom": "No",
-    "scan": (
-        "Only with `--verify-secrets`, `--probe-tls`, `--llm-scan` (a local Ollama model stays on "
-        "the machine), `--advisories`, or `AAK_FETCH_SERVER_CARD_URL` set"
-    ),
-    "scanners": "No",
-    "score": "No",
-    "suggest": "Only with `--auto-pr`, which pushes a branch and opens a draft PR through `gh`",
-    "update": (
-        "Always: the vulnerability database from this repository on GitHub, OSV's exports, NVD "
-        "(`--nvd-days 0` skips it), and GitHub's advisory API with `--github-malware`"
-    ),
-    "verify": "No",
-    "verify-bundle": "Only with `--signature`, unless `--offline`",
-    "vex": "No",
-    "watch": "Only with `--webhook` or `AAK_WEBHOOK_URL` set, to post a drift",
-    "watch-cve": "Only with `--online` (NVD)",
-}
+#: command not listed here fails the script; "No" means it never does. The same
+#: dict object as `network_surfaces.COMMAND_NETWORK`, so editing one edits both.
+NETWORK: dict[str, str] = COMMAND_NETWORK
 
 #: How a Click parameter type's name reads in the Value column.
 _TYPE_WORDS: dict[str, str] = {"integer": "integer", "float": "number", "text": "text", "boolean": "true or false"}

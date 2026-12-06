@@ -13,7 +13,10 @@ installed. `aak` with no command runs `aak scan .`.
 [option tables](#options-of-every-command) at the end of the page from the
 commands themselves. `make cli-reference` rewrites them, and CI fails when the
 page differs from the code. The Network column says when a command connects to
-anything; run without the options it names, a command makes no connection.
+anything; run without the options it names, a command makes no connection. It
+comes from `scripts/network_surfaces.py`, the same table
+[Data handling](trust/data-handling.md) prints with each endpoint, what is sent
+and which credential is read.
 
 <!-- cli-commands:begin -->
 #### Start here
@@ -30,8 +33,8 @@ anything; run without the options it names, a command makes no connection.
 
 | Command | What it does | Network |
 |---|---|---|
-| [`aak fix`](#aak-fix) | Auto-fix known security issues. | No |
-| [`aak suggest`](#aak-suggest) | Generate per-finding remediation hints from a SARIF run. | Only with `--auto-pr`, which pushes a branch and opens a draft PR through `gh` |
+| [`aak fix`](#aak-fix) | Auto-fix known security issues. | Only with `AAK_FETCH_SERVER_CARD_URL` set, which its scan reads as `aak scan` does |
+| [`aak suggest`](#aak-suggest) | Generate per-finding remediation hints from a SARIF run. | Only with `--auto-pr`, which pushes a branch and opens a draft PR through `gh`; a scan for `--apply-trivial` or `--auto-pr` also reads `AAK_FETCH_SERVER_CARD_URL` |
 | [`aak diff`](#aak-diff) | Diff two SARIF files: tag every result with newly_introduced / newly_resolved / still_present. | No |
 | [`aak pin`](#aak-pin) | Pin current MCP tool definitions and server launches for rug pull detection. | No |
 | [`aak verify`](#aak-verify) | Verify MCP tool definitions and server launches against pinned hashes. | No |
@@ -41,10 +44,10 @@ anything; run without the options it names, a command makes no connection.
 
 | Command | What it does | Network |
 |---|---|---|
-| [`aak report`](#aak-report) | Produce an auditor-ready compliance report (EU AI Act Article 15 etc.). | No |
-| [`aak score`](#aak-score) | Score a project (legacy AAK letter grade) OR annotate a SARIF file with AIVSS v0.8 scores via --aivss. | No |
+| [`aak report`](#aak-report) | Produce an auditor-ready compliance report (EU AI Act Article 15 etc.). | Only with `AAK_FETCH_SERVER_CARD_URL` set, which its scan reads as `aak scan` does |
+| [`aak score`](#aak-score) | Score a project (legacy AAK letter grade) OR annotate a SARIF file with AIVSS v0.8 scores via --aivss. | Only with `AAK_FETCH_SERVER_CARD_URL` set, which its scan reads as `aak scan` does |
 | [`aak sbom`](#aak-sbom) | Emit a CycloneDX 1.5 / SPDX 2.3 SBOM, a CycloneDX AI-BOM (`--format aibom`) or a CycloneDX 1.7 CBOM (`--format cbom`). | No |
-| [`aak vex`](#aak-vex) | Emit an OpenVEX v0.2.0 exploitability document for the scanned project. | No |
+| [`aak vex`](#aak-vex) | Emit an OpenVEX v0.2.0 exploitability document for the scanned project. | Only with `AAK_FETCH_SERVER_CARD_URL` set, which its scan reads as `aak scan` does |
 | [`aak coverage`](#aak-coverage) | Report AAK's coverage of external manifests (OX, Prisma AIRS). | No |
 | [`aak export-rules`](#aak-export-rules) | Write a deterministic JSON bundle of every rule (for Sigstore signing). | No |
 | [`aak verify-bundle`](#aak-verify-bundle) | Verify a release file's SHA-256, or its Sigstore signature and signer. | Only with `--signature`, unless `--offline` |
@@ -55,14 +58,14 @@ anything; run without the options it names, a command makes no connection.
 |---|---|---|
 | [`aak install-precommit`](#aak-install-precommit) | Add an agent-audit-kit entry to the project's .pre-commit-config.yaml. | No |
 | [`aak update`](#aak-update) | Update the vulnerability database, the malicious-release feed and the advisory feed. | Always: the vulnerability database from this repository on GitHub, OSV's exports, NVD (`--nvd-days 0` skips it), and GitHub's advisory API with `--github-malware` |
-| [`aak notify`](#aak-notify) | Run a scan and dispatch findings to configured notification sinks. | To the sinks in `.aak-notify.yaml`, unless `--dry-run` |
+| [`aak notify`](#aak-notify) | Run a scan and dispatch findings to configured notification sinks. | To the sinks in `.aak-notify.yaml`, unless `--dry-run`; its scan also reads `AAK_FETCH_SERVER_CARD_URL` |
 | [`aak watch-cve`](#aak-watch-cve) | \[experimental\] Poll the NVD feed and print each CVE not seen before. | Only with `--online` (NVD) |
 
 #### Editor and runtime
 
 | Command | What it does | Network |
 |---|---|---|
-| [`aak inspect-ide`](#aak-inspect-ide) | Run AAK and emit IDE-shaped diagnostics (LSP / JSON / text). | No (`--serve` speaks LSP over stdin and stdout) |
+| [`aak inspect-ide`](#aak-inspect-ide) | Run AAK and emit IDE-shaped diagnostics (LSP / JSON / text). | Only with `AAK_FETCH_SERVER_CARD_URL` set, which its scan reads as `aak scan` does (`--serve` speaks LSP over stdin and stdout) |
 | [`aak proxy`](#aak-proxy) | \[experimental\] Log-and-inspect proxy for one Streamable HTTP MCP server (stdio: planned). | Always: listens on 127.0.0.1 `--port` and forwards each request to `--target` |
 | [`aak kill`](#aak-kill) | Stop the running `aak proxy`, after it confirms it is the recorded process. | Only to 127.0.0.1, to ask the recorded proxy for its PID before signalling it |
 | [`aak parity`](#aak-parity) | Report on @aak.parity.check invocations (Project-Deal-class drift). | No |
