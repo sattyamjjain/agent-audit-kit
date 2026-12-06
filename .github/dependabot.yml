@@ -41,8 +41,13 @@ updates:
     schedule:
       interval: "weekly"
     ignore:
+      # The image's Python minor is held to the CI test matrix
+      # (tests/test_python_versions.py), so a minor bump is a reviewed change to
+      # the Dockerfile and both matrices together, not a Dependabot PR. Minor
+      # bumps are how the image reached 3.15, which no CI leg tested (#1164).
+      # New digests of the same minor (patch releases, Debian fixes) still come.
       - dependency-name: "python"
-        update-types: ["version-update:semver-major"]
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
 
   # The VS Code extension: TypeScript with devDependencies only, and its
   # package-lock.json is gitignored, so these PRs move the ranges in

@@ -54,7 +54,10 @@ jobs:
       # 3.12-specific when they were not.
       fail-fast: false
       matrix:
-        python-version: ["3.9", "3.12"]
+        # A subset of ci.yml's matrix that must hold the requires-python floor
+        # and the version the Docker image runs (the Dockerfile's FROM line);
+        # tests/test_python_versions.py checks both.
+        python-version: ["3.9", "3.12", "3.13"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -367,6 +370,15 @@ jobs:
           docker run --rm -v "$PWD/tests/fixtures/cves/cve-2026-94044-mcp-route/vulnerable:/project:ro" \
             agent-audit-kit:scan scan /project --format json --fail-on none > smoke.json
           python3 -c 'import json; ids = {f["ruleId"] for f in json.load(open("smoke.json"))["findings"]}; assert "AAK-MCP-015" in ids, sorted(ids)'
+          # The digest is what runs, not the tag beside it: check the image's
+          # interpreter is the minor the FROM line names, which the test suite
+          # holds to the CI matrix. `--version` prints only AAK's version.
+          want="$(sed -n 's/^FROM python:\([0-9][0-9.]*\)-slim@sha256:.*/\1/p' Dockerfile)"
+          got="$(docker run --rm --entrypoint python agent-audit-kit:scan -c 'import sys; print("%d.%d" % sys.version_info[:2])')"
+          if [ -z "$want" ] || [ "$got" != "$want" ]; then
+            echo "::error::the image runs Python $got, the Dockerfile names ${want:-no python:X.Y-slim base}"
+            exit 1
+          fi
 
       - name: Scan Docker image with Trivy
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0

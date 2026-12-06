@@ -4,6 +4,9 @@ The Action runs the scanner in this repository's Docker image and writes SARIF.
 It does **not** upload that SARIF to Code Scanning: add the
 `github/codeql-action/upload-sarif` step, as below, with `security-events: write`.
 
+The image is built on `python:3.13-slim`, pinned by digest, and CI runs the
+full test suite on that Python version.
+
 ```yaml
 permissions:
   security-events: write   # required for the upload
