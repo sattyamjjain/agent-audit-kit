@@ -15,6 +15,15 @@
         "-y",
         "@acme/mcp-server"
       ]
+    },
+    "bridge": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "supergateway@3.4.0",
+        "--stdio",
+        "npx -y acme-mcp-server"
+      ]
     }
   }
 }

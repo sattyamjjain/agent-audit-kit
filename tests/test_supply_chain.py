@@ -1432,18 +1432,25 @@ def test_windsurf_gets_the_root_verdict(tmp_path: Path) -> None:
 
 
 def test_the_same_spec_under_another_server_is_another_launch(tmp_path: Path) -> None:
-    """Server `b` passes `some-mcp-server` as an argument to a pinned package, so
-    AAK-SUPPLY-001 does not report it there. Both findings name the first line that
-    holds the spec, which is why the line is not what a launch is matched on."""
+    """A launch is its server and its spec: AAK-SUPPLY-001 on server `a` stands
+    down no AAK-MCP-007 on server `b`. Both findings name the first line that
+    holds the spec, which is why the line is not what a launch is matched on.
+
+    This read a server argument (`other-mcp-server@1.0.0 some-mcp-server`), which
+    AAK-MCP-007 judged as a package; it now judges only the launched package, as
+    AAK-SUPPLY-001 does, so the two rules' findings are taken from one server each.
+    """
     _write(tmp_path, ".mcp.json", {"mcpServers": {
         "a": {"command": "npx", "args": ["-y", "some-mcp-server"]},
-        "b": {"command": "npx", "args": ["-y", "other-mcp-server@1.0.0", "some-mcp-server"]},
+        "b": {"command": "npx", "args": ["-y", "some-mcp-server"]},
     }})
-    result = run_scan(tmp_path)
+    mcp007 = [f for f in mcp_config.scan(tmp_path)[0]
+              if f.rule_id == "AAK-MCP-007" and f.evidence.startswith("Server 'b'")]
+    supply001 = [f for f in supply_chain.scan(tmp_path)[0]
+                 if f.rule_id == "AAK-SUPPLY-001" and f.evidence.startswith("Server 'a'")]
     found = sorted(
         (f.rule_id, f.line_number, f.evidence)
-        for f in result.findings
-        if f.rule_id in _LAUNCH_RULES
+        for f in _drop_launches_supply_chain_reports(mcp007 + supply001)
     )
     assert found == [
         ("AAK-MCP-007", 7, "Server 'b' arg: some-mcp-server (no version pin)"),

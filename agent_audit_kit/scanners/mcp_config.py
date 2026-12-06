@@ -32,7 +32,13 @@ from agent_audit_kit.scanners._helpers import (
     wildcard_dns_ip,
     zcode_workspace_configs,
 )
-from agent_audit_kit.scanners._launchers import Launched, launch_evidence, pin_problem, py_spec
+from agent_audit_kit.scanners._launchers import (
+    Launched,
+    invocation_packages,
+    launch_evidence,
+    pin_problem,
+    py_spec,
+)
 
 # Patterns for secret-like keys in MCP server env blocks
 SECRET_KEY_PATTERNS = re.compile(
@@ -87,6 +93,50 @@ def _is_known_binary(program: str) -> bool:
 def _is_path_argument(arg: str) -> bool:
     """Whether a launcher argument is a local path rather than a package (AAK-MCP-007)."""
     return arg.startswith(("/", "./", "../", ".\\", "..\\")) or bool(_WINDOWS_ABSOLUTE_RE.match(arg))
+
+
+def _launch_argv(command: str, args: object) -> list[str]:
+    """The argv a launcher receives: the words of `command`, then `args`.
+
+    The inline form (`"command": "npx -y pkg"`) carries the package in
+    `command`, so reading `args` alone would take the server's first argument
+    for it. Numbers are kept as words, as AAK-SUPPLY-001 keeps them, so both
+    rules read the same argv and name the same spec.
+    """
+    argv = command.split()
+    if isinstance(args, list):
+        argv += [str(a) for a in args
+                 if isinstance(a, (str, int, float)) and not isinstance(a, bool)]
+    return argv
+
+
+def _unpinned_spec(cmd_bin: str, spec: str) -> str | None:
+    """Why a package spec a launcher fetches has no version pin, or None (AAK-MCP-007).
+
+    uvx takes PyPI specs, which pin with `==`, so they are judged as
+    AAK-SUPPLY-001 judges them: an exact version (`pkg==1.2.3`, uv's
+    `pkg@1.2.3`) or a commit is a pin, a range (`pkg>=1.0`), a tag
+    (`pkg@latest`) or no version is not. The npm launchers keep the `@` test,
+    under which any suffix, `@latest` included, counts as a pin.
+    """
+    if not spec or _is_path_argument(spec):
+        return None
+    if cmd_bin == "uvx":
+        problem = pin_problem(Launched("py", spec, "uvx"))
+        # A spec that is no PyPI requirement at all (`Jira AI bot`) names no
+        # version, so "floating tag `AI bot`" would mislead.
+        if problem is not None and py_spec(spec).kind == "registry" and not _PY_SPEC_RE.match(spec):
+            return "no version pin"
+        return problem
+    if "@" not in spec:
+        return "no version pin"
+    # A scoped name carries an `@` of its own: `@org/pkg` has no version,
+    # `@org/pkg@1.0.0` has one.
+    if spec.startswith("@"):
+        parts = spec.split("@")
+        if len(parts) < 3 or not parts[2]:
+            return "no version pin"
+    return None
 
 
 def _grants_a_root(arg: str) -> bool:
@@ -398,49 +448,21 @@ def _check_server(
     # AAK-MCP-007: Unpinned package version in args. `engine.run_scan` drops a
     # finding here when AAK-SUPPLY-001 reports the same launch, which it
     # recognises by the evidence `launch_evidence` builds.
-    if cmd_bin in PACKAGE_FETCHERS and isinstance(args, list):
-        for index, arg in enumerate(args):
-            if isinstance(arg, str) and not arg.startswith("-"):
-                # Skip path-like arguments
-                if _is_path_argument(arg):
-                    continue
-                # uvx takes PyPI specs, which pin with `==`: the npm test below read
-                # `mcp-runtime-report==1.0.0` as unpinned because it has no `@`. Its
-                # specs are judged as AAK-SUPPLY-001 judges them: an exact version
-                # (`pkg==1.2.3`, uv's `pkg@1.2.3`) or a commit is a pin, a range
-                # (`pkg>=1.0`), a tag (`pkg@latest`) or no version is not.
-                if cmd_bin == "uvx":
-                    problem = pin_problem(Launched("py", arg, "uvx"))
-                    # An argument that is no PyPI spec at all (an option's value such
-                    # as `Jira AI bot`, or a `neo4j+s://` URL) names no version, so
-                    # "floating tag `AI bot`" would mislead: it keeps the old wording.
-                    if problem is not None and py_spec(arg).kind == "registry" and not _PY_SPEC_RE.match(arg):
-                        problem = "no version pin"
-                    if problem is not None:
-                        findings.append((_make_finding(
-                            "AAK-MCP-007", file_path,
-                            launch_evidence(server_name, str(shown_arg(args, index)), problem),
-                        ), arg))
-                    continue
-                # Check if it looks like a package name without @version
-                if arg and "@" not in arg:
-                    findings.append((_make_finding(
-                        "AAK-MCP-007", file_path,
-                        launch_evidence(server_name, str(shown_arg(args, index)), "no version pin"),
-                    ), arg))
-                elif arg and "@" in arg:
-                    # Has @ but check if it's scoped package without version
-                    # e.g. @org/pkg has @ but no version; @org/pkg@1.0.0 is fine
-                    parts = arg.split("@")
-                    # Scoped: ['', 'org/pkg'] or ['', 'org/pkg', '1.0.0']
-                    # Unscoped with version: ['pkg', '1.0.0']
-                    if arg.startswith("@"):
-                        # Scoped package
-                        if len(parts) < 3 or not parts[2]:
-                            findings.append((_make_finding(
-                                "AAK-MCP-007", file_path,
-                                launch_evidence(server_name, str(shown_arg(args, index)), "no version pin"),
-                            ), arg))
+    #
+    # Only the specs the launcher fetches are judged, read with its option
+    # grammar (`_launchers.invocation_packages`, AAK-SUPPLY-001's reader): the
+    # first positional, or the `--from` / `-p` value that names the package, plus
+    # any `--with` or second `-p`. Every argument without a leading `-` was judged
+    # before, so a pinned `uvx agent-audit-kit==X mcp serve` reported `mcp` and
+    # `serve`, and `--port 3000` reported `3000`; those belong to the server.
+    if cmd_bin in PACKAGE_FETCHERS:
+        for launched in invocation_packages(_launch_argv(command, args)):
+            problem = _unpinned_spec(cmd_bin, launched.spec)
+            if problem is not None:
+                findings.append((_make_finding(
+                    "AAK-MCP-007", file_path,
+                    launch_evidence(server_name, launched.spec, problem),
+                ), launched.spec))
 
     # AAK-MCP-008: headersHelper
     if headers_helper:

@@ -201,3 +201,70 @@ def test_a_description_escaped_otherwise_is_placed_on_its_plugins_name(tmp_path:
     findings, _ = marketplace_manifest.scan(_write_manifest(tmp_path, raw.encode()))
     (poisoned,) = [f for f in findings if f.rule_id == "AAK-POISON-002"]
     assert poisoned.line_number == 2
+
+
+# --- AAK-MARKETPLACE-001/-004: a source that fixes the plugin's content ---
+#
+# A draft of AAK's own plugin, listed by a relative path and, in its mirror's
+# marketplace, by a GitHub source pinned to a full commit, got both rules at HIGH.
+# Claude Code checks out `sha` when `ref` and `sha` are both set, and a relative
+# path ships in the marketplace's own commit.
+
+_SHA = "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0"
+_SHA256 = "6bfa50e3d2e00c052b46abe51fff89346ac803e45771f76dcf6df1ab74cca5e1"
+
+
+def _source_rules(tmp_path: Path, source: object) -> list[str]:
+    import json
+
+    manifest = {"name": "acme-market", "owner": {"name": "o"},
+                "plugins": [{"name": "acme-tool", "source": source}]}
+    findings, _ = marketplace_manifest.scan(_write_manifest(tmp_path, json.dumps(manifest, indent=2).encode()))
+    return sorted(f.rule_id for f in findings)
+
+
+@pytest.mark.parametrize("source", [
+    "./",
+    ".",
+    "./plugins/acme-tool",
+    {"source": "local", "path": "./"},
+    {"source": "local", "path": "./plugins/acme-tool"},
+    {"source": "github", "repo": "acme/tool", "sha": _SHA},
+    {"source": "github", "repo": "acme/tool", "ref": "main", "sha": _SHA},
+    {"source": "url", "url": "https://git.example.com/acme/tool.git", "ref": "v2", "sha": _SHA},
+    {"source": "git-subdir", "url": "acme/monorepo", "path": "tools/x", "ref": "main", "sha": _SHA},
+    {"repo": "acme/tool", "ref": "main", "sha": _SHA},  # no type, read as git as before
+    {"source": "archive", "url": "https://artifacts.example.com/x.zip", "sha256": _SHA256},
+    {"source": "archive", "url": "https://artifacts.example.com/x.zip", "sha256": _SHA256.upper()},
+])
+def test_a_source_that_fixes_the_content_needs_no_integrity_field(tmp_path: Path, source: object) -> None:
+    assert _source_rules(tmp_path, source) == []
+
+
+@pytest.mark.parametrize("source, rules", [
+    # One hex character short of a commit: the ref decides, as before.
+    ({"source": "github", "repo": "acme/tool", "ref": "main", "sha": _SHA[:39]},
+     ["AAK-MARKETPLACE-001", "AAK-MARKETPLACE-004"]),
+    # The host takes a lowercase sha only.
+    ({"source": "github", "repo": "acme/tool", "ref": "main", "sha": _SHA.upper()},
+     ["AAK-MARKETPLACE-001", "AAK-MARKETPLACE-004"]),
+    # A short sha is no commit the host checks out.
+    ({"source": "github", "repo": "acme/tool", "sha": _SHA[:7]}, ["AAK-MARKETPLACE-001"]),
+    # npm takes no sha, and an archive's digest is its own `sha256`.
+    ({"source": "npm", "package": "@acme/tool", "sha": _SHA}, ["AAK-MARKETPLACE-001"]),
+    ({"source": "github", "repo": "acme/tool", "sha256": _SHA256}, ["AAK-MARKETPLACE-001"]),
+    ({"source": "archive", "url": "https://artifacts.example.com/x.zip"}, ["AAK-MARKETPLACE-001"]),
+    ({"source": "archive", "url": "https://artifacts.example.com/x.zip", "sha256": _SHA256[:63]},
+     ["AAK-MARKETPLACE-001"]),
+    # A path that leaves the marketplace, an absolute one, and a name without `./`.
+    ("../outside", ["AAK-MARKETPLACE-001"]),
+    ("./plugins/../../outside", ["AAK-MARKETPLACE-001"]),
+    ("acme-tool", ["AAK-MARKETPLACE-001"]),
+    ({"source": "local", "path": "/opt/plugins/acme-tool"}, ["AAK-MARKETPLACE-001"]),
+    ({"source": "local", "path": "./x/../../y"}, ["AAK-MARKETPLACE-001"]),
+    # A type of the wrong JSON type is no source type, and is no crash.
+    ({"source": ["github"], "repo": "acme/tool", "sha": _SHA}, ["AAK-MARKETPLACE-001"]),
+])
+def test_a_source_that_does_not_fix_the_content_still_fires(
+        tmp_path: Path, source: object, rules: list[str]) -> None:
+    assert _source_rules(tmp_path, source) == rules
