@@ -36,9 +36,15 @@ dependencies = [
 # Data-flow analysis for AAK-MCP-STDIO-CMD-INJ-002 (TS/JS). Strictly optional:
 # the scanner lazy-imports these and falls back to its proximity heuristic when
 # they are absent, so the default install stays dependency-light and offline.
+# 0.23 is py-tree-sitter's floor: the first release whose `Language` takes the
+# capsule tree-sitter-typescript 0.23 returns. 0.21 wants `Language(ptr, name)`,
+# and 0.22 takes only the int pointer tree-sitter-typescript 0.21 returned, so
+# beside the current grammar either one failed to load it and the scan fell
+# back to proximity in silence. 0.23 to 0.26 still take that int, so the
+# grammar's floor stands; 0.23.2 is the newest py-tree-sitter for Python 3.9.
 #   pip install "agent-audit-kit[taint]"
 taint = [
-    "tree-sitter>=0.21",
+    "tree-sitter>=0.23",
     "tree-sitter-typescript>=0.21",
 ]
 # Signature verification for `agent-audit-kit verify-bundle --signature`, lazy-
@@ -52,7 +58,7 @@ verify = [
 
 dev = [
     # Pulls in the optional taint extra so CI exercises the tree-sitter
-    # data-flow path, not only the proximity fallback. Without it the 18
+    # data-flow path, not only the proximity fallback. Without it the
     # grammar-gated tests skip on every runner and the analysis would ship with
     # no CI coverage at all — the fallback tests would be the only thing green.
     "agent-audit-kit[taint]",
