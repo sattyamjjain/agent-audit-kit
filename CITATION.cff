@@ -31,6 +31,8 @@ authors:
   - family-names: "Jain"
     given-names: "Sattyam"
     alias: "sattyamjjain"
+    orcid: "https://orcid.org/0009-0007-0661-140X"
+    website: "https://www.sattyamjjain.in"
 repository-code: "https://github.com/sattyamjjain/agent-audit-kit"
 url: "https://github.com/sattyamjjain/agent-audit-kit"
 license: Apache-2.0
@@ -50,6 +52,8 @@ preferred-citation:
     - family-names: "Jain"
       given-names: "Sattyam"
       alias: "sattyamjjain"
+      orcid: "https://orcid.org/0009-0007-0661-140X"
+      website: "https://www.sattyamjjain.in"
   institution:
     name: "AgentAuditKit"
   year: 2026

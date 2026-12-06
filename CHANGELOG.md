@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Package metadata names the author. `pyproject.toml` lists Sattyam Jain as author and its Homepage link is the project page at https://www.sattyamjjain.in/oss/agent-audit-kit; `CITATION.cff` gives the author's ORCID and website; and the README says who maintains the project and links the census and CVE-ledger summaries on that site beside the repository's own pages.
 - CI runs the test suite on Python 3.13 too (3.9 to 3.13, the versions the classifiers claim), and so does the release's tagged-commit test. The Docker image, which the GitHub Action runs, moves from Python 3.15, which no CI leg tested, to `python:3.13-slim` pinned by digest, and the release smoke run checks that the image's interpreter is the one the Dockerfile names. Dependabot no longer proposes a new Python minor for the image, and `tests/test_python_versions.py` holds the classifiers, `requires-python`, the image and both test matrices together.
 ### Added
 

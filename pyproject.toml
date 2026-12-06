@@ -10,7 +10,7 @@ readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.9"
 authors = [
-    {name = "AgentAuditKit Contributors"}
+    {name = "Sattyam Jain"}
 ]
 keywords = ["mcp", "security", "scanner", "ai-agents", "claude-code"]
 classifiers = [
@@ -123,7 +123,8 @@ aak = "agent_audit_kit.cli:cli"
 # PyPI shows these in the sidebar. Documentation pointed at the Pages root, which
 # serves the MCP Security Index, not the docs; tests/test_pyproject_urls.py now
 # holds every github.io URL to the Index root or a /docs/ page that has a source.
-Homepage = "https://sattyamjjain.github.io/agent-audit-kit/docs/"
+# Homepage is the project page on the author's site.
+Homepage = "https://www.sattyamjjain.in/oss/agent-audit-kit"
 Documentation = "https://sattyamjjain.github.io/agent-audit-kit/docs/getting-started/"
 Source = "https://github.com/sattyamjjain/agent-audit-kit"
 Issues = "https://github.com/sattyamjjain/agent-audit-kit/issues"
