@@ -595,6 +595,10 @@ available) before shipping:
   - openclaw                       2026.9.2 <= v < 2026.10.33 and 2026.11.1 <= v < 2026.11.4
     (CVE-2026-145077; the `openclaw` delegate tool applied changes with no approval under an
     inferred Full Access. npm only, a stated version required. Not an MCP surface)
+  - langflow                       1.0.0 <= v < 1.13.1  (CVE-2026-120068; IBM bulletin 7297616
+    once more: a missing authorization check in the public flow build. One more rule beside
+    the twelve of 2026-12-03 to 2026-12-05 and the CRITICAL 1.13.0 row. PyPI only, a stated
+    version required)
 
 CVEs without a pinnable PyPI/npm artifact (aerostack-mcp SSRF, MaxKB stdio
 command-injection, mastergo-magic-mcp path-traversal/SSRF with no vendor fix,
@@ -3494,6 +3498,15 @@ _PINS: tuple[_Pin, ...] = (
          introduced=(2026, 9, 2), also=(((2026, 11, 1), (2026, 11, 4)),),
          fix_label="2026.11.4, or 2026.10.33 on the extended-stable line (affected from 2026.9.2)",
          requires_version=True, ecosystem="js"),
+    # Langflow, one more record of IBM bulletin 7297616 (#1341): a missing authorization check
+    # in the public flow build let an unauthenticated caller run code on the server
+    # (CVE-2026-120068, HIGH, CVSS 3.1 8.1). Not traced: `api/v1/chat.py`, which holds
+    # `build_public_tmp`, is the same file at v1.13.0 and v1.13.1, and no commit subject between
+    # the tags names the public build. The route is absent from the v1 routes at 1.2.0 and in
+    # `chat.py` from 1.3.0; the row takes IBM's range all the same. `latest` is 1.13.5.
+    _Pin("AAK-LANGFLOW-CVE-2026-120068-001", "langflow", ("langflow",), (1, 13, 1),
+         introduced=(1, 0, 0), fix_label="1.13.1 (IBM bulletin 7297616)",
+         requires_version=True, ecosystem="py"),
 )
 
 # The manifests and lockfiles at the project root, then every MCP server config
