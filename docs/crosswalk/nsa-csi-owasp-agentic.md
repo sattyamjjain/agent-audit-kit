@@ -1,6 +1,6 @@
 # AgentAuditKit standards crosswalk
 
-Every AgentAuditKit rule (650 total; 610 mapped) against two agentic-security standards. Static and deterministic — generated from the committed rule registry and compliance mappings, no scan required.
+Every AgentAuditKit rule (654 total; 614 mapped) against two agentic-security standards. Static and deterministic — generated from the committed rule registry and compliance mappings, no scan required.
 
 **Standards**
 
@@ -64,6 +64,7 @@ Every AgentAuditKit rule (650 total; 610 mapped) against two agentic-security st
 | `AAK-APPROVAL-PARSER-DESYNC-001` | high | trust-boundary | Design for boundaries; Validate parameters; Constrain and sandbox tool execution; Filter and monitor output pipelines and chained execution | ASI05 Unexpected Code Execution (RCE); ASI09 Human-Agent Trust Exploitation |
 | `AAK-AST02-001` | high | agentic-skill | Choose supported MCP projects when possible; Sign and verify MCP messages; Track and patch MCP related vulnerabilities; Scan local network for open or vulnerable MCP servers | ASI04 Agentic Supply Chain Vulnerabilities |
 | `AAK-AST04-001` | critical | agentic-skill | Choose supported MCP projects when possible; Design for boundaries; Validate parameters; Constrain and sandbox tool execution; Sign and verify MCP messages; Filter and monitor output pipelines and chained execution; Track and patch MCP related vulnerabilities; Scan local network for open or vulnerable MCP servers | ASI04 Agentic Supply Chain Vulnerabilities; ASI05 Unexpected Code Execution (RCE) |
+| `AAK-AST05-001` | medium | agentic-skill | Choose supported MCP projects when possible; Sign and verify MCP messages; Track and patch MCP related vulnerabilities; Scan local network for open or vulnerable MCP servers | ASI01 Agent Goal Hijack; ASI04 Agentic Supply Chain Vulnerabilities |
 | `AAK-AST10-001` | medium | agentic-skill | Choose supported MCP projects when possible; Sign and verify MCP messages; Track and patch MCP related vulnerabilities; Scan local network for open or vulnerable MCP servers | ASI04 Agentic Supply Chain Vulnerabilities |
 | `AAK-ASTROMCP-SQLI-CVE-2026-7591-001` | high | supply-chain | Choose supported MCP projects when possible; Design for boundaries; Validate parameters; Constrain and sandbox tool execution; Sign and verify MCP messages; Track and patch MCP related vulnerabilities; Scan local network for open or vulnerable MCP servers | ASI02 Tool Misuse and Exploitation; ASI04 Agentic Supply Chain Vulnerabilities |
 | `AAK-AUTH-PREFIX-001` | critical | mcp-config | Design for boundaries; Sign and verify MCP messages; Scan local network for open or vulnerable MCP servers | ASI03 Identity and Privilege Abuse |
@@ -221,6 +222,8 @@ Every AgentAuditKit rule (650 total; 610 mapped) against two agentic-security st
 | `AAK-MCP-ATLASSIAN-CVE-2026-73498-001` | high | supply-chain | Choose supported MCP projects when possible; Design for boundaries; Validate parameters; Constrain and sandbox tool execution; Sign and verify MCP messages; Track and patch MCP related vulnerabilities; Scan local network for open or vulnerable MCP servers | ASI02 Tool Misuse and Exploitation; ASI04 Agentic Supply Chain Vulnerabilities |
 | `AAK-MCP-ATOMICAGENTS-CVE-2026-91988-001` | high | supply-chain | Choose supported MCP projects when possible; Sign and verify MCP messages; Track and patch MCP related vulnerabilities; Scan local network for open or vulnerable MCP servers | ASI04 Agentic Supply Chain Vulnerabilities; ASI07 Insecure Inter-Agent Communication |
 | `AAK-MCP-ATTEST-001` | medium | mcp-config | Choose supported MCP projects when possible; Design for boundaries; Sign and verify MCP messages; Track and patch MCP related vulnerabilities; Scan local network for open or vulnerable MCP servers | ASI04 Agentic Supply Chain Vulnerabilities |
+| `AAK-MCP-AUDIT-001` | medium | mcp-config | Instrument for logging and detection | ASI10 Rogue Agents |
+| `AAK-MCP-AUDIT-002` | low | mcp-config | Instrument for logging and detection | ASI10 Rogue Agents |
 | `AAK-MCP-AUTH-PATHTRAVERSAL-001` | critical | mcp-config | Design for boundaries; Sign and verify MCP messages; Scan local network for open or vulnerable MCP servers | ASI03 Identity and Privilege Abuse |
 | `AAK-MCP-AUTHFETCH-CVE-2026-49857-001` | high | supply-chain | Choose supported MCP projects when possible; Design for boundaries; Validate parameters; Constrain and sandbox tool execution; Sign and verify MCP messages; Track and patch MCP related vulnerabilities; Scan local network for open or vulnerable MCP servers | ASI02 Tool Misuse and Exploitation; ASI04 Agentic Supply Chain Vulnerabilities |
 | `AAK-MCP-AUTHZ-COVERAGE-001` | high | trust-boundary | Design for boundaries; Sign and verify MCP messages; Scan local network for open or vulnerable MCP servers | ASI03 Identity and Privilege Abuse |
@@ -643,6 +646,7 @@ Every AgentAuditKit rule (650 total; 610 mapped) against two agentic-security st
 | `AAK-TASKS-002` | high | mcp-config | Design for boundaries; Sign and verify MCP messages; Scan local network for open or vulnerable MCP servers | ASI03 Identity and Privilege Abuse |
 | `AAK-TASKS-003` | medium | mcp-config | — | — |
 | `AAK-TASKS-004` | medium | mcp-config | Design for boundaries; Instrument for logging and detection | ASI08 Cascading Failures |
+| `AAK-TELEMETRY-OFF-001` | medium | agent-config | Instrument for logging and detection | ASI10 Rogue Agents |
 | `AAK-TIKTOK-AGENT-HIJACK-001` | high | trust-boundary | — | ASI01 Agent Goal Hijack; ASI09 Human-Agent Trust Exploitation |
 | `AAK-TOOL-NEAR-DUPLICATE-001` | medium | tool-poisoning | Design for boundaries; Validate parameters; Constrain and sandbox tool execution | ASI02 Tool Misuse and Exploitation |
 | `AAK-TOXICFLOW-001` | high | tool-poisoning | Design for boundaries; Validate parameters; Constrain and sandbox tool execution | ASI02 Tool Misuse and Exploitation |

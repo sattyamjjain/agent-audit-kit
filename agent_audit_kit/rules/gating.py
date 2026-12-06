@@ -16,7 +16,11 @@ release that added it, so it has never failed a build. AAK-PERM-ASK-BYPASS-001
 (HIGH) also reads `CLAUDE.md`, `AGENTS.md` and `README.md`, for a launch that
 leaves bypass mode available beside a `permissions.ask` list, and is not held:
 it failed builds as AAK-HOOK-FAILOPEN-001's ask arm before it had an id of its
-own, and holding it would change what those builds do.
+own, and holding it would change what those builds do. AAK-AST05-001 (MEDIUM)
+reads `SKILL.md` and the markdown files it links for a fetch-and-follow
+directive, with AAK-AGENT-006's matcher; no slice of skill files has measured
+it, so it joined the set in the release that added it and fails no
+`--fail-on medium` build until one does.
 
 Their severities are unchanged, so scores, SARIF levels and existing
 code-scanning alerts are unchanged too. Only the gates change: ``scan
@@ -31,9 +35,9 @@ fails while the two disagree, and also when a HIGH or CRITICAL rule in
 rule cannot start failing builds unmeasured.
 
 A set here rather than a ``RuleDefinition`` field: the state is temporary and
-covers four rules. A field would add a key to every entry in ``rules.json`` and
+covers five rules. A field would add a key to every entry in ``rules.json`` and
 every generated surface for a condition meant to disappear, and lifting it would
-touch four definitions instead of one line.
+touch five definitions instead of one line.
 """
 
 from __future__ import annotations
@@ -43,6 +47,7 @@ NOT_GATING: frozenset[str] = frozenset({
     "AAK-AGENT-003",
     "AAK-AGENT-006",
     "AAK-AGENT-TRUST-012",
+    "AAK-AST05-001",
 })
 
 #: Printed with the findings a gate skips, so the log says why they did not count.

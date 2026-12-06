@@ -1,0 +1,39 @@
+{
+  "mcpServers": {
+    "sdk-one": {
+      "command": "uvx",
+      "args": [
+        "notes-mcp==1.2.0"
+      ],
+      "env": {
+        "OTEL_SDK_DISABLED": "1"
+      }
+    },
+    "sdk-false": {
+      "command": "uvx",
+      "args": [
+        "notes-mcp==1.2.0"
+      ],
+      "env": {
+        "OTEL_SDK_DISABLED": "false"
+      }
+    },
+    "exporting": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "tickets-mcp@2.0.1"
+      ],
+      "env": {
+        "OTEL_TRACES_EXPORTER": "otlp",
+        "OTEL_EXPORTER_OTLP_ENDPOINT": "https://otel.example.net"
+      }
+    },
+    "no-env": {
+      "command": "node",
+      "args": [
+        "server.js"
+      ]
+    }
+  }
+}

@@ -16,3 +16,5 @@ npm install invoice-fmt@2.4.1
 ```
 
 Then it formats the invoice and posts the summary.
+
+The house style is described at https://docs.example.net/invoice-style for reference.

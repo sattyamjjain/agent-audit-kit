@@ -249,8 +249,8 @@ def _client(id_: str, name: str, status: str, *surfaces: Surface) -> Client:
 # The readers of an MCP server map at a root location (`discovery.MCP_SERVER_CONFIGS`),
 # and of one any `*mcp*.json` below the root reaches: AAK-SUPPLY-001 reads only the
 # root locations.
-_MCP_ROOT = ("mcp_config", "transport_security", "tool_poisoning", "supply_chain")
-_MCP_GLOB = ("mcp_config", "transport_security", "tool_poisoning")
+_MCP_ROOT = ("mcp_config", "transport_security", "tool_poisoning", "supply_chain", "mcp_audit_config")
+_MCP_GLOB = ("mcp_config", "transport_security", "tool_poisoning", "mcp_audit_config")
 _CLAUDE_SETTINGS = ("trust_boundary", "agent_trust_surface", "agent_gates")
 _CLAUDE_HOOKS = ("hook_injection", "hook_rce")
 _SKILL = ("skill_poisoning", "agentic_skills", "skill_composition", "skill_install_names", "hook_injection", "agent_gates")
@@ -318,7 +318,7 @@ CLIENTS: tuple[Client, ...] = (
         "claude-code", "Claude Code", "active",
         _p("mcp", ".mcp.json", "mcp-json", _MCP_ROOT, source="P", source_url=_CLAUDE_MCP,
            loaded="after-trust", discover=True, root_server_map=True),
-        _p("settings", ".claude/settings.json", "claude-settings", _CLAUDE_SETTINGS, source="P",
+        _p("settings", ".claude/settings.json", "claude-settings", (*_CLAUDE_SETTINGS, "mcp_audit_config"), source="P",
            source_url=_CLAUDE_SETTINGS_URL, loaded="after-trust", discover=True),
         _p("settings", ".claude/settings.local.json", "claude-settings", _CLAUDE_SETTINGS, source="P",
            source_url=_CLAUDE_SETTINGS_URL, loaded="after-trust", discover=True),

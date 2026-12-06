@@ -276,6 +276,8 @@ EXPLICIT: dict[str, dict[str, tuple[str, ...]]] = {
     **_rows(("AAK-SPLUNK-TOKLOG-001", "AAK-SPLUNK-MCP-TOKEN-LEAK-001"),
             maestro=("MAESTRO-L4", "MAESTRO-L5")),
     "AAK-SKILL-LIFECYCLE-ATTRIBUTION-001": {MAESTRO_FIELD: ("MAESTRO-L5", "MAESTRO-L7")},
+    **_rows(("AAK-MCP-AUDIT-001", "AAK-MCP-AUDIT-002"), maestro=("MAESTRO-L4", "MAESTRO-L5")),
+    "AAK-TELEMETRY-OFF-001": {MAESTRO_FIELD: ("MAESTRO-L3", "MAESTRO-L5")},
     # Statutory duties that match a NIST AI 600-1 risk.
     **_rows(("AAK-AIACT50-001", "AAK-HEALTHCARE-AI-001", "AAK-HEALTHCARE-AI-002",
              "AAK-HEALTHCARE-AI-003", "AAK-HEALTHCARE-AI-004"), nist=("NIST-600-1-07",)),

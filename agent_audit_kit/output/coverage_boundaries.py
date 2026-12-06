@@ -506,9 +506,10 @@ _COSAI_FACETS: dict[str, tuple[Facet, ...]] = {
         _o("An inventory of the MCP servers an organisation runs."),
     ),
     "MCP-T12": (
-        _s("Tool parameters written to logs with control characters left in, and one version "
-           "pin."),
-        _s("An MCP server with no audit trail: no rule detects it yet.", gap=True),
+        _s("Tool parameters written to logs with control characters left in, one version "
+           "pin, Docker's MCP Gateway run with its tool-call log switched off, and MCP "
+           "server launches whose env switches OpenTelemetry export off."),
+        _s("A server whose own code keeps no audit trail: no rule reads that yet.", gap=True),
         _d("Whether logging works in operation."),
     ),
 }
@@ -595,8 +596,10 @@ _MAESTRO_FACETS: dict[str, tuple[Facet, ...]] = {
         _d("The live infrastructure: open ports, network paths and running containers."),
     ),
     "MAESTRO-L5": (
-        _s("Log forging, tokens written to logs, the deprecated logging capability, and "
-           "routines and skills that leave no audit record."),
+        _s("Log forging, tokens written to logs, the deprecated logging capability, "
+           "routines and skills that leave no audit record, and gateways, MCP server "
+           "launches and Claude Code project settings that switch call logging or "
+           "telemetry export off."),
         _d("Whether monitoring catches an attack in operation."),
     ),
     "MAESTRO-L6": (
@@ -618,7 +621,8 @@ _MAESTRO_FACETS: dict[str, tuple[Facet, ...]] = {
 _WRITTEN: dict[str, tuple[Facet, ...]] = {
     "ASI01": (
         _s("Instructions planted where the agent reads them (instruction files, SKILL.md, "
-           "tool descriptions, payloads checked into the repository) and code that puts "
+           "tool descriptions, payloads checked into the repository), skills that send the "
+           "agent to follow a remote document, and code that puts "
            "untrusted text into a prompt (PR and issue titles, unescaped prompt delimiters, "
            "sampling without a consent gate)."),
         _d("Injection that arrives while the agent runs, in fetched pages, documents, "
@@ -681,8 +685,9 @@ _WRITTEN: dict[str, tuple[Facet, ...]] = {
     ),
     "ASI10": (
         _s("Routines with wider permissions than the interactive path or no audit trail, "
-           "agent impersonation in A2A cards, and tool schemas that let the model turn "
-           "its own sandbox off."),
+           "agent impersonation in A2A cards, tool schemas that let the model turn "
+           "its own sandbox off, and gateways, MCP server launches and Claude Code "
+           "project settings that switch call logging or telemetry export off."),
         _d("An agent acting outside its intended scope while it runs."),
     ),
     "MCP01:2025": (
@@ -729,8 +734,10 @@ _WRITTEN: dict[str, tuple[Facet, ...]] = {
     ),
     "MCP08:2025": (
         _s("Tool parameters written to logs with control characters left in (log "
-           "forging), and one version pin."),
-        _s("An MCP server with no audit trail: no rule detects it yet.", gap=True),
+           "forging), one version pin, Docker's MCP Gateway run with its tool-call log "
+           "switched off, and MCP server launches whose env switches OpenTelemetry "
+           "export off."),
+        _s("A server whose own code keeps no audit trail: no rule reads that yet.", gap=True),
         _d("Whether logging works in operation."),
     ),
     "MCP09:2025": (
@@ -770,9 +777,9 @@ _WRITTEN: dict[str, tuple[Facet, ...]] = {
            "skill name, and injection triggers in frontmatter."),
     ),
     "AST05": (
-        _s("The external documents a skill tells the agent to load: no rule reads those "
-           "instructions yet. AAK-AST02-001 reports unpinned code and packages, not "
-           "textual instructions.", gap=True),
+        _s("A SKILL.md, or a markdown file of its bundle that it links, telling the agent "
+           "to fetch a remote document and follow what it says. AAK-AST02-001 reports "
+           "unpinned code and packages, not textual instructions."),
         _d("What those documents say when the agent fetches them."),
     ),
     "AST06": (

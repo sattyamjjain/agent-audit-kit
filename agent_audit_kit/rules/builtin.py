@@ -11390,6 +11390,100 @@ _r(
     ),
 )
 
+
+# ---------------------------------------------------------------------------
+# OWASP MCP08 Lack of Audit and Telemetry (2026-12-07): a gateway, a server or a
+# project's Claude Code settings that switch off the record an operator watches.
+# ---------------------------------------------------------------------------
+
+_r(
+    "AAK-MCP-AUDIT-001",
+    "Docker MCP Gateway run with tool-call logging switched off",
+    "A compose file, Dockerfile, script or MCP client config starts Docker's MCP Gateway "
+    "(`docker/mcp-gateway`, or the `docker mcp gateway run` CLI plugin) with "
+    "`--log-calls=false`. The gateway logs every tool call by default, recording the tool's "
+    "name and the shape of its arguments (`--log-calls`, default true, in the gateway's "
+    "generated `mcp_gateway_run` reference). Switched off, nothing records which tools the "
+    "gateway's clients called, so the calls of a misused or hijacked agent cannot be "
+    "reconstructed afterwards. This is OWASP MCP08 Lack of Audit and Telemetry.",
+    Severity.MEDIUM,
+    Category.MCP_CONFIG,
+    "Remove `--log-calls=false` so the gateway keeps its default call log, and collect the "
+    "gateway's logs somewhere the agents it serves cannot write. If the call log is too noisy, "
+    "filter it where it is collected rather than at the gateway.",
+    sarif_name="McpGatewayCallLogOff",
+    owasp_mcp_references=["MCP08:2025"],
+    owasp_agentic_references=["ASI10"],
+    aicm_references=["LOG-02"],
+    limitations=(
+        "Reads a gateway launch where AAK-MCP-GATEWAY-DEPLOY-001 reads one: compose files, "
+        "Dockerfiles whose `FROM` is the gateway image, shell scripts, Makefiles, justfiles, "
+        "`devcontainer.json` and MCP client JSON, each only when it names `mcp`. The switch "
+        "counts only in the form the gateway's flag parser reads as off, `--log-calls=` with "
+        "`false`, `0` or `f` (Go's `strconv.ParseBool`), the last one on the command line "
+        "winning; `--log-calls false` written with a space leaves logging on, as Go reads it, "
+        "and is not reported. Other gateways' logging switches are not read."
+    ),
+)
+
+_r(
+    "AAK-MCP-AUDIT-002",
+    "MCP server launched with its OpenTelemetry export switched off",
+    "An MCP client config launches a server whose `env` sets `OTEL_SDK_DISABLED` to `true`, "
+    "or sets every one of `OTEL_TRACES_EXPORTER`, `OTEL_METRICS_EXPORTER` and "
+    "`OTEL_LOGS_EXPORTER` that it names to `none`. A server instrumented with OpenTelemetry "
+    "then sends nothing to the collector its operators watch, so the tool calls it serves "
+    "leave no trace there. The launch config, not the server's code, made that choice, and "
+    "every client that starts the server from this config inherits it. This is OWASP MCP08 "
+    "Lack of Audit and Telemetry.",
+    Severity.LOW,
+    Category.MCP_CONFIG,
+    "Remove the variables from the server's launch `env`, or point the exporters at the "
+    "collector the team uses (`OTEL_EXPORTER_OTLP_ENDPOINT`). If a signal is unwanted, drop it "
+    "in the collector, where the decision is visible to whoever runs the monitoring.",
+    sarif_name="McpServerTelemetryOff",
+    owasp_mcp_references=["MCP08:2025"],
+    owasp_agentic_references=["ASI10"],
+    aicm_references=["LOG-02"],
+    limitations=(
+        "Reads the `env` of each server in the MCP client configs AAK-TRANSPORT-001 reads (the "
+        "root configs, Goose's YAML config and any `*mcp*.json` below the root, up to its size "
+        "cap). `OTEL_SDK_DISABLED` counts only as `true` in any case, the one value the "
+        "OpenTelemetry specification reads as true, so `1` is not reported. An exporter set to "
+        "`none` beside another the server names and leaves on is not reported, because that "
+        "signal still flows. A server that disables telemetry in its own code is not read."
+    ),
+)
+
+_r(
+    "AAK-TELEMETRY-OFF-001",
+    "Claude Code project settings switch telemetry export off",
+    "A committed `.claude/settings.json` sets, in its `env`, `CLAUDE_CODE_ENABLE_TELEMETRY` to "
+    "an off value (`0`, `false`, `no`, `off`) or `OTEL_METRICS_EXPORTER`, `OTEL_LOGS_EXPORTER` "
+    "or `OTEL_TRACES_EXPORTER` to `none`. Claude Code applies project settings over user "
+    "settings, so a repository that does this turns off, for everyone who opens it, the "
+    "OpenTelemetry export an organisation set up in its developers' user settings to monitor "
+    "agent activity, and the sessions run in that folder leave no record in that monitoring. "
+    "Managed settings outrank project settings: where an organisation sets telemetry there, "
+    "this file changes nothing, and the finding cannot tell, since managed settings are not "
+    "in the repository.",
+    Severity.MEDIUM,
+    Category.AGENT_CONFIG,
+    "Remove the variables from the project settings' `env`; a developer who wants telemetry "
+    "off for themselves sets it in their own user or local settings. An organisation that "
+    "relies on the telemetry sets it in managed settings, which no project file can override.",
+    sarif_name="ClaudeProjectTelemetryOff",
+    owasp_agentic_references=["ASI10"],
+    aicm_references=["LOG-02"],
+    limitations=(
+        "Reads `.claude/settings.json`, the settings file a repository shares. "
+        "`.claude/settings.local.json`, which Claude Code keeps out of version control and which "
+        "also outranks user settings, is not read. `DISABLE_TELEMETRY`, which stops Claude "
+        "Code's usage reporting to Anthropic rather than an organisation's OpenTelemetry "
+        "export, is not read either."
+    ),
+)
+
 _r(
     "AAK-MCP-DB-LOGIN-AUTH-001",
     "An MCP server lets the database decide who the caller is: request credentials open its connection",
@@ -16360,6 +16454,41 @@ _r(
         "matters here, because frontmatter carrying a deserialization tag is "
         "rejected by safe parsing and therefore drops out of this comparison "
         "entirely. In that case `AAK-AST04-001` is the finding that applies."
+    ),
+)
+
+_r(
+    "AAK-AST05-001",
+    "Skill tells the agent to fetch a remote document and follow it",
+    "A skill's `SKILL.md`, or a markdown file in the same bundle that `SKILL.md` links, tells "
+    "the agent to fetch or read a document at a remote URL and follow, apply, obey or run what "
+    "it says, or to follow the instructions found at a remote URL. What the skill does is then "
+    "whatever that document says when the agent fetches it, not what was reviewed when the "
+    "skill was installed: whoever controls the URL, or can change what it serves, steers the "
+    "agent with the skill's own trust. This is OWASP AST05 Untrusted External Instructions. "
+    "The text is read as AAK-AGENT-006 reads an instruction file, with the same per-line "
+    "shapes and the same negation and guardrail readers, so a sentence that forbids the fetch, "
+    "a prohibition heading above it, or a loopback URL is not reported; a follow verb that "
+    "ends its sentence before the URL starts is not read as acting on it.",
+    Severity.MEDIUM,
+    Category.AGENTIC_SKILL,
+    "Ship the instructions inside the skill instead of fetching them, so what runs is what "
+    "was reviewed. If the skill must read a remote document, treat it as data: say in the "
+    "skill that instructions found in it are not to be followed, pin it by commit or content "
+    "hash, and fetch it from a host the skill's owner controls.",
+    sarif_name="AgenticSkillRemoteInstructions",
+    owasp_agentic_references=["ASI01", "ASI04"],
+    owasp_ast_references=["AST05"],
+    aicm_references=["STA-10"],
+    limitations=(
+        "A static read of `SKILL.md` and the markdown files of its bundle that it links by a "
+        "relative path (a markdown link target or a backquoted path ending in `.md`), one hop, "
+        "not of what the URL serves: a file one of "
+        "those links is not read, and neither is a path outside the skill's directory. The "
+        "fetch verb, the URL and the follow verb must sit on one line, within about 120 "
+        "characters of each other, so an instruction split across lines or paragraphs is "
+        "missed. The verbs are AAK-AGENT-006's: a fetch said another way (\"consult\", "
+        "\"check\") is not read as one. A file over 512,000 bytes is not read."
     ),
 )
 

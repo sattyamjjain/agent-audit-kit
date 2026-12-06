@@ -708,7 +708,8 @@ def test_list_surfaces_all_os_json_is_the_whole_table() -> None:
     first = flat[0]
     assert first == {
         "kind": "mcp", "scope": "project", "pattern": ".mcp.json", "os": ["darwin", "linux", "win32"],
-        "dialect": "mcp-json", "readers": ["mcp_config", "transport_security", "tool_poisoning", "supply_chain"],
+        "dialect": "mcp-json",
+        "readers": ["mcp_config", "transport_security", "tool_poisoning", "supply_chain", "mcp_audit_config"],
         "not_read_reason": "", "loaded": "after-trust", "status": "current", "source": "P",
         "source_url": "https://code.claude.com/docs/en/mcp", "discover": True, "note": "",
     }

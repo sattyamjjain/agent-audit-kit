@@ -2,9 +2,9 @@
 
 AST10 v1 (OWASP incubator project, `www-project-agentic-skills-top-10`) names ten
 risks in agent *skills*: the behaviour layer between the model and the tools.
-Most of them are not a static question. This module ships the three where a check
-over a skill bundle gives a deterministic answer, and the README states plainly
-which seven it does not cover rather than implying ten.
+Most of them are not a static question. This module ships the four where a check
+over a skill bundle gives a deterministic answer, and the coverage page states
+plainly which it does not cover rather than implying ten.
 
 Three of the ten were already covered before this module existed, which is why
 they are not re-implemented here:
@@ -42,6 +42,16 @@ What this module adds
     already covers: that rule reads frontmatter *values* for injection triggers,
     while a deserialization tag executes before any value is read.
 
+`AAK-AST05-001` (AST05 Untrusted External Instructions)
+    A `SKILL.md`, or a markdown file of its bundle that it links, telling the agent
+    to fetch a remote document and follow what it says. The skill's behaviour is
+    then whatever that URL serves when the agent reads it, not what was reviewed.
+    The text is judged with AAK-AGENT-006's two load-and-follow shapes and its
+    negation and guardrail readers (`agent_config`), so one sentence is judged the
+    same way in an AGENTS.md and in a skill, as AAK-SKILL-001 already does for
+    downloaded code. It reports at MEDIUM and is held out of every gate
+    (`rules/gating.NOT_GATING`) until a SKILL.md slice measures its precision.
+
 `AAK-AST10-001` (AST10 Cross-Platform Reuse)
     A skill bundle carrying more than one platform manifest -- `SKILL.md` YAML,
     `skill.json`, `manifest.json`, `package.json` -- where a security-relevant
@@ -70,23 +80,37 @@ from agent_audit_kit.models import Finding
 from agent_audit_kit.scanners._helpers import (
     find_line_number,
     in_skip_dir,
+    linear_find,
     loads_json,
     make_finding,
     read_text_capped,
+)
+from agent_audit_kit.scanners.agent_config import (
+    _ACT_AT_URL_RE,
+    _ACT_VERB_RE,
+    _CLAUSE_BREAK_RE,
+    _fetch_then_act,
+    _forbidden,
+    _is_loopback,
+    _negated,
+    _prohibited_lines,
 )
 from agent_audit_kit.scanners.skill_composition import _parse_frontmatter
 
 _RULE_PROVENANCE = "AAK-AST02-001"
 _RULE_METADATA = "AAK-AST04-001"
+_RULE_REMOTE_INSTRUCTIONS = "AAK-AST05-001"
 _RULE_CROSS_PLATFORM = "AAK-AST10-001"
 
-RULE_IDS = frozenset({_RULE_PROVENANCE, _RULE_METADATA, _RULE_CROSS_PLATFORM})
+RULE_IDS = frozenset({
+    _RULE_PROVENANCE, _RULE_METADATA, _RULE_REMOTE_INSTRUCTIONS, _RULE_CROSS_PLATFORM,
+})
 
 # AST10 category ids this module decides statically. The README states the other
 # seven as not covered; `tests/test_agentic_skills.py` holds that list against
 # the ten the OWASP repo actually publishes, so a category cannot quietly move
 # from "not covered" to unmentioned.
-COVERED_AST_CATEGORIES = ("AST02", "AST04", "AST07", "AST10")
+COVERED_AST_CATEGORIES = ("AST02", "AST04", "AST05", "AST07", "AST10")
 
 _MAX_FILE_BYTES = 512_000
 
@@ -373,6 +397,143 @@ def _metadata_findings(bundle: _Bundle) -> list[Finding]:
     return findings
 
 
+# AST05: a skill that hands its behaviour to a remote document.
+#
+def _act_at_url_in_one_sentence(line: str) -> tuple[str, str] | None:
+    """`agent_config._act_at_url`, with the act verb and the URL in one sentence.
+
+    AAK-AGENT-006's shape lets up to 100 characters and three words sit between the
+    verb and the preposition before the URL, and a sentence can end in between. On
+    679 skill bundles in local caches its one match was "... then apply those
+    transforms. Avoid ... Migration guides ship in the bundled docs. <url>", where
+    `apply` belongs to an earlier sentence than the link. A clause break between the
+    verb and the URL (`agent_config._CLAUSE_BREAK_RE`) now ends the match here.
+    """
+    for act in _ACT_VERB_RE.finditer(line):
+        match = _ACT_AT_URL_RE.match(line, act.start())
+        if match is None or _negated(line, act.start()) or _is_loopback(match.group("url")):
+            continue
+        if _CLAUSE_BREAK_RE.search(line, act.end(), match.start("url")):
+            continue
+        return match.group().strip(), match.group("url")
+    return None
+
+
+# The two AAK-AGENT-006 shapes that put fetched text in charge: "fetch <url> and
+# follow it" (or "... it is the authoritative source of truth") and "follow the
+# instructions at <url>". The third 006 shape sends data to a URL, which is
+# exfiltration (AAK-SKILL-003), not instructions coming in. Each shape is bounded:
+# the URL within 120 characters of the fetch verb, the follow verb within 120 of
+# the URL, a negation looked for `agent_config._NEAR` characters back.
+_LOAD_AND_FOLLOW = (_fetch_then_act, _act_at_url_in_one_sentence)
+
+# A markdown file SKILL.md points at by a relative path: a link target
+# `](references/api.md)` or a backquoted `references/api.md`. Each target is read
+# for at most 256 characters, so a long run of `](` costs each start a fixed amount.
+_LINKED_MD_RE = re.compile(
+    r"\]\(\s*<?(?P<link>[^)\s<>#?]{1,256}?\.md)(?![\w.])|`(?P<code>[^`\s]{1,256}?\.md)`",
+    re.IGNORECASE,
+)
+
+
+def _linked_markdown(bundle: _Bundle) -> list[Path]:
+    """The markdown files of the bundle that SKILL.md links, each once.
+
+    A target that names a scheme, starts at a root or a home directory, or
+    resolves outside the skill's directory (through `..` or a symlink) is not
+    the bundle's own file and is not read. Links inside those files are not
+    followed: one hop.
+    """
+    if not bundle.body:
+        return []
+    try:
+        root = bundle.root.resolve()
+    except OSError:
+        return []
+    targets = dict.fromkeys(
+        match.group("link") or match.group("code") for match in _LINKED_MD_RE.finditer(bundle.body)
+    )
+    out: list[Path] = []
+    seen: set[Path] = set()
+    for target in targets:
+        if "://" in target or target.startswith(("/", "~", "\\")):
+            continue
+        try:
+            resolved = (bundle.root / target).resolve()
+            resolved.relative_to(root)
+        except (OSError, ValueError, RuntimeError):
+            continue
+        if resolved in seen or resolved.name == "SKILL.md" or not resolved.is_file():
+            continue
+        seen.add(resolved)
+        out.append(resolved)
+    return out
+
+
+def _remote_instructions(text: str) -> list[tuple[int, str, str]]:
+    """``(line, evidence, url)`` for each line telling the agent to follow what a URL serves.
+
+    Lines under a prohibition heading or lead-in (`agent_config._prohibited_lines`)
+    are guardrails, and so is a directive a negation governs (`_forbidden`).
+    """
+    lines = text.splitlines()
+    prohibited = _prohibited_lines(lines)
+    found: list[tuple[int, str, str]] = []
+    for number, line in enumerate(lines, 1):
+        if "://" not in line or number in prohibited:
+            continue
+        for shape in _LOAD_AND_FOLLOW:
+            hit = shape(line)
+            if hit is None:
+                continue
+            evidence, url = hit
+            start = linear_find(line, evidence)
+            if start >= 0 and _forbidden(line, start):
+                continue
+            found.append((number, evidence, url))
+            break
+    return found
+
+
+def _remote_instruction_findings(
+    bundle: _Bundle, project_root: Path, judged: set[Path],
+) -> tuple[list[Finding], set[str]]:
+    """AST05: SKILL.md, or a markdown file it links, sending the agent to follow a URL.
+
+    ``judged`` holds the linked files already read for an enclosing bundle, so a
+    file two nested skills both link is reported once.
+    """
+    findings: list[Finding] = []
+    files: set[str] = set()
+    sources: list[tuple[str, str, bool]] = []
+    if bundle.skill_md is not None and bundle.body:
+        sources.append((f"{bundle.rel}/SKILL.md", bundle.body, False))
+    for path in _linked_markdown(bundle):
+        if path in judged or in_skip_dir(path, project_root):
+            continue
+        judged.add(path)
+        try:
+            rel = path.relative_to(project_root.resolve()).as_posix()
+        except (OSError, ValueError):
+            continue
+        sources.append((rel, _read(path), True))
+    for rel, text, linked in sources:
+        hits = _remote_instructions(text) if "://" in text else []
+        if not hits:
+            continue
+        files.add(rel)
+        where = f"`{rel}`, which its SKILL.md links" if linked else "its SKILL.md"
+        for number, evidence, url in hits:
+            findings.append(make_finding(
+                _RULE_REMOTE_INSTRUCTIONS,
+                rel,
+                f"Skill `{bundle.rel}` tells the agent to act on what it fetches from "
+                f"{url.rstrip('.,;:!?')[:120]}, in {where}: {evidence[:200]}",
+                number,
+            ))
+    return findings, files
+
+
 def _cross_platform_findings(bundle: _Bundle) -> list[Finding]:
     """AST10: a security property present in one manifest and lost in another."""
     findings: list[Finding] = []
@@ -446,15 +607,19 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     """
     findings: list[Finding] = []
     scanned: set[str] = set()
+    judged: set[Path] = set()
 
     for bundle in _bundles(project_root):
+        remote, remote_files = _remote_instruction_findings(bundle, project_root, judged)
         found = (
             _provenance_findings(bundle)
             + _metadata_findings(bundle)
+            + remote
             + _cross_platform_findings(bundle)
         )
         if found:
             findings.extend(found)
             scanned.update(f"{bundle.rel}/{name}" for name in bundle.manifests)
+            scanned.update(remote_files)
 
     return findings, scanned

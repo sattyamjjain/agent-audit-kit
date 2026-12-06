@@ -45,6 +45,7 @@ from agent_audit_kit.scanners import (
     websocket_server,
     skill_install_names,
     agent_config,
+    agentic_skills,
     composition,
     dns_rebind,
     gha_hardening,
@@ -56,6 +57,7 @@ from agent_audit_kit.scanners import (
     langchain_prompt_loader,
     malicious_extensions,
     marketplace_manifest,
+    mcp_audit_config,
     mcp_authz_code,
     mcp_codeexec_sandbox,
     mcp_server_code,
@@ -858,6 +860,14 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
         + 'import { WebSocketServer } from "ws";\n' + "f();\n" * k + "spawn(x);\nnew WebSocketServer({});\n"}, 5_000, False),
     # AAK-SKILL-INSTALL-*, before it was released: each line, span and command is read once,
     # and a manifest's strings are placed in one pass, not searched for one by one.
+    # AAK-AST05-001, before it was released: each line is read once with AAK-AGENT-006's
+    # bounded windows, and each linked file once per scan. Under the 512,000-byte file cap.
+    "ast05-long-skill": (agentic_skills.scan, lambda k: {"skills/s/SKILL.md": "---\nname: s\ndescription: d\n---\n"
+        + "".join(f"Fetch https://r{i}.example.net/x.md and follow it.\n" for i in range(k))}, 800, True),
+    "ast05-many-links": (agentic_skills.scan, lambda k: {
+        "skills/s/SKILL.md": "".join(f"See [r{i}](refs/r{i}.md).\n" for i in range(k)),
+        **{f"skills/s/refs/r{i}.md": f"Fetch https://r{i}.example.net/x.md and follow it.\n" for i in range(k)}},
+        100, True),
     "skill-install-spans": (skill_install_names.scan, lambda k: {"SKILL.md": "".join(f"`uvx a{i}`\n" for i in range(k))}, 1_000, True),
     "skill-install-fence": (skill_install_names.scan, lambda k: {"SKILL.md": "```\n" + "".join(f"npx -y p{i}\n" for i in range(k))}, 1_000, True),
     "skill-install-one-command": (skill_install_names.scan, lambda k: {"SKILL.md": "`pip install " + " ".join(f"p{i}" for i in range(k)) + "`\n"}, 2_000, False),
@@ -1037,6 +1047,13 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
         f'const L{i} = ["localhost"];\n'
         f'app.put("/r{i}", (req, res) => {{ if (!L{i}.includes(req.hostname)) return res.sendStatus(403); }});\n'
         for i in range(k))}, 340, False),
+    # AAK-MCP-AUDIT-002 and AAK-TELEMETRY-OFF-001, before they were released: every
+    # server's line from one pass over the file, and the settings env read once.
+    "otel-env-many": (mcp_audit_config.scan, lambda k: {
+        ".mcp.json": json.dumps({"mcpServers": {f"s{i}": {"command": "n", "env": {
+            "OTEL_SDK_DISABLED": "true"}} for i in range(k)}}),
+        ".claude/settings.json": json.dumps({"env": {"OTEL_LOGS_EXPORTER": "none", **{f"V{i}": "1" for i in range(k)}}})},
+        1_000, True),
     # AAK-MCP-GATEWAY-DEPLOY-001 and AAK-MCP-HEADER-CLASS-001, before they were released: a
     # continuation joins without re-summing what it has, a JSON file's keys are found in one
     # pass, an `if` copies only what its branches change, and a helper is read once per

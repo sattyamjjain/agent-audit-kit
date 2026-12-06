@@ -1,0 +1,20 @@
+{
+  "mcpServers": {
+    "notes": {
+      "command": "python",
+      "args": [
+        "server.py"
+      ]
+    },
+    "tickets": {
+      "command": "python",
+      "args": [
+        "tickets.py"
+      ],
+      "env": {
+        "OTEL_TRACES_EXPORTER": "none",
+        "OTEL_METRICS_EXPORTER": "otlp"
+      }
+    }
+  }
+}

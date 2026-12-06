@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "notes": {
+      "command": "python",
+      "args": [
+        "server.py"
+      ],
+      "env": {
+        "OTEL_SDK_DISABLED": "true"
+      }
+    }
+  }
+}
