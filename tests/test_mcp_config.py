@@ -639,17 +639,15 @@ def _mcp_007(tmp_path: Path, command: str, args: list[str]) -> list[str]:
     # uvx takes PyPI specs: `==` is a pin, which the `@` test read as "no version pin".
     ("uvx", ["mcp-runtime-report==1.0.0"], []),
     ("uvx", ["mcp-runtime-report@1.0.0"], []),
-    ("uvx", ["--from", "git+https://github.com/o/r@0123456789abcdef0123456789abcdef01234567", "r"],
-     ["Server 'r' arg: r (no version pin)"]),
+    # `--from` names the package, at a commit here; `r` is the command it runs.
+    ("uvx", ["--from", "git+https://github.com/o/r@0123456789abcdef0123456789abcdef01234567", "r"], []),
     ("uvx", ["mcp-runtime-report"], ["Server 'r' arg: mcp-runtime-report (no version pin)"]),
     ("uvx", ["mcp-runtime-report>=1.0"], ["Server 'r' arg: mcp-runtime-report>=1.0 (version range `>=1.0`)"]),
     ("uvx", ["mcp-runtime-report@latest"], ["Server 'r' arg: mcp-runtime-report@latest (floating tag `latest`)"]),
     ("uvx", ["mcp-runtime-report[cli]>=1.0"], ["Server 'r' arg: mcp-runtime-report[cli]>=1.0 (version range `>=1.0`)"]),
-    # An option's value is judged too, and named as no version pin, never a "tag".
-    ("uvx", ["serena", "--project-name", "Jira AI bot"],
-     ["Server 'r' arg: serena (no version pin)", "Server 'r' arg: Jira AI bot (no version pin)"]),
-    ("uvx", ["mcp-neo4j-memory==0.1.0", "--db-url", "neo4j+s://db.example.io"],
-     ["Server 'r' arg: neo4j+s://db.example.io (no version pin)"]),
+    # The server's own arguments are not judged: they were, each "no version pin".
+    ("uvx", ["serena", "--project-name", "Jira AI bot"], ["Server 'r' arg: serena (no version pin)"]),
+    ("uvx", ["mcp-neo4j-memory==0.1.0", "--db-url", "neo4j+s://db.example.io"], []),
     # A home-relative path is a path, as `/`, `./` and `../` are.
     ("uvx", ["mcp-outline==1.10.1", "--project", "~/Projects/notes/"], []),
     # npm launchers keep the `@version` test.
@@ -674,6 +672,49 @@ def test_mcp_007_on_a_uvx_pin_is_gone_from_a_full_scan(tmp_path: Path) -> None:
     }}), encoding="utf-8")
     # The unpinned launch is reported once, by AAK-SUPPLY-001, which AAK-MCP-007
     # stands down for; the pinned one by neither.
+    hits = [f for f in run_scan(tmp_path).findings if f.rule_id in ("AAK-MCP-007", "AAK-SUPPLY-001")]
+    assert [(f.rule_id, f.evidence.split(" (")[0]) for f in hits] == [
+        ("AAK-SUPPLY-001", "Server 'u' arg: aak-test-mcp-server")]
+
+
+@pytest.mark.parametrize(("command", "args", "evidence"), [
+    # A pinned package and its subcommand, as AAK's own plugin launches it: `mcp`
+    # and `serve` were each reported as a package with no version pin.
+    ("uvx", ["aak-test-mcp-server==1.0.0", "mcp", "serve"], []),
+    ("uvx", ["aak-test-mcp-server", "mcp", "serve"], ["Server 'r' arg: aak-test-mcp-server (no version pin)"]),
+    ("npx", ["-y", "aak-test-mcp-server", "--port", "3000"],
+     ["Server 'r' arg: aak-test-mcp-server (no version pin)"]),
+    ("npx", ["-y", "mcp-remote@0.1.30", "https://example.test/mcp"], []),
+    # The inline form carries the package in `command`; `3000` was read as one.
+    ("npx -y aak-test-mcp-server", ["--port", "3000"], ["Server 'r' arg: aak-test-mcp-server (no version pin)"]),
+    ("npx -y aak-test-mcp-server@1.0.0", ["--port", "3000"], []),
+    # `-p` names the packages and the positional is a command; `--with` adds one.
+    ("npx", ["-y", "-p", "@acme/a", "-p", "b@1.0.0", "run-a"], ["Server 'r' arg: @acme/a (no version pin)"]),
+    ("uvx", ["--with", "extra-lib", "aak-test-mcp-server==1.0.0"], ["Server 'r' arg: extra-lib (no version pin)"]),
+    # A credential option's value is that option's, never the package.
+    ("npx", ["-y", "aak-test-mcp-server@1.0.0", "--api-key", "not-a-package"], []),
+])
+def test_mcp_007_judges_only_the_package_the_launcher_fetches(
+        tmp_path: Path, command: str, args: list[str], evidence: list[str]) -> None:
+    assert _mcp_007(tmp_path, command, args) == evidence
+
+
+def test_mcp_007_leaves_a_command_line_the_server_runs_in_turn(tmp_path: Path) -> None:
+    """The stated limit: an unpinned launch inside the server's own arguments is
+    the server's, and AAK-MCP-007 reads only what the outer launcher fetches."""
+    nested = ["-y", "supergateway@3.4.0", "--stdio", "npx -y aak-test-mcp-server"]
+    assert _mcp_007(tmp_path, "npx", nested) == []
+
+
+def test_mcp_007_on_a_subcommand_launch_is_gone_from_a_full_scan(tmp_path: Path) -> None:
+    from agent_audit_kit.engine import run_scan
+
+    # `mcp` and `serve` named no launch AAK-SUPPLY-001 reports, so nothing stood
+    # them down: an unpinned launch got one SUPPLY-001 and two MCP-007 findings.
+    (tmp_path / ".mcp.json").write_text(json.dumps({"mcpServers": {
+        "p": {"command": "uvx", "args": ["aak-test-mcp-server==1.0.0", "mcp", "serve"]},
+        "u": {"command": "uvx", "args": ["aak-test-mcp-server", "mcp", "serve"]},
+    }}), encoding="utf-8")
     hits = [f for f in run_scan(tmp_path).findings if f.rule_id in ("AAK-MCP-007", "AAK-SUPPLY-001")]
     assert [(f.rule_id, f.evidence.split(" (")[0]) for f in hits] == [
         ("AAK-SUPPLY-001", "Server 'u' arg: aak-test-mcp-server")]

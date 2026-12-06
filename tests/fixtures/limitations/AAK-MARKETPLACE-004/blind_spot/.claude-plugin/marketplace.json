@@ -22,6 +22,16 @@
         "repo": "acme/tool",
         "tag": "20260101"
       }
+    },
+    {
+      "name": "acme-pinned",
+      "description": "A sha that is never checked against the repository",
+      "source": {
+        "source": "github",
+        "repo": "acme/tool",
+        "ref": "main",
+        "sha": "0000000000000000000000000000000000000000"
+      }
     }
   ]
 }

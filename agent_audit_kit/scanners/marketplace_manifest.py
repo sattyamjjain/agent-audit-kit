@@ -62,6 +62,16 @@ _BROAD_GRANTS: tuple[tuple[str, str], ...] = (
     ("*", "*"),
 )
 _COMMIT_SHA_RE = re.compile(r"^[a-f0-9]{40}$|^[a-f0-9]{7,40}$")
+# The source types that take a `sha` beside their `ref`; an object naming no type
+# is read as one too, as this scanner has always read its `ref`. Claude Code's marketplace
+# reference: "`sha`: a full 40-character lowercase commit SHA. When you set both
+# `ref` and `sha`, Claude Code checks out `sha`" (code.claude.com/docs/en/plugins/
+# marketplace-reference, Plugin sources, read 2026-12-06).
+_GIT_SOURCE_TYPES = frozenset({"github", "url", "git-subdir"})
+_FULL_SHA_RE = re.compile(r"[0-9a-f]{40}")
+# An `archive` source's `sha256`, "the archive's digest as 64 hex characters,
+# uppercase or lowercase", which the host compares with the download.
+_ARCHIVE_SHA256_RE = re.compile(r"[0-9a-fA-F]{64}")
 # Where GitHub reads a SECURITY.md from: `.github/`, the root, then `docs/`. Its
 # page on default community health files lists SECURITY.md in the "Supported file
 # types" table and gives that order of precedence for a supported file that can
@@ -168,6 +178,49 @@ def _is_typosquat(name: str) -> bool:
     return False
 
 
+def _inside_marketplace(path: object) -> bool:
+    """Is a plugin path the marketplace root (`.`) or a directory below it (`./x`)?
+
+    Claude Code and Codex both resolve such a path from the marketplace root and
+    refuse one that climbs out of it with `..`, so the plugin is part of the
+    marketplace's own repository, at the commit the marketplace itself is at.
+    """
+    if not isinstance(path, str) or not (path == "." or path.startswith("./")):
+        return False
+    return ".." not in re.split(r"[\\/]", path)
+
+
+def _pinned_commit(source: dict) -> bool:
+    """Does a git source carry a `sha` the host checks out in place of its `ref`?"""
+    kind, sha = source.get("source"), source.get("sha")
+    # `in` on a frozenset hashes its operand, and a list as the type would raise.
+    git = kind is None or (isinstance(kind, str) and kind in _GIT_SOURCE_TYPES)
+    return git and isinstance(sha, str) and bool(_FULL_SHA_RE.fullmatch(sha))
+
+
+def _source_fixes_content(source: object) -> bool:
+    """Does a plugin's `source` fix the bytes it installs, so the entry needs no
+    signature or integrity key of its own (AAK-MARKETPLACE-001)?
+
+    A plugin inside the marketplace's repository (`"./plugins/x"`, or Codex's
+    `{"source": "local", "path": "./"}`) ships in the marketplace's own commit; a
+    git source with a full `sha` is checked out at that commit; an `archive` with
+    a `sha256` is refused by the host when the download does not match. Only the
+    form of each value is read: nothing here fetches the commit or the archive.
+    """
+    if isinstance(source, str):
+        return _inside_marketplace(source)
+    if not isinstance(source, dict):
+        return False
+    kind = source.get("source")
+    if kind == "local":
+        return _inside_marketplace(source.get("path"))
+    if kind == "archive":
+        digest = source.get("sha256")
+        return isinstance(digest, str) and bool(_ARCHIVE_SHA256_RE.fullmatch(digest))
+    return _pinned_commit(source)
+
+
 def _check_plugin_entry(entry: dict, rel: str) -> list[tuple[Finding, tuple[str, ...]]]:
     """The findings for one `plugins[]` entry, unplaced, each with the keys its
     line is found by, in order of preference (see `_place`)."""
@@ -175,11 +228,12 @@ def _check_plugin_entry(entry: dict, rel: str) -> list[tuple[Finding, tuple[str,
     name = entry.get("name", "")
     name_key = f'"name": "{name}"'
 
+    source = entry.get("source") or {}
     has_sig = any(
         key in entry
         for key in ("signature", "integrity", "sha256", "sigstore", "publicKey")
     )
-    if not has_sig:
+    if not has_sig and not _source_fixes_content(source):
         findings.append((
             make_finding(
                 "AAK-MARKETPLACE-001",
@@ -211,8 +265,10 @@ def _check_plugin_entry(entry: dict, rel: str) -> list[tuple[Finding, tuple[str,
             (name_key,),
         ))
 
-    source = entry.get("source") or {}
-    if isinstance(source, dict):
+    # A `sha` beside the `ref` is what the host checks out, so the ref is only
+    # where the commit was found: AAK's own plugin draft, pinned that way, got
+    # this rule on `main`.
+    if isinstance(source, dict) and not _pinned_commit(source):
         ref = str(source.get("ref") or source.get("branch") or source.get("tag") or "")
         if ref and not _COMMIT_SHA_RE.fullmatch(ref):
             findings.append((

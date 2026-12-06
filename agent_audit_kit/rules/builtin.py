@@ -928,11 +928,15 @@ _r(
         "`@latest`. After uvx an argument is read as a PyPI spec: `pkg==1.2.3`, uv's "
         "`pkg@1.2.3` and a git URL at a commit are pins, while no version, a range "
         "(`pkg>=1.0`) and `pkg@latest` are reported, and a local path (`~/...`, a drive "
-        "letter) is not. Every argument that does not start with `-`, `/`, `./`, `../`, "
-        "`.\\`, `..\\`, a drive (`C:\\`, `C:/`) or `\\\\` "
-        "is judged, including a value an option of the server itself takes, which is "
-        "reported as having no version pin. The same package fetched through `cmd /c npx` "
-        "is not checked."
+        "letter) is not. Only the package specs the launcher fetches are judged, read "
+        "with its option grammar as AAK-SUPPLY-001 reads them, whether written in "
+        "`command` (`npx -y pkg`) or in `args`: the first argument that is not an option "
+        "or an option's value, or uvx's `--from` or npx's `-p` value, plus any package "
+        "`--with` or another `-p` adds. The server's own arguments after it "
+        "(`uvx pkg==1.0 mcp serve`, `--port 3000`) are not judged, even a command line "
+        "the server runs in turn (`--stdio \"npx -y pkg\"`). A spec that starts with `/`, `./`, "
+        "`../`, `.\\`, `..\\`, a drive (`C:\\`, `C:/`) or `\\\\` is a path and is not "
+        "judged. The same package fetched through `cmd /c npx` is not checked."
     ),
 )
 
@@ -5910,17 +5914,26 @@ _r(
     Severity.HIGH,
     Category.SUPPLY_CHAIN,
     "Add a Sigstore signature or subresource-integrity hash to each plugin "
-    "entry. Verify on install.",
+    "entry, or pin its source: a full commit `sha` on a git source, a `sha256` "
+    "on an archive. Verify on install.",
     sarif_name="MarketplaceUnsigned",
     owasp_agentic_references=["ASI04"],
     adversa_references=["ADV-SUPPLY-04"],
     limitations=(
         "Checks only that each entry in the `plugins` list of a marketplace.json has "
         "a key named `signature`, `integrity`, `sha256`, `sigstore` or `publicKey`, "
+        "or a source that fixes its content, "
         "not that the value is a signature or that it verifies, so `\"signature\": "
         "\"TODO\"` passes. Plugins listed as an object instead of a list are not read, "
         "and a manifest that is not valid JSON is not checked for a signature at "
-        "all: AAK-MARKETPLACE-005 reports that it could not be read."
+        "all: AAK-MARKETPLACE-005 reports that it could not be read. A plugin listed "
+        "by a path inside the marketplace (`.` or `./...`, as the `source` string or a "
+        "`local` source's `path`) is part of the marketplace's own repository and "
+        "needs no integrity field, so whoever can change the marketplace can change "
+        "it unseen. A `sha` of 40 lowercase hex characters on a `github`, `url` or "
+        "`git-subdir` source (or one that names no type) and an `archive` source's "
+        "`sha256` of 64 hex characters are credited as well, and neither is checked "
+        "against the repository or the download."
         " A `marketplace.json` over 1 MB is not read, and AAK-MARKETPLACE-005 reports it as unreadable."
     ),
 )
@@ -5997,7 +6010,10 @@ _r(
         "`branch` or `tag` that is not 7 to 40 hex characters. A source with no ref "
         "at all, which follows the default branch, a source written as a string "
         "(`github:acme/tool@main`) and an all-digit tag such as `20260101`, which "
-        "reads as a short commit hash, are not reported."
+        "reads as a short commit hash, are not reported. A `github`, `url` or "
+        "`git-subdir` source (or one that names no type) that carries a `sha` of 40 "
+        "lowercase hex characters beside its `ref` is pinned, since the host checks "
+        "out the `sha`; the `sha` is not checked against the repository."
         " A `marketplace.json` over 1 MB is not read, and AAK-MARKETPLACE-005 reports it as unreadable."
     ),
 )

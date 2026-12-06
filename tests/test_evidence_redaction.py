@@ -369,6 +369,12 @@ def canary_project(tmp_path: Path) -> Path:
         "g": {"command": "docker", "args": ["run", "-e", "GITHUB_TOKEN=" + GHP, "img:1"]},
     }
     (root / ".mcp.json").write_text(json.dumps({"mcpServers": servers}), encoding="utf-8")
+    # AAK-MCP-007 reads only the package a launcher fetches, so in `.mcp.json`, where
+    # AAK-SUPPLY-001 reports the same launch and it stands down, it no longer has a
+    # finding of its own. A nested config only it reads keeps it guarded here.
+    (root / "tools").mkdir()
+    (root / "tools" / "mcp.json").write_text(json.dumps({"mcpServers": {"t": {
+        "command": "npx", "args": ["-y", "nested-server", "--api-key", CANARY + "t1"]}}}), encoding="utf-8")
     (root / ".vscode" / "mcp.json").write_text(json.dumps({"servers": {"v": {
         "type": "http", "url": "https://mcp.example.com/mcp",
         "headers": {"Authorization": "Bearer " + CANARY + "v1"}}}}), encoding="utf-8")
