@@ -17,10 +17,10 @@
 | Legal Compliance | 19 |
 | Taint Analysis | 19 |
 | Hook Injection | 18 |
-| Agentic Skills (AST10) | 6 |
+| Agentic Skills (AST10) | 8 |
 | MCP Server Card | 4 |
 | Composition | 3 |
-| **Total** | **673** |
+| **Total** | **675** |
 
 <!-- END rules-summary -->
 

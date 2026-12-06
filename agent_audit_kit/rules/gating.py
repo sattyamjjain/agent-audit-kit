@@ -20,7 +20,11 @@ own, and holding it would change what those builds do. AAK-AST05-001 (MEDIUM)
 reads `SKILL.md` and the markdown files it links for a fetch-and-follow
 directive, with AAK-AGENT-006's matcher; no slice of skill files has measured
 it, so it joined the set in the release that added it and fails no
-`--fail-on medium` build until one does.
+`--fail-on medium` build until one does. AAK-AST03-001 (MEDIUM) and
+AAK-AST03-002 (LOW) read the same files for what `allowed-tools` pre-approves
+and whether the bundle refers to it, and joined the set the same way: a bare
+`Bash` grant is common in public skills, and no slice says how often the
+finding is one a maintainer would act on.
 
 Their severities are unchanged, so scores, SARIF levels and existing
 code-scanning alerts are unchanged too. Only the gates change: ``scan
@@ -35,9 +39,9 @@ fails while the two disagree, and also when a HIGH or CRITICAL rule in
 rule cannot start failing builds unmeasured.
 
 A set here rather than a ``RuleDefinition`` field: the state is temporary and
-covers five rules. A field would add a key to every entry in ``rules.json`` and
+covers seven rules. A field would add a key to every entry in ``rules.json`` and
 every generated surface for a condition meant to disappear, and lifting it would
-touch five definitions instead of one line.
+touch seven definitions instead of one line.
 """
 
 from __future__ import annotations
@@ -47,6 +51,8 @@ NOT_GATING: frozenset[str] = frozenset({
     "AAK-AGENT-003",
     "AAK-AGENT-006",
     "AAK-AGENT-TRUST-012",
+    "AAK-AST03-001",
+    "AAK-AST03-002",
     "AAK-AST05-001",
 })
 

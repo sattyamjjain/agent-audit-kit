@@ -815,9 +815,11 @@ _WRITTEN: dict[str, tuple[Facet, ...]] = {
     ),
     "AST03": (
         _s("Code or body text that does more than the skill's manifest declares "
-           "(network calls, shell, file writes, credential reads)."),
-        _s("A declared grant wider than the skill needs, such as broad allowed-tools: "
-           "no rule judges it yet.", gap=True),
+           "(network calls, shell, file writes, credential reads), and the other direction: "
+           "a SKILL.md `allowed-tools` that pre-approves a shell or write tool with no "
+           "command or path pattern, or a write or network tool nothing in the bundle "
+           "refers to."),
+        _d("Whether a skill uses the tools it was granted while it runs."),
     ),
     "AST04": (
         _s("Frontmatter that executes when parsed, descriptions that hijack a trusted "

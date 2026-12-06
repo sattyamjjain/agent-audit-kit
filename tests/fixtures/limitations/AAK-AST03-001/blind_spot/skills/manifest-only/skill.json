@@ -1,0 +1,4 @@
+{
+  "name": "manifest-only",
+  "allowed-tools": ["Read", "Bash"]
+}

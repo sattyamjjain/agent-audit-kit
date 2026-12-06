@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
-  "last_updated": "2026-12-06T15:54:43Z",
+  "last_updated": "2026-12-06T16:07:52Z",
   "aak_version": "0.6.39",
-  "rule_count": 673,
+  "rule_count": 675,
   "coverage": [
     {
       "asi_id": "ASI01",
@@ -212,7 +212,7 @@
     {
       "asi_id": "ASI02",
       "title": "Tool Misuse and Exploitation",
-      "rule_density": 185,
+      "rule_density": 187,
       "detection": [
         {
           "mode": "static",
@@ -308,6 +308,18 @@
             "AIS-07",
             "STA-08"
           ]
+        },
+        {
+          "id": "AAK-AST03-001",
+          "severity": "medium",
+          "cve_references": [],
+          "aicm_references": []
+        },
+        {
+          "id": "AAK-AST03-002",
+          "severity": "low",
+          "cve_references": [],
+          "aicm_references": []
         },
         {
           "id": "AAK-ASTROMCP-SQLI-CVE-2026-7591-001",
