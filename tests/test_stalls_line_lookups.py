@@ -71,6 +71,7 @@ from agent_audit_kit.scanners import (
     mcp_schema_ref_fetch,
     mcp_middleware,
     mcp_server_card,
+    model_artifacts,
     mcp_stdio_launcher,
     mcp_stdio_params,
     oauth_surface,
@@ -645,6 +646,31 @@ def _ts_flow_same_name_helpers(k: int) -> dict[str, str]:
     """`k` helpers under one name, called `k` times from one handler."""
     helpers = "".join("function run(c: string) { exec(c); }\n" for _ in range(k))
     return {"server.ts": _TS_TOOL_HEAD + helpers + _ts_tool("".join("run(command);\n" for _ in range(k)))}
+
+
+# Protocol-0 pickles are ASCII, so these write as text like every other row.
+_PICKLE_TAIL = "cos\nsystem\n(S'x'\ntR."
+
+
+def _pickle_padded(k: int) -> dict[str, str]:
+    """`k` integer pushes and pops, then one import on the list."""
+    return {"model.pkl": "I1\n0" * k + _PICKLE_TAIL}
+
+
+def _pickle_globals(k: int) -> dict[str, str]:
+    """`k` imports off the list, each popped, then one on it."""
+    return {"model.pkl": "".join(f"cm{i}\nn{i}\n0" for i in range(k)) + _PICKLE_TAIL}
+
+
+def _pickle_memo(k: int) -> dict[str, str]:
+    """`k` strings, each stored in the memo (PUT) and read back (GET)."""
+    return {"model.pkl": "".join(f"S'n{i}'\np{i}\n0g{i}\n0" for i in range(k)) + _PICKLE_TAIL}
+
+
+def _torch_loads_deep(k: int) -> dict[str, str]:
+    """A file at every level of a `k`-deep tree, each judged by the torch the
+    nearest directory declares; no directory declares one."""
+    return {"/".join(["d"] * i) + "/x.py": "import torch\ntorch.load(p)\n" for i in range(1, k + 1)}
 
 
 def _suppress_lines(root: Path) -> tuple[list[object], set[str]]:
@@ -1752,6 +1778,16 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
         + "def f(c: str):\n    return os.system(c)\nFunctionTool(f)\n" * k}, 1_000, True),
     "py-entries-rebound-receiver": (taint_analysis.scan, lambda k: {"agent.py": _PY_ENTRY_HEAD
         + "app = FastMCP('x')\n" * k + "@app.tool()\ndef run(c: str):\n    return os.system(c)\n"}, 2_000, False),
+    # Model artifacts, before they were released: one pass over a pickle's opcodes
+    # whatever it holds (a memo read is an index lookup, an import one table
+    # lookup), each Python file parsed once, and each directory's torch version
+    # read once for every file below it.
+    "pickle-many-opcodes": (model_artifacts.scan, _pickle_padded, 20_000, False),
+    "pickle-many-globals": (model_artifacts.scan, _pickle_globals, 5_000, False),
+    "pickle-memo-puts": (model_artifacts.scan, _pickle_memo, 3_000, False),
+    "model-load-many-calls": (model_artifacts.scan, lambda k: {"app.py": "import torch\n" + "torch.load(p)\n" * k}, 1_000, True),
+    "model-remote-code-many-calls": (model_artifacts.scan, lambda k: {"app.py": "f(trust_remote_code=True)\n" * k}, 1_000, True),
+    "model-load-deep-tree": (model_artifacts.scan, _torch_loads_deep, 20, True),
 }
 
 

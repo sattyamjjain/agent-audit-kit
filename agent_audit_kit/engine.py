@@ -163,6 +163,7 @@ _OPTIONAL_SCANNERS: list[tuple[str, str, list[str]]] = [
     ("agent_server_noauth", "OpenHands sandbox agent server without a session key (CVE-2026-112346)", []),
     ("runtime_advisories", "Runtime and bundled-codec advisories: Node.js, PHP, Python, Brotli (PHP2Shell, CVE-2026-111497)", []),
     ("pq_runtime", "Runtimes older than the first release with post-quantum key exchange on by default", []),
+    ("model_artifacts", "Model artifacts: pickle-based model files, pickle model loads and trust_remote_code", []),
 ]
 
 

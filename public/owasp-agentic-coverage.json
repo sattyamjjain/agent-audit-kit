@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
-  "last_updated": "2026-12-06T15:08:52Z",
+  "last_updated": "2026-12-06T15:11:01Z",
   "aak_version": "0.6.39",
-  "rule_count": 654,
+  "rule_count": 657,
   "coverage": [
     {
       "asi_id": "ASI01",
@@ -4366,11 +4366,11 @@
     {
       "asi_id": "ASI04",
       "title": "Agentic Supply Chain Vulnerabilities",
-      "rule_density": 385,
+      "rule_density": 388,
       "detection": [
         {
           "mode": "static",
-          "text": "Version pins and lockfiles, launchers with no exact version, releases the bundled advisory and malicious-release feeds list, plugin and marketplace manifests, CI action pins, skill bundles and tool descriptions.",
+          "text": "Version pins and lockfiles, launchers with no exact version, releases the bundled advisory and malicious-release feeds list, plugin and marketplace manifests, CI action pins, skill bundles, tool descriptions, pickle-based model files and models loaded with remote code.",
           "opt_in": "",
           "gap": false
         },
@@ -8279,6 +8279,30 @@
           ]
         },
         {
+          "id": "AAK-MODEL-LOAD-001",
+          "severity": "high",
+          "cve_references": [],
+          "aicm_references": [
+            "AIS-09"
+          ]
+        },
+        {
+          "id": "AAK-MODEL-PICKLE-001",
+          "severity": "critical",
+          "cve_references": [],
+          "aicm_references": [
+            "STA-10"
+          ]
+        },
+        {
+          "id": "AAK-MODEL-REMOTE-CODE-001",
+          "severity": "high",
+          "cve_references": [],
+          "aicm_references": [
+            "STA-10"
+          ]
+        },
+        {
           "id": "AAK-N8N-CVE-2026-142024-001",
           "severity": "medium",
           "cve_references": [
@@ -8779,11 +8803,11 @@
     {
       "asi_id": "ASI05",
       "title": "Unexpected Code Execution (RCE)",
-      "rule_density": 152,
+      "rule_density": 155,
       "detection": [
         {
           "mode": "static",
-          "text": "Hook commands, server launch lines, IDE tasks that run when a folder opens, Python startup hooks, install scripts, and tool parameters that reach eval, exec or deserialisation (data flow in Python, and in TypeScript and JavaScript with the taint extra; patterns there without it).",
+          "text": "Hook commands, server launch lines, IDE tasks that run when a folder opens, Python startup hooks, install scripts, tool parameters that reach eval, exec or deserialisation (data flow in Python, and in TypeScript and JavaScript with the taint extra; patterns there without it), model files whose pickle imports a code-running callable, and code that loads models through pickle or with remote code.",
           "opt_in": "",
           "gap": false
         },
@@ -10313,6 +10337,30 @@
             "AIS-08",
             "I&S-04",
             "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-MODEL-LOAD-001",
+          "severity": "high",
+          "cve_references": [],
+          "aicm_references": [
+            "AIS-09"
+          ]
+        },
+        {
+          "id": "AAK-MODEL-PICKLE-001",
+          "severity": "critical",
+          "cve_references": [],
+          "aicm_references": [
+            "STA-10"
+          ]
+        },
+        {
+          "id": "AAK-MODEL-REMOTE-CODE-001",
+          "severity": "high",
+          "cve_references": [],
+          "aicm_references": [
+            "STA-10"
           ]
         },
         {

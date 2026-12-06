@@ -1,6 +1,6 @@
 {
   "_comment": "count = scanner modules the engine registers and runs. unregistered_shims are back-compat re-exports kept so old import paths resolve; they run no detection of their own. count + len(unregistered_shims) == non-private *.py files in agent_audit_kit/scanners/, asserted by scripts/check_counts.py.",
-  "count": 131,
+  "count": 132,
   "scanners": [
     {
       "module": "a2a_code",
@@ -341,6 +341,10 @@
     {
       "module": "metis_pomdp",
       "name": "Metis POMDP closed-loop reasoning defense (arXiv:2605.10067)"
+    },
+    {
+      "module": "model_artifacts",
+      "name": "Model artifacts: pickle-based model files, pickle model loads and trust_remote_code"
     },
     {
       "module": "neo4j_cve",

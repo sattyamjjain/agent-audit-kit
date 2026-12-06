@@ -281,6 +281,11 @@ _ATLAS_FACETS: dict[str, tuple[Facet, ...]] = {
            "skill resources, and releases the bundled malicious-release feed lists."),
         _d("A compromised package, image or tool that no feed lists yet."),
     ),
+    "AML.T0011.000": (
+        _s("Pickle-based model files that import code-running callables, code that loads "
+           "model files through pickle, and models loaded with remote code."),
+        _d("A model file someone downloads and opens outside the project."),
+    ),
     "AML.T0011.001": (
         _s("Releases, editor extensions and skill install lines that the bundled "
            "malicious-release feed lists as malware."),
@@ -378,6 +383,11 @@ _ATLAS_FACETS: dict[str, tuple[Facet, ...]] = {
            "tasks that run when a folder opens."),
         _d("Event handlers changed on a host after the scan."),
     ),
+    "AML.T0148": (
+        _s("Pickle-based model files committed to the repository that import a callable that "
+           "runs commands or code."),
+        _d("Payloads in model formats AAK does not read, or added to a model after the scan."),
+    ),
 }
 
 #: OWASP Top 10 for LLM Applications 2025 (``taxonomies.OWASP_LLM_2025``).
@@ -398,11 +408,15 @@ _LLM_FACETS: dict[str, tuple[Facet, ...]] = {
         _s("Version pins for packages with published flaws, lockfiles, launchers with no exact "
            "version, install scripts, plugin and skill sources, CI action pins, server "
            "attestation, and releases the bundled advisory and malicious-release feeds list."),
-        _s("Model files and fine-tuning adapters a project ships: no rule reads them yet.",
-           gap=True),
+        _s("Pickle-based model files a project ships that import code-running callables, "
+           "code that loads model files through pickle, and models loaded with remote code."),
+        _s("Model files in other formats (Keras, ONNX, TensorFlow) and fine-tuning adapters: "
+           "no rule reads them yet.", gap=True),
         _d("A component that misbehaves before any advisory or feed lists it."),
     ),
     "LLM04:2025": (
+        _s("Pickle-based model files committed to the repository that import a callable that "
+           "runs commands or code (malicious pickling)."),
         _d("Poisoned training, fine-tuning or embedding data; it shows in a model's behaviour, "
            "not in a project's configuration."),
     ),
@@ -576,8 +590,9 @@ _NIST_FACETS: dict[str, tuple[Facet, ...]] = {
 #: CSA MAESTRO's seven layers (``taxonomies.MAESTRO``).
 _MAESTRO_FACETS: dict[str, tuple[Facet, ...]] = {
     "MAESTRO-L1": (
-        _s("Settings that send model traffic to another endpoint, and model calls with no "
-           "output cap."),
+        _s("Settings that send model traffic to another endpoint, model calls with no output "
+           "cap, pickle-based model files that import code-running callables, and code that "
+           "loads models through pickle or with remote code."),
         _d("The model's own robustness and behaviour."),
     ),
     "MAESTRO-L2": (
@@ -587,7 +602,8 @@ _MAESTRO_FACETS: dict[str, tuple[Facet, ...]] = {
     ),
     "MAESTRO-L3": (
         _s("Agent harness settings and permissions, hooks, instruction files, tool handler "
-           "code, and version pins for agent frameworks, SDKs and servers."),
+           "code, code that loads models, and version pins for agent frameworks, SDKs and "
+           "servers."),
         _d("How a framework behaves at run time."),
     ),
     "MAESTRO-L4": (
@@ -647,14 +663,17 @@ _WRITTEN: dict[str, tuple[Facet, ...]] = {
     "ASI04": (
         _s("Version pins and lockfiles, launchers with no exact version, releases the "
            "bundled advisory and malicious-release feeds list, plugin and marketplace "
-           "manifests, CI action pins, skill bundles and tool descriptions."),
+           "manifests, CI action pins, skill bundles, tool descriptions, pickle-based model "
+           "files and models loaded with remote code."),
         _d("A package or server that misbehaves before any advisory or feed lists it."),
     ),
     "ASI05": (
         _s("Hook commands, server launch lines, IDE tasks that run when a folder opens, "
-           "Python startup hooks, install scripts, and tool parameters that reach eval, "
+           "Python startup hooks, install scripts, tool parameters that reach eval, "
            "exec or deserialisation (data flow in Python, and in TypeScript and "
-           "JavaScript with the taint extra; patterns there without it)."),
+           "JavaScript with the taint extra; patterns there without it), model files "
+           "whose pickle imports a code-running callable, and code that loads models "
+           "through pickle or with remote code."),
         _d("Code the model writes and runs while the agent works."),
     ),
     "ASI06": (
@@ -980,9 +999,10 @@ OUT_OF_SCOPE: tuple[OutOfScope, ...] = (
     OutOfScope(
         "runtime",
         "Model jailbreaks, training-data poisoning, model extraction and misinformation "
-        "(OWASP LLM04, LLM09)",
+        "(the data half of OWASP LLM04, and LLM09)",
         "They are model behaviour, not agent configuration.",
-        "Nothing; out of scope by design.",
+        "Nothing for model behaviour. Code committed inside a pickle-based model file is a "
+        "property of a file, and AAK-MODEL-PICKLE-001 reads it.",
     ),
     OutOfScope(
         "runtime",

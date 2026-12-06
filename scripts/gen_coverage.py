@@ -350,8 +350,9 @@ def _taxonomy_pages() -> tuple[TaxonomyPage, ...]:
             f"[the project's list]({tax.OWASP_LLM_URL}) writes them.",
             (
                 "This list is about applications built on a model. AAK scans the agent "
-                "configuration and code around one, so entries about the model's own "
-                "behaviour (LLM04, LLM09) have no rule.",
+                "configuration and code around one, so the model's own behaviour has no "
+                "rule: LLM09 none, and LLM04 only for malicious code in a committed "
+                "pickle-based model file, not for poisoned training data.",
             ),
         ),
         TaxonomyPage(

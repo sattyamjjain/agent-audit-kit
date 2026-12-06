@@ -15,7 +15,7 @@ A scanner that claims to be complete has to say what it will not do. Each item b
 | Whether a remote server actually enforces authentication, TLS and rate limits | It needs a live endpoint. | `--probe-tls` (the key exchange only) and `AAK_FETCH_SERVER_CARD_URL` (one server card). *Planned:* `aak scan --live`, which lists a server's tools. | — |
 | Network scanning for shadow MCP servers (the network half of MCP09) | It is network discovery, not file analysis. | Config rules, `--include-user-config` and `aak discover` for the user's own configs. *Planned:* machine-wide discovery. | Device-management vendors ask for it. |
 | Exfiltration or data destruction in practice, denial-of-wallet volume, live man-in-the-middle and session hijacking | They depend on what the model chooses at run time or on live traffic. | The composition and toxic-flow rules give a static upper bound; transport and limit rules cover the settings. | — |
-| Model jailbreaks, training-data poisoning, model extraction and misinformation (OWASP LLM04, LLM09) | They are model behaviour, not agent configuration. | Nothing; out of scope by design. | — |
+| Model jailbreaks, training-data poisoning, model extraction and misinformation (the data half of OWASP LLM04, and LLM09) | They are model behaviour, not agent configuration. | Nothing for model behaviour. Code committed inside a pickle-based model file is a property of a file, and AAK-MODEL-PICKLE-001 reads it. | — |
 | Skill isolation, registry scanning as a product, and organisational governance (AST06, AST08, AST09) | Runtime or organisational, as the Agentic Skills coverage page records. | The MCP Security Index keeps grading public servers. | — |
 
 ## It would change how AAK works

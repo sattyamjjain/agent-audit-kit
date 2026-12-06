@@ -210,6 +210,7 @@ _HOOK_COMMANDS = (
 )
 _INSTRUCTION_FILES = ("AAK-AGENT-003", "AAK-AGENT-006", "AAK-AGENT-TRUST-012")
 _MODEL_ENDPOINT = ("AAK-TRUST-002", "AAK-TRUST-005", "AAK-TRUST-009")
+_MODEL_LOADS = ("AAK-MODEL-LOAD-001", "AAK-MODEL-REMOTE-CODE-001")
 
 #: Per-rule rows. A field written here replaces the derived one whole.
 EXPLICIT: dict[str, dict[str, tuple[str, ...]]] = {
@@ -269,6 +270,15 @@ EXPLICIT: dict[str, dict[str, tuple[str, ...]]] = {
     },
     # Settings that send the model's traffic to another endpoint.
     **_rows(_MODEL_ENDPOINT, maestro=("MAESTRO-L1", "MAESTRO-L3")),
+    # Model files are code when they are pickles: one that imports a code-running
+    # callable is an artifact with a payload in it (LLM04 names malicious
+    # pickling); code that loads models through pickle or with remote code runs
+    # what an artifact carries.
+    "AAK-MODEL-PICKLE-001": {
+        ATLAS: ("AML.T0011.000", "AML.T0148"), LLM: ("LLM03:2025", "LLM04:2025"),
+        MAESTRO_FIELD: ("MAESTRO-L1",),
+    },
+    **_rows(_MODEL_LOADS, atlas=("AML.T0011.000",), maestro=("MAESTRO-L1", "MAESTRO-L3")),
     # Logging and audit trails.
     "AAK-LOGINJ-001": {MAESTRO_FIELD: ("MAESTRO-L3", "MAESTRO-L5")},
     "AAK-ROUTINE-003": {MAESTRO_FIELD: ("MAESTRO-L3", "MAESTRO-L5")},
@@ -296,10 +306,6 @@ REVIEWED: frozenset[tuple[str, str]] = frozenset()
 
 #: Ids of the five taxonomies that no rule carries, and why.
 UNMAPPED: dict[str, str] = {
-    "LLM04:2025": (
-        "Training data, fine-tuning data and model weights are not files AAK reads; "
-        "a poisoned dependency is LLM03 and a poisoned tool description LLM01."
-    ),
     "LLM09:2025": "Whether a model's output is true is model behaviour, which a scan of files cannot judge.",
     "NIST-600-1-01": "Model output about chemical, biological, radiological or nuclear weapons; model behaviour.",
     "NIST-600-1-02": "Confabulation is model behaviour, not a property of any file.",
