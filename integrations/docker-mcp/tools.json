@@ -1,0 +1,143 @@
+[
+  {
+    "name": "aak_scan_project",
+    "description": "Scan a project directory with agent-audit-kit and return finding counts by severity and the most severe findings, each with its rule id, file, line and a one-line fix. Runs offline and only reads files.",
+    "arguments": [
+      {
+        "name": "path",
+        "type": "string",
+        "desc": "The directory to scan, relative to the project root. Default: the root."
+      },
+      {
+        "name": "severity",
+        "type": "string",
+        "desc": "The lowest severity listed; findings below it are only counted."
+      },
+      {
+        "name": "max_findings",
+        "type": "integer",
+        "desc": "The most findings listed; the rest are counted in omitted."
+      },
+      {
+        "name": "include_user_config",
+        "type": "boolean",
+        "desc": "Also read the agent configs in the user's home directory. Needs the server started with that permission."
+      }
+    ]
+  },
+  {
+    "name": "aak_check_config",
+    "description": "Check one agent configuration file, such as an MCP server list, agent settings, a hook file, a skill, a plugin manifest or an instruction file, and report the findings for that file alone. Pass proposed content to check an edit before it is written.",
+    "arguments": [
+      {
+        "name": "path",
+        "type": "string",
+        "desc": "The file, relative to the project root. It need not exist when content is given."
+      },
+      {
+        "name": "content",
+        "type": "string",
+        "desc": "The proposed content, checked as that file would hold it. At most 1 MiB."
+      },
+      {
+        "name": "severity",
+        "type": "string",
+        "desc": "The lowest severity listed; findings below it are only counted."
+      },
+      {
+        "name": "max_findings",
+        "type": "integer",
+        "desc": "The most findings listed; the rest are counted in omitted."
+      }
+    ]
+  },
+  {
+    "name": "aak_vet_install",
+    "description": "Check a package or a launch command such as npx, uvx, pip install, npm install or docker run against the offline malicious-release and advisory feeds, and say whether to block, warn or allow it. The command is never run.",
+    "arguments": [
+      {
+        "name": "command",
+        "type": "string",
+        "desc": "A launch or install command line, such as npx -y name@1.2.3. It is read, never run."
+      },
+      {
+        "name": "package",
+        "type": "string",
+        "desc": "One package: npm:name@1.2.3 or pypi:name==1.2.3."
+      },
+      {
+        "name": "path",
+        "type": "string",
+        "desc": "A downloaded skill, plugin or server directory inside the project root."
+      }
+    ]
+  },
+  {
+    "name": "aak_explain_rule",
+    "description": "Explain one agent-audit-kit rule by its id: what it detects, why it matters, how to fix it, what it does not detect, and the standards it maps to.",
+    "arguments": [
+      {
+        "name": "rule_id",
+        "type": "string",
+        "desc": "The rule id, such as AAK-MCP-001."
+      }
+    ]
+  },
+  {
+    "name": "aak_list_rules",
+    "description": "List agent-audit-kit rules filtered by category, severity or a text query, with each rule's id, title and severity.",
+    "arguments": [
+      {
+        "name": "category",
+        "type": "string",
+        "desc": "Only rules in this category."
+      },
+      {
+        "name": "severity",
+        "type": "string",
+        "desc": "Only rules of this severity."
+      },
+      {
+        "name": "query",
+        "type": "string",
+        "desc": "Only rules whose id, title or description holds this text, in any case."
+      },
+      {
+        "name": "limit",
+        "type": "integer",
+        "desc": "The most rules returned."
+      },
+      {
+        "name": "offset",
+        "type": "integer",
+        "desc": "How many matching rules to skip, for the next page."
+      }
+    ]
+  },
+  {
+    "name": "aak_suggest_fix",
+    "description": "Propose fixes for the findings in one file or a whole project without changing anything: a unified diff where an automatic fix exists, and the written remediation where it does not.",
+    "arguments": [
+      {
+        "name": "path",
+        "type": "string",
+        "desc": "One file, relative to the project root. Default: the whole project."
+      },
+      {
+        "name": "rule_id",
+        "type": "string",
+        "desc": "Only this rule's findings."
+      }
+    ]
+  },
+  {
+    "name": "aak_pin_verify",
+    "description": "Compare the MCP tool definitions and server launch lines in this project with the pins recorded earlier, and report any tool or server that changed, appeared or disappeared.",
+    "arguments": []
+  },
+  {
+    "name": "aak_feed_status",
+    "description": "Report which copy of each offline vulnerability and malicious-release feed agent-audit-kit reads, when it was built, and whether it is older than the staleness limit. Nothing is downloaded.",
+    "arguments": []
+  }
+]

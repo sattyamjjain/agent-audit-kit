@@ -35,6 +35,7 @@ under `AAK_FETCH_SERVER_CARD_URL`) is told not to for the length of a check.
 
 from __future__ import annotations
 
+import dataclasses
 import os
 import shutil
 import stat
@@ -623,6 +624,7 @@ def check_file(
     max_feed_age_days: int | None = None,
     all_scanners: bool = False,
     suppressions: bool = True,
+    inline_suppressions: bool = True,
 ) -> FileCheck:
     """Check one file with the scanners that read its kind.
 
@@ -642,6 +644,10 @@ def check_file(
             the kind's (for debugging the selection).
         suppressions: Apply what `aak scan` suppresses by default (the root's
             waivers and baseline, `aak-ignore` comments in the checked content).
+        inline_suppressions: With `suppressions`, also honour `aak-ignore`
+            comments in the checked content. False for content an agent proposes
+            (the MCP server's `aak_check_config`), so an edit cannot silence the
+            findings on itself; the committed waivers and baseline still apply.
 
     Raises:
         FileCheckError: The file is missing, not a regular file, a symbolic link,
@@ -652,7 +658,8 @@ def check_file(
     if isinstance(target, FileCheck):
         return target
     return _check([target], rules=rules, exclude_rules=exclude_rules, ignore_paths=ignore_paths,
-                  max_feed_age_days=max_feed_age_days, all_scanners=all_scanners, suppressions=suppressions)[0]
+                  max_feed_age_days=max_feed_age_days, all_scanners=all_scanners, suppressions=suppressions,
+                  inline_suppressions=inline_suppressions)[0]
 
 
 def check_files(
@@ -766,6 +773,7 @@ def _check(
     max_feed_age_days: int | None,
     all_scanners: bool,
     suppressions: bool,
+    inline_suppressions: bool = True,
 ) -> list[FileCheck]:
     from agent_audit_kit import engine
     from agent_audit_kit.sarif.fingerprints import LineCache
@@ -802,6 +810,7 @@ def _check(
             read_by = tuple(sorted(m for m, files in files_read.items() if target.rel in files))
             checks.append(_one(
                 target, context, result, read_by, ran, (skipped, partial), rules, cache, shadow, suppressions,
+                inline_suppressions,
             ))
         return checks
     finally:
@@ -819,6 +828,7 @@ def _one(
     cache: object,
     shadow: Path,
     suppressions: bool,
+    inline_suppressions: bool = True,
 ) -> FileCheck:
     """One target's `FileCheck`, from the scan of the shadow root its files share."""
     rel = target.rel
@@ -838,7 +848,7 @@ def _one(
     )
     cache.line(rel, 1)  # type: ignore[attr-defined]
     if suppressions and target.kind.scope == "project":
-        _suppress(result, target.root, shadow, cache)
+        _suppress(result, target.root, shadow, cache, inline_suppressions)
     if target.kind.scope == "user":
         shown = Path(os.path.abspath(target.shown)).as_posix()
         for finding in result.findings:
@@ -852,9 +862,10 @@ def _one(
     )
 
 
-def _suppress(result: ScanResult, root: Path, shadow: Path, cache: object) -> None:
+def _suppress(result: ScanResult, root: Path, shadow: Path, cache: object, inline: bool = True) -> None:
     """What `aak scan` suppresses by default: the real root's waivers and baseline,
-    and `aak-ignore` comments in the checked content (read from the shadow copy)."""
+    and, unless `inline` is False, `aak-ignore` comments in the checked content (read
+    from the shadow copy)."""
     from agent_audit_kit.commands._common import _load_config
     from agent_audit_kit.suppression import apply_suppressions, load_suppression_settings
 
@@ -866,4 +877,6 @@ def _suppress(result: ScanResult, root: Path, shadow: Path, cache: object) -> No
         settings = load_suppression_settings(config, root, baseline_path=baseline, baseline_from_config=True)
     except ValueError as exc:
         raise FileCheckError(str(exc)) from exc
+    if not inline:
+        settings = dataclasses.replace(settings, inline=False)
     apply_suppressions(result, shadow, settings, line_cache=cache, narrowed=True)  # type: ignore[arg-type]

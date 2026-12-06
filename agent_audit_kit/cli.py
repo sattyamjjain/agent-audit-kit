@@ -21,14 +21,17 @@ from agent_audit_kit.commands._common import (
 from agent_audit_kit.commands._help import START_HERE, SectionedGroup
 from agent_audit_kit.commands.check_file import check_file_cmd
 from agent_audit_kit.commands.discover import discover_cmd
+from agent_audit_kit.commands.fix import fix_cmd
 from agent_audit_kit.commands._live_options import live_options, live_settings
 from agent_audit_kit.commands.inspect_ide import inspect_ide_cmd
 from agent_audit_kit.commands.install_precommit import install_precommit_cmd
+from agent_audit_kit.commands.mcp import mcp_cmd
 from agent_audit_kit.commands.proxy import kill_cmd, proxy_cmd
 from agent_audit_kit.commands.rule import rule_cmd
 from agent_audit_kit.commands.sbom import sbom_cmd
 from agent_audit_kit.commands.scan import scan_cmd
 from agent_audit_kit.commands.update import update_cmd
+from agent_audit_kit.commands.vet import vet_cmd
 from agent_audit_kit.engine import run_scan
 from agent_audit_kit.output.frameworks import REPORT_CHOICES
 
@@ -93,6 +96,9 @@ cli.add_command(sbom_cmd)
 cli.add_command(proxy_cmd)
 cli.add_command(kill_cmd)
 cli.add_command(rule_cmd)
+cli.add_command(fix_cmd)
+cli.add_command(mcp_cmd)
+cli.add_command(vet_cmd)
 
 
 @cli.command("pin")
@@ -191,38 +197,6 @@ def verify_cmd(path: str, **live: object) -> None:
         # This exited 0 after listing the changes, so the "in CI, verify nothing
         # changed" step in docs/cli.md could never fail a job.
         sys.exit(EXIT_FINDINGS)
-
-
-@cli.command("fix")
-@click.version_option(version=__version__)
-@click.argument("path", default=".", type=click.Path(exists=True, file_okay=False, resolve_path=True))
-@click.option("--dry-run", is_flag=True, default=False, help="Preview fixes without applying.")
-@click.option(
-    "--cve",
-    "cve_only",
-    is_flag=True,
-    default=False,
-    help="Only run CVE-targeted fixes (safe subset: dependency version bumps for known CVEs).",
-)
-def fix_cmd(path: str, dry_run: bool, cve_only: bool) -> None:
-    """Auto-fix known security issues."""
-    from agent_audit_kit.fix import run_cve_fixes, run_fixes
-
-    project_root = Path(path)
-    fixes = (
-        run_cve_fixes(project_root, dry_run=dry_run)
-        if cve_only
-        else run_fixes(project_root, dry_run=dry_run)
-    )
-    if not fixes:
-        scope = "CVE-targeted " if cve_only else ""
-        click.echo(f"No {scope}auto-fixable issues found.")
-        return
-    label = "Would fix" if dry_run else "Fixed"
-    scope_label = " (CVE mode)" if cve_only else ""
-    click.echo(f"{label}{scope_label} {len(fixes)} issue(s):")
-    for fix in fixes:
-        click.echo(f"  {fix.rule_id}: {fix.description}")
 
 
 @cli.command("score")

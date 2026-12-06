@@ -1,0 +1,65 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.sattyamjjain/agent-audit-kit",
+  "title": "AgentAuditKit",
+  "description": "Offline security scanner for MCP servers, agent configs, hooks, skills and plugins.",
+  "version": "0.6.39",
+  "repository": {
+    "url": "https://github.com/sattyamjjain/agent-audit-kit",
+    "source": "github"
+  },
+  "websiteUrl": "https://sattyamjjain.github.io/agent-audit-kit/docs/mcp-server/",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "registryBaseUrl": "https://pypi.org",
+      "identifier": "agent-audit-kit",
+      "version": "0.6.39",
+      "runtimeHint": "uvx",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        },
+        {
+          "type": "positional",
+          "value": "serve"
+        }
+      ]
+    },
+    {
+      "registryType": "oci",
+      "identifier": "ghcr.io/sattyamjjain/agent-audit-kit:0.6.39",
+      "runtimeHint": "docker",
+      "transport": {
+        "type": "stdio"
+      },
+      "runtimeArguments": [
+        {
+          "type": "named",
+          "name": "-v",
+          "description": "The project to check, mounted read-only at /project: <project dir>:/project:ro",
+          "isRequired": true
+        }
+      ],
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        },
+        {
+          "type": "positional",
+          "value": "serve"
+        },
+        {
+          "type": "named",
+          "name": "--root",
+          "value": "/project"
+        }
+      ]
+    }
+  ]
+}

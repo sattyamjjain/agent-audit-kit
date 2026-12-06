@@ -314,6 +314,74 @@ def test_the_registry_packages_launch_as_a_client_installs_them(tmp_path: Path) 
     assert servers["io.github.probe/weather#remote1"]["headers"] == {"X-Weather-Key": "${X-Weather-Key}"}
 
 
+def _oci_entry(identifier: str, version: str | None = None) -> dict[str, Any]:
+    """A Registry entry whose OCI package mounts a directory the user names: `-v` is a
+    named runtime argument with no `value`, as AAK's own entry writes it."""
+    package: dict[str, Any] = {
+        "registryType": "oci", "identifier": identifier, "transport": {"type": "stdio"}, "runtimeHint": "docker",
+        "runtimeArguments": [{"type": "named", "name": "-v", "description": "<dir>:/project:ro", "isRequired": True}],
+        "packageArguments": [{"type": "positional", "value": "mcp"}, {"type": "positional", "value": "serve"}],
+    }
+    if version:
+        package["version"] = version
+    return {"$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+            "name": "io.github.probe/vol", "description": "d", "version": "1.0.0", "packages": [package]}
+
+
+def _supply_001(tmp_path: Path, entry: dict[str, Any]) -> list[str]:
+    project = _project(tmp_path, "server.json", json.dumps(entry, indent=2))
+    return [f.evidence for f in _on(project, "server.json") if f.rule_id == "AAK-SUPPLY-001"]
+
+
+def test_a_value_less_named_argument_takes_a_word_the_user_supplies(tmp_path: Path) -> None:
+    """Written as its name alone, `-v` took the image as its value and `mcp` was read
+    as the image: a tagged image was reported as untagged."""
+    tagged = _oci_entry("ghcr.io/probe/vol-mcp:1.2.0")
+    (smap,) = _mcp_dialects.read_server_maps(json.dumps(tagged), tmp_path / "server.json", "registry-server-json")
+    args = smap.servers["io.github.probe/vol#pkg0"]["args"]
+    assert args == ["run", "-i", "--rm", "-v", "${v}", "ghcr.io/probe/vol-mcp:1.2.0", "mcp", "serve"]
+    from agent_audit_kit.scanners._launchers import run_image
+
+    assert run_image(["docker", *args]) == "ghcr.io/probe/vol-mcp:1.2.0"
+    # The tag is still a tag without a digest, which AAK-SUPPLY-001 reports, now of the image.
+    assert _supply_001(tmp_path, tagged) == [
+        "Server 'io.github.probe/vol#pkg0' arg: ghcr.io/probe/vol-mcp:1.2.0 (tag `1.2.0` without a sha256 digest)"]
+    assert _supply_001(tmp_path / "digest", _oci_entry("ghcr.io/probe/vol-mcp@sha256:" + "a" * 64)) == []
+
+
+def test_an_untagged_image_after_a_value_less_named_argument_is_still_reported(tmp_path: Path) -> None:
+    assert _supply_001(tmp_path, _oci_entry("ghcr.io/probe/vol-mcp")) == [
+        "Server 'io.github.probe/vol#pkg0' arg: ghcr.io/probe/vol-mcp (no tag or digest, so `latest`)"]
+
+
+@pytest.mark.parametrize(("argument", "expected"), [
+    ({"type": "named", "name": "--token", "isRequired": True}, ["--token", "${token}"]),
+    ({"type": "named", "name": "--key", "isSecret": True}, ["--key", "${key}"]),
+    ({"type": "named", "name": "--port", "valueHint": "port_number"}, ["--port", "${port_number}"]),
+    ({"type": "named", "name": "--port", "description": "Database port", "format": "number"}, ["--port", "${port}"]),
+    ({"type": "named", "name": "--verbose", "format": "boolean"}, ["--verbose", "${verbose}"]),
+    ({"type": "named", "name": "--mode", "default": "safe"}, ["--mode", "safe"]),
+    # A name and nothing else is a bare flag, as npx's `-y` is written.
+    ({"type": "named", "name": "--debug"}, ["--debug"]),
+    ({"type": "named", "name": "--debug", "description": "More logging"}, ["--debug"]),
+])
+def test_a_value_less_named_package_argument_leaves_the_pinned_spec_in_place(
+    tmp_path: Path, argument: dict[str, Any], expected: list[str],
+) -> None:
+    from agent_audit_kit.scanners._launchers import invocation_packages, pin_problem
+
+    entry = {"name": "io.github.probe/py", "packages": [{
+        "registryType": "pypi", "identifier": "probe-py-mcp", "version": "1.2.0", "transport": {"type": "stdio"},
+        "runtimeArguments": [{"type": "named", "name": "--python", "isRequired": True}],
+        "packageArguments": [argument],
+    }]}
+    (smap,) = _mcp_dialects.read_server_maps(json.dumps(entry), tmp_path / "server.json", "registry-server-json")
+    server = smap.servers["io.github.probe/py#pkg0"]
+    assert server["args"] == ["--python", "${python}", "probe-py-mcp==1.2.0", *expected]
+    (launched,) = invocation_packages([server["command"], *server["args"]])
+    assert launched.spec == "probe-py-mcp==1.2.0" and pin_problem(launched) is None
+
+
 def test_a_publisher_manifest_gets_no_host_side_rule(tmp_path: Path) -> None:
     many = dict(REGISTRY, packages=[
         {"registryType": "npm", "identifier": f"pkg-{i}", "version": "1.0.0"} for i in range(12)

@@ -1411,6 +1411,25 @@ def _lsp_frames(root: Path) -> tuple[list[object], set[str]]:
     return [], {"frames.txt"}
 
 
+def _mcp_server_lines(root: Path) -> tuple[list[object], set[str]]:
+    """`aak mcp serve`'s loop over the crafted stdin, to its end."""
+    import io
+
+    from agent_audit_kit.mcp_server import protocol, tools
+
+    server = protocol.Server(tools.ToolContext(root=root.resolve()))
+    protocol.run(server, io.BytesIO((root / "stdin.txt").read_bytes()), io.BytesIO())
+    return [], {"stdin.txt"}
+
+
+def _vet_command(root: Path) -> tuple[list[object], set[str]]:
+    """`aak vet --command` on the crafted command line, the scanners included."""
+    from agent_audit_kit import vet
+
+    vet.vet_command((root / "command.txt").read_text(encoding="utf-8"))
+    return [], {"command.txt"}
+
+
 def _lsp_one_line_diagnostics(root: Path) -> tuple[list[object], set[str]]:
     """Diagnostics for k findings on one long line of a buffer: the line is measured once."""
     from agent_audit_kit.ide import lsp_diag
@@ -2762,6 +2781,14 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "lsp-content-length": (_lsp_frames, lambda k: {"frames.txt": ("Content-Length: " + "0" * 15 + "2\r\n\r\n{}") * k}, 2_000, False),
     "lsp-header-lines": (_lsp_frames, lambda k: {"frames.txt": "X-Pad: 1\r\n" * k + "\r\n"}, 5_000, False),
     "lsp-long-header-line": (_lsp_frames, lambda k: {"frames.txt": "X-Pad: " + "a" * k + "\r\nContent-Length: 2\r\n\r\n{}"}, 50_000, False),
+    # `aak mcp serve` and `aak vet`, before they were released: a line is read in chunks and
+    # split once whatever it holds, JSON nested past the refusing parser's limit is refused
+    # after one count, and a command is read once per token however it is built.
+    "mcp-jsonrpc-long-line": (_mcp_server_lines, lambda k: {"stdin.txt": '{"jsonrpc":"2.0","id":1,"method":"ping","params":{"x":"' + "a" * (10 * k)}, 5_000, False),
+    "mcp-nested-params": (_mcp_server_lines, lambda k: {"stdin.txt": '{"jsonrpc":"2.0","id":1,"method":"ping","params":' + '{"a":' * k + "1" + "}" * k + "}\n"}, 1_000, False),
+    "vet-command-tokens": (_vet_command, lambda k: {"command.txt": "npx -y some-pkg@1.0.0 " + " ".join(f"--a{i}" for i in range(k))}, 500, False),
+    "vet-command-installs": (_vet_command, lambda k: {"command.txt": "pip install " + " ".join(f"p{i}==1.0" for i in range(k))}, 500, False),
+    "vet-command-segments": (_vet_command, lambda k: {"command.txt": " && ".join("echo x" for _ in range(k))}, 500, False),
     "lsp-one-line-diagnostics": (_lsp_one_line_diagnostics, lambda k: {"buffer.txt": "a" * (90 * k), "count.txt": str(4 * k)}, 1_000, False),
 }
 

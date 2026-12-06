@@ -58,7 +58,10 @@ def test_example_pins_are_under_the_sync() -> None:
             r"raw\.githubusercontent\.com/sattyamjjain/agent-audit-kit/v(\d+\.\d+\.\d+)/ci/gitlab/",
             text,
         )
-        found_pins = (*pins, *revs, *gitlab, *raw_tags)
+        # The MCP Registry entry pins the release as its image tag and in its `version` fields.
+        images = re.findall(r"ghcr\.io/sattyamjjain/agent-audit-kit:(\d+\.\d+\.\d+)", text)
+        registry = re.findall(r'"version"\s*:\s*"(\d+\.\d+\.\d+)"', text) if example.name == "server.json" else []
+        found_pins = (*pins, *revs, *gitlab, *raw_tags, *images, *registry)
         assert found_pins, f"{example} pins no release, so it does not belong in EXAMPLE_FILES"
         for found in found_pins:
             assert found == version, (

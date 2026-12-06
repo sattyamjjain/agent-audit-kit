@@ -484,6 +484,11 @@ COMMAND_NETWORK: dict[str, str] = {
     ),
     "install-precommit": "No",
     "kill": "Only to 127.0.0.1, to ask the recorded proxy for its PID before signalling it",
+    "mcp serve": (
+        "No (it speaks MCP over stdin and stdout, starts no configured server and never fetches the card "
+        "`AAK_FETCH_SERVER_CARD_URL` names)"
+    ),
+    "mcp tools": "No",
     "notify": (
         "To the sinks in your notify config (`--config`, else `~/.agent-audit-kit/notify.yaml`), "
         "unless `--dry-run`; its scan also reads `AAK_FETCH_SERVER_CARD_URL`"
@@ -514,6 +519,7 @@ COMMAND_NETWORK: dict[str, str] = {
     ),
     "verify": "Only with `--live`, which lists the configured MCP servers (stdio ones after your approval)",
     "verify-bundle": "Only with `--signature`, unless `--offline`",
+    "vet": "No (it reads the offline feeds, runs nothing it checks and never fetches the card `AAK_FETCH_SERVER_CARD_URL` names)",
     "vex": "Only with `AAK_FETCH_SERVER_CARD_URL` set, which its scan reads as `aak scan` does",
     "watch": "Only with `--webhook` or `AAK_WEBHOOK_URL` set, to post a drift",
     "watch-cve": "Only with `--online` (NVD)",

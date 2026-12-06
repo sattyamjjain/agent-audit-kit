@@ -596,23 +596,49 @@ def _field(holder: dict[str, Any], *names: str) -> Any:
     return None
 
 
+#: The `Input` fields that describe a value the user supplies (schema 2025-12-11).
+#: A named argument with no `value` or `default` that carries one of them takes a
+#: word; one that carries none is a bare flag.
+_REGISTRY_VALUE_FIELDS = ("valueHint", "value_hint", "format", "placeholder", "choices", "variables")
+
+
+def _asks_for_a_value(item: dict[str, Any]) -> bool:
+    return item.get("isRequired") is True or item.get("isSecret") is True or any(
+        item.get(key) not in (None, "", [], {}) for key in _REGISTRY_VALUE_FIELDS)
+
+
 def _registry_arguments(items: object) -> list[str]:
     """A package's `runtimeArguments` or `packageArguments` as argv words: a named
-    argument's `name`, then its `value` (or `default`); a positional one's value,
-    or `${<valueHint>}` when the user supplies it."""
+    argument's `name`, then its `value` (or `default`); a positional one's value.
+    A positional argument with neither is the user's to supply, `${<valueHint>}`.
+
+    A named argument with neither is the user's to supply too when it describes a
+    value (`_REGISTRY_VALUE_FIELDS`, `isRequired` or `isSecret` true): the schema's
+    `Input.value` says "if this is not set, the user may be prompted to provide a
+    value", and the Registry's own example gives a Docker server's `--port` only a
+    description and a number format. It is written `${<valueHint>}`, else
+    `${<name less its dashes>}` (a `boolean` format is the string "true" or
+    "false", still one word). Written as its name alone, a `docker run` argument
+    such as `-v` took the image as its value, and the word after the image (the
+    package's first argument) was read as the image: an image with a tag was
+    reported as untagged (AAK-SUPPLY-001). A named argument that is a name and
+    nothing else (npx's `-y`, as publishers write it) stays a bare flag."""
     out: list[str] = []
     if not isinstance(items, list):
         return out
     for item in items:
         if not isinstance(item, dict):
             continue
-        if item.get("type") == "named" and isinstance(item.get("name"), str):
+        named = item.get("type") == "named" and isinstance(item.get("name"), str)
+        if named:
             out.append(item["name"])
         value = item.get("value", item.get("default"))
         if isinstance(value, str) and value:
             out.append(_registry_value(value))
-        elif item.get("type") == "positional":
+        elif item.get("type") == "positional" or (named and _asks_for_a_value(item)):
             hint = _field(item, "valueHint", "value_hint")
+            if not (isinstance(hint, str) and hint) and named:
+                hint = item["name"].lstrip("-") or "value"
             if isinstance(hint, str) and hint:
                 out.append("${" + hint + "}")
     return out

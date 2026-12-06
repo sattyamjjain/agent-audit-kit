@@ -546,6 +546,42 @@ def verify_pins(project_root: Path) -> list[Finding]:
             JSON, or is not a map of pins. Nothing was compared, so an empty
             list would claim a match that was never checked.
     """
+    return [make_finding(change.rule_id, PIN_FILE, change.evidence) for change in pin_changes(project_root)]
+
+
+class PinChange(NamedTuple):
+    """One difference between the pins and the configs, as `verify_pins` reports it."""
+
+    #: AAK-RUGPULL-001 (changed), -002 (new) or -003 (removed).
+    rule_id: str
+    #: "tool" or "server".
+    kind: str
+    #: The tool's pin key (`server/tool`) or the server's name.
+    name: str
+    #: "changed", "added" or "removed".
+    change: str
+
+    @property
+    def evidence(self) -> str:
+        """The finding's evidence, worded as `verify_pins` has always worded it."""
+        if self.kind == "server":
+            return {
+                "removed": f"Server '{self.name}' was removed since last pin",
+                "changed": f"Server '{self.name}' launch changed since last pin",
+                "added": f"New server '{self.name}' added since last pin",
+            }[self.change]
+        return {
+            "removed": f"Tool '{self.name}' was removed since last pin",
+            "changed": f"Tool '{self.name}' definition changed since last pin",
+            "added": f"New tool '{self.name}' added since last pin",
+        }[self.change]
+
+
+def pin_changes(project_root: Path) -> list[PinChange]:
+    """What `verify_pins` reports, as data (the MCP server's `aak_pin_verify`).
+
+    Empty when no pin file exists. Raises `PinFileError` as `verify_pins` does.
+    """
     pin_file = project_root / PIN_FILE
     if not pin_file.is_file():
         return []
@@ -554,33 +590,30 @@ def verify_pins(project_root: Path) -> list[Finding]:
     servers_pinned = not _holds_v1_entry(old_pins)
 
     current = _discover(project_root)
-    findings: list[Finding] = []
-
-    def report(rule_id: str, evidence: str) -> None:
-        findings.append(make_finding(rule_id, PIN_FILE, evidence))
+    changes: list[PinChange] = []
 
     for key, old in old_pins.items():
         now = current.get(key)
         if old.get("kind") == "server":
             name = key[:-1] if key.endswith("/") else key
             if now is None or now["kind"] != "server":
-                report("AAK-RUGPULL-003", f"Server '{name}' was removed since last pin")
+                changes.append(PinChange("AAK-RUGPULL-003", "server", name, "removed"))
             elif now["hash"] != old["hash"]:
-                report("AAK-RUGPULL-001", f"Server '{name}' launch changed since last pin")
+                changes.append(PinChange("AAK-RUGPULL-001", "server", name, "changed"))
         elif now is None or now["kind"] != "tool":
-            report("AAK-RUGPULL-003", f"Tool '{key}' was removed since last pin")
+            changes.append(PinChange("AAK-RUGPULL-003", "tool", key, "removed"))
         elif (now["hash_v2"] if "v" in old else now["hash"]) != old["hash"]:
-            report("AAK-RUGPULL-001", f"Tool '{key}' definition changed since last pin")
+            changes.append(PinChange("AAK-RUGPULL-001", "tool", key, "changed"))
 
     for key, now in current.items():
         if key in old_pins:
             continue
         if now["kind"] == "tool":
-            report("AAK-RUGPULL-002", f"New tool '{key}' added since last pin")
+            changes.append(PinChange("AAK-RUGPULL-002", "tool", key, "added"))
         elif servers_pinned:
-            report("AAK-RUGPULL-002", f"New server '{key[:-1]}' added since last pin")
+            changes.append(PinChange("AAK-RUGPULL-002", "server", key[:-1], "added"))
 
-    return findings
+    return changes
 
 
 def live_pin_count(project_root: Path) -> int:

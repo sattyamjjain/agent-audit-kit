@@ -14,6 +14,9 @@ FROM python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9
 LABEL maintainer="AgentAuditKit"
 LABEL org.opencontainers.image.source="https://github.com/sattyamjjain/agent-audit-kit"
 LABEL org.opencontainers.image.description="Security scanner for MCP-connected AI agent pipelines"
+# The MCP Registry entry (integrations/mcp-registry/server.json) names this image; the
+# registry checks the label to prove the image is the entry's.
+LABEL io.modelcontextprotocol.server.name="io.github.sattyamjjain/agent-audit-kit"
 
 COPY . /app
 WORKDIR /app

@@ -149,12 +149,16 @@ def configured_check(
     max_feed_age: int | None = None,
     all_scanners: bool = False,
     no_suppressions: bool = False,
+    inline_suppressions: bool = True,
 ) -> tuple[Any, str, str]:
     """`fastpath.check_file` with the project's config, as `aak check-file` runs it.
 
     The one path from a file to its findings that `aak check-file`, `aak scan
     --stdin --as` and the language server share, so an editor shows what the
     command prints.
+
+    `inline_suppressions=False` keeps the waivers and baseline but not `aak-ignore`
+    comments in the checked content (the MCP server's `aak_check_config`, R36).
 
     Returns:
         `(check, min_severity, fail_on)`: the `FileCheck`, the severity floor (the
@@ -183,6 +187,7 @@ def configured_check(
         max_feed_age_days=_max_feed_age(max_feed_age, config),
         all_scanners=all_scanners,
         suppressions=not no_suppressions,
+        inline_suppressions=inline_suppressions,
     )
     return check, min_severity, threshold
 

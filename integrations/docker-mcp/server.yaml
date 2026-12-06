@@ -1,0 +1,45 @@
+# Draft entry for the Docker MCP Catalog (a pull request to docker/mcp-registry,
+# servers/agent-audit-kit/server.yaml). Kept here until the owner submits it.
+# At submission: set source.commit to the release tag's 40-hex commit, copy
+# tools.json beside this file (`aak mcp tools --docker-json` writes it, so the
+# catalog's build need not start the server), and check the `run` keys against
+# the registry's current schema; the keys below follow its local-server examples.
+name: agent-audit-kit
+image: mcp/agent-audit-kit
+type: server
+meta:
+  category: devops
+  tags:
+    - security
+    - scanner
+    - offline
+    - mcp-config
+about:
+  title: Agent Audit Kit
+  description: >-
+    Offline security checks for agent configuration: MCP server lists, agent
+    settings, hooks, skills, plugins and instruction files, plus a vet of a
+    package or launch command against the malicious-release and advisory feeds.
+    Read-only; nothing is downloaded or run.
+  icon: "<https URL of the project icon, set at submission>"
+source:
+  project: https://github.com/sattyamjjain/agent-audit-kit
+  commit: "<40-hex commit of the release tag>"
+run:
+  command:
+    - mcp
+    - serve
+    - --root
+    - /project
+  volumes:
+    - "{{agent-audit-kit.project}}:/project:ro"
+config:
+  description: The project directory the tools read, mounted read-only.
+  parameters:
+    type: object
+    properties:
+      project:
+        type: string
+        description: Absolute path of the project to check.
+    required:
+      - project

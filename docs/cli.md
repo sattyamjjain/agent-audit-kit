@@ -30,6 +30,14 @@ and which credential is read.
 | [`aak rule list`](#aak-rule-list) | List the rules, filtered by category, severity, OWASP id, CVE, detection mode or text. | No |
 | [`aak rule lint`](#aak-rule-lint) | Validate the RuleDefinition registry against AAK metadata invariants. | No |
 
+#### In your assistant
+
+| Command | What it does | Network |
+|---|---|---|
+| [`aak mcp serve`](#aak-mcp-serve) | Answer MCP requests on stdin and stdout until stdin closes (offline, read-only by default). | No (it speaks MCP over stdin and stdout, starts no configured server and never fetches the card `AAK_FETCH_SERVER_CARD_URL` names) |
+| [`aak mcp tools`](#aak-mcp-tools) | Print the tools `aak mcp serve` lists, without starting it. | No |
+| [`aak vet`](#aak-vet) | Check a package, a launch command or a downloaded skill or server directory before installing it. | No (it reads the offline feeds, runs nothing it checks and never fetches the card `AAK_FETCH_SERVER_CARD_URL` names) |
+
 #### Fix and track
 
 | Command | What it does | Network |
@@ -317,7 +325,7 @@ A pin file that exists but cannot be read (not valid JSON, not UTF-8, not a map 
 Every option of every command except `aak scan`, whose flags are in [Scan flags](#scan-flags) above. Hidden options are left out, as `--help` leaves them out.
 
 <!-- cli-options:begin -->
-`--help` works on every command and `--version` on every command except `aak check-file`, `aak corpus update`, `aak pipelock import`, `aak rule show`, `aak rule list` and `aak rule lint`, so neither is repeated in the tables below.
+`--help` works on every command and `--version` on every command except `aak check-file`, `aak corpus update`, `aak mcp serve`, `aak mcp tools`, `aak pipelock import`, `aak rule show`, `aak rule list`, `aak rule lint` and `aak vet`, so neither is repeated in the tables below.
 
 ### `aak`
 
@@ -424,6 +432,9 @@ Auto-fix known security issues.
 |---|---|---|---|
 | `--dry-run` | flag | off | Preview fixes without applying. |
 | `--cve` | flag | off | Only run CVE-targeted fixes (safe subset: dependency version bumps for known CVEs). |
+| `--diff` | flag | off | With --dry-run, print the unified diff of each file a fix would change (credential values masked). |
+| `--rule` | `ID`, repeatable |  | Only run the fix for this rule id; repeat for more. |
+| `--file` | `PATH`, repeatable |  | Only fix findings in this file, relative to PATH or absolute inside it; repeat for more. |
 
 ### `aak inspect-ide`
 
@@ -451,6 +462,33 @@ Stop the running `aak proxy`, after it confirms it is the recorded process.
 `aak kill [OPTIONS]`
 
 No options.
+
+### `aak mcp serve`
+
+Answer MCP requests on stdin and stdout until stdin closes (offline, read-only by default).
+
+`aak mcp serve [OPTIONS]`
+
+| Option | Value | Default | What it does |
+|---|---|---|---|
+| `--root` | path |  | The project root the tools read. Default: CLAUDE_PROJECT_DIR when set, else the working directory. |
+| `--allow-write` | flag | off | Also offer aak_apply_fix and aak_pin_write, which write inside the root. |
+| `--allow-user-config` | flag | off | Let aak_scan_project read the agent configs in your home directory when asked to. |
+| `--allow-outside-root` | flag | off | Let a tool's path argument leave the root. |
+| `--max-result-bytes` | integer, 4096 to 16777216 | `262144` | The largest tool result, in bytes of JSON; findings past it are counted, not listed. |
+| `--log-level` | `debug`, `info`, `warning`, `error` | `warning` | What the server logs on stderr. |
+
+### `aak mcp tools`
+
+Print the tools `aak mcp serve` lists, without starting it.
+
+`aak mcp tools [OPTIONS]`
+
+| Option | Value | Default | What it does |
+|---|---|---|---|
+| `--protocol-version` | `VERSION` | `2025-11-25` | Show the list as this protocol version sees it (2026-07-28, 2025-11-25, 2025-06-18, 2025-03-26, 2024-11-05). |
+| `--allow-write` | flag | off | Include the two tools --allow-write adds. |
+| `--docker-json` | flag | off | Print the Docker MCP Catalog's tools.json shape instead. |
 
 ### `aak notify`
 
@@ -658,6 +696,20 @@ Verify a release file's SHA-256, or its Sigstore signature and signer.
 | `--signature`, `-s` | path |  | The Sigstore bundle published beside it, e.g. rules.json.sigstore.json. |
 | `--tag` | text |  | Release tag the file came from (vX.Y.Z): pins the signer to that release. Without it, release.yml on any version tag is accepted. |
 | `--offline` | flag | off | Use the trust root bundled with sigstore instead of refreshing it. |
+
+### `aak vet`
+
+Check a package, a launch command or a downloaded skill or server directory before installing it.
+
+`aak vet [OPTIONS] [DIRECTORY]`
+
+| Option | Value | Default | What it does |
+|---|---|---|---|
+| `--command` | `TEXT` |  | A launch or install command line to judge (npx, uvx, pip install, docker run, ...). Never run. |
+| `--package` | `SPEC` |  | One package: npm:name@1.2.3 or pypi:name==1.2.3. |
+| `--format` | `console`, `compact`, `json` | `console` | console for reading, compact for one line of JSON, json for indented JSON. |
+| `--fail-on` | `critical`, `high`, `medium`, `none` | `high` | Exit 1 when a reason is at or above this severity. |
+| `--max-feed-age` | `DAYS` |  | Call the malicious-release and advisory feeds stale past DAYS days, as aak scan does. |
 
 ### `aak vex`
 

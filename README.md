@@ -4,6 +4,8 @@
 
 <p align="center">Maintained by <a href="https://www.sattyamjjain.in">Sattyam Jain</a></p>
 
+<!--mcp-name: io.github.sattyamjjain/agent-audit-kit-->
+
 <p align="center">
   <a href="https://github.com/sattyamjjain/agent-audit-kit/actions/workflows/ci.yml"><img src="https://github.com/sattyamjjain/agent-audit-kit/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://pypi.org/project/agent-audit-kit/"><img src="https://img.shields.io/pypi/v/agent-audit-kit.svg" alt="PyPI"></a>
@@ -253,7 +255,7 @@ Four of them read what an install leaves behind, not only what the repository de
 
 Three more scanners judge what a project launches, sandboxes and runs on: [launch, sandbox and runtime checks](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/launch-and-runtime-scanners.md).
 
-<!-- test-count:total -->9,181<!-- /test-count --> test functions. 28 CLI commands. Releases are Sigstore-signed
+<!-- test-count:total -->9,253<!-- /test-count --> test functions. 30 CLI commands. Releases are Sigstore-signed
 and ship a deterministic rule bundle.
 
 Mechanical fix recipes cover <!-- fix-recipe-coverage:count -->11<!-- /fix-recipe-coverage --> of <!-- rule-count:total -->712<!-- /rule-count --> rules

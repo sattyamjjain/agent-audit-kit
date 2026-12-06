@@ -36,6 +36,8 @@ nav:
       - Models, gateways, vector stores, templates, guardrails and memory: adjacent-surfaces.md
   - In your assistant:
       - Check one file: check-file.md
+      - The MCP server: mcp-server.md
+      - Vet a package or launch command: vet.md
       - Editors and the language server: editors.md
   - Reference:
       - CLI reference: cli.md

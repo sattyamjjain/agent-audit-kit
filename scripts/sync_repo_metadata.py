@@ -254,7 +254,18 @@ EXAMPLE_FILES: tuple[Path, ...] = (
     REPO_ROOT / "examples" / "ci-integration" / "github-actions-sarif.yml",
     REPO_ROOT / "examples" / "ci-integration" / "pre-commit-config.yaml",
     REPO_ROOT / "ci" / "gitlab" / "agent-audit-kit.gitlab-ci.yml",
+    REPO_ROOT / "integrations" / "mcp-registry" / "server.json",
 )
+
+# The MCP Registry entry names the release twice besides its image tag: the entry's
+# own `version` and the PyPI package's. Only in that file is every `"version"` a
+# release of AgentAuditKit, so the pattern is applied to it alone.
+_REGISTRY_ENTRY = "server.json"
+# The MCP client snippets in docs/mcp-server.md pass the pinned package to uvx as one
+# quoted argv word (`"agent-audit-kit@0.6.39"` in JSON and TOML), which the uvx
+# pattern above, written for a command line, does not see.
+_QUOTED_PIN_RE = re.compile(r'(["\']agent-audit-kit@)\d+\.\d+\.\d+(["\'])')
+_JSON_VERSION_RE = re.compile(r'("version"\s*:\s*")\d+\.\d+\.\d+(")')
 
 
 def _iter_docs() -> list[Path]:
@@ -280,15 +291,23 @@ def _rewrite(doc: Path, target_ref: str, target_version: str) -> tuple[bool, int
     new_text, n_raw = _RAW_TAG_RE.subn(
         lambda m: f"{m.group(1)}v{target_version}{m.group(2)}", new_text
     )
-    total = n_action + n_rev + n_image + n_uvx + n_gitlab + n_raw
+    new_text, n_quoted = _QUOTED_PIN_RE.subn(lambda m: f"{m.group(1)}{target_version}{m.group(2)}", new_text)
+    n_json = 0
+    if doc.name == _REGISTRY_ENTRY:
+        new_text, n_json = _JSON_VERSION_RE.subn(lambda m: f"{m.group(1)}{target_version}{m.group(2)}", new_text)
+    total = n_action + n_rev + n_image + n_uvx + n_gitlab + n_raw + n_json + n_quoted
     if total and new_text != text:
         doc.write_text(new_text, encoding="utf-8")
         return True, total
     return False, 0
 
 
-def _drifts(text: str, target_ref: str, target_version: str) -> bool:
-    """True when ``text`` pins any release other than ``target_version``."""
+def _drifts(text: str, target_ref: str, target_version: str, name: str = "") -> bool:
+    """True when ``text`` (of the file ``name``) pins any release other than ``target_version``."""
+    if name == _REGISTRY_ENTRY and any(
+        not m.group(0).endswith(f'{target_version}"') for m in _JSON_VERSION_RE.finditer(text)
+    ):
+        return True
     target_rev = f"v{target_version}"
     target_image = f"{_IMAGE}:{target_version}"
     target_gitlab = f'"{target_version}"'
@@ -298,6 +317,7 @@ def _drifts(text: str, target_ref: str, target_version: str) -> bool:
         or any(not m.group(0).endswith(target_rev) for m in _PRECOMMIT_BLOCK_RE.finditer(text))
         or any(m.group(0) != target_image for m in _IMAGE_TAG_RE.finditer(text))
         or any(not m.group(0).endswith(f"@{target_version}") for m in _UVX_PIN_RE.finditer(text))
+        or any(m.group(0)[1:-1] != f"agent-audit-kit@{target_version}" for m in _QUOTED_PIN_RE.finditer(text))
         or any(not m.group(0).endswith(target_gitlab) for m in _GITLAB_VERSION_RE.finditer(text))
         or any(not m.group(0).endswith(target_raw) for m in _RAW_TAG_RE.finditer(text))
     )
@@ -306,7 +326,7 @@ def _drifts(text: str, target_ref: str, target_version: str) -> bool:
 def _check(target_ref: str, target_version: str) -> list[Path]:
     return [
         doc for doc in _iter_docs()
-        if _drifts(doc.read_text(encoding="utf-8"), target_ref, target_version)
+        if _drifts(doc.read_text(encoding="utf-8"), target_ref, target_version, doc.name)
     ]
 
 

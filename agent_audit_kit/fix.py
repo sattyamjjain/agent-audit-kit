@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import datetime
+import difflib
 import io
 import json
 import os
@@ -9,11 +10,13 @@ import stat
 import sys
 from contextlib import contextmanager
 from contextvars import ContextVar
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Iterator, Literal
+from typing import Iterable, Iterator, Literal
 
 from agent_audit_kit.engine import run_scan
+from agent_audit_kit.models import Finding
+from agent_audit_kit.redaction import redact_evidence
 from agent_audit_kit.rules.builtin import RULES
 from agent_audit_kit.scanners._helpers import ZCODE_SERVER_KEY, mcp_server_maps
 
@@ -43,7 +46,79 @@ class FixAction:
     writes: bool = False
 
 
-def run_fixes(project_root: Path, dry_run: bool = False) -> list[FixAction]:
+@dataclass
+class FixPlan:
+    """What `fix_findings` did, or in a dry run would do.
+
+    Attributes:
+        actions: One `FixAction` per finding a recipe answered, in finding order.
+        writes: In a dry run, the content each planned write would leave, by the
+            path written (several recipes on one file leave one entry, the last
+            content). Empty after a real run.
+    """
+
+    actions: list[FixAction]
+    writes: dict[Path, bytes] = field(default_factory=dict)
+
+
+def fix_findings(
+    project_root: Path,
+    findings: Iterable[Finding],
+    *,
+    dry_run: bool,
+    rule_ids: Iterable[str] | None = None,
+    files: Iterable[str] | None = None,
+    cve_only: bool = False,
+) -> FixPlan:
+    """Run the recipes of `findings` (one scan's, or one file check's).
+
+    The one loop behind `run_fixes`, `run_cve_fixes`, `aak fix` and the MCP
+    server's fix tools: a finding is fixed when its rule is `auto_fixable` (with
+    `cve_only`, when it is in the `--cve` subset), its id is in `rule_ids` and its
+    file in `files` (POSIX paths below the root), each when given. A real run
+    writes the fix log as `run_fixes` always has.
+
+    Args:
+        project_root: The project the findings' paths are relative to.
+        findings: The findings to fix.
+        dry_run: Plan only: nothing is written, and `FixPlan.writes` holds what
+            each write would leave.
+        rule_ids: Only these rules' recipes.
+        files: Only findings on these files.
+        cve_only: Only the `--cve` subset (`_CVE_FIXABLE_RULES`).
+
+    Returns:
+        The actions and, in a dry run, the planned writes.
+    """
+    fixable = _CVE_FIXABLE_RULES if cve_only else {rid for rid, rule in RULES.items() if rule.auto_fixable}
+    wanted_rules = None if rule_ids is None else set(rule_ids)
+    wanted_files = None if files is None else {name.replace("\\", "/") for name in files}
+    fixes: list[FixAction] = []
+    with _planning():
+        for finding in findings:
+            if finding.rule_id not in fixable:
+                continue
+            if wanted_rules is not None and finding.rule_id not in wanted_rules:
+                continue
+            if wanted_files is not None and finding.file_path.replace("\\", "/") not in wanted_files:
+                continue
+            fix = _apply_fix(project_root, finding.rule_id, finding.file_path, dry_run)
+            if fix:
+                fixes.append(fix)
+        writes = dict(_PLANNED.get() or {})
+
+    if not dry_run and fixes:
+        _log_fixes(project_root, fixes)
+    return FixPlan(fixes, writes if dry_run else {})
+
+
+def run_fixes(
+    project_root: Path,
+    dry_run: bool = False,
+    *,
+    rule_ids: Iterable[str] | None = None,
+    files: Iterable[str] | None = None,
+) -> list[FixAction]:
     """Run auto-fixes for all fixable findings in a project.
 
     Performs a scan, identifies findings for rules marked as
@@ -56,27 +131,73 @@ def run_fixes(project_root: Path, dry_run: bool = False) -> list[FixAction]:
         project_root: The project root directory to scan and fix.
         dry_run: If True, report what would be fixed without modifying
             any files.
+        rule_ids: Only these rules' recipes (`aak fix --rule`).
+        files: Only findings on these files, POSIX paths below the root
+            (`aak fix --file`).
 
     Returns:
         A list of FixAction objects describing what was (or would be)
         fixed.
     """
     result = run_scan(project_root=project_root)
-    fixable_rules = {rid for rid, rule in RULES.items() if rule.auto_fixable}
-    fixes: list[FixAction] = []
+    return fix_findings(project_root, result.findings, dry_run=dry_run, rule_ids=rule_ids, files=files).actions
 
-    with _planning():
-        for finding in result.findings:
-            if finding.rule_id not in fixable_rules:
-                continue
-            fix = _apply_fix(project_root, finding.rule_id, finding.file_path, dry_run)
-            if fix:
-                fixes.append(fix)
 
-    if not dry_run and fixes:
-        _log_fixes(project_root, fixes)
+#: The longest unified diff `planned_diffs` returns for one file, in bytes of UTF-8;
+#: a longer one is cut at a line end and ends with `DIFF_CUT_NOTE`.
+DIFF_MAX_BYTES = 20_000
+DIFF_CUT_NOTE = "... (diff cut at {limit:,} bytes)"
 
-    return fixes
+
+def _diff_text(before: bytes, after: bytes, name: str, max_bytes: int | None) -> str:
+    old = before.decode("utf-8", "replace").splitlines(keepends=True)
+    new = after.decode("utf-8", "replace").splitlines(keepends=True)
+    lines = []
+    for line in difflib.unified_diff(old, new, f"a/{name}", f"b/{name}"):
+        # Credential values never leave in a diff (a recipe moves a literal secret
+        # into an env reference, so the removed line holds it); the masking is the
+        # evidence redaction every report applies.
+        lines.append(redact_evidence(line if line.endswith("\n") else line + "\n"))
+    text = "".join(lines)
+    if max_bytes is not None and len(text.encode("utf-8")) > max_bytes:
+        note = DIFF_CUT_NOTE.format(limit=max_bytes)
+        budget = max_bytes - len(note.encode("utf-8")) - 1
+        kept: list[str] = []
+        used = 0
+        for line in lines:
+            size = len(line.encode("utf-8"))
+            if used + size > budget:
+                break
+            kept.append(line)
+            used += size
+        text = "".join(kept) + note + "\n"
+    return text
+
+
+def planned_diffs(
+    project_root: Path, writes: dict[Path, bytes], *, max_bytes: int | None = DIFF_MAX_BYTES
+) -> dict[str, str]:
+    """A unified diff per file a dry run would change, keyed by its POSIX path below
+    the root (sorted), credential values masked.
+
+    The current bytes are read as the recipes read them (no link followed, only a
+    regular file); a file the plan would create diffs against nothing. A write
+    that leaves a file as it is gives no diff.
+    """
+    out: dict[str, str] = {}
+    for path in sorted(writes, key=lambda p: p.as_posix()):
+        try:
+            before = _read_bytes(path)
+        except FileNotFoundError:
+            before = b""
+        except OSError:
+            continue
+        after = writes[path]
+        if before == after:
+            continue
+        name = _name_in_project(path, project_root)
+        out[name] = _diff_text(before, after, name, max_bytes)
+    return dict(sorted(out.items()))
 
 
 def _log_fixes(project_root: Path, fixes: list[FixAction]) -> None:
@@ -543,17 +664,7 @@ def run_cve_fixes(project_root: Path, dry_run: bool = True) -> list[FixAction]:
         dry_run: if True, report proposed fixes without modifying files.
     """
     result = run_scan(project_root=project_root)
-    fixes: list[FixAction] = []
-    with _planning():
-        for finding in result.findings:
-            if finding.rule_id not in _CVE_FIXABLE_RULES:
-                continue
-            fix = _apply_fix(project_root, finding.rule_id, finding.file_path, dry_run)
-            if fix:
-                fixes.append(fix)
-    if not dry_run and fixes:
-        _log_fixes(project_root, fixes)
-    return fixes
+    return fix_findings(project_root, result.findings, dry_run=dry_run, cve_only=True).actions
 
 
 def _fix_raised_pin(path: Path, rule_id: str, project_root: Path, dry_run: bool) -> FixAction:
