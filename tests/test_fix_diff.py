@@ -36,7 +36,7 @@ def _fix(*args: str) -> tuple[int, str]:
 def test_dry_run_diff_for_one_rule_prints_a_unified_diff_and_writes_nothing(tmp_path: Path) -> None:
     root = _project(tmp_path)
     before = _digest(root)
-    code, out = _fix(str(root), "--dry-run", "--diff", "--rule", "AAK-TRUST-004")
+    code, out = _fix(str(root), "--dry-run", "--diff", "--unsafe-fixes", "--rule", "AAK-TRUST-004")
     assert code == 0
     assert "Would fix 1 issue(s):\n  AAK-TRUST-004: Added default deny rules" in out
     assert "--- a/.claude/settings.json\n+++ b/.claude/settings.json\n@@ " in out
@@ -71,7 +71,7 @@ def test_file_restricts_the_findings_fixed(tmp_path: Path) -> None:
 
 def test_a_real_run_with_rule_applies_only_that_rule(tmp_path: Path) -> None:
     root = _project(tmp_path)
-    code, out = _fix(str(root), "--rule", "AAK-TRUST-001")
+    code, out = _fix(str(root), "--unsafe-fixes", "--rule", "AAK-TRUST-001")
     assert code == 0 and "Fixed 1 issue(s):" in out
     data = json.loads((root / ".claude" / "settings.json").read_text(encoding="utf-8"))
     assert data["enableAllProjectMcpServers"] is False and "deny" not in data["permissions"]
@@ -84,7 +84,7 @@ def test_planned_diffs_mask_credential_values(tmp_path: Path) -> None:
         "command": "node", "args": ["server.js"], "env": {"ANTHROPIC_API_KEY": secret}}}}, indent=2),
         encoding="utf-8")
     findings = run_scan(tmp_path).findings
-    plan = fix.fix_findings(tmp_path, findings, dry_run=True, rule_ids=["AAK-SECRET-007"])
+    plan = fix.fix_findings(tmp_path, findings, dry_run=True, rule_ids=["AAK-SECRET-007"], unsafe_fixes=True)
     diffs = fix.planned_diffs(tmp_path, plan.writes)
     assert list(diffs) == [".cursor/mcp.json"]
     assert secret not in diffs[".cursor/mcp.json"] and "${ANTHROPIC_API_KEY}" in diffs[".cursor/mcp.json"]

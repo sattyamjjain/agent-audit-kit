@@ -14,6 +14,7 @@ agent-audit-kit suggest run.sarif --auto-pr             # open a draft PR
 Off by default, and deliberately narrow:
 
 - **Allow-listed rules only.** If any pending fix is for a rule outside `AUTO_PR_ALLOWLIST`, the whole run refuses rather than opening a partial PR. The allow-list is an explicit literal, not `auto_fixable` — marking a new rule auto-fixable does not, on its own, make AAK push it.
+- **Safe fixes only unless asked.** Without `--unsafe-fixes`, the plan takes only fixes that cannot change what runs ([fix safety](fix.md)).
 - **Draft, never merged.** A mechanical edit nobody reviewed is a diff, not a decision.
 - **No credentials.** Delivery runs through your existing `gh auth`. AAK never asks for, stores, or reads a token, so it cannot exceed the access you already granted `gh`.
 - **Refuses on a dirty tree**, so your uncommitted work is never swept into its branch.

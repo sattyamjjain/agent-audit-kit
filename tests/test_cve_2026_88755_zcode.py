@@ -21,7 +21,7 @@ from pathlib import Path
 
 from agent_audit_kit.discovery import AGENT_CONFIGS, discover_agents
 from agent_audit_kit.engine import run_scan
-from agent_audit_kit.fix import _fix_secret_env_ref
+from agent_audit_kit.autofix.secrets import _fix_secret_env_ref
 from agent_audit_kit.rules.builtin import RULES
 from agent_audit_kit.scanners import mcp_config
 from agent_audit_kit.scanners._helpers import ZCODE_SERVER_KEY, mcp_server_maps

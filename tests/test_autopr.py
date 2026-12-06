@@ -117,7 +117,7 @@ def test_dirty_tree_refuses(repo: Path) -> None:
 
 
 def test_plan_on_a_clean_project_is_not_runnable(repo: Path) -> None:
-    plan = plan_auto_pr(repo)
+    plan = plan_auto_pr(repo, unsafe_fixes=True)
     assert plan.fixes == []
     assert not plan.is_runnable
 
@@ -125,7 +125,7 @@ def test_plan_on_a_clean_project_is_not_runnable(repo: Path) -> None:
 def test_plan_splits_allowed_from_blocked(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setattr(
         "agent_audit_kit.autopr.run_fixes",
-        lambda root, dry_run=False: [
+        lambda root, dry_run=False, unsafe_fixes=False: [
             FixAction("AAK-TRUST-001", "a.json", "enableAllProjectMcpServers -> false", writes=True),
             FixAction("AAK-TAINT-001", "b.py", "rewrite subprocess call", writes=True),
         ],
@@ -139,7 +139,7 @@ def test_plan_splits_allowed_from_blocked(tmp_path: Path, monkeypatch) -> None:
 def test_branch_name_is_git_safe(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setattr(
         "agent_audit_kit.autopr.run_fixes",
-        lambda root, dry_run=False: [
+        lambda root, dry_run=False, unsafe_fixes=False: [
             FixAction("AAK-LITELLM-CVE-2026-30623-PIN-001", "req.txt", "bump", writes=True),
         ],
     )
@@ -152,6 +152,12 @@ def test_branch_name_is_git_safe(tmp_path: Path, monkeypatch) -> None:
 
 
 _LITELLM = "AAK-LITELLM-CVE-2026-30623-PIN-001"
+# The allow-listed bump the live repositories below use. A litellm pin also trips the
+# CVE pin table's own litellm rows and AAK-KNOWN-VULN-001, which `aak fix` raises too
+# and the allow-list leaves out, so such a plan is refused; mcp-neo4j-cypher trips
+# AAK-NEO4J-001 alone.
+_NEO4J = "AAK-NEO4J-001"
+_NEO4J_PIN = "mcp-neo4j-cypher==0.2.1\n"
 _REFUSED = FixAction("AAK-TRUST-001", ".claude/settings.json", "Failed to fix: .claude/settings.json is a symlink")
 _NOT_REWRITTEN = FixAction(
     _LITELLM, "pyproject.toml",
@@ -163,7 +169,7 @@ def test_a_plan_whose_allow_listed_fixes_write_nothing_refuses(tmp_path: Path, m
     """The plan comes from a dry run, where every action reads as not applied, a fix the
     recipe would write and a file it refused alike. A plan of refusals counted them as
     fixes and opened a draft PR whose commit held only the fix log."""
-    monkeypatch.setattr("agent_audit_kit.autopr.run_fixes", lambda root, dry_run=False: [_REFUSED, _NOT_REWRITTEN])
+    monkeypatch.setattr("agent_audit_kit.autopr.run_fixes", lambda root, dry_run=False, unsafe_fixes=False: [_REFUSED, _NOT_REWRITTEN])
 
     plan = plan_auto_pr(tmp_path)
 
@@ -178,7 +184,7 @@ def test_a_mixed_plan_pushes_only_the_fix_that_writes(tmp_path: Path, monkeypatc
     """The refused file was listed in the PR body as changed, and named in its branch
     and title; it is left out of all three now."""
     bump = FixAction(_LITELLM, "requirements.txt", "Bumped 1 litellm pin(s) to >=1.83.7", writes=True)
-    monkeypatch.setattr("agent_audit_kit.autopr.run_fixes", lambda root, dry_run=False: [_REFUSED, bump])
+    monkeypatch.setattr("agent_audit_kit.autopr.run_fixes", lambda root, dry_run=False, unsafe_fixes=False: [_REFUSED, bump])
 
     plan = plan_auto_pr(tmp_path)
 
@@ -195,7 +201,7 @@ def test_a_live_run_that_changes_nothing_but_the_fix_log_commits_nothing(repo: P
     listed; nothing besides the fix log puts the tree back and raises."""
     claimed = FixAction(_LITELLM, str(repo / "requirements.txt"), "Bumped 1 litellm pin(s)", True, writes=True)
 
-    def live_run(root: Path, dry_run: bool = False) -> list[FixAction]:
+    def live_run(root: Path, dry_run: bool = False, unsafe_fixes: bool = False) -> list[FixAction]:
         (root / ".agent-audit-kit").mkdir(exist_ok=True)
         (root / ".agent-audit-kit" / "fix-log.json").write_text("{}\n")
         return [claimed]
@@ -218,7 +224,7 @@ def test_a_rule_off_the_allow_list_blocks_the_pr_even_when_its_fix_writes_nothin
     allow-list refuses the whole PR, and a refused one is not trusted to stay refused."""
     gitignore = FixAction("AAK-SECRET-006", ".gitignore", "Failed to fix: .gitignore is a symlink")
     bump = FixAction(_LITELLM, "requirements.txt", "Bumped 1 litellm pin(s) to >=1.83.7", writes=True)
-    monkeypatch.setattr("agent_audit_kit.autopr.run_fixes", lambda root, dry_run=False: [gitignore, bump])
+    monkeypatch.setattr("agent_audit_kit.autopr.run_fixes", lambda root, dry_run=False, unsafe_fixes=False: [gitignore, bump])
 
     plan = plan_auto_pr(tmp_path)
 
@@ -270,7 +276,9 @@ def _delivery(
 
 
 def _suggest(sarif: Path, repo: Path, *extra: str) -> Result:
-    return CliRunner().invoke(cli, ["suggest", str(sarif), "--auto-pr", "--project", str(repo), *extra])
+    return CliRunner().invoke(
+        cli, ["suggest", str(sarif), "--auto-pr", "--unsafe-fixes", "--project", str(repo), *extra]
+    )
 
 
 def _branches(git_dir: Path) -> list[str]:
@@ -283,12 +291,17 @@ _SETTINGS_LINK = ({"@outside/settings.json": '{"enableAllProjectMcpServers": tru
 _WRITES_NOTHING = {
     "refused": (*_SETTINGS_LINK, "AAK-TRUST-001", ".claude/settings.json", _REFUSED.description),
     "not-rewritten": (
-        {"pyproject.toml": '[project]\nname = "x"\nversion = "0.1.0"\ndependencies = ["litellm==1.80.0"]\n'},
-        {}, _LITELLM, "pyproject.toml", _NOT_REWRITTEN.description,
+        {"requirements.txt": "mcp-neo4j-cypher==0.2.1 --hash=sha256:" + "0" * 64 + "\n"},
+        {}, _NEO4J, "requirements.txt",
+        "Left requirements.txt as it is: line 1 has a --hash, which pip checks against the pinned release; "
+        "re-lock it instead",
     ),
     "rewritten-as-it-was": (
-        {"requirements.txt": 'litellm>=1.83.7; python_version >= "3.10"\nlitellm[proxy]==1.50.0; python_version < "3.10"\n'},
-        {}, _LITELLM, "requirements.txt", "Nothing in requirements.txt this recipe can rewrite",
+        {"pyproject.toml": '[project]\nname = "x"\nversion = "0.1.0"\n'
+                           'dependencies = ["mcp-neo4j-cypher @ git+https://github.com/example/mcp-neo4j@v0.2.1"]\n'},
+        {}, _NEO4J, "pyproject.toml",
+        "Left pyproject.toml as it is: line 4 names its release in a git reference or URL; point that at a "
+        "fixed release",
     ),
 }
 
@@ -329,15 +342,15 @@ def test_auto_pr_refuses_when_no_allow_listed_fix_writes(tmp_path: Path, monkeyp
 def test_auto_pr_opens_a_pr_with_only_the_fixes_that_write(tmp_path: Path, monkeypatch) -> None:
     files, links = _SETTINGS_LINK
     repo, outside, remote, sarif = _delivery(
-        tmp_path, monkeypatch, {**files, "requirements.txt": "litellm==1.80.0\n"}, links
+        tmp_path, monkeypatch, {**files, "requirements.txt": _NEO4J_PIN}, links
     )
-    branch = "aak/autofix/aak-litellm-cve-2026-30623-pin-001"
+    branch = "aak/autofix/aak-neo4j-001"
 
     dry = _suggest(sarif, repo, "--dry-run")
 
     assert dry.exit_code == 0, dry.output
     assert dry.output.splitlines()[-3:] == [
-        f"  + {_LITELLM}  {repo / 'requirements.txt'}",
+        f"  + {_NEO4J}  {repo / 'requirements.txt'}",
         f"  = AAK-TRUST-001  {repo / '.claude/settings.json'}  (changes nothing: {_REFUSED.description})",
         f"suggest: would open a draft PR on branch '{branch}' with 1 fix(es).",
     ]
@@ -347,7 +360,7 @@ def test_auto_pr_opens_a_pr_with_only_the_fixes_that_write(tmp_path: Path, monke
     assert real.exit_code == 0, real.output
     assert real.output.splitlines()[-1] == "suggest: opened draft PR https://github.com/example/repo/pull/1"
     gh_args = (tmp_path / "gh-calls.txt").read_text(encoding="utf-8")
-    assert f"--title\nfix({_LITELLM}): mechanical remediation\n" in gh_args
+    assert f"--title\nfix({_NEO4J}): mechanical remediation\n" in gh_args
     assert "AAK-TRUST-001" not in gh_args
     assert _branches(remote) == [branch]
     pushed = subprocess.run(
@@ -441,13 +454,13 @@ def test_a_tracked_file_a_pattern_matches_is_not_ignored(tmp_path: Path, monkeyp
     """git ignores only untracked files: a tracked one that a pattern matches is in every
     commit, and its fix goes in the PR like any other."""
     _isolate_git(tmp_path, monkeypatch)
-    repo = _committed(tmp_path / "repo", {".gitignore": "requirements*.txt\n", "requirements.txt": "litellm==1.80.0\n"})
+    repo = _committed(tmp_path / "repo", {".gitignore": "requirements*.txt\n", "requirements.txt": _NEO4J_PIN})
     _git(repo, "add", "-f", "requirements.txt")
     _git(repo, "commit", "-qm", "track it")
 
-    plan = plan_auto_pr(repo)
+    plan = plan_auto_pr(repo, unsafe_fixes=True)
 
-    assert ([f.rule_id for f in plan.fixes], plan.blocked, plan.ignored) == ([_LITELLM], [], {})
+    assert ([f.rule_id for f in plan.fixes], plan.blocked, plan.ignored) == ([_NEO4J], [], {})
     assert plan.is_runnable
 
 
@@ -461,7 +474,7 @@ def test_a_file_reached_through_a_link_is_asked_about_where_the_fix_writes(tmp_p
     (root / ".claude").symlink_to("conf/claude", target_is_directory=True)
     repo = _committed(root, {".gitignore": "conf/claude/\n", "conf/claude/settings.local.json": _LOCAL_SETTINGS})
 
-    plan = plan_auto_pr(repo)
+    plan = plan_auto_pr(repo, unsafe_fixes=True)
 
     assert [f.rule_id for f in plan.blocked] == ["AAK-TRUST-001"] and plan.fixes == []
     assert plan.ignored == {str(repo / ".claude/settings.local.json"): "conf/claude/settings.local.json"}
@@ -475,10 +488,10 @@ def test_a_held_back_fix_refuses_a_mixed_plan_before_touching_git(tmp_path: Path
     repo = _committed(tmp_path / "repo", {".gitignore": "local.json\n", "local.json": "{}\n", "requirements.txt": "x\n"})
     ignored = FixAction("AAK-TRUST-001", str(repo / "local.json"), "Set enableAllProjectMcpServers to false", writes=True)
     bump = FixAction(_LITELLM, str(repo / "requirements.txt"), "Bumped 1 litellm pin(s) to >=1.83.7", writes=True)
-    monkeypatch.setattr("agent_audit_kit.autopr.run_fixes", lambda root, dry_run=False: [ignored, bump])
+    monkeypatch.setattr("agent_audit_kit.autopr.run_fixes", lambda root, dry_run=False, unsafe_fixes=False: [ignored, bump])
     base = _branches(repo)
 
-    plan = plan_auto_pr(repo)
+    plan = plan_auto_pr(repo, unsafe_fixes=True)
 
     assert (plan.fixes, plan.blocked, plan.ignored) == ([bump], [ignored], {ignored.file_path: "local.json"})
     assert (plan.blocked_reason(ignored), plan.is_runnable) == ("git ignores it", False)
@@ -554,7 +567,7 @@ def test_the_guard_names_what_it_could_not_put_back(tmp_path: Path, monkeypatch,
     claimed = FixAction(_LITELLM, str(repo / "requirements.txt"), "Bumped 1 litellm pin(s)", True, writes=True)
     unchanged = [FixAction("AAK-TRUST-007", str(repo / rel), "Added empty enabledMcpjsonServers allowlist") for rel in named]
 
-    def live_run(root: Path, dry_run: bool = False) -> list[FixAction]:
+    def live_run(root: Path, dry_run: bool = False, unsafe_fixes: bool = False) -> list[FixAction]:
         (root / ".agent-audit-kit").mkdir(exist_ok=True)
         (root / ".agent-audit-kit" / "fix-log.json").write_text("new\n")
         for rel, body in written.items():
@@ -623,11 +636,11 @@ def test_plan_body_never_carries_the_absolute_project_path(tmp_path: Path, monke
     project.mkdir(parents=True)
     monkeypatch.setattr(
         "agent_audit_kit.autopr.run_fixes",
-        lambda root, dry_run=False: [
+        lambda root, dry_run=False, unsafe_fixes=False: [
             FixAction("AAK-TRUST-001", str(project / ".claude" / "settings.json"), "enableAllProjectMcpServers -> false", writes=True),
         ],
     )
-    plan = plan_auto_pr(project)
+    plan = plan_auto_pr(project, unsafe_fixes=True)
     assert plan.is_runnable
     assert "`.claude/settings.json`" in plan.body
     assert str(project) not in plan.body

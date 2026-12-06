@@ -15,23 +15,34 @@ import pytest
 from unittest.mock import patch
 
 import agent_audit_kit
+from agent_audit_kit import advisory_feed
 from agent_audit_kit import fix as fix_module
+from agent_audit_kit.autofix import RECIPES, FixRequest, _json_config, langgraph_toolnode, launch_pins, secrets
+from agent_audit_kit.autofix import dependency_pins as dep_recipes
+from agent_audit_kit.autofix import settings as settings_recipes
+from agent_audit_kit.autofix import transport as transport_recipes
+from agent_audit_kit.autofix.dependency_pins import TABLE_RULES, _fix_litellm_version
+from agent_audit_kit.autofix.secrets import _fix_env_gitignore, _fix_secret_env_ref
+from agent_audit_kit.autofix.settings import _fix_enable_all_mcp, _fix_missing_allowlist, _fix_missing_deny
 from agent_audit_kit.fix import (
     FixAction,
     _apply_fix,
-    _fix_enable_all_mcp,
-    _fix_env_gitignore,
-    _fix_litellm_version,
-    _fix_missing_allowlist,
-    _fix_missing_deny,
-    _fix_secret_env_ref,
     _write_fix_log,
     _write_inside_project,
     run_fixes,
 )
 from agent_audit_kit.models import Category, Finding, ScanResult, Severity
 from agent_audit_kit.rules.builtin import RULES, RuleDefinition
-from agent_audit_kit.scanners import _dependency_pins
+from agent_audit_kit.scanners._helpers import make_finding
+
+#: Every module that holds recipes, in the order the table merges them.
+_RECIPE_MODULES = (settings_recipes, secrets, dep_recipes, langgraph_toolnode, launch_pins, transport_recipes)
+_KNOWN_VULN_FEED = Path(__file__).parent / "fixtures" / "known_vulns" / "advisories.json"
+
+
+def _recipe_func(name: str):  # type: ignore[no-untyped-def]
+    """A recipe function by name, from the module that holds it."""
+    return next(getattr(m, name) for m in _RECIPE_MODULES if hasattr(m, name))
 
 
 # ---------------------------------------------------------------------------
@@ -217,7 +228,8 @@ class TestFixEnvGitignoreAgreesWithTheRule:
 _CHILD = (
     "import sys\n"
     "from pathlib import Path\n"
-    "from agent_audit_kit.fix import _fix_env_gitignore, _write_inside_project\n"
+    "from agent_audit_kit.autofix.secrets import _fix_env_gitignore\n"
+    "from agent_audit_kit.fix import _write_inside_project\n"
     "root = Path(sys.argv[1])\n"
     "if sys.argv[2] == 'fix':\n"
     "    print(_fix_env_gitignore(root, dry_run=False).description)\n"
@@ -388,11 +400,15 @@ class _Recipe(NamedTuple):
     unread: str  # what it says when a FIFO gets past the look before the read
     reader: tuple[ModuleType, str]  # the read the swap test wraps
     extra: tuple[tuple[str, bytes], ...] = ()
+    evidence: str = ""  # the finding a recipe that fixes one server or declaration is handed
 
 
 _SETTINGS = ".claude/settings.json"
-_READ_TEXT = (fix_module, "_read_text")
-_RAISED = (_dependency_pins, "_regular_bytes")
+_READ_TEXT = (settings_recipes, "_read_text")
+_DEP_TEXT = (dep_recipes, "_read_text")
+_DEP_BYTES = (dep_recipes, "_read_bytes")
+_JSON_BYTES = (_json_config, "_read_bytes")
+_LOCK = b'{"lockfileVersion": 3, "packages": {"": {}, "node_modules/some-mcp": {"version": "1.2.3"}}}\n'
 _RECIPES = [
     _Recipe(
         "trust-001", "AAK-TRUST-001", "_fix_enable_all_mcp", _SETTINGS,
@@ -417,7 +433,7 @@ _RECIPES = [
         "secret-006", "AAK-SECRET-006", "_fix_env_gitignore", ".gitignore",
         b"node_modules/\n",
         b"node_modules/\n\n# Environment files\n.env\n.env.*\n",
-        "Added .env patterns to .gitignore", "False Failed to fix", (fix_module, "_read_bytes"),
+        "Added .env patterns to .gitignore", "False Failed to fix", (secrets, "_read_bytes"),
         ((".env", b"A=1\n"),),
     ),
     _Recipe(
@@ -427,52 +443,105 @@ _RECIPES = [
         b'        "API_KEY": "${API_KEY}"\n      }\n    }\n  }\n}\n',
         "Replaced literal secret with an environment reference for: API_KEY (export the "
         "variable before starting the server, and rotate the exposed value)",
-        "None", _READ_TEXT,
+        "None", (secrets, "_read_text"),
     ),
     _Recipe(
         "langchain-001", "AAK-LANGCHAIN-001", "_fix_raised_pin", "requirements.txt",
-        b"langchain-core==1.2.21\n", b"langchain-core>=1.2.22\n",
-        "Raised 1 langchain-core declaration(s) to >=1.2.22", "False Unable to read file", _RAISED,
+        b"langchain-core==1.2.21\n", b"langchain-core==1.2.22\n",
+        "Raised 1 langchain-core declaration(s) to 1.2.22", "False Unable to read file", _DEP_BYTES,
     ),
     _Recipe(
         "langchain-003", "AAK-LANGCHAIN-003", "_fix_raised_pin", "requirements.txt",
-        b"langchain-core==0.3.13\n", b"langchain-core>=0.3.14\n",
-        "Raised 1 langchain-core declaration(s) to >=0.3.14", "False Unable to read file", _RAISED,
+        b"langchain-core==0.3.13\n", b"langchain-core==0.3.14\n",
+        "Raised 1 langchain-core declaration(s) to 0.3.14", "False Unable to read file", _DEP_BYTES,
     ),
     _Recipe(
         "neo4j-001", "AAK-NEO4J-001", "_fix_raised_pin", "requirements.txt",
-        b"mcp-neo4j-cypher==0.2.1\n", b"mcp-neo4j-cypher>=0.6.0\n",
-        "Raised 1 mcp-neo4j-cypher declaration(s) to >=0.6.0", "False Unable to read file", _RAISED,
+        b"mcp-neo4j-cypher==0.2.1\n", b"mcp-neo4j-cypher==0.6.0\n",
+        "Raised 1 mcp-neo4j-cypher declaration(s) to 0.6.0", "False Unable to read file", _DEP_BYTES,
     ),
     _Recipe(
         "litellm", "AAK-LITELLM-CVE-2026-30623-PIN-001", "_fix_litellm_version", "requirements.txt",
         b"click\r\nlitellm==1.80.0\r\n", b"click\nlitellm>=1.83.7\n",
-        "Bumped 1 litellm pin(s) to >=1.83.7", "False Unable to read file", _READ_TEXT,
+        "Bumped 1 litellm pin(s) to >=1.83.7", "False Unable to read file", _DEP_TEXT,
     ),
     _Recipe(
         "flowise-npm", "AAK-FLOWISE-001", "_fix_dependency_floor", "package.json",
         b'{"dependencies": {"flowise": "3.1.0"}}',
         b'{\n  "dependencies": {\n    "flowise": ">=3.1.3"\n  }\n}\n',
-        "Bumped 1 flowise dep(s) to >=3.1.3 (package.json)", "False Unable to read file", _READ_TEXT,
+        "Bumped 1 flowise dep(s) to >=3.1.3 (package.json)", "False Unable to read file", _DEP_TEXT,
     ),
     _Recipe(
         "flowise-txt", "AAK-FLOWISE-001", "_fix_dependency_floor", "requirements.txt",
         b"flowise==3.1.0\r\n", b"flowise>=3.1.3\n",
-        "Bumped 1 flowise pin(s) to >=3.1.3", "False Unable to read file", _READ_TEXT,
+        "Bumped 1 flowise pin(s) to >=3.1.3", "False Unable to read file", _DEP_TEXT,
     ),
     _Recipe(
         "toolnode", "AAK-LANGGRAPH-TOOLNODE-LIST-REGRESSION-001", "_fix_langgraph_toolnode", "graph.py",
         b"from langgraph.prebuilt import ToolNode\rnode = ToolNode([a, b])\r\n",
         b"from langgraph.prebuilt import ToolNode\nnode = ToolNode(tools=[a, b])\n",
-        "Rewrote ToolNode(positional list) to ToolNode(tools=[...])", "False Unable to read file", _READ_TEXT,
+        "Rewrote ToolNode(positional list) to ToolNode(tools=[...])", "False Unable to read file",
+        (langgraph_toolnode, "_read_text"),
+    ),
+    _Recipe(
+        "pin-table", "AAK-MCP-LITELLM-CVE-2026-59822-001", "_fix_table_pin", "requirements.txt",
+        b"click\r\nlitellm==1.83.0\r\n", b"click\r\nlitellm==1.84.0\r\n",
+        "Raised 1 litellm declaration(s) to 1.84.0", "False Unable to read file", _DEP_BYTES,
+    ),
+    _Recipe(
+        "known-vuln", "AAK-KNOWN-VULN-001", "_fix_known_vuln", "requirements.txt",
+        b"click\r\nvllm==0.31.0\r\n", b"click\r\nvllm==0.32.0\r\n",
+        "Raised 1 vllm declaration(s) to vllm 0.32.0", "False Unable to read file", _DEP_BYTES,
+        evidence="vllm is affected",
+    ),
+    _Recipe(
+        "launch-pin", "AAK-SUPPLY-001", "_fix_launch_pin", ".mcp.json",
+        b'{"mcpServers": {"a": {"command": "npx", "args": ["-y", "some-mcp"], "note": "caf\xc3\xa9"}}}\r\n',
+        b'{"mcpServers": {"a": {"command": "npx", "args": ["-y", "some-mcp@1.2.3"], "note": "caf\xc3\xa9"}}}\r\n',
+        "Pinned server 'a' to some-mcp@1.2.3, the release package-lock.json holds", "False Unable to read file",
+        _JSON_BYTES, (("package-lock.json", _LOCK),), evidence="Server 'a' arg: some-mcp (no version pin)",
+    ),
+    _Recipe(
+        "launch-pin-mcp-007", "AAK-MCP-007", "_fix_launch_pin", ".mcp.json",
+        b'{"mcpServers": {"a": {"command": "uvx", "args": ["some-mcp"]}}}\n',
+        b'{"mcpServers": {"a": {"command": "uvx", "args": ["some-mcp==0.4.1"]}}}\n',
+        "Pinned server 'a' to some-mcp==0.4.1, the release uv.lock holds", "False Unable to read file",
+        _JSON_BYTES,
+        (("uv.lock", b'version = 1\n\n[[package]]\nname = "some-mcp"\nversion = "0.4.1"\n'
+                     b'source = { registry = "https://pypi.org/simple" }\n'),),
+        evidence="Server 'a' arg: some-mcp (no version pin)",
+    ),
+    _Recipe(
+        "transport", "AAK-TRANSPORT-001", "_fix_cleartext_url", ".mcp.json",
+        # Split so this file holds no config-shaped URL line for the self-scan to read.
+        b'{"mcpServers": {"r": {"url": ' b'"http://mcp.example.test/mcp"}}}\n',
+        b'{"mcpServers": {"r": {"url": ' b'"https://mcp.example.test/mcp"}}}\n',
+        "Moved 1 server URL(s) to https:// (the server must answer TLS there)", "False Unable to read file",
+        _JSON_BYTES, evidence="Server 'r' URL: http://mcp.example.test/mcp",
     ),
 ]
+
+
+@pytest.fixture(autouse=True)
+def _known_vuln_feed() -> None:
+    """The hand-written advisory file where `aak update` caches the feed (the test's own
+    empty HOME), so the AAK-KNOWN-VULN-001 recipe reads a fixed feed, a child process too."""
+    path = advisory_feed.cache_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(_KNOWN_VULN_FEED.read_bytes())
+
+
+def _request(recipe: _Recipe, project: Path, rel: str, dry_run: bool) -> FixRequest:
+    finding = make_finding(recipe.rule_id, rel, recipe.evidence, 2) if recipe.evidence else None
+    return FixRequest(project, project / rel, recipe.rule_id, dry_run, finding)
 
 
 def _call(recipe: _Recipe, project: Path, rel: str, dry_run: bool) -> FixAction | None:
     """Run the recipe itself on ``rel``, not `_apply_fix`, whose `is_file()` check would
     keep a dangling link, a FIFO or a directory from reaching the recipe's own guard."""
-    func = getattr(fix_module, recipe.func)
+    func = _recipe_func(recipe.func)
+    if "request" in inspect.signature(func).parameters:
+        return func(_request(recipe, project, rel, dry_run))
     given = {"path": project / rel, "rule_id": recipe.rule_id, "project_root": project, "dry_run": dry_run}
     return func(**{name: value for name, value in given.items() if name in inspect.signature(func).parameters})
 
@@ -500,20 +569,37 @@ _RECIPE_CHILD = (
     "import inspect, sys\n"
     "from pathlib import Path\n"
     "from agent_audit_kit import fix\n"
-    "root, name, rule, rel, how = Path(sys.argv[1]), *sys.argv[2:]\n"
+    "from agent_audit_kit import autofix\n"
+    "from agent_audit_kit.autofix import _json_config, dependency_pins, langgraph_toolnode, launch_pins\n"
+    "from agent_audit_kit.autofix import secrets, settings, transport\n"
+    "from agent_audit_kit.scanners._helpers import make_finding\n"
+    "root, name, rule, rel, how, evidence = Path(sys.argv[1]), *sys.argv[2:]\n"
+    "mods = (settings, secrets, dependency_pins, langgraph_toolnode, launch_pins, transport, _json_config)\n"
     "if how == 'look':\n"
     "    real, looks = fix._write_refusal, []\n"
-    "    fix._write_refusal = lambda *args: looks.append(1) if not looks else real(*args)\n"
-    "func = getattr(fix, name)\n"
-    "given = {'path': root / rel, 'rule_id': rule, 'project_root': root, 'dry_run': False}\n"
-    "action = func(**{k: v for k, v in given.items() if k in inspect.signature(func).parameters})\n"
+    "    for mod in mods:\n"
+    "        if hasattr(mod, '_write_refusal'):\n"
+    "            mod._write_refusal = lambda *args: looks.append(1) if not looks else real(*args)\n"
+    "func = next(getattr(m, name) for m in mods if hasattr(m, name))\n"
+    "if 'request' in inspect.signature(func).parameters:\n"
+    "    found = make_finding(rule, rel, evidence, 2) if evidence else None\n"
+    "    action = func(autofix.FixRequest(root, root / rel, rule, False, found))\n"
+    "else:\n"
+    "    given = {'path': root / rel, 'rule_id': rule, 'project_root': root, 'dry_run': False}\n"
+    "    action = func(**{k: v for k, v in given.items() if k in inspect.signature(func).parameters})\n"
     "print(action if action is None else f'{action.applied} {action.description}')\n"
 )
 
 
 def test_the_table_holds_every_recipe_and_every_rule_aak_fix_fixes() -> None:
-    assert {recipe.rule_id for recipe in _RECIPES} == {rid for rid, rule in RULES.items() if rule.auto_fixable}
-    assert {recipe.func for recipe in _RECIPES} == {name for name in dir(fix_module) if name.startswith("_fix_")}
+    """Every recipe function has a row here, the recipe table and the registry's
+    `auto_fixable` flag name the same rules, and every one of those rules has a row
+    here or is a pin-table rule, which `tests/test_fix_recipes.py` proves one by one."""
+    fixable = {rid for rid, rule in RULES.items() if rule.auto_fixable}
+    assert set(RECIPES) == fixable
+    assert {recipe.rule_id for recipe in _RECIPES} | set(TABLE_RULES) == fixable
+    functions = {name for m in _RECIPE_MODULES for name in vars(m) if name.startswith("_fix_")}
+    assert {recipe.func for recipe in _RECIPES} == functions
 
 
 @pytest.mark.parametrize("recipe", _RECIPES, ids=[recipe.id for recipe in _RECIPES])
@@ -632,7 +718,8 @@ class TestEveryRecipeWritesOnlyInsideTheProject:
         package_root = Path(agent_audit_kit.__file__).resolve().parent.parent
 
         done = subprocess.run(
-            [sys.executable, "-c", _RECIPE_CHILD, str(project), recipe.func, recipe.rule_id, recipe.rel, how],
+            [sys.executable, "-c", _RECIPE_CHILD, str(project), recipe.func, recipe.rule_id, recipe.rel, how,
+             recipe.evidence],
             capture_output=True, text=True, timeout=30, env={**os.environ, "PYTHONPATH": str(package_root)},
         )
 
@@ -726,7 +813,7 @@ def test_a_fix_that_changes_nothing_does_not_write(tmp_path: Path, case: _Unchan
         (tmp_path / rel).write_bytes(body)
     path = _placed(tmp_path, case.rel)
     path.write_bytes(case.before)
-    func = getattr(fix_module, case.func)
+    func = _recipe_func(case.func)
     given = {"path": path, "rule_id": case.rule_id, "project_root": tmp_path, "dry_run": dry_run}
 
     action = func(**{name: value for name, value in given.items() if name in inspect.signature(func).parameters})
@@ -902,7 +989,7 @@ class TestTheFixLogIsWrittenOnlyInsideTheProject:
         settings.write_text(json.dumps({"enableAllProjectMcpServers": True}))
         (project / ".agent-audit-kit").symlink_to(outside, target_is_directory=True)
 
-        fixes = [fix for fix in run_fixes(project) if fix.rule_id == "AAK-TRUST-001"]
+        fixes = [fix for fix in run_fixes(project, unsafe_fixes=True) if fix.rule_id == "AAK-TRUST-001"]
 
         assert [fix.applied for fix in fixes] == [True]
         assert json.loads(settings.read_text())["enableAllProjectMcpServers"] is False
@@ -987,7 +1074,7 @@ class TestRunFixes:
             "agent_audit_kit.fix.RULES", mock_rules
         ):
             mock_scan.return_value = result
-            fixes = run_fixes(tmp_path, dry_run=True)
+            fixes = run_fixes(tmp_path, dry_run=True, unsafe_fixes=True)
 
         assert len(fixes) > 0
         for fix in fixes:
@@ -1016,7 +1103,7 @@ class TestRunFixes:
             "agent_audit_kit.fix.RULES", mock_rules
         ):
             mock_scan.return_value = result
-            fixes = run_fixes(tmp_path, dry_run=False)
+            fixes = run_fixes(tmp_path, dry_run=False, unsafe_fixes=True)
 
         assert any(f.rule_id == "AAK-TRUST-001" and f.applied for f in fixes)
         data = json.loads(settings_file.read_text())
@@ -1058,7 +1145,7 @@ class TestRunFixes:
             "agent_audit_kit.fix.RULES", mock_rules
         ):
             mock_scan.return_value = result
-            run_fixes(tmp_path, dry_run=False)
+            run_fixes(tmp_path, dry_run=False, unsafe_fixes=True)
 
         log_file = tmp_path / ".agent-audit-kit" / "fix-log.json"
         assert log_file.exists()
@@ -1290,10 +1377,10 @@ def test_a_dry_run_lists_what_a_real_run_does(tmp_path: Path, runner: str) -> No
     dry, real = tmp_path / "dry", tmp_path / "real"
     _project_with_repeat_findings(dry)
     _project_with_repeat_findings(real)
-    planned = _listed(run(dry, dry_run=True))
+    planned = _listed(run(dry, dry_run=True, unsafe_fixes=True))
     assert planned, "the project gives this runner nothing to fix"
     before = {p.name: p.read_bytes() for p in dry.iterdir() if p.is_file()}
-    assert planned == _listed(run(real, dry_run=False))
+    assert planned == _listed(run(real, dry_run=False, unsafe_fixes=True))
     assert {p.name: p.read_bytes() for p in dry.iterdir() if p.is_file()} == before
     if runner == "run_fixes":
         rules = [rule for rule, _, _, writes in planned if writes]

@@ -111,12 +111,16 @@ class AutoPrPlan:
     ``blocked`` every action that refuses the PR: one for a rule off the allow-list,
     written or not, and an allow-listed fix whose file git ignores, which no commit can
     carry. ``ignored`` maps each such fix's ``file_path`` to the name git ignores.
+    ``unsafe_fixes`` says whether the plan, and so the live run, takes the fixes that
+    can change what runs (`suggest --unsafe-fixes`); without it both take the safe
+    ones alone, so an unsafe fix is neither planned nor applied nor a reason to refuse.
     """
 
     fixes: list[FixAction] = field(default_factory=list)
     blocked: list[FixAction] = field(default_factory=list)
     unchanged: list[FixAction] = field(default_factory=list)
     ignored: dict[str, str] = field(default_factory=dict)
+    unsafe_fixes: bool = False
     branch: str = ""
     title: str = ""
     body: str = ""
@@ -345,7 +349,7 @@ def _render_body(fixes: list[FixAction], project_root: Path) -> str:
     return "\n".join(lines)
 
 
-def plan_auto_pr(project_root: Path) -> AutoPrPlan:
+def plan_auto_pr(project_root: Path, unsafe_fixes: bool = False) -> AutoPrPlan:
     """Resolve what would be pushed, without writing anything.
 
     The plan comes from a dry run, whose actions all read ``applied=False``: a fix the
@@ -361,8 +365,11 @@ def plan_auto_pr(project_root: Path) -> AutoPrPlan:
     No commit carries it: the live run rewrote it on the operator's disk alone and pushed
     a commit holding only the fix log, and the guard in `open_auto_pr`, which asks git
     what changed, saw nothing and called the tree as it was.
+
+    Only safe fixes are planned unless ``unsafe_fixes`` (`suggest --auto-pr
+    --unsafe-fixes`), the default `aak fix` has; the live run applies the same set.
     """
-    pending = run_fixes(project_root, dry_run=True)
+    pending = run_fixes(project_root, dry_run=True, unsafe_fixes=unsafe_fixes)
     allowed = [f for f in pending if f.rule_id in AUTO_PR_ALLOWLIST]
     names = {f.file_path: _git_name(project_root, f.file_path) for f in allowed if f.writes}
     git_ignores = _ignored_by_git(project_root, sorted({name for name in names.values() if name}))
@@ -374,6 +381,7 @@ def plan_auto_pr(project_root: Path) -> AutoPrPlan:
         + [f for f in allowed if f.writes and f.file_path in ignored],
         unchanged=[f for f in allowed if not f.writes],
         ignored=ignored,
+        unsafe_fixes=unsafe_fixes,
     )
     if writing:
         plan.branch = _branch_name(writing)
@@ -408,7 +416,7 @@ def open_auto_pr(project_root: Path, plan: AutoPrPlan, base: str | None = None) 
     before = _before_run(project_root, plan)
     _run(["git", "checkout", "-b", plan.branch], project_root)
 
-    applied = run_fixes(project_root, dry_run=False)
+    applied = run_fixes(project_root, dry_run=False, unsafe_fixes=plan.unsafe_fixes)
     # What the live run changed, from git rather than from the recipes' word: a recipe
     # that reports a write it did not make would otherwise push a branch whose commit
     # holds only the fix log. The tree was clean before the run, so putting it back

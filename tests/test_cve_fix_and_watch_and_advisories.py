@@ -21,13 +21,14 @@ def test_cve_fix_bumps_requirements(tmp_path: Path) -> None:
     (tmp_path / "requirements.txt").write_text(
         "langchain==1.1.5\nlangchain-core==0.3.10\nrequests==2.31.0\n"
     )
-    fixes = fix.run_cve_fixes(tmp_path, dry_run=False)
+    fixes = fix.run_cve_fixes(tmp_path, dry_run=False, unsafe_fixes=True)
     assert fixes
     text = (tmp_path / "requirements.txt").read_text()
     # Both AAK-LANGCHAIN-001 (floor 1.2.22) and -003 (floor 0.3.14) fire on the
-    # langchain-core line; the second bump must not lower the first one's floor.
-    assert "langchain-core>=1.2.22" in text
-    assert ">=0.3.14" not in text
+    # langchain-core line; the second bump must not lower the first one's floor,
+    # and the exact pin stays exact.
+    assert "langchain-core==1.2.22" in text
+    assert "0.3.14" not in text
     # The umbrella `langchain` is on its own version line and is not rewritten,
     # and the requests line is untouched.
     assert "langchain==1.1.5" in text
@@ -37,7 +38,7 @@ def test_cve_fix_bumps_requirements(tmp_path: Path) -> None:
 def test_cve_fix_dry_run_does_not_modify(tmp_path: Path) -> None:
     original = "langchain-core==1.1.5\n"
     (tmp_path / "requirements.txt").write_text(original)
-    fixes = fix.run_cve_fixes(tmp_path, dry_run=True)
+    fixes = fix.run_cve_fixes(tmp_path, dry_run=True, unsafe_fixes=True)
     # The fix is proposed but not applied.
     assert (tmp_path / "requirements.txt").read_text() == original
     assert fixes and all(not f.applied for f in fixes)
@@ -57,7 +58,7 @@ def test_cve_fix_leaves_npm_langchain_packages_alone(tmp_path: Path) -> None:
         }
     )
     (tmp_path / "package.json").write_text(original)
-    fixes = fix.run_cve_fixes(tmp_path, dry_run=False)
+    fixes = fix.run_cve_fixes(tmp_path, dry_run=False, unsafe_fixes=True)
     assert fixes == []
     assert (tmp_path / "package.json").read_text() == original
 
@@ -69,14 +70,33 @@ def test_cve_fix_ignores_non_langchain_rules(tmp_path: Path) -> None:
     (tmp_path / ".claude" / "settings.json").write_text(
         json.dumps({"enableAllProjectMcpServers": True})
     )
-    fixes = fix.run_cve_fixes(tmp_path, dry_run=True)
+    fixes = fix.run_cve_fixes(tmp_path, dry_run=True, unsafe_fixes=True)
     assert fixes == []
+
+
+def test_cve_fix_applies_a_safe_bump_with_no_flag(tmp_path: Path) -> None:
+    """A patch bump on the minor line already pinned cannot change what runs, so
+    `aak fix --cve` applies it by default; a bump across a minor release waits for
+    `--unsafe-fixes`, and the summary says so."""
+    (tmp_path / "requirements.txt").write_text("langchain-core==1.2.21\nmcp-neo4j-cypher==0.2.1\n")
+    result = CliRunner().invoke(cli, ["fix", str(tmp_path), "--cve"])
+    assert result.exit_code == 0, result.output
+    assert "Fixed (CVE mode) 1 issue(s):\n  AAK-LANGCHAIN-001: Raised 1 langchain-core declaration(s) to 1.2.22\n" \
+        in result.output
+    assert (tmp_path / "requirements.txt").read_text() == "langchain-core==1.2.22\nmcp-neo4j-cypher==0.2.1\n"
+
+    (tmp_path / "requirements.txt").write_text("langchain-core==0.3.13\n")
+    result = CliRunner().invoke(cli, ["fix", str(tmp_path), "--cve"])
+    # -003's patch bump (0.3.13 to 0.3.14) is applied; -001's (to 1.2.22) crosses a minor.
+    assert "  AAK-LANGCHAIN-003: Raised 1 langchain-core declaration(s) to 0.3.14\n" in result.output
+    assert "Skipped 1 unsafe fix(es)" in result.output and "  AAK-LANGCHAIN-001: " in result.output
+    assert (tmp_path / "requirements.txt").read_text() == "langchain-core==0.3.14\n"
 
 
 def test_cli_fix_cve_flag(tmp_path: Path) -> None:
     (tmp_path / "requirements.txt").write_text("langchain-core==1.1.5\n")
     runner = CliRunner()
-    r = runner.invoke(cli, ["fix", str(tmp_path), "--cve", "--dry-run"])
+    r = runner.invoke(cli, ["fix", str(tmp_path), "--cve", "--dry-run", "--unsafe-fixes"])
     assert r.exit_code == 0, r.output
     assert "CVE mode" in r.output or "AAK-LANGCHAIN" in r.output
 

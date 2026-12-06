@@ -5,7 +5,6 @@ import difflib
 import io
 import json
 import os
-import re
 import stat
 import sys
 from contextlib import contextmanager
@@ -18,7 +17,6 @@ from agent_audit_kit.engine import run_scan
 from agent_audit_kit.models import Finding
 from agent_audit_kit.redaction import redact_evidence
 from agent_audit_kit.rules.builtin import RULES
-from agent_audit_kit.scanners._helpers import ZCODE_SERVER_KEY, mcp_server_maps
 
 
 @dataclass
@@ -37,6 +35,12 @@ class FixAction:
             run's ``applied`` is False for a fix it would make and a file it refused
             alike, so `suggest --auto-pr`, which plans from one, counted a refused file
             as a fix.
+        safety: ``"safe"`` when the fix cannot change what runs, else ``"unsafe"``:
+            the recipe table's label (`autofix.RECIPES`), or the recipe's own for a
+            per-change recipe such as a version bump.
+        skipped: An unsafe fix left out because `--unsafe-fixes` was not given.
+        changes: Each file the fix writes, as (bytes before, bytes after), from the
+            dry run `fix_findings` makes of every fix first; `action_diff` renders it.
     """
 
     rule_id: str
@@ -44,6 +48,9 @@ class FixAction:
     description: str
     applied: bool = False
     writes: bool = False
+    safety: str = "unsafe"
+    skipped: bool = False
+    changes: dict[Path, tuple[bytes, bytes]] = field(default_factory=dict, repr=False, compare=False)
 
 
 @dataclass
@@ -51,14 +58,18 @@ class FixPlan:
     """What `fix_findings` did, or in a dry run would do.
 
     Attributes:
-        actions: One `FixAction` per finding a recipe answered, in finding order.
+        actions: One `FixAction` per finding a recipe answered and that ran (in a
+            dry run, would run), in finding order.
         writes: In a dry run, the content each planned write would leave, by the
             path written (several recipes on one file leave one entry, the last
-            content). Empty after a real run.
+            content). Empty after a real run. Skipped fixes leave nothing here.
+        skipped: The unsafe fixes that would write but were left out, because
+            `unsafe_fixes` was off, each with `skipped` set.
     """
 
     actions: list[FixAction]
     writes: dict[Path, bytes] = field(default_factory=dict)
+    skipped: list[FixAction] = field(default_factory=list)
 
 
 def fix_findings(
@@ -69,6 +80,8 @@ def fix_findings(
     rule_ids: Iterable[str] | None = None,
     files: Iterable[str] | None = None,
     cve_only: bool = False,
+    unsafe_fixes: bool = False,
+    include_user_config: bool = False,
 ) -> FixPlan:
     """Run the recipes of `findings` (one scan's, or one file check's).
 
@@ -78,6 +91,12 @@ def fix_findings(
     file in `files` (POSIX paths below the root), each when given. A real run
     writes the fix log as `run_fixes` always has.
 
+    Every fix is first planned on its own (`_probe`), which says what it would
+    write and how safe it is. A safe fix, or any fix with `unsafe_fixes`, then
+    runs (in a dry run, its plan is kept for the later recipes' reads); an unsafe
+    fix that would write goes to `FixPlan.skipped` instead, and an unsafe one that
+    would not (a refusal, nothing found) is dropped, as a recipe that did not run.
+
     Args:
         project_root: The project the findings' paths are relative to.
         findings: The findings to fix.
@@ -86,14 +105,17 @@ def fix_findings(
         rule_ids: Only these rules' recipes.
         files: Only findings on these files.
         cve_only: Only the `--cve` subset (`_CVE_FIXABLE_RULES`).
+        unsafe_fixes: Also apply the fixes that can change what runs.
+        include_user_config: Let a recipe read this machine's launcher caches.
 
     Returns:
-        The actions and, in a dry run, the planned writes.
+        The actions, the skipped unsafe fixes and, in a dry run, the planned writes.
     """
     fixable = _CVE_FIXABLE_RULES if cve_only else {rid for rid, rule in RULES.items() if rule.auto_fixable}
     wanted_rules = None if rule_ids is None else set(rule_ids)
     wanted_files = None if files is None else {name.replace("\\", "/") for name in files}
     fixes: list[FixAction] = []
+    skipped: list[FixAction] = []
     with _planning():
         for finding in findings:
             if finding.rule_id not in fixable:
@@ -102,14 +124,69 @@ def fix_findings(
                 continue
             if wanted_files is not None and finding.file_path.replace("\\", "/") not in wanted_files:
                 continue
-            fix = _apply_fix(project_root, finding.rule_id, finding.file_path, dry_run)
+            planned, changes = _probe(project_root, finding, include_user_config)
+            if planned is None:
+                continue
+            planned.changes = changes
+            if planned.safety != "safe" and not unsafe_fixes:
+                if planned.writes:
+                    planned.skipped = True
+                    skipped.append(planned)
+                continue
+            if dry_run:
+                _PLANNED.get().update({path: after for path, (_before, after) in changes.items()})  # type: ignore[union-attr]
+                fixes.append(planned)
+                continue
+            fix = _apply_fix(project_root, finding.rule_id, finding.file_path, False,
+                             finding=finding, include_user_config=include_user_config)
             if fix:
+                fix.safety, fix.changes = planned.safety, changes
                 fixes.append(fix)
         writes = dict(_PLANNED.get() or {})
 
     if not dry_run and fixes:
         _log_fixes(project_root, fixes)
-    return FixPlan(fixes, writes if dry_run else {})
+    return FixPlan(fixes, writes if dry_run else {}, skipped)
+
+
+def _probe(
+    project_root: Path, finding: Finding, include_user_config: bool
+) -> tuple[FixAction | None, dict[Path, tuple[bytes, bytes]]]:
+    """The fix `finding`'s recipe would make, planned against what the run has
+    planned so far, and each file it would change as (before, after). The plan is
+    thrown away; nothing is written or kept for later reads."""
+    outer = _PLANNED.get()
+    token = _PLANNED.set(dict(outer or {}))
+    try:
+        action = _apply_fix(project_root, finding.rule_id, finding.file_path, True,
+                            finding=finding, include_user_config=include_user_config)
+        planned = dict(_PLANNED.get() or {})
+    finally:
+        _PLANNED.reset(token)
+    changes: dict[Path, tuple[bytes, bytes]] = {}
+    for path, after in planned.items():
+        if (outer or {}).get(path) == after:
+            continue
+        try:
+            before = _read_bytes(path)
+        except OSError:
+            before = b""
+        if before != after:
+            changes[path] = (before, after)
+    return action, changes
+
+
+def action_diff(project_root: Path, action: FixAction, *, max_bytes: int | None = None) -> str:
+    """The unified diff of the files one fix writes (its `changes`), credential values
+    masked, cut at `max_bytes` per file as `planned_diffs` cuts it."""
+    if max_bytes is None:
+        max_bytes = DIFF_MAX_BYTES
+    out = []
+    for path in sorted(action.changes, key=lambda p: p.as_posix()):
+        before, after = action.changes[path]
+        name = _name_in_project(path, project_root)
+        out.append(_diff_text(before, after, name, max_bytes))
+    return "".join(out)
 
 
 def run_fixes(
@@ -118,11 +195,13 @@ def run_fixes(
     *,
     rule_ids: Iterable[str] | None = None,
     files: Iterable[str] | None = None,
+    unsafe_fixes: bool = False,
 ) -> list[FixAction]:
     """Run auto-fixes for all fixable findings in a project.
 
     Performs a scan, identifies findings for rules marked as
-    ``auto_fixable``, and applies the corresponding fix logic.
+    ``auto_fixable``, and applies the corresponding fix logic: the safe fixes,
+    and the unsafe ones too with ``unsafe_fixes``.
     When fixes are actually applied (not dry-run), a log file is
     written to ``.agent-audit-kit/fix-log.json``, or the reason it was
     not is printed on stderr; the fixes stand either way.
@@ -134,13 +213,17 @@ def run_fixes(
         rule_ids: Only these rules' recipes (`aak fix --rule`).
         files: Only findings on these files, POSIX paths below the root
             (`aak fix --file`).
+        unsafe_fixes: Also apply the fixes that can change what runs
+            (`--unsafe-fixes`).
 
     Returns:
         A list of FixAction objects describing what was (or would be)
-        fixed.
+        fixed; the skipped unsafe fixes are not in it.
     """
     result = run_scan(project_root=project_root)
-    return fix_findings(project_root, result.findings, dry_run=dry_run, rule_ids=rule_ids, files=files).actions
+    return fix_findings(
+        project_root, result.findings, dry_run=dry_run, rule_ids=rule_ids, files=files, unsafe_fixes=unsafe_fixes,
+    ).actions
 
 
 #: The longest unified diff `planned_diffs` returns for one file, in bytes of UTF-8;
@@ -588,41 +671,37 @@ def _apply_fix(
     rule_id: str,
     file_path: str,
     dry_run: bool,
+    *,
+    finding: Finding | None = None,
+    include_user_config: bool = False,
 ) -> FixAction | None:
-    """Dispatch to the appropriate fix function for a given rule.
+    """Run the rule's recipe from the table (`autofix.RECIPES`) on one finding.
+
+    The action carries the recipe's safety: the table's label, or for a
+    per-change recipe the one the recipe set on the action. No safety filter runs
+    here; `fix_findings` applies it.
 
     Args:
         project_root: The project root directory.
         rule_id: The rule ID to fix.
         file_path: Relative path to the file containing the finding.
         dry_run: If True, do not modify files.
+        finding: The finding, for a recipe that fixes one declaration or server.
+        include_user_config: The recipe may read this machine's launcher caches.
 
     Returns:
         A FixAction if a fix was attempted, or None if not applicable.
     """
-    full_path = project_root / file_path
-    if not full_path.is_file():
-        return None
+    from agent_audit_kit.autofix import PER_CHANGE, RECIPES, FixRequest
 
-    if rule_id == "AAK-TRUST-001":
-        return _fix_enable_all_mcp(full_path, project_root, dry_run)
-    elif rule_id == "AAK-TRUST-004":
-        return _fix_missing_deny(full_path, project_root, dry_run)
-    elif rule_id == "AAK-TRUST-007":
-        return _fix_missing_allowlist(full_path, project_root, dry_run)
-    elif rule_id == "AAK-SECRET-006":
-        return _fix_env_gitignore(project_root, dry_run)
-    elif rule_id == "AAK-SECRET-007":
-        return _fix_secret_env_ref(full_path, project_root, dry_run)
-    elif rule_id in _RAISED_PIN_RULES:
-        return _fix_raised_pin(full_path, rule_id, project_root, dry_run)
-    elif rule_id == "AAK-LITELLM-CVE-2026-30623-PIN-001":
-        return _fix_litellm_version(full_path, project_root, dry_run)
-    elif rule_id in _DEPENDENCY_FLOORS:
-        return _fix_dependency_floor(full_path, rule_id, project_root, dry_run)
-    elif rule_id == "AAK-LANGGRAPH-TOOLNODE-LIST-REGRESSION-001":
-        return _fix_langgraph_toolnode(full_path, project_root, dry_run)
-    return None
+    recipe = RECIPES.get(rule_id)
+    full_path = project_root / file_path
+    if recipe is None or not full_path.is_file():
+        return None
+    action = recipe.fn(FixRequest(project_root, full_path, rule_id, dry_run, finding, include_user_config))
+    if action is not None and recipe.safety != PER_CHANGE:
+        action.safety = recipe.safety
+    return action
 
 
 # ---------------------------------------------------------------------------
@@ -635,22 +714,8 @@ _CVE_FIXABLE_RULES: frozenset[str] = frozenset({
     "AAK-LITELLM-CVE-2026-30623-PIN-001",  # CVE-2026-30623 — bump litellm >=1.83.7
 })
 
-# A requirement line's optional operator, with the blanks after it. The pin
-# patterns below start at `^[^\S\n]*`, not `^\s*`: with MULTILINE, `^\s*` started
-# at every line of a run of blank lines and read to its end, and the two `\s*`
-# around an optional operator split a run of blanks every way, so either shape
-# took the square of its length. A blank line before a pin is no longer part of
-# the match, and the replacement wrote it back anyway, so the text comes out the
-# same.
-_PIN_OPERATOR = r"(?:(?:==|>=|<=|<|>|~=|!=)\s*)?"
 
-
-# The version pins `aak fix` raises through their rule's own reader, so a fix
-# rewrites every declaration the rule reports and nothing it does not.
-_RAISED_PIN_RULES = frozenset({"AAK-LANGCHAIN-001", "AAK-LANGCHAIN-003", "AAK-NEO4J-001"})
-
-
-def run_cve_fixes(project_root: Path, dry_run: bool = True) -> list[FixAction]:
+def run_cve_fixes(project_root: Path, dry_run: bool = True, *, unsafe_fixes: bool = False) -> list[FixAction]:
     """Apply the `--cve` subset of auto-fixes.
 
     Scope is deliberately narrow: only rules where the remediation is
@@ -662,490 +727,9 @@ def run_cve_fixes(project_root: Path, dry_run: bool = True) -> list[FixAction]:
     Args:
         project_root: project to fix.
         dry_run: if True, report proposed fixes without modifying files.
+        unsafe_fixes: also apply the bumps that leave their minor release line.
     """
     result = run_scan(project_root=project_root)
-    return fix_findings(project_root, result.findings, dry_run=dry_run, cve_only=True).actions
-
-
-def _fix_raised_pin(path: Path, rule_id: str, project_root: Path, dry_run: bool) -> FixAction:
-    """Raise a pinned package to its fix wherever the rule reads it.
-
-    The bumps for these rules matched `name op version` at the start of a
-    requirement line and judged the first number, as the rules did before they
-    moved onto `_dependency_pins`. So `aak fix` answered "No langchain-core pin
-    below the fix" for `langchain-core<1.2.22`, which the rule reports, could
-    not see a pin with extras, and refused pyproject.toml, where the rules read
-    PEP 621 and Poetry tables. `raise_to_fix` reads the file as the rule does,
-    rewrites every declaration that admits an affected release, and checks the
-    result against the rule before anything is written. AAK-LANGCHAIN-001 and
-    -003 both raise langchain-core, and whichever runs second finds nothing
-    below its floor, so a pin is never lowered.
-
-    The file is read and written without newline translation, so a CRLF
-    manifest stays CRLF. A pyproject.toml change needs a re-lock to take effect,
-    and the action says so. The manifest must be a regular file inside the
-    project (`_write_refusal`): a link, which the rule reads through, would have
-    the fix rewrite whatever it names, and a FIFO would block the read or the
-    write forever. One is refused before it is read, and reported in a dry run
-    too; the read takes only a regular file, and the write goes through
-    `_write_inside_project`, so one put in the manifest's place in between is
-    refused as well.
-    """
-    from agent_audit_kit.scanners import langchain_vuln, neo4j_cve
-    from agent_audit_kit.scanners._dependency_pins import _regular_bytes, raise_to_fix
-    from agent_audit_kit.scanners._manifest_deps import MAX_MANIFEST_BYTES
-
-    pin, label = {
-        "AAK-LANGCHAIN-001": (langchain_vuln._PATH_TRAVERSAL, "langchain-core"),
-        "AAK-LANGCHAIN-003": (langchain_vuln._DESERIALIZE, "langchain-core"),
-        "AAK-NEO4J-001": (neo4j_cve._PIN, "mcp-neo4j-cypher"),
-    }[rule_id]
-    floor = ".".join(str(n) for n in pin.fixed)
-    name = path.name.lower()
-    if not (name.endswith(".txt") or name == "pyproject.toml"):
-        return FixAction(rule_id, str(path), f"{path.name} is not a manifest the {label} pin reads", False)
-    refused = _write_refusal(path, project_root)
-    if refused is not None:
-        return FixAction(rule_id, str(path), f"Failed to fix: {refused}", False)
-    try:
-        raw = _planned(path)
-        if raw is None:
-            if path.stat().st_size > MAX_MANIFEST_BYTES:
-                return FixAction(rule_id, str(path), f"{path.name} is over 2 MB, which the rule does not read", False)
-            raw = _regular_bytes(path, MAX_MANIFEST_BYTES)
-        text = raw.decode("utf-8") if raw is not None else None
-    except (OSError, UnicodeDecodeError):
-        text = None
-    if text is None:
-        return FixAction(rule_id, str(path), "Unable to read file", False)
-    result = raise_to_fix(path, text, pin)
-    if result.refused:
-        left = "; ".join(f"line {line} {why}" if line else why for line, why in result.refused)
-        return FixAction(rule_id, str(path), f"Left {path.name} as it is: {left}", False)
-    if not result.raised:
-        return FixAction(rule_id, str(path), f"No {label} declaration admits a release below {floor}", False)
-    refused = _write_fix(path, result.text.encode("utf-8"), project_root, dry_run, mode="replace")
-    if refused is not None:
-        return FixAction(rule_id, str(path), f"Failed to fix: {refused}", False)
-    relock = "; re-lock the project to install it" if name == "pyproject.toml" else ""
-    return FixAction(
-        rule_id,
-        str(path),
-        f"Raised {result.raised} {label} declaration(s) to >={floor}{relock}",
-        not dry_run,
-        writes=True,
-    )
-
-
-def _fix_litellm_version(path: Path, project_root: Path, dry_run: bool) -> FixAction:
-    """Bump a vulnerable litellm pin to 1.83.7 (CVE-2026-30623).
-
-    Rewrite line-based requirements*.txt manifests in place; refuse to
-    touch lockfiles or pyproject.toml because their locking semantics make
-    a naive text bump unsafe. The manifest is read and written only as
-    `_write_refusal` allows (see "Writing inside the scanned project").
-    """
-    import re as _re
-
-    rule_id = "AAK-LITELLM-CVE-2026-30623-PIN-001"
-    min_version = "1.83.7"
-    refused = _write_refusal(path, project_root)
-    if refused is not None:
-        return FixAction(rule_id, str(path), f"Failed to fix: {refused}", False)
-    try:
-        text = _read_text(path, encoding="utf-8")
-    except OSError:
-        return FixAction(rule_id, str(path), "Unable to read file", False)
-
-    if path.name.endswith(".txt"):
-        pin_re = _re.compile(
-            r"^([^\S\n]*)(litellm)\s*" + _PIN_OPERATOR + r"[0-9][0-9a-zA-Z.\-_]*",
-            _re.MULTILINE | _re.IGNORECASE,
-        )
-        new_text, count = pin_re.subn(rf"\1\2>={min_version}", text)
-        if count == 0:
-            return FixAction(rule_id, str(path), "No matching litellm pin", False)
-        if new_text == text:
-            # Every pin it matched already reads >=1.83.7, and the one the rule reports
-            # is a form it does not match (`litellm[proxy]==1.50.0`): no change to write.
-            return FixAction(rule_id, str(path), f"Nothing in {path.name} this recipe can rewrite", False)
-        refused = _write_fix(path, _as_written(new_text), project_root, dry_run)
-        if refused is not None:
-            return FixAction(rule_id, str(path), f"Failed to fix: {refused}", False)
-        return FixAction(
-            rule_id,
-            str(path),
-            f"Bumped {count} litellm pin(s) to >={min_version}",
-            not dry_run,
-            writes=True,
-        )
-
-    return FixAction(
-        rule_id,
-        str(path),
-        f"{path.name} is not a supported manifest for auto-bump "
-        "(only requirements*.txt is line-safe to rewrite)",
-        False,
-    )
-
-
-# A dependency floor bump that had an AUTO_PR_ALLOWLIST entry but no recipe, so
-# `aak fix` silently did nothing and `suggest --auto-pr` could never reach it
-# (run_fixes -> _apply_fix returned None, so it never entered `pending`).
-# AAK-NEO4J-001 was the other entry; it reads through `_fix_raised_pin` now.
-# rule_id -> (package-name regex, minimum version, label used in the FixAction)
-_DEPENDENCY_FLOORS: dict[str, tuple[str, str, str]] = {
-    # Pin floor is the highest fixed version, matching _FLOWISE_PATCHED_VERSION in
-    # scanners/stdio_injection.py, so 3.1.0/3.1.1/3.1.2 stay flagged for the CVEs
-    # they remain exposed to.
-    "AAK-FLOWISE-001": (r"flowise(?:-components)?", "3.1.3", "flowise"),
-}
-
-
-def _fix_dependency_floor(path: Path, rule_id: str, project_root: Path, dry_run: bool) -> FixAction:
-    """Raise a vulnerable dependency to its vendor-published fixed version.
-
-    Same posture as ``_fix_litellm_version``: rewrite line-based
-    ``requirements*.txt`` and the ``package.json`` dependency maps, and refuse
-    lockfiles or poetry's ``pyproject.toml``, whose locking semantics make a naive
-    text bump unsafe, and read and write the manifest only as `_write_refusal`
-    allows.
-    """
-    name_pattern, min_version, label = _DEPENDENCY_FLOORS[rule_id]
-    refused = _write_refusal(path, project_root)
-    if refused is not None:
-        return FixAction(rule_id, str(path), f"Failed to fix: {refused}", False)
-    try:
-        text = _read_text(path, encoding="utf-8")
-    except OSError:
-        return FixAction(rule_id, str(path), "Unable to read file", False)
-
-    if path.name == "package.json":
-        try:
-            data = json.loads(text)
-        except json.JSONDecodeError:
-            return FixAction(rule_id, str(path), "package.json is not valid JSON", False)
-        bumped = 0
-        for section in ("dependencies", "devDependencies", "peerDependencies"):
-            deps = data.get(section)
-            if not isinstance(deps, dict):
-                continue
-            for dep_name in list(deps):
-                if re.fullmatch(name_pattern, dep_name):
-                    deps[dep_name] = f">={min_version}"
-                    bumped += 1
-        if bumped == 0:
-            return FixAction(rule_id, str(path), f"No matching {label} dep found", False)
-        refused = _write_json(path, data, project_root, dry_run=dry_run)
-        if refused is not None:
-            return FixAction(rule_id, str(path), f"Failed to fix: {refused}", False)
-        return FixAction(
-            rule_id,
-            str(path),
-            f"Bumped {bumped} {label} dep(s) to >={min_version} (package.json)",
-            not dry_run,
-            writes=True,
-        )
-
-    if path.name.endswith(".txt"):
-        pin_re = re.compile(
-            rf"^([^\S\n]*)({name_pattern})\s*{_PIN_OPERATOR}[0-9][0-9a-zA-Z.\-_]*",
-            re.MULTILINE | re.IGNORECASE,
-        )
-        new_text, count = pin_re.subn(rf"\1\2>={min_version}", text)
-        if count == 0:
-            return FixAction(rule_id, str(path), f"No matching {label} pin", False)
-        if new_text == text:
-            return FixAction(rule_id, str(path), f"Nothing in {path.name} this recipe can rewrite", False)
-        refused = _write_fix(path, _as_written(new_text), project_root, dry_run)
-        if refused is not None:
-            return FixAction(rule_id, str(path), f"Failed to fix: {refused}", False)
-        return FixAction(
-            rule_id,
-            str(path),
-            f"Bumped {count} {label} pin(s) to >={min_version}",
-            not dry_run,
-            writes=True,
-        )
-
-    return FixAction(
-        rule_id,
-        str(path),
-        f"{path.name} is not a supported manifest for auto-bump "
-        "(only requirements*.txt and package.json are safe to rewrite)",
-        False,
-    )
-
-
-def _fix_langgraph_toolnode(path: Path, project_root: Path, dry_run: bool) -> FixAction | None:
-    """Apply the ``ToolNode([...]) -> ToolNode(tools=[...])`` codemod.
-
-    The codemod itself already lived in ``autofix/langgraph_toolnode.py`` but was
-    only reachable from ``suggest --apply-trivial``, so the rule's
-    ``AUTO_PR_ALLOWLIST`` entry was dead: ``run_fixes`` never produced an action for
-    it. Wiring it here makes the existing claim true.
-
-    Returns None when the codemod is a no-op, so an unchanged file never reports as
-    a fix (the rewrite is idempotent, so re-running is safe). A source file
-    `_write_refusal` refuses is reported before it is read, so a link is refused
-    whether or not the codemod would have changed what it names.
-    """
-    from agent_audit_kit.autofix.langgraph_toolnode import fix as _toolnode_fix
-
-    rule_id = "AAK-LANGGRAPH-TOOLNODE-LIST-REGRESSION-001"
-    refused = _write_refusal(path, project_root)
-    if refused is not None:
-        return FixAction(rule_id, str(path), f"Failed to fix: {refused}", False)
-    try:
-        text = _read_text(path, encoding="utf-8")
-    except OSError:
-        return FixAction(rule_id, str(path), "Unable to read file", False)
-
-    new_text = _toolnode_fix(text)
-    if new_text == text:
-        return None
-    refused = _write_fix(path, _as_written(new_text), project_root, dry_run)
-    if refused is not None:
-        return FixAction(rule_id, str(path), f"Failed to fix: {refused}", False)
-    return FixAction(
-        rule_id,
-        str(path),
-        "Rewrote ToolNode(positional list) to ToolNode(tools=[...])",
-        not dry_run,
-        writes=True,
-    )
-
-
-def _fix_enable_all_mcp(path: Path, project_root: Path, dry_run: bool) -> FixAction:
-    """Set enableAllProjectMcpServers to false.
-
-    The settings file is read and written only as `_write_refusal` allows: the rule
-    reads a link, so a settings file linked out of the project reached this recipe,
-    which wrote the JSON over whatever the link named.
-    """
-    refused = _write_refusal(path, project_root)
-    if refused is not None:
-        return FixAction("AAK-TRUST-001", str(path), f"Failed to fix: {refused}", False)
-    try:
-        data = json.loads(_read_text(path))
-        data["enableAllProjectMcpServers"] = False
-        refused = _write_json(path, data, project_root, dry_run=dry_run)
-        if refused is not None:
-            return FixAction("AAK-TRUST-001", str(path), f"Failed to fix: {refused}", False)
-        return FixAction(
-            "AAK-TRUST-001",
-            str(path),
-            "Set enableAllProjectMcpServers to false",
-            not dry_run,
-            writes=True,
-        )
-    except (json.JSONDecodeError, OSError):
-        return FixAction("AAK-TRUST-001", str(path), "Failed to fix", False)
-
-
-def _fix_missing_deny(path: Path, project_root: Path, dry_run: bool) -> FixAction:
-    """Add default deny rules to the permissions block, reading and writing the
-    settings file only as `_write_refusal` allows."""
-    refused = _write_refusal(path, project_root)
-    if refused is not None:
-        return FixAction("AAK-TRUST-004", str(path), f"Failed to fix: {refused}", False)
-    try:
-        data = json.loads(_read_text(path))
-        perms = data.setdefault("permissions", {})
-        writes = not perms.get("deny")
-        if writes:
-            perms["deny"] = [
-                "Bash(rm -rf *)",
-                "Bash(curl *)",
-                "Bash(wget *)",
-            ]
-            refused = _write_json(path, data, project_root, dry_run=dry_run)
-            if refused is not None:
-                return FixAction("AAK-TRUST-004", str(path), f"Failed to fix: {refused}", False)
-        return FixAction(
-            "AAK-TRUST-004",
-            str(path),
-            "Added default deny rules",
-            not dry_run,
-            writes=writes,
-        )
-    except (json.JSONDecodeError, OSError):
-        return FixAction("AAK-TRUST-004", str(path), "Failed to fix", False)
-
-
-def _fix_missing_allowlist(path: Path, project_root: Path, dry_run: bool) -> FixAction:
-    """Add an empty enabledMcpjsonServers allowlist, reading and writing the settings
-    file only as `_write_refusal` allows. The rule takes the present key as the
-    allowlist, an empty list included, so this clears AAK-TRUST-007 (#1060)."""
-    refused = _write_refusal(path, project_root)
-    if refused is not None:
-        return FixAction("AAK-TRUST-007", str(path), f"Failed to fix: {refused}", False)
-    try:
-        data = json.loads(_read_text(path))
-        writes = "enabledMcpjsonServers" not in data
-        if writes:
-            data["enabledMcpjsonServers"] = []
-            refused = _write_json(path, data, project_root, dry_run=dry_run)
-            if refused is not None:
-                return FixAction("AAK-TRUST-007", str(path), f"Failed to fix: {refused}", False)
-        return FixAction(
-            "AAK-TRUST-007",
-            str(path),
-            "Added empty enabledMcpjsonServers allowlist",
-            not dry_run,
-            writes=writes,
-        )
-    except (json.JSONDecodeError, OSError):
-        return FixAction("AAK-TRUST-007", str(path), "Failed to fix", False)
-
-
-def _fix_secret_env_ref(path: Path, project_root: Path, dry_run: bool) -> FixAction | None:
-    """Replace a literal secret in an MCP server ``env`` block with ``${KEY}``, or
-    with ``${env:KEY}`` in VS Code's ``servers`` map, the form each client expands.
-
-    Mechanical by this project's own bar (see ``autopr.AUTO_PR_ALLOWLIST``): the edit
-    has exactly one correct form, because the variable name is already present as the
-    JSON key, and a reviewer confirms it from the diff without reading the program.
-
-    The substitution is the exact inverse of the detection predicate in
-    ``scanners/secret_exposure.py`` — same ``MCP_ENV_SECRET_KEYS`` pattern, imported
-    rather than restated so the fix cannot drift from what fires. That matters: the
-    rule stops firing because the literal is genuinely gone, not because a key the
-    client ignores was added. Adding an ignored key is the v0.3.78 defect
-    (``deny_stdio_transport``), and this is deliberately the opposite shape.
-
-    The ``${VAR}`` form is attested, not invented: 158 env values across the 748
-    public configs in ``benchmarks/data`` already use it, overwhelmingly as
-    ``KEY = ${KEY}``.
-
-    Deliberately NOT in ``AUTO_PR_ALLOWLIST``: the server stops working until the
-    operator exports the variable, and whether that is a fix or an outage is a
-    deployment fact AAK cannot see — the same reason the bind-address swap is listed
-    in ``autopr.NON_MECHANICAL``. It is a recipe ``aak fix`` will apply on request,
-    not something AAK pushes.
-
-    Returns None when nothing matched, so a no-op never reports as a fix. A config
-    `_write_refusal` refuses is reported before it is read, matched or not.
-    """
-    # Imported here rather than at module scope to keep fix.py free of a hard
-    # dependency on any individual scanner module.
-    from agent_audit_kit.scanners.secret_exposure import MCP_ENV_SECRET_KEYS
-
-    refused = _write_refusal(path, project_root)
-    if refused is not None:
-        return FixAction("AAK-SECRET-007", str(path), f"Failed to fix: {refused}", False)
-    # Plain JSON only. A JSONC config (VS Code's `.vscode/mcp.json` allows comments
-    # and trailing commas) is left alone: writing it back through `json.dumps`
-    # would delete its comments.
-    try:
-        data = json.loads(_read_text(path))
-    except (json.JSONDecodeError, OSError):
-        return None
-
-    rewritten: list[str] = []
-    # Both server maps, as the rule reads them. Each server object is the one
-    # inside `data`, so the edit lands in the map the server came from, and the
-    # dump below writes that map back under its own key. The reference takes the
-    # form that map's client expands: VS Code reads `servers` and substitutes
-    # `${env:KEY}`, and would pass a bare `${KEY}` to the server as written.
-    # ZCode expands no reference in a config-file server at all, so its map is
-    # left as it is rather than rewritten into a literal the server cannot use.
-    for map_key, servers in mcp_server_maps(data, path):
-        if map_key == ZCODE_SERVER_KEY:
-            continue
-        form = "${env:%s}" if map_key == "servers" else "${%s}"
-        for server_cfg in servers.values():
-            if not isinstance(server_cfg, dict):
-                continue
-            env = server_cfg.get("env")
-            if not isinstance(env, dict):
-                continue
-            for key, value in list(env.items()):
-                if not isinstance(value, str) or not value:
-                    continue
-                if not MCP_ENV_SECRET_KEYS.search(key):
-                    continue
-                if re.match(r"^\$\{.+\}$", value):
-                    continue  # already a reference
-                env[key] = form % key
-                rewritten.append(key)
-
-    if not rewritten:
-        return None
-
-    refused = _write_json(path, data, project_root, dry_run=dry_run)
-    if refused is not None:
-        return FixAction("AAK-SECRET-007", str(path), f"Failed to fix: {refused}", False)
-
-    names = ", ".join(sorted(set(rewritten)))
-    return FixAction(
-        "AAK-SECRET-007",
-        str(path),
-        f"Replaced literal secret with an environment reference for: {names} "
-        "(export the variable before starting the server, and rotate the exposed value)",
-        not dry_run,
-        writes=True,
-    )
-
-
-def _fix_env_gitignore(project_root: Path, dry_run: bool) -> FixAction:
-    """Add .env patterns to .gitignore, unless it already ignores every root env file.
-
-    Coverage is judged as AAK-SECRET-006 judges it (`_gitignore_rules`). A substring
-    test here, `".env" in content`, read `!.env.example`, `# .env` or `.envrc` as
-    covering `.env`, so the fix reported the finding fixed and wrote nothing. The
-    patterns go at the end, where the last match decides, so a template the file took
-    back with `!` (`!.env.example`) is taken back again after them.
-
-    The decision uses the rule's read; the write appends to the file through
-    `_write_inside_project`, leaving every byte already there as it was. Rewritten from
-    that read, bounded to 1,000,000 bytes and decoded with replacement, a longer file lost
-    its tail, and `rstrip()` turned a last line `secret\\ ` into `secret\\`, which git
-    reads differently. A `.gitignore` that is a link, a FIFO or anything but a regular
-    file is refused, and so reported in a dry run too, and the read takes only a regular
-    file (`_read_bytes`), so one put in its place after that look is not read through
-    or waited on either.
-    """
-    from agent_audit_kit.scanners.secret_exposure import (
-        _ENV_TEMPLATE_SUFFIXES,
-        _gitignore_ignores,
-        _gitignore_rules,
-        _read_gitignore,
-        _root_env_files,
-        gitignore_text,
-    )
-
-    gitignore = project_root / ".gitignore"
-    try:
-        names = [path.name for path in _root_env_files(project_root)] or [".env"]
-        planned = _planned(gitignore)
-        current = gitignore_text(planned) if planned is not None else _read_gitignore(project_root)
-        rules = _gitignore_rules(current or "")
-        writes = not all(_gitignore_ignores(rules, name) for name in names)
-        if writes:
-            refused = _write_refusal(gitignore, project_root)
-            if refused is not None:
-                return FixAction("AAK-SECRET-006", ".gitignore", f"Failed to fix: {refused}", False)
-            try:
-                raw = _read_bytes(gitignore)
-            except FileNotFoundError:
-                raw = b""
-            templates = tuple(suffix.encode() for suffix in _ENV_TEMPLATE_SUFFIXES)
-            kept = [
-                line.strip() for line in raw.splitlines()
-                if line.strip().startswith(b"!") and line.strip().lower().endswith(templates)
-            ]
-            block = b"" if not raw else b"\n" if raw.endswith(b"\n") else b"\n\n"
-            block += b"# Environment files\n.env\n.env.*\n" + b"".join(line + b"\n" for line in kept)
-            refused = _write_fix(gitignore, block, project_root, dry_run, mode="append")
-            if refused is not None:
-                return FixAction("AAK-SECRET-006", ".gitignore", f"Failed to fix: {refused}", False)
-        return FixAction(
-            "AAK-SECRET-006",
-            ".gitignore",
-            "Added .env patterns to .gitignore",
-            not dry_run,
-            writes=writes,
-        )
-    except OSError:
-        return FixAction("AAK-SECRET-006", ".gitignore", "Failed to fix", False)
+    return fix_findings(
+        project_root, result.findings, dry_run=dry_run, cve_only=True, unsafe_fixes=unsafe_fixes,
+    ).actions

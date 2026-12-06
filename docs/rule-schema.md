@@ -27,7 +27,7 @@ tolerated by older readers.
 | `owasp_mcp_references` | `list[str]` | OWASP MCP Top 10 v0.1 id, e.g. `MCP05:2025` (Command Injection & Execution). The `:2025` is OWASP's edition label. |
 | `owasp_agentic_references` | `list[str]` | OWASP Top 10 for Agentic Applications (Version 2026) id, e.g. `ASI02` (Tool Misuse and Exploitation). The official ids carry no year suffix. |
 | `adversa_references` | `list[str]` | Adversa AI MCP Top 25. |
-| `auto_fixable` | `bool` | Whether `agent-audit-kit fix --cve` can auto-remediate. |
+| `auto_fixable` | `bool` | Whether `aak fix` has a recipe for the rule ([each recipe and its safety](fix.md)). |
 
 ## v2 additions (v0.3.2)
 

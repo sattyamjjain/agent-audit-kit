@@ -48,7 +48,7 @@ def test_apply_trivial_actually_applies(tmp_path: Path) -> None:
     sarif = _sarif_for(project)
 
     result = runner.invoke(
-        cli, ["suggest", str(sarif), "--apply-trivial", "--project", str(project)]
+        cli, ["suggest", str(sarif), "--apply-trivial", "--unsafe-fixes", "--project", str(project)]
     )
     assert result.exit_code == 0, result.output
 
@@ -60,7 +60,7 @@ def test_apply_trivial_actually_applies(tmp_path: Path) -> None:
 def test_apply_trivial_writes_a_fix_log(tmp_path: Path) -> None:
     project = _fixable_project(tmp_path)
     sarif = _sarif_for(project)
-    runner.invoke(cli, ["suggest", str(sarif), "--apply-trivial", "--project", str(project)])
+    runner.invoke(cli, ["suggest", str(sarif), "--apply-trivial", "--unsafe-fixes", "--project", str(project)])
     assert (project / ".agent-audit-kit" / "fix-log.json").is_file()
 
 
@@ -71,7 +71,7 @@ def test_dry_run_changes_nothing(tmp_path: Path) -> None:
 
     result = runner.invoke(
         cli,
-        ["suggest", str(sarif), "--apply-trivial", "--dry-run", "--project", str(project)],
+        ["suggest", str(sarif), "--apply-trivial", "--unsafe-fixes", "--dry-run", "--project", str(project)],
     )
     assert result.exit_code == 0
     assert (project / ".claude" / "settings.json").read_text() == before
@@ -83,7 +83,7 @@ def test_no_longer_claims_to_be_unimplemented(tmp_path: Path) -> None:
     project = _fixable_project(tmp_path)
     sarif = _sarif_for(project)
     result = runner.invoke(
-        cli, ["suggest", str(sarif), "--apply-trivial", "--project", str(project)]
+        cli, ["suggest", str(sarif), "--apply-trivial", "--unsafe-fixes", "--project", str(project)]
     )
     combined = result.output
     assert "not yet implemented" not in combined
@@ -125,6 +125,6 @@ def test_markdown_body_is_still_produced(tmp_path: Path) -> None:
     project = _fixable_project(tmp_path)
     sarif = _sarif_for(project)
     result = runner.invoke(
-        cli, ["suggest", str(sarif), "--apply-trivial", "--project", str(project)]
+        cli, ["suggest", str(sarif), "--apply-trivial", "--unsafe-fixes", "--project", str(project)]
     )
     assert "AgentAuditKit suggested remediations" in result.output

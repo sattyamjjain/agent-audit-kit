@@ -1009,6 +1009,7 @@ _r(
     "versioning in October 2026, so pin a SemVer release of them, never a 2025.x or 2026.x one. A launcher pin fixes only the top-level package; a lockfile install or an image "
     "digest fixes the whole tree. The launch arguments are part of what was reviewed too: mongodb-mcp-server serves different tools with and without `--readOnly`.",
     sarif_name="McpUnpinnedPackageVersion",
+    auto_fixable=True,
     owasp_mcp_references=["MCP04:2025"],
     owasp_agentic_references=["ASI04"],
     adversa_references=["ADV-SUPPLY-02"],
@@ -3039,6 +3040,7 @@ _r(
     "versioning in October 2026, so pin a SemVer release of them, never a 2025.x or 2026.x one. A launcher pin fixes only the top-level package; a lockfile install or an image "
     "digest fixes the whole tree. The launch arguments are part of what was reviewed too: mongodb-mcp-server serves different tools with and without `--readOnly`.",
     sarif_name="McpPackageNotPinned",
+    auto_fixable=True,
     owasp_mcp_references=["MCP04:2025"],
     owasp_agentic_references=["ASI04"],
     adversa_references=["ADV-SUPPLY-03"],
@@ -5265,6 +5267,7 @@ _r(
     "Use `https://` for remote HTTP/SSE/Streamable-HTTP servers and "
     "`wss://` for remote WebSocket servers.",
     sarif_name="McpHttpNotHttps",
+    auto_fixable=True,
     cve_references=[
         # 2026-09-15. CVE-2026-91988 (atomic-agents-stack < 1.1.0, HIGH 8.1,
         # CWE-319): cleartext http:// accepted for the MCP server-registry
@@ -24298,6 +24301,7 @@ _r(
     "advisories rather than the copy bundled with the release. Where the finding says a parent pins the release "
     "exactly, the upgrade needs an override: `[tool.uv] override-dependencies` or a pip constraint.",
     sarif_name="KnownVulnerableRelease",
+    auto_fixable=True,
     owasp_mcp_references=["MCP04:2025"],
     owasp_agentic_references=["ASI04"],
     adversa_references=["ADV-SUPPLY-04"],
@@ -31762,6 +31766,19 @@ def _apply_aicm_overlay() -> None:
 
 
 _apply_aicm_overlay()
+
+
+def _apply_fixable_overlay() -> None:
+    """Mark the CVE pin-table rules `aak fix` raises (`rules/fixable.py`) auto-fixable."""
+    from agent_audit_kit.rules.fixable import PIN_TABLE_FIXABLE
+
+    for rid in PIN_TABLE_FIXABLE:
+        rule = RULES.get(rid)
+        if rule is not None:
+            rule.auto_fixable = True
+
+
+_apply_fixable_overlay()
 
 
 def _apply_taxonomy_overlay() -> None:

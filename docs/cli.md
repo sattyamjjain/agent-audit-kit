@@ -43,7 +43,7 @@ and which credential is read.
 
 | Command | What it does | Network |
 |---|---|---|
-| [`aak fix`](#aak-fix) | Auto-fix known security issues. | Only with `AAK_FETCH_SERVER_CARD_URL` set, which its scan reads as `aak scan` does |
+| [`aak fix`](#aak-fix) | Auto-fix known security issues (safe fixes only unless --unsafe-fixes). | Only with `AAK_FETCH_SERVER_CARD_URL` set, which its scan reads as `aak scan` does |
 | [`aak suggest`](#aak-suggest) | Generate per-finding remediation hints from a SARIF run. | Only with `--auto-pr`, which pushes a branch and opens a draft PR through `gh`; a scan for `--apply-trivial` or `--auto-pr` also reads `AAK_FETCH_SERVER_CARD_URL` |
 | [`aak diff`](#aak-diff) | Diff two SARIF files: tag every result with newly_introduced / newly_resolved / still_present. | No |
 | [`aak pin`](#aak-pin) | Pin current MCP tool definitions and server launches for rug pull detection. | Only with `--live`, which lists the configured MCP servers (stdio ones after your approval) |
@@ -425,17 +425,20 @@ Write a deterministic JSON bundle of every rule (for Sigstore signing).
 
 ### `aak fix`
 
-Auto-fix known security issues.
+Auto-fix known security issues (safe fixes only unless --unsafe-fixes).
 
 `aak fix [OPTIONS] [PATH]`
 
 | Option | Value | Default | What it does |
 |---|---|---|---|
 | `--dry-run` | flag | off | Preview fixes without applying. |
-| `--cve` | flag | off | Only run CVE-targeted fixes (safe subset: dependency version bumps for known CVEs). |
+| `--cve` | flag | off | Only run CVE-targeted fixes (dependency version bumps for known CVEs). |
 | `--diff` | flag | off | With --dry-run, print the unified diff of each file a fix would change (credential values masked). |
 | `--rule` | `ID`, repeatable |  | Only run the fix for this rule id; repeat for more. |
 | `--file` | `PATH`, repeatable |  | Only fix findings in this file, relative to PATH or absolute inside it; repeat for more. |
+| `--unsafe-fixes` | flag | off | Also apply fixes that can change what runs (docs/fix.md lists each recipe's safety). |
+| `--format` | `text`, `json` | `text` | json prints each fix with its safety, status and diff. |
+| `--include-user-config` | flag | off | Let the npx/uvx pin recipes take a version from this machine's npx and uv caches; nothing outside PATH is written. |
 
 ### `aak hook`
 
@@ -666,10 +669,11 @@ Generate per-finding remediation hints from a SARIF run.
 | Option | Value | Default | What it does |
 |---|---|---|---|
 | `--pr` | flag | off | Emit a Markdown PR body suitable for `gh pr create --body-file -`. |
-| `--apply-trivial` | flag | off | Apply the mechanically-safe fixes in-place, for rules marked auto-fixable. Writes a log to .agent-audit-kit/fix-log.json. Same engine as `agent-audit-kit fix`. |
+| `--apply-trivial` | flag | off | Apply the mechanically-safe fixes in-place, for rules marked auto-fixable (safe fixes only unless --unsafe-fixes). Writes a log to .agent-audit-kit/fix-log.json. Same engine as `agent-audit-kit fix`. |
 | `--project` | path | `.` | Project root to apply fixes to with --apply-trivial (default: current directory). The SARIF argument says what was found; this says where to fix it. |
 | `--dry-run` | flag | off | With --apply-trivial or --auto-pr, report what would change without writing. |
 | `--auto-pr` | flag | off | Apply allow-listed mechanical fixes on a new branch and open a DRAFT PR via the `gh` CLI. Off by default. Refuses if any pending fix is for a rule outside the auto-PR allow-list, or if the working tree is dirty. AAK never handles a token: delivery runs under your own `gh auth`. |
+| `--unsafe-fixes` | flag | off | With --apply-trivial or --auto-pr, also apply fixes that can change what runs. |
 | `--output`, `-o` | path |  | Write the Markdown body here. Default: stdout. |
 
 ### `aak update`

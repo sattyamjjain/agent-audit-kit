@@ -257,11 +257,11 @@ Four of them read what an install leaves behind, not only what the repository de
 
 Three more scanners judge what a project launches, sandboxes and runs on: [launch, sandbox and runtime checks](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/launch-and-runtime-scanners.md).
 
-<!-- test-count:total -->9,468<!-- /test-count --> test functions. 31 CLI commands. Releases are Sigstore-signed
+<!-- test-count:total -->9,496<!-- /test-count --> test functions. 31 CLI commands. Releases are Sigstore-signed
 and ship a deterministic rule bundle.
 
-Mechanical fix recipes cover <!-- fix-recipe-coverage:count -->11<!-- /fix-recipe-coverage --> of <!-- rule-count:total -->726<!-- /rule-count --> rules
-(<!-- fix-recipe-coverage:pct -->1.5<!-- /fix-recipe-coverage -->%), applied by `agent-audit-kit fix`. That is a scope
+Mechanical fix recipes cover <!-- fix-recipe-coverage:count -->219<!-- /fix-recipe-coverage --> of <!-- rule-count:total -->726<!-- /rule-count --> rules
+(<!-- fix-recipe-coverage:pct -->30.2<!-- /fix-recipe-coverage -->%), applied by `agent-audit-kit fix`. That is a scope
 decision, not a coverage gap: a recipe ships only where the remediation is
 **deterministic and one-line** — exactly one correct edit, confirmable from the
 diff. Everything else stays advisory on purpose, because a fix that needs

@@ -1645,7 +1645,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [],
       "cve_references": [
@@ -1689,7 +1689,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [],
       "cve_references": [
@@ -2550,7 +2550,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [],
       "cve_references": [
@@ -2786,7 +2786,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [],
       "cve_references": [
@@ -3293,7 +3293,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [],
       "cve_references": [
@@ -4217,7 +4217,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [],
       "cve_references": [
@@ -4772,7 +4772,7 @@
       ],
       "aicm_references": [],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [],
       "cve_references": [
@@ -5410,7 +5410,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T11"
@@ -5768,7 +5768,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [],
       "cve_references": [
@@ -5812,7 +5812,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [],
       "cve_references": [
@@ -5857,7 +5857,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [],
       "cve_references": [
@@ -5902,7 +5902,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [],
       "cve_references": [
@@ -5947,7 +5947,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [],
       "cve_references": [
@@ -5992,7 +5992,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [],
       "cve_references": [
@@ -6036,7 +6036,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [],
       "cve_references": [
@@ -6080,7 +6080,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [],
       "cve_references": [
@@ -6125,7 +6125,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [],
       "cve_references": [
@@ -7360,7 +7360,7 @@
       "atlas_references": [
         "AML.T0010"
       ],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "mcp-config",
       "cosai_mcp_references": [
         "MCP-T11"
@@ -8030,7 +8030,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -8086,7 +8086,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T4",
@@ -8139,7 +8139,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -8192,7 +8192,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T4",
@@ -8356,7 +8356,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -8408,7 +8408,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [],
       "cve_references": [
@@ -8453,7 +8453,7 @@
         "I&S-04"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -8607,7 +8607,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -8719,7 +8719,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -9079,7 +9079,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -9132,7 +9132,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -9184,7 +9184,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -9343,7 +9343,7 @@
       ],
       "aicm_references": [],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -9419,7 +9419,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -9643,7 +9643,7 @@
       ],
       "aicm_references": [],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -9795,7 +9795,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -9848,7 +9848,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T2",
@@ -9900,7 +9900,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T2",
@@ -9953,7 +9953,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -10009,7 +10009,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T8",
@@ -10059,7 +10059,7 @@
       ],
       "aicm_references": [],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -10165,7 +10165,7 @@
         "I&S-04"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T11"
@@ -10216,7 +10216,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T2",
@@ -10271,7 +10271,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -10326,7 +10326,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -10381,7 +10381,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -10706,7 +10706,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [],
       "cve_references": [
@@ -10800,7 +10800,7 @@
       ],
       "aicm_references": [],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -10858,7 +10858,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -10915,7 +10915,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -10968,7 +10968,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -11021,7 +11021,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [],
       "cve_references": [
@@ -11065,7 +11065,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -11117,7 +11117,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T11"
@@ -11166,7 +11166,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -11219,7 +11219,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T11"
@@ -11368,7 +11368,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -11421,7 +11421,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -11474,7 +11474,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -11526,7 +11526,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T2",
@@ -11665,7 +11665,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -11717,7 +11717,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -11778,7 +11778,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -11831,7 +11831,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -11887,7 +11887,7 @@
       ],
       "aicm_references": [],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -11953,7 +11953,7 @@
       ],
       "aicm_references": [],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -12006,7 +12006,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -12059,7 +12059,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -12112,7 +12112,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T2",
@@ -12210,7 +12210,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T2",
@@ -12267,7 +12267,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -12376,7 +12376,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -12435,7 +12435,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -12716,7 +12716,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -12875,7 +12875,7 @@
         "DSP-04"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T2",
@@ -12927,7 +12927,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T2",
@@ -13034,7 +13034,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -13090,7 +13090,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -13319,7 +13319,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -13692,7 +13692,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -13745,7 +13745,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -13798,7 +13798,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -14122,7 +14122,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -14176,7 +14176,7 @@
         "I&S-04"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -14236,7 +14236,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T2",
@@ -14296,7 +14296,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -14350,7 +14350,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -14404,7 +14404,7 @@
         "I&S-04"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -14457,7 +14457,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -14727,7 +14727,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -14834,7 +14834,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -14993,7 +14993,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T2",
@@ -15045,7 +15045,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T2",
@@ -15098,7 +15098,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -15208,7 +15208,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -15310,7 +15310,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -15363,7 +15363,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -15415,7 +15415,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -15469,7 +15469,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -15839,7 +15839,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -15996,7 +15996,7 @@
       ],
       "aicm_references": [],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -16049,7 +16049,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -16102,7 +16102,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -16155,7 +16155,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -16260,7 +16260,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -16315,7 +16315,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -16421,7 +16421,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -16474,7 +16474,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T8",
@@ -16682,7 +16682,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T2",
@@ -16791,7 +16791,7 @@
         "DSP-04"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [],
       "cve_references": [
@@ -16836,7 +16836,7 @@
         "DSP-04"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [],
       "cve_references": [
@@ -16882,7 +16882,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -16937,7 +16937,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T2",
@@ -16994,7 +16994,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T2",
@@ -17051,7 +17051,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -17109,7 +17109,7 @@
         "I&S-04"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -17232,7 +17232,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [],
       "cve_references": [
@@ -17268,7 +17268,7 @@
       "adversa_references": [],
       "aicm_references": [],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [],
       "cve_references": [
@@ -17313,7 +17313,7 @@
         "DSP-04"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [],
       "cve_references": [
@@ -17358,7 +17358,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [],
       "cve_references": [
@@ -17403,7 +17403,7 @@
         "DSP-04"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [],
       "cve_references": [
@@ -17448,7 +17448,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [],
       "cve_references": [
@@ -17492,7 +17492,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [],
       "cve_references": [
@@ -17533,7 +17533,7 @@
       ],
       "aicm_references": [],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [],
       "cve_references": [
@@ -17672,7 +17672,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -17726,7 +17726,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -17779,7 +17779,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T11"
@@ -17830,7 +17830,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -17883,7 +17883,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -18047,7 +18047,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -18160,7 +18160,7 @@
       ],
       "aicm_references": [],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -18359,7 +18359,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -18413,7 +18413,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -18467,7 +18467,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -18527,7 +18527,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -18586,7 +18586,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -18638,7 +18638,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -18699,7 +18699,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T5",
@@ -18859,7 +18859,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -18914,7 +18914,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -18967,7 +18967,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -19019,7 +19019,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -19071,7 +19071,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -19123,7 +19123,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -19562,7 +19562,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -19614,7 +19614,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -19669,7 +19669,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -19830,7 +19830,7 @@
         "IAM-01"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -19991,7 +19991,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -20043,7 +20043,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -20204,7 +20204,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T2",
@@ -20298,7 +20298,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -20352,7 +20352,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -20406,7 +20406,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -20458,7 +20458,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -20512,7 +20512,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -20565,7 +20565,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -20801,7 +20801,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -20853,7 +20853,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -21010,7 +21010,7 @@
       ],
       "aicm_references": [],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T2",
@@ -21116,7 +21116,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -21169,7 +21169,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -21227,7 +21227,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -21287,7 +21287,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -21341,7 +21341,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -21499,7 +21499,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -21556,7 +21556,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -21795,7 +21795,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -22179,7 +22179,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -22235,7 +22235,7 @@
         "BCR-01"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -22298,7 +22298,7 @@
         "BCR-01"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -22357,7 +22357,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T11"
@@ -22405,7 +22405,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -22511,7 +22511,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -22565,7 +22565,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T2",
@@ -23023,7 +23023,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T2",
@@ -23186,7 +23186,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -23756,7 +23756,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -23917,7 +23917,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -23971,7 +23971,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -24026,7 +24026,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -24276,7 +24276,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -24331,7 +24331,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -24385,7 +24385,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -24513,7 +24513,7 @@
       ],
       "aicm_references": [],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -24668,7 +24668,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -24773,7 +24773,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -24825,7 +24825,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -24876,7 +24876,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T10",
@@ -24929,7 +24929,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -24981,7 +24981,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T5",
@@ -25034,7 +25034,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -25274,7 +25274,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -25379,7 +25379,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -25431,7 +25431,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -25484,7 +25484,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -25590,7 +25590,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T2",
@@ -25751,7 +25751,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -25956,7 +25956,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -26229,7 +26229,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [],
       "cve_references": [
@@ -26324,7 +26324,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [],
       "cve_references": [
@@ -27004,7 +27004,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [],
       "cve_references": [
@@ -28281,7 +28281,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [],
       "cve_references": [
@@ -28327,7 +28327,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [],
       "cve_references": [
@@ -28372,7 +28372,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [],
       "cve_references": [
@@ -28417,7 +28417,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [],
       "cve_references": [
@@ -28463,7 +28463,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [],
       "cve_references": [
@@ -31311,7 +31311,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [],
       "cve_references": [
@@ -31356,7 +31356,7 @@
       "atlas_references": [
         "AML.T0010"
       ],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T11"
@@ -33719,7 +33719,7 @@
         "CEK-03"
       ],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "transport-security",
       "cosai_mcp_references": [
         "MCP-T7"

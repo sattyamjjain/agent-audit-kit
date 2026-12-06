@@ -61,6 +61,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
 import stat
 import threading
 from collections import OrderedDict
@@ -611,9 +612,32 @@ class Raised:
     # (line, why) for each declaration that admits an affected release and cannot
     # be rewritten where it is written.
     refused: tuple[tuple[int | None, str], ...] = ()
+    # (version as written, version written, dialect) for each declaration rewritten,
+    # which `aak fix` reads to say whether the bump stays on one minor line.
+    changes: tuple[tuple[str, str, str], ...] = ()
 
 
-def raise_to_fix(path: Path, text: str, pin: DependencyPin) -> Raised:
+# An exact pin's version text: an optional `==`, `===`, `=` or `v`, then the release.
+_EXACT_TEXT_RE = re.compile(r"(\s*(?:===|==|=|v)?\s*)(\d[0-9A-Za-z.+-]*)(\s*)")
+
+
+def _exact_spec(declaration: Declaration, release: str, fixed: Ver) -> str | None:
+    """`declaration`'s exact pin with `release` in place of its version, operator and
+    spacing kept (`==1.2.21` -> `==1.2.22`, npm `1.2.21` -> `1.2.22`), or None when the
+    declaration is not an exact pin written that way, or pins `fixed` or above (a pin
+    is never moved down)."""
+    spans = parse_range(declaration.version, declaration.dialect)
+    pinned = exact_version(spans) if spans is not None else None
+    if pinned is None or pinned >= fixed:
+        return None
+    m = _EXACT_TEXT_RE.fullmatch(declaration.version)
+    return None if m is None else m.group(1) + release + m.group(3)
+
+
+def raise_to_fix(
+    path: Path, text: str, pin: DependencyPin, exact_release: str | None = None,
+    table_pin: _Pin | None = None,
+) -> Raised:
     """`text` with every declaration that admits an affected release raised to the fix.
 
     `aak fix` uses this, so a fix reads the manifest exactly as the rule does
@@ -636,8 +660,17 @@ def raise_to_fix(path: Path, text: str, pin: DependencyPin) -> Raised:
     range would fail the install) is refused, and then nothing is rewritten:
     raising the other lines alone could leave a file that no resolver can
     satisfy, such as `>=1.2.22` beside a hashed `==1.2.21`.
+
+    With `exact_release` (the fix as the registry writes it, `1.2.22`), a
+    declaration that pins one release is rewritten to pin that one instead
+    (`==1.2.21` becomes `==1.2.22`), so an exact pin stays exact; `aak fix`'s
+    advisory and pin-table recipes ask for this. Every other declaration is
+    raised as above. With `table_pin` (a row of the CVE pin table, whose floor is
+    `pin.fixed`), what is affected is judged by that row, its `introduced` bound
+    and `also` ranges included, before and after the rewrite.
     """
-    table_pin = pin.as_table_pin()
+    if table_pin is None:
+        table_pin = pin.as_table_pin()
     found, document = _parsed(path, text)
     targets = [
         (d, judged) for d, judged in ((d, _with_referenced_version(d, document)) for d in found)
@@ -651,6 +684,7 @@ def raise_to_fix(path: Path, text: str, pin: DependencyPin) -> Raised:
     line_of = declaration_lines(path, text)
     lines = text.split("\n")
     refused: list[tuple[int | None, str]] = []
+    changes: list[tuple[str, str, str]] = []
     for declaration, judged in targets:
         number = line_of(declaration)
         if number is None:
@@ -659,17 +693,22 @@ def raise_to_fix(path: Path, text: str, pin: DependencyPin) -> Raised:
         if judged is not declaration:
             refused.append((number, "names its release in a git reference or URL; point that at a fixed release"))
             continue
-        line, why = _raised_line(lines, number - 1, declaration, _raised_spec(declaration, pin.fixed))
+        spec = _exact_spec(declaration, exact_release, pin.fixed) if exact_release else None
+        if spec is None:
+            spec = _raised_spec(declaration, pin.fixed)
+        line, why = _raised_line(lines, number - 1, declaration, spec)
         if why:
             refused.append((number, why))
         else:
             lines[number - 1] = line
+            changes.append((declaration.version, spec, declaration.dialect))
     if refused:
         return Raised(text, 0, tuple(refused))
     raised = "\n".join(lines)
-    if pinned_dependency(Manifest(path, raised, tuple(manifest_declarations(path, raised))), pin) is not None:
+    after = Manifest(path, raised, tuple(manifest_declarations(path, raised)))
+    if _deciding_declaration(table_pin, after.naming(table_pin)) is not None:
         return Raised(text, 0, ((None, "the rewritten file would still admit a release below the fix"),))
-    return Raised(raised, len(targets))
+    return Raised(raised, len(targets), changes=tuple(changes))
 
 
 def _raised_spec(declaration: Declaration, fixed: Ver) -> str:

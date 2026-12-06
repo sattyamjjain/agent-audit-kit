@@ -454,8 +454,9 @@ def diff_cmd(
 )
 @click.option(
     "--apply-trivial", is_flag=True, default=False,
-    help="Apply the mechanically-safe fixes in-place, for rules marked auto-fixable. "
-         "Writes a log to .agent-audit-kit/fix-log.json. Same engine as `agent-audit-kit fix`.",
+    help="Apply the mechanically-safe fixes in-place, for rules marked auto-fixable (safe fixes only "
+         "unless --unsafe-fixes). Writes a log to .agent-audit-kit/fix-log.json. Same engine as "
+         "`agent-audit-kit fix`.",
 )
 @click.option(
     "--project", "project_path", default=".",
@@ -475,6 +476,10 @@ def diff_cmd(
          "AAK never handles a token: delivery runs under your own `gh auth`.",
 )
 @click.option(
+    "--unsafe-fixes", is_flag=True, default=False,
+    help="With --apply-trivial or --auto-pr, also apply fixes that can change what runs.",
+)
+@click.option(
     "--output", "-o", "output_path",
     type=click.Path(),
     default=None,
@@ -482,7 +487,7 @@ def diff_cmd(
 )
 def suggest_cmd(
     sarif_path: str, pr_mode: bool, apply_trivial: bool, project_path: str,
-    dry_run: bool, auto_pr: bool, output_path: str | None
+    dry_run: bool, auto_pr: bool, unsafe_fixes: bool, output_path: str | None
 ) -> None:
     """Generate per-finding remediation hints from a SARIF run."""
     from agent_audit_kit.remediation.engine import sarif_to_markdown
@@ -498,7 +503,7 @@ def suggest_cmd(
         from agent_audit_kit.autopr import AutoPrError, open_auto_pr, plan_auto_pr
 
         try:
-            plan = plan_auto_pr(Path(project_path))
+            plan = plan_auto_pr(Path(project_path), unsafe_fixes=unsafe_fixes)
         except AutoPrError as exc:
             click.echo(f"suggest --auto-pr: {exc}", err=True)
             sys.exit(EXIT_ERROR)
@@ -533,12 +538,12 @@ def suggest_cmd(
     # time — so the work was to wire the two together, not to write a fixer.
     from agent_audit_kit.fix import run_fixes
 
-    fixes = run_fixes(Path(project_path), dry_run=dry_run)
+    fixes = run_fixes(Path(project_path), dry_run=dry_run, unsafe_fixes=unsafe_fixes)
     if not fixes:
         click.echo(
             "suggest: no mechanically-safe fix applies here. Only rules marked "
-            "auto-fixable are applied; everything else in the body above needs a "
-            "human.",
+            "auto-fixable are applied, and only their safe fixes without --unsafe-fixes; "
+            "everything else in the body above needs a human.",
             err=True,
         )
         return

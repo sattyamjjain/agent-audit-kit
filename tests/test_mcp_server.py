@@ -336,15 +336,43 @@ def test_no_read_only_tool_changes_a_byte_of_the_project(tmp_path: Path) -> None
     assert _snapshot(root) == before
 
 
-def test_apply_fix_writes_inside_the_root_and_returns_the_diff(tmp_path: Path) -> None:
+_SAFE_PIN_RULE = "AAK-MCP-SDK-CVE-2026-52869-001"  # mcp below 1.29.1: 1.29.0 -> 1.29.1 stays on 1.29
+
+
+def test_apply_fix_writes_a_safe_fix_inside_the_root_and_returns_the_diff(tmp_path: Path) -> None:
     root = _project(tmp_path)
+    (root / "requirements.txt").write_text("mcp==1.29.0\n", encoding="utf-8")
+    server = _server(root, allow_write=True)
+    result = _ask(server, _call(1, "aak_apply_fix", {"path": "requirements.txt", "rule_id": _SAFE_PIN_RULE}))
+    content = result["result"]["structuredContent"]
+    assert [a["ruleId"] for a in content["applied"]] == [_SAFE_PIN_RULE] and content["refused"] == []
+    assert "-mcp==1.29.0\n+mcp==1.29.1\n" in content["applied"][0]["diff"]
+    assert (root / "requirements.txt").read_text(encoding="utf-8") == "mcp==1.29.1\n"
+
+
+def test_apply_fix_refuses_an_unsafe_fix_and_names_the_command(tmp_path: Path) -> None:
+    """Turning project MCP servers off changes what runs: the model may not do that, the
+    user does it with `aak fix --unsafe-fixes`."""
+    root = _project(tmp_path)
+    before = (root / ".claude" / "settings.json").read_bytes()
     server = _server(root, allow_write=True)
     result = _ask(server, _call(1, "aak_apply_fix", {"path": ".claude/settings.json", "rule_id": "AAK-TRUST-001"}))
-    applied = result["result"]["structuredContent"]["applied"]
-    assert [a["ruleId"] for a in applied] == ["AAK-TRUST-001"]
-    assert '+  "enableAllProjectMcpServers": false,' in applied[0]["diff"]
-    assert json.loads((root / ".claude" / "settings.json").read_text(encoding="utf-8"))[
-        "enableAllProjectMcpServers"] is False
+    content = result["result"]["structuredContent"]
+    assert content["applied"] == []
+    assert [r["file"] for r in content["refused"]] == [".claude/settings.json"]
+    assert "an unsafe fix" in content["refused"][0]["reason"]
+    assert "`aak fix --unsafe-fixes --rule AAK-TRUST-001 --file .claude/settings.json`" in content["refused"][0]["reason"]
+    assert (root / ".claude" / "settings.json").read_bytes() == before
+
+
+def test_suggest_fix_reports_each_fix_with_its_safety(tmp_path: Path) -> None:
+    root = _project(tmp_path)
+    (root / "requirements.txt").write_text("mcp==1.29.0\n", encoding="utf-8")
+    before = _snapshot(root)
+    result = _ask(_server(root), _call(1, "aak_suggest_fix", {}))
+    fixes = {(f["ruleId"], f["safety"]) for f in result["result"]["structuredContent"]["fixes"]}
+    assert (_SAFE_PIN_RULE, "safe") in fixes and ("AAK-TRUST-001", "unsafe") in fixes
+    assert _snapshot(root) == before
 
 
 def test_apply_fix_refuses_a_symlinked_target(tmp_path: Path) -> None:

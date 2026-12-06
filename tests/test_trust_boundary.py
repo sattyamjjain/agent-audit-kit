@@ -192,13 +192,13 @@ def test_fix_then_rescan_clears_trust_007(tmp_path: Path) -> None:
 
     _settings_beside_mcp_json(tmp_path, {"permissions": {}})
     assert _trust_007(tmp_path) == [1]
-    fixes = [f for f in run_fixes(tmp_path) if f.rule_id == "AAK-TRUST-007"]
+    fixes = [f for f in run_fixes(tmp_path, unsafe_fixes=True) if f.rule_id == "AAK-TRUST-007"]
     assert [(f.applied, f.writes) for f in fixes] == [(True, True)]
     written = json.loads((tmp_path / ".claude" / "settings.json").read_text(encoding="utf-8"))
     assert written["enabledMcpjsonServers"] == []
     assert _trust_007(tmp_path) == []
     # And the fix now has nothing left to do.
-    again = [f for f in run_fixes(tmp_path) if f.rule_id == "AAK-TRUST-007"]
+    again = [f for f in run_fixes(tmp_path, unsafe_fixes=True) if f.rule_id == "AAK-TRUST-007"]
     assert again == []
 
 

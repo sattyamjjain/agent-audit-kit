@@ -8,10 +8,10 @@ Every handler runs code `aak` itself runs, so a tool and its command never disag
 | `aak_check_config` | `commands.check_file.configured_check` (so `fastpath.check_file`) |
 | `aak_vet_install` | `vet.vet_command`, `vet.vet_package`, `vet.vet_dir` |
 | `aak_explain_rule`, `aak_list_rules` | the registry and `rules.explain` |
-| `aak_suggest_fix` | the findings as above, then `fix.fix_findings(dry_run=True)` and `fix.planned_diffs` |
+| `aak_suggest_fix` | the findings as above, then `fix.fix_findings(dry_run=True, unsafe_fixes=True)` and `fix.action_diff`, each fix with its safety |
 | `aak_pin_verify` | `pinning.pin_changes` |
 | `aak_feed_status` | `engine._data_feeds` |
-| `aak_apply_fix` (`--allow-write`) | `fix.fix_findings`, which writes through `fix._write_inside_project` |
+| `aak_apply_fix` (`--allow-write`) | `fix.fix_findings`, safe fixes only, which writes through `fix._write_inside_project` |
 | `aak_pin_write` (`--allow-write`) | `pinning.write_pins` |
 
 Rules every handler keeps:
@@ -331,23 +331,22 @@ def _findings_for(ctx: ToolContext, args: dict[str, Any]) -> tuple[list[Any], Pa
 
 
 def suggest_fix(ctx: ToolContext, args: dict[str, Any]) -> dict[str, Any]:
-    from agent_audit_kit.fix import fix_findings, planned_diffs
+    from agent_audit_kit.fix import action_diff, fix_findings
     from agent_audit_kit.rules.builtin import RULES
 
     findings, _target = _findings_for(ctx, args)
-    plan = fix_findings(ctx.root, findings, dry_run=True)
-    diffs = planned_diffs(ctx.root, plan.writes)
+    # Every fix is planned, unsafe ones too, each with its safety, so the model can
+    # say which ones `aak_apply_fix` (safe fixes only) will apply.
+    plan = fix_findings(ctx.root, findings, dry_run=True, unsafe_fixes=True)
     fixes: list[dict[str, Any]] = []
-    given: set[str] = set()
     answered: set[tuple[str, str]] = set()
     for action in plan.actions:
         name = ctx.shown(Path(action.file_path)) if os.path.isabs(action.file_path) else action.file_path
         if not action.writes:
             continue
         answered.add((action.rule_id, name))
-        diff = diffs.get(name, "") if name not in given else ""
-        given.add(name)
-        fixes.append({"ruleId": action.rule_id, "file": name, "description": action.description, "diff": diff})
+        fixes.append({"ruleId": action.rule_id, "file": name, "description": action.description,
+                      "safety": action.safety, "diff": action_diff(ctx.root, action)})
     manual = []
     seen: set[tuple[str, str, int | None]] = set()
     for finding in sorted(findings, key=lambda f: (f.file_path, f.line_number or 0, f.rule_id)):
@@ -388,7 +387,7 @@ def feed_status(ctx: ToolContext, args: dict[str, Any]) -> dict[str, Any]:
 
 
 def apply_fix(ctx: ToolContext, args: dict[str, Any]) -> dict[str, Any]:
-    from agent_audit_kit.fix import fix_findings, planned_diffs
+    from agent_audit_kit.fix import action_diff, fix_findings
 
     if not ctx.allow_write:  # never listed without the flag; a call by name is refused too
         raise ToolError("the server was not started with --allow-write")
@@ -397,20 +396,22 @@ def apply_fix(ctx: ToolContext, args: dict[str, Any]) -> dict[str, Any]:
         raise ToolError("a fix is applied only to a file inside the project root")
     rule_id = args["rule_id"].strip().upper()
     findings = [f for f in _file_check(ctx, target, None).result.findings if f.rule_id == rule_id]
-    planned = fix_findings(ctx.root, findings, dry_run=True, rule_ids=[rule_id])
-    before = planned_diffs(ctx.root, planned.writes)
+    # Safe fixes only: a fix that can change what runs is the user's call, made with
+    # `aak fix --unsafe-fixes`, never the model's.
     applied_plan = fix_findings(ctx.root, findings, dry_run=False, rule_ids=[rule_id])
     applied: list[dict[str, Any]] = []
     refused: list[dict[str, str]] = []
-    given: set[str] = set()
     for action in applied_plan.actions:
         name = ctx.shown(Path(action.file_path)) if os.path.isabs(action.file_path) else action.file_path
         if action.applied and action.writes:
-            applied.append({"ruleId": action.rule_id, "file": name,
-                            "diff": before.get(name, "") if name not in given else ""})
-            given.add(name)
+            applied.append({"ruleId": action.rule_id, "file": name, "diff": action_diff(ctx.root, action)})
         elif not action.applied:
             refused.append({"file": name, "reason": action.description})
+    for action in applied_plan.skipped:
+        name = ctx.shown(Path(action.file_path)) if os.path.isabs(action.file_path) else action.file_path
+        refused.append({"file": name, "reason": (
+            f"an unsafe fix, which can change what runs ({action.description}); the user applies it with "
+            f"`aak fix --unsafe-fixes --rule {action.rule_id} --file {name}`")})
     if not findings:
         refused.append({"file": ctx.shown(target), "reason": f"no {rule_id} finding in this file"})
     return {"applied": applied, "refused": refused}
@@ -466,7 +467,8 @@ TOOLS: tuple[ToolSpec, ...] = (
     ToolSpec(
         "aak_suggest_fix", "Suggest fixes",
         "Propose fixes for the findings in one file or a whole project without changing anything: a unified diff "
-        "where an automatic fix exists, and the written remediation where it does not.",
+        "and its safety (safe: cannot change what runs; unsafe: can) where an automatic fix exists, and the "
+        "written remediation where it does not.",
         schemas.SUGGEST_FIX_IN, schemas.SUGGEST_FIX_OUT, READ_ONLY, suggest_fix, trim=("manual", "fixes"),
     ),
     ToolSpec(
@@ -483,8 +485,9 @@ TOOLS: tuple[ToolSpec, ...] = (
     ),
     ToolSpec(
         "aak_apply_fix", "Apply a fix",
-        "Apply the automatic fixes for one rule in one file, writing only inside the project root, and return the "
-        "diff that was applied.",
+        "Apply the safe automatic fixes (ones that cannot change what runs) for one rule in one file, writing only "
+        "inside the project root, and return the diff that was applied; an unsafe fix is refused with the command "
+        "the user runs to apply it.",
         schemas.APPLY_FIX_IN, schemas.APPLY_FIX_OUT,
         {"readOnlyHint": False, "destructiveHint": True, "idempotentHint": False, "openWorldHint": False},
         apply_fix, writes=True,

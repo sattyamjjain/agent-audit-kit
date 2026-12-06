@@ -310,8 +310,9 @@ SUGGEST_FIX_OUT: dict[str, Any] = {
             "type": "array",
             "items": {
                 "type": "object",
-                "properties": {"ruleId": _STR, "file": _STR, "description": _STR, "diff": _STR},
-                "required": ["ruleId", "file", "description", "diff"],
+                "properties": {"ruleId": _STR, "file": _STR, "description": _STR,
+                               "safety": {"type": "string", "enum": ["safe", "unsafe"]}, "diff": _STR},
+                "required": ["ruleId", "file", "description", "safety", "diff"],
             },
         },
         "manual": {

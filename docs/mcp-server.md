@@ -21,10 +21,10 @@ aak mcp tools                      # print the tools it lists, without starting 
 | `aak_vet_install` | Check a package or a launch command such as npx, uvx, pip install, npm install or docker run against the offline malicious-release and advisory feeds, and say whether to block, warn or allow it. The command is never run. |
 | `aak_explain_rule` | Explain one agent-audit-kit rule by its id: what it detects, why it matters, how to fix it, what it does not detect, and the standards it maps to. |
 | `aak_list_rules` | List agent-audit-kit rules filtered by category, severity or a text query, with each rule's id, title and severity. |
-| `aak_suggest_fix` | Propose fixes for the findings in one file or a whole project without changing anything: a unified diff where an automatic fix exists, and the written remediation where it does not. |
+| `aak_suggest_fix` | Propose fixes for the findings in one file or a whole project without changing anything: a unified diff and its safety (safe: cannot change what runs; unsafe: can) where an automatic fix exists, and the written remediation where it does not. |
 | `aak_pin_verify` | Compare the MCP tool definitions and server launch lines in this project with the pins recorded earlier, and report any tool or server that changed, appeared or disappeared. |
 | `aak_feed_status` | Report which copy of each offline vulnerability and malicious-release feed agent-audit-kit reads, when it was built, and whether it is older than the staleness limit. Nothing is downloaded. |
-| `aak_apply_fix` | Apply the automatic fixes for one rule in one file, writing only inside the project root, and return the diff that was applied. Listed only with `--allow-write`. |
+| `aak_apply_fix` | Apply the safe automatic fixes (ones that cannot change what runs) for one rule in one file, writing only inside the project root, and return the diff that was applied; an unsafe fix is refused with the command the user runs to apply it. Listed only with `--allow-write`. |
 | `aak_pin_write` | Record the current MCP tool definitions and server launch lines as pins for later comparison, replacing the existing pin file. Listed only with `--allow-write`. |
 
 The server's instructions to the model read: "Local, offline security checks for
@@ -37,11 +37,12 @@ disagree: `aak_scan_project` is `aak scan` with the project's
 `.agent-audit-kit.yml` (rules, ignore paths, waivers, baseline) and the
 `--format compact` report; `aak_check_config` is [`aak check-file`](check-file.md);
 `aak_vet_install` is [`aak vet`](vet.md); `aak_suggest_fix` is
-`aak fix --dry-run --diff`; `aak_pin_verify` is `aak verify`. A result is also
+`aak fix --dry-run --unsafe-fixes --format json`; `aak_apply_fix` is `aak fix`, which
+applies safe fixes only ([fix safety](fix.md)); `aak_pin_verify` is `aak verify`. A result is also
 returned as text holding the same JSON, for clients older than structured output.
 
-`aak_suggest_fix` gives a file's diff once, with every fix planned for that file
-in it, and masks credential values in it as every report does.
+`aak_suggest_fix` gives each fix its own diff and its safety, and masks credential
+values in it as every report does.
 `aak_check_config` with `content` applies the project's committed waivers and
 baseline but not `aak-ignore` comments in the proposed content, so an edit cannot
 silence the findings on itself.

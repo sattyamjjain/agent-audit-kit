@@ -44,25 +44,26 @@ def _fixed(root: Path, name: str, rule_id: str) -> tuple[fix.FixAction | None, s
     ("requirements.txt", "langchain-core<2,>=1\n", "langchain-core>=1.2.22,<2.0.0\n"),
     ("requirements.txt", "langchain-core>=1.0.0,<2.0.0\n", "langchain-core>=1.2.22,<2.0.0\n"),
     ("requirements.txt", "langchain-core~=1.2.0\n", "langchain-core>=1.2.22,<1.3.0\n"),
-    ("requirements.txt", "langchain-core[all]==1.2.21\n", "langchain-core[all]>=1.2.22\n"),
+    # An exact pin stays exact, moved to the fix, as the pin-table recipes move one.
+    ("requirements.txt", "langchain-core[all]==1.2.21\n", "langchain-core[all]==1.2.22\n"),
     ("requirements.txt", 'langchain-core==1.2.21 ; python_version >= "3.9"  # pinned\n',
-     'langchain-core>=1.2.22 ; python_version >= "3.9"  # pinned\n'),
-    ("requirements.txt", "LangChain_Core==1.2.21\n", "LangChain_Core>=1.2.22\n"),
+     'langchain-core==1.2.22 ; python_version >= "3.9"  # pinned\n'),
+    ("requirements.txt", "LangChain_Core==1.2.21\n", "LangChain_Core==1.2.22\n"),
     # One install's lines are raised together; a fixed line and other packages stay.
     ("requirements.txt", "# langchain-core==1.0.0 was here\nlangchain-core>=1.0\nlangchain-core<2\nlangchain==1.1.5\n",
      "# langchain-core==1.0.0 was here\nlangchain-core>=1.2.22\nlangchain-core>=1.2.22,<2.0.0\nlangchain==1.1.5\n"),
-    ("requirements-dev.txt", "pytest\r\nlangchain-core==1.2.21\r\n", "pytest\r\nlangchain-core>=1.2.22\r\n"),
+    ("requirements-dev.txt", "pytest\r\nlangchain-core==1.2.21\r\n", "pytest\r\nlangchain-core==1.2.22\r\n"),
     # pyproject.toml: PEP 621 strings, an extra, a dependency group, Poetry values.
     ("pyproject.toml", _HEAD + 'dependencies = ["fastapi", "langchain-core<1.2.22"]\n',
      _HEAD + 'dependencies = ["fastapi", "langchain-core>=1.2.22"]\n'),
     ("pyproject.toml", _HEAD + "dependencies = [\n  \"langchain-core[all]==1.2.21; python_version >= '3.9'\",\n]\n",
-     _HEAD + "dependencies = [\n  \"langchain-core[all]>=1.2.22; python_version >= '3.9'\",\n]\n"),
+     _HEAD + "dependencies = [\n  \"langchain-core[all]==1.2.22; python_version >= '3.9'\",\n]\n"),
     ("pyproject.toml", _HEAD + '\n[project.optional-dependencies]\nai = ["langchain-core>=1.0"]\n',
      _HEAD + '\n[project.optional-dependencies]\nai = ["langchain-core>=1.2.22"]\n'),
     ("pyproject.toml", _HEAD + '\n[dependency-groups]\ndev = ["langchain-core==1.2.0"]\n',
-     _HEAD + '\n[dependency-groups]\ndev = ["langchain-core>=1.2.22"]\n'),
+     _HEAD + '\n[dependency-groups]\ndev = ["langchain-core==1.2.22"]\n'),
     ("pyproject.toml", _POETRY + 'langchain-core = "^1.2.0"\n', _POETRY + 'langchain-core = ">=1.2.22,<2.0.0"\n'),
-    ("pyproject.toml", _POETRY + "langchain-core = '1.2.21'\n", _POETRY + "langchain-core = '>=1.2.22'\n"),
+    ("pyproject.toml", _POETRY + "langchain-core = '1.2.21'\n", _POETRY + "langchain-core = '1.2.22'\n"),
     ("pyproject.toml", _POETRY + 'langchain-core = { version = "<1.2.22", extras = ["all"] }\n',
      _POETRY + 'langchain-core = { version = ">=1.2.22", extras = ["all"] }\n'),
 ])
@@ -73,7 +74,7 @@ def test_langchain_core_fix_clears_the_rule(tmp_path: Path, name: str, before: s
     assert action is not None and action.applied, action
     assert text == after
     assert not _fires(tmp_path, "AAK-LANGCHAIN-001")
-    assert "Raised" in action.description and ">=1.2.22" in action.description
+    assert "Raised" in action.description and "1.2.22" in action.description
 
 
 def test_both_langchain_core_fixes_leave_the_higher_floor(tmp_path: Path) -> None:
@@ -81,15 +82,15 @@ def test_both_langchain_core_fixes_leave_the_higher_floor(tmp_path: Path) -> Non
     (tmp_path / "requirements.txt").write_text("langchain-core==0.3.10\nrequests==2.31.0\n", encoding="utf-8")
     for rule_id in ("AAK-LANGCHAIN-001", "AAK-LANGCHAIN-003"):
         fix._apply_fix(tmp_path, rule_id, "requirements.txt", dry_run=False)
-    assert (tmp_path / "requirements.txt").read_text(encoding="utf-8") == "langchain-core>=1.2.22\nrequests==2.31.0\n"
+    assert (tmp_path / "requirements.txt").read_text(encoding="utf-8") == "langchain-core==1.2.22\nrequests==2.31.0\n"
     for rule_id in ("AAK-LANGCHAIN-003", "AAK-LANGCHAIN-001"):
         (tmp_path / "requirements.txt").write_text("langchain-core==0.3.10\n", encoding="utf-8")
         fix._apply_fix(tmp_path, rule_id, "requirements.txt", dry_run=False)
-    assert (tmp_path / "requirements.txt").read_text(encoding="utf-8") == "langchain-core>=1.2.22\n"
+    assert (tmp_path / "requirements.txt").read_text(encoding="utf-8") == "langchain-core==1.2.22\n"
 
 
 @pytest.mark.parametrize(("name", "before", "after"), [
-    ("requirements.txt", "mcp-neo4j-cypher[all]==0.5.0\n", "mcp-neo4j-cypher[all]>=0.6.0\n"),
+    ("requirements.txt", "mcp-neo4j-cypher[all]==0.5.0\n", "mcp-neo4j-cypher[all]==0.6.0\n"),
     ("dev-requirements.txt", "mcp-neo4j-cypher<0.6.0\n", "mcp-neo4j-cypher>=0.6.0\n"),
     ("pyproject.toml", _HEAD + 'dependencies = ["mcp-neo4j-cypher>=0.4,<1"]\n',
      _HEAD + 'dependencies = ["mcp-neo4j-cypher>=0.6.0,<1.0.0"]\n'),
@@ -166,7 +167,7 @@ def test_run_fixes_agrees_with_the_rules(tmp_path: Path) -> None:
     (tmp_path / "requirements.txt").write_text(
         "langchain-core[all]<1.2.22\nmcp-neo4j-cypher>=0.4\n", encoding="utf-8")
     (tmp_path / "pyproject.toml").write_text(_POETRY + 'langchain-core = "^1.2.0"\n', encoding="utf-8")
-    fix.run_fixes(tmp_path)
+    fix.run_fixes(tmp_path, unsafe_fixes=True)
     for rule_id in ("AAK-LANGCHAIN-001", "AAK-LANGCHAIN-003", "AAK-NEO4J-001"):
         assert not _fires(tmp_path, rule_id), rule_id
 
@@ -220,7 +221,7 @@ def test_a_symlinked_manifest_is_refused_and_its_target_left_alone(tmp_path: Pat
 _FIX_CHILD = (
     "import os, sys\n"
     "from pathlib import Path\n"
-    "from agent_audit_kit import fix\n"
+    "from agent_audit_kit.autofix import dependency_pins as fix\n"
     "from agent_audit_kit.scanners import _dependency_pins\n"
     "root, how = Path(sys.argv[1]), sys.argv[2]\n"
     "path = root / 'requirements.txt'\n"
@@ -229,8 +230,8 @@ _FIX_CHILD = (
     "    fix._write_refusal = lambda *args: looks.append(1) if not looks else real(*args)\n"
     "if how == 'swap':\n"
     "    real = _dependency_pins.raise_to_fix\n"
-    "    def swapping(*args):\n"
-    "        result = real(*args)\n"
+    "    def swapping(*args, **kwargs):\n"
+    "        result = real(*args, **kwargs)\n"
     "        path.unlink()\n"
     "        os.mkfifo(path)\n"
     "        return result\n"

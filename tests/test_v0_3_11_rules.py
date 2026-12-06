@@ -103,7 +103,7 @@ def test_litellm_floor_pin_passes(tmp_path: Path) -> None:
 def test_litellm_cve_autofix_bumps_pin(tmp_path: Path) -> None:
     src = FIXTURES / "cve-2026-30623-litellm" / "vulnerable" / "requirements.txt"
     shutil.copy(src, tmp_path / "requirements.txt")
-    fixes = run_cve_fixes(tmp_path, dry_run=False)
+    fixes = run_cve_fixes(tmp_path, dry_run=False, unsafe_fixes=True)
     litellm_fixes = [f for f in fixes if f.rule_id == LITELLM_RULE]
     assert litellm_fixes, "expected litellm CVE auto-fix to run"
     assert all(f.applied for f in litellm_fixes)
