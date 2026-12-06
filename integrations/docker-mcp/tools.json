@@ -116,7 +116,7 @@
   },
   {
     "name": "aak_suggest_fix",
-    "description": "Propose fixes for the findings in one file or a whole project without changing anything: a unified diff where an automatic fix exists, and the written remediation where it does not.",
+    "description": "Propose fixes for the findings in one file or a whole project without changing anything: a unified diff and its safety (safe: cannot change what runs; unsafe: can) where an automatic fix exists, and the written remediation where it does not.",
     "arguments": [
       {
         "name": "path",

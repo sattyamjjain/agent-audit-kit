@@ -25,9 +25,9 @@ Three boundaries then close it, and each is checkable:
 1. It is a WordPress plugin, distributed through wordpress.org. ``betterlinks``
    resolves on neither npm nor PyPI (both 404), so no artifact
    ``_CANDIDATE_NAMES`` opens carries its version.
-2. AgentAuditKit has no PHP semantic analysis and no WordPress awareness. The
-   only ``.php`` in the package is an entry in a source-extension list in
-   ``stainless_lineage.py``.
+2. AgentAuditKit has no WordPress awareness. Its PHP data flow (added after
+   this disposition) starts only at MCP tool handlers and looks for injection
+   sinks, not a missing capability check.
 3. The vulnerable path is not an MCP path, so even a PHP-reading MCP scanner
    would not be looking at it.
 
@@ -126,21 +126,26 @@ def test_the_detector_reads_no_wordpress_manifest() -> None:
         assert wp not in readable
 
 
-def test_the_package_has_no_php_analysis() -> None:
-    """Reason 2. `.php` appears once, as a file extension in a list.
+def test_php_analysis_starts_only_at_mcp_tool_handlers() -> None:
+    """Reason 2, as it stands since PHP data flow landed (`scanners/_taint/_php.py`).
 
-    Asserted rather than described, because "we do not read PHP" is the kind of
-    claim that quietly stops being true.
+    The disposition said AAK had no PHP analysis. It now has one, but its sources
+    are MCP tool handlers only (`#[McpTool]`, `->addTool`, Laravel MCP `Tool`),
+    its sinks are injection classes, and nothing in the package knows WordPress:
+    no `wp_ajax_*` handler, `check_ajax_referer` or `current_user_can` is read.
+    The bug is a missing capability check in admin-ajax handlers (CWE-862), so
+    reasons 1 and 3 still close it. Asserted rather than described, because a
+    WordPress-aware or authorization-aware PHP rule would make it re-triageable.
     """
-    scanners = REPO_ROOT / "agent_audit_kit" / "scanners"
-    php_aware = []
-    for path in scanners.rglob("*.py"):
+    php = (REPO_ROOT / "agent_audit_kit" / "scanners" / "_taint" / "_php.py").read_text(encoding="utf-8")
+    assert "McpTool" in php and "addTool" in php, "PHP sources are no longer MCP tool handlers"
+    wordpress_aware = []
+    for path in (REPO_ROOT / "agent_audit_kit").rglob("*.py"):
         text = path.read_text(encoding="utf-8", errors="ignore")
-        if ".php" in text and path.name != "stainless_lineage.py":
-            php_aware.append(path.name)
-    assert not php_aware, (
-        f"{php_aware} now reference .php; if PHP analysis has landed, {CVE} is "
-        "re-triageable"
+        if re.search(r"wp_ajax|check_ajax_referer|current_user_can", text):
+            wordpress_aware.append(path.name)
+    assert not wordpress_aware, (
+        f"{wordpress_aware} now read WordPress handlers or capability checks; {CVE} is re-triageable"
     )
 
 
