@@ -165,11 +165,21 @@ def _tools(k: int) -> dict[str, str]:
 
 
 def _skills(k: int) -> dict[str, str]:
+    # A legacy card: AAK-A2A-003, the per-skill finding this row places, reads no
+    # card carrying a field the A2A specification defines (`securitySchemes`,
+    # `security`, ...), and no A2A version defines a skill `inputSchema`.
     skills = [{"id": f"s{i}", "name": f"skill {i}", "description": "x", "tags": ["a"],
                "inputModes": ["text/plain"], "outputModes": ["application/json"]} for i in range(k)]
     return {"agent-card.json": json.dumps({"name": "a", "url": "http://0.0.0.0:80/", "version": "1",
-                                           "capabilities": {"streaming": True}, "skills": skills,
-                                           "securitySchemes": {}, "security": []})}
+                                           "capabilities": {"streaming": True}, "skills": skills})}
+
+
+def _interfaces(k: int) -> dict[str, str]:
+    """An A2A 1.0 card listing k plain-HTTP interfaces, each a finding to place."""
+    interfaces = [{"url": f"http://h{i}.example/a2a", "protocolBinding": "JSONRPC", "protocolVersion": "1.0"}
+                  for i in range(k)]
+    return {"agent-card.json": json.dumps({"name": "a", "version": "1", "capabilities": {},
+                                           "supportedInterfaces": interfaces, "skills": []})}
 
 
 def _many_tools(k: int, head: str = _PY_HEAD) -> dict[str, str]:
@@ -626,6 +636,9 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
                                                                       for i in range(k))}, 3_600, True),
     # Row 11: 4,000 skills took 1.5 s.
     "skills": (a2a_protocol.scan, _skills, 400, True),
+    # AAK-A2A-007 on each interface URL, before it was released: one finding per
+    # interface, all placed in one pass over the card.
+    "a2a-many-interfaces": (a2a_protocol.scan, _interfaces, 1_000, True),
     # Row 12: every path enumerated: 200 components took 3.4 s.
     "composition-chains": (composition.scan, _composition, 20, True),
     # A regex search per server, from the map's key to that server's.

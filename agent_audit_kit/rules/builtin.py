@@ -3371,7 +3371,15 @@ _r(
         "(`@modelcontextprotocol/sdk/server/...`), registers a tool "
         "(`server.tool(`, `server.registerTool(`) or handles "
         "`CallToolRequestSchema`, so a tool module that does none of these, or a "
-        "FastMCP server (`server.addTool`), is not reported."
+        "FastMCP server (`server.addTool`), is not reported. "
+        "The Rust arm reads a `.rs` file only when it holds `mcp` or `tool` as a whole "
+        "word, in any case (`#[tool(` does; `rmcp` and `tool_router` alone do not), so "
+        "a helper module that runs the command for a tool from another file is not "
+        "read. In a file it reads, it reports `Command::new` or `.arg` given a "
+        "`format!` string on the call's own line, outside lines that start as a "
+        "comment, and follows nothing: a tool argument passed as it is "
+        "(`.arg(command)` after `.arg(\"-c\")`), or formatted into a variable first, "
+        "is not reported."
         + _JS_BUNDLE_LIMITATION
     ),
 )
@@ -3431,7 +3439,10 @@ _r(
         "the same `eval(...)` in a `.js` file is not read. JavaScript is read for "
         "the other rules but not for this one: in JavaScript MCP servers from code "
         "search, 1 of 12 `eval(` matches was an eval call, the rest strings, "
-        "regular expressions or methods named `eval`."
+        "regular expressions or methods named `eval`. No Rust file is read for this "
+        "rule: a Rust tool that hands its input to an embedded Python interpreter "
+        "(`pyo3`'s `py.eval`) is not reported, and neither is an `unsafe` block, "
+        "which says nothing about where a tool's input goes."
     ),
 )
 
@@ -3545,7 +3556,11 @@ _r(
         "built into a variable first (`db.query(sql)`), or one whose `${` falls on a "
         "later line, is not reported. It reads a `.js`, `.jsx`, `.mjs` or `.cjs` file "
         "only when the file imports the SDK's server modules, registers a tool or "
-        "handles `CallToolRequestSchema`."
+        "handles `CallToolRequestSchema`. The Rust arm reads a `.rs` file only when "
+        "it holds `mcp` or `tool` as a whole word, and only the macro forms, on the "
+        "macro's own line: `sqlx::query(&format!(...))`, the function rather than "
+        "the macro, and rusqlite's `conn.execute(&format!(...), [])` are not "
+        "reported."
         + _JS_BUNDLE_LIMITATION
     ),
 )
@@ -3949,42 +3964,68 @@ _r(
     "An A2A Agent Card does not require authentication for interactions.",
     Severity.HIGH,
     Category.A2A_PROTOCOL,
-    "Add an `authentication` object to the Agent Card that names a real scheme (for "
-    "example OAuth 2.0 or an API key) rather than `none`. The rule reads the card's "
-    "`authentication` (or `auth`) field and fires when it is missing or its `type` is "
-    "`none`.",
+    "Name each scheme the agent accepts (for example OAuth 2.0, OpenID Connect or an "
+    "API key) under the card's `securitySchemes` and require it in "
+    "`securityRequirements` (`security` before A2A 1.0), leaving no requirement "
+    "empty. A card in the older shape can instead carry an `authentication` object "
+    "that names a real scheme rather than `none`. The rule reads the card's "
+    "`authentication` (or `auth`) field, and when that is missing, its "
+    "`securitySchemes` and security requirements.",
     sarif_name="A2aNoAuth",
     owasp_agentic_references=["ASI03", "ASI07"],
     adversa_references=["ADV-A2A-02"],
     limitations=(
-        "Reads the `authentication` (or `auth`) key and reports it when it is "
-        "absent, `null`, the string `none`, or an object whose `type` is `none`. An "
+        "Reads the `authentication` (or `auth`) key and reports it when it is the "
+        "string `none` or an object whose `type` is `none`. When the key is absent "
+        "or `null`, it reads the A2A specification's fields instead and reports a "
+        "card with no non-empty `securitySchemes`, with no security requirement "
+        "(`securityRequirements`, or `security`), or with a requirement that names "
+        "no scheme. An "
         "empty `authentication: {}` or an object that lists no real scheme "
-        "(`{\"schemes\": [\"none\"]}`) counts as declared. Only `agent-card.json` and "
+        "(`{\"schemes\": [\"none\"]}`) counts as declared, and so does a requirement "
+        "that names a scheme the card's `securitySchemes` does not declare. Only "
+        "`agent-card.json` and "
         "`.well-known/agent.json` in the project root and files named "
         "`*agent-card*.json` are read; a card at `public/.well-known/agent.json` is "
         "not."
     ),
 )
 
+#: Which Agent Cards AAK-A2A-003 and the identity half of AAK-A2A-007 read
+#: (`a2a_protocol._card_era`).
+_A2A_LEGACY_CARD = (
+    "a legacy card, one that carries none of the fields the A2A specification "
+    "defines on a card (`supportedInterfaces`, `securitySchemes`, `security`, "
+    "`securityRequirements`, `protocolVersion`, `preferredTransport`, "
+    "`additionalInterfaces`, `signatures`, `supportsAuthenticatedExtendedCard`, "
+    "`defaultInputModes`, `defaultOutputModes`)"
+)
+
 _r(
     "AAK-A2A-003",
     "No input schema validation in A2A skill definitions",
-    "A2A skill definitions lack input schemas, allowing unvalidated data to be passed "
+    "Skill definitions on a legacy A2A Agent Card, one written without the A2A "
+    "specification's fields, lack input schemas, allowing unvalidated data to be passed "
     "between agents. Unvalidated cross-agent payloads are the semantic-validation "
     "gap OWASP ASI07 (Insecure Inter-Agent Communication) names.",
     Severity.MEDIUM,
     Category.A2A_PROTOCOL,
     "Give every entry in the card's `skills` a non-empty `inputSchema`: a JSON Schema "
     "object with `type`, `properties` and `required`. The rule fires on a skill with no "
-    "`inputSchema` or an empty one.",
+    "`inputSchema` or an empty one. The A2A specification defines no skill input "
+    "schema, so an agent whose card follows it validates each message it receives "
+    "itself.",
     sarif_name="A2aNoInputSchema",
     owasp_agentic_references=["ASI07"],
     adversa_references=["ADV-A2A-03"],
     limitations=(
         "Reports a skill whose `inputSchema` is absent or an empty object. Any "
         "non-empty schema passes, including one that accepts everything (`{\"type\": "
-        "\"object\"}` or `{\"type\": \"object\", \"additionalProperties\": true}`)."
+        "\"object\"}` or `{\"type\": \"object\", \"additionalProperties\": true}`). "
+        "It reads " + _A2A_LEGACY_CARD + " only. No A2A version defines a skill "
+        "`inputSchema`, a skill there names media types in `inputModes`, so a card "
+        "written to the specification is not reported, however little its agent "
+        "checks what it receives."
     ),
 )
 
@@ -4060,20 +4101,30 @@ _r(
 _r(
     "AAK-A2A-007",
     "Agent impersonation risk",
-    "An A2A Agent Card lacks an 'id' or 'identity' field, or uses an HTTP endpoint, "
-    "making it susceptible to agent impersonation attacks.",
+    "A legacy A2A Agent Card lacks an 'id' or 'identity' field, or any Agent Card "
+    "serves A2A over an HTTP endpoint or interface, making it susceptible to agent "
+    "impersonation attacks.",
     Severity.MEDIUM,
     Category.A2A_PROTOCOL,
-    "Add a unique 'id' or 'identity' field to the Agent Card and use HTTPS endpoints.",
+    "Use HTTPS for every endpoint and interface the Agent Card names. On a legacy card, "
+    "also add a unique 'id' or 'identity' field; a card written to the A2A "
+    "specification, which defines neither, proves who serves it with a signature "
+    "(`signatures`, A2A section 8.4).",
     sarif_name="AgentImpersonationRisk",
     owasp_agentic_references=["ASI03", "ASI10"],
     adversa_references=["ADV-AUTH-01"],
     limitations=(
-        "Checks only that an `id` or `identity` key exists, not what it holds: "
+        "The identity half reads " + _A2A_LEGACY_CARD + " only: no A2A version "
+        "defines an `id` or `identity`, so a card written to the specification that "
+        "proves its identity by nothing, not even a signature, is not reported. On a "
+        "legacy card it checks only that an `id` or `identity` key exists, not what "
+        "it holds: "
         "`\"id\": \"\"` and `\"identity\": null` both satisfy it, and nothing looks for a "
         "signature or any other proof of the identity. The other condition, an "
-        "`http://` address in a top-level `url`, `endpoint`, `baseUrl` or "
-        "`base_url`, does not look under `additionalInterfaces`. "
+        "`http://` address, is read in a top-level `url`, `endpoint`, `baseUrl` or "
+        "`base_url` and in the `url` of each `supportedInterfaces` and "
+        "`additionalInterfaces` entry; a skill's `url` and an OAuth `tokenUrl` are "
+        "not read. "
         "A URL that Node, requests and Rust's `url` crate read differently from curl, "
         "httpx and urlsplit, which keep a backslash inside the authority, is judged "
         "by the less safe of the two readings."

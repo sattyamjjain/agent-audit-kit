@@ -98,23 +98,129 @@ def _check_capabilities(
     return findings
 
 
+#: A card that is written to A2A 1.0: its interface list and the name 1.0
+#: gives the security requirements.
+_V1_FIELDS = ("supportedInterfaces", "securityRequirements")
+
+#: Every other card field the A2A specification defines (0.1 to 0.3) that the
+#: shape this module's first rules were written for does without.
+_PRE_V1_FIELDS = (
+    "securitySchemes", "security", "protocolVersion", "preferredTransport",
+    "additionalInterfaces", "signatures", "supportsAuthenticatedExtendedCard",
+    "defaultInputModes", "defaultOutputModes",
+)
+
+_V1_PROTOCOL_RE = re.compile(r"\s*v?[1-9][0-9]*(?:\.|\s*$)")
+
+ERA_V1 = "1.0"
+ERA_PRE_V1 = "pre-1.0"
+ERA_LEGACY = "legacy"
+
+
+def _card_era(data: dict[str, Any]) -> str:
+    """Which shape a card is written in: `ERA_V1`, `ERA_PRE_V1` or `ERA_LEGACY`.
+
+    `ERA_V1`: `supportedInterfaces` or `securityRequirements`, or a top-level
+    `protocolVersion` of 1 or above. `ERA_PRE_V1`: any other field the A2A
+    specification defines on a card from 0.1 to 0.3 (`_PRE_V1_FIELDS`). A
+    protocol version or a transport name alone cannot place a pre-1.0 card more
+    finely: 0.2.0 had neither, 0.2.5 had both. `ERA_LEGACY`: none of them, which
+    leaves the shape this module's first rules were written for, a card `id` or
+    `identity`, an `authentication` object and a skill `inputSchema`.
+
+    No A2A version, 0.1 to 1.0, defines a card `id` or `identity` or a skill
+    `inputSchema`, so AAK-A2A-003 and the identity half of AAK-A2A-007 judge a
+    legacy card only. They used to judge every card, and the specification's
+    own sample card (section 8.5, kept verbatim under
+    `tests/fixtures/a2a_spec_cards/`) fired both, along with AAK-A2A-002, whose
+    check now reads the specification's security fields (`_security_gap`).
+    """
+    version = data.get("protocolVersion")
+    if any(key in data for key in _V1_FIELDS) or (
+        isinstance(version, str) and _V1_PROTOCOL_RE.match(version)
+    ):
+        return ERA_V1
+    if any(key in data for key in _PRE_V1_FIELDS):
+        return ERA_PRE_V1
+    return ERA_LEGACY
+
+
+def _requirement_schemes(entry: object) -> list[str]:
+    """The scheme names one security requirement asks a caller to satisfy.
+
+    A 0.2 or 0.3 requirement is OpenAPI's object of scheme name to scopes
+    (`{"google": ["openid"]}`); 1.0's JSON wraps the same map in `schemes`
+    (`{"schemes": {"google": {"list": ["openid"]}}}`). A bare string is read as
+    the one scheme it names.
+    """
+    if isinstance(entry, str):
+        return [entry] if entry.strip() else []
+    if not isinstance(entry, dict):
+        return []
+    inner = entry.get("schemes")
+    if len(entry) == 1 and isinstance(inner, dict):
+        return [str(name) for name in inner]
+    return [str(name) for name in entry]
+
+
+def _security_gap(data: dict[str, Any]) -> tuple[str, str] | None:
+    """Why a card with no `authentication` field requires no authentication,
+    and the text its line is found by; None when it requires some.
+
+    A2A 0.2 replaced 0.1's `authentication` with OpenAPI's pair: `securitySchemes`,
+    the schemes by name, and a list of requirements, `security` before 1.0 and
+    `securityRequirements` in 1.0 (whose own sample card in section 8.5 still
+    writes `security`, so both are read). A caller satisfies any one requirement,
+    and each requirement names the schemes it needs together, so a requirement
+    that names none lets a caller in with no credentials, as it does in OpenAPI.
+    Whether a requirement names a scheme the card declares, and whether the
+    server enforces it, are not read.
+    """
+    present = [key for key in ("securityRequirements", "security") if key in data]
+    if "securitySchemes" not in data and not present:
+        return "Agent Card has no authentication field", "capabilities"
+    schemes = data.get("securitySchemes")
+    if not isinstance(schemes, dict) or not schemes:
+        return "Agent Card declares no security scheme: securitySchemes is missing or empty", "securitySchemes"
+    where = f'"{present[0]}"' if present else '"securitySchemes"'
+    requirements: list[object] = []
+    for key in present:
+        value = data.get(key)
+        if isinstance(value, list):
+            requirements.extend(value)
+    if not requirements:
+        return ("Agent Card declares security schemes but no security requirement, "
+                "so it requires none of them"), where
+    if any(not _requirement_schemes(entry) for entry in requirements):
+        return ("Agent Card lists a security requirement that names no scheme, "
+                "which lets a caller in with no credentials"), where
+    return None
+
+
 def _check_authentication(
     data: dict[str, Any],
     rel_path: str,
     raw_text: str,
 ) -> list[Finding]:
-    """AAK-A2A-002: Check for missing or none-type authentication."""
+    """AAK-A2A-002: Check for missing or none-type authentication.
+
+    With no `authentication` (or `auth`) field, a card that declares a scheme
+    and requires it through the specification's security fields has declared
+    authentication (`_security_gap`).
+    """
     findings: list[Finding] = []
     auth = data.get("authentication", data.get("auth"))
 
     if auth is None:
-        # No auth field at all
-        findings.append(make_finding(
-            "AAK-A2A-002",
-            rel_path,
-            "Agent Card has no authentication field",
-            find_line_number(raw_text, "capabilities") or 1,
-        ))
+        gap = _security_gap(data)
+        if gap is not None:
+            evidence, key = gap
+            findings.append(make_finding(
+                "AAK-A2A-002",
+                rel_path,
+                evidence,
+                find_line_number(raw_text, key) or 1,
+            ))
     elif isinstance(auth, dict):
         auth_type = auth.get("type", "")
         if isinstance(auth_type, str) and auth_type.lower() == "none":
@@ -140,8 +246,15 @@ def _check_skills(
     rel_path: str,
 ) -> list[tuple[Finding, str]]:
     """AAK-A2A-003: Check for missing inputSchema in skill definitions; each finding
-    comes with the key its line is found by (see `placed`)."""
+    comes with the key its line is found by (see `placed`).
+
+    A legacy card only (`_card_era`): no A2A version defines a skill
+    `inputSchema`, a skill there names media types in `inputModes`, so a card
+    written to the specification has no field for this rule to ask for.
+    """
     findings: list[tuple[Finding, str]] = []
+    if _card_era(data) != ERA_LEGACY:
+        return findings
     skills = data.get("skills", [])
     if not isinstance(skills, list):
         return findings
@@ -318,13 +431,17 @@ def _check_impersonation(
     """AAK-A2A-007: Check for agent impersonation risk.
 
     Flags when:
-    - Agent card has neither 'id' nor 'identity' field, OR
+    - a legacy card (`_card_era`) has neither 'id' nor 'identity' field, OR
     - Any top-level URL/endpoint field uses HTTP.
+
+    The interface URLs are `_check_interface_urls`. No A2A version defines a
+    card `id` or `identity`, so a card written to the specification is not
+    asked for one.
     """
     findings: list[Finding] = []
 
     has_id = "id" in data or "identity" in data
-    if not has_id:
+    if not has_id and _card_era(data) == ERA_LEGACY:
         findings.append(make_finding(
             "AAK-A2A-007",
             rel_path,
@@ -342,6 +459,50 @@ def _check_impersonation(
                 find_line_number(raw_text, val),
             ))
 
+    return findings
+
+
+#: Where a card lists the addresses it serves A2A on: 1.0's interface list
+#: and the extra interfaces 0.3 lists beside its top-level `url`.
+_INTERFACE_LISTS = ("supportedInterfaces", "additionalInterfaces")
+
+
+def _check_interface_urls(
+    data: dict[str, Any],
+    rel_path: str,
+) -> list[tuple[Finding, str]]:
+    """AAK-A2A-007's HTTP condition on each interface's `url`; each finding comes
+    with the key its line is found by (see `placed`).
+
+    A 1.0 card names its addresses only here, so without this the rule read
+    none of them. A URL already reported from a top-level field, or from an
+    earlier interface, is not reported again: a 0.3 card commonly repeats its
+    `url` as the first of its `additionalInterfaces`.
+    """
+    findings: list[tuple[Finding, str]] = []
+    # The top-level fields `_check_impersonation` already judged: one of them is
+    # http exactly when the same string here is.
+    seen: set[str] = set()
+    for key in ("url", "endpoint", "baseUrl", "base_url"):
+        value = data.get(key)
+        if isinstance(value, str):
+            seen.add(value)
+    for list_key in _INTERFACE_LISTS:
+        interfaces = data.get(list_key)
+        if not isinstance(interfaces, list):
+            continue
+        for i, interface in enumerate(interfaces):
+            if not isinstance(interface, dict):
+                continue
+            url = interface.get("url")
+            if not isinstance(url, str) or url in seen or not _is_http(url):
+                continue
+            seen.add(url)
+            findings.append((make_finding(
+                "AAK-A2A-007",
+                rel_path,
+                f"Agent interface {list_key}[{i}] uses HTTP: {url}",
+            ), url))
     return findings
 
 
@@ -369,6 +530,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
         findings.extend(_check_jwt_lifetime(data, rel_path, raw_text))
         findings.extend(_check_jwt_validation(data, rel_path, raw_text))
         findings.extend(_check_impersonation(data, rel_path, raw_text))
+        findings.extend(placed(raw_text, _check_interface_urls(data, rel_path)))
         findings.extend(_check_2026_gaps(data, rel_path, raw_text))
         findings.extend(_check_pq_jose(data, card_path, rel_path, raw_text))
 

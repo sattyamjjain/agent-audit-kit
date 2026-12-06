@@ -1,9 +1,16 @@
 """Rust dangerous-sink pattern scanner.
 
-This is a **regex pattern scan**, not a real taint analyzer. It looks for
-dangerous sinks (std::process::Command with format!, std::fs::write with
-interpolated paths, unsafe blocks, etc.) in Rust files that mention MCP
-or tool. It does NOT model flow from user-controlled sources.
+This is a **regex pattern scan**, not a real taint analyzer. It looks, line
+by line, for two sink shapes in Rust files that mention `mcp` or `tool` as a
+whole word: `std::process::Command::new` or `.arg` given a `format!` string
+(AAK-TAINT-001), and a `sql!`, `query!` or `query_as!` macro given a `format!`
+string or a concatenation (AAK-TAINT-005). It does NOT model flow from
+user-controlled sources.
+
+It no longer reports `unsafe` blocks. Every `unsafe {` in such a file used to
+be reported as the CRITICAL eval/exec rule, "Tool parameter flows to
+eval/exec", yet Rust has no eval and an `unsafe` block says nothing about where
+a tool's input goes. The eval/exec rule reads no Rust.
 
 The module used to be named `rust_scan.py` and documented as "Rust taint
 analysis". That overstated what the scanner does; a true Rust taint
@@ -47,14 +54,6 @@ _DANGEROUS_SINKS: list[tuple[re.Pattern[str], str, str]] = [
         ),
         "AAK-TAINT-001",
         "Command .arg() with format! string (shell injection risk)",
-    ),
-    # AAK-TAINT-002: unsafe blocks in tool handler context
-    (
-        re.compile(
-            r"\bunsafe\s*\{",
-        ),
-        "AAK-TAINT-002",
-        "unsafe block detected in MCP tool handler",
     ),
     # AAK-TAINT-005: sql!/query! macros without parameterized queries
     # Detects sql!(format!(...)) or query!(&format!(...)) patterns
@@ -121,10 +120,10 @@ def _scan_file(
 
 
 def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
-    """Scan Rust (.rs) files for taint flows in MCP tool implementations.
+    """Scan Rust (.rs) files for dangerous sink patterns in MCP tool implementations.
 
-    Uses regex-based pattern matching (not AST) to detect dangerous sinks
-    in files that contain MCP or tool patterns.
+    Uses regex-based pattern matching (not AST, no flow) to detect the sinks in
+    `_DANGEROUS_SINKS` in files that contain `mcp` or `tool` as a whole word.
 
     Args:
         project_root: The root directory of the project to scan.

@@ -1,0 +1,48 @@
+{
+  "name": "Notes agent",
+  "description": "Keeps a list of notes.",
+  "version": "1.0.0",
+  "supportedInterfaces": [
+    {
+      "url": "https://agents.example.com/notes/a2a/v1",
+      "protocolBinding": "JSONRPC",
+      "protocolVersion": "1.0"
+    }
+  ],
+  "capabilities": {
+    "streaming": true
+  },
+  "securitySchemes": {
+    "oauth": {
+      "oauth2SecurityScheme": {
+        "flows": {
+          "clientCredentials": {
+            "tokenUrl": "http://auth.example.com/token",
+            "scopes": {
+              "notes": "Read and write notes"
+            }
+          }
+        }
+      }
+    }
+  },
+  "securityRequirements": [
+    {
+      "schemes": {
+        "oauth": {
+          "list": ["notes"]
+        }
+      }
+    }
+  ],
+  "defaultInputModes": ["text/plain"],
+  "defaultOutputModes": ["text/plain"],
+  "skills": [
+    {
+      "id": "add_note",
+      "name": "Add note",
+      "description": "Adds a note.",
+      "tags": ["notes"]
+    }
+  ]
+}

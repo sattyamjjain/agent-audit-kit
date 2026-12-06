@@ -1,0 +1,33 @@
+{
+  "name": "Notes agent",
+  "description": "Keeps a list of notes.",
+  "url": "https://agents.example.com/notes",
+  "preferredTransport": "JSONRPC",
+  "protocolVersion": "0.3.0",
+  "version": "1.0.0",
+  "capabilities": {
+    "streaming": true
+  },
+  "securitySchemes": {
+    "bearer": {
+      "type": "http",
+      "scheme": "bearer"
+    }
+  },
+  "security": [
+    {
+      "bearer": []
+    }
+  ],
+  "defaultInputModes": ["application/json"],
+  "defaultOutputModes": ["application/json"],
+  "skills": [
+    {
+      "id": "add_note",
+      "name": "Add note",
+      "description": "Adds a note.",
+      "tags": ["notes"],
+      "inputModes": ["application/json"]
+    }
+  ]
+}
