@@ -56,7 +56,16 @@ not count towards AAK-TAINT-007 either way.
 Each rule's full limitation text is on its page; the
 [per-rule index](../rules/index.md) links them all.
 
-## TypeScript, JavaScript and Rust
+## TypeScript and JavaScript
 
-These arms are pattern matches on the sink's own line, not data flow; each
-rule's page states which files they read and what they report.
+With the `taint` extra installed (the Docker image and the GitHub Action install
+it), a tree-sitter engine traces data flow from the tool handlers of nine
+frameworks; [TypeScript and JavaScript data flow](../taint.md) lists the entry
+points it reads and how far it follows an argument. Without the extra, these
+rules fall back to pattern matches on the sink's own line, and each finding says
+which of the two ran.
+
+## Rust
+
+The Rust arm is pattern matches on the sink's own line, not data flow; each
+rule's page states which files it reads and what it reports.
