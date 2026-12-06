@@ -22,6 +22,7 @@ nav:
   - Home: index.md
   - Getting started:
       - Getting started: getting-started.md
+      - Secure your MCP server: guides/secure-your-mcp-server.md
       - Suppress findings and adopt a baseline: how-to/suppress-and-baseline.md
       - 'LLM scan (opt-in, network)': llm-scan.md
       - 'MCP proxy (experimental)': proxy.md

@@ -194,9 +194,14 @@ def fix_cmd(path: str, dry_run: bool, cve_only: bool) -> None:
 @click.version_option(version=__version__)
 @click.argument("path", default=".", type=click.Path(exists=True, file_okay=True, dir_okay=True, resolve_path=True))
 @click.option("--badge", is_flag=True, default=False, help="Generate SVG badge (project-score mode only).")
+@click.option(
+    "--badge-json", is_flag=True, default=False,
+    help="Write a shields.io endpoint badge to the -o file and NAME-provenance.json beside it "
+         "(release, rule-bundle SHA-256, commit, date, counts; project-score mode only).",
+)
 @click.option("--aivss", is_flag=True, default=False, help="Annotate a SARIF file with AIVSS v0.8 scores.")
 @click.option("--output", "-o", "output_file", type=click.Path(), default=None)
-def score_cmd(path: str, badge: bool, aivss: bool, output_file: str | None) -> None:
+def score_cmd(path: str, badge: bool, badge_json: bool, aivss: bool, output_file: str | None) -> None:
     """Score a project (legacy AAK letter grade) OR annotate a SARIF
     file with AIVSS v0.8 scores via --aivss."""
     import json
@@ -204,6 +209,10 @@ def score_cmd(path: str, badge: bool, aivss: bool, output_file: str | None) -> N
     from agent_audit_kit.scoring import compute_score, generate_badge
 
     target = Path(path)
+    if badge_json and (badge or aivss or not output_file):
+        click.echo("score: --badge-json takes -o PATH (such as .aak/badge.json) and neither "
+                   "--badge nor --aivss.", err=True)
+        sys.exit(EXIT_ERROR)
 
     # SARIF mode: --aivss + a file path → annotate SARIF.
     if aivss:
@@ -264,6 +273,16 @@ def score_cmd(path: str, badge: bool, aivss: bool, output_file: str | None) -> N
         for f in failures:
             click.echo(f"  {f.evidence}", err=True)
         sys.exit(EXIT_FINDINGS)
+    if badge_json and output_file:
+        from agent_audit_kit.scoring.badge_json import write_badge_files
+
+        try:
+            written = write_badge_files(result, target, Path(output_file))
+        except OSError as exc:
+            click.echo(f"score: cannot write the badge: {exc}", err=True)
+            sys.exit(EXIT_ERROR)
+        click.echo(f"Badge written to {written[0]}")
+        click.echo(f"Provenance written to {written[1]}")
     if badge:
         svg = generate_badge(result.score or 0, result.grade or "F")
         if output_file:

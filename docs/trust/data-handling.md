@@ -61,7 +61,7 @@ from the scanned directory. Two options run `git` there: `--diff` and
 | `aak proxy` | Its event log (`~/.agent-audit-kit/proxy/<UTC time>-<port>.jsonl`, or the file `--log` names) and `~/.agent-audit-kit/proxy.pid`. Message bodies are logged only with `--log-bodies` |
 | `aak watch-cve` | `watch-state.json` (the CVEs already printed) and, with `--online`, `nvd-cache.json`, under `~/.agent-audit-kit/` or `$AAK_HOME` |
 | `aak corpus update` | The corpus files, in the installed package's `data/` directory |
-| `aak score`, `aak sbom`, `aak vex`, `aak coverage`, `aak export-rules` | The file `-o` (or `--out`) names, else standard output |
+| `aak score`, `aak sbom`, `aak vex`, `aak coverage`, `aak export-rules` | The file `-o` (or `--out`) names, else standard output. `aak score --badge-json` writes the badge `-o` names and `NAME-provenance.json` beside it, creating the directory; it reads the commit from the checkout's `.git` files and runs no `git` |
 
 ## Secrets in reports
 

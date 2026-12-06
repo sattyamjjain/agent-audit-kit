@@ -136,10 +136,20 @@ def rule_entry(rule: Any) -> dict:
     }
 
 
+def bundle_bytes() -> bytes:
+    """The rule bundle exactly as `write_bundle` writes it (`aak export-rules`)."""
+    return json.dumps(build_bundle(), indent=2, sort_keys=True).encode("utf-8")
+
+
+def bundle_sha256() -> str:
+    """The SHA-256 of this release's rule bundle: the digest `aak export-rules`
+    prints and a release publishes as `rules.json.sha256`."""
+    return hashlib.sha256(bundle_bytes()).hexdigest()
+
+
 def write_bundle(path: Path) -> str:
     """Write bundle to `path`. Returns the SHA-256 digest."""
-    bundle = build_bundle()
-    blob = json.dumps(bundle, indent=2, sort_keys=True).encode("utf-8")
+    blob = bundle_bytes()
     path.write_bytes(blob)
     return hashlib.sha256(blob).hexdigest()
 

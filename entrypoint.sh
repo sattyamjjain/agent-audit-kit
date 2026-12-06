@@ -22,6 +22,7 @@ set -euo pipefail
 #   $15 = write-sarif       (default: "true")
 #   $16 = baseline          (default: "")
 #   $17 = sarif-suppressed  (default: "omit")
+#   $18 = badge-json        (default: "")
 #
 # The slots are fixed. A new input takes the next number; a removed one keeps
 # its slot in action.yml's args as '' and is ignored here, so no later input
@@ -45,6 +46,7 @@ INPUT_UPDATE_FEEDS="${14:-true}"
 INPUT_WRITE_SARIF="${15:-true}"
 INPUT_BASELINE="${16:-}"
 INPUT_SARIF_SUPPRESSED="${17:-omit}"
+INPUT_BADGE_JSON="${18:-}"
 
 # upload-sarif never uploaded: it only printed the pointer to the upload step.
 # It is now the deprecated name of write-sarif, and a workflow that still sets
@@ -142,6 +144,26 @@ SCAN_EXIT=0
 "${CMD[@]}" || SCAN_EXIT=$?
 
 echo "::endgroup::"
+
+# ---------------------------------------------------------------------------
+# The badge (badge-json): a shields.io endpoint document of the project's grade
+# and its provenance file, from `score`, which scans again with every rule and
+# the project's own suppressions, so no input that narrows the scan above can
+# raise the grade. A badge that could not be written is a warning: the scan's
+# exit code stays the step's. Any file already at the path goes first, so a
+# failed run leaves no badge behind and an attest step reading it fails rather
+# than sign an old grade.
+# ---------------------------------------------------------------------------
+if [ -n "${INPUT_BADGE_JSON}" ]; then
+    echo "::group::AgentAuditKit badge"
+    rm -f -- "${INPUT_BADGE_JSON}"
+    BADGE_EXIT=0
+    agent-audit-kit score "${INPUT_PATH}" --badge-json -o "${INPUT_BADGE_JSON}" || BADGE_EXIT=$?
+    echo "::endgroup::"
+    if [ "${BADGE_EXIT}" -ne 0 ]; then
+        echo "::warning title=AgentAuditKit badge::agent-audit-kit score exited ${BADGE_EXIT}, so no badge was written to ${INPUT_BADGE_JSON} (exit 1: a scanner did not finish, so there is no grade to publish)."
+    fi
+fi
 
 # ---------------------------------------------------------------------------
 # Parse SARIF for counts

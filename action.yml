@@ -79,6 +79,10 @@ inputs:
     description: 'Whether the SARIF keeps findings an aak-ignore comment, a waiver or the baseline suppressed, as results carrying suppressions[] (include) or leaves them out (omit, the default). GitHub code scanning ignores suppressions[] and would open an alert for each included one.'
     required: false
     default: 'omit'
+  badge-json:
+    description: 'Path in the workspace, such as .aak/badge.json, for a shields.io endpoint badge of the project''s grade, written after the scan by `agent-audit-kit score PATH --badge-json -o <this path>`, with NAME-provenance.json beside it (release, rule-bundle SHA-256, commit, date, counts). The grade is read with every rule: the rules, exclude-rules, preset, ignore-paths, config and baseline inputs do not change it; only aak-ignore comments and the waivers and baseline in the project''s own .agent-audit-kit.yml do. Empty writes no badge. See https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/guides/secure-your-mcp-server.md'
+    required: false
+    default: ''
 
 outputs:
   findings-count:
@@ -116,3 +120,4 @@ runs:
     - ${{ inputs.write-sarif }}
     - ${{ inputs.baseline }}
     - ${{ inputs.sarif-suppressed }}
+    - ${{ inputs.badge-json }}
