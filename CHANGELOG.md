@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The pre-commit hook selected no file (its two types were ANDed), so it never ran; it now runs on any change to an agent config, instruction file, manifest, lockfile, workflow or Dockerfile, prints console output instead of writing SARIF into the tree, and `agent-audit-kit-all` runs on every commit. Run `pre-commit autoupdate` to pick it up.
+
 ## [0.6.39] - 2026-12-05
 
 ### Added

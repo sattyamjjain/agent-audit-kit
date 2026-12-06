@@ -43,6 +43,13 @@ repos:
       - id: agent-audit-kit
 ```
 
+The hook runs when a commit changes an agent config, instruction file, manifest,
+lockfile, workflow or Dockerfile, and fails the commit on a HIGH or CRITICAL
+finding. For an MCP server, whose source files carry the taint and sink rules, use
+`agent-audit-kit-all` instead: it runs on every commit. Releases up to 0.6.39
+published a hook that selected no file and never ran, so if your config pins one of
+them, run `pre-commit autoupdate`.
+
 In CI:
 
 ```yaml
@@ -222,7 +229,7 @@ Four of them read what an install leaves behind, not only what the repository de
 
 `runtime_advisories` reads the runtime a project runs on, which no dependency pin sees: Node.js, PHP and Python versions in Dockerfile `FROM` lines, version files, `engines.node`, managed `runtime:` keys and MCP launcher paths, plus Brotli and brotlicffi in lockfiles, against a bundled advisory file (PHP2Shell, CVE-2026-111497, Node.js's 11 Nov 2026 security release).
 
-<!-- test-count:total -->7,322<!-- /test-count --> test functions. 27 CLI commands. Releases are Sigstore-signed
+<!-- test-count:total -->7,340<!-- /test-count --> test functions. 27 CLI commands. Releases are Sigstore-signed
 and ship a deterministic rule bundle.
 
 Mechanical fix recipes cover <!-- fix-recipe-coverage:count -->11<!-- /fix-recipe-coverage --> of <!-- rule-count:total -->643<!-- /rule-count --> rules

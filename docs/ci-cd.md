@@ -25,14 +25,36 @@ repos:
     rev: v0.6.39
     hooks:
       - id: agent-audit-kit
-        # Stricter: fail on MEDIUM and above. This replaces the hook's default
-        # `--ci` (which always means --fail-on high), so set the threshold here.
-        # args: ['--fail-on', 'medium']
+        # Stricter: fail on MEDIUM and above. `args` replaces the hook's own
+        # arguments, so repeat the ones you want to keep.
+        # args: ['--fail-on', 'medium', '--severity', 'medium', '--quiet', '--no-step-summary']
 ```
 
-The hook runs `scan --ci`, so it fails on HIGH and CRITICAL findings, except the
-instruction-file rules `AAK-AGENT-001`, `-003` and `-006`, which report but don't
-fail it until their precision is published (see the [CLI exit codes](cli.md#exit-codes)).
+Two hooks are published:
+
+- `agent-audit-kit` runs when a commit changes a file AAK reads other than source
+  code: an MCP config, hook settings, a skill or plugin manifest, an instruction
+  file (`CLAUDE.md`, `AGENTS.md`, `.cursorrules`, `.mdc` rules), a package manifest
+  or lockfile, a workflow, a Dockerfile or Compose file, or an env file. A commit
+  that changes only source code skips it.
+- `agent-audit-kit-all` runs on every commit, source-only commits included. Use it
+  for an MCP server, whose source files carry the taint and sink rules:
+
+  ```yaml
+      hooks:
+        - id: agent-audit-kit-all
+  ```
+
+Both scan the whole project with `--fail-on high --severity high --quiet
+--no-step-summary`: they fail on HIGH and CRITICAL findings, print only those
+findings, and write no report file. pre-commit shows the output only when the hook
+fails. The instruction-file rules `AAK-AGENT-001`, `-003` and `-006` report but don't
+fail the hook until their precision is published (see the
+[CLI exit codes](cli.md#exit-codes)).
+
+Releases up to 0.6.39 published a hook whose file selection matched nothing, so it
+reported Skipped on every commit and never scanned. If your config pins one of them,
+run `pre-commit autoupdate`.
 
 ## GitLab CI
 

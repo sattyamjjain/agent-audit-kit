@@ -1,7 +1,12 @@
 # AgentAuditKit — Pre-commit Hook
 # Copy this to .pre-commit-config.yaml in your project root
 #
-# Scans MCP configs, settings, .env files, and package.json on every commit.
+# Runs when a commit changes an agent config, instruction file, manifest, lockfile,
+# workflow or Dockerfile, and fails the commit on a HIGH or CRITICAL finding.
+# For an MCP server, whose source files carry the taint and sink rules, use the id
+# agent-audit-kit-all instead: it runs on every commit.
+# Releases up to 0.6.39 published a hook that never ran; run `pre-commit autoupdate`
+# if your config pins one of them.
 # Install: pip install pre-commit && pre-commit install
 
 repos:
@@ -9,5 +14,6 @@ repos:
     rev: v0.6.39
     hooks:
       - id: agent-audit-kit
-        # Optional: customize severity threshold
-        # args: ['--severity', 'medium', '--fail-on', 'high']
+        # Optional: customize the severity threshold. `args` replaces the hook's
+        # own arguments, so repeat the ones you want to keep.
+        # args: ['--fail-on', 'medium', '--severity', 'medium', '--quiet', '--no-step-summary']
