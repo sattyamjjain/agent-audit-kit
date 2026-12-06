@@ -103,9 +103,12 @@ def test_every_instruction_file_hold_reads_instruction_files() -> None:
 def test_every_code_flow_hold_is_decided_by_the_taint_engine() -> None:
     """A code-flow rule is held only while its language's data-flow arm is
     unmeasured: its id is one a `_taint` adapter maps a sink class to."""
-    from agent_audit_kit.scanners._taint import _csharp, _jvm
+    from agent_audit_kit.scanners._taint import _csharp, _go, _jvm
 
-    engine_rules = set(_jvm.FAMILY.rule_of_bit.values()) | set(_csharp.FAMILY.rule_of_bit.values())
+    engine_rules = (
+        set(_jvm.FAMILY.rule_of_bit.values()) | set(_csharp.FAMILY.rule_of_bit.values())
+        | set(_go.FAMILY.rule_of_bit.values())
+    )
     for rule_id, hold in HELD.items():
         if hold is UNMEASURED_CODE_FLOW:
             assert rule_id in engine_rules, f"{rule_id} is held as code flow but no _taint adapter decides it"
@@ -116,7 +119,7 @@ def test_the_code_flow_holds_and_the_polyglot_results_agree() -> None:
     with no number says so; publishing a number and lifting its holds happen
     in one change."""
     text = " ".join(POLYGLOT_MD.read_text(encoding="utf-8").split())
-    for language, prefix in (("Java and Kotlin", "AAK-TAINT-JVM-"), ("C#", "AAK-TAINT-CSHARP-")):
+    for language, prefix in (("Java and Kotlin", "AAK-TAINT-JVM-"), ("C#", "AAK-TAINT-CSHARP-"), ("Go", "AAK-TAINT-GO-")):
         held = sorted(r for r, h in HELD.items() if h is UNMEASURED_CODE_FLOW and r.startswith(prefix))
         no_number = f"There is no number for {language} yet" in text
         assert no_number == bool(held), f"{POLYGLOT_MD.name} and rules/gating.py disagree about {language}"

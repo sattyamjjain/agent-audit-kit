@@ -44,7 +44,8 @@ every generated surface for a condition meant to disappear, and lifting it would
 touch each definition instead of one line.
 
 A second reason holds rules since the Java, Kotlin and C# data-flow arms: a rule
-for a language new to data flow (AAK-TAINT-JVM-*, AAK-TAINT-CSHARP-*) reports
+for a language new to data flow (AAK-TAINT-JVM-*, AAK-TAINT-CSHARP-*,
+AAK-TAINT-GO-*) reports
 but does not gate until ``benchmarks/taint_polyglot/RESULTS.md`` publishes its
 precision from 30 or more adjudicated findings with a Wilson lower bound of at
 least 60%, and leaves ``HELD`` in the change that publishes it.
@@ -104,6 +105,10 @@ HELD: dict[str, Hold] = {
     "AAK-TAINT-CSHARP-005": UNMEASURED_CODE_FLOW,
     "AAK-TAINT-CSHARP-006": UNMEASURED_CODE_FLOW,
     "AAK-SETTINGS-HELPER-002": UNMEASURED_SETTINGS,
+    "AAK-TAINT-GO-001": UNMEASURED_CODE_FLOW,
+    "AAK-TAINT-GO-003": UNMEASURED_CODE_FLOW,
+    "AAK-TAINT-GO-004": UNMEASURED_CODE_FLOW,
+    "AAK-TAINT-GO-005": UNMEASURED_CODE_FLOW,
 }
 
 NOT_GATING: frozenset[str] = frozenset(HELD)

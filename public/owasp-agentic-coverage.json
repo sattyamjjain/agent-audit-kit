@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
-  "last_updated": "2026-12-06T17:44:45Z",
+  "last_updated": "2026-12-06T17:49:41Z",
   "aak_version": "0.6.39",
-  "rule_count": 691,
+  "rule_count": 695,
   "coverage": [
     {
       "asi_id": "ASI01",
@@ -212,7 +212,7 @@
     {
       "asi_id": "ASI02",
       "title": "Tool Misuse and Exploitation",
-      "rule_density": 195,
+      "rule_density": 198,
       "detection": [
         {
           "mode": "static",
@@ -2144,6 +2144,30 @@
         },
         {
           "id": "AAK-TAINT-CSHARP-005",
+          "severity": "high",
+          "cve_references": [],
+          "aicm_references": [
+            "AIS-07"
+          ]
+        },
+        {
+          "id": "AAK-TAINT-GO-003",
+          "severity": "high",
+          "cve_references": [],
+          "aicm_references": [
+            "AIS-07"
+          ]
+        },
+        {
+          "id": "AAK-TAINT-GO-004",
+          "severity": "high",
+          "cve_references": [],
+          "aicm_references": [
+            "AIS-07"
+          ]
+        },
+        {
+          "id": "AAK-TAINT-GO-005",
           "severity": "high",
           "cve_references": [],
           "aicm_references": [
@@ -8969,11 +8993,11 @@
     {
       "asi_id": "ASI05",
       "title": "Unexpected Code Execution (RCE)",
-      "rule_density": 165,
+      "rule_density": 166,
       "detection": [
         {
           "mode": "static",
-          "text": "Hook commands, server launch lines, IDE tasks that run when a folder opens, Python startup hooks, install scripts, tool parameters that reach eval, exec or deserialisation (data flow in Python, and in TypeScript, JavaScript, Java, Kotlin and C# with the taint extra; patterns there without it), model files whose pickle imports a code-running callable, code that loads models through pickle or with remote code, MCP clients that write a server's icon into HTML, and LangChain prompt templates rendered as Jinja2 from text the code does not fix.",
+          "text": "Hook commands, server launch lines, IDE tasks that run when a folder opens, Python startup hooks, install scripts, tool parameters that reach eval, exec or deserialisation (data flow in Python, and in TypeScript, JavaScript, Java, Kotlin, C#, Go and Rust with the taint extra; patterns there without it, except in Go), model files whose pickle imports a code-running callable, code that loads models through pickle or with remote code, MCP clients that write a server's icon into HTML, and LangChain prompt templates rendered as Jinja2 from text the code does not fix.",
           "opt_in": "",
           "gap": false
         },
@@ -10811,6 +10835,14 @@
         {
           "id": "AAK-TAINT-CSHARP-006",
           "severity": "medium",
+          "cve_references": [],
+          "aicm_references": [
+            "AIS-07"
+          ]
+        },
+        {
+          "id": "AAK-TAINT-GO-001",
+          "severity": "critical",
           "cve_references": [],
           "aicm_references": [
             "AIS-07"

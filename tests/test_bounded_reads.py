@@ -260,6 +260,7 @@ _STAT_THEN_READ: tuple[tuple[str, str, int, dict[str, str]], ...] = (
     ("composition", ".claude/skills/s/run.py", 512_000, {".claude/skills/s/SKILL.md": "---\nname: s\n---\n"}),
     ("csharp_taint", "Tools.cs", 1_000_000, {}),
     ("hook_injection", ".clinerules/hooks/PreToolUse", 512_000, {}),
+    ("go_taint", "main.go", 1_000_000, {}),
     ("india_pii", "notes.md", 512_000, {}),
     ("jvm_taint", "src/Tools.java", 1_000_000, {}),
     ("llm_sql_rce", "server.py", 1_000_000, {}),

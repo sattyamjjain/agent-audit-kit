@@ -4,9 +4,10 @@ AAK-TAINT-001 to -005 report a tool argument that reaches a dangerous sink:
 a shell command, `eval`, a file path, a URL or a SQL query. In Python an AST
 pass decides them (`scanners/taint_analysis.py`). In TypeScript and JavaScript
 a tree-sitter engine does (`scanners/_taint/`), when its grammar is installed.
-The same engine reads Java, Kotlin and C# tool handlers under rule ids of their
-own ([Java and Kotlin](#java-and-kotlin), [C#](#c)), which do not fail a build
-until their precision is measured.
+The same engine reads Java, Kotlin, C# and Go tool handlers under rule ids of
+their own ([Java and Kotlin](#java-and-kotlin), [C#](#c), [Go](#go)), which do
+not fail a build until their precision is measured, and Rust's rmcp tool
+handlers under AAK-TAINT-001, -003, -004 and -005 ([Rust](#rust)).
 
 ## Installing it
 
@@ -16,11 +17,14 @@ pip install "agent-audit-kit[taint]"
 
 The extra adds `tree-sitter` (0.23 or later), `tree-sitter-typescript` (0.23
 or later), `tree-sitter-java` (0.23 or later), `tree-sitter-kotlin` (1.0 or
-later) and `tree-sitter-c-sharp` (0.23.1 or later; exactly 0.23.1 on Python
-3.9, the last release with a 3.9 wheel), all prebuilt wheels. The Docker image
-installs it, and so does the GitHub Action, which runs that image; the
-TypeScript grammar added 6.6 MB to the image and the Java, Kotlin and C#
-grammars add 12.0 MB more.
+later), `tree-sitter-c-sharp` (0.23.1 or later; exactly 0.23.1 on Python
+3.9, the last release with a 3.9 wheel), `tree-sitter-go` (0.23 or later;
+below 0.24 on Python 3.9) and `tree-sitter-rust` (0.23 or later; below 0.23.3
+on Python 3.9, whose py-tree-sitter cannot load the later builds), all
+prebuilt wheels. The Docker image installs it, and so does the GitHub Action,
+which runs that image; the TypeScript grammar added 6.6 MB to the image, the
+Java, Kotlin and C# grammars 12.0 MB more, and the Go and Rust grammars 2.5 MB
+more.
 
 Without it, the TypeScript and JavaScript arms fall back to sink patterns:
 every `eval(`, `child_process.exec(` or interpolated `.query(` in a file that
@@ -152,6 +156,66 @@ name to the end of the block. EF Core's `FromSql`, `FromSqlInterpolated` and
 `ExecuteSqlInterpolated` take an interpolated string as parameters and are not
 sinks.
 
+## Go
+
+`scanners/go_taint.py` reads `.go` files with the Go grammar. A file is parsed
+only when it calls `AddTool` and imports `github.com/mark3labs/mcp-go` or
+`github.com/modelcontextprotocol/go-sdk`.
+
+| SDK | Registration | Source |
+|---|---|---|
+| mcp-go | `s.AddTool(tool, handler)`, `handler(ctx, request mcp.CallToolRequest)` | what `request.GetArguments()`, `GetRawArguments()`, `RequireString(...)`, `GetString(...)` and their slice forms return; `request.Params.Arguments`; the destination of `request.BindArguments(&v)` |
+| mcp-go, typed | `s.AddTool(tool, mcp.NewTypedToolHandler(h))` or `NewStructuredToolHandler(h)` | `h`'s third parameter, and the above |
+| MCP Go SDK | `mcp.AddTool(server, tool, handler)`, `handler(ctx, req *mcp.CallToolRequest, in In)` | `in`, and `req.Params.Arguments` |
+| MCP Go SDK, raw | `server.AddTool(tool, handler)`, `handler(ctx, req *mcp.CallToolRequest)` | `req.Params.Arguments`, and so the destination of `json.Unmarshal(req.Params.Arguments, &v)` |
+
+The handler is a function literal, or a function or method the same file
+declares (`handle`, `h.handle`). mcp-go's number and bool getters and the tool's
+name are not sources.
+
+| Rule | Severity | Sinks |
+|---|---|---|
+| AAK-TAINT-GO-001 | CRITICAL | `exec.Command` and `exec.CommandContext`: the program, or the script a shell gets after `-c` or `/c` |
+| AAK-TAINT-GO-003 | HIGH | `os.ReadFile`, `WriteFile`, `Open`, `OpenFile`, `Create`, `Remove`, `RemoveAll`, `Mkdir`, `MkdirAll`, `Truncate`, `Rename`; `ioutil.ReadFile` and `WriteFile`; through `filepath.Join`, `Clean`, `Abs` and the like |
+| AAK-TAINT-GO-004 | HIGH | `http.Get`, `Head`, `Post`, `PostForm`, `http.NewRequest` and `NewRequestWithContext`, and the same methods on an `http.Client` the file declares or on `http.DefaultClient` |
+| AAK-TAINT-GO-005 | HIGH | a query built by `fmt.Sprintf`, `+`, `+=` or a `strings.Builder` reaching `database/sql`'s `Query`, `QueryRow`, `Exec`, `Prepare` or their `Context` forms |
+
+What clears a value: a number parsed from it (`strconv.Atoi`), and for paths
+`filepath.Base`. A path check in an `if` condition guards the name it checks,
+and a path built in place from that name, to the end of the block:
+`filepath.IsLocal(name)`, a checked `filepath.Rel` (`rel, err :=
+filepath.Rel(root, full); if err != nil || strings.HasPrefix(rel, "..")`), a
+`strings.HasPrefix` on a path from `filepath.Clean`, `Join`, `Abs` or
+`EvalSymlinks`, or a call whose name says it checks containment. A call on an
+`os.Root` (`os.OpenRoot(dir)`) is not a sink. Go has no pattern arm: without the
+grammar no Go file is analysed, and the scan says so.
+
+## Rust
+
+`scanners/rust_pattern_scan.py` reads a `.rs` file only when it holds `#[tool`,
+`tool_router`, `ServerHandler` or `rmcp::`, and asks the engine first.
+
+| SDK | Handler | Source |
+|---|---|---|
+| rmcp | a method with `#[tool]` or `#[tool(...)]`, in a file importing `rmcp` | the names a `Parameters(...)` or `Parameters<T>` parameter binds; the older `#[tool(param)]` and `#[tool(aggr)]` parameters |
+| rmcp, low level | `call_tool(&self, request, context)` in an `impl ServerHandler for ...` | `request.arguments` |
+
+| Rule | Sinks |
+|---|---|
+| AAK-TAINT-001 | `Command::new` (std or tokio) given the argument as the program; a shell (`sh`, `bash` and the rest) given `-c` and then the argument in a `.arg` or `.args`, on the builder chain or on a variable holding the command; `libc::system` and `libc::popen` |
+| AAK-TAINT-003 | `std::fs` and `tokio::fs` reads, writes, creates, removes, copies, renames and permission changes, `File::open`, `File::create`, `OpenOptions`'s `open`, through `Path::new`, `PathBuf::from` and `join` |
+| AAK-TAINT-004 | `reqwest::get`, and a reqwest `Client`'s `get`, `post`, `put`, `patch`, `delete`, `head` and `request` |
+| AAK-TAINT-005 | SQL built by `format!`, `+` or `push_str` reaching `sqlx::query`, `query_as` or `query_scalar`, a rusqlite or tokio-postgres `execute`, `query`, `query_row`, `prepare` or `batch_execute`, or a `query!`, `query_as!` or `sql!` macro holding a `format!` |
+
+What clears a value: `file_name()` for paths, a number parsed with a turbofish
+(`x.parse::<u32>()`), and a `starts_with` check in an `if` condition on a path
+from `canonicalize()`, directly or through a `match` on its result. No `unsafe`
+block is a sink: it says nothing about where a tool's input goes. A file the
+engine does not decide (no grammar, or no handler it recognises) gets the sink
+patterns it had before: `Command::new` or `.arg` given a `format!` string, and a
+`sql!`, `query!` or `query_as!` macro given one or a concatenation, on the
+call's own line.
+
 ## Java, Kotlin and C#: scope and fallback
 
 Both arms follow a tool argument within its handler, lambdas written inside it
@@ -171,8 +235,11 @@ analysis]`. It sees no guard and no sanitizer, so it reports some lines the
 data-flow arm clears. With the grammar, a file whose handlers the engine does
 not recognise is read by neither arm.
 
-`ScanResult.analysis` has a row for `java`, `kotlin` and `csharp` as it has for
-`typescript`.
+`ScanResult.analysis` has a row for `java`, `kotlin`, `csharp`, `go` and `rust`
+as it has for `typescript`. Go and Rust follow a tool argument as far as the
+other languages do (within the handler and into one function the same file
+defines, called by name or, in Rust, as a `self` method); a Go method call
+(`h.run(cmd)`) and a value kept in a struct field are not followed.
 
 ## TypeScript and JavaScript: scope
 
@@ -222,7 +289,8 @@ Each finding's evidence ends with the path that decided it:
 
 The scan reports it too, as `analysis` in the JSON report and
 `properties.aakAnalysis` in the SARIF run: per language, `status`
-(`data-flow` or `pattern-fallback`), `grammar`, `candidateFiles` (files
+(`data-flow`, `pattern-fallback`, or `not-analysed` for Go, which has no
+pattern arm), `grammar`, `candidateFiles` (files
 holding a call named like a tool registration, the cheap test that picks what
 to parse) and `analysedFiles` (those the engine decided). The console prints a
 NOTE when such files exist but the grammar is missing.
@@ -230,9 +298,11 @@ NOTE when such files exist but the grammar is missing.
 ## Gating
 
 AAK-TAINT-001 to -005 gate builds as they did before the engine: their ids are
-not new, and the TypeScript arm of AAK-TAINT-004 is the only part new to a rule.
+not new. The TypeScript arm of AAK-TAINT-004 and the Rust arms of AAK-TAINT-003
+and -004 are the parts new to a rule; the Rust arm replaces the Rust patterns
+on the same ids, as the TypeScript arm did.
 
-AAK-TAINT-JVM-* and AAK-TAINT-CSHARP-* report at their severity but do not fail
+AAK-TAINT-JVM-*, AAK-TAINT-CSHARP-* and AAK-TAINT-GO-* report at their severity but do not fail
 a build (`--fail-on`, `--ci`, the GitHub Action, `aak diff --fail-on-new`) until
 [`benchmarks/taint_polyglot/RESULTS.md`](https://github.com/sattyamjjain/agent-audit-kit/blob/main/benchmarks/taint_polyglot/RESULTS.md)
 publishes 30 or more adjudicated findings for a rule with a Wilson lower bound

@@ -1,6 +1,6 @@
 {
   "_comment": "count = scanner modules the engine registers and runs. unregistered_shims are back-compat re-exports kept so old import paths resolve; they run no detection of their own. count + len(unregistered_shims) == non-private *.py files in agent_audit_kit/scanners/, asserted by scripts/check_counts.py.",
-  "count": 142,
+  "count": 143,
   "scanners": [
     {
       "module": "a2a_code",
@@ -97,6 +97,10 @@
     {
       "module": "gha_hardening",
       "name": "GitHub Actions SHA-pin, secret-dump and publish-gate (AAK-GHA-PUBLISH-GATE-001) policy"
+    },
+    {
+      "module": "go_taint",
+      "name": "Go MCP tool-handler data flow (mcp-go, go-sdk)"
     },
     {
       "module": "gpt_researcher_transport_flip",
@@ -444,7 +448,7 @@
     },
     {
       "module": "rust_pattern_scan",
-      "name": "Rust pattern scan"
+      "name": "Rust MCP tool-handler data flow (rmcp) and sink patterns"
     },
     {
       "module": "sandbox_self_disable",

@@ -106,22 +106,31 @@ def suppressed_summary(result: ScanResult) -> str:
 
 
 #: What a report calls each language `ScanResult.analysis` names.
-_LANGUAGE_NAMES = {"typescript": "TypeScript or JavaScript", "java": "Java", "kotlin": "Kotlin", "csharp": "C#"}
+_LANGUAGE_NAMES = {
+    "typescript": "TypeScript or JavaScript", "java": "Java", "kotlin": "Kotlin", "csharp": "C#",
+    "go": "Go", "rust": "Rust",
+}
 
 
 def analysis_notes(analysis: dict[str, dict[str, str]]) -> list[str]:
-    """A line per language whose tool handlers were pattern-matched because the
-    data-flow grammar is not installed; nothing when data flow ran or no file
-    of that language holds a tool registration."""
+    """A line per language whose tool handlers were pattern-matched, or not read
+    at all (a language with no pattern arm), because the data-flow grammar is
+    not installed; nothing when data flow ran or no file of that language holds
+    a tool registration."""
     lines = []
     for lang, row in sorted(analysis.items()):
         candidates = int(row.get("candidateFiles", "0") or 0)
-        if row.get("status") != "pattern-fallback" or not candidates:
+        status = row.get("status")
+        if status not in ("pattern-fallback", "not-analysed") or not candidates:
             continue
         held = "file holds a tool registration; its" if candidates == 1 else "files hold tool registrations; their"
+        did = (
+            "matched sink patterns instead of tracing data flow" if status == "pattern-fallback"
+            else "were not traced, and no pattern arm reads them"
+        )
         lines.append(
             f"NOTE: {candidates} {_LANGUAGE_NAMES.get(lang, lang)} {held} "
-            "AAK-TAINT-* checks matched sink patterns instead of tracing data flow. "
+            f"AAK-TAINT-* checks {did}. "
             'Install "agent-audit-kit[taint]" to trace it.'
         )
     return lines

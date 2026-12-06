@@ -31,7 +31,7 @@ import pytest
 from agent_audit_kit.engine import run_scan
 from agent_audit_kit.rules.builtin import RULES
 from agent_audit_kit.scanners import _taint
-from agent_audit_kit.scanners._taint import _csharp, _jvm, _ts
+from agent_audit_kit.scanners._taint import _csharp, _go, _jvm, _rust, _ts
 
 FIXTURES = Path(__file__).parent / "fixtures" / "limitations"
 RULE_DIRS = sorted(p for p in FIXTURES.iterdir() if p.is_dir()) if FIXTURES.is_dir() else []
@@ -53,12 +53,16 @@ def _languages(rule_id: str) -> tuple[str, ...]:
         return ("java", "kotlin")
     if rule_id.startswith("AAK-TAINT-CSHARP-"):
         return ("csharp",)
+    if rule_id.startswith("AAK-TAINT-GO-"):
+        return ("go",)
+    if rule_id in ("AAK-TAINT-001", "AAK-TAINT-003", "AAK-TAINT-004", "AAK-TAINT-005"):
+        return ("typescript", "rust")
     return ("typescript",)
 
 
 def _needs_grammar(rule_dir: Path) -> None:
     languages = _languages(rule_dir.name)
-    data_flow = (rule_dir / "blind_spot_fallback").is_dir() or languages != ("typescript",)
+    data_flow = (rule_dir / "blind_spot_fallback").is_dir() or not set(languages) <= {"typescript", "rust"}
     if data_flow and not all(_taint.available(lang) for lang in languages):
         pytest.skip("the [taint] extra is not installed, so the data-flow pair cannot be judged")
 
@@ -67,6 +71,8 @@ def _no_grammar(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(_ts, "parser", lambda dialect: None)
     monkeypatch.setattr(_jvm, "parser", lambda lang: None)
     monkeypatch.setattr(_csharp, "parser", lambda lang="csharp": None)
+    monkeypatch.setattr(_go, "parser", lambda lang="go": None)
+    monkeypatch.setattr(_rust, "parser", lambda lang="rust": None)
     assert not any(_taint.available(lang) for lang in _taint.LANGUAGES)
 
 

@@ -477,7 +477,7 @@
         "gap": false,
         "mode": "static",
         "opt_in": "",
-        "text": "Hook commands, server launch lines, IDE tasks that run when a folder opens, Python startup hooks, install scripts, tool parameters that reach eval, exec or deserialisation (data flow in Python, and in TypeScript, JavaScript, Java, Kotlin and C# with the taint extra; patterns there without it), model files whose pickle imports a code-running callable, code that loads models through pickle or with remote code, MCP clients that write a server's icon into HTML, and LangChain prompt templates rendered as Jinja2 from text the code does not fix."
+        "text": "Hook commands, server launch lines, IDE tasks that run when a folder opens, Python startup hooks, install scripts, tool parameters that reach eval, exec or deserialisation (data flow in Python, and in TypeScript, JavaScript, Java, Kotlin, C#, Go and Rust with the taint extra; patterns there without it, except in Go), model files whose pickle imports a code-running callable, code that loads models through pickle or with remote code, MCP clients that write a server's icon into HTML, and LangChain prompt templates rendered as Jinja2 from text the code does not fix."
       },
       {
         "gap": false,
@@ -32370,6 +32370,178 @@
         "nist_ai_600_1_references": "derived",
         "owasp_llm_references": "derived"
       },
+      "rule_id": "AAK-TAINT-GO-001",
+      "severity": "critical",
+      "title": "Go MCP tool argument reaches a shell or a chosen program"
+    },
+    {
+      "category": "taint-analysis",
+      "cosai_mcp": [
+        "MCP-T3"
+      ],
+      "cve_references": [],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 9 - Risk Management"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-09"
+      ],
+      "nsa_mcp_csi": [
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)"
+      ],
+      "owasp_agentic": [
+        "ASI02 Tool Misuse and Exploitation"
+      ],
+      "owasp_llm_2025": [
+        "LLM05:2025",
+        "LLM06:2025"
+      ],
+      "owasp_mcp": [
+        "MCP05:2025 Command Injection & Execution"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-TAINT-GO-003",
+      "severity": "high",
+      "title": "Go MCP tool argument reaches a file path"
+    },
+    {
+      "category": "taint-analysis",
+      "cosai_mcp": [
+        "MCP-T3"
+      ],
+      "cve_references": [],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 9 - Risk Management"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-09"
+      ],
+      "nsa_mcp_csi": [
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)"
+      ],
+      "owasp_agentic": [
+        "ASI02 Tool Misuse and Exploitation"
+      ],
+      "owasp_llm_2025": [
+        "LLM05:2025",
+        "LLM06:2025"
+      ],
+      "owasp_mcp": [
+        "MCP05:2025 Command Injection & Execution"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-TAINT-GO-004",
+      "severity": "high",
+      "title": "Go MCP tool argument chooses the URL of an outbound request"
+    },
+    {
+      "category": "taint-analysis",
+      "cosai_mcp": [
+        "MCP-T3"
+      ],
+      "cve_references": [],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 9 - Risk Management"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-09"
+      ],
+      "nsa_mcp_csi": [
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)"
+      ],
+      "owasp_agentic": [
+        "ASI02 Tool Misuse and Exploitation"
+      ],
+      "owasp_llm_2025": [
+        "LLM05:2025",
+        "LLM06:2025"
+      ],
+      "owasp_mcp": [
+        "MCP05:2025 Command Injection & Execution"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-TAINT-GO-005",
+      "severity": "high",
+      "title": "Go MCP tool argument is built into a SQL statement"
+    },
+    {
+      "category": "taint-analysis",
+      "cosai_mcp": [
+        "MCP-T3"
+      ],
+      "cve_references": [],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 9 - Risk Management",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [
+        "AML.T0050"
+      ],
+      "nist_ai_600_1": [
+        "NIST-600-1-09"
+      ],
+      "nsa_mcp_csi": [
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)",
+        "Filter and monitor output pipelines and chained execution (p.12)"
+      ],
+      "owasp_agentic": [
+        "ASI05 Unexpected Code Execution (RCE)"
+      ],
+      "owasp_llm_2025": [
+        "LLM05:2025"
+      ],
+      "owasp_mcp": [
+        "MCP05:2025 Command Injection & Execution"
+      ],
+      "reference_provenance": {
+        "atlas_references": "derived",
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
       "rule_id": "AAK-TAINT-JVM-001",
       "severity": "critical",
       "title": "Java or Kotlin MCP tool argument reaches a command the JVM runs"
@@ -33532,7 +33704,7 @@
       "mcp-server-card": 4,
       "secret-exposure": 26,
       "supply-chain": 359,
-      "taint-analysis": 30,
+      "taint-analysis": 34,
       "tool-poisoning": 34,
       "transport-security": 27,
       "trust-boundary": 41
@@ -33543,7 +33715,7 @@
       "MCP-T11": 289,
       "MCP-T12": 4,
       "MCP-T2": 167,
-      "MCP-T3": 181,
+      "MCP-T3": 185,
       "MCP-T4": 20,
       "MCP-T5": 24,
       "MCP-T6": 6,
@@ -33555,13 +33727,13 @@
       "Art. 10 - Data Governance": 393,
       "Art. 13 - Transparency": 44,
       "Art. 14 - Human Oversight": 32,
-      "Art. 15 - Robustness & Security": 531,
-      "Art. 9 - Risk Management": 374
+      "Art. 15 - Robustness & Security": 532,
+      "Art. 9 - Risk Management": 378
     },
     "by_maestro": {
       "MAESTRO-L1": 7,
       "MAESTRO-L2": 2,
-      "MAESTRO-L3": 469,
+      "MAESTRO-L3": 473,
       "MAESTRO-L4": 130,
       "MAESTRO-L5": 9,
       "MAESTRO-L6": 19,
@@ -33572,7 +33744,7 @@
       "AML.T0011.000": 3,
       "AML.T0011.001": 4,
       "AML.T0029": 2,
-      "AML.T0050": 42,
+      "AML.T0050": 43,
       "AML.T0051": 18,
       "AML.T0051.001": 5,
       "AML.T0055": 21,
@@ -33597,26 +33769,26 @@
       "NIST-600-1-06": 5,
       "NIST-600-1-07": 29,
       "NIST-600-1-08": 2,
-      "NIST-600-1-09": 310,
+      "NIST-600-1-09": 314,
       "NIST-600-1-12": 402
     },
     "by_nsa_mcp_csi": {
       "Choose supported MCP projects when possible (p.10)": 391,
-      "Constrain and sandbox tool execution (p.11)": 350,
-      "Design for boundaries (p.10)": 528,
-      "Filter and monitor output pipelines and chained execution (p.12)": 185,
+      "Constrain and sandbox tool execution (p.11)": 354,
+      "Design for boundaries (p.10)": 532,
+      "Filter and monitor output pipelines and chained execution (p.12)": 186,
       "Instrument for logging and detection (p.13)": 31,
       "Scan local network for open or vulnerable MCP servers (p.14)": 475,
       "Sign and verify MCP messages (p.12)": 502,
       "Track and patch MCP related vulnerabilities (p.13)": 396,
-      "Validate parameters (p.11)": 354
+      "Validate parameters (p.11)": 358
     },
     "by_owasp_agentic": {
       "ASI01": 22,
-      "ASI02": 195,
+      "ASI02": 198,
       "ASI03": 210,
       "ASI04": 389,
-      "ASI05": 165,
+      "ASI05": 166,
       "ASI06": 9,
       "ASI07": 43,
       "ASI08": 16,
@@ -33628,8 +33800,8 @@
       "LLM02:2025": 78,
       "LLM03:2025": 389,
       "LLM04:2025": 1,
-      "LLM05:2025": 185,
-      "LLM06:2025": 207,
+      "LLM05:2025": 189,
+      "LLM06:2025": 210,
       "LLM07:2025": 1,
       "LLM08:2025": 2,
       "LLM10:2025": 20
@@ -33639,7 +33811,7 @@
       "MCP02:2025": 42,
       "MCP03:2025": 19,
       "MCP04:2025": 291,
-      "MCP05:2025": 185,
+      "MCP05:2025": 189,
       "MCP06:2025": 6,
       "MCP07:2025": 142,
       "MCP08:2025": 4,
@@ -33647,36 +33819,36 @@
       "MCP10:2025": 24
     },
     "by_severity": {
-      "critical": 126,
-      "high": 308,
+      "critical": 127,
+      "high": 311,
       "info": 9,
       "low": 38,
       "medium": 210
     },
     "reference_provenance": {
       "cosai_mcp": {
-        "derived": 892,
+        "derived": 896,
         "reviewed": 0
       },
       "maestro": {
-        "derived": 704,
+        "derived": 708,
         "reviewed": 0
       },
       "mitre_atlas": {
-        "derived": 196,
+        "derived": 197,
         "reviewed": 0
       },
       "nist_ai_600_1": {
-        "derived": 776,
+        "derived": 780,
         "reviewed": 0
       },
       "owasp_llm_2025": {
-        "derived": 926,
+        "derived": 933,
         "reviewed": 0
       }
     },
     "total_cves_covered": 653,
-    "total_rules": 691
+    "total_rules": 695
   },
   "tool": "agent-audit-kit"
 }

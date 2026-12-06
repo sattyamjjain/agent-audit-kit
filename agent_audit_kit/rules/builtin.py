@@ -638,6 +638,10 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-TAINT-CSHARP-004": ["AIS-07"],
     "AAK-TAINT-CSHARP-005": ["AIS-07"],
     "AAK-TAINT-CSHARP-006": ["AIS-07"],
+    "AAK-TAINT-GO-001": ["AIS-07"],
+    "AAK-TAINT-GO-003": ["AIS-07"],
+    "AAK-TAINT-GO-004": ["AIS-07"],
+    "AAK-TAINT-GO-005": ["AIS-07"],
     "AAK-POISON-001": ["AIS-07"],
     "AAK-POISON-002": ["AIS-07"],
     "AAK-POISON-003": ["AIS-07"],
@@ -3808,6 +3812,23 @@ _TS_FLOW_LIMITATION = (
     "whose functions nest so deeply that reading each handler and helper once "
     "costs more than four times that tree, is refused and reported as not scanned."
 )
+# AAK-TAINT-001 and -003 to -005's Rust arm (`scanners/rust_pattern_scan.py`, which
+# asks `_taint/_rust.py` first). Each rule adds the sinks it reports, then what
+# the pattern arm reads without the grammar.
+_RUST_FLOW_LIMITATION = (
+    " The Rust arm reads a `.rs` file only when it holds `#[tool`, `tool_router`, "
+    "`ServerHandler` or `rmcp::`, so a helper module that reaches the sink for a "
+    "tool written in another file is not read. With the `taint` extra's Rust "
+    "grammar it traces data flow from an rmcp `#[tool]` method's `Parameters` (and "
+    "the older `#[tool(param)]` and `#[tool(aggr)]` parameters) and from "
+    "`request.arguments` in an `impl ServerHandler`'s `call_tool`, in a file that "
+    "imports `rmcp`, within the handler, closures inside it included, and into one "
+    "function or `self` method the same file defines, through its first eight "
+    "parameters; a value passed two calls deep or kept in a struct field is not "
+    "followed. Its caps are the TypeScript arm's. A file it does not decide "
+    "(without the grammar, or with no handler it recognises) is pattern-matched "
+    "instead."
+)
 
 _r(
     "AAK-TAINT-001",
@@ -3881,15 +3902,18 @@ _r(
         "(`@modelcontextprotocol/sdk/server/...`), registers a tool "
         "(`server.tool(`, `server.registerTool(`) or handles "
         "`CallToolRequestSchema`, so a tool module that does none of these, or a "
-        "FastMCP server (`server.addTool`), is not reported. "
-        "The Rust arm reads a `.rs` file only when it holds `mcp` or `tool` as a whole "
-        "word, in any case (`#[tool(` does; `rmcp` and `tool_router` alone do not), so "
-        "a helper module that runs the command for a tool from another file is not "
-        "read. In a file it reads, it reports `Command::new` or `.arg` given a "
-        "`format!` string on the call's own line, outside lines that start as a "
-        "comment, and follows nothing: a tool argument passed as it is "
-        "(`.arg(command)` after `.arg(\"-c\")`), or formatted into a variable first, "
-        "is not reported."
+        "FastMCP server (`server.addTool`), is not reported."
+        + _RUST_FLOW_LIMITATION
+        + " It reports the argument reaching `Command::new` (std or tokio) as the "
+        "program, the script a shell (`sh`, `bash` and the rest) is given in a "
+        "`.arg` or `.args` after `-c`, on the builder chain or on a variable holding "
+        "the command, or `libc::system` or `libc::popen`; an argument handed to a "
+        "fixed program other than a shell (`Command::new(\"git\").arg(rev)`) is not "
+        "reported. Without the grammar, or in a file whose handlers the data-flow arm "
+        "does not recognise, it reports `Command::new` or `.arg` given a `format!` "
+        "string on the call's own line, outside lines that start as a comment, and "
+        "follows nothing: a tool argument passed as it is (`.arg(command)` after "
+        "`.arg(\"-c\")`), or formatted into a variable first, is not reported."
         + _JS_BUNDLE_LIMITATION
     ),
 )
@@ -4002,6 +4026,15 @@ _r(
         "file imports the SDK's server modules, registers a tool or handles "
         "`CallToolRequestSchema`, so a FastMCP server (`server.addTool`) is not "
         "reported."
+        + _RUST_FLOW_LIMITATION
+        + " It reports the argument reaching the path of a `std::fs` or `tokio::fs` "
+        "read, write, create, remove, copy, rename or permission call, `File::open`, "
+        "`File::create` or `OpenOptions`'s `open`, through `Path::new`, `PathBuf::from` "
+        "and `join`. `file_name()` clears it, and so does a `starts_with` check in an "
+        "`if` condition on a name bound from `canonicalize()` (directly or through a "
+        "`match` on its result), from there to the end of the block, the branch it "
+        "rejects included. Listing a directory (`read_dir`) and reading metadata are "
+        "not reported. Without the grammar no Rust file is read for this rule."
         + _JS_BUNDLE_LIMITATION
     ),
 )
@@ -4012,7 +4045,8 @@ _r(
     "A @tool function parameter is passed to requests.get/post or urllib, "
     "enabling SSRF attacks. In TypeScript and JavaScript, with the taint extra "
     "installed, a tool handler's argument reaches the URL of fetch, axios, "
-    "http(s), got, undici or ky.",
+    "http(s), got, undici or ky; in Rust, with it, an rmcp tool's argument reaches "
+    "the URL of a reqwest request.",
     Severity.HIGH,
     Category.TAINT_ANALYSIS,
     "Validate the URL against a host allowlist and refuse internal and private "
@@ -4046,6 +4080,14 @@ _r(
         "chooses the path. A client made with `axios.create`, and any other "
         "instance, is not followed. Without the `taint` extra no TypeScript or "
         "JavaScript file is read for this rule."
+        + _RUST_FLOW_LIMITATION
+        + " It reports the argument reaching `reqwest::get`, or the URL of a reqwest "
+        "`Client`'s `get`, `post`, `put`, `patch`, `delete`, `head` or `request` on a "
+        "name or field declared as a `Client` or a client made in place, in a file "
+        "that names reqwest, but not after a fixed `scheme://host` and a `/`, `?` or "
+        "`#` in a `format!` string or a concatenation, whatever the path holds. "
+        "Another HTTP crate (`ureq`, `hyper`) is not read. Without the grammar no "
+        "Rust file is read for this rule."
     ),
 )
 
@@ -4060,9 +4102,11 @@ _r(
     "$queryRawUnsafe and $executeRawUnsafe (with the taint extra; without it, a "
     "template literal with an interpolation passed to .query(), .execute() or "
     ".raw(), a string literal concatenated into .query() or .execute(), and those "
-    "two Prisma calls, in an MCP server file); the Rust arm, a sql!, query! or query_as! macro given a "
-    "format! string or a concatenation that starts with a bare name "
-    "(`sql!(base + id)`).",
+    "two Prisma calls, in an MCP server file); the Rust arm, with the taint extra, "
+    "SQL built from an rmcp tool's argument reaching sqlx::query, a rusqlite or "
+    "tokio-postgres execute or query call, or a query! or sql! macro holding a "
+    "format! (without it, a sql!, query! or query_as! macro given a format! string or "
+    "a concatenation that starts with a bare name, `sql!(base + id)`).",
     Severity.HIGH,
     Category.TAINT_ANALYSIS,
     "Use parameterized queries. Never use f-strings or .format() for SQL.",
@@ -4095,11 +4139,18 @@ _r(
         "built into a variable first (`db.query(sql)`), or one whose `${` falls on a "
         "later line, is not reported. It reads a `.js`, `.jsx`, `.mjs` or `.cjs` file "
         "only when the file imports the SDK's server modules, registers a tool or "
-        "handles `CallToolRequestSchema`. The Rust arm reads a `.rs` file only when "
-        "it holds `mcp` or `tool` as a whole word, and only the macro forms, on the "
-        "macro's own line: `sqlx::query(&format!(...))`, the function rather than "
-        "the macro, and rusqlite's `conn.execute(&format!(...), [])` are not "
-        "reported."
+        "handles `CallToolRequestSchema`."
+        + _RUST_FLOW_LIMITATION
+        + " It reports SQL built from the argument by `format!`, a concatenation or "
+        "`push_str` reaching `sqlx::query`, `query_as` or `query_scalar`, an "
+        "`.execute`, `.query`, `.query_row`, `.prepare` or `.batch_execute` call "
+        "(rusqlite, tokio-postgres), or a `query!`, `query_as!` or `sql!` macro "
+        "holding a `format!`; a bound parameter (`.bind(title)`) and the caller's "
+        "whole query passed as it is are not reported. Without the grammar, or in a "
+        "file whose handlers the data-flow arm does not recognise, it reads only the "
+        "macro forms, on the macro's own line: `sqlx::query(&format!(...))`, the "
+        "function rather than the macro, and rusqlite's `conn.execute(&format!(...), "
+        "[])` are not reported."
         + _JS_BUNDLE_LIMITATION
     ),
 )
@@ -4518,6 +4569,138 @@ _r(
         _CS_FLOW_LIMITATION
         + " `TypeNameHandling` is read file-wide: settings made in another file are "
         "not seen. `XmlSerializer` and `DataContractSerializer` are not sinks."
+    ),
+)
+
+# ---------------------------------------------------------------------------
+# Go MCP tool-handler data flow (4 rules)
+# ---------------------------------------------------------------------------
+
+_GO_FLOW_LIMITATION = (
+    "The arm needs the `taint` extra's Go grammar: without it no Go file is "
+    "analysed, there is no pattern arm, and the scan's `analysis` entry for `go` "
+    "says `not-analysed`. It reads a `.go` file that calls `AddTool` and imports "
+    "`github.com/mark3labs/mcp-go` or `github.com/modelcontextprotocol/go-sdk`: "
+    "mcp-go's `AddTool(tool, handler)` (through `mcp.NewTypedToolHandler` or "
+    "`NewStructuredToolHandler` too), and the MCP Go SDK's `mcp.AddTool(server, "
+    "tool, handler)` and `server.AddTool(tool, handler)`. The handler must be a "
+    "function literal, or a function or method the same file declares; one from "
+    "another package (`s.AddTool(tool, handlers.Run)`) is not read, and neither is "
+    "a tool added through mcp-go's `AddTools`. Sources are what mcp-go's "
+    "`GetArguments`, `GetRawArguments`, `RequireString`, `GetString` and their "
+    "slice forms return, `BindArguments`' destination, `Params.Arguments`, and a "
+    "typed handler's input; mcp-go's number and bool getters and the tool's name "
+    "are not sources. A tool argument is followed within its handler, function "
+    "literals written inside it included, and into one function the same file "
+    "declares, called by name, through that function's first eight parameters; a "
+    "value passed to a method (`h.run(cmd)`), passed two calls deep, or stored in "
+    "a struct field and read in another function is not followed. A function of "
+    "another package the arm does not list returns nothing it follows. Names are "
+    "matched by spelling, so a variable that once held the argument still counts "
+    "after it is reassigned. A file over 1,000,000 bytes is not read, handlers past "
+    "the file's 2,000th are not analysed, and a file whose syntax tree holds more "
+    "than 2,000,000 nodes, or whose functions cost more than four times that tree "
+    "to read once each, is refused and reported as not scanned."
+)
+
+_r(
+    "AAK-TAINT-GO-001",
+    "Go MCP tool argument reaches a shell or a chosen program",
+    "A Go MCP tool handler's argument (mcp-go or the MCP Go SDK) reaches "
+    "`exec.Command` or `exec.CommandContext` as the program to run, or as the "
+    "script a shell (`sh`, `bash`, `cmd`, `powershell`) is given after `-c` or `/c`.",
+    Severity.CRITICAL,
+    Category.TAINT_ANALYSIS,
+    "Run a fixed program with the argument as its own element "
+    "(`exec.Command(\"git\", \"log\", \"--\", ref)`), never through a shell, and check "
+    "the argument against an allowlist first.",
+    sarif_name="GoTaintCommand",
+    owasp_mcp_references=["MCP05:2025"],
+    owasp_agentic_references=["ASI05"],
+    adversa_references=["ADV-INJECT-04"],
+    limitations=(
+        _GO_FLOW_LIMITATION
+        + " An argument given to a fixed program other than a shell is not reported "
+        "(`exec.Command(\"git\", \"clone\", url)`), and neither is a shell whose `-c` "
+        "sits in a slice built elsewhere and spread into the call "
+        "(`exec.Command(\"sh\", args...)`)."
+    ),
+)
+
+_r(
+    "AAK-TAINT-GO-003",
+    "Go MCP tool argument reaches a file path",
+    "A Go MCP tool handler's argument reaches the path of `os.ReadFile`, "
+    "`WriteFile`, `Open`, `OpenFile`, `Create`, `Remove`, `RemoveAll`, `Mkdir`, "
+    "`MkdirAll`, `Truncate` or `Rename`, or of `ioutil.ReadFile` or `WriteFile`, "
+    "directly or through `filepath.Join`, `Clean`, `Abs` and the like.",
+    Severity.HIGH,
+    Category.TAINT_ANALYSIS,
+    "Refuse a name `filepath.IsLocal` rejects before using it, or open it through an "
+    "`os.Root` (`os.OpenRoot(dir)`), which keeps every name inside its directory.",
+    sarif_name="GoTaintPathTraversal",
+    owasp_mcp_references=["MCP05:2025"],
+    owasp_agentic_references=["ASI02"],
+    adversa_references=["ADV-INJECT-06"],
+    limitations=(
+        _GO_FLOW_LIMITATION
+        + " A containment check is recognised only as `filepath.IsLocal`, a checked "
+        "`filepath.Rel` (`strings.HasPrefix(rel, \"..\")`), a `strings.HasPrefix` on a "
+        "path from `filepath.Clean`, `Join`, `Abs` or `EvalSymlinks`, or a call whose "
+        "name says it checks containment, in an `if` condition; it guards the name it "
+        "checks, and a path built in place from that name, from there to the end of "
+        "the enclosing block, the branch it rejects included. `filepath.Base` clears "
+        "the path, and a call on an `os.Root` is not a sink. Listing or inspecting a "
+        "path (`os.ReadDir`, `os.Stat`) is not reported, and the file helpers of other "
+        "packages (`afero`) are not sinks."
+    ),
+)
+
+_r(
+    "AAK-TAINT-GO-004",
+    "Go MCP tool argument chooses the URL of an outbound request",
+    "A Go MCP tool handler's argument reaches the URL of `http.Get`, `Head`, `Post` "
+    "or `PostForm`, of `http.NewRequest` or `NewRequestWithContext`, or of the same "
+    "methods on an `http.Client` the file declares or on `http.DefaultClient`.",
+    Severity.HIGH,
+    Category.TAINT_ANALYSIS,
+    "Fix the scheme and host in the code and let the argument choose only a path or "
+    "query value, or check the URL's host against an allowlist and refuse private "
+    "addresses before the request.",
+    sarif_name="GoTaintSsrf",
+    owasp_mcp_references=["MCP05:2025"],
+    owasp_agentic_references=["ASI02"],
+    adversa_references=["ADV-SSRF-02"],
+    limitations=(
+        _GO_FLOW_LIMITATION
+        + " A URL whose literal start fixes the scheme and host, followed by `/`, `?` "
+        "or `#`, in a concatenation or a `fmt.Sprintf` format, is not reported, "
+        "whatever the path holds. A client of another package (resty, "
+        "`retryablehttp`) and an `http.Client` field declared in another file are not "
+        "followed."
+    ),
+)
+
+_r(
+    "AAK-TAINT-GO-005",
+    "Go MCP tool argument is built into a SQL statement",
+    "A Go MCP tool handler's argument is built into SQL by `fmt.Sprintf`, `+`, `+=` "
+    "or a `strings.Builder` that reaches a `database/sql` `Query`, `QueryRow`, "
+    "`Exec` or `Prepare` call, or their `Context` forms, in a file that imports "
+    "`database/sql`.",
+    Severity.HIGH,
+    Category.TAINT_ANALYSIS,
+    "Pass every value the caller supplies as a query argument "
+    "(`db.QueryContext(ctx, \"SELECT ... WHERE name = ?\", name)`).",
+    sarif_name="GoTaintSqlInjection",
+    owasp_mcp_references=["MCP05:2025"],
+    owasp_agentic_references=["ASI02"],
+    adversa_references=["ADV-INJECT-07"],
+    limitations=(
+        _GO_FLOW_LIMITATION
+        + " Only `database/sql` methods are sinks: an ORM's or another driver's "
+        "raw-query API (`gorm`'s `Raw`, `pgx`'s `Query`) is not, and neither is the "
+        "caller's whole query passed as it is (`db.Query(query)`)."
     ),
 )
 

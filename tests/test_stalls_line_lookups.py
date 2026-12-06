@@ -55,6 +55,7 @@ from agent_audit_kit.scanners import (
     csharp_taint,
     dns_rebind,
     gha_hardening,
+    go_taint,
     guardrail_config,
     hook_injection,
     hook_rce,
@@ -89,6 +90,7 @@ from agent_audit_kit.scanners import (
     pq_server_config,
     pq_runtime,
     runtime_advisories,
+    rust_pattern_scan,
     secret_exposure,
     settings_helpers,
     shared_resource_authz,
@@ -981,6 +983,93 @@ def _patterns_unterminated(k: int) -> dict[str, str]:
     return {"T.java": _JAVA_HEAD + "/* \" { ( '" * k + "\n" + _java_tool("Runtime.getRuntime().exec(c);") + "}\n"}
 
 
+# Go and Rust data flow (`scanners/_taint/_go.py`, `_rust.py`).
+# The `k` imports a row adds come first, so a lookup that read the imports in
+# order would read all of them before the ones the handler's calls name.
+_GO_HEAD = 'package main\n\nimport (\n'
+_GO_STD = '\t"context"\n\t"database/sql"\n\t"encoding/json"\n\t"fmt"\n\t"os"\n'
+_MCP_GO = '\t"github.com/mark3labs/mcp-go/mcp"\n\t"github.com/mark3labs/mcp-go/server"\n'
+_GO_SDK = '\t"github.com/modelcontextprotocol/go-sdk/mcp"\n'
+_RUST_HEAD = (
+    "use rmcp::handler::server::wrapper::Parameters;\nuse rmcp::{tool, tool_router};\n"
+    "use std::process::Command;\n\n#[tool_router]\nimpl Ops {\n"
+)
+
+
+def _go_imports(k: int, sdk: str) -> str:
+    return (
+        _GO_HEAD + "".join(f'\t"x.io/p{i}"\n' for i in range(k)) + _GO_STD + sdk
+        + ")\n\nvar db *sql.DB\n\n"
+    )
+
+
+def _go_handlers(k: int) -> dict[str, str]:
+    """`k` types each declaring a method `handle`, and `k` registrations of a
+    method value `vI.handle`: each registration names every `handle`, and none is
+    looked up once the registration cap is reached."""
+    types = "".join(
+        f"type T{i} struct{{}}\n"
+        f"func (t *T{i}) handle(ctx context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) "
+        "{ return nil, os.Remove(request.GetString(\"p\", \"\")) }\n" for i in range(k))
+    main = "func main() {\n\ts := server.NewMCPServer(\"x\", \"1\")\n" + "".join(
+        f"\ts.AddTool(mcp.NewTool(\"t{i}\"), v{i}.handle)\n" for i in range(k)) + "}\n"
+    return {"main.go": _go_imports(0, _MCP_GO) + types + main}
+
+
+def _go_sprintf_chain(k: int) -> dict[str, str]:
+    """`k` imports, then one handler of `k` names each formatted from the one
+    before and each run as SQL: the `database/sql` import is looked up once, not
+    per call, and each finding names at most a fixed stretch of the chain."""
+    body = "\t\tq0 := request.GetString(\"q\", \"\")\n" + "".join(
+        f"\t\tq{i} := fmt.Sprintf(\"%s x\", q{i - 1})\n\t\t_, _ = db.Query(q{i})\n" for i in range(1, k))
+    main = (
+        "func main() {\n\ts := server.NewMCPServer(\"x\", \"1\")\n"
+        "\ts.AddTool(mcp.NewTool(\"t\"), func(ctx context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {\n"
+        + body + "\t\treturn nil, nil\n\t})\n}\n"
+    )
+    return {"main.go": _go_imports(k, _MCP_GO) + main}
+
+
+def _go_unmarshal_fanout(k: int) -> dict[str, str]:
+    """`k` imports, then one MCP Go SDK raw handler unmarshalling its arguments
+    into `k` values, each removed: every package-qualified call resolves its
+    package by name, not by a pass over the imports."""
+    body = "\tr := req.Params.Arguments\n" + "".join(
+        f"\t_ = json.Unmarshal(r, &a{i})\n\t_ = os.Remove(a{i}.P)\n" for i in range(k))
+    handler = "func h(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {\n" + body + "\treturn nil, nil\n}\n"
+    main = "func main() {\n\tsrv := mcp.NewServer(nil, nil)\n\tsrv.AddTool(&mcp.Tool{Name: \"t\"}, h)\n}\n"
+    return {"main.go": _go_imports(k, _GO_SDK) + handler + main}
+
+
+def _rust_tool_methods(k: int) -> dict[str, str]:
+    """`k` rmcp `#[tool]` methods, each running its argument, and one more whose
+    body nests `10 * k` `let` blocks: a declaration's value is read for its kind
+    up to a fixed length, not whole, so the nesting costs each level once."""
+    methods = "".join(
+        f'    #[tool(description = "t{i}")]\n'
+        f"    fn t{i}(&self, Parameters(A {{ cmd }}): Parameters<A>) -> String {{\n"
+        "        let _ = Command::new(&cmd).output();\n        String::new()\n    }\n" for i in range(k))
+    nested = "let v = { " * (10 * k) + "Command::new(&cmd).output()" + " }; v" * (10 * k)
+    deep = (
+        '    #[tool(description = "deep")]\n'
+        "    fn deep(&self, Parameters(A { cmd }): Parameters<A>) -> String {\n"
+        f"        let _ = {{ {nested} }};\n        String::new()\n    }}\n"
+    )
+    return {"src/server.rs": _RUST_HEAD + methods + deep + "}\n"}
+
+
+def _rust_arg_chain(k: int) -> dict[str, str]:
+    """One `Command` builder chain of `k` `.arg` links after `sh -c`: each link
+    reads the link before it, not the chain back to its root."""
+    chain = 'Command::new("sh").arg("-c")' + "".join(".arg(&cmd)" for _ in range(k)) + ".output()"
+    method = (
+        '    #[tool(description = "run")]\n'
+        "    fn run(&self, Parameters(A { cmd }): Parameters<A>) -> String {\n"
+        f"        let _ = {chain};\n        String::new()\n    }}\n"
+    )
+    return {"src/server.rs": _RUST_HEAD + method + "}\n"}
+
+
 # Protocol-0 pickles are ASCII, so these write as text like every other row.
 _PICKLE_TAIL = "cos\nsystem\n(S'x'\ntR."
 
@@ -1105,6 +1194,11 @@ _TS_GRAMMAR_SHAPES = frozenset({
     "ts-stdio-fanout", "ts-stdio-nested-functions", "ts-stdio-nested-patterns",
     "ts-flow-chain", "ts-flow-fanout", "ts-flow-handlers", "ts-flow-helper-calls",
     "ts-flow-destructure", "ts-flow-imports", "ts-flow-nested-handlers", "ts-flow-same-name-helpers",
+})
+
+# Rows that read Go or Rust through tree-sitter, and skip where it is not installed.
+_GO_RUST_GRAMMAR_SHAPES = frozenset({
+    "go-handlers", "go-sprintf-chain", "go-unmarshal-fanout", "rust-tool-methods", "rust-arg-chain",
 })
 
 # Rows that read Java, Kotlin or C# through tree-sitter, and skip where it is not installed.
@@ -2334,6 +2428,11 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "csharp-patterns-stacked-attributes": (_without_clike_grammars(csharp_taint.scan), _patterns_stacked_attributes, 5_000, False),
     "jvm-patterns-long-body": (_without_clike_grammars(jvm_taint.scan), _patterns_long_body, 1_000, True),
     "jvm-patterns-unterminated": (_without_clike_grammars(jvm_taint.scan), _patterns_unterminated, 9_000, False),
+    "go-handlers": (go_taint.scan, _go_handlers, 200, True),
+    "go-sprintf-chain": (go_taint.scan, _go_sprintf_chain, 1_000, True),
+    "go-unmarshal-fanout": (go_taint.scan, _go_unmarshal_fanout, 1_000, True),
+    "rust-tool-methods": (rust_pattern_scan.scan, _rust_tool_methods, 200, True),
+    "rust-arg-chain": (rust_pattern_scan.scan, _rust_arg_chain, 2_000, False),
 }
 
 
@@ -2341,6 +2440,12 @@ def _clike_grammars() -> bool:
     from agent_audit_kit.scanners import _taint
 
     return all(_taint.available(lang) for lang in ("java", "kotlin", "csharp"))
+
+
+def _go_rust_grammars() -> bool:
+    from agent_audit_kit.scanners import _taint
+
+    return all(_taint.available(lang) for lang in ("go", "rust"))
 
 
 def _write(root: Path, files: dict[str, str]) -> None:
@@ -2367,6 +2472,8 @@ def test_a_crafted_file_scans_in_linear_time(tmp_path: Path, shape: str) -> None
         pytest.skip("the [taint] extra is not installed")
     if shape in _CLIKE_GRAMMAR_SHAPES and not _clike_grammars():
         pytest.skip("the [taint] extra's Java, Kotlin and C# grammars are not installed")
+    if shape in _GO_RUST_GRAMMAR_SHAPES and not _go_rust_grammars():
+        pytest.skip("the [taint] extra's Go and Rust grammars are not installed")
     scan, build, count, _reports = _SHAPES[shape]
     roots = []
     for name, k in (("small", count), ("large", 10 * count)):

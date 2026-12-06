@@ -1,9 +1,9 @@
 # Code-flow precision for languages new to data flow
 
-The Java, Kotlin and C# data-flow arms (`agent_audit_kit/scanners/_taint/_jvm.py`
-and `_csharp.py`, run by the `jvm_taint` and `csharp_taint` scanners) report
-under rule ids of their own, so they can stay out of a build's gate until their
-precision is measured on code nobody wrote for a test. This page is where that
+The Java, Kotlin, C# and Go data-flow arms (`agent_audit_kit/scanners/_taint/_jvm.py`,
+`_csharp.py` and `_go.py`, run by the `jvm_taint`, `csharp_taint` and `go_taint`
+scanners) report under rule ids of their own, so they can stay out of a build's
+gate until their precision is measured on code nobody wrote for a test. This page is where that
 measurement goes. Every rule it lists as having no number is held in
 `agent_audit_kit/rules/gating.py` (`HELD`, reason `UNMEASURED_CODE_FLOW`): it
 reports at its severity, in every output, but `--fail-on`, `--ci`, the GitHub
@@ -21,7 +21,8 @@ with the sample size, the date and the AAK version beside the number.
 Not run yet. The corpus will come from GitHub code search for each handler
 shape the arms read (`@Tool` from Spring AI and LangChain4j, `@McpTool`,
 `callHandler`, the Kotlin SDK's `addTool`, `[McpServerTool]`, `[KernelFunction]`,
-`WithCallToolHandler`), deduplicated by blob and frozen by repository, commit
+`WithCallToolHandler`, mcp-go's and the MCP Go SDK's `AddTool`, rmcp's `#[tool]`
+and `ServerHandler`'s `call_tool`), deduplicated by blob and frozen by repository, commit
 and SHA-256 per file before anything is measured. Every finding is adjudicated
 by hand up to 200 per language, a uniform sample beyond that, and the verdicts
 are kept beside the results, never regenerated.
@@ -49,3 +50,21 @@ There is no number for C# yet. Held until there is:
 - AAK-TAINT-CSHARP-004 (outbound URL)
 - AAK-TAINT-CSHARP-005 (SQL)
 - AAK-TAINT-CSHARP-006 (deserialization and loading by name)
+
+## Go
+
+There is no number for Go yet. Held until there is:
+
+- AAK-TAINT-GO-001 (command)
+- AAK-TAINT-GO-003 (file path)
+- AAK-TAINT-GO-004 (outbound URL)
+- AAK-TAINT-GO-005 (SQL)
+
+## Rust
+
+The Rust data-flow arm (`_taint/_rust.py`, asked first by `rust_pattern_scan`)
+reports under AAK-TAINT-001, -003, -004 and -005, which gate: it replaces the
+Rust pattern arm on the same ids, as the TypeScript arm did. Its precision
+belongs on this page with the rest of the corpus; if it is under the bar, the
+Rust arm moves behind ids of its own and into `HELD` in the change that
+publishes the number.

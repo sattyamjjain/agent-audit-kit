@@ -44,13 +44,15 @@
     },
     "analysis": {
       "type": "object",
-      "description": "Per language, which analysis decided its code-flow rules (AAK-TAINT-001 to -005 for typescript; AAK-TAINT-JVM-* and AAK-SPRING-AI-FILTER-EXPR-001 for java and kotlin; AAK-TAINT-CSHARP-* for csharp): data flow through the taint extra's tree-sitter grammar, or the pattern fallback without it, and on how many files that register tools. Written by every run_scan.",
+      "description": "Per language, which analysis decided its code-flow rules (AAK-TAINT-001 to -005 for typescript; AAK-TAINT-JVM-* and AAK-SPRING-AI-FILTER-EXPR-001 for java and kotlin; AAK-TAINT-CSHARP-* for csharp; AAK-TAINT-GO-* for go; AAK-TAINT-001, -003, -004 and -005 for rust): data flow through the taint extra's tree-sitter grammar, or the pattern fallback without it, and on how many files that register tools. Written by every run_scan.",
       "additionalProperties": {"$ref": "#/$defs/analysis"},
       "properties": {
         "typescript": {"$ref": "#/$defs/analysis"},
         "java": {"$ref": "#/$defs/analysis"},
         "kotlin": {"$ref": "#/$defs/analysis"},
-        "csharp": {"$ref": "#/$defs/analysis"}
+        "csharp": {"$ref": "#/$defs/analysis"},
+        "go": {"$ref": "#/$defs/analysis"},
+        "rust": {"$ref": "#/$defs/analysis"}
       }
     },
     "scannerFailures": {
@@ -263,7 +265,7 @@
       "description": "One language's analysis. Every value is a string.",
       "additionalProperties": {"type": "string"},
       "properties": {
-        "status": {"enum": ["data-flow", "pattern-fallback"], "description": "data-flow when the grammar loaded; pattern-fallback when it did not, so files that register tools were pattern-matched."},
+        "status": {"enum": ["data-flow", "pattern-fallback", "not-analysed"], "description": "data-flow when the grammar loaded; pattern-fallback when it did not, so files that register tools were pattern-matched; not-analysed when it did not for a language with no pattern arm (go), so those files were not read."},
         "grammar": {"type": "string", "description": "The grammar package and version, e.g. tree-sitter-typescript 0.23.2, or empty without one."},
         "candidateFiles": {"type": "string", "description": "How many files the scan read hold a call named like a tool registration the engine looks for (registerTool, tool, addTool, createTool, defineTool and the like). A marker, so a file in which the engine then finds no handler counts too."},
         "analysedFiles": {"type": "string", "description": "How many of those the data-flow engine decided; the rest were pattern-matched or refused."}

@@ -49,10 +49,15 @@ dependencies = [
 # names were read from and tested on; older grammars name some of them
 # differently, and a node the engine does not know is a flow it misses.
 # The Java, Kotlin and C# grammars decide AAK-TAINT-JVM-*, AAK-TAINT-CSHARP-*
-# and AAK-SPRING-AI-FILTER-EXPR-001; each floor is the release the adapters
-# were read from. tree-sitter-c-sharp publishes a Python 3.9 wheel only for
-# 0.23.1: the later releases ship a 3.10+ wheel and an sdist that builds a
-# module missing its external scanner on 3.9, which fails to import.
+# and AAK-SPRING-AI-FILTER-EXPR-001, the Go grammar AAK-TAINT-GO-*, and the Rust
+# grammar the Rust arm of AAK-TAINT-001, -003, -004 and -005; each floor is the
+# release the adapters were read from. On Python 3.9, whose newest py-tree-sitter
+# (0.23.2) loads grammars built for language ABI 14 only, Go stays below 0.24 and
+# Rust below 0.23.3: tree-sitter-rust 0.23.3 and later are built for ABI 15, and
+# their 3.9 wheels install but cannot load. tree-sitter-c-sharp publishes a
+# Python 3.9 wheel only for 0.23.1: the later releases ship a 3.10+ wheel and an
+# sdist that builds a module missing its external scanner on 3.9, which fails to
+# import.
 #   pip install "agent-audit-kit[taint]"
 taint = [
     "tree-sitter>=0.23",
@@ -61,6 +66,10 @@ taint = [
     "tree-sitter-kotlin>=1.0",
     "tree-sitter-c-sharp>=0.23.1; python_version >= '3.10'",
     "tree-sitter-c-sharp==0.23.1; python_version < '3.10'",
+    "tree-sitter-go>=0.23; python_version >= '3.10'",
+    "tree-sitter-go>=0.23,<0.24; python_version < '3.10'",
+    "tree-sitter-rust>=0.23; python_version >= '3.10'",
+    "tree-sitter-rust>=0.23,<0.23.3; python_version < '3.10'",
 ]
 # Signature verification for `agent-audit-kit verify-bundle --signature`, lazy-
 # imported like the taint extra. 4.1 is the floor: the oldest release checked to

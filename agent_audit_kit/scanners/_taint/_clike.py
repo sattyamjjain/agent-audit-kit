@@ -1,12 +1,13 @@
-"""What the Java, Kotlin and C# adapters share: one value graph per tool handler.
+"""What the Java, Kotlin, C#, Go and Rust adapters share: one value graph per tool handler.
 
 The three grammars name their nodes differently but write the same shapes: a
 method call on a receiver, a constructor, a member read, a string built from
 literal parts and values, a declaration, an assignment, a `for` over a
-collection, a lambda. A `Syntax` (one per language, in `_jvm.py` and
-`_csharp.py`) reads each of those shapes out of its own node types, and a
-`Family` (one for the JVM languages, one for C#) knows the sinks, sanitizers and
-functions that pass a value through. This module turns a handler into a `Graph`
+collection, a lambda. A `Syntax` (one per language, in `_jvm.py`, `_csharp.py`,
+`_go.py` and `_rust.py`) reads each of those shapes out of its own node types,
+and a `Family` (one for the JVM languages, one each for C#, Go and Rust) knows
+the sinks, sanitizers and functions that pass a value through, and may read
+its own containment checks (`Family.checked`, `Family.prebind`). This module turns a handler into a `Graph`
 (`_core.py`) the way `_ts.py` does for TypeScript: names are flow-insensitive,
 each node is read once, in one pre-pass and one pass after its children, and a
 call to a method the same file defines is followed one hop through a memoized
@@ -113,6 +114,10 @@ class Syntax:
     functions: frozenset[str] = frozenset()
     lambdas: frozenset[str] = frozenset()
     call_types: frozenset[str] = frozenset()
+    # Nodes that only wrap a statement (Rust's `expression_statement` around an
+    # `if`): a check in that `if` guards to the end of the block holding the
+    # wrapper, not to the wrapper's own end.
+    transparent: frozenset[str] = frozenset()
 
     def __init__(self, file: File) -> None:
         self.file = file
@@ -204,6 +209,11 @@ class Family:
 
     rule_of_bit: dict[int, str] = {}
     framework_names: dict[str, str] = {}
+    # Calls whose result is a normalised path, and the check that, on one, is a
+    # containment check (`_prepass` reads both).
+    normalising: frozenset[str] = NORMALISING
+    starts_with: frozenset[str] = STARTS_WITH
+
     # Kinds a declaration gives a name, file-wide, by its declared type or its value.
     def kind(self, type_text: str, value_text: str) -> str | None: ...
     def entries(self, file: File) -> None: ...
@@ -211,6 +221,18 @@ class Family:
         return False
     def assigned(self, unit: Unit, target: Any, value: Any) -> None: ...
     def finish(self, unit: Unit) -> None: ...
+
+    def prebind(self, unit: Unit, target: Any, value: Any) -> None:
+        """A binding, read in source order before the pass: a name bound from a
+        normalising call holds a normalised path from here on."""
+        if unit._normalises(value):
+            for name in unit.syntax.target_names(target) or ():
+                unit._normalised.add(name)
+
+    def checked(self, unit: Unit, call: Call) -> list[str] | None:
+        """The names a call in an `if` condition guards, or None to read it the
+        default way (`Unit._checked`)."""
+        return None
 
 
 class File:
@@ -640,18 +662,18 @@ class Unit:
                         self._guarded[node.id] = guarded
             else:
                 for target, value, _iterates in syn.bindings(node) or ():
-                    if value is not None and self._normalises(value):
-                        for name in syn.target_names(target) or ():
-                            self._normalised.add(name)
+                    if value is not None:
+                        self.family.prebind(self, target, value)
             cond = syn.condition(node)
             cond_start = cond.start_byte if cond is not None else -1
+            own_end = parent_end if node.type in syn.transparent else node.end_byte
             for child in reversed(node.children):
                 if not child.is_named or "comment" in child.type:
                     continue
                 if cond is not None:
-                    stack.append((child, inner, parent_end if child.start_byte == cond_start else -1, node.end_byte))
+                    stack.append((child, inner, parent_end if child.start_byte == cond_start else -1, own_end))
                 else:
-                    stack.append((child, inner, guard_end, node.end_byte))
+                    stack.append((child, inner, guard_end, own_end))
         return order
 
     def _normalises(self, value: Any) -> bool:
@@ -662,7 +684,7 @@ class Unit:
             call = syn.call(node) if node is not None else None
             if call is None:
                 return False
-            if call.name in NORMALISING:
+            if call.name in self.family.normalising:
                 return True
             node = syn.unwrap(call.receiver)
         return False
@@ -671,9 +693,14 @@ class Unit:
         """The names a containment check in an `if` condition guards: the
         receiver of `startsWith` on a normalised path (a name declared from a
         normalising call, or the argument of one written in place), or the
-        names a call whose name says it checks containment is given."""
+        names a call whose name says it checks containment is given. A family
+        may read its own checks first (`Family.checked`)."""
+        found_by_family = self.family.checked(self, call)
+        if found_by_family is not None:
+            return found_by_family
         syn = self.syntax
-        if call.name in STARTS_WITH and call.receiver is not None:
+        normalising = self.family.normalising
+        if call.name in self.family.starts_with and call.receiver is not None:
             receiver = syn.unwrap(call.receiver)
             if receiver is not None and receiver.type.startswith(("unary", "prefix_unary")):
                 receiver = syn.unwrap(named(receiver)[-1]) if named(receiver) else None
@@ -686,7 +713,7 @@ class Unit:
                 inner = syn.call(node) if node is not None else None
                 if inner is None:
                     break
-                normalised = normalised or inner.name in NORMALISING
+                normalised = normalised or inner.name in normalising
                 static = inner.receiver is None or self._is_type(inner.receiver)
                 node = syn.unwrap(inner.args[0] if static and inner.args else inner.receiver)
             found = syn.ident(node)
@@ -868,6 +895,17 @@ class Unit:
 
     def pass_through(self, node: Any, values: Iterable[Any], keep: int = ALL) -> int | None:
         return self.join(node, ((self.v(value), keep) for value in values))
+
+    def path_through(self, node: Any, values: Iterable[Any]) -> int | None:
+        """A path built from `values` (`filepath.Join(root, name)`): a name a
+        containment check guards at this call gives it no path bit, so the check
+        covers a path built in place from the name it checked."""
+        guarded = self._guarded.get(node.id, frozenset())
+        parts = []
+        for value in values:
+            name = self.syntax.ident(self.syntax.unwrap(value)) if value is not None else None
+            parts.append((self.v(value), ALL & ~PATH if name is not None and name in guarded else ALL))
+        return self.join(node, parts)
 
     def from_receiver(self, node: Any, call: Call) -> None:
         self.set(node, self.v(call.receiver))

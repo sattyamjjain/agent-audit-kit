@@ -5,7 +5,9 @@ it adds nothing to `SCANNER_COUNT`. `typescript_pattern_scan` asks it first and
 keeps its regex sink patterns for the files it does not decide; the STDIO
 check in `_ts_stdio_taint` loads its grammar from here. `jvm_taint` and
 `csharp_taint` ask it for Java, Kotlin and C# (`analyse_source`), and keep a
-pattern fallback of their own (`_patterns.py`).
+pattern fallback of their own (`_patterns.py`). `go_taint` asks it for Go and
+has no fallback; `rust_pattern_scan` asks it for Rust and keeps its sink
+patterns for the files it does not decide.
 
 Optional, like before: `tree_sitter` and each grammar are imported lazily, and
 without one `available(lang)` is False and its callers fall back to pattern
@@ -18,7 +20,7 @@ import contextlib
 from contextvars import ContextVar
 from typing import Any, Iterator
 
-from . import _csharp, _jvm, _ts
+from . import _csharp, _go, _jvm, _rust, _ts
 from ._clike import Family as _Family
 from ._clike import File as _ClikeFile
 from ._clike import Syntax as _Syntax
@@ -41,6 +43,7 @@ __all__ = [
     "EntryPoint",
     "Flow",
     "LANGUAGES",
+    "NO_FALLBACK",
     "TooManyNodes",
     "analyse",
     "analyse_source",
@@ -58,7 +61,12 @@ LANGUAGES: dict[str, str] = {
     "java": "Java",
     "kotlin": "Kotlin",
     "csharp": "C#",
+    "go": "Go",
+    "rust": "Rust",
 }
+
+#: Languages with no pattern arm: without the grammar their rules do not run.
+NO_FALLBACK = frozenset({"go"})
 
 _COUNTS: ContextVar[dict[str, dict[str, int]] | None] = ContextVar("aak_taint_counts", default=None)
 
@@ -68,6 +76,10 @@ def _parser(lang: str) -> Any | None:
         return _jvm.parser(lang)
     if lang == "csharp":
         return _csharp.parser("csharp")
+    if lang == "go":
+        return _go.parser("go")
+    if lang == "rust":
+        return _rust.parser("rust")
     return None
 
 
@@ -83,22 +95,27 @@ def _grammar_version(lang: str) -> str:
         return _ts.grammar_version()
     if lang == "csharp":
         return _csharp.grammar_version()
+    if lang == "go":
+        return _go.grammar_version()
+    if lang == "rust":
+        return _rust.grammar_version()
     return _jvm.grammar_version(lang)
 
 
 def grammar_status() -> dict[str, dict[str, str]]:
-    """Per language: "data-flow" with the grammar's version, or "pattern-fallback"."""
+    """Per language: "data-flow" with the grammar's version, or without it
+    "pattern-fallback" ("not-analysed" for a language with no pattern arm)."""
     status: dict[str, dict[str, str]] = {}
     for lang in LANGUAGES:
         if available(lang):
             status[lang] = {"status": "data-flow", "grammar": _grammar_version(lang)}
         else:
-            status[lang] = {"status": "pattern-fallback", "grammar": ""}
+            status[lang] = {"status": "not-analysed" if lang in NO_FALLBACK else "pattern-fallback", "grammar": ""}
     return status
 
 
 def analyse_source(text: str, lang: str) -> list[Flow] | None:
-    """The flows in one Java, Kotlin or C# file, one per rule and line.
+    """The flows in one Java, Kotlin, C#, Go or Rust file, one per rule and line.
 
     None when the engine did not decide the file: no grammar, no marker, or no
     tool handler it recognises (the caller's pattern arm reads it then). An
@@ -109,6 +126,10 @@ def analyse_source(text: str, lang: str) -> list[Flow] | None:
     family: _Family
     if lang == "csharp":
         marked, syntax, family = _csharp.has_marker(text), _csharp.SYNTAX, _csharp.FAMILY
+    elif lang == "go":
+        marked, syntax, family = _go.has_marker(text), _go.SYNTAX, _go.FAMILY
+    elif lang == "rust":
+        marked, syntax, family = _rust.has_marker(text), _rust.SYNTAX, _rust.FAMILY
     else:
         marked, syntax, family = _jvm.has_marker(text), _jvm.SYNTAX[lang], _jvm.FAMILY
     if not marked:

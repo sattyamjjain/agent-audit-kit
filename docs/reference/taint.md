@@ -76,7 +76,19 @@ AAK-TAINT-CSHARP-*. [Tool-handler data flow](../taint.md#java-and-kotlin) lists
 the entry points, the parameters each framework injects, and the sinks. Without
 the extra, a pattern arm reads the same handlers and says so in each finding.
 
+## Go
+
+With the same extra, the engine reads Go tool handlers registered through
+mcp-go (`s.AddTool`, typed handlers through `mcp.NewTypedToolHandler`) or the
+MCP Go SDK (`mcp.AddTool`, `server.AddTool`), under rule ids of their own:
+AAK-TAINT-GO-*. [Tool-handler data flow](../taint.md#go) lists what each SDK
+hands a handler that counts as the caller's input. Go has no pattern arm: without
+the extra no Go handler is analysed, and the scan says so.
+
 ## Rust
 
-The Rust arm is pattern matches on the sink's own line, not data flow; each
-rule's page states which files it reads and what it reports.
+With the same extra, the engine reads rmcp tool handlers (a `#[tool]` method's
+`Parameters`, and `request.arguments` in a `ServerHandler`'s `call_tool`) under
+AAK-TAINT-001, -003, -004 and -005; [Tool-handler data flow](../taint.md#rust)
+lists them. A file it does not decide, and every file without the extra, is
+pattern-matched on the sink's own line, and each finding says which ran.
