@@ -38,7 +38,8 @@ pip install agent-audit-kit
 docker run --rm -v "$PWD":/project ghcr.io/sattyamjjain/agent-audit-kit:0.6.39 scan /project
 ```
 
-`uvx` runs it once; `pipx` or `pip` installs it, with `aak` as a shorthand.
+`uvx` runs it once; `pipx` or `pip` installs it, with `aak` as shorthand.
+The [browser playground](https://sattyamjjain.github.io/agent-audit-kit/docs/playground/) scans one pasted file.
 `aak rule show <ID>` explains a finding offline, and
 [suppressions](https://sattyamjjain.github.io/agent-audit-kit/docs/how-to/suppress-and-baseline/)
 accept one.
@@ -46,6 +47,7 @@ accept one.
 A CRITICAL finding fails the scan; `--fail-on none` only reports.
 [`aak check-file .mcp.json`](https://sattyamjjain.github.io/agent-audit-kit/docs/check-file/)
 checks one file, or `--stdin` content, in under a second.
+`aak scan --machine` scans this machine's agent configs ([how](https://sattyamjjain.github.io/agent-audit-kit/docs/discover/)).
 
 As a pre-commit hook:
 
@@ -141,20 +143,20 @@ paths (`discovery.MCP_SERVER_CONFIGS`): <!-- mcp-config-locations -->`.mcp.json`
 dialect ([client table](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/coverage/clients.md)).
 
 Every finding carries severity, evidence, a file and line, and remediation.
-Full detail per rule is on its page in the [rule reference](https://sattyamjjain.github.io/agent-audit-kit/docs/rules/).
+Each rule has a page in the [rule reference](https://sattyamjjain.github.io/agent-audit-kit/docs/rules/).
 
 ## Why not a hosted scanner
 
 - **Offline and deterministic.** Your code and secrets never leave the machine,
   and the same input always yields the same findings — measured at
   [20/20 identical runs, 0% variance](https://github.com/sattyamjjain/agent-audit-kit/blob/main/benchmarks/determinism/RESULTS.md).
-  A scanner with an LLM in the loop cannot promise that, and CI diffs and audit
+  An LLM in the loop cannot promise that, and CI diffs and audit
   re-runs need it.
 - **Auditor-ready evidence, not just findings.** SARIF plus PDF evidence packs
   mapped to 14 frameworks, a CycloneDX/SPDX SBOM, and an OpenVEX document that
   joins to it on purl.
 - **Pin and verify.** `pin` fingerprints a tool surface at approval; `verify`
-  re-checks it afterwards. That is the only thing that catches a server which
+  re-checks it afterwards. Nothing else catches a server which
   behaves until it does not — see the
   [Deadbugz case study](https://github.com/sattyamjjain/agent-audit-kit/blob/main/examples/case-studies/deadbugz-delayed-metadata/README.md).
 
@@ -162,7 +164,7 @@ The hand-adjudicated
 [benign-slice false-positive rate](https://github.com/sattyamjjain/agent-audit-kit/blob/main/benchmarks/false_positive/RESULTS.md)
 covers MCP server configs only. Instruction files (`CLAUDE.md`, `AGENTS.md` and
 the like) are not in the slice, and an outside report on 930 repositories
-([#771](https://github.com/sattyamjjain/agent-audit-kit/issues/771)) is what
+([#771](https://github.com/sattyamjjain/agent-audit-kit/issues/771))
 exposed `AAK-AGENT-002` on them, fixed in
 [v0.6.8](https://github.com/sattyamjjain/agent-audit-kit/releases/tag/v0.6.8).
 Instruction files now have
@@ -286,8 +288,7 @@ advisory](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/why.md)
 
 ## Documentation
 
-**[sattyamjjain.github.io/agent-audit-kit/docs](https://sattyamjjain.github.io/agent-audit-kit/docs/)**,
-built from `docs/`.
+**[sattyamjjain.github.io/agent-audit-kit/docs](https://sattyamjjain.github.io/agent-audit-kit/docs/)**.
 
 [Getting started](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/getting-started.md) ·
 [Secure your MCP server](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/guides/secure-your-mcp-server.md) ·
