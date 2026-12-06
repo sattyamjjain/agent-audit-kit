@@ -12,14 +12,22 @@ one, and changes when that does.
 
 The maintainer owns every path in `.github/CODEOWNERS`. The repository and
 the container image belong to the maintainer's personal GitHub account, and
-the PyPI project to the maintainer's PyPI account.
+the PyPI project to the maintainer's PyPI account. The current list of
+maintainers is in [MAINTAINERS.md](MAINTAINERS.md).
 
 ## How decisions are made
 
 Changes are proposed as issues or pull requests and discussed there in public.
-The maintainer decides, and says why in the issue or pull request when the
-decision is not the obvious one. A security report is discussed privately in
-its advisory until a fix is released (SECURITY.md).
+A security report is discussed privately in its advisory until a fix is
+released (SECURITY.md).
+
+- With one maintainer, as today, the maintainer decides, and says why in the
+  issue or pull request when the decision is not the obvious one.
+- With two or more, a pull request merges once a maintainer other than its
+  author approves it and no maintainer has asked for changes.
+- When maintainers disagree, the original maintainer decides until there are
+  three maintainers; from three, a majority of maintainers decides. The same
+  rule decides a nomination ([MAINTAINERS.md](MAINTAINERS.md)).
 
 ## Releases
 
@@ -32,10 +40,10 @@ deferral and a target date, and the bundled feeds are fresh. The steps are in
 
 ## Becoming a maintainer
 
-A contributor with a record of merged pull requests and reviews over at least
-three months can be invited by the maintainer. A new maintainer gets merge
-rights first; release rights follow when the maintainer grants them, and are
-listed here.
+[MAINTAINERS.md](MAINTAINERS.md) has the path: the bar for merge rights, the
+bar for release rights, and every setting that release rights touch. A new
+maintainer gets merge rights first, and release rights after shadowing two
+releases. Each maintainer's rights are listed there.
 
 ## Code of conduct
 
@@ -51,5 +59,10 @@ By pull request, like any other change.
 Today one person holds every right listed above, so the project depends on
 that person. The intent is to remove that single point: a second maintainer
 with release rights, and the repository and package access written down where
-a successor can reach it. Until that is done, this section makes no promise
-beyond the intent.
+a successor can reach it.
+
+[Maintainers and succession](docs/trust/succession.md) says what keeps
+working if the maintainer stops, what does not, the steps toward a second
+maintainer and how far they have got, and what a second maintainer may do
+while the first is unreachable. This document names no succession contact,
+and neither page promises more than it states.

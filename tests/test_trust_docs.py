@@ -28,12 +28,15 @@ from agent_audit_kit.commands import _common  # noqa: E402
 
 ADVISORY_FORM = "https://github.com/sattyamjjain/agent-audit-kit/security/advisories/new"
 
-PAGES = ("index", "data-handling", "architecture", "threat-model", "support", "versioning", "osps-baseline")
+PAGES = (
+    "index", "data-handling", "architecture", "threat-model", "support", "versioning", "osps-baseline",
+    "succession",
+)
 
 #: Root files a page may cite by bare name.
 ROOT_FILES = frozenset({
     "SECURITY.md", "GOVERNANCE.md", "SUPPORT.md", "CONTRIBUTING.md", "CODE_OF_CONDUCT.md",
-    "CHANGELOG.md", "LICENSE", "pyproject.toml", "action.yml", "entrypoint.sh", "Dockerfile",
+    "MAINTAINERS.md", "CHANGELOG.md", "LICENSE", "pyproject.toml", "action.yml", "entrypoint.sh", "Dockerfile",
     "mkdocs.yml", "Makefile", "requirements-lock.txt", ".gitignore", ".dockerignore",
 })
 _REPO_PATH_RE = re.compile(
@@ -61,7 +64,7 @@ def _read(path: Path) -> str:
 
 
 #: The files whose citations are checked, relative to the repository root.
-CITING_FILES = tuple(f"docs/trust/{page}.md" for page in PAGES) + ("GOVERNANCE.md", "SUPPORT.md")
+CITING_FILES = tuple(f"docs/trust/{page}.md" for page in PAGES) + ("GOVERNANCE.md", "SUPPORT.md", "MAINTAINERS.md")
 
 
 def _cited_texts() -> list[tuple[str, str]]:

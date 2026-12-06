@@ -196,3 +196,11 @@ them to `scripts/bot_pr.py`, which pushes the bot's own branch, rebuilt from
   summary links to the page that opens it by hand. Any other failure fails the
   run. Turning the setting on, and the ruleset that then requires pull requests
   and status checks on `main`, are owner steps in `launch/repo-controls.md` §6.
+
+## 7. Who can release
+
+A maintainer with release rights, as
+[MAINTAINERS.md](https://github.com/sattyamjjain/agent-audit-kit/blob/main/MAINTAINERS.md)
+lists them. That file also lists every setting release rights touch: the
+repository role, the reviewers on the `pypi` environment, PyPI and
+container-registry access, and the repository secrets.

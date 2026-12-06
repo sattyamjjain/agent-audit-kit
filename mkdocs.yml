@@ -67,6 +67,7 @@ nav:
       - Support: trust/support.md
       - Versioning and deprecation: trust/versioning.md
       - OSPS Baseline self-assessment: trust/osps-baseline.md
+      - Maintainers and succession: trust/succession.md
   - Research:
       - Coverage & crosswalk: STATE-OF-MCP-SECURITY-2026.md
       - 'The State of MCP Security, 2026 (corpus study)': research/state-of-mcp-2026/REPORT.md

@@ -99,6 +99,14 @@ mypy agent_audit_kit
 - Updates documentation if user-facing behavior changes.
 - Does not introduce secret values, `.env` files, or credentials.
 
+## Path to maintainer
+
+A contributor can become a maintainer, and later get release rights.
+[MAINTAINERS.md](MAINTAINERS.md) has the bar for each step and what release
+rights involve; [GOVERNANCE.md](GOVERNANCE.md) has how decisions are made.
+Good first areas: a CVE pin with its fixtures, a rule limitation written down
+with a fixture that proves it, or a docs page.
+
 ## Release checklist
 
 - **When `RULE_COUNT` changes, update the GitHub repo description.** It is not written from code (that needs repo-admin rights a CI token does not have), so run `python scripts/render_repo_metadata.py` and paste its output into repo Settings → Description. `tests/test_repo_metadata_matches_code.py` fails the build if the rendered string ever carries a different number than the code, and `make count-check` fails when the live description differs from the rendered one (it skips when gh is not authenticated). On a branch that changes `RULE_COUNT` that comparison fails until the description is updated.

@@ -25,6 +25,8 @@ side. The code is Apache-2.0.
   retired, and what a rule id promises.
 - [OSPS Baseline self-assessment](osps-baseline.md): each Level 1 control of
   the OpenSSF baseline, with status and evidence.
+- [Maintainers and succession](succession.md): who holds which rights, what
+  keeps working if the maintainer stops, and the plan for a second maintainer.
 
 ## Project files
 
@@ -32,6 +34,9 @@ side. The code is Apache-2.0.
   how to report a vulnerability privately, and the triage targets.
 - [GOVERNANCE.md](https://github.com/sattyamjjain/agent-audit-kit/blob/main/GOVERNANCE.md):
   who decides, who can release, how to become a maintainer.
+- [MAINTAINERS.md](https://github.com/sattyamjjain/agent-audit-kit/blob/main/MAINTAINERS.md):
+  the current maintainers, the path to maintainer, and what release rights
+  involve.
 - [SUPPORT.md](https://github.com/sattyamjjain/agent-audit-kit/blob/main/SUPPORT.md)
   and [CODE_OF_CONDUCT.md](https://github.com/sattyamjjain/agent-audit-kit/blob/main/CODE_OF_CONDUCT.md).
 - [CHANGELOG.md](https://github.com/sattyamjjain/agent-audit-kit/blob/main/CHANGELOG.md):
