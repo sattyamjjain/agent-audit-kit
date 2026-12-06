@@ -15,6 +15,7 @@ authors = [
 keywords = ["mcp", "security", "scanner", "ai-agents", "claude-code"]
 classifiers = [
     "Development Status :: 4 - Beta",
+    "Environment :: Console",
     "Intended Audience :: Developers",
     "License :: OSI Approved :: Apache Software License",
     "Programming Language :: Python :: 3",
@@ -106,11 +107,15 @@ agent-audit-kit = "agent_audit_kit.cli:cli"
 aak = "agent_audit_kit.cli:cli"
 
 [project.urls]
-Homepage = "https://github.com/sattyamjjain/agent-audit-kit"
-Repository = "https://github.com/sattyamjjain/agent-audit-kit"
+# PyPI shows these in the sidebar. Documentation pointed at the Pages root, which
+# serves the MCP Security Index, not the docs; tests/test_pyproject_urls.py now
+# holds every github.io URL to the Index root or a /docs/ page that has a source.
+Homepage = "https://sattyamjjain.github.io/agent-audit-kit/docs/"
+Documentation = "https://sattyamjjain.github.io/agent-audit-kit/docs/getting-started/"
+Source = "https://github.com/sattyamjjain/agent-audit-kit"
 Issues = "https://github.com/sattyamjjain/agent-audit-kit/issues"
-Documentation = "https://sattyamjjain.github.io/agent-audit-kit/"
 Changelog = "https://github.com/sattyamjjain/agent-audit-kit/blob/main/CHANGELOG.md"
+"MCP Security Index" = "https://sattyamjjain.github.io/agent-audit-kit/"
 
 [tool.hatch.build.targets.wheel]
 packages = ["agent_audit_kit"]

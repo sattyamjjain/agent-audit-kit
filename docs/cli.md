@@ -3,8 +3,51 @@
 Moved out of the README on 2026-09-12 so the front page stays scannable.
 Nothing here was cut; it is the same content with a home of its own.
 
+`aak` and `agent-audit-kit` are two names for the same program, and both are
+installed. `aak` with no command runs `aak scan .`.
 
 ### Commands
+
+`scripts/gen_cli_reference.py` writes this table, the `--compliance` values in
+[Scan flags](#scan-flags) and the [option tables](#options-of-every-command) at
+the end of the page from the commands themselves. `make cli-reference` rewrites
+them, and CI fails when the page differs from the code. The Network column says
+when a command connects to anything; run without the options it names, a
+command makes no connection.
+
+<!-- cli-commands:begin -->
+| Command | What it does | Network |
+|---|---|---|
+| [`aak corpus update`](#aak-corpus-update) | Pull the corpus manifest and refresh local data files (SHA-256 pinned). | Always: the corpus manifest from this repository on GitHub, and the files it lists |
+| [`aak coverage`](#aak-coverage) | Report AAK's coverage of external manifests (OX, Prisma AIRS). | No |
+| [`aak diff`](#aak-diff) | Diff two SARIF files: tag every result with newly_introduced / newly_resolved / still_present. | No |
+| [`aak discover`](#aak-discover) | Discover AI agent configurations. | No |
+| [`aak export-rules`](#aak-export-rules) | Write a deterministic JSON bundle of every rule (for Sigstore signing). | No |
+| [`aak fix`](#aak-fix) | Auto-fix known security issues. | No |
+| [`aak inspect-ide`](#aak-inspect-ide) | Run AAK and emit IDE-shaped diagnostics (LSP / JSON / text). | No (`--serve` speaks LSP over stdin and stdout) |
+| [`aak install-precommit`](#aak-install-precommit) | Add an agent-audit-kit entry to the project's .pre-commit-config.yaml. | No |
+| [`aak kill`](#aak-kill) | Terminate any running MCP proxy connections. | No |
+| [`aak notify`](#aak-notify) | Run a scan and dispatch findings to configured notification sinks. | To the sinks in `.aak-notify.yaml`, unless `--dry-run` |
+| [`aak parity`](#aak-parity) | Report on @aak.parity.check invocations (Project-Deal-class drift). | No |
+| [`aak pin`](#aak-pin) | Pin current MCP tool definitions and server launches for rug pull detection. | No |
+| [`aak pipelock import`](#aak-pipelock-import) | Translate a Pipelock v2.3 YAML policy → .agent-audit-kit.yml. | No |
+| [`aak proxy`](#aak-proxy) | Start a local MCP proxy for runtime monitoring. | Always: listens on `--port` and forwards to `--target` |
+| [`aak report`](#aak-report) | Produce an auditor-ready compliance report (EU AI Act Article 15 etc.). | No |
+| [`aak rule lint`](#aak-rule-lint) | Validate the RuleDefinition registry against AAK metadata invariants. | No |
+| [`aak sbom`](#aak-sbom) | Emit a CycloneDX 1.5 / SPDX 2.3 SBOM, a CycloneDX AI-BOM (`--format aibom`) or a CycloneDX 1.7 CBOM (`--format cbom`). | No |
+| [`aak scan`](#scan-flags) | Scan a project for MCP agent security vulnerabilities. | Only with `--verify-secrets`, `--probe-tls`, `--llm-scan` (a local Ollama model stays on the machine), `--advisories`, or `AAK_FETCH_SERVER_CARD_URL` set |
+| [`aak scanners`](#aak-scanners) | List the scanner modules the engine runs — reproduces SCANNER_COUNT. | No |
+| [`aak score`](#aak-score) | Score a project (legacy AAK letter grade) OR annotate a SARIF file with AIVSS v0.8 scores via --aivss. | No |
+| [`aak suggest`](#aak-suggest) | Generate per-finding remediation hints from a SARIF run. | Only with `--auto-pr`, which pushes a branch and opens a draft PR through `gh` |
+| [`aak update`](#aak-update) | Update the vulnerability database, the malicious-release feed and the advisory feed. | Always: the vulnerability database from this repository on GitHub, OSV's exports, NVD (`--nvd-days 0` skips it), and GitHub's advisory API with `--github-malware` |
+| [`aak verify`](#aak-verify) | Verify MCP tool definitions and server launches against pinned hashes. | No |
+| [`aak verify-bundle`](#aak-verify-bundle) | Verify a release file's SHA-256, or its Sigstore signature and signer. | Only with `--signature`, unless `--offline` |
+| [`aak vex`](#aak-vex) | Emit an OpenVEX v0.2.0 exploitability document for the scanned project. | No |
+| [`aak watch`](#aak-watch) | Continuously monitor pinned tool surface for drift (Ctrl-C to stop). | Only with `--webhook` or `AAK_WEBHOOK_URL` set, to post a drift |
+| [`aak watch-cve`](#aak-watch-cve) | \[experimental\] Poll the NVD feed and print each CVE not seen before. | Only with `--online` (NVD) |
+<!-- cli-commands:end -->
+
+### Common invocations
 
 | Command | Description |
 |---------|-------------|
@@ -41,11 +84,13 @@ Nothing here was cut; it is the same content with a home of its own.
 | `--config` | | Path to `.agent-audit-kit.yml` |
 | `--rules` | all | Comma-separated rule IDs to include |
 | `--exclude-rules` | | Comma-separated rule IDs to skip |
+| `--preset NAME` | | Run only the rules of a curated preset (a YAML file under `agent_audit_kit/presets/`), as if they were passed to `--rules`; with `--rules` as well, the two lists are joined. Example: `--preset mcp-ox-2026-04` |
+| `--profile NAME` | | Another name for `--preset`. Example: `--profile mcp-2026-07-28` |
 | `--ignore-paths` | | Comma-separated paths to exclude |
 | `--include-user-config` | | Also read this user's state outside the project: `~/.claude.json`, `~/.claude/settings.json`, `config.toml` (AAK-TRUST-009), `AGENTS.md` and `AGENTS.override.md` (the AAK-AGENT rules) under `$CODEX_HOME`, by default `~/.codex`, the npx and uv launcher caches ([AAK-MALICIOUS-RELEASE-001](rules/AAK-MALICIOUS-RELEASE-001.md), [AAK-KNOWN-VULN-001](rules/AAK-KNOWN-VULN-001.md)), and the editor extension folders such as `~/.cursor/extensions` ([AAK-MALICIOUS-EXTENSION-001](rules/AAK-MALICIOUS-EXTENSION-001.md)) |
 | `--score` | | Show security score and grade |
 | `--owasp-report` | | Generate OWASP coverage matrix |
-| `--compliance FRAMEWORK` | | Compliance report: `eu-ai-act`, `soc2`, `iso27001`, `hipaa`, `nist-ai-rmf`, `mcp-2026-roadmap` |
+| `--compliance FRAMEWORK` | | Print a compliance report for one framework instead of the findings: <!-- compliance-values -->`eu-ai-act`, `hipaa`, `iso27001`, `iso42001`, `mcp-2026-roadmap`, `nist-ai-rmf`, `nsa-mcp-csi-2026`, `soc2`, and `aicm` (CSA AI Controls Matrix, written as CSV)<!-- /compliance-values --> |
 | `--verify-secrets` | | Ask Anthropic, OpenAI, GitHub and GitLab whether leaked keys are live (opt-in, network; AWS and GCP keys are reported but not checked) |
 | `--probe-tls` | | Send one TLS 1.3 ClientHello to each https remote MCP or A2A URL in the project and report an endpoint that chose a classical group over X25519MLKEM768 (opt-in, network; at most 10 endpoints, 5 s each; no config-file key) |
 | `--diff BASE_REF` | | Only report findings in files changed since BASE_REF |
@@ -56,6 +101,12 @@ Nothing here was cut; it is the same content with a home of its own.
 | `--fail-on-stale-feed` | | Exit 2 after writing the report when either feed is stale |
 | `--sessions PATH` | | Run the session-scoped rules over agent transcripts — OpenAI Agents SDK traces, LangGraph checkpoints, JSONL. See [Session transcripts](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/session-transcripts.md) |
 | `--strict-loading` | | Fail loudly if any optional scanner module can't be imported (default: silently skip) |
+| `--advisories OWNER/NAME` | | Open a private GitHub security advisory on that repository for each CRITICAL finding (opt-in, network; needs the `gh` CLI signed in) |
+| `--advisories-dry-run` | | With `--advisories`, print each advisory instead of opening it |
+| `--step-summary` / `--no-step-summary` | on | Inside GitHub Actions, append a Markdown table of the findings to `$GITHUB_STEP_SUMMARY` |
+| `--pr-summary-out PATH` | | Also write the Markdown body of the PR comment to PATH (the Docker action uses it) |
+| `--fingerprint-strategy` | `auto` | SARIF fingerprints: `auto` writes a content hash when the source sits beside the report and a location hash otherwise, `line-hash` always writes the content hash, `disabled` writes none |
+| `--quiet` / `-q` | | With `--format console`, print only the findings: no header, summary or tips |
 | `--verbose` / `-v` | | Detailed scan progress |
 
 ### Directories a scan skips
@@ -68,11 +119,16 @@ Only directories below the scanned path count: a checkout that itself sits under
 
 ### Exit Codes
 
+Once the report is written, `aak scan` checks these in order and exits with the
+first that applies. An error can end it earlier, with 2.
+
 | Code | Meaning |
 |:----:|---------|
-| 0 | Scan passed — no findings exceed `--fail-on` threshold |
-| 1 | Scan failed — findings meet or exceed `--fail-on` severity |
-| 2 | Error — invalid path, malformed config, etc., or a stale feed with `--fail-on-stale-feed` |
+| 2 | A feed is stale and `--fail-on-stale-feed` is set |
+| 1 | INCOMPLETE: a scanner crashed or refused a file it could not parse safely, or `--llm-scan` left a tool unanalyzed. This exits 1 whatever `--fail-on` says, unless `--allow-scanner-failure` is set, and the JSON report's `summary` says `"complete": false` |
+| 1 | Findings at or above `--fail-on`. Its default is `none`, so this needs `--fail-on`, `--ci` or a `fail-on:` key in the config |
+| 2 | Error: an invalid path, a malformed config and the like |
+| 0 | None of the above |
 
 `AAK-AGENT-001`, `AAK-AGENT-003` and `AAK-AGENT-006` read instruction files
 (`CLAUDE.md`, `AGENTS.md` and the like). They report at their severities, but
@@ -179,3 +235,313 @@ Detects: tool definitions or server launches changed (AAK-RUGPULL-001), new tool
 A pin file that exists but cannot be read (not valid JSON, not UTF-8, not a map of pins) is never a pass: `verify` and `watch --once` exit 2, `watch` prints "not verified", and `scan` files `AAK-INTERNAL-SCANNER-FAIL` against the pin file and exits 1 as incomplete. Restore the file from git rather than re-pinning blind: `pin` accepts whatever the config declares now. `verify` and `watch --once` also exit 2 when the check itself fails, as on an MCP config they cannot decode.
 
 ---
+## Options of every command
+
+Every option of every command except `aak scan`, whose flags are in [Scan flags](#scan-flags) above. Hidden options are left out, as `--help` leaves them out.
+
+<!-- cli-options:begin -->
+`--help` works on every command and `--version` on every command except `aak corpus update`, `aak pipelock import` and `aak rule lint`, so neither is repeated in the tables below.
+
+### `aak`
+
+AgentAuditKit -- Security scanner for MCP-connected AI agent pipelines.
+
+`aak [OPTIONS] COMMAND [ARGS]...`
+
+| Option | Value | Default | What it does |
+|---|---|---|---|
+| `--emit-coverage` | flag | off | Emit the per-rule framework coverage crosswalk (id, severity, CVEs, OWASP MCP, OWASP Agentic, NSA MCP CSI, EU AI Act) and exit. |
+| `--format` | `json`, `md` | `md` | Output format for --emit-coverage (default: md). |
+
+### `aak corpus update`
+
+Pull the corpus manifest and refresh local data files (SHA-256 pinned).
+
+`aak corpus update [OPTIONS]`
+
+| Option | Value | Default | What it does |
+|---|---|---|---|
+| `--ipi` | flag | off | Update the wild IPI payload corpus. |
+| `--fhi` | flag | off | Update the FHI universal-suffix corpus. |
+| `--all` | flag | off | Update every corpus listed in the manifest. |
+| `--manifest` | text |  | Override the manifest URL (default: public/corpora/manifest.json on main). |
+
+### `aak coverage`
+
+Report AAK's coverage of external manifests (OX, Prisma AIRS).
+
+`aak coverage [OPTIONS]`
+
+| Option | Value | Default | What it does |
+|---|---|---|---|
+| `--source` | `ox`, `prisma-airs` | `ox` | Coverage source to report on. |
+| `--format` | `json`, `text`, `badge` | `text` |  |
+| `--output`, `-o` | path |  |  |
+| `--fail-under` | number |  | Exit 1 if coverage_pct &lt; threshold (CI use). |
+
+### `aak diff`
+
+Diff two SARIF files: tag every result with newly_introduced / newly_resolved / still_present.
+
+`aak diff [OPTIONS]`
+
+| Option | Value | Default | What it does |
+|---|---|---|---|
+| `--baseline` | path |  | Path to the prior SARIF file to diff against. |
+| `--current` | path |  | Path to the current SARIF file. |
+| `--output`, `-o` | path |  | Write the diff SARIF here. Default: stdout. |
+| `--fail-on-new` | flag | off | Exit 1 if any results are tagged `newly_introduced`. Results from rules that do not gate builds yet (instruction-file rules) are reported, not counted. |
+
+### `aak discover`
+
+Discover AI agent configurations.
+
+`aak discover [OPTIONS] [PATH]`
+
+| Option | Value | Default | What it does |
+|---|---|---|---|
+| `--verbose`, `-v` | flag | off |  |
+| `--format` | `console`, `json` | `console` | Output format. JSON emits a stable schema for programmatic use. |
+
+### `aak export-rules`
+
+Write a deterministic JSON bundle of every rule (for Sigstore signing).
+
+`aak export-rules [OPTIONS]`
+
+| Option | Value | Default | What it does |
+|---|---|---|---|
+| `--out`, `-o` | path |  | Path to write the signable rule bundle JSON. |
+
+### `aak fix`
+
+Auto-fix known security issues.
+
+`aak fix [OPTIONS] [PATH]`
+
+| Option | Value | Default | What it does |
+|---|---|---|---|
+| `--dry-run` | flag | off | Preview fixes without applying. |
+| `--cve` | flag | off | Only run CVE-targeted fixes (safe subset: dependency version bumps for known CVEs). |
+
+### `aak inspect-ide`
+
+Run AAK and emit IDE-shaped diagnostics (LSP / JSON / text).
+
+`aak inspect-ide [OPTIONS] [PATH]`
+
+| Option | Value | Default | What it does |
+|---|---|---|---|
+| `--format` | `lsp`, `json`, `text` | `text` | Output format. 'lsp' emits a single LSP-shape diagnostics array. |
+| `--serve` | flag | off | Run a minimal stdio LSP server (advertises diagnostics). |
+
+### `aak install-precommit`
+
+Add an agent-audit-kit entry to the project's .pre-commit-config.yaml.
+
+`aak install-precommit [OPTIONS] [PATH]`
+
+No options.
+
+### `aak kill`
+
+Terminate any running MCP proxy connections.
+
+`aak kill [OPTIONS]`
+
+No options.
+
+### `aak notify`
+
+Run a scan and dispatch findings to configured notification sinks.
+
+`aak notify [OPTIONS] [PATH]`
+
+| Option | Value | Default | What it does |
+|---|---|---|---|
+| `--config` | path |  | Path to .aak-notify.yaml. Default: &lt;path&gt;/.aak-notify.yaml. |
+| `--dry-run` | flag | off | Run a scan and print which sinks would have been notified, without making network calls. |
+
+### `aak parity`
+
+Report on @aak.parity.check invocations (Project-Deal-class drift).
+
+`aak parity [OPTIONS] [[report]]`
+
+| Option | Value | Default | What it does |
+|---|---|---|---|
+| `--dimension` | text | `model` | Bucket key (default: model). |
+| `--metric` | text | `price` | Metric to compare (default: price). |
+| `--max-drift-pct` | number | `1.5` | Allowed per-bucket drift from overall mean (default 1.5%). |
+| `--window` | text |  | Rolling window: e.g. 7d, 24h, 60m. |
+
+### `aak pin`
+
+Pin current MCP tool definitions and server launches for rug pull detection.
+
+`aak pin [OPTIONS] [PATH]`
+
+No options.
+
+### `aak pipelock import`
+
+Translate a Pipelock v2.3 YAML policy → .agent-audit-kit.yml.
+
+`aak pipelock import [OPTIONS] POLICY_PATH`
+
+| Option | Value | Default | What it does |
+|---|---|---|---|
+| `--output`, `-o` | path |  |  |
+| `--dry-run` | flag | off |  |
+
+### `aak proxy`
+
+Start a local MCP proxy for runtime monitoring.
+
+`aak proxy [OPTIONS]`
+
+| Option | Value | Default | What it does |
+|---|---|---|---|
+| `--port` | integer | `8765` | Port to listen on. |
+| `--target` | text |  | Target MCP server URL to proxy. |
+
+### `aak report`
+
+Produce an auditor-ready compliance report (EU AI Act Article 15 etc.).
+
+`aak report [OPTIONS] [PATH]`
+
+| Option | Value | Default | What it does |
+|---|---|---|---|
+| `--framework` | `eu-ai-act`, `eu-ai-act-art55`, `soc2`, `iso27001`, `iso42001`, `hipaa`, `nist-ai-rmf`, `nsa-mcp-csi-2026`, `singapore-agentic`, `india-dpdp`, `alabama-dppa`, `tennessee-sb1580`, `colorado-admt`, `eu-ai-act-art50`, `standards-crosswalk` |  | Compliance framework to format for. 'standards-crosswalk' emits the static rule → NSA MCP CSI + OWASP Agentic Top-10 mapping (no scan). |
+| `--format` | `pdf`, `text` |  | pdf or text. Without --format: pdf when reportlab is installed, else text. PDF output needs the pdf extra: pip install 'agent-audit-kit\[pdf\]'. |
+| `--output`, `-o` | path |  |  |
+
+### `aak rule lint`
+
+Validate the RuleDefinition registry against AAK metadata invariants.
+
+`aak rule lint [OPTIONS]`
+
+| Option | Value | Default | What it does |
+|---|---|---|---|
+| `--ci` | flag | off | Exit 1 on any violation. |
+| `--rule` | text |  | Lint only this rule_id. |
+| `--incident` | text |  | Lint only rules carrying this incident reference (e.g. OX-MCP-2026-05-01, DEADBUGZ-2026-09). |
+
+### `aak sbom`
+
+Emit a CycloneDX 1.5 / SPDX 2.3 SBOM, a CycloneDX AI-BOM (`--format aibom`) or a CycloneDX 1.7 CBOM (`--format cbom`).
+
+`aak sbom [OPTIONS] [PATH]`
+
+| Option | Value | Default | What it does |
+|---|---|---|---|
+| `--format` | `cyclonedx`, `spdx`, `aibom`, `cbom` | `cyclonedx` | SBOM format. `cyclonedx` + `spdx` are standard SBOMs; `aibom` emits a CycloneDX 1.5 AI/ML-BOM with machine-learning-model components, detected agent-platform SDKs, and rule-bundle provenance properties. `cbom` emits a CycloneDX 1.7 cryptographic bill of materials: the algorithms, protocol settings, certificates and key files (by path and PEM label, never their contents) that AAK's static readers saw, with each place they were seen; it is not a complete inventory and judges nothing. The companion exploitability document comes from `agent-audit-kit vex` and joins to the SBOM on purl. |
+| `--output`, `-o` | path |  | Write SBOM to file (defaults to stdout). |
+
+### `aak scanners`
+
+List the scanner modules the engine runs — reproduces SCANNER_COUNT.
+
+`aak scanners [OPTIONS]`
+
+| Option | Value | Default | What it does |
+|---|---|---|---|
+| `--json` | flag | off | Emit the scanner manifest as JSON (count + module/name list). |
+
+### `aak score`
+
+Score a project (legacy AAK letter grade) OR annotate a SARIF file with AIVSS v0.8 scores via --aivss.
+
+`aak score [OPTIONS] [PATH]`
+
+| Option | Value | Default | What it does |
+|---|---|---|---|
+| `--badge` | flag | off | Generate SVG badge (project-score mode only). |
+| `--aivss` | flag | off | Annotate a SARIF file with AIVSS v0.8 scores. |
+| `--output`, `-o` | path |  |  |
+
+### `aak suggest`
+
+Generate per-finding remediation hints from a SARIF run.
+
+`aak suggest [OPTIONS] SARIF_PATH`
+
+| Option | Value | Default | What it does |
+|---|---|---|---|
+| `--pr` | flag | off | Emit a Markdown PR body suitable for `gh pr create --body-file -`. |
+| `--apply-trivial` | flag | off | Apply the mechanically-safe fixes in-place, for rules marked auto-fixable. Writes a log to .agent-audit-kit/fix-log.json. Same engine as `agent-audit-kit fix`. |
+| `--project` | path | `.` | Project root to apply fixes to with --apply-trivial (default: current directory). The SARIF argument says what was found; this says where to fix it. |
+| `--dry-run` | flag | off | With --apply-trivial or --auto-pr, report what would change without writing. |
+| `--auto-pr` | flag | off | Apply allow-listed mechanical fixes on a new branch and open a DRAFT PR via the `gh` CLI. Off by default. Refuses if any pending fix is for a rule outside the auto-PR allow-list, or if the working tree is dirty. AAK never handles a token: delivery runs under your own `gh auth`. |
+| `--output`, `-o` | path |  | Write the Markdown body here. Default: stdout. |
+
+### `aak update`
+
+Update the vulnerability database, the malicious-release feed and the advisory feed.
+
+`aak update [OPTIONS]`
+
+| Option | Value | Default | What it does |
+|---|---|---|---|
+| `--github-malware` | flag | off | Also add GitHub's malware advisories for npm and pip to the feed. Needs GITHUB_TOKEN or GH_TOKEN, and takes about 1,200 API requests. |
+| `--nvd-days` | integer, 0 to 120 | `120` | Also read the CNA version data of NVD records modified in the last N days into the advisory feed, for CVEs OSV has no package record of (at most 120, NVD's window; about 20 minutes and 200 MB for 120 days). 0 keeps the NVD entries cached before. Uses NVD_API_KEY when it is set. |
+
+### `aak verify`
+
+Verify MCP tool definitions and server launches against pinned hashes.
+
+`aak verify [OPTIONS] [PATH]`
+
+No options.
+
+### `aak verify-bundle`
+
+Verify a release file's SHA-256, or its Sigstore signature and signer.
+
+`aak verify-bundle [OPTIONS] BUNDLE`
+
+| Option | Value | Default | What it does |
+|---|---|---|---|
+| `--signature`, `-s` | path |  | The Sigstore bundle published beside it, e.g. rules.json.sigstore.json. |
+| `--tag` | text |  | Release tag the file came from (vX.Y.Z): pins the signer to that release. Without it, release.yml on any version tag is accepted. |
+| `--offline` | flag | off | Use the trust root bundled with sigstore instead of refreshing it. |
+
+### `aak vex`
+
+Emit an OpenVEX v0.2.0 exploitability document for the scanned project.
+
+`aak vex [OPTIONS] [PATH]`
+
+| Option | Value | Default | What it does |
+|---|---|---|---|
+| `--format` | `openvex` | `openvex` | VEX format. Only `openvex` today; the flag exists so a CSAF arm can be added later without a breaking change to the command's shape. |
+| `--output`, `-o` | path |  | Write the VEX document to file (defaults to stdout). |
+
+### `aak watch`
+
+Continuously monitor pinned tool surface for drift (Ctrl-C to stop).
+
+`aak watch [OPTIONS] [PATH]`
+
+| Option | Value | Default | What it does |
+|---|---|---|---|
+| `--interval` | integer | `300` | Seconds between checks (default 300 = 5 minutes). |
+| `--webhook` | text |  | HTTP endpoint to POST a Slack-shaped JSON when drift is detected. Falls back to $AAK_WEBHOOK_URL. |
+| `--once` | flag | off | Run a single check and exit (useful for cron/CI): 1 on drift, 2 when the pin file is unreadable or the check failed, 0 otherwise. |
+
+### `aak watch-cve`
+
+\[experimental\] Poll the NVD feed and print each CVE not seen before.
+
+`aak watch-cve [OPTIONS]`
+
+| Option | Value | Default | What it does |
+|---|---|---|---|
+| `--feeds` | text | `nvd` | Comma-separated feed IDs. Available: nvd (NVD 2.0 API; network only with --online). |
+| `--online` | flag | off | Allow the nvd feed to fetch from the network. Off by default so CI and offline runs never make a network call; without it the nvd feed reads its on-disk cache. |
+| `--interval-seconds` | integer | `1800` |  |
+| `--max-iterations` | integer | `0` | 0 = run forever. |
+| `--dry-run` | flag | off | Print new entries without recording them as seen, so the next run prints them again. |
+<!-- cli-options:end -->
