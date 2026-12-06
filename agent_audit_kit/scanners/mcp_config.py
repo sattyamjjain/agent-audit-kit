@@ -39,16 +39,20 @@ SECRET_KEY_PATTERNS = re.compile(
 SHELL_METACHARACTERS = re.compile(r"[|;&`$()]")
 SHELL_WRAPPERS = ("sh -c", "bash -c", "cmd /c", "cmd.exe /c")
 
-# npx-like package fetchers
-PACKAGE_FETCHERS = ("npx", "uvx", "bunx", "pnpx")
+# npx-like package fetchers: AAK-MCP-005 reports a server whose command is one,
+# and AAK-MCP-007 judges the specs it fetches. `dnx` is .NET 10's NuGet tool
+# launcher (`dnx Pkg@1.2.3 --yes`), read through `_launchers` as AAK-SUPPLY-001 reads it.
+PACKAGE_FETCHERS = ("npx", "uvx", "bunx", "pnpx", "dnx")
 # A PyPI requirement as uvx reads it: a name, optional extras, then nothing, or a
 # version clause, uv's `@version`, a marker or a parenthesised specifier.
 _PY_SPEC_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*\s*(?:\[[^\]]*\]\s*)?(?:$|[=<>!~@;(])")
 
-# Well-known binaries that are acceptable without absolute paths
+# Well-known binaries that are acceptable without absolute paths. `dotnet` is the
+# .NET SDK's driver and `dnx` the NuGet tool launcher the SDK ships from .NET 10,
+# each found through PATH as `node` and `npx` are.
 KNOWN_BINARIES = frozenset({
     "node", "python", "python3", "npx", "uvx", "bunx", "pnpx",
-    "docker", "deno", "bun", "cargo", "go", "java", "ruby",
+    "docker", "deno", "bun", "cargo", "go", "java", "ruby", "dotnet", "dnx",
 })
 
 # A Windows absolute path: a drive (`C:\`, `C:/`) or a UNC share (`\\server\share`).
@@ -100,17 +104,23 @@ def _launch_argv(command: str, args: object) -> list[str]:
     return argv
 
 
-def _unpinned_spec(cmd_bin: str, spec: str) -> str | None:
+def _unpinned_spec(cmd_bin: str, launched: Launched) -> str | None:
     """Why a package spec a launcher fetches has no version pin, or None (AAK-MCP-007).
 
     uvx takes PyPI specs, which pin with `==`, so they are judged as
     AAK-SUPPLY-001 judges them: an exact version (`pkg==1.2.3`, uv's
     `pkg@1.2.3`) or a commit is a pin, a range (`pkg>=1.0`), a tag
-    (`pkg@latest`) or no version is not. The npm launchers keep the `@` test,
-    under which any suffix, `@latest` included, counts as a pin.
+    (`pkg@latest`) or no version is not. dnx takes a NuGet id, also judged as
+    AAK-SUPPLY-001 judges it (`pin_problem`): `Pkg@1.2.3`, `Pkg@[1.2.3]` and
+    `--version 1.2.3` pin one release, while a range, a floating version and no
+    version do not. The npm launchers keep the `@` test, under which any
+    suffix, `@latest` included, counts as a pin.
     """
+    spec = launched.spec
     if not spec or _is_path_argument(spec):
         return None
+    if launched.ecosystem == "nuget":
+        return pin_problem(launched)
     if cmd_bin == "uvx":
         problem = pin_problem(Launched("py", spec, "uvx"))
         # A spec that is no PyPI requirement at all (`Jira AI bot`) names no
@@ -438,7 +448,7 @@ def _check_server(
                         f"Server '{server_name}' env.{key} = (hardcoded value)",
                     ), key))
 
-    # AAK-MCP-005: npx/uvx package fetcher
+    # AAK-MCP-005: npx/uvx/dnx package fetcher
     if cmd_bin in PACKAGE_FETCHERS:
         findings.append((_make_finding(
             "AAK-MCP-005", file_path,
@@ -467,7 +477,7 @@ def _check_server(
     # `serve`, and `--port 3000` reported `3000`; those belong to the server.
     if cmd_bin in PACKAGE_FETCHERS:
         for launched in invocation_packages(_launch_argv(command, args)):
-            problem = _unpinned_spec(cmd_bin, launched.spec)
+            problem = _unpinned_spec(cmd_bin, launched)
             if problem is not None:
                 findings.append((_make_finding(
                     "AAK-MCP-007", file_path,

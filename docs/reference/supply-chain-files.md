@@ -106,6 +106,20 @@ not read, so such a launch is still reported. `aak scan --include-user-config`
 reads npx's and uv's caches, not the NuGet packages folder dnx runs a tool from
 (`dotnet nuget locals global-packages --list` prints it).
 
+AAK-MCP-007 gives each `dnx` launch the verdict AAK-SUPPLY-001 gives it and stands
+down where AAK-SUPPLY-001 reports it; AAK-MCP-005 reports `dnx` as the command as it
+reports `npx`, and AAK-MCP-006 reads neither `dnx` nor `dotnet` as a relative path.
+Those three key on the command word, so `dotnet dnx` and `dotnet tool exec` are
+not read by them.
+
+An [MCP Registry](https://github.com/modelcontextprotocol/registry/blob/main/docs/reference/server-json/generic-server-json.md)
+`server.json` package with `registryType` `nuget`, what the .NET MCP server
+template writes to `.mcp/server.json`, is read as the launch VS Code builds from
+it: `dnx <identifier>@<version> --yes`, then `--` before its `packageArguments`.
+Both feeds judge that version, at any depth. A skill's `dnx` run is read by
+AAK-SKILL-INSTALL-MALICIOUS-001 and -UNPINNED-002; a skill's `dotnet tool install`
+or `dotnet add package` is not.
+
 ## RubyGems, Packagist and Swift
 
 Only the lockfiles are read: a `Gemfile`, a `composer.json` and a `Package.swift`

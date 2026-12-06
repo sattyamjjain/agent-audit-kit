@@ -926,23 +926,23 @@ _r(
 _r(
     "AAK-MCP-005",
     "MCP server uses npx/uvx to fetch and execute remote packages",
-    "The command uses npx, uvx, bunx, or pnpx which fetches the latest version from "
+    "The command uses npx, uvx, bunx, pnpx, or .NET 10's dnx, which fetches the latest version from "
     "a registry at runtime, vulnerable to typosquatting and dependency confusion.",
     Severity.MEDIUM,
     Category.MCP_CONFIG,
     "Install the server ahead of time at a fixed version and point `command` at the "
     "installed program (for example `node` with the path to its entry file), so nothing "
     "is downloaded when the client starts. Pinning a version in `args` (AAK-MCP-007) "
-    "lowers the risk but does not clear this rule, which fires on `npx`, `uvx`, `bunx` "
-    "or `pnpx` as the command.",
+    "lowers the risk but does not clear this rule, which fires on `npx`, `uvx`, `bunx`, "
+    "`pnpx` or `dnx` as the command.",
     sarif_name="McpRuntimePackageFetch",
     owasp_mcp_references=["MCP04:2025"],
     owasp_agentic_references=["ASI04"],
     adversa_references=["ADV-SUPPLY-01"],
     limitations=(
-        "Fires when the first word of `command` is npx, uvx, bunx or pnpx. The same "
-        "fetch through another launcher is not matched: `pnpm dlx`, `pipx run`, `cmd "
-        "/c npx`, or an absolute path such as `/usr/local/bin/npx`."
+        "Fires when the first word of `command` is npx, uvx, bunx, pnpx or dnx. The same "
+        "fetch through another launcher is not matched: `pnpm dlx`, `pipx run`, `dotnet dnx`, "
+        "`dotnet tool exec`, `cmd /c npx`, or an absolute path such as `/usr/local/bin/npx`."
         + _MCP_ANY_FILES
     ),
 )
@@ -961,7 +961,7 @@ _r(
     limitations=(
         "Fires on a `command` that is not an absolute path, except for a fixed list of "
         "common launchers (node, python, python3, npx, uvx, bunx, pnpx, docker, deno, "
-        "bun, cargo, go, java, ruby), also with Windows' `.exe`, `.cmd` or `.bat` suffix "
+        "bun, cargo, go, java, ruby, dotnet, dnx), also with Windows' `.exe`, `.cmd` or `.bat` suffix "
         "in any case (`node.exe`, `NPX.CMD`). Those are resolved through PATH in the same way "
         "and are never reported. A POSIX path, a Windows drive path (`C:\\Tools\\x.exe`, "
         "`C:/Tools/x.exe`) and a UNC share (`\\\\host\\share\\x.exe`) are absolute; a "
@@ -974,13 +974,13 @@ _r(
 _r(
     "AAK-MCP-007",
     "MCP server lacks version pinning in args",
-    "Package name in args lacks an exact version when using npx/uvx: no @version suffix after npx, bunx or pnpx, "
-    "no `==` version (or uv's `@version`) after uvx. "
+    "Package name in args lacks an exact version when using npx/uvx/dnx: no @version suffix after npx, bunx or pnpx, "
+    "no `==` version (or uv's `@version`) after uvx, no one NuGet release (`@1.2.3` or `--version 1.2.3`) after dnx. "
     "Unpinned packages can silently update to malicious versions. "
     "Not reported for a launch AAK-SUPPLY-001 reports in the same scan.",
     Severity.LOW,
     Category.MCP_CONFIG,
-    "Pin with an exact @x.y.z suffix, for example `npx -y some-mcp-server@1.4.2`. "
+    "Pin with an exact @x.y.z suffix, for example `npx -y some-mcp-server@1.4.2` (`dnx Some.Server@1.4.2 --yes` for a NuGet tool). "
     "The four npm reference servers (@modelcontextprotocol/server-filesystem, -memory, -everything and -sequential-thinking) left their date-based releases for semantic "
     "versioning in October 2026, so pin a SemVer release of them, never a 2025.x or 2026.x one. A launcher pin fixes only the top-level package; a lockfile install or an image "
     "digest fixes the whole tree. The launch arguments are part of what was reviewed too: mongodb-mcp-server serves different tools with and without `--readOnly`.",
@@ -994,7 +994,11 @@ _r(
         "`@latest`. After uvx an argument is read as a PyPI spec: `pkg==1.2.3`, uv's "
         "`pkg@1.2.3` and a git URL at a commit are pins, while no version, a range "
         "(`pkg>=1.0`) and `pkg@latest` are reported, and a local path (`~/...`, a drive "
-        "letter) is not. Only the package specs the launcher fetches are judged, read "
+        "letter) is not. After dnx an argument is read as a NuGet id with `dotnet tool "
+        "exec`'s grammar, as AAK-SUPPLY-001 reads it: `Pkg@1.2.3`, `Pkg@[1.2.3]` and "
+        "`--version 1.2.3` are pins, while no version, a range (`Pkg@[1.0,2.0)`) and a "
+        "floating version (`Pkg@1.*`) are reported; `dotnet dnx` and `dotnet tool exec`, "
+        "which run the same fetch, are not read. Only the package specs the launcher fetches are judged, read "
         "with its option grammar as AAK-SUPPLY-001 reads them, whether written in "
         "`command` (`npx -y pkg`) or in `args`: the first argument that is not an option "
         "or an option's value, or uvx's `--from` or npx's `-p` value, plus any package "
@@ -17053,9 +17057,9 @@ _r(
     "AAK-SKILL-INSTALL-MALICIOUS-001",
     "Agent skill tells the agent to install a package listed as malicious",
     "A skill bundle's SKILL.md, README.md or INSTALL.md, in a code block, an inline code span or a "
-    "`$ ` prompt line, or a string of its manifests, gives a command that installs or runs a PyPI or "
-    "npm package the offline malicious-release feed lists: `pip install`, `uv add`, `npm install` and "
-    "the other install verbs, or a launcher run such as `uvx` or `npx -y`. A skill is instructions the "
+    "`$ ` prompt line, or a string of its manifests, gives a command that installs or runs a PyPI, "
+    "npm or NuGet package the offline malicious-release feed lists: `pip install`, `uv add`, `npm install` and "
+    "the other install verbs, or a launcher run such as `uvx`, `npx -y` or .NET's `dnx`. A skill is instructions the "
     "agent follows, so the line is a command that will run with the agent's access. On 2026-11-17 "
     "GitHub and OSV listed `mcp-aevo-server` on PyPI as malware (GHSA-g97f-vppp-p428, MAL-2026-20068): "
     "it had registered a name the aevo-trading-skills skill told agents to install, and it took "
@@ -17087,8 +17091,12 @@ _r(
         "not. A manifest string is read whole as a command line, prose included. Commands are split "
         "as shell words (whitespace when quoting does not close) and read at every word for a launcher "
         "AAK-MALICIOUS-RELEASE-002 reads (npx, bunx, pnpx, npm exec, pnpm dlx, yarn dlx, bun x, uvx, uv "
-        "tool run, uv run --with, pipx run) and for an install verb: pip, pip3, python -m pip and uv "
-        "pip install, uv add, pipx install, npm i, install and add, and pnpm, yarn and bun add. A "
+        "tool run, uv run --with, pipx run, and NuGet's dnx, `dotnet dnx` and `dotnet tool exec`) and "
+        "for an install verb: pip, pip3, python -m pip and uv "
+        "pip install, uv add, pipx install, npm i, install and add, and pnpm, yarn and bun add. No NuGet "
+        "install command is read (`dotnet tool install`, `dotnet add package`), so a NuGet package is "
+        "matched only in a dnx run, where a NuGet range or floating version (`Pkg@[4.0,5.0)`, `Pkg@4.*`) "
+        "is not read and counts as admitting any listed release. A "
         "requirements file (`-r`), an editable path (`-e`), a path, a URL and a git reference name no "
         "registry package and are not matched, and neither is a package a requirements file or a "
         "script the command runs would install. Packages are matched as AAK-MALICIOUS-RELEASE-001 and "
@@ -17106,15 +17114,16 @@ _r(
 _r(
     "AAK-SKILL-INSTALL-UNPINNED-002",
     "Agent skill runs a package through a launcher with no exact version",
-    "A skill bundle tells the agent to run a PyPI or npm package through a launcher (`uvx pkg`, "
-    "`npx -y pkg`, `pipx run pkg`, `pnpm dlx pkg`, `bunx pkg`) with no exact version: none, a tag such "
+    "A skill bundle tells the agent to run a PyPI, npm or NuGet package through a launcher (`uvx pkg`, "
+    "`npx -y pkg`, `pipx run pkg`, `pnpm dlx pkg`, `bunx pkg`, `dnx Pkg`) with no exact version: none, a tag such "
     "as `@latest`, or a range. The launcher fetches whatever release the registry serves as newest "
     "each time the skill runs it, so a release published tomorrow, by the maintainer or by whoever "
     "takes the name over, runs with the agent's access without anyone reviewing it. Not reported "
     "where AAK-SKILL-INSTALL-MALICIOUS-001 reports the same package on the same line.",
     Severity.MEDIUM,
     Category.AGENTIC_SKILL,
-    "Pin the release the skill was written against (`uvx pkg==1.2.3`, `npx -y pkg@1.2.3`), and move "
+    "Pin the release the skill was written against (`uvx pkg==1.2.3`, `npx -y pkg@1.2.3`, "
+    "`dnx Pkg@1.2.3 --yes`), and move "
     "the pin when you have reviewed a newer one.",
     sarif_name="AgentSkillUnpinnedLauncherRun",
     owasp_agentic_references=["ASI04"],
@@ -22560,7 +22569,10 @@ _r(
         "Reads, anywhere outside AAK's skip directories, requirements*.txt, "
         "pyproject.toml, Pipfile, package.json (not its `scripts`) and the launches in MCP "
         "configs (`.mcp.json`, `mcp.json`, `claude_desktop_config.json`, `*.mcp.json`, "
-        "`*.mcp.yaml`, `*.mcp.yml`) for a declaration that pins one version; the lockfiles uv.lock, poetry.lock, "
+        "`*.mcp.yaml`, `*.mcp.yml`, each other client's config at the root, and a Gemini CLI "
+        "extension, an MCPB manifest or an MCP Registry `server.json` at any depth, whose NuGet "
+        "package is read as the `dnx Id@version` launch a client builds from it) for a declaration "
+        "that pins one version; the lockfiles uv.lock, poetry.lock, "
         "Pipfile.lock, package-lock.json, npm-shrinkwrap.json, pnpm-lock.yaml, "
         "yarn.lock (v1) and Cargo.lock for resolved versions, and go.mod for the module "
         "versions its `require` lines name, as AAK-KNOWN-VULN-001 reads them (go.sum is not "
@@ -22651,6 +22663,7 @@ _r(
     limitations=(
         "Reads the launches in the MCP configs AAK-MALICIOUS-RELEASE-001 reads (`.mcp.json`, "
         "`mcp.json`, `claude_desktop_config.json`, `*.mcp.json`, `*.mcp.yaml`, `*.mcp.yml`, "
+        "each other client's config at the root and an MCP Registry `server.json` at any depth, "
         "outside AAK's skip directories) through the launch grammar AAK-SUPPLY-001 reads (npx, "
         "pnpx, bunx, `npm exec`, `pnpm dlx`, `yarn dlx`, uvx, `uv tool run`, `pipx run`, "
         "`--with` packages, and NuGet's dnx and `dotnet tool exec`); a launch in a shell script, a Makefile or a package.json "
@@ -22857,7 +22870,10 @@ _r(
         "directories: the lockfiles uv.lock, poetry.lock, Pipfile.lock, package-lock.json, "
         "npm-shrinkwrap.json, pnpm-lock.yaml and yarn.lock (v1); and Cargo.lock, for crates.io advisories, which that rule does not read; declarations in "
         "requirements*.txt, pyproject.toml, Pipfile, package.json (not its `scripts`) and "
-        "the launches in MCP configs; and `<name>-<version>.dist-info` directories in the "
+        "the launches in MCP configs, each other client's config at the root and a Gemini CLI "
+        "extension, an MCPB manifest or an MCP Registry `server.json` at any depth included (a "
+        "Registry NuGet package is the `dnx Id@version` launch a client builds from it); and "
+        "`<name>-<version>.dist-info` directories in the "
         "site-packages and dist-packages directories AAK-STARTUP-HOOK-PTH-001's walk "
         "reaches; with `--include-user-config` also the packages in this host's npx cache "
         "and uv's tool environments, read as AAK-MALICIOUS-RELEASE-001 reads them and "
@@ -23047,7 +23063,8 @@ _r(
     adversa_references=["ADV-SUPPLY-04"],
     limitations=(
         "Reads the launches in the MCP configs AAK-KNOWN-VULN-001 reads (`.mcp.json`, `mcp.json`, "
-        "`claude_desktop_config.json`, `*.mcp.json`, `*.mcp.yaml`, `*.mcp.yml`, outside AAK's skip "
+        "`claude_desktop_config.json`, `*.mcp.json`, `*.mcp.yaml`, `*.mcp.yml`, each other "
+        "client's config at the root and an MCP Registry `server.json` at any depth, outside AAK's skip "
         "directories) through the launch grammar AAK-SUPPLY-001 reads (npx, pnpx, bunx, `npm exec`, "
         "`pnpm dlx`, `yarn dlx`, uvx, `uv tool run`, `pipx run`, `--with` packages, and NuGet's dnx "
         "and `dotnet tool exec`); a launch in a "

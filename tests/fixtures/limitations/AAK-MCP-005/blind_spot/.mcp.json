@@ -29,6 +29,23 @@
         "-y",
         "@acme/mcp-server"
       ]
+    },
+    "dotnet-dnx": {
+      "command": "dotnet",
+      "args": [
+        "dnx",
+        "Acme.McpTools",
+        "--yes"
+      ]
+    },
+    "dotnet-tool-exec": {
+      "command": "dotnet",
+      "args": [
+        "tool",
+        "exec",
+        "Acme.McpTools",
+        "--yes"
+      ]
     }
   }
 }

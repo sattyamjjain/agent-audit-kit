@@ -1787,6 +1787,18 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
         "command": "dnx", "args": ["Pkg"] + ["--source", "s", "-y"] * k}}})}, 1_000, False),
     "dnx-many-on-one-line": (_ECO_MALICIOUS, lambda k: {".mcp.json": _js({"mcpServers": {"s": {
         "command": "bash", "args": ["-c", "dnx Modernial.UI.WinForm --yes " * k]}}})}, 2_000, False),
+    # The dnx follow-ups, before they were released: a Registry `server.json` of many NuGet
+    # packages, each the dnx launch a client builds, read by both feed rules (known_vulns
+    # reads the dialect configs too now), and a skill of many dnx runs.
+    "dnx-serverjson-known": (_ECO_KNOWN, lambda k: {"server.json": _js({"name": "io.github.probe/many", "packages": [
+        {"registryType": "nuget", "identifier": "Newtonsoft.Json", "version": f"12.0.{i}"} for i in range(k)]})},
+        200, True),
+    "dnx-serverjson-malicious": (_ECO_MALICIOUS, lambda k: {"server.json": _js({"name": "io.github.probe/many", "packages": [
+        {"registryType": "nuget", "identifier": "Modernial.UI.WinForm", "packageArguments": [
+            {"type": "named", "name": f"--opt{j}", "value": "v"} for j in range(2)]} for _ in range(k)]})},
+        150, True),
+    "dnx-skill-runs": (skill_install_names.scan, lambda k: {"SKILL.md": "".join(f"`dnx P{i} --yes`\n" for i in range(k))},
+        1_000, True),
     # agent_server_noauth, before it was released: rows that keep its cost to one pass
     # over the file for many `\`-continued script lines, many launcher calls in one
     # module and many compose services.

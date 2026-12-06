@@ -31,7 +31,11 @@ AAK-MALICIOUS-RELEASE-001 reads it:
   a release: Gemfile.lock (a `GEM` section's specs), composer.lock and
   Package.resolved (a pin to a branch or a revision has no version and is not judged).
 * A declaration in requirements*.txt, pyproject.toml, Pipfile, package.json
-  (not its `scripts`) or an MCP config's launches. One that pins one release
+  (not its `scripts`) or an MCP config's launches, every client's dialect
+  included: each client's own file at the root, and a Gemini CLI extension, an
+  MCPB manifest or bundle or an MCP Registry `server.json` at any depth, read
+  through `_mcp_dialects` as AAK-MALICIOUS-RELEASE-001 reads them (a Registry
+  NuGet package is the `dnx` launch a client builds from it). One that pins one release
   is judged as an install of it. A range is reported at the advisory's
   severity only when every release it admits is affected (`<0.32`); one that
   admits affected and unaffected releases (`vllm>=0.30`) is reported once, at
@@ -93,32 +97,33 @@ from __future__ import annotations
 
 import dataclasses
 import functools
-import os
 import re
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from agent_audit_kit.advisory_feed import Advisory, AdvisoryFeed, load_feed
 from agent_audit_kit.malicious_feed import canonical_name, version_order
 from agent_audit_kit.models import Finding, Severity
 
 from ._dependency_pins import read_text
-from ._helpers import MCP_SERVER_KEYS, kept_dirs, loads_json, make_finding
+from ._helpers import MCP_SERVER_KEYS, loads_json, make_finding
 from ._launcher_caches import npx_cached, resolved, uv_cached
 from ._launchers import is_registry_spec, launch_head
 from ._ecosystem_deps import entries, read_limit, verb
 from ._manifest_deps import Declaration
 from ._site_packages import site_entries, site_package_dirs
 from ._versions import TOP, ZERO, Spans, intersect, interval_spans, parse_range
+from ._mcp_dialects import load as load_mcp_config
 from .malicious_releases import (
     _REGISTRY,
     _declared,
-    _is_manifest,
+    _dialect_declared,
     _version_line,
     dependency_kind,
     exact_pin,
     unpinned_state,
 )
+from .malicious_releases import _files as _release_files
 from .mcp_cve_pins_2026_07 import go_mod_incomplete_note
 
 RULE = "AAK-KNOWN-VULN-001"
@@ -144,18 +149,26 @@ def evidence_cves(evidence: str) -> frozenset[str]:
     return frozenset(_CVE_RE.findall(evidence))
 
 
-def _files(project_root: Path) -> tuple[list[Path], list[Path]]:
-    """(lockfiles, manifests) under the root, in walk order."""
+def _files(project_root: Path) -> tuple[list[Path], list[Path], list[Path]]:
+    """(lockfiles, manifests, MCP configs in another client's dialect) under the
+    root, in walk order: the files AAK-MALICIOUS-RELEASE-001 reads
+    (`malicious_releases._files`), its image-reference files aside.
+
+    The dialect configs were left out until a Registry `server.json` NuGet package
+    became a `dnx` launch: an npm, PyPI or NuGet release pinned in Zed's settings,
+    an MCPB manifest or a `server.json` reached the malicious-release feed and not
+    this one, though the rule said it read what that rule reads."""
     lockfiles: list[Path] = []
     manifests: list[Path] = []
-    for dirpath, dirnames, filenames in os.walk(project_root):
-        dirnames[:] = kept_dirs(dirpath, dirnames, project_root)
-        for name in sorted(filenames):
-            if dependency_kind(Path(dirpath) / name) is not None:
-                lockfiles.append(Path(dirpath) / name)
-            elif _is_manifest(name):
-                manifests.append(Path(dirpath) / name)
-    return lockfiles, manifests
+    dialects: list[Path] = []
+    for path, kind in _release_files(project_root):
+        if kind == "lockfile":
+            lockfiles.append(path)
+        elif kind == "manifest":
+            manifests.append(path)
+        elif kind == "mcp-dialect":
+            dialects.append(path)
+    return lockfiles, manifests, dialects
 
 
 def _finding(rel: str, evidence: str, line: int | None, level: str, rule: str = RULE) -> Finding:
@@ -340,9 +353,14 @@ def _below(advisory: Advisory) -> str:
 
 
 def _manifest_findings(
-    path: Path, rel: str, feed: AdvisoryFeed, resolved: dict[tuple[Path, str], set[str]]
+    path: Path, rel: str, feed: AdvisoryFeed, resolved: dict[tuple[Path, str], set[str]],
+    declared: tuple[tuple[Declaration, ...], Callable[[Declaration], int | None]] | None = None,
 ) -> list[Finding]:
-    declared = _declared(path)
+    """The findings on a file's declarations: a manifest's, read here, or the
+    launches of an MCP config in another client's dialect, read by the caller
+    (`malicious_releases._dialect_declared`)."""
+    if declared is None:
+        declared = _declared(path)
     if declared is None:
         return []
     found, line_of = declared
@@ -577,7 +595,7 @@ def scan(project_root: Path, include_user_config: bool = False) -> tuple[list[Fi
     findings: list[Finding] = []
     scanned: set[str] = set()
     resolved: dict[tuple[Path, str], set[str]] = {}  # (directory, registry) -> packages a lockfile there resolves
-    lockfiles, manifests = _files(project_root)
+    lockfiles, manifests, dialects = _files(project_root)
     for path in lockfiles:
         rel = path.relative_to(project_root).as_posix()
         scanned.add(rel)
@@ -586,6 +604,13 @@ def scan(project_root: Path, include_user_config: bool = False) -> tuple[list[Fi
         rel = path.relative_to(project_root).as_posix()
         scanned.add(rel)
         findings.extend(_manifest_findings(path, rel, feed, resolved))
+    for path in dialects:
+        config = load_mcp_config(path)
+        if config is None:
+            continue  # a `manifest.json` or `server.json` of another program
+        rel = path.relative_to(project_root).as_posix()
+        scanned.add(rel)
+        findings.extend(_manifest_findings(path, rel, feed, resolved, _dialect_declared(config)))
     reported: set[Path] = set()
     findings.extend(_installed_findings(project_root, feed, scanned, reported))
     if include_user_config:

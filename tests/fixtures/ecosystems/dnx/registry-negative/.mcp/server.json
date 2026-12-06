@@ -1,0 +1,36 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-10-17/server.schema.json",
+  "description": "Publishes NuGet releases no entry lists",
+  "name": "io.github.example/dnx-registry",
+  "version": "3.8.0.8",
+  "packages": [
+    {
+      "registryType": "nuget",
+      "registryBaseUrl": "https://api.nuget.org",
+      "identifier": "Modernial.UI.WinForm",
+      "version": "3.8.0.8",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [],
+      "environmentVariables": []
+    },
+    {
+      "registryType": "nuget",
+      "registryBaseUrl": "https://api.nuget.org/v3/index.json",
+      "identifier": "Newtonsoft.Json",
+      "version": "13.0.1",
+      "runtimeHint": "dnx",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {"type": "named", "name": "--version", "value": "12.0.3"}
+      ]
+    }
+  ],
+  "repository": {
+    "url": "https://github.com/example/dnx-registry",
+    "source": "github"
+  }
+}

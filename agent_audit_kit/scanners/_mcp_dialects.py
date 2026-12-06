@@ -634,8 +634,17 @@ def _registry_inputs(items: object, *value_keys: str) -> dict[str, str]:
 
 def _registry_package(package: dict[str, Any]) -> dict[str, Any] | None:
     """The server a client starts from one Registry package: npm through
-    `runtimeHint` or `npx`, PyPI through `uvx`, an OCI image through `docker run`,
-    each at the package's version; its `transport.url`, when it serves HTTP."""
+    `runtimeHint` or `npx`, PyPI through `uvx`, NuGet through `dnx`, an OCI image
+    through `docker run`, each at the package's version; its `transport.url`, when
+    it serves HTTP.
+
+    A NuGet package (`registryType` "nuget", what the .NET project template for
+    a server writes to `.mcp/server.json`; the field names are the Registry
+    schema's `Package`, docs/reference/server-json/draft/server.schema.json in
+    modelcontextprotocol/registry) starts as VS Code starts one (the NuGet case of
+    src/vs/platform/mcp/common/mcpManagementService.ts in microsoft/vscode):
+    `dnx Id@version --yes`, then `--` before the package's own arguments, which dnx
+    would otherwise read as its options where they look like one (`--version`)."""
     identifier = _field(package, "identifier", "name")
     if not isinstance(identifier, str) or not identifier:
         return None
@@ -652,6 +661,10 @@ def _registry_package(package: dict[str, Any]) -> dict[str, Any] | None:
     elif kind == "pypi":
         spec = f"{identifier}=={version}" if version else identifier
         server.update(command=hint if isinstance(hint, str) and hint else "uvx", args=[*runtime, spec, *arguments])
+    elif kind == "nuget":
+        spec = f"{identifier}@{version}" if version else identifier
+        tail = ["--", *arguments] if arguments else []
+        server.update(command=hint if isinstance(hint, str) and hint else "dnx", args=[*runtime, spec, "--yes", *tail])
     elif kind == "oci":
         tagged = ":" in identifier.rsplit("/", 1)[-1] or "@" in identifier
         image = f"{identifier}:{version}" if version and not tagged else identifier

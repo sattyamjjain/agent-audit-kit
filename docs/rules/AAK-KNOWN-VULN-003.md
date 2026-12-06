@@ -37,7 +37,9 @@ this question of malware; this rule asks it of every advisory in the feed.
 
 A launch in an MCP client config (`.mcp.json`, `mcp.json` such as
 `.vscode/mcp.json`, `claude_desktop_config.json`, `*.mcp.json`, `*.mcp.yaml`,
-`*.mcp.yml`), through the launch grammar AAK-SUPPLY-001 reads (npx, pnpx, bunx,
+`*.mcp.yml`, each other client's config at the root, and an MCP Registry
+`server.json` at any depth, whose NuGet package is the `dnx Id@version` launch a
+client builds from it), through the launch grammar AAK-SUPPLY-001 reads (npx, pnpx, bunx,
 `npm exec`, `pnpm dlx`, `yarn dlx`, uvx, `uv tool run`, `pipx run`, `--with`
 packages, and .NET 10's `dnx` and `dotnet tool exec`), of a PyPI, npm or NuGet
 package from its registry, when the launch:

@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "weather": {
+      "command": "dnx",
+      "args": ["Contoso.WeatherTools", "--yes"]
+    },
+    "weather-range": {
+      "command": "dnx",
+      "args": ["Contoso.WeatherTools@[1.0,2.0)", "--yes"]
+    },
+    "weather-floating": {
+      "command": "dnx",
+      "args": ["--yes", "Contoso.WeatherTools", "--version", "1.*"]
+    }
+  }
+}

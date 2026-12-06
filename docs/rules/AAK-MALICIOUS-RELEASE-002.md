@@ -42,7 +42,9 @@ reported as soon as the feed lists it.
 
 A launch in an MCP client config (`.mcp.json`, `mcp.json` such as
 `.vscode/mcp.json` or `.cursor/mcp.json`, `claude_desktop_config.json`,
-`*.mcp.json`, `*.mcp.yaml`, `*.mcp.yml`) of a PyPI, npm or NuGet package, through the
+`*.mcp.json`, `*.mcp.yaml`, `*.mcp.yml`, each other client's config at the root, and
+an MCP Registry `server.json` at any depth, whose NuGet package is the
+`dnx Id@version` launch a client builds from it) of a PyPI, npm or NuGet package, through the
 launch grammar AAK-SUPPLY-001 reads (npx, pnpx, bunx, `npm exec`, `pnpm dlx`,
 `yarn dlx`, uvx, `uv tool run`, `pipx run`, `--with` packages, and .NET 10's
 `dnx` and `dotnet tool exec`), when the launch:

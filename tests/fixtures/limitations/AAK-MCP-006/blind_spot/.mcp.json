@@ -5,6 +5,21 @@
       "args": [
         "server.py"
       ]
+    },
+    "dotnet": {
+      "command": "dotnet",
+      "args": [
+        "run",
+        "--project",
+        "src/Server/Server.csproj"
+      ]
+    },
+    "dnx": {
+      "command": "dnx",
+      "args": [
+        "Acme.McpTools@1.0.0",
+        "--yes"
+      ]
     }
   }
 }

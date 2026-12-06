@@ -400,6 +400,16 @@ EXPECTED: dict[str, list[tuple[str, str, int | None, str]]] = {
     "dnx/negative": [],
     "dnx/limitation": [("AAK-KNOWN-VULN-003", ".vscode/mcp.json", line, MEDIUM) for line in (11, 16, 21)]
                       + [("AAK-MALICIOUS-RELEASE-002", ".vscode/mcp.json", 6, HIGH)],
+    # The dnx follow-ups (tests/test_dnx_launches.py): a Registry server.json's NuGet
+    # packages reach both feeds; the MCP-rule and skill cases launch no listed package
+    # in a file these two scanners read.
+    "dnx/registry-vulnerable": [(MALICIOUS, ".mcp/server.json", 10, CRITICAL), (KNOWN, ".mcp/server.json", 21, HIGH)],
+    "dnx/registry-negative": [],
+    "dnx/mcp-rules-vulnerable": [],
+    "dnx/mcp-rules-negative": [],
+    "dnx/skill-vulnerable": [],
+    "dnx/skill-negative": [],
+    "dnx/skill-limitation": [],
 }
 
 

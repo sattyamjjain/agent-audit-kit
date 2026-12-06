@@ -1,0 +1,28 @@
+{
+  "mcpServers": {
+    "weather": {
+      "command": "dnx",
+      "args": ["Contoso.WeatherTools@1.4.2", "--yes"]
+    },
+    "weather-exact-range": {
+      "command": "dnx",
+      "args": ["Contoso.WeatherTools@[1.4.2]", "--yes"]
+    },
+    "weather-option": {
+      "command": "dnx",
+      "args": ["--yes", "Contoso.WeatherTools", "--version", "1.4.2"]
+    },
+    "weather-local-build": {
+      "command": "dotnet",
+      "args": ["run", "--project", "src/Weather/Weather.csproj"]
+    },
+    "weather-built": {
+      "command": "dotnet",
+      "args": ["src/Weather/bin/Release/net10.0/Weather.dll"]
+    },
+    "weather-windows": {
+      "command": "DOTNET.EXE",
+      "args": ["run", "--project", "src/Weather/Weather.csproj"]
+    }
+  }
+}

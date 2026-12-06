@@ -14,9 +14,10 @@ bundle's manifests (SKILL.md frontmatter, skill.json, manifest.json, package.jso
 In the Markdown it takes commands from fenced code blocks, inline code spans and
 lines starting `$ ` or `> `; prose is not read. Each command is split as a shell
 line and read at every token: first as a launcher (`_launchers._launch_at`: npx,
-bunx, pnpm dlx, uvx, uv tool run, pipx run, ...), then as an install verb (pip,
+bunx, pnpm dlx, uvx, uv tool run, pipx run, and .NET's dnx, `dotnet dnx` and
+`dotnet tool exec`, which fetch a NuGet package), then as an install verb (pip,
 pip3 and `python -m pip` install, uv pip install, uv add, pipx install, npm
-i/install/add, pnpm, yarn and bun add). Each package is matched against
+i/install/add, pnpm, yarn and bun add; no NuGet verb). Each package is matched against
 `malicious_feed.load_feed()`, the same offline feed AAK-MALICIOUS-RELEASE-001
 reads, through that module's own `exact_pin` and `_unpinned_risk`:
 
@@ -43,7 +44,7 @@ from agent_audit_kit.malicious_feed import Feed, Release, load_feed
 from agent_audit_kit.models import Finding, Severity
 
 from ._helpers import SOURCE_MAX_BYTES, find_line_numbers, make_finding, read_text_capped
-from ._launchers import Launched, _launch_at, npm_spec, pin_problem, py_spec
+from ._launchers import Launched, _launch_at, npm_spec, nuget_spec, pin_problem, py_spec
 from ._manifest_deps import Declaration
 from .agentic_skills import _Bundle, _bundles
 from .malicious_releases import _feed_note, _shown_versions, _unpinned_risk, exact_pin
@@ -52,7 +53,7 @@ RULE = "AAK-SKILL-INSTALL-MALICIOUS-001"
 RULE_UNPINNED = "AAK-SKILL-INSTALL-UNPINNED-002"
 
 _DOCS = ("README.md", "INSTALL.md")
-_REGISTRY = {"py": "PyPI", "js": "npm"}
+_REGISTRY = {"py": "PyPI", "js": "npm", "nuget": "NuGet"}
 # The command quoted in evidence, at most this long.
 _SHOWN = 160
 # How many string values of one manifest are read, and how deep, so a manifest
@@ -247,6 +248,11 @@ def _installed(tokens: list[str], start: int, ecosystem: str, verb: str) -> tupl
 def _declaration(ecosystem: str, spec: str, text: str) -> Declaration | None:
     """A registry package as a declaration `malicious_releases` reads; None for a
     path, a URL or a git reference."""
+    if ecosystem == "nuget":
+        nuget = nuget_spec(spec)
+        if nuget.kind != "registry" or not nuget.name:
+            return None
+        return Declaration(nuget.name, nuget.version, "nuget", "nuget", "install", text, spec=spec)
     parts = py_spec(spec) if ecosystem == "py" else npm_spec(spec)
     if parts.kind != "registry" or not parts.name:
         return None
@@ -264,10 +270,12 @@ def packages(command: str) -> list[_Package]:
         if hit is not None:
             launched, resume, _command_at = hit
             for one in launched:
-                if one.ecosystem not in _REGISTRY:
-                    continue  # a dnx (NuGet) launch: these rules read PyPI and npm packages
                 declaration = _declaration(one.ecosystem, one.spec, f"{one.launcher} {one.spec}")
                 if declaration is not None:
+                    if one.version and not declaration.version:
+                        # dnx's `--version`, as `_manifest_deps` reads a config's launch.
+                        declaration = dataclasses.replace(
+                            declaration, version=one.version, text=f"{declaration.text} --version {one.version}")
                     found.append(_Package(dataclasses.replace(declaration, kind="launch"), one))
             i = max(resume, i + 1)
             continue

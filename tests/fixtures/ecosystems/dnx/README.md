@@ -54,3 +54,30 @@ their names.
   no listed release (`@[4.0,5.0)`, `@[2.0,3.0)`) is still reported, a versionless
   launch is reported although `.config/dotnet-tools.json` pins the package, and
   AAK-SUPPLY-001 does not read `dotnet tool exec`.
+
+The follow-ups, each a case of its own so the three above keep their findings
+(`tests/test_dnx_launches.py`):
+
+- `mcp-rules-*`: AAK-MCP-005, -006 and -007 on `dnx` and `dotnet` commands, with a
+  package (`Contoso.WeatherTools`) no feed lists. `mcp-rules-vulnerable/` holds three
+  unpinned launches (no version, a range, a floating `--version`), each AAK-MCP-005,
+  and AAK-MCP-007 and AAK-SUPPLY-001 alike, the engine keeping AAK-SUPPLY-001;
+  `mcp-rules-negative/` holds launches pinned three ways (AAK-MCP-005 only) and
+  `dotnet` commands, `DOTNET.EXE` among them, none of which AAK-MCP-006 reports. That
+  AAK-MCP-005 and -007 do not read `dotnet dnx` or `dotnet tool exec` is in their
+  limitation fixtures, `tests/fixtures/limitations/AAK-MCP-00{5,7}/blind_spot/`.
+- `registry-*`: an MCP Registry `server.json` at `.mcp/server.json`, where the .NET
+  project template for an MCP server writes it, with `registryType` "nuget"
+  packages (field names from the Registry's `server.schema.json`, `Package`:
+  `registryType`, `registryBaseUrl`, `identifier`, `version`, `runtimeHint`,
+  `packageArguments`). Each is the launch VS Code builds, `dnx Id@version --yes`,
+  then `--` before the package's arguments. `registry-vulnerable/` pins the listed
+  `Modernial.UI.WinForm` 3.8.0.7 (AAK-MALICIOUS-RELEASE-001) and `Newtonsoft.Json`
+  12.0.3 (AAK-KNOWN-VULN-001); `registry-negative/` pins 3.8.0.8 and 13.0.1, the
+  second with a package argument named `--version`, which stays the tool's.
+- `skill-*`: a SKILL.md for AAK-SKILL-INSTALL-MALICIOUS-001 and -UNPINNED-002.
+  `skill-vulnerable/` runs the listed release by `@` and by `--version` (CRITICAL),
+  the package with no version (HIGH) and another package with none (-002);
+  `skill-negative/` pins releases no entry lists; `skill-limitation/` installs the
+  listed release with `dotnet tool install` and `dotnet add package`, which are not
+  read, and runs a NuGet range admitting no listed release, which is reported.
