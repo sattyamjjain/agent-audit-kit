@@ -21,3 +21,17 @@ ignore-paths:
 
 # Scan user-level agent configs (~/.claude/, etc.)
 include-user-config: false
+
+# Accept one finding with an owner and an end date (uncomment as needed).
+# Every key but path, fingerprint and ticket is required; past `expires` the
+# finding is reported again. See docs/how-to/suppress-and-baseline.md.
+# waivers:
+#   - rule: AAK-MCP-009
+#     path: .mcp.json
+#     reason: Internal gateway, approved in SEC-1234
+#     owner: platform-security@example.com
+#     expires: 2027-03-31
+
+# Accept every finding a baseline recorded (write one with
+# `agent-audit-kit scan . --create-baseline .aak-baseline.json`).
+# baseline: .aak-baseline.json

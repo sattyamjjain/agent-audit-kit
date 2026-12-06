@@ -15,6 +15,7 @@ from agent_audit_kit.commands._common import (
     SEVERITY_MAP,
     _apply_config_defaults,
     _load_config,
+    _project_suppressions,
     _to_list,
 )
 from agent_audit_kit.commands.install_precommit import install_precommit_cmd
@@ -281,6 +282,7 @@ def score_cmd(path: str, badge: bool, aivss: bool, output_file: str | None) -> N
         )
         sys.exit(EXIT_ERROR)
     result = run_scan(project_root=target)
+    _project_suppressions(result, target)
     compute_score(result)
     grade = result.grade or "F"
     # Closes #14: ANSI-color the grade per band.
@@ -661,6 +663,7 @@ def notify_cmd(path: str, config_path: str | None, dry_run: bool) -> None:
         sys.exit(EXIT_ERROR)
 
     result = run_scan(project_root=project_root)
+    _project_suppressions(result, project_root)
 
     if dry_run:
         for sink in cfg.sinks:

@@ -18,14 +18,26 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from agent_audit_kit.models import ScanResult, Severity
+from agent_audit_kit.models import Notice, ScanResult, Severity
 
-__all__ = ["NO_AGENT_SURFACE_NOTICE_ID", "no_agent_surface_notice"]
+__all__ = [
+    "NO_AGENT_SURFACE_NOTICE_ID",
+    "SUPPRESSION_NOTICE_ID",
+    "no_agent_surface_notice",
+    "suppressed_by_kind",
+    "suppressed_summary",
+    "suppression_notice_line",
+]
 
 #: The SARIF notification descriptor id. It is not a rule id: nothing registers it
 #: in `rules.builtin.RULES`, and its prefix is none of those `output.coverage_map`
 #: reserves for a surface.
 NO_AGENT_SURFACE_NOTICE_ID = "AAK-NOTICE-NO-AGENT-SURFACE"
+
+#: The SARIF descriptor id of a suppression notice (`models.Notice`): a malformed
+#: `aak-ignore` comment, an expired or unused waiver, stale baseline entries. Like
+#: the one above, not a rule id.
+SUPPRESSION_NOTICE_ID = "AAK-NOTICE-SUPPRESSION"
 
 
 def no_agent_surface_notice(
@@ -64,3 +76,29 @@ def no_agent_surface_notice(
         f"settings, skill, plugin manifest or agent instruction file); {others}. If your "
         "agents are configured per user, run `aak discover` or `aak scan --include-user-config`."
     )
+
+
+def suppression_notice_line(notice: Notice) -> str:
+    """One suppression notice as a line: `WARNING: ...` or `NOTE: ...`, with
+    the place it is about when it has one."""
+    where = ""
+    if notice.path:
+        where = f" ({notice.path}:{notice.line})" if notice.line else f" ({notice.path})"
+    return f"{notice.level.upper()}: {notice.message}{where}"
+
+
+def suppressed_by_kind(result: ScanResult) -> dict[str, int]:
+    """How many findings each mechanism suppressed: inline, waiver, baseline."""
+    by_kind = {"inline": 0, "waiver": 0, "baseline": 0}
+    for finding in result.suppressed:
+        if finding.suppression is not None:
+            by_kind[finding.suppression.kind] = by_kind.get(finding.suppression.kind, 0) + 1
+    return by_kind
+
+
+def suppressed_summary(result: ScanResult) -> str:
+    """`12 (inline 3, waiver 2, baseline 7)`, or '' when nothing is suppressed."""
+    if not result.suppressed:
+        return ""
+    parts = ", ".join(f"{kind} {count}" for kind, count in suppressed_by_kind(result).items() if count)
+    return f"{len(result.suppressed)} ({parts})"

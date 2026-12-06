@@ -964,9 +964,10 @@ _r(
     Category.MCP_CONFIG,
     "Confirm you run and trust the server at that address. If it should not be there, "
     "remove the entry or point `url` at the intended public HTTPS endpoint. If it is "
-    "deliberate (a dev server on your LAN or a sidecar), accept it by listing "
-    "`AAK-MCP-009` under `exclude-rules` in `.agent-audit-kit.yml`, with a comment "
-    "saying why. The rule matches RFC 1918 private addresses, `.local` hosts, and a "
+    "deliberate (a dev server on your LAN or a sidecar), accept it with a waiver for "
+    "`AAK-MCP-009` and that file under `waivers` in `.agent-audit-kit.yml`, with an "
+    "owner, a reason and an expiry; listing the id under `exclude-rules` instead turns "
+    "the rule off for every server. The rule matches RFC 1918 private addresses, `.local` hosts, and a "
     "loopback address anywhere in the URL except its own host.",
     sarif_name="McpLocalhostInternalUrl",
     owasp_mcp_references=["MCP09:2025"],
@@ -4493,8 +4494,9 @@ _r(
     "setting: add a middleware that answers 413 when Content-Length is over the limit "
     "and counts the bytes of a chunked body. A limit set only in a reverse proxy "
     "(nginx `client_max_body_size`) covers only traffic that passes through it; if that "
-    "is where yours lives, accept the finding under `exclude-rules` in "
-    "`.agent-audit-kit.yml`.",
+    "is where yours lives, accept the finding with a waiver under `waivers` in "
+    "`.agent-audit-kit.yml` (an owner, a reason and an expiry), or turn the rule off with "
+    "`exclude-rules`.",
     sarif_name="McpUnboundedPayload",
     owasp_agentic_references=["ASI02"],
     adversa_references=["ADV-DOS-01"],
@@ -4572,8 +4574,9 @@ _r(
     "Add per-IP and per-token rate limits to the server that declares the `/mcp` route, "
     "and answer bursts with 429. This check looks for `ratelimit`, `rate_limit`, "
     "`throttle` or `limiter` in the same file as the route, so a limit enforced only at "
-    "a gateway or reverse proxy is not seen; in that case accept the finding under "
-    "`exclude-rules` in `.agent-audit-kit.yml`.",
+    "a gateway or reverse proxy is not seen; in that case accept the finding with a "
+    "waiver under `waivers` in `.agent-audit-kit.yml` (an owner, a reason and an "
+    "expiry), or turn the rule off with `exclude-rules`.",
     sarif_name="McpNoRateLimit",
     owasp_mcp_references=["MCP07:2025"],
     owasp_agentic_references=["ASI03"],
@@ -9685,8 +9688,9 @@ _r(
     "Stainless lineage alongside the package's own version metadata. "
     "`INFO` findings are not shown by default, since `aak scan` "
     "reports from `low` up; `aak scan --severity info` shows them. To "
-    "suppress the rule even then, list its id under `exclude-rules` in "
-    "`.agent-audit-kit.yml`, or run "
+    "accept one package's finding, add a waiver for it under `waivers` in "
+    "`.agent-audit-kit.yml` with an owner, a reason and an expiry; to turn "
+    "the rule off, list its id under `exclude-rules` there, or run "
     "`aak scan --exclude-rules AAK-MCP-LINEAGE-STAINLESS-001`.",
     sarif_name="StainlessLineageProvenance",
     incident_references=["ANTHROPIC-STAINLESS-2026-05-18"],

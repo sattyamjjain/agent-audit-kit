@@ -94,15 +94,23 @@ def _apply_config_defaults(
     llm_scan: bool,
     max_feed_age: int | None = None,
     fail_on_stale_feed: bool = False,
+    baseline: str | None = None,
+    sarif_suppressed: str | None = None,
 ) -> dict[str, Any]:
     """Merge config file defaults with CLI flags. CLI flags take priority.
 
     Returns:
         Merged settings dictionary.
 
+    `baseline` is the `--baseline` value, else the config's `baseline`, which is
+    read relative to the scanned directory (`baseline_from_config` says which).
+    `waivers` and `inline-suppressions` are read by
+    `suppression.load_suppression_settings`.
+
     Raises:
         ValueError: The config's `max-feed-age` is not a whole number of days,
-            0 or more (`aak scan` prints it and exits 2).
+            0 or more, its `baseline` is not a path, or its `sarif-suppressed`
+            is not include or omit (`aak scan` prints it and exits 2).
     """
     # Config file values serve as defaults; CLI-provided values override them.
     # We detect "CLI-provided" by checking against Click's own defaults.
@@ -124,7 +132,50 @@ def _apply_config_defaults(
         "llm_scan": llm_scan or config.get("llm-scan", False),
         "max_feed_age": _max_feed_age(max_feed_age, config),
         "fail_on_stale_feed": fail_on_stale_feed or config.get("fail-on-stale-feed", False) is True,
+        "baseline": baseline or _config_baseline(config),
+        "baseline_from_config": not baseline and _config_baseline(config) is not None,
+        "sarif_suppressed": _sarif_suppressed(sarif_suppressed, config),
     }
+
+
+def _config_baseline(config: dict[str, Any]) -> str | None:
+    value = config.get("baseline")
+    if value in (None, ""):
+        return None
+    if not isinstance(value, str):
+        raise ValueError(f"baseline in the config must be a path to a baseline file (got {value!r})")
+    return value
+
+
+SARIF_SUPPRESSED_CHOICES = ("include", "omit")
+
+
+def _sarif_suppressed(cli_value: str | None, config: dict[str, Any]) -> str:
+    """`--sarif-suppressed`, else the config's `sarif-suppressed`, else include."""
+    if cli_value is not None:
+        return cli_value
+    value = config.get("sarif-suppressed", "include")
+    if value not in SARIF_SUPPRESSED_CHOICES:
+        raise ValueError(f"sarif-suppressed in the config must be include or omit (got {value!r})")
+    return str(value)
+
+
+def _project_suppressions(result: Any, project_root: Path) -> None:
+    """Apply what `aak scan` suppresses by default in `project_root` to a result
+    another command made (`aak score`, `aak notify`): its `aak-ignore` comments
+    and its `.agent-audit-kit.yml` waivers and baseline. A malformed suppression
+    config is an error (exit 2), as it is for `aak scan`."""
+    import sys
+
+    import click
+
+    from agent_audit_kit.suppression import apply_project_suppressions
+
+    try:
+        apply_project_suppressions(result, project_root)
+    except ValueError as exc:
+        click.echo(f"Error: {exc}", err=True)
+        sys.exit(EXIT_ERROR)
 
 
 def _max_feed_age(cli_value: int | None, config: dict[str, Any]) -> int:

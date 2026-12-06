@@ -13,9 +13,9 @@ knows what it can read. For uploading to GitHub, see
 |---|---|
 | `tool.driver` | `name` `AgentAuditKit`, `version` and `semanticVersion` the release, `informationUri` the repository, `rules` the rules that have a result in this run |
 | `automationDetails` | `id` is `agent-audit-kit/`; GitHub reads the part before the final `/` as the analysis category |
-| `invocations` | One invocation: `executionSuccessful` and `toolExecutionNotifications` (below) |
+| `invocations` | One invocation: `executionSuccessful`, `toolExecutionNotifications` and, when there is one, `toolConfigurationNotifications` (below) |
 | `properties` | The run's property bag: `agentSurfaceFiles` and `dataFeeds` (below) |
-| `results` | One result per reported finding (below) |
+| `results` | One result per reported finding, then, unless `--sarif-suppressed omit`, one per suppressed finding (below) |
 
 ### `invocations[0]`
 
@@ -36,6 +36,23 @@ either a `descriptor` with an `id` or a `properties` bag:
 
 The first two are also results (`AAK-INTERNAL-SCANNER-FAIL` and `AAK-LLM-002`),
 so a tool that reads only `results` still sees them.
+
+`toolConfigurationNotifications` is written only when the suppressions have
+something to say about themselves ([Suppress findings and adopt a
+baseline](../how-to/suppress-and-baseline.md)). Each has a `level`, a `message`,
+`descriptor.id` `AAK-NOTICE-SUPPRESSION` (a notification id, not a rule), a
+`properties` bag with `aakNotice` naming the kind, and `locations` (a
+`physicalLocation`) when the notice is about one place:
+
+| `aakNotice` | `level` | Means |
+|---|---|---|
+| `inline-invalid` | `warning` | An `aak-ignore` comment next to a finding is malformed (no reason, no rule id, an unknown or retired id) or sits in a file type whose comments AAK does not read |
+| `inline-content-rule` | `warning` | An `aak-ignore` comment names a rule that only a waiver may suppress |
+| `waiver-expired` | `warning` | A waiver is past its `expires` date; its findings are open again |
+| `waiver-expiring` | `note` | A waiver ends within 14 days |
+| `waiver-long` | `note` | A waiver ends more than 365 days out |
+| `waiver-unused` | `note` | A waiver matched no finding (not raised when `--rules`, `--exclude-rules`, `--diff` or a preset narrowed the run) |
+| `baseline-stale` | `note` | Baseline entries no longer match a finding |
 
 ### Run `properties`
 
@@ -86,10 +103,33 @@ A rule id the registry does not hold gets only `id`, `shortDescription` and
 | `partialFingerprints` | `primaryLocationLineHash` ([below](#fingerprints)) |
 | `properties` | `security-severity` (the finding's severity, scored as for rules) and `remediation` (how to fix it, when the rule has one) |
 | `relatedLocations` | Only when the finding has them: the other files that, with the primary location, make up the finding, each a `physicalLocation` and a `message` |
+| `suppressions` | Only on a suppressed result, or on an open one whose waiver expired: one SARIF `suppression` object ([below](#suppressions)) |
+| `baselineState` | Only when the scan matched a baseline (`--baseline` or the config's `baseline`): `unchanged` for a result the baseline accepted, `new` for every other |
 
 A result has no `fixes`. A SARIF fix needs machine-applicable `artifactChanges`,
 and one with prose only makes GitHub reject the whole upload, so the remediation
 goes in `properties` and in the rule's `help`.
+
+## Suppressions
+
+A finding an `aak-ignore` comment, a waiver or the baseline suppressed is written
+after the open results with one entry in `suppressions`:
+
+| Key | Value |
+|---|---|
+| `kind` | `inSource` for an `aak-ignore` comment, `external` for a waiver or the baseline |
+| `status` | `accepted`; `rejected` on an open result whose waiver expired |
+| `justification` | The comment's or the waiver's reason; for the baseline, which file accepted it |
+| `location` | For a comment only: its `physicalLocation` (`artifactLocation` with `uri` and `uriBaseId`, and a `region` with `startLine`) |
+| `properties` | `aakKind` (`inline`, `waiver` or `baseline`) and `source` (the comment's `path:line`, `.agent-audit-kit.yml waivers[N]` or the baseline's path); for a waiver also `owner`, `expires` and `ticket` |
+
+`--sarif-suppressed omit` leaves suppressed results out. GitHub code scanning
+ignores `suppressions`, so an uploaded suppressed result opens an alert like any
+other; the GitHub Action therefore passes `omit` by default, and inside GitHub
+Actions the CLI prints a line on stderr when it writes suppressed results. Other
+SARIF readers (the VS Code SARIF viewer, DefectDojo) read the property, which is
+why the CLI keeps the results by default. The Action's counts never include a
+result with an accepted suppression.
 
 ## Fingerprints
 

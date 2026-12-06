@@ -19,8 +19,18 @@
     "summary": {"$ref": "#/$defs/summary"},
     "findings": {
       "type": "array",
-      "description": "The findings at or above summary.minSeverity, plus every AAK-INTERNAL-SCANNER-FAIL and AAK-LLM-002 finding whatever their severity. len(findings) == summary.reported.",
+      "description": "The findings at or above summary.minSeverity, plus every AAK-INTERNAL-SCANNER-FAIL and AAK-LLM-002 finding whatever their severity. len(findings) == summary.reported. A finding an aak-ignore comment, a waiver or the baseline suppressed is in suppressedFindings instead.",
       "items": {"$ref": "#/$defs/finding"}
+    },
+    "suppressedFindings": {
+      "type": "array",
+      "description": "The suppressed findings at or above summary.minSeverity, each with its suppression (status accepted). Written only when the scan suppressed any; summary.suppressed counts them at every severity.",
+      "items": {"$ref": "#/$defs/finding"}
+    },
+    "notices": {
+      "type": "array",
+      "description": "What the scan has to say about the suppressions themselves: a malformed or refused aak-ignore comment, an expired, expiring, long or unused waiver, stale baseline entries. Written only when there is one. A notice gates nothing.",
+      "items": {"$ref": "#/$defs/notice"}
     },
     "dataFeeds": {
       "type": "object",
@@ -98,7 +108,9 @@
         "scanDurationMs",
         "scannerFailures",
         "llmGaps",
-        "complete"
+        "complete",
+        "suppressed",
+        "suppressedBy"
       ],
       "additionalProperties": true,
       "properties": {
@@ -107,7 +119,7 @@
         "medium": {"type": "integer", "minimum": 0},
         "low": {"type": "integer", "minimum": 0},
         "info": {"type": "integer", "minimum": 0},
-        "total": {"type": "integer", "minimum": 0, "description": "Every finding the scan made, at any severity: the five counts above added up."},
+        "total": {"type": "integer", "minimum": 0, "description": "Every open finding the scan made, at any severity: the five counts above added up. Suppressed findings are counted in suppressed instead."},
         "reported": {"type": "integer", "minimum": 0, "description": "How many findings the findings array holds after the --severity floor; always len(findings)."},
         "minSeverity": {"$ref": "#/$defs/severity", "description": "The --severity floor that set findings and reported."},
         "filesScanned": {"type": "integer", "minimum": 0},
@@ -116,7 +128,19 @@
         "scanDurationMs": {"type": "number", "minimum": 0},
         "scannerFailures": {"type": "integer", "minimum": 0, "description": "AAK-INTERNAL-SCANNER-FAIL findings; above 0 the rules those scanners own were not evaluated everywhere."},
         "llmGaps": {"type": "integer", "minimum": 0, "description": "Tools --llm-scan was asked to analyze and did not (AAK-LLM-002)."},
-        "complete": {"type": "boolean", "description": "false when scannerFailures or llmGaps is above 0: part of the requested run is missing."}
+        "complete": {"type": "boolean", "description": "false when scannerFailures or llmGaps is above 0: part of the requested run is missing."},
+        "suppressed": {"type": "integer", "minimum": 0, "description": "Findings an aak-ignore comment, a waiver or the baseline suppressed, at any severity. None of them is in total or the severity counts."},
+        "suppressedBy": {
+          "type": "object",
+          "description": "summary.suppressed by mechanism.",
+          "required": ["inline", "waiver", "baseline"],
+          "additionalProperties": {"type": "integer", "minimum": 0},
+          "properties": {
+            "inline": {"type": "integer", "minimum": 0},
+            "waiver": {"type": "integer", "minimum": 0},
+            "baseline": {"type": "integer", "minimum": 0}
+          }
+        }
       }
     },
     "finding": {
@@ -182,7 +206,35 @@
               "message": {"type": "string"}
             }
           }
-        }
+        },
+        "suppression": {"$ref": "#/$defs/suppression"}
+      }
+    },
+    "suppression": {
+      "type": "object",
+      "description": "Written on every entry of suppressedFindings (status accepted) and on a finding in findings whose waiver expired (status rejected); absent otherwise.",
+      "required": ["kind", "status", "justification", "source", "owner", "expires", "ticket"],
+      "additionalProperties": true,
+      "properties": {
+        "kind": {"enum": ["inline", "waiver", "baseline"], "description": "inline: an aak-ignore comment; waiver: an entry under waivers in .agent-audit-kit.yml; baseline: the finding is in the --baseline file."},
+        "status": {"enum": ["accepted", "rejected"], "description": "accepted: suppressed. rejected: a waiver past its expires date, so the finding is reported again."},
+        "justification": {"type": "string", "description": "The comment's or the waiver's reason; for the baseline, which file accepted it."},
+        "source": {"type": "string", "description": "Where the decision is written: path:line of the comment, .agent-audit-kit.yml waivers[N], or the baseline file."},
+        "owner": {"type": "string", "description": "The waiver's owner; empty for the other kinds."},
+        "expires": {"type": "string", "description": "The waiver's expires date, YYYY-MM-DD; empty for the other kinds."},
+        "ticket": {"type": "string", "description": "The waiver's ticket, if it names one; empty otherwise."}
+      }
+    },
+    "notice": {
+      "type": "object",
+      "required": ["kind", "level", "message", "path", "line"],
+      "additionalProperties": true,
+      "properties": {
+        "kind": {"enum": ["inline-invalid", "inline-content-rule", "waiver-expired", "waiver-expiring", "waiver-long", "waiver-unused", "baseline-stale"]},
+        "level": {"enum": ["warning", "note"], "description": "warning for inline-invalid, inline-content-rule and waiver-expired; note otherwise."},
+        "message": {"type": "string"},
+        "path": {"type": "string", "description": "The file the notice is about, or empty."},
+        "line": {"type": ["integer", "null"], "description": "1-based, or null."}
       }
     },
     "dataFeed": {

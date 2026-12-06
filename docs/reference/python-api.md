@@ -27,12 +27,12 @@ These names, importable from `agent_audit_kit`, are the public API:
 | Name | What it is |
 |---|---|
 | `run_scan(project_root, include_user_config=False, ignore_paths=None, rules=None, exclude_rules=None, verbose_callback=None, strict_loading=False, max_feed_age_days=None)` | Runs every scanner over `project_root` and returns a `ScanResult` |
-| `ScanResult` | The scan: `findings`, `files_scanned`, `rules_evaluated`, `scan_duration_ms`, `score`, `grade`, `data_feeds`, `agent_surface_files`, and helpers such as `findings_at_or_above(severity)`, `exceeds_threshold(severity)`, `incomplete`, `scanner_failures` and the per-severity counts |
-| `Finding` | One finding: `rule_id`, `title`, `description`, `severity`, `category`, `file_path`, `line_number`, `evidence`, `remediation`, and the reference lists `cve_references`, `owasp_mcp_references`, `owasp_agentic_references`, `adversa_references`, `incident_references`, `aicm_references`, `owasp_ast_references`, plus `related_locations` |
+| `ScanResult` | The scan: `findings`, `files_scanned`, `rules_evaluated`, `scan_duration_ms`, `score`, `grade`, `data_feeds`, `agent_surface_files`, `suppressed` (findings a suppression moved out of `findings`), `notices` (about the suppressions themselves), `baseline_file`, and helpers such as `findings_at_or_above(severity)`, `exceeds_threshold(severity)`, `incomplete`, `scanner_failures` and the per-severity counts |
+| `Finding` | One finding: `rule_id`, `title`, `description`, `severity`, `category`, `file_path`, `line_number`, `evidence`, `remediation`, and the reference lists `cve_references`, `owasp_mcp_references`, `owasp_agentic_references`, `adversa_references`, `incident_references`, `aicm_references`, `owasp_ast_references`, plus `related_locations` and `suppression` (set by `agent_audit_kit.suppression`; None on a finding nothing suppressed) |
 | `Severity` | `CRITICAL`, `HIGH`, `MEDIUM`, `LOW`, `INFO`, ordered so `>=` compares them |
-| `Category` | The 14 rule categories, such as `Category.MCP_CONFIG` |
+| `Category` | The category of a rule, such as `Category.MCP_CONFIG` |
 | `format_json(result, min_severity=Severity.LOW, project_root=None, *, line_cache=None)` | The [JSON report](json-report.md) as a string |
-| `format_sarif(result, min_severity=Severity.LOW, project_root=None, fingerprint_strategy="auto", *, line_cache=None)` | The [SARIF report](sarif.md) as a string |
+| `format_sarif(result, min_severity=Severity.LOW, project_root=None, fingerprint_strategy="auto", *, line_cache=None, include_suppressed=True)` | The [SARIF report](sarif.md) as a string |
 | `__version__`, `RULE_COUNT`, `SCANNER_COUNT`, `CORPUS_N` | The release and the figures it ships with |
 
 `run_scan`'s arguments mean what the matching `aak scan` options mean:

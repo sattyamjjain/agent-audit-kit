@@ -383,6 +383,31 @@ def test_exclude_rules_in_the_config_file_accepts_a_finding(tmp_path: Path) -> N
     assert "AAK-MCP-009" not in reported()
 
 
+def test_a_waiver_in_the_config_file_accepts_a_finding(tmp_path: Path) -> None:
+    """AAK-MCP-009, -016, -018 and AAK-MCP-LINEAGE-STAINLESS-001 name a waiver
+    first: it accepts the one finding, with an owner, a reason and an expiry,
+    and leaves the rule on for every other server."""
+    for rule_id in ("AAK-MCP-009", "AAK-MCP-016", "AAK-MCP-018", "AAK-MCP-LINEAGE-STAINLESS-001"):
+        assert "`waivers`" in RULES[rule_id].remediation, rule_id
+    # One server per line: a fingerprint is the hash of the flagged line's text.
+    servers = {"s": {"url": "http://10.0.0.5:3000/mcp"}, "t": {"url": "http://10.0.0.6:3000/mcp"}}
+    _write(tmp_path, {".mcp.json": json.dumps({"mcpServers": servers}, indent=2)})
+    _write(tmp_path, {".agent-audit-kit.yml": (
+        "waivers:\n  - rule: AAK-MCP-009\n    path: .mcp.json\n    fingerprint: PREFIX\n"
+        "    reason: lab box\n    owner: sec@example.com\n    expires: 2099-12-31\n"
+    )})
+    doc = json.loads(CliRunner().invoke(cli, [
+        "scan", str(tmp_path), "--rules", "AAK-MCP-009", "--format", "json", "--fail-on", "none", "--no-suppressions",
+    ]).output)
+    first = next(f for f in doc["findings"] if "10.0.0.5" in f["evidence"])
+    config = (tmp_path / ".agent-audit-kit.yml").read_text(encoding="utf-8")
+    (tmp_path / ".agent-audit-kit.yml").write_text(config.replace("PREFIX", f'"{first["fingerprint"][:16]}"'), encoding="utf-8")
+    result = CliRunner().invoke(cli, ["scan", str(tmp_path), "--rules", "AAK-MCP-009", "--format", "json", "--fail-on", "none"])
+    doc = json.loads(result.output[: result.output.rindex("}") + 1])
+    assert [f["evidence"] for f in doc["suppressedFindings"]] == [first["evidence"]]
+    assert len(doc["findings"]) == 1 and "10.0.0.6" in doc["findings"][0]["evidence"]
+
+
 def test_the_commands_a_remediation_names_exist() -> None:
     """Remediations send the reader to `pin` and, via the page, to `scan --rules`."""
     for name in ("pin", "scan", "fix"):

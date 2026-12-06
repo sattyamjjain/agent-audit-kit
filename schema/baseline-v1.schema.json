@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/sattyamjjain/agent-audit-kit/main/schema/baseline-v1.schema.json",
+  "title": "AgentAuditKit baseline, baseline-v1",
+  "description": "What `aak scan PATH --create-baseline FILE` writes and `--baseline FILE` reads (docs/how-to/suppress-and-baseline.md). A finding is matched on ruleId, path and fingerprint; line, severity and title are for the reviewer only. The file is deterministic: sorted by path, rule and fingerprint, one entry per line, no timestamp.",
+  "type": "object",
+  "required": ["schemaVersion", "tool", "aakVersion", "fingerprintFormula", "findings"],
+  "additionalProperties": true,
+  "properties": {
+    "schemaVersion": {"const": "baseline-v1"},
+    "tool": {"const": "AgentAuditKit"},
+    "aakVersion": {"type": "string", "description": "The release that wrote the file."},
+    "fingerprintFormula": {"type": "string", "description": "How each fingerprint was computed, for a reader of the file."},
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["ruleId", "path", "fingerprint", "count", "severity", "line", "title"],
+        "additionalProperties": true,
+        "properties": {
+          "ruleId": {"type": "string", "pattern": "^AAK-"},
+          "path": {"type": "string", "description": "The finding's file, relative to the scanned directory, with / separators."},
+          "fingerprint": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "The finding's fingerprint, as the JSON report writes it and SARIF writes partialFingerprints.primaryLocationLineHash."
+          },
+          "count": {"type": "integer", "minimum": 1, "description": "How many findings with this ruleId, path and fingerprint the baseline accepts."},
+          "severity": {"enum": ["critical", "high", "medium", "low", "info"]},
+          "line": {"type": ["integer", "null"], "description": "Where the first of them was when the baseline was written."},
+          "title": {"type": "string"}
+        }
+      }
+    }
+  }
+}

@@ -20,6 +20,8 @@ set -euo pipefail
 #   $13 = fingerprint-strategy (default: "auto")
 #   $14 = update-feeds      (default: "true")
 #   $15 = write-sarif       (default: "true")
+#   $16 = baseline          (default: "")
+#   $17 = sarif-suppressed  (default: "omit")
 #
 # The slots are fixed. A new input takes the next number; a removed one keeps
 # its slot in action.yml's args as '' and is ignored here, so no later input
@@ -41,6 +43,8 @@ INPUT_COMMENT_ON_PR="${12:-true}"
 INPUT_FINGERPRINT_STRATEGY="${13:-auto}"
 INPUT_UPDATE_FEEDS="${14:-true}"
 INPUT_WRITE_SARIF="${15:-true}"
+INPUT_BASELINE="${16:-}"
+INPUT_SARIF_SUPPRESSED="${17:-omit}"
 
 # upload-sarif never uploaded: it only printed the pointer to the upload step.
 # It is now the deprecated name of write-sarif, and a workflow that still sets
@@ -98,6 +102,14 @@ CMD+=(--pr-summary-out "${PR_SUMMARY_FILE}")
 # v0.3.2: thread through the SARIF fingerprint strategy.
 CMD+=(--fingerprint-strategy "${INPUT_FINGERPRINT_STRATEGY}")
 
+# Suppressions. A baseline file, when given, suppresses the findings it records.
+# Suppressed results are left out of the SARIF by default: GitHub code scanning
+# ignores SARIF suppressions[] and would open an alert for each one.
+if [ -n "${INPUT_BASELINE}" ]; then
+    CMD+=(--baseline "${INPUT_BASELINE}")
+fi
+CMD+=(--sarif-suppressed "${INPUT_SARIF_SUPPRESSED}")
+
 # ---------------------------------------------------------------------------
 # Refresh the offline feeds before the scan (update-feeds).
 #
@@ -133,6 +145,9 @@ echo "::endgroup::"
 
 # ---------------------------------------------------------------------------
 # Parse SARIF for counts
+#
+# A result carrying an accepted suppression (sarif-suppressed: include) is a
+# finding someone accepted, so none of the counts below includes it.
 # ---------------------------------------------------------------------------
 FINDINGS_COUNT=0
 CRITICAL_COUNT=0
@@ -146,7 +161,8 @@ import json, sys
 try:
     with open('${SARIF_FILE}') as f:
         sarif = json.load(f)
-    print(len(sarif.get('runs', [{}])[0].get('results', [])))
+    results = sarif.get('runs', [{}])[0].get('results', [])
+    print(sum(1 for r in results if not any(s.get('status', 'accepted') == 'accepted' for s in r.get('suppressions') or [])))
 except Exception:
     print(0)
 ")
@@ -160,6 +176,8 @@ try:
     rules = {r['id']: r for r in sarif.get('runs', [{}])[0].get('tool', {}).get('driver', {}).get('rules', [])}
     count = 0
     for r in results:
+        if any(s.get('status', 'accepted') == 'accepted' for s in r.get('suppressions') or []):
+            continue
         rule = rules.get(r.get('ruleId', ''), {})
         score = float(rule.get('properties', {}).get('security-severity', '0'))
         if score >= 9.0:
@@ -178,6 +196,8 @@ try:
     rules = {r['id']: r for r in sarif.get('runs', [{}])[0].get('tool', {}).get('driver', {}).get('rules', [])}
     count = 0
     for r in results:
+        if any(s.get('status', 'accepted') == 'accepted' for s in r.get('suppressions') or []):
+            continue
         rule = rules.get(r.get('ruleId', ''), {})
         score = float(rule.get('properties', {}).get('security-severity', '0'))
         if 7.0 <= score < 9.0:
@@ -212,7 +232,8 @@ try:
     with open('${SARIF_FILE}') as f:
         sarif = json.load(f)
     results = sarif.get('runs', [{}])[0].get('results', [])
-    print(sum(1 for r in results if not gates_build(r.get('ruleId', ''))))
+    print(sum(1 for r in results if not gates_build(r.get('ruleId', ''))
+              and not any(s.get('status', 'accepted') == 'accepted' for s in r.get('suppressions') or [])))
 except Exception:
     print(0)
 ")

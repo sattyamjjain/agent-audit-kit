@@ -442,6 +442,42 @@ def _ts_nested_patterns(k: int) -> dict[str, str]:
             + "})() } = y;\n" * k + "new StdioClientTransport({ command: a0 });\n"}
 
 
+def _suppress_lines(root: Path) -> tuple[list[object], set[str]]:
+    """The suppression step over a crafted project: one AAK-MCP-009 finding on
+    every line of every file that is not a whole-line comment, matched against
+    `b.json` as the baseline when there is one (`agent_audit_kit.suppression`)."""
+    from datetime import date
+
+    from agent_audit_kit.models import ScanResult
+    from agent_audit_kit.suppression import SuppressionSettings, apply_suppressions
+    from agent_audit_kit.suppression.baseline import load_baseline
+
+    findings = []
+    for path in sorted(p for p in root.iterdir() if p.name != "b.json"):
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            if not line.lstrip().startswith("#"):
+                findings.append(_helpers.make_finding("AAK-MCP-009", path.name, "e", number))
+    baseline = load_baseline(root / "b.json") if (root / "b.json").exists() else None
+    result = ScanResult(findings=findings)
+    apply_suppressions(result, root, SuppressionSettings(baseline=baseline, today=date(2030, 1, 1)))
+    return list(result.suppressed), {p.name for p in root.iterdir()}
+
+
+def _baseline_entries(k: int) -> dict[str, str]:
+    """`k` flagged lines and a baseline accepting each, computed as the
+    fingerprint module computes it (`sarif/fingerprints.py`)."""
+    import hashlib
+
+    lines = [f"key{i}: http://10.0.0.5/{i}" for i in range(k)]
+    entries = [
+        json.dumps({"ruleId": "AAK-MCP-009", "path": "a.yml", "count": 1,
+                    "fingerprint": hashlib.sha256(f"{line}\0AAK-MCP-009".encode()).hexdigest()})
+        for line in lines
+    ]
+    baseline = '{"schemaVersion": "baseline-v1", "findings": [\n' + ",\n".join(entries) + "\n]}\n"
+    return {"a.yml": "\n".join(lines) + "\n", "b.json": baseline}
+
+
 # Rows that read TypeScript through tree-sitter, and skip where it is not installed.
 _TS_GRAMMAR_SHAPES = frozenset({"ts-stdio-fanout", "ts-stdio-nested-functions", "ts-stdio-nested-patterns"})
 
@@ -1391,6 +1427,15 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "ts-stdio-fanout": (mcp_stdio_params.scan, _ts_fanout, 1, False),
     "ts-stdio-nested-functions": (mcp_stdio_params.scan, _ts_nested_functions, 400, False),
     "ts-stdio-nested-patterns": (mcp_stdio_params.scan, _ts_nested_patterns, 200, False),
+    # Suppressions, before they were released: each finding reads its own line and
+    # at most five comment lines above it, each cut to 4,096 characters, from one
+    # read of the file; a directive per line, one line of directives near 1 MB, a
+    # comment block of any length, and a baseline of as many entries as findings.
+    "suppression-many-directives": (_suppress_lines, lambda k: {"a.yml": "x: 1  # aak-ignore: AAK-MCP-009 r\n" * k}, 2_000, False),
+    "suppression-invalid-directives": (_suppress_lines, lambda k: {"a.yml": "x: 1  # aak-ignore: AAK-NOT-A-RULE-1 r\n" * k}, 2_000, False),
+    "suppression-long-line": (_suppress_lines, lambda k: {"a.yml": "x: 1  " + "# aak-ignore: AAK-MCP-009," * k + "\n"}, 3_000, False),
+    "suppression-comment-block": (_suppress_lines, lambda k: {"a.yml": "# aak-ignore: AAK-MCP-018 r\n" * k + "x: 1\n"}, 3_000, False),
+    "baseline-many-entries": (_suppress_lines, _baseline_entries, 500, False),
 }
 
 

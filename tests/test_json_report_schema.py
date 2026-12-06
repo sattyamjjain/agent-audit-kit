@@ -19,7 +19,7 @@ from click.testing import CliRunner
 
 from agent_audit_kit.commands import scan as scan_module
 from agent_audit_kit.engine import _data_feeds, run_scan
-from agent_audit_kit.models import Category, ScanResult, Severity
+from agent_audit_kit.models import Category, Notice, ScanResult, Severity, Suppression
 from agent_audit_kit.output.json_report import REPORT_SCHEMA_VERSION, format_results
 from agent_audit_kit.rules.builtin import RULES
 from agent_audit_kit.scanners._helpers import make_finding
@@ -229,3 +229,36 @@ def test_aak_scan_writes_a_valid_json_v1_report(tmp_path: Path, split_runner: Cl
     doc = json.loads(invoked.stdout)
     _validate(doc)
     assert doc["findings"], "the remote server without auth raised nothing"
+
+
+RULE = "AAK-MCP-009"
+
+
+def _busy() -> ScanResult:
+    """A result with an expired waiver's open finding, one suppressed finding of
+    each kind and two notices."""
+    open_ = make_finding(RULE, ".mcp.json", "e", 3)
+    open_.suppression = Suppression("waiver", "rejected", "old", ".agent-audit-kit.yml waivers[1]", owner="o", expires="2000-01-01")
+    waived = make_finding(RULE, ".mcp.json", "e", 4)
+    waived.suppression = Suppression("waiver", "accepted", "r", ".agent-audit-kit.yml waivers[0]", owner="o", expires="2099-12-31")
+    commented = make_finding(RULE, "a.py", "e", 2)
+    commented.suppression = Suppression("inline", "accepted", "fine", "a.py:1", path="a.py", line=1)
+    info = make_finding("AAK-MCP-LINEAGE-STAINLESS-001", "package.json", "e", 1)
+    info.suppression = Suppression("baseline", "accepted", "accepted in the baseline b.json", "b.json")
+    return ScanResult(
+        findings=[open_],
+        suppressed=[waived, commented, info],
+        notices=[Notice("waiver-expired", "expired"), Notice("inline-invalid", "bad", "a.py", 9)],
+    )
+
+
+def test_json_lists_suppressed_findings_and_notices_under_the_schema() -> None:
+    doc = json.loads(format_results(_busy()))
+    _validate(doc)
+    assert not _unlisted_keys(doc, _schema(), _schema(), "busy")
+    assert doc["summary"]["total"] == 1 and doc["summary"]["suppressed"] == 3
+    assert doc["summary"]["suppressedBy"] == {"inline": 1, "waiver": 1, "baseline": 1}
+    # The INFO baseline entry is below the default floor, so it is counted, not listed.
+    assert [f["suppression"]["kind"] for f in doc["suppressedFindings"]] == ["waiver", "inline"]
+    assert doc["findings"][0]["suppression"]["status"] == "rejected"
+    assert doc["notices"][1] == {"kind": "inline-invalid", "level": "warning", "message": "bad", "path": "a.py", "line": 9}

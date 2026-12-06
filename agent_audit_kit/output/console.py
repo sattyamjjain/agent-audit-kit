@@ -7,7 +7,8 @@ from pathlib import Path
 from agent_audit_kit import __version__
 from agent_audit_kit.malicious_feed import stale_feed_warnings
 from agent_audit_kit.models import Finding, ScanResult, Severity
-from agent_audit_kit.output.notices import no_agent_surface_notice
+from agent_audit_kit.output.notices import no_agent_surface_notice, suppressed_summary, suppression_notice_line
+from agent_audit_kit.sarif.fingerprints import LineCache, partial_fingerprint
 
 
 def _use_color() -> bool:
@@ -42,13 +43,22 @@ SEVERITY_DISPLAY = {
 GRADE_COLORS = {"A": GREEN, "B": GREEN, "C": YELLOW, "D": RED, "F": BOLD_RED}
 
 
-def _format_finding(finding: Finding, color: str) -> str:
+def _format_finding(finding: Finding, color: str, fingerprints: LineCache | None = None) -> str:
     lines = []
     location = finding.file_path
     if finding.line_number:
         location += f":{finding.line_number}"
     lines.append(f"  {color}{finding.rule_id}{RESET} {BOLD}{finding.title}{RESET}")
     lines.append(f"    {DIM}Location:{RESET} {location}")
+    if fingerprints is not None:
+        # The first 16 of the 64 hex characters a waiver's `fingerprint` takes a
+        # prefix of (12 or more), so a waiver can be written from the console.
+        lines.append(f"    {DIM}Fingerprint:{RESET} {partial_fingerprint(finding, fingerprints)[:16]}")
+    if finding.suppression is not None and finding.suppression.status == "rejected":
+        lines.append(
+            f"    {YELLOW}Waiver expired:{RESET} {finding.suppression.source} "
+            f"(owner {finding.suppression.owner}, expired {finding.suppression.expires})"
+        )
     if finding.evidence:
         lines.append(f"    {DIM}Evidence:{RESET} {finding.evidence}")
     lines.append(f"    {DIM}Fix:{RESET} {finding.remediation}")
@@ -71,6 +81,9 @@ def format_results(
     quiet: bool = False,
     *,
     project_root: Path | str | None = None,
+    show_suppressed: bool = False,
+    fingerprints: bool = False,
+    line_cache: LineCache | None = None,
 ) -> str:
     """Render a console-format report.
 
@@ -85,8 +98,17 @@ def format_results(
         project_root: The scanned directory, named in the no-agent-surface
             notice that replaces the clean line when the scan read no agent
             configuration (`output.notices`).
+        show_suppressed: List the suppressed findings in a section of their
+            own; without it the Summary band only counts them.
+        fingerprints: Show each finding's fingerprint (`-v`), so a waiver can
+            be written from the console.
+        line_cache: The lines the fingerprints are read from; one is made
+            from `project_root` when None.
     """
     filtered = result.findings_at_or_above(min_severity)
+    cache = None
+    if fingerprints:
+        cache = line_cache if line_cache is not None else LineCache(Path(project_root) if project_root else None)
     failures = result.scanner_failures
     lines: list[str] = []
 
@@ -140,10 +162,15 @@ def format_results(
             for file_path, file_findings in by_file.items():
                 lines.append(f"  {DIM}{file_path}{RESET}")
                 for finding in file_findings:
-                    lines.append(_format_finding(finding, color))
+                    lines.append(_format_finding(finding, color, cache))
 
     if quiet:
         return "\n".join(lines)
+
+    if show_suppressed and result.suppressed:
+        lines.append(f"{BOLD}\u2501\u2501\u2501 Suppressed \u2501\u2501\u2501{RESET}\n")
+        lines.extend(_suppressed_line(f) for f in result.suppressed)
+        lines.append("")
 
     lines.append(f"{BOLD}\u2501\u2501\u2501 Summary \u2501\u2501\u2501{RESET}\n")
     summary_parts = []
@@ -161,6 +188,10 @@ def format_results(
         lines.extend(summary_parts)
     else:
         lines.append("  No findings.")
+    suppressed = suppressed_summary(result)
+    if suppressed:
+        hint = "" if show_suppressed else "; --show-suppressed lists them"
+        lines.append(f"{DIM}Suppressed: {suppressed}{hint}{RESET}")
 
     if show_score and result.score is not None and result.grade is not None:
         gc = GRADE_COLORS.get(result.grade, RESET)
@@ -204,8 +235,26 @@ def format_results(
     # A WARNING is yellow; a NOTE (the copy bundled with the release) is plain text.
     for warning in stale_feed_warnings(result.data_feeds):
         lines.append(f"{YELLOW}{warning}{RESET}" if warning.startswith("WARNING") else warning)
+    for suppression_notice in result.notices:
+        lines.append(f"{YELLOW}{suppression_notice_line(suppression_notice)}{RESET}")
     lines.append(f"{DIM}Time: {result.scan_duration_ms:.0f}ms{RESET}")
     # The tip names this release's tag. It said `@v1` until 0.6.33, a ref the
     # repository never had, so a workflow copied from it failed to resolve.
     lines.append(f"\n{DIM}\U0001f4a1 GitHub Action: uses: sattyamjjain/agent-audit-kit@v{__version__}{RESET}\n{DIM}\U0001f4a1 CI mode: agent-audit-kit scan . --ci{RESET}\n")
     return "\n".join(lines)
+
+
+def _suppressed_line(finding: Finding) -> str:
+    """One suppressed finding: what, where, and what suppressed it."""
+    location = finding.file_path + (f":{finding.line_number}" if finding.line_number else "")
+    head = f"  {finding.rule_id} [{finding.severity.value.upper()}] {location}"
+    s = finding.suppression
+    if s is None:
+        return head
+    if s.kind == "waiver":
+        why = f"waiver {s.source}, owner {s.owner}, expires {s.expires}: {s.justification}"
+    elif s.kind == "inline":
+        why = f"aak-ignore at {s.source}: {s.justification}"
+    else:
+        why = f"baseline {s.source}"
+    return f"{head}\n    {DIM}{why}{RESET}"

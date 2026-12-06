@@ -135,8 +135,11 @@ def test_a_known_page_reads_as_expected(pages: dict[str, str]) -> None:
         "[`agent_audit_kit/scanners/mcp_config.py`]"
         "(https://github.com/sattyamjjain/agent-audit-kit/blob/main/agent_audit_kit/scanners/mcp_config.py)"
     ) in text
-    for heading in ("## What it detects", "## How to fix", "## Limitations", "## References"):
+    for heading in ("## What it detects", "## How to fix", "## Suppress a finding", "## Limitations", "## References"):
         assert heading in text
+    # AAK-MCP-003 is not a content rule, so its page offers the comment.
+    assert "# aak-ignore: AAK-MCP-003 " in text
+    assert "](../how-to/suppress-and-baseline.md)" in text
     assert "## Deep dive" not in text  # nothing to dive into: no shared page covers this rule
     assert "[All rules](index.md#all-rules)" in text
     assert "agent-audit-kit scan . --rules AAK-MCP-003" in text
@@ -817,7 +820,7 @@ def test_a_list_after_a_sentence_gets_its_blank_lines() -> None:
 #: list, so a page cannot pass here and print `:   HIGH` as text on the real site.
 _RENDER_EXTENSIONS = ["tables", "fenced_code", "toc", "def_list"]
 
-_FIXED_SECTIONS = ["What it detects", "How to fix", "Limitations", "References"]
+_FIXED_SECTIONS = ["What it detects", "How to fix", "Suppress a finding", "Limitations", "References"]
 
 
 class _Page(HTMLParser):
@@ -1334,3 +1337,13 @@ def test_the_commands_a_page_tells_the_reader_to_run_exist() -> None:
 
     assert "--rules" in options("scan")
     assert "--dry-run" in options("fix")
+
+
+def test_a_content_rule_s_page_offers_only_a_waiver(pages: dict[str, str]) -> None:
+    """The page says what the scan does: an `aak-ignore` comment cannot suppress a
+    rule that judges agent-read text (`suppression.policy.inline_allowed`)."""
+    text = pages[rp.page_uri("AAK-IPI-WILD-CORPUS-001")]
+    section = text.split("## Suppress a finding", 1)[1].split("\n## ", 1)[0]
+    assert "does not suppress it" in section
+    assert "# aak-ignore:" not in section
+    assert "  - rule: AAK-IPI-WILD-CORPUS-001" in section

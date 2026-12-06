@@ -16,10 +16,12 @@ from pathlib import Path
 import click
 
 from agent_audit_kit import __version__
+from agent_audit_kit.commands import _suppress
 from agent_audit_kit.commands._common import (
     EXIT_ERROR,
     EXIT_FINDINGS,
     FAIL_ON_CHOICES,
+    SARIF_SUPPRESSED_CHOICES,
     SEVERITY_MAP,
     _apply_config_defaults,
     _load_config,
@@ -212,6 +214,59 @@ __all__ = ["scan_cmd"]
     default=False,
     help="With --format console, suppress header / summary / tips and only print findings (closes #13).",
 )
+@click.option(
+    "--baseline",
+    "baseline",
+    type=click.Path(dir_okay=False),
+    default=None,
+    metavar="FILE",
+    help=(
+        "Suppress the findings recorded in FILE (a baseline from --create-baseline, or a SARIF report "
+        "from an earlier run) and report only new ones. A finding is matched on its rule, path and the "
+        "fingerprint of its flagged line, so lines added above it do not reopen it. The config's "
+        "`baseline` key does the same, read relative to the scanned directory."
+    ),
+)
+@click.option(
+    "--create-baseline",
+    "create_baseline",
+    type=click.Path(dir_okay=False),
+    default=None,
+    metavar="FILE",
+    help=(
+        "Write every open finding, at every severity, to FILE and exit 0 whatever --fail-on says "
+        "(an incomplete scan still exits 1). Commit FILE, then pass --baseline FILE or set `baseline:` "
+        "in .agent-audit-kit.yml. Not with --diff or --baseline."
+    ),
+)
+@click.option(
+    "--no-suppressions",
+    "no_suppressions",
+    is_flag=True,
+    default=False,
+    help=(
+        "Ignore aak-ignore comments, waivers and the baseline, and report every finding: for a "
+        "repository you did not write, whose comments and config are its author's claims. Command line only."
+    ),
+)
+@click.option(
+    "--show-suppressed",
+    "show_suppressed",
+    is_flag=True,
+    default=False,
+    help="With --format console, list the suppressed findings in a section of their own.",
+)
+@click.option(
+    "--sarif-suppressed",
+    "sarif_suppressed",
+    type=click.Choice(list(SARIF_SUPPRESSED_CHOICES)),
+    default=None,
+    help=(
+        "SARIF: keep suppressed findings as results carrying suppressions[] (include, the default) or "
+        "leave them out (omit). GitHub code scanning ignores suppressions[] and opens an alert for each, "
+        "so the GitHub Action passes omit."
+    ),
+)
 def scan_cmd(
     path: str,
     output_format: str,
@@ -246,6 +301,11 @@ def scan_cmd(
     pr_summary_out: str | None,
     fingerprint_strategy: str,
     quiet: bool,
+    baseline: str | None,
+    create_baseline: str | None,
+    no_suppressions: bool,
+    show_suppressed: bool,
+    sarif_suppressed: str | None,
 ) -> None:
     """Scan a project for MCP agent security vulnerabilities."""
     try:
@@ -295,6 +355,11 @@ def scan_cmd(
             pr_summary_out=pr_summary_out,
             fingerprint_strategy=fingerprint_strategy,
             quiet=quiet,
+            baseline=baseline,
+            create_baseline=create_baseline,
+            no_suppressions=no_suppressions,
+            show_suppressed=show_suppressed,
+            sarif_suppressed=sarif_suppressed,
         )
     except Exception as exc:
         click.echo(f"Error: {exc}", err=True)
@@ -334,6 +399,11 @@ def _run_scan(
     max_feed_age: int | None = None,
     fail_on_stale_feed: bool = False,
     probe_tls: bool = False,
+    baseline: str | None = None,
+    create_baseline: str | None = None,
+    no_suppressions: bool = False,
+    show_suppressed: bool = False,
+    sarif_suppressed: str | None = None,
 ) -> None:
     """Core scan logic, separated for clean exit-code handling."""
     from agent_audit_kit.output import console, json_report, sarif
@@ -367,6 +437,15 @@ def _run_scan(
         llm_scan=llm_scan,
         max_feed_age=max_feed_age,
         fail_on_stale_feed=fail_on_stale_feed,
+        baseline=baseline,
+        sarif_suppressed=sarif_suppressed,
+    )
+    # Waivers, inline comments and the baseline (`agent_audit_kit.suppression`),
+    # validated and loaded before the scan, so a malformed waiver or a missing
+    # baseline exits 2 now rather than after the scan.
+    suppression_settings = _suppress.prepare(
+        config, project_root, merged,
+        config_path=config_path, create_baseline=create_baseline, no_suppressions=no_suppressions,
     )
 
     # Unpack merged settings
@@ -387,6 +466,7 @@ def _run_scan(
     llm_scan = merged["llm_scan"]
     max_feed_age = merged["max_feed_age"]
     fail_on_stale_feed = merged["fail_on_stale_feed"]
+    sarif_suppressed = merged["sarif_suppressed"]
 
     if verbose:
         click.echo(f"Scanning {project_root.resolve()}...", err=True)
@@ -526,6 +606,19 @@ def _run_scan(
     # RUGPULL / pin-drift detection now lives in the scanners/pin_drift.py
     # scanner and runs as part of run_scan() above.
 
+    # One reader of the source lines findings point at, shared by the
+    # suppressions and the formatters, so each file is read once however many
+    # findings point at it.
+    line_cache = LineCache(project_root)
+
+    # Suppressions, once every finding is in and before scoring and the gate.
+    # `--create-baseline` writes its file here, from what is left open.
+    _suppress.apply(
+        result, project_root, suppression_settings, line_cache,
+        narrowed=bool(parsed_rules or parsed_excludes or diff_base),
+        verbose=verbose, create_baseline=create_baseline,
+    )
+
     # Compute score
     if show_score or compliance or owasp_report:
         from agent_audit_kit.scoring import compute_score
@@ -533,9 +626,6 @@ def _run_scan(
         compute_score(result)
 
     # --- Output ---
-    # One reader of the source lines findings point at, so each file is read
-    # once however many findings, and formatters, fingerprint it.
-    line_cache = LineCache(project_root)
     if owasp_report:
         from agent_audit_kit.output.owasp_report import format_results as fmt_owasp
 
@@ -559,10 +649,12 @@ def _run_scan(
             project_root=project_root,
             fingerprint_strategy=fingerprint_strategy,
             line_cache=line_cache,
+            include_suppressed=sarif_suppressed == "include",
         )
     else:
         output = console.format_results(
             result, severity, show_score=show_score, quiet=quiet, project_root=project_root,
+            show_suppressed=show_suppressed, fingerprints=verbose, line_cache=line_cache,
         )
 
     if output_file:
@@ -588,6 +680,11 @@ def _run_scan(
     notice = no_agent_surface_notice(result, severity, project_root)
     if notice and not footer_shown:
         click.echo(notice, err=True)
+    for line in _suppress.stderr_lines(
+        result, footer_shown=footer_shown, output_format=output_format,
+        framework_report=bool(owasp_report or compliance), sarif_suppressed=sarif_suppressed,
+    ):
+        click.echo(line, err=True)
 
     # --- PR-comment markdown: $GITHUB_STEP_SUMMARY + optional explicit path ---
     if step_summary or pr_summary_out:
@@ -675,6 +772,11 @@ def _run_scan(
                      "https://github.com/sattyamjjain/agent-audit-kit/issues")
         click.echo(hint, err=True)
         sys.exit(EXIT_FINDINGS)
+
+    # `--create-baseline` is an adoption command: every open finding was just
+    # accepted into the file, so the threshold below has nothing to judge.
+    if create_baseline:
+        return
 
     # --- Fail-on threshold check ---
     #

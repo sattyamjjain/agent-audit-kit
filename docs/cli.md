@@ -107,7 +107,12 @@ command makes no connection.
 | `--pr-summary-out PATH` | | Also write the Markdown body of the PR comment to PATH (the Docker action uses it) |
 | `--fingerprint-strategy` | `auto` | SARIF fingerprints: `auto` and `line-hash` (the same today) write a hash of the finding's source line, or of its location when the line cannot be read, and `disabled` writes none ([formulas](reference/sarif.md#fingerprints)). The JSON report's `fingerprint` is written either way |
 | `--quiet` / `-q` | | With `--format console`, print only the findings: no header, summary or tips |
-| `--verbose` / `-v` | | Detailed scan progress |
+| `--verbose` / `-v` | | Detailed scan progress; the console report also shows each finding's fingerprint, for writing a waiver |
+| `--baseline FILE` | | Suppress the findings recorded in FILE (from `--create-baseline`, or a SARIF report from an earlier run) and report only new ones. See [Suppress findings and adopt a baseline](how-to/suppress-and-baseline.md) |
+| `--create-baseline FILE` | | Write every open finding, at every severity, to FILE and exit 0 whatever `--fail-on` says (an incomplete scan still exits 1). Not with `--diff` or `--baseline` |
+| `--no-suppressions` | | Ignore `aak-ignore` comments, waivers and the baseline, and report every finding: for a repository you did not write. No config-file key |
+| `--show-suppressed` | | With `--format console`, list the suppressed findings in a section of their own |
+| `--sarif-suppressed` | `include` | SARIF: keep suppressed findings as results carrying `suppressions[]` (`include`) or leave them out (`omit`). GitHub code scanning ignores `suppressions[]`, so the GitHub Action passes `omit` |
 
 ### Directories a scan skips
 
@@ -126,7 +131,7 @@ first that applies. An error can end it earlier, with 2.
 |:----:|---------|
 | 2 | A feed is stale and `--fail-on-stale-feed` is set |
 | 1 | INCOMPLETE: a scanner crashed or refused a file it could not parse safely, or `--llm-scan` left a tool unanalyzed. This exits 1 whatever `--fail-on` says, unless `--allow-scanner-failure` is set, and the JSON report's `summary` says `"complete": false` |
-| 1 | Findings at or above `--fail-on`. Its default is `none`, so this needs `--fail-on`, `--ci` or a `fail-on:` key in the config |
+| 1 | Open findings at or above `--fail-on`. Its default is `none`, so this needs `--fail-on`, `--ci` or a `fail-on:` key in the config. A finding an `aak-ignore` comment, a waiver or the baseline suppressed does not count; with `--create-baseline` this check is skipped |
 | 2 | Error: an invalid path, a malformed config and the like |
 | 0 | None of the above |
 
@@ -163,7 +168,11 @@ exclude-rules:
 include-user-config: false
 ```
 
-CLI flags always take precedence over config file values.
+CLI flags always take precedence over config file values. Every key, including
+`waivers`, `baseline`, `inline-suppressions` and `sarif-suppressed`, is listed in
+the [configuration reference](reference/configuration.md); how to accept findings
+with a comment, a waiver or a baseline is in
+[Suppress findings and adopt a baseline](how-to/suppress-and-baseline.md).
 
 ---
 ## Security Scoring

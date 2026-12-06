@@ -33,6 +33,11 @@ that was there:
 - Every earlier key keeps its name, type, meaning and order, including
   `relatedLocations`, whose items keep their snake_case keys (`file_path`,
   `line_number`, `message`).
+- Two new summary keys, `suppressed` and `suppressedBy`, and, when the project
+  uses suppressions, `suppressedFindings`, `notices` and a finding's
+  `suppression` ([below](#suppressions)). A suppressed finding is not in
+  `findings`, `total` or the severity counts; a project without suppressions
+  gets the same `findings` as before.
 
 The VS Code extension reads only earlier keys, and
 `tests/test_vscode_json_contract.py` holds the two sides together. To fill in
@@ -47,7 +52,9 @@ one read per file that has a finding, of at most 2,000,000 bytes.
 | `tool` | `"AgentAuditKit"` | yes | |
 | `version` | string | yes | The AgentAuditKit release that wrote the report |
 | `summary` | object | yes | Counts for the whole scan (below) |
-| `findings` | array | yes | The reported findings (below) |
+| `findings` | array | yes | The reported findings (below). A suppressed finding is in `suppressedFindings` instead |
+| `suppressedFindings` | array | no | Written when the scan suppressed any finding: the suppressed findings at or above `minSeverity`, each with its `suppression` ([below](#suppressions)) |
+| `notices` | array | no | Written when there is one: what the scan has to say about the suppressions themselves ([below](#suppressions)) |
 | `dataFeeds` | object | from every scan | Which copy of each offline feed the scan read (below) |
 | `scannerFailures` | array | no | One `{scanner, evidence}` per scanner failure, when there is one |
 | `score` | integer 0-100 | no | Written when the result was scored (`--score`): 100 minus 20 per CRITICAL, 10 per HIGH, 5 per MEDIUM and 2 per LOW finding, never below 0 |
@@ -59,7 +66,7 @@ one read per file that has a finding, of at most 2,000,000 bytes.
 | Key | Type | Meaning |
 |---|---|---|
 | `critical`, `high`, `medium`, `low`, `info` | integer | Findings at each severity, counted before the `--severity` floor |
-| `total` | integer | Every finding the scan made, at any severity |
+| `total` | integer | Every open finding the scan made, at any severity; suppressed findings are counted in `suppressed` instead |
 | `reported` | integer | How many findings `findings` holds; always equal to its length |
 | `minSeverity` | string | The `--severity` floor (default `low`) |
 | `filesScanned` | integer | Files the scanners read |
@@ -69,6 +76,8 @@ one read per file that has a finding, of at most 2,000,000 bytes.
 | `scannerFailures` | integer | Scanner failures (`AAK-INTERNAL-SCANNER-FAIL` findings) |
 | `llmGaps` | integer | Tools `--llm-scan` was asked to analyze and did not (`AAK-LLM-002`) |
 | `complete` | boolean | `false` when either of the two counts above is above 0 |
+| `suppressed` | integer | Findings an `aak-ignore` comment, a waiver or the baseline suppressed, at any severity |
+| `suppressedBy` | object | `suppressed` by mechanism: `{"inline": n, "waiver": n, "baseline": n}` |
 
 `total` and `reported` differ by design. The five severity counts and `total`
 describe everything the scan found; `findings` holds only what cleared
@@ -98,6 +107,27 @@ severity, because they say part of the run is missing.
 | `incidentReferences` | string array | Disclosed incidents behind the rule, `<VENDOR>-<DATE>` |
 | `aicmReferences` | string array | CSA AI Controls Matrix control ids |
 | `relatedLocations` | array | Only when the finding has them: other files that, with `filePath`, make up the finding, each `{file_path, line_number, message}` |
+| `suppression` | object | On every entry of `suppressedFindings`, and on an open finding whose waiver expired ([below](#suppressions)) |
+
+## Suppressions
+
+How to write them is on [Suppress findings and adopt a
+baseline](../how-to/suppress-and-baseline.md). In the report, a finding's
+`suppression` is:
+
+| Key | Type | Meaning |
+|---|---|---|
+| `kind` | string | `inline` (an `aak-ignore` comment), `waiver` (an entry under `waivers` in `.agent-audit-kit.yml`) or `baseline` (the finding is in the `--baseline` file) |
+| `status` | string | `accepted` on a suppressed finding; `rejected` on an open finding whose waiver is past its `expires` date |
+| `justification` | string | The comment's or the waiver's reason; for the baseline, which file accepted it |
+| `source` | string | Where the decision is written: the comment's `path:line`, `.agent-audit-kit.yml waivers[N]` (numbered from 0) or the baseline's path |
+| `owner`, `expires`, `ticket` | string | The waiver's owner, end date (`YYYY-MM-DD`) and ticket; empty for the other kinds |
+
+Each entry of `notices` is `{kind, level, message, path, line}`. `kind` is one
+of `inline-invalid`, `inline-content-rule`, `waiver-expired` (each `level`
+`warning`), `waiver-expiring`, `waiver-long`, `waiver-unused` and
+`baseline-stale` (`note`); `path` is empty and `line` null when the notice is
+not about one place. A notice gates nothing.
 
 ## `dataFeeds`
 
@@ -130,6 +160,12 @@ Findings per rule:
 
 ```bash
 jq '[.findings[].ruleId] | group_by(.) | map({rule: .[0], count: length})' aak.json
+```
+
+Every suppression with its owner and end date:
+
+```bash
+jq -r '.suppressedFindings[]? | [.ruleId, .filePath, .suppression.kind, .suppression.owner, .suppression.expires] | @tsv' aak.json
 ```
 
 Check that a stored report is one your parser understands:

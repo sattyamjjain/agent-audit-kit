@@ -77,6 +77,17 @@ class LineCache:
                 return lines[line_number - 1]
         return None
 
+    def file_lines(self, path: Path) -> list[str] | None:
+        """Every line of the file at exactly `path`, or None when it is not a
+        regular readable file or is over `FINGERPRINT_MAX_BYTES`.
+
+        No fallback to the working directory: the inline suppression reader
+        (`suppression/inline.py`) reads only files under the scanned directory,
+        and shares the lines the fingerprints already read.
+        """
+        lines = self._lines(path)
+        return None if isinstance(lines, str) else lines
+
     def _lines(self, candidate: Path) -> list[str] | str:
         cached = self._files.get(candidate)
         if cached is None:

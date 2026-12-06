@@ -13,7 +13,8 @@ import json
 from pathlib import Path
 
 from agent_audit_kit import __version__
-from agent_audit_kit.models import Finding, ScanResult, Severity
+from agent_audit_kit.models import Finding, Notice, ScanResult, Severity, Suppression
+from agent_audit_kit.output.notices import suppressed_by_kind
 from agent_audit_kit.rules.builtin import RULES
 from agent_audit_kit.rules.links import help_uri
 from agent_audit_kit.sarif.fingerprints import LineCache, partial_fingerprint
@@ -54,7 +55,33 @@ def _finding_to_dict(finding: Finding, line_cache: LineCache) -> dict:
     }
     if finding.related_locations:
         d["relatedLocations"] = finding.related_locations
+    if finding.suppression is not None:
+        # On every entry of `suppressedFindings`, and on an open finding whose
+        # waiver expired (status "rejected").
+        d["suppression"] = _suppression_to_dict(finding.suppression)
     return d
+
+
+def _suppression_to_dict(suppression: Suppression) -> dict:
+    return {
+        "kind": suppression.kind,
+        "status": suppression.status,
+        "justification": suppression.justification,
+        "source": suppression.source,
+        "owner": suppression.owner,
+        "expires": suppression.expires,
+        "ticket": suppression.ticket,
+    }
+
+
+def _notice_to_dict(notice: Notice) -> dict:
+    return {
+        "kind": notice.kind,
+        "level": notice.level,
+        "message": notice.message,
+        "path": notice.path,
+        "line": notice.line,
+    }
 
 
 def format_results(
@@ -120,9 +147,20 @@ def format_results(
             # Same meaning for `complete`: part of the requested run is missing.
             "llmGaps": len(result.llm_gaps),
             "complete": not result.incomplete,
+            # Findings an `aak-ignore` comment, a waiver or the baseline
+            # suppressed, at any severity; none of them is in `total` or the
+            # counts above. `suppressedFindings` lists those at or above the floor.
+            "suppressed": len(result.suppressed),
+            "suppressedBy": suppressed_by_kind(result),
         },
         "findings": [_finding_to_dict(f, cache) for f in filtered],
     }
+    if result.suppressed:
+        report["suppressedFindings"] = [
+            _finding_to_dict(f, cache) for f in result.suppressed if f.severity >= min_severity
+        ]
+    if result.notices:
+        report["notices"] = [_notice_to_dict(n) for n in result.notices]
     if result.data_feeds:
         # Which copy of each offline feed the scan read and when it was built, with
         # `ageDays` and `stale` for the malicious-release and advisory feeds: the

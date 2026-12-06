@@ -51,6 +51,7 @@ FINDING_FIELDS = FINDING_REQUIRED + (
     "aicm_references",
     "owasp_ast_references",
     "related_locations",
+    "suppression",
 )
 SCAN_RESULT_FIELDS = (
     "findings",
@@ -61,6 +62,9 @@ SCAN_RESULT_FIELDS = (
     "grade",
     "data_feeds",
     "agent_surface_files",
+    "suppressed",
+    "notices",
+    "baseline_file",
 )
 SEVERITY_MEMBERS = {"CRITICAL": "critical", "HIGH": "high", "MEDIUM": "medium", "LOW": "low", "INFO": "info"}
 CATEGORY_MEMBERS = {

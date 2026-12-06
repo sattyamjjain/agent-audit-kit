@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_audit_kit.engine import _data_feeds
-from agent_audit_kit.models import ScanResult
+from agent_audit_kit.models import Notice, ScanResult, Suppression
 from agent_audit_kit.output.sarif import format_results
 from agent_audit_kit.rules.builtin import RULES
 from agent_audit_kit.sarif.diff import diff_sarif
@@ -34,6 +34,8 @@ DOCUMENTED_OBJECTS = (
     "fingerprints",
     "partialFingerprints",
     "relatedLocations",
+    "suppressions",
+    "toolConfigurationNotifications",
 )
 
 
@@ -54,6 +56,22 @@ def _busy_result() -> ScanResult:
         findings=[finding, failure, gap], files_scanned=2, data_feeds=_stale_feeds(), agent_surface_files=1,
     )
     result.score, result.grade = 70, "C"
+    # A suppressed finding of each kind, an expired waiver's open one, a notice,
+    # and a baseline, so `suppressions`, `baselineState` and the configuration
+    # notifications are written.
+    waived = make_finding(rule_id, "a.py", "evidence", 3)
+    waived.suppression = Suppression(
+        "waiver", "accepted", "lab", ".agent-audit-kit.yml waivers[0]",
+        owner="sec@example.com", expires="2099-12-31", ticket="SEC-1",
+    )
+    commented = make_finding(rule_id, "a.py", "evidence", 4)
+    commented.suppression = Suppression("inline", "accepted", "fine", "a.py:3", path="a.py", line=3)
+    baselined = make_finding(rule_id, "a.py", "evidence", 5)
+    baselined.suppression = Suppression("baseline", "accepted", "accepted in the baseline b.json", "b.json")
+    finding.suppression = Suppression("waiver", "rejected", "old", ".agent-audit-kit.yml waivers[1]", owner="o", expires="2000-01-01")
+    result.suppressed = [waived, commented, baselined]
+    result.notices = [Notice("inline-invalid", "aak-ignore suppresses nothing", "a.py", 9), Notice("waiver-unused", "unused")]
+    result.baseline_file = "b.json"
     return result
 
 
@@ -103,6 +121,8 @@ def test_the_documents_exercise_every_branch(tmp_path: Path) -> None:
         "security-severity", "precision", "tags", "remediation",
         "primaryLocationFingerprint", "primaryLocationLineHash", "relatedLocations",
         "aak_diff_state", "aak_diff_summary", "newly_introduced",
+        "suppressions", "toolConfigurationNotifications", "aakKind", "aakNotice", "owner", "expires",
+        "ticket", "justification", "status", "kind",
     }
     assert expected <= keys, sorted(expected - keys)
 
