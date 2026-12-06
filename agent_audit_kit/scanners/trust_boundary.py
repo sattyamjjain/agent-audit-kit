@@ -6,10 +6,10 @@ import re
 from pathlib import Path
 from typing import Any
 
+from agent_audit_kit import surfaces
 from agent_audit_kit.models import Finding, Severity
 from agent_audit_kit.scanners._helpers import (
     CONFIG_MAX_BYTES,
-    codex_home,
     find_line_number,
     find_line_numbers,
     first_offsets,
@@ -368,13 +368,22 @@ def _codex_provider_findings(
 
 
 def _codex_config_files(project_root: Path, include_user_config: bool) -> list[tuple[Path, bool]]:
-    """(path, is the user's own config). A CODEX_HOME that is the project's own `.codex` is read once."""
-    project = project_root / ".codex" / "config.toml"
-    found = [(project, False)] if project.is_file() else []
+    """(path, is the user's own config), from the surface table's Codex rows this module
+    reads. A CODEX_HOME that is the project's own `.codex` is read once."""
+    found = [
+        (loc.path, False) for loc in surfaces.root_files(project_root, readers="trust_boundary")
+        if loc.surface.dialect == "codex-toml"
+    ]
     if include_user_config:
-        user = codex_home() / "config.toml"
-        if user.is_file() and user.resolve() != project.resolve():
-            found.append((user, True))
+        project = {path.resolve() for path, _user in found}
+        try:
+            located = surfaces.user_files(kinds=("settings",), readers="trust_boundary")
+        except (RuntimeError, KeyError):  # no home directory to read, as `_user_settings_path` allows
+            located = []
+        found.extend(
+            (loc.path, True) for loc in located
+            if loc.surface.dialect == "codex-toml" and loc.path.resolve() not in project
+        )
     return found
 
 

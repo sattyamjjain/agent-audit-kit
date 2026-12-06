@@ -1,0 +1,7 @@
+name = "reviewer"
+description = "Reviews the diff before a commit"
+developer_instructions = "Read the staged diff and list the problems you find."
+sandbox_mode = "workspace-write"
+
+[sandbox_workspace_write]
+network_access = true

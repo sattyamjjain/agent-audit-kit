@@ -11,8 +11,8 @@ import importlib
 from typing import TYPE_CHECKING, Any
 
 __version__ = "0.6.39"
-RULE_COUNT = 664
-SCANNER_COUNT = 134
+RULE_COUNT = 667
+SCANNER_COUNT = 135
 # Distinct public MCP server configs in the State-of-MCP-2026 corpus, measured from
 # research/state-of-mcp-2026/results.json (distinct_configs_scanned), fetched
 # 2026-07-26. Published in REPORT.md/PREVALENCE.md/etc.; guarded by

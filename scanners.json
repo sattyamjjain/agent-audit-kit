@@ -1,6 +1,6 @@
 {
   "_comment": "count = scanner modules the engine registers and runs. unregistered_shims are back-compat re-exports kept so old import paths resolve; they run no detection of their own. count + len(unregistered_shims) == non-private *.py files in agent_audit_kit/scanners/, asserted by scripts/check_counts.py.",
-  "count": 134,
+  "count": 135,
   "scanners": [
     {
       "module": "a2a_code",
@@ -45,6 +45,10 @@
     {
       "module": "argv_toctou",
       "name": "Argv rebuilt after allowlist approval before spawn (CVE-2026-53822)"
+    },
+    {
+      "module": "codex_config",
+      "name": "Codex config: approval policy, sandbox and sandbox network access (AAK-CODEX-001/002/003)"
     },
     {
       "module": "composition",

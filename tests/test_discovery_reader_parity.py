@@ -97,6 +97,8 @@ def _project(root: Path, as_file: frozenset[str] = frozenset()) -> Path:
             target.write_text(json.dumps({"mcpServers": {}}))
         elif path.endswith(".yaml"):
             target.write_text("extensions: {}\n")
+        elif path.endswith(".toml"):
+            target.write_text("[mcp_servers]\n")
         else:
             target.write_text("# Rules\nUse tabs.\n")
     return root

@@ -4433,6 +4433,123 @@
       "title": "CodeWhale below 0.9.0: the agent runs programs and scheduled jobs without the approval prompt"
     },
     {
+      "category": "trust-boundary",
+      "cosai_mcp": [],
+      "cve_references": [],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 9 - Risk Management",
+        "Art. 13 - Transparency",
+        "Art. 14 - Human Oversight"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-07",
+        "NIST-600-1-09"
+      ],
+      "nsa_mcp_csi": [
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)"
+      ],
+      "owasp_agentic": [
+        "ASI02 Tool Misuse and Exploitation",
+        "ASI09 Human-Agent Trust Exploitation"
+      ],
+      "owasp_llm_2025": [
+        "LLM06:2025"
+      ],
+      "owasp_mcp": [],
+      "reference_provenance": {
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-CODEX-001",
+      "severity": "high",
+      "title": "Codex config runs commands without asking for approval"
+    },
+    {
+      "category": "trust-boundary",
+      "cosai_mcp": [],
+      "cve_references": [],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 9 - Risk Management",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [
+        "AML.T0050"
+      ],
+      "nist_ai_600_1": [
+        "NIST-600-1-09"
+      ],
+      "nsa_mcp_csi": [
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)",
+        "Sign and verify MCP messages (p.12)",
+        "Filter and monitor output pipelines and chained execution (p.12)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI03 Identity and Privilege Abuse",
+        "ASI05 Unexpected Code Execution (RCE)"
+      ],
+      "owasp_llm_2025": [],
+      "owasp_mcp": [],
+      "reference_provenance": {
+        "atlas_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived"
+      },
+      "rule_id": "AAK-CODEX-002",
+      "severity": "high",
+      "title": "Codex config turns the sandbox off"
+    },
+    {
+      "category": "trust-boundary",
+      "cosai_mcp": [],
+      "cve_references": [],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 9 - Risk Management"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-09"
+      ],
+      "nsa_mcp_csi": [
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)"
+      ],
+      "owasp_agentic": [
+        "ASI02 Tool Misuse and Exploitation"
+      ],
+      "owasp_llm_2025": [
+        "LLM06:2025"
+      ],
+      "owasp_mcp": [],
+      "reference_provenance": {
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-CODEX-003",
+      "severity": "medium",
+      "title": "Codex workspace-write sandbox allows network access"
+    },
+    {
       "category": "composition",
       "cosai_mcp": [],
       "cve_references": [],
@@ -32450,7 +32567,7 @@
       "taint-analysis": 18,
       "tool-poisoning": 34,
       "transport-security": 27,
-      "trust-boundary": 35
+      "trust-boundary": 38
     },
     "by_cosai_mcp": {
       "MCP-T1": 172,
@@ -32468,15 +32585,15 @@
     },
     "by_eu_ai_act": {
       "Art. 10 - Data Governance": 391,
-      "Art. 13 - Transparency": 41,
-      "Art. 14 - Human Oversight": 30,
-      "Art. 15 - Robustness & Security": 517,
-      "Art. 9 - Risk Management": 352
+      "Art. 13 - Transparency": 42,
+      "Art. 14 - Human Oversight": 31,
+      "Art. 15 - Robustness & Security": 518,
+      "Art. 9 - Risk Management": 355
     },
     "by_maestro": {
       "MAESTRO-L1": 7,
       "MAESTRO-L2": 1,
-      "MAESTRO-L3": 448,
+      "MAESTRO-L3": 451,
       "MAESTRO-L4": 126,
       "MAESTRO-L5": 9,
       "MAESTRO-L6": 19,
@@ -32487,7 +32604,7 @@
       "AML.T0011.000": 3,
       "AML.T0011.001": 4,
       "AML.T0029": 2,
-      "AML.T0050": 34,
+      "AML.T0050": 35,
       "AML.T0051": 17,
       "AML.T0051.001": 5,
       "AML.T0055": 20,
@@ -32510,32 +32627,32 @@
       "NIST-600-1-03": 1,
       "NIST-600-1-04": 27,
       "NIST-600-1-06": 5,
-      "NIST-600-1-07": 27,
+      "NIST-600-1-07": 28,
       "NIST-600-1-08": 2,
-      "NIST-600-1-09": 284,
+      "NIST-600-1-09": 287,
       "NIST-600-1-12": 401
     },
     "by_nsa_mcp_csi": {
       "Choose supported MCP projects when possible (p.10)": 390,
-      "Constrain and sandbox tool execution (p.11)": 329,
-      "Design for boundaries (p.10)": 503,
-      "Filter and monitor output pipelines and chained execution (p.12)": 176,
+      "Constrain and sandbox tool execution (p.11)": 332,
+      "Design for boundaries (p.10)": 506,
+      "Filter and monitor output pipelines and chained execution (p.12)": 177,
       "Instrument for logging and detection (p.13)": 31,
-      "Scan local network for open or vulnerable MCP servers (p.14)": 469,
-      "Sign and verify MCP messages (p.12)": 496,
+      "Scan local network for open or vulnerable MCP servers (p.14)": 470,
+      "Sign and verify MCP messages (p.12)": 497,
       "Track and patch MCP related vulnerabilities (p.13)": 395,
-      "Validate parameters (p.11)": 333
+      "Validate parameters (p.11)": 336
     },
     "by_owasp_agentic": {
       "ASI01": 21,
-      "ASI02": 183,
-      "ASI03": 205,
+      "ASI02": 185,
+      "ASI03": 206,
       "ASI04": 388,
-      "ASI05": 156,
+      "ASI05": 157,
       "ASI06": 8,
       "ASI07": 43,
       "ASI08": 16,
-      "ASI09": 22,
+      "ASI09": 23,
       "ASI10": 8
     },
     "by_owasp_llm_2025": {
@@ -32544,7 +32661,7 @@
       "LLM03:2025": 388,
       "LLM04:2025": 1,
       "LLM05:2025": 174,
-      "LLM06:2025": 195,
+      "LLM06:2025": 197,
       "LLM07:2025": 1,
       "LLM08:2025": 1,
       "LLM10:2025": 20
@@ -32563,10 +32680,10 @@
     },
     "by_severity": {
       "critical": 122,
-      "high": 295,
+      "high": 297,
       "info": 9,
       "low": 35,
-      "medium": 203
+      "medium": 204
     },
     "reference_provenance": {
       "cosai_mcp": {
@@ -32574,24 +32691,24 @@
         "reviewed": 0
       },
       "maestro": {
-        "derived": 676,
+        "derived": 679,
         "reviewed": 0
       },
       "mitre_atlas": {
-        "derived": 182,
+        "derived": 183,
         "reviewed": 0
       },
       "nist_ai_600_1": {
-        "derived": 747,
+        "derived": 751,
         "reviewed": 0
       },
       "owasp_llm_2025": {
-        "derived": 900,
+        "derived": 902,
         "reviewed": 0
       }
     },
     "total_cves_covered": 652,
-    "total_rules": 664
+    "total_rules": 667
   },
   "tool": "agent-audit-kit"
 }

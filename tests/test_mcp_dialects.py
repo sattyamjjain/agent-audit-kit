@@ -98,6 +98,29 @@ def _goose() -> str:
     return "\n".join(lines) + "\n"
 
 
+def _toml_value(value: object) -> str:
+    if isinstance(value, dict):
+        return "{ " + ", ".join(f"{json.dumps(k)} = {_toml_value(v)}" for k, v in value.items()) + " }"
+    if isinstance(value, list):
+        return "[" + ", ".join(_toml_value(v) for v in value) + "]"
+    return json.dumps(value)
+
+
+def _codex() -> str:
+    """The server set as Codex's `[mcp_servers.<id>]` tables; the bearer header as
+    `bearer_token_env_var`, the way Codex takes one from the environment."""
+    lines = ['model = "gpt-5"', ""]
+    for name, server in SERVERS.items():
+        lines.append(f"[mcp_servers.{name}]")
+        for key, value in server.items():
+            if key == "headers":
+                lines.append('bearer_token_env_var = "API_TOKEN"')
+                continue
+            lines.append(f"{key} = {_toml_value(value)}")
+        lines.append("")
+    return "\n".join(lines)
+
+
 #: dialect case -> (file, writer).
 WRITERS: dict[str, tuple[str, Callable[[], str]]] = {
     "mcp-json": (".mcp.json", lambda: json.dumps({"mcpServers": SERVERS}, indent=2)),
@@ -114,6 +137,7 @@ WRITERS: dict[str, tuple[str, Callable[[], str]]] = {
     "gemini-extension": ("gemini-extension.json", lambda: json.dumps(
         {"name": "probe", "version": "1.0.0", "mcpServers": SERVERS}, indent=2)),
     "devin": (".devin/mcp_config.json", lambda: json.dumps({"mcpServers": SERVERS}, indent=2)),
+    "codex-toml": (".codex/config.toml", _codex),
 }
 
 _JSON_CASES = ("zed-settings", "opencode", "amp-settings", "vscode-settings", "gemini-settings",
@@ -131,9 +155,11 @@ ADDED: dict[str, Counter[str]] = {
 }
 REMOVED: dict[str, Counter[str]] = {
     # AAK-OAUTH-008 matches JSON text (`"url": "https://` beside an `"Authorization"`) in
-    # `.json`, `.yaml` and `.toml` files: YAML writes neither quote, and oauth_misconfig
-    # reads no `.jsonc` or workspace file.
-    case: Counter({"AAK-OAUTH-008": 1}) for case in ("continue-yaml", "goose-yaml", "code-workspace", "opencode-jsonc")
+    # `.json`, `.yaml` and `.toml` files: YAML writes neither quote, TOML writes `url = `
+    # and Codex names its bearer header by its variable alone, and oauth_misconfig reads
+    # no `.jsonc` or workspace file.
+    case: Counter({"AAK-OAUTH-008": 1})
+    for case in ("continue-yaml", "goose-yaml", "code-workspace", "opencode-jsonc", "codex-toml")
 }
 
 
@@ -404,7 +430,7 @@ def test_local_scope_servers_in_the_user_claude_json_are_read(
 
 
 def test_the_codex_tables_map_to_the_server_shape(tmp_path: Path) -> None:
-    """Read for `[mcp_servers]` once the Codex rows name a reader; the mapping is here."""
+    """Codex's own header and environment keys become the `.mcp.json` server's."""
     text = (
         '[mcp_servers.remote]\nurl = "http://10.0.0.5:8080/mcp"\nbearer_token_env_var = "TOKEN"\n'
         'env_http_headers = { "X-Org" = "ORG_ID" }\nhttp_headers_helper = "get-headers"\n\n'
@@ -437,6 +463,7 @@ def test_the_codex_tables_map_to_the_server_shape(tmp_path: Path) -> None:
     ("server.json", "registry-server-json"),
     ("zcode.json", "zcode"),
     ("a/.zcode/config.json", "zcode"),
+    (".codex/config.toml", "codex-toml"),
     ("/home/u/.claude.json", "claude-user-json"),
     ("notes.json", None),
 ])
@@ -447,10 +474,14 @@ def test_the_dialect_comes_from_the_surface_table(path: str, dialect: str | None
 # ---- Every reader reads through it -----------------------------------------------------
 
 
-def test_every_dialect_reader_reads_another_clients_config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Each module of `surfaces.MCP_DIALECT_READERS` reads Zed's settings, as it reads a `.mcp.json`."""
+@pytest.mark.parametrize("case", ["zed-settings", "codex-toml"])
+def test_every_dialect_reader_reads_another_clients_config(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, case: str
+) -> None:
+    """Each module of `surfaces.MCP_DIALECT_READERS` reads Zed's settings and Codex's
+    `config.toml`, as it reads a `.mcp.json`."""
     monkeypatch.setenv("AAK_TOXIC_FLOW", "1")
-    rel, write = WRITERS["zed-settings"]
+    rel, write = WRITERS[case]
     project = _project(tmp_path, rel, write())
     unread = []
     for name in surfaces.MCP_DIALECT_READERS:
@@ -464,16 +495,15 @@ def test_every_dialect_reader_reads_another_clients_config(tmp_path: Path, monke
     assert unread == []
 
 
-def test_the_six_clients_are_discovered_with_their_servers(tmp_path: Path) -> None:
-    for case in ("zed-settings", "opencode", "amp-settings", "devin"):
+def test_the_clients_read_in_their_own_dialect_are_discovered_with_their_servers(tmp_path: Path) -> None:
+    for case in ("zed-settings", "opencode", "amp-settings", "devin", "codex-toml"):
         rel, write = WRITERS[case]
         _project(tmp_path, rel, write())
     for rel in (".junie/mcp/mcp.json", ".factory/mcp.json"):
         _project(tmp_path, rel, WRITERS["mcp-json"][1]())
     counts = {a.name: a.mcp_server_count for a in discover_agents(project_root=tmp_path)}
-    assert {name: counts.get(name) for name in ("Zed", "OpenCode", "Amp", "Devin Desktop", "JetBrains Junie",
-                                                 "Factory")} == dict.fromkeys(
-        ("Zed", "OpenCode", "Amp", "Devin Desktop", "JetBrains Junie", "Factory"), len(SERVERS))
+    names = ("Zed", "OpenCode", "Amp", "Devin Desktop", "JetBrains Junie", "Factory", "OpenAI Codex")
+    assert {name: counts.get(name) for name in names} == dict.fromkeys(names, len(SERVERS))
 
 
 def test_the_limitations_name_the_dialects_from_the_table() -> None:

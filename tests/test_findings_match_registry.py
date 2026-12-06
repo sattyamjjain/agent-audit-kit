@@ -81,6 +81,11 @@ SEVERITY_OVERRIDE_MODULES = {
         "AAK-TRUST-009 is HIGH for the user's own Codex config, read under "
         "--include-user-config, where they may have set the provider on purpose"
     ),
+    "codex_config.py": (
+        "AAK-CODEX-001 and -002 are MEDIUM, and -003 LOW, one level below the registry, for the "
+        "user's own Codex config and profile files, read under --include-user-config, where they "
+        "may have chosen the setting"
+    ),
     "agent_server_noauth.py": (
         "AAK-AGENT-SERVER-NOAUTH-001 is MEDIUM for a Docker launch on 1.52.0 or a "
         "release it cannot read, whose port is published on loopback only"
@@ -131,6 +136,9 @@ SEVERITY_OVERRIDE_RULES = {
     "AAK-KNOWN-VULN-003": {Severity.CRITICAL, Severity.HIGH},
     "AAK-AGENT-SERVER-NOAUTH-001": {Severity.MEDIUM},
     "AAK-TRUST-009": {Severity.HIGH},
+    "AAK-CODEX-001": {Severity.MEDIUM},
+    "AAK-CODEX-002": {Severity.MEDIUM},
+    "AAK-CODEX-003": {Severity.LOW},
     "AAK-STARTUP-HOOK-CONFTEST-001": {Severity.MEDIUM},
     "AAK-AGENT-TRUST-003": {Severity.MEDIUM},
     "AAK-WEBSOCKET-SERVER-002": {Severity.CRITICAL},

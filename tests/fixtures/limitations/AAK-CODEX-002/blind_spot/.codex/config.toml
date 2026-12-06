@@ -1,0 +1,9 @@
+# A custom permissions profile, which is not judged whatever it allows.
+default_permissions = "open"
+
+[permissions.open]
+description = "The workspace profile, and the network"
+extends = ":workspace"
+
+[permissions.open.network]
+enabled = true
