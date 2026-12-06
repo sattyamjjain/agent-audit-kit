@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- CI runs the test suite on Python 3.13 too (3.9 to 3.13, the versions the classifiers claim), and so does the release's tagged-commit test. The Docker image, which the GitHub Action runs, moves from Python 3.15, which no CI leg tested, to `python:3.13-slim` pinned by digest, and the release smoke run checks that the image's interpreter is the one the Dockerfile names. Dependabot no longer proposes a new Python minor for the image, and `tests/test_python_versions.py` holds the classifiers, `requires-python`, the image and both test matrices together.
+
 ### Fixed
 
 - The pre-commit hook selected no file (its two types were ANDed), so it never ran; it now runs on any change to an agent config, instruction file, manifest, lockfile, workflow or Dockerfile, prints console output instead of writing SARIF into the tree, and `agent-audit-kit-all` runs on every commit. Run `pre-commit autoupdate` to pick it up.

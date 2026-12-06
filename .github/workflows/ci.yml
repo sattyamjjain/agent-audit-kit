@@ -16,7 +16,11 @@ jobs:
     runs-on: ubuntu-24.04
     strategy:
       matrix:
-        python-version: ["3.9", "3.10", "3.11", "3.12"]
+        # Every version the pyproject classifiers claim, and the one the Docker
+        # image (and so the GitHub Action) runs: tests/test_python_versions.py
+        # holds the classifiers, requires-python, the Dockerfile and release.yml
+        # to this list.
+        python-version: ["3.9", "3.10", "3.11", "3.12", "3.13"]
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

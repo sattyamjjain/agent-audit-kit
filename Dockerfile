@@ -1,10 +1,15 @@
 # Pin to specific digest for supply chain security
-# Multi-arch index digest of python:3.15-slim (Python 3.15.2, images built
-# 2026-10-28), pinned by #1164; `crane manifest python@<digest>` lists its platforms.
+# Multi-arch index digest of python:3.13-slim (Python 3.13.18 on Debian trixie,
+# images built 2026-11-24), read with `docker buildx imagetools inspect` and
+# `crane digest`, which agree; `crane manifest python@<digest>` lists its platforms.
+# The minor version is one the CI test matrix runs the full suite on, so the
+# interpreter every Action user runs is a tested one (tests/test_python_versions.py
+# holds the two together). From 0.6.33 to 0.6.39 the image ran Python 3.15, which
+# no CI leg tested; .github/dependabot.yml now proposes only new 3.13 digests.
 # .dockerignore keeps the build context to what `pip install .` and the Action
 # bridge read, so `COPY . /app` no longer puts the tests and their fixtures in
 # the image.
-FROM python:3.15-slim@sha256:65a65fc7b30b06cb6df4930fd4650697cb23f4c2698ab81fc87e4b031bc36928 AS base
+FROM python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7 AS base
 
 LABEL maintainer="AgentAuditKit"
 LABEL org.opencontainers.image.source="https://github.com/sattyamjjain/agent-audit-kit"

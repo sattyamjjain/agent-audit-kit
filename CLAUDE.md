@@ -139,7 +139,7 @@ vscode-extension/      # VS Code extension (TypeScript) — separate subtree, ha
 <!-- AUTO-MANAGED: conventions -->
 ## Code Conventions
 
-- **Python 3.9+** (`requires-python = ">=3.9"`, CI matrix 3.9–3.12): every module with code opens with `from __future__ import annotations`, then imports stdlib, third-party, local, in that order
+- **Python 3.9+** (`requires-python = ">=3.9"`, CI matrix 3.9–3.13): every module with code opens with `from __future__ import annotations`, then imports stdlib, third-party, local, in that order
 - **Naming**: `snake_case` for functions/variables, `PascalCase` for classes, `UPPER_SNAKE` for constants
 - **Data models**: `@dataclass` (stdlib), not Pydantic — `Finding`, `ScanResult`, `RuleDefinition`
 - **Enums**: `Severity` (CRITICAL…INFO, with custom comparison operators) and `Category` (14 members), both `enum.Enum`
