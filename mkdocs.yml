@@ -65,6 +65,9 @@ nav:
       - GitLab CI: gitlab-ci.md
       - Azure Pipelines: azure-pipelines.md
       - CircleCI: circleci.md
+  - Integrations:
+      - 'Notifications: Slack, PagerDuty, Linear, Jira, Teams, webhook': integrations/notify.md
+      - DefectDojo: integrations/defectdojo.md
   - Security & process:
       - Disclosure policy: disclosure-policy.md
       - CVE triage: cve-triage.md

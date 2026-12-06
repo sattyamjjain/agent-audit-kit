@@ -240,7 +240,7 @@ NETWORK_SURFACES: tuple[NetworkSurface, ...] = (
     ),
     NetworkSurface(
         command="notify",
-        trigger="Always, unless `--dry-run`",
+        trigger="A `slack`, `pagerduty` or `linear` sink in your notify config, unless `--dry-run`",
         flag="",
         env="",
         endpoints=(
@@ -263,6 +263,66 @@ NETWORK_SURFACES: tuple[NetworkSurface, ...] = (
             "scanned directory is never read unless `--config` names it; alone, it makes `aak notify` "
             "exit 2 before scanning"
         ),
+        modules=("agent_audit_kit/integrations/notify.py",),
+    ),
+    NetworkSurface(
+        command="notify",
+        trigger="A `jira` sink in your notify config, unless `--dry-run`",
+        flag="",
+        env="",
+        endpoints=(
+            "The Jira Cloud site in the sink's `base_url` (https only): `GET /rest/api/3/search/jql` "
+            "for an open issue with the finding's dedup label, then `POST /rest/api/3/issue`"
+        ),
+        sends=(
+            "Per finding at or above `min_severity`: a search naming the project key and the label "
+            "`aak-<16 hex>`; when no open issue has it, an issue with rule id, title, severity, file and "
+            "line, evidence (redacted), remediation, CVE ids and the rule's page link"
+        ),
+        auth_used=(
+            "Basic auth: the email and API token in the variables `email_env` and `api_token_env` name "
+            "(default `JIRA_EMAIL` and `JIRA_API_TOKEN`)"
+        ),
+        repo_settable=False,
+        notes="Read only from your notify config, as for the other sinks; code in `agent_audit_kit/integrations/sinks/jira.py`",
+        modules=("agent_audit_kit/integrations/notify.py",),
+    ),
+    NetworkSurface(
+        command="notify",
+        trigger="A `teams` sink in your notify config, unless `--dry-run`",
+        flag="",
+        env="",
+        endpoints=(
+            "The Teams Workflows webhook URL held in the variable `webhook_url_env` names (default "
+            "`TEAMS_WEBHOOK_URL`)"
+        ),
+        sends=(
+            "One Adaptive Card per run: for each finding at or above `min_severity`, until the card "
+            "reaches 24,000 bytes, rule id, title, severity, file and line, and evidence (redacted) and "
+            "remediation cut at 300 characters"
+        ),
+        auth_used="None beyond the URL, whose query carries the workflow's signature",
+        repo_settable=False,
+        notes="Read only from your notify config; code in `agent_audit_kit/integrations/sinks/teams.py`",
+        modules=("agent_audit_kit/integrations/notify.py",),
+    ),
+    NetworkSurface(
+        command="notify",
+        trigger="A `webhook` sink in your notify config, unless `--dry-run`",
+        flag="",
+        env="",
+        endpoints="The sink's `url`, or the URL in the variable its `url_env` names",
+        sends=(
+            "One POST per run when a finding clears `min_severity`: the json-v1 report (findings at "
+            "or above that floor, evidence redacted, plus the summary counts), with `X-AAK-Timestamp` "
+            "and an HMAC-SHA256 signature header"
+        ),
+        auth_used=(
+            "The HMAC key in the variable `secret_env` names (default `AAK_WEBHOOK_SECRET`); it signs the "
+            "request and is never sent"
+        ),
+        repo_settable=False,
+        notes="Read only from your notify config; code in `agent_audit_kit/integrations/sinks/webhook.py`",
         modules=("agent_audit_kit/integrations/notify.py",),
     ),
     NetworkSurface(

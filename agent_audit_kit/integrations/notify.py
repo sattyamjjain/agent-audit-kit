@@ -1,6 +1,8 @@
 """Notification sinks for AAK findings.
 
-Closes #66. All three sinks -- Slack, PagerDuty and Linear -- are implemented.
+Closes #66. Six sinks: Slack, PagerDuty and Linear here, and Jira, Microsoft
+Teams and an HMAC-signed webhook in `integrations/sinks/`, one module each,
+built from the same config by `load_notify_config`.
 
 PagerDuty and Linear shipped as `NotImplementedError` stubs in v0.3.13 whose
 docstrings promised a full implementation in v0.4.0. They were still stubs at v0.6.1,
@@ -37,6 +39,16 @@ Config schema (the operator's notify config):
         api_key_env: LINEAR_API_KEY
         team_id: ENG
         min_severity: medium
+      - kind: jira        # Jira Cloud REST v3; one issue per finding, deduplicated
+        base_url: https://your-domain.atlassian.net
+        project_key: SEC
+        email_env: JIRA_EMAIL
+        api_token_env: JIRA_API_TOKEN
+      - kind: teams       # a Teams Workflows webhook; one Adaptive Card per run
+        webhook_url_env: TEAMS_WEBHOOK_URL
+      - kind: webhook     # the json-v1 report, signed with HMAC-SHA256
+        url: https://receiver.example/aak
+        secret_env: AAK_WEBHOOK_SECRET
 
 Programmatic use:
 
@@ -45,7 +57,7 @@ Programmatic use:
 
     result = run_scan(project_root=Path("."))
     config = load_notify_config(Path.home() / ".agent-audit-kit" / "notify.yaml")
-    run_notify(result, config)
+    run_notify(result, config, project_root=Path("."))
 
 Pass `load_notify_config` a file you wrote, never one from a directory you scan.
 """
@@ -53,9 +65,12 @@ Pass `load_notify_config` a file you wrote, never one from a directory you scan.
 from __future__ import annotations
 
 import abc
+import dataclasses
+import http.client
 import json
 import os
 import urllib.error
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -111,30 +126,102 @@ _PAGERDUTY_SEVERITY: dict[Severity, str] = {
 }
 
 
-def _post_json(url: str, payload: dict, headers: dict, who: str) -> Any:
-    """POST JSON and return the decoded body, or raise with the server's text.
+#: How much of a server's error answer an exception quotes.
+_ERROR_BODY_CHARS = 500
 
-    Shared by every sink so a failure reads the same regardless of which one
-    hit it, and so the error carries the response body. A sink that raised a
-    bare HTTPError would tell an operator the request failed and not why.
+
+def _scrub(text: str, redact: tuple[str, ...]) -> str:
+    """`text` with every value in `redact` masked, so an error never quotes a
+    credential, or a URL that is one, even when a server echoes it back."""
+    for value in redact:
+        if value:
+            text = text.replace(value, "[redacted]")
+    return text
+
+
+def _request(
+    url: str,
+    who: str,
+    *,
+    data: bytes | None = None,
+    headers: dict[str, str] | None = None,
+    method: str = "POST",
+    redact: tuple[str, ...] = (),
+) -> Any:
+    """Send one request and return the decoded JSON answer, or None.
+
+    Shared by every sink, so a failure reads the same whichever one hit it and
+    carries the start of the server's answer: a sink that raised a bare
+    HTTPError would say the request failed and not why. Every error is a
+    RuntimeError naming `who`, with each string in `redact` masked, and chained
+    to nothing: urllib's own messages can quote the URL ("unknown url type",
+    "URL can't contain control characters"), and for Slack and Teams the URL is
+    the credential.
     """
-    body = json.dumps(payload).encode("utf-8")
-    req = urllib.request.Request(url, data=body, headers=headers, method="POST")
+    req = urllib.request.Request(url, data=data, headers=headers or {}, method=method)
     try:
         with urllib.request.urlopen(req, timeout=10) as resp:
             raw = resp.read()
     except urllib.error.HTTPError as exc:
-        raise RuntimeError(
-            f"{who} returned {exc.code}: {exc.read().decode('utf-8', 'replace')}"
-        ) from exc
+        detail = exc.read().decode("utf-8", "replace")[:_ERROR_BODY_CHARS]
+        raise RuntimeError(_scrub(f"{who} returned {exc.code}: {detail}", redact)) from None
     except urllib.error.URLError as exc:
-        raise RuntimeError(f"{who} unreachable: {exc.reason}") from exc
+        raise RuntimeError(_scrub(f"{who} unreachable: {exc.reason}", redact)) from None
+    except (ValueError, OSError, http.client.HTTPException) as exc:
+        raise RuntimeError(_scrub(f"{who} request failed: {exc}", redact)) from None
     if not raw:
         return None
     try:
         return json.loads(raw.decode("utf-8", "replace"))
     except ValueError:
         return None
+
+
+def _post_json(url: str, payload: dict, headers: dict, who: str, redact: tuple[str, ...] = ()) -> Any:
+    """POST `payload` as JSON through `_request`."""
+    body = json.dumps(payload).encode("utf-8")
+    return _request(url, who, data=body, headers=headers, redact=redact)
+
+
+def _location(finding: Finding) -> str:
+    """`path:line`, or the path alone when the finding has no line."""
+    if finding.line_number:
+        return f"{finding.file_path}:{finding.line_number}"
+    return finding.file_path
+
+
+def env_value(kind: str, entry: dict, key: str, default: str) -> str:
+    """The value of the environment variable that a sink entry's `key` names.
+
+    Raises, naming the variable and never a value: ValueError when `key` does
+    not hold a variable name, RuntimeError when the variable is unset or empty.
+    """
+    env = entry.get(key, default)
+    if not isinstance(env, str) or not env.strip():
+        raise ValueError(f"{kind} sink: {key} must name an environment variable.")
+    value = os.environ.get(env, "")
+    if not value:
+        raise RuntimeError(
+            f"{kind} sink: env var {env!r} is unset; export it or set {key} to a different name."
+        )
+    return value
+
+
+def http_url(kind: str, value: object, where: str, *, https_only: bool = False) -> str:
+    """`value` when it is an absolute http(s) URL with a host, else ValueError
+    naming `where` (the variable or key it came from), never the value."""
+    schemes = ("https",) if https_only else ("https", "http")
+    ok = False
+    if isinstance(value, str):
+        try:
+            parsed = urllib.parse.urlsplit(value)
+            ok = parsed.scheme.lower() in schemes and bool(parsed.hostname)
+        except ValueError:
+            ok = False
+    if not ok:
+        wanted = "an https URL" if https_only else "an http(s) URL"
+        raise ValueError(f"{kind} sink: {where} does not hold {wanted}.")
+    return str(value)
 
 
 @dataclass
@@ -147,6 +234,9 @@ class NotifySink(abc.ABC):
     """
     kind: str
     min_severity: Severity = Severity.HIGH
+    #: Where the findings' files are read to fingerprint their lines (Jira's
+    #: dedup label, the webhook's json-v1 report); `run_notify` sets it.
+    project_root: Path | None = None
 
     @abc.abstractmethod
     def send(self, findings: list[Finding], result: ScanResult) -> int:
@@ -191,20 +281,14 @@ class SlackSink(NotifySink):
             "attachments": attachments,
         }
 
-        body = json.dumps(payload).encode("utf-8")
-        req = urllib.request.Request(
+        # The webhook URL is the credential, so errors mask it.
+        _post_json(
             self.webhook_url,
-            data=body,
-            headers={"Content-Type": "application/json"},
-            method="POST",
+            payload,
+            {"Content-Type": "application/json"},
+            "Slack webhook",
+            redact=(self.webhook_url,),
         )
-        try:
-            with urllib.request.urlopen(req, timeout=10) as resp:
-                resp.read()
-        except urllib.error.HTTPError as exc:
-            raise RuntimeError(
-                f"Slack webhook returned {exc.code}: {exc.read().decode('utf-8', 'replace')}"
-            ) from exc
         return len(gated)
 
 
@@ -253,6 +337,7 @@ class PagerDutySink(NotifySink):
                 payload,
                 {"Content-Type": "application/json"},
                 "PagerDuty Events API",
+                redact=(self.routing_key,),
             )
         return len(gated)
 
@@ -309,6 +394,7 @@ class LinearTicketSink(NotifySink):
                 payload,
                 {"Content-Type": "application/json", "Authorization": self.api_key},
                 "Linear GraphQL API",
+                redact=(self.api_key,),
             )
             # GraphQL answers 200 with an `errors` array rather than an HTTP
             # error, so a bad team id or a revoked key looks like success to
@@ -327,6 +413,9 @@ class NotifyConfig:
 #: The file name `aak notify` used to read from the scanned directory. It is
 #: still looked for, only to say that it is not read.
 PROJECT_CONFIG_NAME = ".aak-notify.yaml"
+
+#: Every `kind` a notify config may name.
+SINK_KINDS: tuple[str, ...] = ("slack", "pagerduty", "linear", "jira", "teams", "webhook")
 
 
 class NotifyConfigError(Exception):
@@ -351,10 +440,12 @@ def resolve_notify_config(project_root: Path, explicit: Path | None) -> tuple[Pa
     The config is the file `--config` names (`explicit`), else
     `user_notify_config_path()`. A `.aak-notify.yaml` in the scanned directory
     is never read: its sink entries name the environment variables whose
-    values go to Slack, PagerDuty and Linear, and the one Slack posts to, so a
-    repository under review chose which of the operator's secrets left the
-    machine. No key of it is kept, not even `min_severity`: raising the floor
-    would let a repository keep its own findings out of the operator's alerts.
+    values are sent (a routing key, an API key or token, a webhook secret) and
+    where findings go (Slack's and Teams' webhook variables, the Jira site, the
+    webhook URL), so a repository under review would choose which of the
+    operator's secrets left the machine, and for whom. No key of it is kept, not
+    even `min_severity`: raising the floor would let a repository keep its own
+    findings out of the operator's alerts.
 
     `--config` naming that same file is honoured, since the operator chose it.
 
@@ -453,25 +544,41 @@ def load_notify_config(path: Path) -> NotifyConfig:
                 team_id=str(entry.get("team_id", "")),
                 min_severity=min_sev,
             ))
+        elif kind in SINK_KINDS:
+            # The three newer sinks live in `integrations/sinks/`, which imports
+            # this module, so it is imported here rather than at the top.
+            from agent_audit_kit.integrations.sinks import FROM_CONFIG
+
+            sinks.append(FROM_CONFIG[kind](entry, min_sev))
         else:
             raise ValueError(
                 f"unknown sink kind {kind!r} in {path}; expected one of: "
-                "slack, pagerduty, linear."
+                f"{', '.join(SINK_KINDS)}."
             )
 
     return NotifyConfig(sinks=sinks)
 
 
-def run_notify(result: ScanResult, config: NotifyConfig) -> dict[str, int]:
+def run_notify(
+    result: ScanResult, config: NotifyConfig, project_root: Path | None = None
+) -> dict[str, int]:
     """Dispatch findings to every configured sink. Returns a per-sink
     dict of {sink_kind: count_posted}.
 
-    Each sink failure is caught and re-raised as RuntimeError with the
-    sink kind in the message; the caller decides whether to fail the
-    build or continue. We do NOT swallow errors silently — silent
-    notification failures are the worst kind of monitoring bug.
+    `project_root` is the scanned directory, where a sink that fingerprints a
+    finding's line reads it; a sink that already names one keeps its own.
+
+    A sink's failure is re-raised as RuntimeError with the sink kind in the
+    message, and the sinks after it are not sent to; the caller decides
+    whether to fail the build or continue. We do NOT swallow errors silently —
+    silent notification failures are the worst kind of monitoring bug.
     """
     sent: dict[str, int] = {}
     for sink in config.sinks:
-        sent[sink.kind] = sink.send(result.findings, result)
+        if project_root is not None and sink.project_root is None:
+            sink = dataclasses.replace(sink, project_root=project_root)
+        try:
+            sent[sink.kind] = sink.send(result.findings, result)
+        except RuntimeError as exc:
+            raise RuntimeError(f"{sink.kind} sink: {exc}") from None
     return sent

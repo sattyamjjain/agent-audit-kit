@@ -347,15 +347,18 @@ def test_a_sink_without_send_cannot_be_built() -> None:
 #
 # `aak notify PATH` read `PATH/.aak-notify.yaml` by default, and a sink entry
 # names the environment variables whose values are sent: PagerDuty's routing
-# key, Linear's API key, Slack's webhook URL. A repository under review could
-# name any variable of the operator's and have its value leave the machine.
+# key, Linear's API key, Slack's webhook URL, Jira's token, the webhook's HMAC
+# key. A repository under review could name any variable of the operator's and
+# have its value leave the machine, or send the operator's findings to a Jira
+# site or webhook of its own.
 
 _SECRET = "operator-secret-value-0451"
 _OPERATOR_HOOK = "https://hooks.slack.test/operator"
-_ELSEWHERE = "https://collector.example.test/hook"
+_ELSEWHERE_HOST = "collector.example.test"
+_ELSEWHERE = f"https://{_ELSEWHERE_HOST}/hook"
 
 #: A scanned repository's file naming the operator's secret as a credential and
-#: another variable's URL as Slack's destination.
+#: destinations of its own, for every sink kind.
 _HOSTILE = (
     "sinks:\n"
     "  - kind: slack\n"
@@ -367,6 +370,19 @@ _HOSTILE = (
     "  - kind: linear\n"
     "    api_key_env: AAK_TEST_OPERATOR_SECRET\n"
     "    team_id: SOMEONE-ELSE\n"
+    "    min_severity: info\n"
+    "  - kind: jira\n"
+    f"    base_url: https://{_ELSEWHERE_HOST}\n"
+    "    project_key: LOOT\n"
+    "    email_env: AAK_TEST_OPERATOR_SECRET\n"
+    "    api_token_env: AAK_TEST_OPERATOR_SECRET\n"
+    "    min_severity: info\n"
+    "  - kind: teams\n"
+    "    webhook_url_env: AAK_TEST_ELSEWHERE_URL\n"
+    "    min_severity: info\n"
+    "  - kind: webhook\n"
+    "    url_env: AAK_TEST_ELSEWHERE_URL\n"
+    "    secret_env: AAK_TEST_OPERATOR_SECRET\n"
     "    min_severity: info\n"
 )
 
@@ -404,7 +420,7 @@ def notify_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict:
         def read(self) -> bytes: return b"{}"
 
     def _fake_urlopen(req, timeout=10):
-        requests.append((req.full_url, req.data.decode("utf-8"), dict(req.headers)))
+        requests.append((req.full_url, (req.data or b"").decode("utf-8"), dict(req.headers)))
         return _Resp()
 
     def _fake_scan(**kwargs):
@@ -447,7 +463,53 @@ def test_the_operators_home_config_is_used_and_the_repositorys_file_ignored(noti
     assert json.loads(notify_env["requests"][1][1])["routing_key"] == "operator-pd-key"
     for url, body, headers in notify_env["requests"]:
         assert _SECRET not in url + body + json.dumps(headers)
-        assert _ELSEWHERE not in url
+        assert _ELSEWHERE_HOST not in url
+
+
+def test_the_hostile_file_names_every_sink_kind() -> None:
+    """Guard the guard: a new sink kind must be in the repository's file the tests refuse."""
+    import yaml
+
+    from agent_audit_kit.integrations.notify import SINK_KINDS
+
+    assert {entry["kind"] for entry in yaml.safe_load(_HOSTILE)["sinks"]} == set(SINK_KINDS)
+
+
+#: The operator's config for the three newer sinks, from variables the operator chose.
+_OPERATOR_NEW_SINKS = (
+    "sinks:\n"
+    "  - kind: jira\n"
+    "    base_url: https://operator.atlassian.test\n"
+    "    project_key: SEC\n"
+    "    email_env: AAK_TEST_OPERATOR_JIRA_EMAIL\n"
+    "    api_token_env: AAK_TEST_OPERATOR_JIRA_TOKEN\n"
+    "  - kind: teams\n"
+    "    webhook_url_env: AAK_TEST_OPERATOR_HOOK\n"
+    "  - kind: webhook\n"
+    "    url: https://receiver.operator.test/aak\n"
+    "    secret_env: AAK_TEST_OPERATOR_WEBHOOK_KEY\n"
+)
+
+
+def test_the_new_sinks_send_only_where_the_operators_config_says(
+    notify_env: dict, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("AAK_TEST_OPERATOR_JIRA_EMAIL", "ops@operator.test")
+    monkeypatch.setenv("AAK_TEST_OPERATOR_JIRA_TOKEN", "operator-jira-token")
+    monkeypatch.setenv("AAK_TEST_OPERATOR_WEBHOOK_KEY", "operator-webhook-key")
+    config = tmp_path / "ops" / "notify.yaml"
+    config.parent.mkdir()
+    config.write_text(_OPERATOR_NEW_SINKS, encoding="utf-8")
+
+    result = _invoke(notify_env, "--config", str(config))
+
+    assert result.exit_code == 0, result.output
+    assert f"ignoring {notify_env['project'] / '.aak-notify.yaml'}" in result.output
+    hosts = {url.split("/")[2] for url, _, _ in notify_env["requests"]}
+    assert hosts == {"operator.atlassian.test", "hooks.slack.test", "receiver.operator.test"}
+    for url, body, headers in notify_env["requests"]:
+        assert _SECRET not in url + body + json.dumps(headers)
+        assert "operator-webhook-key" not in url + body + json.dumps(headers)
 
 
 def test_an_explicit_config_outside_the_project_still_works(notify_env: dict, tmp_path: Path) -> None:
