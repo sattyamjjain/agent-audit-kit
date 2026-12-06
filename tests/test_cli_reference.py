@@ -12,6 +12,7 @@ to the code they describe.
 
 from __future__ import annotations
 
+import enum
 import re
 import subprocess
 import sys
@@ -183,3 +184,69 @@ def test_md_inline_escapes_what_markdown_would_act_on() -> None:
     assert gen.md_inline("rule_id and _edge") == "rule_id and \\_edge"
     with pytest.raises(ValueError, match="pipe"):
         gen.md_inline("a code span `a|b` would split the cell")
+
+
+#: Stands in for the marker Click 8.3 and later store for an option declared
+#: without a default (`Sentinel.UNSET`, an enum defined in `click._utils`), so the
+#: tests below hold on every Click, including the 8.1 and 8.2 that have no such marker.
+_StandInSentinel = enum.Enum("Sentinel", "UNSET", module="click._utils")
+
+
+def _no_default_markers() -> list[object]:
+    """None, the stand-in, and the installed Click's own UNSET when it has one."""
+    markers: list[object] = [None, _StandInSentinel.UNSET]
+    real = getattr(click.core, "UNSET", None)
+    if real is not None:
+        markers.append(real)
+    return markers
+
+
+def test_default_cell_reads_a_missing_default_the_same_on_every_click() -> None:
+    """Click 8.3 stores a truthy `Sentinel.UNSET` where 8.2 stored None, and 8.5 does
+    so for a flag too, where 8.2 stored False: the page printed `Sentinel.UNSET` in
+    the Default column and called `aak scanners --json` "on" until the cell
+    stopped reading Click's raw value."""
+    for marker in _no_default_markers():
+        option = click.Option(["--out"])
+        option.default = marker
+        assert gen._default(option) == "", marker
+        flag = click.Option(["--json"], is_flag=True)
+        flag.default = marker
+        assert gen._default(flag) == "off", marker
+    assert gen._default(click.Option(["--out"])) == ""
+    assert gen._default(click.Option(["--json"], is_flag=True)) == "off"
+    assert gen._default(click.Option(["--json"], is_flag=True, default=False)) == "off"
+    assert gen._default(click.Option(["--strict/--lenient"], default=True)) == "on"
+    assert gen._default(click.Option(["--ids"], multiple=True)) == ""
+    assert gen._default(click.Option(["--format"], default="md")) == "`md`"
+    assert gen._default(click.Option(["--retries"], type=int, default=0)) == "`0`"
+    own = enum.Enum("Mode", "UNSET")
+    assert gen._default(click.Option(["--mode"], default=own.UNSET)) == "`Mode.UNSET`", (
+        "only Click's own markers mean no default"
+    )
+
+
+def _usage_of(cmd: click.Command, name: str) -> str:
+    return gen._usage(cmd, click.Context(cmd, info_name=name))
+
+
+def test_usage_lines_take_one_form_on_every_click() -> None:
+    """Click 8.4 brackets the command of a group that runs without one, as `aak`
+    does, and stopped printing an optional Choice argument as `[[a|b]]`. The page
+    takes those forms whichever Click writes it."""
+    assert _usage_of(click.Group("x", invoke_without_command=True), "x") == "x [OPTIONS] [COMMAND] [ARGS]..."
+    assert _usage_of(click.Group("x"), "x") == "x [OPTIONS] COMMAND [ARGS]..."
+    assert _usage_of(click.Group("x", chain=True), "x") == "x [OPTIONS] COMMAND1 [ARGS]... [COMMAND2 [ARGS]...]..."
+    assert _usage_of(click.Group("x", chain=True, invoke_without_command=True), "x") == (
+        "x [OPTIONS] [COMMAND1] [ARGS]... [COMMAND2 [ARGS]...]..."
+    )
+    assert _usage_of(click.Group("x", subcommand_metavar="TOOL ..."), "x") == "x [OPTIONS] TOOL ..."
+    cmd = click.Command("c", params=[
+        click.Argument(["mode"], type=click.Choice(["a", "b"])),
+        click.Argument(["target"], metavar="URL"),
+        click.Argument(["sub"], type=click.Choice(["report", "list"]), required=False),
+        click.Argument(["path"], required=False),
+        click.Argument(["files"], nargs=-1),
+    ])
+    assert _usage_of(cmd, "c") == "c [OPTIONS] {a|b} URL [report|list] [PATH] [FILES]..."
+    assert _usage_of(cli, "aak") == "aak [OPTIONS] [COMMAND] [ARGS]..."
