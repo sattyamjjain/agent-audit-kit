@@ -709,7 +709,7 @@ def test_probe_summaries(tmp_path: Path) -> None:
 
 class _GrantClock:
     """The gate's clock, remembering each thread's last reading on the
-    monotonic clock the gate uses and on the wall clock the log uses. The gate
+    clock the gate uses (`HostGate`) and on the wall clock the log uses. The gate
     reads its clock last when it grants a slot, so a transport call made inside
     the slot sees the grant it runs under."""
 
@@ -718,7 +718,7 @@ class _GrantClock:
 
     def __call__(self) -> float:
         self._local.wall = time.time()
-        self._local.at = time.monotonic()
+        self._local.at = time.perf_counter()
         return float(self._local.at)
 
     def last(self) -> tuple[float, float]:

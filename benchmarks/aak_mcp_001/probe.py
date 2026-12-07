@@ -225,10 +225,15 @@ class Resolver:
 
 class HostGate:
     """At most one request in flight per host, and at least ``interval``
-    seconds between request starts to the same host, across all workers."""
+    seconds between request starts to the same host, across all workers.
+
+    The clock is `time.perf_counter`, monotonic and fine-grained on every OS.
+    `time.monotonic` ticks every 15.6 ms on Windows before Python 3.13, so a
+    gap the gate measured could be a tick short of the real one, and two
+    starts could come up to a tick closer than ``interval``."""
 
     def __init__(self, interval: float = PER_HOST_INTERVAL_S,
-                 clock: Callable[[], float] = time.monotonic,
+                 clock: Callable[[], float] = time.perf_counter,
                  sleep: Callable[[float], None] = time.sleep) -> None:
         self.interval = interval
         self._clock = clock
@@ -243,11 +248,13 @@ class HostGate:
             lock = self._locks.setdefault(host, threading.Lock())
         with lock:
             last = self._last.get(host)
-            if last is not None:
-                wait = last + self.interval - self._clock()
-                if wait > 0:
-                    self._sleep(wait)
-            self._last[host] = self._clock()
+            now = self._clock()
+            # Asked again after each sleep: a sleep that ends early, or a clock
+            # coarser than the gap, never grants a slot before its time.
+            while last is not None and now < last + self.interval:
+                self._sleep(last + self.interval - now)
+                now = self._clock()
+            self._last[host] = now
             yield
 
 
