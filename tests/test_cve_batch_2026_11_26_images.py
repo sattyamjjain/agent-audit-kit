@@ -34,6 +34,8 @@ from agent_audit_kit.scanners.known_vulns import evidence_cves
 OBOT_RULE = "AAK-MCP-OBOT-CVE-2026-130766-001"
 OBOT_CRITICAL_RULE = "AAK-MCP-OBOT-CVE-2026-101084-001"
 OBOT_STATIC_RULE = "AAK-MCP-OBOT-CVE-2026-105138-001"
+# CVE-2026-145651 (2026-12-08): every tag below v0.28.2.
+OBOT_CSRF_RULE = "AAK-MCP-OBOT-CVE-2026-145651-001"
 POMERIUM_RULE = "AAK-MCP-POMERIUM-CVE-2026-135300-001"
 REDIRECT_RULE = "AAK-MCP-LIBRECHAT-CVE-2026-54031-001"
 ARCADE_RULE = "AAK-MCP-ARCADEDB-CVE-2026-134327-001"
@@ -193,11 +195,12 @@ def test_obot_untagged_and_the_enterprise_image_are_silent(tmp_path: Path) -> No
 
 
 @pytest.mark.parametrize(("tag", "rules"), [
-    ("v0.11.0", {OBOT_RULE, OBOT_CRITICAL_RULE}),
-    ("v0.24.2", {OBOT_RULE, OBOT_CRITICAL_RULE, OBOT_STATIC_RULE}),
-    ("v0.26.1", {OBOT_RULE, OBOT_STATIC_RULE}),
-    ("v0.26.2", {OBOT_RULE}),
-    ("v0.27.0", set()),
+    ("v0.11.0", {OBOT_RULE, OBOT_CRITICAL_RULE, OBOT_CSRF_RULE}),
+    ("v0.24.2", {OBOT_RULE, OBOT_CRITICAL_RULE, OBOT_STATIC_RULE, OBOT_CSRF_RULE}),
+    ("v0.26.1", {OBOT_RULE, OBOT_STATIC_RULE, OBOT_CSRF_RULE}),
+    ("v0.26.2", {OBOT_RULE, OBOT_CSRF_RULE}),
+    ("v0.27.0", {OBOT_CSRF_RULE}),
+    ("v0.28.2", set()),
 ])
 def test_the_three_obot_rules_keep_their_own_floors(tmp_path: Path, tag: str, rules: set[str]) -> None:
     assert _image_ids(tmp_path, f"ghcr.io/obot-platform/obot:{tag}") == rules

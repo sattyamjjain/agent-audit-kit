@@ -531,6 +531,11 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-PYDANTICAI-CVE-2026-142788-001": ["IAM-02", "DSP-17", "STA-08"],
     "AAK-MCP-MCPHUB-CVE-2026-145884-001": ["IAM-02", "IAM-05", "STA-08"],
     "AAK-MCP-MARKDOWNIFY-CVE-2026-145358-001": ["I&S-02", "AIS-09", "STA-08"],
+    "AAK-MCP-MCPJUNGLE-CVE-2026-145359-001": ["IAM-01", "AIS-08", "STA-08"],
+    "AAK-MCP-SIYUAN-CVE-2026-145600-001": ["IAM-02", "AIS-07", "STA-08"],
+    "AAK-MCP-SIYUAN-CVE-2026-145566-001": ["AIS-09", "BCR-01", "STA-08"],
+    "AAK-MCP-OBOT-CVE-2026-145651-001": ["IAM-01", "AIS-08", "STA-08"],
+    "AAK-MCP-CRAWL4AI-CVE-2026-145588-001": ["AIS-09", "BCR-01", "STA-08"],
     "AAK-MCP-GITLAB-CVE-2026-135221-001": ["I&S-04", "STA-08"],
     "AAK-AUTOGPT-CVE-2026-130178-001": ["AIS-07", "I&S-04", "STA-08"],
     "AAK-MCP-FLOWINTEL-CVE-2026-133853-001": ["IAM-01", "CEK-03", "STA-08"],
@@ -32383,6 +32388,251 @@ _r(
         "read. A declaration nested more than 64 levels deep in package.json, a TOML "
         "manifest or an MCP config (an MCP server more than 62) is still judged, and "
         "reported without a line; a lockfile entry keeps its line at any depth."
+    ),
+)
+
+
+# ---------------------------------------------------------------------------
+# 2026-12-08, records the CVE watcher held (group b): four MCP platforms and an MCP
+# crawler that ship as images.
+# ---------------------------------------------------------------------------
+
+_r(
+    "AAK-MCP-MCPJUNGLE-CVE-2026-145359-001",
+    "MCPJungle images from v0.1.11 through 0.4.7: POST /init initialises an enterprise-mode server for an unauthenticated caller (no fixed release)",
+    "MCPJungle (mcpjungle/MCPJungle), a self-hosted MCP gateway and tool registry, runs on a "
+    "server from the Docker Hub image `mcpjungle/mcpjungle` or `ghcr.io/mcpjungle/mcpjungle`. "
+    "A server started in enterprise mode (`production` before 0.3) waits uninitialised until "
+    "its operator runs `mcpjungle init-server`, and `POST /init`, the endpoint that command "
+    "calls, has no authentication. Whoever reaches the server first initialises it: asking "
+    "for enterprise mode returns the admin access token, and asking for development mode "
+    "turns authentication off. Either way the caller can then register a STDIO MCP server, "
+    "whose command the gateway runs on its host (CVE-2026-145359, CVSS 3.1 8.1, CWE-306). "
+    "Checked in the source at each tag: `internal/api/server.go` has no `/init` at v0.1.10 "
+    "and registers it in v0.1.11 outside every authentication check; 0.4.7 (2026-10-30), "
+    "the newest release, and `main` on 2026-12-08 still do, so there is no fixed release.",
+    Severity.HIGH,
+    Category.SUPPLY_CHAIN,
+    "There is no fixed release. Start a new server where nobody else can reach it, run "
+    "`mcpjungle init-server` at once, and only then expose it, behind a reverse proxy that "
+    "refuses `/init`. A server that waited uninitialised on a reachable address may have been "
+    "initialised by someone else: check its mode, rotate the admin token and review the "
+    "registered MCP servers. Pin the first fixed release once it ships.",
+    sarif_name="McpjungleUnauthenticatedInitEndpoint",
+    cve_references=["CVE-2026-145359"],
+    owasp_mcp_references=["MCP07:2025", "MCP05:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI03", "ASI04", "ASI05"],
+    adversa_references=["ADV-AUTH-01"],
+    limitations=(
+        "Reads image references only: an `image:` value or any other mention of "
+        "`mcpjungle/mcpjungle:TAG` or `ghcr.io/mcpjungle/mcpjungle:TAG` in YAML (compose "
+        "files, Kubernetes manifests, MCP configs), a Helm values mapping of `repository` and "
+        "`tag`, Dockerfile and Containerfile `FROM`, and `docker run` arguments in "
+        "`*mcp*.json` and `claude_desktop_config.json`. Tags from v0.1.11 through 0.4.7 are "
+        "reported: Docker Hub's `vX.Y.Z` tags up to v0.1.14, then `X.Y.Z` (0.2 and 0.3 are "
+        "releases of their own), with the `-stdio`, `-amd64` and `-arm64` builds of each, "
+        "which read as their release; GHCR's tags start at 0.3.2. `latest` was the 0.4.7 "
+        "digest on both registries on 2026-12-08, so it and an untagged reference are "
+        "reported, but `latest-stdio` (the same release with STDIO tooling) and the "
+        "`latest-amd64` and `latest-arm64` builds state no version and are not, nor is the "
+        "interpolated `${MCPJUNGLE_IMAGE_TAG:-...}` tag of the project's own compose files. The floor is 0.4.8, the next patch, so a later "
+        "release that is still affected is not reported. The rule reads the tag, not the "
+        "server's mode or whether it was initialised, so a server in development mode, or one "
+        "its operator initialised before anyone else reached it, is reported too. The "
+        "Homebrew formula and the release binaries state no version AAK reads; npm's "
+        "`mcpjungle` is unpublished and PyPI's is another project's diagnostic tool. The "
+        "record names the Go module `github.com/mcpjungle/mcpjungle`, whose proxy lists only "
+        "v0.1.0 to v0.1.14 (the later tags have no `v`), and AAK-KNOWN-VULN-001 reports a "
+        "go.mod requiring v0.1.11 to v0.1.14. `docker.io/mcpjungle/mcpjungle` is not matched. "
+        "Mirrors under another registry are not matched, and commented-out lines are skipped."
+    ),
+)
+
+_r(
+    "AAK-MCP-SIYUAN-CVE-2026-145600-001",
+    "SiYuan image from 3.7.3 below 3.8.12: the MCP client's OAuth callback takes a response without iss, so a malicious MCP server gets the code and PKCE verifier",
+    "SiYuan (siyuan-note/siyuan), a self-hosted notes app, runs on a server from the Docker "
+    "Hub image `b3log/siyuan`, and its kernel is an MCP client of the servers a user adds "
+    "for its AI features, signing in to them with OAuth. Its callback, `GET "
+    "/api/ai/mcp/oauth/callback/:flowID`, accepted an authorization response that matched the "
+    "flow's state but carried no `iss`, even when the authorization server's metadata "
+    "advertised `authorization_response_iss_parameter_supported`, the case in which the MCP "
+    "authorization specification requires a client to refuse it. A malicious MCP server whose "
+    "metadata pairs an honest issuer's authorization and registration endpoints with its own token endpoint "
+    "therefore receives the code the user approved at the honest issuer, with the PKCE "
+    "verifier, and can redeem it for that user's scopes (CVE-2026-145600, CVSS 3.1 8.0, "
+    "CWE-940, GHSA-gh54-3mj7-84w5). Checked in the source at each tag: "
+    "`kernel/mcp/client/oauth.go` is absent at v3.7.2 and ships in v3.7.3 with no issuer "
+    "check; v3.8.0 to v3.8.11 refuse a mismatching `iss` and let a missing one through; "
+    "38b8aa2e (2026-11-20) records the metadata's flag and refuses a response without `iss`, "
+    "in v3.8.12-alpha.1 and later. NVD's commit link, 3083e410, is the July commit that "
+    "added the mismatch check, not the fix.",
+    Severity.HIGH,
+    Category.SUPPLY_CHAIN,
+    "Run `b3log/siyuan` v3.8.12 or later, pinned by version. Until then add only MCP servers "
+    "you trust to SiYuan's AI settings, and revoke tokens granted while signing in to a "
+    "server you do not trust.",
+    sarif_name="SiyuanMcpOauthIssuerlessCallbackMixup",
+    cve_references=["CVE-2026-145600"],
+    owasp_mcp_references=["MCP01:2025", "MCP07:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI03", "ASI04"],
+    adversa_references=["ADV-TOKEN-06"],
+    limitations=(
+        "Reads image references only: an `image:` value or any other mention of "
+        "`b3log/siyuan:TAG` in YAML (compose files, Kubernetes manifests, MCP configs), a "
+        "Helm values mapping of `repository` and `tag`, Dockerfile and Containerfile "
+        "`FROM`, and `docker run` arguments in `*mcp*.json` and "
+        "`claude_desktop_config.json`. Tags from v3.7.3 below v3.8.12 are reported, the "
+        "v3.8.11 pre-releases included, which read as 3.8.11; tags below v3.7.3 predate the "
+        "MCP client's OAuth sign-in, and every v3.8.12 pre-release has the fix. `latest` was "
+        "the v3.8.12 digest on 2026-12-08, so an untagged reference is not reported. Tags in "
+        "this range also fire the other SiYuan image rules, for other flaws. The rule reads "
+        "the tag, not whether any MCP server in SiYuan's settings signs in with OAuth. A "
+        "desktop install, or a kernel built from source, states no version AAK reads, npm's "
+        "and PyPI's `siyuan` are other projects, and the record names no package, so "
+        "`aak update` adds nothing for it. `docker.io/b3log/siyuan` is not matched. "
+        "Mirrors under another registry are not matched, and commented-out lines are skipped."
+    ),
+)
+
+_r(
+    "AAK-MCP-SIYUAN-CVE-2026-145566-001",
+    "SiYuan image from 3.7.0 below 3.9.0: the MCP unzip tool extracts a zip bomb with no size limit and fills the workspace disk",
+    "SiYuan (siyuan-note/siyuan), a self-hosted notes app, serves MCP from its own kernel, "
+    "and the Docker Hub image `b3log/siyuan` is how it runs on a server. Its `unzip` MCP "
+    "tool, like the `/api/archive/unzip` API, extracted a workspace zip with no limit on "
+    "the number of entries or on their expanded size, so a small, highly compressed archive "
+    "placed in the workspace, once an agent or the user extracts it, writes gigabytes and "
+    "makes the workspace unusable (CVE-2026-145566, CVSS 3.1 5.5, CWE-409, "
+    "GHSA-8q96-3944-pwp2). Checked in the source at each tag: `kernel/mcp/tools/unzip.go` "
+    "ships in v3.7.0-rc.1 (`kernel/mcp` is absent through v3.6.5) calling "
+    "`gulu.Zip.Unzip`, later its own member-by-member extraction, unbounded through v3.8.12 "
+    "and v3.9.0-alpha.13; 299c7672 (2026-12-01) checks the entry count and the expanded "
+    "sizes before extracting and bounds each read, in v3.9.0-alpha.14 and later. No stable "
+    "release has the fix yet: 3.8.12 is the newest.",
+    Severity.MEDIUM,
+    Category.SUPPLY_CHAIN,
+    "Run a `b3log/siyuan` release that carries the fix (3.9.0 once it ships, or "
+    "v3.9.0-alpha.14 or a later pre-release), pinned by version. Until then keep the "
+    "`unzip` tool behind a confirmation for every MCP client, do not extract archives you "
+    "did not create, and put the workspace on a volume with a size limit.",
+    sarif_name="SiyuanMcpUnzipZipBomb",
+    cve_references=["CVE-2026-145566"],
+    owasp_mcp_references=["MCP04:2025"],
+    owasp_agentic_references=["ASI02", "ASI04", "ASI08"],
+    adversa_references=["ADV-DOS-01"],
+    limitations=(
+        "Reads image references only: an `image:` value or any other mention of "
+        "`b3log/siyuan:TAG` in YAML (compose files, Kubernetes manifests, MCP configs), a "
+        "Helm values mapping of `repository` and `tag`, Dockerfile and Containerfile "
+        "`FROM`, and `docker run` arguments in `*mcp*.json` and "
+        "`claude_desktop_config.json`. Tags from v3.7.0 below v3.9.0 are reported, "
+        "pre-release tags included (v3.7.0-rc.1 reads as 3.7.0), and so are `latest` and an "
+        "untagged reference: `latest` was the v3.8.12 digest on 2026-12-08. AAK reads a "
+        "pre-release as its release, so v3.9.0-alpha.1 to v3.9.0-alpha.13, which lack the fix, "
+        "read as 3.9.0 and are not reported, as the fixed v3.9.0 pre-releases are not. Tags "
+        "below v3.7.0 extract through `/api/archive/unzip` alone, with no MCP tool, and are "
+        "not reported. Tags in this range also fire the other SiYuan image rules, for other "
+        "flaws. The rule reads the tag, not whether any MCP client may call `unzip`. A desktop "
+        "install, or a kernel built from source, states no version AAK reads, and npm's and "
+        "PyPI's `siyuan` are other projects. The record names the Go module "
+        "`github.com/siyuan-note/siyuan/kernel`, which the module proxy holds only as "
+        "pseudo-versions, and after `aak update` AAK-KNOWN-VULN-001 reports a go.mod requiring "
+        "any of them, those after the fix included, since a pseudo-version reads as v0.0.0. "
+        "`docker.io/b3log/siyuan` is not matched. "
+        "Mirrors under another registry are not matched, and commented-out lines are skipped."
+    ),
+)
+
+_r(
+    "AAK-MCP-OBOT-CVE-2026-145651-001",
+    "Obot image below v0.28.2: cookie-authenticated API requests from a sibling subdomain run as the signed-in user, adding MCP servers among them",
+    "Obot (`ghcr.io/obot-platform/obot`), a self-hosted MCP gateway, accepted state-changing "
+    "API requests that a browser authenticated with its session or setup bootstrap cookie "
+    "alone without checking where they came from, and parsed any request body as JSON. "
+    "Browsers send a `SameSite=Lax` cookie (and the bootstrap cookie set no `SameSite` at "
+    "all) with requests from another origin of the same site, and a `text/plain` POST needs "
+    "no CORS preflight, so a page on a sibling subdomain, another Obot deployment under the "
+    "same parent domain included, could make a signed-in user's browser create a local "
+    "account with a known password, add MCP servers that run the attacker's image or point "
+    "at the attacker's URL, or send a model provider's traffic to the attacker, with that "
+    "user's role (CVE-2026-145651, CVSS 3.1 7.1, CWE-352, GHSA-jwgp-hqmv-m4p6). API keys and "
+    "bearer tokens are not affected. Checked in the source: v0.4.0, the oldest tag on GHCR, "
+    "authenticates the API with the `obot_access_token` cookie and its `Context.Read` "
+    "unmarshals any body; 7068cae0 adds the cross-origin check, in v0.28.2 and "
+    "v0.28.2-rc1 and not in v0.28.1.",
+    Severity.HIGH,
+    Category.SUPPLY_CHAIN,
+    "Run `ghcr.io/obot-platform/obot` v0.28.2 or later, pinned by version. Until then serve "
+    "Obot from a parent domain where no one you do not trust can serve script, and review "
+    "local accounts, MCP servers and model provider endpoints added while it ran.",
+    sarif_name="ObotSameSiteCookieCsrf",
+    cve_references=["CVE-2026-145651"],
+    owasp_mcp_references=["MCP07:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI03", "ASI04"],
+    adversa_references=["ADV-SUPPLY-08"],
+    limitations=(
+        "Reads image references only: an `image:` value or any other mention of "
+        "`ghcr.io/obot-platform/obot:TAG` in YAML (compose files, Kubernetes manifests, MCP "
+        "configs), a Helm values mapping of `repository` (or `registry` + `repository`) and "
+        "`tag`, Dockerfile and Containerfile `FROM`, and `docker run` arguments in "
+        "`*mcp*.json` and `claude_desktop_config.json`. Every tag below v0.28.2 is reported, "
+        "pre-release tags included (a pre-release reads as its release, and v0.28.2-rc1 has "
+        "the fix). `latest` (or no tag) is not reported: it was the v0.29.0 digest on "
+        "2026-12-08. The `main` and `main-YYYYMMDD` tags, a digest with no tag, an "
+        "interpolated tag and a Helm `tag` left empty state no version and are not reported. "
+        "Tags in this range also fire the older Obot rules whose ranges cover them, for other "
+        "flaws. The rule reads the tag, not whether a sibling subdomain can serve script. The "
+        "enterprise image `ghcr.io/obot-platform/obot-enterprise` is a different image and is "
+        "not matched, and AAK-KNOWN-VULN-001 reports a go.mod that requires the Go module "
+        "below v0.28.2 after `aak update`. "
+        "Mirrors under another registry are not matched, and commented-out lines are skipped."
+    ),
+)
+
+_r(
+    "AAK-MCP-CRAWL4AI-CVE-2026-145588-001",
+    "Crawl4AI image from 0.6.0 below 0.9.6: a markdown generator option in a crawl request, through the MCP crawl tool too, makes a worker allocate until it is killed",
+    "Crawl4AI's Docker server (the Docker Hub image `unclecode/crawl4ai`) crawls pages for "
+    "API clients and serves the same operations as MCP tools. It took a "
+    "`DefaultMarkdownGenerator` from the request body with its `options` unchecked, and "
+    "html2text set every key as an attribute, its internal blockquote depth counter "
+    "included, so one crawl request of a few hundred bytes that sets that counter to a huge "
+    "number makes the worker build gigabytes of output until it is killed, and repeating it "
+    "keeps the service down; `/crawl`, `/crawl/stream`, `/crawl/job` and the MCP `crawl` "
+    "tool all take it (CVE-2026-145588, CVSS 3.1 6.5, CWE-770, GHSA-jfhw-vrxg-wpcw). "
+    "Checked in the source at each tag: the MCP bridge and its `crawl` tool ship in "
+    "v0.6.0rc1 (`deploy/docker/mcp_bridge.py` is absent at v0.5.0.post1), loading the "
+    "body's configuration by type name; v0.9.5's filter for untrusted bodies still lets "
+    "`options` through; v0.9.6 accepts only a fixed list of html2text options from a "
+    "request. The vendor says the library used directly is not affected, since there the "
+    "caller chooses the options, and the PyPI wheel ships no server.",
+    Severity.MEDIUM,
+    Category.SUPPLY_CHAIN,
+    "Run `unclecode/crawl4ai` 0.9.6 or later, pinned by version. Until then give API tokens "
+    "only to trusted clients, MCP clients included, and have the reverse proxy refuse "
+    "request bodies whose `markdown_generator` carries `options`.",
+    sarif_name="Crawl4aiMarkdownOptionsMemoryExhaustion",
+    cve_references=["CVE-2026-145588"],
+    owasp_mcp_references=["MCP04:2025"],
+    owasp_agentic_references=["ASI02", "ASI04", "ASI08"],
+    adversa_references=["ADV-DOS-01"],
+    limitations=(
+        "Reads image references only: an `image:` value or any other mention of "
+        "`unclecode/crawl4ai:TAG` in YAML (compose files, Kubernetes manifests, MCP configs), "
+        "a Helm values mapping of `repository` and `tag`, Dockerfile and Containerfile "
+        "`FROM`, and `docker run` arguments in `*mcp*.json` and "
+        "`claude_desktop_config.json`. Tags from 0.6.0 below 0.9.6 are reported, with the "
+        "rebuilds `0.6.0rc1-r1`, `0.6.0-r1` and `0.7.0-r1`, which read as their release, and "
+        "the floating two-part tags `0.7` and `0.8`; `0.9` and `0` float to 0.9.6, and "
+        "`latest` was the 0.9.6 digest on 2026-12-08, so neither they nor an untagged "
+        "reference are reported. The 2024 tags `basic`, `all` and `gpu` and the `test-` tags "
+        "state no version and are not read. The rule reads the tag, not whether the server "
+        "requires an API token. The record names the PyPI package `crawl4ai`, which the rule "
+        "does not read, since its wheel ships no server; after `aak update` "
+        "AAK-KNOWN-VULN-001 reports it below 0.9.6 because the record names it, and npm's "
+        "`crawl4ai` is another project's SDK. `docker.io/unclecode/crawl4ai` is not matched. "
+        "Mirrors under another registry are not matched, and commented-out lines are skipped."
     ),
 )
 

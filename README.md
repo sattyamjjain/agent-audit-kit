@@ -223,7 +223,7 @@ flag or command) or `dynamic` (needs a running system, so out of scope).
 | **ASI05** | Unexpected Code Execution (RCE) | 175 | static, opt-in, dynamic |
 | **ASI06** | Memory & Context Poisoning | 9 | static, gap, dynamic |
 | **ASI07** | Insecure Inter-Agent Communication | 43 | static, opt-in, dynamic |
-| **ASI08** | Cascading Failures | 18 | static, dynamic |
+| **ASI08** | Cascading Failures | 20 | static, dynamic |
 | **ASI09** | Human-Agent Trust Exploitation | 24 | static, dynamic |
 | **ASI10** | Rogue Agents | 8 | static, dynamic |
 <!-- owasp-coverage:end -->

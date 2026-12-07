@@ -18,6 +18,155 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-08 (unreleased): 7 records the watcher has not filed, MCPJungle, two SiYuan records, Obot and Crawl4AI pinned by image, Repowise left to the advisory feed and a WordPress plugin out of scope, 5 new rules
+
+NVD published the seven between 4 and 7 Dec, and the watcher would file them on its next runs.
+They are disposed here before it does, since a record this ledger names is never filed. Each is
+read on 2026-12-08 against NVD's API record, the vendor's advisory where there is one, and what
+ships: the source at the release tags, the image tags on Docker Hub and GHCR, the wheels on PyPI
+and OSV's records. NVD's records are saved unedited under tests/fixtures/nvd_cna. Five records get
+an image pin of their own, one stays in the advisory feed, and one names nothing AAK reads. OSV
+holds none of the five records that name a package under that package, so `aak update` keeps
+NVD's entries. Each claim is measured in tests/test_cve_batch_2026_12_08_b.py, which also runs the
+watcher offline on the seven records with and without this section; what the feed bundled with
+this build reports was measured outside the suite.
+
+### CVE-2026-145359 (not filed): new image pin 2026-12-08
+
+**MCPJungle gets `AAK-MCP-MCPJUNGLE-CVE-2026-145359-001`: the images `mcpjungle/mcpjungle` and
+`ghcr.io/mcpjungle/mcpjungle` from v0.1.11 through 0.4.7, no fixed release, HIGH.** VulnCheck's
+record: `POST /init` has no authentication, so whoever reaches an MCPJungle server started in
+enterprise mode before its operator initialises it takes the admin access token, or switches it to
+development mode, which turns authentication off, and then registers a STDIO MCP server whose
+command runs on the host (CVSS 3.1 8.1, CWE-306). It names `pkg:golang/github.com/mcpjungle/mcpjungle`.
+
+Read at the tags: `internal/api/server.go` has no `/init` at v0.1.10 and registers it in v0.1.11
+outside every authentication check; 0.4.7 (30 Oct), the newest release, and `main` on 2026-12-08
+still do. No release is fixed, so the floor is 0.4.8, the next patch. goreleaser pushes both
+images per release as `<tag>` and `<tag>-stdio`, each with `-amd64` and `-arm64` builds; Docker Hub
+holds v0.1.10 to v0.1.14, then 0.2 to 0.4.7 without a `v`, GHCR from 0.3.2, and `latest` was the
+0.4.7 digest on both, so it and an untagged reference are reported. `latest-stdio` states no version and is not, a stated
+limitation with a fixture. The release binaries and the Homebrew formula state no version AAK
+reads; npm's `mcpjungle` is unpublished and PyPI's is another project's diagnostic tool. The Go
+module's proxy lists only v0.1.0 to v0.1.14, since later tags carry no `v`, and AAK-KNOWN-VULN-001
+reports a go.mod requiring v0.1.11 to v0.1.14 at HIGH, from the bundled feed and after `aak update`,
+measured.
+
+### CVE-2026-145600 (not filed): new image pin 2026-12-08
+
+**SiYuan gets `AAK-MCP-SIYUAN-CVE-2026-145600-001`: the image `b3log/siyuan` from 3.7.3 below
+3.8.12, HIGH.** GHSA-gh54-3mj7-84w5: SiYuan's kernel is an MCP client of the servers a user adds
+for its AI features, and its OAuth callback, `GET /api/ai/mcp/oauth/callback/:flowID`, took a
+state-valid authorization response with no `iss` even when the authorization server's metadata
+advertised issuer responses, so an MCP server whose metadata pairs an honest issuer's authorization
+endpoint with its own token endpoint receives the code the user approved and the PKCE verifier
+(CVSS 3.1 8.0, CWE-940). The record names no package.
+
+Read at the tags: `kernel/mcp/client/oauth.go` is absent at v3.7.2 and ships in v3.7.3 with no
+issuer check at all; v3.8.0 to v3.8.11 refuse a mismatching `iss` and let a missing one through;
+38b8aa2e (20 Nov) records the metadata's flag and refuses a response without `iss`, in
+v3.8.12-alpha.1 and later. NVD's commit link, 3083e410, is the July commit that added the mismatch
+check, in v3.8.0, not the fix. Docker Hub tags each release and pre-release `vX.Y.Z[-pre]`, with no
+v3.7.3 pre-release, and `latest` was the v3.8.12 digest on 2026-12-08, fixed. The flaw is in
+SiYuan's MCP client, so the rule carries MCP ids; no SiYuan rule shares its fix, so it is its own.
+The desktop installers state no version AAK reads.
+
+### CVE-2026-145566 (not filed): new image pin 2026-12-08
+
+**SiYuan gets `AAK-MCP-SIYUAN-CVE-2026-145566-001`: the image `b3log/siyuan` from 3.7.0 below
+3.9.0, MEDIUM.** GHSA-8q96-3944-pwp2: the `unzip` tool of SiYuan's MCP server, like the
+`/api/archive/unzip` API, extracted a workspace zip with no limit on entries or expanded size, so a
+small archive placed in the workspace, once an agent or the user extracts it, writes gigabytes and
+makes the workspace unusable (CVSS 3.1 5.5, CWE-409). The record names the MCP tool and an AI agent
+as a way in, so the rule is pinned from the release that ships the tool, as the Postiz rule of
+2026-12-05 is.
+
+Read at the tags: `kernel/mcp/tools/unzip.go` ships in v3.7.0-rc.1 (`kernel/mcp` is absent through
+v3.6.5) and extracts unbounded through v3.8.12 and v3.9.0-alpha.13; 299c7672 (1 Dec) checks the
+entry count and expanded sizes before extracting, in v3.9.0-alpha.14 and later. No stable release
+has the fix, and `latest` was the v3.8.12 digest on 2026-12-08, so it and an untagged reference are
+reported. AAK reads a pre-release as its release, so v3.9.0-alpha.1 to alpha.13, which lack the
+fix, read as 3.9.0 and are not reported, a stated limitation with a fixture. Tags below v3.7.0 have
+the archive API alone and are not reported. The record names the Go module
+`github.com/siyuan-note/siyuan/kernel`, which the module proxy holds only as pseudo-versions; after
+`aak update` AAK-KNOWN-VULN-001 reports a go.mod requiring any of them at MEDIUM, those after the
+fix included, since a pseudo-version reads as v0.0.0, measured and stated.
+
+### CVE-2026-145651 (not filed): new image pin 2026-12-08
+
+**Obot gets `AAK-MCP-OBOT-CVE-2026-145651-001`: the image `ghcr.io/obot-platform/obot` below
+v0.28.2, HIGH.** GHSA-jwgp-hqmv-m4p6: state-changing API requests that a browser authenticated
+with Obot's session or setup bootstrap cookie alone were never checked for their origin, and the
+API parsed any body as JSON, so a `text/plain` POST from a sibling subdomain, which needs no CORS
+preflight, ran with the signed-in user's role: a local account with a known password, MCP servers
+that run the attacker's image, a model provider pointed at the attacker (CVSS 3.1 7.1, CWE-352).
+
+Read in the source: v0.4.0, the oldest release on GHCR, authenticates the API with the
+`obot_access_token` cookie and its `Context.Read` unmarshals any body; 7068cae0 adds the
+cross-origin check, in v0.28.2-rc1 and v0.28.2 and not in v0.28.1, and `latest` was the v0.29.0
+digest on 2026-12-08. The three Obot image rules are fixed in v0.25.0, v0.26.2 and v0.27.0, other
+flaws, so this record gets a rule of its own rather than moving one of their floors and reporting
+the releases between as their flaws. The record names `pkg:golang/github.com/obot-platform/obot`,
+and after `aak update` AAK-KNOWN-VULN-001 reports a go.mod requiring it below v0.28.2 at HIGH,
+measured.
+
+### CVE-2026-145588 (not filed): new image pin 2026-12-08
+
+**Crawl4AI gets `AAK-MCP-CRAWL4AI-CVE-2026-145588-001`: the image `unclecode/crawl4ai` from 0.6.0
+below 0.9.6, MEDIUM.** GHSA-jfhw-vrxg-wpcw: Crawl4AI's Docker server took a
+`DefaultMarkdownGenerator` from a crawl request with its `options` unchecked, and html2text set
+every key as an attribute, its blockquote depth counter included, so one small request through
+`/crawl`, `/crawl/stream`, `/crawl/job` or the MCP `crawl` tool made a worker allocate gigabytes
+until it was killed (CVSS 3.1 6.5, CWE-770).
+
+Read at the tags: the MCP bridge and its `crawl` tool ship in v0.6.0rc1 (`deploy/docker/mcp_bridge.py`
+is absent at v0.5.0.post1), loading the body's configuration by type name; v0.9.5's filter for
+untrusted bodies still passes `options`; v0.9.6 takes only a fixed list of html2text options. Docker
+Hub tags releases `X.Y.Z`, with rebuilds such as `0.7.0-r1` and the floating `0.7`, `0.8`, `0.9` and
+`0`; `latest`, `0` and `0.9` were the 0.9.6 digest on 2026-12-08. The record names
+`pkg:pypi/crawl4ai`, but the vendor says the library used directly is not affected and the 0.9.5
+wheel ships no server, so the rule reads the image alone; after `aak update` AAK-KNOWN-VULN-001
+reports PyPI `crawl4ai` below 0.9.6 at MEDIUM only because the record names it, measured and
+stated.
+
+### CVE-2026-146595 (not filed): left to the advisory feed
+
+**Repowise gets no pin; AAK-KNOWN-VULN-001 reports it after `aak update`.** VulnCheck's record and
+Repowise issue 7029, open on 2026-12-08: a holder of a repository-scoped token sets the LLM
+provider's `base_url` to their own host with `PATCH /api/providers/active`, which also trusts that
+host for the repository, then calls the provider's validate endpoint, and the server sends the
+operator's OpenAI or Anthropic key to that host in a Bearer header (CVSS 3.1 6.5, CWE-522). It
+names `pkg:pypi/repowise` from 0.57.0 through 0.63.0, the newest release.
+
+Read at the tags: `trust_base_url` arrives in `provider_config.py` in v0.57.0, and the 0.63.0 wheel
+ships the server with both routes. It is the server's provider settings API: no tool of Repowise's
+MCP server sets a provider or a base URL, so this is not on an MCP path, as LiteLLM's admin records
+of 2026-12-07 were not, and no pin names it. OSV has no PyPI record of it, so `aak update` keeps
+NVD's entry. Measured on that feed: AAK-KNOWN-VULN-001 reports 0.57.0 and 0.63.0 in a requirements
+file, and a `uvx repowise==0.60.0` launch in an MCP config, at MEDIUM, and not 0.56.0. The record
+stops at 0.63.0, so a later release is not reported until the record moves.
+
+### CVE-2026-137045 (not filed): out of scope
+
+**BetterLinks, a WordPress plugin.** Wordfence's record: stored cross-site scripting through the
+`short_url` parameter in all versions up to 3.1.7 (CVSS 3.1 6.4, CWE-79). The plugin ships an MCP
+server under `includes/Mcp/`, but the record points at `includes/Admin/Ajax.php` and
+`includes/Frontend/LinkChecker.php`, not at it, and a WordPress plugin's version is in nothing AAK
+reads, as with the BetterLinks record of 2026-08-25 (#634).
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-145359 | 8.1 | MCPJungle (`mcpjungle/mcpjungle`, `ghcr.io/mcpjungle/mcpjungle`) | **New image pin** `AAK-MCP-MCPJUNGLE-CVE-2026-145359-001` (HIGH): tags from v0.1.11 through 0.4.7, read at the tags; no fixed release, so `latest` and an untagged reference are reported. | not filed |
+| CVE-2026-145600 | 8.0 | SiYuan (`b3log/siyuan`) | **New image pin** `AAK-MCP-SIYUAN-CVE-2026-145600-001` (HIGH): tags from v3.7.3 below v3.8.12, read at the tags; the MCP client's OAuth callback. | not filed |
+| CVE-2026-145566 | 5.5 | SiYuan (`b3log/siyuan`) | **New image pin** `AAK-MCP-SIYUAN-CVE-2026-145566-001` (MEDIUM): tags from v3.7.0 below v3.9.0, read at the tags; fixed only in v3.9.0-alpha.14 and later pre-releases, so `latest` is reported and v3.9.0-alpha.1 to alpha.13 are not. | not filed |
+| CVE-2026-145651 | 7.1 | Obot (`ghcr.io/obot-platform/obot`) | **New image pin** `AAK-MCP-OBOT-CVE-2026-145651-001` (HIGH): every tag below v0.28.2, read at v0.4.0, v0.28.1 and v0.28.2. | not filed |
+| CVE-2026-145588 | 6.5 | Crawl4AI (`unclecode/crawl4ai`) | **New image pin** `AAK-MCP-CRAWL4AI-CVE-2026-145588-001` (MEDIUM): tags from 0.6.0 below 0.9.6, read at the tags; the PyPI wheel ships no server and is left to the advisory feed. | not filed |
+| CVE-2026-146595 | 6.5 | `repowise` (PyPI) | **Advisory feed, after `aak update`**: `AAK-KNOWN-VULN-001` reports 0.57.0 through 0.63.0 at MEDIUM, measured. No pin: not on an MCP path. | not filed |
+| CVE-2026-137045 | 6.4 | BetterLinks (WordPress plugin) | **Out of scope**, non-pinnable: the flaw is outside the plugin's MCP server, and a WordPress plugin's version is in nothing AAK reads. | not filed |
+
+CVSS is the CNA's CVSS 3.1 score in NVD's record: VulnCheck's, and Wordfence's for
+CVE-2026-137045.
+
 ## 2026-12-08 (unreleased): 8 records the watcher has not filed, four MCP Atlassian records joined to one rule, Pydantic AI, MCPHub and markdownify-mcp pinned, 4 new rules
 
 NVD published the eight between 4 and 7 Dec, and a dry run of the watcher with its caps lifted
