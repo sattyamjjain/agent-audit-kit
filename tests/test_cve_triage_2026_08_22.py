@@ -112,10 +112,13 @@ def test_no_second_ckan_pin_was_added() -> None:
     rule's flaws, which those releases do not have, so it is a rule of its own. Each
     rule still has one row. Updated 2026-12-04: CVE-2026-76812 (#1312) is CRITICAL, a
     band above this MEDIUM rule, and another flaw, so it is a rule of its own too.
+    Updated 2026-12-07: CVE-2026-76813 (#1352) is HIGH and another flaw, though fixed in
+    the same vendor release as two of this rule's, so it is a rule of its own as well.
     """
     ckan = [p for p in _PINS if any("ckan" in n.lower() for n in p.names)]
     assert sorted(p.rule_id for p in ckan) == sorted([
-        CKAN_RULE, "AAK-MCP-CKAN-CVE-2026-92146-001", "AAK-MCP-CKAN-CVE-2026-76812-001"]), (
+        CKAN_RULE, "AAK-MCP-CKAN-CVE-2026-92146-001", "AAK-MCP-CKAN-CVE-2026-76812-001",
+        "AAK-MCP-CKAN-CVE-2026-76813-001"]), (
         f"expected one row per CKAN rule, found {[p.rule_id for p in ckan]}")
 
 

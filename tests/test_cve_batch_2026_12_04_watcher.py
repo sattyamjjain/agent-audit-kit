@@ -218,9 +218,12 @@ def test_github_records_cite_the_vendor_advisory(cve: str, advisory: str) -> Non
 
 @pytest.mark.parametrize("rule_id", sorted(NEW))
 def test_rule_metadata(rule_id: str) -> None:
+    """Since 2026-12-07 the CKAN rule also carries CVE-2026-76811 (#1351), the same check
+    and the same fix."""
     cve, severity, _fixture, mcp, agentic = NEW[rule_id]
     rule = RULES[rule_id]
-    assert rule.cve_references == [cve]
+    joined = ["CVE-2026-76811"] if rule_id == CKAN_PIN else []
+    assert rule.cve_references == [cve, *joined]
     assert rule.severity is severity
     assert rule.owasp_mcp_references == mcp
     assert rule.owasp_agentic_references == agentic

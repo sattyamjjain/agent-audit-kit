@@ -580,9 +580,9 @@ available) before shipping:
   - langflow                       1.0.0 <= v < 1.13.1  (CVE-2026-115550, CVE-2026-115555,
     CVE-2026-128867; IBM bulletin 7297616 again. Three more rules, one row each, beside the
     three of 2026-12-03 and the CRITICAL 1.13.0 row. PyPI only, a stated version required)
-  - @aborruso/ckan-mcp-server      0.4.66 <= v < 0.4.112  (CVE-2026-76812; `sparql_query`
-    followed a redirect to an internal address unchecked. The advisory's fix, 0.4.110, was
-    never published. npm only, a stated version required)
+  - @aborruso/ckan-mcp-server      0.4.66 <= v < 0.4.112  (CVE-2026-76812, CVE-2026-76811;
+    `sparql_query` followed a redirect to an internal address unchecked. The advisory's fix,
+    0.4.110, was never published. npm only, a stated version required)
   - @sylphx/pdf-reader-mcp         <  2.4.1, and @sylphlab/pdf-reader-mcp, every release
     (CVE-2026-75519; `read_pdf` handed a caller's URL to PDF.js with no address check. A stated
     version required for the @sylphx name, whose `latest` is an alias of @sylphx/anymd)
@@ -599,6 +599,9 @@ available) before shipping:
     once more: a missing authorization check in the public flow build. One more rule beside
     the twelve of 2026-12-03 to 2026-12-05 and the CRITICAL 1.13.0 row. PyPI only, a stated
     version required)
+  - @aborruso/ckan-mcp-server      <  0.4.112  (CVE-2026-76813; `makeCkanRequest` read and
+    decompressed an upstream response with no size limit. The advisory's fix, 0.4.111, was
+    never published. npm only, a stated version required)
 
 CVEs without a pinnable PyPI/npm artifact (aerostack-mcp SSRF, MaxKB stdio
 command-injection, mastergo-magic-mcp path-traversal/SSRF with no vendor fix,
@@ -3400,9 +3403,24 @@ _PINS: tuple[_Pin, ...] = (
     # 0.4.112 re-checks every hop (`safeFetch`). npm and the git tags have no 0.4.109 to
     # 0.4.111, so the floor is 0.4.112, the first release carrying the fix. Its own rule: the
     # 0.4.112 and 0.4.119 rows above are other flaws in a lower band. `latest` is 0.4.147.
+    # CVE-2026-76811 (HIGH, GHSA-38f8-m897-jm7w: below 0.4.110) joined it on 2026-12-07: the
+    # same check, which also resolved the name once and passed a failed lookup, fixed by the
+    # same `safeFetch` in the same vendor release (#1351).
     _Pin("AAK-MCP-CKAN-CVE-2026-76812-001", "@aborruso/ckan-mcp-server",
          ("@aborruso/ckan-mcp-server",), (0, 4, 112), introduced=(0, 4, 66),
          fix_label="0.4.112 (the advisory's 0.4.110 was never published; affected from 0.4.66)",
+         requires_version=True, ecosystem="js"),
+    # CKAN MCP Server: `makeCkanRequest` read a whole upstream response into memory and
+    # decompressed it in one synchronous call with no limit on either size, so a server that
+    # answered with a compression bomb exhausted memory and blocked the event loop
+    # (CVE-2026-76813, HIGH, GHSA-q5gv-wppg-53fv: below 0.4.111). Read in the tarballs: 0.4.31
+    # adds the synchronous decode, 0.3.1 to 0.4.30 call axios with no `maxContentLength`, and
+    # 0.4.112 caps both sizes. npm and the git tags have no 0.4.109 to 0.4.111, so the floor is
+    # 0.4.112, and the row has no lower bound. Its own rule: the 0.4.112 row above holds other
+    # flaws in a lower band, two of them fixed in the same vendor release (#1352).
+    _Pin("AAK-MCP-CKAN-CVE-2026-76813-001", "@aborruso/ckan-mcp-server",
+         ("@aborruso/ckan-mcp-server",), (0, 4, 112),
+         fix_label="0.4.112 (the advisory's 0.4.111 was never published)",
          requires_version=True, ecosystem="js"),
     # PDF Reader MCP: before 2.4.1 `read_pdf` handed a caller's URL to PDF.js, which fetched it
     # and followed redirects with no address check, so a caller reached internal services and

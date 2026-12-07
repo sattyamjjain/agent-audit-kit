@@ -512,6 +512,7 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-LANGFLOW-CVE-2026-120068-001": ["AIS-07", "IAM-01", "STA-08"],
     "AAK-SPRINGAI-CVE-2026-22738-001": ["AIS-07", "STA-08"],
     "AAK-MCP-CKAN-CVE-2026-76812-001": ["I&S-04", "DSP-17", "STA-08"],
+    "AAK-MCP-CKAN-CVE-2026-76813-001": ["I&S-04", "BCR-01", "STA-08"],
     "AAK-MCP-PDFREADER-CVE-2026-75519-001": ["I&S-04", "STA-08"],
     "AAK-MCP-PRAISONAI-CVE-2026-145055-001": ["IAM-01", "I&S-04", "STA-08"],
     "AAK-OPENCLAW-CVE-2026-145077-001": ["IAM-01", "STA-08"],
@@ -31246,20 +31247,25 @@ _r(
     "internal address had the server fetch it and return the body, cloud instance "
     "credentials included; over the HTTP transport, which served `/mcp` with no "
     "authentication on every interface, any client that reached the port could do this "
-    "(CVE-2026-76812, CVSS 3.1 9.3, CWE-918, GHSA-vmrr-v4xp-42cx: below 0.4.110). Read in "
-    "the npm tarballs: 0.4.65 has no `sparql_query`; 0.4.66 adds it, HTTPS-only with no host "
-    "check; 0.4.108 checks the first host (`validateServerUrl`, "
-    "`assertHostnameResolvesSafe`) and still follows redirects; 0.4.112 sends its fetches "
-    "through `safeFetch`, which checks every hop again, and binds the HTTP transport to "
-    "127.0.0.1 by default. The vendor's log puts the fix in 0.4.110, but npm and the git tags "
-    "have no 0.4.109 to 0.4.111, so 0.4.112 is the first release that carries it.",
+    "(CVE-2026-76812, CVSS 3.1 9.3, CWE-918, GHSA-vmrr-v4xp-42cx: below 0.4.110). "
+    "CVE-2026-76811 (CVSS 3.1 7.5, CWE-918, CWE-350, CWE-441, GHSA-38f8-m897-jm7w: below "
+    "0.4.110) is the same request path seen from the tool's caller: the check also resolved "
+    "the name once, apart from the lookup `fetch` makes when it connects, so a name rebound to "
+    "an internal address after the check passed, and a lookup that failed let the request "
+    "through. The vendor's log fixes both in one release. Read in the npm tarballs: 0.4.65 "
+    "has no `sparql_query`; 0.4.66 adds it, HTTPS-only with no host check; 0.4.108 checks the "
+    "first host (`validateServerUrl`, `assertHostnameResolvesSafe`, which returns when the "
+    "lookup throws) and still follows redirects; 0.4.112 sends its fetches through "
+    "`safeFetch`, which checks every hop again, and binds the HTTP transport to 127.0.0.1 by "
+    "default. The vendor's log puts the fix in 0.4.110, but npm and the git tags have no "
+    "0.4.109 to 0.4.111, so 0.4.112 is the first release that carries it.",
     Severity.CRITICAL,
     Category.SUPPLY_CHAIN,
     "Upgrade `@aborruso/ckan-mcp-server` to 0.4.112 or later (0.4.147 was the newest) and "
     "pin it. Until then run it over stdio or keep its HTTP port on localhost, and block the "
     "instance-metadata address from the host.",
     sarif_name="CkanMcpSparqlRedirectSsrf",
-    cve_references=["CVE-2026-76812"],
+    cve_references=["CVE-2026-76812", "CVE-2026-76811"],
     owasp_mcp_references=["MCP05:2025", "MCP07:2025", "MCP04:2025"],
     owasp_agentic_references=["ASI02", "ASI03", "ASI04"],
     adversa_references=["ADV-SSRF-02"],
@@ -31268,15 +31274,71 @@ _r(
         "stated: at the project root only, package.json, the MCP configs AAK-SUPPLY-001 reads, "
         "claude_desktop_config.json and the package-lock.json, pnpm-lock.yaml and yarn.lock "
         "lockfiles, a range that admits an affected version included. `latest` was 0.4.147 on "
-        "2026-12-04, so an `npx` launch that states no version is not reported. The advisory "
-        "names no lower bound; releases below 0.4.66, which have no `sparql_query`, are not "
-        "reported here. Every release this rule reports also fires "
+        "2026-12-04, so an `npx` launch that states no version is not reported. Neither "
+        "advisory names a lower bound; releases below 0.4.66, which have no `sparql_query`, are "
+        "not reported here. GHSA-38f8-m897-jm7w also names the Cloudflare Workers branch of "
+        "`makeCkanRequest`, which it says cannot reach internal addresses, and the MQA metrics "
+        "fetch, whose host, data.europa.eu, is fixed in the code; neither moves the range. "
+        "CVE-2026-76811 is HIGH and is reported at this rule's CRITICAL, since every release it "
+        "affects carries CVE-2026-76812 too. Every release this rule reports also fires "
         "AAK-MCP-CKAN-CVE-2026-73846-001 and AAK-MCP-CKAN-CVE-2026-92146-001, for other flaws "
-        "in a lower band. It reads the version, not the transport: a server run over stdio, "
-        "the default, is reported too, and `TRANSPORT` in an MCP config's `env` is not read. "
-        "The record names the GitHub project alone, so AAK-KNOWN-VULN-001 does not report it. "
+        "in a lower band, and AAK-MCP-CKAN-CVE-2026-76813-001. It reads the version, not the "
+        "transport: a server run over stdio, the default, is reported too, and `TRANSPORT` in "
+        "an MCP config's `env` is not read. Both records name the GitHub project alone, so "
+        "AAK-KNOWN-VULN-001 reports neither. "
         "PyPI's `ckan-mcp-server` (ondics, 0.0.1) is another project and is not read. The "
         "dependency is not read when it is declared in a sub-directory manifest "
+        "(`packages/app/package.json`). A file over 2 MB, or a lockfile over 32 MiB, is not "
+        "read. A declaration nested more than 64 levels deep in package.json, a TOML manifest "
+        "or an MCP config (an MCP server more than 62) is still judged, and reported without "
+        "a line; a lockfile entry keeps its line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-MCP-CKAN-CVE-2026-76813-001",
+    "CKAN MCP Server below 0.4.112: an upstream response is read whole and decompressed in one synchronous call with no size limit",
+    "CKAN MCP Server (`@aborruso/ckan-mcp-server` on npm, ondata/ckan-mcp-server) sends its "
+    "tools' requests through `makeCkanRequest`, to the CKAN portal the caller names in "
+    "`server_url` or to wherever that portal redirects. The function read the whole response "
+    "into memory with no size limit and decompressed it in one synchronous `gunzipSync`, "
+    "`brotliDecompressSync` or `inflateSync` call with no limit on the output, so a server "
+    "that answered with an oversized or highly compressed body made the MCP server allocate "
+    "as much memory as the body chose and blocked its event loop until the call returned, "
+    "stalling or crashing it for every client (CVE-2026-76813, CVSS 3.1 7.5, CWE-400, "
+    "CWE-409, CWE-770, GHSA-q5gv-wppg-53fv: below 0.4.111). Read in the npm tarballs: 0.3.1 to "
+    "0.4.30 call axios with no `maxContentLength`; 0.4.31 asks for the raw bytes and adds the "
+    "synchronous decode with no limit; 0.4.108 still has neither limit; 0.4.112 caps the "
+    "response at 32 MiB (`maxContentLength`, `maxBodyLength`) and the decompressed output at "
+    "64 MiB (`maxOutputLength`). The vendor's log puts the fix in 0.4.111, but npm and the "
+    "git tags have no 0.4.109 to 0.4.111, so 0.4.112 is the first release that carries it.",
+    Severity.HIGH,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `@aborruso/ckan-mcp-server` to 0.4.112 or later (0.4.147 was the newest) and "
+    "pin it. Until then point its tools only at portals you trust, run it over stdio or keep "
+    "its HTTP port on localhost, and give the process a memory limit.",
+    sarif_name="CkanMcpUnboundedDecompression",
+    cve_references=["CVE-2026-76813"],
+    owasp_mcp_references=["MCP04:2025"],
+    owasp_agentic_references=["ASI04", "ASI08"],
+    adversa_references=["ADV-DOS-01"],
+    limitations=(
+        "Reports npm `@aborruso/ckan-mcp-server` below 0.4.112 where a version is stated: at "
+        "the project root only, package.json, the MCP configs AAK-SUPPLY-001 reads, "
+        "claude_desktop_config.json and the package-lock.json, pnpm-lock.yaml and yarn.lock "
+        "lockfiles, a range that admits an affected version included. `latest` was 0.4.147 on "
+        "2026-12-07, so an `npx` launch that states no version is not reported here "
+        "(AAK-MCP-CKAN-CVE-2026-73846-001 reports it). The advisory names no lower bound, and "
+        "every release is reported: the synchronous decode arrives in 0.4.31, and 0.3.1 to "
+        "0.4.30, which call axios with no `maxContentLength`, are reported under the "
+        "advisory's range. Every release this rule reports also fires "
+        "AAK-MCP-CKAN-CVE-2026-73846-001 and AAK-MCP-CKAN-CVE-2026-92146-001, for other flaws "
+        "in a lower band, and from 0.4.66 AAK-MCP-CKAN-CVE-2026-76812-001 as well. It reads the "
+        "version, not which servers the tools are pointed at or whether the process has a "
+        "memory limit. The record names the GitHub project alone, so AAK-KNOWN-VULN-001 does "
+        "not report it. PyPI's `ckan-mcp-server` (ondics, 0.0.1) is another project and is not "
+        "read. The dependency is not read when it is declared in a sub-directory manifest "
         "(`packages/app/package.json`). A file over 2 MB, or a lockfile over 32 MiB, is not "
         "read. A declaration nested more than 64 levels deep in package.json, a TOML manifest "
         "or an MCP config (an MCP server more than 62) is still judged, and reported without "

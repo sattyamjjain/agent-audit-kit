@@ -18,6 +18,138 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-07 (unreleased): #1348 to #1352, two CKAN MCP Server records, two LiteLLM records left to the advisory feed and a kernel record out of scope, 1 new rule
+
+The watcher filed the five on 6 Dec. Each is read here on 2026-12-07 against NVD's API record and
+the vendor's advisory, and against what ships: the CKAN MCP Server's npm tarballs and the vendor's
+log inside them, LiteLLM's source at its release tags, and OSV's records. NVD's records are saved
+unedited under tests/fixtures/nvd_cna, and OSV's current record of GHSA-69x8-hrgq-fjj8 under
+tests/fixtures/cves/cve-2026-145676-litellm/osv. One CKAN record joins the CKAN rule of 2026-12-04,
+the other gets a new pin, the two LiteLLM records stay in the advisory feed with no floor moved, and
+the kernel record has nothing a pin reads. Each claim is measured in
+tests/test_cve_batch_2026_12_07.py, except what the bundled feed reports, which the LiteLLM sections
+say was measured outside the suite.
+
+### CVE-2026-76811 (#1351): joined to the CKAN rule of 2026-12-04
+
+**`AAK-MCP-CKAN-CVE-2026-76812-001` now carries CVE-2026-76811: npm `@aborruso/ckan-mcp-server`
+from 0.4.66 below 0.4.112, at the rule's CRITICAL.** GHSA-38f8-m897-jm7w, the vendor's advisory for
+`@aborruso/ckan-mcp-server` below 0.4.110: `querySparqlEndpoint` guarded `fetch` with one check of
+the endpoint's first host, so a redirect reached an internal address unchecked; the check resolved
+the name apart from the lookup `fetch` makes, so a name rebound after it passed; and a lookup that
+failed let the request through. The tool returned what it fetched (CVSS 3.1 7.5, AC:H, CWE-918,
+CWE-350, CWE-441). It is the request path GHSA-vmrr-v4xp-42cx (CVE-2026-76812) reaches over the
+unauthenticated HTTP transport, and the vendor's log fixes both in v0.4.110 with one `safeFetch`
+that checks every hop.
+
+Read in the npm tarballs, as on 2026-12-04: 0.4.65 has no `sparql_query`; 0.4.66 adds it with no
+host check; at 0.4.108 `assertHostnameResolvesSafe` returns when the lookup throws; 0.4.112 sends
+the tool's fetches through `safeFetch`. npm and the git tags still have no 0.4.109 to 0.4.111, and
+`latest` is 0.4.147. The advisory also names the Cloudflare Workers branch of `makeCkanRequest`,
+which it says cannot reach internal addresses, and the MQA metrics fetch, whose host,
+data.europa.eu, is a constant in the code; neither is a path a caller can point at an internal
+host, so the rule's range stands. A second rule would report one dependency twice for one fix, so
+the record joins the CRITICAL rule, as lower-band records sharing a fix joined the flyto-core and
+codebase-memory-mcp rules on 2026-11-26, and it is reported at CRITICAL; the rule's limitation
+says so.
+
+### CVE-2026-76813 (#1352): new pin 2026-12-07
+
+**The CKAN MCP Server gets `AAK-MCP-CKAN-CVE-2026-76813-001`: npm `@aborruso/ckan-mcp-server`
+below 0.4.112, HIGH.** GHSA-q5gv-wppg-53fv: `makeCkanRequest`, which every tool's request to a
+portal goes through, read the whole response into memory with no size limit and decompressed it in
+one synchronous `gunzipSync`, `brotliDecompressSync` or `inflateSync` call with no limit on the
+output, so a portal the caller named, or one a redirect reached, could answer with a compression
+bomb that exhausted the server's memory or blocked its event loop for every client (CVSS 3.1 7.5,
+CWE-400, CWE-409, CWE-770). The record and the advisory give below 0.4.111 and no lower bound.
+
+Read in the npm tarballs: 0.3.1 to 0.4.30 call axios with no `maxContentLength`; 0.4.31 asks for
+the raw bytes and decodes them with the synchronous calls, uncapped; 0.4.108 still sets no limit;
+0.4.112 caps the response at 32 MiB (`maxContentLength`, `maxBodyLength`, and a byte count on the
+fetch branch) and the decompressed output at 64 MiB (`maxOutputLength`), both overridable by
+environment variables. The vendor's log puts this fix in v0.4.111, which npm never got, so the floor
+is 0.4.112, and the row takes the advisory's range: every release below it, those before 0.4.31
+included. `latest` is 0.4.147, so a version must be stated.
+
+`AAK-MCP-CKAN-CVE-2026-73846-001` already reports every release below 0.4.112, and two of its flaws,
+the cache-key collision and the MQA host check, were fixed in the same vendor release, but it is
+MEDIUM; raising it would report those flaws at HIGH, so this record gets its own rule, as
+CVE-2026-76812 did on 2026-12-04. The record names the GitHub project alone and OSV has no record of
+the advisory, so `aak update` adds nothing for it. PyPI's `ckan-mcp-server` is still ondics' 0.0.1.
+
+### CVE-2026-145676 (#1348): left to the advisory feed, no pin
+
+**LiteLLM's password-hash replay gets no pin; `AAK-KNOWN-VULN-001` reports it as
+GHSA-69x8-hrgq-fjj8.** VulnCheck's record of GHSA-69x8-hrgq-fjj8: the proxy
+stored user passwords as unsalted SHA-256 hashes, returned them from `/user/info`, `/user/update`
+and `/spend/users` to any authenticated user, and `/v2/login` accepted the stored hash as the
+password, so one user logged in as another (CVSS 3.1 8.1, CWE-836). The record names
+`pkg:pypi/litellm` below 1.83.0; GitHub's reviewed advisory, published in April with no CVE id,
+gives the same.
+
+Read at the tags: `proxy/auth/login_utils.py` at v1.82.6-nightly compares the submitted password
+with the stored value both as given and hashed, so the stored hash itself logs in; at
+v1.83.0-nightly it calls `verify_password` (scrypt) and re-hashes a legacy SHA-256 value on login.
+The lower end is the advisory's and was not read.
+
+It is the proxy's UI login, with no MCP path, as the LiteLLM records of 2026-11-11, 2026-11-26 and
+2026-12-06 were, so no pin names it. OSV's PyPI record of GHSA-69x8-hrgq-fjj8 now lists the CVE as
+an alias, so `aak update` keeps that record and drops NVD's entry as its twin. Measured on the feed
+`aak update` would write: `AAK-KNOWN-VULN-001` reports a uv.lock on 1.60.0 and 1.82.6 at HIGH as
+GHSA-69x8-hrgq-fjj8, with the CVE in the evidence, and not on 1.83.0 or 1.112.2 (`latest`). The feed
+bundled with this build, rebuilt on 2026-12-06, already holds the record and gives the same answers,
+measured outside the test suite, which reads a frozen copy of an older feed. Every release below
+1.83.0 also fires `AAK-MCP-LITELLM-CVE-2026-59822-001`, for another flaw.
+
+### CVE-2026-145671 (#1350, filed as a stale floor): left to the advisory feed, no floor moves
+
+**LiteLLM's Entra ID credential parameters get no pin, and `AAK-MCP-LITELLM-CVE-2026-136535-001`
+keeps its 1.104.0 floor.** VulnCheck's record of GHSA-2rwg-2wh4-7c4f, an advisory in BerriAI/litellm
+that GitHub's global database does not hold: the proxy's request-body blocklist left out the Azure
+Entra ID credential parameters, so an authenticated user with access to an Azure model set
+`client_id` to an environment-variable reference in a chat completion or image request and read
+secrets such as the master key back from Entra's error messages (CVSS 3.1 7.7, CWE-184). The record
+names `pkg:pypi/litellm` on four lines: below 1.106.9, 1.108.0 below 1.108.6, 1.109.0 below 1.109.1,
+and from the first release below 1.110.0-rc.2.
+
+Read at the tags: `proxy/auth/auth_utils.py` adds `_AZURE_ENTRA_CREDENTIAL_PARAMS` (`tenant_id`,
+`client_id`, `client_secret`, `azure_username`, `azure_password`, `azure_scope`) to the blocklist at
+v1.106.9, v1.106.12, v1.108.6, v1.109.1, v1.110.0-rc.2, v1.110.0 and v1.112.2, and not at v1.106.8,
+v1.107.0-rc.4, v1.108.0, v1.108.5, v1.109.0 or v1.110.0-rc.1. The four fixes hold at each tag read.
+
+The watcher titled it `pin floor stale` against the CVE-2026-136535 rule, which reports the stdio
+MCP flaw up to 1.104.0. This flaw is in the proxy's request checks, with no MCP path, as the
+blocklist gap of GHSA-g5ff-637f-6q2m was on 2026-12-06, so a floor raise would report later releases
+under the stdio flaw, and no new rule names it. OSV holds no PyPI record of the advisory, only a
+git-range import of the CVE, so `aak update` keeps NVD's entry, and the feed bundled with this build
+already carries it, with the same answers (measured outside the suite). Measured on the feed `aak
+update` would write: `AAK-KNOWN-VULN-001` reports a uv.lock on 1.60.0, 1.106.8, 1.108.5 and 1.109.0
+at HIGH, and not on 1.110.0 or 1.112.2 (`latest`). The record's fourth line
+starts at the first release, so the feed reports the fixed releases of the older lines too:
+1.106.9, 1.108.6 and 1.109.1 are reported, measured. A record whose fourth line started at 1.110.0
+would narrow it; PyPI has no 1.110.0 pre-release, so 1.110.0 is that line's first release. From
+1.104.0 up no pin fires on these releases, and the feed reports them alone.
+
+### CVE-2026-139219 (#1349): out of scope
+
+**The Linux kernel's socket-buffer reference count, an unrelated match.** The kernel CNA's record:
+`__skb_clone()` raised `dataref` without bound while `skb_cloned()` read only its low 16 bits, so
+about 32,770 `AF_PACKET` sockets let an unprivileged user in a user and network namespace free a
+buffer's head while clones still pointed at it (CVSS 3.1 7.8). Its description passed the watcher's
+relevance check only on the credit line, which names Anthropic. No MCP or agent software is
+involved, and nothing AAK reads states a kernel version.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-76811 | 7.5 | `@aborruso/ckan-mcp-server` (npm) | The same pin as CVE-2026-76812, `AAK-MCP-CKAN-CVE-2026-76812-001` (CRITICAL): 0.4.66, where `sparql_query` arrives, up to 0.4.108, read in the tarballs; the advisory's fix, 0.4.110, was never published, so the floor is 0.4.112. Reported at the rule's CRITICAL. A stated version required. | #1351 |
+| CVE-2026-76813 | 7.5 | `@aborruso/ckan-mcp-server` (npm) | **New pin** `AAK-MCP-CKAN-CVE-2026-76813-001` (HIGH): every release up to 0.4.108, read in the tarballs; the advisory's fix, 0.4.111, was never published, so the floor is 0.4.112. A stated version required. | #1352 |
+| CVE-2026-145676 | 8.1 | `litellm` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports below 1.83.0 at HIGH as GHSA-69x8-hrgq-fjj8, after `aak update` and from the feed bundled with this build, measured. No pin. | #1348 |
+| CVE-2026-145671 | 7.7 | `litellm` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports below 1.110.0 at HIGH from NVD's entry, after `aak update` and from the feed bundled with this build, measured; the record's fourth line makes it report the fixed 1.106.9, 1.108.6 and 1.109.1 lines too. No pin; the CVE-2026-136535 floor stays at 1.104.0. | #1350 |
+| CVE-2026-139219 | 7.8 | Linux kernel (`skb` reference count) | **Out of scope**, non-pinnable: an unrelated match on Anthropic in the credit line; nothing AAK reads states a kernel version. | #1349 |
+
+CVSS is the CNA's CVSS 3.1 score in NVD's record: VulnCheck's for the LiteLLM records, GitHub's for
+the CKAN records and the kernel CNA's for CVE-2026-139219.
+
 ## 2026-12-07 (unreleased): Maven in the advisory feed, LangChain4j's #1340 record and ArcadeDB's records, no new rule
 
 Notes for item 63 of the completeness build, which gave the advisory feed Maven: `aak update`

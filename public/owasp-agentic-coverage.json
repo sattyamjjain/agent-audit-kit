@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
-  "last_updated": "2026-12-07T04:17:37Z",
+  "last_updated": "2026-12-07T05:20:30Z",
   "aak_version": "0.6.39",
-  "rule_count": 733,
+  "rule_count": 734,
   "coverage": [
     {
       "asi_id": "ASI01",
@@ -870,6 +870,7 @@
           "id": "AAK-MCP-CKAN-CVE-2026-76812-001",
           "severity": "critical",
           "cve_references": [
+            "CVE-2026-76811",
             "CVE-2026-76812"
           ],
           "aicm_references": [
@@ -2982,6 +2983,7 @@
           "id": "AAK-MCP-CKAN-CVE-2026-76812-001",
           "severity": "critical",
           "cve_references": [
+            "CVE-2026-76811",
             "CVE-2026-76812"
           ],
           "aicm_references": [
@@ -4674,7 +4676,7 @@
     {
       "asi_id": "ASI04",
       "title": "Agentic Supply Chain Vulnerabilities",
-      "rule_density": 400,
+      "rule_density": 401,
       "detection": [
         {
           "mode": "static",
@@ -5848,10 +5850,23 @@
           "id": "AAK-MCP-CKAN-CVE-2026-76812-001",
           "severity": "critical",
           "cve_references": [
+            "CVE-2026-76811",
             "CVE-2026-76812"
           ],
           "aicm_references": [
             "DSP-17",
+            "I&S-04",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-MCP-CKAN-CVE-2026-76813-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-76813"
+          ],
+          "aicm_references": [
+            "BCR-01",
             "I&S-04",
             "STA-08"
           ]
@@ -11665,7 +11680,7 @@
     {
       "asi_id": "ASI08",
       "title": "Cascading Failures",
-      "rule_density": 17,
+      "rule_density": 18,
       "detection": [
         {
           "mode": "static",
@@ -11711,6 +11726,18 @@
           "severity": "low",
           "cve_references": [],
           "aicm_references": []
+        },
+        {
+          "id": "AAK-MCP-CKAN-CVE-2026-76813-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-76813"
+          ],
+          "aicm_references": [
+            "BCR-01",
+            "I&S-04",
+            "STA-08"
+          ]
         },
         {
           "id": "AAK-MCP-CODEBASEMEMORY-CVE-2026-114499-001",
