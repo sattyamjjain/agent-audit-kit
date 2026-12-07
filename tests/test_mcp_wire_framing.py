@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import json
+import gc
 import time
 
 import pytest
@@ -53,12 +54,20 @@ def test_frame_is_one_line_however_many_newlines_the_strings_hold() -> None:
 
 
 def _cpu_seconds(data: bytes, step: int, cap: int = MAX_LINE_BYTES) -> tuple[float, list[Line]]:
+    """CPU seconds to split `data` fed `step` bytes at a time, with the cyclic collector
+    paused: the result list keeps every Line alive, so its full passes grow faster than
+    the input and turned a linear splitter's 4x into 9.4x on a CI runner (Python 3.11)."""
     splitter = LineSplitter(cap)
     out: list[Line] = []
-    start = time.process_time()
-    for i in range(0, len(data), step):
-        out.extend(splitter.feed(data[i:i + step]))
-    return time.process_time() - start, out
+    gc.collect()
+    gc.disable()
+    try:
+        start = time.process_time()
+        for i in range(0, len(data), step):
+            out.extend(splitter.feed(data[i:i + step]))
+        return time.process_time() - start, out
+    finally:
+        gc.enable()
 
 
 @pytest.mark.parametrize("extra", [0, 1], ids=["at-the-cap", "past-the-cap"])

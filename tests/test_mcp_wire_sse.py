@@ -3,6 +3,7 @@ the per-event cap, and linear time on hostile streams."""
 
 from __future__ import annotations
 
+import gc
 import time
 
 import pytest
@@ -81,12 +82,20 @@ def test_a_line_over_the_cap_is_dropped_as_it_arrives() -> None:
 
 
 def _cpu_seconds(data: bytes, step: int) -> tuple[float, list[SseEvent]]:
+    """CPU seconds to parse `data` fed `step` bytes at a time, with the cyclic collector
+    paused: the event list keeps every event alive, so its full passes grow faster than
+    the input and turned a linear parser's 4x into 8.5x on a CI runner (Python 3.11)."""
     parser = SseParser()
     events: list[SseEvent] = []
-    start = time.process_time()
-    for i in range(0, len(data), step):
-        events.extend(parser.feed(data[i:i + step]))
-    return time.process_time() - start, events
+    gc.collect()
+    gc.disable()
+    try:
+        start = time.process_time()
+        for i in range(0, len(data), step):
+            events.extend(parser.feed(data[i:i + step]))
+        return time.process_time() - start, events
+    finally:
+        gc.enable()
 
 
 def test_many_small_events_parse_in_linear_time() -> None:
