@@ -25,7 +25,8 @@ installable with no new hard dependency and offline with no download. The
 `Language(ptr, name)`, and 0.22 takes only the int pointer the 0.21 grammar
 returned, so beside the current grammar either one made `_load()` return None,
 and the scanner fell back to proximity in silence on an install that asked
-for data flow.
+for data flow. On Python 3.10 and later the floor is 0.25, which the extra's
+ABI 15 grammars for the other languages need.
 
 Scope is the slice #22 defines and nothing wider:
 

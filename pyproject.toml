@@ -45,6 +45,11 @@ dependencies = [
 # and 0.22 takes only the int pointer tree-sitter-typescript 0.21 returned, so
 # beside the current grammar either one failed to load it and the scan fell
 # back in silence. 0.23.2 is the newest py-tree-sitter for Python 3.9.
+# On Python 3.10 and later the floor is 0.25, the first py-tree-sitter that loads
+# grammars built for language ABI 15. The C#, Go, Rust and PHP grammars pip picks
+# there (c-sharp 0.24, go 0.25, rust 0.24, php 0.25) are, and beside
+# py-tree-sitter 0.23 or 0.24 all four fail to load, checked on 2026-12-07 in
+# fresh Python 3.10 to 3.13 environments, while 0.25 loads all eight.
 # tree-sitter-typescript 0.23 is the grammar the engine's node types and field
 # names were read from and tested on; older grammars name some of them
 # differently, and a node the engine does not know is a flow it misses.
@@ -66,7 +71,8 @@ dependencies = [
 # is listed here: AAK-TAINT-SWIFT-* are pattern rules.
 #   pip install "agent-audit-kit[taint]"
 taint = [
-    "tree-sitter>=0.23",
+    "tree-sitter>=0.25; python_version >= '3.10'",
+    "tree-sitter>=0.23; python_version < '3.10'",
     "tree-sitter-typescript>=0.23",
     "tree-sitter-java>=0.23",
     "tree-sitter-kotlin>=1.0",

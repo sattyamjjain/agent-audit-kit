@@ -17,7 +17,9 @@ measured. Rust's rmcp tool handlers report under AAK-TAINT-001, -003, -004 and
 pip install "agent-audit-kit[taint]"
 ```
 
-The extra adds `tree-sitter` (0.23 or later), `tree-sitter-typescript` (0.23
+The extra adds `tree-sitter` (0.25 or later on Python 3.10 and later, the
+first release that loads the C#, Go, Rust and PHP grammars pip picks there;
+0.23 or later on Python 3.9), `tree-sitter-typescript` (0.23
 or later), `tree-sitter-java` (0.23 or later), `tree-sitter-kotlin` (1.0 or
 later), `tree-sitter-c-sharp` (0.23.1 or later; exactly 0.23.1 on Python
 3.9, the last release with a 3.9 wheel), `tree-sitter-go` (0.23 or later;

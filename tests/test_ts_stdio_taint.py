@@ -902,4 +902,8 @@ def test_the_taint_extra_asks_for_the_tree_sitter_the_parser_needs() -> None:
 
     extra = tomllib.loads((_REPO / "pyproject.toml").read_text(encoding="utf-8"))["project"][
         "optional-dependencies"]["taint"]
-    assert "tree-sitter>=0.23" in extra, extra
+    # 0.25 on 3.10+: the C#, Go, Rust and PHP grammars pip picks there are ABI 15,
+    # which 0.23 and 0.24 cannot load. 0.23.2 is the newest py-tree-sitter for 3.9.
+    floors = [req for req in extra if req.startswith("tree-sitter>") or req.startswith("tree-sitter;")]
+    assert sorted(floors) == ["tree-sitter>=0.23; python_version < '3.10'",
+                              "tree-sitter>=0.25; python_version >= '3.10'"], extra
