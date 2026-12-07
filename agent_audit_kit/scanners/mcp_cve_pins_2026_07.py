@@ -602,6 +602,10 @@ available) before shipping:
   - @aborruso/ckan-mcp-server      <  0.4.112  (CVE-2026-76813; `makeCkanRequest` read and
     decompressed an upstream response with no size limit. The advisory's fix, 0.4.111, was
     never published. npm only, a stated version required)
+  - langflow                       1.0.0 <= v < 1.13.1  (CVE-2026-115549, CVE-2026-120038,
+    CVE-2026-120078; the last sixteen records of IBM bulletin 7297616, which the watcher held:
+    three rules, one per kind of flaw no earlier rule names, and three records joined to the
+    rules of 2026-12-05. PyPI only, a stated version required)
 
 CVEs without a pinnable PyPI/npm artifact (aerostack-mcp SSRF, MaxKB stdio
 command-injection, mastergo-magic-mcp path-traversal/SSRF with no vendor fix,
@@ -3523,6 +3527,27 @@ _PINS: tuple[_Pin, ...] = (
     # the tags names the public build. The route is absent from the v1 routes at 1.2.0 and in
     # `chat.py` from 1.3.0; the row takes IBM's range all the same. `latest` is 1.13.5.
     _Pin("AAK-LANGFLOW-CVE-2026-120068-001", "langflow", ("langflow",), (1, 13, 1),
+         introduced=(1, 0, 0), fix_label="1.13.1 (IBM bulletin 7297616)",
+         requires_version=True, ecosystem="py"),
+    # Langflow, the last sixteen records of IBM bulletin 7297616, which the watcher held (none
+    # filed), all 1.0.0 through 1.13.0, fixed in 1.13.1. One fix, one row: three records join
+    # the 2026-12-05 rules of their flaw (CVE-2026-120039 the AST denylist row, CVE-2026-120054
+    # the command row, CVE-2026-120073 the storage row), and the other thirteen get three rows,
+    # one per kind of flaw: five disclosures (the environment past the jq guard, Knowledge Base
+    # errors, query-string keys in logs, a path traversal, an unauthenticated read), HIGH; four
+    # requests sent where a signed-in user chose (a model endpoint and three request forgery
+    # records), MEDIUM;
+    # four authorization gaps (the administrator-only policy on stored workflows and three
+    # access-control records), HIGH. Read at the tags: the jq, Knowledge Base and virtual-id
+    # fixes are in 1.12.7 and 1.13.0, the model and log fixes in 1.13.1 and the 1.12.9 backport;
+    # the rows take IBM's range all the same. `latest` is 1.13.5.
+    _Pin("AAK-LANGFLOW-CVE-2026-115549-001", "langflow", ("langflow",), (1, 13, 1),
+         introduced=(1, 0, 0), fix_label="1.13.1 (IBM bulletin 7297616)",
+         requires_version=True, ecosystem="py"),
+    _Pin("AAK-LANGFLOW-CVE-2026-120038-001", "langflow", ("langflow",), (1, 13, 1),
+         introduced=(1, 0, 0), fix_label="1.13.1 (IBM bulletin 7297616)",
+         requires_version=True, ecosystem="py"),
+    _Pin("AAK-LANGFLOW-CVE-2026-120078-001", "langflow", ("langflow",), (1, 13, 1),
          introduced=(1, 0, 0), fix_label="1.13.1 (IBM bulletin 7297616)",
          requires_version=True, ecosystem="py"),
 )

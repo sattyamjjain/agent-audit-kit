@@ -18,6 +18,178 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-07 (unreleased): 16 records the watcher has not filed, the last sixteen Langflow records of IBM's bulletin, three joined to rules of 2026-12-05, 3 new rules
+
+NVD published these sixteen records of IBM bulletin 7297616 on 3 Dec, and the watcher held them
+behind its cap (two dry runs of 7 Dec with the caps lifted agree) and has filed none; with them all
+twenty-nine records of the bulletin are ledgered. Each is read here on 2026-12-07 against NVD's API
+record, its CVE record, the bulletin (fetched again, its change history still "20 Nov 2026:
+Initial Publication", the same twenty-nine ids) and Langflow's source at its release tags, its
+pull requests and its PyPI releases. NVD's records are saved unedited under tests/fixtures/nvd_cna.
+GitHub's advisories for the sixteen are unreviewed and name no package, and OSV has none. IBM's
+range is the same for each, Langflow OSS 1.0.0 through 1.13.0, fixed in 1.13.1, the release the
+thirteen rules of 2026-12-03 to 2026-12-06 report. One fix, one row: a record joins the rule of the
+bulletin whose flaw it shares, and the records whose flaw no rule names share one new rule per kind
+of flaw, at the level of the highest of them, rather than sixteen more rules on one dependency line.
+Each claim is measured in tests/test_cve_batch_2026_12_07_langflow.py.
+
+### CVE-2026-120039, CVE-2026-120054 and CVE-2026-120073 (not filed): on the rules of 2026-12-05
+
+**Three MEDIUM records join the HIGH rule of their flaw, and no range moves.** Each rule's title,
+description, `cve_references` and limitation now name the second record, and the limitation says it
+is reported at the rule's HIGH.
+
+CVE-2026-120039 (CVSS 3.1 6.5, CWE-184): `scan_code_security()` did not check the callables a
+decorator or a metaclass invokes, so a signed-in user ran denylisted operations and read files the
+backend can. It joins `AAK-LANGFLOW-CVE-2026-120069-001`, the AST denylist rule, whose text already
+counted "decorator and metaclass contexts" among the bulletin's AST records and 2d058f46 among the
+denylist's commits. Read at the tags: 2d058f46 (Langflow PR 15943, "check implicit calls in
+component definitions") applies the forbidden-reference checks to those calls in v1.13.1, and
+v1.12.9 and v1.12.10 ship the same `code_security.py`; v1.13.0 does not have it. IBM names no
+commit; the match is the record's wording.
+
+CVE-2026-120054 (CVSS 3.1 6.3, CWE-78): the bulletin's normal-privilege twin of CVE-2026-120601,
+which the 2026-12-05 text described without naming. It joins `AAK-LANGFLOW-CVE-2026-120601-001`.
+Not traced: 0883e776, which re-checks an MCP stdio server's arguments, is still the only shipped
+change between the v1.13.0 and v1.13.1 tags that touches how a process is started, and whether it
+answers either record was not established.
+
+CVE-2026-120073 (CVSS 3.1 5.4, CWE-639): a signed-in user created a flow with a predictable virtual
+flow id and reached, and deleted, another user's information. It joins
+`AAK-LANGFLOW-CVE-2026-127067-001`, the storage rule: both records are a caller-chosen flow id that
+collides with a key another principal's data is kept under, and both fixes are in the same
+validation, `_validate_new_flow_id`. A public flow keeps each visitor's history under a `uuid5` of
+the visitor's id and the flow's, from 1.3.0 (`api/utils.py`; 1.2.0 has none). Read at the tags:
+606c4e0b (Langflow PR 15876, "separate saved flows from public history identifiers") refuses to
+create, import or delete a saved flow with such an id; GitHub's compare puts it in v1.12.7, v1.12.10
+and v1.13.0 and not in v1.12.6, and `flows_helpers.py` has the check at v1.12.7, v1.12.8, v1.12.10
+and v1.13.0 and not at v1.12.6. v1.13.1's 9567e202 adds the user-id check to the same validation.
+By the code it is fixed from 1.12.7 and in 1.13.0; the rule follows IBM's range and says so. IBM
+names no commit; the match is the record's wording.
+
+### CVE-2026-115549, CVE-2026-120079, CVE-2026-120598, CVE-2026-128879 and CVE-2026-120087 (not filed): new pin 2026-12-07
+
+**`AAK-LANGFLOW-CVE-2026-115549-001` (HIGH): five disclosures of server secrets and files.** No
+earlier rule of the bulletin is a disclosure, so the five share a new one, at the HIGH of
+CVE-2026-115549.
+
+CVE-2026-115549 (CVSS 3.1 7.5, no privileges, CWE-116): a remote attacker obtained sensitive
+information through improper input validation. The record names no component, and the fix was not
+traced.
+
+CVE-2026-120079 (CVSS 3.1 6.5, CWE-201): an improper mask identifier in jq expressions disclosed
+the server process environment. Read at the tags: the jq guard, `lfx/utils/jq_security.py`, is
+absent at v1.12.2 and present from v1.12.3 (21fa1e5c, Langflow PR 15203, which refuses jq's
+environment and input builtins before the Data Operations, JSON Operations and Parse JSON
+components compile a program). It took a comma inside an `if` expression for an object-entry
+separator and let the builtin name after it through as an object key until 5cba935a (Langflow PR
+15782, "preserve jq conditional expressions during validation"), in v1.12.7; v1.12.7 and v1.13.0
+ship the same file. By the code it is fixed from 1.12.7, and below 1.12.3 there is no guard at all.
+
+CVE-2026-120598 (CVSS 3.1 6.5, CWE-209): a user allowed to create Knowledge Bases named any
+environment variable and read its value in an error message. Read at the tags: the Knowledge Base
+backends (`lfx/base/knowledge_bases/backends/`) are absent at v1.9.0 and present from v1.10.0, and
+06e1b2c8 (Langflow PR 15783, "honor environment fallback and redact connection errors") stops them
+resolving environment variables with `fallback_to_env_var` off and echoing resolved credentials in
+OpenSearch errors; GitHub's compare puts it in v1.12.7, v1.12.10 and v1.13.0 and not in v1.12.6.
+By the code it is fixed from 1.12.7.
+
+CVE-2026-128879 (CVSS 3.1 5.5, CWE-532): log masking read named fields only, so an API key a client
+sent in a query string reached the server and access logs in clear text. e810db60 (Langflow PR
+16042, "redact credentials from query strings") is in v1.13.1, and the redactor's query-parameter
+pattern is in `lfx/log/logger.py` at v1.12.9, v1.12.10 and v1.13.1 and not at v1.12.8 or v1.13.0.
+
+CVE-2026-120087 (CVSS 3.1 4.3, CWE-22): a crafted URL request let a signed-in user traverse
+directories and view files. The record names no component, and the fix was not traced: between the
+tags 11a3b3e2 and 19f2b751 confine the Git and Oracle loaders' file reads, and v1.12.7 scopes the S3
+uploader's local files (02bc50e4), but which of them, if any, answers the record was not
+established.
+
+The remediation adds rotating any API key a client sent in a query string while the logs were kept.
+
+### CVE-2026-120038, CVE-2026-120083, CVE-2026-128866 and CVE-2026-128878 (not filed): new pin 2026-12-07
+
+**`AAK-LANGFLOW-CVE-2026-120038-001` (MEDIUM): requests, and the server's OpenAI key, sent where a
+signed-in user chose.** The bulletin's one earlier request forgery rule,
+`AAK-MCP-LANGFLOW-CVE-2026-128877-001`, is the agentic MCP endpoint's Host header, traced to
+86e36e80 and named for MCP; none of these four names an MCP surface, so they share a new rule
+rather than join it. All four are MEDIUM.
+
+CVE-2026-120038 (CVSS 3.1 6.5, CWE-863): the unified model-instantiation path bound no credential to
+its endpoint, so a user named an OpenAI `base_url` and the server sent its OpenAI API key and model
+requests there. Read at the tags: `get_llm` in `lfx/base/models/unified_models/instantiation.py`
+(absent at v1.8.0, present from v1.9.0) checks an OpenAI key against its endpoint with
+`ensure_credential_endpoint_allowed` from c6acf282 (Langflow PR 15944, "validate unified model
+credential destinations"); the call is in v1.12.9, v1.12.10 and v1.13.1 and not in v1.12.8 or
+v1.13.0. IBM names no commit; the match is the record's wording.
+
+CVE-2026-120083 (CVSS 3.1 5.4), CVE-2026-128866 (CVSS 3.1 6.5) and CVE-2026-128878 (CVSS 3.1 6.4,
+scope changed), each CWE-918: a signed-in user sent requests from the server, to map the network or
+to obtain sensitive information. None names a component, and the fixes were not traced: between the
+tags b02358d2 (Langflow PR 16041) checks MCP HTTP and SSE destinations and 46dc255a (Langflow PR
+16043) the connection targets of six components, and v1.12.7 checks OpenSearch connector URLs
+(d77ed0fb, Langflow PR 15756), but which change answers which record was not established.
+
+### CVE-2026-120078, CVE-2026-127061, CVE-2026-120071 and CVE-2026-120077 (not filed): new pin 2026-12-07
+
+**`AAK-LANGFLOW-CVE-2026-120078-001` (HIGH): four authorization gaps.** The bulletin's earlier
+authorization rules each name one surface (the public flow build, the A2A discovery endpoint, MCP
+tool requests, the MCP tool listing and call); none of these four names one, so they share a new
+rule, at the HIGH of CVE-2026-120078.
+
+CVE-2026-120078 (CVSS 3.1 7.5, high attack complexity, CWE-639): improper enforcement of the
+administrator-only code execution policy on stored workflow definitions let a signed-in user run
+code. Not traced. The change closest to it is 4ca41fcd (Langflow PR 15781, "reconstruct workflow
+status without component instantiation", in v1.12.7 and v1.13.0), after which reading a finished
+workflow job no longer builds component source edited after the run; whether it answers the record
+was not established, so the rule says neither that 1.12.7 is fixed nor that it is not.
+
+CVE-2026-127061 (CVSS 3.1 6.5, CWE-639), a broken object-level authorization check that disclosed
+sensitive information, CVE-2026-120071 (CVSS 3.1 5.4, CWE-284), improper access control that
+disclosed information and denied service, and CVE-2026-120077 (CVSS 3.1 4.2, CWE-284), improper
+access control that bypassed security restrictions: none names a component, and none was traced.
+
+### What the rules report
+
+Measured with the scanner: `langflow==1.13.0` in a requirements file fires each of the three new
+rules once, on line 1, and `langflow==1.13.1` fires none of them (fixture pairs under
+tests/fixtures/cves); the three joined rules fire as they did. Every release from 1.0.0 below
+1.13.0 now fires seventeen Langflow rules and 1.13.0 sixteen. The advisory feed bundled on
+2026-12-06 already holds the sixteen records, mapped to PyPI `langflow` by the package map's
+Langflow OSS row, so before this section AAK-KNOWN-VULN-001 reported each on 1.0.0 to 1.13.0 at
+its own level (HIGH for CVE-2026-115549 and CVE-2026-120078, MEDIUM for the rest). With the rules
+naming them it stands down on each line they report, measured with an empty home on 1.0.0, 1.12.10
+and 1.13.0: sixteen of its findings on 1.13.0 before, none after. The suite reads the frozen 0.6.39
+bundle, which lacks them, so its tests measure the same after `aak update`. Each rule takes IBM's
+range, so 1.12.9 and 1.12.10, cut from the 1.12 branch with most of the 1.13.1 fixes backported,
+are reported; where the code says a record is fixed earlier, the rule's limitation says so. A
+1.13.0 pre-release reads as 1.13.0 and is reported; a 1.13.1 release candidate reads as 1.13.1 and
+is not. `latest` was 1.13.5 on 2026-12-07, with 1.14.0rc0 the newest pre-release, so the rows need
+a stated version, as the 1.13.1 rows before them do. No record names `langflow-base` or `lfx`, and
+the `langflowai/langflow` image is not read.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-120039 | 6.5 | `langflow` (PyPI) | **Joins** `AAK-LANGFLOW-CVE-2026-120069-001` (HIGH), no range change: the decorator and metaclass calls the AST denylist missed; fixed in 1.13.1 (2d058f46, read at the tags, matched by wording) and backported to 1.12.9. A stated version required. Not an MCP surface. | not filed |
+| CVE-2026-120054 | 6.3 | `langflow` (PyPI) | **Joins** `AAK-LANGFLOW-CVE-2026-120601-001` (HIGH), no range change: the normal-privilege twin of CVE-2026-120601; not traced to a commit; fixed in 1.13.1. A stated version required. | not filed |
+| CVE-2026-120073 | 5.4 | `langflow` (PyPI) | **Joins** `AAK-LANGFLOW-CVE-2026-127067-001` (HIGH), no range change: a flow created at another user's virtual flow id; by the code fixed from 1.12.7 (606c4e0b) and in 1.13.0, which the limitation states. A stated version required. | not filed |
+| CVE-2026-115549 | 7.5 | `langflow` (PyPI) | **New pin** `AAK-LANGFLOW-CVE-2026-115549-001` (HIGH): 1.0.0 up to 1.13.0, IBM's range; an unauthenticated disclosure, not traced to a commit; fixed in 1.13.1. A stated version required. | not filed |
+| CVE-2026-120079 | 6.5 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-115549-001` (HIGH): the jq guard read a builtin after a comma in an `if` as an object key; by the code fixed from 1.12.7 (5cba935a) and in 1.13.0, no guard below 1.12.3. | not filed |
+| CVE-2026-120598 | 6.5 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-115549-001` (HIGH): Knowledge Base errors gave environment values back; by the code fixed from 1.12.7 (06e1b2c8) and in 1.13.0; backends from 1.10.0. | not filed |
+| CVE-2026-128879 | 5.5 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-115549-001` (HIGH): API keys in query strings logged in clear; fixed in 1.13.1 (e810db60) and backported to 1.12.9. | not filed |
+| CVE-2026-120087 | 4.3 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-115549-001` (HIGH): a path traversal by URL request, not traced to a commit; fixed in 1.13.1. | not filed |
+| CVE-2026-120038 | 6.5 | `langflow` (PyPI) | **New pin** `AAK-LANGFLOW-CVE-2026-120038-001` (MEDIUM): 1.0.0 up to 1.13.0, IBM's range; the server's OpenAI key sent to a caller's `base_url`; fixed in 1.13.1 (c6acf282, read at the tags, matched by wording) and backported to 1.12.9. A stated version required. Not an MCP surface. | not filed |
+| CVE-2026-120083 | 5.4 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-120038-001` (MEDIUM): a request forgery, not traced to a commit; fixed in 1.13.1. | not filed |
+| CVE-2026-128866 | 6.5 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-120038-001` (MEDIUM): a request forgery, not traced to a commit; fixed in 1.13.1. | not filed |
+| CVE-2026-128878 | 6.4 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-120038-001` (MEDIUM): a request forgery, not traced to a commit; fixed in 1.13.1. | not filed |
+| CVE-2026-120078 | 7.5 | `langflow` (PyPI) | **New pin** `AAK-LANGFLOW-CVE-2026-120078-001` (HIGH): 1.0.0 up to 1.13.0, IBM's range; the administrator-only policy on stored workflows, not traced (4ca41fcd is the closest change); fixed in 1.13.1. A stated version required. Not an MCP surface. | not filed |
+| CVE-2026-127061 | 6.5 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-120078-001` (HIGH): broken object-level authorization, not traced to a commit; fixed in 1.13.1. | not filed |
+| CVE-2026-120071 | 5.4 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-120078-001` (HIGH): improper access control, not traced to a commit; fixed in 1.13.1. | not filed |
+| CVE-2026-120077 | 4.2 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-120078-001` (HIGH): improper access control, not traced to a commit; fixed in 1.13.1. | not filed |
+
+CVSS is IBM's CVSS 3.1 score in NVD's record (its Primary metric for CVE-2026-115549, its Secondary
+one for the rest) and the score IBM's bulletin states.
+
 ## 2026-12-07 (unreleased): #1348 to #1352, two CKAN MCP Server records, two LiteLLM records left to the advisory feed and a kernel record out of scope, 1 new rule
 
 The watcher filed the five on 6 Dec. Each is read here on 2026-12-07 against NVD's API record and

@@ -139,6 +139,15 @@ ISSUES: dict[str, tuple[str, str]] = {
 # names, so the section must not name them, or they would never be filed.
 UNDISPOSED_SIBLINGS = ("CVE-2026-120054", "CVE-2026-120039")
 
+# The records the 2026-12-07 held wave joined to these rules (one fix, one row): the
+# decorator and metaclass denylist record, the normal-privilege command record and the
+# virtual flow id record. tests/test_cve_batch_2026_12_07_langflow.py holds their reasoning.
+JOINED_LATER: dict[str, tuple[str, ...]] = {
+    DENYLIST_PIN: ("CVE-2026-120039",),
+    COMMANDS_PIN: ("CVE-2026-120054",),
+    STORAGE_PIN: ("CVE-2026-120073",),
+}
+
 
 # ---- the saved records ----------------------------------------------------------------------
 
@@ -199,7 +208,7 @@ def test_records_name_ibm_bulletin_7297616(cve: str) -> None:
 def test_rule_metadata(rule_id: str) -> None:
     cve, _cwe, _fixture, mcp, agentic, adversa = NEW[rule_id]
     rule = RULES[rule_id]
-    assert rule.cve_references == [cve]
+    assert rule.cve_references == [cve, *JOINED_LATER.get(rule_id, ())]
     assert rule.owasp_mcp_references == mcp
     assert rule.owasp_agentic_references == agentic
     assert rule.adversa_references == [adversa]
@@ -371,11 +380,13 @@ def test_untraced_rules_say_so(rule_id: str, phrase: str) -> None:
 
 
 def test_no_rule_text_names_an_undisposed_sibling() -> None:
-    """Naming a record a rule does not cover would send a reader to the wrong rule."""
+    """Naming a record a rule does not cover would send a reader to the wrong rule. Since the
+    2026-12-07 held wave a rule names a sibling only where it carries it."""
     for rule_id in NEW:
         rule = RULES[rule_id]
         for cve in UNDISPOSED_SIBLINGS:
-            assert cve not in rule.description and cve not in rule.limitations
+            named = cve in rule.description or cve in rule.limitations
+            assert named is (cve in JOINED_LATER.get(rule_id, ())), (rule_id, cve)
 
 
 # ---- the ledger -----------------------------------------------------------------------------

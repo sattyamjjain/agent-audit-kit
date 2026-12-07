@@ -7298,6 +7298,52 @@
       "category": "supply-chain",
       "cosai_mcp": [],
       "cve_references": [
+        "CVE-2026-115549",
+        "CVE-2026-120079",
+        "CVE-2026-120087",
+        "CVE-2026-120598",
+        "CVE-2026-128879"
+      ],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-12"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Sign and verify MCP messages (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI03 Identity and Privilege Abuse",
+        "ASI04 Agentic Supply Chain Vulnerabilities"
+      ],
+      "owasp_llm_2025": [
+        "LLM03:2025"
+      ],
+      "owasp_mcp": [],
+      "reference_provenance": {
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-LANGFLOW-CVE-2026-115549-001",
+      "severity": "high",
+      "title": "Langflow from 1.0.0 below 1.13.1: server secrets and files reach callers through jq expressions, Knowledge Base errors, logged query strings, a path traversal and an unauthenticated request"
+    },
+    {
+      "category": "supply-chain",
+      "cosai_mcp": [],
+      "cve_references": [
         "CVE-2026-115550"
       ],
       "detection": "static",
@@ -7390,6 +7436,56 @@
       "category": "supply-chain",
       "cosai_mcp": [],
       "cve_references": [
+        "CVE-2026-120038",
+        "CVE-2026-120083",
+        "CVE-2026-128866",
+        "CVE-2026-128878"
+      ],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 9 - Risk Management",
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-12"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)",
+        "Sign and verify MCP messages (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI02 Tool Misuse and Exploitation",
+        "ASI03 Identity and Privilege Abuse",
+        "ASI04 Agentic Supply Chain Vulnerabilities"
+      ],
+      "owasp_llm_2025": [
+        "LLM03:2025",
+        "LLM06:2025"
+      ],
+      "owasp_mcp": [],
+      "reference_provenance": {
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-LANGFLOW-CVE-2026-120038-001",
+      "severity": "medium",
+      "title": "Langflow from 1.0.0 below 1.13.1: a signed-in user sends the server's requests, and its OpenAI key, to destinations they choose"
+    },
+    {
+      "category": "supply-chain",
+      "cosai_mcp": [],
+      "cve_references": [
         "CVE-2026-120068"
       ],
       "detection": "static",
@@ -7437,6 +7533,7 @@
       "category": "supply-chain",
       "cosai_mcp": [],
       "cve_references": [
+        "CVE-2026-120039",
         "CVE-2026-120069"
       ],
       "detection": "static",
@@ -7477,12 +7574,63 @@
       },
       "rule_id": "AAK-LANGFLOW-CVE-2026-120069-001",
       "severity": "high",
-      "title": "Langflow from 1.0.0 below 1.13.1: code written as data gets past the AST denylist, so a signed-in user runs code on the server"
+      "title": "Langflow from 1.0.0 below 1.13.1: code written as data, or called by a decorator or metaclass, gets past the AST denylist, so a signed-in user runs code on the server"
     },
     {
       "category": "supply-chain",
       "cosai_mcp": [],
       "cve_references": [
+        "CVE-2026-120071",
+        "CVE-2026-120077",
+        "CVE-2026-120078",
+        "CVE-2026-127061"
+      ],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 9 - Risk Management",
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-12"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)",
+        "Sign and verify MCP messages (p.12)",
+        "Filter and monitor output pipelines and chained execution (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI03 Identity and Privilege Abuse",
+        "ASI04 Agentic Supply Chain Vulnerabilities",
+        "ASI05 Unexpected Code Execution (RCE)"
+      ],
+      "owasp_llm_2025": [
+        "LLM03:2025"
+      ],
+      "owasp_mcp": [],
+      "reference_provenance": {
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-LANGFLOW-CVE-2026-120078-001",
+      "severity": "high",
+      "title": "Langflow from 1.0.0 below 1.13.1: authorization gaps let a signed-in user reach other users' data and run stored code the administrator-only policy should stop"
+    },
+    {
+      "category": "supply-chain",
+      "cosai_mcp": [],
+      "cve_references": [
+        "CVE-2026-120054",
         "CVE-2026-120601"
       ],
       "detection": "static",
@@ -7524,7 +7672,7 @@
       },
       "rule_id": "AAK-LANGFLOW-CVE-2026-120601-001",
       "severity": "high",
-      "title": "Langflow from 1.0.0 below 1.13.1: improperly validated input lets a signed-in user run operating-system commands with elevated privileges"
+      "title": "Langflow from 1.0.0 below 1.13.1: improperly validated input lets a signed-in user run operating-system commands, with elevated or with normal privileges"
     },
     {
       "category": "supply-chain",
@@ -7665,6 +7813,7 @@
       "category": "supply-chain",
       "cosai_mcp": [],
       "cve_references": [
+        "CVE-2026-120073",
         "CVE-2026-127067"
       ],
       "detection": "static",
@@ -7701,7 +7850,7 @@
       },
       "rule_id": "AAK-LANGFLOW-CVE-2026-127067-001",
       "severity": "high",
-      "title": "Langflow from 1.0.0 below 1.13.1: flow files and user uploads share one storage namespace, so a flow created with another user's id reaches that user's files"
+      "title": "Langflow from 1.0.0 below 1.13.1: a flow created with an id that keys another user's files or public chat history reaches that user's data"
     },
     {
       "category": "agent-config",
@@ -35615,7 +35764,7 @@
       "mcp-config": 78,
       "mcp-server-card": 4,
       "secret-exposure": 27,
-      "supply-chain": 364,
+      "supply-chain": 367,
       "taint-analysis": 49,
       "tool-poisoning": 40,
       "transport-security": 27,
@@ -35636,16 +35785,16 @@
       "MCP-T9": 1
     },
     "by_eu_ai_act": {
-      "Art. 10 - Data Governance": 405,
+      "Art. 10 - Data Governance": 408,
       "Art. 13 - Transparency": 45,
       "Art. 14 - Human Oversight": 32,
-      "Art. 15 - Robustness & Security": 559,
-      "Art. 9 - Risk Management": 395
+      "Art. 15 - Robustness & Security": 562,
+      "Art. 9 - Risk Management": 397
     },
     "by_maestro": {
       "MAESTRO-L1": 7,
       "MAESTRO-L2": 2,
-      "MAESTRO-L3": 501,
+      "MAESTRO-L3": 504,
       "MAESTRO-L4": 135,
       "MAESTRO-L5": 9,
       "MAESTRO-L6": 19,
@@ -35682,25 +35831,25 @@
       "NIST-600-1-07": 29,
       "NIST-600-1-08": 2,
       "NIST-600-1-09": 346,
-      "NIST-600-1-12": 414
+      "NIST-600-1-12": 417
     },
     "by_nsa_mcp_csi": {
-      "Choose supported MCP projects when possible (p.10)": 403,
-      "Constrain and sandbox tool execution (p.11)": 370,
-      "Design for boundaries (p.10)": 556,
-      "Filter and monitor output pipelines and chained execution (p.12)": 193,
+      "Choose supported MCP projects when possible (p.10)": 406,
+      "Constrain and sandbox tool execution (p.11)": 372,
+      "Design for boundaries (p.10)": 559,
+      "Filter and monitor output pipelines and chained execution (p.12)": 194,
       "Instrument for logging and detection (p.13)": 33,
-      "Scan local network for open or vulnerable MCP servers (p.14)": 495,
-      "Sign and verify MCP messages (p.12)": 522,
-      "Track and patch MCP related vulnerabilities (p.13)": 408,
-      "Validate parameters (p.11)": 374
+      "Scan local network for open or vulnerable MCP servers (p.14)": 498,
+      "Sign and verify MCP messages (p.12)": 525,
+      "Track and patch MCP related vulnerabilities (p.13)": 411,
+      "Validate parameters (p.11)": 376
     },
     "by_owasp_agentic": {
       "ASI01": 23,
-      "ASI02": 207,
-      "ASI03": 218,
-      "ASI04": 401,
-      "ASI05": 173,
+      "ASI02": 208,
+      "ASI03": 221,
+      "ASI04": 404,
+      "ASI05": 174,
       "ASI06": 9,
       "ASI07": 43,
       "ASI08": 18,
@@ -35710,10 +35859,10 @@
     "by_owasp_llm_2025": {
       "LLM01:2025": 47,
       "LLM02:2025": 79,
-      "LLM03:2025": 401,
+      "LLM03:2025": 404,
       "LLM04:2025": 1,
       "LLM05:2025": 204,
-      "LLM06:2025": 219,
+      "LLM06:2025": 220,
       "LLM07:2025": 1,
       "LLM08:2025": 2,
       "LLM10:2025": 22
@@ -35732,10 +35881,10 @@
     },
     "by_severity": {
       "critical": 134,
-      "high": 327,
+      "high": 329,
       "info": 11,
       "low": 40,
-      "medium": 222
+      "medium": 223
     },
     "reference_provenance": {
       "cosai_mcp": {
@@ -35743,7 +35892,7 @@
         "reviewed": 0
       },
       "maestro": {
-        "derived": 745,
+        "derived": 748,
         "reviewed": 0
       },
       "mitre_atlas": {
@@ -35751,16 +35900,16 @@
         "reviewed": 0
       },
       "nist_ai_600_1": {
-        "derived": 824,
+        "derived": 827,
         "reviewed": 0
       },
       "owasp_llm_2025": {
-        "derived": 976,
+        "derived": 980,
         "reviewed": 0
       }
     },
-    "total_cves_covered": 655,
-    "total_rules": 734
+    "total_cves_covered": 671,
+    "total_rules": 737
   },
   "tool": "agent-audit-kit"
 }
