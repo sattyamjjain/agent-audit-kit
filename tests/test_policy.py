@@ -552,8 +552,21 @@ def test_gitlab_sast_names_the_policy_in_its_scan_messages(tmp_path: Path, split
 def test_html_names_the_policy_in_its_summary(tmp_path: Path, split_runner: CliRunner) -> None:
     _result, text, digest = _policy_report(tmp_path, split_runner, "html")
     assert (f"Run under the org policy acme (SHA-256 <code>{digest[:8]}</code>, from <code>" in text
-            and "1 setting held to its floor and 0 severity overrides applied." in text)
+            and "1 setting held to the policy&#x27;s floor and 0 severity overrides applied." in text)
     assert "(s)" not in text.split("Run under the org policy", 1)[1].split("</li>", 1)[0]
+
+
+def test_html_policy_note_survives_a_backtick_and_hides_a_local_path() -> None:
+    from agent_audit_kit.models import ScanResult
+    from agent_audit_kit.output import html_report
+
+    result = ScanResult()
+    result.policy = {"name": "ac`me", "source": "/home/ci/secret/org-policy.yml", "sha256": "ab" * 32,
+                     "clamps": "1", "overrides": "2"}
+    note = html_report.format_results(result).split("Run under the org policy", 1)[1].split("</li>", 1)[0]
+    assert note.count("<code>") == 2 and note.count("</code>") == 2
+    assert "<code>abababab</code>" in note and "<code>org-policy.yml</code>" in note
+    assert "/home/ci" not in note and "`" not in note
 
 
 def test_csv_leaves_the_table_rectangular_and_names_the_policy_on_stderr(

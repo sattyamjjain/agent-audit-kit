@@ -41,7 +41,7 @@ import html
 import re
 from collections.abc import Iterable
 from datetime import datetime, timezone
-from pathlib import Path
+from pathlib import Path, PurePath
 
 from agent_audit_kit import __version__
 from agent_audit_kit.malicious_feed import stale_feed_warnings
@@ -339,10 +339,16 @@ def _notes(result: ScanResult, min_severity: Severity, project_name: str) -> str
     if result.policy:
         # The page's own sentence, as for the advisory count: `notices.policy_line`
         # is worded for a terminal.
+        # The name and source are the policy author's text: a backtick in either would
+        # pair with the hash's and shift the `<code>` spans, so they lose theirs. A local
+        # path shows its file name only, as the page names the scanned directory.
         policy = result.policy
+        name = str(policy["name"]).replace("`", "'")
+        source = str(policy["source"])
+        source = (source if "://" in source else PurePath(source).name).replace("`", "'")
         lines.append(
-            f"Run under the org policy {policy['name']} (SHA-256 `{policy['sha256'][:8]}`, from "
-            f"`{policy['source']}`): {_plural(int(policy['clamps']), 'setting')} held to its floor and "
+            f"Run under the org policy {name} (SHA-256 `{policy['sha256'][:8]}`, from "
+            f"`{source}`): {_plural(int(policy['clamps']), 'setting')} held to the policy's floor and "
             f"{_plural(int(policy['overrides']), 'severity override')} applied."
         )
     below = sum(1 for f in result.findings if f.severity < min_severity and not is_incomplete_record(f))
