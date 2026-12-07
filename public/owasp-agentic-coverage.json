@@ -1,7 +1,7 @@
 {
   "schema_version": "1",
-  "last_updated": "2026-12-07T09:11:03Z",
-  "aak_version": "0.6.39",
+  "last_updated": "2026-12-07T09:11:29Z",
+  "aak_version": "0.7.0",
   "rule_count": 744,
   "coverage": [
     {

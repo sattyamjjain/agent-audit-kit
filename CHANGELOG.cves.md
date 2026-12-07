@@ -18,7 +18,7 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
-## 2026-12-07 (unreleased): 12 records the watcher has not filed, five MCP servers and agent tools pinned, a Postiz record joined, a git-only server and five kernel records out of scope, 5 new rules
+## 2026-12-07 (v0.7.0): 12 records the watcher has not filed, five MCP servers and agent tools pinned, a Postiz record joined, a git-only server and five kernel records out of scope, 5 new rules
 
 NVD published the twelve between 30 Nov and 4 Dec, and the watcher held them behind its queue,
 which files five records a run and none while ten untriaged issues are open. They are disposed
@@ -181,7 +181,7 @@ version, as with the kernel record of the #1348 to #1352 section below.
 CVSS is the CNA's CVSS 3.1 score in NVD's record: VulnCheck's, and GAdvisory's for CVE-2026-141287;
 the kernel records carry none.
 
-## 2026-12-07 (unreleased): nine records the watcher has not filed, three CKAN MCP Server records joined to one rule, n8n-MCP and Trigger.dev CLI pins, three records left to the advisory feed and one out of scope, 2 new rules
+## 2026-12-07 (v0.7.0): nine records the watcher has not filed, three CKAN MCP Server records joined to one rule, n8n-MCP and Trigger.dev CLI pins, three records left to the advisory feed and one out of scope, 2 new rules
 
 The watcher held these nine back behind its caps; five were to be filed as `pin floor stale`. Each
 is read here on 2026-12-07 against NVD's API record, saved unedited under tests/fixtures/nvd_cna,
@@ -367,7 +367,7 @@ rc4 tag carries the flaw. The bundled feed gives the same answers, measured outs
 CVSS is the CNA's CVSS 3.1 score in NVD's record: GitHub's for the CKAN records and VulnCheck's for
 the rest.
 
-## 2026-12-07 (unreleased): 16 records the watcher has not filed, the last sixteen Langflow records of IBM's bulletin, three joined to rules of 2026-12-05, 3 new rules
+## 2026-12-07 (v0.7.0): 16 records the watcher has not filed, the last sixteen Langflow records of IBM's bulletin, three joined to rules of 2026-12-05, 3 new rules
 
 NVD published these sixteen records of IBM bulletin 7297616 on 3 Dec, and the watcher held them
 behind its cap (two dry runs of 7 Dec with the caps lifted agree) and has filed none; with them all
@@ -539,7 +539,7 @@ the `langflowai/langflow` image is not read.
 CVSS is IBM's CVSS 3.1 score in NVD's record (its Primary metric for CVE-2026-115549, its Secondary
 one for the rest) and the score IBM's bulletin states.
 
-## 2026-12-07 (unreleased): #1348 to #1352, two CKAN MCP Server records, two LiteLLM records left to the advisory feed and a kernel record out of scope, 1 new rule
+## 2026-12-07 (v0.7.0): #1348 to #1352, two CKAN MCP Server records, two LiteLLM records left to the advisory feed and a kernel record out of scope, 1 new rule
 
 The watcher filed the five on 6 Dec. Each is read here on 2026-12-07 against NVD's API record and
 the vendor's advisory, and against what ships: the CKAN MCP Server's npm tarballs and the vendor's
@@ -671,7 +671,7 @@ involved, and nothing AAK reads states a kernel version.
 CVSS is the CNA's CVSS 3.1 score in NVD's record: VulnCheck's for the LiteLLM records, GitHub's for
 the CKAN records and the kernel CNA's for CVE-2026-139219.
 
-## 2026-12-07 (unreleased): Maven in the advisory feed, LangChain4j's #1340 record and ArcadeDB's records, no new rule
+## 2026-12-07 (v0.7.0): Maven in the advisory feed, LangChain4j's #1340 record and ArcadeDB's records, no new rule
 
 Notes for item 63 of the completeness build, which gave the advisory feed Maven: `aak update`
 reads OSV's Maven export, `nvd_feed` maps a `pkg:maven` packageURL, and `AAK-KNOWN-VULN-001` reads
@@ -726,7 +726,7 @@ so which module such a row names is a disposition of its own, not a note.
 
 CVSS is the CNA's CVSS 3.1 score in NVD's record.
 
-## 2026-12-07 (unreleased): CVE-2026-22738, Spring AI's SimpleVectorStore, 1 new rule
+## 2026-12-07 (v0.7.0): CVE-2026-22738, Spring AI's SimpleVectorStore, 1 new rule
 
 The follow-up #89 left for the next disposition batch. NVD published CVE-2026-22738 on 2026-03-27
 and the watcher never filed it: it reads NVD's MCP keyword feed and the packages the pin tables
@@ -782,7 +782,7 @@ the pin, measured, and the remediation names both fixes.
 
 CVSS is the CNA's CVSS 3.1 score in NVD's record.
 
-## 2026-12-06 (unreleased): #1338 to #1342, a Langflow record of IBM's bulletin, two LiteLLM records left to the advisory feed and two out of scope, 1 new rule
+## 2026-12-06 (v0.7.0): #1338 to #1342, a Langflow record of IBM's bulletin, two LiteLLM records left to the advisory feed and two out of scope, 1 new rule
 
 The watcher filed the five on 6 Dec. Each is read here on 2026-12-06 against NVD's API record,
 its CVE record and the vendor's bulletin or advisory, and against what ships: Langflow's and

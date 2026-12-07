@@ -60,9 +60,9 @@ INPUT_REQUIRE_POLICY_SHA256="${23:-}"
 
 # upload-sarif never uploaded: it only printed the pointer to the upload step.
 # It is now the deprecated name of write-sarif, and a workflow that still sets
-# it gets the same value through the new name until 0.9.0 removes it.
+# it gets the same value through the new name until 0.8.0 removes it.
 if [ -n "${INPUT_UPLOAD_SARIF}" ]; then
-    echo "::warning title=AgentAuditKit::upload-sarif is deprecated and will be removed in 0.9.0; rename it to write-sarif. Its value '${INPUT_UPLOAD_SARIF}' is used for write-sarif. It never uploaded: upload the sarif-file output with github/codeql-action/upload-sarif."
+    echo "::warning title=AgentAuditKit::upload-sarif is deprecated and will be removed in 0.8.0; rename it to write-sarif. Its value '${INPUT_UPLOAD_SARIF}' is used for write-sarif. It never uploaded: upload the sarif-file output with github/codeql-action/upload-sarif."
     INPUT_WRITE_SARIF="${INPUT_UPLOAD_SARIF}"
 fi
 

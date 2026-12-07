@@ -10,11 +10,11 @@ Run it once without installing (`uvx`, which needs uv), install it on its own wi
 uvx agent-audit-kit scan .
 pipx install agent-audit-kit
 pip install agent-audit-kit
-docker run --rm -v "$PWD":/project ghcr.io/sattyamjjain/agent-audit-kit:0.6.39 scan /project
+docker run --rm -v "$PWD":/project ghcr.io/sattyamjjain/agent-audit-kit:0.7.0 scan /project
 ```
 
 `uvx agent-audit-kit scan .` runs the newest release. A CI job should run the
-same release every time, so name it there, as in `uvx agent-audit-kit@0.6.39 scan .`,
+same release every time, so name it there, as in `uvx agent-audit-kit@0.7.0 scan .`,
 the current release. `aak` is installed beside `agent-audit-kit` as a shorter name
 for the same command.
 
@@ -106,7 +106,7 @@ Add to `.pre-commit-config.yaml`:
 ```yaml
 repos:
   - repo: https://github.com/sattyamjjain/agent-audit-kit
-    rev: v0.6.39
+    rev: v0.7.0
     hooks:
       - id: agent-audit-kit
 ```
@@ -120,7 +120,7 @@ needs. Releases up to 0.6.39 published a hook that never ran: run
 ## GitHub Action
 
 ```yaml
-- uses: sattyamjjain/agent-audit-kit@v0.6.39
+- uses: sattyamjjain/agent-audit-kit@v0.7.0
   with:
     severity: low
     fail-on: high

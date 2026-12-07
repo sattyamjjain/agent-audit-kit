@@ -63,7 +63,7 @@ posture is. No penalty re-weighting is done in this report (that's a follow-up).
 
 ## Severity + category prevalence
 
-**All findings:** <!-- report:findings-critical -->1,294<!-- /report --> critical · <!-- report:findings-high -->211<!-- /report --> high · <!-- report:findings-medium -->4,940<!-- /report --> medium · <!-- report:findings-low -->424<!-- /report --> low.
+**All findings:** <!-- report:findings-critical -->1,294<!-- /report --> critical · <!-- report:findings-high -->211<!-- /report --> high · <!-- report:findings-medium -->4,941<!-- /report --> medium · <!-- report:findings-low -->424<!-- /report --> low.
 **Per-config:** <!-- report:critical-pct -->51.5<!-- /report -->% have ≥1 critical; <!-- report:high-pct -->4.9<!-- /report -->% have ≥1 high.
 
 <!-- report:category-table -->

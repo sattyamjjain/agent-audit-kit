@@ -147,7 +147,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: pip install agent-audit-kit==0.6.39
+      - run: pip install agent-audit-kit==0.7.0
       - run: |
           SOURCE_DATE_EPOCH=$(git log -1 --format=%ct) \
             aak evidence create . -o evidence.zip --predicate predicate.json

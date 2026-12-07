@@ -10,7 +10,7 @@ from __future__ import annotations
 import importlib
 from typing import TYPE_CHECKING, Any
 
-__version__ = "0.6.39"
+__version__ = "0.7.0"
 RULE_COUNT = 744
 SCANNER_COUNT = 149
 # Distinct public MCP server configs in the State-of-MCP-2026 corpus, measured from

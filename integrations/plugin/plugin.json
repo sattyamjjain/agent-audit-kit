@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "agent-audit-kit",
-  "version": "0.6.39",
+  "version": "0.7.0",
   "description": "Offline security checks for agent configuration: MCP servers, hooks, skills, plugins and instruction files.",
   "author": {
     "name": "Sattyam Jain",

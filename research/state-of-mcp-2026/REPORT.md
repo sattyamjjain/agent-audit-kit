@@ -254,9 +254,9 @@ notification.
 ## What changed in v1.8
 
 Version 1.8 rescans the same 2026-07-26 corpus with the agent-audit-kit code of
-2026-12-07. No config was added or removed, the harness and the feed snapshot did
-not change, and no rule reports a config it did not report before. Three rule fixes
-took findings off the corpus; no critical or high finding moved:
+2026-12-07. No config was added or removed, and the harness and the feed snapshot did
+not change. Three rule fixes took findings off the corpus and one new CVE pin added
+one; no critical or high finding moved:
 
 - **(xvii)** `AAK-MCP-006` read a server whose command is a Windows absolute path
   (`C:\...\python.exe`, `C:/Program Files/nodejs/node.exe`, `g:/.../python.exe`)
@@ -282,10 +282,14 @@ took findings off the corpus; no critical or high finding moved:
   --project ...` or `dotnet <file>.dll` lose one medium finding each, five of them
   their last, so the rule's count falls from 172 to 167 and `MCP05:2025` from 209
   to 205. No grade moves.
+- **(xx)** `AAK-MCP-N8NMCP-CVE-2026-144960-001`, a pin added for the CVE records of
+  2026-12-07, reports `n8n-mcp` below 2.98.1 on the one config that launches such a
+  version: one medium finding more. The config already had a supply-chain finding,
+  so no category figure moves, and no grade moves.
 
 Figures that moved: grades A to F, and the two that [PREVALENCE.md](PREVALENCE.md)
 derives from them (A or B 2,067 to 2,072; D or F 140 (6.1%) to 129 (5.6%));
-medium findings (4,957 to 4,940) and low findings (650 to 424); configs whose command uses a relative path (`AAK-MCP-006`,
+medium findings (4,957 to 4,941) and low findings (650 to 424); configs whose command uses a relative path (`AAK-MCP-006`,
 179 (7.8%) to 167 (7.3%)), fifth in the top-misconfiguration table; configs tripping
 `MCP05:2025` in the OWASP MCP tally ([PREVALENCE.md](PREVALENCE.md), 216 (9.4%) to
 205 (8.9%)); and `AAK-MCP-007`'s entry in `results.json`'s `rule_hit_rate`, 108
@@ -296,7 +300,7 @@ Every figure since v1.0, and the step that moved it; steps (0) to (viii) are
 [v1.1's](#what-changed-in-v11), (ix) is [v1.2's](#what-changed-in-v12), (x) is
 [v1.3's](#what-changed-in-v13), (xi) and (xii) are [v1.4's](#what-changed-in-v14),
 (xiii) is [v1.5's](#what-changed-in-v15), (xiv) to (xvi) are
-[v1.6's](#what-changed-in-v16) and (xvii) to (xix) are v1.8's, above. v1.7 moved no
+[v1.6's](#what-changed-in-v16) and (xvii) to (xx) are v1.8's, above. v1.7 moved no
 figure ([What changed in v1.7](#what-changed-in-v17)):
 
 | Figure | v1.0 | v1.1 | v1.2 | v1.3 | v1.4 | v1.5 | v1.6 | v1.7 | v1.8 | What moved it |
@@ -317,7 +321,7 @@ figure ([What changed in v1.7](#what-changed-in-v17)):
 | Grade F | 85 (3.7%) | 87 (3.8%) | 87 (3.8%) | 87 (3.8%) | 87 (3.8%) | 87 (3.8%) | 87 (3.8%) | 87 (3.8%) | <!-- report:grade-f -->84<!-- /report --> (<!-- report:grade-f-pct -->3.6<!-- /report -->%) | (0) +1 · (ii) -5 · (iii) -1 · (iv) -2 · (v) +9 · (xvii) -1 · (xviii) -2 |
 | Critical findings | 1,335 | 1,292 | 1,293 | 1,293 | 1,293 | 1,293 | 1,294 | 1,294 | <!-- report:findings-critical -->1,294<!-- /report --> | (ii) -46 · (iii) -3 · (v) +6 · (ix) +1 · (xvi) +1 |
 | High findings | 319 | 208 | 208 | 208 | 208 | 208 | 211 | 211 | <!-- report:findings-high -->211<!-- /report --> | (ii) -49 · (iv) -85 · (v) +23 · (xiv) +3 |
-| Medium findings | 4,432 | 4,930 | 4,930 | 4,936 | 4,935 | 4,954 | 4,957 | 4,957 | <!-- report:findings-medium -->4,940<!-- /report --> | (v) +645 · (vi) -160 · (viii) +13 · (x) +6 · (xii) -1 · (xiii) +19 · (xv) +1 · (xvi) +2 · (xvii) -11 · (xix) -6 |
+| Medium findings | 4,432 | 4,930 | 4,930 | 4,936 | 4,935 | 4,954 | 4,957 | 4,957 | <!-- report:findings-medium -->4,941<!-- /report --> | (v) +645 · (vi) -160 · (viii) +13 · (x) +6 · (xii) -1 · (xiii) +19 · (xv) +1 · (xvi) +2 · (xvii) -11 · (xix) -6 · (xx) +1 |
 | Low findings | 1,224 | 652 | 652 | 652 | 650 | 650 | 650 | 650 | <!-- report:findings-low -->424<!-- /report --> | (v) -572 · (xi) -2 · (xvii) -4 · (xviii) -222 |
 | Configs with a secret-exposure finding | 70 (3.0%) | 4 (0.2%) | 4 (0.2%) | 4 (0.2%) | 4 (0.2%) | 4 (0.2%) | 4 (0.2%) | 4 (0.2%) | <!-- report:cat-secret-n -->4<!-- /report --> (<!-- report:cat-secret-pct -->0.2<!-- /report -->%) | (v) -66 |
 | Configs with a transport-security finding | 42 (1.8%) | 53 (2.3%) | 53 (2.3%) | 53 (2.3%) | 53 (2.3%) | 53 (2.3%) | 53 (2.3%) | 53 (2.3%) | <!-- report:cat-transport-n -->53<!-- /report --> (<!-- report:cat-transport-pct -->2.3<!-- /report -->%) | (viii) +11 |

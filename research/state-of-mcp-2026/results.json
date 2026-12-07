@@ -23,7 +23,7 @@
   "severity_totals": {
     "critical": 1294,
     "high": 211,
-    "medium": 4940,
+    "medium": 4941,
     "low": 424
   },
   "transport_distribution": {
@@ -360,6 +360,10 @@
       "pct": 0.0
     },
     "AAK-MCP-GITLAB-ZEREIGHT-CVE-2026-61560-001": {
+      "configs": 1,
+      "pct": 0.0
+    },
+    "AAK-MCP-N8NMCP-CVE-2026-144960-001": {
       "configs": 1,
       "pct": 0.0
     },

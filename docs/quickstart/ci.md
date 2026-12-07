@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: sattyamjjain/agent-audit-kit@v0.6.39
+      - uses: sattyamjjain/agent-audit-kit@v0.7.0
         id: scan
         with:
           fail-on: high
