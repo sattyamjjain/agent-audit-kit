@@ -12,23 +12,29 @@ The GitHub Actions workflows, plus Dependabot, CODEOWNERS, the issue and PR temp
 
 ```
 .github/workflows/
-  ci.yml                 # test + counts jobs
+  ci.yml                 # test (Python 3.9 to 3.13), test-os (Windows, macOS) and counts jobs
   release.yml            # on a tag: the gates, then build, pypi, bundle-and-sign, github-release, metadata-sync;
                          # then mcp-registry, plugin-mirror, vscode-extension (each needs pypi; none blocks a publish job),
-                         # feeds-bundle(-attach), and verify-attestations (docs/verify.md's checks, gates nothing)
-  build-and-attest.yml   # reusable: builds and attests the wheel, sdist, image, CI templates archive and six standalone binaries (the SLSA signer;
-                         # binaries from packaging/, matrix = packaging/assets.py TARGETS, each smoke-tested offline on its
-                         # own runner); release.yml's `build` calls it, build-dry-run.yml runs it by hand with push: false
+                         # the package-manager channels homebrew-tap, scoop-bucket and winget (after github-release),
+                         # feeds-bundle(-attach), ci-templates (attaches the rendered archive), and verify-attestations
+                         # (docs/verify.md's checks, gates nothing)
+  build-and-attest.yml   # reusable, the attestations' signer: `version` (a pushing run refuses a version that is not its tag),
+                         # `wheel` (wheel + sdist), `image`, `ci-templates` (pushing runs only), and the standalone `binaries`
+                         # from packaging/ (matrix = packaging/assets.py TARGETS, each smoke-tested offline on its own runner)
+                         # plus their checksums; release.yml's `build` calls it, build-dry-run.yml runs it by hand with push: false
   sync-rule-count.yml, coverage-page.yml, badge-ox-coverage.yml, sync-repo-metadata.yml, malicious-feed-bundle.yml
                          # the bots: each pushes its own branch and opens a PR via scripts/bot_pr.py, never pushing main (docs/RELEASING.md §6)
   registry-parity.yml    # daily: does the declared version exist on PyPI?
-  link-check.yml         # lychee, the `index-cadence` job, daily nav liveness
-  mcp-security-index.yml # deploys the docs site to gh-pages
+  link-check.yml         # lychee, docs-build, reviewed-dates, the `index-cadence` job, daily nav liveness
+  mcp-security-index.yml # weekly index snapshot; deploys the docs site to gh-pages, on a change to agent_audit_kit/ too
+                         # (a new rule has no page until it runs)
   cve-watcher.yml        # files CVE issues through scripts/cve_watcher.py; the daily ageing gate
   vscode-extension.yml, zed-extension.yml
                          # build, test and package the editor extensions on a change under their trees; neither publishes
-  agent-plugin.yml       # on a change under integrations/: skills-ref, `claude plugin validate --strict`, `mcp-publisher validate`
-  self-scan.yml, llm-scan-canary.yml (weekly, needs its API-key secret), docker-nightly.yml, ...
+  agent-plugin.yml       # on a change under integrations/, agent_audit_kit/{integrate,gate,mcp_server}/ or the two plugin
+                         # scripts: skills-ref, `claude plugin validate --strict`, `mcp-publisher validate`
+  playground.yml         # runs the built wheel in Node's pyodide at the version docs/playground/ pins
+  self-scan.yml, llm-scan-canary.yml (weekly, needs its API-key secret), docker-nightly.yml, codeql.yml, scorecard.yml, ...
 ```
 
 <!-- END AUTO-MANAGED -->
@@ -36,10 +42,11 @@ The GitHub Actions workflows, plus Dependabot, CODEOWNERS, the issue and PR temp
 <!-- AUTO-MANAGED: conventions -->
 ## Module-Specific Conventions
 
-- Workflows pin every action to a commit SHA, grant read only at the top level with write scopes on the job that uses them, and pass `persist-credentials: false` on a checkout unless its job pushes (#1251, #1252, #1254).
+- Workflows pin every action to a commit SHA, grant read only at the top level with write scopes on the job that uses them, and pass `persist-credentials: false` on a checkout unless its job pushes (#1251, #1252, #1254). In `release.yml` only `plugin-mirror`, `homebrew-tap` and `scoop-bucket` keep a checkout's credential, each for its own repository (`tests/test_releasing_doc.py`).
 - `sync-rule-count.yml` runs on a push to main touching `rules.json`, `agent_audit_kit/rules/`, `agent_audit_kit/scanners/`, `bundle.py` or the two sync scripts; it only catches drift a PR left behind.
-- `release.yml`: `test` re-runs the suite on the tagged commit on `ubuntu-24.04`, since 26.04 has no 3.9 build. `description-liveness`, `count-liveness` and `cve-latency` turn the run red but gate nothing, as do `mcp-registry`, `plugin-mirror` and `vscode-extension`, which skip with a step-summary notice when an owner secret or account is missing (`github-release` runs whatever `vscode-extension` did, so `metadata-sync` carries an explicit `if:`); `docs/RELEASING.md` names every job, held to the workflow by `tests/test_releasing_doc.py`. `build` calls `build-and-attest.yml` with no secrets (a called workflow gets `GITHUB_TOKEN` anyway); attesting there, not in `release.yml`, keeps the signer apart from the publishing environment, and no step there may use the `type=gha` cache (`tests/test_release_supply_chain.py`). Its `image` job runs the documented `docker run` on the loaded amd64 image before pushing, then pushes amd64 and arm64 (arm64 under QEMU, #885) and runs `--version` on the pushed arm64 image, so arm64 is checked only after the tags move. Trivy scans the image here and in `docker-nightly.yml` (#1061), but neither step sets an exit code, so it gates nothing, and only the nightly uploads its SARIF. `bundle-and-sign` builds its SBOM with `scripts/release_sbom.py` from the package alone in an empty venv rather than with `aak sbom .` on this repo.
-- Time-based checks run on crons, never as release gates: `registry-parity` daily (declared version on PyPI), nav liveness daily in `link-check.yml`, `--check-queue` beside the ageing gate on `cve-watcher.yml`'s daily cron, and the `--llm-scan` canary weekly in `llm-scan-canary.yml` (#979), which only reports that it did not run until its API-key secret exists.
+- `release.yml`: `test` re-runs the suite on the tagged commit on `ubuntu-24.04`, since 26.04 has no 3.9 build. `description-liveness`, `count-liveness` and `cve-latency` turn the run red but gate nothing, as do the jobs after PyPI: `mcp-registry` (OIDC login, no secret), and `plugin-mirror`, `vscode-extension` and the `distribution`-environment channels `homebrew-tap`, `scoop-bucket` and `winget`, each of which skips with a step-summary notice and stays green when its owner secret, account or first listing is missing (docs/RELEASING.md section 8). `github-release` runs whatever `vscode-extension` did, so every job behind it carries an explicit `if: ${{ !cancelled() && ... }}`; `docs/RELEASING.md` names every job and states how many, held to the workflow by `tests/test_releasing_doc.py`. `build` calls `build-and-attest.yml` with no secrets (a called workflow gets `GITHUB_TOKEN` anyway); attesting there, not in `release.yml`, keeps the signer apart from the publishing environment, and no step there may use the `type=gha` cache (`tests/test_release_supply_chain.py`). Its `image` job runs the documented `docker run` on the loaded amd64 image before pushing, then pushes amd64 and arm64 (arm64 under QEMU, #885) and runs `--version` on the pushed arm64 image, so arm64 is checked only after the tags move. Trivy scans the image here and in `docker-nightly.yml` (#1061), but neither step sets an exit code, so it gates nothing, and only the nightly uploads its SARIF. `bundle-and-sign` builds its SBOM with `scripts/release_sbom.py` from the package alone in an empty venv rather than with `aak sbom .` on this repo.
+- Time-based checks run on crons, never as release gates: `registry-parity` daily (declared version on PyPI), the live repo description daily in `description-liveness.yml`, nav liveness daily in `link-check.yml`, `--check-queue` beside the ageing gate on `cve-watcher.yml`'s daily cron, and the `--llm-scan` canary weekly in `llm-scan-canary.yml` (#979), which only reports that it did not run until its API-key secret exists.
+- The README's index-cadence line is derived from the live MCP Security Index history, so it goes stale with no commit: each snapshot `mcp-security-index.yml` publishes turns the `index-cadence` job in `link-check.yml` red on any PR touching `**/*.md`, `docs/**` or `mkdocs.yml` until `python scripts/index_cadence.py` (network) re-renders it. A snapshot older than `--max-age-days` fails the job too, and re-rendering does not clear that.
 
 <!-- END AUTO-MANAGED -->
 
