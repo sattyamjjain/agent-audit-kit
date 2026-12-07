@@ -104,7 +104,7 @@ _STR_ACCUMULATE_RE = re.compile(
 _SIZE_GUARD_RE = re.compile(
     r"""
     (?:
-        headers\s*\[\s*['"]content-length['"]    # req.headers['content-length']
+        headers\s*\[\s*['"]content-length['"]    # a content-length header lookup
       | maxMessageSize                           # upstream config
       | maxBodySize                              # express/fastify idiom
       | bodyLimit                                # fastify
