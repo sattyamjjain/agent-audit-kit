@@ -354,7 +354,9 @@ def test_silence_is_not_probed_within_the_timeout(serve) -> None:
 
 
 def test_a_refused_connection_is_not_probed() -> None:
-    result = pq_probe.probe("127.0.0.1", _free_port(), timeout=2)
+    # Windows refuses a closed loopback port only after about 2 s of SYN retries, so a
+    # 2 s timeout there reads as "no answer"; 4 s leaves room for the refusal.
+    result = pq_probe.probe("127.0.0.1", _free_port(), timeout=4)
     assert result.outcome == pq_probe.NOT_PROBED and "could not connect" in (result.reason or "")
 
 
