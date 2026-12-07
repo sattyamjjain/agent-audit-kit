@@ -403,6 +403,30 @@ NETWORK_SURFACES: tuple[NetworkSurface, ...] = (
         modules=("agent_audit_kit/integrations/notify.py",),
     ),
     NetworkSurface(
+        command="bitbucket-insights",
+        trigger="Always, unless `--dry-run`",
+        flag="",
+        env="",
+        endpoints=(
+            "`api.bitbucket.org` only, over HTTPS on port 443 with the certificate and host name checked, "
+            "connecting directly (no proxy) and following no redirect: `DELETE` and `PUT` "
+            "`/2.0/repositories/<workspace>/<repo>/commit/<commit>/reports/<id>`, then `POST` its `/annotations`"
+        ),
+        sends=(
+            "From the SARIF file it is given: a report (counts per severity, PASSED or FAILED at `--fail-on`, "
+            "the scanner's version) and up to 1,000 annotations, 100 per request, each with rule id and title, "
+            "severity, file and line, the finding's message with its evidence redacted again, and the "
+            "remediation. At most 12 requests, 10 seconds each"
+        ),
+        auth_used=(
+            "`AAK_BITBUCKET_TOKEN` as a bearer token, never printed; the workspace, repository and commit come "
+            "from `BITBUCKET_WORKSPACE`, `BITBUCKET_REPO_SLUG` and `BITBUCKET_COMMIT`"
+        ),
+        repo_settable=False,
+        notes="It reads the SARIF file and the environment only, no config file, so the scanned repository cannot turn it on",
+        modules=("agent_audit_kit/commands/bitbucket_insights.py",),
+    ),
+    NetworkSurface(
         command="proxy",
         trigger="`--target` (`--stdio` relays pipes and opens no connection)",
         flag="--target",
@@ -603,6 +627,9 @@ NETWORK_SURFACES: tuple[NetworkSurface, ...] = (
 #: Network column of docs/cli.md. "No" means it never does. A cell that is not
 #: "No" names the flag or variable of every row for its command.
 COMMAND_NETWORK: dict[str, str] = {
+    "bitbucket-insights": (
+        "Always, unless `--dry-run`: `api.bitbucket.org` over HTTPS, with the token in `AAK_BITBUCKET_TOKEN`"
+    ),
     "check-file": "No (it never fetches the card `AAK_FETCH_SERVER_CARD_URL` names)",
     "corpus update": "Always: the corpus manifest from this repository on GitHub, and the files it lists",
     "coverage": "No",

@@ -1,0 +1,51 @@
+# agent-audit-kit for CircleCI
+#
+# Copy the job into your .circleci/config.yml (or this file, as it is, to
+# .circleci/config.yml). It installs one release from PyPI into CircleCI's
+# Python image.
+#
+# What appears where. CircleCI has no security view, so:
+#
+#   store_test_results  the job's Tests tab, from JUnit whose failures are
+#                       exactly the findings the scan fails on.
+#   store_artifacts     aak.sarif, for any SARIF viewer, and aak.html, one
+#                       self-contained page of the findings that loads nothing
+#                       and runs no script.
+#
+# Both steps run when the scan step fails the job, too.
+#
+# Each GitHub release attaches ci-templates-X.Y.Z.tar.gz, where the install step
+# checks the downloaded wheel against the SHA-256 of the one the release built
+# and attested:
+#
+#   gh attestation verify agent_audit_kit-X.Y.Z-py3-none-any.whl \
+#     --repo sattyamjjain/agent-audit-kit \
+#     --signer-workflow sattyamjjain/agent-audit-kit/.github/workflows/build-and-attest.yml
+
+version: 2.1
+
+jobs:
+  agent-audit-kit:
+    docker:
+      - image: cimg/python:3.12
+    steps:
+      - checkout
+      - run:
+          name: Install agent-audit-kit
+          command: pip install "agent-audit-kit==0.6.39"
+      - run:
+          name: AgentAuditKit scan
+          command: |
+            mkdir -p test-results/aak
+            agent-audit-kit scan . --format sarif -o aak.sarif --extra-report junit=test-results/aak/results.xml --extra-report html=aak.html --fail-on high
+      - store_test_results:
+          path: test-results
+      - store_artifacts:
+          path: aak.sarif
+      - store_artifacts:
+          path: aak.html
+
+workflows:
+  agent-audit-kit:
+    jobs:
+      - agent-audit-kit

@@ -75,6 +75,7 @@ and which credential is read.
 | [`aak update`](#aak-update) | Update the vulnerability database, the malicious-release feed and the advisory feed. | Always, unless `--import` or `--export` with `--no-refresh`: the vulnerability database from this repository on GitHub, OSV's exports, NVD (`--nvd-days 0` skips it), and GitHub's advisory API with `--github-malware`; Sigstore and an OIDC sign-in with `--sign` |
 | [`aak notify`](#aak-notify) | Run a scan and dispatch findings to configured notification sinks. | To the sinks in your notify config (`--config`, else `notify.yaml` in `AAK_HOME`), unless `--dry-run`; its scan also reads `AAK_FETCH_SERVER_CARD_URL` |
 | [`aak watch-cve`](#aak-watch-cve) | \[experimental\] Poll the NVD feed and print each CVE not seen before. | Only with `--online` (NVD) |
+| [`aak bitbucket-insights`](#aak-bitbucket-insights) | Post a SARIF report to Bitbucket Code Insights (needs AAK_BITBUCKET_TOKEN). | Always, unless `--dry-run`: `api.bitbucket.org` over HTTPS, with the token in `AAK_BITBUCKET_TOKEN` |
 
 #### Editor and runtime
 
@@ -366,7 +367,7 @@ A pin file that exists but cannot be read (not valid JSON, not UTF-8, not a map 
 Every option of every command except `aak scan`, whose flags are in [Scan flags](#scan-flags) above. Hidden options are left out, as `--help` leaves them out.
 
 <!-- cli-options:begin -->
-`--help` works on every command and `--version` on every command except `aak check-file`, `aak corpus update`, `aak evidence create`, `aak evidence verify`, `aak hook`, `aak integrate`, `aak mcp serve`, `aak mcp tools`, `aak pipelock import`, `aak rule show`, `aak rule list`, `aak rule lint`, `aak rule validate`, `aak rule test` and `aak vet`, so neither is repeated in the tables below.
+`--help` works on every command and `--version` on every command except `aak bitbucket-insights`, `aak check-file`, `aak corpus update`, `aak evidence create`, `aak evidence verify`, `aak hook`, `aak integrate`, `aak mcp serve`, `aak mcp tools`, `aak pipelock import`, `aak rule show`, `aak rule list`, `aak rule lint`, `aak rule validate`, `aak rule test` and `aak vet`, so neither is repeated in the tables below.
 
 ### `aak`
 
@@ -378,6 +379,18 @@ AgentAuditKit -- Security scanner for MCP-connected AI agent pipelines.
 |---|---|---|---|
 | `--emit-coverage` | flag | off | Emit the per-rule framework coverage crosswalk (id, severity, CVEs, OWASP MCP, OWASP Agentic, NSA MCP CSI, EU AI Act) and exit. |
 | `--format` | `json`, `md` | `md` | Output format for --emit-coverage (default: md). |
+
+### `aak bitbucket-insights`
+
+Post a SARIF report to Bitbucket Code Insights (needs AAK_BITBUCKET_TOKEN).
+
+`aak bitbucket-insights [OPTIONS] SARIF`
+
+| Option | Value | Default | What it does |
+|---|---|---|---|
+| `--report-id` | text | `agent-audit-kit` | The Code Insights report id; a second id keeps a second report on the same commit. |
+| `--fail-on` | `critical`, `high`, `medium`, `low`, `none` | `critical` | The report reads FAILED when an open finding is at or above this severity. Gates nothing. |
+| `--dry-run` | flag | off | Print the requests as JSON and connect to nothing; no token needed. |
 
 ### `aak check-file`
 

@@ -20,17 +20,37 @@ installs anything.
 
 | Job | What it does |
 |---|---|
-| `agent-audit-kit` | The gate: fails the pipeline on findings at `AAK_FAIL_ON` or above. Files no report. |
-| `agent-audit-kit-sarif` | The report: runs with `--fail-on none`, so it always succeeds, and files `agent-audit-results.sarif` under `artifacts:reports:sarif`. |
+| `agent-audit-kit` | The gate: fails the pipeline on findings at `AAK_FAIL_ON` or above, and files `aak-junit.xml` under `artifacts:reports:junit`, whose failures are exactly the findings it fails on. |
+| `agent-audit-kit-report` | The report: runs with `--fail-on none`, so it always succeeds, and files `gl-sast-report.json` (`--format gitlab-sast`, schema 15.2.4) under `artifacts:reports:sast`, with the same findings as `aak.sarif` kept beside it. |
 
-They are two jobs because GitLab ingests a report only from a job that succeeds
-(see [With SARIF Output](#with-sarif-output)). `reports:sarif` needs GitLab
-Ultimate 19.1 or later. On Free and Premium the SARIF file is still kept as a
-job artifact; AAK does not yet write GitLab's own SAST report format, which
-those tiers can download from the pipeline.
+They are two jobs because GitLab ingests a security report only from a job that
+succeeds (see [With SARIF Output](#with-sarif-output)), while it reads a JUnit
+report from a failed job too (`artifacts:when: always`).
+
+| Tier | What you see |
+|---|---|
+| Free, Premium | The merge request's test summary and the pipeline's **Tests** tab (JUnit); the SAST report as a download on the pipeline. |
+| Ultimate | Also the pipeline's **Security** tab, the merge request security widget and the vulnerability report. |
+
+On Ultimate 19.1 or later you can file the SARIF instead of the SAST report: the
+template carries the `sarif: aak.sarif` line, commented out, under
+`reports:`.
 
 The template at each release tag runs that release's image, so upgrading is one
-edit: the tag in the URL.
+edit: the tag in the URL. Check the image once, when you adopt a release, then
+pin its digest:
+
+```bash
+gh attestation verify oci://ghcr.io/sattyamjjain/agent-audit-kit@sha256:<digest> \
+  --repo sattyamjjain/agent-audit-kit \
+  --signer-workflow sattyamjjain/agent-audit-kit/.github/workflows/build-and-attest.yml
+```
+
+Each GitHub release also attaches `ci-templates-X.Y.Z.tar.gz`, with this template
+already pinned to the release's digest; include that copy from your own
+repository to run exactly the image you verified ([Verify a
+release](verify.md#the-ci-templates)). The template's source is
+[`ci/gitlab/agent-audit-kit.gitlab-ci.yml`](https://github.com/sattyamjjain/agent-audit-kit/blob/main/ci/gitlab/agent-audit-kit.gitlab-ci.yml).
 
 | Variable | Default | Meaning |
 |---|---|---|
@@ -59,7 +79,7 @@ stage it has:
 ```yaml
 agent-audit-kit:
   stage: security
-agent-audit-kit-sarif:
+agent-audit-kit-report:
   stage: security
 ```
 
@@ -80,6 +100,36 @@ agent-security-scan:
   script:
     - pip install agent-audit-kit
     - agent-audit-kit scan . --fail-on high --format json
+```
+
+## With the SAST and JUnit reports
+
+What the template does, written out. The gate files JUnit, which GitLab reads
+from a failed job; the report job files the SAST report, which it reads only from
+a job that succeeds:
+
+```yaml
+agent-security-scan:
+  stage: test
+  image: python:3.12-slim
+  script:
+    - pip install agent-audit-kit
+    - agent-audit-kit scan . --fail-on high --extra-report junit=aak-junit.xml
+  artifacts:
+    when: always
+    reports:
+      junit: aak-junit.xml
+
+agent-security-sast:
+  stage: test
+  image: python:3.12-slim
+  script:
+    - pip install agent-audit-kit
+    - agent-audit-kit scan . --format gitlab-sast -o gl-sast-report.json --fail-on none
+  artifacts:
+    when: always
+    reports:
+      sast: gl-sast-report.json
 ```
 
 ## With SARIF Output

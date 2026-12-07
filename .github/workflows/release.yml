@@ -538,6 +538,8 @@ jobs:
             docker pull ghcr.io/sattyamjjain/agent-audit-kit:${{ steps.version.outputs.version }}
             ```
 
+            Image digest: `${{ needs.build.outputs.image-digest }}`. `ci-templates-${{ steps.version.outputs.version }}.tar.gz`, attached once this release exists, holds the CI templates (GitLab, Azure Pipelines, Jenkins, Bitbucket, CircleCI, Tekton) pinned to it.
+
             **GitHub Action:**
             ```yaml
             - uses: sattyamjjain/agent-audit-kit@${{ github.ref_name }}
@@ -1037,6 +1039,32 @@ jobs:
           cd feeds
           sha256sum --check "$BUNDLE.sha256"
           gh release upload "$GITHUB_REF_NAME" "$BUNDLE" "$BUNDLE.sha256" "$BUNDLE.sigstore.json" \
+            --repo "$GITHUB_REPOSITORY" --clobber
+
+  # The CI templates pinned to this release's image digest and wheel hash, which
+  # build-and-attest.yml rendered and attested (scripts/render_ci_templates.py).
+  # Attached after the release exists, like the feed bundle, so a failure here
+  # leaves the release without the archive and holds nothing else.
+  ci-templates:
+    name: Attach the CI templates
+    needs: [build, github-release]
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.github-release.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download the rendered templates
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.build.outputs.ci-templates-artifact }}
+          path: ci-templates
+
+      - name: Attach them to the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh release upload "$GITHUB_REF_NAME" "ci-templates/ci-templates-${GITHUB_REF_NAME#v}.tar.gz" \
             --repo "$GITHUB_REPOSITORY" --clobber
 
   # --------------------------------------------------------------------------

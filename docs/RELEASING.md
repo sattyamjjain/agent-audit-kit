@@ -42,17 +42,20 @@ hook). Most surfaces are anchor-pinned. **One surface is not** — see §3.
 
 - `git tag vX.Y.Z <merge-commit>` after the PR is squash-merged.
 - `git push origin vX.Y.Z` triggers `release.yml`.
-- Watch the 17 release jobs, named as `release.yml` names them. Six start at once:
+- Watch the 18 release jobs, named as `release.yml` names them. Six start at once:
   Test suite (tagged commit), CVE-response gate, Bundled feeds fresh at tag,
   Repo description liveness, Repo-wide count liveness and CVE-to-rule latency
   doc. Build and attest the wheel and image, Rule bundle + SBOM (Sigstore) and
   Feed bundle (Sigstore) wait for the test suite, the CVE gate and the
   bundled-feeds gate. Build and attest the wheel and image calls
   `.github/workflows/build-and-attest.yml`, whose jobs the run shows under it:
-  Release version, Build and attest the wheel and sdist, and Build, smoke-test
-  and attest the image, which pushes the image to GHCR. That reusable workflow,
-  not `release.yml`, signs the SLSA provenance of the wheel, the sdist and the
-  image and the image's SBOM attestation ([Verify a release](verify.md)). Publish
+  Release version, Build and attest the wheel and sdist, Build, smoke-test and
+  attest the image, which pushes the image to GHCR, and Render and attest the CI
+  templates, which pins the templates under `ci/` to the pushed image's digest and
+  the wheel's hash (`scripts/render_ci_templates.py`). That reusable workflow,
+  not `release.yml`, signs the SLSA provenance of the wheel, the sdist, the image
+  and the templates archive and the image's SBOM attestation ([Verify a
+  release](verify.md)). Publish
   to PyPI waits for the same three gates and the build, and publishes the wheel
   and sdist the build attested. Three more publish what the release describes,
   once PyPI has it: Publish the VS Code extension waits for the same three gates
@@ -66,7 +69,9 @@ hook). Most surfaces are anchor-pinned. **One surface is not** — see §3.
   release. The feed bundle refreshes the feeds itself (`update --nvd-days 30`,
   with `NVD_API_KEY` from the repository secret when set), so a slow or failed
   download delays or drops only that asset, never the release; re-run the two
-  jobs to attach it. Two jobs run last, once the release exists: Verify the
+  jobs to attach it. Attach the CI templates waits for the release and the build,
+  and adds `ci-templates-X.Y.Z.tar.gz`, whose image digest the release notes
+  print. Two jobs run last, once the release exists: Verify the
   published release runs the checks of [Verify a release](verify.md) against
   what was published (§4), and Sync repo metadata proposes the README and docs
   pins as a pull request (§6), which you merge after the tag.

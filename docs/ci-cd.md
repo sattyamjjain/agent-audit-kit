@@ -59,7 +59,8 @@ run `pre-commit autoupdate`.
 ## GitLab CI
 
 Include the [template](gitlab-ci.md#include-the-template) from a release tag.
-It adds a gating job and a SARIF report job:
+It adds a gating job that files JUnit and a report job that files GitLab's SAST
+report:
 
 ```yaml
 include:
@@ -83,15 +84,22 @@ agent-audit:
 from a job that succeeds, hence `--fail-on none`: gate in a separate job. See
 [GitLab CI](gitlab-ci.md#with-sarif-output).
 
-## Jenkins
+## Other CI systems
 
-```groovy
-stage('MCP Security') {
-    sh 'pip install agent-audit-kit'
-    sh 'agent-audit-kit scan . --ci --severity high --format sarif -o report.sarif'
-    recordIssues tool: sarif(pattern: 'report.sarif')
-}
-```
+Each has a tested template under `ci/` that reaches the platform's own view of
+the findings:
+
+| Platform | Where the findings appear | Page |
+|---|---|---|
+| Azure Pipelines | Advanced Security alerts, the Tests tab, `CodeAnalysisLogs` | [Azure Pipelines](azure-pipelines.md) |
+| Jenkins | The Warnings NG view (SARIF), the Test Result page | [Jenkins](jenkins.md) |
+| Bitbucket Pipelines | Code Insights on the pull request (`aak bitbucket-insights`), the Tests tab | [Bitbucket Pipelines](bitbucket-pipelines.md) |
+| CircleCI | The Tests tab, SARIF and HTML artifacts | [CircleCI](circleci.md) |
+| Tekton | SARIF and JUnit in the workspace, an `exit-code` result | [Tekton](tekton.md) |
+| Buildkite, AWS CodeBuild, Google Cloud Build, Harness | Untested fragments | [Other CI systems](ci-generic-container.md) |
+
+Each template pins one release, and each GitHub release attaches
+`ci-templates-X.Y.Z.tar.gz`, the same files pinned to that release's image digest.
 
 ## Evidence Artifacts
 

@@ -1,0 +1,45 @@
+# agent-audit-kit for Bitbucket Pipelines
+#
+# Copy the step into your bitbucket-pipelines.yml (or this file, as it is, to
+# the repository root). It runs the release's image; Pipelines replaces an
+# image's entrypoint with its own shell, so the CLI's entrypoint is no problem.
+#
+# What appears where:
+#
+#   Code Insights  `aak bitbucket-insights` posts the SARIF as a Code Insights
+#                  security report on the commit, with up to 1,000 annotations,
+#                  which pull requests show on the changed lines and in the
+#                  Reports panel. It runs in `after-script`, so it posts when
+#                  the scan fails the step too, and it never changes the step's
+#                  result: the scan's exit code is the gate.
+#   Tests          Pipelines reads JUnit from any `test-results` directory, so
+#                  the step's Tests tab lists the findings the scan fails on.
+#
+# Code Insights needs a token. Create a repository access token (Repository
+# settings > Access tokens) and store it as a secured repository variable named
+# AAK_BITBUCKET_TOKEN. The command reads the workspace, repository and commit
+# from the variables Pipelines sets, sends them and the token to
+# api.bitbucket.org over HTTPS only, and never prints the token.
+#
+# Check the image once, when you adopt a release, and then pin its digest
+# (`image: ghcr.io/...:X.Y.Z@sha256:<digest>`):
+#
+#   gh attestation verify oci://ghcr.io/sattyamjjain/agent-audit-kit@sha256:<digest> \
+#     --repo sattyamjjain/agent-audit-kit \
+#     --signer-workflow sattyamjjain/agent-audit-kit/.github/workflows/build-and-attest.yml
+#
+# Each GitHub release attaches ci-templates-X.Y.Z.tar.gz, this file with the
+# image already pinned to the release's digest.
+
+pipelines:
+  default:
+    - step:
+        name: AgentAuditKit
+        image: ghcr.io/sattyamjjain/agent-audit-kit:0.6.39
+        script:
+          - mkdir -p test-results
+          - agent-audit-kit scan . --format sarif -o aak.sarif --extra-report junit=test-results/aak-junit.xml --fail-on high
+        after-script:
+          - agent-audit-kit bitbucket-insights aak.sarif --fail-on high
+        artifacts:
+          - aak.sarif

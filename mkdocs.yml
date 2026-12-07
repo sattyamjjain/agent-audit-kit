@@ -84,7 +84,11 @@ nav:
       - CI/CD integration: ci-cd.md
       - GitLab CI: gitlab-ci.md
       - Azure Pipelines: azure-pipelines.md
+      - Jenkins: jenkins.md
+      - Bitbucket Pipelines: bitbucket-pipelines.md
       - CircleCI: circleci.md
+      - Tekton: tekton.md
+      - Other CI systems: ci-generic-container.md
       - Feeds on a host with no network: how-to/air-gapped-ci.md
   - Integrations:
       - 'Notifications: Slack, PagerDuty, Linear, Jira, Teams, webhook': integrations/notify.md

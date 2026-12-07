@@ -81,9 +81,16 @@ _SURFACES = ("agent_audit_kit.surfaces",)
 _LLM = ("agent_audit_kit.llm_scan",)
 _PROBE = ("agent_audit_kit.pq_probe",)
 _PLAYGROUND = ("agent_audit_kit.playground",)
+_BITBUCKET = ("agent_audit_kit.commands.bitbucket_insights",)
 _ON_WORDS = "`1`, `true`, `yes` or `on`"
 
 ENV_VARS: tuple[EnvVar, ...] = (
+    EnvVar(
+        "AAK_BITBUCKET_TOKEN",
+        "The Bitbucket repository or workspace access token `aak bitbucket-insights` sends, as a bearer token, "
+        "to `api.bitbucket.org` over HTTPS and nowhere else. Never printed. `--dry-run` needs none.",
+        _BITBUCKET, network=True, secret=True, since=UNRELEASED,
+    ),
     EnvVar(
         "AAK_FETCH_SERVER_CARD_URL",
         "`aak scan` fetches the MCP server card at this URL and checks it with the server-card rules. "
@@ -156,6 +163,21 @@ ENV_VARS: tuple[EnvVar, ...] = (
         "Windows: the Roaming folder client configs are looked for in (`aak discover`, `--include-user-config`, "
         "`--machine`). Default `~\\AppData\\Roaming`.",
         _SURFACES, since=UNRELEASED,
+    ),
+    EnvVar(
+        "BITBUCKET_COMMIT",
+        "Bitbucket Pipelines sets it: the commit `aak bitbucket-insights` posts its report for, in the request path.",
+        _BITBUCKET, network=True, since=UNRELEASED,
+    ),
+    EnvVar(
+        "BITBUCKET_REPO_SLUG",
+        "Bitbucket Pipelines sets it: the repository `aak bitbucket-insights` posts to, in the request path.",
+        _BITBUCKET, network=True, since=UNRELEASED,
+    ),
+    EnvVar(
+        "BITBUCKET_WORKSPACE",
+        "Bitbucket Pipelines sets it: the workspace `aak bitbucket-insights` posts to, in the request path.",
+        _BITBUCKET, network=True, since=UNRELEASED,
     ),
     EnvVar(
         "CLAUDE_CONFIG_DIR",

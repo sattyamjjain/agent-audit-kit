@@ -9,6 +9,10 @@ project's ``build`` and ``deploy`` jobs stopped resolving) and ran only when
 one of nine paths changed. Nothing a release ran looked at the file, so the pin
 never moved; ``scripts/sync_repo_metadata.py --write`` moves it now.
 
+From 0.7.0 the report job files AAK's own GitLab SAST report (`--format
+gitlab-sast`), which every tier reads, with the SARIF kept beside it for
+Ultimate, and the gate files JUnit, which GitLab reads from a failed job too.
+
 https://docs.gitlab.com/user/application_security/detect/sarif/
 """
 
@@ -30,8 +34,10 @@ REPO = Path(__file__).resolve().parent.parent
 TEMPLATE = REPO / "ci" / "gitlab" / "agent-audit-kit.gitlab-ci.yml"
 IMAGE = "ghcr.io/sattyamjjain/agent-audit-kit:${AAK_VERSION}"
 GATE = "agent-audit-kit"
-REPORT = "agent-audit-kit-sarif"
-SARIF_FILE = "agent-audit-results.sarif"
+REPORT = "agent-audit-kit-report"
+SAST_FILE = "gl-sast-report.json"
+SARIF_FILE = "aak.sarif"
+JUNIT_FILE = "aak-junit.xml"
 
 # Top-level keywords that act on the whole pipeline. In an included file each
 # one merges into, or replaces, the including project's own: `stages:` was the
@@ -100,10 +106,10 @@ def _option_value(argv: list[str], *names: str) -> str | None:
 def test_the_template_parses_and_keeps_its_jobs() -> None:
     """Projects extend `.agent-audit-kit` (the header says to), so it stays the gate."""
     config = _config()
-    for name in (".agent-audit-kit-base", ".agent-audit-kit", ".agent-audit-kit-sarif", GATE, REPORT):
+    for name in (".agent-audit-kit-base", ".agent-audit-kit", ".agent-audit-kit-report", GATE, REPORT):
         assert isinstance(config.get(name), dict), f"the template lost its {name!r} job"
     assert config[GATE]["extends"] == ".agent-audit-kit"
-    assert config[REPORT]["extends"] == ".agent-audit-kit-sarif"
+    assert config[REPORT]["extends"] == ".agent-audit-kit-report"
     assert set(_jobs()) == {GATE, REPORT}
 
 
@@ -142,27 +148,37 @@ def test_both_jobs_run_the_release_image() -> None:
         assert job["stage"] == "test"
 
 
-def test_the_report_job_files_sarif_from_a_job_that_cannot_fail() -> None:
+def test_the_report_job_files_sast_from_a_job_that_cannot_fail() -> None:
     job = _jobs()[REPORT]
     argv = _argv(job)
-    assert _reports(job) == {"sarif": SARIF_FILE}
+    assert _reports(job) == {"sast": SAST_FILE}
     assert job["artifacts"]["when"] == "always"
-    assert SARIF_FILE in job["artifacts"]["paths"]
-    assert _option_value(argv, "--format") == "sarif"
-    assert _option_value(argv, "--output", "-o") == SARIF_FILE
+    assert set(job["artifacts"]["paths"]) == {SAST_FILE, SARIF_FILE}
+    assert _option_value(argv, "--format") == "gitlab-sast"
+    assert _option_value(argv, "--output", "-o") == SAST_FILE
+    assert _option_value(argv, "--extra-report") == f"sarif={SARIF_FILE}"
     assert _option_value(argv, "--fail-on") == "none"
     assert "--ci" not in argv
 
 
-def test_the_gate_job_gates_and_files_no_report() -> None:
+def test_the_gate_job_gates_and_files_only_junit() -> None:
+    """GitLab drops a failed job's security report but reads its JUnit (`when: always`)."""
     job = _jobs()[GATE]
-    assert not _reports(job), "GitLab drops the report of a failed job, so the gate files none"
-    assert _option_value(_argv(job), "--fail-on") not in (None, "none")
+    argv = _argv(job)
+    assert _reports(job) == {"junit": JUNIT_FILE}
+    assert job["artifacts"]["when"] == "always"
+    assert _option_value(argv, "--extra-report") == f"junit={JUNIT_FILE}"
+    assert _option_value(argv, "--fail-on") not in (None, "none")
 
 
-def test_no_job_files_a_sast_report() -> None:
+def test_only_a_job_that_cannot_fail_files_a_security_report() -> None:
     for name, job in _jobs().items():
-        assert "sast" not in _reports(job), f"{name} files a reports:sast that AAK does not write"
+        security = {"sast", "sarif"} & set(_reports(job))
+        assert not security or _option_value(_argv(job), "--fail-on") == "none", (
+            f"{name} files {sorted(security)} from a job that can fail, which GitLab drops"
+        )
+        sast = str(_reports(job).get("sast", ""))
+        assert not sast.endswith(".sarif"), f"{name} files SARIF under reports:sast, which does not read it"
 
 
 def test_no_job_is_limited_to_changed_paths() -> None:

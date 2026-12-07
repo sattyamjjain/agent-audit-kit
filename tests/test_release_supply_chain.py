@@ -191,7 +191,10 @@ def test_a_dry_run_pushes_nothing_and_attests_nothing() -> None:
             if uses.startswith("docker/build-push-action@") and "platforms" in (step.get("with") or {}):
                 assert step["with"]["push"] == "${{ inputs.push }}"
                 gated += 1
-    assert gated == 6, gated
+    # The CI templates job (scripts/render_ci_templates.py) needs a pushed digest,
+    # so a dry run skips it whole, besides its attest step's own gate.
+    assert _jobs(BUILD)["ci-templates"]["if"] == "inputs.push"
+    assert gated == 7, gated
 
 
 def _version_script() -> str:

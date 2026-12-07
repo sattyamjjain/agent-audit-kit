@@ -6,10 +6,11 @@ Five jobs:
 1. Rewrite every `sattyamjjain/agent-audit-kit@vX.Y.Z` reference, pre-commit
    `rev:`, pinned `ghcr.io/sattyamjjain/agent-audit-kit:X.Y.Z` image, pinned
    `uvx agent-audit-kit@X.Y.Z` run, `agent-audit-kit==X.Y.Z` requirement, GitLab
-   template `AAK_VERSION: "X.Y.Z"`, tag-pinned GitLab include URL and Agent Skill
-   `aak-version: "X.Y.Z"` in README.md + docs/**/*.md + the Markdown under
-   integrations/ (PLUGIN_TREE) + the agent plugin's JSON files + the copy-paste
-   examples in EXAMPLE_FILES to the version recorded in pyproject.toml.
+   template `AAK_VERSION: "X.Y.Z"`, tag-pinned CI template URL, Azure Pipelines
+   repository `ref: refs/tags/vX.Y.Z` and Agent Skill `aak-version: "X.Y.Z"` in
+   README.md + docs/**/*.md + the Markdown under integrations/ (PLUGIN_TREE) +
+   the agent plugin's JSON files + the copy-paste examples in EXAMPLE_FILES +
+   every CI template under ci/ to the version recorded in pyproject.toml.
 2. Keep CITATION.cff's `version` / `date-released` on the shipped release.
 3. Generate the target GitHub repo-description string so CI can
    `gh repo edit --description "$(python scripts/sync_repo_metadata.py --description)"`.
@@ -97,7 +98,12 @@ _GITLAB_VERSION_RE = re.compile(r'(AAK_VERSION:\s*")\d+\.\d+\.\d+(")')
 _REQUIREMENT_PIN_RE = re.compile(r"(agent-audit-kit==)\d+\.\d+\.\d+")
 _SKILL_VERSION_RE = re.compile(r'(aak-version:\s*")\d+\.\d+\.\d+(")')
 _RAW_TAG_RE = re.compile(
-    r"(raw\.githubusercontent\.com/sattyamjjain/agent-audit-kit/)v\d+\.\d+\.\d+(/ci/gitlab/)"
+    r"(raw\.githubusercontent\.com/sattyamjjain/agent-audit-kit/)v\d+\.\d+\.\d+(/ci/)"
+)
+# The Azure Pipelines template is used from a repository resource that names
+# this repository and a release tag (`ref: refs/tags/vX.Y.Z` on the next line).
+_AZURE_REF_RE = re.compile(
+    r"(name:\s*sattyamjjain/agent-audit-kit[ \t]*\r?\n[ \t#]*ref:\s*refs/tags/)v\d+\.\d+\.\d+"
 )
 
 CITATION = REPO_ROOT / "CITATION.cff"
@@ -345,9 +351,17 @@ def _is_frozen(path: Path) -> bool:
 EXAMPLE_FILES: tuple[Path, ...] = (
     REPO_ROOT / "examples" / "ci-integration" / "github-actions-sarif.yml",
     REPO_ROOT / "examples" / "ci-integration" / "pre-commit-config.yaml",
-    REPO_ROOT / "ci" / "gitlab" / "agent-audit-kit.gitlab-ci.yml",
     REPO_ROOT / "integrations" / "mcp-registry" / "server.json",
 )
+# The CI templates a user includes, applies or copies whole (GitLab, Azure
+# Pipelines, Jenkins, Bitbucket, CircleCI, Tekton): every file under ci/, each
+# pinning the release by image tag, `AAK_VERSION`, `agent-audit-kit==`, a raw
+# include URL or an Azure repository ref. A new template is covered by being there.
+CI_DIR = REPO_ROOT / "ci"
+
+
+def _ci_files() -> list[Path]:
+    return sorted(p for p in CI_DIR.rglob("*") if p.is_file()) if CI_DIR.is_dir() else []
 
 # The MCP Registry entry names the release twice besides its image tag: the entry's
 # own `version` and the PyPI package's. Only in that file is every `"version"` a
@@ -377,6 +391,7 @@ def _iter_docs() -> list[Path]:
     if _PLUGIN_DIR.is_dir():
         out.extend(sorted(_PLUGIN_DIR.rglob("*.json")))
     out.extend(p for p in EXAMPLE_FILES if p.is_file())
+    out.extend(_ci_files())
     return out
 
 
@@ -395,13 +410,16 @@ def _rewrite(doc: Path, target_ref: str, target_version: str) -> tuple[bool, int
     new_text, n_raw = _RAW_TAG_RE.subn(
         lambda m: f"{m.group(1)}v{target_version}{m.group(2)}", new_text
     )
+    new_text, n_azure = _AZURE_REF_RE.subn(lambda m: f"{m.group(1)}v{target_version}", new_text)
     new_text, n_quoted = _QUOTED_PIN_RE.subn(lambda m: f"{m.group(1)}{target_version}{m.group(2)}", new_text)
     new_text, n_requirement = _REQUIREMENT_PIN_RE.subn(lambda m: f"{m.group(1)}{target_version}", new_text)
     new_text, n_skill = _SKILL_VERSION_RE.subn(lambda m: f"{m.group(1)}{target_version}{m.group(2)}", new_text)
     n_json = 0
     if doc.name == _REGISTRY_ENTRY:
         new_text, n_json = _JSON_VERSION_RE.subn(lambda m: f"{m.group(1)}{target_version}{m.group(2)}", new_text)
-    total = n_action + n_rev + n_image + n_uvx + n_gitlab + n_raw + n_json + n_quoted + n_requirement + n_skill
+    total = (
+        n_action + n_rev + n_image + n_uvx + n_gitlab + n_raw + n_azure + n_json + n_quoted + n_requirement + n_skill
+    )
     if total and new_text != text:
         doc.write_text(new_text, encoding="utf-8")
         return True, total
@@ -417,7 +435,7 @@ def _drifts(text: str, target_ref: str, target_version: str, name: str = "") -> 
     target_rev = f"v{target_version}"
     target_image = f"{_IMAGE}:{target_version}"
     target_gitlab = f'"{target_version}"'
-    target_raw = f"/{target_rev}/ci/gitlab/"
+    target_raw = f"/{target_rev}/ci/"
     return (
         any(m.group(0) != target_ref for m in _REPO_REF_RE.finditer(text))
         or any(not m.group(0).endswith(target_rev) for m in _PRECOMMIT_BLOCK_RE.finditer(text))
@@ -426,6 +444,7 @@ def _drifts(text: str, target_ref: str, target_version: str, name: str = "") -> 
         or any(m.group(0)[1:-1] != f"agent-audit-kit@{target_version}" for m in _QUOTED_PIN_RE.finditer(text))
         or any(not m.group(0).endswith(target_gitlab) for m in _GITLAB_VERSION_RE.finditer(text))
         or any(not m.group(0).endswith(target_raw) for m in _RAW_TAG_RE.finditer(text))
+        or any(not m.group(0).endswith(f"refs/tags/{target_rev}") for m in _AZURE_REF_RE.finditer(text))
         or any(m.group(0) != f"agent-audit-kit=={target_version}" for m in _REQUIREMENT_PIN_RE.finditer(text))
         or any(not m.group(0).endswith(f'"{target_version}"') for m in _SKILL_VERSION_RE.finditer(text))
     )

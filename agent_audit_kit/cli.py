@@ -19,6 +19,7 @@ from agent_audit_kit.commands._common import (
     _to_list,
 )
 from agent_audit_kit.commands._help import START_HERE, SectionedGroup
+from agent_audit_kit.commands.bitbucket_insights import bitbucket_insights_cmd
 from agent_audit_kit.commands.check_file import check_file_cmd
 from agent_audit_kit.commands.discover import discover_cmd
 from agent_audit_kit.commands.evidence import evidence_cmd
@@ -106,6 +107,7 @@ cli.add_command(mcp_cmd)
 cli.add_command(vet_cmd)
 cli.add_command(hook_cmd)
 cli.add_command(integrate_cmd)
+cli.add_command(bitbucket_insights_cmd)
 cli.add_command(evidence_cmd)
 
 

@@ -8,20 +8,36 @@
 # That adds two jobs to the `test` stage, both running the release's image
 # (ghcr.io/sattyamjjain/agent-audit-kit, tagged AAK_VERSION):
 #
-#   agent-audit-kit        the gate: fails the pipeline on findings at
-#                          AAK_FAIL_ON or above.
-#   agent-audit-kit-sarif  the report: always succeeds and files the SARIF under
-#                          reports:sarif (GitLab Ultimate 19.1 or later). GitLab
-#                          ingests a report only from a job that succeeds, so the
-#                          gate and the report are separate jobs. On other tiers
-#                          the file is kept as a job artifact.
+#   agent-audit-kit         the gate: fails the pipeline on findings at
+#                           AAK_FAIL_ON or above, and files a JUnit report whose
+#                           failures are exactly the findings it fails on.
+#   agent-audit-kit-report  the report: always succeeds and files a GitLab SAST
+#                           report (gl-sast-report.json), with the same findings
+#                           as SARIF (aak.sarif) kept beside it. GitLab ingests
+#                           a security report only from a job that succeeds, so
+#                           the gate and the report are separate jobs.
+#
+# What each tier shows. Every tier: the JUnit report in the merge request's test
+# summary and the pipeline's Tests tab, and the SAST report as a download on the
+# pipeline. Ultimate also: the pipeline's Security tab, the merge request security
+# widget and the vulnerability report. On Ultimate 19.1 or later you can file the
+# SARIF instead (the commented `sarif:` line below).
+#
+# Check the image once, when you adopt a release, and then pin its digest:
+#
+#   gh attestation verify oci://ghcr.io/sattyamjjain/agent-audit-kit@sha256:<digest> \
+#     --repo sattyamjjain/agent-audit-kit \
+#     --signer-workflow sattyamjjain/agent-audit-kit/.github/workflows/build-and-attest.yml
+#
+# Each GitHub release attaches ci-templates-X.Y.Z.tar.gz, this file with the image
+# already pinned to the release's digest (there, AAK_VERSION no longer moves it).
 #
 # The file declares no `stages:`, so it leaves your pipeline's stages alone. If
 # your project declares its own `stages:` without `test`, move the jobs:
 #
 #   agent-audit-kit:
 #     stage: security
-#   agent-audit-kit-sarif:
+#   agent-audit-kit-report:
 #     stage: security
 #
 # Both jobs run on every pipeline. To limit them, add `rules:` in your own file:
@@ -52,22 +68,29 @@
   variables:
     AAK_FAIL_ON: "high"
   script:
-    - agent-audit-kit scan . --severity "${AAK_SEVERITY}" --fail-on "${AAK_FAIL_ON}"
-
-.agent-audit-kit-sarif:
-  extends: .agent-audit-kit-base
-  script:
-    - agent-audit-kit scan . --format sarif --severity "${AAK_SEVERITY}" --fail-on none --output agent-audit-results.sarif
+    - agent-audit-kit scan . --severity "${AAK_SEVERITY}" --fail-on "${AAK_FAIL_ON}" --extra-report junit=aak-junit.xml
   artifacts:
     when: always
     reports:
-      sarif: agent-audit-results.sarif
+      junit: aak-junit.xml
+    expire_in: 30 days
+
+.agent-audit-kit-report:
+  extends: .agent-audit-kit-base
+  script:
+    - agent-audit-kit scan . --format gitlab-sast --output gl-sast-report.json --extra-report sarif=aak.sarif --severity "${AAK_SEVERITY}" --fail-on none
+  artifacts:
+    when: always
+    reports:
+      sast: gl-sast-report.json
+      # sarif: aak.sarif
     paths:
-      - agent-audit-results.sarif
+      - gl-sast-report.json
+      - aak.sarif
     expire_in: 30 days
 
 agent-audit-kit:
   extends: .agent-audit-kit
 
-agent-audit-kit-sarif:
-  extends: .agent-audit-kit-sarif
+agent-audit-kit-report:
+  extends: .agent-audit-kit-report

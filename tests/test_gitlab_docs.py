@@ -80,7 +80,7 @@ def _reports(job: dict) -> dict:
 
 def test_the_template_jobs_are_checked() -> None:
     names = {name for source, name, _ in _gitlab_jobs() if source == TEMPLATE.name}
-    assert {"agent-audit-kit", "agent-audit-kit-sarif"} <= names
+    assert {"agent-audit-kit", "agent-audit-kit-report"} <= names
 
 
 def test_the_docs_show_a_sarif_report() -> None:

@@ -1,0 +1,75 @@
+# agent-audit-kit for Tekton: a Task.
+#
+# Apply it from a release tag:
+#
+#   kubectl apply -f https://raw.githubusercontent.com/sattyamjjain/agent-audit-kit/v0.6.39/ci/tekton/agent-audit-kit-task.yaml
+#
+# and run it in a Pipeline after the task that checks the repository out into
+# the `source` workspace. The `scan` step writes aak.sarif and aak-junit.xml
+# into that workspace, for a later task to publish where your platform shows
+# them (Tekton itself has no security or test view). The `gate` step then fails
+# the TaskRun when the scan did, and records the scan's exit code in the
+# `exit-code` result either way: 0 clean, 1 findings at `fail-on` or above (or an
+# incomplete scan), 2 an error.
+#
+# Check the image once, when you adopt a release, and then pin its digest
+# through the `image` param (`ghcr.io/...:X.Y.Z@sha256:<digest>`):
+#
+#   gh attestation verify oci://ghcr.io/sattyamjjain/agent-audit-kit@sha256:<digest> \
+#     --repo sattyamjjain/agent-audit-kit \
+#     --signer-workflow sattyamjjain/agent-audit-kit/.github/workflows/build-and-attest.yml
+#
+# Each GitHub release attaches ci-templates-X.Y.Z.tar.gz, this file with the
+# image already pinned to the release's digest.
+
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: agent-audit-kit
+spec:
+  description: Scan the source workspace with AgentAuditKit and write SARIF and JUnit into it.
+  params:
+    - name: image
+      type: string
+      description: The AgentAuditKit image, tagged by release (pin a digest with @sha256:).
+      default: "ghcr.io/sattyamjjain/agent-audit-kit:0.6.39"
+    - name: path
+      type: string
+      description: The directory to scan, relative to the workspace.
+      default: "."
+    - name: fail-on
+      type: string
+      description: Fail on findings at or above this severity (critical, high, medium, low or none).
+      default: "high"
+  workspaces:
+    - name: source
+      description: The checked-out repository; the reports are written to its root.
+  results:
+    - name: exit-code
+      description: The scan's exit code.
+  steps:
+    - name: scan
+      image: $(params.image)
+      workingDir: $(workspaces.source.path)
+      onError: continue
+      # The image's entrypoint is the CLI already; naming it keeps the step's
+      # command explicit whatever the image sets.
+      command: ["agent-audit-kit"]
+      args:
+        - scan
+        - $(params.path)
+        - --format
+        - sarif
+        - --output
+        - aak.sarif
+        - --extra-report
+        - junit=aak-junit.xml
+        - --fail-on
+        - $(params.fail-on)
+    - name: gate
+      image: $(params.image)
+      script: |
+        #!/bin/sh
+        code="$(cat $(steps.step-scan.exitCode.path))"
+        printf '%s' "$code" > $(results.exit-code.path)
+        exit "$code"

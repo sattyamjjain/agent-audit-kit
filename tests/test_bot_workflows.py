@@ -53,12 +53,13 @@ ALLOWED_PUSHES = {
 }
 
 #: Jobs allowed `contents: write` besides the bot jobs: the gh-pages deploy,
-#: the release itself, the job that attaches the feed bundle to it, and
-#: release.yml's call into sync-repo-metadata.yml.
+#: the release itself, the jobs that attach the feed bundle and the pinned CI
+#: templates to it, and release.yml's call into sync-repo-metadata.yml.
 OTHER_CONTENT_WRITERS = {
     ("mcp-security-index.yml", "snapshot"),
     ("release.yml", "github-release"),
     ("release.yml", "feeds-bundle-attach"),
+    ("release.yml", "ci-templates"),
     ("release.yml", "metadata-sync"),
 }
 

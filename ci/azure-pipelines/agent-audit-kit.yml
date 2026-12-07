@@ -1,0 +1,105 @@
+# agent-audit-kit for Azure Pipelines: a steps template.
+#
+# Use it from a release tag through a repository resource:
+#
+#   resources:
+#     repositories:
+#       - repository: aak
+#         type: github
+#         endpoint: my-github-connection
+#         name: sattyamjjain/agent-audit-kit
+#         ref: refs/tags/v0.6.39
+#
+#   steps:
+#     - checkout: self
+#     - template: ci/azure-pipelines/agent-audit-kit.yml@aak
+#       parameters:
+#         failOn: high
+#
+# `endpoint` names a GitHub service connection in your project. The steps run
+# the release's image with `docker run` (an Azure container job needs an image
+# with no ENTRYPOINT, and this one sets one), so the job needs a Linux agent
+# with Docker; Microsoft-hosted Ubuntu agents have it.
+#
+# What appears where:
+#
+#   AdvancedSecurity-Publish@1  the findings as code scanning alerts in the
+#                               repository's Advanced Security tab. Needs GitHub
+#                               Advanced Security for Azure DevOps on the
+#                               repository and agent 2.209.0 or later; set
+#                               `advancedSecurity: false` without it.
+#   PublishTestResults@2        the run's Tests tab, from JUnit whose failures
+#                               are exactly the findings the scan fails on.
+#   PublishBuildArtifacts@1     the CodeAnalysisLogs artifact, which Microsoft
+#                               Defender for Cloud and the SARIF SAST Scans Tab
+#                               extension read.
+#
+# The three publish steps run when the scan step fails the job, too.
+#
+# Check the image once, when you adopt a release, and then pin its digest
+# through the `image` parameter (`ghcr.io/...:X.Y.Z@sha256:<digest>`):
+#
+#   gh attestation verify oci://ghcr.io/sattyamjjain/agent-audit-kit@sha256:<digest> \
+#     --repo sattyamjjain/agent-audit-kit \
+#     --signer-workflow sattyamjjain/agent-audit-kit/.github/workflows/build-and-attest.yml
+#
+# Each GitHub release attaches ci-templates-X.Y.Z.tar.gz, this file with the
+# image already pinned to the release's digest.
+
+parameters:
+  - name: image
+    type: string
+    default: "ghcr.io/sattyamjjain/agent-audit-kit:0.6.39"
+  - name: path
+    type: string
+    default: "."
+  - name: failOn
+    type: string
+    default: "high"
+    values: [critical, high, medium, low, none]
+  - name: severity
+    type: string
+    default: "low"
+    values: [critical, high, medium, low, info]
+  - name: category
+    type: string
+    default: "agent-audit-kit"
+  - name: advancedSecurity
+    type: boolean
+    default: true
+
+steps:
+  - script: |
+      set -eu
+      mkdir -p "$(Build.SourcesDirectory)/.aak/CodeAnalysisLogs"
+      docker run --rm -v "$(Build.SourcesDirectory):/src" -w /src "${{ parameters.image }}" \
+        scan "/src/${{ parameters.path }}" --severity "${{ parameters.severity }}" \
+        --format sarif -o /src/.aak/CodeAnalysisLogs/agent-audit-kit.sarif \
+        --extra-report junit=/src/.aak/aak-junit.xml \
+        --fail-on "${{ parameters.failOn }}"
+    displayName: AgentAuditKit scan
+
+  - ${{ if eq(parameters.advancedSecurity, true) }}:
+      - task: AdvancedSecurity-Publish@1
+        displayName: Publish SARIF to Advanced Security
+        condition: succeededOrFailed()
+        inputs:
+          SarifsInputDirectory: $(Build.SourcesDirectory)/.aak/CodeAnalysisLogs
+          Category: ${{ parameters.category }}
+
+  - task: PublishTestResults@2
+    displayName: Publish the JUnit report
+    condition: succeededOrFailed()
+    inputs:
+      testResultsFormat: JUnit
+      testResultsFiles: .aak/aak-junit.xml
+      searchFolder: $(Build.SourcesDirectory)
+      testRunTitle: AgentAuditKit
+      failTaskOnFailedTests: false
+
+  - task: PublishBuildArtifacts@1
+    displayName: Publish CodeAnalysisLogs
+    condition: succeededOrFailed()
+    inputs:
+      PathtoPublish: $(Build.SourcesDirectory)/.aak/CodeAnalysisLogs
+      ArtifactName: CodeAnalysisLogs

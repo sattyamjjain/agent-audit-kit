@@ -1,0 +1,52 @@
+// agent-audit-kit for Jenkins: a declarative pipeline.
+//
+// Copy this file into the repository as `Jenkinsfile`, or copy its stage and
+// `post` block into yours. It needs the Docker Pipeline, Warnings Next
+// Generation and JUnit plugins, and an agent that can run Docker.
+//
+// What appears where:
+//
+//   recordIssues  the findings in the build's Warnings NG view (SARIF parser),
+//                 with a quality gate that fails the build on any error-level
+//                 result (CRITICAL and HIGH findings are SARIF errors).
+//   junit         the build's Test Result page, from JUnit whose failures are
+//                 exactly the findings the scan fails on.
+//
+// The `post { always { } }` block publishes both when the scan fails the stage.
+//
+// Check the image once, when you adopt a release, and then pin its digest
+// (`image 'ghcr.io/...:X.Y.Z@sha256:<digest>'`):
+//
+//   gh attestation verify oci://ghcr.io/sattyamjjain/agent-audit-kit@sha256:<digest> \
+//     --repo sattyamjjain/agent-audit-kit \
+//     --signer-workflow sattyamjjain/agent-audit-kit/.github/workflows/build-and-attest.yml
+//
+// Each GitHub release attaches ci-templates-X.Y.Z.tar.gz, this file with the
+// image already pinned to the release's digest.
+
+pipeline {
+    agent {
+        docker {
+            image 'ghcr.io/sattyamjjain/agent-audit-kit:0.6.39'
+            // The image's entrypoint is the CLI; Jenkins starts its own command
+            // in the container, so the entrypoint is cleared.
+            args '--entrypoint='
+        }
+    }
+    stages {
+        stage('AgentAuditKit') {
+            steps {
+                sh 'agent-audit-kit scan . --format sarif -o aak.sarif --extra-report junit=aak-junit.xml --fail-on high'
+            }
+        }
+    }
+    post {
+        always {
+            recordIssues(
+                tools: [sarif(pattern: 'aak.sarif', id: 'agent-audit-kit', name: 'AgentAuditKit')],
+                qualityGates: [[threshold: 1, type: 'TOTAL_ERROR', criticality: 'FAILURE']]
+            )
+            junit testResults: 'aak-junit.xml'
+        }
+    }
+}

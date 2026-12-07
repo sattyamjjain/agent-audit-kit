@@ -13,6 +13,7 @@ does not list.
 <!-- env-vars:begin -->
 | Variable | What it does | Network | Secret | Since |
 |---|---|---|---|---|
+| `AAK_BITBUCKET_TOKEN` | The Bitbucket repository or workspace access token `aak bitbucket-insights` sends, as a bearer token, to `api.bitbucket.org` over HTTPS and nowhere else. Never printed. `--dry-run` needs none. | yes | yes | 0.7.0 |
 | `AAK_FETCH_SERVER_CARD_URL` | `aak scan` fetches the MCP server card at this URL and checks it with the server-card rules. `aak check-file`, `aak vet`, the config-gate hooks, `aak mcp serve` and the playground never fetch it. | yes | no | 0.3.46 |
 | `AAK_GUARD_DISABLE` | `1`, `true`, `yes` or `on`: the config-gate hooks decide nothing, so every edit and command goes through. | no | no | 0.7.0 |
 | `AAK_GUARD_SKIP_ON_ERROR` | `1`, `true`, `yes` or `on`: an edit the config-gate hooks cannot check goes through with a note (`--on-failure allow`). | no | no | 0.7.0 |
@@ -26,6 +27,9 @@ does not list.
 | `ALL_PROXY` | `--probe-tls` says so when it is set (either case): the probe connects directly and does not use it. | no | no | 0.6.39 |
 | `ANTHROPIC_API_KEY` | `--llm-scan` with a `claude-*` model sends tool metadata to Anthropic with this key; unset, the LLM scan stops and the run is incomplete. | yes | yes | 0.3.2 |
 | `APPDATA` | Windows: the Roaming folder client configs are looked for in (`aak discover`, `--include-user-config`, `--machine`). Default `~\AppData\Roaming`. | no | no | 0.7.0 |
+| `BITBUCKET_COMMIT` | Bitbucket Pipelines sets it: the commit `aak bitbucket-insights` posts its report for, in the request path. | yes | no | 0.7.0 |
+| `BITBUCKET_REPO_SLUG` | Bitbucket Pipelines sets it: the repository `aak bitbucket-insights` posts to, in the request path. | yes | no | 0.7.0 |
+| `BITBUCKET_WORKSPACE` | Bitbucket Pipelines sets it: the workspace `aak bitbucket-insights` posts to, in the request path. | yes | no | 0.7.0 |
 | `CLAUDE_CONFIG_DIR` | Claude Code's user config directory, read for its user files. Default `~/.claude`. | no | no | 0.7.0 |
 | `CLAUDE_PROJECT_DIR` | `aak mcp serve`'s project root when `--root` is not given (Claude Code sets it for a plugin's server). Default: the working directory. | no | no | 0.6.37 |
 | `CODEX_HOME` | Codex's home, read for its user `config.toml` and global `AGENTS.md`. Default `~/.codex`. | no | no | 0.6.33 |

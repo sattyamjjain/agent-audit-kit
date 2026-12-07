@@ -138,6 +138,22 @@ agent-audit-kit verify-bundle "aak-feeds-$V.tar.gz" \
 `aak update --import` checks the same signature before it installs anything:
 [Feeds on a host with no network](how-to/air-gapped-ci.md).
 
+## The CI templates
+
+`ci-templates-X.Y.Z.tar.gz` holds the templates under `ci/` with the image pinned
+to the release's digest and the CircleCI install checked against the wheel's
+SHA-256. `build-and-attest.yml` attests it like the wheel:
+
+```bash
+gh release download "v$V" --repo sattyamjjain/agent-audit-kit --pattern 'ci-templates-*'
+gh attestation verify "ci-templates-$V.tar.gz" \
+  --repo sattyamjjain/agent-audit-kit \
+  --signer-workflow sattyamjjain/agent-audit-kit/.github/workflows/build-and-attest.yml \
+  --source-ref "refs/tags/v$V" --deny-self-hosted-runners
+```
+
+The digest it names is the one the image section above prints.
+
 ## What the release checks itself
 
 After the GitHub Release exists, the release's Verify the published release job

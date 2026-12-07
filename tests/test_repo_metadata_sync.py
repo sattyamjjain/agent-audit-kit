@@ -528,3 +528,50 @@ def test_the_checker_names_a_missing_editor_manifest(tmp_path: Path, monkeypatch
     copies[1].write_text("id = \"x\"\n", encoding="utf-8")
     drift = module._editor_drift(module._read_version())
     assert drift == [f"{copies[1]} has no version field where this script looks for one", f"{copies[3]} is missing"]
+
+
+# ---------------------------------------------------------------------------
+# The CI templates under ci/ (GitLab, Azure Pipelines, Jenkins, Bitbucket,
+# CircleCI, Tekton). Every file there pins the release in one of the forms the
+# script moves, so a release cut that runs `--write` leaves none behind.
+# ---------------------------------------------------------------------------
+
+
+def test_every_ci_template_is_under_the_sync() -> None:
+    module = _load_module()
+    covered = set(module._iter_docs())
+    templates = sorted(p for p in (REPO_ROOT / "ci").rglob("*") if p.is_file())
+    assert len(templates) >= 6
+    assert [p for p in templates if p not in covered] == []
+    assert not module._check(f"sattyamjjain/agent-audit-kit@v{module._read_version()}", module._read_version())
+
+
+def test_a_release_bump_moves_every_pin_in_every_ci_template(tmp_path: Path) -> None:
+    module = _load_module()
+    version = module._read_version()
+    for template in sorted(p for p in (REPO_ROOT / "ci").rglob("*") if p.is_file()):
+        copy = tmp_path / template.relative_to(REPO_ROOT)
+        copy.parent.mkdir(parents=True, exist_ok=True)
+        copy.write_text(template.read_text(encoding="utf-8"), encoding="utf-8")
+        assert module._drifts(copy.read_text(encoding="utf-8"), "sattyamjjain/agent-audit-kit@v9.9.9", "9.9.9")
+        wrote, count = module._rewrite(copy, "sattyamjjain/agent-audit-kit@v9.9.9", "9.9.9")
+        text = copy.read_text(encoding="utf-8")
+        assert wrote and count >= 1, template.name
+        assert version not in text, f"{template.name} keeps {version} after the bump"
+        assert not module._drifts(text, "sattyamjjain/agent-audit-kit@v9.9.9", "9.9.9")
+
+
+def test_the_azure_repository_ref_moves_and_another_repositorys_does_not(tmp_path: Path) -> None:
+    module = _load_module()
+    doc = tmp_path / "azure.md"
+    doc.write_text(
+        "      name: sattyamjjain/agent-audit-kit\n      ref: refs/tags/v0.2.0\n"
+        "      name: someone/else\n      ref: refs/tags/v0.2.0\n",
+        encoding="utf-8",
+    )
+    assert module._drifts(doc.read_text(encoding="utf-8"), "sattyamjjain/agent-audit-kit@v9.9.9", "9.9.9")
+    module._rewrite(doc, "sattyamjjain/agent-audit-kit@v9.9.9", "9.9.9")
+    assert doc.read_text(encoding="utf-8") == (
+        "      name: sattyamjjain/agent-audit-kit\n      ref: refs/tags/v9.9.9\n"
+        "      name: someone/else\n      ref: refs/tags/v0.2.0\n"
+    )

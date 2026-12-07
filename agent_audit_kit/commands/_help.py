@@ -44,7 +44,7 @@ COMMAND_SECTIONS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("Reports and evidence", (
         "report", "score", "sbom", "vex", "evidence", "coverage", "export-rules", "verify-bundle",
     )),
-    ("CI and alerts", ("install-precommit", "update", "notify", "watch-cve")),
+    ("CI and alerts", ("install-precommit", "update", "notify", "watch-cve", "bitbucket-insights")),
     ("Editor and runtime", ("inspect-ide", "proxy", "kill", "parity")),
     ("Maintainer and data", ("scanners", "corpus", "pipelock")),
 )

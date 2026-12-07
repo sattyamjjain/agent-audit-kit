@@ -1,40 +1,80 @@
 # Azure Pipelines Integration
 
-Add AgentAuditKit to your `azure-pipelines.yml` to scan MCP agent
-configurations on every push or pull request. Mirrors the
-[GitHub Actions](ci-cd.md), [GitLab CI](gitlab-ci.md), and
-[CircleCI](circleci.md) integrations — same scanner, same exit codes,
-same SARIF output.
+AgentAuditKit's Azure Pipelines template runs the scan and publishes the findings
+where Azure DevOps shows them: Advanced Security code scanning alerts, the run's
+**Tests** tab and the `CodeAnalysisLogs` artifact.
 
-## Basic setup
+## Use the template
+
+[`ci/azure-pipelines/agent-audit-kit.yml`](https://github.com/sattyamjjain/agent-audit-kit/blob/main/ci/azure-pipelines/agent-audit-kit.yml)
+is a steps template. Use it from a release tag through a repository resource:
 
 ```yaml
 # azure-pipelines.yml
-trigger:
-  - main
+resources:
+  repositories:
+    - repository: aak
+      type: github
+      endpoint: my-github-connection
+      name: sattyamjjain/agent-audit-kit
+      ref: refs/tags/v0.6.39
 
 pool:
-  vmImage: 'ubuntu-latest'
+  vmImage: ubuntu-latest
 
 steps:
-  - task: UsePythonVersion@0
-    inputs:
-      versionSpec: '3.12'
-      addToPath: true
-
-  - script: pip install agent-audit-kit
-    displayName: 'Install agent-audit-kit'
-
-  - script: agent-audit-kit scan . --ci --severity high --fail-on high
-    displayName: 'Scan MCP agent configurations'
+  - checkout: self
+  - template: ci/azure-pipelines/agent-audit-kit.yml@aak
+    parameters:
+      failOn: high
 ```
 
-## With SARIF + Azure DevOps Code-Scanning artifact
+`endpoint` is a GitHub service connection in your project. The steps run the
+release's image with `docker run`: an Azure container job needs an image with no
+`ENTRYPOINT`, and this image's entrypoint is the CLI. So the job needs a Linux
+agent with Docker, which Microsoft-hosted Ubuntu agents have.
 
-Azure DevOps does not natively render SARIF, but the SARIF artifact
-can be consumed by the
-[Microsoft Security DevOps task](https://marketplace.visualstudio.com/items?itemName=ms-securitydevops.microsoft-security-devops-azdevops)
-or any third-party SARIF viewer:
+| Parameter | Default | Meaning |
+|---|---|---|
+| `image` | `ghcr.io/sattyamjjain/agent-audit-kit:0.6.39` | The image the scan runs; pin a digest here |
+| `path` | `.` | The directory to scan, below the checkout |
+| `failOn` | `high` | The gate (`critical`, `high`, `medium`, `low` or `none`) |
+| `severity` | `low` | Lowest severity reported |
+| `category` | `agent-audit-kit` | The Advanced Security category of the results |
+| `advancedSecurity` | `true` | Publish to Advanced Security; set `false` on a repository without it |
+
+The template passes `--fail-on` itself, so the CLI's own default (`critical` from
+0.7.0) does not change what it does.
+
+## What appears where
+
+| Step | Where the findings appear | Needs |
+|---|---|---|
+| `AdvancedSecurity-Publish@1` | The repository's **Advanced Security** code scanning alerts | GitHub Advanced Security for Azure DevOps on the repository; agent 2.209.0 or later |
+| `PublishTestResults@2` | The run's **Tests** tab: one failed test per finding the scan fails on | Nothing |
+| `PublishBuildArtifacts@1` | The `CodeAnalysisLogs` artifact, which Microsoft Defender for Cloud and the SARIF SAST Scans Tab extension read | Nothing |
+
+The three publish steps carry `condition: succeededOrFailed()`, so a scan that
+fails the job still publishes. The Advanced Security category keeps these
+results apart from other tools' ([AdvancedSecurity-Publish@1 reference](https://learn.microsoft.com/en-us/azure/devops/pipelines/tasks/reference/advanced-security-publish-v1)).
+
+## Verify the image
+
+Check the image once, when you adopt a release, then pin its digest through the
+`image` parameter (`ghcr.io/sattyamjjain/agent-audit-kit:X.Y.Z@sha256:<digest>`):
+
+```bash
+gh attestation verify oci://ghcr.io/sattyamjjain/agent-audit-kit@sha256:<digest> \
+  --repo sattyamjjain/agent-audit-kit \
+  --signer-workflow sattyamjjain/agent-audit-kit/.github/workflows/build-and-attest.yml
+```
+
+Each GitHub release also attaches `ci-templates-X.Y.Z.tar.gz`, with this template
+already pinned to that digest ([Verify a release](verify.md#the-ci-templates)).
+
+## Without the template
+
+The same scan, installed from PyPI:
 
 ```yaml
 steps:
@@ -45,18 +85,18 @@ steps:
   - script: pip install agent-audit-kit
 
   - script: |
+      mkdir -p .aak/CodeAnalysisLogs
       agent-audit-kit scan . \
-        --ci \
-        --format sarif \
-        -o $(Build.ArtifactStagingDirectory)/agent-audit.sarif \
+        --format sarif -o .aak/CodeAnalysisLogs/agent-audit-kit.sarif \
+        --extra-report junit=.aak/aak-junit.xml \
         --fail-on high
-    displayName: 'Scan and emit SARIF'
+    displayName: AgentAuditKit scan
 
-  - task: PublishBuildArtifacts@1
-    inputs:
-      pathToPublish: '$(Build.ArtifactStagingDirectory)/agent-audit.sarif'
-      artifactName: 'AgentAuditSarif'
+  - task: PublishTestResults@2
     condition: succeededOrFailed()
+    inputs:
+      testResultsFormat: JUnit
+      testResultsFiles: .aak/aak-junit.xml
 ```
 
 ## Pull-request gating
@@ -68,7 +108,6 @@ pr:
   branches:
     include:
       - main
-      - develop
 
 steps:
   - task: UsePythonVersion@0
@@ -88,7 +127,8 @@ steps:
 | Code | Meaning |
 |------|---------|
 | `0`  | No findings at or above `--fail-on` threshold |
-| `1`  | Findings found (build fails) |
+| `1`  | Findings found, or the scan did not complete (build fails) |
 | `2`  | Scanner error (config / parse / I/O failure) |
 
-Closes [#11](https://github.com/sattyamjjain/agent-audit-kit/issues/11).
+Checked by parsing and by `tests/test_ci_templates.py`; no live Azure DevOps run
+is recorded yet.
