@@ -64,7 +64,7 @@ Before adding or changing an MCP server, hook, skill or plugin configuration in 
 It is appended after a blank line to a shared instruction file, or written as a file
 of its own for Cursor (a rule the agent pulls in when it needs it, `alwaysApply:
 false`) and Kiro. It names no command and no URL and approves nothing, and AAK's
-instruction-file rules report nothing on it ([AAK-AGENT-005](rules/AAK-AGENT-005.md)
+instruction-file rules report nothing on it (`AAK-AGENT-005`
 exempts the two marker lines by their exact text). A second run leaves it as it is;
 `--uninstall` takes the block and the blank line before it out again.
 

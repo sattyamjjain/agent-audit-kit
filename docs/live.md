@@ -112,8 +112,8 @@ they filter any finding.
 
 Two rules record the run itself, at INFO:
 
-- [AAK-LIVE-001](rules/AAK-LIVE-001.md): a server not contacted, with the reason.
-- [AAK-LIVE-002](rules/AAK-LIVE-002.md): a server contacted and not listed to
+- `AAK-LIVE-001`: a server not contacted, with the reason.
+- `AAK-LIVE-002`: a server contacted and not listed to
   the end. Like a crashed scanner, it makes the scan INCOMPLETE (exit 1 unless
   `--allow-scanner-failure`), passes every severity floor and `--rules`
   filter, and cannot be suppressed.
