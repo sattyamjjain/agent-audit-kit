@@ -93,7 +93,7 @@ def test_upload_sarif_is_a_deprecated_alias_and_write_sarif_defaults_on() -> Non
     upload = inputs["upload-sarif"]
     assert upload["default"] == ""   # so the entrypoint can tell "set" from "not set"
     assert "write-sarif" in upload["deprecationMessage"]
-    assert "0.8.0" in upload["deprecationMessage"]
+    assert "0.9.0" in upload["deprecationMessage"]
     assert inputs["write-sarif"]["default"] == "true"
 
 

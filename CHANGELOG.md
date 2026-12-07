@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The GitHub Action's `upload-sarif` warning in 0.7.0 named 0.8.0 as the release that removes the input, while the versioning policy and the 0.7.0 notes give 0.9.0. The warning, `action.yml` and the Action docs now say 0.9.0: a deprecated input keeps working for two minor releases.
+
 ## [0.7.0] - 2026-12-07
 
 ### Changed

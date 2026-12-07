@@ -13,7 +13,6 @@ vulnerability and a SARIF result for the same finding carry the same values.
 
 from __future__ import annotations
 
-import re
 from collections.abc import Iterable
 
 from agent_audit_kit.models import INCOMPLETE_RULE_IDS, Finding, ScanResult, Severity, Suppression
@@ -46,7 +45,12 @@ SEVERITIES: tuple[Severity, ...] = (
 # XML 1.0 allows TAB, LF and CR below U+0020 and nothing else, and no lone
 # surrogate, U+FFFE or U+FFFF. Evidence is text from the scanned repository, so
 # any of them can reach a report.
-_XML_ILLEGAL = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff￾￿]")
+_XML_ILLEGAL_CODES = (
+    *range(0x00, 0x09), 0x0B, 0x0C, *range(0x0E, 0x20), *range(0xD800, 0xE000), 0xFFFE, 0xFFFF,
+)
+# A translate table rather than a regex class: the same replacement in one pass, and no
+# control-character range for a reader (or CodeQL) to mistake for a typo.
+_XML_ILLEGAL = dict.fromkeys(_XML_ILLEGAL_CODES, "\ufffd")
 
 
 def help_uri(rule_id: str) -> str | None:
@@ -127,7 +131,7 @@ def suppression_reason(suppression: Suppression) -> str:
 def strip_xml_illegal(text: str) -> str:
     """`text` with each character XML 1.0 cannot hold replaced by U+FFFD, so a
     NUL or a form feed in evidence shows as a mark instead of breaking the file."""
-    return _XML_ILLEGAL.sub("�", text or "")
+    return (text or "").translate(_XML_ILLEGAL)
 
 
 def advisory_hidden(result: ScanResult) -> int:
