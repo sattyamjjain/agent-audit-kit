@@ -146,6 +146,8 @@ SCAN_OPTION_SECTIONS: dict[str, str] = {
     "preset": "What to scan",
     "profile": "What to scan",
     "config_path": "What to scan",
+    "list_configs": "What to scan",
+    "split_by_config": "Output",
     "diff_base": "What to scan",
     "sessions": "What to scan",
     "from_stdin": "What to scan",
