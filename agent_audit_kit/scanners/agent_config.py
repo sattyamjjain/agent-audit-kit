@@ -1450,9 +1450,9 @@ def _scoped_findings(project_root: Path, scanned_files: set[str]) -> list[Findin
             continue
         scanned_files.add(located.display)
         surface = located.surface
-        key = _TOML_PROMPT_KEYS.get(surface.dialect)
-        if key is not None:
-            findings.extend(_toml_findings(text, located, key))
+        prompt_field = _TOML_PROMPT_KEYS.get(surface.dialect)
+        if prompt_field is not None:
+            findings.extend(_toml_findings(text, located, prompt_field))
             continue
         label = _scope_label(surface, _KIND_WORDS.get(surface.kind, surface.kind), _frontmatter_scope(text))
         findings.extend(_as_scoped(_check_content(text, located.display), surface.family, label))

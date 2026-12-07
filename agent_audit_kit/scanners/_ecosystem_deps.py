@@ -449,11 +449,11 @@ def _version_catalog(text: str, wanted: AbstractSet[str]) -> list[tuple[int, str
             if plain is not None:
                 versions.setdefault(plain.group(1), plain.group(2))
                 continue
-            key = _CATALOG_KEY_RE.match(line.group())
+            catalog_entry = _CATALOG_KEY_RE.match(line.group())
             fields = dict((m.group(1), m.group(2)) for m in _CATALOG_FIELD_RE.finditer(line.group()))
             pinned = fields.get("strictly") or fields.get("require")
-            if key is not None and pinned:
-                versions.setdefault(key.group(1), pinned)
+            if catalog_entry is not None and pinned:
+                versions.setdefault(catalog_entry.group(1), pinned)
             continue
         if section != "libraries":
             continue

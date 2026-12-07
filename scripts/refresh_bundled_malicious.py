@@ -237,11 +237,11 @@ def _user_agent() -> str:
     return f"agent-audit-kit/{__version__} (bundled malicious-release feed refresh)"
 
 
-def _request(url: str, headers: dict[str, str] | None = None, body: bytes | None = None) -> urllib.request.Request:
+def _request(endpoint: str, headers: dict[str, str] | None = None, body: bytes | None = None) -> urllib.request.Request:
     merged = {"User-Agent": _user_agent(), "Accept": "application/json", **(headers or {})}
     if body is not None:
         merged["Content-Type"] = "application/json"
-    return urllib.request.Request(url, data=body, headers=merged, method="POST" if body is not None else "GET")
+    return urllib.request.Request(endpoint, data=body, headers=merged, method="POST" if body is not None else "GET")
 
 
 def _fetch(opener: Opener, request: urllib.request.Request, timeout: float) -> tuple[Any, str] | None:
@@ -511,7 +511,7 @@ def lane_tokens(name: str) -> list[str]:
     """The whole tokens of a package name: `-`, `_`, `.`, `/`, `@` and `:` split it, so an
     npm scope and its basename both count (`@apexfdn/copilot-mcp` is apexfdn,
     copilot, mcp), a Go module path is read by segment, and a Maven coordinate by
-    group and artifact (`io.modelcontextprotocol.sdk:mcp-core` holds `mcp`)."""
+    group and artifact (`com.example.sdk:mcp-core` holds `mcp`)."""
     return [t for t in _TOKEN_SPLIT_RE.split(name.lower()) if t]
 
 
