@@ -38,7 +38,7 @@ pip install agent-audit-kit
 docker run --rm -v "$PWD":/project ghcr.io/sattyamjjain/agent-audit-kit:0.6.39 scan /project
 ```
 
-`uvx` runs it once; `pipx` or `pip` installs `aak`; [binaries](https://sattyamjjain.github.io/agent-audit-kit/docs/install/) need no Python.
+`uvx` runs it once; `pipx` or `pip` installs `aak`; [binaries](https://sattyamjjain.github.io/agent-audit-kit/docs/install/) need no Python (Homebrew, Scoop, winget, aqua, mise: pending).
 The [browser playground](https://sattyamjjain.github.io/agent-audit-kit/docs/playground/) scans one pasted file.
 `aak rule show <ID>` explains a finding offline, and
 [suppressions](https://sattyamjjain.github.io/agent-audit-kit/docs/how-to/suppress-and-baseline/)
@@ -82,8 +82,8 @@ In CI:
     sarif_file: ${{ steps.scan.outputs.sarif-file }}
 ```
 
-The action writes SARIF and never uploads it; the second step puts the findings
-in the GitHub Security tab. Its `update-feeds` input (default `'true'`) runs
+The action writes SARIF and never uploads it; the second step puts findings in
+the GitHub Security tab. Its `update-feeds` input (default `'true'`) runs
 `agent-audit-kit update --nvd-days 0` in the container first, so the scan checks
 releases against the malware and advisories OSV published that day rather than
 the copies bundled with the release; set it to `'false'` for an offline scan. Full
@@ -92,9 +92,9 @@ the copies bundled with the release; set it to `'false'` for an offline scan. Fu
 [pre-commit hook](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/ci-cd.md).
 
 `fail-on` (and `--ci`) doesn't count the instruction-file rules `AAK-AGENT-001`,
-`-003` and `-006` yet: they report at their severities but don't fail a build
-until their precision is published in
-[RESULTS.md](https://github.com/sattyamjjain/agent-audit-kit/blob/main/benchmarks/false_positive/RESULTS.md).
+`-003` and `-006` yet: they report but don't fail a build until
+[RESULTS.md](https://github.com/sattyamjjain/agent-audit-kit/blob/main/benchmarks/false_positive/RESULTS.md)
+publishes their precision.
 
 ## In your assistant
 
@@ -275,7 +275,7 @@ Four of them read what an install leaves behind, not only what the repository de
 
 Three more scanners judge what a project launches, sandboxes and runs on: [launch, sandbox and runtime checks](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/launch-and-runtime-scanners.md).
 
-<!-- test-count:total -->10,210<!-- /test-count --> test functions. 36 CLI commands. Releases are Sigstore-signed,
+<!-- test-count:total -->10,228<!-- /test-count --> test functions. 36 CLI commands. Releases are Sigstore-signed,
 [SLSA-attested](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/verify.md), with a deterministic rule bundle.
 
 Mechanical fix recipes cover <!-- fix-recipe-coverage:count -->219<!-- /fix-recipe-coverage --> of <!-- rule-count:total -->732<!-- /rule-count --> rules

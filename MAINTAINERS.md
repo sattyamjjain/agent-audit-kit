@@ -61,6 +61,9 @@ down, the same list is worked in reverse.
 | The VS Code Marketplace publisher `sattyamjjain` | marketplace.visualstudio.com/manage, the publisher's members. The release publishes through the publisher's trusted publishing policy, so nobody holds a token | An owner of the publisher |
 | The Open VSX namespace `sattyamjjain` | open-vsx.org, the namespace's members. The release publishes as a trusted publisher or with the `OVSX_PAT` token | An owner of the namespace |
 | The plugin repository `sattyamjjain/agent-audit-kit-plugin` | That repository's settings: role Admin, and the deploy key the release pushes with | An admin of that repository |
+| Approve a package-manager publish | Settings > Environments > `distribution`. The `homebrew-tap`, `scoop-bucket` and `winget` jobs in `.github/workflows/release.yml` run in that environment and read their tokens from it ([RELEASING.md §8](docs/RELEASING.md#8-publishing-beyond-pypi)). Required reviewers work as on `pypi` | A repository admin |
+| The Homebrew tap `sattyamjjain/homebrew-tap` and Scoop bucket `sattyamjjain/scoop-bucket` | Each repository's settings: role Admin. The release pushes to each with a fine-grained token scoped to that repository alone | An admin of that repository |
+| The winget package `Sattyamjjain.AgentAuditKit` | The GitHub account whose token is `WINGET_TOKEN`: its fork of `microsoft/winget-pkgs` opens each version's pull request. Microsoft's moderators merge them | The holder of that account |
 | Private vulnerability reports | The repository's security advisories, which the Admin role covers | A repository admin |
 | Repository secrets | The inventory below | A repository admin |
 | Review ownership | The release-owner lines in `.github/CODEOWNERS` | Any maintainer, by pull request |
@@ -77,6 +80,9 @@ workflow that reads it says when it is missing and carries on.
 | `REPO_ADMIN_TOKEN` | `.github/workflows/release.yml` | The release does not set the repository description; the job prints the text to paste |
 | `PLUGIN_REPO_DEPLOY_KEY` | `.github/workflows/release.yml` | The release does not update `sattyamjjain/agent-audit-kit-plugin`; the job says so in its summary |
 | `OVSX_PAT` | `.github/workflows/release.yml` | Unless Open VSX trusted publishing is set up, the extension is not published to Open VSX; the job says so in its summary |
+| `HOMEBREW_TAP_TOKEN` | `.github/workflows/release.yml`, from the `distribution` environment | The release does not update `sattyamjjain/homebrew-tap`; the job says so in its summary |
+| `SCOOP_BUCKET_TOKEN` | `.github/workflows/release.yml`, from the `distribution` environment | The release does not update `sattyamjjain/scoop-bucket`; the job says so in its summary |
+| `WINGET_TOKEN` | `.github/workflows/release.yml`, from the `distribution` environment | The release opens no winget pull request; the job says so in its summary |
 | `METADATA_SYNC_TOKEN` | `.github/workflows/sync-repo-metadata.yml` | The README and docs pins are still proposed; the description edit is skipped with a notice |
 | `NVD_API_KEY` | `.github/workflows/cve-watcher.yml`, `.github/workflows/release.yml` | The watcher and the release's feed bundle read NVD at its slower keyless rate |
 | `LLM_CANARY_ANTHROPIC_API_KEY` | `.github/workflows/llm-scan-canary.yml` | The weekly canary reports that it did not run |

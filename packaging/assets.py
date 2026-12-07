@@ -128,7 +128,9 @@ def write_checksums(version: str, directory: Path) -> Path:
                 digest.update(chunk)
         lines.append(f"{digest.hexdigest()}  {name}\n")
     out = directory / checksums_name(version)
-    out.write_text("".join(lines), encoding="utf-8", newline="\n")
+    # open(), not write_text(newline=...), which Python 3.9 lacks.
+    with out.open("w", encoding="utf-8", newline="\n") as handle:
+        handle.write("".join(lines))
     return out
 
 

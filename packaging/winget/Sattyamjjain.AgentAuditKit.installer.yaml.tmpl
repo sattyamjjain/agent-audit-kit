@@ -1,0 +1,32 @@
+# Rendered by scripts/render_packaging.py in sattyamjjain/agent-audit-kit from
+# packaging/winget/, for release @TAG@.
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.12.0.schema.json
+#
+# The zip holds PyInstaller's one-directory build: aak.exe loads Python and the
+# packages from _internal\ beside it. ArchiveBinariesDependOnPath puts that
+# directory on PATH instead of linking aak.exe out of it, so both aak and
+# agent-audit-kit run from where they were unpacked.
+
+PackageIdentifier: Sattyamjjain.AgentAuditKit
+PackageVersion: @VERSION@
+InstallerType: zip
+NestedInstallerType: portable
+ArchiveBinariesDependOnPath: true
+Commands:
+- aak
+- agent-audit-kit
+Installers:
+- Architecture: x64
+  NestedInstallerFiles:
+  - RelativeFilePath: @DIR_WINDOWS_AMD64@\aak.exe
+    PortableCommandAlias: aak
+  InstallerUrl: @URL_WINDOWS_AMD64@
+  InstallerSha256: @SHA256_UPPER_WINDOWS_AMD64@
+- Architecture: arm64
+  NestedInstallerFiles:
+  - RelativeFilePath: @DIR_WINDOWS_ARM64@\aak.exe
+    PortableCommandAlias: aak
+  InstallerUrl: @URL_WINDOWS_ARM64@
+  InstallerSha256: @SHA256_UPPER_WINDOWS_ARM64@
+ManifestType: installer
+ManifestVersion: 1.12.0

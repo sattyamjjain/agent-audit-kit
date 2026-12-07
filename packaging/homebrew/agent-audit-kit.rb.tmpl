@@ -1,0 +1,44 @@
+# Rendered by scripts/render_packaging.py in sattyamjjain/agent-audit-kit from
+# packaging/homebrew/agent-audit-kit.rb.tmpl, for release @TAG@. Each release
+# replaces this file; change the template there, not here.
+class AgentAuditKit < Formula
+  desc "Security scanner for MCP-connected AI agent pipelines"
+  homepage "https://github.com/sattyamjjain/agent-audit-kit"
+  version "@VERSION@"
+  license "Apache-2.0"
+
+  on_macos do
+    on_arm do
+      url "@URL_DARWIN_ARM64@"
+      sha256 "@SHA256_DARWIN_ARM64@"
+    end
+    on_intel do
+      url "@URL_DARWIN_AMD64@"
+      sha256 "@SHA256_DARWIN_AMD64@"
+    end
+  end
+
+  on_linux do
+    on_arm do
+      url "@URL_LINUX_ARM64@"
+      sha256 "@SHA256_LINUX_ARM64@"
+    end
+    on_intel do
+      url "@URL_LINUX_AMD64@"
+      sha256 "@SHA256_LINUX_AMD64@"
+    end
+  end
+
+  # The archive is PyInstaller's one-directory build: `aak` finds Python and the
+  # packages in `_internal/` beside it, so the whole directory goes to libexec
+  # and bin gets links, never a copy of `aak` alone.
+  def install
+    libexec.install Dir["*"]
+    bin.install_symlink libexec/"aak", libexec/"agent-audit-kit"
+  end
+
+  test do
+    assert_match version.to_s, shell_output("#{bin}/aak --version")
+    assert_match version.to_s, shell_output("#{bin}/agent-audit-kit --version")
+  end
+end

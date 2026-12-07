@@ -20,6 +20,10 @@ shape that fixes each:
 - a pushing build refuses a version that is not the tag it runs for;
 - the release's own check uses the signer docs/verify.md gives users, and gates
   nothing;
+- the Homebrew tap, Scoop bucket and winget jobs run in the `distribution`
+  environment after the release, gate nothing, render from the checksums file
+  the release carries, and skip green with a notice until the owner's setup
+  exists (their first steps are run here with bash and a stand-in `gh`);
 - every `uses:` is pinned to a commit, or calls a workflow in this repository.
 """
 
@@ -334,6 +338,168 @@ def test_the_verify_page_names_the_signer_and_is_in_the_nav() -> None:
     body = next(s["with"]["body"] for s in _steps(_jobs(RELEASE)["github-release"]) if s.get("name") == "Create release")
     assert body.count(f"--signer-workflow {SIGNER}") == 3
     assert "## The standalone binaries" in doc and 'gh attestation verify "$A"' in doc
+
+
+# ---- the package-manager jobs -----------------------------------------------------------
+
+CHANNEL_JOBS = ("homebrew-tap", "scoop-bucket", "winget")
+_RENDER = "source/scripts/render_packaging.py"
+_NO_BASH = sys.platform == "win32" or shutil.which("bash") is None
+
+
+def _render_packaging() -> Any:
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("aak_render_packaging", REPO / "scripts" / "render_packaging.py")
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def _runs(job: dict[str, Any]) -> str:
+    """The job's scripts, continuation lines joined, whitespace collapsed."""
+    text = "\n".join(str(s.get("run", "")) for s in _steps(job)).replace("\\\n", " ")
+    return " ".join(text.split())
+
+
+def test_each_channel_job_publishes_the_release_from_the_distribution_environment() -> None:
+    jobs = _jobs(RELEASE)
+    for name in CHANNEL_JOBS:
+        job = jobs[name]
+        assert job["environment"] == "distribution", name
+        assert _needs(job) == {"github-release"}, name
+        assert job["if"] == "${{ !cancelled() && needs.github-release.result == 'success' }}", name
+        assert job["permissions"] == {"contents": "read"}, name
+        runs = _runs(job)
+        assert 'gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY"' in runs, name
+        assert '--pattern "$sums"' in runs and 'sums="agent-audit-kit_${version}_checksums.txt"' in runs, name
+        assert f'{_RENDER} --version "$version" --checksums' in runs, name
+    # Gates nothing: no job waits for a channel job.
+    assert not [key for key, job in jobs.items() if set(CHANNEL_JOBS) & _needs(job)]
+
+
+def test_the_tap_and_bucket_jobs_push_only_what_was_rendered_to_their_own_repository() -> None:
+    jobs = _jobs(RELEASE)
+    for name, repository, rendered, kept in (
+        ("homebrew-tap", "sattyamjjain/homebrew-tap", "homebrew/Formula/agent-audit-kit.rb", "Formula/agent-audit-kit.rb"),
+        ("scoop-bucket", "sattyamjjain/scoop-bucket", "scoop/bucket/agent-audit-kit.json", "bucket/agent-audit-kit.json"),
+    ):
+        steps = _steps(jobs[name])
+        checkouts = [s for s in steps if str(s.get("uses", "")).startswith("actions/checkout@")]
+        assert [s["with"].get("repository") for s in checkouts] == [None, repository], name
+        runs = _runs(jobs[name])
+        assert f'cp "$RUNNER_TEMP/rendered/{rendered}" {kept}' in runs and f"git add {kept}" in runs, name
+        assert 'git push origin "HEAD:refs/heads/${branch}"' in runs, name
+        assert "--force" not in runs, name
+
+
+def test_winget_runs_one_checked_wingetcreate_with_the_token_off_the_command_line() -> None:
+    job = _jobs(RELEASE)["winget"]
+    assert job["runs-on"] == "windows-2025" and job["defaults"]["run"]["shell"] == "bash"
+    assert re.fullmatch(r"v\d+\.\d+\.\d+\.\d+", job["env"]["WINGETCREATE_VERSION"])
+    assert re.fullmatch(r"[0-9a-f]{64}", job["env"]["WINGETCREATE_SHA256"])
+    steps = _steps(job)
+    [download] = [i for i, s in enumerate(steps) if "curl" in str(s.get("run", "")) and "wingetcreate" in str(s.get("run", ""))]
+    [submit] = [i for i, s in enumerate(steps) if "wingetcreate.exe submit" in str(s.get("run", ""))]
+    assert download < submit
+    assert 'sha256sum --check --strict' in steps[download]["run"]
+    assert steps[submit]["env"] == {"WINGET_CREATE_GITHUB_TOKEN": "${{ secrets.WINGET_TOKEN }}"}
+    assert "--token" not in steps[submit]["run"] and "WINGET_TOKEN" not in steps[submit]["run"]
+    # The manifests it submits are the ones render_packaging.py wrote.
+    winget_dir = _render_packaging().WINGET_DIR
+    assert f'"rendered/winget/{winget_dir}/${{version}}"' in steps[submit]["run"]
+    assert f'package="{winget_dir}"' in steps[0]["run"]
+
+
+def _gate(job: str, tmp_path: Path, has_token: str, **env: str) -> tuple[subprocess.CompletedProcess[str], str, str]:
+    """Run a channel job's first step as the runner would; returns the result,
+    what it wrote to GITHUB_OUTPUT and what it wrote to the step summary."""
+    output, summary = tmp_path / "output", tmp_path / "summary"
+    output.touch()
+    summary.touch()
+    environ = {
+        **os.environ, **env, "HAS_TOKEN": has_token, "GITHUB_REF_NAME": "v0.7.0",
+        "GITHUB_OUTPUT": str(output), "GITHUB_STEP_SUMMARY": str(summary),
+    }
+    result = subprocess.run(
+        ["bash", "-e", "-c", _steps(_jobs(RELEASE)[job])[0]["run"]],
+        env=environ, capture_output=True, text=True, timeout=30,
+    )
+    return result, output.read_text(encoding="utf-8"), summary.read_text(encoding="utf-8")
+
+
+def _fake_gh(tmp_path: Path) -> str:
+    """A `gh` that answers `gh api repos/microsoft/winget-pkgs/contents/<path>`:
+    listed when <path> is in FAKE_LISTED, a 502 when FAKE_ERROR is set, else a
+    404, as gh prints them. Every call is logged to FAKE_LOG."""
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    gh = bin_dir / "gh"
+    gh.write_text(
+        "#!/usr/bin/env bash\n"
+        'echo "$*" >> "$FAKE_LOG"\n'
+        'path="${2#repos/microsoft/winget-pkgs/contents/}"\n'
+        'case " ${FAKE_LISTED:-} " in *" $path "*) echo 3; exit 0 ;; esac\n'
+        'if [ -n "${FAKE_ERROR:-}" ]; then echo "gh: Server Error (HTTP 502)" >&2; exit 1; fi\n'
+        'echo "gh: Not Found (HTTP 404)" >&2\n'
+        "exit 1\n",
+        encoding="utf-8",
+    )
+    gh.chmod(0o755)
+    return f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}"
+
+
+@pytest.mark.skipif(_NO_BASH, reason="runs the step with bash")
+@pytest.mark.parametrize("job", CHANNEL_JOBS)
+def test_a_channel_job_without_its_token_skips_green_and_says_so(tmp_path: Path, job: str) -> None:
+    path = _fake_gh(tmp_path)
+    log = tmp_path / "gh.log"
+    result, output, summary = _gate(job, tmp_path, "false", PATH=path, FAKE_LOG=str(log))
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert output == "configured=false\n"
+    assert "::notice title=" in result.stdout and "skipped" in summary
+    assert "TOKEN" in summary and "docs/RELEASING.md section 8" in summary
+    assert not log.exists(), "the token check runs before anything is fetched"
+
+
+@pytest.mark.skipif(_NO_BASH, reason="runs the step with bash")
+@pytest.mark.parametrize("job", ("homebrew-tap", "scoop-bucket"))
+def test_the_tap_and_bucket_run_once_their_token_is_set(tmp_path: Path, job: str) -> None:
+    result, output, summary = _gate(job, tmp_path, "true")
+    assert result.returncode == 0 and output == "configured=true\n" and summary == "", result.stdout
+
+
+_PACKAGE = "manifests/s/Sattyamjjain/AgentAuditKit"
+
+
+@pytest.mark.skipif(_NO_BASH, reason="runs the step with bash")
+@pytest.mark.parametrize(("listed", "configured", "says"), [
+    ("", "false", "does not list Sattyamjjain.AgentAuditKit yet"),
+    (_PACKAGE, "true", ""),
+    (f"{_PACKAGE} {_PACKAGE}/0.7.0", "false", "already lists Sattyamjjain.AgentAuditKit 0.7.0"),
+])
+def test_winget_submits_only_once_the_package_is_listed_and_this_version_is_not(
+    tmp_path: Path, listed: str, configured: str, says: str,
+) -> None:
+    log = tmp_path / "gh.log"
+    result, output, summary = _gate(
+        "winget", tmp_path, "true", PATH=_fake_gh(tmp_path), FAKE_LOG=str(log), FAKE_LISTED=listed,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert output == f"configured={configured}\n"
+    assert (says in summary) if says else summary == ""
+    assert log.read_text(encoding="utf-8").startswith(f"api repos/microsoft/winget-pkgs/contents/{_PACKAGE} ")
+
+
+@pytest.mark.skipif(_NO_BASH, reason="runs the step with bash")
+def test_winget_fails_rather_than_skips_when_github_does_not_answer(tmp_path: Path) -> None:
+    result, output, _ = _gate(
+        "winget", tmp_path, "true", PATH=_fake_gh(tmp_path), FAKE_LOG=str(tmp_path / "gh.log"), FAKE_ERROR="1",
+    )
+    assert result.returncode != 0 and "::error::" in result.stdout and "HTTP 502" in result.stdout
+    assert output == ""
 
 
 # ---- pins ------------------------------------------------------------------------------

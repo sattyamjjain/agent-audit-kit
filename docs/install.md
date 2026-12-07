@@ -110,3 +110,29 @@ What they do carry is SLSA build provenance and a signed checksums file, which
   the archive against its attestation first. If your antivirus flags a release
   that verifies, report the false positive to the vendor and open an issue, so
   others see it.
+
+## Package managers
+
+These install the standalone binaries above, so they need no Python either.
+None is live yet. Each becomes available with the first release after its
+repository or listing exists, and this table will say so; until then, use the
+archives above.
+
+| Manager | Install | Status |
+|---|---|---|
+| Homebrew (macOS, Linux) | `brew install sattyamjjain/tap/agent-audit-kit` | pending |
+| Scoop (Windows) | `scoop bucket add sattyamjjain https://github.com/sattyamjjain/scoop-bucket`, then `scoop install sattyamjjain/agent-audit-kit` | pending |
+| winget (Windows) | `winget install Sattyamjjain.AgentAuditKit` | pending |
+| aqua | `aqua g -i sattyamjjain/agent-audit-kit` | pending |
+| mise | `mise use github:sattyamjjain/agent-audit-kit` | pending |
+
+Each release writes the Homebrew formula, the Scoop manifest and the winget
+manifests from its checksums file, so they name that release's archives and
+their SHA-256, which the manager checks before it unpacks anything. aqua checks
+the checksums file and each archive's build provenance. The macOS Intel and
+Windows arm64 notes above apply to these installs too.
+
+Homebrew keeps the unpacked directory under its `libexec` and links `aak` and
+`agent-audit-kit` into its `bin`. winget adds the unpacked directory to PATH
+instead of a link, because `aak.exe` needs `_internal\` beside it, so open a
+new terminal after installing.

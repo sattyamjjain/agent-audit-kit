@@ -985,6 +985,292 @@ jobs:
           echo "Open VSX: published ${VSIX}." >> "$GITHUB_STEP_SUMMARY"
 
   # --------------------------------------------------------------------------
+  # 6b. Package managers: the Homebrew tap, the Scoop bucket and winget.
+  #
+  #     Each renders its files with scripts/render_packaging.py from the
+  #     checksums file the release has just attached, so a formula or manifest
+  #     names the archives users download and their SHA-256, and nothing else.
+  #     They run in the `distribution` environment, which holds their tokens
+  #     (and, once the owner adds one, a required reviewer). Like the jobs
+  #     above they gate nothing, and one whose repository, token or first
+  #     listing the owner has not set up yet skips with a notice and stays green
+  #     (docs/RELEASING.md section 8). The tap and bucket jobs push, each to its
+  #     own repository with its own token, never to this one.
+  # --------------------------------------------------------------------------
+  homebrew-tap:
+    name: Update the Homebrew tap
+    needs: github-release
+    # Explicit, for the same reason as metadata-sync.
+    if: ${{ !cancelled() && needs.github-release.result == 'success' }}
+    runs-on: ubuntu-latest
+    environment: distribution
+    # Read-only on this repository: the push goes to sattyamjjain/homebrew-tap
+    # with that repository's own token.
+    permissions:
+      contents: read
+    env:
+      # 'true' or 'false', never the token itself: a step's `if:` cannot read
+      # secrets, and only the tap checkout below is handed the token.
+      HAS_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN != '' }}
+    steps:
+      - name: Skip with a notice when the tap's token is not configured
+        id: token
+        run: |
+          set -euo pipefail
+          if [ "$HAS_TOKEN" = "true" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "configured=false" >> "$GITHUB_OUTPUT"
+          echo "::notice title=Homebrew tap skipped::The distribution environment has no HOMEBREW_TAP_TOKEN secret, so sattyamjjain/homebrew-tap was not updated. See docs/RELEASING.md section 8."
+          {
+            echo "### Homebrew tap skipped"
+            echo ""
+            echo "The \`distribution\` environment has no \`HOMEBREW_TAP_TOKEN\` secret, so \`sattyamjjain/homebrew-tap\` was not updated for this release."
+            echo "Create that repository with a first commit, then save a fine-grained token with Contents: write on it alone as \`HOMEBREW_TAP_TOKEN\` in the \`distribution\` environment (docs/RELEASING.md section 8)."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.token.outputs.configured == 'true'
+        with:
+          path: source
+          persist-credentials: false
+
+      - name: Render the formula from the release's checksums file
+        if: steps.token.outputs.configured == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          sums="agent-audit-kit_${version}_checksums.txt"
+          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/release" --pattern "$sums"
+          python3 source/scripts/render_packaging.py --version "$version" \
+            --checksums "$RUNNER_TEMP/release/$sums" --out "$RUNNER_TEMP/rendered"
+          ruby -c "$RUNNER_TEMP/rendered/homebrew/Formula/agent-audit-kit.rb"
+
+      # Keeps its credentials: the last step pushes the formula with this token.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.token.outputs.configured == 'true'
+        with:
+          repository: sattyamjjain/homebrew-tap
+          token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          persist-credentials: true
+          path: tap
+
+      - name: Commit and push the formula
+        if: steps.token.outputs.configured == 'true'
+        working-directory: tap
+        run: |
+          set -euo pipefail
+          mkdir -p Formula
+          cp "$RUNNER_TEMP/rendered/homebrew/Formula/agent-audit-kit.rb" Formula/agent-audit-kit.rb
+          git add Formula/agent-audit-kit.rb
+          if git diff --cached --quiet; then
+            echo "Homebrew tap: already at ${GITHUB_REF_NAME}, nothing pushed." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          branch="$(git symbolic-ref --short HEAD)"
+          git -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "agent-audit-kit ${GITHUB_REF_NAME#v}" \
+            -m "Rendered from ${GITHUB_REPOSITORY}@${GITHUB_SHA} by scripts/render_packaging.py."
+          git push origin "HEAD:refs/heads/${branch}"
+          echo "Homebrew tap: \`sattyamjjain/homebrew-tap\` ${branch} at \`$(git rev-parse HEAD)\`; \`brew install sattyamjjain/tap/agent-audit-kit\` installs ${GITHUB_REF_NAME#v}." >> "$GITHUB_STEP_SUMMARY"
+
+  scoop-bucket:
+    name: Update the Scoop bucket
+    needs: github-release
+    # Explicit, for the same reason as metadata-sync.
+    if: ${{ !cancelled() && needs.github-release.result == 'success' }}
+    runs-on: ubuntu-latest
+    environment: distribution
+    # Read-only on this repository: the push goes to sattyamjjain/scoop-bucket
+    # with that repository's own token.
+    permissions:
+      contents: read
+    env:
+      HAS_TOKEN: ${{ secrets.SCOOP_BUCKET_TOKEN != '' }}
+    steps:
+      - name: Skip with a notice when the bucket's token is not configured
+        id: token
+        run: |
+          set -euo pipefail
+          if [ "$HAS_TOKEN" = "true" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "configured=false" >> "$GITHUB_OUTPUT"
+          echo "::notice title=Scoop bucket skipped::The distribution environment has no SCOOP_BUCKET_TOKEN secret, so sattyamjjain/scoop-bucket was not updated. See docs/RELEASING.md section 8."
+          {
+            echo "### Scoop bucket skipped"
+            echo ""
+            echo "The \`distribution\` environment has no \`SCOOP_BUCKET_TOKEN\` secret, so \`sattyamjjain/scoop-bucket\` was not updated for this release."
+            echo "Create that repository with a first commit, then save a fine-grained token with Contents: write on it alone as \`SCOOP_BUCKET_TOKEN\` in the \`distribution\` environment (docs/RELEASING.md section 8)."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.token.outputs.configured == 'true'
+        with:
+          path: source
+          persist-credentials: false
+
+      - name: Render the manifest from the release's checksums file
+        if: steps.token.outputs.configured == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          sums="agent-audit-kit_${version}_checksums.txt"
+          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/release" --pattern "$sums"
+          python3 source/scripts/render_packaging.py --version "$version" \
+            --checksums "$RUNNER_TEMP/release/$sums" --out "$RUNNER_TEMP/rendered"
+
+      # Keeps its credentials: the last step pushes the manifest with this token.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.token.outputs.configured == 'true'
+        with:
+          repository: sattyamjjain/scoop-bucket
+          token: ${{ secrets.SCOOP_BUCKET_TOKEN }}
+          persist-credentials: true
+          path: bucket
+
+      - name: Commit and push the manifest
+        if: steps.token.outputs.configured == 'true'
+        working-directory: bucket
+        run: |
+          set -euo pipefail
+          mkdir -p bucket
+          cp "$RUNNER_TEMP/rendered/scoop/bucket/agent-audit-kit.json" bucket/agent-audit-kit.json
+          git add bucket/agent-audit-kit.json
+          if git diff --cached --quiet; then
+            echo "Scoop bucket: already at ${GITHUB_REF_NAME}, nothing pushed." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          branch="$(git symbolic-ref --short HEAD)"
+          git -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "agent-audit-kit ${GITHUB_REF_NAME#v}" \
+            -m "Rendered from ${GITHUB_REPOSITORY}@${GITHUB_SHA} by scripts/render_packaging.py."
+          git push origin "HEAD:refs/heads/${branch}"
+          echo "Scoop bucket: \`sattyamjjain/scoop-bucket\` ${branch} at \`$(git rev-parse HEAD)\`; \`scoop install sattyamjjain/agent-audit-kit\` installs ${GITHUB_REF_NAME#v}." >> "$GITHUB_STEP_SUMMARY"
+
+  winget:
+    name: Submit to winget
+    needs: github-release
+    # Explicit, for the same reason as metadata-sync.
+    if: ${{ !cancelled() && needs.github-release.result == 'success' }}
+    # wingetcreate is a Windows program.
+    runs-on: windows-2025
+    environment: distribution
+    # Read-only on this repository: wingetcreate opens the pull request from
+    # the token owner's fork of microsoft/winget-pkgs.
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    env:
+      HAS_TOKEN: ${{ secrets.WINGET_TOKEN != '' }}
+      # One wingetcreate release, checked against the SHA-256 its release page
+      # lists (wingetcreate.exe.txt) before it runs.
+      WINGETCREATE_VERSION: v1.28.1.0
+      WINGETCREATE_SHA256: 63d980ba79e97042395bd6eb5992c2db9e01e9e7a8a22958a95c288f27310413
+    steps:
+      # Microsoft reviews a new package by hand, so the first submission is the
+      # owner's (docs/RELEASING.md section 8); until winget-pkgs lists the
+      # package, a release opens nothing. A re-run after the version is listed
+      # opens nothing either.
+      - name: Skip with a notice when winget is not set up or already lists this release
+        id: token
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          package="manifests/s/Sattyamjjain/AgentAuditKit"
+          skip() {
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=winget submission skipped::$1 See docs/RELEASING.md section 8."
+            {
+              echo "### winget submission skipped"
+              echo ""
+              echo "$1 See docs/RELEASING.md section 8."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          }
+          # 0 when microsoft/winget-pkgs has the path and 1 when it answers 404;
+          # any other answer fails the job rather than passing for "not listed".
+          listed() {
+            local out status=0
+            out="$(gh api "repos/microsoft/winget-pkgs/contents/$1" --jq 'length' 2>&1)" || status=$?
+            if [ "$status" = 0 ]; then
+              return 0
+            fi
+            if grep -q "HTTP 404" <<< "$out"; then
+              return 1
+            fi
+            echo "::error::reading microsoft/winget-pkgs/$1 failed: $out"
+            exit 1
+          }
+          if [ "$HAS_TOKEN" != "true" ]; then
+            skip "The distribution environment has no WINGET_TOKEN secret, so no winget pull request was opened for ${version}."
+          fi
+          if ! listed "$package"; then
+            skip "microsoft/winget-pkgs does not list Sattyamjjain.AgentAuditKit yet, so no pull request was opened for ${version}: the first submission is made by hand."
+          fi
+          if listed "$package/$version"; then
+            skip "microsoft/winget-pkgs already lists Sattyamjjain.AgentAuditKit ${version}; nothing was submitted."
+          fi
+          echo "configured=true" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.token.outputs.configured == 'true'
+        with:
+          path: source
+          persist-credentials: false
+
+      - name: Set up Python
+        if: steps.token.outputs.configured == 'true'
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Render the manifests from the release's checksums file
+        if: steps.token.outputs.configured == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          sums="agent-audit-kit_${version}_checksums.txt"
+          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --dir release --pattern "$sums"
+          python source/scripts/render_packaging.py --version "$version" --checksums "release/$sums" --out rendered
+
+      - name: Download wingetcreate and check its SHA-256
+        if: steps.token.outputs.configured == 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p tools
+          curl --fail --location --silent --show-error --output tools/wingetcreate.exe \
+            "https://github.com/microsoft/winget-create/releases/download/${WINGETCREATE_VERSION}/wingetcreate.exe"
+          echo "${WINGETCREATE_SHA256}  tools/wingetcreate.exe" | sha256sum --check --strict
+
+      - name: Open the pull request to microsoft/winget-pkgs
+        if: steps.token.outputs.configured == 'true'
+        env:
+          # wingetcreate reads its token from here, so it never reaches a command line.
+          WINGET_CREATE_GITHUB_TOKEN: ${{ secrets.WINGET_TOKEN }}
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          ./tools/wingetcreate.exe submit --no-open \
+            --prtitle "New version: Sattyamjjain.AgentAuditKit version ${version}" \
+            "rendered/winget/manifests/s/Sattyamjjain/AgentAuditKit/${version}"
+          echo "winget: opened a pull request to microsoft/winget-pkgs for Sattyamjjain.AgentAuditKit ${version}; Microsoft's checks and review merge it." >> "$GITHUB_STEP_SUMMARY"
+
+  # --------------------------------------------------------------------------
   # 7. The feed bundle for hosts with no network (docs/how-to/air-gapped-ci.md).
   #
   #    `feeds-bundle` refreshes the feeds at tag time into an empty AAK_HOME

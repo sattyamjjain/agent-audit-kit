@@ -10,7 +10,8 @@ request. These tests hold the shapes that makes Step B safe to apply and keeps
 the write grants where they belong:
 
 - no `run:` script pushes except mcp-security-index's push to `gh-pages` and
-  the release's push to the plugin's own repository, and only the known jobs
+  the release's pushes to the plugin's, the tap's and the bucket's own
+  repositories, and only the known jobs
   hold `contents: write`, so a new workflow that writes to the repository has to
   be looked at here first;
 - each bot workflow is read-only at the top, its one writing job holds exactly
@@ -44,12 +45,15 @@ BOT_PR_WORKFLOWS = {
 }
 
 #: The only pushes a `run:` script makes: the docs site to gh-pages, which the
-#: main ruleset does not cover, and the release's plugin-mirror job, which pushes
-#: to sattyamjjain/agent-audit-kit-plugin with that repository's deploy key, never
-#: to this repository.
+#: main ruleset does not cover, the release's plugin-mirror job, which pushes to
+#: sattyamjjain/agent-audit-kit-plugin with that repository's deploy key, and its
+#: homebrew-tap and scoop-bucket jobs, which push to sattyamjjain/homebrew-tap and
+#: sattyamjjain/scoop-bucket with each repository's own token; never to this
+#: repository.
 ALLOWED_PUSHES = {
     ("mcp-security-index.yml", "git push --force origin gh-pages"),
     ("release.yml", 'git push --atomic origin "HEAD:refs/heads/${branch}" "refs/tags/${tag}"'),
+    ("release.yml", 'git push origin "HEAD:refs/heads/${branch}"'),
 }
 
 #: Jobs allowed `contents: write` besides the bot jobs: the gh-pages deploy,

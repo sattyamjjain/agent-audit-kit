@@ -6,9 +6,10 @@ the test suite, the three liveness and latency jobs and the metadata sync were
 never on the list a release watcher reads (#1060).
 
 The MCP Registry, plugin mirror and VS Code extension jobs publish after PyPI and
-gate nothing. The doc promises that none of them can hold back PyPI, the image or
-the signed bundle, that the GitHub Release is created whatever the extension job
-did, that a job whose owner setup is missing skips with a notice instead of
+gate nothing, and so do the Homebrew tap, Scoop bucket and winget jobs, after the
+GitHub Release. The doc promises that none of them can hold back PyPI, the image
+or the signed bundle, that the GitHub Release is created whatever the extension
+job did, that a job whose owner setup is missing skips with a notice instead of
 failing, and it lists each secret, variable and environment the owner sets. The
 tests below hold release.yml to those promises, and to the house rules for the
 tools those jobs download: one pinned `mcp-publisher`, verified before it is
@@ -30,8 +31,18 @@ AGENT_PLUGIN_YML = REPO_ROOT / ".github" / "workflows" / "agent-plugin.yml"
 RELEASING_MD = REPO_ROOT / "docs" / "RELEASING.md"
 EXTENSION_PACKAGE = REPO_ROOT / "vscode-extension" / "package.json"
 
+#: The package-manager jobs (docs/RELEASING.md section 8): each skips through its
+#: first step when the owner's setup is missing.
+CHANNEL_JOBS = ("homebrew-tap", "scoop-bucket", "winget")
 #: The jobs that publish beyond PyPI and GHCR, and gate nothing.
-PUBLISHING_BEYOND_PYPI = ("mcp-registry", "plugin-mirror", "vscode-extension")
+PUBLISHING_BEYOND_PYPI = ("mcp-registry", "plugin-mirror", "vscode-extension", *CHANNEL_JOBS)
+#: The jobs that push, each to its own repository with its own credential, and
+#: what the one checkout in each that keeps it names: (repository, key, value).
+PUSHING_CHECKOUTS = {
+    "plugin-mirror": ("sattyamjjain/agent-audit-kit-plugin", "ssh-key", "${{ secrets.PLUGIN_REPO_DEPLOY_KEY }}"),
+    "homebrew-tap": ("sattyamjjain/homebrew-tap", "token", "${{ secrets.HOMEBREW_TAP_TOKEN }}"),
+    "scoop-bucket": ("sattyamjjain/scoop-bucket", "token", "${{ secrets.SCOOP_BUCKET_TOKEN }}"),
+}
 #: The jobs whose output is the release itself; nothing above may hold them back.
 PUBLISH_JOBS = ("pypi", "build", "bundle-and-sign")
 #: The gates every publishing job sits behind (D3, R26).
@@ -154,6 +165,13 @@ def test_a_job_whose_owner_setup_is_missing_skips_with_a_notice() -> None:
         run = step["run"]
         skip = run.index("::notice")
         assert "GITHUB_STEP_SUMMARY" in run[skip:] and "exit 0" in run[skip:], step["name"]
+    for name in CHANNEL_JOBS:
+        job = jobs[name]
+        gate, *rest = _steps(job)
+        assert gate["id"] == "token", name
+        assert all(word in gate["run"] for word in ("::notice", "GITHUB_STEP_SUMMARY", "exit 0")), name
+        assert rest and all(step.get("if") == "steps.token.outputs.configured == 'true'" for step in rest), name
+        assert re.fullmatch(r"\$\{\{ secrets\.[A-Z_]+ != '' \}\}", job["env"]["HAS_TOKEN"]), name
 
 
 def test_the_doc_names_every_secret_variable_and_environment_the_release_reads() -> None:
@@ -197,17 +215,21 @@ def test_vsce_and_ovsx_are_exact_dev_dependencies_run_without_a_fetch() -> None:
         assert call.startswith(("npx --no-install vsce ", "npx --no-install ovsx ")), call
 
 
-def test_only_the_mirror_checkout_keeps_its_credentials() -> None:
-    kept = []
+def test_only_the_pushing_jobs_keep_credentials_and_only_for_their_own_repository() -> None:
+    """The plugin mirror, the tap and the bucket push, each to its own
+    repository with that repository's credential; every other checkout,
+    their checkouts of this repository included, drops its credentials."""
+    kept: dict[str, list[dict[str, Any]]] = {}
     for key, job in _jobs().items():
         for step in _steps(job):
             if str(step.get("uses", "")).startswith("actions/checkout@"):
                 options = step.get("with") or {}
                 if options.get("persist-credentials") is not False:
-                    kept.append((key, options))
-    [(job, options)] = kept
-    assert job == "plugin-mirror"
-    assert options["persist-credentials"] is True
-    assert options["repository"] == "sattyamjjain/agent-audit-kit-plugin"
-    assert options["ssh-key"] == "${{ secrets.PLUGIN_REPO_DEPLOY_KEY }}"
-    assert "token" not in options
+                    kept.setdefault(key, []).append(options)
+    assert set(kept) == set(PUSHING_CHECKOUTS)
+    for key, (repository, credential, value) in PUSHING_CHECKOUTS.items():
+        [options] = kept[key]
+        assert options["persist-credentials"] is True, key
+        assert options["repository"] == repository, key
+        assert options[credential] == value, key
+        assert not ({"ssh-key", "token"} - {credential}) & set(options), key

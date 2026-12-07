@@ -50,6 +50,9 @@ RELEASE_CRITICAL = (
     "packaging/assets.py",
     "packaging/pyinstaller/aak.spec",
     "packaging/pyinstaller/requirements.txt",
+    # What the Homebrew tap, Scoop bucket and winget jobs render and publish.
+    "packaging/homebrew/agent-audit-kit.rb.tmpl",
+    "scripts/render_packaging.py",
     "scripts/release_sbom.py",
     "scripts/sync_repo_metadata.py",
     "scripts/check_cve_deferrals.py",

@@ -48,7 +48,7 @@ hook). Most surfaces are anchor-pinned. **One surface is not** — see §3.
 
 - `git tag vX.Y.Z <merge-commit>` after the PR is squash-merged.
 - `git push origin vX.Y.Z` triggers `release.yml`.
-- Watch the 18 release jobs, named as `release.yml` names them. Six start at once:
+- Watch the 21 release jobs, named as `release.yml` names them. Six start at once:
   Test suite (tagged commit), CVE-response gate, Bundled feeds fresh at tag,
   Repo description liveness, Repo-wide count liveness and CVE-to-rule latency
   doc. Build and attest the wheel, image and binaries and Feed bundle (Sigstore)
@@ -84,11 +84,14 @@ hook). Most surfaces are anchor-pinned. **One surface is not** — see §3.
   download delays or drops only that asset, never the release; re-run the two
   jobs to attach it. Attach the CI templates waits for the release and the build,
   and adds `ci-templates-X.Y.Z.tar.gz`, whose image digest the release notes
-  print. Two jobs run last, once the release exists: Verify the
+  print. Update the Homebrew tap, Update the Scoop bucket and Submit to winget
+  wait for the release, render their formula and manifests from its checksums
+  file (`scripts/render_packaging.py`), and point each package manager at its
+  binaries (§8). Two jobs run last, once the release exists: Verify the
   published release runs the checks of [Verify a release](verify.md) against
   what was published (§4), and Sync repo metadata proposes the README and docs
   pins as a pull request (§6), which you merge after the tag.
-- The two liveness jobs, the latency doc, the three jobs above that publish
+- The two liveness jobs, the latency doc, the six jobs above that publish
   beyond PyPI and Verify the published release turn the run red but gate
   nothing. A publishing job whose owner setup is missing (§8) does not fail: it
   writes what to set up to the run's step summary and stays green. When Bundled
@@ -187,6 +190,11 @@ correct number. Future releases use the README-grep form.
   (`git ls-remote --tags https://github.com/sattyamjjain/agent-audit-kit-plugin vX`),
   and the Visual Studio Marketplace and Open VSX both show X for
   `sattyamjjain.agent-audit-kit` (`npx ovsx show sattyamjjain.agent-audit-kit`).
+- Once §8's package-manager prerequisites are in place:
+  `brew install sattyamjjain/tap/agent-audit-kit && aak --version` on a Mac and
+  on Linux, `scoop install sattyamjjain/agent-audit-kit` on Windows, and the pull
+  request Submit to winget opened in `microsoft/winget-pkgs` passes Microsoft's
+  checks. Then mark that channel available in `docs/install.md` and the README.
 - Smoke the release from outside the repository, so the checkout cannot shadow
   the published package: `uvx agent-audit-kit==X mcp tools | head`,
   `uvx agent-audit-kit==X check-file <a .mcp.json in a temp dir>` and
@@ -289,20 +297,29 @@ them to `scripts/bot_pr.py`, which pushes the bot's own branch, rebuilt from
 A maintainer with release rights, as
 [MAINTAINERS.md](https://github.com/sattyamjjain/agent-audit-kit/blob/main/MAINTAINERS.md)
 lists them. That file also lists every setting release rights touch: the
-repository role, the reviewers on the `pypi` and `vscode-marketplace`
-environments, PyPI, container-registry and extension-registry access, the
-plugin repository, and the repository secrets.
+repository role, the reviewers on the `pypi`, `vscode-marketplace` and
+`distribution` environments, PyPI, container-registry and extension-registry
+access, the plugin, tap and bucket repositories, and the repository secrets.
 
 ## 8. Publishing beyond PyPI
 
-Three release jobs publish what PyPI and GHCR already carry to the places
-assistants and editors install from. None of them gates a release.
+Six release jobs publish what PyPI, GHCR and the GitHub Release already carry
+to the places assistants, editors and package managers install from. None of
+them gates a release.
 
 | Job | Publishes | Needs from the owner | Without it |
 |---|---|---|---|
 | Publish to the MCP Registry | `integrations/mcp-registry/server.json` as `io.github.sattyamjjain/agent-audit-kit`, with `mcp-publisher` v1.8.9 (verified with cosign) and the workflow's OIDC token | nothing | runs on every tag |
 | Mirror the agent plugin | `scripts/build_plugin_dist.py`'s tree to `sattyamjjain/agent-audit-kit-plugin`, one `release vX` commit and tag `vX` | the repository and its deploy key (1 below) | skipped, with a notice in the run's summary |
 | Publish the VS Code extension | the `.vsix` to the Visual Studio Marketplace (`vsce publish --oidc`) and Open VSX (`ovsx publish`); the GitHub Release attaches it either way | the Marketplace publisher (2 below) and the Open VSX namespace (3 below) | each registry skipped on its own, with a notice; the `.vsix` is still attached |
+| Update the Homebrew tap | `Formula/agent-audit-kit.rb` to `sattyamjjain/homebrew-tap`, one commit per release | the tap and its token (5 below) | skipped, with a notice |
+| Update the Scoop bucket | `bucket/agent-audit-kit.json` to `sattyamjjain/scoop-bucket`, one commit per release | the bucket and its token (5 below) | skipped, with a notice |
+| Submit to winget | the three manifests of `Sattyamjjain.AgentAuditKit` X as a pull request to `microsoft/winget-pkgs`, with `wingetcreate submit` (one pinned release, its SHA-256 checked) | the first submission and a token (6 below) | skipped, with a notice; also skipped while winget-pkgs does not list the package, and when it already lists X |
+
+The last three render their files with `scripts/render_packaging.py` from the
+templates under `packaging/` and the checksums file the release carries, so a
+formula or manifest names only archives the release has, with their SHA-256.
+They run in the `distribution` environment and read their tokens from it.
 
 Create GitHub Release also builds `agent-audit-kit-codex-X.zip`
 (`build_plugin_dist.py --target codex-directory --zip`), the plugin without its
@@ -344,6 +361,38 @@ hooks, for OpenAI's plugin directory.
       the secret `OVSX_PAT` in that environment. A token wins when both are set.
 4. MCP Registry: nothing. The workflow's OIDC token proves the
    `io.github.sattyamjjain/` namespace on the first run.
+5. Homebrew tap and Scoop bucket (O4-7).
+   1. In this repository, create the environment `distribution` (Settings >
+      Environments) with yourself as a required reviewer and deployment
+      branches limited to tags matching `v*`. GitHub creates an environment a
+      job names on its first run, with no reviewer, so create it first.
+   2. Create the public repositories `sattyamjjain/homebrew-tap` and
+      `sattyamjjain/scoop-bucket`, each with a first commit on `main` (a
+      README is enough; the jobs check out the default branch).
+   3. For each, create a fine-grained token with Contents: write on that one
+      repository and nothing else, and save them in the `distribution`
+      environment as the secrets `HOMEBREW_TAP_TOKEN` and `SCOOP_BUCKET_TOKEN`.
+   The next tag writes `Formula/agent-audit-kit.rb` and
+   `bucket/agent-audit-kit.json`. Users then run
+   `brew install sattyamjjain/tap/agent-audit-kit`, or
+   `scoop bucket add sattyamjjain https://github.com/sattyamjjain/scoop-bucket`
+   and `scoop install sattyamjjain/agent-audit-kit`.
+6. winget (O4-7). Microsoft reviews a new package by hand, so the first
+   version goes in by hand.
+   1. After the first release with binaries, render its manifests:
+      `python scripts/render_packaging.py --version X --checksums
+      agent-audit-kit_X_checksums.txt --out rendered`, with the checksums file
+      from the release.
+   2. Submit them from a Windows machine with `wingetcreate submit --prtitle
+      "New package: Sattyamjjain.AgentAuditKit version X"
+      rendered/winget/manifests/s/Sattyamjjain/AgentAuditKit/X` (or build the
+      set with `wingetcreate new`), and answer Microsoft's review until the
+      pull request merges.
+   3. Create a classic token with the `public_repo` scope (wingetcreate opens
+      each pull request from that account's fork of `microsoft/winget-pkgs`)
+      and save it in the `distribution` environment as the secret
+      `WINGET_TOKEN`. From then on Submit to winget opens one pull request per
+      release.
 
 ### After a release: submissions only the owner can make
 
@@ -381,3 +430,14 @@ changes.
 9. Glama: claim the server's listing, then open the punkpeye/awesome-mcp-servers
    pull request that links it.
 10. Set the GitHub About text (§3) if the CLI command count in it moved.
+11. aqua (once): open a pull request to `aquaproj/aqua-registry` adding
+    `pkgs/sattyamjjain/agent-audit-kit/registry.yaml` from the draft in
+    `packaging/aqua/registry.yaml`, with the version constraint that leaves
+    out the releases before the first one with binaries, following that
+    repository's contributing guide. Users then run
+    `aqua g -i sattyamjjain/agent-audit-kit`.
+12. mise (once, after the aqua entry merges): open a pull request to
+    `jdx/mise` adding a registry entry that maps `agent-audit-kit` to
+    `aqua:sattyamjjain/agent-audit-kit`, in the format its registry uses at
+    the time. Until then, `mise use github:sattyamjjain/agent-audit-kit`
+    reads the release assets directly.

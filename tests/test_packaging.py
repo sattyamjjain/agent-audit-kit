@@ -16,7 +16,14 @@ These tests hold the pieces that run depends on:
   says;
 - an archive has one top directory and keeps `agent-audit-kit` as a link to
   `aak`, and the smoke test unpacks it;
-- the smoke test's child environment finds no Python and no working proxy.
+- the smoke test's child environment finds no Python and no working proxy;
+- scripts/render_packaging.py fills the Homebrew formula, the Scoop manifest
+  and the three winget manifests from a checksums file with each target's own
+  URL and SHA-256, each valid against its package manager's schema (vendored
+  under tests/fixtures/packaging_schemas/), and refuses a checksums file that
+  does not name exactly this version's six archives, writing nothing;
+- the aqua registry draft parses, passes aqua's schema, and its templates name
+  TARGETS' archives, directories and checksums file.
 """
 
 from __future__ import annotations
@@ -24,8 +31,11 @@ from __future__ import annotations
 import ast
 import hashlib
 import importlib.util
+import json
 import os
 import re
+import shutil
+import subprocess
 import sys
 import tarfile
 import zipfile
@@ -64,6 +74,8 @@ def _load(path: Path, name: str) -> ModuleType:
 assets = _load(PACKAGING / "assets.py", "aak_assets")
 build = _load(PACKAGING / "pyinstaller" / "build.py", "aak_build")
 smoke = _load(PACKAGING / "pyinstaller" / "smoke.py", "aak_smoke")
+render_packaging = _load(REPO / "scripts" / "render_packaging.py", "aak_render_packaging")
+SCHEMAS = REPO / "tests" / "fixtures" / "packaging_schemas"
 
 
 def _pyproject() -> dict[str, Any]:
@@ -349,8 +361,6 @@ def test_the_smoke_environment_finds_no_python_and_no_proxy(tmp_path: Path) -> N
     empty.mkdir()
     env = smoke.isolated_env(tmp_path / "home", empty)
     assert env["PATH"] == str(empty)
-    import shutil
-
     assert not [n for n in ("python", "python3", "py") if shutil.which(n, path=env["PATH"])]
     for name in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "https_proxy"):
         assert env[name] == smoke.DEAD_PROXY == "http://127.0.0.1:9"
@@ -367,3 +377,246 @@ def test_the_smoke_test_reads_its_expectations_from_the_checkout() -> None:
     assert int(smoke._checkout_constant("SCANNER_COUNT")) == SCANNER_COUNT
     for fixture in (smoke.MCP_FIXTURE, smoke.TAINT_FIXTURE, smoke.SIGNED, Path(str(smoke.SIGNED) + ".sigstore.json")):
         assert fixture.exists(), fixture
+
+
+# ---- the package-manager channels ---------------------------------------------------------
+
+_VERSION = "0.7.0"
+_RELEASE = f"https://github.com/sattyamjjain/agent-audit-kit/releases/download/v{_VERSION}/"
+_WINGET = f"winget/{render_packaging.WINGET_DIR}/{_VERSION}"
+
+
+def _fake_checksums(directory: Path, version: str = _VERSION) -> Path:
+    """The checksums file packaging/assets.py writes, for six stand-in archives."""
+    directory.mkdir(parents=True, exist_ok=True)
+    for index, target in enumerate(assets.TARGETS):
+        (directory / target.asset(version)).write_bytes(bytes([index + 1]) * 64)
+    return assets.write_checksums(version, directory)
+
+
+def _digests(path: Path) -> dict[str, str]:
+    pairs = (line.split("  ", 1) for line in path.read_text(encoding="utf-8").splitlines())
+    return {name: digest for digest, name in pairs}
+
+
+def _render(tmp_path: Path) -> tuple[Path, dict[str, str]]:
+    sums = _fake_checksums(tmp_path / "binaries")
+    out = tmp_path / "rendered"
+    written = render_packaging.render_all(_VERSION, sums, out)
+    assert sorted(p.relative_to(out).as_posix() for p in written) == sorted(
+        target.format(version=_VERSION) for _, target in render_packaging.OUTPUTS
+    )
+    return out, _digests(sums)
+
+
+def _validate(document: Any, schema_file: str) -> None:
+    jsonschema = pytest.importorskip("jsonschema")
+    schema = json.loads((SCHEMAS / schema_file).read_text(encoding="utf-8"))
+    validator = jsonschema.validators.validator_for(schema)(schema, format_checker=jsonschema.FormatChecker())
+    errors = sorted(validator.iter_errors(document), key=lambda e: [str(p) for p in e.absolute_path])
+    assert not errors, [f"{list(e.absolute_path)}: {e.message}" for e in errors]
+
+
+def _formula_blocks(text: str) -> dict[tuple[str, str], tuple[str, str]]:
+    """(os, arch) -> (url, sha256), read from the formula's on_macos/on_linux blocks."""
+    found: dict[tuple[str, str], tuple[str, str]] = {}
+    os_name = arch = url = ""
+    for raw in text.splitlines():
+        line = raw.strip()
+        if line in ("on_macos do", "on_linux do"):
+            os_name = "darwin" if line == "on_macos do" else "linux"
+        elif line in ("on_arm do", "on_intel do"):
+            arch = "arm64" if line == "on_arm do" else "amd64"
+        elif line.startswith("url "):
+            url = line.split('"')[1]
+        elif line.startswith("sha256 "):
+            assert os_name and arch and url, line
+            found[(os_name, arch)] = (url, line.split('"')[1])
+            url = ""
+    return found
+
+
+def test_the_formula_names_each_unix_archive_with_its_own_sha256(tmp_path: Path) -> None:
+    out, sums = _render(tmp_path)
+    text = (out / "homebrew" / "Formula" / "agent-audit-kit.rb").read_text(encoding="utf-8")
+    expected = {
+        (t.os, t.arch): (_RELEASE + t.asset(_VERSION), sums[t.asset(_VERSION)])
+        for t in assets.TARGETS
+        if t.os != "windows"
+    }
+    assert len(expected) == 4 and _formula_blocks(text) == expected
+    assert "windows" not in text and "@" not in text
+    assert "class AgentAuditKit < Formula" in text and f'version "{_VERSION}"' in text and 'license "Apache-2.0"' in text
+    assert 'libexec.install Dir["*"]' in text
+    assert 'bin.install_symlink libexec/"aak", libexec/"agent-audit-kit"' in text
+    assert 'shell_output("#{bin}/aak --version")' in text
+
+
+@pytest.mark.skipif(shutil.which("ruby") is None, reason="needs ruby to check the formula's syntax")
+def test_the_formula_is_valid_ruby(tmp_path: Path) -> None:
+    out, _ = _render(tmp_path)
+    formula = out / "homebrew" / "Formula" / "agent-audit-kit.rb"
+    result = subprocess.run(["ruby", "-c", str(formula)], capture_output=True, text=True, timeout=60)
+    assert result.returncode == 0 and "Syntax OK" in result.stdout, result.stdout + result.stderr
+
+
+def test_the_scoop_manifest_names_both_windows_archives_and_updates_from_the_checksums(tmp_path: Path) -> None:
+    out, sums = _render(tmp_path)
+    manifest = json.loads((out / "scoop" / "bucket" / "agent-audit-kit.json").read_text(encoding="utf-8"))
+    _validate(manifest, "scoop/schema.json")
+    assert (manifest["version"], manifest["license"], manifest["checkver"]) == (_VERSION, "Apache-2.0", "github")
+    assert manifest["bin"] == list(assets.BY_KEY["windows_amd64"].executables)
+    assert set(manifest["architecture"]) == set(manifest["autoupdate"]["architecture"]) == {"64bit", "arm64"}
+    for scoop_arch, key in (("64bit", "windows_amd64"), ("arm64", "windows_arm64")):
+        target = assets.BY_KEY[key]
+        assert manifest["architecture"][scoop_arch] == {
+            "url": _RELEASE + target.asset(_VERSION),
+            "hash": sums[target.asset(_VERSION)],
+            "extract_dir": target.top_dir(_VERSION),
+        }
+        # Scoop fills $version when it updates the manifest itself; filled, it
+        # names the same archive and directory.
+        update = manifest["autoupdate"]["architecture"][scoop_arch]
+        assert update["url"].replace("$version", _VERSION) == _RELEASE + target.asset(_VERSION)
+        assert update["extract_dir"].replace("$version", _VERSION) == target.top_dir(_VERSION)
+    hash_from = manifest["autoupdate"]["hash"]
+    assert hash_from["url"].replace("$version", _VERSION) == "$baseurl/" + assets.checksums_name(_VERSION)
+    assert hash_from["regex"] == "$sha256\\s+$basename"
+
+
+def test_the_winget_manifests_name_both_windows_archives(tmp_path: Path) -> None:
+    out, sums = _render(tmp_path)
+    base = out / _WINGET
+    stem = render_packaging.WINGET_ID
+    version = yaml.safe_load((base / f"{stem}.yaml").read_text(encoding="utf-8"))
+    installer = yaml.safe_load((base / f"{stem}.installer.yaml").read_text(encoding="utf-8"))
+    locale = yaml.safe_load((base / f"{stem}.locale.en-US.yaml").read_text(encoding="utf-8"))
+    for document, kind in ((version, "version"), (installer, "installer"), (locale, "defaultLocale")):
+        _validate(document, f"winget/manifest.{kind}.1.12.0.json")
+        assert document["ManifestVersion"] == "1.12.0" and document["ManifestType"] == kind
+        assert document["PackageIdentifier"] == stem
+        assert str(document["PackageVersion"]) == _VERSION
+    assert version["DefaultLocale"] == locale["PackageLocale"] == "en-US"
+    assert locale["License"] == "Apache-2.0"
+    assert (installer["InstallerType"], installer["NestedInstallerType"]) == ("zip", "portable")
+    # The one-directory build needs _internal\ beside aak.exe, so winget puts the
+    # directory on PATH rather than linking the executable out of it.
+    assert installer["ArchiveBinariesDependOnPath"] is True
+    by_arch = {entry["Architecture"]: entry for entry in installer["Installers"]}
+    assert set(by_arch) == {"x64", "arm64"}
+    for winget_arch, key in (("x64", "windows_amd64"), ("arm64", "windows_arm64")):
+        target, entry = assets.BY_KEY[key], by_arch[winget_arch]
+        assert entry["InstallerUrl"] == _RELEASE + target.asset(_VERSION)
+        assert entry["InstallerSha256"] == sums[target.asset(_VERSION)].upper()
+        assert entry["NestedInstallerFiles"] == [
+            {"RelativeFilePath": f"{target.top_dir(_VERSION)}\\aak.exe", "PortableCommandAlias": "aak"},
+        ]
+
+
+def test_every_rendered_url_is_an_archive_of_this_release(tmp_path: Path) -> None:
+    """The names come from packaging/assets.py, the table the build and the
+    release's `binaries/agent-audit-kit_*` upload use; ASSET_NAME reads them.
+    Scoop's autoupdate URLs carry `$version`, which Scoop fills the same way."""
+    out, sums = _render(tmp_path)
+    pattern = re.compile(r"https://github\.com/sattyamjjain/agent-audit-kit/releases/download/[^\s\"']+")
+    urls = {
+        url.replace("$version", _VERSION)
+        for path in out.rglob("*")
+        if path.is_file()
+        for url in pattern.findall(path.read_text(encoding="utf-8"))
+    }
+    names = set()
+    for url in urls:
+        assert url.startswith(_RELEASE), url
+        match = assets.ASSET_NAME.match(url[len(_RELEASE):])
+        assert match and match["version"] == _VERSION, url
+        names.add(match.group(0))
+    assert names == set(sums) == {t.asset(_VERSION) for t in assets.TARGETS}
+
+
+@pytest.mark.parametrize("damage", ["missing", "foreign", "twice", "malformed"])
+def test_a_checksums_file_that_is_not_exactly_this_release_writes_nothing(tmp_path: Path, damage: str) -> None:
+    sums = _fake_checksums(tmp_path / "binaries")
+    lines = sums.read_text(encoding="utf-8").splitlines(keepends=True)
+    if damage == "missing":
+        lines = lines[1:]
+    elif damage == "foreign":
+        lines.append(f"{'0' * 64}  {assets.TARGETS[0].asset('0.6.9')}\n")
+    elif damage == "twice":
+        lines.append(lines[0])
+    else:
+        lines[0] = lines[0].replace("  ", " -", 1)
+    sums.write_text("".join(lines), encoding="utf-8")
+    out = tmp_path / "rendered"
+    with pytest.raises(SystemExit):
+        render_packaging.render_all(_VERSION, sums, out)
+    assert not out.exists()
+
+
+@pytest.mark.parametrize("version", ["v0.7.0", "0.7_0", "0.6.9"])
+def test_a_version_the_checksums_file_does_not_name_writes_nothing(tmp_path: Path, version: str) -> None:
+    sums = _fake_checksums(tmp_path / "binaries")
+    with pytest.raises((SystemExit, ValueError)):
+        render_packaging.render_all(version, sums, tmp_path / "rendered")
+    assert not (tmp_path / "rendered").exists()
+
+
+def test_a_template_naming_an_unknown_value_stops_the_render() -> None:
+    with pytest.raises(SystemExit, match="@SHA256_WINDOWS_X86@"):
+        render_packaging.render("hash: @SHA256_WINDOWS_X86@\n", {"VERSION": _VERSION}, "test")
+    assert render_packaging.render("v@VERSION@ me@example", {"VERSION": _VERSION}, "test") == "v0.7.0 me@example"
+
+
+def test_the_command_line_prints_each_file_it_wrote(tmp_path: Path) -> None:
+    sums = _fake_checksums(tmp_path / "binaries")
+    script = REPO / "scripts" / "render_packaging.py"
+    result = subprocess.run(
+        [sys.executable, str(script), "--version", _VERSION, "--checksums", str(sums), "--out", str(tmp_path / "out")],
+        capture_output=True, text=True, timeout=60,
+    )
+    assert result.returncode == 0, result.stderr
+    printed = result.stdout.splitlines()
+    assert len(printed) == len(render_packaging.OUTPUTS) and all(Path(line).is_file() for line in printed)
+
+
+# ---- the aqua registry draft ---------------------------------------------------------------
+
+AQUA = PACKAGING / "aqua" / "registry.yaml"
+
+
+def _aqua_fill(template: str, target: Any, fmt: str) -> str:
+    """aqua's Go templates as the draft uses them, for release v0.7.0 (trimV drops the v)."""
+    filled = template.replace("{{trimV .Version}}", _VERSION).replace("{{.OS}}", target.os)
+    filled = filled.replace("{{.Arch}}", target.arch).replace("{{.Format}}", fmt)
+    assert "{{" not in filled, filled
+    return filled
+
+
+def test_the_aqua_draft_parses_and_passes_aqua_s_schema() -> None:
+    registry = yaml.safe_load(AQUA.read_text(encoding="utf-8"))
+    _validate(registry, "aqua/registry.json")
+    [package] = registry["packages"]
+    assert (package["type"], package["repo_owner"], package["repo_name"]) == (
+        "github_release", "sattyamjjain", "agent-audit-kit",
+    )
+    # Each archive is attested by build-and-attest.yml (docs/verify.md); aqua checks it.
+    assert package["github_artifact_attestations"] == {
+        "signer_workflow": "sattyamjjain/agent-audit-kit/.github/workflows/build-and-attest.yml",
+    }
+    assert (package["checksum"]["type"], package["checksum"]["algorithm"]) == ("github_release", "sha256")
+    assert set(package["supported_envs"]) == {t.os for t in assets.TARGETS}
+
+
+@pytest.mark.parametrize("target", assets.TARGETS, ids=lambda t: t.key)
+def test_the_aqua_draft_names_each_target_s_archive_and_executables(target: Any) -> None:
+    [package] = yaml.safe_load(AQUA.read_text(encoding="utf-8"))["packages"]
+    fmt = package["format"]
+    for override in package.get("overrides", []):
+        if override.get("goos") == target.os:
+            fmt = override.get("format", fmt)
+    assert _aqua_fill(package["asset"], target, fmt) == target.asset(_VERSION)
+    assert _aqua_fill(package["checksum"]["asset"], target, fmt) == assets.checksums_name(_VERSION)
+    # aqua adds .exe to a file's src on Windows (complete_windows_ext).
+    sources = {f["name"]: _aqua_fill(f["src"], target, fmt) for f in package["files"]}
+    names = [name[: -len(".exe")] if name.endswith(".exe") else name for name in target.executables]
+    assert sources == {name: f"{target.top_dir(_VERSION)}/{name}" for name in names}
