@@ -153,6 +153,13 @@ class _PinnedHTTPSConnection(http.client.HTTPSConnection):
         self.sock = self._aak_context.wrap_socket(sock, server_hostname=self.host)
 
 
+def _tls_context() -> ssl.SSLContext:
+    """The platform's trust store and host-name checks, and nothing older than TLS 1.2."""
+    context = ssl.create_default_context()
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
+    return context
+
+
 class HttpTransport:
     """One https (or loopback http) MCP endpoint, checked before anything is sent.
 
@@ -192,7 +199,7 @@ class HttpTransport:
     def _connection(self, timeout: float) -> http.client.HTTPConnection:
         connect = max(min(CONNECT_SECONDS, timeout), 0.1)
         if self.scheme == "https":
-            return _PinnedHTTPSConnection(self.host, self.port, self.address, connect, ssl.create_default_context())
+            return _PinnedHTTPSConnection(self.host, self.port, self.address, connect, _tls_context())
         return _PinnedHTTPConnection(self.host, self.port, self.address, connect)
 
     def _headers(self, method: str | None, version: str | None) -> dict[str, str]:

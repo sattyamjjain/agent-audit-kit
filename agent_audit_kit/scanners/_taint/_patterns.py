@@ -39,7 +39,9 @@ _KEYWORDS = frozenset({
     "fun", "public", "private", "protected", "static", "final", "async", "override", "suspend",
     "internal", "open", "virtual", "abstract", "sealed", "partial", "Task", "void",
 })
-_ASSIGN_RE = re.compile(r"^\s*(?:[\w<>\[\],.?]+\s+)*([A-Za-z_]\w*)\s*(?::\s*[\w<>?,.\s]+)?=(?!=)(.*)$")
+# Matched against one line at a time, so DOTALL changes nothing at run time; it lets `.`
+# take a newline should a caller ever pass more, which CodeQL asks of a pattern with `<>`.
+_ASSIGN_RE = re.compile(r"^\s*(?:[\w<>\[\],.?]+\s+)*([A-Za-z_]\w*)\s*(?::\s*[\w<>?,.\s]+)?=(?!=)(.*)$", re.DOTALL)
 _PARAM_ANNOTATION_RE = re.compile(r"@[\w.]+(?:\s*\([^()]*\))?|\[[^\]]*\]")
 
 JVM_ANNOTATION_RE = re.compile(r"@(?:[\w.]*\.)?(Tool|McpTool)\b")

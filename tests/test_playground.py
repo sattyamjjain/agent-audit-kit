@@ -229,7 +229,7 @@ def test_the_page_pins_one_exact_pyodide_release_with_integrity() -> None:
 
 
 def test_every_script_is_the_pinned_loader_or_the_pages_own() -> None:
-    sources = re.findall(r"<script\b([^>]*)>", HTML)
+    sources = re.findall(r"<script\b([^>]*)>", HTML, re.IGNORECASE)
     assert all("src=" in attrs for attrs in sources), "no inline script: the page's policy forbids one"
     srcs = sorted(re.search(r'src="([^"]+)"', attrs).group(1) for attrs in sources)  # type: ignore[union-attr]
     assert srcs == sorted([

@@ -52,8 +52,10 @@ _CHUNK = 65536
 
 
 def _context() -> ssl.SSLContext:
-    """The TLS context: the platform's trust store, host names checked."""
-    return ssl.create_default_context()
+    """The TLS context: the platform's trust store, host names checked, TLS 1.2 at least."""
+    context = ssl.create_default_context()
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
+    return context
 
 
 def _left(deadline: float, url: str) -> float:

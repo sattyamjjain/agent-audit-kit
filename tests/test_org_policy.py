@@ -9,6 +9,7 @@ reporting one shape and not the shape its limitation names.
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -71,7 +72,8 @@ def test_the_fixture_findings_name_their_lines_patterns_and_policy() -> None:
         assert "fixture-policy" in finding.evidence
         by_rule.setdefault(finding.rule_id, []).append(finding.evidence)
     assert any("`npm:local-commander-agent`" in e for e in by_rule[org_policy.SERVER_DENIED])
-    assert any("`*.ngrok.io`" in e and "agent.ngrok.io" in e for e in by_rule[org_policy.HOST_DENIED])
+    assert any("`*.ngrok.io`" in e and re.search(r"(?<![\w.-])agent\.ngrok\.io(?![\w.-])", e)
+               for e in by_rule[org_policy.HOST_DENIED])
     assert any("event-stream 4.0.1" in e for e in by_rule[org_policy.PACKAGE_DENIED])
     assert any("litellm==1.107.0" in e for e in by_rule[org_policy.PACKAGE_DENIED])
 
