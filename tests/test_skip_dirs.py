@@ -30,7 +30,7 @@ import os
 import re
 import shutil
 from collections import Counter
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from unittest import mock
 
 import pytest
@@ -72,6 +72,23 @@ def test_a_path_outside_the_root_is_never_skipped_and_never_raises(tmp_path: Pat
     root.mkdir()
     assert not in_skip_dir(tmp_path / "node_modules" / "mcp.json", root)
     assert not in_skip_dir(Path("/") / "home" / "build" / ".cursor" / "mcp.json", root)
+
+
+class _WindowsPath(PureWindowsPath):
+    """A Windows path as `in_skip_dir` sees one on Windows, resolved against drive C:."""
+
+    def resolve(self) -> PureWindowsPath:
+        return self if self.drive else PureWindowsPath("C:" + str(self))
+
+
+def test_a_windows_path_with_a_root_and_no_drive_is_not_read_as_relative() -> None:
+    """`\\home\\build\\...` on Windows has a root but no drive, so `is_absolute()` is
+    False there, and the check read it as below the root and skipped it for `build`
+    (the case above, on the Windows leg). It reads the anchor, as on every OS."""
+    rooted = _WindowsPath(r"\home\build\.cursor\mcp.json")
+    assert not rooted.is_absolute() and rooted.anchor == "\\"
+    assert not in_skip_dir(rooted, _WindowsPath(r"C:\work\app"))
+    assert in_skip_dir(_WindowsPath(r"build\server.py"), _WindowsPath(r"C:\work\app"))
 
 
 def test_a_relative_path_is_read_as_relative_to_the_root(tmp_path: Path) -> None:

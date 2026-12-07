@@ -336,7 +336,10 @@ def _parts_below(path: Path, root: Path) -> tuple[str, ...]:
         return path.relative_to(root).parts
     except ValueError:
         pass
-    if not path.is_absolute():
+    # A relative path, read as below the root. Not `is_absolute()`: on Windows
+    # `\home\build` has a root but no drive, so it is not absolute, and was read
+    # as below the root, `build` and all.
+    if not path.anchor:
         return path.parts
     try:
         return path.resolve().relative_to(root.resolve()).parts
@@ -2399,6 +2402,13 @@ _PY_MAX_NESTING = 10_000
 # 500 KB cost 0.2 to 0.35 s and 250 to 380 MB a parse on 3.9.6, once for each
 # scanner that parsed it, which the screen spares.
 _PARSE_STACK_BYTES = 256 * 1024 * 1024
+# CPython on Windows takes a thread stack size only below 256 MiB (thread_nt.h's
+# THREAD_MAX_STACKSIZE) and raised ValueError on `_PARSE_STACK_BYTES`, so the
+# worker never started there: before 3.11 every parse ran on the main thread's
+# 2 MB stack, and every walk under the default limit. The worker now takes the
+# first size the platform accepts. Windows commits a thread's stack when it
+# starts it, which costs commit charge, not memory, until the stack is used.
+_PARSE_STACK_SIZES = (_PARSE_STACK_BYTES, _PARSE_STACK_BYTES - 1024 * 1024)
 # The worker, as (process id, executor, worker thread id), or (process id, None,
 # 0) where no thread with that stack could start: a forked child has no threads
 # and starts its own. It is started under the lock, which a forked child
@@ -2651,7 +2661,8 @@ def _parse_quietly(source: str | bytes, filename: str) -> ast.Module:
 
 
 def _large_stack_worker() -> ThreadPoolExecutor | None:
-    """The worker thread with `_PARSE_STACK_BYTES` of stack, started on first
+    """The worker thread with `_PARSE_STACK_BYTES` of stack (1 MiB less on
+    Windows, `_PARSE_STACK_SIZES`), started on first
     use; None where a thread's stack size cannot be set or no such thread can
     start (an address-space or process limit), and the caller works in place
     with the default recursion limit, as `_ast_parse` and `walk_tree` do. A
@@ -2676,9 +2687,8 @@ def _large_stack_worker() -> ThreadPoolExecutor | None:
 
 
 def _start_parse_worker() -> tuple[ThreadPoolExecutor | None, int]:
-    try:
-        previous = threading.stack_size(_PARSE_STACK_BYTES)
-    except (ValueError, RuntimeError):
+    previous = _set_parse_stack_size()
+    if previous is None:
         return None, 0
     executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="aak-parse")
     try:
@@ -2689,6 +2699,20 @@ def _start_parse_worker() -> tuple[ThreadPoolExecutor | None, int]:
     finally:
         threading.stack_size(previous)
     return executor, thread_id
+
+
+def _set_parse_stack_size() -> int | None:
+    """Set the first of `_PARSE_STACK_SIZES` the platform takes as the size of the
+    next thread, returning the size it replaces; None where it takes none, or
+    cannot set one at all."""
+    for size in _PARSE_STACK_SIZES:
+        try:
+            return threading.stack_size(size)
+        except ValueError:  # a size this platform does not take
+            continue
+        except RuntimeError:  # no thread stack size can be set here
+            return None
+    return None
 
 
 def _on_large_stack() -> bool:
