@@ -12,8 +12,10 @@ import json
 import socket
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
+from _sigstore_fake import OIDC_URL, SIGNED_JSON, FakeSigstore, install
 from click.testing import CliRunner
 
 from agent_audit_kit import feed_bundle
@@ -93,3 +95,82 @@ def test_an_unsigned_export_removes_a_signature_it_would_contradict(tmp_path: Pa
     assert result.exit_code == 0, result.output
     assert not stale.exists()
     assert "Removed b.tar.gz.sigstore.json, left by an earlier export" in result.output
+
+
+# ---- where the identity comes from (sign_blob, with sigstore faked) ---------------------------
+
+
+@pytest.fixture()
+def fake_sigstore(monkeypatch: pytest.MonkeyPatch) -> FakeSigstore:
+    return install(monkeypatch)
+
+
+def _no_terminal_check(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(feed_bundle, "_interactive", lambda: pytest.fail("asked for a terminal with an identity in hand"))
+
+
+def test_an_ambient_identity_signs_without_a_browser(fake_sigstore: FakeSigstore, monkeypatch: pytest.MonkeyPatch) -> None:
+    fake_sigstore.token = "ci-token"
+    _no_terminal_check(monkeypatch)
+    assert feed_bundle.sign_blob(b"blob") == SIGNED_JSON
+    assert fake_sigstore.signed == [("ci-token", b"blob")]
+    assert fake_sigstore.browser == []
+
+
+def test_without_one_a_terminal_may_sign_in_in_a_browser(fake_sigstore: FakeSigstore, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(feed_bundle, "_interactive", lambda: True)
+    assert feed_bundle.sign_blob(b"blob") == SIGNED_JSON
+    assert fake_sigstore.browser == [OIDC_URL]
+    assert fake_sigstore.signed == [("browser-token", b"blob")]
+
+
+@pytest.mark.parametrize(("error", "reason"), [
+    (None, ""),
+    ("GitHub: missing or insufficient OIDC token permissions", " (GitHub: missing or insufficient OIDC token permissions)"),
+])
+def test_without_one_or_a_terminal_it_refuses_at_once(
+    fake_sigstore: FakeSigstore, monkeypatch: pytest.MonkeyPatch, error: str | None, reason: str,
+) -> None:
+    """No browser, no trust-root fetch, no wait: one line naming what the job needs."""
+    fake_sigstore.error = error
+    monkeypatch.setattr(feed_bundle, "_interactive", lambda: False)
+    with pytest.raises(feed_bundle.NoSigningIdentity) as raised:
+        feed_bundle.sign_blob(b"blob")
+    assert str(raised.value) == feed_bundle.NO_SIGNING_IDENTITY + reason
+    assert "id-token: write" in str(raised.value) and "\n" not in str(raised.value)
+    assert fake_sigstore.browser == [] and fake_sigstore.signed == [] and fake_sigstore.trust_fetches == 0
+
+
+@pytest.mark.parametrize(("stdin", "stdout", "expected"), [(True, True, True), (True, False, False),
+                                                           (False, True, False), (None, True, False)])
+def test_a_terminal_is_stdin_and_stdout_both(
+    monkeypatch: pytest.MonkeyPatch, stdin: bool | None, stdout: bool, expected: bool,
+) -> None:
+    def stream(tty: bool | None) -> object:
+        return None if tty is None else SimpleNamespace(isatty=lambda: tty)
+
+    monkeypatch.setattr(sys, "stdin", stream(stdin))
+    monkeypatch.setattr(sys, "stdout", stream(stdout))
+    assert feed_bundle._interactive() is expected
+
+
+def test_a_headless_export_without_an_identity_exits_2_before_the_download(
+    tmp_path: Path, cache: Path, fake_sigstore: FakeSigstore, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    refreshed: list[object] = []
+    monkeypatch.setattr(update, "_refresh", lambda *a: refreshed.append(a) or True)
+    result = CliRunner().invoke(cli, ["update", "--export", str(tmp_path / "b.tar.gz"), "--sign"])  # no terminal
+    assert result.exit_code == 2, result.output
+    assert f"{feed_bundle.NO_SIGNING_IDENTITY}. Nothing was exported." in result.output
+    assert refreshed == [] and not list(tmp_path.glob("b.tar.gz*"))
+    assert fake_sigstore.browser == [] and fake_sigstore.trust_fetches == 0
+
+
+def test_an_export_signs_with_the_ci_job_s_identity(
+    tmp_path: Path, cache: Path, fake_sigstore: FakeSigstore,
+) -> None:
+    fake_sigstore.token = "ci-token"
+    result = CliRunner().invoke(cli, ["update", "--export", str(tmp_path / "b.tar.gz"), "--no-refresh", "--sign"])
+    assert result.exit_code == 0, result.output
+    assert fake_sigstore.signed == [("ci-token", (tmp_path / "b.tar.gz").read_bytes())]
+    assert (tmp_path / "b.tar.gz.sigstore.json").read_text() == SIGNED_JSON

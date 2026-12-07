@@ -66,6 +66,7 @@ import os
 import re
 import shutil
 import stat
+import sys
 import tarfile
 import tempfile
 import zlib
@@ -88,9 +89,15 @@ __all__ = [
     "MANIFEST_NAME",
     "MAX_BUNDLE_BYTES",
     "MAX_TOTAL_BYTES",
+    "NO_SIGNING_IDENTITY",
+    "NoSigningIdentity",
     "SCHEMA_VERSION",
+    "ambient_identity",
+    "cache_manifest",
+    "check_signing_identity",
     "export_bundle",
     "import_bundle",
+    "manifest_bytes",
     "sidecar_path",
     "sign_blob",
     "signature_path",
@@ -328,6 +335,20 @@ def _write_beside(target: Path, data: bytes) -> None:
         raise
 
 
+def manifest_bytes(manifest: dict[str, Any]) -> bytes:
+    """`MANIFEST.json` as an export writes it: sorted keys, two-space indent, one final newline."""
+    return (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode("utf-8")
+
+
+def cache_manifest(source: Path | None = None) -> dict[str, Any]:
+    """The `MANIFEST.json` an export of `source` (`paths.aak_home()`) would carry, without
+    writing a bundle: each cached feed file's SHA-256, size, `generatedAt`, source and
+    entry count. `aak evidence create` files it as the provenance of the feeds a scan
+    read from the cache. Raises BundleError, as an export does, when the cache holds no
+    feed file or one does not parse as its feed."""
+    return _manifest(source or aak_home())[0]
+
+
 def export_bundle(
     target: Path,
     source: Path | None = None,
@@ -345,12 +366,11 @@ def export_bundle(
     """
     manifest, feeds = _manifest(source or aak_home())
     mtime = int(datetime.strptime(manifest["createdAt"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc).timestamp())
-    manifest_bytes = (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode("utf-8")
     target.parent.mkdir(parents=True, exist_ok=True)
     fd, temp = _new_file(target.parent, f".{target.name}.")
     try:
         with os.fdopen(fd, "wb") as out:
-            _write_archive(out, [(MANIFEST_NAME, manifest_bytes), *feeds], mtime)
+            _write_archive(out, [(MANIFEST_NAME, manifest_bytes(manifest)), *feeds], mtime)
             out.flush()
             os.fsync(out.fileno())
         blob = temp.read_bytes()
@@ -371,21 +391,81 @@ def export_bundle(
     return Exported(target, digest, len(blob), manifest, signature_path(target) if signed else None, removed)
 
 
+#: What `--sign` says when it has no identity and no terminal to ask for one.
+NO_SIGNING_IDENTITY = (
+    "No signing identity found: --sign needs the CI job's OIDC identity (on GitHub Actions, "
+    "`permissions: id-token: write`; on GitLab CI, an `id_tokens` entry named SIGSTORE_ID_TOKEN with "
+    "`aud: sigstore`), or a terminal for Sigstore's browser sign-in"
+)
+
+
+class NoSigningIdentity(BundleError):
+    """`--sign` found no ambient OIDC identity and stdin or stdout is not a terminal,
+    so nothing was signed, no browser was opened and nothing waited for one."""
+
+
+def _interactive() -> bool:
+    """stdin and stdout are both a terminal, where a person can finish a browser sign-in."""
+    try:
+        return bool(sys.stdin and sys.stdin.isatty() and sys.stdout and sys.stdout.isatty())
+    except (AttributeError, ValueError):  # a stream replaced or closed
+        return False
+
+
+def ambient_identity() -> str | None:
+    """The OIDC token to sign with, or None when the browser sign-in may run.
+
+    The token is the CI job's, found by sigstore's own detection
+    (`sigstore.oidc.detect_credential`: GitHub Actions, GitLab CI, Buildkite,
+    CircleCI, GCP). Without one, None when stdin and stdout are both a terminal,
+    so `sign_blob` starts Sigstore's browser sign-in; otherwise `NoSigningIdentity`.
+    A headless job used to reach that sign-in and wait on it until the job timed
+    out. A CI job whose token cannot be read (GitHub Actions without `id-token:
+    write`) counts as having none, its reason added to the message. In GitHub
+    Actions the detection itself requests the token from the job's endpoint.
+
+    Raises:
+        NoSigningIdentity: no token, and not on a terminal.
+        ImportError: sigstore is not installed (the `verify` extra).
+    """
+    from sigstore.oidc import IdentityError, detect_credential
+
+    try:
+        token, reason = detect_credential(), ""
+    except IdentityError as exc:
+        token, reason = None, " ".join(str(exc).split())
+    if token:
+        return str(token)
+    if _interactive():
+        return None
+    raise NoSigningIdentity(NO_SIGNING_IDENTITY + (f" ({reason})" if reason else ""))
+
+
+def check_signing_identity() -> None:
+    """Raise `NoSigningIdentity` now, before a long download or scan, when `sign_blob`
+    would have no identity later; the token found here is not kept."""
+    ambient_identity()
+
+
 def sign_blob(blob: bytes) -> str:
     """Sign `blob` with Sigstore, keyless; the Sigstore bundle as JSON.
 
-    Network: the trust root from Sigstore's TUF repository, a signing certificate
-    from Fulcio, an entry in Rekor, and an OIDC identity: an ambient one (a CI
-    job's, such as GitHub Actions with `id-token: write`) when one is found, else
-    the browser sign-in Sigstore's OAuth flow starts. Raises ImportError without
-    the `verify` extra.
+    Network: an OIDC identity (`ambient_identity`: the CI job's, else, only on a
+    terminal, the browser sign-in Sigstore's OAuth flow starts), then the trust
+    root from Sigstore's TUF repository, a signing certificate from Fulcio and an
+    entry in Rekor. The identity is settled first, so a job with none stops
+    before any Sigstore service is asked anything.
+
+    Raises:
+        NoSigningIdentity: no ambient identity and no terminal.
+        ImportError: sigstore is not installed (the `verify` extra).
     """
     from sigstore.models import ClientTrustConfig
-    from sigstore.oidc import IdentityToken, Issuer, detect_credential
+    from sigstore.oidc import IdentityToken, Issuer
     from sigstore.sign import SigningContext
 
+    token = ambient_identity()
     trust = ClientTrustConfig.production()
-    token = detect_credential()
     identity = IdentityToken(token) if token else Issuer(trust.signing_config.get_oidc_url()).identity_token()
     with SigningContext.from_trust_config(trust).signer(identity) as signer:
         return str(signer.sign_artifact(blob).to_json())

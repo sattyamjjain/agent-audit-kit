@@ -61,6 +61,8 @@ and which credential is read.
 | [`aak score`](#aak-score) | Score a project (legacy AAK letter grade) OR annotate a SARIF file with AIVSS v0.8 scores via --aivss. | Only with `AAK_FETCH_SERVER_CARD_URL` set, which its scan reads as `aak scan` does |
 | [`aak sbom`](#aak-sbom) | Emit a CycloneDX 1.7 SBOM or AI-BOM (`--format aibom`), an SPDX 2.3 SBOM, or a CycloneDX 1.7 CBOM (`--format cbom`). | No |
 | [`aak vex`](#aak-vex) | Emit an OpenVEX v0.2.0 exploitability document for the scanned project. | Only with `AAK_FETCH_SERVER_CARD_URL` set, which its scan reads as `aak scan` does |
+| [`aak evidence create`](#aak-evidence-create) | Scan PATH and write its reports, SBOMs, rule bundle and pins into one deterministic zip. | Only with `--sign` (Sigstore and an OIDC sign-in) or `AAK_FETCH_SERVER_CARD_URL` set, which its scan reads as `aak scan` does; the config's `verify-secrets` and `llm-scan` are not run |
+| [`aak evidence verify`](#aak-evidence-verify) | Check every file of an evidence bundle against its manifest, and its signature with --signature. | Only with `--signature`, unless `--offline` |
 | [`aak coverage`](#aak-coverage) | Report AAK's coverage of external manifests (OX, Prisma AIRS). | No |
 | [`aak export-rules`](#aak-export-rules) | Write a deterministic JSON bundle of every rule (for Sigstore signing). | No |
 | [`aak verify-bundle`](#aak-verify-bundle) | Verify a release file's SHA-256, or its Sigstore signature and signer. | Only with `--signature`, unless `--offline` |
@@ -364,7 +366,7 @@ A pin file that exists but cannot be read (not valid JSON, not UTF-8, not a map 
 Every option of every command except `aak scan`, whose flags are in [Scan flags](#scan-flags) above. Hidden options are left out, as `--help` leaves them out.
 
 <!-- cli-options:begin -->
-`--help` works on every command and `--version` on every command except `aak check-file`, `aak corpus update`, `aak hook`, `aak integrate`, `aak mcp serve`, `aak mcp tools`, `aak pipelock import`, `aak rule show`, `aak rule list`, `aak rule lint`, `aak rule validate`, `aak rule test` and `aak vet`, so neither is repeated in the tables below.
+`--help` works on every command and `--version` on every command except `aak check-file`, `aak corpus update`, `aak evidence create`, `aak evidence verify`, `aak hook`, `aak integrate`, `aak mcp serve`, `aak mcp tools`, `aak pipelock import`, `aak rule show`, `aak rule list`, `aak rule lint`, `aak rule validate`, `aak rule test` and `aak vet`, so neither is repeated in the tables below.
 
 ### `aak`
 
@@ -451,6 +453,34 @@ Discover AI agent configurations.
 | `--redact-identity` | flag | off | In the JSON, replace the host and user names with salted hashes and write paths under the home directory as ~/..., for an inventory shared outside this machine. |
 | `--list-surfaces` | flag | off | Print the per-client surface table instead: every file each agent client loads, in a project, the user's home or machine-wide, which scanners read it, and why the rest are not read yet. Reads no file; PATH is not used. |
 | `--all-os` | flag | off | With --list-surfaces, list the rows of macOS, Linux and Windows, not only this OS's. |
+
+### `aak evidence create`
+
+Scan PATH and write its reports, SBOMs, rule bundle and pins into one deterministic zip.
+
+`aak evidence create [OPTIONS] [PATH]`
+
+| Option | Value | Default | What it does |
+|---|---|---|---|
+| `--output`, `-o` | path |  | Write the archive here, as given. Default: aak-evidence.zip in the current directory, refused when that name is a link or anything but a regular file. |
+| `--config` | path |  | The config to scan with, instead of PATH/.agent-audit-kit.yml; it is filed in the archive. |
+| `--framework` | `alabama-dppa`, `colorado-admt`, `eu-ai-act`, `eu-ai-act-art50`, `eu-ai-act-art55`, `hipaa`, `india-dpdp`, `iso27001`, `iso42001`, `mcp-2026-roadmap`, `nist-ai-rmf`, `nsa-mcp-csi-2026`, `singapore-agentic`, `soc2`, `tennessee-sb1580`, repeatable |  | File this framework's report (repeatable). Default: every framework. |
+| `--predicate` | path |  | Also write an in-toto predicate about the scan here, for actions/attest with the archive as its subject (docs/evidence.md). |
+| `--sign` / `--no-sign` | flag | off | Sign manifest.json with Sigstore, keyless, into manifest.json.sigstore.json inside the archive (network: Sigstore's Fulcio, Rekor and TUF services, and an OIDC identity: the CI job's, else a browser sign-in when stdin and stdout are a terminal; with neither it exits 2 before the scan). Needs pip install "agent-audit-kit\[verify\]". Default: not signed. |
+| `--include-host` | flag | off | Record this host's and user's names in the manifest. Default: left out. |
+
+### `aak evidence verify`
+
+Check every file of an evidence bundle against its manifest, and its signature with --signature.
+
+`aak evidence verify [OPTIONS] BUNDLE`
+
+| Option | Value | Default | What it does |
+|---|---|---|---|
+| `--signature` | flag | off | Also check manifest.json.sigstore.json, with --signer-identity and --signer-issuer naming who must have signed it. Needs pip install "agent-audit-kit\[verify\]". |
+| `--signer-identity` | `ID` |  | With --signature: the identity the signing certificate must carry (an email address, or a workflow URL at a ref). |
+| `--signer-issuer` | `URL` |  | With --signature: the OIDC issuer of that identity. |
+| `--offline` | flag | off | With --signature: use the trust root bundled with sigstore instead of refreshing it. |
 
 ### `aak export-rules`
 
@@ -768,7 +798,7 @@ Update the vulnerability database, the malicious-release feed and the advisory f
 | `--nvd-days` | integer, 0 to 120 | `120` | Also read the CNA version data of NVD records modified in the last N days into the advisory feed, for CVEs OSV has no package record of (at most 120, NVD's window; about 20 minutes and 200 MB for 120 days). 0 keeps the NVD entries cached before. Uses NVD_API_KEY when it is set. |
 | `--export` | `BUNDLE` |  | After the update, pack the feeds in AAK_HOME into BUNDLE (a deterministic .tar.gz) for a host with no network, and write BUNDLE.sha256 beside it. A failed update exports nothing. |
 | `--no-refresh` | flag | off | With --export: pack the feeds already in AAK_HOME without updating them first (no network). |
-| `--sign` / `--no-sign` | flag | off | With --export: also sign BUNDLE with Sigstore, keyless, into BUNDLE.sigstore.json (network: Sigstore's Fulcio, Rekor and TUF services, and an OIDC sign-in, ambient in CI or in a browser). Needs pip install "agent-audit-kit\[verify\]". Default: not signed. |
+| `--sign` / `--no-sign` | flag | off | With --export: also sign BUNDLE with Sigstore, keyless, into BUNDLE.sigstore.json (network: Sigstore's Fulcio, Rekor and TUF services, and an OIDC identity: the CI job's, else a browser sign-in when stdin and stdout are a terminal; with neither it exits 2 before the update). Needs pip install "agent-audit-kit\[verify\]". Default: not signed. |
 | `--import` | `BUNDLE` |  | Install the feeds from a bundle --export wrote, with no network. Checks its SHA-256 (--sha256, else BUNDLE.sha256 beside it) or its --signature, then every file against the bundle's manifest, and replaces the cached feeds only when all of it passes. |
 | `--to` | `DIR` |  | With --import: install into DIR instead of AAK_HOME (~/.agent-audit-kit); scan with AAK_HOME=DIR to read them. |
 | `--sha256` | `HEX` |  | With --import: the bundle's SHA-256, from a source you trust; else BUNDLE.sha256 is read. |

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/sattyamjjain/agent-audit-kit/main/schema/evidence-predicate-v1.schema.json",
+  "title": "AgentAuditKit scan-result predicate, evidence-predicate-v1",
+  "description": "The in-toto predicate `aak evidence create --predicate FILE` writes for actions/attest, predicate type https://sattyamjjain.github.io/agent-audit-kit/attestations/scan-result/v1, with the evidence bundle as the attestation's subject (docs/evidence.md). Its fields are the bundle manifest's, plus that manifest's own SHA-256.",
+  "type": "object",
+  "required": ["schemaVersion", "tool", "aakVersion", "createdAt", "project", "scan", "ruleBundleSha256", "manifestSha256"],
+  "additionalProperties": true,
+  "properties": {
+    "schemaVersion": {"const": "evidence-predicate-v1"},
+    "tool": {"const": "AgentAuditKit"},
+    "aakVersion": {"type": "string"},
+    "createdAt": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"},
+    "project": {"type": "object", "description": "The manifest's project: name and git commit."},
+    "scan": {"type": "object", "description": "The manifest's scan: completeness, counts, suppressed and advisory-hidden findings, score."},
+    "ruleBundleSha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "manifestSha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "The SHA-256 of the bundle's manifest.json."}
+  }
+}

@@ -20,6 +20,7 @@ Refs:
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import uuid
@@ -213,11 +214,19 @@ def emit_cyclonedx(
     rule_bundle_sha256: str | None = None,
     fired_incidents: list[str] | None = None,
     spec_version: str = DEFAULT_SPEC_VERSION,
+    timestamp: datetime | None = None,
 ) -> str:
     """Emit a CycloneDX SBOM (or AI-BOM extension when ``aibom=True``).
 
     ``spec_version`` is one of `SPEC_VERSIONS`, 1.7 by default; the module
     docstring says what differs between them.
+
+    ``timestamp`` pins the document: it is ``metadata.timestamp``, and the
+    serial number and the formulation's bom-ref are derived from the content
+    (that time included) instead of drawn at random, so the same tree gives the
+    same bytes. `aak evidence create` passes its bundle's ``createdAt``; without
+    it the document carries the current time and a random serial, as `aak sbom`
+    writes it.
 
     When ``aibom`` is True the emitter adds:
     - ``machine-learning-model`` components per detected vendor SDK.
@@ -235,7 +244,7 @@ def emit_cyclonedx(
     pkgs = _discover_mcp_packages(project_root)
 
     metadata: dict = {
-        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "timestamp": (timestamp or datetime.now(timezone.utc)).isoformat(),
         "tools": _tools(spec_version),
     }
 
@@ -279,8 +288,9 @@ def emit_cyclonedx(
                 "value": inc,
             })
         if platform_sdks:
+            ref = _content_hex(platform_sdks) if timestamp is not None else uuid.uuid4().hex
             doc["formulation"] = [{
-                "bom-ref": f"formulation-{uuid.uuid4().hex[:8]}",
+                "bom-ref": f"formulation-{ref[:8]}",
                 "components": platform_sdks,
             }]
         # Top-level marker so downstream tools can branch on "this BOM
@@ -290,7 +300,21 @@ def emit_cyclonedx(
             "value": "1",
         })
 
+    if timestamp is not None:
+        doc["serialNumber"] = f"urn:uuid:{uuid.uuid5(_SERIAL_NAMESPACE, _content_hex(doc))}"
     return json.dumps(doc, indent=2)
+
+
+#: The namespace of a pinned document's serial number (`emit_cyclonedx(timestamp=...)`).
+_SERIAL_NAMESPACE = uuid.uuid5(uuid.NAMESPACE_URL, "https://github.com/sattyamjjain/agent-audit-kit/sbom")
+
+
+def _content_hex(value: object) -> str:
+    """The SHA-256 of ``value`` as canonical JSON, any ``serialNumber`` left out."""
+    if isinstance(value, dict):
+        value = {k: v for k, v in value.items() if k != "serialNumber"}
+    canonical = json.dumps(value, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
 def emit_spdx(project_root: Path) -> str:

@@ -300,9 +300,9 @@ ENV_VARS: tuple[EnvVar, ...] = (
     ),
     EnvVar(
         "SOURCE_DATE_EPOCH",
-        "A whole number of seconds: the timestamp `aak sbom --format cbom` and `aak discover --format json` "
-        "write, so a rebuild gives the same bytes.",
-        ("agent_audit_kit.discovery", "agent_audit_kit.output.cbom"), since="0.6.39",
+        "A whole number of seconds: the timestamp `aak sbom --format cbom`, `aak discover --format json` and "
+        "`aak evidence create` write, so a rebuild gives the same bytes.",
+        ("agent_audit_kit.discovery", "agent_audit_kit.evidence", "agent_audit_kit.output.cbom"), since="0.6.39",
     ),
     EnvVar(
         "TEAMS_WEBHOOK_URL",

@@ -75,6 +75,7 @@ nav:
       - What AAK does not do: coverage/out-of-scope.md
       - Session transcripts: session-transcripts.md
   - Compliance & evidence:
+      - Evidence bundles: evidence.md
       - VEX and SBOM: vex.md
       - Post-quantum readiness: post-quantum.md
       - Why it works this way: why.md

@@ -303,7 +303,8 @@ def _check_modes(ctx: click.Context, export_path: str | None, import_path: str |
     "sign",
     default=False,
     help="With --export: also sign BUNDLE with Sigstore, keyless, into BUNDLE.sigstore.json (network: "
-         "Sigstore's Fulcio, Rekor and TUF services, and an OIDC sign-in, ambient in CI or in a browser). "
+         "Sigstore's Fulcio, Rekor and TUF services, and an OIDC identity: the CI job's, else a browser "
+         "sign-in when stdin and stdout are a terminal; with neither it exits 2 before the update). "
          'Needs pip install "agent-audit-kit[verify]". Default: not signed.',
 )
 @click.option(
@@ -379,11 +380,21 @@ def update_cmd(ctx: click.Context, github_malware: bool, nvd_days: int, ecosyste
 
 
 def _require_sigstore() -> None:
-    """Exit 2 before any download when --sign cannot sign."""
+    """Exit 2 before any download when --sign cannot sign: no sigstore, or no
+    identity to sign with and no terminal to ask for one
+    (`feed_bundle.check_signing_identity`), which a headless job would otherwise
+    find out only after the download, waiting on a browser sign-in."""
     import importlib.util
 
     if importlib.util.find_spec("sigstore") is None:
         click.echo('--sign needs sigstore: pip install "agent-audit-kit[verify]". Nothing was exported.', err=True)
+        sys.exit(EXIT_ERROR)
+    from agent_audit_kit.feed_bundle import NoSigningIdentity, check_signing_identity
+
+    try:
+        check_signing_identity()
+    except NoSigningIdentity as exc:
+        click.echo(f"{exc}. Nothing was exported.", err=True)
         sys.exit(EXIT_ERROR)
 
 

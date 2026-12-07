@@ -41,7 +41,9 @@ COMMAND_SECTIONS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("Start here", ("scan", "check-file", "discover", "rule")),
     ("In your assistant", ("mcp", "hook", "integrate", "vet")),
     ("Fix and track", ("fix", "suggest", "diff", "pin", "verify", "watch")),
-    ("Reports and evidence", ("report", "score", "sbom", "vex", "coverage", "export-rules", "verify-bundle")),
+    ("Reports and evidence", (
+        "report", "score", "sbom", "vex", "evidence", "coverage", "export-rules", "verify-bundle",
+    )),
     ("CI and alerts", ("install-precommit", "update", "notify", "watch-cve")),
     ("Editor and runtime", ("inspect-ide", "proxy", "kill", "parity")),
     ("Maintainer and data", ("scanners", "corpus", "pipelock")),

@@ -1,0 +1,147 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/sattyamjjain/agent-audit-kit/main/schema/evidence-v1.schema.json",
+  "title": "AgentAuditKit evidence bundle manifest, evidence-v1",
+  "description": "manifest.json in the archive `aak evidence create` writes and `aak evidence verify` checks (docs/evidence.md). `files` lists every other member but manifest.json.sigstore.json with its SHA-256 and size; the rest says what the scan read and found.",
+  "type": "object",
+  "required": ["schemaVersion", "tool", "aakVersion", "createdAt", "project", "invocation", "scan", "ruleBundle", "cbom", "pins", "config", "feeds", "dataFeeds", "analysis", "files"],
+  "additionalProperties": true,
+  "$defs": {
+    "counts": {
+      "type": "object",
+      "required": ["critical", "high", "medium", "low", "info", "total"],
+      "properties": {
+        "critical": {"type": "integer", "minimum": 0},
+        "high": {"type": "integer", "minimum": 0},
+        "medium": {"type": "integer", "minimum": 0},
+        "low": {"type": "integer", "minimum": 0},
+        "info": {"type": "integer", "minimum": 0},
+        "total": {"type": "integer", "minimum": 0}
+      }
+    },
+    "time": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"},
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  },
+  "properties": {
+    "schemaVersion": {"const": "evidence-v1"},
+    "tool": {"const": "AgentAuditKit"},
+    "aakVersion": {"type": "string", "description": "The release that wrote the bundle."},
+    "createdAt": {"$ref": "#/$defs/time", "description": "SOURCE_DATE_EPOCH when set, else when the bundle was made; every member's mtime in the archive (no earlier than 1980-01-01)."},
+    "project": {
+      "type": "object",
+      "required": ["name", "git"],
+      "properties": {
+        "name": {"type": "string", "description": "The scanned directory's name, never its path."},
+        "git": {
+          "type": ["object", "null"],
+          "description": "null outside a git repository or without git.",
+          "required": ["commit", "dirty"],
+          "properties": {
+            "commit": {"type": ["string", "null"], "description": "HEAD; null in a repository with no commit."},
+            "dirty": {"type": "boolean", "description": "Anything under the directory differs from HEAD, untracked files included, ignored ones and this run's own output not."}
+          }
+        }
+      }
+    },
+    "host": {
+      "type": "object",
+      "description": "Only with --include-host.",
+      "properties": {
+        "name": {"type": "string"},
+        "user": {"type": "string"},
+        "os": {"type": "string"},
+        "osVersion": {"type": "string"}
+      }
+    },
+    "invocation": {
+      "type": "object",
+      "required": ["command", "config", "frameworks", "signed", "includeHost"],
+      "properties": {
+        "command": {"const": "aak evidence create"},
+        "config": {"enum": [null, ".agent-audit-kit.yml", "--config"]},
+        "frameworks": {"oneOf": [{"const": "all"}, {"type": "array", "items": {"type": "string"}}]},
+        "signed": {"type": "boolean"},
+        "includeHost": {"type": "boolean"}
+      }
+    },
+    "scan": {
+      "type": "object",
+      "required": ["complete", "summary", "suppressed", "advisoryHidden", "filesScanned", "rulesEvaluated", "scannerFailures", "customRules", "settings"],
+      "properties": {
+        "complete": {"type": "boolean", "description": "False when a scanner failed or refused a file (scan.json names them)."},
+        "summary": {"$ref": "#/$defs/counts", "description": "Open findings, as scan.json's summary counts them."},
+        "suppressed": {"type": "integer", "minimum": 0},
+        "advisoryHidden": {"type": "integer", "minimum": 0, "description": "Advisory-tier findings left out, as aak scan leaves them out without --include-advisory."},
+        "filesScanned": {"type": "integer", "minimum": 0},
+        "agentSurfaceFiles": {"type": "integer", "minimum": 0},
+        "rulesEvaluated": {"type": "integer", "minimum": 0},
+        "scannerFailures": {"type": "integer", "minimum": 0},
+        "score": {"type": ["integer", "null"]},
+        "grade": {"type": ["string", "null"]},
+        "customRules": {"type": "array", "items": {"type": "string"}},
+        "settings": {"type": "object", "description": "The config's scan settings, by config key."}
+      }
+    },
+    "ruleBundle": {
+      "type": "object",
+      "required": ["path", "sha256", "rules", "schema"],
+      "properties": {
+        "path": {"const": "rules.json"},
+        "sha256": {"$ref": "#/$defs/sha256", "description": "The digest aak export-rules prints and a release publishes as rules.json.sha256."},
+        "rules": {"type": "integer", "minimum": 0},
+        "schema": {"type": "string"}
+      }
+    },
+    "cbom": {
+      "type": "object",
+      "required": ["complete", "notRead", "readerFailed"],
+      "properties": {
+        "complete": {"type": "boolean"},
+        "notRead": {"type": "array", "items": {"type": "string"}},
+        "readerFailed": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "pins": {
+      "type": "object",
+      "required": ["pinFile"],
+      "properties": {
+        "pinFile": {"enum": ["missing", "present", "unreadable"]},
+        "changes": {"type": "integer", "minimum": 0},
+        "ok": {"type": "boolean"},
+        "notCopied": {"type": "string"}
+      }
+    },
+    "config": {
+      "type": "object",
+      "required": ["file", "customRuleFiles"],
+      "properties": {
+        "file": {"type": ["object", "null"]},
+        "customRuleFiles": {"type": "array", "items": {"type": "object", "required": ["ruleIds"]}}
+      }
+    },
+    "feeds": {
+      "type": "object",
+      "required": ["feedBundleManifest"],
+      "properties": {
+        "feedBundleManifest": {"type": ["string", "null"], "description": "feeds/feed-bundle-manifest.json (schema feed-bundle-v1) when the scan read a cached feed."},
+        "notRecorded": {"type": "string"}
+      }
+    },
+    "dataFeeds": {"type": "object", "description": "ScanResult.data_feeds: which copy of each offline feed the scan read, as scan.json's dataFeeds."},
+    "analysis": {"type": "object", "description": "Which analysis decided each language's code-flow rules, as scan.json's analysis."},
+    "files": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["path", "sha256", "bytes"],
+        "additionalProperties": false,
+        "properties": {
+          "path": {"type": "string"},
+          "sha256": {"$ref": "#/$defs/sha256"},
+          "bytes": {"type": "integer", "minimum": 0}
+        }
+      }
+    }
+  }
+}

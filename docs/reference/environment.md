@@ -51,7 +51,7 @@ does not list.
 | `ProgramData` | Windows: where machine-wide client configs are looked for (`aak discover`, `--machine`). Default `C:\ProgramData`. | no | no | 0.7.0 |
 | `ProgramFiles` | Windows: the folder Claude Code's managed settings sit in. Default `C:\Program Files`. | no | no | 0.7.0 |
 | `SLACK_WEBHOOK_URL` | The incoming-webhook URL of the `slack` notify sink, when the sink's `webhook_url_env` names no other variable. | yes | yes | 0.3.13 |
-| `SOURCE_DATE_EPOCH` | A whole number of seconds: the timestamp `aak sbom --format cbom` and `aak discover --format json` write, so a rebuild gives the same bytes. | no | no | 0.6.39 |
+| `SOURCE_DATE_EPOCH` | A whole number of seconds: the timestamp `aak sbom --format cbom`, `aak discover --format json` and `aak evidence create` write, so a rebuild gives the same bytes. | no | no | 0.6.39 |
 | `TEAMS_WEBHOOK_URL` | The workflow webhook URL of the `teams` notify sink, when the sink's `webhook_url_env` names no other variable. | yes | yes | 0.7.0 |
 | `USERPROFILE` | The home directory Python reports on Windows (see `HOME`). The playground points it at an empty directory for each scan. | no | no | Python |
 | `UV_CACHE_DIR` | uv's cache directory, where `--include-user-config` reads the packages uvx keeps. | no | no | 0.6.31 |

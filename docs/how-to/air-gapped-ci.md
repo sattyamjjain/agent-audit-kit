@@ -38,9 +38,12 @@ connection.
 `--sign` also signs the bundle with Sigstore, keyless, into
 `aak-feeds.tar.gz.sigstore.json`. It needs `pip install "agent-audit-kit[verify]"`
 and an OIDC identity: the CI job's own when it has one (on GitHub Actions,
-`permissions: id-token: write`), else a sign-in in your browser. Signing talks to
-Sigstore's public services and records your identity in its public log. Without
-`--sign`, nothing is signed and no such connection is made.
+`permissions: id-token: write`), else a sign-in in your browser, which starts only
+when stdin and stdout are both a terminal. A job with neither exits 2 before the
+update downloads anything, with one line saying what it needs, and never waits
+on a browser. Signing talks to Sigstore's public services and records your
+identity in its public log. Without `--sign`, nothing is signed and no such
+connection is made.
 
 The archive is deterministic: exporting the same feeds twice gives the same bytes.
 Its first member, `MANIFEST.json`

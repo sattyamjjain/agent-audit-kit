@@ -51,7 +51,7 @@ PLUGIN = "Agent plugin"
 #: Commands that run the scanners, so `AAK_FETCH_SERVER_CARD_URL` applies to each
 #: (`tests/test_trust_pages.py` finds them from their callbacks).
 SCANNING_COMMANDS: tuple[str, ...] = (
-    "fix", "inspect-ide", "notify", "report", "score", "suggest", "vex",
+    "evidence create", "fix", "inspect-ide", "notify", "report", "score", "suggest", "vex",
 )
 
 
@@ -252,14 +252,17 @@ NETWORK_SURFACES: tuple[NetworkSurface, ...] = (
         endpoints=(
             "Sigstore's public services as its trust root names them: the TUF repository "
             "(`tuf-repo-cdn.sigstore.dev`), Fulcio (`fulcio.sigstore.dev`) and Rekor (`rekor.sigstore.dev`); "
-            "and an OIDC provider: the CI job's own (GitHub Actions' token endpoint), else Sigstore's "
-            "`oauth2.sigstore.dev` sign-in in a browser"
+            "and an OIDC provider: the CI job's own (GitHub Actions' token endpoint), else, only when stdin and stdout "
+            "are a terminal, Sigstore's `oauth2.sigstore.dev` sign-in in a browser"
         ),
         sends=(
             "The bundle's SHA-256 and signature, a one-time public key and an OIDC identity token; Rekor "
             "publishes the signer's identity. The bundle's contents are never sent"
         ),
-        auth_used="An OIDC identity: the CI job's (`id-token: write` on GitHub Actions), else your browser sign-in",
+        auth_used=(
+            "An OIDC identity: the CI job's (`id-token: write` on GitHub Actions), else, in a terminal, your "
+            "browser sign-in; with neither it exits 2 before connecting to Sigstore"
+        ),
         repo_settable=False,
         notes=(
             "Needs the `verify` extra. `--import --signature` checks a signature offline, against the trust "
@@ -448,6 +451,41 @@ NETWORK_SURFACES: tuple[NetworkSurface, ...] = (
         modules=("agent_audit_kit/bundle.py",),
     ),
     NetworkSurface(
+        command="evidence create",
+        trigger="`--sign`; off by default",
+        flag="--sign",
+        env="",
+        endpoints=(
+            "Sigstore's public services as its trust root names them: the TUF repository "
+            "(`tuf-repo-cdn.sigstore.dev`), Fulcio (`fulcio.sigstore.dev`) and Rekor (`rekor.sigstore.dev`); "
+            "and an OIDC provider: the CI job's own (GitHub Actions' token endpoint), else, only when stdin and stdout "
+            "are a terminal, Sigstore's `oauth2.sigstore.dev` sign-in in a browser"
+        ),
+        sends=(
+            "The SHA-256 of the bundle's `manifest.json` and its signature, a one-time public key and an OIDC "
+            "identity token; Rekor publishes the signer's identity. No file of the bundle is sent"
+        ),
+        auth_used=(
+            "An OIDC identity: the CI job's (`id-token: write` on GitHub Actions), else, in a terminal, your "
+            "browser sign-in; with neither it exits 2 before connecting to Sigstore"
+        ),
+        repo_settable=False,
+        notes="Needs the `verify` extra; signs as `aak update --export --sign` does",
+        modules=("agent_audit_kit/feed_bundle.py",),
+    ),
+    NetworkSurface(
+        command="evidence verify",
+        trigger="`--signature`, unless `--offline`",
+        flag="--signature",
+        env="",
+        endpoints="Sigstore's TUF repository, `tuf-repo-cdn.sigstore.dev`, to refresh the trust root",
+        sends="TUF metadata requests, and nothing about the bundle being verified",
+        auth_used="None",
+        repo_settable=False,
+        notes="`--offline` uses the trust root bundled with sigstore; without `--signature` it reads only the file",
+        modules=("agent_audit_kit/bundle.py",),
+    ),
+    NetworkSurface(
         command=ACTION,
         trigger="`update-feeds`, default `'true'`",
         flag="update-feeds",
@@ -570,6 +608,11 @@ COMMAND_NETWORK: dict[str, str] = {
     "coverage": "No",
     "diff": "No",
     "discover": "No (it reads local files only, the machine-wide inventory included)",
+    "evidence create": (
+        "Only with `--sign` (Sigstore and an OIDC sign-in) or `AAK_FETCH_SERVER_CARD_URL` set, which its scan "
+        "reads as `aak scan` does; the config's `verify-secrets` and `llm-scan` are not run"
+    ),
+    "evidence verify": "Only with `--signature`, unless `--offline`",
     "export-rules": "No",
     "fix": "Only with `AAK_FETCH_SERVER_CARD_URL` set, which its scan reads as `aak scan` does",
     "inspect-ide": (
