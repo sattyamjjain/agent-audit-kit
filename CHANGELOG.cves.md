@@ -18,6 +18,61 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-07 (unreleased): Maven in the advisory feed, LangChain4j's #1340 record and ArcadeDB's records, no new rule
+
+Notes for item 63 of the completeness build, which gave the advisory feed Maven: `aak update`
+reads OSV's Maven export, `nvd_feed` maps a `pkg:maven` packageURL, and `AAK-KNOWN-VULN-001` reads
+pom.xml, Gradle build files and version catalogs. Two dispositions said a Maven coordinate was not
+read, LangChain4j's on 2026-12-06 and ArcadeDB's on 2026-08-03, 2026-08-19 and 2026-11-26. Their
+rows stay as written. This section says what the feed reports now, measured on the feed `aak update`
+would write from NVD's records, saved unedited under tests/fixtures/nvd_cna, in
+tests/test_cve_batch_2026_12_07_maven.py. No rule changes.
+
+### CVE-2026-145153 (#1340): advisory feed 2026-12-07
+
+**LangChain4j's embedding-store filter injection is reported by `AAK-KNOWN-VULN-001` after `aak
+update`, HIGH. No pin.** VulnCheck's record names `dev.langchain4j:langchain4j-pgvector` and the
+`-mariadb`, `-milvus`, `-milvus-v2`, `-mongodb-atlas` and `-chroma` modules by packageURL, with four
+ranges per module (two for `-milvus-v2`, from 1.19.0-beta29), and the feed now takes them. OSV holds no Maven record of GHSA-6wgf-c23j-fj2v
+(queried by package and version on 2026-12-07), so the entry comes from NVD's record and lasts while
+that record is inside the 120 days of changes `aak update` reads (it was last modified on
+2026-12-04). Measured: a pom.xml on `langchain4j-pgvector` 1.5.3-beta10 and `langchain4j-chroma`
+1.23.0-beta32 fires once per module at HIGH, a build.gradle line on 1.11.11-beta19 fires, and
+1.5.4-beta11, 1.11.12-beta19 and 1.23.0-beta33 do not. A version `langchain4j-bom` sets is not
+judged, so a project that declares the stores with no version and takes it from that BOM is not
+reported. No pin is added: `jvm_mcp_sdk_pins` reads the first three numbers of a version, so it
+cannot tell 1.23.0-beta32, which the record lists as affected, from 1.23.0-beta33, the fix, and the
+feed reads Maven's own order and does, measured. The LangChain.js Redis and MongoDB stores got pins
+in October, before the feed held NVD's records; a pin here would report the record without `aak
+update`, which is the owner's call. The bundled feed holds no Maven entry; its lane admits the
+`dev.langchain4j` modules, so the next bundled-feed refresh carries the record while NVD's window
+holds it.
+
+### CVE-2026-134324, CVE-2026-134327, CVE-2026-134329, CVE-2026-134337, CVE-2026-67357, CVE-2026-68578 and CVE-2026-75845: ArcadeDB on Maven
+
+**The four records of 2026-11-21 now also reach `AAK-KNOWN-VULN-001` on Maven; the three earlier ones
+still map to nothing.** The image pins of 2026-11-26 (`AAK-MCP-ARCADEDB-CVE-2026-134327-001`,
+`AAK-MCP-ARCADEDB-CVE-2026-134337-001`) keep their rows and their ranges, read in the source and the
+jars. NVD's records name `com.arcadedb` modules by packageURL: CVE-2026-134324 `arcadedb-gremlin` and
+`arcadedb-mcp`, CVE-2026-134327 `arcadedb-engine`, `arcadedb-grpcw`, `arcadedb-ha-raft` and
+`arcadedb-postgresw`, CVE-2026-134329 `arcadedb-mcp`, CVE-2026-134337 `arcadedb-native`. After `aak
+update` the feed reports a pom.xml on `arcadedb-mcp`, `arcadedb-engine` and `arcadedb-native` 26.10.2
+at the record's levels (MEDIUM, and HIGH for `arcadedb-native`), measured, and nothing on 26.11.1. The
+ranges are the record's and were not checked against the jars: CVE-2026-134327 starts
+`arcadedb-grpcw`, `-ha-raft` and `-postgresw` at 0, though ArcadeDB's MCP code arrived in 26.3.1.
+CVE-2026-67357, CVE-2026-68578 and CVE-2026-75845 name only the vendor and product (`ArcadeData`,
+`arcadedb`), with no packageURL and no row in `data/cna_package_map.json`, and OSV has no Maven
+record of `com.arcadedb:arcadedb-server` at 26.7.2, so nothing reports them; their rows still say
+out of scope. A reviewed package-map row would bring them in, but `arcadedb-mcp` is on Maven Central
+only from 26.8.1, and the 2026-11-26 section found the MCP code inside `arcadedb-server` at 26.3.1,
+so which module such a row names is a disposition of its own, not a note.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-145153 | 8.1 | LangChain4j (`dev.langchain4j:langchain4j-pgvector` and five more modules, Maven) | **Advisory feed, after `aak update`**: `AAK-KNOWN-VULN-001` reports a stated version in the record's ranges, four per module and two for `-milvus-v2` (below 1.5.4-beta11, 1.11.12-beta19, 1.19.4-beta29 and 1.23.0-beta33 on their lines) at HIGH, from NVD's packageURLs, measured; a version `langchain4j-bom` sets is not judged. No pin. | #1340 |
+
+CVSS is the CNA's CVSS 3.1 score in NVD's record.
+
 ## 2026-12-07 (unreleased): CVE-2026-22738, Spring AI's SimpleVectorStore, 1 new rule
 
 The follow-up #89 left for the next disposition batch. NVD published CVE-2026-22738 on 2026-03-27

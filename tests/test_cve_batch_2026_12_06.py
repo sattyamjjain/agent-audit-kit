@@ -456,13 +456,21 @@ def test_the_watcher_files_none_of_the_five_again(tmp_path: Path) -> None:
 
 
 def test_without_this_section_the_watcher_would_file_all_five(tmp_path: Path) -> None:
-    """Not vacuous: the dry run, on the ledger with this section cut out, files each record."""
+    """Not vacuous: the dry run, on the ledger with this section cut out, files each record
+    but LangChain4j's, which the 2026-12-07 Maven section names as well; cut that one too
+    and it is filed."""
     text = LEDGER.read_text(encoding="utf-8")
     start = _HEADING.search(text)
     assert start
     end = text.index("\n## ", start.start() + 1)
     (tmp_path / "ledger.md").write_text(text[:start.start()] + text[end:], encoding="utf-8")
-    assert _dry_run(_watcher(), tmp_path / "ledger.md", tmp_path / "state.json") == sorted(ISSUES)
+    assert _dry_run(_watcher(), tmp_path / "ledger.md", tmp_path / "state.json") == sorted(set(ISSUES) - {LC4J})
+    later = re.search(r"\n## 2026-12-07 \((?:unreleased|v\d+\.\d+\.\d+)\): Maven in the advisory feed, ", text)
+    assert later and later.start() < start.start()
+    later_end = text.index("\n## ", later.start() + 1)
+    (tmp_path / "ledger2.md").write_text(text[:later.start()] + text[later_end:start.start()] + text[end:],
+                                         encoding="utf-8")
+    assert _dry_run(_watcher(), tmp_path / "ledger2.md", tmp_path / "state2.json") == sorted(ISSUES)
 
 
 # ---- the ledger -----------------------------------------------------------------------------
@@ -519,7 +527,7 @@ def test_the_title_counts_the_outcomes() -> None:
     assert named == {LF_PIN, KNOWN}
 
 
-def test_the_latency_page_reads_three_shipped_and_two_out_of_scope() -> None:
+def test_the_latency_page_reads_three_shipped_here_and_langchain4j_later() -> None:
     spec = importlib.util.spec_from_file_location("cve_latency_batch_1206b", REPO / "scripts" / "cve_latency.py")
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
@@ -527,7 +535,10 @@ def test_the_latency_page_reads_three_shipped_and_two_out_of_scope() -> None:
     shipped, out_of_scope = module.parse_ledger(LEDGER.read_text(encoding="utf-8"))
     for cve in (PUBLIC_BUILD, *FEED):
         assert shipped[cve][0].isoformat() == "2026-12-06"
-    assert set(OUT) <= out_of_scope
+    # LangChain4j's row here still says out of scope; the 2026-12-07 Maven section's row,
+    # the advisory feed reading Maven, is the one the page counts.
+    assert FILESTASH in out_of_scope and LC4J not in out_of_scope
+    assert shipped[LC4J][0].isoformat() == "2026-12-07"
 
 
 def test_the_section_sits_above_the_2026_12_05_sections() -> None:
