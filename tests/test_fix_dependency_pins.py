@@ -79,12 +79,12 @@ def test_langchain_core_fix_clears_the_rule(tmp_path: Path, name: str, before: s
 
 def test_both_langchain_core_fixes_leave_the_higher_floor(tmp_path: Path) -> None:
     """AAK-LANGCHAIN-003 runs after -001 has raised the line, and finds nothing to do."""
-    (tmp_path / "requirements.txt").write_text("langchain-core==0.3.10\nrequests==2.31.0\n", encoding="utf-8")
+    (tmp_path / "requirements.txt").write_bytes(("langchain-core==0.3.10\nrequests==2.31.0\n").encode("utf-8"))
     for rule_id in ("AAK-LANGCHAIN-001", "AAK-LANGCHAIN-003"):
         fix._apply_fix(tmp_path, rule_id, "requirements.txt", dry_run=False)
     assert (tmp_path / "requirements.txt").read_text(encoding="utf-8") == "langchain-core==1.2.22\nrequests==2.31.0\n"
     for rule_id in ("AAK-LANGCHAIN-003", "AAK-LANGCHAIN-001"):
-        (tmp_path / "requirements.txt").write_text("langchain-core==0.3.10\n", encoding="utf-8")
+        (tmp_path / "requirements.txt").write_bytes(("langchain-core==0.3.10\n").encode("utf-8"))
         fix._apply_fix(tmp_path, rule_id, "requirements.txt", dry_run=False)
     assert (tmp_path / "requirements.txt").read_text(encoding="utf-8") == "langchain-core==1.2.22\n"
 
@@ -97,7 +97,7 @@ def test_both_langchain_core_fixes_leave_the_higher_floor(tmp_path: Path) -> Non
     ("pyproject.toml", _POETRY + 'mcp-neo4j-cypher = "^0.5.0"\n', _POETRY + 'mcp-neo4j-cypher = ">=0.6.0"\n'),
 ])
 def test_neo4j_fix_clears_the_rule(tmp_path: Path, name: str, before: str, after: str) -> None:
-    (tmp_path / name).write_text(before, encoding="utf-8")
+    (tmp_path / name).write_bytes((before).encode("utf-8"))
     assert _fires(tmp_path, "AAK-NEO4J-001")
     action, text = _fixed(tmp_path, name, "AAK-NEO4J-001")
     assert action is not None and action.applied, action
@@ -121,7 +121,7 @@ def test_neo4j_fix_clears_the_rule(tmp_path: Path, name: str, before: str, after
      'tag = "langchain-core==1.2.21" }\n', "git reference or URL"),
 ])
 def test_a_declaration_it_cannot_rewrite_is_left_and_named(tmp_path: Path, name: str, before: str, why: str) -> None:
-    (tmp_path / name).write_text(before, encoding="utf-8")
+    (tmp_path / name).write_bytes((before).encode("utf-8"))
     assert _fires(tmp_path, "AAK-LANGCHAIN-001")
     action, text = _fixed(tmp_path, name, "AAK-LANGCHAIN-001")
     assert action is not None and not action.applied
@@ -134,7 +134,7 @@ def test_one_declaration_it_cannot_rewrite_leaves_the_whole_file(tmp_path: Path)
     """Raising line 1 alone would leave `>=1.2.22` beside `==1.2.21`, a file pip cannot
     install, so a manifest is rewritten whole or not at all."""
     before = "langchain-core>=1.0\nlangchain-core==1.2.21 --hash=sha256:00ff\n"
-    (tmp_path / "requirements.txt").write_text(before, encoding="utf-8")
+    (tmp_path / "requirements.txt").write_bytes((before).encode("utf-8"))
     action, text = _fixed(tmp_path, "requirements.txt", "AAK-LANGCHAIN-001")
     assert action is not None and not action.applied
     assert text == before
@@ -142,7 +142,7 @@ def test_one_declaration_it_cannot_rewrite_leaves_the_whole_file(tmp_path: Path)
 
 
 def test_dry_run_proposes_without_writing(tmp_path: Path) -> None:
-    (tmp_path / "requirements.txt").write_text("langchain-core<1.2.22\n", encoding="utf-8")
+    (tmp_path / "requirements.txt").write_bytes(("langchain-core<1.2.22\n").encode("utf-8"))
     action = fix._apply_fix(tmp_path, "AAK-LANGCHAIN-001", "requirements.txt", dry_run=True)
     assert action is not None and not action.applied
     assert "Raised 1" in action.description
@@ -157,16 +157,16 @@ def test_dry_run_proposes_without_writing(tmp_path: Path) -> None:
     ("app.py", "from langchain_core.prompts import load_prompt\n"),
 ])
 def test_nothing_to_raise_writes_nothing(tmp_path: Path, name: str, body: str) -> None:
-    (tmp_path / name).write_text(body, encoding="utf-8")
+    (tmp_path / name).write_bytes((body).encode("utf-8"))
     action, text = _fixed(tmp_path, name, "AAK-LANGCHAIN-001")
     assert action is not None and not action.applied
     assert text == body
 
 
 def test_run_fixes_agrees_with_the_rules(tmp_path: Path) -> None:
-    (tmp_path / "requirements.txt").write_text(
-        "langchain-core[all]<1.2.22\nmcp-neo4j-cypher>=0.4\n", encoding="utf-8")
-    (tmp_path / "pyproject.toml").write_text(_POETRY + 'langchain-core = "^1.2.0"\n', encoding="utf-8")
+    (tmp_path / "requirements.txt").write_bytes((
+        "langchain-core[all]<1.2.22\nmcp-neo4j-cypher>=0.4\n").encode("utf-8"))
+    (tmp_path / "pyproject.toml").write_bytes((_POETRY + 'langchain-core = "^1.2.0"\n').encode("utf-8"))
     fix.run_fixes(tmp_path, unsafe_fixes=True)
     for rule_id in ("AAK-LANGCHAIN-001", "AAK-LANGCHAIN-003", "AAK-NEO4J-001"):
         assert not _fires(tmp_path, rule_id), rule_id
@@ -176,8 +176,8 @@ def test_a_crafted_requirements_file_raises_in_linear_time(tmp_path: Path) -> No
     """8,000 lines that each exclude a release: every one admits an affected release
     and is raised, and the result is checked against the rule once. The bound is
     loose for slow CI runners."""
-    (tmp_path / "requirements.txt").write_text(
-        "".join(f"langchain-core!=0.{i}.0\n" for i in range(8_000)), encoding="utf-8")
+    (tmp_path / "requirements.txt").write_bytes((
+        "".join(f"langchain-core!=0.{i}.0\n" for i in range(8_000))).encode("utf-8"))
     started = time.perf_counter()
     action, text = _fixed(tmp_path, "requirements.txt", "AAK-LANGCHAIN-001")
     assert time.perf_counter() - started < 5.0
@@ -188,7 +188,7 @@ def test_a_crafted_requirements_file_raises_in_linear_time(tmp_path: Path) -> No
 def test_a_manifest_over_the_limit_is_left_alone(tmp_path: Path) -> None:
     """The rules do not read a manifest over 2 MB, so the fix does not rewrite one."""
     before = "x\n" * 1_100_000 + "langchain-core==1.2.21\n"
-    (tmp_path / "requirements.txt").write_text(before, encoding="utf-8")
+    (tmp_path / "requirements.txt").write_bytes((before).encode("utf-8"))
     action, text = _fixed(tmp_path, "requirements.txt", "AAK-LANGCHAIN-001")
     assert action is not None and not action.applied
     assert "over 2 MB" in action.description
@@ -256,7 +256,7 @@ def test_a_fifo_named_like_the_manifest_is_refused_without_blocking(tmp_path: Pa
     if how != "swap":
         os.mkfifo(tmp_path / "requirements.txt")
     else:
-        (tmp_path / "requirements.txt").write_text("langchain-core==1.2.21\n", encoding="utf-8")
+        (tmp_path / "requirements.txt").write_bytes(("langchain-core==1.2.21\n").encode("utf-8"))
     package_root = Path(agent_audit_kit.__file__).resolve().parent.parent
     done = subprocess.run(
         [sys.executable, "-c", _FIX_CHILD, str(tmp_path), how], capture_output=True, text=True, timeout=30,
