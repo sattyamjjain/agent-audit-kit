@@ -1039,15 +1039,17 @@ OUT_OF_SCOPE: tuple[OutOfScope, ...] = (
         "runtime",
         "Whether a remote server actually enforces authentication, TLS and rate limits",
         "It needs a live endpoint.",
-        "`--probe-tls` (the key exchange only) and `AAK_FETCH_SERVER_CARD_URL` (one "
-        "server card). Planned: `aak scan --live`, which lists a server's tools.",
+        "`--probe-tls` (the key exchange only), `AAK_FETCH_SERVER_CARD_URL` (one "
+        "server card) and `aak scan --live`, which lists a remote server's tools but sends "
+        "no credential and does not test authentication or rate limits.",
     ),
     OutOfScope(
         "runtime",
         "Network scanning for shadow MCP servers (the network half of MCP09)",
         "It is network discovery, not file analysis.",
         "Config rules, `--include-user-config`, `aak discover` (every client's user and "
-        "machine-wide configs) and `aak scan --machine`, which scans them.",
+        "machine-wide configs) and `aak scan --machine`, which scans them; MDM scripts and "
+        "an osquery pack run them across a fleet, and `aak inventory merge` joins the results.",
         "Device-management vendors ask for it.",
     ),
     OutOfScope(
@@ -1078,9 +1080,10 @@ OUT_OF_SCOPE: tuple[OutOfScope, ...] = (
         "A hosted dashboard or fleet console",
         "AAK runs offline and keeps results on the machine that ran it; a hosted service "
         "would change that, and it is a different product.",
-        "Reports written locally (JSON, SARIF, PDF) and `aak discover --format json`. "
-        "Planned: an HTML report, a versioned inventory format and a command that merges "
-        "inventories from many machines.",
+        "Reports written locally (JSON, SARIF, PDF, HTML, CSV, JUnit and GitLab SAST), the "
+        "versioned `discover-v1` inventory that `aak discover --format json` writes, and "
+        "`aak inventory merge`, which joins inventories from many machines into one CSV, "
+        "HTML or JSON table.",
         "Not planned.",
     ),
     OutOfScope(
@@ -1096,29 +1099,31 @@ OUT_OF_SCOPE: tuple[OutOfScope, ...] = (
         "stance",
         "Dynamic testing, red teaming and fuzzing",
         "A scan runs no code from the project, and red-team tools already cover this.",
-        "Planned: `aak scan --live` lists a server's tools after you consent to each "
-        "server it starts, and never calls a tool.",
+        "`aak scan --live` lists a server's tools, prompts and resources after you consent "
+        "to each server it starts, and never calls a tool.",
         "Never as a core mode.",
     ),
     OutOfScope(
         "stance",
         "A hosted OAuth MCP server",
         "It would end offline operation and add an attack surface.",
-        "Planned: AAK as a local MCP server over stdio, on your own machine.",
+        "`aak mcp serve`: AAK as a local MCP server over stdio, on your own machine, with "
+        "no network use.",
     ),
     OutOfScope(
         "stance",
         "Instruction files that AAK writes into a project and an agent loads on every turn",
         "They cost context on every turn and are an injection surface themselves.",
-        "Planned: short pointers that AAK adds to an instruction file only when you ask.",
+        "`aak integrate` adds a one-sentence pointer to an instruction file only when you "
+        "pass `--with instructions`.",
     ),
     OutOfScope(
         "waiting",
         "A check in Claude Code's InstructionsLoaded hook",
         "Claude Code ignores that hook's exit code, so a check there cannot stop an "
         "instruction file from loading.",
-        "`aak scan` reads instruction files. Planned: a check at session start in the "
-        "config-gate hooks.",
+        "`aak scan` reads instruction files, and the config-gate hooks' session-start "
+        "check reports their findings when a session opens.",
         "Claude Code lets that hook block.",
     ),
     OutOfScope(
@@ -1158,22 +1163,26 @@ OUT_OF_SCOPE: tuple[OutOfScope, ...] = (
         "A JetBrains-specific plugin, and plugins for Windsurf, Cline or Roo Code",
         "Agents that speak ACP bring skills and MCP into JetBrains IDEs, and no plugin "
         "program was found for the others.",
-        "AAK keeps reading these clients' files. Planned: an MCP server and agent skills "
-        "any of them can load.",
+        "AAK keeps reading these clients' files, and its local MCP server (`aak mcp serve`) "
+        "works in any of them that loads MCP servers.",
         "A plugin program appears.",
     ),
     OutOfScope(
         "waiting",
         "Native EDR plugins, apt and yum repositories, CodeClimate and SonarQube formats",
         "Niche for this audience.",
-        "JSON and SARIF output. Planned: standalone binaries and Homebrew.",
+        "JSON, SARIF, JUnit, GitLab SAST, CSV and HTML output; standalone binaries for "
+        "Linux, macOS and Windows on each GitHub release; MDM scripts and an osquery pack "
+        "for fleet inventory. Planned: Homebrew, Scoop and winget packages, which the "
+        "release workflow writes and which open once their repositories and listings exist.",
         "Demand appears.",
     ),
     OutOfScope(
         "waiting",
         "Registry submission hooks or a GitHub App",
         "Speculative until the MCP Registry offers a check API.",
-        "Planned: rules for the registry's `server.json`.",
+        "The MCP config, transport and tool-description rules read a publisher's MCP "
+        "Registry `server.json`, so a server can be checked before it is submitted.",
         "The registry publishes a hook.",
     ),
     OutOfScope(
