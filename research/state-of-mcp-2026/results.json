@@ -10,11 +10,11 @@
   "duplicates_removed": 85,
   "unparseable_removed": 1,
   "grade_distribution": {
-    "A": 788,
-    "B": 1279,
-    "C": 96,
-    "D": 53,
-    "F": 87
+    "A": 790,
+    "B": 1282,
+    "C": 102,
+    "D": 45,
+    "F": 84
   },
   "configs_with_critical": 1186,
   "configs_with_critical_pct": 51.5,
@@ -23,8 +23,8 @@
   "severity_totals": {
     "critical": 1294,
     "high": 211,
-    "medium": 4957,
-    "low": 650
+    "medium": 4940,
+    "low": 424
   },
   "transport_distribution": {
     "streamable-http": 1726,
@@ -114,8 +114,8 @@
       "pct": 19.8
     },
     "MCP05:2025": {
-      "configs": 216,
-      "pct": 9.4
+      "configs": 205,
+      "pct": 8.9
     },
     "MCP02:2025": {
       "configs": 20,
@@ -199,8 +199,8 @@
       "rule_id": "AAK-MCP-006",
       "title": "MCP server command uses relative path",
       "severity": "medium",
-      "configs": 179,
-      "config_pct": 7.8
+      "configs": 167,
+      "config_pct": 7.3
     },
     {
       "rule_id": "AAK-MCP-STDIO-LAUNCHER-INJECT-001",
@@ -260,12 +260,8 @@
       "pct": 12.9
     },
     "AAK-MCP-006": {
-      "configs": 179,
-      "pct": 7.8
-    },
-    "AAK-MCP-007": {
-      "configs": 108,
-      "pct": 4.7
+      "configs": 167,
+      "pct": 7.3
     },
     "AAK-MCP-STDIO-LAUNCHER-INJECT-001": {
       "configs": 49,
