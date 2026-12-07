@@ -96,6 +96,7 @@ nav:
   - Integrations:
       - 'Notifications: Slack, PagerDuty, Linear, Jira, Teams, webhook': integrations/notify.md
       - DefectDojo: integrations/defectdojo.md
+      - 'Fleet inventory: MDM scripts and osquery': fleet.md
   - Security & process:
       - Disclosure policy: disclosure-policy.md
       - CVE triage: cve-triage.md

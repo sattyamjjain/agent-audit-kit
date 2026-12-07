@@ -7,7 +7,7 @@
 
 - **732 rules** across 14 security categories
 - **149 scanner modules** including AST-based Python taint analysis, tree-sitter data flow from TypeScript/JavaScript, Java, Kotlin, C#, Go, Rust, Ruby and PHP tool handlers (`scanners/_taint/`, with the `taint` extra; regex sink patterns without it, none for Go), and regex sink patterns alone for Swift
-- **35 CLI commands**: `scan`, `check-file`, `discover`, `pin`, `verify`, `fix`, `score`, `update`, `proxy`, `kill`, `diff`, `suggest`, `watch`, `watch-cve`, `notify`, `install-precommit`, `export-rules`, `verify-bundle`, `sbom`, `vex`, `report`, `coverage`, `inspect-ide`, `parity`, `corpus`, `pipelock`, `rule`, `scanners`
+- **36 CLI commands**: `scan`, `check-file`, `discover`, `pin`, `verify`, `fix`, `score`, `update`, `proxy`, `kill`, `diff`, `suggest`, `watch`, `watch-cve`, `notify`, `install-precommit`, `export-rules`, `verify-bundle`, `sbom`, `vex`, `report`, `coverage`, `inspect-ide`, `parity`, `corpus`, `pipelock`, `rule`, `scanners`
 - **OWASP coverage**: Agentic Top 10 (10/10), MCP Top 10 (10/10), and the Agentic Skills Top 10 only where a static read of a skill bundle decides (`docs/coverage/owasp-agentic-skills-top10.md`), under OWASP's official ids; how a rule cites them, and the AAK-defined `ADV-*` ids, is in `agent_audit_kit/CLAUDE.md`
 - **Other taxonomies** (rule schema 4): MITRE ATLAS, OWASP LLM Top 10 2025, CoSAI MCP threats, NIST AI 600-1 and CSA MAESTRO ids, tables pinned in `output/taxonomies.py` (`tests/test_taxonomy_pins.py`), set on every rule by `rules/taxonomy_map.py` with a `reviewed` or `derived` provenance per field; AICM tags are checked against v1.1
 - **Compliance mapping** (14 frameworks): EU AI Act (incl. Art. 50 transparency and Art. 55 packs), SOC 2, ISO 27001/42001, HIPAA, NIST AI RMF, NSA MCP CSI, + regional (India DPDP, Singapore, Alabama, Tennessee, Colorado SB 26-189 ADMT); EU AI Act Art. 50 in force 2026-08-02
@@ -82,7 +82,7 @@ docker build -t agent-audit-kit .    # container image
 
 ```
 agent_audit_kit/       # The package; its own CLAUDE.md maps the modules outside scanners/ (commands/, the project writers, the feeds, output/, the rule registry)
-  cli.py               # Click entry point (35 commands); bodies in commands/ (`_common.py` holds the EXIT_* codes cli re-exports), imported one way: cli → commands, never back
+  cli.py               # Click entry point (36 commands); bodies in commands/ (`_common.py` holds the EXIT_* codes cli re-exports), imported one way: cli → commands, never back
   engine.py            # Scanner registry (`_OPTIONAL_SCANNERS` table) + orchestrator (run_scan)
   models.py            # Finding and ScanResult dataclasses; Severity, Category enums; redaction.py masks credential values in evidence and related-location messages through `Finding.__setattr__`, so no output carries one (#980)
   rules/builtin.py     # 732 RuleDefinition entries (rule registry); `get_rule(rule_id)` is the lookup

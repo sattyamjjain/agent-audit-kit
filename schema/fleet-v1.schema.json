@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/sattyamjjain/agent-audit-kit/main/schema/fleet-v1.schema.json",
+  "title": "AgentAuditKit fleet inventory, fleet-v1",
+  "description": "What `aak inventory merge --format json` writes (docs/fleet.md): many machines' discover-v1 inventories, and the `aak scan --machine` reports beside them, as one table. Within fleet-v1 keys are only added, never renamed, retyped or removed, so a consumer must accept keys this schema does not list. It holds nothing a discover-v1 inventory does not, plus the scan's finding counts per file.",
+  "type": "object",
+  "required": ["schemaVersion", "tool", "generatedAt", "redacted", "summary", "hosts", "rows"],
+  "additionalProperties": true,
+  "properties": {
+    "schemaVersion": {
+      "const": "fleet-v1",
+      "description": "The document's contract version. A consumer that reads only fleet-v1 should refuse any other value."
+    },
+    "tool": {
+      "type": "object",
+      "required": ["name", "version"],
+      "properties": {
+        "name": {"const": "agent-audit-kit"},
+        "version": {"type": "string", "description": "The AgentAuditKit release that merged the inventories."}
+      }
+    },
+    "generatedAt": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$",
+      "description": "When the merge ran, UTC; SOURCE_DATE_EPOCH when that variable is set."
+    },
+    "redacted": {
+      "type": "boolean",
+      "description": "Whether --redact-identity hashed host and user names and wrote paths under each home as ~/...."
+    },
+    "summary": {
+      "type": "object",
+      "required": [
+        "hosts", "inventories", "duplicatesDropped", "scanned", "incompleteScans", "rows", "servers",
+        "critical", "high", "medium", "low"
+      ],
+      "properties": {
+        "hosts": {"type": "integer", "minimum": 0},
+        "inventories": {"type": "integer", "minimum": 0, "description": "Inventories kept: the newest per host and user."},
+        "duplicatesDropped": {"type": "integer", "minimum": 0, "description": "Older inventories of a host and user already given."},
+        "scanned": {"type": "integer", "minimum": 0, "description": "Kept inventories with a scan report beside them."},
+        "incompleteScans": {"type": "integer", "minimum": 0, "description": "Of those, reports whose scan was incomplete."},
+        "rows": {"type": "integer", "minimum": 0},
+        "servers": {"type": "integer", "minimum": 0, "description": "Rows naming an MCP server."},
+        "critical": {"type": "integer", "minimum": 0, "description": "Findings, each file counted once per host and user."},
+        "high": {"type": "integer", "minimum": 0},
+        "medium": {"type": "integer", "minimum": 0},
+        "low": {"type": "integer", "minimum": 0}
+      }
+    },
+    "hosts": {
+      "type": "array",
+      "description": "Each host, by name.",
+      "items": {"$ref": "#/$defs/host"}
+    },
+    "rows": {
+      "type": "array",
+      "description": "One row per host, user, client, file and MCP server; one per file that declares no server; one per file the scan reported that no client row names. Sorted by host, user, client, path and server.",
+      "items": {"$ref": "#/$defs/row"}
+    }
+  },
+  "$defs": {
+    "count": {
+      "type": ["integer", "null"],
+      "minimum": 0,
+      "description": "The scan's findings of this severity in the file, or null when no scan report was given or the severity is below the scan's floor."
+    },
+    "host": {
+      "type": "object",
+      "required": [
+        "name", "os", "osVersion", "arch", "users", "inventories", "aakVersions", "scan", "servers",
+        "critical", "high", "medium", "low"
+      ],
+      "properties": {
+        "name": {"type": "string"},
+        "os": {"enum": ["darwin", "linux", "win32"]},
+        "osVersion": {"type": "string"},
+        "arch": {"type": "string"},
+        "users": {"type": "array", "items": {"type": "string"}},
+        "inventories": {"type": "integer", "minimum": 1},
+        "aakVersions": {"type": "array", "items": {"type": "string"}},
+        "scan": {
+          "enum": ["complete", "incomplete", "partial", "none"],
+          "description": "complete: every inventory has a complete scan; incomplete: one scan was incomplete; partial: some inventories have no scan; none: no scan at all."
+        },
+        "servers": {"type": "integer", "minimum": 0},
+        "critical": {"type": "integer", "minimum": 0},
+        "high": {"type": "integer", "minimum": 0},
+        "medium": {"type": "integer", "minimum": 0},
+        "low": {"type": "integer", "minimum": 0}
+      }
+    },
+    "row": {
+      "type": "object",
+      "required": [
+        "host", "os", "user", "client", "clientName", "scope", "kind", "path", "parse", "server", "transport",
+        "launcher", "package", "remoteHost", "disabled", "scan", "inventoryAt", "critical", "high", "medium", "low"
+      ],
+      "properties": {
+        "host": {"type": "string"},
+        "os": {"enum": ["darwin", "linux", "win32"]},
+        "user": {"type": "string", "description": "The user whose inventory lists the file; empty for a machine-wide file."},
+        "client": {"type": "string", "description": "The client id (`aak discover --list-surfaces`); empty for a file only the scan read."},
+        "clientName": {"type": "string"},
+        "scope": {"enum": ["project", "user", "system", ""]},
+        "kind": {"type": "string"},
+        "path": {"type": "string"},
+        "parse": {"enum": ["ok", "error", "refused", "not-parsed", ""]},
+        "server": {"type": "string", "description": "The MCP server's name; empty on a row for a file."},
+        "transport": {"enum": ["stdio", "http", "sse", "unknown", ""]},
+        "launcher": {"type": "string"},
+        "package": {"type": "string"},
+        "remoteHost": {"type": "string"},
+        "disabled": {"type": ["boolean", "null"]},
+        "scan": {"enum": ["complete", "incomplete", "none"]},
+        "inventoryAt": {"type": "string", "description": "The generatedAt of the inventory the row came from."},
+        "critical": {"$ref": "#/$defs/count"},
+        "high": {"$ref": "#/$defs/count"},
+        "medium": {"$ref": "#/$defs/count"},
+        "low": {"$ref": "#/$defs/count"}
+      }
+    }
+  }
+}

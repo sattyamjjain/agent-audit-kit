@@ -1575,6 +1575,48 @@ def _user_mcp_servers(k: int) -> dict[str, str]:
     return {".cursor/mcp.json": json.dumps({"mcpServers": servers})}
 
 
+def _fleet_merge(root: Path) -> object:
+    """`aak inventory merge` of `root`, a directory holding inventory.json and scan.json."""
+    from agent_audit_kit import fleet
+
+    return fleet.merge([fleet.load_input(root)], version="0", generated_at="2025-01-01T00:00:00Z", redact=True)
+
+
+def _fleet_input(servers: list[dict[str, object]], surfaces_: list[dict[str, object]],
+                 findings: list[dict[str, object]]) -> dict[str, str]:
+    """A discover-v1 inventory and a machine scan report, as the MDM scripts write them."""
+    inventory = {
+        "schemaVersion": "discover-v1", "tool": {"name": "agent-audit-kit", "version": "0"},
+        "generatedAt": "2025-01-01T00:00:00Z", "host": {"name": "h", "os": "darwin", "osVersion": "1", "arch": "a"},
+        "user": {"name": "u", "home": "/Users/u"}, "scope": "machine", "projectRoot": None, "summary": {},
+        "clients": [{"id": "cursor", "name": "Cursor", "status": "active", "surfaces": surfaces_}],
+    }
+    for found in surfaces_:
+        found["mcpServers"] = servers if found is surfaces_[0] else []
+    scan = {"schemaVersion": "json-v1", "scope": "machine", "summary": {"complete": True}, "findings": findings}
+    return {"inventory.json": json.dumps(inventory), "scan.json": json.dumps(scan)}
+
+
+def _fleet_surface(path: str) -> dict[str, object]:
+    return {"kind": "mcp", "kinds": ["mcp"], "scope": "user", "pattern": "~/x", "path": path, "sizeBytes": 1,
+            "modified": "", "parse": "ok", "scanned": True, "mcpServers": [], "hookCount": 0, "hookEvents": []}
+
+
+def _fleet_servers(k: int) -> dict[str, str]:
+    """One file with `k` servers and `k` findings in it."""
+    servers = [{"name": f"s{i}", "transport": "stdio", "launcher": "npx", "package": f"p{i}", "host": "",
+                "disabled": False} for i in range(k)]
+    findings = [{"severity": "high", "filePath": "/Users/u/.cursor/mcp.json"} for _ in range(k)]
+    return _fleet_input(servers, [_fleet_surface("/Users/u/.cursor/mcp.json")], findings)
+
+
+def _fleet_files(k: int) -> dict[str, str]:
+    """`k` files, and findings in those and in `k` files no client row names, under the home."""
+    files = [_fleet_surface(f"/Users/u/d/f{i}.json") for i in range(k)]
+    findings = [{"severity": "low", "filePath": f"/Users/u/d/{name}{i}.json"} for i in range(k) for name in "fg"]
+    return _fleet_input([], files, findings)
+
+
 # Custom rules (`agent_audit_kit.custom_rules`): the rule file rides in the crafted tree as
 # `custom-rules.yml`, which no reader takes for an agent surface, and the scan loads it.
 def _custom_rules_scan(root: Path) -> object:
@@ -2928,6 +2970,11 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "inventory-many-hook-files": (_inventory, lambda k: {f".kiro/hooks/h{i}.json": "{}" for i in range(k)}, 40, False),
     "inventory-wide-rules-tree": (_inventory, lambda k: {f".augment/rules/d{i}/r.md": "x" for i in range(k)}, 40, False),
     "inventory-many-servers": (_inventory, _user_mcp_servers, 500, False),
+    # `aak inventory merge`, before it was released: each input is read once, a file's
+    # findings are counted in one pass and looked up by path, and a server row copies its
+    # file's counts, so many servers in one file or many files cost one pass each.
+    "fleet-merge-servers": (_fleet_merge, _fleet_servers, 400, False),
+    "fleet-merge-files": (_fleet_merge, _fleet_files, 300, False),
     "machine-mcp-many-servers": (_machine(mcp_config.scan), _user_mcp_servers, 300, False),
     "machine-hooks-many-files": (_machine(hook_injection.scan), lambda k: {
         f".kiro/hooks/h{i}.json": json.dumps({"version": "v1", "hooks": [

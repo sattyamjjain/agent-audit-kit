@@ -686,6 +686,7 @@ COMMAND_NETWORK: dict[str, str] = {
         "without `--offline`, which downloads the package once)"
     ),
     "install-precommit": "No",
+    "inventory merge": "No (it reads the inventory and scan files given)",
     "integrate": (
         "No (it writes project files; the MCP entry and the hooks it writes run `uvx`, which downloads "
         "the pinned package once)"

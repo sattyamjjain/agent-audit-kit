@@ -62,7 +62,10 @@ from agent_audit_kit.output._common import (
 from agent_audit_kit.output.notices import analysis_notes, no_agent_surface_notice, suppressed_summary
 from agent_audit_kit.rules.links import DOCS_URL
 
-__all__ = ["CONTRAST_PAIRS", "CSP", "THEME", "UI_PAIRS", "format_results"]
+__all__ = [
+    "BY_CAPTION", "CONTRAST_PAIRS", "CSP", "THEME", "UI_PAIRS", "format_results", "page_head", "table_region",
+    "time_element",
+]
 
 #: The page's Content-Security-Policy: nothing may load and nothing may run.
 CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"
@@ -159,7 +162,7 @@ table.narrow {{ min-width: 0; width: auto; }}
 caption {{ text-align: left; font-weight: 600; padding: 0.25rem 0 0.5rem; }}
 th, td {{ border: 1px solid var(--border); padding: 0.5rem 0.75rem; text-align: left; vertical-align: top;
   overflow-wrap: break-word; }}
-td code, .notes li, .banner li {{ overflow-wrap: anywhere; }}
+td code, th code, .notes li, .banner li {{ overflow-wrap: anywhere; }}
 thead th {{ background: var(--surface); }}
 .sev {{ display: inline-block; padding: 0 0.5rem; border-radius: 0.25rem; font-weight: 700;
   font-size: 0.875rem; border: 1px solid transparent; white-space: nowrap; }}
@@ -227,22 +230,28 @@ def _table(caption: str, head: Iterable[str], rows: list[str], table_id: str = "
     )
 
 
-#: `_wrapped`'s `label` for a region named by its table's caption.
-_BY_CAPTION = ""
+#: `table_region`'s `label` for a region named by its table's caption.
+BY_CAPTION = ""
 
 
 def _wrapped(table_id: str, label: str, caption: str, head: Iterable[str], rows: list[str]) -> str:
     """A table in a scroll region a keyboard can reach and scroll.
 
     The region is named by the heading whose id is `label`, so the name is not
-    the caption read twice; or, with `label` `_BY_CAPTION`, by the caption, where
+    the caption read twice; or, with `label` `BY_CAPTION`, by the caption, where
     the heading would repeat the name of the section or control around it.
     """
-    caption_id = f"{table_id}-caption" if label == _BY_CAPTION else ""
+    caption_id = f"{table_id}-caption" if label == BY_CAPTION else ""
     return (
         f'<div class="table-wrap" role="region" aria-labelledby="{label or caption_id}" tabindex="0">\n'
         f"{_table(caption, head, rows, table_id, caption_id)}\n</div>"
     )
+
+
+def time_element(moment: datetime) -> str:
+    """`moment` in UTC as a `<time>`: ISO 8601 in `datetime`, "2026-12-07 09:30 UTC" as its text."""
+    when = moment.astimezone(timezone.utc)
+    return f'<time datetime="{when.strftime("%Y-%m-%dT%H:%M:%SZ")}">{when.strftime("%Y-%m-%d %H:%M")} UTC</time>'
 
 
 def _header(result: ScanResult, project_root: Path | None, started: datetime | None) -> str:
@@ -250,13 +259,11 @@ def _header(result: ScanResult, project_root: Path | None, started: datetime | N
         what = "this machine's agent configs"
     else:
         what = (Path(project_root).name if project_root is not None else "") or "the scanned directory"
-    when = (started or datetime.now(timezone.utc)).astimezone(timezone.utc)
     return (
         '<header>\n'
         f'<p class="tool">AgentAuditKit {_e(__version__)}</p>\n'
         f"<h1>Security scan of {_e(what)}</h1>\n"
-        f'<p class="meta">Scanned <time datetime="{when.strftime("%Y-%m-%dT%H:%M:%SZ")}">'
-        f'{when.strftime("%Y-%m-%d %H:%M")} UTC</time>.</p>\n'
+        f'<p class="meta">Scanned {time_element(started or datetime.now(timezone.utc))}.</p>\n'
         "</header>"
     )
 
@@ -373,7 +380,7 @@ def _by_rule(found: list[Finding]) -> str:
     ]
     if not rows:
         return "<p>No finding at or above the severity floor.</p>"
-    return _wrapped("by-rule-table", _BY_CAPTION, "Open findings by rule, worst first",
+    return _wrapped("by-rule-table", BY_CAPTION, "Open findings by rule, worst first",
                     ("Rule", "Title", "Severity", "Findings"), rows)
 
 
@@ -454,7 +461,7 @@ def _suppressed(found: list[Finding]) -> str:
         for f in found
     ]
     caption, head = f"Suppressed findings, {len(found)}", ("Rule", "Severity", "Location", "Accepted by")
-    table = _wrapped("suppressed-table", _BY_CAPTION, caption, head, rows)
+    table = _wrapped("suppressed-table", BY_CAPTION, caption, head, rows)
     return (
         '<section id="suppressed" aria-labelledby="suppressed-heading">\n'
         f'<h2 id="suppressed-heading">Suppressed ({len(found)})</h2>\n'
@@ -464,6 +471,13 @@ def _suppressed(found: list[Finding]) -> str:
         f"{table}\n</details>\n"
         f'<div class="print-only" hidden>\n{_table(caption, head, rows)}\n</div>\n</section>'
     )
+
+
+#: The parts `aak inventory merge --format html` builds its page from
+#: (`output/fleet_report.py`), so that page has this one's CSP, palettes, focus
+#: ring and keyboard-reachable table regions.
+page_head = _head
+table_region = _wrapped
 
 
 def _footer() -> str:

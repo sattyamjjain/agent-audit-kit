@@ -31,6 +31,7 @@ from agent_audit_kit.commands._live_options import live_options, live_settings
 from agent_audit_kit.commands.inspect_ide import inspect_ide_cmd
 from agent_audit_kit.commands.install_precommit import install_precommit_cmd
 from agent_audit_kit.commands.integrate import integrate_cmd
+from agent_audit_kit.commands.inventory import inventory_cmd
 from agent_audit_kit.commands.mcp import mcp_cmd
 from agent_audit_kit.commands.policy import policy_group
 from agent_audit_kit.commands.proxy import kill_cmd, proxy_cmd
@@ -112,6 +113,7 @@ cli.add_command(integrate_cmd)
 cli.add_command(bitbucket_insights_cmd)
 cli.add_command(evidence_cmd)
 cli.add_command(policy_group)
+cli.add_command(inventory_cmd)
 
 
 @cli.command("pin")

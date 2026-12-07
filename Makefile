@@ -13,7 +13,7 @@ MANIFEST := $(RESEARCH)/corpus/registry-manifest.json
 RESULTS  := $(RESEARCH)/results.json
 
 .PHONY: report corpus report-check report-pdf report-pdf-check report-figures-check count-check crosswalk crosswalk-check test lint typecheck repo-description \
-        cli-reference cli-reference-check reference reference-check trust-pages trust-pages-check reviewed-dates-check surfaces surfaces-check editor-surfaces editor-surfaces-check plugin-files plugin-files-check \
+        cli-reference cli-reference-check reference reference-check trust-pages trust-pages-check reviewed-dates-check surfaces surfaces-check editor-surfaces editor-surfaces-check plugin-files plugin-files-check osquery-pack osquery-pack-check \
         cve-latency cve-latency-check cve-latency-queue-check cve-latency-refresh \
         remediation-corpus remediation-corpus-check \
         fp fp-check \
@@ -234,6 +234,15 @@ plugin-files:
 
 plugin-files-check:
 	@PYTHONPATH=. python scripts/gen_plugin_files.py --check
+
+## osquery-pack: regenerate deploy/osquery/aak-agent-configs.conf from the per-client surface
+## table (agent_audit_kit/surfaces.py; offline, deterministic). osquery-pack-check fails when
+## it differs; tests/test_osquery_pack.py asserts the same.
+osquery-pack:
+	@PYTHONPATH=. python scripts/gen_osquery_pack.py
+
+osquery-pack-check:
+	@PYTHONPATH=. python scripts/gen_osquery_pack.py --check
 
 ## reviewed-dates-check: fail when a page whose claims go stale with time (the comparison
 ## page) was last reviewed longer ago than its limit in scripts/check_reviewed_dates.py.

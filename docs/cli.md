@@ -83,6 +83,7 @@ and which credential is read.
 |---|---|---|
 | [`aak policy show`](#aak-policy-show) | Show every setting `aak scan PATH` would use, where each came from, and what the floor changes. | Only with `--allow-policy-fetch`, for an org policy URL that is not in the cache (one GET to that host) |
 | [`aak policy validate`](#aak-policy-validate) | Check the policy FILE; exit 0 when a scan can use it, 2 when not. | No (it reads a local file) |
+| [`aak inventory merge`](#aak-inventory-merge) | Merge discover-v1 inventories into one table, one row per host, user, client and MCP server. | No (it reads the inventory and scan files given) |
 
 #### Editor and runtime
 
@@ -377,7 +378,7 @@ A pin file that exists but cannot be read (not valid JSON, not UTF-8, not a map 
 Every option of every command except `aak scan`, whose flags are in [Scan flags](#scan-flags) above. Hidden options are left out, as `--help` leaves them out.
 
 <!-- cli-options:begin -->
-`--help` works on every command and `--version` on every command except `aak bitbucket-insights`, `aak check-file`, `aak corpus update`, `aak evidence create`, `aak evidence verify`, `aak hook`, `aak integrate`, `aak mcp serve`, `aak mcp tools`, `aak pipelock import`, `aak policy show`, `aak policy validate`, `aak rule show`, `aak rule list`, `aak rule lint`, `aak rule validate`, `aak rule test` and `aak vet`, so neither is repeated in the tables below.
+`--help` works on every command and `--version` on every command except `aak bitbucket-insights`, `aak check-file`, `aak corpus update`, `aak evidence create`, `aak evidence verify`, `aak hook`, `aak integrate`, `aak inventory merge`, `aak mcp serve`, `aak mcp tools`, `aak pipelock import`, `aak policy show`, `aak policy validate`, `aak rule show`, `aak rule list`, `aak rule lint`, `aak rule validate`, `aak rule test` and `aak vet`, so neither is repeated in the tables below.
 
 ### `aak`
 
@@ -579,6 +580,18 @@ Write AgentAuditKit's MCP entry, config-gate hooks, skills or pointer into a pro
 | `--pin` | `VERSION` |  | The release every entry runs (default: this one). |
 | `--experimental-hooks` | flag | off | Also write hooks for a host whose hook input is not yet verified against a real client. |
 | `--allow-user-config` | flag | off | Write a file that is a user's own configuration, such as ~/.gemini/settings.json when PATH is the home directory. |
+
+### `aak inventory merge`
+
+Merge discover-v1 inventories into one table, one row per host, user, client and MCP server.
+
+`aak inventory merge [OPTIONS] PATH...`
+
+| Option | Value | Default | What it does |
+|---|---|---|---|
+| `--output`, `-o` | path |  | Write the table here, as given; stdout without it. |
+| `--format` | `json`, `csv`, `html` |  | fleet-v1 JSON (schema/fleet-v1.schema.json), CSV or one self-contained HTML page. Default: from the --output name (.json, .csv, .html), else json. |
+| `--redact-identity` | flag | off | Replace host and user names with the salted hashes `aak discover --redact-identity` writes, and paths under each user's home with ~/..., for a table shared outside the fleet. |
 
 ### `aak kill`
 

@@ -173,3 +173,6 @@ aak scan --machine --fail-on critical --format json -o "$env:LOCALAPPDATA\aak-sc
 if ($LASTEXITCODE -eq 1) { exit 1 }   # a CRITICAL finding: not compliant
 exit 0
 ```
+
+Ready-made scripts for Jamf Pro, Kandji and Intune, an osquery pack, and `aak inventory merge`
+for the collected inventories are on [Fleet inventory](fleet.md).
