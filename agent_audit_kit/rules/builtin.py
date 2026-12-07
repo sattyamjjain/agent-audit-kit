@@ -3441,7 +3441,7 @@ _r(
         "unless it matches a tool marker's whole syntax: the Claude Code "
         "auto-memory plugin's section markers, markdownlint toggles naming only "
         "MDnnn ids, prettier-ignore, and the `agent-audit-kit:begin` and "
-        "`agent-audit-kit:end` lines around the pointer `aak integrate` writes "
+        "`agent-audit-kit:end` lines around the pointer `aak integrate claude --with instructions` writes "
         "(the sentence between them is read like any other). Invisible characters are judged by "
         "position, so U+200C or U+200D between two characters of one "
         "joiner-using script (letters, or a mark such as the virama a Hindi "

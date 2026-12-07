@@ -78,7 +78,7 @@ workflow that reads it says when it is missing and carries on.
 | `PLUGIN_REPO_DEPLOY_KEY` | `.github/workflows/release.yml` | The release does not update `sattyamjjain/agent-audit-kit-plugin`; the job says so in its summary |
 | `OVSX_PAT` | `.github/workflows/release.yml` | Unless Open VSX trusted publishing is set up, the extension is not published to Open VSX; the job says so in its summary |
 | `METADATA_SYNC_TOKEN` | `.github/workflows/sync-repo-metadata.yml` | The README and docs pins are still proposed; the description edit is skipped with a notice |
-| `NVD_API_KEY` | `.github/workflows/cve-watcher.yml` | The watcher reads NVD at its slower keyless rate |
+| `NVD_API_KEY` | `.github/workflows/cve-watcher.yml`, `.github/workflows/release.yml` | The watcher and the release's feed bundle read NVD at its slower keyless rate |
 | `LLM_CANARY_ANTHROPIC_API_KEY` | `.github/workflows/llm-scan-canary.yml` | The weekly canary reports that it did not run |
 
 ## Release checklist
