@@ -236,7 +236,14 @@ def diagnostics_for(target: Path) -> list[dict[str, Any]]:
     # The org policy as `aak scan` applies it (`_policy_scan`); one that cannot be
     # used changes nothing here, the safe direction for diagnostics.
     policy_run = _policy_scan.quiet_project(target, walk=True)
-    result = run_scan(project_root=target, org_policy=policy_run.policy, drop=_policy_scan.drop_filter(policy_run))
+    # The root config's rule and path lists, as `aak scan` reads them; a config that
+    # cannot be read filters nothing (the safe direction for diagnostics).
+    try:
+        rules, excludes, ignores = _policy_scan.config_lists(policy_run, _load_config(None, target))
+    except Exception:  # noqa: BLE001 - see above
+        rules = excludes = ignores = None
+    result = run_scan(project_root=target, rules=rules, exclude_rules=excludes, ignore_paths=ignores,
+                      org_policy=policy_run.policy, drop=_policy_scan.drop_filter(policy_run))
     result.findings.extend(_policy_scan.refused_findings(policy_run, target))
     try:
         apply_project_suppressions(

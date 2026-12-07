@@ -17,6 +17,7 @@ from agent_audit_kit.commands._common import (
     _apply_config_defaults,
     _load_config,
     _project_policy,
+    _project_scan_args,
     _project_suppressions,
     _to_list,
 )
@@ -272,7 +273,7 @@ def score_cmd(
         )
         sys.exit(EXIT_ERROR)
     policy_run = _project_policy(target)
-    result = run_scan(project_root=target, org_policy=policy_run.policy, drop=_policy_scan.drop_filter(policy_run))
+    result = run_scan(project_root=target, **_project_scan_args(target, policy_run))
     _project_suppressions(result, target, include_advisory=include_advisory, policy_run=policy_run)
     compute_score(result)
     grade = result.grade or "F"
@@ -712,8 +713,7 @@ def notify_cmd(path: str, config_path: str | None, dry_run: bool, include_adviso
         sys.exit(EXIT_ERROR)
 
     policy_run = _project_policy(project_root)
-    result = run_scan(project_root=project_root, org_policy=policy_run.policy,
-                      drop=_policy_scan.drop_filter(policy_run))
+    result = run_scan(project_root=project_root, **_project_scan_args(project_root, policy_run))
     _project_suppressions(result, project_root, include_advisory=include_advisory, policy_run=policy_run)
     if result.advisory_hidden:
         click.echo(f"notify: {advisory_hidden_line(result.advisory_hidden)}", err=True)
@@ -911,8 +911,7 @@ def report_cmd(
             from agent_audit_kit.config_tree import load_custom
 
             lookup.hold(load_custom(policy_run.tree, custom).rules)
-        result = run_scan(project_root=project, custom_rules=custom.rules, org_policy=policy_run.policy,
-                          drop=_policy_scan.drop_filter(policy_run))
+        result = run_scan(project_root=project, custom_rules=custom.rules, **_project_scan_args(project, policy_run))
         result.findings.extend(_refused_file_findings(SCANNER_NAME, custom.refused, project))
         # The advisory tier, as `aak scan --compliance` applies it (`rules/tiers.py`),
         # then the org policy's severity overrides, as `aak scan` applies them.

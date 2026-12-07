@@ -254,6 +254,30 @@ def _project_policy(project_root: Path) -> Any:
         sys.exit(EXIT_ERROR)
 
 
+def _project_scan_args(project_root: Path, policy_run: Any) -> dict[str, Any]:
+    """The `run_scan` arguments that make a command other than `aak scan` (`aak
+    score`, `aak notify`, `aak report`) scan what `aak scan` would with no flag
+    given: the root config's `rules`, `exclude-rules` and `ignore-paths`
+    (`_policy_scan.config_lists`, held to the org policy's floor), the nested
+    configs' (`_policy_scan.drop_filter`) and the org policy itself. A config value
+    `aak scan` refuses is an error (exit 2), as it is for `aak scan`."""
+    import sys
+
+    import click
+
+    from agent_audit_kit.commands import _policy_scan
+
+    try:
+        rules, excludes, ignores = _policy_scan.config_lists(policy_run, _load_config(None, project_root))
+    except ValueError as exc:
+        click.echo(f"Error: {exc}", err=True)
+        sys.exit(EXIT_ERROR)
+    return {
+        "rules": rules, "exclude_rules": excludes, "ignore_paths": ignores, "org_policy": policy_run.policy,
+        "drop": _policy_scan.drop_filter(policy_run),
+    }
+
+
 def _project_suppressions(
     result: Any, project_root: Path, *, include_advisory: bool = False, policy_run: Any = None,
 ) -> None:

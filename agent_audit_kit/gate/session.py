@@ -123,6 +123,12 @@ def _check(root: Path, run: _Run) -> None:
     except Exception:  # noqa: BLE001 - as `quiet_project`: the root's settings still apply
         policy_run.tree = None
     nested_advisory = policy_run.tree is not None and policy_run.tree.sets("include_advisory")
+    # The root config's rule and path lists, as `aak scan` reads them; one that
+    # cannot be read filters nothing.
+    try:
+        rules, excludes, ignores = _policy_scan.config_lists(policy_run, config)
+    except Exception:  # noqa: BLE001 - as above
+        rules = excludes = ignores = None
     quiet = _policy_scan.hidden_rules(policy_run, config)
     seen: set[int] = set()
     for start in range(0, len(run.files), BATCH):
@@ -132,6 +138,7 @@ def _check(root: Path, run: _Run) -> None:
         batch = run.files[start:start + BATCH]
         for check in fastpath.check_files(
             batch, project_root=root, max_files=len(batch), org_policy=policy_run.policy,
+            rules=rules, exclude_rules=excludes, ignore_paths=ignores,
             adjust_suppressions=lambda settings: _policy_scan.clamp_suppressions(policy_run, settings),
             drop=_policy_scan.drop_filter(policy_run),
         ):

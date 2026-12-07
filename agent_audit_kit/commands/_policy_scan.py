@@ -28,6 +28,10 @@ MCP server's `aak_check_config` and the config-gate hooks, applies them around
 `fastpath.check_file`; `aak diff --fail-on-new` takes the floor's `fail-on`
 (`diff_threshold`).
 
+The root config's `rules`, `exclude-rules` and `ignore-paths` reach each of those
+whole-project paths through `config_lists`, `aak scan`'s own merge held to the
+floor, so a report path that takes no flags still scans what `aak scan` scans.
+
 Nested `.agent-audit-kit.yml` files (`config_tree`) ride on the same run, so
 every one of those paths gives a file below one the same answer: `walk_tree`
 (a whole-project path) or `tree_for_paths` (a one-file check) reads them and
@@ -65,6 +69,7 @@ __all__ = [
     "apply",
     "attach_tree",
     "clamp_lists",
+    "config_lists",
     "clamp_settings",
     "clamp_suppressions",
     "diff_threshold",
@@ -418,6 +423,34 @@ def clamp_lists(
     )
     _report(run, clamps)
     return rules, exclude_rules, ignore_paths
+
+
+def config_lists(
+    run: PolicyRun, config: dict[str, Any],
+) -> tuple[list[str] | None, list[str] | None, list[str] | None]:
+    """The `rules`, `exclude-rules` and ignored paths `aak scan` runs with when no
+    flag sets them, for a report path that takes none: the root config over the
+    policy's defaults, merged by `aak scan`'s own merge
+    (`_common._apply_config_defaults`), then held to the floor (`clamp_lists`).
+    The nested configs' lists are `drop_filter`'s.
+
+    Raises:
+        ValueError: a config value `aak scan` would refuse (it exits 2 on it).
+    """
+    from agent_audit_kit.commands._common import _apply_config_defaults, _to_list
+
+    merged_from: dict[str, str] = {}
+    merged = _apply_config_defaults(
+        merge.layered_config(config, run.policy), output_format="json", min_severity="low", fail_on=None,
+        output_file=None, include_user_config=False, ignore_paths=None, rules=None, exclude_rules=None,
+        verbose=False, show_score=False, owasp_report=False, compliance=None, verify_secrets=False, diff_base=None,
+        llm_scan=False, sources=merged_from,
+    )
+    if run.policy is not None and not run.sources:
+        run.sources = merge.setting_sources(config, merged_from)
+    return clamp_lists(
+        run, _to_list(merged["rules"]), _to_list(merged["exclude_rules"]), _to_list(merged["ignore_paths"]),
+    )
 
 
 def clamp_suppressions(run: PolicyRun, settings: SuppressionSettings) -> SuppressionSettings:

@@ -135,12 +135,6 @@ def _config(root: Path) -> dict[str, Any]:
         raise ToolError(f"the project's .agent-audit-kit.yml cannot be read ({type(exc).__name__})") from exc
 
 
-def _config_list(config: dict[str, Any], key: str) -> list[str] | None:
-    from agent_audit_kit.commands._common import _to_list
-
-    return _to_list(config.get(key))
-
-
 def _feed_age(config: dict[str, Any]) -> int:
     from agent_audit_kit.commands._common import _max_feed_age
 
@@ -174,10 +168,10 @@ def _project_scan(ctx: ToolContext, target: Path, include_user_config: bool = Fa
     config = _config(target)
     policy_run = _policy(target, config)
     layered = layered_config(config, policy_run.policy)
-    rules, excludes, ignores = _policy_scan.clamp_lists(
-        policy_run, _config_list(layered, "rules"), _config_list(layered, "exclude-rules"),
-        _config_list(layered, "ignore-paths"),
-    )
+    try:
+        rules, excludes, ignores = _policy_scan.config_lists(policy_run, config)
+    except ValueError as exc:
+        raise ToolError(f"the project's .agent-audit-kit.yml cannot be read ({exc})") from exc
     try:
         _policy_scan.walk_tree(policy_run, target, config, ignore=ignores or [])
     except ValueError as exc:
