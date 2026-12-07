@@ -179,10 +179,9 @@ def split_runner() -> CliRunner:
     of a project with no agent surface prints its NOTICE on stderr, which
     `result.output` interleaves with the report.
     """
-    try:
-        return CliRunner(mix_stderr=False)  # type: ignore[call-arg]
-    except TypeError:
-        return CliRunner()
+    from _cli import split_runner as _split_runner
+
+    return _split_runner()
 
 
 @pytest.fixture

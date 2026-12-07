@@ -16,7 +16,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from click.testing import CliRunner
+
+from _cli import split_runner
 
 from agent_audit_kit.cli import cli
 from agent_audit_kit.commands.hook import run_hook
@@ -46,7 +47,7 @@ def _project(root: Path, servers: dict[str, Any] = ONE, config: str | None = Non
 
 
 def _cli(*args: str, stdin: str | None = None) -> tuple[int, str, str]:
-    result = CliRunner().invoke(cli, list(args), input=stdin)
+    result = split_runner().invoke(cli, list(args), input=stdin)
     if result.exception and not isinstance(result.exception, SystemExit):
         raise result.exception
     return result.exit_code, result.stdout, result.stderr

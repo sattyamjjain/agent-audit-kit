@@ -18,7 +18,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from click.testing import CliRunner
+
+from _cli import split_runner
 
 from agent_audit_kit.cli import cli
 from agent_audit_kit.commands import scan as scan_module
@@ -50,7 +51,7 @@ def _project(root: Path, config: dict[str, Any]) -> Path:
 
 
 def _invoke(*args: str) -> tuple[int, str, str]:
-    result = CliRunner().invoke(cli, ["scan", *args])
+    result = split_runner().invoke(cli, ["scan", *args])
     if result.exception and not isinstance(result.exception, SystemExit):
         raise result.exception
     return result.exit_code, result.stdout, result.stderr

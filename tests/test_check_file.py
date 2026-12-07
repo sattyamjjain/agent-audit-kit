@@ -14,7 +14,8 @@ from collections import Counter
 from pathlib import Path
 
 import pytest
-from click.testing import CliRunner
+
+from _cli import split_runner
 
 from agent_audit_kit import engine, fastpath
 from agent_audit_kit.cli import cli
@@ -37,7 +38,7 @@ REMOTE_WITH_AUTH = {
 
 
 def _run(*args: str, stdin: bytes | None = None) -> tuple[int, str, str]:
-    result = CliRunner().invoke(cli, list(args), input=stdin)
+    result = split_runner().invoke(cli, list(args), input=stdin)
     return result.exit_code, result.stdout, result.stderr
 
 
