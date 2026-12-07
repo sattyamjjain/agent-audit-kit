@@ -1,10 +1,10 @@
 {
   "auth_mode_distribution": {
     "header-nonsecret": 1,
-    "local-stdio": 135,
+    "local-stdio": 134,
     "static-credential": 400
   },
-  "n": 536,
+  "n": 535,
   "predicate": "official MCP Registry latest-version server AND status=active AND auth_mode in {static-credential, header-nonsecret, local-stdio} AND not in AAK's shipped CVE/advisory feed (vuln_db.json + CVE-pin package names)",
   "servers": [
     {
@@ -3568,16 +3568,6 @@
       "version": "0.1.1"
     },
     {
-      "auth_mode": "local-stdio",
-      "fetched_at": "2026-07-26",
-      "name": "ai.synchronex/mcp-proxy",
-      "published_at": "2026-07-03T03:59:19.084398Z",
-      "registry_status": "active",
-      "source_url": "https://registry.modelcontextprotocol.io/v0/servers?search=ai.synchronex/mcp-proxy",
-      "transport": "stdio",
-      "version": "1.0.1"
-    },
-    {
       "auth_mode": "static-credential",
       "fetched_at": "2026-07-26",
       "name": "ai.synlake/synlake",
@@ -5372,7 +5362,7 @@
   "source_fetched_at": "2026-07-26",
   "transport_distribution": {
     "sse": 4,
-    "stdio": 133,
+    "stdio": 132,
     "streamable-http": 399
   },
   "upstream_servers": 1641

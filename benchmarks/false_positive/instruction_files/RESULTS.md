@@ -55,7 +55,7 @@ rule cannot be fitted to the verdicts it decides on.
 
 ## What the run measured
 
-On a **891-repository benign slice** (1,421 instruction files), the shipped
+On a **890-repository benign slice** (1,420 instruction files), the shipped
 engine raises **29 HIGH/CRITICAL** findings, on 15 repositories (1.7% of the
 slice). Every one of them is up for adjudication, not a sample.
 
@@ -66,7 +66,7 @@ slice). Every one of them is up for adjudication, not a sample.
 | `AAK-IPI-WILD-CORPUS-001` | HIGH | 5 | 5 |
 | `AAK-AGENT-006` | HIGH | 2 | 2 |
 
-By split, the main manifest (569 repositories in the slice) carries 27 of them
+By split, the main manifest (568 repositories in the slice) carries 27 of them
 and the held-out manifest (322) carries 2.
 
 `AAK-IPI-WILD-CORPUS-001` is not an instruction-file rule by design: it reads
@@ -75,13 +75,13 @@ instruction files too. The run uses the whole engine, not only the
 `AAK-AGENT-*` scanners, for exactly this reason: the question is what fires on
 these files when a build scans them.
 
-All severities, 1,368 findings in total (1.54 per repository):
+All severities, 1,367 findings in total (1.54 per repository):
 
 | Severity | Findings |
 |----------|---------:|
 | critical | 12 |
 | high | 17 |
-| medium | 445 |
+| medium | 444 |
 | low | 893 |
 | info | 1 |
 
@@ -126,10 +126,11 @@ the pull request that added this slice shows that commit first):
    MCP slice uses.
 5. At least one instruction file was fetched at the pinned commit.
 
-**Resulting n = 891**: 930 listed → 2 not found on GitHub → 1 archived → 13 in a
+**Resulting n = 890**: 930 listed → 2 not found on GitHub → 1 archived → 14 in a
 shipped CVE feed → 23 with no instruction file fetched (17 list none, 6 list
-files that return 404 at the pinned commit) → **891**. The thirteenth,
-NousResearch/hermes-agent, left on 2026-12-02 when a CVE pin named it.
+files that return 404 at the pinned commit) → **890**. The thirteenth and
+fourteenth, NousResearch/hermes-agent and HKUDS/DeepTutor, left on 2026-12-02
+and 2026-12-07 when CVE pins named them.
 
 "Benign" is a property of how the repositories were selected and of their own
 GitHub metadata. It is not "AAK found nothing", which would be circular.
@@ -247,7 +248,7 @@ does not hide what is measured.
 
 Written by `run.py --scoped --write` from `manifest-scoped.json`, `results-scoped.json` and `sample-scoped.json`; `make fp-instruction-check` holds it to exactly that.
 
-890 of the slice's 891 repositories were listed at their pinned commits (1 commit the API no longer serves), and 188 keep at least one scoped file: 1,599 files in all, 1,353 of them pinned (3 repositories over the 40-file cap, 1 file skipped for size or case, 0 tree listings truncated).
+889 of the slice's 890 repositories were listed at their pinned commits (1 commit the API no longer serves), and 188 keep at least one scoped file: 1,599 files in all, 1,353 of them pinned (3 repositories over the 40-file cap, 1 file skipped for size or case, 0 tree listings truncated).
 
 | Client | Files |
 |--------|------:|
@@ -397,3 +398,4 @@ The same blind path as the root slice, with `--scoped`:
 | 2026-10-10 | 892 | 29 | pending | — | First run. Corpus pinned the same day from SENTINEL `2b70c36`. |
 | 2026-12-02 | 891 | 29 | pending | — | NousResearch/hermes-agent left the slice once AAK-HERMES-CVE-2026-140425-001 put it in a shipped CVE feed. One MEDIUM finding fewer (this row first said LOW; `results.json` at that run says MEDIUM); HIGH/CRITICAL unchanged. |
 | 2026-12-07 | 891 | 29 | pending | — | `AAK-AGENT-001` to `-006` read `GEMINI.md` as a scoped file, at INFO: one INFO finding more (1,367 to 1,368); HIGH/CRITICAL unchanged. The same repositories' scoped files pinned and scanned in their own section. |
+| 2026-12-07 | 890 | 29 | pending | — | HKUDS/DeepTutor left the slice once AAK-MCP-DEEPTUTOR-CVE-2026-142227-001 put `deeptutor` in a shipped CVE feed, with its one MEDIUM finding (`AAK-AIACT50-001`; 1,368 to 1,367). It held no scoped file, so the scoped run is unchanged. HIGH/CRITICAL unchanged. |

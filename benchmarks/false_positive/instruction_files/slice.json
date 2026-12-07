@@ -3,16 +3,16 @@
     "archived": 1,
     "below the star floor": 0,
     "fork": 0,
-    "in a shipped CVE/advisory feed": 13,
+    "in a shipped CVE/advisory feed": 14,
     "no instruction file fetched": 23,
     "not found on GitHub at pin time": 2,
     "private": 0
   },
-  "files": 1421,
+  "files": 1420,
   "files_by_path": {
     ".cursorrules": 22,
     ".github/copilot-instructions.md": 108,
-    "AGENTS.md": 714,
+    "AGENTS.md": 713,
     "CLAUDE.md": 553,
     "GEMINI.md": 24
   },
@@ -27,10 +27,10 @@
     "CLAUDE.md",
     "GEMINI.md"
   ],
-  "n": 891,
+  "n": 890,
   "n_by_split": {
     "heldout": 322,
-    "main": 569
+    "main": 568
   },
   "pinned_at": "2026-10-10",
   "predicate": "listed in the SENTINEL bench manifests (main or held-out) at commit 2b70c363512d AND public, not archived, not a fork at pin time AND SENTINEL-recorded stars >= 1000 AND not in AAK's shipped CVE/advisory feed (vuln_db.json + CVE-pin package names) AND at least one instruction file fetched at the pinned commit",
@@ -648,15 +648,6 @@
       "repo": "Graphify-Labs/graphify",
       "split": "main",
       "stars_source": 118724
-    },
-    {
-      "commit": "6cf793bd868ba5ecbe64722936d4be8fab5a01df",
-      "files": [
-        "AGENTS.md"
-      ],
-      "repo": "HKUDS/DeepTutor",
-      "split": "main",
-      "stars_source": 39848
     },
     {
       "commit": "453dce83d6d0354a06e46c8d4029a0895c4e054b",

@@ -8,7 +8,7 @@
 
 ## Headline
 
-On a **536-config benign slice** of public MCP servers, AgentAuditKit produces
+On a **535-config benign slice** of public MCP servers, AgentAuditKit produces
 **1 HIGH/CRITICAL finding** (0.2% of the slice). Hand-adjudicated: **0 false
 positives, 1 true positive**.
 
@@ -18,7 +18,7 @@ CI **[0.0%, 79.3%]**).
 The interval is wide because the denominator is 1, and it is quoted rather than
 buried: a 0.0% point estimate on a single adjudicated finding is not evidence
 that the scanner is never wrong. What the run does establish is narrower and
-still worth having — across 536 curated benign configs the scanner raised
+still worth having — across 535 curated benign configs the scanner raised
 exactly one high-severity finding, and that finding was correct.
 
 **The 2026-10-15 run changes the harness, not the slice or the result.** For
@@ -49,21 +49,21 @@ number described a slice that no longer existed. There is now a drift guard
 
 ### How to read the badge
 
-The README badge reads `benign-slice 536 MCP configs · HIGH/CRIT FP 0/1`. The two
+The README badge reads `benign-slice 535 MCP configs · HIGH/CRIT FP 0/1`. The two
 numbers answer different questions and both are needed:
 
-- **536** is how many benign MCP server configs were scanned. This is the sample
+- **535** is how many benign MCP server configs were scanned. This is the sample
   size of the *measurement*, and "MCP" is its scope: see the last limitation.
-- **0/1** is how many of the HIGH/CRITICAL findings raised on those 536 configs
+- **0/1** is how many of the HIGH/CRITICAL findings raised on those 535 configs
   were wrong. The denominator is small because the scanner is quiet on benign
-  input — 1 high-severity finding across 536 configs — not because little was
+  input — 1 high-severity finding across 535 configs — not because little was
   tested.
 
 The ratio is back to `0/1`, and that string has been wrong on this badge before,
 so it is worth being explicit about what is different. The 2026-07-22 badge read
 `0/1 (n=1)`, which reads as "one thing was tested." It was not: 368 configs were
 tested and exactly one high-severity finding came out of them. The label now
-carries the slice size, so the badge says `benign-slice 536 MCP configs` next to
+carries the slice size, so the badge says `benign-slice 535 MCP configs` next to
 `HIGH/CRIT FP 0/1` and the sample size is not recoverable only by opening this
 file. The failure that badge had was presentational; the number was right.
 
@@ -101,10 +101,10 @@ so "pre-registered" is a checkable claim about git history, not an assurance):
 "Benign" is a property of the server's own published metadata. It is **not**
 defined as "AAK found nothing" — that would make the measurement circular.
 
-**Resulting n = 536**: 1,641 upstream servers → 603 active with a declared auth
-mode → 67 excluded for appearing in a shipped CVE feed → **536**. By auth mode:
-400 static-credential, 135 local-stdio, 1 header-nonsecret. By transport: 399
-streamable-http, 133 stdio, 4 sse.
+**Resulting n = 535**: 1,641 upstream servers → 603 active with a declared auth
+mode → 68 excluded for appearing in a shipped CVE feed → **535**. By auth mode:
+400 static-credential, 134 local-stdio, 1 header-nonsecret. By transport: 399
+streamable-http, 132 stdio, 4 sse.
 
 The predicate is unchanged from 2026-07-20. It was **not** adjusted in this run —
 loosening a pre-registered predicate after seeing the result is the failure mode
@@ -126,24 +126,24 @@ publishes), `registry_status`, `published_at`, `auth_mode`, `transport`, and the
 and fetch date — is carried at the top of the file. `make fp-check` fails if it
 drifts from a fresh derivation.
 
-## Findings profile (n = 536)
+## Findings profile (n = 535)
 
-1,046 findings total (1.95 per config), almost all low-severity / advisory:
+1,044 findings total (1.95 per config), almost all low-severity / advisory:
 
 | Severity | Findings |
 |----------|---------:|
 | critical | 1 |
 | high | 0 |
-| medium | 676 |
+| medium | 674 |
 | low | 369 |
 
 ### Noisiest rules overall (all severities)
 
 | Rule | Severity | Findings | Note |
 |------|:--------:|---------:|------|
-| `AAK-MCP-ATTEST-001` | MEDIUM | 536 | Advisory-posture rule — fires on every config (no attestation); excluded from the report headline as advisory. |
+| `AAK-MCP-ATTEST-001` | MEDIUM | 535 | Advisory-posture rule — fires on every config (no attestation); excluded from the report headline as advisory. |
 | `AAK-OAUTH-008` | LOW | 369 | Expected on static-credential servers (no RFC 9728 discovery). |
-| `AAK-MCP-005` | MEDIUM | 123 | `npx`/`uvx` fetch-and-execute — a real supply-chain pattern, MEDIUM. |
+| `AAK-MCP-005` | MEDIUM | 122 | `npx`/`uvx` fetch-and-execute — a real supply-chain pattern, MEDIUM. |
 | `AAK-SUPPLY-001` | MEDIUM | 8 | A `docker`/`podman run` image with no `@sha256` digest (from 2026-11-29): a tag moves, a digest does not. |
 | `AAK-MCP-006` | MEDIUM | 4 | Advisory-posture. |
 | `AAK-TRANSPORT-003` | MEDIUM | 4 | Deprecated SSE transport (`"type": "sse"`, or `/sse` in the URL). |
@@ -151,7 +151,11 @@ drifts from a fresh derivation.
 | `AAK-MCP-001` | **CRITICAL** | 1 | The only HIGH/CRITICAL rule that fired — adjudicated below. |
 
 On 2026-11-29 eight configs that launch a container image by tag (or untagged) gained
-`AAK-SUPPLY-001` (MEDIUM), 1,038 → 1,046; HIGH/CRITICAL did not move.
+`AAK-SUPPLY-001` (MEDIUM), 1,038 → 1,046; HIGH/CRITICAL did not move. On 2026-12-07
+the slice lost `ai.synchronex/mcp-proxy`: the CVE-2026-144950 pin names PyPI `mcp-proxy`,
+and predicate (4) excludes a server named after any pinned package, even another project
+of that name. Its two MEDIUM findings (`AAK-MCP-ATTEST-001`, `AAK-MCP-005`) went with it,
+1,046 → 1,044; HIGH/CRITICAL did not move.
 
 Total findings fell from 1,158 on 2026-09-03 to 1,038, all of it below HIGH.
 The 123 package configs lost `AAK-MCP-007` (LOW, no version pin): they now launch
@@ -264,7 +268,7 @@ rate, and neither does this page.
   There is no second independent adjudicator, so no agreement statistic is
   reported.
 - **Small adjudication denominator → wide interval.** 1 HIGH/CRITICAL finding
-  across 536 configs, adjudicated 0 / 1 false positives, gives a Wilson 95% CI of
+  across 535 configs, adjudicated 0 / 1 false positives, gives a Wilson 95% CI of
   [0.0%, 79.3%] on the FP rate. The point estimate (0.0%) should not be read as
   precise; the interval is the honest summary. The *slice* is large; the number
   of high-severity findings it provokes is small, and that is what bounds the
@@ -310,3 +314,4 @@ rate, and neither does this page.
 | 2026-09-03 | 536 | 1 | 0 / 1 | 0.0% | Corpus regenerated from the cached 2026-07-26 snapshot with the fixed `_to_config`. **No rule changed.** 3/1,641 configs moved, 0 `auth_mode`s; the 2 FPs and the 1 ambiguous all clear. Wilson 95% CI [0.0%, 79.3%]. |
 | 2026-10-15 | 536 | 1 | 0 / 1 | 0.0% | Report v1.1 harness: scanned as `.mcp.json`, package configs launch their stated version. The HIGH/CRITICAL finding and its verdict are unchanged; total findings 1,158 → 1,038, all below HIGH. |
 | 2026-11-29 | 536 | 1 | 0 / 1 | 0.0% | `docker`/`podman run` images without an `@sha256` digest are `AAK-SUPPLY-001` (MEDIUM): 8 configs, total findings 1,038 → 1,046. The HIGH/CRITICAL finding and its verdict are unchanged. |
+| 2026-12-07 | 535 | 1 | 0 / 1 | 0.0% | The CVE-2026-144950 pin names PyPI `mcp-proxy`, and predicate (4) drops a server named after a pinned package, so `ai.synchronex/mcp-proxy`, another project, left the slice with its two MEDIUM findings (1,046 → 1,044). **No rule changed what it reports on the slice.** The HIGH/CRITICAL finding and its verdict are unchanged. |

@@ -1,14 +1,14 @@
 {
-  "benign_slice_n": 536,
+  "benign_slice_n": 535,
   "benign_slice_predicate": "official MCP Registry latest-version server AND status=active AND auth_mode in {static-credential, header-nonsecret, local-stdio} AND not in AAK's shipped CVE/advisory feed (vuln_db.json + CVE-pin package names)",
   "configs_with_high_critical": 1,
-  "finding_set_digest": "b9019288db4951668ddaba212cc5b0c300af6b4282663588443b9a22ce60f404",
+  "finding_set_digest": "c5500702bfde0f7c6e398dc4077c08d2e32a6f5f9bfa7b0270f24b68f9246cc0",
   "findings_per_config": 1.95,
   "high_critical_config_rate": 0.0019,
   "high_critical_findings": 1,
   "rule_family_buckets": {
     "AAK-AIACT50": 1,
-    "AAK-MCP": 664,
+    "AAK-MCP": 662,
     "AAK-OAUTH": 369,
     "AAK-SUPPLY": 8,
     "AAK-TRANSPORT": 4
@@ -18,7 +18,7 @@
     "high": 0,
     "info": 0,
     "low": 369,
-    "medium": 676
+    "medium": 674
   },
   "tool": "agent-audit-kit",
   "top30_high_critical": [
@@ -39,7 +39,7 @@
   ],
   "top_rules_overall": [
     {
-      "findings": 536,
+      "findings": 535,
       "rule_id": "AAK-MCP-ATTEST-001",
       "severity": "medium",
       "title": "MCP server admitted without attestation"
@@ -51,7 +51,7 @@
       "title": "MCP OAuth surface with no RFC 9728 Protected Resource Metadata discovery"
     },
     {
-      "findings": 123,
+      "findings": 122,
       "rule_id": "AAK-MCP-005",
       "severity": "medium",
       "title": "MCP server uses npx/uvx to fetch and execute remote packages"
@@ -69,5 +69,5 @@
       "title": "MCP server command uses relative path"
     }
   ],
-  "total_findings": 1046
+  "total_findings": 1044
 }

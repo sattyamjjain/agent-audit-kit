@@ -1490,14 +1490,6 @@
       "skipped": []
     },
     {
-      "commit": "6cf793bd868ba5ecbe64722936d4be8fab5a01df",
-      "files": [],
-      "matched": 0,
-      "name_with_owner": "HKUDS/DeepTutor",
-      "repo": "HKUDS/DeepTutor",
-      "skipped": []
-    },
-    {
       "commit": "453dce83d6d0354a06e46c8d4029a0895c4e054b",
       "files": [
         {
