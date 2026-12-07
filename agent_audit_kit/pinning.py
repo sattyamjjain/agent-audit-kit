@@ -314,7 +314,7 @@ def write_pins(project_root: Path, live_tools: dict[str, list[Any]] | None = Non
     pin_dir = project_root / ".agent-audit-kit"
     refused = _make_dir_inside_project(pin_dir, project_root)
     if refused is None:
-        text = _as_written(json.dumps(pins, indent=2))
+        text = _as_written(json.dumps(pins, indent=2), "\n")  # LF on every OS
         refused = _write_inside_project(pin_dir / "tool-pins.json", text, project_root)
     if refused is not None:
         raise PinWriteError(refused)

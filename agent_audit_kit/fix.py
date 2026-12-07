@@ -330,7 +330,7 @@ def _write_fix_log(project_root: Path, fixes: list[FixAction]) -> str | None:
     refused = _make_dir_inside_project(log_dir, project_root)
     if refused is not None:
         return refused
-    log = _as_written(json.dumps(log_data, indent=2) + "\n")
+    log = _as_written(json.dumps(log_data, indent=2) + "\n", "\n")
     return _write_inside_project(log_dir / "fix-log.json", log, project_root)
 
 
@@ -574,12 +574,13 @@ def _open_regular(path: Path) -> int:
     return fd
 
 
-def _read_text(path: Path, encoding: str = "utf-8") -> str:
+def _read_text(path: Path, encoding: str = "utf-8", newline: str | None = None) -> str:
     """``path``'s text as `Path.read_text` decodes it, with ``encoding`` and universal
     newlines, read through `_open_regular`. The recipes read with `Path.read_text`
     before, and decode the same way still, so a CRLF file comes out with LF line ends
-    as it did. In a dry run, a file an earlier recipe would have written is read as
-    that write would have left it (see `_planning`).
+    as it did; ``newline=""`` reads the line ends as they are, for a recipe that edits
+    the text in place. In a dry run, a file an earlier recipe would have written is
+    read as that write would have left it (see `_planning`).
 
     UTF-8 unless a caller says otherwise. The JSON recipes passed no encoding, so
     on Windows they decoded a settings file with the ANSI code page: a non-ASCII
@@ -587,8 +588,8 @@ def _read_text(path: Path, encoding: str = "utf-8") -> str:
     code page leaves undefined raised UnicodeDecodeError, which no recipe catches."""
     planned = _planned(path)
     if planned is not None:
-        return io.TextIOWrapper(io.BytesIO(planned), encoding=encoding).read()
-    with open(_open_regular(path), encoding=encoding) as handle:
+        return io.TextIOWrapper(io.BytesIO(planned), encoding=encoding, newline=newline).read()
+    with open(_open_regular(path), encoding=encoding, newline=newline) as handle:
         return handle.read()
 
 
@@ -602,18 +603,44 @@ def _read_bytes(path: Path) -> bytes:
         return handle.read()
 
 
-def _as_written(text: str) -> bytes:
-    """The bytes `Path.write_text` wrote for ``text``: each newline as `os.linesep`, in
-    UTF-8. The recipes that wrote through it write the same bytes through
-    `_write_inside_project`. Those that passed no encoding wrote JSON, which
-    `json.dumps` keeps to ASCII, so the locale's encoding gave these bytes too."""
-    return text.replace("\n", os.linesep).encode("utf-8")
+def _as_written(text: str, newline: str = os.linesep) -> bytes:
+    """``text`` in UTF-8, each line ending ``newline``.
+
+    `os.linesep`, the default, is what `Path.write_text` wrote, and still what the
+    policy `pipelock import` writes and the text report get, as their named `-o`
+    twins do. A recipe rewriting a project's file passes the ending the file
+    already uses (`_newline_of`): with `os.linesep`, `aak fix` turned an LF
+    checkout's config CRLF on Windows, every line a change, and, since the
+    recipes read with universal newlines, a CRLF one LF on Linux and macOS. The
+    fix log and `aak pin`'s pin file, data AAK reads back itself, pass LF, so a
+    team's pin file is the same bytes whichever OS wrote it.
+    """
+    return (text if newline == "\n" else text.replace("\n", newline)).encode("utf-8")
+
+
+def _newline_in(raw: bytes) -> str:
+    """The line ending a file's bytes use: CRLF when its first line break is one, else
+    LF, which a file without a line break gets too. A file mixing the two is rewritten
+    with the first one's."""
+    end = raw.find(b"\n")
+    return "\r\n" if end > 0 and raw[end - 1:end] == b"\r" else "\n"
+
+
+def _newline_of(path: Path) -> str:
+    """`_newline_in` for the file a recipe is about to rewrite, read as the recipes
+    read (`_read_bytes`: no link followed, a dry run's planned write first); LF for a
+    file that cannot be read, a new one included."""
+    try:
+        return _newline_in(_read_bytes(path))
+    except OSError:
+        return "\n"
 
 
 def _write_json(path: Path, data: object, project_root: Path, dry_run: bool = False) -> str | None:
     """Write ``data`` to ``path`` as the JSON recipes always have, indented by two with
-    a final newline, through `_write_fix`."""
-    return _write_fix(path, _as_written(json.dumps(data, indent=2) + "\n"), project_root, dry_run)
+    a final newline, in the line ending the file already uses, through `_write_fix`."""
+    text = json.dumps(data, indent=2) + "\n"
+    return _write_fix(path, _as_written(text, _newline_of(path)), project_root, dry_run)
 
 
 # What a dry run's recipes would have written, by path. A real run applies the fixes

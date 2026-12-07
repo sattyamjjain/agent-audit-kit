@@ -385,10 +385,10 @@ class TestWriteInsideProject:
 
 class _Recipe(NamedTuple):
     """One write path of `aak fix`: the recipe in `agent_audit_kit.fix`, the file it
-    edits, and what it wrote there through `Path.write_text`, which every recipe but the
-    `.gitignore` and raised-pin ones used before moving onto `_write_inside_project`.
-    `before` holds CRLF and lone-CR line ends and a non-ASCII character where the
-    recipe reads them, so `after` pins the newline translation and the JSON escaping."""
+    edits, and what it writes there through `_write_inside_project`. `before` holds
+    CRLF and lone-CR line ends and a non-ASCII character where the recipe reads them,
+    so `after` pins the line ends each keeps (the file's own, never the OS's) and the
+    JSON escaping."""
 
     id: str
     rule_id: str
@@ -412,7 +412,7 @@ _RECIPES = [
     _Recipe(
         "trust-001", "AAK-TRUST-001", "_fix_enable_all_mcp", _SETTINGS,
         b'{\r\n  "enableAllProjectMcpServers": true,\r\n  "note": "caf\xc3\xa9"\r\n}\r\n',
-        b'{\n  "enableAllProjectMcpServers": false,\n  "note": "caf\\u00e9"\n}\n',
+        b'{\r\n  "enableAllProjectMcpServers": false,\r\n  "note": "caf\\u00e9"\r\n}\r\n',
         "Set enableAllProjectMcpServers to false", "False Failed to fix", _READ_TEXT,
     ),
     _Recipe(
@@ -473,7 +473,7 @@ _RECIPES = [
     _Recipe(
         "toolnode", "AAK-LANGGRAPH-TOOLNODE-LIST-REGRESSION-001", "_fix_langgraph_toolnode", "graph.py",
         b"from langgraph.prebuilt import ToolNode\rnode = ToolNode([a, b])\r\n",
-        b"from langgraph.prebuilt import ToolNode\nnode = ToolNode(tools=[a, b])\n",
+        b"from langgraph.prebuilt import ToolNode\rnode = ToolNode(tools=[a, b])\r\n",
         "Rewrote ToolNode(positional list) to ToolNode(tools=[...])", "False Unable to read file",
         (langgraph_toolnode, "_read_text"),
     ),
@@ -616,6 +616,24 @@ class TestEveryRecipeWritesOnlyInsideTheProject:
         done = _call(recipe, project, recipe.rel, dry_run=False)
         assert done is not None and (done.applied, done.writes, done.description) == (True, True, recipe.said)
         assert path.read_bytes() == recipe.after
+
+    def test_an_lf_file_stays_lf_and_a_crlf_file_stays_crlf(self, tmp_path: Path, recipe: _Recipe) -> None:
+        """A recipe keeps the line ending the file already uses, on every OS. The
+        recipes wrote `os.linesep`, so on Windows `aak fix` turned an LF checkout's
+        config CRLF (every line a change in the diff), and since they read with
+        universal newlines, Linux and macOS turned a CRLF one LF."""
+        written = {}
+        for name, ending in (("lf", b"\n"), ("crlf", b"\r\n")):
+            (tmp_path / name).mkdir()
+            project, _ = _projects(tmp_path / name, recipe)
+            path = _placed(project, recipe.rel)
+            lines = recipe.before.replace(b"\r\n", b"\n").replace(b"\r", b"\n").rstrip(b"\n").split(b"\n")
+            path.write_bytes(ending.join(lines) + ending)
+            done = _call(recipe, project, recipe.rel, dry_run=False)
+            assert done is not None and done.applied, done
+            written[name] = path.read_bytes()
+        assert b"\r" not in written["lf"]
+        assert written["crlf"] == written["lf"].replace(b"\n", b"\r\n")
 
     @pytest.mark.parametrize("dry_run", [False, True], ids=["write", "dry-run"])
     def test_a_link_out_of_the_project_is_refused_and_its_target_left_alone(
@@ -907,6 +925,13 @@ class TestTheFixLogIsWrittenOnlyInsideTheProject:
             {"rule_id": "AAK-TRUST-001", "file": ".claude/settings.json",
              "description": "Set enableAllProjectMcpServers to false"},
         ]
+
+    def test_the_log_is_lf_where_the_os_writes_crlf(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        """The log took `os.linesep`, so Windows wrote it CRLF; `_as_written`'s default
+        is set to CRLF here, as it is on Windows."""
+        monkeypatch.setattr(fix_module._as_written, "__defaults__", ("\r\n",))
+        assert _write_fix_log(tmp_path, _APPLIED) is None
+        assert b"\r" not in (tmp_path / ".agent-audit-kit" / "fix-log.json").read_bytes()
 
     def test_a_linked_log_is_refused_and_its_target_left_alone(self, tmp_path: Path) -> None:
         project, outside = self._projects(tmp_path)

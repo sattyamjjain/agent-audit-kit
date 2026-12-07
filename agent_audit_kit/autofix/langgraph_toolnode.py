@@ -15,7 +15,7 @@ import re
 from pathlib import Path
 
 from agent_audit_kit.autofix._recipe import UNSAFE, Recipe
-from agent_audit_kit.fix import FixAction, _as_written, _read_text, _write_fix, _write_refusal
+from agent_audit_kit.fix import FixAction, _read_text, _write_fix, _write_refusal
 
 _REWRITE_RE = re.compile(
     r"""
@@ -52,14 +52,16 @@ def _fix_langgraph_toolnode(path: Path, project_root: Path, dry_run: bool) -> Fi
     if refused is not None:
         return FixAction(rule_id, str(path), f"Failed to fix: {refused}", False)
     try:
-        text = _read_text(path, encoding="utf-8")
+        # Line ends as they are (`newline=""`): the rewrite inserts `tools=` and
+        # leaves every other byte, so a CRLF file stays CRLF on every OS.
+        text = _read_text(path, encoding="utf-8", newline="")
     except OSError:
         return FixAction(rule_id, str(path), "Unable to read file", False)
 
     new_text = fix(text)
     if new_text == text:
         return None
-    refused = _write_fix(path, _as_written(new_text), project_root, dry_run)
+    refused = _write_fix(path, new_text.encode("utf-8"), project_root, dry_run)
     if refused is not None:
         return FixAction(rule_id, str(path), f"Failed to fix: {refused}", False)
     return FixAction(

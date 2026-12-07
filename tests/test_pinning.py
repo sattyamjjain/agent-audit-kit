@@ -167,6 +167,16 @@ class TestCreatePinsWritesOnlyInsideTheProject:
             "srv/t": {"v": 2, "kind": "tool", "name": "t", "hash": _hash_tool_v2({"name": "t", "description": "d"})},
         }
 
+    def test_the_pin_file_is_lf_where_the_os_writes_crlf(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        """`aak pin` took `os.linesep`, so the same pins were other bytes on Windows;
+        `_as_written`'s default is set to CRLF here, as it is on Windows."""
+        from agent_audit_kit import fix
+
+        monkeypatch.setattr(fix._as_written, "__defaults__", ("\r\n",))
+        project, _ = self._projects(tmp_path)
+        assert create_pins(project) == 1
+        assert b"\r" not in (project / PIN_FILE).read_bytes()
+
     def test_a_linked_pin_file_is_refused_and_its_target_left_alone(self, tmp_path: Path) -> None:
         project, outside = self._projects(tmp_path)
         (outside / "rc").write_bytes(b"keep\n")

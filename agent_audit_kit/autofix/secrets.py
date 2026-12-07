@@ -14,6 +14,7 @@ from pathlib import Path
 from agent_audit_kit.autofix._recipe import SAFE, UNSAFE, Recipe
 from agent_audit_kit.fix import (
     FixAction,
+    _newline_in,
     _planned,
     _read_bytes,
     _read_text,
@@ -160,8 +161,10 @@ def _fix_env_gitignore(project_root: Path, dry_run: bool) -> FixAction:
                 line.strip() for line in raw.splitlines()
                 if line.strip().startswith(b"!") and line.strip().lower().endswith(templates)
             ]
-            block = b"" if not raw else b"\n" if raw.endswith(b"\n") else b"\n\n"
-            block += b"# Environment files\n.env\n.env.*\n" + b"".join(line + b"\n" for line in kept)
+            # In the line ending the file already uses, so a CRLF .gitignore stays CRLF.
+            nl = _newline_in(raw).encode()
+            block = b"" if not raw else nl if raw.endswith(b"\n") else nl + nl
+            block += nl.join((b"# Environment files", b".env", b".env.*", *kept)) + nl
             refused = _write_fix(gitignore, block, project_root, dry_run, mode="append")
             if refused is not None:
                 return FixAction("AAK-SECRET-006", ".gitignore", f"Failed to fix: {refused}", False)
