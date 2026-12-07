@@ -593,7 +593,7 @@ def test_without_this_section_the_watcher_would_file_all_four(tmp_path: Path) ->
     The 2026-12-07 servers section names the Postiz rule, which CVE-2026-141287 joined, so it
     is cut out too."""
     text = LEDGER.read_text(encoding="utf-8")
-    for heading in (_HEADING, re.compile(r"\n## 2026-12-07 \([^)]*\): 12 records the watcher has not filed, ")):
+    for heading in (_HEADING, re.compile(r"\n## 2026-12-07 \([^)]*\): 12 records the watcher held back, ")):
         start = heading.search(text)
         assert start
         end = text.index("\n## ", start.start() + 1)
