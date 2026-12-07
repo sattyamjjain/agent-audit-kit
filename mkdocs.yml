@@ -29,6 +29,7 @@ nav:
       - Secure your MCP server: guides/secure-your-mcp-server.md
       - Suppress findings and adopt a baseline: how-to/suppress-and-baseline.md
       - Org policy for many repositories: how-to/org-policy.md
+      - Monorepos with nested configs: monorepo.md
       - 'LLM scan (opt-in, network)': llm-scan.md
       - 'Live enumeration (opt-in)': live.md
       - 'MCP proxy (experimental)': proxy.md

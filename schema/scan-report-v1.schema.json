@@ -261,6 +261,9 @@
         "maestroReferences": {"$ref": "#/$defs/references", "description": "CSA MAESTRO layers, MAESTRO-L1 to -L7. Rule schema 4."},
         "origin": {"enum": ["custom"], "description": "Written only on a finding of a custom rule (a CUSTOM- id from a rule file), never on one of AAK's own rules."},
         "originalSeverity": {"$ref": "#/$defs/severity", "description": "Written only when an org policy's or the config's `severity-overrides` changed `severity`: the rule's own severity."},
+        "config": {"type": "string", "description": "Written only when the scanned tree holds a nested .agent-audit-kit.yml: the config that governs the finding's file, the nearest above it, else the root's."},
+        "owner": {"type": "string", "description": "Written only when a nested .agent-audit-kit.yml above the finding's file sets `owner` (the nearest that does)."},
+        "businessUnit": {"type": "string", "description": "Written only when a nested .agent-audit-kit.yml above the finding's file sets `business-unit` (the nearest that does)."},
         "relatedLocations": {
           "type": "array",
           "description": "Other files that, with filePath, make up the finding. Written only when there are some. Its keys are snake_case, as they were before json-v1.",

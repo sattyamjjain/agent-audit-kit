@@ -186,9 +186,12 @@ def run(
     pending: list[tuple[Finding, Document]] = []
     for rule in rules:
         each = _each_leaf(rule)
+        prefix = rule.scope + "/" if rule.scope else ""
         for doc in kept.get(rule.target, []):
             if total >= MAX_FINDINGS_PER_SCAN:
                 break
+            if prefix and not doc.display.startswith(prefix):
+                continue  # a nested config's rule judges the files below that config alone
             try:
                 hits = _hits(rule, doc, each, Budget(DOCUMENT_BUDGET, scan_budget))
             except BudgetExceeded:

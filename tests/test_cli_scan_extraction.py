@@ -99,6 +99,9 @@ EXPECTED_PARAMS = {
     "extra_report",
     # An org policy, its download and its pinned hash (tests/test_policy.py).
     "org_policy", "allow_policy_fetch", "require_policy_sha256",
+    # Nested configs in a monorepo: list them, and a SARIF run per config
+    # (tests/test_nested_configs.py).
+    "list_configs", "split_by_config",
 }
 
 

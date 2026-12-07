@@ -432,6 +432,7 @@ def run_scan(
     scope: str = "project",
     custom_rules: Sequence[CustomRule] = (),
     org_policy: OrgPolicy | None = None,
+    drop: Callable[[Finding], bool] | None = None,
 ) -> ScanResult:
     """Run every registered scanner over `project_root` and assemble the result.
 
@@ -463,6 +464,11 @@ def run_scan(
     `org_policy` scanner judges the project against (AAK-ORGPOLICY-*); None, or a
     policy with no allow or deny list, makes it read nothing. Its floor and
     severity overrides are applied by `aak scan`, not here.
+
+    `drop` leaves out each finding it returns True for, where `exclude_rules` and
+    `ignore_paths` leave theirs out (before the stand-down passes, which then see
+    neither): a nested `.agent-audit-kit.yml`'s `exclude-rules` and `ignore-paths`
+    below its directory (`commands._policy_scan.drop_filter`).
     """
     return _scan(
         project_root,
@@ -477,6 +483,7 @@ def run_scan(
         scope=scope,
         custom_rules=custom_rules,
         org_policy=org_policy,
+        drop=drop,
     )
 
 
@@ -495,6 +502,7 @@ def _scan(
     scope: str = "project",
     custom_rules: Sequence[CustomRule] = (),
     org_policy: OrgPolicy | None = None,
+    drop: Callable[[Finding], bool] | None = None,
 ) -> ScanResult:
     """`run_scan`'s body. `files_read`, when given, is filled with the files each
     module reported reading (POSIX, relative to the root), keyed by module name:
@@ -635,6 +643,8 @@ def _scan(
         if finding.rule_id not in active_rules and finding.rule_id != SCANNER_FAIL_RULE_ID:
             continue
         if _is_ignored(finding.file_path or ""):
+            continue
+        if drop is not None and drop(finding):
             continue
         kept.append(finding)
 

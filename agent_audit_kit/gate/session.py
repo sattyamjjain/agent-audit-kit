@@ -116,6 +116,13 @@ def _check(root: Path, run: _Run) -> None:
     # The org policy as every report applies it: its lists, its locked rules and
     # waiver bounds, its overrides, and its floor's `include-advisory`.
     policy_run = _policy_scan.quiet_project(root, config)
+    # The nested configs above the files, as `aak scan` reads them; one that cannot be
+    # used leaves the root's settings in force (the summary never stops on it).
+    try:
+        _policy_scan.tree_for_paths(policy_run, root, [_rel(f, root) for f in run.files], config)
+    except Exception:  # noqa: BLE001 - as `quiet_project`: the root's settings still apply
+        policy_run.tree = None
+    nested_advisory = policy_run.tree is not None and policy_run.tree.sets("include_advisory")
     quiet = _policy_scan.hidden_rules(policy_run, config)
     seen: set[int] = set()
     for start in range(0, len(run.files), BATCH):
@@ -126,6 +133,7 @@ def _check(root: Path, run: _Run) -> None:
         for check in fastpath.check_files(
             batch, project_root=root, max_files=len(batch), org_policy=policy_run.policy,
             adjust_suppressions=lambda settings: _policy_scan.clamp_suppressions(policy_run, settings),
+            drop=_policy_scan.drop_filter(policy_run),
         ):
             _policy_scan.apply(policy_run, check.result)
             run.feeds = run.feeds or dict(check.result.data_feeds)
@@ -135,11 +143,21 @@ def _check(root: Path, run: _Run) -> None:
                 seen.add(id(finding))
                 if finding.rule_id == SCANNER_FAIL_RULE_ID:
                     run.incomplete += 1
-                elif finding.rule_id in quiet:
+                elif finding.rule_id in (
+                    _policy_scan.hidden_rules(policy_run, config, path=finding.file_path) if nested_advisory
+                    else quiet
+                ):
                     run.advisory += 1
                 else:
                     run.findings.append(finding)
         run.checked += len(batch)
+
+
+def _rel(path: Path, root: Path) -> str:
+    try:
+        return path.relative_to(root).as_posix()
+    except ValueError:
+        return path.as_posix()
 
 
 def _pins(root: Path, run: _Run) -> None:

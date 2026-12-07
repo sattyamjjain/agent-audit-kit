@@ -173,6 +173,8 @@ and which credential is read.
 | `--org-policy SOURCE` | `AAK_ORG_POLICY`, else the config's `extends` | Run under an [org policy](how-to/org-policy.md): a path, or an https URL ending `#sha256=<hex>`. Its defaults sit under the config, its floor holds the gate, severity, feed age, locked rules, ignored paths and waivers (one stderr line per change), and its lists report MCP servers, hosts and packages (AAK-ORGPOLICY-*). Command line only |
 | `--allow-policy-fetch` | | Download an org policy URL that is not in the cache: 10 s, 1 MB, public addresses only, checked against its pin (opt-in, network). Command line only |
 | `--require-policy-sha256 HEX` | | Exit 2 unless the org policy in force has this SHA-256; no policy counts as a mismatch. Command line only |
+| `--list-configs` | | Print the `.agent-audit-kit.yml` files below PATH, the directory each governs and what each sets, then exit 0 without scanning. See [Monorepos](monorepo.md) |
+| `--split-by-config` | | SARIF: one run for the root and one per nested `.agent-audit-kit.yml`, each `automationDetails.id` `agent-audit-kit/<directory>/`, so code scanning keeps each package's alerts apart. Needs `--format sarif` or an `--extra-report sarif=PATH`. Command line only |
 | `--sessions PATH` | | Run the session-scoped rules over agent transcripts — OpenAI Agents SDK traces, LangGraph checkpoints, JSONL. See [Session transcripts](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/session-transcripts.md) |
 | `--strict-loading` | | Fail loudly if any optional scanner module can't be imported (default: silently skip) |
 | `--advisories OWNER/NAME` | | Open a private GitHub security advisory on that repository for each CRITICAL finding (opt-in, network; needs the `gh` CLI signed in) |

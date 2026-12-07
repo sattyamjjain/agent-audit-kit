@@ -116,6 +116,10 @@ class CustomRule:
     line: int | None = None
     #: The rule file read.
     file: Path | None = None
+    #: The directory below the root of the nested config that named it
+    #: (`config_tree.load_custom`): it judges only the files there. "" for a rule
+    #: the command line or the root config named, which judges every file.
+    scope: str = ""
     _definition: CustomRuleDefinition | None = field(default=None, repr=False)
 
     @property

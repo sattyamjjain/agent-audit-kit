@@ -1707,6 +1707,65 @@ def _orgpolicy_many_patterns(k: int) -> dict[str, str]:
                                            hosts={"deny": [f"*.h{i}.example" for i in range(k)]})}
 
 
+# Nested configs (`agent_audit_kit/config_tree.py`): discovery over many configs and
+# deep trees, then each finding's lookups (the drop filter, the advisory tier, the
+# overrides, the governing config and owner) and a one-file read of every path.
+def _nested_configs_scan(root: Path) -> object:
+    from agent_audit_kit import config_tree
+    from agent_audit_kit.commands import _policy_scan
+    from agent_audit_kit.models import ScanResult
+    from agent_audit_kit.suppression import SuppressionSettings
+
+    tree = config_tree.discover(root)
+    run = _policy_scan.PolicyRun()
+    _policy_scan.attach_tree(run, tree)
+    # Enough findings that a lookup scanning every config or every list entry per
+    # finding, rather than the path's own directories, breaks the bound.
+    per_scope = max(10, 1_000 // max(1, len(tree.scopes)))
+    paths = [f"{scope.directory}/x/f{j}.json" for scope in tree.scopes for j in range(per_scope)] + ["top/.mcp.json"]
+    drop = _policy_scan.drop_filter(run)
+    findings = [
+        _helpers.make_finding(rule, path, "e", 1)
+        for path in paths for rule in ("AAK-MCP-010", "AAK-MCP-005", "AAK-MCP-ATTEST-001")
+    ]
+    result = ScanResult(findings=[f for f in findings if drop is None or not drop(f)])
+    _policy_scan.hide(run, result, {})
+    _policy_scan.apply(run, result)
+    _policy_scan.clamp_suppressions(run, SuppressionSettings())
+    config_tree.for_paths(root, paths)
+    return result
+
+
+def _nested_config(i: int) -> str:
+    return (f"owner: team-{i}\nbusiness-unit: unit-{i % 7}\nexclude-rules: [AAK-MCP-005]\n"
+            f"ignore-paths: [vendor, build/out]\ninclude-advisory: {'true' if i % 2 else 'false'}\n"
+            f"severity-overrides: {{AAK-MCP-010: low, AAK-MCP-*: high}}\n"
+            "waivers:\n  - {rule: AAK-MCP-010, reason: r, owner: o@example.com, expires: 2099-01-01}\n")
+
+
+def _nested_many_configs(k: int) -> dict[str, str]:
+    """`k` sibling packages, each with a config (the cap is 1,000, so k = 100 and 1,000)."""
+    return {f"packages/p{i}/.agent-audit-kit.yml": _nested_config(i) for i in range(k)}
+
+
+def _nested_deep_configs(k: int) -> dict[str, str]:
+    """A config at each of `k` nested levels: every lookup walks the whole chain."""
+    return {"/".join(["d"] * (i + 1)) + "/.agent-audit-kit.yml": _nested_config(i) for i in range(k)}
+
+
+def _nested_deep_tree(k: int) -> dict[str, str]:
+    """`k` levels of directories with one config at the bottom: discovery walks them all."""
+    return {"/".join(["n"] * k) + "/.agent-audit-kit.yml": _nested_config(0),
+            **{"/".join(["m"] * (i + 1)) + "/f.txt": "x" for i in range(k)}}
+
+
+def _nested_long_lists(k: int) -> dict[str, str]:
+    """Ten configs whose `exclude-rules` and `ignore-paths` hold `k` entries each."""
+    body = ("exclude-rules: [" + ", ".join(f"AAK-X-{j:05d}" for j in range(k)) + "]\n"
+            "ignore-paths: [" + ", ".join(f"v{j}" for j in range(k)) + "]\n")
+    return {f"p{i}/.agent-audit-kit.yml": body for i in range(10)}
+
+
 # Rows that read TypeScript through tree-sitter, and skip where it is not installed.
 _TS_GRAMMAR_SHAPES = frozenset({
     "ts-stdio-fanout", "ts-stdio-nested-functions", "ts-stdio-nested-patterns",
@@ -3139,6 +3198,12 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "orgpolicy-many-servers": (_org_policy_scan, _orgpolicy_many_servers, 300, True),
     "orgpolicy-many-urls": (_org_policy_scan, _orgpolicy_many_urls, 300, True),
     "orgpolicy-many-patterns": (_org_policy_scan, _orgpolicy_many_patterns, 100, False),
+    # Nested configs in a monorepo: many sibling configs (up to the 1,000 cap), a config
+    # at every level of a deep chain, a deep tree with one config, and long lists.
+    "nested-configs-many": (_nested_configs_scan, _nested_many_configs, 100, False),
+    "nested-configs-deep-chain": (_nested_configs_scan, _nested_deep_configs, 20, False),
+    "nested-configs-deep-tree": (_nested_configs_scan, _nested_deep_tree, 25, False),
+    "nested-configs-long-lists": (_nested_configs_scan, _nested_long_lists, 150, False),
 }
 
 

@@ -181,6 +181,12 @@ def configured_check(
     surface, and the gate decides on it. Nothing is printed: its notes are for
     `aak scan`. A policy that cannot be used raises, as a malformed config does.
 
+    The nested `.agent-audit-kit.yml` files on the way down to the file
+    (`config_tree.for_paths`) apply as `aak scan` of the root applies them: their
+    `ignore-paths` and `exclude-rules`, waivers, `inline-suppressions`,
+    `include-advisory` and `severity-overrides`, under the same floor. A
+    malformed one raises.
+
     Returns:
         `(check, min_severity, fail_on)`: the `FileCheck`, the severity floor (the
         option, else the config's `severity`) and the `--fail-on` threshold.
@@ -196,6 +202,9 @@ def configured_check(
     root = project_root or fastpath.find_project_root(path)
     config = _load_config(config_path, root)
     policy_run = _policy_scan.for_project(root, config, config_path=config_path, echo=None)
+    rel = _below(path, root)
+    if rel is not None:
+        _policy_scan.tree_for_paths(policy_run, root, [rel], config, config_path=config_path)
     layered = layered_config(config, policy_run.policy)
     if min_severity == "low":
         min_severity = str(layered.get("severity", min_severity))
@@ -207,6 +216,8 @@ def configured_check(
         policy_run, _config_list(rules, layered, "rules"), _config_list(exclude_rules, layered, "exclude-rules"),
         _config_list(ignore_paths, layered, "ignore-paths"),
     )
+    if rel is not None and policy_run.tree is not None and policy_run.tree.ignored(rel):
+        ignores = [*(ignores or []), rel]  # a nested config's ignore-paths covers it
     check = fastpath.check_file(
         path,
         content=content,
@@ -220,15 +231,24 @@ def configured_check(
         inline_suppressions=inline_suppressions,
         org_policy=policy_run.policy,
         adjust_suppressions=lambda settings: _policy_scan.clamp_suppressions(policy_run, settings),
+        drop=_policy_scan.drop_filter(policy_run),
     )
     check.result.findings.extend(_policy_scan.refused_findings(policy_run, root))
     if not keep_advisory:
-        from agent_audit_kit.rules.tiers import hide_for_config
-
-        hide_for_config(check.result, layered, include=_policy_scan.include_advisory(policy_run, include_advisory),
-                        rules=rule_list)
+        _policy_scan.hide(policy_run, check.result, layered, include=include_advisory, rules=rule_list)
     _policy_scan.apply(policy_run, check.result)
     return check, min_severity, threshold
+
+
+def _below(path: Path, root: Path) -> str | None:
+    """`path` below `root` in POSIX form, None when it is not below it."""
+    import os
+
+    try:
+        rel = Path(os.path.abspath(path)).relative_to(Path(os.path.abspath(root)))
+    except ValueError:
+        return None
+    return rel.as_posix() if rel.parts else None
 
 
 def _policy_floor(run: Any, min_severity: str, threshold: str, feed_age: int) -> tuple[str, str, int]:

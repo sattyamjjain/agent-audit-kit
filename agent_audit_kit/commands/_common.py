@@ -238,8 +238,9 @@ def _sarif_suppressed(cli_value: str | None, config: dict[str, Any]) -> str:
 def _project_policy(project_root: Path) -> Any:
     """The org policy a command other than `aak scan` runs `project_root` under
     (`_policy_scan.for_project`: `AAK_ORG_POLICY`, else the config's `extends`),
-    for `run_scan(org_policy=...)` and `_project_suppressions`. A policy that
-    cannot be used is an error (exit 2), as it is for `aak scan`."""
+    with the nested configs below the root, for `run_scan(org_policy=...,
+    drop=_policy_scan.drop_filter(run))` and `_project_suppressions`. A policy or
+    nested config that cannot be used is an error (exit 2), as it is for `aak scan`."""
     import sys
 
     import click
@@ -247,7 +248,7 @@ def _project_policy(project_root: Path) -> Any:
     from agent_audit_kit.commands import _policy_scan
 
     try:
-        return _policy_scan.for_project(project_root)
+        return _policy_scan.for_project(project_root, walk=True)
     except ValueError as exc:
         click.echo(f"Error: {exc}", err=True)
         sys.exit(EXIT_ERROR)

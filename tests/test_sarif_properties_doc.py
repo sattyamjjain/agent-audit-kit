@@ -90,15 +90,19 @@ def _busy_result() -> ScanResult:
         Notice("custom-rule-cap", "CUSTOM-X stopped at 100 findings in this file", ".mcp.json"),
     ]
     result.baseline_file = "b.json"
+    # A nested .agent-audit-kit.yml governs the finding's file and names its owner.
+    finding.config, finding.owner, finding.business_unit = "skills/.agent-audit-kit.yml", "team-a", "payments"
+    result.config_scopes = ["skills"]
     return result
 
 
 def _documents(tmp_path: Path) -> list[dict[str, Any]]:
     with lookup.active([_custom_rule()]):
         busy = json.loads(format_results(_busy_result(), project_root=tmp_path))
+        split = json.loads(format_results(_busy_result(), project_root=tmp_path, split_by_config=True))
     empty = json.loads(format_results(ScanResult(data_feeds=_data_feeds()), project_root=tmp_path))
     diffed = diff_sarif(empty, busy)
-    return [busy, empty, diffed]
+    return [busy, empty, diffed, split]
 
 
 def _collect(node: Any, keys: set[str], inside: bool = False) -> None:
@@ -143,6 +147,7 @@ def test_the_documents_exercise_every_branch(tmp_path: Path) -> None:
         "aak_diff_state", "aak_diff_summary", "newly_introduced",
         "suppressions", "toolConfigurationNotifications", "aakKind", "aakNotice", "owner", "expires",
         "ticket", "justification", "status", "kind", "aakOrigin", "aakRuleSource",
+        "aakConfig", "aakOwner", "aakBusinessUnit",
     }
     assert expected <= keys, sorted(expected - keys)
 

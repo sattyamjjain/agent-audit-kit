@@ -254,6 +254,12 @@ def _finding_to_result(
         # `level` follows the severity a policy's or repository's override set; the
         # registry's is kept here.
         result.setdefault("properties", {})["originalSeverity"] = finding.original_severity.value
+    # Only when the tree holds a nested .agent-audit-kit.yml (`config_tree`): the config
+    # that governs the finding's file, and the owner and business unit it names.
+    for key, value in (("aakConfig", finding.config), ("aakOwner", finding.owner),
+                       ("aakBusinessUnit", finding.business_unit)):
+        if value is not None:
+            result.setdefault("properties", {})[key] = value
 
     # relatedLocations: other artifacts that together with the primary location
     # constitute the finding (e.g. the individual skills whose capability union
@@ -311,6 +317,7 @@ def format_results(
     *,
     line_cache: LineCache | None = None,
     include_suppressed: bool = True,
+    split_by_config: bool = False,
 ) -> str:
     """Format scan results as SARIF 2.1.0 JSON for GitHub Code Scanning.
 
@@ -340,6 +347,13 @@ def format_results(
             open ones. GitHub code scanning ignores that property and opens
             an alert for each, which is why the GitHub Action passes
             ``--sarif-suppressed omit``.
+        split_by_config: one run for the root and one for each nested
+            `.agent-audit-kit.yml` (`result.config_scopes`), each finding in the
+            run of the config that governs it, each run's `automationDetails.id`
+            `agent-audit-kit/<directory>/`, so GitHub tracks each as its own
+            category; the root's run keeps the notifications and properties. A
+            run is written for every config, with or without results, so fixing a
+            package's last finding closes its alerts.
     """
     if fingerprint_strategy not in FINGERPRINT_STRATEGIES:
         raise ValueError(
@@ -350,60 +364,15 @@ def format_results(
     if include_suppressed:
         filtered = filtered + [f for f in result.suppressed if f.severity >= min_severity]
     cache = line_cache if line_cache is not None else LineCache(project_root)
-
-    # Build ordered rules list (preserving first-seen order, deduped)
-    seen_rules: list[str] = []
-    for finding in filtered:
-        if finding.rule_id not in seen_rules:
-            seen_rules.append(finding.rule_id)
-
-    sarif_rules = [_rule_to_sarif(rule_id, idx) for idx, rule_id in enumerate(seen_rules)]
-    rule_index_map = {rule_id: idx for idx, rule_id in enumerate(seen_rules)}
-
+    groups = _by_config(filtered, result.config_scopes) if split_by_config else {"": filtered}
+    runs = [
+        _run(scope, findings, result, project_root, fingerprint_strategy, cache, min_severity)
+        for scope, findings in groups.items()
+    ]
     sarif_doc: dict[str, Any] = {
         "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
         "version": "2.1.0",
-        "runs": [
-            {
-                "tool": {
-                    "driver": {
-                        "name": "AgentAuditKit",
-                        "version": __version__,
-                        "semanticVersion": __version__,
-                        "informationUri": "https://github.com/sattyamjjain/agent-audit-kit",
-                        "rules": sarif_rules,
-                    }
-                },
-                "automationDetails": {
-                    "id": "agent-audit-kit/",
-                },
-                # SARIF 2.1.0 §3.20: `invocations[].executionSuccessful` is the
-                # schema's own answer to "did the tool run cleanly", and
-                # `toolExecutionNotifications` (§3.20.21) is where a tool reports
-                # its own failures. A crashed scanner is a tool-execution
-                # problem, not a finding about the scanned code, so it belongs
-                # here as well as in `results` -- GitHub code scanning and other
-                # consumers read this field, and a run that reported zero results
-                # with four dead scanners previously looked clean (issue #743).
-                "invocations": [
-                    {
-                        "executionSuccessful": not result.incomplete,
-                        "toolExecutionNotifications": [
-                            _scanner_failure_notification(f)
-                            for f in result.scanner_failures + result.llm_gaps + result.live_gaps
-                        ] + _stale_feed_notifications(result.data_feeds)
-                        + _no_agent_surface_notifications(result, min_severity, project_root),
-                    }
-                ],
-                "results": [
-                    _with_baseline_state(
-                        _finding_to_result(f, rule_index_map, project_root, fingerprint_strategy, cache),
-                        f, result.baseline_file,
-                    )
-                    for f in filtered
-                ],
-            }
-        ],
+        "runs": runs,
     }
     # SARIF 2.1.0 §3.8: a run's property bag. How many agent surfaces the scanners
     # read, always, so a run with no results on a project that has none can be told
@@ -435,6 +404,86 @@ def format_results(
         ]
 
     return json.dumps(sarif_doc, indent=2)
+
+
+def _by_config(findings: list[Finding], scopes: list[str]) -> dict[str, list[Finding]]:
+    """The findings by the directory of the nested config that governs each ("" for
+    the root's), with an entry for every config in `scopes`, root first."""
+    groups: dict[str, list[Finding]] = {"": []}
+    groups.update((scope, []) for scope in scopes)
+    suffix = "/.agent-audit-kit.yml"
+    for finding in findings:
+        config = finding.config or ""
+        scope = config[: -len(suffix)] if config.endswith(suffix) else ""
+        groups[scope if scope in groups else ""].append(finding)
+    return groups
+
+
+def _run(
+    scope: str,
+    filtered: list[Finding],
+    result: ScanResult,
+    project_root: Path | None,
+    fingerprint_strategy: str,
+    cache: LineCache,
+    min_severity: Severity,
+) -> dict[str, Any]:
+    """One SARIF run of `filtered`: the root's (`scope` "") carries the tool
+    notifications; a nested config's names its config in the run's properties."""
+    # Build ordered rules list (preserving first-seen order, deduped)
+    seen_rules: list[str] = []
+    for finding in filtered:
+        if finding.rule_id not in seen_rules:
+            seen_rules.append(finding.rule_id)
+
+    sarif_rules = [_rule_to_sarif(rule_id, idx) for idx, rule_id in enumerate(seen_rules)]
+    rule_index_map = {rule_id: idx for idx, rule_id in enumerate(seen_rules)}
+    notifications: list[dict] = []
+    if not scope:
+        notifications = [
+            _scanner_failure_notification(f) for f in result.scanner_failures + result.llm_gaps + result.live_gaps
+        ] + _stale_feed_notifications(result.data_feeds) + _no_agent_surface_notifications(
+            result, min_severity, project_root,
+        )
+    run: dict[str, Any] = {
+        "tool": {
+            "driver": {
+                "name": "AgentAuditKit",
+                "version": __version__,
+                "semanticVersion": __version__,
+                "informationUri": "https://github.com/sattyamjjain/agent-audit-kit",
+                "rules": sarif_rules,
+            }
+        },
+        "automationDetails": {
+            "id": f"agent-audit-kit/{scope}/" if scope else "agent-audit-kit/",
+        },
+        # SARIF 2.1.0 §3.20: `invocations[].executionSuccessful` is the
+        # schema's own answer to "did the tool run cleanly", and
+        # `toolExecutionNotifications` (§3.20.21) is where a tool reports
+        # its own failures. A crashed scanner is a tool-execution
+        # problem, not a finding about the scanned code, so it belongs
+        # here as well as in `results` -- GitHub code scanning and other
+        # consumers read this field, and a run that reported zero results
+        # with four dead scanners previously looked clean (issue #743).
+        "invocations": [
+            {
+                "executionSuccessful": not result.incomplete,
+                "toolExecutionNotifications": notifications,
+            }
+        ],
+        "results": [
+            _with_baseline_state(
+                _finding_to_result(f, rule_index_map, project_root, fingerprint_strategy, cache),
+                f, result.baseline_file,
+            )
+            for f in filtered
+        ],
+    }
+    if scope:
+        # `--split-by-config`: the nested config this run reports for.
+        run["properties"] = {"aakConfig": f"{scope}/.agent-audit-kit.yml"}
+    return run
 
 
 def _with_baseline_state(sarif_result: dict, finding: Finding, baseline_file: str | None) -> dict:

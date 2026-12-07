@@ -67,6 +67,11 @@ def _finding_to_dict(finding: Finding, line_cache: LineCache) -> dict:
         # The registry's severity, when an org policy's or the repository's
         # `severity-overrides` changed `severity`; absent otherwise.
         d["originalSeverity"] = finding.original_severity.value
+    for key, value in (("config", finding.config), ("owner", finding.owner),
+                       ("businessUnit", finding.business_unit)):
+        if value is not None:
+            # Only when the tree holds a nested .agent-audit-kit.yml (`config_tree`).
+            d[key] = value
     if is_custom(finding.rule_id):
         # A finding of a custom rule (a rule file's, not AAK's); absent otherwise.
         d["origin"] = "custom"

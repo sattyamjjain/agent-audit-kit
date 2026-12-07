@@ -122,6 +122,9 @@ severity, because they say part of the run is missing.
 | `suppression` | object | On every entry of `suppressedFindings`, and on an open finding whose waiver expired ([below](#suppressions)) |
 | `origin` | string | `custom`, only on a finding of a [custom rule](../custom-rules.md), whose `ruleId` starts `CUSTOM-` |
 | `originalSeverity` | string | Only when an org policy's or the config's `severity-overrides` changed `severity`: the rule's own severity |
+| `config` | string | Only when the scanned tree holds a nested `.agent-audit-kit.yml` ([Monorepos](../monorepo.md)): the config that governs the finding's file, the nearest above it, else the root's |
+| `owner` | string | Only when a nested `.agent-audit-kit.yml` above the finding's file sets `owner`: the nearest one's |
+| `businessUnit` | string | Only when a nested `.agent-audit-kit.yml` above the finding's file sets `business-unit`: the nearest one's |
 
 ## Suppressions
 

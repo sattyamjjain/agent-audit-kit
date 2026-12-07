@@ -163,8 +163,9 @@ def _policy(target: Path, config: dict[str, Any]) -> Any:
 
 def _project_scan(ctx: ToolContext, target: Path, include_user_config: bool = False) -> Any:
     """`aak scan`'s result for `target`: its config's rule and path filters, its
-    feed age, its suppressions, its org policy, its advisory tier and severity
-    overrides (`commands._policy_scan.settle`), and never the server-card fetch."""
+    feed age, its suppressions, its org policy, its nested configs, its advisory
+    tier and severity overrides (`commands._policy_scan.settle`), and never the
+    server-card fetch."""
     from agent_audit_kit.commands import _policy_scan
     from agent_audit_kit.engine import run_scan
     from agent_audit_kit.fastpath import _no_card_fetch
@@ -177,6 +178,10 @@ def _project_scan(ctx: ToolContext, target: Path, include_user_config: bool = Fa
         policy_run, _config_list(layered, "rules"), _config_list(layered, "exclude-rules"),
         _config_list(layered, "ignore-paths"),
     )
+    try:
+        _policy_scan.walk_tree(policy_run, target, config, ignore=ignores or [])
+    except ValueError as exc:
+        raise ToolError(f"a nested .agent-audit-kit.yml cannot be read ({exc})") from exc
     with _no_card_fetch():
         result = run_scan(
             target,
@@ -186,6 +191,7 @@ def _project_scan(ctx: ToolContext, target: Path, include_user_config: bool = Fa
             exclude_rules=excludes,
             max_feed_age_days=_feed_age(layered),
             org_policy=policy_run.policy,
+            drop=_policy_scan.drop_filter(policy_run),
         )
     try:
         _policy_scan.settle(policy_run, result, target, config, rules=rules)

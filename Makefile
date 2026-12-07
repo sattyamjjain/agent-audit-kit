@@ -19,6 +19,7 @@ RESULTS  := $(RESEARCH)/results.json
         fp fp-check \
         fp-instruction fp-instruction-check fp-instruction-pin fp-instruction-pin-scoped fp-instruction-fetch \
         mcptox mcptox-check mcptox-fetch \
+        large-repo-bench large-repo-bench-check \
         bundled-feeds bundled-feeds-check \
         registry-parity cve-deferral-check
 
@@ -141,6 +142,18 @@ mcptox:
 mcptox-check:
 	@python scripts/check_mcptox_results_page.py
 	@python benchmarks/mcptox/run.py --check
+
+## large-repo-bench: time `aak scan` over the synthetic 200-package monorepo of
+## benchmarks/large_repo/generate.py (offline; three runs with the [taint] grammars and three
+## without, plus one traced run each for peak memory; about 15 minutes) and rewrite
+## results.json and RESULTS.md. Run it on a quiet machine: the page records the load.
+large-repo-bench:
+	PYTHONPATH=. python benchmarks/large_repo/run.py --write
+
+## large-repo-bench-check: RESULTS.md states only results.json's figures, and results.json
+## measured the corpus the generator writes (offline, no scan).
+large-repo-bench-check:
+	@PYTHONPATH=. python benchmarks/large_repo/run.py --check
 
 ## mcptox-fetch: (network, once) download the pinned MCPTox release file and verify its size,
 ## SHA-256 and git blob id. MCPTox has no license, so the file lives only in a user cache

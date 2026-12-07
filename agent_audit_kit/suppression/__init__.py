@@ -38,7 +38,7 @@ from agent_audit_kit.suppression import inline as _inline
 from agent_audit_kit.suppression.inline import Directive
 from agent_audit_kit.suppression.baseline import Baseline, BaselineKey, finding_key, load_baseline, write_baseline
 from agent_audit_kit.suppression.policy import inline_allowed, never_suppressed
-from agent_audit_kit.suppression.waivers import Waiver, parse_waivers
+from agent_audit_kit.suppression.waivers import Waiver, normalize_path, parse_waivers
 
 __all__ = [
     "EXPIRING_DAYS",
@@ -69,6 +69,12 @@ class SuppressionSettings:
     #: Rules an org policy locks (`policy.merge.locked_rule_ids`): no comment,
     #: waiver or baseline suppresses them, as none does an incomplete run's.
     locked: frozenset[str] = frozenset()
+    #: False under `--no-suppressions`: nothing may add a waiver or turn comments
+    #: back on (a nested config's, `commands._policy_scan.clamp_suppressions`).
+    enabled: bool = True
+    #: `(directory, on)` for each nested config that sets `inline-suppressions`
+    #: (`config_tree`): below that directory the nearest one decides, not `inline`.
+    inline_scopes: tuple[tuple[str, bool], ...] = ()
 
 
 def utc_today() -> date:
@@ -98,7 +104,7 @@ def load_suppression_settings(
             that is not true or false, or a baseline that cannot be read.
     """
     if no_suppressions:
-        return SuppressionSettings(inline=False, today=today)
+        return SuppressionSettings(inline=False, today=today, enabled=False)
     inline = config.get("inline-suppressions", True)
     if not isinstance(inline, bool):
         raise ValueError(f"inline-suppressions in {config_name} must be true or false (got {inline!r})")
@@ -122,7 +128,8 @@ class _Run:
         self.settings = settings
         self.cache = cache
         self.today = settings.today or utc_today()
-        self.used: set[int] = set()
+        self.used: set[tuple[str, int]] = set()
+        self.inline_by_dir = dict(settings.inline_scopes)
         self.notices: dict[tuple[str, str, str, int | None], Notice] = {}
         self.left = settings.baseline.remaining() if settings.baseline else None
         self.by_rule: dict[str, list[Waiver]] = {}
@@ -137,11 +144,21 @@ class _Run:
         decided = self._waiver(finding)
         if decided is not None:
             return decided
-        if self.settings.inline:
+        if self._inline_on(finding.file_path):
             decided = self._inline(finding)
             if decided is not None:
                 return decided
         return self._baseline(finding)
+
+    def _inline_on(self, file_path: str) -> bool:
+        """`inline-suppressions` for this file: the nearest nested config's, else the root's."""
+        if self.inline_by_dir:
+            directory = normalize_path(file_path).rpartition("/")[0]
+            while directory:
+                if directory in self.inline_by_dir:
+                    return self.inline_by_dir[directory]
+                directory = directory.rpartition("/")[0]
+        return self.settings.inline
 
     def _waiver(self, finding: Finding) -> Suppression | None:
         candidates = self.by_rule.get(finding.rule_id)
@@ -152,7 +169,7 @@ class _Run:
         chosen, status = (active[0], "accepted") if active else ((matched[0], "rejected") if matched else (None, ""))
         if chosen is None:
             return None
-        self.used.add(chosen.index)
+        self.used.add((chosen.source, chosen.index))
         return Suppression(
             "waiver", status, chosen.reason, chosen.label,
             owner=chosen.owner, expires=chosen.expires.isoformat(), ticket=chosen.ticket,
@@ -286,7 +303,7 @@ def _waiver_notices(run: _Run, narrowed: bool) -> None:
                 f"{where} runs to {waiver.expires.isoformat()}, more than {LONG_DAYS} days out; "
                 "a shorter date gets the acceptance revisited",
             ))
-        if days >= 0 and waiver.index not in run.used and not narrowed:
+        if days >= 0 and (waiver.source, waiver.index) not in run.used and not narrowed:
             run.note(Notice("waiver-unused", f"{where} matched no finding in this scan; remove it if the risk is gone"))
 
 

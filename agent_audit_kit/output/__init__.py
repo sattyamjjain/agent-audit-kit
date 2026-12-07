@@ -43,6 +43,7 @@ class ReportContext:
         show_score, quiet, show_suppressed, fingerprints, group_by: the console
             report's switches (`--score`, `--quiet`, `--show-suppressed`,
             `--verbose`, `--group-by`).
+        split_by_config: SARIF's `--split-by-config`: a run per nested config.
     """
 
     min_severity: Severity
@@ -59,6 +60,7 @@ class ReportContext:
     show_suppressed: bool = False
     fingerprints: bool = False
     group_by: str = "auto"
+    split_by_config: bool = False
 
 
 def _console(result: ScanResult, ctx: ReportContext) -> str:
@@ -84,7 +86,7 @@ def _sarif(result: ScanResult, ctx: ReportContext) -> str:
 
     return sarif.format_results(
         result, ctx.min_severity, project_root=ctx.project_root, fingerprint_strategy=ctx.fingerprint_strategy,
-        line_cache=ctx.line_cache, include_suppressed=ctx.include_suppressed,
+        line_cache=ctx.line_cache, include_suppressed=ctx.include_suppressed, split_by_config=ctx.split_by_config,
     )
 
 

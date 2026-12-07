@@ -25,44 +25,51 @@ waivers:
     expires: 2027-03-31
 ```
 
+In a monorepo a subdirectory can hold its own `.agent-audit-kit.yml`. It sets
+only the keys the **Nested config** column marks `yes` or `only`, for the files
+below it; any other key in it applies to the whole scan and is ignored with a
+warning. See [Monorepos](../monorepo.md).
+
 ## Keys
 
 The tables on this page are written from `agent_audit_kit/commands/_config_keys.py`
 (`make reference`).
 
 <!-- config-keys:begin -->
-| Key | Type | Default | Command line | Since | Meaning |
-|---|---|---|---|---|---|
-| `format` | `console`, `json`, `json-v1`, `sarif`, `compact`, `junit`, `gitlab-sast`, `csv` or `html` | `console` | `--format` | 0.2.0 | The report format |
-| `severity` | `critical`, `high`, `medium`, `low` or `info` | `low` | `--severity` | 0.2.0 | The lowest severity a report lists |
-| `fail-on` | `critical`, `high`, `medium`, `low` or `none` | `critical` | `--fail-on` | 0.2.0 | Exit 1 when an open finding is at or above this severity; `none` never fails. The default was `none` before 0.7.0 |
-| `include-user-config` | boolean | `false` | `--include-user-config` | 0.2.0 | Also read this user's state outside the project (`~/.claude.json`, Codex's config, the launcher caches, editor extensions) |
-| `ignore-paths` | list or comma-separated string | none | `--ignore-paths` | 0.2.0 | Paths to skip |
-| `rules` | list or comma-separated string | every rule | `--rules` | 0.2.0 | Run only these rules |
-| `exclude-rules` | list or comma-separated string | none | `--exclude-rules` | 0.2.0 | Turn these rules off everywhere |
-| `custom-rules` | paths, folders or globs, relative to this file | none | `--custom-rules` | 0.7.0 | Rule files of your own checks to run beside AAK's rules; each must resolve inside the scanned project ([custom rules](../custom-rules.md)) |
-| `verbose` | boolean | `false` | `-v`, `--verbose` | 0.2.0 | Progress on stderr; the console report shows each finding's fingerprint |
-| `score` | boolean | `false` | `--score` | 0.2.0 | Show the security score and grade |
-| `owasp-report` | boolean | `false` | `--owasp-report` | 0.2.0 | Print the OWASP coverage matrix instead of the findings |
-| `compliance` | framework name (as `--compliance` takes it) | none | `--compliance` | 0.2.0 | Print a compliance report instead of the findings |
-| `verify-secrets` | boolean | `false` | `--verify-secrets` | 0.2.0 | Check whether detected keys are live (network) |
-| `diff` | git ref | none | `--diff` | 0.2.0 | Report only findings in files changed since the ref |
-| `llm-scan` | boolean | `false` | `--llm-scan` | 0.2.0 | Ask a model about tool metadata (network unless the model is local) |
-| `max-feed-age` | whole number of days, 0 or more | `3` | `--max-feed-age` | 0.6.37 | When the malicious-release and advisory feeds count as stale |
-| `fail-on-stale-feed` | `true` | `false` | `--fail-on-stale-feed` | 0.6.37 | Exit 2 after the report when a feed is stale |
-| `waivers` | list of waivers | none | none | 0.7.0 | Accepted findings, each with a rule, a reason, an owner and an `expires` date ([waivers](../how-to/suppress-and-baseline.md#accept-a-finding-with-a-waiver)) |
-| `baseline` | path, relative to the scanned directory | none | `--baseline` | 0.7.0 | Suppress the findings recorded in this baseline file or SARIF report ([baseline](../how-to/suppress-and-baseline.md#adopt-aak-on-an-existing-repository)) |
-| `inline-suppressions` | boolean | `true` | none | 0.7.0 | `false` turns `aak-ignore` comments off for this repository |
-| `sarif-suppressed` | `include` or `omit` | `include` | `--sarif-suppressed` | 0.7.0 | Whether SARIF keeps suppressed findings as results carrying `suppressions[]` |
-| `include-advisory` | boolean | `false` | `--include-advisory` | 0.7.0 | Also list the findings of advisory-tier rules, posture checks that fire on nearly every config (AAK-MCP-ATTEST-001); without it a report counts them and leaves them out, and so do the score and `fail-on` |
-| `extends` | path inside the project, or an https URL ending `#sha256=<hex>` | none | none | 0.7.0 | An org policy to run under ([org policy](../how-to/org-policy.md)); `--org-policy` and `AAK_ORG_POLICY` take precedence, and a URL is downloaded only with `--allow-policy-fetch` |
-| `severity-overrides` | rule id or `PREFIX-*` to a severity | none | none | 0.7.0 | Every report gives these rules another severity, after the advisory tier and before the score and `fail-on` (the hooks decide on it too); under an org policy an override may only raise one unless the policy's floor sets `repo-may-lower-severity: true` |
-| `gate` | map | none | none | 0.7.0 | The config-gate hooks' settings, in the table below; each can only make the hooks stricter than the hook command and the environment set them ([config-gate hooks](../config-gate.md#settings)) |
-| `accepts_locale_coverage_gap` | boolean | `false` | none | 0.3.26 | `true`, with a non-empty `justification`: AAK-EU-AI-ACT-ART15-LOCALE-001 reports nothing in this repository |
-| `accepts_sampling_risk` | boolean | `false` | none | 0.3.24 | `true`, with a non-empty `justification`: AAK-MCP-SAMPLING-001 does not report the server's source |
-| `accepts_stateless_migration_risk` | boolean | `false` | none | 0.3.25 | `true`, with a non-empty `justification`: AAK-MCP-STATELESS-001 to -004 report nothing in this repository |
-| `accepts_stdio_risk` | boolean | `false` | none | 0.3.3 | `true`, with a non-empty `justification`: AAK-ANTHROPIC-SDK-001 reports nothing in this repository |
-| `justification` | text | none | none | 0.3.3 | Why the risk an `accepts_*` key accepts is acceptable; without it the key does nothing |
+| Key | Type | Default | Command line | Nested config | Since | Meaning |
+|---|---|---|---|---|---|---|
+| `format` | `console`, `json`, `json-v1`, `sarif`, `compact`, `junit`, `gitlab-sast`, `csv` or `html` | `console` | `--format` | no | 0.2.0 | The report format |
+| `severity` | `critical`, `high`, `medium`, `low` or `info` | `low` | `--severity` | no | 0.2.0 | The lowest severity a report lists |
+| `fail-on` | `critical`, `high`, `medium`, `low` or `none` | `critical` | `--fail-on` | no | 0.2.0 | Exit 1 when an open finding is at or above this severity; `none` never fails. The default was `none` before 0.7.0 |
+| `include-user-config` | boolean | `false` | `--include-user-config` | no | 0.2.0 | Also read this user's state outside the project (`~/.claude.json`, Codex's config, the launcher caches, editor extensions) |
+| `ignore-paths` | list or comma-separated string | none | `--ignore-paths` | yes | 0.2.0 | Paths to skip; in a nested config, relative to its directory |
+| `rules` | list or comma-separated string | every rule | `--rules` | no | 0.2.0 | Run only these rules |
+| `exclude-rules` | list or comma-separated string | none | `--exclude-rules` | yes | 0.2.0 | Turn these rules off everywhere; in a nested config, below its directory |
+| `custom-rules` | paths, folders or globs, relative to this file | none | `--custom-rules` | yes | 0.7.0 | Rule files of your own checks to run beside AAK's rules; each must resolve inside the scanned project, and a nested config's inside its own directory, whose files alone they judge ([custom rules](../custom-rules.md)) |
+| `verbose` | boolean | `false` | `-v`, `--verbose` | no | 0.2.0 | Progress on stderr; the console report shows each finding's fingerprint |
+| `score` | boolean | `false` | `--score` | no | 0.2.0 | Show the security score and grade |
+| `owasp-report` | boolean | `false` | `--owasp-report` | no | 0.2.0 | Print the OWASP coverage matrix instead of the findings |
+| `compliance` | framework name (as `--compliance` takes it) | none | `--compliance` | no | 0.2.0 | Print a compliance report instead of the findings |
+| `verify-secrets` | boolean | `false` | `--verify-secrets` | no | 0.2.0 | Check whether detected keys are live (network) |
+| `diff` | git ref | none | `--diff` | no | 0.2.0 | Report only findings in files changed since the ref |
+| `llm-scan` | boolean | `false` | `--llm-scan` | no | 0.2.0 | Ask a model about tool metadata (network unless the model is local) |
+| `max-feed-age` | whole number of days, 0 or more | `3` | `--max-feed-age` | no | 0.6.37 | When the malicious-release and advisory feeds count as stale |
+| `fail-on-stale-feed` | `true` | `false` | `--fail-on-stale-feed` | no | 0.6.37 | Exit 2 after the report when a feed is stale |
+| `waivers` | list of waivers | none | none | yes | 0.7.0 | Accepted findings, each with a rule, a reason, an owner and an `expires` date ([waivers](../how-to/suppress-and-baseline.md#accept-a-finding-with-a-waiver)) |
+| `baseline` | path, relative to the scanned directory | none | `--baseline` | no | 0.7.0 | Suppress the findings recorded in this baseline file or SARIF report ([baseline](../how-to/suppress-and-baseline.md#adopt-aak-on-an-existing-repository)) |
+| `inline-suppressions` | boolean | `true` | none | yes | 0.7.0 | `false` turns `aak-ignore` comments off for this repository, or below a nested config |
+| `sarif-suppressed` | `include` or `omit` | `include` | `--sarif-suppressed` | no | 0.7.0 | Whether SARIF keeps suppressed findings as results carrying `suppressions[]` |
+| `include-advisory` | boolean | `false` | `--include-advisory` | yes | 0.7.0 | Also list the findings of advisory-tier rules, posture checks that fire on nearly every config (AAK-MCP-ATTEST-001); without it a report counts them and leaves them out, and so do the score and `fail-on` |
+| `extends` | path inside the project, or an https URL ending `#sha256=<hex>` | none | none | no | 0.7.0 | An org policy to run under ([org policy](../how-to/org-policy.md)); `--org-policy` and `AAK_ORG_POLICY` take precedence, and a URL is downloaded only with `--allow-policy-fetch` |
+| `severity-overrides` | rule id or `PREFIX-*` to a severity | none | none | yes | 0.7.0 | Every report gives these rules another severity, after the advisory tier and before the score and `fail-on` (the hooks decide on it too); under an org policy an override may only raise one unless the policy's floor sets `repo-may-lower-severity: true` |
+| `gate` | map | none | none | no | 0.7.0 | The config-gate hooks' settings, in the table below; each can only make the hooks stricter than the hook command and the environment set them ([config-gate hooks](../config-gate.md#settings)) |
+| `owner` | text | none | none | only | 0.7.0 | Who owns the files below this nested config; reports name it on each finding there ([monorepos](../monorepo.md)) |
+| `business-unit` | text | none | none | only | 0.7.0 | The business unit those files belong to; reports name it beside `owner` |
+| `accepts_locale_coverage_gap` | boolean | `false` | none | no | 0.3.26 | `true`, with a non-empty `justification`: AAK-EU-AI-ACT-ART15-LOCALE-001 reports nothing in this repository |
+| `accepts_sampling_risk` | boolean | `false` | none | no | 0.3.24 | `true`, with a non-empty `justification`: AAK-MCP-SAMPLING-001 does not report the server's source |
+| `accepts_stateless_migration_risk` | boolean | `false` | none | no | 0.3.25 | `true`, with a non-empty `justification`: AAK-MCP-STATELESS-001 to -004 report nothing in this repository |
+| `accepts_stdio_risk` | boolean | `false` | none | no | 0.3.3 | `true`, with a non-empty `justification`: AAK-ANTHROPIC-SDK-001 reports nothing in this repository |
+| `justification` | text | none | none | no | 0.3.3 | Why the risk an `accepts_*` key accepts is acceptable; without it the key does nothing |
 <!-- config-keys:end -->
 
 A malformed value of `fail-on`, `max-feed-age`, `waivers`, `baseline`,
@@ -110,6 +117,8 @@ names the flag:
 | `--allow-policy-fetch` | It downloads the policy a URL names, and the repository's `extends` may name the URL |
 | `--require-policy-sha256 HEX` | It is the check that the policy in force is the platform team's |
 | `--config` | It chooses the file itself |
+| `--list-configs` | A listing of the nested configs for the person running the scan; it scans nothing |
+| `--split-by-config` | It changes how many runs the SARIF file holds, which the CI step that uploads it must expect |
 | `--ci` | Shorthand for `--format sarif --fail-on high -o agent-audit-results.sarif` |
 <!-- config-cli-only:end -->
 
@@ -125,5 +134,6 @@ file of your own (an empty one is no config) to ignore the rest.
 ## See also
 
 - [Suppress findings and adopt a baseline](../how-to/suppress-and-baseline.md)
+- [Monorepos: nested configs](../monorepo.md)
 - [Environment variables](environment.md)
 - [CLI reference](../cli.md)

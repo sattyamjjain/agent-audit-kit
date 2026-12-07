@@ -231,13 +231,12 @@ def diagnostics_for(target: Path) -> list[dict[str, Any]]:
     from agent_audit_kit.commands._common import _load_config
     from agent_audit_kit.engine import run_scan
     from agent_audit_kit.policy.merge import layered_config
-    from agent_audit_kit.rules.tiers import hide_for_config
     from agent_audit_kit.suppression import apply_project_suppressions
 
     # The org policy as `aak scan` applies it (`_policy_scan`); one that cannot be
     # used changes nothing here, the safe direction for diagnostics.
-    policy_run = _policy_scan.quiet_project(target)
-    result = run_scan(project_root=target, org_policy=policy_run.policy)
+    policy_run = _policy_scan.quiet_project(target, walk=True)
+    result = run_scan(project_root=target, org_policy=policy_run.policy, drop=_policy_scan.drop_filter(policy_run))
     result.findings.extend(_policy_scan.refused_findings(policy_run, target))
     try:
         apply_project_suppressions(
@@ -246,8 +245,7 @@ def diagnostics_for(target: Path) -> list[dict[str, Any]]:
     except ValueError:
         pass
     try:
-        hide_for_config(result, layered_config(_load_config(None, target), policy_run.policy),
-                        include=_policy_scan.include_advisory(policy_run, False))
+        _policy_scan.hide(policy_run, result, layered_config(_load_config(None, target), policy_run.policy))
     except Exception:  # noqa: BLE001 - a config that cannot be read hides nothing (the safe direction)
         pass
     _policy_scan.apply(policy_run, result)

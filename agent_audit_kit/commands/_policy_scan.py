@@ -27,15 +27,26 @@ one path for `aak check-file`, `scan --stdin`, the language server's buffers, th
 MCP server's `aak_check_config` and the config-gate hooks, applies them around
 `fastpath.check_file`; `aak diff --fail-on-new` takes the floor's `fail-on`
 (`diff_threshold`).
+
+Nested `.agent-audit-kit.yml` files (`config_tree`) ride on the same run, so
+every one of those paths gives a file below one the same answer: `walk_tree`
+(a whole-project path) or `tree_for_paths` (a one-file check) reads them and
+`attach_tree` holds their lists to the floor; `drop_filter` is what each path
+passes `run_scan` so a nested `exclude-rules` or `ignore-paths` drops findings
+where the root's would; `clamp_suppressions` adds their waivers and
+`inline-suppressions`; `hide` applies the advisory tier by subtree; `apply`
+lays their severity overrides over the root's and names the governing config,
+owner and business unit on each finding; and `refused_findings` reports a nested
+config the capped reader refused.
 """
 
 from __future__ import annotations
 
 import dataclasses
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import click
 
@@ -46,20 +57,28 @@ from agent_audit_kit.policy.overrides import apply_severity_overrides, check_ove
 from agent_audit_kit.policy.source import PolicyRefused, checked_sha256, chosen_source, load_policy
 from agent_audit_kit.suppression import SuppressionSettings, utc_today
 
+if TYPE_CHECKING:
+    from agent_audit_kit.config_tree import ConfigTree
+
 __all__ = [
     "PolicyRun",
     "apply",
+    "attach_tree",
     "clamp_lists",
     "clamp_settings",
     "clamp_suppressions",
     "diff_threshold",
+    "drop_filter",
     "for_project",
+    "hide",
     "include_advisory",
     "hidden_rules",
     "load",
     "quiet_project",
     "refused_findings",
     "settle",
+    "tree_for_paths",
+    "walk_tree",
 ]
 
 
@@ -79,6 +98,8 @@ class PolicyRun:
     #: library path whose stdout and stderr are a protocol (the language server,
     #: the MCP server, the hooks).
     echo: Callable[[str], None] | None = None
+    #: The nested configs below the root (`attach_tree`), None when not read.
+    tree: ConfigTree | None = None
 
     def say(self, line: str) -> None:
         if self.echo is not None:
@@ -147,40 +168,179 @@ def load(
 
 def for_project(
     project_root: Path, config: dict[str, Any] | None = None, *, config_path: str | None = None,
-    echo: Callable[[str], None] | None = _echo,
+    echo: Callable[[str], None] | None = _echo, walk: bool = False,
 ) -> PolicyRun:
     """The org policy a report path other than `aak scan` runs under: `AAK_ORG_POLICY`,
     else the config's `extends`, loaded by `load`. Nothing is downloaded (a URL is
     read from the cache) and no hash is required: those are `aak scan`'s flags.
+    With `walk` (a path that reports on the whole project), the nested configs below
+    the root too (`walk_tree`).
 
     Raises:
-        PolicyError, ValueError: as `load` does.
+        PolicyError, ValueError: as `load` does; ValueError for a malformed nested config.
     """
     from agent_audit_kit.commands._common import _load_config
 
     loaded = _load_config(config_path, project_root) if config is None else config
-    return load(loaded, project_root, org_policy=None, config_path=config_path, allow_fetch=False,
-                require_sha256=None, echo=echo)
+    run = load(loaded, project_root, org_policy=None, config_path=config_path, allow_fetch=False,
+               require_sha256=None, echo=echo)
+    if walk:
+        walk_tree(run, project_root, loaded, config_path=config_path)
+    return run
 
 
-def quiet_project(project_root: Path, config: dict[str, Any] | None = None) -> PolicyRun:
+def quiet_project(project_root: Path, config: dict[str, Any] | None = None, *, walk: bool = False) -> PolicyRun:
     """`for_project` for a path that reports but cannot stop on a policy error (the
     language server's folder diagnostics, the session summary): silent, and a
     policy that cannot be used leaves an empty run, so every finding keeps the
-    rule's severity and nothing is hidden by it."""
+    rule's severity and nothing is hidden by it. A nested config that cannot be
+    used leaves the policy in force and the nested configs out."""
     try:
-        return for_project(project_root, config, echo=None)
+        run = for_project(project_root, config, echo=None)
     except Exception:  # noqa: BLE001 - a broken policy or config changes nothing here (the safe direction)
         return PolicyRun()
+    if walk:
+        try:
+            walk_tree(run, project_root, config)
+        except Exception:  # noqa: BLE001 - as above: the root's settings and the policy still apply
+            run.tree = None
+    return run
 
 
-def hidden_rules(run: PolicyRun, config: dict[str, Any], rules: list[str] | None = None) -> frozenset[str]:
+def _root_source(project_root: Path, config_path: str | None) -> str | None:
+    from agent_audit_kit.config_tree import CONFIG_NAME
+
+    if config_path:
+        return config_path
+    return CONFIG_NAME if (project_root / CONFIG_NAME).is_file() else None
+
+
+def _root_ignores(run: PolicyRun, config: dict[str, Any] | None, project_root: Path) -> list[str]:
+    """The root config's `ignore-paths` as the floor leaves them (silently)."""
+    from agent_audit_kit.commands._common import _load_config, _to_list
+
+    loaded = _load_config(None, project_root) if config is None else config
+    ignores = _to_list(merge.layered_config(loaded, run.policy).get("ignore-paths")) or []
+    if run.policy is None:
+        return ignores
+    _rules, _excludes, kept, _clamps = merge.clamp_rules(None, None, ignores, run.policy, run.locked, {})
+    return kept or []
+
+
+def walk_tree(
+    run: PolicyRun, project_root: Path, config: dict[str, Any] | None = None, *,
+    ignore: list[str] | None = None, config_path: str | None = None,
+) -> None:
+    """Read every nested config below `project_root` (`config_tree.discover`), not
+    entering the paths the scan ignores (`ignore`, else the config's), and attach them.
+
+    Raises:
+        ValueError: a nested config that does not parse or holds a malformed value.
+    """
+    from agent_audit_kit.config_tree import discover
+
+    skipped = ignore if ignore is not None else _root_ignores(run, config, project_root)
+    attach_tree(run, discover(project_root, ignore=skipped, root_source=_root_source(project_root, config_path)))
+
+
+def tree_for_paths(
+    run: PolicyRun, project_root: Path, paths: list[str], config: dict[str, Any] | None = None, *,
+    config_path: str | None = None,
+) -> None:
+    """`walk_tree` for a check of `paths` (below the root): only the configs on their way.
+
+    Raises:
+        ValueError: as `walk_tree` does.
+    """
+    from agent_audit_kit.config_tree import for_paths
+
+    tree = for_paths(project_root, paths, ignore=_root_ignores(run, config, project_root),
+                     root_source=_root_source(project_root, config_path))
+    attach_tree(run, tree)
+
+
+def attach_tree(run: PolicyRun, tree: ConfigTree) -> None:
+    """Keep `tree` on the run, each nested config's `exclude-rules` and `ignore-paths`
+    held to the floor as the root's are (`policy.merge.clamp_rules`), and say its
+    warnings and clamps."""
+    if run.policy is not None and tree.scopes:
+        held = []
+        asked = {"exclude_rules": "repo", "ignore_paths": "repo"}
+        for scope in tree.scopes:
+            _rules, excludes, ignores, clamps = merge.clamp_rules(
+                None, list(scope.exclude_rules) or None, list(scope.ignore_paths) or None, run.policy, run.locked,
+                asked, config_name=scope.source,
+            )
+            _report(run, clamps)
+            held.append(dataclasses.replace(scope, exclude_rules=tuple(excludes or ()),
+                                            ignore_paths=tuple(ignores or ())))
+        tree = tree.with_scopes(held)
+    for line in tree.warnings:
+        run.say(f"Warning: {line}")
+    if tree.unread:
+        from agent_audit_kit.config_tree import MAX_CONFIGS
+
+        run.say(f"Warning: {tree.unread:,} nested .agent-audit-kit.yml file(s) past the first {MAX_CONFIGS:,} were "
+                "not read; this scan is INCOMPLETE")
+    run.tree = tree
+
+
+def drop_filter(run: PolicyRun) -> Callable[[Finding], bool] | None:
+    """What `run_scan(drop=...)` takes so a nested `ignore-paths` or `exclude-rules`
+    drops a finding where the root's would, before the engine's stand-downs; None
+    when no nested config drops anything. A locked rule is never dropped, and a
+    finding that records an incomplete run is dropped only by an ignored path, as
+    the root's `ignore-paths` drops it."""
+    from agent_audit_kit.models import INCOMPLETE_RULE_IDS
+
+    tree = run.tree
+    if tree is None or not tree.filters:
+        return None
+    locked = run.locked
+
+    def drop(finding: Finding) -> bool:
+        path = finding.file_path or ""
+        if tree.ignored(path):
+            return True
+        rule_id = finding.rule_id
+        return rule_id not in INCOMPLETE_RULE_IDS and rule_id not in locked and tree.excluded(path, rule_id)
+
+    return drop
+
+
+def hidden_rules(
+    run: PolicyRun, config: dict[str, Any], rules: list[str] | None = None, *, path: str | None = None,
+) -> frozenset[str]:
     """The advisory-tier rules a report leaves out (`rules.tiers.config_hidden_rules`)
-    under the policy's defaults and its floor's `include-advisory`."""
+    under the policy's defaults and its floor's `include-advisory`; for `path`, as the
+    nested config nearest above it sets `include-advisory`."""
     from agent_audit_kit.rules.tiers import config_hidden_rules
 
-    return config_hidden_rules(merge.layered_config(config, run.policy), include=include_advisory(run, False),
-                               rules=rules)
+    layered = merge.layered_config(config, run.policy)
+    forced = include_advisory(run, False)
+    if path is not None and run.tree is not None and not forced:
+        shown = run.tree.include_advisory(path, bool(layered.get("include-advisory", False)))
+        layered = {**layered, "include-advisory": shown}
+    return config_hidden_rules(layered, include=forced, rules=rules)
+
+
+def hide(
+    run: PolicyRun, result: ScanResult, config: dict[str, Any], *, include: bool = False,
+    rules: list[str] | None = None,
+) -> int:
+    """The advisory tier on `result` (`rules.tiers.hide_for_config`), `config` being the
+    root config with the policy's defaults under it: `include` (the command line's
+    `--include-advisory`) or the floor shows them everywhere; else below a nested
+    config the nearest one's `include-advisory` decides, and elsewhere the root's."""
+    from agent_audit_kit.rules.tiers import hide_for_config
+
+    forced = include_advisory(run, include)
+    tree = run.tree
+    if forced or tree is None or not tree.sets("include_advisory"):
+        return hide_for_config(result, config, include=forced, rules=rules)
+    default = bool(config.get("include-advisory", False))
+    return hide_for_config(result, {**config, "include-advisory": False}, rules=rules,
+                           shown_at=lambda path: tree.include_advisory(path, default))
 
 
 def include_advisory(run: PolicyRun, asked: bool) -> bool:
@@ -198,14 +358,12 @@ def settle(run: PolicyRun, result: ScanResult, project_root: Path, config: dict[
     Raises:
         ValueError: a malformed suppression config.
     """
-    from agent_audit_kit.rules.tiers import hide_for_config
     from agent_audit_kit.suppression import apply_project_suppressions
 
     result.findings.extend(refused_findings(run, project_root))
     if suppress:
         apply_project_suppressions(result, project_root, adjust=lambda settings: clamp_suppressions(run, settings))
-    hide_for_config(result, merge.layered_config(config, run.policy), include=include_advisory(run, include),
-                    rules=rules)
+    hide(run, result, merge.layered_config(config, run.policy), include=include, rules=rules)
     apply(run, result)
 
 
@@ -263,7 +421,13 @@ def clamp_lists(
 
 
 def clamp_suppressions(run: PolicyRun, settings: SuppressionSettings) -> SuppressionSettings:
-    """The suppression settings with the floor's waiver bounds and locked rules applied."""
+    """The suppression settings with the nested configs' waivers and
+    `inline-suppressions` added (unless suppressions are off), then the floor's
+    waiver bounds and locked rules applied to every waiver."""
+    if run.tree is not None and settings.enabled and run.tree.scopes:
+        settings = dataclasses.replace(
+            settings, waivers=settings.waivers + run.tree.waivers, inline_scopes=run.tree.inline_scopes(),
+        )
     if run.policy is None:
         return settings
     waivers, clamps = merge.clamp_waivers(settings.waivers, run.policy, run.locked, settings.today or utc_today())
@@ -272,25 +436,46 @@ def clamp_suppressions(run: PolicyRun, settings: SuppressionSettings) -> Suppres
 
 
 def refused_findings(run: PolicyRun, project_root: Path) -> list[Finding]:
-    """AAK-INTERNAL-SCANNER-FAIL for a policy file the capped reader refused."""
-    if not run.refused:
+    """AAK-INTERNAL-SCANNER-FAIL for a policy file or a nested config the capped
+    reader refused, and for nested configs past `config_tree.MAX_CONFIGS`."""
+    nested = run.tree.refused if run.tree is not None else {}
+    if not run.refused and not nested:
         return []
+    from agent_audit_kit.config_tree import SCANNER_NAME
     from agent_audit_kit.engine import ORG_POLICY_SCANNER, _refused_file_findings
 
-    return _refused_file_findings(ORG_POLICY_SCANNER, run.refused, project_root)
+    return (_refused_file_findings(ORG_POLICY_SCANNER, run.refused, project_root)
+            + _refused_file_findings(SCANNER_NAME, nested, project_root))
 
 
 def apply(run: PolicyRun, result: ScanResult) -> None:
-    """Severity overrides, then the policy's provenance on the result."""
+    """Severity overrides (the policy's, then the root config's with each nested
+    config's laid over them below it), then the governing config, owner and
+    business unit on each finding, then the policy's provenance on the result."""
     org = run.policy.severity_overrides if run.policy is not None else {}
     may_lower = run.policy is None or run.policy.floor.repo_may_lower_severity
     changed = 0
-    if org or run.repo_overrides:
-        changed, skipped = apply_severity_overrides(
-            [*result.findings, *result.suppressed], org, run.repo_overrides, repo_may_lower=may_lower,
-        )
-        for note in skipped:
-            run.say(f"Note: {note}")
+    findings = [*result.findings, *result.suppressed]
+    tree = run.tree
+    groups: dict[str, list[Finding]] = {"": findings}
+    if tree is not None and tree.sets("severity_overrides"):
+        groups = {}
+        for finding in findings:
+            groups.setdefault(tree.override_key(finding.file_path or ""), []).append(finding)
+    notes: dict[str, None] = {}
+    for group in groups.values():
+        repo: Mapping[str, str] = run.repo_overrides
+        if tree is not None and group:
+            repo = tree.overrides(group[0].file_path or "", run.repo_overrides)
+        if group and (org or repo):
+            count, skipped = apply_severity_overrides(group, org, repo, repo_may_lower=may_lower)
+            changed += count
+            notes.update(dict.fromkeys(skipped))
+    for note in notes:
+        run.say(f"Note: {note}")
+    if tree is not None and tree.scopes:
+        tree.attribute(findings)
+        result.config_scopes = [scope.directory for scope in tree.scopes]
     if run.policy is not None:
         result.policy = {
             "name": run.policy.name,

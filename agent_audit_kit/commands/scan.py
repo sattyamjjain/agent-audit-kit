@@ -413,6 +413,27 @@ def _parse_extra_reports(values: tuple[str, ...]) -> tuple[tuple[str, str], ...]
     metavar="HEX",
     help="Exit 2 unless the org policy in force has this SHA-256 (no policy counts as a mismatch). Command line only.",
 )
+@click.option(
+    "--list-configs",
+    "list_configs",
+    is_flag=True,
+    default=False,
+    help=(
+        "Print the .agent-audit-kit.yml files below PATH, the directory each governs and what each sets, then "
+        "exit without scanning. See docs/monorepo.md."
+    ),
+)
+@click.option(
+    "--split-by-config",
+    "split_by_config",
+    is_flag=True,
+    default=False,
+    help=(
+        "SARIF: write one run for the root and one for each nested .agent-audit-kit.yml, each with its own "
+        "automationDetails.id (agent-audit-kit/<directory>/), so code scanning tracks each package's alerts "
+        "apart. Command line only."
+    ),
+)
 @live_options
 def scan_cmd(
     path: str,
@@ -463,6 +484,8 @@ def scan_cmd(
     org_policy: str | None,
     allow_policy_fetch: bool,
     require_policy_sha256: str | None,
+    list_configs: bool,
+    split_by_config: bool,
     live: bool,
     yes: bool,
     live_server: tuple[str, ...],
@@ -482,6 +505,10 @@ def scan_cmd(
                 "--machine and --stdin cannot be combined: --machine scans this machine's agent configs, "
                 "--stdin --as checks one file's content"
             )
+        if list_configs or split_by_config:
+            raise click.UsageError(
+                "--machine reads no project, so it has no nested configs to list or split by"
+            )
         _check_machine_options(path_given=_given("path"), diff_base=diff_base, sessions=sessions,
                                llm_scan=llm_scan, probe_tls=probe_tls)
     if from_stdin or as_path:
@@ -497,6 +524,7 @@ def scan_cmd(
                 "--custom-rules": bool(custom_rules), "--extra-report": bool(extra_report),
                 "--org-policy": bool(org_policy), "--allow-policy-fetch": allow_policy_fetch,
                 "--require-policy-sha256": bool(require_policy_sha256),
+                "--list-configs": list_configs, "--split-by-config": split_by_config,
             },
             output_format=output_format, min_severity=min_severity, output_file=output_file, fail_on=fail_on,
             config_path=config_path, rules=rules, exclude_rules=exclude_rules, ignore_paths=ignore_paths,
@@ -567,6 +595,8 @@ def scan_cmd(
                 org_policy=org_policy,
                 allow_policy_fetch=allow_policy_fetch,
                 require_policy_sha256=require_policy_sha256,
+                list_configs=list_configs,
+                split_by_config=split_by_config,
             )
     except Exception as exc:
         click.echo(f"Error: {exc}", err=True)
@@ -700,6 +730,8 @@ def _run_scan(
     org_policy: str | None = None,
     allow_policy_fetch: bool = False,
     require_policy_sha256: str | None = None,
+    list_configs: bool = False,
+    split_by_config: bool = False,
 ) -> None:
     """Core scan logic, separated for clean exit-code handling."""
     from agent_audit_kit.output import ReportContext, render
@@ -707,6 +739,9 @@ def _run_scan(
     # What `--live` reaches beyond the project is the command line's choice alone:
     # the config's `include-user-config` widens the files read, never the servers started.
     live_user_config = include_user_config
+    # `--include-advisory` as given, before the config's joins it: below a nested
+    # config its own `include-advisory` decides unless this (or the floor) is on.
+    cli_include_advisory = include_advisory
 
     # `--machine` reads this user's and the machine-wide agent configs; the home
     # directory is the root findings below it are named against, and its
@@ -766,11 +801,12 @@ def _run_scan(
     )
     # Waivers, inline comments and the baseline (`agent_audit_kit.suppression`),
     # validated and loaded before the scan, so a malformed waiver or a missing
-    # baseline exits 2 now rather than after the scan.
-    suppression_settings = _policy_scan.clamp_suppressions(policy_run, _suppress.prepare(
+    # baseline exits 2 now rather than after the scan. The floor holds them once
+    # the nested configs' have joined them, below.
+    prepared_suppressions = _suppress.prepare(
         layered, project_root, merged,
         config_path=config_path, create_baseline=create_baseline, no_suppressions=no_suppressions,
-    ))
+    )
 
     # Unpack merged settings
     output_format = merged["output_format"]
@@ -793,6 +829,8 @@ def _run_scan(
     fail_on_stale_feed = merged["fail_on_stale_feed"]
     sarif_suppressed = merged["sarif_suppressed"]
     include_advisory = merged["include_advisory"]
+    if split_by_config and output_format != "sarif" and all(fmt != "sarif" for fmt, _ in extra_reports):
+        raise click.UsageError("--split-by-config shapes a SARIF report; add --format sarif or --extra-report sarif=PATH")
     if machine:
         # A config file named with --config may turn on a project-only option.
         _check_machine_options(path_given=False, diff_base=diff_base, sessions=None, llm_scan=llm_scan,
@@ -805,6 +843,17 @@ def _run_scan(
     parsed_rules, parsed_excludes, parsed_ignore = _policy_scan.clamp_lists(
         policy_run, _to_list(rules), _to_list(exclude_rules), _to_list(ignore_paths),
     )
+    # Nested `.agent-audit-kit.yml` files below the root (`config_tree`), outside the
+    # ignored paths; their custom rules join the root's. `--machine` reads no project.
+    if not machine:
+        _policy_scan.walk_tree(policy_run, project_root, config, ignore=parsed_ignore or [],
+                               config_path=config_path)
+        _nested_custom_rules(policy_run, custom)
+    if list_configs:
+        tree = policy_run.tree
+        click.echo("\n".join(tree.describe() if tree is not None else []))
+        return
+    suppression_settings = _policy_scan.clamp_suppressions(policy_run, prepared_suppressions)
     severity = SEVERITY_MAP[min_severity]
     verbose_cb = (lambda msg: click.echo(msg, err=True)) if verbose else None
 
@@ -824,11 +873,13 @@ def _run_scan(
             scope="machine" if machine else "project",
             custom_rules=custom.rules,
             org_policy=policy_run.policy,
+            drop=_policy_scan.drop_filter(policy_run),
         )
 
     # Live enumeration (opt-in: starts approved servers, connects to https ones;
     # agent_audit_kit/live/). Its findings are filtered by --rules, --exclude-rules
-    # and ignore_paths as scanner findings are, and appended after --diff.
+    # and ignore_paths as scanner findings are, and by the nested configs' too, and
+    # appended after --diff.
     live_report = None
     live_found: list[Finding] = []
     if live is not None:
@@ -836,6 +887,9 @@ def _run_scan(
             project_root, live, result.findings, include_user_config=live_user_config, machine=machine,
             rules=parsed_rules or [], exclude_rules=parsed_excludes or [], ignore_paths=parsed_ignore or [],
         )
+        nested_drop = _policy_scan.drop_filter(policy_run)
+        if nested_drop is not None:
+            live_found = [f for f in live_found if not nested_drop(f)]
 
     # Diff-aware filtering
     if diff_base:
@@ -982,9 +1036,7 @@ def _run_scan(
     # The advisory tier (`rules/tiers.py`): after the suppressions, so a baseline
     # `--create-baseline` wrote above holds advisory findings too, and before the
     # score and the gate, which then judge only what the report lists.
-    from agent_audit_kit.rules.tiers import hide_advisory
-
-    hide_advisory(result, include=bool(include_advisory), rules=parsed_rules)
+    _policy_scan.hide(policy_run, result, layered, include=cli_include_advisory, rules=parsed_rules)
     # Severity overrides (the policy's, then the config's), after the advisory tier and
     # before the score and the gate; then the policy's provenance for every report.
     _policy_scan.apply(policy_run, result)
@@ -1004,7 +1056,7 @@ def _run_scan(
         fail_on_stale_feed=fail_on_stale_feed, started=started, finished=datetime.now(timezone.utc),
         fingerprint_strategy=fingerprint_strategy, include_suppressed=sarif_suppressed == "include",
         show_score=show_score, quiet=quiet, show_suppressed=show_suppressed, fingerprints=verbose,
-        group_by=group_by,
+        group_by=group_by, split_by_config=split_by_config,
     )
     if owasp_report:
         from agent_audit_kit.output.owasp_report import format_results as fmt_owasp
@@ -1217,6 +1269,20 @@ def _load_custom_rules(
         click.echo(f"Warning: {line}", err=True)
     lookup.hold(loaded.rules)
     return loaded
+
+
+def _nested_custom_rules(policy_run: _policy_scan.PolicyRun, custom: Loaded) -> None:
+    """Add the nested configs' custom rules to `custom` (`config_tree.load_custom`),
+    held in `rules.lookup` with the root's, with a warning line for an entry naming no file."""
+    if policy_run.tree is None or not policy_run.tree.sets("custom_rules"):
+        return
+    from agent_audit_kit.config_tree import load_custom
+
+    before = len(custom.warnings)
+    load_custom(policy_run.tree, custom)
+    for line in custom.warnings[before:]:
+        click.echo(f"Warning: {line}", err=True)
+    lookup.hold(custom.rules)
 
 
 def _run_live(

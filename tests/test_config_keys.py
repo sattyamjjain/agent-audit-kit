@@ -36,7 +36,7 @@ REPO = Path(__file__).resolve().parent.parent
 #: unknown-key warning, which walk the table and the file.
 REGISTRY_READS = {
     ("agent_audit_kit.commands._common", "_apply_config_defaults"),
-    ("agent_audit_kit.commands._config_keys", "config_warnings"),
+    ("agent_audit_kit.commands._config_keys", "_warnings"),
 }
 
 _DEFAULTS: dict[str, Any] = dict(

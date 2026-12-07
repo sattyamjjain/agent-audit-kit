@@ -193,6 +193,15 @@ class Finding:
     # `severity-overrides` changed `severity` (`policy.overrides`); None
     # otherwise. Last, so positional construction is not moved by it.
     original_severity: Severity | None = None
+    # Set only when the scanned tree holds a nested `.agent-audit-kit.yml`
+    # (`config_tree.ConfigTree.attribute`): the config that governs the finding's
+    # file (the nearest above it, else the root's), and the `owner` and
+    # `business-unit` the nearest nested config naming them sets. JSON writes them
+    # as `config`, `owner` and `businessUnit`, SARIF as `aakConfig`, `aakOwner` and
+    # `aakBusinessUnit` in the result's property bag.
+    config: str | None = None
+    owner: str | None = None
+    business_unit: str | None = None
 
     def __setattr__(self, name: str, value: object) -> None:
         """Redact credentials from evidence whenever it is set.
@@ -287,6 +296,10 @@ class ScanResult:
     # severity override changed)}, every value a string. JSON writes it as the
     # top-level `policy`, SARIF in the run's property bag.
     policy: dict[str, str] | None = None
+    # The directories below the root that hold a nested `.agent-audit-kit.yml`
+    # (`config_tree`), sorted; empty without one. `aak scan --split-by-config`
+    # writes one SARIF run for the root and one for each.
+    config_scopes: list[str] = field(default_factory=list)
 
     @property
     def critical_count(self) -> int:

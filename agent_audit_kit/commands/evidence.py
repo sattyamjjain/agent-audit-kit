@@ -149,6 +149,7 @@ def evidence_create_cmd(path: str, output_file: str | None, config_path: str | N
                 ignore_paths=setup.ignore_paths, rules=setup.rules,
                 exclude_rules=setup.exclude_rules, max_feed_age_days=setup.merged["max_feed_age"],
                 custom_rules=setup.custom.rules, org_policy=setup.policy.policy,
+                drop=_policy_scan.drop_filter(setup.policy),
             )
             cache = _settle(result, project, setup)
             members, facts = _collect(result, project, setup, cache, created, frameworks or FRAMEWORK_KEYS)
@@ -224,12 +225,21 @@ def _setup(project: Path, config_path: str | None) -> _Setup:
             llm_scan=False, sources=merged_from,
         )
         _policy_scan.clamp_settings(policy_run, config, merged, merged_from, allow_scanner_failure=False)
-        suppression = _policy_scan.clamp_suppressions(policy_run, _suppress.prepare(
+        prepared = _suppress.prepare(
             layered, project, merged, config_path=config_path, create_baseline=None, no_suppressions=False,
-        ))
+        )
         rules, excludes, ignores = _policy_scan.clamp_lists(
             policy_run, _to_list(merged["rules"]), _to_list(merged["exclude_rules"]), _to_list(merged["ignore_paths"]),
         )
+        # The nested configs below the root, as `aak scan` reads them: their custom
+        # rules join the root's, and their waivers the suppressions.
+        _policy_scan.walk_tree(policy_run, project, config, ignore=ignores or [], config_path=config_path)
+        if policy_run.tree is not None:
+            from agent_audit_kit.config_tree import load_custom
+            from agent_audit_kit.rules import lookup
+
+            lookup.hold(load_custom(policy_run.tree, custom).rules)
+        suppression = _policy_scan.clamp_suppressions(policy_run, prepared)
     except (ValueError, OSError, yaml.YAMLError) as exc:
         click.echo(f"Error: {exc}. Nothing was written.", err=True)
         sys.exit(EXIT_ERROR)
@@ -248,7 +258,6 @@ def _settle(result: ScanResult, project: Path, setup: _Setup) -> LineCache:
     """What `aak scan` does between the scan and its report: refused rule files,
     suppressions, the advisory tier, the score. The scan's duration is zeroed, so
     two bundles of the same tree carry the same reports."""
-    from agent_audit_kit.rules.tiers import hide_advisory
     from agent_audit_kit.scoring import compute_score
 
     if setup.custom.refused:
@@ -260,7 +269,8 @@ def _settle(result: ScanResult, project: Path, setup: _Setup) -> LineCache:
     cache = LineCache(project)
     _suppress.apply(result, project, setup.suppression, cache, narrowed=bool(setup.rules or setup.exclude_rules),
                     verbose=False, create_baseline=None)
-    hide_advisory(result, include=bool(setup.merged["include_advisory"]), rules=setup.rules)
+    _policy_scan.hide(setup.policy, result, {"include-advisory": bool(setup.merged["include_advisory"])},
+                      rules=setup.rules)
     _policy_scan.apply(setup.policy, result)
     compute_score(result)
     result.scan_duration_ms = 0.0

@@ -7,6 +7,7 @@ from pathlib import Path
 import click
 
 from agent_audit_kit import __version__
+from agent_audit_kit.commands import _policy_scan
 from agent_audit_kit.commands._common import (
     EXIT_ERROR,
     EXIT_FINDINGS,
@@ -271,7 +272,7 @@ def score_cmd(
         )
         sys.exit(EXIT_ERROR)
     policy_run = _project_policy(target)
-    result = run_scan(project_root=target, org_policy=policy_run.policy)
+    result = run_scan(project_root=target, org_policy=policy_run.policy, drop=_policy_scan.drop_filter(policy_run))
     _project_suppressions(result, target, include_advisory=include_advisory, policy_run=policy_run)
     compute_score(result)
     grade = result.grade or "F"
@@ -477,8 +478,6 @@ def diff_cmd(
 def _diff_threshold(fail_on_new: bool) -> str | None:
     """`_policy_scan.diff_threshold` under `AAK_ORG_POLICY` (a diff reads no project
     config); a policy that cannot be used exits 2, as for `aak scan`."""
-    from agent_audit_kit.commands import _policy_scan
-
     try:
         return _policy_scan.diff_threshold(_policy_scan.for_project(Path.cwd(), {}), fail_on_new)
     except ValueError as exc:
@@ -713,7 +712,8 @@ def notify_cmd(path: str, config_path: str | None, dry_run: bool, include_adviso
         sys.exit(EXIT_ERROR)
 
     policy_run = _project_policy(project_root)
-    result = run_scan(project_root=project_root, org_policy=policy_run.policy)
+    result = run_scan(project_root=project_root, org_policy=policy_run.policy,
+                      drop=_policy_scan.drop_filter(policy_run))
     _project_suppressions(result, project_root, include_advisory=include_advisory, policy_run=policy_run)
     if result.advisory_hidden:
         click.echo(f"notify: {advisory_hidden_line(result.advisory_hidden)}", err=True)
@@ -907,13 +907,16 @@ def report_cmd(
         sys.exit(EXIT_ERROR)
     with lookup.active(custom.rules):
         policy_run = _project_policy(project)
-        result = run_scan(project_root=project, custom_rules=custom.rules, org_policy=policy_run.policy)
+        if policy_run.tree is not None:
+            from agent_audit_kit.config_tree import load_custom
+
+            lookup.hold(load_custom(policy_run.tree, custom).rules)
+        result = run_scan(project_root=project, custom_rules=custom.rules, org_policy=policy_run.policy,
+                          drop=_policy_scan.drop_filter(policy_run))
         result.findings.extend(_refused_file_findings(SCANNER_NAME, custom.refused, project))
         # The advisory tier, as `aak scan --compliance` applies it (`rules/tiers.py`),
         # then the org policy's severity overrides, as `aak scan` applies them.
         try:
-            from agent_audit_kit.commands import _policy_scan
-
             _policy_scan.settle(policy_run, result, project, config, include=include_advisory, suppress=False)
         except Exception as exc:  # noqa: BLE001 - a malformed config exits 2, as for aak scan
             click.echo(f"Error: {exc}", err=True)

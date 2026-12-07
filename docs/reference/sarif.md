@@ -17,6 +17,18 @@ knows what it can read. For uploading to GitHub, see
 | `properties` | The run's property bag: `agentSurfaceFiles`, `dataFeeds`, `aakAnalysis`, `advisoryHidden` and `policy` (below) |
 | `results` | One result per reported finding, then, unless `--sarif-suppressed omit`, one per suppressed finding (below) |
 
+With `--split-by-config` and a nested `.agent-audit-kit.yml` in the tree
+([Monorepos](../monorepo.md)), the document holds one run for the root config
+and one for each nested config, every run written whether or not it has
+results, so a package's alerts close when its last finding is fixed. Each
+finding is in the run of the config that governs its file. A nested config's
+run has `automationDetails.id` `agent-audit-kit/<directory>/`, an invocation
+with `executionSuccessful` and no notifications, and a property bag holding
+only `aakConfig`, its config file. The notifications, the configuration
+notifications and the properties above stay on the root's run, the first. Do
+not set the upload step's `category` input with it: that names one category
+for every run.
+
 ### `invocations[0]`
 
 `executionSuccessful` is `false` when the scan was incomplete: a scanner crashed
@@ -110,7 +122,7 @@ out when it sets none, its last tag is `custom`, and its `properties` add
 | `locations` | One `physicalLocation`: `artifactLocation` with `uri` (the path relative to the scanned directory) and `uriBaseId` `%SRCROOT%`, and a `region` with `startLine` when the finding names a line |
 | `fingerprints` | `primaryLocationFingerprint` ([below](#fingerprints)) |
 | `partialFingerprints` | `primaryLocationLineHash` ([below](#fingerprints)) |
-| `properties` | `security-severity` (the finding's severity, scored as for rules), `remediation` (how to fix it, when the rule has one) and, when an org policy's or the config's `severity-overrides` changed the severity, `originalSeverity` (the rule's own; `level` and `security-severity` follow the override) |
+| `properties` | `security-severity` (the finding's severity, scored as for rules), `remediation` (how to fix it, when the rule has one) and, when an org policy's or the config's `severity-overrides` changed the severity, `originalSeverity` (the rule's own; `level` and `security-severity` follow the override). Only when the tree holds a nested `.agent-audit-kit.yml`: `aakConfig` (the config that governs the finding's file, the nearest above it, else the root's) and, when a nested config above it sets them, `aakOwner` and `aakBusinessUnit` |
 | `relatedLocations` | Only when the finding has them: the other files that, with the primary location, make up the finding, each a `physicalLocation` and a `message` |
 | `suppressions` | Only on a suppressed result, or on an open one whose waiver expired: one SARIF `suppression` object ([below](#suppressions)) |
 | `baselineState` | Only when the scan matched a baseline (`--baseline` or the config's `baseline`): `unchanged` for a result the baseline accepted, `new` for every other |

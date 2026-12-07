@@ -304,7 +304,10 @@ def _ancestors(start: Path, stop: Path | None) -> Iterator[Path]:
 def find_project_root(path: Path, *, stop: Path | None = None) -> Path:
     """The project root a file belongs to, found by walking up from its directory.
 
-    1. The nearest directory holding `.agent-audit-kit.yml`.
+    1. The nearest directory holding `.agent-audit-kit.yml`, unless there are more
+       above it: then the highest of them at or below the nearest `.git` (with no
+       `.git`, the highest below `stop`), since the lower ones are nested configs
+       of that root (`config_tree`), as `aak scan` of it reads them.
     2. Else the nearest holding `.git` (a directory, or the file a worktree has).
     3. Else the nearest one the file sits at a client path below
        (`/x/y/.claude/settings.json` gives `/x/y`): `filekinds.roots_the_path`.
@@ -327,10 +330,16 @@ def find_project_root(path: Path, *, stop: Path | None = None) -> Path:
         except ValueError:
             stop = None
     candidates = list(_ancestors(start, stop))
-    for marker in (".agent-audit-kit.yml", ".git"):
-        for directory in candidates:
-            if (directory / marker).exists():
-                return directory
+    configs = [d for d in candidates if (d / ".agent-audit-kit.yml").exists()]
+    git = next((d for d in candidates if (d / ".git").exists()), None)
+    if configs:
+        if git is None:
+            above = [d for d in configs if d != stop] or configs
+            return above[-1]
+        inside = [d for d in configs if d == git or git in d.parents]
+        return inside[-1] if inside else configs[0]
+    if git is not None:
+        return git
     for directory in candidates:
         rel = target.relative_to(directory).as_posix()
         if "/" in rel and filekinds.roots_the_path(rel):
@@ -627,6 +636,7 @@ def check_file(
     inline_suppressions: bool = True,
     org_policy: Any = None,
     adjust_suppressions: Callable[[Any], Any] | None = None,
+    drop: Callable[[Any], bool] | None = None,
 ) -> FileCheck:
     """Check one file with the scanners that read its kind.
 
@@ -655,6 +665,8 @@ def check_file(
         adjust_suppressions: Changes the root's suppression settings before they
             apply: the org policy's locked rules and waiver bounds
             (`commands._policy_scan.clamp_suppressions`).
+        drop: As `engine.run_scan`'s: the findings a nested config's
+            `exclude-rules` and `ignore-paths` leave out (`_policy_scan.drop_filter`).
 
     Raises:
         FileCheckError: The file is missing, not a regular file, a symbolic link,
@@ -667,7 +679,7 @@ def check_file(
     return _check([target], rules=rules, exclude_rules=exclude_rules, ignore_paths=ignore_paths,
                   max_feed_age_days=max_feed_age_days, all_scanners=all_scanners, suppressions=suppressions,
                   inline_suppressions=inline_suppressions, org_policy=org_policy,
-                  adjust_suppressions=adjust_suppressions)[0]
+                  adjust_suppressions=adjust_suppressions, drop=drop)[0]
 
 
 def check_files(
@@ -682,6 +694,7 @@ def check_files(
     suppressions: bool = True,
     org_policy: Any = None,
     adjust_suppressions: Callable[[Any], Any] | None = None,
+    drop: Callable[[Any], bool] | None = None,
 ) -> list[FileCheck]:
     """`check_file` on several files under one root, in one shadow root.
 
@@ -705,7 +718,7 @@ def check_files(
     checks = iter(_check(targets, rules=rules, exclude_rules=exclude_rules, ignore_paths=ignore_paths,
                          max_feed_age_days=max_feed_age_days, all_scanners=False,
                          suppressions=suppressions, org_policy=org_policy,
-                         adjust_suppressions=adjust_suppressions) if targets else [])
+                         adjust_suppressions=adjust_suppressions, drop=drop) if targets else [])
     return [item if item is not None else next(checks) for item in out]
 
 
@@ -787,6 +800,7 @@ def _check(
     inline_suppressions: bool = True,
     org_policy: Any = None,
     adjust_suppressions: Callable[[Any], Any] | None = None,
+    drop: Callable[[Any], bool] | None = None,
 ) -> list[FileCheck]:
     from agent_audit_kit import engine
     from agent_audit_kit.sarif.fingerprints import LineCache
@@ -817,6 +831,7 @@ def _check(
                 only_modules=None if all_scanners else frozenset(selected),
                 files_read=files_read,
                 org_policy=org_policy,
+                drop=drop,
             )
         cache = LineCache(shadow)
         checks: list[FileCheck] = []
@@ -895,8 +910,9 @@ def _suppress(
         settings = load_suppression_settings(config, root, baseline_path=baseline, baseline_from_config=True)
     except ValueError as exc:
         raise FileCheckError(str(exc)) from exc
-    if not inline:
-        settings = dataclasses.replace(settings, inline=False)
     if adjust is not None:
         settings = adjust(settings)
+    if not inline:
+        # After `adjust`, so a nested config's `inline-suppressions` cannot turn them back on.
+        settings = dataclasses.replace(settings, inline=False, inline_scopes=())
     apply_suppressions(result, shadow, settings, line_cache=cache, narrowed=True)  # type: ignore[arg-type]

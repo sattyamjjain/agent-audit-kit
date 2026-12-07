@@ -24,7 +24,7 @@ config key `include-advisory`, or naming the rule in `--rules` (or the config's
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from typing import Any
 
 from agent_audit_kit.models import ScanResult
@@ -53,7 +53,10 @@ def hidden_rules(*, include: bool = False, rules: Iterable[str] | None = None) -
     return frozenset() if include else ADVISORY.difference(rules or ())
 
 
-def hide_advisory(result: ScanResult, *, include: bool = False, rules: Iterable[str] | None = None) -> int:
+def hide_advisory(
+    result: ScanResult, *, include: bool = False, rules: Iterable[str] | None = None,
+    shown_at: Callable[[str], bool] | None = None,
+) -> int:
     """Drop the advisory-tier findings from `result.findings` and count them.
 
     Args:
@@ -61,17 +64,23 @@ def hide_advisory(result: ScanResult, *, include: bool = False, rules: Iterable[
         include: `--include-advisory`: keep every finding.
         rules: The `--rules` list; an advisory rule named there is kept, since
             naming it is asking for it.
+        shown_at: Whether the files at a path list them (a nested config's
+            `include-advisory`, `config_tree`); a finding there is kept.
 
     Returns:
         How many findings were dropped, also set as `result.advisory_hidden`.
         With nothing to drop, `result.findings` is left as it was.
     """
     hidden_ids = hidden_rules(include=include, rules=rules)
-    hidden = sum(1 for f in result.findings if f.rule_id in hidden_ids)
-    if hidden:
-        result.findings = [f for f in result.findings if f.rule_id not in hidden_ids]
-    result.advisory_hidden = hidden
-    return hidden
+
+    def hidden(rule_id: str, path: str) -> bool:
+        return rule_id in hidden_ids and not (shown_at is not None and shown_at(path))
+
+    count = sum(1 for f in result.findings if hidden(f.rule_id, f.file_path or ""))
+    if count:
+        result.findings = [f for f in result.findings if not hidden(f.rule_id, f.file_path or "")]
+    result.advisory_hidden = count
+    return count
 
 
 def _rule_list(value: object) -> list[str]:
@@ -95,7 +104,8 @@ def config_hidden_rules(
 
 def hide_for_config(
     result: ScanResult, config: Mapping[str, Any], *, include: bool = False, rules: Iterable[str] | None = None,
+    shown_at: Callable[[str], bool] | None = None,
 ) -> int:
     """`hide_advisory` with the settings `config_hidden_rules` reads."""
     hidden_ids = config_hidden_rules(config, include=include, rules=rules)
-    return hide_advisory(result, rules=ADVISORY - hidden_ids)
+    return hide_advisory(result, rules=ADVISORY - hidden_ids, shown_at=shown_at)

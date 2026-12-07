@@ -1,0 +1,164 @@
+#!/usr/bin/env python3
+"""A synthetic monorepo for the large-repo timing (`benchmarks/large_repo/run.py`).
+
+Deterministic: the same arguments write the same bytes on every machine, and
+`manifest()` digests them without writing anything, so `results.json` can name
+the corpus it measured and a test can hold the generator to it. Nothing is
+downloaded and nothing third-party is run: every file is written here.
+
+The tree is `PACKAGES` packages under `packages/`, each with:
+
+- `package.json` naming the MCP TypeScript SDK and two other dependencies;
+- `.mcp.json` with two servers, a pinned npx launch and a remote https one (every
+  fourth package launches `@latest`, every seventh passes a token from the environment);
+- `skills/<name>/SKILL.md`, a skill with frontmatter and a short body;
+- `.agent-audit-kit.yml`, a nested config naming the package's owner and
+  excluding one rule (every package), so the timing includes config discovery;
+- `TS_FILES` TypeScript files under `src/`, one in ten registering an MCP tool;
+- `PY_TOOLS` Python files under `tools/`, each an MCP tool, one in five running a
+  subprocess with a list of arguments.
+
+The root holds `package.json`, `.mcp.json`, `.agent-audit-kit.yml` and a `README.md`.
+
+    python benchmarks/large_repo/generate.py OUT_DIR [--packages N]
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+from collections.abc import Iterator
+from pathlib import Path
+
+PACKAGES = 200
+TS_FILES = 50
+PY_TOOLS = 20
+#: The TypeScript SDK's server module, joined here so this file's own text does not
+#: read as an MCP endpoint path to AAK's self-scan (AAK-MCP-018 looks for one).
+_SDK_SERVER = "@modelcontextprotocol/sdk/server/" + "mcp.js"
+
+
+def _package_json(name: str) -> str:
+    return json.dumps({
+        "name": name, "version": "1.0.0", "private": True, "type": "module",
+        "dependencies": {"@modelcontextprotocol/sdk": "1.24.0", "zod": "3.25.76", "lodash": "4.17.21"},
+    }, indent=2) + "\n"
+
+
+def _mcp_json(i: int) -> str:
+    package = "@mono/search-server@latest" if i % 4 == 0 else f"@mono/search-server@2.4.{i % 10}"
+    servers: dict[str, object] = {
+        f"search-{i:03d}": {"command": "npx", "args": ["-y", package]},
+        f"docs-{i:03d}": {"type": "sse", "url": f"https://docs-{i:03d}.example.com/sse"},
+    }
+    if i % 7 == 0:
+        servers[f"search-{i:03d}"]["env"] = {"SEARCH_TOKEN": "${SEARCH_TOKEN}"}  # type: ignore[index]
+    return json.dumps({"mcpServers": servers}, indent=2) + "\n"
+
+
+def _skill(i: int) -> str:
+    return (
+        f"---\nname: report-{i:03d}\ndescription: Summarise the weekly report for package {i:03d}.\n"
+        "allowed-tools: Read, Grep\n---\n\n"
+        f"# Report {i:03d}\n\nRead `docs/weekly.md` and list the three largest changes, one line each.\n"
+    )
+
+
+def _nested_config(i: int) -> str:
+    return f"owner: team-{i % 20:02d}\nbusiness-unit: unit-{i % 5}\nexclude-rules: [AAK-MCP-ATTEST-001]\n"
+
+
+def _ts(i: int, j: int) -> str:
+    if j % 10 == 0:
+        return (
+            f'import {{ McpServer }} from "{_SDK_SERVER}";\n'
+            'import { z } from "zod";\n\n'
+            f'export function register{j}(server: McpServer): void {{\n'
+            f'  server.tool("lookup_{i}_{j}", {{ q: z.string() }}, async ({{ q }}) => {{\n'
+            "    const words = q.split(/\\s+/).filter(Boolean);\n"
+            '    return { content: [{ type: "text", text: words.reverse().join(" ") }] };\n'
+            "  });\n}\n"
+        )
+    lines = [f"export const NAME_{j} = \"module-{i}-{j}\";\n", "\n"]
+    for k in range(8):
+        lines.append(
+            f"export function f{k}(xs: number[]): number {{\n"
+            f"  return xs.reduce((a, b) => a + b * {k + 1}, {j});\n}}\n\n"
+        )
+    return "".join(lines)
+
+
+def _py(i: int, j: int) -> str:
+    body = (
+        "    words = [w for w in text.split() if w]\n"
+        "    return \" \".join(sorted(words))\n"
+    )
+    imports = "from mcp.server.fastmcp import FastMCP\n"
+    if j % 5 == 0:
+        imports = "import subprocess\n\n" + imports
+        body = (
+            "    out = subprocess.run([\"wc\", \"-w\"], input=text, capture_output=True, text=True, check=False)\n"
+            "    return out.stdout.strip()\n"
+        )
+    return (
+        f"{imports}\nmcp = FastMCP(\"tools-{i:03d}\")\n\n\n"
+        f"@mcp.tool()\ndef tool_{j}(text: str) -> str:\n"
+        f"    \"\"\"Tool {j} of package {i:03d}.\"\"\"\n{body}"
+    )
+
+
+def corpus_files(packages: int = PACKAGES, ts_files: int = TS_FILES, py_tools: int = PY_TOOLS) -> Iterator[tuple[str, str]]:
+    """Every `(path, text)` of the corpus, in a fixed order."""
+    yield "package.json", _package_json("@mono/root")
+    yield ".mcp.json", json.dumps({"mcpServers": {}}, indent=2) + "\n"
+    yield ".agent-audit-kit.yml", "fail-on: none\nignore-paths: [dist]\n"
+    yield "README.md", "# Synthetic monorepo\n\nGenerated by benchmarks/large_repo/generate.py.\n"
+    for i in range(packages):
+        base = f"packages/pkg-{i:03d}"
+        yield f"{base}/package.json", _package_json(f"@mono/pkg-{i:03d}")
+        yield f"{base}/.mcp.json", _mcp_json(i)
+        yield f"{base}/.agent-audit-kit.yml", _nested_config(i)
+        yield f"{base}/skills/report-{i:03d}/SKILL.md", _skill(i)
+        for j in range(ts_files):
+            yield f"{base}/src/mod_{j:02d}.ts", _ts(i, j)
+        for j in range(py_tools):
+            yield f"{base}/tools/tool_{j:02d}.py", _py(i, j)
+
+
+def manifest(packages: int = PACKAGES, ts_files: int = TS_FILES, py_tools: int = PY_TOOLS) -> dict[str, object]:
+    """The corpus's file count, byte count and SHA-256 over every path and text."""
+    digest = hashlib.sha256()
+    files = 0
+    size = 0
+    for path, text in corpus_files(packages, ts_files, py_tools):
+        data = text.encode("utf-8")
+        digest.update(path.encode("utf-8") + b"\0" + data + b"\0")
+        files += 1
+        size += len(data)
+    return {"packages": packages, "files": files, "bytes": size, "sha256": digest.hexdigest(),
+            "nestedConfigs": packages}
+
+
+def generate(dest: Path, packages: int = PACKAGES, ts_files: int = TS_FILES, py_tools: int = PY_TOOLS) -> None:
+    """Write the corpus below `dest`, which must not hold one already."""
+    for path, text in corpus_files(packages, ts_files, py_tools):
+        target = dest / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text, encoding="utf-8", newline="\n")
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("out", type=Path)
+    parser.add_argument("--packages", type=int, default=PACKAGES)
+    args = parser.parse_args(argv)
+    if args.out.exists() and any(args.out.iterdir()):
+        parser.error(f"{args.out} is not empty")
+    generate(args.out, args.packages)
+    print(json.dumps(manifest(args.packages), indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

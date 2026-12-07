@@ -113,15 +113,17 @@ def render_config_keys() -> str:
 
     options = _scan_options()
     rows = [
-        "| Key | Type | Default | Command line | Since | Meaning |",
-        "|---|---|---|---|---|---|",
+        "| Key | Type | Default | Command line | Nested config | Since | Meaning |",
+        "|---|---|---|---|---|---|---|",
     ]
+    nested = {"root": "no", "any": "yes", "nested": "only"}
     for key in CONFIG_KEYS:
         if not key.repo_settable or "." in key.name:
             continue
         flag = _flag_cell(options[key.param]) if key.param else "none"
         rows.append(
-            f"| `{key.name}` | {_type_cell(key)} | {_default_cell(key)} | {flag} | {key.since} | {key.doc} |"
+            f"| `{key.name}` | {_type_cell(key)} | {_default_cell(key)} | {flag} | {nested[key.where]} "
+            f"| {key.since} | {key.doc} |"
         )
     return "\n".join(rows)
 

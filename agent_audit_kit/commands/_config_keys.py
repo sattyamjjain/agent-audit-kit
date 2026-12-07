@@ -57,10 +57,17 @@ __all__ = [
     "file_keys",
     "get",
     "given_params",
+    "nested_config_warnings",
+    "nested_keys",
+    "WHERE",
 ]
 
 #: The value shapes a key can take.
 KINDS: tuple[str, ...] = ("choice", "bool", "int", "str", "list", "map")
+#: Which `.agent-audit-kit.yml` files read a key: the root config only (`root`, a
+#: setting of the whole scan), the root's and a subdirectory's (`any`, a setting of
+#: the files below the config that sets it), or a subdirectory's only (`nested`).
+WHERE: tuple[str, ...] = ("root", "any", "nested")
 
 FAIL_ON_CHOICES = ["critical", "high", "medium", "low", "none"]
 
@@ -107,6 +114,8 @@ class ConfigKey:
             say it (`path`, `git ref`).
         default_doc: The page's Default cell, when `default` does not say it
             (`every rule`, `stdout`).
+        where: One of `WHERE`: whether a nested config (one in a subdirectory of
+            the scanned project, `config_tree`) may set it for the files below it.
     """
 
     name: str
@@ -120,6 +129,7 @@ class ConfigKey:
     doc: str = ""
     value: str = ""
     default_doc: str = ""
+    where: str = "root"
 
     @property
     def flag(self) -> str:
@@ -151,13 +161,16 @@ CONFIG_KEYS: tuple[ConfigKey, ...] = (
     ConfigKey("include-user-config", "include_user_config", "bool", default=False, since="0.2.0",
               doc="Also read this user's state outside the project (`~/.claude.json`, Codex's config, the launcher "
                   "caches, editor extensions)"),
-    ConfigKey("ignore-paths", "ignore_paths", "list", since="0.2.0", doc="Paths to skip"),
+    ConfigKey("ignore-paths", "ignore_paths", "list", since="0.2.0", where="any",
+              doc="Paths to skip; in a nested config, relative to its directory"),
     ConfigKey("rules", "rules", "list", since="0.2.0", default_doc="every rule", doc="Run only these rules"),
-    ConfigKey("exclude-rules", "exclude_rules", "list", since="0.2.0", doc="Turn these rules off everywhere"),
-    ConfigKey("custom-rules", "custom_rules", "list", default=(), since=UNRELEASED,
+    ConfigKey("exclude-rules", "exclude_rules", "list", since="0.2.0", where="any",
+              doc="Turn these rules off everywhere; in a nested config, below its directory"),
+    ConfigKey("custom-rules", "custom_rules", "list", default=(), since=UNRELEASED, where="any",
               value="paths, folders or globs, relative to this file",
               doc="Rule files of your own checks to run beside AAK's rules; each must resolve inside the scanned "
-                  "project ([custom rules](../custom-rules.md))"),
+                  "project, and a nested config's inside its own directory, whose files alone they judge "
+                  "([custom rules](../custom-rules.md))"),
     ConfigKey("verbose", "verbose", "bool", default=False, since="0.2.0",
               doc="Progress on stderr; the console report shows each finding's fingerprint"),
     ConfigKey("score", "show_score", "bool", default=False, since="0.2.0", doc="Show the security score and grade"),
@@ -177,18 +190,18 @@ CONFIG_KEYS: tuple[ConfigKey, ...] = (
               doc="When the malicious-release and advisory feeds count as stale"),
     ConfigKey("fail-on-stale-feed", "fail_on_stale_feed", "bool", default=False, floor=True, since="0.6.37",
               value="`true`", doc="Exit 2 after the report when a feed is stale"),
-    ConfigKey("waivers", None, "list", floor=True, since=UNRELEASED, value="list of waivers",
+    ConfigKey("waivers", None, "list", floor=True, since=UNRELEASED, value="list of waivers", where="any",
               doc="Accepted findings, each with a rule, a reason, an owner and an `expires` date "
                   "([waivers](../how-to/suppress-and-baseline.md#accept-a-finding-with-a-waiver))"),
     ConfigKey("baseline", "baseline", "str", since=UNRELEASED, value="path, relative to the scanned directory",
               doc="Suppress the findings recorded in this baseline file or SARIF report "
                   "([baseline](../how-to/suppress-and-baseline.md#adopt-aak-on-an-existing-repository))"),
-    ConfigKey("inline-suppressions", None, "bool", default=True, since=UNRELEASED,
-              doc="`false` turns `aak-ignore` comments off for this repository"),
+    ConfigKey("inline-suppressions", None, "bool", default=True, since=UNRELEASED, where="any",
+              doc="`false` turns `aak-ignore` comments off for this repository, or below a nested config"),
     ConfigKey("sarif-suppressed", "sarif_suppressed", "choice", SARIF_SUPPRESSED_CHOICES, "include",
               since=UNRELEASED,
               doc="Whether SARIF keeps suppressed findings as results carrying `suppressions[]`"),
-    ConfigKey("include-advisory", "include_advisory", "bool", default=False, floor=True, since=UNRELEASED,
+    ConfigKey("include-advisory", "include_advisory", "bool", default=False, floor=True, since=UNRELEASED, where="any",
               doc="Also list the findings of advisory-tier rules, posture checks that fire on nearly every config "
                   "(AAK-MCP-ATTEST-001); without it a report counts them and leaves them out, and so do the score "
                   "and `fail-on`"),
@@ -197,6 +210,7 @@ CONFIG_KEYS: tuple[ConfigKey, ...] = (
               doc="An org policy to run under ([org policy](../how-to/org-policy.md)); `--org-policy` and "
                   "`AAK_ORG_POLICY` take precedence, and a URL is downloaded only with `--allow-policy-fetch`"),
     ConfigKey("severity-overrides", None, "map", since=UNRELEASED, value="rule id or `PREFIX-*` to a severity",
+              where="any",
               doc="Every report gives these rules another severity, after the advisory tier and before the score "
                   "and `fail-on` (the hooks decide on it too); under an org policy an override may only raise one "
                   "unless the policy's floor sets `repo-may-lower-severity: true`"),
@@ -214,6 +228,11 @@ CONFIG_KEYS: tuple[ConfigKey, ...] = (
               since=UNRELEASED,
               doc="`block` denies a launch or install command the feeds list, `warn` only notes it, `off` does "
                   "not look"),
+    ConfigKey("owner", None, "str", since=UNRELEASED, value="text", where="nested",
+              doc="Who owns the files below this nested config; reports name it on each finding there "
+                  "([monorepos](../monorepo.md))"),
+    ConfigKey("business-unit", None, "str", since=UNRELEASED, value="text", where="nested",
+              doc="The business unit those files belong to; reports name it beside `owner`"),
     _accepts("accepts_locale_coverage_gap", "0.3.26",
              "AAK-EU-AI-ACT-ART15-LOCALE-001 reports nothing in this repository"),
     _accepts("accepts_sampling_risk", "0.3.24", "AAK-MCP-SAMPLING-001 does not report the server's source"),
@@ -256,6 +275,11 @@ CONFIG_KEYS: tuple[ConfigKey, ...] = (
     _cli_only("require-policy-sha256", "require_policy_sha256", "str", UNRELEASED,
               "It is the check that the policy in force is the platform team's"),
     _cli_only("config", "config_path", "str", "0.2.0", "It chooses the file itself"),
+    _cli_only("list-configs", "list_configs", "bool", UNRELEASED,
+              "A listing of the nested configs for the person running the scan; it scans nothing", default=False),
+    _cli_only("split-by-config", "split_by_config", "bool", UNRELEASED,
+              "It changes how many runs the SARIF file holds, which the CI step that uploads it must expect",
+              default=False),
     _cli_only("ci", "ci", "bool", "0.2.0",
               "Shorthand for `--format sarif --fail-on high -o agent-audit-results.sarif`", default=False),
 )
@@ -318,17 +342,43 @@ def cli_set(key: ConfigKey, value: object, given: Collection[str] | None) -> boo
     return value != click_default(key)
 
 
+def nested_keys() -> tuple[str, ...]:
+    """The top-level keys a nested `.agent-audit-kit.yml` (in a subdirectory of the
+    scanned project) may set for the files below it."""
+    return tuple(name for name in file_keys() if _BY_NAME[name].where != "root")
+
+
 def config_warnings(config: Mapping[Any, Any], source: str = ".agent-audit-kit.yml") -> list[str]:
     """One line per top-level key of `config` that `aak scan` ignores: a key no
-    row names (with the closest key it might have meant), and a key only the
-    command line sets."""
+    row names (with the closest key it might have meant), a key only the
+    command line sets, and a key only a nested config reads."""
+    return _warnings(config, source, nested=False)
+
+
+def nested_config_warnings(config: Mapping[Any, Any], source: str) -> list[str]:
+    """`config_warnings` for a nested config: also a key of the whole scan, which
+    only the root config sets."""
+    return _warnings(config, source, nested=True)
+
+
+def _warnings(config: Mapping[Any, Any], source: str, *, nested: bool) -> list[str]:
     known = file_keys()
     lines: list[str] = []
     for raw in config:
         name = str(raw)
-        if name in known:
-            continue
         row = _BY_NAME.get(name)
+        if name in known and row is not None:
+            if nested and row.where == "root":
+                lines.append(
+                    f"{source}: {name} is ignored: it applies to the whole scan, so only the root "
+                    ".agent-audit-kit.yml sets it"
+                )
+            elif not nested and row.where == "nested":
+                lines.append(
+                    f"{source}: {name} is ignored: only a nested .agent-audit-kit.yml (in a subdirectory) "
+                    "reads it, for the files below it"
+                )
+            continue
         if row is not None and not row.repo_settable:
             lines.append(
                 f"{source}: {name} is ignored: only the command line sets it ({row.flag}). {row.doc}."
