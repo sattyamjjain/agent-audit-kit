@@ -49,7 +49,7 @@ def _prose_files() -> list[Path]:
         # file here, which this test used to find its own strings in (#1060).
         if in_skip_dir(path, REPO, _SKIP_DIRS):
             continue
-        rel = str(path.relative_to(REPO))
+        rel = path.relative_to(REPO).as_posix()
         if any(rel.startswith(h) or h in rel for h in _HISTORICAL):
             continue
         # This file quotes the strings it forbids, by necessity.
@@ -82,7 +82,7 @@ def test_no_live_file_says_cra_reporting_starts_in_2027() -> None:
         except OSError:
             continue
         if _CRA_REPORTING_IN_2027.search(text):
-            offenders.append(str(path.relative_to(REPO)))
+            offenders.append(path.relative_to(REPO).as_posix())
     assert not offenders, (
         "CRA Article 14 reporting started 2026-09-11, not in 2027. "
         f"Files claiming otherwise: {offenders}"
@@ -187,7 +187,7 @@ def test_no_live_file_calls_the_2026_07_28_spec_a_release_candidate() -> None:
         except OSError:
             continue
         if _PRESENT_TENSE_RC.search(text):
-            offenders.append(str(path.relative_to(REPO)))
+            offenders.append(path.relative_to(REPO).as_posix())
     assert not offenders, (
         "The MCP 2026-07-28 spec is ratified; these still call it a release "
         f"candidate: {sorted(set(offenders))}"
@@ -320,7 +320,7 @@ def test_no_shipped_code_promises_a_version_that_has_passed() -> None:
         for m in re.finditer(r"\bships in v(\d+)\.(\d+)\.(\d+)", text):
             promised = tuple(int(g) for g in m.groups())
             if promised <= current:
-                offenders.append(f"{path.relative_to(REPO)}: {m.group(0)}")
+                offenders.append(f"{path.relative_to(REPO).as_posix()}: {m.group(0)}")
     assert not offenders, (
         "code promises a version that has already shipped: " + str(offenders)
     )

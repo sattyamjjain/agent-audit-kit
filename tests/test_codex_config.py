@@ -33,7 +33,7 @@ def _found(root: Path, **kwargs: object) -> list[tuple[str, Severity, int | None
 def _project(tmp_path: Path, text: str) -> Path:
     path = tmp_path / ".codex" / "config.toml"
     path.parent.mkdir(parents=True)
-    path.write_text(text, encoding="utf-8")
+    path.write_bytes(text.encode("utf-8"))  # exact bytes: the cap test counts them
     return tmp_path
 
 

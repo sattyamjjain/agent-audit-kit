@@ -33,7 +33,8 @@ _FORMAT = "prettier --write ."
 def _write(root: Path, rel: str, text: str | dict | list) -> Path:
     path = root / rel
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text if isinstance(text, str) else json.dumps(text, indent=2), encoding="utf-8")
+    # Exact bytes (no CRLF on Windows): the cap tests count them.
+    path.write_bytes((text if isinstance(text, str) else json.dumps(text, indent=2)).encode("utf-8"))
     return path
 
 

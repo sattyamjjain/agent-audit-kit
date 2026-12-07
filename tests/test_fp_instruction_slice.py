@@ -302,7 +302,7 @@ def _synthetic(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> list[dict[str
     for repo, text in (("acme/installer", _DIRECTIVE), ("acme/plain", _PLAIN)):
         target = cache / repo / "AGENTS.md"
         target.parent.mkdir(parents=True)
-        target.write_text(text, encoding="utf-8")
+        target.write_bytes(text.encode("utf-8"))  # the pinned SHA-256 is of these bytes
         rec = _record(repo)
         rec["files"] = [{"path": "AGENTS.md", "sha256": _sha(text), "bytes": len(text)}]
         records.append(rec)

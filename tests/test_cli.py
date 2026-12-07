@@ -10,6 +10,8 @@ import json
 from pathlib import Path
 
 import pytest
+
+from _os_legs import set_home
 from click.testing import CliRunner
 
 from agent_audit_kit import __version__
@@ -419,7 +421,7 @@ def _discover_json(args: list[str]) -> dict:
 def _empty_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     home = tmp_path / "home"
     home.mkdir()
-    monkeypatch.setenv("HOME", str(home))
+    set_home(monkeypatch, home)
     return home
 
 

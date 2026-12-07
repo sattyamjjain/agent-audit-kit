@@ -57,7 +57,8 @@ def _project(tmp_path: Path, files: dict[str, Any]) -> Path:
     for rel, content in files.items():
         path = tmp_path / rel
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(content if isinstance(content, str) else json.dumps(content, indent=2), encoding="utf-8")
+        # Exact bytes (no CRLF on Windows): the cap test counts them.
+        path.write_bytes((content if isinstance(content, str) else json.dumps(content, indent=2)).encode("utf-8"))
     return tmp_path
 
 

@@ -3720,7 +3720,7 @@ N8NMCP = "AAK-MCP-N8NMCP-CVE-2026-54052-001"
 def _lines(tmp_path: Path, name: str, content: str, rule: str = LITELLM) -> list[int | None]:
     path = tmp_path / name
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(content, encoding="utf-8")
+    path.write_bytes(content.encode("utf-8"))  # a CRLF case stays CRLF, not CR CR LF, on Windows
     return [f.line_number for f in scan(tmp_path)[0] if f.rule_id == rule]
 
 

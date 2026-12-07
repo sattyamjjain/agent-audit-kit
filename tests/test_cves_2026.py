@@ -404,7 +404,7 @@ def test_langchain_core_pin_reads_every_pyproject(tmp_path: Path) -> None:
     (tmp_path / "node_modules" / "x" / "pyproject.toml").write_text(
         '[project]\nname = "x"\ndependencies = ["langchain-core==1.2.21"]\n', encoding="utf-8")
     findings = [f for f in langchain_vuln.scan(tmp_path)[0] if f.rule_id == "AAK-LANGCHAIN-001"]
-    assert [f.file_path for f in findings] == [str(Path("services/api/pyproject.toml"))]
+    assert [f.file_path for f in findings] == ["services/api/pyproject.toml"]
 
 
 def test_langchain_core_pyproject_description_is_not_a_pin(tmp_path: Path) -> None:

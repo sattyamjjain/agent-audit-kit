@@ -28,6 +28,8 @@ from typing import Callable
 
 import pytest
 
+from _os_legs import home_env
+
 ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -53,7 +55,7 @@ _LINEAR = """
 def _child_scan_seconds(scanner: str, root: Path) -> tuple[float, int]:
     out = subprocess.run(
         [sys.executable, "-c", textwrap.dedent(_LINEAR), scanner, str(root)], capture_output=True, text=True,
-        timeout=300, cwd=ROOT, env={"PYTHONPATH": str(ROOT), "PATH": "", "HOME": tempfile.mkdtemp(prefix="aak-home-")},
+        timeout=300, cwd=ROOT, env={"PYTHONPATH": str(ROOT), "PATH": "", **home_env(tempfile.mkdtemp(prefix="aak-home-"))},
     )
     assert out.returncode == 0, out.stderr[-1000:]
     seconds, count = out.stdout.split()

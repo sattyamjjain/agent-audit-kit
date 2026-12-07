@@ -1535,7 +1535,7 @@ def _supply_006(root: Path) -> list[tuple[str, str]]:
 
 def test_supply_006_reads_a_vscode_servers_map() -> None:
     [(path, evidence)] = _supply_006(_SUPPLY_006_VSCODE / "detecting")
-    assert path == str(Path(".vscode") / "mcp.json")
+    assert path == ".vscode/mcp.json"
     assert evidence.startswith("Server 'claw' uses axios@1.14.1")
 
 
@@ -1562,7 +1562,7 @@ def test_supply_006_reads_every_config_supply_001_reads(tmp_path: Path, rel: str
     in Cursor's, Amazon Q's or the root mcp.json was never looked up, though
     AAK-SUPPLY-001 judged its pin in all five."""
     _write(tmp_path, rel, {"mcpServers": {"x": {"command": "npx", "args": ["-y", "axios@1.14.1"]}}})
-    assert [path for path, _ in _supply_006(tmp_path)] == [str(Path(rel))]
+    assert [path for path, _ in _supply_006(tmp_path)] == [rel]
     _write(tmp_path, rel, {"servers": {"x": {"command": "npx", "args": ["-y", "axios@1.14.0"]}}})
     assert _supply_006(tmp_path) == []
 
@@ -1573,7 +1573,7 @@ def test_supply_006_reads_a_jsonc_cursor_config(tmp_path: Path) -> None:
         '{\n  // Cursor allows comments\n  "mcpServers": {"x": {"command": "npx", "args": ["axios@0.30.4",],},},\n}\n',
         encoding="utf-8",
     )
-    assert [path for path, _ in _supply_006(tmp_path)] == [str(Path(".cursor") / "mcp.json")]
+    assert [path for path, _ in _supply_006(tmp_path)] == [".cursor/mcp.json"]
 
 
 # --- the older pins read a git tag only after a bare `@` (#1060) --------------

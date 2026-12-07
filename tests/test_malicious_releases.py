@@ -864,10 +864,13 @@ def test_the_npx_cache_defaults_to_dot_npm_and_reads_scoped_packages(tmp_path: P
     home = Path(os.environ["HOME"])
     for key in [k for k in os.environ if k.lower() == "npm_config_cache"]:
         monkeypatch.delenv(key)
-    _npx_cache(home, "@aak/evil", "1.0.0").rename(home / ".npm")
+    # npm's default: ~/.npm, or %LOCALAPPDATA%\npm-cache on Windows.
+    default = Path(os.environ["LOCALAPPDATA"]) / "npm-cache" if os.name == "nt" else home / ".npm"
+    default.parent.mkdir(parents=True, exist_ok=True)
+    _npx_cache(home, "@aak/evil", "1.0.0").rename(default)
     findings = [f for f in run_scan(project_root=tmp_path, include_user_config=True).findings if f.rule_id == RULE]
     assert [f.file_path for f in findings] == [
-        (home / ".npm" / "_npx" / "0123456789abcdef" / "node_modules" / "@aak" / "evil" / "package.json").as_posix()
+        (default / "_npx" / "0123456789abcdef" / "node_modules" / "@aak" / "evil" / "package.json").as_posix()
     ]
 
 

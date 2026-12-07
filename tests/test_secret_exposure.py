@@ -1062,6 +1062,10 @@ _SPACE_NAMES = (".env.\t", ".env.\x0b", ".env.\x0c", ".env. ", ".env.x")
 
 
 @pytest.mark.skipif(shutil.which("git") is None, reason="needs git to say what git ignores")
+@pytest.mark.skipif(
+    os.name == "nt",
+    reason="a Windows file name cannot hold a tab, vertical tab or form feed, and loses a trailing space",
+)
 @pytest.mark.parametrize("pattern", [".env.[[:space:]]", ".env.[![:space:]]", ".env.[[:space:][:alpha:]]"])
 def test_secret_006_reads_space_as_gits_four_characters(tmp_path: Path, pattern: str) -> None:
     """git's `[:space:]` is space, tab, newline and carriage return; Python's adds the
@@ -1377,7 +1381,7 @@ def test_the_secret_reader_enforces_its_cap_in_the_read(tmp_path: Path, over: in
     text = _sized(f"ANTHROPIC_API_KEY={_PLACEHOLDER_ANTHROPIC}\n", _CAP + over)
     assert len(text.encode("utf-8")) == _CAP + over
     path = tmp_path / "config.env"
-    path.write_text(text, encoding="utf-8")
+    path.write_bytes(text.encode("utf-8"))
     rules = {f.rule_id for f in secret_exposure._scan_file_for_secrets(path, tmp_path)}
     assert rules == (set() if over else {"AAK-SECRET-001", "AAK-SECRET-004"})
     for rid in ("AAK-SECRET-001", "AAK-SECRET-002", "AAK-SECRET-003", "AAK-SECRET-004",
@@ -1389,9 +1393,9 @@ def test_the_key_file_reader_enforces_its_cap_in_the_read(tmp_path: Path) -> Non
     """A `.txt` holding a whole PEM key at the cap is reported for the key; one byte
     over is not read. A `.pem` over the cap is still reported by its name, as the
     stat-then-read reported one over the cap."""
-    (tmp_path / "at-cap.txt").write_text(_sized(_pem("PRIVATE KEY"), _CAP), encoding="utf-8")
-    (tmp_path / "over-cap.txt").write_text(_sized(_pem("PRIVATE KEY"), _CAP + 1), encoding="utf-8")
-    (tmp_path / "over-cap.pem").write_text(_sized(_pem("PRIVATE KEY"), _CAP + 1), encoding="utf-8")
+    (tmp_path / "at-cap.txt").write_bytes(_sized(_pem("PRIVATE KEY"), _CAP).encode("utf-8"))
+    (tmp_path / "over-cap.txt").write_bytes(_sized(_pem("PRIVATE KEY"), _CAP + 1).encode("utf-8"))
+    (tmp_path / "over-cap.pem").write_bytes(_sized(_pem("PRIVATE KEY"), _CAP + 1).encode("utf-8"))
     found = sorted(
         (f.file_path, f.evidence) for f in secret_exposure._check_private_key_files(tmp_path)
     )

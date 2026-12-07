@@ -2,6 +2,11 @@
 
 `refuse_symlinks`: on Windows a test skips where it would create a symlink.
 
+`home_env` / `set_home`: a home directory on every OS. Windows reads the home from
+USERPROFILE (`Path.home()`, `os.path.expanduser`), never HOME, so a test that set
+HOME alone read the isolated home `conftest.py` gives every test instead of its own,
+and a child process given HOME alone had none ("Could not determine home directory").
+
 The `timing` marker: a test that bounds the CPU or wall time a reader takes is
 marked, and the Windows and macOS legs run `pytest -m "not timing"`. Linear time
 is a property of the code, which the Linux legs prove; a slower runner image
@@ -24,6 +29,21 @@ import pytest
 
 #: Why a test that creates a symlink skips on the Windows leg.
 SYMLINK_SKIP_REASON = "creates a symlink, which the Windows leg does not test"
+
+#: Where `Path.home()` and `os.path.expanduser` find the home: HOME on Linux and
+#: macOS, USERPROFILE on Windows.
+HOME_VARIABLES = ("HOME", "USERPROFILE")
+
+
+def home_env(home: str | os.PathLike[str]) -> dict[str, str]:
+    """The environment entries that make ``home`` a child process's home on every OS."""
+    return dict.fromkeys(HOME_VARIABLES, os.fspath(home))
+
+
+def set_home(monkeypatch: pytest.MonkeyPatch, home: str | os.PathLike[str]) -> None:
+    """Make ``home`` this process's home on every OS for the test."""
+    for name, value in home_env(home).items():
+        monkeypatch.setenv(name, value)
 
 
 def refuse_symlinks(monkeypatch: pytest.MonkeyPatch) -> None:

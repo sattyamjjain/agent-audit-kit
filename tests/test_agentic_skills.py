@@ -357,7 +357,7 @@ def _skill(root: Path, body: str, name: str = "s", files: dict[str, str] | None 
     for rel, text in (files or {}).items():
         path = skill_dir / rel
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text, encoding="utf-8")
+        path.write_bytes(text.encode("utf-8"))  # exact bytes: the cap test counts them
     return skill_dir
 
 

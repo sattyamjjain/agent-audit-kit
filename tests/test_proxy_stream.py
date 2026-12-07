@@ -435,7 +435,10 @@ def test_an_unreachable_upstream_gets_502_and_is_logged(make_proxy: Any) -> None
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         closed_port = sock.getsockname()[1]
-    proxy = make_proxy(target=f"http://127.0.0.1:{closed_port}/mcp", connect_timeout=2.0)
+    # Windows refuses a connection to a closed loopback port only after about two
+    # seconds of retried SYNs, so a 2 s timeout ended the wait there first, and the
+    # proxy rightly logged a TimeoutError. The timeout leaves room for the refusal.
+    proxy = make_proxy(target=f"http://127.0.0.1:{closed_port}/mcp", connect_timeout=4.0)
     response, body = _post(proxy, _rpc(1, "ping"))
     assert response.status == 502 and b"did not answer" in body
     end = _wait_for(proxy, "end")

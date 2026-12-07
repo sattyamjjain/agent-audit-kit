@@ -28,6 +28,8 @@ from typing import Any
 
 import pytest
 
+from _os_legs import home_env
+
 from agent_audit_kit.scanners import _manifest_deps as m
 from agent_audit_kit.scanners._manifest_deps import declaration_lines, declarations
 
@@ -214,7 +216,7 @@ _TRACED = """
 def _child(script: str, *args: str) -> tuple[float, int]:
     out = subprocess.run(
         [sys.executable, "-c", textwrap.dedent(script), *args], capture_output=True, text=True, timeout=120,
-        cwd=ROOT, env={"PYTHONPATH": str(ROOT), "PATH": "", "HOME": tempfile.mkdtemp(prefix="aak-home-")},
+        cwd=ROOT, env={"PYTHONPATH": str(ROOT), "PATH": "", **home_env(tempfile.mkdtemp(prefix="aak-home-"))},
     )
     assert out.returncode == 0, out.stderr[-1000:]
     value, count = out.stdout.split()

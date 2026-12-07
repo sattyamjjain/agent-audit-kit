@@ -44,7 +44,8 @@ def _extension(home: Path, editor: str, folder: str, **files: str) -> Path:
     (path / "package.json").write_text(
         json.dumps({"name": "claude-code", "publisher": "Anthropic", "version": version}, indent=2))
     for name, text in files.items():
-        (path / name.replace("__", ".")).write_text(text)
+        # Exact bytes: a feed lists the digest of these, and Windows would write CRLF.
+        (path / name.replace("__", ".")).write_bytes(text.encode("utf-8"))
     return path
 
 

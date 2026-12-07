@@ -396,7 +396,7 @@ _SAFE_PIN_RULE = "AAK-MCP-SDK-CVE-2026-52869-001"  # mcp below 1.29.1: 1.29.0 ->
 
 def test_apply_fix_writes_a_safe_fix_inside_the_root_and_returns_the_diff(tmp_path: Path) -> None:
     root = _project(tmp_path)
-    (root / "requirements.txt").write_text("mcp==1.29.0\n", encoding="utf-8")
+    (root / "requirements.txt").write_bytes(b"mcp==1.29.0\n")  # LF on Windows too: the fix keeps the file's ends
     server = _server(root, allow_write=True)
     result = _ask(server, _call(1, "aak_apply_fix", {"path": "requirements.txt", "rule_id": _SAFE_PIN_RULE}))
     content = result["result"]["structuredContent"]

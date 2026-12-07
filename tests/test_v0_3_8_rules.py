@@ -221,7 +221,7 @@ def test_prtitle_ipi_reads_a_file_up_to_512_kb(tmp_path: Path, size: int, read: 
     body = "def review(event):\n    title = event.pull_request.title\n    client.messages.create(title)\n"
     text = "#" * (size - len(body) - 1) + "\n" + body
     assert len(text.encode("utf-8")) == size
-    (tmp_path / "review.py").write_text(text, encoding="utf-8")
+    (tmp_path / "review.py").write_bytes(text.encode("utf-8"))
     assert bool(prtitle_scan(tmp_path)[0]) is read
 
 

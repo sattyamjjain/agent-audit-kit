@@ -151,7 +151,7 @@ def _synthetic(tmp_path: Path) -> tuple[dict[str, Any], Path]:
     root = cache / "octo__demo-mcp"
     for rel, text in files.items():
         (root / rel).parent.mkdir(parents=True, exist_ok=True)
-        (root / rel).write_text(text, encoding="utf-8")
+        (root / rel).write_bytes(text.encode("utf-8"))  # the pinned blob SHA is of these bytes
     manifest = {
         "schema": 1,
         "retrieved": "2026-12-05",

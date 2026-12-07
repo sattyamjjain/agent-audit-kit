@@ -472,7 +472,7 @@ def test_deepseek_v4_reads_a_file_up_to_512_kb(tmp_path: Path, size: int, read: 
     padding = "#" * (size - len(_DEEPSEEK_HEAD) - len(_DEEPSEEK_BODY) - 1) + "\n"
     text = _DEEPSEEK_HEAD + padding + _DEEPSEEK_BODY
     assert len(text.encode("utf-8")) == size
-    (tmp_path / "app.py").write_text(text, encoding="utf-8")
+    (tmp_path / "app.py").write_bytes(text.encode("utf-8"))
     assert bool(deepseek_scan(tmp_path)[0]) is read
 
 

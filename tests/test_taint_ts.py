@@ -84,7 +84,7 @@ def _rules(root: Path) -> list[tuple[str, int]]:
 def _write(root: Path, name: str, text: str) -> Path:
     path = root / name
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text, encoding="utf-8")
+    path.write_bytes(text.encode("utf-8"))  # exact bytes: the cap test counts them
     return root
 
 

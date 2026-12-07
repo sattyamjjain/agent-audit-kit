@@ -70,7 +70,7 @@ def slice_(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
     for repo, text in _DIRECTIVES.items():
         target = cache / repo / "AGENTS.md"
         target.parent.mkdir(parents=True)
-        target.write_text(text, encoding="utf-8")
+        target.write_bytes(text.encode("utf-8"))  # the pinned SHA-256 is of these bytes
         records.append(_record(repo, text))
     results = run.run_benchmark(copy.deepcopy(records))
     return {"records": records, "results": results, "adjudication": run.adjudication_template(results),

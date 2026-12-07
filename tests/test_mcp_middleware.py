@@ -758,8 +758,8 @@ def _padded(text: str, size: int) -> str:
 @pytest.mark.parametrize(("size", "read"), [(512_000, True), (512_001, False)])
 def test_files_over_512_000_bytes_are_not_read(tmp_path: Path, size: int, read: bool) -> None:
     (tmp_path / "a").mkdir()
-    (tmp_path / "a" / "server.ts").write_text(_padded(EXPRESS, size), encoding="utf-8")
-    (tmp_path / "a" / "gateway.go").write_text(_padded(GATEWAY, size), encoding="utf-8")
+    (tmp_path / "a" / "server.ts").write_bytes(_padded(EXPRESS, size).encode("utf-8"))
+    (tmp_path / "a" / "gateway.go").write_bytes(_padded(GATEWAY, size).encode("utf-8"))
     findings, _ = mcp_middleware.scan(tmp_path)
     rules = sorted(f.rule_id for f in findings)
     assert rules == (["AAK-MCP-019", RULE, RULE] if read else [])

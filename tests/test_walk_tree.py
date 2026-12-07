@@ -30,6 +30,8 @@ from typing import Any, Callable
 
 import pytest
 
+from _os_legs import home_env
+
 from agent_audit_kit.engine import run_scan
 from agent_audit_kit.models import ScanResult
 from agent_audit_kit.scanners import _helpers
@@ -640,7 +642,7 @@ def test_an_expression_past_the_raised_limit_is_refused_per_file_never_a_crash(t
     out = subprocess.run(
         [sys.executable, "-c", textwrap.dedent(_PAST_THE_LIMIT), str(tmp_path), "9000"],
         capture_output=True, text=True, timeout=600, cwd=ROOT,
-        env={"PYTHONPATH": str(ROOT), "PATH": "", "HOME": tempfile.mkdtemp(prefix="aak-home-")},
+        env={"PYTHONPATH": str(ROOT), "PATH": "", **home_env(tempfile.mkdtemp(prefix="aak-home-"))},
     )
     assert out.returncode == 0, (out.returncode, out.stderr[-1000:])
     failures = json.loads(out.stdout)

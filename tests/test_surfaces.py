@@ -732,7 +732,8 @@ def test_no_client_reader_reads_an_unread_user_surface(tmp_path: Path, fake_home
     """No reader reads an unread user row's file, but a reader of the same file as another
     kind (none does today; the check stays for the next such row)."""
     paths = {_user_file(surface, fake_home).as_posix(): surface for surface in UNREAD_USER_ROWS}
-    assert len(paths) >= 5
+    # Four on Windows, where Goose's and Kilo Code's XDG config rows do not apply.
+    assert len(paths) >= (4 if surfaces.current_os() == "win32" else 5)
     project = tmp_path / "project"
     project.mkdir()
     read: dict[str, set[str]] = {}
@@ -811,6 +812,11 @@ def test_a_machine_scope_reader_reads_only_user_and_system_rows(fake_home: Path,
             _project(surface, fake_home)
         except (IsADirectoryError, NotADirectoryError, FileExistsError):
             continue  # a row naming a file where another row's probe made a folder (`.roo/rules`)
+        except PermissionError:
+            # Windows' answer to opening that folder as a file.
+            if os.name == "nt" and (fake_home / _concrete(surface.pattern)).is_dir():
+                continue
+            raise
     for surface in READ_USER_ROWS:
         _user_file(surface, fake_home)
     for surface in READ_SYSTEM_ROWS:

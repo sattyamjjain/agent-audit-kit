@@ -502,7 +502,7 @@ def test_load_blind_spots_are_stated(tmp_path: Path) -> None:
                     '"m = torch.load(p, weights_only=False)"]}]}',
     })
     padding = "#" * (SOURCE_MAX_BYTES + 1 - len(TORCH_LOAD)) + "\n"
-    (tmp_path / "big.py").write_text(padding + TORCH_LOAD, encoding="utf-8")
+    (tmp_path / "big.py").write_bytes((padding + TORCH_LOAD).encode("utf-8"))
     assert not _rules(_scan(tmp_path)[0], LOAD_RULE)
     limitations = RULES[LOAD_RULE].limitations
     assert SOURCE_MAX_BYTES == 512_000 and "a Python file over 512,000 bytes is not read" in limitations
@@ -511,7 +511,7 @@ def test_load_blind_spots_are_stated(tmp_path: Path) -> None:
 
 def test_a_file_at_the_source_cap_is_read(tmp_path: Path) -> None:
     padding = "#" * (SOURCE_MAX_BYTES - 1 - len(TORCH_LOAD)) + "\n"
-    (tmp_path / "big.py").write_text(padding + TORCH_LOAD, encoding="utf-8")
+    (tmp_path / "big.py").write_bytes((padding + TORCH_LOAD).encode("utf-8"))
     assert (tmp_path / "big.py").stat().st_size == SOURCE_MAX_BYTES
     assert _rules(_scan(tmp_path)[0], LOAD_RULE)
 

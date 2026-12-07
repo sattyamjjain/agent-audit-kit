@@ -37,6 +37,8 @@ from typing import Any
 
 import pytest
 
+from _os_legs import set_home
+
 from agent_audit_kit import engine, vuln_db
 from agent_audit_kit.output.json_report import REPORT_SCHEMA_VERSION
 from agent_audit_kit.playground import MAX_SNIPPET_BYTES, PLAYGROUND_FILENAMES, parse_problem, run_snippet
@@ -143,7 +145,7 @@ def test_only_the_bundled_feeds_are_read_and_the_home_is_put_back(
     home = tmp_path / "home"
     state = tmp_path / "aak-home" if aak_home else home / ".agent-audit-kit"
     _plant_feed_caches(state)
-    monkeypatch.setenv("HOME", str(home))
+    set_home(monkeypatch, home)
     if aak_home:
         monkeypatch.setenv("AAK_HOME", str(state))
     assert vuln_db.cached_db_path() == state / "vuln_db.json"
@@ -161,7 +163,7 @@ def test_only_the_bundled_feeds_are_read_and_the_home_is_put_back(
     origins = {name: feed.get("origin") for name, feed in report["dataFeeds"].items()}
     assert set(origins.values()) == {"bundled"}, origins
     assert all(state not in path.parents for path in reads), reads
-    assert os.environ["HOME"] == str(home)
+    assert os.environ["HOME"] == os.environ["USERPROFILE"] == str(home)
     assert os.environ.get("AAK_HOME") == (str(state) if aak_home else None)
     assert vuln_db.cached_db_path() == state / "vuln_db.json"
 

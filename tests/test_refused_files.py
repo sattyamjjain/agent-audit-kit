@@ -29,6 +29,8 @@ from pathlib import Path
 from typing import Callable
 
 import pytest
+
+from _os_legs import home_env
 import yaml
 from click.testing import CliRunner
 
@@ -471,7 +473,7 @@ def _child(code: str, *args: str, timeout: float = 120) -> str:
     out = subprocess.run(
         [sys.executable, "-c", textwrap.dedent(code), *args], capture_output=True, text=True,
         timeout=timeout, cwd=ROOT,
-        env={"PYTHONPATH": str(ROOT), "PATH": "", "HOME": tempfile.mkdtemp(prefix="aak-home-")},
+        env={"PYTHONPATH": str(ROOT), "PATH": "", **home_env(tempfile.mkdtemp(prefix="aak-home-"))},
     )
     assert out.returncode == 0, out.stderr[-1000:]
     return out.stdout.strip()
@@ -546,7 +548,7 @@ def _scan_in_child(root: Path, *python_flags: str) -> tuple[set[str], str]:
         [sys.executable, *python_flags, "-m", "agent_audit_kit.cli", "scan", str(root), "--format", "json",
          "-o", str(out), "--fail-on", "none"],
         capture_output=True, text=True, timeout=300, cwd=ROOT,
-        env={"PYTHONPATH": str(ROOT), "PATH": "", "HOME": tempfile.mkdtemp(prefix="aak-home-")},
+        env={"PYTHONPATH": str(ROOT), "PATH": "", **home_env(tempfile.mkdtemp(prefix="aak-home-"))},
     )
     assert proc.returncode == 0, proc.stderr[-1000:]
     return {f["ruleId"] for f in json.loads(out.read_text())["findings"]}, proc.stderr
@@ -1070,7 +1072,7 @@ def test_a_lockfile_of_escapes_is_read_in_the_memory_json_takes_to_parse_it() ->
     out = subprocess.run(
         [sys.executable, "-c", textwrap.dedent(_ESCAPES_PEAKS), "2000000"],
         capture_output=True, text=True, timeout=120, cwd=ROOT,
-        env={"PYTHONPATH": str(ROOT), "PATH": "", "HOME": tempfile.mkdtemp(prefix="aak-home-")},
+        env={"PYTHONPATH": str(ROOT), "PATH": "", **home_env(tempfile.mkdtemp(prefix="aak-home-"))},
     )
     assert out.returncode == 0, out.stderr[-1000:]
     parse, read = map(int, out.stdout.split())

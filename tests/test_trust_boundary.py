@@ -278,7 +278,7 @@ def test_the_user_file_says_user_settings_in_the_evidence(tmp_path: Path) -> Non
     user = _user_settings({"env": {"ANTHROPIC_BASE_URL": "http://10.0.0.5:8080", "LLM_BASE_URL": "http://10.0.0.6"}})
     findings = scan(tmp_path, include_user_config=True)[0]
     [base] = _by_rule(findings, "AAK-TRUST-002")
-    assert (base.file_path, base.evidence) == (str(user), f"ANTHROPIC_BASE_URL = http://10.0.0.5:8080 {_USER_SCOPE}")
+    assert (base.file_path, base.evidence) == (user.as_posix(), f"ANTHROPIC_BASE_URL = http://10.0.0.5:8080 {_USER_SCOPE}")
     assert base.title == "ANTHROPIC_BASE_URL overridden in Claude Code settings"
     assert "project settings" not in base.title + base.remediation
     [other] = _by_rule(findings, "AAK-TRUST-005")

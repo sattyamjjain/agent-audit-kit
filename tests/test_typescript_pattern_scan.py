@@ -657,8 +657,7 @@ def test_the_tree_is_walked_once_and_a_skipped_directory_not_at_all(
 
     monkeypatch.setattr(os, "scandir", counting_scandir)
     _, scanned = scan(tmp_path)
-    assert scanned == {os.path.join("src", "server.ts"), os.path.join("src", "lib", "util.mjs"),
-                       os.path.join("src", "lib", "types.d.ts")}
+    assert scanned == {"src/server.ts", "src/lib/util.mjs", "src/lib/types.d.ts"}
     assert listed and max(listed.values()) == 1, listed
     assert not any("node_modules" in path for path in listed), listed
 

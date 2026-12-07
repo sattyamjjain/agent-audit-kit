@@ -89,7 +89,7 @@ def scoped_slice(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, A
     for repo, (rel, text, client, kind) in _FILES.items():
         target = cache / repo / rel
         target.parent.mkdir(parents=True)
-        target.write_text(text, encoding="utf-8")
+        target.write_bytes(text.encode("utf-8"))  # the pinned SHA-256 is of these bytes
         records.append(_record(repo, rel, text, client, kind))
     results = scoped.run_scoped(copy.deepcopy(records))
     return {"records": records, "results": results, "sample": scoped.draw_sample(results), "dir": tmp_path}

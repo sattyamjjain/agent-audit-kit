@@ -126,7 +126,7 @@ def _write(root: Path, rel: str, content: str | bytes) -> Path:
     if isinstance(content, bytes):
         path.write_bytes(content)
     else:
-        path.write_text(content, encoding="utf-8")
+        path.write_bytes(content.encode("utf-8"))  # exact bytes: the cap test counts them
     return path
 
 

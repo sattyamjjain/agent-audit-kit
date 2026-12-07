@@ -278,7 +278,9 @@ def test_the_notice_applies_only_to_a_run_that_would_read_as_clean() -> None:
 def test_the_console_names_the_directory_and_the_count_shows_in_json_and_sarif() -> None:
     bare = ScanResult(files_scanned=1)
     console = console_results(bare, project_root=Path("/work/app"))
-    assert f"{NOTICE}/work/app (" in console and CLEAN not in console
+    # The directory as the OS spells it (`\work\app` on Windows): it names a place on
+    # this machine, not a path inside the scan.
+    assert f"{NOTICE}{Path('/work/app')} (" in console and CLEAN not in console
     assert console_results(bare, quiet=True) == ""
     assert json.loads(json_results(bare))["summary"]["agentSurfaceFiles"] == 0
     configured = ScanResult(files_scanned=1, agent_surface_files=1)

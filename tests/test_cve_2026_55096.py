@@ -129,7 +129,7 @@ def test_a_guard_imported_from_another_module_fires_on_the_fetch(tmp_path: Path)
     so the guard's name is what has to carry it."""
     findings, _ = scan(_upstream_tree(tmp_path, _GUARD_0_30_0))
     assert [(f.rule_id, f.file_path, f.line_number) for f in findings] == [
-        (TOCTOU, str(Path("src/tools/messages/file_handling.py")), 10)
+        (TOCTOU, "src/tools/messages/file_handling.py", 10)
     ]
 
 
@@ -138,7 +138,7 @@ def test_0_30_1_still_fires_because_the_fetch_resolves_again(tmp_path: Path) -> 
     resolves the name again at connect time, the CVE-2026-41488 shape."""
     findings, _ = scan(_upstream_tree(tmp_path, _GUARD_0_30_1))
     assert [(f.rule_id, f.file_path) for f in findings] == [
-        (TOCTOU, str(Path("src/tools/messages/file_handling.py")))
+        (TOCTOU, "src/tools/messages/file_handling.py")
     ]
 
 
