@@ -118,6 +118,7 @@ def _apply_config_defaults(
     include_advisory: bool = False,
     *,
     given: Collection[str] | None = None,
+    sources: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     """Merge config file defaults with CLI flags. CLI flags take priority.
 
@@ -144,6 +145,10 @@ def _apply_config_defaults(
     of the three applied, so the gate can say why a build failed that set no
     threshold.
 
+    `sources`, when given, is filled with where each merged value came from,
+    by `scan` parameter: `cli`, `file` or `default` (an org policy's clamp lines
+    name who asked, `policy.merge.setting_sources`).
+
     Raises:
         ValueError: The config's `max-feed-age` is not a whole number of days,
             0 or more, its `format` names no report (`SCAN_FORMATS`), its
@@ -166,6 +171,8 @@ def _apply_config_defaults(
             continue
         value = cli[key.param]
         from_cli = not key.repo_settable or cli_set(key, value, given)
+        if sources is not None:
+            sources[key.param] = "cli" if from_cli else "file" if config.get(key.name) is not None else "default"
         checked = _CHECKED.get(key.param)
         if checked is not None:
             merged[key.param] = checked(value if from_cli else None, config)

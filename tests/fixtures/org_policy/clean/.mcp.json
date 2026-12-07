@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "filesystem": {"command": "npx", "args": ["-y", "@modelcontextprotocol/server-filesystem", "."]},
+    "internal": {"type": "http", "url": "https://tools.acme.internal/mcp", "headers": {"Authorization": "Bearer ${ACME_TOKEN}"}},
+    "approved-wiki": {"command": "/opt/acme/bin/wiki-server"}
+  }
+}

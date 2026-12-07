@@ -9,6 +9,7 @@ from agent_audit_kit.malicious_feed import stale_feed_warnings
 from agent_audit_kit.models import Finding, ScanResult, Severity
 from agent_audit_kit.output.notices import (
     advisory_hidden_line,
+    policy_line,
     analysis_notes,
     no_agent_surface_notice,
     suppressed_summary,
@@ -260,6 +261,9 @@ def format_results(
     advisory = advisory_hidden_line(result.advisory_hidden)
     if advisory:
         lines.append(f"{DIM}{advisory}{RESET}")
+    policy = policy_line(result.policy)
+    if policy:
+        lines.append(f"{DIM}{policy}{RESET}")
 
     if show_score and result.score is not None and result.grade is not None:
         gc = GRADE_COLORS.get(result.grade, RESET)

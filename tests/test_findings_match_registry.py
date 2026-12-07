@@ -268,11 +268,21 @@ def test_registry_fields_are_overridden_only_where_listed() -> None:
     )
 
 
+#: Roots scanned under an org policy, so the AAK-ORGPOLICY rules (which report
+#: nothing without one) are compared too: (project, policy file).
+POLICY_SCAN_ROOTS = ((FIXTURES / "org_policy" / "project", FIXTURES / "org_policy" / "policy.yml"),)
+
+
 @pytest.fixture(scope="module")
 def emitted() -> list[Finding]:
+    from agent_audit_kit.policy import PolicySource, load_policy
+
     findings: list[Finding] = []
     for root in SCAN_ROOTS:
         findings.extend(run_scan(project_root=root).findings)
+    for root, policy_file in POLICY_SCAN_ROOTS:
+        policy = load_policy(PolicySource(policy_file.name, "--org-policy", path=policy_file))
+        findings.extend(run_scan(project_root=root, org_policy=policy).findings)
     return findings
 
 

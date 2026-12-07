@@ -55,6 +55,8 @@ The tables on this page are written from `agent_audit_kit/commands/_config_keys.
 | `inline-suppressions` | boolean | `true` | none | 0.7.0 | `false` turns `aak-ignore` comments off for this repository |
 | `sarif-suppressed` | `include` or `omit` | `include` | `--sarif-suppressed` | 0.7.0 | Whether SARIF keeps suppressed findings as results carrying `suppressions[]` |
 | `include-advisory` | boolean | `false` | `--include-advisory` | 0.7.0 | Also list the findings of advisory-tier rules, posture checks that fire on nearly every config (AAK-MCP-ATTEST-001); without it a report counts them and leaves them out, and so do the score and `fail-on` |
+| `extends` | path inside the project, or an https URL ending `#sha256=<hex>` | none | none | 0.7.0 | An org policy to run under ([org policy](../how-to/org-policy.md)); `--org-policy` and `AAK_ORG_POLICY` take precedence, and a URL is downloaded only with `--allow-policy-fetch` |
+| `severity-overrides` | rule id or `PREFIX-*` to a severity | none | none | 0.7.0 | `aak scan` reports these rules at another severity, after the advisory tier and before the score and `fail-on`; under an org policy an override may only raise one unless the policy's floor sets `repo-may-lower-severity: true` |
 | `gate` | map | none | none | 0.7.0 | The config-gate hooks' settings, in the table below; each can only make the hooks stricter than the hook command and the environment set them ([config-gate hooks](../config-gate.md#settings)) |
 | `accepts_locale_coverage_gap` | boolean | `false` | none | 0.3.26 | `true`, with a non-empty `justification`: AAK-EU-AI-ACT-ART15-LOCALE-001 reports nothing in this repository |
 | `accepts_sampling_risk` | boolean | `false` | none | 0.3.24 | `true`, with a non-empty `justification`: AAK-MCP-SAMPLING-001 does not report the server's source |
@@ -104,6 +106,9 @@ names the flag:
 | `--create-baseline FILE` | It writes a file and changes the exit code; it is an adoption step, not a setting |
 | `--extra-report FORMAT=PATH` | It writes files, and a scanned repository must not choose where `aak scan` writes one |
 | `--show-suppressed` | A console listing for the person running the scan |
+| `--org-policy SOURCE` | The org policy is the platform team's, set outside the repository (`AAK_ORG_POLICY` too); the config's `extends` is the form a repository can delete |
+| `--allow-policy-fetch` | It downloads the policy a URL names, and the repository's `extends` may name the URL |
+| `--require-policy-sha256 HEX` | It is the check that the policy in force is the platform team's |
 | `--config` | It chooses the file itself |
 | `--ci` | Shorthand for `--format sarif --fail-on high -o agent-audit-results.sarif` |
 <!-- config-cli-only:end -->

@@ -28,6 +28,10 @@ jobs:
   agent-audit-kit:
     docker:
       - image: cimg/python:3.12
+    # Your organization's policy (docs/how-to/org-policy.md), best set in a
+    # context the organization owns, outside the repository:
+    # environment:
+    #   AAK_ORG_POLICY: "policies/aak-policy.yml"
     steps:
       - checkout
       - run:

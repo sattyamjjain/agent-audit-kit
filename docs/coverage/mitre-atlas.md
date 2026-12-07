@@ -26,7 +26,7 @@ ATLAS describes what an adversary does. A version pin for a published vulnerabil
 
 ## Reviewed and derived
 
-**218 references on 170 of the 726 rules: 0 reviewed by a person, 218 derived.**
+**220 references on 172 of the 732 rules: 0 reviewed by a person, 220 derived.**
 
 A derived reference was not judged rule by rule. `agent_audit_kit/rules/taxonomy_map.py` gives it from the rule's category, from the rule's OWASP references (which a person reviewed), or from a per-rule row nobody has reviewed yet. A reference becomes reviewed when a person confirms it there (`REVIEWED`). Each rule's page says which kind its references are, and `rules.json` carries the same answer as `reference_provenance`.
 
@@ -34,7 +34,7 @@ A derived reference was not judged rule by rule. `agent_audit_kit/rules/taxonomy
 
 | Id | Title | Rules mapped | # rules | Reviewed / derived | Detection | Rule IDs |
 | --- | --- | :---: | :---: | :---: | --- | --- |
-| **AML.T0010** | Supply Chain Compromise | 3 or more | 21 | 0 / 21 | static; opt-in: `aak update`, `AAK_FETCH_SERVER_CARD_URL`; dynamic: out of scope | `AAK-AST02-001`, `AAK-MALICIOUS-EXTENSION-001`, `AAK-MALICIOUS-RELEASE-001`, `AAK-MALICIOUS-RELEASE-002`, `AAK-MARKETPLACE-003`, `AAK-MCP-005`, `AAK-MCP-007`, `AAK-MCP-ATTEST-001`, `AAK-MCP-CARD-003`, `AAK-MCP-EXT-001`, `AAK-MCP-MARKETPLACE-CONFIG-FETCH-001`, `AAK-MCP-PGEDGE-PLPERL-001`, `AAK-SKILL-INSTALL-MALICIOUS-001`, `AAK-SKILL-INSTALL-UNPINNED-002`, `AAK-STARTUP-HOOK-DOCKERFILE-001`, `AAK-STARTUP-HOOK-NPM-INSTALL-001`, `AAK-STARTUP-HOOK-PTH-001`, `AAK-STARTUP-HOOK-SITECUSTOMIZE-001`, `AAK-SUPPLY-001`, `AAK-SUPPLY-003`, `AAK-SUPPLY-004` |
+| **AML.T0010** | Supply Chain Compromise | 3 or more | 23 | 0 / 23 | static; opt-in: `--org-policy`, `aak update`, `AAK_FETCH_SERVER_CARD_URL`; dynamic: out of scope | `AAK-AST02-001`, `AAK-MALICIOUS-EXTENSION-001`, `AAK-MALICIOUS-RELEASE-001`, `AAK-MALICIOUS-RELEASE-002`, `AAK-MARKETPLACE-003`, `AAK-MCP-005`, `AAK-MCP-007`, `AAK-MCP-ATTEST-001`, `AAK-MCP-CARD-003`, `AAK-MCP-EXT-001`, `AAK-MCP-MARKETPLACE-CONFIG-FETCH-001`, `AAK-MCP-PGEDGE-PLPERL-001`, `AAK-ORGPOLICY-PACKAGE-DENIED-001`, `AAK-ORGPOLICY-PACKAGE-UNAPPROVED-001`, `AAK-SKILL-INSTALL-MALICIOUS-001`, `AAK-SKILL-INSTALL-UNPINNED-002`, `AAK-STARTUP-HOOK-DOCKERFILE-001`, `AAK-STARTUP-HOOK-NPM-INSTALL-001`, `AAK-STARTUP-HOOK-PTH-001`, `AAK-STARTUP-HOOK-SITECUSTOMIZE-001`, `AAK-SUPPLY-001`, `AAK-SUPPLY-003`, `AAK-SUPPLY-004` |
 | **AML.T0011.000** | User Execution: Unsafe AI Artifacts | 3 or more | 3 | 0 / 3 | static; dynamic: out of scope | `AAK-MODEL-LOAD-001`, `AAK-MODEL-PICKLE-001`, `AAK-MODEL-REMOTE-CODE-001` |
 | **AML.T0011.001** | User Execution: Malicious Package | 3 or more | 4 | 0 / 4 | static; opt-in: `aak update`; dynamic: out of scope | `AAK-MALICIOUS-EXTENSION-001`, `AAK-MALICIOUS-RELEASE-001`, `AAK-MALICIOUS-RELEASE-002`, `AAK-SKILL-INSTALL-MALICIOUS-001` |
 | **AML.T0029** | Denial of AI Service | 1-2 | 2 | 0 / 2 | static; dynamic: out of scope | `AAK-MCP-016`, `AAK-TASKS-004` |
@@ -64,6 +64,7 @@ Each entry, split into the parts AAK can and cannot judge, with one label per pa
 ### AML.T0010: Supply Chain Compromise
 
 - **static**: Launchers and server packages with no exact version, missing lockfiles, install scripts and Python startup hooks, unattested servers and unsigned server cards, marketplace configs fetched and spawned, typosquatted plugin names, unpinned skill resources, and releases the bundled malicious-release feed lists.
+- **opt-in: `--org-policy`**: Reads an organization's policy file and reports the MCP servers, hosts and packages its allow and deny lists name. Rules: AAK-ORGPOLICY-PACKAGE-DENIED-001, AAK-ORGPOLICY-PACKAGE-UNAPPROVED-001.
 - **opt-in: `aak update`**: Downloads advisory, malicious-release and vulnerability feeds fresher than the copies bundled with the release. Rules: AAK-MALICIOUS-EXTENSION-001, AAK-MALICIOUS-RELEASE-001, AAK-MALICIOUS-RELEASE-002, AAK-SKILL-INSTALL-MALICIOUS-001.
 - **opt-in: `AAK_FETCH_SERVER_CARD_URL`**: Fetches the MCP server card at that URL and audits it with the server-card rules. Rule: AAK-MCP-CARD-003.
 - **dynamic: out of scope**: A compromised package, image or tool that no feed lists yet.

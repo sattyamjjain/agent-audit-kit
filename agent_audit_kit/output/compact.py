@@ -18,7 +18,7 @@ from typing import Any
 from agent_audit_kit import __version__
 from agent_audit_kit.malicious_feed import stale_feed_warnings
 from agent_audit_kit.models import Finding, ScanResult, Severity
-from agent_audit_kit.output.notices import advisory_hidden_line
+from agent_audit_kit.output.notices import advisory_hidden_line, policy_line
 from agent_audit_kit.rules.links import rule_help_uri
 
 __all__ = [
@@ -89,6 +89,8 @@ def _notes(result: ScanResult, min_severity: Severity, below: int) -> list[str]:
         notes.append(f"{len(result.suppressed)} finding(s) suppressed by a waiver, a comment or the baseline")
     if result.advisory_hidden:
         notes.append(advisory_hidden_line(result.advisory_hidden))
+    if result.policy:
+        notes.append(policy_line(result.policy))
     notes.extend(stale_feed_warnings(result.data_feeds))
     return notes
 

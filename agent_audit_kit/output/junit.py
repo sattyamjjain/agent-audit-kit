@@ -157,6 +157,10 @@ def _properties(result: ScanResult, min_severity: Severity, fail_on: str) -> lis
     hidden = advisory_hidden(result)
     if hidden:
         props.append(("aak.advisory_hidden", str(hidden)))
+    # The org policy in force (`ScanResult.policy`): its name, source, SHA-256, and
+    # how many settings its floor changed and findings an override changed.
+    for key, value in (result.policy or {}).items():
+        props.append((f"aak.policy.{key}", value))
     return [f"      <property name={_attr(name)} value={_attr(value)}/>" for name, value in props]
 
 

@@ -10,6 +10,12 @@
       {
         "gap": false,
         "mode": "opt-in",
+        "opt_in": "--org-policy",
+        "text": "Reads an organization's policy file and reports the MCP servers, hosts and packages its allow and deny lists name. Rules: AAK-ORGPOLICY-PACKAGE-DENIED-001, AAK-ORGPOLICY-PACKAGE-UNAPPROVED-001."
+      },
+      {
+        "gap": false,
+        "mode": "opt-in",
         "opt_in": "aak update",
         "text": "Downloads advisory, malicious-release and vulnerability feeds fresher than the copies bundled with the release. Rules: AAK-MALICIOUS-EXTENSION-001, AAK-MALICIOUS-RELEASE-001, AAK-MALICIOUS-RELEASE-002, AAK-SKILL-INSTALL-MALICIOUS-001."
       },
@@ -450,6 +456,12 @@
       {
         "gap": false,
         "mode": "opt-in",
+        "opt_in": "--org-policy",
+        "text": "Reads an organization's policy file and reports the MCP servers, hosts and packages its allow and deny lists name. Rules: AAK-ORGPOLICY-HOST-DENIED-001, AAK-ORGPOLICY-HOST-UNAPPROVED-001, AAK-ORGPOLICY-PACKAGE-DENIED-001, AAK-ORGPOLICY-PACKAGE-UNAPPROVED-001, AAK-ORGPOLICY-SERVER-DENIED-001, AAK-ORGPOLICY-SERVER-UNAPPROVED-001."
+      },
+      {
+        "gap": false,
+        "mode": "opt-in",
         "opt_in": "aak pin",
         "text": "Records tool definitions, so later scans report a definition that changed, appeared or went away. Rules: AAK-RUGPULL-001, AAK-RUGPULL-002, AAK-RUGPULL-003."
       },
@@ -776,6 +788,12 @@
       {
         "gap": false,
         "mode": "opt-in",
+        "opt_in": "--org-policy",
+        "text": "Reads an organization's policy file and reports the MCP servers, hosts and packages its allow and deny lists name. Rules: AAK-ORGPOLICY-HOST-DENIED-001, AAK-ORGPOLICY-HOST-UNAPPROVED-001, AAK-ORGPOLICY-PACKAGE-DENIED-001, AAK-ORGPOLICY-PACKAGE-UNAPPROVED-001, AAK-ORGPOLICY-SERVER-DENIED-001, AAK-ORGPOLICY-SERVER-UNAPPROVED-001."
+      },
+      {
+        "gap": false,
+        "mode": "opt-in",
         "opt_in": "aak pin",
         "text": "Records tool definitions, so later scans report a definition that changed, appeared or went away. Rules: AAK-RUGPULL-001, AAK-RUGPULL-002, AAK-RUGPULL-003."
       },
@@ -970,6 +988,12 @@
       {
         "gap": false,
         "mode": "opt-in",
+        "opt_in": "--org-policy",
+        "text": "Reads an organization's policy file and reports the MCP servers, hosts and packages its allow and deny lists name. Rules: AAK-ORGPOLICY-PACKAGE-DENIED-001, AAK-ORGPOLICY-PACKAGE-UNAPPROVED-001."
+      },
+      {
+        "gap": false,
+        "mode": "opt-in",
         "opt_in": "aak update",
         "text": "Downloads advisory, malicious-release and vulnerability feeds fresher than the copies bundled with the release. Rules: AAK-KNOWN-VULN-001, AAK-KNOWN-VULN-002, AAK-KNOWN-VULN-003, AAK-MALICIOUS-EXTENSION-001, AAK-MALICIOUS-RELEASE-001, AAK-MALICIOUS-RELEASE-002, AAK-SUPPLY-006."
       },
@@ -998,6 +1022,12 @@
         "mode": "opt-in",
         "opt_in": "--probe-tls",
         "text": "Connects to the https endpoints the project names and reports one that chooses a classical key exchange. Rule: AAK-PQC-PROBE-001."
+      },
+      {
+        "gap": false,
+        "mode": "opt-in",
+        "opt_in": "--org-policy",
+        "text": "Reads an organization's policy file and reports the MCP servers, hosts and packages its allow and deny lists name. Rules: AAK-ORGPOLICY-HOST-DENIED-001, AAK-ORGPOLICY-HOST-UNAPPROVED-001, AAK-ORGPOLICY-SERVER-DENIED-001, AAK-ORGPOLICY-SERVER-UNAPPROVED-001."
       },
       {
         "gap": false,
@@ -1118,6 +1148,12 @@
         "mode": "static",
         "opt_in": "",
         "text": "Version pins and lockfiles, launchers with no exact version, startup hooks and install scripts, marketplace configs fetched and spawned, a missing security policy, and releases the bundled advisory and malicious-release feeds list."
+      },
+      {
+        "gap": false,
+        "mode": "opt-in",
+        "opt_in": "--org-policy",
+        "text": "Reads an organization's policy file and reports the MCP servers, hosts and packages its allow and deny lists name. Rules: AAK-ORGPOLICY-PACKAGE-DENIED-001, AAK-ORGPOLICY-PACKAGE-UNAPPROVED-001."
       },
       {
         "gap": false,
@@ -1287,6 +1323,12 @@
       },
       {
         "gap": false,
+        "mode": "opt-in",
+        "opt_in": "--org-policy",
+        "text": "Reads an organization's policy file and reports the MCP servers, hosts and packages its allow and deny lists name. Rules: AAK-ORGPOLICY-HOST-DENIED-001, AAK-ORGPOLICY-HOST-UNAPPROVED-001, AAK-ORGPOLICY-SERVER-DENIED-001, AAK-ORGPOLICY-SERVER-UNAPPROVED-001."
+      },
+      {
+        "gap": false,
         "mode": "dynamic",
         "opt_in": "",
         "text": "Which interfaces a running server binds and what the network lets reach it."
@@ -1388,6 +1430,12 @@
       {
         "gap": false,
         "mode": "opt-in",
+        "opt_in": "--org-policy",
+        "text": "Reads an organization's policy file and reports the MCP servers, hosts and packages its allow and deny lists name. Rules: AAK-ORGPOLICY-PACKAGE-DENIED-001, AAK-ORGPOLICY-PACKAGE-UNAPPROVED-001."
+      },
+      {
+        "gap": false,
+        "mode": "opt-in",
         "opt_in": "aak update",
         "text": "Downloads advisory, malicious-release and vulnerability feeds fresher than the copies bundled with the release. Rules: AAK-KNOWN-VULN-001, AAK-KNOWN-VULN-002, AAK-KNOWN-VULN-003, AAK-MALICIOUS-RELEASE-001, AAK-MALICIOUS-RELEASE-002, AAK-SUPPLY-006."
       },
@@ -1484,6 +1532,12 @@
         "mode": "static",
         "opt_in": "",
         "text": "Configs that name internal addresses, settings that start every server a project declares or set no allowlist, and clients that start workspace servers without approval."
+      },
+      {
+        "gap": false,
+        "mode": "opt-in",
+        "opt_in": "--org-policy",
+        "text": "Reads an organization's policy file and reports the MCP servers, hosts and packages its allow and deny lists name. Rules: AAK-ORGPOLICY-HOST-DENIED-001, AAK-ORGPOLICY-HOST-UNAPPROVED-001, AAK-ORGPOLICY-SERVER-DENIED-001, AAK-ORGPOLICY-SERVER-UNAPPROVED-001."
       },
       {
         "gap": false,
@@ -1640,6 +1694,12 @@
       {
         "gap": false,
         "mode": "opt-in",
+        "opt_in": "--org-policy",
+        "text": "Reads an organization's policy file and reports the MCP servers, hosts and packages its allow and deny lists name. Rules: AAK-ORGPOLICY-HOST-DENIED-001, AAK-ORGPOLICY-HOST-UNAPPROVED-001, AAK-ORGPOLICY-SERVER-DENIED-001, AAK-ORGPOLICY-SERVER-UNAPPROVED-001."
+      },
+      {
+        "gap": false,
+        "mode": "opt-in",
         "opt_in": "aak pin",
         "text": "Records tool definitions, so later scans report a definition that changed, appeared or went away. Rules: AAK-RUGPULL-001, AAK-RUGPULL-002, AAK-RUGPULL-003."
       },
@@ -1690,6 +1750,12 @@
         "mode": "opt-in",
         "opt_in": "--llm-scan",
         "text": "A model reads tool metadata and reports what it judges manipulative; the text goes to that model's provider. Rule: AAK-LLM-001."
+      },
+      {
+        "gap": false,
+        "mode": "opt-in",
+        "opt_in": "--org-policy",
+        "text": "Reads an organization's policy file and reports the MCP servers, hosts and packages its allow and deny lists name. Rules: AAK-ORGPOLICY-HOST-DENIED-001, AAK-ORGPOLICY-HOST-UNAPPROVED-001, AAK-ORGPOLICY-PACKAGE-DENIED-001, AAK-ORGPOLICY-PACKAGE-UNAPPROVED-001, AAK-ORGPOLICY-SERVER-DENIED-001, AAK-ORGPOLICY-SERVER-UNAPPROVED-001."
       },
       {
         "gap": false,
@@ -28118,6 +28184,274 @@
       "title": "OpenHands agent server from 1.20.1, no fixed release: an unreadable settings.json falls back to defaults that turn confirmation off"
     },
     {
+      "category": "mcp-config",
+      "cosai_mcp": [
+        "MCP-T8"
+      ],
+      "cve_references": [],
+      "detection": "opt-in: --org-policy",
+      "eu_ai_act": [
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L4"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-09",
+        "NIST-600-1-12"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Sign and verify MCP messages (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI04 Agentic Supply Chain Vulnerabilities"
+      ],
+      "owasp_llm_2025": [
+        "LLM03:2025"
+      ],
+      "owasp_mcp": [
+        "MCP09:2025 Shadow MCP Servers"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-ORGPOLICY-HOST-DENIED-001",
+      "severity": "high",
+      "title": "Remote MCP or agent endpoint on a host the policy denies"
+    },
+    {
+      "category": "mcp-config",
+      "cosai_mcp": [
+        "MCP-T8"
+      ],
+      "cve_references": [],
+      "detection": "opt-in: --org-policy",
+      "eu_ai_act": [
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L4"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-09",
+        "NIST-600-1-12"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Sign and verify MCP messages (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI04 Agentic Supply Chain Vulnerabilities"
+      ],
+      "owasp_llm_2025": [
+        "LLM03:2025"
+      ],
+      "owasp_mcp": [
+        "MCP09:2025 Shadow MCP Servers"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-ORGPOLICY-HOST-UNAPPROVED-001",
+      "severity": "medium",
+      "title": "Remote MCP or agent endpoint on a host not on the allow list"
+    },
+    {
+      "category": "supply-chain",
+      "cosai_mcp": [
+        "MCP-T11"
+      ],
+      "cve_references": [],
+      "detection": "opt-in: --org-policy",
+      "eu_ai_act": [
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [
+        "AML.T0010"
+      ],
+      "nist_ai_600_1": [
+        "NIST-600-1-12"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Sign and verify MCP messages (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI04 Agentic Supply Chain Vulnerabilities"
+      ],
+      "owasp_llm_2025": [
+        "LLM03:2025"
+      ],
+      "owasp_mcp": [
+        "MCP04:2025 Software Supply Chain Attacks & Dependency Tampering"
+      ],
+      "reference_provenance": {
+        "atlas_references": "derived",
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-ORGPOLICY-PACKAGE-DENIED-001",
+      "severity": "high",
+      "title": "Package the organization's policy denies, declared, locked or launched"
+    },
+    {
+      "category": "supply-chain",
+      "cosai_mcp": [
+        "MCP-T11"
+      ],
+      "cve_references": [],
+      "detection": "opt-in: --org-policy",
+      "eu_ai_act": [
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [
+        "AML.T0010"
+      ],
+      "nist_ai_600_1": [
+        "NIST-600-1-12"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Sign and verify MCP messages (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI04 Agentic Supply Chain Vulnerabilities"
+      ],
+      "owasp_llm_2025": [
+        "LLM03:2025"
+      ],
+      "owasp_mcp": [
+        "MCP04:2025 Software Supply Chain Attacks & Dependency Tampering"
+      ],
+      "reference_provenance": {
+        "atlas_references": "derived",
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-ORGPOLICY-PACKAGE-UNAPPROVED-001",
+      "severity": "medium",
+      "title": "MCP server launch of a package not on the allow list"
+    },
+    {
+      "category": "mcp-config",
+      "cosai_mcp": [
+        "MCP-T8"
+      ],
+      "cve_references": [],
+      "detection": "opt-in: --org-policy",
+      "eu_ai_act": [
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L4"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-09",
+        "NIST-600-1-12"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Sign and verify MCP messages (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI04 Agentic Supply Chain Vulnerabilities"
+      ],
+      "owasp_llm_2025": [
+        "LLM03:2025"
+      ],
+      "owasp_mcp": [
+        "MCP09:2025 Shadow MCP Servers"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-ORGPOLICY-SERVER-DENIED-001",
+      "severity": "high",
+      "title": "MCP server the organization's policy denies"
+    },
+    {
+      "category": "mcp-config",
+      "cosai_mcp": [
+        "MCP-T8"
+      ],
+      "cve_references": [],
+      "detection": "opt-in: --org-policy",
+      "eu_ai_act": [
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L4"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-09",
+        "NIST-600-1-12"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Sign and verify MCP messages (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI04 Agentic Supply Chain Vulnerabilities"
+      ],
+      "owasp_llm_2025": [
+        "LLM03:2025"
+      ],
+      "owasp_mcp": [
+        "MCP09:2025 Shadow MCP Servers"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-ORGPOLICY-SERVER-UNAPPROVED-001",
+      "severity": "medium",
+      "title": "MCP server not on the organization's allow list"
+    },
+    {
       "category": "trust-boundary",
       "cosai_mcp": [],
       "cve_references": [],
@@ -35183,10 +35517,10 @@
       "composition": 3,
       "hook-injection": 20,
       "legal-compliance": 19,
-      "mcp-config": 74,
+      "mcp-config": 78,
       "mcp-server-card": 4,
       "secret-exposure": 27,
-      "supply-chain": 360,
+      "supply-chain": 362,
       "taint-analysis": 49,
       "tool-poisoning": 40,
       "transport-security": 27,
@@ -35195,7 +35529,7 @@
     "by_cosai_mcp": {
       "MCP-T1": 181,
       "MCP-T10": 7,
-      "MCP-T11": 290,
+      "MCP-T11": 292,
       "MCP-T12": 4,
       "MCP-T2": 175,
       "MCP-T3": 200,
@@ -35203,27 +35537,27 @@
       "MCP-T5": 24,
       "MCP-T6": 6,
       "MCP-T7": 15,
-      "MCP-T8": 6,
+      "MCP-T8": 10,
       "MCP-T9": 1
     },
     "by_eu_ai_act": {
-      "Art. 10 - Data Governance": 397,
+      "Art. 10 - Data Governance": 403,
       "Art. 13 - Transparency": 45,
       "Art. 14 - Human Oversight": 32,
-      "Art. 15 - Robustness & Security": 551,
+      "Art. 15 - Robustness & Security": 557,
       "Art. 9 - Risk Management": 394
     },
     "by_maestro": {
       "MAESTRO-L1": 7,
       "MAESTRO-L2": 2,
-      "MAESTRO-L3": 497,
-      "MAESTRO-L4": 131,
+      "MAESTRO-L3": 499,
+      "MAESTRO-L4": 135,
       "MAESTRO-L5": 9,
       "MAESTRO-L6": 19,
       "MAESTRO-L7": 72
     },
     "by_mitre_atlas": {
-      "AML.T0010": 21,
+      "AML.T0010": 23,
       "AML.T0011.000": 3,
       "AML.T0011.001": 4,
       "AML.T0029": 2,
@@ -35252,25 +35586,25 @@
       "NIST-600-1-06": 5,
       "NIST-600-1-07": 29,
       "NIST-600-1-08": 2,
-      "NIST-600-1-09": 342,
-      "NIST-600-1-12": 406
+      "NIST-600-1-09": 346,
+      "NIST-600-1-12": 412
     },
     "by_nsa_mcp_csi": {
-      "Choose supported MCP projects when possible (p.10)": 395,
+      "Choose supported MCP projects when possible (p.10)": 401,
       "Constrain and sandbox tool execution (p.11)": 369,
       "Design for boundaries (p.10)": 555,
       "Filter and monitor output pipelines and chained execution (p.12)": 192,
       "Instrument for logging and detection (p.13)": 32,
-      "Scan local network for open or vulnerable MCP servers (p.14)": 487,
-      "Sign and verify MCP messages (p.12)": 514,
-      "Track and patch MCP related vulnerabilities (p.13)": 400,
+      "Scan local network for open or vulnerable MCP servers (p.14)": 493,
+      "Sign and verify MCP messages (p.12)": 520,
+      "Track and patch MCP related vulnerabilities (p.13)": 406,
       "Validate parameters (p.11)": 373
     },
     "by_owasp_agentic": {
       "ASI01": 23,
       "ASI02": 207,
       "ASI03": 218,
-      "ASI04": 393,
+      "ASI04": 399,
       "ASI05": 172,
       "ASI06": 9,
       "ASI07": 43,
@@ -35281,7 +35615,7 @@
     "by_owasp_llm_2025": {
       "LLM01:2025": 47,
       "LLM02:2025": 79,
-      "LLM03:2025": 393,
+      "LLM03:2025": 399,
       "LLM04:2025": 1,
       "LLM05:2025": 204,
       "LLM06:2025": 219,
@@ -35293,45 +35627,45 @@
       "MCP01:2025": 56,
       "MCP02:2025": 42,
       "MCP03:2025": 23,
-      "MCP04:2025": 292,
+      "MCP04:2025": 294,
       "MCP05:2025": 204,
       "MCP06:2025": 6,
       "MCP07:2025": 150,
       "MCP08:2025": 4,
-      "MCP09:2025": 6,
+      "MCP09:2025": 10,
       "MCP10:2025": 24
     },
     "by_severity": {
       "critical": 133,
-      "high": 323,
+      "high": 326,
       "info": 11,
       "low": 40,
-      "medium": 219
+      "medium": 222
     },
     "reference_provenance": {
       "cosai_mcp": {
-        "derived": 933,
+        "derived": 939,
         "reviewed": 0
       },
       "maestro": {
-        "derived": 737,
+        "derived": 743,
         "reviewed": 0
       },
       "mitre_atlas": {
-        "derived": 218,
+        "derived": 220,
         "reviewed": 0
       },
       "nist_ai_600_1": {
-        "derived": 812,
+        "derived": 822,
         "reviewed": 0
       },
       "owasp_llm_2025": {
-        "derived": 967,
+        "derived": 973,
         "reviewed": 0
       }
     },
     "total_cves_covered": 653,
-    "total_rules": 726
+    "total_rules": 732
   },
   "tool": "agent-audit-kit"
 }

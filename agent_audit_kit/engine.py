@@ -15,6 +15,7 @@ from agent_audit_kit.surfaces import SURFACE_SCOPES, count_agent_surfaces
 
 if TYPE_CHECKING:
     from agent_audit_kit.custom_rules.model import CustomRule
+    from agent_audit_kit.policy.model import OrgPolicy
 
 # What other code may import from here; `run_scan` is also part of the package's
 # public API (`agent_audit_kit.__all__`, docs/reference/python-api.md). Every
@@ -42,6 +43,10 @@ class ScannerRegistration:
 #: system rows (`surfaces.host_files`), never walking a tree. A machine scan runs only
 #: the scanners that declare `surface_scope`.
 _HOST_KWARGS = ["include_user_config", "surface_scope"]
+
+#: The org-policy scanner's display name: `aak scan` files a policy file the capped
+#: reader refuses against it, so the INCOMPLETE line names it.
+ORG_POLICY_SCANNER = "Org policy allow and deny lists (AAK-ORGPOLICY-*)"
 
 _OPTIONAL_SCANNERS: list[tuple[str, str, list[str]]] = [
     ("agent_config", "Agent config", _HOST_KWARGS),
@@ -196,6 +201,8 @@ _OPTIONAL_SCANNERS: list[tuple[str, str, list[str]]] = [
     ("llm_gateway_config", "LLM gateway configs: LiteLLM proxy keys, weak master key, forwarded-for allow-list", []),
     ("vector_store_deploy", "Vector stores a compose file runs with no authentication on a published port", []),
     ("guardrail_config", "NeMo Guardrails configurations with no input or output rail", []),
+    # Reads nothing unless `run_scan` is given an org policy with allow or deny lists.
+    ("org_policy", ORG_POLICY_SCANNER, ["org_policy", *_HOST_KWARGS]),
 ]
 
 
@@ -424,6 +431,7 @@ def run_scan(
     only_modules: frozenset[str] | None = None,
     scope: str = "project",
     custom_rules: Sequence[CustomRule] = (),
+    org_policy: OrgPolicy | None = None,
 ) -> ScanResult:
     """Run every registered scanner over `project_root` and assemble the result.
 
@@ -450,6 +458,11 @@ def run_scan(
     `ignore_paths` apply to them, and `rules_evaluated` counts them. They do not run
     under `only_modules`. A caller that formats the result wraps the scan and the
     formatting in `rules.lookup.active(custom_rules)`, so the reports can describe them.
+
+    `org_policy` (`policy.load_policy`, `aak scan --org-policy`) is what the
+    `org_policy` scanner judges the project against (AAK-ORGPOLICY-*); None, or a
+    policy with no allow or deny list, makes it read nothing. Its floor and
+    severity overrides are applied by `aak scan`, not here.
     """
     return _scan(
         project_root,
@@ -463,6 +476,7 @@ def run_scan(
         only_modules=only_modules,
         scope=scope,
         custom_rules=custom_rules,
+        org_policy=org_policy,
     )
 
 
@@ -480,6 +494,7 @@ def _scan(
     files_read: dict[str, set[str]] | None = None,
     scope: str = "project",
     custom_rules: Sequence[CustomRule] = (),
+    org_policy: OrgPolicy | None = None,
 ) -> ScanResult:
     """`run_scan`'s body. `files_read`, when given, is filled with the files each
     module reported reading (POSIX, relative to the root), keyed by module name:
@@ -512,6 +527,7 @@ def _scan(
         "include_user_config": include_user_config,
         "ignore_paths": ignore_paths,
         "surface_scope": scope,
+        "org_policy": org_policy,
     }
 
     # A file a scanner's parser refuses (nested too deep, YAML aliases grown too

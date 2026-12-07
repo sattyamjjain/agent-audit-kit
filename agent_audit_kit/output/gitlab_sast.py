@@ -127,7 +127,7 @@ def _vulnerability(finding: Finding, vuln_id: str) -> dict[str, Any]:
 
 def _messages(result: ScanResult, records: list[Finding]) -> list[dict[str, str]]:
     from agent_audit_kit.malicious_feed import stale_feed_warnings
-    from agent_audit_kit.output.notices import advisory_hidden_line
+    from agent_audit_kit.output.notices import advisory_hidden_line, policy_line
 
     messages = [
         {"level": "warn", "value": f"{f.rule_id} {location(f)}: {f.evidence or 'did not finish'}"}
@@ -137,6 +137,8 @@ def _messages(result: ScanResult, records: list[Finding]) -> list[dict[str, str]
     hidden = advisory_hidden(result)
     if hidden:
         messages.append({"level": "info", "value": advisory_hidden_line(hidden)})
+    if result.policy:
+        messages.append({"level": "info", "value": policy_line(result.policy)})
     if result.suppressed:
         count = len(result.suppressed)
         messages.append({

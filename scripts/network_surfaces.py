@@ -177,6 +177,27 @@ NETWORK_SURFACES: tuple[NetworkSurface, ...] = (
     ),
     NetworkSurface(
         command="scan",
+        trigger="`--allow-policy-fetch`, for an org policy named by an https URL that is not in the cache",
+        flag="--allow-policy-fetch",
+        env="",
+        endpoints=(
+            "The host of the policy URL (`--org-policy`, `AAK_ORG_POLICY` or a config's `extends`), on a "
+            "public address only (never loopback, private, link-local or cloud metadata ones), and at most "
+            "3 redirects, each https and checked again; 10 seconds in all"
+        ),
+        sends="One GET with AgentAuditKit's User-Agent; no cookie, credential or project data",
+        auth_used="None: a URL with credentials in it is refused; download a private policy yourself and pass its path",
+        repo_settable=False,
+        notes=(
+            "Command line only. A repository's `extends` may name the URL, so the bytes must match the URL's "
+            "`#sha256=` pin before they are used; at most 1 MB is read, and the copy is kept in "
+            "`AAK_HOME/policy-cache/`, which later runs read without the flag"
+        ),
+        modules=("agent_audit_kit/policy/fetch.py",),
+        also=("policy show",),
+    ),
+    NetworkSurface(
+        command="scan",
         trigger="`--advisories OWNER/NAME`",
         flag="--advisories",
         env="",
@@ -529,6 +550,18 @@ NETWORK_SURFACES: tuple[NetworkSurface, ...] = (
     ),
     NetworkSurface(
         command=ACTION,
+        trigger="`allow-policy-fetch`, default `'false'`",
+        flag="allow-policy-fetch",
+        env="",
+        endpoints="As `aak scan --allow-policy-fetch`: the host of the `org-policy` URL, on a public address only",
+        sends="One GET with AgentAuditKit's User-Agent",
+        auth_used="None",
+        repo_settable=False,
+        notes="Off by default; set it only with an `org-policy` URL pinned by `#sha256=`",
+        modules=("entrypoint.sh",),
+    ),
+    NetworkSurface(
+        command=ACTION,
         trigger="`comment-on-pr`, default `'true'`",
         flag="comment-on-pr",
         env="",
@@ -670,6 +703,10 @@ COMMAND_NETWORK: dict[str, str] = {
     "parity": "No",
     "pin": "Only with `--live`, which lists the configured MCP servers (stdio ones after your approval)",
     "pipelock import": "No",
+    "policy show": (
+        "Only with `--allow-policy-fetch`, for an org policy URL that is not in the cache (one GET to that host)"
+    ),
+    "policy validate": "No (it reads a local file)",
     "proxy": "With `--target`: listens on 127.0.0.1 `--port` and forwards each request to it; `--stdio` connects nowhere",
     "report": "Only with `AAK_FETCH_SERVER_CARD_URL` set, which its scan reads as `aak scan` does",
     "rule lint": "No",
@@ -680,7 +717,8 @@ COMMAND_NETWORK: dict[str, str] = {
     "sbom": "No",
     "scan": (
         "Only with `--verify-secrets`, `--probe-tls`, `--llm-scan` (a local Ollama model stays on "
-        "the machine), `--advisories`, `--live` (which also starts the stdio servers you approve), or "
+        "the machine), `--advisories`, `--live` (which also starts the stdio servers you approve), "
+        "`--allow-policy-fetch` (an org policy URL not in the cache), or "
         "`AAK_FETCH_SERVER_CARD_URL` set; --machine and --include-user-config read local files only"
     ),
     "scanners": "No",

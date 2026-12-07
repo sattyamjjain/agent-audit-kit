@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/sattyamjjain/agent-audit-kit/blob/main/schema/policy-v1.schema.json",
+  "title": "AgentAuditKit org policy (policy-v1)",
+  "description": "An organization's policy for aak scan --org-policy, AAK_ORG_POLICY or the extends key of .agent-audit-kit.yml. For an editor's completion and red underlines; aak policy validate checks more than this schema can (each rule id against the release, each host pattern as a URL reader reads it). docs/reference/policy.md is generated from this file.",
+  "type": "object",
+  "required": ["schemaVersion", "name"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {"const": "policy-v1", "description": "Always `policy-v1`."},
+    "name": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$", "description": "The policy's name, printed in every clamp line, finding and report (1 to 64 letters, digits, `.`, `_` or `-`)."},
+    "description": {"type": "string", "description": "Free text for the people who read the file; AAK does not read it."},
+    "defaults": {"type": "object", "description": "Keys of .agent-audit-kit.yml applied under the repository's own config: a repository may change them. `custom-rules`, `waivers`, `baseline`, `extends` and `severity-overrides` are refused here."},
+    "floor": {"$ref": "#/$defs/floor"},
+    "severity-overrides": {"$ref": "#/$defs/overrides"},
+    "servers": {"$ref": "#/$defs/serverLists"},
+    "hosts": {"$ref": "#/$defs/hostLists"},
+    "packages": {"$ref": "#/$defs/packageLists"}
+  },
+  "$defs": {
+    "severity": {"enum": ["critical", "high", "medium", "low", "info"]},
+    "rulePattern": {"type": "string", "pattern": "^[A-Z][A-Z0-9-]*\\*?$", "description": "A rule id, or a prefix ending in `*` (`AAK-SECRET-*`)."},
+    "ruleList": {"type": "array", "maxItems": 1000, "items": {"$ref": "#/$defs/rulePattern"}},
+    "floor": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "What a repository's config or a flag may only make stricter.",
+      "properties": {
+        "fail-on": {"enum": ["critical", "high", "medium", "low", "none"], "description": "The gate: a looser `--fail-on` or `fail-on` is raised to this."},
+        "severity": {"$ref": "#/$defs/severity", "description": "The highest reporting floor allowed: a `--severity` or `severity` above it is lowered to it."},
+        "max-feed-age": {"type": "integer", "minimum": 1, "description": "Days: a larger `max-feed-age`, or 0 (no age test), is brought down to it."},
+        "fail-on-stale-feed": {"type": "boolean", "description": "`true` turns `--fail-on-stale-feed` on."},
+        "allow-scanner-failure": {"type": "boolean", "description": "`false` refuses `--allow-scanner-failure`, so an incomplete scan always exits 1."},
+        "include-advisory": {"type": "boolean", "description": "`true` lists advisory-tier findings and gates on them, as `--include-advisory` does."},
+        "locked-rules": {"$ref": "#/$defs/ruleList", "description": "Rules no `--rules`, preset, `exclude-rules`, waiver, `aak-ignore` comment or baseline can turn off. The AAK-ORGPOLICY rules are always locked while the policy has an allow or deny list."},
+        "allowed-ignore-paths": {"type": "array", "maxItems": 1000, "items": {"type": "string", "minLength": 1}, "description": "Path globs an `ignore-paths` entry must fall under (`vendor/**`); any other is scanned anyway. Absent: any path may be ignored."},
+        "repo-may-lower-severity": {"type": "boolean", "description": "`true` lets a repository's `severity-overrides` lower a severity; by default they may only raise one."},
+        "waivers": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Bounds on the repository's waivers.",
+          "properties": {
+            "max-days": {"type": "integer", "minimum": 1, "description": "A waiver's `expires` further out than this many days from the scan is brought in to that day."},
+            "forbid-rules": {"$ref": "#/$defs/ruleList", "description": "Rules no waiver may accept."}
+          }
+        }
+      }
+    },
+    "overrides": {
+      "type": "object",
+      "maxProperties": 1000,
+      "description": "Rule id or `PREFIX-*` to the severity reported. An exact id beats a prefix, a longer prefix a shorter one; the repository's own `severity-overrides` apply after these.",
+      "propertyNames": {"pattern": "^[A-Z][A-Z0-9-]*\\*?$"},
+      "additionalProperties": {"$ref": "#/$defs/severity"}
+    },
+    "serverPattern": {"type": "string", "maxLength": 512, "pattern": "^(npm|pypi|nuget|image|host|name|command):[^\\[\\]]+$", "description": "`<kind>:<glob>`: kind npm, pypi or nuget (a launched package), image, host, name (the server's key) or command (its file name); `*` and `?` are the only wildcards."},
+    "serverLists": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "MCP servers, judged by AAK-ORGPOLICY-SERVER-DENIED-001 and -UNAPPROVED-001.",
+      "properties": {
+        "allow": {"type": "array", "maxItems": 1000, "items": {"$ref": "#/$defs/serverPattern"}},
+        "deny": {"type": "array", "maxItems": 1000, "items": {"$ref": "#/$defs/serverPattern"}}
+      }
+    },
+    "hostPattern": {"type": "string", "maxLength": 512, "pattern": "^[^\\[\\]]+$", "description": "A host glob, `host:` optional: `*.example.com` matches every host below example.com at any depth; ports are ignored."},
+    "hostLists": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Remote MCP and agent endpoints, judged by AAK-ORGPOLICY-HOST-DENIED-001 and -UNAPPROVED-001.",
+      "properties": {
+        "allow": {"type": "array", "maxItems": 1000, "items": {"$ref": "#/$defs/hostPattern"}},
+        "deny": {"type": "array", "maxItems": 1000, "items": {"$ref": "#/$defs/hostPattern"}}
+      }
+    },
+    "packageEntry": {"type": "string", "maxLength": 512, "pattern": "^(npm|pypi|nuget):[^*?\\[\\]]+$", "description": "`<registry>:<name>`, optionally `==<version>` or `@<version>`: one package, never a glob."},
+    "packageLists": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Packages, judged by AAK-ORGPOLICY-PACKAGE-DENIED-001 (declared, locked or launched) and -UNAPPROVED-001 (MCP server launches only).",
+      "properties": {
+        "allow": {"type": "array", "maxItems": 1000, "items": {"$ref": "#/$defs/packageEntry"}},
+        "deny": {"type": "array", "maxItems": 1000, "items": {"$ref": "#/$defs/packageEntry"}}
+      }
+    }
+  }
+}

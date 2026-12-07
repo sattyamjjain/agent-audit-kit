@@ -1,5 +1,5 @@
 name: 'AgentAuditKit MCP Security Scan'
-description: 'AgentAuditKit — MCP Security Scan (726 rules, OWASP Agentic Top 10 + MCP Top 10)'
+description: 'AgentAuditKit — MCP Security Scan (732 rules, OWASP Agentic Top 10 + MCP Top 10)'
 author: 'sattyamjjain'
 
 branding:
@@ -85,8 +85,22 @@ inputs:
     default: ''
   feed-bundle:
     description: 'Path in the workspace to a feed bundle: aak-feeds-X.Y.Z.tar.gz from a release, or one `agent-audit-kit update --export` wrote, with its .sha256 file beside it. When set, the Action runs `agent-audit-kit update --import <this path>` before the scan instead of update-feeds, so the scan reads those feeds and nothing is downloaded. The image has no sigstore, so check the signature in an earlier step (`agent-audit-kit verify-bundle BUNDLE --signature BUNDLE.sigstore.json --tag vX.Y.Z` with the verify extra). A refused import is a warning, and the scan runs with the feeds already on hand. Empty leaves it to update-feeds. See https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/how-to/air-gapped-ci.md'
+    required: false
+    default: ''
   extra-reports:
     description: 'More reports of the same scan, one FORMAT=PATH per line (junit=aak-junit.xml, gitlab-sast=gl-sast-report.json, csv=aak.csv, html=aak.html, or any other format value); each is passed to the scan as --extra-report and holds the same findings as the SARIF. Paths are relative to the workspace. Empty writes none.'
+    required: false
+    default: ''
+  org-policy:
+    description: 'Your organization''s policy for this scan, as `agent-audit-kit scan --org-policy` takes it: a path in the workspace, or an https URL ending `#sha256=<hex>`. Its floor holds the gate, severity, feed age, locked rules, ignored paths and waivers to what it sets, whatever the repository''s .agent-audit-kit.yml says, and its allow and deny lists report MCP servers, hosts and packages (AAK-ORGPOLICY-*). Set it in the workflow your platform team owns. Empty runs without one, unless the repository''s config names one with extends. See https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/how-to/org-policy.md'
+    required: false
+    default: ''
+  allow-policy-fetch:
+    description: 'true lets the scan download an org-policy URL (10 s, 1 MB, public addresses only); the bytes must match the URL''s #sha256= pin. Off by default: the scan then makes no connection for a policy.'
+    required: false
+    default: 'false'
+  require-policy-sha256:
+    description: 'The SHA-256 the org policy in force must have; the scan exits 2 when it differs or no policy is in force, so a repository cannot drop or swap the policy its config names. Empty skips the check.'
     required: false
     default: ''
 
@@ -129,3 +143,6 @@ runs:
     - ${{ inputs.badge-json }}
     - ${{ inputs.feed-bundle }}
     - ${{ inputs.extra-reports }}
+    - ${{ inputs.org-policy }}
+    - ${{ inputs.allow-policy-fetch }}
+    - ${{ inputs.require-policy-sha256 }}

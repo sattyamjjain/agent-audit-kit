@@ -49,6 +49,9 @@ SLOTS = [
     "badge-json",             # 18
     "feed-bundle",            # 19
     "extra-reports",          # 20
+    "org-policy",             # 21
+    "allow-policy-fetch",     # 22
+    "require-policy-sha256",  # 23
 ]
 
 
@@ -70,12 +73,12 @@ def test_args_follow_the_slot_table() -> None:
 
 def test_the_entrypoint_reads_each_input_from_its_slot_with_the_same_default() -> None:
     text = ENTRYPOINT.read_text(encoding="utf-8")
-    documented = re.findall(r'^#\s+\$(\d+)\s+=\s+([a-z-]+)\s+\(default: "([^"]*)"', text, re.M)
+    documented = re.findall(r'^#\s+\$(\d+)\s+=\s+([a-z0-9-]+)\s+\(default: "([^"]*)"', text, re.M)
     assert [(int(n), name) for n, name, _ in documented] == list(enumerate(SLOTS, start=1))
 
     read = {
         int(n): (name, default)
-        for name, n, default in re.findall(r'^INPUT_([A-Z_]+)="\$\{(\d+):-(.*)\}"$', text, re.M)
+        for name, n, default in re.findall(r'^INPUT_([A-Z0-9_]+)="\$\{(\d+):-(.*)\}"$', text, re.M)
     }
     defaults = _defaults()
     for slot, name in enumerate(SLOTS, start=1):

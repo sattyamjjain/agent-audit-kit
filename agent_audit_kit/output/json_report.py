@@ -63,6 +63,10 @@ def _finding_to_dict(finding: Finding, line_cache: LineCache) -> dict:
     }
     if finding.related_locations:
         d["relatedLocations"] = finding.related_locations
+    if finding.original_severity is not None:
+        # The registry's severity, when an org policy's or the repository's
+        # `severity-overrides` changed `severity`; absent otherwise.
+        d["originalSeverity"] = finding.original_severity.value
     if is_custom(finding.rule_id):
         # A finding of a custom rule (a rule file's, not AAK's); absent otherwise.
         d["origin"] = "custom"
@@ -177,6 +181,11 @@ def format_results(
         # `total` or the counts above. Written only when one was hidden, so a run
         # with `--include-advisory` writes the same document as before the tier.
         report["summary"]["advisoryHidden"] = result.advisory_hidden
+    if result.policy is not None:
+        # The org policy in force (`--org-policy`, `AAK_ORG_POLICY` or `extends`):
+        # its name, where it was read, its SHA-256, and how many settings its floor
+        # changed and findings a severity override changed. Absent without one.
+        report["policy"] = result.policy
     if result.suppressed:
         report["suppressedFindings"] = [
             _finding_to_dict(f, cache) for f in result.suppressed if f.severity >= min_severity

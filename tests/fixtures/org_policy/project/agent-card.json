@@ -1,0 +1,8 @@
+{
+  "name": "Fixture agent",
+  "description": "An A2A Agent Card whose endpoint the fixture policy denies.",
+  "url": "https://agent.ngrok.io/a2a",
+  "version": "1.0.0",
+  "capabilities": {"streaming": false},
+  "skills": []
+}

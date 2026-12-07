@@ -189,6 +189,10 @@ class Finding:
     cosai_mcp_references: list[str] = field(default_factory=list)
     nist_ai_600_1_references: list[str] = field(default_factory=list)
     maestro_references: list[str] = field(default_factory=list)
+    # The registry's severity when an org policy's or the repository's
+    # `severity-overrides` changed `severity` (`policy.overrides`); None
+    # otherwise. Last, so positional construction is not moved by it.
+    original_severity: Severity | None = None
 
     def __setattr__(self, name: str, value: object) -> None:
         """Redact credentials from evidence whenever it is set.
@@ -277,6 +281,12 @@ class ScanResult:
     # None of them is in a count, the score or a build gate; every report with room
     # for it says how many (an editor's diagnostics have none). 0 when none was hidden.
     advisory_hidden: int = 0
+    # The org policy in force (`agent_audit_kit.policy`), None without one:
+    # {"name", "source" (a path, or a URL without its query), "sha256", "clamps"
+    # (how many settings its floor changed), "overrides" (how many findings a
+    # severity override changed)}, every value a string. JSON writes it as the
+    # top-level `policy`, SARIF in the run's property bag.
+    policy: dict[str, str] | None = None
 
     @property
     def critical_count(self) -> int:

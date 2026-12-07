@@ -250,6 +250,10 @@ def _finding_to_result(
     # per-finding copy goes in a valid property bag.
     if finding.remediation:
         result.setdefault("properties", {})["remediation"] = finding.remediation
+    if finding.original_severity is not None:
+        # `level` follows the severity a policy's or repository's override set; the
+        # registry's is kept here.
+        result.setdefault("properties", {})["originalSeverity"] = finding.original_severity.value
 
     # relatedLocations: other artifacts that together with the primary location
     # constitute the finding (e.g. the individual skills whose capability union
@@ -419,6 +423,9 @@ def format_results(
         # Findings of advisory-tier rules (`rules.tiers`) the scan or check left out of
         # `results` because `--include-advisory` was not given; written only then.
         properties["advisoryHidden"] = result.advisory_hidden
+    if result.policy is not None:
+        # The org policy in force, as JSON's top-level `policy`; written only then.
+        properties["policy"] = result.policy
     sarif_doc["runs"][0]["properties"] = properties
     if result.notices:
         # Suppression notices (SARIF 2.1.0 §3.20.22): about how the run was

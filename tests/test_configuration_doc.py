@@ -18,7 +18,7 @@ from agent_audit_kit.commands._config_keys import CONFIG_KEYS
 REPO = Path(__file__).resolve().parent.parent
 PAGE = REPO / "docs" / "reference" / "configuration.md"
 _ROW_RE = re.compile(r"^\| `([a-z_-]+)` \|", re.M)
-_FLAG_RE = re.compile(r"^\| (?:`-\w`, )?`(--[a-z-]+)", re.M)
+_FLAG_RE = re.compile(r"^\| (?:`-\w`, )?`(--[a-z0-9-]+)", re.M)
 
 
 def _region(name: str) -> str:

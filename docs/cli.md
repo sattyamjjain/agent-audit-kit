@@ -23,7 +23,7 @@ and which credential is read.
 
 | Command | What it does | Network |
 |---|---|---|
-| [`aak scan`](#scan-flags) | Scan a project for MCP agent security vulnerabilities. | Only with `--verify-secrets`, `--probe-tls`, `--llm-scan` (a local Ollama model stays on the machine), `--advisories`, `--live` (which also starts the stdio servers you approve), or `AAK_FETCH_SERVER_CARD_URL` set; --machine and --include-user-config read local files only |
+| [`aak scan`](#scan-flags) | Scan a project for MCP agent security vulnerabilities. | Only with `--verify-secrets`, `--probe-tls`, `--llm-scan` (a local Ollama model stays on the machine), `--advisories`, `--live` (which also starts the stdio servers you approve), `--allow-policy-fetch` (an org policy URL not in the cache), or `AAK_FETCH_SERVER_CARD_URL` set; --machine and --include-user-config read local files only |
 | [`aak check-file`](#aak-check-file) | Check one agent file, or content not yet written, in a fraction of a scan's time. | No (it never fetches the card `AAK_FETCH_SERVER_CARD_URL` names) |
 | [`aak discover`](#aak-discover) | Discover AI agent configurations. | No (it reads local files only, the machine-wide inventory included) |
 | [`aak rule show`](#aak-rule-show) | Explain a rule offline: what it detects, how to fix and suppress it, its limits. | No |
@@ -76,6 +76,13 @@ and which credential is read.
 | [`aak notify`](#aak-notify) | Run a scan and dispatch findings to configured notification sinks. | To the sinks in your notify config (`--config`, else `notify.yaml` in `AAK_HOME`), unless `--dry-run`; its scan also reads `AAK_FETCH_SERVER_CARD_URL` |
 | [`aak watch-cve`](#aak-watch-cve) | \[experimental\] Poll the NVD feed and print each CVE not seen before. | Only with `--online` (NVD) |
 | [`aak bitbucket-insights`](#aak-bitbucket-insights) | Post a SARIF report to Bitbucket Code Insights (needs AAK_BITBUCKET_TOKEN). | Always, unless `--dry-run`: `api.bitbucket.org` over HTTPS, with the token in `AAK_BITBUCKET_TOKEN` |
+
+#### Org and fleet
+
+| Command | What it does | Network |
+|---|---|---|
+| [`aak policy show`](#aak-policy-show) | Show every setting `aak scan PATH` would use, where each came from, and what the floor changes. | Only with `--allow-policy-fetch`, for an org policy URL that is not in the cache (one GET to that host) |
+| [`aak policy validate`](#aak-policy-validate) | Check the policy FILE; exit 0 when a scan can use it, 2 when not. | No (it reads a local file) |
 
 #### Editor and runtime
 
@@ -162,6 +169,9 @@ and which credential is read.
 | `--allow-scanner-failure` | | Exit 0 even when a scanner crashed, `--llm-scan` left a tool unanalyzed or `--live` could not list a server |
 | `--max-feed-age DAYS` | `3` | Call the malicious-release and advisory feeds stale past this age: a line in the console (on stderr for JSON, SARIF, `-o` and `--quiet`), a notification in the SARIF run, and `ageDays` and `stale` in each report's `dataFeeds`. The line is a NOTE, and the notification level `note`, for the copy bundled with the release, which each release refreshes within two days of its tag; a cached copy from `agent-audit-kit update` or an unreadable feed gets a WARNING and level `warning`. `0` turns the age test off; a feed of unknown age is always stale. `agent-audit-kit update` refreshes both feeds |
 | `--fail-on-stale-feed` | | Exit 2 after writing the report when either feed is stale |
+| `--org-policy SOURCE` | `AAK_ORG_POLICY`, else the config's `extends` | Run under an [org policy](how-to/org-policy.md): a path, or an https URL ending `#sha256=<hex>`. Its defaults sit under the config, its floor holds the gate, severity, feed age, locked rules, ignored paths and waivers (one stderr line per change), and its lists report MCP servers, hosts and packages (AAK-ORGPOLICY-*). Command line only |
+| `--allow-policy-fetch` | | Download an org policy URL that is not in the cache: 10 s, 1 MB, public addresses only, checked against its pin (opt-in, network). Command line only |
+| `--require-policy-sha256 HEX` | | Exit 2 unless the org policy in force has this SHA-256; no policy counts as a mismatch. Command line only |
 | `--sessions PATH` | | Run the session-scoped rules over agent transcripts — OpenAI Agents SDK traces, LangGraph checkpoints, JSONL. See [Session transcripts](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/session-transcripts.md) |
 | `--strict-loading` | | Fail loudly if any optional scanner module can't be imported (default: silently skip) |
 | `--advisories OWNER/NAME` | | Open a private GitHub security advisory on that repository for each CRITICAL finding (opt-in, network; needs the `gh` CLI signed in) |
@@ -367,7 +377,7 @@ A pin file that exists but cannot be read (not valid JSON, not UTF-8, not a map 
 Every option of every command except `aak scan`, whose flags are in [Scan flags](#scan-flags) above. Hidden options are left out, as `--help` leaves them out.
 
 <!-- cli-options:begin -->
-`--help` works on every command and `--version` on every command except `aak bitbucket-insights`, `aak check-file`, `aak corpus update`, `aak evidence create`, `aak evidence verify`, `aak hook`, `aak integrate`, `aak mcp serve`, `aak mcp tools`, `aak pipelock import`, `aak rule show`, `aak rule list`, `aak rule lint`, `aak rule validate`, `aak rule test` and `aak vet`, so neither is repeated in the tables below.
+`--help` works on every command and `--version` on every command except `aak bitbucket-insights`, `aak check-file`, `aak corpus update`, `aak evidence create`, `aak evidence verify`, `aak hook`, `aak integrate`, `aak mcp serve`, `aak mcp tools`, `aak pipelock import`, `aak policy show`, `aak policy validate`, `aak rule show`, `aak rule list`, `aak rule lint`, `aak rule validate`, `aak rule test` and `aak vet`, so neither is repeated in the tables below.
 
 ### `aak`
 
@@ -656,6 +666,27 @@ Translate a Pipelock v2.3 YAML policy → .agent-audit-kit.yml.
 |---|---|---|---|
 | `--output`, `-o` | path |  |  |
 | `--dry-run` | flag | off |  |
+
+### `aak policy show`
+
+Show every setting `aak scan PATH` would use, where each came from, and what the floor changes.
+
+`aak policy show [OPTIONS] [PATH]`
+
+| Option | Value | Default | What it does |
+|---|---|---|---|
+| `--org-policy` | `SOURCE` |  | The org policy, as `aak scan --org-policy` takes it. Default: AAK_ORG_POLICY, else the config's extends. |
+| `--allow-policy-fetch` | flag | off | Download a policy URL that is not in the cache, as `aak scan --allow-policy-fetch` does. |
+| `--config` | path |  | The .agent-audit-kit.yml to read, as `aak scan --config` takes it. |
+| `--format` | `text`, `json` | `text` | text for people, json for a script. |
+
+### `aak policy validate`
+
+Check the policy FILE; exit 0 when a scan can use it, 2 when not.
+
+`aak policy validate [OPTIONS] FILE`
+
+No options.
 
 ### `aak proxy`
 

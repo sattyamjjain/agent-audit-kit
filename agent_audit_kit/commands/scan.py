@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING
 import click
 
 from agent_audit_kit import __version__
-from agent_audit_kit.commands import _suppress
+from agent_audit_kit.commands import _policy_scan, _suppress
 from agent_audit_kit.commands._help import SectionedCommand
 from agent_audit_kit.commands._live_options import live_options, live_settings
 from agent_audit_kit.commands._config_keys import SCAN_FORMATS, config_warnings, given_params
@@ -40,7 +40,8 @@ from agent_audit_kit.live.options import LiveOptions
 from agent_audit_kit.malicious_feed import DEFAULT_MAX_FEED_AGE_DAYS, stale_feed_warnings
 from agent_audit_kit.models import Finding
 from agent_audit_kit.output.frameworks import COMPLIANCE_CHOICES
-from agent_audit_kit.output.notices import advisory_hidden_line, no_agent_surface_notice
+from agent_audit_kit.output.notices import advisory_hidden_line, no_agent_surface_notice, policy_line
+from agent_audit_kit.policy.merge import layered_config
 from agent_audit_kit.rules import lookup
 from agent_audit_kit.sarif.fingerprints import LineCache
 
@@ -382,6 +383,36 @@ def _parse_extra_reports(values: tuple[str, ...]) -> tuple[tuple[str, str], ...]
         "so the GitHub Action passes omit."
     ),
 )
+@click.option(
+    "--org-policy",
+    "org_policy",
+    default=None,
+    metavar="SOURCE",
+    help=(
+        "Run under an organization's policy: a path, or an https URL pinned with #sha256=<hex>. Its defaults sit "
+        "under .agent-audit-kit.yml, its floor holds the gate, severity, feed age, locked rules, ignored paths and "
+        "waivers to what it sets, and its allow and deny lists report MCP servers, hosts and packages "
+        "(AAK-ORGPOLICY-*). Default: AAK_ORG_POLICY, else the config's extends. Command line only. See "
+        "docs/how-to/org-policy.md."
+    ),
+)
+@click.option(
+    "--allow-policy-fetch",
+    "allow_policy_fetch",
+    is_flag=True,
+    default=False,
+    help=(
+        "Download an org policy named by an https URL (10 s, 1 MB, public addresses only) when it is not in the "
+        "cache. Command line only: neither the config nor the policy can turn it on."
+    ),
+)
+@click.option(
+    "--require-policy-sha256",
+    "require_policy_sha256",
+    default=None,
+    metavar="HEX",
+    help="Exit 2 unless the org policy in force has this SHA-256 (no policy counts as a mismatch). Command line only.",
+)
 @live_options
 def scan_cmd(
     path: str,
@@ -429,6 +460,9 @@ def scan_cmd(
     no_suppressions: bool,
     show_suppressed: bool,
     sarif_suppressed: str | None,
+    org_policy: str | None,
+    allow_policy_fetch: bool,
+    require_policy_sha256: str | None,
     live: bool,
     yes: bool,
     live_server: tuple[str, ...],
@@ -461,6 +495,8 @@ def scan_cmd(
                 "--include-user-config": include_user_config, "--preset": bool(preset),
                 "--profile": bool(profile), "--score": show_score, "--live": live,
                 "--custom-rules": bool(custom_rules), "--extra-report": bool(extra_report),
+                "--org-policy": bool(org_policy), "--allow-policy-fetch": allow_policy_fetch,
+                "--require-policy-sha256": bool(require_policy_sha256),
             },
             output_format=output_format, min_severity=min_severity, output_file=output_file, fail_on=fail_on,
             config_path=config_path, rules=rules, exclude_rules=exclude_rules, ignore_paths=ignore_paths,
@@ -528,6 +564,9 @@ def scan_cmd(
                 sarif_suppressed=sarif_suppressed,
                 live=live_opts,
                 custom_rules=custom_rules,
+                org_policy=org_policy,
+                allow_policy_fetch=allow_policy_fetch,
+                require_policy_sha256=require_policy_sha256,
             )
     except Exception as exc:
         click.echo(f"Error: {exc}", err=True)
@@ -658,6 +697,9 @@ def _run_scan(
     include_advisory: bool = False,
     custom_rules: tuple[str, ...] = (),
     extra_reports: tuple[tuple[str, str], ...] = (),
+    org_policy: str | None = None,
+    allow_policy_fetch: bool = False,
+    require_policy_sha256: str | None = None,
 ) -> None:
     """Core scan logic, separated for clean exit-code handling."""
     from agent_audit_kit.output import ReportContext, render
@@ -686,8 +728,16 @@ def _run_scan(
     # Custom rules (`--custom-rules`, the config's `custom-rules`), loaded before the
     # suppressions so a waiver may name one, and held for the reports and the gate.
     custom = _load_custom_rules(config, project_root, config_path=config_path, cli_entries=custom_rules)
+    # The org policy (`--org-policy`, `AAK_ORG_POLICY`, the config's `extends`), after the
+    # custom rules so it may name one; its defaults sit under the config (`_policy_scan`).
+    policy_run = _policy_scan.load(
+        config, project_root, org_policy=org_policy, config_path=config_path,
+        allow_fetch=allow_policy_fetch, require_sha256=require_policy_sha256,
+    )
+    layered = layered_config(config, policy_run.policy)
+    merged_from: dict[str, str] = {}
     merged = _apply_config_defaults(
-        config,
+        layered,
         output_format=output_format,
         min_severity=min_severity,
         fail_on=fail_on,
@@ -709,14 +759,18 @@ def _run_scan(
         sarif_suppressed=sarif_suppressed,
         include_advisory=include_advisory,
         given=given_params(click.get_current_context(silent=True)),
+        sources=merged_from,
+    )
+    allow_scanner_failure = _policy_scan.clamp_settings(
+        policy_run, config, merged, merged_from, allow_scanner_failure=allow_scanner_failure,
     )
     # Waivers, inline comments and the baseline (`agent_audit_kit.suppression`),
     # validated and loaded before the scan, so a malformed waiver or a missing
     # baseline exits 2 now rather than after the scan.
-    suppression_settings = _suppress.prepare(
-        config, project_root, merged,
+    suppression_settings = _policy_scan.clamp_suppressions(policy_run, _suppress.prepare(
+        layered, project_root, merged,
         config_path=config_path, create_baseline=create_baseline, no_suppressions=no_suppressions,
-    )
+    ))
 
     # Unpack merged settings
     output_format = merged["output_format"]
@@ -748,9 +802,9 @@ def _run_scan(
         where = "this machine's agent configs" if machine else str(project_root.resolve())
         click.echo(f"Scanning {where}...", err=True)
 
-    parsed_ignore = _to_list(ignore_paths)
-    parsed_rules = _to_list(rules)
-    parsed_excludes = _to_list(exclude_rules)
+    parsed_rules, parsed_excludes, parsed_ignore = _policy_scan.clamp_lists(
+        policy_run, _to_list(rules), _to_list(exclude_rules), _to_list(ignore_paths),
+    )
     severity = SEVERITY_MAP[min_severity]
     verbose_cb = (lambda msg: click.echo(msg, err=True)) if verbose else None
 
@@ -769,6 +823,7 @@ def _run_scan(
             max_feed_age_days=max_feed_age,
             scope="machine" if machine else "project",
             custom_rules=custom.rules,
+            org_policy=policy_run.policy,
         )
 
     # Live enumeration (opt-in: starts approved servers, connects to https ones;
@@ -807,6 +862,8 @@ def _run_scan(
         from agent_audit_kit.engine import _refused_file_findings
 
         result.findings.extend(_refused_file_findings(SCANNER_NAME, custom.refused, project_root))
+    # A policy file the capped reader refused: the run is INCOMPLETE, as for any refused file.
+    result.findings.extend(_policy_scan.refused_findings(policy_run, project_root))
 
     # Active secret verification
     if verify_secrets:
@@ -928,6 +985,9 @@ def _run_scan(
     from agent_audit_kit.rules.tiers import hide_advisory
 
     hide_advisory(result, include=bool(include_advisory), rules=parsed_rules)
+    # Severity overrides (the policy's, then the config's), after the advisory tier and
+    # before the score and the gate; then the policy's provenance for every report.
+    _policy_scan.apply(policy_run, result)
 
     # Compute score
     if show_score or compliance or owasp_report:
@@ -995,11 +1055,14 @@ def _run_scan(
         click.echo(line, err=True)
     # The console footer, JSON's `summary.advisoryHidden`, SARIF's run property,
     # compact's notes, JUnit's `aak.advisory_hidden` property, GitLab's scan messages
-    # and the HTML summary carry the hidden count; a framework report, --quiet and a
-    # CSV table, which stays rectangular, do not.
+    # and the HTML summary carry the hidden count, and each names the org policy;
+    # a framework report, --quiet and a CSV table, which stays rectangular, do not.
     no_note = owasp_report or compliance or (output_format == "console" and quiet) or output_format == "csv"
     if result.advisory_hidden and no_note:
         click.echo(advisory_hidden_line(result.advisory_hidden), err=True)
+    # The org policy in force, which the same reports name and those do not.
+    if result.policy and no_note:
+        click.echo(policy_line(result.policy), err=True)
 
     # --- PR-comment markdown: $GITHUB_STEP_SUMMARY + optional explicit path ---
     if step_summary or pr_summary_out:

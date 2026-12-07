@@ -40,6 +40,8 @@ RUN_SCAN_PARAMETERS = (
     ("scope", "project"),
     # The custom rules a scan runs beside AAK's (`aak scan --custom-rules`).
     ("custom_rules", ()),
+    # The org policy whose allow and deny lists AAK-ORGPOLICY-* judge (`aak scan --org-policy`).
+    ("org_policy", None),
 )
 
 #: Fields without a default, in order: the positional part of `Finding(...)`.
@@ -62,6 +64,7 @@ FINDING_FIELDS = FINDING_REQUIRED + (
     "cosai_mcp_references",
     "nist_ai_600_1_references",
     "maestro_references",
+    "original_severity",
 )
 SCAN_RESULT_FIELDS = (
     "findings",
@@ -78,6 +81,7 @@ SCAN_RESULT_FIELDS = (
     "analysis",
     "scope",
     "advisory_hidden",
+    "policy",
 )
 SEVERITY_MEMBERS = {"CRITICAL": "critical", "HIGH": "high", "MEDIUM": "medium", "LOW": "low", "INFO": "info"}
 CATEGORY_MEMBERS = {

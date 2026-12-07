@@ -45,6 +45,14 @@
 #
 # Each GitHub release attaches ci-templates-X.Y.Z.tar.gz, this file with the
 # image already pinned to the release's digest.
+#
+# Your organization's policy (docs/how-to/org-policy.md) applies when the scan
+# sees AAK_ORG_POLICY: set it as a pipeline variable, outside the repository (a
+# path under $(Build.SourcesDirectory), which the container sees as /src/...).
+# The docker run below passes it in when it is set.
+#
+#   variables:
+#     AAK_ORG_POLICY: "/src/policies/aak-policy.yml"
 
 parameters:
   - name: image
@@ -72,7 +80,7 @@ steps:
   - script: |
       set -eu
       mkdir -p "$(Build.SourcesDirectory)/.aak/CodeAnalysisLogs"
-      docker run --rm -v "$(Build.SourcesDirectory):/src" -w /src "${{ parameters.image }}" \
+      docker run --rm -e AAK_ORG_POLICY -v "$(Build.SourcesDirectory):/src" -w /src "${{ parameters.image }}" \
         scan "/src/${{ parameters.path }}" --severity "${{ parameters.severity }}" \
         --format sarif -o /src/.aak/CodeAnalysisLogs/agent-audit-kit.sarif \
         --extra-report junit=/src/.aak/aak-junit.xml \

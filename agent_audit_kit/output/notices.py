@@ -26,6 +26,7 @@ __all__ = [
     "analysis_notes",
     "SUPPRESSION_NOTICE_ID",
     "no_agent_surface_notice",
+    "policy_line",
     "suppressed_by_kind",
     "suppressed_summary",
     "suppression_notice_line",
@@ -110,6 +111,17 @@ def suppressed_summary(result: ScanResult) -> str:
         return ""
     parts = ", ".join(f"{kind} {count}" for kind, count in suppressed_by_kind(result).items() if count)
     return f"{len(result.suppressed)} ({parts})"
+
+
+def policy_line(policy: dict[str, str] | None) -> str:
+    """What the console and compact reports say about the org policy in force
+    (`ScanResult.policy`), or '' without one."""
+    if not policy:
+        return ""
+    return (
+        f"Org policy {policy['name']} (sha256 {policy['sha256'][:8]}, from {policy['source']}): "
+        f"{policy['clamps']} setting(s) held to its floor, {policy['overrides']} severity override(s) applied"
+    )
 
 
 def advisory_hidden_line(count: int) -> str:

@@ -127,6 +127,10 @@ OPT_IN_MODES: dict[str, OptInMode] = {
         "flag", "Starts each approved stdio MCP server and connects to each https one to list "
         "its tools, prompts and resources, never calling a tool",
     ),
+    "--org-policy": OptInMode(
+        "flag", "Reads an organization's policy file and reports the MCP servers, hosts and packages its "
+        "allow and deny lists name",
+    ),
     "aak pin": OptInMode(
         "command", "Records tool definitions, so later scans report a definition "
         "that changed, appeared or went away",
@@ -191,6 +195,12 @@ _LIVE = RuleDetection(
     "connects to the https ones to list what they offer.",
 )
 
+_ORG_POLICY = RuleDetection(
+    "--org-policy",
+    note="Reported only under an org policy (`aak scan --org-policy`, `AAK_ORG_POLICY` or a config's "
+    "`extends`) whose list of this kind holds an entry.",
+)
+
 RULE_DETECTION: dict[str, RuleDetection] = {
     "AAK-LLM-001": _LLM,
     "AAK-LLM-002": _LLM,
@@ -224,6 +234,10 @@ RULE_DETECTION: dict[str, RuleDetection] = {
     "AAK-MALICIOUS-EXTENSION-001": _FEED,
     "AAK-SKILL-INSTALL-MALICIOUS-001": _FEED,
     "AAK-SUPPLY-006": _FEED,
+    **{f"AAK-ORGPOLICY-{kind}-001": _ORG_POLICY for kind in (
+        "SERVER-DENIED", "SERVER-UNAPPROVED", "HOST-DENIED", "HOST-UNAPPROVED", "PACKAGE-DENIED",
+        "PACKAGE-UNAPPROVED",
+    )},
 }
 
 #: Rule id -> detection label, for the rules that are not plain ``static``.

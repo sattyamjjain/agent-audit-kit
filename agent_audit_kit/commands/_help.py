@@ -45,6 +45,7 @@ COMMAND_SECTIONS: tuple[tuple[str, tuple[str, ...]], ...] = (
         "report", "score", "sbom", "vex", "evidence", "coverage", "export-rules", "verify-bundle",
     )),
     ("CI and alerts", ("install-precommit", "update", "notify", "watch-cve", "bitbucket-insights")),
+    ("Org and fleet", ("policy",)),
     ("Editor and runtime", ("inspect-ide", "proxy", "kill", "parity")),
     ("Maintainer and data", ("scanners", "corpus", "pipelock")),
 )
@@ -152,6 +153,9 @@ SCAN_OPTION_SECTIONS: dict[str, str] = {
     # Gating and exit code
     "fail_on": "Gating and exit code",
     "allow_scanner_failure": "Gating and exit code",
+    # Org policy: a platform team's defaults, floor and lists (docs/how-to/org-policy.md).
+    "org_policy": "Org policy",
+    "require_policy_sha256": "Org policy",
     # Suppression and baseline
     "baseline": "Suppression and baseline",
     "create_baseline": "Suppression and baseline",
@@ -168,6 +172,7 @@ SCAN_OPTION_SECTIONS: dict[str, str] = {
     "llm_model": "Opt-in network checks",
     "advisories_repo": "Opt-in network checks",
     "advisories_dry_run": "Opt-in network checks",
+    "allow_policy_fetch": "Opt-in network checks",
     # `--live` starts approved servers and connects to https ones (docs/live.md).
     "live": "Opt-in network checks",
     "yes": "Opt-in network checks",

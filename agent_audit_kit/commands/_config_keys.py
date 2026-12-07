@@ -192,6 +192,14 @@ CONFIG_KEYS: tuple[ConfigKey, ...] = (
               doc="Also list the findings of advisory-tier rules, posture checks that fire on nearly every config "
                   "(AAK-MCP-ATTEST-001); without it a report counts them and leaves them out, and so do the score "
                   "and `fail-on`"),
+    ConfigKey("extends", None, "str", since=UNRELEASED,
+              value="path inside the project, or an https URL ending `#sha256=<hex>`",
+              doc="An org policy to run under ([org policy](../how-to/org-policy.md)); `--org-policy` and "
+                  "`AAK_ORG_POLICY` take precedence, and a URL is downloaded only with `--allow-policy-fetch`"),
+    ConfigKey("severity-overrides", None, "map", since=UNRELEASED, value="rule id or `PREFIX-*` to a severity",
+              doc="`aak scan` reports these rules at another severity, after the advisory tier and before the score "
+                  "and `fail-on`; under an org policy an override may only raise one unless the policy's floor sets "
+                  "`repo-may-lower-severity: true`"),
     ConfigKey("gate", None, "map", since=UNRELEASED,
               doc="The config-gate hooks' settings, in the table below; each can only make the hooks stricter "
                   "than the hook command and the environment set them "
@@ -240,6 +248,13 @@ CONFIG_KEYS: tuple[ConfigKey, ...] = (
               default=()),
     _cli_only("show-suppressed", "show_suppressed", "bool", UNRELEASED,
               "A console listing for the person running the scan", default=False),
+    _cli_only("org-policy", "org_policy", "str", UNRELEASED,
+              "The org policy is the platform team's, set outside the repository (`AAK_ORG_POLICY` too); the "
+              "config's `extends` is the form a repository can delete"),
+    _cli_only("allow-policy-fetch", "allow_policy_fetch", "bool", UNRELEASED,
+              "It downloads the policy a URL names, and the repository's `extends` may name the URL", default=False),
+    _cli_only("require-policy-sha256", "require_policy_sha256", "str", UNRELEASED,
+              "It is the check that the policy in force is the platform team's"),
     _cli_only("config", "config_path", "str", "0.2.0", "It chooses the file itself"),
     _cli_only("ci", "ci", "bool", "0.2.0",
               "Shorthand for `--format sarif --fail-on high -o agent-audit-results.sarif`", default=False),

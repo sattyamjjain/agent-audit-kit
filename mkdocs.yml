@@ -28,6 +28,7 @@ nav:
       - 'Playground: scan a file in your browser': https://sattyamjjain.github.io/agent-audit-kit/docs/playground/
       - Secure your MCP server: guides/secure-your-mcp-server.md
       - Suppress findings and adopt a baseline: how-to/suppress-and-baseline.md
+      - Org policy for many repositories: how-to/org-policy.md
       - 'LLM scan (opt-in, network)': llm-scan.md
       - 'Live enumeration (opt-in)': live.md
       - 'MCP proxy (experimental)': proxy.md
@@ -49,6 +50,7 @@ nav:
       - CLI reference: cli.md
       - Configuration file: reference/configuration.md
       - Environment variables: reference/environment.md
+      - Org policy file: reference/policy.md
       - JSON report: reference/json-report.md
       - SARIF output: reference/sarif.md
       - Output formats: reference/output-formats.md

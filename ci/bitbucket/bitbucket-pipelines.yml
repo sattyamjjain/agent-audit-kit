@@ -30,6 +30,11 @@
 #
 # Each GitHub release attaches ci-templates-X.Y.Z.tar.gz, this file with the
 # image already pinned to the release's digest.
+#
+# Your organization's policy (docs/how-to/org-policy.md) applies when the scan
+# sees AAK_ORG_POLICY. Set it as a workspace variable, outside the repository:
+#
+#   AAK_ORG_POLICY: "policies/aak-policy.yml"
 
 pipelines:
   default:

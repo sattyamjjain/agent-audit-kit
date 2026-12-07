@@ -18,7 +18,7 @@ from typing import Any
 
 from agent_audit_kit.custom_rules import CustomRule, load_rule_file, make_custom_finding
 from agent_audit_kit.engine import _data_feeds
-from agent_audit_kit.models import Notice, ScanResult, Suppression
+from agent_audit_kit.models import Notice, ScanResult, Severity, Suppression
 from agent_audit_kit.output.sarif import format_results
 from agent_audit_kit.rules import lookup
 from agent_audit_kit.rules.builtin import RULES
@@ -68,6 +68,9 @@ def _busy_result() -> ScanResult:
     )
     result.score, result.grade = 70, "C"
     result.advisory_hidden = 2
+    # An org policy in force, and a finding its severity override raised.
+    result.policy = {"name": "acme", "source": "policy.yml", "sha256": "0" * 64, "clamps": "1", "overrides": "1"}
+    finding.original_severity, finding.severity = finding.severity, Severity.CRITICAL
     # A suppressed finding of each kind, an expired waiver's open one, a notice,
     # and a baseline, so `suppressions`, `baselineState` and the configuration
     # notifications are written.
@@ -134,7 +137,7 @@ def test_the_documents_exercise_every_branch(tmp_path: Path) -> None:
     expected = {
         "automationDetails", "invocations", "toolExecutionNotifications", "executionSuccessful",
         "descriptor", "feed", "ageDays", "dataFeeds", "agentSurfaceFiles", "aakAnalysis", "candidateFiles",
-        "advisoryHidden",
+        "advisoryHidden", "policy", "sha256", "clamps", "overrides", "originalSeverity",
         "security-severity", "precision", "tags", "remediation",
         "primaryLocationFingerprint", "primaryLocationLineHash", "relatedLocations",
         "aak_diff_state", "aak_diff_summary", "newly_introduced",

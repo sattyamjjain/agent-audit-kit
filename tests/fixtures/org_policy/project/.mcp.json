@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "filesystem": {"command": "npx", "args": ["-y", "@modelcontextprotocol/server-filesystem", "."]},
+    "commander": {"command": "npx", "args": ["-y", "local-commander-agent"]},
+    "tunnel": {"type": "http", "url": "https://abc.ngrok.io/mcp"},
+    "books": {"type": "http", "url": "https://mcp.BÜCHER.example/mcp"},
+    "fetch": {"command": "uvx", "args": ["mcp-server-fetch==1.2.0"]},
+    "internal": {"type": "http", "url": "https://tools.acme.internal/mcp"},
+    "outside": {"type": "http", "url": "https://mcp.vendor.example/mcp"},
+    "approved-wiki": {"command": "/opt/acme/bin/wiki-server"},
+    "image": {"command": "docker", "args": ["run", "-i", "--rm", "ghcr.io/acme/search-mcp:2.1"]}
+  }
+}

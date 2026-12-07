@@ -66,6 +66,9 @@ class SuppressionSettings:
     waivers: tuple[Waiver, ...] = ()
     baseline: Baseline | None = None
     today: date | None = None
+    #: Rules an org policy locks (`policy.merge.locked_rule_ids`): no comment,
+    #: waiver or baseline suppresses them, as none does an incomplete run's.
+    locked: frozenset[str] = frozenset()
 
 
 def utc_today() -> date:
@@ -240,7 +243,8 @@ def apply_suppressions(
     run = _Run(project_root, settings, line_cache if line_cache is not None else LineCache(project_root))
     kept: list[Finding] = []
     for finding in result.findings:
-        decided = None if never_suppressed(finding.rule_id) else run.decide(finding)
+        locked = never_suppressed(finding.rule_id) or finding.rule_id in settings.locked
+        decided = None if locked else run.decide(finding)
         if decided is not None:
             finding.suppression = decided
         (result.suppressed if decided is not None and decided.status == "accepted" else kept).append(finding)

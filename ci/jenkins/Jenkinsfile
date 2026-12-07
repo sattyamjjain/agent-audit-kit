@@ -33,6 +33,10 @@ pipeline {
             args '--entrypoint='
         }
     }
+    // Your organization's policy (docs/how-to/org-policy.md), best set in the
+    // folder or global configuration, outside the repository: a path in the
+    // workspace, or an https URL ending #sha256=<hex> the agent has cached.
+    // environment { AAK_ORG_POLICY = 'policies/aak-policy.yml' }
     stages {
         stage('AgentAuditKit') {
             steps {

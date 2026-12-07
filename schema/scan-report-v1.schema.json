@@ -21,6 +21,19 @@
       "description": "Written by `aak scan --machine`, which reads this user's and the machine-wide agent configs alone; every finding's filePath is then absolute. A project scan writes no scope."
     },
     "summary": {"$ref": "#/$defs/summary"},
+    "policy": {
+      "type": "object",
+      "required": ["name", "source", "sha256", "clamps", "overrides"],
+      "additionalProperties": false,
+      "description": "Written only when the scan ran under an org policy (`--org-policy`, `AAK_ORG_POLICY` or the config's `extends`). Every value is a string.",
+      "properties": {
+        "name": {"type": "string", "description": "The policy's name."},
+        "source": {"type": "string", "description": "Where it was read: a path, or a URL without its query or fragment."},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "The SHA-256 of the policy file."},
+        "clamps": {"type": "string", "pattern": "^[0-9]+$", "description": "How many settings its floor changed (each printed on stderr)."},
+        "overrides": {"type": "string", "pattern": "^[0-9]+$", "description": "How many findings a severity override changed."}
+      }
+    },
     "findings": {
       "type": "array",
       "description": "The findings at or above summary.minSeverity, plus every AAK-INTERNAL-SCANNER-FAIL and AAK-LLM-002 finding whatever their severity. len(findings) == summary.reported. A finding an aak-ignore comment, a waiver or the baseline suppressed is in suppressedFindings instead.",
@@ -247,6 +260,7 @@
         "nistAi6001References": {"$ref": "#/$defs/references", "description": "NIST AI 600-1 risks as AAK labels them, NIST-600-1-01 to -12 for the document's twelve risks in order. Rule schema 4."},
         "maestroReferences": {"$ref": "#/$defs/references", "description": "CSA MAESTRO layers, MAESTRO-L1 to -L7. Rule schema 4."},
         "origin": {"enum": ["custom"], "description": "Written only on a finding of a custom rule (a CUSTOM- id from a rule file), never on one of AAK's own rules."},
+        "originalSeverity": {"$ref": "#/$defs/severity", "description": "Written only when an org policy's or the config's `severity-overrides` changed `severity`: the rule's own severity."},
         "relatedLocations": {
           "type": "array",
           "description": "Other files that, with filePath, make up the finding. Written only when there are some. Its keys are snake_case, as they were before json-v1.",

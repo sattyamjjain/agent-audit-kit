@@ -336,6 +336,15 @@ def _notes(result: ScanResult, min_severity: Severity, project_name: str) -> str
             f"{_plural(hidden, 'advisory finding')} hidden and not counted above (posture checks that fire on "
             "nearly every config). Run the scan with `--include-advisory` to list them."
         )
+    if result.policy:
+        # The page's own sentence, as for the advisory count: `notices.policy_line`
+        # is worded for a terminal.
+        policy = result.policy
+        lines.append(
+            f"Run under the org policy {policy['name']} (SHA-256 `{policy['sha256'][:8]}`, from "
+            f"`{policy['source']}`): {_plural(int(policy['clamps']), 'setting')} held to its floor and "
+            f"{_plural(int(policy['overrides']), 'severity override')} applied."
+        )
     below = sum(1 for f in result.findings if f.severity < min_severity and not is_incomplete_record(f))
     if below:
         verb = "is" if below == 1 else "are"

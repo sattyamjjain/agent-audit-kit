@@ -25,6 +25,9 @@ set -euo pipefail
 #   $18 = badge-json        (default: "")
 #   $19 = feed-bundle       (default: "")
 #   $20 = extra-reports     (default: "")
+#   $21 = org-policy        (default: "")
+#   $22 = allow-policy-fetch (default: "false")
+#   $23 = require-policy-sha256 (default: "")
 #
 # The slots are fixed. A new input takes the next number; a removed one keeps
 # its slot in action.yml's args as '' and is ignored here, so no later input
@@ -51,6 +54,9 @@ INPUT_SARIF_SUPPRESSED="${17:-omit}"
 INPUT_BADGE_JSON="${18:-}"
 INPUT_FEED_BUNDLE="${19:-}"
 INPUT_EXTRA_REPORTS="${20:-}"
+INPUT_ORG_POLICY="${21:-}"
+INPUT_ALLOW_POLICY_FETCH="${22:-false}"
+INPUT_REQUIRE_POLICY_SHA256="${23:-}"
 
 # upload-sarif never uploaded: it only printed the pointer to the upload step.
 # It is now the deprecated name of write-sarif, and a workflow that still sets
@@ -126,6 +132,18 @@ if [ -n "${INPUT_EXTRA_REPORTS}" ]; then
             CMD+=(--extra-report "${EXTRA_LINE}")
         fi
     done <<< "${INPUT_EXTRA_REPORTS}"
+fi
+
+# The org policy: the workflow's own inputs, never the repository's config, so a
+# repository cannot drop it. A URL is downloaded only with allow-policy-fetch.
+if [ -n "${INPUT_ORG_POLICY}" ]; then
+    CMD+=(--org-policy "${INPUT_ORG_POLICY}")
+fi
+if [ "${INPUT_ALLOW_POLICY_FETCH}" = "true" ]; then
+    CMD+=(--allow-policy-fetch)
+fi
+if [ -n "${INPUT_REQUIRE_POLICY_SHA256}" ]; then
+    CMD+=(--require-policy-sha256 "${INPUT_REQUIRE_POLICY_SHA256}")
 fi
 
 # ---------------------------------------------------------------------------

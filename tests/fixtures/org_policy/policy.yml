@@ -1,0 +1,14 @@
+# The org policy tests/test_org_policy.py and tests/test_findings_match_registry.py
+# scan tests/fixtures/org_policy/project and clean/ under. Every list has an
+# entry, so each AAK-ORGPOLICY rule can fire.
+schemaVersion: policy-v1
+name: fixture-policy
+servers:
+  allow: ["npm:@modelcontextprotocol/server-*", "image:ghcr.io/acme/*", "name:approved-*", "host:*.acme.internal"]
+  deny: ["npm:local-commander-agent", "command:evil-launcher"]
+hosts:
+  allow: ["*.acme.internal"]
+  deny: ["*.ngrok.io", "*.bücher.example"]
+packages:
+  allow: ["npm:@modelcontextprotocol/server-filesystem", "pypi:mcp-server-fetch==1.2.0"]
+  deny: ["pypi:litellm==1.107.0", "npm:event-stream"]

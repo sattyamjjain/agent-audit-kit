@@ -132,6 +132,13 @@ ENV_VARS: tuple[EnvVar, ...] = (
         ("agent_audit_kit.feeds",), network=True, since="0.3.74",
     ),
     EnvVar(
+        "AAK_ORG_POLICY",
+        "The org policy `aak scan` and `aak policy show` run under when `--org-policy` is not given: a path, or "
+        "an https URL ending `#sha256=<hex>`, read from the cache or, with `--allow-policy-fetch`, downloaded. "
+        "It wins over a config's `extends`.",
+        ("agent_audit_kit.policy.source",), since=UNRELEASED,
+    ),
+    EnvVar(
         "AAK_TOXIC_FLOW",
         "Any value but empty, `0`, `false` or `False` turns on AAK-TOXICFLOW-001, which is off by default.",
         ("agent_audit_kit.scanners.toxic_flow",), since="0.3.5",

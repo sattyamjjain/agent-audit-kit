@@ -14,7 +14,7 @@ knows what it can read. For uploading to GitHub, see
 | `tool.driver` | `name` `AgentAuditKit`, `version` and `semanticVersion` the release, `informationUri` the repository, `rules` the rules that have a result in this run |
 | `automationDetails` | `id` is `agent-audit-kit/`; GitHub reads the part before the final `/` as the analysis category |
 | `invocations` | One invocation: `executionSuccessful`, `toolExecutionNotifications` and, when there is one, `toolConfigurationNotifications` (below) |
-| `properties` | The run's property bag: `agentSurfaceFiles`, `dataFeeds`, `aakAnalysis` and `advisoryHidden` (below) |
+| `properties` | The run's property bag: `agentSurfaceFiles`, `dataFeeds`, `aakAnalysis`, `advisoryHidden` and `policy` (below) |
 | `results` | One result per reported finding, then, unless `--sarif-suppressed omit`, one per suppressed finding (below) |
 
 ### `invocations[0]`
@@ -61,6 +61,7 @@ baseline](../how-to/suppress-and-baseline.md)). Each has a `level`, a `message`,
 |---|---|
 | `agentSurfaceFiles` | Always written: how many files the scan read are agent surfaces (MCP client config, hook settings, skill, plugin manifest, instruction file, A2A card, IDE task file). `0` beside an empty `results` is a scan that judged no agent configuration, not a clean one |
 | `advisoryHidden` | Written only when the scan or `aak check-file` hid one: how many findings of advisory-tier rules, posture checks that fire on nearly every config, it left out of `results` because `--include-advisory` was not given ([advisory findings](../cli.md#advisory-findings)) |
+| `policy` | Written only when the scan ran under an [org policy](../how-to/org-policy.md): `name`, `source` (a path, or the URL without its query), `sha256`, and as strings `clamps` (settings its floor changed) and `overrides` (findings a severity override changed). The JSON report's top-level `policy` is the same object |
 | `dataFeeds` | Which copy of each offline feed the scan read: `maliciousReleases`, `knownVulnerabilities` and `runtimeAdvisories`, each an object of strings |
 | `aakAnalysis` | Which analysis decided each language's code-flow rules: `typescript` (AAK-TAINT-001 to -005), `java` and `kotlin` (AAK-TAINT-JVM-* and AAK-SPRING-AI-FILTER-EXPR-001), `csharp` (AAK-TAINT-CSHARP-*), `ruby` (AAK-TAINT-RUBY-*) and `php` (AAK-TAINT-PHP-*), each an object of strings: `status` (`data-flow`, or `pattern-fallback` without the `taint` extra's grammar), `grammar` (package and version, or empty), `candidateFiles` (files holding a call named like a tool registration) and `analysedFiles` (those the data-flow engine decided). The JSON report's `analysis` is the same object |
 
@@ -109,7 +110,7 @@ out when it sets none, its last tag is `custom`, and its `properties` add
 | `locations` | One `physicalLocation`: `artifactLocation` with `uri` (the path relative to the scanned directory) and `uriBaseId` `%SRCROOT%`, and a `region` with `startLine` when the finding names a line |
 | `fingerprints` | `primaryLocationFingerprint` ([below](#fingerprints)) |
 | `partialFingerprints` | `primaryLocationLineHash` ([below](#fingerprints)) |
-| `properties` | `security-severity` (the finding's severity, scored as for rules) and `remediation` (how to fix it, when the rule has one) |
+| `properties` | `security-severity` (the finding's severity, scored as for rules), `remediation` (how to fix it, when the rule has one) and, when an org policy's or the config's `severity-overrides` changed the severity, `originalSeverity` (the rule's own; `level` and `security-severity` follow the override) |
 | `relatedLocations` | Only when the finding has them: the other files that, with the primary location, make up the finding, each a `physicalLocation` and a `message` |
 | `suppressions` | Only on a suppressed result, or on an open one whose waiver expired: one SARIF `suppression` object ([below](#suppressions)) |
 | `baselineState` | Only when the scan matched a baseline (`--baseline` or the config's `baseline`): `unchanged` for a result the baseline accepted, `new` for every other |

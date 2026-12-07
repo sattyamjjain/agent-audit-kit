@@ -55,6 +55,11 @@ spec:
       # The image's entrypoint is the CLI already; naming it keeps the step's
       # command explicit whatever the image sets.
       command: ["agent-audit-kit"]
+      # Your organization's policy (docs/how-to/org-policy.md), from a ConfigMap or
+      # Secret the platform team owns rather than a value in the repository:
+      # env:
+      #   - name: AAK_ORG_POLICY
+      #     value: "policies/aak-policy.yml"
       args:
         - scan
         - $(params.path)

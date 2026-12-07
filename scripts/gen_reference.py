@@ -13,7 +13,11 @@ added without reaching its page:
 - docs/reference/environment.md, from `agent_audit_kit.envvars`:
   `<!-- env-vars:begin -->` ... `<!-- env-vars:end -->` a row per variable, and
   `<!-- env-dynamic:begin -->` ... `<!-- env-dynamic:end -->` the reads with no
-  fixed variable name (`envvars.DYNAMIC_READS`).
+  fixed variable name (`envvars.DYNAMIC_READS`);
+- docs/reference/policy.md, from `schema/policy-v1.schema.json`:
+  `<!-- policy-keys:begin -->` ... `<!-- policy-keys:end -->` a table per object
+  of an org policy file (the top level, `floor`, `floor.waivers`) and what an
+  entry of each list is.
 
 The prose around the markers is written by hand. Each key's `scan` flag is read
 from the `scan` command's own options, so a renamed flag moves the page too.
@@ -38,10 +42,13 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CONFIG_PAGE = REPO_ROOT / "docs" / "reference" / "configuration.md"
 ENV_PAGE = REPO_ROOT / "docs" / "reference" / "environment.md"
+POLICY_PAGE = REPO_ROOT / "docs" / "reference" / "policy.md"
+POLICY_SCHEMA = REPO_ROOT / "schema" / "policy-v1.schema.json"
 
 REGIONS = {
     CONFIG_PAGE: ("config-keys", "config-gate", "config-cli-only"),
     ENV_PAGE: ("env-vars", "env-dynamic"),
+    POLICY_PAGE: ("policy-keys",),
 }
 
 _TYPES = {
@@ -166,7 +173,54 @@ def render_env_dynamic() -> str:
     return "\n".join(f"- {read.how}" for read in sorted(DYNAMIC_READS, key=lambda r: r.how))
 
 
+def _schema_type(node: dict[str, Any], defs: dict[str, Any]) -> str:
+    """A property's Type cell: its enum, const or type, following one `$ref`."""
+    ref = node.get("$ref")
+    if isinstance(ref, str):
+        node = {**defs[ref.rsplit("/", 1)[-1]], **{k: v for k, v in node.items() if k != "$ref"}}
+    if "const" in node:
+        return f"`{node['const']}`"
+    if "enum" in node:
+        return ", ".join(f"`{v}`" for v in node["enum"])
+    kind = node.get("type", "")
+    if kind == "array":
+        cap = f", at most {node['maxItems']:,}" if "maxItems" in node else ""
+        return f"list{cap}"
+    if kind == "integer" and "minimum" in node:
+        return f"whole number, {node['minimum']} or more"
+    return {"object": "map", "string": "text", "boolean": "boolean"}.get(kind, "map" if "properties" in node else "")
+
+
+def _schema_table(node: dict[str, Any], defs: dict[str, Any], required: tuple[str, ...] = ()) -> str:
+    rows = ["| Key | Type | Required | Meaning |", "|---|---|---|---|"]
+    for name, prop in node["properties"].items():
+        ref = prop.get("$ref", "")
+        target = defs.get(ref.rsplit("/", 1)[-1], {}) if ref else {}
+        meaning = prop.get("description") or target.get("description", "")
+        need = "yes" if name in required else "no"
+        rows.append(f"| `{name}` | {_schema_type(prop, defs)} | {need} | {meaning.replace('|', '/')} |")
+    return "\n".join(rows)
+
+
+def render_policy_keys() -> str:
+    import json
+
+    schema = json.loads(POLICY_SCHEMA.read_text(encoding="utf-8"))
+    defs = schema["$defs"]
+    floor = defs["floor"]
+    parts = [
+        "### Top level", "", _schema_table(schema, defs, tuple(schema.get("required", ()))), "",
+        "### `floor`", "", _schema_table(floor, defs), "",
+        "### `floor.waivers`", "", _schema_table(floor["properties"]["waivers"], defs), "",
+    ]
+    for key, title in (("serverPattern", "`servers` entries"), ("hostPattern", "`hosts` entries"),
+                       ("packageEntry", "`packages` entries")):
+        parts += [f"### {title}", "", defs[key]["description"], ""]
+    return "\n".join(parts).rstrip()
+
+
 _RENDER = {
+    "policy-keys": render_policy_keys,
     "config-keys": render_config_keys,
     "config-gate": render_config_gate,
     "config-cli-only": render_config_cli_only,

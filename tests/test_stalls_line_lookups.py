@@ -91,6 +91,7 @@ from agent_audit_kit.scanners import (
     mcp_stdio_launcher,
     mcp_stdio_params,
     oauth_surface,
+    org_policy,
     policy_failopen,
     pq_server_config,
     pq_runtime,
@@ -1625,6 +1626,45 @@ def _custom_catastrophic(k: int) -> dict[str, str]:
     return {"CLAUDE.md": "a" * k + "!\n", "custom-rules.yml": rules}
 
 
+# Org policy (`agent_audit_kit.policy`, scanners/org_policy.py): the policy rides in the
+# crafted tree as `policy.yml` and the scan loads it, so its reader is timed too. The
+# lists hold the most patterns a list may (1,000), each with a literal prefix, as a
+# platform team writes them; an identity costs a lookup per distinct prefix length.
+def _org_policy_scan(root: Path) -> object:
+    from agent_audit_kit.policy import PolicySource, load_policy
+
+    policy = load_policy(PolicySource("policy.yml", "--org-policy", path=root / "policy.yml"))
+    return org_policy.scan(root, org_policy=policy)
+
+
+def _org_policy_file(**lists: object) -> str:
+    return json.dumps({"schemaVersion": "policy-v1", "name": "stall", **lists})
+
+
+_ORG_SERVER_PATTERNS = [f"npm:@team{i}/*" for i in range(1_000)]
+_ORG_HOST_PATTERNS = [f"*.team{i}.example" for i in range(1_000)]
+
+
+def _orgpolicy_many_servers(k: int) -> dict[str, str]:
+    servers = {f"s{i}": {"command": "npx", "args": ["-y", f"pkg-{i}"]} for i in range(k)}
+    return {".mcp.json": json.dumps({"mcpServers": servers}, indent=1),
+            "policy.yml": _org_policy_file(servers={"allow": _ORG_SERVER_PATTERNS})}
+
+
+def _orgpolicy_many_urls(k: int) -> dict[str, str]:
+    servers = {f"s{i}": {"url": f"https://h{i}.vendor.example/mcp"} for i in range(k)}
+    return {".mcp.json": json.dumps({"mcpServers": servers}, indent=1),
+            "policy.yml": _org_policy_file(hosts={"allow": _ORG_HOST_PATTERNS})}
+
+
+def _orgpolicy_many_patterns(k: int) -> dict[str, str]:
+    """The policy's own reader: `k` deny patterns (the cap is 1,000, so k = 100 and 1,000)."""
+    servers = {f"s{i}": {"command": "npx", "args": ["-y", f"pkg-{i}"]} for i in range(50)}
+    return {".mcp.json": json.dumps({"mcpServers": servers}),
+            "policy.yml": _org_policy_file(servers={"deny": [f"name:srv-{i}-*" for i in range(k)]},
+                                           hosts={"deny": [f"*.h{i}.example" for i in range(k)]})}
+
+
 # Rows that read TypeScript through tree-sitter, and skip where it is not installed.
 _TS_GRAMMAR_SHAPES = frozenset({
     "ts-stdio-fanout", "ts-stdio-nested-functions", "ts-stdio-nested-patterns",
@@ -3047,6 +3087,11 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "custom-wildcard-args": (_custom_rules_scan, _custom_wildcard_args, 5_000, False),
     "custom-instruction-long-lines": (_custom_rules_scan, _custom_long_lines, 500, False),
     "custom-catastrophic-pattern": (_custom_rules_scan, _custom_catastrophic, 40_000, False),
+    # Org policy: every server and URL judged against a 1,000-pattern list, and the
+    # policy's own reader over growing lists.
+    "orgpolicy-many-servers": (_org_policy_scan, _orgpolicy_many_servers, 300, True),
+    "orgpolicy-many-urls": (_org_policy_scan, _orgpolicy_many_urls, 300, True),
+    "orgpolicy-many-patterns": (_org_policy_scan, _orgpolicy_many_patterns, 100, False),
 }
 
 

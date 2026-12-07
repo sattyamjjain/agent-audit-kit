@@ -247,6 +247,7 @@ def test_repo_settable_matches_the_config_keys() -> None:
 #: What entrypoint.sh must contain for each Action row to be true.
 _ACTION_EVIDENCE = {
     "update-feeds": "agent-audit-kit update --nvd-days 0",
+    "allow-policy-fetch": "--allow-policy-fetch",
     "comment-on-pr": "https://api.github.com/repos/",
 }
 

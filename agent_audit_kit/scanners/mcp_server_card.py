@@ -36,6 +36,7 @@ from __future__ import annotations
 import json
 import os
 import urllib.request
+from collections.abc import Iterator
 from contextvars import ContextVar
 from pathlib import Path
 from typing import Any
@@ -261,18 +262,10 @@ def fetch_card(base_url: str, timeout: int = 15) -> dict | None:
 # ---------------------------------------------------------------------------
 
 
-def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
-    """Scan committed MCP server-card JSON files (offline).
-
-    Args:
-        project_root: The root directory of the project to scan.
-
-    Returns:
-        A tuple of (list of findings, set of scanned file relative paths).
-    """
-    findings: list[Finding] = []
-    scanned_files: set[str] = set()
-
+def committed_cards(project_root: Path) -> Iterator[tuple[str, str, Any]]:
+    """`(relative path, text, parsed JSON)` for each committed server card: a JSON
+    file of at most 1 MB, outside `SKIP_DIRS`, named like a card, or shaped like one
+    (`_looks_like_card`). The org-policy host rules read the same cards."""
     for path in project_root.rglob("*"):
         if path.suffix not in _JSON_SUFFIXES:
             continue
@@ -298,7 +291,30 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
             continue
         if not (named and isinstance(data, dict)) and not _looks_like_card(data):
             continue
+        yield rel, raw, data
 
+
+def card_endpoint(data: object) -> str:
+    """The endpoint a card's `transport` advertises (`endpoint`, else `url`), or ""."""
+    transport = data.get("transport") if isinstance(data, dict) else None
+    if not isinstance(transport, dict):
+        return ""
+    return str(transport.get("endpoint", "") or transport.get("url", ""))
+
+
+def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
+    """Scan committed MCP server-card JSON files (offline).
+
+    Args:
+        project_root: The root directory of the project to scan.
+
+    Returns:
+        A tuple of (list of findings, set of scanned file relative paths).
+    """
+    findings: list[Finding] = []
+    scanned_files: set[str] = set()
+
+    for rel, raw, data in committed_cards(project_root):
         card_findings = _audit_card(data, rel, raw)
         if card_findings:
             scanned_files.add(rel)

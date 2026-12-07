@@ -31768,6 +31768,146 @@ _r(
 )
 
 
+# ---------------------------------------------------------------------------
+# Org policy allow and deny lists (scanners/org_policy.py, agent_audit_kit/policy/).
+# Each reports nothing unless the scan runs under an org policy (`--org-policy`,
+# `AAK_ORG_POLICY` or a config's `extends`) whose list of its kind holds an entry.
+# ---------------------------------------------------------------------------
+
+_ORGPOLICY_OPT_IN = (
+    "Runs only under an org policy (`aak scan --org-policy`, `AAK_ORG_POLICY`, or `extends` in "
+    ".agent-audit-kit.yml) whose list of this kind holds an entry; without one it reports nothing. "
+)
+_ORGPOLICY_SERVERS = (
+    "Reads the servers of the MCP configs the MCP config rules read, every client's dialect, not a "
+    "publisher's manifest (an MCPB `manifest.json`, a Registry `server.json`), which lists the "
+    "server it publishes rather than one a client loads. A server started through a wrapper script "
+    "is identified by its key and its command's file name only, not by what the script launches. "
+    "Patterns are globs on a whole identity, not regular expressions; a list of more than 1,000 "
+    "patterns is refused when the policy loads."
+)
+_ORGPOLICY_HOSTS = (
+    "Reads the `url` of every MCP server those configs name and of every A2A Agent Card the A2A "
+    "rules read (top level, `additionalInterfaces`, `supportedInterfaces`), and the transport "
+    "endpoint of every committed MCP server card the server-card rules read. A host in source "
+    "code or in an environment variable (`${MCP_URL}`) is not read, and ports are ignored. A URL "
+    "two parsers read as different hosts is approved only when every host is."
+)
+_ORGPOLICY_PACKAGES = (
+    "Deny entries match the declarations, lockfiles and launches AAK-MALICIOUS-RELEASE-001 reads "
+    "for npm, PyPI and NuGet; allow entries apply to MCP server launches only. A package entry "
+    "names one package, not a pattern. A version in a deny entry is compared as that registry "
+    "orders versions, and a range or a missing version in a manifest or a launch is judged only "
+    "against an entry with no version."
+)
+
+_r(
+    "AAK-ORGPOLICY-SERVER-DENIED-001",
+    "MCP server the organization's policy denies",
+    _ORGPOLICY_OPT_IN + "An MCP server a project's config declares matches an entry of the policy's "
+    "`servers.deny` list. A server is matched by each of its identities: its key in the config "
+    "(`name:`), its command's file name (`command:`), every package a launcher in its command "
+    "line fetches (`npm:`, `pypi:`, `nuget:`), the image a container runner starts (`image:`) "
+    "and the host of its `url` (`host:`). Deny wins over allow. The evidence names the pattern "
+    "that matched and the policy.",
+    Severity.HIGH,
+    Category.MCP_CONFIG,
+    "Remove the server from the config, or replace it with one the policy allows. If the "
+    "organization should allow it, change the policy's `servers` lists; a repository cannot "
+    "waive or exclude this rule while the policy is in force.",
+    sarif_name="OrgPolicyServerDenied",
+    owasp_mcp_references=["MCP09:2025"],
+    owasp_agentic_references=["ASI04"],
+    limitations=_ORGPOLICY_SERVERS,
+)
+
+_r(
+    "AAK-ORGPOLICY-SERVER-UNAPPROVED-001",
+    "MCP server not on the organization's allow list",
+    _ORGPOLICY_OPT_IN + "The policy's `servers.allow` list holds entries, and an MCP server a "
+    "project's config declares matches none of them by any identity (its key, its command's file "
+    "name, a launched package, an image or a host) and is not denied either. An allow list turns "
+    "the set of servers an organization has reviewed into the set its repositories may use.",
+    Severity.MEDIUM,
+    Category.MCP_CONFIG,
+    "Use a server the policy allows, or ask the policy's owners to review this one and add a "
+    "pattern for it to `servers.allow`.",
+    sarif_name="OrgPolicyServerUnapproved",
+    owasp_mcp_references=["MCP09:2025"],
+    owasp_agentic_references=["ASI04"],
+    limitations=_ORGPOLICY_SERVERS,
+)
+
+_r(
+    "AAK-ORGPOLICY-HOST-DENIED-001",
+    "Remote MCP or agent endpoint on a host the policy denies",
+    _ORGPOLICY_OPT_IN + "A remote MCP server's `url`, an A2A Agent Card's URL or a committed MCP "
+    "server card's transport endpoint names a host that matches the policy's `hosts.deny` list. "
+    "Hosts are compared as a client reads them: lower case, IDNA names as punycode, no trailing "
+    "dot, no port, and `*.example.com` matches every host below `example.com` at any depth.",
+    Severity.HIGH,
+    Category.MCP_CONFIG,
+    "Point the config at an endpoint on a host the policy allows, or remove it. If the host "
+    "should be allowed, change the policy's `hosts` lists.",
+    sarif_name="OrgPolicyHostDenied",
+    owasp_mcp_references=["MCP09:2025"],
+    owasp_agentic_references=["ASI04"],
+    limitations=_ORGPOLICY_HOSTS,
+)
+
+_r(
+    "AAK-ORGPOLICY-HOST-UNAPPROVED-001",
+    "Remote MCP or agent endpoint on a host not on the allow list",
+    _ORGPOLICY_OPT_IN + "The policy's `hosts.allow` list holds entries, and a remote MCP server's "
+    "`url`, an A2A Agent Card's URL or a committed MCP server card's transport endpoint names a "
+    "host that matches none of them and is not denied either.",
+    Severity.MEDIUM,
+    Category.MCP_CONFIG,
+    "Use an endpoint on a host the policy allows, or ask the policy's owners to add the host to "
+    "`hosts.allow`.",
+    sarif_name="OrgPolicyHostUnapproved",
+    owasp_mcp_references=["MCP09:2025"],
+    owasp_agentic_references=["ASI04"],
+    limitations=_ORGPOLICY_HOSTS,
+)
+
+_r(
+    "AAK-ORGPOLICY-PACKAGE-DENIED-001",
+    "Package the organization's policy denies, declared, locked or launched",
+    _ORGPOLICY_OPT_IN + "A manifest declares, a lockfile resolves, or an MCP config launches a "
+    "package that matches an entry of the policy's `packages.deny` list: `pypi:litellm==1.107.0` "
+    "names one release, `npm:event-stream` every release. A declaration whose version is a range, "
+    "or that names none, matches only an entry for every release, since it does not say which "
+    "release is installed.",
+    Severity.HIGH,
+    Category.SUPPLY_CHAIN,
+    "Remove the package or move to a release the policy does not deny, then regenerate the "
+    "lockfile. If the organization should allow it, change the policy's `packages.deny` list.",
+    sarif_name="OrgPolicyPackageDenied",
+    owasp_mcp_references=["MCP04:2025"],
+    owasp_agentic_references=["ASI04"],
+    limitations=_ORGPOLICY_PACKAGES,
+)
+
+_r(
+    "AAK-ORGPOLICY-PACKAGE-UNAPPROVED-001",
+    "MCP server launch of a package not on the allow list",
+    _ORGPOLICY_OPT_IN + "The policy's `packages.allow` list holds entries, and an MCP config "
+    "launches a package (`npx`, `uvx`, `dnx` and the other launchers the supply-chain rules read) "
+    "that matches none of them. An entry with a version allows that release only, so a launch "
+    "with no version or a different one is not on the list. Only launches are judged: an allow "
+    "list over every dependency a lockfile resolves would report nearly every package.",
+    Severity.MEDIUM,
+    Category.SUPPLY_CHAIN,
+    "Launch a package the policy allows, pinned to the release the policy names, or ask the "
+    "policy's owners to add it to `packages.allow`.",
+    sarif_name="OrgPolicyPackageUnapproved",
+    owasp_mcp_references=["MCP04:2025"],
+    owasp_agentic_references=["ASI04"],
+    limitations=_ORGPOLICY_PACKAGES,
+)
+
+
 def all_rule_ids() -> list[str]:
     """Return all registered rule IDs in registration order."""
     return list(RULES.keys())
