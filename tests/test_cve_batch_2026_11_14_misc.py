@@ -34,6 +34,8 @@ from agent_audit_kit.scanners.known_vulns import scan as known_vulns
 SIYUAN_SKILL_PIN = "AAK-MCP-SIYUAN-CVE-2026-126393-001"
 SIYUAN_ASSET_PIN = "AAK-MCP-SIYUAN-CVE-2026-116168-001"
 SIYUAN_PANIC_PIN = "AAK-MCP-SIYUAN-CVE-2026-123492-001"
+# CVE-2026-145566 (2026-12-08): no stable release has the fix, so `latest` is reported.
+SIYUAN_ZIP_PIN = "AAK-MCP-SIYUAN-CVE-2026-145566-001"
 APISIX_PIN = "AAK-MCP-APISIX-CVE-2026-124726-001"
 KNOWN_VULN_RULE = "AAK-KNOWN-VULN-001"
 
@@ -148,8 +150,8 @@ def test_siyuan_image_tags(tmp_path: Path, tag: str, ids: set[str]) -> None:
     assert _compose(tmp_path, f"b3log/siyuan:{tag}") & siyuan == ids
 
 
-def test_siyuan_untagged_and_docker_io_are_not_read(tmp_path: Path) -> None:
-    assert _compose(tmp_path, "b3log/siyuan") == set()
+def test_siyuan_untagged_reads_as_latest_and_docker_io_is_not_read(tmp_path: Path) -> None:
+    assert _compose(tmp_path, "b3log/siyuan") == {SIYUAN_ZIP_PIN}   # untagged is latest, v3.8.12
     assert _compose(tmp_path, "docker.io/b3log/siyuan:v3.8.9") == set()
 
 

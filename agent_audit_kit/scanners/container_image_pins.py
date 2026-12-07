@@ -116,6 +116,11 @@ here as well, for `daltonnyx/agentcrew` and `rockchin/langbot`.
 Postiz, a social-media scheduler whose MCP tools schedule posts, ships as
 `ghcr.io/gitroomhq/postiz-app`, tagged `vX.Y.Z` by release with `-amd64` and `-arm64` builds;
 npm's `postiz` is its CLI client, not the server.
+MCPJungle, a Go MCP gateway, ships as release binaries, a Homebrew formula and the images
+`mcpjungle/mcpjungle` and `ghcr.io/mcpjungle/mcpjungle`; npm's `mcpjungle` is unpublished
+and PyPI's is another project's diagnostic tool. Crawl4AI's Docker server, which serves
+MCP tools, ships as the Docker Hub image `unclecode/crawl4ai`; PyPI's `crawl4ai` is the
+library, whose wheel holds no server, and npm's is another project's SDK.
 NetLicensing MCP is on PyPI
 too, and like obsidian-tc it has rows in both
 readers, here for `ghcr.io/labs64/netlicensing-mcp` and `labs64/netlicensing-mcp`.
@@ -1443,6 +1448,95 @@ _PINS: tuple[_ImagePin, ...] = (
         "AAK-MCP-POSTIZ-CVE-2026-141281-001", "Postiz", "ghcr.io/gitroomhq/postiz-app",
         (2, 26, 1), "from v1.65.1 below v2.26.1", "Fixed in v2.26.1.",
         ("CVE-2026-141281", "CVE-2026-141287"), introduced=(1, 65, 1),
+    ),
+    # MCPHub's image, for the CVE-2026-145884 npm row: a non-admin user's server entry was
+    # expanded against the hub's process environment from 0.9.0, the first release to record
+    # an owner, below 1.0.46 (a5c224f9). Docker Hub tags each release `X.Y.Z` and
+    # `X.Y.Z-full`, pushed within minutes of the npm release, and both read as their release;
+    # `latest` and `latest-full` were the 1.3.8 builds on 2026-12-08, and `edge` was pushed
+    # after them. The CRITICAL 1.1.8 rule reads the npm package only.
+    _ImagePin(
+        "AAK-MCP-MCPHUB-CVE-2026-145884-001", "MCPHub", "samanhappy/mcphub",
+        (1, 0, 46), "from 0.9.0 below 1.0.46", "Fixed in 1.0.46.",
+        ("CVE-2026-145884",), introduced=(0, 9, 0),
+    ),
+    # --- 2026-12-08, held records (group b) ---
+    # MCPJungle: CVE-2026-145359 (HIGH), POST /init has no authentication, so whoever reaches
+    # a server started in enterprise mode before its operator runs `init-server` initialises
+    # it, taking the admin token or turning authentication off, then registers a STDIO MCP
+    # server whose command runs on the host. Read at the tags: internal/api/server.go has no
+    # /init at v0.1.10 and registers it in v0.1.11 outside every auth check; 0.4.7
+    # (2026-10-30), the newest release, and main on 2026-12-08 still do, so the floor is the
+    # next patch. goreleaser pushes both images per release as `<tag>` and `<tag>-stdio`, each
+    # with `-amd64` and `-arm64` builds, which read as their release. Docker Hub holds v0.1.10
+    # to v0.1.14 with a `v`, then 0.2 to 0.4.7 without one (0.2 and 0.3 are releases, read as
+    # two-part tags whose whole line is affected); GHCR starts at 0.3.2. `latest` was the 0.4.7
+    # digest on both on 2026-12-08; `latest-stdio` states no version and is not read.
+    _ImagePin(
+        "AAK-MCP-MCPJUNGLE-CVE-2026-145359-001", "MCPJungle", "mcpjungle/mcpjungle",
+        (0, 4, 8), "from v0.1.11 through 0.4.7",
+        "No fixed release yet: 0.4.7, the newest, still serves POST /init unauthenticated.",
+        ("CVE-2026-145359",), floating_affected=True, introduced=(0, 1, 11),
+    ),
+    _ImagePin(
+        "AAK-MCP-MCPJUNGLE-CVE-2026-145359-001", "MCPJungle", "ghcr.io/mcpjungle/mcpjungle",
+        (0, 4, 8), "from v0.1.11 through 0.4.7",
+        "No fixed release yet: 0.4.7, the newest, still serves POST /init unauthenticated.",
+        ("CVE-2026-145359",), floating_affected=True, introduced=(0, 1, 11),
+    ),
+    # SiYuan: CVE-2026-145600 (HIGH, GHSA-gh54-3mj7-84w5), the MCP client's OAuth callback took
+    # a state-valid response with no `iss` though the server's metadata said responses carry
+    # one, so a server pairing an honest issuer's authorization endpoint with its own token
+    # endpoint receives the code and the PKCE verifier. Read at the tags: kernel/mcp/client/
+    # oauth.go is absent at v3.7.2 and ships in v3.7.3 with no issuer check; v3.8.0 to v3.8.11
+    # refuse a mismatching `iss` only; 38b8aa2e (2026-11-20) refuses a missing one when the
+    # metadata advertises it, in v3.8.12-alpha.1 and later. NVD's commit link, 3083e410, is the
+    # July commit that added the mismatch check. Docker Hub has no v3.7.3 pre-release image;
+    # `latest` was the v3.8.12 digest on 2026-12-08. A different flaw from the rows above.
+    _ImagePin(
+        "AAK-MCP-SIYUAN-CVE-2026-145600-001", "SiYuan", "b3log/siyuan",
+        (3, 8, 12), "from 3.7.3 below 3.8.12", "Fixed in 3.8.12.",
+        ("CVE-2026-145600",), introduced=(3, 7, 3),
+    ),
+    # SiYuan: CVE-2026-145566 (MEDIUM, GHSA-8q96-3944-pwp2), the MCP `unzip` tool and
+    # /api/archive/unzip extract a workspace zip with no limit on entries or expanded size.
+    # Read at the tags: kernel/mcp/tools/unzip.go ships in v3.7.0-rc.1 (kernel/mcp is absent
+    # through v3.6.5) and extracts unbounded through v3.8.12 and v3.9.0-alpha.13; 299c7672
+    # (2026-12-01) checks the expansion first, in v3.9.0-alpha.14 and later. No stable release
+    # has the fix, and `latest` was the v3.8.12 digest on 2026-12-08, so it is reported;
+    # v3.9.0-alpha.1 to alpha.13 read as 3.9.0 and go unreported. Tags below v3.7.0 have the
+    # archive API alone, no MCP tool, and are not read.
+    _ImagePin(
+        "AAK-MCP-SIYUAN-CVE-2026-145566-001", "SiYuan", "b3log/siyuan",
+        (3, 9, 0), "from 3.7.0 below 3.9.0",
+        "Fixed in v3.9.0-alpha.14; no stable release has the fix yet (3.8.12 is the newest).",
+        ("CVE-2026-145566",), floating_affected=True, introduced=(3, 7, 0),
+    ),
+    # Obot: CVE-2026-145651 (HIGH, GHSA-jwgp-hqmv-m4p6), state-changing API requests carrying
+    # only the session or bootstrap cookie were never checked for their origin, and any body
+    # parsed as JSON, so a text/plain POST from a sibling subdomain ran as the signed-in user.
+    # Read in the source: v0.4.0, the oldest tag on GHCR, authenticates with the
+    # `obot_access_token` cookie and `Context.Read` unmarshals any body; 7068cae0 adds the
+    # cross-origin check, in v0.28.2 and v0.28.2-rc1, not v0.28.1. `latest` was the v0.29.0
+    # digest on 2026-12-08. Its own rule: no Obot row above shares its fix.
+    _ImagePin(
+        "AAK-MCP-OBOT-CVE-2026-145651-001", "Obot", "ghcr.io/obot-platform/obot",
+        (0, 28, 2), "below v0.28.2", "Fixed in v0.28.2.",
+        ("CVE-2026-145651",),
+    ),
+    # Crawl4AI: CVE-2026-145588 (MEDIUM, GHSA-jfhw-vrxg-wpcw), the Docker server took a
+    # DefaultMarkdownGenerator from a request body with `options` unchecked, and html2text set
+    # each key as an attribute, its blockquote depth counter included, so one /crawl request,
+    # or the MCP `crawl` tool, made a worker allocate until it was killed. Read at the tags:
+    # deploy/docker/mcp_bridge.py and the `crawl` tool ship in v0.6.0rc1 (absent at
+    # v0.5.0.post1); v0.9.5 still passes `options`; v0.9.6 takes only listed html2text options.
+    # The PyPI wheel ships no server. Docker Hub tags releases `X.Y.Z`, with `0.6.0rc1-r1`,
+    # `0.6.0-r1` and `0.7.0-r1` rebuilds and floating `0.7`, `0.8`, `0.9` and `0`; `latest`
+    # was the 0.9.6 digest on 2026-12-08.
+    _ImagePin(
+        "AAK-MCP-CRAWL4AI-CVE-2026-145588-001", "Crawl4AI", "unclecode/crawl4ai",
+        (0, 9, 6), "from 0.6.0 below 0.9.6", "Fixed in 0.9.6.",
+        ("CVE-2026-145588",), introduced=(0, 6, 0),
     ),
 )
 
