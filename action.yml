@@ -24,10 +24,10 @@ inputs:
     required: false
     default: 'sarif'
   upload-sarif:
-    description: 'Deprecated name of write-sarif, removed in 0.8.0. When set, its value is used for write-sarif. It never uploaded anything.'
+    description: 'Deprecated name of write-sarif, removed in 0.9.0. When set, its value is used for write-sarif. It never uploaded anything.'
     required: false
     default: ''
-    deprecationMessage: 'upload-sarif never uploaded and is deprecated; it will be removed in 0.8.0. Rename it to write-sarif, which takes the same values, and upload the sarif-file output with github/codeql-action/upload-sarif.'
+    deprecationMessage: 'upload-sarif never uploaded and is deprecated; it will be removed in 0.9.0. Rename it to write-sarif, which takes the same values, and upload the sarif-file output with github/codeql-action/upload-sarif.'
   include-user-config:
     description: 'Also read user-level state outside the project: ~/.claude.json, ~/.claude/settings.json, the npx and uv launcher caches, and the editor extension folders'
     required: false

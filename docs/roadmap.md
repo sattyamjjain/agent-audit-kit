@@ -280,14 +280,16 @@ measured, their precision there is not: no corpus on hand held such a file.
 - The CI templates for GitLab, Azure Pipelines, Jenkins, Bitbucket, CircleCI and
   Tekton have not run on those services.
 
-### Removals deferred to the next release
+### Removals deferred to 0.9.0
 
 - The GitHub Action's `upload-sarif` input and the hidden `watch-cve --emit`
   option.
 - The `count` and `agents` keys of `aak discover --format json`.
 
-Each is deprecated, with a notice, in the release that ships this build, and goes
-in the release after it, so nobody loses one without first seeing the warning.
+Each was deprecated, with a notice, in 0.7.0, the release that shipped this build.
+The [versioning policy](trust/versioning.md#deprecation) keeps a deprecated surface
+working for two minor releases, so 0.9.0 removes them and nobody loses one without
+first seeing the warning.
 
 ## Out of scope
 
