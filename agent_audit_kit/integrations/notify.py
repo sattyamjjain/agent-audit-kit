@@ -526,9 +526,10 @@ def load_notify_config(path: Path) -> NotifyConfig:
                     f"slack sink: env var {env!r} is unset; "
                     "either export it or set webhook_url_env to a different name."
                 )
-            # urllib quotes a value with no scheme in its error ("unknown url
-            # type: '<value>'"), so a variable naming a token by mistake would
-            # print the token. Name the variable, never its value.
+            # urllib's error for a value with no scheme quotes the value
+            # ("unknown url type" and then the value), so a variable naming a
+            # token by mistake would print the token. Name the variable, never
+            # its value.
             if not url.lower().startswith(("https://", "http://")):
                 raise RuntimeError(
                     f"slack sink: env var {env!r} does not hold an http(s) URL; "

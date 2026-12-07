@@ -211,7 +211,9 @@ def _decoded(name: str, raw: bytes) -> object:
         # STRING: a quoted Python 2 string literal.
         if len(raw) < 2 or raw[:1] not in (b"'", b'"') or raw[-1:] != raw[:1]:
             return None
-        return codecs.escape_decode(raw[1:-1])[0].decode("ascii")
+        value = codecs.escape_decode(raw[1:-1])[0]
+        # bytes in, bytes out; typeshed types the result as str under Python 3.9, so mypy needs the check.
+        return value.decode("ascii") if isinstance(value, bytes) else value
     except (UnicodeDecodeError, ValueError):
         return None
 
