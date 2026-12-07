@@ -64,7 +64,7 @@ process on the machine that runs it. There is no server side.
 | Otherwise | 0 |
 
 An error in the command itself (a bad option, an unreadable config) exits 2.
-The [CLI reference](../cli.md#exit-codes) has the full exit-code table.
+[Exit codes](../reference/exit-codes.md) has the full table.
 
 ## The scanner contract
 

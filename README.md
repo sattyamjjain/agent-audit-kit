@@ -275,7 +275,7 @@ Four of them read what an install leaves behind, not only what the repository de
 
 Three more scanners judge what a project launches, sandboxes and runs on: [launch, sandbox and runtime checks](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/launch-and-runtime-scanners.md).
 
-<!-- test-count:total -->10,195<!-- /test-count --> test functions. 36 CLI commands. Releases are Sigstore-signed,
+<!-- test-count:total -->10,210<!-- /test-count --> test functions. 36 CLI commands. Releases are Sigstore-signed,
 [SLSA-attested](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/verify.md), with a deterministic rule bundle.
 
 Mechanical fix recipes cover <!-- fix-recipe-coverage:count -->219<!-- /fix-recipe-coverage --> of <!-- rule-count:total -->732<!-- /rule-count --> rules
@@ -290,10 +290,11 @@ advisory](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/why.md)
 
 **[sattyamjjain.github.io/agent-audit-kit/docs](https://sattyamjjain.github.io/agent-audit-kit/docs/)**.
 
-[Getting started](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/getting-started.md) ·
-[Secure your MCP server](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/guides/secure-your-mcp-server.md) ·
+[Start here](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/start/index.md) ·
+[Tutorial](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/tutorials/first-scan.md) ·
+[MCP server guide](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/guides/secure-your-mcp-server.md) ·
 [CLI reference](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/cli.md) ·
-[Rule reference](https://sattyamjjain.github.io/agent-audit-kit/docs/rules/) ·
+[Rules](https://sattyamjjain.github.io/agent-audit-kit/docs/rules/) ·
 [Suppressions](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/how-to/suppress-and-baseline.md) ·
 [JSON report](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/reference/json-report.md) ·
 [Python API](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/reference/python-api.md) ·

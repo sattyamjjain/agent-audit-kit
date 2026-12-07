@@ -61,7 +61,7 @@ What the SARIF carries is in the CLI reference's
 `fail-on` skips the instruction-file rules `AAK-AGENT-001`, `AAK-AGENT-003` and
 `AAK-AGENT-006` until their precision is published. Their findings still land
 in the SARIF at their severities, and the job summary counts them as not gating.
-See the [CLI exit codes](cli.md#exit-codes).
+See the [exit codes](reference/exit-codes.md).
 
 The Action always passes its `fail-on` input to the scan, so neither the CLI's
 own default (`critical` from 0.7.0) nor a `fail-on` key in

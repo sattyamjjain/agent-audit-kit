@@ -18,107 +18,138 @@ theme:
 extra_css:
   - stylesheets/extra.css
 
+# Diataxis layout: tutorials, how-to guides, reference and explanation, with a start
+# page, per-client quickstarts and role pages in front. No page moved when the nav was
+# reorganised; pages only changed section, so every published URL still resolves.
+# tests/test_docs_nav.py fails on a docs page that is in neither the nav nor its
+# NOT_IN_NAV list, and on a published page that disappears.
 nav:
   - Home: index.md
-  - Getting started:
-      - Getting started: getting-started.md
+  - Start here:
+      - Choose your path: start/index.md
       - Install: install.md
+      - 'Tutorial: your first scan': tutorials/first-scan.md
+      - Getting started: getting-started.md
       # A standalone page (docs/playground/index.html), so linked by its address: a nav entry
       # naming the file would make MkDocs render it as a Markdown page.
       - 'Playground: scan a file in your browser': https://sattyamjjain.github.io/agent-audit-kit/docs/playground/
-      - Secure your MCP server: guides/secure-your-mcp-server.md
-      - Suppress findings and adopt a baseline: how-to/suppress-and-baseline.md
-      - Org policy for many repositories: how-to/org-policy.md
+  - Quickstarts:
+      - Claude Code: quickstart/claude-code.md
+      - OpenAI Codex: quickstart/codex.md
+      - Cursor: quickstart/cursor.md
+      - GitHub Copilot: quickstart/copilot.md
+      - Gemini CLI: quickstart/gemini-cli.md
+      - CI: quickstart/ci.md
+  - How-to guides:
+      - Suppress, waive and baseline: how-to/suppress-and-baseline.md
+      - Gate PRs on new findings only: how-to/new-findings-only.md
+      - Fix findings: fix.md
+      - Pin and verify MCP tools: how-to/pin-and-verify.md
+      - "Scan your machine's AI clients": discover.md
+      - Apply an org policy: how-to/org-policy.md
       - Monorepos with nested configs: monorepo.md
+      - The stale-feed warning: how-to/stale-feed.md
+      - Run in air-gapped CI: how-to/air-gapped-ci.md
+      - Secure your MCP server: guides/secure-your-mcp-server.md
+      - Write custom rules: custom-rules.md
+      - "Scan a container image's files": scan-image-rootfs.md
       - 'LLM scan (opt-in, network)': llm-scan.md
       - 'Live enumeration (opt-in)': live.md
       - 'MCP proxy (experimental)': proxy.md
-      - Scan a container image's files: scan-image-rootfs.md
-      - Discover and scan this machine: discover.md
-      - Fix findings: fix.md
-      - Launch, sandbox and runtime checks: launch-and-runtime-scanners.md
-      - Models, gateways, vector stores, templates, guardrails and memory: adjacent-surfaces.md
-  - In your assistant:
-      - The agent plugin: agent-plugin.md
-      - Check one file: check-file.md
-      - The MCP server: mcp-server.md
-      - Vet a package or launch command: vet.md
-      - Agent Skills: agent-skills.md
-      - Config-gate hooks: config-gate.md
-      - Put AAK into a project: integrate.md
-      - Editors and the language server: editors.md
+      - Session transcripts: session-transcripts.md
+      - Build an evidence bundle: evidence.md
+      - Verify a release: verify.md
+      - Migrate from mcp-scan: how-to/migrate-from-mcp-scan.md
+      - In your assistant and editor:
+          - Put AAK into a project: integrate.md
+          - The agent plugin: agent-plugin.md
+          - Agent Skills: agent-skills.md
+          - The MCP server: mcp-server.md
+          - Config-gate hooks: config-gate.md
+          - Check one file: check-file.md
+          - Vet a package or launch command: vet.md
+          - Editors and the language server: editors.md
+      - CI platforms:
+          - GitHub Action: github-action.md
+          - CI/CD integration: ci-cd.md
+          - GitLab CI: gitlab-ci.md
+          - Azure Pipelines: azure-pipelines.md
+          - Jenkins: jenkins.md
+          - Bitbucket Pipelines: bitbucket-pipelines.md
+          - CircleCI: circleci.md
+          - Tekton: tekton.md
+          - Other CI systems: ci-generic-container.md
+      - Integrations:
+          - 'Notifications: Slack, PagerDuty, Linear, Jira, Teams, webhook': integrations/notify.md
+          - DefectDojo: integrations/defectdojo.md
+          - 'Fleet inventory: MDM scripts and osquery': fleet.md
   - Reference:
       - CLI reference: cli.md
+      - Exit codes: reference/exit-codes.md
       - Configuration file: reference/configuration.md
       - Environment variables: reference/environment.md
       - Org policy file: reference/policy.md
+      - Output formats: reference/output-formats.md
       - JSON report: reference/json-report.md
       - SARIF output: reference/sarif.md
-      - Output formats: reference/output-formats.md
-      - Supply-chain files: reference/supply-chain-files.md
       - Python API: reference/python-api.md
-      - Taint analysis sources: reference/taint.md
-      - Rule schema: rule-schema.md
-  - Rules & coverage:
-      - Per-rule pages: rules/index.md
-      - Custom rules: custom-rules.md
-      - Tool-handler data flow: taint.md
-      - OWASP mapping: owasp-mapping.md
-      - OWASP Agentic coverage: owasp-agentic-coverage.md
-      - OWASP Agentic Top 10: coverage/owasp-agentic-top10.md
-      - OWASP MCP Top 10: coverage/owasp-mcp-top10.md
-      - OWASP Agentic Skills Top 10: coverage/owasp-agentic-skills-top10.md
-      - OWASP LLM Top 10 2025: coverage/owasp-llm-top10-2025.md
-      - MITRE ATLAS: coverage/mitre-atlas.md
-      - CoSAI MCP threats: coverage/cosai-mcp-threats.md
-      - NIST AI 600-1: coverage/nist-ai-600-1.md
-      - CSA MAESTRO: coverage/csa-maestro.md
-      - CSA AI Controls Matrix: coverage/csa-aicm.md
+      - Supply-chain files: reference/supply-chain-files.md
       - Agent clients and files read: coverage/clients.md
-      - MCP specification features: coverage/mcp-spec-features.md
-      - What AAK does not do: coverage/out-of-scope.md
-      - Session transcripts: session-transcripts.md
-  - Compliance & evidence:
-      - Evidence bundles: evidence.md
+      - Taint analysis sources: reference/taint.md
+      - Tool-handler data flow: taint.md
+      - Launch, sandbox and runtime checks: launch-and-runtime-scanners.md
+      - Models, gateways, vector stores, templates, guardrails and memory: adjacent-surfaces.md
+      - Rule schema: rule-schema.md
+      - Per-rule pages: rules/index.md
       - VEX and SBOM: vex.md
-      - Post-quantum readiness: post-quantum.md
-      - Why it works this way: why.md
-  - CI/CD:
-      - GitHub Action: github-action.md
-      - CI/CD integration: ci-cd.md
-      - GitLab CI: gitlab-ci.md
-      - Azure Pipelines: azure-pipelines.md
-      - Jenkins: jenkins.md
-      - Bitbucket Pipelines: bitbucket-pipelines.md
-      - CircleCI: circleci.md
-      - Tekton: tekton.md
-      - Other CI systems: ci-generic-container.md
-      - Feeds on a host with no network: how-to/air-gapped-ci.md
-  - Integrations:
-      - 'Notifications: Slack, PagerDuty, Linear, Jira, Teams, webhook': integrations/notify.md
-      - DefectDojo: integrations/defectdojo.md
-      - 'Fleet inventory: MDM scripts and osquery': fleet.md
-  - Security & process:
-      - Disclosure policy: disclosure-policy.md
-      - CVE triage: cve-triage.md
-      - CVE-to-rule latency: cve-latency.md
-      - Releasing: RELEASING.md
-      - Metrics: metrics.md
-  - Trust:
-      - Overview: trust/index.md
-      - Verify a release: verify.md
-      - Data handling: trust/data-handling.md
+      - Coverage:
+          - OWASP Agentic Top 10: coverage/owasp-agentic-top10.md
+          - OWASP MCP Top 10: coverage/owasp-mcp-top10.md
+          - OWASP Agentic Skills Top 10: coverage/owasp-agentic-skills-top10.md
+          - OWASP LLM Top 10 2025: coverage/owasp-llm-top10-2025.md
+          - MITRE ATLAS: coverage/mitre-atlas.md
+          - CoSAI MCP threats: coverage/cosai-mcp-threats.md
+          - NIST AI 600-1: coverage/nist-ai-600-1.md
+          - CSA MAESTRO: coverage/csa-maestro.md
+          - CSA AI Controls Matrix: coverage/csa-aicm.md
+          - MCP specification features: coverage/mcp-spec-features.md
+          - What AAK does not do: coverage/out-of-scope.md
+          - OWASP mapping: owasp-mapping.md
+          - OWASP Agentic coverage: owasp-agentic-coverage.md
+          - Standards crosswalk: crosswalk/nsa-csi-owasp-agentic.md
+          - Coverage & crosswalk: STATE-OF-MCP-SECURITY-2026.md
+  - Explanation:
       - Architecture and data flow: trust/architecture.md
+      - How the score works: explanation/scoring.md
+      - 'Precision: what has been measured': explanation/precision.md
+      - Third-party grading: benchmarks/third-party-grading.md
+      - Why it works this way: why.md
+      - Post-quantum readiness: post-quantum.md
+  - For your role:
+      - Developers: for/developers.md
+      - MCP server authors: for/mcp-server-authors.md
+      - Platform teams: for/platform-teams.md
+      - Security reviewers and auditors: for/security-reviewers.md
+      - Procurement and vendor review: for/procurement.md
+  - Trust & security:
+      - Overview: trust/index.md
+      - Data handling: trust/data-handling.md
       - Threat model: trust/threat-model.md
       - Support: trust/support.md
       - Versioning and deprecation: trust/versioning.md
       - OSPS Baseline self-assessment: trust/osps-baseline.md
       - Maintainers and succession: trust/succession.md
+      - Disclosure policy: disclosure-policy.md
+      - CVE triage: cve-triage.md
+      - CVE-to-rule latency: cve-latency.md
+      - Releasing: RELEASING.md
+      - Metrics: metrics.md
   - Research:
-      - Coverage & crosswalk: STATE-OF-MCP-SECURITY-2026.md
       - 'The State of MCP Security, 2026 (corpus study)': research/state-of-mcp-2026/REPORT.md
       - Prevalence & score calibration: research/state-of-mcp-2026/PREVALENCE.md
+      - MCP Security Baseline v1.0: research/mcp-security-baseline-v1.0.md
       - Research log: research-log.md
+  - FAQ: faq.md
   - Comparison: comparisons.md
   - Roadmap: roadmap.md
 

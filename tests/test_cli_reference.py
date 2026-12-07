@@ -6,8 +6,9 @@ nothing compared the page with the code. `scripts/gen_cli_reference.py` now
 writes the command table, every option of every command except `scan`, and the
 `--compliance` values from the Click objects. These tests hold the committed
 page to that output, as tests/test_crosswalk.py holds the crosswalk page, and
-hold the hand-written parts that remain (the Scan flags table, the exit codes)
-to the code they describe.
+hold the hand-written parts that remain (the Scan flags table, and the exit codes,
+which moved to docs/reference/exit-codes.md with the Diataxis nav) to the code they
+describe.
 """
 
 from __future__ import annotations
@@ -23,6 +24,7 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PAGE = REPO_ROOT / "docs" / "cli.md"
+EXIT_CODES_PAGE = REPO_ROOT / "docs" / "reference" / "exit-codes.md"
 SCRIPT = REPO_ROOT / "scripts" / "gen_cli_reference.py"
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
@@ -172,7 +174,7 @@ def test_compliance_row_lists_what_the_code_accepts() -> None:
 
 
 def test_exit_codes_put_incomplete_ahead_of_fail_on() -> None:
-    section = _section(_page(), "### Exit Codes")
+    section = _section(EXIT_CODES_PAGE.read_text(encoding="utf-8"), "## `aak scan`")
     codes = re.findall(r"^\| (\d) \| (.*) \|$", section, re.M)
     assert [code for code, _ in codes] == ["2", "1", "1", "2", "0"]
     incomplete = codes[1][1]
@@ -181,6 +183,12 @@ def test_exit_codes_put_incomplete_ahead_of_fail_on() -> None:
     assert "`--allow-scanner-failure`" in incomplete
     assert '"complete": false' in incomplete
     assert "`--fail-on-stale-feed`" in codes[0][1]
+
+
+def test_the_cli_reference_still_lands_old_exit_code_links_on_a_pointer() -> None:
+    """`cli.md#exit-codes` is linked from outside the site; the heading stays and points on."""
+    section = _section(_page(), "### Exit Codes")
+    assert "(reference/exit-codes.md)" in section
 
 
 def test_md_inline_escapes_what_markdown_would_act_on() -> None:

@@ -1,0 +1,44 @@
+# Precision: what has been measured
+
+A scanner that cries wolf gets switched off, so every precision or recall number AAK
+publishes sits in a `RESULTS.md` beside the script and the data that produced it.
+Each says how and when it was run, and a rate comes with its sample size and a Wilson
+95% interval. The numbers are not copied onto this page: a copy would go stale the
+day a benchmark is re-run, and the `RESULTS.md` is the one the checks hold to its
+data. This page says what each measures and where it stands.
+
+## How a number gates a rule
+
+A rule whose precision has not been measured can still report, but it does not fail
+a build. `agent_audit_kit/rules/gating.py` holds those rules, each with its reason
+and the `RESULTS.md` that will release it: the instruction-file rules, the data-flow
+rules for a language new to data flow, and a settings-helper rule. A scan lists their
+findings under "Reported, not gating", and a rule leaves the list in the change that
+publishes its number.
+
+## The measurements
+
+| Measurement | What it measures | State |
+|---|---|---|
+| [Benign-slice false positives](https://github.com/sattyamjjain/agent-audit-kit/blob/main/benchmarks/false_positive/RESULTS.md) | HIGH and CRITICAL findings on public MCP server configs that are not attacks, each one judged by hand | measured |
+| [Instruction-file slice](https://github.com/sattyamjjain/agent-audit-kit/blob/main/benchmarks/false_positive/instruction_files/RESULTS.md) | the same, for `CLAUDE.md`, `AGENTS.md` and the other instruction files | pending adjudication; states no rate yet |
+| [MCPTox recall](https://github.com/sattyamjjain/agent-audit-kit/blob/main/benchmarks/mcptox/RESULTS.md) | how many of a public set of poisoned MCP tools the rules flag, untuned, and how often they fire on the clean tools beside them | measured |
+| [`--llm-scan` per model](https://github.com/sattyamjjain/agent-audit-kit/blob/main/benchmarks/llm_scan_eval/RESULTS.md) | the opt-in LLM pass on the same MCPTox set, per model and run | measured |
+| [AAK-MCP-001](https://github.com/sattyamjjain/agent-audit-kit/blob/main/benchmarks/aak_mcp_001/RESULTS.md) | how much of the unauthenticated-server rule's hit count is servers that authenticate with OAuth at connect time | partly measured; the true-positive rate waits on hand verdicts |
+| [Post-quantum rules](https://github.com/sattyamjjain/agent-audit-kit/blob/main/benchmarks/pq_readiness/RESULTS.md) | precision of the static `AAK-PQC-*` rules on files from public repositories | measured |
+| [Data flow in new languages](https://github.com/sattyamjjain/agent-audit-kit/blob/main/benchmarks/taint_polyglot/RESULTS.md) | precision of the Java, Kotlin, C#, Go, Ruby, PHP and Swift data-flow arms | not run yet; those rules are held |
+| [Hook files of other clients](https://github.com/sattyamjjain/agent-audit-kit/blob/main/benchmarks/hook_files/RESULTS.md) | reach and precision of the hook rules on clients other than Claude Code | reach measured; precision not yet |
+| [Settings helpers](https://github.com/sattyamjjain/agent-audit-kit/blob/main/benchmarks/settings_helpers/RESULTS.md) | reach and precision of the rules on settings keys that run a command or skip an approval prompt | reach measured; precision not yet |
+| [CVE pre-screen](https://github.com/sattyamjjain/agent-audit-kit/blob/main/benchmarks/cve_prescreen/RESULTS.md) | a backtest of the model-assisted pre-screen that sorts new CVE records for a maintainer to read | measured |
+| [Determinism](https://github.com/sattyamjjain/agent-audit-kit/blob/main/benchmarks/determinism/RESULTS.md) | whether repeated scans of the same files give the same findings | measured |
+| [Large-repo timing](https://github.com/sattyamjjain/agent-audit-kit/blob/main/benchmarks/large_repo/RESULTS.md) | wall time and memory on a generated monorepo of about 15,000 files | measured |
+
+A "pending" or "not run yet" row means the page states no rate. For the
+instruction-file slice, `make fp-instruction-check` fails if one appears before the
+hand verdicts behind it exist.
+
+## Outside graders
+
+[Third-party grading](../benchmarks/third-party-grading.md) records what happened
+when AAK went to be graded by outside benchmarks, including the attempts that
+returned no grade.

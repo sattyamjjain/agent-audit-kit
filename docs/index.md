@@ -21,6 +21,9 @@ Then `agent-audit-kit scan .`, and `agent-audit-kit rule show <ID>` to explain a
 The scan exits 1 when it reports a CRITICAL finding; `--fail-on none` reports
 without failing. See [Getting started](getting-started.md#cicd-mode) for CI.
 
+New here? [Choose your path](start/index.md) by role or assistant, or take the
+[ten-minute tutorial](tutorials/first-scan.md).
+
 ## Features
 
 - **<!-- rule-count:total -->732<!-- /rule-count --> detection rules** across 14 categories

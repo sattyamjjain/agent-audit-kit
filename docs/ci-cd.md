@@ -50,7 +50,7 @@ Both scan the whole project with `--fail-on high --severity high --quiet
 findings, and write no report file. pre-commit shows the output only when the hook
 fails. The instruction-file rules `AAK-AGENT-001`, `-003` and `-006` report but don't
 fail the hook until their precision is published (see the
-[CLI exit codes](cli.md#exit-codes)).
+[exit codes](reference/exit-codes.md)).
 
 Releases up to 0.6.39 published a hook whose file selection matched nothing, so it
 reported Skipped on every commit and never scanned. If your config pins one of them,

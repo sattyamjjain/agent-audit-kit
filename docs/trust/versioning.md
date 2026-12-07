@@ -59,7 +59,7 @@ internal module names) can change in any release.
 
 | Surface | Promise | Held by |
 |---|---|---|
-| Exit codes | 0 pass; 1 findings at or above the threshold, or an incomplete scan; 2 an error, or a stale feed with `--fail-on-stale-feed` | `EXIT_PASS`, `EXIT_FINDINGS` and `EXIT_ERROR` in `agent_audit_kit/commands/_common.py`; the table in the [CLI reference](../cli.md#exit-codes) |
+| Exit codes | 0 pass; 1 findings at or above the threshold, or an incomplete scan; 2 an error, or a stale feed with `--fail-on-stale-feed` | `EXIT_PASS`, `EXIT_FINDINGS` and `EXIT_ERROR` in `agent_audit_kit/commands/_common.py`; the table in [Exit codes](../reference/exit-codes.md) |
 | JSON report, `json-v1` | Keys are only added: none is renamed, retyped or removed, and none changes meaning. A breaking change ships as `json-v2`, and `--format json-v1` keeps writing v1 | `schema/scan-report-v1.schema.json`, `tests/test_json_report_schema.py`; [JSON report](../reference/json-report.md#the-v1-promise) |
 | Baseline file, `baseline-v1` | The same rule as `json-v1`: within `baseline-v1` fields are only added, and a file written by an earlier release keeps matching | `schema/baseline-v1.schema.json`, `tests/test_baseline.py` |
 | Compact report, `compact-v1` | The same rule as `json-v1` | `schema/compact-v1.schema.json`, `tests/test_compact_report.py` |
