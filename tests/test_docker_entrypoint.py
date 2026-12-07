@@ -53,7 +53,9 @@ def _documented_docker_runs() -> list[tuple[str, list[str]]]:
              *sorted((REPO / "examples").rglob("*.sh"))]
     runs: list[tuple[str, list[str]]] = []
     for path in files:
-        for line in path.read_text(encoding="utf-8").splitlines():
+        # A command continued with a trailing backslash is one command line.
+        text = path.read_text(encoding="utf-8").replace("\\\n", " ")
+        for line in text.splitlines():
             if "docker run" not in line or IMAGE not in line:
                 continue
             words = shlex.split(line)
