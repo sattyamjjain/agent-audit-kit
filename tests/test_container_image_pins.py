@@ -503,12 +503,13 @@ def test_nginx_ui_and_obsidian_tc_pins_carry_their_cves_and_severity() -> None:
 
 def test_nginx_ui_fixtures_positive_and_negative() -> None:
     """The README's compose service on v2.4.0 fires on its image line; on v2.4.1,
-    which carries 23d1934, it does not."""
+    which carries 23d1934, it does not. Since 2026-12-07 v2.4.1 fires the
+    CVE-2026-144962 rule instead: the denylist lexer it added stopped a word at `#`."""
     root = FIXTURES / "cve-2026-84317-nginx-ui"
     findings = scan(root / "vulnerable")[0]
     assert [(f.rule_id, f.line_number) for f in findings] == [(NGINXUI, 15)]
     assert NGINXUI in {f.rule_id for f in run_scan(root / "vulnerable").findings}
-    assert _ids(root / "negative") == []
+    assert _ids(root / "negative") == ["AAK-MCP-NGINXUI-CVE-2026-144962-001"]
 
 
 @pytest.mark.parametrize(("ref", "fires"), [

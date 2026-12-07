@@ -371,6 +371,19 @@ _PINS: tuple[_ImagePin, ...] = (
         ("CVE-2026-84317", "CVE-2026-84318", "CVE-2026-84319", "CVE-2026-84360"),
         introduced=(2, 0, 1),
     ),
+    # CVE-2026-144962 (HIGH, GHSA-xwxf-xc5j-p7hx): the directive denylist's lexer ended a word
+    # at a `#` inside it and skipped the rest of the line as a comment, where nginx reads the
+    # `#` as part of the word, so a blocked directive after `#;` passed every write path, the
+    # MCP config tools included. Read at the tags: 2.4.0's validation.go has no lexer; 2.4.1
+    # adds it, and `nginx_config_add` calls `ValidateConfigFile` from 2.4.1; 2.9.1 still stops
+    # a word at `#`; 2.9.2 (d1359aa7) reads a `#` as a comment only where a word starts.
+    # Docker Hub tags each release `X.Y.Z` and `vX.Y.Z`; `latest` was the v3.0.9 digest on
+    # 2026-12-07, fixed.
+    _ImagePin(
+        "AAK-MCP-NGINXUI-CVE-2026-144962-001", "Nginx UI", "uozi/nginx-ui",
+        (2, 9, 2), "from 2.4.1 below 2.9.2", "Fixed in 2.9.2.",
+        ("CVE-2026-144962",), introduced=(2, 4, 1),
+    ),
     # CVE-2026-109557 (`setMemoDragPreview` writes the label into `innerHTML`) and
     # CVE-2026-109558 (`TemplatesPane` renders template Markdown into
     # `dangerouslySetInnerHTML` unsanitised). The image ships the web UI beside the
@@ -1331,6 +1344,14 @@ _PINS: tuple[_ImagePin, ...] = (
         "No fixed release yet: 2.1.0 and main build the same expression.",
         ("CVE-2026-142225",), floating_affected=True, introduced=(0, 12, 0),
     ),
+    # DBHub's image, for the CVE-2026-142224 npm row: `explain_sql` arrives in 1.1.0 and is
+    # fixed in 1.6.1, which Docker Hub has no image of (1.6.0, then 1.7.1). `latest` was
+    # pushed on 2026-12-02 from main, after 2.1.0, fixed.
+    _ImagePin(
+        "AAK-MCP-DBHUB-CVE-2026-142224-001", "DBHub", "bytebase/dbhub",
+        (1, 6, 1), "from 1.1.0 below 1.6.1", "Fixed in 1.6.1 (1.7.1 is the first fixed image).",
+        ("CVE-2026-142224",), introduced=(1, 1, 0),
+    ),
     # --- 2026-12-04 ---
     # AutoGPT Platform: two records with one fix, each its own flaw and band, so two rules.
     # CVE-2026-133462 (HIGH, GHSA-rjgp-whm3-w5mj): MCPToolBlock with no credential selected
@@ -1412,10 +1433,16 @@ _PINS: tuple[_ImagePin, ...] = (
     # release; `latest` was the v2.26.1 digest on 2026-12-05. `main` (built 2025-04-14) and the
     # timestamp tags (2024-09-10 to 2025-01-06) predate v1.65.1; `ALPHA-0.1.0` (2025-07-27)
     # does not, and states no version either. npm's `postiz` is the CLI client.
+    # CVE-2026-141287 (MEDIUM, PSA-2026-XG31KA) joined on 2026-12-07: the Discord provider
+    # posted to the channel id in a post's settings with the bot token every organization
+    # shares, never checking that the channel is in the organization's own server; fixed in
+    # the same release (b0a24988, absent from v2.26.0). The record's range starts at v1.5.0,
+    # read there; GHCR's version tags start at v1.26.1, and the tags from v1.26.1 below v1.65.1
+    # are not reported, before the MCP tools could set a post's settings.
     _ImagePin(
         "AAK-MCP-POSTIZ-CVE-2026-141281-001", "Postiz", "ghcr.io/gitroomhq/postiz-app",
         (2, 26, 1), "from v1.65.1 below v2.26.1", "Fixed in v2.26.1.",
-        ("CVE-2026-141281",), introduced=(1, 65, 1),
+        ("CVE-2026-141281", "CVE-2026-141287"), introduced=(1, 65, 1),
     ),
 )
 

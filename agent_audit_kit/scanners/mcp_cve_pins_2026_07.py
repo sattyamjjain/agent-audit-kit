@@ -614,6 +614,19 @@ available) before shipping:
     CVE-2026-120078; the last sixteen records of IBM bulletin 7297616, which the watcher held:
     three rules, one per kind of flaw no earlier rule names, and three records joined to the
     rules of 2026-12-05. PyPI only, a stated version required)
+  - mcp-proxy                      0.10.0 <= v < 0.13.3  (CVE-2026-144950; the HTTP client
+    logged request headers at INFO, masking three names, and the full URL. PyPI only: npm's
+    `mcp-proxy` is another project. A stated version required)
+  - @bytebase/dbhub                1.1.0 <= v < 1.6.1  (CVE-2026-142224; `explain_sql` let
+    PostgreSQL's ANALYSE spelling through, so the statement ran. Its own rule beside the three
+    DBHub rows; the image is a row in container_image_pins. A stated version required)
+  - deeptutor                      >= 1.4.10, no fix  (CVE-2026-142227; a partner turn's MCP
+    tools were judged by the partner's saved list alone, so a revoked grant stayed usable.
+    The floor is the next patch after 1.7.5, the newest, so an unversioned reference is
+    reported; PyPI only)
+  - @gomission/mcp                 0.2.0 <= v < 0.2.2  (CVE-2026-142158; compound tool names
+    such as get_and_send_email were classed as reads and skipped the hold. npm only, a stated
+    version required; 0.3.0-beta.1 reads as 0.3.0 and is not reported)
 
 CVEs without a pinnable PyPI/npm artifact (aerostack-mcp SSRF, MaxKB stdio
 command-injection, mastergo-magic-mcp path-traversal/SSRF with no vendor fix,
@@ -3580,6 +3593,50 @@ _PINS: tuple[_Pin, ...] = (
     _Pin("AAK-LANGFLOW-CVE-2026-120078-001", "langflow", ("langflow",), (1, 13, 1),
          introduced=(1, 0, 0), fix_label="1.13.1 (IBM bulletin 7297616)",
          requires_version=True, ecosystem="py"),
+    # --- 2026-12-07, held wave (servers) ---
+    # mcp-proxy (sparfenyuk): `custom_httpx_client` logged every outbound request's headers at
+    # INFO, the default level, masking only Authorization, X-API-Key and Cookie, and the full
+    # URL with its userinfo and query (CVE-2026-144950, MEDIUM, GHSA-4h57-262x-9x24). Read in
+    # the wheels: 0.9.0 has no httpx_client.py; 0.10.0 adds it; 0.13.2 still logs the headers;
+    # 0.13.3 (954b4617) drops them and logs the URL without userinfo, query or fragment.
+    # `latest` is 0.15.2. npm's `mcp-proxy` is punkpeye's TypeScript proxy on a 6.x line, so
+    # the row is PyPI only.
+    _Pin("AAK-MCP-PROXY-CVE-2026-144950-001", "mcp-proxy", ("mcp-proxy",), (0, 13, 3),
+         introduced=(0, 10, 0), fix_label="0.13.3 (affected from 0.10.0)",
+         requires_version=True, ecosystem="py"),
+    # DBHub: `explain_sql` refused a leading ANALYZE but not PostgreSQL's ANALYSE spelling, a
+    # quoted option name or `ANALYZE(`, so the plan request ran the statement
+    # (CVE-2026-142224, MEDIUM). Read in the tarballs: 1.0.0 has no `explain_sql`; 1.1.0 adds
+    # it with the bare-word check; 1.6.0 has it unchanged; 1.6.1 (87c6fc56) reads the option
+    # list against an allow-list. Its own rule: the fix is below the HIGH 1.7.0 row's floor
+    # and in a lower band. `latest` (2.1.0) is fixed. The image is a row in
+    # container_image_pins.
+    _Pin("AAK-MCP-DBHUB-CVE-2026-142224-001", "@bytebase/dbhub", ("@bytebase/dbhub",),
+         (1, 6, 1), introduced=(1, 1, 0), fix_label="1.6.1 (affected from 1.1.0)",
+         requires_version=True, ecosystem="js"),
+    # DeepTutor (HKUDS): `authorize_mcp_tools` judged a partner turn's MCP tools by the list
+    # saved on the partner alone, never the creator's current grant, so a tool an
+    # administrator revoked stayed callable through the partner (CVE-2026-142227, MEDIUM).
+    # Read in the wheels: 1.4.9 intersects the partner's list with the grant; 1.4.10's
+    # pipeline skips the grant on a partner turn; 1.5.7 moves the same rule into
+    # runtime/providers/authorize.py, unchanged in 1.7.4, 1.7.5 (the newest) and main. No
+    # release is fixed, so the floor is the next patch after 1.7.5. The partners API ships in
+    # `deeptutor-partners`; the decision is in `deeptutor`, the package the record names.
+    _Pin("AAK-MCP-DEEPTUTOR-CVE-2026-142227-001", "deeptutor", ("deeptutor",), (1, 7, 6),
+         introduced=(1, 4, 10),
+         fix_label="no release yet: 1.7.5, the newest, still judges a partner's tools by its "
+                   "saved list (affected from 1.4.10)",
+         ecosystem="py"),
+    # Mission MCP: `classifyToolCall` returned the first matching pattern, and the
+    # consequential patterns skipped names holding a read word, so get_and_send_email was a
+    # read and went to the wrapped server with no hold (CVE-2026-142158, MEDIUM,
+    # GHSA-32mv-32p6-9rqh). Read in the tarballs: 0.1.7 has no proxy-classify.mjs; 0.2.0, 0.2.1
+    # and 0.3.0-beta.1 have the first-match rule; 0.2.2, 0.2.3 and 0.3.0-beta.2 rank matches by
+    # risk. 0.3.0-beta.1 reads as 0.3.0, as its fixed betas do, so it is not reported.
+    # `latest` is 0.2.3.
+    _Pin("AAK-MCP-MISSION-CVE-2026-142158-001", "@gomission/mcp", ("@gomission/mcp",),
+         (0, 2, 2), introduced=(0, 2, 0), fix_label="0.2.2, or 0.3.0-beta.2 (affected from 0.2.0)",
+         requires_version=True, ecosystem="js"),
 )
 
 # The manifests and lockfiles at the project root, then every MCP server config

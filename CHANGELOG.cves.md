@@ -18,6 +18,169 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-07 (unreleased): 12 records the watcher has not filed, five MCP servers and agent tools pinned, a Postiz record joined, a git-only server and five kernel records out of scope, 5 new rules
+
+NVD published the twelve between 30 Nov and 4 Dec, and the watcher held them behind its queue,
+which files five records a run and none while ten untriaged issues are open. They are disposed
+here before it files them, since a record this ledger names is never filed. Each is read on
+2026-12-07 against NVD's API record, the vendor's advisory where there is one, and what ships: the
+wheels on PyPI, the npm tarballs, the source at the release tags and the image tags on Docker Hub
+and GHCR. NVD's records are saved unedited under tests/fixtures/nvd_cna. Five records get a rule of
+their own, one joins the Postiz rule of 2026-12-05, whose fix it shares, and six name nothing AAK
+reads. Each claim is measured in tests/test_cve_batch_2026_12_07_servers.py, which also runs the
+watcher offline on the twelve records with and without this section.
+
+### CVE-2026-144950 (not filed): new pin 2026-12-07
+
+**mcp-proxy gets `AAK-MCP-PROXY-CVE-2026-144950-001`: PyPI `mcp-proxy` from 0.10.0 below 0.13.3,
+MEDIUM.** GHSA-4h57-262x-9x24 (sparfenyuk/mcp-proxy): the HTTP client the proxy uses to reach a
+remote server logged every request at INFO, the default level, with its full URL and every header
+but `Authorization`, `X-API-Key` and `Cookie`, so a token sent in any other header or in the URL
+reached the log in clear text (CVSS 3.1 5.5, CWE-532). The advisory adds session ids in the
+server's INFO lines and access log, and message bodies at DEBUG. The record gives 0.10.0 below
+0.13.3 and names `pkg:pypi/mcp-proxy`.
+
+Read in the wheels: 0.2.1, 0.8.2 and 0.9.0 have no httpx_client.py; 0.10.0 adds
+`custom_httpx_client`, whose request hook logs the headers at INFO, and 0.11.0, 0.12.0, 0.13.0,
+0.13.1 and 0.13.2 keep it; 0.13.3 (954b4617) drops the header dump and logs the URL without
+userinfo, query or fragment. `latest` is 0.15.2, so a version must be stated. npm's `mcp-proxy` is
+punkpeye's TypeScript proxy on a 6.x line, so the row is PyPI only, and the image
+`ghcr.io/sparfenyuk/mcp-proxy`, which the record does not name, is not read. OSV has no record of
+the advisory. NVD's packageURL maps the record to PyPI, so after `aak update` `AAK-KNOWN-VULN-001`
+reports its range too and stands down on a line the pin reports, measured.
+
+### CVE-2026-142224 (not filed): new pin and image pin 2026-12-07
+
+**DBHub gets `AAK-MCP-DBHUB-CVE-2026-142224-001`: npm `@bytebase/dbhub` and the image
+`bytebase/dbhub` from 1.1.0 below 1.6.1, MEDIUM.** VulnCheck's record: `explain_sql`, which must
+only plan a statement, let PostgreSQL's `ANALYSE` spelling through, bare or in a leading option
+list, so an MCP client ran read queries and functions such as `pg_sleep` on a PostgreSQL source
+(CVSS 3.1 4.3, CWE-184). It cites the fix, 87c6fc56, and DBHub issue 501.
+
+Read in the tarballs: 1.0.0 has no `explain_sql`; 1.1.0 adds it, refusing only a first word of
+`analyze` and the bare word `analyze` in a leading option list; 1.6.0 has the same check; 1.6.1
+accepts a leading option list only when every option is on an allow-list of options that cannot
+run the statement, and 2.1.0, `latest`, keeps that. Docker Hub has no 1.6.1 or 1.7.0 image, so the
+image row's last reported tag is 1.6.0 and the first fixed image is 1.7.1; `latest` was pushed
+from main on 2026-12-02. Its own rule: the fix is below the floor of the HIGH rule for
+CVE-2026-134803 (below 1.7.0) and in a lower band, and the ReDoS rule for CVE-2026-142225 has no
+fix; every release this rule reports fires both. After `aak update` `AAK-KNOWN-VULN-001` reports
+the record's range from NVD's entry and stands down on the pin's line, measured.
+
+### CVE-2026-142227 (not filed): new pin 2026-12-07
+
+**DeepTutor gets `AAK-MCP-DEEPTUTOR-CVE-2026-142227-001`: PyPI `deeptutor` from 1.4.10, no fixed
+release, MEDIUM.** VulnCheck's record: `authorize_mcp_tools()` checks only the partner's list saved
+by `clamp_to_caller_reach()`, so the partner's owner and anyone chatting with the partner keep MCP
+tools an administrator revoked (CVSS 3.1 4.2, CWE-863), through 1.7.4.
+
+Read in the wheels, every release from 1.4.9 to 1.7.5: 1.4.0 has no partners; 1.4.9 intersects a
+partner's tool list with the grant of the user the turn runs as; 1.4.10 to 1.5.6 skip the grant on
+a partner turn in the chat pipeline; 1.5.7 moves that rule into `authorize_mcp_tools`, which every
+later release carries unchanged, 1.7.5 (3 Dec, the newest) included, and so does main on
+2026-12-07. No release is fixed, so the floor is 1.7.6, the next patch, and an unversioned
+reference is reported. The record names `pkg:pypi/deeptutor`, the core package, which holds the
+check; the partners API ships in `deeptutor-partners` and `deeptutor-server`, which the record does
+not name and the rule does not read, and neither is the image `ghcr.io/hkuds/deeptutor`. After `aak
+update` `AAK-KNOWN-VULN-001` reports the record's range, every release through 1.7.4 with no lower
+bound, and stands down on the pin's line, measured: releases below 1.4.10 are reported there alone,
+and 1.7.5 by the pin alone.
+
+### CVE-2026-142158 (not filed): new pin 2026-12-07
+
+**Mission MCP gets `AAK-MCP-MISSION-CVE-2026-142158-001`: npm `@gomission/mcp` from 0.2.0 below
+0.2.2, MEDIUM.** GHSA-32mv-32p6-9rqh: the proxy's classifier took the first pattern a tool name
+matched, and its consequential patterns skipped names holding a read word, so a wrapped tool named
+like `get_and_send_email` was a low-risk read and reached the wrapped server with no hold (CVSS 3.1
+4.2, CWE-863). The vendor rates it high; the record's score sets the rule's band. The record gives
+0.2.0 below 0.2.2, and 0.3.0-beta.1.
+
+Read in the tarballs: 0.1.7 has no proxy-classify.mjs; 0.2.0, 0.2.1 and 0.3.0-beta.1 have the
+first-match rule and the read-word exclusions; 0.2.2, 0.2.3 (`latest`) and 0.3.0-beta.2 rank the
+matches by risk. AAK reads a pre-release as its release, and 0.3.0-beta.1 reads as 0.3.0, as the
+fixed betas do, so the pin does not report it, a stated limitation. After `aak update`
+`AAK-KNOWN-VULN-001` reports 0.3.0-beta.1 from NVD's entry, which lists it by name, and not
+0.3.0-beta.2, measured, and stands down on the pin's line.
+
+### CVE-2026-144962 (not filed): new image pin 2026-12-07
+
+**Nginx UI gets `AAK-MCP-NGINXUI-CVE-2026-144962-001`: the image `uozi/nginx-ui` from 2.4.1 below
+2.9.2, HIGH.** GHSA-xwxf-xc5j-p7hx: the directive denylist's lexer ended a word at a `#` inside it
+and skipped the rest of the line, while nginx reads that `#` as part of the word, so a blocked
+directive placed after it passed every configuration write path, the MCP config tools included, and
+a caller with administrator-level access loaded the njs or Perl module and ran code in the nginx
+worker (CVSS 3.1 7.2, CWE-436).
+
+The record names the MCP tools as a way in, as the Postiz record of 2026-12-05 did, and the image
+already carries the MCP rule of 2026-10-15 for the versions below 2.4.1
+(`AAK-MCP-NGINXUI-CVE-2026-84317-001`), so it is pinned. Read at the tags: 2.4.0's validation.go
+has no lexer; 2.4.1 adds it, and `nginx_config_add` calls `ValidateConfigFile` from 2.4.1; 2.9.1
+still ends a word at `#`; 2.9.2 holds d1359aa7, which reads a `#` as a comment only where a word
+starts. Docker Hub tags each release `X.Y.Z` and `vX.Y.Z`; `latest` was the v3.0.9 digest on
+2026-12-07. The two rules' ranges meet at 2.4.1 and do not overlap. The record names the Go module
+`github.com/0xJacky/Nginx-UI`, whose path has no /v2 suffix, so a go.mod that builds can require
+only its v1 releases (the module proxy lists them up to v1.9.9), and after `aak update`
+`AAK-KNOWN-VULN-001` reports none of them, measured.
+
+### CVE-2026-141287 (not filed): joined to the Postiz rule of 2026-12-05
+
+**`AAK-MCP-POSTIZ-CVE-2026-141281-001` now carries CVE-2026-141287, at the rule's HIGH.**
+PSA-2026-XG31KA (Postiz's advisory on GAdvisory, 1 Dec): Postiz sent a Discord post and its
+comments to the channel id in the post's settings, signed with the one bot token every
+organization on the instance shares, and never checked that the channel is in the server the
+organization connected, so a user who saved a post through the dashboard, the public API or the
+MCP tools had the bot post into another organization's server (CVSS 3.1 5.0, CWE-639). The record
+gives postiz-app 1.5.0 below 2.26.1.
+
+Read at the tags: `discord.provider.ts` at v1.5.0, v1.65.1, v2.8.0 and v2.26.0 puts the setting
+into the request path unchecked; b0a24988, in v2.26.1 and not v2.26.0, checks the channel against
+the connected server before a post and a comment. The fix is the release that fixes
+CVE-2026-141281, so the record joins that rule rather than report one tag twice. The rule's range
+does not move: GHCR's version tags start at v1.26.1, and the tags from v1.26.1 below v1.65.1 carry
+the Discord flaw and stay unreported, from releases with no MCP server (v1.26.1) or whose MCP
+schedule tool set no post settings at all (read at v1.40.1, v1.60.1, v1.65.1 and v2.7.0), so there
+the flaw is reached through the dashboard and the API alone; the rule's limitation says so. The record names no package coordinate, so `aak update` adds
+nothing for it.
+
+### CVE-2026-139902 (not filed): out of scope
+
+**The jpmorgan-payments/ai Documentation-Search MCP server has no versioned release.** VulnCheck's
+record: the `related()` tool skipped the domain check on its `url` argument, so a call steered by
+prompt injection made the server fetch loopback, internal and cloud metadata addresses (CVSS 3.1
+3.1, CWE-918), before commit cc72482. It names `pkg:github/jpmorgan-payments/ai` and a git commit
+range. The server is installed from a checkout: the repository has no tags or releases, PyPI has no
+package of its name, `jpmc.mcp_for_api_documentation`, and its pyproject.toml says 0.0.1 before and
+after the fix, so nothing a project declares tells an affected copy from a fixed one. A versioned
+release or an image would reopen it.
+
+### CVE-2026-100019, CVE-2026-99842, CVE-2026-139111, CVE-2026-142838 and CVE-2026-143155 (not filed): out of scope
+
+**Five Linux kernel records whose patch text credits Anthropic or Claude Code.** `cgroup.kill`
+missing the live threads of an exited thread-group leader (CVE-2026-100019), blk-iocost's donation
+transfer dividing by zero (CVE-2026-99842) and its weights published in separate stores
+(CVE-2026-139111), a power_supply reference leak in the AMD PMF driver (CVE-2026-142838) and a
+use-after-free in virtio vsock after a failed restore (CVE-2026-143155). Each passed the watcher's
+relevance check only on that credit, none carries a score, and nothing AAK reads states a kernel
+version, as with the kernel record of the #1348 to #1352 section below.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-144950 | 5.5 | `mcp-proxy` (PyPI) | **New pin** `AAK-MCP-PROXY-CVE-2026-144950-001` (MEDIUM): 0.10.0 below 0.13.3, read in the wheels. A stated version required. | not filed |
+| CVE-2026-142224 | 4.3 | `@bytebase/dbhub` (npm, image `bytebase/dbhub`) | **New pin** `AAK-MCP-DBHUB-CVE-2026-142224-001` (MEDIUM): 1.1.0 below 1.6.1, read in the tarballs, and the image's tags from 1.1.0 to 1.6.0. A stated version required. | not filed |
+| CVE-2026-142227 | 4.2 | `deeptutor` (PyPI) | **New pin** `AAK-MCP-DEEPTUTOR-CVE-2026-142227-001` (MEDIUM): from 1.4.10 through 1.7.5, the newest, every wheel read; no fixed release, so an unversioned reference is reported. | not filed |
+| CVE-2026-142158 | 4.2 | `@gomission/mcp` (npm) | **New pin** `AAK-MCP-MISSION-CVE-2026-142158-001` (MEDIUM): 0.2.0 below 0.2.2, read in the tarballs; 0.3.0-beta.1 reads as 0.3.0 and is left to the advisory feed. A stated version required. | not filed |
+| CVE-2026-144962 | 7.2 | Nginx UI (`uozi/nginx-ui`) | **New image pin** `AAK-MCP-NGINXUI-CVE-2026-144962-001` (HIGH): tags from 2.4.1 below 2.9.2, read at the tags; the record names the MCP config tools as a way in. | not filed |
+| CVE-2026-141287 | 5.0 | Postiz (`ghcr.io/gitroomhq/postiz-app`) | The same image pin as CVE-2026-141281, `AAK-MCP-POSTIZ-CVE-2026-141281-001` (HIGH): tags from v1.65.1 below v2.26.1, the same fix, reported at the rule's HIGH. Tags v1.26.1 to v1.65.0, whose MCP tools set no post settings, are not reported. | not filed |
+| CVE-2026-139902 | 3.1 | jpmorgan-payments/ai Documentation-Search MCP server | **Out of scope**, non-pinnable: a git commit range with no tag, release, package or image, and 0.0.1 in pyproject.toml either side of the fix. | not filed |
+| CVE-2026-100019 | n/a | Linux kernel (`cgroup.kill`) | **Out of scope**, non-pinnable: matched on a credit line; nothing AAK reads states a kernel version. | not filed |
+| CVE-2026-99842 | n/a | Linux kernel (blk-iocost donation) | **Out of scope**, non-pinnable: matched on a credit line; nothing AAK reads states a kernel version. | not filed |
+| CVE-2026-139111 | n/a | Linux kernel (blk-iocost weights) | **Out of scope**, non-pinnable: matched on a credit line; nothing AAK reads states a kernel version. | not filed |
+| CVE-2026-142838 | n/a | Linux kernel (AMD PMF power_supply) | **Out of scope**, non-pinnable: matched on a credit line; nothing AAK reads states a kernel version. | not filed |
+| CVE-2026-143155 | n/a | Linux kernel (virtio vsock) | **Out of scope**, non-pinnable: matched on a credit line; nothing AAK reads states a kernel version. | not filed |
+
+CVSS is the CNA's CVSS 3.1 score in NVD's record: VulnCheck's, and GAdvisory's for CVE-2026-141287;
+the kernel records carry none.
+
 ## 2026-12-07 (unreleased): nine records the watcher has not filed, three CKAN MCP Server records joined to one rule, n8n-MCP and Trigger.dev CLI pins, three records left to the advisory feed and one out of scope, 2 new rules
 
 The watcher held these nine back behind its caps; five were to be filed as `pin floor stale`. Each

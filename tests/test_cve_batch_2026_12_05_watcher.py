@@ -245,9 +245,12 @@ def test_records_cite_the_vendor_advisory(cve: str, advisory: str) -> None:
 
 @pytest.mark.parametrize("rule_id", sorted(NEW))
 def test_rule_metadata(rule_id: str) -> None:
+    """Since 2026-12-07 the Postiz rule also carries CVE-2026-141287, the Discord channel check
+    fixed in the same release."""
     cve, severity, _fixture, mcp, agentic = NEW[rule_id]
     rule = RULES[rule_id]
-    assert rule.cve_references == [cve]
+    joined = ["CVE-2026-141287"] if rule_id == POSTIZ_PIN else []
+    assert rule.cve_references == [cve, *joined]
     assert rule.severity is severity
     assert rule.owasp_mcp_references == mcp
     assert rule.owasp_agentic_references == agentic
@@ -294,7 +297,7 @@ def test_pin_rows() -> None:
     }
     images = [(p.image, p.floor, p.introduced, p.cves, p.floating_affected, p.suffix)
               for p in container_image_pins._PINS if p.rule_id in NEW]
-    assert images == [(POSTIZ_IMAGE, (2, 26, 1), (1, 65, 1), (POSTIZ,), False, None)]
+    assert images == [(POSTIZ_IMAGE, (2, 26, 1), (1, 65, 1), (POSTIZ, "CVE-2026-141287"), False, None)]
     assert not [p for p in mcp_cve_pins_2026_07._PINS if p.rule_id == POSTIZ_PIN]
 
 
@@ -586,12 +589,16 @@ def test_the_watcher_files_none_of_the_four_again(tmp_path: Path) -> None:
 
 
 def test_without_this_section_the_watcher_would_file_all_four(tmp_path: Path) -> None:
-    """Not vacuous: the dry run, on the ledger with this section cut out, files each record."""
+    """Not vacuous: the dry run, on the ledger with this section cut out, files each record.
+    The 2026-12-07 servers section names the Postiz rule, which CVE-2026-141287 joined, so it
+    is cut out too."""
     text = LEDGER.read_text(encoding="utf-8")
-    start = _HEADING.search(text)
-    assert start
-    end = text.index("\n## ", start.start() + 1)
-    (tmp_path / "ledger.md").write_text(text[:start.start()] + text[end:], encoding="utf-8")
+    for heading in (_HEADING, re.compile(r"\n## 2026-12-07 \([^)]*\): 12 records the watcher has not filed, ")):
+        start = heading.search(text)
+        assert start
+        end = text.index("\n## ", start.start() + 1)
+        text = text[:start.start()] + text[end:]
+    (tmp_path / "ledger.md").write_text(text, encoding="utf-8")
     assert _dry_run(_watcher(), tmp_path / "ledger.md", tmp_path / "state.json") == sorted(
         [PRAISON, OPENCLAW, AIDB, POSTIZ])
 

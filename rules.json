@@ -12524,6 +12524,59 @@
     },
     {
       "adversa_references": [
+        "ADV-INJECT-07"
+      ],
+      "aicm_references": [
+        "AIS-07",
+        "AIS-09",
+        "STA-08"
+      ],
+      "atlas_references": [],
+      "auto_fixable": true,
+      "category": "supply-chain",
+      "cosai_mcp_references": [
+        "MCP-T2",
+        "MCP-T11"
+      ],
+      "cve_references": [
+        "CVE-2026-142224"
+      ],
+      "description": "DBHub (`@bytebase/dbhub` on npm, `bytebase/dbhub` on Docker Hub), Bytebase's database MCP server, offers `explain_sql`, which puts `EXPLAIN` in front of the caller's statement and must never run it. It refused input whose first word is `analyze` and a leading option list holding the bare word `analyze`, but PostgreSQL also reads `ANALYSE`, a quoted option name and `ANALYZE(` glued to a parenthesis, so `ANALYSE SELECT ...` or `(ANALYSE) SELECT ...` made the tool execute the statement: an MCP client meant only to plan queries ran read queries and functions such as `pg_sleep` on a PostgreSQL source (CVE-2026-142224, CVSS 3.1 4.3, CWE-184, VulnCheck: from 1.1.0 below 1.6.1). Read in the npm tarballs: 1.0.0 has no `explain_sql`; 1.1.0 adds it with the bare-word check; 1.6.0 has it unchanged; 1.6.1 (87c6fc56) accepts a leading option list only when every option is on an allow-list of options that cannot run the statement.",
+      "incident_references": [],
+      "limitations": "Reports npm `@bytebase/dbhub` from 1.1.0 below 1.6.1 where a version is stated: at the project root only, package.json, the MCP configs AAK-SUPPLY-001 reads, claude_desktop_config.json and the package-lock.json, pnpm-lock.yaml and yarn.lock lockfiles, a range that admits an affected version included. It also reports `bytebase/dbhub` tags from 1.1.0 below 1.6.1 in compose files, Kubernetes manifests, Helm values, Dockerfiles and the `docker run` arguments of MCP configs; Docker Hub has no 1.6.1 or 1.7.0 image. npm's `latest` was 2.1.0 on 2026-12-07 and the image's `latest` was pushed on 2026-12-02 from main, both fixed, so a launch that states no version and an untagged image are not reported here (AAK-MCP-DBHUB-CVE-2026-142225-001 reports them, for another flaw). Releases below 1.1.0 have no `explain_sql` and are not reported. It reads the version, not whether a PostgreSQL source is configured, which the flaw needs. Every release it reports also fires AAK-MCP-DBHUB-CVE-2026-134803-001 and AAK-MCP-DBHUB-CVE-2026-142225-001, for other flaws. npm's unscoped `dbhub` and PyPI's `dbhub` are other projects. `docker.io/bytebase/dbhub` and mirrors under another registry are not matched. The dependency is not read when it is declared in a sub-directory manifest (`packages/app/package.json`). A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
+      "maestro_references": [
+        "MAESTRO-L3"
+      ],
+      "nist_ai_600_1_references": [
+        "NIST-600-1-12"
+      ],
+      "owasp_agentic_references": [
+        "ASI02",
+        "ASI04"
+      ],
+      "owasp_ast_references": [],
+      "owasp_llm_references": [
+        "LLM03:2025",
+        "LLM06:2025"
+      ],
+      "owasp_mcp_references": [
+        "MCP02:2025",
+        "MCP04:2025"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "remediation": "Upgrade `@bytebase/dbhub` to 1.6.1 or later (the image to 1.7.1 or later) and pin it. Either way connect DBHub with a database role that has only the privileges its clients need, and set a statement timeout on the database.",
+      "rule_id": "AAK-MCP-DBHUB-CVE-2026-142224-001",
+      "sarif_name": "DbhubExplainSqlAnalyseRuns",
+      "severity": "medium",
+      "title": "DBHub from 1.1.0 below 1.6.1: explain_sql runs the statement when it starts with PostgreSQL's ANALYSE spelling"
+    },
+    {
+      "adversa_references": [
         "ADV-VALID-01"
       ],
       "aicm_references": [
@@ -12689,6 +12742,61 @@
       "sarif_name": "DeepseekMcpUnboundSession",
       "severity": "high",
       "title": "@arikusi/deepseek-mcp-server below 1.8.0 (unbound session IDs + unauth HTTP transport)"
+    },
+    {
+      "adversa_references": [
+        "ADV-SUPPLY-08"
+      ],
+      "aicm_references": [
+        "IAM-01",
+        "IAM-05",
+        "STA-08"
+      ],
+      "atlas_references": [],
+      "auto_fixable": true,
+      "category": "supply-chain",
+      "cosai_mcp_references": [
+        "MCP-T1",
+        "MCP-T2",
+        "MCP-T11"
+      ],
+      "cve_references": [
+        "CVE-2026-142227"
+      ],
+      "description": "DeepTutor (`deeptutor` on PyPI, HKUDS/DeepTutor), a learning assistant whose agents call MCP tools, lets a user create partners, agents that others can chat with, each holding a list of the MCP tools it may call. The record says the list is clamped to the creator's grant once, when the partner is saved (`clamp_to_caller_reach`). At each turn a partner's tools were judged by that saved list alone and never by the creator's current grant, so a tool an administrator later revoked stayed callable by the creator and by anyone chatting with the partner (CVE-2026-142227, CVSS 3.1 4.2, CWE-863, VulnCheck: through 1.7.4). Read in the wheels: 1.4.9 intersects a partner's list with `allowed_mcp_tools()`, the grant of the user the turn runs as; 1.4.10 skips the grant on a partner turn in the chat pipeline; 1.5.7 moves the same rule into `authorize_mcp_tools` (runtime/providers/authorize.py), which 1.7.4, 1.7.5 (2026-12-03, the newest) and main on 2026-12-07 carry unchanged.",
+      "incident_references": [],
+      "limitations": "Reports PyPI `deeptutor` from 1.4.10 through 1.7.5: a requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry at the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or claude_desktop_config.json, a range that admits an affected version included, and an extra such as `deeptutor[full]` as `deeptutor`. No release was fixed on 2026-12-07, so the floor is the next patch, 1.7.6: a later release is not reported, which is not a claim that it is fixed. `latest` was 1.7.5, so a reference that states no version is reported. Releases below 1.4.10 are not reported: 1.4.0 has no partners and 1.4.9 applies the grant. It reads the `deeptutor` version, not whether `deeptutor-partners` is installed or partners are in use, and not `deeptutor-partners` or `deeptutor-server`, which the record does not name. The image `ghcr.io/hkuds/deeptutor`, which the README runs, is not read. A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
+      "maestro_references": [
+        "MAESTRO-L3"
+      ],
+      "nist_ai_600_1_references": [
+        "NIST-600-1-12"
+      ],
+      "owasp_agentic_references": [
+        "ASI03",
+        "ASI04"
+      ],
+      "owasp_ast_references": [],
+      "owasp_llm_references": [
+        "LLM03:2025",
+        "LLM06:2025"
+      ],
+      "owasp_mcp_references": [
+        "MCP02:2025",
+        "MCP07:2025",
+        "MCP04:2025"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "remediation": "No fixed release exists. When a user's MCP grant shrinks, remove the revoked tools from every partner that user created, or turn partners off (the `deeptutor-partners` package) where grants change.",
+      "rule_id": "AAK-MCP-DEEPTUTOR-CVE-2026-142227-001",
+      "sarif_name": "DeepTutorPartnerKeepsRevokedMcpTools",
+      "severity": "medium",
+      "title": "DeepTutor from 1.4.10, no fixed release: a partner keeps MCP tools an administrator revoked from its creator"
     },
     {
       "adversa_references": [],
@@ -18559,6 +18667,62 @@
     },
     {
       "adversa_references": [
+        "ADV-SUPPLY-08"
+      ],
+      "aicm_references": [
+        "AIS-11",
+        "IAM-01",
+        "STA-08"
+      ],
+      "atlas_references": [],
+      "auto_fixable": true,
+      "category": "supply-chain",
+      "cosai_mcp_references": [
+        "MCP-T1",
+        "MCP-T2",
+        "MCP-T11"
+      ],
+      "cve_references": [
+        "CVE-2026-142158"
+      ],
+      "description": "Mission MCP (`@gomission/mcp` on npm, gomission/mcp) wraps other MCP servers and holds a consequential call, such as sending email or creating a calendar event, until the user approves it. `classifyToolCall` in src/proxy-classify.mjs took the first pattern a tool name matched, and the consequential patterns skipped any name holding a read word (`get`, `list`, `read`, `search`), so a wrapped tool named `get_and_send_email` or `get_or_create_event` was classed as a low-risk read and forwarded with no hold (CVE-2026-142158, CVSS 3.1 4.2, CWE-863, GHSA-32mv-32p6-9rqh: 0.2.0 below 0.2.2, and 0.3.0-beta.1). The vendor's advisory rates it high; the record's score sets this rule's band. Read in the npm tarballs: 0.1.7 has no proxy-classify.mjs; 0.2.0, 0.2.1 and 0.3.0-beta.1 have the first-match rule and the read-word exclusions; 0.2.2, 0.2.3 and 0.3.0-beta.2 drop the exclusions and take the highest-risk match.",
+      "incident_references": [],
+      "limitations": "Reports npm `@gomission/mcp` from 0.2.0 below 0.2.2 where a version is stated: at the project root only, package.json, the MCP configs AAK-SUPPLY-001 reads, claude_desktop_config.json and the package-lock.json, pnpm-lock.yaml and yarn.lock lockfiles, a range that admits an affected version included. `latest` was 0.2.3 on 2026-12-07, so an `npx` launch that states no version is not reported. A pre-release reads as its release, so 0.3.0-beta.1, which the record names, reads as 0.3.0, as the fixed 0.3.0-beta.2 and 0.3.0-beta.3 do, and is not reported. The 0.1.x releases have no classifier and are not reported. It reads the version, not which tools the proxy wraps. The dependency is not read when it is declared in a sub-directory manifest (`packages/app/package.json`). A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
+      "maestro_references": [
+        "MAESTRO-L3"
+      ],
+      "nist_ai_600_1_references": [
+        "NIST-600-1-12"
+      ],
+      "owasp_agentic_references": [
+        "ASI02",
+        "ASI03",
+        "ASI04"
+      ],
+      "owasp_ast_references": [],
+      "owasp_llm_references": [
+        "LLM03:2025",
+        "LLM06:2025"
+      ],
+      "owasp_mcp_references": [
+        "MCP02:2025",
+        "MCP07:2025",
+        "MCP04:2025"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "remediation": "Upgrade `@gomission/mcp` to 0.2.2 or later (0.2.3 was `latest`), or the beta line to 0.3.0-beta.2 or later, and pin it. Until then turn off wrapped tools whose names mix a read word with a consequential one, or require approval at the provider.",
+      "rule_id": "AAK-MCP-MISSION-CVE-2026-142158-001",
+      "sarif_name": "MissionMcpCompoundToolNameHoldBypass",
+      "severity": "medium",
+      "title": "Mission MCP from 0.2.0 below 0.2.2: a wrapped tool named like get_and_send_email is classed as a read and skips the approval hold"
+    },
+    {
+      "adversa_references": [
         "ADV-INJECT-07"
       ],
       "aicm_references": [
@@ -19475,6 +19639,59 @@
       "sarif_name": "NezhaMcpTransferHostHeaderInjection",
       "severity": "medium",
       "title": "Nezha dashboard image v2.1.0 to v2.3.14: MCP file-transfer URLs built from the Host header"
+    },
+    {
+      "adversa_references": [
+        "ADV-INJECT-05"
+      ],
+      "aicm_references": [
+        "AIS-07",
+        "AIS-09",
+        "STA-08"
+      ],
+      "atlas_references": [],
+      "auto_fixable": false,
+      "category": "supply-chain",
+      "cosai_mcp_references": [
+        "MCP-T3",
+        "MCP-T11"
+      ],
+      "cve_references": [
+        "CVE-2026-144962"
+      ],
+      "description": "Nginx UI is a web UI for nginx with a built-in MCP server, deployed from the Docker Hub image `uozi/nginx-ui`. Every configuration write, the REST API, site and stream saves and the MCP config tools such as `nginx_config_add`, goes through a denylist of directives that run code (`js_*`, `perl_*`, `load_module` of the njs or Perl module, `user root`). Its lexer ended a word at a `#` inside it and skipped the rest of the line as a comment, while nginx reads that `#` as part of the word and ends the statement at `;`, so `env A#; load_module modules/ngx_http_js_module.so;` passed as `env A` and nginx loaded the module. A caller with configuration write access, an MCP client among them, could run code in the nginx worker on an image that ships njs, as the official one does (CVE-2026-144962, CVSS 3.1 7.2, CWE-436, GHSA-xwxf-xc5j-p7hx). Read at the tags: 2.4.0's validation.go has no lexer; 2.4.1 adds it, and from 2.4.1 `nginx_config_add` calls `ValidateConfigFile`; 2.9.1 still ends a word at `#`; 2.9.2 (d1359aa7) reads a `#` as a comment only where a word starts.",
+      "incident_references": [],
+      "limitations": "Reads image references only: an `image:` value or any other mention of `uozi/nginx-ui:TAG` in YAML (compose files, Kubernetes manifests, MCP configs), a Helm values mapping of `repository` and `tag`, Dockerfile and Containerfile `FROM`, and `docker run` arguments in `*mcp*.json` and `claude_desktop_config.json`. Tags from 2.4.1 below 2.9.2 are reported, written `X.Y.Z` or `vX.Y.Z`. `latest`, which the README's compose file and `docker run` use, was the v3.0.9 digest on 2026-12-07, so it and an untagged reference are not reported, and `dev`, the `sha-` tags and the branch tags state no version and are not read. Releases below 2.4.1 have no lexer; from 2.0.1 AAK-MCP-NGINXUI-CVE-2026-84317-001 reports them, for the MCP tool that wrote with no check. It reads the tag, not whether njs or Perl is loaded or who may write configuration. The record names the Go module `github.com/0xJacky/Nginx-UI`, whose path has no /v2 suffix, so a go.mod that builds can require only its v1 releases (the module proxy lists them up to v1.9.9), none of which AAK-KNOWN-VULN-001 reports after `aak update`. The release binaries and the install script state no image tag and are not read, and `docker.io/uozi/nginx-ui` is not matched. Mirrors under another registry are not matched, and commented-out lines are skipped.",
+      "maestro_references": [
+        "MAESTRO-L3"
+      ],
+      "nist_ai_600_1_references": [
+        "NIST-600-1-12"
+      ],
+      "owasp_agentic_references": [
+        "ASI04",
+        "ASI05"
+      ],
+      "owasp_ast_references": [],
+      "owasp_llm_references": [
+        "LLM03:2025",
+        "LLM05:2025"
+      ],
+      "owasp_mcp_references": [
+        "MCP05:2025",
+        "MCP04:2025"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "remediation": "Upgrade the `uozi/nginx-ui` image to 2.9.2 or later and pin the tag. Until then give configuration write access, MCP included, only to trusted principals, and check written configuration for `js_*`, `perl_*`, `load_module` and `user` directives after a `#`.",
+      "rule_id": "AAK-MCP-NGINXUI-CVE-2026-144962-001",
+      "sarif_name": "NginxUiDenylistMidWordHashBypass",
+      "severity": "high",
+      "title": "Nginx UI image from 2.4.1 below 2.9.2: a blocked directive placed after #; passes the directive denylist, through the MCP config tools too"
     },
     {
       "adversa_references": [
@@ -21328,11 +21545,12 @@
         "MCP-T11"
       ],
       "cve_references": [
-        "CVE-2026-141281"
+        "CVE-2026-141281",
+        "CVE-2026-141287"
       ],
-      "description": "Postiz (gitroomhq/postiz-app), a self-hosted social-media scheduler whose MCP server serves its agent's tools, ships as the image `ghcr.io/gitroomhq/postiz-app`. When publishing to WordPress it sends the post, with the user name and application password stored for the channel, to `<site>/wp-json/wp/v2/<type>`, and it took `<type>` from the post's settings unencoded and unchecked, so a caller chose the route, further path segments and the query string, and reached other routes of the site, such as the one that creates users, with the channel owner's credentials (CVE-2026-141281, CVSS 3.1 8.5, CWE-74, CWE-441, PSA-2026-AD91TP). The record names the MCP tools among those callers, beside members who can post to the channel, the organization's API key and approved apps. Read in the source at the release tags: v1.65.0 posted to a fixed cms.postiz.com host; v1.65.1 builds the path from the setting, and v2.26.0 still does; v2.8.0 is the first release whose MCP tools pass a post's provider settings (`integration.schedule.post.ts`), while the older MCP schedule tool set none; v2.26.1 (12e34e52) checks the type against the site's post types and refuses any other.",
+      "description": "Postiz (gitroomhq/postiz-app), a self-hosted social-media scheduler whose MCP server serves its agent's tools, ships as the image `ghcr.io/gitroomhq/postiz-app`. When publishing to WordPress it sends the post, with the user name and application password stored for the channel, to `<site>/wp-json/wp/v2/<type>`, and it took `<type>` from the post's settings unencoded and unchecked, so a caller chose the route, further path segments and the query string, and reached other routes of the site, such as the one that creates users, with the channel owner's credentials (CVE-2026-141281, CVSS 3.1 8.5, CWE-74, CWE-441, PSA-2026-AD91TP). The record names the MCP tools among those callers, beside members who can post to the channel, the organization's API key and approved apps. Read in the source at the release tags: v1.65.0 posted to a fixed cms.postiz.com host; v1.65.1 builds the path from the setting, and v2.26.0 still does; v2.8.0 is the first release whose MCP tools pass a post's provider settings (`integration.schedule.post.ts`), while the older MCP schedule tool set none; v2.26.1 (12e34e52) checks the type against the site's post types and refuses any other. The same release fixes CVE-2026-141287 (CVSS 3.1 5.0, CWE-639, PSA-2026-XG31KA): the Discord provider sent a post and its comments to the channel id in the post's settings, signed with the one bot token the instance uses for every organization, and never checked that the channel is in the server the organization connected, so a user who saved a post through the dashboard, the public API or the MCP tools had the bot post into another organization's server. Read at the tags: v1.5.0 and v2.26.0 put the setting into the request path unchecked; v2.26.1 (b0a24988) refuses a channel the connected server does not list.",
       "incident_references": [],
-      "limitations": "Reads image references only: an `image:` value or any other mention of `ghcr.io/gitroomhq/postiz-app:TAG` in YAML (compose files, Kubernetes manifests, MCP configs), a Helm values mapping of `repository` and `tag`, Dockerfile and Containerfile `FROM`, and `docker run` arguments in `*mcp*.json` and `claude_desktop_config.json`. Tags from v1.65.1 below v2.26.1 are reported, the `-amd64` and `-arm64` builds as their release. The range is the record's: before v2.8.0 the MCP tools could not set the post type, so there the flaw is reached through the editor, the API key and approved apps alone. `latest` was the v2.26.1 digest on 2026-12-05, so it and an untagged reference are not reported, nor is the vendor's compose file, which runs `latest`. The `main` tags, built on 2025-04-14, and the timestamp tags, pushed from 2024-09-10 to 2025-01-06, predate v1.65.1; they and `ALPHA-0.1.0`, built on 2025-07-27 inside the range, state no version and are not read. It reads the tag, not whether a WordPress channel is connected or who can post to it. npm's `postiz`, the CLI client, is not read. The record names the repository with no package coordinate, so AAK-KNOWN-VULN-001 does not report it. Mirrors under another registry are not matched, and commented-out lines are skipped.",
+      "limitations": "Reads image references only: an `image:` value or any other mention of `ghcr.io/gitroomhq/postiz-app:TAG` in YAML (compose files, Kubernetes manifests, MCP configs), a Helm values mapping of `repository` and `tag`, Dockerfile and Containerfile `FROM`, and `docker run` arguments in `*mcp*.json` and `claude_desktop_config.json`. Tags from v1.65.1 below v2.26.1 are reported, the `-amd64` and `-arm64` builds as their release. The range is the record's: before v2.8.0 the MCP tools could not set the post type, so there the flaw is reached through the editor, the API key and approved apps alone. CVE-2026-141287 is MEDIUM and is reported at this rule's HIGH, since every tag the rule reports carries CVE-2026-141281 too. Its record starts at v1.5.0, and GHCR's version tags start at v1.26.1, so the tags from v1.26.1 below v1.65.1 carry the Discord flaw and are not reported; the Discord channel is a post setting, which the MCP tools of those releases never set. `latest` was the v2.26.1 digest on 2026-12-05, so it and an untagged reference are not reported, nor is the vendor's compose file, which runs `latest`. The `main` tags, built on 2025-04-14, and the timestamp tags, pushed from 2024-09-10 to 2025-01-06, predate v1.65.1; they and `ALPHA-0.1.0`, built on 2025-07-27 inside the range, state no version and are not read. It reads the tag, not whether a WordPress or Discord channel is connected or who can post to it. npm's `postiz`, the CLI client, is not read. Neither record names a package coordinate, so AAK-KNOWN-VULN-001 reports neither. Mirrors under another registry are not matched, and commented-out lines are skipped.",
       "maestro_references": [
         "MAESTRO-L3"
       ],
@@ -21359,11 +21577,11 @@
         "nist_ai_600_1_references": "derived",
         "owasp_llm_references": "derived"
       },
-      "remediation": "Run `ghcr.io/gitroomhq/postiz-app` v2.26.1 or later, pinned by tag or digest. Until then connect WordPress with the application password of a user who has only the Author or Editor role, not an administrator, and review the site's users and application passwords for any created since the channel was connected.",
+      "remediation": "Run `ghcr.io/gitroomhq/postiz-app` v2.26.1 or later, pinned by tag or digest. Until then connect WordPress with the application password of a user who has only the Author or Editor role, not an administrator, and review the site's users and application passwords for any created since the channel was connected; where several organizations share the instance, leave the Discord provider unset.",
       "rule_id": "AAK-MCP-POSTIZ-CVE-2026-141281-001",
       "sarif_name": "PostizWordpressPostTypeRouteInjection",
       "severity": "high",
-      "title": "Postiz image from v1.65.1 below v2.26.1: the WordPress post type a caller sets, through the MCP tools too, picks the REST route Postiz calls with the site's stored password"
+      "title": "Postiz image from v1.65.1 below v2.26.1: post settings a caller sets, through the MCP tools too, pick the WordPress route and the Discord channel Postiz writes to with stored credentials"
     },
     {
       "adversa_references": [
@@ -21588,6 +21806,61 @@
       "sarif_name": "PraisonAiTsMcpHttpNoAuth",
       "severity": "critical",
       "title": "praisonai (npm, TypeScript) below 1.7.2 (MCP HTTP server binds unrestricted with no auth)"
+    },
+    {
+      "adversa_references": [
+        "ADV-TOKEN-06"
+      ],
+      "aicm_references": [
+        "LOG-08",
+        "DSP-17",
+        "STA-08"
+      ],
+      "atlas_references": [],
+      "auto_fixable": true,
+      "category": "supply-chain",
+      "cosai_mcp_references": [
+        "MCP-T1",
+        "MCP-T11",
+        "MCP-T12"
+      ],
+      "cve_references": [
+        "CVE-2026-144950"
+      ],
+      "description": "mcp-proxy (`mcp-proxy` on PyPI, sparfenyuk/mcp-proxy) bridges MCP clients and servers across stdio, SSE and Streamable HTTP. From 0.10.0 the HTTP client it uses to reach a remote server, `custom_httpx_client` in httpx_client.py, logged every request at INFO, the default level: the full URL, userinfo and query string included, and every request header, masking only `Authorization`, `X-API-Key` and `Cookie`, so a token sent as `Private-Token`, `X-Auth-Token` or any other header reached the log in clear text (CVE-2026-144950, CVSS 3.1 5.5, CWE-532, GHSA-4h57-262x-9x24). The advisory adds session ids in the server's INFO lines and access log and MCP message bodies at DEBUG. Anyone who can read the proxy's log, which `logging.basicConfig` writes to standard error and an MCP client keeps for a stdio server it starts, reads the upstream credential. Read in the wheels: 0.9.0 has no httpx_client.py; 0.10.0 adds it; 0.11.0, 0.12.0, 0.13.0, 0.13.1 and 0.13.2 still log the headers; 0.13.3 (954b4617) drops the header dump and logs the URL without userinfo, query or fragment.",
+      "incident_references": [],
+      "limitations": "Reports PyPI `mcp-proxy` from 0.10.0 below 0.13.3 where a version is stated: a requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry at the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or claude_desktop_config.json, a range that admits an affected version included. `latest` was 0.15.2 on 2026-12-07, so a launch that states no version is not reported. Releases below 0.10.0 have no httpx_client.py and are not reported; the advisory says their other logging paths were not assessed. It reads the version, not the log level, the headers the proxy is given or who can read its log. npm's `mcp-proxy` (punkpeye's TypeScript proxy, on a 6.x line) is another project and is not read, and neither is the image `ghcr.io/sparfenyuk/mcp-proxy`, which the record does not name. A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
+      "maestro_references": [
+        "MAESTRO-L3"
+      ],
+      "nist_ai_600_1_references": [
+        "NIST-600-1-12"
+      ],
+      "owasp_agentic_references": [
+        "ASI03",
+        "ASI04"
+      ],
+      "owasp_ast_references": [],
+      "owasp_llm_references": [
+        "LLM02:2025",
+        "LLM03:2025"
+      ],
+      "owasp_mcp_references": [
+        "MCP01:2025",
+        "MCP08:2025",
+        "MCP04:2025"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "remediation": "Upgrade `mcp-proxy` to 0.13.3 or later (0.15.2 was the newest) and pin it, then rotate the upstream tokens and headers an affected release sent and remove the logs that hold them. Until then run it with `--log-level WARNING`.",
+      "rule_id": "AAK-MCP-PROXY-CVE-2026-144950-001",
+      "sarif_name": "McpProxyCredentialHeadersLogged",
+      "severity": "medium",
+      "title": "mcp-proxy from 0.10.0 below 0.13.3: upstream credentials and URL secrets are written to the log at the default INFO level"
     },
     {
       "adversa_references": [
