@@ -1877,7 +1877,10 @@ _r(
         "hex digest (an image pinned `@sha256:`) and a long readable command are not "
         "reported, and a base64 blob whose `/` characters split it into runs shorter "
         "than 64 is missed. The same text written as bash octal escapes (`$'\\143\\165\\162\\154'`) or reassembled from "
-        "shell variables (`$a$b`) is not matched." + _HOOK_COMMAND_FILES +
+        "shell variables (`$a$b`) is not matched. An escape that is one segment of a backslash path, "
+        "with a name before it and a name after it (`C:\\tools\\x64\\node.exe`), is read as a "
+        "directory, so one escaped character set between plain text that way (`a\\x41\\nb`) is "
+        "missed." + _HOOK_COMMAND_FILES +
         "Hooks a plugin declares in `.claude-plugin/plugin.json` and hooks in a "
         "subagent's frontmatter are not read."
     ),

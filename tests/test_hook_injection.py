@@ -322,6 +322,23 @@ def test_hook_008_does_not_report_an_image_digest_pin(tmp_path: Path) -> None:
     assert _hits(tmp_path, "AAK-HOOK-008") == []
 
 
+@pytest.mark.parametrize(("command", "reported"), [
+    # A program under an `x64` or `x86` directory: the segment is not an escape.
+    ("C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\python.exe .claude/hooks/guard.py", False),
+    ('"C:\\Program Files\\tools\\x86\\guard.exe" --check', False),
+    # Escapes one after another, or after a quote, are still escapes.
+    ("printf '\\x63\\x75\\x72\\x6c' | sh", True),
+    ('echo -e "\\x41"', True),
+    ("C:\\tools\\x64\\x86\\guard.exe", True),
+    # The limitation: one escape between plain text, set off by backslashes.
+    ("echo a\\x41\\nb", False),
+])
+def test_hook_008_reads_a_windows_path_segment_as_a_directory(tmp_path: Path, command: str, reported: bool) -> None:
+    """A hook naming `C:\\tools\\x64\\node.exe` was CRITICAL for `\\x64`, a hex escape's shape."""
+    _write_settings(tmp_path, {"hooks": {"PreToolUse": [_group(command)]}})
+    assert _hits(tmp_path, "AAK-HOOK-008") == ([f"Event 'PreToolUse': {command}"] if reported else [])
+
+
 def test_a_long_crafted_command_line_is_read_in_linear_time(tmp_path: Path) -> None:
     import time
 

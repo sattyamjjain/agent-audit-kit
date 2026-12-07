@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Windows fixes from the suite's first run there, some of which change behaviour on every OS: `aak fix` keeps the line ending a file already uses (it wrote the OS's, so on Windows an LF config came back CRLF, and on Linux and macOS a CRLF one came back LF), and `aak pin`'s pin file and the fix log are LF on every OS; AAK-HOOK-008 no longer reads a Windows path segment such as an `x64` directory as a hex escape; `aak scan --live` restarts a stdio server that exits on the version probe on Windows too, and stops the processes it started after it has exited, through a job object; before Python 3.11 the large-stack parse worker starts on Windows (it asked for 256 MiB, which Windows' CPython refuses); and a driveless rooted path such as `\home\build\...` is no longer read as inside the project and skipped for its `build` part.
+
 ## [0.7.0] - 2026-12-07
 
 ### Changed

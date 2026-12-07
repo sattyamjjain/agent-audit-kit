@@ -59,8 +59,7 @@ from agent_audit_kit.scanners.codex_config import _key_lines, _line
 from agent_audit_kit.scanners.hook_injection import (
     CREDENTIAL_VARS,
     NETWORK_COMMANDS,
-    OBFUSCATION_PATTERNS,
-    _has_encoded_blob,
+    _obfuscated,
 )
 from agent_audit_kit.scanners.trust_boundary import _string_lines
 
@@ -111,7 +110,7 @@ def helper_verdict(command: str) -> str | None:
         return "downloads and runs code"
     if NETWORK_COMMANDS.search(command) and CREDENTIAL_VARS.search(command):
         return "sends a credential over the network"
-    if OBFUSCATION_PATTERNS.search(command) or _has_encoded_blob(command):
+    if _obfuscated(command):
         return "hides its payload in escaped or encoded text"
     return None
 

@@ -646,6 +646,23 @@ def _tar_writes_outside(args: list[str]) -> bool:
     return creates and any(_OUTSIDE_TARGET.match(a) for a in args if not a.startswith("-"))
 
 
+# A directory named like an escape in a Windows path: `C:\tools\x64\node.exe`
+# holds `\x64`, which read as a hex escape, so a hook naming any program under an
+# `x64` or `x86` directory was AAK-HOOK-008, CRITICAL. An escape with a name just
+# before it and a backslash and a name just after it (not another `\x` or `\u`)
+# is a path segment, and is taken out before the escapes are looked for.
+# `printf '\x63\x75'` keeps both: the first follows a quote, the second is
+# followed by the quote, and an escape followed by another escape is never taken.
+_PATH_SEGMENT_ESCAPE = re.compile(
+    r"(?<=[^\\\s'\"`])\\(?:x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4})(?=\\[^\\\s'\"`xu])"
+)
+
+
+def _obfuscated(command: str) -> bool:
+    """Whether a command escapes, nests `sh -c` or embeds base64 (AAK-HOOK-008)."""
+    return bool(OBFUSCATION_PATTERNS.search(_PATH_SEGMENT_ESCAPE.sub("/", command))) or _has_encoded_blob(command)
+
+
 def _has_encoded_blob(command: str) -> bool:
     """Whether a command embeds a run of base64 text (AAK-HOOK-008)."""
     for match in _ENCODED_RUN.finditer(command):
@@ -872,7 +889,7 @@ def _command_findings(
     # was reported too, and all 21 such hits on 159 real settings files
     # were ordinary long one-liners (hook-precision, 2026-10-12): length
     # is not obfuscation, an embedded encoded blob is.
-    if OBFUSCATION_PATTERNS.search(command) or _has_encoded_blob(command):
+    if _obfuscated(command):
         findings.append(_make_finding(
             "AAK-HOOK-008", rel_path,
             f"Event '{shown}': {command[:200]}{'...' if len(command) > 200 else ''}",
