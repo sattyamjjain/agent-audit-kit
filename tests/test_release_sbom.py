@@ -111,7 +111,18 @@ def test_the_release_notes_pull_the_tag_the_image_is_pushed_under() -> None:
     def version_step(job: str) -> str:
         return next(s["run"] for s in _release_steps(job) if s.get("id") == "version")
 
-    assert version_step("github-release") == version_step("docker")
+    # The notes strip the `v` from the tag; build-and-attest.yml strips it from
+    # the tag release.yml passes, and tags the pushed image with the result.
+    assert version_step("github-release") == 'echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"'
+    release = yaml.safe_load((REPO / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8"))
+    assert release["jobs"]["build"]["with"]["version"] == "${{ github.ref_name }}"
+    build = yaml.safe_load((REPO / ".github" / "workflows" / "build-and-attest.yml").read_text(encoding="utf-8"))
+    [strip] = [s for s in build["jobs"]["version"]["steps"] if s.get("id") == "version"]
+    assert strip["env"]["VERSION"] == "${{ inputs.version }}" and 'version="${VERSION#v}"' in strip["run"]
+    image = build["jobs"]["image"]
+    assert image["env"]["VERSION"] == "${{ needs.version.outputs.version }}"
+    [push] = [s for s in image["steps"] if s.get("id") == "push"]
+    assert "${{ env.IMAGE }}:${{ env.VERSION }}" in push["with"]["tags"].splitlines()
     body = next(s["with"]["body"] for s in _release_steps("github-release") if s.get("name") == "Create release")
     pulls = re.findall(r"docker pull ghcr\.io/sattyamjjain/agent-audit-kit:(.+?)\s*$", body, re.M)
     assert pulls == ["${{ steps.version.outputs.version }}"]

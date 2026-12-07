@@ -59,10 +59,15 @@ goes undetected.
 
 Every `v*` release publishes:
 
-- **Wheel + sdist** on PyPI via OIDC Trusted Publisher
-- **Docker image** on GHCR (`ghcr.io/sattyamjjain/agent-audit-kit:<version>`, the version without its `v`) with SLSA provenance attestation. Provenance is attached by the release flow, so it covers **version tags**; the nightly rebuild that refreshes `:latest` and `:nightly` scans the image with Trivy but attaches no attestation, so pin a version tag if you need provenance
+- **Wheel + sdist** on PyPI via OIDC Trusted Publisher, with SLSA build provenance signed by `.github/workflows/build-and-attest.yml`
+- **Docker image** on GHCR (`ghcr.io/sattyamjjain/agent-audit-kit:<version>`, the version without its `v`) with SLSA provenance and CycloneDX SBOM attestations from the same workflow. Provenance is attached by the release flow, so it covers **version tags**; the nightly rebuild that refreshes `:latest` and `:nightly` scans the image with Trivy but attaches no attestation, so pin a version tag if you need provenance
 - **Sigstore keyless-signed rule bundle** (`rules.json` + `rules.json.sha256`)
 - **CycloneDX + SPDX SBOM** of the package and its runtime dependencies (`sbom.cdx.json`, `sbom.spdx.json`), each Sigstore-signed. Releases through v0.6.9 attached SBOMs that listed no components: the job described this repository's MCP servers, of which it has none
+
+The release builds the wheel, sdist and image in that reusable workflow, not in
+`release.yml`, so the provenance's signer is not the workflow that holds the
+publishing environment: SLSA v1 Build L3. [Verify a release](verify.md) has the
+command for each artifact.
 
 For your own project, `agent-audit-kit sbom` and `agent-audit-kit vex` emit the SBOM
 of the MCP servers it declares and an OpenVEX 0.2.0 document that joins to it on

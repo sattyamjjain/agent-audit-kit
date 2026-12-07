@@ -42,30 +42,47 @@ hook). Most surfaces are anchor-pinned. **One surface is not** — see §3.
 
 - `git tag vX.Y.Z <merge-commit>` after the PR is squash-merged.
 - `git push origin vX.Y.Z` triggers `release.yml`.
-- Watch the 16 release jobs, named as `release.yml` names them. Six start at once:
+- Watch the 17 release jobs, named as `release.yml` names them. Six start at once:
   Test suite (tagged commit), CVE-response gate, Bundled feeds fresh at tag,
   Repo description liveness, Repo-wide count liveness and CVE-to-rule latency
-  doc. Publish to PyPI, Push Docker image to GHCR, Rule bundle + SBOM
-  (Sigstore) and Feed bundle (Sigstore) wait for the test suite, the CVE gate and
-  the bundled-feeds gate. Three more publish what the release describes, once
-  PyPI has it: Publish the VS Code extension waits for the same three gates and
-  PyPI; Publish to the MCP Registry waits for PyPI and Docker; Mirror the agent
-  plugin waits for PyPI. Create GitHub Release waits for PyPI, Docker and the
-  signed bundle. It also waits for the VS Code extension job to finish, but runs
-  whatever that job's result, and attaches its `.vsix` when the job packaged one,
-  beside the Codex directory zip it builds itself. Attach the feed bundle waits
-  for the release and the feed bundle, and adds `aak-feeds-X.Y.Z.tar.gz` with its
-  `.sha256` and `.sigstore.json` to the release. The feed bundle refreshes the
-  feeds itself (`update --nvd-days 30`, with `NVD_API_KEY` from the repository
-  secret when set), so a slow or failed download delays or drops only that asset,
-  never the release; re-run the two jobs to attach it. Sync repo metadata runs
-  last and proposes the README and docs pins as a pull request (§6), which you
-  merge after the tag.
-- The two liveness jobs, the latency doc and the three jobs above that publish
-  beyond PyPI turn the run red but gate nothing. A publishing job whose owner
-  setup is missing (§8) does not fail: it writes what to set up to the run's
-  step summary and stays green. When Bundled feeds fresh at tag fails, nothing
-  publishes: run `make bundled-feeds` in a new PR and tag its merge.
+  doc. Build and attest the wheel and image, Rule bundle + SBOM (Sigstore) and
+  Feed bundle (Sigstore) wait for the test suite, the CVE gate and the
+  bundled-feeds gate. Build and attest the wheel and image calls
+  `.github/workflows/build-and-attest.yml`, whose jobs the run shows under it:
+  Release version, Build and attest the wheel and sdist, and Build, smoke-test
+  and attest the image, which pushes the image to GHCR. That reusable workflow,
+  not `release.yml`, signs the SLSA provenance of the wheel, the sdist and the
+  image and the image's SBOM attestation ([Verify a release](verify.md)). Publish
+  to PyPI waits for the same three gates and the build, and publishes the wheel
+  and sdist the build attested. Three more publish what the release describes,
+  once PyPI has it: Publish the VS Code extension waits for the same three gates
+  and PyPI; Publish to the MCP Registry waits for PyPI and the build; Mirror the
+  agent plugin waits for PyPI. Create GitHub Release waits for PyPI, the build
+  and the signed bundle. It also waits for the VS Code extension job to finish,
+  but runs whatever that job's result, and attaches its `.vsix` when the job
+  packaged one, beside the Codex directory zip it builds itself. Attach the feed
+  bundle waits for the release and the feed bundle, and adds
+  `aak-feeds-X.Y.Z.tar.gz` with its `.sha256` and `.sigstore.json` to the
+  release. The feed bundle refreshes the feeds itself (`update --nvd-days 30`,
+  with `NVD_API_KEY` from the repository secret when set), so a slow or failed
+  download delays or drops only that asset, never the release; re-run the two
+  jobs to attach it. Two jobs run last, once the release exists: Verify the
+  published release runs the checks of [Verify a release](verify.md) against
+  what was published (§4), and Sync repo metadata proposes the README and docs
+  pins as a pull request (§6), which you merge after the tag.
+- The two liveness jobs, the latency doc, the three jobs above that publish
+  beyond PyPI and Verify the published release turn the run red but gate
+  nothing. A publishing job whose owner setup is missing (§8) does not fail: it
+  writes what to set up to the run's step summary and stays green. When Bundled
+  feeds fresh at tag fails, nothing publishes: run `make bundled-feeds` in a new
+  PR and tag its merge. When the build fails, nothing reaches PyPI or the
+  release; the image may already be on GHCR if only a later step failed.
+- Before the first tag after a change to `build-and-attest.yml` or the
+  `Dockerfile`, run Release build dry run (`build-dry-run.yml`; Actions > Release
+  build dry run > Run workflow) on the branch. It runs the same build with
+  `push: false`: the wheel, the sdist, both image platforms, the smoke test,
+  Trivy and the image SBOM, with no push and no attestation (an attestation of
+  this public repository is written to Sigstore's public log for good).
 
 ## 3. Post-tag — re-PATCH the GitHub repo description
 
@@ -123,6 +140,14 @@ correct number. Future releases use the README-grep form.
 - PyPI index shows new version as `latest`. Index can lag the workflow's `Publish to PyPI: success` by 1–2 minutes; poll until propagated.
 - GitHub Release published, non-draft, non-prerelease.
 - GHCR Docker image pushed.
+- Verify the published release is green: the image's provenance and SBOM
+  attestations and the wheel's and sdist's provenance verify with
+  `--signer-workflow` set to `build-and-attest.yml` at the tag, PyPI serves the
+  attested bytes and its PEP 740 attestations name this repository, the image
+  runs its documented `docker run`, and `verify-bundle` accepts the rule bundle
+  and refuses a wrong tag and a changed byte. Run the `gh attestation verify`
+  commands of [Verify a release](verify.md) once yourself, from outside the
+  repository.
 - Sigstore SBOM + bundle uploaded, and `sbom.cdx.json` lists the runtime
   dependencies (`jq '.components[].name' sbom.cdx.json`); through v0.6.9 it
   listed none.

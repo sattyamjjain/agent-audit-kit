@@ -1,0 +1,281 @@
+name: Build and attest
+
+# The release's build of the wheel, the sdist and the container image, and the
+# attestations that say where each was built. release.yml calls it on a `v*`
+# tag; build-dry-run.yml calls it by hand with `push: false`.
+#
+# Why a reusable workflow: an attestation names the workflow that signed it.
+# Signed inside release.yml, the provenance came from the same workflow that
+# holds the publishing environment and its secrets, which is SLSA v1 Build L2.
+# Signed here, the signer is this file, which takes two inputs, inherits no
+# secret and gets only the scopes each job below names: GitHub's route to Build
+# L3. A verifier pins it with `gh attestation verify --signer-workflow
+# sattyamjjain/agent-audit-kit/.github/workflows/build-and-attest.yml`
+# (docs/verify.md). No build here reads or writes the shared GitHub Actions
+# cache (`type=gha`), so another workflow's run cannot seed a release layer.
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: >-
+          The release: its tag (vX.Y.Z) or version (X.Y.Z). With push, it must
+          be the tag this run started from. On a dry run, a label for the local
+          image tags.
+        type: string
+        required: true
+      push:
+        description: >-
+          Push the image and write the attestations. false is a dry run: it
+          builds and smoke-tests everything and publishes nothing.
+        type: boolean
+        default: true
+    outputs:
+      image-digest:
+        description: The digest of the pushed multi-platform image (empty on a dry run).
+        value: ${{ jobs.image.outputs.digest }}
+      dist-artifact:
+        description: The workflow artifact holding the wheel and the sdist.
+        value: ${{ jobs.wheel.outputs.artifact }}
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    name: Release version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      # Image tags drop the tag's `v` (the release notes print `docker pull
+      # ...:X.Y.Z`). A pushing run refuses a version that is not the tag it
+      # runs for, so no caller can push an image or attest a wheel under a
+      # version other than the tagged one.
+      - name: Extract version from tag
+        id: version
+        env:
+          VERSION: ${{ inputs.version }}
+          PUSH: ${{ inputs.push }}
+        run: |
+          set -euo pipefail
+          version="${VERSION#v}"
+          if ! [[ "$version" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ ]]; then
+            echo "::error::'${VERSION}' is not a version an image tag can carry"
+            exit 1
+          fi
+          if [ "$PUSH" = "true" ] && [ "$GITHUB_REF" != "refs/tags/v${version}" ]; then
+            echo "::error::a pushing build runs only for tag v${version}; this run is for ${GITHUB_REF}"
+            exit 1
+          fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+
+  wheel:
+    name: Build and attest the wheel and sdist
+    needs: version
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    outputs:
+      artifact: dist
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Install build tools
+        run: python -m pip install --upgrade pip build
+
+      - name: Build package
+        run: python -m build
+
+      - name: The wheel and sdist carry the tag's version
+        if: inputs.push
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          ls "dist/agent_audit_kit-${VERSION}-py3-none-any.whl" "dist/agent_audit_kit-${VERSION}.tar.gz"
+
+      # SLSA build provenance, the predicate actions/attest writes when none is
+      # named. The release's pypi job publishes these same files.
+      - name: Attest the wheel and sdist
+        if: inputs.push
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: dist/*
+
+      - name: Keep the wheel and sdist for the PyPI job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  image:
+    name: Build, smoke-test and attest the image
+    needs: version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
+    env:
+      IMAGE: ghcr.io/sattyamjjain/agent-audit-kit
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # arm64 is built under QEMU. Through 0.6.15 the image was amd64-only, so
+      # the documented `docker pull` failed on Apple Silicon and ARM runners
+      # ("no matching manifest for linux/arm64/v8") unless the caller added
+      # --platform linux/amd64. The python base is pinned to a multi-arch index.
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to GHCR
+        if: inputs.push
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build image for scanning
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          load: true
+          tags: agent-audit-kit:scan
+
+      # The documented one-liner, on the image about to be pushed. Through 0.6.9
+      # the image's entrypoint was the Action bridge, which read `scan` as the
+      # path and `/project` as the severity: every documented `docker run`
+      # exited 2, and nothing ever ran one to notice.
+      - name: Smoke-test the documented docker run
+        run: |
+          set -euo pipefail
+          docker run --rm agent-audit-kit:scan --version
+          docker run --rm -v "$PWD/tests/fixtures/cves/cve-2026-94044-mcp-route/vulnerable:/project:ro" \
+            agent-audit-kit:scan scan /project --format json --fail-on none > smoke.json
+          python3 -c 'import json; ids = {f["ruleId"] for f in json.load(open("smoke.json"))["findings"]}; assert "AAK-MCP-015" in ids, sorted(ids)'
+          # The digest is what runs, not the tag beside it: check the image's
+          # interpreter is the minor the FROM line names, which the test suite
+          # holds to the CI matrix. `--version` prints only AAK's version.
+          want="$(sed -n 's/^FROM python:\([0-9][0-9.]*\)-slim@sha256:.*/\1/p' Dockerfile)"
+          got="$(docker run --rm --entrypoint python agent-audit-kit:scan -c 'import sys; print("%d.%d" % sys.version_info[:2])')"
+          if [ -z "$want" ] || [ "$got" != "$want" ]; then
+            echo "::error::the image runs Python $got, the Dockerfile names ${want:-no python:X.Y-slim base}"
+            exit 1
+          fi
+
+      - name: Scan Docker image with Trivy
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: agent-audit-kit:scan
+          format: sarif
+          output: trivy-results.sarif
+          severity: CRITICAL,HIGH
+          limit-severities-for-sarif: true
+          ignore-unfixed: true
+
+      # Both platforms are built on a dry run too; only a pushing run sends them.
+      - name: Build and push
+        id: push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: ${{ inputs.push }}
+          tags: |
+            ${{ env.IMAGE }}:${{ env.VERSION }}
+            ${{ env.IMAGE }}:latest
+          labels: |
+            org.opencontainers.image.title=AgentAuditKit
+            org.opencontainers.image.description=Security scanner for MCP-connected AI agent pipelines
+            org.opencontainers.image.version=${{ env.VERSION }}
+            org.opencontainers.image.source=https://github.com/sattyamjjain/agent-audit-kit
+            org.opencontainers.image.licenses=Apache-2.0
+
+      # The smoke test above ran the amd64 build this runner loaded. This one runs
+      # the arm64 image that was just pushed, through QEMU, so a broken arm64 build
+      # fails the release instead of the first Apple Silicon user.
+      - name: Smoke-test the pushed arm64 image
+        if: inputs.push
+        run: |
+          set -euo pipefail
+          out="$(docker run --rm --platform linux/arm64 "${IMAGE}:${VERSION}" --version)"
+          grep -q "version ${VERSION}" <<< "$out"
+
+      # Storage records exist only for organization-owned repositories, and
+      # this one belongs to a user, so none is requested.
+      - name: Attest the image's build provenance
+        if: inputs.push
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
+          create-storage-record: false
+
+      # The pushed index on a release; the image loaded for scanning on a dry
+      # run. Syft reads the runner's platform, linux/amd64, from the index.
+      - name: Choose the image the SBOM describes
+        id: sbom-subject
+        env:
+          PUSH: ${{ inputs.push }}
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          set -euo pipefail
+          if [ "$PUSH" = "true" ]; then
+            echo "ref=${IMAGE}@${DIGEST}" >> "$GITHUB_OUTPUT"
+          else
+            echo "ref=agent-audit-kit:scan" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: SBOM of the image (CycloneDX)
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          image: ${{ steps.sbom-subject.outputs.ref }}
+          format: cyclonedx-json
+          output-file: ${{ runner.temp }}/image.cdx.json
+          upload-artifact: false
+          upload-release-assets: false
+
+      # An SBOM that lists nothing still attests: the package SBOM listed no
+      # components from v0.3.0 to v0.6.9 and every release signed it.
+      - name: The SBOM lists components
+        run: |
+          set -euo pipefail
+          count="$(jq '.components | length' "$RUNNER_TEMP/image.cdx.json")"
+          if [ "$count" -lt 1 ]; then
+            echo "::error::the image SBOM lists no components"
+            exit 1
+          fi
+          echo "Image SBOM: ${count} components."
+
+      - name: Attest the image's SBOM
+        if: inputs.push
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          sbom-path: ${{ runner.temp }}/image.cdx.json
+          push-to-registry: true
+          create-storage-record: false

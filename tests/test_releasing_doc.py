@@ -33,7 +33,7 @@ EXTENSION_PACKAGE = REPO_ROOT / "vscode-extension" / "package.json"
 #: The jobs that publish beyond PyPI and GHCR, and gate nothing.
 PUBLISHING_BEYOND_PYPI = ("mcp-registry", "plugin-mirror", "vscode-extension")
 #: The jobs whose output is the release itself; nothing above may hold them back.
-PUBLISH_JOBS = ("pypi", "docker", "bundle-and-sign")
+PUBLISH_JOBS = ("pypi", "build", "bundle-and-sign")
 #: The gates every publishing job sits behind (D3, R26).
 GATES = {"test", "cve-response-gate", "bundled-feeds"}
 
@@ -112,6 +112,21 @@ def test_the_github_release_is_created_whatever_the_extension_job_did() -> None:
     # The implicit success() of a job behind github-release reads every job
     # behind it too, the extension job included, so the sync says what it waits for.
     assert jobs["metadata-sync"]["if"] == "${{ !cancelled() && needs.github-release.result == 'success' }}"
+
+
+def test_the_feed_bundle_is_attached_whatever_the_extension_job_did() -> None:
+    """Without its own `if:`, a failed vscode-extension skipped the attach job
+    through github-release, and the release shipped without its feed bundle."""
+    jobs = _jobs()
+    assert jobs["feeds-bundle-attach"]["if"] == (
+        "${{ !cancelled() && needs.feeds-bundle.result == 'success' && needs.github-release.result == 'success' }}"
+    )
+    # Every job behind github-release says what it waits for, for the same reason.
+    behind = [key for key, job in jobs.items() if "github-release" in _needs(job)]
+    assert set(behind) >= {"metadata-sync", "feeds-bundle-attach"}
+    for key in behind:
+        condition = str(jobs[key].get("if", ""))
+        assert condition.startswith("${{ !cancelled() &&") and "needs.github-release.result == 'success'" in condition, key
 
 
 def test_the_release_attaches_the_vsix_and_the_codex_zip() -> None:

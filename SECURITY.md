@@ -86,6 +86,8 @@ Only the latest release receives security updates; a fix ships in a new release 
 
 [docs/trust/](docs/trust/index.md) has what AgentAuditKit reads, writes and sends over the network, its architecture, its threat model, the support model, and the OpenSSF Baseline self-assessment.
 
+[docs/verify.md](docs/verify.md) shows how to check that a release's wheel, image, rule bundle, SBOMs and feed bundle were built and signed by this repository's release workflows.
+
 ## Scope
 
 The following are in scope for security reports:

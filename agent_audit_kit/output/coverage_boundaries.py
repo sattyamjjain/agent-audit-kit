@@ -1134,8 +1134,9 @@ OUT_OF_SCOPE: tuple[OutOfScope, ...] = (
         "waiting",
         "Reproducible builds, long-term-support branches and foundation membership",
         "They are rare for Python tools, and the last two need more than one maintainer.",
-        "Each release's rule bundle and SBOMs are signed with Sigstore. Planned: a "
-        "versioning policy and SLSA level 3 provenance.",
+        "Each release's rule bundle and SBOMs are signed with Sigstore, the wheel, the sdist "
+        "and the image carry SLSA v1 Build L3 provenance (`docs/verify.md`), and "
+        "`docs/trust/versioning.md` says what an upgrade can change.",
         "A second maintainer joins.",
     ),
     OutOfScope(

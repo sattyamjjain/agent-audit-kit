@@ -96,6 +96,7 @@ nav:
       - Metrics: metrics.md
   - Trust:
       - Overview: trust/index.md
+      - Verify a release: verify.md
       - Data handling: trust/data-handling.md
       - Architecture and data flow: trust/architecture.md
       - Threat model: trust/threat-model.md

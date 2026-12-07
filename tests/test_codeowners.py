@@ -37,6 +37,7 @@ RELEASE_CRITICAL = (
     "agent_audit_kit/data/vuln_db.json",
     "rules.json",
     ".github/workflows/release.yml",
+    ".github/workflows/build-and-attest.yml",
     ".github/workflows/ci.yml",
     "action.yml",
     "entrypoint.sh",

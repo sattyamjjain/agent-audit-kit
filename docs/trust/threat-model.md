@@ -38,7 +38,7 @@ release.
 | A proxied MCP session | Another local process or a web page drives `aak proxy` | It listens on 127.0.0.1 only, and refuses a `Host` header that does not name the listener (421) and an `Origin` that is not a loopback page (403) (`agent_audit_kit/proxy/http_proxy.py`). Message bodies are logged only with `--log-bodies`. `aak kill` asks the proxy for its PID before signalling it (`agent_audit_kit/commands/proxy.py`) | Any local process can reach the port. The log holds the metadata of every message that passes |
 | A CI job's token | The GitHub Action uses `GITHUB_TOKEN` for more than its comment | `entrypoint.sh` reads `GITHUB_TOKEN` only to post the pull-request comment, and only when the step's environment sets it | The token can do whatever the calling workflow's `permissions` grant; grant write scopes only on the job that needs the comment |
 | `--llm-scan` results | A poisoned tool description talks the model out of flagging it | The tool text is fenced as untrusted data under a fixed system prompt (`agent_audit_kit/llm_scan.py`). A tool the model did not answer for is an `AAK-LLM-002` finding, which makes the run INCOMPLETE. The deterministic `AAK-POISON-*` rules run either way | A model's "not manipulative" is a judgement, not a proof |
-| AAK's own release | A tampered package, image or rule bundle | `release.yml` publishes to PyPI through Trusted Publishing with `pypa/gh-action-pypi-publish`, which uploads PEP 740 attestations. The image gets a SLSA build-provenance attestation (`actions/attest-build-provenance`). `rules.json` and both SBOMs are signed with Sigstore keyless signing, and `aak verify-bundle --signature --tag` checks that the release workflow of that tag signed them. Every workflow pins its actions to a commit SHA. The runtime dependencies are `click`, `pyyaml` and, before Python 3.11, `tomli` | One maintainer's GitHub account controls the repository and the release (see the [OSPS Baseline self-assessment](osps-baseline.md)). The Action builds its image from the repository at the ref a workflow names, so pin a tag or a commit, not a branch |
+| AAK's own release | A tampered package, image or rule bundle | `.github/workflows/build-and-attest.yml`, a reusable workflow `release.yml` calls on the tag, builds the wheel, the sdist and the image on GitHub-hosted runners and signs a SLSA build-provenance attestation for each, and a CycloneDX SBOM attestation for the image, so the signer is not the workflow that holds the publishing environment (SLSA v1 Build L3). `release.yml` publishes those files to PyPI through Trusted Publishing with `pypa/gh-action-pypi-publish`, which uploads PEP 740 attestations. `rules.json` and both SBOMs are signed with Sigstore keyless signing, and `aak verify-bundle --signature --tag` checks that the release workflow of that tag signed them. Every workflow pins its actions to a commit SHA. The runtime dependencies are `click`, `pyyaml` and, before Python 3.11, `tomli` | One maintainer's GitHub account controls the repository and the release (see the [OSPS Baseline self-assessment](osps-baseline.md)). The Action builds its image from the repository at the ref a workflow names, so pin a tag or a commit, not a branch |
 
 ## How to check a release
 
@@ -47,9 +47,16 @@ release.
 pip install "agent-audit-kit[verify]"
 aak verify-bundle rules.json --signature rules.json.sigstore.json --tag vX.Y.Z
 
-# The container image's build provenance.
-gh attestation verify oci://ghcr.io/sattyamjjain/agent-audit-kit:X.Y.Z --owner sattyamjjain
+# The container image's build provenance, signed by the reusable build workflow at the tag.
+gh attestation verify oci://ghcr.io/sattyamjjain/agent-audit-kit:X.Y.Z \
+  --repo sattyamjjain/agent-audit-kit \
+  --signer-workflow sattyamjjain/agent-audit-kit/.github/workflows/build-and-attest.yml \
+  --source-ref refs/tags/vX.Y.Z --deny-self-hosted-runners
 ```
+
+[Verify a release](../verify.md) has the commands for the wheel, the sdist, the
+image's SBOM, the package SBOMs and the feed bundle, and for releases built
+before `build-and-attest.yml`.
 
 The release page on GitHub carries `rules.json`, its `.sha256`, the CycloneDX
 and SPDX SBOMs and a `.sigstore.json` bundle for each. PyPI shows the

@@ -1,0 +1,35 @@
+name: Release build dry run
+
+# Runs build-and-attest.yml, the release's build of the wheel and the image,
+# with `push: false`: it builds the wheel, the sdist and both image platforms,
+# runs the image's smoke test and Trivy, and writes and checks the image's SBOM,
+# but pushes no image and writes no attestation (an attestation of a public
+# repository goes to Sigstore's public transparency log for good). Run it by
+# hand on a branch before the first tag that uses a changed build
+# (docs/RELEASING.md).
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: A label for the local image tags; nothing is pushed.
+        type: string
+        default: dry-run
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build the wheel and image (dry run)
+    uses: ./.github/workflows/build-and-attest.yml
+    with:
+      version: ${{ inputs.version }}
+      push: false
+    # GitHub refuses the call before it starts when a called job asks for a
+    # scope its caller did not grant, so this grants what release.yml's call
+    # does. With push false, no step that uses a write scope runs.
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write

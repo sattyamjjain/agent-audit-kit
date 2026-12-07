@@ -127,7 +127,7 @@ def test_release_yml_runs_the_gate_before_anything_publishes() -> None:
     assert checkout["with"]["persist-credentials"] is False
     [run] = [s["run"] for s in job["steps"] if "run" in s]
     assert 'python scripts/check_bundled_feeds.py --release-time "$(git log -1 --format=%cI)" --max-lag-days 2' in run
-    for publisher in ("pypi", "docker", "bundle-and-sign"):
+    for publisher in ("pypi", "build", "bundle-and-sign"):
         assert "bundled-feeds" in jobs[publisher]["needs"], publisher
 
 

@@ -72,10 +72,11 @@ def test_every_documented_docker_run_is_a_cli_command() -> None:
 
 
 def test_the_release_image_runs_a_documented_command_before_it_is_pushed() -> None:
-    names = [s.get("name", "") for s in _workflow_steps("release.yml", "docker")]
+    # The release builds the image in build-and-attest.yml, the workflow release.yml calls.
+    names = [s.get("name", "") for s in _workflow_steps("build-and-attest.yml", "image")]
     smoke = next(i for i, n in enumerate(names) if n.startswith("Smoke-test"))
     assert smoke < names.index("Build and push")
-    run = _workflow_steps("release.yml", "docker")[smoke]["run"]
+    run = _workflow_steps("build-and-attest.yml", "image")[smoke]["run"]
     assert "agent-audit-kit:scan scan /project" in run
 
 

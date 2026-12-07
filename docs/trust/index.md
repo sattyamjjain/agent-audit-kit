@@ -48,12 +48,21 @@ Each GitHub release carries `rules.json` (the rule bundle), its SHA-256, a
 CycloneDX and an SPDX SBOM of the package, and a Sigstore bundle for each of
 those three files. The package is on PyPI as `agent-audit-kit`, published
 from the release workflow through Trusted Publishing; the container image is
-`ghcr.io/sattyamjjain/agent-audit-kit`, with a build-provenance attestation.
+`ghcr.io/sattyamjjain/agent-audit-kit`. The wheel, the sdist and the image carry
+SLSA build provenance signed by `.github/workflows/build-and-attest.yml`, the
+reusable workflow the release calls (SLSA v1 Build L3), and the image a CycloneDX
+SBOM attestation.
 
 ```bash
 pip install "agent-audit-kit[verify]"
 aak verify-bundle rules.json --signature rules.json.sigstore.json --tag vX.Y.Z
-gh attestation verify oci://ghcr.io/sattyamjjain/agent-audit-kit:X.Y.Z --owner sattyamjjain
+gh attestation verify oci://ghcr.io/sattyamjjain/agent-audit-kit:X.Y.Z \
+  --repo sattyamjjain/agent-audit-kit \
+  --signer-workflow sattyamjjain/agent-audit-kit/.github/workflows/build-and-attest.yml \
+  --source-ref refs/tags/vX.Y.Z --deny-self-hosted-runners
 ```
+
+[Verify a release](../verify.md) covers every artifact, and releases built
+before `build-and-attest.yml`.
 
 The README carries the OpenSSF Scorecard badge for the repository.
