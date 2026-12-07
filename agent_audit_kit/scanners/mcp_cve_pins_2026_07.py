@@ -638,6 +638,10 @@ available) before shipping:
     CRITICAL 1.1.8 row; the image is a row in container_image_pins. A stated version required)
   - mcp-markdownify-server         < 2.0.0  (CVE-2026-145358; the URL tools buffered a whole
     response with no timeout or size limit. npm only, a stated version required)
+  - mcp-markdownify-server         < 2.0.0  (CVE-2026-140424, CVE-2026-137308; a prefix test
+    let a path in a sibling of an allowed directory through, and the URL checks passed host
+    names. The records' 1.2.0 never reached npm, whose first fixed release is 2.0.0. Its own
+    HIGH rule beside the MEDIUM row above; npm only, a stated version required)
 
 CVEs without a pinnable PyPI/npm artifact (aerostack-mcp SSRF, MaxKB stdio
 command-injection, mastergo-magic-mcp path-traversal/SSRF with no vendor fix,
@@ -1047,6 +1051,11 @@ _PINS: tuple[_Pin, ...] = (
     # pinning or revalidating addresses. It ships from the same repo on the same
     # version line and was fixed in 1.5.0 -- at or below this 1.5.7 floor, so no
     # floor move is needed, only the name the pin was missing.
+    # 2026-12-08: CVE-2026-67534 (`frontmcp install` wrote outside ~/.frontmcp/apps/,
+    # fixed in 1.5.7, this floor) and CVE-2026-67533 (`@frontmcp/adapters`' spec
+    # poller fetched with no SSRF guard, fixed in 1.5.6, below it) joined the rule.
+    # Read in the tarballs: frontmcp 1.5.6 joins the manifest name unchecked and 1.5.7
+    # validates it; adapters 1.5.5 polls with raw fetch() and 1.5.6 with safeFetch.
     _Pin("AAK-MCP-FRONTMCP-CVE-2026-67531-001",
          "frontmcp", ("frontmcp", "@frontmcp/adapters"), (1, 5, 7),
          fix_label="1.5.7", ecosystem="js"),
@@ -3681,6 +3690,21 @@ _PINS: tuple[_Pin, ...] = (
     # `arrayBuffer()` unbounded; 2.0.0 sets a timeout and a size cap. `latest` is 2.0.0.
     _Pin("AAK-MCP-MARKDOWNIFY-CVE-2026-145358-001", "mcp-markdownify-server",
          ("mcp-markdownify-server",), (2, 0, 0), fix_label="2.0.0",
+         requires_version=True, ecosystem="js"),
+    # --- 2026-12-08 batch, group c ---
+    # markdownify-mcp: `isWithinDirectory()` tested a path against MD_ALLOWED_PATHS /
+    # MD_SHARE_DIR as a string prefix and resolved no symlink (CVE-2026-140424, HIGH,
+    # GHSA-wp59-q6fv-34rx), and `validateUrl()` passed host names to `private-ip`, which
+    # reads only IP literals (CVE-2026-137308, HIGH, GHSA-pxwh-pcrm-vrm3). Both records
+    # say below 1.2.0, a GitHub release (25 Nov) npm never had; 2.0.0 (3 Dec) is npm's
+    # first fixed release, so the floor is 2.0.0, as the CKAN rows took the first
+    # published fix, and `aak fix` pins a release npm serves. Read in the tarballs: 0.0.1
+    # checks nothing; 1.0.0, 1.0.4 and 1.1.0 use the prefix test and `private-ip`; 2.0.0
+    # uses `path.relative`, `realpathOrAncestor` and a `BlockList`. Its own HIGH rule
+    # beside the MEDIUM 145358 row: another flaw, another band.
+    _Pin("AAK-MCP-MARKDOWNIFY-CVE-2026-140424-001", "mcp-markdownify-server",
+         ("mcp-markdownify-server",), (2, 0, 0),
+         fix_label="2.0.0 (the records' 1.2.0 was never published to npm)",
          requires_version=True, ecosystem="js"),
 )
 

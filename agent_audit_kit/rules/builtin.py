@@ -536,6 +536,7 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-MCP-SIYUAN-CVE-2026-145566-001": ["AIS-09", "BCR-01", "STA-08"],
     "AAK-MCP-OBOT-CVE-2026-145651-001": ["IAM-01", "AIS-08", "STA-08"],
     "AAK-MCP-CRAWL4AI-CVE-2026-145588-001": ["AIS-09", "BCR-01", "STA-08"],
+    "AAK-MCP-MARKDOWNIFY-CVE-2026-140424-001": ["I&S-04", "DSP-17", "STA-08"],
     "AAK-MCP-GITLAB-CVE-2026-135221-001": ["I&S-04", "STA-08"],
     "AAK-AUTOGPT-CVE-2026-130178-001": ["AIS-07", "I&S-04", "STA-08"],
     "AAK-MCP-FLOWINTEL-CVE-2026-133853-001": ["IAM-01", "CEK-03", "STA-08"],
@@ -15999,7 +16000,20 @@ _r(
     "arbitrary code as the server user. One `tools/call` is sufficient, and the "
     "framework's default public auth mode serves it to unauthenticated callers "
     "(CVE-2026-67531). A pinnable npm artifact (latest 1.6.0) the pin scanner "
-    "resolves from `package.json` / lockfiles / `.mcp.json`.",
+    "resolves from `package.json` / lockfiles / `.mcp.json`. Two records joined the "
+    "rule on 2026-12-08, each read in the npm tarballs. `frontmcp install <source>` "
+    "joined the `name` field of a fetched package's `*.manifest.json` onto "
+    "`~/.frontmcp/apps/` and copied the file its `bundle` field names into the result, "
+    "checking neither, so a package whose manifest names `../..` overwrote a file in "
+    "the developer's home, a shell profile or `authorized_keys`, before any prompt "
+    "(CVE-2026-67534, CVSS 4.0 8.4, CWE-22, GHSA-h8wf-g76c-wjwg: `frontmcp` up to "
+    "1.5.6). The command ships from 0.10.0, and 1.5.7 validates both fields "
+    "(`assertValidPluginName`, `isPluginContainedPath`). With `polling.enabled: true`, "
+    "off by default, the OpenAPI adapter's `OpenApiSpecPoller` re-fetched the spec URL "
+    "with a raw `fetch()`, skipping the host lists, private-address checks, DNS pinning "
+    "and redirect checks the initial load applies (CVE-2026-67533, CVSS 3.1 5.9, "
+    "CWE-918, GHSA-8q49-2h5h-434x: `@frontmcp/adapters` up to 1.5.5). The poller ships "
+    "from 1.0.0-beta.1, and 1.5.6 sends it through `safeFetch`.",
     Severity.HIGH,
     Category.SUPPLY_CHAIN,
     "Upgrade `frontmcp` to >= 1.5.7 and pin it. Do not run the code-execution tool "
@@ -16017,6 +16031,13 @@ _r(
         # `@frontmcp/adapters` name it was missing. The `mcp-from-openapi`
         # half runs a 2.x line and has its own rule.
         "CVE-2026-59973",
+        # 2026-12-08, not filed. CVE-2026-67534 (HIGH, CVSS 4.0 8.4): `frontmcp
+        # install` wrote outside ~/.frontmcp/apps/ through a manifest's `name`; fixed
+        # in 1.5.7, this floor. CVE-2026-67533 (MEDIUM, CVSS 3.1 5.9): the OpenAPI
+        # spec poller fetched with no SSRF guard; fixed in 1.5.6 for
+        # `@frontmcp/adapters`, below this floor, so no floor move (as for
+        # CVE-2026-59973), and it is reported at the rule's HIGH.
+        "CVE-2026-67534", "CVE-2026-67533",
     ],
     owasp_mcp_references=["MCP04:2025", "MCP05:2025"],
     owasp_agentic_references=["ASI04", "ASI05"],
@@ -16028,7 +16049,17 @@ _r(
         "lowest version a range allows and reporting a reference that states no "
         "version. The dependency is not read when it is declared in a sub-directory "
         "manifest (`packages/app/package.json`) or in a lockfile format the reader "
-        "does not parse (a Yarn 2+ `yarn.lock`). A file over 2 MB, or a lockfile "
+        "does not parse (a Yarn 2+ `yarn.lock`). One floor serves both names, so "
+        "`@frontmcp/adapters` 1.5.6, which carries the poller fix, is still reported. "
+        "CVE-2026-67533 is MEDIUM and is reported at this rule's HIGH. The rule reads "
+        "the version, not whether polling is enabled or `frontmcp install` is run. The "
+        "advisory feed bundled with 0.7.0 was built before OSV's record of "
+        "GHSA-8q49-2h5h-434x named CVE-2026-67533, so with that feed AAK-KNOWN-VULN-001 "
+        "reports the advisory at MEDIUM beside this rule on `@frontmcp/adapters` below "
+        "1.5.6; a feed that `aak update` writes from that record names the CVE and stands "
+        "down on this rule's line. CVE-2026-67534 names a product alone and OSV holds no "
+        "record of it, so `aak update` adds nothing for it. A file over 2 MB, or a "
+        "lockfile "
         "over 32 MiB, is not read."
         " A declaration nested more than 64 levels deep in package.json, a TOML "
         "manifest or an MCP config (an MCP server more than 62) is still judged, and "
@@ -32633,6 +32664,71 @@ _r(
         "AAK-KNOWN-VULN-001 reports it below 0.9.6 because the record names it, and npm's "
         "`crawl4ai` is another project's SDK. `docker.io/unclecode/crawl4ai` is not matched. "
         "Mirrors under another registry are not matched, and commented-out lines are skipped."
+    ),
+)
+
+
+# ---------------------------------------------------------------------------
+# 2026-12-08 batch, group c: records the CVE watcher had not filed.
+# ---------------------------------------------------------------------------
+
+_r(
+    "AAK-MCP-MARKDOWNIFY-CVE-2026-140424-001",
+    "markdownify-mcp below 2.0.0: its path allowlist admits sibling directories and its URL checks pass host names that reach internal addresses",
+    "markdownify-mcp (`mcp-markdownify-server` on npm, zcaceres/markdownify-mcp) converts "
+    "local files, web pages, Git repositories and other documents to Markdown for an MCP "
+    "client. Two checks it made before its 1.2.0 fixes could be passed. "
+    "`isWithinDirectory()` compared a resolved path with each `MD_ALLOWED_PATHS` or "
+    "`MD_SHARE_DIR` directory as a string prefix and resolved no symlink, so a caller, or "
+    "a prompt injection steering an agent, read files in a sibling directory that shares "
+    "the prefix (`/srv/share-evil` beside `/srv/share`) or behind a symlink inside an "
+    "allowed one (CVE-2026-140424, CVSS 3.1 7.5, CWE-22, GHSA-wp59-q6fv-34rx). "
+    "`validateUrl()` handed the URL's host name to `private-ip`, which classifies only IP "
+    "literals, so a DNS name resolving to a loopback, private or metadata address, a "
+    "bracketed IPv6 literal or an IPv4-mapped IPv6 form passed, and `validateRepoUrl()` "
+    "checked only the scheme, so `webpage-to-markdown` and `git-repo-to-markdown` "
+    "fetched internal services and cloud metadata (CVE-2026-137308, CVSS 3.1 7.4, "
+    "CWE-918, GHSA-pxwh-pcrm-vrm3). Both records give before 1.2.0, which the project "
+    "tagged on GitHub on 25 Nov 2026 and never published to npm; 2.0.0, published on "
+    "3 Dec, is the first npm release with the fixes. Read in the npm tarballs: 0.0.1 has "
+    "neither check, reading any path and fetching any URL; 1.0.0 and 1.0.4 check only "
+    "`get-markdown-file` against `MD_SHARE_DIR`, by the prefix test, and the host name "
+    "with `private-ip`; 1.1.0 applies the prefix test to every local tool "
+    "(`assertPathAllowed`); 2.0.0 compares with `path.relative`, resolves symlinks "
+    "(`realpathOrAncestor`) and resolves each host name against a `BlockList` of "
+    "special-purpose ranges.",
+    Severity.HIGH,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `mcp-markdownify-server` to 2.0.0 or later (it needs Node.js 22) and pin it; "
+    "npm has no 1.2.0. Until then set `MD_ALLOWED_PATHS` to directories that share no "
+    "prefix with a sibling and hold no symlink that leads out, and run the server where "
+    "it cannot reach internal services or a cloud metadata endpoint.",
+    sarif_name="MarkdownifyMcpPathPrefixAndSsrfCheckBypass",
+    cve_references=["CVE-2026-140424", "CVE-2026-137308"],
+    owasp_mcp_references=["MCP05:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI02", "ASI04"],
+    adversa_references=["ADV-PATH-01", "ADV-SSRF-02"],
+    limitations=(
+        "Reports npm `mcp-markdownify-server` below 2.0.0 where a version is stated: at the "
+        "project root only, package.json, the MCP configs AAK-SUPPLY-001 reads, "
+        "claude_desktop_config.json and the package-lock.json, pnpm-lock.yaml and yarn.lock "
+        "lockfiles, a range that admits an affected version included. The records say below "
+        "1.2.0, which on npm is the same releases, 0.0.1, 1.0.0, 1.0.4 and 1.1.0, since npm "
+        "has no 1.2.0; the floor is 2.0.0 so that `aak fix` pins a release npm serves, and "
+        "an install of the GitHub v1.2.0 tag, which carries the fixes and states 1.2.0, is "
+        "reported too. `latest` was 2.0.0 on 2026-12-08, so an `npx` launch that states no "
+        "version is not reported. A clone of the repository run as `node dist/index.js` "
+        "states no version and is not read, and the Docker MCP catalog's `mcp/markdownify` "
+        "image, whose only tag was `latest` on 2026-12-08, is not read. It reads the "
+        "version, not whether `MD_ALLOWED_PATHS` is set or the server can reach an internal "
+        "address. Every release it reports also fires "
+        "AAK-MCP-MARKDOWNIFY-CVE-2026-145358-001, the MEDIUM rule for the unbounded fetches "
+        "2.0.0 also fixed. The dependency is not read when it is declared in a "
+        "sub-directory manifest (`packages/app/package.json`). A file over 2 MB, or a "
+        "lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep "
+        "in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is "
+        "still judged, and reported without a line; a lockfile entry keeps its line at any "
+        "depth."
     ),
 )
 

@@ -167,6 +167,93 @@ reads, as with the BetterLinks record of 2026-08-25 (#634).
 CVSS is the CNA's CVSS 3.1 score in NVD's record: VulnCheck's, and Wordfence's for
 CVE-2026-137045.
 
+## 2026-12-08 (unreleased): 4 records the watcher has not filed, two FrontMCP records joined to one rule, two markdownify-mcp records pinned together, 1 new rule
+
+NVD published CVE-2026-137308 on 26 Nov, CVE-2026-140424 on 1 Dec and the two FrontMCP records
+on 7 Dec. Once the section below pinned `mcp-markdownify-server`, a dry run of the watcher with
+its caps lifted would file CVE-2026-140424, CVE-2026-67533 and CVE-2026-67534 next, and
+CVE-2026-137308 sat in the advisory feed bundled with 0.7.0 and in no section, so the watcher
+could file it later. They are disposed here before it files them, since a record this ledger
+names is never filed. Each is read on 2026-12-08 against NVD's API record, the vendor's
+advisory and the npm tarballs. NVD's records are saved unedited under tests/fixtures/nvd_cna,
+and OSV's record of GHSA-8q49-2h5h-434x under tests/fixtures/osv. Two records share one new
+rule, and two join the FrontMCP rule. Each claim is measured in
+tests/test_cve_batch_2026_12_08_c.py, which also runs the watcher offline on the four records
+with and without this section.
+
+### CVE-2026-140424 and CVE-2026-137308 (not filed): new pin 2026-12-08
+
+**markdownify-mcp gets `AAK-MCP-MARKDOWNIFY-CVE-2026-140424-001`: npm `mcp-markdownify-server`
+below 2.0.0, HIGH, for both records.** VulnCheck's records, with the vendor's
+GHSA-wp59-q6fv-34rx and GHSA-pxwh-pcrm-vrm3: `isWithinDirectory()` compared a path with each
+`MD_ALLOWED_PATHS` or `MD_SHARE_DIR` directory as a string prefix and resolved no symlink, so
+the local conversion tools read files in a sibling directory that shares the prefix, or behind a
+symlink inside an allowed one (CVE-2026-140424, CVSS 3.1 7.5, CWE-22); and `validateUrl()`
+handed the host name to `private-ip`, which classifies only IP literals, while
+`validateRepoUrl()` checked only the scheme, so a DNS name, a bracketed IPv6 literal or an
+IPv4-mapped form reached loopback, internal hosts and cloud metadata through
+`webpage-to-markdown` and `git-repo-to-markdown` (CVE-2026-137308, CVSS 3.1 7.4, CWE-918). Both
+name `pkg:npm/mcp-markdownify-server` below 1.2.0 and cite the v1.2.0 release.
+
+Read in the npm tarballs: 0.0.1 checks neither path nor URL; 1.0.0 and 1.0.4 test only
+`get-markdown-file` against `MD_SHARE_DIR`, by prefix, and pass host names to `private-ip`;
+1.1.0 runs the prefix test for every local tool; 2.0.0 compares with `path.relative`, resolves
+symlinks and resolves each host name against a `BlockList`. The project tagged v1.2.0 on GitHub
+on 25 Nov, its package.json saying 1.2.0, and never published it: npm goes from 1.1.0 to 2.0.0,
+published on 3 Dec. So the floor is 2.0.0, the first npm release that carries the fixes, as the
+CKAN row of the 2026-12-04 section took 0.4.112 when its advisory's 0.4.110 never reached npm,
+and `aak fix` moves a pin to a release npm serves; an install of the v1.2.0 tag is reported too,
+a stated limitation. The two records share the rule: one package, one fix, one band.
+
+It is a rule of its own beside the markdownify-mcp rule of the section below, which reports the
+same npm releases at MEDIUM for the unbounded fetches 2.0.0 also fixed: these are other flaws in
+a higher band, as the CKAN record of the 2026-12-04 section got a CRITICAL rule of its own beside
+the MEDIUM CKAN rule with the same floor. `latest` is 2.0.0, so a version must be stated. The
+Docker MCP catalog's `mcp/markdownify` image had one tag, `latest`, and is not read. Both records
+are in the advisory feed bundled with 0.7.0, from NVD's entries, so `AAK-KNOWN-VULN-001` reported
+each at HIGH before the pin; it now stands down on the pin's line, measured, and so does the feed
+`aak update` writes. OSV's records of them hold git ranges alone, which the feed does not read.
+
+### CVE-2026-67534 and CVE-2026-67533 (not filed): joined to the FrontMCP rule
+
+**`AAK-MCP-FRONTMCP-CVE-2026-67531-001` now carries both records, at the rule's HIGH.** GitHub's
+records, with GHSA-h8wf-g76c-wjwg and GHSA-8q49-2h5h-434x: `frontmcp install <source>` joined
+the `name` field of a fetched package's `*.manifest.json` onto `~/.frontmcp/apps/` and copied
+the file its `bundle` field names into the result, checking neither, so a package whose manifest
+names `../..` overwrote a file in the developer's home before any prompt (CVE-2026-67534, CVSS
+4.0 8.4, CWE-22: `frontmcp` up to 1.5.6, fixed in 1.5.7); and with `polling.enabled: true`, off
+by default, the OpenAPI adapter's spec poller re-fetched the spec URL with a raw `fetch()`,
+skipping the SSRF checks the initial load makes (CVE-2026-67533, CVSS 3.1 5.9, CWE-918:
+`@frontmcp/adapters` up to 1.5.5, fixed in 1.5.6).
+
+Read in the npm tarballs: `frontmcp` 0.9.0 has no `install` command; 0.10.0 adds it and joins
+the manifest's name unchecked, as 1.5.6 still does; 1.5.7 checks the name with
+`assertValidPluginName` and the bundle path with `isPluginContainedPath`. `@frontmcp/adapters`
+0.12.2 has no poller; 1.0.0-beta.1 adds it, polling with `fetch()`, as 1.5.5 still does; 1.5.6
+polls through `safeFetch`. The rule names both packages below 1.5.7, so CVE-2026-67534, fixed in
+that release, joins it. CVE-2026-67533 is fixed in 1.5.6, below that floor, and follows the
+2026-09-19 section's row for the same rule's earlier OpenAPI-adapter SSRF, fixed in 1.5.0, which
+went into its `cve_references` with no floor move. Its MEDIUM is reported at the rule's HIGH,
+and `@frontmcp/adapters` 1.5.6, which carries its fix, is still reported, since one floor serves
+both names; the limitation says so.
+
+The records name the GitHub product alone, so NVD's entries add nothing for either after `aak
+update`. The advisory feed bundled with 0.7.0 was built at 06:43Z on 7 Dec, before OSV's record
+of GHSA-8q49-2h5h-434x named CVE-2026-67533 (19:45Z), so with it `AAK-KNOWN-VULN-001` reports
+the advisory at MEDIUM beside the rule on `@frontmcp/adapters` 1.5.5, measured; a feed `aak
+update` writes from that record names the CVE and stands down on the rule's line, measured. OSV
+holds no record of CVE-2026-67534.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-140424 | 7.5 | `mcp-markdownify-server` (npm) | **New pin** `AAK-MCP-MARKDOWNIFY-CVE-2026-140424-001` (HIGH): below 2.0.0, read in the tarballs; the record's 1.2.0 was never published to npm. A stated version required. | not filed |
+| CVE-2026-137308 | 7.4 | `mcp-markdownify-server` (npm) | The same pin, `AAK-MCP-MARKDOWNIFY-CVE-2026-140424-001` (HIGH): below 2.0.0, the same fix release, read in the tarballs. A stated version required. | not filed |
+| CVE-2026-67534 | 8.4 (4.0) | `frontmcp` (npm) | Joins `AAK-MCP-FRONTMCP-CVE-2026-67531-001` (HIGH): fixed in 1.5.7, the rule's floor; fires at 1.5.6, not at 1.5.7. | not filed |
+| CVE-2026-67533 | 5.9 | `@frontmcp/adapters` (npm) | Joins `AAK-MCP-FRONTMCP-CVE-2026-67531-001` (HIGH), no floor move: fixed in 1.5.6, below the rule's 1.5.7 floor, as the adapter's 1.5.0 SSRF record joined it on 2026-09-19; reported at the rule's HIGH. | not filed |
+
+CVSS is NVD's CVSS 3.1 score where it has one, and the GitHub CNA's CVSS 4.0 score for
+CVE-2026-67534, which has no other.
+
 ## 2026-12-08 (unreleased): 8 records the watcher has not filed, four MCP Atlassian records joined to one rule, Pydantic AI, MCPHub and markdownify-mcp pinned, 4 new rules
 
 NVD published the eight between 4 and 7 Dec, and a dry run of the watcher with its caps lifted
