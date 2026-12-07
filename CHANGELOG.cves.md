@@ -18,11 +18,12 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
-## 2026-12-07 (v0.7.0): 12 records the watcher has not filed, five MCP servers and agent tools pinned, a Postiz record joined, a git-only server and five kernel records out of scope, 5 new rules
+## 2026-12-07 (v0.7.0): 12 records the watcher held back, one since filed as #1355, five MCP servers and agent tools pinned, a Postiz record joined, a git-only server and five kernel records out of scope, 5 new rules
 
 NVD published the twelve between 30 Nov and 4 Dec, and the watcher held them behind its queue,
 which files five records a run and none while ten untriaged issues are open. They are disposed
-here before it files them, since a record this ledger names is never filed. Each is read on
+here, since a record this ledger names is never filed; it filed CVE-2026-144962 as #1355 on 7 Dec,
+before this section reached main, and the rest stay unfiled. Each is read on
 2026-12-07 against NVD's API record, the vendor's advisory where there is one, and what ships: the
 wheels on PyPI, the npm tarballs, the source at the release tags and the image tags on Docker Hub
 and GHCR. NVD's records are saved unedited under tests/fixtures/nvd_cna. Five records get a rule of
@@ -102,7 +103,7 @@ fixed betas do, so the pin does not report it, a stated limitation. After `aak u
 `AAK-KNOWN-VULN-001` reports 0.3.0-beta.1 from NVD's entry, which lists it by name, and not
 0.3.0-beta.2, measured, and stands down on the pin's line.
 
-### CVE-2026-144962 (not filed): new image pin 2026-12-07
+### CVE-2026-144962 (#1355): new image pin 2026-12-07
 
 **Nginx UI gets `AAK-MCP-NGINXUI-CVE-2026-144962-001`: the image `uozi/nginx-ui` from 2.4.1 below
 2.9.2, HIGH.** GHSA-xwxf-xc5j-p7hx: the directive denylist's lexer ended a word at a `#` inside it
@@ -169,7 +170,7 @@ version, as with the kernel record of the #1348 to #1352 section below.
 | CVE-2026-142224 | 4.3 | `@bytebase/dbhub` (npm, image `bytebase/dbhub`) | **New pin** `AAK-MCP-DBHUB-CVE-2026-142224-001` (MEDIUM): 1.1.0 below 1.6.1, read in the tarballs, and the image's tags from 1.1.0 to 1.6.0. A stated version required. | not filed |
 | CVE-2026-142227 | 4.2 | `deeptutor` (PyPI) | **New pin** `AAK-MCP-DEEPTUTOR-CVE-2026-142227-001` (MEDIUM): from 1.4.10 through 1.7.5, the newest, every wheel read; no fixed release, so an unversioned reference is reported. | not filed |
 | CVE-2026-142158 | 4.2 | `@gomission/mcp` (npm) | **New pin** `AAK-MCP-MISSION-CVE-2026-142158-001` (MEDIUM): 0.2.0 below 0.2.2, read in the tarballs; 0.3.0-beta.1 reads as 0.3.0 and is left to the advisory feed. A stated version required. | not filed |
-| CVE-2026-144962 | 7.2 | Nginx UI (`uozi/nginx-ui`) | **New image pin** `AAK-MCP-NGINXUI-CVE-2026-144962-001` (HIGH): tags from 2.4.1 below 2.9.2, read at the tags; the record names the MCP config tools as a way in. | not filed |
+| CVE-2026-144962 | 7.2 | Nginx UI (`uozi/nginx-ui`) | **New image pin** `AAK-MCP-NGINXUI-CVE-2026-144962-001` (HIGH): tags from 2.4.1 below 2.9.2, read at the tags; the record names the MCP config tools as a way in. | #1355 |
 | CVE-2026-141287 | 5.0 | Postiz (`ghcr.io/gitroomhq/postiz-app`) | The same image pin as CVE-2026-141281, `AAK-MCP-POSTIZ-CVE-2026-141281-001` (HIGH): tags from v1.65.1 below v2.26.1, the same fix, reported at the rule's HIGH. Tags v1.26.1 to v1.65.0, whose MCP tools set no post settings, are not reported. | not filed |
 | CVE-2026-139902 | 3.1 | jpmorgan-payments/ai Documentation-Search MCP server | **Out of scope**, non-pinnable: a git commit range with no tag, release, package or image, and 0.0.1 in pyproject.toml either side of the fix. | not filed |
 | CVE-2026-100019 | n/a | Linux kernel (`cgroup.kill`) | **Out of scope**, non-pinnable: matched on a credit line; nothing AAK reads states a kernel version. | not filed |
@@ -181,9 +182,11 @@ version, as with the kernel record of the #1348 to #1352 section below.
 CVSS is the CNA's CVSS 3.1 score in NVD's record: VulnCheck's, and GAdvisory's for CVE-2026-141287;
 the kernel records carry none.
 
-## 2026-12-07 (v0.7.0): nine records the watcher has not filed, three CKAN MCP Server records joined to one rule, n8n-MCP and Trigger.dev CLI pins, three records left to the advisory feed and one out of scope, 2 new rules
+## 2026-12-07 (v0.7.0): nine records the watcher held back, two since filed as #1356 and #1357, three CKAN MCP Server records joined to one rule, n8n-MCP and Trigger.dev CLI pins, three records left to the advisory feed and one out of scope, 2 new rules
 
-The watcher held these nine back behind its caps; five were to be filed as `pin floor stale`. Each
+The watcher held these nine back behind its caps; five were to be filed as `pin floor stale`. It
+filed CVE-2026-76895 and CVE-2026-145674 as #1356 and #1357 on 7 Dec, before this section reached
+main; the other seven stay unfiled. Each
 is read here on 2026-12-07 against NVD's API record, saved unedited under tests/fixtures/nvd_cna,
 the vendor's advisory and what ships: the CKAN MCP Server's, n8n-MCP's, Better Auth's and the
 Trigger.dev CLI's npm tarballs, n8n-MCP's GHCR image tags, Trigger.dev's and LiteLLM's source at
@@ -195,7 +198,7 @@ and Trigger.dev's platform record has no artifact AAK reads. Each claim is measu
 tests/test_cve_batch_2026_12_07_floors.py, except what the bundled feed reports, which was measured
 outside the suite.
 
-### CVE-2026-76895, CVE-2026-76896 and CVE-2026-76897 (not filed): joined to `AAK-MCP-CKAN-CVE-2026-73846-001` 2026-12-07
+### CVE-2026-76895 (#1356), CVE-2026-76896 and CVE-2026-76897 (not filed): joined to `AAK-MCP-CKAN-CVE-2026-73846-001` 2026-12-07
 
 **The CKAN MCP Server's three MEDIUM records join `AAK-MCP-CKAN-CVE-2026-73846-001`, npm
 `@aborruso/ckan-mcp-server` below 0.4.112, MEDIUM.** The vendor's advisories, each below 0.4.109:
@@ -314,7 +317,7 @@ AAK-KNOWN-VULN-001 reports 1.2.6-beta.11, 1.6.35, 1.7.15, 1.8.0-beta.0 and 1.8.0
 and stays quiet at 1.2.6-beta.7, 1.7.16, 1.7.29 (`latest`), 1.8.0-beta.5 and 1.8.0-beta.12. The
 feed bundled with this build gives the same answers, measured outside the suite.
 
-### CVE-2026-145674 (not filed): left to the advisory feed
+### CVE-2026-145674 (#1357): left to the advisory feed
 
 **LiteLLM's SSO debug page gets no pin; AAK-KNOWN-VULN-001 reports it as GHSA-hhww-mrg2-969h.**
 VulnCheck's record: the unauthenticated `/sso/debug/callback` route wrote identity-provider fields
@@ -354,23 +357,25 @@ rc4 tag carries the flaw. The bundled feed gives the same answers, measured outs
 
 | CVE | CVSS | Package | What changed | Issue |
 |---|---|---|---|---|
-| CVE-2026-76895 | 6.9 | `@aborruso/ckan-mcp-server` (npm) | **Joins** `AAK-MCP-CKAN-CVE-2026-73846-001` (MEDIUM), no range change: every release up to 0.4.108, read in the tarballs; the advisory's fix, 0.4.109, was never published, so the floor is 0.4.112. | not filed |
+| CVE-2026-76895 | 6.9 | `@aborruso/ckan-mcp-server` (npm) | **Joins** `AAK-MCP-CKAN-CVE-2026-73846-001` (MEDIUM), no range change: every release up to 0.4.108, read in the tarballs; the advisory's fix, 0.4.109, was never published, so the floor is 0.4.112. | #1356 |
 | CVE-2026-76896 | 4.0 | `@aborruso/ckan-mcp-server` (npm) | **Joins** `AAK-MCP-CKAN-CVE-2026-73846-001` (MEDIUM), no range change: the probe ships from 0.4.105, read in the tarballs; fixed in the unpublished 0.4.109, first released in 0.4.112. | not filed |
 | CVE-2026-76897 | 6.1 | `@aborruso/ckan-mcp-server` (npm) | **Joins** `AAK-MCP-CKAN-CVE-2026-73846-001` (MEDIUM), no range change: every release up to 0.4.108, read in the tarballs; fixed in the unpublished 0.4.109, first released in 0.4.112. | not filed |
 | CVE-2026-144960 | 5.4 | `n8n-mcp` (npm), `ghcr.io/czlonkowski/n8n-mcp` and `-railway` (images) | **New pin** `AAK-MCP-N8NMCP-CVE-2026-144960-001` (MEDIUM): every release up to 2.98.0, read in the tarballs; fixed in 2.98.1. A stated version required. The CVE-2026-54052 floor stays at 2.57.4. | not filed |
 | CVE-2026-145065 | 5.5 | `trigger.dev` (npm) | **New pin** `AAK-MCP-TRIGGERDEV-CVE-2026-145065-001` (MEDIUM): every release up to 4.8.1, read in the tarballs; fixed in 4.8.2. A stated version required. The CVE-2026-114090 range stays. | not filed |
 | CVE-2026-145041 | 5.3 | Trigger.dev self-hosted platform (`apps/webapp`) | **Out of scope**: the fix is in the self-hosted server, which no npm or PyPI package ships; AAK-KNOWN-VULN-001 reports npm `trigger.dev` below 4.8.2 at MEDIUM only because the record names it, measured. | not filed |
 | CVE-2026-141323 | 6.5 | `better-auth` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 1.2.6-beta.11 up to 1.7.15 and 1.8.0-beta.0 up to 1.8.0-beta.4 at MEDIUM, after `aak update` and from the feed bundled with this build, measured. No pin; the CVE-2026-53512 floor stays at 1.6.13. | not filed |
-| CVE-2026-145674 | 6.8 | `litellm` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 1.65.5 below 1.85.0 at MEDIUM as GHSA-hhww-mrg2-969h, after `aak update` and from the feed bundled with this build, measured. No pin. | not filed |
+| CVE-2026-145674 | 6.8 | `litellm` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 1.65.5 below 1.85.0 at MEDIUM as GHSA-hhww-mrg2-969h, after `aak update` and from the feed bundled with this build, measured. No pin. | #1357 |
 | CVE-2026-145675 | 4.3 | `litellm` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports the record's four lines at MEDIUM from NVD's entry, after `aak update` and from the feed bundled with this build, measured; 1.107.0rc4 is not reported. No pin; the CVE-2026-136535 floor stays at 1.104.0. | not filed |
 
 CVSS is the CNA's CVSS 3.1 score in NVD's record: GitHub's for the CKAN records and VulnCheck's for
 the rest.
 
-## 2026-12-07 (v0.7.0): 16 records the watcher has not filed, the last sixteen Langflow records of IBM's bulletin, three joined to rules of 2026-12-05, 3 new rules
+## 2026-12-07 (v0.7.0): 16 records the watcher held back, two since filed as #1353 and #1354, the last sixteen Langflow records of IBM's bulletin, three joined to rules of 2026-12-05, 3 new rules
 
 NVD published these sixteen records of IBM bulletin 7297616 on 3 Dec, and the watcher held them
-behind its cap (two dry runs of 7 Dec with the caps lifted agree) and has filed none; with them all
+behind its cap (two dry runs of 7 Dec with the caps lifted agree). It filed CVE-2026-115549 and
+CVE-2026-120078 as #1353 and #1354 on 7 Dec, before this section reached main, and none of the other
+fourteen; with them all
 twenty-nine records of the bulletin are ledgered. Each is read here on 2026-12-07 against NVD's API
 record, its CVE record, the bulletin (fetched again, its change history still "20 Nov 2026:
 Initial Publication", the same twenty-nine ids) and Langflow's source at its release tags, its
@@ -416,7 +421,7 @@ and v1.13.0 and not at v1.12.6. v1.13.1's 9567e202 adds the user-id check to the
 By the code it is fixed from 1.12.7 and in 1.13.0; the rule follows IBM's range and says so. IBM
 names no commit; the match is the record's wording.
 
-### CVE-2026-115549, CVE-2026-120079, CVE-2026-120598, CVE-2026-128879 and CVE-2026-120087 (not filed): new pin 2026-12-07
+### CVE-2026-115549 (#1353), CVE-2026-120079, CVE-2026-120598, CVE-2026-128879 and CVE-2026-120087 (not filed): new pin 2026-12-07
 
 **`AAK-LANGFLOW-CVE-2026-115549-001` (HIGH): five disclosures of server secrets and files.** No
 earlier rule of the bulletin is a disclosure, so the five share a new one, at the HIGH of
@@ -479,7 +484,7 @@ tags b02358d2 (Langflow PR 16041) checks MCP HTTP and SSE destinations and 46dc2
 16043) the connection targets of six components, and v1.12.7 checks OpenSearch connector URLs
 (d77ed0fb, Langflow PR 15756), but which change answers which record was not established.
 
-### CVE-2026-120078, CVE-2026-127061, CVE-2026-120071 and CVE-2026-120077 (not filed): new pin 2026-12-07
+### CVE-2026-120078 (#1354), CVE-2026-127061, CVE-2026-120071 and CVE-2026-120077 (not filed): new pin 2026-12-07
 
 **`AAK-LANGFLOW-CVE-2026-120078-001` (HIGH): four authorization gaps.** The bulletin's earlier
 authorization rules each name one surface (the public flow build, the A2A discovery endpoint, MCP
@@ -522,7 +527,7 @@ the `langflowai/langflow` image is not read.
 | CVE-2026-120039 | 6.5 | `langflow` (PyPI) | **Joins** `AAK-LANGFLOW-CVE-2026-120069-001` (HIGH), no range change: the decorator and metaclass calls the AST denylist missed; fixed in 1.13.1 (2d058f46, read at the tags, matched by wording) and backported to 1.12.9. A stated version required. Not an MCP surface. | not filed |
 | CVE-2026-120054 | 6.3 | `langflow` (PyPI) | **Joins** `AAK-LANGFLOW-CVE-2026-120601-001` (HIGH), no range change: the normal-privilege twin of CVE-2026-120601; not traced to a commit; fixed in 1.13.1. A stated version required. | not filed |
 | CVE-2026-120073 | 5.4 | `langflow` (PyPI) | **Joins** `AAK-LANGFLOW-CVE-2026-127067-001` (HIGH), no range change: a flow created at another user's virtual flow id; by the code fixed from 1.12.7 (606c4e0b) and in 1.13.0, which the limitation states. A stated version required. | not filed |
-| CVE-2026-115549 | 7.5 | `langflow` (PyPI) | **New pin** `AAK-LANGFLOW-CVE-2026-115549-001` (HIGH): 1.0.0 up to 1.13.0, IBM's range; an unauthenticated disclosure, not traced to a commit; fixed in 1.13.1. A stated version required. | not filed |
+| CVE-2026-115549 | 7.5 | `langflow` (PyPI) | **New pin** `AAK-LANGFLOW-CVE-2026-115549-001` (HIGH): 1.0.0 up to 1.13.0, IBM's range; an unauthenticated disclosure, not traced to a commit; fixed in 1.13.1. A stated version required. | #1353 |
 | CVE-2026-120079 | 6.5 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-115549-001` (HIGH): the jq guard read a builtin after a comma in an `if` as an object key; by the code fixed from 1.12.7 (5cba935a) and in 1.13.0, no guard below 1.12.3. | not filed |
 | CVE-2026-120598 | 6.5 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-115549-001` (HIGH): Knowledge Base errors gave environment values back; by the code fixed from 1.12.7 (06e1b2c8) and in 1.13.0; backends from 1.10.0. | not filed |
 | CVE-2026-128879 | 5.5 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-115549-001` (HIGH): API keys in query strings logged in clear; fixed in 1.13.1 (e810db60) and backported to 1.12.9. | not filed |
@@ -531,7 +536,7 @@ the `langflowai/langflow` image is not read.
 | CVE-2026-120083 | 5.4 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-120038-001` (MEDIUM): a request forgery, not traced to a commit; fixed in 1.13.1. | not filed |
 | CVE-2026-128866 | 6.5 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-120038-001` (MEDIUM): a request forgery, not traced to a commit; fixed in 1.13.1. | not filed |
 | CVE-2026-128878 | 6.4 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-120038-001` (MEDIUM): a request forgery, not traced to a commit; fixed in 1.13.1. | not filed |
-| CVE-2026-120078 | 7.5 | `langflow` (PyPI) | **New pin** `AAK-LANGFLOW-CVE-2026-120078-001` (HIGH): 1.0.0 up to 1.13.0, IBM's range; the administrator-only policy on stored workflows, not traced (4ca41fcd is the closest change); fixed in 1.13.1. A stated version required. Not an MCP surface. | not filed |
+| CVE-2026-120078 | 7.5 | `langflow` (PyPI) | **New pin** `AAK-LANGFLOW-CVE-2026-120078-001` (HIGH): 1.0.0 up to 1.13.0, IBM's range; the administrator-only policy on stored workflows, not traced (4ca41fcd is the closest change); fixed in 1.13.1. A stated version required. Not an MCP surface. | #1354 |
 | CVE-2026-127061 | 6.5 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-120078-001` (HIGH): broken object-level authorization, not traced to a commit; fixed in 1.13.1. | not filed |
 | CVE-2026-120071 | 5.4 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-120078-001` (HIGH): improper access control, not traced to a commit; fixed in 1.13.1. | not filed |
 | CVE-2026-120077 | 4.2 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-120078-001` (HIGH): improper access control, not traced to a commit; fixed in 1.13.1. | not filed |

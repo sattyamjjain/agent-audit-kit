@@ -1,7 +1,7 @@
 """2026-12-07 held wave, Langflow: the last sixteen records of IBM bulletin 7297616.
 
-The watcher held these sixteen behind its cap and filed none. All sixteen are Langflow OSS 1.0.0
-through 1.13.0, fixed in 1.13.1, the release the thirteen bulletin rules of 2026-12-03 to
+The watcher held these sixteen behind its cap and filed two of them on 7 Dec, as #1353 and
+#1354. All sixteen are Langflow OSS 1.0.0 through 1.13.0, fixed in 1.13.1, the release the thirteen bulletin rules of 2026-12-03 to
 2026-12-06 already report, so they are disposed one fix, one row:
 
 * three join the 2026-12-05 rule of their flaw: CVE-2026-120039 (decorator and metaclass calls the
@@ -498,8 +498,11 @@ def test_without_this_section_the_watcher_would_file_all_sixteen(tmp_path: Path)
 # The section's heading, under whatever label it carries: `(unreleased)` until a release
 # relabels it `(vX.Y.Z)`, so a release cut does not break the batch's own tests.
 _LABEL = re.compile(r"\((?:unreleased|v\d+\.\d+\.\d+)\)")
-_HEADING = re.compile(r"\n## 2026-12-07 \((?:unreleased|v\d+\.\d+\.\d+)\): 16 records the watcher has not filed, "
-                      r"the last sixteen Langflow records")
+_HEADING = re.compile(r"\n## 2026-12-07 \((?:unreleased|v\d+\.\d+\.\d+)\): 16 records the watcher held back, "
+                      r"two since filed as #1353 and #1354, the last sixteen Langflow records")
+#: The two records the watcher filed on 2026-12-07, before the section reached main; the rest
+#: stay unfiled, since a record the ledger names is never filed.
+ISSUES = {"CVE-2026-115549": "#1353", "CVE-2026-120078": "#1354"}
 _IDS = re.compile(r"\b(?:CVE-\d{4}-\d{4,}|GHSA(?:-[0-9a-z]{4}){3})\b")
 
 
@@ -520,7 +523,7 @@ def _ledger_section_rows() -> list[str]:
 def test_every_record_has_one_ledger_row(cve: str) -> None:
     score, _cwe, rule_id = RECORDS[cve]
     (row,) = [line for line in _ledger_section_rows() if line.startswith(f"| {cve} ")]
-    assert row.rstrip().endswith("| not filed |")
+    assert row.rstrip().endswith(f"| {ISSUES.get(cve, 'not filed')} |")
     assert row.split(" | ")[1] == f"{score:g}"
     level = RULES[rule_id].severity.value.upper()
     if rule_id in JOINED:
@@ -540,7 +543,8 @@ def test_the_section_rows_are_these_records_and_no_others() -> None:
 def test_every_record_is_saved_and_has_its_heading(cve: str) -> None:
     assert _nvd(cve)["cve"]["id"] == cve
     headings = [line for line in _ledger_section().splitlines() if line.startswith("### ")]
-    assert len([h for h in headings if cve in h and "(not filed)" in h]) == 1
+    shown = f"{cve} ({ISSUES[cve]})" if cve in ISSUES else "(not filed)"
+    assert len([h for h in headings if cve in h and shown in h]) == 1
 
 
 def test_the_section_names_no_record_it_does_not_dispose() -> None:
@@ -554,8 +558,8 @@ def test_the_section_names_no_record_it_does_not_dispose() -> None:
 
 def test_the_title_counts_the_outcomes() -> None:
     assert _LABEL.sub("(LABEL)", _ledger_section().splitlines()[1]) == (
-        "## 2026-12-07 (LABEL): 16 records the watcher has not filed, the last sixteen Langflow records of "
-        "IBM's bulletin, three joined to rules of 2026-12-05, 3 new rules")
+        "## 2026-12-07 (LABEL): 16 records the watcher held back, two since filed as #1353 and #1354, the "
+        "last sixteen Langflow records of IBM's bulletin, three joined to rules of 2026-12-05, 3 new rules")
     named = {rule_id for line in _ledger_section_rows() for rule_id in RULES if f"`{rule_id}`" in line}
     assert named == {*NEW, *JOINED}
 

@@ -1,4 +1,4 @@
-"""2026-12-07 held wave, group `floors`: nine records the watcher held back and has not filed.
+"""2026-12-07 held wave, group `floors`: nine records the watcher held back (two filed on 7 Dec).
 
 * CVE-2026-76895, CVE-2026-76896, CVE-2026-76897 (CKAN MCP Server): portal text in tool output,
   source-portal probes and no Origin or Host check on `/mcp`. The vendor fixed all three in
@@ -58,6 +58,7 @@ OSV_SSO = CVES / "cve-2026-145674-litellm" / "osv" / f"{GHSA_SSO}.json"
 #: Each record's ledger row ends with this. "not filed" until the watcher files one; a record
 #: it files before this batch merges is named here by its issue number.
 ISSUES = {cve: "not filed" for cve in (*CKAN_CVES, POLLUTION, TOKEN_FILE, PLATFORM, *FEED)}
+ISSUES.update({"CVE-2026-76895": "#1356", "CVE-2026-145674": "#1357"})  # filed on 2026-12-07
 
 CKAN = "@aborruso/ckan-mcp-server"
 CKAN_RULE = "AAK-MCP-CKAN-CVE-2026-73846-001"
@@ -615,7 +616,7 @@ def test_without_this_section_the_watcher_would_file_all_nine(tmp_path: Path) ->
 # The section's heading, under whatever label it carries: `(unreleased)` until a release
 # relabels it `(vX.Y.Z)`, so a release cut does not break the batch's own tests.
 _LABEL = re.compile(r"\((?:unreleased|v\d+\.\d+\.\d+)\)")
-_HEADING = re.compile(r"\n## 2026-12-07 \((?:unreleased|v\d+\.\d+\.\d+)\): nine records the watcher has not filed, "
+_HEADING = re.compile(r"\n## 2026-12-07 \((?:unreleased|v\d+\.\d+\.\d+)\): nine records the watcher held back, two since filed as #1356 and #1357, "
                       r"three CKAN MCP Server records")
 _IDS = re.compile(r"\b(?:CVE-\d{4}-\d{4,}|GHSA(?:-[0-9a-z]{4}){3})\b")
 
@@ -664,7 +665,8 @@ def test_the_section_rows_are_these_records_and_no_others() -> None:
 def test_every_record_is_saved_and_has_its_heading(cve: str) -> None:
     assert _nvd(cve)["cve"]["id"] == cve
     headings = [line for line in _ledger_section().splitlines() if line.startswith("### ")]
-    assert [h for h in headings if cve in h and "not filed" in h]
+    shown = f"{cve} ({ISSUES[cve]})" if ISSUES[cve] != "not filed" else "not filed"
+    assert [h for h in headings if cve in h and shown in h]
 
 
 def test_the_section_names_no_record_it_does_not_dispose() -> None:
@@ -687,8 +689,8 @@ def test_the_section_names_no_record_it_does_not_dispose() -> None:
 
 def test_the_title_counts_the_outcomes() -> None:
     assert _LABEL.sub("(LABEL)", _ledger_section().splitlines()[1]) == (
-        "## 2026-12-07 (LABEL): nine records the watcher has not filed, three CKAN MCP Server records joined "
-        "to one rule, n8n-MCP and Trigger.dev CLI pins, three records left to the advisory feed and one out "
+        "## 2026-12-07 (LABEL): nine records the watcher held back, two since filed as #1356 and #1357, three "
+        "CKAN MCP Server records joined to one rule, n8n-MCP and Trigger.dev CLI pins, three records left to the advisory feed and one out "
         "of scope, 2 new rules")
     named = {rule_id for line in _ledger_section_rows() for rule_id in RULES if f"`{rule_id}`" in line}
     assert named == {CKAN_RULE, N8NMCP, TRIGGER, KNOWN}
