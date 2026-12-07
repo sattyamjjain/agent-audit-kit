@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
-  "last_updated": "2026-12-07T06:10:13Z",
+  "last_updated": "2026-12-07T09:11:03Z",
   "aak_version": "0.6.39",
-  "rule_count": 737,
+  "rule_count": 744,
   "coverage": [
     {
       "asi_id": "ASI01",
@@ -218,7 +218,7 @@
     {
       "asi_id": "ASI02",
       "title": "Tool Misuse and Exploitation",
-      "rule_density": 208,
+      "rule_density": 211,
       "detection": [
         {
           "mode": "static",
@@ -877,7 +877,10 @@
             "CVE-2026-61612",
             "CVE-2026-73844",
             "CVE-2026-73845",
-            "CVE-2026-73846"
+            "CVE-2026-73846",
+            "CVE-2026-76895",
+            "CVE-2026-76896",
+            "CVE-2026-76897"
           ],
           "aicm_references": []
         },
@@ -997,6 +1000,18 @@
           "aicm_references": [
             "AIS-07",
             "IAM-01",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-MCP-DBHUB-CVE-2026-142224-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-142224"
+          ],
+          "aicm_references": [
+            "AIS-07",
+            "AIS-09",
             "STA-08"
           ]
         },
@@ -1398,6 +1413,18 @@
           ]
         },
         {
+          "id": "AAK-MCP-MISSION-CVE-2026-142158-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-142158"
+          ],
+          "aicm_references": [
+            "AIS-11",
+            "IAM-01",
+            "STA-08"
+          ]
+        },
+        {
           "id": "AAK-MCP-MSSQL-CVE-2026-63129-001",
           "severity": "high",
           "cve_references": [
@@ -1430,6 +1457,18 @@
           ],
           "aicm_references": [
             "I&S-04",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-MCP-N8NMCP-CVE-2026-144960-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-144960"
+          ],
+          "aicm_references": [
+            "AIS-07",
+            "AIS-09",
             "STA-08"
           ]
         },
@@ -1548,7 +1587,8 @@
           "id": "AAK-MCP-POSTIZ-CVE-2026-141281-001",
           "severity": "high",
           "cve_references": [
-            "CVE-2026-141281"
+            "CVE-2026-141281",
+            "CVE-2026-141287"
           ],
           "aicm_references": [
             "AIS-07",
@@ -2366,7 +2406,7 @@
     {
       "asi_id": "ASI03",
       "title": "Identity and Privilege Abuse",
-      "rule_density": 221,
+      "rule_density": 225,
       "detection": [
         {
           "mode": "static",
@@ -3184,6 +3224,18 @@
           ]
         },
         {
+          "id": "AAK-MCP-DEEPTUTOR-CVE-2026-142227-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-142227"
+          ],
+          "aicm_references": [
+            "IAM-01",
+            "IAM-05",
+            "STA-08"
+          ]
+        },
+        {
           "id": "AAK-MCP-DIFY-CVE-2026-105761-001",
           "severity": "high",
           "cve_references": [
@@ -3674,6 +3726,18 @@
           "aicm_references": []
         },
         {
+          "id": "AAK-MCP-MISSION-CVE-2026-142158-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-142158"
+          ],
+          "aicm_references": [
+            "AIS-11",
+            "IAM-01",
+            "STA-08"
+          ]
+        },
+        {
           "id": "AAK-MCP-MYSQLMCP-CVE-2026-59971-001",
           "severity": "critical",
           "cve_references": [
@@ -4033,7 +4097,8 @@
           "id": "AAK-MCP-POSTIZ-CVE-2026-141281-001",
           "severity": "high",
           "cve_references": [
-            "CVE-2026-141281"
+            "CVE-2026-141281",
+            "CVE-2026-141287"
           ],
           "aicm_references": [
             "AIS-07",
@@ -4092,6 +4157,18 @@
           "aicm_references": [
             "I&S-04",
             "IAM-01",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-MCP-PROXY-CVE-2026-144950-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-144950"
+          ],
+          "aicm_references": [
+            "DSP-17",
+            "LOG-08",
             "STA-08"
           ]
         },
@@ -4286,6 +4363,18 @@
           "aicm_references": [
             "I&S-04",
             "IAM-01",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-MCP-TRIGGERDEV-CVE-2026-145065-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-145065"
+          ],
+          "aicm_references": [
+            "DSP-17",
+            "IAM-02",
             "STA-08"
           ]
         },
@@ -4740,7 +4829,7 @@
     {
       "asi_id": "ASI04",
       "title": "Agentic Supply Chain Vulnerabilities",
-      "rule_density": 404,
+      "rule_density": 411,
       "detection": [
         {
           "mode": "static",
@@ -5956,7 +6045,10 @@
             "CVE-2026-61612",
             "CVE-2026-73844",
             "CVE-2026-73845",
-            "CVE-2026-73846"
+            "CVE-2026-73846",
+            "CVE-2026-76895",
+            "CVE-2026-76896",
+            "CVE-2026-76897"
           ],
           "aicm_references": []
         },
@@ -6267,6 +6359,18 @@
           ]
         },
         {
+          "id": "AAK-MCP-DBHUB-CVE-2026-142224-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-142224"
+          ],
+          "aicm_references": [
+            "AIS-07",
+            "AIS-09",
+            "STA-08"
+          ]
+        },
+        {
           "id": "AAK-MCP-DBHUB-CVE-2026-142225-001",
           "severity": "medium",
           "cve_references": [
@@ -6302,6 +6406,18 @@
           ],
           "aicm_references": [
             "IAM-01",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-MCP-DEEPTUTOR-CVE-2026-142227-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-142227"
+          ],
+          "aicm_references": [
+            "IAM-01",
+            "IAM-05",
             "STA-08"
           ]
         },
@@ -7446,6 +7562,18 @@
           ]
         },
         {
+          "id": "AAK-MCP-MISSION-CVE-2026-142158-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-142158"
+          ],
+          "aicm_references": [
+            "AIS-11",
+            "IAM-01",
+            "STA-08"
+          ]
+        },
+        {
           "id": "AAK-MCP-MSSQL-CVE-2026-63129-001",
           "severity": "high",
           "cve_references": [
@@ -7517,6 +7645,18 @@
           ],
           "aicm_references": [
             "I&S-04",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-MCP-N8NMCP-CVE-2026-144960-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-144960"
+          ],
+          "aicm_references": [
+            "AIS-07",
+            "AIS-09",
             "STA-08"
           ]
         },
@@ -7632,6 +7772,18 @@
           ],
           "aicm_references": [
             "I&S-04",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-MCP-NGINXUI-CVE-2026-144962-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-144962"
+          ],
+          "aicm_references": [
+            "AIS-07",
+            "AIS-09",
             "STA-08"
           ]
         },
@@ -8000,7 +8152,8 @@
           "id": "AAK-MCP-POSTIZ-CVE-2026-141281-001",
           "severity": "high",
           "cve_references": [
-            "CVE-2026-141281"
+            "CVE-2026-141281",
+            "CVE-2026-141287"
           ],
           "aicm_references": [
             "AIS-07",
@@ -8059,6 +8212,18 @@
           "aicm_references": [
             "I&S-04",
             "IAM-01",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-MCP-PROXY-CVE-2026-144950-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-144950"
+          ],
+          "aicm_references": [
+            "DSP-17",
+            "LOG-08",
             "STA-08"
           ]
         },
@@ -8510,6 +8675,18 @@
           "aicm_references": [
             "I&S-04",
             "IAM-01",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-MCP-TRIGGERDEV-CVE-2026-145065-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-145065"
+          ],
+          "aicm_references": [
+            "DSP-17",
+            "IAM-02",
             "STA-08"
           ]
         },
@@ -9325,7 +9502,7 @@
     {
       "asi_id": "ASI05",
       "title": "Unexpected Code Execution (RCE)",
-      "rule_density": 174,
+      "rule_density": 175,
       "detection": [
         {
           "mode": "static",
@@ -10527,6 +10704,18 @@
           ],
           "aicm_references": [
             "IAM-05",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-MCP-NGINXUI-CVE-2026-144962-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-144962"
+          ],
+          "aicm_references": [
+            "AIS-07",
+            "AIS-09",
             "STA-08"
           ]
         },
