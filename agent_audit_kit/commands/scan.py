@@ -423,7 +423,7 @@ def scan_cmd(
             },
             output_format=output_format, min_severity=min_severity, output_file=output_file, fail_on=fail_on,
             config_path=config_path, rules=rules, exclude_rules=exclude_rules, ignore_paths=ignore_paths,
-            max_feed_age=max_feed_age, no_suppressions=no_suppressions,
+            max_feed_age=max_feed_age, no_suppressions=no_suppressions, include_advisory=include_advisory,
         )
         return
     try:
@@ -508,6 +508,7 @@ def _check_stdin(
     ignore_paths: str | None,
     max_feed_age: int | None,
     no_suppressions: bool,
+    include_advisory: bool = False,
 ) -> None:
     """`aak scan PATH --stdin --as REL`: `aak check-file` on the content on stdin,
     checked as the file REL below PATH, with PATH as the project root."""
@@ -536,6 +537,7 @@ def _check_stdin(
         max_feed_age=max_feed_age,
         no_suppressions=no_suppressions,
         output_file=output_file,
+        include_advisory=include_advisory,
     )
 
 

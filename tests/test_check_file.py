@@ -139,7 +139,7 @@ def test_a_recognised_file_no_rule_reads_says_so(tmp_path: Path) -> None:
 def test_compact_output_carries_the_file_check() -> None:
     code, out, _err = _run(
         "check-file", str(FIXTURE / ".mcp.json"), "--project-root", str(FIXTURE), "--format", "compact",
-        "--fail-on", "none", "--max-findings", "1",
+        "--fail-on", "none", "--max-findings", "1", "--include-advisory",
     )
     assert code == 0
     doc = json.loads(out)
@@ -197,7 +197,7 @@ def test_root_discovery_falls_back_to_the_directory_above_a_client_path(tmp_path
 def test_config_exclude_rules_and_ignore_paths_apply(tmp_path: Path) -> None:
     target = _write(tmp_path / "configs" / "team-mcp.json", json.dumps(REMOTE_NOAUTH))
     _write(tmp_path / ".agent-audit-kit.yml", "exclude-rules:\n  - AAK-MCP-001\n")
-    code, out, _err = _run("check-file", str(target), "--format", "json", "--fail-on", "none")
+    code, out, _err = _run("check-file", str(target), "--format", "json", "--fail-on", "none", "--include-advisory")
     assert code == 0
     ids = {f["ruleId"] for f in json.loads(out)["findings"]}
     assert "AAK-MCP-001" not in ids and ids

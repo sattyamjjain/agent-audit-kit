@@ -36,6 +36,8 @@ from agent_audit_kit.commands.update import update_cmd
 from agent_audit_kit.commands.vet import vet_cmd
 from agent_audit_kit.engine import run_scan
 from agent_audit_kit.output.frameworks import REPORT_CHOICES
+from agent_audit_kit.output.notices import advisory_hidden_line
+from agent_audit_kit.rules.tiers import hide_for_config
 
 # Re-exported so `from agent_audit_kit.cli import SEVERITY_MAP` (and the rest)
 # keeps resolving after the #701 split. Listed explicitly rather than left to
@@ -214,7 +216,14 @@ def verify_cmd(path: str, **live: object) -> None:
 )
 @click.option("--aivss", is_flag=True, default=False, help="Annotate a SARIF file with AIVSS v0.8 scores.")
 @click.option("--output", "-o", "output_file", type=click.Path(), default=None)
-def score_cmd(path: str, badge: bool, badge_json: bool, aivss: bool, output_file: str | None) -> None:
+@click.option(
+    "--include-advisory", is_flag=True, default=False,
+    help="Also count the findings of advisory-tier rules (AAK-MCP-ATTEST-001), as aak scan --include-advisory "
+         "does; the config's include-advisory does the same.",
+)
+def score_cmd(
+    path: str, badge: bool, badge_json: bool, aivss: bool, output_file: str | None, include_advisory: bool,
+) -> None:
     """Score a project (legacy AAK letter grade) OR annotate a SARIF
     file with AIVSS v0.8 scores via --aivss."""
     import json
@@ -253,7 +262,7 @@ def score_cmd(path: str, badge: bool, badge_json: bool, aivss: bool, output_file
         )
         sys.exit(EXIT_ERROR)
     result = run_scan(project_root=target)
-    _project_suppressions(result, target)
+    _project_suppressions(result, target, include_advisory=include_advisory)
     compute_score(result)
     grade = result.grade or "F"
     # Closes #14: ANSI-color the grade per band.
@@ -267,6 +276,8 @@ def score_cmd(path: str, badge: bool, badge_json: bool, aivss: bool, output_file
     score_text = click.style(f"{result.score}/100", bold=True)
     grade_text = click.style(grade, fg=grade_color, bold=True)
     click.echo(f"\nSecurity Score: {score_text}  Grade: {grade_text}\n")
+    if result.advisory_hidden:
+        click.echo(f"{advisory_hidden_line(result.advisory_hidden)}\n")
     # A grade computed from a run whose scanners crashed is an upper bound, not
     # a measurement: the findings those scanners would have produced are simply
     # absent from the penalty sum. Reporting the number without the caveat is
@@ -625,7 +636,12 @@ def watch_cmd(path: str, interval_seconds: int, webhook_url: str | None, once: b
     default=False,
     help="Run a scan and print which sinks would have been notified, without making network calls.",
 )
-def notify_cmd(path: str, config_path: str | None, dry_run: bool) -> None:
+@click.option(
+    "--include-advisory", is_flag=True, default=False,
+    help="Also send the findings of advisory-tier rules (AAK-MCP-ATTEST-001), as aak scan --include-advisory "
+         "does; the config's include-advisory does the same.",
+)
+def notify_cmd(path: str, config_path: str | None, dry_run: bool, include_advisory: bool) -> None:
     """Run a scan and dispatch findings to configured notification sinks.
 
     Slack incoming webhooks, PagerDuty Events API v2, Linear and Jira Cloud
@@ -660,7 +676,9 @@ def notify_cmd(path: str, config_path: str | None, dry_run: bool) -> None:
         sys.exit(EXIT_ERROR)
 
     result = run_scan(project_root=project_root)
-    _project_suppressions(result, project_root)
+    _project_suppressions(result, project_root, include_advisory=include_advisory)
+    if result.advisory_hidden:
+        click.echo(f"notify: {advisory_hidden_line(result.advisory_hidden)}", err=True)
 
     if dry_run:
         for sink in cfg.sinks:
@@ -794,7 +812,14 @@ def vex_cmd(path: str, vex_format: str, output_file: str | None) -> None:
     "PDF output needs the pdf extra: pip install 'agent-audit-kit[pdf]'.",
 )
 @click.option("--output", "-o", "output_file", type=click.Path(), default=None)
-def report_cmd(path: str, framework: str, report_format: str | None, output_file: str | None) -> None:
+@click.option(
+    "--include-advisory", is_flag=True, default=False,
+    help="Also map the findings of advisory-tier rules (AAK-MCP-ATTEST-001), as aak scan --include-advisory "
+         "does; the config's include-advisory does the same.",
+)
+def report_cmd(
+    path: str, framework: str, report_format: str | None, output_file: str | None, include_advisory: bool,
+) -> None:
     """Produce an auditor-ready compliance report (EU AI Act Article 15 etc.).
 
     Without --output, the PDF (or, without reportlab and without --format, the text
@@ -837,13 +862,22 @@ def report_cmd(path: str, framework: str, report_format: str | None, output_file
     import yaml
 
     try:
-        custom = load_for_scan(_load_config(None, project), project)
+        config = _load_config(None, project)
+        custom = load_for_scan(config, project)
     except (ValueError, OSError, yaml.YAMLError) as exc:
         click.echo(f"Error: .agent-audit-kit.yml: {exc}", err=True)
         sys.exit(EXIT_ERROR)
     with lookup.active(custom.rules):
         result = run_scan(project_root=project, custom_rules=custom.rules)
         result.findings.extend(_refused_file_findings(SCANNER_NAME, custom.refused, project))
+        # The advisory tier, as `aak scan --compliance` applies it (`rules/tiers.py`).
+        try:
+            hide_for_config(result, config, include=include_advisory)
+        except Exception as exc:  # noqa: BLE001 - a malformed config exits 2, as for aak scan
+            click.echo(f"Error: {exc}", err=True)
+            sys.exit(EXIT_ERROR)
+        if result.advisory_hidden:
+            click.echo(advisory_hidden_line(result.advisory_hidden), err=True)
         if report_format != "text":
             if output_file:
                 ok, msg = emit_pdf(result, framework, Path(output_file))

@@ -172,7 +172,7 @@ def format_results(
         "findings": [_finding_to_dict(f, cache) for f in filtered],
     }
     if result.advisory_hidden:
-        # Findings of advisory-tier rules (`rules.tiers`) `aak scan` left out because
+        # Findings of advisory-tier rules (`rules.tiers`) the scan or check left out because
         # `--include-advisory` was not given, at any severity; none of them is in
         # `total` or the counts above. Written only when one was hidden, so a run
         # with `--include-advisory` writes the same document as before the tier.

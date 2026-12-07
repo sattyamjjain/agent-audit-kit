@@ -17,7 +17,10 @@ For each file an edit touches:
    denied for what it adds or changes, never for what the file already had, so an
    agent can still fix a file that has a CRITICAL. A new finding at or above
    `fail_on` from a rule that gates builds denies; findings already there at that
-   level, and new ones below it or from held rules, are a note.
+   level, and new ones below it or from held rules, are a note. The decision reads
+   every finding, advisory-tier ones included, so the tier (`rules/tiers.py`)
+   never changes it at any `fail-on`; the notes leave out what the tier hides, as
+   `aak scan` does.
 5. A new text the check could not finish (a scanner crashed or refused it) is an
    internal error.
 
@@ -138,8 +141,16 @@ def _ordered(findings: list[Any]) -> list[Any]:
 def _check(path: Path, content: bytes) -> Any:
     from agent_audit_kit.commands.check_file import configured_check
 
-    check, _floor, _fail_on = configured_check(path, content=content, inline_suppressions=False)
+    check, _floor, _fail_on = configured_check(path, content=content, inline_suppressions=False, keep_advisory=True)
     return check
+
+
+def _advisory(check: Any) -> frozenset[str]:
+    """The advisory-tier rules the project's reports hide, left out of the notes."""
+    from agent_audit_kit.commands._common import _load_config
+    from agent_audit_kit.rules.tiers import config_hidden_rules
+
+    return config_hidden_rules(_load_config(None, check.root))
 
 
 def _judged(path: Path, current: bytes | None, proposed: bytes, settings: GateSettings) -> Decision:
@@ -164,10 +175,11 @@ def _judged(path: Path, current: bytes | None, proposed: bytes, settings: GateSe
         ))
     notes = []
     new_ids = {id(f) for f in added}
-    kept = [f for f in found if id(f) not in new_ids and f.severity >= threshold]
+    quiet = _advisory(after)
+    kept = [f for f in found if id(f) not in new_ids and f.severity >= threshold and f.rule_id not in quiet]
     if kept:
         notes.append(f"{shown} already has {_listed(_ordered(kept))}; this edit does not add it.")
-    lower = _ordered([f for f in added if f.severity >= SEVERITY_MAP["medium"]])
+    lower = _ordered([f for f in added if f.severity >= SEVERITY_MAP["medium"] and f.rule_id not in quiet])
     if lower:
         notes.append(f"this edit to {shown} adds {_listed(lower)}.")
     if not after.checked and after.reason:

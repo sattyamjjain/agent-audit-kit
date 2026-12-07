@@ -232,9 +232,17 @@ console summary (on stderr for `--quiet`, `--owasp-report` and `--compliance`),
 `summary.advisoryHidden` in JSON, `runs[0].properties.advisoryHidden` in SARIF, a
 note in `--format compact` and a line in the PR summary. `--include-advisory`,
 `include-advisory: true` in `.agent-audit-kit.yml`, or the rule's id in `--rules`
-lists them, unchanged; the MCP server's `aak_scan_project` reads the same two keys.
-The one-file checks (`aak check-file`, `aak scan --stdin`, the editor's language
-server and the config-gate hooks) and `aak score` still list every finding.
+lists them, unchanged.
+
+Every other report applies the same tier with the same two keys, so no two of them
+disagree: `aak score` and its badge (`advisoryHidden` in the provenance file),
+`aak notify`, `aak report`, `aak check-file` and `aak scan --stdin` (the count in the
+console line, JSON and compact notes), the language server, the MCP server's
+`aak_scan_project` and `aak_check_config`, and the session summary the config-gate
+hooks write. `aak score`, `aak notify`, `aak report` and `aak check-file` take
+`--include-advisory` too. The gate decides on every finding, advisory ones included,
+so the tier never changes what it denies, whatever its `fail-on`; its notes leave the
+hidden findings out.
 
 ---
 ## Configuration
@@ -279,8 +287,9 @@ agent-audit-kit score .
 
 Generate an SVG badge for your README: `agent-audit-kit score . --badge`
 
-`aak score` counts every open finding. `aak scan --score` scores what its report
-lists, so the [advisory findings](#advisory-findings) it hides cost nothing there.
+`aak score` and `aak scan --score` give the same number: neither counts the
+[advisory findings](#advisory-findings) the reports hide, unless `--include-advisory`
+or `include-advisory: true` asks for them.
 
 `agent-audit-kit score . --badge-json -o .aak/badge.json` writes a shields.io
 endpoint badge instead, and `.aak/badge-provenance.json` beside it with the
@@ -387,6 +396,7 @@ Check one agent file, or content not yet written, in a fraction of a scan's time
 | `--max-feed-age` | `DAYS` |  | Call the malicious-release and advisory feeds stale past DAYS days, as aak scan does. |
 | `--all-scanners` | flag | off | Run every scanner on the one-file root, not only those that read its kind (to debug the selection). |
 | `--no-suppressions` | flag | off | Ignore aak-ignore comments, waivers and the baseline. |
+| `--include-advisory` | flag | off | Also list the findings of advisory-tier rules (AAK-MCP-ATTEST-001), as aak scan --include-advisory does; the config's include-advisory does the same. |
 
 ### `aak corpus update`
 
@@ -561,6 +571,7 @@ Run a scan and dispatch findings to configured notification sinks.
 |---|---|---|---|
 | `--config` | path |  | Your notify config: the sinks, and the environment variables their credentials and URL come from. Default: notify.yaml in AAK_HOME (~/.agent-audit-kit). A .aak-notify.yaml in PATH is never read unless this option names it. |
 | `--dry-run` | flag | off | Run a scan and print which sinks would have been notified, without making network calls. |
+| `--include-advisory` | flag | off | Also send the findings of advisory-tier rules (AAK-MCP-ATTEST-001), as aak scan --include-advisory does; the config's include-advisory does the same. |
 
 ### `aak parity`
 
@@ -630,6 +641,7 @@ Produce an auditor-ready compliance report (EU AI Act Article 15 etc.).
 | `--framework` | `alabama-dppa`, `colorado-admt`, `eu-ai-act`, `eu-ai-act-art50`, `eu-ai-act-art55`, `hipaa`, `india-dpdp`, `iso27001`, `iso42001`, `mcp-2026-roadmap`, `nist-ai-rmf`, `nsa-mcp-csi-2026`, `singapore-agentic`, `soc2`, `tennessee-sb1580`, `standards-crosswalk` |  | Compliance framework to format for. 'standards-crosswalk' emits the static rule → NSA MCP CSI + OWASP Agentic Top-10 mapping (no scan). |
 | `--format` | `pdf`, `text` |  | pdf or text. Without --format: pdf when reportlab is installed, else text. PDF output needs the pdf extra: pip install 'agent-audit-kit\[pdf\]'. |
 | `--output`, `-o` | path |  |  |
+| `--include-advisory` | flag | off | Also map the findings of advisory-tier rules (AAK-MCP-ATTEST-001), as aak scan --include-advisory does; the config's include-advisory does the same. |
 
 ### `aak rule show`
 
@@ -724,6 +736,7 @@ Score a project (legacy AAK letter grade) OR annotate a SARIF file with AIVSS v0
 | `--badge-json` | flag | off | Write a shields.io endpoint badge to the -o file and NAME-provenance.json beside it (release, rule-bundle SHA-256, commit, date, counts; project-score mode only). |
 | `--aivss` | flag | off | Annotate a SARIF file with AIVSS v0.8 scores. |
 | `--output`, `-o` | path |  |  |
+| `--include-advisory` | flag | off | Also count the findings of advisory-tier rules (AAK-MCP-ATTEST-001), as aak scan --include-advisory does; the config's include-advisory does the same. |
 
 ### `aak suggest`
 

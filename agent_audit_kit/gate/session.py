@@ -12,7 +12,9 @@ without `--offline`.
    `WALK_MAX_FILES`; the walk stops after `WALK_MAX_ENTRIES` names.
 2. They are checked with `fastpath.check_files` in batches of `BATCH` files (the
    scanner imports are paid once, by the first), stopping when the time since the
-   hook started passes `BUDGET_SECONDS`; the summary then says it is partial.
+   hook started passes `BUDGET_SECONDS`; the summary then says it is partial. The
+   findings of advisory-tier rules are counted and left out, as `aak scan .`
+   leaves them out (`rules/tiers.py`, the config's `include-advisory` and `rules`).
 3. `pinning.pin_changes` when the pin file exists (offline: it compares the
    configs with the pins, and starts nothing).
 4. The feeds' ages, as the checks read them.
@@ -64,6 +66,7 @@ class _Run:
         self.checked = 0
         self.stopped = False
         self.findings: list[Any] = []
+        self.advisory = 0
         self.incomplete = 0
         self.feeds: dict[str, Any] = {}
         self.problems: list[str] = []
@@ -105,8 +108,11 @@ def _walk(root: Path, run: _Run) -> None:
 
 def _check(root: Path, run: _Run) -> None:
     from agent_audit_kit import fastpath
+    from agent_audit_kit.commands._common import _load_config
     from agent_audit_kit.models import SCANNER_FAIL_RULE_ID
+    from agent_audit_kit.rules.tiers import config_hidden_rules
 
+    quiet = config_hidden_rules(_load_config(None, root))
     seen: set[int] = set()
     for start in range(0, len(run.files), BATCH):
         if start and run.late():
@@ -121,6 +127,8 @@ def _check(root: Path, run: _Run) -> None:
                 seen.add(id(finding))
                 if finding.rule_id == SCANNER_FAIL_RULE_ID:
                     run.incomplete += 1
+                elif finding.rule_id in quiet:
+                    run.advisory += 1
                 else:
                     run.findings.append(finding)
         run.checked += len(batch)
@@ -146,10 +154,13 @@ def _step(run: _Run, what: str, action: Callable[[], None]) -> None:
 
 
 def _findings_text(run: _Run) -> str:
+    from agent_audit_kit.output.notices import advisory_hidden_line
+
     if not run.files:
         return "no agent config files found."
+    hidden = f" {advisory_hidden_line(run.advisory)}." if run.advisory else ""
     if not run.findings:
-        return f"no findings in {run.checked} agent config file(s)."
+        return f"no findings in {run.checked} agent config file(s).{hidden}"
     counts = Counter(f.severity.value.upper() for f in run.findings)
     order = ("CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO")
     head = ", ".join(f"{counts[s]} {s}" for s in order if counts[s])
@@ -159,7 +170,7 @@ def _findings_text(run: _Run) -> str:
         for f in worst[:_EXAMPLES]
     )
     more = " ..." if len(worst) > _EXAMPLES else ""
-    return f"{head} in agent config ({examples}{more}); `aak scan .` lists them."
+    return f"{head} in agent config ({examples}{more}); `aak scan .` lists them.{hidden}"
 
 
 def _gate_text(settings: GateSettings) -> str:

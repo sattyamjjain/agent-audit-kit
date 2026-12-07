@@ -183,7 +183,8 @@ async function scanAndPublishDiagnostics(
   const report = result.report;
 
   const advisory = report.summary.advisoryHidden
-    ? `; ${findingCount(report.summary.advisoryHidden)} from advisory-tier rules hidden`
+    ? `; ${findingCount(report.summary.advisoryHidden)} from advisory-tier rules hidden, ` +
+      "which agent-audit-kit scan --include-advisory lists"
     : "";
   outputChannel.appendLine(
     `Scan complete: ${findingCount(report.findings.length)} at ${severity} or above ` +

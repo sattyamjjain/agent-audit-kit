@@ -10,7 +10,9 @@ AgentAuditKit version, the SHA-256 of the rule bundle that release ships (the
 digest `aak export-rules` prints and a release publishes as
 `rules.json.sha256`), the commit the checkout was at, the open findings by
 severity, how many findings a waiver, an `aak-ignore` comment or a baseline
-suppressed, and when each offline data feed the scan read was built (a newer
+suppressed, how many advisory-tier findings the grade left out
+(`rules/tiers.py`, as `aak scan --score` leaves them out), and when each offline
+data feed the scan read was built (a newer
 advisory feed can lower the grade of an unchanged project). Both files are
 byte-for-byte the same for the same project, commit, release and feeds, except
 the provenance's `date`.
@@ -91,6 +93,7 @@ def provenance_document(
             sev.value: sum(1 for f in result.findings if f.severity == sev) for sev in Severity
         },
         "suppressed": len(result.suppressed),
+        "advisoryHidden": result.advisory_hidden,
         "dataFeeds": {name: _feed_entry(feed) for name, feed in sorted(result.data_feeds.items())},
         "badgeSha256": hashlib.sha256(badge).hexdigest(),
     }

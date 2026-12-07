@@ -2,8 +2,8 @@
 
 A team that runs `aak integrate` and then `aak scan` sees only the findings every
 install of an MCP server or hook draws from AAK's own rules: the uvx launch
-(AAK-MCP-005), the attestation note (AAK-MCP-ATTEST-001), the hook inventory
-(AAK-HOOK-004), and, where the command created `.claude/settings.json` beside a
+(AAK-MCP-005), the hook inventory (AAK-HOOK-004), and, where the command created
+`.claude/settings.json` beside a
 `.mcp.json`, the missing MCP allowlist (AAK-TRUST-007). That one judges the project,
 not AAK's entries. `enabledMcpjsonServers` decides which project servers Claude Code
 starts without asking, a trust decision `aak integrate` leaves to the team
@@ -12,6 +12,9 @@ choose to have it written): the command prints a note instead, and
 `aak fix --unsafe-fixes` writes an empty list. Nothing HIGH or CRITICAL, and nothing
 from the rules that judge the text an agent reads (AAK-AGENT-*, the auditor agent
 included), the skills (AAK-SKILL-*) or a hook that fails open (AAK-HOOK-FAILOPEN-*).
+The attestation note (AAK-MCP-ATTEST-001) is an advisory-tier rule (`rules/tiers.py`):
+`aak scan` counts it and lists it only with `--include-advisory`, so it is the one
+rule the hidden part may hold.
 """
 
 from __future__ import annotations
@@ -24,8 +27,11 @@ from click.testing import CliRunner
 from agent_audit_kit.cli import cli
 from agent_audit_kit.engine import run_scan
 from agent_audit_kit.integrate.hosts import HOSTS
+from agent_audit_kit.rules.tiers import ADVISORY, hide_advisory
 
-EXPECTED = {"AAK-MCP-005", "AAK-MCP-ATTEST-001", "AAK-HOOK-004", "AAK-TRUST-007"}
+EXPECTED = {"AAK-MCP-005", "AAK-HOOK-004", "AAK-TRUST-007"}
+#: What `aak scan` hides by default and lists with `--include-advisory`.
+HIDDEN = {"AAK-MCP-ATTEST-001"}
 NEVER = ("AAK-AGENT-", "AAK-SKILL-", "AAK-HOOK-FAILOPEN-", "AAK-INTERNAL-")
 
 
@@ -33,7 +39,11 @@ def _integrated(root: Path, hosts: str, *extra: str) -> list:
     result = CliRunner().invoke(cli, ["integrate", hosts, str(root), "--with", "mcp,hooks,skills,instructions,agent",
                                       "--experimental-hooks", *extra])
     assert result.exit_code == 0, result.output
-    return run_scan(root).findings
+    scanned = run_scan(root)
+    advisory = {f.rule_id for f in scanned.findings if f.rule_id in ADVISORY}
+    assert advisory <= HIDDEN <= ADVISORY
+    hide_advisory(scanned)
+    return scanned.findings
 
 
 @pytest.mark.parametrize("host", sorted(HOSTS))

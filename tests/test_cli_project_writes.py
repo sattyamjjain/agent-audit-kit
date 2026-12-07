@@ -433,6 +433,8 @@ class _Frozen(datetime):
 
 _PDF_STAMPS = re.compile(rb"/(?:CreationDate|ModDate) \(D:[^)]*\)|/ID\s*\[<[0-9a-fA-F]+>\s*<[0-9a-fA-F]+>\]")
 _MCP = '{"mcpServers": {"files": {"command": "npx", "args": ["-y", "some-mcp-server"]}}}\n'
+#: The line `aak report` prints on stderr for the advisory-tier finding on that server.
+_HIDDEN = "1 advisory finding hidden (posture checks that fire on nearly every config): --include-advisory shows them\n"
 
 
 def _report_projects(tmp_path: Path) -> tuple[Path, Path]:
@@ -461,8 +463,8 @@ def test_report_writes_the_default_pdf_as_it_writes_a_named_one(tmp_path: Path, 
     default = _report(default_project, monkeypatch)
     named = _report(named_project, monkeypatch, "-o", "named.pdf")
 
-    assert (default.exit_code, default.output) == (0, "wrote PDF report to aak-compliance-soc2.pdf\n")
-    assert (named.exit_code, named.output) == (0, "wrote PDF report to named.pdf\n")
+    assert (default.exit_code, default.output) == (0, _HIDDEN + "wrote PDF report to aak-compliance-soc2.pdf\n")
+    assert (named.exit_code, named.output) == (0, _HIDDEN + "wrote PDF report to named.pdf\n")
     built = (default_project / "aak-compliance-soc2.pdf").read_bytes()
     assert built.startswith(b"%PDF-")
     assert _PDF_STAMPS.sub(b"", built) == _PDF_STAMPS.sub(b"", (named_project / "named.pdf").read_bytes())
@@ -481,7 +483,7 @@ def test_report_writes_the_default_text_fallback_byte_for_byte(
 
     assert (default.exit_code, default.output) == (
         0,
-        "NOTE: wrote the text report to aak-compliance-soc2.txt; "
+        _HIDDEN + "NOTE: wrote the text report to aak-compliance-soc2.txt; "
         "PDF output needs `pip install 'agent-audit-kit[pdf]'`.\n",
     )
     assert named.exit_code == 0, named.output

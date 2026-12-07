@@ -40,7 +40,8 @@ With no `--project-root`, the root is the nearest directory above the file that 
 directory above a client path (`/x/y/.claude/settings.json` gives `/x/y`), else the
 file's own directory. The walk stops at your home directory for a file inside it.
 The root's `.agent-audit-kit.yml` supplies `rules`, `exclude-rules`, `ignore-paths`,
-`severity`, `fail-on` and `max-feed-age` where the command line does not, and its
+`severity`, `fail-on`, `max-feed-age` and `include-advisory` where the command line
+does not, and its
 waivers, baseline and `aak-ignore` comments apply as they do for `aak scan`
 (`--no-suppressions` turns them off). A file under an ignored path is not checked.
 
@@ -166,7 +167,9 @@ own.
 ## Output
 
 `--format console` (the default) prints `PATH (kind, client, N scanners, root R)` and a
-line per finding. `json` is the [JSON report](reference/json-report.md) with a
+line per finding, then how many [advisory findings](cli.md#advisory-findings) it left
+out, if any (`--include-advisory` lists them; JSON's `summary.advisoryHidden` and a
+compact note say the same). `json` is the [JSON report](reference/json-report.md) with a
 `fileCheck` object (path, kind, `checked`, reason, root, scanners, context files, the
 rules not run). `sarif` is the same SARIF as `aak scan`. `compact` is the short document
 an agent reads (`schema/compact-v1.schema.json`): the worst findings first, at most

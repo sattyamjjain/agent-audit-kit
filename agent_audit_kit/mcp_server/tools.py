@@ -5,7 +5,7 @@ Every handler runs code `aak` itself runs, so a tool and its command never disag
 | Tool | Runs |
 |---|---|
 | `aak_scan_project` | `engine.run_scan`, the root's config and suppressions, `rules.tiers.hide_advisory`, `output.compact` |
-| `aak_check_config` | `commands.check_file.configured_check` (so `fastpath.check_file`) |
+| `aak_check_config` | `commands.check_file.configured_check` (so `fastpath.check_file` and the advisory tier) |
 | `aak_vet_install` | `vet.vet_command`, `vet.vet_package`, `vet.vet_dir` |
 | `aak_explain_rule`, `aak_list_rules` | the registry and `rules.explain` |
 | `aak_suggest_fix` | the findings as above, then `fix.fix_findings(dry_run=True, unsafe_fixes=True)` and `fix.action_diff`, each fix with its safety |
@@ -177,9 +177,9 @@ def _project_scan(ctx: ToolContext, target: Path, include_user_config: bool = Fa
 def _hide_advisory(result: Any, config: dict[str, Any]) -> None:
     """`aak scan`'s advisory tier (`rules.tiers`), with the project config's
     `include-advisory` and `rules` in place of the flags, which a tool does not take."""
-    from agent_audit_kit.rules.tiers import hide_advisory
+    from agent_audit_kit.rules.tiers import hide_for_config
 
-    hide_advisory(result, include=bool(config.get("include-advisory", False)), rules=_config_list(config, "rules"))
+    hide_for_config(result, config)
 
 
 def _file_check(ctx: ToolContext, target: Path, content: bytes | None) -> Any:

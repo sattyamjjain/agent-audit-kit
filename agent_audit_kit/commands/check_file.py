@@ -83,6 +83,10 @@ def _console(check: Any, min_severity: str) -> str:
     if check.result.suppressed:
         summary += f", {len(check.result.suppressed)} suppressed"
     lines.append(summary + ".")
+    if check.result.advisory_hidden:
+        from agent_audit_kit.output.notices import advisory_hidden_line
+
+        lines.append(advisory_hidden_line(check.result.advisory_hidden) + ".")
     if check.cross_file_rules:
         lines.append(
             f"Not run, they compare files a one-file check does not copy: {', '.join(check.cross_file_rules)} "
@@ -150,15 +154,23 @@ def configured_check(
     all_scanners: bool = False,
     no_suppressions: bool = False,
     inline_suppressions: bool = True,
+    include_advisory: bool = False,
+    keep_advisory: bool = False,
 ) -> tuple[Any, str, str]:
     """`fastpath.check_file` with the project's config, as `aak check-file` runs it.
 
     The one path from a file to its findings that `aak check-file`, `aak scan
-    --stdin --as` and the language server share, so an editor shows what the
-    command prints.
+    --stdin --as`, the language server, the MCP server's `aak_check_config` and
+    the config gate share, so an editor shows what the command prints.
 
     `inline_suppressions=False` keeps the waivers and baseline but not `aak-ignore`
     comments in the checked content (the MCP server's `aak_check_config`, R36).
+
+    The advisory tier (`rules/tiers.py`) is applied as `aak scan` applies it: the
+    findings of advisory-tier rules are counted in `result.advisory_hidden` and
+    dropped, unless `include_advisory`, the config's `include-advisory` or a rule
+    list naming them asks for them. `keep_advisory` skips the tier for a caller
+    that decides on every finding and applies it to what it shows (the gate).
 
     Returns:
         `(check, min_severity, fail_on)`: the `FileCheck`, the severity floor (the
@@ -177,11 +189,12 @@ def configured_check(
     if min_severity not in SEVERITY_MAP:
         raise ValueError(f"severity in the config must be one of {', '.join(SEVERITY_MAP)} (got {min_severity!r})")
     threshold = _fail_on(fail_on, config)
+    rule_list = _config_list(rules, config, "rules")
     check = fastpath.check_file(
         path,
         content=content,
         project_root=project_root,
-        rules=_config_list(rules, config, "rules"),
+        rules=rule_list,
         exclude_rules=_config_list(exclude_rules, config, "exclude-rules"),
         ignore_paths=_config_list(ignore_paths, config, "ignore-paths"),
         max_feed_age_days=_max_feed_age(max_feed_age, config),
@@ -189,6 +202,10 @@ def configured_check(
         suppressions=not no_suppressions,
         inline_suppressions=inline_suppressions,
     )
+    if not keep_advisory:
+        from agent_audit_kit.rules.tiers import hide_for_config
+
+        hide_for_config(check.result, config, include=include_advisory, rules=rule_list)
     return check, min_severity, threshold
 
 
@@ -209,18 +226,20 @@ def run_check(
     all_scanners: bool = False,
     no_suppressions: bool = False,
     output_file: str | None = None,
+    include_advisory: bool = False,
 ) -> None:
     """Check one file, print the report, and exit with `aak scan`'s codes.
 
     The `.agent-audit-kit.yml` at the project root (or `config_path`) supplies
-    `rules`, `exclude-rules`, `ignore-paths`, `severity`, `fail-on` and
-    `max-feed-age` where the command line does not.
+    `rules`, `exclude-rules`, `ignore-paths`, `severity`, `fail-on`,
+    `max-feed-age` and `include-advisory` where the command line does not.
     """
     try:
         check, min_severity, threshold = configured_check(
             path, content=content, project_root=project_root, min_severity=min_severity, fail_on=fail_on,
             config_path=config_path, rules=rules, exclude_rules=exclude_rules, ignore_paths=ignore_paths,
             max_feed_age=max_feed_age, all_scanners=all_scanners, no_suppressions=no_suppressions,
+            include_advisory=include_advisory,
         )
     except Exception as exc:  # noqa: BLE001 — a malformed config or an unreadable file exits 2, as for `aak scan`
         click.echo(f"Error: {exc}", err=True)
@@ -275,6 +294,11 @@ def run_check(
     "--no-suppressions", is_flag=True, default=False,
     help="Ignore aak-ignore comments, waivers and the baseline.",
 )
+@click.option(
+    "--include-advisory", is_flag=True, default=False,
+    help="Also list the findings of advisory-tier rules (AAK-MCP-ATTEST-001), as aak scan --include-advisory "
+         "does; the config's include-advisory does the same.",
+)
 def check_file_cmd(
     path: str,
     from_stdin: bool,
@@ -289,6 +313,7 @@ def check_file_cmd(
     max_feed_age: int | None,
     all_scanners: bool,
     no_suppressions: bool,
+    include_advisory: bool,
 ) -> None:
     """Check one agent file, or content not yet written, in a fraction of a scan's time."""
     from agent_audit_kit.fastpath import CONTENT_MAX_BYTES
@@ -308,4 +333,5 @@ def check_file_cmd(
         max_feed_age=max_feed_age,
         all_scanners=all_scanners,
         no_suppressions=no_suppressions,
+        include_advisory=include_advisory,
     )

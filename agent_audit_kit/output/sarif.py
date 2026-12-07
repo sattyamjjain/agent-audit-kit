@@ -416,7 +416,7 @@ def format_results(
         # fallback (no grammar installed), and on how many files.
         properties["aakAnalysis"] = result.analysis
     if result.advisory_hidden:
-        # Findings of advisory-tier rules (`rules.tiers`) `aak scan` left out of
+        # Findings of advisory-tier rules (`rules.tiers`) the scan or check left out of
         # `results` because `--include-advisory` was not given; written only then.
         properties["advisoryHidden"] = result.advisory_hidden
     sarif_doc["runs"][0]["properties"] = properties

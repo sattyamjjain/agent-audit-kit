@@ -7,7 +7,10 @@ that file: the same kind and scanners, the same project root (the nearest
 `.agent-audit-kit.yml`, `.git` or client path above the file, not the editor's
 workspace folder), the same config keys and severity floor, and what `aak scan`
 suppresses there (the project's waivers and baseline, and the buffer's own
-`aak-ignore` comments). There is no second detection path.
+`aak-ignore` comments), and the findings of advisory-tier rules it leaves out
+(`rules/tiers.py`; the config's `include-advisory` shows them). There is no second
+detection path. A diagnostic list has no place for a count, so the hidden ones
+are not counted here; `aak check-file` says how many.
 
 The server, in the Language Server Protocol 3.17:
 
@@ -217,19 +220,26 @@ def diagnostics_for(target: Path) -> list[dict[str, Any]]:
     A file is checked as `aak check-file` checks it (`check_buffer`). A directory is
     scanned as `aak scan` scans it, with what `aak scan` would suppress there (its
     `aak-ignore` comments, waivers and baseline; a malformed suppression config
-    hides nothing, the safe direction for diagnostics), every finding listed.
+    hides nothing, the safe direction for diagnostics) and the advisory tier it
+    applies, every other finding listed.
     """
     target = Path(os.path.abspath(target))
     if target.is_file():
         uri = path_to_uri(target)
         return [{"uri": uri, **d} for d in to_diagnostics(check_buffer(target), _file_text(target))]
+    from agent_audit_kit.commands._common import _load_config
     from agent_audit_kit.engine import run_scan
+    from agent_audit_kit.rules.tiers import hide_for_config
     from agent_audit_kit.suppression import apply_project_suppressions
 
     result = run_scan(project_root=target)
     try:
         apply_project_suppressions(result, target)
     except ValueError:
+        pass
+    try:
+        hide_for_config(result, _load_config(None, target))
+    except Exception:  # noqa: BLE001 - a config that cannot be read hides nothing (the safe direction)
         pass
     by_file: dict[str, list[Finding]] = {}
     for finding in result.findings:

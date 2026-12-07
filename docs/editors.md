@@ -7,9 +7,10 @@ diagnostics on the lines they are about, before the file is saved.
 Each buffer is checked the way [`aak check-file`](check-file.md) checks a file, through
 the same code: the same file kind and scanners, the same project root, the same
 `.agent-audit-kit.yml` keys (`rules`, `exclude-rules`, `ignore-paths`, `severity`,
-`max-feed-age`), and what `aak scan` suppresses there (the project's waivers and
-baseline, and the buffer's own `aak-ignore` comments). So the editor shows exactly
-the findings `aak check-file` prints for that file, unsaved edits included. It never
+`max-feed-age`, `include-advisory`), and what `aak scan` suppresses there (the
+project's waivers and baseline, and the buffer's own `aak-ignore` comments). So the
+editor shows exactly the findings `aak check-file` prints for that file, unsaved
+edits included. It never
 connects to anything: the one scanner that can fetch (`AAK_FETCH_SERVER_CARD_URL`) is
 told not to during a check.
 
@@ -199,7 +200,12 @@ Each finding is one diagnostic on its line, from column 0 to the end of the line
 | `data.severity` | AAK's own severity, which tells CRITICAL from HIGH |
 
 INFO findings are below the default floor, as in `aak check-file`; set `severity: info`
-in `.agent-audit-kit.yml` to see them. The VS Code extension's workspace scan and SARIF
+in `.agent-audit-kit.yml` to see them. The findings of
+[advisory-tier rules](cli.md#advisory-findings), such as AAK-MCP-ATTEST-001 on each MCP
+server entry, are left out as every report leaves them out. A diagnostic list has
+nowhere to say how many were left out, so the editor does not say it:
+`aak check-file PATH` prints the count, and `include-advisory: true` in
+`.agent-audit-kit.yml` shows them in the editor too. The VS Code extension's workspace scan and SARIF
 import write the same message, code link and source.
 
 ## How it checks

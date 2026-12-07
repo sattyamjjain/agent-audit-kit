@@ -215,15 +215,18 @@ def _sarif_suppressed(cli_value: str | None, config: dict[str, Any]) -> str:
     return str(value)
 
 
-def _project_suppressions(result: Any, project_root: Path) -> None:
-    """Apply what `aak scan` suppresses by default in `project_root` to a result
-    another command made (`aak score`, `aak notify`): its `aak-ignore` comments
-    and its `.agent-audit-kit.yml` waivers and baseline. A malformed suppression
-    config is an error (exit 2), as it is for `aak scan`."""
+def _project_suppressions(result: Any, project_root: Path, *, include_advisory: bool = False) -> None:
+    """Apply what `aak scan` leaves out by default in `project_root` to a result
+    another command made (`aak score`, `aak notify`, `aak report`): its
+    `aak-ignore` comments and its `.agent-audit-kit.yml` waivers and baseline,
+    then the advisory tier (`rules.tiers`) unless `include_advisory` or the
+    config's `include-advisory` asks for it. A malformed suppression config is an
+    error (exit 2), as it is for `aak scan`."""
     import sys
 
     import click
 
+    from agent_audit_kit.rules.tiers import hide_for_config
     from agent_audit_kit.suppression import apply_project_suppressions
 
     try:
@@ -231,6 +234,7 @@ def _project_suppressions(result: Any, project_root: Path) -> None:
     except ValueError as exc:
         click.echo(f"Error: {exc}", err=True)
         sys.exit(EXIT_ERROR)
+    hide_for_config(result, _load_config(None, project_root), include=include_advisory)
 
 
 def _max_feed_age(cli_value: int | None, config: dict[str, Any]) -> int:

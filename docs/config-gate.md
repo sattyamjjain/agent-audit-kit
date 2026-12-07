@@ -58,7 +58,10 @@ findings below the threshold.
 The default threshold is HIGH (`--fail-on high`), where `aak scan` and
 `aak check-file` default to CRITICAL: a scan judges what is there, the gate judges
 an edit before it lands, and an agent can rewrite it at no cost. Rules held back from
-failing builds (`aak rule show <ID>` says which) are a note, never a reason.
+failing builds (`aak rule show <ID>` says which) are a note, never a reason. The
+decision reads every finding, the [advisory-tier](cli.md#advisory-findings) ones
+included, so the tier never changes what the gate denies at any threshold; the note
+leaves those findings out, as `aak scan` does.
 
 The project's committed waivers and baseline apply, as in a scan. `aak-ignore`
 comments in the content do not: an edit cannot silence the findings on itself.
@@ -157,7 +160,7 @@ says it is partial), any pinned server launch that changed since `aak pin`, a st
 feed, and how the gate is set:
 
 ```text
-agent-audit-kit X.Y.Z: 2 CRITICAL, 1 MEDIUM in agent config (.mcp.json:1 AAK-MCP-001, .mcp.json:1 AAK-TRANSPORT-001, .mcp.json:1 AAK-MCP-ATTEST-001); `aak scan .` lists them. Config gate on (fail-on high).
+agent-audit-kit X.Y.Z: 2 CRITICAL in agent config (.mcp.json:1 AAK-MCP-001, .mcp.json:1 AAK-TRANSPORT-001); `aak scan .` lists them. 1 advisory finding hidden (posture checks that fire on nearly every config): --include-advisory shows them. Config gate on (fail-on high).
 ```
 
 Claude Code's `InstructionsLoaded` event is not used: Claude Code discards its

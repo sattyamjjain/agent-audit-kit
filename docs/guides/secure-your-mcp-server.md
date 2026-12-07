@@ -262,8 +262,12 @@ Provenance written to .aak/badge-provenance.json
 - `dataFeeds` says when each offline feed was built. A newer advisory feed can
   lower the grade of a project that did not change.
 - `suppressed` counts the findings that `aak-ignore` comments and the waivers
-  and baseline in `.agent-audit-kit.yml` removed from the grade. Nothing else
-  narrows it: `aak score` runs every rule.
+  and baseline in `.agent-audit-kit.yml` removed from the grade.
+- `advisoryHidden` counts the findings of advisory-tier rules, posture checks
+  that fire on nearly every MCP config, which the grade leaves out as
+  `aak scan --score` does; `include-advisory: true` in `.agent-audit-kit.yml`, or
+  `aak score --include-advisory`, counts them. Nothing else narrows the grade:
+  `aak score` runs every rule.
 - `badgeSha256` ties the provenance to the badge. Both files come out the same
   on every run for the same commit, release and feeds, except `date`.
 

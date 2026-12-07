@@ -116,9 +116,11 @@ stops unless you add `--allow-user-config`.
 ## What a scan reports afterwards
 
 On a project that `aak integrate` wrote into, AAK reports what any pinned MCP server
-and hook draw: AAK-MCP-005 (a server launched through `uvx`), AAK-MCP-ATTEST-001 and
-AAK-HOOK-004 (the hook inventory), nothing HIGH or CRITICAL, and nothing on the
-skills, the pointer or the agent. `tests/test_integrate_dogfood.py` holds this for
+and hook draw: AAK-MCP-005 (a server launched through `uvx`) and AAK-HOOK-004 (the
+hook inventory), nothing HIGH or CRITICAL, and nothing on the skills, the pointer or
+the agent. AAK-MCP-ATTEST-001 fires on each MCP entry too; it is an
+[advisory-tier rule](cli.md#advisory-findings), so the reports count it and list it
+only with `--include-advisory`. `tests/test_integrate_dogfood.py` holds this for
 every host.
 
 ### The MCP server allowlist
