@@ -3117,8 +3117,11 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "jvm-patterns-long-body": (_without_clike_grammars(jvm_taint.scan), _patterns_long_body, 1_000, True),
     "jvm-patterns-unterminated": (_without_clike_grammars(jvm_taint.scan), _patterns_unterminated, 9_000, False),
     "go-handlers": (go_taint.scan, _go_handlers, 200, True),
-    "go-sprintf-chain": (go_taint.scan, _go_sprintf_chain, 1_000, True),
-    "go-unmarshal-fanout": (go_taint.scan, _go_unmarshal_fanout, 1_000, True),
+    # 500, not 1,000: the 10,000-item file took 1.4 s here and 5.1 to 5.5 s on CI's 3.9 and
+    # 3.10 runners, against the 5 s ceiling. Linear (10x input, 10.5x time); the ratio bound
+    # still catches a quadratic walk at this size (old shape: about 1.25 s against 0.75 s).
+    "go-sprintf-chain": (go_taint.scan, _go_sprintf_chain, 500, True),
+    "go-unmarshal-fanout": (go_taint.scan, _go_unmarshal_fanout, 500, True),  # as go-sprintf-chain
     "rust-tool-methods": (rust_pattern_scan.scan, _rust_tool_methods, 200, True),
     "rust-arg-chain": (rust_pattern_scan.scan, _rust_arg_chain, 2_000, False),
     # The Ruby and PHP data-flow adapters and the Ruby, PHP and Swift pattern arm,
