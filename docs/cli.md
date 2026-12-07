@@ -29,6 +29,8 @@ and which credential is read.
 | [`aak rule show`](#aak-rule-show) | Explain a rule offline: what it detects, how to fix and suppress it, its limits. | No |
 | [`aak rule list`](#aak-rule-list) | List the rules, filtered by category, severity, OWASP id, CVE, detection mode or text. | No |
 | [`aak rule lint`](#aak-rule-lint) | Validate the RuleDefinition registry against AAK metadata invariants. | No |
+| [`aak rule validate`](#aak-rule-validate) | Check custom rule files and name each rule's first problem as path:line: message. | No |
+| [`aak rule test`](#aak-rule-test) | Run custom rules over the annotated samples in the X.test/ folder beside each X.yml. | No |
 
 #### In your assistant
 
@@ -98,6 +100,7 @@ and which credential is read.
 | `agent-audit-kit scan . --ci` | CI mode: SARIF + `--fail-on high` |
 | `agent-audit-kit rule show AAK-MCP-001` | Explain a rule offline: what it detects, how to fix and suppress it, its limitations and references, and its page |
 | `agent-audit-kit rule list --owasp MCP07 --severity critical` | List the rules that match every filter given; `--format ids` prints one id per line |
+| `agent-audit-kit rule test .aak/rules --strict` | Run each custom rule file's rules over the annotated samples in its `X.test/` folder ([custom rules](custom-rules.md)) |
 | `agent-audit-kit discover` | Find the AI agent configs in your home directory |
 | `agent-audit-kit discover .` | Same, plus the project's own per-platform configs (`.mcp.json`, `.cursor/mcp.json`, ...); a client file AAK does not read as that client's config yet is marked so (`not_scanned_files` in `--format json`) |
 | `agent-audit-kit pin .` | Pin tool definitions and server launches (SHA-256 hashes) |
@@ -129,7 +132,8 @@ and which credential is read.
 | `--config` | | Path to `.agent-audit-kit.yml` |
 | `--rules` | all | Comma-separated rule IDs to include |
 | `--exclude-rules` | | Comma-separated rule IDs to skip |
-| `--stdin` / `--as` | | Together: check the content on stdin as the file `--as PATH` below the scanned directory, with the scanners that read its kind, as [`aak check-file --stdin`](check-file.md) does. Not with `--llm-scan`, `--diff`, `--sessions`, `--verify-secrets`, `--probe-tls`, `--compliance`, `--owasp-report`, `--score`, `--baseline`, `--create-baseline`, `--advisories`, `--ci`, `--include-user-config`, `--preset` or `--profile` (exit 2) |
+| `--custom-rules PATH` | | Also run the [custom rules](custom-rules.md) in this rule file, folder of rule files or glob (repeatable), beside those the config's `custom-rules` names. Their findings report and gate as AAK's own do; `--rules` and `--exclude-rules` take their `CUSTOM-` ids |
+| `--stdin` / `--as` | | Together: check the content on stdin as the file `--as PATH` below the scanned directory, with the scanners that read its kind, as [`aak check-file --stdin`](check-file.md) does. Not with `--llm-scan`, `--diff`, `--sessions`, `--verify-secrets`, `--probe-tls`, `--compliance`, `--owasp-report`, `--score`, `--baseline`, `--create-baseline`, `--advisories`, `--ci`, `--include-user-config`, `--preset`, `--profile` or `--custom-rules` (exit 2) |
 | `--preset NAME` | | Run only the rules of a curated preset (a YAML file under `agent_audit_kit/presets/`), as if they were passed to `--rules`; with `--rules` as well, the two lists are joined. Example: `--preset mcp-ox-2026-04` |
 | `--profile NAME` | | Another name for `--preset`. Example: `--profile mcp-2026-07-28` |
 | `--ignore-paths` | | Comma-separated paths to exclude |
@@ -350,7 +354,7 @@ A pin file that exists but cannot be read (not valid JSON, not UTF-8, not a map 
 Every option of every command except `aak scan`, whose flags are in [Scan flags](#scan-flags) above. Hidden options are left out, as `--help` leaves them out.
 
 <!-- cli-options:begin -->
-`--help` works on every command and `--version` on every command except `aak check-file`, `aak corpus update`, `aak hook`, `aak integrate`, `aak mcp serve`, `aak mcp tools`, `aak pipelock import`, `aak rule show`, `aak rule list`, `aak rule lint` and `aak vet`, so neither is repeated in the tables below.
+`--help` works on every command and `--version` on every command except `aak check-file`, `aak corpus update`, `aak hook`, `aak integrate`, `aak mcp serve`, `aak mcp tools`, `aak pipelock import`, `aak rule show`, `aak rule list`, `aak rule lint`, `aak rule validate`, `aak rule test` and `aak vet`, so neither is repeated in the tables below.
 
 ### `aak`
 
@@ -636,6 +640,7 @@ Explain a rule offline: what it detects, how to fix and suppress it, its limits.
 | Option | Value | Default | What it does |
 |---|---|---|---|
 | `--format` | `text`, `json`, `markdown` | `text` | text for the terminal, json for scripts (the `export-rules` entry plus helpUri, detection, gating, inlineSuppressible and retired), markdown to paste into an issue. |
+| `--custom-rules` | `PATH`, repeatable |  | For a CUSTOM- id: the rule file, folder or glob that defines it (repeatable); without it, the files `custom-rules` lists in this folder's .agent-audit-kit.yml. |
 
 ### `aak rule list`
 
@@ -665,6 +670,25 @@ Validate the RuleDefinition registry against AAK metadata invariants.
 | `--ci` | flag | off | Exit 1 on any violation. |
 | `--rule` | text |  | Lint only this rule_id. |
 | `--incident` | text |  | Lint only rules carrying this incident reference (e.g. OX-MCP-2026-05-01, DEADBUGZ-2026-09). |
+
+### `aak rule validate`
+
+Check custom rule files and name each rule's first problem as path:line: message.
+
+`aak rule validate [OPTIONS] [PATH]...`
+
+No options.
+
+### `aak rule test`
+
+Run custom rules over the annotated samples in the X.test/ folder beside each X.yml.
+
+`aak rule test [OPTIONS] [PATH]...`
+
+| Option | Value | Default | What it does |
+|---|---|---|---|
+| `--format` | `console`, `json` | `console` | console for reading, json (schemaVersion rule-test-v1) for scripts. |
+| `--strict` | flag | off | Also fail a rule that no ruleid: or no ok: annotation tests, or that has no X.test/ folder. |
 
 ### `aak sbom`
 

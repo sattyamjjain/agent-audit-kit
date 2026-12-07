@@ -512,7 +512,7 @@ def rule_files(entry: str, base: Path) -> list[Path]:
     if _has_glob(entry):
         if Path(entry).is_absolute():
             anchor = Path(Path(entry).anchor)
-            found = anchor.glob(str(Path(entry).relative_to(anchor)))
+            found = anchor.glob(Path(entry).relative_to(anchor).as_posix())
         else:
             found = base.glob(entry)
         return sorted(p for p in found if p.is_file())[:MAX_FILES_PER_ENTRY]

@@ -176,7 +176,9 @@ def _copy(source: Path, target: Path, marks: list[_Mark]) -> list[str]:
             if text is None:
                 out.write_bytes(data)
                 continue
-            out.write_text(_blank_annotations(text, prefix + name, marks), encoding="utf-8", newline="")
+            # Bytes, not write_text(newline=""): that keyword needs Python 3.10, and the
+            # line endings must come through as written.
+            out.write_bytes(_blank_annotations(text, prefix + name, marks).encode("utf-8"))
     return notes
 
 
