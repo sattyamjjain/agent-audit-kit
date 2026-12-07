@@ -96,11 +96,19 @@ user to make it":
   for agent-audit-kit;
 - adding or changing an `AAK_GUARD_*` key in a hook or settings file;
 - in `.agent-audit-kit.yml`: adding `exclude-rules` or `ignore-paths`, narrowing
-  `rules`, adding a waiver, setting `baseline`, or turning `inline-suppressions` back
-  on;
+  `rules`, adding a waiver, setting `baseline`, turning `inline-suppressions` back
+  on, adding, changing or removing `extends`, or a `severity-overrides` change that
+  reports a rule lower than before;
 - adding an entry to the baseline file `.agent-audit-kit.yml` names.
 
 You can make any of these edits yourself; the agent is told to ask.
+
+Under an [org policy](how-to/org-policy.md) (`AAK_ORG_POLICY`, or the config's
+`extends`), the gate judges each finding at the severity the policy's and the
+config's `severity-overrides` give it, as `aak scan` reports it: a rule the policy
+raises to HIGH denies an edit that adds it, and a repository's override cannot lower
+one while the policy is in force. The policy's allow and deny lists judge the edited
+file too, so an edit that adds a server the policy denies is denied.
 
 ## Settings
 

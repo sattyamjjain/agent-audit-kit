@@ -4,7 +4,7 @@ Every handler runs code `aak` itself runs, so a tool and its command never disag
 
 | Tool | Runs |
 |---|---|
-| `aak_scan_project` | `engine.run_scan`, the root's config and suppressions, `rules.tiers.hide_advisory`, `output.compact` |
+| `aak_scan_project` | `engine.run_scan`, the root's config, org policy and suppressions, `rules.tiers.hide_advisory`, `output.compact` |
 | `aak_check_config` | `commands.check_file.configured_check` (so `fastpath.check_file` and the advisory tier) |
 | `aak_vet_install` | `vet.vet_command`, `vet.vet_package`, `vet.vet_dir` |
 | `aak_explain_rule`, `aak_list_rules` | the registry and `rules.explain` |
@@ -150,36 +150,48 @@ def _feed_age(config: dict[str, Any]) -> int:
         raise ToolError("max-feed-age in the project's .agent-audit-kit.yml is not a whole number of days") from exc
 
 
+def _policy(target: Path, config: dict[str, Any]) -> Any:
+    """The org policy `aak scan` would run `target` under (`AAK_ORG_POLICY`, else the
+    config's `extends`; `commands._policy_scan.for_project`), never downloaded."""
+    from agent_audit_kit.commands import _policy_scan
+
+    try:
+        return _policy_scan.for_project(target, config, echo=None)
+    except ValueError as exc:
+        raise ToolError(f"the org policy cannot be used ({exc})") from exc
+
+
 def _project_scan(ctx: ToolContext, target: Path, include_user_config: bool = False) -> Any:
     """`aak scan`'s result for `target`: its config's rule and path filters, its
-    feed age, its suppressions, and never the server-card fetch."""
+    feed age, its suppressions, its org policy, its advisory tier and severity
+    overrides (`commands._policy_scan.settle`), and never the server-card fetch."""
+    from agent_audit_kit.commands import _policy_scan
     from agent_audit_kit.engine import run_scan
     from agent_audit_kit.fastpath import _no_card_fetch
-    from agent_audit_kit.suppression import apply_project_suppressions
+    from agent_audit_kit.policy.merge import layered_config
 
     config = _config(target)
+    policy_run = _policy(target, config)
+    layered = layered_config(config, policy_run.policy)
+    rules, excludes, ignores = _policy_scan.clamp_lists(
+        policy_run, _config_list(layered, "rules"), _config_list(layered, "exclude-rules"),
+        _config_list(layered, "ignore-paths"),
+    )
     with _no_card_fetch():
         result = run_scan(
             target,
             include_user_config=include_user_config,
-            ignore_paths=_config_list(config, "ignore-paths"),
-            rules=_config_list(config, "rules"),
-            exclude_rules=_config_list(config, "exclude-rules"),
-            max_feed_age_days=_feed_age(config),
+            ignore_paths=ignores,
+            rules=rules,
+            exclude_rules=excludes,
+            max_feed_age_days=_feed_age(layered),
+            org_policy=policy_run.policy,
         )
     try:
-        apply_project_suppressions(result, target)
+        _policy_scan.settle(policy_run, result, target, config, rules=rules)
     except ValueError as exc:
         raise ToolError("the project's suppression settings cannot be read") from exc
     return result
-
-
-def _hide_advisory(result: Any, config: dict[str, Any]) -> None:
-    """`aak scan`'s advisory tier (`rules.tiers`), with the project config's
-    `include-advisory` and `rules` in place of the flags, which a tool does not take."""
-    from agent_audit_kit.rules.tiers import hide_for_config
-
-    hide_for_config(result, config)
 
 
 def _file_check(ctx: ToolContext, target: Path, content: bytes | None) -> Any:
@@ -219,7 +231,6 @@ def scan_project(ctx: ToolContext, args: dict[str, Any]) -> dict[str, Any]:
         raise ToolError("include_user_config needs the server started with --allow-user-config")
     target = ctx.resolve(args.get("path", "."), kind="dir")
     result = _project_scan(ctx, target, include_user_config=bool(args.get("include_user_config")))
-    _hide_advisory(result, _config(target))
     doc = compact_report(result, min_severity=_severity(args.get("severity", "medium")),
                          max_findings=int(args.get("max_findings", 25)))
     doc["root"] = target.as_posix()

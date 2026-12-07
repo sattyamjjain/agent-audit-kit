@@ -133,9 +133,10 @@ ENV_VARS: tuple[EnvVar, ...] = (
     ),
     EnvVar(
         "AAK_ORG_POLICY",
-        "The org policy `aak scan` and `aak policy show` run under when `--org-policy` is not given: a path, or "
-        "an https URL ending `#sha256=<hex>`, read from the cache or, with `--allow-policy-fetch`, downloaded. "
-        "It wins over a config's `extends`.",
+        "The org policy every report runs under (`aak scan` and `aak policy show` when `--org-policy` is not "
+        "given, check-file, the hooks, the editor, the MCP server, score, notify, report, evidence and diff): a "
+        "path, or an https URL ending `#sha256=<hex>`, read from the cache or, with `aak scan "
+        "--allow-policy-fetch`, downloaded. It wins over a config's `extends`.",
         ("agent_audit_kit.policy.source",), since=UNRELEASED,
     ),
     EnvVar(

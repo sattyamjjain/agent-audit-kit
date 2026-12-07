@@ -146,11 +146,13 @@ def _check(path: Path, content: bytes) -> Any:
 
 
 def _advisory(check: Any) -> frozenset[str]:
-    """The advisory-tier rules the project's reports hide, left out of the notes."""
+    """The advisory-tier rules the project's reports hide, left out of the notes
+    (under the org policy's defaults and floor, as every report reads them)."""
+    from agent_audit_kit.commands import _policy_scan
     from agent_audit_kit.commands._common import _load_config
-    from agent_audit_kit.rules.tiers import config_hidden_rules
 
-    return config_hidden_rules(_load_config(None, check.root))
+    config = _load_config(None, check.root)
+    return _policy_scan.hidden_rules(_policy_scan.for_project(check.root, config, echo=None), config)
 
 
 def _judged(path: Path, current: bytes | None, proposed: bytes, settings: GateSettings) -> Decision:

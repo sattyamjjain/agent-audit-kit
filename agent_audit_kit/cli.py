@@ -15,11 +15,13 @@ from agent_audit_kit.commands._common import (
     SEVERITY_MAP,
     _apply_config_defaults,
     _load_config,
+    _project_policy,
     _project_suppressions,
     _to_list,
 )
 from agent_audit_kit.commands._help import START_HERE, SectionedGroup
 from agent_audit_kit.commands.bitbucket_insights import bitbucket_insights_cmd
+from agent_audit_kit.models import Severity
 from agent_audit_kit.commands.check_file import check_file_cmd
 from agent_audit_kit.commands.discover import discover_cmd
 from agent_audit_kit.commands.evidence import evidence_cmd
@@ -40,7 +42,6 @@ from agent_audit_kit.commands.vet import vet_cmd
 from agent_audit_kit.engine import run_scan
 from agent_audit_kit.output.frameworks import REPORT_CHOICES
 from agent_audit_kit.output.notices import advisory_hidden_line
-from agent_audit_kit.rules.tiers import hide_for_config
 
 # Re-exported so `from agent_audit_kit.cli import SEVERITY_MAP` (and the rest)
 # keeps resolving after the #701 split. Listed explicitly rather than left to
@@ -267,8 +268,9 @@ def score_cmd(
             err=True,
         )
         sys.exit(EXIT_ERROR)
-    result = run_scan(project_root=target)
-    _project_suppressions(result, target, include_advisory=include_advisory)
+    policy_run = _project_policy(target)
+    result = run_scan(project_root=target, org_policy=policy_run.policy)
+    _project_suppressions(result, target, include_advisory=include_advisory, policy_run=policy_run)
     compute_score(result)
     grade = result.grade or "F"
     # Closes #14: ANSI-color the grade per band.
@@ -414,7 +416,9 @@ def corpus_update_cmd(
     default=False,
     help=(
         "Exit 1 if any results are tagged `newly_introduced`. Results from rules "
-        "that do not gate builds yet (instruction-file rules) are reported, not counted."
+        "that do not gate builds yet (instruction-file rules) are reported, not counted. "
+        "Under an org policy (AAK_ORG_POLICY) whose floor sets fail-on, a new result at or "
+        "above it exits 1 without this flag."
     ),
 )
 def diff_cmd(
@@ -444,7 +448,10 @@ def diff_cmd(
         f"{summary.get('still_present', 0)} still present.",
         err=True,
     )
-    if fail_on_new:
+    # The org policy's floor (`AAK_ORG_POLICY`): with a `fail-on`, a new result at or
+    # above it fails the diff even when the CI file leaves --fail-on-new out.
+    threshold = _diff_threshold(fail_on_new)
+    if threshold is not None:
         # The same gate as `scan --fail-on`: rules in rules.gating.NOT_GATING
         # report but do not fail a build until their precision is published.
         from agent_audit_kit.rules.gating import gates_build, reasons
@@ -452,6 +459,7 @@ def diff_cmd(
         new = [
             r for r in out.get("runs", [{}])[0].get("results", [])
             if (r.get("properties") or {}).get("aak_diff_state") == "newly_introduced"
+            and _result_severity(r) >= SEVERITY_MAP[threshold]
         ]
         held = [r for r in new if not gates_build(r.get("ruleId", ""))]
         if held:
@@ -462,6 +470,27 @@ def diff_cmd(
             )
         if len(new) > len(held):
             sys.exit(EXIT_FINDINGS)
+
+
+def _diff_threshold(fail_on_new: bool) -> str | None:
+    """`_policy_scan.diff_threshold` under `AAK_ORG_POLICY` (a diff reads no project
+    config); a policy that cannot be used exits 2, as for `aak scan`."""
+    from agent_audit_kit.commands import _policy_scan
+
+    try:
+        return _policy_scan.diff_threshold(_policy_scan.for_project(Path.cwd(), {}), fail_on_new)
+    except ValueError as exc:
+        click.echo(f"Error: {exc}", err=True)
+        sys.exit(EXIT_ERROR)
+
+
+def _result_severity(result: dict) -> Severity:
+    """A SARIF result's severity, from the `security-severity` AAK writes (which
+    follows a severity override); an unscored result counts as critical."""
+    from agent_audit_kit.output.sarif import SEVERITY_TO_SCORE
+
+    score = str((result.get("properties") or {}).get("security-severity", ""))
+    return next((sev for sev, value in SEVERITY_TO_SCORE.items() if value == score), Severity.CRITICAL)
 
 
 @cli.command("suggest")
@@ -681,8 +710,9 @@ def notify_cmd(path: str, config_path: str | None, dry_run: bool, include_adviso
         click.echo("notify: config has no sinks configured.", err=True)
         sys.exit(EXIT_ERROR)
 
-    result = run_scan(project_root=project_root)
-    _project_suppressions(result, project_root, include_advisory=include_advisory)
+    policy_run = _project_policy(project_root)
+    result = run_scan(project_root=project_root, org_policy=policy_run.policy)
+    _project_suppressions(result, project_root, include_advisory=include_advisory, policy_run=policy_run)
     if result.advisory_hidden:
         click.echo(f"notify: {advisory_hidden_line(result.advisory_hidden)}", err=True)
 
@@ -874,11 +904,15 @@ def report_cmd(
         click.echo(f"Error: .agent-audit-kit.yml: {exc}", err=True)
         sys.exit(EXIT_ERROR)
     with lookup.active(custom.rules):
-        result = run_scan(project_root=project, custom_rules=custom.rules)
+        policy_run = _project_policy(project)
+        result = run_scan(project_root=project, custom_rules=custom.rules, org_policy=policy_run.policy)
         result.findings.extend(_refused_file_findings(SCANNER_NAME, custom.refused, project))
-        # The advisory tier, as `aak scan --compliance` applies it (`rules/tiers.py`).
+        # The advisory tier, as `aak scan --compliance` applies it (`rules/tiers.py`),
+        # then the org policy's severity overrides, as `aak scan` applies them.
         try:
-            hide_for_config(result, config, include=include_advisory)
+            from agent_audit_kit.commands import _policy_scan
+
+            _policy_scan.settle(policy_run, result, project, config, include=include_advisory, suppress=False)
         except Exception as exc:  # noqa: BLE001 - a malformed config exits 2, as for aak scan
             click.echo(f"Error: {exc}", err=True)
             sys.exit(EXIT_ERROR)

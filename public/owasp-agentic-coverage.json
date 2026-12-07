@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
-  "last_updated": "2026-12-07T01:53:58Z",
+  "last_updated": "2026-12-07T02:00:34Z",
   "aak_version": "0.6.39",
-  "rule_count": 726,
+  "rule_count": 732,
   "coverage": [
     {
       "asi_id": "ASI01",
@@ -4674,7 +4674,7 @@
     {
       "asi_id": "ASI04",
       "title": "Agentic Supply Chain Vulnerabilities",
-      "rule_density": 393,
+      "rule_density": 399,
       "detection": [
         {
           "mode": "static",
@@ -4686,6 +4686,12 @@
           "mode": "opt-in",
           "text": "A model reads tool metadata and reports what it judges manipulative; the text goes to that model's provider. Rule: AAK-LLM-001.",
           "opt_in": "--llm-scan",
+          "gap": false
+        },
+        {
+          "mode": "opt-in",
+          "text": "Reads an organization's policy file and reports the MCP servers, hosts and packages its allow and deny lists name. Rules: AAK-ORGPOLICY-HOST-DENIED-001, AAK-ORGPOLICY-HOST-UNAPPROVED-001, AAK-ORGPOLICY-PACKAGE-DENIED-001, AAK-ORGPOLICY-PACKAGE-UNAPPROVED-001, AAK-ORGPOLICY-SERVER-DENIED-001, AAK-ORGPOLICY-SERVER-UNAPPROVED-001.",
+          "opt_in": "--org-policy",
           "gap": false
         },
         {
@@ -8714,6 +8720,42 @@
             "IAM-01",
             "STA-08"
           ]
+        },
+        {
+          "id": "AAK-ORGPOLICY-HOST-DENIED-001",
+          "severity": "high",
+          "cve_references": [],
+          "aicm_references": []
+        },
+        {
+          "id": "AAK-ORGPOLICY-HOST-UNAPPROVED-001",
+          "severity": "medium",
+          "cve_references": [],
+          "aicm_references": []
+        },
+        {
+          "id": "AAK-ORGPOLICY-PACKAGE-DENIED-001",
+          "severity": "high",
+          "cve_references": [],
+          "aicm_references": []
+        },
+        {
+          "id": "AAK-ORGPOLICY-PACKAGE-UNAPPROVED-001",
+          "severity": "medium",
+          "cve_references": [],
+          "aicm_references": []
+        },
+        {
+          "id": "AAK-ORGPOLICY-SERVER-DENIED-001",
+          "severity": "high",
+          "cve_references": [],
+          "aicm_references": []
+        },
+        {
+          "id": "AAK-ORGPOLICY-SERVER-UNAPPROVED-001",
+          "severity": "medium",
+          "cve_references": [],
+          "aicm_references": []
         },
         {
           "id": "AAK-POISON-001",

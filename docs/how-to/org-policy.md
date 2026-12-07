@@ -132,11 +132,28 @@ a finding that records an incomplete run keeps its severity.
 Each reports nothing without a policy, or when its list is empty. The policy's
 `severity-overrides` can change their severity like any other rule's.
 
+## Every report path
+
+The policy and `severity-overrides` apply wherever AAK reports, so a finding has
+one severity everywhere: `aak check-file` and `aak scan --stdin`, the config-gate
+hooks (which deny on the overridden severity, and deny an edit that adds a server
+the policy denies), the editor diagnostics, the MCP server's `aak_scan_project` and
+`aak_check_config`, `aak score` and its badge, `aak notify`, `aak report` and
+`aak evidence`. Those paths read the policy from `AAK_ORG_POLICY`, else the
+config's `extends`, and never download one (a URL must be in the cache); only
+`aak scan` takes `--org-policy`, `--allow-policy-fetch` and
+`--require-policy-sha256`.
+
+`aak diff` reads `AAK_ORG_POLICY`: with a floor `fail-on`, a new result at or above
+it fails the diff even when the CI file leaves `--fail-on-new` out.
+
+The hooks also treat an edit to `.agent-audit-kit.yml` that adds, changes or
+removes `extends`, or that lowers a rule with `severity-overrides`, as one that
+weakens them: the agent is told to ask you.
+
 ## What it does not do
 
-- `aak check-file`, the config-gate hooks, `aak score`, `aak mcp serve` and the
-  editor diagnostics do not read a policy or `severity-overrides` yet; `aak scan`
-  and `aak policy show` do.
 - A policy cannot add custom rule files: they resolve inside the repository that
   defines them.
-- `aak diff --fail-on-new` does not apply the floor.
+- The hooks keep their own threshold (`gate.fail-on`, HIGH by default); the
+  floor's `fail-on` is for CI exit codes.

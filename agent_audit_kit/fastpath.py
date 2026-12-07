@@ -40,11 +40,11 @@ import os
 import shutil
 import stat
 import tempfile
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 from agent_audit_kit import filekinds, scanner_surfaces
 from agent_audit_kit.models import SCANNER_FAIL_RULE_ID, ScanResult
@@ -625,6 +625,8 @@ def check_file(
     all_scanners: bool = False,
     suppressions: bool = True,
     inline_suppressions: bool = True,
+    org_policy: Any = None,
+    adjust_suppressions: Callable[[Any], Any] | None = None,
 ) -> FileCheck:
     """Check one file with the scanners that read its kind.
 
@@ -648,6 +650,11 @@ def check_file(
             comments in the checked content. False for content an agent proposes
             (the MCP server's `aak_check_config`), so an edit cannot silence the
             findings on itself; the committed waivers and baseline still apply.
+        org_policy: The org policy whose allow and deny lists `org_policy` judges
+            the file by (`policy.OrgPolicy`), as `run_scan` takes it.
+        adjust_suppressions: Changes the root's suppression settings before they
+            apply: the org policy's locked rules and waiver bounds
+            (`commands._policy_scan.clamp_suppressions`).
 
     Raises:
         FileCheckError: The file is missing, not a regular file, a symbolic link,
@@ -659,7 +666,8 @@ def check_file(
         return target
     return _check([target], rules=rules, exclude_rules=exclude_rules, ignore_paths=ignore_paths,
                   max_feed_age_days=max_feed_age_days, all_scanners=all_scanners, suppressions=suppressions,
-                  inline_suppressions=inline_suppressions)[0]
+                  inline_suppressions=inline_suppressions, org_policy=org_policy,
+                  adjust_suppressions=adjust_suppressions)[0]
 
 
 def check_files(
@@ -672,6 +680,8 @@ def check_files(
     ignore_paths: list[str] | None = None,
     max_feed_age_days: int | None = None,
     suppressions: bool = True,
+    org_policy: Any = None,
+    adjust_suppressions: Callable[[Any], Any] | None = None,
 ) -> list[FileCheck]:
     """`check_file` on several files under one root, in one shadow root.
 
@@ -694,7 +704,8 @@ def check_files(
             targets.append(target)
     checks = iter(_check(targets, rules=rules, exclude_rules=exclude_rules, ignore_paths=ignore_paths,
                          max_feed_age_days=max_feed_age_days, all_scanners=False,
-                         suppressions=suppressions) if targets else [])
+                         suppressions=suppressions, org_policy=org_policy,
+                         adjust_suppressions=adjust_suppressions) if targets else [])
     return [item if item is not None else next(checks) for item in out]
 
 
@@ -774,6 +785,8 @@ def _check(
     all_scanners: bool,
     suppressions: bool,
     inline_suppressions: bool = True,
+    org_policy: Any = None,
+    adjust_suppressions: Callable[[Any], Any] | None = None,
 ) -> list[FileCheck]:
     from agent_audit_kit import engine
     from agent_audit_kit.sarif.fingerprints import LineCache
@@ -803,6 +816,7 @@ def _check(
                 max_feed_age_days=max_feed_age_days,
                 only_modules=None if all_scanners else frozenset(selected),
                 files_read=files_read,
+                org_policy=org_policy,
             )
         cache = LineCache(shadow)
         checks: list[FileCheck] = []
@@ -810,7 +824,7 @@ def _check(
             read_by = tuple(sorted(m for m, files in files_read.items() if target.rel in files))
             checks.append(_one(
                 target, context, result, read_by, ran, (skipped, partial), rules, cache, shadow, suppressions,
-                inline_suppressions,
+                inline_suppressions, adjust_suppressions,
             ))
         return checks
     finally:
@@ -829,6 +843,7 @@ def _one(
     shadow: Path,
     suppressions: bool,
     inline_suppressions: bool = True,
+    adjust_suppressions: Callable[[Any], Any] | None = None,
 ) -> FileCheck:
     """One target's `FileCheck`, from the scan of the shadow root its files share."""
     rel = target.rel
@@ -848,7 +863,7 @@ def _one(
     )
     cache.line(rel, 1)  # type: ignore[attr-defined]
     if suppressions and target.kind.scope == "project":
-        _suppress(result, target.root, shadow, cache, inline_suppressions)
+        _suppress(result, target.root, shadow, cache, inline_suppressions, adjust_suppressions)
     if target.kind.scope == "user":
         shown = Path(os.path.abspath(target.shown)).as_posix()
         for finding in result.findings:
@@ -862,7 +877,10 @@ def _one(
     )
 
 
-def _suppress(result: ScanResult, root: Path, shadow: Path, cache: object, inline: bool = True) -> None:
+def _suppress(
+    result: ScanResult, root: Path, shadow: Path, cache: object, inline: bool = True,
+    adjust: Callable[[Any], Any] | None = None,
+) -> None:
     """What `aak scan` suppresses by default: the real root's waivers and baseline,
     and, unless `inline` is False, `aak-ignore` comments in the checked content (read
     from the shadow copy)."""
@@ -879,4 +897,6 @@ def _suppress(result: ScanResult, root: Path, shadow: Path, cache: object, inlin
         raise FileCheckError(str(exc)) from exc
     if not inline:
         settings = dataclasses.replace(settings, inline=False)
+    if adjust is not None:
+        settings = adjust(settings)
     apply_suppressions(result, shadow, settings, line_cache=cache, narrowed=True)  # type: ignore[arg-type]

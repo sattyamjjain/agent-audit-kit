@@ -461,7 +461,7 @@ Diff two SARIF files: tag every result with newly_introduced / newly_resolved / 
 | `--baseline` | path |  | Path to the prior SARIF file to diff against. |
 | `--current` | path |  | Path to the current SARIF file. |
 | `--output`, `-o` | path |  | Write the diff SARIF here. Default: stdout. |
-| `--fail-on-new` | flag | off | Exit 1 if any results are tagged `newly_introduced`. Results from rules that do not gate builds yet (instruction-file rules) are reported, not counted. |
+| `--fail-on-new` | flag | off | Exit 1 if any results are tagged `newly_introduced`. Results from rules that do not gate builds yet (instruction-file rules) are reported, not counted. Under an org policy (AAK_ORG_POLICY) whose floor sets fail-on, a new result at or above it exits 1 without this flag. |
 
 ### `aak discover`
 

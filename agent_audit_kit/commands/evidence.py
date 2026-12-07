@@ -30,7 +30,7 @@ from typing import Any, NamedTuple
 import click
 
 from agent_audit_kit import __version__
-from agent_audit_kit.commands import _suppress
+from agent_audit_kit.commands import _policy_scan, _suppress
 from agent_audit_kit.commands._common import (
     EXIT_ERROR,
     EXIT_FINDINGS,
@@ -42,6 +42,7 @@ from agent_audit_kit.commands._config_keys import config_warnings
 from agent_audit_kit.engine import run_scan
 from agent_audit_kit.models import ScanResult, Severity
 from agent_audit_kit.output.frameworks import FRAMEWORK_KEYS
+from agent_audit_kit.policy.merge import layered_config
 from agent_audit_kit.rules import lookup
 from agent_audit_kit.sarif.fingerprints import LineCache
 
@@ -69,6 +70,8 @@ class _Setup(NamedTuple):
     suppression: Any  # suppression.SuppressionSettings
     rules: list[str] | None
     exclude_rules: list[str] | None
+    policy: Any  # commands._policy_scan.PolicyRun
+    ignore_paths: list[str] | None
 
 
 #: The scan's reports in the bundle: each member's name and the `aak scan --format`
@@ -143,9 +146,9 @@ def evidence_create_cmd(path: str, output_file: str | None, config_path: str | N
         try:
             result = run_scan(
                 project_root=project, include_user_config=bool(setup.merged["include_user_config"]),
-                ignore_paths=_to_list(setup.merged["ignore_paths"]), rules=setup.rules,
+                ignore_paths=setup.ignore_paths, rules=setup.rules,
                 exclude_rules=setup.exclude_rules, max_feed_age_days=setup.merged["max_feed_age"],
-                custom_rules=setup.custom.rules,
+                custom_rules=setup.custom.rules, org_policy=setup.policy.policy,
             )
             cache = _settle(result, project, setup)
             members, facts = _collect(result, project, setup, cache, created, frameworks or FRAMEWORK_KEYS)
@@ -209,14 +212,24 @@ def _setup(project: Path, config_path: str | None) -> _Setup:
         for line in config_warnings(config, config_path or ".agent-audit-kit.yml"):
             click.echo(f"Warning: {line}", err=True)
         custom = _load_custom_rules(config, project, config_path=config_path, cli_entries=())
+        # The org policy, as `aak scan` runs under it (`_policy_scan`): its defaults
+        # under the config, its floor on the settings, the lists and the suppressions.
+        policy_run = _policy_scan.for_project(project, config, config_path=config_path)
+        layered = layered_config(config, policy_run.policy)
+        merged_from: dict[str, str] = {}
         merged = _apply_config_defaults(
-            config, output_format="json", min_severity="low", fail_on=None, output_file=None,
+            layered, output_format="json", min_severity="low", fail_on=None, output_file=None,
             include_user_config=False, ignore_paths=None, rules=None, exclude_rules=None, verbose=False,
             show_score=False, owasp_report=False, compliance=None, verify_secrets=False, diff_base=None,
-            llm_scan=False,
+            llm_scan=False, sources=merged_from,
         )
-        suppression = _suppress.prepare(config, project, merged, config_path=config_path,
-                                        create_baseline=None, no_suppressions=False)
+        _policy_scan.clamp_settings(policy_run, config, merged, merged_from, allow_scanner_failure=False)
+        suppression = _policy_scan.clamp_suppressions(policy_run, _suppress.prepare(
+            layered, project, merged, config_path=config_path, create_baseline=None, no_suppressions=False,
+        ))
+        rules, excludes, ignores = _policy_scan.clamp_lists(
+            policy_run, _to_list(merged["rules"]), _to_list(merged["exclude_rules"]), _to_list(merged["ignore_paths"]),
+        )
     except (ValueError, OSError, yaml.YAMLError) as exc:
         click.echo(f"Error: {exc}. Nothing was written.", err=True)
         sys.exit(EXIT_ERROR)
@@ -227,8 +240,8 @@ def _setup(project: Path, config_path: str | None) -> _Setup:
                    err=True)
     default_file = project / ".agent-audit-kit.yml"
     config_file = Path(config_path) if config_path else (default_file if default_file.is_file() else None)
-    return _Setup(config_file, config_path is not None, custom, merged, suppression,
-                  _to_list(merged["rules"]), _to_list(merged["exclude_rules"]))
+    return _Setup(config_file, config_path is not None, custom, merged, suppression, rules, excludes,
+                  policy_run, ignores)
 
 
 def _settle(result: ScanResult, project: Path, setup: _Setup) -> LineCache:
@@ -243,10 +256,12 @@ def _settle(result: ScanResult, project: Path, setup: _Setup) -> LineCache:
         from agent_audit_kit.engine import _refused_file_findings
 
         result.findings.extend(_refused_file_findings(SCANNER_NAME, setup.custom.refused, project))
+    result.findings.extend(_policy_scan.refused_findings(setup.policy, project))
     cache = LineCache(project)
     _suppress.apply(result, project, setup.suppression, cache, narrowed=bool(setup.rules or setup.exclude_rules),
                     verbose=False, create_baseline=None)
     hide_advisory(result, include=bool(setup.merged["include_advisory"]), rules=setup.rules)
+    _policy_scan.apply(setup.policy, result)
     compute_score(result)
     result.scan_duration_ms = 0.0
     return cache
@@ -297,6 +312,8 @@ def _scan_facts(result: ScanResult, setup: _Setup) -> dict[str, Any]:
         "score": result.score,
         "grade": result.grade,
         "customRules": sorted(rule.rule_id for rule in setup.custom.rules),
+        # The org policy the scan ran under, as scan.json's `policy` names it; null without one.
+        "policy": result.policy,
         "settings": {key: _setting(setup.merged[param]) for key, param in _SETTINGS},
     }
 

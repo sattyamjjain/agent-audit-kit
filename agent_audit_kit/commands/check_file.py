@@ -172,6 +172,15 @@ def configured_check(
     list naming them asks for them. `keep_advisory` skips the tier for a caller
     that decides on every finding and applies it to what it shows (the gate).
 
+    The org policy (`AAK_ORG_POLICY`, else the config's `extends`;
+    `commands._policy_scan`) applies as `aak scan` applies it: its defaults under
+    the config, its floor on the severity, the threshold, the feed age, the rule
+    and path lists and the suppressions, its allow and deny lists through the
+    `org_policy` scanner, then the severity overrides (the policy's, then the
+    config's `severity-overrides`), so a finding has one severity in every
+    surface, and the gate decides on it. Nothing is printed: its notes are for
+    `aak scan`. A policy that cannot be used raises, as a malformed config does.
+
     Returns:
         `(check, min_severity, fail_on)`: the `FileCheck`, the severity floor (the
         option, else the config's `severity`) and the `--fail-on` threshold.
@@ -181,32 +190,60 @@ def configured_check(
             over its cap; `aak check-file` exits 2 on any of them.
     """
     from agent_audit_kit import fastpath
+    from agent_audit_kit.commands import _policy_scan
+    from agent_audit_kit.policy.merge import layered_config
 
     root = project_root or fastpath.find_project_root(path)
     config = _load_config(config_path, root)
+    policy_run = _policy_scan.for_project(root, config, config_path=config_path, echo=None)
+    layered = layered_config(config, policy_run.policy)
     if min_severity == "low":
-        min_severity = str(config.get("severity", min_severity))
+        min_severity = str(layered.get("severity", min_severity))
     if min_severity not in SEVERITY_MAP:
         raise ValueError(f"severity in the config must be one of {', '.join(SEVERITY_MAP)} (got {min_severity!r})")
-    threshold = _fail_on(fail_on, config)
-    rule_list = _config_list(rules, config, "rules")
+    held = _policy_floor(policy_run, min_severity, _fail_on(fail_on, layered), _max_feed_age(max_feed_age, layered))
+    min_severity, threshold, feed_age = held
+    rule_list, excludes, ignores = _policy_scan.clamp_lists(
+        policy_run, _config_list(rules, layered, "rules"), _config_list(exclude_rules, layered, "exclude-rules"),
+        _config_list(ignore_paths, layered, "ignore-paths"),
+    )
     check = fastpath.check_file(
         path,
         content=content,
         project_root=project_root,
         rules=rule_list,
-        exclude_rules=_config_list(exclude_rules, config, "exclude-rules"),
-        ignore_paths=_config_list(ignore_paths, config, "ignore-paths"),
-        max_feed_age_days=_max_feed_age(max_feed_age, config),
+        exclude_rules=excludes,
+        ignore_paths=ignores,
+        max_feed_age_days=feed_age,
         all_scanners=all_scanners,
         suppressions=not no_suppressions,
         inline_suppressions=inline_suppressions,
+        org_policy=policy_run.policy,
+        adjust_suppressions=lambda settings: _policy_scan.clamp_suppressions(policy_run, settings),
     )
+    check.result.findings.extend(_policy_scan.refused_findings(policy_run, root))
     if not keep_advisory:
         from agent_audit_kit.rules.tiers import hide_for_config
 
-        hide_for_config(check.result, config, include=include_advisory, rules=rule_list)
+        hide_for_config(check.result, layered, include=_policy_scan.include_advisory(policy_run, include_advisory),
+                        rules=rule_list)
+    _policy_scan.apply(policy_run, check.result)
     return check, min_severity, threshold
+
+
+def _policy_floor(run: Any, min_severity: str, threshold: str, feed_age: int) -> tuple[str, str, int]:
+    """The severity floor, the threshold and the feed age as the org policy's floor
+    leaves them (`policy.merge.clamp_settings`, silently)."""
+    if run.policy is None:
+        return min_severity, threshold, feed_age
+    from agent_audit_kit.policy.merge import clamp_settings
+
+    merged: dict[str, Any] = {
+        "min_severity": min_severity, "fail_on": threshold, "max_feed_age": feed_age,
+        "fail_on_stale_feed": False, "include_advisory": False, "fail_on_default": False,
+    }
+    clamp_settings(merged, {}, run.policy, allow_scanner_failure=False)
+    return str(merged["min_severity"]), str(merged["fail_on"]), int(merged["max_feed_age"])
 
 
 def run_check(

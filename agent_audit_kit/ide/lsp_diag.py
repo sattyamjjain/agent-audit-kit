@@ -227,20 +227,30 @@ def diagnostics_for(target: Path) -> list[dict[str, Any]]:
     if target.is_file():
         uri = path_to_uri(target)
         return [{"uri": uri, **d} for d in to_diagnostics(check_buffer(target), _file_text(target))]
+    from agent_audit_kit.commands import _policy_scan
     from agent_audit_kit.commands._common import _load_config
     from agent_audit_kit.engine import run_scan
+    from agent_audit_kit.policy.merge import layered_config
     from agent_audit_kit.rules.tiers import hide_for_config
     from agent_audit_kit.suppression import apply_project_suppressions
 
-    result = run_scan(project_root=target)
+    # The org policy as `aak scan` applies it (`_policy_scan`); one that cannot be
+    # used changes nothing here, the safe direction for diagnostics.
+    policy_run = _policy_scan.quiet_project(target)
+    result = run_scan(project_root=target, org_policy=policy_run.policy)
+    result.findings.extend(_policy_scan.refused_findings(policy_run, target))
     try:
-        apply_project_suppressions(result, target)
+        apply_project_suppressions(
+            result, target, adjust=lambda settings: _policy_scan.clamp_suppressions(policy_run, settings),
+        )
     except ValueError:
         pass
     try:
-        hide_for_config(result, _load_config(None, target))
+        hide_for_config(result, layered_config(_load_config(None, target), policy_run.policy),
+                        include=_policy_scan.include_advisory(policy_run, False))
     except Exception:  # noqa: BLE001 - a config that cannot be read hides nothing (the safe direction)
         pass
+    _policy_scan.apply(policy_run, result)
     by_file: dict[str, list[Finding]] = {}
     for finding in result.findings:
         if finding.file_path:

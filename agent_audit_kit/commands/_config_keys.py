@@ -197,9 +197,9 @@ CONFIG_KEYS: tuple[ConfigKey, ...] = (
               doc="An org policy to run under ([org policy](../how-to/org-policy.md)); `--org-policy` and "
                   "`AAK_ORG_POLICY` take precedence, and a URL is downloaded only with `--allow-policy-fetch`"),
     ConfigKey("severity-overrides", None, "map", since=UNRELEASED, value="rule id or `PREFIX-*` to a severity",
-              doc="`aak scan` reports these rules at another severity, after the advisory tier and before the score "
-                  "and `fail-on`; under an org policy an override may only raise one unless the policy's floor sets "
-                  "`repo-may-lower-severity: true`"),
+              doc="Every report gives these rules another severity, after the advisory tier and before the score "
+                  "and `fail-on` (the hooks decide on it too); under an org policy an override may only raise one "
+                  "unless the policy's floor sets `repo-may-lower-severity: true`"),
     ConfigKey("gate", None, "map", since=UNRELEASED,
               doc="The config-gate hooks' settings, in the table below; each can only make the hooks stricter "
                   "than the hook command and the environment set them "

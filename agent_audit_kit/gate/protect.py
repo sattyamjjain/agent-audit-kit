@@ -13,8 +13,10 @@ is denied, with no rule id, when it:
 - adds or changes a key named `AAK_GUARD_*` anywhere in such a file (a settings
   `env`, Codex's `shell_environment_policy`);
 - in `.agent-audit-kit.yml`: adds `exclude-rules` or `ignore-paths` entries,
-  narrows `rules`, adds a waiver, adds or changes `baseline`, or turns
-  `inline-suppressions` back on after the file turned it off;
+  narrows `rules`, adds a waiver, adds or changes `baseline`, turns
+  `inline-suppressions` back on after the file turned it off, adds, changes or
+  removes `extends` (the org policy it runs under), or changes `severity-overrides`
+  so a rule reports lower than before;
 - adds an entry to the baseline file `.agent-audit-kit.yml` names.
 
 Each of the last two silences findings as surely as removing the hook would. The
@@ -183,7 +185,33 @@ def _config_weakening(path: Path, current: bytes | None, proposed: bytes | None)
         return f"it sets baseline in {path.name}"
     if old.get("inline-suppressions") is False and new.get("inline-suppressions", True) is not False:
         return f"it turns inline-suppressions back on in {path.name}"
+    if old.get("extends") != new.get("extends"):
+        return f"it changes extends, the org policy, in {path.name}"
+    lowered = _lowered(old.get("severity-overrides"), new.get("severity-overrides"))
+    if lowered:
+        return f"it lowers {lowered} with severity-overrides in {path.name}"
     return None
+
+
+def _lowered(old: object, new: object) -> str:
+    """The first rule `severity-overrides` reports lower after the edit than before
+    (an entry added, changed or removed), or ""; a malformed new value counts."""
+    from agent_audit_kit.policy.overrides import SEVERITY_BY_NAME, lookup
+    from agent_audit_kit.rules.builtin import RULES
+
+    before = old if isinstance(old, dict) else {}
+    after = new if isinstance(new, dict) else ({} if new is None else None)
+    if after is None or any(not isinstance(k, str) or v not in SEVERITY_BY_NAME for k, v in after.items()):
+        return "a rule" if after != before else ""
+    named = {str(k) for k in (*before, *after)}
+    ids = sorted({r for key in named for r in RULES if r == key or (key.endswith("*") and r.startswith(key[:-1]))})
+    for rule_id in ids:
+        was, now = lookup(before, rule_id), lookup(after, rule_id)
+        level_before = SEVERITY_BY_NAME[was] if was in SEVERITY_BY_NAME else RULES[rule_id].severity
+        level_after = SEVERITY_BY_NAME[now] if now in SEVERITY_BY_NAME else RULES[rule_id].severity
+        if level_after < level_before:
+            return rule_id
+    return ""
 
 
 def _baseline_entries(data: bytes | None) -> Counter[tuple[str, str, str]]:

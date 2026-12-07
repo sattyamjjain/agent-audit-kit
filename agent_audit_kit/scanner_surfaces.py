@@ -178,8 +178,8 @@ SCANNER_SURFACES: dict[str, frozenset[str]] = {
     }),
     "oauth_surface": frozenset({"config-file", "package-manifest"}),
     "openapi_smells": frozenset({"openapi"}),
-    # Reads nothing without an org policy, and `aak check-file` runs under none.
-    "org_policy": frozenset(),
+    # Reads nothing without an org policy; under one, `configured_check` passes it in.
+    "org_policy": frozenset({"agent-card", "lockfile", "mcp-config", "package-manifest", "server-card"}),
     "pin_drift": frozenset({"aak-config"}),
     "policy_failopen": frozenset({"source-python"}),
     "policy_truncation": frozenset({"hooks", "source-js", "source-python"}),

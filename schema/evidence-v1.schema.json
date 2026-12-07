@@ -79,6 +79,7 @@
         "score": {"type": ["integer", "null"]},
         "grade": {"type": ["string", "null"]},
         "customRules": {"type": "array", "items": {"type": "string"}},
+        "policy": {"type": ["object", "null"], "description": "The org policy the scan ran under (AAK_ORG_POLICY or the config's extends), as scan.json's policy names it: name, source, sha256, clamps, overrides. Null without one."},
         "settings": {"type": "object", "description": "The config's scan settings, by config key."}
       }
     },

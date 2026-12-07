@@ -108,18 +108,26 @@ def _walk(root: Path, run: _Run) -> None:
 
 def _check(root: Path, run: _Run) -> None:
     from agent_audit_kit import fastpath
+    from agent_audit_kit.commands import _policy_scan
     from agent_audit_kit.commands._common import _load_config
     from agent_audit_kit.models import SCANNER_FAIL_RULE_ID
-    from agent_audit_kit.rules.tiers import config_hidden_rules
 
-    quiet = config_hidden_rules(_load_config(None, root))
+    config = _load_config(None, root)
+    # The org policy as every report applies it: its lists, its locked rules and
+    # waiver bounds, its overrides, and its floor's `include-advisory`.
+    policy_run = _policy_scan.quiet_project(root, config)
+    quiet = _policy_scan.hidden_rules(policy_run, config)
     seen: set[int] = set()
     for start in range(0, len(run.files), BATCH):
         if start and run.late():
             run.stopped = True
             return
         batch = run.files[start:start + BATCH]
-        for check in fastpath.check_files(batch, project_root=root, max_files=len(batch)):
+        for check in fastpath.check_files(
+            batch, project_root=root, max_files=len(batch), org_policy=policy_run.policy,
+            adjust_suppressions=lambda settings: _policy_scan.clamp_suppressions(policy_run, settings),
+        ):
+            _policy_scan.apply(policy_run, check.result)
             run.feeds = run.feeds or dict(check.result.data_feeds)
             for finding in check.result.findings:
                 if id(finding) in seen:

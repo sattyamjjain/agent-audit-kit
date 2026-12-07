@@ -30,7 +30,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from agent_audit_kit.models import Finding, Notice, ScanResult, Suppression
 from agent_audit_kit.sarif.fingerprints import LineCache, partial_fingerprint
@@ -290,12 +290,20 @@ def _waiver_notices(run: _Run, narrowed: bool) -> None:
             run.note(Notice("waiver-unused", f"{where} matched no finding in this scan; remove it if the risk is gone"))
 
 
-def apply_project_suppressions(result: ScanResult, project_root: Path, *, today: date | None = None) -> None:
+def apply_project_suppressions(
+    result: ScanResult,
+    project_root: Path,
+    *,
+    today: date | None = None,
+    adjust: Callable[[SuppressionSettings], SuppressionSettings] | None = None,
+) -> None:
     """What `aak scan` would suppress in `project_root` by default: its
     `aak-ignore` comments and its `.agent-audit-kit.yml` waivers and baseline.
 
     For `aak score`, `aak notify` and the editor diagnostics, so they agree
-    with `aak scan`. Raises ValueError as `load_suppression_settings` does.
+    with `aak scan`. `adjust` changes the settings before they apply: an org
+    policy's locked rules and waiver bounds (`commands._policy_scan.clamp_suppressions`).
+    Raises ValueError as `load_suppression_settings` does.
     """
     from agent_audit_kit.commands._common import _load_config
 
@@ -306,5 +314,7 @@ def apply_project_suppressions(result: ScanResult, project_root: Path, *, today:
     settings = load_suppression_settings(
         config, project_root, baseline_path=baseline, baseline_from_config=True, today=today,
     )
+    if adjust is not None:
+        settings = adjust(settings)
     apply_suppressions(result, project_root, settings)
 

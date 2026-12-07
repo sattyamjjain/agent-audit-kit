@@ -94,6 +94,9 @@ def provenance_document(
         },
         "suppressed": len(result.suppressed),
         "advisoryHidden": result.advisory_hidden,
+        # The org policy the grade was read under: its name and SHA-256, never its
+        # source, which can be a local path, and the file is published.
+        "policy": ({"name": result.policy["name"], "sha256": result.policy["sha256"]} if result.policy else None),
         "dataFeeds": {name: _feed_entry(feed) for name, feed in sorted(result.data_feeds.items())},
         "badgeSha256": hashlib.sha256(badge).hexdigest(),
     }

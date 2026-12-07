@@ -235,26 +235,47 @@ def _sarif_suppressed(cli_value: str | None, config: dict[str, Any]) -> str:
     return str(value)
 
 
-def _project_suppressions(result: Any, project_root: Path, *, include_advisory: bool = False) -> None:
-    """Apply what `aak scan` leaves out by default in `project_root` to a result
-    another command made (`aak score`, `aak notify`, `aak report`): its
-    `aak-ignore` comments and its `.agent-audit-kit.yml` waivers and baseline,
-    then the advisory tier (`rules.tiers`) unless `include_advisory` or the
-    config's `include-advisory` asks for it. A malformed suppression config is an
-    error (exit 2), as it is for `aak scan`."""
+def _project_policy(project_root: Path) -> Any:
+    """The org policy a command other than `aak scan` runs `project_root` under
+    (`_policy_scan.for_project`: `AAK_ORG_POLICY`, else the config's `extends`),
+    for `run_scan(org_policy=...)` and `_project_suppressions`. A policy that
+    cannot be used is an error (exit 2), as it is for `aak scan`."""
     import sys
 
     import click
 
-    from agent_audit_kit.rules.tiers import hide_for_config
-    from agent_audit_kit.suppression import apply_project_suppressions
+    from agent_audit_kit.commands import _policy_scan
 
     try:
-        apply_project_suppressions(result, project_root)
+        return _policy_scan.for_project(project_root)
     except ValueError as exc:
         click.echo(f"Error: {exc}", err=True)
         sys.exit(EXIT_ERROR)
-    hide_for_config(result, _load_config(None, project_root), include=include_advisory)
+
+
+def _project_suppressions(
+    result: Any, project_root: Path, *, include_advisory: bool = False, policy_run: Any = None,
+) -> None:
+    """Apply what `aak scan` leaves out by default in `project_root` to a result
+    another command made (`aak score`, `aak notify`): its `aak-ignore` comments
+    and its `.agent-audit-kit.yml` waivers and baseline, then the advisory tier
+    (`rules.tiers`) unless `include_advisory` or the config's `include-advisory`
+    asks for it, then the org policy's severity overrides (`policy_run`, from
+    `_project_policy`; its floor's locked rules and waiver bounds apply to the
+    suppressions). A malformed suppression config is an error (exit 2), as it is
+    for `aak scan`."""
+    import sys
+
+    import click
+
+    from agent_audit_kit.commands import _policy_scan
+
+    run = policy_run if policy_run is not None else _project_policy(project_root)
+    try:
+        _policy_scan.settle(run, result, project_root, _load_config(None, project_root), include=include_advisory)
+    except ValueError as exc:
+        click.echo(f"Error: {exc}", err=True)
+        sys.exit(EXIT_ERROR)
 
 
 def _max_feed_age(cli_value: int | None, config: dict[str, Any]) -> int:
