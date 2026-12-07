@@ -18,10 +18,16 @@ process's own stderr rather than a pipe and ring.
 
 Stopping follows MCP's stdio shutdown: close the child's stdin, give it
 `grace` seconds to exit, then signal the whole group, SIGTERM and after another
-`grace` seconds SIGKILL (on Windows `taskkill /T /F`, which ends the tree, then
-`Popen.kill`). The group is signalled even when the child itself exited, since a
-grandchild it left running is still in it. A process that left the group (a
-daemon that called `setsid`) is out of reach, and is not stopped.
+`grace` seconds SIGKILL. The group is signalled even when the child itself
+exited, since a grandchild it left running is still in it. A process that left
+the group (a daemon that called `setsid`) is out of reach, and is not stopped.
+On Windows the child is put in a job object as it starts, and stopping ends the
+job, which holds every process it started, the child gone or not; where no job
+could be made, `taskkill /T /F` ends the tree while the child still runs, then
+`Popen.kill`. `taskkill /T` walks the tree from the child, so once the child had
+exited it found nothing, and a grandchild it left kept running. A process the
+child starts before it is put in the job (the instant after it starts) is not
+in it.
 
 Users: `aak scan --live` (`agent_audit_kit/live/stdio.py`) and `aak proxy
 --stdio` (`agent_audit_kit/proxy/stdio_proxy.py`).
@@ -33,6 +39,7 @@ import os
 import queue
 import signal
 import subprocess
+import sys
 import threading
 import time
 from collections.abc import Callable, Mapping, Sequence
@@ -111,6 +118,8 @@ class ManagedProcess:
             close_fds=True,
             **group,
         )
+        self._job = _windows_job(self._proc)
+        self._output_ended = threading.Event()
         self._threads = [threading.Thread(target=self._read_stdout, name=f"mcp-stdout-{self.pid}", daemon=True)]
         if not inherit_stderr:
             self._threads.append(
@@ -125,6 +134,24 @@ class ManagedProcess:
     def poll(self) -> int | None:
         """The exit status, or None while the child runs."""
         return self._proc.poll()
+
+    def exited(self, wait: float = 0.0) -> bool:
+        """Whether the child has exited, waiting up to `wait` seconds for it to."""
+        if self._proc.poll() is not None:
+            return True
+        if wait <= 0:
+            return False
+        try:
+            self._proc.wait(timeout=wait)
+        except subprocess.TimeoutExpired:
+            return False
+        return True
+
+    @property
+    def output_ended(self) -> bool:
+        """Whether the reader is done with the child's stdout: the stream ended, or
+        the reader stopped at `max_bytes`."""
+        return self._output_ended.is_set()
 
     def send(self, data: bytes) -> None:
         """Write `data` to the child's stdin and flush it.
@@ -203,6 +230,7 @@ class ManagedProcess:
                 tail = splitter.close()
                 if tail is not None:
                     self.lines.put(tail)
+            self._output_ended.set()
             self.lines.put(None)
 
     def _relay_stdout(self, sink: Callable[[bytes], None]) -> None:
@@ -221,6 +249,7 @@ class ManagedProcess:
                 except OSError:
                     pass
         finally:
+            self._output_ended.set()
             self.lines.put(None)
 
     def _read_stderr(self) -> None:
@@ -283,7 +312,10 @@ class ManagedProcess:
         self._reap(grace)
 
     def _stop_windows_tree(self, grace: float) -> None:
-        if self._proc.poll() is None:
+        job, self._job = self._job, None
+        if job is not None:
+            _end_job(job)
+        elif self._proc.poll() is None:
             try:
                 subprocess.run(
                     ["taskkill", "/T", "/F", "/PID", str(self._proc.pid)],
@@ -333,3 +365,46 @@ def _signal_group(group: int, sig: int) -> bool:
 
 def _group_alive(group: int) -> bool:
     return _signal_group(group, 0)
+
+
+if sys.platform == "win32":
+    import ctypes
+    from ctypes import wintypes
+
+    _kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    _kernel32.CreateJobObjectW.argtypes = (ctypes.c_void_p, wintypes.LPCWSTR)
+    _kernel32.CreateJobObjectW.restype = wintypes.HANDLE
+    _kernel32.AssignProcessToJobObject.argtypes = (wintypes.HANDLE, wintypes.HANDLE)
+    _kernel32.AssignProcessToJobObject.restype = wintypes.BOOL
+    _kernel32.TerminateJobObject.argtypes = (wintypes.HANDLE, wintypes.UINT)
+    _kernel32.TerminateJobObject.restype = wintypes.BOOL
+    _kernel32.CloseHandle.argtypes = (wintypes.HANDLE,)
+    _kernel32.CloseHandle.restype = wintypes.BOOL
+
+    def _windows_job(proc: subprocess.Popen[bytes]) -> int | None:
+        """A job object holding `proc`, which the processes it starts join; None
+        where none could be made or `proc` could not be put in it."""
+        handle = getattr(proc, "_handle", None)
+        if handle is None:
+            return None
+        job = _kernel32.CreateJobObjectW(None, None)
+        if not job:
+            return None
+        if not _kernel32.AssignProcessToJobObject(job, int(handle)):
+            _kernel32.CloseHandle(job)
+            return None
+        return int(job)
+
+    def _end_job(job: int) -> None:
+        """End every process in the job, then close it."""
+        _kernel32.TerminateJobObject(job, 1)
+        _kernel32.CloseHandle(job)
+
+else:
+
+    def _windows_job(proc: subprocess.Popen[bytes]) -> int | None:
+        """No job objects off Windows: a POSIX child gets a session of its own."""
+        return None
+
+    def _end_job(job: int) -> None:
+        """Never called off Windows, where no job is made."""

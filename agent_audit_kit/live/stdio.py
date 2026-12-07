@@ -26,6 +26,8 @@ from agent_audit_kit.mcp_wire.framing import MAX_LINE_BYTES, Line, frame
 from agent_audit_kit.mcp_wire.process import TIMEOUT, ManagedProcess, ProcessGone
 
 _MIB = 1024 * 1024
+#: How long a server that closed its output gets to be seen to exit (`StdioChannel.exited`).
+EXIT_WAIT = 2.0
 
 
 class StdioChannel:
@@ -96,7 +98,12 @@ class StdioChannel:
         """Nothing to change on stdio: the version travels in the messages."""
 
     def exited(self) -> bool:
-        return self.proc.poll() is not None
+        """Whether the server has exited. One seen to close its output is given
+        `EXIT_WAIT` seconds to be: Windows closes a process's pipes before its exit
+        status is set, so asked at once, a server that exited on the version probe
+        still read as running there, and was sent `initialize` instead of being
+        started again."""
+        return self.proc.exited(wait=EXIT_WAIT if self.proc.output_ended else 0.0)
 
     def restart(self) -> bool:
         """Start the server once more (after it exited on the version probe)."""

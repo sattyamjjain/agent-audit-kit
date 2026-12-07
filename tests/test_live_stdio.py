@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 
 from _live import alive, gone, methods, outcome, pids, reap, run, server, write_config
-from agent_audit_kit.live import guard, inventory, options, run as live_run, session
+from agent_audit_kit.live import guard, inventory, options, run as live_run, session, stdio as live_stdio
 from agent_audit_kit.live.guard import ALLOWED_METHODS, LiveProtocolError, checked
 from agent_audit_kit.mcp_wire import framing, process
 from agent_audit_kit.mcp_wire.jsonrpc import error_response, notification, request
@@ -120,7 +120,7 @@ def test_the_grandchild_is_killed_with_the_group(reaper: Path) -> None:
     assert gone(leader) and gone(grandchild)
 
 
-@pytest.mark.skipif(os.name != "nt", reason="Windows ends the tree with taskkill /T")
+@pytest.mark.skipif(os.name != "nt", reason="Windows ends the tree through its job object")
 def test_the_grandchild_is_killed_with_the_tree_on_windows(reaper: Path) -> None:
     import subprocess
 
@@ -130,6 +130,54 @@ def test_the_grandchild_is_killed_with_the_tree_on_windows(reaper: Path) -> None
     time.sleep(1)
     listing = subprocess.run(["tasklist", "/FI", f"PID eq {grandchild}"], capture_output=True, text=True)
     assert str(grandchild) not in listing.stdout
+
+
+def test_windows_ends_the_job_even_after_the_child_has_exited(monkeypatch: pytest.MonkeyPatch) -> None:
+    """`taskkill /T` walks the tree from the child, so once the child had exited it found
+    nothing, and a grandchild the child started kept running (the Windows test above).
+    Stopping now ends the job object the child was put in, the child gone or not. The
+    job is stood in for here, so this runs off Windows too."""
+    ended: list[int] = []
+    monkeypatch.setattr(process, "_windows_job", lambda proc: 41)
+    monkeypatch.setattr(process, "_end_job", ended.append)
+    proc = process.ManagedProcess([sys.executable, "-c", "pass"], cwd=os.getcwd(), env=dict(os.environ))
+    try:
+        assert proc.next_line(5) is None and proc.exited(wait=5)
+        proc._stop_windows_tree(0.5)
+        proc._stop_windows_tree(0.5)
+        assert ended == [41]
+    finally:
+        proc.stop()
+
+
+# Closes its stdout, then exits a moment later: the order Windows shows a client.
+_CLOSES_OUTPUT_FIRST = "import os, sys, time\nsys.stdout.flush()\nos.close(1)\ntime.sleep({})\nos._exit(0)"
+
+
+def test_a_server_that_closed_its_output_is_given_time_to_exit() -> None:
+    """Windows closes a process's pipes before it sets its exit status, so a server
+    that exited on the version probe still read as running there, was sent `initialize`
+    rather than started again, and failed."""
+    channel = live_stdio.StdioChannel(
+        [sys.executable, "-c", _CLOSES_OUTPUT_FIRST.format(0.5)], cwd=os.getcwd(), env=dict(os.environ), max_bytes=1024,
+    )
+    try:
+        assert channel.proc.next_line(5) is None
+        assert channel.exited()
+    finally:
+        channel.close()
+
+
+def test_a_server_that_closed_its_output_and_runs_on_is_still_running(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(live_stdio, "EXIT_WAIT", 0.2)
+    channel = live_stdio.StdioChannel(
+        [sys.executable, "-c", _CLOSES_OUTPUT_FIRST.format(30)], cwd=os.getcwd(), env=dict(os.environ), max_bytes=1024,
+    )
+    try:
+        assert channel.proc.next_line(5) is None
+        assert not channel.exited()
+    finally:
+        channel.close()
 
 
 @POSIX

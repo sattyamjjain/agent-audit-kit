@@ -93,8 +93,11 @@ Per list: 50 pages and 2,000 items. A stdio server runs in a new, empty
 temporary directory, removed afterwards, so a server that needs the project as
 its working directory may fail. When it is done, its stdin is closed, it gets
 2 seconds to exit, and its whole process group is stopped (SIGTERM, then
-SIGKILL; `taskkill /T /F` on Windows). A process that leaves its group (a
-daemon that calls `setsid`) is out of reach.
+SIGKILL). On Windows the server starts in a job object, and ending the job
+stops every process in it, after the server itself has exited too; where no
+job can be made, `taskkill /T /F` stops the tree while the server still runs.
+A process that leaves its group (a daemon that calls `setsid`) is out of
+reach.
 
 ## Findings
 
