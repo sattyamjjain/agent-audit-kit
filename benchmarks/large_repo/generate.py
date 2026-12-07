@@ -145,7 +145,9 @@ def generate(dest: Path, packages: int = PACKAGES, ts_files: int = TS_FILES, py_
     for path, text in corpus_files(packages, ts_files, py_tools):
         target = dest / path
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(text, encoding="utf-8", newline="\n")
+        # open(), not write_text(newline=...), which Python 3.9 lacks.
+        with target.open("w", encoding="utf-8", newline="\n") as handle:
+            handle.write(text)
 
 
 def main(argv: list[str] | None = None) -> int:
