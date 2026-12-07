@@ -18,6 +18,129 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-08 (unreleased): 8 records the watcher has not filed, four MCP Atlassian records joined to one rule, Pydantic AI, MCPHub and markdownify-mcp pinned, 4 new rules
+
+NVD published the eight between 4 and 7 Dec, and a dry run of the watcher with its caps lifted
+would file them next. They are disposed here before it files them, since a record this ledger
+names is never filed. Each is read on 2026-12-08 against NVD's API record, the vendor's advisory
+and what ships: the wheels on PyPI, the npm tarballs and the image tags on Docker Hub. NVD's
+records are saved unedited under tests/fixtures/nvd_cna. Four records get a rule of their own,
+and four join the MCP Atlassian rule whose fix they share. Each claim is measured in
+tests/test_cve_batch_2026_12_08_a.py, which also runs the watcher offline on the eight records
+with and without this section.
+
+### CVE-2026-145373, CVE-2026-77245, CVE-2026-145476 and CVE-2026-145477 (not filed): joined to the MCP Atlassian rule
+
+**`AAK-MCP-ATLASSIAN-CVE-2026-73498-001` now carries the four parts of GHSA-6rrj-86cw-gg9j, at
+the rule's HIGH.** One advisory on sooperset/mcp-atlassian, published on 10 Jul under
+CVE-2026-77245, reported four flaws, and the CNA gave each a record, every one "prior to version
+0.22.0" and citing the fix commit b0417334, which shipped as 0.22.0: the attachment download and
+fetch tools passed a caller's attachment URL to the HTTP client with no check of its scheme or
+host (CVE-2026-145373, CVSS 4.0 8.7, CWE-918); the `icon_url` of a Jira link was fetched
+server-side unchecked, the record says (CVE-2026-77245, CVSS 4.0 8.7, CWE-918); JQL was built by
+concatenating caller input (CVE-2026-145476, CVSS 4.0 6.9, CWE-94); and page and comment content
+went to Confluence unsanitized (CVE-2026-145477, CVSS 4.0 6.9, CWE-79).
+
+Read in the wheels: 0.21.1 fetches an attachment URL with `_session.get` on a session that checks
+no address, and builds `sprint = {sprint_id}` from the string it is given; 0.22.0 mounts a
+DNS-pinning adapter that refuses non-global addresses on the Jira and Confluence sessions
+(`mount_ssrf_pinning`) and requires an integer sprint id, the sprint half of the advisory that
+its commit message names. Two parts show no change in the code: both releases put `icon_url` into
+the remote link they send to Jira as written and never request it themselves, and neither
+sanitizes page or comment bodies, so for CVE-2026-77245 and CVE-2026-145477 the rule takes 0.22.0
+as fixed because the advisory does; its limitation says so. The rule's floor is already 0.22.0,
+and it fires at 0.21.1 and not at 0.22.0, measured, so the four join it as the earlier records
+fixed in that release did, and the two MEDIUM records are reported at its HIGH. The records name
+only the GitHub product and OSV has no record of the advisory, so `aak update` adds nothing for
+them, measured.
+
+### CVE-2026-142786 (not filed): new pin 2026-12-08
+
+**Pydantic AI gets `AAK-PYDANTICAI-CVE-2026-142786-001`: PyPI `pydantic-ai` and
+`pydantic-ai-slim` from 2.27.0 below 2.58.0, MEDIUM.** GHSA-5pfm-2g3g-gh85: the Vercel AI and
+AG-UI adapters strip unresolved tool calls from the end of a client's history, and when the
+application passed its own `message_history` they dropped the client's compaction parts after
+that strip, so a client could leave a tool call of its own last, and the agent ran it with the
+client's arguments and no model request (CVSS 3.1 5.4, CWE-670). Schema validation, approval,
+`before_tool_execute` and checks inside the tool still apply. The record gives 2.27.0 through
+2.57.0, fixed in 2.58.0, and names both packages by PyPI's collectionURL.
+
+Read in the `pydantic-ai-slim` wheels: 2.26.0's adapters drop no compaction parts; 2.27.0 and
+2.57.0 call `_drop_compaction_parts` after `sanitize_messages`; 2.58.0 drops them first and
+sanitizes last, and 1.107.9 has no drop. `pydantic-ai` 2.57.0 requires `pydantic-ai-slim` 2.57.0.
+`latest` is 2.79.0, so a version must be stated. Not an MCP surface, so the rule carries no MCP
+id. Every release it reports also fires the Pydantic AI rule of 2026-11-26, for another flaw.
+After `aak update` `AAK-KNOWN-VULN-001` reports the record's range from NVD's entry and stands down
+on the pin's line, measured.
+
+### CVE-2026-142788 (not filed): new pin 2026-12-08
+
+**Pydantic AI gets `AAK-PYDANTICAI-CVE-2026-142788-001`: PyPI `pydantic-ai` and
+`pydantic-ai-slim` from 2.57.0 below 2.60.0, MEDIUM.** GHSA-mgmv-r532-pg36: an `MCP` capability
+given a server `url=` and no `id=` took its id from the URL's hostname and last path segment, and
+from 2.57.0 the AG-UI and Vercel AI adapters send that id to the frontend with the results of MCP
+Apps tools and keep it in the history they dump, so a credential in that segment reached the
+users of the chat frontend (CVSS 3.1 6.5, CWE-201). An `MCPToolset` passed directly, an explicit
+`id=` and the 1.x line are not affected. The record names both packages, 2.57.0 below 2.60.0.
+
+Read in the wheels: 2.56.0's UI adapters carry no MCP Apps events and 2.57.0's do; 2.59.0's
+`_derive_id` still returns the host and the slug; 2.60.0 returns the hostname alone. The advisory
+says 2.58.0 and 2.59.0, which kept the same id out of traces, left the frontend channel open. Its
+own rule beside the CVE-2026-142786 one: the range and the fix differ, and 2.57.0 is reported by
+both. After `aak update` `AAK-KNOWN-VULN-001` reports the record's range and stands down on the
+pin's line, measured.
+
+### CVE-2026-145884 (not filed): new pin and image pin 2026-12-08
+
+**MCPHub gets `AAK-MCP-MCPHUB-CVE-2026-145884-001`: npm `@samanhappy/mcphub` and the image
+`samanhappy/mcphub` from 0.9.0 below 1.0.46, MEDIUM.** VulDB's record, with
+GHSA-547h-r8jj-9wmc: `createTransportFromConfig` and the configuration expansion around it
+expanded `${VAR}` references in a server entry against the hub's process environment, and
+started a stdio server with all of it, whoever owned the entry, so a non-admin user who added a
+server could have the hub's environment values written into a server they control (CVSS 3.1 4.3,
+CWE-200). It cites the fix, a5c224f9 (pull request 1270), released as 1.0.46, and lists 1.0.0 to
+1.0.45.
+
+Read in the npm tarballs: 0.8.0 records no owner on a server; 0.9.0 makes the adding user the
+owner, starts a stdio server with `process.env` and expands its arguments; 0.10.0 expands the
+whole entry, URL and headers included; 1.0.45 still does; 1.0.46 adds `serverConfigEnvironment.ts`,
+which expands only an admin-owned or ownerless entry against the process environment, and 1.1.0,
+published later the same day, carries it. The fix trusts an entry with no owner, and before 0.9.0
+every entry has none, so the rule starts at 0.9.0, below the record's list, a stated limitation.
+Docker Hub tags each release `X.Y.Z` and `X.Y.Z-full`; `latest` was 1.3.8, fixed. Its own rule:
+the fix is below the 1.1.8 floor of the CRITICAL MCPHub rule for nine earlier records, and in a
+lower band, as the DBHub record of the 2026-12-07 servers section was; every npm release this rule
+reports fires that rule too, and that rule reads no image. After `aak update`
+`AAK-KNOWN-VULN-001` reports the listed versions from NVD's entry, mapped by its reviewed row, and
+stands down on the pin's line, measured.
+
+### CVE-2026-145358 (not filed): new pin 2026-12-08
+
+**markdownify-mcp gets `AAK-MCP-MARKDOWNIFY-CVE-2026-145358-001`: npm `mcp-markdownify-server`
+below 2.0.0, MEDIUM.** VulnCheck's record: the URL tools, `webpage-to-markdown` among them,
+fetched through `safeFetch()` with no timeout and buffered the whole body, so a URL that answers
+slowly or without end, which a prompt injection can steer an agent to pass, hung the request or
+exhausted the server's memory (CVSS 3.1 6.5, CWE-770). It names `pkg:npm/mcp-markdownify-server`
+below 2.0.0 with no lower bound, and cites two commits and the v2.0.0 release.
+
+Read in the npm tarballs, every release: 0.0.1 calls `fetch(url)` and reads `arrayBuffer()`
+whole; 1.0.0, 1.0.4 and 1.1.0 do the same through `safeFetch`, which checks each redirect's
+address and sets no timeout or limit; 2.0.0, `latest` since 3 Dec, fetches with a 30-second
+timeout and a 25 MiB cap (`MD_FETCH_TIMEOUT_MS`, `MD_MAX_DOWNLOAD_BYTES`). PyPI has no project
+of that name. The record is in the advisory feed this release bundles, so `AAK-KNOWN-VULN-001`
+reported it before the pin; it now stands down on the pin's line, measured.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-145373 | 8.7 | `mcp-atlassian` (PyPI, image `ghcr.io/sooperset/mcp-atlassian`) | Joins `AAK-MCP-ATLASSIAN-CVE-2026-73498-001` (HIGH): below 0.22.0, the same fix (b0417334); fires at 0.21.1, not at 0.22.0. | not filed |
+| CVE-2026-77245 | 8.7 | `mcp-atlassian` (PyPI, image `ghcr.io/sooperset/mcp-atlassian`) | Joins `AAK-MCP-ATLASSIAN-CVE-2026-73498-001` (HIGH): below 0.22.0, the same fix; no `icon_url` change shows in the code, and the advisory's 0.22.0 is taken as fixed. | not filed |
+| CVE-2026-145476 | 6.9 | `mcp-atlassian` (PyPI, image `ghcr.io/sooperset/mcp-atlassian`) | Joins `AAK-MCP-ATLASSIAN-CVE-2026-73498-001` (HIGH): below 0.22.0, the same fix, reported at the rule's HIGH. | not filed |
+| CVE-2026-145477 | 6.9 | `mcp-atlassian` (PyPI, image `ghcr.io/sooperset/mcp-atlassian`) | Joins `AAK-MCP-ATLASSIAN-CVE-2026-73498-001` (HIGH): below 0.22.0, reported at the rule's HIGH; no sanitizer shows in the code, and the advisory's 0.22.0 is taken as fixed. | not filed |
+| CVE-2026-142786 | 5.4 | `pydantic-ai`, `pydantic-ai-slim` (PyPI) | **New pin** `AAK-PYDANTICAI-CVE-2026-142786-001` (MEDIUM): 2.27.0 below 2.58.0, read in the wheels. A stated version required. Not an MCP surface. | not filed |
+| CVE-2026-142788 | 6.5 | `pydantic-ai`, `pydantic-ai-slim` (PyPI) | **New pin** `AAK-PYDANTICAI-CVE-2026-142788-001` (MEDIUM): 2.57.0 below 2.60.0, read in the wheels. A stated version required. | not filed |
+| CVE-2026-145884 | 4.3 | `@samanhappy/mcphub` (npm, image `samanhappy/mcphub`) | **New pin** `AAK-MCP-MCPHUB-CVE-2026-145884-001` (MEDIUM): 0.9.0 below 1.0.46, read in the tarballs, and the image's tags from 0.9.0 to 1.0.45. A stated version required. | not filed |
+| CVE-2026-145358 | 6.5 | `mcp-markdownify-server` (npm) | **New pin** `AAK-MCP-MARKDOWNIFY-CVE-2026-145358-001` (MEDIUM): every release below 2.0.0, read in the tarballs. A stated version required. | not filed |
+
 ## 2026-12-07 (v0.7.0): 12 records the watcher held back, one since filed as #1355, five MCP servers and agent tools pinned, a Postiz record joined, a git-only server and five kernel records out of scope, 5 new rules
 
 NVD published the twelve between 30 Nov and 4 Dec, and the watcher held them behind its queue,

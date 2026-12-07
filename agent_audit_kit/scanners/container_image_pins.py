@@ -1444,6 +1444,17 @@ _PINS: tuple[_ImagePin, ...] = (
         (2, 26, 1), "from v1.65.1 below v2.26.1", "Fixed in v2.26.1.",
         ("CVE-2026-141281", "CVE-2026-141287"), introduced=(1, 65, 1),
     ),
+    # MCPHub's image, for the CVE-2026-145884 npm row: a non-admin user's server entry was
+    # expanded against the hub's process environment from 0.9.0, the first release to record
+    # an owner, below 1.0.46 (a5c224f9). Docker Hub tags each release `X.Y.Z` and
+    # `X.Y.Z-full`, pushed within minutes of the npm release, and both read as their release;
+    # `latest` and `latest-full` were the 1.3.8 builds on 2026-12-08, and `edge` was pushed
+    # after them. The CRITICAL 1.1.8 rule reads the npm package only.
+    _ImagePin(
+        "AAK-MCP-MCPHUB-CVE-2026-145884-001", "MCPHub", "samanhappy/mcphub",
+        (1, 0, 46), "from 0.9.0 below 1.0.46", "Fixed in 1.0.46.",
+        ("CVE-2026-145884",), introduced=(0, 9, 0),
+    ),
 )
 
 _MAX_FILE_BYTES = 2_000_000

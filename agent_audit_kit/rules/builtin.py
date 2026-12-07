@@ -527,6 +527,10 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-MCP-DEEPTUTOR-CVE-2026-142227-001": ["IAM-01", "IAM-05", "STA-08"],
     "AAK-MCP-MISSION-CVE-2026-142158-001": ["AIS-11", "IAM-01", "STA-08"],
     "AAK-MCP-NGINXUI-CVE-2026-144962-001": ["AIS-07", "AIS-09", "STA-08"],
+    "AAK-PYDANTICAI-CVE-2026-142786-001": ["AIS-07", "AIS-09", "STA-08"],
+    "AAK-PYDANTICAI-CVE-2026-142788-001": ["IAM-02", "DSP-17", "STA-08"],
+    "AAK-MCP-MCPHUB-CVE-2026-145884-001": ["IAM-02", "IAM-05", "STA-08"],
+    "AAK-MCP-MARKDOWNIFY-CVE-2026-145358-001": ["I&S-02", "AIS-09", "STA-08"],
     "AAK-MCP-GITLAB-CVE-2026-135221-001": ["I&S-04", "STA-08"],
     "AAK-AUTOGPT-CVE-2026-130178-001": ["AIS-07", "I&S-04", "STA-08"],
     "AAK-MCP-FLOWINTEL-CVE-2026-133853-001": ["IAM-01", "CEK-03", "STA-08"],
@@ -17273,7 +17277,18 @@ _r(
     "attachment. Because the tool is agent-callable, untrusted content that "
     "induces an agent to call it reaches the same primitive, disclosing server "
     "environment material such as `CONFLUENCE_API_TOKEN` and other credentials "
-    "(CVE-2026-73498, CVSS 7.7). Fixed in 0.22.0.",
+    "(CVE-2026-73498, CVSS 7.7). Fixed in 0.22.0. Four records the CNA split out of one "
+    "advisory, GHSA-6rrj-86cw-gg9j, fixed in the same release by the same commit "
+    "(b0417334), joined the rule on 2026-12-08: the attachment download and fetch tools "
+    "passed a caller's attachment URL to the HTTP client with no check of its scheme or "
+    "host (CVE-2026-145373, CVSS 4.0 8.7, CWE-918); the `icon_url` of a Jira link was "
+    "taken as the caller wrote it (CVE-2026-77245, CVSS 4.0 8.7, CWE-918); JQL was built "
+    "by concatenating caller input (CVE-2026-145476, CVSS 4.0 6.9, CWE-94); and page and "
+    "comment content went to Confluence unsanitized (CVE-2026-145477, CVSS 4.0 6.9, "
+    "CWE-79). Read in the wheels: 0.21.1 fetches an attachment URL on a plain session and "
+    "puts `sprint_id` into `sprint = ...` as written; 0.22.0 mounts a DNS-pinning adapter "
+    "that refuses non-global addresses on the Jira and Confluence sessions and requires "
+    "an integer sprint id.",
     Severity.HIGH,
     Category.SUPPLY_CHAIN,
     "Upgrade `mcp-atlassian` to >= 0.22.0 and pin it. If you vendor or reimplement "
@@ -17354,6 +17369,10 @@ _r(
         # CVE-2026-77272 (MEDIUM 5.4, CWE-79) the OAuth callback page
         #   interpolates the `error` parameter unescaped.
         "CVE-2026-77250", "CVE-2026-77268", "CVE-2026-77265", "CVE-2026-77272",
+        # 2026-12-08, not filed: the four parts of GHSA-6rrj-86cw-gg9j, each "patched in
+        # version 0.22.0" and citing b0417334, this pin's floor. Measured: fires at
+        # 0.21.1, silent at 0.22.0. Two are MEDIUM and are reported at the rule's HIGH.
+        "CVE-2026-145373", "CVE-2026-77245", "CVE-2026-145476", "CVE-2026-145477",
     ],
     owasp_mcp_references=["MCP04:2025", "MCP05:2025"],
     owasp_agentic_references=["ASI02", "ASI04"],
@@ -17374,8 +17393,14 @@ _r(
         "handler and open `file_path`, `filepath`, `attachment_path` or `path` in "
         "`rb` mode with no path-validation call, so a copy that opens the path under "
         "another name (`abs_path = os.path.abspath(file_path)`, then `open(abs_path, "
-        "\"rb\")`) is not reported. A file over 2 MB, or a lockfile over 32 MiB, is "
-        "not read."
+        "\"rb\")`) is not reported. CVE-2026-145476 and CVE-2026-145477 are MEDIUM and "
+        "are reported at this rule's HIGH. For CVE-2026-77245 and CVE-2026-145477 no "
+        "change shows in the code: 0.21.1 and 0.22.0 alike put `icon_url` into the link "
+        "they send to Jira as written and never request it themselves, and write page and "
+        "comment bodies with no sanitizer, so the rule takes 0.22.0 as fixed because the "
+        "advisory does. The four records name no package and OSV holds no record of the "
+        "advisory, so AAK-KNOWN-VULN-001 reports none of them. A file over 2 MB, or a "
+        "lockfile over 32 MiB, is not read."
         " A Python file over 512 KB is not read."
         " A declaration nested more than 64 levels deep in package.json, a TOML "
         "manifest or an MCP config (an MCP server more than 62) is still judged, and "
@@ -32163,6 +32188,201 @@ _r(
         "reports after `aak update`. The release binaries and the install script "
         "state no image tag and are not read, and `docker.io/uozi/nginx-ui` is not matched. "
         "Mirrors under another registry are not matched, and commented-out lines are skipped."
+    ),
+)
+
+
+# ---------------------------------------------------------------------------
+# 2026-12-08 batch, group a: records the CVE watcher had not filed.
+# ---------------------------------------------------------------------------
+
+_r(
+    "AAK-PYDANTICAI-CVE-2026-142786-001",
+    "Pydantic AI from 2.27.0 below 2.58.0: the Vercel AI and AG-UI adapters can run a tool call the client wrote, with no model request",
+    "Pydantic AI (`pydantic-ai`, `pydantic-ai-slim`) serves an agent to a chat frontend "
+    "through its Vercel AI (`VercelAIAdapter`) and AG-UI (`AGUIAdapter`, "
+    "`Agent.to_ag_ui()`) adapters, which strip unresolved tool calls from the end of the "
+    "history a client submits, so that a run with no new prompt does not execute a call "
+    "the model never made. When the application passes its own server-side "
+    "`message_history`, the adapters also drop the client's compaction parts, and from "
+    "2.27.0 they did so after that strip, so a client could arrange its history to leave "
+    "an unchecked tool call at the end, and the agent ran that tool with arguments the "
+    "client chose and no model request: the model could not decline it, and "
+    "`before_model_request` and `after_model_request` hooks never saw it "
+    "(CVE-2026-142786, CVSS 3.1 5.4, CWE-670, GHSA-5pfm-2g3g-gh85: 2.27.0 through 2.57.0). "
+    "Tool schema validation, approval requirements, `before_tool_execute` and "
+    "authorization inside a tool still apply. Read in the `pydantic-ai-slim` wheels: "
+    "2.26.0's adapters drop no compaction parts; 2.27.0 and 2.57.0 call "
+    "`_drop_compaction_parts` after `sanitize_messages`; 2.58.0 drops them first and "
+    "sanitizes last. The 1.x line has no such drop.",
+    Severity.MEDIUM,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `pydantic-ai` and `pydantic-ai-slim` to 2.58.0 or later and pin them. Until "
+    "then enforce authorization inside each tool against the authenticated user, put "
+    "tool-execution guardrails in `before_tool_execute`, and require approval for tools "
+    "whose effects matter.",
+    sarif_name="PydanticAiUiAdapterClientToolCall",
+    cve_references=["CVE-2026-142786"],
+    owasp_agentic_references=["ASI02", "ASI04"],
+    adversa_references=["ADV-SUPPLY-04"],
+    limitations=(
+        "Reports `pydantic-ai` and `pydantic-ai-slim` from 2.27.0 below 2.58.0 where a "
+        "version is stated: a requirements*.txt entry at any depth, a pyproject.toml, "
+        "Pipfile or lockfile entry at the project root, or a `uvx` launch in the MCP "
+        "configs AAK-SUPPLY-001 reads or claude_desktop_config.json, a range that admits an "
+        "affected version included. One finding per file for the two names, with or "
+        "without extras. `latest` was 2.79.0 on 2026-12-08, so a reference that states no "
+        "version is not reported. It reads the version, not whether the application serves "
+        "an agent through either adapter, passes server-side history or leaves a tool's "
+        "limits to the model. Every release it reports also fires "
+        "AAK-PYDANTICAI-CVE-2026-133505-001, for another flaw, and 2.57.0 fires "
+        "AAK-PYDANTICAI-CVE-2026-142788-001 as well. A file over 2 MB, or a lockfile over "
+        "32 MiB, is not read. A declaration nested more than 64 levels deep in "
+        "package.json, a TOML manifest or an MCP config (an MCP server more than 62) is "
+        "still judged, and reported without a line; a lockfile entry keeps its line at any "
+        "depth."
+    ),
+)
+
+
+_r(
+    "AAK-PYDANTICAI-CVE-2026-142788-001",
+    "Pydantic AI from 2.57.0 below 2.60.0: a credential in an MCP server URL's last path segment reaches chat frontend users",
+    "Pydantic AI (`pydantic-ai`, `pydantic-ai-slim`) names an `MCP` capability built from "
+    "a server `url=` with no `id=` by an id it derives from the URL's hostname and last "
+    "path segment (`_derive_id`). From 2.57.0 its AG-UI and Vercel AI adapters send that "
+    "id to the chat frontend with the results of MCP Apps tools and keep it in the "
+    "message history they dump, so when the URL's last path segment carries a credential, "
+    "an authenticated user of the frontend who asks the agent to use such a tool reads "
+    "the application's credential for the MCP server (CVE-2026-142788, CVSS 3.1 6.5, "
+    "CWE-201, GHSA-mgmv-r532-pg36: 2.57.0 below 2.60.0). It needs the capability run "
+    "locally, the default on 2.x, a server that offers MCP Apps tools and a run streamed "
+    "through either adapter; an `MCPToolset` passed directly, an explicit `id=` and the "
+    "1.x line are not affected. Read in the `pydantic-ai-slim` wheels: 2.56.0's UI "
+    "adapters carry no MCP Apps events; 2.57.0 adds them; 2.59.0 still derives "
+    "`host-slug`; 2.60.0 derives the hostname alone.",
+    Severity.MEDIUM,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `pydantic-ai` and `pydantic-ai-slim` to 2.60.0 or later and pin them, then "
+    "rotate MCP server credentials an affected release carried in a URL path, which "
+    "frontend users may have received and dumped history may hold. Until then give each "
+    "`MCP` capability an explicit `id=`. The derived id names durable operations, so "
+    "under Temporal, DBOS or Prefect let in-flight workflows finish before upgrading.",
+    sarif_name="PydanticAiMcpUrlCredentialInFrontendEvents",
+    cve_references=["CVE-2026-142788"],
+    owasp_mcp_references=["MCP01:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI03", "ASI04"],
+    adversa_references=["ADV-TOKEN-12"],
+    limitations=(
+        "Reports `pydantic-ai` and `pydantic-ai-slim` from 2.57.0 below 2.60.0 where a "
+        "version is stated: a requirements*.txt entry at any depth, a pyproject.toml, "
+        "Pipfile or lockfile entry at the project root, or a `uvx` launch in the MCP "
+        "configs AAK-SUPPLY-001 reads or claude_desktop_config.json, a range that admits an "
+        "affected version included. One finding per file for the two names, with or "
+        "without extras. `latest` was 2.79.0 on 2026-12-08, so a reference that states no "
+        "version is not reported. It reads the version, not whether an `MCP` capability is "
+        "built from a URL with a credential in its path and no `id=`, or reaches an MCP "
+        "Apps tool through either adapter. Every release it reports also fires "
+        "AAK-PYDANTICAI-CVE-2026-133505-001, for another flaw, and 2.57.0 fires "
+        "AAK-PYDANTICAI-CVE-2026-142786-001 as well. A file over 2 MB, or a lockfile over "
+        "32 MiB, is not read. A declaration nested more than 64 levels deep in "
+        "package.json, a TOML manifest or an MCP config (an MCP server more than 62) is "
+        "still judged, and reported without a line; a lockfile entry keeps its line at any "
+        "depth."
+    ),
+)
+
+
+_r(
+    "AAK-MCP-MCPHUB-CVE-2026-145884-001",
+    "MCPHub from 0.9.0 below 1.0.46: a server a non-admin user adds is built with the hub's own environment variables",
+    "MCPHub (`@samanhappy/mcphub` on npm, `samanhappy/mcphub` on Docker Hub) fronts many "
+    "MCP servers behind one endpoint, and its users add server entries of their own. "
+    "Before 1.0.46 it expanded `${VAR}` references in an entry against the hub's own "
+    "process environment, and started a stdio server with that whole environment, "
+    "whoever owned the entry, so a non-admin user who added a server could have the "
+    "hub's secrets written into the arguments, URL, headers or process of a server they "
+    "control (CVE-2026-145884, CVSS 3.1 4.3, CWE-200, VulDB: up to 1.0.45; "
+    "GHSA-547h-r8jj-9wmc). 1.0.46 (a5c224f9) expands an admin-owned or ownerless entry "
+    "against the process environment and gives the entry of a non-admin or deleted owner "
+    "only the values it sets itself (`serverConfigEnvironment.ts`). Read in the npm "
+    "tarballs: 0.8.0 records no owner on a server; 0.9.0 makes the adding user its owner, "
+    "starts a stdio server with `process.env` and expands its arguments; from 0.10.0 the "
+    "whole entry, URL and headers included, is expanded, as it is in 1.0.45; 1.0.46 and "
+    "1.1.0, published later the same day, carry the owner check.",
+    Severity.MEDIUM,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `@samanhappy/mcphub` to 1.0.46 or later and pin it, and run the image at a "
+    "1.0.46 or later tag; 1.1.8 or later also clears "
+    "AAK-MCP-MCPHUB-CVE-2026-79748-001. Until then keep secrets the hub does not need "
+    "out of its environment, and let only administrators add server entries.",
+    sarif_name="McpHubServerConfigProcessEnvExpansion",
+    cve_references=["CVE-2026-145884"],
+    owasp_mcp_references=["MCP01:2025", "MCP07:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI03", "ASI04"],
+    adversa_references=["ADV-TOKEN-09"],
+    limitations=(
+        "Reports npm `@samanhappy/mcphub` from 0.9.0 below 1.0.46 where a version is "
+        "stated: at the project root only, package.json, the MCP configs AAK-SUPPLY-001 "
+        "reads, claude_desktop_config.json and the package-lock.json, pnpm-lock.yaml and "
+        "yarn.lock lockfiles, a range that admits an affected version included. It also "
+        "reports `samanhappy/mcphub` tags from 0.9.0 below 1.0.46, the `-full` builds "
+        "included, in compose files, Kubernetes manifests, Helm values, Dockerfiles and the "
+        "`docker run` arguments of MCP configs. npm's `latest` and the image's `latest` "
+        "were 1.3.8 on 2026-12-08, so a launch that states no version and an untagged image "
+        "are not reported here. The record lists 1.0.0 to 1.0.45; 0.9.0 to 0.12.17 carry "
+        "the same expansion and are reported too, and releases below 0.9.0, which record "
+        "no owner, are not. It reads the version, not whether non-admin users exist or "
+        "the hub's environment holds a secret. Every npm release it reports also fires "
+        "AAK-MCP-MCPHUB-CVE-2026-79748-001, the CRITICAL rule for other flaws, which reads "
+        "no image. PyPI's `mcphub` is another project. `docker.io/samanhappy/mcphub` and "
+        "mirrors under another registry are not matched. The dependency is not read when "
+        "it is declared in a sub-directory manifest (`packages/app/package.json`). A file "
+        "over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than "
+        "64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server "
+        "more than 62) is still judged, and reported without a line; a lockfile entry "
+        "keeps its line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-MCP-MARKDOWNIFY-CVE-2026-145358-001",
+    "markdownify-mcp below 2.0.0: its URL tools buffer a whole response with no timeout or size limit",
+    "markdownify-mcp (`mcp-markdownify-server` on npm, zcaceres/markdownify-mcp) converts "
+    "web pages, files and other documents to Markdown for an MCP client. Before 2.0.0 "
+    "its URL tools, `webpage-to-markdown` among them, fetched the URL with no timeout and "
+    "read the whole body into memory with no size limit, so a URL that answers slowly or "
+    "without end, which a prompt injection can steer an agent to pass, hung the request "
+    "or exhausted the server's memory and crashed it (CVE-2026-145358, CVSS 3.1 6.5, "
+    "CWE-770, VulnCheck: before 2.0.0). Read in the npm tarballs: 0.0.1 calls "
+    "`fetch(url)` and reads `arrayBuffer()`; 1.0.0, 1.0.4 and 1.1.0 do the same through "
+    "`safeFetch`, which checks each redirect's address and sets no timeout or limit; "
+    "2.0.0 fetches with a timeout (`MD_FETCH_TIMEOUT_MS`, 30 seconds) and a size cap "
+    "(`MD_MAX_DOWNLOAD_BYTES`, 25 MiB).",
+    Severity.MEDIUM,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `mcp-markdownify-server` to 2.0.0 or later (it needs Node.js 22) and pin it. "
+    "Until then run it under a memory limit and a supervisor that restarts it.",
+    sarif_name="MarkdownifyMcpUnboundedUrlFetch",
+    cve_references=["CVE-2026-145358"],
+    owasp_mcp_references=["MCP04:2025"],
+    owasp_agentic_references=["ASI02", "ASI04"],
+    adversa_references=["ADV-SUPPLY-08"],
+    limitations=(
+        "Reports npm `mcp-markdownify-server` below 2.0.0 where a version is stated: at the "
+        "project root only, package.json, the MCP configs AAK-SUPPLY-001 reads, "
+        "claude_desktop_config.json and the package-lock.json, pnpm-lock.yaml and yarn.lock "
+        "lockfiles, a range that admits an affected version included. npm has 0.0.1, 1.0.0, "
+        "1.0.4 and 1.1.0 below 2.0.0, and `latest` was 2.0.0 on 2026-12-08, so an `npx` "
+        "launch that states no version is not reported. A clone of the repository run as "
+        "`node dist/index.js` states no version and is not read. It reads the version, not "
+        "whether the URL tools are reachable or the server runs under a memory limit. The "
+        "dependency is not read when it is declared in a sub-directory manifest "
+        "(`packages/app/package.json`). A file over 2 MB, or a lockfile over 32 MiB, is not "
+        "read. A declaration nested more than 64 levels deep in package.json, a TOML "
+        "manifest or an MCP config (an MCP server more than 62) is still judged, and "
+        "reported without a line; a lockfile entry keeps its line at any depth."
     ),
 )
 

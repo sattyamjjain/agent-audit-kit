@@ -627,6 +627,17 @@ available) before shipping:
   - @gomission/mcp                 0.2.0 <= v < 0.2.2  (CVE-2026-142158; compound tool names
     such as get_and_send_email were classed as reads and skipped the hold. npm only, a stated
     version required; 0.3.0-beta.1 reads as 0.3.0 and is not reported)
+  - pydantic-ai, pydantic-ai-slim  2.27.0 <= v < 2.58.0  (CVE-2026-142786; the UI adapters
+    dropped client compaction parts after stripping unresolved tool calls, so a client's
+    call ran with no model request. PyPI only, a stated version required)
+  - pydantic-ai, pydantic-ai-slim  2.57.0 <= v < 2.60.0  (CVE-2026-142788; the id derived
+    from an MCP server URL's last path segment reached the frontend with MCP Apps events.
+    PyPI only, a stated version required)
+  - @samanhappy/mcphub             0.9.0 <= v < 1.0.46  (CVE-2026-145884; a non-admin user's
+    server entry was expanded against the hub's process environment. Its own rule beside the
+    CRITICAL 1.1.8 row; the image is a row in container_image_pins. A stated version required)
+  - mcp-markdownify-server         < 2.0.0  (CVE-2026-145358; the URL tools buffered a whole
+    response with no timeout or size limit. npm only, a stated version required)
 
 CVEs without a pinnable PyPI/npm artifact (aerostack-mcp SSRF, MaxKB stdio
 command-injection, mastergo-magic-mcp path-traversal/SSRF with no vendor fix,
@@ -3636,6 +3647,40 @@ _PINS: tuple[_Pin, ...] = (
     # `latest` is 0.2.3.
     _Pin("AAK-MCP-MISSION-CVE-2026-142158-001", "@gomission/mcp", ("@gomission/mcp",),
          (0, 2, 2), introduced=(0, 2, 0), fix_label="0.2.2, or 0.3.0-beta.2 (affected from 0.2.0)",
+         requires_version=True, ecosystem="js"),
+    # --- 2026-12-08 batch, group a ---
+    # Pydantic AI: the Vercel AI and AG-UI adapters dropped a client's compaction parts after
+    # `sanitize_messages` had stripped unresolved tool calls from the end of its history, so
+    # a call the client wrote could end up last and run with no model request
+    # (CVE-2026-142786, MEDIUM, GHSA-5pfm-2g3g-gh85). Read in the `pydantic-ai-slim` wheels:
+    # 2.26.0 drops nothing; 2.27.0 and 2.57.0 drop after the strip; 2.58.0 drops first. The
+    # 1.x line has no drop. `pydantic-ai` requires its own version of `pydantic-ai-slim`.
+    # `latest` (2.79.0) is fixed. Not an MCP surface.
+    _Pin("AAK-PYDANTICAI-CVE-2026-142786-001", "pydantic-ai / pydantic-ai-slim",
+         ("pydantic-ai", "pydantic-ai-slim"), (2, 58, 0), introduced=(2, 27, 0),
+         fix_label="2.58.0 (affected from 2.27.0)", requires_version=True, ecosystem="py"),
+    # Pydantic AI: an `MCP` capability with a `url=` and no `id=` took the URL's host and last
+    # path segment as its id, which the UI adapters send to the frontend with MCP Apps events
+    # from 2.57.0 (CVE-2026-142788, MEDIUM, GHSA-mgmv-r532-pg36). Read in the wheels: 2.56.0's
+    # adapters have no MCP Apps events; 2.59.0 still derives host-slug; 2.60.0 the hostname.
+    _Pin("AAK-PYDANTICAI-CVE-2026-142788-001", "pydantic-ai / pydantic-ai-slim",
+         ("pydantic-ai", "pydantic-ai-slim"), (2, 60, 0), introduced=(2, 57, 0),
+         fix_label="2.60.0 (affected from 2.57.0)", requires_version=True, ecosystem="py"),
+    # MCPHub: a non-admin user's server entry was expanded against the hub's process
+    # environment, and its stdio server started with all of it (CVE-2026-145884, MEDIUM,
+    # GHSA-547h-r8jj-9wmc). Read in the tarballs: 0.8.0 records no owner; 0.9.0 sets one and
+    # expands a stdio entry's arguments, 0.10.0 the whole entry; 1.0.45 still does; 1.0.46
+    # (a5c224f9) and 1.1.0 expand only an admin-owned or ownerless entry. Its own rule: the
+    # fix is below the CRITICAL 1.1.8 row's floor. `latest` (1.3.8) is fixed. The image is a
+    # row in container_image_pins.
+    _Pin("AAK-MCP-MCPHUB-CVE-2026-145884-001", "@samanhappy/mcphub", ("@samanhappy/mcphub",),
+         (1, 0, 46), introduced=(0, 9, 0), fix_label="1.0.46 (affected from 0.9.0)",
+         requires_version=True, ecosystem="js"),
+    # markdownify-mcp: the URL tools fetched with no timeout and buffered the whole body
+    # (CVE-2026-145358, MEDIUM). Read in the tarballs: 0.0.1, 1.0.0, 1.0.4 and 1.1.0 read
+    # `arrayBuffer()` unbounded; 2.0.0 sets a timeout and a size cap. `latest` is 2.0.0.
+    _Pin("AAK-MCP-MARKDOWNIFY-CVE-2026-145358-001", "mcp-markdownify-server",
+         ("mcp-markdownify-server",), (2, 0, 0), fix_label="2.0.0",
          requires_version=True, ecosystem="js"),
 )
 

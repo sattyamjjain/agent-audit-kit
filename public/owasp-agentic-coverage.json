@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
-  "last_updated": "2026-12-07T09:11:29Z",
+  "last_updated": "2026-12-07T20:15:36Z",
   "aak_version": "0.7.0",
-  "rule_count": 744,
+  "rule_count": 748,
   "coverage": [
     {
       "asi_id": "ASI01",
@@ -218,7 +218,7 @@
     {
       "asi_id": "ASI02",
       "title": "Tool Misuse and Exploitation",
-      "rule_density": 211,
+      "rule_density": 213,
       "detection": [
         {
           "mode": "static",
@@ -715,12 +715,16 @@
           "id": "AAK-MCP-ATLASSIAN-CVE-2026-73498-001",
           "severity": "high",
           "cve_references": [
+            "CVE-2026-145373",
+            "CVE-2026-145476",
+            "CVE-2026-145477",
             "CVE-2026-73496",
             "CVE-2026-73497",
             "CVE-2026-73498",
             "CVE-2026-77242",
             "CVE-2026-77243",
             "CVE-2026-77244",
+            "CVE-2026-77245",
             "CVE-2026-77246",
             "CVE-2026-77248",
             "CVE-2026-77250",
@@ -1413,6 +1417,18 @@
           ]
         },
         {
+          "id": "AAK-MCP-MARKDOWNIFY-CVE-2026-145358-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-145358"
+          ],
+          "aicm_references": [
+            "AIS-09",
+            "I&S-02",
+            "STA-08"
+          ]
+        },
+        {
           "id": "AAK-MCP-MISSION-CVE-2026-142158-001",
           "severity": "medium",
           "cve_references": [
@@ -2020,6 +2036,18 @@
           ]
         },
         {
+          "id": "AAK-PYDANTICAI-CVE-2026-142786-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-142786"
+          ],
+          "aicm_references": [
+            "AIS-07",
+            "AIS-09",
+            "STA-08"
+          ]
+        },
+        {
           "id": "AAK-PYDANTICAI-HARNESS-CVE-2026-136638-001",
           "severity": "medium",
           "cve_references": [
@@ -2406,7 +2434,7 @@
     {
       "asi_id": "ASI03",
       "title": "Identity and Privilege Abuse",
-      "rule_density": 225,
+      "rule_density": 227,
       "detection": [
         {
           "mode": "static",
@@ -3700,6 +3728,18 @@
           ]
         },
         {
+          "id": "AAK-MCP-MCPHUB-CVE-2026-145884-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-145884"
+          ],
+          "aicm_references": [
+            "IAM-02",
+            "IAM-05",
+            "STA-08"
+          ]
+        },
+        {
           "id": "AAK-MCP-MCPHUB-CVE-2026-79748-001",
           "severity": "critical",
           "cve_references": [
@@ -4626,6 +4666,18 @@
           ]
         },
         {
+          "id": "AAK-PYDANTICAI-CVE-2026-142788-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-142788"
+          ],
+          "aicm_references": [
+            "DSP-17",
+            "IAM-02",
+            "STA-08"
+          ]
+        },
+        {
           "id": "AAK-PYDANTICDEEP-CVE-2026-137953-001",
           "severity": "high",
           "cve_references": [
@@ -4829,7 +4881,7 @@
     {
       "asi_id": "ASI04",
       "title": "Agentic Supply Chain Vulnerabilities",
-      "rule_density": 411,
+      "rule_density": 415,
       "detection": [
         {
           "mode": "static",
@@ -5801,12 +5853,16 @@
           "id": "AAK-MCP-ATLASSIAN-CVE-2026-73498-001",
           "severity": "high",
           "cve_references": [
+            "CVE-2026-145373",
+            "CVE-2026-145476",
+            "CVE-2026-145477",
             "CVE-2026-73496",
             "CVE-2026-73497",
             "CVE-2026-73498",
             "CVE-2026-77242",
             "CVE-2026-77243",
             "CVE-2026-77244",
+            "CVE-2026-77245",
             "CVE-2026-77246",
             "CVE-2026-77248",
             "CVE-2026-77250",
@@ -7494,12 +7550,36 @@
           ]
         },
         {
+          "id": "AAK-MCP-MARKDOWNIFY-CVE-2026-145358-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-145358"
+          ],
+          "aicm_references": [
+            "AIS-09",
+            "I&S-02",
+            "STA-08"
+          ]
+        },
+        {
           "id": "AAK-MCP-MARKETPLACE-CONFIG-FETCH-001",
           "severity": "critical",
           "cve_references": [],
           "aicm_references": [
             "AIS-08",
             "STA-10"
+          ]
+        },
+        {
+          "id": "AAK-MCP-MCPHUB-CVE-2026-145884-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-145884"
+          ],
+          "aicm_references": [
+            "IAM-02",
+            "IAM-05",
+            "STA-08"
           ]
         },
         {
@@ -9131,6 +9211,30 @@
           "aicm_references": [
             "AIS-07",
             "I&S-04",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-PYDANTICAI-CVE-2026-142786-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-142786"
+          ],
+          "aicm_references": [
+            "AIS-07",
+            "AIS-09",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-PYDANTICAI-CVE-2026-142788-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-142788"
+          ],
+          "aicm_references": [
+            "DSP-17",
+            "IAM-02",
             "STA-08"
           ]
         },

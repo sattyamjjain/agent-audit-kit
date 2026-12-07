@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The GitHub Action's `upload-sarif` warning in 0.7.0 named 0.8.0 as the release that removes the input, while the versioning policy and the 0.7.0 notes give 0.9.0. The warning, `action.yml` and the Action docs now say 0.9.0: a deprecated input keeps working for two minor releases.
 
+### Security
+
+- Four new rules for records the CVE watcher had not yet filed: AAK-PYDANTICAI-CVE-2026-142786-001 (MEDIUM), PyPI `pydantic-ai` and `pydantic-ai-slim` from 2.27.0 below 2.58.0, whose Vercel AI and AG-UI adapters could run a tool call the client wrote with no model request; AAK-PYDANTICAI-CVE-2026-142788-001 (MEDIUM), the same packages from 2.57.0 below 2.60.0, whose adapters sent an id taken from an MCP server URL's last path segment, and any credential in it, to the chat frontend; AAK-MCP-MCPHUB-CVE-2026-145884-001 (MEDIUM), npm `@samanhappy/mcphub` and the `samanhappy/mcphub` image from 0.9.0 below 1.0.46, which expanded a non-admin user's server entry against the hub's own environment; and AAK-MCP-MARKDOWNIFY-CVE-2026-145358-001 (MEDIUM), npm `mcp-markdownify-server` below 2.0.0, whose URL tools buffered a whole response with no timeout or size cap. AAK-MCP-ATLASSIAN-CVE-2026-73498-001 now also carries the four MCP Atlassian records fixed in the same 0.22.0 release (CVE-2026-145373, CVE-2026-77245, CVE-2026-145476, CVE-2026-145477), at that rule's HIGH.
+
 ## [0.7.0] - 2026-12-07
 
 ### Changed
