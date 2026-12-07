@@ -6,7 +6,7 @@
 
 | Category | Rules |
 |----------|-------|
-| Supply Chain | 362 |
+| Supply Chain | 363 |
 | MCP Configuration | 78 |
 | Taint Analysis | 49 |
 | Trust Boundaries | 49 |
@@ -20,7 +20,7 @@
 | Agentic Skills (AST10) | 8 |
 | MCP Server Card | 4 |
 | Composition | 3 |
-| **Total** | **732** |
+| **Total** | **733** |
 
 <!-- END rules-summary -->
 

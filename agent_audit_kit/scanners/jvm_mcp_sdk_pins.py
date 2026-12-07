@@ -56,8 +56,18 @@ bundle depends on `mcp-core` at its own version, so both names are matched. The
 fix shipped on three lines (0.18.4, 1.1.4, 2.0.1), so a pin holds a range per
 line: 0.18.4 does not fix 1.0.0. The SDK's quickstart declares `mcp` with no
 version and imports `mcp-bom` instead, so a pin may name a BOM, and a versionless
-artifact then takes the BOM's version from the same file. Other BOMs (Spring AI's)
-are not read.
+artifact then takes the BOM's version from the same file. A BOM is read only for
+the pin that names it, so the MCP SDK version Spring AI's BOM sets is not read.
+
+Fourth entry, and the first outside the MCP SDKs: **CVE-2026-22738** (CRITICAL
+9.8, CWE-917, GHSA-fvh3-672c-7p6c). Spring AI's `SimpleVectorStore`, in
+`org.springframework.ai:spring-ai-vector-store`, converts a search's filter
+expression to a SpEL string and evaluates it with a `StandardEvaluationContext`,
+so a filter key taken from user input runs code. Read at the tags: v1.0.0,
+v1.0.4, v1.1.0 and v1.1.3 parse the filter with `SpelExpressionParser`; v1.0.5
+and v1.1.4 evaluate it with `SimpleVectorStoreFilterExpressionEvaluator`, no SpEL.
+The pin names the advisory's one package and `spring-ai-bom`, which is how Spring
+AI's own docs declare a version; AAK-SPRING-AI-FILTER-EXPR-001 is the code half.
 """
 
 from __future__ import annotations
@@ -76,6 +86,7 @@ _Ver = tuple[int, int, int]
 RULE_ID = "AAK-MCP-STDIO-UNBOUNDED-BUFFER-001"
 WS_RULE_ID = "AAK-MCP-KOTLINSDK-CVE-2026-108714-001"
 JAVA_BODY_RULE_ID = "AAK-MCP-JAVASDK-CVE-2026-108395-001"
+SPRING_AI_SPEL_RULE_ID = "AAK-SPRINGAI-CVE-2026-22738-001"
 
 # The Kotlin SDK's group, and the prefix every pin's group starts with.
 _GROUP = "io.modelcontextprotocol"
@@ -129,6 +140,20 @@ _PINS: tuple[_JvmPin, ...] = (
         "0.18.3, 1.0.0 to 1.1.3 and 2.0.0; fixed in 0.18.4, 1.1.4 and 2.0.1.",
         group="io.modelcontextprotocol.sdk",
         bom="mcp-bom",
+    ),
+    # SimpleVectorStore and its SpEL filter converter live in
+    # `spring-ai-vector-store` (GHSA-fvh3-672c-7p6c names it alone). The vector-store
+    # modules, `spring-ai-advisors-vector-store` and `spring-ai-rag` depend on it, and
+    # transitive versions are not read. 1.0.0-M7 to -RC1 read as 1.0.0 and their
+    # source evaluates SpEL too; 2.0.0-M1 to -M3 do as well but read as 2.0.0.
+    _JvmPin(
+        SPRING_AI_SPEL_RULE_ID, ("spring-ai-vector-store",),
+        (((1, 0, 0), (1, 0, 5)), ((1, 1, 0), (1, 1, 4))),
+        "Spring AI's `SimpleVectorStore` evaluates a filter expression as SpEL, so a "
+        "filter key taken from user input runs code (CVE-2026-22738). Affected 1.0.0 "
+        "to 1.0.4 and 1.1.0 to 1.1.3; fixed in 1.0.5 and 1.1.4.",
+        group="org.springframework.ai",
+        bom="spring-ai-bom",
     ),
 )
 

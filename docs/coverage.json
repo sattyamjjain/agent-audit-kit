@@ -31715,6 +31715,52 @@
       "title": "Spring AI tool argument becomes a vector-store filter expression"
     },
     {
+      "category": "supply-chain",
+      "cosai_mcp": [],
+      "cve_references": [
+        "CVE-2026-22738"
+      ],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 9 - Risk Management",
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-12"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)",
+        "Sign and verify MCP messages (p.12)",
+        "Filter and monitor output pipelines and chained execution (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI04 Agentic Supply Chain Vulnerabilities",
+        "ASI05 Unexpected Code Execution (RCE)"
+      ],
+      "owasp_llm_2025": [
+        "LLM03:2025"
+      ],
+      "owasp_mcp": [],
+      "reference_provenance": {
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-SPRINGAI-CVE-2026-22738-001",
+      "severity": "critical",
+      "title": "Spring AI vector store from 1.0.0 below 1.0.5 and 1.1.0 below 1.1.4: SimpleVectorStore evaluates a filter expression as SpEL"
+    },
+    {
       "category": "mcp-config",
       "cosai_mcp": [
         "MCP-T3"
@@ -35520,7 +35566,7 @@
       "mcp-config": 78,
       "mcp-server-card": 4,
       "secret-exposure": 27,
-      "supply-chain": 362,
+      "supply-chain": 363,
       "taint-analysis": 49,
       "tool-poisoning": 40,
       "transport-security": 27,
@@ -35541,16 +35587,16 @@
       "MCP-T9": 1
     },
     "by_eu_ai_act": {
-      "Art. 10 - Data Governance": 403,
+      "Art. 10 - Data Governance": 404,
       "Art. 13 - Transparency": 45,
       "Art. 14 - Human Oversight": 32,
-      "Art. 15 - Robustness & Security": 557,
-      "Art. 9 - Risk Management": 394
+      "Art. 15 - Robustness & Security": 558,
+      "Art. 9 - Risk Management": 395
     },
     "by_maestro": {
       "MAESTRO-L1": 7,
       "MAESTRO-L2": 2,
-      "MAESTRO-L3": 499,
+      "MAESTRO-L3": 500,
       "MAESTRO-L4": 135,
       "MAESTRO-L5": 9,
       "MAESTRO-L6": 19,
@@ -35587,25 +35633,25 @@
       "NIST-600-1-07": 29,
       "NIST-600-1-08": 2,
       "NIST-600-1-09": 346,
-      "NIST-600-1-12": 412
+      "NIST-600-1-12": 413
     },
     "by_nsa_mcp_csi": {
-      "Choose supported MCP projects when possible (p.10)": 401,
-      "Constrain and sandbox tool execution (p.11)": 369,
-      "Design for boundaries (p.10)": 555,
-      "Filter and monitor output pipelines and chained execution (p.12)": 192,
+      "Choose supported MCP projects when possible (p.10)": 402,
+      "Constrain and sandbox tool execution (p.11)": 370,
+      "Design for boundaries (p.10)": 556,
+      "Filter and monitor output pipelines and chained execution (p.12)": 193,
       "Instrument for logging and detection (p.13)": 32,
-      "Scan local network for open or vulnerable MCP servers (p.14)": 493,
-      "Sign and verify MCP messages (p.12)": 520,
-      "Track and patch MCP related vulnerabilities (p.13)": 406,
-      "Validate parameters (p.11)": 373
+      "Scan local network for open or vulnerable MCP servers (p.14)": 494,
+      "Sign and verify MCP messages (p.12)": 521,
+      "Track and patch MCP related vulnerabilities (p.13)": 407,
+      "Validate parameters (p.11)": 374
     },
     "by_owasp_agentic": {
       "ASI01": 23,
       "ASI02": 207,
       "ASI03": 218,
-      "ASI04": 399,
-      "ASI05": 172,
+      "ASI04": 400,
+      "ASI05": 173,
       "ASI06": 9,
       "ASI07": 43,
       "ASI08": 17,
@@ -35615,7 +35661,7 @@
     "by_owasp_llm_2025": {
       "LLM01:2025": 47,
       "LLM02:2025": 79,
-      "LLM03:2025": 399,
+      "LLM03:2025": 400,
       "LLM04:2025": 1,
       "LLM05:2025": 204,
       "LLM06:2025": 219,
@@ -35636,7 +35682,7 @@
       "MCP10:2025": 24
     },
     "by_severity": {
-      "critical": 133,
+      "critical": 134,
       "high": 326,
       "info": 11,
       "low": 40,
@@ -35648,7 +35694,7 @@
         "reviewed": 0
       },
       "maestro": {
-        "derived": 743,
+        "derived": 744,
         "reviewed": 0
       },
       "mitre_atlas": {
@@ -35656,16 +35702,16 @@
         "reviewed": 0
       },
       "nist_ai_600_1": {
-        "derived": 822,
+        "derived": 823,
         "reviewed": 0
       },
       "owasp_llm_2025": {
-        "derived": 973,
+        "derived": 974,
         "reviewed": 0
       }
     },
     "total_cves_covered": 653,
-    "total_rules": 732
+    "total_rules": 733
   },
   "tool": "agent-audit-kit"
 }

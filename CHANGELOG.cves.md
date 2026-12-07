@@ -18,6 +18,62 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-07 (unreleased): CVE-2026-22738, Spring AI's SimpleVectorStore, 1 new rule
+
+The follow-up #89 left for the next disposition batch. NVD published CVE-2026-22738 on 2026-03-27
+and the watcher never filed it: it reads NVD's MCP keyword feed and the packages the pin tables
+name, and no pin named a Spring AI package. #89 shipped `AAK-SPRING-AI-FILTER-EXPR-001` for the
+code shape the record describes, a rule that does not read the version; this section adds the
+version pin. Read on 2026-12-07 against NVD's API record, GitHub's GHSA-fvh3-672c-7p6c as OSV
+serves it, Maven Central's version list and Spring AI's source at the release tags. NVD's record is
+saved unedited under tests/fixtures/nvd_cna, and OSV's records under
+tests/fixtures/cves/cve-2026-22738-spring-ai/osv. Each claim is measured in
+tests/test_cve_2026_22738_spring_ai.py.
+
+### CVE-2026-22738 (not filed): new pin 2026-12-07
+
+**Spring AI gets `AAK-SPRINGAI-CVE-2026-22738-001`: Maven `org.springframework.ai:spring-ai-vector-store`
+from 1.0.0 below 1.0.5 and from 1.1.0 below 1.1.4, CRITICAL.** VMware's record: `SimpleVectorStore`
+has a SpEL injection when a user-supplied value is used as a filter expression key, so an attacker
+can run code, and only applications that use `SimpleVectorStore` and pass user input as a filter
+key are affected (CVSS 3.1 9.8, CWE-917), from 1.0.0 before 1.0.5 and from 1.1.0 before 1.1.4.
+GHSA-fvh3-672c-7p6c names one package, `spring-ai-vector-store`, from 1.0.0 and, on the 1.1 line,
+from 1.1.0-M1.
+
+Read at the tags: `SimpleVectorStore` turns the filter into a SpEL string and evaluates it with
+`SpelExpressionParser` and a `StandardEvaluationContext` at v1.0.0-M7, v1.0.0-M8, v1.0.0-RC1,
+v1.0.0, v1.0.4, v1.1.0-M1, v1.1.0-RC1, v1.1.0 and v1.1.3, and through
+`SimpleVectorStoreFilterExpressionEvaluator`, which runs no SpEL, at v1.0.5 and v1.1.4. The SpEL
+converter is the same file at v1.0.4 and v1.0.5; the fix is in the store. 1.0.0-M7 is the module's
+first release on Maven Central, and the 1.0.0 milestones read as 1.0.0 and are reported: the
+record's range leaves them out, and their source has the flaw. v2.0.0-M1 to -M3 still evaluate SpEL
+and v2.0.0-M4 does not; no record names a 2.0 milestone and they read as 2.0.0, so they are not
+reported, a stated limitation.
+
+The pin reads `spring-ai-vector-store` and, for a declaration with no version, the `spring-ai-bom`
+in the same file, which is how Spring AI's docs set the version. `spring-ai-advisors-vector-store`,
+`spring-ai-rag` and the vector-store modules depend on the module, and a project that names only
+those is not reported; nor is a version set the way Spring Initializr writes it for Gradle
+(`set('springAiVersion', ...)`). A limitations fixture records both. The pin reads the version, not
+whether the application uses `SimpleVectorStore` or passes user input as a key, and
+`AAK-SPRING-AI-FILTER-EXPR-001` reports the code shape. `SimpleVectorStore` is no MCP surface, so
+the rule carries no MCP id.
+
+OSV's Maven export holds GHSA-fvh3-672c-7p6c, so after `aak update` `AAK-KNOWN-VULN-001` reports a
+stated version at CRITICAL and stands down on the line the pin reports, measured on a pom.xml on
+1.0.3. The feed does not judge a version a BOM sets, so the pin alone reports the fixture that
+takes its version from `spring-ai-bom`. The bundled feed holds no Maven entry; with the package in
+a pin table, the lane admits it at the next bundled-feed refresh. OSV also holds
+GHSA-qc4j-qjqx-vr58 (CVE-2026-40967), a filter-expression converter injection in the same module,
+fixed in 1.0.6 and 1.1.5. No rule names it; after `aak update` the feed reports it at HIGH beside
+the pin, measured, and the remediation names both fixes.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-22738 | 9.8 | `org.springframework.ai:spring-ai-vector-store` (Maven) | **New pin** `AAK-SPRINGAI-CVE-2026-22738-001` (CRITICAL): 1.0.0 up to 1.0.4 and 1.1.0 up to 1.1.3, read at the tags; fixed in 1.0.5 and 1.1.4. A version stated in the file, or set there by `spring-ai-bom`, required. `AAK-SPRING-AI-FILTER-EXPR-001` (#89) reports the code shape. Not an MCP surface. | not filed |
+
+CVSS is the CNA's CVSS 3.1 score in NVD's record.
+
 ## 2026-12-06 (unreleased): #1338 to #1342, a Langflow record of IBM's bulletin, two LiteLLM records left to the advisory feed and two out of scope, 1 new rule
 
 The watcher filed the five on 6 Dec. Each is read here on 2026-12-06 against NVD's API record,

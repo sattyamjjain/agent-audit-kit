@@ -510,6 +510,7 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-LANGFLOW-CVE-2026-127065-001": ["AIS-07", "STA-08"],
     "AAK-LANGFLOW-CVE-2026-127067-001": ["IAM-01", "STA-08"],
     "AAK-LANGFLOW-CVE-2026-120068-001": ["AIS-07", "IAM-01", "STA-08"],
+    "AAK-SPRINGAI-CVE-2026-22738-001": ["AIS-07", "STA-08"],
     "AAK-MCP-CKAN-CVE-2026-76812-001": ["I&S-04", "DSP-17", "STA-08"],
     "AAK-MCP-PDFREADER-CVE-2026-75519-001": ["I&S-04", "STA-08"],
     "AAK-MCP-PRAISONAI-CVE-2026-145055-001": ["IAM-01", "I&S-04", "STA-08"],
@@ -31141,6 +31142,52 @@ _r(
         "deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is "
         "still judged, and reported without a line; a lockfile entry keeps its line at any "
         "depth."
+    ),
+)
+
+
+_r(
+    "AAK-SPRINGAI-CVE-2026-22738-001",
+    "Spring AI vector store from 1.0.0 below 1.0.5 and 1.1.0 below 1.1.4: SimpleVectorStore evaluates a filter expression as SpEL",
+    "Spring AI's `SimpleVectorStore`, in `org.springframework.ai:spring-ai-vector-store`, turns "
+    "a search's filter expression into a SpEL string and evaluates it with a "
+    "`StandardEvaluationContext`, so an application that passes user input as a filter "
+    "expression key lets that user run code in it (CVE-2026-22738, CVSS 3.1 9.8, CWE-917, "
+    "GHSA-fvh3-672c-7p6c: 1.0.0 to 1.0.4 and 1.1.0-M1 to 1.1.3, fixed in 1.0.5 and 1.1.4). Read "
+    "in the source at the tags: `SimpleVectorStore` parses the filter with "
+    "`SpelExpressionParser` at v1.0.0, v1.0.4, v1.1.0 and v1.1.3, and evaluates it with "
+    "`SimpleVectorStoreFilterExpressionEvaluator`, which runs no SpEL, at v1.0.5 and v1.1.4. "
+    "The record says only an application that uses `SimpleVectorStore` and passes user input "
+    "as a filter expression key is affected; AAK-SPRING-AI-FILTER-EXPR-001 reports a tool "
+    "argument that reaches a filter key in the code.",
+    Severity.CRITICAL,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `spring-ai-vector-store`, or the `spring-ai-bom` that sets its version, to 1.0.5 "
+    "or 1.1.4 or later on your release line; 1.0.6 and 1.1.5 also fix GHSA-qc4j-qjqx-vr58, a "
+    "filter-expression converter injection in the same module. Until then build filters with "
+    "`FilterExpressionBuilder` from fixed keys and pass user input only as a value.",
+    sarif_name="SpringAiSimpleVectorStoreSpelFilter",
+    cve_references=["CVE-2026-22738"],
+    owasp_agentic_references=["ASI04", "ASI05"],
+    adversa_references=["ADV-INJECT-05"],
+    limitations=(
+        "Dependency-level detection on JVM manifests only: `build.gradle`, `build.gradle.kts`, "
+        "`gradle/libs.versions.toml` and `pom.xml`. Reports `org.springframework.ai:"
+        "spring-ai-vector-store` from 1.0.0 below 1.0.5 and from 1.1.0 below 1.1.4 where a "
+        "version resolves in the file, directly or through a `spring-ai-bom` in the same file. "
+        "1.0.0-M7, -M8 and -RC1 read as 1.0.0 and are reported, though the record starts at "
+        "1.0.0; their `SimpleVectorStore` evaluates the filter as SpEL too. 2.0.0-M1 to -M3 do as "
+        "well, but no record names them and they read as 2.0.0, so they are not reported. It "
+        "reads versions, not code, so an application that never uses `SimpleVectorStore`, or "
+        "passes no user input as a filter key, is reported too. A project that gets the module "
+        "only through another Spring AI module that depends on it (a vector store such as "
+        "`spring-ai-pgvector-store`, `spring-ai-advisors-vector-store`, `spring-ai-rag`, or their "
+        "starters) is not reported. A version set the way Spring Initializr writes it for Gradle "
+        "(`set('springAiVersion', ...)` in `ext`, or `extra[\"springAiVersion\"]` read through "
+        "`property(...)`) is not resolved, and neither is a dynamic version or a `version.ref` "
+        "to a catalog outside the scanned tree. After `aak update` the advisory reaches "
+        "AAK-KNOWN-VULN-001, which stands down on the line this rule reports. A file over 2 MB "
+        "is not read."
     ),
 )
 

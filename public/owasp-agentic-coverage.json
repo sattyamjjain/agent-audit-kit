@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
-  "last_updated": "2026-12-07T03:55:10Z",
+  "last_updated": "2026-12-07T04:17:37Z",
   "aak_version": "0.6.39",
-  "rule_count": 732,
+  "rule_count": 733,
   "coverage": [
     {
       "asi_id": "ASI01",
@@ -4674,7 +4674,7 @@
     {
       "asi_id": "ASI04",
       "title": "Agentic Supply Chain Vulnerabilities",
-      "rule_density": 399,
+      "rule_density": 400,
       "detection": [
         {
           "mode": "static",
@@ -9061,6 +9061,17 @@
           ]
         },
         {
+          "id": "AAK-SPRINGAI-CVE-2026-22738-001",
+          "severity": "critical",
+          "cve_references": [
+            "CVE-2026-22738"
+          ],
+          "aicm_references": [
+            "AIS-07",
+            "STA-08"
+          ]
+        },
+        {
           "id": "AAK-STARTUP-HOOK-CONFTEST-001",
           "severity": "high",
           "cve_references": [],
@@ -9185,7 +9196,7 @@
     {
       "asi_id": "ASI05",
       "title": "Unexpected Code Execution (RCE)",
-      "rule_density": 172,
+      "rule_density": 173,
       "detection": [
         {
           "mode": "static",
@@ -10927,6 +10938,17 @@
           ],
           "aicm_references": [
             "AIS-07"
+          ]
+        },
+        {
+          "id": "AAK-SPRINGAI-CVE-2026-22738-001",
+          "severity": "critical",
+          "cve_references": [
+            "CVE-2026-22738"
+          ],
+          "aicm_references": [
+            "AIS-07",
+            "STA-08"
           ]
         },
         {
