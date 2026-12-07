@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
-  "last_updated": "2026-12-07T20:36:25Z",
+  "last_updated": "2026-12-07T21:04:31Z",
   "aak_version": "0.7.0",
-  "rule_count": 753,
+  "rule_count": 754,
   "coverage": [
     {
       "asi_id": "ASI01",
@@ -218,7 +218,7 @@
     {
       "asi_id": "ASI02",
       "title": "Tool Misuse and Exploitation",
-      "rule_density": 215,
+      "rule_density": 216,
       "detection": [
         {
           "mode": "static",
@@ -1425,6 +1425,19 @@
           ],
           "aicm_references": [
             "AIS-07",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-MCP-MARKDOWNIFY-CVE-2026-140424-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-137308",
+            "CVE-2026-140424"
+          ],
+          "aicm_references": [
+            "DSP-17",
+            "I&S-04",
             "STA-08"
           ]
         },
@@ -4941,7 +4954,7 @@
     {
       "asi_id": "ASI04",
       "title": "Agentic Supply Chain Vulnerabilities",
-      "rule_density": 420,
+      "rule_density": 421,
       "detection": [
         {
           "mode": "static",
@@ -6852,7 +6865,9 @@
           "severity": "high",
           "cve_references": [
             "CVE-2026-59973",
-            "CVE-2026-67531"
+            "CVE-2026-67531",
+            "CVE-2026-67533",
+            "CVE-2026-67534"
           ],
           "aicm_references": [
             "AIS-07",
@@ -7618,6 +7633,19 @@
           ],
           "aicm_references": [
             "AIS-07",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-MCP-MARKDOWNIFY-CVE-2026-140424-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-137308",
+            "CVE-2026-140424"
+          ],
+          "aicm_references": [
+            "DSP-17",
+            "I&S-04",
             "STA-08"
           ]
         },
@@ -10547,7 +10575,9 @@
           "severity": "high",
           "cve_references": [
             "CVE-2026-59973",
-            "CVE-2026-67531"
+            "CVE-2026-67531",
+            "CVE-2026-67533",
+            "CVE-2026-67534"
           ],
           "aicm_references": [
             "AIS-07",
