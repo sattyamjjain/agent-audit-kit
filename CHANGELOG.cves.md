@@ -18,6 +18,192 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-07 (unreleased): nine records the watcher has not filed, three CKAN MCP Server records joined to one rule, n8n-MCP and Trigger.dev CLI pins, three records left to the advisory feed and one out of scope, 2 new rules
+
+The watcher held these nine back behind its caps; five were to be filed as `pin floor stale`. Each
+is read here on 2026-12-07 against NVD's API record, saved unedited under tests/fixtures/nvd_cna,
+the vendor's advisory and what ships: the CKAN MCP Server's, n8n-MCP's, Better Auth's and the
+Trigger.dev CLI's npm tarballs, n8n-MCP's GHCR image tags, Trigger.dev's and LiteLLM's source at
+their release tags, and OSV's records. OSV's current PyPI record of GHSA-hhww-mrg2-969h is saved
+under tests/fixtures/cves/cve-2026-145674-litellm/osv. The three CKAN records join the CKAN rule
+whose floor is their first published fix, n8n-MCP and the Trigger.dev CLI each get a pin of their
+own beside a rule of a higher band, three records stay in the advisory feed with no floor moved,
+and Trigger.dev's platform record has no artifact AAK reads. Each claim is measured in
+tests/test_cve_batch_2026_12_07_floors.py, except what the bundled feed reports, which was measured
+outside the suite.
+
+### CVE-2026-76895, CVE-2026-76896 and CVE-2026-76897 (not filed): joined to `AAK-MCP-CKAN-CVE-2026-73846-001` 2026-12-07
+
+**The CKAN MCP Server's three MEDIUM records join `AAK-MCP-CKAN-CVE-2026-73846-001`, npm
+`@aborruso/ckan-mcp-server` below 0.4.112, MEDIUM.** The vendor's advisories, each below 0.4.109:
+GHSA-c499-9f77-93m8 (CVE-2026-76895), `ckan_package_show` and the other renderers put a dataset's
+title, notes and resource fields into the tool result as the portal wrote them, so whoever
+publishes a dataset writes text the MCP client reads as tool output (CVSS 3.1 6.9, CWE-74);
+GHSA-3369-fmrv-vh4j (CVE-2026-76896), `ckan_list_resources`, with `check_source_portal` on by
+default, sent requests to the scheme, host and port of a dataset's resource URLs, outside
+`CKAN_ALLOWED_DOMAINS`, and told the caller which answered (CVSS 3.1 4.0, CWE-918); and
+GHSA-v3j5-c4v8-4pjr (CVE-2026-76897), the HTTP transport's `/mcp` endpoint checked neither Origin
+nor Host and listened on every interface, so a page the user opened could call its tools (CVSS 3.1
+6.1, CWE-352).
+
+Read in the npm tarballs: 0.3.1 and 0.4.108 put `notes` into the markdown verbatim and build
+`StreamableHTTPServerTransport` with no `enableDnsRebindingProtection`, and `app.listen` takes no
+host; `extractSourcePortal` and the probe are absent at 0.4.99 and present at 0.4.105, the first
+npm release after the vendor's 0.4.104, with the probe on unless the caller turns it off; 0.4.112
+fences portal text in an untrusted block (`wrapUntrusted`), makes the probe opt-in, and sets
+`enableDnsRebindingProtection` with host and origin allow-lists on a 127.0.0.1 bind. The vendor's
+log in the tarball fixes all three in v0.4.109, which npm and the git tags never got (they skip
+from 0.4.108 to 0.4.112), so 0.4.112 is the first release that carries them. The log calls the
+tool-output change containment, not a full fix, and at 0.4.112 and 0.4.147 (`latest`) the `json`
+output mode still returns `notes` as the portal wrote it; the rule takes 0.4.112 as fixed, as the
+advisory does, and its limitation says so.
+
+`AAK-MCP-CKAN-CVE-2026-73846-001` already reports every release below 0.4.112, at MEDIUM, for flaws
+the vendor fixed in v0.4.111 and v0.4.112, the same first published release, so a rule of its own
+would report one dependency twice for one upgrade; the three records join it (title, description,
+`cve_references` and limitations), as the #1351 record joined the CVE-2026-76812 rule. None names a lower bound and none is reported on fewer releases than its own: the CVE-2026-76896
+probe ships from 0.4.105, and older releases are reported for the rule's other flaws. The records
+name the GitHub project alone and OSV has no record of these advisories, so `aak update` adds
+nothing for them.
+
+### CVE-2026-144960 (not filed, `pin floor stale`): new pin 2026-12-07
+
+**n8n-MCP gets `AAK-MCP-N8NMCP-CVE-2026-144960-001`: npm `n8n-mcp` below 2.98.1, and the images
+`ghcr.io/czlonkowski/n8n-mcp` and `ghcr.io/czlonkowski/n8n-mcp-railway` at the same tags,
+MEDIUM.** VulnCheck's record of GHSA-ppgm-m8rg-4wqv: the workflow diff engine behind
+`n8n_update_partial_workflow` and the auto-fixer behind `n8n_autofix_workflow` used node names,
+connection types and parameter paths as object keys unchecked, so a reserved key written by a
+client, or in a workflow edited in n8n, wrote onto `Object.prototype`, which every tenant shares
+in multi-tenant HTTP mode (CVSS 3.1 5.4, CWE-1321). The record names `pkg:npm/n8n-mcp` below 2.98.1
+and the advisory 2.98.0 or earlier.
+
+Read in the npm tarballs: 2.7.7, the first release, writes `workflow.connections[name][output]`
+with no check; 2.98.0's diff engine refuses the reserved keys in a property path only, and its
+auto-fixer checks none; 2.98.1 adds `utils/object-keys.js`, refuses reserved node names and
+connection types in the diff engine and reserved path segments and connection keys in the
+auto-fixer, and reads only own properties. GHCR tags both images 2.98.0 and 2.98.1 (image revisions 74fe603f and
+79270197, the npm releases' commits); on 2026-12-07 `2.98` was the 2.98.1 digest and `latest` a
+rebuild of 2.106.0's commit. `latest` on npm is 2.106.0, so a version must be stated.
+
+The watcher titled it `pin floor stale` against `AAK-MCP-N8NMCP-CVE-2026-54052-001`, which reports
+the tenant-backup flaws (CVE-2026-54052, CVE-2026-55608) below 2.57.4 at CRITICAL. Raising that
+floor would report 2.57.4 to 2.98.0 as the critical flaw, so this record gets its own MEDIUM rule,
+and the older rule keeps 2.57.4. OSV holds the CVE with git ranges alone, so `aak update` keeps NVD's
+entry; where the pin reports the CVE, AAK-KNOWN-VULN-001 stands down on that line.
+
+### CVE-2026-145065 (not filed, `pin floor stale`): new pin 2026-12-07
+
+**The Trigger.dev CLI gets `AAK-MCP-TRIGGERDEV-CVE-2026-145065-001`: npm `trigger.dev` below 4.8.2,
+MEDIUM.** VulnCheck's record of GHSA-38gm-2wgx-78rx: `writeAuthConfigFile` created the CLI's config
+folder and the file holding its personal access token with no mode, so under a usual umask another
+user on a shared host, CI runner or container could read the token (CVSS 3.1 5.5, CWE-256). The
+record and the advisory name `trigger.dev` below 4.8.2 with no lower bound.
+
+Read in the npm tarballs: 1.0.1 (January 2024), the first release with code, writes the token with
+no mode, as 3.0.0, 4.0.0 and 4.8.1 do; 4.8.2 creates the folder 0700, writes a new 0600 file it
+renames into place, and narrows the legacy `default.json`, each when it next writes. The MCP path
+is the CLI's own: from 4.0.1 the stdio MCP server's sign-in (`mcpAuth`, `trigger.dev mcp`) writes
+the token through the same function, absent at 4.0.0, and the `--mcp` dev server of 4.0.0 to 4.5.3
+calls Trigger.dev with it. At the tags, v4.8.2's "fix(cli): maintain private config file
+permissions" (12764a5a) is the change. `latest` is 4.9.3, so a version must be stated.
+
+The watcher titled it `pin floor stale` against `AAK-MCP-TRIGGERDEV-CVE-2026-114090-001`, the HIGH
+rule for the unauthenticated `--mcp` server from 4.0.0 below 4.5.4. That is another flaw in a
+higher band, so its range stays, and this record gets its own rule over every release below 4.8.2,
+the record's range. The rule's limitations say what that reports: releases before the MCP sign-in
+(for `login` alone), the empty 2.3.18 placeholder, and `0.0.0-<name>-<date>` snapshots, including
+ones cut after the fix. OSV holds the CVE with git ranges alone, so `aak update` keeps NVD's entry,
+and AAK-KNOWN-VULN-001 stands down where the pin reports it.
+
+### CVE-2026-145041 (not filed, `pin floor stale`): out of scope
+
+**Trigger.dev's platform API, not the CLI the record names.** VulnCheck's record of
+GHSA-99hv-gfpx-m2jj: a restricted API key triggered a task whose stored payload pointed at another
+run's payload or output and then read it back through its own run (CVSS 3.1 5.3, CWE-639). The
+advisory's package is "Trigger.dev Self-Hosted", below 4.8.2. Between the v4.8.1 and v4.8.2 tags
+the fix is "fix(webapp): tighten ingestion credential checks" (79aae3be), which changes only
+`apps/webapp` routes and services, the self-hosted server; npm's `trigger.dev` is the CLI, which
+ships none of that code, and the server has no agent or MCP surface here. No pin names it, and the
+CVE-2026-114090 range stays. VulnCheck's record names `pkg:npm/trigger.dev`, so AAK-KNOWN-VULN-001
+reports the CLI below 4.8.2 at MEDIUM, after `aak update` and from the feed bundled with this
+build, measured; that report follows the record's package, not a reading of the CLI.
+
+### CVE-2026-141323 (not filed, `pin floor stale`): left to the advisory feed
+
+**Better Auth's phone-number verification keys get no pin, and the 1.6.13 floor of
+`AAK-MCP-BETTERAUTH-CVE-2026-53512-001` stays.** VulnCheck's record: the phone-number plugin stored
+its codes in the shared verification table under the caller's `phoneNumber` itself, so a caller
+who sent another flow's key as the number, a SIWE nonce key for one, verified that record with its
+value, and could spend the attempts on a victim's sign-in code (CVSS 3.1 6.5, CWE-653). It names
+`pkg:npm/better-auth` from 1.2.6-beta.8 below 1.7.16 and from 1.8.0-beta.0 below 1.8.0-beta.5,
+and cites the hardening commit f25081ac and GHSA-q747-mqgr-4gh7, which VulnCheck's CVE-2026-134322
+also cites for another phone-number flaw.
+
+Read in the npm tarballs: 1.7.15 and 1.8.0-beta.4 pass `identifier: phoneNumber` when they store
+a code; 1.7.16 and 1.8.0-beta.5 pass `phoneNumberOTPIdentifier(phoneNumber)`, the commit's
+"phone-number-verification-namespace" change. The lower bound is the record's and was not read;
+npm has no 1.2.6-beta.8, and 1.2.6-beta.11 is the first release inside it. The rule this was titled
+against reports the OAuth provider an MCP server runs (`mcp`, `oidcProvider`,
+`@better-auth/oauth-provider`), and this is the phone-number plugin, as the nine Better Auth records
+of 2026-11-26 were, so the floor stays and no pin names it. OSV holds the CVE with git ranges alone,
+so `aak update` keeps NVD's entry. Measured on the feed `aak update` would write:
+AAK-KNOWN-VULN-001 reports 1.2.6-beta.11, 1.6.35, 1.7.15, 1.8.0-beta.0 and 1.8.0-beta.4 at MEDIUM
+and stays quiet at 1.2.6-beta.7, 1.7.16, 1.7.29 (`latest`), 1.8.0-beta.5 and 1.8.0-beta.12. The
+feed bundled with this build gives the same answers, measured outside the suite.
+
+### CVE-2026-145674 (not filed): left to the advisory feed
+
+**LiteLLM's SSO debug page gets no pin; AAK-KNOWN-VULN-001 reports it as GHSA-hhww-mrg2-969h.**
+VulnCheck's record: the unauthenticated `/sso/debug/callback` route wrote identity-provider fields
+into an inline script with `json.dumps`, which leaves `</script>` intact, so an IdP account whose
+display name closed the script ran JavaScript in the proxy's origin when an admin opened the
+callback URL (CVSS 3.1 6.8, CWE-79). It names `pkg:pypi/litellm` from 1.65.5 below 1.85.0, as
+GitHub's reviewed advisory does.
+
+Read at the tags: `proxy/management_endpoints/ui_sso.py` has no debug callback at v1.65.4-stable
+and writes `json.dumps(filtered_result)` into the page at v1.65.5-nightly and v1.84.10; at
+v1.85.0-rc.2 and v1.85.0 the payload's `</` becomes `<\/`. It is the proxy's admin UI, with no MCP
+path, as the LiteLLM records of #1348 and #1350 were, so no pin names it. OSV's PyPI record of
+GHSA-hhww-mrg2-969h lists the CVE as an alias, so `aak update` keeps it and drops NVD's entry as its
+twin. Measured on that feed: AAK-KNOWN-VULN-001 reports a uv.lock on 1.65.5 and 1.84.10 at MEDIUM
+as GHSA-hhww-mrg2-969h, with the CVE in the evidence, and not on 1.65.4, 1.85.0 or 1.112.2
+(`latest`); 1.85.0rc2 sorts below 1.85.0 and is reported, though v1.85.0-rc.2 carries the fix. The
+bundled feed gives the same answers, measured outside the suite.
+
+### CVE-2026-145675 (not filed, `pin floor stale`): left to the advisory feed
+
+**LiteLLM's `/key/info` check gets no pin, and `AAK-MCP-LITELLM-CVE-2026-136535-001` keeps its
+1.104.0 floor.** VulnCheck's record of GHSA-4xm2-x5g5-wc8q: a virtual key with no user could read
+the stored record of any other key with no user, other teams' keys included, because
+`_can_user_query_key_info` compared the two keys' `user_id` values, both empty (CVSS 3.1 4.3,
+CWE-639). It names `pkg:pypi/litellm` on four lines: below 1.106.12, 1.108.0 below 1.108.13,
+1.109.0 below 1.109.3, and 1.110.0 below 1.110.2.
+
+Read at the tags: `key_management_endpoints.py` adds the `key_info.user_id and` guard at v1.106.12,
+v1.108.13, v1.109.3 and v1.110.2, and not at v1.104.0, v1.106.11, v1.108.12, v1.109.2 or v1.110.1;
+v1.107.0-rc.4 lacks it too. The watcher titled the record against the stdio MCP rule, and this is
+the proxy's key management, with no MCP path, so the floor stays, as it did for the #1350
+record. OSV holds the CVE with git ranges alone, so `aak update` keeps
+NVD's entry. Measured on that feed: AAK-KNOWN-VULN-001 reports 1.65.4, 1.104.0, 1.106.11, 1.108.12,
+1.109.2, 1.110.0 and 1.110.1 at MEDIUM and not 1.106.12, 1.108.13, 1.109.3, 1.110.2 or 1.112.2.
+PyPI's 1.107.0rc3 and 1.107.0rc4 fall between the record's lines and are not reported, though the
+rc4 tag carries the flaw. The bundled feed gives the same answers, measured outside the suite.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-76895 | 6.9 | `@aborruso/ckan-mcp-server` (npm) | **Joins** `AAK-MCP-CKAN-CVE-2026-73846-001` (MEDIUM), no range change: every release up to 0.4.108, read in the tarballs; the advisory's fix, 0.4.109, was never published, so the floor is 0.4.112. | not filed |
+| CVE-2026-76896 | 4.0 | `@aborruso/ckan-mcp-server` (npm) | **Joins** `AAK-MCP-CKAN-CVE-2026-73846-001` (MEDIUM), no range change: the probe ships from 0.4.105, read in the tarballs; fixed in the unpublished 0.4.109, first released in 0.4.112. | not filed |
+| CVE-2026-76897 | 6.1 | `@aborruso/ckan-mcp-server` (npm) | **Joins** `AAK-MCP-CKAN-CVE-2026-73846-001` (MEDIUM), no range change: every release up to 0.4.108, read in the tarballs; fixed in the unpublished 0.4.109, first released in 0.4.112. | not filed |
+| CVE-2026-144960 | 5.4 | `n8n-mcp` (npm), `ghcr.io/czlonkowski/n8n-mcp` and `-railway` (images) | **New pin** `AAK-MCP-N8NMCP-CVE-2026-144960-001` (MEDIUM): every release up to 2.98.0, read in the tarballs; fixed in 2.98.1. A stated version required. The CVE-2026-54052 floor stays at 2.57.4. | not filed |
+| CVE-2026-145065 | 5.5 | `trigger.dev` (npm) | **New pin** `AAK-MCP-TRIGGERDEV-CVE-2026-145065-001` (MEDIUM): every release up to 4.8.1, read in the tarballs; fixed in 4.8.2. A stated version required. The CVE-2026-114090 range stays. | not filed |
+| CVE-2026-145041 | 5.3 | Trigger.dev self-hosted platform (`apps/webapp`) | **Out of scope**: the fix is in the self-hosted server, which no npm or PyPI package ships; AAK-KNOWN-VULN-001 reports npm `trigger.dev` below 4.8.2 at MEDIUM only because the record names it, measured. | not filed |
+| CVE-2026-141323 | 6.5 | `better-auth` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 1.2.6-beta.11 up to 1.7.15 and 1.8.0-beta.0 up to 1.8.0-beta.4 at MEDIUM, after `aak update` and from the feed bundled with this build, measured. No pin; the CVE-2026-53512 floor stays at 1.6.13. | not filed |
+| CVE-2026-145674 | 6.8 | `litellm` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 1.65.5 below 1.85.0 at MEDIUM as GHSA-hhww-mrg2-969h, after `aak update` and from the feed bundled with this build, measured. No pin. | not filed |
+| CVE-2026-145675 | 4.3 | `litellm` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports the record's four lines at MEDIUM from NVD's entry, after `aak update` and from the feed bundled with this build, measured; 1.107.0rc4 is not reported. No pin; the CVE-2026-136535 floor stays at 1.104.0. | not filed |
+
+CVSS is the CNA's CVSS 3.1 score in NVD's record: GitHub's for the CKAN records and VulnCheck's for
+the rest.
+
 ## 2026-12-07 (unreleased): 16 records the watcher has not filed, the last sixteen Langflow records of IBM's bulletin, three joined to rules of 2026-12-05, 3 new rules
 
 NVD published these sixteen records of IBM bulletin 7297616 on 3 Dec, and the watcher held them

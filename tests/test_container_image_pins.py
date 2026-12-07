@@ -813,8 +813,9 @@ def _docker_config(tmp_path: Path, image: str) -> list:
     ("czlonkowski/n8n-mcp:2.40.0", False),                  # not on Docker Hub
 ])
 def test_n8n_mcp_image_tag_reading(tmp_path: Path, ref: str, fires: bool) -> None:
-    findings = _docker_config(tmp_path, ref)
-    assert ([f.rule_id for f in findings] == [N8NMCP]) is fires
+    # Every tag below 2.57.4 is below the prototype-pollution rows' 2.98.1 too (2026-12-07).
+    findings = [f for f in _docker_config(tmp_path, ref) if f.rule_id == N8NMCP]
+    assert (len(findings) == 1) is fires
     if fires:
         assert findings[0].line_number == 9   # the image argument
 

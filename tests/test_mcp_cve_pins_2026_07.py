@@ -1544,19 +1544,21 @@ def test_ckan_later_release_passes(tmp_path: Path) -> None:
 
 
 def test_ckan_one_pin_carries_every_cve_its_floor_covers() -> None:
-    """One pin, five CVEs, and the last two arrived free.
+    """One pin, eight CVEs, and the last five arrived free.
 
     Three came from the 2026-08-15 batch, which shared a package and a fix
     version. CVE-2026-53509 (2026-08-22) is fixed in 0.4.106 and CVE-2026-61612
     (2026-09-21) in 0.4.108, both below this pin's 0.4.112 floor, so each was
     already being reported before it was published -- recorded here rather than
-    given a second pin that would report one dependency twice.
+    given a second pin that would report one dependency twice. CVE-2026-76895,
+    CVE-2026-76896 and CVE-2026-76897 (2026-12-07) were fixed in the vendor's
+    0.4.109, which npm never got, so 0.4.112 is their first published fix too.
     """
     from agent_audit_kit.rules.builtin import RULES
     refs = set(RULES[_CKAN].cve_references)
     assert refs == {
         "CVE-2026-73846", "CVE-2026-73845", "CVE-2026-73844", "CVE-2026-53509",
-        "CVE-2026-61612",
+        "CVE-2026-61612", "CVE-2026-76895", "CVE-2026-76896", "CVE-2026-76897",
     }
 
 

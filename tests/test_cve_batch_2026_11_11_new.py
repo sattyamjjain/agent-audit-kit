@@ -170,10 +170,12 @@ def test_trigger_dev_row() -> None:
 
 def test_trigger_dev_fixtures_positive_and_negative() -> None:
     root = CVES / "cve-2026-114090-trigger-dev"
-    assert [(f.rule_id, f.file_path, f.line_number) for f in mcp_cve_pins_2026_07.scan(root / "vulnerable")[0]] == [
+    # 4.5.3 is below the token-file rule's 4.8.2 floor too (2026-12-07), so keep to this rule.
+    assert [(f.rule_id, f.file_path, f.line_number) for f in mcp_cve_pins_2026_07.scan(root / "vulnerable")[0]
+            if f.rule_id == TRIGGERDEV] == [
         (TRIGGERDEV, "package.json", 8),
     ]
-    assert _pin_ids(root / "negative") == set()
+    assert TRIGGERDEV not in _pin_ids(root / "negative")
     assert TRIGGERDEV in {f.rule_id for f in run_scan(root / "vulnerable").findings}
     assert TRIGGERDEV not in {f.rule_id for f in run_scan(root / "negative").findings}
 

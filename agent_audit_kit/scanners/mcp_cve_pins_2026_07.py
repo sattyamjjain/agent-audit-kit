@@ -39,6 +39,10 @@ available) before shipping:
   - 9router                        >= 0.5.2   (CVE-2026-46339, CVE-2026-49353, CVE-2026-62312, CVE-2026-63732)
   - awslabs.aws-api-mcp-server     >= 1.3.47  (CVE-2026-16584; affected 0.2.13–1.3.46)
   - n8n-mcp                        >= 2.57.4  (CVE-2026-54052, CVE-2026-55608)
+  - n8n-mcp                        <  2.98.1  (CVE-2026-144960; a reserved key as a node
+    name, connection type or parameter path polluted Object.prototype. MEDIUM, its own
+    rule beside the CRITICAL 2.57.4 row; npm only, a stated version required, and the
+    images are rows in container_image_pins)
   - dbt-mcp                        >= 1.17.1  (CVE-2026-44968, CVE-2026-44970, CVE-2026-44969)
   - @apify/actors-mcp-server       >= 0.9.21  (CVE-2026-46341)
   - agentic-flow                   >= 2.0.14  (CVE-2026-58195)
@@ -80,7 +84,8 @@ available) before shipping:
   - neuro-cortex-memory            >= 3.18.0  (CVE-2026-49986; CLAUDE_PROJECT_DIR exec — floor
     is 3.18.0 per GHSA, not the 3.17.1 in NVD prose, which was never published)
   - @aborruso/ckan-mcp-server      >= 0.4.112 (CVE-2026-73846/73845/73844; cache-key collision,
-    prefix-only host check, verbose errors — one fix version, three CVEs)
+    prefix-only host check, verbose errors — one fix version, three CVEs. CVE-2026-76895,
+    CVE-2026-76896 and CVE-2026-76897, fixed in the unpublished 0.4.109, joined it)
   - @apify/actors-mcp-server       >= 0.10.11 (CVE-2026-50143 moved this floor up from
     the 0.9.21 of CVE-2026-46341 — same package and rule, higher floor)
   - codewhale                      >= 0.8.64  (CVE-2026-75858, CVE-2026-75857; rlm_eval and
@@ -343,6 +348,9 @@ available) before shipping:
     --mcp` serves MCP on every interface with no authentication, and its tools act
     with the developer's access token. The 3.x releases have no `--mcp`; a stated
     version is required)
+  - trigger.dev                    <  4.8.2   (CVE-2026-145065; the CLI, and from 4.0.1 its
+    MCP server's sign-in, saved the access token in a file other local users could
+    read. MEDIUM, its own rule beside the HIGH 4.5.4 row; a stated version required)
   - flowise                        >= 1.4.6, presence-only  (CVE-2026-119978; the custom
     function sandbox allowlists `langchain` and `mammoth`, so a caller writes a file
     into mammoth's folder and requires it. The route arrives in 1.4.6; the project
@@ -833,6 +841,16 @@ _PINS: tuple[_Pin, ...] = (
          fix_label="0.5.2"),
     _Pin("AAK-MCP-N8NMCP-CVE-2026-54052-001", "n8n-mcp", ("n8n-mcp",), (2, 57, 4),
          fix_label="2.57.4"),
+    # n8n-MCP: the workflow diff engine and auto-fixer used node names, connection types
+    # and parameter paths as object keys unchecked, so `__proto__` wrote onto
+    # Object.prototype, shared by every tenant in multi-tenant HTTP mode (CVE-2026-144960,
+    # MEDIUM, GHSA-ppgm-m8rg-4wqv: 2.98.0 or earlier). Read in the tarballs: 2.7.7, the
+    # first release, writes `connections[name][output]` with no check; 2.98.0 checks only
+    # property paths in the diff engine; 2.98.1 checks every key in both services. Its
+    # own rule: the row above is CRITICAL, and raising it would report 2.57.4 to 2.98.0
+    # as the tenant-backup flaw. `latest` is 2.106.0, so a stated version is required.
+    _Pin("AAK-MCP-N8NMCP-CVE-2026-144960-001", "n8n-mcp", ("n8n-mcp",), (2, 98, 1),
+         fix_label="2.98.1", requires_version=True, ecosystem="js"),
     # Floor raised 1.17.1 -> 1.20.0 on 2026-09-16 for CVE-2026-55837: the local
     # OAuth helper serves GET /dbt_platform_context unauthenticated with no Host
     # validation, handing out access and refresh tokens. 1.17.1 through 1.19.x
@@ -1180,6 +1198,10 @@ _PINS: tuple[_Pin, ...] = (
     # &/=/| in canonicalizeParams (CVE-2026-73846), prefix-only dati.gov.it host
     # check in isValidMqaServer (CVE-2026-73845), and verbatim upstream/exception
     # text in error paths (CVE-2026-73844). One pin, one fix version, three CVEs.
+    # CVE-2026-76895 (portal text in tool output), CVE-2026-76896 (source-portal probes)
+    # and CVE-2026-76897 (no Origin or Host check on /mcp), MEDIUM and fixed in the
+    # vendor's 0.4.109, which npm never got, joined it on 2026-12-07: 0.4.112 is the
+    # first published release with their fixes.
     _Pin("AAK-MCP-CKAN-CVE-2026-73846-001", "@aborruso/ckan-mcp-server",
          ("@aborruso/ckan-mcp-server",), (0, 4, 112), fix_label="0.4.112"),
     # letta (formerly MemGPT) carries four disclosed CVEs across its 0.4–0.16
@@ -2298,6 +2320,14 @@ _PINS: tuple[_Pin, ...] = (
     _Pin("AAK-MCP-TRIGGERDEV-CVE-2026-114090-001", "trigger.dev", ("trigger.dev",),
          (4, 5, 4), introduced=(4, 0, 0), fix_label="4.5.4 (affected from 4.0.0)",
          requires_version=True, ecosystem="js"),
+    # The same CLI saved the personal access token it signs in with in a file created with
+    # no mode, readable by other local users under a usual umask (CVE-2026-145065, MEDIUM,
+    # GHSA-38gm-2wgx-78rx: below 4.8.2). `login` writes it, and from 4.0.1 so does the stdio
+    # MCP server's sign-in (`mcpAuth`). Read in the tarballs: 1.0.1, the first release with
+    # code, and 4.8.1 pass no mode; 4.8.2 writes 0600 into a 0700 folder. Its own rule: the
+    # row above is HIGH and another flaw. `latest` is 4.9.3, so a stated version is required.
+    _Pin("AAK-MCP-TRIGGERDEV-CVE-2026-145065-001", "trigger.dev", ("trigger.dev",),
+         (4, 8, 2), fix_label="4.8.2", requires_version=True, ecosystem="js"),
     # --- 2026-11-11 (#847, #1168) ---
     # Flowise (npm `flowise`): POST /api/v1/node-custom-function runs a caller's
     # JavaScript in vm2's NodeVM with `require.external.modules` set from

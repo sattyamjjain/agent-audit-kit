@@ -315,6 +315,7 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-MCP-SDK-CVE-2026-52869-001": ["IAM-01", "AIS-08", "BCR-01"],
     "AAK-MCP-9ROUTER-CVE-2026-46339-001": ["IAM-01", "AIS-07", "STA-08"],
     "AAK-MCP-N8NMCP-CVE-2026-54052-001": ["IAM-01", "DSP-07", "STA-08"],
+    "AAK-MCP-N8NMCP-CVE-2026-144960-001": ["AIS-09", "AIS-07", "STA-08"],
     "AAK-MCP-DBTMCP-CVE-2026-44968-001": ["AIS-07", "DSP-17", "STA-08"],
     "AAK-MCP-APIFY-CVE-2026-46341-001": ["I&S-04", "STA-08"],
     "AAK-MCP-AGENTICFLOW-CVE-2026-58195-001": ["AIS-07", "STA-08"],
@@ -419,6 +420,7 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-MCP-LANGGRAPHSDK-CVE-2026-118667-001": ["AIS-07", "STA-08"],
     "AAK-MCP-DJUST-CVE-2026-113731-001": ["AIS-07", "STA-08"],
     "AAK-MCP-TRIGGERDEV-CVE-2026-114090-001": ["IAM-01", "I&S-04", "STA-08"],
+    "AAK-MCP-TRIGGERDEV-CVE-2026-145065-001": ["IAM-02", "DSP-17", "STA-08"],
     "AAK-MCP-OPENHUMAN-CVE-2026-54140-001": ["AIS-07", "STA-08"],
     "AAK-FLOWISE-CVE-2026-119978-001": ["AIS-07", "STA-08"],
     "AAK-MCP-CHROMEBRIDGE-CVE-2026-102878-001": ["I&S-04", "STA-08"],
@@ -15375,11 +15377,63 @@ _r(
         "`ghcr.io/czlonkowski/n8n-mcp-railway` images are read at a version tag (a "
         "`docker run` argument in an MCP config, an `image:` value, a Dockerfile "
         "`FROM` or Helm values); an untagged, `latest` or digest reference is not "
-        "reported, whichever release it resolves to. A file over 2 MB, or a lockfile "
+        "reported, whichever release it resolves to. Every release this rule reports "
+        "also fires AAK-MCP-N8NMCP-CVE-2026-144960-001, the MEDIUM prototype-pollution "
+        "rule. A file over 2 MB, or a lockfile "
         "over 32 MiB, is not read."
         " A declaration nested more than 64 levels deep in package.json, a TOML "
         "manifest or an MCP config (an MCP server more than 62) is still judged, and "
         "reported without a line; a lockfile entry keeps its line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-MCP-N8NMCP-CVE-2026-144960-001",
+    "n8n-MCP below 2.98.1: a reserved key as a node name, connection type or parameter path pollutes Object.prototype",
+    "n8n-MCP (`n8n-mcp` on npm, czlonkowski/n8n-mcp) edits n8n workflows for an MCP "
+    "client. Before 2.98.1 the workflow diff engine behind `n8n_update_partial_workflow` "
+    "and the auto-fixer behind `n8n_autofix_workflow` used node names, connection types "
+    "and parameter paths as object keys with no check, so a client that named a node "
+    "`__proto__`, or a workflow edited in n8n that held such a name, made the server "
+    "write onto `Object.prototype`, which every tenant's requests share in multi-tenant "
+    "HTTP mode (CVE-2026-144960, CVSS 3.1 5.4, CWE-1321, GHSA-ppgm-m8rg-4wqv: 2.98.0 or "
+    "earlier). Read in the npm tarballs: 2.7.7, the first release, writes "
+    "`workflow.connections[sourceNode.name][sourceOutput]` with no check; 2.98.0's diff "
+    "engine refuses the reserved keys in a property path but not as a node name or "
+    "connection type, and its auto-fixer checks no key at all; 2.98.1 checks every such key "
+    "(`isReservedObjectKey`) and reads only own properties in both services.",
+    Severity.MEDIUM,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `n8n-mcp` to 2.98.1 or later (2.106.0 was the newest) and pin it, and run "
+    "the `ghcr.io/czlonkowski/n8n-mcp` image at a 2.98.1 or later tag. Until then, do not "
+    "share one multi-tenant HTTP server between tenants that do not trust each other.",
+    sarif_name="N8nMcpWorkflowPrototypePollution",
+    cve_references=["CVE-2026-144960"],
+    owasp_mcp_references=["MCP04:2025"],
+    owasp_agentic_references=["ASI02", "ASI04"],
+    adversa_references=["ADV-SUPPLY-08"],
+    limitations=(
+        "Reports npm `n8n-mcp` below 2.98.1 where a version is stated: at the project root "
+        "only, package.json, the MCP configs AAK-SUPPLY-001 reads, claude_desktop_config.json "
+        "and the package-lock.json, pnpm-lock.yaml and yarn.lock lockfiles, a range that "
+        "admits an affected version included; and the `ghcr.io/czlonkowski/n8n-mcp` and "
+        "`ghcr.io/czlonkowski/n8n-mcp-railway` images at a version tag below 2.98.1 (a "
+        "`docker run` argument in an MCP config, an `image:` value, a Dockerfile `FROM` or "
+        "Helm values), where a two-part tag is reported only when its whole line is below "
+        "the floor, so `2.97` is and `2.98` is not. `latest` was 2.106.0 on 2026-12-07, so "
+        "an `npx` launch or an image reference that states no version is not reported. The "
+        "record names no lower bound and the diff engine ships in 2.7.7, the first npm "
+        "release, so every release below 2.98.1 is reported; below 2.57.4 "
+        "AAK-MCP-N8NMCP-CVE-2026-54052-001, the CRITICAL tenant-backup rule, fires as "
+        "well. The pollution reaches other tenants only in multi-tenant HTTP mode "
+        "(`ENABLE_MULTI_TENANT=true`); the rule reads the version, not the mode, so a "
+        "single-user stdio server is reported too. The dependency is not read when it is "
+        "declared in a sub-directory manifest (`packages/app/package.json`). A file over "
+        "2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 "
+        "levels deep in package.json, a TOML manifest or an MCP config (an MCP server more "
+        "than 62) is still judged, and reported without a line; a lockfile entry keeps its "
+        "line at any depth."
     ),
 )
 
@@ -17502,7 +17556,7 @@ _r(
 
 _r(
     "AAK-MCP-CKAN-CVE-2026-73846-001",
-    "@aborruso/ckan-mcp-server below 0.4.112 (cache-key collision, prefix-only host check, verbose errors)",
+    "@aborruso/ckan-mcp-server below 0.4.112 (cache-key collision, prefix-only host check, verbose errors, portal text in tool output, source-portal probes, no Origin check on /mcp)",
     "`@aborruso/ckan-mcp-server`, an MCP server for querying CKAN open-data "
     "portals, before 0.4.112 carries three related defects. `canonicalizeParams` "
     "in `src/utils/cache.ts` serialises request parameters without escaping "
@@ -17518,7 +17572,24 @@ _r(
     "response bodies and internal exception text — hostnames, internal IPs, "
     "database errors, stack fragments — back to the caller instead of a "
     "sanitised message (CVE-2026-73844, CVSS 3.7). All three are fixed in "
-    "0.4.112.",
+    "0.4.112. Three MEDIUM records the vendor fixed in 0.4.109 joined the rule on "
+    "2026-12-07. `ckan_package_show` and the other renderers put a dataset's title, "
+    "notes and resource fields into the tool result as the portal wrote them, so "
+    "whoever publishes a dataset, or runs the portal `server_url` names, writes text "
+    "the MCP client reads as the tool's own output (CVE-2026-76895, CVSS 3.1 6.9, "
+    "CWE-74, GHSA-c499-9f77-93m8). `ckan_list_resources`, with `check_source_portal` "
+    "on by default, sent requests to the scheme, host and port taken from a dataset's "
+    "resource URLs, outside `CKAN_ALLOWED_DOMAINS`, and told the caller whether each "
+    "answered (CVE-2026-76896, CVSS 3.1 4.0, CWE-918, GHSA-3369-fmrv-vh4j). The HTTP "
+    "transport's `/mcp` endpoint checked neither the Origin nor the Host header and "
+    "listened on every interface, so a web page the user opened could call its tools "
+    "(CVE-2026-76897, CVSS 3.1 6.1, CWE-352, GHSA-v3j5-c4v8-4pjr). Read in the npm "
+    "tarballs: 0.3.1 and 0.4.108 render the fields verbatim and build the transport "
+    "with no `enableDnsRebindingProtection`; source-portal probing first ships in "
+    "0.4.105; 0.4.112 fences portal text in an untrusted block (`wrapUntrusted`), "
+    "makes the probe opt-in and sets `enableDnsRebindingProtection` with host and "
+    "origin allow-lists on a 127.0.0.1 bind. npm and the git tags have no 0.4.109 to "
+    "0.4.111, so 0.4.112 is the first release that carries those fixes.",
     Severity.MEDIUM,
     Category.SUPPLY_CHAIN,
     "Upgrade `@aborruso/ckan-mcp-server` to >= 0.4.112 and pin it. The three "
@@ -17526,7 +17597,10 @@ _r(
     "structured, escaped encoding rather than string concatenation; validate a "
     "caller-supplied host by parsing the URL and comparing the resolved host "
     "exactly, never by prefix-matching the raw string; and return a generic "
-    "error to the caller while logging the detail server-side.",
+    "error to the caller while logging the detail server-side. Until the upgrade, "
+    "run it over stdio or keep its HTTP port on localhost, pass "
+    "`check_source_portal: false`, and treat what its tools return as text a "
+    "portal's publisher wrote.",
     sarif_name="CkanMcpServerCacheAndHostValidation",
     cve_references=[
         "CVE-2026-73846", "CVE-2026-73845", "CVE-2026-73844", "CVE-2026-53509",
@@ -17534,6 +17608,10 @@ _r(
         # `validateServerUrl` SSRF guard, which checks the hostname string and
         # never resolves it. Fixed in 0.4.108, below this pin's 0.4.112 floor.
         "CVE-2026-61612",
+        # 2026-12-07, not filed: portal text in tool output, source-portal probes
+        # and no Origin or Host check on /mcp. The vendor's 0.4.109 was never
+        # published, so 0.4.112, this floor, is the first release with the fixes.
+        "CVE-2026-76895", "CVE-2026-76896", "CVE-2026-76897",
     ],
     owasp_mcp_references=["MCP04:2025", "MCP05:2025"],
     owasp_agentic_references=["ASI02", "ASI04"],
@@ -17546,8 +17624,17 @@ _r(
         "the lowest version a range allows and reporting a reference that states no "
         "version. The dependency is not read when it is declared in a sub-directory "
         "manifest (`packages/app/package.json`) or in a lockfile format the reader does not parse "
-        "(a Yarn 2+ `yarn.lock`). A file over 2 MB, or a lockfile over 32 MiB, is not "
-        "read."
+        "(a Yarn 2+ `yarn.lock`). CVE-2026-76895, CVE-2026-76896 and CVE-2026-76897 "
+        "name no lower bound and are reported on every release below 0.4.112; "
+        "source-portal probing first ships in 0.4.105, so for CVE-2026-76896 the older "
+        "releases are reported for the rule's other flaws. The vendor's log calls the "
+        "0.4.109 change to tool output containment, not a full fix: at 0.4.112 and "
+        "0.4.147 the `json` output mode still returns a dataset's `notes` as the portal "
+        "wrote it, and the rule takes 0.4.112 as fixed, as the advisory does. It reads "
+        "the version, not the transport, so a server run over stdio is reported for "
+        "CVE-2026-76897 too. The three records name the GitHub project alone, so "
+        "AAK-KNOWN-VULN-001 reports none of them. A file over 2 MB, or a lockfile over "
+        "32 MiB, is not read."
         " A declaration nested more than 64 levels deep in package.json, a TOML "
         "manifest or an MCP config (an MCP server more than 62) is still judged, and "
         "reported without a line; a lockfile entry keeps its line at any depth."
@@ -25026,7 +25113,60 @@ _r(
         "reads the version, not whether `trigger dev` runs with `--mcp`, so a project that "
         "never passes the flag, or that runs only the stdio `trigger.dev mcp` command, is "
         "reported too. `@trigger.dev/cli-v3`, the name the advisory gives, is not on npm "
-        "and is not matched. A file over 2 MB, or a lockfile over 32 MiB, is not read."
+        "and is not matched. Every release this rule reports also fires "
+        "AAK-MCP-TRIGGERDEV-CVE-2026-145065-001, the MEDIUM token-file rule. A file over "
+        "2 MB, or a lockfile over 32 MiB, is not read."
+        " A declaration nested more than 64 levels deep in package.json, a TOML "
+        "manifest or an MCP config (an MCP server more than 62) is still judged, and "
+        "reported without a line; a lockfile entry keeps its line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-MCP-TRIGGERDEV-CVE-2026-145065-001",
+    "Trigger.dev CLI below 4.8.2: the personal access token it signs in with is saved in a file other local users can read",
+    "The Trigger.dev CLI (npm `trigger.dev`, published from packages/cli-v3 of "
+    "triggerdotdev/trigger.dev) saves the personal access token it signs in with to a JSON "
+    "file in its config folder (`trigger/config.json` under the XDG config directory in "
+    "4.8.1). Before 4.8.2 `writeAuthConfigFile` created the folder and the file with no "
+    "mode, so under a usual umask any local user could read them, and another account on "
+    "a shared host, CI runner or container could take the token and act in every "
+    "organization its owner belongs to (CVE-2026-145065, CVSS 3.1 5.5, CWE-256, "
+    "GHSA-38gm-2wgx-78rx). The CLI's `login` writes the file, and so, from 4.0.1, does the "
+    "sign-in of its stdio MCP server (`mcpAuth`, run by `trigger.dev mcp`), which an MCP "
+    "client starts with `npx trigger.dev mcp`; the `trigger dev --mcp` server of 4.0.0 to "
+    "4.5.3 calls Trigger.dev with the same stored token. Read in the npm tarballs: 1.0.1, "
+    "the first release with code, and 4.8.1 write the file with no mode; 4.8.2 creates "
+    "the folder 0700, writes the token to a new 0600 file it renames into place, and "
+    "narrows the legacy `default.json` to 0600.",
+    Severity.MEDIUM,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `trigger.dev` to 4.8.2 or later and pin it. 4.8.2 narrows the file only when "
+    "it next writes it, so after upgrading sign in again or `chmod 600` the existing file "
+    "and `chmod 700` its folder, and revoke a token that a shared host or runner has held. "
+    "In CI, pass the token in `TRIGGER_ACCESS_TOKEN` rather than signing in.",
+    sarif_name="TriggerDevCliTokenFileReadable",
+    cve_references=["CVE-2026-145065"],
+    owasp_mcp_references=["MCP01:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI03", "ASI04"],
+    adversa_references=["ADV-TOKEN-06"],
+    limitations=(
+        "Reports an npm reference to `trigger.dev` below 4.8.2 that states a version: a "
+        "package.json or lockfile entry, or the package in an MCP config or a package.json "
+        "script, reporting a range that admits an affected version. `latest` was 4.9.3 on "
+        "2026-12-07 and states no version, so `npx trigger.dev@latest mcp` is not reported. "
+        "The record names no lower bound and every release with code writes the token with "
+        "no mode, so every release below 4.8.2 is reported: the MCP sign-in ships from "
+        "4.0.1, and older releases are reported for the CLI's `login` alone. 2.3.18, an "
+        "empty placeholder, sorts inside the range and is reported. A pre-release reads as "
+        "its release, so the 4.8.0 webhook previews read as 4.8.0 and are reported. "
+        "Snapshot builds published as `0.0.0-<name>-<date>` read as 0.0.0 and are reported, "
+        "though those cut after 4.8.2 carry the fix. It reads the version, not the file's "
+        "mode on any host, and not whether the token was written by `login`, by the MCP "
+        "server or never. From 4.0.0 below 4.5.4 AAK-MCP-TRIGGERDEV-CVE-2026-114090-001, "
+        "the HIGH `--mcp` rule, fires as well. A file over 2 MB, or a lockfile over 32 MiB, "
+        "is not read."
         " A declaration nested more than 64 levels deep in package.json, a TOML "
         "manifest or an MCP config (an MCP server more than 62) is still judged, and "
         "reported without a line; a lockfile entry keeps its line at any depth."

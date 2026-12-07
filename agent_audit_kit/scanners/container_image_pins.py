@@ -475,6 +475,20 @@ _PINS: tuple[_ImagePin, ...] = (
         (2, 57, 4), "below 2.57.4", "Fixed in 2.57.4.",
         ("CVE-2026-54052", "CVE-2026-55608"),
     ),
+    # n8n-mcp, CVE-2026-144960 below 2.98.1: prototype pollution through the workflow diff
+    # engine and auto-fixer, shared across tenants in HTTP multi-tenant mode. Both images
+    # carry 2.98.0 (revision 74fe603f) and 2.98.1 (79270197, the npm release's commit) tags.
+    # On 2026-12-07 `2.98` was the 2.98.1 digest and `latest` a rebuild of 2.106.0's commit,
+    # both fixed.
+    _ImagePin(
+        "AAK-MCP-N8NMCP-CVE-2026-144960-001", "n8n-mcp", "ghcr.io/czlonkowski/n8n-mcp",
+        (2, 98, 1), "below 2.98.1", "Fixed in 2.98.1.", ("CVE-2026-144960",),
+    ),
+    _ImagePin(
+        "AAK-MCP-N8NMCP-CVE-2026-144960-001", "n8n-mcp",
+        "ghcr.io/czlonkowski/n8n-mcp-railway",
+        (2, 98, 1), "below 2.98.1", "Fixed in 2.98.1.", ("CVE-2026-144960",),
+    ),
     # mcp-atlassian (PyPI): CVE-2026-27825 and CVE-2026-27826 below 0.17.0, the
     # `mcp_atlassian` module's pair, and CVE-2026-73498 below 0.22.0, the pin
     # table's row. `docker-publish.yml` tags each `v*.*.*` release as its version,
