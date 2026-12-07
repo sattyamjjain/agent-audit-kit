@@ -12,6 +12,7 @@ and checks that the rule no longer fires before it writes anything.
 
 from __future__ import annotations
 
+import hashlib
 import os
 import subprocess
 import sys
@@ -186,13 +187,19 @@ def test_a_crafted_requirements_file_raises_in_linear_time(tmp_path: Path) -> No
 
 
 def test_a_manifest_over_the_limit_is_left_alone(tmp_path: Path) -> None:
-    """The rules do not read a manifest over 2 MB, so the fix does not rewrite one."""
-    before = "x\n" * 1_100_000 + "langchain-core==1.2.21\n"
-    (tmp_path / "requirements.txt").write_bytes((before).encode("utf-8"))
-    action, text = _fixed(tmp_path, "requirements.txt", "AAK-LANGCHAIN-001")
+    """The rules do not read a manifest over 2 MB, so the fix does not rewrite one.
+
+    The file is compared by its digest. A failed `==` between two 1.1M-line strings
+    has pytest explain it with `difflib.ndiff`, which is quadratic: when this test
+    wrote the file with `write_text`, CRLF on Windows, the comparison failed there
+    and the leg sat in the explanation until the job's 60-minute timeout."""
+    before = ("x\n" * 1_100_000 + "langchain-core==1.2.21\n").encode("utf-8")
+    (tmp_path / "requirements.txt").write_bytes(before)
+    action = fix._apply_fix(tmp_path, "AAK-LANGCHAIN-001", "requirements.txt", dry_run=False)
     assert action is not None and not action.applied
     assert "over 2 MB" in action.description
-    assert text == before
+    after = (tmp_path / "requirements.txt").read_bytes()
+    assert (len(after), hashlib.sha256(after).hexdigest()) == (len(before), hashlib.sha256(before).hexdigest())
 
 
 @pytest.mark.parametrize("target", ["outside the project", "inside the project"])
