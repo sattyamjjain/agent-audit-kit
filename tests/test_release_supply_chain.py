@@ -9,7 +9,10 @@ shape that fixes each:
 
 - release.yml writes no attestation itself; build-and-attest.yml, which
   release.yml's `build` job calls, attests the wheel and sdist (`dist/*`), the
-  pushed image and the image's SBOM, and no build there touches `type=gha`;
+  pushed image and the image's SBOM, and each standalone binary archive on the
+  runner that built and smoke-tested it, and no build there touches `type=gha`;
+- the binaries' checksums file is signed with the rule bundle and attached with
+  the archives;
 - `pypi` publishes the files the build attested, and the build sits behind the
   same three gates as every publishing job;
 - the caller hands the reusable workflow no secrets, and a dry run
@@ -136,6 +139,60 @@ def test_the_image_and_its_sbom_are_attested_by_digest() -> None:
     }
 
 
+def test_each_binary_is_attested_on_the_runner_that_smoke_tested_it() -> None:
+    """Built from the wheel the job above attested, smoke-tested on its own
+    runner, and only then attested and handed on."""
+    binaries = _jobs(BUILD)["binaries"]
+    assert _needs(binaries) == {"version", "wheel"}
+    assert binaries["permissions"] == {"contents": "read", "id-token": "write", "attestations": "write"}
+    [attest] = _attest_steps(binaries)
+    assert attest["with"] == {"subject-path": "${{ steps.name.outputs.archive }}"}
+    assert attest["if"] == "inputs.push"
+    steps = _steps(binaries)
+    names = [s.get("name", "") for s in steps]
+    [download] = [s for s in steps if str(s.get("uses", "")).startswith("actions/download-artifact@")]
+    assert download["with"]["name"] == "dist"
+    smokes = [i for i, name in enumerate(names) if name.startswith("Smoke-test")]
+    builds = [i for i, name in enumerate(names) if name.startswith("Build (")]
+    keep = names.index("Keep the binary for the checksums")
+    assert len(smokes) == 3 and len(builds) == 2
+    assert max(builds) < min(smokes) and max(smokes) < names.index(attest["name"]) < keep
+    runs = "\n".join(str(s.get("run", "")) for s in steps)
+    assert "packaging/pyinstaller/build.py" in runs and runs.count("packaging/pyinstaller/smoke.py") == 3
+    assert "--network none" in runs and "sandbox-exec" in runs
+    for step in steps:
+        if str(step.get("uses", "")).startswith("actions/checkout@"):
+            assert step["with"]["persist-credentials"] is False
+
+
+def test_the_checksums_file_is_signed_and_attached_with_the_archives() -> None:
+    outputs = _triggers(BUILD)["workflow_call"]["outputs"]
+    assert outputs["binaries-artifact"]["value"] == "${{ jobs.binaries-checksums.outputs.artifact }}"
+    assert outputs["checksums-file"]["value"] == "${{ jobs.binaries-checksums.outputs.checksums }}"
+    checksums = _jobs(BUILD)["binaries-checksums"]
+    assert _needs(checksums) == {"version", "binaries"} and checksums["permissions"] == {"contents": "read"}
+    [upload] = [s for s in _steps(checksums) if str(s.get("uses", "")).startswith("actions/upload-artifact@")]
+    assert checksums["outputs"]["artifact"] == upload["with"]["name"] == "binaries"
+    assert "packaging/assets.py checksums" in "\n".join(str(s.get("run", "")) for s in _steps(checksums))
+
+    jobs = _jobs(RELEASE)
+    sign = jobs["bundle-and-sign"]
+    assert _needs(sign) == GATES | {"build"}
+    assert sign["env"]["CHECKSUMS"] == "${{ needs.build.outputs.checksums-file }}"
+    [sigstore] = [s for s in _steps(sign) if str(s.get("uses", "")).startswith("sigstore/gh-action-sigstore-python@")]
+    assert "${{ env.CHECKSUMS }}" in sigstore["with"]["inputs"].splitlines()
+    runs = "\n".join(str(s.get("run", "")) for s in _steps(sign))
+    assert 'sha256sum --check --strict "$CHECKSUMS"' in runs
+
+    release = _steps(jobs["github-release"])
+    downloads = {
+        (s.get("with") or {}).get("name") for s in release if str(s.get("uses", "")).startswith("actions/download-artifact@")
+    }
+    assert "${{ needs.build.outputs.binaries-artifact }}" in downloads
+    [create] = [s for s in release if s.get("name") == "Create release"]
+    assert "binaries/agent-audit-kit_*" in create["with"]["files"].split()
+
+
 def test_no_build_reads_or_writes_the_shared_actions_cache() -> None:
     code = [line for line in BUILD.read_text(encoding="utf-8").splitlines() if not line.lstrip().startswith("#")]
     assert not [line for line in code if "type=gha" in line]
@@ -194,7 +251,9 @@ def test_a_dry_run_pushes_nothing_and_attests_nothing() -> None:
     # The CI templates job (scripts/render_ci_templates.py) needs a pushed digest,
     # so a dry run skips it whole, besides its attest step's own gate.
     assert _jobs(BUILD)["ci-templates"]["if"] == "inputs.push"
-    assert gated == 7, gated
+    # The binaries job runs on a dry run: only its attest step is gated.
+    assert "if" not in _jobs(BUILD)["binaries"]
+    assert gated == 8, gated
 
 
 def _version_script() -> str:
@@ -250,6 +309,9 @@ def test_verify_attestations_uses_the_documented_signer_and_gates_nothing() -> N
         "https://slsa.dev/provenance/v1 https://cyclonedx.org/bom", '"$DIGEST"',
         "pypi-attestations verify pypi", "verify-bundle assets/rules.json",
         "refuses assets/rules.json", "refuses tampered/rules.json", "scan /project --format json --fail-on none",
+        'verify-bundle "bin/$sums" --signature "bin/$sums.sigstore.json" --tag "$GITHUB_REF_NAME"',
+        'sha256sum --check --strict "$sums"', 'gh attestation verify "bin/$archive"',
+        '"$aak" scan "$GITHUB_WORKSPACE/tests/fixtures/cves/cve-2026-94044-mcp-route/vulnerable"',
     ):
         assert needed in runs, needed
     pinned = job["env"]["PYPI_ATTESTATIONS_VERSION"]
@@ -270,7 +332,8 @@ def test_the_verify_page_names_the_signer_and_is_in_the_nav() -> None:
         sys.path.pop(0)
     assert "verify.md" in nav_sources((REPO / "mkdocs.yml").read_text(encoding="utf-8"))
     body = next(s["with"]["body"] for s in _steps(_jobs(RELEASE)["github-release"]) if s.get("name") == "Create release")
-    assert body.count(f"--signer-workflow {SIGNER}") == 2
+    assert body.count(f"--signer-workflow {SIGNER}") == 3
+    assert "## The standalone binaries" in doc and 'gh attestation verify "$A"' in doc
 
 
 # ---- pins ------------------------------------------------------------------------------

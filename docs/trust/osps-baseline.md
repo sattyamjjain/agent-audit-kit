@@ -32,7 +32,7 @@ confirm** (true or false only the account owner can see).
 | OSPS-LE-02.01 | The source license is OSI- or FSF-approved | Met | Apache-2.0: `LICENSE`, and `license = "Apache-2.0"` in `pyproject.toml` |
 | OSPS-LE-02.02 | The released assets' license is OSI- or FSF-approved | Met | The wheel and sdist carry the `pyproject.toml` license, Apache-2.0. The image is labelled `org.opencontainers.image.licenses=Apache-2.0` in `.github/workflows/release.yml` |
 | OSPS-LE-03.01 | The source license is in a LICENSE or COPYING file or directory | Met | `LICENSE` at the repository root |
-| OSPS-LE-03.02 | The released assets include the license | Met | The sdist includes `LICENSE`, the wheel carries it under `*.dist-info/licenses/`, and `.dockerignore` lets `LICENSE` into the image |
+| OSPS-LE-03.02 | The released assets include the license | Met | The sdist includes `LICENSE`, the wheel carries it under `*.dist-info/licenses/`, `.dockerignore` lets `LICENSE` into the image, and each binary archive holds `LICENSE` and, under `licenses/`, the licence of every package it bundles (`packaging/pyinstaller/build.py`) |
 | OSPS-QA-01.01 | The repository is publicly readable at a static URL | Met | https://github.com/sattyamjjain/agent-audit-kit |
 | OSPS-QA-01.02 | A public record of every change, who made it and when | Met | The [commit history](https://github.com/sattyamjjain/agent-audit-kit/commits/main) on GitHub, with each commit's author and date |
 | OSPS-QA-02.01 | A list of the direct dependencies | Met | `dependencies` and the optional extras in `pyproject.toml`, and the hash-pinned `requirements-lock.txt` |

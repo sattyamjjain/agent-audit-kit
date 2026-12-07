@@ -45,6 +45,11 @@ RELEASE_CRITICAL = (
     ".dockerignore",
     ".pre-commit-hooks.yaml",
     "ci/gitlab/agent-audit-kit.gitlab-ci.yml",
+    # What the standalone binaries are built from and bundle (the spec, the
+    # pinned lock) and the table that names their targets.
+    "packaging/assets.py",
+    "packaging/pyinstaller/aak.spec",
+    "packaging/pyinstaller/requirements.txt",
     "scripts/release_sbom.py",
     "scripts/sync_repo_metadata.py",
     "scripts/check_cve_deferrals.py",

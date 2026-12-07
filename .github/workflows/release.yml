@@ -317,17 +317,18 @@ jobs:
           python scripts/check_bundled_feeds.py --release-time "$(git log -1 --format=%cI)" --max-lag-days 2
 
   # --------------------------------------------------------------------------
-  # 1. Build and attest the wheel, the sdist and the image.
+  # 1. Build and attest the wheel, the sdist, the image and the binaries.
   #
   #    build-and-attest.yml builds them, smoke-tests and pushes the image to
-  #    GHCR, and attests each with SLSA build provenance (and the image with a
-  #    CycloneDX SBOM), signed by that reusable workflow rather than by this
-  #    one: SLSA v1 Build L3 (docs/verify.md). Behind the same three gates as
-  #    every publishing job. No `secrets:` are passed: GitHub hands a called
-  #    workflow GITHUB_TOKEN by itself, and the build needs nothing else.
+  #    GHCR, smoke-tests each standalone binary on its own runner, and attests
+  #    each with SLSA build provenance (and the image with a CycloneDX SBOM),
+  #    signed by that reusable workflow rather than by this one: SLSA v1 Build
+  #    L3 (docs/verify.md). Behind the same three gates as every publishing
+  #    job. No `secrets:` are passed: GitHub hands a called workflow
+  #    GITHUB_TOKEN by itself, and the build needs nothing else.
   # --------------------------------------------------------------------------
   build:
-    name: Build and attest the wheel and image
+    name: Build and attest the wheel, image and binaries
     needs: [bundled-feeds, cve-response-gate, test]
     uses: ./.github/workflows/build-and-attest.yml
     with:
@@ -367,19 +368,37 @@ jobs:
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
   # --------------------------------------------------------------------------
-  # 3. Sign the rule bundle + SBOMs with Sigstore (keyless OIDC)
+  # 3. Sign the rule bundle, the SBOMs and the binaries' checksums file with
+  #    Sigstore (keyless OIDC). It waits for the build only for that file.
   # --------------------------------------------------------------------------
   bundle-and-sign:
     name: Rule bundle + SBOM (Sigstore)
-    needs: [bundled-feeds, cve-response-gate, test]
+    needs: [bundled-feeds, cve-response-gate, test, build]
     runs-on: ubuntu-latest
     permissions:
       id-token: write
       contents: read
+    env:
+      CHECKSUMS: ${{ needs.build.outputs.checksums-file }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - name: Download the attested binaries
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.build.outputs.binaries-artifact }}
+          path: ${{ runner.temp }}/binaries
+
+      # Signed beside the other files, so its .sigstore.json joins the signed
+      # bundle; only a file the six archives match is signed.
+      - name: The checksums file names the archives the build attested
+        run: |
+          set -euo pipefail
+          (cd "$RUNNER_TEMP/binaries" && sha256sum --check --strict "$CHECKSUMS")
+          test "$(wc -l < "$RUNNER_TEMP/binaries/$CHECKSUMS")" -eq 6
+          cp "$RUNNER_TEMP/binaries/$CHECKSUMS" .
 
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -416,6 +435,7 @@ jobs:
             rules.json
             sbom.cdx.json
             sbom.spdx.json
+            ${{ env.CHECKSUMS }}
           # Keep sigs in the workflow; we attach them ourselves in github-release.
           release-signing-artifacts: false
           upload-signing-artifacts: true
@@ -487,6 +507,12 @@ jobs:
           name: signed-bundle
           path: signed
 
+      - name: Download the binaries and their checksums file
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.build.outputs.binaries-artifact }}
+          path: binaries
+
       - name: Download the VS Code extension package
         if: needs.vscode-extension.outputs.vsix != ''
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -523,6 +549,7 @@ jobs:
             signed/*.sigstore
             signed/*.sigstore.json
             signed/*.sig
+            binaries/agent-audit-kit_*
             vsix/*.vsix
             agent-audit-kit-codex-*.zip
           body: |
@@ -547,6 +574,19 @@ jobs:
                 fail-on: high
             ```
 
+            **Standalone binaries** (no Python needed; unpack, then run `aak`, [docs/install.md](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/install.md)):
+
+            | Platform | Archive | Extras |
+            |---|---|---|
+            | Linux x86_64 (glibc 2.28+) | `agent-audit-kit_${{ steps.version.outputs.version }}_linux_amd64.tar.gz` | taint, verify, pdf |
+            | Linux arm64 (glibc 2.28+) | `agent-audit-kit_${{ steps.version.outputs.version }}_linux_arm64.tar.gz` | taint, verify, pdf |
+            | macOS Apple silicon | `agent-audit-kit_${{ steps.version.outputs.version }}_darwin_arm64.tar.gz` | taint, verify, pdf |
+            | macOS Intel | `agent-audit-kit_${{ steps.version.outputs.version }}_darwin_amd64.tar.gz` | taint, pdf |
+            | Windows x64 | `agent-audit-kit_${{ steps.version.outputs.version }}_windows_amd64.zip` | taint, verify, pdf |
+            | Windows arm64 | `agent-audit-kit_${{ steps.version.outputs.version }}_windows_arm64.zip` | taint, pdf |
+
+            `agent-audit-kit_${{ steps.version.outputs.version }}_checksums.txt` lists their SHA-256 and carries a Sigstore signature. The binaries are not code-signed: on macOS, a browser download needs `xattr -dr com.apple.quarantine` on the unpacked directory, and Windows SmartScreen or an antivirus may warn on a new release.
+
             **Editors and agent plugins:**
 
             - `agent-audit-kit-${{ steps.version.outputs.version }}.vsix` — the VS Code extension, for **Extensions: Install from VSIX...** (attached when this release packaged it)
@@ -564,7 +604,7 @@ jobs:
             agent-audit-kit verify-bundle rules.json --signature rules.json.sigstore.json --tag ${{ github.ref_name }}
             ```
 
-            - The wheel, the sdist and the image carry SLSA build provenance signed by `build-and-attest.yml`, and the image a CycloneDX SBOM attestation. Verify them with the GitHub CLI ([docs/verify.md](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/verify.md)):
+            - The wheel, the sdist, the image and each binary archive carry SLSA build provenance signed by `build-and-attest.yml`, and the image a CycloneDX SBOM attestation. Verify them with the GitHub CLI ([docs/verify.md](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/verify.md)):
 
             ```bash
             gh attestation verify oci://ghcr.io/sattyamjjain/agent-audit-kit:${{ steps.version.outputs.version }} \
@@ -573,6 +613,10 @@ jobs:
               --source-ref refs/tags/${{ github.ref_name }} --deny-self-hosted-runners
             pip download agent-audit-kit==${{ steps.version.outputs.version }} --no-deps --dest aak-dl
             gh attestation verify aak-dl/agent_audit_kit-${{ steps.version.outputs.version }}-py3-none-any.whl \
+              --repo sattyamjjain/agent-audit-kit \
+              --signer-workflow sattyamjjain/agent-audit-kit/.github/workflows/build-and-attest.yml \
+              --source-ref refs/tags/${{ github.ref_name }} --deny-self-hosted-runners
+            gh attestation verify agent-audit-kit_${{ steps.version.outputs.version }}_linux_amd64.tar.gz \
               --repo sattyamjjain/agent-audit-kit \
               --signer-workflow sattyamjjain/agent-audit-kit/.github/workflows/build-and-attest.yml \
               --source-ref refs/tags/${{ github.ref_name }} --deny-self-hosted-runners
@@ -1076,8 +1120,10 @@ jobs:
   #    commands against what was published: the image's provenance and SBOM
   #    attestations, the wheel's and sdist's provenance, PyPI's PEP 740
   #    attestations, the bytes PyPI serves against the attested ones, the
-  #    image's documented `docker run`, the package SBOM's components, and
-  #    `verify-bundle` with two refusals. It gates nothing (no job needs it, and
+  #    image's documented `docker run`, the package SBOM's components,
+  #    `verify-bundle` with two refusals, and the binaries: their signed
+  #    checksums, each archive's provenance, and a run of the Linux x86_64
+  #    binary. It gates nothing (no job needs it, and
   #    everything it checks is already published); a failure turns the run red.
   # --------------------------------------------------------------------------
   verify-attestations:
@@ -1241,3 +1287,31 @@ jobs:
           refuses assets/rules.json --signature assets/rules.json.sigstore.json --tag v0.0.0
           refuses tampered/rules.json --signature assets/rules.json.sigstore.json --tag "$GITHUB_REF_NAME"
           echo "Image ${VERSION}: runs; sbom.cdx.json: ${components} components; verify-bundle: accepts the release, refuses a wrong tag and a changed byte." >> "$GITHUB_STEP_SUMMARY"
+
+      # docs/verify.md's binary block, on the release's own assets: the signed
+      # checksums file names all six archives and matches them, each archive's
+      # provenance names build-and-attest.yml at this tag, and the Linux x86_64
+      # binary, unpacked, runs the image's smoke scan.
+      - name: The binaries match the signed checksums, are attested, and run
+        working-directory: ${{ runner.temp }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --dir bin \
+            --pattern "agent-audit-kit_${VERSION}_*"
+          sums="agent-audit-kit_${VERSION}_checksums.txt"
+          aak-env/bin/agent-audit-kit verify-bundle "bin/$sums" --signature "bin/$sums.sigstore.json" --tag "$GITHUB_REF_NAME"
+          (cd bin && sha256sum --check --strict "$sums")
+          test "$(wc -l < "bin/$sums")" -eq 6
+          while read -r _digest archive; do
+            gh attestation verify "bin/$archive" --repo "$GITHUB_REPOSITORY" \
+              --signer-workflow "$SIGNER" --source-ref "$GITHUB_REF" --deny-self-hosted-runners < /dev/null
+          done < "bin/$sums"
+          tar -xzf "bin/agent-audit-kit_${VERSION}_linux_amd64.tar.gz" -C bin
+          aak="bin/agent-audit-kit_${VERSION}_linux_amd64/aak"
+          grep -q "version ${VERSION}" <<< "$("$aak" --version)"
+          "$aak" scan "$GITHUB_WORKSPACE/tests/fixtures/cves/cve-2026-94044-mcp-route/vulnerable" --format json --fail-on none -o bin-smoke.json
+          python3 -c 'import json; ids = {f["ruleId"] for f in json.load(open("bin-smoke.json"))["findings"]}; assert "AAK-MCP-015" in ids, sorted(ids)'
+          echo "Binaries: six archives match the signed ${sums}, each attested by build-and-attest.yml; linux_amd64 runs." >> "$GITHUB_STEP_SUMMARY"

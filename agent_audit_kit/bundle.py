@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import sys
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any, Callable
@@ -220,6 +221,13 @@ def verify_file(
         from sigstore.models import Bundle
         from sigstore.verify import Verifier
     except ImportError:
+        if getattr(sys, "frozen", False):
+            # A standalone binary built for a platform sigstore has no wheel for
+            # (packaging/assets.py TARGETS); pip cannot add it to a binary.
+            return False, (
+                "this binary was built without signature verification (no sigstore wheel for its "
+                'platform): verify with pip install "agent-audit-kit[verify]" or the Sigstore CLI'
+            )
         return False, 'sigstore is not installed: pip install "agent-audit-kit[verify]" and re-run'
     try:
         signed = Bundle.from_json(signature_path.read_bytes())

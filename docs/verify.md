@@ -2,15 +2,18 @@
 
 Each `vX.Y.Z` tag publishes the package to PyPI, the container image to
 `ghcr.io/sattyamjjain/agent-audit-kit:X.Y.Z` (the version without its `v`), and a
-GitHub Release with the rule bundle, the package SBOMs and the feed bundle. This
-page gives the command that checks each one, and says what a passing check means.
+GitHub Release with the standalone binaries, the rule bundle, the package SBOMs,
+the feed bundle and the CI templates. This page gives the command that checks
+each one, and says what a passing check means.
 
 ## What is claimed
 
-- **SLSA v1 Build L3 for the wheel, the sdist and the image.** They are built on
-  GitHub-hosted runners by `.github/workflows/build-and-attest.yml`, a reusable
-  workflow that `release.yml` calls on the tag. That workflow signs a SLSA build
-  provenance attestation for each file and for the image, and a CycloneDX SBOM
+- **SLSA v1 Build L3 for the wheel, the sdist, the image, the CI templates
+  archive and each standalone binary archive.** They are built on GitHub-hosted
+  runners by
+  `.github/workflows/build-and-attest.yml`, a reusable workflow that
+  `release.yml` calls on the tag. That workflow signs a SLSA build provenance
+  attestation for each file and for the image, and a CycloneDX SBOM
   attestation for the image. The signer is the reusable workflow, not the
   release workflow that holds the publishing environment, which is
   [GitHub's route to Build L3](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/increase-security-rating).
@@ -19,8 +22,11 @@ page gives the command that checks each one, and says what a passing check means
 - **PEP 740 attestations on PyPI** for the wheel and the sdist, made by
   `release.yml` when it publishes them through PyPI's Trusted Publishing.
 - **Sigstore signatures, no SLSA level,** for the rule bundle (`rules.json`), the
-  package SBOMs (`sbom.cdx.json`, `sbom.spdx.json`) and the feed bundle
+  package SBOMs (`sbom.cdx.json`, `sbom.spdx.json`), the binaries' checksums file
+  (`agent-audit-kit_X.Y.Z_checksums.txt`) and the feed bundle
   (`aak-feeds-X.Y.Z.tar.gz`). `release.yml` signs them with keyless signing.
+- **No Apple or Microsoft code signature** on the binaries' executables yet:
+  [Install](install.md#standalone-binaries) says what that means on each OS.
 
 This holds from the first release built by `build-and-attest.yml` (the CHANGELOG
 entry that adds it names the version). [Older releases](#older-releases) differ.
@@ -138,6 +144,40 @@ agent-audit-kit verify-bundle "aak-feeds-$V.tar.gz" \
 `aak update --import` checks the same signature before it installs anything:
 [Feeds on a host with no network](how-to/air-gapped-ci.md).
 
+## The standalone binaries
+
+Each archive was built, smoke-tested and attested on its own runner. Download
+yours and check that `build-and-attest.yml` built it from the release tag:
+
+```bash
+A=agent-audit-kit_${V}_linux_amd64.tar.gz
+gh release download "v$V" --repo sattyamjjain/agent-audit-kit --pattern "$A"
+gh attestation verify "$A" \
+  --repo sattyamjjain/agent-audit-kit \
+  --signer-workflow sattyamjjain/agent-audit-kit/.github/workflows/build-and-attest.yml \
+  --source-ref "refs/tags/v$V" \
+  --deny-self-hosted-runners
+```
+
+For another platform, end `A` with `linux_arm64.tar.gz`, `darwin_arm64.tar.gz`,
+`darwin_amd64.tar.gz`, `windows_amd64.zip` or `windows_arm64.zip` in place of
+`linux_amd64.tar.gz`.
+
+The checksums file lists all six archives' SHA-256, and `release.yml` signs it,
+so a tool that reads checksums (aqua, Scoop) checks the bytes the build
+attested. Check its signature, then your archive against it:
+
+```bash
+S=agent-audit-kit_${V}_checksums.txt
+gh release download "v$V" --repo sattyamjjain/agent-audit-kit --pattern "$S*"
+agent-audit-kit verify-bundle "$S" --signature "$S.sigstore.json" --tag "v$V"
+sha256sum --check --ignore-missing "$S"
+```
+
+On macOS, `shasum -a 256 --check --ignore-missing "$S"` does the last step.
+`verify-bundle` here is the one `pip install "agent-audit-kit[verify]"` gives,
+not the binary you are checking.
+
 ## The CI templates
 
 `ci-templates-X.Y.Z.tar.gz` holds the templates under `ci/` with the image pinned
@@ -161,8 +201,11 @@ runs the checks on this page against what was published: both image
 attestations, with the tag resolving to the digest the build pushed; the wheel's
 and sdist's provenance, and that PyPI serves the attested bytes; PyPI's PEP 740
 attestations; the image's documented `docker run`; the package SBOM's component
-count; and `verify-bundle`, once accepting and twice refusing. It runs after
-publishing, so it holds nothing back: a failure turns the release run red.
+count; `verify-bundle`, once accepting and twice refusing; and the binaries:
+the signed checksums file, each archive's provenance, and a scan by the Linux
+x86_64 binary. It runs after publishing, so it holds nothing back: a failure
+turns the release run red. Before that, each binary's own runner unpacked its
+archive and ran it with no Python on PATH and, on Linux and macOS, no network.
 [Releasing](RELEASING.md) lists every release job.
 
 ## Older releases
@@ -175,5 +218,7 @@ Releases built before `build-and-attest.yml`:
   in place of the reusable workflow, and no `--predicate-type`: there is no SBOM
   attestation.
 - The wheel and the sdist carry only PyPI's PEP 740 attestations.
+- There are no standalone binaries; they start with the release whose
+  CHANGELOG entry adds them.
 - Through v0.6.9, `verify-bundle --signature` could not verify a signature; use
   the Sigstore CLI as [Why it works this way](why.md#supply-chain) shows.

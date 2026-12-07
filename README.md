@@ -38,7 +38,7 @@ pip install agent-audit-kit
 docker run --rm -v "$PWD":/project ghcr.io/sattyamjjain/agent-audit-kit:0.6.39 scan /project
 ```
 
-`uvx` runs it once; `pipx` or `pip` installs it, with `aak` as shorthand.
+`uvx` runs it once; `pipx` or `pip` installs `aak`; [binaries](https://sattyamjjain.github.io/agent-audit-kit/docs/install/) need no Python.
 The [browser playground](https://sattyamjjain.github.io/agent-audit-kit/docs/playground/) scans one pasted file.
 `aak rule show <ID>` explains a finding offline, and
 [suppressions](https://sattyamjjain.github.io/agent-audit-kit/docs/how-to/suppress-and-baseline/)
@@ -275,7 +275,7 @@ Four of them read what an install leaves behind, not only what the repository de
 
 Three more scanners judge what a project launches, sandboxes and runs on: [launch, sandbox and runtime checks](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/launch-and-runtime-scanners.md).
 
-<!-- test-count:total -->9,987<!-- /test-count --> test functions. 34 CLI commands. Releases are Sigstore-signed,
+<!-- test-count:total -->10,010<!-- /test-count --> test functions. 34 CLI commands. Releases are Sigstore-signed,
 [SLSA-attested](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/verify.md), with a deterministic rule bundle.
 
 Mechanical fix recipes cover <!-- fix-recipe-coverage:count -->219<!-- /fix-recipe-coverage --> of <!-- rule-count:total -->726<!-- /rule-count --> rules

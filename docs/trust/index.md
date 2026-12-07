@@ -45,13 +45,14 @@ side. The code is Apache-2.0.
 ## Release artifacts and how to verify them
 
 Each GitHub release carries `rules.json` (the rule bundle), its SHA-256, a
-CycloneDX and an SPDX SBOM of the package, and a Sigstore bundle for each of
-those three files. The package is on PyPI as `agent-audit-kit`, published
-from the release workflow through Trusted Publishing; the container image is
-`ghcr.io/sattyamjjain/agent-audit-kit`. The wheel, the sdist and the image carry
-SLSA build provenance signed by `.github/workflows/build-and-attest.yml`, the
-reusable workflow the release calls (SLSA v1 Build L3), and the image a CycloneDX
-SBOM attestation.
+CycloneDX and an SPDX SBOM of the package, the standalone binaries for six
+platforms with their checksums file, and a Sigstore bundle for the rule bundle,
+each SBOM and the checksums file. The package is on PyPI as `agent-audit-kit`,
+published from the release workflow through Trusted Publishing; the container
+image is `ghcr.io/sattyamjjain/agent-audit-kit`. The wheel, the sdist, the image
+and each binary archive carry SLSA build provenance signed by
+`.github/workflows/build-and-attest.yml`, the reusable workflow the release
+calls (SLSA v1 Build L3), and the image a CycloneDX SBOM attestation.
 
 ```bash
 pip install "agent-audit-kit[verify]"

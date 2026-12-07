@@ -16,8 +16,9 @@ The GitHub Actions workflows, plus Dependabot, CODEOWNERS, the issue and PR temp
   release.yml            # on a tag: the gates, then build, pypi, bundle-and-sign, github-release, metadata-sync;
                          # then mcp-registry, plugin-mirror, vscode-extension (each needs pypi; none blocks a publish job),
                          # feeds-bundle(-attach), and verify-attestations (docs/verify.md's checks, gates nothing)
-  build-and-attest.yml   # reusable: builds and attests the wheel, sdist and image (the SLSA signer); release.yml's `build`
-                         # calls it, build-dry-run.yml runs it by hand with push: false
+  build-and-attest.yml   # reusable: builds and attests the wheel, sdist, image, CI templates archive and six standalone binaries (the SLSA signer;
+                         # binaries from packaging/, matrix = packaging/assets.py TARGETS, each smoke-tested offline on its
+                         # own runner); release.yml's `build` calls it, build-dry-run.yml runs it by hand with push: false
   sync-rule-count.yml, coverage-page.yml, badge-ox-coverage.yml, sync-repo-metadata.yml, malicious-feed-bundle.yml
                          # the bots: each pushes its own branch and opens a PR via scripts/bot_pr.py, never pushing main (docs/RELEASING.md §6)
   registry-parity.yml    # daily: does the declared version exist on PyPI?

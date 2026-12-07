@@ -61,6 +61,7 @@ Every `v*` release publishes:
 
 - **Wheel + sdist** on PyPI via OIDC Trusted Publisher, with SLSA build provenance signed by `.github/workflows/build-and-attest.yml`
 - **Docker image** on GHCR (`ghcr.io/sattyamjjain/agent-audit-kit:<version>`, the version without its `v`) with SLSA provenance and CycloneDX SBOM attestations from the same workflow. Provenance is attached by the release flow, so it covers **version tags**; the nightly rebuild that refreshes `:latest` and `:nightly` scans the image with Trivy but attaches no attestation, so pin a version tag if you need provenance
+- **Standalone binaries** for Linux, macOS and Windows on x64 and arm64 ([Install](install.md#standalone-binaries)), each archive with SLSA provenance from the same workflow, listed in a Sigstore-signed checksums file
 - **Sigstore keyless-signed rule bundle** (`rules.json` + `rules.json.sha256`)
 - **CycloneDX + SPDX SBOM** of the package and its runtime dependencies (`sbom.cdx.json`, `sbom.spdx.json`), each Sigstore-signed. Releases through v0.6.9 attached SBOMs that listed no components: the job described this repository's MCP servers, of which it has none
 

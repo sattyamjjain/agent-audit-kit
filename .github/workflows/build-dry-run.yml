@@ -1,12 +1,13 @@
 name: Release build dry run
 
-# Runs build-and-attest.yml, the release's build of the wheel and the image,
-# with `push: false`: it builds the wheel, the sdist and both image platforms,
-# runs the image's smoke test and Trivy, and writes and checks the image's SBOM,
-# but pushes no image and writes no attestation (an attestation of a public
-# repository goes to Sigstore's public transparency log for good). Run it by
-# hand on a branch before the first tag that uses a changed build
-# (docs/RELEASING.md).
+# Runs build-and-attest.yml, the release's build of the wheel, the image and
+# the binaries, with `push: false`: it builds the wheel, the sdist, both image
+# platforms and the six standalone binaries, runs the image's smoke test, Trivy
+# and each binary's smoke test on its own runner, writes and checks the image's
+# SBOM and the binaries' checksums file, but pushes no image and writes no
+# attestation (an attestation of a public repository goes to Sigstore's public
+# transparency log for good). Run it by hand on a branch before the first tag
+# that uses a changed build (docs/RELEASING.md).
 on:
   workflow_dispatch:
     inputs:
@@ -20,7 +21,7 @@ permissions:
 
 jobs:
   build:
-    name: Build the wheel and image (dry run)
+    name: Build the wheel, image and binaries (dry run)
     uses: ./.github/workflows/build-and-attest.yml
     with:
       version: ${{ inputs.version }}

@@ -1,0 +1,21 @@
+# What the standalone binaries are built with and what they bundle: PyInstaller
+# and its community hooks, agent-audit-kit's runtime dependencies and its taint
+# and pdf extras (read from pyproject.toml), and its verify extra, written out
+# below. requirements.txt pins every one with its hashes; this command writes
+# it (uv's universal mode: one file for the six targets, Python 3.12):
+#
+#   uv pip compile --universal --python-version 3.12 --only-binary :all: \
+#     --generate-hashes --extra taint --extra pdf \
+#     pyproject.toml packaging/pyinstaller/requirements.in \
+#     -o packaging/pyinstaller/requirements.txt
+#
+# The build installs it with `pip install --require-hashes --only-binary :all:`,
+# so a file PyPI serves with other bytes, or a target with no wheel, stops it.
+pyinstaller==6.22.3
+pyinstaller-hooks-contrib==2026.10
+
+# The verify extra, with pyproject.toml's floor, on every target but two that
+# have no wheel for a package it needs: rfc3161-client publishes none for
+# Windows on arm64, and cryptography none for macOS on x86_64 after 48.0.1.
+# packaging/assets.py TARGETS lists the extras each target ships.
+sigstore>=4.1 ; (sys_platform != 'win32' or platform_machine != 'ARM64') and (sys_platform != 'darwin' or platform_machine != 'x86_64')

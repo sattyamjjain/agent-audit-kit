@@ -28,6 +28,7 @@
 /.dockerignore                      @sattyamjjain
 /.pre-commit-hooks.yaml             @sattyamjjain
 /ci/gitlab/                         @sattyamjjain
+/packaging/                         @sattyamjjain
 /scripts/release_sbom.py            @sattyamjjain
 /scripts/sync_repo_metadata.py      @sattyamjjain
 /scripts/check_cve_deferrals.py     @sattyamjjain

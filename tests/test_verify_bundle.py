@@ -80,6 +80,20 @@ def test_without_sigstore_the_message_says_how_to_install_it(monkeypatch: pytest
     ok, message = verify_bundle(ARTIFACT, SIGNATURE)
     assert not ok
     assert 'pip install "agent-audit-kit[verify]"' in message
+    assert "built without" not in message
+
+
+def test_a_binary_built_without_sigstore_says_so(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The macOS x86_64 and Windows arm64 binaries ship without the verify
+    extra (packaging/assets.py), and pip cannot add it to a binary; the smoke
+    test (packaging/pyinstaller/smoke.py) expects this wording."""
+    for name in ("sigstore", "sigstore.models", "sigstore.verify", "sigstore.errors"):
+        monkeypatch.setitem(sys.modules, name, None)
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    ok, message = verify_bundle(ARTIFACT, SIGNATURE)
+    assert not ok
+    assert message.startswith("this binary was built without signature verification")
+    assert "Sigstore CLI" in message and "and re-run" not in message
 
 
 @needs_sigstore
