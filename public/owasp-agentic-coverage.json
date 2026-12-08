@@ -1,6 +1,6 @@
 {
   "schema_version": "1",
-  "last_updated": "2026-12-08T06:52:51Z",
+  "last_updated": "2026-12-08T11:38:28Z",
   "aak_version": "0.7.1",
   "rule_count": 756,
   "coverage": [
@@ -4066,7 +4066,9 @@
           "id": "AAK-MCP-OBOT-CVE-2026-145651-001",
           "severity": "high",
           "cve_references": [
-            "CVE-2026-145651"
+            "CVE-2026-145651",
+            "CVE-2026-145652",
+            "CVE-2026-145653"
           ],
           "aicm_references": [
             "AIS-08",
@@ -8089,7 +8091,9 @@
           "id": "AAK-MCP-OBOT-CVE-2026-145651-001",
           "severity": "high",
           "cve_references": [
-            "CVE-2026-145651"
+            "CVE-2026-145651",
+            "CVE-2026-145652",
+            "CVE-2026-145653"
           ],
           "aicm_references": [
             "AIS-08",

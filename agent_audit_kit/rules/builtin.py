@@ -32639,29 +32639,47 @@ _r(
 
 _r(
     "AAK-MCP-OBOT-CVE-2026-145651-001",
-    "Obot image below v0.28.2: cookie-authenticated API requests from a sibling subdomain run as the signed-in user, adding MCP servers among them",
-    "Obot (`ghcr.io/obot-platform/obot`), a self-hosted MCP gateway, accepted state-changing "
-    "API requests that a browser authenticated with its session or setup bootstrap cookie "
-    "alone without checking where they came from, and parsed any request body as JSON. "
-    "Browsers send a `SameSite=Lax` cookie (and the bootstrap cookie set no `SameSite` at "
-    "all) with requests from another origin of the same site, and a `text/plain` POST needs "
-    "no CORS preflight, so a page on a sibling subdomain, another Obot deployment under the "
-    "same parent domain included, could make a signed-in user's browser create a local "
-    "account with a known password, add MCP servers that run the attacker's image or point "
-    "at the attacker's URL, or send a model provider's traffic to the attacker, with that "
-    "user's role (CVE-2026-145651, CVSS 3.1 7.1, CWE-352, GHSA-jwgp-hqmv-m4p6). API keys and "
-    "bearer tokens are not affected. Checked in the source: v0.4.0, the oldest tag on GHCR, "
-    "authenticates the API with the `obot_access_token` cookie and its `Context.Read` "
-    "unmarshals any body; 7068cae0 adds the cross-origin check, in v0.28.2 and "
-    "v0.28.2-rc1 and not in v0.28.1.",
+    "Obot image below v0.28.2: cookie requests from a sibling subdomain run as the signed-in user, another user can finish a remote MCP server's OAuth sign-in, and URL template values send static headers to another host",
+    "Obot (`ghcr.io/obot-platform/obot`), a self-hosted MCP gateway, has three flaws fixed in "
+    "v0.28.2. It accepted state-changing API requests that a browser authenticated with its "
+    "session or setup bootstrap cookie alone without checking where they came from, and "
+    "parsed any request body as JSON. Browsers send a `SameSite=Lax` cookie (and the "
+    "bootstrap cookie set no `SameSite` at all) with requests from another origin of the same "
+    "site, and a `text/plain` POST needs no CORS preflight, so a page on a sibling subdomain, "
+    "another Obot deployment under the same parent domain included, could make a signed-in "
+    "user's browser create a local account with a known password, add MCP servers that run "
+    "the attacker's image or point at the attacker's URL, or send a model provider's traffic "
+    "to the attacker, with that user's role (CVE-2026-145651, CVSS 3.1 7.1, CWE-352, "
+    "GHSA-jwgp-hqmv-m4p6); requests that carry an API key or bearer token were not affected. "
+    "From v0.8.0 the callback of the OAuth sign-in Obot runs for a remote MCP server stored "
+    "the upstream token for the user who started the sign-in without checking that the same "
+    "user finished it, so an attacker with an Obot account starts a sign-in, gets a signed-in "
+    "user to open the provider's authorization link, and then runs that server's tools as the "
+    "victim's upstream account (CVE-2026-145653, CVSS 3.1 8.7, CWE-352, GHSA-gjv5-3gxw-g748). "
+    "From v0.12.0, where a remote catalog entry's header can carry a static value an admin "
+    "sets, a user granted an entry whose URL template puts a variable in the host could "
+    "supply a value with URL syntax that moved the connection, and those header values, a "
+    "shared API key or bearer token, to a host the user controls (CVE-2026-145652, CVSS 3.1 "
+    "6.3, CWE-20, GHSA-89qx-gch8-6rcw). Checked in the source: v0.4.0, the oldest tag on "
+    "GHCR, authenticates the API with the `obot_access_token` cookie and its `Context.Read` "
+    "unmarshals any body; `mcpgateway/oauth/statemanager.go` is absent at v0.7.1, and in "
+    "v0.8.0-rc1 and v0.8.0 its `createToken` stores the token under the state's user with no "
+    "check of the caller, which v0.28.1 makes only for a captured upstream challenge; "
+    "`MCPHeader` gets its static `Value` in v0.12.0-rc1 (v0.11.0 takes every header value "
+    "from the user's own configuration), and `applyURLTemplate` substitutes values as plain "
+    "text. 7068cae0 adds the cross-origin check, 49266c77 the owner check for every sign-in "
+    "and 7c881b37 the template host check, all in v0.28.2 and v0.28.2-rc1 and none in "
+    "v0.28.1.",
     Severity.HIGH,
     Category.SUPPLY_CHAIN,
     "Run `ghcr.io/obot-platform/obot` v0.28.2 or later, pinned by version. Until then serve "
-    "Obot from a parent domain where no one you do not trust can serve script, and review "
-    "local accounts, MCP servers and model provider endpoints added while it ran.",
+    "Obot from a parent domain where no one you do not trust can serve script, keep static "
+    "header values off catalog entries whose URL template lets users fill the host, sign in "
+    "to OAuth-protected remote MCP servers only from links you started, and review local "
+    "accounts, MCP servers, model provider endpoints and upstream sign-ins added while it ran.",
     sarif_name="ObotSameSiteCookieCsrf",
-    cve_references=["CVE-2026-145651"],
-    owasp_mcp_references=["MCP07:2025", "MCP04:2025"],
+    cve_references=["CVE-2026-145651", "CVE-2026-145653", "CVE-2026-145652"],
+    owasp_mcp_references=["MCP07:2025", "MCP01:2025", "MCP04:2025"],
     owasp_agentic_references=["ASI03", "ASI04"],
     adversa_references=["ADV-SUPPLY-08"],
     limitations=(
@@ -32671,14 +32689,20 @@ _r(
         "`tag`, Dockerfile and Containerfile `FROM`, and `docker run` arguments in "
         "`*mcp*.json` and `claude_desktop_config.json`. Every tag below v0.28.2 is reported, "
         "pre-release tags included (a pre-release reads as its release, and v0.28.2-rc1 has "
-        "the fix). `latest` (or no tag) is not reported: it was the v0.29.0 digest on "
-        "2026-12-08. The `main` and `main-YYYYMMDD` tags, a digest with no tag, an "
-        "interpolated tag and a Helm `tag` left empty state no version and are not reported. "
-        "Tags in this range also fire the older Obot rules whose ranges cover them, for other "
-        "flaws. The rule reads the tag, not whether a sibling subdomain can serve script. The "
-        "enterprise image `ghcr.io/obot-platform/obot-enterprise` is a different image and is "
-        "not matched, and AAK-KNOWN-VULN-001 reports a go.mod that requires the Go module "
-        "below v0.28.2 after `aak update`. "
+        "the three fixes), and the evidence names the records the tag's release has: "
+        "CVE-2026-145651 on every tag, CVE-2026-145653 from v0.8.0 and CVE-2026-145652 from "
+        "v0.12.0, so a tag below v0.8.0 is reported for the first alone. `latest` (or no tag) "
+        "is not reported: it was the v0.29.0 digest on 2026-12-08. The `main` and "
+        "`main-YYYYMMDD` tags, a digest with no tag, an interpolated tag and a Helm `tag` left "
+        "empty state no version and are not reported, though `main-20261113` was built before "
+        "the three fixes merged. Tags in this range also fire the older "
+        "Obot rules whose ranges cover them, for other flaws. The rule reads the tag, not "
+        "whether a sibling subdomain can serve script, whether any remote MCP server signs in "
+        "with OAuth, or whether a catalog entry's URL template puts a user's value in the host "
+        "beside a static header. The enterprise image `ghcr.io/obot-platform/obot-enterprise` "
+        "is a different image and is not matched. The records name only the Go module, and "
+        "after `aak update` AAK-KNOWN-VULN-001 reports a go.mod that requires it below v0.28.2, "
+        "each record from its own lower bound. "
         "Mirrors under another registry are not matched, and commented-out lines are skipped."
     ),
 )

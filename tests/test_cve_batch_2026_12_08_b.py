@@ -66,11 +66,17 @@ NEW: dict[str, tuple[str, Severity, str, list[str], list[str], str]] = {
                        ["MCP01:2025", "MCP07:2025", "MCP04:2025"], ["ASI03", "ASI04"], "ADV-TOKEN-06"),
     SIYUAN_ZIP_PIN: (SIYUAN_ZIP, Severity.MEDIUM, "cve-2026-145566-siyuan",
                      ["MCP04:2025"], ["ASI02", "ASI04", "ASI08"], "ADV-DOS-01"),
+    # MCP01 since the 2026-12-08 group e section joined two records to the rule, one of them a
+    # static header value sent to another host.
     OBOT_PIN: (OBOT, Severity.HIGH, "cve-2026-145651-obot",
-               ["MCP07:2025", "MCP04:2025"], ["ASI03", "ASI04"], "ADV-SUPPLY-08"),
+               ["MCP07:2025", "MCP01:2025", "MCP04:2025"], ["ASI03", "ASI04"], "ADV-SUPPLY-08"),
     CRAWL_PIN: (CRAWL, Severity.MEDIUM, "cve-2026-145588-crawl4ai",
                 ["MCP04:2025"], ["ASI02", "ASI04", "ASI08"], "ADV-DOS-01"),
 }
+
+# Records a later section joined to a rule of this group: the 2026-12-08 group e section
+# (tests/test_cve_batch_2026_12_08_e.py) adds two Obot records fixed in the same v0.28.2.
+JOINED: dict[str, list[str]] = {OBOT_PIN: ["CVE-2026-145653", "CVE-2026-145652"]}
 
 # record -> the issue the watcher filed it under; every record here was disposed before filing.
 ISSUES: dict[str, str] = {cve: "not filed" for cve in (JUNGLE, SIYUAN_OAUTH, SIYUAN_ZIP, OBOT, CRAWL,
@@ -224,7 +230,7 @@ def test_the_record_ranges() -> None:
 def test_rule_metadata(rule_id: str) -> None:
     cve, severity, _fixture, mcp, agentic, adversa = NEW[rule_id]
     rule = RULES[rule_id]
-    assert rule.cve_references == [cve]
+    assert rule.cve_references == [cve, *JOINED.get(rule_id, [])]
     assert rule.severity is severity
     assert rule.owasp_mcp_references == mcp
     assert rule.owasp_agentic_references == agentic
@@ -257,7 +263,11 @@ def test_image_rows() -> None:
         (JUNGLE_PIN, JUNGLE_GHCR, (0, 4, 8), (0, 1, 11), (JUNGLE,), True, None),
         (SIYUAN_OAUTH_PIN, SIYUAN_IMAGE, (3, 8, 12), (3, 7, 3), (SIYUAN_OAUTH,), False, None),
         (SIYUAN_ZIP_PIN, SIYUAN_IMAGE, (3, 9, 0), (3, 7, 0), (SIYUAN_ZIP,), True, None),
-        (OBOT_PIN, OBOT_IMAGE, (0, 28, 2), None, (OBOT,), False, None),
+        # One row per stretch since the group e section joined CVE-2026-145653 (from v0.8.0) and
+        # CVE-2026-145652 (from v0.12.0); CVE-2026-145651 is on every tag below v0.28.2.
+        (OBOT_PIN, OBOT_IMAGE, (0, 8, 0), None, (OBOT,), False, None),
+        (OBOT_PIN, OBOT_IMAGE, (0, 12, 0), (0, 8, 0), (OBOT, *JOINED[OBOT_PIN][:1]), False, None),
+        (OBOT_PIN, OBOT_IMAGE, (0, 28, 2), (0, 12, 0), (OBOT, *JOINED[OBOT_PIN]), False, None),
         (CRAWL_PIN, CRAWL_IMAGE, (0, 9, 6), (0, 6, 0), (CRAWL,), False, None),
     ]
     assert not [p for p in mcp_cve_pins_2026_07._PINS if p.rule_id in NEW]
@@ -544,13 +554,25 @@ def test_the_watcher_files_none_of_the_seven(tmp_path: Path) -> None:
     assert _dry_run(w, LEDGER, tmp_path / "state.json") == []
 
 
-def test_without_this_section_the_watcher_would_file_all_seven(tmp_path: Path) -> None:
-    """Not vacuous: the dry run, on the ledger with this section cut out, files each record."""
-    text = LEDGER.read_text(encoding="utf-8")
-    start = _HEADING.search(text)
+def _cut(text: str, heading: re.Pattern[str]) -> str:
+    start = heading.search(text)
     assert start
     end = text.index("\n## ", start.start() + 1)
-    (tmp_path / "ledger.md").write_text(text[:start.start()] + text[end:], encoding="utf-8")
+    return text[:start.start()] + text[end:]
+
+
+# The 2026-12-08 group e section names the Obot rule, whose id carries CVE-2026-145651.
+_GROUP_E = re.compile(r"\n## 2026-12-08 \((?:unreleased|v\d+\.\d+\.\d+)\): 2 records the watcher has not filed, "
+                      r"two Obot records joined")
+
+
+def test_without_this_section_the_watcher_would_file_all_seven(tmp_path: Path) -> None:
+    """Not vacuous: the dry run, on the ledger with this section cut out, files each record.
+
+    The group e section is cut too: it names the Obot rule, whose id carries CVE-2026-145651.
+    """
+    text = _cut(LEDGER.read_text(encoding="utf-8"), _HEADING)
+    (tmp_path / "ledger.md").write_text(_cut(text, _GROUP_E), encoding="utf-8")
     assert _dry_run(_watcher(), tmp_path / "ledger.md", tmp_path / "state.json") == sorted(ISSUES)
 
 

@@ -18,6 +18,73 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-08 (unreleased): 2 records the watcher has not filed, two Obot records joined to one rule, no new rule
+
+NVD published both on 6 Dec, beside CVE-2026-145651, whose rule the 2026-12-08 section for seven
+records added. A dry run of the watcher with its caps lifted on main after 0.7.1 would file these
+two next. They are disposed here before it does, since a record this ledger names is never filed.
+Each is read on 2026-12-08 against NVD's API record, the vendor's advisory, the source at the
+release tags and the GHCR image tags. NVD's records are saved unedited under tests/fixtures/nvd_cna.
+Both are fixed in the release that fixed CVE-2026-145651, so they join its rule. Each claim is
+measured in tests/test_cve_batch_2026_12_08_e.py, which also runs the watcher offline on the two
+records with and without this section.
+
+### CVE-2026-145653 and CVE-2026-145652 (not filed): joined to the Obot rule
+
+**`AAK-MCP-OBOT-CVE-2026-145651-001` now carries both records, at the rule's HIGH, each from its
+own lower bound.** VulnCheck's records, with the vendor's GHSA-gjv5-3gxw-g748 and
+GHSA-89qx-gch8-6rcw: the callback of the OAuth sign-in Obot runs for a remote MCP server stored the
+upstream token for the user who started the sign-in and never checked that the same user finished
+it, so an attacker with an Obot account starts a sign-in, gets a signed-in user to open the
+provider's authorization link, and then runs that server's tools as the victim's upstream account
+(CVE-2026-145653, CVSS 3.1 8.7, CWE-352: from 0.8.0); and URL template values went into a remote
+catalog entry's URL as plain text, so a user granted an entry whose template puts a variable in the
+host supplied a value with URL syntax that moved the connection, and the entry's admin-set static
+headers, a shared API key or bearer token, to a host the user controls (CVE-2026-145652, CVSS 3.1
+6.3, CWE-20: from 0.12.0). Both name `pkg:golang/github.com/obot-platform/obot` below 0.28.2, and
+both advisories name 0.28.2 as patched.
+
+Read at the tags: `mcpgateway/oauth/statemanager.go` is absent at v0.7.1, and in v0.8.0-rc1 and
+v0.8.0 its `createToken` stores the token under the state's user with no check of the caller;
+v0.28.1 checks the caller only when the sign-in answered a captured upstream challenge, a flow
+v0.28.0 added. `MCPHeader` gets its static `Value` in v0.12.0-rc1, while v0.11.0, which already has
+URL templates, takes every header value from the user's own configuration, so no value an admin set
+could leave; v0.12.0's `applyURLTemplate` substitutes values as plain text. 49266c77 runs the owner
+check for every sign-in and 7c881b37 pins the template's scheme and host. Both merged on 19 Nov
+with 7068cae0, the fix for CVE-2026-145651, and all three are in v0.28.2 and v0.28.2-rc1, one
+commit, and none in v0.28.1; no older line got a later release. One fix release, so both records
+join the rule, which already reports every tag below v0.28.2. Its image row is now three rows, one
+per stretch, so the evidence names only the records a tag's release has: a tag below v0.8.0 is
+reported for CVE-2026-145651 alone, v0.8.0 to v0.11.x adds CVE-2026-145653, and v0.12.0 and later
+add CVE-2026-145652. Every tag the rule reported is still reported, and no other. GHCR tags each
+release `vX.Y.Z` with its release candidates and adds `latest` (the v0.29.0 digest on 8 Dec),
+`main`, weekly `main-YYYYMMDD` builds and names such as `demo`, none of which states a version;
+`main-20261113` was built before the fixes and is not reported, a stated limitation with a fixture.
+
+The rule stays HIGH. CVE-2026-145651 (7.1) and CVE-2026-145653 (8.7) are HIGH under CVSS 3.1, the
+score the vendor's advisories give and the watcher reads. VulnCheck's CVSS 4.0 vector for
+CVE-2026-145653 scores 9.3, CRITICAL, but the attack needs an Obot account that may use an
+OAuth-protected remote server and a signed-in victim who opens the attacker's link, and the
+victim's Obot account, session and API keys are not exposed; the vendor rates it high.
+CVE-2026-145652 is MEDIUM and needs an entry whose template leaves part of the host to users beside
+a static header, and every tag it reaches is already reported at HIGH for CVE-2026-145651, as two
+MEDIUM Obot records joined the HIGH Obot rule fixed in v0.27.0 on 2026-11-26.
+
+The records name the Go module alone, no Helm chart and no PyPI or npm package. The rule reads
+images, as the other Obot rules do: a Helm chart's image tag is read from its values, and a go.mod
+stays with the advisory feed. The advisory feed bundled with 0.7.1 holds neither record. After
+`aak update`, NVD's entries make `AAK-KNOWN-VULN-001` report a go.mod requiring the module below
+v0.28.2 at HIGH for CVE-2026-145653 from v0.8.0 and at MEDIUM for CVE-2026-145652 from v0.12.0,
+measured; v0.7.1 and v0.28.2 are not reported. OSV holds both under their CVE ids with git ranges
+alone, which the feed does not read, and has no Go record of either.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-145653 | 8.7 | Obot (`ghcr.io/obot-platform/obot`) | Joins `AAK-MCP-OBOT-CVE-2026-145651-001` (HIGH): from v0.8.0, where the sign-in callback arrives, below v0.28.2, the rule's floor and the same fix release, read at the tags; named in the evidence from v0.8.0. | not filed |
+| CVE-2026-145652 | 6.3 | Obot (`ghcr.io/obot-platform/obot`) | Joins `AAK-MCP-OBOT-CVE-2026-145651-001` (HIGH): from v0.12.0, where static header values arrive, below v0.28.2, the rule's floor and the same fix release, read at the tags; named in the evidence from v0.12.0 and reported at the rule's HIGH. | not filed |
+
+CVSS is VulnCheck's CVSS 3.1 score in NVD's record, the score the vendor's advisories give.
+
 ## 2026-12-08 (v0.7.1): #1362 and #1363, mcp-searxng and Nextcloud MCP Server pinned, the FrontMCP and Nextcloud webhook rules corrected and MCPHub's image read by its CRITICAL rule, 2 new rules
 
 The watcher filed the two at 02:01Z on 8 Dec. Each is read here on 2026-12-08 against NVD's API

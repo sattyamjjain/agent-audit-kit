@@ -1534,10 +1534,29 @@ _PINS: tuple[_ImagePin, ...] = (
     # `obot_access_token` cookie and `Context.Read` unmarshals any body; 7068cae0 adds the
     # cross-origin check, in v0.28.2 and v0.28.2-rc1, not v0.28.1. `latest` was the v0.29.0
     # digest on 2026-12-08. Its own rule: no Obot row above shares its fix.
+    # Two more records share the v0.28.2 fix release and join it, each from its own release:
+    # CVE-2026-145653 (HIGH, GHSA-gjv5-3gxw-g748), the remote MCP server OAuth callback
+    # stored the upstream token for the user who started the sign-in without checking who
+    # finished it, from v0.8.0 (mcpgateway/oauth is absent at v0.7.1; fixed by 49266c77); and
+    # CVE-2026-145652 (MEDIUM, GHSA-89qx-gch8-6rcw), URL template values moved a remote
+    # catalog entry's connection, with its admin-set static headers, to another host, from
+    # v0.12.0, where a header gets a static value (fixed by 7c881b37). One row per stretch, so
+    # the evidence names only the records a tag has; HIGH throughout, since CVE-2026-145651
+    # covers every tag.
     _ImagePin(
         "AAK-MCP-OBOT-CVE-2026-145651-001", "Obot", "ghcr.io/obot-platform/obot",
-        (0, 28, 2), "below v0.28.2", "Fixed in v0.28.2.",
+        (0, 8, 0), "below v0.28.2", "Fixed in v0.28.2.",
         ("CVE-2026-145651",),
+    ),
+    _ImagePin(
+        "AAK-MCP-OBOT-CVE-2026-145651-001", "Obot", "ghcr.io/obot-platform/obot",
+        (0, 12, 0), "from v0.8.0 below v0.28.2", "Fixed in v0.28.2.",
+        ("CVE-2026-145651", "CVE-2026-145653"), introduced=(0, 8, 0),
+    ),
+    _ImagePin(
+        "AAK-MCP-OBOT-CVE-2026-145651-001", "Obot", "ghcr.io/obot-platform/obot",
+        (0, 28, 2), "from v0.12.0 below v0.28.2", "Fixed in v0.28.2.",
+        ("CVE-2026-145651", "CVE-2026-145653", "CVE-2026-145652"), introduced=(0, 12, 0),
     ),
     # Crawl4AI: CVE-2026-145588 (MEDIUM, GHSA-jfhw-vrxg-wpcw), the Docker server took a
     # DefaultMarkdownGenerator from a request body with `options` unchecked, and html2text set
