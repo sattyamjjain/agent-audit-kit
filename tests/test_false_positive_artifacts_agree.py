@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from urllib.parse import urlparse
 
 import pytest
 
@@ -78,7 +79,7 @@ def test_every_slice_server_carries_citable_provenance(slice_manifest) -> None:
 
 
 def test_corpus_level_provenance_is_recorded(slice_manifest) -> None:
-    assert "registry.modelcontextprotocol.io" in (slice_manifest.get("source") or "")
+    assert urlparse(slice_manifest.get("source") or "").hostname == "registry.modelcontextprotocol.io"
     assert slice_manifest.get("source_fetched_at")
     assert slice_manifest.get("upstream_servers", 0) >= slice_manifest["n"]
 

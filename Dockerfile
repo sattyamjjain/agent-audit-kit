@@ -18,6 +18,17 @@ LABEL org.opencontainers.image.description="Security scanner for MCP-connected A
 # registry checks the label to prove the image is the entry's.
 LABEL io.modelcontextprotocol.server.name="io.github.sattyamjjain/agent-audit-kit"
 
+# Debian security updates the pinned base predates. On 2026-12-08 the digest above
+# was still the newest python:3.13-slim and carried OpenSSL 3.5.9-1~deb13u1 and
+# zstd 1.5.7+dfsg-1, which Trivy reports for CVE-2026-124709 and CVE-2026-107494
+# (fixed in 3.5.10-1~deb13u1) and CVE-2026-124851 (fixed in 1.5.7+dfsg-1+deb13u1).
+# `--only-upgrade` installs nothing new; drop this step once Dependabot moves the
+# digest to an image that already carries both.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends --only-upgrade \
+       libssl3t64 openssl openssl-provider-legacy libzstd1 \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY . /app
 WORKDIR /app
 # The image runs the CLI and installs nothing afterwards, so the build tools the
