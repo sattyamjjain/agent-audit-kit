@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
-  "last_updated": "2026-12-07T21:04:31Z",
+  "last_updated": "2026-12-08T04:57:41Z",
   "aak_version": "0.7.0",
-  "rule_count": 754,
+  "rule_count": 756,
   "coverage": [
     {
       "asi_id": "ASI01",
@@ -2471,7 +2471,7 @@
     {
       "asi_id": "ASI03",
       "title": "Identity and Privilege Abuse",
-      "rule_density": 230,
+      "rule_density": 232,
       "detection": [
         {
           "mode": "static",
@@ -3961,6 +3961,18 @@
           ]
         },
         {
+          "id": "AAK-MCP-NEXTCLOUD-CVE-2026-62970-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-62970"
+          ],
+          "aicm_references": [
+            "IAM-01",
+            "IAM-05",
+            "STA-08"
+          ]
+        },
+        {
           "id": "AAK-MCP-NEZHA-CVE-2026-111385-001",
           "severity": "medium",
           "cve_references": [
@@ -4369,6 +4381,18 @@
           "aicm_references": [
             "BCR-01",
             "I&S-04",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-MCP-SEARXNG-CVE-2026-129298-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-129298"
+          ],
+          "aicm_references": [
+            "DSP-17",
+            "IAM-02",
             "STA-08"
           ]
         },
@@ -4954,7 +4978,7 @@
     {
       "asi_id": "ASI04",
       "title": "Agentic Supply Chain Vulnerabilities",
-      "rule_density": 421,
+      "rule_density": 423,
       "detection": [
         {
           "mode": "static",
@@ -7946,6 +7970,18 @@
           ]
         },
         {
+          "id": "AAK-MCP-NEXTCLOUD-CVE-2026-62970-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-62970"
+          ],
+          "aicm_references": [
+            "IAM-01",
+            "IAM-05",
+            "STA-08"
+          ]
+        },
+        {
           "id": "AAK-MCP-NEXTJS-CVE-2026-94486-001",
           "severity": "low",
           "cve_references": [
@@ -8572,6 +8608,18 @@
           "aicm_references": [
             "BCR-01",
             "I&S-04",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-MCP-SEARXNG-CVE-2026-129298-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-129298"
+          ],
+          "aicm_references": [
+            "DSP-17",
+            "IAM-02",
             "STA-08"
           ]
         },

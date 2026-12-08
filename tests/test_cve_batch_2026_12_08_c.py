@@ -319,7 +319,9 @@ def test_the_two_records_join_the_frontmcp_rule() -> None:
 
 
 def test_the_frontmcp_row_does_not_move() -> None:
-    (row,) = [p for p in mcp_cve_pins_2026_07._PINS if p.rule_id == FRONTMCP_PIN]
+    # The rule also has a row for `@frontmcp/plugin-codecall` since the 2026-12-08 follow-ups
+    # (group d); this is the row the two joined records ride.
+    (row,) = [p for p in mcp_cve_pins_2026_07._PINS if p.rule_id == FRONTMCP_PIN and "frontmcp" in p.names]
     assert (row.names, row.floor, row.introduced, row.requires_version) == (
         ("frontmcp", ADAPTERS), (1, 5, 7), None, False)
 
