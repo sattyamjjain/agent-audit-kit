@@ -18,7 +18,7 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
-## 2026-12-08 (unreleased): #1362 and #1363, mcp-searxng and Nextcloud MCP Server pinned, the FrontMCP and Nextcloud webhook rules corrected and MCPHub's image read by its CRITICAL rule, 2 new rules
+## 2026-12-08 (v0.7.1): #1362 and #1363, mcp-searxng and Nextcloud MCP Server pinned, the FrontMCP and Nextcloud webhook rules corrected and MCPHub's image read by its CRITICAL rule, 2 new rules
 
 The watcher filed the two at 02:01Z on 8 Dec. Each is read here on 2026-12-08 against NVD's API
 record and the vendor's advisory, and against what ships: mcp-searxng's npm tarballs and release
@@ -139,7 +139,7 @@ was last pushed on 15 Apr 2025, which a limitation fixture shows.
 CVSS is NVD's CVSS 3.1 score where it has one, and the GitHub CNA's CVSS 4.0 score for
 CVE-2026-67531, which has no other.
 
-## 2026-12-08 (unreleased): 7 records the watcher has not filed, MCPJungle, two SiYuan records, Obot and Crawl4AI pinned by image, Repowise left to the advisory feed and a WordPress plugin out of scope, 5 new rules
+## 2026-12-08 (v0.7.1): 7 records the watcher has not filed, MCPJungle, two SiYuan records, Obot and Crawl4AI pinned by image, Repowise left to the advisory feed and a WordPress plugin out of scope, 5 new rules
 
 NVD published the seven between 4 and 7 Dec, and the watcher would file them on its next runs.
 They are disposed here before it does, since a record this ledger names is never filed. Each is
@@ -288,7 +288,7 @@ reads, as with the BetterLinks record of 2026-08-25 (#634).
 CVSS is the CNA's CVSS 3.1 score in NVD's record: VulnCheck's, and Wordfence's for
 CVE-2026-137045.
 
-## 2026-12-08 (unreleased): 4 records the watcher has not filed, two FrontMCP records joined to one rule, two markdownify-mcp records pinned together, 1 new rule
+## 2026-12-08 (v0.7.1): 4 records the watcher has not filed, two FrontMCP records joined to one rule, two markdownify-mcp records pinned together, 1 new rule
 
 NVD published CVE-2026-137308 on 26 Nov, CVE-2026-140424 on 1 Dec and the two FrontMCP records
 on 7 Dec. Once the section below pinned `mcp-markdownify-server`, a dry run of the watcher with
@@ -375,7 +375,7 @@ holds no record of CVE-2026-67534.
 CVSS is NVD's CVSS 3.1 score where it has one, and the GitHub CNA's CVSS 4.0 score for
 CVE-2026-67534, which has no other.
 
-## 2026-12-08 (unreleased): 8 records the watcher has not filed, four MCP Atlassian records joined to one rule, Pydantic AI, MCPHub and markdownify-mcp pinned, 4 new rules
+## 2026-12-08 (v0.7.1): 8 records the watcher has not filed, four MCP Atlassian records joined to one rule, Pydantic AI, MCPHub and markdownify-mcp pinned, 4 new rules
 
 NVD published the eight between 4 and 7 Dec, and a dry run of the watcher with its caps lifted
 would file them next. They are disposed here before it files them, since a record this ledger

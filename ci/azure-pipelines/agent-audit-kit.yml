@@ -8,7 +8,7 @@
 #         type: github
 #         endpoint: my-github-connection
 #         name: sattyamjjain/agent-audit-kit
-#         ref: refs/tags/v0.7.0
+#         ref: refs/tags/v0.7.1
 #
 #   steps:
 #     - checkout: self
@@ -57,7 +57,7 @@
 parameters:
   - name: image
     type: string
-    default: "ghcr.io/sattyamjjain/agent-audit-kit:0.7.0"
+    default: "ghcr.io/sattyamjjain/agent-audit-kit:0.7.1"
   - name: path
     type: string
     default: "."
