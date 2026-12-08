@@ -1513,9 +1513,21 @@ jobs:
           set -euo pipefail
           python -m venv pypi-attestations-env
           pypi-attestations-env/bin/pip install --quiet --no-cache-dir "pypi-attestations==${PYPI_ATTESTATIONS_VERSION}"
+          # PyPI's JSON API can list a file before the provenance lookup this
+          # tool makes finds it: v0.7.1's first run failed here 30 seconds after
+          # the upload with "Could not find the artifact", and passed on a re-run.
           for file in dist/*; do
-            pypi-attestations-env/bin/pypi-attestations verify pypi \
-              --repository "https://github.com/${GITHUB_REPOSITORY}" "pypi:$(basename "$file")"
+            for attempt in $(seq 1 20); do
+              if pypi-attestations-env/bin/pypi-attestations verify pypi \
+                  --repository "https://github.com/${GITHUB_REPOSITORY}" "pypi:$(basename "$file")"; then
+                break
+              fi
+              if [ "$attempt" = 20 ]; then
+                echo "::error::PyPI did not serve the provenance of $(basename "$file") within 10 minutes"
+                exit 1
+              fi
+              sleep 30
+            done
           done
 
       - name: Download the release's rule bundle and package SBOM
