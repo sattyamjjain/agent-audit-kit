@@ -1059,6 +1059,14 @@ _PINS: tuple[_Pin, ...] = (
     _Pin("AAK-MCP-FRONTMCP-CVE-2026-67531-001",
          "frontmcp", ("frontmcp", "@frontmcp/adapters"), (1, 5, 7),
          fix_label="1.5.7", ecosystem="js"),
+    # 2026-12-08: CVE-2026-67531 itself is in neither package above. GHSA-mp29-fxh8-92px
+    # names `@frontmcp/plugin-codecall` up to 1.5.6, and the tarballs agree: 0.7.0 and
+    # 1.5.6 hand `getTool()` callers the live `rawInputSchema` / `outputSchema`, 1.5.7
+    # returns `toPlainJson` copies, and 0.0.1 is a placeholder with no code, hence
+    # `introduced`. Its own row, since the `introduced` bound is the plugin's alone.
+    _Pin("AAK-MCP-FRONTMCP-CVE-2026-67531-001",
+         "@frontmcp/plugin-codecall", ("@frontmcp/plugin-codecall",), (1, 5, 7),
+         introduced=(0, 7, 0), fix_label="1.5.7", ecosystem="js"),
     # --- 2026-08-08 wave ---
     # langgraph-checkpoint-postgres / -sqlite (PyPI) < 3.1.1: namespaces stored as a
     # dot-joined string and read by simple prefix match → a scoped read spills into a
@@ -1349,8 +1357,15 @@ _PINS: tuple[_Pin, ...] = (
     # severity, it was whether the vulnerable thing is published where we look.
     _Pin("AAK-MCP-QWED-CVE-2026-55546-001", "qwed-mcp", ("qwed-mcp",), (0, 2, 1),
          fix_label="0.2.1"),
+    # Bounds read on 2026-12-08: `vector/webhook_receiver.py` and WEBHOOK_SECRET (default
+    # None) first ship in 0.75.2 (absent from the 0.75.1 wheel), where an unset secret lets
+    # a forged event queue a delete or re-index for the payload's user uid. Before it,
+    # /webhooks/nextcloud was a test handler in app.py that only logged the payload (read at
+    # 0.65.3 and 0.74.0), hence `introduced`. npm's `nextcloud-mcp-server` is another project
+    # (1.x, another author), hence the ecosystem. The image is a row in container_image_pins.
     _Pin("AAK-MCP-NEXTCLOUD-CVE-2026-55640-001", "nextcloud-mcp-server",
-         ("nextcloud-mcp-server",), (0, 117, 2), fix_label="0.117.2"),
+         ("nextcloud-mcp-server",), (0, 117, 2), introduced=(0, 75, 2),
+         fix_label="0.117.2 (affected from 0.75.2)", ecosystem="py"),
     _Pin("AAK-MCP-BROWSEMCP-CVE-2026-55557-001", "browse-mcp", ("browse-mcp",),
          (0, 8, 2), fix_label="0.8.2"),
     _Pin("AAK-MCP-GENIEACS-CVE-2026-55637-001", "genieacs-mcp", ("genieacs-mcp",),
@@ -3706,6 +3721,27 @@ _PINS: tuple[_Pin, ...] = (
          ("mcp-markdownify-server",), (2, 0, 0),
          fix_label="2.0.0 (the records' 1.2.0 was never published to npm)",
          requires_version=True, ecosystem="js"),
+    # --- 2026-12-08, #1362 and #1363 (group d) ---
+    # mcp-searxng: Basic auth from `SEARXNG_URL` userinfo arrives in 1.11.0 (its release
+    # notes, and `stripSearxngInstanceUrlUserinfo` in the tarball), and 1.11.0 and 1.11.1
+    # log the raw entries to stderr and to each client (CVE-2026-129298, MEDIUM). Earlier
+    # releases log the URL too but take credentials only from AUTH_USERNAME /
+    # AUTH_PASSWORD, never logged, hence `introduced`. 1.12.0 redacts every logged entry.
+    # Its own rule beside the HIGH 1.7.1 row: another flaw, another band, a later fix.
+    # PyPI's `mcp-searxng` (0.1.0) is another project; `latest` (2.12.0) is fixed.
+    _Pin("AAK-MCP-SEARXNG-CVE-2026-129298-001", "mcp-searxng", ("mcp-searxng",),
+         (1, 12, 0), introduced=(1, 11, 0), fix_label="1.12.0 (affected from 1.11.0)",
+         requires_version=True, ecosystem="js"),
+    # Nextcloud MCP Server: `PATCH /api/v1/users/{user_id}/scopes` and `GET .../access`
+    # compared the Basic-auth user name with the path and never checked the password
+    # (CVE-2026-62970, HIGH). `api/access.py` and the routes arrive in v0.65.0 (absent at
+    # v0.64.5; PyPI's first release with them is 0.65.3), and 0.126.4 validates the
+    # credentials against Nextcloud. Its own rule beside the CRITICAL 0.117.2 webhook row:
+    # another flaw, another band, a later fix. npm's `nextcloud-mcp-server` is another
+    # project; `latest` (0.250.1) is fixed. The image is a row in container_image_pins.
+    _Pin("AAK-MCP-NEXTCLOUD-CVE-2026-62970-001", "nextcloud-mcp-server",
+         ("nextcloud-mcp-server",), (0, 126, 4), introduced=(0, 65, 0),
+         fix_label="0.126.4 (affected from 0.65.0)", requires_version=True, ecosystem="py"),
 )
 
 # The manifests and lockfiles at the project root, then every MCP server config

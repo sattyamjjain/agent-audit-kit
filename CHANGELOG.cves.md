@@ -18,6 +18,127 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-08 (unreleased): #1362 and #1363, mcp-searxng and Nextcloud MCP Server pinned, the FrontMCP and Nextcloud webhook rules corrected and MCPHub's image read by its CRITICAL rule, 2 new rules
+
+The watcher filed the two at 02:01Z on 8 Dec. Each is read here on 2026-12-08 against NVD's API
+record and the vendor's advisory, and against what ships: mcp-searxng's npm tarballs and release
+notes, Nextcloud MCP Server's wheels, its source at the release tags and its GHCR image tags, and
+OSV's records. NVD's records are saved unedited under tests/fixtures/nvd_cna and OSV's under
+tests/fixtures/osv. Each record gets a rule of its own beside an older rule for the same package,
+since each is fixed in a later release and sits in another band. The section also corrects the
+package a FrontMCP rule names for its own record, gives the Nextcloud webhook rule its lower bound,
+its registry and an image row, and gives MCPHub's CRITICAL rule the image row it lacked. Each claim
+is measured in tests/test_cve_batch_2026_12_08_d.py, which also runs the watcher offline on the
+ledger with and without this section.
+
+### CVE-2026-129298 (#1362): new pin 2026-12-08
+
+**`AAK-MCP-SEARXNG-CVE-2026-129298-001`: npm `mcp-searxng` from 1.11.0 below 1.12.0, MEDIUM.**
+GitHub's record, with GHSA-hjwh-xvfw-qrwj: before 1.12.0, credentials embedded in `SEARXNG_URL`
+reached stderr when the stdio server started and a `notifications/message` logging notification
+when a client connected, and a malformed entry's configuration error carried them into MCP logging
+and the JSON-RPC error response (CVSS 3.1 5.5, CWE-209). The advisory confirms it in 1.11.0 and
+names no lower bound.
+
+Read in the npm tarballs: from 0.7.0 the server logs `SEARXNG_URL` at startup and to each client,
+but up to 1.10.1 it takes Basic auth only from `AUTH_USERNAME` and `AUTH_PASSWORD`, which it never
+logs, and passes a URL that carries credentials to `fetch()`, which refuses such a URL. 1.11.0,
+whose release notes add Basic auth from each entry's userinfo, strips the userinfo into an
+`Authorization` header and still logs the raw entries, as 1.11.1 does; 1.12.0 maps each logged
+entry through `redactSearxngInstanceUrl` and marks the variable secret. So the rule starts at
+1.11.0, the first release where the credentials belong in the URL, and its limitation says the
+earlier releases are not reported. It is a rule of its own beside
+`AAK-MCP-SEARXNG-CVE-2026-58483-001`, HIGH below 1.7.1 for an unbounded read: another flaw,
+another band, a later fix. `latest` is 2.12.0, so a version must be stated, and PyPI's
+`mcp-searxng` (0.1.0) is another project.
+
+The advisory feed bundled with 0.7.0 lists GHSA-hjwh-xvfw-qrwj, published in August, with no CVE
+id: OSV's record named the CVE only after the feed was built (modified at 23:11Z on 7 Dec). With
+that feed `AAK-KNOWN-VULN-001` reports the advisory at MEDIUM beside the rule on 1.11.0 and 1.11.1,
+and alone on every earlier release, the advisory's range; the feed `aak update` writes from OSV's
+current record names the CVE and stands down on the rule's line, measured. NVD's record names the
+GitHub product alone, so its entry adds nothing.
+
+### CVE-2026-62970 (#1363): new pin and image row 2026-12-08
+
+**`AAK-MCP-NEXTCLOUD-CVE-2026-62970-001`: PyPI `nextcloud-mcp-server` and the
+`ghcr.io/cbcoutinho/nextcloud-mcp-server` image from 0.65.0 below 0.126.4, HIGH.** GitHub's
+record, with GHSA-x88r-fhx7-52h6: `PATCH /api/v1/users/{user_id}/scopes` and
+`GET /api/v1/users/{user_id}/access` checked only that the Basic-auth user name equalled the path's
+user id and never the password, so a caller who knew a user name rewrote that user's app-password
+scopes, or read them with the login name (CVSS 3.1 8.6, CWE-306; fixed in 0.126.4).
+
+Read at the release tags and in the wheels: `api/access.py` and both routes arrive in v0.65.0 and
+are absent at v0.64.5; 0.65.3, PyPI's first release after 0.17.1, and 0.126.3 take the user name
+from `_extract_basic_auth` and drop the password; 0.126.4 calls `_authenticate_request`, which
+checks the credentials against Nextcloud. Both serve the routes only with OAuth, or multi-user
+Basic auth with offline access, turned on, and the rule reads the version, not the mode. It is a
+rule of its own beside `AAK-MCP-NEXTCLOUD-CVE-2026-55640-001`, CRITICAL from 0.75.2 below 0.117.2
+for the webhook endpoint: another flaw, another band, a later fix. GHCR tags every release, keeps two-part
+tags and `0` on the newest patch of their line, and adds `latest`, `master` and commit tags; on
+8 Dec `latest`, `0` and `0.250` were the 0.250.1 digest. The image row reports the release tags in
+range and a two-part tag whose whole line is; a commit tag states no version, though `sha-3768083`
+was the 0.126.3 digest, which a limitation fixture shows. npm's `nextcloud-mcp-server` is another
+project.
+
+The advisory feed bundled with 0.7.0 predates the advisory. The feed `aak update` writes from OSV's
+record reports it at HIGH below 0.126.4 and stands down on the rule's line, measured. NVD's record
+names the GitHub product alone, so its entry adds nothing.
+
+### CVE-2026-67531 (#544): the FrontMCP rule names the plugin's package
+
+**`AAK-MCP-FRONTMCP-CVE-2026-67531-001` now reads npm `@frontmcp/plugin-codecall` from 0.7.0 below
+1.5.7, the package its own record is about.** The 2026-08-06 row pinned `frontmcp` for the CodeCall
+sandbox escape. FrontMCP's advisory, GHSA-mp29-fxh8-92px, names `@frontmcp/plugin-codecall` up to
+1.5.6, fixed in 1.5.7, and the tarballs agree: `getTool()` hands the script the tool's live
+`rawInputSchema` and `outputSchema` at 0.7.0 and 1.5.6, 1.5.7 returns `toPlainJson` copies of its
+JSON Schemas, and 0.0.1 is a placeholder with no code. `frontmcp` 1.5.6 (the CLI) and
+`@frontmcp/adapters` 1.5.6 hold no CodeCall code and do not depend on the plugin. The rule keeps
+those two names, with their 1.5.7 floor, for the three other FrontMCP records it carries, and its
+title, description and limitations now say so. The `@frontmcp/plugins` meta-package installs the
+plugin at its own version from 0.7.1, and its 0.5.0 to 0.6.3 carried CodeCall in their own code;
+the advisory does not name it, so the rule reads it only through a lockfile that lists the plugin,
+which a limitation fixture shows. OSV holds no npm record of the advisory, so the advisory feed
+reports nothing for the plugin. The rule stays HIGH. The row below corrects coverage; the record
+was ledgered on 2026-08-06 and keeps that date.
+
+### CVE-2026-55640 (#643): the Nextcloud webhook rule's bounds and image
+
+**`AAK-MCP-NEXTCLOUD-CVE-2026-55640-001` (CRITICAL) now reads PyPI `nextcloud-mcp-server` from
+0.75.2 below 0.117.2, and the `ghcr.io/cbcoutinho/nextcloud-mcp-server` image over the same
+range.** The 2026-08-26 row pinned every release below 0.117.2 under any registry. Read in the
+wheels: `vector/webhook_receiver.py` and `WEBHOOK_SECRET`, whose default is `None`, first ship in
+0.75.2 and are absent from 0.75.1; with the secret unset, 0.75.2 queues a delete or re-index for
+the `user.uid` a forged event names, the record's impact. Before it, `/webhooks/nextcloud` was a
+test handler in `app.py` that only logged the payload (read at 0.65.3 and 0.74.0), so 0.17.1 to
+0.75.1 are no longer reported. npm's `nextcloud-mcp-server` (1.x, another author) matched the old
+row whatever its version; the row now reads PyPI alone. On GHCR the two-part `0.75` was the 0.75.2
+digest and `0.117` the 0.117.2 digest on 8 Dec, and the image row handles `latest`, `0`, `master`
+and commit tags as the CVE-2026-62970 row does. The rule stays CRITICAL, and the record keeps its
+2026-08-26 date.
+
+### MCPHub's image row for its CRITICAL rule (no new record)
+
+**`AAK-MCP-MCPHUB-CVE-2026-79748-001` (CRITICAL, npm `@samanhappy/mcphub` below 1.1.8) now reads
+the `samanhappy/mcphub` image too.** Until now only the MEDIUM rule of the 2026-12-08 section for
+the hub's server-environment record read the image, so a tag from 0.9.0 below 1.0.46 got that
+finding alone, and any other tag below 1.1.8 got none. Docker Hub tags each release `X.Y.Z` and
+`X.Y.Z-full`; 1.1.8 was pushed three minutes after the npm release on 21 Oct. Its oldest tag, 0.1.0
+(13 Apr 2025, before npm's first release), already serves the server-creation routes of the CVSS
+9.9 record, so every tag below 1.1.8 is in range, as on npm. `latest` and `latest-full` were the
+1.3.8 builds on 8 Dec; `edge` and `edge-full` state no version and are not read, though `edge-full`
+was last pushed on 15 Apr 2025, which a limitation fixture shows.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-129298 | 5.5 | `mcp-searxng` (npm) | **New pin** `AAK-MCP-SEARXNG-CVE-2026-129298-001` (MEDIUM): from 1.11.0, where Basic auth from the URL arrives, below 1.12.0, read in the tarballs. A stated version required. | #1362 |
+| CVE-2026-62970 | 8.6 | `nextcloud-mcp-server` (PyPI) and its GHCR image | **New pin** `AAK-MCP-NEXTCLOUD-CVE-2026-62970-001` (HIGH): from 0.65.0, where the routes arrive, below 0.126.4, read at the tags and in the wheels; the image's tags too. A stated version required. | #1363 |
+| CVE-2026-67531 | 9.3 (4.0) | `@frontmcp/plugin-codecall` (npm) | **Correction** to `AAK-MCP-FRONTMCP-CVE-2026-67531-001` (HIGH), ledgered 2026-08-06: it now reads `@frontmcp/plugin-codecall` from 0.7.0 below 1.5.7, the package the advisory names; `frontmcp` and `@frontmcp/adapters` stay for the rule's three other records. | #544 |
+| CVE-2026-55640 | 9.1 | `nextcloud-mcp-server` (PyPI) and its GHCR image | **Correction** to `AAK-MCP-NEXTCLOUD-CVE-2026-55640-001` (CRITICAL), ledgered 2026-08-26: it now reads PyPI alone, from 0.75.2, where the webhook receiver arrives, below 0.117.2, read in the wheels, and the image's tags over the same range. | #643 |
+
+CVSS is NVD's CVSS 3.1 score where it has one, and the GitHub CNA's CVSS 4.0 score for
+CVE-2026-67531, which has no other.
+
 ## 2026-12-08 (unreleased): 7 records the watcher has not filed, MCPJungle, two SiYuan records, Obot and Crawl4AI pinned by image, Repowise left to the advisory feed and a WordPress plugin out of scope, 5 new rules
 
 NVD published the seven between 4 and 7 Dec, and the watcher would file them on its next runs.

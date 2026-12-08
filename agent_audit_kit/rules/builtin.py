@@ -537,6 +537,8 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-MCP-OBOT-CVE-2026-145651-001": ["IAM-01", "AIS-08", "STA-08"],
     "AAK-MCP-CRAWL4AI-CVE-2026-145588-001": ["AIS-09", "BCR-01", "STA-08"],
     "AAK-MCP-MARKDOWNIFY-CVE-2026-140424-001": ["I&S-04", "DSP-17", "STA-08"],
+    "AAK-MCP-SEARXNG-CVE-2026-129298-001": ["DSP-17", "IAM-02", "STA-08"],
+    "AAK-MCP-NEXTCLOUD-CVE-2026-62970-001": ["IAM-01", "IAM-05", "STA-08"],
     "AAK-MCP-GITLAB-CVE-2026-135221-001": ["I&S-04", "STA-08"],
     "AAK-AUTOGPT-CVE-2026-130178-001": ["AIS-07", "I&S-04", "STA-08"],
     "AAK-MCP-FLOWINTEL-CVE-2026-133853-001": ["IAM-01", "CEK-03", "STA-08"],
@@ -15991,17 +15993,27 @@ _r(
 
 _r(
     "AAK-MCP-FRONTMCP-CVE-2026-67531-001",
-    "FrontMCP sandbox escape via Zod schema proxy reaches RCE (below 1.5.7)",
-    "`frontmcp` before 1.5.7 exposes live host Zod schema instances to the "
-    "sandboxed `codecall:execute` tool through `getTool()`; because Zod v4's "
-    "`_zod` is a non-configurable, non-writable own property, the Proxy invariants "
-    "force the security membrane to return the raw host object, letting a script "
-    "reach `_zod.constr.constructor` (the host Function constructor) and run "
-    "arbitrary code as the server user. One `tools/call` is sufficient, and the "
-    "framework's default public auth mode serves it to unauthenticated callers "
-    "(CVE-2026-67531). A pinnable npm artifact (latest 1.6.0) the pin scanner "
-    "resolves from `package.json` / lockfiles / `.mcp.json`. Two records joined the "
-    "rule on 2026-12-08, each read in the npm tarballs. `frontmcp install <source>` "
+    "FrontMCP CodeCall sandbox escape reaches RCE (@frontmcp/plugin-codecall from 0.7.0 below 1.5.7), "
+    "with three frontmcp and @frontmcp/adapters records below 1.5.7",
+    "FrontMCP's CodeCall plugin, `@frontmcp/plugin-codecall` before 1.5.7, exposes live "
+    "host Zod schema instances to the sandboxed `codecall:execute` tool through "
+    "`getTool()`; because Zod v4's `_zod` is a non-configurable, non-writable own "
+    "property, the Proxy invariants force the security membrane to return the raw host "
+    "object, letting a script reach `_zod.constr.constructor` (the host Function "
+    "constructor) and run arbitrary code as the server user. One `tools/call` is "
+    "sufficient, and the framework's default public auth mode serves it to "
+    "unauthenticated callers (CVE-2026-67531, CVSS 4.0 9.3, CWE-94, "
+    "GHSA-mp29-fxh8-92px: `@frontmcp/plugin-codecall` up to 1.5.6). Read in the npm "
+    "tarballs: 0.0.1 is a placeholder holding no code; 0.7.0 and 1.5.6 return the tool's "
+    "`rawInputSchema` and `outputSchema` from `getTool()`; 1.5.7 returns `toPlainJson` "
+    "copies of its JSON Schemas. The `@frontmcp/plugins` meta-package installs the "
+    "plugin at its own version from 0.7.1. Neither `frontmcp`, the CLI, nor "
+    "`@frontmcp/adapters` ships the plugin: the rule names those two packages for three "
+    "other FrontMCP records it carries, each fixed at or below 1.5.7. The OpenAPI "
+    "adapter's external-`$ref` guard compared host names without resolving or pinning "
+    "addresses, so an imported spec reached loopback and private networks "
+    "(CVE-2026-59973, CVSS 8.5, fixed in 1.5.0 for both). Two records joined the rule "
+    "on 2026-12-08, each read in the npm tarballs. `frontmcp install <source>` "
     "joined the `name` field of a fetched package's `*.manifest.json` onto "
     "`~/.frontmcp/apps/` and copied the file its `bundle` field names into the result, "
     "checking neither, so a package whose manifest names `../..` overwrote a file in "
@@ -16016,11 +16028,18 @@ _r(
     "from 1.0.0-beta.1, and 1.5.6 sends it through `safeFetch`.",
     Severity.HIGH,
     Category.SUPPLY_CHAIN,
-    "Upgrade `frontmcp` to >= 1.5.7 and pin it. Do not run the code-execution tool "
-    "in public auth mode; require authentication and treat tool output / fetched "
-    "content as untrusted so an indirect prompt injection cannot trigger it.",
+    "Upgrade `@frontmcp/plugin-codecall` to 1.5.7 or later (through `@frontmcp/plugins`, "
+    "which installs it at its own version, where that is what you declare), and "
+    "`frontmcp` and `@frontmcp/adapters` to 1.5.7 or later, and pin them. Do not run the "
+    "code-execution tool in public auth mode; require authentication and treat tool "
+    "output / fetched content as untrusted so an indirect prompt injection cannot "
+    "trigger it.",
     sarif_name="FrontMcpZodSandboxEscapeRce",
     cve_references=[
+        # GHSA-mp29-fxh8-92px names `@frontmcp/plugin-codecall` up to 1.5.6. Until
+        # 2026-12-08 the rule named `frontmcp` and `@frontmcp/adapters` for it, and
+        # neither tarball holds the plugin (read at 1.5.6); the plugin's own row
+        # starts at 0.7.0, since 0.0.1 is a placeholder with no code.
         "CVE-2026-67531",
         # 2026-09-15 wave. CVE-2026-59973 (HIGH 8.5): the OpenAPI adapter's
         # external-$ref guard compares hostname strings without resolving or
@@ -16043,16 +16062,29 @@ _r(
     owasp_agentic_references=["ASI04", "ASI05"],
     adversa_references=["ADV-RCE-01"],
     limitations=(
-        "Reads `frontmcp` and `@frontmcp/adapters` in package.json, the MCP configs AAK-SUPPLY-001 "
-        "reads, claude_desktop_config.json and the package-lock.json, "
+        "Reads `@frontmcp/plugin-codecall` from 0.7.0, and `frontmcp` and "
+        "`@frontmcp/adapters` at any version, below 1.5.7 in package.json, the MCP configs "
+        "AAK-SUPPLY-001 reads, claude_desktop_config.json and the package-lock.json, "
         "pnpm-lock.yaml and yarn.lock lockfiles at the project root only, taking the "
         "lowest version a range allows and reporting a reference that states no "
-        "version. The dependency is not read when it is declared in a sub-directory "
+        "version (each package's `latest` was 1.15.2 on 2026-12-08). "
+        "`@frontmcp/plugin-codecall` 0.0.1, a placeholder with no code, is not reported. "
+        "`@frontmcp/plugins`, which the advisory does not name, is not read: a project "
+        "that declares it is reported through a lockfile that lists the "
+        "`@frontmcp/plugin-codecall` it installs, and not from package.json alone, and "
+        "its 0.5.0 to 0.6.3, which carried CodeCall's `getTool()`, returning the same live "
+        "schemas, in their own code, are not reported at all. `frontmcp` 0.5.0 depended on "
+        "`@frontmcp/plugins` 0.5.0 and is reported under its own name. OSV holds no npm "
+        "record of GHSA-mp29-fxh8-92px, a repository advisory, only CVE-2026-67531's git "
+        "ranges, so AAK-KNOWN-VULN-001 reports nothing for the plugin. The dependency is "
+        "not read when it is declared in a sub-directory "
         "manifest (`packages/app/package.json`) or in a lockfile format the reader "
-        "does not parse (a Yarn 2+ `yarn.lock`). One floor serves both names, so "
+        "does not parse (a Yarn 2+ `yarn.lock`). One floor serves `frontmcp` and "
+        "`@frontmcp/adapters`, so "
         "`@frontmcp/adapters` 1.5.6, which carries the poller fix, is still reported. "
         "CVE-2026-67533 is MEDIUM and is reported at this rule's HIGH. The rule reads "
-        "the version, not whether polling is enabled or `frontmcp install` is run. The "
+        "the version, not whether CodeCall is registered, polling is enabled or "
+        "`frontmcp install` is run. The "
         "advisory feed bundled with 0.7.0 was built before OSV's record of "
         "GHSA-8q49-2h5h-434x named CVE-2026-67533, so with that feed AAK-KNOWN-VULN-001 "
         "reports the advisory at MEDIUM beside this rule on `@frontmcp/adapters` below "
@@ -16367,12 +16399,17 @@ _r(
     "forward: its record lists every 1.0.x through 1.0.45 and 1.1.x through 1.1.7 as "
     "affected and names 1.1.8 as the fix, with no 1.0.x fix, so the pin's floor is "
     "1.1.8. A project pinning `@samanhappy/mcphub` below 1.1.8, or leaving it "
-    "unpinned, is exposed to at least one of these. Note that PyPI `mcphub` is an unrelated project by a "
+    "unpinned, is exposed to at least one of these, and so is a deployment of the "
+    "`samanhappy/mcphub` image at a tag below 1.1.8: Docker Hub tags each release "
+    "`X.Y.Z` and `X.Y.Z-full` within minutes of the npm release (1.1.8 on 21 Oct "
+    "2026), and its oldest tag, 0.1.0, already serves `POST /servers` and "
+    "`PUT /servers/:name`. Note that PyPI `mcphub` is an unrelated project by a "
     "different author on a 0.1.x line; this rule matches the scoped npm name only "
     "and will not fire on it.",
     Severity.CRITICAL,
     Category.SUPPLY_CHAIN,
-    "Upgrade `@samanhappy/mcphub` to >= 1.1.8 and pin it — that floor clears all "
+    "Upgrade `@samanhappy/mcphub` to >= 1.1.8 and pin it, and run the image at a 1.1.8 "
+    "or later tag — that floor clears all "
     "nine. Until you are past it, treat every authenticated MCPHub user as able "
     "to reach the mutating admin routes: put the hub behind an authenticating "
     "proxy, restrict who may create or update server entries at all (that route "
@@ -16393,7 +16430,14 @@ _r(
         "AAK-SUPPLY-001 reads, claude_desktop_config.json and the Pipfile.lock, poetry.lock, "
         "uv.lock, package-lock.json, pnpm-lock.yaml and yarn.lock lockfiles, taking "
         "the lowest version a range allows and reporting a reference that states no "
-        "version. The dependency is not read when it is declared in a sub-directory "
+        "version. It also reports `samanhappy/mcphub` tags below 1.1.8, the `-full` "
+        "builds included, in compose files, Kubernetes manifests, Helm values, "
+        "Dockerfiles and the `docker run` arguments of MCP configs (since 2026-12-08). "
+        "The image's `latest` and `latest-full` were the 1.3.8 builds on 2026-12-08, so an "
+        "untagged image is not reported, and `edge` and `edge-full` state no version and "
+        "are not read, although `edge-full` was last pushed on 2025-04-15, before 0.2.0. "
+        "`docker.io/samanhappy/mcphub` and mirrors under another registry are not matched. "
+        "The dependency is not read when it is declared in a sub-directory "
         "manifest (`packages/app/package.json`) or in a lockfile format the reader does not parse "
         "(a Yarn 2+ `yarn.lock`). A file over 2 MB, or a lockfile over 32 MiB, is not "
         "read."
@@ -18465,17 +18509,25 @@ _r(
 
 _r(
     "AAK-MCP-NEXTCLOUD-CVE-2026-55640-001",
-    "Nextcloud MCP Server webhook endpoint is unauthenticated by default (below 0.117.2)",
-    "Nextcloud MCP Server before 0.117.2 exposes `POST /webhooks/nextcloud` "
+    "Nextcloud MCP Server webhook endpoint is unauthenticated by default (from 0.75.2 below 0.117.2)",
+    "Nextcloud MCP Server (`nextcloud-mcp-server` on PyPI, "
+    "`ghcr.io/cbcoutinho/nextcloud-mcp-server`) before 0.117.2 exposes "
+    "`POST /webhooks/nextcloud` "
     "(`nextcloud_mcp_server/vector/webhook_receiver.py`) with no authentication "
     "unless an operator sets one: `WEBHOOK_SECRET` defaults to `None` and startup "
     "validation does not require it, so `handle_nextcloud_webhook()` accepts "
-    "unauthenticated requests in a default deployment (CVE-2026-55640, CWE-306, "
-    "CVSS 3.1 9.1). This is the fail-open-by-default shape rather than a missing "
-    "check: the code has a secret, and the default value disables it.",
+    "unauthenticated requests in a default deployment, and a forged event's "
+    "`user.uid` decides whose vector embeddings are deleted or re-indexed "
+    "(CVE-2026-55640, CWE-306, CVSS 3.1 9.1, GHSA-8vh3-g2qg-2h2c). This is the "
+    "fail-open-by-default shape rather than a missing check: the code has a secret, "
+    "and the default value disables it. Read in the wheels: the receiver and "
+    "`WEBHOOK_SECRET` first ship in 0.75.2 (absent from 0.75.1); before it, "
+    "`/webhooks/nextcloud` was a test handler in `app.py` that only logged the payload "
+    "(0.65.3, 0.74.0).",
     Severity.CRITICAL,
     Category.SUPPLY_CHAIN,
-    "Upgrade `nextcloud-mcp-server` to >= 0.117.2 and pin it. Until then set "
+    "Upgrade `nextcloud-mcp-server` to >= 0.117.2 and pin it, and run the image at a "
+    "0.117.2 or later tag. Until then set "
     "`WEBHOOK_SECRET` explicitly and keep the webhook path off any untrusted "
     "network. The durable fix in your own servers is to fail startup when a "
     "required secret is unset rather than defaulting it to `None` -- an optional "
@@ -18486,12 +18538,22 @@ _r(
     owasp_agentic_references=["ASI03", "ASI04"],
     adversa_references=["ADV-AUTH-01"],
     limitations=(
-        "Reads `nextcloud-mcp-server` in requirements*.txt at any depth and, at the "
-        "project root only, in pyproject.toml, Pipfile, package.json, the MCP configs "
-        "AAK-SUPPLY-001 reads, claude_desktop_config.json and the Pipfile.lock, poetry.lock, "
-        "uv.lock, package-lock.json, pnpm-lock.yaml and yarn.lock lockfiles, taking "
+        "Reports PyPI `nextcloud-mcp-server` from 0.75.2 below 0.117.2: requirements*.txt "
+        "at any depth and, at the project root only, pyproject.toml, Pipfile, the MCP "
+        "configs AAK-SUPPLY-001 reads, claude_desktop_config.json and the Pipfile.lock, "
+        "poetry.lock and uv.lock lockfiles, taking "
         "the lowest version a range allows and reporting a reference that states no "
-        "version. The dependency is not read when it is declared in a sub-directory "
+        "version. Releases below 0.75.2 are not reported: their `/webhooks/nextcloud` only "
+        "logged the payload. npm's `nextcloud-mcp-server` is another project and is not "
+        "read (since 2026-12-08). It also reports "
+        "`ghcr.io/cbcoutinho/nextcloud-mcp-server` tags from 0.75.2 below 0.117.2, and a "
+        "two-part tag whose whole line is in that range (`0.75` was the 0.75.2 digest), in "
+        "compose files, Kubernetes manifests, Helm values, Dockerfiles and the `docker run` "
+        "arguments of MCP configs. On 2026-12-08 `latest`, `0` and `0.250` were the "
+        "0.250.1 digest, so an untagged image is not reported, and `0`, `master` and the "
+        "commit tags state no version and are not read. It reads the version, not whether "
+        "`WEBHOOK_SECRET` is set or vector sync is on. Mirrors under another registry are "
+        "not matched. The dependency is not read when it is declared in a sub-directory "
         "manifest (`services/api/pyproject.toml`) or in a lockfile format the reader does not "
         "parse (`pdm.lock`). A file over 2 MB, or a lockfile over 32 MiB, is not read."
         " A declaration nested more than 64 levels deep in package.json, a TOML "
@@ -32369,9 +32431,9 @@ _r(
         "are not reported here. The record lists 1.0.0 to 1.0.45; 0.9.0 to 0.12.17 carry "
         "the same expansion and are reported too, and releases below 0.9.0, which record "
         "no owner, are not. It reads the version, not whether non-admin users exist or "
-        "the hub's environment holds a secret. Every npm release it reports also fires "
-        "AAK-MCP-MCPHUB-CVE-2026-79748-001, the CRITICAL rule for other flaws, which reads "
-        "no image. PyPI's `mcphub` is another project. `docker.io/samanhappy/mcphub` and "
+        "the hub's environment holds a secret. Every release it reports, npm package or "
+        "image tag, also fires AAK-MCP-MCPHUB-CVE-2026-79748-001, the CRITICAL rule for "
+        "other flaws. PyPI's `mcphub` is another project. `docker.io/samanhappy/mcphub` and "
         "mirrors under another registry are not matched. The dependency is not read when "
         "it is declared in a sub-directory manifest (`packages/app/package.json`). A file "
         "over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than "
@@ -32729,6 +32791,137 @@ _r(
         "in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is "
         "still judged, and reported without a line; a lockfile entry keeps its line at any "
         "depth."
+    ),
+)
+
+
+# ---------------------------------------------------------------------------
+# 2026-12-08, the records the CVE watcher filed as #1362 and #1363 (group d).
+# Detectors: mcp_cve_pins_2026_07 and, for Nextcloud MCP Server, container_image_pins.
+# ---------------------------------------------------------------------------
+
+_r(
+    "AAK-MCP-SEARXNG-CVE-2026-129298-001",
+    "mcp-searxng from 1.11.0 below 1.12.0: credentials embedded in SEARXNG_URL reach stderr, "
+    "MCP log notifications and JSON-RPC errors",
+    "mcp-searxng (`mcp-searxng` on npm, ihor-sokoliuk/mcp-searxng) gives an MCP client web "
+    "search and URL reading through a SearXNG instance. 1.11.0 added HTTP Basic auth taken "
+    "from the userinfo of each `SEARXNG_URL` entry (`https://user:pass@host`), and until "
+    "1.12.0 the server wrote those entries unredacted: to stderr when the stdio server "
+    "starts, in a `notifications/message` logging notification to each client that "
+    "connects, and, for an entry that fails validation, in the configuration error that "
+    "`logMessage()` sends and the JSON-RPC error response returns, while "
+    "`.mcp/server.json` marked the variable non-secret. A connected client, or anyone who "
+    "reads the captured logs, recovers the credentials of the SearXNG instance "
+    "(CVE-2026-129298, CVSS 3.1 5.5, CWE-209, GHSA-hjwh-xvfw-qrwj: below 1.12.0). Read in "
+    "the npm tarballs: from 0.7.0 the server logs `SEARXNG_URL` at startup and to each "
+    "client, but before 1.11.0 it takes Basic auth only from `AUTH_USERNAME` and "
+    "`AUTH_PASSWORD`, which it never logs, and hands a URL that carries credentials to "
+    "`fetch()`, which refuses it; 1.11.0 and 1.11.1 strip the userinfo into an "
+    "`Authorization` header (`stripSearxngInstanceUrlUserinfo`) and still log the raw "
+    "entries; 1.12.0 maps every logged entry through `redactSearxngInstanceUrl`, sends "
+    "process output, MCP logging and JSON-RPC errors through one redaction layer, and "
+    "marks `SEARXNG_URL` secret.",
+    Severity.MEDIUM,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `mcp-searxng` to 1.12.0 or later and pin it, then rotate the SearXNG "
+    "credentials that sat in `SEARXNG_URL` and remove or restrict the logs and telemetry "
+    "that captured them. Until then put the credentials in `AUTH_USERNAME` and "
+    "`AUTH_PASSWORD`, which 1.11.0 and 1.11.1 still read for an entry with no userinfo, "
+    "rather than in the URL.",
+    sarif_name="McpSearxngUrlCredentialsLogged",
+    cve_references=["CVE-2026-129298"],
+    owasp_mcp_references=["MCP01:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI03", "ASI04"],
+    adversa_references=["ADV-TOKEN-12"],
+    limitations=(
+        "Reports npm `mcp-searxng` from 1.11.0 below 1.12.0, that is 1.11.0 and 1.11.1, "
+        "where a version is stated: at the project root only, package.json, the MCP "
+        "configs AAK-SUPPLY-001 reads, claude_desktop_config.json and the "
+        "package-lock.json, pnpm-lock.yaml and yarn.lock lockfiles, a range that admits an "
+        "affected version included. The record states no lower bound; releases before "
+        "1.11.0 log `SEARXNG_URL` too but take Basic auth only from `AUTH_USERNAME` and "
+        "`AUTH_PASSWORD`, and are not reported. `latest` was 2.12.0 on 2026-12-08, so an "
+        "`npx` launch that states no version is not reported. It reads the version, not "
+        "whether `SEARXNG_URL` carries credentials or where the server's stderr goes. "
+        "PyPI's `mcp-searxng` (0.1.0) is another project. "
+        "AAK-MCP-SEARXNG-CVE-2026-58483-001, the HIGH rule for the unbounded read fixed in "
+        "1.7.1, reports none of the releases this rule does. The advisory feed bundled with "
+        "0.7.0 lists GHSA-hjwh-xvfw-qrwj with no CVE id, so with that feed "
+        "AAK-KNOWN-VULN-001 reports the advisory at MEDIUM beside this rule on 1.11.0 and "
+        "1.11.1, and alone on every earlier release, the advisory's own range; a feed that "
+        "`aak update` writes from OSV's current record names the CVE, stands down on this "
+        "rule's line and still reports the earlier releases. NVD's record names the "
+        "GitHub product alone, so `aak update` adds nothing from it. The dependency is not "
+        "read when it is declared in a sub-directory manifest (`packages/app/package.json`). "
+        "A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested "
+        "more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP "
+        "server more than 62) is still judged, and reported without a line; a lockfile "
+        "entry keeps its line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-MCP-NEXTCLOUD-CVE-2026-62970-001",
+    "Nextcloud MCP Server from 0.65.0 below 0.126.4: the user-management API checks the "
+    "Basic-auth user name and never the password",
+    "Nextcloud MCP Server (`nextcloud-mcp-server` on PyPI, "
+    "`ghcr.io/cbcoutinho/nextcloud-mcp-server`) serves a per-user management API beside "
+    "its MCP endpoint when OAuth, or multi-user Basic auth with offline access, is on. "
+    "Before 0.126.4, `PATCH /api/v1/users/{user_id}/scopes` and "
+    "`GET /api/v1/users/{user_id}/access` authorized a request through "
+    "`_extract_basic_auth`, which checks only that the Basic-auth user name equals the "
+    "path's user id and never validates the password, and the main app's "
+    "`BasicAuthMiddleware` passes credentials on unchecked. Anyone who knows a user name "
+    "could rewrite that user's stored app-password scopes, granting write scopes or "
+    "removing them all, and read the user's scopes, login name and metadata "
+    "(CVE-2026-62970, CVSS 3.1 8.6, CWE-306, GHSA-x88r-fhx7-52h6: up to 0.126.3). The "
+    "app-password provisioning and deletion handlers already checked the password "
+    "against Nextcloud (`_validate_nextcloud_credentials`). Read at the release tags and "
+    "in the wheels: `api/access.py` and the two routes arrive in v0.65.0 (absent at "
+    "v0.64.5) and are unchanged in 0.65.3 and 0.126.3; 0.126.4 authenticates both "
+    "through `_authenticate_request`, which validates the credentials against Nextcloud.",
+    Severity.HIGH,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `nextcloud-mcp-server` to 0.126.4 or later and pin it, and run the image at "
+    "a 0.126.4 or later tag. Until then keep the `/api/v1/users/` routes off any network "
+    "an untrusted caller reaches, and review each user's stored app-password scopes.",
+    sarif_name="NextcloudMcpUserScopesPasswordUnchecked",
+    cve_references=["CVE-2026-62970"],
+    owasp_mcp_references=["MCP07:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI03", "ASI04"],
+    adversa_references=["ADV-AUTH-01"],
+    limitations=(
+        "Reports PyPI `nextcloud-mcp-server` from 0.65.0 below 0.126.4 where a version is "
+        "stated: requirements*.txt at any depth and, at the project root only, "
+        "pyproject.toml, Pipfile, the MCP configs AAK-SUPPLY-001 reads, "
+        "claude_desktop_config.json and the Pipfile.lock, poetry.lock and uv.lock "
+        "lockfiles, a range that admits an affected version included. It also reports "
+        "`ghcr.io/cbcoutinho/nextcloud-mcp-server` tags from 0.65.0 below 0.126.4, and a "
+        "two-part tag whose whole line is in that range (`0.125`), in compose files, "
+        "Kubernetes manifests, Helm values, Dockerfiles and the `docker run` arguments of "
+        "MCP configs. PyPI's releases go from 0.17.1 to 0.65.3, so 0.65.0 to 0.65.2 exist "
+        "only as image tags. On 2026-12-08 `latest`, `0` and `0.250` were the 0.250.1 "
+        "digest, so an untagged image and a `uvx` launch that state no version are not "
+        "reported, and `0`, `master` and the commit tags state no version and are not "
+        "read. It reads the version, not whether OAuth or multi-user Basic auth with "
+        "offline access is on, which is when the routes are served, or whether they are "
+        "reachable. npm's `nextcloud-mcp-server` is another project. "
+        "AAK-MCP-NEXTCLOUD-CVE-2026-55640-001, the CRITICAL rule for the webhook flaw, also "
+        "reports every release and image tag from 0.75.2 below 0.117.2, so 0.65.0 to 0.75.1 "
+        "and 0.117.2 to 0.126.3 are reported by this rule alone. The advisory feed bundled "
+        "with 0.7.0 predates "
+        "GHSA-x88r-fhx7-52h6; a feed that `aak update` writes from OSV's record reports it "
+        "at HIGH on every release below 0.126.4, the advisory's own range, and stands down "
+        "on this rule's line. NVD's record names the GitHub product alone, so `aak update` "
+        "adds nothing from it. Mirrors under another registry are not matched. The "
+        "dependency is not read when it is declared in a sub-directory manifest "
+        "(`services/api/pyproject.toml`) or in a lockfile format the reader does not parse "
+        "(`pdm.lock`). A file over 2 MB, or a lockfile over 32 MiB, is not read. A "
+        "declaration nested more than 64 levels deep in package.json, a TOML manifest or an "
+        "MCP config (an MCP server more than 62) is still judged, and reported without a "
+        "line; a lockfile entry keeps its line at any depth."
     ),
 )
 

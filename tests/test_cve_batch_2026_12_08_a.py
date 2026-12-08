@@ -425,13 +425,16 @@ def test_mcphub_image_other_references(tmp_path: Path) -> None:
     assert MCPHUB_PIN in _image_ids(_write(tmp_path / "c", "Dockerfile", f"FROM {MCPHUB_IMAGE}:1.0.30\n"))
     run = {"mcpServers": {"h": {"command": "docker", "args": ["run", "-i", f"{MCPHUB_IMAGE}:1.0.44"]}}}
     assert MCPHUB_PIN in _image_ids(_write(tmp_path / "d", ".mcp.json", json.dumps(run)))
-    assert MCPHUB_CRITICAL not in _image_ids(_compose(tmp_path / "e", f"{MCPHUB_IMAGE}:1.0.45"))
+    # The CRITICAL rule reads the image too since the 2026-12-08 follow-ups (group d), so a tag
+    # this rule reports is reported at CRITICAL as well.
+    assert MCPHUB_CRITICAL in _image_ids(_compose(tmp_path / "e", f"{MCPHUB_IMAGE}:1.0.45"))
 
 
 def test_the_mcphub_rule_states_its_floor_below_the_record() -> None:
     limitations = RULES[MCPHUB_PIN].limitations
     assert "The record lists 1.0.0 to 1.0.45; 0.9.0 to 0.12.17 carry the same expansion" in limitations
-    assert "AAK-MCP-MCPHUB-CVE-2026-79748-001, the CRITICAL rule for other flaws, which reads no image" in limitations
+    assert ("Every release it reports, npm package or image tag, also fires "
+            "AAK-MCP-MCPHUB-CVE-2026-79748-001, the CRITICAL rule for other flaws.") in limitations
 
 
 # ---- markdownify-mcp, CVE-2026-145358 -------------------------------------------------------

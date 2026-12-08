@@ -1454,11 +1454,26 @@ _PINS: tuple[_ImagePin, ...] = (
     # an owner, below 1.0.46 (a5c224f9). Docker Hub tags each release `X.Y.Z` and
     # `X.Y.Z-full`, pushed within minutes of the npm release, and both read as their release;
     # `latest` and `latest-full` were the 1.3.8 builds on 2026-12-08, and `edge` was pushed
-    # after them. The CRITICAL 1.1.8 rule reads the npm package only.
+    # after them. The CRITICAL 1.1.8 rule has the row below.
     _ImagePin(
         "AAK-MCP-MCPHUB-CVE-2026-145884-001", "MCPHub", "samanhappy/mcphub",
         (1, 0, 46), "from 0.9.0 below 1.0.46", "Fixed in 1.0.46.",
         ("CVE-2026-145884",), introduced=(0, 9, 0),
+    ),
+    # MCPHub's image for the CRITICAL npm row (nine records, the highest fix 1.1.8), added
+    # 2026-12-08: until then a tag below 1.1.8 got only the MEDIUM CVE-2026-145884 finding.
+    # Docker Hub's tags run 0.1.0 (2025-04-13, before npm's first release) to 1.3.8, each
+    # `X.Y.Z` and `X.Y.Z-full`; 1.1.8 was pushed at 14:56Z on 2026-10-21, three minutes
+    # after the npm release. v0.1.0 already serves POST /servers and PUT /servers/:name,
+    # whose entries' commands run (the CVSS 9.9 record), so every older tag is in range, as
+    # on npm. `latest` and `latest-full` are the 1.3.8 digests; `edge` and `edge-full`
+    # state no version (`edge-full` was last pushed 2025-04-15) and are not read.
+    _ImagePin(
+        "AAK-MCP-MCPHUB-CVE-2026-79748-001", "MCPHub", "samanhappy/mcphub",
+        (1, 1, 8), "below 1.1.8", "Fixed in 1.1.8.",
+        ("CVE-2026-79743", "CVE-2026-79744", "CVE-2026-79745", "CVE-2026-79746",
+         "CVE-2026-79747", "CVE-2026-79748", "CVE-2026-79749", "CVE-2026-79750",
+         "CVE-2026-120323"),
     ),
     # --- 2026-12-08, held records (group b) ---
     # MCPJungle: CVE-2026-145359 (HIGH), POST /init has no authentication, so whoever reaches
@@ -1537,6 +1552,32 @@ _PINS: tuple[_ImagePin, ...] = (
         "AAK-MCP-CRAWL4AI-CVE-2026-145588-001", "Crawl4AI", "unclecode/crawl4ai",
         (0, 9, 6), "from 0.6.0 below 0.9.6", "Fixed in 0.9.6.",
         ("CVE-2026-145588",), introduced=(0, 6, 0),
+    ),
+    # --- 2026-12-08, #1362 and #1363 (group d) ---
+    # Nextcloud MCP Server: CVE-2026-62970 (HIGH, GHSA-x88r-fhx7-52h6), the user-management
+    # routes compared the Basic-auth user name with the path and never checked the password.
+    # Read at the tags: `api/access.py` arrives in v0.65.0 (absent at v0.64.5) and 0.126.4
+    # validates the credentials. GHCR tags every release `X.Y.Z` (0.1.1 to 0.250.1), keeps
+    # two-part `X.Y` and `0` on the newest patch of their line, and adds `latest`, `master`
+    # and commit tags; on 2026-12-08 `latest`, `0` and `0.250` were the 0.250.1 digest. PyPI
+    # has nothing between 0.17.1 and 0.65.3, so 0.65.0 to 0.65.2 are image tags only. The
+    # CRITICAL webhook rule has the row below.
+    _ImagePin(
+        "AAK-MCP-NEXTCLOUD-CVE-2026-62970-001", "Nextcloud MCP Server",
+        "ghcr.io/cbcoutinho/nextcloud-mcp-server",
+        (0, 126, 4), "from 0.65.0 below 0.126.4", "Fixed in 0.126.4.",
+        ("CVE-2026-62970",), introduced=(0, 65, 0),
+    ),
+    # Nextcloud MCP Server's image for the CRITICAL webhook row (CVE-2026-55640), added
+    # 2026-12-08 with that row's lower bound: `vector/webhook_receiver.py` and
+    # WEBHOOK_SECRET (default None) first ship in 0.75.2, and 0.117.2 fixes it. On GHCR the
+    # two-part `0.75` was the 0.75.2 digest and `0.117` the 0.117.2 digest on 2026-12-08; the
+    # tag rules above (`latest`, `0`, `master`, commit tags) apply as for CVE-2026-62970.
+    _ImagePin(
+        "AAK-MCP-NEXTCLOUD-CVE-2026-55640-001", "Nextcloud MCP Server",
+        "ghcr.io/cbcoutinho/nextcloud-mcp-server",
+        (0, 117, 2), "from 0.75.2 below 0.117.2", "Fixed in 0.117.2.",
+        ("CVE-2026-55640",), introduced=(0, 75, 2),
     ),
 )
 
