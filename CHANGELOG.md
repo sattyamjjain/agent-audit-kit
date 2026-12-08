@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- AAK-MCP-OBOT-CVE-2026-145651-001 (HIGH) now carries two more Obot records, fixed in the same v0.28.2, that the CVE watcher had not yet filed: CVE-2026-145653, from v0.8.0, where the OAuth sign-in to a remote MCP server stored the upstream token for the user who started it without checking who finished it, and CVE-2026-145652, from v0.12.0, where URL template values could move a remote catalog entry's connection, and the static header values an admin set on it, to another host. Its finding names the records the tag's release has; every tag it reported before is still reported, and no other.
+
 ## [0.7.1] - 2026-12-08
 
 ### Fixed

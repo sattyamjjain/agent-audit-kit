@@ -21689,7 +21689,9 @@
         "MCP-T11"
       ],
       "cve_references": [
-        "CVE-2026-145651"
+        "CVE-2026-145651",
+        "CVE-2026-145652",
+        "CVE-2026-145653"
       ],
       "detection": "static",
       "eu_ai_act": [
@@ -21715,9 +21717,11 @@
         "ASI04 Agentic Supply Chain Vulnerabilities"
       ],
       "owasp_llm_2025": [
+        "LLM02:2025",
         "LLM03:2025"
       ],
       "owasp_mcp": [
+        "MCP01:2025 Token Mismanagement & Secret Exposure",
         "MCP04:2025 Software Supply Chain Attacks & Dependency Tampering",
         "MCP07:2025 Insufficient Authentication & Authorization"
       ],
@@ -21729,7 +21733,7 @@
       },
       "rule_id": "AAK-MCP-OBOT-CVE-2026-145651-001",
       "severity": "high",
-      "title": "Obot image below v0.28.2: cookie-authenticated API requests from a sibling subdomain run as the signed-in user, adding MCP servers among them"
+      "title": "Obot image below v0.28.2: cookie requests from a sibling subdomain run as the signed-in user, another user can finish a remote MCP server's OAuth sign-in, and URL template values send static headers to another host"
     },
     {
       "category": "supply-chain",
@@ -36858,7 +36862,7 @@
     },
     "by_owasp_llm_2025": {
       "LLM01:2025": 47,
-      "LLM02:2025": 85,
+      "LLM02:2025": 86,
       "LLM03:2025": 423,
       "LLM04:2025": 1,
       "LLM05:2025": 207,
@@ -36868,7 +36872,7 @@
       "LLM10:2025": 24
     },
     "by_owasp_mcp": {
-      "MCP01:2025": 62,
+      "MCP01:2025": 63,
       "MCP02:2025": 45,
       "MCP03:2025": 23,
       "MCP04:2025": 313,
@@ -36904,11 +36908,11 @@
         "reviewed": 0
       },
       "owasp_llm_2025": {
-        "derived": 1019,
+        "derived": 1020,
         "reviewed": 0
       }
     },
-    "total_cves_covered": 701,
+    "total_cves_covered": 703,
     "total_rules": 756
   },
   "tool": "agent-audit-kit"
