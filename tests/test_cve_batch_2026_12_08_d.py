@@ -832,16 +832,20 @@ def test_the_latency_page_reads_two_shipped_and_re_dates_nothing() -> None:
         assert published[cve] == _nvd(cve)["cve"]["published"]
 
 
-# The 2026-12-08 group e section, two Obot records joined to one rule, came later and sits above
-# this one; this one sits above the sections of groups a to c.
+# The 2026-12-08 group e section, two Obot records joined to one rule, and the group f section,
+# an Obot record with a CRITICAL rule of its own, came later and sit above this one; this one sits
+# above the sections of groups a to c.
 _GROUP_E = re.compile(r"\n## 2026-12-08 \((?:unreleased|v\d+\.\d+\.\d+)\): 2 records the watcher has not filed, "
                       r"two Obot records joined")
+_GROUP_F = re.compile(r"\n## 2026-12-08 \((?:unreleased|v\d+\.\d+\.\d+)\): 3 records the watcher has not filed, "
+                      r"an Obot record pinned by a CRITICAL rule")
 
 
 def test_the_section_sits_above_the_other_2026_12_08_sections() -> None:
     text = LEDGER.read_text(encoding="utf-8")
     match = _HEADING.search(text)
-    others = [m.start() for m in _OTHER_1208.finditer(text) if not _GROUP_E.match(text, m.start())]
+    others = [m.start() for m in _OTHER_1208.finditer(text)
+              if not (_GROUP_E.match(text, m.start()) or _GROUP_F.match(text, m.start()))]
     assert match and others and match.start() < min(others)
 
 

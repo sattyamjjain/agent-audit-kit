@@ -1558,6 +1558,18 @@ _PINS: tuple[_ImagePin, ...] = (
         (0, 28, 2), "from v0.12.0 below v0.28.2", "Fixed in v0.28.2.",
         ("CVE-2026-145651", "CVE-2026-145653", "CVE-2026-145652"), introduced=(0, 12, 0),
     ),
+    # Obot: CVE-2026-145654 (CRITICAL, GHSA-cp2w-pc8v-r54p), the /mcp-connect access check let
+    # through any caller whose username was `anonymous`, and users could rename themselves, so
+    # a signed-in user reached any MCP server whose ID they knew. Read in the source:
+    # `checkMCPID` has no pass-through at v0.21.0 and matches the name from v0.21.1-rc1 to
+    # v0.28.1; 6002b2d3 (unauthenticated group) and 66954c47 (no username updates) are in
+    # v0.28.2 and v0.28.2-rc1. The same fix release as the HIGH row above, but a CRITICAL
+    # record, and this module cannot raise a finding's severity, so its own rule.
+    _ImagePin(
+        "AAK-MCP-OBOT-CVE-2026-145654-001", "Obot", "ghcr.io/obot-platform/obot",
+        (0, 28, 2), "from v0.21.1 below v0.28.2", "Fixed in v0.28.2.",
+        ("CVE-2026-145654",), introduced=(0, 21, 1),
+    ),
     # Crawl4AI: CVE-2026-145588 (MEDIUM, GHSA-jfhw-vrxg-wpcw), the Docker server took a
     # DefaultMarkdownGenerator from a request body with `options` unchecked, and html2text set
     # each key as an attribute, its blockquote depth counter included, so one /crawl request,

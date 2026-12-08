@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
-  "last_updated": "2026-12-08T11:38:28Z",
+  "last_updated": "2026-12-08T17:50:33Z",
   "aak_version": "0.7.1",
-  "rule_count": 756,
+  "rule_count": 757,
   "coverage": [
     {
       "asi_id": "ASI01",
@@ -2471,7 +2471,7 @@
     {
       "asi_id": "ASI03",
       "title": "Identity and Privilege Abuse",
-      "rule_density": 232,
+      "rule_density": 233,
       "detection": [
         {
           "mode": "static",
@@ -4077,6 +4077,18 @@
           ]
         },
         {
+          "id": "AAK-MCP-OBOT-CVE-2026-145654-001",
+          "severity": "critical",
+          "cve_references": [
+            "CVE-2026-145654"
+          ],
+          "aicm_references": [
+            "IAM-01",
+            "IAM-05",
+            "STA-08"
+          ]
+        },
+        {
           "id": "AAK-MCP-OBSIDIANSYNC-CVE-2026-77283-001",
           "severity": "high",
           "cve_references": [
@@ -4980,7 +4992,7 @@
     {
       "asi_id": "ASI04",
       "title": "Agentic Supply Chain Vulnerabilities",
-      "rule_density": 423,
+      "rule_density": 424,
       "detection": [
         {
           "mode": "static",
@@ -8098,6 +8110,18 @@
           "aicm_references": [
             "AIS-08",
             "IAM-01",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-MCP-OBOT-CVE-2026-145654-001",
+          "severity": "critical",
+          "cve_references": [
+            "CVE-2026-145654"
+          ],
+          "aicm_references": [
+            "IAM-01",
+            "IAM-05",
             "STA-08"
           ]
         },
