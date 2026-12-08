@@ -411,11 +411,17 @@ def test_obot_enterprise_and_untagged_references_are_quiet(tmp_path: Path) -> No
     assert OBOT_PIN not in _image_ids(_compose(tmp_path / "b", "ghcr.io/obot-platform/obot-enterprise:v0.28.1"))
 
 
+# The group f section's CRITICAL Obot rule, for a record fixed in the same v0.28.2: a CRITICAL
+# record cannot join this HIGH rule (tests/test_cve_batch_2026_12_08_f.py).
+OBOT_CRITICAL_SAME_FIX = "AAK-MCP-OBOT-CVE-2026-145654-001"
+
+
 def test_the_obot_rule_is_its_own() -> None:
     """The three older Obot rules are fixed in v0.25.0, v0.26.2 and v0.27.0, other flaws."""
     floors = {p.rule_id: p.floor for p in container_image_pins._PINS if p.image == OBOT_IMAGE}
-    assert floors[OBOT_PIN] == (0, 28, 2)
-    assert all(floor < (0, 28, 2) for rule_id, floor in floors.items() if rule_id != OBOT_PIN)
+    assert floors[OBOT_PIN] == (0, 28, 2) and floors[OBOT_CRITICAL_SAME_FIX] == (0, 28, 2)
+    assert all(floor < (0, 28, 2) for rule_id, floor in floors.items()
+               if rule_id not in (OBOT_PIN, OBOT_CRITICAL_SAME_FIX))
 
 
 # ---- Crawl4AI, CVE-2026-145588 --------------------------------------------------------------
@@ -561,18 +567,21 @@ def _cut(text: str, heading: re.Pattern[str]) -> str:
     return text[:start.start()] + text[end:]
 
 
-# The 2026-12-08 group e section names the Obot rule, whose id carries CVE-2026-145651.
+# The 2026-12-08 group e and group f sections name the Obot rule, whose id carries CVE-2026-145651.
 _GROUP_E = re.compile(r"\n## 2026-12-08 \((?:unreleased|v\d+\.\d+\.\d+)\): 2 records the watcher has not filed, "
                       r"two Obot records joined")
+_GROUP_F = re.compile(r"\n## 2026-12-08 \((?:unreleased|v\d+\.\d+\.\d+)\): 3 records the watcher has not filed, "
+                      r"an Obot record pinned by a CRITICAL rule")
 
 
 def test_without_this_section_the_watcher_would_file_all_seven(tmp_path: Path) -> None:
     """Not vacuous: the dry run, on the ledger with this section cut out, files each record.
 
-    The group e section is cut too: it names the Obot rule, whose id carries CVE-2026-145651.
+    The group e and f sections are cut too: they name the Obot rule, whose id carries
+    CVE-2026-145651.
     """
-    text = _cut(LEDGER.read_text(encoding="utf-8"), _HEADING)
-    (tmp_path / "ledger.md").write_text(_cut(text, _GROUP_E), encoding="utf-8")
+    text = _cut(_cut(LEDGER.read_text(encoding="utf-8"), _HEADING), _GROUP_E)
+    (tmp_path / "ledger.md").write_text(_cut(text, _GROUP_F), encoding="utf-8")
     assert _dry_run(_watcher(), tmp_path / "ledger.md", tmp_path / "state.json") == sorted(ISSUES)
 
 

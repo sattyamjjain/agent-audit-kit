@@ -35,6 +35,9 @@ OBOT_OAUTH = "AAK-MCP-OBOT-CVE-2026-130766-001"
 # CVE-2026-145651 (2026-12-08): every tag below v0.28.2, so every Obot tag the three rules
 # above report is reported by this one too.
 OBOT_CSRF = "AAK-MCP-OBOT-CVE-2026-145651-001"
+# CVE-2026-145654 (2026-12-08, CRITICAL): from v0.21.1 below v0.28.2, the same fix release as
+# the rule above, so every Obot tag from v0.21.1 is reported by this one too.
+OBOT_RENAME = "AAK-MCP-OBOT-CVE-2026-145654-001"
 METAMCP = "AAK-MCP-METAMCP-CVE-2026-79538-001"
 HEYM = "AAK-MCP-HEYM-CVE-2026-100858-001"
 MARK3LABS_FS = "AAK-MCP-MARK3LABS-FS-CVE-2026-79534-001"
@@ -80,7 +83,7 @@ def test_obot_registry_auth_cve_rides_the_existing_floor(tmp_path: Path) -> None
     """CVE-2026-101063 (#882) is fixed in v0.23.0, below the pin's v0.25.0 floor, so
     every version it affects is already reported: it joins the rule, no new pin."""
     ids = _write(tmp_path, "compose.yaml", "services:\n  o:\n    image: ghcr.io/obot-platform/obot:v0.22.0\n")
-    assert ids == [OBOT, OBOT_STATIC, OBOT_OAUTH, OBOT_CSRF]
+    assert ids == [OBOT, OBOT_STATIC, OBOT_OAUTH, OBOT_CSRF, OBOT_RENAME]
 
 
 @pytest.mark.parametrize("case, line", [("vulnerable", 10), ("vulnerable-tagged", 5)])
@@ -122,9 +125,11 @@ def test_mark3labs_filesystem_tag_reading(tmp_path: Path, tag: str, fires: bool)
 def test_obot_fixtures_fire(case: str, line: int) -> None:
     findings = scan(FIXTURES / "cve-2026-101084-obot" / case)[0]
     # Every fixture here is also inside CVE-2026-105138's v0.12.0-v0.26.2 range, and
-    # inside CVE-2026-130766's rule, v0.8.0-v0.27.0, and CVE-2026-145651's, below v0.28.2.
+    # inside CVE-2026-130766's rule, v0.8.0-v0.27.0, and CVE-2026-145651's, below v0.28.2;
+    # all but v0.21.0 are inside CVE-2026-145654's, from v0.21.1.
+    rename = [] if case == "vulnerable" else [(OBOT_RENAME, line)]
     assert [(f.rule_id, f.line_number) for f in findings] == [
-        (OBOT, line), (OBOT_STATIC, line), (OBOT_OAUTH, line), (OBOT_CSRF, line)]
+        (OBOT, line), (OBOT_STATIC, line), (OBOT_OAUTH, line), (OBOT_CSRF, line), *rename]
     assert OBOT in {f.rule_id for f in run_scan(FIXTURES / "cve-2026-101084-obot" / case).findings}
 
 
@@ -132,7 +137,7 @@ def test_obot_v0_25_0_latest_enterprise_and_empty_helm_tag_are_quiet() -> None:
     """Quiet for the CRITICAL pin. v0.25.0 is still inside CVE-2026-105138's range and
     the v0.27.0 and v0.28.2 rules', so the compose file reports each of those once."""
     root = FIXTURES / "cve-2026-101084-obot" / "negative"
-    assert _ids(root) == [OBOT_STATIC, OBOT_OAUTH, OBOT_CSRF]
+    assert _ids(root) == [OBOT_STATIC, OBOT_OAUTH, OBOT_CSRF, OBOT_RENAME]
     assert OBOT not in {f.rule_id for f in run_scan(root).findings}
 
 
@@ -191,7 +196,7 @@ def test_metamcp_release_past_nvd_range_is_not_claimed(tmp_path: Path) -> None:
 
 def test_helm_registry_and_repository_are_joined(tmp_path: Path) -> None:
     values = "image:\n  registry: ghcr.io\n  repository: obot-platform/obot\n  tag: v0.22.1\n"
-    assert _write(tmp_path, "values.yaml", values) == [OBOT, OBOT_STATIC, OBOT_OAUTH, OBOT_CSRF]
+    assert _write(tmp_path, "values.yaml", values) == [OBOT, OBOT_STATIC, OBOT_OAUTH, OBOT_CSRF, OBOT_RENAME]
 
 
 def test_helm_tag_is_read_as_written_not_as_a_float(tmp_path: Path) -> None:
@@ -240,7 +245,7 @@ def test_one_finding_per_pin_per_file(tmp_path: Path) -> None:
     )
     findings = scan(_write_root(tmp_path, "compose.yml", compose))[0]
     assert sorted((f.rule_id, f.line_number) for f in findings) == [
-        (HEYM, 7), (OBOT, 3), (OBOT_STATIC, 3), (OBOT_OAUTH, 3), (OBOT_CSRF, 3)]
+        (HEYM, 7), (OBOT, 3), (OBOT_STATIC, 3), (OBOT_OAUTH, 3), (OBOT_CSRF, 3), (OBOT_RENAME, 3)]
 
 
 def test_every_read_file_counts_as_scanned(tmp_path: Path) -> None:
@@ -346,10 +351,10 @@ def test_obot_static_secret_fixtures_positive_and_negative() -> None:
     root = FIXTURES / "cve-2026-105138-obot"
     findings = scan(root / "vulnerable")[0]
     assert [(f.rule_id, f.line_number) for f in findings] == [
-        (OBOT_STATIC, 6), (OBOT_OAUTH, 6), (OBOT_CSRF, 6)]
+        (OBOT_STATIC, 6), (OBOT_OAUTH, 6), (OBOT_CSRF, 6), (OBOT_RENAME, 6)]
     assert OBOT_STATIC in {f.rule_id for f in run_scan(root / "vulnerable").findings}
-    # v0.26.2 has this CVE's fix and not CVE-2026-130766's (v0.27.0) or CVE-2026-145651's (v0.28.2).
-    assert _ids(root / "negative") == [OBOT_OAUTH, OBOT_CSRF]
+    # v0.26.2 has this CVE's fix and not CVE-2026-130766's (v0.27.0) or the two v0.28.2 rules'.
+    assert _ids(root / "negative") == [OBOT_OAUTH, OBOT_CSRF, OBOT_RENAME]
 
 
 @pytest.mark.parametrize(("tag", "static", "critical"), [

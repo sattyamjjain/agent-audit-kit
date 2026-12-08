@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 
 - AAK-MCP-OBOT-CVE-2026-145651-001 (HIGH) now carries two more Obot records, fixed in the same v0.28.2, that the CVE watcher had not yet filed: CVE-2026-145653, from v0.8.0, where the OAuth sign-in to a remote MCP server stored the upstream token for the user who started it without checking who finished it, and CVE-2026-145652, from v0.12.0, where URL template values could move a remote catalog entry's connection, and the static header values an admin set on it, to another host. Its finding names the records the tag's release has; every tag it reported before is still reported, and no other.
+- New image rule AAK-MCP-OBOT-CVE-2026-145654-001 (CRITICAL) for an Obot record the CVE watcher had not yet filed: from v0.21.1 below v0.28.2, a signed-in user who changed their username to `anonymous` passed the gateway's access check for MCP connections and could call the tools of any MCP server whose ID they knew. The fix is in the same v0.28.2 as the HIGH Obot rule above, but the record is CRITICAL, so it has a rule of its own rather than joining that one. Two more unfiled records, the ARTEX legacy SSE client and the Hex library `beam_mcp`, name nothing AAK reads and are recorded as out of scope.
 
 ## [0.7.1] - 2026-12-08
 

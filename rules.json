@@ -20382,7 +20382,7 @@
       ],
       "description": "Obot (`ghcr.io/obot-platform/obot`), a self-hosted MCP gateway, has three flaws fixed in v0.28.2. It accepted state-changing API requests that a browser authenticated with its session or setup bootstrap cookie alone without checking where they came from, and parsed any request body as JSON. Browsers send a `SameSite=Lax` cookie (and the bootstrap cookie set no `SameSite` at all) with requests from another origin of the same site, and a `text/plain` POST needs no CORS preflight, so a page on a sibling subdomain, another Obot deployment under the same parent domain included, could make a signed-in user's browser create a local account with a known password, add MCP servers that run the attacker's image or point at the attacker's URL, or send a model provider's traffic to the attacker, with that user's role (CVE-2026-145651, CVSS 3.1 7.1, CWE-352, GHSA-jwgp-hqmv-m4p6); requests that carry an API key or bearer token were not affected. From v0.8.0 the callback of the OAuth sign-in Obot runs for a remote MCP server stored the upstream token for the user who started the sign-in without checking that the same user finished it, so an attacker with an Obot account starts a sign-in, gets a signed-in user to open the provider's authorization link, and then runs that server's tools as the victim's upstream account (CVE-2026-145653, CVSS 3.1 8.7, CWE-352, GHSA-gjv5-3gxw-g748). From v0.12.0, where a remote catalog entry's header can carry a static value an admin sets, a user granted an entry whose URL template puts a variable in the host could supply a value with URL syntax that moved the connection, and those header values, a shared API key or bearer token, to a host the user controls (CVE-2026-145652, CVSS 3.1 6.3, CWE-20, GHSA-89qx-gch8-6rcw). Checked in the source: v0.4.0, the oldest tag on GHCR, authenticates the API with the `obot_access_token` cookie and its `Context.Read` unmarshals any body; `mcpgateway/oauth/statemanager.go` is absent at v0.7.1, and in v0.8.0-rc1 and v0.8.0 its `createToken` stores the token under the state's user with no check of the caller, which v0.28.1 makes only for a captured upstream challenge; `MCPHeader` gets its static `Value` in v0.12.0-rc1 (v0.11.0 takes every header value from the user's own configuration), and `applyURLTemplate` substitutes values as plain text. 7068cae0 adds the cross-origin check, 49266c77 the owner check for every sign-in and 7c881b37 the template host check, all in v0.28.2 and v0.28.2-rc1 and none in v0.28.1.",
       "incident_references": [],
-      "limitations": "Reads image references only: an `image:` value or any other mention of `ghcr.io/obot-platform/obot:TAG` in YAML (compose files, Kubernetes manifests, MCP configs), a Helm values mapping of `repository` (or `registry` + `repository`) and `tag`, Dockerfile and Containerfile `FROM`, and `docker run` arguments in `*mcp*.json` and `claude_desktop_config.json`. Every tag below v0.28.2 is reported, pre-release tags included (a pre-release reads as its release, and v0.28.2-rc1 has the three fixes), and the evidence names the records the tag's release has: CVE-2026-145651 on every tag, CVE-2026-145653 from v0.8.0 and CVE-2026-145652 from v0.12.0, so a tag below v0.8.0 is reported for the first alone. `latest` (or no tag) is not reported: it was the v0.29.0 digest on 2026-12-08. The `main` and `main-YYYYMMDD` tags, a digest with no tag, an interpolated tag and a Helm `tag` left empty state no version and are not reported, though `main-20261113` was built before the three fixes merged. Tags in this range also fire the older Obot rules whose ranges cover them, for other flaws. The rule reads the tag, not whether a sibling subdomain can serve script, whether any remote MCP server signs in with OAuth, or whether a catalog entry's URL template puts a user's value in the host beside a static header. The enterprise image `ghcr.io/obot-platform/obot-enterprise` is a different image and is not matched. The records name only the Go module, and after `aak update` AAK-KNOWN-VULN-001 reports a go.mod that requires it below v0.28.2, each record from its own lower bound. Mirrors under another registry are not matched, and commented-out lines are skipped.",
+      "limitations": "Reads image references only: an `image:` value or any other mention of `ghcr.io/obot-platform/obot:TAG` in YAML (compose files, Kubernetes manifests, MCP configs), a Helm values mapping of `repository` (or `registry` + `repository`) and `tag`, Dockerfile and Containerfile `FROM`, and `docker run` arguments in `*mcp*.json` and `claude_desktop_config.json`. Every tag below v0.28.2 is reported, pre-release tags included (a pre-release reads as its release, and v0.28.2-rc1 has the three fixes), and the evidence names the records the tag's release has: CVE-2026-145651 on every tag, CVE-2026-145653 from v0.8.0 and CVE-2026-145652 from v0.12.0, so a tag below v0.8.0 is reported for the first alone. `latest` (or no tag) is not reported: it was the v0.29.0 digest on 2026-12-08. The `main` and `main-YYYYMMDD` tags, a digest with no tag, an interpolated tag and a Helm `tag` left empty state no version and are not reported, though `main-20261113` was built before the three fixes merged. Tags in this range also fire the older Obot rules whose ranges cover them, for other flaws, and from v0.21.1 the CRITICAL Obot rule for a fourth record fixed in v0.28.2. The rule reads the tag, not whether a sibling subdomain can serve script, whether any remote MCP server signs in with OAuth, or whether a catalog entry's URL template puts a user's value in the host beside a static header. The enterprise image `ghcr.io/obot-platform/obot-enterprise` is a different image and is not matched. The records name only the Go module, and after `aak update` AAK-KNOWN-VULN-001 reports a go.mod that requires it below v0.28.2, each record from its own lower bound. Mirrors under another registry are not matched, and commented-out lines are skipped.",
       "maestro_references": [
         "MAESTRO-L3"
       ],
@@ -20414,6 +20414,59 @@
       "sarif_name": "ObotSameSiteCookieCsrf",
       "severity": "high",
       "title": "Obot image below v0.28.2: cookie requests from a sibling subdomain run as the signed-in user, another user can finish a remote MCP server's OAuth sign-in, and URL template values send static headers to another host"
+    },
+    {
+      "adversa_references": [
+        "ADV-AUTH-01"
+      ],
+      "aicm_references": [
+        "IAM-01",
+        "IAM-05",
+        "STA-08"
+      ],
+      "atlas_references": [],
+      "auto_fixable": false,
+      "category": "supply-chain",
+      "cosai_mcp_references": [
+        "MCP-T1",
+        "MCP-T2",
+        "MCP-T11"
+      ],
+      "cve_references": [
+        "CVE-2026-145654"
+      ],
+      "description": "Obot (`ghcr.io/obot-platform/obot`), a self-hosted MCP gateway, let users change their own username, and from v0.21.1 its access check for MCP connections let through any caller named `anonymous` on a `/mcp-connect` path, a pass-through meant for callers who had not signed in yet, so the gateway could prompt them to. A signed-in user who renamed themself to `anonymous` skipped the whole check (ownership, access control rules, virtual MCP server profiles and API key scopes) and could connect to and call the tools of any MCP server whose ID they knew, with the configuration stored for it, an admin's static headers and the owner's values included; a member of a shared virtual MCP server could reach its component servers directly with every tool (CVE-2026-145654, CVSS 3.1 9.6, CWE-863, GHSA-cp2w-pc8v-r54p). Servers that need each user's own OAuth sign-in are not exposed, and neither is the REST API. Checked in the source: `checkMCPID` in `pkg/api/authz/mcpid.go` has no such pass-through at v0.21.0 and matches the username `anonymous` from v0.21.1-rc1, as v0.28.1 still does, and `PATCH /api/me` changes the caller's username at v0.21.1 and v0.28.1. 6002b2d3 passes only callers in the unauthenticated group and 66954c47 stops the update APIs changing a username, both in v0.28.2 and v0.28.2-rc1 and neither in v0.28.1.",
+      "incident_references": [],
+      "limitations": "Reads image references only: an `image:` value or any other mention of `ghcr.io/obot-platform/obot:TAG` in YAML (compose files, Kubernetes manifests, MCP configs), a Helm values mapping of `repository` (or `registry` + `repository`) and `tag`, Dockerfile and Containerfile `FROM`, and `docker run` arguments in `*mcp*.json` and `claude_desktop_config.json`. Every tag from v0.21.1 below v0.28.2 is reported, pre-release tags included (a pre-release reads as its release: v0.21.1-rc1 already has the pass-through, v0.21.0-rc1 and v0.21.0-rc2 do not, and v0.28.2-rc1 has the fix). Tags below v0.21.1 are not reported, since the pass-through is absent there. `latest` (or no tag) is not reported: it was the v0.29.1 digest on 2026-12-08. The `main` and `main-YYYYMMDD` tags, a digest with no tag, an interpolated tag and a Helm `tag` left empty state no version and are not reported, though `main-20261113` was built before the fix merged. The same tags also fire the older Obot rules whose ranges cover them, for other flaws, among them the HIGH flaws fixed in the same v0.28.2; this record is CRITICAL, so it has a rule of its own. The rule reads the tag, not whether authentication is on, whether users can still rename themselves, or whether anyone has the ID of a server they were not granted. The enterprise image `ghcr.io/obot-platform/obot-enterprise` is a different image and is not matched. The record names only the Go module, and after `aak update` AAK-KNOWN-VULN-001 reports a go.mod that requires it from v0.21.1 below v0.28.2. Mirrors under another registry are not matched, and commented-out lines are skipped.",
+      "maestro_references": [
+        "MAESTRO-L3"
+      ],
+      "nist_ai_600_1_references": [
+        "NIST-600-1-12"
+      ],
+      "owasp_agentic_references": [
+        "ASI03",
+        "ASI04"
+      ],
+      "owasp_ast_references": [],
+      "owasp_llm_references": [
+        "LLM03:2025"
+      ],
+      "owasp_mcp_references": [
+        "MCP07:2025",
+        "MCP04:2025"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "remediation": "Run `ghcr.io/obot-platform/obot` v0.28.2 or later, pinned by version. Until then look for users who have renamed themselves `anonymous`, and review the MCP server connections and tool calls made while it ran.",
+      "rule_id": "AAK-MCP-OBOT-CVE-2026-145654-001",
+      "sarif_name": "ObotAnonymousUsernameMcpAccessBypass",
+      "severity": "critical",
+      "title": "Obot image from v0.21.1 below v0.28.2: a user who renames themself to anonymous connects to any MCP server whose ID they know and calls its tools"
     },
     {
       "adversa_references": [

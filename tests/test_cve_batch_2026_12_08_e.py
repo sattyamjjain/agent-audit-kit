@@ -256,10 +256,18 @@ def test_the_limitation_pair() -> None:
     assert "main-20261113" in (pair / "blind_spot" / "docker-compose.yml").read_text(encoding="utf-8")
 
 
+# The group f section's CRITICAL Obot rule: a fourth record fixed in v0.28.2, which cannot join this
+# HIGH rule because it is CRITICAL (tests/test_cve_batch_2026_12_08_f.py).
+OBOT_CRITICAL_SAME_FIX = "AAK-MCP-OBOT-CVE-2026-145654-001"
+
+
 def test_the_three_fixes_share_one_floor_with_no_other_obot_rule() -> None:
-    """The older Obot rules are fixed in v0.25.0, v0.26.2 and v0.27.0, other flaws."""
-    floors = {p.floor for p in container_image_pins._PINS if p.image == OBOT_IMAGE and p.rule_id != OBOT_PIN}
+    """The older Obot rules are fixed in v0.25.0, v0.26.2 and v0.27.0, other flaws. The one other
+    rule fixed in v0.28.2 is the CRITICAL rule of a later section, for a fourth record."""
+    floors = {p.floor for p in container_image_pins._PINS
+              if p.image == OBOT_IMAGE and p.rule_id not in (OBOT_PIN, OBOT_CRITICAL_SAME_FIX)}
     assert max(floors) < (0, 28, 2)
+    assert {p.floor for p in container_image_pins._PINS if p.rule_id == OBOT_CRITICAL_SAME_FIX} == {(0, 28, 2)}
     for cve in RECORDS:
         assert [r for r, rule in RULES.items() if cve in rule.cve_references] == [OBOT_PIN]
 
@@ -395,11 +403,19 @@ def test_the_title_counts_the_outcomes() -> None:
     assert named == {OBOT_PIN}
 
 
+# The 2026-12-08 group f section, an Obot record with a CRITICAL rule of its own, came later and
+# sits above this one.
+_GROUP_F = re.compile(r"\n## 2026-12-08 \((?:unreleased|v\d+\.\d+\.\d+)\): 3 records the watcher has not filed, "
+                      r"an Obot record pinned by a CRITICAL rule")
+
+
 def test_the_section_sits_at_the_top_of_the_ledger() -> None:
+    """At the top but for the later group f section, which sits directly above it."""
     text = LEDGER.read_text(encoding="utf-8")
     match = _HEADING.search(text)
-    first = re.search(r"\n## \d{4}-\d{2}-\d{2} ", text)
-    assert match and first and match.start() == first.start()
+    starts = [m.start() for m in re.finditer(r"\n## \d{4}-\d{2}-\d{2} ", text)
+              if not _GROUP_F.match(text, m.start())]
+    assert match and starts and match.start() == starts[0]
 
 
 def test_the_latency_page_reads_both_shipped() -> None:

@@ -18,6 +18,98 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-08 (unreleased): 3 records the watcher has not filed, an Obot record pinned by a CRITICAL rule of its own, ARTEX and beam_mcp out of scope, 1 new rule
+
+NVD published the three on 6 and 7 Dec. A dry run of the watcher with its caps lifted on main
+after the 2026-12-08 Obot join would file them next, so they are disposed here before it does,
+since a record this ledger names is never filed. Each is read on 2026-12-08 against NVD's API
+record, the vendor's advisory, the source at the release tags, the image tags on GHCR and Docker
+Hub, the registries and OSV. NVD's records are saved unedited under tests/fixtures/nvd_cna. One
+record gets an image rule of its own; two name nothing AAK reads. Each claim is measured in
+tests/test_cve_batch_2026_12_08_f.py, which also runs the watcher offline on the three records with
+and without this section.
+
+### CVE-2026-145654 (not filed): new image pin 2026-12-08
+
+**Obot gets `AAK-MCP-OBOT-CVE-2026-145654-001`: the image `ghcr.io/obot-platform/obot` from
+v0.21.1 below v0.28.2, CRITICAL.** VulnCheck's record, with the vendor's GHSA-cp2w-pc8v-r54p
+(published 20 Nov): Obot let users change their own username, and the access check for MCP server
+connections let through any caller named `anonymous` on a `/mcp-connect` path, a pass-through
+meant for callers who had not signed in yet, so the gateway could ask them to. A signed-in user who
+renamed themself `anonymous` skipped the whole check, ownership, access control rules, virtual MCP
+server profiles and API key scopes, and connected to and called the tools of any MCP server whose
+ID they knew (CVSS 3.1 9.6, CWE-863). Servers that need each user's own OAuth sign-in and the REST
+API are not exposed. The record names `pkg:golang/github.com/obot-platform/obot` from 0.21.1 below
+0.28.2, and the advisory gives 0.21.1 through 0.28.1, with 0.28.2 patched.
+
+Read at the tags: `checkMCPID` in `pkg/api/authz/mcpid.go` has no pass-through at v0.21.0-rc1,
+v0.21.0-rc2 and v0.21.0; from v0.21.1-rc1, a candidate of the release that closed the earlier
+`/mcp-connect` access bypass (GHSA-vw82-7fv8-r6gp), it passes `user.GetName() == "anonymous"`, as
+v0.28.1 still does. `PATCH /api/me` copies a new username onto the caller at v0.21.1-rc1, v0.21.1 and v0.28.1.
+6002b2d3 passes only callers in the unauthenticated group, which only the anonymous
+authenticators assign, and 66954c47 makes the update APIs ignore a username; both merged on 19 Nov
+and are in v0.28.2-rc1 and v0.28.2, one commit, and not in v0.28.1. GHCR tags each release
+`vX.Y.Z` with its release candidates (v0.21.1-rc1 to rc3 read as v0.21.1 and are reported) and has
+no two-part tags in this range; `latest` was the v0.29.1 digest on 8 Dec, and `main-YYYYMMDD`
+builds state no version, a stated limitation with a fixture.
+
+The fix release is the one `AAK-MCP-OBOT-CVE-2026-145651-001` (HIGH, every tag below v0.28.2)
+carries, so by the one-fix-one-row rule the record would join it. It does not, because it is
+CRITICAL under CVSS 3.1 for both the vendor and VulnCheck and the rule is HIGH: joining would
+report v0.21.1 to v0.28.1 at HIGH for a CRITICAL record, and raising the rule would report every
+older tag at CRITICAL for HIGH flaws. The image rows cannot carry a band of their own severity:
+`container_image_pins` is not among the modules `tests/test_findings_match_registry.py` lets
+change a finding's severity, and no image row does. So the record gets a CRITICAL rule beside the
+HIGH one, as the CKAN MCP Server's CRITICAL SPARQL record did on 2026-12-04 (#1312) beside the
+MEDIUM CKAN rule with the same 0.4.112 floor. Tags from v0.21.1 to v0.28.1 are reported by both,
+each for its own records; the HIGH rule's limitation now says so. Tags below v0.25.0 were already
+reported at CRITICAL by the oldest Obot rule, for other flaws.
+
+The advisory feed bundled with this build holds neither the record nor the advisory, and OSV holds
+the record under its CVE id with a git range alone and has no Go record of it. After `aak update`,
+NVD's entry makes `AAK-KNOWN-VULN-001` report a go.mod requiring the module from v0.21.1 below
+v0.28.2 at CRITICAL, measured; v0.21.0 and v0.28.2 are not reported.
+
+### CVE-2026-145660 and CVE-2026-129345 (not filed): out of scope
+
+**BaaRai ARTEX is out of scope, non-pinnable.** VulnCheck's record, with the vendor's
+GHSA-wmcc-wqq5-h7m8 (rated high, with no score): ARTEX's legacy MCP SSE client took the first
+`data:` line of a server's SSE stream as the JSON-RPC endpoint and accepted any absolute URL there,
+and `legacyRoundTrip` POSTed every request to it with the operator's configured headers,
+`Authorization` and API keys included, so a malicious MCP SSE server could send them to a host of
+its choosing (CVSS 3.1 5.3, CWE-201 and CWE-918; before 0.7.0). ARTEX is a self-hosted AI
+penetration-testing application, released as platform zip files on GitHub (v0.4.0 to v0.7.1); the
+advisory's package is `artex` in the `other` ecosystem, and npm and PyPI have no `artex`. Its
+`go.mod` module at v0.6.0 is `github.com/Autumn-27/artex`, an application's, not a library a
+project requires. No image of an affected release exists to read: up to v0.7.0 the release
+workflow pushed only to a Docker Hub name held in a repository variable, behind an opt-in switch;
+`autumn27/artex`, which v0.4.0's compose file pulls, is gone and Docker Hub's `baarai` namespace
+has no ARTEX repository; and GHCR's `baarai/artex` holds 0.7.1, v0.7.1 and `latest`, all fixed.
+NVD's record names a vendor and product with no packageURL or registry, so `aak update` adds
+nothing for it, measured, and OSV holds it under its CVE id with a git range alone. Upgrade to
+0.7.0 or later.
+
+**beam_mcp is out of scope, non-pinnable.** The EEF CNA's record, with GHSA-vxq8-2jq2-2rg3: when a
+`tools/call` request's arguments fail validation below a key the client chose,
+`BeamMCP.Schema.validate/2` wrote the path to that key again for every unknown or missing property
+it named, so a long key over many names made the refusal the product of the two; 1.0.1 capped each
+segment at 32 graphemes, which a letter followed by many combining marks still passed whole (CVSS
+4.0 6.0, CWE-770; from 0.10.1 before 1.0.2). `beam_mcp` is an Elixir library on Hex: NVD's record
+names `pkg:hex/beam_mcp`, and OSV holds it as EEF-CVE-2026-129345 under Hex. AAK reads no
+`mix.exs` or `mix.lock`, the advisory feed reads OSV's PyPI, npm, crates.io, Go, Maven, NuGet,
+RubyGems, Packagist and SwiftURL exports, not Hex, and the NVD half drops a `pkg:hex` packageURL,
+measured, the basis the two beam_mcp records of #928 and #929 took. Upgrade to 1.0.2 or later.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-145654 | 9.6 | Obot (`ghcr.io/obot-platform/obot`) | **New image pin** `AAK-MCP-OBOT-CVE-2026-145654-001` (CRITICAL): tags from v0.21.1 below v0.28.2, read at v0.21.0, v0.21.1-rc1, v0.28.1 and v0.28.2-rc1; its own rule beside the HIGH Obot rule of the same fix release, since the record is CRITICAL. | not filed |
+| CVE-2026-145660 | 5.3 | BaaRai ARTEX (GitHub release binaries) | **Out of scope**, non-pinnable: no registry package and no image of an affected release, and NVD's record names no package. Upgrade to 0.7.0 or later. | not filed |
+| CVE-2026-129345 | 6.0 (4.0) | `beam_mcp` (Hex) | **Out of scope**, non-pinnable: AAK reads no `mix.exs` or `mix.lock`, and the advisory feed reads no Hex record. Upgrade to 1.0.2 or later. | not filed |
+
+CVSS is the CNA's score in NVD's record: VulnCheck's CVSS 3.1 for the first two, the score the
+watcher reads (their CVSS 4.0 vectors say 9.3 and 6.9), and the EEF CNA's CVSS 4.0 for beam_mcp,
+its only one.
+
 ## 2026-12-08 (unreleased): 2 records the watcher has not filed, two Obot records joined to one rule, no new rule
 
 NVD published both on 6 Dec, beside CVE-2026-145651, whose rule the 2026-12-08 section for seven
