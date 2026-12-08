@@ -172,7 +172,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: sattyamjjain/agent-audit-kit@v0.7.0
+      - uses: sattyamjjain/agent-audit-kit@v0.7.1
         id: scan
         with:
           fail-on: high
@@ -181,7 +181,7 @@ jobs:
         with:
           sarif_file: ${{ steps.scan.outputs.sarif-file }}
       - name: Compare MCP configs with their pins
-        run: docker run --rm -v "$PWD:/project" ghcr.io/sattyamjjain/agent-audit-kit:0.7.0 verify /project
+        run: docker run --rm -v "$PWD:/project" ghcr.io/sattyamjjain/agent-audit-kit:0.7.1 verify /project
 ```
 
 AAK reports a third-party Action pinned by a tag, its own included
@@ -301,7 +301,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: sattyamjjain/agent-audit-kit@v0.7.0
+      - uses: sattyamjjain/agent-audit-kit@v0.7.1
         with:
           fail-on: none
           badge-json: .aak/badge.json

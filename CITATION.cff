@@ -36,8 +36,8 @@ authors:
 repository-code: "https://github.com/sattyamjjain/agent-audit-kit"
 url: "https://github.com/sattyamjjain/agent-audit-kit"
 license: Apache-2.0
-version: "0.7.0"
-date-released: "2026-12-07"
+version: "0.7.1"
+date-released: "2026-12-08"
 keywords:
   - model-context-protocol
   - mcp

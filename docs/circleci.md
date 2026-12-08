@@ -21,7 +21,7 @@ jobs:
       - checkout
       - run:
           name: Install agent-audit-kit
-          command: pip install "agent-audit-kit==0.7.0"
+          command: pip install "agent-audit-kit==0.7.1"
       - run:
           name: AgentAuditKit scan
           command: |
@@ -61,7 +61,7 @@ install step downloads the wheel and checks it against the SHA-256 of the wheel
 the release built, before installing it. That wheel carries an attestation:
 
 ```bash
-pip download agent-audit-kit==0.7.0 --no-deps --dest aak-dl
+pip download agent-audit-kit==0.7.1 --no-deps --dest aak-dl
 gh attestation verify aak-dl/agent_audit_kit-0.6.39-py3-none-any.whl \
   --repo sattyamjjain/agent-audit-kit \
   --signer-workflow sattyamjjain/agent-audit-kit/.github/workflows/build-and-attest.yml

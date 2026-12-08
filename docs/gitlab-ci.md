@@ -10,7 +10,7 @@ tag, not from `main`:
 ```yaml
 # .gitlab-ci.yml
 include:
-  - remote: 'https://raw.githubusercontent.com/sattyamjjain/agent-audit-kit/v0.7.0/ci/gitlab/agent-audit-kit.gitlab-ci.yml'
+  - remote: 'https://raw.githubusercontent.com/sattyamjjain/agent-audit-kit/v0.7.1/ci/gitlab/agent-audit-kit.gitlab-ci.yml'
 ```
 
 It adds two jobs to the `test` stage. Both run the release's image,
@@ -197,7 +197,7 @@ agent-compliance:
 agent-security-scan:
   stage: test
   image:
-    name: ghcr.io/sattyamjjain/agent-audit-kit:0.7.0
+    name: ghcr.io/sattyamjjain/agent-audit-kit:0.7.1
     entrypoint: [""]
   script:
     - agent-audit-kit scan . --fail-on high

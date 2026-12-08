@@ -27,7 +27,7 @@
 pipeline {
     agent {
         docker {
-            image 'ghcr.io/sattyamjjain/agent-audit-kit:0.7.0'
+            image 'ghcr.io/sattyamjjain/agent-audit-kit:0.7.1'
             // The image's entrypoint is the CLI; Jenkins starts its own command
             // in the container, so the entrypoint is cleared.
             args '--entrypoint='

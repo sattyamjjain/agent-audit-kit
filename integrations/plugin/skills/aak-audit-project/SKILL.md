@@ -2,10 +2,10 @@
 name: aak-audit-project
 description: Audit this repository's agent setup for security problems, offline. Covers MCP server configs, agent settings, hooks, skills, plugins and instruction files such as CLAUDE.md and AGENTS.md. Use when asked to check, audit or review agent or MCP configuration, or before committing changes to it.
 license: Apache-2.0
-compatibility: Needs uv, or agent-audit-kit==0.7.0 installed and on PATH. Through uv the package is downloaded once, on first use; every check after that runs offline.
-allowed-tools: Bash(uvx agent-audit-kit==0.7.0 scan . --format compact --severity medium) Bash(agent-audit-kit scan . --format compact --severity medium) Bash(agent-audit-kit --version) Read
+compatibility: Needs uv, or agent-audit-kit==0.7.1 installed and on PATH. Through uv the package is downloaded once, on first use; every check after that runs offline.
+allowed-tools: Bash(uvx agent-audit-kit==0.7.1 scan . --format compact --severity medium) Bash(agent-audit-kit scan . --format compact --severity medium) Bash(agent-audit-kit --version) Read
 metadata:
-  aak-version: "0.7.0"
+  aak-version: "0.7.1"
 ---
 
 # Audit the project's agent setup
@@ -19,7 +19,7 @@ files: it starts no server and changes nothing.
 1. From the project root, run:
 
    ```bash
-   uvx agent-audit-kit==0.7.0 scan . --format compact --severity medium
+   uvx agent-audit-kit==0.7.1 scan . --format compact --severity medium
    ```
 
    If `uvx` is not found, run `agent-audit-kit --version`. When it reports the
