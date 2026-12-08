@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib.util
 import sys
 from unittest.mock import patch
+from urllib.parse import urlparse
 
 
 spec = importlib.util.spec_from_file_location(
@@ -40,7 +41,7 @@ def test_anthropic_official_parses_dir_listing() -> None:
     assert len(entries) == 2
     assert entries[0].source == "anthropic-official"
     assert entries[0].name == "example-plugin"
-    assert "raw.githubusercontent.com" in entries[0].raw_config_url
+    assert urlparse(entries[0].raw_config_url).hostname == "raw.githubusercontent.com"
 
 
 def test_cmps_parses_repo_links() -> None:
