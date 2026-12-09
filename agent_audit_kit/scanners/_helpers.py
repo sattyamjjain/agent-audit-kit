@@ -2744,6 +2744,16 @@ def parse_python(source: str | bytes, path: Path | str | None) -> ast.Module:
     and raised as `RefusedSource`, a SyntaxError. A caller without the path
     passes None and contains the overflow, which then propagates, with
     `refusing_overflow` where it has the path.
+
+    A source `ast.parse` cannot read at all raises SyntaxError on every version,
+    as 3.11 and later raise it for a NUL byte. Before 3.11 that was a ValueError;
+    a lone surrogate in a str is one on every version (UnicodeEncodeError), and
+    so are some bytes cut off inside a UTF-8 sequence on 3.10 to 3.13
+    (UnicodeDecodeError). 28 readers catch SyntaxError alone, so one NUL byte in
+    a `.py` file took 17 scanners down on 3.9 and 3.10, with their findings on
+    every other file (found by the `parse_python` fuzz target,
+    `fuzz/targets.py`). Such a source is no Python, so it is not refused, as a
+    source with a syntax error is not.
     """
     if _SCREEN_SOURCES:
         text = source if isinstance(source, str) else source.decode("utf-8", errors="replace")
@@ -2766,6 +2776,8 @@ def parse_python(source: str | bytes, path: Path | str | None) -> ast.Module:
         reason = f"Python source nested too deep to parse ({type(exc).__name__})"
         refuse(path, reason)
         raise RefusedSource(reason) from None
+    except ValueError as exc:
+        raise SyntaxError(str(exc)) from None
 
 
 # ---- Walking a parsed tree ----------------------------------------------------

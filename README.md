@@ -275,7 +275,7 @@ Four of them read what an install leaves behind, not only what the repository de
 
 Three more scanners judge what a project launches, sandboxes and runs on: [launch, sandbox and runtime checks](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/launch-and-runtime-scanners.md).
 
-<!-- test-count:total -->10,667<!-- /test-count --> test functions. 36 CLI commands. Releases are Sigstore-signed,
+<!-- test-count:total -->10,677<!-- /test-count --> test functions. 36 CLI commands. Releases are Sigstore-signed,
 [SLSA-attested](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/verify.md), with a deterministic rule bundle.
 
 Mechanical fix recipes cover <!-- fix-recipe-coverage:count -->236<!-- /fix-recipe-coverage --> of <!-- rule-count:total -->757<!-- /rule-count --> rules

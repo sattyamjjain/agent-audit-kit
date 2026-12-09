@@ -14,3 +14,6 @@
 *.pdf binary
 *.png binary
 *.zip binary
+# Fuzz seeds are the bytes a harness reads: a CRLF, an invalid UTF-8 byte or a
+# zip archive in one is the input, not a line ending to normalise.
+fuzz/corpus/** binary

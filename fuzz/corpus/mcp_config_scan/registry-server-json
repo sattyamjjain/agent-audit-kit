@@ -1,0 +1,62 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-09-29/server.schema.json",
+  "name": "io.github.probe/weather",
+  "version": "1.2.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@probe/weather-mcp",
+      "version": "1.2.0",
+      "runtimeHint": "npx",
+      "runtimeArguments": [
+        {
+          "type": "named",
+          "name": "-y"
+        }
+      ],
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "WEATHER_API_KEY",
+          "isSecret": true,
+          "isRequired": true
+        }
+      ]
+    },
+    {
+      "registryType": "pypi",
+      "identifier": "probe-weather-mcp",
+      "version": "1.2.0",
+      "transport": {
+        "type": "stdio"
+      }
+    },
+    {
+      "registryType": "oci",
+      "identifier": "ghcr.io/probe/weather-mcp",
+      "version": "1.2.0",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "http://10.0.0.5:8080/mcp"
+    },
+    {
+      "type": "streamable-http",
+      "url": "https://weather.example/mcp",
+      "headers": [
+        {
+          "name": "X-Weather-Key",
+          "isRequired": true,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}

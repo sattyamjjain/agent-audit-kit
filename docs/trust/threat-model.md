@@ -25,7 +25,7 @@ release.
 
 | Asset | Threat | Mitigation in code | Residual risk |
 |---|---|---|---|
-| The machine | A hostile file exhausts memory or CPU: a huge file, deep nesting, a YAML alias bomb, a line built to make a regular expression slow | Capped readers and refusing parsers in `agent_audit_kit/scanners/_helpers.py`. A refused file becomes an `AAK-INTERNAL-SCANNER-FAIL` finding and the run exits 1 as INCOMPLETE. `tests/test_stalls_line_lookups.py` and `tests/test_bounded_reads.py` time and size the readers on crafted inputs | A reader added without a stall test, or a read that goes around the capped readers. Caps bound each file, not the number of files, so a repository with a very large number of files still takes long to scan |
+| The machine | A hostile file exhausts memory or CPU: a huge file, deep nesting, a YAML alias bomb, a line built to make a regular expression slow | Capped readers and refusing parsers in `agent_audit_kit/scanners/_helpers.py`. A refused file becomes an `AAK-INTERNAL-SCANNER-FAIL` finding and the run exits 1 as INCOMPLETE. `tests/test_stalls_line_lookups.py` and `tests/test_bounded_reads.py` time and size the readers on crafted inputs, and the readers are [fuzzed](#fuzzing) | A reader added without a stall test, or a read that goes around the capped readers. Caps bound each file, not the number of files, so a repository with a very large number of files still takes long to scan |
 | The machine | A scanned file runs code during the scan | Scanners parse (Python's `ast`, `yaml.safe_load`, JSON, TOML, regular expressions) and never import, run or install project code. Python source past a nesting bound is refused before `ast.parse`, which runs where a parser crash cannot take the process down (`parse_python` in `agent_audit_kit/scanners/_helpers.py`) | `--diff` and `aak suggest --auto-pr` run `git` in the scanned directory, and git reads that directory's `.git/config`, where some settings (`core.fsmonitor`, for one) make git run a command. A clone does not carry the remote's `.git/config`; a directory that arrived with its own `.git/` (an archive, a shared volume) can. Do not use `--diff` there |
 | The verdict | The scanned repository's own `.agent-audit-kit.yml` narrows the scan (`rules`, `exclude-rules`, `ignore-paths`, `severity`), sets `fail-on: none`, adds waivers or names a baseline that accepts its findings | `--config FILE` reads your file instead of the repository's. `--no-suppressions` ignores `aak-ignore` comments, waivers and the baseline. A waiver needs a reason, an owner and an `expires` date, and its finding reopens after that date. This repository puts its own `.agent-audit-kit.yml` and `.aak-baseline.json` under code-owner review (`.github/CODEOWNERS`) | A pull request that edits the config changes that run's verdict unless the CI job passes `--config` or `--no-suppressions`, or a code owner reviews the file. The GitHub Action has no input for `--no-suppressions` |
 | The verdict | Text an agent reads (a tool description, a skill, an instruction file) carries its own `aak-ignore` comment | The rules that judge such text, and the malicious-feed rules, accept only a waiver or the baseline, never an inline comment (`CONTENT_RULE_IDS` in `agent_audit_kit/suppression/policy.py`). `tests/test_suppression_policy.py` fails when a rule in those scanner modules is missing from the set | A content rule added to a scanner module the policy does not list |
@@ -39,6 +39,59 @@ release.
 | A CI job's token | The GitHub Action uses `GITHUB_TOKEN` for more than its comment | `entrypoint.sh` reads `GITHUB_TOKEN` only to post the pull-request comment, and only when the step's environment sets it | The token can do whatever the calling workflow's `permissions` grant; grant write scopes only on the job that needs the comment |
 | `--llm-scan` results | A poisoned tool description talks the model out of flagging it | The tool text is fenced as untrusted data under a fixed system prompt (`agent_audit_kit/llm_scan.py`). A tool the model did not answer for is an `AAK-LLM-002` finding, which makes the run INCOMPLETE. The deterministic `AAK-POISON-*` rules run either way | A model's "not manipulative" is a judgement, not a proof |
 | AAK's own release | A tampered package, image or rule bundle | `.github/workflows/build-and-attest.yml`, a reusable workflow `release.yml` calls on the tag, builds the wheel, the sdist, the image and the standalone binaries on GitHub-hosted runners and signs a SLSA build-provenance attestation for each, and a CycloneDX SBOM attestation for the image, so the signer is not the workflow that holds the publishing environment (SLSA v1 Build L3). `release.yml` publishes those files to PyPI through Trusted Publishing with `pypa/gh-action-pypi-publish`, which uploads PEP 740 attestations. `rules.json` and both SBOMs are signed with Sigstore keyless signing, and `aak verify-bundle --signature --tag` checks that the release workflow of that tag signed them. Every workflow pins its actions to a commit SHA. The runtime dependencies are `click`, `pyyaml` and, before Python 3.11, `tomli` | One maintainer's GitHub account controls the repository and the release (see the [OSPS Baseline self-assessment](osps-baseline.md)). The Action builds its image from the repository at the ref a workflow names, so pin a tag or a commit, not a branch |
+
+## Fuzzing
+
+The readers that parse a scanned project's files are fuzzed with
+[atheris](https://github.com/google/atheris), which
+[ClusterFuzzLite](https://google.github.io/clusterfuzzlite/) builds and runs.
+`fuzz/targets.py` has one target per reader. Each target checks that the reader
+returns, or raises the parse error its callers catch. A file the reader refuses
+must be recorded as refused exactly when its `Refused*` error is raised, so the
+scan reports it. Any other exception would take a scanner down in a real scan,
+with its findings on every other file. Where Python ships the parser a reader
+wraps, the target also checks the reader against it.
+
+| Target | What it reads | What else it checks |
+| --- | --- | --- |
+| `read_text_capped` | `read_bytes_capped`, `read_text_capped` | The read stops at its cap and gives the text `Path.read_text` gives |
+| `loads_json` | `loads_json` | It reads what `json.loads` reads up to 500 levels, refuses deeper, and its depth count is the parsed depth |
+| `loads_jsonc` | `strip_jsonc`, `loads_jsonc` | Stripping keeps every offset and line break, and the stripped text reads as `json.loads` reads it |
+| `load_yaml` | `load_yaml` | It reads what `yaml.safe_load` reads within its nesting and alias bounds |
+| `loads_toml` | `loads_toml` | It reads what `tomllib` reads, and refuses a key of more than 64 dotted parts |
+| `parse_python` | `parse_python` | The nesting screen's bound is never below the depth of the tree `ast.parse` builds |
+| `mcp_servers` | `mcp_server_maps`, `iter_mcp_servers`, every client dialect's `server_maps`, `iter_hook_handlers` | None of them raises on any parsed value |
+| `mcp_config_scan` | The `mcp_config` scanner on one of 15 client config files, `.mcpb` bundles included | Its findings and refusals are all on that one file |
+
+`.github/workflows/fuzz-pr.yml` fuzzes for five minutes on a pull request that
+changes `agent_audit_kit/`, `fuzz/` or `.clusterfuzzlite/`, and
+`.github/workflows/fuzz-batch.yml` fuzzes for an hour every week and keeps the
+corpus as a workflow artifact. Either fails on a crash and uploads the input
+that caused it. `tests/test_fuzz_targets.py` runs every target over its seed
+corpus (`fuzz/corpus/<target>/`) and about 14,500 inputs derived from it on
+every Python CI tests, without atheris. When a run finds something, fix it with
+a test and add the input to the target's corpus as `regression-<what>`. The
+first runs found three faults: one NUL byte in a `.py` file took down 17 of
+the scanners on Python 3.9 and 3.10, a `.mcpb` bundle whose `manifest.json`
+was a corrupt LZMA stream took down 13 of them on every version, and a
+423-byte bundle made the LZMA decoder allocate 4 GiB.
+
+To run a harness on Linux, with new inputs written to the first directory and
+the committed seeds read from the second (atheris needs a clang with libFuzzer,
+which Apple's does not ship):
+
+```bash
+pip install atheris
+mkdir -p /tmp/aak-fuzz-loads_json
+PYTHONPATH=. python fuzz/fuzz_loads_json.py /tmp/aak-fuzz-loads_json fuzz/corpus/loads_json -max_total_time=60
+```
+
+Elsewhere, run it in the image ClusterFuzzLite builds in, which has atheris:
+
+```bash
+docker run --rm -v "$PWD:/src/aak" -w /src/aak gcr.io/oss-fuzz-base/base-builder-python:v1 \
+  sh -c 'pip3 install -q . && mkdir -p /tmp/c && python3 fuzz/fuzz_loads_json.py /tmp/c fuzz/corpus/loads_json -max_total_time=60'
+```
 
 ## How to check a release
 

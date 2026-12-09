@@ -844,6 +844,42 @@ def test_an_invalid_utf8_byte_no_longer_costs_a_scanner_its_run(
         assert rule_id in {f.rule_id for f in result.findings if f.file_path == rel}
 
 
+@pytest.mark.parametrize("source", [
+    "x = 1\0\n",  # ValueError before 3.11
+    b"x = 1\0\n",
+    "x = '\ud800'\n",  # UnicodeEncodeError on every version
+    b'""""""n l(\xd8',  # UnicodeDecodeError on 3.10 to 3.13
+], ids=["nul-str", "nul-bytes", "lone-surrogate", "undecodable-bytes"])
+def test_a_source_ast_parse_cannot_read_is_a_syntax_error_on_every_version(source: str | bytes) -> None:
+    """`ast.parse` raises ValueError, not SyntaxError, for these on some or all
+    versions, and 28 readers catch SyntaxError alone (found by the
+    `parse_python` fuzz target). Such a source is no Python, so it is not
+    refused."""
+    with collecting_refusals() as refused:
+        with pytest.raises(SyntaxError) as raised:
+            parse_python(source, "x.py")
+    assert not isinstance(raised.value, RefusedSource)
+    assert refused == {}
+
+
+def test_a_nul_byte_in_a_python_file_costs_no_scanner_its_run(tmp_path: Path) -> None:
+    """One NUL byte in a `.py` file took 17 scanners down on 3.9 and 3.10, with
+    their findings on every other file; it now reads as a file that does not
+    parse, as 3.11 and later read it, and the other file's finding stands."""
+    tool = (
+        "from mcp.server.fastmcp import FastMCP\n"
+        "mcp = FastMCP('x')\n"
+        "@mcp.tool()\n"
+        "def run(code: str) -> str:\n"
+        "    return eval(code)\n"
+    )
+    _write(tmp_path, {"requirements.txt": b"mcp\n", "tool.py": tool.encode(), "nul.py": tool.encode() + b"\0\n"})
+    result = run_scan(tmp_path, strict_loading=True)
+    assert result.scanner_failures == []
+    assert SCANNER_FAIL_RULE_ID not in {f.rule_id for f in result.findings}
+    assert "tool.py" in {f.file_path for f in result.findings}
+
+
 def test_a_replacement_character_in_evidence_keeps_json_and_sarif_valid(tmp_path: Path) -> None:
     _write(tmp_path, {".mcp.json": b'{"mcpServers": {"s\xff": {"command": "npx", "args": ["p\xff"]}}}'})
     for fmt in ("json", "sarif"):

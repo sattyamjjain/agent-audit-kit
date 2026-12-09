@@ -1,0 +1,45 @@
+name: Fuzzing (weekly batch)
+
+# ClusterFuzzLite in batch mode, weekly and by hand: every atheris harness under
+# fuzz/ for an hour in all, from the seed corpora and the corpus the last run
+# kept, which it stores again as a workflow artifact for this run and for the
+# pull-request runs (fuzz-pr.yml) to start from. A crash or a broken property
+# fails the run, which notifies the owner, and the input that caused it is
+# uploaded as an artifact; turn it into a test, fix it, and add it to the
+# target's seed corpus (docs/trust/threat-model.md#fuzzing). The action clones
+# the repository itself, so there is no checkout step.
+
+on:
+  schedule:
+    - cron: "17 4 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fuzz:
+    name: Batch fuzzing
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      # The corpus the last run kept is a workflow artifact, read through the Actions API.
+      actions: read
+    steps:
+      - name: Build fuzzers
+        id: build
+        uses: google/clusterfuzzlite/actions/build_fuzzers@884713a6c30a92e5e8544c39945cd7cb630abcd1 # v1
+        with:
+          language: python
+          sanitizer: address
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Run fuzzers
+        uses: google/clusterfuzzlite/actions/run_fuzzers@884713a6c30a92e5e8544c39945cd7cb630abcd1 # v1
+        with:
+          language: python
+          sanitizer: address
+          mode: batch
+          fuzz-seconds: 3600
+          github-token: ${{ secrets.GITHUB_TOKEN }}

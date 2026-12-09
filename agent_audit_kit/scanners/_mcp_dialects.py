@@ -66,6 +66,26 @@ from ._helpers import (
     refuse,
 )
 
+# `zipfile` decompresses an LZMA member (method 14) with the `lzma` module, whose
+# `LZMAError` is neither an OSError nor a ValueError: one `.mcpb` whose
+# manifest.json was a corrupt LZMA stream took down `mcp_config`, `supply_chain`
+# and 11 other scanners that read MCP configs (found by the `mcp_config_scan`
+# fuzz target, `fuzz/targets.py`). A Python built without liblzma decompresses no
+# such member: `zipfile` raises RuntimeError there, which `_bundle_manifest`
+# already refuses.
+_LZMA_ERRORS: tuple[type[Exception], ...]
+try:
+    import lzma
+except ImportError:  # pragma: no cover - CPython builds without liblzma only
+    _LZMA_ERRORS = ()
+else:
+    _LZMA_ERRORS = (lzma.LZMAError,)
+# What reading a bundle's manifest raises for an archive it cannot read: the
+# bundle is refused for any of them.
+_MANIFEST_READ_ERRORS: tuple[type[Exception], ...] = (
+    NotImplementedError, RuntimeError, EOFError, OSError, ValueError, zlib.error, *_LZMA_ERRORS,
+)
+
 #: A map a client loads, and a manifest a client installs a server from.
 CLIENT = "client"
 PUBLISHER = "publisher"
@@ -77,6 +97,15 @@ BUNDLE_MAX_BYTES = 256 * 1024 * 1024
 BUNDLE_MAX_MEMBERS = 50_000
 #: A bundle whose `manifest.json` expands more than this many times is not read.
 BUNDLE_MAX_RATIO = 100
+#: A bundle whose LZMA-compressed `manifest.json` asks the decoder for a larger
+#: dictionary than this is not read. The decoder allocates the whole dictionary
+#: before it reads a byte, and the size is four bytes of the member's header, so
+#: a 423-byte bundle asked for 4 GiB per scanner that read it, which fails as
+#: MemoryError wherever the allocation is refused (found by the
+#: `mcp_config_scan` fuzz target). Python's `zipfile` writes an 8 MiB
+#: dictionary, and none larger than the manifest, at most 1,000,000 bytes, helps
+#: to decode it, so the bound leaves room for an encoder set far higher.
+BUNDLE_MAX_LZMA_DICTIONARY = 64 * 1024 * 1024
 
 # Dialects read exactly as before this module: no line falls back to its server's.
 _AS_BEFORE = frozenset({"mcp-json", "zcode", "gemini-settings", "goose-yaml"})
@@ -880,6 +909,7 @@ _EOCD = b"PK\x05\x06"
 _ZIP64_LOCATOR = b"PK\x06\x07"
 _ZIP64_EOCD = b"PK\x06\x06"
 _CENTRAL_ENTRY = b"PK\x01\x02"
+_LOCAL_ENTRY = b"PK\x03\x04"
 
 
 def _central_directory(handle: Any, size: int) -> tuple[int, int] | None:
@@ -925,6 +955,28 @@ def _members_over(handle: Any, start: int, length: int, limit: int) -> bool:
         if count > limit:
             return True
     return False
+
+
+def _lzma_dictionary(handle: Any, member: zipfile.ZipInfo) -> int:
+    """The dictionary size an LZMA member's properties ask the decoder for, read
+    from the member's local header; 0 when the header is cut short, which
+    `zipfile` then rejects on its own.
+
+    The member's data opens with the LZMA SDK version (2 bytes), the size of the
+    properties (2 bytes, 5 for LZMA), then the properties: one byte of literal
+    and position bits and the dictionary size, 4 bytes little-endian.
+    """
+    handle.seek(member.header_offset)
+    head = handle.read(30)
+    if len(head) < 30 or head[:4] != _LOCAL_ENTRY:
+        return 0
+    name, extra = struct.unpack("<HH", head[26:30])
+    handle.seek(member.header_offset + 30 + name + extra)
+    lead = handle.read(9)
+    if len(lead) < 9:
+        return 0
+    (size,) = struct.unpack("<I", lead[5:9])
+    return int(size)
 
 
 def _bundle_manifest(path: Path) -> str | None:
@@ -976,11 +1028,17 @@ def _bundle_manifest(path: Path) -> str | None:
                 if member.file_size > BUNDLE_MAX_RATIO * max(member.compress_size, 1):
                     refuse(path, f"an MCP bundle whose manifest.json is compressed more than {BUNDLE_MAX_RATIO} to 1")
                     return None
+                if member.compress_type == zipfile.ZIP_LZMA and (
+                    _lzma_dictionary(handle, member) > BUNDLE_MAX_LZMA_DICTIONARY
+                ):
+                    refuse(path, "an MCP bundle whose manifest.json asks for an LZMA dictionary over "
+                                 f"{BUNDLE_MAX_LZMA_DICTIONARY:,} bytes")
+                    return None
                 with archive.open(member) as manifest:
                     raw = manifest.read(CONFIG_MAX_BYTES + 1)
         except zipfile.BadZipFile:
             return None
-        except (NotImplementedError, RuntimeError, EOFError, OSError, ValueError, zlib.error) as exc:
+        except _MANIFEST_READ_ERRORS as exc:
             refuse(path, f"an MCP bundle whose manifest.json could not be read ({type(exc).__name__})")
             return None
     if len(raw) > CONFIG_MAX_BYTES:
