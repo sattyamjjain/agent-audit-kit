@@ -225,6 +225,24 @@ def test_bagel_npm_manifest_is_not_judged(tmp_path: Path) -> None:
     assert BAGEL_PIN not in _pin_ids(_package_json(tmp_path, {"bagel-mcp": "2.5.4"}))
 
 
+def test_bagel_ghcr_images_are_read_by_no_rule(tmp_path: Path) -> None:
+    """The limitation's shape: no image-pin row names Extelligence's GHCR images, so an
+    affected image launched or run in compose is reported by nothing, while the same
+    release launched from PyPI is."""
+    image = "ghcr.io/extelligence-ai/bagel/ros2-kilted:2.5.4"
+    _write(tmp_path, ".mcp.json", json.dumps({"mcpServers": {
+        "image": {"command": "docker", "args": ["run", "-i", "--rm", image]},
+        "pypi": {"command": "uvx", "args": ["--from", "bagel-mcp[ros]==2.5.4", "bagel-mcp"]},
+    }}, indent=2))
+    _write(tmp_path, "compose.yaml", f"services:\n  bagel:\n    image: {image}\n")
+    bagel = [f for f in run_scan(tmp_path).findings if "BAGEL" in f.rule_id]
+    assert BAGEL_PIN in {f.rule_id for f in bagel}
+    assert {f.file_path for f in bagel} == {".mcp.json"}
+    assert all("bagel-mcp" in f.evidence and "ghcr.io" not in f.evidence for f in bagel)
+    for rule_id in {f.rule_id for f in bagel}:
+        assert "Extelligence's images on GHCR (`ghcr.io/extelligence-ai/bagel/...`" in RULES[rule_id].limitations
+
+
 # ---- WhoDB, CVE-2026-138032 -----------------------------------------------------------------
 
 
@@ -356,6 +374,13 @@ def test_the_whodb_record_maps_to_its_launch_row() -> None:
      None),
     (".mcp.json", {"command": "docker", "args": ["run", "-i", "--rm", "clidey/whodb-cli:latest", "mcp", "serve"]},
      "it is tagged `latest`"),
+    # Docker Hub has 0.131.0-amd64 and -arm64 beside 0.131.0, and 0.132.0, the fix, only as
+    # 0.132.0-amd64 and 0.132.0-arm64 (2026-12-09): an architecture suffix is no pre-release.
+    (".mcp.json", {"command": "docker", "args": ["run", "-i", "--rm", "clidey/whodb-cli:0.131.0-arm64", "mcp", "serve"]},
+     "launches clidey/whodb 0.131.0, which CVE-2026-138032"),
+    (".mcp.json", {"command": "docker", "args": ["run", "-i", "--rm", "clidey/whodb-cli:0.132.0-amd64", "mcp", "serve"]},
+     None),
+    ("compose.yaml", "services:\n  mcp:\n    image: clidey/whodb-cli:0.132.0-arm64\n", None),
     (".mcp.json", {"command": "whodb", "args": ["mcp", "serve"]}, "starts the installed `whodb` binary"),
     (".mcp.json", {"command": "/opt/homebrew/bin/whodb-cli", "args": ["mcp", "serve"]},
      "starts the installed `whodb-cli` binary"),

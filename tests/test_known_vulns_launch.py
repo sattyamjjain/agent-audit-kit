@@ -266,6 +266,55 @@ def test_an_image_tag_suffix_reads_as_a_pre_release(tmp_path: Path) -> None:
                         "1.2.3": [], "1.2.4-alpine": []}
 
 
+def _cache_example_agent() -> None:
+    """A launch entry for the image `example/agent`, fixed in 1.2.3, in the cached feed."""
+    entry = {"id": "CVE-2026-0001", "aliases": [], "ecosystem": "launch", "name": "example/agent",
+             "ranges": [{"introduced": "0", "fixed": "1.2.3"}], "versions": [], "fixed": ["1.2.3"],
+             "severity": "HIGH", "score": 7.5, "scored_by": "nvd-cvss3", "modified": "t",
+             "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-0001", "source": "nvd", "cna": "test",
+             "mapped_by": "map", "repo": "github.com/example/agent",
+             "match": {"commands": [], "go_modules": [], "images": ["example/agent"]}}
+    path = advisory_feed.cache_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"generated_at": "t", "source": "test", "entries": [], "nvd": [], "launch": [entry]}))
+
+
+@pytest.mark.parametrize("tag, expected", [
+    ("1.2.2-amd64", [Severity.HIGH]),          # below the fix, built for one platform
+    ("1.2.2-linux-arm64", [Severity.HIGH]),
+    ("1.2.3-amd64", []),                       # the fixed release itself, read as 1.2.3
+    ("1.2.3-arm64", []),
+    ("1.2.3-arm64v8", []),
+    ("1.2.3-linux-amd64", []),
+    ("v1.2.3_x86_64", []),
+    ("1.2.3-rc1", [Severity.HIGH]),            # a real pre-release of the fix stays one
+    ("1.2.3-beta", [Severity.HIGH]),
+    ("1.2.3-rc1-amd64", [Severity.HIGH]),      # a pre-release built for one platform
+    ("1.2.4-amd64", []),
+])
+@pytest.mark.parametrize("where", ["compose", "mcp-json"])
+def test_an_architecture_suffix_is_not_a_pre_release(tmp_path: Path, tag: str, expected: list[Severity],
+                                                       where: str) -> None:
+    """WhoDB pushed its first fixed CLI image only as `0.132.0-amd64` and `0.132.0-arm64`; read
+    as semver pre-releases of 0.132.0 they fell inside the range the fix closes."""
+    _cache_example_agent()
+    if where == "compose":
+        files: dict[str, Any] = {"compose.yaml": f"services:\n  a:\n    image: example/agent:{tag}\n"}
+    else:
+        files = {".mcp.json": _server("docker", "run", "-i", "--rm", f"example/agent:{tag}")}
+    findings = scan(_project(tmp_path, files))[0]
+    assert [f.severity for f in findings] == expected
+    if expected:
+        (finding,) = findings
+        assert f"example/agent:{tag}" in finding.evidence
+
+
+def test_a_tag_that_is_no_release_without_its_architecture_is_quoted_whole(tmp_path: Path) -> None:
+    _cache_example_agent()
+    (finding,) = scan(_project(tmp_path, {"compose.yaml": "services:\n  a:\n    image: example/agent:main-amd64\n"}))[0]
+    assert finding.severity is Severity.MEDIUM and "`main-amd64` is not a release" in finding.evidence
+
+
 # ---- one finding per file and advisory --------------------------------------------------------------
 
 

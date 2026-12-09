@@ -1401,3 +1401,81 @@ def test_the_key_file_reader_enforces_its_cap_in_the_read(tmp_path: Path) -> Non
     )
     assert [path for path, _ in found] == ["at-cap.txt", "over-cap.pem"]
     assert found[1][1] == "Private key file: over-cap.pem"
+
+
+# ---------------------------------------------------------------------------
+# AAK-SECRET-007 stands down for AAK-MCP-003 on the same literal
+# ---------------------------------------------------------------------------
+
+MCP_SECRET_RULE = "AAK-MCP-003"
+ENV_SECRET_RULE = "AAK-SECRET-007"
+# A credential to both rules, a short value and a `_TOKENS` setting AAK-MCP-003 leaves alone.
+_ENV = {"DB_PASSWORD": "Zq7vR2mK9pLx4tWn", "SHORT_KEY": "ab12", "MAX_TOKENS": "4096"}
+
+
+def _env_config(root: Path, rel: str, key: str = "mcpServers") -> Path:
+    path = root / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({key: {"db": {"command": "/usr/local/bin/db-mcp", "env": _ENV}}}, indent=2),
+                    encoding="utf-8")
+    return path
+
+
+def _secret_rows(root: Path, **kwargs: object) -> list[tuple[str, str, str]]:
+    return sorted((f.file_path, f.rule_id, f.evidence.split(" = ")[0])
+                  for f in run_scan(root, **kwargs).findings if f.rule_id in (MCP_SECRET_RULE, ENV_SECRET_RULE))
+
+
+@pytest.mark.parametrize(("rel", "key"), [
+    (".cursor/mcp.json", "mcpServers"),
+    (".vscode/mcp.json", "servers"),
+    (".claude/mcp.json", "mcpServers"),
+])
+def test_one_literal_is_one_finding_in_every_config_both_rules_read(tmp_path: Path, rel: str, key: str) -> None:
+    """On main to 2026-12-09 `DB_PASSWORD` came back as AAK-MCP-003 (HIGH) and AAK-SECRET-007
+    (MEDIUM) in every MCP config but the root `.mcp.json`, which AAK-SECRET-007 skips by name."""
+    _env_config(tmp_path, rel, key)
+    assert _secret_rows(tmp_path) == [
+        (rel, MCP_SECRET_RULE, "Server 'db' env.DB_PASSWORD"),
+        (rel, ENV_SECRET_RULE, "Server 'db' env.MAX_TOKENS"),
+        (rel, ENV_SECRET_RULE, "Server 'db' env.SHORT_KEY"),
+    ]
+
+
+def test_a_file_mcp_003_does_not_read_keeps_every_secret_007_finding(tmp_path: Path) -> None:
+    _env_config(tmp_path, "tools/servers.json")
+    assert [rule for _, rule, _ in _secret_rows(tmp_path)] == [ENV_SECRET_RULE] * 3
+
+
+def test_asked_for_alone_secret_007_reports_every_literal(tmp_path: Path) -> None:
+    """The pass runs after the `--rules` filter, so it stands down only for a finding that is reported."""
+    _env_config(tmp_path, ".cursor/mcp.json")
+    assert [name for _, _, name in _secret_rows(tmp_path, rules=[ENV_SECRET_RULE])] == [
+        "Server 'db' env.DB_PASSWORD", "Server 'db' env.MAX_TOKENS", "Server 'db' env.SHORT_KEY",
+    ]
+
+
+def test_aak_fix_still_rewrites_a_literal_secret_007_stood_down_for(tmp_path: Path) -> None:
+    """AAK-MCP-003 carries the same recipe, so the rewrite is still on offer in `.cursor/mcp.json`,
+    where the one literal is AAK-MCP-003's alone now, and in the root `.mcp.json` it rewrites only
+    the variables AAK-MCP-003 reports, leaving the values it takes for a setting or a dummy."""
+    from agent_audit_kit import fix
+
+    cursor = tmp_path / ".cursor" / "mcp.json"
+    cursor.parent.mkdir()
+    cursor.write_text(json.dumps({"mcpServers": {"db": {"command": "/usr/local/bin/db-mcp",
+                                                        "env": {"DB_PASSWORD": _ENV["DB_PASSWORD"]}}}}),
+                      encoding="utf-8")
+    root = _env_config(tmp_path, ".mcp.json")
+    assert [rule for _, rule, _ in _secret_rows(tmp_path)] == [MCP_SECRET_RULE, MCP_SECRET_RULE]
+    plan = fix.fix_findings(tmp_path, run_scan(tmp_path).findings, dry_run=False, unsafe_fixes=True)
+    assert sorted((a.rule_id, Path(a.file_path).name) for a in plan.actions if a.writes) == [
+        (MCP_SECRET_RULE, ".mcp.json"), (MCP_SECRET_RULE, "mcp.json"),
+    ]
+    assert json.loads(cursor.read_text(encoding="utf-8"))["mcpServers"]["db"]["env"] == {
+        "DB_PASSWORD": "${DB_PASSWORD}",
+    }
+    assert json.loads(root.read_text(encoding="utf-8"))["mcpServers"]["db"]["env"] == {
+        "DB_PASSWORD": "${DB_PASSWORD}", "SHORT_KEY": "ab12", "MAX_TOKENS": "4096",
+    }
+    assert _secret_rows(tmp_path) == []

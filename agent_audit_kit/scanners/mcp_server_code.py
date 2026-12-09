@@ -31,6 +31,7 @@ import re
 from pathlib import Path
 from typing import Any, Iterator
 
+from agent_audit_kit.discovery import is_mcp_server_config
 from agent_audit_kit.models import Finding
 
 from ._helpers import (
@@ -54,7 +55,8 @@ RULE_ANNOTATION = "AAK-MCP-ANNOTATION-MISMATCH-001"
 RULE_STATE = "AAK-MCP-REQUESTSTATE-001"
 
 _JS_EXTS = (".ts", ".tsx", ".js", ".mjs", ".cjs")
-# File names matched at every depth, not discovery.MCP_SERVER_CONFIGS' root paths (its `mcp.json` ones match).
+# File names matched at every depth; the root server maps of discovery.MCP_SERVER_CONFIGS whose
+# names say nothing (`.gemini/settings.json`, `.continue/config.json`) are added in `scan`.
 _CONFIG_NAMES = frozenset({".mcp.json", "mcp.json", "claude_desktop_config.json"})
 # A config in one of these is not what anyone launches.
 _NOT_DEPLOYED = frozenset({"test", "tests", "fixtures", "fixture", "example", "examples", "sample", "samples", "demo"})
@@ -555,7 +557,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
             path = Path(dirpath) / name
             lowered = name.lower()
             rel = path.relative_to(project_root).as_posix()
-            if lowered in _CONFIG_NAMES or lowered.endswith(".mcp.json"):
+            if lowered in _CONFIG_NAMES or lowered.endswith(".mcp.json") or is_mcp_server_config(path, project_root):
                 found = _config_env_findings(path, rel)
             elif name.endswith(".py") or name.endswith(_JS_EXTS):
                 try:

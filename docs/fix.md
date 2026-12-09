@@ -85,7 +85,7 @@ it crosses a minor or major release, or when it leaves the upper bound open
 | `AAK-TRUST-001` | unsafe | Sets `enableAllProjectMcpServers` to false. |
 | `AAK-TRUST-004` | unsafe | Adds deny rules for a recursive delete, `curl` and `wget` when `permissions.deny` is empty. |
 | `AAK-TRUST-007` | unsafe | Adds an empty `enabledMcpjsonServers` allowlist. |
-| `AAK-SECRET-007` | unsafe | Replaces a literal secret in a server's `env` with `${KEY}` (`${env:KEY}` in VS Code's `servers`). |
+| `AAK-SECRET-007`, `AAK-MCP-003` | unsafe | Replaces a literal secret in a server's `env` with `${KEY}` (`${env:KEY}` in VS Code's `servers`). |
 | `AAK-SUPPLY-001`, `AAK-MCP-007` | unsafe | Pins an `npx`/`uvx` launch to the one release the project's lockfile (or, with `--include-user-config`, the npx or uv cache) holds. |
 | `AAK-TRANSPORT-001` | unsafe | Moves a non-loopback `http://` or `ws://` server URL to `https://` or `wss://`. |
 | `AAK-LANGGRAPH-TOOLNODE-LIST-REGRESSION-001` | unsafe | Rewrites `ToolNode([...])` to `ToolNode(tools=[...])`. |

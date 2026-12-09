@@ -244,8 +244,9 @@ def test_the_readers_the_rule_names_do_not_read_zcode_servers(tmp_path: Path) ->
     zcode.mkdir()
     (usual / "mcp.json").write_text(json.dumps({"mcpServers": _UNREAD_SERVERS}), encoding="utf-8")
     (zcode / "zcode.json").write_text(json.dumps({"mcp": {"servers": _UNREAD_SERVERS}}), encoding="utf-8")
-    on_usual = {f.rule_id for f in run_scan(usual).findings}
-    on_zcode = {f.rule_id for f in run_scan(zcode).findings}
+    # AAK-SECRET-007 stands down for AAK-MCP-003 on the same literal, so it is also asked for alone.
+    on_usual = {f.rule_id for f in run_scan(usual).findings + run_scan(usual, rules=["AAK-SECRET-007"]).findings}
+    on_zcode = {f.rule_id for f in run_scan(zcode).findings + run_scan(zcode, rules=["AAK-SECRET-007"]).findings}
     for rule_id in _UNREAD_RULES:
         assert rule_id in on_usual and rule_id not in on_zcode, rule_id
     assert RULE in on_zcode

@@ -91,13 +91,8 @@ def test_every_location_gets_the_root_mcp_json_result(tmp_path: Path, location: 
 
 
 def test_a_wider_config_gets_one_result_at_every_location(tmp_path: Path) -> None:
-    """Every scanner that reads a root MCP config reads all of them.
-
-    The by-name readers (malicious releases, known vulnerabilities, image pins,
-    runtime advisories, the server-code and Toolbox rules) match `mcp.json` at
-    every depth and so reach every location but `.continue/config.json`; this
-    config triggers none of them.
-    """
+    """Every scanner that reads a root MCP config reads all of them. The readers
+    that pick a file by its name are held by the next test."""
     results = {
         location: Counter(_rule_ids(_project_with(tmp_path / str(i), location, WIDE_CONFIG)))
         for i, location in enumerate(MCP_SERVER_CONFIGS)
@@ -107,6 +102,44 @@ def test_a_wider_config_gets_one_result_at_every_location(tmp_path: Path) -> Non
     differing = {loc: (dict(found - reference), dict(reference - found))
                  for loc, found in results.items() if found != reference}
     assert differing == {}
+
+
+# What the readers that pick a config by its file name report: an Obot image below its
+# floor (container_image_pins), MCP Toolbox on a listener with open host and origin checks
+# (mcp_toolbox_hosts), the `everything` demo server at a release whose `get-env` returns
+# the environment (mcp_server_code) and a Node.js under an nvm path with an advisory
+# (runtime_advisories). On main to 2026-12-09 they matched `*mcp*.json` and
+# `claude_desktop_config.json` by name, so `.gemini/settings.json` and
+# `.continue/config.json` got none of these four.
+BY_NAME_CONFIG = {
+    "mcpServers": {
+        "obot": {"command": "docker", "args": ["run", "-i", "--rm", "ghcr.io/obot-platform/obot:v0.24.0"]},
+        "toolbox": {"command": "npx", "args": ["-y", "@toolbox-sdk/server@0.25.0", "--prebuilt", "postgres"]},
+        "everything": {"command": "npx", "args": ["-y", "@modelcontextprotocol/server-everything@2025.1.1"]},
+        "nodey": {"command": "/home/u/.nvm/versions/node/v20.1.0/bin/node", "args": ["server.js"]},
+    }
+}
+BY_NAME_RULES = (
+    "AAK-MCP-OBOT-CVE-2026-101084-001",
+    "AAK-MCP-TOOLBOX-HOSTS-001",
+    "AAK-MCP-ENV-DUMP-001",
+    "AAK-RUNTIME-ADV-001",
+)
+
+
+@pytest.mark.parametrize("location", MCP_SERVER_CONFIGS)
+def test_the_by_name_readers_read_every_location(tmp_path: Path, location: str) -> None:
+    reference = Counter(_rule_ids(_project_with(tmp_path / "root", ".mcp.json", BY_NAME_CONFIG)))
+    assert all(reference[rule] == 1 for rule in BY_NAME_RULES), reference
+    found = Counter(_rule_ids(_project_with(tmp_path / "here", location, BY_NAME_CONFIG)))
+    assert (dict(found - reference), dict(reference - found)) == ({}, {})
+
+
+@pytest.mark.parametrize("location", ["sub/.gemini/settings.json", "sub/.continue/config.json"])
+def test_a_nested_server_map_not_named_mcp_stays_unread_by_them(tmp_path: Path, location: str) -> None:
+    """`is_mcp_server_config` anchors at the root, as the readers of the root list do."""
+    found = set(_rule_ids(_project_with(tmp_path, location, BY_NAME_CONFIG)))
+    assert found.isdisjoint(BY_NAME_RULES)
 
 
 # Container launches: AAK-SUPPLY-001 reads the image a `docker run` or `podman run` starts in

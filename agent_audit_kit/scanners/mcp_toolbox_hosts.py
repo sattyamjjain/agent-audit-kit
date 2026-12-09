@@ -21,6 +21,7 @@ import os
 from pathlib import Path
 from typing import Any
 
+from agent_audit_kit.discovery import is_mcp_server_config
 from agent_audit_kit.models import Finding
 
 from ._helpers import CONFIG_MAX_BYTES, iter_mcp_servers, kept_dirs, loads_jsonc, make_finding, read_text_capped
@@ -31,7 +32,8 @@ RULE = "AAK-MCP-TOOLBOX-HOSTS-001"
 _PACKAGE = "@toolbox-sdk/server"
 _FIXED = (0, 25, 0)
 _FLAGS = ("--allowed-hosts", "--allowed-origins")
-# File names matched at every depth, not discovery.MCP_SERVER_CONFIGS' root paths (its `mcp.json` ones match).
+# File names matched at every depth; the root server maps of discovery.MCP_SERVER_CONFIGS whose
+# names say nothing (`.gemini/settings.json`, `.continue/config.json`) are added in `scan`.
 _CONFIG_NAMES = frozenset({".mcp.json", "mcp.json", "claude_desktop_config.json"})
 
 
@@ -125,9 +127,10 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
         dirnames[:] = kept_dirs(dirpath, dirnames, project_root)
         for name in sorted(filenames):
             lowered = name.lower()
-            if lowered not in _CONFIG_NAMES and not lowered.endswith(".mcp.json"):
-                continue
             path = Path(dirpath) / name
+            if (lowered not in _CONFIG_NAMES and not lowered.endswith(".mcp.json")
+                    and not is_mcp_server_config(path, project_root)):
+                continue
             rel = path.relative_to(project_root).as_posix()
             found = _config_findings(path, rel)
             if found:
