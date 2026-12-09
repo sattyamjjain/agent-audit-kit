@@ -540,5 +540,14 @@ def test_requests_past_the_concurrency_limit_get_503(upstream: _Upstream, make_p
     assert response.status == 503
     upstream.release.set()
     first.read()
-    response, _ = _post(proxy, _rpc(3, "ping"))
+    held.close()
+    # The client sees the stream's last byte before the proxy's handler returns and frees
+    # its slot, so a request sent at once can still meet the limit (a 503 on CI's 3.9 leg,
+    # 2026-12-08). The slot must come free, within a bound, once the stream has ended.
+    deadline = time.monotonic() + 5.0
+    while True:
+        response, _ = _post(proxy, _rpc(3, "ping"))
+        if response.status != 503 or time.monotonic() > deadline:
+            break
+        time.sleep(0.05)
     assert response.status == 200
