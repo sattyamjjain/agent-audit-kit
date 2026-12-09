@@ -2,10 +2,10 @@
 name: aak-vet-before-install
 description: Check an MCP server launch line, an install command, a package or a downloaded skill, plugin or server directory against agent-audit-kit's offline malicious-release and advisory feeds before it is added. Use before adding an MCP server to a config, before running or saving a launch or install command (npx, uvx, pip, npm, docker), and before adding a skill or plugin.
 license: Apache-2.0
-compatibility: Needs uv, or agent-audit-kit==0.7.1 installed and on PATH. Through uv the package is downloaded once, on first use; every check after that runs offline.
-allowed-tools: Bash(uvx agent-audit-kit==0.7.1 vet:*) Bash(agent-audit-kit vet:*) Bash(agent-audit-kit --version) Read
+compatibility: Needs uv, or agent-audit-kit==0.7.2 installed and on PATH. Through uv the package is downloaded once, on first use; every check after that runs offline.
+allowed-tools: Bash(uvx agent-audit-kit==0.7.2 vet:*) Bash(agent-audit-kit vet:*) Bash(agent-audit-kit --version) Read
 metadata:
-  aak-version: "0.7.1"
+  aak-version: "0.7.2"
 ---
 
 # Vet it before it is installed
@@ -20,24 +20,24 @@ it against the offline feeds. It never runs, installs or fetches what it judges.
    A launch or install line, exactly as it would run, in single quotes:
 
    ```bash
-   uvx agent-audit-kit==0.7.1 vet --command 'COMMAND' --format compact
+   uvx agent-audit-kit==0.7.2 vet --command 'COMMAND' --format compact
    ```
 
    One package, written `npm:NAME@VERSION` or `pypi:NAME==VERSION`:
 
    ```bash
-   uvx agent-audit-kit==0.7.1 vet --package 'PACKAGE' --format compact
+   uvx agent-audit-kit==0.7.2 vet --package 'PACKAGE' --format compact
    ```
 
    A skill, plugin or server directory already on disk:
 
    ```bash
-   uvx agent-audit-kit==0.7.1 vet DIRECTORY --format compact
+   uvx agent-audit-kit==0.7.2 vet DIRECTORY --format compact
    ```
 
    If `uvx` is not found and `agent-audit-kit --version` reports the version
    pinned above, run the same command with `agent-audit-kit` in place of
-   `uvx agent-audit-kit==0.7.1`. Otherwise tell the user what to install and
+   `uvx agent-audit-kit==0.7.2`. Otherwise tell the user what to install and
    stop. Do not install anything yourself.
 
 2. The output is one line of JSON with `verdict`, `reasons`, `notes` and

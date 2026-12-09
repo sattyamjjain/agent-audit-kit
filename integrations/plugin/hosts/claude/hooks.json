@@ -7,42 +7,42 @@
           {
             "type": "command",
             "if": "Write(**/*.json*)",
-            "command": "uvx --offline agent-audit-kit==0.7.1 hook claude pre-tool-use",
+            "command": "uvx --offline agent-audit-kit==0.7.2 hook claude pre-tool-use",
             "timeout": 15,
             "onFailure": "block"
           },
           {
             "type": "command",
             "if": "Write(**/*.toml)",
-            "command": "uvx --offline agent-audit-kit==0.7.1 hook claude pre-tool-use",
+            "command": "uvx --offline agent-audit-kit==0.7.2 hook claude pre-tool-use",
             "timeout": 15,
             "onFailure": "block"
           },
           {
             "type": "command",
             "if": "Write(**/*.md*)",
-            "command": "uvx --offline agent-audit-kit==0.7.1 hook claude pre-tool-use",
+            "command": "uvx --offline agent-audit-kit==0.7.2 hook claude pre-tool-use",
             "timeout": 15,
             "onFailure": "block"
           },
           {
             "type": "command",
             "if": "Write(**/*.y*ml)",
-            "command": "uvx --offline agent-audit-kit==0.7.1 hook claude pre-tool-use",
+            "command": "uvx --offline agent-audit-kit==0.7.2 hook claude pre-tool-use",
             "timeout": 15,
             "onFailure": "block"
           },
           {
             "type": "command",
             "if": "Write(**/.*rules*)",
-            "command": "uvx --offline agent-audit-kit==0.7.1 hook claude pre-tool-use",
+            "command": "uvx --offline agent-audit-kit==0.7.2 hook claude pre-tool-use",
             "timeout": 15,
             "onFailure": "block"
           },
           {
             "type": "command",
             "if": "Write(~/**/*.json)",
-            "command": "uvx --offline agent-audit-kit==0.7.1 hook claude pre-tool-use",
+            "command": "uvx --offline agent-audit-kit==0.7.2 hook claude pre-tool-use",
             "timeout": 15,
             "onFailure": "block"
           }
@@ -54,42 +54,42 @@
           {
             "type": "command",
             "if": "Edit(**/*.json*)",
-            "command": "uvx --offline agent-audit-kit==0.7.1 hook claude pre-tool-use",
+            "command": "uvx --offline agent-audit-kit==0.7.2 hook claude pre-tool-use",
             "timeout": 15,
             "onFailure": "block"
           },
           {
             "type": "command",
             "if": "Edit(**/*.toml)",
-            "command": "uvx --offline agent-audit-kit==0.7.1 hook claude pre-tool-use",
+            "command": "uvx --offline agent-audit-kit==0.7.2 hook claude pre-tool-use",
             "timeout": 15,
             "onFailure": "block"
           },
           {
             "type": "command",
             "if": "Edit(**/*.md*)",
-            "command": "uvx --offline agent-audit-kit==0.7.1 hook claude pre-tool-use",
+            "command": "uvx --offline agent-audit-kit==0.7.2 hook claude pre-tool-use",
             "timeout": 15,
             "onFailure": "block"
           },
           {
             "type": "command",
             "if": "Edit(**/*.y*ml)",
-            "command": "uvx --offline agent-audit-kit==0.7.1 hook claude pre-tool-use",
+            "command": "uvx --offline agent-audit-kit==0.7.2 hook claude pre-tool-use",
             "timeout": 15,
             "onFailure": "block"
           },
           {
             "type": "command",
             "if": "Edit(**/.*rules*)",
-            "command": "uvx --offline agent-audit-kit==0.7.1 hook claude pre-tool-use",
+            "command": "uvx --offline agent-audit-kit==0.7.2 hook claude pre-tool-use",
             "timeout": 15,
             "onFailure": "block"
           },
           {
             "type": "command",
             "if": "Edit(~/**/*.json)",
-            "command": "uvx --offline agent-audit-kit==0.7.1 hook claude pre-tool-use",
+            "command": "uvx --offline agent-audit-kit==0.7.2 hook claude pre-tool-use",
             "timeout": 15,
             "onFailure": "block"
           }
@@ -100,7 +100,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "uvx --offline agent-audit-kit==0.7.1 hook claude pre-tool-use",
+            "command": "uvx --offline agent-audit-kit==0.7.2 hook claude pre-tool-use",
             "timeout": 15
           }
         ]
@@ -112,7 +112,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "uvx agent-audit-kit==0.7.1 hook claude session-start",
+            "command": "uvx agent-audit-kit==0.7.2 hook claude session-start",
             "timeout": 60
           }
         ]
@@ -124,7 +124,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "uvx --offline agent-audit-kit==0.7.1 hook claude config-change",
+            "command": "uvx --offline agent-audit-kit==0.7.2 hook claude config-change",
             "timeout": 15
           }
         ]

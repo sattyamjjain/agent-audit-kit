@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "uvx --offline agent-audit-kit==0.7.1 hook codex pre-tool-use",
+            "command": "uvx --offline agent-audit-kit==0.7.2 hook codex pre-tool-use",
             "timeout": 15
           }
         ]
@@ -16,7 +16,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "uvx --offline agent-audit-kit==0.7.1 hook codex pre-tool-use",
+            "command": "uvx --offline agent-audit-kit==0.7.2 hook codex pre-tool-use",
             "timeout": 15
           }
         ]
@@ -27,7 +27,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "uvx agent-audit-kit==0.7.1 hook codex session-start",
+            "command": "uvx agent-audit-kit==0.7.2 hook codex session-start",
             "timeout": 60
           }
         ]

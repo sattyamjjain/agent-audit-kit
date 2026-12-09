@@ -18,7 +18,7 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
-## 2026-12-09 (unreleased): 1 record the watcher has not filed, isaacgounton's sqlite-mcp-server out of scope, no new rule
+## 2026-12-09 (v0.7.2): 1 record the watcher has not filed, isaacgounton's sqlite-mcp-server out of scope, no new rule
 
 NVD published it late on 8 Dec. A dry run of the watcher with its caps lifted on main on
 2026-12-09 would file it next, so it is disposed here before it does, since a record this ledger
@@ -64,7 +64,7 @@ image, or a `bin`, would reopen it. Upgrade to 1.1.0 or later.
 
 CVSS is GitHub's CVSS 4.0 score in NVD's record, its only one; the advisory itself rates it high.
 
-## 2026-12-08 (unreleased): 3 records the watcher has not filed, an Obot record pinned by a CRITICAL rule of its own, ARTEX and beam_mcp out of scope, 1 new rule
+## 2026-12-08 (v0.7.2): 3 records the watcher has not filed, an Obot record pinned by a CRITICAL rule of its own, ARTEX and beam_mcp out of scope, 1 new rule
 
 NVD published the three on 6 and 7 Dec. A dry run of the watcher with its caps lifted on main
 after the 2026-12-08 Obot join would file them next, so they are disposed here before it does,
@@ -156,7 +156,7 @@ CVSS is the CNA's score in NVD's record: VulnCheck's CVSS 3.1 for the first two,
 watcher reads (their CVSS 4.0 vectors say 9.3 and 6.9), and the EEF CNA's CVSS 4.0 for beam_mcp,
 its only one.
 
-## 2026-12-08 (unreleased): 2 records the watcher has not filed, two Obot records joined to one rule, no new rule
+## 2026-12-08 (v0.7.2): 2 records the watcher has not filed, two Obot records joined to one rule, no new rule
 
 NVD published both on 6 Dec, beside CVE-2026-145651, whose rule the 2026-12-08 section for seven
 records added. A dry run of the watcher with its caps lifted on main after 0.7.1 would file these
