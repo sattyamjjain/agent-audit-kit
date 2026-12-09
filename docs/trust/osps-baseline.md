@@ -18,7 +18,7 @@ confirm** (true or false only the account owner can see).
 |---|---|---|---|
 | OSPS-AC-01.01 | Multi-factor authentication for anyone reading or changing sensitive resources in the repository | Owner to confirm | One maintainer holds write access (`GOVERNANCE.md`). An account's two-factor setting is not visible from the repository |
 | OSPS-AC-02.01 | A new collaborator gets permissions assigned by hand, or the lowest by default | Partly met | This is a personal-account repository: a collaborator is added only by the owner's invitation, but GitHub gives every collaborator on such a repository the same access, with no lower role to choose ([GitHub's permission levels for a personal account repository](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/repository-access-and-collaboration/permission-levels-for-a-personal-account-repository)). An organization account would allow choosing one |
-| OSPS-AC-03.01 | A direct commit to the primary branch is blocked | Not met | `.github/ruleset-main.json` (Step A) blocks force-pushes and deletion only. `.github/ruleset-main-step-b.json` adds required pull requests and status checks, to be applied once the bot workflows' pull requests have run (`launch/repo-controls.md`, step 6). On 2026-12-06 the ruleset named `main` on GitHub had enforcement `disabled` |
+| OSPS-AC-03.01 | A direct commit to the primary branch is blocked | Met | The ruleset named `main` on GitHub applies `.github/ruleset-main-step-b.json` to the default branch: every change arrives by pull request and needs the eight CI checks the file names, force-pushes and deletion are blocked, and nobody can bypass it. Applied 2026-12-09 and read back with `gh api repos/sattyamjjain/agent-audit-kit/rules/branches/main` |
 | OSPS-AC-03.02 | Deleting the primary branch needs explicit confirmation | Met | GitHub refuses to delete a repository's default branch. Step A's `deletion` rule also blocks it once applied |
 | OSPS-BR-01.01 | CI/CD sanitizes untrusted metadata before use | Met | No workflow expands a pull-request, issue or comment field inside a `run:` script. The one event field a script reads, `github.event.issue.number` in `.github/workflows/cve-deferral-date.yml`, is a number passed through `env:`. `.github/workflows/scorecard.yml` runs OpenSSF Scorecard, whose Dangerous-Workflow check looks for script injection |
 | OSPS-BR-01.03 | CI/CD running untrusted code cannot reach privileged credentials | Met | No workflow runs on `pull_request_target` or `workflow_run`, so pull-request code runs under `pull_request`, where GitHub gives a fork no secrets. Every workflow sets read-only `permissions` at the top and grants write scopes on the job that needs them; checkouts pass `persist-credentials: false` unless the job pushes |
@@ -43,10 +43,6 @@ confirm** (true or false only the account owner can see).
 
 ## Open items
 
-- **OSPS-AC-03.01** is met once Step B is applied: the owner enables
-  "Allow GitHub Actions to create and approve pull requests", lets one bot
-  pull request run, then applies `.github/ruleset-main-step-b.json`
-  (`launch/repo-controls.md`, step 6).
 - **OSPS-AC-02.01** stays partly met while the repository belongs to a
   personal account.
 - **OSPS-AC-01.01** needs the owner's confirmation of two-factor
