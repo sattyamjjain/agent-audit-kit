@@ -6,10 +6,13 @@ server-side request forgery." The `fetch` prompt's handler hands its `url`
 argument to `fetch_url`, skipping even the robots.txt check the tool path runs,
 and neither path checks the destination.
 
-The fix (modelcontextprotocol/servers#4890) is not merged, so there is no fixed
-release to pin. `AAK-MCP-SSRF-001` already names the class, a caller-supplied
-URL reaching an outbound fetch with no host or scheme allow-list, and fires on
-the shape, so the CVE is listed on it.
+`AAK-MCP-SSRF-001` names the class, a caller-supplied URL reaching an outbound
+fetch with no host or scheme allow-list, and fires on the shape, so the CVE is
+listed on it. When it was ledgered (2026-10-03) the record's pull request
+(modelcontextprotocol/servers#4890) was open and no release was fixed. That
+pull request was closed unmerged, and 2026.10.10 shipped a destination guard by
+other commits; since 2026-12-09 AAK-MCP-SERVERFETCH-CVE-2026-104120-001 pins the
+package below it (tests/test_cve_batch_2026_12_09_a.py).
 """
 
 from __future__ import annotations

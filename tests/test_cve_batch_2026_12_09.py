@@ -273,18 +273,21 @@ def test_the_title_counts_the_outcomes() -> None:
     assert not {rule_id for line in _ledger_section_rows() for rule_id in RULES if f"`{rule_id}`" in line}
 
 
-# The 2026-12-09 group b section, six flyto-core records and four re-judged, came later and sits
-# above this one (tests/test_cve_batch_2026_12_09_b.py).
+# The 2026-12-09 group b section, six flyto-core records and four re-judged, and the group a
+# section, NocoDB's two MCP records and a fast-mcp-telegram advisory, came later and sit above
+# this one (tests/test_cve_batch_2026_12_09_b.py, tests/test_cve_batch_2026_12_09_a.py).
 _LATER_1209_B = re.compile(r"\n## 2026-12-09 \((?:unreleased|v\d+\.\d+\.\d+)\): 6 records the watcher has not "
                            r"filed and 4 re-judged, flyto-core's joined to its two rules")
+_LATER_1209_A = re.compile(r"\n## 2026-12-09 \((?:unreleased|v\d+\.\d+\.\d+)\): 3 records the watcher has not filed "
+                            r"and one it filed as #358, NocoDB's two MCP records")
 
 
 def test_the_section_sits_at_the_top_of_the_ledger() -> None:
-    """At the top but for the later group b section, which sits directly above it."""
+    """At the top but for the later group a and b sections, which sit directly above it."""
     text = LEDGER.read_text(encoding="utf-8")
     match = _HEADING.search(text)
     starts = [m.start() for m in re.finditer(r"\n## \d{4}-\d{2}-\d{2} ", text)
-              if not _LATER_1209_B.match(text, m.start())]
+              if not (_LATER_1209_B.match(text, m.start()) or _LATER_1209_A.match(text, m.start()))]
     assert match and starts and match.start() == starts[0]
 
 

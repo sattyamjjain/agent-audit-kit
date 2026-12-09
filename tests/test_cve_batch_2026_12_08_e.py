@@ -404,7 +404,8 @@ def test_the_title_counts_the_outcomes() -> None:
 
 
 # The 2026-12-08 group f section, an Obot record with a CRITICAL rule of its own, and the 2026-12-09
-# section, isaacgounton's sqlite-mcp-server out of scope, came later and sit above this one.
+# sections, isaacgounton's sqlite-mcp-server out of scope and group a's NocoDB and fast-mcp-telegram
+# pins, came later and sit above this one.
 _GROUP_F = re.compile(r"\n## 2026-12-08 \((?:unreleased|v\d+\.\d+\.\d+)\): 3 records the watcher has not filed, "
                       r"an Obot record pinned by a CRITICAL rule")
 _LATER_1209 = re.compile(r"\n## 2026-12-09 \((?:unreleased|v\d+\.\d+\.\d+)\): 1 record the watcher has not filed, "
@@ -412,6 +413,9 @@ _LATER_1209 = re.compile(r"\n## 2026-12-09 \((?:unreleased|v\d+\.\d+\.\d+)\): 1 
 # So does the 2026-12-09 group b section (tests/test_cve_batch_2026_12_09_b.py).
 _LATER_1209_B = re.compile(r"\n## 2026-12-09 \((?:unreleased|v\d+\.\d+\.\d+)\): 6 records the watcher has not "
                            r"filed and 4 re-judged, flyto-core's joined to its two rules")
+# And group a's (tests/test_cve_batch_2026_12_09_a.py).
+_LATER_1209_A = re.compile(r"\n## 2026-12-09 \((?:unreleased|v\d+\.\d+\.\d+)\): 3 records the watcher has not filed "
+                            r"and one it filed as #358, NocoDB's two MCP records")
 
 
 def test_the_section_sits_at_the_top_of_the_ledger() -> None:
@@ -419,7 +423,8 @@ def test_the_section_sits_at_the_top_of_the_ledger() -> None:
     text = LEDGER.read_text(encoding="utf-8")
     match = _HEADING.search(text)
     starts = [m.start() for m in re.finditer(r"\n## \d{4}-\d{2}-\d{2} ", text)
-              if not any(later.match(text, m.start()) for later in (_GROUP_F, _LATER_1209, _LATER_1209_B))]
+              if not any(later.match(text, m.start())
+                         for later in (_GROUP_F, _LATER_1209, _LATER_1209_B, _LATER_1209_A))]
     assert match and starts and match.start() == starts[0]
 
 

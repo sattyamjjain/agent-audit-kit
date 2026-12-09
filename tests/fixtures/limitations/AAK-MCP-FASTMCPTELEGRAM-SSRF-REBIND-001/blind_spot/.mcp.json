@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "telegram": {
+      "command": "uvx",
+      "args": [
+        "fast-mcp-telegram"
+      ]
+    }
+  }
+}

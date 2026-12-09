@@ -17,7 +17,8 @@ available) before shipping:
     2.27.4, with a 2.28.1 line)
   - ruflo                          >= 3.16.3  (CVE-2026-59726)
   - @arikusi/deepseek-mcp-server   >= 1.8.0   (CVE-2026-55604, CVE-2026-55605)
-  - mcp-server-kubernetes          >= 3.9.0   (CVE-2026-61459)
+  - mcp-server-kubernetes          >= 3.9.0   (CVE-2026-61459; since 2026-12-09 the image too,
+    a row in container_image_pins)
   - astrbot                        >  4.25.2  (CVE-2026-15501; NVD "up to 4.25.2")
   - awslabs.healthlake-mcp-server  >= 0.0.14  (CVE-2026-15643)
   - praisonai                      >= 4.6.78  (CVE-2026-61427; CVE-2026-61438 names the
@@ -163,6 +164,8 @@ available) before shipping:
     tool's `url` reaches `sh -c`. A stated version is required, as for mcp-remote)
   - fast-mcp-telegram              >= 0.30.1  (CVE-2026-55096; the attachment SSRF guard
     checks the literal hostname and never resolves it. NVD prints the fix as "30.1")
+  - fast-mcp-telegram              0.30.1 <= v < 0.46.0  (GHSA-5572-g2vw-qp6f, no CVE; the guard
+    resolves the name and the download resolves it again. PyPI only, a stated version required)
   - office-powerpoint-mcp-server   presence-only (CVE-2025-71427; save_presentation,
     open_presentation and manage_image take any path. No fixed release: 2.0.7 is the
     newest and the fix, upstream PR #33, is unmerged)
@@ -445,6 +448,9 @@ available) before shipping:
     leaves the --repository tree. PyPI only, a stated version required)
   - mcp-server-fetch               2026.10.10 <= v < 2026.11.11  (CVE-2026-134492, LOW;
     fec0::/10 passed the SSRF guard. PyPI only, a stated version required)
+  - mcp-server-fetch               <  2026.10.10  (CVE-2026-104120; no destination check at all.
+    Pinned 2026-12-09, when the guard was read in the 2026.10.10 wheel. PyPI only, a stated
+    version required)
   - mcp-server-kubernetes          0.3.0 <= v < 4.1.10  (CVE-2026-134817; flag-shaped
     operands in eight tools, HIGH beside the CRITICAL 3.9.0 pin. npm only, a stated
     version required, and the image in container_image_pins. Since 2026-12-02 also
@@ -642,6 +648,12 @@ available) before shipping:
     let a path in a sibling of an allowed directory through, and the URL checks passed host
     names. The records' 1.2.0 never reached npm, whose first fixed release is 2.0.0. Its own
     HIGH rule beside the MEDIUM row above; npm only, a stated version required)
+  - nocodb                         0.263.2 <= v < 0.301.3  (CVE-2026-28361; the MCP token
+    service found a token by id alone. npm only, a stated version required; the image is a
+    row in container_image_pins)
+  - nocodb                         >= 0.263.2, no fixed npm release  (CVE-2026-47388; the MCP
+    readAttachment tool read any stored path. The fix shipped in the 2026.05.1 image, and
+    npm's `nocodb` ends at 0.301.3, so an unversioned reference is reported; npm only)
 
 CVEs without a pinnable PyPI/npm artifact (aerostack-mcp SSRF, MaxKB stdio
 command-injection, mastergo-magic-mcp path-traversal/SSRF with no vendor fix,
@@ -789,6 +801,10 @@ class _Pin:
     # never reaches the flaw, and a lockfile, which records no arguments, is not
     # judged at all.
     requires_arg: str | None = None
+    # The floor marks where the range ends but names no release of this registry: NocoDB
+    # fixed CVE-2026-47388 only in an image tag, above every npm version. `aak fix` would
+    # write a floor npm cannot resolve, so the rule is left out of the raise.
+    no_release: bool = False
 
 
 _PINS: tuple[_Pin, ...] = (
@@ -3754,6 +3770,42 @@ _PINS: tuple[_Pin, ...] = (
     _Pin("AAK-MCP-NEXTCLOUD-CVE-2026-62970-001", "nextcloud-mcp-server",
          ("nextcloud-mcp-server",), (0, 126, 4), introduced=(0, 65, 0),
          fix_label="0.126.4 (affected from 0.65.0)", requires_version=True, ecosystem="py"),
+    # --- 2026-12-09, group a: records the watcher has not filed ---
+    # fast-mcp-telegram: from 0.30.1 `_validate_url_security` resolves the name and refuses
+    # internal answers, and the download then hands the URL to httpx, which resolves it
+    # again, so a rebinding name passes (GHSA-5572-g2vw-qp6f, medium, no CVE id). Read at
+    # the tags and in the wheels: 0.30.1 and 0.45.0 fetch by name; 0.46.0 dials the address
+    # the guard approved. Its own rule beside the 0.30.1 row: another flaw, a later fix.
+    # `latest` (0.46.2) is fixed.
+    _Pin("AAK-MCP-FASTMCPTELEGRAM-SSRF-REBIND-001", "fast-mcp-telegram",
+         ("fast-mcp-telegram",), (0, 46, 0), introduced=(0, 30, 1),
+         fix_label="0.46.0 (affected from 0.30.1)", requires_version=True, ecosystem="py"),
+    # mcp-server-fetch: before 2026.10.10 neither the fetch tool nor the fetch prompt checks
+    # the destination (CVE-2026-104120, HIGH). Ledgered on 2026-10-03 with no fixed release,
+    # since the record's pull request was open; read in the wheels on 2026-12-09, 2026.10.10
+    # refuses non-public addresses through `_refuse_private_destination`, so it is pinned
+    # now. The record lists up to 2026.6.4; 2026.7.10 and 2026.8.18 are as unchecked.
+    # `latest` (2026.12.5) is fixed.
+    _Pin("AAK-MCP-SERVERFETCH-CVE-2026-104120-001", "mcp-server-fetch", ("mcp-server-fetch",),
+         (2026, 10, 10), fix_label="2026.10.10", requires_version=True, ecosystem="py"),
+    # NocoDB (npm `nocodb`): the MCP token service arrives in 0.263.2 and finds a token by id
+    # alone in `get`, `regenerateToken` and `delete`; 0.301.3 checks `fk_user_id`
+    # (CVE-2026-28361, MEDIUM). Read at the tags and in npm's dist/bundle.js. `latest`
+    # (0.301.3) is fixed. The image is a row of the same rule in container_image_pins.
+    _Pin("AAK-MCP-NOCODB-CVE-2026-28361-001", "nocodb", ("nocodb",), (0, 301, 3),
+         introduced=(0, 263, 2), fix_label="0.301.3 (affected from 0.263.2)",
+         requires_version=True, ecosystem="js"),
+    # NocoDB: the MCP readAttachment tool, also from 0.263.2, streams any path it is given;
+    # the fix checks the path against the base's file references (CVE-2026-47388, LOW). It
+    # shipped in the 2026.05.1 image, and npm's `nocodb` stops at 0.301.3, whose bundle has
+    # the tool and not the check, so no npm release is fixed: the floor is the image's
+    # release, above every npm version, and an unversioned reference is reported. The image
+    # is a row of the same rule in container_image_pins.
+    _Pin("AAK-MCP-NOCODB-CVE-2026-47388-001", "nocodb", ("nocodb",), (2026, 5, 1),
+         introduced=(0, 263, 2),
+         fix_label="no npm release: 0.301.3, the newest, has no ownership check; the "
+                   "`nocodb/nocodb` image is fixed from 2026.05.1 (affected from 0.263.2)",
+         ecosystem="js", no_release=True),
 )
 
 # The manifests and lockfiles at the project root, then every MCP server config

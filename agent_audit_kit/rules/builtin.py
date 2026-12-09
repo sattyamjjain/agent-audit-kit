@@ -540,6 +540,8 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-MCP-MARKDOWNIFY-CVE-2026-140424-001": ["I&S-04", "DSP-17", "STA-08"],
     "AAK-MCP-SEARXNG-CVE-2026-129298-001": ["DSP-17", "IAM-02", "STA-08"],
     "AAK-MCP-NEXTCLOUD-CVE-2026-62970-001": ["IAM-01", "IAM-05", "STA-08"],
+    "AAK-MCP-NOCODB-CVE-2026-28361-001": ["IAM-01", "IAM-05", "STA-08"],
+    "AAK-MCP-NOCODB-CVE-2026-47388-001": ["IAM-01", "DSP-17", "STA-08"],
     "AAK-MCP-GITLAB-CVE-2026-135221-001": ["I&S-04", "STA-08"],
     "AAK-AUTOGPT-CVE-2026-130178-001": ["AIS-07", "I&S-04", "STA-08"],
     "AAK-MCP-FLOWINTEL-CVE-2026-133853-001": ["IAM-01", "CEK-03", "STA-08"],
@@ -565,6 +567,8 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-MCP-DBHUB-CVE-2026-134803-001": ["AIS-07", "STA-08"],
     "AAK-MCP-K8S-CVE-2026-134817-001": ["AIS-07", "STA-08"],
     "AAK-MCP-SERVERFETCH-CVE-2026-134492-001": ["I&S-04", "STA-08"],
+    "AAK-MCP-SERVERFETCH-CVE-2026-104120-001": ["I&S-04", "STA-08"],
+    "AAK-MCP-FASTMCPTELEGRAM-SSRF-REBIND-001": ["I&S-04", "STA-08"],
     "AAK-MCP-SERVERGIT-CVE-2026-134465-001": ["AIS-07", "I&S-04", "STA-08"],
     "AAK-MCP-ASTROAIRFLOW-CVE-2026-133632-001": ["AIS-07", "STA-08"],
     "AAK-MCP-AWSECS-CVE-2026-135614-001": ["CEK-03", "DSP-17", "STA-08"],
@@ -14907,9 +14911,13 @@ _r(
         "the lowest version a range allows and reporting a reference that states no "
         "version. The dependency is not read when it is declared in a sub-directory "
         "manifest (`packages/app/package.json`) or in a lockfile format the reader does not parse "
-        "(a Yarn 2+ `yarn.lock`). The `flux159/mcp-server-kubernetes` image tag is not "
-        "read, in a compose file or in an MCP config that starts it with `docker "
-        "run`. A file over 2 MB, or a lockfile over 32 MiB, is not read."
+        "(a Yarn 2+ `yarn.lock`). Since 2026-12-09 it also reports "
+        "`flux159/mcp-server-kubernetes` tags below 3.9.0 (`vX.Y.Z`, and `X.Y.Z` up to "
+        "2.4.3) in compose files, Kubernetes manifests, Helm values, Dockerfiles and the "
+        "`docker run` arguments of MCP configs. The image's `latest` was the v4.2.5 build on "
+        "2026-12-09, so an untagged image is not reported, and "
+        "`docker.io/flux159/mcp-server-kubernetes` and mirrors under another registry are "
+        "not matched. A file over 2 MB, or a lockfile over 32 MiB, is not read."
         " A declaration nested more than 64 levels deep in package.json, a TOML "
         "manifest or an MCP config (an MCP server more than 62) is still judged, and "
         "reported without a line; a lockfile entry keeps its line at any depth."
@@ -20632,9 +20640,60 @@ _r(
         "guard before a fetch that resolves again, is the class "
         "`AAK-SSRF-TOCTOU-001` names, which recognises this guard in code since #855 "
         "and keeps firing on 0.30.1's source, whose fetch still resolves the name a "
-        "second time. A file over 2 MB, or a lockfile over 32 MiB, is not read."
+        "second time. That second lookup is GHSA-5572-g2vw-qp6f, fixed in 0.46.0, which "
+        "AAK-MCP-FASTMCPTELEGRAM-SSRF-REBIND-001 reports from 0.30.1; on 0.46.0's source "
+        "`AAK-SSRF-TOCTOU-001` is quiet. A file over 2 MB, or a lockfile over 32 MiB, is not read."
         " A declaration nested more than 64 levels deep in package.json, a TOML "
         "manifest or an MCP config (an MCP server more than 62) is still judged, and "
+        "reported without a line; a lockfile entry keeps its line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-MCP-FASTMCPTELEGRAM-SSRF-REBIND-001",
+    "fast-mcp-telegram 0.30.1 to 0.45.0: the attachment download resolves the host again after its SSRF guard checked it",
+    "`fast-mcp-telegram`, a Telegram MCP server, downloads the http(s) URLs given to its "
+    "`send_message` and `send_message_to_phone` MCP tools and attaches them to the outgoing "
+    "message. From 0.30.1 its guard, `_validate_url_security`, resolves the hostname with "
+    "`socket.getaddrinfo` and refuses loopback, private and link-local answers, and the "
+    "download then hands the same URL to `httpx.AsyncClient.get`, which resolves the name "
+    "again. A hostname with a short TTL can answer the guard with a public address and the "
+    "connection with an internal one (DNS rebinding), so the request reaches a loopback, "
+    "private or link-local address the guard refused, and the body comes back to the caller "
+    "as a Telegram attachment (GHSA-5572-g2vw-qp6f, rated medium, CWE-367 and CWE-918, no "
+    "CVE id). Read at the tags and in the wheels: 0.30.1 and 0.45.0 validate the URL and then "
+    "call `http_client.get(url, follow_redirects=False)`; 0.46.0 resolves once "
+    "(`_resolve_and_validate_url`) and dials each address it approved (`_get_pinned`, "
+    "`pin_url_to_ip`) with the original Host header and TLS SNI and redirects off, so the "
+    "check and the connection use one answer.",
+    Severity.MEDIUM,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `fast-mcp-telegram` to 0.46.0 or later and pin it. Until then, do not let an "
+    "untrusted caller choose the attachment URLs `send_message` downloads, or run the server "
+    "where loopback, private and cloud-metadata addresses are unreachable.",
+    sarif_name="FastMcpTelegramAttachmentDnsRebinding",
+    # GHSA-5572-g2vw-qp6f is a repository advisory with no CVE id, no NVD record and no
+    # OSV or GitHub-database entry on 2026-12-09, so the rule carries it as an incident
+    # reference, as the pgEdge rule does GHSA-jf8q-vh2f-mhq4, and its id names no CVE.
+    incident_references=["GHSA-5572-g2vw-qp6f"],
+    owasp_mcp_references=["MCP04:2025", "MCP05:2025"],
+    owasp_agentic_references=["ASI02", "ASI04"],
+    adversa_references=["ADV-SSRF-01"],
+    limitations=(
+        "Reports PyPI `fast-mcp-telegram` from 0.30.1 below 0.46.0 where a version is stated: "
+        "a requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry at "
+        "the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or "
+        "claude_desktop_config.json, reporting a range that admits an affected version. "
+        "`latest` was 0.46.2 on 2026-12-09, so a `uvx fast-mcp-telegram` that states no "
+        "version is not reported here. Releases below 0.30.1, which never resolve the name "
+        "before the fetch, are reported by AAK-MCP-FASTMCPTELEGRAM-CVE-2026-55096-001 and not "
+        "here. It reads the version, not code: `AAK-SSRF-TOCTOU-001` reports the check and the "
+        "second lookup in source, and fires on 0.45.0's `file_handling.py`, not on 0.46.0's. "
+        "The advisory has no CVE id and OSV holds no record of it, so `aak update` adds "
+        "nothing for it. npm has no package of that name. A file over 2 MB, or a lockfile over "
+        "32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a "
+        "TOML manifest or an MCP config (an MCP server more than 62) is still judged, and "
         "reported without a line; a lockfile entry keeps its line at any depth."
     ),
 )
@@ -27699,13 +27758,58 @@ _r(
         "reads or claude_desktop_config.json, reporting a range that admits an affected version. "
         "Date versions are compared as year, month and day. `latest` was 2026.11.18 on "
         "2026-11-26, so the README's `uvx mcp-server-fetch` is not reported. Releases "
-        "before 2026.10.10, which check no address at all, are outside the record's range "
-        "and are not reported. The `mcp/fetch` image had one tag, `latest`, on 2026-11-26 "
+        "before 2026.10.10, which check no address at all, are outside the record's range; "
+        "AAK-MCP-SERVERFETCH-CVE-2026-104120-001 reports them. The `mcp/fetch` image had one tag, `latest`, on 2026-11-26 "
         "and is not read, and npm's `mcp-server-fetch` is a security placeholder. A file "
         "over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than "
         "64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server "
         "more than 62) is still judged, and reported without a line; a lockfile entry "
         "keeps its line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-MCP-SERVERFETCH-CVE-2026-104120-001",
+    "mcp-server-fetch below 2026.10.10: the fetch tool and prompt fetch any URL, internal addresses included",
+    "mcp-server-fetch, the reference fetch MCP server, fetches the URL a client passes to "
+    "its `fetch` tool or `fetch` prompt and returns the page. Before 2026.10.10 neither path "
+    "checked where the URL leads, and the prompt path skipped even the robots.txt check, so "
+    "a client, or a prompt injection that steers one, could have the server read loopback, "
+    "private-network and cloud-metadata addresses (CVE-2026-104120, CVSS 3.1 7.3, CWE-918). "
+    "Read in the wheels: 2025.4.7, 2026.6.4, 2026.7.10 and 2026.8.18 hand the URL to httpx "
+    "unchecked, and 2026.10.10 installs a request hook, `_refuse_private_destination`, on "
+    "both paths, which resolves each host, redirect hops included, and refuses one that is "
+    "not a public address unless the server is started with `--allow-private-ips`. The "
+    "record names releases up to 2026.6.4 and was published saying the fix awaited review; "
+    "that pull request was closed unmerged, and the guard shipped in 2026.10.10 by other "
+    "commits.",
+    Severity.HIGH,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `mcp-server-fetch` to 2026.10.10 or later (2026.11.11 or later also refuses "
+    "IPv6 site-local addresses) and pin it, and do not start it with "
+    "`--allow-private-ips` where a client may be untrusted.",
+    sarif_name="McpServerFetchUnguardedDestination",
+    cve_references=["CVE-2026-104120"],
+    owasp_mcp_references=["MCP05:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI02", "ASI04"],
+    adversa_references=["ADV-SSRF-02"],
+    limitations=(
+        "Reports PyPI `mcp-server-fetch` below 2026.10.10 where a version is stated: a "
+        "requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry at "
+        "the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or "
+        "claude_desktop_config.json, reporting a range that admits an affected version. Date "
+        "versions are compared as year, month and day, and the 0.1 to 0.6 line sorts below "
+        "them. The record lists 2026.6.0 to 2026.6.4; 2026.7.10 and 2026.8.18 have the same "
+        "unchecked fetch and are reported too. `latest` was 2026.12.5 on 2026-12-09, so the "
+        "README's `uvx mcp-server-fetch` is not reported. It reads the version, not whether "
+        "`--allow-private-ips` is passed, which turns the guard off on a fixed release. "
+        "AAK-MCP-SSRF-001 reads the code shape of a handler that fetches a caller's URL and "
+        "names the same record. The `mcp/fetch` image had one tag, `latest`, and is not read, "
+        "and npm's `mcp-server-fetch` is a security placeholder. A file over 2 MB, or a "
+        "lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in "
+        "package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still "
+        "judged, and reported without a line; a lockfile entry keeps its line at any depth."
     ),
 )
 
@@ -32898,6 +33002,104 @@ _r(
         "not matched. The record names only the Go module, and after `aak update` "
         "AAK-KNOWN-VULN-001 reports a go.mod that requires it from v0.21.1 below v0.28.2. "
         "Mirrors under another registry are not matched, and commented-out lines are skipped."
+    ),
+)
+
+_r(
+    "AAK-MCP-NOCODB-CVE-2026-28361-001",
+    "NocoDB 0.263.2 to 0.301.2: a Creator can read, regenerate or delete another user's MCP token by its id",
+    "NocoDB (`nocodb` on npm, `nocodb/nocodb` on Docker Hub), a no-code database app, serves "
+    "each base to MCP clients through MCP tokens its users create. Its MCP token service "
+    "looked a token up by id alone in `get`, `regenerateToken` and `delete`, where the API "
+    "token service checks the owner, so a Creator in a base who knew the id of another "
+    "user's MCP token could read it, regenerate it or delete it (CVE-2026-28361, CVSS 3.1 "
+    "6.3, CWE-639, GHSA-p9x3-w98f-7j3q). Read at the tags and in npm's `dist/bundle.js`: "
+    "0.263.1 has no MCP token service, 0.263.2 brings it, 0.301.2 still finds a token by id "
+    "alone, and 0.301.3 refuses one whose `fk_user_id` is not the caller's.",
+    Severity.MEDIUM,
+    Category.SUPPLY_CHAIN,
+    "Upgrade NocoDB to 0.301.3 or later (npm `nocodb` 0.301.3, or a `nocodb/nocodb` tag "
+    "from 0.301.3) and pin it. Then review each base's MCP tokens and regenerate any whose "
+    "use you cannot account for.",
+    sarif_name="NocoDbMcpTokenOwnershipUnchecked",
+    cve_references=["CVE-2026-28361"],
+    owasp_mcp_references=["MCP07:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI03", "ASI04"],
+    adversa_references=["ADV-AUTH-01"],
+    limitations=(
+        "Reports npm `nocodb` from 0.263.2 below 0.301.3 where a version is stated: at the "
+        "project root only, package.json, the MCP configs AAK-SUPPLY-001 reads, "
+        "claude_desktop_config.json and the package-lock.json, pnpm-lock.yaml and yarn.lock "
+        "lockfiles, a range that admits an affected version included. It also reports "
+        "`nocodb/nocodb` tags from 0.263.2 below 0.301.3 in compose files, Kubernetes "
+        "manifests, Helm values, Dockerfiles and the `docker run` arguments of MCP configs; "
+        "the `0.301.3-test-build` tags read as 0.301.3 and are not reported. npm's `latest` "
+        "was 0.301.3 and the image's `latest` the 2026.11.0 build on 2026-12-09, so a "
+        "reference that states no version and an untagged image are not reported here. It "
+        "reads the version, not whether anyone holds an MCP token. Every release it reports "
+        "also fires AAK-MCP-NOCODB-CVE-2026-47388-001, for another flaw in the MCP server. "
+        "After `aak update` AAK-KNOWN-VULN-001 reports npm `nocodb` below 0.301.3 from OSV's "
+        "record, whose range starts at 0, and stands down on the lines this rule reports. "
+        "`docker.io/nocodb/nocodb` and mirrors under another registry are not matched. The "
+        "dependency is not read when it is declared in a sub-directory manifest "
+        "(`packages/app/package.json`). A file over 2 MB, or a lockfile over 32 MiB, is not "
+        "read. A declaration nested more than 64 levels deep in package.json, a TOML manifest "
+        "or an MCP config (an MCP server more than 62) is still judged, and reported without a "
+        "line; a lockfile entry keeps its line at any depth."
+    ),
+)
+
+_r(
+    "AAK-MCP-NOCODB-CVE-2026-47388-001",
+    "NocoDB from 0.263.2 below 2026.05.1: the MCP readAttachment tool reads any stored file, other bases' attachments included",
+    "NocoDB (`nocodb/nocodb` on Docker Hub, `nocodb` on npm), a no-code database app, serves "
+    "each base to MCP clients, and its MCP `readAttachment` tool streams an attachment from "
+    "the `path` or `url` the caller gives through the storage adapter. It never checked that "
+    "the file belongs to the base the caller's MCP token is scoped to, so a holder of any "
+    "MCP token who knew a path could read any file in shared storage, attachments of other "
+    "bases and workspaces included (CVE-2026-47388, CVSS 4.0 2.3, CWE-639, "
+    "GHSA-xxpj-q764-9r6q). The fix looks the path up in `nc_file_references` and streams it "
+    "only for a row of the caller's base. Read at the tags: the tool arrives with the MCP "
+    "server in 0.263.2 and has no check in 0.301.5 or 2026.05.0; the repository's "
+    "`v2026.05.1` tag, and `v2026.05.1-pre.1`, carry the check (acf647ab), its `2026.05.1` "
+    "tag does not, and `2026.05.2` does. npm's `nocodb` ends at 0.301.3, whose "
+    "`dist/bundle.js` has the tool and not the check, so no npm release is fixed.",
+    Severity.LOW,
+    Category.SUPPLY_CHAIN,
+    "Run the `nocodb/nocodb` image at 2026.05.1 or later, pinned by tag (2026.05.2 or later "
+    "if you build from the repository's `YYYY.MM.N` tags). npm's `nocodb` has no fixed "
+    "release, so move an npm install to the image. Until then give MCP tokens only to "
+    "clients you would trust with every attachment in shared storage.",
+    sarif_name="NocoDbMcpReadAttachmentOwnershipUnchecked",
+    cve_references=["CVE-2026-47388"],
+    owasp_mcp_references=["MCP07:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI03", "ASI04"],
+    adversa_references=["ADV-AUTH-01"],
+    limitations=(
+        "Reports `nocodb/nocodb` tags from 0.263.2 below 2026.05.1 in compose files, "
+        "Kubernetes manifests, Helm values, Dockerfiles and the `docker run` arguments of MCP "
+        "configs, a `-test-build` or `-test` build read as its release. 2026.05.1-pre.1 reads "
+        "as 2026.05.1 and is not reported. The 2026.05.1 image states no source revision, and "
+        "the repository's `2026.05.1` tag lacks the check its `v2026.05.1` tag has; the rule "
+        "follows the advisory and NVD, which name 2026.05.1, and does not report it. The "
+        "image's `latest` was the 2026.11.0 build on 2026-12-09, so an untagged image is not "
+        "reported. It also reports npm `nocodb` from 0.263.2: no npm release has the fix, so "
+        "every one from 0.263.2 to 0.301.3, the newest, is reported, and so is a reference "
+        "that states no version, at the project root only, in package.json, the MCP configs "
+        "AAK-SUPPLY-001 reads, claude_desktop_config.json and the package-lock.json, "
+        "pnpm-lock.yaml and yarn.lock lockfiles. It reads the version, not whether anyone "
+        "holds an MCP token. Releases from 0.263.2 below 0.301.3 also fire "
+        "AAK-MCP-NOCODB-CVE-2026-28361-001, for another flaw in the MCP server. After `aak "
+        "update` AAK-KNOWN-VULN-001, whose lowest level is MEDIUM, reports every npm `nocodb` "
+        "from OSV's record, whose range starts at 0, and keeps its finding on the lines this "
+        "rule reports, since it stands down only for a finding at its own level or above; it "
+        "reads no image tag. "
+        "`docker.io/nocodb/nocodb` and mirrors under another registry are not matched. The "
+        "dependency is not read when it is declared in a sub-directory manifest "
+        "(`packages/app/package.json`). A file over 2 MB, or a lockfile over 32 MiB, is not "
+        "read. A declaration nested more than 64 levels deep in package.json, a TOML manifest "
+        "or an MCP config (an MCP server more than 62) is still judged, and reported without a "
+        "line; a lockfile entry keeps its line at any depth."
     ),
 )
 

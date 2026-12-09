@@ -456,13 +456,16 @@ def test_the_title_counts_the_outcomes() -> None:
     assert named == {RENAME_RULE}
 
 
-# The 2026-12-09 sections, isaacgounton's sqlite-mcp-server out of scope and group b's six
-# flyto-core records and four re-judged, came later and sit above this one
-# (tests/test_cve_batch_2026_12_09.py, tests/test_cve_batch_2026_12_09_b.py).
+# The 2026-12-09 sections, isaacgounton's sqlite-mcp-server out of scope, group b's six
+# flyto-core records and four re-judged, and group a's NocoDB and fast-mcp-telegram pins, came
+# later and sit above this one (tests/test_cve_batch_2026_12_09.py, tests/test_cve_batch_2026_12_09_b.py
+# and tests/test_cve_batch_2026_12_09_a.py).
 _LATER_1209 = re.compile(r"\n## 2026-12-09 \((?:unreleased|v\d+\.\d+\.\d+)\): 1 record the watcher has not filed, "
                          r"isaacgounton's sqlite-mcp-server out of scope")
 _LATER_1209_B = re.compile(r"\n## 2026-12-09 \((?:unreleased|v\d+\.\d+\.\d+)\): 6 records the watcher has not "
                            r"filed and 4 re-judged, flyto-core's joined to its two rules")
+_LATER_1209_A = re.compile(r"\n## 2026-12-09 \((?:unreleased|v\d+\.\d+\.\d+)\): 3 records the watcher has not filed "
+                            r"and one it filed as #358, NocoDB's two MCP records")
 
 
 def test_the_section_sits_at_the_top_of_the_ledger() -> None:
@@ -470,7 +473,7 @@ def test_the_section_sits_at_the_top_of_the_ledger() -> None:
     text = LEDGER.read_text(encoding="utf-8")
     match = _HEADING.search(text)
     starts = [m.start() for m in re.finditer(r"\n## \d{4}-\d{2}-\d{2} ", text)
-              if not (_LATER_1209.match(text, m.start()) or _LATER_1209_B.match(text, m.start()))]
+              if not any(later.match(text, m.start()) for later in (_LATER_1209, _LATER_1209_B, _LATER_1209_A))]
     assert match and starts and match.start() == starts[0]
 
 
