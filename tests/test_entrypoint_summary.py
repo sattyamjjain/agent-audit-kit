@@ -50,9 +50,9 @@ def _run(
     }
     env["PATH"] = f"{bin_dir}{os.pathsep}{env.get('PATH', '')}"
     env["GITHUB_STEP_SUMMARY"] = str(summary)
-    # path, severity, fail-on, format, upload-sarif, include-user-config,
-    # rules, exclude-rules, preset, ignore-paths, config, comment-on-pr
-    args = [".", "low", "high", "sarif", "false", "false", "", "", "", "", "", "false"]
+    # path, severity, fail-on, format, slot 5 (upload-sarif until 0.9.0, now ''),
+    # include-user-config, rules, exclude-rules, preset, ignore-paths, config, comment-on-pr
+    args = [".", "low", "high", "sarif", "", "false", "", "", "", "", "", "false"]
     proc = subprocess.run(
         ["bash", str(ENTRYPOINT), *args], cwd=tmp_path, env=env, capture_output=True, text=True
     )

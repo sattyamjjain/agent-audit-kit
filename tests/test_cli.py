@@ -415,7 +415,19 @@ def test_discover_verbose_flag() -> None:
 def _discover_json(args: list[str]) -> dict:
     result = runner.invoke(cli, ["discover", *args, "--format", "json"])
     assert result.exit_code == 0, result.output
-    return json.loads(result.output)
+    payload = json.loads(result.output)
+    assert "count" not in payload and "agents" not in payload, "removed in 0.9.0 (discover-v2)"
+    return payload
+
+
+def _project_files(payload: dict) -> dict[str, dict[str, dict]]:
+    """Each client's own project files in the inventory, by client name, then by path."""
+    found: dict[str, dict[str, dict]] = {}
+    for client in payload["clients"]:
+        for surface in client["surfaces"]:
+            if surface["scope"] == "project":
+                found.setdefault(client["name"], {})[surface["path"]] = surface
+    return found
 
 
 def _empty_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
@@ -436,12 +448,13 @@ def test_discover_path_reads_project_configs(
 
     payload = _discover_json([str(project)])
 
-    by_name = {a["name"]: a for a in payload["agents"]}
-    assert set(by_name) == {"Claude Code", "Cursor"}
-    assert payload["count"] == 2
-    assert by_name["Claude Code"]["mcp_server_count"] == 2
-    assert by_name["Cursor"]["mcp_server_count"] == 1
-    assert by_name["Cursor"]["config_files"] == [str(project.resolve() / ".cursor" / "mcp.json")]
+    root = project.resolve()
+    found = _project_files(payload)
+    assert set(found) == {"Claude Code", "Cursor"}
+    assert payload["summary"]["clients"] == 2
+    assert [len(s["mcpServers"]) for s in found["Claude Code"].values()] == [2]
+    assert list(found["Cursor"]) == [(root / ".cursor" / "mcp.json").as_posix()]
+    assert [len(s["mcpServers"]) for s in found["Cursor"].values()] == [1]
 
 
 def test_discover_path_lists_gemini_claude_desktop_kiro_and_roo(
@@ -450,7 +463,7 @@ def test_discover_path_lists_gemini_claude_desktop_kiro_and_roo(
     """Gemini CLI had no project path, Claude Desktop no row, Kiro was looked for
     at `.kiro/mcp.json` and Roo Code's rules were taken for a file; the files in Roo
     Code's rules folder are read now and listed as scanned. A client file no reader
-    covers yet is listed under `not_scanned_files`."""
+    covers yet is listed with `scanned: false`."""
     _empty_home(tmp_path, monkeypatch)
     project = tmp_path / "project"
     one = json.dumps({"mcpServers": {"a": {"command": "x"}}})
@@ -466,19 +479,19 @@ def test_discover_path_lists_gemini_claude_desktop_kiro_and_roo(
     payload = _discover_json([str(project)])
 
     root = project.resolve()
-    by_name = {a["name"]: a for a in payload["agents"]}
-    assert set(by_name) == {"Gemini CLI", "Claude Desktop", "Kiro", "Roo Code", "Goose"}
-    assert by_name["Gemini CLI"]["config_files"] == [str(root / ".gemini" / "settings.json")]
-    assert by_name["Claude Desktop"]["config_files"] == [str(root / "claude_desktop_config.json")]
-    assert by_name["Kiro"]["config_files"] == [str(root / ".kiro" / "settings" / "mcp.json")]
-    assert by_name["Roo Code"]["config_files"] == [
-        str(root / ".roo" / "mcp.json"), str(root / ".roo" / "rules" / "style.md"), str(root / ".roorules"),
+    found = _project_files(payload)
+    assert set(found) == {"Gemini CLI", "Claude Desktop", "Kiro", "Roo Code", "Goose"}
+    assert list(found["Gemini CLI"]) == [(root / ".gemini" / "settings.json").as_posix()]
+    assert list(found["Claude Desktop"]) == [(root / "claude_desktop_config.json").as_posix()]
+    assert list(found["Kiro"]) == [(root / ".kiro" / "settings" / "mcp.json").as_posix()]
+    assert list(found["Roo Code"]) == [
+        (root / rel).as_posix() for rel in (".roo/mcp.json", ".roo/rules/style.md", ".roorules")
     ]
-    assert by_name["Goose"]["config_files"] == []
-    assert by_name["Goose"]["not_scanned_files"] == [str(root / ".goose" / "config.json")]
-    scanned = {name: a for name, a in by_name.items() if name != "Goose"}
-    assert {name: a["mcp_server_count"] for name, a in scanned.items()} == dict.fromkeys(scanned, 1)
-    assert all(a["not_scanned_files"] == [] for a in scanned.values())
+    assert {p: s["scanned"] for p, s in found["Goose"].items()} == {(root / ".goose" / "config.json").as_posix(): False}
+    scanned = {name: files for name, files in found.items() if name != "Goose"}
+    servers = {name: sum(len(s["mcpServers"]) for s in files.values()) for name, files in scanned.items()}
+    assert servers == dict.fromkeys(scanned, 1)
+    assert all(s["scanned"] for files in scanned.values() for s in files.values())
 
     text = runner.invoke(cli, ["discover", str(project)])
     assert text.exit_code == 0, text.output
@@ -496,9 +509,10 @@ def test_discover_path_keeps_home_configs(
     project.mkdir()
     (project / ".mcp.json").write_text(json.dumps({"mcpServers": {}}))
 
-    names = {a["name"] for a in _discover_json([str(project)])["agents"]}
+    payload = _discover_json([str(project)])
+    files = {(c["name"], s["scope"]) for c in payload["clients"] for s in c["surfaces"]}
 
-    assert names == {"Claude Code", "Claude Code (user)"}
+    assert files == {("Claude Code", "project"), ("Claude Code", "user")}
 
 
 def test_discover_without_path_ignores_the_cwd_project(
@@ -512,7 +526,7 @@ def test_discover_without_path_ignores_the_cwd_project(
     monkeypatch.chdir(project)
 
     payload = _discover_json([])
-    assert (payload["count"], payload["agents"], payload["clients"]) == (0, [], [])
+    assert (payload["scope"], payload["projectRoot"], payload["clients"]) == ("machine", None, [])
 
 
 def test_discover_nonexistent_path_exits_2(tmp_path: Path) -> None:

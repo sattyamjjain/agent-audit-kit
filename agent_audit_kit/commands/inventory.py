@@ -1,6 +1,6 @@
 """`aak inventory`: fleet helpers over the machine inventories `aak discover` writes.
 
-`merge` joins many machines' discover-v1 inventories, with the `aak scan
+`merge` joins many machines' discover inventories, with the `aak scan
 --machine` reports the MDM scripts under deploy/mdm/ write beside them, into one
 table: fleet-v1 JSON, CSV, or one self-contained HTML page
 (`agent_audit_kit/fleet.py`, `output/fleet_report.py`). It is a group, so later
@@ -56,7 +56,7 @@ def _format(output_format: str | None, output_file: str | None) -> str:
                    "writes, and paths under each user's home with ~/..., for a table shared outside the fleet.")
 def merge_cmd(inputs: tuple[str, ...], output_file: str | None, output_format: str | None,
               redact_identity: bool) -> None:
-    """Merge discover-v1 inventories into one table, one row per host, user, client and MCP server.
+    """Merge discover inventories into one table, one row per host, user, client and MCP server.
 
     Each PATH is an inventory (`aak discover --format json`) or a directory holding
     one as inventory.json and, optionally, that user's `aak scan --machine --format

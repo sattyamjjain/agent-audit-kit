@@ -83,7 +83,7 @@ and which credential is read.
 |---|---|---|
 | [`aak policy show`](#aak-policy-show) | Show every setting `aak scan PATH` would use, where each came from, and what the floor changes. | Only with `--allow-policy-fetch`, for an org policy URL that is not in the cache (one GET to that host) |
 | [`aak policy validate`](#aak-policy-validate) | Check the policy FILE; exit 0 when a scan can use it, 2 when not. | No (it reads a local file) |
-| [`aak inventory merge`](#aak-inventory-merge) | Merge discover-v1 inventories into one table, one row per host, user, client and MCP server. | No (it reads the inventory and scan files given) |
+| [`aak inventory merge`](#aak-inventory-merge) | Merge discover inventories into one table, one row per host, user, client and MCP server. | No (it reads the inventory and scan files given) |
 
 #### Editor and runtime
 
@@ -443,7 +443,7 @@ Discover AI agent configurations.
 | Option | Value | Default | What it does |
 |---|---|---|---|
 | `--verbose`, `-v` | flag | off |  |
-| `--format` | `console`, `json` | `console` | Output format. json writes the versioned discover-v1 inventory (schema/discover-v1.schema.json); its count and agents keys are deprecated. |
+| `--format` | `console`, `json` | `console` | Output format. json writes the versioned discover-v2 inventory (schema/discover-v2.schema.json). |
 | `--redact-identity` | flag | off | In the JSON, replace the host and user names with salted hashes and write paths under the home directory as ~/..., for an inventory shared outside this machine. |
 | `--list-surfaces` | flag | off | Print the per-client surface table instead: every file each agent client loads, in a project, the user's home or machine-wide, which scanners read it, and why the rest are not read yet. Reads no file; PATH is not used. |
 | `--all-os` | flag | off | With --list-surfaces, list the rows of macOS, Linux and Windows, not only this OS's. |
@@ -553,7 +553,7 @@ Write AgentAuditKit's MCP entry, config-gate hooks, skills or pointer into a pro
 
 ### `aak inventory merge`
 
-Merge discover-v1 inventories into one table, one row per host, user, client and MCP server.
+Merge discover inventories into one table, one row per host, user, client and MCP server.
 
 `aak inventory merge [OPTIONS] PATH...`
 

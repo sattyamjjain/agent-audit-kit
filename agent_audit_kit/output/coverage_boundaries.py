@@ -1081,7 +1081,7 @@ OUT_OF_SCOPE: tuple[OutOfScope, ...] = (
         "AAK runs offline and keeps results on the machine that ran it; a hosted service "
         "would change that, and it is a different product.",
         "Reports written locally (JSON, SARIF, PDF, HTML, CSV, JUnit and GitLab SAST), the "
-        "versioned `discover-v1` inventory that `aak discover --format json` writes, and "
+        "versioned `discover-v2` inventory that `aak discover --format json` writes, and "
         "`aak inventory merge`, which joins inventories from many machines into one CSV, "
         "HTML or JSON table.",
         "Not planned.",

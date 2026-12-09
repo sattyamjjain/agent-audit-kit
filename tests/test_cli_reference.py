@@ -139,6 +139,21 @@ def test_every_visible_option_of_every_other_command_is_documented() -> None:
     assert checked > 60, f"checked suspiciously few options: {checked}"
 
 
+def test_the_generator_leaves_a_hidden_option_out() -> None:
+    """No command has a hidden option since 0.9.0 removed `watch-cve --emit`, so
+    the check below has nothing of the CLI's to look at; this one keeps it honest."""
+
+    @click.command()
+    @click.option("--shown", help="A visible option.")
+    @click.option("--kept-quiet", hidden=True, help="A hidden option.")
+    def probe(shown: str | None, kept_quiet: str | None) -> None:
+        """Probe."""
+
+    table = "\n".join(gen.render_option_table(probe))
+    assert "`--shown`" in table
+    assert "--kept-quiet" not in table
+
+
 def test_hidden_options_stay_hidden() -> None:
     hidden = [
         (name, opt)
@@ -147,7 +162,7 @@ def test_hidden_options_stay_hidden() -> None:
         if isinstance(p, click.Option) and p.hidden
         for opt in p.opts
     ]
-    assert ("watch-cve", "--emit") in hidden, "the guard needs at least one hidden option to check"
+    assert ("watch-cve", "--emit") not in hidden, "0.9.0 removed watch-cve --emit"
     for name, opt in hidden:
         section = _command_section(name) if name != gen.HAND_WRITTEN else _section(_page(), "### Scan Flags")
         assert f"`{opt}`" not in section, f"hidden option `aak {name}` {opt} is documented"

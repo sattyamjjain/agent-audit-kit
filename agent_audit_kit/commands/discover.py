@@ -40,8 +40,8 @@ SURFACES_SCHEMA = "surfaces-v1"
     type=click.Choice(["console", "json"]),
     default="console",
     help=(
-        "Output format. json writes the versioned discover-v1 inventory "
-        "(schema/discover-v1.schema.json); its count and agents keys are deprecated."
+        "Output format. json writes the versioned discover-v2 inventory "
+        "(schema/discover-v2.schema.json)."
     ),
 )
 @click.option(
@@ -92,7 +92,7 @@ def discover_cmd(
             _print_surfaces(oses)
         return
 
-    from agent_audit_kit.discovery import discover_agents, inventory, inventory_payload
+    from agent_audit_kit.discovery import inventory, inventory_payload
 
     # Project-level configs (discovery.AGENT_CONFIGS) are only read under a
     # project root. Until PATH existed the command never passed one, so the
@@ -102,10 +102,10 @@ def discover_cmd(
     inv = inventory(project_root)
 
     if output_format == "json":
-        # `count` and `agents` keep the meaning they had before discover-v1, from
-        # `discover_agents`; they are deprecated and leave in a later minor release.
-        legacy = discover_agents(project_root=project_root, verbose=verbose)
-        payload = inventory_payload(inv, version=__version__, redact_identity=redact_identity, legacy=legacy)
+        # 0.9.0 removed the `count` and `agents` keys (discover-v2); `clients` holds
+        # the same files. `--verbose` reached only the list they came from, which
+        # never read it, so it changes nothing in either format.
+        payload = inventory_payload(inv, version=__version__, redact_identity=redact_identity)
         click.echo(json.dumps(payload, indent=2))
         return
     _print_inventory(inv)

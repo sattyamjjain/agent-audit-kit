@@ -23,11 +23,6 @@ inputs:
     description: 'Output format (console, json, json-v1, sarif, compact, junit, gitlab-sast, csv, html). The counts and the sarif-file output read the report as SARIF, so keep sarif here and add other formats with extra-reports.'
     required: false
     default: 'sarif'
-  upload-sarif:
-    description: 'Deprecated name of write-sarif, removed in 0.9.0. When set, its value is used for write-sarif. It never uploaded anything.'
-    required: false
-    default: ''
-    deprecationMessage: 'upload-sarif never uploaded and is deprecated; it will be removed in 0.9.0. Rename it to write-sarif, which takes the same values, and upload the sarif-file output with github/codeql-action/upload-sarif.'
   include-user-config:
     description: 'Also read user-level state outside the project: ~/.claude.json, ~/.claude/settings.json, the npx and uv launcher caches, and the editor extension folders'
     required: false
@@ -127,7 +122,7 @@ runs:
     - ${{ inputs.severity }}
     - ${{ inputs.fail-on }}
     - ${{ inputs.format }}
-    - ${{ inputs.upload-sarif }}
+    - ''  # slot 5: upload-sarif, removed in 0.9.0; kept so no later input moves
     - ${{ inputs.include-user-config }}
     - ${{ inputs.rules }}
     - ${{ inputs.exclude-rules }}

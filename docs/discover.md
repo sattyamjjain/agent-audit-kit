@@ -48,15 +48,15 @@ inventory, not a gate.
   reported with `parse: "error"` when it can be seen, and skipped when its folder
   cannot be entered. It is never an exception.
 
-## The discover-v1 JSON
+## The discover-v2 JSON
 
-`aak discover --format json` writes one document, `schemaVersion: "discover-v1"`,
-described by [`schema/discover-v1.schema.json`](https://github.com/sattyamjjain/agent-audit-kit/blob/main/schema/discover-v1.schema.json).
-Within v1 keys are only added, never renamed, retyped or removed.
+`aak discover --format json` writes one document, `schemaVersion: "discover-v2"`,
+described by [`schema/discover-v2.schema.json`](https://github.com/sattyamjjain/agent-audit-kit/blob/main/schema/discover-v2.schema.json).
+Within v2 keys are only added, never renamed, retyped or removed.
 
 | Key | Meaning |
 |---|---|
-| `schemaVersion` | `"discover-v1"` |
+| `schemaVersion` | `"discover-v2"` |
 | `tool` | `{"name": "agent-audit-kit", "version": ...}` |
 | `generatedAt` | When, ISO 8601 UTC; `SOURCE_DATE_EPOCH` when that variable is set |
 | `host` | `name`, `os` (`darwin`, `linux`, `win32`), `osVersion`, `arch` |
@@ -65,7 +65,6 @@ Within v1 keys are only added, never renamed, retyped or removed.
 | `projectRoot` | The project's path, or `null` |
 | `summary` | `clients`, `surfaces` (files), `mcpServers`, `hooks` |
 | `clients` | Each client with a file found, in the table's order: `id`, `name`, `status` and its `surfaces` |
-| `count`, `agents` | Deprecated (below) |
 
 Each entry of a client's `surfaces`:
 
@@ -84,13 +83,19 @@ Each entry of a client's `surfaces`:
 No other value a config holds is written: no environment value, header, argument
 other than the package spec, URL path or query, or token.
 
-### Deprecated keys
+### discover-v1 and its removed keys
 
-`count` and `agents` are what `aak discover --format json` wrote before
-discover-v1, with the same values: one entry per client with its project files,
-and its home-directory files under a `<client> (user)` name. They are deprecated
-from this release and are removed in a later minor release, after the deprecation
-period the [versioning policy](trust/versioning.md) sets. Read `clients` instead.
+From 0.7.0 through 0.8.x the inventory was `discover-v1`
+([`schema/discover-v1.schema.json`](https://github.com/sattyamjjain/agent-audit-kit/blob/main/schema/discover-v1.schema.json)):
+the same document plus two keys, `count` and `agents`, kept from the list
+`aak discover --format json` wrote before discover-v1, one entry per client with
+its project files and its home-directory files under a `<client> (user)` name.
+0.7.0 deprecated them and 0.9.0 removed them, after the period the
+[versioning policy](trust/versioning.md) sets. A removed key is a change v1 does
+not allow, so the document became `discover-v2`: a consumer that read `count`
+or `agents` reads `clients` instead and accepts `discover-v2`.
+[`aak inventory merge`](fleet.md#aak-inventory-merge) reads both versions, so a
+fleet that runs mixed releases merges as before.
 
 ### Privacy and `--redact-identity`
 

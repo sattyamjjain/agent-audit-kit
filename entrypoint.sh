@@ -9,7 +9,7 @@ set -euo pipefail
 #   $2  = severity          (default: "low")
 #   $3  = fail-on           (default: "high")
 #   $4  = format            (default: "sarif")
-#   $5  = upload-sarif      (default: "", deprecated name of write-sarif)
+#   $5  = (removed in 0.9.0: upload-sarif, the old name of write-sarif; passed as '' and not read)
 #   $6  = include-user-config (default: "false")
 #   $7  = rules             (default: "")
 #   $8  = exclude-rules     (default: "")
@@ -38,7 +38,6 @@ INPUT_PATH="${1:-.}"
 INPUT_SEVERITY="${2:-low}"
 INPUT_FAIL_ON="${3:-high}"
 INPUT_FORMAT="${4:-sarif}"
-INPUT_UPLOAD_SARIF="${5:-}"
 INPUT_INCLUDE_USER_CONFIG="${6:-false}"
 INPUT_RULES="${7:-}"
 INPUT_EXCLUDE_RULES="${8:-}"
@@ -57,14 +56,6 @@ INPUT_EXTRA_REPORTS="${20:-}"
 INPUT_ORG_POLICY="${21:-}"
 INPUT_ALLOW_POLICY_FETCH="${22:-false}"
 INPUT_REQUIRE_POLICY_SHA256="${23:-}"
-
-# upload-sarif never uploaded: it only printed the pointer to the upload step.
-# It is now the deprecated name of write-sarif, and a workflow that still sets
-# it gets the same value through the new name until 0.9.0 removes it.
-if [ -n "${INPUT_UPLOAD_SARIF}" ]; then
-    echo "::warning title=AgentAuditKit::upload-sarif is deprecated and will be removed in 0.9.0; rename it to write-sarif. Its value '${INPUT_UPLOAD_SARIF}' is used for write-sarif. It never uploaded: upload the sarif-file output with github/codeql-action/upload-sarif."
-    INPUT_WRITE_SARIF="${INPUT_UPLOAD_SARIF}"
-fi
 
 if [ "${INPUT_WRITE_SARIF}" = "true" ]; then
     SARIF_FILE="agent-audit-results.sarif"

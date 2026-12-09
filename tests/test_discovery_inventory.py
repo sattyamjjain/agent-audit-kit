@@ -1,4 +1,4 @@
-"""`aak discover` machine-wide: the discover-v1 inventory and its JSON.
+"""`aak discover` machine-wide: the discover-v2 inventory and its JSON.
 
 HOME is an empty directory and the system rows look below an empty stand-in for
 the file system's root (the autouse `_isolated_home` fixture); each test builds
@@ -23,7 +23,7 @@ from agent_audit_kit.cli import cli
 from _host_probes import build_home, concrete
 
 REPO = Path(__file__).resolve().parent.parent
-SCHEMA = json.loads((REPO / "schema" / "discover-v1.schema.json").read_text(encoding="utf-8"))
+SCHEMA = json.loads((REPO / "schema" / "discover-v2.schema.json").read_text(encoding="utf-8"))
 
 #: The clients the inventory must find in a home holding each one's user configs.
 CLIENTS = (
@@ -99,7 +99,7 @@ def test_discover_finds_every_clients_user_configs() -> None:
 def test_the_json_validates_and_lists_the_top_clients() -> None:
     build_home(_home(), surfaces._SYSTEM_ROOT, read_only=False)
     payload = _json()
-    assert payload["schemaVersion"] == "discover-v1"
+    assert payload["schemaVersion"] == "discover-v2"
     assert payload["tool"] == {"name": "agent-audit-kit", "version": __version__}
     assert payload["scope"] == "machine" and payload["projectRoot"] is None
     ids = [c["id"] for c in payload["clients"]]
@@ -111,19 +111,30 @@ def test_the_json_validates_and_lists_the_top_clients() -> None:
     assert payload["summary"]["hooks"] >= 5
 
 
-def test_the_legacy_keys_are_discover_agents_output(tmp_path: Path) -> None:
+def test_the_removed_keys_are_gone_and_clients_lists_the_same_files(tmp_path: Path) -> None:
+    """0.9.0 removed `count` and `agents` (discover-v2). Every file `discover_agents`,
+    the list they came from, finds is a surface in `clients`, scanned exactly when
+    that list put it in `config_files`."""
     build_home(_home())
     project = tmp_path / "project"
     (project / ".cursor").mkdir(parents=True)
     (project / ".cursor" / "mcp.json").write_text(json.dumps({"mcpServers": {"a": {"command": "x"}}}))
+    (project / ".goose").mkdir()
+    (project / ".goose" / "config.json").write_text("{}")
     payload = _json(str(project))
-    legacy = [vars(a) for a in discovery.discover_agents(project.resolve())]
-    assert payload["count"] == len(legacy) and payload["agents"] == legacy
+    assert "count" not in payload and "agents" not in payload
+    assert "count" not in SCHEMA["properties"] and "agents" not in SCHEMA["properties"]
     assert payload["scope"] == "project+machine"
     project_files = [s for c in payload["clients"] for s in c["surfaces"] if s["scope"] == "project"]
-    assert [s["path"] for s in project_files] == [(project.resolve() / ".cursor" / "mcp.json").as_posix()]
-    assert SCHEMA["properties"]["count"]["deprecated"] is True
-    assert SCHEMA["properties"]["agents"]["deprecated"] is True
+    root = project.resolve()
+    assert {s["path"]: s["scanned"] for s in project_files} == {
+        (root / ".cursor" / "mcp.json").as_posix(): True, (root / ".goose" / "config.json").as_posix(): False,
+    }
+    surfaces_by_path = {s["path"]: s for c in payload["clients"] for s in c["surfaces"]}
+    for agent in discovery.discover_agents(root):
+        for listed, scanned in ((agent.config_files, True), (agent.not_scanned_files, False)):
+            for file in listed:
+                assert surfaces_by_path[Path(file).as_posix()]["scanned"] is scanned, file
 
 
 def test_redact_identity_hashes_names_and_shortens_home_paths(monkeypatch: pytest.MonkeyPatch) -> None:

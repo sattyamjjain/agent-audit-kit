@@ -38,7 +38,6 @@ What the SARIF carries is in the CLI reference's
 | `severity` | `low` | Minimum severity to report: `critical`, `high`, `medium`, `low`, `info` |
 | `fail-on` | `high` | Fail at this severity or above (`none` = never fail) |
 | `format` | `sarif` | Output format: `sarif`, `json`, `json-v1`, `console`, `compact`, `junit`, `gitlab-sast`, `csv`, `html`. The counts and the `sarif-file` output read the report as SARIF, so keep `sarif` and add other formats with `extra-reports` |
-| `upload-sarif` | | Deprecated name of `write-sarif`, removed in 0.9.0. When set, it prints a deprecation warning and its value is used for `write-sarif`. It never uploaded anything |
 | `include-user-config` | `false` | Also read user-level state outside the project: `~/.claude.json`, `~/.claude/settings.json`, the npx and uv launcher caches, and the editor extension folders |
 | `rules` | | Comma-separated rule IDs to run (default: all) |
 | `exclude-rules` | | Comma-separated rule IDs to skip |
@@ -57,6 +56,12 @@ What the SARIF carries is in the CLI reference's
 | `org-policy` | | Your organization's policy, as `agent-audit-kit scan --org-policy` takes it: a path in the workspace, or an https URL ending `#sha256=<hex>`. Its floor holds the gate, severity, feed age, locked rules, ignored paths and waivers to what it sets, whatever the repository's `.agent-audit-kit.yml` says, and its allow and deny lists report MCP servers, hosts and packages (AAK-ORGPOLICY-*). Set it in the workflow your platform team owns. See [Org policy](how-to/org-policy.md) |
 | `allow-policy-fetch` | `false` | `true` lets the scan download an `org-policy` URL: 10 seconds, 1 MB, public addresses only, and the bytes must match the URL's `#sha256=` pin |
 | `require-policy-sha256` | | The SHA-256 the org policy in force must have. The scan exits 2 when it differs or no policy is in force, so a repository cannot drop or swap the policy its config names |
+
+`upload-sarif`, the old name of `write-sarif`, was removed in 0.9.0. It never
+uploaded anything. GitHub warns about an input the Action does not declare and
+runs the step without it, so a workflow that still sets `upload-sarif` scans as
+before, and only `write-sarif` decides whether the SARIF is written: rename the
+input to `write-sarif`.
 
 `fail-on` skips the instruction-file rules `AAK-AGENT-001`, `AAK-AGENT-003` and
 `AAK-AGENT-006` until their precision is published. Their findings still land

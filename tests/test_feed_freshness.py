@@ -412,8 +412,7 @@ def _entrypoint(tmp_path: Path, update_feeds: str | None, update_exit: int = 0) 
     env = {k: v for k, v in os.environ.items() if k not in ("GITHUB_EVENT_NAME", "GITHUB_TOKEN", "GITHUB_OUTPUT")}
     env["PATH"] = f"{bin_dir}{os.pathsep}{env.get('PATH', '')}"
     env["GITHUB_STEP_SUMMARY"] = str(tmp_path / "summary.md")
-    # Slot 5 is upload-sarif, '' by default since it became the deprecated name of
-    # write-sarif; set, it adds a deprecation warning these tests would count.
+    # Slot 5 held upload-sarif until 0.9.0 removed it; the Action passes it as ''.
     args = [".", "low", "high", "sarif", "", "false", "", "", "", "", "", "false", "auto"]
     if update_feeds is not None:
         args.append(update_feeds)

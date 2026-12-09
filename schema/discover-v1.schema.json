@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/sattyamjjain/agent-audit-kit/main/schema/discover-v1.schema.json",
   "title": "AgentAuditKit agent inventory, discover-v1",
-  "description": "What `aak discover --format json` writes (docs/discover.md): every agent client config file found on this machine, and in the project when a PATH is given. Within discover-v1 keys are only added, never renamed, retyped or removed, so a consumer must accept keys this schema does not list. No value a config holds beyond a server's name, launcher, fetched package spec and URL host is written: no environment value, header, argument or token.",
+  "description": "What `aak discover --format json` wrote from 0.7.0 through 0.8.x (docs/discover.md); 0.9.0 writes discover-v2 (schema/discover-v2.schema.json), this document without `count` and `agents`, and `aak inventory merge` reads both. It lists every agent client config file found on this machine, and in the project when a PATH is given. Within discover-v1 keys are only added, never renamed, retyped or removed, so a consumer must accept keys this schema does not list. No value a config holds beyond a server's name, launcher, fetched package spec and URL host is written: no environment value, header, argument or token.",
   "type": "object",
   "required": [
     "schemaVersion", "tool", "generatedAt", "host", "user", "scope", "projectRoot", "summary", "clients",
@@ -69,12 +69,12 @@
       "type": "integer",
       "minimum": 0,
       "deprecated": true,
-      "description": "Deprecated: the length of agents. Kept with its pre-discover-v1 meaning; removed in a later minor release, as docs/discover.md says."
+      "description": "Deprecated: the length of agents. Kept with its pre-discover-v1 meaning; removed in 0.9.0, whose discover-v2 has no such key."
     },
     "agents": {
       "type": "array",
       "deprecated": true,
-      "description": "Deprecated: the list `aak discover --format json` wrote before discover-v1, one entry per client with its project files and its home-directory files under a `<client> (user)` name. Use clients instead.",
+      "description": "Deprecated: the list `aak discover --format json` wrote before discover-v1, one entry per client with its project files and its home-directory files under a `<client> (user)` name. Use clients instead; removed in 0.9.0, whose discover-v2 has no such key.",
       "items": {
         "type": "object",
         "required": ["name", "config_files", "mcp_server_count", "hook_count", "not_scanned_files"],

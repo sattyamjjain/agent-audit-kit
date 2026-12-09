@@ -2,9 +2,9 @@
 
 One feed is registered (nvd, the NVD 2.0 API). Its network call is opt-in behind
 `--online` / `run_watch(online=True)`; every test here runs offline. Covers: parsing
-a committed NVD 2.0 response, exit 2 for the removed stub feeds and for `--emit`,
-the JSON-lines output and what `--dry-run` leaves unrecorded, and that no network
-call happens without the flag.
+a committed NVD 2.0 response, exit 2 for the removed stub feeds and for `--emit`
+(removed in 0.9.0, so Click rejects it), the JSON-lines output and what
+`--dry-run` leaves unrecorded, and that no network call happens without the flag.
 """
 
 from __future__ import annotations
@@ -76,21 +76,12 @@ def test_no_feed_exits_2(capsys) -> None:
     assert "no feed requested; available: nvd" in capsys.readouterr().err
 
 
-def test_emit_exits_2_and_sends_nothing(capsys, monkeypatch) -> None:
-    import urllib.request
+def test_run_watch_takes_no_emit() -> None:
+    """0.9.0 removed `emit` with the CLI option it served."""
+    import inspect
 
-    def _boom(*a, **k):  # pragma: no cover - must never run
-        raise AssertionError("--emit reached the network")
-
-    monkeypatch.setattr(urllib.request, "urlopen", _boom)
-    rc = feeds.run_watch(
-        feed_ids=["nvd"], emit="slack://x", interval_seconds=1,
-        max_iterations=1, dry_run=False, online=True,
-    )
-    assert rc == 2
-    out, err = capsys.readouterr()
-    assert out == ""
-    assert feeds.EMIT_REMOVED in err
+    assert "emit" not in inspect.signature(feeds.run_watch).parameters
+    assert not hasattr(feeds, "EMIT_REMOVED")
 
 
 def _entries(*ids: str) -> list[dict]:
@@ -137,15 +128,23 @@ def test_help_lists_no_removed_feed_and_no_emit() -> None:
         assert gone not in result.output, gone
 
 
-def test_cli_emit_exits_2_with_the_pointer() -> None:
+def test_cli_emit_is_an_unknown_option(monkeypatch) -> None:
+    """0.9.0 removed the hidden `--emit`: Click refuses it as a usage error (exit 2)
+    before the command runs, so nothing is fetched or printed to stdout."""
+    import urllib.request
+
     from click.testing import CliRunner
 
     from agent_audit_kit.cli import cli
 
-    result = CliRunner().invoke(cli, ["watch-cve", "--emit", "slack://x", "--max-iterations", "1"])
+    def _boom(*a, **k):  # pragma: no cover - must never run
+        raise AssertionError("--emit reached the network")
+
+    monkeypatch.setattr(urllib.request, "urlopen", _boom)
+    result = CliRunner().invoke(cli, ["watch-cve", "--online", "--emit", "slack://x", "--max-iterations", "1"])
     assert result.exit_code == 2
-    assert "--emit was never implemented and is removed" in result.output
-    assert "pipe it to your notifier" in result.output
+    assert "No such option: --emit" in result.output
+    assert not feeds._state_file().exists()
 
 
 def test_no_network_call_without_online_flag(monkeypatch) -> None:
@@ -159,7 +158,7 @@ def test_no_network_call_without_online_flag(monkeypatch) -> None:
 
     monkeypatch.setattr(urllib.request, "urlopen", _boom)
     rc = feeds.run_watch(
-        feed_ids=["nvd"], emit=None, interval_seconds=1,
+        feed_ids=["nvd"], interval_seconds=1,
         max_iterations=1, dry_run=True, online=False,
     )
     assert rc == 0

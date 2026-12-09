@@ -208,7 +208,7 @@ def test_the_jamf_attribute_reports_what_the_merge_counted(tmp_path: Path, risky
     suffix = ", scan incomplete" if summary["incompleteScans"] else ""
     assert result.stdout == f"<result>{summary['servers']} servers, {summary['critical']} critical{suffix}</result>\n"
     user = (tmp_path / "out" / "users").iterdir().__next__()
-    assert json.loads((user / "inventory.json").read_text(encoding="utf-8"))["schemaVersion"] == "discover-v1"
+    assert json.loads((user / "inventory.json").read_text(encoding="utf-8"))["schemaVersion"] == "discover-v2"
     assert json.loads((user / "scan.json").read_text(encoding="utf-8"))["scope"] == "machine"
     assert oct((tmp_path / "out").stat().st_mode & 0o777) == "0o700"
 
@@ -297,7 +297,7 @@ def test_the_intune_detection_exits_with_the_scans_code(tmp_path: Path, risky_ho
     servers, critical = inventory["summary"]["mcpServers"], scan["summary"]["critical"]
     assert servers >= 2 and critical >= 1
     assert result.stdout.strip().startswith(f"AgentAuditKit: {servers} servers, {critical} critical")
-    assert inventory["schemaVersion"] == "discover-v1" and scan["scope"] == "machine"
+    assert inventory["schemaVersion"] == "discover-v2" and scan["scope"] == "machine"
 
 
 @windows_only
