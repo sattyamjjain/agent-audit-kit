@@ -1,0 +1,7 @@
+def f(x):
+    if x:
+        return f"{x!r:>{10}}"
+    elif x is None:
+        return lambda a, b=1: a + b
+    else:
+        return [y for y in x if y]

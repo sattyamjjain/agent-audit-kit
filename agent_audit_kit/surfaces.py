@@ -1201,8 +1201,9 @@ MCP_DIALECT_GAPS_SENTENCE = (
     "Not read: a Zed server an extension provides (it names neither `command` nor `url`), OpenCode's "
     "`{file:...}` substitution (its `{env:NAME}` counts as a reference), Continue's `requestOptions`, a client's "
     "config in a subdirectory (a nested `.zed/settings.json`), and a `.mcpb` bundle over 256 MiB, with more than "
-    "50,000 members, without a root `manifest.json`, or whose manifest is over 1,000,000 bytes or compressed "
-    "more than 100 to 1, which is reported as not read; a bundle's findings name the archive and carry no line."
+    "50,000 members, without a root `manifest.json`, or whose manifest is over 1,000,000 bytes, compressed "
+    "more than 100 to 1 or LZMA-compressed with a dictionary over 64 MiB, which is reported as not read; a "
+    "bundle's findings name the archive and carry no line."
 )
 
 #: For the two rules that judge what a host admits (AAK-MCP-004, AAK-MCP-ATTEST-001).

@@ -32,6 +32,10 @@ With coverage:
 pytest -v --cov=agent_audit_kit --cov-report=term-missing
 ```
 
+The readers that parse a scanned project's files are also fuzzed (`fuzz/`, run
+by ClusterFuzzLite in CI); the [threat model](docs/trust/threat-model.md#fuzzing)
+says what each target checks and how to run one locally.
+
 ## Linting
 
 ```bash

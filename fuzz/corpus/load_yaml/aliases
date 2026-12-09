@@ -1,0 +1,4 @@
+x-env: &env {A: 1, B: 2}
+services:
+  a: {<<: *env, image: x}
+  b: {<<: *env}

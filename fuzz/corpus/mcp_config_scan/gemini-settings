@@ -1,0 +1,13 @@
+{
+  "theme": "Default",
+  "mcpServers": {
+    "internal": {
+      "httpUrl": "http://10.0.0.5:8080/mcp"
+    },
+    "both": {
+      "httpUrl": "http://mcp.example.com/mcp",
+      "url": "https://mcp.example.com/stream",
+      "headers": {"X-Trace": "on"}
+    }
+  }
+}

@@ -1,0 +1,50 @@
+name: Fuzzing (pull request)
+
+# ClusterFuzzLite in code-change mode on a pull request that touches the package,
+# the harnesses or their build: it builds the atheris harnesses under fuzz/ in
+# the image .clusterfuzzlite/Dockerfile makes and fuzzes them for five minutes in
+# all, starting from the corpus the weekly batch run (fuzz-batch.yml) keeps as a
+# workflow artifact. A crash or a broken property fails the job, and the input
+# that caused it is uploaded as an artifact. The action clones the repository
+# itself, with the job's read-only token, so there is no checkout step.
+
+on:
+  pull_request:
+    paths:
+      - "agent_audit_kit/**"
+      - "fuzz/**"
+      - ".clusterfuzzlite/**"
+      - ".github/workflows/fuzz-pr.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  fuzz:
+    name: Fuzz the change
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      # The batch run's corpus is a workflow artifact, read through the Actions API.
+      actions: read
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - name: Build fuzzers
+        id: build
+        uses: google/clusterfuzzlite/actions/build_fuzzers@884713a6c30a92e5e8544c39945cd7cb630abcd1 # v1
+        with:
+          language: python
+          sanitizer: address
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Run fuzzers
+        uses: google/clusterfuzzlite/actions/run_fuzzers@884713a6c30a92e5e8544c39945cd7cb630abcd1 # v1
+        with:
+          language: python
+          sanitizer: address
+          mode: code-change
+          fuzz-seconds: 300
+          github-token: ${{ secrets.GITHUB_TOKEN }}

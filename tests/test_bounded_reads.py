@@ -21,6 +21,7 @@ from pathlib import Path
 
 import pytest
 
+from agent_audit_kit.engine import run_scan
 from agent_audit_kit.scanners import _helpers, _mcp_dialects
 from agent_audit_kit.scanners._helpers import FileNotRead, read_bytes_capped, read_text_capped
 
@@ -523,6 +524,67 @@ def test_a_bundle_manifest_over_the_config_cap_is_refused(tmp_path: Path) -> Non
 def test_a_bundle_without_a_root_manifest_is_refused(tmp_path: Path) -> None:
     path = _bundle(tmp_path / "nested.mcpb", {"pkg/manifest.json": json.dumps(_MCPB_MANIFEST)})
     assert _bundle_refusal(path) == {str(path): "an MCP bundle without a manifest.json at its root"}
+
+
+def test_a_bundle_whose_lzma_manifest_is_corrupt_is_refused_not_a_crash(tmp_path: Path) -> None:
+    """`zipfile` lets lzma's own LZMAError out of a corrupt LZMA member, and it is
+    neither an OSError nor a ValueError: one such bundle took down mcp_config,
+    supply_chain and 11 other scanners (found by the `mcp_config_scan` fuzz
+    target). A sound LZMA manifest is still read."""
+    manifest = {"manifest.json": json.dumps(_MCPB_MANIFEST)}
+    sound = _bundle(tmp_path / "sound.mcpb", manifest, zipfile.ZIP_LZMA)
+    with _helpers.collecting_refusals() as refused:
+        loaded = _mcp_dialects.load(sound)
+    assert refused == {} and loaded is not None
+    assert [name for name, _server, _map in loaded.servers()] == ["probe"]
+
+    project = tmp_path / "project"
+    project.mkdir()
+    corrupt = _bundle(project / "corrupt.mcpb", manifest, zipfile.ZIP_LZMA)
+    data = bytearray(corrupt.read_bytes())
+    # Past the 30-byte local header, the member's name and LZMA's 9-byte lead
+    # (version, properties size, properties): the stream's first bytes.
+    start = 30 + len("manifest.json") + 9
+    data[start:start + 8] = bytes(b ^ 0xFF for b in data[start:start + 8])
+    corrupt.write_bytes(bytes(data))
+    assert _bundle_refusal(corrupt) == {
+        str(corrupt): "an MCP bundle whose manifest.json could not be read (LZMAError)"
+    }
+
+    # Each scanner that reads bundles files its refusal against the bundle; none crashes.
+    failures = run_scan(project, strict_loading=True).scanner_failures
+    assert failures and {f.file_path for f in failures} == {"corrupt.mcpb"}
+    assert all("error=RefusedFile: corrupt.mcpb: " in f.evidence for f in failures), [f.evidence for f in failures]
+    assert {"MCP configuration", "Supply chain"} <= {f.evidence.split("'")[1] for f in failures}
+
+
+def _lzma_bundle_asking_for(path: Path, dictionary: int) -> Path:
+    """A sound LZMA bundle whose manifest member's properties ask for `dictionary`
+    bytes. The stream decodes the same with any dictionary at least as large as
+    the manifest, so only the size the decoder allocates changes."""
+    _bundle(path, {"manifest.json": json.dumps(_MCPB_MANIFEST)}, zipfile.ZIP_LZMA)
+    data = bytearray(path.read_bytes())
+    at = 30 + len("manifest.json") + 4 + 1  # local header, name, SDK version and properties size, lc/lp/pb
+    data[at:at + 4] = dictionary.to_bytes(4, "little")
+    path.write_bytes(bytes(data))
+    return path
+
+
+def test_an_lzma_manifest_asking_for_a_dictionary_over_64_mib_is_refused_before_decoding(tmp_path: Path) -> None:
+    """The decoder allocates the dictionary the member asks for before it decodes
+    a byte: a bundle of a few hundred bytes asked for 4 GiB, a MemoryError where
+    the allocation is refused (found by the `mcp_config_scan` fuzz target)."""
+    cap = _mcp_dialects.BUNDLE_MAX_LZMA_DICTIONARY
+    assert cap == 64 * 1024 * 1024
+    at_cap = _lzma_bundle_asking_for(tmp_path / "at.mcpb", cap)
+    with _helpers.collecting_refusals() as refused:
+        loaded = _mcp_dialects.load(at_cap)
+    assert refused == {} and loaded is not None
+    assert [name for name, _server, _map in loaded.servers()] == ["probe"]
+    reason = "an MCP bundle whose manifest.json asks for an LZMA dictionary over 67,108,864 bytes"
+    for over in (cap + 1, 0xFF80_0000):
+        path = _lzma_bundle_asking_for(tmp_path / f"over-{over}.mcpb", over)
+        assert _bundle_refusal(path) == {str(path): reason}
 
 
 def test_a_file_named_mcpb_that_is_no_zip_is_skipped_without_a_refusal(tmp_path: Path) -> None:
