@@ -11,7 +11,7 @@ publishes the reports where your platform shows them.
 is a `tekton.dev/v1` Task. Apply it from a release tag:
 
 ```bash
-kubectl apply -f https://raw.githubusercontent.com/sattyamjjain/agent-audit-kit/v0.7.1/ci/tekton/agent-audit-kit-task.yaml
+kubectl apply -f https://raw.githubusercontent.com/sattyamjjain/agent-audit-kit/v0.7.2/ci/tekton/agent-audit-kit-task.yaml
 ```
 
 and run it in a Pipeline after the task that clones the repository into the
@@ -32,7 +32,7 @@ shared workspace:
 
 | Param | Default | Meaning |
 |---|---|---|
-| `image` | `ghcr.io/sattyamjjain/agent-audit-kit:0.7.1` | The image both steps run; pin a digest here |
+| `image` | `ghcr.io/sattyamjjain/agent-audit-kit:0.7.2` | The image both steps run; pin a digest here |
 | `path` | `.` | The directory to scan, relative to the workspace |
 | `fail-on` | `high` | The gate (`critical`, `high`, `medium`, `low` or `none`) |
 

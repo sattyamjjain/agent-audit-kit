@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: sattyamjjain/agent-audit-kit@v0.7.1
+      - uses: sattyamjjain/agent-audit-kit@v0.7.2
         with:
           severity: low
           fail-on: high
@@ -22,7 +22,7 @@ jobs:
 # .pre-commit-config.yaml
 repos:
   - repo: https://github.com/sattyamjjain/agent-audit-kit
-    rev: v0.7.1
+    rev: v0.7.2
     hooks:
       - id: agent-audit-kit
         # Stricter: fail on MEDIUM and above. `args` replaces the hook's own
@@ -64,7 +64,7 @@ report:
 
 ```yaml
 include:
-  - remote: 'https://raw.githubusercontent.com/sattyamjjain/agent-audit-kit/v0.7.1/ci/gitlab/agent-audit-kit.gitlab-ci.yml'
+  - remote: 'https://raw.githubusercontent.com/sattyamjjain/agent-audit-kit/v0.7.2/ci/gitlab/agent-audit-kit.gitlab-ci.yml'
 ```
 
 Or write the report job yourself:
