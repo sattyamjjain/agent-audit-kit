@@ -1,4 +1,4 @@
-"""`aak inventory merge`: many machines' `discover-v1` inventories as one fleet table.
+"""`aak inventory merge`: many machines' `discover` inventories as one fleet table.
 
 Each input is an inventory `aak discover --format json` wrote for one user on one
 machine, or a directory holding one as `inventory.json` and, optionally, the
@@ -6,9 +6,10 @@ machine, or a directory holding one as `inventory.json` and, optionally, the
 layout the MDM scripts under deploy/mdm/ write. The merge:
 
 * checks every input before it writes anything. An inventory must be
-  `discover-v1` with every key the schema requires of the parts the merge reads
-  (the deprecated `count` and `agents` aside), and a scan report must be json-v1
-  with `scope: machine`, since a project scan judges other files. Any other input
+  `discover-v2`, or the `discover-v1` that releases before 0.9.0 wrote, with every
+  key the schema requires of the parts the merge reads (v1's `count` and `agents`,
+  which v2 dropped, aside), and a scan report must be json-v1 with
+  `scope: machine`, since a project scan judges other files. Any other input
   stops the merge with exit 2, naming the file and the key;
 * keeps one inventory per host and user, the newest by `generatedAt`;
 * writes one row per (host, user, client, file, MCP server), one for each file
@@ -21,8 +22,8 @@ layout the MDM scripts under deploy/mdm/ write. The merge:
   server in it. INFO findings are not in the report's `findings`, so not counted.
 
 The output is `fleet-v1` (schema/fleet-v1.schema.json). The inputs stay
-discover-v1: the merge reads that shape and writes a different one, many
-machines' rows, which discover-v1 has no place for.
+discover inventories: the merge reads that shape and writes a different one, many
+machines' rows, which an inventory has no place for.
 
 `--redact-identity` hashes host and user names with the salt `aak discover
 --redact-identity` uses, so an inventory redacted on the machine and one redacted
@@ -41,7 +42,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from agent_audit_kit.discovery import INVENTORY_SCHEMA, _redacted_name, _under_home
+from agent_audit_kit.discovery import INVENTORY_SCHEMAS, _redacted_name, _under_home
 
 __all__ = [
     "FLEET_SCHEMA", "INPUT_MAX_BYTES", "INVENTORY_FILE", "SCAN_FILE", "SEVERITIES", "FleetInput",
@@ -66,8 +67,8 @@ _SEVERITY_RANK = {"critical": 4, "high": 3, "medium": 2, "low": 1, "info": 0}
 _OSES = ("darwin", "linux", "win32")
 _SCOPES = ("project", "user", "system")
 
-# The keys discover-v1 requires of each object the merge reads, by kind
-# (`tests/test_inventory_merge.py` holds them to schema/discover-v1.schema.json).
+# The keys discover-v2 and discover-v1 both require of each object the merge reads,
+# by kind (`tests/test_inventory_merge.py` holds them to both schemas).
 _REQUIRED: dict[str, dict[str, type]] = {
     "inventory": {"schemaVersion": str, "tool": dict, "generatedAt": str, "host": dict, "user": dict,
                   "scope": str, "summary": dict, "clients": list},
@@ -91,7 +92,7 @@ class FleetInput:
 
     Attributes:
         source: The inventory's path as given, for messages.
-        inventory: The discover-v1 document.
+        inventory: The discover-v2 or discover-v1 document.
         scan: The json-v1 `--machine` report from `scan.json`, or None.
     """
 
@@ -128,8 +129,9 @@ def _check(obj: object, kind: str, where: str) -> dict[str, Any]:
 
 def _check_inventory(doc: object, source: str) -> dict[str, Any]:
     inv = _check(doc, "inventory", source)
-    if inv["schemaVersion"] != INVENTORY_SCHEMA:
-        raise FleetInputError(f"{source}.schemaVersion: {inv['schemaVersion']!r} is not {INVENTORY_SCHEMA!r}")
+    if inv["schemaVersion"] not in INVENTORY_SCHEMAS:
+        accepted = " or ".join(repr(version) for version in INVENTORY_SCHEMAS)
+        raise FleetInputError(f"{source}.schemaVersion: {inv['schemaVersion']!r} is not {accepted}")
     if "projectRoot" not in inv or not (inv["projectRoot"] is None or isinstance(inv["projectRoot"], str)):
         raise FleetInputError(f"{source}.projectRoot: missing or not a str or null")
     if _check(inv["host"], "host", f"{source}.host")["os"] not in _OSES:

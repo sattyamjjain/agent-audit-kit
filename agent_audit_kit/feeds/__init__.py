@@ -7,11 +7,12 @@ line, for an operator to pipe into whatever notifier they run.
 **Status: [experimental], one feed: `nvd`.** Its network call is opt-in behind
 `--online`, so a default run (and CI) reads its on-disk cache and never touches
 the network. Earlier releases also listed `ox`, `cert-cc`, `thaicert` and
-`ironplate`, which had no fetcher and only reported that, and an `--emit` option
-naming Slack, webhook and GitHub sinks that printed the payload to stderr
-instead of sending it. Both are gone: an unknown feed id, those four included,
-and any `emit` value make `run_watch` return 2 with a message that says what to
-use instead, before anything is fetched. A fetcher is registered by setting
+`ironplate`, which had no fetcher and only reported that: an unknown feed id,
+those four included, makes `run_watch` return 2 with a message that says what to
+use instead, before anything is fetched. They also had an `--emit` option naming
+Slack, webhook and GitHub sinks that printed the payload to stderr instead of
+sending it; 0.7.0 hid it and made any value exit 2, and 0.9.0 removed it, so
+Click now rejects it as an unknown option. A fetcher is registered by setting
 `FEED_REGISTRY[<id>]`; tests inject one that way.
 
 `run_watch(feed_ids, interval_seconds, max_iterations, dry_run)` is the entry
@@ -154,11 +155,6 @@ FEED_REGISTRY: dict[str, Callable[[str], list[dict[str, Any]]]] = {
 # error for one of them says why it went, rather than reading like a typo.
 _REMOVED_FEEDS = ("ox", "cert-cc", "thaicert", "ironplate")
 
-EMIT_REMOVED = (
-    "--emit was never implemented and is removed; watch-cve writes one JSON object "
-    "per new CVE to stdout, so pipe it to your notifier."
-)
-
 
 def _unknown_feed_message(feed_id: str) -> str:
     available = ", ".join(sorted(FEED_REGISTRY))
@@ -182,13 +178,12 @@ def run_watch(
     max_iterations: int,
     dry_run: bool,
     online: bool = False,
-    emit: str | None = None,
 ) -> int:
     """Run the watch loop over the requested feeds.
 
-    Returns 2, having fetched nothing, when ``emit`` is set, when no feed is named,
-    or when any feed id is not in `FEED_REGISTRY`: a run asked for something that
-    does not exist would otherwise look like a clean poll that found nothing.
+    Returns 2, having fetched nothing, when no feed is named or when any feed id
+    is not in `FEED_REGISTRY`: a run asked for something that does not exist
+    would otherwise look like a clean poll that found nothing.
     Returns 0 once polling ends (after ``max_iterations``, or on Ctrl-C), even when
     a fetch failed: that failure is printed and the loop keeps going.
 
@@ -200,9 +195,6 @@ def run_watch(
     global _ONLINE
     _ONLINE = online
 
-    if emit is not None:
-        sys.stderr.write(f"[aak watch-cve] {EMIT_REMOVED}\n")
-        return 2
     problems = [_unknown_feed_message(f) for f in feed_ids if f not in FEED_REGISTRY]
     if not feed_ids:
         problems.append(f"no feed requested; available: {', '.join(sorted(FEED_REGISTRY))}")
@@ -247,4 +239,4 @@ def run_watch(
         return 0
 
 
-__all__ = ["EMIT_REMOVED", "FEED_REGISTRY", "run_watch"]
+__all__ = ["FEED_REGISTRY", "run_watch"]

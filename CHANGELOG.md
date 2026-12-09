@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+
+- The GitHub Action's `upload-sarif` input, deprecated in 0.7.0 and removed in 0.9.0. It never uploaded anything; since 0.7.0 it was the old name of `write-sarif`, which stays. Its argument slot stays in `action.yml` as `''`, so no later input moved.
+- The hidden `aak watch-cve --emit` option, removed in 0.9.0. Since 0.7.0 any value exited 2 with a pointer to the JSON lines `watch-cve` writes to stdout; Click now rejects it as an unknown option, also with exit 2. `agent_audit_kit.feeds.run_watch` takes no `emit` argument, and `feeds.EMIT_REMOVED` is gone.
+- The `count` and `agents` keys of `aak discover --format json`, deprecated in 0.7.0 and removed in 0.9.0. Removing a key is a change discover-v1 does not allow, so the inventory is now `discover-v2` (`schema/discover-v2.schema.json`): discover-v1 without those two keys. `aak inventory merge` reads both versions, so a fleet running mixed releases merges as before. `aak discover --verbose` reached only the list those keys came from, which never read it, so it changes nothing.
+
+### Migration
+
+- A workflow that sets the Action's `upload-sarif` input: rename it to `write-sarif`, which takes the same values. Left as it is, GitHub warns about an input the Action does not declare, and the Action writes the SARIF whatever the old input said.
+- A script that passes `aak watch-cve --emit`: drop the option and pipe stdout, one JSON object per new CVE, to the notifier.
+- A consumer of `aak discover --format json`: read `clients` (and `summary`) for what `agents` and `count` held, and accept `schemaVersion: "discover-v2"`. A tool that accepts only `discover-v1` refuses the new inventory until it does.
+
 ## [0.7.2] - 2026-12-09
 
 ### Added

@@ -120,7 +120,7 @@ user can change the environment the scan reads. Use the macOS scripts' model
 | macOS | `/Library/Application Support/agent-audit-kit/inventory/` (root only) | `users/NAME/inventory.json`, `users/NAME/scan.json`, `host.json` (the merge) |
 | Windows | `%LOCALAPPDATA%\agent-audit-kit\` (the user's own) | `inventory.json`, `scan.json`, `report.html` after a remediation |
 
-`inventory.json` is the [discover-v1](discover.md#the-discover-v1-json) inventory
+`inventory.json` is the [discover-v2](discover.md#the-discover-v2-json) inventory
 with host and user names; `scan.json` is the json-v1 scan report. To merge a
 fleet, collect each machine's directory with your own tooling: one directory per
 machine and account, each holding `inventory.json` and `scan.json`.
@@ -133,7 +133,8 @@ aak inventory merge fleet/*/ -o fleet.html
 aak inventory merge fleet/*/ --format json --redact-identity > fleet.json
 ```
 
-Each PATH is a discover-v1 inventory file, or a directory holding one as
+Each PATH is a discover-v2 inventory file (or discover-v1, which releases before
+0.9.0 wrote), or a directory holding one as
 `inventory.json` and, optionally, that account's `aak scan --machine --format json`
 report as `scan.json`. The format comes from `--format`, else from the `-o` name
 (`.json`, `.csv`, `.html`), else JSON on stdout.
@@ -158,8 +159,9 @@ report as `scan.json`. The format comes from `--format`, else from the `-o` name
   report's are absolute), so the merge refuses that pair: write inventories
   without it and redact in the merge.
 - Every input is checked before anything is written: a file that is not
-  discover-v1, a scan report that is not json-v1 from `aak scan --machine`, or a
-  missing or mistyped key stops the merge with exit 2 and names the file and key.
+  discover-v2 or discover-v1, a scan report that is not json-v1 from
+  `aak scan --machine`, or a missing or mistyped key stops the merge with exit 2
+  and names the file and key.
 
 The CSV columns are fixed, and later ones are only ever appended: `host`, `os`,
 `user`, `client`, `client_name`, `scope`, `kind`, `path`, `parse`, `server`,

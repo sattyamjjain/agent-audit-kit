@@ -1,16 +1,17 @@
 """Which agent clients a project or this machine configures (`aak discover`).
 
-Two views of the same files. `discover_agents` is the list `aak discover` has
-always printed (the `count` and `agents` keys of its JSON, deprecated): each
-client's project files with `discover=True` and its home-directory files in
-`USER_AGENT_CONFIGS`. `inventory` is the `discover-v1` inventory: every file of
-every row of the surface table that exists here, project rows with
-`discover=True` under PATH and every client's user and system rows for this OS,
-each with its size, its modification time, whether it parsed and, for an MCP
-config or a hook file, a summary of its servers or hooks. Nothing outside the
-paths the table names is opened, and no value a config holds beyond a server's
-name, its launcher, the package spec it fetches and its URL host enters the
-inventory: no environment value, header, argument or token.
+Two views of the same files. `discover_agents` is the per-platform list
+`aak discover --format json` wrote as its `count` and `agents` keys until 0.9.0
+removed them: each client's project files with `discover=True` and its
+home-directory files in `USER_AGENT_CONFIGS`; the tests that hold
+`AGENT_CONFIGS` to the readers still call it. `inventory` is the `discover-v2`
+inventory: every file of every row of the surface table that exists here,
+project rows with `discover=True` under PATH and every client's user and system
+rows for this OS, each with its size, its modification time, whether it parsed
+and, for an MCP config or a hook file, a summary of its servers or hooks.
+Nothing outside the paths the table names is opened, and no value a config
+holds beyond a server's name, its launcher, the package spec it fetches and its
+URL host enters the inventory: no environment value, header, argument or token.
 """
 
 from __future__ import annotations
@@ -22,8 +23,8 @@ import json
 import os
 import platform
 from collections.abc import Iterable, Mapping
-from dataclasses import asdict, dataclass, field
-from pathlib import Path, PurePath
+from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 from agent_audit_kit import surfaces
@@ -299,14 +300,20 @@ def discover_agents(
     return agents
 
 
-# ---- The discover-v1 inventory ------------------------------------------------
+# ---- The discover-v2 inventory ------------------------------------------------
 
-#: The `schemaVersion` of `aak discover --format json` (`schema/discover-v1.schema.json`).
-INVENTORY_SCHEMA = "discover-v1"
+#: The `schemaVersion` of `aak discover --format json` (`schema/discover-v2.schema.json`):
+#: discover-v1 without the `count` and `agents` keys, which 0.9.0 removed.
+INVENTORY_SCHEMA = "discover-v2"
+
+#: Every `schemaVersion` `aak inventory merge` reads: what this release writes, and
+#: discover-v1 from the releases before 0.9.0, whose extra keys the merge never read.
+INVENTORY_SCHEMAS: tuple[str, ...] = (INVENTORY_SCHEMA, "discover-v1")
 
 #: Mixed into `--redact-identity`'s hashes so a redacted host or user name is not
 #: the plain SHA-256 of the name. Fixed, so one machine's hash is the same in every
 #: inventory and a fleet can still join them; a short name can still be guessed.
+#: It keeps its discover-v1 spelling: a new salt would give every machine a new hash.
 _IDENTITY_SALT = "agent-audit-kit/discover-v1/identity:"
 
 
@@ -639,30 +646,14 @@ def _surface_payload(found: FoundSurface, home: str | None) -> dict[str, Any]:
     }
 
 
-def _legacy_payload(agents: list[DiscoveredAgent], home: str | None) -> list[dict[str, Any]]:
-    """The deprecated `agents` entries, paths under the home as `~/...` when redacting."""
-    out: list[dict[str, Any]] = []
-    for agent in agents:
-        entry = asdict(agent)
-        if home:
-            for key in ("config_files", "not_scanned_files"):
-                entry[key] = [_under_home(PurePath(p).as_posix(), home) for p in entry[key]]
-        out.append(entry)
-    return out
-
-
-def inventory_payload(
-    inv: Inventory, *, version: str, redact_identity: bool = False, legacy: list[DiscoveredAgent] | None = None,
-) -> dict[str, Any]:
-    """The `discover-v1` document `aak discover --format json` writes.
+def inventory_payload(inv: Inventory, *, version: str, redact_identity: bool = False) -> dict[str, Any]:
+    """The `discover-v2` document `aak discover --format json` writes.
 
     Args:
         inv: The inventory.
         version: The AgentAuditKit release writing it.
         redact_identity: Replace the host and user names with salted hashes, the
             home directory with `~`, and every path under it with its `~/` form.
-        legacy: `discover_agents`' list, written as the deprecated `count` and
-            `agents` keys with their old meaning.
     """
     host, user = _identity(inv, redact_identity)
     home = inv.home if redact_identity else None
@@ -673,7 +664,6 @@ def inventory_payload(
         {"id": client.id, "name": client.name, "status": client.status, "surfaces": by_client[client.id]}
         for client in surfaces.CLIENTS if client.id in by_client
     ]
-    agents = legacy or []
     return {
         "schemaVersion": INVENTORY_SCHEMA,
         "tool": {"name": "agent-audit-kit", "version": version},
@@ -689,6 +679,4 @@ def inventory_payload(
             "hooks": sum(f.hook_count for f in inv.surfaces),
         },
         "clients": clients,
-        "count": len(agents),
-        "agents": _legacy_payload(agents, home),
     }

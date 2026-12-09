@@ -4,12 +4,12 @@ A Docker action hands its inputs to the container as positional arguments, so
 action.yml's `runs.args` order and the `$N` that entrypoint.sh reads each input
 from have to agree, and an input added or removed in the middle would shift every
 later one. The slots are therefore fixed: a new input takes the next number and a
-removed one keeps its slot as ''. `SLOTS` below is that table; a PR that adds an
-input appends it here.
+removed one keeps its slot as ''. `SLOTS` below is that table, with `None` for a
+removed input's slot; a PR that adds an input appends it here.
 
 `upload-sarif` (slot 5) never uploaded; it only printed a pointer to the upload
-step. It is now the deprecated name of `write-sarif` (slot 15): set, it prints a
-deprecation warning and its value is used for `write-sarif`.
+step. 0.7.0 made it the deprecated name of `write-sarif` (slot 15), and 0.9.0
+removed it: slot 5 is passed as '' and the entrypoint does not read it.
 """
 
 from __future__ import annotations
@@ -28,12 +28,15 @@ REPO = Path(__file__).resolve().parent.parent
 ENTRYPOINT = REPO / "entrypoint.sh"
 SARIF_NAME = "agent-audit-results.sarif"
 
-SLOTS = [
+#: The removed inputs, by slot: name and the release that removed it.
+REMOVED = {5: ("upload-sarif", "0.9.0")}
+
+SLOTS: list[str | None] = [
     "path",                   # 1
     "severity",               # 2
     "fail-on",                # 3
     "format",                 # 4
-    "upload-sarif",           # 5, deprecated name of write-sarif
+    None,                     # 5, upload-sarif until 0.9.0
     "include-user-config",    # 6
     "rules",                  # 7
     "exclude-rules",          # 8
@@ -64,37 +67,48 @@ def _defaults() -> dict[str, str]:
     return {name: str(spec.get("default", "")) for name, spec in _action()["inputs"].items()}
 
 
+def _named() -> list[tuple[int, str]]:
+    """`(slot, input)` for every input the Action still has."""
+    return [(slot, name) for slot, name in enumerate(SLOTS, start=1) if name is not None]
+
+
 def test_args_follow_the_slot_table() -> None:
     action = _action()
-    assert action["runs"]["args"] == [f"${{{{ inputs.{name} }}}}" for name in SLOTS]
+    assert action["runs"]["args"] == [f"${{{{ inputs.{name} }}}}" if name else "" for name in SLOTS]
     # Declared in slot order too, so the table is readable in one place.
-    assert list(action["inputs"]) == SLOTS
+    assert list(action["inputs"]) == [name for _, name in _named()]
+    assert set(REMOVED) == {slot for slot, name in enumerate(SLOTS, start=1) if name is None}
 
 
 def test_the_entrypoint_reads_each_input_from_its_slot_with_the_same_default() -> None:
     text = ENTRYPOINT.read_text(encoding="utf-8")
     documented = re.findall(r'^#\s+\$(\d+)\s+=\s+([a-z0-9-]+)\s+\(default: "([^"]*)"', text, re.M)
-    assert [(int(n), name) for n, name, _ in documented] == list(enumerate(SLOTS, start=1))
+    assert [(int(n), name) for n, name, _ in documented] == _named()
 
     read = {
         int(n): (name, default)
         for name, n, default in re.findall(r'^INPUT_([A-Z0-9_]+)="\$\{(\d+):-(.*)\}"$', text, re.M)
     }
     defaults = _defaults()
-    for slot, name in enumerate(SLOTS, start=1):
+    for slot, name in _named():
         assert read[slot][0] == name.upper().replace("-", "_"), slot
         assert read[slot][1] == defaults[name], name
     for _, name, default in documented:
         assert default == defaults[name], name
+    # A removed input's slot is documented as removed and read by nothing.
+    for slot, (name, release) in REMOVED.items():
+        assert slot not in read, name
+        assert re.search(rf"^#\s+\${slot}\s+=\s+\(removed in {re.escape(release)}: {name}\b", text, re.M), name
+        assert not re.search(rf"\$\{{?{slot}\b", text.split("# ----", 2)[-1]), name
 
 
-def test_upload_sarif_is_a_deprecated_alias_and_write_sarif_defaults_on() -> None:
-    inputs = _action()["inputs"]
-    upload = inputs["upload-sarif"]
-    assert upload["default"] == ""   # so the entrypoint can tell "set" from "not set"
-    assert "write-sarif" in upload["deprecationMessage"]
-    assert "0.9.0" in upload["deprecationMessage"]
-    assert inputs["write-sarif"]["default"] == "true"
+def test_upload_sarif_is_gone_and_write_sarif_defaults_on() -> None:
+    action = _action()
+    assert "upload-sarif" not in action["inputs"]
+    assert "upload-sarif" not in json.dumps(action["runs"]["args"])
+    assert action["runs"]["args"][4] == ""   # slot 5 stays, empty, so no later input moves
+    assert action["inputs"]["write-sarif"]["default"] == "true"
+    assert "UPLOAD_SARIF" not in ENTRYPOINT.read_text(encoding="utf-8")
 
 
 # ---------------------------------------------------------------------------
@@ -108,7 +122,8 @@ _SARIF = {
         "results": [{"ruleId": "AAK-MCP-001", "level": "error", "message": {"text": "x"}}],
     }],
 }
-_DEPRECATION = "::warning title=AgentAuditKit::upload-sarif is deprecated"
+# What the entrypoint printed for upload-sarif through 0.8.x; nothing prints it now.
+_DEPRECATION = "::warning title=AgentAuditKit::upload-sarif"
 _POINTER = "::notice title=AgentAuditKit SARIF::"
 
 
@@ -146,6 +161,7 @@ def _run(
     fake.chmod(0o755)
     values = {**_defaults(), "update-feeds": "false", "comment-on-pr": "false"}
     values.update({key.replace("_", "-"): value for key, value in inputs.items()})
+    slot_five = values.pop("slot-5", "")   # what a caller passes in a removed input's slot
     outputs_file = tmp_path / "outputs.txt"
     env = {
         key: value for key, value in os.environ.items()
@@ -158,7 +174,7 @@ def _run(
         GITHUB_STEP_SUMMARY=str(tmp_path / "summary.md"),
     )
     proc = subprocess.run(
-        ["bash", str(ENTRYPOINT), *[values[name] for name in SLOTS[:slots]]],
+        ["bash", str(ENTRYPOINT), *[values[name] if name else slot_five for name in SLOTS[:slots]]],
         cwd=workspace, env=env, capture_output=True, text=True,
     )
     outputs = dict(
@@ -187,26 +203,25 @@ def test_by_default_the_sarif_is_written_and_pointed_at(tmp_path: Path) -> None:
 
 @needs_bash
 @pytest.mark.parametrize("scan_exit", [0, 1])
-def test_upload_sarif_true_warns_and_keeps_working(tmp_path: Path, scan_exit: int) -> None:
-    proc, outputs, workspace = _run(tmp_path, exit_code=scan_exit, upload_sarif="true")
+@pytest.mark.parametrize("old_value", ["true", "false"])
+def test_slot_5_is_not_read(tmp_path: Path, scan_exit: int, old_value: str) -> None:
+    """An args list that still carries an upload-sarif value in slot 5, as a caller
+    of the image built from a release before 0.9.0 could pass it, changes nothing:
+    write-sarif alone decides, and no line names the removed input."""
+    proc, outputs, workspace = _run(tmp_path, exit_code=scan_exit, slot_5=old_value)
 
     assert proc.returncode == scan_exit
     assert outputs["exit-code"] == str(scan_exit)
-    assert _DEPRECATION in proc.stdout
-    assert "rename it to write-sarif" in proc.stdout
+    assert _DEPRECATION not in proc.stdout + proc.stderr
+    assert "deprecated" not in proc.stdout + proc.stderr
     assert outputs["sarif-file"] == SARIF_NAME
     assert (workspace / SARIF_NAME).is_file()
     assert _POINTER in proc.stdout
 
 
 @needs_bash
-@pytest.mark.parametrize(
-    "inputs",
-    [{"write_sarif": "false"}, {"upload_sarif": "false"}, {"upload_sarif": "false", "write_sarif": "true"}],
-    ids=["write-sarif-false", "upload-sarif-false", "upload-sarif-wins"],
-)
-def test_false_keeps_the_report_out_of_the_workspace(tmp_path: Path, inputs: dict[str, str]) -> None:
-    proc, outputs, workspace = _run(tmp_path, exit_code=1, **inputs)
+def test_false_keeps_the_report_out_of_the_workspace(tmp_path: Path) -> None:
+    proc, outputs, workspace = _run(tmp_path, exit_code=1, write_sarif="false")
 
     assert proc.returncode == 1
     assert "sarif-file" not in outputs
@@ -214,7 +229,6 @@ def test_false_keeps_the_report_out_of_the_workspace(tmp_path: Path, inputs: dic
     assert _POINTER not in proc.stdout
     # The counts still come from the report, written outside the workspace.
     assert outputs["findings-count"] == "1"
-    assert (_DEPRECATION in proc.stdout) == ("upload_sarif" in inputs)
 
 
 @needs_bash

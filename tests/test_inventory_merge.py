@@ -1,7 +1,8 @@
-"""`aak inventory merge`: discover-v1 inventories and machine scans in, one fleet table out.
+"""`aak inventory merge`: discover inventories and machine scans in, one fleet table out.
 
-Inventories are built by hand in the discover-v1 shape (each checked against
-schema/discover-v1.schema.json, so they are what `aak discover` could write) and,
+Inventories are built by hand in the discover-v2 shape (each checked against
+schema/discover-v2.schema.json, so they are what `aak discover` could write), in
+the discover-v1 shape releases before 0.9.0 wrote, and,
 once, by the real `aak discover` and `aak scan --machine` on a home directory
 made here. The merge is held to:
 
@@ -35,7 +36,8 @@ from agent_audit_kit.commands.inventory import merge_cmd
 from agent_audit_kit.output import fleet_report
 
 REPO = Path(__file__).resolve().parent.parent
-DISCOVER_SCHEMA = json.loads((REPO / "schema" / "discover-v1.schema.json").read_text(encoding="utf-8"))
+DISCOVER_SCHEMA = json.loads((REPO / "schema" / "discover-v2.schema.json").read_text(encoding="utf-8"))
+DISCOVER_V1_SCHEMA = json.loads((REPO / "schema" / "discover-v1.schema.json").read_text(encoding="utf-8"))
 FLEET_SCHEMA = json.loads((REPO / "schema" / "fleet-v1.schema.json").read_text(encoding="utf-8"))
 EPOCH = {"SOURCE_DATE_EPOCH": "1764547200"}  # 2025-12-01T00:00:00Z
 
@@ -56,14 +58,23 @@ def _inventory(host: str, user: str, *clients: dict[str, Any], os_name: str = "d
                at: str = "2025-11-30T10:00:00Z", home: str = "") -> dict[str, Any]:
     home = home or (f"C:/Users/{user}" if os_name == "win32" else f"/Users/{user}")
     doc = {
-        "schemaVersion": "discover-v1", "tool": {"name": "agent-audit-kit", "version": "0.7.0"},
+        "schemaVersion": "discover-v2", "tool": {"name": "agent-audit-kit", "version": "0.9.0"},
         "generatedAt": at, "host": {"name": host, "os": os_name, "osVersion": "15.1", "arch": "arm64"},
         "user": {"name": user, "home": home}, "scope": "machine", "projectRoot": None,
         "summary": {"clients": len(clients), "surfaces": sum(len(c["surfaces"]) for c in clients),
                     "mcpServers": sum(len(s["mcpServers"]) for c in clients for s in c["surfaces"]), "hooks": 0},
-        "clients": list(clients), "count": 0, "agents": [],
+        "clients": list(clients),
     }
     jsonschema.Draft202012Validator(DISCOVER_SCHEMA).validate(doc)
+    return doc
+
+
+def _inventory_v1(*args: Any, **kwargs: Any) -> dict[str, Any]:
+    """The same inventory as a release before 0.9.0 wrote it: discover-v1, with the
+    `count` and `agents` keys 0.9.0 removed."""
+    doc = {**_inventory(*args, **kwargs), "schemaVersion": "discover-v1", "count": 0, "agents": []}
+    doc["tool"] = {"name": "agent-audit-kit", "version": "0.8.0"}
+    jsonschema.Draft202012Validator(DISCOVER_V1_SCHEMA).validate(doc)
     return doc
 
 
@@ -268,7 +279,7 @@ def _bad_inventories() -> dict[str, tuple[Any, str]]:
 
     surface = ["clients", 0, "surfaces", 0]
     return {
-        "schema-version": (changed(["schemaVersion"], "discover-v2"), "schemaVersion"),
+        "schema-version": (changed(["schemaVersion"], "discover-v3"), "schemaVersion"),
         "missing-host": (changed(["host"], KeyError), ".host"),
         "bad-os": (changed(["host", "os"], "plan9"), "host.os"),
         "bool-size": (changed([*surface, "sizeBytes"], True), "surfaces[0].sizeBytes"),
@@ -363,15 +374,42 @@ def test_the_csv_runs_no_formula(tmp_path: Path) -> None:
     assert rows[1][9] == "'=HYPERLINK(\"x\")"
 
 
-def test_the_keys_checked_are_the_ones_discover_v1_requires() -> None:
-    defs = DISCOVER_SCHEMA["$defs"]
-    deprecated = {"count", "agents"}
+@pytest.mark.parametrize("schema", [DISCOVER_SCHEMA, DISCOVER_V1_SCHEMA], ids=["discover-v2", "discover-v1"])
+def test_the_keys_checked_are_the_ones_each_discover_schema_requires(schema: dict[str, Any]) -> None:
+    defs = schema["$defs"]
+    removed = {"count", "agents"}   # discover-v1 only; the merge never read them
     # projectRoot may be null, so it is checked on its own rather than through `_REQUIRED`.
-    assert set(fleet._REQUIRED["inventory"]) | {"projectRoot"} == set(DISCOVER_SCHEMA["required"]) - deprecated
-    assert set(fleet._REQUIRED["host"]) == set(DISCOVER_SCHEMA["properties"]["host"]["required"])
-    assert set(fleet._REQUIRED["user"]) == set(DISCOVER_SCHEMA["properties"]["user"]["required"])
+    assert set(fleet._REQUIRED["inventory"]) | {"projectRoot"} == set(schema["required"]) - removed
+    assert set(fleet._REQUIRED["host"]) == set(schema["properties"]["host"]["required"])
+    assert set(fleet._REQUIRED["user"]) == set(schema["properties"]["user"]["required"])
     for kind in ("client", "surface", "server"):
         assert set(fleet._REQUIRED[kind]) == set(defs[kind]["required"]), kind
+
+
+def test_the_two_discover_schemas_differ_only_in_the_removed_keys() -> None:
+    v1, v2 = json.loads(json.dumps(DISCOVER_V1_SCHEMA)), json.loads(json.dumps(DISCOVER_SCHEMA))
+    assert set(v1["properties"]) - set(v2["properties"]) == {"count", "agents"}
+    assert set(v1["required"]) - set(v2["required"]) == {"count", "agents"}
+    assert (v1["properties"]["schemaVersion"]["const"], v2["properties"]["schemaVersion"]["const"]) == (
+        "discover-v1", "discover-v2")
+    for doc in (v1, v2):
+        for key in ("$id", "title", "description", "count", "agents"):
+            doc.pop(key, None)
+            doc["properties"].pop(key, None)
+        doc["required"] = sorted(set(doc["required"]) - {"count", "agents"})
+        doc["properties"].pop("schemaVersion")
+    assert v1 == v2
+    assert discovery.INVENTORY_SCHEMAS == ("discover-v2", "discover-v1")
+
+
+def test_a_discover_v1_inventory_from_an_older_release_still_merges(tmp_path: Path) -> None:
+    """A fleet runs mixed releases: an inventory written before 0.9.0, with the
+    `count` and `agents` keys, merges beside a discover-v2 one into the same rows."""
+    old = _inventory_v1("mac-1", "alice", _client("cursor", "Cursor", _surface(CURSOR, _server("fs"))))
+    new = _inventory("mac-2", "bob", _client("cursor", "Cursor", _surface(
+        "/Users/bob/.cursor/mcp.json", _server("fs"))))
+    doc = _json(_write(tmp_path / "old", old), _write(tmp_path / "new", new))
+    assert sorted((r["host"], r["server"]) for r in doc["rows"]) == [("mac-1", "fs"), ("mac-2", "fs")]
 
 
 def test_real_discover_and_machine_scan_output_merges(tmp_path: Path) -> None:

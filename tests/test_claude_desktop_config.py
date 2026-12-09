@@ -62,11 +62,8 @@ def test_discover_lists_claude_desktop_with_its_servers(tmp_path: Path) -> None:
     (tmp_path / NAME).write_text(json.dumps({"mcpServers": {"a": {"command": "x"}, "b": {"command": "y"}}}))
     result = CliRunner().invoke(cli, ["discover", str(tmp_path), "--format", "json"])
     assert result.exit_code == 0, result.output
-    desktop = [a for a in json.loads(result.output)["agents"] if a["name"] == "Claude Desktop"]
-    assert desktop == [{
-        "name": "Claude Desktop",
-        "config_files": [str(tmp_path.resolve() / NAME)],
-        "mcp_server_count": 2,
-        "hook_count": 0,
-        "not_scanned_files": [],
-    }]
+    desktop = [c for c in json.loads(result.output)["clients"] if c["name"] == "Claude Desktop"]
+    assert [
+        (s["path"], s["scope"], s["scanned"], [server["name"] for server in s["mcpServers"]], s["hookCount"])
+        for client in desktop for s in client["surfaces"]
+    ] == [((tmp_path.resolve() / NAME).as_posix(), "project", True, ["a", "b"], 0)]

@@ -1171,9 +1171,6 @@ def parity_cmd(
     "offline runs never make a network call; without it the nvd feed reads its "
     "on-disk cache.",
 )
-# Hidden, and exits 2 on any value: it named three sinks that only printed the
-# payload to stderr. Kept one more release so an old script hears why.
-@click.option("--emit", default=None, hidden=True)
 @click.option("--interval-seconds", type=int, default=1800)
 @click.option("--max-iterations", type=int, default=0, help="0 = run forever.")
 @click.option(
@@ -1185,7 +1182,6 @@ def parity_cmd(
 def watch_cve_cmd(
     feeds: str,
     online: bool,
-    emit: str | None,
     interval_seconds: int,
     max_iterations: int,
     dry_run: bool,
@@ -1202,7 +1198,6 @@ def watch_cve_cmd(
     feed_ids = [f.strip() for f in feeds.split(",") if f.strip()]
     rc = run_feed_watch(
         feed_ids=feed_ids,
-        emit=emit,  # set only by an old script; run_watch then exits 2 and says why
         interval_seconds=interval_seconds,
         max_iterations=max_iterations,
         dry_run=dry_run,

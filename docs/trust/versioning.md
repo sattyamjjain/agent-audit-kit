@@ -82,10 +82,11 @@ A command, flag, config key, Action input or report field that is going away:
    replacement and the release that removes it;
 3. is removed in a minor release, listed under `### Removed`.
 
-The Action's `upload-sarif` input is the current example. It never uploaded
-anything, so it became the deprecated name of `write-sarif`: a workflow that
-sets it gets a warning naming `write-sarif` and 0.9.0, its value is used for
-`write-sarif`, and 0.9.0 removes it (`action.yml`, `entrypoint.sh`).
+The Action's `upload-sarif` input is the worked example. It never uploaded
+anything, so 0.7.0 made it the deprecated name of `write-sarif`: through 0.8.x a
+workflow that set it got a warning naming `write-sarif` and 0.9.0, and its value
+was used for `write-sarif`. 0.9.0 removed it. Its argument slot stays in
+`action.yml` as `''`, so no later input moved (`tests/test_action_inputs.py`).
 
 A surface that never did what it said can go without that period, with the
 reason in the CHANGELOG, because keeping it working would keep it misleading.
