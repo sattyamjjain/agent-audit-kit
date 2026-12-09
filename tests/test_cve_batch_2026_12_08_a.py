@@ -465,13 +465,29 @@ def test_markdownify_launches_and_lockfile(tmp_path: Path) -> None:
 # ---- the advisory feed ----------------------------------------------------------------------
 
 
-def test_the_bundled_feed_already_carries_the_markdownify_record() -> None:
+def _row(entry: dict[str, Any]) -> tuple[Any, ...]:
+    return (entry["id"], entry["ecosystem"], entry["name"], json.dumps(entry["ranges"], sort_keys=True),
+            tuple(entry["versions"]), tuple(entry["fixed"]), entry.get("severity"), entry.get("score"))
+
+
+@pytest.mark.parametrize("cve", (*FEED, *ATLASSIAN))
+def test_the_bundled_feed_carries_each_record_as_aak_update_writes_it(cve: str) -> None:
+    """The feed a release ships holds each record as `aak update` writes it from NVD's saved record,
+    so the stand-down tests below hold for a scan that never ran `aak update` too. The 2026-12-08
+    feed held only the markdownify row; 0.7.2's refresh (2026-12-09) added the Pydantic AI and
+    MCPHub rows NVD mapped on 2026-12-07, inside each pin's range. NVD maps no Atlassian record to
+    a package, so neither writes one; should a later refresh add one, check it against the pin."""
+    bundled = json.loads((REPO / "agent_audit_kit" / "data" / "advisories.json").read_text(encoding="utf-8"))
+    shipped = sorted(_row(e) for e in bundled["nvd"] if e["id"] == cve)
+    expected = sorted(_row(e) for e in _entries(cve)) if cve in FEED else []
+    assert shipped == expected
+
+
+def test_the_bundled_feed_carries_the_markdownify_record() -> None:
     bundled = json.loads((REPO / "agent_audit_kit" / "data" / "advisories.json").read_text(encoding="utf-8"))
     rows = [e for e in bundled["nvd"] if e["id"] == MARKDOWNIFY]
     assert [(e["ecosystem"], e["name"], e["ranges"]) for e in rows] == [
         ("npm", "mcp-markdownify-server", [{"introduced": "0", "fixed": "2.0.0"}])]
-    for cve in (*ATLASSIAN, UI_CALL, MCP_URL, MCPHUB):
-        assert not [e for e in bundled["nvd"] if e["id"] == cve]
 
 
 def test_the_bundled_feed_stands_down_where_the_markdownify_pin_reports(tmp_path: Path) -> None:
