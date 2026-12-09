@@ -22,11 +22,13 @@ LABEL io.modelcontextprotocol.server.name="io.github.sattyamjjain/agent-audit-ki
 # was still the newest python:3.13-slim and carried OpenSSL 3.5.9-1~deb13u1 and
 # zstd 1.5.7+dfsg-1, which Trivy reports for CVE-2026-124709 and CVE-2026-107494
 # (fixed in 3.5.10-1~deb13u1) and CVE-2026-124851 (fixed in 1.5.7+dfsg-1+deb13u1).
+# On 2026-12-09 it also carried glibc 2.41-12+deb13u5, which Trivy reports for
+# CVE-2026-136270 (fixed in 2.41-12+deb13u6) on libc6 and libc-bin.
 # `--only-upgrade` installs nothing new; drop this step once Dependabot moves the
-# digest to an image that already carries both.
+# digest to an image that already carries all three.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends --only-upgrade \
-       libssl3t64 openssl openssl-provider-legacy libzstd1 \
+       libssl3t64 openssl openssl-provider-legacy libzstd1 libc6 libc-bin \
     && rm -rf /var/lib/apt/lists/*
 
 COPY . /app
