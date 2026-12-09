@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The readers that parse a scanned project's files are fuzzed. `fuzz/targets.py` holds eight targets: the capped file reader, the JSON, JSONC, YAML, TOML and Python parse helpers, the readers that take an MCP config or a hooks block apart (every client dialect's among them), and the MCP config scanner end to end over 15 client config files and `.mcpb` bundles. Each checks that its reader returns or raises the error its callers catch, records a refusal exactly when it raises one, and, where Python ships the parser it wraps, reads what that parser reads. `fuzz/fuzz_<target>.py` hands each to atheris, which ClusterFuzzLite builds (`.clusterfuzzlite/`) and runs for five minutes on a pull request that changes the package or the harnesses (`fuzz-pr.yml`) and for an hour every week (`fuzz-batch.yml`); `tests/test_fuzz_targets.py` runs every target over its seed corpus and inputs derived from it on every CI Python. The [threat model](docs/trust/threat-model.md#fuzzing) says how to run a harness.
 
+### Changed
+
+- The bundled feeds are refreshed for this release (`make bundled-feeds`, 2026-12-09): the advisory feed holds 3,413 OSV entries for 415 packages, 731 NVD and 34 launch entries (1.7 MB), and the malicious-release feed keeps 12 of the 616 packages it checked, so AAK-KNOWN-VULN-001, -002 and -003 and AAK-MALICIOUS-RELEASE-001 and -002 may report new findings on a project scanned without `aak update`.
+
 ### Fixed
 
 - One NUL byte in a `.py` file took 17 scanners down on Python 3.9 and 3.10, with their findings on every other file: `parse_python` let `ast.parse`'s ValueError out, and 28 of its callers catch SyntaxError alone. It now raises SyntaxError for any source `ast.parse` cannot read (a NUL byte before 3.11, a lone surrogate, bytes cut off inside a UTF-8 sequence on 3.10 to 3.13), as 3.11 and later do for a NUL byte, and the file reads as one that does not parse. Found by the `parse_python` fuzz target.
