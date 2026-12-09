@@ -403,18 +403,20 @@ def test_the_title_counts_the_outcomes() -> None:
     assert named == {OBOT_PIN}
 
 
-# The 2026-12-08 group f section, an Obot record with a CRITICAL rule of its own, came later and
-# sits above this one.
+# The 2026-12-08 group f section, an Obot record with a CRITICAL rule of its own, and the 2026-12-09
+# section, isaacgounton's sqlite-mcp-server out of scope, came later and sit above this one.
 _GROUP_F = re.compile(r"\n## 2026-12-08 \((?:unreleased|v\d+\.\d+\.\d+)\): 3 records the watcher has not filed, "
                       r"an Obot record pinned by a CRITICAL rule")
+_LATER_1209 = re.compile(r"\n## 2026-12-09 \((?:unreleased|v\d+\.\d+\.\d+)\): 1 record the watcher has not filed, "
+                         r"isaacgounton's sqlite-mcp-server out of scope")
 
 
 def test_the_section_sits_at_the_top_of_the_ledger() -> None:
-    """At the top but for the later group f section, which sits directly above it."""
+    """At the top but for the later group f and 2026-12-09 sections, which sit directly above it."""
     text = LEDGER.read_text(encoding="utf-8")
     match = _HEADING.search(text)
     starts = [m.start() for m in re.finditer(r"\n## \d{4}-\d{2}-\d{2} ", text)
-              if not _GROUP_F.match(text, m.start())]
+              if not (_GROUP_F.match(text, m.start()) or _LATER_1209.match(text, m.start()))]
     assert match and starts and match.start() == starts[0]
 
 

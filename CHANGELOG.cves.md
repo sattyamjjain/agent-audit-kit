@@ -18,6 +18,52 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-09 (unreleased): 1 record the watcher has not filed, isaacgounton's sqlite-mcp-server out of scope, no new rule
+
+NVD published it late on 8 Dec. A dry run of the watcher with its caps lifted on main on
+2026-12-09 would file it next, so it is disposed here before it does, since a record this ledger
+names is never filed. It is read on 2026-12-09 against NVD's API record, the vendor's advisory,
+the source at the release tags, npm, GHCR, Docker Hub and OSV. NVD's record is saved unedited
+under tests/fixtures/nvd_cna. Each claim is measured in tests/test_cve_batch_2026_12_09.py, which
+also runs the watcher offline on the record with and without this section.
+
+### CVE-2026-77631 (not filed): out of scope
+
+**isaacgounton's sqlite-mcp-server is out of scope, non-pinnable.** GitHub's record, with the
+vendor's GHSA-459m-cfmm-c26v (rated high, published 15 Jul): the `create_table` tool passed its
+SQL to `validateCreateTableQuery`, which checked only that the text began with `CREATE TABLE` and,
+unlike the read and write validators, never called `queryHasMultipleStatements`, so an
+unauthenticated client of a Streamable HTTP deployment could append statements that read, change
+or destroy data in the configured SQLite database (CVSS 4.0 9.3, CWE-89; before 1.1.0). Read at
+the tags: v1.0.0 (7 Mar) has the bare prefix check in `src/index.ts`; 5e5d8d77 adds the
+multiple-statement check on 15 Jul, and v1.1.0, tagged the same day, has it in
+`src/validators.ts`, as v1.1.1 (6 Dec) does. The advisory names the package
+`isaacgounton/sqlite-mcp-server` in the `other` ecosystem, affected up to 1.0.0.
+
+Nothing AAK reads names an affected release. The repository's package.json is named
+`sqlite-mcp-server` at every tag but has no `bin`, and the repository publishes nothing: its one
+workflow builds and tests. npm's `sqlite-mcp-server` is another maintainer's project, 1.0.0 to
+1.0.3, all published on 26 May 2025, nine months before this repository's first tag: a Node
+launcher for a Python FastMCP server over stdio, with none of this code. No vendor statement
+names it, so it is not pinned. The README installs from a clone (`npm install && npm run build`)
+and launches `node /path/to/sqlite-mcp-server/build/index.js`, so argv[0] is `node`, and its image
+is a local build the user tags (`docker build -t sqlite-mcp-server .`), with no version. GHCR has
+no package of that name under the owner (the packages API answers 404, Package not found), and
+the owner's Docker Hub namespace holds one other image. `smithery.yaml` starts the server with
+`npm start` and `glama.json` lists its maintainer; neither names a version, and AAK reads neither.
+For this server a launch row could match only a repository URL in an MCP config argument, and
+npx refuses a package with no `bin`, as the 2026-11-29 section found for the same owner's
+bigcommerce-api-mcp; `build/`, which the entry point names, is not committed either. NVD's record
+names a vendor and product with no packageURL or collectionURL, so `aak update` adds nothing for
+it, measured, and OSV holds it under its CVE id with a git range alone. A published package or
+image, or a `bin`, would reopen it. Upgrade to 1.1.0 or later.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-77631 | 9.3 (4.0) | isaacgounton `sqlite-mcp-server` (GitHub source only) | **Out of scope**, non-pinnable: no package, image or launch spec AAK reads names an affected release, and NVD's record names no package. npm's `sqlite-mcp-server` is another maintainer's project and is not pinned. Upgrade to 1.1.0 or later. | not filed |
+
+CVSS is GitHub's CVSS 4.0 score in NVD's record, its only one; the advisory itself rates it high.
+
 ## 2026-12-08 (unreleased): 3 records the watcher has not filed, an Obot record pinned by a CRITICAL rule of its own, ARTEX and beam_mcp out of scope, 1 new rule
 
 NVD published the three on 6 and 7 Dec. A dry run of the watcher with its caps lifted on main
