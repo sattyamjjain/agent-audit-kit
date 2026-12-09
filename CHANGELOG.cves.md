@@ -18,6 +18,138 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-09 (unreleased): 6 records the watcher has not filed and 4 re-judged, flyto-core's joined to its two rules, ArcadeDB and SurrealDB pinned by image, 1 new rule
+
+NVD published five of the six flyto-core records on 29 Jul and one on 14 Oct; the watcher never
+filed them, and they were found unledgered on 2026-12-09. Run offline on them with its caps
+lifted, the watcher files all six from the ledger without this section and none with it, since a
+record this ledger names is never filed. The four filed records were ruled before AAK read
+the images that ship them: ArcadeDB's #527 and #528 (2026-08-03) and #614 (2026-08-19) were ruled
+out of scope because nothing AAK read stated the server's version, which an image tag does since
+the image rules of 2026-11-26, and SurrealDB's #1184 (2026-11-07) was left to the advisory feed's
+crate entry. Each is re-judged here. Everything is read on 2026-12-09 against NVD's API records,
+the vendors' advisories, flyto-core's wheels on PyPI, ArcadeDB's and SurrealDB's source at the
+release tags, crates.io and Docker Hub. NVD's records are saved unedited under
+tests/fixtures/nvd_cna. Each claim is measured in tests/test_cve_batch_2026_12_09_b.py, which also
+runs the watcher offline on the ten records with and without this section.
+
+### CVE-2026-67424, CVE-2026-67427, CVE-2026-67428 and CVE-2026-55787 (not filed): joined to the HIGH Flyto2 Core rule
+
+**`AAK-MCP-FLYTO-CVE-2026-67425-001` (HIGH) now carries four more records, and its floor moves
+from 2.26.6 to 2.26.7.** GitHub's records, with the vendor's advisories: `http.get`,
+`http.request` and `http.batch` check only the first URL and follow redirects into internal
+addresses (CVE-2026-67424, GHSA-c9hr-64h3-gxpc, CWE-918, before 2.26.7); the workflow variable
+resolver expands `${env.VAR}` for any variable of the process, past the policy that denies
+`env.get` (CVE-2026-67427, GHSA-hr7p-wg7r-hg9m, CWE-522, before 2.26.6); other modules that send
+requests, `graphql.query` and `monitor.http_check` among them, call no SSRF check
+(CVE-2026-67428, GHSA-pgwh-4jj4-qm8v, CWE-918, before 2.26.7); and the guard compares resolved
+addresses with the private ranges without unwrapping IPv4-mapped, 6to4 or NAT64 forms
+(CVE-2026-55787, GHSA-794r-5rp2-fpg8, CWE-918, before 2.26.3). Read in the wheels: 2.26.2 has no
+unwrapping and 2.26.3 adds it; 2.26.5 follows redirects with no per-hop check, has no guard in
+`graphql/query.py` or `monitor/http_check.py` and expands `${env.*}` unchecked, and 2.26.7 checks
+each hop, calls `enforce_outbound_url` in both modules and gates the resolver. Each is HIGH and
+inside the rule's range, so each joins it.
+
+The fixes for CVE-2026-67425 and CVE-2026-67427 are in the v2.26.6 git tag (d5f89d71), which PyPI
+never had: its release after 2.26.5 is 2.26.7, which also fixes CVE-2026-67424 and CVE-2026-67428
+(0a0a5285). So the rule passed a stated 2.26.6, a version pip cannot install, and `aak fix` wrote
+`flyto-core==2.26.6`. The floor is now 2.26.7: a stated 2.26.6 is reported and `aak fix` writes
+2.26.7, both measured. CVE-2026-67425 and CVE-2026-55786 keep their rows and dates.
+
+### CVE-2026-67429 and CVE-2026-67426 (not filed): joined to the CRITICAL Flyto2 Core rule
+
+**`AAK-MCP-FLYTO-CVE-2026-77312-001` (CRITICAL, below 2.26.8) now carries the two CRITICAL
+records.** `image.download` and the other modules that write a download take the caller's
+`output_dir` with no `FLYTO_SANDBOX_DIR` check (CVE-2026-67429, GHSA-2956-977x-2w3r, CWE-22,
+before 2.26.6), the fix whose gaps CVE-2026-77312 is. The standalone `flyto-verification` service
+serves `POST /run` with no credential and posts its result, with the runner secret, to the
+caller's `callback_url` unchecked (CVE-2026-67426, GHSA-jx74-cqjv-2c67, CWE-306, before 2.26.7).
+Read in the wheels: `image.download` joins the caller's `output_dir` in 1.0.0 and 2.26.5 and calls
+`validate_path_with_env_config` in 2.26.7; `core/verification_service.py` is absent from 2.26.4,
+ships in 2.26.5 with a `flyto-verification` console script that binds 127.0.0.1 unless told
+otherwise, and in 2.26.7 requires a credential and checks the callback's destination. A CRITICAL
+record cannot ride the HIGH rule, and the CRITICAL rule's range holds both, so they join it; its
+limitation says CVE-2026-67426 reaches 2.26.5 alone.
+
+The advisory feed bundled with 0.7.2 holds all six from OSV, under their GHSA and PYSEC ids, so on
+main `AAK-KNOWN-VULN-001` reported them beside the two rules on the same line: on
+`flyto-core==2.26.5`, CVE-2026-67429 at CRITICAL and CVE-2026-67424, CVE-2026-67427 and
+CVE-2026-67428 at HIGH. Now that the rules name them, those findings stand down, measured from
+1.0.0 to 2.26.8. OSV's GHSA entry for CVE-2026-67426 starts at 2.26.6, which PyPI never had. NVD's
+records name a vendor and product with no packageURL, so `aak update` adds nothing from them.
+
+### CVE-2026-68578 (#528) and CVE-2026-67357 (#527): new image pin 2026-12-09
+
+**`AAK-MCP-ARCADEDB-CVE-2026-68578-001`: the `arcadedata/arcadedb`, `arcadedata/arcadedb-headless`
+and `arcadedata/arcadedb-minimal` images from 26.3.1 below 26.7.3, HIGH.** VulnCheck's records,
+with ArcadeDB's advisories: the MCP HTTP transport never binds the authenticated user, so the
+engine's permission checks pass and an account MCP allows, other than `root`, works past its
+database permissions (CVE-2026-68578, GHSA-6x73-v3rc-f57c, CWE-306); the `get_server_settings`
+tool returns `arcadedb.ha.clusterToken` in clear, and with it the `X-ArcadeDB-Cluster-Token` and
+`X-ArcadeDB-Forwarded-User` headers act as any user (CVE-2026-67357, GHSA-p9wc-4fhr-78wm,
+CWE-200). Both are fixed in 26.7.3. The 2026-08-03 rows ruled them out of scope because ArcadeDB
+ships as a JAR and an image that AAK did not read; `container_image_pins` reads these three images
+since 2026-11-26, and their tags state the server's version.
+
+Read in the source at the tags: MCP ships in 26.3.1, whose tools open the database with no user
+bound, as at 26.3.2, 26.4.2 and 26.7.2; `get_server_settings` arrives in 26.3.2 and masks only keys
+containing `password`, and the cluster token, with the headers that take it, arrives in 26.4.2;
+26.7.3 binds the user in `MCPToolUtils.resolveDatabase` and masks every setting
+`GlobalConfiguration.isHidden()` flags. So the rule reports 26.3.1 below 26.7.3 and names
+CVE-2026-67357 from 26.4.2. All three images carry the MCP module in the server over that range,
+and Docker Hub has a 26.7.3 tag for each. On 9 Dec `arcadedata/arcadedb:latest` was a snapshot
+after 26.11.1 (26.12.1-SNAPSHOT, then 27.1.1-SNAPSHOT) and the headless and minimal images'
+`latest` the 26.11.1-SNAPSHOT of 5 Oct, all after the fixes, so `latest` and untagged references
+are not reported. The records are HIGH and the 26.11.1 rule,
+`AAK-MCP-ARCADEDB-CVE-2026-134327-001`, is MEDIUM, and the image module may not change a
+finding's severity, so they get a rule of their own. MCP is off by default and lists `root` alone;
+the rule reads the tag, not that setting. The records name no packageURL, so `aak update` adds
+nothing, and a `com.arcadedb` Maven coordinate is still not read, which a limitation fixture
+shows.
+
+### CVE-2026-75845 (#614): joined to the MEDIUM ArcadeDB image rule
+
+**`AAK-MCP-ARCADEDB-CVE-2026-134327-001` (MEDIUM, below 26.11.1) now names CVE-2026-75845 for tags
+from 26.3.2 below 26.8.1.** VulnCheck's record, with GHSA-pff6-hp53-pj54: with `allowAdmin` on,
+`set_server_setting` checks that switch and never the caller's role, so any account MCP allows
+changes the server's configuration (CWE-269); the record says 26.4.2 through 26.7.3. Read at the
+tags: `SetServerSettingTool` ships in 26.3.2 with the same `allowAdmin`-only check as 26.7.3, and
+26.8.1 adds `checkServerAdmin`. The 2026-08-19 row ruled it out of scope for its Maven artifact.
+The image rule's range holds it and its band matches, so it joins, and the rule's rows split at
+26.3.2 and 26.8.1 so that the evidence names it where the source has it. It needs `allowAdmin` on
+and an allowed account other than `root`, which the rule does not read.
+
+### CVE-2026-121419 (#1184): joined to the SurrealDB image rule
+
+**`AAK-MCP-SURREALDB-CVE-2026-134293-001` (HIGH, `surrealdb/surrealdb` from v3.1.0 below v4.0.0)
+now names CVE-2026-121419 for tags below v3.3.0.** VulnCheck's record, with GHSA-pgh9-49q4-hqcx:
+the HTTP MCP transport binds a session to the caller's authentication level and actor id, and for
+a JWT or bearer access method the actor id is the method's name, the same for every user of it, so
+a user of that method who holds a victim's `mcp-session-id` runs tools with the victim's roles
+(CWE-269, from 3.1.0 before 3.3.0). Read at the tags: `BoundSubject` takes `session.au.id()` and
+`verify.rs` builds the actor from the method's name from v3.1.0-beta.1 to v3.3.0-beta.3 and at
+v3.2.6, and crates.io's 3.2.7 (8 Dec) has the same source; v3.3.0-beta.4 and v3.3.0 scope the
+identity by the token's subject. Docker Hub's `v3.2` was the v3.2.7 image on 9 Dec. The rule's row
+splits at v3.3.0, so the v3.3.0 pre-releases before beta.4, which read as v3.3.0, name
+CVE-2026-134293 alone, as its limitation says. The 2026-11-07 row left the record to the advisory
+feed, which still reports a Cargo.lock resolving `surrealdb` 3.1.0 up to 3.3.0, and the record keeps
+that date.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-67424 | 8.5 | `flyto-core` (PyPI) | Joins `AAK-MCP-FLYTO-CVE-2026-67425-001` (HIGH), whose floor moves from 2.26.6 to 2.26.7, the record's fix and PyPI's release after 2.26.5; read in the wheels. | not filed |
+| CVE-2026-67427 | 8.6 | `flyto-core` (PyPI) | Joins `AAK-MCP-FLYTO-CVE-2026-67425-001` (HIGH): fixed in the v2.26.6 git tag, first on PyPI in 2.26.7, the rule's floor. | not filed |
+| CVE-2026-67428 | 8.5 | `flyto-core` (PyPI) | Joins `AAK-MCP-FLYTO-CVE-2026-67425-001` (HIGH): fixed in 2.26.7, the rule's floor; read in the wheels. | not filed |
+| CVE-2026-55787 | 7.1 | `flyto-core` (PyPI) | Joins `AAK-MCP-FLYTO-CVE-2026-67425-001` (HIGH), no floor move: fixed in 2.26.3, below the floor; read in the wheels. | not filed |
+| CVE-2026-67429 | 10.0 | `flyto-core` (PyPI) | Joins `AAK-MCP-FLYTO-CVE-2026-77312-001` (CRITICAL), no floor move: fixed in the v2.26.6 git tag, first on PyPI in 2.26.7, below the rule's 2.26.8. | not filed |
+| CVE-2026-67426 | 9.3 | `flyto-core` (PyPI) | Joins `AAK-MCP-FLYTO-CVE-2026-77312-001` (CRITICAL), no floor move: the service ships in 2.26.5 and is fixed in 2.26.7, below the rule's 2.26.8. | not filed |
+| CVE-2026-68578 | 7.5 | `arcadedata/arcadedb`, `-headless` and `-minimal` (Docker Hub) | **Correction**: new image pin `AAK-MCP-ARCADEDB-CVE-2026-68578-001` (HIGH) from 26.3.1, where MCP ships, below 26.7.3, read at the tags; ledgered 2026-08-03 with no pin. | #528 |
+| CVE-2026-67357 | 7.5 | `arcadedata/arcadedb`, `-headless` and `-minimal` (Docker Hub) | **Correction**: the same pin, `AAK-MCP-ARCADEDB-CVE-2026-68578-001` (HIGH), naming it from 26.4.2, where the cluster token arrives, below 26.7.3; ledgered 2026-08-03 with no pin. | #527 |
+| CVE-2026-75845 | 6.3 | `arcadedata/arcadedb`, `-headless` and `-minimal` (Docker Hub) | **Correction**: joins `AAK-MCP-ARCADEDB-CVE-2026-134327-001` (MEDIUM), named from 26.3.2, where the tool ships, below 26.8.1; ledgered 2026-08-19 with no pin. | #614 |
+| CVE-2026-121419 | 8.1 | `surrealdb/surrealdb` (Docker Hub) | **Correction**: joins `AAK-MCP-SURREALDB-CVE-2026-134293-001` (HIGH), named from v3.1.0 below v3.3.0; the advisory feed's crate entry stays and the record keeps its 2026-11-07 date. | #1184 |
+
+CVSS is NVD's CVSS 3.1 score: the GitHub CNA's for flyto-core and VulnCheck's for the rest.
+
 ## 2026-12-09 (v0.7.2): 1 record the watcher has not filed, isaacgounton's sqlite-mcp-server out of scope, no new rule
 
 NVD published it late on 8 Dec. A dry run of the watcher with its caps lifted on main on

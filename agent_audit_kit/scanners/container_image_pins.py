@@ -1161,16 +1161,26 @@ _PINS: tuple[_ImagePin, ...] = (
     # in 26.4.2 (CVE-2026-134329). Headless and minimal leave Gremlin out and keep MCP, so
     # CVE-2026-134324 reaches them through the upsert tools only, from 26.8.1. They stop at
     # 26.10.1 and their `latest` is a 26.11.1-SNAPSHOT of 2026-10-05, before the fixes;
-    # `arcadedata/arcadedb:latest` was 26.12.1-SNAPSHOT on 2026-11-26, after them.
-    _ImagePin(
-        "AAK-MCP-ARCADEDB-CVE-2026-134327-001", "ArcadeDB", "arcadedata/arcadedb",
-        (26, 4, 2), "from 26.3.1 below 26.11.1", "Fixed in 26.11.1.",
-        ("CVE-2026-134327", "CVE-2026-134324"), introduced=(26, 3, 1),
-    ),
-    _ImagePin(
-        "AAK-MCP-ARCADEDB-CVE-2026-134327-001", "ArcadeDB", "arcadedata/arcadedb",
-        (26, 11, 1), "from 26.4.2 below 26.11.1", "Fixed in 26.11.1.",
-        ("CVE-2026-134327", "CVE-2026-134324", "CVE-2026-134329"), introduced=(26, 4, 2),
+    # `arcadedata/arcadedb:latest` was 26.12.1-SNAPSHOT on 2026-11-26, after them, and
+    # 27.1.1-SNAPSHOT on 2026-12-09. CVE-2026-75845 (MEDIUM) joined on 2026-12-09:
+    # `set_server_setting` checks `allowAdmin` and not the caller's role from 26.3.2, where
+    # the tool ships (NVD says 26.4.2), to 26.7.3, and 26.8.1 adds `checkServerAdmin`, so the
+    # rows split at 26.3.2 and 26.8.1 and name it in between.
+    *(
+        _ImagePin(
+            "AAK-MCP-ARCADEDB-CVE-2026-134327-001", "ArcadeDB", "arcadedata/arcadedb", floor,
+            label, "Fixed in 26.11.1.", cves, introduced=introduced,
+        )
+        for introduced, floor, label, cves in (
+            ((26, 3, 1), (26, 3, 2), "from 26.3.1 below 26.11.1",
+             ("CVE-2026-134327", "CVE-2026-134324")),
+            ((26, 3, 2), (26, 4, 2), "from 26.3.2 below 26.11.1",
+             ("CVE-2026-134327", "CVE-2026-134324", "CVE-2026-75845")),
+            ((26, 4, 2), (26, 8, 1), "from 26.4.2 below 26.11.1",
+             ("CVE-2026-134327", "CVE-2026-134324", "CVE-2026-134329", "CVE-2026-75845")),
+            ((26, 8, 1), (26, 11, 1), "from 26.8.1 below 26.11.1",
+             ("CVE-2026-134327", "CVE-2026-134324", "CVE-2026-134329")),
+        )
     ),
     *(
         _ImagePin(
@@ -1180,11 +1190,35 @@ _PINS: tuple[_ImagePin, ...] = (
         )
         for image in ("arcadedata/arcadedb-headless", "arcadedata/arcadedb-minimal")
         for introduced, floor, label, cves in (
-            ((26, 3, 1), (26, 4, 2), "from 26.3.1 below 26.11.1", ("CVE-2026-134327",)),
+            ((26, 3, 1), (26, 3, 2), "from 26.3.1 below 26.11.1", ("CVE-2026-134327",)),
+            ((26, 3, 2), (26, 4, 2), "from 26.3.2 below 26.11.1",
+             ("CVE-2026-134327", "CVE-2026-75845")),
             ((26, 4, 2), (26, 8, 1), "from 26.4.2 below 26.11.1",
-             ("CVE-2026-134327", "CVE-2026-134329")),
+             ("CVE-2026-134327", "CVE-2026-134329", "CVE-2026-75845")),
             ((26, 8, 1), (26, 11, 1), "from 26.8.1 below 26.11.1",
              ("CVE-2026-134327", "CVE-2026-134329", "CVE-2026-134324")),
+        )
+    ),
+    # ArcadeDB's two HIGH MCP records fixed in 26.7.3, ledgered on 2026-08-03 with no pin and
+    # read here since 2026-12-09. The MCP tools open a database with no user bound, so the
+    # engine's permission checks pass (CVE-2026-68578): read at 26.3.1, 26.3.2, 26.4.2 and
+    # 26.7.2, and 26.7.3 binds the user in `MCPToolUtils.resolveDatabase`.
+    # `get_server_settings` (26.3.2) masks only keys containing `password`, and
+    # `arcadedb.ha.clusterToken`, with the cluster-forwarding headers that take it, arrives in
+    # 26.4.2 (CVE-2026-67357); 26.7.3 masks what `isHidden()` flags. All three images ship
+    # MCP inside the server jar over this range, and every `latest` is past 26.8.1.
+    *(
+        _ImagePin(
+            "AAK-MCP-ARCADEDB-CVE-2026-68578-001", "ArcadeDB", image, floor, label,
+            "Fixed in 26.7.3.", cves, introduced=introduced,
+        )
+        for image in (
+            "arcadedata/arcadedb", "arcadedata/arcadedb-headless", "arcadedata/arcadedb-minimal",
+        )
+        for introduced, floor, label, cves in (
+            ((26, 3, 1), (26, 4, 2), "from 26.3.1 below 26.7.3", ("CVE-2026-68578",)),
+            ((26, 4, 2), (26, 7, 3), "from 26.4.2 below 26.7.3",
+             ("CVE-2026-68578", "CVE-2026-67357")),
         )
     ),
     # ArcadeDB native builds: CVE-2026-134337. SqlAstInspector walks the SQL AST by reflection
@@ -1204,10 +1238,21 @@ _PINS: tuple[_ImagePin, ...] = (
     # `.find('`')`, unchanged at v3.3.5; ec41ae8f15 scans as the lexer does, in v4.0.0-beta.1
     # and not v3.3.5 (no 3.x backport). Docker Hub floats `v3.1` to `v3.3`, which are reported;
     # `v3` was v3.3.5 on 2026-11-26 and one number is not read. `latest` was v4.0.1.
-    _ImagePin(
-        "AAK-MCP-SURREALDB-CVE-2026-134293-001", "SurrealDB", "surrealdb/surrealdb",
-        (4, 0, 0), "from v3.1.0 below v4.0.0", "Fixed in v4.0.0.",
-        ("CVE-2026-134293",), introduced=(3, 1, 0),
+    # CVE-2026-121419 (#1184) joined on 2026-12-09: the HTTP transport's session fingerprint
+    # is the actor id, which for a JWT or bearer access method is the method's name, from
+    # v3.1.0-beta.1 to v3.3.0-beta.3 and in crates.io's 3.2.7 (8 Dec; `v3.2` was its image on
+    # 2026-12-09); v3.3.0-beta.4 and v3.3.0 scope it by the token's subject. The rows split at
+    # v3.3.0, so the beta.1 to beta.3 tags read as v3.3.0 and name CVE-2026-134293 alone.
+    *(
+        _ImagePin(
+            "AAK-MCP-SURREALDB-CVE-2026-134293-001", "SurrealDB", "surrealdb/surrealdb",
+            floor, label, "Fixed in v4.0.0.", cves, introduced=introduced,
+        )
+        for introduced, floor, label, cves in (
+            ((3, 1, 0), (3, 3, 0), "from v3.1.0 below v4.0.0",
+             ("CVE-2026-134293", "CVE-2026-121419")),
+            ((3, 3, 0), (4, 0, 0), "from v3.3.0 below v4.0.0", ("CVE-2026-134293",)),
+        )
     ),
     # Sim: CVE-2026-135162, the internal routes that create and update a workflow MCP
     # server wrote `isPublic` for any workspace member with `write`, and a public server

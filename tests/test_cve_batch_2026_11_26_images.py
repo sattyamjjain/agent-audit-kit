@@ -139,7 +139,9 @@ def test_each_saved_nvd_record_is_the_one_read(cve: str, opening: str) -> None:
 def test_rule_metadata(rule_id: str) -> None:
     cves, severity, _ = NEW_RULES[rule_id]
     rule = RULES[rule_id]
-    assert rule.cve_references == cves and rule.severity is severity
+    # Records joined later follow these (CVE-2026-75845 and CVE-2026-121419 on 2026-12-09,
+    # tests/test_cve_batch_2026_12_09_b.py).
+    assert rule.cve_references[:len(cves)] == cves and rule.severity is severity
     assert rule.category.value == "supply-chain"
     assert "MCP04:2025" in rule.owasp_mcp_references and "ASI04" in rule.owasp_agentic_references
     assert "STA-08" in rule.aicm_references and "2026-11-26" in rule.limitations
@@ -150,7 +152,8 @@ def test_rule_metadata(rule_id: str) -> None:
 def test_fixture_fires_and_its_negative_is_silent(rule_id: str, name: str) -> None:
     cves, severity, _ = NEW_RULES[rule_id]
     found = [f for f in run_scan(CVES / name / "vulnerable").findings if f.rule_id == rule_id]
-    assert len(found) == 1 and found[0].severity is severity and found[0].cve_references == cves
+    assert len(found) == 1 and found[0].severity is severity
+    assert found[0].cve_references == RULES[rule_id].cve_references and found[0].cve_references[:len(cves)] == cves
     assert found[0].line_number
     assert rule_id not in {f.rule_id for f in run_scan(CVES / name / "negative").findings}
 
