@@ -1,0 +1,9 @@
+{
+  "name": "aak-ci-claude-code",
+  "private": true,
+  "description": "The Claude Code release agent-plugin.yml's claude-validate job runs `claude plugin validate --strict` with. Its version is the job's CLAUDE_CODE_VERSION (tests/test_ci_requirements.py holds the two equal), and the job installs it with `npm ci` from package-lock.json, which names every file by its integrity hash.",
+  "license": "Apache-2.0",
+  "dependencies": {
+    "@anthropic-ai/claude-code": "2.1.337"
+  }
+}

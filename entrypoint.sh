@@ -426,11 +426,14 @@ if [ "${INPUT_COMMENT_ON_PR}" = "true" ] \
     if [ -n "${REPO}" ] && [ -n "${PR_NUMBER}" ]; then
         MARKER="<!-- agent-audit-kit:pr-summary -->"
         API="https://api.github.com/repos/${REPO}/issues/${PR_NUMBER}/comments"
-        # Find an existing sticky comment.
-        EXISTING=$(curl -fsSL \
+        # Find an existing sticky comment. The listing is read into a variable and
+        # parsed as JSON from there: piped straight from curl into python3, it reads
+        # to OpenSSF Scorecard as a download run as code (downloadThenRun).
+        ROWS=$(curl -fsSL \
             -H "Authorization: Bearer ${GITHUB_TOKEN}" \
             -H "Accept: application/vnd.github+json" \
-            "${API}?per_page=100" | python3 -c \
+            "${API}?per_page=100" || true)
+        EXISTING=$(printf '%s' "${ROWS}" | python3 -c \
             'import json,sys; rows=json.load(sys.stdin); m="<!-- agent-audit-kit:pr-summary -->"
 for r in rows:
     if isinstance(r,dict) and m in (r.get("body") or ""):

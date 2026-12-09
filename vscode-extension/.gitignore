@@ -5,8 +5,6 @@ node_modules/
 out/
 *.vsix
 
-# Not tracked today. The extension builds with `npm install`, so adding a lock
-# would change the build contract (and argue for `npm ci` in CI); worth doing
-# for supply-chain reasons, but as a deliberate decision rather than a side
-# effect of someone running a build once.
-package-lock.json
+# package-lock.json is tracked: CI installs with `npm ci`, which takes every
+# package at the version and integrity hash the lockfile names, and Dependabot
+# moves the two files together.

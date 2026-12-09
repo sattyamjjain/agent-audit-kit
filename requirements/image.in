@@ -1,0 +1,29 @@
+# What the Docker image (and so the GitHub Action) installs: the runtime
+# dependencies and the taint extra, as pyproject.toml declares them
+# (tests/test_ci_requirements.py holds them equal). The Dockerfile installs
+# image.txt with `pip install --require-hashes` on its Python 3.13, then the
+# wheel it builds from the checkout with `--no-deps`. .dockerignore lets
+# image.txt, and no other file here, into the build context.
+#
+#   cd requirements && uv pip compile --universal --python-version 3.9 \
+#     --generate-hashes --output-file image.txt image.in
+
+# Runtime.
+click>=8.1
+pyyaml>=6.0
+tomli>=2.0; python_version < '3.11'
+
+# The taint extra.
+tree-sitter>=0.25; python_version >= '3.10'
+tree-sitter>=0.23; python_version < '3.10'
+tree-sitter-typescript>=0.23
+tree-sitter-java>=0.23
+tree-sitter-kotlin>=1.0
+tree-sitter-c-sharp>=0.23.1; python_version >= '3.10'
+tree-sitter-c-sharp==0.23.1; python_version < '3.10'
+tree-sitter-go>=0.23; python_version >= '3.10'
+tree-sitter-go>=0.23,<0.24; python_version < '3.10'
+tree-sitter-rust>=0.23; python_version >= '3.10'
+tree-sitter-rust>=0.23,<0.23.3; python_version < '3.10'
+tree-sitter-ruby>=0.23.1
+tree-sitter-php>=0.23.11

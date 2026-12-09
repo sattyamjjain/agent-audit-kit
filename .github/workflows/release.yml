@@ -72,10 +72,12 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
 
+      # As ci.yml installs: requirements/*.txt by hash, then the package with --no-deps.
       - name: Install dependencies
         run: |
-          python -m pip install --upgrade pip
-          pip install -e ".[dev]"
+          python -m pip install --require-hashes -r requirements/pip.txt
+          pip install --require-hashes -r requirements/dev.txt
+          pip install --no-deps -e .
 
       - name: Run linting
         run: ruff check agent_audit_kit/ tests/
@@ -240,7 +242,9 @@ jobs:
           python-version: '3.11'
 
       - name: Install the package (check_counts imports agent_audit_kit)
-        run: pip install -e .
+        run: |
+          pip install --require-hashes -r requirements/runtime.txt
+          pip install --no-deps -e .
 
       - name: No stale rule/scanner count in any tracked markdown
         run: |
@@ -406,7 +410,9 @@ jobs:
           python-version: '3.11'
 
       - name: Install agent-audit-kit
-        run: pip install -e .
+        run: |
+          pip install --require-hashes -r requirements/runtime.txt
+          pip install --no-deps -e .
 
       - name: Export rule bundle + compute digest
         run: |
@@ -913,9 +919,10 @@ jobs:
           fi
 
       # vsce and ovsx are exact-version devDependencies, run with
-      # `npx --no-install` so nothing else is fetched at publish time.
+      # `npx --no-install` so nothing else is fetched at publish time, and `npm ci`
+      # installs every package at the integrity hash package-lock.json names.
       - name: Install
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
       - name: Unit tests
         run: npm test
@@ -1305,8 +1312,13 @@ jobs:
         with:
           python-version: '3.11'
 
+      # Not editable, as before: the wheel built from the checkout, installed with
+      # --no-deps after runtime.txt brought its dependencies by hash.
       - name: Install agent-audit-kit
-        run: pip install .
+        run: |
+          pip install --require-hashes -r requirements/runtime.txt
+          pip wheel --no-deps --wheel-dir dist .
+          pip install --no-deps dist/*.whl
 
       - name: Refresh the feeds, export the bundle and import it back
         id: export
@@ -1512,7 +1524,10 @@ jobs:
         run: |
           set -euo pipefail
           python -m venv pypi-attestations-env
-          pypi-attestations-env/bin/pip install --quiet --no-cache-dir "pypi-attestations==${PYPI_ATTESTATIONS_VERSION}"
+          # requirements/pypi-attestations.txt pins PYPI_ATTESTATIONS_VERSION and its
+          # dependencies by hash (tests/test_ci_requirements.py holds the two equal).
+          pypi-attestations-env/bin/pip install --quiet --no-cache-dir --require-hashes \
+            -r "$GITHUB_WORKSPACE/requirements/pypi-attestations.txt"
           # PyPI's JSON API can list a file before the provenance lookup this
           # tool makes finds it: v0.7.1's first run failed here 30 seconds after
           # the upload with "Could not find the artifact", and passed on a re-run.
@@ -1557,9 +1572,21 @@ jobs:
             exit 1
           fi
 
+          # The release comes from PyPI under the hashes of the two files the build
+          # attested (the step above checked PyPI serves those bytes), and its
+          # dependencies under the hashes requirements/verify.txt names, so pip
+          # installs nothing this check has not named by hash.
+          {
+            printf 'agent-audit-kit[verify]==%s' "$VERSION"
+            for file in dist/*; do
+              printf ' --hash=sha256:%s' "$(sha256sum "$file" | cut -d' ' -f1)"
+            done
+            printf '\n'
+          } > aak-release.txt
           python -m venv aak-env
           for attempt in $(seq 1 10); do
-            if aak-env/bin/pip install --quiet --no-cache-dir "agent-audit-kit[verify]==${VERSION}"; then
+            if aak-env/bin/pip install --quiet --no-cache-dir --require-hashes \
+                -r "$GITHUB_WORKSPACE/requirements/verify.txt" -r aak-release.txt; then
               break
             fi
             if [ "$attempt" = 10 ]; then

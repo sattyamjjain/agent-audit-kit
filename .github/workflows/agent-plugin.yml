@@ -32,6 +32,8 @@ on:
       - "agent_audit_kit/mcp_server/**"
       - "scripts/gen_plugin_files.py"
       - "scripts/build_plugin_dist.py"
+      - "requirements/skills-ref.txt"
+      - ".github/tools/claude-code/**"
       - ".github/workflows/agent-plugin.yml"
   pull_request:
     branches: [main]
@@ -42,6 +44,8 @@ on:
       - "agent_audit_kit/mcp_server/**"
       - "scripts/gen_plugin_files.py"
       - "scripts/build_plugin_dist.py"
+      - "requirements/skills-ref.txt"
+      - ".github/tools/claude-code/**"
       - ".github/workflows/agent-plugin.yml"
 
 permissions:
@@ -61,8 +65,14 @@ jobs:
         with:
           python-version: "3.13"
 
+      # Its dependencies by hash (requirements/skills-ref.txt), then skills-ref from
+      # the pinned commit with --no-deps. A git URL has no file to hash, so the
+      # commit is the pin; pip takes a VCS URL with --no-deps only as editable.
       - name: Install skills-ref
-        run: python -m pip install "skills-ref @ git+https://github.com/agentskills/agentskills@83021e2be457a9b6679148719c1f6074f0ad975e#subdirectory=skills-ref"
+        run: |
+          python -m pip install --require-hashes -r requirements/skills-ref.txt
+          python -m pip install --no-deps --src "$RUNNER_TEMP/src" \
+            -e "git+https://github.com/agentskills/agentskills@83021e2be457a9b6679148719c1f6074f0ad975e#egg=skills-ref&subdirectory=skills-ref"
 
       - name: Validate each skill
         run: |
@@ -91,8 +101,20 @@ jobs:
       - name: Build the distribution tree
         run: python3 scripts/build_plugin_dist.py --out "$RUNNER_TEMP/dist"
 
+      # `npm ci` from .github/tools/claude-code/, whose lockfile names the release
+      # and its platform packages by integrity hash (tests/test_ci_requirements.py
+      # holds its version to CLAUDE_CODE_VERSION).
       - name: Install Claude Code
-        run: npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/claude" "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}"
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/claude"
+          cp .github/tools/claude-code/package.json .github/tools/claude-code/package-lock.json "$RUNNER_TEMP/claude/"
+          npm ci --no-audit --no-fund --prefix "$RUNNER_TEMP/claude"
+          version="$(node -p 'require(process.argv[1]).version' "$RUNNER_TEMP/claude/node_modules/@anthropic-ai/claude-code/package.json")"
+          if [ "$version" != "$CLAUDE_CODE_VERSION" ]; then
+            echo "::error::.github/tools/claude-code installs Claude Code ${version}; CLAUDE_CODE_VERSION is ${CLAUDE_CODE_VERSION}"
+            exit 1
+          fi
 
       - name: Validate the plugin and its marketplace
         run: |

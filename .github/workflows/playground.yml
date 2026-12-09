@@ -15,6 +15,8 @@ on:
       - "scripts/playground_check.mjs"
       - "scripts/network_surfaces.py"
       - "pyproject.toml"
+      - "requirements/build.txt"
+      - ".github/tools/pyodide/**"
       - ".github/workflows/playground.yml"
   push:
     branches: [main]
@@ -24,6 +26,8 @@ on:
       - "scripts/playground_check.mjs"
       - "scripts/network_surfaces.py"
       - "pyproject.toml"
+      - "requirements/build.txt"
+      - ".github/tools/pyodide/**"
       - ".github/workflows/playground.yml"
   workflow_dispatch: {}
 
@@ -50,13 +54,24 @@ jobs:
 
       - name: Build the wheel
         run: |
-          python -m pip install build
+          python -m pip install --require-hashes -r requirements/build.txt
           python -m build --wheel --outdir "$RUNNER_TEMP/wheel" .
 
+      # `npm ci` from .github/tools/pyodide/, whose lockfile names the release and
+      # its dependencies by integrity hash (tests/test_ci_requirements.py holds its
+      # version to the page's), so this installs nothing the lockfile does not name.
       - name: Install the Pyodide release the page pins
         run: |
+          set -euo pipefail
           version=$(python -c "import sys; sys.path.insert(0, 'scripts'); import network_surfaces; print(network_surfaces.PLAYGROUND_PYODIDE_VERSION)")
-          npm install --prefix "$RUNNER_TEMP/pyodide" --no-save --no-audit --no-fund --ignore-scripts "pyodide@$version"
+          mkdir -p "$RUNNER_TEMP/pyodide"
+          cp .github/tools/pyodide/package.json .github/tools/pyodide/package-lock.json "$RUNNER_TEMP/pyodide/"
+          npm ci --prefix "$RUNNER_TEMP/pyodide" --no-audit --no-fund --ignore-scripts
+          installed="$(node -p 'require(process.argv[1]).version' "$RUNNER_TEMP/pyodide/node_modules/pyodide/package.json")"
+          if [ "$installed" != "$version" ]; then
+            echo "::error::.github/tools/pyodide installs Pyodide ${installed}; the page pins ${version}"
+            exit 1
+          fi
 
       - name: Run the wheel in Pyodide
         run: |

@@ -1,0 +1,47 @@
+# What `pip install -e ".[dev]"` installs: the runtime dependencies and the dev
+# extra, with the taint, verify and pdf extras it names, as pyproject.toml
+# declares them (tests/test_ci_requirements.py holds the two equal). ci.yml's
+# test, test-os and counts jobs and release.yml's test job install dev.txt with
+# `pip install --require-hashes` on Python 3.9 to 3.13 on Linux, macOS and
+# Windows, then the package with `pip install --no-deps -e .`.
+#
+#   cd requirements && uv pip compile --universal --python-version 3.9 \
+#     --generate-hashes --output-file dev.txt dev.in
+
+# Runtime.
+click>=8.1
+pyyaml>=6.0
+tomli>=2.0; python_version < '3.11'
+
+# The taint extra.
+tree-sitter>=0.25; python_version >= '3.10'
+tree-sitter>=0.23; python_version < '3.10'
+tree-sitter-typescript>=0.23
+tree-sitter-java>=0.23
+tree-sitter-kotlin>=1.0
+tree-sitter-c-sharp>=0.23.1; python_version >= '3.10'
+tree-sitter-c-sharp==0.23.1; python_version < '3.10'
+tree-sitter-go>=0.23; python_version >= '3.10'
+tree-sitter-go>=0.23,<0.24; python_version < '3.10'
+tree-sitter-rust>=0.23; python_version >= '3.10'
+tree-sitter-rust>=0.23,<0.23.3; python_version < '3.10'
+tree-sitter-ruby>=0.23.1
+tree-sitter-php>=0.23.11
+
+# The verify extra.
+sigstore>=4.1
+
+# The pdf extra.
+reportlab>=4.0
+
+# The dev extra's own.
+pytest>=7.0
+pytest-cov>=4.0
+mypy>=1.0
+ruff>=0.15,<0.18
+types-PyYAML>=6.0
+mkdocs>=1.6
+jsonschema>=4.18
+lxml>=5.0
+pre-commit>=4,<5
+mcp>=2.3,<3; python_version >= '3.10'

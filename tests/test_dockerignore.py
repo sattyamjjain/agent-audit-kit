@@ -92,7 +92,9 @@ def test_no_test_fixture_or_other_tree_reaches_the_build_context() -> None:
     assert kept, ".dockerignore leaves nothing to build from"
     tops = {p.split("/")[0] for p in kept}
     assert tops == {".gitignore", "LICENSE", "README.md", "agent_audit_kit", "entrypoint.sh", "integrations",
-                    "pyproject.toml"}
+                    "pyproject.toml", "requirements"}
+    # The hashes the image installs its dependencies under, and no other requirements file.
+    assert [p for p in kept if p.startswith("requirements/")] == ["requirements/image.txt"]
     # The wheel force-includes the skills and agents `aak integrate` installs, and nothing else of the plugin.
     bundled = ("integrations/plugin/skills/", "integrations/plugin/hosts/claude/agents/",
                "integrations/plugin/com.github.copilot/agents/")

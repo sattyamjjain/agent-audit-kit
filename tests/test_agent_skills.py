@@ -342,7 +342,11 @@ def test_the_workflow_validates_every_skill_with_a_pinned_skills_ref() -> None:
     doc = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
     steps = doc["jobs"]["skills-ref"]["steps"]
     runs = "\n".join(str(s.get("run", "")) for s in steps)
+    # The commit pins skills-ref itself (an editable install from it, with --no-deps);
+    # requirements/skills-ref.txt pins its dependencies by hash.
     assert re.search(
-        r"skills-ref @ git\+https://github\.com/agentskills/agentskills@[0-9a-f]{40}#subdirectory=skills-ref", runs
+        r"--no-deps .*-e \"git\+https://github\.com/agentskills/agentskills@[0-9a-f]{40}"
+        r"#egg=skills-ref&subdirectory=skills-ref\"", runs.replace("\\\n", " "),
     ), runs
+    assert "--require-hashes -r requirements/skills-ref.txt" in runs
     assert "skills-ref validate" in runs and "integrations/plugin/skills/*/" in runs

@@ -4,6 +4,11 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    # requirements/ is the uv entry's below: its files are `uv pip compile
+    # --universal` output, which this ecosystem would recompile with pip-compile
+    # for one Python only.
+    exclude-paths:
+      - "requirements/**"
     ignore:
       # ruff's minor is pinned in pyproject.toml (`ruff>=0.15,<0.17`) so CI lint
       # stays reproducible. A new ruff minor adds rules that turn CI red without a
@@ -15,6 +20,31 @@ updates:
         update-types:
           - "version-update:semver-minor"
           - "version-update:semver-major"
+
+  # The hash-pinned installs CI, the image and the fuzz build run
+  # (requirements/*.txt, compiled from the *.in beside each; requirements/dev.in
+  # says how). Dependabot recompiles each .txt with the `uv pip compile` flags
+  # its header names, so --universal, --python-version and --generate-hashes
+  # carry over. The *.in files repeat pyproject.toml's dependencies, so a floor
+  # moved there moves here by hand (tests/test_ci_requirements.py holds them
+  # equal). One grouped PR for the lot.
+  - package-ecosystem: "uv"
+    directory: "/requirements"
+    schedule:
+      interval: "weekly"
+    groups:
+      ci-requirements:
+        patterns:
+          - "*"
+    ignore:
+      # As in the pip entry above: a ruff minor is a reviewed adoption.
+      - dependency-name: "ruff"
+        update-types:
+          - "version-update:semver-minor"
+          - "version-update:semver-major"
+      # release.yml's PYPI_ATTESTATIONS_VERSION and docs/verify.md name this
+      # release, so it moves with them, by hand.
+      - dependency-name: "pypi-attestations"
 
   - package-ecosystem: "github-actions"
     directory: "/"
@@ -51,8 +81,9 @@ updates:
 
   # The VS Code extension: TypeScript, with one runtime dependency
   # (vscode-languageclient, pinned exactly because the .vsix ships it) and the
-  # rest dev-only. Its package-lock.json is gitignored, so these PRs move the
-  # versions in vscode-extension/package.json. One grouped PR for the lot.
+  # rest dev-only. CI installs it with `npm ci` from the committed
+  # package-lock.json, so these PRs move package.json and the lockfile together.
+  # One grouped PR for the lot.
   - package-ecosystem: "npm"
     directory: "/vscode-extension"
     schedule:
@@ -73,6 +104,21 @@ updates:
       # runtime lacks, so majors move by hand too.
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
+
+  # The Pyodide release playground.yml installs with `npm ci` from a committed
+  # lockfile. The release moves by hand with PLAYGROUND_PYODIDE_VERSION, which
+  # docs/playground/ loads, so only what it pulls in moves here. Claude Code's
+  # lockfile (.github/tools/claude-code/) has no entry: it pulls in only its own
+  # platform packages, at its own version, which moves by hand with
+  # agent-plugin.yml's CLAUDE_CODE_VERSION (docs/agent-plugin.md cites it).
+  - package-ecosystem: "npm"
+    directory: "/.github/tools/pyodide"
+    schedule:
+      interval: "weekly"
+    allow:
+      - dependency-type: "all"
+    ignore:
+      - dependency-name: "pyodide"
 
   # The Zed extension (editors/zed/, Rust built to WebAssembly). Cargo.lock is
   # committed, and zed-extension.yml builds with --locked, so this is how its

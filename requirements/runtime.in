@@ -1,0 +1,16 @@
+# agent-audit-kit's runtime dependencies, as pyproject.toml declares them
+# (tests/test_ci_requirements.py holds the two equal). The workflows that run the
+# CLI from the checkout, the ClusterFuzzLite build and the CI-template render
+# install runtime.txt with `pip install --require-hashes`, then the package itself
+# with `--no-deps`, so every file pip fetches for them is one these hashes name.
+#
+# Every *.txt in this folder is compiled from the *.in of the same name, from
+# this folder, by the command at the top of the .txt; Dependabot's uv ecosystem
+# (.github/dependabot.yml) re-runs it with the same --universal and
+# --python-version when it moves a version:
+#
+#   cd requirements && uv pip compile --universal --python-version 3.9 \
+#     --generate-hashes --output-file runtime.txt runtime.in
+click>=8.1
+pyyaml>=6.0
+tomli>=2.0; python_version < '3.11'

@@ -1,0 +1,10 @@
+# The PEP 740 verifier release.yml's verify-attestations job runs against PyPI.
+# Its version is the job's PYPI_ATTESTATIONS_VERSION and the one docs/verify.md
+# tells users to install (tests/test_ci_requirements.py and
+# tests/test_release_supply_chain.py hold the three equal), so Dependabot leaves
+# it alone and it moves by hand; its dependencies still move. It needs Python
+# 3.11 or later.
+#
+#   cd requirements && uv pip compile --universal --python-version 3.11 \
+#     --generate-hashes --output-file pypi-attestations.txt pypi-attestations.in
+pypi-attestations==0.0.32

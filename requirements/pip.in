@@ -1,0 +1,7 @@
+# The pip that ci.yml's and release.yml's test jobs and build-and-attest.yml's
+# wheel job upgrade to before they install anything else. They ran
+# `pip install --upgrade pip`, which took whatever PyPI served.
+#
+#   cd requirements && uv pip compile --universal --python-version 3.9 \
+#     --generate-hashes --output-file pip.txt pip.in
+pip
