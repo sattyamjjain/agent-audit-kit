@@ -161,11 +161,13 @@ def test_tools_list_inspection_names_the_tool() -> None:
     assert tools_list_events("srv", {"tools": "nope"}) == [] and tools_list_events("srv", None) == []
 
 
-def test_proxy_help_says_experimental_and_never_blocks() -> None:
+def test_proxy_help_says_it_never_blocks() -> None:
     result = CliRunner().invoke(cli, ["proxy", "--help"])
     assert result.exit_code == 0
     text = " ".join(result.output.split())
-    assert "[experimental] Log-and-inspect proxy for one MCP server, Streamable HTTP or stdio." in text
+    assert "Log-and-inspect proxy for one MCP server, Streamable HTTP or stdio." in text
+    # Not experimental since the MCP TypeScript SDK client passed the real-client tests.
+    assert "experimental" not in text.lower()
     assert "Forwards everything unchanged; never blocks." in text
     for option in ("--target", "--stdio", "--name", "--port", "--log", "--log-bodies", "--no-inspect",
                    "--idle-timeout"):

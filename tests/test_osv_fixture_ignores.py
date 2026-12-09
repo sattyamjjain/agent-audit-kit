@@ -52,3 +52,14 @@ def test_manifest_names(tmp_path: Path) -> None:
     assert (project / "a" / mod.CONFIG_NAME).read_text(encoding="utf-8") == mod.CONTENT
     assert not (project / "b" / mod.CONFIG_NAME).exists()
     assert mod.problems(project) == []
+
+
+def test_scanned_fixtures_stay_scanned() -> None:
+    """The TypeScript proxy client's lockfile is installed and run in CI, so OSV and
+    Scorecard must keep reporting it: no override beside it, and the lockfile exists."""
+    mod = _module()
+    for rel in mod.SCANNED_FIXTURES:
+        directory = mod.FIXTURES / rel
+        assert any(mod.is_manifest(p.name) for p in directory.iterdir()), rel
+        assert not (directory / mod.CONFIG_NAME).exists(), rel
+        assert directory not in mod.manifest_dirs()

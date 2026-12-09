@@ -10,11 +10,14 @@ modes: "legacy" (`initialize`, a session id header, the GET stream, DELETE) and
 `Mcp-Method` / `Mcp-Name` headers). The same session also runs against the
 server directly, and the two must see the same things.
 
+The MCP TypeScript SDK client (`@modelcontextprotocol/client`, the second,
+independent client implementation) runs the same matrix against the same server
+shapes, where it is installed (tests/_mcp_ts_client.py says how, and how CI makes
+sure it ran rather than skipped). It ends a session with the SDK's
+`terminateSession()` (DELETE), as an application using that SDK would.
+
 SDK 1.x is not supported here: its client keeps asyncio state bound to the
 first event loop, so a second test's direct session (no proxy involved) hangs.
-
-The proxy stays experimental until a second, independent client (the
-TypeScript SDK) passes the same test.
 """
 
 from __future__ import annotations
@@ -27,11 +30,13 @@ import re
 import sys
 import threading
 import time
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 import pytest
 
+import _mcp_ts_client as ts_client
 from agent_audit_kit.proxy.http_proxy import ProxyConfig, ProxyServer, start_in_thread
 
 SDK_ERROR: str | None
@@ -158,19 +163,8 @@ def _events(log: Path) -> list[dict[str, Any]]:
 def test_real_client_through_the_proxy(tmp_path: Path, mode: str, json_response: bool, stateless: bool) -> None:
     if SDK_ERROR is not None:
         pytest.skip(f"MCP Python SDK 2.x is not importable here (it needs Python 3.10+): {SDK_ERROR}")
-    upstream = _Uvicorn(_server_app(json_response, stateless))
     log = tmp_path / "proxy.jsonl"
-    proxy: ProxyServer | None = None
-    try:
-        direct = _run(f"http://127.0.0.1:{upstream.port}/mcp", mode)
-        proxy, _thread = start_in_thread(ProxyConfig(target=f"http://127.0.0.1:{upstream.port}/mcp", port=0,
-                                                     log_path=log))
-        proxied = _run(f"http://127.0.0.1:{proxy.port}/mcp", mode)
-    finally:
-        if proxy is not None:
-            proxy.shutdown()
-            proxy.close()
-        upstream.stop()
+    direct, proxied = _direct_and_proxied(_server_app(json_response, stateless), log, lambda url: _run(url, mode))
 
     # The round trip is intact: everything the client saw equals what it saw directly.
     assert proxied.tools == direct.tools
@@ -181,7 +175,56 @@ def test_real_client_through_the_proxy(tmp_path: Path, mode: str, json_response:
     if not json_response:
         # The server streamed count's progress, and each event reached the client.
         assert proxied.progress == [1, 2, 3]
+    _check_log(log, mode, json_response, sessions=mode == "legacy" and not stateless)
 
+
+@pytest.mark.parametrize("stateless", [False, True], ids=["sessions", "stateless"])
+@pytest.mark.parametrize("json_response", [False, True], ids=["sse", "json"])
+@pytest.mark.parametrize("mode", ["legacy", "auto"])
+def test_typescript_client_through_the_proxy(tmp_path: Path, mode: str, json_response: bool,
+                                             stateless: bool) -> None:
+    ts_client.require(SDK_ERROR)
+    log = tmp_path / "proxy.jsonl"
+    labels = iter(("direct", "proxied"))
+
+    def session(url: str) -> dict[str, Any]:
+        errlog = tmp_path / f"{next(labels)}.err"
+        return ts_client.run(mode, ARGUMENT, ["--url", url], dict(os.environ), errlog, TIMEOUT)
+
+    direct, proxied = _direct_and_proxied(_server_app(json_response, stateless), log, session)
+
+    # The round trip is intact: everything the client saw equals what it saw directly.
+    assert proxied == direct
+    assert proxied["tools"] == ["count", "echo", "notes"]
+    assert proxied["echoed"] == [ARGUMENT] and not proxied["echoError"]
+    assert proxied["counted"] == ["counted"]
+    if not json_response:
+        assert proxied["progress"] == [1, 2, 3]
+    # A session exactly where the Python SDK client gets one: 2026-07-28 has none.
+    sessions = mode == "legacy" and not stateless
+    assert proxied["session"] is sessions
+    _check_log(log, mode, json_response, sessions=sessions)
+
+
+def _direct_and_proxied(app: Any, log: Path, session: Callable[[str], Any]) -> tuple[Any, Any]:
+    """Serve `app`, run `session(url)` against it directly, then through a proxy
+    that logs to `log`; return both results."""
+    upstream = _Uvicorn(app)
+    proxy: ProxyServer | None = None
+    try:
+        direct = session(f"http://127.0.0.1:{upstream.port}/mcp")
+        proxy, _thread = start_in_thread(ProxyConfig(target=f"http://127.0.0.1:{upstream.port}/mcp", port=0,
+                                                     log_path=log))
+        proxied = session(f"http://127.0.0.1:{proxy.port}/mcp")
+    finally:
+        if proxy is not None:
+            proxy.shutdown()
+            proxy.close()
+        upstream.stop()
+    return direct, proxied
+
+
+def _check_log(log: Path, mode: str, json_response: bool, sessions: bool) -> None:
     text = log.read_text(encoding="utf-8")
     events = _events(log)
     _check_messages(events, mode, json_response)
@@ -194,7 +237,7 @@ def test_real_client_through_the_proxy(tmp_path: Path, mode: str, json_response:
     assert {e["tool"] for e in inspected} == {"notes"}
     # The SDK's routing headers agree with its bodies; nothing failed inside the proxy.
     assert not [e for e in events if e["event"] in ("header-mismatch", "reader-error", "proxy-error", "refused")]
-    _check_sessions(events, text, sessions=mode == "legacy" and not stateless)
+    _check_sessions(events, text, sessions=sessions)
 
 
 def _check_messages(events: list[dict[str, Any]], mode: str, json_response: bool) -> None:

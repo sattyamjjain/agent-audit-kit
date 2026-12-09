@@ -1,4 +1,4 @@
-# MCP proxy (`aak proxy`, experimental)
+# MCP proxy (`aak proxy`)
 
 `aak proxy` sits between an MCP client and one MCP server, over the Streamable
 HTTP transport (`--target`) or over stdio (`--stdio`). It forwards every message
@@ -10,7 +10,7 @@ changing what they do.
 ```bash
 # The server listens on http://127.0.0.1:3000/mcp
 aak proxy --target http://127.0.0.1:3000/mcp
-# aak proxy [experimental] listening on http://127.0.0.1:8765/
+# aak proxy listening on http://127.0.0.1:8765/
 #   forwarding to http://127.0.0.1:3000/mcp
 #   event log: ~/.agent-audit-kit/proxy/20261206T091500-8765.jsonl
 ```
@@ -21,13 +21,16 @@ to the same path on the target's origin so OAuth discovery still works, and
 `/.aak-proxy/health`, which the proxy answers itself. Stop it
 with Ctrl+C, or run `aak kill` from another shell.
 
-It is experimental until a second, independent MCP client passes the real-client
-test. The official MCP Python SDK 2.x passes it today, as client and as server,
-over HTTP in both of its client modes and all four of its server shapes, and over
-stdio in both client modes. The TypeScript SDK client has a stdio test pinned to
-`@modelcontextprotocol/client` 2.4.0 that runs where that package is installed
-(`npm install` in `tests/fixtures/proxy_stdio/ts_client/`); the label goes once
-it passes.
+Two independent MCP client implementations pass the real-client tests, each
+session run through the proxy and directly against the same server, with the
+same results both ways: the official MCP Python SDK 2.x client and the official
+TypeScript SDK client (`@modelcontextprotocol/client` 2.4.0, pinned in
+`tests/fixtures/proxy_stdio/ts_client/`). Each runs in both of its protocol
+modes (`initialize`, and 2026-07-28 with `server/discover`), over HTTP against
+the four server shapes the MCP Python SDK 2.x server offers (event-stream or
+JSON answers, with or without sessions) and over stdio against that SDK's stdio
+server. CI runs both clients on every pull request. Other clients and servers
+are untested.
 
 ## stdio servers
 
@@ -89,7 +92,10 @@ The response comes back with the upstream's status code, reason, headers and
 body. The proxy sends each piece of the body as it arrives, so a
 `text/event-stream` answer reaches the client event by event and a long-lived
 stream (the GET stream, a 2026-07-28 `subscriptions/listen`) stays open as long
-as the server keeps it open.
+as the server keeps it open. The proxy notices a client that leaves such a
+stream only when the server next writes to it (the `end` line says
+`client-disconnected`) or when `--idle-timeout` passes with nothing sent; until
+then it keeps the upstream stream open.
 
 Protocol revisions:
 
