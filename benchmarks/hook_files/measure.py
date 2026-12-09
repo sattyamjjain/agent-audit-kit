@@ -6,8 +6,8 @@ the root included, is taken as a project root, so a client's hook file is found
 wherever a checked-out project would hold it, and so is a Codex plugin's or Gemini
 CLI extension's `hooks/hooks.json`. It prints JSON: per dialect, the files found,
 their handlers and the HIGH and CRITICAL findings by rule, and with `--findings`
-each such finding's file, rule and line for a blind adjudication sheet. It never
-prints a file's contents.
+each such finding's file, rule, line, dialect, severity and a SHA-256 of its evidence,
+which `sample.py` turns into the blind sheet. It never prints a file's contents.
 
 Usage:
     PYTHONPATH=. python benchmarks/hook_files/measure.py ROOT [ROOT ...] [--findings]
@@ -16,6 +16,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import sys
@@ -78,7 +79,10 @@ def measure(roots: list[Path]) -> dict[str, object]:
                     if finding.severity in GATING:
                         gating.setdefault(dialect, Counter())[finding.rule_id] += 1
                         hits.append({"file": (directory / display).relative_to(root).as_posix(),
-                                     "root": str(root), "rule": finding.rule_id, "line": finding.line_number})
+                                     "root": str(root), "rule": finding.rule_id, "line": finding.line_number,
+                                     "dialect": dialect, "severity": finding.severity.value,
+                                     "evidence_sha256": hashlib.sha256(
+                                         (finding.evidence or "").strip().encode("utf-8")).hexdigest()})
     return {
         "roots": [str(r) for r in roots],
         "directories": directories,
