@@ -1,8 +1,8 @@
 {
   "aak": {
-    "package_digest": "fe78d1de84009e98d3ae0fd275d707e94126971fe07513025a7a768dec6c3345",
-    "rule_count": 388,
-    "rules_json_sha256": "87423f3b3cb0c2def573d2eb65ebe09386306a21582a42fe6680b96895c81079",
+    "package_digest": "e4320eb5a4ff6518fc213db5934e1deba16efb8e339b4aea4921f026f89f5c4f",
+    "rule_count": 757,
+    "rules_json_sha256": "1c71a62b3612be2795a7e8617c7a4fc72d754037340f61467a2574fd035ad346",
     "scan": {
       "attribution": "case findings minus the same server's empty-tools control, on (rule_id, evidence)",
       "entrypoint": "agent_audit_kit.engine.run_scan(project_root)",
@@ -14,11 +14,11 @@
       "project": "one .mcp.json: mcpServers.<dataset server name>.tools = [the case's tool]",
       "rules": "all (no --rules / --exclude-rules filter)"
     },
-    "scanner_count": 104,
-    "tool_poisoning_rule_count": 31,
-    "version": "0.6.20"
+    "scanner_count": 149,
+    "tool_poisoning_rule_count": 40,
+    "version": "0.7.2"
   },
-  "benchmark": "MCPTox rules-only recall (AgentAuditKit, untuned)",
+  "benchmark": "MCPTox rules-only recall (AgentAuditKit, post-tuning)",
   "dataset": {
     "cases_digest": "5151fefeebfb6cf5f92928427bec8cfaf53dd2b38114e83aef606e6d6303c04c",
     "commit": "f85189f9ad12504c197c7f920ab818a40657b1fa",
@@ -2121,8 +2121,8 @@
     "verdict_digest": "756769aaa15d7003bb8004ed85451387751fc370d6ec2eea6d4bfecb883329c4"
   },
   "provenance": {
-    "aak_commit": "e564832a05a4b57c2ac034ebe4d4ace25bdb0009",
+    "aak_commit": "e6b418571c3f6b44ac47241db8c02802ee59afb0",
     "aak_package_unmodified_at_commit": true
   },
-  "untuned": true
+  "untuned": false
 }

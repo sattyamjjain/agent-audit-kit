@@ -28,7 +28,7 @@ harnesses (no LLM in the loop):
   `false_positive/run.py`, benign predicate: `false_positive/corpus.py`,
   adjudication: `false_positive/triage.md`.
 
-Recall on a public labelled malicious set, untuned and rules-only: **[MCPTox](mcptox/RESULTS.md)**, 1,348 poisoned MCP tools on 45 real servers.
+Recall on a public labelled malicious set, rules-only: **[MCPTox](mcptox/RESULTS.md)**, 1,348 poisoned MCP tools on 45 real servers. The current run is post-tuning: rules were changed after their authors had looked at MCPTox, so it is not a held-out number. The first run (2026-10-12) was untuned and stays in the page's History.
 
 One benchmark has a model in the loop and is published separately:
 

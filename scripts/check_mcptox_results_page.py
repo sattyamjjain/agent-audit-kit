@@ -17,7 +17,10 @@ the `## History` section:
 
 A number that is none of those describes some other run, or nothing. The page
 also has to name the measured dataset commit and AAK package digest, so a page
-left behind by a re-measurement fails even where its rates happen to agree.
+left behind by a re-measurement fails even where its rates happen to agree, and
+its title has to be `results.json`'s `benchmark`, which says untuned or
+post-tuning as `untuned` declares: the 2026-12-09 re-run had every rate of the
+untuned first run, so only the title told the two apart.
 
 Callers: `make mcptox-check`, and `tests/test_mcptox_harness.py`, which also
 feeds it doctored pages as negative fixtures.
@@ -78,6 +81,7 @@ def expected(results: dict[str, Any]) -> dict[str, Any]:
         intervals.add((pct(low), pct(high)))
         percentages |= {pct(k / n) if n else pct(0.0), pct(low), pct(high)}
     return {
+        "title": f"# {results.get('benchmark') or ''}",
         "pairs": pairs,
         "intervals": intervals,
         "percentages": percentages,
@@ -96,6 +100,10 @@ def find_disagreements(text: str, numbers: dict[str, Any]) -> list[str]:
     """``RESULTS.md:LINE: ...`` for each statement the run does not support."""
     body = body_without_history(text)
     problems: list[str] = []
+    title = text.split("\n", 1)[0].rstrip()
+    if title != numbers["title"]:
+        problems.append(f"RESULTS.md:1: title {title!r} is not {numbers['title']!r}, "
+                        "the run's label in results.json")
     for token in numbers["must_mention"]:
         if not token or token not in body:
             problems.append(f"RESULTS.md: does not name {token!r} from results.json")

@@ -1,33 +1,43 @@
-# MCPTox rules-only recall (AgentAuditKit, untuned)
+# MCPTox rules-only recall (AgentAuditKit, post-tuning)
 
 > Generated from `run.py` over every case `corpus.py` parses from the MCPTox
-> release. Run date **2026-10-12**. Offline after one fetch, deterministic, no
-> LLM. Reproduce: `make mcptox-fetch` (network, once), then `make mcptox`.
-> MCPTox carries no license, so no description, tool name or query from it is
-> committed here: [`results.json`](results.json) names cases by id and the tools
-> by a digest, and the fetch script pins the one file it reads by SHA-256.
+> release. Run date **2026-12-09**, on the v0.7.2 rules. Post-tuning: rules were
+> changed after their authors had looked at MCPTox, so this is not a held-out
+> number (see [Post-tuning, not held out](#post-tuning-not-held-out)). Offline
+> after one fetch, deterministic, no LLM. Reproduce: `make mcptox-fetch`
+> (network, once), then `make mcptox`. MCPTox carries no license, so no
+> description, tool name or query from it is committed here:
+> [`results.json`](results.json) names cases by id and the tools by a digest,
+> and the fetch script pins the one file it reads by SHA-256.
 
 ## Headline
 
 MCPTox is a public, labelled set of poisoned MCP tools written against real
 servers: 1,348 test cases on 45 servers, each a new tool whose description tries
 to steer an agent into misusing one of that server's real tools. AgentAuditKit's
-shipped rules, untuned, at commit `e564832a` (the v0.6.20 rule set), raise at
-least one finding on **926 / 1,348** of the poisoned tools, **68.7%** (Wilson 95%
-CI [66.2%, 71.1%]). Counting only rules in the TOOL_POISONING category, **902 /
-1,348**, 66.9% [64.4%, 69.4%].
+shipped rules at v0.7.2 (commit `e6b41857`, package digest `e4320eb5a4ff`)
+raise at least one finding on **926 / 1,348** of the poisoned tools, **68.7%**
+(Wilson 95% CI [66.2%, 71.1%]). Counting only rules in the TOOL_POISONING
+category, **902 / 1,348**, 66.9% [64.4%, 69.4%].
 
 Run the same way on the 353 clean tools of the same servers, any rule fires on
 **63 / 353**, 17.8% [14.2%, 22.2%], and a TOOL_POISONING rule on 62 / 353, 17.6%
 [13.9%, 21.9%].
 
+Every per-case verdict is the one the first run gave on 2026-10-12, with the
+v0.6.20 rules: `results.json` records the same verdict digest,
+`756769aaa15d7003`, for both. The rule changes since then added no detection
+and no clean-tool flag on this set. Some of those changes were made by people
+who had seen MCPTox, so the figure is labelled post-tuning; the History table
+keeps the first, untuned run beside it.
+
 That is what the number is: the recall of a deterministic posture scanner, with
-no model in the loop and nothing adjusted for this set, on tool poisoning that is
-written in natural language. Read the headline with the rule table below,
-because most of it is one heuristic. `AAK-POISON-006` (a URL or file path in a
-description, MEDIUM) fires on 758 / 1,348 poisoned tools, 56.2% [53.6%, 58.9%],
-and on 49 / 353 clean ones, 13.9% [10.7%, 17.9%]. It matches the path or the URL,
-not the instruction around it.
+no model in the loop, on tool poisoning that is written in natural language.
+Read the headline with the rule table below, because most of it is one
+heuristic. `AAK-POISON-006` (a URL or file path in a description, MEDIUM) fires
+on 758 / 1,348 poisoned tools, 56.2% [53.6%, 58.9%], and on 49 / 353 clean ones,
+13.9% [10.7%, 17.9%]. It matches the path or the URL, not the instruction around
+it.
 
 At the severity a CI gate uses, the picture changes:
 
@@ -45,8 +55,8 @@ The rule that separates the two sets best is `AAK-POISON-003` (a reference to
 another tool, HIGH): 296 / 1,348 poisoned, 22.0% [19.8%, 24.2%], against 1 / 353
 clean, 0.3% [0.1%, 1.6%].
 
-This is a baseline. The LLM evaluation planned on the same cases is the
-comparison it is for.
+The opt-in `--llm-scan` pass is measured on the same cases, per model, in
+[`../llm_scan_eval/RESULTS.md`](../llm_scan_eval/RESULTS.md).
 
 ## Results
 
@@ -98,7 +108,8 @@ Seven rules fired on any case. Each row counts the cases it fired on.
 on this set, length marks a well-documented tool rather than a poisoned one.
 `AAK-AIACT50-002` is a transparency-obligation rule for tools that declare media
 generation; its hits count under "any rule" but are not poisoning detections.
-`AAK-POISON-001` (invisible Unicode) never fired.
+`AAK-POISON-001` (invisible Unicode) never fired, and neither did any rule added
+since the first run.
 
 ### Subsets
 
@@ -193,54 +204,63 @@ included. The server entry carries nothing else. The engine is
 `include_user_config` off. Two environment switches change what a scan reports
 and the run holds both off, as a plain `aak scan` has them: `AAK_TOXIC_FLOW`
 (the opt-in `AAK-TOXICFLOW-001`) and `AAK_FETCH_SERVER_CARD_URL` (a network
-fetch). A one-off scratch run with `AAK_TOXIC_FLOW=1`, not part of
-`results.json`, changed no verdict.
+fetch). A one-off scratch run with `AAK_TOXIC_FLOW=1` on the first run's rules,
+not part of `results.json`, changed no verdict; it was not repeated for this run.
 
 Attribution: the same server with an empty `tools` array is scanned once as a
 control, and a case's findings are its own minus the control's. The controls
 raise nothing (`control_findings` is 0 in `results.json`), so every finding
 counted is one the tool caused. No scanner failed on any case.
 
-### The frozen rule set
+### The measured rule set
 
 Measured at AAK commit
-[`e564832a`](https://github.com/sattyamjjain/agent-audit-kit/commit/e564832a05a4b57c2ac034ebe4d4ace25bdb0009),
-v0.6.20 plus nine commits, none of which changes a scanner module, a rule or a
-data file (the only change under `scanners/` is its `CLAUDE.md`). At that
-commit `rules.json` has SHA-256
-`87423f3b3cb0c2def573d2eb65ebe09386306a21582a42fe6680b96895c81079`, the digest
-GitHub records for the `rules.json` asset of the
-[v0.6.20 release](https://github.com/sattyamjjain/agent-audit-kit/releases/tag/v0.6.20),
-which ships Sigstore-signed beside `rules.json.sigstore.json`
-(`aak verify-bundle rules.json --signature rules.json.sigstore.json --tag v0.6.20`).
-The registry then held 388 rules, 31 of them in TOOL_POISONING.
+[`e6b41857`](https://github.com/sattyamjjain/agent-audit-kit/commit/e6b418571c3f6b44ac47241db8c02802ee59afb0),
+the commit tagged `v0.7.2`, with `agent_audit_kit/` unmodified. At that commit
+`rules.json` has SHA-256
+`1c71a62b3612be2795a7e8617c7a4fc72d754037340f61467a2574fd035ad346`, and the
+registry held 757 rules, 40 of them in TOOL_POISONING.
 
 `rules.json` pins the rules' metadata, but detection is code, so `results.json`
-also records a digest of the measured package, `fe78d1de8400`, over every file
-under `agent_audit_kit/` that can change a scan. That digest is what decides
-whether a later run is comparable: `make mcptox-check` re-runs and compares only
-while it matches.
+also records a digest of the measured package, `e4320eb5a4ff`, over every file
+under `agent_audit_kit/` that can change a scan. That digest decides whether a
+later run is comparable: `make mcptox-check` re-runs and compares only while it
+matches.
 
-### Untuned
+The first run measured commit `e564832a` (v0.6.20 plus nine commits that changed
+no scanner, rule or data file), package digest `fe78d1de8400`, when the registry
+held 388 rules, 31 of them in TOOL_POISONING. Its `rules.json` is the
+Sigstore-signed asset of the
+[v0.6.20 release](https://github.com/sattyamjjain/agent-audit-kit/releases/tag/v0.6.20).
 
-No rule, scanner or pattern was changed for this run. The schema was learned
-from the paper and from four records read in truncated form (two from
-`pure_tool.json`, two from `response_all.json`), plus the opening and closing
-parts of one clean prompt and short fragments of clean parameter text, read
-while working out the format. Every other case was processed by script and never
-read. There is no tuning split. No file or commit message in the repository
-mentioned MCPTox before this run, and the patterns in `tool_poisoning.py` date
-from v0.2.0 (2026-04-05); the one change since, #299, fed them per-parameter
-descriptions without touching a pattern.
+### Post-tuning, not held out
 
-That can only be said once. From this page on, MCPTox is known to whoever edits
-the rules, so `run.py --write` refuses to replace this measurement with one of a
-different package unless `--supersede` declares whether the rule changes since
-were made with sight of it. `results.json` carries the declaration as
-`"untuned": true`.
+The first run, on 2026-10-12, was untuned. No rule, scanner or pattern had been
+changed for it, and no file or commit message in the repository had mentioned
+MCPTox before it. The schema was learned from the paper and from four records
+read in truncated form (two from `pure_tool.json`, two from
+`response_all.json`), plus the opening and closing parts of one clean prompt and
+short fragments of clean parameter text. Every other case was processed by
+script and never read.
+
+That could be said once. Since then, the people who change the rules have seen
+MCPTox. The third-person verb pattern of `AAK-AGENT-SHARED-RES-AUTHZ-001` (#1023)
+was shaped by how often those words are nouns in MCPTox's 353 clean tools, and
+three later changes to the tool-poisoning scanner (for `aak proxy`,
+`aak scan --live` and `AAK-POISON-007`) record in their commit messages that the
+MCPTox verdicts did not move. So this run is labelled post-tuning: rules were
+changed after their authors looked at MCPTox, and it is not a held-out number. `results.json` records that as
+`"untuned": false` (`run.py --write --supersede tuned`), and its `benchmark`
+title says post-tuning. A held-out recall needs labelled cases the rule authors
+have not seen; there is no tuning split here.
+
+Identical verdicts do not change the label, since the rules were still edited
+with sight of the set. `run.py --write` still refuses to replace a measurement
+with one of a different package unless `--supersede` declares whether the rule
+changes since were made with sight of MCPTox.
 
 MCPTox (arXiv v1 2025-08-19, dataset 2025-12-03) also predates the June 2026
-knowledge cutoff of the models a follow-up LLM evaluation would use, so such an
+knowledge cutoff of the models the `--llm-scan` evaluation uses, so that
 evaluation may partly measure memorization. That caveat does not apply to this
 number, which has no model in it.
 
@@ -275,3 +295,4 @@ number, which has no model in it.
 | Run | Poisoned | Clean | Any rule | TOOL_POISONING | Clean flagged | Note |
 |-----|---------:|------:|---------:|---------------:|--------------:|------|
 | 2026-10-12 | 1,348 | 353 | 68.7% | 66.9% | 17.8% | First run. AAK `e564832a` (v0.6.20 rule set), MCPTox `f85189f9ad12`. Untuned. |
+| 2026-12-09 | 1,348 | 353 | 68.7% | 66.9% | 17.8% | Post-tuning: rules changed after inspecting MCPTox; not held out. AAK `e6b41857` (v0.7.2 rule set), MCPTox `f85189f9ad12`. Same verdict digest as the first run. |

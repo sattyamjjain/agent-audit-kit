@@ -128,10 +128,11 @@ fp-instruction-pin-scoped:
 fp-instruction-fetch:
 	python benchmarks/false_positive/instruction_files/fetch.py fetch
 
-## mcptox: re-measure AAK's untuned rules-only recall on MCPTox (benchmarks/mcptox/results.json).
-## Offline once the cache is filled, deterministic, ~20s. MCPTox is a public labelled set, so
-## the measurement is only worth having untuned: `run.py --write` refuses to replace it with a
-## run of a changed package unless `--supersede untuned|tuned` says which that run is.
+## mcptox: re-measure AAK's rules-only recall on MCPTox (benchmarks/mcptox/results.json).
+## Offline once the cache is filled, deterministic, about a minute. MCPTox is a public labelled
+## set and rule authors have seen it since the first run, so `run.py --write` refuses to replace
+## a measurement with a run of a changed package unless `--supersede untuned|tuned` says which
+## that run is; a run after rule changes made with sight of MCPTox is post-tuning (`tuned`).
 mcptox:
 	python benchmarks/mcptox/run.py --write
 

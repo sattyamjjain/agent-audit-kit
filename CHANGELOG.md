@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The MCPTox recall is measured again on the v0.7.2 rules and published as a post-tuning number: rules were changed after their authors had looked at MCPTox, so it is not held out. Every per-case verdict is the one the first, untuned run gave on 2026-10-12 with the v0.6.20 rules (same verdict digest): any rule fires on 68.7% of the 1,348 poisoned tools and 17.8% of the 353 clean ones, a TOOL_POISONING rule on 66.9% of the poisoned tools, and none of the rules added since fired. `results.json` records `"untuned": false` and a `benchmark` title that says post-tuning, the page check fails a RESULTS.md whose title carries the other label, and the first run stays in the page's History.
 - AAK-MCP-003 carries the `aak fix --unsafe-fixes` rewrite AAK-SECRET-007 had: a literal under a secret-looking name in a server's `env` becomes `${NAME}` (`${env:NAME}` in VS Code's `servers`), for the variables AAK-MCP-003 reports. In the root `.mcp.json`, which AAK-SECRET-007 does not read, the rewrite is now on offer too, and leaves the values AAK-MCP-003 takes for a setting or a dummy as they are.
 
 ### Fixed
