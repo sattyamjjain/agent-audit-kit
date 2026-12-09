@@ -29,7 +29,9 @@ def _package(deps: dict[str, str], section: str = "dependencies") -> dict[str, s
 
 def test_every_vulnerable_manifest_fires_and_no_negative_one_does() -> None:
     hits = [f for f in run_scan(project_root=FIXTURES / "vulnerable", rules=[RULE_ID]).findings if f.rule_id == RULE_ID]
-    assert sorted({f.file_path for f in hits}) == sorted(p.name for p in (FIXTURES / "vulnerable").iterdir())
+    # osv-scanner.toml marks the fixture as intentionally vulnerable (scripts/sync_osv_ignores.py); it is no manifest.
+    manifests = [p.name for p in (FIXTURES / "vulnerable").iterdir() if p.name != "osv-scanner.toml"]
+    assert sorted({f.file_path for f in hits}) == sorted(manifests)
     assert all(f.line_number for f in hits)
     negative = run_scan(project_root=FIXTURES / "negative", rules=[RULE_ID]).findings
     assert [f for f in negative if f.rule_id == RULE_ID] == []

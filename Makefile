@@ -15,7 +15,7 @@ RESULTS  := $(RESEARCH)/results.json
 .PHONY: report corpus report-check report-pdf report-pdf-check report-figures-check count-check crosswalk crosswalk-check test lint typecheck repo-description \
         cli-reference cli-reference-check reference reference-check trust-pages trust-pages-check reviewed-dates-check surfaces surfaces-check editor-surfaces editor-surfaces-check plugin-files plugin-files-check osquery-pack osquery-pack-check \
         cve-latency cve-latency-check cve-latency-queue-check cve-latency-refresh \
-        remediation-corpus remediation-corpus-check \
+        remediation-corpus remediation-corpus-check osv-ignores osv-ignores-check \
         fp fp-check \
         fp-instruction fp-instruction-check fp-instruction-pin fp-instruction-pin-scoped fp-instruction-fetch \
         mcptox mcptox-check mcptox-fetch \
@@ -185,6 +185,14 @@ crosswalk:
 
 crosswalk-check:
 	@PYTHONPATH=. python scripts/sync_crosswalk.py --check
+
+## osv-ignores: mark every test-fixture manifest directory as intentionally vulnerable for
+## OSV-Scanner and Scorecard (one osv-scanner.toml per directory); osv-ignores-check reports drift
+osv-ignores:
+	@python scripts/sync_osv_ignores.py
+
+osv-ignores-check:
+	@python scripts/sync_osv_ignores.py --check
 
 ## cli-reference: regenerate the parts of docs/cli.md written from the Click commands
 ## (the command table with each command's network use, every option of every command
