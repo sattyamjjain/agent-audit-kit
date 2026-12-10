@@ -6,6 +6,11 @@ account or a post in the owner's name. Checked against the live repository on
 2026-12-06. Run `gh auth switch --user sattyamjjain` right before each write
 command: the active account can revert to a read-only one mid-session.
 
+Applied on 2026-12-09: step 1 (Step A) and step 6 (the Actions setting, then
+Step B). `gh api repos/sattyamjjain/agent-audit-kit/rules/branches/main --jq '.[].type'`
+prints `deletion`, `non_fast_forward`, `pull_request` and
+`required_status_checks`.
+
 ## 1. Main ruleset, Step A (before tagging 0.6.40)
 
 Step A blocks force-pushes to `main` and deleting it, nothing else. It has no
@@ -80,7 +85,7 @@ request into `main`.
 
 **a. Turn the setting on.** Settings > Actions > General > Workflow
 permissions: tick "Allow GitHub Actions to create and approve pull requests"
-and save. It is off today. Until it is on, each bot still pushes its branch
+and save. It has been on since 2026-12-09. While it is off, each bot still pushes its branch
 but GitHub refuses the pull request; the run stays green with a warning naming
 the setting, and its job summary links to the page that opens the pull request
 by hand.
