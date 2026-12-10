@@ -230,7 +230,7 @@ are the two head-on tools that survey found closest to this one._
 
 | Feature | AgentAuditKit | Snyk Agent Scan | Cisco mcp-scanner | Ramparts | Microsoft AGT |
 |---------|:---:|:---:|:---:|:---:|:---:|
-| **Rules** | <!-- rule-count:total -->776<!-- /rule-count --> | 20 codes (v0.5.x) / 15 risks (v0.6+), counted 2026-09-16 [†](#snyk-rule-count) | YARA, LLM and Cisco API analyzers; count not stated | 52 YARA patterns plus an LLM pass | N/A (runtime) |
+| **Rules** | <!-- rule-count:total -->777<!-- /rule-count --> | 20 codes (v0.5.x) / 15 risks (v0.6+), counted 2026-09-16 [†](#snyk-rule-count) | YARA, LLM and Cisco API analyzers; count not stated | 52 YARA patterns plus an LLM pass | N/A (runtime) |
 | MCP config scanning | Yes | Yes | Yes | Yes | Partial (discovery) |
 | Live server tool listing | No | Yes (after consent) | Yes | Yes (HTTP, SSE, stdio) | Yes (gateway) |
 | Hook and plugin scanning | Yes | Partial (finds plugins; hook content not scanned) | No | Partial (hooks in agent configs) | Not stated |
@@ -307,7 +307,7 @@ consumers can pick the right tool for their stack.
 |---|---|---|
 | License | Apache-2.0, OSS | Proprietary, Ultimate-tier paywall |
 | Distribution | PyPI, GitHub Action, GHCR image; VS Code and Zed extensions built from source, not on a marketplace | GitLab CI / Premium offering only |
-| Rule count | <!-- rule-count:total -->776<!-- /rule-count --> | Not publicly disclosed |
+| Rule count | <!-- rule-count:total -->777<!-- /rule-count --> | Not publicly disclosed |
 | OWASP Agentic Top 10 mapping | Per-rule, public JSON manifest | Claimed; mapping not published |
 | MCP Top 10 mapping | Per-rule | Not advertised |
 | AICM (CSA) mapping | Yes | Not advertised |

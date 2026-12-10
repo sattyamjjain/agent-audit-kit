@@ -10,7 +10,7 @@
 | MCP Configuration | 78 |
 | Taint Analysis | 49 |
 | Trust Boundaries | 49 |
-| Tool Poisoning | 40 |
+| Tool Poisoning | 41 |
 | Secret Exposure | 27 |
 | Transport Security | 27 |
 | Agent Config | 26 |
@@ -20,7 +20,7 @@
 | Agentic Skills (AST10) | 8 |
 | MCP Server Card | 4 |
 | Composition | 3 |
-| **Total** | **776** |
+| **Total** | **777** |
 
 <!-- END rules-summary -->
 
