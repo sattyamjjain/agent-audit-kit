@@ -126,5 +126,8 @@
     "typescript": "^7.0.2",
     "@vscode/vsce": "4.1.1",
     "ovsx": "1.4.0"
+  },
+  "overrides": {
+    "minimatch": "11.0.12"
   }
 }
