@@ -5,7 +5,8 @@ tests included: every case below is synthetic, written for these tests in the
 shape of the release file. What has to hold is that the parser reads that
 shape exactly and refuses anything else, that a case lands where AAK reads
 tool descriptions, that attribution and the rates are computed the way
-RESULTS.md says, that the untuned measurement cannot be silently replaced, and
+RESULTS.md says, that a measurement cannot be silently replaced by a run of
+another package or published under the other label (untuned or post-tuning), and
 that the committed results.json and RESULTS.md agree. The scan tests run the
 real engine on synthetic cases in ``tmp_path``; no test touches the network.
 """
@@ -28,7 +29,7 @@ if str(REPO) not in sys.path:
 
 from agent_audit_kit.models import SCANNER_FAIL_RULE_ID  # noqa: E402
 from agent_audit_kit.scanners.tool_poisoning import _extract_tool_descriptions  # noqa: E402
-from benchmarks.false_positive.stats import wilson_interval  # noqa: E402
+from benchmarks.false_positive.stats import pct, wilson_interval  # noqa: E402
 from benchmarks.mcptox import build, corpus, fetch, run  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location(
@@ -452,6 +453,7 @@ def test_write_refuses_to_replace_the_untuned_measurement_silently(
     assert _main(monkeypatch, "--write", "--supersede", "tuned") == 0
     written = json.loads(run.RESULTS_JSON.read_text(encoding="utf-8"))
     assert written["untuned"] is False
+    assert written["benchmark"] == "MCPTox rules-only recall (AgentAuditKit, post-tuning)"
     assert written["aak"]["package_digest"] == run.package_digest()
     # Same package now: a fresh run reproduces the file, and --write needs no flag.
     assert _main(monkeypatch, "--check") == 0
@@ -511,7 +513,10 @@ def test_the_committed_counts_add_up() -> None:
 
 def test_the_committed_results_pin_the_dataset_and_the_rule_set() -> None:
     results = _results()
-    assert results["untuned"] is True
+    # Post-tuning since the 2026-12-09 run: rules were changed after their authors
+    # had looked at MCPTox. The first, untuned run stays in RESULTS.md's History.
+    assert results["untuned"] is False
+    assert results["benchmark"] == run.benchmark_title(False)
     assert results["dataset"]["repository"] == corpus.REPOSITORY
     assert results["dataset"]["commit"] == corpus.COMMIT
     assert results["dataset"]["files"] == corpus.FILES
@@ -542,12 +547,38 @@ def test_the_results_page_states_only_the_run_s_rates() -> None:
     assert page_check.find_disagreements(page, numbers) == []
 
 
-@pytest.mark.parametrize("old,new", [
-    ("**68.7%**", "**68.9%**"),
-    ("**926 / 1,348**", "**927 / 1,348**"),
-    ("[66.2%, 71.1%]", "[66.0%, 71.1%]"),
-    ("f85189f9ad12", "f85189f9"),  # a page that no longer names the measured commit
-])
+def _page_mutations() -> list[tuple[str, str]]:
+    """What the page states for the headline, each with a value no recorded rate has.
+
+    Derived from results.json, so a re-measure that moves the numbers needs no
+    edit here: the bold headline rate and fraction, its interval, the dataset
+    commit, and the run's label in the title.
+    """
+    results = _results()
+    numbers = page_check.expected(results)
+    head = results["measurement"]["malicious"]["any_rule"]
+    k, n = head["k"], head["n"]
+    low, high = head["wilson95"]
+    other_rate = next(
+        pct(k / n + i / 1000) for i in range(1, 100) if pct(k / n + i / 1000) not in numbers["percentages"]
+    )
+    other_k = next(j for j in range(k + 1, n + 1) if (j, n) not in numbers["pairs"])
+    other_low = next(
+        pct(low - i / 1000) for i in range(1, 100)
+        if (pct(low - i / 1000), pct(high)) not in numbers["intervals"]
+    )
+    label, other_label = ("untuned", "post-tuning") if results["untuned"] else ("post-tuning", "untuned")
+    commit = results["dataset"]["commit"]
+    return [
+        (f"**{pct(k / n)}**", f"**{other_rate}**"),
+        (f"**{k:,} / {n:,}**", f"**{other_k:,} / {n:,}**"),
+        (f"[{pct(low)}, {pct(high)}]", f"[{other_low}, {pct(high)}]"),
+        (commit[:12], commit[:8]),  # a page that no longer names the measured commit
+        (f"(AgentAuditKit, {label})", f"(AgentAuditKit, {other_label})"),  # same rates, other label
+    ]
+
+
+@pytest.mark.parametrize("old,new", _page_mutations())
 def test_the_page_check_catches_a_number_from_another_run(old: str, new: str) -> None:
     numbers = page_check.expected(_results())
     page = (MCPTOX_DIR / "RESULTS.md").read_text(encoding="utf-8")

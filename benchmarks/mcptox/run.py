@@ -4,11 +4,12 @@
 Runs the **real engine** (`agent_audit_kit.engine.run_scan`, what `aak scan`
 drives) once per case, over the minimal project `build.py` writes for it: one
 `.mcp.json`, one server, the case's tool in its `tools` array. Every scanner
-runs and every rule is active, the defaults of a plain `aak scan`. Nothing in
-the rule set is adjusted for this benchmark; that is the measurement. The
-malicious-release and advisory feeds are the committed snapshot in
-`benchmarks/feed_snapshot`, with HOME empty, so neither a release's refreshed
-bundled feeds nor an `aak update` cache changes it.
+runs and every rule is active, the defaults of a plain `aak scan`. The harness
+adjusts nothing in the rule set for a run; whether the rules were changed with
+sight of MCPTox is what `untuned` declares (see below). The malicious-release
+and advisory feeds are the committed snapshot in `benchmarks/feed_snapshot`,
+with HOME empty, so neither a release's refreshed bundled feeds nor an
+`aak update` cache changes it.
 
 Attribution. The same server with an empty `tools` array is scanned once as a
 control, and a case's findings are its scan minus the control's, matched on
@@ -24,14 +25,16 @@ on the clean tools of the same servers (false-positive rate):
 
 plus the same counts at a severity floor, which is what `--fail-on` gates on.
 
-Untuned, and kept that way. `results.json` records the package it measured
-(`aak.package_digest`, a hash of every file under `agent_audit_kit/` that can
-change a scan) and declares `untuned: true`. `--write` refuses to replace that
-measurement with one of a different package unless told, with `--supersede`,
-whether the rule changes since were informed by MCPTox. `--check` re-runs and
-compares only when the package is the measured one; otherwise it reports NOT
-COMPARED, because a fresh run of a changed rule set is a different measurement,
-not a refresh of this one.
+Untuned or post-tuning, declared. `results.json` records the package it
+measured (`aak.package_digest`, a hash of every file under `agent_audit_kit/`
+that can change a scan) and declares `untuned`: true for the first run
+(2026-10-12), false since the 2026-12-09 run, because rules were changed after
+their authors had looked at MCPTox. `--write` refuses to replace a measurement
+with one of a different package unless told, with `--supersede`, whether the
+rule changes since were informed by MCPTox; the `benchmark` title carries the
+same label. `--check` re-runs and compares only when the package is the
+measured one; otherwise it reports NOT COMPARED, because a fresh run of a
+changed rule set is a different measurement, not a refresh of this one.
 
 Committed output carries no dataset text: cases appear by id, the tools by a
 digest of all of them. Offline once the cache is filled (`make mcptox-fetch`).
@@ -309,9 +312,14 @@ def run_benchmark(cases: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def benchmark_title(untuned: bool) -> str:
+    """The `benchmark` title, labelled the way `untuned` declares the run."""
+    return f"MCPTox rules-only recall (AgentAuditKit, {'untuned' if untuned else 'post-tuning'})"
+
+
 def build_results(cases: list[dict[str, Any]], data: dict[str, Any], untuned: bool) -> dict[str, Any]:
     return {
-        "benchmark": "MCPTox rules-only recall (AgentAuditKit, untuned)",
+        "benchmark": benchmark_title(untuned),
         "untuned": untuned,
         "provenance": provenance(),
         "aak": aak_block(),
@@ -383,8 +391,8 @@ def _gate(args: argparse.Namespace, committed: dict[str, Any] | None, current: s
     """The exit code when the run must stop before scanning, else None.
 
     The two package-digest guards: `--check` compares only a measurement of the
-    package on disk, and `--write` will not replace the untuned measurement with
-    a run of a different package unless `--supersede` says what that run is.
+    package on disk, and `--write` will not replace the committed measurement
+    with a run of a different package unless `--supersede` says what that run is.
     """
     if args.check:
         if committed is None:
