@@ -144,7 +144,12 @@ a tag.
 
 `REPO_ADMIN_TOKEN` is a fine-grained PAT with **Administration: write** on this
 repository. The default `GITHUB_TOKEN` cannot set a repo description, which is
-the whole reason this was manual.
+the whole reason this was manual. Administration write is close to owner power:
+it can delete the repository, change its visibility, delete the `main` ruleset,
+add collaborators or deploy keys, and remove the `distribution` environment's
+reviewer, and this token would sit in a job that runs on every tag with no
+reviewer. The maintainer does not set it (nor `METADATA_SYNC_TOKEN`, which needs
+the same permission), and pastes the printed line instead.
 
 This paragraph previously read "Manual is acceptable until v0.4.0; wire it
 then." It stayed manual through v0.4.0, v0.5.0 and v0.5.1, and on 2026-09-12 the
@@ -349,16 +354,27 @@ hooks, for OpenAI's plugin directory.
    4. In that environment, add the variable `VSCE_TRUSTED_PUBLISHING` with the
       value `true`. The job publishes only when it is set, so set it after the
       policy exists.
+   The workflow has no token path for the Marketplace: Azure DevOps retired
+   global personal access tokens on 2026-12-01, and trusted publishing needs no
+   stored secret.
 3. Open VSX (O3-4).
    1. Create an eclipse.org account with the same GitHub login and sign the
       publisher agreement on open-vsx.org.
    2. Create the namespace (`npx ovsx create-namespace sattyamjjain -p <token>`)
       and claim its ownership.
-   3. Either register this repository's `release.yml` as a trusted publisher of
-      the namespace (with the environment `vscode-marketplace` if you pin one)
-      and add the variable `OVSX_TRUSTED_PUBLISHING` with the value `true` to
-      the `vscode-marketplace` environment, or save an Open VSX access token as
-      the secret `OVSX_PAT` in that environment. A token wins when both are set.
+   3. Publish the first version with an access token. Open VSX lets a trusted
+      publisher in only when the namespace has an owner, the publisher
+      agreement is signed and the extension has at least one active version,
+      so a new extension cannot start with trusted publishing. Publishing a
+      release's `.vsix` from your own machine with `OVSX_PAT` in the
+      environment keeps the token out of GitHub; saving it as the
+      `vscode-marketplace` environment's secret `OVSX_PAT` and letting a tag
+      publish works too.
+   4. Then register this repository's `release.yml` as the extension's trusted
+      publisher (environment `vscode-marketplace`), add the variable
+      `OVSX_TRUSTED_PUBLISHING` with the value `true` to that environment, and
+      delete the `OVSX_PAT` secret if you saved one: a token wins when both are
+      set.
 4. MCP Registry: nothing. The workflow's OIDC token proves the
    `io.github.sattyamjjain/` namespace on the first run.
 5. Homebrew tap and Scoop bucket (O4-7).
@@ -368,7 +384,9 @@ hooks, for OpenAI's plugin directory.
       job names on its first run, with no reviewer, so create it first.
    2. Create the public repositories `sattyamjjain/homebrew-tap` and
       `sattyamjjain/scoop-bucket`, each with a first commit on `main` (a
-      README is enough; the jobs check out the default branch).
+      README is enough; the jobs check out the default branch). Make the bucket
+      a plain repository, not one from Scoop's BucketTemplate: the template's
+      scheduled autoupdate would rewrite the manifest the release job writes.
    3. For each, create a fine-grained token with Contents: write on that one
       repository and nothing else, and save them in the `distribution`
       environment as the secrets `HOMEBREW_TAP_TOKEN` and `SCOOP_BUCKET_TOKEN`.
@@ -387,7 +405,11 @@ hooks, for OpenAI's plugin directory.
       "New package: Sattyamjjain.AgentAuditKit version X"
       rendered/winget/manifests/s/Sattyamjjain/AgentAuditKit/X` (or build the
       set with `wingetcreate new`), and answer Microsoft's review until the
-      pull request merges.
+      pull request merges. Without a Windows machine, fork
+      `microsoft/winget-pkgs` on the web, upload the three files to
+      `manifests/s/Sattyamjjain/AgentAuditKit/X/` on a new branch of the fork,
+      and open the pull request with the same title; its validation pipeline
+      is then the first check.
    3. Create a classic token with the `public_repo` scope (wingetcreate opens
       each pull request from that account's fork of `microsoft/winget-pkgs`)
       and save it in the `distribution` environment as the secret
@@ -413,14 +435,21 @@ changes.
 4. Codex and ChatGPT plugin directory: complete the verified developer identity
    at platform.openai.com, then upload `agent-audit-kit-codex-X.zip` from the
    GitHub Release through "Submit desktop-only plugins". The zip carries no
-   hooks, which that directory does not accept.
+   hooks, which that directory does not accept. Its `mcp.json` starts a local
+   stdio server, and OpenAI takes local MCP submissions only from partners an
+   OpenAI representative has allowlisted; a package without `mcp.json`, marked
+   `requires_local_executor`, is the self-serve route, and a skills-only plugin
+   cannot add an MCP server later.
 5. Copilot `awesome-copilot`: open an external-plugin issue (not a pull request
    to `plugins/external.json`) naming the mirror repository,
    `source.source: "github"`, tag `vX` and the 40-hex commit the Mirror the
    agent plugin job printed.
-6. Grok Build marketplace: submit the mirror repository at
-   cursor.com/marketplace/publish.
-7. Kiro: submit the mirror repository's URL at kiro.dev/powers/submit.
+6. Grok Build marketplace: open a pull request to `xai-org/plugin-marketplace`
+   adding one remote-source entry to `.grok-plugin/marketplace.json`, pinned
+   to a 40-hex commit, as its CONTRIBUTING.md describes. Its keywords must name
+   the product, not generic terms.
+7. Kiro: submit the mirror repository's URL at kiro.dev/registry/submit
+   (kiro.dev/powers/submit redirects there).
 8. Zed: open a pull request to `zed-industries/extensions` that adds this
    repository as the submodule `extensions/agent-audit-kit-lsp`, an
    `extensions.toml` entry `[agent-audit-kit-lsp]` with
@@ -436,8 +465,8 @@ changes.
     out the releases before the first one with binaries, following that
     repository's contributing guide. Users then run
     `aqua g -i sattyamjjain/agent-audit-kit`.
-12. mise (once, after the aqua entry merges): open a pull request to
-    `jdx/mise` adding a registry entry that maps `agent-audit-kit` to
-    `aqua:sattyamjjain/agent-audit-kit`, in the format its registry uses at
-    the time. Until then, `mise use github:sattyamjjain/agent-audit-kit`
-    reads the release assets directly.
+12. mise: nothing to submit. mise accepts no outside pull requests, and its
+    registry normally takes tools with thousands of stars. Users run
+    `mise use github:sattyamjjain/agent-audit-kit`, which reads the release
+    assets directly, or `mise use aqua:sattyamjjain/agent-audit-kit` once the
+    aqua entry merges.
