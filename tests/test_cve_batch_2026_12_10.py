@@ -264,9 +264,10 @@ def test_the_older_auth_fetch_rule_points_at_the_new_one() -> None:
 
 
 def test_the_siyuan_rule_names_the_joined_record() -> None:
-    """One fix (3.8.12), one rule: CVE-2026-147633 joins the 145600 rule and the rule keeps HIGH."""
+    """One fix (3.8.12), one rule: CVE-2026-147633 joins the 145600 rule and the rule keeps HIGH.
+    CVE-2026-147635 joined it later the same day (tests/test_cve_batch_2026_12_10_b.py)."""
     rule = RULES[SIYUAN_PIN]
-    assert rule.cve_references == ["CVE-2026-145600", SIYUAN]
+    assert rule.cve_references == ["CVE-2026-145600", SIYUAN, "CVE-2026-147635"]
     assert rule.severity is Severity.HIGH and SIYUAN in rule.description
     assert "from 3.8.9 a cyclic PDF page tree crashes the kernel" in rule.title
     assert "v3.8.12-alpha.1 (2026-11-21), built before the PDF fix, reads as 3.8.12 and is not reported" in (
@@ -275,8 +276,9 @@ def test_the_siyuan_rule_names_the_joined_record() -> None:
 
 
 def test_the_metamcp_rule_names_the_joined_record() -> None:
+    """CVE-2026-149103 joined it later the same day (tests/test_cve_batch_2026_12_10_b.py)."""
     rule = RULES[METAMCP_PIN]
-    assert rule.cve_references == ["CVE-2026-79538", "CVE-2026-79537", METAMCP]
+    assert rule.cve_references == ["CVE-2026-79538", "CVE-2026-79537", METAMCP, "CVE-2026-149103"]
     assert rule.severity is Severity.CRITICAL and METAMCP in rule.description
     assert "API keys made for other users" in rule.title
 
@@ -323,10 +325,12 @@ def test_image_rows(rule_id: str, image: str, floor: tuple[int, ...], introduced
 
 
 def test_the_siyuan_rows_split_at_3_8_9() -> None:
+    """The 3.8.6 split is CVE-2026-147635's, which joined later the same day."""
     rows = _image_rows(SIYUAN_PIN)
     assert [(r.introduced, r.floor, r.floating_affected, r.cves) for r in rows] == [
-        ((3, 7, 3), (3, 8, 9), False, ("CVE-2026-145600",)),
-        ((3, 8, 9), (3, 8, 12), False, ("CVE-2026-145600", SIYUAN)),
+        ((3, 7, 3), (3, 8, 6), False, ("CVE-2026-145600",)),
+        ((3, 8, 6), (3, 8, 9), False, ("CVE-2026-145600", "CVE-2026-147635")),
+        ((3, 8, 9), (3, 8, 12), False, ("CVE-2026-145600", SIYUAN, "CVE-2026-147635")),
     ]
 
 
@@ -334,7 +338,7 @@ def test_the_metamcp_rows_split_at_2_2_0() -> None:
     rows = _image_rows(METAMCP_PIN)
     assert [(r.introduced, r.floor, r.floating_affected, r.cves) for r in rows] == [
         (None, (2, 2, 0), False, ("CVE-2026-79538", "CVE-2026-79537")),
-        ((2, 2, 0), (2, 4, 23), True, ("CVE-2026-79538", "CVE-2026-79537", METAMCP)),
+        ((2, 2, 0), (2, 4, 23), True, ("CVE-2026-79538", "CVE-2026-79537", METAMCP, "CVE-2026-149103")),
     ]
 
 
@@ -705,13 +709,20 @@ def test_the_watcher_files_none(tmp_path: Path) -> None:
     assert _dry_run(w, LEDGER, tmp_path / "state.json") == []
 
 
+# The 2026-12-10 (b) section cites six of this section's records, by id or through a rule id.
+_LATER_B = re.compile(r"\n## 2026-12-10 \(b, (?:unreleased|v\d+\.\d+\.\d+)\): 19 records the watcher has not filed")
+
+
 def test_without_this_section_the_watcher_would_file_all_22(tmp_path: Path) -> None:
-    """Not vacuous: on the ledger with this section cut out, the dry run files every record."""
+    """Not vacuous: on the ledger with this section, and the (b) section that cites it, cut out,
+    the dry run files every record."""
     text = LEDGER.read_text(encoding="utf-8")
-    start = _HEADING.search(text)
-    assert start
-    end = text.index("\n## ", start.start() + 1)
-    (tmp_path / "ledger.md").write_text(text[:start.start()] + text[end:], encoding="utf-8")
+    for heading in (_HEADING, _LATER_B):
+        start = heading.search(text)
+        assert start
+        end = text.index("\n## ", start.start() + 1)
+        text = text[:start.start()] + text[end:]
+    (tmp_path / "ledger.md").write_text(text, encoding="utf-8")
     assert _dry_run(_watcher(), tmp_path / "ledger.md", tmp_path / "state.json") == sorted(ISSUES)
 
 

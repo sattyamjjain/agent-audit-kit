@@ -670,6 +670,22 @@ available) before shipping:
     each named from its own release: CVE-2026-147798 and CVE-2026-147800 from 1.0.0,
     CVE-2026-147797 from 1.0.104, CVE-2026-147795 from 1.0.127, CVE-2026-147796 from
     1.0.164. npm only, a stated version required)
+  - @arcede/air-sdk                >= 0.4.0, no fixed npm release  (CVE-2026-147570; the MCP
+    `extract_content` tool reads any path. The fix is on no registry and 0.4.1 is npm's
+    newest, so an unversioned reference is reported; npm only)
+  - @bytebase/dbhub                0.22.6 <= v < 2.1.1  (CVE-2026-147691; a quoted, bracketed
+    or backticked SQLite PRAGMA name passes the read-only check. npm only, a stated version
+    required; the image is a row in container_image_pins)
+  - brilliant-directories-mcp      6.54.0 <= v < 6.59.648  (CVE-2026-148510; the image
+    dimension check fetches any address and follows redirects. npm only, a stated version
+    required)
+  - mcp-atlassian                  < 0.24.9  (CVE-2026-149066; unencoded Confluence ids reach
+    other REST sub-resources. PyPI only, a stated version required; the image is a row in
+    container_image_pins)
+  - pydantic-ai, pydantic-ai-slim  1.106.0 <= v < 1.107.12 and 2.0.0 <= v < 2.80.0, and
+    pydantic-ai-harness 0.65.0 <= v < 0.80.0  (CVE-2026-148247; client-submitted file URLs
+    that the model provider resolves with the application's credentials. PyPI only, a
+    stated version required)
 
 CVEs without a pinnable PyPI/npm artifact (aerostack-mcp SSRF, MaxKB stdio
 command-injection, mastergo-magic-mcp path-traversal/SSRF with no vendor fix,
@@ -3915,6 +3931,62 @@ _PINS: tuple[_Pin, ...] = (
          records=(("CVE-2026-147799", (0, 9, 18)), ("CVE-2026-147798", (1, 0, 0)),
                   ("CVE-2026-147800", (1, 0, 0)), ("CVE-2026-147797", (1, 0, 104)),
                   ("CVE-2026-147795", (1, 0, 127)), ("CVE-2026-147796", (1, 0, 164)))),
+    # --- 2026-12-10 (b): records the watcher held after batch a ---
+    # air-sdk (npm `@arcede/air-sdk`, ArcedeDev): the MCP `extract_content` tool passes the
+    # `file_path` it is given to `fsp.readFile` with no base directory (CVE-2026-147570,
+    # LOW, VulDB). Read in npm's tarballs: 0.3.1 has no `extract_content`; 0.4.0 and 0.4.1,
+    # the newest, read any path. The fix, 362064cf (PR 3), and the repository's 0.4.2
+    # version bump after it are on no registry, so no npm release is fixed: the floor names
+    # the repository's 0.4.2 and an unversioned reference is reported. PyPI's `air-sdk` is
+    # NVIDIA's, and npm's unscoped `air-sdk` another project.
+    _Pin("AAK-MCP-AIRSDK-CVE-2026-147570-001", "@arcede/air-sdk", ("@arcede/air-sdk",),
+         (0, 4, 2), introduced=(0, 4, 0),
+         fix_label="no npm release: 0.4.1, the newest, reads any path; the fix is in the "
+                   "repository's 0.4.2, unpublished (affected from 0.4.0)",
+         ecosystem="js", no_release=True),
+    # DBHub: from 0.22.6 the read-only check lets SQLite PRAGMA statements through and refuses
+    # setters by the bare pragma name, so a quoted, bracketed or backticked name sets one
+    # (CVE-2026-147691, MEDIUM, VulnCheck). Read in npm's dist: 0.22.5 has no `pragma` in the
+    # SQLite read-only keywords; 0.22.6 adds it with the setter check, which 2.1.0 keeps;
+    # 2.1.1 (672979b0, PR 564) refuses quoted and mutating pragmas. Its own rule: no DBHub
+    # row has this fix. `latest` (2.2.0) is fixed. The image is a row in
+    # container_image_pins.
+    _Pin("AAK-MCP-DBHUB-CVE-2026-147691-001", "@bytebase/dbhub", ("@bytebase/dbhub",),
+         (2, 1, 1), introduced=(0, 22, 6), fix_label="2.1.1 (affected from 0.22.6)",
+         requires_version=True, ecosystem="js"),
+    # brilliant-directories-mcp (npm): the wrapper's own image-dimension check fetches the
+    # URL it is given with `redirect: "follow"` and no address check (CVE-2026-148510,
+    # MEDIUM, VulDB). Read in npm's tarballs: 6.53.18 has no such check; 6.54.0 adds
+    # `getImageDimensions`, renamed `fetchImageDimensionsForUrl` in 6.57.0; 6.59.647 still
+    # fetches any address; 6.59.648 (f5823de8) fetches only public addresses. `latest`
+    # (6.59.792) is fixed. Not on PyPI.
+    _Pin("AAK-MCP-BRILLIANTDIRECTORIES-CVE-2026-148510-001", "brilliant-directories-mcp",
+         ("brilliant-directories-mcp",), (6, 59, 648), introduced=(6, 54, 0),
+         fix_label="6.59.648 (affected from 6.54.0)", requires_version=True, ecosystem="js"),
+    # mcp-atlassian: Confluence page, content, space and attachment ids reach REST URLs
+    # unencoded, so `/`, `?` and `#` in an id address another sub-resource, by POST too in
+    # READ_ONLY_MODE (CVE-2026-149066, MEDIUM, GHSA-v86x-v63q-987r). Read at the tags: 0.1.1,
+    # the oldest, passes the id raw; 0.24.8 encodes it only at some call sites; 0.24.9
+    # (eb092ae5) encodes it at every one. Its own rule: the older rows end at 0.22.0 and
+    # 0.24.1. `latest` (0.24.10) is fixed. The image is a row in container_image_pins.
+    _Pin("AAK-MCP-ATLASSIAN-CVE-2026-149066-001", "mcp-atlassian", ("mcp-atlassian",),
+         (0, 24, 9), fix_label="0.24.9", requires_version=True, ecosystem="py"),
+    # Pydantic AI: `sanitize_messages` and the UI adapters kept a client-submitted https file
+    # URL that the model provider resolves with the application's credentials, such as a
+    # Gemini Files API URL, and the harness's AskUser notes refused only one form of it
+    # (CVE-2026-148247, MEDIUM, GHSA-hhg5-78fg-8wp7). The advisory and NVD name 1.106.0 to
+    # 1.107.11 and 2.0.0b6 to 2.79.0 of `pydantic-ai` and `pydantic-ai-slim`, fixed in
+    # 1.107.12 and 2.80.0, and `pydantic-ai-harness` 0.65.0 to 0.79.0, fixed in 0.80.0. Its
+    # own rule: no row has the 1.107.12 fix. The 2.0.0 betas read as 2.0.0. `latest` (2.80.0,
+    # harness 0.80.0) is fixed. Not an MCP surface.
+    _Pin("AAK-PYDANTICAI-CVE-2026-148247-001", "pydantic-ai / pydantic-ai-slim",
+         ("pydantic-ai", "pydantic-ai-slim"), (1, 107, 12), introduced=(1, 106, 0),
+         also=(((2, 0, 0), (2, 80, 0)),),
+         fix_label="1.107.12, or 2.80.0 on the 2.x line (affected from 1.106.0)",
+         requires_version=True, ecosystem="py"),
+    _Pin("AAK-PYDANTICAI-CVE-2026-148247-001", "pydantic-ai-harness", ("pydantic-ai-harness",),
+         (0, 80, 0), introduced=(0, 65, 0), fix_label="0.80.0 (affected from 0.65.0)",
+         requires_version=True, ecosystem="py"),
 )
 
 # The manifests and lockfiles at the project root, then every MCP server config

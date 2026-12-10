@@ -71,7 +71,8 @@ def test_each_pin_carries_its_cves_and_severity() -> None:
         "CVE-2026-101084", "CVE-2026-101062", "CVE-2026-103758", "CVE-2026-101064",
         "CVE-2026-101063",
     ]
-    assert RULES[METAMCP].cve_references == ["CVE-2026-79538", "CVE-2026-79537", "CVE-2026-149102"]
+    assert RULES[METAMCP].cve_references == [
+        "CVE-2026-79538", "CVE-2026-79537", "CVE-2026-149102", "CVE-2026-149103"]
     assert RULES[HEYM].cve_references == ["CVE-2026-100858"]
     assert RULES[MARK3LABS_FS].cve_references == ["CVE-2026-79534"]
     assert [RULES[r].severity.value for r in (OBOT, METAMCP, HEYM, MARK3LABS_FS)] == [
@@ -792,6 +793,7 @@ N8NMCP = "AAK-MCP-N8NMCP-CVE-2026-54052-001"
 ATL_27825 = "AAK-MCP-ATLASSIAN-CVE-2026-27825-001"
 ATL_27826 = "AAK-MCP-ATLASSIAN-CVE-2026-27826-001"
 ATL_73498 = "AAK-MCP-ATLASSIAN-CVE-2026-73498-001"
+_ATL_HERE = (ATL_27825, ATL_27826, ATL_73498)
 
 
 def _docker_config(tmp_path: Path, image: str) -> list:
@@ -849,7 +851,9 @@ def test_n8n_mcp_image_tag_reading(tmp_path: Path, ref: str, fires: bool) -> Non
     ("sooperset/mcp-atlassian:0.16.1", set()),                  # not on Docker Hub
 ])
 def test_mcp_atlassian_image_tag_reading(tmp_path: Path, ref: str, expected: set[str]) -> None:
-    assert {f.rule_id for f in _docker_config(tmp_path, ref)} == expected
+    # These three rules' rows only: AAK-MCP-ATLASSIAN-CVE-2026-149066-001 (2026-12-10) reports
+    # every tag below 0.24.9 as well, and tests/test_cve_batch_2026_12_10_b.py holds it.
+    assert {f.rule_id for f in _docker_config(tmp_path, ref) if f.rule_id in _ATL_HERE} == expected
 
 
 def test_the_image_rows_carry_the_package_pins_cves() -> None:

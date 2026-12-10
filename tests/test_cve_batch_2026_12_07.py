@@ -439,13 +439,21 @@ def test_the_watcher_files_none_of_the_five_again(tmp_path: Path) -> None:
     assert _dry_run(w, LEDGER, tmp_path / "state.json") == []
 
 
+# The 2026-12-10 (b) section cites CVE-2026-145671 as the precedent for two LiteLLM records.
+_LATER_1210_B = re.compile(r"\n## 2026-12-10 \(b, (?:unreleased|v\d+\.\d+\.\d+)\): 19 records the watcher has "
+                           r"not filed")
+
+
 def test_without_this_section_the_watcher_would_file_all_five(tmp_path: Path) -> None:
-    """Not vacuous: the dry run, on the ledger with this section cut out, files each record."""
+    """Not vacuous: the dry run, on the ledger with this section (and the later one that cites
+    CVE-2026-145671) cut out, files each record."""
     text = LEDGER.read_text(encoding="utf-8")
-    start = _HEADING.search(text)
-    assert start
-    end = text.index("\n## ", start.start() + 1)
-    (tmp_path / "ledger.md").write_text(text[:start.start()] + text[end:], encoding="utf-8")
+    for heading in (_HEADING, _LATER_1210_B):
+        start = heading.search(text)
+        assert start
+        end = text.index("\n## ", start.start() + 1)
+        text = text[:start.start()] + text[end:]
+    (tmp_path / "ledger.md").write_text(text, encoding="utf-8")
     assert _dry_run(_watcher(), tmp_path / "ledger.md", tmp_path / "state.json") == sorted(ISSUES)
 
 

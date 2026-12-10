@@ -18,6 +18,299 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-10 (b, unreleased): 19 records the watcher has not filed, 6 pinned by new rules, a SiYuan and a MetaMCP record joined to their image rules, 9 left to the advisory feed, 2 out of scope, 6 new rules
+
+Each record is read on 2026-12-10 against NVD's API record, the vendor's or GitHub's advisory, the
+source at the release tags, the wheels and npm tarballs, the image tags on Docker Hub and GHCR, and
+OSV. NVD's records are saved unedited under tests/fixtures/nvd_cna. These are the 15 records a dry
+run of the watcher with its caps lifted printed on the head of the 2026-12-10 section, all published
+by NVD on 2026-12-09, and four n8n records NVD published on 2026-12-10, which a later dry run
+printed; the watcher has filed none of them. Each claim is measured in
+tests/test_cve_batch_2026_12_10_b.py, which also runs the watcher offline on the 19 records with and
+without this section.
+
+### CVE-2026-149414, CVE-2026-149415, CVE-2026-149416 and CVE-2026-149417 (not filed): left to the advisory feed, no floor moves
+
+**Four n8n records get no pin, and `AAK-MCP-N8N-CVE-2026-72768-001` keeps its 2.41.4 floor.**
+VulnCheck published them at 15:18 UTC on 2026-12-10 from n8n's GitHub advisories of 26 Nov, after
+the dry run that listed the other 15, and a later dry run printed them, titled `pin floor stale`
+against that rule because their ranges run past its floor. That rule reports defects on n8n's MCP
+surface, and none of these advisories names an MCP path, so the floor stays, as for the three n8n
+records of the 2026-12-04 section:
+
+- CVE-2026-149414 (CVSS 3.1 7.5, CWE-787, GHSA-w6f8-8qh4-h3j4): a crafted workflow expression
+  corrupted memory in the V8 engine n8n's image ships and escaped the expression isolate, running
+  code in the main process. Below 2.49.2 and 3.0.0 below 3.4.0. The fix is in the image alone:
+  n8n@2.49.2 adds 733775ae, which builds the `n8nio/n8n` image on a patched Node 26
+  (`n8nio/node-patched`), none of the release's other changes touches expression evaluation, and
+  the advisory's patch note names the Docker images. Any path that writes a workflow reaches it,
+  and the advisory names none.
+- CVE-2026-149415 (7.4, CWE-285, GHSA-g45f-rmpv-24vc): the Chroma Vector Store node took a Chroma
+  Cloud credential with an empty API key, and the Chroma client then fell back to the process's
+  `CHROMA_API_KEY`, so a member who can create credentials reads, overwrites or deletes the
+  collections of the host's Chroma Cloud account. Below 2.49.0 and 3.0.0 below 3.3.0. Read at the
+  tags: `VectorStoreChromaDB.node.ts` passes the credential's key as it is at n8n@2.48.8 and
+  requires one through `getRequiredApiKey` at n8n@2.49.0. The node can serve an AI Agent as a
+  retrieval tool, but the key comes from a credential a member writes, not from a tool call, as
+  with the 2026-12-04 section's Bedrock record.
+- CVE-2026-149416 (4.3, CWE-212, GHSA-rqx8-m8xf-23ff): with execution data redaction on, the
+  `nodeExecuteAfter` message the editor gets after each node carried the unredacted error, so a
+  project editor who may not reveal redacted data reads request URLs, response bodies or
+  credential values from it. Below 2.49.7, 2.50.0 below 2.50.2 and 3.0.0 below 3.4.1. The security
+  bundle commits of n8n@2.49.7 (92314ea0) and n8n@2.50.2 (77d8d0b6) build that message from the
+  redacted task data in `execution-lifecycle-hooks.ts`.
+- CVE-2026-149417 (5.3, CWE-775, GHSA-p3cc-p7wp-f2x7): the HTTP server took WebSocket upgrade
+  requests on paths no component handles and never closed them, so an unauthenticated client
+  exhausts the main process's file descriptors. Below 1.123.102, 2.0.0 below 2.49.7, 2.50.0 below
+  2.50.2 and 3.0.0 below 3.4.1. The bundle commits of n8n@1.123.102 (0e2239ac), 2.49.7 and 2.50.2
+  add `rejectUnknownWebSocketPaths`, which answers 404 and closes the socket.
+
+Lower bounds are the records'; the 1.x line, for which only CVE-2026-149417 names a fix, was read
+for that fix alone. VulnCheck's records name `pkg:npm/n8n` on every range but the 3.x one, which
+carries no packageURL, so `aak update` maps them with no map row and reads no 3.x range; npm had no
+3.x release of n8n on 2026-12-10, when `latest` was 2.50.9 and `stable` 2.49.9. Measured on a feed
+holding each record as `nvd_feed` converts it, CVE-2026-149414 and CVE-2026-149415 at HIGH and the
+other two at MEDIUM: 1.123.101 and 2.48.8 report all four; 1.123.102 and 1.123.106 all but
+CVE-2026-149417; 2.49.0 and 2.49.1 all but CVE-2026-149415; 2.49.2, 2.49.6, 2.50.0 and 2.50.1
+CVE-2026-149416 and CVE-2026-149417; 2.49.7, 2.49.9, 2.50.2 and 2.50.9 none. No n8n pin names these
+records, so a full scan reports what the feed alone reports. The bundled feed holds none of them,
+and the `n8nio/n8n` image, where the CVE-2026-149414 fix is, is not read, as for the GraphicsMagick
+record of the 2026-11-14 section.
+
+### CVE-2026-148247 (not filed): new pin
+
+**Pydantic AI gets `AAK-PYDANTICAI-CVE-2026-148247-001`: PyPI `pydantic-ai` and `pydantic-ai-slim`
+from 1.106.0 below 1.107.12 and from 2.0.0 below 2.80.0, and `pydantic-ai-harness` from 0.65.0 below
+0.80.0, MEDIUM.** The vendor's advisory GHSA-hhg5-78fg-8wp7 (CVSS 3.1 5.3, CWE-441): message history a
+client submits to a UI adapter, or that an application cleans with `sanitize_messages`, could carry a
+file URL the model provider resolves with the application's credentials, such as a Gemini Files API
+URL, or any URL on Vertex AI, so the client reads files stored under the application's account; the
+harness's `AskUser` refused such a URL in a client's answer notes in only one form. The advisory and
+NVD name `pydantic-ai` and `pydantic-ai-slim` 1.106.0 to 1.107.11 and 2.0.0b6 to 2.79.0, and
+`pydantic-ai-harness` 0.65.0 to 0.79.0. Read in the wheels: `is_provider_file_url`, the fix's check,
+is absent from `pydantic-ai-slim` 1.107.11 and 2.79.0 and present in 1.107.12 and 2.80.0; the
+harness's `AskUser` takes no notes in 0.64.0, checks them with `is_google_files_api_url` from 0.65.0
+to 0.79.0, and with `is_provider_file_url` in 0.80.0. The lower ends are the advisory's; the 2.0.0
+betas read as 2.0.0, so the rule also reports 2.0.0b1 to 2.0.0b5, which the advisory leaves out.
+The dry run flagged it as a stale floor for `AAK-PYDANTICAI-CVE-2026-133505-001`, whose fixes are
+1.107.10 and 2.66.0: another flaw and other releases, so that rule keeps its floors. It shares 2.80.0
+with `AAK-PYDANTICAI-CVE-2026-148142-001` and 0.80.0 with
+`AAK-PYDANTICAI-HARNESS-CVE-2026-148141-001`, both of the 2026-12-10 section, but neither has its 1.x
+line, so the record keeps one rule of its own, with a row for the two core packages and one for the
+harness. Not an MCP surface. NVD's record names all three packages by collectionURL, so after `aak
+update` `AAK-KNOWN-VULN-001` holds it and stands down on the rule's lines, measured; it does not
+report 2.0.0b1. The bundled feed does not hold it.
+
+### CVE-2026-148510 (not filed): new pin
+
+**brilliant-directories-mcp gets `AAK-MCP-BRILLIANTDIRECTORIES-CVE-2026-148510-001`: npm
+`brilliant-directories-mcp` from 6.54.0 below 6.59.648, MEDIUM.** VulDB's record (CVSS 3.1 5.3,
+CWE-918): the server measures an image a tool call names by fetching the URL itself, in
+`getImageDimensions`, renamed `fetchImageDimensionsForUrl` in 6.57.0, with `redirect: "follow"` and
+no check of the address it reaches, so an MCP client makes it request loopback, private-network and
+cloud-metadata addresses. NVD names versions up to 6.59.647 and a CPE, no package; npm's
+`brilliant-directories-mcp` names the brilliantdirectories/brilliant-directories-mcp repository.
+Read in npm's tarballs: 6.53.18 has no such fetch, 6.54.0 (2026-05-21) adds it, 6.59.647 still
+fetches any address, and 6.59.648 (f5823de8, 2026-11-14) fetches only public addresses there and in
+the video source check. `latest` was 6.59.792 on 2026-12-10. As NVD names no package, `aak update`
+adds nothing for it, measured.
+
+### CVE-2026-147679 (not filed): left to the advisory feed
+
+**LiteLLM's bulk password update gets no pin, as for CVE-2026-147680 and CVE-2026-147681 in the
+2026-12-10 section and the LiteLLM records with no MCP path before them.** VulnCheck's record of
+GHSA-p377-4hwj-f3fh (CVSS 3.1 4.9, CWE-256): from 1.83.0 `POST /user/bulk_update` with `all_users`
+and a password stored that password in plain text for every affected user, so anyone who reads the
+database or its backups signs in as them; fixed in 1.104.0. It is the proxy's user management, with
+no MCP path. NVD's record names `pkg:pypi/litellm` from 1.83.0 below 1.104.0, so after `aak update`
+`AAK-KNOWN-VULN-001` reports 1.83.0 and 1.103.9 at MEDIUM and not 1.82.9 or 1.104.0, measured. No
+LiteLLM pin stands it down: the pins' evidence names other records, and a full scan reports what the
+feed alone reports, measured for all five LiteLLM records of this section. The bundled feed does not
+hold it.
+
+### CVE-2026-147684 (not filed): left to the advisory feed
+
+**LiteLLM's stored request headers get no pin.** VulnCheck's record of GHSA-xpf6-jpp2-mm7r (CVSS 3.1
+4.9, CWE-532): with `store_prompts_in_spend_logs` on, the proxy stored the raw request headers in
+the `proxy_server_request` column of `LiteLLM_SpendLogs`, so anyone who reads the spend logs, the
+database or its backups recovers virtual and master keys, session cookies and provider credentials;
+fixed in 1.84.0. It is spend logging, with no MCP path. NVD's record names `pkg:pypi/litellm` from 0
+below 1.84.0, so after `aak update` `AAK-KNOWN-VULN-001` reports 1.40.3 and 1.83.15 at MEDIUM and not
+1.84.0, measured. The bundled feed does not hold it.
+
+### CVE-2026-147635 (not filed): joins a SiYuan image rule
+
+**SiYuan's MCP OAuth code pool joins `AAK-MCP-SIYUAN-CVE-2026-145600-001` (HIGH) on image tags from
+3.8.6 below 3.8.12, the same fixed release.** VulnCheck's record of GHSA-9ggh-mgfx-448c (CVSS 3.1
+4.3, CWE-400): one authenticated workspace session asks for MCP OAuth codes it never redeems until
+the shared pool is full, and MCP sign-in fails for every other session; fixed in 3.8.12. Read at the
+tags: `kernel/model/mcpoauth/service.go` is absent at v3.8.5 and v3.8.6-alpha.6, arrives in
+v3.8.6-alpha.7 with one `maxPending` pool of 256 codes for all sessions, and keeps it to v3.8.11;
+7a3da7ac, the commit that fixes CVE-2026-145600 and CVE-2026-147633, binds consent tickets to the
+session and caps each session at 8 codes (`maxCodesPerSession`), in v3.8.12. GitHub's advisory gives
+3.8.10 as the vulnerable version; the code puts the start at 3.8.6. One fix, one rule: the image row
+splits at 3.8.6, the evidence names the record from v3.8.6, measured on v3.8.5, v3.8.6, v3.8.11,
+v3.8.12 and v3.9.0, and the rule keeps HIGH. NVD's record names the Go module
+`github.com/siyuan-note/siyuan/kernel` from 0 below 3.8.12, which the Go proxy serves only as
+pseudo-versions, so after `aak update` `AAK-KNOWN-VULN-001` reports a go.mod that requires it at a
+pseudo-version, at MEDIUM, and not at v3.8.12, measured. The bundled feed does not hold it.
+
+### CVE-2026-147677 (not filed): left to the advisory feed, no floor moves
+
+**LiteLLM's activity endpoint gets no pin, and `AAK-MCP-LITELLM-CVE-2026-136535-001` keeps its
+1.104.0 floor.** VulnCheck's record of GHSA-2364-6whj-g7vx (CVSS 3.1 4.3, CWE-862): from 1.83.6
+`/global/activity/cache_hits` let an `internal_user` or an organization admin read proxy-wide
+activity, every virtual key alias and model and other users' request, cache hit and failure counts
+among it; fixed in 1.108.0. It is the proxy's activity reporting, with no MCP path. The dry run
+flagged it as a stale floor for that rule, whose range stops at 1.104.0: another flaw with another
+fix, so the floor does not move, as for CVE-2026-145671 on 2026-12-07. GitHub's advisory writes the
+range as up to and including 1.108.0 and names 1.108.0 as patched; NVD's below 1.108.0 is what the
+feed reads. After `aak update` `AAK-KNOWN-VULN-001` reports 1.83.6 and 1.107.9 at MEDIUM and not
+1.83.5 or 1.108.0, measured. The bundled feed does not hold it.
+
+### CVE-2026-147678 (not filed): left to the advisory feed, no floor moves
+
+**LiteLLM's spend tags endpoint gets no pin, and the same floor stays.** VulnCheck's record of
+GHSA-fjxr-j47c-4x2x (CVSS 3.1 4.3, CWE-200): from 1.40.4 `GET /spend/tags` let the `internal_user`
+and `internal_user_viewer` roles read every tenant's request tags, request counts and total spend;
+fixed in 1.108.0. It is spend reporting, with no MCP path, flagged as a stale floor for the same
+rule and left for the same reason. After `aak update` `AAK-KNOWN-VULN-001` reports 1.40.4 and
+1.107.9 at MEDIUM and not 1.40.3 or 1.108.0, measured. The bundled feed does not hold it.
+
+### CVE-2026-147691 (not filed): new pin
+
+**DBHub's quoted PRAGMA names get `AAK-MCP-DBHUB-CVE-2026-147691-001`: npm `@bytebase/dbhub` and the
+`bytebase/dbhub` image from 0.22.6 below 2.1.1, MEDIUM.** VulnCheck's record (CVSS 3.1 4.3,
+CWE-184): DBHub's read-only SQLite check lets `PRAGMA` through and refuses a setter, `PRAGMA name =
+value` or `PRAGMA name(value)`, by the pragma's bare name, so a quoted, bracketed or backticked name
+(`PRAGMA "journal_mode"(WAL)`) sets a pragma for every client through a read-only `execute_sql`.
+Read in npm's dist: 0.22.5 takes any statement whose first word is `pragma`, setters included, which
+`AAK-MCP-DBHUB-CVE-2026-136441-001` reports, measured; 0.22.6 adds the setter check, and 2.1.0 keeps
+it; 2.1.1 (672979b0, PR 564, 2026-12-08) refuses quoted and mutating PRAGMAs and blocks
+`load_extension()`. No DBHub rule has that fix. Docker Hub carries the 0.22.6, 2.1.0 and 2.1.1 tags,
+and npm's and the image's `latest` were 2.2.0 on 2026-12-10, fixed. NVD's record names
+`pkg:npm/%40bytebase/dbhub` from 0.22.6 to 2.1.0, so after `aak update` `AAK-KNOWN-VULN-001` holds it
+and stands down on the rule's lines, measured; alone it reports 2.1.0 and not 0.22.5. The bundled
+feed does not hold it.
+
+### CVE-2026-148504 (not filed): out of scope
+
+**The Jenkins MCP Server Plugin is out of scope, non-pinnable.** The Jenkins project's record (CVSS
+3.1 4.3, scored by CISA's ADP): a missing permission check in 0.196.vf1b_3e3eb_005a_ and earlier lets
+a user with Overall/Read but not Item/Read see the queue items of jobs they cannot view. The Jenkins
+security advisory of 2026-12-09 (SECURITY-3906) names the fix, 0.202.vdb_1a_a_9cfe7b_1. A Jenkins
+controller installs the plugin from the update center into its home directory, or from a plugins.txt
+or Configuration as Code file when an image is built, and AAK reads none of those; NVD's record names
+no package. A Maven or Gradle build that declares `io.jenkins.plugins:mcp-server`, as a plugin's own
+build does, is what `AAK-KNOWN-VULN-001` reads: the bundled feed already reports the plugin's earlier
+GitHub records on such a declaration, measured on a pom.xml and a build.gradle, and `aak update`
+brings this one in once OSV carries GitHub's record of it. On 2026-12-10 OSV had none, and the
+bundled feed does not report 0.196.vf1b_3e3eb_005a_, measured.
+
+### CVE-2026-149066 (not filed): new pin
+
+**MCP Atlassian's unencoded Confluence ids get `AAK-MCP-ATLASSIAN-CVE-2026-149066-001`: PyPI
+`mcp-atlassian` and the `ghcr.io/sooperset/mcp-atlassian` image below 0.24.9, MEDIUM.** VulnCheck's
+record of GHSA-v86x-v63q-987r (CVSS 3.1 4.2, CWE-22): more than 15 call sites put a page, content,
+space or attachment id into a Confluence REST URL unencoded, so an id carrying `/`, `?` or `#`
+addresses another sub-resource with the server's credentials, and
+`confluence_check_content_permissions`, which READ_ONLY_MODE leaves on, sends it as a POST. Read at
+the tags: 0.1.1, the oldest release, passes a page id raw; 0.24.5 adds `path_segment()` and 0.24.8
+still skips it at those call sites; 0.24.9 (eb092ae5) encodes every one. The range starts at the
+first release, as NVD and the advisory have it. The dry run flagged it as a stale floor for
+`AAK-MCP-ATLASSIAN-CVE-2026-124503-001`, whose fix is 0.24.1: another flaw and another release, so
+that rule keeps its floor, and none of the four MCP Atlassian rules has 0.24.9. GHCR carries 0.8.0
+to 0.24.10, and `latest` and `0.24` were 0.24.10 on 2026-12-10, fixed. NVD's record names
+`pkg:pypi/mcp-atlassian` from 0, so after `aak update` `AAK-KNOWN-VULN-001` holds it and stands down
+on the rule's lines, measured. The bundled feed does not hold it.
+
+### CVE-2026-147682 (not filed): left to the advisory feed
+
+**LiteLLM's unhashed Bearer keys get no pin.** VulnCheck's record of GHSA-mpqq-3cc5-fgh2 (CVSS 3.1
+3.8, CWE-532): when a request failed its authorization checks, key hashing skipped a value that kept
+its `Bearer ` prefix, so the full virtual key went to `LiteLLM_SpendLogs`, `LiteLLM_ErrorLogs` and
+failure callbacks; fixed in 1.84.4, 1.85.3 and 1.86.3. It is logging, with no MCP path. NVD's text
+says after 1.83.14; its data, which the feed reads, gives three ranges from 1.83.14 below 1.84.4,
+1.85.0 below 1.85.3 and 1.86.0 below 1.86.3. GitHub's advisory writes the first as `>1.83.14, <
+1.83.3`, which admits no release. After `aak update` `AAK-KNOWN-VULN-001` reports 1.83.14, 1.84.3,
+1.85.0, 1.85.2, 1.86.0 and 1.86.2 at MEDIUM and not 1.83.6, 1.84.4, 1.85.3, 1.86.3 or 1.103.9,
+measured. The bundled feed does not hold it.
+
+### CVE-2026-147481 (not filed): out of scope
+
+**adhikasp's mcp-git-ingest is out of scope, non-pinnable.** VulDB's record (CVSS 3.1 3.3, CWE-22):
+in 0.1.0 `git_read_important_files` in `src/mcp_git_ingest/main.py` reads the paths a tool call
+gives without keeping them inside the cloned repository. The server installs from its GitHub
+repository; PyPI and npm have no package of that name. Its only tag, v0.1.1, is the fix, f57343ff,
+and 0.1.0 was never tagged, so a launch names the default branch, which is fixed, or a commit, which
+states no release: a repository pin judges tags alone. NVD's record names a CPE and no package.
+
+### CVE-2026-147570 (not filed): new pin
+
+**air-sdk's MCP server gets `AAK-MCP-AIRSDK-CVE-2026-147570-001`: npm `@arcede/air-sdk` from 0.4.0,
+with no fixed npm release, LOW.** VulDB's record (CVSS 3.1 3.3, CWE-22): `handleExtractContent` in
+`src/mcp/tools.ts`, behind the MCP `extract_content` tool, passes a `file_path` to `fsp.readFile`
+with no base directory and uploads the file to the extraction service, whose text comes back, so an
+MCP client reads any file the server's user can. NVD names versions up to 0.4.1 and no package; the
+package is npm `@arcede/air-sdk`, from ArcedeDev/air-sdk, while PyPI's `air-sdk` is NVIDIA's and
+npm's unscoped `air-sdk` another project. Read in npm's tarballs: 0.3.1 has no `extract_content`,
+0.4.0 adds it, and 0.4.1, the newest, is unchanged. The fix, 362064cf (PR 3, 2026-11-13), and the
+repository's 0.4.2 version bump after it are on no registry, so the rule reports 0.4.0, 0.4.1 and a
+reference that states no version, measured, and `aak fix` offers no fix. As NVD names no package,
+`aak update` adds nothing for it, measured.
+
+### CVE-2026-149088 (not filed): new image pin
+
+**Archestra Platform gets `AAK-MCP-ARCHESTRA-CVE-2026-149088-001`: `archestra/platform` image tags up
+to and including 1.4.48, `latest` and an untagged reference, LOW, with no fixed release.**
+VulnCheck's record (CVSS 3.1 3.1, CWE-918): when an MCP connector signs in with OAuth, the backend
+follows the metadata a server serves to its discovery, registration and `client_credentials` token
+endpoints and checks those destinations against its outbound address policy only when
+`ARCHESTRA_MCP_OAUTH_ENFORCE_OUTBOUND_VALIDATION` is `true`, which it is not by default, so an
+authenticated user reaches internal addresses and sends them the connector's `client_secret`. Read in
+`platform/backend/src/config.ts`: the variable arrives with 27e5b5cd (PR 9350, 2026-10-21), in
+1.4.0, and 1.4.48, `main` and 1.5.0-rc.51, the build `latest` named on 2026-12-10, still leave the
+check off, so no release is fixed. The platform ships as the Docker Hub image `archestra/platform`,
+tagged by release with `-rc.N` and `-slim` builds; npm and PyPI have no `archestra`, and NVD's record
+names only the repository, so `aak update` adds nothing for it, measured. The rule reports from 0.0.2,
+the oldest tag, as NVD has it; the 1.5.0 release candidates read as 1.5.0 and are not reported.
+
+### CVE-2026-149103 (not filed): joins the MetaMCP image rule
+
+**MetaMCP's tool listing joins `AAK-MCP-METAMCP-CVE-2026-79538-001` (CRITICAL) on tags from 2.2.0 and
+`latest`; no fixed release.** VulnCheck's record (CVSS 3.1 3.1, CWE-639): through 2.4.22 the tRPC
+`tools.getByMcpServerUuid` handler returns the tool names, descriptions and input schemas of any
+server whose UUID a logged-in caller gives. Read at the tags: the handler is unchanged from 2.0.0 to
+2.4.22, servers gain an owner (`mcp_servers.user_id`) in 2.2.0, before which every server was
+shared, and ec54ade7 adds the owner check and is in no tag. No fix and the same line as
+CVE-2026-149102 in the 2026-12-10 section, so it joins that row and the rule keeps CRITICAL; the
+evidence names it on 2.2.0 and `latest` and not on 2.1.1, measured. NVD's record names only the
+repository.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-149414 | 7.5 | `n8n` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports below 2.49.2 at HIGH from NVD's entry after `aak update`, measured; the `n8nio/n8n` image, where the fix is, is not read. No pin, and no floor moves: no MCP path. | not filed |
+| CVE-2026-149415 | 7.4 | `n8n` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports below 2.49.0 at HIGH from NVD's entry after `aak update`, measured. No pin, and no floor moves: no MCP path. | not filed |
+| CVE-2026-148247 | 5.3 | `pydantic-ai`, `pydantic-ai-slim`, `pydantic-ai-harness` (PyPI) | **New pin** `AAK-PYDANTICAI-CVE-2026-148247-001` (MEDIUM): from 1.106.0 below 1.107.12 and from 2.0.0 below 2.80.0, and the harness from 0.65.0 below 0.80.0, read in the wheels. A stated version required. | not filed |
+| CVE-2026-148510 | 5.3 | `brilliant-directories-mcp` (npm) | **New pin** `AAK-MCP-BRILLIANTDIRECTORIES-CVE-2026-148510-001` (MEDIUM): from 6.54.0, where the fetch arrives, below 6.59.648, read in the tarballs. A stated version required. | not filed |
+| CVE-2026-149417 | 5.3 | `n8n` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports below 1.123.102, 2.0.0 below 2.49.7 and 2.50.0 below 2.50.2 at MEDIUM from NVD's entry after `aak update`, measured. No pin, and no floor moves: no MCP path. | not filed |
+| CVE-2026-147679 | 4.9 | `litellm` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 1.83.0 below 1.104.0 at MEDIUM from NVD's entry after `aak update`, measured; the bundled feed does not hold it. No pin: no MCP path. | not filed |
+| CVE-2026-147684 | 4.9 | `litellm` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports below 1.84.0 at MEDIUM from NVD's entry after `aak update`, measured. No pin: no MCP path. | not filed |
+| CVE-2026-147635 | 4.3 | `b3log/siyuan` (Docker Hub) | **Joins** `AAK-MCP-SIYUAN-CVE-2026-145600-001` (HIGH) on image tags from 3.8.6 below 3.8.12, the same fixed release, read at the tags. | not filed |
+| CVE-2026-147677 | 4.3 | `litellm` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 1.83.6 below 1.108.0 at MEDIUM from NVD's entry after `aak update`, measured. No pin, and no floor moves: no MCP path. | not filed |
+| CVE-2026-147678 | 4.3 | `litellm` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 1.40.4 below 1.108.0 at MEDIUM from NVD's entry after `aak update`, measured. No pin, and no floor moves: no MCP path. | not filed |
+| CVE-2026-147691 | 4.3 | `@bytebase/dbhub` (npm), `bytebase/dbhub` (Docker Hub) | **New pin** `AAK-MCP-DBHUB-CVE-2026-147691-001` (MEDIUM): from 0.22.6, where the setter check arrives, below 2.1.1, read in npm's dist. A stated version required. | not filed |
+| CVE-2026-148504 | 4.3 | Jenkins MCP Server Plugin (Jenkins update center) | **Out of scope**, non-pinnable: a controller installs it from the update center, which AAK does not read, and NVD names no package; a Maven or Gradle declaration is left to the advisory feed. | not filed |
+| CVE-2026-149416 | 4.3 | `n8n` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports below 2.49.7 and 2.50.0 below 2.50.2 at MEDIUM from NVD's entry after `aak update`, measured. No pin, and no floor moves: no MCP path. | not filed |
+| CVE-2026-149066 | 4.2 | `mcp-atlassian` (PyPI), `ghcr.io/sooperset/mcp-atlassian` (image) | **New pin** `AAK-MCP-ATLASSIAN-CVE-2026-149066-001` (MEDIUM): below 0.24.9, read at the tags. A stated version required. | not filed |
+| CVE-2026-147682 | 3.8 | `litellm` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports the record's three ranges at MEDIUM from NVD's entry after `aak update`, measured. No pin: no MCP path. | not filed |
+| CVE-2026-147481 | 3.3 | adhikasp's ingest server (GitHub repository) | **Out of scope**, non-pinnable: on no registry, and the affected 0.1.0 has no tag; the only tag is the fix. | not filed |
+| CVE-2026-147570 | 3.3 | `@arcede/air-sdk` (npm) | **New pin** `AAK-MCP-AIRSDK-CVE-2026-147570-001` (LOW): from 0.4.0, where `extract_content` arrives; no npm release is fixed, so an unversioned reference is reported too. | not filed |
+| CVE-2026-149088 | 3.1 | `archestra/platform` (Docker Hub) | **New pin** `AAK-MCP-ARCHESTRA-CVE-2026-149088-001` (LOW): image tags up to and including 1.4.48, `latest` and untagged; no fixed release. | not filed |
+| CVE-2026-149103 | 3.1 | `ghcr.io/metatool-ai/metamcp` (image) | **Joins** `AAK-MCP-METAMCP-CVE-2026-79538-001` (CRITICAL) on image tags from 2.2.0 and `latest`; no fixed release. | not filed |
+
+CVSS is the CVSS 3.1 score in NVD's record, which each of the 19 has.
+
 ## 2026-12-10 (unreleased): 5 records filed as #1389 to #1393 and 17 the watcher has not filed, 8 pinned by new rules, 5 joined to the new context-mode rule, a MetaMCP and a SiYuan record joined to their image rules, 3 left to the advisory feed, 4 out of scope, 8 new rules
 
 Each record is read on 2026-12-10 against NVD's API record, the vendor's or GitHub's advisory, the

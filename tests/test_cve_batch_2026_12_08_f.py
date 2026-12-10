@@ -469,15 +469,18 @@ _LATER_1209_A = re.compile(r"\n## 2026-12-09 \((?:unreleased|v\d+\.\d+\.\d+)\): 
 # And the 2026-12-10 section (tests/test_cve_batch_2026_12_10.py).
 _LATER_1210 = re.compile(r"\n## 2026-12-10 \((?:unreleased|v\d+\.\d+\.\d+)\): 5 records filed as #1389 "
                          r"to #1393 and 17 the watcher has not filed")
+# And the 2026-12-10 (b) section (tests/test_cve_batch_2026_12_10_b.py).
+_LATER_1210_B = re.compile(r"\n## 2026-12-10 \(b, (?:unreleased|v\d+\.\d+\.\d+)\): 19 records the watcher has "
+                           r"not filed")
 
 
 def test_the_section_sits_at_the_top_of_the_ledger() -> None:
-    """At the top but for the later 2026-12-09 sections, which sit directly above it."""
+    """At the top but for the later 2026-12-09 and 2026-12-10 sections, which sit directly above it."""
     text = LEDGER.read_text(encoding="utf-8")
     match = _HEADING.search(text)
     starts = [m.start() for m in re.finditer(r"\n## \d{4}-\d{2}-\d{2} ", text)
               if not any(later.match(text, m.start()) for later in (_LATER_1209, _LATER_1209_B, _LATER_1209_A,
-                                                                 _LATER_1210))]
+                                                                 _LATER_1210, _LATER_1210_B))]
     assert match and starts and match.start() == starts[0]
 
 
