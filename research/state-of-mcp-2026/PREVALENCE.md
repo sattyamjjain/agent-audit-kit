@@ -1,6 +1,6 @@
 # State of MCP Security 2026 — Prevalence & Score Calibration
 
-## We scanned <!-- report:corpus -->2,303<!-- /report --> distinct public MCP server configs with an offline static scanner. More than 1 in 2 declares a remote server with no authentication, more than half ship a critical-severity flaw, the median config scores a **<!-- report:median-grade -->B<!-- /report -->**, and the top 10% score an **<!-- report:top-decile-grade -->A<!-- /report -->**.
+## We scanned <!-- report:corpus -->2,303<!-- /report --> distinct public MCP server configs with an offline static scanner. More than 1 in 2 declare no credential or recognised auth header for a remote server, more than half ship a critical-severity flaw, the median config scores a **<!-- report:median-grade -->B<!-- /report -->**, and the top 10% score an **<!-- report:top-decile-grade -->A<!-- /report -->**.
 
 > **Reproducible data report** (empirical companion to the
 > [State-of-MCP-Security report](REPORT.md), issue #23). Every "measured" number
@@ -9,7 +9,7 @@
 > deterministic, Apache-2.0; the exact ruleset is the committed
 > [`rules.json`](../../rules.json) bundle at this repo's HEAD) over a
 > content-deduplicated corpus of public MCP configs, and is the figure of report
-> version 1.8. Raw aggregate: [`results.json`](results.json). External figures are
+> version 1.9. Raw aggregate: [`results.json`](results.json). External figures are
 > attributed to their sources, not measured by us.
 >
 > **On the corpus.** Two provenance-tracked sources — a GitHub Code Search crawl of
@@ -22,12 +22,19 @@
 
 ## Three headline numbers
 
-1. **<!-- report:noauth-pct -->50.6<!-- /report -->% (<!-- report:noauth-n -->1,166<!-- /report -->/<!-- report:corpus -->2,303<!-- /report -->) of public MCP configs declare a remote server with no
-   authentication** — a *critical*-severity posture (`AAK-MCP-001`) and the single
-   most common finding in the corpus. It corroborates Knostic's 119-of-119
-   unauthenticated tool-listing finding from the deployment side.
+1. **<!-- report:noauth-pct -->50.6<!-- /report -->% (<!-- report:noauth-n -->1,166<!-- /report -->/<!-- report:corpus -->2,303<!-- /report -->) of public MCP configs declare no credential or recognised
+   auth header for a remote server** — a *critical*-severity posture (`AAK-MCP-001`)
+   and the single most common finding in the corpus. The rule reads the config
+   alone, and a server that runs OAuth when the client connects has no credential
+   there either. On 2026-10-11 we probed the 1,311 hits behind report v1.0's
+   headline: 514 (39.2%) pointed at a server that turned an unauthenticated client
+   away and 448 (34.2%) at one that accepted it, and 424 of the 458 refusing
+   endpoints sent a `Bearer` challenge
+   ([AAK-MCP-001 measurement](../../benchmarks/aak_mcp_001/RESULTS.md)). The
+   servers that accepted it are the part Knostic's 119-of-119 unauthenticated
+   tool-listing finding corroborates from the deployment side.
 2. **<!-- report:critical-pct -->51.5<!-- /report -->% (<!-- report:critical-n -->1,186<!-- /report -->/<!-- report:corpus -->2,303<!-- /report -->) contain at least one critical-severity finding** — driven
-   almost entirely by that no-auth remote-server class.
+   almost entirely by that one rule, `AAK-MCP-001`.
 3. **The median public MCP config scores a <!-- report:median-grade -->B<!-- /report -->; the top 10% score an <!-- report:top-decile-grade -->A<!-- /report -->.**
    (This is the empirical score-calibration anchor issue #23 asked for. The
    roadmap *guessed* "median C-, top 10% B+" — the real distribution skews higher,
@@ -56,8 +63,8 @@ The grade is AAK's penalty-based score (start at 100; deduct 20/CRITICAL,
 #23:** the current penalties produce a sane spread — a clear A/B mode with a real
 D/F tail — and the median lands at <!-- report:median-grade -->B<!-- /report -->, not the "C-" the roadmap assumed. What moved
 the story since the earlier crawl-only corpus is not the penalty weights but the
-corpus: adding the MCP Registry surfaced how dominant the no-auth remote-server
-posture is. No penalty re-weighting is done in this report (that's a follow-up).
+corpus: adding the MCP Registry surfaced how many configs declare no credential or
+recognised auth header for a remote server. No penalty re-weighting is done in this report (that's a follow-up).
 
 ---
 
@@ -124,11 +131,16 @@ for the ids, in a different order, so the two do not compare row for row.
 
 <!-- /report -->
 
+Each Finding is the rule's registry title. Row 1's title says "without
+authentication", but what `AAK-MCP-001` counts is a config that declares no
+credential or recognised auth header for a remote server (see the first headline
+number for what the servers answered).
+
 Two advisory-posture rules are **excluded** so the story isn't inflated (tracked
 in `results.json` under `excluded_advisory_rules`): `AAK-MCP-ATTEST-001`
 (deny-by-default attestation — fires on ~every server) and `AAK-MCP-007` (no
 version pin in `args`, LOW). The two fixes that matter, in order: **authenticate
-remote servers** (<!-- report:noauth-pct -->50.6<!-- /report -->% declare one with no auth) and **pin what you launch**
+remote servers** (<!-- report:noauth-pct -->50.6<!-- /report -->% declare no credential or recognised auth header for one) and **pin what you launch**
 (<!-- report:supply001-pct -->12.9<!-- /report -->% launch a package with no pinned version, and <!-- report:mcp005-pct -->19.5<!-- /report -->% fetch and execute one
 through `npx`/`uvx` at launch).
 

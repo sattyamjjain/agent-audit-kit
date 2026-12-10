@@ -457,7 +457,8 @@ def test_citation_abstract_agrees_with_results_json() -> None:
         (rf"{corpus:,} distinct public Model Context Protocol", "corpus size"),
         (rf"{int(exp['rfc9728-n'])} of {corpus:,} configs referencing RFC 9728", "RFC 9728"),
         (
-            rf"{exp['noauth-pct']:g}% \({int(exp['noauth-n']):,}\) declaring a remote server",
+            rf"{exp['noauth-pct']:g}% \({int(exp['noauth-n']):,}\) declaring no credential or\s+"
+            rf"recognised auth header for a remote server",
             "no-auth pct and n",
         ),
         (
@@ -500,7 +501,8 @@ def test_report_prose_agrees_with_results_json() -> None:
             "RFC 9728 count",
         ),
         (
-            rf"No authentication:\*\* {int(exp['noauth-n']):,} of {corpus:,} \(\*\*{exp['noauth-pct']:g}%\*\*\)",
+            rf"No credential or recognised auth header for a remote server:\*\* "
+            rf"{int(exp['noauth-n']):,} of {corpus:,} \(\*\*{exp['noauth-pct']:g}%\*\*\)",
             "no-auth n and pct",
         ),
         (
@@ -642,13 +644,17 @@ def test_whats_changed_table_adds_up() -> None:
 
 
 # Sentences whose truth rests on a figure crossing 50% rather than on its value.
-# v1.1's 50.6% no-auth and 51.4% critical still support them, narrowly.
+# v1.1's 50.6% no-auth and 51.4% critical still support them, narrowly. Since
+# v1.9 the no-auth claims say what AAK-MCP-001 reads (no credential or
+# recognised auth header in the config), not that the server has no auth.
 _HALF_CLAIMS = (
     ("research/state-of-mcp-2026/REPORT.md",
-     "more than half of public MCP servers declare a remote endpoint with no authentication",
+     "more than half of public MCP configs declare no credential or recognised auth "
+     "header for a remote server",
      "noauth-pct"),
     ("research/state-of-mcp-2026/PREVALENCE.md",
-     "More than 1 in 2 declares a remote server with no authentication", "noauth-pct"),
+     "More than 1 in 2 declare no credential or recognised auth header for a remote server",
+     "noauth-pct"),
     ("research/state-of-mcp-2026/PREVALENCE.md",
      "more than half ship a critical-severity flaw", "critical-pct"),
 )
@@ -709,11 +715,11 @@ def test_distribution_copy_states_the_current_figures() -> None:
 
     phrases = [
         f"{pct('critical-pct')}% ({n('critical-n')}) with a critical finding",
-        f"{pct('noauth-pct')}% ({n('noauth-n')}) no-auth remote",
+        f"{pct('noauth-pct')}% ({n('noauth-n')}) declare no credential for a remote server",
         f"{pct('mcp005-pct')}% ({n('mcp005-n')}) `npx`/`uvx` fetch-and-execute",
         f"{pct('supply001-pct')}% ({n('supply001-n')}) launch a package with no pinned version",
         f"{pct('owasp-mcp07-pct')}% ({n('owasp-mcp07-n')}) trip OWASP MCP07",
-        f"Headline: {pct('noauth-pct')}% ({n('noauth-n')} of {n('corpus')}) declare a remote server",
+        f"Headline: {pct('noauth-pct')}% ({n('noauth-n')} of {n('corpus')}) declare no credential",
         f"{pct('critical-pct')}% carry at least one critical",
         f"{pct('owasp-mcp07-pct')}% trip MCP07",
         f"{pct('owasp-mcp07-pct')}% of configs trip MCP07",

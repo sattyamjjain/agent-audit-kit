@@ -1,7 +1,7 @@
 # Benign-slice HIGH/CRITICAL false-positive rate — AgentAuditKit
 
 > Generated from `benchmarks/false_positive/run.py` over a benign slice derived
-> by `corpus.py`. Run date **2026-10-15**. Offline, deterministic, no LLM.
+> by `corpus.py`. Run date **2026-12-07**. Offline, deterministic, no LLM.
 > Reproduce: `make fp` (or `python benchmarks/false_positive/run.py`).
 > The slice itself is committed as [`benign-slice.json`](benign-slice.json), so
 > which servers were measured is checkable without running anything.
@@ -26,9 +26,11 @@ State of MCP report v1.1 each config is scanned as `.mcp.json`, the name every
 scanner reads (the harness wrote `config.mcp.json`, which the supply-chain scanner
 and the CVE pin table never open), a registry config launches the package version
 its record states instead of an unpinned `npx -y <package>`, and
-`AAK-TRANSPORT-003` reads the `"type": "sse"` the conversion writes. The slice is
-the same 536 servers, and its one HIGH/CRITICAL finding is the same finding with
-the same verdict. Only lower severities move: see the findings profile.
+`AAK-TRANSPORT-003` reads the `"type": "sse"` the conversion writes. That run's
+slice was the same 536 servers as before, and its one HIGH/CRITICAL finding was
+the same finding with the same verdict. Only lower severities moved: see the
+findings profile. The slice has held 535 servers since 2026-12-07, when the
+CVE-2026-144950 pin took one out (see the History table).
 
 **The 2026-09-03 run, which set this rate, changed no rule.** The 2026-08-24
 measurement left 2 false positives and 1 ambiguous verdict, and all three were

@@ -146,12 +146,15 @@ FIGURES: tuple[Figure, ...] = (
     Figure(
         # The metric that actually rotted in 2026-08: "52.1% (1,200) declare a
         # remote server with no authentication". Anchored to the claim, so it
-        # does not match the eight sibling rows of the same table.
+        # does not match the eight sibling rows of the same table. Report v1.9
+        # words it as what AAK-MCP-001 reads, "declare no credential or
+        # recognised auth header for a remote server"; the older phrasings stay,
+        # so a draft that still uses one is read too.
         name="no-authentication share",
         pattern=re.compile(
             r"(\d+(?:\.\d+)?)%\s*\((\d[\d,]*)(?:\s*/\s*[\d,]+)?\)[^\n]{0,60}?"
-            r"(?:declare a remote server with no auth|with no authentication"
-            r"|without authentication)",
+            r"(?:declar\w* no credential|declare a remote server with no auth"
+            r"|with no authentication|without authentication)",
             re.IGNORECASE,
         ),
         keys=("noauth-pct", "noauth-n"),

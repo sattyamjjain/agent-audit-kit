@@ -27,12 +27,12 @@ line 3). Line 24 puts it on top of "2026", above entries dated later; the PR
 body offers to move it.
 
 Before submitting, check the two figures against the report markers in
-`README.md` (`report:corpus`, `report:noauth-n`); these are report v1.8's.
+`README.md` (`report:corpus`, `report:noauth-n`); these are report v1.9's.
 
 ## Entry line
 
 ```paste
-- (17.08.2026) [The State of MCP Security, 2026 by Sattyam Jain](https://sattyamjjain.github.io/agent-audit-kit/docs/research/state-of-mcp-2026/REPORT/) - Offline scan of 2,303 public MCP server configs from a GitHub crawl and the official MCP Registry. 1,166 declare a remote server with no authentication. It publishes its method, corpus and per-rule results.
+- (17.08.2026) [The State of MCP Security, 2026 by Sattyam Jain](https://sattyamjjain.github.io/agent-audit-kit/docs/research/state-of-mcp-2026/REPORT/) - Offline scan of 2,303 public MCP server configs from a GitHub crawl and the official MCP Registry. 1,166 declare no credential or recognised auth header for a remote server. It publishes its method, corpus and per-rule results.
 ```
 
 ## Pull request
@@ -46,7 +46,7 @@ Add The State of MCP Security, 2026
 Body:
 
 ```paste
-Adding The State of MCP Security, 2026 under Articles (2026). It's an offline scan of 2,303 public MCP server configs from a GitHub crawl and the official MCP Registry. The report publishes its method, corpus sources and per-rule results. Its version changes only when one of its numbers does, so you can cite a figure by version.
+Adding The State of MCP Security, 2026 under Articles (2026). It's an offline scan of 2,303 public MCP server configs from a GitHub crawl and the official MCP Registry. The report publishes its method, corpus sources and per-rule results. Its version changes when one of its numbers does, or when the wording of one is corrected, so you can cite a figure by version.
 
 Disclosure: I wrote the report and the scanner it uses, AgentAuditKit. I'm submitting only the report, since the scanner is below the 50-star bar in CONTRIBUTING.md.
 
