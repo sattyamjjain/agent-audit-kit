@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- The container image upgrades glibc (`libc6` and `libc-bin`) to Debian's 2.41-12+deb13u6, which fixes CVE-2026-136270. The pinned `python:3.13-slim` base still ships 2.41-12+deb13u5, so the image's Debian security step now upgrades glibc along with OpenSSL and zstd; the 0.7.2 image carries the old glibc.
+
 ### Changed
 
 - AAK-MCP-003 carries the `aak fix --unsafe-fixes` rewrite AAK-SECRET-007 had: a literal under a secret-looking name in a server's `env` becomes `${NAME}` (`${env:NAME}` in VS Code's `servers`), for the variables AAK-MCP-003 reports. In the root `.mcp.json`, which AAK-SECRET-007 does not read, the rewrite is now on offer too, and leaves the values AAK-MCP-003 takes for a setting or a dummy as they are.
