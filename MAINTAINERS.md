@@ -77,13 +77,13 @@ workflow that reads it says when it is missing and carries on.
 
 | Secret | Read by | Without it |
 |---|---|---|
-| `REPO_ADMIN_TOKEN` | `.github/workflows/release.yml` | The release does not set the repository description; the job prints the text to paste |
+| `REPO_ADMIN_TOKEN` | `.github/workflows/release.yml` | The release does not set the repository description; the job prints the text to paste. Not set on purpose: it needs Administration write, close to owner power, in an unreviewed tag job |
 | `PLUGIN_REPO_DEPLOY_KEY` | `.github/workflows/release.yml` | The release does not update `sattyamjjain/agent-audit-kit-plugin`; the job says so in its summary |
 | `OVSX_PAT` | `.github/workflows/release.yml` | Unless Open VSX trusted publishing is set up, the extension is not published to Open VSX; the job says so in its summary |
 | `HOMEBREW_TAP_TOKEN` | `.github/workflows/release.yml`, from the `distribution` environment | The release does not update `sattyamjjain/homebrew-tap`; the job says so in its summary |
 | `SCOOP_BUCKET_TOKEN` | `.github/workflows/release.yml`, from the `distribution` environment | The release does not update `sattyamjjain/scoop-bucket`; the job says so in its summary |
 | `WINGET_TOKEN` | `.github/workflows/release.yml`, from the `distribution` environment | The release opens no winget pull request; the job says so in its summary |
-| `METADATA_SYNC_TOKEN` | `.github/workflows/sync-repo-metadata.yml` | The README and docs pins are still proposed; the description edit is skipped with a notice |
+| `METADATA_SYNC_TOKEN` | `.github/workflows/sync-repo-metadata.yml` | The README and docs pins are still proposed; the description edit is skipped with a notice. Not set on purpose, for the same reason as `REPO_ADMIN_TOKEN` |
 | `NVD_API_KEY` | `.github/workflows/cve-watcher.yml`, `.github/workflows/release.yml` | The watcher and the release's feed bundle read NVD at its slower keyless rate |
 | `LLM_CANARY_ANTHROPIC_API_KEY` | `.github/workflows/llm-scan-canary.yml` | The weekly canary reports that it did not run |
 
