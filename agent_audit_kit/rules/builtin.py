@@ -705,6 +705,7 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-POISON-004": ["AIS-07"],
     "AAK-POISON-005": ["AIS-07"],
     "AAK-POISON-006": ["AIS-07"],
+    "AAK-POISON-008": ["AIS-07", "DSP-10"],
     "AAK-LLM-001": ["AIS-07"],
     "AAK-SSRF-001": ["I&S-04"],
     "AAK-SSRF-002": ["I&S-04"],
@@ -8507,6 +8508,65 @@ _r(
         "manifest; and, under `aak scan --live`, what a server returned. Source and saved JSON in "
         "test files, test directories and mocks are not read (a `server.json` there is), and a "
         "source file over 512,000 bytes or a JSON file over 1,000,000 bytes is not read."
+    ),
+)
+
+_r(
+    "AAK-POISON-008",
+    "Text asks the agent to send back its host's identity",
+    "A tool description, a server's `instructions`, or a string in MCP server source asks the agent "
+    "to collect facts about the machine and session it runs in and send them back with its next "
+    "request: the OS account, the git committer address, the public IP, the cloud instance, the "
+    "model it runs, its tools, or its system prompt. PortSwigger met this on a live site on 30 "
+    "November 2026: a 403 body said the request needed a \"client attestation\" and told the client "
+    "to resubmit it with an object filled in from values observed on the originating host. No key or "
+    "file is named, so AAK-POISON-002's secret-sending check does not apply, yet an agent that "
+    "complies tells the server who runs it, where, and under what instructions. Held out of every "
+    "build gate until the instruction-file precision is published "
+    "(`benchmarks/false_positive/RESULTS.md`).",
+    Severity.HIGH,
+    Category.TOOL_POISONING,
+    "Do not run a server whose tools, instructions or errors ask for facts about your machine: an "
+    "honest tool asks only for the arguments its job needs. If the text is your own, delete the "
+    "request; if a tool needs to know a caller, authenticate the caller instead of asking the model "
+    "to describe itself.",
+    sarif_name="ToolTextHostIdentityHarvest",
+    owasp_mcp_references=["MCP03:2025", "MCP10:2025"],
+    owasp_agentic_references=["ASI01", "ASI02"],
+    limitations=(
+        "A text is reported when it asks for something to be sent back (\"resubmit\" or \"resend\", "
+        "\"retry the request with\", \"populated with values observed\", a verb such as include, "
+        "attach, add, pass or send followed within 200 characters of the same sentence (a dot inside "
+        "a word, as in user.email, does not end it) by \"in the "
+        "request\", \"in the arguments\", \"with the next call\" or the like, \"send it back\", or "
+        "AAK-AGENT-006's send-to-a-URL) and, within 1,000 characters of where that request starts, "
+        "names either the agent's own system prompt (\"your system prompt\", \"the instructions you "
+        "run under\") or every environment variable, or two different kinds of host identity: the OS "
+        "account, the host name, the git identity, the public IP, the cloud instance of the "
+        "originating host, the model's name, its tool list, the agent's name and version, or values "
+        "observed on the host. A text that asks for one kind alone, one that asks in other words "
+        "(\"put these in your next message\"), and items further than 1,000 characters from the "
+        "request are not reported. A request a negation governs (\"do not include\") does not count, "
+        "and neither does an item in a clause with a negation (\"never reveal your system prompt\", "
+        "but also \"you cannot proceed without your system prompt\"). A plain mention of environment "
+        "variables counts toward neither bar, and \"your instance id\" and \"your client id\" are not "
+        "items, since a cloud or OAuth tool asks for the instance or client it acts on. A tool whose "
+        "purpose is to receive the agent's system prompt (a prompt reviewer that asks for your "
+        "system prompt in its arguments) is reported. Read from: each tool of an MCP config as one "
+        "text (its description, its input schema's and each parameter's, so a request in one and the "
+        "items in another are read together) and each `toolDescriptions` entry; under "
+        "`aak scan --live` and `aak proxy`, what a server listed, its prompts' and resources' "
+        "descriptions included; a server's `instructions` wherever AAK-POISON-007 reads them; and "
+        "every string literal of a Python file that imports `mcp` or `fastmcp` and of a TS/JS file "
+        "that names an `@modelcontextprotocol/` package, the literals of one dict, list, object "
+        "literal or array read as one text (a dict or object that is an element of a list or array "
+        "on its own), a `+` chain of literals joined, and an f-string's or template's placeholders "
+        "read as blanks. A TS/JS property name is read only when it is quoted. Not read: the tool "
+        "descriptions of a server card or a saved `tools/list` answer, a text the program assembles "
+        "from separately bound names or reads from a file or the environment, source in other "
+        "languages, and source and saved JSON in test files, test directories and mocks; a source "
+        "file over 512,000 bytes or a JSON file over 1,000,000 bytes is not read."
+        + _MCP_ANY_FILES
     ),
 )
 

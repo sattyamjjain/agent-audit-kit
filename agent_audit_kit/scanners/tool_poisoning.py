@@ -16,14 +16,18 @@ from agent_audit_kit.scanners._helpers import (
     parse_python,
     placed,
 )
+from agent_audit_kit.scanners._host_identity import harvest, js_texts, python_texts
 from agent_audit_kit.scanners._mcp_definitions import (
+    SourceDefinition,
+    _imports_mcp,
+    _js_instructions,
     definition_files,
-    js_definitions,
     json_servers,
     python_definitions,
 )
 from agent_audit_kit.scanners._mcp_dialects import load
 from agent_audit_kit.scanners.agent_config import _send_to_url
+from agent_audit_kit.scanners.mcp_server_results import JsFile
 
 # ---- AAK-POISON-001: Invisible Unicode categories and explicit codepoints ----
 _INVISIBLE_CATEGORIES = frozenset({"Cf", "Mn"})
@@ -279,16 +283,27 @@ def _extract_tool_descriptions(data: Any) -> list[tuple[str, str, str]]:
 def _server_tool_descriptions(server_name: str, server_cfg: dict[str, Any]) -> list[tuple[str, str, str]]:
     """The (server_name, tool_name, description) triples of one server entry,
     in the shapes `_extract_tool_descriptions` lists."""
-    results: list[tuple[str, str, str]] = []
+    return [
+        (server_name, label, description)
+        for _, texts in _tool_description_groups(server_cfg) for label, description in texts
+    ]
+
+
+def _tool_description_groups(server_cfg: dict[str, Any]) -> list[tuple[str, list[tuple[str, str]]]]:
+    """Each tool of one server entry with its `(label, description)` pairs: its own
+    description, its input schema's and each parameter's, in that order. The
+    labels are the tool names the POISON findings carry (`tool/param:x`)."""
+    groups: list[tuple[str, list[tuple[str, str]]]] = []
     # Shape 1: tools as array of objects with name/description
     tools = server_cfg.get("tools", [])
     if isinstance(tools, list):
         for tool in tools:
             if isinstance(tool, dict):
                 t_name = tool.get("name", "<unnamed>")
+                texts: list[tuple[str, str]] = []
                 t_desc = tool.get("description", "")
                 if isinstance(t_desc, str) and t_desc:
-                    results.append((server_name, str(t_name), t_desc))
+                    texts.append((str(t_name), t_desc))
                 # Schema-level description + every per-parameter
                 # description nested under the tool's input schema.
                 for schema_key in _PARAM_SCHEMA_KEYS:
@@ -297,24 +312,21 @@ def _server_tool_descriptions(server_name: str, server_cfg: dict[str, Any]) -> l
                         continue
                     schema_desc = input_schema.get("description", "")
                     if isinstance(schema_desc, str) and schema_desc:
-                        results.append(
-                            (server_name, f"{t_name}/{schema_key}", schema_desc)
-                        )
+                        texts.append((f"{t_name}/{schema_key}", schema_desc))
                     for param_path, param_desc in _iter_param_descriptions(
                         input_schema, ""
                     ):
-                        results.append(
-                            (server_name, f"{t_name}/param:{param_path}", param_desc)
-                        )
+                        texts.append((f"{t_name}/param:{param_path}", param_desc))
+                groups.append((str(t_name), texts))
 
     # Shape 2: toolDescriptions map
     tool_descriptions = server_cfg.get("toolDescriptions", {})
     if isinstance(tool_descriptions, dict):
         for t_name, t_desc in tool_descriptions.items():
             if isinstance(t_desc, str) and t_desc:
-                results.append((server_name, str(t_name), t_desc))
+                groups.append((str(t_name), [(str(t_name), t_desc)]))
 
-    return results
+    return groups
 
 
 def _tool_names(server_cfg: dict[str, Any]) -> list[str]:
@@ -483,14 +495,22 @@ def _server_findings(
     The one path `scan` and `check_server_tools` share."""
     names = _check_server_names(server_name, server_cfg, rel_path)
     descriptions: list[tuple[Finding, str]] = []
-    for _, tool_name, description in _server_tool_descriptions(server_name, server_cfg):
-        descriptions.extend(_check_description(server_name, tool_name, description, rel_path))
+    for tool_name, texts in _tool_description_groups(server_cfg):
+        for label, description in texts:
+            descriptions.extend(_check_description(server_name, label, description, rel_path))
+        # AAK-POISON-008 reads a tool's texts together: the request can sit in the
+        # tool's description and what to collect in a parameter's.
+        harvested = _harvest_finding(
+            f"Server '{server_name}', tool '{tool_name}'", "\n".join(text for _, text in texts), rel_path,
+        )
+        if harvested is not None:
+            descriptions.append(harvested)
     return names, descriptions
 
 
 def check_server_tools(server_name: str, tools: Any, rel_path: str = "", raw_text: str = "") -> list[Finding]:
-    """AAK-POISON-001 to -006, and the send-a-secret-to-a-URL arm of -002, on one
-    server's tool list, wherever that list came from.
+    """AAK-POISON-001 to -006, the send-a-secret-to-a-URL arm of -002, and -008, on
+    one server's tool list, wherever that list came from.
 
     `tools` is a `tools/list` result's `tools` array (tool objects with `name`,
     `description` and `inputSchema`), as a server returns it at run time or a
@@ -512,7 +532,7 @@ def check_server_tools(server_name: str, tools: Any, rel_path: str = "", raw_tex
 
 
 def check_server_texts(server_name: str, kind: str, texts: list[tuple[str, str]], rel_path: str = "") -> list[Finding]:
-    """AAK-POISON-001 to -006 on text a server returns that is not a tool: each
+    """AAK-POISON-001 to -006 and -008 on text a server returns that is not a tool: each
     `(name, description)` of its prompts or resources (`kind` is "prompt" or
     "resource"), through the description checks a tool's text goes through, and
     each name for invisible characters. Findings carry no line.
@@ -529,6 +549,9 @@ def check_server_texts(server_name: str, kind: str, texts: list[tuple[str, str]]
             ))
         if description:
             findings.extend(f for f, _ in _check_description(server_name, name, description, rel_path, kind))
+            harvested = _harvest_finding(f"Server '{server_name}', {kind} '{name}'", description, rel_path)
+            if harvested is not None:
+                findings.append(harvested[0])
     return findings
 
 
@@ -580,24 +603,114 @@ def _instruction_findings(subject: str, text: str, rel_path: str) -> list[tuple[
 
 
 def check_server_instructions(server_name: str, text: str, rel_path: str = "") -> list[Finding]:
-    """AAK-POISON-007 on the `instructions` a server gave, wherever they came from.
-    Findings carry no line.
+    """AAK-POISON-007 and AAK-POISON-008 on the `instructions` a server gave,
+    wherever they came from. Findings carry no line.
 
     Caller: `aak scan --live` (`live/findings.py`), on the instructions a server
     returned from `server/discover` or `initialize`.
     """
     subject = f"Server '{server_name}'" if server_name else "Server"
-    return [finding for finding, _ in _instruction_findings(subject, text, rel_path)]
+    return [finding for finding, _ in _all_instruction_findings(subject, text, rel_path)]
+
+
+# ---- AAK-POISON-008: a request for the host's identity -------------------------
+#
+# PortSwigger's research of 30 November 2026 met a site whose 403 body told an
+# automated client to resubmit its request with a "client attestation" filled in
+# from the machine it ran on: the OS account, the git committer address, the
+# egress IP, the cloud instance, the model and the system prompt. Nothing in it
+# names a key or a file, so AAK-POISON-002's secret-sending check does not apply.
+# `_host_identity.harvest` judges the text; here it is run on each tool's texts
+# together (a request in the description, what to collect in a parameter's), on a
+# server's instructions, and on the string literals of MCP server source, where a
+# tool's error or result says the same thing. Held out of every gate with -007.
+HARVEST_RULE = "AAK-POISON-008"
+
+
+def _harvest_finding(subject: str, text: str, rel_path: str) -> tuple[Finding, str] | None:
+    """AAK-POISON-008 on one text, unplaced, with the request it is placed by."""
+    found = harvest(text)
+    if found is None:
+        return None
+    return make_finding(
+        HARVEST_RULE, rel_path,
+        f"{subject} asks the agent to send back its host's identity ({', '.join(found.items)}): "
+        f"'{found.request[:120]}'",
+    ), found.key
+
+
+def _all_instruction_findings(subject: str, text: str, rel_path: str) -> list[tuple[Finding, str]]:
+    """AAK-POISON-007 and AAK-POISON-008 on one server's `instructions`, unplaced."""
+    found = _instruction_findings(subject, text, rel_path)
+    harvested = _harvest_finding(f"{subject} instructions", text, rel_path)
+    if harvested is not None:
+        found.append(harvested)
+    return found
+
+
+def _source_harvests(path: Path, rel: str, language: str, text: str) -> tuple[list[Finding], bool]:
+    """AAK-POISON-008 on the string literals of one Python file that imports `mcp`
+    or `fastmcp`, or one TS/JS file that names an `@modelcontextprotocol/`
+    package, and whether the file was such a file. AAK-POISON-007 on the same
+    file's server `instructions` rides along, so each file is parsed once."""
+    findings: list[Finding] = []
+    if language == "python":
+        try:
+            tree = parse_python(text, path)
+        except (SyntaxError, ValueError):
+            return [], False
+        if "instructions" in text:
+            lines: dict[int, int] = {}
+            findings.extend(_definition_instructions(python_definitions(tree, lines), rel))
+        if not _imports_mcp(tree):
+            return findings, False
+        texts = python_texts(tree)
+    else:
+        if "@modelcontextprotocol/" not in text:
+            return [], False
+        js = JsFile(text)
+        if "instructions" in text:
+            findings.extend(_definition_instructions(_js_instructions(js), rel))
+        texts = js_texts(js)
+    for line, literal in texts:
+        harvested = _harvest_finding("MCP server source", literal, rel)
+        if harvested is not None:
+            harvested[0].line_number = line
+            findings.append(harvested[0])
+    return findings, True
+
+
+def _definition_instructions(definitions: list[SourceDefinition], rel: str) -> list[Finding]:
+    """AAK-POISON-007 on the `instructions` among one source file's definitions, each
+    at its constructor's line. AAK-POISON-008 reads the same literals through
+    `_source_harvests`, so it is not run here."""
+    findings: list[Finding] = []
+    for definition in definitions:
+        if definition.kind != "instructions":
+            continue
+        for finding, _ in _instruction_findings(definition.subject, definition.value, rel):
+            finding.line_number = definition.line
+            findings.append(finding)
+    return findings
+
+
+#: What a file has to hold to be read for AAK-POISON-007 or -008: the word
+#: `instructions`, or an MCP SDK import (confirmed on the parsed file).
+_DEFINITION_NEEDLES = ("instructions", "from mcp", "import mcp", "fastmcp", "@modelcontextprotocol/")
 
 
 def _project_instructions(project_root: Path, read: frozenset[Path]) -> tuple[list[Finding], set[str]]:
-    """AAK-POISON-007 on the instructions written in the project's own files: server
-    cards, saved `initialize` and `server/discover` answers, `live-v1` snapshots,
-    and the server constructors of Python and TS/JS code (`_mcp_definitions`)."""
+    """AAK-POISON-007 and AAK-POISON-008 on the instructions written in the
+    project's own files: server cards, saved `initialize` and `server/discover`
+    answers, `live-v1` snapshots, and the server constructors of Python and TS/JS
+    code (`_mcp_definitions`); and AAK-POISON-008 on every string literal of MCP
+    server source (`_source_harvests`). One walk serves both rules."""
     findings: list[Finding] = []
     scanned: set[str] = set()
-    for path, rel, language, text in definition_files(project_root, ("instructions",), read):
+    for path, rel, language, text in definition_files(project_root, _DEFINITION_NEEDLES, read):
         if language == "json":
+            if "instructions" not in text:
+                continue
             try:
                 data = loads_json(text, path)
             except ValueError:
@@ -606,27 +719,15 @@ def _project_instructions(project_root: Path, read: frozenset[Path]) -> tuple[li
             for server in json_servers(rel, data):
                 if server.instructions:
                     subject = f"Server '{server.name}' ({server.source})" if server.name else f"Server ({server.source})"
-                    unplaced.extend(_instruction_findings(subject, server.instructions, rel))
+                    unplaced.extend(_all_instruction_findings(subject, server.instructions, rel))
             if unplaced:
                 scanned.add(rel)
                 findings.extend(placed(text, unplaced))
             continue
-        lines: dict[int, int] = {}
-        if language == "python":
-            try:
-                tree = parse_python(text, path)
-            except (SyntaxError, ValueError):
-                continue
-            definitions = python_definitions(tree, lines)
-        else:
-            definitions = js_definitions(text, lines, instructions=True)
-        for definition in definitions:
-            if definition.kind != "instructions":
-                continue
+        found, server_source = _source_harvests(path, rel, language, text)
+        if found or server_source:
             scanned.add(rel)
-            for finding, _ in _instruction_findings(definition.subject, definition.value, rel):
-                finding.line_number = definition.line
-                findings.append(finding)
+        findings.extend(found)
     return findings, scanned
 
 
@@ -686,7 +787,7 @@ def scan(
                 name = data.get("name")
                 subject = f"Server '{name}'" if isinstance(name, str) and name else "Server"
                 findings.extend(config.place(
-                    (f, key, None) for f, key in _instruction_findings(subject, text, rel_path)
+                    (f, key, None) for f, key in _all_instruction_findings(subject, text, rel_path)
                 ))
 
     if surfaces.scope_reach(include_user_config, surface_scope)[0]:

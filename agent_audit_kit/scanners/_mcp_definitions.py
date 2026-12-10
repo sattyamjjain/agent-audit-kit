@@ -3,7 +3,9 @@ out of saved JSON and out of Python and TypeScript/JavaScript source.
 
 Two scanners read them besides the MCP configs `_mcp_dialects` reads:
 mcp_tool_schema judges tool schemas and icons (AAK-MCP-SCHEMA-001 to -003,
-AAK-MCP-ICON-001) and tool_poisoning a server's `instructions` (AAK-POISON-007).
+AAK-MCP-ICON-001) and tool_poisoning a server's `instructions` (AAK-POISON-007 and
+-008); tool_poisoning also walks MCP server source through `definition_files`
+for AAK-POISON-008, which reads every string literal (`_host_identity`).
 
 * JSON (`json_servers`): a server card (a file named `server-card.json` or
   `server_card.json`, or in the `.well-known` MCP directory, or shaped like one: a

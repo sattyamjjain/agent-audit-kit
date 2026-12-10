@@ -254,7 +254,12 @@ class CodeIndex:
         self._mask_ends: list[int] = []
         self._strings: dict[int, int] = {}
         self._newlines = [m.start() for m in _NEWLINE_RE.finditer(text)]
-        _Scan(self, go).run()
+        scan = _Scan(self, go)
+        scan.run()
+        # TS/JS only: the `{` that open an expression (an object literal, a JSX
+        # container) rather than a block; `_host_identity` groups an object's
+        # strings by them.
+        self.expressions: frozenset[int] = frozenset(scan.expressions)
 
     def _preceding(self, at: int, prev_end: int) -> tuple[int, int]:
         """What comes before ``at``, read back past blanks and comments no further

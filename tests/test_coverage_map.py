@@ -127,9 +127,10 @@ def test_the_spec_features_list_the_design_table() -> None:
     assert by_feature["Icons"]["rule_ids"] == ["AAK-MCP-ICON-001", "AAK-MCP-ICON-002"]
     assert by_feature["`extensions` capability"]["rule_ids"] == ["AAK-MCP-EXT-001"]
     instructions = by_feature["`server/discover` `instructions`"]
-    assert instructions["status"] == "covered" and instructions["rule_ids"] == ["AAK-POISON-007"]
+    instruction_rules = ["AAK-POISON-007", "AAK-POISON-008"]
+    assert instructions["status"] == "covered" and instructions["rule_ids"] == instruction_rules
     # Held in rules/gating.py until measured, and the table says so.
-    assert instructions["held_rule_ids"] == (["AAK-POISON-007"] if "AAK-POISON-007" in NOT_GATING else [])
+    assert instructions["held_rule_ids"] == [rule for rule in instruction_rules if rule in NOT_GATING]
     assert all(row["status"] != "gap" for row in by_feature.values())
     for feature in ("`server/discover`", "Client credentials keyed by issuer (SEP-2352)",
                     "`application_type` in Dynamic Client Registration (SEP-837)"):

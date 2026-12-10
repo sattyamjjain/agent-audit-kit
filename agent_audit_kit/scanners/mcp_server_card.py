@@ -53,7 +53,8 @@ from agent_audit_kit.scanners._helpers import (
 )
 
 # The card shape is shared with mcp_tool_schema and tool_poisoning (AAK-MCP-SCHEMA-*,
-# AAK-MCP-ICON-001 and AAK-POISON-007 read a card's tools, icons and instructions).
+# AAK-MCP-ICON-001 and AAK-POISON-007 read a card's tools, icons and instructions;
+# AAK-POISON-008 reads a card's instructions, not its tools).
 from agent_audit_kit.scanners._mcp_definitions import CARD_NAME_RE as _CARD_NAME_RE
 from agent_audit_kit.scanners._mcp_definitions import looks_like_card as _looks_like_card
 

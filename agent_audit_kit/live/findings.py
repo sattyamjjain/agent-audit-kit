@@ -1,8 +1,8 @@
 """Findings from what servers listed under `aak scan --live`: the static rules' own checks, run on live lists.
 
 - Each server's tools go through `tool_poisoning.check_server_tools`
-  (AAK-POISON-001 to -006 and the send-a-secret-to-a-URL arm of -002), exactly
-  as a config's inline `tools` do, and each description through
+  (AAK-POISON-001 to -006, the send-a-secret-to-a-URL arm of -002, and -008 on
+  each tool's texts together), exactly as a config's inline `tools` do, and each description through
   `mcp_fhi.description_evidence` (AAK-MCP-FHI-001).
 - Prompt and resource names and descriptions go through the same description
   checks (`tool_poisoning.check_server_texts`), named "prompt <name>" or
@@ -11,7 +11,7 @@
   tool's schemas, AAK-MCP-SCHEMA-001 to -003; every item's icons,
   AAK-MCP-ICON-001), the server's own icons through
   `mcp_tool_schema.check_server_info`, and the `instructions` it gave through
-  `tool_poisoning.check_server_instructions` (AAK-POISON-007), the last two
+  `tool_poisoning.check_server_instructions` (AAK-POISON-007 and -008), the last two
   prefixed with the method that returned them (`server/discover` or `initialize`).
 - Tool names across servers, live and configured, go through
   `mcp_tool_names.near_duplicate_findings` (AAK-TOOL-NEAR-DUPLICATE-001), and,
