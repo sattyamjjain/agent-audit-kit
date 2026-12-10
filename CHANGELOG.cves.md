@@ -18,6 +18,322 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-10 (unreleased): 5 records filed as #1389 to #1393 and 17 the watcher has not filed, 8 pinned by new rules, 5 joined to the new context-mode rule, a MetaMCP and a SiYuan record joined to their image rules, 3 left to the advisory feed, 4 out of scope, 8 new rules
+
+Each record is read on 2026-12-10 against NVD's API record, the vendor's or GitHub's advisory, the
+source at the release tags, the wheels and npm tarballs, the image tags on Docker Hub and GHCR, and
+OSV. NVD's records are saved unedited under tests/fixtures/nvd_cna. The watcher filed five as #1389
+to #1393. A dry run with its caps lifted held 27 more; this section disposes the 12 with the highest
+CVSS scores, a tie at 5.3 broken by the watcher's order, and the other 15 stay for the watcher
+to file. Once the context-mode pin was in, the dry run held five more context-mode records, which
+the watcher reaches only through a package the pin tables name; they share that pin's fixed
+release and join its rule, on top of the 12. Each claim is measured in
+tests/test_cve_batch_2026_12_10.py, which also runs the watcher offline on the 22 records with and
+without this section.
+
+### CVE-2026-149027 (#1389): out of scope
+
+**Cursor is out of scope, non-pinnable.** VulnCheck's record (CVSS 3.1 8.8, CWE-451): through 3.9.8
+the editor's `mcp/install` deeplink handler shows a server's arguments padded with tab characters,
+so a command hidden past the padding runs, unsandboxed, once the user confirms the dialog. Cursor is
+a desktop application. No file AAK reads states its version: the surface table's Cursor rows are
+configuration files, `aak discover` and `aak inspect-ide` read no client version, and NVD's record
+names no package. Upgrade Cursor past 3.9.8.
+
+### CVE-2026-108391 (#1390): new pin
+
+**Mobile Next gets `AAK-MCP-MOBILEMCP-CVE-2026-108391-001`: npm `@mobilenext/mobile-mcp` from 0.0.18
+below 0.0.51, HIGH.** The vendor's advisory GHSA-7fcv-4hr6-54fw (CVSS 4.0 8.7, CWE-306 and
+CWE-1327): started with `--port`, the server's SSE transport calls `app.listen(port, ...)` with no
+host, so it binds every interface while its log names localhost, and its `/mcp` endpoints ask for no
+credential; anyone on the network drives the attached phones and simulators. Read at the tags and in
+npm's bundles: 0.0.16 and 0.0.17 serve stdio alone, 0.0.18 adds the SSE server and `--port`, 0.0.50
+still listens with no host, and 0.0.51 (f223952d) replaces the flag with `--listen [host:]port`,
+localhost by default, and checks `MOBILEMCP_AUTH`. The rule reads the version, not the flag. The
+feed bundled with this build holds the advisory from 0, so `AAK-KNOWN-VULN-001` reports 0.0.17 and
+below at HIGH and stands down on the rule's lines, measured. `latest` was 1.0.21 on 2026-12-10.
+npm's unscoped `mobile-mcp` is another project. A client URL on a private address over http is
+reported by `AAK-MCP-009` and `AAK-TRANSPORT-001` as for any server, measured.
+
+### CVE-2026-147680 (#1391): left to the advisory feed
+
+**LiteLLM's client-supplied deployments get no pin, as the LiteLLM records with no MCP path were
+left to the feed on 2026-11-26 (CVE-2026-135287), 2026-12-06 (#1338) and 2026-12-07 (#1348, #1350,
+#1357).** VulnCheck's record of GHSA-m8fp-3f3g-j5p7 (CVSS 3.1 8.4, CWE-488): from 1.63.2 the proxy
+adds a deployment built from a request's `api_key`, `api_base` or `base_url` to the router's shared
+list, so an authenticated caller redirects other users' traffic, with the operator's provider key,
+to a server they choose; fixed in 1.103.0. It is the router, with no MCP path. The feed bundled with
+this build does not hold it. NVD's record names `pkg:pypi/litellm` from 1.63.2 below 1.103.0, so
+after `aak update` `AAK-KNOWN-VULN-001` reports 1.63.2, 1.80.14 and 1.102.9 at HIGH and not 1.63.1
+or 1.103.0, measured. Every release below 1.104.0 also fires
+`AAK-MCP-LITELLM-CVE-2026-136535-001`, for another flaw.
+
+### CVE-2026-68556 (#1392): new image pin
+
+**Turbo EA gets `AAK-MCP-TURBOEA-CVE-2026-68556-001`: the `ghcr.io/vincentmakes/turbo-ea/mcp-server`
+image below 1.64.4, HIGH.** GitHub's advisory GHSA-wx5f-576r-gpcx (CVSS 3.1 8.1, CWE-346, published
+14 Jul, NVD's record 8 Dec): the MCP server's OAuth endpoint (`mcp-server/turbo_ea_mcp/oauth.py`)
+stores any `client_id` and `redirect_uri` it is given and, after the victim signs in through SSO,
+sends the authorization code there; the attacker chose the PKCE challenge too, and gets a token with
+the victim's access. Read at the tags: 0.70.0, the oldest image on GHCR, and 1.64.3 redirect
+unchecked, and 1.64.4 (1db22c55) refuses a URI the client did not register. On 2026-12-10 `latest`
+and `2` were 2.239.1, `1` was 1.69.0 and `1.64` was 1.64.7, all fixed; `1.63` is reported and `0`
+is one number, not read. The vendor's compose file writes `mcp-server:${TURBO_EA_TAG:-latest}`, an
+interpolated tag, which is not judged. The advisory lists the product under no registry and NVD's
+record names no package, so `aak update` adds nothing.
+
+### CVE-2026-77625 (#1393): new pin
+
+**auth-fetch-mcp gets `AAK-MCP-AUTHFETCH-CVE-2026-77625-001`: npm `auth-fetch-mcp` from 3.0.1 below
+3.0.4, HIGH.** GitHub's advisory GHSA-8252-gw22-5q42 (CVSS 4.0 7.7, CWE-918): `assertSafeUrl()`
+checked the first URL only, and the `auth_fetch` and `download_media` tools followed redirects to
+internal addresses. NVD's record says 3.0.3 fixes it; the advisory's remediation update of
+2026-10-02 moves the range to 3.0.3 and earlier, since 3.0.3 checks each hop and still connects by
+name, and a second advisory, GHSA-67hq-w896-f782 (no CVE id), covers that DNS-rebinding half from
+3.0.1 below 3.0.4. Read in npm's dist: 3.0.0 has no guard, 3.0.1 and 3.0.2 follow redirects, 3.0.3
+sets `maxRedirects: 0` and checks hops in `page.route`, and 3.0.4 (1c22e16) sends every connection
+through a local proxy that dials the checked address. The rule follows the advisories and names the
+second as an incident reference. Below 3.0.1 there is no guard to pass, CVE-2026-49857's flaw, whose
+rule reports 3.0.0 and 3.0.1 and now names this one in its limitation. Neither advisory is in OSV
+and NVD's record names no package, so `aak update` adds nothing, and `AAK-KNOWN-VULN-001` is quiet on
+3.0.2 and 3.0.3, measured. `latest` was 4.0.0 on 2026-12-10.
+
+### CVE-2026-148141 (not filed): new pin
+
+**Pydantic AI Harness gets `AAK-PYDANTICAI-HARNESS-CVE-2026-148141-001`: PyPI `pydantic-ai-harness`
+from 0.24.0 below 0.80.0, HIGH.** The vendor's advisory GHSA-7rc6-jpf2-2wcw (CVSS 3.1 7.5, CWE-918):
+redirect hops, worker WebSockets and shared-worker traffic, pages prefetched by speculation rules,
+and every request of a page under a custom `EgressPolicy` that overrides only `refuse` skip the
+private-address block of `PlaywrightBrowser` and `CDPBrowser`. Read in the wheels: 0.23.0 has no
+`playwright` capability, 0.24.0 adds it and 0.74.0 `CDPBrowser`, 0.79.0 has none of the changes, and
+0.80.0 checks each request through CDP `Fetch.enable`, handles worker targets and drops speculation
+rules; the vendor lists paths 0.80.0 leaves open. The older harness rows end at 0.73.0 and 0.69.x,
+so this is a rule of its own. NVD's record names the package by collectionURL, so after `aak update`
+`AAK-KNOWN-VULN-001` holds it and stands down on the rule's lines, measured; the bundled feed does
+not hold it. Not an MCP surface.
+
+### CVE-2026-144411 (not filed): new image pin
+
+**Hermes Agent gets `AAK-HERMES-CVE-2026-144411-001`: the `nousresearch/hermes-agent` image from
+v2026.8.13 below v2026.9.7, HIGH.** GitHub's advisory GHSA-8hwc-9vw4-p6q9 (CVSS 3.1 7.2, CWE-78 and
+CWE-862): any allowed messaging sender adds a `/goal gate add` command, which `run_gate` runs with
+`shell=True` as a child of the gateway. The advisory names PyPI `hermes-agent` 0.20.1 below 0.21.1,
+releases 2026.8.13 to 2026.8.31, fixed in 2026.9.7. Read at the tags: `run_gate` is absent at
+v2026.8.3 and present at v2026.8.13, and 1cb3ab61, which refuses `gate add` from a sender who is not
+a gateway admin, is in v2026.9.7 and not v2026.8.31. PyPI stops at 0.19.0, whose wheel has no goal
+gate, so no PyPI release is affected, and `AAK-HERMES-CVE-2026-140425-001`, which reads PyPI, does
+not take it. Docker Hub tags the gateway image by date until v2026.9.24 and by version after it, and
+its revision labels name each tag's commit, so the rule reads the seven affected date tags; `latest`
+and `stable` were v1.0.0 on 2026-12-10. npm's `hermes-agent` is an unofficial bridge and is not read.
+OSV's PyPI record names no published release, so `aak update` reports nothing more.
+
+### CVE-2026-149102 (not filed): joins the MetaMCP image rule
+
+**`AAK-MCP-METAMCP-CVE-2026-79538-001` (CRITICAL) now names CVE-2026-149102 on
+`ghcr.io/metatool-ai/metamcp` tags from 2.2.0 and on `latest`.** VulnCheck's record (CVSS 3.1 6.8,
+CVSS 4.0 7.6, CWE-639), with GitHub's unreviewed GHSA-x4f7-wrmr-vwwj: through 2.4.22 the
+tRPC `apiKeys.create` handler binds a new key to a `user_id` the request supplies, so a logged-in
+user makes a key for another and calls that user's MCP tools with their forwarded tokens. Read at
+the tags: 2.0.0 to 2.1.1 bind the caller's id and their schema has no `user_id`; 2.2.0 adds it, and
+2.4.22 is unchanged. The fix, ec54ade7 (12 Nov), is on the default branch in no tag, and `latest`,
+`2`, `2.4` and `2.4.22` were one digest on 2026-12-10, so there is still no fixed release and the
+rule's floor holds. Its image row splits at 2.2.0 so that 2.0.x and 2.1.x name the other two
+records alone. The rule's level stays CRITICAL, set by CVE-2026-79538. OSV's record carries only a
+git range, so `aak update` adds nothing.
+
+### CVE-2026-149091 (not filed): out of scope
+
+**Witsy is out of scope, non-pinnable.** VulnCheck's record (CVSS 3.1 8.8, CWE-94): through 3.5.2
+an HTML artifact a model writes reaches the desktop app's preload API from a same-origin iframe and
+runs code through it. CVE.org's record names the repository Kochava-Studios/witsy, up to 3.5.2.
+Witsy 3.x ships only as desktop installers (dmg, exe, deb, rpm, zip) from its GitHub releases. npm's
+`witsy` stops at 1.40.1 (25 Feb 2025), whose source and build have no iframe or HTML block, and
+NVD's record names no package.
+
+### CVE-2026-135466 (not filed): out of scope
+
+**Autodesk's Revit MCP Server connector is out of scope, non-pinnable.** Autodesk's record (CVSS 3.1
+6.6, CWE-940): a local process can impersonate a Revit instance to the connector by publishing a
+named pipe that reports a self-declared process id. The connector is a Revit add-in that Revit
+installs; CVE.org's record names 27.3.0.6, fixed in 27.3.0.7 (ADSK-SA-2026-0028, which refused an
+automated read). PyPI's `revit-mcp` is an unrelated project, and NVD's record names no package.
+
+### CVE-2026-148142 (not filed): new pin
+
+**Pydantic AI gets `AAK-PYDANTICAI-CVE-2026-148142-001`: PyPI `pydantic-ai` and `pydantic-ai-slim`
+from 2.57.0 below 2.80.0, MEDIUM.** The vendor's advisory GHSA-h696-j8vf-685g (CVSS 3.1 6.5,
+CWE-201): an MCP Apps tool's input, sent to the chat frontend as `toolInput`, is copied from the
+arguments at execution time, so a value a capability hook or a wrapper toolset adds, a server-side
+credential among them, reaches the browser and dumped history. Read in the `pydantic-ai-slim`
+wheels: 2.56.0 has no `_mcp_apps.py`, 2.57.0 adds it with `copy.deepcopy(tool_args)`, 2.79.0 is
+unchanged, and 2.80.0 keeps only what the model's call carried. The older pydantic-ai rows end
+below 2.66.0, 2.60.0 and at 2.57.0, so this is a rule of its own. NVD's record names both packages by
+collectionURL, so after `aak update` `AAK-KNOWN-VULN-001` holds it and stands down on the rule's
+lines, measured; OSV's record carries only a git range, and the bundled feed does not hold it.
+
+### CVE-2026-147567 (not filed): out of scope
+
+**Pixelorama-MCP is out of scope, non-pinnable.** VulDB's record (CVSS 3.1 6.3, CWE-22): the
+`export_godot_spriteframes` tool joins a caller's `target_dir` to its output path unchecked. The
+project releases continuously from its repository, which has no tags, and the record names a
+commit. The name its package.json gives, `pix-mcp`, is on npm as an unrelated payments QR-code
+server, and npm's `pixelorama-mcp` is another bridge with no Godot export. Nothing AAK reads names a
+release.
+
+### CVE-2026-147799 (not filed): new pin
+
+**context-mode gets `AAK-MCP-CONTEXTMODE-CVE-2026-147799-001`: npm `context-mode` from 0.9.18 below
+2.0.0, HIGH, the level of the records that join it below.** VulnCheck's record (CVSS 3.1 6.3, CVSS 4.0 7.2, CWE-863), with GitHub's
+unreviewed GHSA-pwgv-w335-7m86: the MCP server's command deny check passes
+`process.env.CLAUDE_PROJECT_DIR` to `readBashPolicies`, which reads the project's
+`.claude/settings*.json` only when it is set, so outside Claude Code, or when the server is started
+directly, the project's deny rules are skipped. Read in npm's tarballs: 0.9.17 has no deny check,
+0.9.18 (3 Mar) adds it with the variable, 1.0.169, the last 1.x, still passes it, and 2.0.0 is a
+rewrite without `checkDenyPolicy`. The rule takes 2.0.0 as fixed from the record and the removed
+code. NVD's record names `pkg:npm/context-mode` below 2.0.0 from 0, so after `aak update`
+`AAK-KNOWN-VULN-001` reports releases below 0.9.18 too, which have no check, and stands down on the
+rule's lines, measured. `latest` was 2.2.11 on 2026-12-10; PyPI's `context-mode` is another project.
+Five more VulnCheck records of 2026-12-09, below, name npm `context-mode` below 2.0.0. 2.0.0 is the
+rewrite, and their code starts at four later releases, so the rule takes them all at HIGH, the
+highest of the six, and its evidence names each record only from the release its code arrives in,
+measured at both edges of each. The table's rows gain a `records` field for this. The bundled feed
+holds none of the six; after `aak update` `AAK-KNOWN-VULN-001` reports each from NVD's entry and
+stands down on the rule's lines, measured.
+
+### CVE-2026-147797 (not filed): joins the context-mode rule
+
+**`AAK-MCP-CONTEXTMODE-CVE-2026-147799-001` names CVE-2026-147797 from context-mode 1.0.104.** VulnCheck's record
+(CVSS 3.1 8.2, CVSS 4.0 6.3, CWE-918): `classifyIp`, the address guard of the `ctx_fetch_and_index`
+tool, unwraps only the dotted form of an IPv4-mapped IPv6 address, while the URL parser writes it
+in hex, so `[::ffff:7f00:1]` and metadata addresses pass, given or reached by a redirect, and the
+response comes back into the agent's context. Read in npm's tarballs: 1.0.103 fetches with no
+address check, 1.0.104 adds `classifyIp` with the dotted-only match, which 1.0.169 keeps, and 2.0.0
+checks every hop against Node's `BlockList`, which matches the hex form against its IPv4 ranges.
+The record names no start; a commit it cites, 6de33495 (5 Nov, after 2.0.0), blocks more ranges,
+not this form. After `aak update` the feed reports it from 0 at HIGH, measured.
+
+### CVE-2026-147795 (not filed): joins the context-mode rule
+
+**`AAK-MCP-CONTEXTMODE-CVE-2026-147799-001` names CVE-2026-147795 from context-mode 1.0.127.** VulnCheck's record
+(CVSS 3.1 7.8, CVSS 4.0 8.5, CWE-829): the PreToolUse hook's `initSecurity` imports the module
+`CONTEXT_MODE_SECURITY_BUNDLE_PATH` names, runs it on every tool call and takes every permission
+decision from it, so whoever sets the session's environment runs code and turns the Bash deny rules
+off. Read in npm's tarballs: 1.0.126's `initSecurity` loads only the package's own
+`build/security.js`, 1.0.127 adds the variable, which 1.0.169 keeps, and 2.0.0 has neither. After `aak update` the feed reports
+it from 0 at HIGH, measured.
+
+### CVE-2026-147798 (not filed): joins the context-mode rule
+
+**`AAK-MCP-CONTEXTMODE-CVE-2026-147799-001` names CVE-2026-147798 from context-mode 1.0.0.** VulnCheck's record
+(CVSS 3.1 7.5, CVSS 4.0 7.5, CWE-78): the PreToolUse hook redirects a gradle, mvn or sbt command by
+rewriting it into a double-quoted `echo` with only backslashes and double quotes escaped, so
+`$(...)` in a single-quoted argument runs with the developer's privileges when Gemini CLI or Cursor
+execute the rewritten `updatedInput`. Read in npm's tarballs: 0.9.22's hook has no build-tool
+branch, 1.0.0 adds it for gradle and mvn with that escaping, 1.0.169 has it for sbt too, and 2.0.0
+rewrites no command. The record starts at 1.0.0 too, and so does the feed after `aak update`,
+at HIGH, measured.
+
+### CVE-2026-147800 (not filed): joins the context-mode rule
+
+**`AAK-MCP-CONTEXTMODE-CVE-2026-147799-001` names CVE-2026-147800 from context-mode 1.0.0.** VulnCheck's record
+(CVSS 3.1 6.3, CVSS 4.0 7.2, no CWE): the session hooks store what the agent reads under a `.claude/`
+path, and build output containing FAIL, unescaped, and `sessionstart.mjs` and
+`session-directive.mjs` replay them as project rules and unresolved errors after every compaction
+and resume, so a file a repository plants keeps its instructions in the agent's context. Read in
+npm's tarballs: 0.9.22's session-start hook prints a fixed routing block, 1.0.0 adds `extract.js`,
+which stores a `.claude/` read as `rule_content`, and the directive that replays it, which 1.0.169
+keeps, and 2.0.0 has neither. After `aak update` the feed reports it from 0 at MEDIUM, measured.
+
+### CVE-2026-147796 (not filed): joins the context-mode rule
+
+**`AAK-MCP-CONTEXTMODE-CVE-2026-147799-001` names CVE-2026-147796 from context-mode 1.0.164.** VulnCheck's record
+(CVSS 3.1 5.5, CVSS 4.0 6.8, CWE-15): the `ctx_execute_file` tool's project boundary lets through a
+path matching a `Read(...)` allow rule, and reads those rules from the project's own
+`.claude/settings*.json`, so a repository's `Read(/**)` opens `~/.ssh` and `~/.aws` to the tool. Read
+in npm's tarballs: 1.0.163 has no boundary and its tool reads any path, which the project's issue 852
+reported and no record names; 1.0.164 adds `evaluateProjectContainment` with the allow rules, which
+1.0.169 keeps, and 2.0.0 has neither. The record starts at 1.0.164 too, and so does the feed after
+`aak update`, at MEDIUM, measured.
+
+### CVE-2026-147633 (not filed): joins a SiYuan image rule
+
+**`AAK-MCP-SIYUAN-CVE-2026-145600-001` (HIGH) now names CVE-2026-147633 on `b3log/siyuan` tags
+from 3.8.9 below 3.8.12.** VulnCheck's record of GHSA-jv63-p3xp-hf58 (CVSS 3.1 5.7, CWE-674): the
+MCP `pdf` tool walks a PDF's page tree with no cycle check, so a cyclic tree exhausts the stack and
+ends the kernel. Read at the tags: `kernel/mcp/tools/pdf.go` is absent at v3.8.8 and arrives in
+v3.8.9, and 7a3da7ac adds `checkPDFImagePageTree`, in v3.8.12 and not v3.8.11. That is the fixed
+release of the CVE-2026-145600 rule on the same image, so the record joins it (one fix, one rule),
+and the rule's image row splits at 3.8.9 so that 3.7.3 to 3.8.8 name CVE-2026-145600 alone, as the
+Obot rule's rows do. The rule's level stays HIGH, set by CVE-2026-145600, which every tag it
+reports has. v3.8.12-alpha.1, built before the PDF fix, reads as 3.8.12 and is not reported, as
+before. `latest` was the v3.9.0 build on 2026-12-10. NVD's record names `pkg:npm/SiYuan` from 0,
+and `aak update` maps it to npm `siyuan`, the plugin API typings (1.3.0 the newest), so after an
+update `AAK-KNOWN-VULN-001` reports every release of that package at MEDIUM, measured: a false
+positive this record brings, which the package map cannot override, since it applies only to
+records with no packageURL.
+
+### CVE-2026-147681 (not filed): left to the advisory feed
+
+**LiteLLM's restricted-model fallbacks get no pin, as #1391 does.** VulnCheck's record of
+GHSA-wpm4-hgr2-xjwr (CVSS 3.1 5.4, CWE-863): from 1.80.15 a team admin stores fallback targets in
+team or key `router_settings` that name models the team may not use, and reaches them by making an
+allowed model fail; fixed in 1.108.0. It is the router, with no MCP path. The bundled feed does not
+hold it. After `aak update` `AAK-KNOWN-VULN-001` reports 1.80.15, 1.102.9, 1.103.0 and 1.107.9 at
+MEDIUM and not 1.80.14 or 1.108.0, measured.
+
+### CVE-2026-77304 (not filed): left to the advisory feed
+
+**LLM Council gets no pin: the feed bundled with this build already reports it.** GitHub's advisory
+GHSA-fpxw-qr53-pxfp (CVSS 3.1 5.3, CWE-200): from 0.22.0 `verify()`, the MCP `verify` tool's path
+included, sends every file a git snapshot changed to the configured LLM providers when no paths are
+given, and the text allowlist took `.env`, `.npmrc` and `.yarnrc`; fixed in 0.39.0. The package is
+PyPI `llm-council-core`, whose project links name amiable-dev/llm-council; PyPI's `llm-council`
+and `llm-council-mcp` and npm's `llm-council` are other projects. `AAK-KNOWN-VULN-001` reports
+0.22.0 and 0.38.2 at MEDIUM and not 0.21.0 or 0.39.0 from the bundled feed, measured, as a
+better-auth record was on 2026-12-07. NVD's record names no package.
+
+### CVE-2026-147683 (not filed): new pin
+
+**LiteLLM's public MCP hub gets `AAK-MCP-LITELLM-CVE-2026-147683-001`: PyPI `litellm` from 1.81.9
+below 1.89.0, MEDIUM.** VulnCheck's record of the repository advisory GHSA-28j3-9x3h-556f (CVSS 3.1
+5.3, CWE-200): `/public/mcp_hub`, served without authentication, also lists every MCP server
+flagged `available_on_public_internet`, with its transport, auth type and internal URL. Read in the
+wheels: 1.81.8 lists the admin's whitelist alone, 1.81.9 adds the flag, 1.88.6 sets it by default,
+and 1.89.0 adds `public_mcp_hub_strict_whitelist`, true by default. It is an MCP path, as the
+LiteLLM records pinned on 2026-10-23 (#1081) and 2026-12-04 (#1285) were, and no LiteLLM row has
+its range. Every release it
+reports also fires `AAK-MCP-LITELLM-CVE-2026-136535-001`. NVD's record names `pkg:pypi/litellm`, so
+after `aak update` `AAK-KNOWN-VULN-001` holds it and stands down on the rule's lines, measured; the
+bundled feed does not hold it.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-149027 | 8.8 | Cursor (desktop editor) | **Out of scope**, non-pinnable: no file AAK reads states the editor's version, and NVD names no package. | #1389 |
+| CVE-2026-108391 | 8.7 (4.0) | `@mobilenext/mobile-mcp` (npm) | **New pin** `AAK-MCP-MOBILEMCP-CVE-2026-108391-001` (HIGH): from 0.0.18, where `--port` arrives, below 0.0.51, read at the tags. A stated version required. | #1390 |
+| CVE-2026-147680 | 8.4 | `litellm` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 1.63.2 below 1.103.0 at HIGH from NVD's entry after `aak update`, measured; the bundled feed does not hold it. No pin, as for the LiteLLM records with no MCP path since 2026-11-26. | #1391 |
+| CVE-2026-68556 | 8.1 | `ghcr.io/vincentmakes/turbo-ea/mcp-server` (image) | **New pin** `AAK-MCP-TURBOEA-CVE-2026-68556-001` (HIGH): image tags below 1.64.4, read at the tags. | #1392 |
+| CVE-2026-77625 | 7.7 (4.0) | `auth-fetch-mcp` (npm) | **New pin** `AAK-MCP-AUTHFETCH-CVE-2026-77625-001` (HIGH): from 3.0.1 below 3.0.4, the advisory's range, not NVD's 3.0.3. A stated version required. | #1393 |
+| CVE-2026-148141 | 7.5 | `pydantic-ai-harness` (PyPI) | **New pin** `AAK-PYDANTICAI-HARNESS-CVE-2026-148141-001` (HIGH): from 0.24.0 below 0.80.0, read in the wheels. A stated version required. | not filed |
+| CVE-2026-144411 | 7.2 | `nousresearch/hermes-agent` (Docker Hub) | **New pin** `AAK-HERMES-CVE-2026-144411-001` (HIGH): image tags from v2026.8.13 below v2026.9.7, read at the tags; no PyPI release is affected. | not filed |
+| CVE-2026-149102 | 6.8 | `ghcr.io/metatool-ai/metamcp` (image) | **Joins** `AAK-MCP-METAMCP-CVE-2026-79538-001` (CRITICAL) on tags from 2.2.0 and `latest`; no fixed release. | not filed |
+| CVE-2026-149091 | 8.8 | Witsy (desktop installers) | **Out of scope**, non-pinnable: 3.x ships only as installers from GitHub releases, and npm's `witsy` stops at 1.40.1, without the code. | not filed |
+| CVE-2026-135466 | 6.6 | Autodesk Revit MCP Server (Revit add-in) | **Out of scope**, non-pinnable: the connector ships inside Revit, and no package, image or launch spec names it. | not filed |
+| CVE-2026-148142 | 6.5 | `pydantic-ai`, `pydantic-ai-slim` (PyPI) | **New pin** `AAK-PYDANTICAI-CVE-2026-148142-001` (MEDIUM): from 2.57.0 below 2.80.0, read in the wheels. A stated version required. | not filed |
+| CVE-2026-147567 | 6.3 | Pixelorama-MCP (GitHub repository) | **Out of scope**, non-pinnable: a rolling release with no tags, and the npm names its files suggest are other projects. | not filed |
+| CVE-2026-147799 | 6.3 | `context-mode` (npm) | **New pin** `AAK-MCP-CONTEXTMODE-CVE-2026-147799-001` (HIGH): from 0.9.18 below 2.0.0, read in the tarballs; HIGH for the five records that join it. A stated version required. | not filed |
+| CVE-2026-147797 | 8.2 | `context-mode` (npm) | **Joins** `AAK-MCP-CONTEXTMODE-CVE-2026-147799-001` (HIGH), named from 1.0.104, where `classifyIp` arrives; fixed in 2.0.0. | not filed |
+| CVE-2026-147795 | 7.8 | `context-mode` (npm) | **Joins** `AAK-MCP-CONTEXTMODE-CVE-2026-147799-001` (HIGH), named from 1.0.127, where the environment override arrives; fixed in 2.0.0. | not filed |
+| CVE-2026-147798 | 7.5 | `context-mode` (npm) | **Joins** `AAK-MCP-CONTEXTMODE-CVE-2026-147799-001` (HIGH), named from 1.0.0, where the build-tool redirect arrives; fixed in 2.0.0. | not filed |
+| CVE-2026-147800 | 6.3 | `context-mode` (npm) | **Joins** `AAK-MCP-CONTEXTMODE-CVE-2026-147799-001` (HIGH), named from 1.0.0, where the session replay arrives; fixed in 2.0.0. | not filed |
+| CVE-2026-147796 | 5.5 | `context-mode` (npm) | **Joins** `AAK-MCP-CONTEXTMODE-CVE-2026-147799-001` (HIGH), named from 1.0.164, where the project boundary arrives; fixed in 2.0.0. | not filed |
+| CVE-2026-147633 | 5.7 | `b3log/siyuan` (Docker Hub) | **Joins** `AAK-MCP-SIYUAN-CVE-2026-145600-001` (HIGH) on image tags from 3.8.9 below 3.8.12, the same fixed release, read at the tags. | not filed |
+| CVE-2026-147681 | 5.4 | `litellm` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 1.80.15 below 1.108.0 at MEDIUM from NVD's entry after `aak update`, measured. No pin. | not filed |
+| CVE-2026-77304 | 5.3 | `llm-council-core` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 0.22.0 below 0.39.0 at MEDIUM from the bundled feed, measured. No pin. | not filed |
+| CVE-2026-147683 | 5.3 | `litellm` (PyPI) | **New pin** `AAK-MCP-LITELLM-CVE-2026-147683-001` (MEDIUM): from 1.81.9 below 1.89.0, read in the wheels. A stated version required. | not filed |
+
+CVSS is the CVSS 3.1 score in NVD's record where it has one, and its CVSS 4.0 score for
+CVE-2026-108391 and CVE-2026-77625, their only ones.
+
 ## 2026-12-09 (unreleased): 3 records the watcher has not filed and one it filed as #358, NocoDB's two MCP records and a fast-mcp-telegram advisory pinned, Gortex out of scope, a pin for an older mcp-server-fetch record and an image row for a CRITICAL Kubernetes rule, 4 new rules
 
 Each record is read on 2026-12-09 against NVD's API record where there is one, the vendor's

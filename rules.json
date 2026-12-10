@@ -4256,6 +4256,48 @@
     },
     {
       "adversa_references": [
+        "ADV-INJECT-01"
+      ],
+      "aicm_references": [
+        "IAM-01",
+        "I&S-04",
+        "STA-08"
+      ],
+      "atlas_references": [],
+      "auto_fixable": false,
+      "category": "supply-chain",
+      "cosai_mcp_references": [],
+      "cve_references": [
+        "CVE-2026-144411"
+      ],
+      "description": "Hermes Agent, Nous Research's autonomous agent, ships its messaging gateway as the image `nousresearch/hermes-agent`, tagged by release date (`v2026.8.13`) until v2026.9.24 and by version after it. From release 2026.8.13 (version 0.20.1) the gateway's `/goal gate add` command needs no administrator, and with `allow_admin_from` unset every allowed sender may run slash commands; the goal loop stores the command, and `run_gate` in `hermes_cli/goals.py` runs it with `shell=True` as a child of the gateway, outside `TERMINAL_ENV`, and again on later turns (CVE-2026-144411, CVSS 3.1 7.2, CWE-78 and CWE-862, GHSA-8hwc-9vw4-p6q9). Read at the tags: `run_gate` is absent at v2026.8.3 and present at v2026.8.13; 1cb3ab61 (2026-09-02), in v2026.9.7 (0.21.1) and not v2026.8.31, refuses `gate add` from a sender who is not a gateway admin. The image's revision labels name each tag's commit.",
+      "incident_references": [],
+      "limitations": "Reads image references only: an `image:` value or any other mention of `REPO:TAG` in YAML (compose files, Kubernetes manifests, MCP configs), a Helm values mapping of `repository` (or `registry` + `repository`) and `tag`, Dockerfile and Containerfile `FROM`, and `docker run` arguments in `*mcp*.json`, `claude_desktop_config.json`, `.gemini/settings.json` and `.continue/config.json` (the last two at the project root). A tag that is not a version (`main`, `main-20250617`, `dev`), a digest with no tag, an interpolated tag (`:${VERSION}`, `{{ .Values.tag }}`) and a Helm `tag` left empty (the chart's appVersion decides) state no version and are not reported. A two-part tag such as `0.24` stands for the newest patch on that line and is reported only when the whole line sits below the fixed version. Mirrors under another registry are not matched, and commented-out lines are skipped. Tags from v2026.8.13 below v2026.9.7 are reported: v2026.8.13, v2026.8.16, v2026.8.16.2 (read as v2026.8.16), v2026.8.18, v2026.8.19, v2026.8.27 and v2026.8.31. Later tags are versions (v0.21.6, v0.22.x, v1.0.0), which sit below the date range and are not reported; `canary.*` tags state no version. `latest` and `stable` were the v1.0.0 build on 2026-12-10, so an untagged reference is not reported. `docker.io/nousresearch/hermes-agent` is not matched. The rule reads the tag, not whether `allow_admin_from` is set. PyPI's `hermes-agent` stops at 0.19.0, which has no goal gate, so no PyPI release is reported, and AAK-HERMES-CVE-2026-140425-001 does not name this record. npm's `hermes-agent` is an unofficial bridge that checks out the upstream release its version names; it is not read. Not an MCP surface.",
+      "maestro_references": [
+        "MAESTRO-L3"
+      ],
+      "nist_ai_600_1_references": [
+        "NIST-600-1-12"
+      ],
+      "owasp_agentic_references": [
+        "ASI03",
+        "ASI05"
+      ],
+      "owasp_ast_references": [],
+      "owasp_llm_references": [],
+      "owasp_mcp_references": [],
+      "reference_provenance": {
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived"
+      },
+      "remediation": "Run `nousresearch/hermes-agent` v2026.9.7 or later, pinned by tag. Until then set `allow_admin_from` (and `group_allow_admin_from` for groups) to the operators alone, and remove goal gates a sender who is not one added.",
+      "rule_id": "AAK-HERMES-CVE-2026-144411-001",
+      "sarif_name": "HermesGoalGateShellCommand",
+      "severity": "high",
+      "title": "Hermes Agent image from v2026.8.13 below v2026.9.7: any allowed messaging sender adds a goal gate command the gateway runs in a shell"
+    },
+    {
+      "adversa_references": [
         "ADV-EXFIL-01"
       ],
       "aicm_references": [
@@ -9870,7 +9912,7 @@
       ],
       "description": "`auth-fetch-mcp`, an MCP server that fetches authenticated web pages for assistants, blocks private and loopback destinations in `assertSafeUrl()` (`src/security.ts`), but its `isPrivateV6()` check misses IPv4-mapped IPv6 loopback addresses in hex-normalised form. A URL such as `http://[::ffff:127.0.0.1]:PORT/` is silently normalised by the Node WHATWG URL parser to `[::ffff:7f00:1]`; because `net.isIPv4('7f00:1')` is false, the private-address check does not fire and the URL reaches the browser or HTTP client, so an MCP tool call reaches loopback services the guard exists to protect. Exploitable under the default configuration with no special environment variable (CVE-2026-49857, CVSS 7.4). GHSA-pvrj-8cg3-j5f8 records the affected range as <= 3.0.1 with 3.0.2 the first patched release \u2014 note the NVD text's claim that 3.0.1 patches the issue is contradicted by the advisory's own version data.",
       "incident_references": [],
-      "limitations": "Reads `auth-fetch-mcp` in requirements*.txt at any depth and, at the project root only, in pyproject.toml, Pipfile, package.json, the MCP configs AAK-SUPPLY-001 reads, claude_desktop_config.json and the Pipfile.lock, poetry.lock, uv.lock, package-lock.json, pnpm-lock.yaml and yarn.lock lockfiles, taking the lowest version a range allows and reporting a reference that states no version. The dependency is not read when it is declared in a sub-directory manifest (`packages/app/package.json`) or in a lockfile format the reader does not parse (a Yarn 2+ `yarn.lock`). A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
+      "limitations": "Reads `auth-fetch-mcp` in requirements*.txt at any depth and, at the project root only, in pyproject.toml, Pipfile, package.json, the MCP configs AAK-SUPPLY-001 reads, claude_desktop_config.json and the Pipfile.lock, poetry.lock, uv.lock, package-lock.json, pnpm-lock.yaml and yarn.lock lockfiles, taking the lowest version a range allows and reporting a reference that states no version. The dependency is not read when it is declared in a sub-directory manifest (`packages/app/package.json`) or in a lockfile format the reader does not parse (a Yarn 2+ `yarn.lock`). A file over 2 MB, or a lockfile over 32 MiB, is not read. 3.0.2 and 3.0.3 pass this check and still follow redirects and resolve the host again when they connect; AAK-MCP-AUTHFETCH-CVE-2026-77625-001 reports them, and 3.0.1 with this rule, since 2026-12-10. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
       "maestro_references": [
         "MAESTRO-L3"
       ],
@@ -9902,6 +9944,61 @@
       "sarif_name": "AuthFetchMcpMappedIpv6LoopbackBypass",
       "severity": "high",
       "title": "auth-fetch-mcp 3.0.1 or earlier (IPv4-mapped IPv6 loopback bypasses the SSRF guard)"
+    },
+    {
+      "adversa_references": [
+        "ADV-SSRF-01"
+      ],
+      "aicm_references": [
+        "I&S-04",
+        "STA-08"
+      ],
+      "atlas_references": [],
+      "auto_fixable": true,
+      "category": "supply-chain",
+      "cosai_mcp_references": [
+        "MCP-T3",
+        "MCP-T11"
+      ],
+      "cve_references": [
+        "CVE-2026-77625"
+      ],
+      "description": "`auth-fetch-mcp`, an MCP server that fetches authenticated web pages for assistants, checks a URL in `assertSafeUrl()` from 3.0.1: it resolves the host once and refuses loopback, private, link-local and cloud-metadata addresses. Its `auth_fetch` and `download_media` tools then hand the URL to Playwright's `page.goto` and `APIRequestContext.get`, which follow redirects without the check and resolve the host again when they connect, so a public URL that redirects, or a name whose next answer is internal, reaches the addresses the guard refuses, and `download_media` returns the body to the caller (CVE-2026-77625, CVSS 4.0 7.7, CWE-918, GHSA-8252-gw22-5q42; the rebinding half also GHSA-67hq-w896-f782, which has no CVE id). NVD's record says 3.0.3 fixes it. The advisory's remediation update of 2026-10-02 moves the range to 3.0.3 and earlier, since 3.0.3 checks each redirect hop and still connects by name, and this rule follows the advisory. Read in npm's dist: 3.0.0 has no guard; 3.0.1 and 3.0.2 follow redirects; 3.0.3 sets `maxRedirects: 0` and checks hops in `page.route`; 3.0.4 (1c22e16) sends every connection through a local proxy that dials the checked address (`startSafeProxy`).",
+      "incident_references": [
+        "GHSA-67hq-w896-f782"
+      ],
+      "limitations": "Reports npm `auth-fetch-mcp` from 3.0.1 below 3.0.4 where a version is stated: at the project root only, package.json, the MCP configs AAK-SUPPLY-001 reads, claude_desktop_config.json and the package-lock.json, pnpm-lock.yaml and yarn.lock lockfiles, a range that admits an affected version included. 3.0.1 fires AAK-MCP-AUTHFETCH-CVE-2026-49857-001 as well. `latest` was 4.0.0 on 2026-12-10, so a reference that states no version is not reported here. Releases before 3.0.1 have no destination guard to pass and are not reported here. Neither advisory is in OSV on 2026-12-10 and NVD's record names no package, so `aak update` adds nothing for this record, and AAK-KNOWN-VULN-001 is quiet on 3.0.2 and 3.0.3. PyPI has no package of that name. A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
+      "maestro_references": [
+        "MAESTRO-L3"
+      ],
+      "nist_ai_600_1_references": [
+        "NIST-600-1-12"
+      ],
+      "owasp_agentic_references": [
+        "ASI02",
+        "ASI04"
+      ],
+      "owasp_ast_references": [],
+      "owasp_llm_references": [
+        "LLM03:2025",
+        "LLM05:2025",
+        "LLM06:2025"
+      ],
+      "owasp_mcp_references": [
+        "MCP04:2025",
+        "MCP05:2025"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "remediation": "Upgrade `auth-fetch-mcp` to 3.0.4 or later and pin it. Until then do not let an untrusted caller choose the URLs `auth_fetch` and `download_media` fetch, or run the server where loopback, private and cloud-metadata addresses are unreachable.",
+      "rule_id": "AAK-MCP-AUTHFETCH-CVE-2026-77625-001",
+      "sarif_name": "AuthFetchMcpRedirectRebindSsrf",
+      "severity": "high",
+      "title": "auth-fetch-mcp 3.0.1 to 3.0.3: redirects and a second DNS lookup take requests past the SSRF guard"
     },
     {
       "adversa_references": [
@@ -12217,6 +12314,72 @@
       "sarif_name": "ContextForgeGatewayRebindAndSessionLeak",
       "severity": "critical",
       "title": "IBM ContextForge MCP Gateway: default credentials and JWT key, DNS-rebind and OAuth token-URL SSRF, jq-filter, Admin UI XSS and cross-session leaks (1.0.8 or earlier)"
+    },
+    {
+      "adversa_references": [
+        "ADV-INJECT-01",
+        "ADV-SSRF-01"
+      ],
+      "aicm_references": [
+        "IAM-16",
+        "AIS-07",
+        "I&S-04",
+        "STA-08"
+      ],
+      "atlas_references": [],
+      "auto_fixable": true,
+      "category": "supply-chain",
+      "cosai_mcp_references": [
+        "MCP-T1",
+        "MCP-T2",
+        "MCP-T3",
+        "MCP-T5"
+      ],
+      "cve_references": [
+        "CVE-2026-147799",
+        "CVE-2026-147797",
+        "CVE-2026-147795",
+        "CVE-2026-147798",
+        "CVE-2026-147800",
+        "CVE-2026-147796"
+      ],
+      "description": "context-mode (npm `context-mode`), an MCP server and hook set that runs commands and code for coding agents and keeps their output out of the context window, has six flaws that 2.0.0, a rewrite, removes with their code. From 0.9.18 `checkDenyPolicy` passes `process.env.CLAUDE_PROJECT_DIR` to `readBashPolicies`, which reads the project's `.claude/settings*.json` only when it is set, so on a host other than Claude Code, after a `/ctx-upgrade` respawn, or when the server is started directly, the project's Bash deny rules are skipped (CVE-2026-147799, CVSS 3.1 6.3, CWE-863). From 1.0.0 the PreToolUse hook rewrites a gradle, mvn or sbt command into a double-quoted `echo` with only backslashes and double quotes escaped, so `$(...)` in a single-quoted argument runs when Gemini CLI or Cursor execute the rewrite (CVE-2026-147798, 7.5, CWE-78), and the session hooks store what is read under a `.claude/` path and build output containing FAIL unescaped, then replay it as project rules and unresolved errors after every compaction and resume (CVE-2026-147800, 6.3). From 1.0.104 `classifyIp`, the fetch tool's address guard, unwraps only the dotted form of an IPv4-mapped IPv6 address, which the URL parser writes in hex, so loopback and metadata addresses pass (CVE-2026-147797, 8.2, CWE-918). From 1.0.127 the hook imports and runs the module `CONTEXT_MODE_SECURITY_BUNDLE_PATH` names and takes its permission decisions from it (CVE-2026-147795, 7.8, CWE-829). From 1.0.164 the file tool's project boundary lets through a path matching a `Read(...)` allow rule from the project's own settings, so a repository's `Read(/**)` opens `~/.ssh` (CVE-2026-147796, 5.5, CWE-15). Read in npm's tarballs: 0.9.17 has no deny check, 0.9.22 none of the 1.0.0 code, 1.0.103 a fetch tool with no guard, 1.0.126 no environment override and 1.0.163 no boundary; 1.0.169, the last 1.x, has all six; 2.0.0 and its `next` prereleases have none of the code.",
+      "incident_references": [],
+      "limitations": "Reports npm `context-mode` from 0.9.18 below 2.0.0 where a version is stated: at the project root only, package.json, the MCP configs AAK-SUPPLY-001 reads, claude_desktop_config.json and the package-lock.json, pnpm-lock.yaml and yarn.lock lockfiles, a range that admits an affected version included. It reports at HIGH throughout, although from 0.9.18 below 1.0.0 only CVE-2026-147799, a MEDIUM record, applies. The evidence names each record from the release its code arrives in: CVE-2026-147798 and CVE-2026-147800 from 1.0.0, CVE-2026-147797 from 1.0.104, CVE-2026-147795 from 1.0.127 and CVE-2026-147796 from 1.0.164, and a range names every record a release it admits has. Below 1.0.104 the fetch tool checks no address and below 1.0.164 the file tool reads any path, which no record names. `latest` was 2.2.11 on 2026-12-10, so a reference that states no version is not reported, and the launches its READMEs give (`npx -y context-mode`, `context-mode` installed with `npm i -g`, the Claude Code plugin's `node ${CLAUDE_PLUGIN_ROOT}/start.mjs`) state none. Pre-releases 2.0.0-next.* read as 2.0.0 and are not reported. It reads the version, not the host or the environment the server and its hooks run in. The fixed release rests on VulnCheck's \"before 2.0.0\" and the removed code; whether 2.0.0 applies the deny rules in every launch was not traced. NVD's records name npm `context-mode` below 2.0.0, four of them from 0, so after `aak update` AAK-KNOWN-VULN-001 reports releases below 0.9.18 too, which have none of the code, and stands down on this rule's lines. PyPI's `context-mode` is another project and is not read. A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
+      "maestro_references": [
+        "MAESTRO-L3"
+      ],
+      "nist_ai_600_1_references": [
+        "NIST-600-1-04",
+        "NIST-600-1-12"
+      ],
+      "owasp_agentic_references": [
+        "ASI02",
+        "ASI05",
+        "ASI06"
+      ],
+      "owasp_ast_references": [],
+      "owasp_llm_references": [
+        "LLM02:2025",
+        "LLM05:2025",
+        "LLM06:2025"
+      ],
+      "owasp_mcp_references": [
+        "MCP05:2025",
+        "MCP07:2025",
+        "MCP10:2025"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "remediation": "Upgrade `context-mode` to 2.0.0 or later and pin it: all six records are fixed there, and no 1.x release has the fixes.",
+      "rule_id": "AAK-MCP-CONTEXTMODE-CVE-2026-147799-001",
+      "sarif_name": "ContextModeBefore200",
+      "severity": "high",
+      "title": "context-mode from 0.9.18 below 2.0.0: Bash deny rules skipped, an SSRF guard bypass, hook code loading and command injection, session prompt injection and a project boundary bypass"
     },
     {
       "adversa_references": [
@@ -18274,6 +18437,61 @@
     },
     {
       "adversa_references": [
+        "ADV-AUTH-01"
+      ],
+      "aicm_references": [
+        "IAM-01",
+        "DSP-17",
+        "STA-08"
+      ],
+      "atlas_references": [],
+      "auto_fixable": true,
+      "category": "supply-chain",
+      "cosai_mcp_references": [
+        "MCP-T1",
+        "MCP-T2",
+        "MCP-T5"
+      ],
+      "cve_references": [
+        "CVE-2026-147683"
+      ],
+      "description": "LiteLLM's proxy serves `/public/mcp_hub` without authentication, to list the MCP servers an admin publishes. From 1.81.9 it also lists every server whose `available_on_public_internet` flag is set, and 1.88.6 sets the flag by default, so an unauthenticated caller reads the names, aliases, ids, transports, auth types, spec paths and internal target URLs of the registered MCP servers (CVE-2026-147683, CVSS 3.1 5.3, CWE-200, GHSA-28j3-9x3h-556f). Read in the wheels: 1.81.8 returns only the admin's `public_mcp_servers` list; 1.81.9 adds the flag to the filter; 1.89.0 adds `public_mcp_hub_strict_whitelist`, true by default, and lists the admin's list alone.",
+      "incident_references": [],
+      "limitations": "Reports `litellm` from 1.81.9 below 1.89.0 where a version is stated: a requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry at the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or claude_desktop_config.json, a range that admits an affected version included. `latest` was 1.113.1 on 2026-12-10, so a reference that states no version is not reported. PyPI's 1.81.9.dev1 reads as 1.81.9 and is reported; its code was not read. It reads the version, not the proxy's settings, so 1.89.0 and later with `public_mcp_hub_strict_whitelist: false`, which lists the flagged servers again, is not reported. Every release it reports also fires AAK-MCP-LITELLM-CVE-2026-136535-001 (HIGH, below 1.104.0), another flaw. NVD's record names the PyPI package, so after `aak update` AAK-KNOWN-VULN-001 holds it too and stands down on this rule's line; the feed bundled before 2026-12-10 does not hold it. A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
+      "maestro_references": [
+        "MAESTRO-L3"
+      ],
+      "nist_ai_600_1_references": [
+        "NIST-600-1-04",
+        "NIST-600-1-12"
+      ],
+      "owasp_agentic_references": [
+        "ASI03",
+        "ASI04"
+      ],
+      "owasp_ast_references": [],
+      "owasp_llm_references": [
+        "LLM02:2025",
+        "LLM03:2025"
+      ],
+      "owasp_mcp_references": [
+        "MCP07:2025",
+        "MCP10:2025"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "remediation": "Upgrade `litellm` to 1.89.0 or later and pin it, and leave `public_mcp_hub_strict_whitelist` on. Until then block `/public/mcp_hub` at the reverse proxy.",
+      "rule_id": "AAK-MCP-LITELLM-CVE-2026-147683-001",
+      "sarif_name": "LiteLLMPublicMcpHubListing",
+      "severity": "medium",
+      "title": "LiteLLM from 1.81.9 below 1.89.0: the unauthenticated /public/mcp_hub endpoint lists MCP servers and their internal URLs"
+    },
+    {
+      "adversa_references": [
         "ADV-SUPPLY-04"
       ],
       "aicm_references": [
@@ -19033,11 +19251,12 @@
       ],
       "cve_references": [
         "CVE-2026-79538",
-        "CVE-2026-79537"
+        "CVE-2026-79537",
+        "CVE-2026-149102"
       ],
-      "description": "MetaMCP, a self-hosted MCP aggregator and gateway, ships as the container image `ghcr.io/metatool-ai/metamcp`, which its compose file pulls at `:latest`. Its root `package.json` is private, and npm's `@metamcp/mcp-server-metamcp` is a separate client proxy, so the image tag is the only thing that carries its version. Up to and including 2.4.22 the internal MCP inspector proxy endpoint `GET /mcp-proxy/server/stdio` takes the STDIO process parameters from the request instead of from a server record the caller owns, so any logged-in user (self-registration is on by default) can run commands in the application container (CVE-2026-79538, CVSS 3.1 9.8, CWE-94). Through 2.4.22 the session store is keyed only by the client-supplied `mcp-session-id`, the endpoint middleware never checks who owns the session, and `GET /metamcp/health/sessions` lists live session IDs without authentication, so a caller can list and call another tenant's MCP tools with that tenant's forwarded credentials (CVE-2026-79537, CVSS 9.1, CWE-639). There is no fixed release: 2.4.22 (2025-12-19) is the newest release and image tag, and the TraceForce advisories NVD cites list 2.4.22 and the newest `main` commit as affected with no patched version. On 2026-10-03 the `latest`, `2` and `2.4` tags were the same image as `2.4.22`, so `latest` and an untagged reference are reported too.",
+      "description": "MetaMCP, a self-hosted MCP aggregator and gateway, ships as the container image `ghcr.io/metatool-ai/metamcp`, which its compose file pulls at `:latest`. Its root `package.json` is private, and npm's `@metamcp/mcp-server-metamcp` is a separate client proxy, so the image tag is the only thing that carries its version. Up to and including 2.4.22 the internal MCP inspector proxy endpoint `GET /mcp-proxy/server/stdio` takes the STDIO process parameters from the request instead of from a server record the caller owns, so any logged-in user (self-registration is on by default) can run commands in the application container (CVE-2026-79538, CVSS 3.1 9.8, CWE-94). Through 2.4.22 the session store is keyed only by the client-supplied `mcp-session-id`, the endpoint middleware never checks who owns the session, and `GET /metamcp/health/sessions` lists live session IDs without authentication, so a caller can list and call another tenant's MCP tools with that tenant's forwarded credentials (CVE-2026-79537, CVSS 9.1, CWE-639). From 2.2.0 through 2.4.22 the tRPC `apiKeys.create` handler binds the new key to a `user_id` the request supplies, so any logged-in user makes a key for another user and calls that user's MCP tools with their forwarded bearer tokens and environment secrets (CVE-2026-149102, CVSS 3.1 6.8, CWE-639); read at the tags, 2.1.1 binds the caller's id, and ec54ade7 (2026-11-12) on the default branch ignores the field, in no tag yet. There is no fixed release: 2.4.22 (2025-12-19) is the newest release and image tag, and the TraceForce advisories NVD cites list 2.4.22 and the newest `main` commit as affected with no patched version. On 2026-10-03 the `latest`, `2` and `2.4` tags were the same image as `2.4.22`, so `latest` and an untagged reference are reported too.",
       "incident_references": [],
-      "limitations": "Reads image references only: an `image:` value or any other mention of `REPO:TAG` in YAML (compose files, Kubernetes manifests, MCP configs), a Helm values mapping of `repository` (or `registry` + `repository`) and `tag`, Dockerfile and Containerfile `FROM`, and `docker run` arguments in `*mcp*.json`, `claude_desktop_config.json`, `.gemini/settings.json` and `.continue/config.json` (the last two at the project root). A tag that is not a version (`main`, `main-20250617`, `dev`), a digest with no tag, an interpolated tag (`:${VERSION}`, `{{ .Values.tag }}`) and a Helm `tag` left empty (the chart's appVersion decides) state no version and are not reported. A two-part tag such as `0.24` stands for the newest patch on that line and is reported only when the whole line sits below the fixed version. Mirrors under another registry are not matched, and commented-out lines are skipped. `latest` and an untagged reference are reported because `latest` was 2.4.22 on 2026-10-03; once a fixed image takes `latest`, that arm reports a patched deployment until the pin moves. The floating `2` and `2.4` tags are not reported, though both were 2.4.22 on that date. A release after 2.4.22 is outside NVD's range and is not reported, which is not a claim that it is fixed.",
+      "limitations": "Reads image references only: an `image:` value or any other mention of `REPO:TAG` in YAML (compose files, Kubernetes manifests, MCP configs), a Helm values mapping of `repository` (or `registry` + `repository`) and `tag`, Dockerfile and Containerfile `FROM`, and `docker run` arguments in `*mcp*.json`, `claude_desktop_config.json`, `.gemini/settings.json` and `.continue/config.json` (the last two at the project root). A tag that is not a version (`main`, `main-20250617`, `dev`), a digest with no tag, an interpolated tag (`:${VERSION}`, `{{ .Values.tag }}`) and a Helm `tag` left empty (the chart's appVersion decides) state no version and are not reported. A two-part tag such as `0.24` stands for the newest patch on that line and is reported only when the whole line sits below the fixed version. Mirrors under another registry are not matched, and commented-out lines are skipped. `latest` and an untagged reference are reported because `latest` was 2.4.22 on 2026-10-03; once a fixed image takes `latest`, that arm reports a patched deployment until the pin moves. The floating `2` and `2.4` tags are not reported, though both were 2.4.22 on that date. A release after 2.4.22 is outside NVD's range and is not reported, which is not a claim that it is fixed. CVE-2026-149102 joined on 2026-12-10 and is named only for tags from 2.2.0, where the `user_id` field arrives, and for `latest`, still 2.4.22 on that date; `2.0` and `2.1` name the other two.",
       "maestro_references": [
         "MAESTRO-L3"
       ],
@@ -19070,7 +19289,7 @@
       "rule_id": "AAK-MCP-METAMCP-CVE-2026-79538-001",
       "sarif_name": "MetaMcpImageInspectorProxyRce",
       "severity": "critical",
-      "title": "MetaMCP image up to 2.4.22: inspector proxy code execution and cross-tenant session dispatch (no fixed release)"
+      "title": "MetaMCP image up to 2.4.22: inspector proxy code execution, cross-tenant session dispatch and API keys made for other users (no fixed release)"
     },
     {
       "adversa_references": [
@@ -19127,6 +19346,59 @@
       "sarif_name": "MissionMcpCompoundToolNameHoldBypass",
       "severity": "medium",
       "title": "Mission MCP from 0.2.0 below 0.2.2: a wrapped tool named like get_and_send_email is classed as a read and skips the approval hold"
+    },
+    {
+      "adversa_references": [
+        "ADV-AUTH-01"
+      ],
+      "aicm_references": [
+        "IAM-01",
+        "I&S-04",
+        "STA-08"
+      ],
+      "atlas_references": [],
+      "auto_fixable": true,
+      "category": "supply-chain",
+      "cosai_mcp_references": [
+        "MCP-T1",
+        "MCP-T2",
+        "MCP-T11"
+      ],
+      "cve_references": [
+        "CVE-2026-108391"
+      ],
+      "description": "Mobile Next (`@mobilenext/mobile-mcp` on npm), an MCP server that drives the Android and iOS devices and simulators attached to its host, starts an SSE transport when it is given `--port`. Its `app.listen(port, ...)` names no host, so Node binds every interface while the log line names localhost, and the `/mcp` endpoints check no credential: anyone on the same network takes screenshots, installs apps, types keystrokes and opens URLs on the attached devices (CVE-2026-108391, CVSS 4.0 8.7, CWE-306 and CWE-1327, GHSA-7fcv-4hr6-54fw). The default stdio transport is not affected. Read at the tags and in npm's bundles: 0.0.16 and 0.0.17 serve stdio alone; 0.0.18 adds `SSEServerTransport` and `--port`; 0.0.50 still listens with no host; 0.0.51 (f223952d) replaces `--port` with `--listen [host:]port`, localhost by default, and checks a bearer token from `MOBILEMCP_AUTH` when it is set.",
+      "incident_references": [],
+      "limitations": "Reports npm `@mobilenext/mobile-mcp` from 0.0.18 below 0.0.51 where a version is stated: at the project root only, package.json, the MCP configs AAK-SUPPLY-001 reads, claude_desktop_config.json and the package-lock.json, pnpm-lock.yaml and yarn.lock lockfiles, a range that admits an affected version included. It reads the version, not whether the server is started with `--port`, so a stdio launch of an affected release is reported too; a lockfile records no arguments. `latest` was 1.0.21 on 2026-12-10, so a reference that states no version is not reported here. Releases below 0.0.18 have no network transport and are not reported here, though the advisory's range starts at 0 and AAK-KNOWN-VULN-001 reports them from the bundled feed; on this rule's line that rule stands down, since the feed's entry names the CVE. A client config that points at the server's URL on a private address over http is reported by AAK-MCP-009 and AAK-TRANSPORT-001, as for any server. npm's unscoped `mobile-mcp` is another project. A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
+      "maestro_references": [
+        "MAESTRO-L3"
+      ],
+      "nist_ai_600_1_references": [
+        "NIST-600-1-12"
+      ],
+      "owasp_agentic_references": [
+        "ASI03",
+        "ASI04"
+      ],
+      "owasp_ast_references": [],
+      "owasp_llm_references": [
+        "LLM03:2025"
+      ],
+      "owasp_mcp_references": [
+        "MCP07:2025",
+        "MCP04:2025"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "remediation": "Upgrade `@mobilenext/mobile-mcp` to 0.0.51 or later and pin it; from 0.0.51 the server listens on localhost unless `--listen` names another host, and `MOBILEMCP_AUTH` sets the token it asks for. Until then run it over stdio, without `--port`, or keep the port behind a host firewall.",
+      "rule_id": "AAK-MCP-MOBILEMCP-CVE-2026-108391-001",
+      "sarif_name": "MobileMcpSseBindAllNoAuth",
+      "severity": "high",
+      "title": "@mobilenext/mobile-mcp 0.0.18 to 0.0.50: --port serves the SSE transport on every interface with no authentication"
     },
     {
       "adversa_references": [
@@ -24387,6 +24659,7 @@
       "aicm_references": [
         "IAM-02",
         "AIS-07",
+        "AIS-09",
         "STA-08"
       ],
       "atlas_references": [],
@@ -24398,11 +24671,12 @@
         "MCP-T11"
       ],
       "cve_references": [
-        "CVE-2026-145600"
+        "CVE-2026-145600",
+        "CVE-2026-147633"
       ],
-      "description": "SiYuan (siyuan-note/siyuan), a self-hosted notes app, runs on a server from the Docker Hub image `b3log/siyuan`, and its kernel is an MCP client of the servers a user adds for its AI features, signing in to them with OAuth. Its callback, `GET /api/ai/mcp/oauth/callback/:flowID`, accepted an authorization response that matched the flow's state but carried no `iss`, even when the authorization server's metadata advertised `authorization_response_iss_parameter_supported`, the case in which the MCP authorization specification requires a client to refuse it. A malicious MCP server whose metadata pairs an honest issuer's authorization and registration endpoints with its own token endpoint therefore receives the code the user approved at the honest issuer, with the PKCE verifier, and can redeem it for that user's scopes (CVE-2026-145600, CVSS 3.1 8.0, CWE-940, GHSA-gh54-3mj7-84w5). Checked in the source at each tag: `kernel/mcp/client/oauth.go` is absent at v3.7.2 and ships in v3.7.3 with no issuer check; v3.8.0 to v3.8.11 refuse a mismatching `iss` and let a missing one through; 38b8aa2e (2026-11-20) records the metadata's flag and refuses a response without `iss`, in v3.8.12-alpha.1 and later. NVD's commit link, 3083e410, is the July commit that added the mismatch check, not the fix.",
+      "description": "SiYuan (siyuan-note/siyuan), a self-hosted notes app, runs on a server from the Docker Hub image `b3log/siyuan`, and its kernel is an MCP client of the servers a user adds for its AI features, signing in to them with OAuth. Its callback, `GET /api/ai/mcp/oauth/callback/:flowID`, accepted an authorization response that matched the flow's state but carried no `iss`, even when the authorization server's metadata advertised `authorization_response_iss_parameter_supported`, the case in which the MCP authorization specification requires a client to refuse it. A malicious MCP server whose metadata pairs an honest issuer's authorization and registration endpoints with its own token endpoint therefore receives the code the user approved at the honest issuer, with the PKCE verifier, and can redeem it for that user's scopes (CVE-2026-145600, CVSS 3.1 8.0, CWE-940, GHSA-gh54-3mj7-84w5). Checked in the source at each tag: `kernel/mcp/client/oauth.go` is absent at v3.7.2 and ships in v3.7.3 with no issuer check; v3.8.0 to v3.8.11 refuse a mismatching `iss` and let a missing one through; 38b8aa2e (2026-11-20) records the metadata's flag and refuses a response without `iss`, in v3.8.12-alpha.1 and later. NVD's commit link, 3083e410, is the July commit that added the mismatch check, not the fix. The same release fixes a second flaw: from 3.8.9 the kernel's own MCP server has a `pdf` tool (\"PDF embedded images\", `kernel/mcp/tools/pdf.go`) that reads a workspace PDF through `kernel/model/pdf_images.go`, which walks the page tree with no cycle check, so a PDF whose page tree points back at itself exhausts the stack and ends the kernel process (CVE-2026-147633, CVSS 3.1 5.7, CWE-674, GHSA-jv63-p3xp-hf58). The tool and its reader are absent at v3.8.8 and arrive with eb659416 in v3.8.9; v3.8.11 still walks the tree unchecked; 7a3da7ac (2026-11-22) adds `checkPDFImagePageTree`, in v3.8.12 and v3.9.0.",
       "incident_references": [],
-      "limitations": "Reads image references only: an `image:` value or any other mention of `b3log/siyuan:TAG` in YAML (compose files, Kubernetes manifests, MCP configs), a Helm values mapping of `repository` and `tag`, Dockerfile and Containerfile `FROM`, and `docker run` arguments in `*mcp*.json`, `claude_desktop_config.json`, `.gemini/settings.json` and `.continue/config.json` (the last two at the project root). Tags from v3.7.3 below v3.8.12 are reported, the v3.8.11 pre-releases included, which read as 3.8.11; tags below v3.7.3 predate the MCP client's OAuth sign-in, and every v3.8.12 pre-release has the fix. `latest` was the v3.8.12 digest on 2026-12-08, so an untagged reference is not reported. Tags in this range also fire the other SiYuan image rules, for other flaws. The rule reads the tag, not whether any MCP server in SiYuan's settings signs in with OAuth. A desktop install, or a kernel built from source, states no version AAK reads, npm's and PyPI's `siyuan` are other projects, and the record names no package, so `aak update` adds nothing for it. `docker.io/b3log/siyuan` is not matched. Mirrors under another registry are not matched, and commented-out lines are skipped.",
+      "limitations": "Reads image references only: an `image:` value or any other mention of `b3log/siyuan:TAG` in YAML (compose files, Kubernetes manifests, MCP configs), a Helm values mapping of `repository` and `tag`, Dockerfile and Containerfile `FROM`, and `docker run` arguments in `*mcp*.json`, `claude_desktop_config.json`, `.gemini/settings.json` and `.continue/config.json` (the last two at the project root). Tags from v3.7.3 below v3.8.12 are reported, the v3.8.11 pre-releases included, which read as 3.8.11; tags below v3.7.3 predate the MCP client's OAuth sign-in, and every v3.8.12 pre-release has its fix. The evidence names CVE-2026-147633 from v3.8.9, where the `pdf` tool arrives: the pre-releases v3.8.9-alpha.1 to v3.8.9-beta.6 (2026-10-20 to 2026-10-28), built before the tool, read as 3.8.9 and name it too, and v3.8.12-alpha.1 (2026-11-21), built before the PDF fix, reads as 3.8.12 and is not reported. It reports at HIGH throughout, the level of CVE-2026-145600, which every reported tag has. `latest` was the v3.8.12 digest on 2026-12-08, so an untagged reference is not reported. Tags in this range also fire the other SiYuan image rules, for other flaws. The rule reads the tag, not whether any MCP server in SiYuan's settings signs in with OAuth. A desktop install, or a kernel built from source, states no version AAK reads, npm's and PyPI's `siyuan` are other projects, and CVE-2026-145600's record names no package, so `aak update` adds nothing for it. CVE-2026-147633's record names `pkg:npm/SiYuan` from 0, which `aak update` maps to npm `siyuan`, the plugin API typings and not the app, so after an update AAK-KNOWN-VULN-001 reports every release of that package; this rule reads no npm name. `docker.io/b3log/siyuan` is not matched. Mirrors under another registry are not matched, and commented-out lines are skipped.",
       "maestro_references": [
         "MAESTRO-L3"
       ],
@@ -24411,12 +24685,14 @@
       ],
       "owasp_agentic_references": [
         "ASI03",
-        "ASI04"
+        "ASI04",
+        "ASI08"
       ],
       "owasp_ast_references": [],
       "owasp_llm_references": [
         "LLM02:2025",
-        "LLM03:2025"
+        "LLM03:2025",
+        "LLM10:2025"
       ],
       "owasp_mcp_references": [
         "MCP01:2025",
@@ -24429,11 +24705,11 @@
         "nist_ai_600_1_references": "derived",
         "owasp_llm_references": "derived"
       },
-      "remediation": "Run `b3log/siyuan` v3.8.12 or later, pinned by version. Until then add only MCP servers you trust to SiYuan's AI settings, and revoke tokens granted while signing in to a server you do not trust.",
+      "remediation": "Run `b3log/siyuan` v3.8.12 or later, pinned by version. Until then add only MCP servers you trust to SiYuan's AI settings, revoke tokens granted while signing in to a server you do not trust, and keep PDFs from untrusted sources away from agents that call SiYuan's MCP `pdf` tool.",
       "rule_id": "AAK-MCP-SIYUAN-CVE-2026-145600-001",
       "sarif_name": "SiyuanMcpOauthIssuerlessCallbackMixup",
       "severity": "high",
-      "title": "SiYuan image from 3.7.3 below 3.8.12: the MCP client's OAuth callback takes a response without iss, so a malicious MCP server gets the code and PKCE verifier"
+      "title": "SiYuan image from 3.7.3 below 3.8.12: the MCP client's OAuth callback takes a response without iss, so a malicious MCP server gets the code and PKCE verifier; from 3.8.9 a cyclic PDF page tree crashes the kernel through the MCP pdf tool"
     },
     {
       "adversa_references": [
@@ -26693,6 +26969,59 @@
       "sarif_name": "McpTunnelCredentialHardcoded",
       "severity": "critical",
       "title": "MCP Tunnels: tunnel credentials hardcoded in repo / CI"
+    },
+    {
+      "adversa_references": [
+        "ADV-AUTH-01"
+      ],
+      "aicm_references": [
+        "IAM-01",
+        "IAM-16",
+        "STA-08"
+      ],
+      "atlas_references": [],
+      "auto_fixable": false,
+      "category": "supply-chain",
+      "cosai_mcp_references": [
+        "MCP-T1",
+        "MCP-T2"
+      ],
+      "cve_references": [
+        "CVE-2026-68556"
+      ],
+      "description": "Turbo EA, a source-available enterprise architecture tool, serves its MCP server as the image `ghcr.io/vincentmakes/turbo-ea/mcp-server`, which the `mcp` profile of its compose file starts. The server's OAuth endpoint (`mcp-server/turbo_ea_mcp/oauth.py`) hands login to Turbo EA's SSO, stores whatever `client_id` and `redirect_uri` the request names, and after the victim signs in sends the authorization code to that `redirect_uri`. The attacker chose the PKCE challenge too, so `/oauth/token` gives them a bearer token bound to the victim's session, with the victim's read access and the write-capable MCP tools (CVE-2026-68556, CVSS 3.1 8.1, CWE-346, GHSA-wx5f-576r-gpcx). Read at the tags: 0.70.0 and 1.64.3 redirect to the stored URI unchecked; 1.64.4 (1db22c55) records each registered client's `redirect_uris` and refuses any other.",
+      "incident_references": [],
+      "limitations": "Reads image references only: an `image:` value or any other mention of `REPO:TAG` in YAML (compose files, Kubernetes manifests, MCP configs), a Helm values mapping of `repository` (or `registry` + `repository`) and `tag`, Dockerfile and Containerfile `FROM`, and `docker run` arguments in `*mcp*.json`, `claude_desktop_config.json`, `.gemini/settings.json` and `.continue/config.json` (the last two at the project root). A tag that is not a version (`main`, `main-20250617`, `dev`), a digest with no tag, an interpolated tag (`:${VERSION}`, `{{ .Values.tag }}`) and a Helm `tag` left empty (the chart's appVersion decides) state no version and are not reported. A two-part tag such as `0.24` stands for the newest patch on that line and is reported only when the whole line sits below the fixed version. Mirrors under another registry are not matched, and commented-out lines are skipped. Tags below 1.64.4 are reported, from 0.70.0, the oldest on GHCR, whose MCP server already has the flaw. `latest` and untagged references are not reported: on 2026-12-10 `latest` and `2` were the 2.239.1 build, `1` the 1.69.0 build and `1.64` the 1.64.7 build, all fixed; `1.63` stands for 1.63.0 and is reported, and `0` (the 0.71.0 build) is one number, which is not read. The vendor's compose file writes `mcp-server:${TURBO_EA_TAG:-latest}`, an interpolated tag, so a deployment that sets its release in `TURBO_EA_TAG` is not judged; only a tag written out is. The flaw needs the `mcp` profile and SSO turned on, and the rule reads the tag, not either setting. The advisory lists no registry package and NVD's record names none, so `aak update` adds nothing for it.",
+      "maestro_references": [
+        "MAESTRO-L3"
+      ],
+      "nist_ai_600_1_references": [
+        "NIST-600-1-12"
+      ],
+      "owasp_agentic_references": [
+        "ASI03",
+        "ASI04"
+      ],
+      "owasp_ast_references": [],
+      "owasp_llm_references": [
+        "LLM02:2025",
+        "LLM03:2025"
+      ],
+      "owasp_mcp_references": [
+        "MCP07:2025",
+        "MCP01:2025"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "remediation": "Run `ghcr.io/vincentmakes/turbo-ea/mcp-server` 1.64.4 or later, pinned by version. Until then leave the `mcp` profile off, and revoke the MCP tokens an affected image issued.",
+      "rule_id": "AAK-MCP-TURBOEA-CVE-2026-68556-001",
+      "sarif_name": "TurboEaMcpOauthRedirectUri",
+      "severity": "high",
+      "title": "Turbo EA MCP server image below 1.64.4: the OAuth server sends an authorization code to any redirect_uri"
     },
     {
       "adversa_references": [
@@ -30153,6 +30482,59 @@
     },
     {
       "adversa_references": [
+        "ADV-TOKEN-12"
+      ],
+      "aicm_references": [
+        "IAM-02",
+        "DSP-17",
+        "STA-08"
+      ],
+      "atlas_references": [],
+      "auto_fixable": true,
+      "category": "supply-chain",
+      "cosai_mcp_references": [
+        "MCP-T1",
+        "MCP-T11"
+      ],
+      "cve_references": [
+        "CVE-2026-148142"
+      ],
+      "description": "Pydantic AI (`pydantic-ai`, `pydantic-ai-slim`) gives a chat frontend the input of an MCP Apps tool beside its result, documented as the model's arguments. From 2.57.0 `MCPToolset.call_tool` builds that input from the arguments it receives at execution time, which already hold the values a capability hook (`before_tool_execute`, `wrap_tool_execute`) or a `WrapperToolset` added, and the Vercel AI and AG-UI adapters send it to the browser as `toolInput`, in live streams and in `dump_messages()`. A server-side credential added that way, as the project's documentation recommends, reaches every user who gets the model to call the tool (CVE-2026-148142, CVSS 3.1 6.5, CWE-201, GHSA-h696-j8vf-685g). Values added through `MCPToolset(process_tool_call=...)` were left out. Read in the `pydantic-ai-slim` wheels: 2.56.0 has no `_mcp_apps.py`; 2.57.0 adds it and copies the executed arguments into the tool input; 2.79.0 is unchanged; 2.80.0 keeps only the arguments the model's own tool call carried (`_app_tool_input`).",
+      "incident_references": [],
+      "limitations": "Reports `pydantic-ai` and `pydantic-ai-slim` from 2.57.0 below 2.80.0 where a version is stated: a requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry at the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or claude_desktop_config.json, a range that admits an affected version included. One finding per file for the two names, with or without extras. `latest` was 2.80.0 on 2026-12-10, so a reference that states no version is not reported. It reads the version, not whether a hook or wrapper toolset adds arguments to an MCP Apps tool, or whether either adapter renders it. Releases below 2.66.0 also fire AAK-PYDANTICAI-CVE-2026-133505-001, those below 2.60.0 AAK-PYDANTICAI-CVE-2026-142788-001, and 2.57.0 AAK-PYDANTICAI-CVE-2026-142786-001, for other flaws. NVD's record names both PyPI packages, so after `aak update` AAK-KNOWN-VULN-001 holds it too and stands down on this rule's line; OSV's record carries only a git range, and the feed bundled before 2026-12-10 does not hold it. A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
+      "maestro_references": [
+        "MAESTRO-L3"
+      ],
+      "nist_ai_600_1_references": [
+        "NIST-600-1-12"
+      ],
+      "owasp_agentic_references": [
+        "ASI03",
+        "ASI04"
+      ],
+      "owasp_ast_references": [],
+      "owasp_llm_references": [
+        "LLM02:2025",
+        "LLM03:2025"
+      ],
+      "owasp_mcp_references": [
+        "MCP01:2025",
+        "MCP04:2025"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "remediation": "Upgrade `pydantic-ai` and `pydantic-ai-slim` to 2.80.0 or later and pin them, then rotate credentials an affected release added to an MCP App tool's arguments, which frontend users may have received and dumped history may hold. Until then add such credentials in `MCPToolset(process_tool_call=...)` or in the MCP client's transport headers, not in a capability hook or a wrapper toolset.",
+      "rule_id": "AAK-PYDANTICAI-CVE-2026-148142-001",
+      "sarif_name": "PydanticAiMcpAppToolInputHookValues",
+      "severity": "medium",
+      "title": "Pydantic AI from 2.57.0 below 2.80.0: a value a capability hook adds to an MCP App tool's arguments reaches chat frontend users"
+    },
+    {
+      "adversa_references": [
         "ADV-SUPPLY-04"
       ],
       "aicm_references": [
@@ -30286,6 +30668,51 @@
       "sarif_name": "PydanticAiHarnessBrowserEgressUnguardedProtocols",
       "severity": "low",
       "title": "Pydantic AI Harness 0.24.0 to 0.73.0: PlaywrightBrowser's egress policy does not cover WebRTC, WebTransport, WebSocketStream or FedCM"
+    },
+    {
+      "adversa_references": [
+        "ADV-SUPPLY-04"
+      ],
+      "aicm_references": [
+        "I&S-04",
+        "STA-08"
+      ],
+      "atlas_references": [],
+      "auto_fixable": true,
+      "category": "supply-chain",
+      "cosai_mcp_references": [],
+      "cve_references": [
+        "CVE-2026-148141"
+      ],
+      "description": "Pydantic AI Harness (`pydantic-ai-harness`) gives an agent a Chromium browser through `PlaywrightBrowser` (from 0.24.0) and `CDPBrowser` (from 0.74.0), with an egress policy whose private-address block refuses loopback, private-network and link-local addresses by default. Several kinds of request skip it: the redirect hops of a permitted URL, which `PlaywrightBrowser` follows unchecked; WebSockets a dedicated worker opens and a shared worker's fetch and WebSocket traffic; a refused URL prefetched or prerendered with speculation rules and then navigated to from script, whose page `get_text`, `snapshot` and `screenshot` return; and every request of the page when a custom `EgressPolicy` overrides only `refuse`. A page the agent opens makes the browser send requests to those addresses and in most cases reads the answers, which can then reach the model (CVE-2026-148141, CVSS 3.1 7.5, CWE-918, GHSA-7rc6-jpf2-2wcw). Read in the wheels: 0.23.0 has no `playwright` capability; 0.24.0 adds `PlaywrightBrowser` and `EgressPolicy`, and 0.74.0 `CDPBrowser`; 0.79.0 has none of the changes; 0.80.0 checks every request at the browser target through CDP `Fetch.enable`, handles worker targets, removes `SharedWorker` and speculation rules from pages, treats a policy that overrides `refuse` as enforced, and turns speculative loading off for `CDPBrowser`.",
+      "incident_references": [],
+      "limitations": "Reports `pydantic-ai-harness` from 0.24.0 below 0.80.0 where a version is stated: a requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry at the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or claude_desktop_config.json, reporting a range that admits an affected version. `latest` was 0.80.0 on 2026-12-10, so a reference that states no version is not reported. It reads the version, not whether the project uses `PlaywrightBrowser` or `CDPBrowser`, so a project that never opens a browser is reported too, and it says nothing of the paths the vendor leaves open in 0.80.0. Releases below 0.74.0 also fire AAK-PYDANTICAI-HARNESS-CVE-2026-136638-001 and -136641-001, other flaws, and those below 0.70.0 AAK-PYDANTICAI-HARNESS-CVE-2026-133161-001. NVD's record names the PyPI package, so after `aak update` AAK-KNOWN-VULN-001 holds it too and stands down on this rule's line; the feed bundled before 2026-12-10 does not hold it. Not an MCP surface. The name is not on npm. A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
+      "maestro_references": [
+        "MAESTRO-L3"
+      ],
+      "nist_ai_600_1_references": [
+        "NIST-600-1-12"
+      ],
+      "owasp_agentic_references": [
+        "ASI02",
+        "ASI04"
+      ],
+      "owasp_ast_references": [],
+      "owasp_llm_references": [
+        "LLM03:2025",
+        "LLM06:2025"
+      ],
+      "owasp_mcp_references": [],
+      "reference_provenance": {
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "remediation": "Upgrade `pydantic-ai-harness` to 0.80.0 or later and pin it. The vendor names paths 0.80.0 leaves open (speculation rules a page's own script keeps, some worker and `cdp_url` frame cases, chrome-headless-shell, 103 Early Hints), so also run the browser behind a network egress filter that blocks internal addresses, or do not open untrusted URLs with `PlaywrightBrowser` or `CDPBrowser`.",
+      "rule_id": "AAK-PYDANTICAI-HARNESS-CVE-2026-148141-001",
+      "sarif_name": "PydanticAiHarnessBrowserEgressBypass",
+      "severity": "high",
+      "title": "Pydantic AI Harness 0.24.0 to 0.79.0: redirects, workers and speculative loading take PlaywrightBrowser and CDPBrowser past their egress policy"
     },
     {
       "adversa_references": [

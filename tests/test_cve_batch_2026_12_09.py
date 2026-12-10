@@ -280,6 +280,9 @@ _LATER_1209_B = re.compile(r"\n## 2026-12-09 \((?:unreleased|v\d+\.\d+\.\d+)\): 
                            r"filed and 4 re-judged, flyto-core's joined to its two rules")
 _LATER_1209_A = re.compile(r"\n## 2026-12-09 \((?:unreleased|v\d+\.\d+\.\d+)\): 3 records the watcher has not filed "
                             r"and one it filed as #358, NocoDB's two MCP records")
+# And the 2026-12-10 section (tests/test_cve_batch_2026_12_10.py).
+_LATER_1210 = re.compile(r"\n## 2026-12-10 \((?:unreleased|v\d+\.\d+\.\d+)\): 5 records filed as #1389 "
+                         r"to #1393 and 17 the watcher has not filed")
 
 
 def test_the_section_sits_at_the_top_of_the_ledger() -> None:
@@ -287,7 +290,7 @@ def test_the_section_sits_at_the_top_of_the_ledger() -> None:
     text = LEDGER.read_text(encoding="utf-8")
     match = _HEADING.search(text)
     starts = [m.start() for m in re.finditer(r"\n## \d{4}-\d{2}-\d{2} ", text)
-              if not (_LATER_1209_B.match(text, m.start()) or _LATER_1209_A.match(text, m.start()))]
+              if not any(later.match(text, m.start()) for later in (_LATER_1209_B, _LATER_1209_A, _LATER_1210))]
     assert match and starts and match.start() == starts[0]
 
 
