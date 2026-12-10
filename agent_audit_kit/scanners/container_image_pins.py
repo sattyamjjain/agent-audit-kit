@@ -81,6 +81,9 @@ DBHub, mcp-server-kubernetes and obsidian-sync-mcp (npm) and Jupyter MCP Server
 (PyPI) are packages with rows here as well, for `bytebase/dbhub`,
 `flux159/mcp-server-kubernetes`, `ghcr.io/es617/obsidian-sync-mcp` and
 `datalayer/jupyter-mcp-server`; those rows read a version tag only.
+NocoDB, a no-code database app that serves its bases over MCP, ships as the Docker Hub
+image `nocodb/nocodb`, tagged by release, and as npm `nocodb`, which stops at 0.301.3;
+its two rules have npm rows in `mcp_cve_pins_2026_07` and image rows here.
 ArcadeDB, a database whose server has an MCP module, ships as the Docker Hub images
 `arcadedata/arcadedb` (JVM and `-native` builds), `arcadedata/arcadedb-headless` and
 `arcadedata/arcadedb-minimal`. PyPI's `arcadedb-embedded` wheels bundle its server jars
@@ -997,6 +1000,13 @@ _PINS: tuple[_ImagePin, ...] = (
         (4, 1, 10), "from 0.3.0 up to 4.1.9", "Fixed in 4.2.0.",
         ("CVE-2026-134817", "CVE-2026-102735"), introduced=(0, 3, 0),
     ),
+    # The same image for the CRITICAL npm row of CVE-2026-61459 (kubectl flags injected
+    # through resourceType and name, below 3.9.0; the record's range starts at 0), added
+    # 2026-12-09. v3.9.0 is tagged; on 2026-12-09 `latest` was the v4.2.5 digest.
+    _ImagePin(
+        "AAK-MCP-K8S-CVE-2026-61459-001", "mcp-server-kubernetes", "flux159/mcp-server-kubernetes",
+        (3, 9, 0), "below 3.9.0", "Fixed in 3.9.0.", ("CVE-2026-61459",),
+    ),
     # DBHub's image, for the two npm rows: tagged `X.Y.Z` by release (no 1.6.1 or 1.7.0).
     # `latest` was pushed on 2026-11-25, after 2.1.0, fixed for the first.
     _ImagePin(
@@ -1656,6 +1666,26 @@ _PINS: tuple[_ImagePin, ...] = (
         "ghcr.io/cbcoutinho/nextcloud-mcp-server",
         (0, 117, 2), "from 0.75.2 below 0.117.2", "Fixed in 0.117.2.",
         ("CVE-2026-55640",), introduced=(0, 75, 2),
+    ),
+    # --- 2026-12-09, group a ---
+    # NocoDB: `nocodb/nocodb` is tagged `X.Y.Z` by release up to 0.301.5, then `YYYY.MM.N`
+    # from 2026.04.0, with `-test-build`, `-test.N` and `-pre.N` builds read as their
+    # release, and `latest` (the 2026.11.0 digest on 2026-12-09). The MCP server, its token
+    # service and its readAttachment tool arrive in 0.263.2 (absent at 0.263.1).
+    # CVE-2026-28361: the MCP token service found a token by id alone; fixed in 0.301.3.
+    _ImagePin(
+        "AAK-MCP-NOCODB-CVE-2026-28361-001", "NocoDB", "nocodb/nocodb",
+        (0, 301, 3), "from 0.263.2 below 0.301.3", "Fixed in 0.301.3.",
+        ("CVE-2026-28361",), introduced=(0, 263, 2),
+    ),
+    # CVE-2026-47388: readAttachment streamed any stored path; fixed in 2026.05.1 by the
+    # advisory and NVD. The repository's `v2026.05.1` and `v2026.05.1-pre.1` tags carry the
+    # check (acf647ab), its `2026.05.1` tag does not and `2026.05.2` does; the image names no
+    # source revision, so the row follows the record and does not report 2026.05.1.
+    _ImagePin(
+        "AAK-MCP-NOCODB-CVE-2026-47388-001", "NocoDB", "nocodb/nocodb",
+        (2026, 5, 1), "from 0.263.2 below 2026.05.1", "Fixed in 2026.05.1.",
+        ("CVE-2026-47388",), introduced=(0, 263, 2),
     ),
 )
 

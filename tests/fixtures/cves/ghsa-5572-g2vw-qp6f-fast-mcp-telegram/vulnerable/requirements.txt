@@ -1,0 +1,4 @@
+# Positive fixture for GHSA-5572-g2vw-qp6f: the last release before the fix. Its
+# attachment guard resolves the name and refuses internal answers, and the download
+# then lets httpx resolve the name again, so a rebinding name passes.
+fast-mcp-telegram==0.45.0

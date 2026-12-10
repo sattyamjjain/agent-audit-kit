@@ -18,6 +18,136 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-09 (unreleased): 3 records the watcher has not filed and one it filed as #358, NocoDB's two MCP records and a fast-mcp-telegram advisory pinned, Gortex out of scope, a pin for an older mcp-server-fetch record and an image row for a CRITICAL Kubernetes rule, 4 new rules
+
+Each record is read on 2026-12-09 against NVD's API record where there is one, the vendor's
+advisory, the source at the release tags, the wheels and npm tarballs, the image tags on Docker
+Hub and OSV. NVD's records are saved unedited under tests/fixtures/nvd_cna (the query for
+CVE-2026-87003 returned no record, saved as it came), and OSV's two NocoDB records under
+tests/fixtures/osv. The watcher filed CVE-2026-47388 in June as #358, which was closed then as
+not pinnable with no row here; it has not filed the other three: CVE-2026-28361 was published in
+March, the fast-mcp-telegram advisory has no CVE id and no OSV record, and NVD holds no record of
+CVE-2026-87003. npm `nocodb` now enters the pin tables, so the watcher's OSV source reads its
+records, and a record this ledger names is never filed. Two earlier dispositions change with them:
+CVE-2026-104120, ledgered on 2026-10-03 with no pin because no release was fixed, gets one, and the
+CRITICAL mcp-server-kubernetes rule reads the image. Each claim is measured in
+tests/test_cve_batch_2026_12_09_a.py, which also runs the watcher offline on the records with and
+without this section.
+
+### GHSA-5572-g2vw-qp6f (not filed): new pin 2026-12-09
+
+**fast-mcp-telegram gets `AAK-MCP-FASTMCPTELEGRAM-SSRF-REBIND-001`: PyPI `fast-mcp-telegram` from
+0.30.1 below 0.46.0, MEDIUM.** The vendor's advisory (published 19 Oct, rated medium with no score,
+CWE-367 and CWE-918, no CVE id): from 0.30.1 the attachment guard resolves the URL's hostname and
+refuses a loopback, private or link-local answer, and the download then hands the same URL to
+httpx, which resolves the name again, so a hostname with a short TTL answers the guard with a
+public address and the connection with an internal one, and the body comes back as a Telegram
+attachment. The advisory names 0.30.1 to 0.45.0, fixed in 0.46.0. Read at the tags 0.30.1, 0.45.0,
+0.46.0 and 0.46.2: the first two validate and then call `http_client.get(url,
+follow_redirects=False)`; 0.46.0 resolves once (`_resolve_and_validate_url`) and dials each address
+it approved (`_get_pinned`, `pin_url_to_ip`) with the original Host header and TLS SNI. Below
+0.30.1 the guard never resolved the name, CVE-2026-55096's flaw, fixed in another release, which
+`AAK-MCP-FASTMCPTELEGRAM-CVE-2026-55096-001` reports; the new rule starts where that one stops,
+and that rule's limitation now names this advisory. `AAK-SSRF-TOCTOU-001` fires on 0.30.1's and
+0.45.0's `file_handling.py` and is quiet on 0.46.0's and 0.46.2's, and on trimmed copies of both
+shapes in the fixtures. The rule carries the advisory as an incident reference, as the pgEdge rule
+carries a repository advisory. OSV and GitHub's advisory database hold no record of it (both
+answer 404), so `aak update` adds nothing. The advisory credits this project's maintainer as
+reporter; benchmarks/disclosure_ledger.json is unchanged, since the MCP Security Index has no
+entry for the server.
+
+### CVE-2026-28361 (not filed) and CVE-2026-47388 (#358): new pins 2026-12-09
+
+**NocoDB gets `AAK-MCP-NOCODB-CVE-2026-28361-001` (MEDIUM) and `AAK-MCP-NOCODB-CVE-2026-47388-001`
+(LOW), each reading npm `nocodb` and the `nocodb/nocodb` image on Docker Hub.** NocoDB, a no-code
+database app, serves each base to MCP clients through MCP tokens its users create. Two flaws, two
+fixed releases, so two rules. #358 judged CVE-2026-47388 a server internal with no pinnable
+dependency; both flaws are in NocoDB's own MCP server, and its image tags and npm releases carry
+the version, so this newer ruling replaces that one.
+
+CVE-2026-28361 (GHSA-p9x3-w98f-7j3q, published 2 Mar; NVD's CVSS 3.1 6.3, the advisory's CVSS 4.0
+4.9, CWE-639): the MCP token service looked a token up by id alone in `get`, `regenerateToken` and
+`delete`, so a Creator in a base who knew the id of another user's token could read, regenerate or
+delete it; fixed in 0.301.3. Read at the tags and in npm's `dist/bundle.js`: 0.263.1 has no MCP
+token service, 0.263.2 (16 May 2025) brings it, 0.301.2 still finds a token by id alone, and
+0.301.3 (27 Feb) refuses one whose `fk_user_id` is not the caller's. The rule reports 0.263.2 below
+0.301.3 on npm and on image tags, where a version is stated.
+
+CVE-2026-47388 (GHSA-xxpj-q764-9r6q, published by GitHub on 5 Jun and by NVD on 23 Jun; the
+advisory's CVSS 4.0 2.3, NVD's only score, CWE-639): the MCP `readAttachment` tool streamed the
+path or URL the caller gave through the storage adapter without checking that the file belonged
+to the token's base, so any MCP token holder who knew a path read attachments of other bases and
+workspaces; fixed in 2026.05.1. The tool arrives with the MCP server in 0.263.2. Read at the tags:
+0.301.5 and 2026.05.0 have no check, `v2026.05.1-pre.1` and `v2026.05.1` carry it (acf647ab), the
+repository's `2026.05.1` tag does not, and `2026.05.2` does. The image tagged 2026.05.1 (18 May)
+states no source revision, so the rule follows the advisory and NVD and treats it as fixed. Docker
+Hub tags every release, and test builds as `0.301.3-test-build` or `0.301.5-test.1`, which read as
+their release; `latest` was the 2026.11.0 build (26 Nov) on 2026-12-09. npm's `nocodb` stops at
+0.301.3, whose bundle has the tool without the check, so no npm release is fixed: the rule reports
+every npm release from 0.263.2 and an npm reference that states no version. `aak fix` offers no
+fix for it, since any floor it wrote would name no npm release; the remediation names the image.
+
+The advisory feed bundled with 0.7.2 holds neither record. OSV holds both under npm `nocodb`, from
+0, so after `aak update` AAK-KNOWN-VULN-001 reports releases below 0.263.2 too, which have no MCP
+server and which the rules do not report. It stands down on the lines the MEDIUM token rule
+reports; for CVE-2026-47388 it keeps a MEDIUM finding beside the LOW rule on every npm line, since
+GitHub's LOW reads as MEDIUM in the feed and the feed stands down only for a finding at its own
+level or above; measured. It reads no image tag. NVD's records name no package, so the feed's NVD
+half adds nothing.
+
+### CVE-2026-87003 (not filed): out of scope
+
+**Gortex is out of scope, non-pinnable.** GitHub's record, with the vendor's GHSA-6vhf-4wcm-2r83
+(published 5 Aug, CVSS 3.1 5.5, CWE-59 and CWE-200): the code indexer followed a symlinked file
+that pointed outside the repository and indexed it, and the `search_text` MCP tool re-read and
+returned its contents, so a repository carrying such a link disclosed any file the daemon's user
+could read. The advisory names the Go module `github.com/zzet/gortex` up to 0.62.0, fixed in
+0.63.0. Gortex ships as one binary, from GitHub release archives, .deb, .rpm and .apk packages, an
+install script, Homebrew and Scoop; PyPI and npm have no `gortex` (both answer 404), Docker Hub has
+no `zzet/gortex`, and an MCP config launches the installed binary, whose version AAK cannot see.
+The pin tables read no Go module. NVD held no record under the id on 2026-12-09 and OSV none
+(404), so `aak update` adds nothing; when NVD publishes one, this row keeps the watcher from filing
+it. A registry package or a versioned image would reopen it. Upgrade to 0.63.0 or later.
+
+### CVE-2026-104120 (#851): mcp-server-fetch gets its pin
+
+**`AAK-MCP-SERVERFETCH-CVE-2026-104120-001` (HIGH) reports PyPI `mcp-server-fetch` below
+2026.10.10.** The 2026-10-03 row recorded the record against `AAK-MCP-SSRF-001` with no pin, since
+no release was fixed and the fix awaited review. That pull request was closed unmerged, and
+2026.10.10 shipped a guard by other commits. Read in the wheels: 2025.4.7, 2026.6.4, 2026.7.10 and
+2026.8.18 hand the URL to httpx unchecked, from the `fetch` tool and the `fetch` prompt alike, and
+2026.10.10 installs a request hook, `_refuse_private_destination`, on both paths, which resolves
+each host, redirect hops included, and refuses one that is not a public address unless the server
+is started with `--allow-private-ips`. The record lists releases up to 2026.6.4; 2026.7.10 and
+2026.8.18 are as unchecked and are reported too. 2026.10.10 to 2026.11.4 stay reported by
+`AAK-MCP-SERVERFETCH-CVE-2026-134492-001` for their IPv6 site-local gap, and that rule's
+limitation now names this one. The record also names `mcp-server-everything`: PyPI has no package
+of that name (404) and npm's is a security placeholder, so the rule names `mcp-server-fetch`
+alone. `AAK-MCP-SSRF-001` keeps the record for the code shape. The record keeps its 2026-10-03
+date.
+
+### mcp-server-kubernetes's image row for its CRITICAL rule (no new record)
+
+**`AAK-MCP-K8S-CVE-2026-61459-001` (CRITICAL, npm `mcp-server-kubernetes` below 3.9.0) now reads
+the `flux159/mcp-server-kubernetes` image too.** Until now only the HIGH rule for CVE-2026-134817
+read the image, so a tag from 0.3.0 below 3.9.0 got that finding alone, and 0.2.5, the oldest tag,
+got none. Docker Hub tags releases `X.Y.Z` up to 2.4.3 (24 Jun 2025) and `vX.Y.Z` after it; v3.8.0
+was pushed on 23 May and v3.9.0 on 9 Jun. `latest` was the v4.2.5 build (7 Dec) on 2026-12-09, so
+an untagged image is not reported. `docker.io/flux159/mcp-server-kubernetes` is not matched, as for
+the other image rows, and the rule's limitation fixture now shows that form.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| GHSA-5572-g2vw-qp6f | n/a | `fast-mcp-telegram` (PyPI) | **New pin** `AAK-MCP-FASTMCPTELEGRAM-SSRF-REBIND-001` (MEDIUM): from 0.30.1, where the guard first resolves the name, below 0.46.0, read at the tags. A stated version required. | not filed |
+| CVE-2026-28361 | 6.3 | `nocodb` (npm) and `nocodb/nocodb` (Docker Hub) | **New pin** `AAK-MCP-NOCODB-CVE-2026-28361-001` (MEDIUM): from 0.263.2, where the MCP token service arrives, below 0.301.3, on npm and on image tags. A stated version required. | not filed |
+| CVE-2026-47388 | 2.3 (4.0) | `nocodb/nocodb` (Docker Hub) and `nocodb` (npm) | **New pin** `AAK-MCP-NOCODB-CVE-2026-47388-001` (LOW): image tags from 0.263.2 below 2026.05.1, and every npm release from 0.263.2, since none is fixed, with an npm reference that states no version. | #358 |
+| CVE-2026-87003 | 5.5 | `github.com/zzet/gortex` (Go module, release binaries) | **Out of scope**, non-pinnable: no package, image or launch spec AAK reads names a release, and the pin tables read no Go module. Upgrade to 0.63.0 or later. | not filed |
+| CVE-2026-104120 | 7.3 | `mcp-server-fetch` (PyPI) | **Correction** to the 2026-10-03 row: `AAK-MCP-SERVERFETCH-CVE-2026-104120-001` (HIGH) now pins it below 2026.10.10, the first release with the destination guard, read in the wheels; `AAK-MCP-SSRF-001` keeps the record. | #851 |
+
+CVSS is the CVSS 3.1 score in NVD's record where it has one, the advisory's CVSS 4.0 score for
+CVE-2026-47388, its only one, and the vendor advisory's CVSS 3.1 score for CVE-2026-87003, which
+NVD has not published. GHSA-5572-g2vw-qp6f has no score.
+
 ## 2026-12-09 (unreleased): 6 records the watcher has not filed and 4 re-judged, flyto-core's joined to its two rules, ArcadeDB and SurrealDB pinned by image, 1 new rule
 
 NVD published five of the six flyto-core records on 29 Jul and one on 14 Oct; the watcher never

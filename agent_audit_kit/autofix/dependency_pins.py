@@ -282,8 +282,8 @@ def _dotted(version: Ver) -> str:
 
 def _table_rules() -> dict[str, tuple[Any, ...]]:
     """The pin-table rows of each rule a raise can fix: every row of the rule names a
-    fixed release (`floor`) and needs no launch option (`requires_arg`), which no
-    manifest carries."""
+    fixed release (`floor`), needs no launch option (`requires_arg`), which no
+    manifest carries, and has a floor its registry publishes (`no_release`)."""
     from agent_audit_kit.scanners.mcp_cve_pins_2026_07 import _PINS
 
     rows: dict[str, list[Any]] = {}
@@ -291,7 +291,7 @@ def _table_rules() -> dict[str, tuple[Any, ...]]:
         rows.setdefault(row.rule_id, []).append(row)
     return {
         rule_id: tuple(found) for rule_id, found in sorted(rows.items())
-        if all(row.floor is not None and row.requires_arg is None for row in found)
+        if all(row.floor is not None and row.requires_arg is None and not row.no_release for row in found)
     }
 
 

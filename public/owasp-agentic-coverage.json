@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
-  "last_updated": "2026-12-10T02:09:39Z",
+  "last_updated": "2026-12-10T04:14:00Z",
   "aak_version": "0.7.2",
-  "rule_count": 758,
+  "rule_count": 762,
   "coverage": [
     {
       "asi_id": "ASI01",
@@ -218,7 +218,7 @@
     {
       "asi_id": "ASI02",
       "title": "Tool Misuse and Exploitation",
-      "rule_density": 217,
+      "rule_density": 219,
       "detection": [
         {
           "mode": "static",
@@ -1138,6 +1138,15 @@
           ]
         },
         {
+          "id": "AAK-MCP-FASTMCPTELEGRAM-SSRF-REBIND-001",
+          "severity": "medium",
+          "cve_references": [],
+          "aicm_references": [
+            "I&S-04",
+            "STA-08"
+          ]
+        },
+        {
           "id": "AAK-MCP-FETCHSERVER-CVE-2026-141591-001",
           "severity": "high",
           "cve_references": [
@@ -1709,6 +1718,17 @@
           ],
           "aicm_references": [
             "AIS-08",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-MCP-SERVERFETCH-CVE-2026-104120-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-104120"
+          ],
+          "aicm_references": [
+            "I&S-04",
             "STA-08"
           ]
         },
@@ -2492,7 +2512,7 @@
     {
       "asi_id": "ASI03",
       "title": "Identity and Privilege Abuse",
-      "rule_density": 236,
+      "rule_density": 238,
       "detection": [
         {
           "mode": "static",
@@ -4066,6 +4086,30 @@
           "aicm_references": []
         },
         {
+          "id": "AAK-MCP-NOCODB-CVE-2026-28361-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-28361"
+          ],
+          "aicm_references": [
+            "IAM-01",
+            "IAM-05",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-MCP-NOCODB-CVE-2026-47388-001",
+          "severity": "low",
+          "cve_references": [
+            "CVE-2026-47388"
+          ],
+          "aicm_references": [
+            "DSP-17",
+            "IAM-01",
+            "STA-08"
+          ]
+        },
+        {
           "id": "AAK-MCP-NULLHUB-CVE-2026-110616-001",
           "severity": "high",
           "cve_references": [
@@ -5063,7 +5107,7 @@
     {
       "asi_id": "ASI04",
       "title": "Agentic Supply Chain Vulnerabilities",
-      "rule_density": 425,
+      "rule_density": 429,
       "detection": [
         {
           "mode": "static",
@@ -6854,6 +6898,15 @@
           ]
         },
         {
+          "id": "AAK-MCP-FASTMCPTELEGRAM-SSRF-REBIND-001",
+          "severity": "medium",
+          "cve_references": [],
+          "aicm_references": [
+            "I&S-04",
+            "STA-08"
+          ]
+        },
+        {
           "id": "AAK-MCP-FETCHSERVER-CVE-2026-141591-001",
           "severity": "high",
           "cve_references": [
@@ -8137,6 +8190,30 @@
           ]
         },
         {
+          "id": "AAK-MCP-NOCODB-CVE-2026-28361-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-28361"
+          ],
+          "aicm_references": [
+            "IAM-01",
+            "IAM-05",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-MCP-NOCODB-CVE-2026-47388-001",
+          "severity": "low",
+          "cve_references": [
+            "CVE-2026-47388"
+          ],
+          "aicm_references": [
+            "DSP-17",
+            "IAM-01",
+            "STA-08"
+          ]
+        },
+        {
           "id": "AAK-MCP-NULLHUB-CVE-2026-110616-001",
           "severity": "high",
           "cve_references": [
@@ -8774,6 +8851,17 @@
           "aicm_references": [
             "IAM-01",
             "IAM-16"
+          ]
+        },
+        {
+          "id": "AAK-MCP-SERVERFETCH-CVE-2026-104120-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-104120"
+          ],
+          "aicm_references": [
+            "I&S-04",
+            "STA-08"
           ]
         },
         {
