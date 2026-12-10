@@ -347,8 +347,8 @@ _CLINE_APPROVALS = (
 _ZED_USER = "its `agent` section, " + _USER_READ + "; a project's `.zed/settings.json` has no `agent` section to set"
 _AMP_USER = "`amp.dangerouslyAllowAll`, " + _USER_READ + "; Amp ignores it in a workspace's settings"
 _AMP_WORKSPACE = (
-    "`amp.mcpServers`; Amp's settings page says a workspace file cannot set it, its MCP page that workspace "
-    "servers need approval, so whether Amp loads them is unknown"
+    "`amp.mcpServers`; Amp starts a workspace's servers once the user approves each one (`amp mcp approve`), "
+    "and a one-time approval does not review the command, so findings keep their full severity"
 )
 
 # Pages the P rows were read on (2026-12-06). Several vendors moved their docs during
@@ -396,6 +396,7 @@ _CURSOR_CLI_PERMISSIONS = "https://cursor.com/docs/cli/reference/permissions"
 _ZED_TOOL_PERMISSIONS = "https://zed.dev/docs/ai/tool-permissions"
 _ZED_PROJECT_SETTINGS = "https://github.com/zed-industries/zed/blob/main/crates/settings_content/src/project.rs"
 _AMP_SETTINGS = "https://ampcode.com/docs/cli/settings"
+_AMP_WORKSPACE_SETTINGS = "https://ampcode.com/news/cli-workspace-settings"
 _GOOSE_CONFIG = "https://goose-docs.ai/docs/guides/config-files"
 _JUNIE = "https://junie.jetbrains.com"
 _FACTORY = "https://docs.factory.com"
@@ -912,10 +913,10 @@ CLIENTS: tuple[Client, ...] = (
     ),
     _client(
         "amp", "Amp", "active",
-        _p("mcp", ".amp/settings.json", "amp-settings", _MCP_ROOT, source="P", source_url=_AMP_SETTINGS,
-           loaded="unknown", discover=True, note=_AMP_WORKSPACE),
-        _p("mcp", ".amp/settings.jsonc", "amp-settings", _MCP_ROOT, source="P", source_url=_AMP_SETTINGS,
-           loaded="unknown", discover=True, note=_AMP_WORKSPACE),
+        _p("mcp", ".amp/settings.json", "amp-settings", _MCP_ROOT, source="P", source_url=_AMP_WORKSPACE_SETTINGS,
+           loaded="after-approval", discover=True, note=_AMP_WORKSPACE),
+        _p("mcp", ".amp/settings.jsonc", "amp-settings", _MCP_ROOT, source="P", source_url=_AMP_WORKSPACE_SETTINGS,
+           loaded="after-approval", discover=True, note=_AMP_WORKSPACE),
         _scoped("instructions", "AGENT.md", source="P", source_url=_AMP_AGENTS_MD,
                 note="read where a folder has no `AGENTS.md`"),
         _u("mcp", "{xdg_config}/amp/settings.json", "amp-settings", _MCP_HOST, source="P", source_url=_AMP_SETTINGS, os=_UNIX),
