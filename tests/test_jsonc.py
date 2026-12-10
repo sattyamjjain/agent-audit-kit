@@ -232,10 +232,11 @@ _PARSED_RULES = {
 
 
 @pytest.mark.parametrize(("config", "key", "extra"), [
-    # secret_exposure reads both server maps in any JSON file but `.mcp.json`.
-    (".vscode/mcp.json", "servers", {"AAK-SECRET-007"}),
+    # secret_exposure reads both server maps in any JSON file but `.mcp.json`, and its
+    # AAK-SECRET-007 stands down for the AAK-MCP-003 finding on the same literal.
+    (".vscode/mcp.json", "servers", set()),
     (".mcp.json", "mcpServers", set()),
-    (".cursor/mcp.json", "mcpServers", {"AAK-SECRET-007"}),
+    (".cursor/mcp.json", "mcpServers", set()),
 ])
 def test_a_jsonc_config_reports_what_the_same_json_config_reports(
     tmp_path: Path, config: str, key: str, extra: set[str]

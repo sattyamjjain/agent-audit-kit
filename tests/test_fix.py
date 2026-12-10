@@ -445,6 +445,15 @@ _RECIPES = [
         "None", (secrets, "_read_text"),
     ),
     _Recipe(
+        "mcp-003", "AAK-MCP-003", "_fix_secret_env_ref", ".mcp.json",
+        b'{"mcpServers": {"a": {"command": "npx", "env": {"API_KEY": "literal-value"}}}}',
+        b'{\n  "mcpServers": {\n    "a": {\n      "command": "npx",\n      "env": {\n'
+        b'        "API_KEY": "${API_KEY}"\n      }\n    }\n  }\n}\n',
+        "Replaced literal secret with an environment reference for: API_KEY (export the "
+        "variable before starting the server, and rotate the exposed value)",
+        "None", (secrets, "_read_text"),
+    ),
+    _Recipe(
         "langchain-001", "AAK-LANGCHAIN-001", "_fix_raised_pin", "requirements.txt",
         b"langchain-core==1.2.21\n", b"langchain-core==1.2.22\n",
         "Raised 1 langchain-core declaration(s) to 1.2.22", "False Unable to read file", _DEP_BYTES,
@@ -1402,5 +1411,6 @@ def test_a_dry_run_lists_what_a_real_run_does(tmp_path: Path, runner: str) -> No
     if runner == "run_fixes":
         rules = [rule for rule, _, _, writes in planned if writes]
         assert rules.count("AAK-LANGGRAPH-TOOLNODE-LIST-REGRESSION-001") == 1
-        assert rules.count("AAK-SECRET-007") == 1
+        # AAK-SECRET-007 stands down for AAK-MCP-003 on both keys, which carries the rewrite.
+        assert rules.count("AAK-MCP-003") == 1 and "AAK-SECRET-007" not in rules
         assert rules.count("AAK-SECRET-006") == 1

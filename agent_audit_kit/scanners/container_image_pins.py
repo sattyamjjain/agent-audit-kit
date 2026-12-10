@@ -150,8 +150,9 @@ Where a reference is read
     and `tag: TAG`, read through the YAML node tree so `tag: 2.10` stays the
     string it was written as instead of the float 2.1
   * Dockerfile / Containerfile: `FROM REPO:TAG`
-  * MCP configs (`*mcp*.json`, `claude_desktop_config.json`) that start the
-    server with `docker run ... REPO:TAG`
+  * MCP configs (`*mcp*.json`, `claude_desktop_config.json`, and every root
+    server map `discovery.MCP_SERVER_CONFIGS` lists, such as `.gemini/settings.json`
+    and `.continue/config.json`) that start the server with `docker run ... REPO:TAG`
 
 What a tag means
 ----------------
@@ -190,6 +191,7 @@ from typing import Iterator
 
 import yaml
 
+from agent_audit_kit.discovery import is_mcp_server_config
 from agent_audit_kit.models import Finding
 
 from ._helpers import compose_yaml_all, kept_dirs, make_finding, read_text_capped, strip_jsonc
@@ -1692,12 +1694,18 @@ def _kind(name: str) -> str | None:
 
 
 def _candidates(project_root: Path) -> Iterator[tuple[Path, str]]:
+    """(file, kind) for every file `_kind` names, and each root server map of
+    `discovery.MCP_SERVER_CONFIGS` whose name it does not (`.gemini/settings.json`,
+    `.continue/config.json`), read as the JSON MCP config it is."""
     for dirpath, dirnames, filenames in os.walk(project_root):
         dirnames[:] = kept_dirs(dirpath, dirnames, project_root)
         for name in sorted(filenames):
+            path = Path(dirpath) / name
             kind = _kind(name)
+            if kind is None and is_mcp_server_config(path, project_root):
+                kind = "json"
             if kind is not None:
-                yield Path(dirpath) / name, kind
+                yield path, kind
 
 
 def _inline_hit(text: str, kind: str, pin: _ImagePin) -> tuple[str, int] | None:

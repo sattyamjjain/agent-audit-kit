@@ -84,7 +84,7 @@ def test_planned_diffs_mask_credential_values(tmp_path: Path) -> None:
         "command": "node", "args": ["server.js"], "env": {"ANTHROPIC_API_KEY": secret}}}}, indent=2),
         encoding="utf-8")
     findings = run_scan(tmp_path).findings
-    plan = fix.fix_findings(tmp_path, findings, dry_run=True, rule_ids=["AAK-SECRET-007"], unsafe_fixes=True)
+    plan = fix.fix_findings(tmp_path, findings, dry_run=True, rule_ids=["AAK-MCP-003"], unsafe_fixes=True)
     diffs = fix.planned_diffs(tmp_path, plan.writes)
     assert list(diffs) == [".cursor/mcp.json"]
     assert secret not in diffs[".cursor/mcp.json"] and "${ANTHROPIC_API_KEY}" in diffs[".cursor/mcp.json"]

@@ -41,7 +41,9 @@ GitHub writes these ranges in: a Go pseudo-version is a pre-release of the
 release after it, and `3.0.1-alpha` sorts below `3.0.1-beta`. TAKO's own compose
 file at v3.0.1-beta runs the tag `3.0.1-alpha`, which Docker Hub received an hour
 before the fix commit, so that order is the right one for it. It also makes any
-tag suffix a pre-release: `1.2.3-alpine` sorts below 1.2.3. A two-part tag or Go
+tag suffix a pre-release: `1.2.3-alpine` sorts below 1.2.3. An image tag's
+architecture suffix is dropped first (`_image_release`): `0.132.0-amd64` is
+WhoDB's 0.132.0 built for amd64, not a pre-release of it. A two-part tag or Go
 query (`3.1`, `@v0.4`) floats over its line and is a release in the range only
 when every release on the line is. A launch that names no release could not be
 read: a bare command, `latest`, an untagged or digest-only image, a branch, a
@@ -108,6 +110,14 @@ _TWO_PART_RE = re.compile(r"v?(\d+)\.(\d+)")
 _DIGEST_RE = re.compile(r"@[A-Za-z0-9_+.-]+:[0-9a-fA-F]{32,}")
 # A `FROM` line up to its image, as `container_image_pins._in_image_slot` splits it.
 _FROM_RE = re.compile(r"\s*FROM\s+(?:--\S*\s+)*(?=\S)", re.I)
+# One architecture an image tag can end in, with an OS before it (`-linux-amd64`):
+# Docker's platform names (`amd64`, `arm64`, `arm64v8`, `arm32v7`, `ppc64le`, ...)
+# and the spellings `uname -m` prints (`x86_64`, `aarch64`). `_image_release`.
+_ARCH_SUFFIX_RE = re.compile(
+    r"[-_](?:(?:linux|windows|darwin)[-_])?"
+    r"(?:amd64|x86[-_]64|x64|arm64(?:v8)?|aarch64|arm(?:32)?v[5-7]l?|armhf|armel|i386|386|ppc64le|s390x|riscv64|mips64le)$",
+    re.I,
+)
 
 
 @dataclass(frozen=True)
@@ -220,6 +230,25 @@ def _image_token(token: str) -> tuple[str, str | None, bool] | None:
     return None if ref is None else (ref.name, ref.tag, ref.digest is not None)
 
 
+def _image_release(tag: str) -> str:
+    """The release an image tag names: the tag with one architecture suffix
+    (`-amd64`, `-arm64v8`, `-linux-amd64`, `_arm64`) dropped.
+
+    Semver reads any suffix as a pre-release, which is right for `-rc1` and
+    `-beta` and conservative for a variant such as `-alpine`. A per-architecture
+    tag is the release itself, built for one platform: WhoDB's CLI image has
+    `0.131.0-amd64` beside `0.131.0`, and its first fixed release, 0.132.0, was
+    pushed only as `0.132.0-amd64` and `0.132.0-arm64`, which read as pre-releases
+    of 0.132.0, inside the range the fix closes. A pre-release built for one
+    platform (`1.2.3-rc1-amd64`) keeps its `-rc1`, and a tag that is no release
+    without its suffix (`main-amd64`) is kept whole, so the finding quotes it.
+    """
+    stripped = _ARCH_SUFFIX_RE.sub("", tag)
+    if stripped == tag or not (version_order(LAUNCH, stripped) is not None or _TWO_PART_RE.fullmatch(stripped)):
+        return tag
+    return stripped
+
+
 def _image_launch(shown: str, tag: str | None, digest: bool, key: str | None = None,
                   line: int | None = None) -> _Launch:
     if tag is None:
@@ -227,7 +256,7 @@ def _image_launch(shown: str, tag: str | None, digest: bool, key: str | None = N
         return _Launch(shown, None, why, key, line)
     if tag.lower() == "latest":
         return _Launch(shown, None, "it is tagged `latest`", key, line)
-    return _Launch(shown, tag, "", key, line)
+    return _Launch(shown, _image_release(tag), "", key, line)
 
 
 def _module_launch(token: str, version: str | None) -> _Launch:

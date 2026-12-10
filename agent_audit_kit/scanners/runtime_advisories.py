@@ -47,6 +47,7 @@ from typing import Iterator
 
 import yaml
 
+from agent_audit_kit.discovery import is_mcp_server_config
 from agent_audit_kit.models import Finding, Severity
 from agent_audit_kit.paths import aak_home
 
@@ -711,10 +712,13 @@ _VERSION_FILES = frozenset({".nvmrc", ".node-version", ".python-version", ".tool
 _RUNTIME_YAML = frozenset({"app.yaml", "app.yml", "serverless.yml", "serverless.yaml"})
 
 
-# Matches file names at every depth, not discovery.MCP_SERVER_CONFIGS' root paths (its `mcp.json` ones match).
-def _is_mcp_config(name: str) -> bool:
-    low = name.lower()
-    return low in (".mcp.json", "mcp.json", "claude_desktop_config.json") or low.endswith(".mcp.json")
+def _is_mcp_config(path: Path, project_root: Path) -> bool:
+    """An MCP config by its name at every depth, or a root server map of
+    `discovery.MCP_SERVER_CONFIGS` whose name says nothing (`.gemini/settings.json`,
+    `.continue/config.json`)."""
+    low = path.name.lower()
+    return (low in (".mcp.json", "mcp.json", "claude_desktop_config.json") or low.endswith(".mcp.json")
+            or is_mcp_server_config(path, project_root))
 
 
 def _is_pin_manifest(name: str) -> bool:
@@ -727,9 +731,10 @@ def _files(project_root: Path) -> Iterator[Path]:
         dirnames[:] = kept_dirs(dirpath, dirnames, project_root)
         for name in sorted(filenames):
             low = name.lower()
+            path = Path(dirpath) / name
             if (_dockerfile_kind(name) or name in _VERSION_FILES or low in _RUNTIME_YAML or low == "package.json"
-                    or _is_mcp_config(name) or low in _LOCKFILES or _is_pin_manifest(name)):
-                yield Path(dirpath) / name
+                    or _is_mcp_config(path, project_root) or low in _LOCKFILES or _is_pin_manifest(name)):
+                yield path
 
 
 def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
@@ -766,7 +771,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
         elif low == "package.json":
             declared = _engines_declared(path, text)
             findings.extend(_library_findings(path, rel, advisories))
-        elif _is_mcp_config(path.name):
+        elif _is_mcp_config(path, project_root):
             declared = _mcp_declared(path, text)
         for one in declared:
             findings.extend(_runtime_findings(rel, one, advisories))

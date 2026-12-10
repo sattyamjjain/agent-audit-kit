@@ -71,7 +71,7 @@ def _dispatches(rule_id: str, writes: bool = False) -> bool:
             ),
             "package.json": '{"dependencies": {"flowise": "3.0.1", "langchain": "0.1.0"}}',
             "config.json": (
-                '{"mcpServers": {"s": {"env": {"API_KEY": "averylongsecretvalue123456"}}},'
+                '{"mcpServers": {"s": {"env": {"API_KEY": "averylongsecretvalue987650"}}},'
                 ' "enableAllProjectMcpServers": true}'
             ),
             "graph.py": "ToolNode([a, b])\n",

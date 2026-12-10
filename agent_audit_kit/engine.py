@@ -649,9 +649,11 @@ def _scan(
         kept.append(finding)
 
     result.findings.extend(
-        _drop_known_vulns_a_rule_reports(
-            _drop_table_findings_the_feed_reports(
-                _drop_launches_supply_chain_reports(_drop_covered_composition_findings(kept))
+        _drop_env_literals_mcp_003_reports(
+            _drop_known_vulns_a_rule_reports(
+                _drop_table_findings_the_feed_reports(
+                    _drop_launches_supply_chain_reports(_drop_covered_composition_findings(kept))
+                )
             )
         )
     )
@@ -824,6 +826,46 @@ def _drop_known_vulns_a_rule_reports(findings: list[Finding]) -> list[Finding]:
                 continue
         kept.append(f)
     return kept
+
+
+def _drop_env_literals_mcp_003_reports(findings: list[Finding]) -> list[Finding]:
+    """Stand AAK-SECRET-007 down on a server's env literal AAK-MCP-003 reports in
+    the same file.
+
+    Both rules read the `env` block of each server in an MCP config and report a
+    literal under a secret-looking name, with the same evidence,
+    `Server '<name>' env.<KEY> = (hardcoded value)`. AAK-SECRET-007 skips the root
+    `.mcp.json` by name, but AAK-MCP-003 reads every config of
+    `discovery.MCP_SERVER_CONFIGS` and each other client's map, so one literal in
+    `.cursor/mcp.json` or `.vscode/mcp.json` came back as a HIGH and a MEDIUM.
+    AAK-SECRET-007 keeps what AAK-MCP-003 does not report: a literal it takes for a
+    setting or a dummy (under six characters, a placeholder word, a `_TOKENS` name),
+    and the JSON files AAK-MCP-003 does not read (a `servers.json` holding an
+    `mcpServers` map). A literal is the same when the file and the whole evidence
+    match; the line is not part of the key, though both rules place the variable's
+    first line. As in the passes above, it runs after the `--rules`,
+    `--exclude-rules` and `ignore_paths` filter and stands down only for a finding at
+    or above its own severity, so `--rules AAK-SECRET-007` still reports every
+    literal. AAK-MCP-003 carries the same `aak fix` recipe, so the rewrite stays on
+    offer where AAK-SECRET-007 stood down.
+    """
+    if not any(f.rule_id == "AAK-SECRET-007" for f in findings):
+        return findings
+
+    def _file(finding: Finding) -> str:
+        return (finding.file_path or "").replace("\\", "/")
+
+    reported: dict[tuple[str, str], int] = {}
+    for f in findings:
+        if f.rule_id == "AAK-MCP-003":
+            key = (_file(f), f.evidence)
+            reported[key] = max(reported.get(key, 0), f.severity.numeric())
+    if not reported:
+        return findings
+    return [
+        f for f in findings
+        if f.rule_id != "AAK-SECRET-007" or reported.get((_file(f), f.evidence), 0) < f.severity.numeric()
+    ]
 
 
 def _drop_table_findings_the_feed_reports(findings: list[Finding]) -> list[Finding]:

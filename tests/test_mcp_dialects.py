@@ -146,9 +146,9 @@ _JSON_CASES = ("zed-settings", "opencode", "amp-settings", "vscode-settings", "g
 #: What a dialect gets beyond the `.mcp.json` result (added) and what it does not get
 #: (removed), and why. Neither is a server-map rule: both read a file's text or name.
 ADDED: dict[str, Counter[str]] = {
-    # AAK-SECRET-007 is defined, by its text, for JSON files other than `.mcp.json`;
-    # secret_exposure reads `.json` files only, so not a `.jsonc`, a workspace file or YAML.
-    **{case: Counter({"AAK-SECRET-007": 1}) for case in _JSON_CASES},
+    # AAK-SECRET-007 reads these JSON files' env literals too, and stands down for the
+    # AAK-MCP-003 finding on the same variable (`engine._drop_env_literals_mcp_003_reports`),
+    # so it adds nothing here.
     # Continue keeps a remote's headers under `requestOptions`, which is not read, so
     # the internal server's credential is not seen (a limitation sentence).
     "continue-yaml": Counter({"AAK-MCP-001": 1}),
@@ -269,7 +269,8 @@ def test_an_mcpb_manifest_is_read_as_its_one_server(tmp_path: Path) -> None:
     found = _ids(_project(tmp_path, "manifest.json", json.dumps(MCPB, indent=2)), "manifest.json")
     # The sensitive key's shipped default is the literal it ships; the other is the
     # user's to supply. No host-side rule: a publisher's manifest admits nothing.
-    assert found == Counter({"AAK-MCP-003": 1, "AAK-MCP-005": 1, "AAK-SUPPLY-001": 1, "AAK-SECRET-007": 1})
+    # AAK-SECRET-007 reads the same literal and stands down for AAK-MCP-003.
+    assert found == Counter({"AAK-MCP-003": 1, "AAK-MCP-005": 1, "AAK-SUPPLY-001": 1})
 
 
 def test_a_bundle_is_read_from_its_manifest_and_its_findings_have_no_line(tmp_path: Path) -> None:

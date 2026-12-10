@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- AAK-MCP-003 carries the `aak fix --unsafe-fixes` rewrite AAK-SECRET-007 had: a literal under a secret-looking name in a server's `env` becomes `${NAME}` (`${env:NAME}` in VS Code's `servers`), for the variables AAK-MCP-003 reports. In the root `.mcp.json`, which AAK-SECRET-007 does not read, the rewrite is now on offer too, and leaves the values AAK-MCP-003 takes for a setting or a dummy as they are.
+
+### Fixed
+
+- AAK-SECRET-007 no longer repeats AAK-MCP-003. One literal in `.cursor/mcp.json`, `.vscode/mcp.json` or any other MCP config but the root `.mcp.json` came back as a HIGH and a MEDIUM finding; an engine stand-down pass now drops AAK-SECRET-007 where AAK-MCP-003 reports the same variable of the same server in the same file. AAK-SECRET-007 keeps the literals AAK-MCP-003 takes for a setting or a dummy, the JSON files AAK-MCP-003 does not read, and every finding under `--rules AAK-SECRET-007`.
+- The readers that pick an MCP config by its file name now read every root config of `discovery.MCP_SERVER_CONFIGS`. The image-pin rules, AAK-MCP-TOOLBOX-HOSTS-001, AAK-MCP-ENV-DUMP-001 and AAK-RUNTIME-ADV-001 matched `*mcp*.json` and `claude_desktop_config.json`, so a server in `.gemini/settings.json` or `.continue/config.json` got none of their findings. A `.continue/mcpServers/` JSON file whose name holds no `mcp` is still read by the other MCP rules only.
+- AAK-KNOWN-VULN-002 reads an image tag's architecture suffix (`-amd64`, `-arm64`, `-arm64v8`, `-linux-amd64`) as the platform the release was built for, not a pre-release. WhoDB pushed its first fixed CLI image only as `clidey/whodb-cli:0.132.0-amd64` and `0.132.0-arm64`, which read as pre-releases of 0.132.0 and were reported as affected by CVE-2026-138032. `-rc1` and `-beta` stay pre-releases, and so does `1.2.3-rc1-amd64`.
+
 ## [0.7.2] - 2026-12-09
 
 ### Added

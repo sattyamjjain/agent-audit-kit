@@ -1,4 +1,4 @@
-"""Recipes for secrets: AAK-SECRET-006 (SAFE) and AAK-SECRET-007 (UNSAFE).
+"""Recipes for secrets: AAK-SECRET-006 (SAFE), and AAK-SECRET-007 and AAK-MCP-003 (UNSAFE).
 
 A `.gitignore` line changes what git tracks, not what runs. Moving a literal
 secret into an environment reference stops the server starting until the
@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
+from typing import Callable
 
 from agent_audit_kit.autofix._recipe import SAFE, UNSAFE, Recipe
 from agent_audit_kit.fix import (
@@ -25,7 +26,8 @@ from agent_audit_kit.fix import (
 from agent_audit_kit.scanners._helpers import ZCODE_SERVER_KEY, mcp_server_maps
 
 
-def _fix_secret_env_ref(path: Path, project_root: Path, dry_run: bool) -> FixAction | None:
+def _fix_secret_env_ref(path: Path, project_root: Path, dry_run: bool,
+                        rule_id: str = "AAK-SECRET-007") -> FixAction | None:
     """Replace a literal secret in an MCP server ``env`` block with ``${KEY}``, or
     with ``${env:KEY}`` in VS Code's ``servers`` map, the form each client expands.
 
@@ -50,16 +52,20 @@ def _fix_secret_env_ref(path: Path, project_root: Path, dry_run: bool) -> FixAct
     in ``autopr.NON_MECHANICAL``. It is a recipe ``aak fix`` will apply on request,
     not something AAK pushes.
 
+    AAK-MCP-003 runs it too: the engine stands AAK-SECRET-007 down on a literal
+    AAK-MCP-003 reports in the same file, so without it the rewrite would leave
+    `.cursor/mcp.json` and the other configs both rules read. Run for AAK-MCP-003 it
+    rewrites only the literals AAK-MCP-003 reports (`_rewrites`), so in the root
+    `.mcp.json`, which AAK-SECRET-007 does not read, a value taken for a setting
+    (`MAX_TOKENS`) is left as it is.
+
     Returns None when nothing matched, so a no-op never reports as a fix. A config
     `_write_refusal` refuses is reported before it is read, matched or not.
     """
-    # Imported here rather than at module scope to keep fix.py free of a hard
-    # dependency on any individual scanner module.
-    from agent_audit_kit.scanners.secret_exposure import MCP_ENV_SECRET_KEYS
-
+    rewrites = _rewrites(rule_id)
     refused = _write_refusal(path, project_root)
     if refused is not None:
-        return FixAction("AAK-SECRET-007", str(path), f"Failed to fix: {refused}", False)
+        return FixAction(rule_id, str(path), f"Failed to fix: {refused}", False)
     # Plain JSON only. A JSONC config (VS Code's `.vscode/mcp.json` allows comments
     # and trailing commas) is left alone: writing it back through `json.dumps`
     # would delete its comments.
@@ -89,7 +95,7 @@ def _fix_secret_env_ref(path: Path, project_root: Path, dry_run: bool) -> FixAct
             for key, value in list(env.items()):
                 if not isinstance(value, str) or not value:
                     continue
-                if not MCP_ENV_SECRET_KEYS.search(key):
+                if not rewrites(str(key), value):
                     continue
                 if re.match(r"^\$\{.+\}$", value):
                     continue  # already a reference
@@ -101,17 +107,31 @@ def _fix_secret_env_ref(path: Path, project_root: Path, dry_run: bool) -> FixAct
 
     refused = _write_json(path, data, project_root, dry_run=dry_run)
     if refused is not None:
-        return FixAction("AAK-SECRET-007", str(path), f"Failed to fix: {refused}", False)
+        return FixAction(rule_id, str(path), f"Failed to fix: {refused}", False)
 
     names = ", ".join(sorted(set(rewritten)))
     return FixAction(
-        "AAK-SECRET-007",
+        rule_id,
         str(path),
         f"Replaced literal secret with an environment reference for: {names} "
         "(export the variable before starting the server, and rotate the exposed value)",
         not dry_run,
         writes=True,
     )
+
+
+def _rewrites(rule_id: str) -> Callable[[str, str], bool]:
+    """Which env literals the recipe rewrites for `rule_id`: the inverse of that
+    rule's own detection predicate, imported from its scanner so the fix cannot drift
+    from what fires (imported here rather than at module scope to keep fix.py free
+    of a hard dependency on any individual scanner module)."""
+    if rule_id == "AAK-MCP-003":
+        from agent_audit_kit.scanners.mcp_config import SECRET_KEY_PATTERNS, _could_be_credential
+
+        return lambda key, value: bool(SECRET_KEY_PATTERNS.search(key)) and _could_be_credential(key, value)
+    from agent_audit_kit.scanners.secret_exposure import MCP_ENV_SECRET_KEYS
+
+    return lambda key, value: bool(MCP_ENV_SECRET_KEYS.search(key))
 
 
 def _fix_env_gitignore(project_root: Path, dry_run: bool) -> FixAction:
@@ -179,13 +199,17 @@ def _fix_env_gitignore(project_root: Path, dry_run: bool) -> FixAction:
         return FixAction("AAK-SECRET-006", ".gitignore", "Failed to fix", False)
 
 
+_ENV_REF_SUMMARY = "Replaces a literal secret in a server's `env` with `${KEY}` (`${env:KEY}` in VS Code's `servers`)."
+
 RECIPES: dict[str, Recipe] = {
     "AAK-SECRET-006": Recipe(
         lambda r: _fix_env_gitignore(r.project_root, r.dry_run), SAFE,
         "Appends `.env` and `.env.*` to the root `.gitignore`, keeping `!` templates last.",
     ),
     "AAK-SECRET-007": Recipe(
-        lambda r: _fix_secret_env_ref(r.path, r.project_root, r.dry_run), UNSAFE,
-        "Replaces a literal secret in a server's `env` with `${KEY}` (`${env:KEY}` in VS Code's `servers`).",
+        lambda r: _fix_secret_env_ref(r.path, r.project_root, r.dry_run, r.rule_id), UNSAFE, _ENV_REF_SUMMARY,
+    ),
+    "AAK-MCP-003": Recipe(
+        lambda r: _fix_secret_env_ref(r.path, r.project_root, r.dry_run, r.rule_id), UNSAFE, _ENV_REF_SUMMARY,
     ),
 }
