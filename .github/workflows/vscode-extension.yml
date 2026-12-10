@@ -8,11 +8,11 @@ name: VS Code extension
 #
 # It type-checks the sources, runs the unit tests (`npm test`: node --test over
 # the modules that need no VS Code), then packages: `vsce package` runs
-# `npm run compile` first through `vscode:prepublish`. The lockfile is gitignored
-# on purpose (see vscode-extension/.gitignore), so this runs `npm install`, which
-# is the same thing a contributor runs. The last step reads the .vsix back: it
-# must carry the runtime dependency (vscode-languageclient) and no CLAUDE.md,
-# sources or unit tests.
+# `npm run compile` first through `vscode:prepublish`. It installs with `npm ci`
+# from the committed package-lock.json, which names every package by version and
+# integrity hash, and fails when the lockfile and package.json disagree. The last
+# step reads the .vsix back: it must carry the runtime dependency
+# (vscode-languageclient) and no CLAUDE.md, sources or unit tests.
 
 on:
   push:
@@ -46,7 +46,7 @@ jobs:
           node-version: "22"
 
       - name: Install
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
       - name: Type-check
         run: npx --no-install tsc -p ./ --noEmit

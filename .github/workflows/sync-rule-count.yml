@@ -48,7 +48,9 @@ jobs:
           python-version: "3.11"
 
       - name: Install agent-audit-kit
-        run: pip install -e .
+        run: |
+          pip install --require-hashes -r requirements/runtime.txt
+          pip install --no-deps -e .
 
       - name: Regenerate bundle + sync surfaces
         id: sync

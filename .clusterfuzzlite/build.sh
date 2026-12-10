@@ -9,8 +9,14 @@
 # a code path that starts reading it fails as it would in a scan, not on a
 # missing file. Each harness's seeds, from fuzz/corpus/<target>/, ship beside it
 # as <harness>_seed_corpus.zip, the name libFuzzer's runner looks for.
+#
+# Its dependencies come by the hashes requirements/runtime.txt names, and the
+# package as the wheel built from the checkout, with --no-deps; the one download
+# no hash names is hatchling, which pip fetches to build that wheel.
 
-pip3 install .
+pip3 install --require-hashes -r requirements/runtime.txt
+pip3 wheel --no-deps --wheel-dir /tmp/aak-wheel .
+pip3 install --no-deps /tmp/aak-wheel/*.whl
 
 for harness in fuzz/fuzz_*.py; do
   name=$(basename "$harness" .py)

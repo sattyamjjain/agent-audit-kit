@@ -53,7 +53,9 @@ jobs:
 
       - name: Install
         if: env.ANTHROPIC_API_KEY != ''
-        run: pip install -e .
+        run: |
+          pip install --require-hashes -r requirements/runtime.txt
+          pip install --no-deps -e .
 
       - name: Canary
         if: env.ANTHROPIC_API_KEY != ''

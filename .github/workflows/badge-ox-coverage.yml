@@ -34,7 +34,9 @@ jobs:
           python-version: "3.12"
 
       - name: Install AAK
-        run: pip install -e .
+        run: |
+          pip install --require-hashes -r requirements/runtime.txt
+          pip install --no-deps -e .
 
       - name: Generate OX coverage badge JSON
         run: |

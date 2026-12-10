@@ -8,13 +8,16 @@
 # (hatchling's default license files), .gitignore (which hatchling honours when
 # it picks the package's files), agent_audit_kit/ and the skills and agents the
 # wheel force-includes from integrations/plugin/. /entrypoint.sh is copied by
-# name. tests/test_dockerignore.py pins this list.
+# name. requirements/image.txt holds the hashes the image installs its
+# dependencies under; no other file of requirements/ gets in.
+# tests/test_dockerignore.py pins this list.
 *
 !pyproject.toml
 !README.md
 !LICENSE
 !.gitignore
 !entrypoint.sh
+!requirements/image.txt
 !agent_audit_kit
 !integrations/plugin/skills
 !integrations/plugin/hosts/claude/agents

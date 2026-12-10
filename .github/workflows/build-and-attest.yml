@@ -101,8 +101,9 @@ jobs:
         with:
           python-version: '3.12'
 
+      # pip and build by hash (requirements/pip.txt and build.txt).
       - name: Install build tools
-        run: python -m pip install --upgrade pip build
+        run: python -m pip install --require-hashes -r requirements/pip.txt -r requirements/build.txt
 
       - name: Build package
         run: python -m build
@@ -328,7 +329,10 @@ jobs:
       - name: Render the templates pinned to the image digest and wheel hash
         run: |
           set -euo pipefail
-          python -m pip install --quiet "dist/agent_audit_kit-${VERSION}-py3-none-any.whl"
+          # The wheel's dependencies by hash, then the wheel (the only one in dist/,
+          # which the wheel job checked carries $VERSION) with --no-deps.
+          python -m pip install --quiet --require-hashes -r requirements/runtime.txt
+          python -m pip install --quiet --no-deps dist/agent_audit_kit-*-py3-none-any.whl
           SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" python scripts/render_ci_templates.py \
             --version "$VERSION" --digest "$DIGEST" \
             --wheel "dist/agent_audit_kit-${VERSION}-py3-none-any.whl" \

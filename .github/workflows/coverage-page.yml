@@ -47,7 +47,9 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install AAK
-        run: pip install -e .
+        run: |
+          pip install --require-hashes -r requirements/runtime.txt
+          pip install --no-deps -e .
       - name: Build coverage page
         run: python scripts/build_coverage_page.py
 

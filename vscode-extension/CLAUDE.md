@@ -27,7 +27,7 @@ vscode-extension/
   images/icon.png        # 128x128 Marketplace icon
   LICENSE                # Copy of the root LICENSE
   package.json           # Manifest — contributes.configuration + contributes.commands
-  package-lock.json      # Gitignored (vscode-extension/.gitignore): local only
+  package-lock.json      # Tracked: CI and the release job install with `npm ci` from it; `sync_repo_metadata.py --write` moves its two root version fields with package.json's
   tsconfig.json          # TypeScript config
   README.md              # Marketplace-facing readme
   .vscodeignore          # Package exclusions: sources, out/test/, and this CLAUDE.md (the wheel's **/CLAUDE.md exclude does not reach the .vsix, #877); node_modules/ is packed
@@ -60,7 +60,7 @@ vscode-extension/
 - **Package**: `npx @vscode/vsce package`; its `vscode:prepublish` script runs `npm run compile` first, so a package never ships a stale `out/`. vsce packs only production dependencies from `node_modules/`, so the .vsix carries vscode-languageclient and its deps (about 420 KB in all)
 - **Engine**: VS Code `^1.91.0`, the floor vscode-languageclient 12 requires
 - **Category**: `Linters`
-- The root `ruff` / `mypy` targets do not cover it; root `pytest` reads its sources and manifest as text (`tests/test_vscode_json_contract.py` pins the CLI contract, `tests/test_editor_surfaces.py` the generated globs, the setting's scope, the types-equal-engine rule, the transport rule, `.vscodeignore` and LICENSE). `.github/workflows/vscode-extension.yml` runs `npm install`, `tsc --noEmit`, `npm test` and `vsce package` on any change under `vscode-extension/`, then reads the .vsix back (vscode-languageclient present; no CLAUDE.md, sources or tests), and it is the only CI job that builds this code, so a red one on a Dependabot PR is real. Dependabot covers the npm dependencies in one grouped PR, except `@types/vscode`, which moves with `engines.vscode` by hand, and `@types/node` majors, which would describe a newer Node than VS Code bundles. CodeQL analyses `src/` as `javascript-typescript`; `paths` in `codeql.yml` keeps the repo's deliberately vulnerable JS fixtures out. `tsconfig.json` lists `types: ["node", "vscode"]` because TypeScript 7 no longer loads every `@types/*` package by default.
+- The root `ruff` / `mypy` targets do not cover it; root `pytest` reads its sources and manifest as text (`tests/test_vscode_json_contract.py` pins the CLI contract, `tests/test_editor_surfaces.py` the generated globs, the setting's scope, the types-equal-engine rule, the transport rule, `.vscodeignore` and LICENSE). `.github/workflows/vscode-extension.yml` runs `npm ci`, `tsc --noEmit`, `npm test` and `vsce package` on any change under `vscode-extension/`, then reads the .vsix back (vscode-languageclient present; no CLAUDE.md, sources or tests), and it is the only CI job that builds this code, so a red one on a Dependabot PR is real. Dependabot covers the npm dependencies in one grouped PR, package.json and the lockfile together, except `@types/vscode`, which moves with `engines.vscode` by hand, and `@types/node` majors, which would describe a newer Node than VS Code bundles. CodeQL analyses `src/` as `javascript-typescript`; `paths` in `codeql.yml` keeps the repo's deliberately vulnerable JS fixtures out. `tsconfig.json` lists `types: ["node", "vscode"]` because TypeScript 7 no longer loads every `@types/*` package by default.
 
 <!-- END AUTO-MANAGED -->
 
@@ -73,7 +73,7 @@ vscode-extension/
 - `typescript` — compiler
 - `@vscode/vsce` — packaging and Marketplace publishing; `ovsx` — Open VSX publishing. Both pinned exactly and run with `npx --no-install`, so the release job fetches no other version
 
-The lockfile is not tracked, so the runtime dependency's own dependencies (semver, minimatch) resolve fresh on each build. The `agent-audit-kit` CLI (or uv) is a runtime prerequisite rather than a package dependency.
+The lockfile is tracked, so the runtime dependency's own dependencies (semver, minimatch) are the versions and integrity hashes it names, and move only in a Dependabot PR. The `agent-audit-kit` CLI (or uv) is a runtime prerequisite rather than a package dependency.
 
 <!-- END AUTO-MANAGED -->
 

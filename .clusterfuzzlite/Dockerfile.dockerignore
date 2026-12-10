@@ -1,12 +1,14 @@
 # The build context of .clusterfuzzlite/Dockerfile, which BuildKit reads in place
 # of the root .dockerignore (the product image's allow-list, which keeps fuzz/
-# out of that image): what `pip3 install .` builds the wheel from, as the root
-# file lists it, plus the harnesses, their seed corpora and build.sh.
+# out of that image): what build.sh builds the wheel from, as the root file
+# lists it, the hashes it installs the runtime dependencies under, and the
+# harnesses, their seed corpora and build.sh.
 *
 !pyproject.toml
 !README.md
 !LICENSE
 !.gitignore
+!requirements/runtime.txt
 !agent_audit_kit
 !integrations/plugin/skills
 !integrations/plugin/hosts/claude/agents

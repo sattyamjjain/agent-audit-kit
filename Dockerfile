@@ -51,7 +51,14 @@ WORKDIR /app
 # grammars add 5.1 MB installed (PHP 2.7, Ruby 2.4): the image measured
 # 281.1 MB against 274.7 MB without them, both built the same day (2026-12-06,
 # arm64).
-RUN pip install --no-cache-dir ".[taint]" \
+# Every file pip fetches here is one requirements/image.txt names by hash (the
+# runtime dependencies and the taint extra); the package goes in as the wheel
+# built from /app, with --no-deps. The one download no hash names is hatchling,
+# which pip fetches to build that wheel and which the image does not keep.
+RUN pip install --no-cache-dir --require-hashes -r requirements/image.txt \
+    && pip wheel --no-cache-dir --no-deps --wheel-dir /tmp/aak-wheel . \
+    && pip install --no-cache-dir --no-deps /tmp/aak-wheel/*.whl \
+    && rm -r -f /tmp/aak-wheel \
     && pip uninstall -y pip setuptools wheel
 
 # The GitHub Action bridge. action.yml selects it with `runs.entrypoint`; it

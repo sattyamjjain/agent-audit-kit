@@ -400,8 +400,9 @@ def test_undated_version_yields_no_release_date() -> None:
 # `uvx agent-audit-kit==<its own version>` when the CLI on PATH is another
 # version, and the Zed extension pins the same way from its Cargo version, so an
 # extension version that is not a released AAK version starts a server that
-# does not exist. `sync_repo_metadata.py --write` moves all four fields in the
-# release PR; this holds them on `__version__` in between.
+# does not exist. `sync_repo_metadata.py --write` moves all six fields in the
+# release PR (the VS Code lockfile states the version twice); this holds them on
+# `__version__` in between.
 # ---------------------------------------------------------------------------
 
 
@@ -419,10 +420,13 @@ def test_the_editor_extensions_carry_the_package_version() -> None:
     declared = _init_version()
     zed = REPO_ROOT / "editors" / "zed"
     crate = _toml(zed / "Cargo.toml")["package"]
+    lock = json.loads((REPO_ROOT / "vscode-extension" / "package-lock.json").read_text(encoding="utf-8"))
     found = {
         "vscode-extension/package.json": json.loads(
             (REPO_ROOT / "vscode-extension" / "package.json").read_text(encoding="utf-8")
         )["version"],
+        "vscode-extension/package-lock.json": lock["version"],
+        "vscode-extension/package-lock.json packages['']": lock["packages"][""]["version"],
         "editors/zed/extension.toml": _toml(zed / "extension.toml")["version"],
         "editors/zed/Cargo.toml": crate["version"],
         "editors/zed/Cargo.lock": next(
@@ -441,5 +445,5 @@ def test_the_sync_reads_the_fields_this_file_reads() -> None:
     mod = _load_sync_repo_metadata()
     assert mod._editor_drift(_init_version()) == []
     stale = mod._editor_drift("0.0.0")
-    assert len(stale) == len(mod.EDITOR_VERSION_FIELDS) == 4, stale
+    assert len(stale) == len(mod.EDITOR_VERSION_FIELDS) == 6, stale
     assert all("should be '0.0.0'" in line for line in stale), stale

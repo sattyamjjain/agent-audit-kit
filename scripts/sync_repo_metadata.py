@@ -172,9 +172,20 @@ def _rewrite_citation(version: str) -> bool:
 # agent-audit-kit==<its version> inspect-ide --serve`), so its version is AAK's and
 # moves in the release PR with everything else here. One pattern per field, each
 # matching exactly the field it moves (`v`): the manifest's top-level version, not
-# a dependency's.
+# a dependency's. The VS Code lockfile states the manifest's version twice, at its
+# top and in its root package entry: `npm ci` reads neither, but `npm install`
+# rewrites both, so a lockfile left behind would turn up changed in a contributor's
+# next build.
 EDITOR_VERSION_FIELDS: tuple[tuple[Path, re.Pattern[str]], ...] = (
     (REPO_ROOT / "vscode-extension" / "package.json", re.compile(r'(?m)^  "version": "(?P<v>[^"\n]*)",$')),
+    (
+        REPO_ROOT / "vscode-extension" / "package-lock.json",
+        re.compile(r'\A\{\n  "name": "agent-audit-kit",\n  "version": "(?P<v>[^"\n]*)",\n'),
+    ),
+    (
+        REPO_ROOT / "vscode-extension" / "package-lock.json",
+        re.compile(r'(?m)^    "": \{\n      "name": "agent-audit-kit",\n      "version": "(?P<v>[^"\n]*)",$'),
+    ),
     (REPO_ROOT / "editors" / "zed" / "extension.toml", re.compile(r'(?m)^version = "(?P<v>[^"\n]*)"$')),
     (
         REPO_ROOT / "editors" / "zed" / "Cargo.toml",

@@ -36,10 +36,15 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
 
+      # pip, then the dev extra's whole tree, each by the hashes a requirements/*.txt
+      # names, then the package itself with --no-deps (tests/test_ci_requirements.py
+      # says why and holds every install to it). The one download no hash names is
+      # hatchling, which pip fetches to build the package.
       - name: Install dependencies
         run: |
-          python -m pip install --upgrade pip
-          pip install -e ".[dev]"
+          python -m pip install --require-hashes -r requirements/pip.txt
+          pip install --require-hashes -r requirements/dev.txt
+          pip install --no-deps -e .
 
       - name: Run linting
         run: ruff check agent_audit_kit/ tests/
@@ -107,8 +112,9 @@ jobs:
 
       - name: Install dependencies
         run: |
-          python -m pip install --upgrade pip
-          pip install -e ".[dev]"
+          python -m pip install --require-hashes -r requirements/pip.txt
+          pip install --require-hashes -r requirements/dev.txt
+          pip install --no-deps -e .
 
       - name: Run tests
         # The tests that bound elapsed time are left to the Linux legs
@@ -145,7 +151,9 @@ jobs:
           python-version: '3.12'
 
       - name: Install dependencies
-        run: pip install -e ".[dev]"
+        run: |
+          pip install --require-hashes -r requirements/dev.txt
+          pip install --no-deps -e .
 
       # The matrix job above already runs these via pytest. This job exists so a
       # count failure is legible: "Rendered counts match the registry" names the

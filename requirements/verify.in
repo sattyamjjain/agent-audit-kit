@@ -1,0 +1,16 @@
+# What release.yml's verify-attestations job installs beside the release it
+# checks: the runtime dependencies and the verify extra, as pyproject.toml
+# declares them (tests/test_ci_requirements.py holds them equal). The job
+# installs verify.txt, and the release from PyPI under the hashes of the files
+# the build attested, in one `pip install --require-hashes`.
+#
+#   cd requirements && uv pip compile --universal --python-version 3.9 \
+#     --generate-hashes --output-file verify.txt verify.in
+
+# Runtime.
+click>=8.1
+pyyaml>=6.0
+tomli>=2.0; python_version < '3.11'
+
+# The verify extra.
+sigstore>=4.1
