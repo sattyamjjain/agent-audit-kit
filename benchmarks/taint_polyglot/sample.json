@@ -1,0 +1,1207 @@
+{
+  "_comment": "The findings a person judges, drawn by sample.py scan from the files manifest.json pins. They may name vulnerabilities in other people's servers, so this file holds counts, the SHA-256 of the full entry list (entries_sha256) and opaque finding ids; the entries themselves stay in the user cache beside the pinned files (disclosure_ledger.json's rule). Derived, never hand-edited, and it holds no verdict.",
+  "entries_sha256": "f055fcb3424216747475c08800a48531f03a769d95f08ef9fb5165cf1c8e6bad",
+  "files_by_group": {
+    "csharp": 675,
+    "go": 682,
+    "java": 968,
+    "kotlin": 516,
+    "php": 526,
+    "ruby": 340,
+    "swift": 236
+  },
+  "findings": {
+    "csharp": {
+      "AAK-TAINT-CSHARP-001": 1,
+      "AAK-TAINT-CSHARP-003": 71,
+      "AAK-TAINT-CSHARP-004": 19,
+      "AAK-TAINT-CSHARP-005": 9
+    },
+    "go": {
+      "AAK-TAINT-GO-003": 18,
+      "AAK-TAINT-GO-005": 1
+    },
+    "java": {
+      "AAK-SPRING-AI-FILTER-EXPR-001": 2,
+      "AAK-TAINT-JVM-001": 6,
+      "AAK-TAINT-JVM-003": 41,
+      "AAK-TAINT-JVM-004": 2,
+      "AAK-TAINT-JVM-005": 6,
+      "AAK-TAINT-JVM-006": 1
+    },
+    "kotlin": {
+      "AAK-TAINT-JVM-001": 10,
+      "AAK-TAINT-JVM-003": 17,
+      "AAK-TAINT-JVM-004": 6,
+      "AAK-TAINT-JVM-005": 3
+    },
+    "ruby": {
+      "AAK-TAINT-RUBY-001": 2,
+      "AAK-TAINT-RUBY-002": 2,
+      "AAK-TAINT-RUBY-003": 3,
+      "AAK-TAINT-RUBY-005": 1
+    },
+    "swift": {
+      "AAK-TAINT-SWIFT-003": 3
+    }
+  },
+  "index": [
+    {
+      "finding_id": "01630671a710973a",
+      "group": "kotlin",
+      "rule_id": "AAK-TAINT-JVM-004"
+    },
+    {
+      "finding_id": "03e645cda1314e49",
+      "group": "java",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "04e96332f475f40d",
+      "group": "java",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "0599366e37b9fcf6",
+      "group": "java",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "0603b06cb43ea377",
+      "group": "kotlin",
+      "rule_id": "AAK-TAINT-JVM-004"
+    },
+    {
+      "finding_id": "0671c8717924bd7a",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "06ab29e76fb71a5b",
+      "group": "java",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "07bf197612c9fae8",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "082ac2d55922672c",
+      "group": "java",
+      "rule_id": "AAK-TAINT-JVM-001"
+    },
+    {
+      "finding_id": "09484377e272599f",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-005"
+    },
+    {
+      "finding_id": "0a72681b97055137",
+      "group": "kotlin",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "0ab07691587368fc",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-004"
+    },
+    {
+      "finding_id": "0b81e626024ed568",
+      "group": "kotlin",
+      "rule_id": "AAK-TAINT-JVM-005"
+    },
+    {
+      "finding_id": "0d5025ce53453f64",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "0fd5df2a5cfd6c47",
+      "group": "java",
+      "rule_id": "AAK-TAINT-JVM-001"
+    },
+    {
+      "finding_id": "1032ec6abd17d4a1",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "1090143af7f441d6",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "109c572ae4a52fd5",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-004"
+    },
+    {
+      "finding_id": "10ac25f892baae11",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-004"
+    },
+    {
+      "finding_id": "15caeba51621d48a",
+      "group": "swift",
+      "rule_id": "AAK-TAINT-SWIFT-003"
+    },
+    {
+      "finding_id": "15e7c373c1dde452",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "16f616a2bb986c07",
+      "group": "java",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "1744beb9f7505ed7",
+      "group": "java",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "180529eae96361cb",
+      "group": "java",
+      "rule_id": "AAK-TAINT-JVM-001"
+    },
+    {
+      "finding_id": "184372f70a52f496",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "1a3a4a2ecf17e0e1",
+      "group": "go",
+      "rule_id": "AAK-TAINT-GO-003"
+    },
+    {
+      "finding_id": "1be9aa531f438cd7",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-004"
+    },
+    {
+      "finding_id": "1cb1b4c4b589845b",
+      "group": "go",
+      "rule_id": "AAK-TAINT-GO-003"
+    },
+    {
+      "finding_id": "1fc4e9d25f22bc55",
+      "group": "java",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "2212ee88ba4b2b82",
+      "group": "java",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "22d712a11df299ae",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "2390ce6d856df216",
+      "group": "java",
+      "rule_id": "AAK-TAINT-JVM-005"
+    },
+    {
+      "finding_id": "2428218652fc9ce7",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "24d1425958059087",
+      "group": "kotlin",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "25deec95b1dc53cc",
+      "group": "java",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "26369dbcf11b2edf",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-004"
+    },
+    {
+      "finding_id": "2738bfa966cfdc1a",
+      "group": "kotlin",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "27db7f054da7d685",
+      "group": "java",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "280dbdd4a7e489aa",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-004"
+    },
+    {
+      "finding_id": "2a25ba98401dbfcd",
+      "group": "java",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "2ad8eaf8c331e086",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-004"
+    },
+    {
+      "finding_id": "2af39f51abf098b8",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-004"
+    },
+    {
+      "finding_id": "2d1dae68991eb51b",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-004"
+    },
+    {
+      "finding_id": "2d86b79617589eeb",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "2e98f7eb56dc18a8",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-005"
+    },
+    {
+      "finding_id": "2faf34c5499703ec",
+      "group": "kotlin",
+      "rule_id": "AAK-TAINT-JVM-001"
+    },
+    {
+      "finding_id": "3207c8aea1f9a131",
+      "group": "java",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "326b9e06f3029363",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "334fbc59d51d5343",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "350576f9fe813891",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "35382a20aa11ec67",
+      "group": "kotlin",
+      "rule_id": "AAK-TAINT-JVM-004"
+    },
+    {
+      "finding_id": "359ba0a6606886cd",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "3793363b9da896a3",
+      "group": "go",
+      "rule_id": "AAK-TAINT-GO-003"
+    },
+    {
+      "finding_id": "38f41f9251561380",
+      "group": "java",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "3c06f7e44a716fad",
+      "group": "go",
+      "rule_id": "AAK-TAINT-GO-003"
+    },
+    {
+      "finding_id": "3e345c1c68ef4b0a",
+      "group": "java",
+      "rule_id": "AAK-TAINT-JVM-001"
+    },
+    {
+      "finding_id": "3edb3837237a80b3",
+      "group": "java",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "405c6b0c60802151",
+      "group": "go",
+      "rule_id": "AAK-TAINT-GO-003"
+    },
+    {
+      "finding_id": "415aa97e2773c766",
+      "group": "kotlin",
+      "rule_id": "AAK-TAINT-JVM-004"
+    },
+    {
+      "finding_id": "4296d7287c3c71a1",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "435fac7e75da4177",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "44685d1201ad9784",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "4ad916fcbbfb86e3",
+      "group": "kotlin",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "4b22ed89baf00ac3",
+      "group": "go",
+      "rule_id": "AAK-TAINT-GO-003"
+    },
+    {
+      "finding_id": "4b3d25626bff66b1",
+      "group": "java",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "4b59666ba1e12b31",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-005"
+    },
+    {
+      "finding_id": "4cb532871ec7d26d",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-004"
+    },
+    {
+      "finding_id": "502369a662321da4",
+      "group": "java",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "5026dc35b501c861",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "51d4e3c4b758aac0",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "550c41476583ec23",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "55a3119c46befc44",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "55d2624c3625e655",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-004"
+    },
+    {
+      "finding_id": "5673c40fa82d9cd2",
+      "group": "kotlin",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "5689b4ad97edfc39",
+      "group": "kotlin",
+      "rule_id": "AAK-TAINT-JVM-001"
+    },
+    {
+      "finding_id": "58e0b18ac3db3d11",
+      "group": "kotlin",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "58e683a6f9711888",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "599df770ad4ebdd9",
+      "group": "java",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "59d7bc717e257d11",
+      "group": "java",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "5b2b6476fde46aa3",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "5c3056b1688dda04",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-005"
+    },
+    {
+      "finding_id": "5c5623b8d976a551",
+      "group": "kotlin",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "5ec0dfd7e79e4197",
+      "group": "swift",
+      "rule_id": "AAK-TAINT-SWIFT-003"
+    },
+    {
+      "finding_id": "5f7eecf038c93e4a",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-005"
+    },
+    {
+      "finding_id": "607382e6aa857a4c",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "639e69fa3c5cbca6",
+      "group": "java",
+      "rule_id": "AAK-TAINT-JVM-005"
+    },
+    {
+      "finding_id": "64212541598c2d70",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "64a02df907db8a74",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-004"
+    },
+    {
+      "finding_id": "66ab19777d5a243f",
+      "group": "kotlin",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "66b86852eed3329a",
+      "group": "kotlin",
+      "rule_id": "AAK-TAINT-JVM-001"
+    },
+    {
+      "finding_id": "68b9a38b6af8253f",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "692199ce6e608e41",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "6975ec7e07f70890",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "6a8c2e6d37398324",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-004"
+    },
+    {
+      "finding_id": "6b3881255c70ba37",
+      "group": "java",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "6e2b79d7f1e3e01f",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "6ea575cfc62495b6",
+      "group": "java",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "70134feefeea5632",
+      "group": "kotlin",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "714870ef0ac9865f",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "7234b79d9993c694",
+      "group": "java",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "72867fa78473a81d",
+      "group": "kotlin",
+      "rule_id": "AAK-TAINT-JVM-001"
+    },
+    {
+      "finding_id": "76b943dc6c71e547",
+      "group": "java",
+      "rule_id": "AAK-TAINT-JVM-004"
+    },
+    {
+      "finding_id": "7728c69cfbafefcd",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "78441da40b785a6e",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "7b08fcdb1518e01a",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "7c6cde36dd94248f",
+      "group": "java",
+      "rule_id": "AAK-TAINT-JVM-005"
+    },
+    {
+      "finding_id": "7cb26e2e728eacae",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "7cccf191a3fc4247",
+      "group": "go",
+      "rule_id": "AAK-TAINT-GO-003"
+    },
+    {
+      "finding_id": "7e94eb054ce90771",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "7fc88f72bdd5aaa1",
+      "group": "ruby",
+      "rule_id": "AAK-TAINT-RUBY-002"
+    },
+    {
+      "finding_id": "83a0be53e58494ea",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "84bd1d6955e3be32",
+      "group": "go",
+      "rule_id": "AAK-TAINT-GO-003"
+    },
+    {
+      "finding_id": "8568e71701462ada",
+      "group": "kotlin",
+      "rule_id": "AAK-TAINT-JVM-001"
+    },
+    {
+      "finding_id": "880c597b95a2a4dd",
+      "group": "kotlin",
+      "rule_id": "AAK-TAINT-JVM-001"
+    },
+    {
+      "finding_id": "897808ca178e416a",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "8a61d5640d69e192",
+      "group": "kotlin",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "8bec99645a020e3c",
+      "group": "go",
+      "rule_id": "AAK-TAINT-GO-003"
+    },
+    {
+      "finding_id": "8c14c58a1197adfb",
+      "group": "java",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "8ed7982ecef597c1",
+      "group": "java",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "8f7ca1799412f372",
+      "group": "go",
+      "rule_id": "AAK-TAINT-GO-003"
+    },
+    {
+      "finding_id": "903b00c644c3d07a",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "906f25259d957ec6",
+      "group": "ruby",
+      "rule_id": "AAK-TAINT-RUBY-001"
+    },
+    {
+      "finding_id": "9391cd125b879813",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-004"
+    },
+    {
+      "finding_id": "953acb46c86787ea",
+      "group": "go",
+      "rule_id": "AAK-TAINT-GO-003"
+    },
+    {
+      "finding_id": "975486ba7d7167be",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "9910fefa18017773",
+      "group": "go",
+      "rule_id": "AAK-TAINT-GO-003"
+    },
+    {
+      "finding_id": "994c3a202b26f395",
+      "group": "kotlin",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "9a1570e50b1225c9",
+      "group": "kotlin",
+      "rule_id": "AAK-TAINT-JVM-001"
+    },
+    {
+      "finding_id": "9b4ff6a53652a99c",
+      "group": "java",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "9be435876fed10f7",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "9c3bcb7af28c69a0",
+      "group": "go",
+      "rule_id": "AAK-TAINT-GO-003"
+    },
+    {
+      "finding_id": "9da76e89bba900ad",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-005"
+    },
+    {
+      "finding_id": "9eb8764dab447ab9",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "9ec2f6e94d36e228",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "9ece1615a52b694e",
+      "group": "kotlin",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "9ed4c5941fbf7ec9",
+      "group": "java",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "a169ca84cc807976",
+      "group": "java",
+      "rule_id": "AAK-TAINT-JVM-005"
+    },
+    {
+      "finding_id": "a26e63213265bdde",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "a49da4da652dd300",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-004"
+    },
+    {
+      "finding_id": "a6194a6fd89c79ee",
+      "group": "kotlin",
+      "rule_id": "AAK-TAINT-JVM-001"
+    },
+    {
+      "finding_id": "a6ee089129f68073",
+      "group": "java",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "a88fe13f1602d6e9",
+      "group": "kotlin",
+      "rule_id": "AAK-TAINT-JVM-005"
+    },
+    {
+      "finding_id": "a8b82e4b216bccb2",
+      "group": "java",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "adf8e0b680ec92ab",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "af5c1644e7f8806b",
+      "group": "ruby",
+      "rule_id": "AAK-TAINT-RUBY-003"
+    },
+    {
+      "finding_id": "af63e028c267a5d8",
+      "group": "go",
+      "rule_id": "AAK-TAINT-GO-005"
+    },
+    {
+      "finding_id": "b23f77bbd121fdb3",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-005"
+    },
+    {
+      "finding_id": "b348c4cd1e8a2312",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "b39b4365529e93e3",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-005"
+    },
+    {
+      "finding_id": "b4075db0c8109c51",
+      "group": "kotlin",
+      "rule_id": "AAK-TAINT-JVM-001"
+    },
+    {
+      "finding_id": "b447c76d0189e46b",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "b4d8be23eebbd511",
+      "group": "kotlin",
+      "rule_id": "AAK-TAINT-JVM-004"
+    },
+    {
+      "finding_id": "b5a0914676163cb6",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "b64bdad4fd71b990",
+      "group": "java",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "b69ac1e166f756bd",
+      "group": "java",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "ba2877d7515d71b4",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "bb7104f76e1c19f5",
+      "group": "ruby",
+      "rule_id": "AAK-TAINT-RUBY-003"
+    },
+    {
+      "finding_id": "bc029dfc598358eb",
+      "group": "java",
+      "rule_id": "AAK-TAINT-JVM-005"
+    },
+    {
+      "finding_id": "bc38d4888aa9873b",
+      "group": "kotlin",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "bca9ab07744eeb44",
+      "group": "ruby",
+      "rule_id": "AAK-TAINT-RUBY-002"
+    },
+    {
+      "finding_id": "bd6024d10b9a2592",
+      "group": "kotlin",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "bf1ee1cec9fac71b",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "bf5203d07db88249",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "c02d9bc8e7419b03",
+      "group": "kotlin",
+      "rule_id": "AAK-TAINT-JVM-004"
+    },
+    {
+      "finding_id": "c1a5cd01502e6db0",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "c3fcbc52dffe4a3b",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "c493f98623c1a2c9",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "c4d2ef7075aa6709",
+      "group": "go",
+      "rule_id": "AAK-TAINT-GO-003"
+    },
+    {
+      "finding_id": "c5bb44b598afef52",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "c60fbe75220aaff3",
+      "group": "java",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "c9728d5dcb7000db",
+      "group": "go",
+      "rule_id": "AAK-TAINT-GO-003"
+    },
+    {
+      "finding_id": "c9bc7168064c8565",
+      "group": "java",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "cae6ff4dfda17ae3",
+      "group": "kotlin",
+      "rule_id": "AAK-TAINT-JVM-001"
+    },
+    {
+      "finding_id": "cd426a679b4d0948",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "ce878913e2dc3786",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-004"
+    },
+    {
+      "finding_id": "cf7326b224be0c38",
+      "group": "go",
+      "rule_id": "AAK-TAINT-GO-003"
+    },
+    {
+      "finding_id": "cfa52961e331fe45",
+      "group": "kotlin",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "d3f3adce074d017c",
+      "group": "java",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "d60fd4c1cae2ad63",
+      "group": "java",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "d79498c546534841",
+      "group": "java",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "d794ca2104ec5638",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "d9978209cc90c579",
+      "group": "java",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "dbbc4acbf69c2783",
+      "group": "kotlin",
+      "rule_id": "AAK-TAINT-JVM-005"
+    },
+    {
+      "finding_id": "dbd259351a7cb7cb",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "dc420d9a0eb72771",
+      "group": "java",
+      "rule_id": "AAK-TAINT-JVM-001"
+    },
+    {
+      "finding_id": "ddb538549006249d",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "dfbda3cea9cf6fe8",
+      "group": "java",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "e0deae882c6b11d4",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-004"
+    },
+    {
+      "finding_id": "e158daab0c1f9df2",
+      "group": "java",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "e2724d98422c49e6",
+      "group": "go",
+      "rule_id": "AAK-TAINT-GO-003"
+    },
+    {
+      "finding_id": "e2eef74dd739cd88",
+      "group": "java",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "e31e5bf139a16ec0",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-005"
+    },
+    {
+      "finding_id": "e3ba19e834cde221",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "e41c1e5feb0a61d8",
+      "group": "kotlin",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "e4404eb30b7c6e85",
+      "group": "java",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "e50c769e1dca64a9",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "e510bab0e06e71be",
+      "group": "ruby",
+      "rule_id": "AAK-TAINT-RUBY-005"
+    },
+    {
+      "finding_id": "e70e596ece124853",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "e839b691d8a22725",
+      "group": "java",
+      "rule_id": "AAK-TAINT-JVM-001"
+    },
+    {
+      "finding_id": "e861b4be216db3b8",
+      "group": "go",
+      "rule_id": "AAK-TAINT-GO-003"
+    },
+    {
+      "finding_id": "e904f0a6aa76084e",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "e921a9f7208fc5b8",
+      "group": "java",
+      "rule_id": "AAK-TAINT-JVM-006"
+    },
+    {
+      "finding_id": "eb77521c640d90bd",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "eddf8623548dbe43",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "eea5d88545cbe23e",
+      "group": "java",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "eebd131dd45727ff",
+      "group": "java",
+      "rule_id": "AAK-TAINT-JVM-005"
+    },
+    {
+      "finding_id": "f0330288086743d5",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "f1b29fb123b65363",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "f35832fe4992c5bc",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "f35b8370add3c545",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-004"
+    },
+    {
+      "finding_id": "f850134e81ce6bed",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-001"
+    },
+    {
+      "finding_id": "f864f4d2bd048bc8",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "f9eba2fbfc634204",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-004"
+    },
+    {
+      "finding_id": "fb82d3d950e6a5ce",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "fc1da63c506b6151",
+      "group": "kotlin",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "fcaa2ee5181c4f15",
+      "group": "swift",
+      "rule_id": "AAK-TAINT-SWIFT-003"
+    },
+    {
+      "finding_id": "fd57bca4e0f88ac2",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "fd96ee43b9ce3a7e",
+      "group": "java",
+      "rule_id": "AAK-TAINT-JVM-003"
+    },
+    {
+      "finding_id": "fdaabced3a1bc167",
+      "group": "ruby",
+      "rule_id": "AAK-TAINT-RUBY-003"
+    },
+    {
+      "finding_id": "ff1331e52d32e4ac",
+      "group": "csharp",
+      "rule_id": "AAK-TAINT-CSHARP-003"
+    },
+    {
+      "finding_id": "ff2b541e00a1281a",
+      "group": "java",
+      "rule_id": "AAK-TAINT-JVM-004"
+    },
+    {
+      "finding_id": "ff99b74021115d49",
+      "group": "ruby",
+      "rule_id": "AAK-TAINT-RUBY-001"
+    }
+  ],
+  "manifest_sha256": "d596b6f5166dce934f28fbc308a8ced48ae4306954db9791d50505c176062f53",
+  "on_sheet": {
+    "csharp": {
+      "AAK-TAINT-CSHARP-001": 1,
+      "AAK-TAINT-CSHARP-003": 71,
+      "AAK-TAINT-CSHARP-004": 19,
+      "AAK-TAINT-CSHARP-005": 9
+    },
+    "go": {
+      "AAK-TAINT-GO-003": 18,
+      "AAK-TAINT-GO-005": 1
+    },
+    "java": {
+      "AAK-TAINT-JVM-001": 6,
+      "AAK-TAINT-JVM-003": 41,
+      "AAK-TAINT-JVM-004": 2,
+      "AAK-TAINT-JVM-005": 6,
+      "AAK-TAINT-JVM-006": 1
+    },
+    "kotlin": {
+      "AAK-TAINT-JVM-001": 10,
+      "AAK-TAINT-JVM-003": 17,
+      "AAK-TAINT-JVM-004": 6,
+      "AAK-TAINT-JVM-005": 3
+    },
+    "ruby": {
+      "AAK-TAINT-RUBY-001": 2,
+      "AAK-TAINT-RUBY-002": 2,
+      "AAK-TAINT-RUBY-003": 3,
+      "AAK-TAINT-RUBY-005": 1
+    },
+    "swift": {
+      "AAK-TAINT-SWIFT-003": 3
+    }
+  },
+  "repos_by_group": {
+    "csharp": 548,
+    "go": 605,
+    "java": 775,
+    "kotlin": 291,
+    "php": 361,
+    "ruby": 195,
+    "swift": 225
+  },
+  "rows": 222,
+  "seed": "aak-taint-polyglot/2026-12-09",
+  "sheet_cap": 200
+}

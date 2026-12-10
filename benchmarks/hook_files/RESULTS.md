@@ -1,9 +1,11 @@
 # Other clients' hook files: reach and precision
 
-**Status (2026-12-06): reach measured offline; precision not measured.** No hook
-file of any client other than Claude Code was in the corpora on disk, so every
-client's precision waits on a sampled, hand-adjudicated set (the plan and the
-decision rule are below, written before any verdict).
+**Status (2026-12-09): sample drawn and pinned, blind sheet written; verdicts
+pending.** On 2026-12-06 no hook file of any client other than Claude Code was in
+the corpora on disk (the offline run below). On 2026-12-09 code search drew 992 hook
+files of the eight clients (the sample below), and its 51 HIGH or CRITICAL findings
+wait on a person's verdicts under the decision rule at the end of this page, written
+before the sample was drawn. No client's precision is stated until they are in.
 
 AAK-HOOK-001 to -009 read other clients' hook files since the hook dialect reader
 (`agent_audit_kit/scanners/_hook_dialects.py`): Codex, Cursor, GitHub Copilot,
@@ -38,25 +40,72 @@ repositories and 18 directories of `examples/`); on the 945 fixture roots below
 `tests/fixtures` none of the 170 earlier findings moved and the 49 added ones are
 all on the new dialect fixtures.
 
-## Not measured
+## The sample (drawn 2026-12-09)
 
-Precision for any client. It needs hook files people commit, which only code
-search finds (network), and a person's verdicts:
+`sample.py` drew it with `benchmarks/code_search_sample.py`; `manifest.json` pins every
+file by repository, commit, git blob SHA and SHA-256, and `sample.json` lists the
+findings the sheet holds, keyed by client, repository, path, line and rule with a
+SHA-256 of the evidence (no third-party text, no verdict).
 
-- **Sample.** Up to 150 files each of `.cursor/hooks.json`, `.github/hooks/*.json`,
-  `.codex/hooks.json`, `.gemini/settings.json` with a `hooks` key and
-  `.kiro/hooks/*.json`, and every `.devin/hooks.v1.json`, `.windsurf/hooks.json`,
-  `.kiro/hooks/*.kiro.hook` and `.clinerules/hooks/*` code search returns up to
-  the same 150. Exact-path filter on each result (code search's `path:` matches
-  loosely), deduplicated by blob SHA, every sample drawn before any is scanned,
-  files kept under `$XDG_CACHE_HOME/agent-audit-kit/hook-files/<client>/<sha>/`
-  in their repository paths and never committed.
-- **Scan.** `measure.py --findings` over that cache lists each HIGH or CRITICAL
-  finding (file, rule, line) for a blind sheet, without the rule's evidence.
-- **Verdicts.** One person per finding, blind to the rule's severity: a true
-  positive when the command line does what the rule's title says (reaches the
-  network, sends a credential, writes outside the project, encodes or obfuscates
-  a payload).
+- **Search.** GitHub code search (REST, best match, forks excluded), the queries and
+  page counts in `sample.py` `QUERIES`, one or more per client file. A Codex plugin's
+  or a Gemini CLI extension's `hooks/hooks.json` is found from its manifest
+  (`.codex-plugin/plugin.json`, `gemini-extension.json`, three pages each), whose folder
+  is then asked for `hooks/hooks.json` at the same commit; the manifest is pinned beside
+  it, as `hook_injection` reads the file only at a plugin root it recognises.
+- **Selection.** A hit is kept when its path is one of its client's hook rows in
+  `surfaces.CLIENTS` at the repository root (a plugin's `hooks/hooks.json` at any depth
+  outside `SKIP_DIRS`, a Cline script only with no extension), then deduplicated by blob
+  SHA across every client, at most 3 files of one repository a client, and at most 150
+  files a client, each cut in an order drawn from a hash of each hit (seed
+  `aak-hook-files/2026-12-09`), so the cap does not follow code search's ranking. What
+  each cut dropped is in `manifest.json` (`dropped`).
+- **Pins and cache.** Each file was fetched at the hit's commit and refused unless its
+  git blob SHA was the hit's (none was). Contents live only in
+  `$XDG_CACHE_HOME/agent-audit-kit/hook-files/<client>/<owner>__<repo>/`, in their
+  repository paths, never in a commit.
+- **Scan.** Each repository's pinned files of one client, staged alone, through
+  `measure.measure` (the dialect reader and `hook_injection`'s handler checks), against
+  the committed feed snapshot. Every HIGH or CRITICAL finding is a sheet row.
+
+| Client | Files pinned | Repositories | Files by kind | CRITICAL findings (-001, -002, -008) | HIGH findings (-003, -005) | Sheet rows |
+|---|---:|---:|---|---:|---:|---:|
+| Cursor | 150 | 150 | `.cursor/hooks.json` 150 | 0 | 0 | 0 |
+| GitHub Copilot | 150 | 143 | `.github/hooks/*.json` 134, `.github/copilot/settings.json` 16 | 18 | 12 | 30 |
+| Windsurf | 62 | 62 | `.windsurf/hooks.json` 62 | 7 | 2 | 9 |
+| Gemini CLI | 150 | 150 | `.gemini/settings.json` 133, extension `hooks/hooks.json` 17 | 1 | 1 | 2 |
+| Kiro | 150 | 127 | `.kiro/hooks/*.json` 72, `.kiro/hooks/*.kiro.hook` 78 | 0 | 0 | 0 |
+| Codex | 150 | 149 | `.codex/hooks.json` 86, `.codex/config.toml` 64, plugin `hooks/hooks.json` 20 | 1 | 1 | 2 |
+| Devin | 107 | 105 | `.devin/hooks.v1.json` 90, `.devin/config.json` 17 | 4 | 1 | 5 |
+| Cline | 73 | 43 | `.clinerules/hooks/*` 73 | 2 | 1 | 3 |
+| All | 992 | 897 distinct | | 33 | 18 | 51 |
+
+Windsurf, Devin and Cline gave fewer than 150 files because code search returned
+fewer distinct ones (the queries' own totals: 98, 137 and 276 hits). By rule: AAK-HOOK-001
+18, -008 15, -003 9, -005 9 (`sample.json`, `findings`). No AAK-HOOK-002 finding.
+
+## Commands
+
+```bash
+# network, once: search, select, pin (refuses to replace manifest.json without --redraw)
+PYTHONPATH=. python benchmarks/hook_files/sample.py draw
+# network: refill the cache from manifest.json, verifying every SHA-256
+PYTHONPATH=. python benchmarks/hook_files/sample.py fetch
+# offline: re-derive sample.json (--check compares, and says NOT CHECKED without the cache)
+PYTHONPATH=. python benchmarks/hook_files/sample.py scan --write
+# the blind sheet, outside the repository or at a path git ignores
+PYTHONPATH=. python benchmarks/hook_files/sample.py blind-sheet /outside/hook-files-blind-sheet.csv
+# a filled sheet's verdicts into verdicts.json (all or nothing), then the counts
+PYTHONPATH=. python benchmarks/hook_files/sample.py import-verdicts /outside/hook-files-blind-sheet.csv --rater NAME
+PYTHONPATH=. python benchmarks/hook_files/sample.py tally
+```
+
+The sheet shows the file, the matched line with three lines either side, a link at the
+pinned commit and the rule's id and title; not its severity, evidence or message.
+Verdicts: one person per finding, `true_positive` when the command line does what the
+rule's title says (reaches the network, sends a credential, writes outside the
+project, encodes or obfuscates a payload), `false_positive` when it does not,
+`ambiguous` when the file does not decide it.
 
 ## Decision rule (pre-registered)
 

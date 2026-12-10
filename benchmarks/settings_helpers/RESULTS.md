@@ -1,9 +1,10 @@
 # Settings helpers and auto-approve keys: reach and precision
 
-**Status (2026-12-06): reach measured offline; precision not measured.** There is no
-number for settings helpers yet, so AAK-SETTINGS-HELPER-002 reports at CRITICAL but
-fails no build (`agent_audit_kit/rules/gating.py`, `HELD`). The plan and the decision
-rule are below, written before any sample was drawn or any verdict given.
+**Status (2026-12-09): sample drawn and pinned, blind sheet written; verdicts
+pending.** There is no number for settings helpers yet, so AAK-SETTINGS-HELPER-002
+reports at CRITICAL but fails no build (`agent_audit_kit/rules/gating.py`, `HELD`).
+The decision rule at the end of this page was written on 2026-12-06, before the
+sample was drawn or any verdict given; the sample below waits on a person's verdicts.
 
 Five rules read settings keys that make an agent client run a command or skip its
 approval prompt (`agent_audit_kit/scanners/settings_helpers.py` and
@@ -61,24 +62,73 @@ own pages say approves without asking, read from its parsed key, and the one jud
 it makes, whether a named tool or command runs anything, moves a finding between the
 two rules rather than making one.
 
-## Not measured
+## The sample (drawn 2026-12-09)
 
-AAK-SETTINGS-HELPER-002's precision. It needs the settings files people commit with
-these keys, which only code search finds (network), and a person's verdicts:
+`sample.py` drew it with `benchmarks/code_search_sample.py`; `manifest.json` pins every
+file by repository, commit, git blob SHA and SHA-256, and `sample.json` lists the
+findings the sheet holds, keyed by group, repository, path, line and rule with a
+SHA-256 of the evidence (no third-party text, no verdict).
 
-- **Sample.** Up to 200 `.claude/settings.json` files that set `statusLine`,
-  `apiKeyHelper`, `awsAuthRefresh`, `awsCredentialExport`, `gcpAuthRefresh`,
-  `otelHeadersHelper` or `fileSuggestion`, and up to 100 `.vscode/settings.json`
-  files that set a `chat.tools` key. Exact-path filter on each result (code search's
-  `path:` matches loosely), deduplicated by blob SHA, every sample drawn before any is
-  scanned, files kept under
-  `$XDG_CACHE_HOME/agent-audit-kit/settings-helpers/<kind>/<sha>/` and never committed.
-- **Scan.** `measure.py --flat-claude DIR --flat-vscode DIR --findings` lists each HIGH
-  or CRITICAL finding (file, rule, line) for a blind sheet, without the rule's
-  evidence.
-- **Verdicts.** One person per finding, blind to the rule's severity: a true positive
-  when the command downloads code and runs it, sends a credential to another host, or
-  hides an encoded or escaped payload.
+- **Search.** GitHub code search (REST, best match, forks excluded): one query per
+  helper key for `.claude/settings.json` (`statusLine` two pages, the others one, as
+  each returned fewer than 100), and three pages of `chat.tools` for
+  `.vscode/settings.json` (`sample.py` `QUERIES`).
+- **Selection.** A hit is kept when its path is the group's file at the repository
+  root, then deduplicated by blob SHA, one file a repository. Code search matches a key
+  loosely (`chat.tools` is two words to it), so every kept file was fetched and kept
+  only when it holds a quoted helper key (Claude Code) or a quoted `chat.tools.` key
+  (VS Code); the cap (200 and 100) was then taken in an order drawn from a hash of each
+  hit (seed `aak-settings-helpers/2026-12-09`). What each cut dropped is in
+  `manifest.json` (`dropped`).
+- **Pins and cache.** Each file was fetched at the hit's commit and refused unless its
+  git blob SHA was the hit's (none was). Contents live only in
+  `$XDG_CACHE_HOME/agent-audit-kit/settings-helpers/<group>/<owner>__<repo>/`, never in
+  a commit.
+- **Scan.** Each repository's file staged alone, through `settings_helpers` and
+  `agent_permissions` as a project scan runs them (`measure._scan`). Every
+  AAK-SETTINGS-HELPER-002 finding is a sheet row, and every AAK-PERM-AUTOAPPROVE-001
+  finding beside it, as the decision rule reports it.
+
+| File | Files pinned | Files with each key | HELPER-002 | HELPER-001 | MARKETPLACE-001 | PERM-AUTOAPPROVE-001 | PERM-AUTOAPPROVE-002 | Sheet rows |
+|---|---:|---|---:|---:|---:|---:|---:|---:|
+| `.claude/settings.json` | 200 | `statusLine` 134, `apiKeyHelper` 41, `fileSuggestion` 17, `awsAuthRefresh` 14, `otelHeadersHelper` 7, `awsCredentialExport` 4, `gcpAuthRefresh` 2 | 1 | 206 | 52 | 0 | 0 | 1 |
+| `.vscode/settings.json` | 100 | `chat.tools.terminal.autoApprove` 94, `chat.tools.autoApprove` 5, `chat.tools.global.autoApprove` 3, `chat.tools.edits.autoApprove` 2, `chat.tools.urls.autoApprove` 1 | 0 | 0 | 0 | 14 | 92 | 14 |
+
+AAK-SETTINGS-HELPER-002 raised one finding on the 200 Claude Code files, so its
+number, once judged, rests on n = 1; the decision rule below says what that decides.
+A larger sample needs more pages of the `statusLine` and `apiKeyHelper` queries (the
+`apiKeyHelper` query returned 77 hits in all).
+
+No Copilot or Codex settings file was sampled. In a project the rule reads none of
+their helper keys: Copilot does not load `statusLine` from a repository's
+`.github/copilot/settings.json`, and Codex ignores `notify`, `model_providers.*.auth`
+and `otel.headers_helper` in a project's `.codex/config.toml` (`surfaces.KEY_LOADED`,
+loaded `no`), so no such file can carry an AAK-SETTINGS-HELPER-002 finding in a
+project scan.
+
+## Commands
+
+```bash
+# network, once: search, select, pin (refuses to replace manifest.json without --redraw)
+PYTHONPATH=. python benchmarks/settings_helpers/sample.py draw
+# network: refill the cache from manifest.json, verifying every SHA-256
+PYTHONPATH=. python benchmarks/settings_helpers/sample.py fetch
+# offline: re-derive sample.json (--check compares, and says NOT CHECKED without the cache)
+PYTHONPATH=. python benchmarks/settings_helpers/sample.py scan --write
+# the blind sheet, outside the repository or at a path git ignores
+PYTHONPATH=. python benchmarks/settings_helpers/sample.py blind-sheet /outside/helper-002-blind-sheet.csv
+# a filled sheet's verdicts into verdicts.json (all or nothing), then the counts
+PYTHONPATH=. python benchmarks/settings_helpers/sample.py import-verdicts /outside/helper-002-blind-sheet.csv --rater NAME
+PYTHONPATH=. python benchmarks/settings_helpers/sample.py tally
+```
+
+The sheet shows the file, the matched line with three lines either side, a link at the
+pinned commit and the rule's id and title; not its severity, evidence or message.
+Verdicts: one person per finding, `true_positive` when the command downloads code and
+runs it, sends a credential to another host, or hides an encoded or escaped payload
+(AAK-SETTINGS-HELPER-002), or when the key approves every tool call or shell command
+(AAK-PERM-AUTOAPPROVE-001); `false_positive` when it does not; `ambiguous` when the
+file does not decide it.
 
 ## Decision rule (pre-registered)
 

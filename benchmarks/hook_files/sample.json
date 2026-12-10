@@ -1,0 +1,544 @@
+{
+  "_comment": "The findings a person judges, drawn by sample.py scan from the files manifest.json pins. Derived, never hand-edited, and it holds no verdict: verdicts reach verdicts.json only through sample.py import-verdicts.",
+  "entries": [
+    {
+      "evidence_sha256": "349122bdc164aad10197341592f12eb48707e13e14028a55463b56fd91125444",
+      "group": "vscode-copilot",
+      "line": 13,
+      "path": ".github/hooks/copilot-hooks.json",
+      "repo": "All-The-Vibes/ATV-StarterKit",
+      "rule_id": "AAK-HOOK-003",
+      "severity": "high"
+    },
+    {
+      "evidence_sha256": "9ff202fbe82244f783df01c93313edd8c2e898fae1dd54a0abf164da42ae12b6",
+      "group": "vscode-copilot",
+      "line": 13,
+      "path": ".github/hooks/copilot-hooks.json",
+      "repo": "All-The-Vibes/ATV-StarterKit",
+      "rule_id": "AAK-HOOK-003",
+      "severity": "high"
+    },
+    {
+      "evidence_sha256": "a9729e0b2f81a093ae2813af082e2155b94ca9c6753e6487efdc4d8befa0fdf6",
+      "group": "vscode-copilot",
+      "line": 13,
+      "path": ".github/hooks/copilot-hooks.json",
+      "repo": "All-The-Vibes/ATV-StarterKit",
+      "rule_id": "AAK-HOOK-003",
+      "severity": "high"
+    },
+    {
+      "evidence_sha256": "c81f26c888e76cb9fb1146879847d6752f15ae31469f57be897a6c7e56458329",
+      "group": "vscode-copilot",
+      "line": 13,
+      "path": ".github/hooks/copilot-hooks.json",
+      "repo": "All-The-Vibes/ATV-StarterKit",
+      "rule_id": "AAK-HOOK-003",
+      "severity": "high"
+    },
+    {
+      "evidence_sha256": "a85208dcaee6cfd2a12189b202a6d8527a6419c419f9aa3563a2c3fa87612597",
+      "group": "vscode-copilot",
+      "line": 7,
+      "path": ".github/hooks/hooks.json",
+      "repo": "RoopikLabs/roopik",
+      "rule_id": "AAK-HOOK-003",
+      "severity": "high"
+    },
+    {
+      "evidence_sha256": "2aadd9cd2f0053696dd8f4b55ceb748f63a3e42725b06dd42c4d960debfa48f8",
+      "group": "vscode-copilot",
+      "line": 7,
+      "path": ".github/hooks/hooks.json",
+      "repo": "aarthi-ntrjn/argus",
+      "rule_id": "AAK-HOOK-001",
+      "severity": "critical"
+    },
+    {
+      "evidence_sha256": "3bc8a2a703304e4fb625ca18630492d20fc419b61e7e7511c93e58eeb86945bf",
+      "group": "vscode-copilot",
+      "line": 7,
+      "path": ".github/hooks/hooks.json",
+      "repo": "aarthi-ntrjn/argus",
+      "rule_id": "AAK-HOOK-001",
+      "severity": "critical"
+    },
+    {
+      "evidence_sha256": "a450473f298bfde77dff6216f9800c57bf08abf5f14e5c9e43a4141778f51c02",
+      "group": "vscode-copilot",
+      "line": 7,
+      "path": ".github/hooks/hooks.json",
+      "repo": "aarthi-ntrjn/argus",
+      "rule_id": "AAK-HOOK-001",
+      "severity": "critical"
+    },
+    {
+      "evidence_sha256": "d4d9d8ec2e6621c89d2f8af0f3308dd612d9f1540dc92a1b2dc50a8b411d693e",
+      "group": "vscode-copilot",
+      "line": 7,
+      "path": ".github/hooks/hooks.json",
+      "repo": "aarthi-ntrjn/argus",
+      "rule_id": "AAK-HOOK-001",
+      "severity": "critical"
+    },
+    {
+      "evidence_sha256": "369c54c44c5c0b459927f6aa1bb601433267210987d6ad60ee0015dbf35fde8b",
+      "group": "vscode-copilot",
+      "line": 4,
+      "path": ".github/hooks/session-context.json",
+      "repo": "abhadrasyna/ih-trace-lab",
+      "rule_id": "AAK-HOOK-008",
+      "severity": "critical"
+    },
+    {
+      "evidence_sha256": "d52ce22af84746a1dcf817acd334b4c6ce281bc3609cb9396af28011dd4c47e1",
+      "group": "vscode-copilot",
+      "line": 4,
+      "path": ".github/hooks/session-context.json",
+      "repo": "abhadrasyna/ih-trace-lab",
+      "rule_id": "AAK-HOOK-008",
+      "severity": "critical"
+    },
+    {
+      "evidence_sha256": "4bfa525e6bce1a3ce6e4d4b08f68481a3d162abbebf70b9abafe929e524df1da",
+      "group": "vscode-copilot",
+      "line": 12,
+      "path": ".github/copilot/settings.json",
+      "repo": "allandecastro/vela-agentic",
+      "rule_id": "AAK-HOOK-008",
+      "severity": "critical"
+    },
+    {
+      "evidence_sha256": "cc6797ecbb805f702dd21fbd9c53bae6bb81e7f8312ff9415546219b4c5fb9d8",
+      "group": "vscode-copilot",
+      "line": 12,
+      "path": ".github/copilot/settings.json",
+      "repo": "allandecastro/vela-agentic",
+      "rule_id": "AAK-HOOK-008",
+      "severity": "critical"
+    },
+    {
+      "evidence_sha256": "1041624d7cae0dc8c3489d454b1bf22189550e5be3d4d0ca00d127c9214ada13",
+      "group": "vscode-copilot",
+      "line": 20,
+      "path": ".github/copilot/settings.json",
+      "repo": "allandecastro/vela-agentic",
+      "rule_id": "AAK-HOOK-008",
+      "severity": "critical"
+    },
+    {
+      "evidence_sha256": "1b53333de7aa65561ebc3662743729aebc4bc83cb80a07508576e72ebbd6b662",
+      "group": "vscode-copilot",
+      "line": 20,
+      "path": ".github/copilot/settings.json",
+      "repo": "allandecastro/vela-agentic",
+      "rule_id": "AAK-HOOK-008",
+      "severity": "critical"
+    },
+    {
+      "evidence_sha256": "89f59ac1d8949d9e9952983cb6f4872c4946d300eb09a84a8d103e060b008544",
+      "group": "vscode-copilot",
+      "line": 4,
+      "path": ".github/copilot/settings.json",
+      "repo": "allandecastro/vela-agentic",
+      "rule_id": "AAK-HOOK-008",
+      "severity": "critical"
+    },
+    {
+      "evidence_sha256": "a631ab2004fc9828b50fcf2f2c20c10ef91a3377ffac9c7da6834be0341d42ca",
+      "group": "vscode-copilot",
+      "line": 4,
+      "path": ".github/copilot/settings.json",
+      "repo": "allandecastro/vela-agentic",
+      "rule_id": "AAK-HOOK-008",
+      "severity": "critical"
+    },
+    {
+      "evidence_sha256": "1dfb12a7324bfd3e3403e519aed6ce6748de542bcfb176a538347ea6595b4d33",
+      "group": "vscode-copilot",
+      "line": 7,
+      "path": ".github/copilot/settings.json",
+      "repo": "allandecastro/vela-agentic",
+      "rule_id": "AAK-HOOK-005",
+      "severity": "high"
+    },
+    {
+      "evidence_sha256": "5e4ff55dd02b409d12dc9bfecba8983ce26b31972530418dbb21a5678b319844",
+      "group": "vscode-copilot",
+      "line": 7,
+      "path": ".github/copilot/settings.json",
+      "repo": "allandecastro/vela-agentic",
+      "rule_id": "AAK-HOOK-005",
+      "severity": "high"
+    },
+    {
+      "evidence_sha256": "d0ccc2d740f4702ee2a26c0eaa9c6afab6a6b336ada77216e41c1da85211b7f9",
+      "group": "vscode-copilot",
+      "line": 7,
+      "path": ".github/copilot/settings.json",
+      "repo": "allandecastro/vela-agentic",
+      "rule_id": "AAK-HOOK-005",
+      "severity": "high"
+    },
+    {
+      "evidence_sha256": "4bfa525e6bce1a3ce6e4d4b08f68481a3d162abbebf70b9abafe929e524df1da",
+      "group": "vscode-copilot",
+      "line": 13,
+      "path": ".github/hooks/vela.json",
+      "repo": "allandecastro/vela-agentic",
+      "rule_id": "AAK-HOOK-008",
+      "severity": "critical"
+    },
+    {
+      "evidence_sha256": "cc6797ecbb805f702dd21fbd9c53bae6bb81e7f8312ff9415546219b4c5fb9d8",
+      "group": "vscode-copilot",
+      "line": 13,
+      "path": ".github/hooks/vela.json",
+      "repo": "allandecastro/vela-agentic",
+      "rule_id": "AAK-HOOK-008",
+      "severity": "critical"
+    },
+    {
+      "evidence_sha256": "1041624d7cae0dc8c3489d454b1bf22189550e5be3d4d0ca00d127c9214ada13",
+      "group": "vscode-copilot",
+      "line": 21,
+      "path": ".github/hooks/vela.json",
+      "repo": "allandecastro/vela-agentic",
+      "rule_id": "AAK-HOOK-008",
+      "severity": "critical"
+    },
+    {
+      "evidence_sha256": "1b53333de7aa65561ebc3662743729aebc4bc83cb80a07508576e72ebbd6b662",
+      "group": "vscode-copilot",
+      "line": 21,
+      "path": ".github/hooks/vela.json",
+      "repo": "allandecastro/vela-agentic",
+      "rule_id": "AAK-HOOK-008",
+      "severity": "critical"
+    },
+    {
+      "evidence_sha256": "89f59ac1d8949d9e9952983cb6f4872c4946d300eb09a84a8d103e060b008544",
+      "group": "vscode-copilot",
+      "line": 5,
+      "path": ".github/hooks/vela.json",
+      "repo": "allandecastro/vela-agentic",
+      "rule_id": "AAK-HOOK-008",
+      "severity": "critical"
+    },
+    {
+      "evidence_sha256": "a631ab2004fc9828b50fcf2f2c20c10ef91a3377ffac9c7da6834be0341d42ca",
+      "group": "vscode-copilot",
+      "line": 5,
+      "path": ".github/hooks/vela.json",
+      "repo": "allandecastro/vela-agentic",
+      "rule_id": "AAK-HOOK-008",
+      "severity": "critical"
+    },
+    {
+      "evidence_sha256": "1dfb12a7324bfd3e3403e519aed6ce6748de542bcfb176a538347ea6595b4d33",
+      "group": "vscode-copilot",
+      "line": 8,
+      "path": ".github/hooks/vela.json",
+      "repo": "allandecastro/vela-agentic",
+      "rule_id": "AAK-HOOK-005",
+      "severity": "high"
+    },
+    {
+      "evidence_sha256": "5e4ff55dd02b409d12dc9bfecba8983ce26b31972530418dbb21a5678b319844",
+      "group": "vscode-copilot",
+      "line": 8,
+      "path": ".github/hooks/vela.json",
+      "repo": "allandecastro/vela-agentic",
+      "rule_id": "AAK-HOOK-005",
+      "severity": "high"
+    },
+    {
+      "evidence_sha256": "d0ccc2d740f4702ee2a26c0eaa9c6afab6a6b336ada77216e41c1da85211b7f9",
+      "group": "vscode-copilot",
+      "line": 8,
+      "path": ".github/hooks/vela.json",
+      "repo": "allandecastro/vela-agentic",
+      "rule_id": "AAK-HOOK-005",
+      "severity": "high"
+    },
+    {
+      "evidence_sha256": "9132ae71d6f4429b67fadd2ce3e8c6f73fa2935be530f12ecc0687307a127dca",
+      "group": "vscode-copilot",
+      "line": 13,
+      "path": ".github/hooks/ace-hooks.json",
+      "repo": "ludogx1-cpu/gp-vault",
+      "rule_id": "AAK-HOOK-003",
+      "severity": "high"
+    },
+    {
+      "evidence_sha256": "1028306be506bd9e163995bc9ae8883e540130a14fed38b6977337353a27b20b",
+      "group": "windsurf",
+      "line": 2,
+      "path": ".windsurf/hooks.json",
+      "repo": "jgiox/goodvibes",
+      "rule_id": "AAK-HOOK-001",
+      "severity": "critical"
+    },
+    {
+      "evidence_sha256": "498c390bf67b4dbbb56c54f5e1fc980c3014381c5b48f0413bc7e0dde612d3c0",
+      "group": "windsurf",
+      "line": 2,
+      "path": ".windsurf/hooks.json",
+      "repo": "jgiox/goodvibes",
+      "rule_id": "AAK-HOOK-001",
+      "severity": "critical"
+    },
+    {
+      "evidence_sha256": "f1bb8cffa1f04c52adc19650aafe67441acbd5b60b387625fb27e9c64ea828e8",
+      "group": "windsurf",
+      "line": 2,
+      "path": ".windsurf/hooks.json",
+      "repo": "jgiox/goodvibes",
+      "rule_id": "AAK-HOOK-001",
+      "severity": "critical"
+    },
+    {
+      "evidence_sha256": "1028306be506bd9e163995bc9ae8883e540130a14fed38b6977337353a27b20b",
+      "group": "windsurf",
+      "line": 8,
+      "path": ".windsurf/hooks.json",
+      "repo": "jgiox/goodvibes",
+      "rule_id": "AAK-HOOK-005",
+      "severity": "high"
+    },
+    {
+      "evidence_sha256": "498c390bf67b4dbbb56c54f5e1fc980c3014381c5b48f0413bc7e0dde612d3c0",
+      "group": "windsurf",
+      "line": 8,
+      "path": ".windsurf/hooks.json",
+      "repo": "jgiox/goodvibes",
+      "rule_id": "AAK-HOOK-005",
+      "severity": "high"
+    },
+    {
+      "evidence_sha256": "1e183ce821aad95bdcc9803cd553963bd6cf5f73baa0fbf261a3b4e1cfd96738",
+      "group": "windsurf",
+      "line": 5,
+      "path": ".windsurf/hooks.json",
+      "repo": "open-coder-ai/chock-catalog",
+      "rule_id": "AAK-HOOK-001",
+      "severity": "critical"
+    },
+    {
+      "evidence_sha256": "397bbe156fbea373b3455af7c450417a30051c726c9c19dec2a5a29b982ae863",
+      "group": "windsurf",
+      "line": 5,
+      "path": ".windsurf/hooks.json",
+      "repo": "open-coder-ai/chock-catalog",
+      "rule_id": "AAK-HOOK-001",
+      "severity": "critical"
+    },
+    {
+      "evidence_sha256": "1bf816792bb357629f336e0ec7e0f8ad3935d71abda225ffc697e21245eceac1",
+      "group": "windsurf",
+      "line": 0,
+      "path": ".windsurf/hooks.json",
+      "repo": "open-coder-ai/context-report",
+      "rule_id": "AAK-HOOK-001",
+      "severity": "critical"
+    },
+    {
+      "evidence_sha256": "600db1e497589631b61f7dbd3cc381e0dd3873156a8b3b550ed29302b5033f23",
+      "group": "windsurf",
+      "line": 0,
+      "path": ".windsurf/hooks.json",
+      "repo": "open-coder-ai/context-report",
+      "rule_id": "AAK-HOOK-001",
+      "severity": "critical"
+    },
+    {
+      "evidence_sha256": "24896269f547db14703dda0a19c9619aacc79581b602551e3be8e7c40404d8d4",
+      "group": "gemini-cli",
+      "line": 23,
+      "path": ".gemini/settings.json",
+      "repo": "ricardodelimaribeiro/MFGraphs",
+      "rule_id": "AAK-HOOK-003",
+      "severity": "high"
+    },
+    {
+      "evidence_sha256": "a77b79a7f3f293916d9acf1f7b0f0065efa761583f2d1b7e6005fd50bde2a2fa",
+      "group": "gemini-cli",
+      "line": 22,
+      "path": ".gemini/settings.json",
+      "repo": "vuloi05/hust-power-mvp",
+      "rule_id": "AAK-HOOK-008",
+      "severity": "critical"
+    },
+    {
+      "evidence_sha256": "bd2c4ac3337976369424e14daf47a264b64ece44a36be0c28ef46cf2eb3fe4fa",
+      "group": "openai-codex",
+      "line": 38,
+      "path": ".codex/config.toml",
+      "repo": "apache/magpie",
+      "rule_id": "AAK-HOOK-001",
+      "severity": "critical"
+    },
+    {
+      "evidence_sha256": "46af9ba8256454dd325be0a4c52f421f11d3eaa400f522930d8e3ca49b80516c",
+      "group": "openai-codex",
+      "line": 69,
+      "path": ".codex/hooks.json",
+      "repo": "loopdive/js2",
+      "rule_id": "AAK-HOOK-003",
+      "severity": "high"
+    },
+    {
+      "evidence_sha256": "5e80372dd1731e193841aa19960c26672ff6df56d2fb9499d4512867320c4982",
+      "group": "devin-desktop",
+      "line": 17,
+      "path": ".devin/hooks.v1.json",
+      "repo": "jgiox/goodvibes",
+      "rule_id": "AAK-HOOK-005",
+      "severity": "high"
+    },
+    {
+      "evidence_sha256": "5e80372dd1731e193841aa19960c26672ff6df56d2fb9499d4512867320c4982",
+      "group": "devin-desktop",
+      "line": 2,
+      "path": ".devin/hooks.v1.json",
+      "repo": "jgiox/goodvibes",
+      "rule_id": "AAK-HOOK-001",
+      "severity": "critical"
+    },
+    {
+      "evidence_sha256": "630a90c3846ff9dc0ebbe70e7951342796d66a51039a85980ca6e477cde77156",
+      "group": "devin-desktop",
+      "line": 2,
+      "path": ".devin/hooks.v1.json",
+      "repo": "jgiox/goodvibes",
+      "rule_id": "AAK-HOOK-001",
+      "severity": "critical"
+    },
+    {
+      "evidence_sha256": "58557a2ec2b299ee52d5a5ca9387d4b613ad27146c3bd0bff28a63040776de1f",
+      "group": "devin-desktop",
+      "line": 0,
+      "path": ".devin/config.json",
+      "repo": "jikig-ai/soleur",
+      "rule_id": "AAK-HOOK-001",
+      "severity": "critical"
+    },
+    {
+      "evidence_sha256": "2c23fad45812d23da4047c1456547ea1239aa76a05200bc21d4df3baa642b0b5",
+      "group": "devin-desktop",
+      "line": 0,
+      "path": ".devin/hooks.v1.json",
+      "repo": "open-coder-ai/context-report",
+      "rule_id": "AAK-HOOK-001",
+      "severity": "critical"
+    },
+    {
+      "evidence_sha256": "76c1dbd369e80685365a30240569212b8d68b0d7bb34ae0e6c9ad1b2aa789e7e",
+      "group": "cline",
+      "line": 36,
+      "path": ".clinerules/hooks/PreToolUse",
+      "repo": "KallokTherok1994/TITANE_INFINITY",
+      "rule_id": "AAK-HOOK-001",
+      "severity": "critical"
+    },
+    {
+      "evidence_sha256": "69460fac1ec87abf71a2c8c9cc0611dcc48bb6ae3e066904b4e027748a99b069",
+      "group": "cline",
+      "line": 37,
+      "path": ".clinerules/hooks/PreToolUse",
+      "repo": "KallokTherok1994/TITANE_INFINITY",
+      "rule_id": "AAK-HOOK-001",
+      "severity": "critical"
+    },
+    {
+      "evidence_sha256": "bd2321f62ee8177a6d6a22c7dcef1c3bbe1e6de9e8fd8aa6e364d7d156f80f28",
+      "group": "cline",
+      "line": 2,
+      "path": ".clinerules/hooks/PreToolUse",
+      "repo": "danew3rs/orange-cat",
+      "rule_id": "AAK-HOOK-003",
+      "severity": "high"
+    }
+  ],
+  "files_by_group": {
+    "cline": 73,
+    "cursor": 150,
+    "devin-desktop": 107,
+    "gemini-cli": 150,
+    "kiro": 150,
+    "openai-codex": 150,
+    "vscode-copilot": 150,
+    "windsurf": 62
+  },
+  "findings": {
+    "cline": {
+      "AAK-HOOK-001": 2,
+      "AAK-HOOK-003": 1
+    },
+    "devin-desktop": {
+      "AAK-HOOK-001": 4,
+      "AAK-HOOK-005": 1
+    },
+    "gemini-cli": {
+      "AAK-HOOK-003": 1,
+      "AAK-HOOK-008": 1
+    },
+    "openai-codex": {
+      "AAK-HOOK-001": 1,
+      "AAK-HOOK-003": 1
+    },
+    "vscode-copilot": {
+      "AAK-HOOK-001": 4,
+      "AAK-HOOK-003": 6,
+      "AAK-HOOK-005": 6,
+      "AAK-HOOK-008": 14
+    },
+    "windsurf": {
+      "AAK-HOOK-001": 7,
+      "AAK-HOOK-005": 2
+    }
+  },
+  "manifest_sha256": "d7bbba2c15b5c1f41bb133033976530696d1a5affc3b4c013bc6b20b86298bee",
+  "on_sheet": {
+    "cline": {
+      "AAK-HOOK-001": 2,
+      "AAK-HOOK-003": 1
+    },
+    "devin-desktop": {
+      "AAK-HOOK-001": 4,
+      "AAK-HOOK-005": 1
+    },
+    "gemini-cli": {
+      "AAK-HOOK-003": 1,
+      "AAK-HOOK-008": 1
+    },
+    "openai-codex": {
+      "AAK-HOOK-001": 1,
+      "AAK-HOOK-003": 1
+    },
+    "vscode-copilot": {
+      "AAK-HOOK-001": 4,
+      "AAK-HOOK-003": 6,
+      "AAK-HOOK-005": 6,
+      "AAK-HOOK-008": 14
+    },
+    "windsurf": {
+      "AAK-HOOK-001": 7,
+      "AAK-HOOK-005": 2
+    }
+  },
+  "repos_by_group": {
+    "cline": 43,
+    "cursor": 150,
+    "devin-desktop": 105,
+    "gemini-cli": 150,
+    "kiro": 127,
+    "openai-codex": 149,
+    "vscode-copilot": 143,
+    "windsurf": 62
+  },
+  "rows": 51,
+  "seed": "aak-hook-files/2026-12-09",
+  "sheet_cap": null
+}
