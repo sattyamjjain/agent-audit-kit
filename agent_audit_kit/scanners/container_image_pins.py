@@ -129,6 +129,9 @@ MCPJungle, a Go MCP gateway, ships as release binaries, a Homebrew formula and t
 and PyPI's is another project's diagnostic tool. Crawl4AI's Docker server, which serves
 MCP tools, ships as the Docker Hub image `unclecode/crawl4ai`; PyPI's `crawl4ai` is the
 library, whose wheel holds no server, and npm's is another project's SDK.
+Archestra Platform, an MCP gateway and agent platform, ships as the Docker Hub image
+`archestra/platform`, tagged `X.Y.Z` by release with `-rc.N` and `-slim` builds; npm and
+PyPI have no `archestra`, and NVD's record names only the repository.
 NetLicensing MCP is on PyPI
 too, and like obsidian-tc it has rows in both
 readers, here for `ghcr.io/labs64/netlicensing-mcp` and `labs64/netlicensing-mcp`.
@@ -259,6 +262,11 @@ _PINS: tuple[_ImagePin, ...] = (
     # (v2.1.1 binds the caller), through v2.4.22; ec54ade7 (2026-11-12) on `ai-dev` drops
     # it, in no tag. The rows split at 2.2.0 so only tags that carry it name it. On
     # 2026-12-10 `latest`, `2`, `2.4` and `2.4.22` were still one digest.
+    # CVE-2026-149103 (LOW, VulnCheck) joined on 2026-12-10 too: tRPC
+    # `tools.getByMcpServerUuid` returns any server's tools by UUID with no owner check, from
+    # v2.0.0 through v2.4.22. Servers have an owner (`mcp_servers.user_id`) from v2.2.0; before
+    # it every server is shared, so it names the 2.2.0 row alone. The fix is ec54ade7, in no
+    # tag.
     _ImagePin(
         "AAK-MCP-METAMCP-CVE-2026-79538-001", "MetaMCP", "ghcr.io/metatool-ai/metamcp",
         (2, 2, 0), "up to and including 2.4.22", "No fixed release yet.",
@@ -267,7 +275,7 @@ _PINS: tuple[_ImagePin, ...] = (
     _ImagePin(
         "AAK-MCP-METAMCP-CVE-2026-79538-001", "MetaMCP", "ghcr.io/metatool-ai/metamcp",
         (2, 4, 23), "up to and including 2.4.22", "No fixed release yet.",
-        ("CVE-2026-79538", "CVE-2026-79537", "CVE-2026-149102"),
+        ("CVE-2026-79538", "CVE-2026-79537", "CVE-2026-149102", "CVE-2026-149103"),
         floating_affected=True, introduced=(2, 2, 0),
     ),
     # NVD: "before 0.0.109"; GHSA-39j3-6x3x-8rcr names 0.0.109 as patched.
@@ -1586,15 +1594,27 @@ _PINS: tuple[_ImagePin, ...] = (
     # and arrives in v3.8.9 (eb659416); 7a3da7ac adds `checkPDFImagePageTree`, in v3.8.12 and not
     # v3.8.11 or v3.8.12-alpha.1. One row per stretch, so the evidence names it only from v3.8.9;
     # HIGH throughout, since CVE-2026-145600 covers every tag.
+    # CVE-2026-147635 (MEDIUM, GHSA-9ggh-mgfx-448c) shares the 3.8.12 fix too and joins from
+    # v3.8.6 (2026-12-10, batch b): the kernel's MCP OAuth server keeps one pool of 256
+    # unredeemed codes for every session, so one session fills it. Read at the tags:
+    # kernel/model/mcpoauth/service.go is absent at v3.8.5 and v3.8.6-alpha.6, arrives in
+    # v3.8.6-alpha.7 with the shared `maxPending` pool, and keeps it to v3.8.11; 7a3da7ac binds
+    # consent tickets to the session and caps each session's codes. The advisory names 3.8.10;
+    # Docker Hub has no v3.8.6 pre-release image.
     _ImagePin(
         "AAK-MCP-SIYUAN-CVE-2026-145600-001", "SiYuan", "b3log/siyuan",
-        (3, 8, 9), "from 3.7.3 below 3.8.12", "Fixed in 3.8.12.",
+        (3, 8, 6), "from 3.7.3 below 3.8.12", "Fixed in 3.8.12.",
         ("CVE-2026-145600",), introduced=(3, 7, 3),
     ),
     _ImagePin(
         "AAK-MCP-SIYUAN-CVE-2026-145600-001", "SiYuan", "b3log/siyuan",
+        (3, 8, 9), "from 3.8.6 below 3.8.12", "Fixed in 3.8.12.",
+        ("CVE-2026-145600", "CVE-2026-147635"), introduced=(3, 8, 6),
+    ),
+    _ImagePin(
+        "AAK-MCP-SIYUAN-CVE-2026-145600-001", "SiYuan", "b3log/siyuan",
         (3, 8, 12), "from 3.8.9 below 3.8.12", "Fixed in 3.8.12.",
-        ("CVE-2026-145600", "CVE-2026-147633"), introduced=(3, 8, 9),
+        ("CVE-2026-145600", "CVE-2026-147633", "CVE-2026-147635"), introduced=(3, 8, 9),
     ),
     # SiYuan: CVE-2026-145566 (MEDIUM, GHSA-8q96-3944-pwp2), the MCP `unzip` tool and
     # /api/archive/unzip extract a workspace zip with no limit on entries or expanded size.
@@ -1741,6 +1761,38 @@ _PINS: tuple[_ImagePin, ...] = (
         "AAK-HERMES-CVE-2026-144411-001", "Hermes Agent", "nousresearch/hermes-agent",
         (2026, 9, 7), "from v2026.8.13 below v2026.9.7", "Fixed in v2026.9.7 (0.21.1).",
         ("CVE-2026-144411",), introduced=(2026, 8, 13),
+    ),
+    # --- 2026-12-10 (b): records the watcher held after batch a ---
+    # DBHub's image, for the CVE-2026-147691 npm row: the read-only check takes a quoted,
+    # bracketed or backticked SQLite PRAGMA name as a read, from 0.22.6 through 2.1.0; 2.1.1
+    # (672979b0) refuses them. Docker Hub has 0.22.6 and 2.1.1 images, and `latest` was the
+    # 2.2.0 digest on 2026-12-10, fixed.
+    _ImagePin(
+        "AAK-MCP-DBHUB-CVE-2026-147691-001", "DBHub", "bytebase/dbhub",
+        (2, 1, 1), "from 0.22.6 below 2.1.1", "Fixed in 2.1.1.",
+        ("CVE-2026-147691",), introduced=(0, 22, 6),
+    ),
+    # mcp-atlassian's image, for the CVE-2026-149066 PyPI row: Confluence ids reach REST URLs
+    # unencoded below 0.24.9 (GHSA-v86x-v63q-987r). GHCR carries 0.8.0 to 0.24.10, each tag the
+    # release's checkout; `latest` was the 0.24.10 digest on 2026-12-10, fixed.
+    _ImagePin(
+        "AAK-MCP-ATLASSIAN-CVE-2026-149066-001", "mcp-atlassian",
+        "ghcr.io/sooperset/mcp-atlassian",
+        (0, 24, 9), "below 0.24.9", "Fixed in 0.24.9.", ("CVE-2026-149066",),
+    ),
+    # Archestra Platform (`archestra/platform` on Docker Hub): CVE-2026-149088 (LOW, VulnCheck),
+    # the MCP connector's OAuth discovery, registration and token requests skip the outbound
+    # address check unless ARCHESTRA_MCP_OAUTH_ENFORCE_OUTBOUND_VALIDATION is true (27e5b5cd,
+    # PR 9350, from 1.4.0). NVD names releases through 1.4.48, the newest; 1.4.48, `main` and
+    # 1.5.0-rc.51 still default the check off, so there is no fixed release and the floor is
+    # the next patch. `latest` was the 1.5.0-rc.51 digest on 2026-12-10, so it is reported;
+    # the rc tags themselves read as 1.5.0 and are not.
+    _ImagePin(
+        "AAK-MCP-ARCHESTRA-CVE-2026-149088-001", "Archestra Platform", "archestra/platform",
+        (1, 4, 49), "up to and including 1.4.48",
+        "No fixed release yet: set ARCHESTRA_MCP_OAUTH_ENFORCE_OUTBOUND_VALIDATION=true (from "
+        "1.4.0).",
+        ("CVE-2026-149088",), floating_affected=True,
     ),
 )
 

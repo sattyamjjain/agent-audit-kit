@@ -77,9 +77,10 @@ NEW: dict[str, tuple[str, Severity, str, list[str], list[str], str]] = {
 
 # Records a later section joined to a rule of this group: the 2026-12-08 group e section
 # (tests/test_cve_batch_2026_12_08_e.py) adds two Obot records fixed in the same v0.28.2.
-# CVE-2026-147633 joined the SiYuan OAuth rule in the 2026-12-10 section (the same 3.8.12 fix).
+# CVE-2026-147633 joined the SiYuan OAuth rule in the 2026-12-10 section (the same 3.8.12 fix),
+# and CVE-2026-147635 in the 2026-12-10 (b) section (the same fix again).
 JOINED: dict[str, list[str]] = {OBOT_PIN: ["CVE-2026-145653", "CVE-2026-145652"],
-                                SIYUAN_OAUTH_PIN: ["CVE-2026-147633"]}
+                                SIYUAN_OAUTH_PIN: ["CVE-2026-147633", "CVE-2026-147635"]}
 
 # record -> the issue the watcher filed it under; every record here was disposed before filing.
 ISSUES: dict[str, str] = {cve: "not filed" for cve in (JUNGLE, SIYUAN_OAUTH, SIYUAN_ZIP, OBOT, CRAWL,
@@ -264,9 +265,12 @@ def test_image_rows() -> None:
     assert rows == [
         (JUNGLE_PIN, JUNGLE_HUB, (0, 4, 8), (0, 1, 11), (JUNGLE,), True, None),
         (JUNGLE_PIN, JUNGLE_GHCR, (0, 4, 8), (0, 1, 11), (JUNGLE,), True, None),
-        # One row per stretch since the 2026-12-10 section joined CVE-2026-147633 (from v3.8.9).
-        (SIYUAN_OAUTH_PIN, SIYUAN_IMAGE, (3, 8, 9), (3, 7, 3), (SIYUAN_OAUTH,), False, None),
-        (SIYUAN_OAUTH_PIN, SIYUAN_IMAGE, (3, 8, 12), (3, 8, 9), (SIYUAN_OAUTH, "CVE-2026-147633"), False, None),
+        # One row per stretch since the 2026-12-10 sections joined CVE-2026-147635 (from v3.8.6)
+        # and CVE-2026-147633 (from v3.8.9).
+        (SIYUAN_OAUTH_PIN, SIYUAN_IMAGE, (3, 8, 6), (3, 7, 3), (SIYUAN_OAUTH,), False, None),
+        (SIYUAN_OAUTH_PIN, SIYUAN_IMAGE, (3, 8, 9), (3, 8, 6), (SIYUAN_OAUTH, "CVE-2026-147635"), False, None),
+        (SIYUAN_OAUTH_PIN, SIYUAN_IMAGE, (3, 8, 12), (3, 8, 9),
+         (SIYUAN_OAUTH, "CVE-2026-147633", "CVE-2026-147635"), False, None),
         (SIYUAN_ZIP_PIN, SIYUAN_IMAGE, (3, 9, 0), (3, 7, 0), (SIYUAN_ZIP,), True, None),
         # One row per stretch since the group e section joined CVE-2026-145653 (from v0.8.0) and
         # CVE-2026-145652 (from v0.12.0); CVE-2026-145651 is on every tag below v0.28.2.
@@ -581,16 +585,19 @@ _GROUP_F = re.compile(r"\n## 2026-12-08 \((?:unreleased|v\d+\.\d+\.\d+)\): 3 rec
 # joined CVE-2026-147633 to it.
 _LATER_1210 = re.compile(r"\n## 2026-12-10 \((?:unreleased|v\d+\.\d+\.\d+)\): 5 records filed as #1389 "
                          r"to #1393 and 17 the watcher has not filed")
+# So does the 2026-12-10 (b) section, which joined CVE-2026-147635 to the same rule.
+_LATER_1210_B = re.compile(r"\n## 2026-12-10 \(b, (?:unreleased|v\d+\.\d+\.\d+)\): 19 records the watcher has "
+                           r"not filed")
 
 
 def test_without_this_section_the_watcher_would_file_all_seven(tmp_path: Path) -> None:
     """Not vacuous: the dry run, on the ledger with this section cut out, files each record.
 
     The group e and f sections are cut too: they name the Obot rule, whose id carries
-    CVE-2026-145651; and the 2026-12-10 section, which names the SiYuan OAuth rule.
+    CVE-2026-145651; and the two 2026-12-10 sections, which name the SiYuan OAuth rule.
     """
     text = _cut(_cut(LEDGER.read_text(encoding="utf-8"), _HEADING), _GROUP_E)
-    text = _cut(text, _LATER_1210)
+    text = _cut(_cut(text, _LATER_1210), _LATER_1210_B)
     (tmp_path / "ledger.md").write_text(_cut(text, _GROUP_F), encoding="utf-8")
     assert _dry_run(_watcher(), tmp_path / "ledger.md", tmp_path / "state.json") == sorted(ISSUES)
 
