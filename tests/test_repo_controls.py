@@ -6,8 +6,8 @@ rule in Step A that refuses a push, or a Step B status check that no CI job
 reports, which would block every pull request. Step B is safe only because the
 bot workflows open pull requests instead of pushing to `main`
 (`tests/test_bot_workflows.py`). The issue chooser and SECURITY.md must name the same
-private reporting route. The README carries the Scorecard badge, and no Best
-Practices badge until bestpractices.dev has assigned a project number. The
+private reporting route. The README carries the Scorecard badge, and the Best
+Practices badge for the number bestpractices.dev assigned (17948). The
 awesome-list drafts are public copy in the owner's name.
 """
 
@@ -143,8 +143,23 @@ def test_readme_has_no_best_practices_badge_without_a_project_number() -> None:
         assert project.isdigit(), f"Best Practices badge with a placeholder project: {project!r}"
 
 
-def test_badge_script_adds_the_badge_after_scorecard_once() -> None:
+def _readme_before_the_badge() -> str:
+    """The README as it was before the badge, which the script tests start from."""
     readme = (REPO / "README.md").read_text(encoding="utf-8")
+    return "".join(
+        line for line in readme.splitlines(keepends=True) if not badge.EXISTING_BADGE.search(line)
+    )
+
+
+def test_readme_has_the_best_practices_badge_for_project_17948() -> None:
+    """The project earned the passing badge on 2026-12-10 as bestpractices.dev project 17948."""
+    readme = (REPO / "README.md").read_text(encoding="utf-8")
+    assert readme.count(badge.badge_html(17948)) == 1
+
+
+def test_badge_script_adds_the_badge_after_scorecard_once() -> None:
+    readme = _readme_before_the_badge()
+    assert badge.add_badge(readme, 17948) == (REPO / "README.md").read_text(encoding="utf-8")
     once = badge.add_badge(readme, 4321)
     lines = once.splitlines()
     at = next(i for i, line in enumerate(lines) if badge.SCORECARD_LINE.match(line))
@@ -163,7 +178,7 @@ def test_badge_script_refuses_a_bad_number_or_a_readme_without_scorecard() -> No
 
 def test_badge_script_writes_the_file(tmp_path: Path) -> None:
     readme = tmp_path / "README.md"
-    readme.write_text((REPO / "README.md").read_text(encoding="utf-8"), encoding="utf-8")
+    readme.write_text(_readme_before_the_badge(), encoding="utf-8")
     assert badge.main(["7", "--readme", str(readme)]) == 0
     assert badge.badge_html(7) in readme.read_text(encoding="utf-8")
     plain = tmp_path / "plain.md"

@@ -79,6 +79,11 @@ it crosses a minor or major release, or when it leaves the upper bound open
 
 ## The recipes
 
+A recipe ships only where the remediation is deterministic and one-line:
+exactly one correct edit, which the diff confirms. Every other rule stays
+advisory on purpose, because a fix that needs judgement can be wrong without
+anyone noticing. [Why AgentAuditKit works the way it does](why.md) covers the wider choice.
+
 | Rule | Safety | What the recipe does |
 |---|---|---|
 | `AAK-SECRET-006` | safe | Appends `.env` and `.env.*` to the root `.gitignore`, keeping `!` templates last. |

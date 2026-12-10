@@ -5,6 +5,11 @@ A self-assessment of AgentAuditKit against Level 1 of the OpenSSF
 version 2026.08.28, made on 2026-12-06 by the maintainer. Nobody outside the
 project has reviewed it. Levels 2 and 3 are not assessed here.
 
+The project also holds the OpenSSF Best Practices badge at the passing level
+([project 17948](https://www.bestpractices.dev/projects/17948)), self-certified
+by the maintainer on 2026-12-10. Each of its 67 answers carries a justification
+with a link to the evidence; the badge site does not check them itself.
+
 Each row names the evidence, so it can be checked. Repository settings that
 only show through GitHub's API were read on 2026-12-06 with
 `gh api repos/sattyamjjain/agent-audit-kit` and

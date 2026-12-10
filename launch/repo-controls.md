@@ -39,12 +39,9 @@ Branch-Protection above 0; full credit needs Step B and a second reviewer.
 
 ## 2. OpenSSF Best Practices
 
-Sign in at https://www.bestpractices.dev/en/projects/new with GitHub, add this
-repository, answer the passing-level questions and send the project number.
-The README carries no Best Practices badge until then, so it never shows one
-for a project that does not exist. With the number, the next docs PR runs
-`python scripts/add_best_practices_badge.py <number>`, which puts the badge
-after the Scorecard badge.
+Done on 2026-12-10: [project 17948](https://www.bestpractices.dev/projects/17948)
+is at the passing level, and `python scripts/add_best_practices_badge.py 17948`
+put the badge after the Scorecard badge in the README.
 
 ## 3. Discussions (after 0.6.40 is on PyPI)
 
