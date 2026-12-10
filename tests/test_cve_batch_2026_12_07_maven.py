@@ -171,8 +171,17 @@ def test_without_aak_update_the_bundled_feed_reports_none(tmp_path: Path) -> Non
 
 
 def test_no_rule_names_these_records() -> None:
-    for cve in (LC4J, *ARCADE_OLD):
-        assert not [rid for rid, rule in RULES.items() if cve in rule.cve_references]
+    assert not [rid for rid, rule in RULES.items() if LC4J in rule.cve_references]
+
+
+def test_the_three_earlier_arcadedb_records_reach_image_rules_alone() -> None:
+    """Re-judged on 2026-12-09 (tests/test_cve_batch_2026_12_09_b.py): the image rules read
+    them from the tags; still no Maven coordinate reports them, as above."""
+    carriers = {cve: sorted(rid for rid, rule in RULES.items() if cve in rule.cve_references)
+                for cve in ARCADE_OLD}
+    assert carriers == {"CVE-2026-67357": ["AAK-MCP-ARCADEDB-CVE-2026-68578-001"],
+                        "CVE-2026-68578": ["AAK-MCP-ARCADEDB-CVE-2026-68578-001"],
+                        "CVE-2026-75845": ["AAK-MCP-ARCADEDB-CVE-2026-134327-001"]}
 
 
 # ---- the ledger -----------------------------------------------------------------------------

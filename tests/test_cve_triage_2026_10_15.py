@@ -89,9 +89,11 @@ def test_contextforge_versions(tmp_path: Path, version: str, fires: bool) -> Non
 
 
 def test_flyto_carries_the_mcp_route_cve_on_the_same_row() -> None:
-    assert RULES[FLYTO].cve_references == ["CVE-2026-67425", "CVE-2026-55786"]
+    # Four HIGH records joined on 2026-12-09 and the floor moved to 2.26.7, the release PyPI
+    # has after 2.26.5 (tests/test_cve_batch_2026_12_09_b.py).
+    assert RULES[FLYTO].cve_references[:2] == ["CVE-2026-67425", "CVE-2026-55786"]
     rows = [p for p in pins._PINS if p.rule_id == FLYTO]
-    assert [(p.floor, p.introduced) for p in rows] == [((2, 26, 6), None)]
+    assert [(p.floor, p.introduced) for p in rows] == [((2, 26, 7), None)]
     assert {"MCP05:2025", "MCP07:2025"} <= set(RULES[FLYTO].owasp_mcp_references)
     assert "ASI05" in RULES[FLYTO].owasp_agentic_references
 
@@ -106,7 +108,7 @@ def test_flyto_fixtures() -> None:
     ("2.26.2", True),   # where the record starts
     ("2.26.3", True),   # `routes/mcp.py` POST has no require_auth
     ("2.26.4", True),   # fixed for this CVE (db7f116), still below CVE-2026-67425's fix
-    ("2.26.7", False),  # the first published release past the 2.26.6 floor
+    ("2.26.7", False),  # the floor since 2026-12-09, the first published release after 2.26.5
 ])
 def test_flyto_versions(tmp_path: Path, version: str, fires: bool) -> None:
     _write(tmp_path, "requirements.txt", f"flyto-core=={version}\n")

@@ -988,9 +988,10 @@ def test_flyto_below_floor_fires(tmp_path: Path) -> None:
 
 
 def test_flyto_patched_passes(tmp_path: Path) -> None:
-    # All versions below 2.26.6 are affected; the fix floor clears.
+    # The fix floor clears: 2.26.7 since 2026-12-09, the release PyPI has after 2.26.5 (the
+    # 2.26.6 fix was a git tag alone).
     assert "AAK-MCP-FLYTO-CVE-2026-67425-001" not in _ids(
-        tmp_path, "requirements.txt", "flyto-core==2.26.6\n"
+        tmp_path, "requirements.txt", "flyto-core==2.26.7\n"
     )
 
 

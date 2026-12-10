@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
-  "last_updated": "2026-12-09T06:43:35Z",
+  "last_updated": "2026-12-10T02:09:39Z",
   "aak_version": "0.7.2",
-  "rule_count": 757,
+  "rule_count": 758,
   "coverage": [
     {
       "asi_id": "ASI01",
@@ -218,7 +218,7 @@
     {
       "asi_id": "ASI02",
       "title": "Tool Misuse and Exploitation",
-      "rule_density": 216,
+      "rule_density": 217,
       "detection": [
         {
           "mode": "static",
@@ -647,7 +647,8 @@
           "cve_references": [
             "CVE-2026-134324",
             "CVE-2026-134327",
-            "CVE-2026-134329"
+            "CVE-2026-134329",
+            "CVE-2026-75845"
           ],
           "aicm_references": [
             "DSP-17",
@@ -1169,9 +1170,28 @@
           ]
         },
         {
+          "id": "AAK-MCP-FLYTO-CVE-2026-67425-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-55786",
+            "CVE-2026-55787",
+            "CVE-2026-67424",
+            "CVE-2026-67425",
+            "CVE-2026-67427",
+            "CVE-2026-67428"
+          ],
+          "aicm_references": [
+            "DSP-17",
+            "I&S-04",
+            "STA-08"
+          ]
+        },
+        {
           "id": "AAK-MCP-FLYTO-CVE-2026-77312-001",
           "severity": "critical",
           "cve_references": [
+            "CVE-2026-67426",
+            "CVE-2026-67429",
             "CVE-2026-77312",
             "CVE-2026-77313",
             "CVE-2026-77314",
@@ -1800,6 +1820,7 @@
           "id": "AAK-MCP-SURREALDB-CVE-2026-134293-001",
           "severity": "high",
           "cve_references": [
+            "CVE-2026-121419",
             "CVE-2026-134293"
           ],
           "aicm_references": [
@@ -2471,7 +2492,7 @@
     {
       "asi_id": "ASI03",
       "title": "Identity and Privilege Abuse",
-      "rule_density": 233,
+      "rule_density": 236,
       "detection": [
         {
           "mode": "static",
@@ -3050,7 +3071,8 @@
           "cve_references": [
             "CVE-2026-134324",
             "CVE-2026-134327",
-            "CVE-2026-134329"
+            "CVE-2026-134329",
+            "CVE-2026-75845"
           ],
           "aicm_references": [
             "DSP-17",
@@ -3067,6 +3089,20 @@
           "aicm_references": [
             "AIS-07",
             "IAM-01",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-MCP-ARCADEDB-CVE-2026-68578-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-67357",
+            "CVE-2026-68578"
+          ],
+          "aicm_references": [
+            "DSP-17",
+            "IAM-01",
+            "IAM-05",
             "STA-08"
           ]
         },
@@ -3401,10 +3437,32 @@
           "severity": "high",
           "cve_references": [
             "CVE-2026-55786",
-            "CVE-2026-67425"
+            "CVE-2026-55787",
+            "CVE-2026-67424",
+            "CVE-2026-67425",
+            "CVE-2026-67427",
+            "CVE-2026-67428"
           ],
           "aicm_references": [
             "DSP-17",
+            "I&S-04",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-MCP-FLYTO-CVE-2026-77312-001",
+          "severity": "critical",
+          "cve_references": [
+            "CVE-2026-67426",
+            "CVE-2026-67429",
+            "CVE-2026-77312",
+            "CVE-2026-77313",
+            "CVE-2026-77314",
+            "CVE-2026-77315",
+            "CVE-2026-77316"
+          ],
+          "aicm_references": [
+            "AIS-07",
             "I&S-04",
             "STA-08"
           ]
@@ -4444,6 +4502,19 @@
           ]
         },
         {
+          "id": "AAK-MCP-SURREALDB-CVE-2026-134293-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-121419",
+            "CVE-2026-134293"
+          ],
+          "aicm_references": [
+            "AIS-07",
+            "IAM-01",
+            "STA-08"
+          ]
+        },
+        {
           "id": "AAK-MCP-TAPO-CVE-2026-77329-001",
           "severity": "high",
           "cve_references": [
@@ -4992,7 +5063,7 @@
     {
       "asi_id": "ASI04",
       "title": "Agentic Supply Chain Vulnerabilities",
-      "rule_density": 424,
+      "rule_density": 425,
       "detection": [
         {
           "mode": "static",
@@ -5874,7 +5945,8 @@
           "cve_references": [
             "CVE-2026-134324",
             "CVE-2026-134327",
-            "CVE-2026-134329"
+            "CVE-2026-134329",
+            "CVE-2026-75845"
           ],
           "aicm_references": [
             "DSP-17",
@@ -5891,6 +5963,20 @@
           "aicm_references": [
             "AIS-07",
             "IAM-01",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-MCP-ARCADEDB-CVE-2026-68578-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-67357",
+            "CVE-2026-68578"
+          ],
+          "aicm_references": [
+            "DSP-17",
+            "IAM-01",
+            "IAM-05",
             "STA-08"
           ]
         },
@@ -6851,7 +6937,11 @@
           "severity": "high",
           "cve_references": [
             "CVE-2026-55786",
-            "CVE-2026-67425"
+            "CVE-2026-55787",
+            "CVE-2026-67424",
+            "CVE-2026-67425",
+            "CVE-2026-67427",
+            "CVE-2026-67428"
           ],
           "aicm_references": [
             "DSP-17",
@@ -6863,6 +6953,8 @@
           "id": "AAK-MCP-FLYTO-CVE-2026-77312-001",
           "severity": "critical",
           "cve_references": [
+            "CVE-2026-67426",
+            "CVE-2026-67429",
             "CVE-2026-77312",
             "CVE-2026-77313",
             "CVE-2026-77314",
@@ -8862,6 +8954,7 @@
           "id": "AAK-MCP-SURREALDB-CVE-2026-134293-001",
           "severity": "high",
           "cve_references": [
+            "CVE-2026-121419",
             "CVE-2026-134293"
           ],
           "aicm_references": [
@@ -10622,7 +10715,11 @@
           "severity": "high",
           "cve_references": [
             "CVE-2026-55786",
-            "CVE-2026-67425"
+            "CVE-2026-55787",
+            "CVE-2026-67424",
+            "CVE-2026-67425",
+            "CVE-2026-67427",
+            "CVE-2026-67428"
           ],
           "aicm_references": [
             "DSP-17",
@@ -10634,6 +10731,8 @@
           "id": "AAK-MCP-FLYTO-CVE-2026-77312-001",
           "severity": "critical",
           "cve_references": [
+            "CVE-2026-67426",
+            "CVE-2026-67429",
             "CVE-2026-77312",
             "CVE-2026-77313",
             "CVE-2026-77314",
@@ -11352,6 +11451,7 @@
           "id": "AAK-MCP-SURREALDB-CVE-2026-134293-001",
           "severity": "high",
           "cve_references": [
+            "CVE-2026-121419",
             "CVE-2026-134293"
           ],
           "aicm_references": [

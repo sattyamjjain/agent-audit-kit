@@ -935,15 +935,23 @@ _PINS: tuple[_Pin, ...] = (
          ("awslabs.aws-api-mcp-server",), (1, 3, 47), introduced=(0, 2, 13),
          fix_label="1.3.47 (affected 0.2.13–1.3.46)"),
     # --- 2026-07-29..30 wave ---
-    # Flyto2 Core (`flyto-core`, PyPI) < 2.26.6: `llm.chat` reads provider keys
+    # Flyto2 Core (`flyto-core`, PyPI) < 2.26.7: `llm.chat` reads provider keys
     # (OPENAI_API_KEY / ANTHROPIC_API_KEY) from the environment and forwards them in
     # the Authorization: Bearer header to a caller-controlled `base_url` that clears
-    # the SSRF guard → operator provider-key exfiltration. Fixed 2.26.6 (all prior
-    # versions affected, so no `introduced` bound). CVE-2026-55786 (the HTTP MCP
-    # route runs `execute_module` unauthenticated, 2.26.2 to 2.26.3, fixed 2.26.4)
-    # sits under the same floor and joined the rule with no row change.
+    # the SSRF guard → operator provider-key exfiltration (CVE-2026-67425), and
+    # `${env.VAR}` hands a workflow any variable of the process (CVE-2026-67427). Both
+    # fixes are in the v2.26.6 tag (d5f89d71), which never reached PyPI: 2.26.5 is
+    # followed by 2.26.7, so the floor was 2.26.6 until 2026-12-09, when it moved to
+    # 2.26.7, the first release that has them, with the HTTP modules' per-hop redirect
+    # check (CVE-2026-67424) and the GraphQL and monitor modules' SSRF guard
+    # (CVE-2026-67428), fixed in 2.26.7 (0a0a5285). The same releases are reported; only
+    # a stated 2.26.6 and the fix `aak fix` writes change. All prior versions are
+    # affected, so no `introduced` bound. CVE-2026-55786 (the HTTP MCP route runs
+    # `execute_module` unauthenticated, 2.26.2 to 2.26.3, fixed 2.26.4) and
+    # CVE-2026-55787 (the SSRF guard does not unwrap IPv4-mapped, 6to4 and NAT64
+    # addresses, fixed 2.26.3) sit under the same floor and joined with no row change.
     _Pin("AAK-MCP-FLYTO-CVE-2026-67425-001", "flyto-core", ("flyto-core",),
-         (2, 26, 6), fix_label="2.26.6"),
+         (2, 26, 7), fix_label="2.26.7"),
     # --- 2026-07-30..31 wave ---
     # IBM Langflow OSS (`langflow`, PyPI) 1.0.0–1.10.1: the MCP stdio launcher's
     # DANGEROUS_ENV_VARS blocklist (`src/lfx/base/mcp/util.py`) omits SHELLOPTS /
@@ -2672,9 +2680,13 @@ _PINS: tuple[_Pin, ...] = (
     # (CVE-2026-77313, CVE-2026-77316), and `http.paginate` follows a server's next link
     # unchecked (CVE-2026-77315). 1.0.0 already writes and copies with no check, 2.26.7
     # has all five and 2.26.8 fixes all five. Its own rule: a CRITICAL flaw does not ride
-    # on the HIGH row's 2.26.6 floor. `latest` (2.41.0) is fixed, so a stated version is
-    # required here; the HIGH row still reports an unversioned reference. npm has no
-    # `flyto-core`.
+    # on the HIGH row's floor. Two CRITICAL records fixed in 2.26.7 joined it on
+    # 2026-12-09: `image.download` writes to the caller's `output_dir` (CVE-2026-67429,
+    # the GHSA-2956-977x-2w3r fix) and `flyto-verification` serves `/run` with no
+    # credential and posts its internal key to the caller's `callback_url`
+    # (CVE-2026-67426; the service ships first in 2.26.5). `latest` (2.41.0) is fixed,
+    # so a stated version is required here; the HIGH row still reports an unversioned
+    # reference. npm has no `flyto-core`.
     _Pin("AAK-MCP-FLYTO-CVE-2026-77312-001", "flyto-core", ("flyto-core",),
          (2, 26, 8), fix_label="2.26.8", requires_version=True, ecosystem="py"),
     # codebase-memory-mcp (DeusData) < 0.9.0: `query_graph` projections past 32 items

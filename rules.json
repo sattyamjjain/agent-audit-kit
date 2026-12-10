@@ -9032,11 +9032,12 @@
       "cve_references": [
         "CVE-2026-134327",
         "CVE-2026-134324",
-        "CVE-2026-134329"
+        "CVE-2026-134329",
+        "CVE-2026-75845"
       ],
-      "description": "ArcadeDB, a multi-model database, serves MCP from its own server, in the images `arcadedata/arcadedb`, `arcadedata/arcadedb-headless` and `arcadedata/arcadedb-minimal`. Three records are fixed in 26.11.1. The `get_schema` tool and the schema resource render every type of a database, so a user denied a type reads its properties, indexes, inheritance and a view's SQL, as the PostgreSQL wire catalog and GraphQL introspection also let them (CVE-2026-134327, CVSS 3.1 6.5, CWE-862, GHSA-vpxw-wqc5-hvvj). The read-only `query` tool decides whether a Gremlin script writes by evaluating it on the `auto` or `groovy` engine, so a server administrator's script commits its write and is classified as a read, and the upsert tools create types with `allowSchemaChange` off (CVE-2026-134324, CVSS 3.1 4.9, CWE-863, GHSA-r946-225c-5x88, GHSA-6jr9-6vw5-xjf6). `resolveDatabase` tests whether a database exists before whether the caller may open it, and answers the two differently (CVE-2026-134329, CVSS 3.1 4.3, CWE-204, GHSA-34v6-3chg-hcjq). Checked in the source at each tag: MCP is absent at 26.2.1 and ships in 26.3.1, whose `GetSchemaTool` walks `schema.getTypes()` and whose `ArcadeGremlin.parse()` executes the statement; `MCPToolUtils` with the existence test first arrives in 26.4.2, later than NVD's 26.2.1; the upsert tools arrive in 26.8.1; 289ef95608 and 100d8a021c fix all three in 26.11.1 and not in 26.10.2.",
+      "description": "ArcadeDB, a multi-model database, serves MCP from its own server, in the images `arcadedata/arcadedb`, `arcadedata/arcadedb-headless` and `arcadedata/arcadedb-minimal`. Three records are fixed in 26.11.1 and one in 26.8.1. The `get_schema` tool and the schema resource render every type of a database, so a user denied a type reads its properties, indexes, inheritance and a view's SQL, as the PostgreSQL wire catalog and GraphQL introspection also let them (CVE-2026-134327, CVSS 3.1 6.5, CWE-862, GHSA-vpxw-wqc5-hvvj). The read-only `query` tool decides whether a Gremlin script writes by evaluating it on the `auto` or `groovy` engine, so a server administrator's script commits its write and is classified as a read, and the upsert tools create types with `allowSchemaChange` off (CVE-2026-134324, CVSS 3.1 4.9, CWE-863, GHSA-r946-225c-5x88, GHSA-6jr9-6vw5-xjf6). `resolveDatabase` tests whether a database exists before whether the caller may open it, and answers the two differently (CVE-2026-134329, CVSS 3.1 4.3, CWE-204, GHSA-34v6-3chg-hcjq). With `allowAdmin` on, `set_server_setting` checks that switch and never the caller's role, so any account MCP allows, read-only ones included, changes the server's configuration (CVE-2026-75845, 6.3, CWE-269, GHSA-pff6-hp53-pj54). Checked in the source at each tag: MCP is absent at 26.2.1 and ships in 26.3.1, whose `GetSchemaTool` walks `schema.getTypes()` and whose `ArcadeGremlin.parse()` executes the statement; `MCPToolUtils` with the existence test first arrives in 26.4.2, later than NVD's 26.2.1; the upsert tools arrive in 26.8.1; 289ef95608 and 100d8a021c fix all three in 26.11.1 and not in 26.10.2. `SetServerSettingTool` ships in 26.3.2, earlier than NVD's 26.4.2, with the same `allowAdmin` check as 26.7.3, and 26.8.1 adds `checkServerAdmin`.",
       "incident_references": [],
-      "limitations": "Reads image references only: an `image:` value or any other mention of `REPO:TAG` in YAML (compose files, Kubernetes manifests, MCP configs), a Helm values mapping of `repository` (or `registry` + `repository`) and `tag`, Dockerfile and Containerfile `FROM`, and `docker run` arguments in `*mcp*.json`, `claude_desktop_config.json`, `.gemini/settings.json` and `.continue/config.json` (the last two at the project root). A tag that is not a version (`main`, `main-20250617`, `dev`), a digest with no tag, an interpolated tag (`:${VERSION}`, `{{ .Values.tag }}`) and a Helm `tag` left empty (the chart's appVersion decides) state no version and are not reported. A two-part tag such as `0.24` stands for the newest patch on that line and is reported only when the whole line sits below the fixed version. Mirrors under another registry are not matched, and commented-out lines are skipped. Tags from 26.3.1 below 26.11.1 of the three Docker Hub images are reported, and the evidence names the CVEs the tag's release has. On 2026-11-26 `arcadedata/arcadedb:latest` was a 26.12.1-SNAPSHOT and is not reported; `latest` and untagged references of the headless and minimal images are, because it is a 26.11.1-SNAPSHOT of 2026-10-05, though the tag `26.11.1-SNAPSHOT` itself reads as 26.11.1 and is not. Headless, minimal and the native builds leave Gremlin out, and `arcadedb.gremlin.engine` at `java` does not evaluate Groovy, so CVE-2026-134324 needs the upsert tools there. MCP is off by default and lists `root` alone; the rule reads the tag, not that setting. The records name Maven packages, and this rule reads no Maven or Gradle coordinate (`com.arcadedb`), JAR or tarball; AAK-KNOWN-VULN-001 judges the coordinate from the records' Maven packageURLs once `aak update` has read NVD. PyPI's `arcadedb-embedded` is not read either, since no advisory names it, though its wheels bundle the server jars: the MCP classes are absent at 26.2.1, inside `arcadedb-server` at 26.3.1 and in an `arcadedb-mcp` jar at 26.8.1, 26.10.2 and 26.10.2.post1, the wheels read, and PyPI marks it deprecated, replaced by `arcadedb`. `docker.io/arcadedata/...` is not matched. Earlier ArcadeDB MCP flaws (CVE-2026-68578, CVE-2026-67357, CVE-2026-75845) are not part of this rule.",
+      "limitations": "Reads image references only: an `image:` value or any other mention of `REPO:TAG` in YAML (compose files, Kubernetes manifests, MCP configs), a Helm values mapping of `repository` (or `registry` + `repository`) and `tag`, Dockerfile and Containerfile `FROM`, and `docker run` arguments in `*mcp*.json`, `claude_desktop_config.json`, `.gemini/settings.json` and `.continue/config.json` (the last two at the project root). A tag that is not a version (`main`, `main-20250617`, `dev`), a digest with no tag, an interpolated tag (`:${VERSION}`, `{{ .Values.tag }}`) and a Helm `tag` left empty (the chart's appVersion decides) state no version and are not reported. A two-part tag such as `0.24` stands for the newest patch on that line and is reported only when the whole line sits below the fixed version. Mirrors under another registry are not matched, and commented-out lines are skipped. Tags from 26.3.1 below 26.11.1 of the three Docker Hub images are reported, and the evidence names the CVEs the tag's release has. On 2026-11-26 `arcadedata/arcadedb:latest` was a 26.12.1-SNAPSHOT and is not reported; `latest` and untagged references of the headless and minimal images are, because it is a 26.11.1-SNAPSHOT of 2026-10-05, though the tag `26.11.1-SNAPSHOT` itself reads as 26.11.1 and is not. Headless, minimal and the native builds leave Gremlin out, and `arcadedb.gremlin.engine` at `java` does not evaluate Groovy, so CVE-2026-134324 needs the upsert tools there. MCP is off by default and lists `root` alone; the rule reads the tag, not that setting. The records name Maven packages, and this rule reads no Maven or Gradle coordinate (`com.arcadedb`), JAR or tarball; AAK-KNOWN-VULN-001 judges the coordinate from the records' Maven packageURLs once `aak update` has read NVD. PyPI's `arcadedb-embedded` is not read either, since no advisory names it, though its wheels bundle the server jars: the MCP classes are absent at 26.2.1, inside `arcadedb-server` at 26.3.1 and in an `arcadedb-mcp` jar at 26.8.1, 26.10.2 and 26.10.2.post1, the wheels read, and PyPI marks it deprecated, replaced by `arcadedb`. `docker.io/arcadedata/...` is not matched. CVE-2026-75845 needs `allowAdmin` on and an allowed account other than `root`, and joined on 2026-12-09; the two HIGH records fixed in 26.7.3 (CVE-2026-68578, CVE-2026-67357) are AAK-MCP-ARCADEDB-CVE-2026-68578-001's.",
       "maestro_references": [
         "MAESTRO-L3"
       ],
@@ -9064,11 +9065,11 @@
         "nist_ai_600_1_references": "derived",
         "owasp_llm_references": "derived"
       },
-      "remediation": "Run `arcadedata/arcadedb` 26.11.1 or later, pinned by version; `arcadedb-headless` and `arcadedb-minimal` have no such image, so move off them. Until then keep `allowedUsers` to accounts that may read every type and database, and `arcadedb.gremlin.engine` at `java`.",
+      "remediation": "Run `arcadedata/arcadedb` 26.11.1 or later, pinned by version; `arcadedb-headless` and `arcadedb-minimal` have no such image, so move off them. Until then keep `allowedUsers` to accounts that may read every type and database, `arcadedb.gremlin.engine` at `java`, and `allowAdmin` off below 26.8.1.",
       "rule_id": "AAK-MCP-ARCADEDB-CVE-2026-134327-001",
       "sarif_name": "ArcadedbMcpPermissionBypass",
       "severity": "medium",
-      "title": "ArcadeDB images from 26.3.1 below 26.11.1: MCP get_schema ignores per-type permissions, and MCP tools write past their configuration or confirm databases the caller may not see"
+      "title": "ArcadeDB images from 26.3.1 below 26.11.1: MCP get_schema ignores per-type permissions, and MCP tools write past their configuration or the caller's role, or confirm databases the caller may not see"
     },
     {
       "adversa_references": [
@@ -9123,6 +9124,65 @@
       "sarif_name": "ArcadedbNativeReadOnlyBypass",
       "severity": "high",
       "title": "ArcadeDB native images 26.10.1 and 26.10.2: a write nested in a SELECT passes the read-only checks, MCP read-only mode included"
+    },
+    {
+      "adversa_references": [
+        "ADV-AUTH-01"
+      ],
+      "aicm_references": [
+        "IAM-01",
+        "IAM-05",
+        "DSP-17",
+        "STA-08"
+      ],
+      "atlas_references": [],
+      "auto_fixable": false,
+      "category": "supply-chain",
+      "cosai_mcp_references": [
+        "MCP-T1",
+        "MCP-T2",
+        "MCP-T11"
+      ],
+      "cve_references": [
+        "CVE-2026-68578",
+        "CVE-2026-67357"
+      ],
+      "description": "ArcadeDB, a multi-model database, serves MCP from its own server, in the images `arcadedata/arcadedb`, `arcadedata/arcadedb-headless` and `arcadedata/arcadedb-minimal`. Two records are fixed in 26.7.3. The MCP handler never binds the authenticated user to the database it opens, and the engine's permission checks pass when no user is bound, so an account MCP allows, other than `root`, writes, changes the schema and, the record says, runs JavaScript through the `query` tool, whatever its database permissions are (CVE-2026-68578, CVSS 3.1 7.5, CWE-306, GHSA-6x73-v3rc-f57c). The `get_server_settings` tool masks only settings whose key contains `password`, so it returns `arcadedb.ha.clusterToken` in clear, and with that token the `X-ArcadeDB-Cluster-Token` and `X-ArcadeDB-Forwarded-User` headers act as any user, `root` included (CVE-2026-67357, 7.5, CWE-200, GHSA-p9wc-4fhr-78wm). Checked in the source at each tag: MCP ships in 26.3.1, whose tools open the database with no user bound; `get_server_settings` arrives in 26.3.2, and the cluster token and the headers that take it in 26.4.2; 26.7.3 binds the user in `MCPToolUtils.resolveDatabase` and masks every setting `GlobalConfiguration.isHidden()` flags, and 26.7.2 has neither change.",
+      "incident_references": [],
+      "limitations": "Reads image references only: an `image:` value or any other mention of `REPO:TAG` in YAML (compose files, Kubernetes manifests, MCP configs), a Helm values mapping of `repository` (or `registry` + `repository`) and `tag`, Dockerfile and Containerfile `FROM`, and `docker run` arguments in `*mcp*.json`, `claude_desktop_config.json`, `.gemini/settings.json` and `.continue/config.json` (the last two at the project root). A tag that is not a version (`main`, `main-20250617`, `dev`), a digest with no tag, an interpolated tag (`:${VERSION}`, `{{ .Values.tag }}`) and a Helm `tag` left empty (the chart's appVersion decides) state no version and are not reported. A two-part tag such as `0.24` stands for the newest patch on that line and is reported only when the whole line sits below the fixed version. Mirrors under another registry are not matched, and commented-out lines are skipped. Tags from 26.3.1 below 26.7.3 of the three Docker Hub images are reported, and the evidence names the records the tag's release has: CVE-2026-67357 from 26.4.2, where the cluster token arrives. `latest` and untagged references are not reported: on 2026-12-09 `arcadedata/arcadedb:latest` was a snapshot after 26.11.1 (26.12.1-SNAPSHOT, then 27.1.1-SNAPSHOT) and the headless and minimal images' a 26.11.1-SNAPSHOT of 2026-10-05, all after 26.7.3, which carries both fixes. MCP is off by default and lists `root` alone, and CVE-2026-68578 needs another account on that list; the rule reads the tag, not those settings, nor whether HA is configured. The records name a vendor and product with no packageURL, so `aak update` adds nothing for a `com.arcadedb` coordinate, and PyPI's `arcadedb-embedded` is not read. The two records were ledgered on 2026-08-03 with no pin, as a JAR and image AAK did not read; this rule reads the images since 2026-12-09. `docker.io/arcadedata/...` is not matched.",
+      "maestro_references": [
+        "MAESTRO-L3"
+      ],
+      "nist_ai_600_1_references": [
+        "NIST-600-1-12"
+      ],
+      "owasp_agentic_references": [
+        "ASI03",
+        "ASI04"
+      ],
+      "owasp_ast_references": [],
+      "owasp_llm_references": [
+        "LLM02:2025",
+        "LLM03:2025",
+        "LLM06:2025"
+      ],
+      "owasp_mcp_references": [
+        "MCP07:2025",
+        "MCP01:2025",
+        "MCP02:2025",
+        "MCP04:2025"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "remediation": "Run `arcadedata/arcadedb` 26.7.3 or later, pinned by version, and better 26.11.1 or later, which AAK-MCP-ARCADEDB-CVE-2026-134327-001 asks for; `arcadedb-headless` and `arcadedb-minimal` have no image with every fix, so move off them. Until then keep `allowedUsers` to `root`, and change `arcadedb.ha.clusterToken` once any other account has used MCP.",
+      "rule_id": "AAK-MCP-ARCADEDB-CVE-2026-68578-001",
+      "sarif_name": "ArcadedbMcpUnboundPrincipal",
+      "severity": "high",
+      "title": "ArcadeDB images from 26.3.1 below 26.7.3: MCP tools run without the caller's database permissions, and get_server_settings shows the HA cluster token"
     },
     {
       "adversa_references": [
@@ -14558,11 +14618,15 @@
       ],
       "cve_references": [
         "CVE-2026-67425",
-        "CVE-2026-55786"
+        "CVE-2026-55786",
+        "CVE-2026-67427",
+        "CVE-2026-67424",
+        "CVE-2026-67428",
+        "CVE-2026-55787"
       ],
-      "description": "Flyto2 Core (`flyto-core`), an MCP-native execution kernel for AI-agent workflows, before 2.26.6 has `llm.chat` read provider credentials such as `OPENAI_API_KEY` and `ANTHROPIC_API_KEY` from the environment and send them in the `Authorization: Bearer` header to a caller-controlled `base_url`. An actor who can steer `base_url` to a public host that clears the SSRF guard receives the operator's provider key (CVE-2026-67425, CVSS 8.6). Fixed in 2.26.6; treat < 2.26.6 (and unpinned) as exposed. The env-var-key exfil-to-caller-controlled-endpoint class here is adjacent to the config-side env-secret exfil surface `AAK-MCP-ENV-PLACEHOLDER-EXFIL-001` covers. CVE-2026-55786 (CVSS 8.4) sits under the same floor: from 2.26.2 to 2.26.3 the HTTP MCP route (`POST /mcp`) takes `tools/call` requests without the `require_auth` dependency the REST execution routes use, so an unauthenticated caller can run `execute_module` with `sandbox.execute_shell` and a command of its choosing. Fixed in 2.26.4.",
+      "description": "Flyto2 Core (`flyto-core` on PyPI), an MCP-native execution kernel for AI-agent workflows, has six HIGH flaws that 2.26.7 fixes. `llm.chat` reads provider credentials such as `OPENAI_API_KEY` and `ANTHROPIC_API_KEY` from the environment and sends them in the `Authorization: Bearer` header to a caller-controlled `base_url`, so an actor who can steer `base_url` to a public host that clears the SSRF guard receives the operator's provider key (CVE-2026-67425, CVSS 8.6). The workflow variable resolver expands `${env.VAR}` for any variable of the process, past the policy that denies `env.get` and `env.load_dotenv`, so a workflow parameter carries a secret into a module that sends it out (CVE-2026-67427, CVSS 3.1 8.6, GHSA-hr7p-wg7r-hg9m). `http.get`, `http.request` and `http.batch` check only the first URL and then follow redirects into internal addresses (CVE-2026-67424, 8.5, GHSA-c9hr-64h3-gxpc), and other modules that send requests, `graphql.query` and `monitor.http_check` among them, call no SSRF check at all (CVE-2026-67428, 8.5, GHSA-pgwh-4jj4-qm8v). Before 2.26.3 the guard compares resolved addresses with the private ranges without unwrapping IPv4-mapped, 6to4 or NAT64 forms (CVE-2026-55787, 7.1, GHSA-794r-5rp2-fpg8), and from 2.26.2 to 2.26.3 the HTTP MCP route (`POST /mcp`) takes `tools/call` requests without the `require_auth` dependency the REST execution routes use, so an unauthenticated caller can run `execute_module` with `sandbox.execute_shell` and a command of its choosing (CVE-2026-55786, 8.4, fixed in 2.26.4). The env-var-key exfil-to-caller-controlled-endpoint class here is adjacent to the config-side env-secret exfil surface `AAK-MCP-ENV-PLACEHOLDER-EXFIL-001` covers. Read in the wheels: 2.26.2 has no transition-address unwrapping and 2.26.3 adds it; 2.26.5 follows redirects with no per-hop check, has no guard in `graphql/query.py` or `monitor/http_check.py` and expands `${env.*}` with no check, and 2.26.7 checks each hop, calls `enforce_outbound_url` in both modules and gates the resolver. The fixes for CVE-2026-67425 and CVE-2026-67427 are in the v2.26.6 git tag, which PyPI never had: its release after 2.26.5 is 2.26.7.",
       "incident_references": [],
-      "limitations": "Reads `flyto-core` in requirements*.txt at any depth and, at the project root only, in pyproject.toml, Pipfile, package.json, the MCP configs AAK-SUPPLY-001 reads, claude_desktop_config.json and the Pipfile.lock, poetry.lock, uv.lock, package-lock.json, pnpm-lock.yaml and yarn.lock lockfiles, taking the lowest version a range allows and reporting a reference that states no version. The dependency is not read when it is declared in a sub-directory manifest (`services/api/pyproject.toml`) or in a lockfile format the reader does not parse (`pdm.lock`). A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
+      "limitations": "Reads `flyto-core` in requirements*.txt at any depth and, at the project root only, in pyproject.toml, Pipfile, package.json, the MCP configs AAK-SUPPLY-001 reads, claude_desktop_config.json and the Pipfile.lock, poetry.lock, uv.lock, package-lock.json, pnpm-lock.yaml and yarn.lock lockfiles, taking the lowest version a range allows and reporting a reference that states no version. The dependency is not read when it is declared in a sub-directory manifest (`services/api/pyproject.toml`) or in a lockfile format the reader does not parse (`pdm.lock`). A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth. The rule names all six records for every version it reports, though CVE-2026-55786 needs 2.26.2 or 2.26.3; the evidence names the version, not the records it has. A stated 2.26.6, the git tag PyPI never had, has been reported since the floor moved to 2.26.7 on 2026-12-09, and `aak fix` now writes 2.26.7, a release that exists.",
       "maestro_references": [
         "MAESTRO-L3"
       ],
@@ -14570,6 +14634,7 @@
         "NIST-600-1-12"
       ],
       "owasp_agentic_references": [
+        "ASI02",
         "ASI03",
         "ASI04",
         "ASI05"
@@ -14578,7 +14643,8 @@
       "owasp_llm_references": [
         "LLM02:2025",
         "LLM03:2025",
-        "LLM05:2025"
+        "LLM05:2025",
+        "LLM06:2025"
       ],
       "owasp_mcp_references": [
         "MCP01:2025",
@@ -14592,11 +14658,11 @@
         "nist_ai_600_1_references": "derived",
         "owasp_llm_references": "derived"
       },
-      "remediation": "Upgrade `flyto-core` to >= 2.26.6 and pin it. Restrict `llm.chat` `base_url` to an allow-list of trusted provider hosts, and never forward environment-sourced provider keys to a caller-supplied endpoint. Until the upgrade, do not expose the HTTP API, whose `/mcp` route runs modules without authentication from 2.26.2 to 2.26.3, beyond localhost.",
+      "remediation": "Upgrade `flyto-core` to 2.26.7 or later and pin it; PyPI has no 2.26.6. Restrict `llm.chat` `base_url` to an allow-list of trusted provider hosts, and never forward environment-sourced provider keys to a caller-supplied endpoint. Until the upgrade, do not expose the HTTP API, whose `/mcp` route runs modules without authentication from 2.26.2 to 2.26.3, beyond localhost, and keep secrets the workflows do not need out of the server's environment.",
       "rule_id": "AAK-MCP-FLYTO-CVE-2026-67425-001",
       "sarif_name": "Flyto2CoreProviderKeyExfil",
       "severity": "high",
-      "title": "Flyto2 Core forwards provider API keys to a caller-controlled base_url, and its HTTP MCP route runs modules unauthenticated (below 2.26.6)"
+      "title": "Flyto2 Core below 2.26.7: provider keys and environment variables reach workflow callers, the HTTP MCP route runs modules unauthenticated, and outbound requests slip the SSRF guard"
     },
     {
       "adversa_references": [
@@ -14611,6 +14677,7 @@
       "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
+        "MCP-T1",
         "MCP-T2",
         "MCP-T3",
         "MCP-T11"
@@ -14620,11 +14687,13 @@
         "CVE-2026-77313",
         "CVE-2026-77314",
         "CVE-2026-77315",
-        "CVE-2026-77316"
+        "CVE-2026-77316",
+        "CVE-2026-67429",
+        "CVE-2026-67426"
       ],
-      "description": "Flyto2 Core (`flyto-core` on PyPI) is an execution kernel whose MCP server runs modules and recipes for an agent. 2.26.8 fixes five flaws. `data.csv.write`, `data.json_to_csv`, `file.copy` and `file.move` take the caller's path without the `FLYTO_SANDBOX_DIR` check the 2.26.6 fix gave their siblings (GHSA-2956-977x-2w3r), so a caller can overwrite a shell profile, a recipe or the server's own code (CVE-2026-77312, CVSS 3.1 10.0, CWE-22, GHSA-p34x-fmph-9fjx). The MCP `run_recipe` tool joins `recipe_name` onto the recipe directory with no containment check, so `../` runs a YAML workflow from elsewhere, within the module policy (CVE-2026-77314, 6.3, GHSA-mxcc-cr6x-2mvr). The SSRF guard resolves a host, checks the address and hands back the name, so a DNS answer that changes before aiohttp connects reaches an internal address (CVE-2026-77313 and CVE-2026-77316, 7.1 each, two reports of one gap), and `http.paginate` follows the next-page URL a server returns unchecked (CVE-2026-77315, 8.5). Read in the wheels: 1.0.0 already opens the csv path and copies files as given, 1.13.0 has no SSRF guard and 1.14.2 has the one with the gap, `run_recipe` is an MCP tool in 2.16.1 and `http.paginate` is there in 2.17.0; 2.26.7 has all five, and 2.26.8 adds the path check to the four modules, a containment check to `load_recipe`, a connector that refuses private addresses at connect time and a check of each next link.",
+      "description": "Flyto2 Core (`flyto-core` on PyPI) is an execution kernel whose MCP server runs modules and recipes for an agent. 2.26.7 fixes two CRITICAL flaws and 2.26.8 five more. `image.download` and the other modules that write a download take the caller's `output_dir` with no `FLYTO_SANDBOX_DIR` check, so a server's response is written wherever the process can write (CVE-2026-67429, CVSS 3.1 10.0, CWE-22, GHSA-2956-977x-2w3r). The standalone `flyto-verification` service serves `POST /run` with no credential and posts its result, with `X-Internal-Key: $FLYTO_RUNNER_SECRET`, to the caller's `callback_url` without the target check its runs get, so an unauthenticated caller reaches internal addresses and receives the runner secret (CVE-2026-67426, 9.3, CWE-306, GHSA-jx74-cqjv-2c67). `data.csv.write`, `data.json_to_csv`, `file.copy` and `file.move` take the caller's path without the check the CVE-2026-67429 fix gave their siblings, so a caller can overwrite a shell profile, a recipe or the server's own code (CVE-2026-77312, 10.0, CWE-22, GHSA-p34x-fmph-9fjx). The MCP `run_recipe` tool joins `recipe_name` onto the recipe directory with no containment check, so `../` runs a YAML workflow from elsewhere, within the module policy (CVE-2026-77314, 6.3, GHSA-mxcc-cr6x-2mvr). The SSRF guard resolves a host, checks the address and hands back the name, so a DNS answer that changes before aiohttp connects reaches an internal address (CVE-2026-77313 and CVE-2026-77316, 7.1 each, two reports of one gap), and `http.paginate` follows the next-page URL a server returns unchecked (CVE-2026-77315, 8.5). Read in the wheels: 1.0.0 already opens the csv path and copies files as given, 1.13.0 has no SSRF guard and 1.14.2 has the one with the gap, `run_recipe` is an MCP tool in 2.16.1 and `http.paginate` is there in 2.17.0; 2.26.7 has all five, and 2.26.8 adds the path check to the four modules, a containment check to `load_recipe`, a connector that refuses private addresses at connect time and a check of each next link. `image.download` joins the caller's `output_dir` in 1.0.0 and 2.26.5 and calls `validate_path_with_env_config` in 2.26.7. `core/verification_service.py` is absent from 2.26.4 and ships in 2.26.5 with a `flyto-verification` console script, which binds 127.0.0.1 unless told otherwise (the repository's `Dockerfile.verification` binds 0.0.0.0); 2.26.7 requires a credential on `/run` and checks the callback's destination. The GHSA-2956-977x-2w3r fix is in the v2.26.6 git tag, which PyPI never had.",
       "incident_references": [],
-      "limitations": "Reports `flyto-core` below 2.26.8 where a version is stated: a requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry at the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or claude_desktop_config.json, reporting a range that admits an affected version. `latest` was 2.41.0 on 2026-11-26, so a reference that states none is not reported here; AAK-MCP-FLYTO-CVE-2026-67425-001 (below 2.26.6) reports that one, and each release below its own floor as well. PyPI has no 2.26.6, so 2.26.7 is the release this rule adds. It reads the version, not whether `FLYTO_SANDBOX_DIR` is set, the module policy or who can reach the server. A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
+      "limitations": "Reports `flyto-core` below 2.26.8 where a version is stated: a requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry at the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or claude_desktop_config.json, reporting a range that admits an affected version. `latest` was 2.41.0 on 2026-11-26, so a reference that states none is not reported here; AAK-MCP-FLYTO-CVE-2026-67425-001 (below 2.26.7) reports that one, and each release below its own floor as well. PyPI has no 2.26.6, so 2.26.7 is the one release this rule reports and that rule does not. It reads the version, not whether `FLYTO_SANDBOX_DIR` is set, the module policy or who can reach the server. It names all seven records for every version it reports, though CVE-2026-67426 reaches 2.26.5 alone, the one release with the verification service and without its fix (2026-12-09); whether anyone runs that service is not read. A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
       "maestro_references": [
         "MAESTRO-L3"
       ],
@@ -14633,11 +14702,13 @@
       ],
       "owasp_agentic_references": [
         "ASI02",
+        "ASI03",
         "ASI04",
         "ASI05"
       ],
       "owasp_ast_references": [],
       "owasp_llm_references": [
+        "LLM02:2025",
         "LLM03:2025",
         "LLM05:2025",
         "LLM06:2025"
@@ -14645,7 +14716,9 @@
       "owasp_mcp_references": [
         "MCP05:2025",
         "MCP02:2025",
-        "MCP04:2025"
+        "MCP04:2025",
+        "MCP07:2025",
+        "MCP01:2025"
       ],
       "reference_provenance": {
         "cosai_mcp_references": "derived",
@@ -14653,11 +14726,11 @@
         "nist_ai_600_1_references": "derived",
         "owasp_llm_references": "derived"
       },
-      "remediation": "Upgrade `flyto-core` to 2.26.8 or later and pin it. The vendor has published more advisories without a CVE id since, the last fixed in 2.41.0 (GHSA-3j3m-rp8w-pxpv), so prefer the newest release. Until then, keep the MCP and HTTP servers on localhost, away from agents that read untrusted text, and run them as a user who can write to nothing that matters.",
+      "remediation": "Upgrade `flyto-core` to 2.26.8 or later and pin it. The vendor has published more advisories without a CVE id since, the last fixed in 2.41.0 (GHSA-3j3m-rp8w-pxpv), so prefer the newest release. Until then, keep the MCP and HTTP servers on localhost, away from agents that read untrusted text, and run them as a user who can write to nothing that matters, and keep `flyto-verification` from any caller you do not trust.",
       "rule_id": "AAK-MCP-FLYTO-CVE-2026-77312-001",
       "sarif_name": "Flyto2CoreSandboxAndSsrfGuardGaps",
       "severity": "critical",
-      "title": "Flyto2 Core below 2.26.8: file modules write outside the sandbox, run_recipe loads workflows from anywhere, and the SSRF guard has gaps"
+      "title": "Flyto2 Core below 2.26.8: file modules write outside the sandbox, the verification service runs unauthenticated, run_recipe loads workflows from anywhere, and the SSRF guard has gaps"
     },
     {
       "adversa_references": [
@@ -24946,15 +25019,18 @@
       "auto_fixable": false,
       "category": "supply-chain",
       "cosai_mcp_references": [
+        "MCP-T1",
+        "MCP-T2",
         "MCP-T3",
         "MCP-T11"
       ],
       "cve_references": [
-        "CVE-2026-134293"
+        "CVE-2026-134293",
+        "CVE-2026-121419"
       ],
-      "description": "SurrealDB (`surrealdb/surrealdb`) has an MCP server of its own, `surrealdb/mcp`, which `surreal mcp` starts over stdio and the server has an HTTP route for. Its tools put a caller's table or record name into SurrealQL after `validate_identifier`, whose `consume_backtick_ident` ends a backtick-quoted name at the first backtick, while the SurrealQL lexer reads a backslash before it as part of the name, so an argument with an escaped backtick passes the check as a short name and runs the rest as statements (CVE-2026-134293, CVSS 3.1 8.2, CWE-89, GHSA-cr79-9p8r-p5wx). Checked in the source at each tag: `surrealdb/mcp` is absent at v3.0.5, the check ships in v3.1.0-beta.1 and is the same at v3.3.5, and ec41ae8f15 scans the name as the lexer does in v4.0.0-beta.1 and is not in v3.3.5.",
+      "description": "SurrealDB (`surrealdb/surrealdb`) has an MCP server of its own, `surrealdb/mcp`, which `surreal mcp` starts over stdio and the server has an HTTP route for. Its tools put a caller's table or record name into SurrealQL after `validate_identifier`, whose `consume_backtick_ident` ends a backtick-quoted name at the first backtick, while the SurrealQL lexer reads a backslash before it as part of the name, so an argument with an escaped backtick passes the check as a short name and runs the rest as statements (CVE-2026-134293, CVSS 3.1 8.2, CWE-89, GHSA-cr79-9p8r-p5wx). Checked in the source at each tag: `surrealdb/mcp` is absent at v3.0.5, the check ships in v3.1.0-beta.1 and is the same at v3.3.5, and ec41ae8f15 scans the name as the lexer does in v4.0.0-beta.1 and is not in v3.3.5. Below v3.3.0 the HTTP transport also binds an MCP session to the caller's authentication level and actor id, and for a `DEFINE ACCESS ... TYPE JWT` or `BEARER` method the actor id is the access method's name, the same for every user of it, so a user of that method who holds a victim's `mcp-session-id` passes the per-request check with their own token and runs tools with the victim's roles (CVE-2026-121419, CVSS 3.1 8.1, CWE-269, GHSA-pgh9-49q4-hqcx). Read at the tags: `BoundSubject` takes `session.au.id()` and `verify.rs` builds the actor from the method's name from v3.1.0-beta.1 to v3.3.0-beta.3 and at v3.2.6, as crates.io's 3.2.7 (8 Dec) does; v3.3.0-beta.4 and v3.3.0 scope the identity by the token's own subject.",
       "incident_references": [],
-      "limitations": "Reads image references only: an `image:` value or any other mention of `REPO:TAG` in YAML (compose files, Kubernetes manifests, MCP configs), a Helm values mapping of `repository` (or `registry` + `repository`) and `tag`, Dockerfile and Containerfile `FROM`, and `docker run` arguments in `*mcp*.json`, `claude_desktop_config.json`, `.gemini/settings.json` and `.continue/config.json` (the last two at the project root). A tag that is not a version (`main`, `main-20250617`, `dev`), a digest with no tag, an interpolated tag (`:${VERSION}`, `{{ .Values.tag }}`) and a Helm `tag` left empty (the chart's appVersion decides) state no version and are not reported. A two-part tag such as `0.24` stands for the newest patch on that line and is reported only when the whole line sits below the fixed version. Mirrors under another registry are not matched, and commented-out lines are skipped. Tags from v3.1.0 below v4.0.0 are reported, `-dev` builds, pre-releases and the floating `v3.1`, `v3.2` and `v3.3` included; v4.0.0-beta.1 already has the fix. The one-number tag `v3`, which was v3.3.5 on 2026-11-26, is not read. `latest` (or no tag) is not reported: it was v4.0.1 on 2026-11-26. The rule reads the tag, not whether an MCP client uses the server. A binary from the install script states no version AAK reads, npm's and PyPI's `surrealdb` are client SDKs, and a Cargo.lock that resolves the `surrealdb` crate is left to AAK-KNOWN-VULN-001 after `aak update`. `docker.io/surrealdb/surrealdb` is not matched.",
+      "limitations": "Reads image references only: an `image:` value or any other mention of `REPO:TAG` in YAML (compose files, Kubernetes manifests, MCP configs), a Helm values mapping of `repository` (or `registry` + `repository`) and `tag`, Dockerfile and Containerfile `FROM`, and `docker run` arguments in `*mcp*.json`, `claude_desktop_config.json`, `.gemini/settings.json` and `.continue/config.json` (the last two at the project root). A tag that is not a version (`main`, `main-20250617`, `dev`), a digest with no tag, an interpolated tag (`:${VERSION}`, `{{ .Values.tag }}`) and a Helm `tag` left empty (the chart's appVersion decides) state no version and are not reported. A two-part tag such as `0.24` stands for the newest patch on that line and is reported only when the whole line sits below the fixed version. Mirrors under another registry are not matched, and commented-out lines are skipped. Tags from v3.1.0 below v4.0.0 are reported, `-dev` builds, pre-releases and the floating `v3.1`, `v3.2` and `v3.3` included; v4.0.0-beta.1 already has the fix. The one-number tag `v3`, which was v3.3.5 on 2026-11-26, is not read. `latest` (or no tag) is not reported: it was v4.0.1 on 2026-11-26. The rule reads the tag, not whether an MCP client uses the server. A binary from the install script states no version AAK reads, npm's and PyPI's `surrealdb` are client SDKs, and a Cargo.lock that resolves the `surrealdb` crate is left to AAK-KNOWN-VULN-001 after `aak update`. `docker.io/surrealdb/surrealdb` is not matched. The evidence names CVE-2026-121419 for tags below v3.3.0, and `v3.1` and `v3.2` (the v3.2.7 image on 2026-12-09, which has the flaw); the v3.3.0 pre-releases before beta.4 have it too but read as v3.3.0, so their evidence names CVE-2026-134293 alone. The session flaw needs a JWT or bearer access method and the HTTP route, which the rule does not read (2026-12-09).",
       "maestro_references": [
         "MAESTRO-L3"
       ],
@@ -24963,6 +25039,7 @@
       ],
       "owasp_agentic_references": [
         "ASI02",
+        "ASI03",
         "ASI04",
         "ASI05"
       ],
@@ -24974,7 +25051,8 @@
       ],
       "owasp_mcp_references": [
         "MCP05:2025",
-        "MCP04:2025"
+        "MCP04:2025",
+        "MCP07:2025"
       ],
       "reference_provenance": {
         "cosai_mcp_references": "derived",
@@ -24982,11 +25060,11 @@
         "nist_ai_600_1_references": "derived",
         "owasp_llm_references": "derived"
       },
-      "remediation": "Run `surrealdb/surrealdb` v4.0.0 or later, pinned by version. Until then give MCP clients a database user limited to what they may read, so an injected statement can do no more.",
+      "remediation": "Run `surrealdb/surrealdb` v4.0.0 or later, pinned by version. Until then give MCP clients a database user limited to what they may read, so an injected statement can do no more, and below v3.3.0 do not let users of a JWT or bearer access method reach the HTTP MCP route.",
       "rule_id": "AAK-MCP-SURREALDB-CVE-2026-134293-001",
       "sarif_name": "SurrealdbMcpIdentifierInjection",
       "severity": "high",
-      "title": "SurrealDB image from v3.1.0 below v4.0.0: an escaped backtick in an MCP tool argument injects SurrealQL"
+      "title": "SurrealDB image from v3.1.0 below v4.0.0: an escaped backtick in an MCP tool argument injects SurrealQL, and below v3.3.0 another user's token takes over an MCP session"
     },
     {
       "adversa_references": [

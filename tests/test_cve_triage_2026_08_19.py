@@ -63,7 +63,20 @@ OUT_OF_SCOPE = {
 COLLIDING_NAMES = ("arcadedb", "skywalking", "context7", "pycharm-community")
 
 
-@pytest.mark.parametrize("cve", sorted(OUT_OF_SCOPE))
+# Re-judged since, each by a later section that names the rule now carrying it. The 2026-08-19
+# rows keep their wording as the record of that day's ruling. ArcadeDB's images have been read
+# since 2026-11-26, and on 2026-12-09 the source at the tags put CVE-2026-75845 in the MEDIUM
+# image rule's range (tests/test_cve_batch_2026_12_09_b.py); a Maven coordinate is still not read.
+RE_JUDGED = {"CVE-2026-75845": "AAK-MCP-ARCADEDB-CVE-2026-134327-001"}
+
+
+@pytest.mark.parametrize(("cve", "rule_id"), sorted(RE_JUDGED.items()))
+def test_a_re_judged_cve_is_carried_by_an_image_rule_alone(cve: str, rule_id: str) -> None:
+    assert [rid for rid, rule in RULES.items() if cve in (rule.cve_references or [])] == [rule_id]
+    assert not [p.rule_id for p in _PINS if p.rule_id == rule_id]
+
+
+@pytest.mark.parametrize("cve", sorted(set(OUT_OF_SCOPE) - set(RE_JUDGED)))
 def test_no_rule_claims_an_out_of_scope_cve(cve: str) -> None:
     """Out of scope means no rule references it.
 

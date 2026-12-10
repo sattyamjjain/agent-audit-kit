@@ -456,18 +456,21 @@ def test_the_title_counts_the_outcomes() -> None:
     assert named == {RENAME_RULE}
 
 
-# The 2026-12-09 section, isaacgounton's sqlite-mcp-server out of scope, came later and sits above
-# this one (tests/test_cve_batch_2026_12_09.py).
+# The 2026-12-09 sections, isaacgounton's sqlite-mcp-server out of scope and group b's six
+# flyto-core records and four re-judged, came later and sit above this one
+# (tests/test_cve_batch_2026_12_09.py, tests/test_cve_batch_2026_12_09_b.py).
 _LATER_1209 = re.compile(r"\n## 2026-12-09 \((?:unreleased|v\d+\.\d+\.\d+)\): 1 record the watcher has not filed, "
                          r"isaacgounton's sqlite-mcp-server out of scope")
+_LATER_1209_B = re.compile(r"\n## 2026-12-09 \((?:unreleased|v\d+\.\d+\.\d+)\): 6 records the watcher has not "
+                           r"filed and 4 re-judged, flyto-core's joined to its two rules")
 
 
 def test_the_section_sits_at_the_top_of_the_ledger() -> None:
-    """At the top but for the later 2026-12-09 section, which sits directly above it."""
+    """At the top but for the later 2026-12-09 sections, which sit directly above it."""
     text = LEDGER.read_text(encoding="utf-8")
     match = _HEADING.search(text)
     starts = [m.start() for m in re.finditer(r"\n## \d{4}-\d{2}-\d{2} ", text)
-              if not _LATER_1209.match(text, m.start())]
+              if not (_LATER_1209.match(text, m.start()) or _LATER_1209_B.match(text, m.start()))]
     assert match and starts and match.start() == starts[0]
 
 

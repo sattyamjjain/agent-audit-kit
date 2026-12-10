@@ -177,8 +177,10 @@ def test_the_saved_osv_records_alias_their_cves_and_agree_with_the_floors() -> N
 def test_rule_metadata(rule_id: str) -> None:
     cves, severity, _, mcp = PIN_RULES[rule_id]
     rule = RULES[rule_id]
-    assert rule.cve_references == cves and rule.severity is severity
-    assert rule.category.value == "supply-chain" and rule.owasp_mcp_references == mcp
+    # Records joined later follow these, with their references (CVE-2026-67429 and
+    # CVE-2026-67426 on the Flyto rule, 2026-12-09, tests/test_cve_batch_2026_12_09_b.py).
+    assert rule.cve_references[:len(cves)] == cves and rule.severity is severity
+    assert rule.category.value == "supply-chain" and rule.owasp_mcp_references[:len(mcp)] == mcp
     assert "ASI04" in rule.owasp_agentic_references and "STA-08" in rule.aicm_references
     assert all(cve in rule.description for cve in cves) and "2026-11-26" in rule.limitations
 
@@ -187,7 +189,8 @@ def test_rule_metadata(rule_id: str) -> None:
 def test_fixture_fires_and_its_negative_is_silent(rule_id: str) -> None:
     cves, severity, name, _ = PIN_RULES[rule_id]
     found = [f for f in run_scan(CVES / name / "vulnerable").findings if f.rule_id == rule_id]
-    assert len(found) == 1 and found[0].severity is severity and found[0].cve_references == cves
+    assert len(found) == 1 and found[0].severity is severity
+    assert found[0].cve_references == RULES[rule_id].cve_references and found[0].cve_references[:len(cves)] == cves
     assert found[0].line_number
     assert rule_id not in _ids(CVES / name / "negative")
 
@@ -199,7 +202,7 @@ def test_fixture_fires_and_its_negative_is_silent(rule_id: str) -> None:
     ("1.0.0", True, True),      # csv_write and file.copy take the path as given
     ("2.17.0", True, True),     # http.paginate arrives
     ("2.26.5", True, True),
-    ("2.26.7", True, False),    # past the HIGH rule's 2.26.6 fix, which PyPI never carried
+    ("2.26.7", True, False),    # the HIGH rule's floor since 2026-12-09; PyPI never carried 2.26.6
     ("2.26.8", False, False),   # the four modules, load_recipe, the connector, the next link
     ("2.41.0", False, False),   # `latest` on 2026-11-26
 ])

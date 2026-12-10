@@ -409,6 +409,9 @@ _GROUP_F = re.compile(r"\n## 2026-12-08 \((?:unreleased|v\d+\.\d+\.\d+)\): 3 rec
                       r"an Obot record pinned by a CRITICAL rule")
 _LATER_1209 = re.compile(r"\n## 2026-12-09 \((?:unreleased|v\d+\.\d+\.\d+)\): 1 record the watcher has not filed, "
                          r"isaacgounton's sqlite-mcp-server out of scope")
+# So does the 2026-12-09 group b section (tests/test_cve_batch_2026_12_09_b.py).
+_LATER_1209_B = re.compile(r"\n## 2026-12-09 \((?:unreleased|v\d+\.\d+\.\d+)\): 6 records the watcher has not "
+                           r"filed and 4 re-judged, flyto-core's joined to its two rules")
 
 
 def test_the_section_sits_at_the_top_of_the_ledger() -> None:
@@ -416,7 +419,7 @@ def test_the_section_sits_at_the_top_of_the_ledger() -> None:
     text = LEDGER.read_text(encoding="utf-8")
     match = _HEADING.search(text)
     starts = [m.start() for m in re.finditer(r"\n## \d{4}-\d{2}-\d{2} ", text)
-              if not (_GROUP_F.match(text, m.start()) or _LATER_1209.match(text, m.start()))]
+              if not any(later.match(text, m.start()) for later in (_GROUP_F, _LATER_1209, _LATER_1209_B))]
     assert match and starts and match.start() == starts[0]
 
 
