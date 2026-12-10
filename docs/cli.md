@@ -90,7 +90,7 @@ and which credential is read.
 | Command | What it does | Network |
 |---|---|---|
 | [`aak inspect-ide`](#aak-inspect-ide) | Run AAK and emit IDE-shaped diagnostics (LSP / JSON / text). | Only for a directory PATH with `AAK_FETCH_SERVER_CARD_URL` set, which its scan reads as `aak scan` does; a file PATH and `--serve` check one file as `aak check-file` does and never fetch the card (`--serve` speaks LSP over stdin and stdout) |
-| [`aak proxy`](#aak-proxy) | \[experimental\] Log-and-inspect proxy for one MCP server, Streamable HTTP or stdio. | With `--target`: listens on 127.0.0.1 `--port` and forwards each request to it; `--stdio` connects nowhere |
+| [`aak proxy`](#aak-proxy) | Log-and-inspect proxy for one MCP server, Streamable HTTP or stdio. | With `--target`: listens on 127.0.0.1 `--port` and forwards each request to it; `--stdio` connects nowhere |
 | [`aak kill`](#aak-kill) | Stop the running `aak proxy`, after it confirms it is the recorded process. | Only to 127.0.0.1, to ask the recorded proxy for its PID before signalling it |
 | [`aak parity`](#aak-parity) | Report on @aak.parity.check invocations (Project-Deal-class drift). | No |
 
@@ -121,7 +121,7 @@ and which credential is read.
 | `agent-audit-kit suggest run.sarif --auto-pr` | Apply allow-listed mechanical fixes on a branch and open a **draft** PR |
 | `agent-audit-kit score .` | Security grade (A-F) + SVG badge |
 | `agent-audit-kit update` | Update the vulnerability database, rebuild the malicious-release feed from OSV (`--github-malware` adds GitHub's malware advisories; needs a token), and rebuild the advisory feed from OSV's PyPI, npm, Go and crates.io exports and NVD's CNA records (`--nvd-days`) |
-| `agent-audit-kit proxy --target URL` | Experimental: log and inspect the traffic to one Streamable HTTP MCP server, forwarding it unchanged ([guide](proxy.md)) |
+| `agent-audit-kit proxy --target URL` | Log and inspect the traffic to one Streamable HTTP MCP server, forwarding it unchanged ([guide](proxy.md)) |
 | `agent-audit-kit kill` | Stop that proxy, once it confirms its PID |
 | `agent-audit-kit export-rules --out rules.json` | Write deterministic rule bundle + SHA-256 (Sigstore-signable) |
 | `agent-audit-kit verify-bundle rules.json [--signature rules.json.sigstore.json] [--tag vX.Y.Z]` | Verify the bundle's digest, or its Sigstore signature and that release.yml signed it (needs `[verify]`) |
@@ -673,7 +673,7 @@ No options.
 
 ### `aak proxy`
 
-\[experimental\] Log-and-inspect proxy for one MCP server, Streamable HTTP or stdio.
+Log-and-inspect proxy for one MCP server, Streamable HTTP or stdio.
 
 `aak proxy [OPTIONS] [-- CMD [ARGS]...]`
 

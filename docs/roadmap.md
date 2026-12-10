@@ -275,8 +275,6 @@ measured, their precision there is not: no corpus on hand held such a file.
 - The MCP Registry listing and the assistant directory submissions, after the
   first release.
 - The MDM scripts have not run in a Jamf, Kandji or Intune tenant.
-- `aak proxy` stays experimental until the TypeScript SDK client passes its
-  real-client test. The Python SDK client passes.
 - The CI templates for GitLab, Azure Pipelines, Jenkins, Bitbucket, CircleCI and
   Tekton have not run on those services.
 

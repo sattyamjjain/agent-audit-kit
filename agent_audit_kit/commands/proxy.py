@@ -109,7 +109,7 @@ def _stop_on_sigterm(_signum: int, _frame: FrameType | None) -> None:
 @click.argument("command", nargs=-1, type=click.UNPROCESSED, metavar="[-- CMD [ARGS]...]")
 def proxy_cmd(target: str | None, stdio: bool, name: str | None, port: int, log_path: Path | None, log_bodies: bool,
               no_inspect: bool, idle_timeout: float, command: tuple[str, ...]) -> None:
-    """[experimental] Log-and-inspect proxy for one MCP server, Streamable HTTP or stdio.
+    """Log-and-inspect proxy for one MCP server, Streamable HTTP or stdio.
     Forwards everything unchanged; never blocks.
 
     HTTP: `aak proxy --target URL`, then point the MCP client at the printed
@@ -126,8 +126,6 @@ def proxy_cmd(target: str | None, stdio: bool, name: str | None, port: int, log_
 
     Either way each JSON-RPC message is logged without argument values or
     results, and tools/list results are checked for poisoned tool descriptions.
-    Experimental until a second MCP client implementation passes its
-    real-client test.
     """
     ctx = click.get_current_context()
     if stdio or command:
@@ -169,7 +167,7 @@ def _run_stdio(command: tuple[str, ...], name: str, log_path: Path | None, log_b
         click.echo(f"aak proxy: cannot open the event log {log}: {exc}", err=True)
         sys.exit(EXIT_ERROR)
     # stdout carries the server's messages alone, so every note goes to stderr.
-    click.echo(f"aak proxy [experimental] relaying stdio for {proxy.config.server_name}; event log: {log}",
+    click.echo(f"aak proxy relaying stdio for {proxy.config.server_name}; event log: {log}",
                err=True)
     if log_bodies:
         click.echo("WARNING: --log-bodies is on: the event log holds every message in full, "
@@ -220,7 +218,7 @@ def _announce(server: ProxyServer, log: Path, log_bodies: bool) -> None:
         click.echo(f"NOTE: another proxy (PID {earlier[0]}, port {earlier[1]}) is running; "
                    "`aak kill` will now stop this one.", err=True)
     _write_pid_file(pid_path, server.port)
-    click.echo(f"aak proxy [experimental] listening on http://127.0.0.1:{server.port}/")
+    click.echo(f"aak proxy listening on http://127.0.0.1:{server.port}/")
     click.echo(f"  forwarding to {server.target.display}")
     click.echo(f"  event log: {log}")
     if log_bodies:

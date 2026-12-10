@@ -80,6 +80,28 @@ jobs:
       - name: Verify score
         run: agent-audit-kit score .
 
+      # `aak proxy`'s real-client tests with the second, independent MCP client,
+      # the TypeScript SDK at the version the fixture's lockfile pins, on one leg.
+      # Last, so the suite and the self-scans above never see its node_modules.
+      # AAK_TEST_TS_CLIENT=required makes a skip fail: docs/proxy.md states that
+      # this client passes, and a skipped test would leave that unchecked.
+      - name: Set up Node.js (proxy TypeScript client)
+        if: matrix.python-version == '3.12'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+
+      - name: Install the pinned MCP TypeScript SDK client
+        if: matrix.python-version == '3.12'
+        working-directory: tests/fixtures/proxy_stdio/ts_client
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Proxy real-client tests (TypeScript SDK client)
+        if: matrix.python-version == '3.12'
+        env:
+          AAK_TEST_TS_CLIENT: required
+        run: pytest -v --tb=short -p no:cacheprovider tests/test_proxy_stdio_real_client.py tests/test_proxy_real_client.py
+
   # The suite on Windows and macOS, one Python each; the Linux legs above keep the
   # version spread. Labels are pinned, as ubuntu-24.04 is above, so an image
   # change arrives as a commit here rather than as a red build.

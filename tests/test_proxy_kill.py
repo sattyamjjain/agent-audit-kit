@@ -131,7 +131,7 @@ def test_aak_proxy_runs_until_aak_kill_stops_it(tmp_path: Path) -> None:
             process.kill()
             process.communicate()
     assert process.returncode == 0, err
-    assert f"listening on http://127.0.0.1:{record['port']}/" in out and "[experimental]" in out
+    assert f"aak proxy listening on http://127.0.0.1:{record['port']}/" in out and "experimental" not in out
     assert "aak proxy stopped." in out
     assert not pid_path.exists()
     events = [json.loads(line)["event"] for line in log.read_text(encoding="utf-8").splitlines()]

@@ -9,13 +9,12 @@ proxy, each started the way an MCP client config starts a server, with
   in both of its modes: "legacy" (`initialize`) and "auto", which speaks
   2026-07-28 (`server/discover`, per-request `_meta`);
 - the MCP TypeScript SDK client (`@modelcontextprotocol/client`, pinned in
-  tests/fixtures/proxy_stdio/ts_client/package.json), only where it is already
-  installed: `npm install` in that directory, and Node.js on PATH. Nothing here
-  installs it; without it the test skips and says how.
+  tests/fixtures/proxy_stdio/ts_client/), the second, independent client
+  implementation, where it is installed (tests/_mcp_ts_client.py says how, and
+  how CI makes sure it ran rather than skipped).
 
 Each session also runs against the server directly, and the two must see the
-same things. The proxy stays experimental until the TypeScript client has
-passed here (the second, independent client implementation).
+same things.
 """
 
 from __future__ import annotations
@@ -24,14 +23,13 @@ import asyncio
 import importlib.metadata
 import json
 import os
-import shutil
-import subprocess
 import sys
 from pathlib import Path
 from typing import Any
 
 import pytest
 
+import _mcp_ts_client as ts_client
 from _live import gone
 
 SDK_ERROR: str | None
@@ -51,8 +49,6 @@ except Exception as exc:  # the SDK, a 2.x name, or a package it needs did not i
 REPO = Path(__file__).resolve().parents[1]
 FIXTURES = Path(__file__).parent / "fixtures" / "proxy_stdio"
 SERVER = FIXTURES / "sdk_server.py"
-TS_CLIENT_DIR = FIXTURES / "ts_client"
-TS_PACKAGE = "@modelcontextprotocol/client"
 # A value no log line may hold: the echo tool's argument, and so its result.
 ARGUMENT = "stdio-roundtrip-value-7c2a"
 TIMEOUT = 60.0
@@ -178,45 +174,13 @@ def _check_logs(logs: list[tuple[list[dict[str, Any]], str]], handshake: str) ->
 # -- the TypeScript SDK client ------------------------------------------------------
 
 
-def _ts_pin() -> str:
-    package = json.loads((TS_CLIENT_DIR / "package.json").read_text(encoding="utf-8"))
-    return str(package["dependencies"][TS_PACKAGE])
-
-
-def _ts_problem() -> str | None:
-    """Why the TypeScript client cannot run here, or None."""
-    if SDK_ERROR is not None:
-        return f"the server side needs MCP Python SDK 2.x: {SDK_ERROR}"
-    if shutil.which("node") is None:
-        return "Node.js is not on PATH"
-    installed = TS_CLIENT_DIR / "node_modules" / TS_PACKAGE / "package.json"
-    pin = _ts_pin()
-    if not installed.is_file():
-        return f"{TS_PACKAGE} {pin} is not installed; run `npm install` in {TS_CLIENT_DIR.relative_to(REPO)}"
-    version = json.loads(installed.read_text(encoding="utf-8")).get("version")
-    if version != pin:
-        return f"{TS_PACKAGE} {version} is installed where the test pins {pin}; run `npm install` there again"
-    return None
-
-
-def _ts_run(command: list[str], mode: str, tmp_path: Path, label: str) -> dict[str, Any]:
-    with (tmp_path / f"{label}.err").open("w", encoding="utf-8") as errlog:
-        done = subprocess.run(
-            ["node", str(TS_CLIENT_DIR / "client.mjs"), mode, ARGUMENT, *command],
-            stdout=subprocess.PIPE, stderr=errlog, env=_env(), timeout=TIMEOUT, check=False,
-        )
-    error = (tmp_path / f"{label}.err").read_text(encoding="utf-8")
-    assert done.returncode == 0, f"the TypeScript client failed ({label}, {mode}):\n{error}"
-    return dict(json.loads(done.stdout.decode("utf-8").strip().splitlines()[-1]))
-
-
 @pytest.mark.parametrize("mode", ["legacy", "auto"])
 def test_typescript_sdk_client_through_the_stdio_proxy(tmp_path: Path, mode: str) -> None:
-    problem = _ts_problem()
-    if problem is not None:
-        pytest.skip(f"TypeScript SDK client: {problem}")
-    direct = _ts_run(_command(tmp_path / "direct.pid", False), mode, tmp_path, "direct")
-    proxied = _ts_run(_command(tmp_path / "proxied.pid", True), mode, tmp_path, "proxied")
+    ts_client.require(SDK_ERROR)
+    direct = ts_client.run(mode, ARGUMENT, _command(tmp_path / "direct.pid", False), _env(),
+                           tmp_path / "direct.err", TIMEOUT)
+    proxied = ts_client.run(mode, ARGUMENT, _command(tmp_path / "proxied.pid", True), _env(),
+                            tmp_path / "proxied.err", TIMEOUT)
 
     assert proxied == direct
     assert proxied["tools"] == ["count", "echo", "notes"]

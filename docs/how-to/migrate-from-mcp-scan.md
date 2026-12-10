@@ -32,7 +32,7 @@ README.
 | `--scan-all-users` | none: AAK reads the user that runs it. The osquery pack in [Fleet inventory](../fleet.md) reads every user's config files across machines |
 | `--storage-file FILE` | none: AAK keeps no record of past scans. To catch a tool that changes after you approved it, `aak pin` writes hashes to a file in the project and `aak verify` compares ([Pin and verify](pin-and-verify.md)) |
 | Background mode (MDM), reporting to a Snyk instance | [Fleet inventory](../fleet.md): Jamf, Kandji and Intune scripts and `aak inventory merge`, with no AAK server to report to |
-| Agent Guard (hooks that check agent activity through Snyk's service) | [Config-gate hooks](../config-gate.md), offline: they judge an agent's edit to an agent config, and a package launch or install it is about to run, before it happens. [`aak proxy`](../proxy.md) logs and inspects one server's traffic; it is experimental and blocks nothing |
+| Agent Guard (hooks that check agent activity through Snyk's service) | [Config-gate hooks](../config-gate.md), offline: they judge an agent's edit to an agent config, and a package launch or install it is about to run, before it happens. [`aak proxy`](../proxy.md) logs and inspects one server's traffic and blocks nothing |
 
 ## What AAK does not do
 

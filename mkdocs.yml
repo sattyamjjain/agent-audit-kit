@@ -55,7 +55,7 @@ nav:
       - "Scan a container image's files": scan-image-rootfs.md
       - 'LLM scan (opt-in, network)': llm-scan.md
       - 'Live enumeration (opt-in)': live.md
-      - 'MCP proxy (experimental)': proxy.md
+      - 'MCP proxy': proxy.md
       - Session transcripts: session-transcripts.md
       - Build an evidence bundle: evidence.md
       - Verify a release: verify.md

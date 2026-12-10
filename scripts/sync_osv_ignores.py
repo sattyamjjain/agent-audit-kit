@@ -14,7 +14,8 @@ Usage::
     python scripts/sync_osv_ignores.py --check  # exit 1 if any is missing, stale or edited
 
 Only ``tests/fixtures`` is covered: a manifest anywhere else is the project's own and
-stays scanned. ``MANIFEST_NAMES`` and ``MANIFEST_GLOBS`` are the lockfile and manifest
+stays scanned. So does a fixture in ``SCANNED_FIXTURES``, whose lockfile CI installs and
+runs, so a vulnerability in it is the project's own. ``MANIFEST_NAMES`` and ``MANIFEST_GLOBS`` are the lockfile and manifest
 names OSV-Scanner reads; a fixture in a format not listed here is still reported.
 """
 from __future__ import annotations
@@ -38,6 +39,10 @@ MANIFEST_NAMES = frozenset({
     "pnpm-lock.yaml", "poetry.lock", "pom.xml", "pubspec.lock", "pylock.toml",
     "renv.lock", "stack.yaml.lock", "uv.lock", "verification-metadata.xml", "yarn.lock",
 })
+
+#: Fixture directories, relative to ``tests/fixtures``, whose lockfile is a real dependency
+#: that CI installs and runs (``npm ci`` in ci.yml): they get no override and stay scanned.
+SCANNED_FIXTURES = frozenset({"proxy_stdio/ts_client"})
 
 #: Name patterns OSV-Scanner also extracts from (it reads any ``*requirements*.txt``).
 MANIFEST_GLOBS = ("*requirements*.txt", "*.csproj", "*.cdx.json", "*.spdx.json")
@@ -76,8 +81,11 @@ def manifest_dirs(fixtures: Path = FIXTURES) -> set[Path]:
         The directories, as absolute paths.
     """
     found: set[Path] = set()
+    scanned = {fixtures / rel for rel in SCANNED_FIXTURES}
     for path in fixtures.rglob("*"):
-        if path.is_file() and not path.is_symlink() and is_manifest(path.name):
+        if "node_modules" in path.relative_to(fixtures).parts:
+            continue
+        if path.is_file() and not path.is_symlink() and is_manifest(path.name) and path.parent not in scanned:
             found.add(path.parent)
     return found
 
