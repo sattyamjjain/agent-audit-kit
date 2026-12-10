@@ -122,6 +122,7 @@ AUTOGPT_OLD = "AAK-AUTOGPT-CVE-2026-130178-001"
 LITELLM_PIN = "AAK-MCP-LITELLM-CVE-2026-136535-001"
 LITELLM_OLD = ("AAK-MCP-LITELLM-CVE-2026-59822-001", "AAK-MCP-LITELLM-CVE-2026-114612-001",
                "AAK-MCP-LITELLM-CVE-2026-40217-001")
+_LITELLM_HERE = {LITELLM_PIN, *LITELLM_OLD}
 AUTOGPT_PINS = (AUTOGPT_MCP_PIN, AUTOGPT_REDIRECT_PIN)
 AUTOGPT_IMAGE = "significantgravitas/autogpt"
 
@@ -293,7 +294,10 @@ def test_image_rows() -> None:
 def test_the_older_rows_stand() -> None:
     (old,) = [p for p in container_image_pins._PINS if p.rule_id == AUTOGPT_OLD]
     assert (old.introduced, old.floor) == ((0, 7, 1), (0, 9, 0))
-    litellm = {p.rule_id: (p.floor, p.introduced) for p in mcp_cve_pins_2026_07._PINS if p.names == ("litellm",)}
+    # Only this batch's rows and the three before it: later batches add litellm rows of their own
+    # (CVE-2026-147683 on 2026-12-10), each pinned by its own test file.
+    litellm = {p.rule_id: (p.floor, p.introduced) for p in mcp_cve_pins_2026_07._PINS
+               if p.names == ("litellm",) and p.rule_id in _LITELLM_HERE}
     assert litellm == {
         LITELLM_OLD[0]: ((1, 84, 0), None),
         LITELLM_OLD[1]: ((1, 100, 4), (1, 87, 0)),
@@ -374,10 +378,14 @@ def test_litellm_requirements(tmp_path: Path, line: str, fires: bool) -> None:
     assert (LITELLM_PIN in _pin_ids(_requirements(tmp_path, line))) is fires
 
 
+def _litellm_here(root: Path) -> set[str]:
+    return set(_pin_ids(root)) & _LITELLM_HERE
+
+
 def test_litellm_beside_the_older_rows(tmp_path: Path) -> None:
-    assert set(_pin_ids(_requirements(tmp_path / "a", "litellm==1.88.0"))) == {LITELLM_PIN, LITELLM_OLD[1]}
-    assert set(_pin_ids(_requirements(tmp_path / "b", "litellm==1.103.11"))) == {LITELLM_PIN}
-    assert set(_pin_ids(_requirements(tmp_path / "c", "litellm"))) == {LITELLM_OLD[0]}
+    assert _litellm_here(_requirements(tmp_path / "a", "litellm==1.88.0")) == {LITELLM_PIN, LITELLM_OLD[1]}
+    assert _litellm_here(_requirements(tmp_path / "b", "litellm==1.103.11")) == {LITELLM_PIN}
+    assert _litellm_here(_requirements(tmp_path / "c", "litellm")) == {LITELLM_OLD[0]}
 
 
 def test_litellm_uvx_lockfile_and_npm_twin(tmp_path: Path) -> None:

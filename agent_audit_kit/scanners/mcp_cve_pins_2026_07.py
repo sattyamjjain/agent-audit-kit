@@ -654,6 +654,22 @@ available) before shipping:
   - nocodb                         >= 0.263.2, no fixed npm release  (CVE-2026-47388; the MCP
     readAttachment tool read any stored path. The fix shipped in the 2026.05.1 image, and
     npm's `nocodb` ends at 0.301.3, so an unversioned reference is reported; npm only)
+  - @mobilenext/mobile-mcp         0.0.18 <= v < 0.0.51  (CVE-2026-108391; `--port` serves SSE
+    on every interface with no authentication. npm only, a stated version required)
+  - auth-fetch-mcp                 3.0.1 <= v < 3.0.4  (CVE-2026-77625; redirects and a second
+    DNS lookup pass the SSRF guard. The advisory's range, not NVD's 3.0.3; npm only, a stated
+    version required)
+  - pydantic-ai-harness            0.24.0 <= v < 0.80.0  (CVE-2026-148141; requests that skip
+    the browser egress policy. PyPI only, a stated version required)
+  - pydantic-ai, pydantic-ai-slim  2.57.0 <= v < 2.80.0  (CVE-2026-148142; hook-added values in
+    an MCP App tool's input reach the frontend. PyPI only, a stated version required)
+  - litellm                        1.81.9 <= v < 1.89.0  (CVE-2026-147683; `/public/mcp_hub`
+    lists flagged MCP servers without authentication. PyPI only, a stated version required)
+  - context-mode                   0.9.18 <= v < 2.0.0  (CVE-2026-147799, the deny check skips
+    the project's rules without CLAUDE_PROJECT_DIR, and five records fixed by the same 2.0.0,
+    each named from its own release: CVE-2026-147798 and CVE-2026-147800 from 1.0.0,
+    CVE-2026-147797 from 1.0.104, CVE-2026-147795 from 1.0.127, CVE-2026-147796 from
+    1.0.164. npm only, a stated version required)
 
 CVEs without a pinnable PyPI/npm artifact (aerostack-mcp SSRF, MaxKB stdio
 command-injection, mastergo-magic-mcp path-traversal/SSRF with no vendor fix,
@@ -696,7 +712,9 @@ from agent_audit_kit.scanners._manifest_deps import (
     declaration_lines,
     declarations,
 )
-from agent_audit_kit.scanners._versions import TOP, ZERO, Spans, admits, intersect, intersect_all, parse_range
+from agent_audit_kit.scanners._versions import (
+    TOP, ZERO, Spans, admits, intersect, intersect_all, next_patch, parse_range,
+)
 from agent_audit_kit.scanners.supply_chain import (
     _LOCKFILES,
     _PNPM_ENTRY_RE,
@@ -805,6 +823,20 @@ class _Pin:
     # fixed CVE-2026-47388 only in an image tag, above every npm version. `aak fix` would
     # write a floor npm cannot resolve, so the rule is left out of the raise.
     no_release: bool = False
+    # The records a rule carries, each with the release it begins at, when they share the
+    # fix but not the start. The evidence then names only the records a declaration
+    # admits, as an image row's `cves` do, so a release that predates a flaw's code is not
+    # said to have it. Empty (every other pin): the evidence names no record.
+    records: tuple[tuple[str, _Ver], ...] = ()
+
+
+def _records_admitted(pin: _Pin, spans: Spans | None) -> str:
+    """The evidence's closing sentence naming the records `spans` admits, or ""."""
+    if not pin.records:
+        return ""
+    hi = pin.floor or TOP
+    named = [cve for cve, lo in pin.records if spans is None or admits(spans, lo, hi)]
+    return f" Affected by: {', '.join(named)}." if named else ""
 
 
 _PINS: tuple[_Pin, ...] = (
@@ -3806,6 +3838,83 @@ _PINS: tuple[_Pin, ...] = (
          fix_label="no npm release: 0.301.3, the newest, has no ownership check; the "
                    "`nocodb/nocodb` image is fixed from 2026.05.1 (affected from 0.263.2)",
          ecosystem="js", no_release=True),
+    # --- 2026-12-10: issues 1390 and 1393 ---
+    # Mobile Next (npm `@mobilenext/mobile-mcp`): `--port` starts the SSE transport with
+    # `app.listen(port, ...)`, which binds every interface with no authentication while the
+    # log names localhost (CVE-2026-108391, HIGH, GHSA-7fcv-4hr6-54fw). Read at the tags and
+    # in npm's bundles: 0.0.16 and 0.0.17 serve stdio alone; 0.0.18 adds the SSE server and
+    # `--port`; 0.0.50 still listens with no host; 0.0.51 (f223952d) replaces `--port` with
+    # `--listen [host:]port`, localhost by default, and checks MOBILEMCP_AUTH. The default
+    # stdio transport is not affected, and the row reads the version, not the arguments.
+    # `latest` (1.0.21) is fixed. npm's unscoped `mobile-mcp` is another project.
+    _Pin("AAK-MCP-MOBILEMCP-CVE-2026-108391-001", "@mobilenext/mobile-mcp",
+         ("@mobilenext/mobile-mcp",), (0, 0, 51), introduced=(0, 0, 18),
+         fix_label="0.0.51 (affected from 0.0.18, where the SSE transport arrives)",
+         requires_version=True, ecosystem="js"),
+    # auth-fetch-mcp: from 3.0.1 `assertSafeUrl` checks the URL's resolved addresses, then
+    # `page.goto` and `ctx.request.get` follow redirects unchecked and resolve the name again
+    # (CVE-2026-77625, GHSA-8252-gw22-5q42). Read in npm's dist: 3.0.0 has no guard; 3.0.1
+    # and 3.0.2 follow redirects; 3.0.3 sets `maxRedirects: 0` and checks each hop in
+    # `page.route` but still connects by name; 3.0.4 (1c22e16) routes every connection through
+    # a local proxy that dials the checked address (`startSafeProxy`, dist/proxy.js). The
+    # advisory's remediation update of 2026-10-02 moved the range to 3.0.3 and earlier,
+    # against NVD's "fixed in 3.0.3", and GHSA-67hq-w896-f782 (no CVE) gives 3.0.1 below
+    # 3.0.4 for the rebinding half. Its own rule beside the CVE-2026-49857 row, a later fix.
+    # `latest` (4.0.0) is fixed; PyPI has no package of that name.
+    _Pin("AAK-MCP-AUTHFETCH-CVE-2026-77625-001", "auth-fetch-mcp", ("auth-fetch-mcp",),
+         (3, 0, 4), introduced=(3, 0, 1), fix_label="3.0.4 (affected from 3.0.1)",
+         requires_version=True, ecosystem="js"),
+    # --- 2026-12-10: records the watcher has not filed ---
+    # Pydantic AI Harness: redirect hops, worker traffic, speculation-rules prefetches and a
+    # policy that overrides only `refuse` skip PlaywrightBrowser's and CDPBrowser's egress
+    # policy (CVE-2026-148141, HIGH, GHSA-7rc6-jpf2-2wcw). Read in the wheels: 0.23.0 has no
+    # `playwright` capability, 0.24.0 adds it, 0.74.0 adds `cdp_browser`; 0.79.0 has none of
+    # the fixes; 0.80.0 checks every request through CDP `Fetch.enable`, handles worker
+    # targets and drops speculation rules. Fixed later than the three older harness rows, so
+    # its own rule. `latest` (0.80.0) is fixed. Not on npm. Not an MCP surface.
+    _Pin("AAK-PYDANTICAI-HARNESS-CVE-2026-148141-001", "pydantic-ai-harness",
+         ("pydantic-ai-harness",), (0, 80, 0), introduced=(0, 24, 0),
+         fix_label="0.80.0 (affected from 0.24.0)", requires_version=True, ecosystem="py"),
+    # Pydantic AI: from 2.57.0 an MCP Apps tool's input, sent to the chat frontend as
+    # `toolInput`, is copied from the executed arguments, so values a capability hook or a
+    # wrapper toolset added reach the browser (CVE-2026-148142, MEDIUM, GHSA-h696-j8vf-685g).
+    # Read in the `pydantic-ai-slim` wheels: 2.56.0 has no `_mcp_apps.py`; 2.57.0 and 2.79.0
+    # deep-copy `tool_args`; 2.80.0 keeps only what the model's call carried. `pydantic-ai`
+    # requires its own version of `pydantic-ai-slim`. `latest` (2.80.0) is fixed.
+    _Pin("AAK-PYDANTICAI-CVE-2026-148142-001", "pydantic-ai / pydantic-ai-slim",
+         ("pydantic-ai", "pydantic-ai-slim"), (2, 80, 0), introduced=(2, 57, 0),
+         fix_label="2.80.0 (affected from 2.57.0)", requires_version=True, ecosystem="py"),
+    # LiteLLM: from 1.81.9 `/public/mcp_hub`, served without authentication, also lists every
+    # MCP server flagged `available_on_public_internet`, and 1.88.6 flags them by default
+    # (CVE-2026-147683, MEDIUM, GHSA-28j3-9x3h-556f, a repository advisory). Read in the
+    # wheels: 1.81.8 lists the admin's `public_mcp_servers` alone; 1.89.0 adds
+    # `public_mcp_hub_strict_whitelist`, true by default. Its own rule: no LiteLLM row has
+    # this range, and the 136535 row (below 1.104.0, HIGH) reports every affected release
+    # for another flaw. `latest` (1.113.1) is fixed. npm's `litellm` is another project.
+    _Pin("AAK-MCP-LITELLM-CVE-2026-147683-001", "litellm", ("litellm",), (1, 89, 0),
+         introduced=(1, 81, 9), fix_label="1.89.0 (affected from 1.81.9)",
+         requires_version=True, ecosystem="py"),
+    # context-mode (npm, mksglu/context-mode): from 0.9.18 the MCP server's command deny
+    # check reads the project's `.claude/settings*.json` only when CLAUDE_PROJECT_DIR is set
+    # (CVE-2026-147799, MEDIUM, VulnCheck). Five more VulnCheck records of 2026-12-09 share
+    # the 2.0.0 fix and start later, read in npm's tarballs: the PreToolUse hook's build-tool
+    # redirect echoes a command with only `\` and `"` escaped (CVE-2026-147798, HIGH) and the
+    # session hooks replay `.claude/` reads and FAIL lines as rules and errors
+    # (CVE-2026-147800, MEDIUM), both absent at 0.9.22 and present at 1.0.0; `classifyIp`,
+    # the fetch tool's guard, unwraps only a dotted IPv4-mapped address (CVE-2026-147797,
+    # HIGH), from 1.0.104 (1.0.103 fetches with no guard); the hook imports the module
+    # CONTEXT_MODE_SECURITY_BUNDLE_PATH names (CVE-2026-147795, HIGH), from 1.0.127; and the
+    # file tool's project boundary takes `Read(...)` allow rules from the project's own
+    # settings (CVE-2026-147796, MEDIUM), from 1.0.164. 1.0.169 (the last 1.x) has all six,
+    # and 2.0.0 and its `next` prereleases are a rewrite without any of the code. One fix,
+    # one row, HIGH; `records` names each record from its own release. `latest` (2.2.11) is
+    # fixed. PyPI's `context-mode` is another project.
+    _Pin("AAK-MCP-CONTEXTMODE-CVE-2026-147799-001", "context-mode", ("context-mode",),
+         (2, 0, 0), introduced=(0, 9, 18), fix_label="2.0.0 (affected from 0.9.18)",
+         requires_version=True, ecosystem="js",
+         records=(("CVE-2026-147799", (0, 9, 18)), ("CVE-2026-147798", (1, 0, 0)),
+                  ("CVE-2026-147800", (1, 0, 0)), ("CVE-2026-147797", (1, 0, 104)),
+                  ("CVE-2026-147795", (1, 0, 127)), ("CVE-2026-147796", (1, 0, 164)))),
 )
 
 # The manifests and lockfiles at the project root, then every MCP server config
@@ -4333,11 +4442,11 @@ def _repo_findings(rel: str, file_name: str, text: str) -> list[Finding]:
 
 
 def _evidence(pin: _Pin, declaration: Declaration) -> str:
-    stated = parse_range(declaration.version, declaration.dialect) is not None
-    how = "" if stated else ", which states no version AAK can read"
+    spans = parse_range(declaration.version, declaration.dialect)
+    how = "" if spans is not None else ", which states no version AAK can read"
     return (
         f"{pin.display} referenced as {declaration.text!r}{how} — fixed in "
-        f"{pin.fix_label}; pin the patched release."
+        f"{pin.fix_label}; pin the patched release.{_records_admitted(pin, spans)}"
     )
 
 
@@ -4424,7 +4533,8 @@ def _lockfile_findings(path: Path, rel: str, text: str) -> list[Finding]:
             pin.rule_id,
             rel,
             f"{pin.display} resolves to {shown} in {path.name} — fixed "
-            f"in {pin.fix_label}; upgrade and re-lock.",
+            f"in {pin.fix_label}; upgrade and re-lock."
+            f"{_records_admitted(pin, ((version, next_patch(version)),))}",
             _lockfile_line(entries, filename, pin.names, version),
         ))
     return findings

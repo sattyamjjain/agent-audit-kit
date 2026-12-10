@@ -110,6 +110,11 @@ Plugged.in, a web app that manages MCP servers, ships on Docker Hub as
 other projects. joinly, an MCP server that sends a bot into video meetings, ships as
 `ghcr.io/joinly-ai/joinly`, tagged `vX.Y.Z` by release with `-cuda` and `-lite` builds;
 PyPI's `joinly` is another project, and `joinly-client` is joinly's client.
+Turbo EA, an enterprise architecture tool, serves its MCP server as
+`ghcr.io/vincentmakes/turbo-ea/mcp-server`, tagged `X.Y.Z` by release; it is not on PyPI or
+npm, and GitHub's advisory lists it under no registry. Hermes Agent's gateway image
+`nousresearch/hermes-agent` is tagged by release date (`v2026.8.13`) until v2026.9.24 and by
+version after it.
 Agenta, an LLMOps platform for agents, serves its API as `ghcr.io/agenta-ai/agenta-api`,
 tagged `vX.Y.Z` by release; PyPI's `agenta` is its SDK, which carries no API code. Kiro
 Crew, Amazon's agent orchestration layer for Kiro CLI, ships as wheels from its own
@@ -249,11 +254,21 @@ _PINS: tuple[_ImagePin, ...] = (
     ),
     # NVD scopes both "up to and including 2.4.22". There is no fixed release, and
     # 2.4.22 is the newest image tag, so the floor is the next patch number.
+    # CVE-2026-149102 (MEDIUM, VulnCheck) joined on 2026-12-10: `apiKeys.create` binds the
+    # key to a request-supplied `user_id` from v2.2.0, where the schema adds the field
+    # (v2.1.1 binds the caller), through v2.4.22; ec54ade7 (2026-11-12) on `ai-dev` drops
+    # it, in no tag. The rows split at 2.2.0 so only tags that carry it name it. On
+    # 2026-12-10 `latest`, `2`, `2.4` and `2.4.22` were still one digest.
+    _ImagePin(
+        "AAK-MCP-METAMCP-CVE-2026-79538-001", "MetaMCP", "ghcr.io/metatool-ai/metamcp",
+        (2, 2, 0), "up to and including 2.4.22", "No fixed release yet.",
+        ("CVE-2026-79538", "CVE-2026-79537"),
+    ),
     _ImagePin(
         "AAK-MCP-METAMCP-CVE-2026-79538-001", "MetaMCP", "ghcr.io/metatool-ai/metamcp",
         (2, 4, 23), "up to and including 2.4.22", "No fixed release yet.",
-        ("CVE-2026-79538", "CVE-2026-79537"),
-        floating_affected=True,
+        ("CVE-2026-79538", "CVE-2026-79537", "CVE-2026-149102"),
+        floating_affected=True, introduced=(2, 2, 0),
     ),
     # NVD: "before 0.0.109"; GHSA-39j3-6x3x-8rcr names 0.0.109 as patched.
     _ImagePin(
@@ -1565,10 +1580,21 @@ _PINS: tuple[_ImagePin, ...] = (
     # metadata advertises it, in v3.8.12-alpha.1 and later. NVD's commit link, 3083e410, is the
     # July commit that added the mismatch check. Docker Hub has no v3.7.3 pre-release image;
     # `latest` was the v3.8.12 digest on 2026-12-08. A different flaw from the rows above.
+    # CVE-2026-147633 (MEDIUM, GHSA-jv63-p3xp-hf58) shares the 3.8.12 fix and joins it from
+    # v3.8.9 (2026-12-10): the MCP `pdf` tool walks a PDF's page tree with no cycle check, so a
+    # cyclic tree ends the kernel. Read at the tags: kernel/mcp/tools/pdf.go is absent at v3.8.8
+    # and arrives in v3.8.9 (eb659416); 7a3da7ac adds `checkPDFImagePageTree`, in v3.8.12 and not
+    # v3.8.11 or v3.8.12-alpha.1. One row per stretch, so the evidence names it only from v3.8.9;
+    # HIGH throughout, since CVE-2026-145600 covers every tag.
     _ImagePin(
         "AAK-MCP-SIYUAN-CVE-2026-145600-001", "SiYuan", "b3log/siyuan",
-        (3, 8, 12), "from 3.7.3 below 3.8.12", "Fixed in 3.8.12.",
+        (3, 8, 9), "from 3.7.3 below 3.8.12", "Fixed in 3.8.12.",
         ("CVE-2026-145600",), introduced=(3, 7, 3),
+    ),
+    _ImagePin(
+        "AAK-MCP-SIYUAN-CVE-2026-145600-001", "SiYuan", "b3log/siyuan",
+        (3, 8, 12), "from 3.8.9 below 3.8.12", "Fixed in 3.8.12.",
+        ("CVE-2026-145600", "CVE-2026-147633"), introduced=(3, 8, 9),
     ),
     # SiYuan: CVE-2026-145566 (MEDIUM, GHSA-8q96-3944-pwp2), the MCP `unzip` tool and
     # /api/archive/unzip extract a workspace zip with no limit on entries or expanded size.
@@ -1686,6 +1712,35 @@ _PINS: tuple[_ImagePin, ...] = (
         "AAK-MCP-NOCODB-CVE-2026-47388-001", "NocoDB", "nocodb/nocodb",
         (2026, 5, 1), "from 0.263.2 below 2026.05.1", "Fixed in 2026.05.1.",
         ("CVE-2026-47388",), introduced=(0, 263, 2),
+    ),
+    # --- 2026-12-10: issue 1392 ---
+    # Turbo EA: its MCP server ships only as `ghcr.io/vincentmakes/turbo-ea/mcp-server`,
+    # tagged `X.Y.Z` by release from 0.70.0, with floating `X.Y` and `X`, `latest`, `main` and
+    # `sha-` tags. `authorize` in `mcp-server/turbo_ea_mcp/oauth.py` stores any `client_id`
+    # and `redirect_uri` and `sso_callback` sends the code there (CVE-2026-68556, HIGH,
+    # GHSA-wx5f-576r-gpcx). The OAuth server is in the first commit of the MCP server
+    # (7017c7b8, 2026-02-27), before 0.70.0, so every tag below the fix is reported. Read at
+    # the tags: 1.64.3 redirects unchecked; 1.64.4 (1db22c55) refuses a `redirect_uri` the
+    # client did not register. On 2026-12-10 `latest` and `2` were the 2.239.1 digest, `1` the
+    # 1.69.0 digest and `1.64` the 1.64.7 digest, all fixed; `1.63` was 1.63.0 and is
+    # reported, and `0` (0.71.0) is one number, which is not read. The vendor's compose file
+    # writes `mcp-server:${TURBO_EA_TAG:-latest}`, an interpolated tag that is not read.
+    _ImagePin(
+        "AAK-MCP-TURBOEA-CVE-2026-68556-001", "Turbo EA",
+        "ghcr.io/vincentmakes/turbo-ea/mcp-server",
+        (1, 64, 4), "below 1.64.4", "Fixed in 1.64.4.", ("CVE-2026-68556",),
+    ),
+    # --- 2026-12-10: records the watcher has not filed ---
+    # Hermes Agent: CVE-2026-144411 (HIGH, GHSA-8hwc-9vw4-p6q9), any allowed messaging sender
+    # adds a `/goal gate add` command that `run_gate` runs with shell=True. Docker Hub tags
+    # releases by date until v2026.9.24 and by version after it (v0.21.6 .. v1.0.0), so the
+    # date range holds only the seven affected tags. Read at the tags: `run_gate` arrives in
+    # v2026.8.13; 1cb3ab61 (admin check) is in v2026.9.7, not v2026.8.31. PyPI stops at
+    # 0.19.0, before the flaw. `latest` = `stable` = v1.0.0 on 2026-12-10.
+    _ImagePin(
+        "AAK-HERMES-CVE-2026-144411-001", "Hermes Agent", "nousresearch/hermes-agent",
+        (2026, 9, 7), "from v2026.8.13 below v2026.9.7", "Fixed in v2026.9.7 (0.21.1).",
+        ("CVE-2026-144411",), introduced=(2026, 8, 13),
     ),
 )
 

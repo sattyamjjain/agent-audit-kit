@@ -71,7 +71,7 @@ def test_each_pin_carries_its_cves_and_severity() -> None:
         "CVE-2026-101084", "CVE-2026-101062", "CVE-2026-103758", "CVE-2026-101064",
         "CVE-2026-101063",
     ]
-    assert RULES[METAMCP].cve_references == ["CVE-2026-79538", "CVE-2026-79537"]
+    assert RULES[METAMCP].cve_references == ["CVE-2026-79538", "CVE-2026-79537", "CVE-2026-149102"]
     assert RULES[HEYM].cve_references == ["CVE-2026-100858"]
     assert RULES[MARK3LABS_FS].cve_references == ["CVE-2026-79534"]
     assert [RULES[r].severity.value for r in (OBOT, METAMCP, HEYM, MARK3LABS_FS)] == [
