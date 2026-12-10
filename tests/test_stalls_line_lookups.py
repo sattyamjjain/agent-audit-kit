@@ -17,6 +17,7 @@ search to the answers of the code it replaced.
 from __future__ import annotations
 
 import ast
+import gc
 import json
 import os
 import random
@@ -3234,13 +3235,36 @@ def _write(root: Path, files: dict[str, str]) -> None:
 
 
 def _seconds(run: Callable[[], object]) -> float:
-    """Best of three in CPU time, each run with nothing kept from the last."""
+    """Best of three in CPU time, each run with nothing kept from the last, timed with
+    the cyclic collector paused.
+
+    A full pass of the collector walks every object the process holds, and by the
+    time the suite reaches this file much of that is pytest's own: every collected
+    item with its request, keywords and stash, and three reports for each test run.
+    On 3.10 that came to 1.35 million objects, 0.36 s a pass on a loaded laptop. A
+    large input that keeps a few hundred thousand objects alive at once
+    (`integrate-json-many-keys` decodes 10,000 servers and hooks again at each level
+    it walks, `tool-functions-langchain` holds the syntax tree of 25,000 functions)
+    keeps them long enough to reach the oldest generation, which sets off such a pass
+    in every run; the small input's objects die young and set off none. The ratio of
+    the two sizes then measured the suite's heap, not the scanner: 50 to 60 times on
+    the 3.10 and 3.11 legs, where either row measures 8 to 13 times run alone, or in
+    the suite with the collector paused. Unlike the mcp_wire timing tests, nothing is
+    collected first: one collection per call over that heap would add minutes to the
+    file.
+    """
     best = float("inf")
     for _ in range(3):
         _helpers._TEXT_LOOKUPS.clear()
-        started = time.process_time()
-        run()
-        best = min(best, time.process_time() - started)
+        enabled = gc.isenabled()
+        gc.disable()
+        try:
+            started = time.process_time()
+            run()
+            best = min(best, time.process_time() - started)
+        finally:
+            if enabled:
+                gc.enable()
     return best
 
 
@@ -3265,6 +3289,33 @@ def test_a_crafted_file_scans_in_linear_time(tmp_path: Path, shape: str) -> None
     t_small, t_large = _seconds(lambda: scan(roots[0])), _seconds(lambda: scan(roots[1]))
     assert t_large < 5.0
     assert t_large < 40 * t_small + 0.25, (t_small, t_large)
+
+
+def test_a_timed_run_is_charged_for_no_pass_of_the_collector() -> None:
+    """A run that keeps 100,000 lists alive triggers collector passes when it runs
+    untimed, and none while `_seconds` times it; the collector is on again after."""
+    passes: list[int] = []
+    during: list[int] = []
+
+    def note(phase: str, info: dict[str, int]) -> None:
+        if phase == "start":
+            passes.append(info["generation"])
+
+    def keep_many() -> None:
+        before = len(passes)
+        kept = [[i] for i in range(100_000)]
+        during.append(len(passes) - before)
+        assert len(kept) == 100_000
+
+    gc.callbacks.append(note)
+    try:
+        keep_many()
+        _seconds(keep_many)
+    finally:
+        gc.callbacks.remove(note)
+    assert during[0] > 0, "the probe sees an untimed run's passes"
+    assert during[1:] == [0, 0, 0]
+    assert gc.isenabled()
 
 
 @pytest.mark.parametrize("shape", sorted(name for name, spec in _SHAPES.items() if spec[3]))
