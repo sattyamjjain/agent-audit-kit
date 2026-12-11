@@ -195,7 +195,9 @@ SCANNER_SURFACES: dict[str, frozenset[str]] = {
     "quoted_shell_interp": frozenset({"hooks", "source-js", "source-python"}),
     "routines": frozenset({"instruction"}),
     "ruby_php_swift_sinks": frozenset({"package-manifest", "source-other"}),
-    "runtime_advisories": frozenset({"config-file", "container", "lockfile", "mcp-config", "package-manifest"}),
+    "runtime_advisories": frozenset({
+        "ci-workflow", "config-file", "container", "lockfile", "mcp-config", "package-manifest",
+    }),
     "rust_pattern_scan": frozenset({"source-js", "source-python", "source-rust"}),
     "sandbox_self_disable": frozenset({"agent-card", "config-file", "mcp-config", "server-card"}),
     "secret_exposure": ALL,

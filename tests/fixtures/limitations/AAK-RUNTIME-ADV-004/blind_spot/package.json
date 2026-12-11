@@ -1,0 +1,6 @@
+{
+  "name": "app",
+  "devDependencies": {
+    "pnpm": "12.9.0"
+  }
+}

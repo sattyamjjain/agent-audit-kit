@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-11-12T06:36:00Z",
-  "source": "Bundled with agent-audit-kit: the PHP and Node.js vendor advisories, GHSA-9v8h-qqgm-4m35, NVD and the CISA KEV catalog (2026.10.27), and endoflife.date, each read on 2026-10-28, and the Node.js security release of 11 Nov 2026, read on 2026-11-12 (the url and read_at of each entry).",
+  "generated_at": "2026-12-11T10:43:00Z",
+  "source": "Bundled with agent-audit-kit: the PHP and Node.js vendor advisories, GHSA-9v8h-qqgm-4m35, NVD and the CISA KEV catalog (2026.10.27), and endoflife.date, each read on 2026-10-28; the Node.js security release of 11 Nov 2026, read on 2026-11-12; and the Node.js security release of 9 Dec 2026, GHSA-hq85-5cpj-mr62 (uv) and GHSA-jg5c-8mvg-5wph (pnpm) with their NVD records, read on 2026-12-11 (the url and read_at of each entry).",
   "advisories": [
     {
       "id": "CVE-2026-109618",
@@ -72,6 +72,26 @@
       "notes": "One entry for the release, its CVEs as aliases: the file keys an advisory by line, and three of the high CVEs (CVE-2026-123863, -123874, -126051) and two medium ones (CVE-2026-123828, -123868) affect only 24.x and 26.x, so an entry per CVE would report 22.x for flaws it does not have. Every one of 22.x, 24.x and 26.x has at least one high CVE fixed here (22.x: CVE-2026-123864, -123865, -123866, -123872), fixed in v22.23.5, v24.22.3 and v26.13.1. The page says 'End-of-Life versions are always affected' and names no first affected release, so no affected_from is set. Bundled dependency updates: llhttp (22, 24, 26), undici (24, 26), sqlite (22, 24)."
     },
     {
+      "id": "NODEJS-SEC-2026-12-09",
+      "aliases": [
+        "CVE-2026-143941", "CVE-2026-143942", "CVE-2026-143943", "CVE-2026-143948", "CVE-2026-143884",
+        "CVE-2026-143936", "CVE-2026-144275", "CVE-2026-143937", "CVE-2026-143938", "CVE-2026-143940",
+        "CVE-2026-143946", "CVE-2026-144276", "CVE-2026-144277", "CVE-2026-143947", "CVE-2026-143949",
+        "CVE-2026-144283", "CVE-2026-123873"
+      ],
+      "subject": "node",
+      "title": "Node.js security release of 9 Dec 2026: 17 CVEs, four rated high, in HTTP/2, TLS and crypto (remote crash, mTLS and hostname-verification bypass, event-loop hang)",
+      "fixed_by_line": {"22": "22.24.0", "24": "24.24.0", "26": "26.15.0"},
+      "unfixed_lines_affected": true,
+      "kev_added": null,
+      "kev_due": null,
+      "severity": "HIGH",
+      "cvss": "Node.js rates four high, twelve medium and one low; the page gives no CVSS",
+      "url": "https://nodejs.org/en/blog/vulnerability/december-2026-security-releases",
+      "read_at": "2026-12-11",
+      "notes": "One entry for the release, its CVEs as aliases in the page's order, as for 11 Nov. All four high CVEs (CVE-2026-143941, -143942, -143943, -143948) affect 26.x, 24.x and 22.x, so every fixed line carries a high one; three medium ones affect fewer lines (CVE-2026-143936 and -143949: 26.x and 24.x; CVE-2026-143946: 26.x). Fixed in v22.24.0, v24.24.0 and v26.15.0. The page says 'End-of-Life versions are always affected' and names no first affected release, so no affected_from is set. Bundled dependency updates: llhttp, openssl, undici and zstd on 26.x, 24.x and 22.x."
+    },
+    {
       "id": "CVE-2026-111497",
       "aliases": ["GHSA-9v8h-qqgm-4m35", "PYSEC-2026-4322"],
       "subject": "pypi:Brotli",
@@ -102,6 +122,37 @@
       "url": "https://github.com/advisories/GHSA-9v8h-qqgm-4m35",
       "read_at": "2026-10-28",
       "notes": "GHSA: pip brotlicffi >= 1.0.3, < 1.2.1.0, first patched 1.2.1.0 (2026-10-22); 1.2.0.0, 1.2.0.1 and 1.2.0.2 are affected."
+    },
+    {
+      "id": "GHSA-hq85-5cpj-mr62",
+      "aliases": ["CVE-2026-119327", "PYSEC-2026-4321"],
+      "subject": "uv",
+      "title": "uv's bundled CA store trusts emSign ECC Root CA - G3, whose intermediate CA keys are compromised (TLS impersonation)",
+      "fixed_by_line": {"0.13": "0.13.4"},
+      "unfixed_lines_affected": true,
+      "kev_added": null,
+      "kev_due": null,
+      "severity": "CRITICAL",
+      "cvss": "CVSS 4.0 9.1 (AV:N/AC:H/AT:P/PR:N/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N), GitHub's, which NVD carries",
+      "url": "https://github.com/advisories/GHSA-hq85-5cpj-mr62",
+      "read_at": "2026-12-11",
+      "notes": "GHSA: pip uv < 0.13.4, first patched 0.13.4 (published 2026-10-20); OSV adds CVE-2026-119327 and PYSEC-2026-4321 (NVD published 2026-12-07). By default uv verifies TLS against a vendored webpki-root-certs bundle; 0.13.4 drops the root. Every release before 0.13.4 is affected, so no line below 0.13 has a fix. uv reads its own subject, never pypi:uv: an exact uv==X pin in requirements, pyproject.toml or a lockfile is the advisory feed's (AAK-KNOWN-VULN-001 after aak update). AAK reports it MEDIUM where uv is set to use the platform's store (system-certs or native-tls in uv.toml, UV_SYSTEM_CERTS, UV_NATIVE_TLS) or SSL_CERT_FILE / SSL_CERT_DIR replace the bundled roots, which uv's TLS certificates page says it then does not read."
+    },
+    {
+      "id": "GHSA-jg5c-8mvg-5wph",
+      "aliases": ["CVE-2026-145650"],
+      "subject": "pnpm",
+      "title": "pnpm 12 global-virtual-store escape: a dependency's manifest version writes files outside the store at install",
+      "fixed_by_line": {"12": "12.10.0"},
+      "unfixed_lines_affected": false,
+      "affected_from": "12.0.0",
+      "kev_added": null,
+      "kev_due": null,
+      "severity": "HIGH",
+      "cvss": "CVSS 3.1 10.0 (AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H) from GitHub and from VulnCheck, NVD's CNA, which also gives CVSS 4.0 10.0",
+      "url": "https://github.com/pnpm/pnpm/security/advisories/GHSA-jg5c-8mvg-5wph",
+      "read_at": "2026-12-11",
+      "notes": "GHSA: npm pnpm >= 12.0.0 < 12.10.0, patched 12.10.0 (published 2026-11-20); NVD's CVE-2026-145650 (VulnCheck, published 2026-12-06) gives the same range. The flaw is on the install path when the global virtual store is on (the GHSA names enable-global-virtual-store=true; pnpm's settings page names virtualStoreType: global, off by default for project installs). Both 10.0 scores leave that precondition out of the vector, so AAK reports HIGH where a project turns the store on and MEDIUM where it does not, below GitHub's CRITICAL. OSV carries the record only as a git range (its version list also names v11.28.x tags from the commit graph), so the advisory feed's OSV half has no npm pnpm range; NVD's CNA half maps it to npm pnpm by packageURL."
     }
   ],
   "eol": {

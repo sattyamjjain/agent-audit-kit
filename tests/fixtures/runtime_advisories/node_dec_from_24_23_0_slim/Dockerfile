@@ -1,0 +1,1 @@
+FROM node:24.23.0-slim

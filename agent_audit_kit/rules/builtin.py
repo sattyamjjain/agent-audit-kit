@@ -615,6 +615,7 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-LMSTUDIO-CVE-2026-133995-001": ["AIS-07", "STA-08", "I&S-04"],
     "AAK-LMSTUDIO-CVE-2026-119979-001": ["AIS-07", "STA-08", "I&S-04"],
     "AAK-MCP-HOST-VERSION-001": ["STA-08"],
+    "AAK-RUNTIME-ADV-004": ["STA-08", "I&S-04"],
     "AAK-GHA-SECRET-DUMP-001": ["DSP-17", "STA-08"],
     "AAK-GHA-PUBLISH-GATE-001": ["STA-08"],
     "AAK-MCP-GRAFANA-CVE-2026-19516-001": ["I&S-04", "STA-08"],
@@ -26030,11 +26031,13 @@ _r(
     "write in the Brotli decoder Node.js bundles, fixed in 22.23.4, 24.22.1 and "
     "26.12.1 only) are in CISA's Known Exploited Vulnerabilities catalog. Node.js's "
     "security release of 11 Nov 2026 (16 CVEs, seven rated high, in HTTP/2, HTTPS and "
-    "TLS) is in the file too, fixed in 22.23.5, 24.22.3 and 26.13.1. No dependency "
-    "pin sees them: the version that matters is the interpreter an MCP server runs on.",
+    "TLS) is in the file too, fixed in 22.23.5, 24.22.3 and 26.13.1, and so is its "
+    "release of 9 Dec 2026 (17 CVEs, four rated high, in HTTP/2, TLS and crypto), fixed "
+    "in 22.24.0, 24.24.0 and 26.15.0. No dependency pin sees them: the version that "
+    "matters is the interpreter an MCP server runs on.",
     Severity.CRITICAL,
     Category.SUPPLY_CHAIN,
-    "Move to the fixed release on the same line (PHP 8.4.27, Node.js 24.22.3 and so "
+    "Move to the fixed release on the same line (PHP 8.4.27, Node.js 24.24.0 and so "
     "on) or to a supported line that has one, and pin the full version (or the image "
     "digest) so the next fix is a visible change. An end-of-life line gets no fix: "
     "upgrade the line. Rebuild images after changing the base.",
@@ -26046,6 +26049,12 @@ _r(
         "CVE-2026-123863", "CVE-2026-123864", "CVE-2026-123865", "CVE-2026-123866",
         "CVE-2026-123867", "CVE-2026-123868", "CVE-2026-123871", "CVE-2026-123872",
         "CVE-2026-123874", "CVE-2026-123875", "CVE-2026-123877", "CVE-2026-126051",
+        # Node.js, 9 Dec 2026 security release (NODEJS-SEC-2026-12-09 in the advisory file).
+        "CVE-2026-143941", "CVE-2026-143942", "CVE-2026-143943", "CVE-2026-143948",
+        "CVE-2026-143884", "CVE-2026-143936", "CVE-2026-144275", "CVE-2026-143937",
+        "CVE-2026-143938", "CVE-2026-143940", "CVE-2026-143946", "CVE-2026-144276",
+        "CVE-2026-144277", "CVE-2026-143947", "CVE-2026-143949", "CVE-2026-144283",
+        "CVE-2026-123873",
     ],
     owasp_mcp_references=["MCP04:2025"],
     owasp_agentic_references=["ASI04", "ASI05"],
@@ -26059,8 +26068,9 @@ _r(
         "Nov 2026 security release as one entry, NODEJS-SEC-2026-11-11, its 16 CVEs as "
         "aliases, with no first affected release, since Node.js says end-of-life versions "
         "are always affected, and HIGH for every line, though three high CVEs reach only "
-        "24.x and 26.x) and no Python advisory, so a Python runtime is read and reported "
-        "by nothing today. A "
+        "24.x and 26.x; the 9 Dec 2026 release the same way, NODEJS-SEC-2026-12-09, its "
+        "17 CVEs as aliases, HIGH, each fixed line carrying a high one) and no Python "
+        "advisory, so a Python runtime is read and reported by nothing today. A "
         "release is judged against the fixed release on its line (the major for Node.js, "
         "major.minor for PHP and Python); a line with no fixed release is affected when "
         "it is older than the newest fixed line, and a newer line is taken to carry the "
@@ -26069,7 +26079,8 @@ _r(
         "`public.ecr.aws/docker/library`), with global `ARG` defaults filled in; an image "
         "pinned by digest alone, a stage built from another, and other publishers' images "
         "(`bitnami/node`) are not judged. Reads `.nvmrc` and `.node-version` (first line), "
-        "`.python-version` and `.tool-versions` (every version listed), `engines.node`, "
+        "`.python-version` and `.tool-versions` (every version listed; its `uv` and `pnpm` "
+        "entries are AAK-RUNTIME-ADV-004's), `engines.node`, "
         "judged at the lowest release the range admits, which says what the package "
         "supports and not what runs, `runtime:` in app.yaml and serverless.yml (a line "
         "with no fix is reported, a managed line with one is AAK-RUNTIME-ADV-002), and an "
@@ -26084,18 +26095,23 @@ _r(
 
 _r(
     "AAK-RUNTIME-ADV-002",
-    "Runtime named by a floating tag on a line an advisory fixed",
+    "Runtime or tool named by a floating tag or version on a line an advisory fixed",
     "A Dockerfile `FROM`, a version file or a managed runtime names a Node.js, PHP or "
     "Python runtime that an advisory in AAK's bundled advisory file covers without "
     "naming a release: a floating tag (`node:24`, `php:8`, `latest`, `lts`), a line "
     "number in a version file, or a platform runtime such as App Engine's `nodejs22`, "
-    "where the platform picks the patch. Whether it already runs the fixed release "
-    "cannot be told from the file.",
+    "where the platform picks the patch. The same goes for uv and pnpm, read where "
+    "AAK-RUNTIME-ADV-004 reads them: `ghcr.io/astral-sh/uv:0.13` or `:latest`, "
+    "uv's unversioned installer script, an `astral-sh/setup-uv` step with no `version` "
+    "or with `latest` or a range it resolves to its newest match when the job runs, "
+    "`pnpm 12` in `.tool-versions`. Whether it already runs the fixed release cannot "
+    "be told from the file.",
     Severity.INFO,
     Category.SUPPLY_CHAIN,
-    "Pin a full version (`node:24.22.3-slim`) or an image digest so the release you run "
-    "is the one you reviewed. For a managed runtime, confirm in the platform's release "
-    "notes that it runs the fixed release.",
+    "Pin a full version (`node:24.24.0-slim`, `ghcr.io/astral-sh/uv:0.13.4`, setup-uv's "
+    "`version: 0.13.4`) or an image digest so the release you run is the one you "
+    "reviewed. For a managed runtime, confirm in the platform's release notes that it "
+    "runs the fixed release.",
     sarif_name="RuntimeFloatingTagUnjudged",
     cve_references=[
         "CVE-2026-109618", "CVE-2026-109619", "CVE-2026-111497",
@@ -26104,6 +26120,12 @@ _r(
         "CVE-2026-123863", "CVE-2026-123864", "CVE-2026-123865", "CVE-2026-123866",
         "CVE-2026-123867", "CVE-2026-123868", "CVE-2026-123871", "CVE-2026-123872",
         "CVE-2026-123874", "CVE-2026-123875", "CVE-2026-123877", "CVE-2026-126051",
+        # Node.js, 9 Dec 2026 security release (NODEJS-SEC-2026-12-09 in the advisory file).
+        "CVE-2026-143941", "CVE-2026-143942", "CVE-2026-143943", "CVE-2026-143948",
+        "CVE-2026-143884", "CVE-2026-143936", "CVE-2026-144275", "CVE-2026-143937",
+        "CVE-2026-143938", "CVE-2026-143940", "CVE-2026-143946", "CVE-2026-144276",
+        "CVE-2026-144277", "CVE-2026-143947", "CVE-2026-143949", "CVE-2026-144283",
+        "CVE-2026-123873",
     ],
     owasp_mcp_references=["MCP04:2025"],
     owasp_agentic_references=["ASI04"],
@@ -26112,8 +26134,13 @@ _r(
         "Reported only for a runtime some advisory in the advisory file covers, and only "
         "when the line it names has a fixed release, or it names no line at all (`latest`, "
         "`lts`, no tag, a major PHP tag such as `php:8`); a floating name on a line with "
-        "no fix is AAK-RUNTIME-ADV-001. It reads the same files as AAK-RUNTIME-ADV-001, "
-        "and an image pinned by digest is not reported."
+        "no fix is AAK-RUNTIME-ADV-001. It reads the same files as AAK-RUNTIME-ADV-001 "
+        "and, for uv and pnpm, AAK-RUNTIME-ADV-004; an image pinned by digest is not "
+        "reported. A range a setup action resolves to its newest match is not reported "
+        "when no release it admits is one an advisory covers, and is "
+        "AAK-RUNTIME-ADV-004's when every one is (judged at its lowest release and at "
+        "each fix and line start the advisory names inside it); a uv image tag that "
+        "names one commit's build (`sha-<hex>`) is not judged."
     ),
 )
 
@@ -26146,6 +26173,97 @@ _r(
         "neither is a copy of the decoder vendored in other code or a system library. A "
         "lockfile that resolves one release more than once is reported once, at its first "
         "entry. A manifest over 2 MB or a lockfile over 32 MiB is not read."
+    ),
+)
+
+_r(
+    "AAK-RUNTIME-ADV-004",
+    "Declared uv or pnpm release below the fixed release an advisory names",
+    "A file that says which uv or pnpm a project, its image or its CI runs names a "
+    "release that an advisory in AAK's bundled advisory file covers, below its fix. uv "
+    "before 0.13.4 (GHSA-hq85-5cpj-mr62, CVE-2026-119327) verifies TLS against a "
+    "bundled root store that trusts emSign ECC Root CA - G3, and eight revoked "
+    "intermediate CAs under it have compromised keys, so a holder of one can pass as "
+    "any index or host uv connects to. pnpm from 12.0.0 below 12.10.0 "
+    "(GHSA-jg5c-8mvg-5wph, CVE-2026-145650) copies a dependency manifest's `version` "
+    "into the global virtual store's path unchecked, so with that store on, a fresh "
+    "install of an attacker's package writes or overwrites files outside the store. "
+    "No dependency pin sees either: the release that matters is the tool that builds "
+    "the agent's environment.",
+    Severity.CRITICAL,
+    Category.SUPPLY_CHAIN,
+    "Move uv to 0.13.4 or later and pnpm to 12.10.0 or later, and pin the full release "
+    "where it is set (`.tool-versions`, mise.toml, `packageManager`, the setup action's "
+    "`version:`, the uv image's tag or digest), so the next fix is a visible change. "
+    "Until pnpm is upgraded, keep the global virtual store off (`virtualStoreType: "
+    "project`, the default for project installs).",
+    sarif_name="ToolBelowAdvisoryFix",
+    cve_references=["CVE-2026-119327", "CVE-2026-145650"],
+    owasp_mcp_references=["MCP04:2025"],
+    owasp_agentic_references=["ASI04", "ASI05"],
+    adversa_references=["ADV-SUPPLY-04"],
+    limitations=(
+        "Judges uv and pnpm against `data/runtime_advisories.json`, or a copy at "
+        "`~/.agent-audit-kit/runtime_advisories.json`, read first; a scan never fetches "
+        "it. For uv it reads `uv` in `.tool-versions`; `uv` under `[tools]` in mise.toml "
+        "and .mise.toml (a version, a list, or a table's `version`); `required-version` in "
+        "uv.toml and in pyproject.toml's `[tool.uv]`, judged at the lowest release the "
+        "PEP 440 specifier admits, which says which uv may run, not which does; in a "
+        "Dockerfile or Containerfile, the `ghcr.io/astral-sh/uv` image a `FROM`, a "
+        "`COPY --from=` or a `RUN --mount=from=` names (global `ARG` defaults filled in), "
+        "`pip install uv==X` in a `RUN` (pip, pip3, pip3.N, pipx, `python -m pip`) and "
+        "uv's installer script in a `RUN` or `ADD` (`astral.sh/uv/X.Y.Z/install.sh`); and "
+        "the `version` input of an `astral-sh/setup-uv` step in a `.github/workflows/` "
+        "file. An image tag `X.Y.Z` or `X.Y.Z-<variant>` names a release; `X.Y` and "
+        "`X.Y-<variant>` name a line, which AAK-RUNTIME-ADV-002 reports when the line has "
+        "a fix; `latest`, `debian`, `alpine`, `python3.12-alpine` and the other variant "
+        "tags name none (AAK-RUNTIME-ADV-002), and a `sha-<hex>` build or an image pinned "
+        "by digest alone is not judged. A setup-uv step with no `version` and no "
+        "`version-file` installs the newest release, or a `required-version` this rule "
+        "reads where it is, and is AAK-RUNTIME-ADV-002's, as are `latest` and a range "
+        "setup-uv resolves to its newest match, unless every release the range admits is "
+        "below the fix, which this rule reports, or none is, which neither rule reports (a "
+        "range is judged at its lowest release and at each fix and line start the advisory "
+        "names inside it); `resolution-strategy: lowest` is judged at "
+        "the range's lowest release, and `version-file` or an expression is not read. For "
+        "pnpm it reads package.json's `packageManager` (`pnpm@X`, with or without a "
+        "`+sha512.` hash), `engines.pnpm` and a pnpm `devEngines.packageManager`'s "
+        "`version`, each at the lowest release it admits, and `volta.pnpm`; `pnpm` in "
+        "`.tool-versions` and mise.toml; and the `version` of a `pnpm/action-setup` step (a "
+        "range judged as setup-uv's is), which with none takes `packageManager` or "
+        "`devEngines.packageManager`. An exact `uv==X` "
+        "in requirements, pyproject.toml's dependencies or a lockfile, and pnpm as an npm "
+        "dependency, are not read here: they are AAK-KNOWN-VULN-001's after `aak update` "
+        "(for pnpm, an update whose NVD window covers CVE-2026-145650, since OSV gives it "
+        "only as a git range). Severity: the uv advisory is CRITICAL (CVSS 4.0 9.1, "
+        "GitHub's), and MEDIUM, not silent, where uv is set to verify against another "
+        "store, which the advisory does not cover and which may hold the same root: "
+        "`system-certs = true`, or `native-tls = true` with `system-certs` unset, in the "
+        "uv.toml found from the declaring file's folder up to the scan root (the first "
+        "folder with a uv.toml, or a pyproject.toml with `[tool.uv]`, ends the walk, as "
+        "uv's does), or `UV_SYSTEM_CERTS` or `UV_NATIVE_TLS` set true, or `SSL_CERT_FILE` "
+        "or `SSL_CERT_DIR` set, in the declaring Dockerfile stage's `ENV` or a workflow's "
+        "or its job's `env:`. GitHub and VulnCheck, NVD's CNA for CVE-2026-145650, score "
+        "the pnpm flaw 10.0 (CVSS 3.1, and CVSS 4.0 from VulnCheck) with vectors that leave "
+        "out its precondition, the global virtual store, which is off by default for "
+        "project installs; AAK reports it HIGH where the project turns that store on "
+        "(`virtualStoreType: global`, or `enableGlobalVirtualStore: true` with no "
+        "`virtualStoreType`, in the first pnpm-workspace.yaml from the declaring file's "
+        "folder up; `enable-global-virtual-store=true` in a .npmrc on the way, the GHSA's "
+        "spelling, though pnpm's settings page says pnpm 11 and later read only auth, "
+        "registry, TLS, proxy and local-address settings there; "
+        "`PNPM_CONFIG_VIRTUAL_STORE_TYPE=global` in the file's environment) and MEDIUM "
+        "where nothing read does. Not read: a uv or pnpm setting in the user's or the "
+        "system's config, on a command line (`--system-certs`, `--config-file`), in the "
+        "runner's or a step's environment, or in a `.env` file; `nodeLinker: hoisted`, "
+        "which writes no virtual store; `pnpm add -g`, which uses the global store by "
+        "default; a reusable workflow or a composite action's steps. A Dockerfile stage's "
+        "`ENV` counts wherever it sits in the stage. A setup step's `version` is judged as "
+        "YAML reads it, since that is what GitHub passes the action: an unquoted `12.10` "
+        "is the number 12.1, which installs a 12.1 release, and the evidence says so. Its "
+        "`version:` line is looked for in the 60 lines after the step's `uses:`; past them "
+        "the finding sits on the `uses:` line and carries no such note. A file over 1 MB "
+        "is not read."
     ),
 )
 
