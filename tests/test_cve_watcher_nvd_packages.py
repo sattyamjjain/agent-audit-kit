@@ -182,6 +182,24 @@ def test_an_unmapped_record_is_not_filed(pins: list[Any]) -> None:
     assert _read([_page(unmapped, unpinned)], pins) == []
 
 
+def test_a_repository_only_record_is_filed_once_under_every_reviewed_row_it_maps_by(pins: list[Any]) -> None:
+    """GitHub's record of CVE-2026-85282 names only the repository agentfront/enclave.
+    Its two reviewed rows map it to npm's `@enclave-vm/core` and `enclave-vm`, and the
+    watcher, once a pin names them, files the record once, naming both. The watcher
+    never asks a registry: without the rows the record maps to nothing here, whatever
+    `aak update`'s registry lookup makes of it."""
+    vuln = _fixture("CVE-2026-85282")
+    packages = [("npm", "@enclave-vm/core"), ("npm", "enclave-vm")]
+    (entry,) = w.nvd_package_records(set(), packages=packages, pins=pins, pages=lambda _q: [_page(vuln)], now=NOW)
+    assert entry["id"] == "CVE-2026-85282"
+    assert entry["source"] == (
+        "NVD CNA record from security-advisories@github.com naming npm `@enclave-vm/core` (by its reviewed map "
+        "row), npm `enclave-vm` (by its reviewed map row), a package AAK's pin tables name")
+    without = [row for row in w.nvd_feed.load_package_map() if row.repo != "github.com/agentfront/enclave"]
+    assert w.nvd_package_records(set(), packages=packages, pins=pins, rows=without,
+                                 pages=lambda _q: [_page(vuln)], now=NOW) == []
+
+
 def test_a_record_the_pins_report_in_full_is_filed_plainly(pins: list[Any]) -> None:
     (entry,) = _read([_page(_record("CVE-2026-90013", _purl("langflow", _lt("1.0.0", "1.11.0"))))], pins)
     assert "title" not in entry and "pin_note" not in entry

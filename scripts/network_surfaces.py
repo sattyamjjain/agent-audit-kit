@@ -255,6 +255,31 @@ NETWORK_SURFACES: tuple[NetworkSurface, ...] = (
     ),
     NetworkSurface(
         command="update",
+        trigger=(
+            "With NVD read (`--nvd-days` above 0), for records of GitHub's CNA that name a repository and no "
+            "package that maps, and whose CVE OSV does not list; `--registry-lookups 0` skips it"
+        ),
+        flag="--registry-lookups",
+        env="",
+        endpoints=(
+            "`registry.npmjs.org` (`/<name>` package documents, and `/-/v1/search?text=<repository name>&size=250`) "
+            "and `pypi.org/pypi/<name>/json`: about three to eight requests a repository, at most 100 "
+            "repositories an update by default, one request a second"
+        ),
+        sends=(
+            "GET requests with an AgentAuditKit User-Agent naming a repository's name or a package's, as "
+            "GitHub's public advisory record writes them; nothing from the project"
+        ),
+        auth_used="None",
+        repo_settable=False,
+        notes=(
+            "Each repository's answer is kept in `AAK_HOME` (`registry-repo-cache.json`) for 30 days and not "
+            "asked again meanwhile. Scans never ask"
+        ),
+        modules=("agent_audit_kit/nvd_feed.py",),
+    ),
+    NetworkSurface(
+        command="update",
         trigger="`--github-malware`",
         flag="--github-malware",
         env="",
@@ -730,8 +755,10 @@ COMMAND_NETWORK: dict[str, str] = {
     ),
     "update": (
         "Always, unless `--import` or `--export` with `--no-refresh`: the vulnerability database from this "
-        "repository on GitHub, OSV's exports, NVD (`--nvd-days 0` skips it), and GitHub's advisory API with "
-        "`--github-malware`; Sigstore and an OIDC sign-in with `--sign`"
+        "repository on GitHub, OSV's exports, NVD (`--nvd-days 0` skips it), npm's registry and PyPI for "
+        "the repositories GitHub's CNA names with no package (at most `--registry-lookups` of them, 100 by "
+        "default; 0 skips them), and GitHub's advisory API with `--github-malware`; Sigstore and an OIDC "
+        "sign-in with `--sign`"
     ),
     "verify": "Only with `--live`, which lists the configured MCP servers (stdio ones after your approval)",
     "verify-bundle": "Only with `--signature`, unless `--offline`",

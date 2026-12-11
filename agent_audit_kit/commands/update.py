@@ -26,6 +26,7 @@ from agent_audit_kit.commands._common import EXIT_ERROR
 
 if TYPE_CHECKING:
     from agent_audit_kit.advisory_feed import Collector
+    from agent_audit_kit.nvd_feed import Tally
 
 __all__ = ["update_cmd"]
 
@@ -60,8 +61,12 @@ def _kept(collector: Collector) -> str:
     return " and ".join(f"the {count:,} {kind} entries of the {origin} feed" for kind, count, origin in lists)
 
 
-#: How many of the CNA (vendor, product) pairs that mapped to nothing `aak update` prints.
+#: How many of the CNA (vendor, product) pairs that mapped to nothing `aak update` prints,
+#: and how many repositories with several candidate packages.
 _UNMAPPED_SHOWN = 10
+#: `--registry-lookups`' default, `nvd_feed.REGISTRY_LOOKUPS` (a test holds them equal;
+#: the decorator cannot import the module without slowing every command's start).
+_REGISTRY_LOOKUPS = 100
 
 #: The registries `--ecosystems` names, as OSV does, and the names it also accepts.
 _ECOSYSTEM_NAMES = ("PyPI", "npm", "crates.io", "Go", "Maven", "NuGet", "RubyGems", "Packagist", "SwiftURL")
@@ -90,19 +95,61 @@ def _parse_ecosystems(ctx: click.Context, param: click.Parameter, value: str | N
     return tuple(name for name in _ECOSYSTEM_NAMES if name in chosen)
 
 
-def _unmapped_line(pairs: Counter[tuple[str, str]]) -> str:
+def _unmapped_line(pairs: Counter[tuple[str, str]],
+                   label: str = "The CNA (vendor, product) pairs most often mapped to nothing") -> str:
     """The most frequent CNA (vendor, product) pairs no row mapped, so the map can
     grow from what NVD actually carries."""
     top = sorted(pairs.items(), key=lambda item: (-item[1], item[0]))[:_UNMAPPED_SHOWN]
     shown = "; ".join(f"{vendor or '?'} / {product or '?'} ({count:,})" for (vendor, product), count in top)
-    return f"The CNA (vendor, product) pairs most often mapped to nothing: {shown}."
+    more = len(pairs) - len(top)
+    return f"{label}: {shown}{f'; {more:,} more' if more > 0 else ''}."
 
 
-def _read_nvd(collector: Collector, nvd_days: int) -> bool:
+def _registry_lines(tally: Tally) -> list[str]:
+    """What step 4 did, GitHub's unmapped pairs on their own line (all CNAs' line is
+    mostly operating systems, so an agent repository never reaches it), then the
+    repositories with several candidate packages, for a reviewed row."""
+    lines: list[str] = []
+    found = tally.registry
+    if found is not None and found.records + found.osv_listed:
+        lines.append(
+            f"GitHub's CNA: {found.records + found.osv_listed:,} records name a repository and no package that "
+            f"maps. OSV lists {found.osv_listed:,} of them; for the other {found.records:,}, npm and PyPI were "
+            f"asked about {found.pairs:,} repositories: {found.cached:,} answered from the cache, {found.read:,} "
+            f"read in {found.requests:,} requests, {found.failed:,} could not be read and {found.deferred:,} wait "
+            "for the next update (--registry-lookups)."
+        )
+        lines.append(
+            f"Of those {found.records:,} records, {found.mapped:,} map to the one package whose own metadata names "
+            f"the repository's root and has a release in the range (registry-repo), {found.review:,} have several "
+            f"such packages or one in a folder of the repository, {found.unverifiable:,} find only packages that "
+            f"name no repository (unverifiable) and {found.unread:,} wait for their repository to be read."
+        )
+        if found.cache_error:
+            lines.append(f"The registry answers could not be cached ({found.cache_error}); the next update asks again.")
+    if tally.github_unmapped_pairs:
+        lines.append(_unmapped_line(tally.github_unmapped_pairs,
+                                    "GitHub's CNA (vendor, product) pairs mapped to nothing, OSV's CVEs aside"))
+    if found is not None and found.reviews:
+        lines.append("Repositories no package maps alone (several name them and have a release in the range, or "
+                     "one does from a folder of the repository), for a reviewed row in data/cna_package_map.json:")
+        reviews = sorted(found.reviews.items(), key=lambda item: (-len(item[1].cves), item[0]))
+        for (vendor, product), review in reviews[:_UNMAPPED_SHOWN]:
+            names = [f"{ecosystem} {name}" + (f" (in {folder})" if folder else "")
+                     for ecosystem, name, folder in review.candidates]
+            names += [f"{ecosystem} {name} (not read)" for ecosystem, name in review.unread]
+            lines.append(f"  {vendor} / {product} ({', '.join(review.cves)}): {', '.join(names)}")
+        if len(reviews) > _UNMAPPED_SHOWN:
+            lines.append(f"  and {len(reviews) - _UNMAPPED_SHOWN:,} more repositories.")
+    return lines
+
+
+def _read_nvd(collector: Collector, nvd_days: int, registry_lookups: int = _REGISTRY_LOOKUPS) -> bool:
     """Read NVD's CNA records into `collector`; False when the read failed.
 
     A failed or skipped read keeps the NVD entries scans read now
-    (`Collector.keep_cached_nvd`), so it costs neither the OSV half nor them.
+    (`Collector.keep_cached_nvd`), so it costs neither the OSV half nor them. A
+    registry that cannot be read (`--registry-lookups`) costs only its repositories.
     """
     from agent_audit_kit import nvd_feed
 
@@ -119,8 +166,16 @@ def _read_nvd(collector: Collector, nvd_days: int) -> bool:
         if done % 10 == 0 or done == expected:
             click.echo(f"  NVD: page {done:,} of {expected:,}")
 
+    def registry_progress(done: int, expected: int) -> None:
+        if done == 0:
+            click.echo(f"Asking npm and PyPI about {expected:,} repositories GitHub's CNA names with no package "
+                       "(one request a second)...")
+        elif done % 25 == 0 or done == expected:
+            click.echo(f"  registries: {done:,} of {expected:,} repositories")
+
     try:
-        fetched = nvd_feed.fetch(nvd_days, api_key=api_key, progress=progress)
+        fetched = nvd_feed.fetch(nvd_days, api_key=api_key, progress=progress, known=collector.osv_ids(),
+                                 registry_lookups=registry_lookups, registry_progress=registry_progress)
     except nvd_feed.NvdUpdateError as exc:
         click.echo(f"NVD read failed: {exc}. The advisory feed is rebuilt from OSV and keeps "
                    f"{_kept(collector)}.", err=True)
@@ -138,10 +193,13 @@ def _read_nvd(collector: Collector, nvd_days: int) -> bool:
     )
     if tally.unmapped_pairs:
         click.echo(_unmapped_line(tally.unmapped_pairs))
+    for line in _registry_lines(tally):
+        click.echo(line)
     return True
 
 
-def _refresh(github_malware: bool, nvd_days: int, ecosystems: tuple[str, ...]) -> bool:
+def _refresh(github_malware: bool, nvd_days: int, ecosystems: tuple[str, ...],
+             registry_lookups: int = _REGISTRY_LOOKUPS) -> bool:
     """Everything `aak update` did before it could export and import: download the
     database, rebuild both feeds and read NVD. False when any part failed (each
     failure keeps what was cached before and says so)."""
@@ -180,7 +238,7 @@ def _refresh(github_malware: bool, nvd_days: int, ecosystems: tuple[str, ...]) -
         carried = collector.keep_bundled_entries(skipped)
         click.echo(f"Not downloaded (--ecosystems): {', '.join(skipped)}. The advisory feed keeps the "
                    f"{carried:,} bundled entries for them, and the malicious-release feed its bundled entries.")
-    if not _read_nvd(collector, nvd_days):
+    if not _read_nvd(collector, nvd_days, registry_lookups):
         failed = True
     return _write_advisories(collector) and not failed
 
@@ -215,7 +273,7 @@ def _write_advisories(collector: Collector) -> bool:
 _IMPORT_ONLY = ("to", "sha256", "signature", "release_tag", "signer_identity", "signer_issuer",
                 "require_signature", "allow_older")
 _EXPORT_ONLY = ("no_refresh", "sign")
-_REFRESH = ("github_malware", "nvd_days", "ecosystems")
+_REFRESH = ("github_malware", "nvd_days", "ecosystems", "registry_lookups")
 
 
 def _given(ctx: click.Context, names: tuple[str, ...]) -> list[str]:
@@ -284,6 +342,18 @@ def _check_modes(ctx: click.Context, export_path: str | None, import_path: str |
          "NVD_API_KEY when it is set.",
 )
 @click.option(
+    "--registry-lookups",
+    type=click.IntRange(0, 1000),
+    default=_REGISTRY_LOOKUPS,
+    show_default=True,
+    help="With --nvd-days: for records of GitHub's CNA that name a repository (vendor = owner, product = "
+         "name) and no package that maps, ask npm (registry.npmjs.org, its search included) and PyPI "
+         "(pypi.org) about at most N repositories, the most severe and newest records first, one request a "
+         "second; answers are kept in AAK_HOME for 30 days. A record maps to a package only when it is the "
+         "one package whose own metadata names the repository's root and has a release in the record's "
+         "range; several, or one in a folder of the repository, are printed for review. 0 skips the lookup.",
+)
+@click.option(
     "--export",
     "export_path",
     type=click.Path(dir_okay=False),
@@ -340,7 +410,7 @@ def _check_modes(ctx: click.Context, export_path: str | None, import_path: str |
               help="With --import: install a feed even when it was generated before the copy it replaces.")
 @click.pass_context
 def update_cmd(ctx: click.Context, github_malware: bool, nvd_days: int, ecosystems: tuple[str, ...],
-               export_path: str | None, no_refresh: bool, sign: bool, import_path: str | None,
+               registry_lookups: int, export_path: str | None, no_refresh: bool, sign: bool, import_path: str | None,
                to: str | None, sha256: str | None, signature: str | None, release_tag: str | None,
                signer_identity: str | None, signer_issuer: str | None, require_signature: bool,
                allow_older: bool) -> None:
@@ -371,7 +441,7 @@ def update_cmd(ctx: click.Context, github_malware: bool, nvd_days: int, ecosyste
             click.echo("--github-malware needs GITHUB_TOKEN or GH_TOKEN: GitHub allows 60 "
                        "unauthenticated requests an hour, too few to page its malware advisories.", err=True)
             sys.exit(EXIT_ERROR)
-        if not _refresh(github_malware, nvd_days, ecosystems):
+        if not _refresh(github_malware, nvd_days, ecosystems, registry_lookups):
             if export_path:
                 click.echo(f"Not exported: the update failed, and {export_path} would carry stale feeds.", err=True)
             sys.exit(EXIT_ERROR)

@@ -726,6 +726,12 @@ class Collector:
     def add(self, ecosystem: str, record: dict[str, Any]) -> None:
         self.entries.extend(advisory_entries(record, ecosystem))
 
+    def osv_ids(self) -> frozenset[str]:
+        """Every id and alias of the OSV entries gathered so far: the CVEs NVD's
+        registry lookup (`nvd_feed.fetch(known=...)`) need not ask about."""
+        return frozenset(ident for row in self.entries for ident in (row.get("id"), *_strings(row.get("aliases")))
+                         if isinstance(ident, str))
+
     def keep_bundled_entries(self, not_read: Iterable[str]) -> int:
         """Carry the bundled file's OSV entries for registries this rebuild did not
         download (`aak update --ecosystems`), so leaving a registry out never leaves a

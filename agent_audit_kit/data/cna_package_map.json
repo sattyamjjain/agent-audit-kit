@@ -50,6 +50,42 @@
       "name": "@tsparticles/mcp-server",
       "reviewed": "2026-11-07",
       "checked": "npm's registry record for @tsparticles/mcp-server, which its npmjs.com page renders (the page answers a script with a bot check), names git+https://github.com/tsparticles/tsparticles.git, directory integrations/mcp-server, the repository and path NVD's records of CVE-2026-76892 and CVE-2026-76893 name. This row carries no `repo` on purpose: that monorepo publishes other packages, and a CNA record naming only the repository must not map to this one. The same records' tsparticles/tsparticles block maps to nothing."
+    },
+    {
+      "vendor": "CircleCI-Public",
+      "product": "mcp-server-circleci",
+      "repo": "https://github.com/CircleCI-Public/mcp-server-circleci",
+      "ecosystem": "npm",
+      "name": "@circleci/mcp-server-circleci",
+      "reviewed": "2026-12-11",
+      "checked": "npm's registry record for @circleci/mcp-server-circleci names git+https://github.com/CircleCI-Public/mcp-server-circleci.git and lists releases 0.1.0 to 0.21.0. GitHub's reviewed advisories of CVE-2026-95854, -95855 and -95856 (GHSA-8xjg-jpfh-5257, GHSA-jwj7-74jh-p5c4, GHSA-m9x7-h9px-p447) name this package; those of -95857 and -95858 (GHSA-4pxc-9x5p-39fc, GHSA-xv5j-cwgj-22r4) were not in GitHub's reviewed database on 2026-12-11. Two other npm packages name the same repository, @iflow-mcp/mcp-server-circleci (0.14.1, 0.14.2) and @mseep/mcp-server-circleci (0.1.10), published by other maintainers; no advisory names them, and this row does not map to them."
+    },
+    {
+      "vendor": "agentfront",
+      "product": "enclave",
+      "repo": "https://github.com/agentfront/enclave",
+      "ecosystem": "npm",
+      "name": "@enclave-vm/core",
+      "reviewed": "2026-12-11",
+      "checked": "The advisories' files are this package's. GitHub's advisories of CVE-2026-85282, -85283 and -129311 (GHSA-grmc-r8vw-226r, GHSA-6mpw-63xj-mghh, GHSA-7h2h-f5h3-mjg5) cite libs/core/src/ (double-vm/parent-vm-bootstrap.ts, value-sanitizer.ts, safe-runtime.ts, secure-proxy.ts), and those of -103934 and -129310 (GHSA-r2vf-x7cg-3g52, GHSA-j3v4-xfqw-7r96) name @enclave-vm/core in their titles. libs/core/package.json is @enclave-vm/core at the tags v2.15.0 and v2.18.0, and npm's registry record for @enclave-vm/core names git+https://github.com/agentfront/enclave.git and lists 0.0.1 and 2.8.0 to 2.21.4. The repository publishes other packages too (@enclave-vm/ast, /types, /browser, /stream, /broker, /runtime, /client, /react, ast-guard), and a record that names only agentfront/enclave maps here and to enclave-vm whichever of them it concerns: read the next such record before relying on these two rows for it."
+    },
+    {
+      "vendor": "agentfront",
+      "product": "enclave",
+      "repo": "https://github.com/agentfront/enclave",
+      "ecosystem": "npm",
+      "name": "enclave-vm",
+      "reviewed": "2026-12-11",
+      "checked": "The same files were published as enclave-vm through 2.7.0: at the tag enclave-vm@2.7.0 libs/enclave-vm/package.json is named enclave-vm and its src/ holds double-vm/, value-sanitizer.ts, secure-proxy.ts and safe-runtime.ts; at v2.9.0 that package.json is named @enclave-vm/core, and from v2.14.1 the folder is libs/core. npm's registry record for enclave-vm names git+https://github.com/agentfront/enclave.git and lists 0.0.1 to 2.7.0. GitHub's reviewed advisories of CVE-2026-85282 and -85283 name enclave-vm, below 2.15.0."
+    },
+    {
+      "vendor": "opena2a-org",
+      "product": "agent-identity-management",
+      "repo": "https://github.com/opena2a-org/agent-identity-management",
+      "ecosystem": "npm",
+      "name": "@opena2a/aim-sdk",
+      "reviewed": "2026-12-11",
+      "checked": "npm's registry record for @opena2a/aim-sdk names git+https://github.com/opena2a-org/agent-identity-management.git, directory sdk/typescript, and lists releases 1.0.0 to 1.3.1. GitHub's reviewed advisory of CVE-2026-82400 (GHSA-m735-6r63-9h7q) names this package, from 1.0.0 below 1.0.3. The repository also publishes PyPI aim-sdk (sdk/python; pypi.org names the repository) and Maven org.opena2a:aim-sdk (sdk/java), and a record that names only the repository maps here whichever SDK it concerns."
     }
   ],
   "launch": [
