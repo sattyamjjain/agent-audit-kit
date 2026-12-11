@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
-  "last_updated": "2026-12-11T08:31:15Z",
+  "last_updated": "2026-12-11T14:41:36Z",
   "aak_version": "0.7.2",
-  "rule_count": 781,
+  "rule_count": 784,
   "coverage": [
     {
       "asi_id": "ASI01",
@@ -5276,7 +5276,7 @@
     {
       "asi_id": "ASI04",
       "title": "Agentic Supply Chain Vulnerabilities",
-      "rule_density": 443,
+      "rule_density": 445,
       "detection": [
         {
           "mode": "static",
@@ -5294,6 +5294,12 @@
           "mode": "opt-in",
           "text": "Reads an organization's policy file and reports the MCP servers, hosts and packages its allow and deny lists name. Rules: AAK-ORGPOLICY-HOST-DENIED-001, AAK-ORGPOLICY-HOST-UNAPPROVED-001, AAK-ORGPOLICY-PACKAGE-DENIED-001, AAK-ORGPOLICY-PACKAGE-UNAPPROVED-001, AAK-ORGPOLICY-SERVER-DENIED-001, AAK-ORGPOLICY-SERVER-UNAPPROVED-001.",
           "opt_in": "--org-policy",
+          "gap": false
+        },
+        {
+          "mode": "opt-in",
+          "text": "Scans this machine instead of a project and reads which release of an MCP host is installed (LM Studio today); `--include-user-config` reads the user's own install too. Rules: AAK-LMSTUDIO-CVE-2026-119979-001, AAK-LMSTUDIO-CVE-2026-133995-001.",
+          "opt_in": "--machine",
           "gap": false
         },
         {
@@ -5917,6 +5923,30 @@
           "cve_references": [],
           "aicm_references": [
             "AIS-07"
+          ]
+        },
+        {
+          "id": "AAK-LMSTUDIO-CVE-2026-119979-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-119979"
+          ],
+          "aicm_references": [
+            "AIS-07",
+            "I&S-04",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-LMSTUDIO-CVE-2026-133995-001",
+          "severity": "critical",
+          "cve_references": [
+            "CVE-2026-133995"
+          ],
+          "aicm_references": [
+            "AIS-07",
+            "I&S-04",
+            "STA-08"
           ]
         },
         {
@@ -10321,12 +10351,18 @@
     {
       "asi_id": "ASI05",
       "title": "Unexpected Code Execution (RCE)",
-      "rule_density": 180,
+      "rule_density": 182,
       "detection": [
         {
           "mode": "static",
           "text": "Hook commands, server launch lines, IDE tasks that run when a folder opens, Python startup hooks, install scripts, tool parameters that reach eval, exec or deserialisation (data flow in Python, and in TypeScript, JavaScript, Java, Kotlin, C#, Go, Rust, Ruby and PHP with the taint extra; patterns there without it, except in Go, and in Swift), model files whose pickle imports a code-running callable, code that loads models through pickle or with remote code, MCP clients that write a server's icon into HTML, and LangChain prompt templates rendered as Jinja2 from text the code does not fix.",
           "opt_in": "",
+          "gap": false
+        },
+        {
+          "mode": "opt-in",
+          "text": "Scans this machine instead of a project and reads which release of an MCP host is installed (LM Studio today); `--include-user-config` reads the user's own install too. Rules: AAK-LMSTUDIO-CVE-2026-119979-001, AAK-LMSTUDIO-CVE-2026-133995-001.",
+          "opt_in": "--machine",
           "gap": false
         },
         {
@@ -10799,6 +10835,30 @@
             "CVE-2026-25879"
           ],
           "aicm_references": []
+        },
+        {
+          "id": "AAK-LMSTUDIO-CVE-2026-119979-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-119979"
+          ],
+          "aicm_references": [
+            "AIS-07",
+            "I&S-04",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-LMSTUDIO-CVE-2026-133995-001",
+          "severity": "critical",
+          "cve_references": [
+            "CVE-2026-133995"
+          ],
+          "aicm_references": [
+            "AIS-07",
+            "I&S-04",
+            "STA-08"
+          ]
         },
         {
           "id": "AAK-MALICIOUS-EXTENSION-001",

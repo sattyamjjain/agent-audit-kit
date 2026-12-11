@@ -116,7 +116,8 @@ project, through the scanners that read them: the MCP rules (AAK-MCP-*,
 AAK-TRANSPORT-*, AAK-POISON-*, AAK-SUPPLY-001 and the feed rules), the hook rules
 (AAK-HOOK-*), the Claude Code, Codex, VS Code and Copilot settings rules, the
 instruction rules on the user's `CLAUDE.md` and `AGENTS.md`, the npx and uv
-launcher caches and the editor extension folders. The secret rules do not run:
+launcher caches, the editor extension folders, and the installed LM Studio's
+version (AAK-LMSTUDIO-CVE-*, AAK-MCP-HOST-VERSION-001). The secret rules do not run:
 your own credentials sit in your own configs, and every one would be a finding.
 
 - It takes no PATH, and not `--diff`, `--sessions`, `--llm-scan` or `--probe-tls`,

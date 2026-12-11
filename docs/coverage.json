@@ -462,6 +462,12 @@
       {
         "gap": false,
         "mode": "opt-in",
+        "opt_in": "--machine",
+        "text": "Scans this machine instead of a project and reads which release of an MCP host is installed (LM Studio today); `--include-user-config` reads the user's own install too. Rules: AAK-LMSTUDIO-CVE-2026-119979-001, AAK-LMSTUDIO-CVE-2026-133995-001."
+      },
+      {
+        "gap": false,
+        "mode": "opt-in",
         "opt_in": "aak pin",
         "text": "Records tool definitions, so later scans report a definition that changed, appeared or went away. Rules: AAK-RUGPULL-001, AAK-RUGPULL-002, AAK-RUGPULL-003."
       },
@@ -490,6 +496,12 @@
         "mode": "static",
         "opt_in": "",
         "text": "Hook commands, server launch lines, IDE tasks that run when a folder opens, Python startup hooks, install scripts, tool parameters that reach eval, exec or deserialisation (data flow in Python, and in TypeScript, JavaScript, Java, Kotlin, C#, Go, Rust, Ruby and PHP with the taint extra; patterns there without it, except in Go, and in Swift), model files whose pickle imports a code-running callable, code that loads models through pickle or with remote code, MCP clients that write a server's icon into HTML, and LangChain prompt templates rendered as Jinja2 from text the code does not fix."
+      },
+      {
+        "gap": false,
+        "mode": "opt-in",
+        "opt_in": "--machine",
+        "text": "Scans this machine instead of a project and reads which release of an MCP host is installed (LM Studio today); `--include-user-config` reads the user's own install too. Rules: AAK-LMSTUDIO-CVE-2026-119979-001, AAK-LMSTUDIO-CVE-2026-133995-001."
       },
       {
         "gap": false,
@@ -794,6 +806,12 @@
       {
         "gap": false,
         "mode": "opt-in",
+        "opt_in": "--machine",
+        "text": "Scans this machine instead of a project and reads which release of an MCP host is installed (LM Studio today); `--include-user-config` reads the user's own install too. Rules: AAK-LMSTUDIO-CVE-2026-119979-001, AAK-LMSTUDIO-CVE-2026-133995-001."
+      },
+      {
+        "gap": false,
+        "mode": "opt-in",
         "opt_in": "aak pin",
         "text": "Records tool definitions, so later scans report a definition that changed, appeared or went away. Rules: AAK-RUGPULL-001, AAK-RUGPULL-002, AAK-RUGPULL-003."
       },
@@ -994,6 +1012,12 @@
       {
         "gap": false,
         "mode": "opt-in",
+        "opt_in": "--machine",
+        "text": "Scans this machine instead of a project and reads which release of an MCP host is installed (LM Studio today); `--include-user-config` reads the user's own install too. Rules: AAK-LMSTUDIO-CVE-2026-119979-001, AAK-LMSTUDIO-CVE-2026-133995-001, AAK-MCP-HOST-VERSION-001."
+      },
+      {
+        "gap": false,
+        "mode": "opt-in",
         "opt_in": "aak update",
         "text": "Downloads advisory, malicious-release and vulnerability feeds fresher than the copies bundled with the release. Rules: AAK-KNOWN-VULN-001, AAK-KNOWN-VULN-002, AAK-KNOWN-VULN-003, AAK-MALICIOUS-EXTENSION-001, AAK-MALICIOUS-RELEASE-001, AAK-MALICIOUS-RELEASE-002, AAK-SUPPLY-006."
       },
@@ -1154,6 +1178,12 @@
         "mode": "opt-in",
         "opt_in": "--org-policy",
         "text": "Reads an organization's policy file and reports the MCP servers, hosts and packages its allow and deny lists name. Rules: AAK-ORGPOLICY-PACKAGE-DENIED-001, AAK-ORGPOLICY-PACKAGE-UNAPPROVED-001."
+      },
+      {
+        "gap": false,
+        "mode": "opt-in",
+        "opt_in": "--machine",
+        "text": "Scans this machine instead of a project and reads which release of an MCP host is installed (LM Studio today); `--include-user-config` reads the user's own install too. Rules: AAK-LMSTUDIO-CVE-2026-119979-001, AAK-LMSTUDIO-CVE-2026-133995-001."
       },
       {
         "gap": false,
@@ -1432,6 +1462,12 @@
         "mode": "opt-in",
         "opt_in": "--org-policy",
         "text": "Reads an organization's policy file and reports the MCP servers, hosts and packages its allow and deny lists name. Rules: AAK-ORGPOLICY-PACKAGE-DENIED-001, AAK-ORGPOLICY-PACKAGE-UNAPPROVED-001."
+      },
+      {
+        "gap": false,
+        "mode": "opt-in",
+        "opt_in": "--machine",
+        "text": "Scans this machine instead of a project and reads which release of an MCP host is installed (LM Studio today); `--include-user-config` reads the user's own install too. Rules: AAK-LMSTUDIO-CVE-2026-119979-001, AAK-LMSTUDIO-CVE-2026-133995-001."
       },
       {
         "gap": false,
@@ -1756,6 +1792,12 @@
         "mode": "opt-in",
         "opt_in": "--org-policy",
         "text": "Reads an organization's policy file and reports the MCP servers, hosts and packages its allow and deny lists name. Rules: AAK-ORGPOLICY-HOST-DENIED-001, AAK-ORGPOLICY-HOST-UNAPPROVED-001, AAK-ORGPOLICY-PACKAGE-DENIED-001, AAK-ORGPOLICY-PACKAGE-UNAPPROVED-001, AAK-ORGPOLICY-SERVER-DENIED-001, AAK-ORGPOLICY-SERVER-UNAPPROVED-001."
+      },
+      {
+        "gap": false,
+        "mode": "opt-in",
+        "opt_in": "--machine",
+        "text": "Scans this machine instead of a project and reads which release of an MCP host is installed (LM Studio today); `--include-user-config` reads the user's own install too. Rules: AAK-LMSTUDIO-CVE-2026-119979-001, AAK-LMSTUDIO-CVE-2026-133995-001, AAK-MCP-HOST-VERSION-001."
       },
       {
         "gap": false,
@@ -8420,6 +8462,108 @@
       "rule_id": "AAK-LMDEPLOY-VL-SSRF-001",
       "severity": "high",
       "title": "LMDeploy VL image loader fetches user-controlled URLs without allow-list"
+    },
+    {
+      "category": "supply-chain",
+      "cosai_mcp": [
+        "MCP-T11"
+      ],
+      "cve_references": [
+        "CVE-2026-119979"
+      ],
+      "detection": "opt-in: --machine",
+      "eu_ai_act": [
+        "Art. 9 - Risk Management",
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-12"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)",
+        "Sign and verify MCP messages (p.12)",
+        "Filter and monitor output pipelines and chained execution (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI04 Agentic Supply Chain Vulnerabilities",
+        "ASI05 Unexpected Code Execution (RCE)"
+      ],
+      "owasp_llm_2025": [
+        "LLM03:2025"
+      ],
+      "owasp_mcp": [
+        "MCP04:2025 Software Supply Chain Attacks & Dependency Tampering"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-LMSTUDIO-CVE-2026-119979-001",
+      "severity": "high",
+      "title": "LM Studio below 0.4.22+1 installed on this machine (CVE-2026-119979, model downloader path traversal)"
+    },
+    {
+      "category": "supply-chain",
+      "cosai_mcp": [
+        "MCP-T11"
+      ],
+      "cve_references": [
+        "CVE-2026-133995"
+      ],
+      "detection": "opt-in: --machine",
+      "eu_ai_act": [
+        "Art. 9 - Risk Management",
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-12"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)",
+        "Sign and verify MCP messages (p.12)",
+        "Filter and monitor output pipelines and chained execution (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI04 Agentic Supply Chain Vulnerabilities",
+        "ASI05 Unexpected Code Execution (RCE)"
+      ],
+      "owasp_llm_2025": [
+        "LLM03:2025"
+      ],
+      "owasp_mcp": [
+        "MCP04:2025 Software Supply Chain Attacks & Dependency Tampering"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-LMSTUDIO-CVE-2026-133995-001",
+      "severity": "critical",
+      "title": "LM Studio below 0.4.16 installed on this machine (CVE-2026-133995, MCP tool schema code injection)"
     },
     {
       "category": "taint-analysis",
@@ -18079,6 +18223,31 @@
       "rule_id": "AAK-MCP-HIDDEN-LOADER-002",
       "severity": "high",
       "title": "Python code allocates memory and starts a native thread in it (VirtualAlloc and CreateThread)"
+    },
+    {
+      "category": "supply-chain",
+      "cosai_mcp": [],
+      "cve_references": [],
+      "detection": "opt-in: --machine",
+      "eu_ai_act": [],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-12"
+      ],
+      "nsa_mcp_csi": [],
+      "owasp_agentic": [],
+      "owasp_llm_2025": [],
+      "owasp_mcp": [],
+      "reference_provenance": {
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived"
+      },
+      "rule_id": "AAK-MCP-HOST-VERSION-001",
+      "severity": "info",
+      "title": "MCP host installed on this machine, but its version was not read"
     },
     {
       "category": "mcp-config",
@@ -38036,7 +38205,7 @@
       "mcp-config": 78,
       "mcp-server-card": 4,
       "secret-exposure": 27,
-      "supply-chain": 408,
+      "supply-chain": 411,
       "taint-analysis": 49,
       "tool-poisoning": 41,
       "transport-security": 27,
@@ -38045,7 +38214,7 @@
     "by_cosai_mcp": {
       "MCP-T1": 204,
       "MCP-T10": 7,
-      "MCP-T11": 327,
+      "MCP-T11": 329,
       "MCP-T12": 5,
       "MCP-T2": 193,
       "MCP-T3": 211,
@@ -38057,16 +38226,16 @@
       "MCP-T9": 1
     },
     "by_eu_ai_act": {
-      "Art. 10 - Data Governance": 448,
+      "Art. 10 - Data Governance": 450,
       "Art. 13 - Transparency": 46,
       "Art. 14 - Human Oversight": 32,
-      "Art. 15 - Robustness & Security": 603,
-      "Art. 9 - Risk Management": 421
+      "Art. 15 - Robustness & Security": 605,
+      "Art. 9 - Risk Management": 423
     },
     "by_maestro": {
       "MAESTRO-L1": 7,
       "MAESTRO-L2": 2,
-      "MAESTRO-L3": 545,
+      "MAESTRO-L3": 548,
       "MAESTRO-L4": 135,
       "MAESTRO-L5": 9,
       "MAESTRO-L6": 21,
@@ -38103,25 +38272,25 @@
       "NIST-600-1-07": 31,
       "NIST-600-1-08": 2,
       "NIST-600-1-09": 347,
-      "NIST-600-1-12": 458
+      "NIST-600-1-12": 461
     },
     "by_nsa_mcp_csi": {
-      "Choose supported MCP projects when possible (p.10)": 445,
-      "Constrain and sandbox tool execution (p.11)": 396,
-      "Design for boundaries (p.10)": 601,
-      "Filter and monitor output pipelines and chained execution (p.12)": 201,
+      "Choose supported MCP projects when possible (p.10)": 447,
+      "Constrain and sandbox tool execution (p.11)": 398,
+      "Design for boundaries (p.10)": 603,
+      "Filter and monitor output pipelines and chained execution (p.12)": 203,
       "Instrument for logging and detection (p.13)": 36,
-      "Scan local network for open or vulnerable MCP servers (p.14)": 538,
-      "Sign and verify MCP messages (p.12)": 565,
-      "Track and patch MCP related vulnerabilities (p.13)": 450,
-      "Validate parameters (p.11)": 400
+      "Scan local network for open or vulnerable MCP servers (p.14)": 540,
+      "Sign and verify MCP messages (p.12)": 567,
+      "Track and patch MCP related vulnerabilities (p.13)": 452,
+      "Validate parameters (p.11)": 402
     },
     "by_owasp_agentic": {
       "ASI01": 24,
       "ASI02": 228,
       "ASI03": 244,
-      "ASI04": 443,
-      "ASI05": 180,
+      "ASI04": 445,
+      "ASI05": 182,
       "ASI06": 10,
       "ASI07": 43,
       "ASI08": 21,
@@ -38131,7 +38300,7 @@
     "by_owasp_llm_2025": {
       "LLM01:2025": 48,
       "LLM02:2025": 94,
-      "LLM03:2025": 443,
+      "LLM03:2025": 445,
       "LLM04:2025": 1,
       "LLM05:2025": 215,
       "LLM06:2025": 242,
@@ -38143,7 +38312,7 @@
       "MCP01:2025": 68,
       "MCP02:2025": 47,
       "MCP03:2025": 24,
-      "MCP04:2025": 329,
+      "MCP04:2025": 331,
       "MCP05:2025": 215,
       "MCP06:2025": 6,
       "MCP07:2025": 167,
@@ -38152,19 +38321,19 @@
       "MCP10:2025": 27
     },
     "by_severity": {
-      "critical": 135,
-      "high": 346,
-      "info": 11,
+      "critical": 136,
+      "high": 347,
+      "info": 12,
       "low": 44,
       "medium": 245
     },
     "reference_provenance": {
       "cosai_mcp": {
-        "derived": 1031,
+        "derived": 1033,
         "reviewed": 0
       },
       "maestro": {
-        "derived": 792,
+        "derived": 795,
         "reviewed": 0
       },
       "mitre_atlas": {
@@ -38172,16 +38341,16 @@
         "reviewed": 0
       },
       "nist_ai_600_1": {
-        "derived": 874,
+        "derived": 877,
         "reviewed": 0
       },
       "owasp_llm_2025": {
-        "derived": 1071,
+        "derived": 1073,
         "reviewed": 0
       }
     },
-    "total_cves_covered": 739,
-    "total_rules": 781
+    "total_cves_covered": 741,
+    "total_rules": 784
   },
   "tool": "agent-audit-kit"
 }

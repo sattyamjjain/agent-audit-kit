@@ -1,0 +1,47 @@
+{
+  "generated_at": "2026-12-11T10:31:38Z",
+  "source": "Bundled with agent-audit-kit: ZDI-26-1121 and VulnCheck's LM Studio advisory, with NVD's records of CVE-2026-133995 and CVE-2026-119979, each read on 2026-12-11 (the url and read_at of each entry). Read only by host_versions under `aak scan --machine` or `--include-user-config`; `aak update` does not refresh it.",
+  "advisories": [
+    {
+      "id": "CVE-2026-133995",
+      "aliases": [
+        "ZDI-26-1121",
+        "ZDI-CAN-31292"
+      ],
+      "subject": "lm-studio",
+      "rule": "AAK-LMSTUDIO-CVE-2026-133995-001",
+      "title": "MCP tool schema code injection: remote code execution without authentication",
+      "fixed_by_line": {
+        "0.4": "0.4.16"
+      },
+      "unfixed_lines_affected": true,
+      "affected_from": null,
+      "kev_added": null,
+      "kev_due": null,
+      "severity": "CRITICAL",
+      "cvss": "NVD (ZDI as CNA) CVSS 3.0 9.8",
+      "url": "https://www.zerodayinitiative.com/advisories/ZDI-26-1121/",
+      "read_at": "2026-12-11",
+      "notes": "ZDI: \"Fixed in LM Studio 0.4.16\", reported to the vendor 2026-06-02, published 2026-11-24. LM Studio's 0.4.16 release notes (Build 1) list only \"Security hardening\". Neither ZDI nor NVD names a first affected release, so every release below 0.4.16 is judged affected. ZDI tested 0.4.12 and llmster 0.0.12-1; no llmster fix is published, so llmster is not judged. Not in the CISA KEV catalog (version 2026.12.10, read 2026-12-11)."
+    },
+    {
+      "id": "CVE-2026-119979",
+      "aliases": [],
+      "subject": "lm-studio",
+      "rule": "AAK-LMSTUDIO-CVE-2026-119979-001",
+      "title": "Model downloader path traversal: a crafted model repository plants a plugin that runs on every launch",
+      "fixed_by_line": {
+        "0.4": "0.4.22+1"
+      },
+      "unfixed_lines_affected": true,
+      "affected_from": null,
+      "kev_added": null,
+      "kev_due": null,
+      "severity": "HIGH",
+      "cvss": "NVD (VulnCheck as CNA) CVSS 3.1 8.8; CVSS 4.0 8.7",
+      "url": "https://www.vulncheck.com/advisories/lm-studio-before-0.4.22-1-path-traversal-via-model-downloader",
+      "read_at": "2026-12-11",
+      "notes": "NVD and VulnCheck: \"LM Studio before 0.4.22+1\" (VulnCheck: \">= 0, < 0.4.22+1\"), published 2026-10-30. LM Studio's 0.4.22 release notes label the release Build 1. An installed 0.4.22 whose build number is not read is judged affected, and its finding says so. Not in the CISA KEV catalog (version 2026.12.10, read 2026-12-11)."
+    }
+  ]
+}

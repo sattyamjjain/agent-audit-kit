@@ -1,0 +1,9 @@
+{
+  "targetHistories": [
+    {
+      "target": "daemon",
+      "lastRecordedAppVersion": "0.4.12",
+      "lastRecordedAppBuildVersion": "1"
+    }
+  ]
+}

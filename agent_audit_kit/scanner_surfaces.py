@@ -69,6 +69,7 @@ SCANNER_SURFACES: dict[str, frozenset[str]] = {
     }),
     "hook_injection": frozenset({"agent-settings", "codex-config", "config-file", "hooks", "skill"}),
     "hook_rce": frozenset({"agent-settings", "config-file", "hooks", "source-js", "source-other", "source-python"}),
+    "host_versions": frozenset(),
     "ide_task_rce": frozenset({"config-file", "ide-task"}),
     "india_pii": frozenset({
         "aak-config", "agent-card", "agent-settings", "ci-workflow", "codex-config", "config-file", "container",

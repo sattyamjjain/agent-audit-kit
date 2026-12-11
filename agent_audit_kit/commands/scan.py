@@ -117,13 +117,14 @@ def _parse_extra_reports(values: tuple[str, ...]) -> tuple[tuple[str, str], ...]
 @click.option(
     "--include-user-config", is_flag=True, default=False,
     help="Also read this user's agent configs for every client `aak discover --list-surfaces` lists, "
-         "the npx and uv launcher caches, and the editor extension folders.",
+         "the npx and uv launcher caches, the editor extension folders, and the version of this "
+         "user's LM Studio.",
 )
 @click.option(
     "--machine", is_flag=True, default=False,
     help="Scan this machine's agent configs instead of a project: every client's user configs and "
-         "the machine-wide ones `aak discover --list-surfaces` lists, the launcher caches and the "
-         "extension folders. Offline; takes no PATH.",
+         "the machine-wide ones `aak discover --list-surfaces` lists, the launcher caches, the "
+         "extension folders and the installed LM Studio's version. Offline; takes no PATH.",
 )
 @click.option("--ignore-paths", default=None, help="Comma-separated paths to skip.")
 @click.option(

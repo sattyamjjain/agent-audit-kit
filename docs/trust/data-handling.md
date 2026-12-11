@@ -22,12 +22,15 @@ reporting.
   file the surface table lists for this OS (`aak discover --list-surfaces`:
   `~/.claude.json`, `~/.cursor/mcp.json`, Claude Desktop's and VS Code's
   configs, Codex's `config.toml` and `AGENTS.md` under `$CODEX_HOME`, each
-  client's user hook files, ...), the npx and uv launcher caches, and the editor
+  client's user hook files, ...), the npx and uv launcher caches, the editor
   extension folders (`~/.cursor/extensions` and the others the flag's help
-  lists).
+  lists), and the version LM Studio records in
+  `~/Applications/LM Studio.app/Contents/Info.plist` and
+  `~/.lmstudio/.internal/historical-version-info.json`.
 - With `--machine`, no project: the same user files and the machine-wide ones the
   table lists (`/etc/...`, `/Library/Application Support/...`, `%ProgramData%`),
-  the launcher caches and the extension folders, and no other file.
+  the launcher caches, the extension folders, and LM Studio's version files
+  (`/Applications/LM Studio.app/Contents/Info.plist` too), and no other file.
 - With `--sessions PATH`, the transcripts at that path.
 
 `aak discover` with no path reads every client's user and machine-wide config

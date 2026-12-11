@@ -18,6 +18,53 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-11 (unreleased): LM Studio's two records reported from the installed app under `aak scan --machine`, one the watcher has not filed and #1154 re-judged, 3 new rules
+
+Both records are read on 2026-12-11 against NVD's API records (saved unedited under
+tests/fixtures/nvd_cna), ZDI's and VulnCheck's advisories, LM Studio's release notes and the CISA
+KEV catalog (version 2026.12.10, which holds neither). Neither gets a pin: the app ships from
+lmstudio.ai and on no registry, as the 2026-11-07 section ruled for CVE-2026-119979, so no project
+declares it. What changed is that AAK now reads the installed app's version.
+`scanners/host_versions.py` runs only under `aak scan --machine` and
+`aak scan --include-user-config`, and judges the version against a new bundled table,
+`agent_audit_kit/data/host_advisories.json`, which `aak update` does not refresh. A project scan
+reads none of these files, even copies committed to the project. Each claim is measured in
+tests/test_host_versions.py.
+
+### CVE-2026-133995 (not filed): `AAK-LMSTUDIO-CVE-2026-133995-001`, CRITICAL
+
+ZDI-26-1121, which NVD published on 2026-12-09 with ZDI as CNA and a CVSS 3.0 score of 9.8:
+LM Studio generates code from an MCP server's tool schema without validating it, with no
+authentication needed. ZDI says it is fixed in 0.4.16, whose release notes (Build 1) list only
+"Security hardening", and tested 0.4.12 and llmster 0.0.12-1. Neither record names a first affected
+release, so every release below 0.4.16 is reported. No llmster fix is published, so the daemon's
+version is not judged.
+
+### CVE-2026-119979 (#1154): still no pin, now `AAK-LMSTUDIO-CVE-2026-119979-001`, HIGH
+
+The 2026-11-07 ruling holds for pins. NVD and VulnCheck give "before 0.4.22+1", and LM Studio's
+0.4.22 release notes label that release Build 1, so the build number is compared as LM Studio
+writes it: 0.4.22+1 and 0.4.22-1 are fixed, 0.4.22+0 is not. An installed 0.4.22 whose build
+number AAK did not read is judged affected, and its finding says so.
+
+### Where the version is read, and where it is not
+
+The macOS bundle's `Contents/Info.plist` (`CFBundleShortVersionString`) at
+`/Applications/LM Studio.app`, under `--machine` only, and at `~/Applications/LM Studio.app`; when
+no bundle's version is read, `~/.lmstudio/.internal/historical-version-info.json`, the version
+LM Studio recorded when it last ran. That record is the only source on Windows and Linux, where AAK
+confirmed no file the installer writes the version into: an AppImage, a Windows install folder and
+a `.deb` are not read, and a release installed since LM Studio last ran is not seen. LM Studio found
+with no version read (its `~/.lmstudio/mcp.json` alone, an unreadable plist, a version in another
+shape) is `AAK-MCP-HOST-VERSION-001` at INFO, which names the advisories it could not judge. No
+version is guessed. The rules' limitations list the rest, each with a fixture pair under
+tests/fixtures/limitations.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-133995 | 9.8 | LM Studio (desktop app) | **New rule** `AAK-LMSTUDIO-CVE-2026-133995-001` (CRITICAL): the installed app below 0.4.16, read under `aak scan --machine` or `--include-user-config`. No pin: the app is on no registry. | not filed |
+| CVE-2026-119979 | 8.8 | LM Studio (desktop app) | **New rule** `AAK-LMSTUDIO-CVE-2026-119979-001` (HIGH): the installed app below 0.4.22+1, read under the same two flags; a 0.4.22 with no build number read is judged affected. Still no pin. | #1154 |
+
 ## 2026-12-10 (b, unreleased): 19 records the watcher has not filed, 6 pinned by new rules, a SiYuan and a MetaMCP record joined to their image rules, 9 left to the advisory feed, 2 out of scope, 6 new rules
 
 Each record is read on 2026-12-10 against NVD's API record, the vendor's or GitHub's advisory, the
@@ -7831,7 +7878,9 @@ is the record's and untested on a real artifact.
 **LM Studio (#1154) is out of scope.** NVD: "LM Studio before 0.4.22+1 contains a path
 traversal vulnerability in the model downloader's resolveDownloadRequest". The downloader is in
 the desktop app, which ships from lmstudio.ai and on no registry. PyPI `lmstudio` is the Python
-SDK, and npm `lmstudio` is the setup tool, so no project declares the app for a pin to read.
+SDK, and npm `lmstudio` is the setup tool, so no project declares the app for a pin to read. Re-judged on
+2026-12-11: still no pin, and `aak scan --machine` now reports the installed app below 0.4.22+1
+(`AAK-LMSTUDIO-CVE-2026-119979-001`; that section has the details).
 
 | CVE | CVSS | Package | What changed | Issue |
 |---|---|---|---|---|
@@ -7839,7 +7888,7 @@ SDK, and npm `lmstudio` is the setup tool, so no project declares the app for a 
 | CVE-2026-18894 | 9.8 | `langflow` (PyPI) | **Joins** the same rule, no floor change: 1.0.0 through 1.12.4, fixed in 1.12.5. | #1153 |
 | CVE-2026-101288 | 8.8 | `langflow` (PyPI) | **Joins** the same rule, no floor change: 1.0.0 through 1.12.3, fixed in 1.12.4. | #1156 |
 | CVE-2026-119408 | 8.8 | `n8n` (npm) | **Advisory feed, after `aak update`**: `AAK-KNOWN-VULN-001` reports below 2.42.6, 2.43.0 to 2.43.3 and 3.0.0 to 3.0.1. No pin. | #1155 |
-| CVE-2026-119979 | 8.8 | LM Studio (desktop app) | Out of scope: the app is on no registry. | #1154 |
+| CVE-2026-119979 | 8.8 | LM Studio (desktop app) | Out of scope: the app is on no registry. Since 2026-12-11 `AAK-LMSTUDIO-CVE-2026-119979-001` reports the installed app under `aak scan --machine`. | #1154 |
 
 ## 2026-11-02 (v0.6.34): prefab-ui's NVD record by collectionURL, two sandbox rules, and the MCPHub floor
 

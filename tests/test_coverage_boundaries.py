@@ -187,6 +187,7 @@ def _rule_literals(path: Path) -> set[str]:
         ("scanners/known_vulns_launch.py", "aak update"),
         ("scanners/malicious_releases.py", "aak update"),
         ("scanners/malicious_extensions.py", "aak update"),
+        ("scanners/host_versions.py", "--machine"),
     ],
 )
 def test_every_rule_an_opt_in_module_emits_has_its_mode(relative: str, mode: str) -> None:

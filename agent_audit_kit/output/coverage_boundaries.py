@@ -26,9 +26,10 @@ answer and a test can check it against the registry:
   (``--live``), ``AAK-PQC-PROBE-001``
   (``--probe-tls``), ``AAK-RUGPULL-001`` to ``-003`` (``aak pin``),
   ``AAK-AGENT-COMPOSE-002`` (``--sessions``), ``AAK-MCP-CARD-001`` to ``-004``
-  (the ``AAK_FETCH_SERVER_CARD_URL`` environment variable), the keys
-  ``--verify-secrets`` checks, and the rules that read a feed ``aak update``
-  refreshes. Every other rule is ``static``. ``rule_mode`` is what the rule
+  (the ``AAK_FETCH_SERVER_CARD_URL`` environment variable), the installed
+  MCP host rules (``--machine``: ``AAK-LMSTUDIO-CVE-*``, ``AAK-MCP-HOST-VERSION-001``),
+  the keys ``--verify-secrets`` checks, and the rules that read a feed
+  ``aak update`` refreshes. Every other rule is ``static``. ``rule_mode`` is what the rule
   pages, ``docs/coverage.json`` and ``aak rule show`` print.
 * ``OUT_OF_SCOPE`` is the register of things considered and recorded rather
   than built, with what AAK offers instead. ``scripts/gen_coverage.py`` renders
@@ -131,6 +132,10 @@ OPT_IN_MODES: dict[str, OptInMode] = {
         "flag", "Reads an organization's policy file and reports the MCP servers, hosts and packages its "
         "allow and deny lists name",
     ),
+    "--machine": OptInMode(
+        "flag", "Scans this machine instead of a project and reads which release of an MCP host "
+        "is installed (LM Studio today); `--include-user-config` reads the user's own install too",
+    ),
     "aak pin": OptInMode(
         "command", "Records tool definitions, so later scans report a definition "
         "that changed, appeared or went away",
@@ -195,6 +200,12 @@ _LIVE = RuleDetection(
     "connects to the https ones to list what they offer.",
 )
 
+_HOST_VERSION = RuleDetection(
+    "--machine",
+    note="Reported only by `aak scan --machine`, or `aak scan --include-user-config`, which read "
+    "the installed LM Studio's version on this machine; a project scan never does.",
+)
+
 _ORG_POLICY = RuleDetection(
     "--org-policy",
     note="Reported only under an org policy (`aak scan --org-policy`, `AAK_ORG_POLICY` or a config's "
@@ -234,6 +245,9 @@ RULE_DETECTION: dict[str, RuleDetection] = {
     "AAK-MALICIOUS-EXTENSION-001": _FEED,
     "AAK-SKILL-INSTALL-MALICIOUS-001": _FEED,
     "AAK-SUPPLY-006": _FEED,
+    "AAK-LMSTUDIO-CVE-2026-133995-001": _HOST_VERSION,
+    "AAK-LMSTUDIO-CVE-2026-119979-001": _HOST_VERSION,
+    "AAK-MCP-HOST-VERSION-001": _HOST_VERSION,
     **{f"AAK-ORGPOLICY-{kind}-001": _ORG_POLICY for kind in (
         "SERVER-DENIED", "SERVER-UNAPPROVED", "HOST-DENIED", "HOST-UNAPPROVED", "PACKAGE-DENIED",
         "PACKAGE-UNAPPROVED",

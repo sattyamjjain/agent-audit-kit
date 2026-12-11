@@ -1,6 +1,6 @@
 {
   "_comment": "count = scanner modules the engine registers and runs. unregistered_shims are back-compat re-exports kept so old import paths resolve; they run no detection of their own. count + len(unregistered_shims) == non-private *.py files in agent_audit_kit/scanners/, asserted by scripts/check_counts.py.",
-  "count": 151,
+  "count": 152,
   "scanners": [
     {
       "module": "a2a_code",
@@ -125,6 +125,10 @@
     {
       "module": "hook_rce",
       "name": "Hook RCE"
+    },
+    {
+      "module": "host_versions",
+      "name": "Installed MCP host releases against host advisories (LM Studio; --machine and --include-user-config only)"
     },
     {
       "module": "ide_task_rce",
