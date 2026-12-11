@@ -198,7 +198,7 @@ Measured against that field on 2026-12-06, AAK still leads on:
   covers Python dependencies, and Aguara checks malicious releases but not
   CVEs.
 - **Compliance mapping.** The OWASP Agentic, MCP and Skills Top 10 plus
-  <!-- framework-count:total -->14<!-- /framework-count --> regulatory
+  <!-- framework-count:total -->15<!-- /framework-count --> regulatory
   frameworks. Microsoft AGT maps four (OWASP Agentic, NIST AI RMF, EU AI Act,
   SOC 2), AgentShield three (SOC 2, PCI DSS 4.0, ISO 27001), Akto four (MITRE
   ATLAS, CIS, FedRAMP, CMMC). No peer read maps regional or US-state law.
@@ -230,7 +230,7 @@ are the two head-on tools that survey found closest to this one._
 
 | Feature | AgentAuditKit | Snyk Agent Scan | Cisco mcp-scanner | Ramparts | Microsoft AGT |
 |---------|:---:|:---:|:---:|:---:|:---:|
-| **Rules** | <!-- rule-count:total -->779<!-- /rule-count --> | 20 codes (v0.5.x) / 15 risks (v0.6+), counted 2026-09-16 [†](#snyk-rule-count) | YARA, LLM and Cisco API analyzers; count not stated | 52 YARA patterns plus an LLM pass | N/A (runtime) |
+| **Rules** | <!-- rule-count:total -->781<!-- /rule-count --> | 20 codes (v0.5.x) / 15 risks (v0.6+), counted 2026-09-16 [†](#snyk-rule-count) | YARA, LLM and Cisco API analyzers; count not stated | 52 YARA patterns plus an LLM pass | N/A (runtime) |
 | MCP config scanning | Yes | Yes | Yes | Yes | Partial (discovery) |
 | Live server tool listing | No | Yes (after consent) | Yes | Yes (HTTP, SSE, stdio) | Yes (gateway) |
 | Hook and plugin scanning | Yes | Partial (finds plugins; hook content not scanned) | No | Partial (hooks in agent configs) | Not stated |
@@ -249,7 +249,7 @@ are the two head-on tools that survey found closest to this one._
 | Runs as an MCP server | No | No | No | Yes | Partial |
 | OWASP Agentic Top 10 | 10/10 | Not advertised | Not stated (maps Cisco's AITech taxonomy) | Not stated | Claims 10/10 (badge: 7 full, 3 partial) |
 | OWASP MCP Top 10 | 10/10 | Not advertised | Not stated | Yes (also AST01-AST10) | Not stated |
-| Compliance frameworks | <!-- framework-count:total -->14<!-- /framework-count --> | 0 | 0 | 0 | 3 (NIST AI RMF, EU AI Act, SOC 2) |
+| Compliance frameworks | <!-- framework-count:total -->15<!-- /framework-count --> | 0 | 0 | 0 | 3 (NIST AI RMF, EU AI Act, SOC 2) |
 | SARIF output | Yes | No (JSON, text) | No | Yes | Not stated |
 | CI integration | Yes (Action, pre-commit, GitLab template, Docker) | Partial (`--ci` flag, no Action) | Yes | Partial (exit codes, SARIF) | Yes (reusable Action) |
 | Offline, no account, by default | Yes | No | Yes (YARA-only or static JSON) | Partial (YARA local, OSV online) | Not stated |
@@ -307,7 +307,7 @@ consumers can pick the right tool for their stack.
 |---|---|---|
 | License | Apache-2.0, OSS | Proprietary, Ultimate-tier paywall |
 | Distribution | PyPI, GitHub Action, GHCR image; VS Code and Zed extensions built from source, not on a marketplace | GitLab CI / Premium offering only |
-| Rule count | <!-- rule-count:total -->779<!-- /rule-count --> | Not publicly disclosed |
+| Rule count | <!-- rule-count:total -->781<!-- /rule-count --> | Not publicly disclosed |
 | OWASP Agentic Top 10 mapping | Per-rule, public JSON manifest | Claimed; mapping not published |
 | MCP Top 10 mapping | Per-rule | Not advertised |
 | AICM (CSA) mapping | Yes | Not advertised |

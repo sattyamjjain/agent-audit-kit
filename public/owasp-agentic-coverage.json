@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
-  "last_updated": "2026-12-11T04:47:48Z",
+  "last_updated": "2026-12-11T08:31:15Z",
   "aak_version": "0.7.2",
-  "rule_count": 779,
+  "rule_count": 781,
   "coverage": [
     {
       "asi_id": "ASI01",

@@ -16,7 +16,7 @@ original was drafted.
 | | |
 |---|---|
 | Version | whatever `pyproject.toml` declares (PyPI, GHCR, GitHub Releases, Sigstore-signed bundle) |
-| Rules / scanners | **779 rules** across 14 security categories, 150 scanner modules |
+| Rules / scanners | **781 rules** across 14 security categories, 151 scanner modules |
 | Compliance frameworks | **14** |
 | CVE-to-rule latency | generated in `docs/cve-latency.md`; quote it from there, never from memory |
 | Stars | read the repository page on the day you post |
@@ -110,7 +110,7 @@ comment.
 
 The honest differentiators, in the order they hold up to scrutiny:
 
-1. **Compliance-evidence output.** 14 compliance frameworks, including two already
+1. **Compliance-evidence output.** 15 compliance frameworks, including two already
    in force that competing scanners do not map: EU AI Act Article 50
    (transparency, live since 2026-08-02) and Colorado SB 26-189 ADMT
    (effective 2027-01-01). Every control row cites a real paragraph, and rows
