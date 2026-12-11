@@ -140,7 +140,7 @@ SPEC_FEATURES: tuple[SpecFeature, ...] = (
     ),
     SpecFeature(
         "`server/discover` `instructions`", "2026-07-28", f"{_SPEC}/server/discover",
-        ("AAK-POISON-007",),
+        ("AAK-POISON-007", "AAK-POISON-008"),
     ),
     SpecFeature(
         "`extensions` capability", "2026-07-28", f"{_SPEC}/basic/versioning#extension-negotiation",

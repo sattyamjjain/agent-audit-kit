@@ -30998,6 +30998,59 @@
       "title": "MCP server instructions carry tool-poisoning patterns"
     },
     {
+      "category": "tool-poisoning",
+      "cosai_mcp": [
+        "MCP-T4",
+        "MCP-T5"
+      ],
+      "cve_references": [],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 9 - Risk Management",
+        "Art. 13 - Transparency"
+      ],
+      "maestro": [
+        "MAESTRO-L7"
+      ],
+      "mitre_atlas": [
+        "AML.T0051",
+        "AML.T0110.000"
+      ],
+      "nist_ai_600_1": [
+        "NIST-600-1-04",
+        "NIST-600-1-09"
+      ],
+      "nsa_mcp_csi": [
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)",
+        "Filter and monitor output pipelines and chained execution (p.12)"
+      ],
+      "owasp_agentic": [
+        "ASI01 Agent Goal Hijack",
+        "ASI02 Tool Misuse and Exploitation"
+      ],
+      "owasp_llm_2025": [
+        "LLM01:2025",
+        "LLM02:2025",
+        "LLM06:2025"
+      ],
+      "owasp_mcp": [
+        "MCP03:2025 Tool Poisoning",
+        "MCP10:2025 Context Injection & Over-Sharing"
+      ],
+      "reference_provenance": {
+        "atlas_references": "derived",
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-POISON-008",
+      "severity": "high",
+      "title": "Text asks the agent to send back its host's identity"
+    },
+    {
       "category": "trust-boundary",
       "cosai_mcp": [],
       "cve_references": [],
@@ -37774,12 +37827,14 @@
     {
       "feature": "`server/discover` `instructions`",
       "held_rule_ids": [
-        "AAK-POISON-007"
+        "AAK-POISON-007",
+        "AAK-POISON-008"
       ],
       "reason": "",
       "revision": "2026-07-28",
       "rule_ids": [
-        "AAK-POISON-007"
+        "AAK-POISON-007",
+        "AAK-POISON-008"
       ],
       "status": "covered",
       "url": "https://modelcontextprotocol.io/specification/2026-07-28/server/discover"
@@ -37827,7 +37882,7 @@
       "secret-exposure": 27,
       "supply-chain": 406,
       "taint-analysis": 49,
-      "tool-poisoning": 40,
+      "tool-poisoning": 41,
       "transport-security": 27,
       "trust-boundary": 49
     },
@@ -37838,8 +37893,8 @@
       "MCP-T12": 5,
       "MCP-T2": 193,
       "MCP-T3": 211,
-      "MCP-T4": 24,
-      "MCP-T5": 26,
+      "MCP-T4": 25,
+      "MCP-T5": 27,
       "MCP-T6": 6,
       "MCP-T7": 15,
       "MCP-T8": 10,
@@ -37847,10 +37902,10 @@
     },
     "by_eu_ai_act": {
       "Art. 10 - Data Governance": 446,
-      "Art. 13 - Transparency": 45,
+      "Art. 13 - Transparency": 46,
       "Art. 14 - Human Oversight": 32,
       "Art. 15 - Robustness & Security": 601,
-      "Art. 9 - Risk Management": 418
+      "Art. 9 - Risk Management": 419
     },
     "by_maestro": {
       "MAESTRO-L1": 7,
@@ -37859,7 +37914,7 @@
       "MAESTRO-L4": 135,
       "MAESTRO-L5": 9,
       "MAESTRO-L6": 19,
-      "MAESTRO-L7": 72
+      "MAESTRO-L7": 73
     },
     "by_mitre_atlas": {
       "AML.T0010": 24,
@@ -37867,7 +37922,7 @@
       "AML.T0011.001": 4,
       "AML.T0029": 2,
       "AML.T0050": 49,
-      "AML.T0051": 19,
+      "AML.T0051": 20,
       "AML.T0051.001": 5,
       "AML.T0055": 22,
       "AML.T0068": 4,
@@ -37880,34 +37935,34 @@
       "AML.T0105": 1,
       "AML.T0109": 3,
       "AML.T0110": 5,
-      "AML.T0110.000": 17,
+      "AML.T0110.000": 18,
       "AML.T0132": 31,
       "AML.T0142": 13,
       "AML.T0148": 1
     },
     "by_nist_ai_600_1": {
       "NIST-600-1-03": 1,
-      "NIST-600-1-04": 29,
+      "NIST-600-1-04": 30,
       "NIST-600-1-06": 5,
       "NIST-600-1-07": 29,
       "NIST-600-1-08": 2,
-      "NIST-600-1-09": 346,
+      "NIST-600-1-09": 347,
       "NIST-600-1-12": 456
     },
     "by_nsa_mcp_csi": {
       "Choose supported MCP projects when possible (p.10)": 443,
-      "Constrain and sandbox tool execution (p.11)": 393,
-      "Design for boundaries (p.10)": 598,
-      "Filter and monitor output pipelines and chained execution (p.12)": 198,
+      "Constrain and sandbox tool execution (p.11)": 394,
+      "Design for boundaries (p.10)": 599,
+      "Filter and monitor output pipelines and chained execution (p.12)": 199,
       "Instrument for logging and detection (p.13)": 36,
       "Scan local network for open or vulnerable MCP servers (p.14)": 536,
       "Sign and verify MCP messages (p.12)": 563,
       "Track and patch MCP related vulnerabilities (p.13)": 448,
-      "Validate parameters (p.11)": 397
+      "Validate parameters (p.11)": 398
     },
     "by_owasp_agentic": {
-      "ASI01": 23,
-      "ASI02": 227,
+      "ASI01": 24,
+      "ASI02": 228,
       "ASI03": 244,
       "ASI04": 441,
       "ASI05": 178,
@@ -37918,12 +37973,12 @@
       "ASI10": 8
     },
     "by_owasp_llm_2025": {
-      "LLM01:2025": 47,
-      "LLM02:2025": 93,
+      "LLM01:2025": 48,
+      "LLM02:2025": 94,
       "LLM03:2025": 441,
       "LLM04:2025": 1,
       "LLM05:2025": 215,
-      "LLM06:2025": 241,
+      "LLM06:2025": 242,
       "LLM07:2025": 1,
       "LLM08:2025": 2,
       "LLM10:2025": 25
@@ -37931,46 +37986,46 @@
     "by_owasp_mcp": {
       "MCP01:2025": 68,
       "MCP02:2025": 47,
-      "MCP03:2025": 23,
+      "MCP03:2025": 24,
       "MCP04:2025": 327,
       "MCP05:2025": 215,
       "MCP06:2025": 6,
       "MCP07:2025": 167,
       "MCP08:2025": 5,
       "MCP09:2025": 10,
-      "MCP10:2025": 26
+      "MCP10:2025": 27
     },
     "by_severity": {
       "critical": 135,
-      "high": 343,
+      "high": 344,
       "info": 11,
       "low": 43,
       "medium": 244
     },
     "reference_provenance": {
       "cosai_mcp": {
-        "derived": 1027,
+        "derived": 1029,
         "reviewed": 0
       },
       "maestro": {
-        "derived": 787,
+        "derived": 788,
         "reviewed": 0
       },
       "mitre_atlas": {
-        "derived": 221,
+        "derived": 223,
         "reviewed": 0
       },
       "nist_ai_600_1": {
-        "derived": 868,
+        "derived": 870,
         "reviewed": 0
       },
       "owasp_llm_2025": {
-        "derived": 1066,
+        "derived": 1069,
         "reviewed": 0
       }
     },
     "total_cves_covered": 739,
-    "total_rules": 776
+    "total_rules": 777
   },
   "tool": "agent-audit-kit"
 }

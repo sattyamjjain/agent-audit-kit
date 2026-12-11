@@ -83,6 +83,7 @@ CONTENT_RULE_IDS: frozenset[str] = frozenset({
     "AAK-POISON-005",
     "AAK-POISON-006",
     "AAK-POISON-007",
+    "AAK-POISON-008",
     "AAK-DEEPSEEK-V4-MOE-TOOL-INJ-001",
     "AAK-IPI-WILD-CORPUS-001",
     "AAK-MCP-FHI-001",

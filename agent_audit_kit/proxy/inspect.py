@@ -4,7 +4,7 @@ event; nothing here can hold, change or drop a message.
 A `tools/list` result goes through `tool_poisoning.check_server_tools`, the
 code `aak scan` runs on a config's inline `tools`, so a tool the server
 returns at run time is judged exactly as the same tool written into a config
-would be (AAK-POISON-001 to -006). The routing-header check is
+would be (AAK-POISON-001 to -006 and -008). The routing-header check is
 `mcp_wire.streamable_http.routing_header_problems`.
 """
 

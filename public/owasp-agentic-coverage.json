@@ -1,13 +1,13 @@
 {
   "schema_version": "1",
-  "last_updated": "2026-12-10T15:40:01Z",
+  "last_updated": "2026-12-11T03:42:38Z",
   "aak_version": "0.7.2",
-  "rule_count": 776,
+  "rule_count": 777,
   "coverage": [
     {
       "asi_id": "ASI01",
       "title": "Agent Goal Hijack",
-      "rule_density": 23,
+      "rule_density": 24,
       "detection": [
         {
           "mode": "static",
@@ -168,6 +168,15 @@
           "aicm_references": []
         },
         {
+          "id": "AAK-POISON-008",
+          "severity": "high",
+          "cve_references": [],
+          "aicm_references": [
+            "AIS-07",
+            "DSP-10"
+          ]
+        },
+        {
           "id": "AAK-PROMPT-DELIMITER-001",
           "severity": "low",
           "cve_references": [],
@@ -218,7 +227,7 @@
     {
       "asi_id": "ASI02",
       "title": "Tool Misuse and Exploitation",
-      "rule_density": 227,
+      "rule_density": 228,
       "detection": [
         {
           "mode": "static",
@@ -2150,6 +2159,15 @@
           "cve_references": [],
           "aicm_references": [
             "AIS-07"
+          ]
+        },
+        {
+          "id": "AAK-POISON-008",
+          "severity": "high",
+          "cve_references": [],
+          "aicm_references": [
+            "AIS-07",
+            "DSP-10"
           ]
         },
         {

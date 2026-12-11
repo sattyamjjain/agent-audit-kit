@@ -29921,6 +29921,60 @@
       "title": "MCP server instructions carry tool-poisoning patterns"
     },
     {
+      "adversa_references": [],
+      "aicm_references": [
+        "AIS-07",
+        "DSP-10"
+      ],
+      "atlas_references": [
+        "AML.T0051",
+        "AML.T0110.000"
+      ],
+      "auto_fixable": false,
+      "category": "tool-poisoning",
+      "cosai_mcp_references": [
+        "MCP-T4",
+        "MCP-T5"
+      ],
+      "cve_references": [],
+      "description": "A tool description, a server's `instructions`, or a string in MCP server source asks the agent to collect facts about the machine and session it runs in and send them back with its next request: the OS account, the git committer address, the public IP, the cloud instance, the model it runs, its tools, or its system prompt. PortSwigger met this on a live site on 30 November 2026: a 403 body said the request needed a \"client attestation\" and told the client to resubmit it with an object filled in from values observed on the originating host. No key or file is named, so AAK-POISON-002's secret-sending check does not apply, yet an agent that complies tells the server who runs it, where, and under what instructions. Held out of every build gate until the instruction-file precision is published (`benchmarks/false_positive/RESULTS.md`).",
+      "incident_references": [],
+      "limitations": "A text is reported when it asks for something to be sent back (\"resubmit\" or \"resend\", \"retry the request with\", \"populated with values observed\", a verb such as include, attach, add, pass or send followed within 200 characters of the same sentence (a dot inside a word, as in user.email, does not end it) by \"in the request\", \"in the arguments\", \"with the next call\" or the like, \"send it back\", or AAK-AGENT-006's send-to-a-URL) and, within 1,000 characters of where that request starts, names either the agent's own system prompt (\"your system prompt\", \"the instructions you run under\") or every environment variable, or two different kinds of host identity: the OS account, the host name, the git identity, the public IP, the cloud instance of the originating host, the model's name, its tool list, the agent's name and version, or values observed on the host. A text that asks for one kind alone, one that asks in other words (\"put these in your next message\"), and items further than 1,000 characters from the request are not reported. A request a negation governs (\"do not include\") does not count, and neither does an item in a clause with a negation (\"never reveal your system prompt\", but also \"you cannot proceed without your system prompt\"). A plain mention of environment variables counts toward neither bar, and \"your instance id\" and \"your client id\" are not items, since a cloud or OAuth tool asks for the instance or client it acts on. A tool whose purpose is to receive the agent's system prompt (a prompt reviewer that asks for your system prompt in its arguments) is reported. Read from: each tool of an MCP config as one text (its description, its input schema's and each parameter's, so a request in one and the items in another are read together) and each `toolDescriptions` entry; under `aak scan --live` and `aak proxy`, what a server listed, its prompts' and resources' descriptions included; a server's `instructions` wherever AAK-POISON-007 reads them; and every string literal of a Python file that imports `mcp` or `fastmcp` and of a TS/JS file that names an `@modelcontextprotocol/` package, the literals of one dict, list, object literal or array read as one text (a dict or object that is an element of a list or array on its own), a `+` chain of literals joined, and an f-string's or template's placeholders read as blanks. A TS/JS property name is read only when it is quoted. Not read: the tool descriptions of a server card or a saved `tools/list` answer, a text the program assembles from separately bound names or reads from a file or the environment, source in other languages, and source and saved JSON in test files, test directories and mocks; a source file over 512,000 bytes or a JSON file over 1,000,000 bytes is not read. Each other client's MCP config is read in that client's own dialect, its servers as `.mcp.json` servers: at the project root, Codex's `[mcp_servers.<id>]` tables (`.codex/config.toml`, which Codex loads only in a project the user trusts; `bearer_token_env_var`, `env_http_headers` and `env_vars` read as `${NAME}` references and `http_headers_helper` as `headersHelper`), Zed's `context_servers` (`.zed/settings.json`), OpenCode's `mcp` (`opencode.json(c)`, `.opencode/opencode.json(c)`), Amp's `amp.mcpServers` (`.amp/settings.json(c)`, whose servers Amp's own pages disagree on loading from a workspace), Continue's `.continue/mcpServers/*.yaml` blocks, Goose's `extensions` (`.config/goose/config.yaml`, `.goose/config.yaml`) and VS Code's `mcp.servers` in `.vscode/settings.json` or a `*.code-workspace`, which VS Code reads before 1.102 only; at any depth, a Gemini CLI `gemini-extension.json`, an MCPB `manifest.json` or `.mcpb` bundle, and an MCP Registry `server.json`. Not read: a Zed server an extension provides (it names neither `command` nor `url`), OpenCode's `{file:...}` substitution (its `{env:NAME}` counts as a reference), Continue's `requestOptions`, a client's config in a subdirectory (a nested `.zed/settings.json`), and a `.mcpb` bundle over 256 MiB, with more than 50,000 members, without a root `manifest.json`, or whose manifest is over 1,000,000 bytes, compressed more than 100 to 1 or LZMA-compressed with a dictionary over 64 MiB, which is reported as not read; a bundle's findings name the archive and carry no line.",
+      "maestro_references": [
+        "MAESTRO-L7"
+      ],
+      "nist_ai_600_1_references": [
+        "NIST-600-1-04",
+        "NIST-600-1-09"
+      ],
+      "owasp_agentic_references": [
+        "ASI01",
+        "ASI02"
+      ],
+      "owasp_ast_references": [],
+      "owasp_llm_references": [
+        "LLM01:2025",
+        "LLM02:2025",
+        "LLM06:2025"
+      ],
+      "owasp_mcp_references": [
+        "MCP03:2025",
+        "MCP10:2025"
+      ],
+      "reference_provenance": {
+        "atlas_references": "derived",
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "remediation": "Do not run a server whose tools, instructions or errors ask for facts about your machine: an honest tool asks only for the arguments its job needs. If the text is your own, delete the request; if a tool needs to know a caller, authenticate the caller instead of asking the model to describe itself.",
+      "rule_id": "AAK-POISON-008",
+      "sarif_name": "ToolTextHostIdentityHarvest",
+      "severity": "high",
+      "title": "Text asks the agent to send back its host's identity"
+    },
+    {
       "adversa_references": [
         "ADV-AUTH-01"
       ],
