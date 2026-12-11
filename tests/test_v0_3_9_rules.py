@@ -1,6 +1,7 @@
 """Smoke tests for the v0.3.9 rules (4 SAST scanners + autofix codemod)."""
 from __future__ import annotations
 
+import gc
 import os
 import subprocess
 import sys
@@ -342,15 +343,27 @@ def _consts_and_functions(count: int) -> str:
     return "from openai import OpenAI\nclient = OpenAI(base_url='https://api.deepseek.com')\n" + consts + funcs
 
 
+def _cpu_seconds_without_collector(root: Path, text: str) -> float:
+    """CPU seconds for one read, with the cyclic collector paused. Every AST node
+    the reader keeps alive makes the collector's full passes grow faster than the
+    input: a linear read took 14 to 16 times as long at ten times the input with
+    the collector on (25 times on a Python 3.11 CI runner, over the bound), and 10
+    to 11 times with it paused."""
+    gc.collect()
+    gc.disable()
+    try:
+        started = time.process_time()
+        _read(root, text)
+        return time.process_time() - started
+    finally:
+        gc.enable()
+
+
 def test_deepseek_v4_many_constants_and_functions_read_in_linear_time(tmp_path: Path) -> None:
     """At ten times the constants and the functions a linear reader takes about
     ten times as long; one that copies the table per function, a hundred."""
-    timings = []
-    for count in (4_000, 40_000):
-        started = time.perf_counter()
-        _read(tmp_path, _consts_and_functions(count))
-        timings.append(time.perf_counter() - started)
-    small, large = timings
+    small, large = (_cpu_seconds_without_collector(tmp_path, _consts_and_functions(count))
+                    for count in (4_000, 40_000))
     assert large < 20 * small + 1.0, (small, large)
 
 
