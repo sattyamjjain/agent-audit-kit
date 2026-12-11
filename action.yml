@@ -29,7 +29,7 @@ inputs:
     default: ''
     deprecationMessage: 'upload-sarif never uploaded and is deprecated; it will be removed in 0.9.0. Rename it to write-sarif, which takes the same values, and upload the sarif-file output with github/codeql-action/upload-sarif.'
   include-user-config:
-    description: 'Also read user-level state outside the project: ~/.claude.json, ~/.claude/settings.json, the npx and uv launcher caches, and the editor extension folders'
+    description: 'Also read user-level state outside the project: ~/.claude.json, ~/.claude/settings.json, the npx and uv launcher caches, the editor extension folders, and the version of an installed LM Studio'
     required: false
     default: 'false'
   rules:

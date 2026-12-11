@@ -612,6 +612,9 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-RUNTIME-ADV-001": ["STA-08", "I&S-04"],
     "AAK-RUNTIME-ADV-002": ["STA-08"],
     "AAK-RUNTIME-ADV-003": ["STA-08"],
+    "AAK-LMSTUDIO-CVE-2026-133995-001": ["AIS-07", "STA-08", "I&S-04"],
+    "AAK-LMSTUDIO-CVE-2026-119979-001": ["AIS-07", "STA-08", "I&S-04"],
+    "AAK-MCP-HOST-VERSION-001": ["STA-08"],
     "AAK-GHA-SECRET-DUMP-001": ["DSP-17", "STA-08"],
     "AAK-GHA-PUBLISH-GATE-001": ["STA-08"],
     "AAK-MCP-GRAFANA-CVE-2026-19516-001": ["I&S-04", "STA-08"],
@@ -25972,6 +25975,106 @@ _r(
         "lockfile that resolves one release more than once is reported once, at its first "
         "entry. A manifest over 2 MB or a lockfile over 32 MiB is not read."
     ),
+)
+
+# ---------------------------------------------------------------------------
+# 2026-12-11: the installed release of an MCP host, LM Studio first, judged
+# against data/host_advisories.json (host_versions.py). Read only under
+# `aak scan --machine` and `--include-user-config`: the app ships from
+# lmstudio.ai and no registry, so no project declares it for a pin to read.
+# ---------------------------------------------------------------------------
+
+_LMSTUDIO_READS = (
+    "Runs only under `aak scan --machine` and `aak scan --include-user-config`; a project "
+    "scan reads none of these files, even copies committed to the project. Reads the "
+    "version an installed LM Studio records in two places: the app bundle's "
+    "`Contents/Info.plist` (`CFBundleShortVersionString`, written `0.4.28+2` by a 0.4 "
+    "release) at `/Applications/LM Studio.app`, read under `--machine` only since it is "
+    "machine-wide, and at `~/Applications/LM Studio.app`; and, when no bundle's version is "
+    "read, `~/.lmstudio/.internal/historical-version-info.json`, the version LM Studio "
+    "recorded when it ran (the `lmstudio` entry of `targetHistories`, else the older "
+    "top-level `lastRecorderdAppVersion` and `lastRecordedAppBuildVersion`). That record is "
+    "the only source on Windows and Linux, where AAK has confirmed no file the installer "
+    "writes the version into: an AppImage, a Windows install folder or a `.deb` package is "
+    "not read, a release installed since LM Studio last ran is not seen, and a record left "
+    "behind by an uninstall is still judged. A bundle anywhere else is not read, nor a home "
+    "moved through `~/.lmstudio-home-pointer`, nor `app-install-location.json`. The headless "
+    "llmster daemon's entry (`daemon`) is not judged: no fixed llmster release is published. "
+    "A version is read as `X.Y.Z` with an optional build number after `+` or `-`; any other "
+    "shape is not judged and is reported by AAK-MCP-HOST-VERSION-001. Neither advisory "
+    "names a first affected release, so every release below the fix is reported, those from "
+    "before LM Studio read MCP servers included. A file over 1 MB is not read."
+)
+
+_r(
+    "AAK-LMSTUDIO-CVE-2026-133995-001",
+    "LM Studio below 0.4.16 installed on this machine (CVE-2026-133995, MCP tool schema code injection)",
+    "`aak scan --machine` (or `--include-user-config`) found an installed LM Studio below "
+    "0.4.16. LM Studio is an MCP host: it runs the servers `~/.lmstudio/mcp.json` lists. "
+    "ZDI-26-1121 (CVE-2026-133995, CVSS 3.0 9.8, published 24 Nov 2026) reports that it "
+    "generates code from an MCP server's tool schema without validating the schema, so a "
+    "server that offers a crafted schema runs code on the machine, with no authentication "
+    "needed. ZDI says it is fixed in LM Studio 0.4.16. No dependency pin sees it: the app "
+    "ships from lmstudio.ai and no registry, so no project declares it.",
+    Severity.CRITICAL,
+    Category.SUPPLY_CHAIN,
+    "Update LM Studio to 0.4.16 or later, through its own updater or "
+    "https://lmstudio.ai/download, and restart it. Until then, connect it only to MCP "
+    "servers you run and trust: the code arrives in a server's tool schema.",
+    sarif_name="LmStudioToolSchemaCodeInjection",
+    cve_references=["CVE-2026-133995"],
+    owasp_mcp_references=["MCP04:2025"],
+    owasp_agentic_references=["ASI04", "ASI05"],
+    adversa_references=["ADV-SUPPLY-04"],
+    incident_references=["ZDI-26-1121"],
+    limitations=_LMSTUDIO_READS,
+)
+
+_r(
+    "AAK-LMSTUDIO-CVE-2026-119979-001",
+    "LM Studio below 0.4.22+1 installed on this machine (CVE-2026-119979, model downloader path traversal)",
+    "`aak scan --machine` (or `--include-user-config`) found an installed LM Studio below "
+    "0.4.22+1 (0.4.22 Build 1). CVE-2026-119979 (CVSS 3.1 8.8, published 30 Oct 2026 by "
+    "VulnCheck): the model downloader's `resolveDownloadRequest` writes files outside the "
+    "models folder when a file name climbs out with backslashes, so a crafted model "
+    "repository can plant a plugin's `manifest.json`, `install-state.json` and "
+    "`mcp-bridge-config.json` that run the attacker's Python every time LM Studio starts. An "
+    "installed 0.4.22 whose build number AAK did not read is judged affected, and its "
+    "finding says so. No dependency pin sees it: the app ships from lmstudio.ai and no "
+    "registry.",
+    Severity.HIGH,
+    Category.SUPPLY_CHAIN,
+    "Update LM Studio to 0.4.22+1 or later, through its own updater or "
+    "https://lmstudio.ai/download. Then look in `~/.lmstudio/extensions/plugins/` for a "
+    "plugin you did not install and remove it: the update stops new ones being planted, "
+    "and does not remove one already there.",
+    sarif_name="LmStudioModelDownloaderPathTraversal",
+    cve_references=["CVE-2026-119979"],
+    owasp_mcp_references=["MCP04:2025"],
+    owasp_agentic_references=["ASI04", "ASI05"],
+    adversa_references=["ADV-SUPPLY-04"],
+    limitations=_LMSTUDIO_READS,
+)
+
+_r(
+    "AAK-MCP-HOST-VERSION-001",
+    "MCP host installed on this machine, but its version was not read",
+    "`aak scan --machine` (or `--include-user-config`) found an MCP host whose installed "
+    "release AAK judges against host advisories (LM Studio today: its `~/.lmstudio/mcp.json`, "
+    "its app bundle or its launch record is there) but read no version for it. The bundle's "
+    "`Info.plist` or the launch record is missing, could not be parsed, has no version, or "
+    "holds one in a shape AAK does not read. The host's advisory rules (the "
+    "`AAK-LMSTUDIO-CVE-*` rules for LM Studio) are then not judged, so an affected install "
+    "would go unreported. The finding names the file that showed the host is there, why no "
+    "version was read and each advisory it could not judge; AAK never guesses a version.",
+    Severity.INFO,
+    Category.SUPPLY_CHAIN,
+    "Check the installed version in the app itself against the advisories the finding names, "
+    "and update it if it is older than their fixes. LM Studio records its version in "
+    "`~/.lmstudio/.internal/historical-version-info.json` when it runs, which the next scan "
+    "reads.",
+    sarif_name="McpHostVersionNotRead",
+    limitations=_LMSTUDIO_READS,
 )
 
 # ---------------------------------------------------------------------------

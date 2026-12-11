@@ -39,7 +39,7 @@ What the SARIF carries is in the CLI reference's
 | `fail-on` | `high` | Fail at this severity or above (`none` = never fail) |
 | `format` | `sarif` | Output format: `sarif`, `json`, `json-v1`, `console`, `compact`, `junit`, `gitlab-sast`, `csv`, `html`. The counts and the `sarif-file` output read the report as SARIF, so keep `sarif` and add other formats with `extra-reports` |
 | `upload-sarif` | | Deprecated name of `write-sarif`, removed in 0.9.0. When set, it prints a deprecation warning and its value is used for `write-sarif`. It never uploaded anything |
-| `include-user-config` | `false` | Also read user-level state outside the project: `~/.claude.json`, `~/.claude/settings.json`, the npx and uv launcher caches, and the editor extension folders |
+| `include-user-config` | `false` | Also read user-level state outside the project: `~/.claude.json`, `~/.claude/settings.json`, the npx and uv launcher caches, the editor extension folders, and the version of an installed LM Studio |
 | `rules` | | Comma-separated rule IDs to run (default: all) |
 | `exclude-rules` | | Comma-separated rule IDs to skip |
 | `preset` | | A curated rule preset, such as `mcp-ox-2026-04`; the CLI's `--preset` |

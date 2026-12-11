@@ -65,14 +65,21 @@ def test_the_bundled_feed_does_not_hold_the_n8n_record() -> None:
     assert "CVE-2026-119408" not in advisory_feed.BUNDLED_FEED.read_text()
 
 
+# Records re-judged later keep this section's row and gain one above it: CVE-2026-119979
+# on 2026-12-11, when the installed app's rule was added (tests/test_host_versions.py).
+_LATER_ROWS = {"CVE-2026-119979": 1}
+
+
 @pytest.mark.parametrize("issue,cve", [("#1152", "CVE-2026-104317"), ("#1153", "CVE-2026-18894"),
                                        ("#1154", "CVE-2026-119979"), ("#1155", "CVE-2026-119408"),
                                        ("#1156", "CVE-2026-101288")])
 def test_every_issue_has_a_ledger_row(issue: str, cve: str) -> None:
     rows = [line for line in LEDGER.read_text().splitlines() if line.startswith(f"| {cve} ")]
-    assert len(rows) == 1 and rows[0].rstrip().endswith(f"| {issue} |")
+    assert len(rows) == 1 + _LATER_ROWS.get(cve, 0)
+    assert all(row.rstrip().endswith(f"| {issue} |") for row in rows)
 
 
 def test_the_desktop_app_row_is_read_as_out_of_scope() -> None:
-    (row,) = [line for line in LEDGER.read_text().splitlines() if line.startswith("| CVE-2026-119979 ")]
+    """This section's row is the last one, below the 2026-12-11 row."""
+    row = [line for line in LEDGER.read_text().splitlines() if line.startswith("| CVE-2026-119979 ")][-1]
     assert "Out of scope" in row

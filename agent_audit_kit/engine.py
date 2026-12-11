@@ -193,6 +193,8 @@ _OPTIONAL_SCANNERS: list[tuple[str, str, list[str]]] = [
      _HOST_KWARGS),
     ("malicious_extensions", "Installed editor extensions the malicious-release feed lists (Cursor, VS Code)",
      _HOST_KWARGS),
+    ("host_versions", "Installed MCP host releases against host advisories (LM Studio; --machine and --include-user-config only)",
+     _HOST_KWARGS),
     ("known_vulns", "Locked, pinned, installed and launched packages against OSV advisories (offline feed)",
      _HOST_KWARGS),
     ("known_vulns_launch", "Launched MCP servers, binaries and images against NVD advisories (offline feed)", _HOST_KWARGS),

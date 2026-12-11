@@ -64,6 +64,7 @@ from agent_audit_kit.scanners import (
     guardrail_config,
     hook_injection,
     hook_rce,
+    host_versions,
     ide_task_rce,
     india_pii,
     jvm_taint,
@@ -1571,6 +1572,21 @@ def _machine(scan: Callable[..., object]) -> Callable[[Path], object]:
                 else:
                     os.environ[name] = value
     return run
+
+
+def _lmstudio_history(k: int) -> dict[str, str]:
+    """LM Studio's launch record with `k` products before the desktop's entry."""
+    targets: list[dict[str, str]] = [{"target": f"t{i}", "lastRecordedAppVersion": "0.4.1"} for i in range(k)]
+    targets.append({"target": "lmstudio", "lastRecordedAppVersion": "0.4.12", "lastRecordedAppBuildVersion": "1"})
+    return {".lmstudio/.internal/historical-version-info.json": json.dumps({"targetHistories": targets})}
+
+
+def _lmstudio_plist(k: int) -> dict[str, str]:
+    """An Info.plist with `k` keys before the version, each key's name holding the version key's."""
+    entries = "".join(f"<key>CFBundleShortVersionString{i}</key><string>v</string>\n" for i in range(k))
+    return {"Applications/LM Studio.app/Contents/Info.plist": (
+        '<?xml version="1.0"?>\n<plist version="1.0">\n<dict>\n' + entries
+        + "<key>CFBundleShortVersionString</key><string>0.4.12+1</string>\n</dict>\n</plist>\n")}
 
 
 def _user_mcp_servers(k: int) -> dict[str, str]:
@@ -3097,6 +3113,10 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "fleet-merge-servers": (_fleet_merge, _fleet_servers, 400, False),
     "fleet-merge-files": (_fleet_merge, _fleet_files, 300, False),
     "machine-mcp-many-servers": (_machine(mcp_config.scan), _user_mcp_servers, 300, False),
+    # The installed LM Studio's version (host_versions), before it was released: the
+    # launch record's products and the bundle's keys are each read once, in one parse.
+    "machine-lmstudio-history-targets": (_machine(host_versions.scan), _lmstudio_history, 1_000, False),
+    "machine-lmstudio-plist-keys": (_machine(host_versions.scan), _lmstudio_plist, 1_500, False),
     "machine-hooks-many-files": (_machine(hook_injection.scan), lambda k: {
         f".kiro/hooks/h{i}.json": json.dumps({"version": "v1", "hooks": [
             {"name": "x", "trigger": "PreToolUse", "action": {"type": "command", "command": "echo x"}}]})

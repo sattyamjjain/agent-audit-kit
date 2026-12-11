@@ -20,6 +20,9 @@ installed, and by patterns where it is not, states both: ``positive/`` and
 the sentences that begin "Without the `taint` extra". A file in
 ``blind_spot_fallback/`` that the data-flow arm reports shows what the extra
 adds; one both arms miss sits in both blind-spot directories.
+
+A rule that reads this machine rather than a project (``MACHINE_SCOPED``) is
+judged with each directory as the home it reads, under ``aak scan --machine``.
 """
 
 from __future__ import annotations
@@ -41,9 +44,21 @@ FALLBACK_DIRS = [p for p in RULE_DIRS if (p / "blind_spot_fallback").is_dir()]
 # says what it misses once it runs, and without the switch positive/ proves nothing.
 OPT_IN_ENV = {"AAK-TOXICFLOW-001": {"AAK_TOXIC_FLOW": "1"}}
 
+# Rules that read the installed host, never a project: positive/ and blind_spot/
+# are each made the home directory, and the scan is `aak scan --machine`.
+MACHINE_SCOPED = frozenset({
+    "AAK-LMSTUDIO-CVE-2026-133995-001", "AAK-LMSTUDIO-CVE-2026-119979-001", "AAK-MCP-HOST-VERSION-001",
+})
 
-def _fires(rule_id: str, project: Path) -> bool:
-    result = run_scan(project_root=project, rules=[rule_id])
+
+def _fires(rule_id: str, project: Path, monkeypatch: pytest.MonkeyPatch | None = None) -> bool:
+    if rule_id in MACHINE_SCOPED:
+        assert monkeypatch is not None, f"{rule_id} reads the home directory, which this call cannot set"
+        monkeypatch.setenv("HOME", str(project))
+        monkeypatch.setenv("USERPROFILE", str(project))
+        result = run_scan(project_root=project, rules=[rule_id], scope="machine")
+    else:
+        result = run_scan(project_root=project, rules=[rule_id])
     return any(f.rule_id == rule_id for f in result.findings)
 
 
@@ -98,10 +113,10 @@ def test_limitation_is_proven(rule_dir: Path, monkeypatch: pytest.MonkeyPatch) -
         f"{rule_id}: has a fixture but the registry states no limitation"
     )
     _needs_grammar(rule_dir)
-    assert _fires(rule_id, rule_dir / "positive"), (
+    assert _fires(rule_id, rule_dir / "positive", monkeypatch), (
         f"{rule_id}: the rule does not fire on positive/, so the pair proves nothing"
     )
-    assert not _fires(rule_id, rule_dir / "blind_spot"), (
+    assert not _fires(rule_id, rule_dir / "blind_spot", monkeypatch), (
         f"{rule_id}: the rule fires on blind_spot/, so the stated limitation is no longer true"
     )
 

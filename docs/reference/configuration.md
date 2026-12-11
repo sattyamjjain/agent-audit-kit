@@ -41,7 +41,7 @@ The tables on this page are written from `agent_audit_kit/commands/_config_keys.
 | `format` | `console`, `json`, `json-v1`, `sarif`, `compact`, `junit`, `gitlab-sast`, `csv` or `html` | `console` | `--format` | no | 0.2.0 | The report format |
 | `severity` | `critical`, `high`, `medium`, `low` or `info` | `low` | `--severity` | no | 0.2.0 | The lowest severity a report lists |
 | `fail-on` | `critical`, `high`, `medium`, `low` or `none` | `critical` | `--fail-on` | no | 0.2.0 | Exit 1 when an open finding is at or above this severity; `none` never fails. The default was `none` before 0.7.0 |
-| `include-user-config` | boolean | `false` | `--include-user-config` | no | 0.2.0 | Also read this user's state outside the project (`~/.claude.json`, Codex's config, the launcher caches, editor extensions) |
+| `include-user-config` | boolean | `false` | `--include-user-config` | no | 0.2.0 | Also read this user's state outside the project (`~/.claude.json`, Codex's config, the launcher caches, editor extensions, LM Studio's version) |
 | `ignore-paths` | list or comma-separated string | none | `--ignore-paths` | yes | 0.2.0 | Paths to skip; in a nested config, relative to its directory |
 | `rules` | list or comma-separated string | every rule | `--rules` | no | 0.2.0 | Run only these rules |
 | `exclude-rules` | list or comma-separated string | none | `--exclude-rules` | yes | 0.2.0 | Turn these rules off everywhere; in a nested config, below its directory |

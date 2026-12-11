@@ -160,7 +160,7 @@ CONFIG_KEYS: tuple[ConfigKey, ...] = (
                   "`none` before 0.7.0"),
     ConfigKey("include-user-config", "include_user_config", "bool", default=False, since="0.2.0",
               doc="Also read this user's state outside the project (`~/.claude.json`, Codex's config, the launcher "
-                  "caches, editor extensions)"),
+                  "caches, editor extensions, LM Studio's version)"),
     ConfigKey("ignore-paths", "ignore_paths", "list", since="0.2.0", where="any",
               doc="Paths to skip; in a nested config, relative to its directory"),
     ConfigKey("rules", "rules", "list", since="0.2.0", default_doc="every rule", doc="Run only these rules"),

@@ -1,0 +1,14 @@
+{
+  "targetHistories": [
+    {
+      "target": "daemon",
+      "lastRecordedAppVersion": "0.4.30",
+      "lastRecordedAppBuildVersion": "8"
+    },
+    {
+      "target": "lmstudio",
+      "lastRecordedAppVersion": "0.4.21",
+      "lastRecordedAppBuildVersion": "2"
+    }
+  ]
+}
