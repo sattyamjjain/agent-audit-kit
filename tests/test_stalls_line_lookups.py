@@ -2342,6 +2342,35 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "gateway-json-servers": (mcp_gateway_deploy.scan, lambda k: {".mcp.json": _js({"mcpServers": {
         f"s{i}": {"command": "docker", "args": ["run", "-i", "-v", "/var/run/docker.sock:/var/run/docker.sock",
                                                 f"mcp/t{i}"]} for i in range(k)}})}, 400, True),
+    # MCPJungle as the gateway table's second row (2026-12-11): each launch judged once, a
+    # Dockerfile read in one pass, stage by stage, and each Dockerfile a compose service
+    # builds read once per scan, its `ENV` cut to the two variables the judge reads. Before,
+    # a Dockerfile of `FROM` and `CMD` pairs took 63 s at 116,000 bytes (every `FROM` read
+    # every later `CMD` and counted lines from the top), and blank lines 1.5 s at 20,000.
+    "gateway-jungle-compose-services": (mcp_gateway_deploy.scan, lambda k: {"compose.yaml": "services:\n" + "".join(
+        f"  j{i}:\n    image: mcpjungle/mcpjungle:0.4.{i % 8}\n    environment:\n"
+        f"      SERVER_MODE: ${{SERVER_MODE:-{'enterprise' if i % 2 else 'development'}}}\n"
+        f"    ports:\n      - \"{8000 + i}:8080\"\n    volumes:\n      - ./d{i}:/host:ro\n" for i in range(k))},
+        150, True),
+    "gateway-jungle-script-starts": (mcp_gateway_deploy.scan, lambda k: {"start.sh": "".join(
+        f"export SERVER_MODE={'enterprise' if i % 2 else 'development'} MCPJUNGLE_BIND_HOST=0.0.0.0\n"
+        f"PORT={8000 + i} mcpjungle start --host 0.0.0.0\n" for i in range(k))}, 600, True),
+    "gateway-dockerfile-from-cmd-pairs": (mcp_gateway_deploy.scan, lambda k: {"Dockerfile": "".join(
+        f'FROM docker/mcp-gateway:v0.40.{i % 10}\nCMD ["--transport=stdio", "--verify-signatures=false"]\n'
+        for i in range(k))}, 400, True),
+    "gateway-dockerfile-blank-lines": (mcp_gateway_deploy.scan, lambda k: {"Dockerfile": "# mcp\n" + "\n" * k
+        + "FROM docker/mcp-gateway:v0.40.0\n"}, 20_000, False),
+    "gateway-dockerfile-cmds-one-stage": (mcp_gateway_deploy.scan, lambda k: {"Dockerfile":
+        "FROM mcpjungle/mcpjungle:0.4.7\n" + "".join(f'ENV V{i}=x\nCMD ["start", "--x{i}"]\n' for i in range(k))},
+        2_000, False),
+    "gateway-compose-builds-shared": (mcp_gateway_deploy.scan, lambda k: {
+        "Dockerfile": "FROM mcpjungle/mcpjungle:0.4.7\n" + "".join(f"ENV V{i}=x\n" for i in range(20 * k)),
+        "compose.yaml": "services:\n" + "".join(
+            f"  s{i}:\n    build: .\n    ports:\n      - \"{8000 + i}:8080\"\n" for i in range(k))}, 300, True),
+    "gateway-compose-builds-distinct": (mcp_gateway_deploy.scan, lambda k: {
+        **{f"d{i}/Dockerfile": "FROM mcpjungle/mcpjungle:0.4.7\n" for i in range(k)},
+        "compose.yaml": "services:\n" + "".join(
+            f"  s{i}:\n    build: ./d{i}\n    ports:\n      - \"{8000 + i}:8080\"\n" for i in range(k))}, 40, True),
     "header-class-ifs": (mcp_header_class.scan, lambda k: {"s.py": "import importlib\nasync def h(req):\n"
         + "".join(f"    a{i} = req.headers['h']\n    if c:\n        pass\n" for i in range(k))
         + "    return importlib.import_module(a0).X()\n"}, 900, False),

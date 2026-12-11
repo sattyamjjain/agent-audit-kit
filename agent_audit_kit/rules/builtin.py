@@ -13787,11 +13787,14 @@ _r(
 # AAK-MCP-GATEWAY-DEPLOY-001 (2026-12-03): Docker's MCP Gateway deployed so its callers
 # get the host. Before 0.43.1 container mode installed no bearer auth (CVE-2026-76092)
 # and a caller could add a server whose config mounts the Docker socket (CVE-2026-76099).
+# 2026-12-11: one table of gateways, MCPJungle the second row, judged by mode and reach.
 # ---------------------------------------------------------------------------
 
 _r(
     "AAK-MCP-GATEWAY-DEPLOY-001",
-    "MCP gateway deployment: a release below 0.43.1, an open port, the Docker socket or unsigned images",
+    "MCP gateway deployment: Docker's MCP Gateway below 0.43.1, an open port, the Docker socket or "
+    "unsigned images, and MCPJungle reachable beyond loopback",
+    "Reads one table of MCP gateways, Docker's MCP Gateway first and MCPJungle second. "
     "A compose file, Dockerfile, script or MCP client config deploys Docker's MCP Gateway "
     "(`docker/mcp-gateway`, or the `docker mcp gateway run` CLI plugin), or an MCP server "
     "container, in a way that hands its callers the host. Before 0.43.1, in container mode the "
@@ -13811,7 +13814,18 @@ _r(
     "loopback, run on the host network, or, for the CLI, with no loopback `--host` (HIGH, CRITICAL "
     "with `--allow-unauthenticated`); the Docker socket or a `tcp://` `DOCKER_HOST` reaching the "
     "gateway or any container whose image, command or labels say MCP (CRITICAL); and "
-    "`--verify-signatures=false` (MEDIUM). CWE-306, CWE-862.",
+    "`--verify-signatures=false` (MEDIUM). MCPJungle (`mcpjungle/mcpjungle`, "
+    "`ghcr.io/mcpjungle/mcpjungle`, or the `mcpjungle start` command) registers MCP servers, "
+    "STDIO ones among them, whose commands it runs. In development mode, its default, it "
+    "authenticates no caller, so a server reachable beyond loopback in development mode is "
+    "CRITICAL, and the finding names any host path mounted into it. In enterprise mode "
+    "(`--enterprise`, `--prod`, or `SERVER_MODE` set to `enterprise` or `production`) `POST /init` "
+    "answers anyone until its operator runs `mcpjungle init-server`, so the first caller takes the "
+    "admin token or switches authentication off: reachable beyond loopback, that is HIGH. Whether "
+    "the release leaves `/init` open is MCPJungle's image pin rule's to judge; this rule reads mode "
+    "and reach. MCPJungle is reachable when its container publishes a port beyond loopback, runs on "
+    "the host network or publishes every port with `-P`, or when `mcpjungle start` runs with no "
+    "loopback `--host` or `MCPJUNGLE_BIND_HOST`, each reported on that line. CWE-306, CWE-862.",
     Severity.CRITICAL,
     Category.MCP_CONFIG,
     "Run `docker/mcp-gateway` at v0.43.1 or later, pinned by tag (or by digest beside the tag it "
@@ -13821,7 +13835,10 @@ _r(
     "MCP server: whoever adds a server to the gateway, or steers a tool call in the server, then "
     "owns the host. If the "
     "gateway must start containers, give it a rootless or socket-proxied Docker that allows only "
-    "what it needs. Leave `--verify-signatures` on.",
+    "what it needs. Leave `--verify-signatures` on. Keep MCPJungle on loopback "
+    "(`127.0.0.1:8080:8080`, or `--host 127.0.0.1` for `mcpjungle start` from 0.4.6) until it "
+    "runs in enterprise mode and `mcpjungle init-server` has run, then publish it behind a proxy "
+    "that authenticates; never publish one in development mode, nor mount host paths into it.",
     sarif_name="McpGatewayDeployment",
     cve_references=[
         "CVE-2026-76092", "CVE-2026-76099", "CVE-2026-76094", "CVE-2026-76095", "CVE-2026-76097",
@@ -13831,15 +13848,21 @@ _r(
     owasp_agentic_references=["ASI03", "ASI05"],
     adversa_references=["ADV-AUTH-01"],
     limitations=(
+        "The gateways are rows of one table in `scanners/mcp_gateway_deploy.py` (`_GATEWAYS`), "
+        "each with its image, the command that starts it and its own judge. "
         "Reads compose files (a YAML file with a `services` key: each service's `image`, "
-        "`command`, `entrypoint`, `ports`, `network_mode`, `volumes`, `environment` and `labels`), "
-        "Dockerfiles whose `FROM` is the gateway image (its tag, and the `CMD` and `ENTRYPOINT` "
-        "after it), shell scripts (`.sh`, `.bash`, `.zsh`, `.mk`), Makefiles, justfiles, "
-        "`devcontainer.json` and MCP client JSON, each only when it names `mcp`; a file over 2 MB "
-        "is not read. A command is a `docker mcp gateway run` or a `docker run` / `podman run` "
+        "`command`, `entrypoint`, `ports`, `network_mode`, `volumes`, `environment` and `labels`, "
+        "and for MCPJungle its `build`), Dockerfiles whose `FROM` is a gateway's image (its tag, "
+        "and the `CMD`, `ENTRYPOINT` and `ENV` of that stage and of the stages built from it), "
+        "shell scripts (`.sh`, `.bash`, `.zsh`, `.mk`), Makefiles, justfiles, "
+        "`devcontainer.json` and MCP client JSON, each only when it names `mcp`, except that a "
+        "compose file with `build` in it is read for the Dockerfiles it builds; a file over 2 MB "
+        "is not read. A command is a `docker mcp gateway run`, a `docker run` / `podman run` or a "
+        "`mcpjungle start` "
         "line (backslash continuations joined, `&&`, `||` and `;` split), an MCP client server's "
-        "`command` and `args`, or a JSON string holding one, read for 4,000 characters. Helm "
-        "charts, Kubernetes manifests, Terraform, `docker compose` overrides merged across files "
+        "`command` and `args`, or a JSON string holding a Docker one, read for 4,000 characters. "
+        "Helm charts, Kubernetes manifests, systemd units, Terraform, `docker compose` overrides "
+        "merged across files "
         "and `docker run` options it does not know (an unknown option followed by a value can be "
         "read as the image) are not read. The gateway is `docker/mcp-gateway` with any registry "
         "in front; its version is the tag (`vX.Y.Z`, `X.Y.Z`, `dind-vX.Y.Z`; Docker Hub's `v1` is a "
@@ -13854,7 +13877,39 @@ _r(
         "A container says MCP when a word of its "
         "image, command or a label is `mcp` or starts or ends with it, so a socket mounted into "
         "a container named otherwise is not reported. Whether the gateway image itself sets "
-        "`DOCKER_MCP_IN_CONTAINER` is not read, nor whether a proxy in front authenticates."
+        "`DOCKER_MCP_IN_CONTAINER` is not read, nor whether a proxy in front authenticates. "
+        "MCPJungle is read from its source at tag 0.4.7 (github.com/mcpjungle/MCPJungle: "
+        "`cmd/start.go` `getDesiredServerMode` and `getBindHost`, `internal/api/middleware.go`, "
+        "`internal/api/server.go`, `internal/model/server_config.go`, the `Dockerfile` and "
+        "`docker-compose.yaml`) and at older tags for when each setting arrived. It is "
+        "`mcpjungle/mcpjungle` with any registry in front, or a command whose program is named "
+        "`mcpjungle`; a compose service that builds its image is followed into the Dockerfile its "
+        "`build` names inside the project (`context`, `dockerfile`, `target`, `dockerfile_inline`; "
+        "a URL or remote repository context is not), for MCPJungle only. Only a launch that runs "
+        "`start` is judged: the image's own `/mcpjungle start` unless an `entrypoint` or "
+        "`command` says otherwise. The mode is enterprise when `--enterprise` or `--prod` is given "
+        "(a Go boolean: `=false` turns it off), else what the last `SERVER_MODE` says, case "
+        "ignored, `production` read as enterprise, else development. A variable such as "
+        "`${SERVER_MODE:-enterprise}` is read as its default; one with no default, or a bare "
+        "`- SERVER_MODE` passed from the host, is read as unset, so development, as is an empty "
+        "one. A value `start` refuses (anything else, or before 0.2.12 `--enterprise` and "
+        "`enterprise`) stops it, and is not reported. A tag before v0.1.11 has no modes and no "
+        "authentication and is reported as open; a tag that names no release (`latest`, "
+        "`latest-stdio`, untagged, a digest) is read as 0.4.7. The bind is the last `--host`, an "
+        "empty one meaning every interface, over `MCPJUNGLE_BIND_HOST` from the service's "
+        "`environment`, a `docker run -e`, an assignment before the command, an earlier `export` "
+        "in the same script or an MCP client server's `env`; a loopback bind keeps the server "
+        "quiet from 0.4.6, the release that added it, and an older tag listens on every "
+        "interface whatever it says. `.env` (which `mcpjungle start` loads), compose `env_file` "
+        "and `docker run --env-file` are not read, so a mode or bind set only there is not seen: "
+        "an enterprise server is then reported as development, CRITICAL. The `PORT` it listens "
+        "on is not compared with the container port published, a port reachable only from the "
+        "compose network is not reported, and a Dockerfile alone publishes nothing and is not "
+        "reported. Whether `mcpjungle init-server` has already run is not read, so an "
+        "initialised enterprise server is still reported HIGH; the release is "
+        "AAK-MCP-MCPJUNGLE-CVE-2026-145359-001's to judge, and this rule reports no tag. A bare "
+        "`mcpjungle start` written as one JSON string (a `postStartCommand`) is not read: a dev "
+        "container runs it behind ports this rule does not read."
     ),
 )
 
@@ -34268,7 +34323,9 @@ _r(
         "interpolated `${MCPJUNGLE_IMAGE_TAG:-...}` tag of the project's own compose files. The floor is 0.4.8, the next patch, so a later "
         "release that is still affected is not reported. The rule reads the tag, not the "
         "server's mode or whether it was initialised, so a server in development mode, or one "
-        "its operator initialised before anyone else reached it, is reported too. The "
+        "its operator initialised before anyone else reached it, is reported too; "
+        "AAK-MCP-GATEWAY-DEPLOY-001 reads the mode and whether the server is reachable beyond "
+        "loopback, CRITICAL in development mode and HIGH in enterprise mode. The "
         "Homebrew formula and the release binaries state no version AAK reads; npm's "
         "`mcpjungle` is unpublished and PyPI's is another project's diagnostic tool. The "
         "record names the Go module `github.com/mcpjungle/mcpjungle`, whose proxy lists only "

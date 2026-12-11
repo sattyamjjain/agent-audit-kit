@@ -204,6 +204,10 @@ CROSS_FILE: dict[str, CrossFileRule] = {
         "changes its severity",
         True,
     ),
+    "AAK-MCP-GATEWAY-DEPLOY-001": CrossFileRule(
+        "mcp_gateway_deploy", "also follows a compose service that builds its image into the Dockerfile it builds",
+        True,
+    ),
 }
 
 #: The rules a check does not run.

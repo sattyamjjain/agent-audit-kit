@@ -1,0 +1,16 @@
+# Neither server is reachable beyond loopback: the first publishes on 127.0.0.1 only, and
+# the second binds 127.0.0.1 inside its container (0.4.6 and later honour it), so the
+# published port reaches nothing.
+services:
+  enterprise:
+    image: mcpjungle/mcpjungle:0.4.7
+    command: [start, --enterprise]
+    ports:
+      - "127.0.0.1:8080:8080"
+
+  development:
+    image: ghcr.io/mcpjungle/mcpjungle:0.4.7-stdio
+    environment:
+      - MCPJUNGLE_BIND_HOST=127.0.0.1
+    ports:
+      - "8081:8080"

@@ -1,0 +1,9 @@
+# The same server published through a proxy on the compose network: MCPJungle publishes
+# no port of its own, and a port reachable only from that network is not reported.
+services:
+  mcpjungle:
+    image: mcpjungle/mcpjungle:0.4.7
+  proxy:
+    image: nginx:1.27
+    ports:
+      - "80:80"
