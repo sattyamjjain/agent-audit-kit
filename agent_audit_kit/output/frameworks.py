@@ -248,6 +248,57 @@ _NSA_CSI_CONTROLS = {
     ),
 }
 
+_RBI_MRM_SOURCE = {
+    "doc_id": "DoR.ORG.REC.271/26-01-001/2026-27",
+    "title": "Guidance on Regulatory Principles for Model Risk Management, 2026",
+    "publisher": "Reserve Bank of India",
+    "published": "3 December 2026",
+    "url": "https://www.rbi.org.in/scripts/bs_viewcontent.aspx?Id=5240",
+}
+
+# Reserve Bank of India, Guidance on Regulatory Principles for Model Risk
+# Management, 2026, Chapter V "Specific Models", B "Models Employing Artificial
+# Intelligence", read on 2026-12-11 from the URL in `_RBI_MRM_SOURCE`. The page
+# states no effective date. Para 55 covers models "having interface with
+# customers": (i) disclosures and warnings that the customer is interacting with
+# an AI system, along with its limitations; (ii) an option to avail human
+# assistance when requested. Each row lists only the rules that read that
+# clause, and each is evidence toward it: no file in a repository says whether
+# the entity is regulated by the RBI or whether a surface faces customers.
+#
+# Rules read and left out of 55:
+#   AAK-HEALTHCARE-AI-004 is AAK-AIACT50-001's test (a conversational surface
+#     with no AI disclosure) narrowed to text with a clinical word. Listing both
+#     would count one missing disclosure twice where both read the file, and
+#     the clinical scope says nothing more about a customer.
+#   AAK-HEALTHCARE-AI-005 asks for a crisis line where self-harm is discussed:
+#     an emergency escalation, not assistance on the customer's request.
+#   AAK-ADMT-004 is a developer-documentation duty under Colorado law, not a
+#     notice to the customer.
+#
+# Para 54 is left out. Read verbatim, 54(i) asks for cyber security controls
+# against prompt injection, jailbreaking, data and model poisoning, leakage of
+# sensitive or system information or prompts, and anomalous usage, and 54(ii)
+# asks, for a model that invokes tools or acts on its own, a defined scope of
+# usage, limits on actions (including those needing intervention or prior
+# authorisation), least-privilege access, end-to-end traceability and periodic
+# access review. Many rules touch a piece of that, each for one product's switch
+# (AAK-GUARDRAIL-001; AAK-PERM-AUTOAPPROVE-001, AAK-AGENT-TRUST-003, AAK-CODEX-001,
+# AAK-PERM-ASK-BYPASS-001, AAK-TRUST-011, AAK-MCP-META-002 for actions taken
+# without approval; AAK-MCP-AUDIT-001, -002, AAK-TELEMETRY-OFF-001,
+# AAK-ROUTINE-003 for traceability), and none reads a model's scope of usage or
+# a periodic access review. A row built from a handful of them would print PASS
+# for a project whose gap sits in a rule the row does not list, which is a claim
+# the scan cannot make; choosing that list is a review of its own.
+_RBI_MRM_CONTROLS = {
+    "Para 55(i) Disclosure that the customer is interacting with AI, with its limitations": ControlSpec(
+        rule_ids=("AAK-AIACT50-001", "AAK-CUSTOMER-AI-001"),
+    ),
+    "Para 55(ii) Option to avail human assistance when requested": ControlSpec(
+        rule_ids=("AAK-CUSTOMER-AI-002",),
+    ),
+}
+
 _FRAMEWORK_LIST: tuple[Framework, ...] = (
     Framework(
         key="eu-ai-act",
@@ -508,6 +559,24 @@ _FRAMEWORK_LIST: tuple[Framework, ...] = (
             "legal-compliance": "Art. 50(1)-(2), (4)-(5) Transparency; 50(3) emotion recognition is not evidenced by this scanner",
         }),
         unmapped_categories=_LATER_CATEGORIES,
+    ),
+    Framework(
+        key="rbi-mrm-2026",
+        title="RBI Model Risk Management Guidance 2026, para 55: customer-facing AI (evidence, not a determination)",
+        kind="regulation",
+        source=_RBI_MRM_SOURCE,
+        controls=_RBI_MRM_CONTROLS,
+        # Every category but legal-compliance: the two controls list rule ids
+        # alone, so no category is covered as a whole, and the legal-compliance
+        # rules they do not list (licences, privacy statutes, the other packs)
+        # are printed under Unmapped.
+        unmapped_categories=tuple(
+            c for c in (
+                "mcp-config", "hook-injection", "trust-boundary", "secret-exposure",
+                "supply-chain", "agent-config", "tool-poisoning", "taint-analysis",
+                "transport-security", "a2a-protocol",
+            ) + _LATER_CATEGORIES
+        ),
     ),
     Framework(
         key="mcp-2026-roadmap",

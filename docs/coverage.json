@@ -5003,6 +5003,56 @@
       "title": "CrewAI sandbox fallback without Docker liveness check"
     },
     {
+      "category": "legal-compliance",
+      "cosai_mcp": [],
+      "cve_references": [],
+      "detection": "static",
+      "eu_ai_act": [],
+      "maestro": [
+        "MAESTRO-L6"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-07"
+      ],
+      "nsa_mcp_csi": [],
+      "owasp_agentic": [],
+      "owasp_llm_2025": [],
+      "owasp_mcp": [],
+      "reference_provenance": {
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived"
+      },
+      "rule_id": "AAK-CUSTOMER-AI-001",
+      "severity": "low",
+      "title": "Customer-facing AI says it is an AI but states none of its limitations"
+    },
+    {
+      "category": "legal-compliance",
+      "cosai_mcp": [],
+      "cve_references": [],
+      "detection": "static",
+      "eu_ai_act": [],
+      "maestro": [
+        "MAESTRO-L6"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-07"
+      ],
+      "nsa_mcp_csi": [],
+      "owasp_agentic": [],
+      "owasp_llm_2025": [],
+      "owasp_mcp": [],
+      "reference_provenance": {
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived"
+      },
+      "rule_id": "AAK-CUSTOMER-AI-002",
+      "severity": "medium",
+      "title": "Customer-facing AI offers no way to reach a person"
+    },
+    {
       "category": "supply-chain",
       "cosai_mcp": [],
       "cve_references": [
@@ -37982,7 +38032,7 @@
       "agentic-skill": 8,
       "composition": 3,
       "hook-injection": 20,
-      "legal-compliance": 19,
+      "legal-compliance": 21,
       "mcp-config": 78,
       "mcp-server-card": 4,
       "secret-exposure": 27,
@@ -38019,7 +38069,7 @@
       "MAESTRO-L3": 545,
       "MAESTRO-L4": 135,
       "MAESTRO-L5": 9,
-      "MAESTRO-L6": 19,
+      "MAESTRO-L6": 21,
       "MAESTRO-L7": 73
     },
     "by_mitre_atlas": {
@@ -38050,7 +38100,7 @@
       "NIST-600-1-03": 1,
       "NIST-600-1-04": 30,
       "NIST-600-1-06": 5,
-      "NIST-600-1-07": 29,
+      "NIST-600-1-07": 31,
       "NIST-600-1-08": 2,
       "NIST-600-1-09": 347,
       "NIST-600-1-12": 458
@@ -38105,8 +38155,8 @@
       "critical": 135,
       "high": 346,
       "info": 11,
-      "low": 43,
-      "medium": 244
+      "low": 44,
+      "medium": 245
     },
     "reference_provenance": {
       "cosai_mcp": {
@@ -38114,7 +38164,7 @@
         "reviewed": 0
       },
       "maestro": {
-        "derived": 790,
+        "derived": 792,
         "reviewed": 0
       },
       "mitre_atlas": {
@@ -38122,7 +38172,7 @@
         "reviewed": 0
       },
       "nist_ai_600_1": {
-        "derived": 872,
+        "derived": 874,
         "reviewed": 0
       },
       "owasp_llm_2025": {
@@ -38131,7 +38181,7 @@
       }
     },
     "total_cves_covered": 739,
-    "total_rules": 779
+    "total_rules": 781
   },
   "tool": "agent-audit-kit"
 }

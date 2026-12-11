@@ -67,8 +67,8 @@ def _text_counts(text: str) -> dict[str, int]:
 # ---------------------------------------------------------------------------
 
 
-def test_fifteen_frameworks_fourteen_counted() -> None:
-    assert len(fw.FRAMEWORKS) == 15
+def test_sixteen_frameworks_fifteen_counted() -> None:
+    assert len(fw.FRAMEWORKS) == 16
     assert [k for k, f in fw.FRAMEWORKS.items() if f.kind == "conformance"] == ["mcp-2026-roadmap"]
     assert fw.FRAMEWORK_COUNT == sum(1 for f in fw.FRAMEWORKS.values() if f.kind != "conformance")
 

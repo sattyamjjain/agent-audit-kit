@@ -1,0 +1,11 @@
+{
+  "name": "loan-desk",
+  "description": "Answers loan questions for customers of the bank.",
+  "skills": [
+    {
+      "id": "human_handoff",
+      "name": "Human handoff",
+      "description": "Moves the conversation to the bank's staffed queue."
+    }
+  ]
+}

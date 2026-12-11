@@ -57,6 +57,7 @@ from agent_audit_kit.scanners import (
     agentic_skills,
     composition,
     csharp_taint,
+    customer_ai,
     dns_rebind,
     gha_hardening,
     go_taint,
@@ -3279,6 +3280,30 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "hidden-loader-long-chain": (mcp_hidden_loader.scan, _hidden_chain, 200, False),
     "hidden-loader-nested-lambdas": (mcp_hidden_loader.scan, _hidden_lambdas, 200, False),
     "hidden-loader-memory-calls": (mcp_hidden_loader.scan, _hidden_memory, 400, False),
+    # AAK-CUSTOMER-AI-001 and -002, before they were released. Every phrase reads its
+    # negation 200 characters back at most, the handoff and limitation patterns take
+    # one bounded word or none between a verb and its person, and the project's tools
+    # are read once for every surface, not once per surface.
+    "customer-ai-negated-disclosures": (customer_ai.scan, lambda k: {"agent.md": "You are an assistant.\n"
+        + "Do not say I am an AI. " * k}, 2_000, False),
+    "customer-ai-negated-limitations": (customer_ai.scan, lambda k: {"agent.md": "You are an assistant. I am an AI.\n"
+        + "Never say I can make mistakes. " * k}, 1_500, False),
+    "customer-ai-negated-handoffs": (customer_ai.scan, lambda k: {"agent.md": "You are an assistant. I am an AI.\n"
+        + "Never transfer the chat to a human. " * k}, 1_300, False),
+    "customer-ai-verbs-and-blanks": (customer_ai.scan, lambda k: {"agent.md": "You are an assistant. I am an AI.\n"
+        + ("transfer the chat " + " " * 20) * k}, 1_000, False),
+    "customer-ai-subjects-no-verb": (customer_ai.scan, lambda k: {"agent.md": "You are an assistant. I am an AI.\n"
+        + "the AI assistant may " * k}, 2_000, False),
+    "customer-ai-camel-names": (customer_ai.scan, lambda k: {"agent.md": "You are an assistant. I am an AI.\n",
+        ".mcp.json": json.dumps({"mcpServers": {"s": {"command": "x", "description": "aB" * (20 * k)}}})}, 1_000, False),
+    "customer-ai-many-tools": (customer_ai.scan, lambda k: {"agent.md": "You are an assistant. I am an AI.\n",
+        "tools.py": "".join(f"@mcp.tool()\ndef look_up_{i}(q):\n    \"\"\"Find rate {i}.\"\"\"\n\n\n" for i in range(k))},
+        500, False),
+    "customer-ai-many-tool-surfaces": (customer_ai.scan, lambda k: {"tools.py": "".join(
+        f"@mcp.tool()\ndef ask_{i}(q):\n    \"\"\"You are an assistant. I am an AI.\"\"\"\n\n\n"
+        for i in range(k))}, 500, False),
+    "customer-ai-many-surfaces": (customer_ai.scan, lambda k: {f"s{i}/agent.md": "You are an assistant.\n\nI am an AI.\n"
+        for i in range(k)}, 60, True),
 }
 
 

@@ -24,7 +24,7 @@ This list is about applications built on a model. AAK scans the agent configurat
 
 ## Reviewed and derived
 
-**1071 references on 622 of the 779 rules: 0 reviewed by a person, 1071 derived.**
+**1071 references on 622 of the 781 rules: 0 reviewed by a person, 1071 derived.**
 
 A derived reference was not judged rule by rule. `agent_audit_kit/rules/taxonomy_map.py` gives it from the rule's category, from the rule's OWASP references (which a person reviewed), or from a per-rule row nobody has reviewed yet. A reference becomes reviewed when a person confirms it there (`REVIEWED`). Each rule's page says which kind its references are, and `rules.json` carries the same answer as `reference_provenance`.
 

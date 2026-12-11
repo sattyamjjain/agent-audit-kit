@@ -1,6 +1,6 @@
 # AgentAuditKit standards crosswalk
 
-Every AgentAuditKit rule (779 total; 737 mapped) against two agentic-security standards. Static and deterministic — generated from the committed rule registry and compliance mappings, no scan required.
+Every AgentAuditKit rule (781 total; 737 mapped) against two agentic-security standards. Static and deterministic — generated from the committed rule registry and compliance mappings, no scan required.
 
 **Standards**
 
@@ -92,6 +92,8 @@ Every AgentAuditKit rule (779 total; 737 mapped) against two agentic-security st
 | `AAK-CREWAI-CVE-2026-2285-001` | high | tool-poisoning | Design for boundaries; Validate parameters; Constrain and sandbox tool execution; Track and patch MCP related vulnerabilities | ASI02 Tool Misuse and Exploitation |
 | `AAK-CREWAI-CVE-2026-2286-001` | critical | transport-security | Design for boundaries; Validate parameters; Constrain and sandbox tool execution; Track and patch MCP related vulnerabilities | ASI02 Tool Misuse and Exploitation |
 | `AAK-CREWAI-CVE-2026-2287-001` | critical | agent-config | Design for boundaries; Validate parameters; Constrain and sandbox tool execution; Filter and monitor output pipelines and chained execution; Track and patch MCP related vulnerabilities | ASI05 Unexpected Code Execution (RCE) |
+| `AAK-CUSTOMER-AI-001` | low | legal-compliance | — | — |
+| `AAK-CUSTOMER-AI-002` | medium | legal-compliance | — | — |
 | `AAK-DBGPT-CVE-2026-137681-001` | medium | supply-chain | Choose supported MCP projects when possible; Design for boundaries; Sign and verify MCP messages; Track and patch MCP related vulnerabilities; Scan local network for open or vulnerable MCP servers | ASI03 Identity and Privilege Abuse; ASI04 Agentic Supply Chain Vulnerabilities |
 | `AAK-DEEPSEEK-V4-MOE-TOOL-INJ-001` | high | tool-poisoning | Design for boundaries; Validate parameters; Constrain and sandbox tool execution | ASI01 Agent Goal Hijack; ASI02 Tool Misuse and Exploitation |
 | `AAK-DNS-REBIND-001` | critical | transport-security | Sign and verify MCP messages | ASI07 Insecure Inter-Agent Communication |

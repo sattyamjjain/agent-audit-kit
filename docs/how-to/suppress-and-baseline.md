@@ -185,7 +185,8 @@ poisoning and rug-pull rules (`AAK-POISON-*`, `AAK-RUGPULL-*`,
 `AAK-AST02-001`, `AAK-AST04-001`, `AAK-AST10-001`,
 `AAK-SKILL-INSTALL-MALICIOUS-001`, `AAK-SKILL-INSTALL-UNPINNED-002`), the
 malware-feed rules (`AAK-MALICIOUS-RELEASE-001`, `AAK-MALICIOUS-RELEASE-002`,
-`AAK-MALICIOUS-EXTENSION-001`) and `--llm-scan`'s `AAK-LLM-001`. Each rule's page
+`AAK-MALICIOUS-EXTENSION-001`), the customer-facing AI rules (`AAK-CUSTOMER-AI-001`,
+`AAK-CUSTOMER-AI-002`) and `--llm-scan`'s `AAK-LLM-001`. Each rule's page
 says whether a comment can suppress it.
 
 ## Which one wins

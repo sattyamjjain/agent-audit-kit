@@ -22,8 +22,8 @@ file an issue and we will correct it (best-effort, no fixed clock).
 | Account / cloud required | No | No, with Azure-native paths ‡ | Yes ([its README](https://github.com/snyk/agent-scan#quick-start): sign up and `export SNYK_TOKEN=` before any scan; the free tier has a daily limit) | Optional: Community Edition runs offline, the platform is a service | Yes |
 | Cloud round-trip | No | No ‡ | Yes. Its README's ["Analysis and Validation"](https://github.com/snyk/agent-scan#how-it-works) section says it validates discovered components with the Agent Scan API and sends MCP server configurations, tool names and descriptions, and skill content, with secrets redacted first | Optional | Yes |
 | Connects to a live MCP server and lists its tools | No: reads the tools a config declares and saved `tools/list` output | Yes, through its gateway at runtime | Yes: starts stdio servers after per-server consent, connects to remote ones | No | Not stated |
-| Compliance-evidence PDF | **Yes** (EU AI Act, SOC 2, ISO 27001+42001, HIPAA, NIST AI RMF, Singapore, India DPDP, **Alabama DPPA**, **Tennessee SB 1580**, **Colorado SB 26-189 ADMT**, **EU AI Act Art. 50**) | No PDF found; maps OWASP Agentic, NIST AI RMF, EU AI Act and SOC 2 | No (no compliance mapping) | No | No |
-| Regional / US-state compliance | Yes (India DPDP, Singapore, Alabama, Tennessee, Colorado) | No | No | No | No |
+| Compliance-evidence PDF | **Yes** (EU AI Act, SOC 2, ISO 27001+42001, HIPAA, NIST AI RMF, Singapore, India DPDP, **Alabama DPPA**, **Tennessee SB 1580**, **Colorado SB 26-189 ADMT**, **EU AI Act Art. 50**, **RBI MRM 2026 para 55**) | No PDF found; maps OWASP Agentic, NIST AI RMF, EU AI Act and SOC 2 | No (no compliance mapping) | No | No |
+| Regional / US-state compliance | Yes (India DPDP, RBI MRM 2026, Singapore, Alabama, Tennessee, Colorado) | No | No | No | No |
 | Signed rule bundle | Yes (Sigstore) | Partial: SLSA provenance on releases ‡ | No: it GPG-signs release checksums and ships an SBOM, but there is no rule set on disk to sign ‡ | No | No |
 | Deterministic (reproducible CI) | **Yes** | Yes, sub-millisecond policy enforcement ‡ | No: analysis runs through the Agent Scan API against a dated API model, so a result depends on service state as well as the commit | Partial ‡ | No ‡ |
 | Public CVE-to-rule ledger | **Yes** ([CHANGELOG.cves.md](https://github.com/sattyamjjain/agent-audit-kit/blob/main/CHANGELOG.cves.md), with the measured [CVE-to-rule latency](cve-latency.md)) | No ‡ | No | No | No |
@@ -198,7 +198,7 @@ Measured against that field on 2026-12-06, AAK still leads on:
   covers Python dependencies, and Aguara checks malicious releases but not
   CVEs.
 - **Compliance mapping.** The OWASP Agentic, MCP and Skills Top 10 plus
-  <!-- framework-count:total -->14<!-- /framework-count --> regulatory
+  <!-- framework-count:total -->15<!-- /framework-count --> regulatory
   frameworks. Microsoft AGT maps four (OWASP Agentic, NIST AI RMF, EU AI Act,
   SOC 2), AgentShield three (SOC 2, PCI DSS 4.0, ISO 27001), Akto four (MITRE
   ATLAS, CIS, FedRAMP, CMMC). No peer read maps regional or US-state law.
@@ -230,7 +230,7 @@ are the two head-on tools that survey found closest to this one._
 
 | Feature | AgentAuditKit | Snyk Agent Scan | Cisco mcp-scanner | Ramparts | Microsoft AGT |
 |---------|:---:|:---:|:---:|:---:|:---:|
-| **Rules** | <!-- rule-count:total -->779<!-- /rule-count --> | 20 codes (v0.5.x) / 15 risks (v0.6+), counted 2026-09-16 [†](#snyk-rule-count) | YARA, LLM and Cisco API analyzers; count not stated | 52 YARA patterns plus an LLM pass | N/A (runtime) |
+| **Rules** | <!-- rule-count:total -->781<!-- /rule-count --> | 20 codes (v0.5.x) / 15 risks (v0.6+), counted 2026-09-16 [†](#snyk-rule-count) | YARA, LLM and Cisco API analyzers; count not stated | 52 YARA patterns plus an LLM pass | N/A (runtime) |
 | MCP config scanning | Yes | Yes | Yes | Yes | Partial (discovery) |
 | Live server tool listing | No | Yes (after consent) | Yes | Yes (HTTP, SSE, stdio) | Yes (gateway) |
 | Hook and plugin scanning | Yes | Partial (finds plugins; hook content not scanned) | No | Partial (hooks in agent configs) | Not stated |
@@ -249,7 +249,7 @@ are the two head-on tools that survey found closest to this one._
 | Runs as an MCP server | No | No | No | Yes | Partial |
 | OWASP Agentic Top 10 | 10/10 | Not advertised | Not stated (maps Cisco's AITech taxonomy) | Not stated | Claims 10/10 (badge: 7 full, 3 partial) |
 | OWASP MCP Top 10 | 10/10 | Not advertised | Not stated | Yes (also AST01-AST10) | Not stated |
-| Compliance frameworks | <!-- framework-count:total -->14<!-- /framework-count --> | 0 | 0 | 0 | 3 (NIST AI RMF, EU AI Act, SOC 2) |
+| Compliance frameworks | <!-- framework-count:total -->15<!-- /framework-count --> | 0 | 0 | 0 | 3 (NIST AI RMF, EU AI Act, SOC 2) |
 | SARIF output | Yes | No (JSON, text) | No | Yes | Not stated |
 | CI integration | Yes (Action, pre-commit, GitLab template, Docker) | Partial (`--ci` flag, no Action) | Yes | Partial (exit codes, SARIF) | Yes (reusable Action) |
 | Offline, no account, by default | Yes | No | Yes (YARA-only or static JSON) | Partial (YARA local, OSV online) | Not stated |
@@ -307,7 +307,7 @@ consumers can pick the right tool for their stack.
 |---|---|---|
 | License | Apache-2.0, OSS | Proprietary, Ultimate-tier paywall |
 | Distribution | PyPI, GitHub Action, GHCR image; VS Code and Zed extensions built from source, not on a marketplace | GitLab CI / Premium offering only |
-| Rule count | <!-- rule-count:total -->779<!-- /rule-count --> | Not publicly disclosed |
+| Rule count | <!-- rule-count:total -->781<!-- /rule-count --> | Not publicly disclosed |
 | OWASP Agentic Top 10 mapping | Per-rule, public JSON manifest | Claimed; mapping not published |
 | MCP Top 10 mapping | Per-rule | Not advertised |
 | AICM (CSA) mapping | Yes | Not advertised |

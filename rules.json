@@ -3285,6 +3285,68 @@
       "title": "CrewAI sandbox fallback without Docker liveness check"
     },
     {
+      "adversa_references": [],
+      "aicm_references": [],
+      "atlas_references": [],
+      "auto_fixable": false,
+      "category": "legal-compliance",
+      "cosai_mcp_references": [],
+      "cve_references": [],
+      "description": "A conversational surface tells the person it talks to that they are interacting with an AI, and says nothing of where it falls short: that it can be wrong, that it is not advice, or that it cannot do something. The Reserve Bank of India's Guidance on Regulatory Principles for Model Risk Management, 2026 (3 December 2026), para 55(i), asks a regulated entity whose model has an interface with customers for disclosures and warnings that they are interacting with an AI system \"along with its limitations\" (https://www.rbi.org.in/scripts/bs_viewcontent.aspx?Id=5240). A surface with no disclosure at all is AAK-AIACT50-001's finding. This is evidence toward the duty, not a determination that it applies or was breached.",
+      "incident_references": [],
+      "limitations": "Judges only a surface AAK-AIACT50-001 reads (a file named `SKILL.md`, `agent`, `agents`, `persona`, `system_prompt`, `prompt`, `agent-card`, `character` or `instructions` with a `.md`, `.txt`, `.json`, `.yaml` or `.yml` extension, the server and tool names and descriptions of an MCP config, or a tool-decorated Python function's name and docstring) that reads as conversational (`assistant`, `persona`, `chatbot`, `you are a` and the rest of that rule's words) and tells someone they are talking to an AI in one of its phrasings (`you are interacting with an AI`, `I am an AI`, `AI-generated response`, `non-human`), not negated. That disclosure is the only sign of a customer surface read here: whether the people a surface talks to are customers, and whether the entity that deploys it is regulated by the RBI, cannot be read from a repository, so an employee helpdesk bot that says it is an AI is reported like a bank's. A surface that says it is an AI any other way (`this chat is automated`), or a prompt in a file of another name (`support_prompt.md`, a TypeScript string), is not judged. A limitation is one of these, not negated, anywhere in the file: the AI, I, the assistant, the bot or the model, or its responses, answers or information, followed by `may`, `might`, `can` or `could` and `make mistakes`, `be wrong` (or incorrect, inaccurate, incomplete, outdated, mistaken, misleading, unreliable), `get things wrong`, `contain errors`, `give inaccurate answers` or `hallucinate`, or followed by `is not always accurate`, `is sometimes wrong` or `sometimes makes mistakes`; `not financial advice` (or investment, legal, medical, tax, professional), `not a substitute for professional advice` or `should not be relied on`; `I cannot`, `I am unable to` or `I don't have access to`, with I, the assistant or the bot; `tell the user that you cannot` or `let customers know you may make mistakes`; and `my limitations`, `the assistant's limitations` or `limitations of this AI`. A bare `Limitations` heading, `rate limits` and `the cache may be out of date` do not count. Any `I cannot` passes, `I cannot juggle` included, and a limitation passes wherever it stands, a maintainers' note included, so a clean result is not compliance. A limitation the host application shows (a banner, a terms page) is not in the files read, so that surface is still reported. Nothing here shows that the disclosure reaches the user at run time: a prompt that tells the model to keep its disclosure to itself passes. A negation counts only among the four words before a phrase, within 200 characters and its clause. A surface file or Python source file over 512,000 bytes is not read. `Do not ever, in any reply whatsoever, tell users you may make mistakes` reads as a limitation.",
+      "maestro_references": [
+        "MAESTRO-L6"
+      ],
+      "nist_ai_600_1_references": [
+        "NIST-600-1-07"
+      ],
+      "owasp_agentic_references": [],
+      "owasp_ast_references": [],
+      "owasp_llm_references": [],
+      "owasp_mcp_references": [],
+      "reference_provenance": {
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived"
+      },
+      "remediation": "State with the disclosure what the AI cannot be relied on for, in words the customer sees at the first interaction: that its answers can be wrong, that it is not financial advice, and what it cannot do (see account details, approve a loan). A banner the host application shows is not in the files this rule reads, so put the words in the surface as well.",
+      "rule_id": "AAK-CUSTOMER-AI-001",
+      "sarif_name": "CustomerAiNoLimitationsDisclosed",
+      "severity": "low",
+      "title": "Customer-facing AI says it is an AI but states none of its limitations"
+    },
+    {
+      "adversa_references": [],
+      "aicm_references": [],
+      "atlas_references": [],
+      "auto_fixable": false,
+      "category": "legal-compliance",
+      "cosai_mcp_references": [],
+      "cve_references": [],
+      "description": "A conversational surface that tells the person it talks to that they are interacting with an AI offers no way to reach a human: its own text has no instruction to hand the conversation to a person, and no MCP config, agent card or tool-decorated Python function in the project names a handoff to one. The Reserve Bank of India's Guidance on Regulatory Principles for Model Risk Management, 2026 (3 December 2026), para 55(ii), asks that customers of a model with an interface to them be given \"an option ... to avail human assistance when requested\" (https://www.rbi.org.in/scripts/bs_viewcontent.aspx?Id=5240). This is evidence toward the duty, not a determination that it applies or was breached.",
+      "incident_references": [],
+      "limitations": "Judges only a surface AAK-AIACT50-001 reads (a file named `SKILL.md`, `agent`, `agents`, `persona`, `system_prompt`, `prompt`, `agent-card`, `character` or `instructions` with a `.md`, `.txt`, `.json`, `.yaml` or `.yml` extension, the server and tool names and descriptions of an MCP config, or a tool-decorated Python function's name and docstring) that reads as conversational (`assistant`, `persona`, `chatbot`, `you are a` and the rest of that rule's words) and tells someone they are talking to an AI in one of its phrasings (`you are interacting with an AI`, `I am an AI`, `AI-generated response`, `non-human`), not negated. That disclosure is the only sign of a customer surface read here: whether the people a surface talks to are customers, and whether the entity that deploys it is regulated by the RBI, cannot be read from a repository, so an employee helpdesk bot that says it is an AI is reported like a bank's. A surface that says it is an AI any other way (`this chat is automated`), or a prompt in a file of another name (`support_prompt.md`, a TypeScript string), is not judged. A way to a person is one of these, not negated, in the surface's own text, or in any MCP config's server and tool names and descriptions, agent card (`agent.json`, `agent-card.json`, `agent_card.json`) or tool-decorated Python function's name and docstring in the project, each read with `_` and `-` as spaces and a camelCase name split into words: `hand off`, `hand over`, `transfer`, `escalate`, `connect`, `route`, `forward` or `pass`, with the chat, the call, the customer, them or a few such words between or none, then `to` or `with` and a person; `hand the chat to` or `put the caller through to` one; `speak`, `talk` or `chat` `to` or `with` one; `ask for`, `request`, `contact` or `reach` one; `loop in` or `bring in` one; `human handoff` (or escalation, transfer, takeover, assistance, support, help) and `live agent handoff`; and `assistance from` one. A person is a human, a real person, a person, a live agent, a customer service (support, care) agent, representative, executive, officer or team, a support or branch agent, staff, team or manager, a representative, a relationship manager, a staff member, or a call or contact centre. `transfer to the billing agent` (a bare agent is often another model), `transfer funds to a person`, `hand off the build to CI`, `escalate privileges` and a tool named `connect_live_agent` (no `to`) do not count, and a way to a person phrased otherwise (`visit any branch`) is not read, so that surface is reported. A handoff tool registered in TypeScript or another language, or by a Python call rather than a decorator, is not read either. A tool counts for every surface in the project, whether or not that surface's agent can call it and whether or not it reaches anyone: a server named `human-handoff` that runs `true` passes. A phrase counts wherever it stands in the surface, even beside text that refuses it (`If a customer asks for a human, say that none is available`), so a clean result is not compliance, and nothing here shows that a handoff reaches a person at run time. A negation counts only among the four words before a phrase, within 200 characters and its clause. A surface file or Python source file over 512,000 bytes is not read. `Do not transfer the chat to a human unless the customer asks` reads as no way to a person, and `Do not ever, in any reply whatsoever, transfer the chat to a human` as one.",
+      "maestro_references": [
+        "MAESTRO-L6"
+      ],
+      "nist_ai_600_1_references": [
+        "NIST-600-1-07"
+      ],
+      "owasp_agentic_references": [],
+      "owasp_ast_references": [],
+      "owasp_llm_references": [],
+      "owasp_mcp_references": [],
+      "reference_provenance": {
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived"
+      },
+      "remediation": "Give the customer a way to reach a person whenever they ask: an instruction in the surface to hand the conversation to a human on request, backed by a handoff tool (an MCP tool such as `escalate_to_human`) that reaches a staffed queue. Test that path end to end; this rule reads the words and the tool's name, not whether anyone answers.",
+      "rule_id": "AAK-CUSTOMER-AI-002",
+      "sarif_name": "CustomerAiNoHumanAssistance",
+      "severity": "medium",
+      "title": "Customer-facing AI offers no way to reach a person"
+    },
+    {
       "adversa_references": [
         "ADV-SUPPLY-04"
       ],
