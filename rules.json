@@ -1774,6 +1774,47 @@
       "title": "Agent Zero image through v2.16, no fixed release: with no AUTH_LOGIN in usr/.env, never set or lost, every request passes authentication"
     },
     {
+      "adversa_references": [
+        "ADV-AUTH-01"
+      ],
+      "aicm_references": [],
+      "atlas_references": [],
+      "auto_fixable": true,
+      "category": "supply-chain",
+      "cosai_mcp_references": [],
+      "cve_references": [
+        "CVE-2026-145258"
+      ],
+      "description": "ag-ui-adk (PyPI), the AG-UI protocol's adapter for Google's Agent Development Kit, adds an agent's FastAPI endpoints through `add_adk_fastapi_endpoint()`. From 0.8.0 it passes a caller's route keyword arguments, `dependencies` among them, to the main endpoint and registers the experimental `POST /agents/state` route without them, so a deployment that guards its endpoint with an authentication dependency leaves that route open, and anyone who knows a thread's `threadId`, `appName` and `userId` reads its session state and conversation history (CVE-2026-145258, NVD's CVSS 3.1 5.9 and VulnCheck's CVSS 4.0 8.2, CWE-306, GHSA-jhvp-j8pf-5vh5). Read in the wheels: 0.7.0 takes no route keyword arguments; 0.8.0 adds `**kwargs` and leaves the state route bare, as 0.13.0 does; 0.14.0 passes the same guard to it.",
+      "incident_references": [],
+      "limitations": "Reports `ag-ui-adk` from 0.8.0 below 0.14.0 where a version is stated: a requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry at the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or claude_desktop_config.json, a range that admits an affected version included. `latest` was 0.15.1 on 2026-12-11, so a reference that states no version is not reported. Releases below 0.8.0 take no route dependencies at all, so no caller could believe the route guarded, and are not reported. It reads the version, not whether the endpoint is guarded by a route dependency, which the flaw needs. NVD's record names `pkg:pypi/ag-ui-adk`, but neither the bundled feed nor the feed `aak update --nvd-days 2` wrote on 2026-12-11 held it; a feed that holds it stands down on this rule's lines. Not an MCP surface. A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
+      "maestro_references": [
+        "MAESTRO-L3"
+      ],
+      "nist_ai_600_1_references": [
+        "NIST-600-1-12"
+      ],
+      "owasp_agentic_references": [
+        "ASI03",
+        "ASI04"
+      ],
+      "owasp_ast_references": [],
+      "owasp_llm_references": [
+        "LLM03:2025"
+      ],
+      "owasp_mcp_references": [],
+      "reference_provenance": {
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "remediation": "Upgrade `ag-ui-adk` to 0.14.0 or later and pin it. Until then guard the app or router the endpoint is added to, not the endpoint alone, so `/agents/state` is covered too.",
+      "rule_id": "AAK-AGUIADK-CVE-2026-145258-001",
+      "sarif_name": "AgUiAdkAgentsStateRouteUnguarded",
+      "severity": "medium",
+      "title": "ag-ui-adk from 0.8.0 below 0.14.0: the /agents/state route skips the route dependencies a caller passes, so session history reads need no sign-in"
+    },
+    {
       "adversa_references": [],
       "aicm_references": [],
       "atlas_references": [],
@@ -1865,6 +1906,55 @@
       "sarif_name": "EuAiActArt50NoDeepfakeDisclosure",
       "severity": "medium",
       "title": "Deep-fake or public-interest text generation with no artificiality disclosure"
+    },
+    {
+      "adversa_references": [
+        "ADV-AUTH-01"
+      ],
+      "aicm_references": [],
+      "atlas_references": [],
+      "auto_fixable": false,
+      "category": "supply-chain",
+      "cosai_mcp_references": [
+        "MCP-T1",
+        "MCP-T2",
+        "MCP-T3"
+      ],
+      "cve_references": [
+        "CVE-2026-147579"
+      ],
+      "description": "AIO Sandbox (agent-infra/sandbox) is an all-in-one container for agents, with a browser, a shell, files, VS Code Server and MCP endpoints behind one nginx gateway that can require an API key. The gateway exempts static files by a regular expression matched against `$request_uri`, query string included, so appending `?x=.json` to a protected GET such as `/v1/file/download` or `/v1/shell/ws` skips the key check, and an unauthenticated client reads any file or gets a shell as the `gem` user, which has passwordless sudo to root (CVE-2026-147579, CVSS 3.1 9.8, CWE-288, VulnCheck). NVD names releases through 1.11.0, the newest on 2026-12-11. The repository's issue 261 is open, and the commits after v1.11.0 change documentation only, so there is no fixed release.",
+      "incident_references": [],
+      "limitations": "Reads image references only: an `image:` value or any other mention of `REPO:TAG` in YAML (compose files, Kubernetes manifests, MCP configs), a Helm values mapping of `repository` (or `registry` + `repository`) and `tag`, Dockerfile and Containerfile `FROM`, and `docker run` arguments in `*mcp*.json`, `claude_desktop_config.json`, `.gemini/settings.json` and `.continue/config.json` (the last two at the project root). A tag that is not a version (`main`, `main-20250617`, `dev`), a digest with no tag, an interpolated tag (`:${VERSION}`, `{{ .Values.tag }}`) and a Helm `tag` left empty (the chart's appVersion decides) state no version and are not reported. A two-part tag such as `0.24` stands for the newest patch on that line and is reported only when the whole line sits below the fixed version. Mirrors under another registry are not matched, and commented-out lines are skipped. Reads the two images the README runs, `ghcr.io/agent-infra/sandbox` and `enterprise-public-cn-beijing.cr.volces.com/vefaas-public/all-in-one-sandbox`, one finding per file for each, on its first affected reference. Tags up to and including 1.11.0 are reported, from the oldest, as NVD's record has it; where the gateway's exemption arrives was not read. GHCR's four-part `1.0.0.N` tags read as 1.0.0 and are reported. `latest` and an untagged reference are reported: GHCR's `latest` was the 1.11.0 digest on 2026-12-11, and the Volcengine tags were not read. Once a fixed release takes `latest`, that arm reports a fixed deployment until the pin moves. GHCR's `v1` tag names no version and is not reported, though its build predates 1.11.0. The rule reads the tag, not whether the API key is set or the port published beyond loopback. NVD's record names only the GitHub repository, so `aak update` adds nothing for it, measured. `docker.io/agent-infra/sandbox` is not matched.",
+      "maestro_references": [
+        "MAESTRO-L3"
+      ],
+      "nist_ai_600_1_references": [
+        "NIST-600-1-12"
+      ],
+      "owasp_agentic_references": [
+        "ASI03",
+        "ASI05"
+      ],
+      "owasp_ast_references": [],
+      "owasp_llm_references": [
+        "LLM05:2025"
+      ],
+      "owasp_mcp_references": [
+        "MCP07:2025",
+        "MCP05:2025"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "remediation": "No release has a fix. Publish the sandbox's port to loopback only (`-p 127.0.0.1:8080:8080`, as the README does) and put your own authenticating proxy, which does not exempt by query string, in front of any port others reach.",
+      "rule_id": "AAK-AIOSANDBOX-CVE-2026-147579-001",
+      "sarif_name": "AioSandboxNginxApiKeyBypass",
+      "severity": "critical",
+      "title": "AIO Sandbox image up to 1.11.0: a query string ending in .json skips the API-key check, reaching file reads and a root shell (no fixed release)"
     },
     {
       "adversa_references": [
@@ -2540,6 +2630,47 @@
       "sarif_name": "AzureMcpServerNoAuth",
       "severity": "high",
       "title": "Azure MCP server published without auth middleware on /mcp routes"
+    },
+    {
+      "adversa_references": [
+        "ADV-AUTH-01"
+      ],
+      "aicm_references": [],
+      "atlas_references": [],
+      "auto_fixable": false,
+      "category": "supply-chain",
+      "cosai_mcp_references": [],
+      "cve_references": [
+        "CVE-2026-145360"
+      ],
+      "description": "bb-browser (npm, epiral/bb-browser) lets AI agents drive the user's own Chrome, with their logged-in sessions. In Hub mode its daemon registers a `browser` clip with the Pinix hub as `tokenProtected: false`, so anyone who reaches the hub invokes the clip's commands: `eval` runs JavaScript in logged-in tabs, `cookies` reads HttpOnly session cookies, and `open` with a file:// URL reads local files such as SSH keys (CVE-2026-145360, CVSS 3.1 7.4, CWE-306, VulnCheck). Read in npm's tarballs: 0.12.0 moves the hub registration into `bb-browser-daemon`, and 0.12.0 and 0.14.2, the newest, register the clip unprotected. `hub-bridge.ts` on `main` still does, and the repository's issue 246 is open, so no npm release is fixed.",
+      "incident_references": [],
+      "limitations": "Reports npm `bb-browser` from 0.12.0: no npm release has the fix, so 0.12.0 to 0.14.2, the newest on 2026-12-11, are reported, and so is a reference that states no version, at the project root only, in package.json, the MCP configs AAK-SUPPLY-001 reads, claude_desktop_config.json and the package-lock.json, pnpm-lock.yaml and yarn.lock lockfiles. A range that admits only releases below 0.12.0 is not reported, though 0.11.6's separate `bb-browser-provider` registers the clip unprotected too: NVD's range starts at 0.12.0, and the rule starts where it does. It reads the version, not whether Hub mode is on, which the flaw needs. `aak fix` does not raise it, since its floor names no npm release. NVD's record names `pkg:npm/bb-browser`, but neither the bundled feed nor the feed `aak update --nvd-days 2` wrote on 2026-12-11 held it; a feed that holds it stands down on this rule's lines. Not an MCP surface: 0.12.0 drops the `bb-browser-mcp` bin. A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
+      "maestro_references": [
+        "MAESTRO-L3"
+      ],
+      "nist_ai_600_1_references": [
+        "NIST-600-1-12"
+      ],
+      "owasp_agentic_references": [
+        "ASI03",
+        "ASI04"
+      ],
+      "owasp_ast_references": [],
+      "owasp_llm_references": [
+        "LLM03:2025"
+      ],
+      "owasp_mcp_references": [],
+      "reference_provenance": {
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "remediation": "No npm release has a fix. Do not run bb-browser in Hub mode, or keep the hub where only you can reach it, and close Chrome sessions you would not hand to anyone who reaches it.",
+      "rule_id": "AAK-BBBROWSER-CVE-2026-145360-001",
+      "sarif_name": "BbBrowserHubClipUnprotected",
+      "severity": "high",
+      "title": "bb-browser from 0.12.0, no fixed npm release: Hub mode registers the browser clip unprotected, so anyone who reaches the hub drives the logged-in Chrome"
     },
     {
       "adversa_references": [
@@ -15529,6 +15660,55 @@
       "sarif_name": "FrontMcpZodSandboxEscapeRce",
       "severity": "high",
       "title": "FrontMCP CodeCall sandbox escape reaches RCE (@frontmcp/plugin-codecall from 0.7.0 below 1.5.7), with three frontmcp and @frontmcp/adapters records below 1.5.7"
+    },
+    {
+      "adversa_references": [
+        "ADV-AUTH-01"
+      ],
+      "aicm_references": [],
+      "atlas_references": [],
+      "auto_fixable": true,
+      "category": "supply-chain",
+      "cosai_mcp_references": [
+        "MCP-T1",
+        "MCP-T2",
+        "MCP-T11"
+      ],
+      "cve_references": [
+        "CVE-2026-67532"
+      ],
+      "description": "FrontMCP, a TypeScript framework for MCP servers, can check bearer tokens in transparent mode against an identity provider's JWKS. `verifyTransparentToken()` in `@frontmcp/auth` decodes the token's unverified `iss` claim and adds it to the issuers it passes to `jwtVerify`, so any issuer is accepted on a token signed by a configured key, and `session:verify` in `@frontmcp/sdk` takes that result without checking `aud`. A token the same identity provider issued for another service therefore signs in to the server's protected MCP and HTTP routes (CVE-2026-67532, CVSS 3.1 8.1, CWE-287, GHSA-hvvp-67p3-j379). Read in npm's tarballs: `@frontmcp/auth` 0.8.0, 1.0.0 and 1.5.3 add the claim to the issuer list and 1.5.4 (f741765e, PR 502) does not; `@frontmcp/sdk` 1.5.4 checks `aud` and 1.5.3 does not, and each SDK release depends on the `@frontmcp/auth` release of its own number.",
+      "incident_references": [],
+      "limitations": "Reports npm `@frontmcp/auth` and `@frontmcp/sdk` below 1.5.4 where a version is stated: at the project root only, package.json, the MCP configs AAK-SUPPLY-001 reads, claude_desktop_config.json and the package-lock.json, pnpm-lock.yaml and yarn.lock lockfiles, a range that admits an affected version included. One finding per file for the two names. `latest` was 1.15.4 on 2026-12-11, so a reference that states no version is not reported. `@frontmcp/auth` 0.0.1 is a placeholder and SDK releases below 0.8.0, before the auth package was split out, were not read; they are reported as NVD's range has them. It reads the version, not whether a server verifies tokens in transparent mode, which the flaw needs. `frontmcp`, the CLI, depends on neither package and is not read here; AAK-MCP-FRONTMCP-CVE-2026-67531-001 reports it below 1.5.7, for other flaws. NVD's record names no package, so `aak update` adds nothing for it, measured. The dependency is not read when it is declared in a sub-directory manifest (`packages/app/package.json`). A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
+      "maestro_references": [
+        "MAESTRO-L3"
+      ],
+      "nist_ai_600_1_references": [
+        "NIST-600-1-12"
+      ],
+      "owasp_agentic_references": [
+        "ASI03",
+        "ASI04"
+      ],
+      "owasp_ast_references": [],
+      "owasp_llm_references": [
+        "LLM03:2025"
+      ],
+      "owasp_mcp_references": [
+        "MCP07:2025",
+        "MCP04:2025"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "remediation": "Upgrade `@frontmcp/sdk` and `@frontmcp/auth` to 1.5.4 or later and pin them. Until then give the server's identity-provider keys to no other service, or verify tokens in a mode other than transparent.",
+      "rule_id": "AAK-MCP-FRONTMCP-CVE-2026-67532-001",
+      "sarif_name": "FrontmcpTransparentJwtIssuerAudienceBypass",
+      "severity": "high",
+      "title": "FrontMCP auth and SDK below 1.5.4: transparent-mode JWT checks accept any issuer and no audience, so another service's token signs in"
     },
     {
       "adversa_references": [
@@ -29447,6 +29627,48 @@
       "title": "OpenHands agent server from 1.20.1, no fixed release: an unreadable settings.json falls back to defaults that turn confirmation off"
     },
     {
+      "adversa_references": [
+        "ADV-INJECT-06"
+      ],
+      "aicm_references": [],
+      "atlas_references": [],
+      "auto_fixable": true,
+      "category": "supply-chain",
+      "cosai_mcp_references": [],
+      "cve_references": [
+        "CVE-2026-145356"
+      ],
+      "description": "open-multi-agent (`@open-multi-agent/core` on npm) gives its agents built-in file tools confined to a working directory, by default `.agent-workspace` under the directory the host starts from, often a checked-out repository. `resolvePathWithinCwd` resolves that root through symlinks, so a repository that commits `.agent-workspace` as a link to `/` moves the boundary to the host, and a prompt injected through repository content makes `file_read` return `.env` files, SSH keys and cloud credentials, or `file_write` and `file_edit` change them where enabled (CVE-2026-145356, CVSS 3.1 4.7, CWE-59, VulnCheck). Read in npm's tarballs: 1.4.0 has no `path-safety.js`; 1.5.0 adds `resolvePathWithinCwd`, which follows the link, as 1.26.0 does; 1.27.0 adds `rejectLinkedDefaultRoot`, which refuses a linked default root.",
+      "incident_references": [],
+      "limitations": "Reports npm `@open-multi-agent/core` from 1.5.0 below 1.27.0 where a version is stated: at the project root only, package.json, the MCP configs AAK-SUPPLY-001 reads, claude_desktop_config.json and the package-lock.json, pnpm-lock.yaml and yarn.lock lockfiles, a range that admits an affected version included. `latest` was 1.27.0 on 2026-12-11, so a reference that states no version is not reported. Releases below 1.5.0 have no path check for a link to pass, and are not reported. It reads the version, not whether the agents run in a repository's default workspace, which the flaw needs. NVD's record names `pkg:npm/%40open-multi-agent/core`, and the bundled feed holds it, so AAK-KNOWN-VULN-001 reports the same range and stands down on this rule's lines. Not an MCP surface. The dependency is not read when it is declared in a sub-directory manifest (`packages/app/package.json`). A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
+      "maestro_references": [
+        "MAESTRO-L3"
+      ],
+      "nist_ai_600_1_references": [
+        "NIST-600-1-12"
+      ],
+      "owasp_agentic_references": [
+        "ASI02",
+        "ASI04"
+      ],
+      "owasp_ast_references": [],
+      "owasp_llm_references": [
+        "LLM03:2025",
+        "LLM06:2025"
+      ],
+      "owasp_mcp_references": [],
+      "reference_provenance": {
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "remediation": "Upgrade `@open-multi-agent/core` to 1.27.0 or later and pin it. Until then set `OrchestratorConfig.defaultCwd` or `AgentConfig.cwd` to a directory outside any repository the agents read.",
+      "rule_id": "AAK-OPENMULTIAGENT-CVE-2026-145356-001",
+      "sarif_name": "OpenMultiAgentWorkspaceSymlinkEscape",
+      "severity": "medium",
+      "title": "open-multi-agent from 1.5.0 below 1.27.0: a committed .agent-workspace symlink moves the file tools' sandbox to the host"
+    },
+    {
       "adversa_references": [],
       "aicm_references": [],
       "atlas_references": [],
@@ -29701,6 +29923,47 @@
       "sarif_name": "OrgPolicyServerUnapproved",
       "severity": "medium",
       "title": "MCP server not on the organization's allow list"
+    },
+    {
+      "adversa_references": [
+        "ADV-SUPPLY-04"
+      ],
+      "aicm_references": [],
+      "atlas_references": [],
+      "auto_fixable": false,
+      "category": "supply-chain",
+      "cosai_mcp_references": [],
+      "cve_references": [
+        "CVE-2026-86998"
+      ],
+      "description": "PasteGuard (sgasser/pasteguard), a privacy proxy that masks personal data and secrets before requests reach AI providers, ships as the GHCR image `ghcr.io/sgasser/pasteguard`. Below 0.9.2 it answers the `/openai`, `/anthropic` and `/codex` proxy routes with wildcard CORS, so a website the operator visits sends requests to a PasteGuard the browser can reach and reads the answers; with provider-key fallback on and no key from the browser, PasteGuard attaches its configured upstream key, so the site runs billed requests, uses up the quota and writes entries of its choosing in the provider's and PasteGuard's logs (CVE-2026-86998, CVSS 3.1 7.6, CWE-352, CWE-942, GHSA-q94x-p9rc-q89f). Fixed in 0.9.2 (09d052fd, PR 163). The standalone `/api/mask` endpoint is not part of it.",
+      "incident_references": [],
+      "limitations": "Reads image references only: an `image:` value or any other mention of `REPO:TAG` in YAML (compose files, Kubernetes manifests, MCP configs), a Helm values mapping of `repository` (or `registry` + `repository`) and `tag`, Dockerfile and Containerfile `FROM`, and `docker run` arguments in `*mcp*.json`, `claude_desktop_config.json`, `.gemini/settings.json` and `.continue/config.json` (the last two at the project root). A tag that is not a version (`main`, `main-20250617`, `dev`), a digest with no tag, an interpolated tag (`:${VERSION}`, `{{ .Values.tag }}`) and a Helm `tag` left empty (the chart's appVersion decides) state no version and are not reported. A two-part tag such as `0.24` stands for the newest patch on that line and is reported only when the whole line sits below the fixed version. Mirrors under another registry are not matched, and commented-out lines are skipped. Tags below 0.9.2 are reported, from 0.1.0, the oldest on GHCR, as GitHub's advisory has it; the 0.1.0 to 0.4.2 `-en` and `-eu` builds read as their version and are reported too. `latest` was the 0.11.0 digest on 2026-12-11, fixed, so `latest` and an untagged reference are not reported. The `en` and `eu` tags name no version and are not reported, though on 2026-12-11 each was the digest of its 0.4.2 build. The rule reads the tag, not whether provider-key fallback is on or the port reachable from a browser. NVD's record names no package, and PasteGuard is on neither npm nor PyPI, so `aak update` adds nothing for it. Not an MCP surface. `docker.io/sgasser/pasteguard` is not matched.",
+      "maestro_references": [
+        "MAESTRO-L3"
+      ],
+      "nist_ai_600_1_references": [
+        "NIST-600-1-12"
+      ],
+      "owasp_agentic_references": [
+        "ASI03",
+        "ASI04"
+      ],
+      "owasp_ast_references": [],
+      "owasp_llm_references": [
+        "LLM03:2025"
+      ],
+      "owasp_mcp_references": [],
+      "reference_provenance": {
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "remediation": "Upgrade the image to 0.9.2 or later and pin the tag. Until then turn provider-key fallback off and keep PasteGuard's port off the networks your browser reaches.",
+      "rule_id": "AAK-PASTEGUARD-CVE-2026-86998-001",
+      "sarif_name": "PasteguardProxyWildcardCors",
+      "severity": "high",
+      "title": "PasteGuard image below 0.9.2: wildcard CORS on the provider proxy routes lets any website send requests through it and read the answers"
     },
     {
       "adversa_references": [

@@ -4,7 +4,7 @@
 
 CSA AI Controls Matrix **v1.1** (released 2026-06-22; control titles from CSA's machine-readable bundle AICMv1.1.1+AI_CAIQv1.1.0, generated 2026-07-22), [https://cloudsecurityalliance.org/artifacts/ai-controls-matrix-v1-1](https://cloudsecurityalliance.org/artifacts/ai-controls-matrix-v1-1).
 
-**Controls touched: 27 of 247 (v1.1).** 608 of 784 rules carry at least one AICM control.
+**Controls touched: 27 of 247 (v1.1).** 608 of 790 rules carry at least one AICM control.
 
 AICM is a control framework, not a list of risks: most of its controls are processes (policies, audits, training, business continuity) that no file in a repository shows. A control is touched when a rule reports a file that falls short of it; that is evidence for an assessor, not a claim that the control is met or assessed. Each tag is written per rule in the registry (`agent_audit_kit/rules/builtin.py`); none is derived from a category. `aak scan --compliance aicm` writes the findings as CSV, one row per control.
 
