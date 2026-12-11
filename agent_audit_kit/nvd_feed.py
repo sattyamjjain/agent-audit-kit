@@ -48,11 +48,48 @@ In this order, never from a name alone:
 3. else a row of the reviewed map, `data/cna_package_map.json`, whose `repo` is
    the CNA's `repo`, or whose `vendor` and `product` are the CNA's (compared
    without case or surrounding space). A row is added only after checking that
-   the package's own page on pypi.org or npmjs.com names the same project.
+   the package's own page on pypi.org or npmjs.com names the same project. Every
+   matching row maps: agentfront/enclave's sandbox is npm `@enclave-vm/core`, and
+   was `enclave-vm` through 2.7.0, so its records get both;
+4. else, only during `aak update` and only for a record of GitHub's CNA
+   (security-advisories@github.com), which writes a repository's owner as
+   `vendor` and its name as `product` and often no package until GitHub reviews
+   the advisory, the registries' own word (`RegistryLookup`): npm's
+   `registry.npmjs.org/<product>`, PyPI's `pypi.org/pypi/<product>/json`, and the
+   packages npm's search (`/-/v1/search?text=<product>&size=250`) links to the
+   repository `github.com/<vendor>/<product>`. A package is accepted only when its
+   own metadata names that repository (npm's `repository`; PyPI's `project_urls`
+   and `home_page`, compared as `_repo_key` writes them) and it has published a
+   release, with files on PyPI, inside the record's range. Exactly one accepted
+   package, with no search hit left unread, maps (how = "registry-repo"), and only
+   when it names the repository's root. Several map nothing and are printed for a
+   reviewed row: npm holds copies of `@circleci/mcp-server-circleci` and
+   `auth-fetch-mcp` republished under other scopes with the original's repository
+   field, and a name never picks one. So is one that names a folder of the
+   repository (npm's `repository.directory`, a `/tree/<ref>/<path>` link): it is
+   one part of a repository that may publish several, and on 11 Dec 2026 the one
+   package for misskey-dev/misskey's record about its server was `misskey-js`,
+   the SDK in its `packages/misskey-js`. A repository whose candidates name no
+   repository at all is counted unverifiable.
 
-An entry that maps to neither, and to no launch row (below), is dropped, and the
+   The step asks nothing about a record whose CVE OSV already lists (`known`).
+   On 11 Dec 2026 NVD held 10,347 records of GitHub's modified in 120 days;
+   10,271 mapped to nothing and named 2,942 repositories, and leaving out the
+   CVEs that OSV's npm and PyPI records of that day list left 1,948. Its
+   bounds: one request a second (`REGISTRY_INTERVAL`); at most
+   `REGISTRY_LOOKUPS` (100) repositories an update (`--registry-lookups`), those
+   of the most severe and newest records first, the rest left for the next
+   update; at most `REGISTRY_MAX_CANDIDATES` (5) search hits read a repository,
+   the rest listed unread; answers over `REGISTRY_MAX_BYTES` (10,000,000) not
+   read; each answer cached under `paths.aak_home()` for `REGISTRY_CACHE_DAYS`
+   (30), in a file read only up to `REGISTRY_CACHE_MAX_BYTES` (20,000,000). A
+   failed read costs only its repository, which the next update asks again.
+
+An entry that maps to none of these, and to no launch row (below), is dropped, and the
 record counted unmapped; `Tally.unmapped_pairs` counts the (vendor, product)
-pairs such records name, which `aak update` prints so the map grows from them.
+pairs such records name, which `aak update` prints so the map grows from them,
+and `Tally.github_unmapped_pairs` those of GitHub's records whose CVE OSV does not
+list, printed on their own line: the first line is mostly operating systems.
 
 What a project launches
 -----------------------
@@ -120,7 +157,9 @@ from __future__ import annotations
 import http.client
 import json
 import math
+import os
 import re
+import tempfile
 import time
 import urllib.error
 import urllib.parse
@@ -129,7 +168,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Callable, Iterable, Iterator, Literal
+from typing import Any, Callable, Collection, Iterable, Iterator, Literal
 
 from agent_audit_kit.advisory_feed import ADVISORY_ECOSYSTEMS, LAUNCH, _dicts, _interval, bucket, cvss3_base_score
 from agent_audit_kit.malicious_feed import (
@@ -139,6 +178,7 @@ from agent_audit_kit.malicious_feed import (
     version_key,
     version_order,
 )
+from agent_audit_kit.paths import aak_home
 
 NVD_API = "https://services.nvd.nist.gov/rest/json/cves/2.0"
 PACKAGE_MAP: Path = Path(__file__).parent / "data" / "cna_package_map.json"
@@ -477,36 +517,44 @@ def collection_package(collection_url: object, package_name: object) -> tuple[st
     return registry, name
 
 
-def map_package(affected: dict[str, Any], rows: Iterable[MapRow]) -> tuple[str, str, str] | None:
-    """(registry, name, how it was mapped) for one CNA affected entry, or None.
+def map_packages(affected: dict[str, Any], rows: Iterable[MapRow]) -> list[tuple[str, str, str]]:
+    """(registry, name, how it was mapped) for each package one CNA affected entry
+    names; empty for none.
 
     Its packageURL decides when it has one; a packageURL of a registry the feed
     does not read is not overridden by the map. Else its collectionURL when that
     is a registry `collection_package` reads, and one that disagrees with its
-    packageName maps nothing. Else a reviewed row matching its `repo`, else one
-    matching its vendor and product.
+    packageName maps nothing. Else every reviewed row matching its `repo`, else
+    every row matching its vendor and product: a repository can publish one project
+    under two names (agentfront/enclave's sandbox is npm `@enclave-vm/core`, and was
+    `enclave-vm` through 2.7.0), and each name gets its row.
     """
     purl = affected.get("packageURL")
     if isinstance(purl, str) and purl.strip():
         found = purl_package(purl)
-        return (found[0], found[1], "packageURL") if found else None
+        return [(found[0], found[1], "packageURL")] if found else []
     collected = collection_package(affected.get("collectionURL"), affected.get("packageName"))
     if collected is False:
-        return None
+        return []
     if collected is not None:
-        return collected[0], collected[1], "collectionURL"
+        return [(collected[0], collected[1], "collectionURL")]
     rows = tuple(rows)
     repo = _repo_key(affected.get("repo"))
     if repo:
-        for row in rows:
-            if row.repo and row.repo == repo:
-                return row.ecosystem, row.name, "map"
+        by_repo = [(row.ecosystem, row.name, "map") for row in rows if row.repo and row.repo == repo]
+        if by_repo:
+            return by_repo
     vendor, product = _fold(affected.get("vendor")), _fold(affected.get("product"))
     if vendor and product:
-        for row in rows:
-            if _fold(row.vendor) == vendor and _fold(row.product) == product:
-                return row.ecosystem, row.name, "map"
-    return None
+        return [(row.ecosystem, row.name, "map") for row in rows
+                if _fold(row.vendor) == vendor and _fold(row.product) == product]
+    return []
+
+
+def map_package(affected: dict[str, Any], rows: Iterable[MapRow]) -> tuple[str, str, str] | None:
+    """The first package `map_packages` names for one CNA affected entry, or None."""
+    found = map_packages(affected, rows)
+    return found[0] if found else None
 
 
 # ---- versions ----------------------------------------------------------------------------------
@@ -775,6 +823,11 @@ class Tally:
     launch: int = 0       # of them, launch entries
     #: (vendor, product) as the CNA wrote them, per unmapped record naming them.
     unmapped_pairs: Counter[tuple[str, str]] = field(default_factory=Counter)
+    #: The same, for the unmapped records of GitHub's CNA whose CVE OSV does not list
+    #: (when the caller says which it lists): the repositories a reviewed row could map.
+    github_unmapped_pairs: Counter[tuple[str, str]] = field(default_factory=Counter)
+    #: What the registry lookup (step 4) did; None when it did not run.
+    registry: RegistryTally | None = None
 
 
 def _cna_data(cve: dict[str, Any]) -> list[dict[str, Any]]:
@@ -795,13 +848,12 @@ def record_packages(vuln: dict[str, Any], rows: Iterable[MapRow]) -> list[tuple[
     rows = tuple(rows)
     found: dict[tuple[str, str], tuple[str, str, str]] = {}
     for affected in _cna_data(cve):
-        mapped = map_package(affected, rows)
-        if mapped is not None:
+        for mapped in map_packages(affected, rows):
             found.setdefault((mapped[0], canonical_name(mapped[0], mapped[1])), mapped)
     return [found[key] for key in sorted(found)]
 
 
-def _count_unmapped(data: list[dict[str, Any]], tally: Tally) -> None:
+def _count_unmapped(data: list[dict[str, Any]], tally: Tally, github: bool = False) -> None:
     pairs = set()
     for affected in data:
         vendor, product = affected.get("vendor"), affected.get("product")
@@ -809,6 +861,13 @@ def _count_unmapped(data: list[dict[str, Any]], tally: Tally) -> None:
         if not (pair[0].lower() in _NAMELESS and pair[1].lower() in _NAMELESS):
             pairs.add(pair)
     tally.unmapped_pairs.update(pairs)
+    if github:
+        tally.github_unmapped_pairs.update(pairs)
+
+
+def _is_github(cve: dict[str, Any]) -> bool:
+    """Is the record GitHub's CNA's own?"""
+    return str(cve.get("sourceIdentifier") or "").strip().lower() == GITHUB_CNA
 
 
 def _launch_entries(launched: dict[tuple[str, str], tuple[LaunchRow, list[Range], list[str]]],
@@ -833,11 +892,18 @@ def _launch_entries(launched: dict[tuple[str, str], tuple[LaunchRow, list[Range]
 
 
 def record_entries(vuln: dict[str, Any], rows: Iterable[MapRow], tally: Tally | None = None,
-                   launch_rows: Iterable[LaunchRow] = ()) -> list[dict[str, Any]]:
+                   launch_rows: Iterable[LaunchRow] = (), registry: RegistryLookup | None = None,
+                   listed: Collection[str] = ()) -> list[dict[str, Any]]:
     """Feed entries for one NVD record (a `vulnerabilities[]` item, or its `cve`
     object), counted into `tally`: one per package a package row or packageURL
     names, and one per launch row (`launch_rows`) the record names, which carries
-    `match`."""
+    `match`.
+
+    Args:
+        registry: The lookup `fetch` ran (step 4), asked about an entry of GitHub's
+            CNA that maps to nothing else; None asks nothing.
+        listed: CVE ids OSV already lists, left out of `Tally.github_unmapped_pairs`.
+    """
     tally = tally if tally is not None else Tally()
     inner = vuln.get("cve")
     cve: dict[str, Any] = inner if isinstance(inner, dict) else vuln
@@ -857,19 +923,21 @@ def record_entries(vuln: dict[str, Any], rows: Iterable[MapRow], tally: Tally | 
     launch_rows = tuple(launch_rows)
     packages: dict[tuple[str, str], tuple[str, str, list[Range], list[str]]] = {}
     launched: dict[tuple[str, str], tuple[LaunchRow, list[Range], list[str]]] = {}
+    github = _is_github(cve)
     any_mapped = False
     for affected in data:
-        mapped = map_package(affected, rows)
-        if mapped is not None:
+        mapped = map_packages(affected, rows)
+        launch = map_launch(affected, launch_rows) if launch_rows else None
+        if not mapped and launch is None and registry is not None and github:
+            mapped = registry.packages(ident, affected)
+        for ecosystem, name, how in mapped:
             any_mapped = True
-            ecosystem, name, how = mapped
             read = cna_ranges(affected, ecosystem)
             if read is not None and (read[0] or read[1]):
                 key = (ecosystem, canonical_name(ecosystem, name))
-                _, _, found, listed = packages.setdefault(key, (name, how, [], []))
+                _, _, found, versions = packages.setdefault(key, (name, how, [], []))
                 found.extend(read[0])
-                listed.extend(read[1])
-        launch = map_launch(affected, launch_rows) if launch_rows else None
+                versions.extend(read[1])
         if launch is not None:
             any_mapped = True
             read = cna_ranges(affected, LAUNCH)
@@ -883,7 +951,7 @@ def record_entries(vuln: dict[str, Any], rows: Iterable[MapRow], tally: Tally | 
             tally.no_range += 1
         else:
             tally.unmapped += 1
-            _count_unmapped(data, tally)
+            _count_unmapped(data, tally, github and ident not in listed)
         return []
     severity, score, scored_by = nvd_severity(cve.get("metrics"))
     common: dict[str, Any] = {
@@ -898,7 +966,7 @@ def record_entries(vuln: dict[str, Any], rows: Iterable[MapRow], tally: Tally | 
         "cna": str(cve.get("sourceIdentifier") or ""),
     }
     out: list[dict[str, Any]] = []
-    for (ecosystem, _), (name, how, found, listed) in sorted(packages.items()):
+    for (ecosystem, _), (name, how, found, versions) in sorted(packages.items()):
         unique = list(dict.fromkeys(found))
         out.append({
             "id": ident,
@@ -906,7 +974,7 @@ def record_entries(vuln: dict[str, Any], rows: Iterable[MapRow], tally: Tally | 
             "ecosystem": ecosystem,
             "name": name,
             "ranges": [_interval(row) for row in unique],
-            "versions": sorted(set(listed)),
+            "versions": sorted(set(versions)),
             "fixed": [row.fixed for row in unique if row.fixed is not None],
             "severity": severity,
             "score": score,
@@ -933,6 +1001,551 @@ def merged(entries: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
         if key not in best or str(entry.get("modified") or "") > str(best[key].get("modified") or ""):
             best[key] = entry
     return [best[key] for key in sorted(best)]
+
+
+# ---- step 4: the repository GitHub's CNA names, asked of npm and PyPI ---------------------------
+
+#: The CNA whose records the registry lookup reads: GitHub's writes a repository's owner
+#: as `vendor`, its name as `product`, and for a repository advisory often no package.
+GITHUB_CNA = "security-advisories@github.com"
+NPM_REGISTRY = "https://registry.npmjs.org"
+PYPI_REGISTRY = "https://pypi.org/pypi"
+#: Seconds between registry requests: one a second.
+REGISTRY_INTERVAL = 1.0
+#: Repositories one `aak update` reads from the registries by default (`--registry-lookups`);
+#: the rest wait for the next update, the most severe and newest records first.
+REGISTRY_LOOKUPS = 100
+#: npm search hits naming the repository whose package documents are read; past this the
+#: repository is a review case and the rest are listed unread.
+REGISTRY_MAX_CANDIDATES = 5
+#: Results of the one npm search a repository gets: the most npm serves.
+REGISTRY_SEARCH_SIZE = 250
+#: The largest registry answer read, in bytes; a package document past it is listed unread.
+REGISTRY_MAX_BYTES = 10_000_000
+#: Days a cached answer is used before the repository is read again.
+REGISTRY_CACHE_DAYS = 30
+#: The largest cache file read; a larger one is ignored, and replaced at the next write.
+REGISTRY_CACHE_MAX_BYTES = 20_000_000
+REGISTRY_CACHE_FILE = "registry-repo-cache.json"
+REGISTRY_CACHE_SCHEMA = "registry-repo-cache-v1"
+REGISTRY_TIMEOUT = 30.0
+REGISTRY_ATTEMPTS = 3
+REGISTRY_BACKOFF = 2.0
+# GitHub's own limits on an owner (39 letters, digits and inner hyphens) and a repository name.
+_GITHUB_OWNER_RE = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?")
+_GITHUB_NAME_RE = re.compile(r"[A-Za-z0-9._-]{1,100}")
+# npm's `repository` shorthand for GitHub: `owner/name` with no host.
+_NPM_SHORTHAND_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._-]+")
+# The hosts whose URLs in a PyPI project's links name a repository.
+_CODE_HOSTS = ("github.com/", "gitlab.com/", "bitbucket.org/", "codeberg.org/")
+_RANK = {"CRITICAL": 3, "HIGH": 2, "MEDIUM": 1}
+# What one record's lookup came to, best first: a record counts once, as its best entry.
+_OUTCOMES = ("mapped", "review", "unverifiable", "unread", "none")
+
+
+class RegistryReadError(RuntimeError):
+    """A registry answer that could not be read; the repository is tried again next time."""
+
+
+class _TooLarge(Exception):
+    """A registry answer over `REGISTRY_MAX_BYTES`."""
+
+
+def registry_cache_path() -> Path:
+    """Where `aak update` keeps the registry answers, in `paths.aak_home()`."""
+    return aak_home() / REGISTRY_CACHE_FILE
+
+
+def github_repo(affected: dict[str, Any]) -> tuple[str, str, str] | None:
+    """(repository key, vendor, product) of one affected entry of GitHub's CNA: the
+    repository `github.com/<vendor>/<product>` as `_repo_key` writes it, or None when
+    the vendor or product is not a GitHub owner or repository name."""
+    vendor, product = affected.get("vendor"), affected.get("product")
+    if not isinstance(vendor, str) or not isinstance(product, str):
+        return None
+    vendor, product = vendor.strip(), product.strip()
+    if not _GITHUB_OWNER_RE.fullmatch(vendor) or not _GITHUB_NAME_RE.fullmatch(product) or product in (".", ".."):
+        return None
+    return _repo_key(f"https://github.com/{vendor}/{product}"), vendor, product
+
+
+def _on_github(key: str) -> bool:
+    """Is a repository key, as `_repo_key` writes it, on github.com? Compares the host
+    part whole, not a prefix of the text."""
+    host, sep, _ = key.partition("/")
+    return bool(sep) and host == "github.com"
+
+
+def _repository(value: object) -> str:
+    """The repository a package's metadata names, as `_repo_key` writes it, cut to
+    `github.com/<owner>/<name>` on GitHub (a `/tree/main/sdk` or `/issues` path is the
+    same repository); "" for none. npm's shorthands are read as npm reads them:
+    `github:owner/name`, and a bare `owner/name`, are GitHub's."""
+    if isinstance(value, dict):
+        value = value.get("url")
+    if not isinstance(value, str) or not value.strip():
+        return ""
+    text = value.strip()
+    if text.lower().startswith("github:"):
+        text = "github.com/" + text[len("github:"):]
+    elif _NPM_SHORTHAND_RE.fullmatch(text):
+        text = "github.com/" + text
+    key = _repo_key(text)
+    if not _on_github(key):
+        return key
+    parts = key.split("/")
+    if len(parts) < 3 or not parts[1] or not parts[2]:
+        return ""
+    return "/".join(parts[:3])
+
+
+def _folder(value: object) -> str:
+    """The folder of its repository a package's metadata places it in: npm's
+    `repository.directory`, else a GitHub URL's `/tree/<ref>/<path>`; "" for the
+    repository's root. Such a package is one part of a repository that may hold
+    others, so it never maps a record alone (`RegistryLookup.packages`)."""
+    path = value.get("directory") if isinstance(value, dict) else None
+    if not isinstance(path, str):
+        url = value.get("url") if isinstance(value, dict) else value
+        key = _repo_key(url)
+        parts = key.split("/")
+        path = "/".join(parts[5:]) if _on_github(key) and len(parts) > 5 and parts[3] == "tree" else ""
+    return "/".join(part for part in path.replace("\\", "/").split("/") if part not in ("", "."))
+
+
+@dataclass(frozen=True)
+class Candidate:
+    """One package a registry offered for a repository, as its own metadata describes it."""
+
+    ecosystem: str               # "npm" or "PyPI"
+    name: str
+    repo: str                    # the repository it names ("" for none), cut as `_repository` cuts it
+    versions: tuple[str, ...] = ()  # its releases, kept only when `repo` is the one looked up
+    folder: str = ""             # the folder of `repo` it names (`_folder`), "" for the root
+
+
+@dataclass(frozen=True)
+class PairAnswer:
+    """What npm and PyPI said about one repository, and when."""
+
+    read_at: str                 # UTC, `2026-12-11T10:30:00Z`
+    candidates: tuple[Candidate, ...]
+    #: Packages that may name the repository but were not read: npm search hits past
+    #: `REGISTRY_MAX_CANDIDATES`, and answers past `REGISTRY_MAX_BYTES`.
+    unread: tuple[tuple[str, str], ...] = ()
+
+
+@dataclass
+class Review:
+    """A repository no package maps alone: several name it and have a release in a
+    record's range, or one does from a folder of it. Printed for a reviewed row,
+    never mapped."""
+
+    candidates: list[tuple[str, str, str]] = field(default_factory=list)  # (registry, name, folder)
+    unread: list[tuple[str, str]] = field(default_factory=list)
+    cves: list[str] = field(default_factory=list)
+
+
+@dataclass
+class RegistryTally:
+    """What the registry lookup did, record by record and repository by repository."""
+
+    records: int = 0        # GitHub-CNA records with an entry that maps to nothing, OSV's aside
+    osv_listed: int = 0     # such records whose CVE OSV already lists: not looked up
+    pairs: int = 0          # the repositories (vendor, product pairs) the others name
+    cached: int = 0         # of them, answered from the cache
+    read: int = 0           # read from the registries this run
+    failed: int = 0         # whose read failed (not cached: the next update tries again)
+    deferred: int = 0       # past `--registry-lookups`, left for the next update
+    requests: int = 0
+    mapped: int = 0         # records mapped to the one package naming the repository
+    review: int = 0         # records with several such packages, or one in a folder of the repository
+    unverifiable: int = 0   # records whose candidates name no repository
+    unread: int = 0         # records whose repository was not read (deferred or failed)
+    reviews: dict[tuple[str, str], Review] = field(default_factory=dict)
+    cache_error: str = ""   # why the cache could not be written, when it could not
+
+
+def _answer_json(answer: PairAnswer) -> dict[str, Any]:
+    return {
+        "read_at": answer.read_at,
+        "candidates": [{"ecosystem": c.ecosystem, "name": c.name, "repo": c.repo, "folder": c.folder,
+                        "versions": list(c.versions)} for c in answer.candidates],
+        "unread": [list(item) for item in answer.unread],
+    }
+
+
+def _strings_of(value: object) -> tuple[str, ...]:
+    return tuple(v for v in value if isinstance(v, str)) if isinstance(value, list) else ()
+
+
+def _parse_answer(raw: object) -> PairAnswer | None:
+    """One cached answer, or None when it is not the shape `_answer_json` writes."""
+    if not isinstance(raw, dict) or not isinstance(raw.get("read_at"), str):
+        return None
+    candidates = []
+    for item in _dicts(raw.get("candidates")):
+        ecosystem, name, repo, folder = item.get("ecosystem"), item.get("name"), item.get("repo"), item.get("folder")
+        if ecosystem not in ("npm", "PyPI") or not isinstance(name, str) or not isinstance(repo, str) \
+                or not isinstance(folder, str):
+            return None
+        candidates.append(Candidate(ecosystem, name, repo, _strings_of(item.get("versions")), folder))
+    unread = []
+    listed = raw.get("unread", [])
+    if not isinstance(listed, list):
+        return None
+    for item in listed:
+        if not (isinstance(item, list) and len(item) == 2 and all(isinstance(v, str) for v in item)):
+            return None
+        unread.append((item[0], item[1]))
+    return PairAnswer(raw["read_at"], tuple(candidates), tuple(unread))
+
+
+def _read_at(text: str) -> datetime | None:
+    try:
+        return datetime.strptime(text, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+    except ValueError:
+        return None
+
+
+def load_registry_cache(path: Path, now: datetime) -> dict[str, PairAnswer]:
+    """The cached answers read within `REGISTRY_CACHE_DAYS` of `now`, by repository key.
+
+    A file that is not a regular file, is larger than `REGISTRY_CACHE_MAX_BYTES` or is
+    not the cache's JSON is ignored, and an answer that is not its shape is dropped,
+    so a damaged cache costs only lookups."""
+    try:
+        if not path.is_file() or path.stat().st_size > REGISTRY_CACHE_MAX_BYTES:
+            return {}
+        with path.open("rb") as handle:
+            body = handle.read(REGISTRY_CACHE_MAX_BYTES + 1)
+        if len(body) > REGISTRY_CACHE_MAX_BYTES:
+            return {}
+        data = json.loads(body)
+    except (OSError, ValueError, RecursionError):
+        return {}
+    if not isinstance(data, dict) or data.get("schema") != REGISTRY_CACHE_SCHEMA:
+        return {}
+    pairs = data.get("pairs")
+    oldest = now - timedelta(days=REGISTRY_CACHE_DAYS)
+    out: dict[str, PairAnswer] = {}
+    for key, raw in (pairs.items() if isinstance(pairs, dict) else ()):
+        answer = _parse_answer(raw)
+        when = _read_at(answer.read_at) if answer is not None else None
+        if answer is not None and when is not None and oldest <= when <= now + timedelta(days=1):
+            out[key] = answer
+    return out
+
+
+def write_registry_cache(path: Path, answers: dict[str, PairAnswer]) -> None:
+    """Write the answers atomically; the old file stays on any failure.
+
+    Raises:
+        OSError: The file could not be written.
+    """
+    body = json.dumps({"schema": REGISTRY_CACHE_SCHEMA,
+                       "pairs": {key: _answer_json(answers[key]) for key in sorted(answers)}},
+                      separators=(",", ":"), sort_keys=True).encode()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, name = tempfile.mkstemp(prefix=".registry-repo-", suffix=".json", dir=path.parent)
+    temporary = Path(name)
+    try:
+        with os.fdopen(fd, "wb") as out:
+            out.write(body)
+        os.replace(temporary, path)
+    except BaseException:
+        temporary.unlink(missing_ok=True)
+        raise
+
+
+def _read_capped(response: Any) -> bytes:
+    """A response body of at most `REGISTRY_MAX_BYTES`, read a mebibyte at a time.
+
+    Raises:
+        _TooLarge: The body is longer.
+    """
+    chunks: list[bytes] = []
+    size = 0
+    while True:
+        chunk = response.read(min(1 << 20, REGISTRY_MAX_BYTES + 1 - size))
+        if not chunk:
+            return b"".join(chunks)
+        chunks.append(chunk)
+        size += len(chunk)
+        if size > REGISTRY_MAX_BYTES:
+            raise _TooLarge()
+
+
+class RegistryLookup:
+    """Step 4: the packages npm and PyPI hold for a repository GitHub's CNA names.
+
+    `read` asks the registries about the repositories of the records `fetch`
+    deferred (network, paced, bounded); `packages` then decides each affected entry
+    from those answers alone; `finish` counts the records and writes the cache.
+    """
+
+    def __init__(self, *, limit: int, opener: Opener, sleep: Callable[[float], None], now: datetime,
+                 cache_path: Path | None = None,
+                 progress: Callable[[int, int], None] | None = None) -> None:
+        from agent_audit_kit import __version__
+
+        self.limit = limit
+        self.opener = opener
+        self.sleep = sleep
+        self.now = now
+        self.cache_path = cache_path or registry_cache_path()
+        self.progress = progress
+        self.headers = {"User-Agent": f"agent-audit-kit/{__version__}", "Accept": "application/json"}
+        self.tally = RegistryTally()
+        self.answers: dict[str, PairAnswer] = {}
+        self._kept: dict[str, PairAnswer] = {}
+        self._keys: dict[tuple[str, str], list[tuple[Any, ...]]] = {}
+        self._outcome: dict[str, int] = {}
+
+    # -- the network ------------------------------------------------------------------------------
+
+    def _get(self, url: str) -> Any:
+        """The JSON document at `url`, or None for a 404, paced one request a second.
+
+        Raises:
+            RegistryReadError: Anything but a document or a 404, after retries.
+            _TooLarge: The answer is over `REGISTRY_MAX_BYTES`.
+        """
+        request = urllib.request.Request(url, headers=self.headers)
+        for attempt in range(REGISTRY_ATTEMPTS):
+            if self.tally.requests:
+                self.sleep(REGISTRY_INTERVAL)
+            self.tally.requests += 1
+            try:
+                with self.opener(request, timeout=REGISTRY_TIMEOUT) as response:
+                    body = _read_capped(response)
+                return json.loads(body)
+            except urllib.error.HTTPError as exc:
+                if exc.code == 404:
+                    return None
+                if exc.code not in _RETRY_STATUSES or attempt == REGISTRY_ATTEMPTS - 1:
+                    raise RegistryReadError(f"{url} answered HTTP {exc.code}") from exc
+            except (urllib.error.URLError, http.client.HTTPException, OSError) as exc:
+                if attempt == REGISTRY_ATTEMPTS - 1:
+                    raise RegistryReadError(f"{url}: {type(exc).__name__}: {exc}") from exc
+            except (ValueError, RecursionError) as exc:
+                raise RegistryReadError(f"{url} answered something that is not JSON") from exc
+            self.sleep(REGISTRY_BACKOFF * 2 ** attempt)
+        raise RegistryReadError(url)  # pragma: no cover - the loop returns or raises
+
+    def _npm(self, name: str, repo: str) -> Candidate | None:
+        """npm's own document for `name`: the repository it names and its releases."""
+        doc = self._get(f"{NPM_REGISTRY}/{urllib.parse.quote(name, safe='@')}")
+        if not isinstance(doc, dict):
+            return None
+        named = _repository(doc.get("repository"))
+        versions = doc.get("versions")
+        releases = tuple(v for v in versions if isinstance(v, str)) if isinstance(versions, dict) else ()
+        return Candidate("npm", name, named, releases if named == repo else (), _folder(doc.get("repository")))
+
+    def _pypi(self, name: str, repo: str) -> Candidate | None:
+        """PyPI's JSON for `name`: the code-host repository its links name, and its releases."""
+        doc = self._get(f"{PYPI_REGISTRY}/{urllib.parse.quote(name)}/json")
+        info = doc.get("info") if isinstance(doc, dict) else None
+        if not isinstance(info, dict):
+            return None
+        links = info.get("project_urls")
+        urls = [info.get("home_page"), *(links.values() if isinstance(links, dict) else ())]
+        named = [key for key in (_repository(url) for url in urls) if key.startswith(_CODE_HOSTS)]
+        found = repo if repo in named else (named[0] if named else "")
+        folder = next((f for f in (_folder(url) for url in urls if _repository(url) == found) if f), "")
+        releases = doc.get("releases") if isinstance(doc, dict) else None
+        versions = tuple(v for v, files in releases.items() if isinstance(v, str) and files) \
+            if isinstance(releases, dict) else ()
+        return Candidate("PyPI", str(info.get("name") or name), found, versions if found == repo else (), folder)
+
+    def _read_pair(self, repo: str, product: str) -> PairAnswer:
+        """Ask npm for `product`, PyPI for `product`, and npm's search for the packages
+        whose repository link is `repo`; read each such package's own document."""
+        candidates: list[Candidate] = []
+        unread: list[tuple[str, str]] = []
+        tried: set[str] = set()
+
+        def npm(name: str) -> None:
+            tried.add(name)
+            try:
+                found = self._npm(name, repo)
+            except _TooLarge:
+                unread.append(("npm", name))
+                return
+            if found is not None:
+                candidates.append(found)
+
+        if _registry_name("npm", product.lower()):
+            npm(product.lower())
+        if _registry_name("PyPI", product):
+            try:
+                found = self._pypi(product, repo)
+            except _TooLarge:
+                unread.append(("PyPI", product))
+            else:
+                if found is not None:
+                    candidates.append(found)
+        query = urllib.parse.urlencode({"text": product, "size": str(REGISTRY_SEARCH_SIZE)})
+        try:
+            search = self._get(f"{NPM_REGISTRY}/-/v1/search?{query}")
+        except _TooLarge as exc:
+            raise RegistryReadError(f"npm's search for {product} answered over {REGISTRY_MAX_BYTES:,} bytes") from exc
+        hits: list[str] = []
+        seen: set[str] = set()
+        objects = _dicts(search.get("objects") if isinstance(search, dict) else None)
+        for item in objects[:REGISTRY_SEARCH_SIZE]:  # what was asked for, whatever came back
+            package = item.get("package")
+            if not isinstance(package, dict):
+                continue
+            name, links = package.get("name"), package.get("links")
+            link = links.get("repository") if isinstance(links, dict) else None
+            if (isinstance(name, str) and _registry_name("npm", name) and name not in tried and name not in seen
+                    and _repository(link) == repo):
+                hits.append(name)
+                seen.add(name)
+        for name in hits[:REGISTRY_MAX_CANDIDATES]:
+            npm(name)
+        unread.extend(("npm", name) for name in hits[REGISTRY_MAX_CANDIDATES:])
+        stamp_now = self.now.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        return PairAnswer(stamp_now, tuple(candidates), tuple(unread))
+
+    def read(self, pending: Iterable[tuple[dict[str, Any], list[dict[str, Any]]]]) -> None:
+        """Answer every repository the deferred records' entries name: from the cache
+        when it holds a recent answer, else from the registries, at most `limit` of
+        them, those of the most severe and most recently modified records first."""
+        wanted: dict[str, tuple[int, str, str]] = {}
+        for vuln, asks in pending:
+            self.tally.records += 1
+            inner = vuln.get("cve")
+            cve: dict[str, Any] = inner if isinstance(inner, dict) else vuln
+            rank = _RANK.get(nvd_severity(cve.get("metrics"))[0], 0)
+            modified = str(cve.get("lastModified") or "")
+            for affected in asks:
+                pair = github_repo(affected)
+                if pair is None:
+                    continue
+                repo, _, product = pair
+                best = wanted.get(repo)
+                if best is None or (rank, modified) > best[:2]:
+                    wanted[repo] = (rank, modified, product)
+        self.tally.pairs = len(wanted)
+        cached = load_registry_cache(self.cache_path, self.now)
+        self._kept = dict(cached)
+        for repo in wanted:
+            if repo in cached:
+                self.answers[repo] = cached[repo]
+                self.tally.cached += 1
+        order = sorted((repo for repo in wanted if repo not in self.answers), key=lambda r: (wanted[r][:2], r),
+                       reverse=True)
+        todo = order[:self.limit]
+        self.tally.deferred = len(order) - len(todo)
+        if self.progress is not None and todo:
+            self.progress(0, len(todo))
+        for done, repo in enumerate(todo, 1):
+            try:
+                answer = self._read_pair(repo, wanted[repo][2])
+            except RegistryReadError:
+                self.tally.failed += 1
+            else:
+                self.answers[repo] = self._kept[repo] = answer
+                self.tally.read += 1
+            if self.progress is not None:
+                self.progress(done, len(todo))
+
+    # -- deciding, offline ------------------------------------------------------------------------
+
+    def _in_range(self, candidate: Candidate, affected: dict[str, Any]) -> bool:
+        """Has the candidate published a release inside the entry's range?"""
+        read = cna_ranges(affected, candidate.ecosystem)
+        if read is None:
+            return False
+        ranges, listed = read
+        key = (candidate.ecosystem, candidate.name)
+        keys = self._keys.get(key)
+        if keys is None:
+            keys = [k for k in (version_order(candidate.ecosystem, v) for v in candidate.versions) if k is not None]
+            self._keys[key] = keys
+        exact = {k for k in (version_order(candidate.ecosystem, v) for v in listed) if k is not None}
+        return any(k in exact or any(r.admits_key(k) for r in ranges) for k in keys)
+
+    def _settle(self, ident: str, outcome: str) -> None:
+        rank = _OUTCOMES.index(outcome)
+        if rank < self._outcome.get(ident, len(_OUTCOMES)):
+            self._outcome[ident] = rank
+
+    def packages(self, ident: str, affected: dict[str, Any]) -> list[tuple[str, str, str]]:
+        """The one package npm or PyPI holds for this entry's repository, as
+        (registry, name, "registry-repo"); else nothing, and the record counted as a
+        review case, unverifiable, unread or none.
+
+        A candidate is accepted when its own metadata names the repository and it has
+        a release in the entry's range. Only one accepted candidate, with no package
+        left unread, maps, and only when it names the repository's root. Several are a
+        review case, even when one of them is named as the repository is: npm holds
+        copies of `auth-fetch-mcp` and `mcp-server-circleci` republished under other
+        scopes with the original's repository field, and a name never decides which
+        package a record concerns. One in a folder of the repository is a review case
+        too: misskey-dev/misskey's record is about its server, which npm does not
+        hold, and npm's `misskey-js` is the SDK in its `packages/misskey-js`."""
+        pair = github_repo(affected)
+        answer = self.answers.get(pair[0]) if pair is not None else None
+        if pair is None or answer is None:
+            self._settle(ident, "unread" if pair is not None else "none")
+            return []
+        repo, vendor, product = pair
+        accepted = [c for c in answer.candidates if c.repo == repo and self._in_range(c, affected)]
+        if len(accepted) == 1 and not answer.unread and not accepted[0].folder:
+            self._settle(ident, "mapped")
+            return [(accepted[0].ecosystem, accepted[0].name, "registry-repo")]
+        if accepted or answer.unread:
+            self._settle(ident, "review")
+            review = self.tally.reviews.setdefault((vendor, product), Review())
+            for candidate in [(c.ecosystem, c.name, c.folder) for c in accepted]:
+                if candidate not in review.candidates:
+                    review.candidates.append(candidate)
+            for left in answer.unread:
+                if left not in review.unread:
+                    review.unread.append(left)
+            if ident not in review.cves:
+                review.cves.append(ident)
+            return []
+        self._settle(ident, "unverifiable" if any(not c.repo for c in answer.candidates) else "none")
+        return []
+
+    def finish(self) -> RegistryTally:
+        """Count each record once, as its best entry, and write the cache."""
+        counts = Counter(_OUTCOMES[rank] for rank in self._outcome.values())
+        self.tally.mapped, self.tally.review = counts["mapped"], counts["review"]
+        self.tally.unverifiable, self.tally.unread = counts["unverifiable"], counts["unread"]
+        if self.tally.read:
+            try:
+                write_registry_cache(self.cache_path, self._kept)
+            except OSError as exc:
+                self.tally.cache_error = f"{type(exc).__name__}: {exc}"
+        return self.tally
+
+
+def _record_id(vuln: dict[str, Any]) -> str:
+    inner = vuln.get("cve")
+    cve: dict[str, Any] = inner if isinstance(inner, dict) else vuln
+    ident = cve.get("id")
+    return ident if isinstance(ident, str) else ""
+
+
+def _registry_asks(vuln: dict[str, Any], rows: tuple[MapRow, ...],
+                   launch_rows: tuple[LaunchRow, ...]) -> list[dict[str, Any]]:
+    """The affected entries of one record of GitHub's CNA that map to nothing and name a
+    GitHub repository: what step 4 asks the registries about. Empty for any other record."""
+    inner = vuln.get("cve")
+    cve: dict[str, Any] = inner if isinstance(inner, dict) else vuln
+    ident = cve.get("id")
+    if (not isinstance(ident, str) or not ident.startswith("CVE-") or not _is_github(cve)
+            or str(cve.get("vulnStatus") or "").strip().lower() == "rejected"):
+        return []
+    return [affected for affected in _cna_data(cve)
+            if github_repo(affected) is not None and not map_packages(affected, rows)
+            and (not launch_rows or map_launch(affected, launch_rows) is None)]
 
 
 # ---- reading NVD -------------------------------------------------------------------------------
@@ -1029,6 +1642,10 @@ def fetch(
     progress: Callable[[int, int], None] | None = None,
     page_size: int = PAGE_SIZE,
     launch_rows: Iterable[LaunchRow] | None = None,
+    known: Collection[str] = (),
+    registry_lookups: int = 0,
+    registry_opener: Opener | None = None,
+    registry_progress: Callable[[int, int], None] | None = None,
 ) -> Fetched:
     """Read every NVD record modified in the last `days` days into feed entries.
 
@@ -1044,27 +1661,54 @@ def fetch(
         progress: Called with (pages read, pages expected) after each page.
         page_size: Records a page.
         launch_rows: The reviewed launch rows; `load_launch_map()` by default.
+        known: CVE ids OSV already lists (ids and aliases): step 4 does not look their
+            records up, and `Tally.github_unmapped_pairs` leaves them out.
+        registry_lookups: Step 4's bound, the repositories read from npm and PyPI this
+            run (`RegistryLookup`); 0, the default, skips the step.
+        registry_opener: Opens a registry request; `urllib.request.urlopen` by default.
+        registry_progress: Called with (repositories read, repositories to read).
 
     Raises:
         ValueError: `days` is outside the API's window.
-        NvdUpdateError: NVD could not be read; nothing is returned.
+        NvdUpdateError: NVD could not be read; nothing is returned. A registry that
+            cannot be read costs only its repositories, counted in `Tally.registry`.
     """
     if not 1 <= days <= MAX_WINDOW_DAYS:
         raise ValueError(f"days must be 1 to {MAX_WINDOW_DAYS}, not {days}")
     end = now or datetime.now(timezone.utc)
     begin = end - timedelta(days=days)
-    rows = load_package_map() if rows is None else tuple(rows)
-    launch_rows = load_launch_map() if launch_rows is None else tuple(launch_rows)
+    map_rows = load_package_map() if rows is None else tuple(rows)
+    launches = load_launch_map() if launch_rows is None else tuple(launch_rows)
+    listed = frozenset(known)
     tally = Tally()
     entries: list[dict[str, Any]] = []
+    pending: list[tuple[dict[str, Any], list[dict[str, Any]]]] = []
+    osv_listed = 0
     pages = 0
     params = {"lastModStartDate": stamp(begin), "lastModEndDate": stamp(end)}
     for page in iter_pages(params, api_key=api_key, opener=opener, sleep=sleep, page_size=page_size):
         pages += 1
         for vuln in _dicts(page.get("vulnerabilities")):
-            entries.extend(record_entries(vuln, rows, tally, launch_rows))
+            asks = _registry_asks(vuln, map_rows, launches) if registry_lookups > 0 else []
+            if asks and _record_id(vuln) in listed:
+                osv_listed += 1
+            elif asks:
+                pending.append((vuln, asks))
+                continue
+            entries.extend(record_entries(vuln, map_rows, tally, launches, listed=listed))
         if progress is not None:
             progress(pages, max(1, math.ceil(int(page.get("totalResults") or 0) / page_size)))
+    if registry_lookups > 0:
+        registry = RegistryTally()
+        if pending:
+            lookup = RegistryLookup(limit=registry_lookups, opener=registry_opener or _default_opener(),
+                                    sleep=sleep or _default_sleep, now=end, progress=registry_progress)
+            lookup.read(pending)
+            for vuln, _ in pending:
+                entries.extend(record_entries(vuln, map_rows, tally, launches, registry=lookup, listed=listed))
+            registry = lookup.finish()
+        registry.osv_listed = osv_listed
+        tally.registry = registry
     window = {
         "field": "lastModified",
         "start": begin.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -1075,27 +1719,40 @@ def fetch(
 
 
 __all__ = [
+    "Candidate",
     "DEFAULT_DAYS",
     "Fetched",
+    "GITHUB_CNA",
     "LAUNCH",
     "LaunchRow",
     "MAX_WINDOW_DAYS",
     "MapRow",
     "NvdUpdateError",
     "PACKAGE_MAP",
+    "PairAnswer",
+    "REGISTRY_LOOKUPS",
+    "RegistryLookup",
+    "RegistryReadError",
+    "RegistryTally",
+    "Review",
     "Tally",
     "cna_ranges",
     "comparator_ranges",
     "fetch",
+    "github_repo",
     "iter_pages",
     "load_launch_map",
     "load_package_map",
+    "load_registry_cache",
     "map_launch",
     "map_package",
+    "map_packages",
     "merged",
     "nvd_severity",
     "purl_package",
     "record_entries",
     "record_packages",
+    "registry_cache_path",
     "stamp",
+    "write_registry_cache",
 ]

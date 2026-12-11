@@ -162,6 +162,11 @@ def _written(path: Path) -> dict[str, Any]:
         ("PyPI", "MLflow", "EXTRA_PACKAGES"),
         ("npm", "@modelcontextprotocol/inspector", "EXTRA_SCOPES"),
         ("Go", "github.com/diillson/chatcli", "EXTRA_PACKAGES"),
+        ("npm", "@enclave-vm/core", "EXTRA_PACKAGES"),
+        ("npm", "enclave-vm", "EXTRA_PACKAGES"),
+        ("npm", "@opena2a/aim-sdk", "EXTRA_PACKAGES"),
+        ("npm", "@circleci/mcp-server-circleci", "mcp (AGENT_LANE_TOKENS)"),
+        ("npm", "@enclave-vm/ast", None),   # another package of agentfront/enclave, which no reviewed row maps
         ("PyPI", "requests", None),
         ("npm", "@modelcontextprotocolx/sdk", None),   # a look-alike scope is not the SDK's
     ],

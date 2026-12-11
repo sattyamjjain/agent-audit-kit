@@ -103,10 +103,15 @@ EXTRA_SCOPES = (
 #: that the lane does not admit, each added by hand in a CVE batch (anyio, MLflow and
 #: OpenTelemetry's GHSA records; NVD's records of lmdeploy, prefab-ui, open,
 #: opencode-ai, SurrealDB and chatcli). Add a package here when a CVE batch bundles it.
+#: On 11 Dec 2026 also the agent packages whose GitHub records name only a repository
+#: and map through a reviewed row of `data/cna_package_map.json`, with no lane token in
+#: their names: agentfront/enclave's code sandbox, npm `@enclave-vm/core` and its
+#: earlier name `enclave-vm`, and OpenA2A's agent identity SDK, `@opena2a/aim-sdk`.
 EXTRA_PACKAGES = (
     ("PyPI", "anyio"), ("PyPI", "lmdeploy"), ("PyPI", "mlflow"), ("PyPI", "opentelemetry-api"),
     ("PyPI", "prefab-ui"), ("npm", "open"), ("npm", "opencode-ai"), ("crates.io", "surrealdb"),
-    ("Go", "github.com/diillson/chatcli"),
+    ("Go", "github.com/diillson/chatcli"), ("npm", "@enclave-vm/core"), ("npm", "enclave-vm"),
+    ("npm", "@opena2a/aim-sdk"),
 )
 _EXTRA = frozenset((ecosystem, canonical_name(ecosystem, name)) for ecosystem, name in EXTRA_PACKAGES)
 DEFAULT_NVD_DAYS = nvd_feed.MAX_WINDOW_DAYS

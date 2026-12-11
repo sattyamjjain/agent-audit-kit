@@ -1,0 +1,181 @@
+{
+ "read": "2026-12-11",
+ "description": "Registry answers read on 2026-12-11 between 10:20 and 10:40 UTC, for tests/test_nvd_feed.py's registry lookup (step 4 of agent_audit_kit/nvd_feed.py). Each 200 answer is stored gzipped, byte for byte (`sha256` and `bytes` are the body's before compression); a 404 has no file, as the registry answered nothing for it.",
+ "answers": [
+  {
+   "url": "https://registry.npmjs.org/mcp-server-circleci",
+   "status": 404,
+   "file": null,
+   "bytes": 21,
+   "sha256": "c8d3eae160a892e32837db3dcae515e843e5383fef52b8141940c8bcf8b6d59f"
+  },
+  {
+   "url": "https://pypi.org/pypi/mcp-server-circleci/json",
+   "status": 404,
+   "file": null,
+   "bytes": 24,
+   "sha256": "b82014934f66beeb9e05a37f65357c4b50db0349d25d68d818ed0319dd4feb40"
+  },
+  {
+   "url": "https://registry.npmjs.org/-/v1/search?text=mcp-server-circleci&size=250",
+   "status": 200,
+   "file": "npmsearch__mcp-server-circleci.json.gz",
+   "bytes": 306204,
+   "sha256": "0e609bc23ee356bcd9f5b5075a4c6c9780a5dd4169cb97474445a777d8f8e474"
+  },
+  {
+   "url": "https://registry.npmjs.org/@circleci%2fmcp-server-circleci",
+   "status": 200,
+   "file": "npm__@circleci__mcp-server-circleci.json.gz",
+   "bytes": 430234,
+   "sha256": "a194d0b1ab6d109fb857695b521c86cc33f8c07cca55ef5e3cda2a85e68e2887"
+  },
+  {
+   "url": "https://registry.npmjs.org/@iflow-mcp%2fmcp-server-circleci",
+   "status": 200,
+   "file": "npm__@iflow-mcp__mcp-server-circleci.json.gz",
+   "bytes": 45920,
+   "sha256": "c1df59e3f6cc6d0b70fc9085bb68411f0ebc57a76cb2316a868eeeae87a89098"
+  },
+  {
+   "url": "https://registry.npmjs.org/@mseep%2fmcp-server-circleci",
+   "status": 200,
+   "file": "npm__@mseep__mcp-server-circleci.json.gz",
+   "bytes": 12320,
+   "sha256": "8cdb0a11e944b6266d8c814e15afdc57d84e52c6f8787919b8ffbd7bdfb66d19"
+  },
+  {
+   "url": "https://registry.npmjs.org/enclave",
+   "status": 200,
+   "file": "npm__enclave.json.gz",
+   "bytes": 94827,
+   "sha256": "47d8471541ba9aaaba447c0c65ca7b40ee39099f248482e05e3043bcd4bde646"
+  },
+  {
+   "url": "https://pypi.org/pypi/enclave/json",
+   "status": 200,
+   "file": "pypi__enclave.json.gz",
+   "bytes": 14193,
+   "sha256": "fe06cd0fad05042bcdcfbb9fc849ad8a87279fbfe12734ce0bf8c6f6c3854788"
+  },
+  {
+   "url": "https://registry.npmjs.org/-/v1/search?text=enclave&size=250",
+   "status": 200,
+   "file": "npmsearch__enclave.json.gz",
+   "bytes": 248417,
+   "sha256": "9ced3337036259bb4be1874569faf0c1522b5f2c929ef712422d75ea00b11a37"
+  },
+  {
+   "url": "https://registry.npmjs.org/@enclave-vm%2fast",
+   "status": 200,
+   "file": "npm__@enclave-vm__ast.json.gz",
+   "bytes": 146676,
+   "sha256": "72b0f4fe81ebcb9f3b5c6b8235e669d169cb75b2f96ca643b9b2b1e15ef5d08a"
+  },
+  {
+   "url": "https://registry.npmjs.org/@enclave-vm%2fcore",
+   "status": 200,
+   "file": "npm__@enclave-vm__core.json.gz",
+   "bytes": 156520,
+   "sha256": "981881ca3597c717e6ac2e42b6b1dba00628c2bfdd9b18666a7a04fa035515ab"
+  },
+  {
+   "url": "https://registry.npmjs.org/@enclave-vm%2ftypes",
+   "status": 200,
+   "file": "npm__@enclave-vm__types.json.gz",
+   "bytes": 86105,
+   "sha256": "dce448033faea161ab7d62d91b3df0882d85f012411a198ef472f8c24949af8c"
+  },
+  {
+   "url": "https://registry.npmjs.org/@enclave-vm%2fbrowser",
+   "status": 200,
+   "file": "npm__@enclave-vm__browser.json.gz",
+   "bytes": 79027,
+   "sha256": "326cfb433e8edcda6c19b7977c7a9336a68bcf888be99de7753cf42f5c2335a5"
+  },
+  {
+   "url": "https://registry.npmjs.org/enclave-vm",
+   "status": 200,
+   "file": "npm__enclave-vm.json.gz",
+   "bytes": 61231,
+   "sha256": "94cd1c12127d32a0da20d184a3244e3a2505fe5f1cc8b1f1c816c961281d49ad"
+  },
+  {
+   "url": "https://registry.npmjs.org/auth-fetch-mcp",
+   "status": 200,
+   "file": "npm__auth-fetch-mcp.json.gz",
+   "bytes": 42385,
+   "sha256": "d48ee183e81c3bfb48ee38b2c183bcce4f4c0761c51b20e8d4ddc321df868845"
+  },
+  {
+   "url": "https://pypi.org/pypi/auth-fetch-mcp/json",
+   "status": 404,
+   "file": null,
+   "bytes": 24,
+   "sha256": "b82014934f66beeb9e05a37f65357c4b50db0349d25d68d818ed0319dd4feb40"
+  },
+  {
+   "url": "https://registry.npmjs.org/-/v1/search?text=auth-fetch-mcp&size=250",
+   "status": 200,
+   "file": "npmsearch__auth-fetch-mcp.json.gz",
+   "bytes": 275217,
+   "sha256": "66f2587736cb5a4154145d9500b04a94edbc94c5ef7e5539dd7ba1f3ebc6688d"
+  },
+  {
+   "url": "https://registry.npmjs.org/@iflow-mcp%2fymw0407-auth-fetch-mcp",
+   "status": 200,
+   "file": "npm__@iflow-mcp__ymw0407-auth-fetch-mcp.json.gz",
+   "bytes": 8642,
+   "sha256": "637c8bfb21ce61e66c8918ce6a3e6439ce1a8ab76a8f91cc2dd6ff6ea174c1b9"
+  },
+  {
+   "url": "https://registry.npmjs.org/sqlite-mcp-server",
+   "status": 200,
+   "file": "npm__sqlite-mcp-server.json.gz",
+   "bytes": 11687,
+   "sha256": "4c451017691802005e1e0a0a491a82f7d9d715a9d6ff065892fa29dc9ee32f7b"
+  },
+  {
+   "url": "https://pypi.org/pypi/sqlite-mcp-server/json",
+   "status": 200,
+   "file": "pypi__sqlite-mcp-server.json.gz",
+   "bytes": 11879,
+   "sha256": "a8372c513ab1197c27fb62250b216bf49c5cbd977ffd1c286dfcffc0f1b0c8c4"
+  },
+  {
+   "url": "https://registry.npmjs.org/-/v1/search?text=sqlite-mcp-server&size=250",
+   "status": 200,
+   "file": "npmsearch__sqlite-mcp-server.json.gz",
+   "bytes": 291055,
+   "sha256": "93df30f89a5aa531bc5cd0749068d247b94c091985df4bd3653fb9d5b67a7619"
+  },
+  {
+   "url": "https://registry.npmjs.org/agent-identity-management",
+   "status": 404,
+   "file": null,
+   "bytes": 21,
+   "sha256": "c8d3eae160a892e32837db3dcae515e843e5383fef52b8141940c8bcf8b6d59f"
+  },
+  {
+   "url": "https://pypi.org/pypi/agent-identity-management/json",
+   "status": 404,
+   "file": null,
+   "bytes": 24,
+   "sha256": "b82014934f66beeb9e05a37f65357c4b50db0349d25d68d818ed0319dd4feb40"
+  },
+  {
+   "url": "https://registry.npmjs.org/-/v1/search?text=agent-identity-management&size=250",
+   "status": 200,
+   "file": "npmsearch__agent-identity-management.json.gz",
+   "bytes": 292724,
+   "sha256": "757339a9c002341888b6e40e0530261283610536440677add0b3f267df529d42"
+  },
+  {
+   "url": "https://registry.npmjs.org/@opena2a%2faim-sdk",
+   "status": 200,
+   "file": "npm__@opena2a__aim-sdk.json.gz",
+   "bytes": 51575,
+   "sha256": "4bd76f646014e159f739fdabf3f25717eeb7f6f69afcd63ddb53a0ff384dc3ef"
+  }
+ ]
+}

@@ -141,13 +141,45 @@ a vendor and product, not a package.
   map, `agent_audit_kit/data/cna_package_map.json`, whose repository is the
   CNA's `repo`, or whose vendor and product are the CNA's. A row is added only
   after checking that the package's own page on pypi.org or npmjs.com names the
-  same repository. On 2026-11-02 the map has four rows: IBM's "Langflow OSS" is
-  PyPI `langflow`, the repositories sindresorhus/open and
-  modelcontextprotocol/inspector are npm `open` and
-  `@modelcontextprotocol/inspector`, and VulDB's "samanhappy MCPHub" is npm
-  `@samanhappy/mcphub`. A record that maps to no package is
-  counted and dropped, and `aak update` prints how many and the ten
-  (vendor, product) pairs that most often mapped to nothing. A record for
+  same repository. On 2026-12-11 the map has ten rows, among them IBM's
+  "Langflow OSS" (PyPI `langflow`), the repositories sindresorhus/open and
+  modelcontextprotocol/inspector (npm `open` and `@modelcontextprotocol/inspector`),
+  VulDB's "samanhappy MCPHub" (npm `@samanhappy/mcphub`), and four GitHub
+  repositories whose advisories name no package: CircleCI-Public/mcp-server-circleci
+  (npm `@circleci/mcp-server-circleci`), agentfront/enclave (npm `@enclave-vm/core`
+  and `enclave-vm`, the same sandbox under its two names, so its records map to
+  both) and opena2a-org/agent-identity-management (npm `@opena2a/aim-sdk`).
+- **A repository and no package.** GitHub's CNA writes a repository's owner as
+  the vendor and its name as the product, and often no package until GitHub
+  reviews the advisory. For such a record of GitHub's that maps to nothing above,
+  `aak update` asks the registries: npm's package of the product's name, PyPI's,
+  and the packages npm's search (250 results) links to `github.com/<vendor>/<product>`,
+  the first five of them read. A package counts only when its own metadata names
+  that repository (npm's `repository`, PyPI's project links) and it has published
+  a release inside the record's range. Exactly one such package maps the record,
+  and only when it names the repository's root; several map nothing, and
+  `aak update` prints them for a reviewed row, because npm holds copies of some
+  agent servers republished under other scopes with the original's repository
+  field (on 2026-12-11, `@iflow-mcp/mcp-server-circleci` and
+  `@mseep/mcp-server-circleci` beside `@circleci/mcp-server-circleci`, and
+  `@iflow-mcp/ymw0407-auth-fetch-mcp` beside `auth-fetch-mcp`). One that names a
+  folder of the repository (npm's `repository.directory`, a PyPI link to
+  `/tree/<ref>/<path>`) is printed too: it is one part of a repository that may
+  publish several, and the record may be about another. On 2026-12-11 the only
+  package for Misskey's record about its server was `misskey-js`, the SDK in
+  misskey-dev/misskey's `packages/misskey-js`, and Termix's and Gortex's records
+  likewise found only a plugin SDK and a TypeScript decoder. A repository
+  whose packages name no repository at all (npm's `sqlite-mcp-server` 1.0.3) is
+  counted unverifiable and maps nothing. The lookup skips a record whose CVE OSV
+  already lists, asks one request a second about at most 100 repositories an
+  update (`aak update --registry-lookups N`, the most severe and newest records
+  first; 0 skips it), reads no answer over 10,000,000 bytes, and keeps each
+  answer in `AAK_HOME` for 30 days, in a cache file it reads only up to
+  20,000,000 bytes (past that, every repository is asked again). Scans never ask.
+- A record that maps to no package is counted and dropped, and `aak update`
+  prints how many and the ten (vendor, product) pairs that most often mapped to
+  nothing, then, on a line of their own, those of GitHub's records OSV does not
+  list, then the repositories with several candidate packages. A record for
   software on neither registry can map to a launch row of the same map instead,
   which [AAK-KNOWN-VULN-002](AAK-KNOWN-VULN-002.md) reads.
 - **Which versions.** Only `status: affected` entries, read on the registry's

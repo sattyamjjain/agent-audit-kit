@@ -14,13 +14,17 @@ fixture or written in the test.
 
 from __future__ import annotations
 
+import gzip
+import hashlib
 import io
 import json
+import os
 import urllib.error
 import urllib.parse
 import urllib.request
 import zipfile
-from datetime import datetime, timezone
+from collections import Counter
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -136,18 +140,25 @@ def test_the_bundled_nvd_entries_are_the_fixtures_as_converted() -> None:
 
 
 def test_the_reviewed_map_names_each_package_s_own_repository() -> None:
-    rows = {(row.vendor, row.product): row for row in nvd_feed.load_package_map()}
-    assert {key: (row.ecosystem, row.name, row.repo) for key, row in rows.items()} == {
-        ("IBM", "Langflow OSS"): ("PyPI", "langflow", "github.com/langflow-ai/langflow"),
-        ("sindresorhus", "open"): ("npm", "open", "github.com/sindresorhus/open"),
-        ("modelcontextprotocol", "inspector"): (
-            "npm", "@modelcontextprotocol/inspector", "github.com/modelcontextprotocol/inspector"),
-        ("samanhappy", "MCPHub"): ("npm", "@samanhappy/mcphub", "github.com/samanhappy/mcphub"),
-        ("agentscope-ai", "AgentScope"): ("PyPI", "agentscope", "github.com/agentscope-ai/agentscope"),
+    rows = nvd_feed.load_package_map()
+    assert [(row.vendor, row.product, row.ecosystem, row.name, row.repo) for row in rows] == [
+        ("IBM", "Langflow OSS", "PyPI", "langflow", "github.com/langflow-ai/langflow"),
+        ("sindresorhus", "open", "npm", "open", "github.com/sindresorhus/open"),
+        ("modelcontextprotocol", "inspector", "npm", "@modelcontextprotocol/inspector",
+         "github.com/modelcontextprotocol/inspector"),
+        ("samanhappy", "MCPHub", "npm", "@samanhappy/mcphub", "github.com/samanhappy/mcphub"),
+        ("agentscope-ai", "AgentScope", "PyPI", "agentscope", "github.com/agentscope-ai/agentscope"),
         # No repo: tsparticles/tsparticles is a monorepo that publishes other packages (see the row's `checked`).
-        ("@tsparticles", "mcp-server"): ("npm", "@tsparticles/mcp-server", ""),
-    }
-    assert {row.reviewed for row in rows.values()} == {"2026-10-30", "2026-11-02", "2026-11-07"}
+        ("@tsparticles", "mcp-server", "npm", "@tsparticles/mcp-server", ""),
+        ("CircleCI-Public", "mcp-server-circleci", "npm", "@circleci/mcp-server-circleci",
+         "github.com/circleci-public/mcp-server-circleci"),
+        # One repository, one sandbox published under two names: both rows map its records.
+        ("agentfront", "enclave", "npm", "@enclave-vm/core", "github.com/agentfront/enclave"),
+        ("agentfront", "enclave", "npm", "enclave-vm", "github.com/agentfront/enclave"),
+        ("opena2a-org", "agent-identity-management", "npm", "@opena2a/aim-sdk",
+         "github.com/opena2a-org/agent-identity-management"),
+    ]
+    assert {row.reviewed for row in rows} == {"2026-10-30", "2026-11-02", "2026-11-07", "2026-12-11"}
 
 
 # ---- the order's cases, on the bundled feed -----------------------------------------------------------
@@ -1140,3 +1151,713 @@ def test_a_composer_and_a_swift_record_map_by_packageurl() -> None:
     assert feed.match("Packagist", "MODX/Revolution", "2.7.1")
     assert not feed.match("Packagist", "modx/revolution", "2.7.1-pl")
     assert feed.match("SwiftURL", "git@github.com:apple/swift-nio.git", "2.12.0")
+
+
+# ---- step 4: records of GitHub's CNA that name a repository and no package ----------------------------
+
+REGISTRY = FIXTURES / "registry"
+DEC_11 = datetime(2026, 12, 11, 10, 30, tzinfo=timezone.utc)
+CIRCLECI = "@circleci/mcp-server-circleci"
+CIRCLECI_REPO = "github.com/circleci-public/mcp-server-circleci"
+CIRCLECI_CVES = ("CVE-2026-95854", "CVE-2026-95855", "CVE-2026-95856", "CVE-2026-95857", "CVE-2026-95858")
+CIRCLECI_COPIES = ("@iflow-mcp/mcp-server-circleci", "@mseep/mcp-server-circleci")
+ENCLAVE_REPO = "github.com/agentfront/enclave"
+ENCLAVE_CVES = ("CVE-2026-103934", "CVE-2026-129310", "CVE-2026-129311", "CVE-2026-85282", "CVE-2026-85283")
+AUTHFETCH_CVE = "CVE-2026-77625"
+AUTHFETCH_COPY = "@iflow-mcp/ymw0407-auth-fetch-mcp"
+SQLITE_CVE = "CVE-2026-77631"
+AIM_CVE = "CVE-2026-82400"
+AIM_REPO = "github.com/opena2a-org/agent-identity-management"
+REPO_ONLY_CVES = CIRCLECI_CVES + ENCLAVE_CVES + (AUTHFETCH_CVE, SQLITE_CVE, AIM_CVE)
+#: The repositories whose rows 11 Dec 2026 added: without them the map is main's before it.
+ROWS_OF_11_DEC = (CIRCLECI_REPO, ENCLAVE_REPO, AIM_REPO)
+
+
+def _rows_without(*repos: str) -> tuple[nvd_feed.MapRow, ...]:
+    return tuple(row for row in nvd_feed.load_package_map() if row.repo not in repos)
+
+
+def _npm_url(name: str) -> str:
+    return f"{nvd_feed.NPM_REGISTRY}/{name}"
+
+
+def _pypi_url(name: str) -> str:
+    return f"{nvd_feed.PYPI_REGISTRY}/{name}/json"
+
+
+def _search_url(text: str) -> str:
+    return f"{nvd_feed.NPM_REGISTRY}/-/v1/search?text={text}&size={nvd_feed.REGISTRY_SEARCH_SIZE}"
+
+
+def _not_found(url: str) -> urllib.error.HTTPError:
+    return urllib.error.HTTPError(url, 404, "Not Found", {}, None)  # type: ignore[arg-type]
+
+
+class _Registry:
+    """npm and PyPI as they answered on 2026-12-11 (registry/index.json), every request
+    kept. `replaced` answers chosen URLs instead: a dict (sent as JSON), a bytes body,
+    an exception, or a list of those, answered in turn. A URL that neither holds fails
+    the test (KeyError), so no lookup reaches past the recording."""
+
+    def __init__(self, replaced: dict[str, object] | None = None) -> None:
+        index = json.loads((REGISTRY / "index.json").read_text())
+        self.recorded = {urllib.parse.unquote(row["url"]): row for row in index["answers"]}
+        self.replaced = {urllib.parse.unquote(url): answer for url, answer in (replaced or {}).items()}
+        self.urls: list[str] = []
+        self.requests: list[urllib.request.Request] = []
+
+    def __call__(self, request: urllib.request.Request, timeout: float | None = None) -> io.BytesIO:
+        url = urllib.parse.unquote(request.full_url)
+        self.urls.append(url)
+        self.requests.append(request)
+        answer = self.replaced[url] if url in self.replaced else self._recorded(url)
+        if isinstance(answer, list):
+            answer = answer.pop(0)
+        if isinstance(answer, BaseException):
+            raise answer
+        return io.BytesIO(answer if isinstance(answer, bytes) else json.dumps(answer).encode())
+
+    def _recorded(self, url: str) -> object:
+        row = self.recorded[url]
+        if row["status"] == 404:
+            return _not_found(url)
+        return gzip.decompress((REGISTRY / row["file"]).read_bytes())
+
+
+def _fetch(*vulns: dict[str, Any], rows: tuple[nvd_feed.MapRow, ...] | None = None, known: tuple[str, ...] = (),
+           registry: _Registry | None = None, lookups: int = nvd_feed.REGISTRY_LOOKUPS,
+           sleeps: list[float] | None = None, now: datetime = DEC_11) -> nvd_feed.Fetched:
+    """`fetch` over one NVD page of `vulns`, with the map as it was before 11 Dec 2026
+    unless `rows` says otherwise, and the recorded registries."""
+    return nvd_feed.fetch(2, opener=_Opener(_page(list(vulns), len(vulns))),
+                          sleep=sleeps.append if sleeps is not None else (lambda _s: None), now=now,
+                          rows=_rows_without(*ROWS_OF_11_DEC) if rows is None else rows, known=known,
+                          registry_lookups=lookups, registry_opener=_Registry() if registry is None else registry)
+
+
+def _converted(cves: tuple[str, ...]) -> list[dict[str, Any]]:
+    rows = nvd_feed.load_package_map()
+    return nvd_feed.merged(entry for cve in cves for entry in nvd_feed.record_entries(_record(cve), rows))
+
+
+def _flagged(entries: list[dict[str, Any]], name: str, version: str) -> list[str]:
+    feed = advisory_feed.parse_feed({"entries": [], "nvd": entries}, "cached", Path("a.json"))
+    return sorted(cve for row in feed.match("npm", name, version) for cve in row.cves)
+
+
+def _with_range(cve: str, text: str) -> dict[str, Any]:
+    """The record with its one affected entry's range replaced (a test's own range)."""
+    vuln = _record(cve)
+    (affected,) = vuln["cve"]["affected"][0]["affectedData"]
+    affected["versions"] = [{"version": text, "status": "affected"}]
+    return vuln
+
+
+def _review(candidates: list[str], cves: list[str], unread: tuple[str, ...] = (),
+            folders: dict[str, str] | None = None) -> nvd_feed.Review:
+    """A review of npm candidates, each in the folder `folders` names ("" for the root)."""
+    return nvd_feed.Review([("npm", name, (folders or {}).get(name, "")) for name in candidates],
+                           [("npm", name) for name in unread], cves)
+
+
+def _aim_at_root() -> dict[str, object]:
+    """npm's recorded @opena2a/aim-sdk document with `repository.directory` taken out:
+    the one candidate as if it named the repository's root, for the tests that need a
+    package to map. The recorded one names `sdk/typescript` and maps nothing."""
+    url = _npm_url("@opena2a/aim-sdk")
+    doc = json.loads(_Registry()._recorded(url))  # type: ignore[arg-type]
+    del doc["repository"]["directory"]
+    return {url: doc}
+
+
+def _route(nvd: _Opener, registry: _Registry) -> Any:
+    def opener(request: urllib.request.Request, timeout: float | None = None) -> io.BytesIO:
+        return (nvd if request.full_url.startswith(nvd_feed.NVD_API) else registry)(request, timeout)
+
+    return opener
+
+
+class TestRepositoryOnlyRecords:
+    """Records of GitHub's CNA that name a repository (vendor = owner, product = name)
+    and no package. On main they map to nothing: CircleCI's five MCP-server CVEs of
+    9 and 10 Dec 2026, Enclave's five sandbox escapes and AIM's SDK flaw reached no
+    feed until GitHub reviewed each GHSA. 11 Dec adds a reviewed row for each, and a
+    fourth mapping step in `aak update`: npm and PyPI are asked which package names
+    the repository in its own metadata and has a release in the record's range, and
+    exactly one such package maps (how = "registry-repo"). The registries' answers
+    are the ones recorded on 2026-12-11 under tests/fixtures/nvd_cna/registry; the
+    records are NVD's, saved unedited, except where a test sets its own range."""
+
+    # -- the fixtures ----------------------------------------------------------------------------------
+
+    def test_the_registry_recordings_are_the_answers_unedited(self) -> None:
+        index = json.loads((REGISTRY / "index.json").read_text())
+        assert index["read"] == "2026-12-11"
+        files = set()
+        for row in index["answers"]:
+            if row["status"] == 404:
+                assert row["file"] is None
+                continue
+            body = gzip.decompress((REGISTRY / row["file"]).read_bytes())
+            assert (len(body), hashlib.sha256(body).hexdigest()) == (row["bytes"], row["sha256"])
+            assert isinstance(json.loads(body), dict)
+            files.add(row["file"])
+        assert files == {path.name for path in REGISTRY.glob("*.gz")}
+
+    def test_the_records_name_a_repository_and_no_package_and_main_s_map_drops_them(self) -> None:
+        for cve in REPO_ONLY_CVES:
+            record = _fixture(cve)["vulnerabilities"][0]["cve"]
+            assert (record["id"], record["sourceIdentifier"]) == (cve, nvd_feed.GITHUB_CNA)
+            (affected,) = [data for block in record["affected"] for data in block["affectedData"]]
+            assert not {"packageURL", "collectionURL", "packageName", "repo"} & set(affected)
+            assert nvd_feed.github_repo(affected) is not None
+            assert nvd_feed.record_packages(_record(cve), _rows_without(*ROWS_OF_11_DEC)) == []
+
+    # -- the reviewed rows of 11 Dec ---------------------------------------------------------------------
+
+    def test_the_new_rows_map_each_repository_s_records_and_enclave_s_to_both_names(self) -> None:
+        rows = nvd_feed.load_package_map()
+        assert {cve: nvd_feed.record_packages(_record(cve), rows) for cve in REPO_ONLY_CVES} == {
+            **{cve: [("npm", CIRCLECI, "map")] for cve in CIRCLECI_CVES},
+            **{cve: [("npm", "@enclave-vm/core", "map"), ("npm", "enclave-vm", "map")] for cve in ENCLAVE_CVES},
+            AIM_CVE: [("npm", "@opena2a/aim-sdk", "map")],
+            AUTHFETCH_CVE: [], SQLITE_CVE: [],
+        }
+        (affected,) = _record(ENCLAVE_CVES[0])["cve"]["affected"][0]["affectedData"]
+        assert nvd_feed.map_package(affected, rows) == ("npm", "@enclave-vm/core", "map")
+
+    @pytest.mark.parametrize("version, expected", [
+        ("0.19.0", ["CVE-2026-95857", "CVE-2026-95858"]),
+        ("0.19.1", ["CVE-2026-95858"]),
+        ("0.19.2", []),
+        # No release is in all five: -95856 ends below 0.16.1, where -95858 starts.
+        ("0.16.0", ["CVE-2026-95854", "CVE-2026-95855", "CVE-2026-95856", "CVE-2026-95857"]),
+        ("0.16.1", ["CVE-2026-95854", "CVE-2026-95855", "CVE-2026-95857", "CVE-2026-95858"]),
+    ])
+    def test_circleci_s_server_is_judged_by_github_s_ranges(self, version: str, expected: list[str]) -> None:
+        assert _flagged(_converted(CIRCLECI_CVES), CIRCLECI, version) == expected
+
+    @pytest.mark.parametrize("name, version, expected", [
+        ("@enclave-vm/core", "2.14.0", list(ENCLAVE_CVES)),
+        ("@enclave-vm/core", "2.18.0", ["CVE-2026-129310", "CVE-2026-129311"]),
+        ("@enclave-vm/core", "2.19.0", []),
+        ("enclave-vm", "2.7.0", list(ENCLAVE_CVES)),
+        ("enclave", "0.11.2", []),  # npm's `enclave` is eanplatter/enclave's
+    ])
+    def test_enclave_s_two_names_are_judged_by_github_s_ranges(self, name: str, version: str,
+                                                               expected: list[str]) -> None:
+        assert _flagged(_converted(ENCLAVE_CVES), name, version) == expected
+
+    def test_enclave_s_severities_are_its_cna_s(self) -> None:
+        feed = advisory_feed.parse_feed({"entries": [], "nvd": _converted(ENCLAVE_CVES)}, "cached", Path("a.json"))
+        assert {row.cves[0]: row.severity for row in feed.match("npm", "@enclave-vm/core", "2.18.0")} == {
+            "CVE-2026-129310": "HIGH", "CVE-2026-129311": "CRITICAL"}
+
+    @pytest.mark.parametrize("version, expected", [("1.0.2", [AIM_CVE]), ("1.0.3", []), ("0.9.9", [])])
+    def test_aim_s_typescript_sdk_is_judged_by_github_s_range(self, version: str, expected: list[str]) -> None:
+        assert _flagged(_converted((AIM_CVE,)), "@opena2a/aim-sdk", version) == expected
+
+    # -- step 4, the registries --------------------------------------------------------------------------
+
+    def test_without_its_row_circleci_s_one_package_in_range_maps_and_the_rest_are_printed(self) -> None:
+        """Three npm packages name CircleCI-Public/mcp-server-circleci; two are copies
+        under other scopes (@iflow-mcp 0.14.1 and 0.14.2, @mseep 0.1.10). Only
+        @circleci has a release from 0.16.1, so -95858 maps; the other four records'
+        ranges reach the copies' releases and are printed for review."""
+        registry = _Registry()
+        sleeps: list[float] = []
+        fetched = _fetch(*(_record(cve) for cve in CIRCLECI_CVES), registry=registry, sleeps=sleeps)
+        assert [(e["name"], e["id"], e["mapped_by"]) for e in fetched.entries] == [
+            (CIRCLECI, "CVE-2026-95858", "registry-repo")]
+        assert registry.urls == [_npm_url("mcp-server-circleci"), _pypi_url("mcp-server-circleci"),
+                                 _search_url("mcp-server-circleci"), _npm_url(CIRCLECI),
+                                 *(_npm_url(name) for name in CIRCLECI_COPIES)]
+        assert sleeps == [nvd_feed.REGISTRY_INTERVAL] * 5  # one request a second, the first unpaced
+        assert all(r.get_header("User-agent").startswith("agent-audit-kit/") for r in registry.requests)
+        found = fetched.tally.registry
+        assert found is not None
+        assert (found.records, found.osv_listed, found.pairs, found.cached, found.read, found.failed,
+                found.deferred, found.requests) == (5, 0, 1, 0, 1, 0, 0, 6)
+        assert (found.mapped, found.review, found.unverifiable, found.unread) == (1, 4, 0, 0)
+        assert found.reviews == {("CircleCI-Public", "mcp-server-circleci"): _review(
+            [CIRCLECI, *CIRCLECI_COPIES], list(CIRCLECI_CVES[:4]))}
+        assert fetched.tally.github_unmapped_pairs == Counter({("CircleCI-Public", "mcp-server-circleci"): 4})
+        assert (fetched.tally.mapped, fetched.tally.unmapped) == (1, 4)
+        assert _flagged(fetched.entries, CIRCLECI, "0.19.1") == ["CVE-2026-95858"]
+        assert _flagged(fetched.entries, CIRCLECI, "0.16.0") == []
+
+    def test_two_packages_with_a_release_in_the_range_map_nothing_and_both_are_printed(self) -> None:
+        fetched = _fetch(_with_range("CVE-2026-95858", ">= 0.14.0, < 0.15.0"))
+        assert fetched.entries == []
+        found = fetched.tally.registry
+        assert found is not None and (found.mapped, found.review) == (0, 1)
+        assert found.reviews == {("CircleCI-Public", "mcp-server-circleci"): _review(
+            [CIRCLECI, "@iflow-mcp/mcp-server-circleci"], ["CVE-2026-95858"])}  # not @mseep: 0.1.10 is outside
+
+    def test_auth_fetch_mcp_s_record_is_printed_because_npm_holds_a_copy_in_its_range(self) -> None:
+        """The orders expected one candidate here. npm's search (250 results) also
+        returns @iflow-mcp/ymw0407-auth-fetch-mcp 3.0.0, published by other maintainers
+        with the original's repository field, and 3.0.0 is below 3.0.3: two accepted,
+        so the record is printed, not mapped. Its own pin rule reports 3.0.2 already."""
+        registry = _Registry()
+        fetched = _fetch(_record(AUTHFETCH_CVE), registry=registry)
+        assert fetched.entries == []
+        assert registry.urls == [_npm_url("auth-fetch-mcp"), _pypi_url("auth-fetch-mcp"),
+                                 _search_url("auth-fetch-mcp"), _npm_url(AUTHFETCH_COPY)]
+        found = fetched.tally.registry
+        assert found is not None and found.reviews == {("ymw0407", "auth-fetch-mcp"): _review(
+            ["auth-fetch-mcp", AUTHFETCH_COPY], [AUTHFETCH_CVE])}
+
+    @pytest.mark.parametrize("version, expected", [("3.0.2", [AUTHFETCH_CVE]), ("3.0.3", []), ("3.0.0", [])])
+    def test_one_package_in_the_range_maps_auth_fetch_mcp(self, version: str, expected: list[str]) -> None:
+        """The same record with a range from 3.0.1, past the copy's one release: only
+        auth-fetch-mcp is in range, and it maps."""
+        fetched = _fetch(_with_range(AUTHFETCH_CVE, ">= 3.0.1, < 3.0.3"))
+        assert [(e["name"], e["mapped_by"]) for e in fetched.entries] == [("auth-fetch-mcp", "registry-repo")]
+        assert _flagged(fetched.entries, "auth-fetch-mcp", version) == expected
+
+    def test_without_its_row_aim_s_one_package_in_a_folder_is_printed(self) -> None:
+        """npm's @opena2a/aim-sdk is the one package naming the repository, but from
+        its `sdk/typescript`: the repository also publishes PyPI's and Maven's SDKs and
+        a server, so the record goes to review rather than to the TypeScript SDK."""
+        registry = _Registry()
+        fetched = _fetch(_record(AIM_CVE), registry=registry)
+        assert registry.urls == [_npm_url("agent-identity-management"), _pypi_url("agent-identity-management"),
+                                 _search_url("agent-identity-management"), _npm_url("@opena2a/aim-sdk")]
+        found = fetched.tally.registry
+        assert fetched.entries == [] and found is not None and (found.mapped, found.review) == (0, 1)
+        assert found.reviews == {("opena2a-org", "agent-identity-management"): _review(
+            ["@opena2a/aim-sdk"], [AIM_CVE], folders={"@opena2a/aim-sdk": "sdk/typescript"})}
+        assert fetched.tally.github_unmapped_pairs == Counter({("opena2a-org", "agent-identity-management"): 1})
+
+    @pytest.mark.parametrize("version, expected", [("1.0.2", [AIM_CVE]), ("1.0.3", [])])
+    def test_the_same_package_at_the_repository_s_root_maps(self, version: str, expected: list[str]) -> None:
+        fetched = _fetch(_record(AIM_CVE), registry=_Registry(_aim_at_root()))
+        assert [(e["name"], e["mapped_by"]) for e in fetched.entries] == [("@opena2a/aim-sdk", "registry-repo")]
+        assert _flagged(fetched.entries, "@opena2a/aim-sdk", version) == expected
+        assert fetched.tally.github_unmapped_pairs == Counter()
+
+    def test_sqlite_mcp_server_is_silent_and_counted_unverifiable(self) -> None:
+        """npm's sqlite-mcp-server 1.0.3 names no repository (1.0.0 to 1.0.2 named
+        github.com/yourusername/...), PyPI's names stevefordev/sqlite-mcp, and no npm
+        package links isaacgounton/sqlite-mcp-server: nothing maps."""
+        registry = _Registry()
+        fetched = _fetch(_record(SQLITE_CVE), registry=registry)
+        assert fetched.entries == []
+        assert registry.urls == [_npm_url("sqlite-mcp-server"), _pypi_url("sqlite-mcp-server"),
+                                 _search_url("sqlite-mcp-server")]
+        found = fetched.tally.registry
+        assert found is not None
+        assert (found.mapped, found.review, found.unverifiable, found.reviews) == (0, 0, 1, {})
+        assert _flagged(fetched.entries, "sqlite-mcp-server", "1.0.3") == []
+
+    def test_without_its_rows_enclave_is_printed_with_the_packages_left_unread(self) -> None:
+        """npm's search finds eleven packages linking agentfront/enclave; the first five
+        are read (all five have releases in range), the other six are listed unread,
+        and npm's `enclave`, which names eanplatter/enclave, is no candidate."""
+        fetched = _fetch(*(_record(cve) for cve in ENCLAVE_CVES))
+        assert fetched.entries == []
+        found = fetched.tally.registry
+        assert found is not None and (found.review, found.requests) == (5, 8)
+        assert found.reviews == {("agentfront", "enclave"): _review(
+            ["@enclave-vm/ast", "@enclave-vm/core", "@enclave-vm/types", "@enclave-vm/browser", "enclave-vm"],
+            list(ENCLAVE_CVES),
+            ("@enclave-vm/stream", "@enclave-vm/broker", "@enclave-vm/runtime", "@enclave-vm/client",
+             "@enclave-vm/react", "ast-guard"), folders={"@enclave-vm/ast": "libs/ast"})}
+
+    def test_a_package_naming_another_repository_is_silent(self) -> None:
+        registry = _Registry({_search_url("enclave"): {"objects": []},
+                              _pypi_url("enclave"): _not_found(_pypi_url("enclave"))})
+        fetched = _fetch(_record("CVE-2026-85282"), registry=registry)
+        assert fetched.entries == []
+        found = fetched.tally.registry
+        assert found is not None
+        assert (found.mapped, found.review, found.unverifiable, found.unread, found.reviews) == (0, 0, 0, 0, {})
+        assert fetched.tally.github_unmapped_pairs == Counter({("agentfront", "enclave"): 1})
+        cached = json.loads(nvd_feed.registry_cache_path().read_text())["pairs"][ENCLAVE_REPO]["candidates"]
+        assert [(c["name"], c["repo"], c["versions"]) for c in cached] == [  # its releases are not kept
+            ("enclave", "github.com/eanplatter/enclave", [])]
+
+    def test_a_record_osv_lists_is_not_looked_up(self) -> None:
+        registry = _Registry()
+        fetched = _fetch(_record("CVE-2026-95858"), _record(AIM_CVE), known=("CVE-2026-95858", "GHSA-x"),
+                         registry=registry)
+        found = fetched.tally.registry
+        assert found is not None and (found.osv_listed, found.records, found.pairs) == (1, 1, 1)
+        assert not any("circleci" in url for url in registry.urls)
+        assert any("agent-identity-management" in url for url in registry.urls)
+        assert fetched.tally.github_unmapped_pairs == Counter({("opena2a-org", "agent-identity-management"): 1})
+        assert fetched.entries == [] and found.review == 1
+
+    def test_lookups_is_a_bound_the_most_severe_record_first_and_the_rest_wait(self) -> None:
+        records = (_record(AIM_CVE), _record("CVE-2026-95858"))  # HIGH 8.1, then CRITICAL 9.0
+        first = _fetch(*records, lookups=1)
+        found = first.tally.registry
+        assert found is not None
+        assert (found.pairs, found.read, found.deferred, found.mapped, found.unread) == (2, 1, 1, 1, 1)
+        assert [e["id"] for e in first.entries] == ["CVE-2026-95858"]
+        registry = _Registry()
+        second = _fetch(*records, lookups=1, registry=registry)
+        found = second.tally.registry
+        assert found is not None
+        assert (found.cached, found.read, found.deferred, found.mapped, found.review) == (1, 1, 0, 1, 1)
+        assert not any("circleci" in url for url in registry.urls)
+        assert [e["id"] for e in second.entries] == ["CVE-2026-95858"]
+
+    def test_one_package_read_with_others_unread_is_a_review_case(self) -> None:
+        """Past five search hits the rest go unread; one of them could be in range too."""
+        repo_link = "https://github.com/opena2a-org/agent-identity-management"
+        hits = ["@opena2a/aim-sdk", *(f"@x{i}/aim" for i in range(5))]
+        replaced: dict[str, object] = {_search_url("agent-identity-management"): {"objects": [
+            {"package": {"name": name, "links": {"repository": repo_link}}} for name in hits]}}
+        replaced.update({_npm_url(name): _not_found(name) for name in hits[1:5]})
+        replaced.update(_aim_at_root())
+        fetched = _fetch(_record(AIM_CVE), registry=_Registry(replaced))
+        found = fetched.tally.registry
+        assert fetched.entries == [] and found is not None
+        assert found.reviews == {("opena2a-org", "agent-identity-management"): _review(
+            ["@opena2a/aim-sdk"], [AIM_CVE], ("@x4/aim",))}
+
+    @pytest.mark.parametrize("at, read", [(249, True), (250, False)])
+    def test_npm_s_search_is_read_to_its_250th_result(self, at: int, read: bool) -> None:
+        """An answer longer than the 250 results asked for is read to the 250th: a
+        package linking the repository at index 249 is read, one at 250 is not."""
+        repo_link = "https://github.com/opena2a-org/agent-identity-management"
+        others = [{"package": {"name": f"other-{i}", "links": {"repository": "https://github.com/o/r"}}}
+                  for i in range(300)]
+        others.insert(at, {"package": {"name": "@opena2a/aim-sdk", "links": {"repository": repo_link}}})
+        registry = _Registry({_search_url("agent-identity-management"): {"objects": others}})
+        found = _fetch(_record(AIM_CVE), registry=registry).tally.registry
+        assert found is not None
+        assert (_npm_url("@opena2a/aim-sdk") in registry.urls) is read
+        assert (found.review, bool(found.reviews)) == ((1, True) if read else (0, False))
+
+    def test_a_cached_candidate_naming_another_repository_is_not_accepted(self) -> None:
+        """Even with releases in range (written here into the cache), a package whose
+        metadata names another repository never maps."""
+        answer = {"read_at": "2026-12-10T00:00:00Z", "unread": [], "candidates": [
+            {"ecosystem": "npm", "name": "enclave", "repo": "github.com/eanplatter/enclave", "folder": "",
+             "versions": ["0.11.2"]}]}
+        path = nvd_feed.registry_cache_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(json.dumps({"schema": nvd_feed.REGISTRY_CACHE_SCHEMA, "pairs": {ENCLAVE_REPO: answer}}).encode())
+        registry = _Registry()
+        fetched = _fetch(_record("CVE-2026-85282"), registry=registry)
+        assert registry.urls == [] and fetched.entries == []
+
+    def test_a_pypi_project_naming_the_repository_maps_with_its_releases_that_have_files(self) -> None:
+        pypi = {"info": {"name": "aim-sdk-py", "project_urls": {
+            "Website": "https://github.com/opena2a-org/website/tree/main/docs",  # first: another repository's folder
+            "Source": "https://github.com/opena2a-org/agent-identity-management",
+            "Docs": "https://example.com/docs"}},
+            "releases": {"1.0.1": [{"filename": "aim_sdk_py-1.0.1.tar.gz"}], "1.0.2": [], "1.0.4": [{}]}}
+        registry = _Registry({_pypi_url("agent-identity-management"): pypi,
+                              _search_url("agent-identity-management"): {"objects": []}})
+        fetched = _fetch(_record(AIM_CVE), registry=registry)
+        assert [(e["ecosystem"], e["name"], e["mapped_by"]) for e in fetched.entries] == [
+            ("PyPI", "aim-sdk-py", "registry-repo")]
+        nvd_feed.registry_cache_path().unlink()  # else the answer above is reused
+        only_empty = _Registry({_pypi_url("agent-identity-management"): {**pypi, "releases": {"1.0.2": []}},
+                                _search_url("agent-identity-management"): {"objects": []}})
+        assert _fetch(_record(AIM_CVE), registry=only_empty).entries == []  # 1.0.2 has no files: no release
+
+    def test_a_review_line_names_each_package_s_folder(self) -> None:
+        from agent_audit_kit.commands import update
+
+        lines = update._registry_lines(_fetch(_record(AIM_CVE)).tally)
+        assert ("  opena2a-org / agent-identity-management (CVE-2026-82400): npm @opena2a/aim-sdk "
+                "(in sdk/typescript)") in lines
+
+    def test_a_pypi_project_linking_a_folder_of_the_repository_is_printed(self) -> None:
+        """A link to `/tree/<ref>/<path>` names a folder, as npm's `directory` does,
+        even beside a link to the root."""
+        pypi = {"info": {"name": "aim-sdk-py", "home_page": "https://github.com/opena2a-org/agent-identity-management",
+                         "project_urls": {"Source": "https://github.com/opena2a-org/agent-identity-management/tree/"
+                                                    "main/sdk/python"}},
+                "releases": {"1.0.1": [{"filename": "aim_sdk_py-1.0.1.tar.gz"}]}}
+        registry = _Registry({_pypi_url("agent-identity-management"): pypi,
+                              _search_url("agent-identity-management"): {"objects": []}})
+        fetched = _fetch(_record(AIM_CVE), registry=registry)
+        found = fetched.tally.registry
+        assert fetched.entries == [] and found is not None
+        assert found.reviews == {("opena2a-org", "agent-identity-management"): nvd_feed.Review(
+            [("PyPI", "aim-sdk-py", "sdk/python")], [], [AIM_CVE])}
+
+    def test_another_cna_s_record_is_never_looked_up(self) -> None:
+        vuln = _record(AIM_CVE)
+        vuln["cve"]["sourceIdentifier"] = "disclosure@vulncheck.com"
+        registry = _Registry()
+        fetched = _fetch(vuln, registry=registry)
+        assert registry.urls == [] and fetched.entries == []
+        assert fetched.tally.registry is not None and fetched.tally.registry.records == 0
+        assert fetched.tally.github_unmapped_pairs == Counter()
+
+    def test_a_rejected_record_is_never_looked_up(self) -> None:
+        vuln = _record(AIM_CVE)
+        vuln["cve"]["vulnStatus"] = "Rejected"
+        registry = _Registry()
+        assert _fetch(vuln, registry=registry).entries == [] and registry.urls == []
+
+    def test_lookups_0_asks_nothing_and_counts_the_pairs(self) -> None:
+        registry = _Registry()
+        fetched = _fetch(_record(AIM_CVE), lookups=0, registry=registry)
+        assert registry.urls == [] and fetched.entries == [] and fetched.tally.registry is None
+        assert fetched.tally.github_unmapped_pairs == Counter({("opena2a-org", "agent-identity-management"): 1})
+
+    # -- the cache and the bounds ------------------------------------------------------------------------
+
+    def test_answers_are_cached_in_aak_home_with_their_read_date(self) -> None:
+        _fetch(_record(AIM_CVE))
+        path = nvd_feed.registry_cache_path()
+        assert path.parent == advisory_feed.cache_path().parent
+        data = json.loads(path.read_text())
+        assert data["schema"] == "registry-repo-cache-v1" and list(data["pairs"]) == [AIM_REPO]
+        answer = data["pairs"][AIM_REPO]
+        assert answer["read_at"] == "2026-12-11T10:30:00Z" and answer["unread"] == []
+        assert [(c["ecosystem"], c["name"], c["repo"], c["folder"]) for c in answer["candidates"]] == [
+            ("npm", "@opena2a/aim-sdk", AIM_REPO, "sdk/typescript")]
+        registry = _Registry()
+        again = _fetch(_record(AIM_CVE), registry=registry, now=DEC_11 + timedelta(days=30))
+        found = again.tally.registry
+        assert registry.urls == [] and again.entries == [] and found is not None
+        assert (found.cached, found.review) == (1, 1)
+        assert found.reviews[("opena2a-org", "agent-identity-management")].candidates == [
+            ("npm", "@opena2a/aim-sdk", "sdk/typescript")]
+        later = _Registry()
+        _fetch(_record(AIM_CVE), registry=later, now=DEC_11 + timedelta(days=30, seconds=1))
+        assert len(later.urls) == 4  # past 30 days the repository is read again
+
+    def test_a_failed_read_is_counted_not_cached_and_retried_with_a_back_off(self) -> None:
+        sleeps: list[float] = []
+        registry = _Registry({_search_url("agent-identity-management"): _http_error(503)})
+        fetched = _fetch(_record(AIM_CVE), registry=registry, sleeps=sleeps)
+        found = fetched.tally.registry
+        assert found is not None
+        assert (found.read, found.failed, found.unread, found.mapped, found.requests) == (0, 1, 1, 0, 5)
+        interval, backoff = nvd_feed.REGISTRY_INTERVAL, nvd_feed.REGISTRY_BACKOFF
+        assert sleeps == [interval, interval, backoff, interval, backoff * 2, interval]
+        assert fetched.entries == [] and not nvd_feed.registry_cache_path().exists()
+
+    def test_a_retried_read_that_succeeds_maps(self) -> None:
+        url = _search_url("agent-identity-management")
+        recorded = gzip.decompress((REGISTRY / "npmsearch__agent-identity-management.json.gz").read_bytes())
+        fetched = _fetch(_record(AIM_CVE), registry=_Registry({url: [_http_error(429), recorded], **_aim_at_root()}))
+        assert [e["id"] for e in fetched.entries] == [AIM_CVE]
+
+    # Ids given: on Python 3.9 pytest asks an HTTPError with no body for `__name__`,
+    # which its tempfile wrapper answers with KeyError, failing collection.
+    @pytest.mark.parametrize("answer", [b"<html>", _http_error(400)], ids=["html", "http-400"])
+    def test_an_answer_that_is_not_a_document_fails_at_once(self, answer: object) -> None:
+        registry = _Registry({_npm_url("@opena2a/aim-sdk"): answer})
+        found = _fetch(_record(AIM_CVE), registry=registry).tally.registry
+        assert found is not None and (found.failed, found.requests) == (1, 4)
+
+    def test_a_package_document_over_the_byte_bound_is_listed_unread(self) -> None:
+        registry = _Registry({_npm_url("@opena2a/aim-sdk"): b" " * (nvd_feed.REGISTRY_MAX_BYTES + 1)})
+        fetched = _fetch(_record(AIM_CVE), registry=registry)
+        found = fetched.tally.registry
+        assert fetched.entries == [] and found is not None
+        assert found.reviews == {("opena2a-org", "agent-identity-management"): _review(
+            [], [AIM_CVE], ("@opena2a/aim-sdk",))}
+
+    def test_the_byte_bound_is_ten_million_at_its_edge(self) -> None:
+        assert nvd_feed.REGISTRY_MAX_BYTES == 10_000_000
+        assert len(nvd_feed._read_capped(io.BytesIO(b"x" * 10_000_000))) == 10_000_000
+        with pytest.raises(nvd_feed._TooLarge):
+            nvd_feed._read_capped(io.BytesIO(b"x" * 10_000_001))
+
+    def test_a_search_over_the_byte_bound_fails_the_repository(self) -> None:
+        registry = _Registry({_search_url("agent-identity-management"): b" " * 10_000_001})
+        found = _fetch(_record(AIM_CVE), registry=registry).tally.registry
+        assert found is not None and (found.failed, found.unread) == (1, 1)
+
+    def test_the_cache_file_bound_is_twenty_million_at_its_edge(self, tmp_path: Path) -> None:
+        assert nvd_feed.REGISTRY_CACHE_MAX_BYTES == 20_000_000
+        answer = {"read_at": "2026-12-10T00:00:00Z", "candidates": [], "unread": []}
+        body = json.dumps({"schema": nvd_feed.REGISTRY_CACHE_SCHEMA, "pairs": {AIM_REPO: answer}}).encode()
+        path = tmp_path / "cache.json"
+        path.write_bytes(body + b" " * (20_000_000 - len(body)))  # bytes: no newline translation
+        assert list(nvd_feed.load_registry_cache(path, DEC_11)) == [AIM_REPO]
+        path.write_bytes(body + b" " * (20_000_001 - len(body)))
+        assert nvd_feed.load_registry_cache(path, DEC_11) == {}
+
+    def test_a_cache_that_grows_past_its_bound_after_its_size_is_read_is_not_read(
+            self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        answer = {"read_at": "2026-12-10T00:00:00Z", "candidates": [], "unread": []}
+        body = json.dumps({"schema": nvd_feed.REGISTRY_CACHE_SCHEMA, "pairs": {AIM_REPO: answer}}).encode()
+        path = tmp_path / "cache.json"
+        path.write_bytes(body + b" " * (20_000_001 - len(body)))
+        real = Path.stat
+
+        def stat(self: Path, *args: Any, **kwargs: Any) -> os.stat_result:
+            found = real(self, *args, **kwargs)
+            if self != path:
+                return found
+            return os.stat_result((found.st_mode, found.st_ino, found.st_dev, found.st_nlink, found.st_uid,
+                                   found.st_gid, len(body), int(found.st_atime), int(found.st_mtime),
+                                   int(found.st_ctime)))
+
+        monkeypatch.setattr(Path, "stat", stat)
+        assert path.stat().st_size == len(body)
+        assert nvd_feed.load_registry_cache(path, DEC_11) == {}
+
+    @pytest.mark.parametrize("pairs, kept", [
+        ({AIM_REPO: {"read_at": "2026-12-10T00:00:00Z", "candidates": [], "unread": []}}, [AIM_REPO]),
+        ({AIM_REPO: {"read_at": "2026-11-11T10:30:00Z", "candidates": [], "unread": []}}, [AIM_REPO]),  # 30 days
+        ({AIM_REPO: {"read_at": "2026-11-11T10:29:59Z", "candidates": [], "unread": []}}, []),
+        ({AIM_REPO: {"read_at": "2026-12-12T10:30:00Z", "candidates": [], "unread": []}}, [AIM_REPO]),
+        ({AIM_REPO: {"read_at": "2026-12-12T10:30:01Z", "candidates": [], "unread": []}}, []),  # past a day ahead
+        ({AIM_REPO: {"read_at": "yesterday", "candidates": [], "unread": []}}, []),
+        ({AIM_REPO: {"read_at": "2026-12-10T00:00:00Z", "candidates": [], "unread": 5}}, []),
+        ({AIM_REPO: {"read_at": "2026-12-10T00:00:00Z", "candidates": [], "unread": [["npm"]]}}, []),
+        ({AIM_REPO: {"read_at": "2026-12-10T00:00:00Z", "unread": [],
+                     "candidates": [{"ecosystem": "Go", "name": "x", "repo": "", "folder": ""}]}}, []),
+        ({AIM_REPO: {"read_at": "2026-12-10T00:00:00Z", "unread": [],
+                     "candidates": [{"ecosystem": "npm", "name": "x", "repo": "", "folder": ""}]}}, [AIM_REPO]),
+        ({AIM_REPO: {"read_at": "2026-12-10T00:00:00Z", "unread": [],
+                     "candidates": [{"ecosystem": "npm", "name": "x", "repo": ""}]}}, []),  # no folder
+        ({AIM_REPO: {"read_at": "2026-12-10T00:00:00Z", "unread": [],
+                     "candidates": [{"ecosystem": "npm", "name": "x", "repo": "", "folder": None}]}}, []),
+        ([AIM_REPO], []),
+    ])
+    def test_a_cached_answer_not_of_the_cache_s_shape_or_age_is_dropped(self, tmp_path: Path, pairs: object,
+                                                                         kept: list[str]) -> None:
+        path = tmp_path / "cache.json"
+        path.write_bytes(json.dumps({"schema": nvd_feed.REGISTRY_CACHE_SCHEMA, "pairs": pairs}).encode())
+        assert list(nvd_feed.load_registry_cache(path, DEC_11)) == kept
+
+    @pytest.mark.parametrize("body", [b"{", b"[]", b'{"schema": "registry-repo-cache-v0", "pairs": {}}'])
+    def test_a_damaged_cache_costs_only_lookups(self, tmp_path: Path, body: bytes) -> None:
+        path = tmp_path / "cache.json"
+        path.write_bytes(body)
+        assert nvd_feed.load_registry_cache(path, DEC_11) == {}
+        assert nvd_feed.load_registry_cache(tmp_path, DEC_11) == {}  # a directory
+
+    # -- reading what a package's metadata names ---------------------------------------------------------
+
+    @pytest.mark.parametrize("value, expected", [
+        ({"type": "git", "url": "git+https://github.com/CircleCI-Public/mcp-server-circleci.git"}, CIRCLECI_REPO),
+        ({"url": "git+https://github.com/opena2a-org/agent-identity-management.git", "directory": "sdk/typescript"},
+         AIM_REPO),
+        ("https://github.com/agentfront/enclave/tree/main/libs/core", ENCLAVE_REPO),
+        ("https://github.com/agentfront/enclave/issues", ENCLAVE_REPO),
+        ("github:agentfront/enclave", ENCLAVE_REPO),
+        ("agentfront/enclave", ENCLAVE_REPO),
+        ("https://gitlab.com/group/sub/project", "gitlab.com/group/sub/project"),
+        ("https://github.com/agentfront", ""),
+        ({"url": 5}, ""), (None, ""), ("", ""),
+    ])
+    def test_the_repository_a_package_names(self, value: object, expected: str) -> None:
+        assert nvd_feed._repository(value) == expected
+
+    @pytest.mark.parametrize("value, expected", [
+        ({"url": "git+https://github.com/opena2a-org/agent-identity-management.git", "directory": "sdk/typescript"},
+         "sdk/typescript"),
+        ({"url": "git+https://github.com/misskey-dev/misskey.git", "directory": "./packages/misskey-js/"},
+         "packages/misskey-js"),
+        ({"url": "x", "directory": "libs//core"}, "libs/core"), ({"url": "x", "directory": "sdk\\ts"}, "sdk/ts"),
+        ({"url": "x", "directory": "."}, ""), ({"url": "x", "directory": "./"}, ""), ({"url": "x", "directory": "/"}, ""),
+        ({"url": "https://github.com/a/b/tree/main/sdk", "directory": ""}, ""),  # `directory` is read first
+        ({"url": "https://github.com/a/b/tree/main/sdk", "directory": 5}, "sdk"),
+        ({"type": "git", "url": "git+https://github.com/CircleCI-Public/mcp-server-circleci.git"}, ""),
+        ("https://github.com/opena2a-org/agent-identity-management/tree/main/sdk/python", "sdk/python"),
+        ("https://github.com/agentfront/enclave/tree/main", ""),
+        ("https://github.com/agentfront/enclave/tree/main/", ""),
+        ("https://github.com/agentfront/enclave/blob/main/libs/core/README.md", ""),
+        ("https://gitlab.com/group/project/-/tree/main/sdk", ""), ("https://codeberg.org/o/r/tree/main/sdk", ""),
+        ("github:agentfront/enclave", ""), (None, ""), ({"url": 5}, ""), ("", ""),
+    ])
+    def test_the_folder_a_package_names(self, value: object, expected: str) -> None:
+        assert nvd_feed._folder(value) == expected
+
+    @pytest.mark.parametrize("vendor, product, expected", [
+        ("CircleCI-Public", "mcp-server-circleci", (CIRCLECI_REPO, "CircleCI-Public", "mcp-server-circleci")),
+        (" agentfront ", "enclave", (ENCLAVE_REPO, "agentfront", "enclave")),
+        ("Microsoft", "Windows 11 Version 24H2", None),
+        ("-owner", "x", None), ("owner", "..", None), ("owner", None, None), ("", "x", None),
+    ])
+    def test_github_repo(self, vendor: str, product: object, expected: object) -> None:
+        assert nvd_feed.github_repo({"vendor": vendor, "product": product}) == expected
+
+    # -- `aak update` --------------------------------------------------------------------------------
+
+    def test_aak_update_prints_github_s_pairs_and_the_review_rows(self, offline_osv: None,
+                                                                    monkeypatch: pytest.MonkeyPatch,
+                                                                    tmp_path: Path) -> None:
+        windows = {"cve": {"id": "CVE-2026-90011", "sourceIdentifier": "secure@microsoft.com", "affected": [
+            {"source": "x", "affectedData": [{"vendor": "Microsoft", "product": "Windows 11", "versions": [
+                {"version": "10.0.0", "lessThan": "10.0.26100", "versionType": "custom", "status": "affected"}]}]}]}}
+        vulns = [*(_record(cve) for cve in CIRCLECI_CVES), _record(AUTHFETCH_CVE), _record(SQLITE_CVE), windows]
+        monkeypatch.setattr(nvd_feed, "_default_opener", lambda: _route(_Opener(_page(vulns, 8)), _Registry()))
+        without_circleci = _rows_without(CIRCLECI_REPO)
+        monkeypatch.setattr(nvd_feed, "load_package_map", lambda path=nvd_feed.PACKAGE_MAP: without_circleci)
+        result = CliRunner().invoke(cli, ["update", "--nvd-days", "2"])
+        assert result.exit_code == 0, result.output
+        lines = result.output.splitlines()
+        assert ("Asking npm and PyPI about 3 repositories GitHub's CNA names with no package "
+                "(one request a second)...") in lines
+        assert ("GitHub's CNA: 7 records name a repository and no package that maps. OSV lists 0 of them; for the "
+                "other 7, npm and PyPI were asked about 3 repositories: 0 answered from the cache, 3 read in 13 "
+                "requests, 0 could not be read and 0 wait for the next update (--registry-lookups).") in lines
+        assert ("Of those 7 records, 1 map to the one package whose own metadata names the repository's root and "
+                "has a release in the range (registry-repo), 5 have several such packages or one in a folder of the "
+                "repository, 1 find only packages that name no repository (unverifiable) and 0 wait for their "
+                "repository to be read.") in lines
+        assert ("GitHub's CNA (vendor, product) pairs mapped to nothing, OSV's CVEs aside: CircleCI-Public / "
+                "mcp-server-circleci (4); isaacgounton / sqlite-mcp-server (1); ymw0407 / auth-fetch-mcp (1).") in lines
+        review = lines.index("Repositories no package maps alone (several name them and have a release in the "
+                             "range, or one does from a folder of the repository), for a reviewed row in "
+                             "data/cna_package_map.json:")
+        assert lines[review + 1:review + 3] == [
+            "  CircleCI-Public / mcp-server-circleci (CVE-2026-95854, CVE-2026-95855, CVE-2026-95856, "
+            "CVE-2026-95857): npm @circleci/mcp-server-circleci, npm @iflow-mcp/mcp-server-circleci, "
+            "npm @mseep/mcp-server-circleci",
+            "  ymw0407 / auth-fetch-mcp (CVE-2026-77625): npm auth-fetch-mcp, npm @iflow-mcp/ymw0407-auth-fetch-mcp",
+        ]
+        assert "Microsoft / Windows 11 (1)" in result.output  # all CNAs' line, as before
+        assert [e["id"] for e in _cached()["nvd"] if e["name"] == CIRCLECI] == ["CVE-2026-95858"]
+        (tmp_path / "package-lock.json").write_text(json.dumps({"lockfileVersion": 3, "packages": {
+            "": {"name": "x"}, f"node_modules/{CIRCLECI}": {"version": "0.19.1"}}}, indent=2))
+        findings, _ = scan(tmp_path)
+        assert [(f.rule_id, f.severity) for f in findings] == [(RULE, Severity.CRITICAL)]
+        assert "CVE-2026-95858" in findings[0].evidence
+
+    def test_aak_update_asks_nothing_about_a_cve_osv_lists(self, offline_osv: None,
+                                                          monkeypatch: pytest.MonkeyPatch) -> None:
+        listed = _record(AIM_CVE)
+        listed["cve"]["id"] = "CVE-2026-9002"  # the CVE the OSV export `_osv` serves aliases
+        registry = _Registry()
+        monkeypatch.setattr(nvd_feed, "_default_opener", lambda: _route(_Opener(_page([listed], 1)), registry))
+        without_aim = _rows_without(AIM_REPO)
+        monkeypatch.setattr(nvd_feed, "load_package_map", lambda path=nvd_feed.PACKAGE_MAP: without_aim)
+        result = CliRunner().invoke(cli, ["update", "--nvd-days", "2"])
+        assert result.exit_code == 0, result.output
+        assert registry.urls == []
+        assert ("GitHub's CNA: 1 records name a repository and no package that maps. OSV lists 1 of them; for the "
+                "other 0, npm and PyPI were asked about 0 repositories") in result.output
+
+    def test_aak_update_with_lookups_0_reads_no_registry(self, offline_osv: None,
+                                                        monkeypatch: pytest.MonkeyPatch) -> None:
+        nvd = _Opener(_page([_record(SQLITE_CVE)], 1))
+        monkeypatch.setattr(nvd_feed, "_default_opener", lambda: nvd)
+        result = CliRunner().invoke(cli, ["update", "--nvd-days", "2", "--registry-lookups", "0"])
+        assert result.exit_code == 0, result.output
+        assert len(nvd.requests) == 1 and "npm and PyPI" not in result.output
+        assert ("GitHub's CNA (vendor, product) pairs mapped to nothing, OSV's CVEs aside: "
+                "isaacgounton / sqlite-mcp-server (1).") in result.output
+
+    def test_a_registry_outage_does_not_fail_the_update(self, offline_osv: None,
+                                                        monkeypatch: pytest.MonkeyPatch) -> None:
+        registry = _Registry({_search_url("sqlite-mcp-server"): urllib.error.URLError("offline")})
+        monkeypatch.setattr(nvd_feed, "_default_opener",
+                            lambda: _route(_Opener(_page([_record(SQLITE_CVE)], 1)), registry))
+        result = CliRunner().invoke(cli, ["update", "--nvd-days", "2"])
+        assert result.exit_code == 0, result.output
+        assert "1 could not be read" in result.output and "1 wait for their repository to be read." in result.output
+
+    def test_the_option_s_default_is_the_module_s_bound(self) -> None:
+        from agent_audit_kit.commands import update
+
+        assert update._REGISTRY_LOOKUPS == nvd_feed.REGISTRY_LOOKUPS == 100
+        (option,) = [p for p in update.update_cmd.params if p.name == "registry_lookups"]
+        assert option.default == nvd_feed.REGISTRY_LOOKUPS
