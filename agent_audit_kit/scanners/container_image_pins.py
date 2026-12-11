@@ -1794,6 +1794,37 @@ _PINS: tuple[_ImagePin, ...] = (
         "1.4.0).",
         ("CVE-2026-149088",), floating_affected=True,
     ),
+    # --- 2026-12-11: records the 7 to 11 Dec orders name ---
+    # AIO Sandbox (agent-infra/sandbox): the nginx gateway's static-file exemption matches
+    # `$request_uri`, query string included, so `?x=.json` on a protected GET (file download,
+    # the shell WebSocket) skips the API-key check (CVE-2026-147579, CRITICAL, VulnCheck).
+    # NVD names releases through 1.11.0, the newest; issue 261 is open and the commits after
+    # v1.11.0 touch docs only, so there is no fixed release and the floor is the next patch.
+    # The README runs either image. GHCR's `latest` was the 1.11.0 digest on 2026-12-11, and
+    # no build is fixed, so `latest` is reported on both; the Volcengine tags were not read.
+    _ImagePin(
+        "AAK-AIOSANDBOX-CVE-2026-147579-001", "AIO Sandbox", "ghcr.io/agent-infra/sandbox",
+        (1, 11, 1), "up to and including 1.11.0",
+        "No fixed release yet: keep the sandbox's port off every network you do not trust.",
+        ("CVE-2026-147579",), floating_affected=True,
+    ),
+    _ImagePin(
+        "AAK-AIOSANDBOX-CVE-2026-147579-001", "AIO Sandbox",
+        "enterprise-public-cn-beijing.cr.volces.com/vefaas-public/all-in-one-sandbox",
+        (1, 11, 1), "up to and including 1.11.0",
+        "No fixed release yet: keep the sandbox's port off every network you do not trust.",
+        ("CVE-2026-147579",), floating_affected=True,
+    ),
+    # PasteGuard (ghcr.io/sgasser/pasteguard): wildcard CORS on the /openai, /anthropic and
+    # /codex proxy routes lets a page the operator visits send requests through the proxy and
+    # read the answers, with the configured provider key attached when fallback is on
+    # (CVE-2026-86998, HIGH, GHSA-q94x-p9rc-q89f). Fixed in 0.9.2 (09d052fd, PR 163). GHCR
+    # carries 0.1.0 to 0.11.0, the 0.1.0 to 0.4.2 lines also as `-en` and `-eu` builds, which
+    # read as their version; `latest` was 0.11.0 on 2026-12-11, fixed. Not an MCP surface.
+    _ImagePin(
+        "AAK-PASTEGUARD-CVE-2026-86998-001", "PasteGuard", "ghcr.io/sgasser/pasteguard",
+        (0, 9, 2), "below 0.9.2", "Fixed in 0.9.2.", ("CVE-2026-86998",),
+    ),
 )
 
 _MAX_FILE_BYTES = 2_000_000
