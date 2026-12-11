@@ -1069,6 +1069,13 @@ def github_repo(affected: dict[str, Any]) -> tuple[str, str, str] | None:
     return _repo_key(f"https://github.com/{vendor}/{product}"), vendor, product
 
 
+def _on_github(key: str) -> bool:
+    """Is a repository key, as `_repo_key` writes it, on github.com? Compares the host
+    part whole, not a prefix of the text."""
+    host, sep, _ = key.partition("/")
+    return bool(sep) and host == "github.com"
+
+
 def _repository(value: object) -> str:
     """The repository a package's metadata names, as `_repo_key` writes it, cut to
     `github.com/<owner>/<name>` on GitHub (a `/tree/main/sdk` or `/issues` path is the
@@ -1084,7 +1091,7 @@ def _repository(value: object) -> str:
     elif _NPM_SHORTHAND_RE.fullmatch(text):
         text = "github.com/" + text
     key = _repo_key(text)
-    if not key.startswith("github.com/"):
+    if not _on_github(key):
         return key
     parts = key.split("/")
     if len(parts) < 3 or not parts[1] or not parts[2]:
@@ -1102,7 +1109,7 @@ def _folder(value: object) -> str:
         url = value.get("url") if isinstance(value, dict) else value
         key = _repo_key(url)
         parts = key.split("/")
-        path = "/".join(parts[5:]) if key.startswith("github.com/") and len(parts) > 5 and parts[3] == "tree" else ""
+        path = "/".join(parts[5:]) if _on_github(key) and len(parts) > 5 and parts[3] == "tree" else ""
     return "/".join(part for part in path.replace("\\", "/").split("/") if part not in ("", "."))
 
 

@@ -1644,7 +1644,9 @@ class TestRepositoryOnlyRecords:
         fetched = _fetch(_record(AIM_CVE), registry=_Registry({url: [_http_error(429), recorded], **_aim_at_root()}))
         assert [e["id"] for e in fetched.entries] == [AIM_CVE]
 
-    @pytest.mark.parametrize("answer", [b"<html>", _http_error(400)])
+    # Ids given: on Python 3.9 pytest asks an HTTPError with no body for `__name__`,
+    # which its tempfile wrapper answers with KeyError, failing collection.
+    @pytest.mark.parametrize("answer", [b"<html>", _http_error(400)], ids=["html", "http-400"])
     def test_an_answer_that_is_not_a_document_fails_at_once(self, answer: object) -> None:
         registry = _Registry({_npm_url("@opena2a/aim-sdk"): answer})
         found = _fetch(_record(AIM_CVE), registry=registry).tally.registry
