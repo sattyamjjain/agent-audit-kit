@@ -187,6 +187,7 @@ _OPTIONAL_SCANNERS: list[tuple[str, str, list[str]]] = [
     ("mcp_db_login_auth", "Database-login authentication, password-free pg_hba lines, AIDB MCP endpoint (CVE-2026-141488)", []),
     ("pq_server_config", "Server, proxy and SSH configs that leave no post-quantum key exchange", []),
     ("startup_hooks", "Python startup hooks (.pth, .start, sitecustomize), npm install scripts (litellm 1.107.0) and conftest.py environment flows", []),
+    ("mcp_hidden_loader", "Hidden loaders in Python source: a hidden interpreter fed code over stdin, VirtualAlloc with CreateThread (MIOU fake MCP servers)", []),
     ("malicious_releases", "Known malicious releases from the offline feed (OSV MAL- records, image digests)",
      _HOST_KWARGS),
     ("malicious_extensions", "Installed editor extensions the malicious-release feed lists (Cursor, VS Code)",

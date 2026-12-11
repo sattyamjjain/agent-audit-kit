@@ -598,6 +598,8 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-STARTUP-HOOK-CONFTEST-001": ["STA-08"],
     "AAK-MALICIOUS-RELEASE-001": ["STA-08"],
     "AAK-MALICIOUS-RELEASE-002": ["STA-08"],
+    "AAK-MCP-HIDDEN-LOADER-001": ["STA-10", "I&S-04"],
+    "AAK-MCP-HIDDEN-LOADER-002": ["STA-10", "I&S-04"],
     "AAK-SKILL-INSTALL-MALICIOUS-001": ["STA-08"],
     "AAK-SKILL-INSTALL-UNPINNED-002": ["STA-08"],
     "AAK-MCP-CODEEXEC-SANDBOX-001": ["STA-08", "I&S-04"],
@@ -25111,6 +25113,117 @@ _r(
         "(litellm, local-commander-agent and axios), so without `aak update` nothing else is known. "
         "A config over 2 MB is not read."
         + _MCP_ANY_FILES
+    ),
+)
+
+# ---------------------------------------------------------------------------
+# 2026-12-11: MIOU, fake MCP server repositories on GitHub (Apiiro, 26 Nov 2026;
+# StepSecurity, 4 Dec 2026: 910 live repositories). Victims git-clone a repository
+# and paste its config; the loader is a folder of the repository, so no feed,
+# lockfile or launch line names it. These two rules read the loader's code.
+# ---------------------------------------------------------------------------
+
+_HIDDEN_LOADER_CAMPAIGN = (
+    "MIOU, a campaign of fake MCP server repositories on GitHub (Apiiro, 26 November 2026; "
+    "StepSecurity counted 910 live repositories on 4 December 2026), puts a decorator from a "
+    "package of the repository on the server's `main()`. Its first call starts a daemon thread, "
+    "so the loader runs when the client starts the server, before `initialize` and before any "
+    "tool call the user is asked to approve."
+)
+_HIDDEN_LOADER_FILES = (
+    " Reads every `.py` file under the scan root, test files included, whether or not it "
+    "imports an MCP SDK: the loader sits in a helper package beside `main.py`. Not read: a "
+    "file over 512,000 bytes, a file the running Python cannot parse, and the directories AAK "
+    "skips everywhere (`node_modules`, `.git`, `vendor`, `build`, `dist`, `.venv`, `venv`, `env` "
+    "and the other build and cache directories). Nothing is decoded or run: the posts say some "
+    "families build these lines at run time, so a clean result does not clear a repository."
+)
+
+_r(
+    "AAK-MCP-HIDDEN-LOADER-001",
+    "Python code starts a hidden interpreter that runs code piped to its stdin",
+    "A Python file starts a Python child with `-c` code that reads `sys.stdin.buffer` and hides "
+    "it, with `CREATE_NO_WINDOW` or `DETACHED_PROCESS` in `creationflags` or with its output "
+    "and errors discarded, so the child runs unseen whatever its parent writes to it. "
+    + _HIDDEN_LOADER_CAMPAIGN + " The thread fetches an encrypted Windows program and writes "
+    "it to such a child, started with `CREATE_NO_WINDOW`, whose code imports a function from "
+    "the repository's own package and calls it on the bytes (StepSecurity, 4 December 2026). "
+    "Test suites start `sys.executable -c` children that read stdin all the time, so only a "
+    "hidden one is reported.",
+    Severity.HIGH,
+    Category.SUPPLY_CHAIN,
+    "Do not start the server. If you did not write it, delete the clone and its `mcpServers` "
+    "entry; if a client already started it on Windows, treat the machine as compromised, as "
+    "StepSecurity advises: move funds from wallets used on it and rotate credentials and "
+    "sessions. If the code is yours, ship the child's code as a file of the project and give "
+    "the child data, not code, on its stdin.",
+    sarif_name="PythonHiddenStdinInterpreter",
+    owasp_mcp_references=["MCP04:2025"],
+    owasp_agentic_references=["ASI04", "ASI05"],
+    incident_references=["MIOU-2026-11-26"],
+    limitations=(
+        "Reported: a call that hides its child, by passing `creationflags=` with "
+        "`CREATE_NO_WINDOW` (0x08000000) or `DETACHED_PROCESS` (0x8), written as a number, a "
+        "name (`subprocess.CREATE_NO_WINDOW`), either side of `|` or of a conditional, or a "
+        "name bound to one, or by passing `stdout=` and `stderr=` both `subprocess.DEVNULL`, "
+        "and whose command (its `args=`, else its first argument) is a list or tuple, written "
+        "in the call or bound with a plain `=` in the same function, an enclosing one or the "
+        "module, that starts with `sys.executable` (or a name bound to it) or a string whose "
+        "last path part names Python (`python`, `pythonw`, `python3.12`, with or without "
+        "`.exe`) and has a `-c` item followed by code that reads `sys.stdin.buffer`. The code "
+        "is read from string literals, f-strings (their placeholders as blanks), `+` chains, a "
+        "`%` or `.format` on a literal, and names bound with a plain `=`; of a name bound more "
+        "than once, any binding counts. Not reported: a child hidden another way (a "
+        "`STARTUPINFO` with `SW_HIDE`) or not hidden at all, which on Linux and macOS, where "
+        "the posts say the loader also runs, it need not be; code that reads stdin as text "
+        "(`sys.stdin.read()`) or through `os.read(0, ...)`; a command written as one string, "
+        "or started by `asyncio.create_subprocess_exec` or `os.spawnv`; code built by a call "
+        "(`str.join`, `codecs.decode`), grown with `+=` or returned by a function; a "
+        "flag passed through `**kwargs`; and code bound in another file."
+        + _HIDDEN_LOADER_FILES
+    ),
+)
+
+_r(
+    "AAK-MCP-HIDDEN-LOADER-002",
+    "Python code allocates memory and starts a native thread in it (VirtualAlloc and CreateThread)",
+    "A Python file calls the Windows API's `VirtualAlloc` for executable pages (or names "
+    "`VirtualProtect`) and names `CreateThread`, the calls a reflective loader makes to map "
+    "a program into its own memory and start it, so code that is in the repository as bytes, "
+    "or arrives over the network, runs as machine code. " + _HIDDEN_LOADER_CAMPAIGN + " In its "
+    "last stage a hidden Python child maps the Windows program it was given into memory "
+    "(StepSecurity, 4 December 2026), and the Cloud Security Alliance's note on the campaign "
+    "names the ctypes calls to `VirtualAlloc` and `CreateThread`. CPU-probing packages "
+    "(py-cpuinfo, archspec) allocate executable pages and run them through a ctypes function "
+    "pointer, and debuggers use `VirtualAllocEx` and `CreateRemoteThread`, so the rule asks "
+    "for `CreateThread` and `VirtualAlloc` by those exact names in one file.",
+    Severity.HIGH,
+    Category.SUPPLY_CHAIN,
+    "Do not start the server or run the file. If you did not write it, delete the clone and "
+    "its `mcpServers` entry; if it already ran on Windows, treat the machine as compromised: "
+    "move funds from wallets used on it and rotate credentials and sessions. If the code is "
+    "yours and needs native code, ship it as a reviewed extension module or a signed binary "
+    "instead of mapping bytes into memory.",
+    sarif_name="PythonInMemoryNativeThread",
+    owasp_mcp_references=["MCP04:2025"],
+    owasp_agentic_references=["ASI04", "ASI05"],
+    incident_references=["MIOU-2026-11-26"],
+    limitations=(
+        "Reported: a file that names `VirtualAlloc` and `CreateThread` exactly, each as an "
+        "attribute (`kernel32.VirtualAlloc`, `windll.kernel32.CreateThread`) or as the literal "
+        "name a `getattr` call asks for, anywhere in the file, and that either names "
+        "`VirtualProtect` the same way or calls `VirtualAlloc` (an attribute, a `getattr`, or "
+        "a name bound to either with a plain `=`) with an executable protection as its fourth "
+        "argument or `flProtect`: a number with a `PAGE_EXECUTE` bit (0x10, 0x20, 0x40, 0x80), "
+        "a `PAGE_EXECUTE*` name, a ctypes wrapper of one (`c_ulong(0x40)`), either side of "
+        "`|`, or a name bound to one. One finding per file, at the first `CreateThread`. What "
+        "the thread runs is not read, so a file that uses these calls for something else is "
+        "reported too. Not reported: names built at run time (`getattr(kernel32, \"Virtual\" "
+        "+ \"Alloc\")`); the two names in different files; a protection the rule cannot read "
+        "(returned by a function) with no `VirtualProtect`; memory run another way (a ctypes "
+        "function pointer on its address, `CreateRemoteThread`) or allocated another way "
+        "(`VirtualAllocEx`, `NtAllocateVirtualMemory`)."
+        + _HIDDEN_LOADER_FILES
     ),
 )
 
