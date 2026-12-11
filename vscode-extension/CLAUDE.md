@@ -24,7 +24,7 @@ vscode-extension/
     surfaces.generated.ts # DOCUMENT_PATTERNS and PARTIAL_RULES (fastpath.PARTIAL_RULES), written by scripts/gen_editor_surfaces.py (`make editor-surfaces`); never edit by hand
     sarifReader.ts       # SARIF → diagnostics: loadSarif, applySarifToDiagnostics, registerSarifCommands
     test/                # node:test unit tests of serverCommand.ts, messages.ts and scanView.ts, compiled to out/test/ and left out of the .vsix
-  images/icon.png        # 128x128 Marketplace icon
+  images/icon.png        # 256x256 Marketplace icon, the site mark (scripts/gen-icons.mjs in the website repo)
   LICENSE                # Copy of the root LICENSE
   package.json           # Manifest — contributes.configuration + contributes.commands
   package-lock.json      # Tracked: CI and the release job install with `npm ci` from it; `sync_repo_metadata.py --write` moves its two root version fields with package.json's
