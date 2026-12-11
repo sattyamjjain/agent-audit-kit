@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
-  "last_updated": "2026-12-11T03:42:38Z",
+  "last_updated": "2026-12-11T04:47:48Z",
   "aak_version": "0.7.2",
-  "rule_count": 777,
+  "rule_count": 779,
   "coverage": [
     {
       "asi_id": "ASI01",
@@ -5276,7 +5276,7 @@
     {
       "asi_id": "ASI04",
       "title": "Agentic Supply Chain Vulnerabilities",
-      "rule_density": 441,
+      "rule_density": 443,
       "detection": [
         {
           "mode": "static",
@@ -7502,6 +7502,24 @@
             "AIS-07",
             "IAM-01",
             "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-MCP-HIDDEN-LOADER-001",
+          "severity": "high",
+          "cve_references": [],
+          "aicm_references": [
+            "I&S-04",
+            "STA-10"
+          ]
+        },
+        {
+          "id": "AAK-MCP-HIDDEN-LOADER-002",
+          "severity": "high",
+          "cve_references": [],
+          "aicm_references": [
+            "I&S-04",
+            "STA-10"
           ]
         },
         {
@@ -10303,7 +10321,7 @@
     {
       "asi_id": "ASI05",
       "title": "Unexpected Code Execution (RCE)",
-      "rule_density": 178,
+      "rule_density": 180,
       "detection": [
         {
           "mode": "static",
@@ -11243,6 +11261,24 @@
             "AIS-07",
             "IAM-01",
             "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-MCP-HIDDEN-LOADER-001",
+          "severity": "high",
+          "cve_references": [],
+          "aicm_references": [
+            "I&S-04",
+            "STA-10"
+          ]
+        },
+        {
+          "id": "AAK-MCP-HIDDEN-LOADER-002",
+          "severity": "high",
+          "cve_references": [],
+          "aicm_references": [
+            "I&S-04",
+            "STA-10"
           ]
         },
         {

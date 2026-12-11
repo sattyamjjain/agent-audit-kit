@@ -133,6 +133,7 @@ SCANNER_SURFACES: dict[str, frozenset[str]] = {
     "mcp_fhi": frozenset({"source-js", "source-python"}),
     "mcp_gateway_deploy": frozenset({"container", "mcp-config", "source-other"}),
     "mcp_header_class": frozenset({"source-python"}),
+    "mcp_hidden_loader": frozenset({"source-python"}),
     "mcp_http_noauth_server": frozenset({"config-file", "container", "source-js", "source-python"}),
     "mcp_inspector_cve": frozenset({"source-js"}),
     "mcp_marketplace_fetch": frozenset({"source-js", "source-python"}),

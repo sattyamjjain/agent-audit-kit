@@ -1,6 +1,6 @@
 {
   "_comment": "count = scanner modules the engine registers and runs. unregistered_shims are back-compat re-exports kept so old import paths resolve; they run no detection of their own. count + len(unregistered_shims) == non-private *.py files in agent_audit_kit/scanners/, asserted by scripts/check_counts.py.",
-  "count": 149,
+  "count": 150,
   "scanners": [
     {
       "module": "a2a_code",
@@ -277,6 +277,10 @@
     {
       "module": "mcp_header_class",
       "name": "Request header chooses the class a server imports and runs (CVE-2026-142487)"
+    },
+    {
+      "module": "mcp_hidden_loader",
+      "name": "Hidden loaders in Python source: a hidden interpreter fed code over stdin, VirtualAlloc with CreateThread (MIOU fake MCP servers)"
     },
     {
       "module": "mcp_http_noauth_server",

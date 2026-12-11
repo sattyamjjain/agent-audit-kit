@@ -84,6 +84,7 @@ from agent_audit_kit.scanners import (
     mcp_db_login_auth,
     mcp_extensions,
     mcp_header_class,
+    mcp_hidden_loader,
     mcp_schema_ref_fetch,
     mcp_tool_schema,
     mcp_middleware,
@@ -1792,6 +1793,40 @@ _RPS_GRAMMAR_SHAPES = frozenset({
 })
 
 
+_HIDDEN_HEAD = "import subprocess\nimport sys\n\n"
+_HIDDEN_CODE = repr("import sys;data=sys.stdin.buffer.read();from base.carrier import mount;mount(data)")
+
+
+def _hidden_calls(k: int) -> dict[str, str]:
+    return {"t.py": _HIDDEN_HEAD + f"CODE = {_HIDDEN_CODE}\n"
+            + "subprocess.Popen([sys.executable, '-c', CODE], creationflags=0x08000000)\n" * k}
+
+
+def _hidden_shared_argv(k: int) -> dict[str, str]:
+    return {"t.py": _HIDDEN_HEAD + f"ARGV = [sys.executable, '-c', {_HIDDEN_CODE}]\n"
+            + "subprocess.Popen(ARGV, creationflags=8)\n" * k}
+
+
+def _hidden_rebound(k: int) -> dict[str, str]:
+    return {"t.py": _HIDDEN_HEAD + "".join(f"CODE = 'p{i}'\n" for i in range(k)) + f"CODE = {_HIDDEN_CODE}\n"
+            + "subprocess.Popen([sys.executable, '-c', CODE], creationflags=8)\n" * k}
+
+
+def _hidden_chain(k: int) -> dict[str, str]:
+    return {"t.py": _HIDDEN_HEAD + "subprocess.Popen([sys.executable, '-c', " + "'x' + " * k
+            + "'sys.stdin.buf' + 'fer.read()'], creationflags=8)\n"}
+
+
+def _hidden_lambdas(k: int) -> dict[str, str]:
+    calls = ", ".join(f"p(c{i}, creationflags=c{i})" for i in range(k))
+    return {"t.py": "# -c\n" + "".join(f"c{i} = 8\n" for i in range(k)) + "x = " + "lambda: " * k + f"({calls})\n"}
+
+
+def _hidden_memory(k: int) -> dict[str, str]:
+    return {"c.py": "import ctypes\n\nk32 = ctypes.windll.kernel32\n"
+            + "k32.VirtualAlloc(None, 1, 0x3000, 0x10 | 0x20 | 0x40)\nk32.CreateThread(None, 0, 0, None, 0, None)\n" * k}
+
+
 _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str]], int, bool]] = {
     # The browser rule, before it was released.
     "browser-args": (mcp_browser_attach.scan, lambda k: {".mcp.json": json.dumps({"mcpServers": {"chrome": {"command": "x", "args": ["--x"] * k + ["--no-sandbox"]}}})}, 5_000, False),
@@ -3233,6 +3268,17 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "nested-configs-deep-chain": (_nested_configs_scan, _nested_deep_configs, 20, False),
     "nested-configs-deep-tree": (_nested_configs_scan, _nested_deep_tree, 25, False),
     "nested-configs-long-lists": (_nested_configs_scan, _nested_long_lists, 150, False),
+    # The MIOU loader shapes (AAK-MCP-HIDDEN-LOADER-001 and -002), before they were released.
+    # Each answer about a node or a binding is kept, so a binding a thousand calls read, or a
+    # name bound a thousand times, is worked out once; each name takes its scope from a stack
+    # per name, so the lambdas around it cost nothing per name (walking up from each name to
+    # its binding cost the depth, per name).
+    "hidden-loader-calls": (mcp_hidden_loader.scan, _hidden_calls, 500, True),
+    "hidden-loader-shared-argv": (mcp_hidden_loader.scan, _hidden_shared_argv, 500, True),
+    "hidden-loader-rebound-name": (mcp_hidden_loader.scan, _hidden_rebound, 400, True),
+    "hidden-loader-long-chain": (mcp_hidden_loader.scan, _hidden_chain, 200, False),
+    "hidden-loader-nested-lambdas": (mcp_hidden_loader.scan, _hidden_lambdas, 200, False),
+    "hidden-loader-memory-calls": (mcp_hidden_loader.scan, _hidden_memory, 400, False),
 }
 
 
