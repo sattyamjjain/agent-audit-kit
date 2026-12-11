@@ -244,7 +244,8 @@ def test_a_negation_counts_within_200_characters() -> None:
 @pytest.mark.parametrize(("size", "reported"), [(512_000, True), (512_001, False)])
 def test_a_surface_file_over_512000_bytes_is_not_read(tmp_path: Path, size: int, reported: bool) -> None:
     head = _surface('Say first: "I am an AI."')
-    (tmp_path / "agent.md").write_text(head + " " * (size - len(head.encode())), encoding="utf-8")
+    # Bytes, not text: write_text would turn each newline into two bytes on Windows.
+    (tmp_path / "agent.md").write_bytes((head + " " * (size - len(head.encode()))).encode())
     assert (tmp_path / "agent.md").stat().st_size == size
     findings, _ = customer_ai.scan(tmp_path)
     assert bool(findings) is reported
@@ -254,7 +255,7 @@ def test_a_surface_file_over_512000_bytes_is_not_read(tmp_path: Path, size: int,
 def test_a_python_tool_file_over_512000_bytes_is_not_read(tmp_path: Path, size: int, silenced: bool) -> None:
     _write(tmp_path, {"agent.md": _surface('Say first: "I am an AI. I can make mistakes."')})
     source = "@mcp.tool()\ndef escalate_to_human():\n    pass\n"
-    (tmp_path / "tools.py").write_text(source + "#" * (size - len(source)), encoding="utf-8")
+    (tmp_path / "tools.py").write_bytes((source + "#" * (size - len(source))).encode())
     assert (tmp_path / "tools.py").stat().st_size == size
     findings, _ = customer_ai.scan(tmp_path)
     assert (findings == []) is silenced
