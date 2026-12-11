@@ -364,7 +364,8 @@ def emit_report_pdf(
     inline = ap.get("remote_inline_credential", {})
     story.append(Paragraph("<b>Authentication posture (2026-07-28 profile)</b>", styles["Heading2"]))
     story.append(Paragraph(
-        f"No authentication: {_number(na.get('n'))} of {n:,} ({na.get('pct')}%). "
+        "No credential or recognised auth header for a remote server, read from the config alone: "
+        f"{_number(na.get('n'))} of {n:,} ({na.get('pct')}%). "
         f"RFC 9728 PRM discovery: {_number(ap.get('rfc9728_prm_discovery', {}).get('n'))} of {n:,}. "
         f"Remote configs with a credential field in the config: {_number(inline.get('n'))} of "
         f"{_number(inline.get('denominator'))} ({inline.get('pct')}%), a literal or an env-var "
