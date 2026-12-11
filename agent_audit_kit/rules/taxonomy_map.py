@@ -301,7 +301,8 @@ EXPLICIT: dict[str, dict[str, tuple[str, ...]]] = {
     "AAK-TELEMETRY-OFF-001": {MAESTRO_FIELD: ("MAESTRO-L3", "MAESTRO-L5")},
     # Statutory duties that match a NIST AI 600-1 risk.
     **_rows(("AAK-AIACT50-001", "AAK-HEALTHCARE-AI-001", "AAK-HEALTHCARE-AI-002",
-             "AAK-HEALTHCARE-AI-003", "AAK-HEALTHCARE-AI-004"), nist=("NIST-600-1-07",)),
+             "AAK-HEALTHCARE-AI-003", "AAK-HEALTHCARE-AI-004", "AAK-CUSTOMER-AI-001",
+             "AAK-CUSTOMER-AI-002"), nist=("NIST-600-1-07",)),
     **_rows(("AAK-AIACT50-002", "AAK-AIACT50-003"), nist=("NIST-600-1-08",)),
     "AAK-HEALTHCARE-AI-005": {NIST: ("NIST-600-1-03",)},
     **_rows(("AAK-STATE-PRIVACY-001", "AAK-STATE-PRIVACY-002", "AAK-STATE-PRIVACY-003"),

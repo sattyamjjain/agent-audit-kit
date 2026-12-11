@@ -172,6 +172,9 @@ CROSS_FILE: dict[str, CrossFileRule] = {
     "AAK-GUARDRAIL-001": CrossFileRule(
         "guardrail_config", "reads the rails a NeMo Guardrails config keeps in the files beside it",
     ),
+    "AAK-CUSTOMER-AI-002": CrossFileRule(
+        "customer_ai", "stands down when any MCP config, agent card or Python tool of the project names a handoff to a person",
+    ),
     # Run, on the file alone.
     "AAK-PERM-ASK-BYPASS-001": CrossFileRule(
         "agent_gates", "also reads the README and scripts for a launch line that turns bypass mode on", True,

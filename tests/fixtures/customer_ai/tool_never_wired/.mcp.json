@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "human-handoff": {"command": "true"}
+  }
+}

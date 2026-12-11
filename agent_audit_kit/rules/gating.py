@@ -30,6 +30,11 @@ with the AAK-POISON phrase patterns; it joined the set in the release that added
 it, since no slice has measured those patterns on instructions. AAK-POISON-008
 (HIGH) reads the same instructions, and tool descriptions and MCP server source,
 for a request to send back the host's identity; it joined the set the same way.
+AAK-CUSTOMER-AI-001 (LOW) and AAK-CUSTOMER-AI-002 (MEDIUM) read the persona,
+system-prompt and agent-card files AAK-AIACT50-001 reads, for an AI disclosure
+with no limitation beside it and with no way to reach a person; no slice of
+those files has a number for them, so they joined the set in the release that
+added them and fail no `--fail-on low` or `--fail-on medium` build until one does.
 
 Their severities are unchanged, so scores, SARIF levels and existing
 code-scanning alerts are unchanged too. Only the gates change: ``scan
@@ -109,6 +114,8 @@ HELD: dict[str, Hold] = {
     "AAK-AST03-001": INSTRUCTION_FILES,
     "AAK-AST03-002": INSTRUCTION_FILES,
     "AAK-AST05-001": INSTRUCTION_FILES,
+    "AAK-CUSTOMER-AI-001": INSTRUCTION_FILES,
+    "AAK-CUSTOMER-AI-002": INSTRUCTION_FILES,
     "AAK-POISON-007": INSTRUCTION_FILES,
     "AAK-POISON-008": INSTRUCTION_FILES,
     "AAK-TAINT-JVM-001": UNMEASURED_CODE_FLOW,

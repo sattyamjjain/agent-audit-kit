@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "support-desk": {
+      "command": "node",
+      "args": ["support-desk.js"],
+      "description": "Escalates the conversation to a human agent when the customer asks for one."
+    }
+  }
+}

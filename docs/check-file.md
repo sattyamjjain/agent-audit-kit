@@ -130,6 +130,7 @@ in the console). `aak scan` runs them.
 | `AAK-MCP-SAMPLING-001` | stands down when a consent or elicitation guard is anywhere in the project |
 | `AAK-CLAUDE-WIN-001` | stands down when an ACL-hardening script sits beside the managed settings file |
 | `AAK-GUARDRAIL-001` | reads the rails a NeMo Guardrails config keeps in the files beside it |
+| `AAK-CUSTOMER-AI-002` | stands down when any MCP config, agent card or Python tool of the project names a handoff to a person |
 
 ## Rules a check runs on the file alone
 

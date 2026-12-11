@@ -53,7 +53,7 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
-from typing import Iterable
+from typing import Iterable, NamedTuple
 
 from agent_audit_kit.models import Finding
 from agent_audit_kit.scanners._helpers import in_skip_dir, make_finding, read_text_capped
@@ -160,6 +160,48 @@ def _read(path: Path) -> str:
         return ""
 
 
+class Declaration(NamedTuple):
+    """One place a developer states what a capability is for.
+
+    Attributes:
+        rel: The file's path relative to the project root.
+        text: The declaration: a surface file's whole text, an MCP config's server
+            names and descriptions (`admt_documentation._mcp_descriptions`), or a
+            tool-decorated Python function's name and docstring.
+        kind: `MCP_CONFIG`, `SURFACE_FILE` or `PYTHON_TOOL`.
+    """
+
+    rel: str
+    text: str
+    kind: str
+
+
+MCP_CONFIG = "mcp-config"
+SURFACE_FILE = "surface-file"
+PYTHON_TOOL = "python-tool"
+
+
+def declarations(project_root: Path) -> list[Declaration]:
+    """Every declaration this scanner judges, in the order it judges them.
+
+    Three sources, all of them places a developer states what a capability is
+    for: an agent-surface artifact (`_SURFACE_FILENAME_RE`), an MCP server or tool
+    description, and a tool-decorated function. `customer_ai` reads the same
+    list, so the two agree on what a conversational surface is.
+    """
+    out = [Declaration(rel, blob, MCP_CONFIG) for rel, blob in _mcp_descriptions(project_root)]
+    for path in _iter_files(project_root):
+        rel = path.relative_to(project_root).as_posix()
+        if _SURFACE_FILENAME_RE.match(path.name):
+            text = _read(path)
+            if text:
+                out.append(Declaration(rel, text, SURFACE_FILE))
+        elif path.suffix.lower() == ".py":
+            for blob in _tool_declarations(path):
+                out.append(Declaration(rel, blob, PYTHON_TOOL))
+    return out
+
+
 def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     """Evidence toward Article 50, never a determination that it applies.
 
@@ -172,23 +214,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     findings: list[Finding] = []
     scanned: set[str] = set()
 
-    # (relative path, declaration text). Three sources, all of them places a
-    # developer states what a capability is for: an agent-surface artifact, an
-    # MCP server or tool description, and a tool-decorated function.
-    declarations: list[tuple[str, str]] = []
-    for rel, blob in _mcp_descriptions(project_root):
-        declarations.append((rel, blob))
-    for path in _iter_files(project_root):
-        rel = path.relative_to(project_root).as_posix()
-        if _SURFACE_FILENAME_RE.match(path.name):
-            text = _read(path)
-            if text:
-                declarations.append((rel, text))
-        elif path.suffix.lower() == ".py":
-            for blob in _tool_declarations(path):
-                declarations.append((rel, blob))
-
-    for rel, text in declarations:
+    for rel, text, _kind in declarations(project_root):
         if not text:
             continue
         if _EXEMPT_RE.search(text):
