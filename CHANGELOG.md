@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- AAK-KNOWN-VULN-001, -002 and -003 read CISA's Known Exploited Vulnerabilities catalog. A dependency, launch line or image hit on a KEV-listed record is CRITICAL and names the date CISA added it and the due date, and the bundled feed keeps KEV-listed records in every ecosystem it reads. On 0.7.3 a vite 8.3.6 lockfile gave no vite finding, offline or after `aak update --ecosystems npm`, though CISA added Vite's CVE-2026-140097 to the catalog on 11 December 2026 with a due date of 14 December.
+- `aak update` maps a GitHub-CNA NVD record that names only a repository to an npm package published from a folder of it when the package's name and the folder's last segment both equal the record's product (`registry-repo-folder`: vitejs/vite to npm `vite` in packages/vite); any other folder package still prints for review. An npm document over the 10 MB registry cap is read through npm's abbreviated document and `/<name>/latest` instead of being left unread. A reviewed `data/cna_package_map.json` row maps vitejs/vite to npm `vite`.
+
+### Changed
+
+- `aak update` reads CISA's catalog with one GET into AAK_HOME and keeps the cached or bundled copy, and says which, when it cannot. The wheel ships `data/kev.json` (catalog 2026.12.11), written by `scripts/refresh_bundled_kev.py`, which `make bundled-feeds` now runs first; `make bundled-feeds-check` and release.yml's feed-age job check its age. A missing or unreadable catalog files one INFO `AAK-INTERNAL-SCANNER-FAIL` note, so the scan exits 1 as INCOMPLETE unless `--allow-scanner-failure`.
+- The signed feed bundle (`aak update --export`) carries kev.json, and `aak update --import` on 0.7.3 or older refuses a bundle that does: import a 0.7.4 bundle with 0.7.4 or later.
+- Where a pin rule and AAK-KNOWN-VULN-001 name the same KEV-listed record, both report: the pin at its own severity, the advisory at CRITICAL (LiteLLM 1.83.8 gets AAK-MCP-LITELLM-CVE-2026-40217-001 at HIGH and AAK-KNOWN-VULN-001 at CRITICAL).
+- The bundled advisory feed is rebuilt with the KEV lane: 3,785 OSV and 790 NVD entries for 632 packages (1.9 MB, under the 2.5 MB budget). The lane added 299 OSV and 5 NVD entries in 210 packages outside the agent lane, among them Drupal, Struts, Jenkins, Salt, CefSharp and Vite, so vite's other KEV-listed CVE-2025-31125, MEDIUM on 0.7.3, is now CRITICAL.
+
+### Security
+
+- AAK-RUNTIME-ADV-004 reports uv from 0.1.29 below 0.13.10 for CVE-2026-149508 (NVD, 10 December 2026): uv extracts some ZIP members differently from Python's zipfile, so a crafted package can install code that pip does not see.
+- Three new pins for records published 10 to 12 December: AAK-MCP-SHELLSERVER-CVE-2026-85735-001 (HIGH, PyPI `mcp-shell-server` below 1.1.2: with `git` allowed, a `git -c` key such as `core.fsmonitor` ran a program past the command allowlist), AAK-MCP-CHROMEDEVTOOLSAXI-CVE-2026-102343-001 (HIGH, npm `chrome-devtools-axi` below 0.1.27: a web page reached its loopback bridge by DNS rebinding and drove the browser through its DevTools tools) and AAK-KANBAN-CVE-2026-62678-001 (HIGH, npm `kanban` from 0.1.5 below 0.1.66: a web page reached Kanban's runtime server by DNS rebinding and ran shell commands).
+- 17 more records need no new rule; CHANGELOG.cves.md says what reports each. Left to the advisory feed: concord-mcp (CVE-2026-150263) and Enclave (CVE-2026-129313), which the bundled feed already reports, and, after `aak update`, Nezha (CVE-2026-150307 and CVE-2026-150308), deja-vu (CVE-2026-85991), ServiceStack.AI.Chat (CVE-2026-149482), OpenLore (CVE-2026-87001), axios (CVE-2026-149493) and Convex's two advisories with no CVE (GHSA-p8mc-r577-q897 and GHSA-qw8j-4xj7-6f28). Reported by nothing yet, as their records name no package or image AAK reads at the affected releases: Homarr (CVE-2026-72002), OpenShift Lightspeed (CVE-2026-150496), NextCRM (CVE-2026-102347), Postiz (CVE-2026-150030), fastCRW (CVE-2026-102288) and Agenta (CVE-2026-150261). Open-Generative-AI's desktop app (CVE-2026-147818) is out of scope.
+- The bundled malicious-release feed adds npm `@zebbern/hacktricks-mcp` 0.3.2 (MAL-2026-21794, GHSA-pwmf-wpm2-3jgm, published 12 December 2026), so AAK-MALICIOUS-RELEASE-001 reports it without `aak update`.
+
 ## [0.7.3] - 2026-12-12
 
 ### Added

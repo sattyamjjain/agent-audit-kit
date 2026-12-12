@@ -33,7 +33,10 @@ This runs the whole update first (the same downloads and flags as `aak update`,
 `aak-feeds.tar.gz` and writes `aak-feeds.tar.gz.sha256` beside it. If the update
 fails, nothing is exported: a bundle never carries feeds older than you asked
 for. `--no-refresh` packs the feeds already in `AAK_HOME` and opens no
-connection.
+connection. The bundle carries `kev.json`, the copy of CISA's Known Exploited
+Vulnerabilities catalog that makes a finding on a listed flaw CRITICAL, beside the
+advisory feed; a release before 0.7.4 refuses a bundle that holds it, so import it
+with the same release that exported it, or a later one.
 
 `--sign` also signs the bundle with Sigstore, keyless, into
 `aak-feeds.tar.gz.sigstore.json`. It needs `pip install "agent-audit-kit[verify]"`

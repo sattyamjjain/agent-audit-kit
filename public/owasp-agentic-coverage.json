@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
-  "last_updated": "2026-12-12T08:42:04Z",
+  "last_updated": "2026-12-12T13:41:47Z",
   "aak_version": "0.7.3",
-  "rule_count": 794,
+  "rule_count": 797,
   "coverage": [
     {
       "asi_id": "ASI01",
@@ -227,7 +227,7 @@
     {
       "asi_id": "ASI02",
       "title": "Tool Misuse and Exploitation",
-      "rule_density": 230,
+      "rule_density": 231,
       "detection": [
         {
           "mode": "static",
@@ -925,6 +925,14 @@
             "I&S-04",
             "STA-08"
           ]
+        },
+        {
+          "id": "AAK-MCP-CHROMEDEVTOOLSAXI-CVE-2026-102343-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-102343"
+          ],
+          "aicm_references": []
         },
         {
           "id": "AAK-MCP-CKAN-CVE-2026-73846-001",
@@ -5332,7 +5340,7 @@
     {
       "asi_id": "ASI04",
       "title": "Agentic Supply Chain Vulnerabilities",
-      "rule_density": 454,
+      "rule_density": 457,
       "detection": [
         {
           "mode": "static",
@@ -5743,6 +5751,14 @@
             "IAM-01",
             "STA-08"
           ]
+        },
+        {
+          "id": "AAK-KANBAN-CVE-2026-62678-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-62678"
+          ],
+          "aicm_references": []
         },
         {
           "id": "AAK-KIMICODE-CVE-2026-139889-001",
@@ -6647,6 +6663,14 @@
             "I&S-04",
             "STA-08"
           ]
+        },
+        {
+          "id": "AAK-MCP-CHROMEDEVTOOLSAXI-CVE-2026-102343-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-102343"
+          ],
+          "aicm_references": []
         },
         {
           "id": "AAK-MCP-CKAN-CVE-2026-73846-001",
@@ -9301,6 +9325,14 @@
           ]
         },
         {
+          "id": "AAK-MCP-SHELLSERVER-CVE-2026-85735-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-85735"
+          ],
+          "aicm_references": []
+        },
+        {
           "id": "AAK-MCP-SIM-CVE-2026-135162-001",
           "severity": "medium",
           "cve_references": [
@@ -10274,7 +10306,8 @@
           "severity": "critical",
           "cve_references": [
             "CVE-2026-119327",
-            "CVE-2026-145650"
+            "CVE-2026-145650",
+            "CVE-2026-149508"
           ],
           "aicm_references": [
             "I&S-04",
@@ -10518,7 +10551,7 @@
     {
       "asi_id": "ASI05",
       "title": "Unexpected Code Execution (RCE)",
-      "rule_density": 186,
+      "rule_density": 188,
       "detection": [
         {
           "mode": "static",
@@ -10884,6 +10917,14 @@
             "I&S-04",
             "STA-08"
           ]
+        },
+        {
+          "id": "AAK-KANBAN-CVE-2026-62678-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-62678"
+          ],
+          "aicm_references": []
         },
         {
           "id": "AAK-LANGCHAIN-003",
@@ -12034,6 +12075,14 @@
           ]
         },
         {
+          "id": "AAK-MCP-SHELLSERVER-CVE-2026-85735-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-85735"
+          ],
+          "aicm_references": []
+        },
+        {
           "id": "AAK-MCP-SSHMANAGER-CVE-2026-129995-001",
           "severity": "high",
           "cve_references": [
@@ -12347,7 +12396,8 @@
           "severity": "critical",
           "cve_references": [
             "CVE-2026-119327",
-            "CVE-2026-145650"
+            "CVE-2026-145650",
+            "CVE-2026-149508"
           ],
           "aicm_references": [
             "I&S-04",

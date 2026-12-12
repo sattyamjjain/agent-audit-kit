@@ -44,7 +44,8 @@ and the checks run in this order:
    before any byte of a member is read: a member that is not a regular file (a
    symbolic or hard link, a device, a directory, a FIFO, an extension header), a
    name with a path separator or `..`, a name that is not `MANIFEST.json` or one
-   of the four feed files, a name given twice, a manifest that does not come
+   of the five feed files (`kev.json`, CISA's KEV catalog, from 0.7.4: an older
+   release refuses a bundle that carries it), a name given twice, a manifest that does not come
    first, more members than a bundle has, a member over its cap (`FEED_FILES`),
    and a total past `MAX_TOTAL_BYTES`.
 5. Each file's size and SHA-256 match the manifest, every listed file is
@@ -105,7 +106,7 @@ __all__ = [
 
 SCHEMA_VERSION = "feed-bundle-v1"
 MANIFEST_NAME = "MANIFEST.json"
-#: The manifest names at most four files; anything near this is not one.
+#: The manifest names at most five files; anything near this is not one.
 MAX_MANIFEST_BYTES = 1_000_000
 #: What every member together may decompress to, and what the archive file may weigh.
 MAX_TOTAL_BYTES = 500_000_000
@@ -157,6 +158,17 @@ def _advisories(blob: bytes, path: Path) -> FeedInfo:
     return FeedInfo(feed.generated_at, feed.source, entries, tuple(sorted(feed.raw)))
 
 
+def _kev(blob: bytes, path: Path) -> FeedInfo:
+    """CISA's KEV catalog as `aak update` caches it: `read_at` is when it was read, the
+    time an import compares with the cached copy's."""
+    from agent_audit_kit import advisory_feed
+
+    data = _json(blob, path.name)
+    catalog = advisory_feed.parse_kev(data, "cached", path)
+    source = str(data.get("source") or advisory_feed.KEV_URL) + f" (catalog {catalog.catalog_version})"
+    return FeedInfo(catalog.read_at, source, catalog.entries)
+
+
 def _runtime(blob: bytes, path: Path) -> FeedInfo:
     from agent_audit_kit.scanners import runtime_advisories
 
@@ -188,12 +200,20 @@ def _advisory_cap() -> int:
     return MAX_FEED_BYTES + MAX_FEED_BYTES // 10
 
 
+def _kev_cap() -> int:
+    from agent_audit_kit.advisory_feed import KEV_MAX_BYTES
+
+    return KEV_MAX_BYTES
+
+
 #: The files a bundle may carry, sorted by name. The malicious-release cap is a
 #: guess until a release measures a full rebuild (the npm export alone listed
 #: 222,857 records on 2026-10-28); the advisory cap is the cut `aak update`
-#: applies plus 10%; the two small files are far below theirs.
+#: applies plus 10%; the KEV catalog's is the most `aak update` reads
+#: (`advisory_feed.KEV_MAX_BYTES`); the two small files are far below theirs.
 FEED_FILES: tuple[FeedFile, ...] = (
     FeedFile("advisories.json", _advisory_cap(), _advisories),
+    FeedFile("kev.json", _kev_cap(), _kev),
     FeedFile("malicious_releases.json", 400_000_000, _malicious),
     FeedFile("runtime_advisories.json", 2_000_000, _runtime),
     FeedFile("vuln_db.json", 2_000_000, _vuln_db),

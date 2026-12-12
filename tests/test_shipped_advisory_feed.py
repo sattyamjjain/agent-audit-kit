@@ -60,10 +60,19 @@ def test_the_shipped_file_is_within_its_budget() -> None:
 
 def test_every_package_the_shipped_file_names_is_in_the_lane() -> None:
     """A package added to the file by hand must be added to `EXTRA_PACKAGES` too,
-    or the next release's refresh drops it."""
+    or the next release's refresh drops it. From 0.7.4 an entry outside the agent
+    lane is kept when the KEV catalog shipped beside it lists the entry (reason
+    "KEV"), or NVD's record marks it with `cisaExploitAdd`, and only then."""
     data = _data()
-    outside = sorted({(e["ecosystem"], e["name"]) for e in data["entries"] + data["nvd"]
-                      if script.bundle_lane(e["ecosystem"], e["name"]) is None})
+    kev = advisory_feed.load_kev()
+    assert kev.origin == "bundled" and not kev.problem
+
+    def kept(entry: dict) -> bool:
+        ids = [entry["id"], *entry.get("aliases", ())]
+        return (script.bundle_lane(entry["ecosystem"], entry["name"], ids, kev) is not None
+                or bool(entry.get("kev_added")))
+
+    outside = sorted({(e["ecosystem"], e["name"], e["id"]) for e in data["entries"] + data["nvd"] if not kept(e)})
     assert outside == []
 
 

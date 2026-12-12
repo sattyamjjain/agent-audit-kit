@@ -53,6 +53,9 @@ and fixed releases.
 One finding per file and advisory: at the record's severity on the first launch
 whose release is in the range, saying how many more are; else MEDIUM on the first
 launch whose release could not be read, naming the range and the fixed release.
+A record CISA's Known Exploited Vulnerabilities catalog lists is CRITICAL on a
+launch in its range, whatever its score, and names CISA's dates; a launch whose
+release could not be read stays MEDIUM and names them too.
 A launch whose release is outside the range gives none. The evidence names the
 advisory's CVE ids, so where another rule reports them on the same line of the
 same file at or above this finding's severity, the engine keeps that rule's
@@ -542,7 +545,7 @@ def _decide(rel: str, name: str, feed: AdvisoryFeed, entry: LaunchAdvisory,
         tail = f" (and {more} more launch{'es' if more > 1 else ''} in its range)" if more else ""
         evidence = (f"`{_quote(launch.shown)}` in {name} launches {advisory.name} {said}{tail}, which "
                     f"{advisory.label()} lists as affected{_fix(advisory, fix_at)}{_feed_note(feed, advisory)}")
-        return _finding(rel, evidence, launch.line, advisory.severity), launch
+        return _finding(rel, evidence, launch.line, advisory.level), launch
     if unread:
         launch, why = unread[0]
         fixed = f"; it is fixed in {', '.join(advisory.fixed)}" if advisory.fixed else (

@@ -4071,6 +4071,32 @@ _PINS: tuple[_Pin, ...] = (
          fix_label="2.80.0 (affected from 2.68.0)", requires_version=True, ecosystem="py"),
     _Pin("AAK-PYDANTICAI-CVE-2026-149781-001", "pydantic-ai-harness", ("pydantic-ai-harness",),
          (0, 80, 0), fix_label="0.80.0", requires_version=True, ecosystem="py"),
+    # --- 2026-12-12 (b): records published 10 to 12 December ---
+    # mcp-shell-server (PyPI, tumf): with `git` allowed, a `-c` config key the git policy does
+    # not list runs a program, so `git -c core.fsmonitor=...` or `-c diff.external=...` gets
+    # past the command allowlist (CVE-2026-85735, HIGH, GHSA-56qh-7rgp-wfgr). Read in the
+    # sdists: 1.1.1's `command_validator.py` rejects only `alias.*=!`, `core.pager` and
+    # `core.sshCommand`; 1.1.2 rejects every command-scoped `-c`. npm's `mcp-shell-server`
+    # (1.0.0 and 1.0.1, no repository) is another project, so the row is PyPI's alone.
+    _Pin("AAK-MCP-SHELLSERVER-CVE-2026-85735-001", "mcp-shell-server", ("mcp-shell-server",),
+         (1, 1, 2), fix_label="1.1.2", requires_version=True, ecosystem="py"),
+    # chrome-devtools-axi (npm, kunchenguid): its loopback HTTP bridge on port 9224 serves
+    # `POST /call`, which runs any chrome-devtools-mcp tool, with no Host, Origin or token
+    # check, so a page that rebinds its name to 127.0.0.1 drives the browser
+    # (CVE-2026-102343, HIGH, GHSA-x439-jhfh-v9x2). Read in npm's tarballs: 0.1.0, the first
+    # (2026-03-27), and 0.1.26 serve `/call` with no check; 0.1.27 adds
+    # `isAllowedBridgeHost` and `isRequestOriginAllowed`. Not on PyPI.
+    _Pin("AAK-MCP-CHROMEDEVTOOLSAXI-CVE-2026-102343-001", "chrome-devtools-axi", ("chrome-devtools-axi",),
+         (0, 1, 27), fix_label="0.1.27", requires_version=True),
+    # Kanban (npm `kanban`, cline): the localhost runtime server routes the tRPC
+    # `runtime.runCommand`, which spawns its command with `shell: true`, with no Host or
+    # Origin check, so a page that rebinds its name to 127.0.0.1 runs commands
+    # (CVE-2026-62678, HIGH, GHSA-33x2-jv8j-4cxv). Read in npm's tarballs: cline's first
+    # releases (0.1.0 to 0.1.4) have no `runCommand`; 0.1.5 (2026-03-10) adds it, as 0.1.65
+    # has it; 0.1.66 adds `evaluateHost` and `evaluateCors`. npm's 0.0.1 to 0.0.3 (2013) are
+    # mcollina's earlier `kanban`, and PyPI's `kanban` is another project.
+    _Pin("AAK-KANBAN-CVE-2026-62678-001", "kanban", ("kanban",), (0, 1, 66), introduced=(0, 1, 5),
+         fix_label="0.1.66 (affected from 0.1.5)", requires_version=True, ecosystem="js"),
 )
 
 # The manifests and lockfiles at the project root, then every MCP server config

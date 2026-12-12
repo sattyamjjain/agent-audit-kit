@@ -21842,6 +21842,140 @@ _r(
 )
 
 
+# --- 2026-12-12 (b): records published 10 to 12 December ---
+
+_r(
+    "AAK-MCP-SHELLSERVER-CVE-2026-85735-001",
+    "mcp-shell-server below 1.1.2: a git -c config key the policy does not list runs a program past the command allowlist",
+    "mcp-shell-server (`mcp-shell-server` on PyPI, tumf/mcp-shell-server) is an MCP server "
+    "that runs the shell commands its allowlist admits (`ALLOW_COMMANDS`, `ALLOW_PATTERNS`), "
+    "with argument validation and an audit log. With `git` allowed, its git policy in "
+    "`command_validator.py` rejected only some command-scoped `-c` configuration keys, so "
+    "`git -c core.fsmonitor=...` or `git -c diff.external=...` in a working tree runs a "
+    "program the allowlist never named, with the server's privileges. The calling agent "
+    "picks the arguments, so text it reads can pick them (CVE-2026-85735, CVSS 4.0 7.7, "
+    "CWE-78, CWE-88 and CWE-184, GHSA-56qh-7rgp-wfgr). Read in the sdists: 1.1.1's "
+    "validator rejects only `alias.<name>=!...`, `core.pager` and `core.sshCommand`; 1.1.2 "
+    "rejects every `-c` among git's options before the subcommand and in `git clone`'s, and "
+    "`--config-env`, `--exec-path`, `--upload-pack`, `--receive-pack` and `ext::` URLs.",
+    Severity.HIGH,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `mcp-shell-server` to 1.1.2 or later and pin it. Until then leave `git` out of "
+    "`ALLOW_COMMANDS` and `ALLOW_PATTERNS`.",
+    sarif_name="McpShellServerGitConfigCommandExecution",
+    cve_references=["CVE-2026-85735"],
+    owasp_mcp_references=["MCP05:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI05", "ASI04"],
+    adversa_references=["ADV-INJECT-01"],
+    limitations=(
+        "Reports PyPI `mcp-shell-server` below 1.1.2 where a version is stated: a "
+        "requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry at "
+        "the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or "
+        "claude_desktop_config.json, a range that admits an affected version included. "
+        "`latest` was 1.1.15 on 2026-12-12, so a reference that states no version is not "
+        "reported. npm's `mcp-shell-server` (1.0.0 and 1.0.1, naming no repository) is "
+        "another project and is not reported. It reads the version, not whether `git` is "
+        "allowed, which the flaw needs. NVD's record names the repository and no package, and "
+        "PyPI's metadata names no repository, so `aak update` adds nothing for it, measured. "
+        "A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more "
+        "than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server "
+        "more than 62) is still judged, and reported without a line; a lockfile entry keeps "
+        "its line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-MCP-CHROMEDEVTOOLSAXI-CVE-2026-102343-001",
+    "chrome-devtools-axi below 0.1.27: a web page reaches its loopback bridge by DNS rebinding and drives the browser's DevTools tools",
+    "chrome-devtools-axi (`chrome-devtools-axi` on npm, kunchenguid/chrome-devtools-axi) wraps "
+    "chrome-devtools-mcp as a command-line tool for agents and keeps a bridge running on "
+    "127.0.0.1, port 9224 by default, whose `POST /call` runs any of its tools with the "
+    "arguments it is given. Below 0.1.27 the bridge checked no Host or Origin header and no "
+    "token, and read a `text/plain` body as JSON, so a page the user visits that rebinds its "
+    "own name to 127.0.0.1 calls `evaluate_script`, `navigate_page`, `take_screenshot`, "
+    "`click` or `fill` in the browser the bridge drives, the user's own signed-in browser "
+    "where it attaches to one (CVE-2026-102343, CVSS 3.1 8.3, CWE-290, CWE-306, CWE-346 and "
+    "CWE-352, GHSA-x439-jhfh-v9x2). Read in npm's tarballs: 0.1.0, the first (2026-03-27), "
+    "and 0.1.26 serve `/call` with no check; 0.1.27 (2026-07-22) adds `isAllowedBridgeHost` "
+    "and `isRequestOriginAllowed`, which require both headers to name loopback.",
+    Severity.HIGH,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `chrome-devtools-axi` to 0.1.27 or later, pin it, and restart any bridge an "
+    "older release left running. Until then do not leave a bridge running while browsing, "
+    "and do not attach it to the browser profile you sign in with.",
+    sarif_name="ChromeDevtoolsAxiBridgeDnsRebinding",
+    cve_references=["CVE-2026-102343"],
+    owasp_mcp_references=["MCP07:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI02", "ASI04"],
+    adversa_references=["ADV-SUPPLY-08"],
+    limitations=(
+        "Reports npm `chrome-devtools-axi` below 0.1.27 where a version is stated: at the "
+        "project root only, package.json, the MCP configs AAK-SUPPLY-001 reads, "
+        "claude_desktop_config.json and the package-lock.json, pnpm-lock.yaml and yarn.lock "
+        "lockfiles, a range that admits an affected version included. `latest` was 0.1.46 on "
+        "2026-12-12, so a reference that states no version, an `npx chrome-devtools-axi` "
+        "launch included, is not reported. It reads the version, not whether a bridge is "
+        "running or which browser it attaches to. A config that runs `chrome-devtools-axi` "
+        "by name states no version and is not reported. NVD's record names the repository and "
+        "no package; `aak update` asks npm "
+        "which package names it, maps the record to `chrome-devtools-axi`, and "
+        "AAK-KNOWN-VULN-001 then reports the same range and stands down on this rule's lines, "
+        "measured on 2026-12-12. The bundled feed does not hold it. PyPI has no "
+        "`chrome-devtools-axi`. The dependency is not read when it is declared in a "
+        "sub-directory manifest (`packages/app/package.json`). A file over 2 MB, or a lockfile "
+        "over 32 MiB, is not read. A declaration nested more than 64 levels deep in "
+        "package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still "
+        "judged, and reported without a line; a lockfile entry keeps its line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-KANBAN-CVE-2026-62678-001",
+    "Kanban (cline) from 0.1.5 below 0.1.66: a web page reaches the runtime server by DNS rebinding and runs shell commands",
+    "Kanban (`kanban` on npm, cline/kanban) is a local web app for running coding agents' "
+    "command-line tools in parallel, served by a runtime server on 127.0.0.1:3484. Its tRPC "
+    "procedure `runtime.runCommand` spawns the command it is given with `shell: true` and "
+    "asks for no credential, and below 0.1.66 the server checked neither the Host nor the "
+    "Origin header, so a page the user visits that rebinds its own name to 127.0.0.1 runs "
+    "commands as the user, in a browser that does not enforce Private Network Access "
+    "(CVE-2026-62678, CVSS 4.0 7.7, CWE-306 and CWE-346, GHSA-33x2-jv8j-4cxv). Read in npm's "
+    "tarballs: 0.1.0 and 0.1.4, cline's first releases, have no `runCommand`; 0.1.5 "
+    "(2026-03-10) adds it, and 0.1.65 still answers any Host; 0.1.66 (2026-04-28) adds "
+    "`evaluateHost` and `evaluateCors`, which refuse a Host or Origin other than its own.",
+    Severity.HIGH,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `kanban` to 0.1.66 or later and pin it. Until then stop Kanban when you are not "
+    "using it, and browse in a browser that blocks public sites from reaching local "
+    "addresses.",
+    sarif_name="KanbanRuntimeServerDnsRebinding",
+    cve_references=["CVE-2026-62678"],
+    owasp_agentic_references=["ASI05", "ASI04"],
+    adversa_references=["ADV-SUPPLY-04"],
+    limitations=(
+        "Reports npm `kanban` from 0.1.5 below 0.1.66 where a version is stated: at the "
+        "project root only, package.json, the MCP configs AAK-SUPPLY-001 reads, "
+        "claude_desktop_config.json and the package-lock.json, pnpm-lock.yaml and yarn.lock "
+        "lockfiles, a range that admits an affected version included. `latest` was 0.1.70 on "
+        "2026-12-12, so a reference that states no version, an `npx kanban` launch included, "
+        "is not reported. 0.1.0 and 0.1.4 have no `runCommand` and are not reported, though "
+        "their server checked no Host either, and npm's 0.0.1 to 0.0.3 (2013) are another "
+        "project's. PyPI's `kanban` is another project and is not reported. It reads the "
+        "version, not whether Kanban is running. A config that runs `kanban` by name "
+        "states no version and is not reported. Not an MCP surface. OSV's npm record of "
+        "GHSA-33x2-jv8j-4cxv gives every "
+        "release below 0.1.66, so after `aak update` AAK-KNOWN-VULN-001 reports those, 0.0.x "
+        "included, and stands down on this rule's lines; the bundled feed does not hold it. "
+        "The dependency is not read when it is declared in a sub-directory manifest "
+        "(`packages/app/package.json`). A file over 2 MB, or a lockfile over 32 MiB, is not "
+        "read. A declaration nested more than 64 levels deep in package.json, a TOML manifest "
+        "or an MCP config (an MCP server more than 62) is still judged, and reported without a "
+        "line; a lockfile entry keeps its line at any depth."
+    ),
+)
+
+
 # ---------------------------------------------------------------------------
 # Container image pins (scanners/container_image_pins.py). Self-hosted MCP
 # platforms that ship only as container images, where the image tag is the only
@@ -25922,7 +26056,11 @@ _r(
     "cached at `~/.agent-audit-kit/advisories.json`, else the copy bundled with the release, "
     "and never touches the network. The finding carries the advisory's severity: CRITICAL from "
     "a CVSS 3.x base score of 9.0, HIGH from 7.0, MEDIUM below that or unscored, and "
-    "INFO for a manifest range that admits affected and unaffected releases.",
+    "INFO for a manifest range that admits affected and unaffected releases. An advisory CISA's "
+    "Known Exploited Vulnerabilities catalog lists is CRITICAL whatever its score, and the finding "
+    "names the day CISA added it and the due date (a range's INFO stays INFO and names them): on "
+    "0.7.3 a vite 8.3.6 lockfile gave no vite finding, offline or after `aak update`, though CISA "
+    "had listed Vite's dev-server code execution flaw on 11 Dec 2026 with a due date of 14 Dec.",
     Severity.CRITICAL,
     Category.SUPPLY_CHAIN,
     "Upgrade to the release the finding names as fixed on that line, re-lock, and "
@@ -26024,16 +26162,18 @@ _r(
         "`collectionURL` (a package's own page, or the registry's "
         "root with a `packageName`, which must agree with a page's name), a row of the "
         "reviewed `data/cna_package_map.json` matching its repository or its vendor and "
-        "product (ten rows on 11 Dec 2026; every matching row maps), or, during `aak update` "
+        "product (eleven rows on 12 Dec 2026; every matching row maps), or, during `aak update` "
         "and for a record of GitHub's CNA alone, the one npm or PyPI package whose own "
         "metadata names the repository `github.com/<vendor>/<product>`, at its root, and has a "
         "release in the record's range, among npm's and PyPI's packages of the product's name "
         "and the first five of npm's search results (250 read) that link the repository; "
         "several such packages, one that names a folder of the repository (npm's "
-        "`repository.directory`), or more search hits than five map nothing and are printed "
-        "for review. That lookup skips a CVE OSV lists, asks one request a second about at most "
-        "100 repositories an update (`--registry-lookups`), reads no answer over 10,000,000 "
-        "bytes and keeps each answer 30 days. Nothing maps through a name alone; a record that "
+        "`repository.directory`) unless it alone is named as the record's product and so is its "
+        "folder (npm's `vite` in `packages/vite`), or more search hits than five map nothing and "
+        "are printed for review. That lookup skips a CVE OSV lists, asks one request a second about "
+        "at most 100 repositories an update (`--registry-lookups`), reads no answer over 10,000,000 "
+        "bytes (an npm package document over it is read as npm's abbreviated document and "
+        "`/<name>/latest`, each under the same cap) and keeps each answer 30 days. Nothing maps through a name alone; a record that "
         "maps to none of these is dropped and counted. A CNA version written "
         "as text is read in GitHub's advisory grammar (`< 0.5.0`, `>= 2.2.0, < 3.0.1`, one "
         "lower and one upper bound at most, or `= x` alone), and `> x` only on npm, where "
@@ -26048,9 +26188,15 @@ _r(
         "the `@modelcontextprotocol` npm scope, the MCP SDKs' Maven group, NuGet ids and Swift "
         "repository, Spring AI's "
         "Maven group and Semantic Kernel's NuGet ids, and a reviewed list of packages earlier copies held, "
-        "within 2.5 MB, so an advisory for any other package, or one published after the release, "
-        "is not known; a feed over 60 MB keeps only HIGH and CRITICAL "
-        "records and says so. `.egg-info` installs, `node_modules`, conda metadata and "
+        "within 2.5 MB, plus every advisory entry CISA's Known Exploited Vulnerabilities catalog "
+        "lists, in any package (that entry alone, not the package's other advisories), so an advisory "
+        "for any other package, or one published after the release, is not known; a feed over 60 MB "
+        "keeps only HIGH and CRITICAL records and the KEV-listed ones, and says so. KEV is read from "
+        "the copy of CISA's catalog `aak update` caches beside the feed (`kev.json`), else the one "
+        "bundled with the release, matched by CVE id and by the GHSA ids CISA's notes name, so a "
+        "flaw CISA added after that copy was read keeps its own severity unless NVD's entry carries "
+        "NVD's own `cisaExploitAdd`; with no readable copy the scan files one INFO note and every "
+        "advisory keeps its own severity. `.egg-info` installs, `node_modules`, conda metadata and "
         "image layers are not read. A manifest over 2 MB (a pom.xml, Gradle build file, .csproj or "
         ".props file included) or a lockfile over 32 MiB is not read."
     ),
@@ -26070,8 +26216,9 @@ _r(
     "and a product. The advisory feed now maps such records through reviewed launch "
     "rows, each naming how the project's own repository says to start the software, "
     "and this rule matches them against what a project starts. The finding carries the "
-    "record's severity for a launch that names a release in its range, and is MEDIUM for "
-    "one whose release could not be read.",
+    "record's severity for a launch that names a release in its range, CRITICAL when CISA's "
+    "Known Exploited Vulnerabilities catalog lists the record, and is MEDIUM for one whose "
+    "release could not be read; either names CISA's dates for a listed record.",
     Severity.CRITICAL,
     Category.SUPPLY_CHAIN,
     "Pin the launch to a release outside the advisory's range (the fix the finding "
@@ -26111,7 +26258,8 @@ _r(
         "another rule reports every CVE id of the advisory on the same line of the same "
         "file at or above this finding's severity, only that rule's finding is kept. Without "
         "`aak update` the launch entries are those in the copy bundled with the release, read "
-        "from NVD at a release cut, so a record published after the release is not known."
+        "from NVD at a release cut, so a record published after the release is not known. KEV is "
+        "read as AAK-KNOWN-VULN-001 reads it, from the cached or bundled copy of CISA's catalog."
         + _MCP_ANY_FILES
         + " A file over 2 MB is not read."
     ),
@@ -26129,8 +26277,9 @@ _r(
     "(GHSA-j656-3hf2-fvjc, 2 Nov 2026), and AAK-KNOWN-VULN-001 could not judge that launch: "
     "it names no release. The finding carries the advisory's severity when every release the "
     "launch can fetch is affected (the advisory names no end, or a range admits only affected "
-    "releases), and MEDIUM when the advisory names a fix, since the newest release may be the "
-    "fixed one; the scan then reports the launch once, standing AAK-SUPPLY-001 and AAK-MCP-007 "
+    "releases), CRITICAL then when CISA's Known Exploited Vulnerabilities catalog lists the "
+    "advisory, and MEDIUM when the advisory names a fix, since the newest release may be the "
+    "fixed one, naming CISA's dates for a listed advisory either way; the scan then reports the launch once, standing AAK-SUPPLY-001 and AAK-MCP-007 "
     "down on it. A launch pinned to one release is AAK-KNOWN-VULN-001's.",
     Severity.MEDIUM,
     Category.SUPPLY_CHAIN,
@@ -26167,7 +26316,8 @@ _r(
         "severity, only that rule's finding is kept. AAK-SUPPLY-001 and AAK-MCP-007 stand down only "
         "on a launch of a server in a top-level `mcpServers` or `servers` map. Without `aak update` "
         "the feed is the copy bundled with the release, which keeps only the agent and MCP lane "
-        "AAK-KNOWN-VULN-001 describes, so a launch of any other package is not judged. A config over 2 MB "
+        "AAK-KNOWN-VULN-001 describes, and the KEV-listed advisories of any package, so a launch of "
+        "any other package is not judged; KEV is read as AAK-KNOWN-VULN-001 reads it. A config over 2 MB "
         "is not read."
     ),
 )
@@ -26318,8 +26468,8 @@ _r(
     "be told from the file.",
     Severity.INFO,
     Category.SUPPLY_CHAIN,
-    "Pin a full version (`node:24.24.0-slim`, `ghcr.io/astral-sh/uv:0.13.4`, setup-uv's "
-    "`version: 0.13.4`) or an image digest so the release you run is the one you "
+    "Pin a full version (`node:24.24.0-slim`, `ghcr.io/astral-sh/uv:0.13.10`, setup-uv's "
+    "`version: 0.13.10`) or an image digest so the release you run is the one you "
     "reviewed. For a managed runtime, confirm in the platform's release notes that it "
     "runs the fixed release.",
     sarif_name="RuntimeFloatingTagUnjudged",
@@ -26394,21 +26544,25 @@ _r(
     "before 0.13.4 (GHSA-hq85-5cpj-mr62, CVE-2026-119327) verifies TLS against a "
     "bundled root store that trusts emSign ECC Root CA - G3, and eight revoked "
     "intermediate CAs under it have compromised keys, so a holder of one can pass as "
-    "any index or host uv connects to. pnpm from 12.0.0 below 12.10.0 "
+    "any index or host uv connects to. uv from 0.1.29 below 0.13.10 "
+    "(GHSA-vjvj-3m3f-fgmm, CVE-2026-149508) extracts a ZIP member that uses a data "
+    "descriptor to the end of its compressed data, where Python's zipfile stops at the "
+    "smaller size the central directory gives, so a crafted package can install code "
+    "that pip, or a review done with zipfile, never sees. pnpm from 12.0.0 below 12.10.0 "
     "(GHSA-jg5c-8mvg-5wph, CVE-2026-145650) copies a dependency manifest's `version` "
     "into the global virtual store's path unchecked, so with that store on, a fresh "
     "install of an attacker's package writes or overwrites files outside the store. "
-    "No dependency pin sees either: the release that matters is the tool that builds "
+    "No dependency pin sees any of them: the release that matters is the tool that builds "
     "the agent's environment.",
     Severity.CRITICAL,
     Category.SUPPLY_CHAIN,
-    "Move uv to 0.13.4 or later and pnpm to 12.10.0 or later, and pin the full release "
+    "Move uv to 0.13.10 or later and pnpm to 12.10.0 or later, and pin the full release "
     "where it is set (`.tool-versions`, mise.toml, `packageManager`, the setup action's "
     "`version:`, the uv image's tag or digest), so the next fix is a visible change. "
     "Until pnpm is upgraded, keep the global virtual store off (`virtualStoreType: "
     "project`, the default for project installs).",
     sarif_name="ToolBelowAdvisoryFix",
-    cve_references=["CVE-2026-119327", "CVE-2026-145650"],
+    cve_references=["CVE-2026-119327", "CVE-2026-149508", "CVE-2026-145650"],
     owasp_mcp_references=["MCP04:2025"],
     owasp_agentic_references=["ASI04", "ASI05"],
     adversa_references=["ADV-SUPPLY-04"],
@@ -26445,7 +26599,10 @@ _r(
         "in requirements, pyproject.toml's dependencies or a lockfile, and pnpm as an npm "
         "dependency, are not read here: they are AAK-KNOWN-VULN-001's after `aak update` "
         "(for pnpm, an update whose NVD window covers CVE-2026-145650, since OSV gives it "
-        "only as a git range). Severity: the uv advisory is CRITICAL (CVSS 4.0 9.1, "
+        "only as a git range). Severity: a finding takes the highest level among the "
+        "advisories its release is below. uv's ZIP advisory is HIGH, NVD's CNA's level "
+        "(CVSS 3.1 8.8 from VulnCheck; GitHub's advisory rates it low and gives no score), "
+        "whatever uv's settings. uv's bundled-root advisory is CRITICAL (CVSS 4.0 9.1, "
         "GitHub's), and MEDIUM, not silent, where uv is set to verify against another "
         "store, which the advisory does not cover and which may hold the same root: "
         "`system-certs = true`, or `native-tls = true` with `system-certs` unset, in the "

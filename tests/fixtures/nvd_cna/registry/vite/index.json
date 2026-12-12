@@ -1,0 +1,76 @@
+{
+ "read": "2026-12-12",
+ "description": "Registry answers read for tests/test_nvd_monorepo_packages.py: npm's and PyPI's answers about vitejs/vite and vitejs/vite-plus, the two (vendor, product) pairs of NVD's CVE-2026-140097. Each 200 answer is stored gzipped; `bytes` and `sha256` are the answer's before compression. A cut answer says how in `cut`, and `stored_bytes` and `stored_sha256` are the stored file's. npm's full vite document (Accept: application/json) was 39,064,262 bytes, over REGISTRY_MAX_BYTES, and is not stored: the tests answer it with a stub over the cap. A 404 has no file.",
+ "answers": [
+  {
+   "url": "https://registry.npmjs.org/vite",
+   "accept": "application/vnd.npm.install-v1+json",
+   "status": 200,
+   "file": "npm__vite.abbreviated.json.gz",
+   "bytes": 2378132,
+   "sha256": "3fa7e0976411ed7d09c3e3fdbaab980fe59e829a80a8388487f1ea92836ec274",
+   "cut": "`versions` (and `time`, when present) cut to 3.2.11, 4.0.0, 6.4.5, 6.4.6, 7.3.7, 7.3.8, 8.3.6, 8.3.7, 8.4.2 from the 774 releases the answer listed; every other key as the registry answered",
+   "stored_bytes": 28178,
+   "stored_sha256": "dbf281e9969e0ec77482d07b156399e46faaa7e66d2dc2cd70f1bc235f974336"
+  },
+  {
+   "url": "https://registry.npmjs.org/vite/latest",
+   "accept": "application/json",
+   "status": 200,
+   "file": "npm__vite__latest.json.gz",
+   "bytes": 5343,
+   "sha256": "c36bede6c32a859ee0269569598289cd3d2e45c70239df232f277bf0fb4e20cc"
+  },
+  {
+   "url": "https://pypi.org/pypi/vite/json",
+   "accept": "application/json",
+   "status": 200,
+   "file": "pypi__vite.json.gz",
+   "bytes": 19865,
+   "sha256": "a1f25f8b50c1f445cc4c08f87a49fe80814d4b549967d231bec38e8d37f3c7a0"
+  },
+  {
+   "url": "https://registry.npmjs.org/-/v1/search?text=vite&size=250",
+   "accept": "application/json",
+   "status": 200,
+   "file": "npmsearch__vite.json.gz",
+   "bytes": 269045,
+   "sha256": "5015a10f38e9ad3c29324d71659a0ad6979d9b236760d36771dd366d85fc98c2"
+  },
+  {
+   "url": "https://registry.npmjs.org/create-vite",
+   "accept": "application/json",
+   "status": 200,
+   "file": "npm__create-vite.json.gz",
+   "bytes": 270398,
+   "sha256": "f2a2ca7655534d9a88214b27c84ee9e4907dbf8d4d3c29c59c45821c2f8a5571"
+  },
+  {
+   "url": "https://registry.npmjs.org/vite-plus",
+   "accept": "application/json",
+   "status": 200,
+   "file": "npm__vite-plus.json.gz",
+   "bytes": 1757292,
+   "sha256": "6526b4fcb625e158111b63c9d88fd90cacd112196fbd4c48ce584ec7d3e59362",
+   "cut": "`versions` (and `time`, when present) cut to 1.5.0, 1.5.1, 1.10.0 from the 161 releases the answer listed; every other key as the registry answered",
+   "stored_bytes": 39445,
+   "stored_sha256": "0db3b43d4339f9398c0630dc56094dbe4a87e758604f06ce31ca8de4af959ead"
+  },
+  {
+   "url": "https://pypi.org/pypi/vite-plus/json",
+   "accept": "application/json",
+   "status": 404,
+   "file": null,
+   "bytes": 24,
+   "sha256": "b82014934f66beeb9e05a37f65357c4b50db0349d25d68d818ed0319dd4feb40"
+  },
+  {
+   "url": "https://registry.npmjs.org/-/v1/search?text=vite-plus&size=250",
+   "accept": "application/json",
+   "status": 200,
+   "file": "npmsearch__vite-plus.json.gz",
+   "bytes": 269811,
+   "sha256": "31bbaa821899f695e6a86e5fafa2cf69671de3ee196bb027375b4088b8a190a8"
+  }
+ ]
+}

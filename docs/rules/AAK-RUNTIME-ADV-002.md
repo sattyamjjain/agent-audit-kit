@@ -34,6 +34,6 @@ since every release on that line is affected.
 
 ## How to fix
 
-Pin a full version (`node:24.24.0-slim`, `ghcr.io/astral-sh/uv:0.13.4`, setup-uv's
-`version: 0.13.4`) or an image digest. For a managed
+Pin a full version (`node:24.24.0-slim`, `ghcr.io/astral-sh/uv:0.13.10`, setup-uv's
+`version: 0.13.10`) or an image digest. For a managed
 runtime, confirm in the platform's release notes that it runs the fixed release.

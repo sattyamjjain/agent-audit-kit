@@ -236,6 +236,8 @@ NETWORK_SURFACES: tuple[NetworkSurface, ...] = (
             "`raw.githubusercontent.com` (`agent_audit_kit/data/vuln_db.json` on this repository's "
             "`main`); `storage.googleapis.com/osv-vulnerabilities` (OSV's `all.zip` exports for PyPI, "
             "npm, crates.io, Go, Maven, NuGet, RubyGems, Packagist and SwiftURL, about 300 MB); "
+            "`www.cisa.gov` (CISA's Known Exploited Vulnerabilities catalog, "
+            "`/sites/default/files/feeds/known_exploited_vulnerabilities.json`, one GET of about 2 MB); "
             "`services.nvd.nist.gov/rest/json/cves/2.0` (records "
             "modified in the last `--nvd-days` days; `--nvd-days 0` skips it)"
         ),
@@ -243,13 +245,14 @@ NETWORK_SURFACES: tuple[NetworkSurface, ...] = (
         auth_used="`NVD_API_KEY` when set, which raises NVD's rate limit",
         repo_settable=False,
         notes=(
-            "Writes the feeds into `AAK_HOME` (`~/.agent-audit-kit/` by default); a scan reads them and never "
-            "fetches. `--export` runs this update first and adds no connection of its own unless `--sign`; "
-            "`--import` installs a bundle with no connection at all"
+            "Writes the feeds, and the KEV catalog as `kev.json`, into `AAK_HOME` (`~/.agent-audit-kit/` by "
+            "default); a scan reads them and never fetches. `--export` runs this update first and adds no "
+            "connection of its own unless `--sign`; `--import` installs a bundle with no connection at all"
         ),
         modules=(
             "agent_audit_kit/vuln_db.py",
             "agent_audit_kit/malicious_feed.py",
+            "agent_audit_kit/advisory_feed.py",
             "agent_audit_kit/nvd_feed.py",
         ),
     ),
@@ -561,8 +564,9 @@ NETWORK_SURFACES: tuple[NetworkSurface, ...] = (
         flag="update-feeds",
         env="",
         endpoints=(
-            "As `aak update --nvd-days 0`: `raw.githubusercontent.com` and "
-            "`storage.googleapis.com/osv-vulnerabilities` (about 300 MB); NVD is not read"
+            "As `aak update --nvd-days 0`: `raw.githubusercontent.com`, "
+            "`storage.googleapis.com/osv-vulnerabilities` (about 300 MB) and `www.cisa.gov` (CISA's KEV "
+            "catalog, about 2 MB); NVD is not read"
         ),
         sends="GET requests with an AgentAuditKit User-Agent",
         auth_used="None",
@@ -755,7 +759,8 @@ COMMAND_NETWORK: dict[str, str] = {
     ),
     "update": (
         "Always, unless `--import` or `--export` with `--no-refresh`: the vulnerability database from this "
-        "repository on GitHub, OSV's exports, NVD (`--nvd-days 0` skips it), npm's registry and PyPI for "
+        "repository on GitHub, OSV's exports, CISA's KEV catalog, NVD (`--nvd-days 0` skips it), npm's registry "
+        "and PyPI for "
         "the repositories GitHub's CNA names with no package (at most `--registry-lookups` of them, 100 by "
         "default; 0 skips them), and GitHub's advisory API with `--github-malware`; Sigstore and an OIDC "
         "sign-in with `--sign`"

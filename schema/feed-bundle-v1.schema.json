@@ -18,16 +18,16 @@
     "files": {
       "type": "array",
       "minItems": 1,
-      "maxItems": 4,
+      "maxItems": 5,
       "items": {
         "type": "object",
         "required": ["name", "sha256", "bytes", "generatedAt", "source", "entries"],
         "additionalProperties": true,
         "properties": {
-          "name": {"enum": ["advisories.json", "malicious_releases.json", "runtime_advisories.json", "vuln_db.json"]},
+          "name": {"enum": ["advisories.json", "kev.json", "malicious_releases.json", "runtime_advisories.json", "vuln_db.json"]},
           "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
           "bytes": {"type": "integer", "minimum": 0},
-          "generatedAt": {"type": "string", "description": "The file's own generated_at; empty for vuln_db.json, which records none."},
+          "generatedAt": {"type": "string", "description": "The file's own generated_at (kev.json's read_at, when aak update read CISA's catalog); empty for vuln_db.json, which records none."},
           "source": {"type": "string", "description": "The file's own source text; empty for vuln_db.json."},
           "entries": {"type": "integer", "minimum": 0}
         }

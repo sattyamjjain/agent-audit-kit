@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Severity | The advisory's when every release the launch can fetch is affected (the advisory names no end, or a range admits only affected releases); MEDIUM otherwise |
+| Severity | The advisory's when every release the launch can fetch is affected (the advisory names no end, or a range admits only affected releases), CRITICAL then when CISA's KEV catalog lists it; MEDIUM otherwise |
 | Category | `SUPPLY_CHAIN` |
 | Shipped | v0.6.34 |
 | Scanner | `agent_audit_kit/scanners/known_vulns.py` |
@@ -80,7 +80,10 @@ months before the advisory), so the finding is MEDIUM: the config does not
 protect the server, but it may not run an affected release either. When every
 release the launch can fetch is affected, because the advisory names no end or
 the range admits only affected releases, the finding takes the advisory's own
-severity.
+severity, and CRITICAL whatever its score when CISA's Known Exploited
+Vulnerabilities catalog lists the advisory. A listed advisory's finding names the day
+CISA added it and the due date at either level; the catalog is read as
+[AAK-KNOWN-VULN-001](AAK-KNOWN-VULN-001.md) reads it (its "Known exploited" section).
 
 ## One launch, one finding
 
