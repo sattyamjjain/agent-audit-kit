@@ -1,0 +1,8261 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Security scanner for MCP-connected AI agent pipelines">
+      
+      
+      
+        <link rel="canonical" href="https://sattyamjjain.github.io/agent-audit-kit/docs/cli/">
+      
+      
+        <link rel="prev" href="../fleet/">
+      
+      
+        <link rel="next" href="../reference/exit-codes/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>CLI reference - AgentAuditKit Documentation</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="red" data-md-color-accent="orange">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#cli-reference" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="AgentAuditKit Documentation" class="md-header__button md-logo" aria-label="AgentAuditKit Documentation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            AgentAuditKit Documentation
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              CLI reference
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/sattyamjjain/agent-audit-kit" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    agent-audit-kit
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="AgentAuditKit Documentation" class="md-nav__button md-logo" aria-label="AgentAuditKit Documentation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    AgentAuditKit Documentation
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/sattyamjjain/agent-audit-kit" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    agent-audit-kit
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Start here
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Start here
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../start/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Choose your path
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../install/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/first-scan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorial: your first scan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://sattyamjjain.github.io/agent-audit-kit/docs/playground/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Playground: scan a file in your browser
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quickstarts
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Quickstarts
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../quickstart/claude-code/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Claude Code
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../quickstart/codex/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenAI Codex
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../quickstart/cursor/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cursor
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../quickstart/copilot/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GitHub Copilot
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../quickstart/gemini-cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gemini CLI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../quickstart/ci/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How-to guides
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    How-to guides
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../how-to/suppress-and-baseline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Suppress, waive and baseline
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../how-to/new-findings-only/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gate PRs on new findings only
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../fix/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fix findings
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../how-to/pin-and-verify/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pin and verify MCP tools
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../discover/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scan your machine's AI clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../how-to/org-policy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Apply an org policy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../monorepo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Monorepos with nested configs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../how-to/stale-feed/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The stale-feed warning
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../how-to/air-gapped-ci/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Run in air-gapped CI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/secure-your-mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Secure your MCP server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../custom-rules/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Write custom rules
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../scan-image-rootfs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scan a container image's files
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../llm-scan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LLM scan (opt-in, network)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../live/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Live enumeration (opt-in)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../proxy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP proxy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../session-transcripts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Session transcripts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../evidence/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Build an evidence bundle
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../verify/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Verify a release
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../how-to/migrate-from-mcp-scan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migrate from mcp-scan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4_20" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_20" id="__nav_4_20_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    In your assistant and editor
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_20_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_20">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    In your assistant and editor
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../integrate/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Put AAK into a project
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../agent-plugin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The agent plugin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../agent-skills/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Agent Skills
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../config-gate/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Config-gate hooks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../check-file/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Check one file
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../vet/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vet a package or launch command
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../editors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Editors and the language server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4_21" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_21" id="__nav_4_21_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CI platforms
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_21_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_21">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    CI platforms
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../github-action/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GitHub Action
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ci-cd/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CI/CD integration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gitlab-ci/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GitLab CI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../azure-pipelines/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Azure Pipelines
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../jenkins/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Jenkins
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../bitbucket-pipelines/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bitbucket Pipelines
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../circleci/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CircleCI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tekton/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tekton
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ci-generic-container/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Other CI systems
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4_22" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_22" id="__nav_4_22_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integrations
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_22_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_22">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Integrations
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../integrations/notify/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Notifications: Slack, PagerDuty, Linear, Jira, Teams, webhook
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../integrations/defectdojo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DefectDojo
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../fleet/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fleet inventory: MDM scripts and osquery
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CLI reference
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CLI reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#commands" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Commands
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Commands">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#start-here" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Start here
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#in-your-assistant" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In your assistant
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fix-and-track" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fix and track
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#reports-and-evidence" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reports and evidence
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ci-and-alerts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CI and alerts
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#org-and-fleet" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Org and fleet
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#editor-and-runtime" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Editor and runtime
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#maintainer-and-data" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Maintainer and data
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#common-invocations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Common invocations
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#scan-flags" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scan Flags
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#directories-a-scan-skips" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Directories a scan skips
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exit-codes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Exit Codes
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Exit Codes">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#advisory-findings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Advisory findings
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#configuration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Configuration
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#security-scoring" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Security Scoring
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sarif-integration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SARIF Integration
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tool-pinning-rug-pull-detection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tool Pinning &amp; Rug Pull Detection
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#options-of-every-command" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Options of every command
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Options of every command">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#aak" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-bitbucket-insights" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak bitbucket-insights
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-check-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak check-file
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-corpus-update" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak corpus update
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-coverage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak coverage
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-diff" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak diff
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-discover" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak discover
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-evidence-create" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak evidence create
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-evidence-verify" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak evidence verify
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-export-rules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak export-rules
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-fix" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak fix
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-hook" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak hook
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-inspect-ide" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak inspect-ide
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-install-precommit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak install-precommit
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-integrate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak integrate
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-inventory-merge" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak inventory merge
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-kill" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak kill
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-mcp-serve" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak mcp serve
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-mcp-tools" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak mcp tools
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-notify" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak notify
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-parity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak parity
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-pin" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak pin
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-pipelock-import" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak pipelock import
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-policy-show" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak policy show
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-policy-validate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak policy validate
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-proxy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak proxy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-report" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak report
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-rule-show" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak rule show
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-rule-list" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak rule list
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-rule-lint" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak rule lint
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-rule-validate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak rule validate
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-rule-test" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak rule test
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-sbom" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak sbom
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-scanners" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak scanners
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-score" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak score
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-suggest" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak suggest
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-update" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak update
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-verify" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak verify
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-verify-bundle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak verify-bundle
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-vet" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak vet
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-vex" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak vex
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-watch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak watch
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-watch-cve" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak watch-cve
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/exit-codes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Exit codes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration file
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/environment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Environment variables
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/policy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Org policy file
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/output-formats/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Output formats
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/json-report/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    JSON report
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/sarif/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SARIF output
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/python-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Python API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/supply-chain-files/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Supply-chain files
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../coverage/clients/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Agent clients and files read
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/taint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Taint analysis sources
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../taint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tool-handler data flow
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../launch-and-runtime-scanners/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Launch, sandbox and runtime checks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adjacent-surfaces/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Models, gateways, vector stores, templates, guardrails and memory
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rule-schema/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rule schema
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rules/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Per-rule pages
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../vex/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    VEX and SBOM
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_19" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_19" id="__nav_5_19_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Coverage
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_19_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_19">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Coverage
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../coverage/owasp-agentic-top10/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OWASP Agentic Top 10
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../coverage/owasp-mcp-top10/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OWASP MCP Top 10
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../coverage/owasp-agentic-skills-top10/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OWASP Agentic Skills Top 10
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../coverage/owasp-llm-top10-2025/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OWASP LLM Top 10 2025
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../coverage/mitre-atlas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MITRE ATLAS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../coverage/cosai-mcp-threats/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CoSAI MCP threats
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../coverage/nist-ai-600-1/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NIST AI 600-1
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../coverage/csa-maestro/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CSA MAESTRO
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../coverage/csa-aicm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CSA AI Controls Matrix
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../coverage/mcp-spec-features/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP specification features
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../coverage/out-of-scope/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    What AAK does not do
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../owasp-mapping/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OWASP mapping
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../owasp-agentic-coverage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OWASP Agentic coverage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../crosswalk/nsa-csi-owasp-agentic/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Standards crosswalk
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../STATE-OF-MCP-SECURITY-2026/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Coverage & crosswalk
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Explanation
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Explanation
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../trust/architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture and data flow
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../explanation/scoring/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How the score works
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../explanation/precision/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Precision: what has been measured
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmarks/third-party-grading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Third-party grading
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../why/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Why it works this way
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../post-quantum/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Post-quantum readiness
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    For your role
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    For your role
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../for/developers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Developers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../for/mcp-server-authors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP server authors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../for/platform-teams/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Platform teams
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../for/security-reviewers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security reviewers and auditors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../for/procurement/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Procurement and vendor review
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Trust & security
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Trust & security
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../trust/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../trust/data-handling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data handling
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../trust/threat-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Threat model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../trust/support/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Support
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../trust/versioning/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Versioning and deprecation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../trust/osps-baseline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OSPS Baseline self-assessment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../trust/succession/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Maintainers and succession
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../disclosure-policy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Disclosure policy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cve-triage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CVE triage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cve-latency/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CVE-to-rule latency
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../RELEASING/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Releasing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../metrics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Metrics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_9" >
+        
+          
+          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Research
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_9">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Research
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../research/state-of-mcp-2026/REPORT/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The State of MCP Security, 2026 (corpus study)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../research/state-of-mcp-2026/PREVALENCE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prevalence & score calibration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../research/mcp-security-baseline-v1.0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP Security Baseline v1.0
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../research-log/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Research log
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../faq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FAQ
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../comparisons/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Comparison
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../roadmap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Roadmap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#commands" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Commands
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Commands">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#start-here" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Start here
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#in-your-assistant" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In your assistant
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fix-and-track" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fix and track
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#reports-and-evidence" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reports and evidence
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ci-and-alerts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CI and alerts
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#org-and-fleet" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Org and fleet
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#editor-and-runtime" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Editor and runtime
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#maintainer-and-data" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Maintainer and data
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#common-invocations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Common invocations
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#scan-flags" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scan Flags
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#directories-a-scan-skips" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Directories a scan skips
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exit-codes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Exit Codes
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Exit Codes">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#advisory-findings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Advisory findings
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#configuration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Configuration
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#security-scoring" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Security Scoring
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sarif-integration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SARIF Integration
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tool-pinning-rug-pull-detection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tool Pinning &amp; Rug Pull Detection
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#options-of-every-command" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Options of every command
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Options of every command">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#aak" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-bitbucket-insights" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak bitbucket-insights
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-check-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak check-file
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-corpus-update" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak corpus update
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-coverage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak coverage
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-diff" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak diff
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-discover" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak discover
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-evidence-create" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak evidence create
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-evidence-verify" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak evidence verify
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-export-rules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak export-rules
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-fix" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak fix
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-hook" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak hook
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-inspect-ide" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak inspect-ide
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-install-precommit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak install-precommit
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-integrate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak integrate
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-inventory-merge" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak inventory merge
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-kill" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak kill
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-mcp-serve" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak mcp serve
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-mcp-tools" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak mcp tools
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-notify" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak notify
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-parity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak parity
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-pin" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak pin
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-pipelock-import" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak pipelock import
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-policy-show" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak policy show
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-policy-validate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak policy validate
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-proxy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak proxy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-report" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak report
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-rule-show" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak rule show
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-rule-list" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak rule list
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-rule-lint" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak rule lint
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-rule-validate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak rule validate
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-rule-test" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak rule test
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-sbom" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak sbom
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-scanners" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak scanners
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-score" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak score
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-suggest" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak suggest
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-update" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak update
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-verify" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak verify
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-verify-bundle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak verify-bundle
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-vet" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak vet
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-vex" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak vex
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-watch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak watch
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aak-watch-cve" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aak watch-cve
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="cli-reference">CLI reference</h1>
+<p>Moved out of the README on 2026-09-12 so the front page stays scannable.
+Nothing here was cut; it is the same content with a home of its own.</p>
+<p><code>aak</code> and <code>agent-audit-kit</code> are two names for the same program, and both are
+installed. <code>aak</code> with no command runs <code>aak scan .</code>.</p>
+<h3 id="commands">Commands</h3>
+<p><code>scripts/gen_cli_reference.py</code> writes these tables, one for each section of
+<code>aak --help</code>, the <code>--compliance</code> values in <a href="#scan-flags">Scan flags</a> and the
+<a href="#options-of-every-command">option tables</a> at the end of the page from the
+commands themselves. <code>make cli-reference</code> rewrites them, and CI fails when the
+page differs from the code. The Network column says when a command connects to
+anything; run without the options it names, a command makes no connection. It
+comes from <code>scripts/network_surfaces.py</code>, the same table
+<a href="../trust/data-handling/">Data handling</a> prints with each endpoint, what is sent
+and which credential is read.</p>
+<!-- cli-commands:begin -->
+<h4 id="start-here">Start here</h4>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+<th>Network</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#scan-flags"><code>aak scan</code></a></td>
+<td>Scan a project for MCP agent security vulnerabilities.</td>
+<td>Only with <code>--verify-secrets</code>, <code>--probe-tls</code>, <code>--llm-scan</code> (a local Ollama model stays on the machine), <code>--advisories</code>, <code>--live</code> (which also starts the stdio servers you approve), <code>--allow-policy-fetch</code> (an org policy URL not in the cache), or <code>AAK_FETCH_SERVER_CARD_URL</code> set; --machine and --include-user-config read local files only</td>
+</tr>
+<tr>
+<td><a href="#aak-check-file"><code>aak check-file</code></a></td>
+<td>Check one agent file, or content not yet written, in a fraction of a scan's time.</td>
+<td>No (it never fetches the card <code>AAK_FETCH_SERVER_CARD_URL</code> names)</td>
+</tr>
+<tr>
+<td><a href="#aak-discover"><code>aak discover</code></a></td>
+<td>Discover AI agent configurations.</td>
+<td>No (it reads local files only, the machine-wide inventory included)</td>
+</tr>
+<tr>
+<td><a href="#aak-rule-show"><code>aak rule show</code></a></td>
+<td>Explain a rule offline: what it detects, how to fix and suppress it, its limits.</td>
+<td>No</td>
+</tr>
+<tr>
+<td><a href="#aak-rule-list"><code>aak rule list</code></a></td>
+<td>List the rules, filtered by category, severity, OWASP id, CVE, detection mode or text.</td>
+<td>No</td>
+</tr>
+<tr>
+<td><a href="#aak-rule-lint"><code>aak rule lint</code></a></td>
+<td>Validate the RuleDefinition registry against AAK metadata invariants.</td>
+<td>No</td>
+</tr>
+<tr>
+<td><a href="#aak-rule-validate"><code>aak rule validate</code></a></td>
+<td>Check custom rule files and name each rule's first problem as path:line: message.</td>
+<td>No</td>
+</tr>
+<tr>
+<td><a href="#aak-rule-test"><code>aak rule test</code></a></td>
+<td>Run custom rules over the annotated samples in the X.test/ folder beside each X.yml.</td>
+<td>No</td>
+</tr>
+</tbody>
+</table>
+<h4 id="in-your-assistant">In your assistant</h4>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+<th>Network</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#aak-mcp-serve"><code>aak mcp serve</code></a></td>
+<td>Answer MCP requests on stdin and stdout until stdin closes (offline, read-only by default).</td>
+<td>No (it speaks MCP over stdin and stdout, starts no configured server and never fetches the card <code>AAK_FETCH_SERVER_CARD_URL</code> names)</td>
+</tr>
+<tr>
+<td><a href="#aak-mcp-tools"><code>aak mcp tools</code></a></td>
+<td>Print the tools <code>aak mcp serve</code> lists, without starting it.</td>
+<td>No</td>
+</tr>
+<tr>
+<td><a href="#aak-hook"><code>aak hook</code></a></td>
+<td>Judge an agent's edit or command before the host runs it (an assistant's hook runs this).</td>
+<td>No (it reads the hook input on stdin and the files it names, runs nothing a payload names and never fetches the card <code>AAK_FETCH_SERVER_CARD_URL</code> names; the session-start hook AAK writes runs <code>uvx</code> without <code>--offline</code>, which downloads the package once)</td>
+</tr>
+<tr>
+<td><a href="#aak-integrate"><code>aak integrate</code></a></td>
+<td>Write AgentAuditKit's MCP entry, config-gate hooks, skills or pointer into a project.</td>
+<td>No (it writes project files; the MCP entry and the hooks it writes run <code>uvx</code>, which downloads the pinned package once)</td>
+</tr>
+<tr>
+<td><a href="#aak-vet"><code>aak vet</code></a></td>
+<td>Check a package, a launch command or a downloaded skill or server directory before installing it.</td>
+<td>No (it reads the offline feeds, runs nothing it checks and never fetches the card <code>AAK_FETCH_SERVER_CARD_URL</code> names)</td>
+</tr>
+</tbody>
+</table>
+<h4 id="fix-and-track">Fix and track</h4>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+<th>Network</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#aak-fix"><code>aak fix</code></a></td>
+<td>Auto-fix known security issues (safe fixes only unless --unsafe-fixes).</td>
+<td>Only with <code>AAK_FETCH_SERVER_CARD_URL</code> set, which its scan reads as <code>aak scan</code> does</td>
+</tr>
+<tr>
+<td><a href="#aak-suggest"><code>aak suggest</code></a></td>
+<td>Generate per-finding remediation hints from a SARIF run.</td>
+<td>Only with <code>--auto-pr</code>, which pushes a branch and opens a draft PR through <code>gh</code>; a scan for <code>--apply-trivial</code> or <code>--auto-pr</code> also reads <code>AAK_FETCH_SERVER_CARD_URL</code></td>
+</tr>
+<tr>
+<td><a href="#aak-diff"><code>aak diff</code></a></td>
+<td>Diff two SARIF files: tag every result with newly_introduced / newly_resolved / still_present.</td>
+<td>No</td>
+</tr>
+<tr>
+<td><a href="#aak-pin"><code>aak pin</code></a></td>
+<td>Pin current MCP tool definitions and server launches for rug pull detection.</td>
+<td>Only with <code>--live</code>, which lists the configured MCP servers (stdio ones after your approval)</td>
+</tr>
+<tr>
+<td><a href="#aak-verify"><code>aak verify</code></a></td>
+<td>Verify MCP tool definitions and server launches against pinned hashes.</td>
+<td>Only with <code>--live</code>, which lists the configured MCP servers (stdio ones after your approval)</td>
+</tr>
+<tr>
+<td><a href="#aak-watch"><code>aak watch</code></a></td>
+<td>Continuously monitor pinned tool surface for drift (Ctrl-C to stop).</td>
+<td>Only with <code>--webhook</code> or <code>AAK_WEBHOOK_URL</code> set, to post a drift</td>
+</tr>
+</tbody>
+</table>
+<h4 id="reports-and-evidence">Reports and evidence</h4>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+<th>Network</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#aak-report"><code>aak report</code></a></td>
+<td>Produce an auditor-ready compliance report (EU AI Act Article 15 etc.).</td>
+<td>Only with <code>AAK_FETCH_SERVER_CARD_URL</code> set, which its scan reads as <code>aak scan</code> does</td>
+</tr>
+<tr>
+<td><a href="#aak-score"><code>aak score</code></a></td>
+<td>Score a project (legacy AAK letter grade) OR annotate a SARIF file with AIVSS v0.8 scores via --aivss.</td>
+<td>Only with <code>AAK_FETCH_SERVER_CARD_URL</code> set, which its scan reads as <code>aak scan</code> does</td>
+</tr>
+<tr>
+<td><a href="#aak-sbom"><code>aak sbom</code></a></td>
+<td>Emit a CycloneDX 1.7 SBOM or AI-BOM (<code>--format aibom</code>), an SPDX 2.3 SBOM, or a CycloneDX 1.7 CBOM (<code>--format cbom</code>).</td>
+<td>No</td>
+</tr>
+<tr>
+<td><a href="#aak-vex"><code>aak vex</code></a></td>
+<td>Emit an OpenVEX v0.2.0 exploitability document for the scanned project.</td>
+<td>Only with <code>AAK_FETCH_SERVER_CARD_URL</code> set, which its scan reads as <code>aak scan</code> does</td>
+</tr>
+<tr>
+<td><a href="#aak-evidence-create"><code>aak evidence create</code></a></td>
+<td>Scan PATH and write its reports, SBOMs, rule bundle and pins into one deterministic zip.</td>
+<td>Only with <code>--sign</code> (Sigstore and an OIDC sign-in) or <code>AAK_FETCH_SERVER_CARD_URL</code> set, which its scan reads as <code>aak scan</code> does; the config's <code>verify-secrets</code> and <code>llm-scan</code> are not run</td>
+</tr>
+<tr>
+<td><a href="#aak-evidence-verify"><code>aak evidence verify</code></a></td>
+<td>Check every file of an evidence bundle against its manifest, and its signature with --signature.</td>
+<td>Only with <code>--signature</code>, unless <code>--offline</code></td>
+</tr>
+<tr>
+<td><a href="#aak-coverage"><code>aak coverage</code></a></td>
+<td>Report AAK's coverage of external manifests (OX, Prisma AIRS).</td>
+<td>No</td>
+</tr>
+<tr>
+<td><a href="#aak-export-rules"><code>aak export-rules</code></a></td>
+<td>Write a deterministic JSON bundle of every rule (for Sigstore signing).</td>
+<td>No</td>
+</tr>
+<tr>
+<td><a href="#aak-verify-bundle"><code>aak verify-bundle</code></a></td>
+<td>Verify a release file's SHA-256, or its Sigstore signature and signer.</td>
+<td>Only with <code>--signature</code>, unless <code>--offline</code></td>
+</tr>
+</tbody>
+</table>
+<h4 id="ci-and-alerts">CI and alerts</h4>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+<th>Network</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#aak-install-precommit"><code>aak install-precommit</code></a></td>
+<td>Add an agent-audit-kit entry to the project's .pre-commit-config.yaml.</td>
+<td>No</td>
+</tr>
+<tr>
+<td><a href="#aak-update"><code>aak update</code></a></td>
+<td>Update the vulnerability database, the malicious-release feed and the advisory feed.</td>
+<td>Always, unless <code>--import</code> or <code>--export</code> with <code>--no-refresh</code>: the vulnerability database from this repository on GitHub, OSV's exports, CISA's KEV catalog, NVD (<code>--nvd-days 0</code> skips it), npm's registry and PyPI for the repositories GitHub's CNA names with no package (at most <code>--registry-lookups</code> of them, 100 by default; 0 skips them), and GitHub's advisory API with <code>--github-malware</code>; Sigstore and an OIDC sign-in with <code>--sign</code></td>
+</tr>
+<tr>
+<td><a href="#aak-notify"><code>aak notify</code></a></td>
+<td>Run a scan and dispatch findings to configured notification sinks.</td>
+<td>To the sinks in your notify config (<code>--config</code>, else <code>notify.yaml</code> in <code>AAK_HOME</code>), unless <code>--dry-run</code>; its scan also reads <code>AAK_FETCH_SERVER_CARD_URL</code></td>
+</tr>
+<tr>
+<td><a href="#aak-watch-cve"><code>aak watch-cve</code></a></td>
+<td>[experimental] Poll the NVD feed and print each CVE not seen before.</td>
+<td>Only with <code>--online</code> (NVD)</td>
+</tr>
+<tr>
+<td><a href="#aak-bitbucket-insights"><code>aak bitbucket-insights</code></a></td>
+<td>Post a SARIF report to Bitbucket Code Insights (needs AAK_BITBUCKET_TOKEN).</td>
+<td>Always, unless <code>--dry-run</code>: <code>api.bitbucket.org</code> over HTTPS, with the token in <code>AAK_BITBUCKET_TOKEN</code></td>
+</tr>
+</tbody>
+</table>
+<h4 id="org-and-fleet">Org and fleet</h4>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+<th>Network</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#aak-policy-show"><code>aak policy show</code></a></td>
+<td>Show every setting <code>aak scan PATH</code> would use, where each came from, and what the floor changes.</td>
+<td>Only with <code>--allow-policy-fetch</code>, for an org policy URL that is not in the cache (one GET to that host)</td>
+</tr>
+<tr>
+<td><a href="#aak-policy-validate"><code>aak policy validate</code></a></td>
+<td>Check the policy FILE; exit 0 when a scan can use it, 2 when not.</td>
+<td>No (it reads a local file)</td>
+</tr>
+<tr>
+<td><a href="#aak-inventory-merge"><code>aak inventory merge</code></a></td>
+<td>Merge discover-v1 inventories into one table, one row per host, user, client and MCP server.</td>
+<td>No (it reads the inventory and scan files given)</td>
+</tr>
+</tbody>
+</table>
+<h4 id="editor-and-runtime">Editor and runtime</h4>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+<th>Network</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#aak-inspect-ide"><code>aak inspect-ide</code></a></td>
+<td>Run AAK and emit IDE-shaped diagnostics (LSP / JSON / text).</td>
+<td>Only for a directory PATH with <code>AAK_FETCH_SERVER_CARD_URL</code> set, which its scan reads as <code>aak scan</code> does; a file PATH and <code>--serve</code> check one file as <code>aak check-file</code> does and never fetch the card (<code>--serve</code> speaks LSP over stdin and stdout)</td>
+</tr>
+<tr>
+<td><a href="#aak-proxy"><code>aak proxy</code></a></td>
+<td>Log-and-inspect proxy for one MCP server, Streamable HTTP or stdio.</td>
+<td>With <code>--target</code>: listens on 127.0.0.1 <code>--port</code> and forwards each request to it; <code>--stdio</code> connects nowhere</td>
+</tr>
+<tr>
+<td><a href="#aak-kill"><code>aak kill</code></a></td>
+<td>Stop the running <code>aak proxy</code>, after it confirms it is the recorded process.</td>
+<td>Only to 127.0.0.1, to ask the recorded proxy for its PID before signalling it</td>
+</tr>
+<tr>
+<td><a href="#aak-parity"><code>aak parity</code></a></td>
+<td>Report on @aak.parity.check invocations (Project-Deal-class drift).</td>
+<td>No</td>
+</tr>
+</tbody>
+</table>
+<h4 id="maintainer-and-data">Maintainer and data</h4>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+<th>Network</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#aak-scanners"><code>aak scanners</code></a></td>
+<td>List the scanner modules the engine runs — reproduces SCANNER_COUNT.</td>
+<td>No</td>
+</tr>
+<tr>
+<td><a href="#aak-corpus-update"><code>aak corpus update</code></a></td>
+<td>Pull the corpus manifest and refresh local data files (SHA-256 pinned).</td>
+<td>Always: the corpus manifest from this repository on GitHub, and the files it lists</td>
+</tr>
+<tr>
+<td><a href="#aak-pipelock-import"><code>aak pipelock import</code></a></td>
+<td>Translate a Pipelock v2.3 YAML policy → .agent-audit-kit.yml.</td>
+<td>No</td>
+</tr>
+</tbody>
+</table>
+<!-- cli-commands:end -->
+
+<h3 id="common-invocations">Common invocations</h3>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>agent-audit-kit scan .</code></td>
+<td>Full security scan; exits 1 on a CRITICAL finding</td>
+</tr>
+<tr>
+<td><code>agent-audit-kit scan . --ci</code></td>
+<td>CI mode: SARIF + <code>--fail-on high</code></td>
+</tr>
+<tr>
+<td><code>agent-audit-kit rule show AAK-MCP-001</code></td>
+<td>Explain a rule offline: what it detects, how to fix and suppress it, its limitations and references, and its page</td>
+</tr>
+<tr>
+<td><code>agent-audit-kit rule list --owasp MCP07 --severity critical</code></td>
+<td>List the rules that match every filter given; <code>--format ids</code> prints one id per line</td>
+</tr>
+<tr>
+<td><code>agent-audit-kit rule test .aak/rules --strict</code></td>
+<td>Run each custom rule file's rules over the annotated samples in its <code>X.test/</code> folder (<a href="../custom-rules/">custom rules</a>)</td>
+</tr>
+<tr>
+<td><code>agent-audit-kit discover</code></td>
+<td>Find the AI agent configs in your home directory</td>
+</tr>
+<tr>
+<td><code>agent-audit-kit discover .</code></td>
+<td>Same, plus the project's own per-platform configs (<code>.mcp.json</code>, <code>.cursor/mcp.json</code>, ...); a client file AAK does not read as that client's config yet is marked so (<code>not_scanned_files</code> in <code>--format json</code>)</td>
+</tr>
+<tr>
+<td><code>agent-audit-kit pin .</code></td>
+<td>Pin tool definitions and server launches (SHA-256 hashes)</td>
+</tr>
+<tr>
+<td><code>agent-audit-kit verify .</code></td>
+<td>Check tools and servers against pins (detect rug pulls)</td>
+</tr>
+<tr>
+<td><code>agent-audit-kit fix . --dry-run</code></td>
+<td>Auto-fix common misconfigurations</td>
+</tr>
+<tr>
+<td><code>agent-audit-kit suggest run.sarif --pr</code></td>
+<td>Markdown remediation body for <code>gh pr create --body-file -</code></td>
+</tr>
+<tr>
+<td><code>agent-audit-kit suggest run.sarif --auto-pr</code></td>
+<td>Apply allow-listed mechanical fixes on a branch and open a <strong>draft</strong> PR</td>
+</tr>
+<tr>
+<td><code>agent-audit-kit score .</code></td>
+<td>Security grade (A-F) + SVG badge</td>
+</tr>
+<tr>
+<td><code>agent-audit-kit update</code></td>
+<td>Update the vulnerability database, rebuild the malicious-release feed from OSV (<code>--github-malware</code> adds GitHub's malware advisories; needs a token), and rebuild the advisory feed from OSV's PyPI, npm, Go and crates.io exports and NVD's CNA records (<code>--nvd-days</code>)</td>
+</tr>
+<tr>
+<td><code>agent-audit-kit proxy --target URL</code></td>
+<td>Log and inspect the traffic to one Streamable HTTP MCP server, forwarding it unchanged (<a href="../proxy/">guide</a>)</td>
+</tr>
+<tr>
+<td><code>agent-audit-kit kill</code></td>
+<td>Stop that proxy, once it confirms its PID</td>
+</tr>
+<tr>
+<td><code>agent-audit-kit export-rules --out rules.json</code></td>
+<td>Write deterministic rule bundle + SHA-256 (Sigstore-signable)</td>
+</tr>
+<tr>
+<td><code>agent-audit-kit verify-bundle rules.json [--signature rules.json.sigstore.json] [--tag vX.Y.Z]</code></td>
+<td>Verify the bundle's digest, or its Sigstore signature and that release.yml signed it (needs <code>[verify]</code>)</td>
+</tr>
+<tr>
+<td><code>agent-audit-kit sbom . --format {cyclonedx,spdx}</code></td>
+<td>Emit a CycloneDX 1.7 (<code>--spec-version 1.6</code> or <code>1.5</code> for older ingesters) / SPDX 2.3 SBOM for MCP deps</td>
+</tr>
+<tr>
+<td><code>agent-audit-kit sbom . --format cbom</code></td>
+<td>Emit a CycloneDX 1.7 cryptographic bill of materials (<a href="../post-quantum/">post-quantum readiness</a>)</td>
+</tr>
+<tr>
+<td><code>agent-audit-kit vex .</code></td>
+<td>Emit an OpenVEX 0.2.0 exploitability document, joined to the SBOM on purl</td>
+</tr>
+<tr>
+<td><code>agent-audit-kit report . --framework FRAMEWORK --format pdf</code></td>
+<td>Auditor-ready compliance report (EU AI Act / SOC 2 / ISO 27001 / HIPAA / NIST AI RMF). The PDF needs <code>pip install 'agent-audit-kit[pdf]'</code>; without it <code>--format pdf</code> exits 2, and leaving <code>--format</code> out writes the text version with a NOTE</td>
+</tr>
+<tr>
+<td><code>agent-audit-kit install-precommit</code></td>
+<td>Add the hook to <code>.pre-commit-config.yaml</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="scan-flags">Scan Flags</h3>
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--format</code></td>
+<td><code>console</code></td>
+<td>Output: <code>console</code>, <code>json</code>, <code>json-v1</code>, <code>sarif</code>, <code>compact</code>, <code>junit</code>, <code>gitlab-sast</code>, <code>csv</code>, <code>html</code>. <code>json</code> and <code>json-v1</code> write the same versioned <a href="../reference/json-report/">JSON report</a> today; <code>json-v1</code> keeps writing it when a later version exists. Every SARIF key is listed in <a href="../reference/sarif/">SARIF output</a>. <code>compact</code> is a short JSON summary for an agent to read: the worst 25 findings, each with a one-sentence fix and its rule page, then counts (<code>schema/compact-v1.schema.json</code>). <code>junit</code> is JUnit XML for a CI test tab, <code>gitlab-sast</code> a GitLab SAST report (schema 15.2.4), <code>csv</code> one row per finding and <code>html</code> one self-contained page; see <a href="../reference/output-formats/">Output formats</a></td>
+</tr>
+<tr>
+<td><code>--severity</code></td>
+<td><code>low</code></td>
+<td>Minimum severity to report</td>
+</tr>
+<tr>
+<td><code>--fail-on</code></td>
+<td><code>critical</code></td>
+<td>Exit 1 when an open finding is at or above this severity: <code>critical</code>, <code>high</code>, <code>medium</code>, <code>low</code>, <code>none</code> (never fails). Without the flag, the config's <code>fail-on</code> applies, else <code>critical</code>; before 0.7.0 the default was <code>none</code></td>
+</tr>
+<tr>
+<td><code>--output</code> / <code>-o</code></td>
+<td>stdout</td>
+<td>Write output to file</td>
+</tr>
+<tr>
+<td><code>--extra-report FORMAT=PATH</code></td>
+<td></td>
+<td>Also write the same findings as FORMAT (any <code>--format</code> value) to PATH; repeatable, e.g. <code>--format sarif -o aak.sarif --extra-report junit=aak-junit.xml --extra-report html=aak.html</code>. Command line only: a config's <code>extra-report</code> is ignored with a warning. Not with <code>--stdin</code></td>
+</tr>
+<tr>
+<td><code>--ci</code></td>
+<td></td>
+<td>Shorthand: <code>--format sarif --fail-on high -o agent-audit-results.sarif</code></td>
+</tr>
+<tr>
+<td><code>--config</code></td>
+<td></td>
+<td>Path to <code>.agent-audit-kit.yml</code></td>
+</tr>
+<tr>
+<td><code>--rules</code></td>
+<td>all</td>
+<td>Comma-separated rule IDs to include</td>
+</tr>
+<tr>
+<td><code>--exclude-rules</code></td>
+<td></td>
+<td>Comma-separated rule IDs to skip</td>
+</tr>
+<tr>
+<td><code>--custom-rules PATH</code></td>
+<td></td>
+<td>Also run the <a href="../custom-rules/">custom rules</a> in this rule file, folder of rule files or glob (repeatable), beside those the config's <code>custom-rules</code> names. Their findings report and gate as AAK's own do; <code>--rules</code> and <code>--exclude-rules</code> take their <code>CUSTOM-</code> ids</td>
+</tr>
+<tr>
+<td><code>--stdin</code> / <code>--as</code></td>
+<td></td>
+<td>Together: check the content on stdin as the file <code>--as PATH</code> below the scanned directory, with the scanners that read its kind, as <a href="../check-file/"><code>aak check-file --stdin</code></a> does. Not with <code>--llm-scan</code>, <code>--diff</code>, <code>--sessions</code>, <code>--verify-secrets</code>, <code>--probe-tls</code>, <code>--compliance</code>, <code>--owasp-report</code>, <code>--score</code>, <code>--baseline</code>, <code>--create-baseline</code>, <code>--advisories</code>, <code>--ci</code>, <code>--include-user-config</code>, <code>--preset</code>, <code>--profile</code> or <code>--custom-rules</code> (exit 2)</td>
+</tr>
+<tr>
+<td><code>--preset NAME</code></td>
+<td></td>
+<td>Run only the rules of a curated preset (a YAML file under <code>agent_audit_kit/presets/</code>), as if they were passed to <code>--rules</code>; with <code>--rules</code> as well, the two lists are joined. Example: <code>--preset mcp-ox-2026-04</code></td>
+</tr>
+<tr>
+<td><code>--profile NAME</code></td>
+<td></td>
+<td>Another name for <code>--preset</code>. Example: <code>--profile mcp-2026-07-28</code></td>
+</tr>
+<tr>
+<td><code>--ignore-paths</code></td>
+<td></td>
+<td>Comma-separated paths to exclude</td>
+</tr>
+<tr>
+<td><code>--include-user-config</code></td>
+<td></td>
+<td>Also read this user's agent configs: every client's user file <code>aak discover --list-surfaces</code> lists (<code>~/.claude.json</code>, <code>~/.cursor/mcp.json</code>, Claude Desktop's, VS Code's and Copilot's, Codex's <code>config.toml</code> and <code>AGENTS.md</code> under <code>$CODEX_HOME</code>, each client's user hook files, the approval settings of Copilot, Cursor, Gemini CLI, Cline, Zed and Amp, ...), the npx and uv launcher caches (<a href="../rules/AAK-MALICIOUS-RELEASE-001/">AAK-MALICIOUS-RELEASE-001</a>, <a href="../rules/AAK-KNOWN-VULN-001/">AAK-KNOWN-VULN-001</a>), the editor extension folders such as <code>~/.cursor/extensions</code> (<a href="../rules/AAK-MALICIOUS-EXTENSION-001/">AAK-MALICIOUS-EXTENSION-001</a>), and the version of this user's LM Studio (<code>~/Applications/LM Studio.app</code>, <code>~/.lmstudio</code>; <code>AAK-LMSTUDIO-CVE-2026-*</code>). A key in the user's own settings is reported one level lower than in a project's</td>
+</tr>
+<tr>
+<td><code>--machine</code></td>
+<td></td>
+<td>Scan this machine's agent configs instead of a project: every client's user files and the machine-wide ones (<code>/etc/...</code>, <code>/Library/Application Support/...</code>, <code>%ProgramData%</code>) the surface table lists for this OS, the launcher caches, the extension folders and the installed LM Studio's version (<code>/Applications/LM Studio.app</code> too), through the scanners that read them. Offline. Takes no PATH, and not <code>--diff</code>, <code>--sessions</code>, <code>--llm-scan</code>, <code>--probe-tls</code> or <code>--stdin</code>. See <a href="../discover/">Discover and scan this machine</a></td>
+</tr>
+<tr>
+<td><code>--score</code></td>
+<td></td>
+<td>Show security score and grade</td>
+</tr>
+<tr>
+<td><code>--owasp-report</code></td>
+<td></td>
+<td>Generate OWASP coverage matrix</td>
+</tr>
+<tr>
+<td><code>--compliance FRAMEWORK</code></td>
+<td></td>
+<td>Print a compliance report for one framework instead of the findings: <!-- compliance-values --><code>alabama-dppa</code>, <code>colorado-admt</code>, <code>eu-ai-act</code>, <code>eu-ai-act-art50</code>, <code>eu-ai-act-art55</code>, <code>hipaa</code>, <code>india-dpdp</code>, <code>iso27001</code>, <code>iso42001</code>, <code>mcp-2026-roadmap</code>, <code>nist-ai-rmf</code>, <code>nsa-mcp-csi-2026</code>, <code>rbi-mrm-2026</code>, <code>singapore-agentic</code>, <code>soc2</code>, <code>tennessee-sb1580</code>, and <code>aicm</code> (CSA AI Controls Matrix, written as CSV)<!-- /compliance-values --></td>
+</tr>
+<tr>
+<td><code>--include-advisory</code></td>
+<td></td>
+<td>Also list the findings of <a href="#advisory-findings">advisory-tier rules</a>, posture checks that fire on nearly every config (AAK-MCP-ATTEST-001). Without it the scan counts them and leaves them out of the report, the score and <code>--fail-on</code>; their severity is unchanged, and naming such a rule in <code>--rules</code> lists it too. Config key <code>include-advisory</code></td>
+</tr>
+<tr>
+<td><code>--verify-secrets</code></td>
+<td></td>
+<td>Ask Anthropic, OpenAI, GitHub and GitLab whether leaked keys are live (opt-in, network; AWS and GCP keys are reported but not checked)</td>
+</tr>
+<tr>
+<td><code>--probe-tls</code></td>
+<td></td>
+<td>Send one TLS 1.3 ClientHello to each https remote MCP or A2A URL in the project and report an endpoint that chose a classical group over X25519MLKEM768 (opt-in, network; at most 10 endpoints, 5 s each; no config-file key)</td>
+</tr>
+<tr>
+<td><code>--diff BASE_REF</code></td>
+<td></td>
+<td>Only report findings in files changed since BASE_REF</td>
+</tr>
+<tr>
+<td><code>--llm-scan</code></td>
+<td></td>
+<td>Ask a model whether each tool's metadata tries to manipulate the agent (opt-in; sends that text to the provider). See <a href="../llm-scan/">LLM scan</a></td>
+</tr>
+<tr>
+<td><code>--llm MODEL</code></td>
+<td><code>ollama/gemma2:2b</code></td>
+<td>Model for <code>--llm-scan</code>: <code>claude-*</code> (<code>ANTHROPIC_API_KEY</code>), <code>gpt-*</code> (<code>OPENAI_API_KEY</code>), <code>gemini-*</code> (<code>GEMINI_API_KEY</code>) or <code>ollama/&lt;model&gt;</code> (local)</td>
+</tr>
+<tr>
+<td><code>--live</code></td>
+<td></td>
+<td>Start each configured stdio MCP server after you approve it, connect to each https one, list their tools, prompts and resources, and run the tool-poisoning rules on what they return (opt-in, starts processes and makes network connections; never calls a tool; no config-file key). See <a href="../live/">Live enumeration</a></td>
+</tr>
+<tr>
+<td><code>--yes</code></td>
+<td></td>
+<td>With <code>--live</code>: approve every stdio server without asking, for CI; each is printed with its command line before it starts</td>
+</tr>
+<tr>
+<td><code>--live-server NAME</code></td>
+<td></td>
+<td>With <code>--live</code>: contact only this configured server (repeatable)</td>
+</tr>
+<tr>
+<td><code>--live-timeout SECONDS</code></td>
+<td><code>20</code></td>
+<td>With <code>--live</code>: the time one server gets, from its start to its last list (1 to 120)</td>
+</tr>
+<tr>
+<td><code>--live-env NAME</code></td>
+<td></td>
+<td>With <code>--live</code>: expand <code>${NAME}</code> in a server's env and headers from your environment (repeatable); nothing else of yours is passed</td>
+</tr>
+<tr>
+<td><code>--live-allow-private</code></td>
+<td></td>
+<td>With <code>--live</code>: also contact https servers at private addresses; link-local and cloud metadata addresses never</td>
+</tr>
+<tr>
+<td><code>--live-out FILE</code></td>
+<td></td>
+<td>With <code>--live</code>: write what each server listed, and why any was not, as JSON (<code>live-v1</code>)</td>
+</tr>
+<tr>
+<td><code>--allow-scanner-failure</code></td>
+<td></td>
+<td>Exit 0 even when a scanner crashed, <code>--llm-scan</code> left a tool unanalyzed or <code>--live</code> could not list a server</td>
+</tr>
+<tr>
+<td><code>--max-feed-age DAYS</code></td>
+<td><code>3</code></td>
+<td>Call the malicious-release and advisory feeds stale past this age: a line in the console (on stderr for JSON, SARIF, <code>-o</code> and <code>--quiet</code>), a notification in the SARIF run, and <code>ageDays</code> and <code>stale</code> in each report's <code>dataFeeds</code>. The line is a NOTE, and the notification level <code>note</code>, for the copy bundled with the release, which each release refreshes within two days of its tag; a cached copy from <code>agent-audit-kit update</code> or an unreadable feed gets a WARNING and level <code>warning</code>. <code>0</code> turns the age test off; a feed of unknown age is always stale. <code>agent-audit-kit update</code> refreshes both feeds</td>
+</tr>
+<tr>
+<td><code>--fail-on-stale-feed</code></td>
+<td></td>
+<td>Exit 2 after writing the report when either feed is stale</td>
+</tr>
+<tr>
+<td><code>--org-policy SOURCE</code></td>
+<td><code>AAK_ORG_POLICY</code>, else the config's <code>extends</code></td>
+<td>Run under an <a href="../how-to/org-policy/">org policy</a>: a path, or an https URL ending <code>#sha256=&lt;hex&gt;</code>. Its defaults sit under the config, its floor holds the gate, severity, feed age, locked rules, ignored paths and waivers (one stderr line per change), and its lists report MCP servers, hosts and packages (AAK-ORGPOLICY-*). Command line only</td>
+</tr>
+<tr>
+<td><code>--allow-policy-fetch</code></td>
+<td></td>
+<td>Download an org policy URL that is not in the cache: 10 s, 1 MB, public addresses only, checked against its pin (opt-in, network). Command line only</td>
+</tr>
+<tr>
+<td><code>--require-policy-sha256 HEX</code></td>
+<td></td>
+<td>Exit 2 unless the org policy in force has this SHA-256; no policy counts as a mismatch. Command line only</td>
+</tr>
+<tr>
+<td><code>--list-configs</code></td>
+<td></td>
+<td>Print the <code>.agent-audit-kit.yml</code> files below PATH, the directory each governs and what each sets, then exit 0 without scanning. See <a href="../monorepo/">Monorepos</a></td>
+</tr>
+<tr>
+<td><code>--split-by-config</code></td>
+<td></td>
+<td>SARIF: one run for the root and one per nested <code>.agent-audit-kit.yml</code>, each <code>automationDetails.id</code> <code>agent-audit-kit/&lt;directory&gt;/</code>, so code scanning keeps each package's alerts apart. Needs <code>--format sarif</code> or an <code>--extra-report sarif=PATH</code>. Command line only</td>
+</tr>
+<tr>
+<td><code>--sessions PATH</code></td>
+<td></td>
+<td>Run the session-scoped rules over agent transcripts — OpenAI Agents SDK traces, LangGraph checkpoints, JSONL. See <a href="https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/session-transcripts.md">Session transcripts</a></td>
+</tr>
+<tr>
+<td><code>--strict-loading</code></td>
+<td></td>
+<td>Fail loudly if any optional scanner module can't be imported (default: silently skip)</td>
+</tr>
+<tr>
+<td><code>--advisories OWNER/NAME</code></td>
+<td></td>
+<td>Open a private GitHub security advisory on that repository for each CRITICAL finding (opt-in, network; needs the <code>gh</code> CLI signed in)</td>
+</tr>
+<tr>
+<td><code>--advisories-dry-run</code></td>
+<td></td>
+<td>With <code>--advisories</code>, print each advisory instead of opening it</td>
+</tr>
+<tr>
+<td><code>--step-summary</code> / <code>--no-step-summary</code></td>
+<td>on</td>
+<td>Inside GitHub Actions, append a Markdown table of the findings to <code>$GITHUB_STEP_SUMMARY</code></td>
+</tr>
+<tr>
+<td><code>--pr-summary-out PATH</code></td>
+<td></td>
+<td>Also write the Markdown body of the PR comment to PATH (the Docker action uses it)</td>
+</tr>
+<tr>
+<td><code>--fingerprint-strategy</code></td>
+<td><code>auto</code></td>
+<td>SARIF fingerprints: <code>auto</code> and <code>line-hash</code> (the same today) write a hash of the finding's source line, or of its location when the line cannot be read, and <code>disabled</code> writes none (<a href="../reference/sarif/#fingerprints">formulas</a>). The JSON report's <code>fingerprint</code> is written either way</td>
+</tr>
+<tr>
+<td><code>--quiet</code> / <code>-q</code></td>
+<td></td>
+<td>With <code>--format console</code>, print only the findings: no header, summary or tips</td>
+</tr>
+<tr>
+<td><code>--group-by</code></td>
+<td><code>auto</code></td>
+<td>Console layout: <code>severity</code> prints one block per finding under its severity, <code>rule</code> prints one block per rule (its fix and help page once, then a line per finding), and <code>auto</code> picks <code>rule</code> above 50 findings. Above 50 the Summary also lists the ten rules with the most findings</td>
+</tr>
+<tr>
+<td><code>--verbose</code> / <code>-v</code></td>
+<td></td>
+<td>Detailed scan progress; the console report also shows each finding's fingerprint, for writing a waiver</td>
+</tr>
+<tr>
+<td><code>--baseline FILE</code></td>
+<td></td>
+<td>Suppress the findings recorded in FILE (from <code>--create-baseline</code>, or a SARIF report from an earlier run) and report only new ones. See <a href="../how-to/suppress-and-baseline/">Suppress findings and adopt a baseline</a></td>
+</tr>
+<tr>
+<td><code>--create-baseline FILE</code></td>
+<td></td>
+<td>Write every open finding, at every severity, to FILE and exit 0 whatever <code>--fail-on</code> says (an incomplete scan still exits 1). Not with <code>--diff</code> or <code>--baseline</code></td>
+</tr>
+<tr>
+<td><code>--no-suppressions</code></td>
+<td></td>
+<td>Ignore <code>aak-ignore</code> comments, waivers and the baseline, and report every finding: for a repository you did not write. No config-file key</td>
+</tr>
+<tr>
+<td><code>--show-suppressed</code></td>
+<td></td>
+<td>With <code>--format console</code>, list the suppressed findings in a section of their own</td>
+</tr>
+<tr>
+<td><code>--sarif-suppressed</code></td>
+<td><code>include</code></td>
+<td>SARIF: keep suppressed findings as results carrying <code>suppressions[]</code> (<code>include</code>) or leave them out (<code>omit</code>). GitHub code scanning ignores <code>suppressions[]</code>, so the GitHub Action passes <code>omit</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="directories-a-scan-skips">Directories a scan skips</h3>
+<p>Most scanners do not read inside these directories below the scanned path: <code>node_modules</code>, <code>.git</code>, <code>dist</code>, <code>build</code>, <code>__pycache__</code>, <code>.next</code>, <code>.nuxt</code>, <code>vendor</code>, <code>.venv</code>, <code>venv</code>, <code>env</code>, <code>.tox</code>, <code>.mypy_cache</code>, <code>.pytest_cache</code>, <code>.ruff_cache</code>, <code>target</code>, <code>out</code> and <code>.terraform</code>. A few rules look inside some of them on purpose: the rules that read installed packages enter <code>.venv/</code>, <code>venv/</code>, <code>env/</code>, <code>.tox/</code> and <code>vendor/</code> to find <code>site-packages</code>, and <code>AAK-MCP-INSPECTOR-CVE-2026-23744-001</code> reads the copies vendored in <code>node_modules/</code> and <code>vendor/</code>.</p>
+<p>A scan also skips <code>.claude/worktrees/</code>, where Claude Code keeps each worktree as a full checkout of the project, so a project with worktrees is not reported once per worktree. The rest of <code>.claude/</code> is read, and so is a <code>worktrees/</code> directory anywhere else.</p>
+<p>Only directories below the scanned path count: a checkout that itself sits under <code>build/</code> (Travis, Bitbucket Pipelines), or <code>aak scan .</code> run inside a Claude Code worktree, is read in full. Use <code>--ignore-paths</code> to leave out anything else.</p>
+<h3 id="exit-codes">Exit Codes</h3>
+<p>The exit codes, and the order <code>aak scan</code> checks them in, are on
+<a href="../reference/exit-codes/">Exit codes</a>, with every other command's.</p>
+<h4 id="advisory-findings">Advisory findings</h4>
+<p>A rule that fires on nearly every MCP config says more about the ecosystem than
+about your project, so it sits in the advisory tier
+(<code>agent_audit_kit/rules/tiers.py</code>). A rule joins only when it fires on at least
+80% of the configs in the State of MCP corpus, and the tier holds nothing above
+MEDIUM, so the default gate and <code>--ci</code> never see a difference. Today it holds
+AAK-MCP-ATTEST-001. <code>aak scan</code> counts these findings and leaves them out of the
+report, the score and <code>--fail-on</code>, and says how many it hid: a line in the
+console summary (on stderr for <code>--quiet</code>, <code>--owasp-report</code> and <code>--compliance</code>),
+<code>summary.advisoryHidden</code> in JSON, <code>runs[0].properties.advisoryHidden</code> in SARIF, a
+note in <code>--format compact</code> and a line in the PR summary. <code>--include-advisory</code>,
+<code>include-advisory: true</code> in <code>.agent-audit-kit.yml</code>, or the rule's id in <code>--rules</code>
+lists them, unchanged.</p>
+<p>Every other report applies the same tier with the same two keys, so no two of them
+disagree: <code>aak score</code> and its badge (<code>advisoryHidden</code> in the provenance file),
+<code>aak notify</code>, <code>aak report</code>, <code>aak check-file</code> and <code>aak scan --stdin</code> (the count in the
+console line, JSON and compact notes), the language server, the MCP server's
+<code>aak_scan_project</code> and <code>aak_check_config</code>, and the session summary the config-gate
+hooks write. <code>aak score</code>, <code>aak notify</code>, <code>aak report</code> and <code>aak check-file</code> take
+<code>--include-advisory</code> too. The gate decides on every finding, advisory ones included,
+so the tier never changes what it denies, whatever its <code>fail-on</code>; its notes leave the
+hidden findings out.</p>
+<hr />
+<h2 id="configuration">Configuration</h2>
+<p>Create <code>.agent-audit-kit.yml</code> in your project root:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">severity</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">medium</span>
+<span class="nt">fail-on</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">high</span>
+<span class="nt">ignore-paths</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">vendor/</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">third_party/</span>
+<span class="nt">exclude-rules</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AAK-SUPPLY-001</span><span class="w">  </span><span class="c1"># We intentionally don't pin npx versions</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AAK-MCP-007</span><span class="w">     </span><span class="c1"># (reports the same launches once AAK-SUPPLY-001 is excluded)</span>
+<span class="nt">include-user-config</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+</code></pre></div>
+<p>CLI flags always take precedence over config file values. Every key, including
+<code>waivers</code>, <code>baseline</code>, <code>inline-suppressions</code> and <code>sarif-suppressed</code>, is listed in
+the <a href="../reference/configuration/">configuration reference</a>; how to accept findings
+with a comment, a waiver or a baseline is in
+<a href="../how-to/suppress-and-baseline/">Suppress findings and adopt a baseline</a>, and
+every environment variable AAK reads in the
+<a href="../reference/environment/">environment reference</a>.</p>
+<hr />
+<h2 id="security-scoring">Security Scoring</h2>
+<div class="highlight"><pre><span></span><code>agent-audit-kit<span class="w"> </span>score<span class="w"> </span>.
+<span class="c1"># Security Score: 85/100  Grade: B</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th style="text-align: center;">Grade</th>
+<th style="text-align: center;">Score</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: center;">A</td>
+<td style="text-align: center;">90-100</td>
+<td>Excellent — minimal risk</td>
+</tr>
+<tr>
+<td style="text-align: center;">B</td>
+<td style="text-align: center;">75-89</td>
+<td>Good — minor issues</td>
+</tr>
+<tr>
+<td style="text-align: center;">C</td>
+<td style="text-align: center;">60-74</td>
+<td>Fair — needs attention</td>
+</tr>
+<tr>
+<td style="text-align: center;">D</td>
+<td style="text-align: center;">40-59</td>
+<td>Poor — significant risk</td>
+</tr>
+<tr>
+<td style="text-align: center;">F</td>
+<td style="text-align: center;">0-39</td>
+<td>Critical — immediate action required</td>
+</tr>
+</tbody>
+</table>
+<p>Generate an SVG badge for your README: <code>agent-audit-kit score . --badge</code></p>
+<p><code>aak score</code> and <code>aak scan --score</code> give the same number: neither counts the
+<a href="#advisory-findings">advisory findings</a> the reports hide, unless <code>--include-advisory</code>
+or <code>include-advisory: true</code> asks for them.</p>
+<p><code>agent-audit-kit score . --badge-json -o .aak/badge.json</code> writes a shields.io
+endpoint badge instead, and <code>.aak/badge-provenance.json</code> beside it with the
+release, the SHA-256 of its rule bundle, the commit, the date and the counts.
+<a href="../guides/secure-your-mcp-server/">Secure your MCP server</a> shows how to publish
+and attest it in CI and how a reader verifies it.</p>
+<hr />
+<h2 id="sarif-integration">SARIF Integration</h2>
+<p>This action <strong>emits</strong> SARIF (the <code>sarif-file</code> output); it does <strong>not</strong> upload to
+Code Scanning itself. Add the canonical <code>github/codeql-action/upload-sarif</code> step
+so findings appear in the <strong>Security tab</strong> and as <strong>inline PR annotations</strong>:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">permissions</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">security-events</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">write</span><span class="w">   </span><span class="c1"># required for the upload</span>
+<span class="w">  </span><span class="nt">contents</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">read</span>
+
+<span class="nt">steps</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">actions/checkout@v4</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">sattyamjjain/agent-audit-kit@v0.7.4</span>
+<span class="w">    </span><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">scan</span>
+<span class="w">    </span><span class="nt">with</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">fail-on</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">high</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">github/codeql-action/upload-sarif@v4</span>
+<span class="w">    </span><span class="nt">if</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">always()</span><span class="w">           </span><span class="c1"># upload even when the scan step failed the build</span>
+<span class="w">    </span><span class="nt">with</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">sarif_file</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${{ steps.scan.outputs.sarif-file }}</span>
+</code></pre></div>
+<p>SARIF output conforms to <a href="https://json.schemastore.org/sarif-2.1.0.json">SARIF 2.1.0</a>
+with <code>fingerprints</code>, <code>partialFingerprints</code>, <code>security-severity</code> scores, and
+<code>%SRCROOT%</code> relative paths. Each finding carries <strong>OWASP references</strong> and <strong>CVE
+links</strong> via the rule-level <code>help</code>; per-finding remediation is in result
+<code>properties</code>. (No SARIF <code>fixes[]</code> — those require machine-applicable
+<code>artifactChanges</code>, so emitting prose there would make Code Scanning reject the
+upload.) <a href="../reference/sarif/">SARIF output</a> lists every key AAK writes.</p>
+<p>Each finding quotes what its rule matched as evidence, and every format repeats
+it: the console, JSON, SARIF, the PR summary and <code>aak notify</code>. A credential in
+that quote is masked before any formatter sees it, keeping the shape so the
+finding still reads: <code>?token=***</code>, <code>https://***@host</code>, <code>--api-key ***</code>,
+<code>GITHUB_TOKEN=***</code>, <code>Authorization: Bearer ***</code>, <code>sk-proj-***</code>. Placeholders
+such as <code>${GITHUB_TOKEN}</code> are shown as written, because several rules exist to
+tell a placeholder from a literal. Releases through 0.6.20 quoted credentials
+as written, so SARIF uploaded by those versions can hold them.</p>
+<hr />
+<h2 id="tool-pinning-rug-pull-detection">Tool Pinning &amp; Rug Pull Detection</h2>
+<p>MCP servers can silently change tool definitions after you approve them. AgentAuditKit detects this:</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># Create initial pins (commit tool-pins.json to git)</span>
+agent-audit-kit<span class="w"> </span>pin<span class="w"> </span>.
+
+<span class="c1"># In CI, verify nothing changed</span>
+agent-audit-kit<span class="w"> </span>verify<span class="w"> </span>.
+</code></pre></div>
+<p>A pin covers each tool's <code>name</code>, <code>description</code>, <code>inputSchema</code>, <code>annotations</code>, <code>title</code> and <code>outputSchema</code>, and each server's launch: <code>command</code>, <code>args</code>, <code>url</code>, <code>type</code> and the names of its <code>env</code> keys, never their values. Every server is pinned, with or without a <code>tools</code> list, so a server whose tools arrive only at run time still has a launch to compare. A pin file written before this format (entries without <code>"v"</code>) is still compared, on the name, description and input schema it recorded, and <code>verify</code> and <code>scan</code> print a note on stderr until you run <code>pin</code> again.</p>
+<p>Detects: tool definitions or server launches changed (AAK-RUGPULL-001), new tools or servers added (AAK-RUGPULL-002), tools or servers removed (AAK-RUGPULL-003). <code>verify</code> exits 1 when it finds any of them and 0 when every tool matches its pin, so the CI line above fails the job on drift. <code>watch --once</code> exits the same way (through 0.6.22 it exited 0 after printing a drift); the long-running <code>watch</code> reports each drift and keeps watching.</p>
+<p>A pin file that exists but cannot be read (not valid JSON, not UTF-8, not a map of pins) is never a pass: <code>verify</code> and <code>watch --once</code> exit 2, <code>watch</code> prints "not verified", and <code>scan</code> files <code>AAK-INTERNAL-SCANNER-FAIL</code> against the pin file and exits 1 as incomplete. Restore the file from git rather than re-pinning blind: <code>pin</code> accepts whatever the config declares now. <code>verify</code> and <code>watch --once</code> also exit 2 when the check itself fails, as on an MCP config they cannot decode.</p>
+<hr />
+<h2 id="options-of-every-command">Options of every command</h2>
+<p>Every option of every command except <code>aak scan</code>, whose flags are in <a href="#scan-flags">Scan flags</a> above. Hidden options are left out, as <code>--help</code> leaves them out.</p>
+<!-- cli-options:begin -->
+<p><code>--help</code> works on every command and <code>--version</code> on every command except <code>aak bitbucket-insights</code>, <code>aak check-file</code>, <code>aak corpus update</code>, <code>aak evidence create</code>, <code>aak evidence verify</code>, <code>aak hook</code>, <code>aak integrate</code>, <code>aak inventory merge</code>, <code>aak mcp serve</code>, <code>aak mcp tools</code>, <code>aak pipelock import</code>, <code>aak policy show</code>, <code>aak policy validate</code>, <code>aak rule show</code>, <code>aak rule list</code>, <code>aak rule lint</code>, <code>aak rule validate</code>, <code>aak rule test</code> and <code>aak vet</code>, so neither is repeated in the tables below.</p>
+<h3 id="aak"><code>aak</code></h3>
+<p>AgentAuditKit -- Security scanner for MCP-connected AI agent pipelines.</p>
+<p><code>aak [OPTIONS] [COMMAND] [ARGS]...</code></p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Value</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--emit-coverage</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Emit the per-rule framework coverage crosswalk (id, severity, CVEs, OWASP MCP, OWASP Agentic, NSA MCP CSI, EU AI Act) and exit.</td>
+</tr>
+<tr>
+<td><code>--format</code></td>
+<td><code>json</code>, <code>md</code></td>
+<td><code>md</code></td>
+<td>Output format for --emit-coverage (default: md).</td>
+</tr>
+</tbody>
+</table>
+<h3 id="aak-bitbucket-insights"><code>aak bitbucket-insights</code></h3>
+<p>Post a SARIF report to Bitbucket Code Insights (needs AAK_BITBUCKET_TOKEN).</p>
+<p><code>aak bitbucket-insights [OPTIONS] SARIF</code></p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Value</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--report-id</code></td>
+<td>text</td>
+<td><code>agent-audit-kit</code></td>
+<td>The Code Insights report id; a second id keeps a second report on the same commit.</td>
+</tr>
+<tr>
+<td><code>--fail-on</code></td>
+<td><code>critical</code>, <code>high</code>, <code>medium</code>, <code>low</code>, <code>none</code></td>
+<td><code>critical</code></td>
+<td>The report reads FAILED when an open finding is at or above this severity. Gates nothing.</td>
+</tr>
+<tr>
+<td><code>--dry-run</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Print the requests as JSON and connect to nothing; no token needed.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="aak-check-file"><code>aak check-file</code></h3>
+<p>Check one agent file, or content not yet written, in a fraction of a scan's time.</p>
+<p><code>aak check-file [OPTIONS] PATH</code></p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Value</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--stdin</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Check the content on stdin, as the file PATH would hold it; PATH need not exist.</td>
+</tr>
+<tr>
+<td><code>--project-root</code></td>
+<td>path</td>
+<td></td>
+<td>The project root to judge PATH under. Default: the nearest directory above it holding .agent-audit-kit.yml, else .git, else the one above a client path such as .claude/.</td>
+</tr>
+<tr>
+<td><code>--format</code></td>
+<td><code>console</code>, <code>json</code>, <code>sarif</code>, <code>compact</code></td>
+<td><code>console</code></td>
+<td>Output format.</td>
+</tr>
+<tr>
+<td><code>--severity</code></td>
+<td><code>critical</code>, <code>high</code>, <code>medium</code>, <code>low</code>, <code>info</code></td>
+<td><code>low</code></td>
+<td>Minimum severity to report.</td>
+</tr>
+<tr>
+<td><code>--fail-on</code></td>
+<td><code>critical</code>, <code>high</code>, <code>medium</code>, <code>low</code>, <code>none</code></td>
+<td></td>
+<td>Exit 1 if any finding is at or above this severity. Default: the config's fail-on, else critical, as for aak scan.</td>
+</tr>
+<tr>
+<td><code>--config</code></td>
+<td>path</td>
+<td></td>
+<td>Path to .agent-audit-kit.yml.</td>
+</tr>
+<tr>
+<td><code>--rules</code></td>
+<td>text</td>
+<td></td>
+<td>Comma-separated rule IDs to run (default: all).</td>
+</tr>
+<tr>
+<td><code>--exclude-rules</code></td>
+<td>text</td>
+<td></td>
+<td>Comma-separated rule IDs to skip.</td>
+</tr>
+<tr>
+<td><code>--max-findings</code></td>
+<td>integer, 1 to 200</td>
+<td><code>25</code></td>
+<td>With --format compact, the most findings listed (the rest are counted).</td>
+</tr>
+<tr>
+<td><code>--max-feed-age</code></td>
+<td><code>DAYS</code></td>
+<td></td>
+<td>Call the malicious-release and advisory feeds stale past DAYS days, as aak scan does.</td>
+</tr>
+<tr>
+<td><code>--all-scanners</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Run every scanner on the one-file root, not only those that read its kind (to debug the selection).</td>
+</tr>
+<tr>
+<td><code>--no-suppressions</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Ignore aak-ignore comments, waivers and the baseline.</td>
+</tr>
+<tr>
+<td><code>--include-advisory</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Also list the findings of advisory-tier rules (AAK-MCP-ATTEST-001), as aak scan --include-advisory does; the config's include-advisory does the same.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="aak-corpus-update"><code>aak corpus update</code></h3>
+<p>Pull the corpus manifest and refresh local data files (SHA-256 pinned).</p>
+<p><code>aak corpus update [OPTIONS]</code></p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Value</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--ipi</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Update the wild IPI payload corpus.</td>
+</tr>
+<tr>
+<td><code>--fhi</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Update the FHI universal-suffix corpus.</td>
+</tr>
+<tr>
+<td><code>--all</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Update every corpus listed in the manifest.</td>
+</tr>
+<tr>
+<td><code>--manifest</code></td>
+<td>text</td>
+<td></td>
+<td>Override the manifest URL (default: public/corpora/manifest.json on main).</td>
+</tr>
+</tbody>
+</table>
+<h3 id="aak-coverage"><code>aak coverage</code></h3>
+<p>Report AAK's coverage of external manifests (OX, Prisma AIRS).</p>
+<p><code>aak coverage [OPTIONS]</code></p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Value</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--source</code></td>
+<td><code>ox</code>, <code>prisma-airs</code></td>
+<td><code>ox</code></td>
+<td>Coverage source to report on.</td>
+</tr>
+<tr>
+<td><code>--format</code></td>
+<td><code>json</code>, <code>text</code>, <code>badge</code></td>
+<td><code>text</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>--output</code>, <code>-o</code></td>
+<td>path</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>--fail-under</code></td>
+<td>number</td>
+<td></td>
+<td>Exit 1 if coverage_pct &lt; threshold (CI use).</td>
+</tr>
+</tbody>
+</table>
+<h3 id="aak-diff"><code>aak diff</code></h3>
+<p>Diff two SARIF files: tag every result with newly_introduced / newly_resolved / still_present.</p>
+<p><code>aak diff [OPTIONS]</code></p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Value</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--baseline</code></td>
+<td>path</td>
+<td></td>
+<td>Path to the prior SARIF file to diff against.</td>
+</tr>
+<tr>
+<td><code>--current</code></td>
+<td>path</td>
+<td></td>
+<td>Path to the current SARIF file.</td>
+</tr>
+<tr>
+<td><code>--output</code>, <code>-o</code></td>
+<td>path</td>
+<td></td>
+<td>Write the diff SARIF here. Default: stdout.</td>
+</tr>
+<tr>
+<td><code>--fail-on-new</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Exit 1 if any results are tagged <code>newly_introduced</code>. Results from rules that do not gate builds yet (instruction-file rules) are reported, not counted. Under an org policy (AAK_ORG_POLICY) whose floor sets fail-on, a new result at or above it exits 1 without this flag.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="aak-discover"><code>aak discover</code></h3>
+<p>Discover AI agent configurations.</p>
+<p><code>aak discover [OPTIONS] [PATH]</code></p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Value</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--verbose</code>, <code>-v</code></td>
+<td>flag</td>
+<td>off</td>
+<td></td>
+</tr>
+<tr>
+<td><code>--format</code></td>
+<td><code>console</code>, <code>json</code></td>
+<td><code>console</code></td>
+<td>Output format. json writes the versioned discover-v1 inventory (schema/discover-v1.schema.json); its count and agents keys are deprecated.</td>
+</tr>
+<tr>
+<td><code>--redact-identity</code></td>
+<td>flag</td>
+<td>off</td>
+<td>In the JSON, replace the host and user names with salted hashes and write paths under the home directory as ~/..., for an inventory shared outside this machine.</td>
+</tr>
+<tr>
+<td><code>--list-surfaces</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Print the per-client surface table instead: every file each agent client loads, in a project, the user's home or machine-wide, which scanners read it, and why the rest are not read yet. Reads no file; PATH is not used.</td>
+</tr>
+<tr>
+<td><code>--all-os</code></td>
+<td>flag</td>
+<td>off</td>
+<td>With --list-surfaces, list the rows of macOS, Linux and Windows, not only this OS's.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="aak-evidence-create"><code>aak evidence create</code></h3>
+<p>Scan PATH and write its reports, SBOMs, rule bundle and pins into one deterministic zip.</p>
+<p><code>aak evidence create [OPTIONS] [PATH]</code></p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Value</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--output</code>, <code>-o</code></td>
+<td>path</td>
+<td></td>
+<td>Write the archive here, as given. Default: aak-evidence.zip in the current directory, refused when that name is a link or anything but a regular file.</td>
+</tr>
+<tr>
+<td><code>--config</code></td>
+<td>path</td>
+<td></td>
+<td>The config to scan with, instead of PATH/.agent-audit-kit.yml; it is filed in the archive.</td>
+</tr>
+<tr>
+<td><code>--framework</code></td>
+<td><code>alabama-dppa</code>, <code>colorado-admt</code>, <code>eu-ai-act</code>, <code>eu-ai-act-art50</code>, <code>eu-ai-act-art55</code>, <code>hipaa</code>, <code>india-dpdp</code>, <code>iso27001</code>, <code>iso42001</code>, <code>mcp-2026-roadmap</code>, <code>nist-ai-rmf</code>, <code>nsa-mcp-csi-2026</code>, <code>rbi-mrm-2026</code>, <code>singapore-agentic</code>, <code>soc2</code>, <code>tennessee-sb1580</code>, repeatable</td>
+<td></td>
+<td>File this framework's report (repeatable). Default: every framework.</td>
+</tr>
+<tr>
+<td><code>--predicate</code></td>
+<td>path</td>
+<td></td>
+<td>Also write an in-toto predicate about the scan here, for actions/attest with the archive as its subject (docs/evidence.md).</td>
+</tr>
+<tr>
+<td><code>--sign</code> / <code>--no-sign</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Sign manifest.json with Sigstore, keyless, into manifest.json.sigstore.json inside the archive (network: Sigstore's Fulcio, Rekor and TUF services, and an OIDC identity: the CI job's, else a browser sign-in when stdin and stdout are a terminal; with neither it exits 2 before the scan). Needs pip install "agent-audit-kit[verify]". Default: not signed.</td>
+</tr>
+<tr>
+<td><code>--include-host</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Record this host's and user's names in the manifest. Default: left out.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="aak-evidence-verify"><code>aak evidence verify</code></h3>
+<p>Check every file of an evidence bundle against its manifest, and its signature with --signature.</p>
+<p><code>aak evidence verify [OPTIONS] BUNDLE</code></p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Value</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--signature</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Also check manifest.json.sigstore.json, with --signer-identity and --signer-issuer naming who must have signed it. Needs pip install "agent-audit-kit[verify]".</td>
+</tr>
+<tr>
+<td><code>--signer-identity</code></td>
+<td><code>ID</code></td>
+<td></td>
+<td>With --signature: the identity the signing certificate must carry (an email address, or a workflow URL at a ref).</td>
+</tr>
+<tr>
+<td><code>--signer-issuer</code></td>
+<td><code>URL</code></td>
+<td></td>
+<td>With --signature: the OIDC issuer of that identity.</td>
+</tr>
+<tr>
+<td><code>--offline</code></td>
+<td>flag</td>
+<td>off</td>
+<td>With --signature: use the trust root bundled with sigstore instead of refreshing it.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="aak-export-rules"><code>aak export-rules</code></h3>
+<p>Write a deterministic JSON bundle of every rule (for Sigstore signing).</p>
+<p><code>aak export-rules [OPTIONS]</code></p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Value</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--out</code>, <code>-o</code></td>
+<td>path</td>
+<td></td>
+<td>Path to write the signable rule bundle JSON.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="aak-fix"><code>aak fix</code></h3>
+<p>Auto-fix known security issues (safe fixes only unless --unsafe-fixes).</p>
+<p><code>aak fix [OPTIONS] [PATH]</code></p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Value</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--dry-run</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Preview fixes without applying.</td>
+</tr>
+<tr>
+<td><code>--cve</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Only run CVE-targeted fixes (dependency version bumps for known CVEs).</td>
+</tr>
+<tr>
+<td><code>--diff</code></td>
+<td>flag</td>
+<td>off</td>
+<td>With --dry-run, print the unified diff of each file a fix would change (credential values masked).</td>
+</tr>
+<tr>
+<td><code>--rule</code></td>
+<td><code>ID</code>, repeatable</td>
+<td></td>
+<td>Only run the fix for this rule id; repeat for more.</td>
+</tr>
+<tr>
+<td><code>--file</code></td>
+<td><code>PATH</code>, repeatable</td>
+<td></td>
+<td>Only fix findings in this file, relative to PATH or absolute inside it; repeat for more.</td>
+</tr>
+<tr>
+<td><code>--unsafe-fixes</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Also apply fixes that can change what runs (docs/fix.md lists each recipe's safety).</td>
+</tr>
+<tr>
+<td><code>--format</code></td>
+<td><code>text</code>, <code>json</code></td>
+<td><code>text</code></td>
+<td>json prints each fix with its safety, status and diff.</td>
+</tr>
+<tr>
+<td><code>--include-user-config</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Let the npx/uvx pin recipes take a version from this machine's npx and uv caches; nothing outside PATH is written.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="aak-hook"><code>aak hook</code></h3>
+<p>Judge an agent's edit or command before the host runs it (an assistant's hook runs this).</p>
+<p><code>aak hook [OPTIONS] {claude|codex|copilot|cursor|gemini|kiro|antigravity} {pre-tool-use|config-change|session-start|before-shell|before-tool}</code></p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Value</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--fail-on</code></td>
+<td><code>critical</code>, <code>high</code>, <code>medium</code>, <code>low</code>, <code>info</code></td>
+<td></td>
+<td>Deny an edit that adds a finding at or above this severity (default: high).</td>
+</tr>
+<tr>
+<td><code>--on-failure</code></td>
+<td><code>allow</code>, <code>block</code></td>
+<td></td>
+<td>What an edit the gate cannot check gets: block denies it (default), allow lets it through with a note.</td>
+</tr>
+<tr>
+<td><code>--shell</code></td>
+<td><code>off</code>, <code>warn</code>, <code>block</code></td>
+<td></td>
+<td>Launch and install commands the offline feeds flag: block denies them (default), warn notes them, off does not look.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="aak-inspect-ide"><code>aak inspect-ide</code></h3>
+<p>Run AAK and emit IDE-shaped diagnostics (LSP / JSON / text).</p>
+<p><code>aak inspect-ide [OPTIONS] [PATH]</code></p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Value</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--format</code></td>
+<td><code>lsp</code>, <code>json</code>, <code>text</code></td>
+<td><code>text</code></td>
+<td>Output format. 'lsp' emits a single LSP-shape diagnostics array.</td>
+</tr>
+<tr>
+<td><code>--serve</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Run the language server on stdin and stdout: each open file is checked as aak check-file checks it, as you type. A buffer is checked up to 2,000,000 bytes, a message read up to 8 MiB.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="aak-install-precommit"><code>aak install-precommit</code></h3>
+<p>Add an agent-audit-kit entry to the project's .pre-commit-config.yaml.</p>
+<p><code>aak install-precommit [OPTIONS] [PATH]</code></p>
+<p>No options.</p>
+<h3 id="aak-integrate"><code>aak integrate</code></h3>
+<p>Write AgentAuditKit's MCP entry, config-gate hooks, skills or pointer into a project.</p>
+<p><code>aak integrate [OPTIONS] HOST[,HOST...] [PATH]</code></p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Value</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--with</code></td>
+<td><code>COMPONENT[,...]</code></td>
+<td></td>
+<td>What to write: mcp, hooks, skills, instructions, agent (default: mcp,hooks; with --uninstall, everything recorded).</td>
+</tr>
+<tr>
+<td><code>--dry-run</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Print each change as a unified diff and write nothing.</td>
+</tr>
+<tr>
+<td><code>--uninstall</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Remove what an earlier run wrote, and nothing else.</td>
+</tr>
+<tr>
+<td><code>--on-failure</code></td>
+<td><code>allow</code>, <code>block</code></td>
+<td><code>block</code></td>
+<td>What an edit the hook cannot check gets: block denies it, allow lets it through.</td>
+</tr>
+<tr>
+<td><code>--fail-on</code></td>
+<td><code>critical</code>, <code>high</code>, <code>medium</code>, <code>low</code>, <code>info</code></td>
+<td><code>high</code></td>
+<td>The severity at which the hooks deny an edit.</td>
+</tr>
+<tr>
+<td><code>--pin</code></td>
+<td><code>VERSION</code></td>
+<td></td>
+<td>The release every entry runs (default: this one).</td>
+</tr>
+<tr>
+<td><code>--experimental-hooks</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Also write hooks for a host whose hook input is not yet verified against a real client.</td>
+</tr>
+<tr>
+<td><code>--allow-user-config</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Write a file that is a user's own configuration, such as ~/.gemini/settings.json when PATH is the home directory.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="aak-inventory-merge"><code>aak inventory merge</code></h3>
+<p>Merge discover-v1 inventories into one table, one row per host, user, client and MCP server.</p>
+<p><code>aak inventory merge [OPTIONS] PATH...</code></p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Value</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--output</code>, <code>-o</code></td>
+<td>path</td>
+<td></td>
+<td>Write the table here, as given; stdout without it.</td>
+</tr>
+<tr>
+<td><code>--format</code></td>
+<td><code>json</code>, <code>csv</code>, <code>html</code></td>
+<td></td>
+<td>fleet-v1 JSON (schema/fleet-v1.schema.json), CSV or one self-contained HTML page. Default: from the --output name (.json, .csv, .html), else json.</td>
+</tr>
+<tr>
+<td><code>--redact-identity</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Replace host and user names with the salted hashes <code>aak discover --redact-identity</code> writes, and paths under each user's home with ~/..., for a table shared outside the fleet.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="aak-kill"><code>aak kill</code></h3>
+<p>Stop the running <code>aak proxy</code>, after it confirms it is the recorded process.</p>
+<p><code>aak kill [OPTIONS]</code></p>
+<p>No options.</p>
+<h3 id="aak-mcp-serve"><code>aak mcp serve</code></h3>
+<p>Answer MCP requests on stdin and stdout until stdin closes (offline, read-only by default).</p>
+<p><code>aak mcp serve [OPTIONS]</code></p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Value</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--root</code></td>
+<td>path</td>
+<td></td>
+<td>The project root the tools read. Default: CLAUDE_PROJECT_DIR when set, else the working directory.</td>
+</tr>
+<tr>
+<td><code>--allow-write</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Also offer aak_apply_fix and aak_pin_write, which write inside the root.</td>
+</tr>
+<tr>
+<td><code>--allow-user-config</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Let aak_scan_project read the agent configs in your home directory when asked to.</td>
+</tr>
+<tr>
+<td><code>--allow-outside-root</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Let a tool's path argument leave the root.</td>
+</tr>
+<tr>
+<td><code>--max-result-bytes</code></td>
+<td>integer, 4096 to 16777216</td>
+<td><code>262144</code></td>
+<td>The largest tool result, in bytes of JSON; findings past it are counted, not listed.</td>
+</tr>
+<tr>
+<td><code>--log-level</code></td>
+<td><code>debug</code>, <code>info</code>, <code>warning</code>, <code>error</code></td>
+<td><code>warning</code></td>
+<td>What the server logs on stderr.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="aak-mcp-tools"><code>aak mcp tools</code></h3>
+<p>Print the tools <code>aak mcp serve</code> lists, without starting it.</p>
+<p><code>aak mcp tools [OPTIONS]</code></p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Value</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--protocol-version</code></td>
+<td><code>VERSION</code></td>
+<td><code>2025-11-25</code></td>
+<td>Show the list as this protocol version sees it (2026-07-28, 2025-11-25, 2025-06-18, 2025-03-26, 2024-11-05).</td>
+</tr>
+<tr>
+<td><code>--allow-write</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Include the two tools --allow-write adds.</td>
+</tr>
+<tr>
+<td><code>--docker-json</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Print the Docker MCP Catalog's tools.json shape instead.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="aak-notify"><code>aak notify</code></h3>
+<p>Run a scan and dispatch findings to configured notification sinks.</p>
+<p><code>aak notify [OPTIONS] [PATH]</code></p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Value</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--config</code></td>
+<td>path</td>
+<td></td>
+<td>Your notify config: the sinks, and the environment variables their credentials and URL come from. Default: notify.yaml in AAK_HOME (~/.agent-audit-kit). A .aak-notify.yaml in PATH is never read unless this option names it.</td>
+</tr>
+<tr>
+<td><code>--dry-run</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Run a scan and print which sinks would have been notified, without making network calls.</td>
+</tr>
+<tr>
+<td><code>--include-advisory</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Also send the findings of advisory-tier rules (AAK-MCP-ATTEST-001), as aak scan --include-advisory does; the config's include-advisory does the same.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="aak-parity"><code>aak parity</code></h3>
+<p>Report on @aak.parity.check invocations (Project-Deal-class drift).</p>
+<p><code>aak parity [OPTIONS] [report]</code></p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Value</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--dimension</code></td>
+<td>text</td>
+<td><code>model</code></td>
+<td>Bucket key (default: model).</td>
+</tr>
+<tr>
+<td><code>--metric</code></td>
+<td>text</td>
+<td><code>price</code></td>
+<td>Metric to compare (default: price).</td>
+</tr>
+<tr>
+<td><code>--max-drift-pct</code></td>
+<td>number</td>
+<td><code>1.5</code></td>
+<td>Allowed per-bucket drift from overall mean (default 1.5%).</td>
+</tr>
+<tr>
+<td><code>--window</code></td>
+<td>text</td>
+<td></td>
+<td>Rolling window: e.g. 7d, 24h, 60m.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="aak-pin"><code>aak pin</code></h3>
+<p>Pin current MCP tool definitions and server launches for rug pull detection.</p>
+<p><code>aak pin [OPTIONS] [PATH]</code></p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Value</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--live</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Start each configured stdio MCP server after you approve it, connect to each https server, and list their tools, prompts and resources, then run the tool-poisoning rules on what they return. Never calls a tool or sends a credential. Starts local processes and makes network connections; command line only, no config-file key.</td>
+</tr>
+<tr>
+<td><code>--yes</code></td>
+<td>flag</td>
+<td>off</td>
+<td>With --live: approve every stdio server without asking, for CI (in a disposable container: starting a server runs its code). Each is printed with its command line before it starts.</td>
+</tr>
+<tr>
+<td><code>--live-server</code></td>
+<td><code>NAME</code>, repeatable</td>
+<td></td>
+<td>With --live: contact only the configured server NAME (repeatable).</td>
+</tr>
+<tr>
+<td><code>--live-timeout</code></td>
+<td><code>SECONDS</code></td>
+<td><code>20</code></td>
+<td>With --live: the time one server gets, from its start to its last list (1 to 120, default 20).</td>
+</tr>
+<tr>
+<td><code>--live-env</code></td>
+<td><code>NAME</code>, repeatable</td>
+<td></td>
+<td>With --live: expand ${NAME} in a server's env and headers from your environment (repeatable). An entry naming any other variable is left unset, and a header without one is not sent.</td>
+</tr>
+<tr>
+<td><code>--live-allow-private</code></td>
+<td>flag</td>
+<td>off</td>
+<td>With --live: also contact https servers at private addresses (RFC 1918, CGNAT, unique-local). Link-local and cloud metadata addresses are never contacted.</td>
+</tr>
+<tr>
+<td><code>--live-out</code></td>
+<td><code>FILE</code></td>
+<td></td>
+<td>With --live: write what each server listed, and why any was not, to FILE as JSON (live-v1).</td>
+</tr>
+</tbody>
+</table>
+<h3 id="aak-pipelock-import"><code>aak pipelock import</code></h3>
+<p>Translate a Pipelock v2.3 YAML policy → .agent-audit-kit.yml.</p>
+<p><code>aak pipelock import [OPTIONS] POLICY_PATH</code></p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Value</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--output</code>, <code>-o</code></td>
+<td>path</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>--dry-run</code></td>
+<td>flag</td>
+<td>off</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h3 id="aak-policy-show"><code>aak policy show</code></h3>
+<p>Show every setting <code>aak scan PATH</code> would use, where each came from, and what the floor changes.</p>
+<p><code>aak policy show [OPTIONS] [PATH]</code></p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Value</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--org-policy</code></td>
+<td><code>SOURCE</code></td>
+<td></td>
+<td>The org policy, as <code>aak scan --org-policy</code> takes it. Default: AAK_ORG_POLICY, else the config's extends.</td>
+</tr>
+<tr>
+<td><code>--allow-policy-fetch</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Download a policy URL that is not in the cache, as <code>aak scan --allow-policy-fetch</code> does.</td>
+</tr>
+<tr>
+<td><code>--config</code></td>
+<td>path</td>
+<td></td>
+<td>The .agent-audit-kit.yml to read, as <code>aak scan --config</code> takes it.</td>
+</tr>
+<tr>
+<td><code>--format</code></td>
+<td><code>text</code>, <code>json</code></td>
+<td><code>text</code></td>
+<td>text for people, json for a script.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="aak-policy-validate"><code>aak policy validate</code></h3>
+<p>Check the policy FILE; exit 0 when a scan can use it, 2 when not.</p>
+<p><code>aak policy validate [OPTIONS] FILE</code></p>
+<p>No options.</p>
+<h3 id="aak-proxy"><code>aak proxy</code></h3>
+<p>Log-and-inspect proxy for one MCP server, Streamable HTTP or stdio.</p>
+<p><code>aak proxy [OPTIONS] [-- CMD [ARGS]...]</code></p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Value</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--target</code></td>
+<td><code>URL</code></td>
+<td></td>
+<td>The MCP server's Streamable HTTP endpoint, an http:// or https:// URL.</td>
+</tr>
+<tr>
+<td><code>--stdio</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Proxy a stdio server instead: start the command given after <code>--</code> and relay its stdin and stdout unchanged.</td>
+</tr>
+<tr>
+<td><code>--name</code></td>
+<td><code>NAME</code></td>
+<td></td>
+<td>With --stdio: the server's name in the event log and in inspect events (default: the program's file name).</td>
+</tr>
+<tr>
+<td><code>--port</code></td>
+<td>integer, 0 to 65535</td>
+<td><code>8765</code></td>
+<td>With --target: port to listen on, on 127.0.0.1 only; 0 picks a free one and prints it.</td>
+</tr>
+<tr>
+<td><code>--log</code></td>
+<td>path</td>
+<td></td>
+<td>Event log (JSONL). Default: ~/.agent-audit-kit/proxy/&lt;UTC time&gt;-&lt;port&gt;.jsonl, or &lt;UTC time&gt;-stdio-&lt;pid&gt;.jsonl with --stdio.</td>
+</tr>
+<tr>
+<td><code>--log-bodies</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Also log every message in full, argument values and results included, so the log holds whatever secrets pass through. Off by default.</td>
+</tr>
+<tr>
+<td><code>--no-inspect</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Do not check tools/list results for poisoned tool descriptions.</td>
+</tr>
+<tr>
+<td><code>--idle-timeout</code></td>
+<td>number, 0 or more</td>
+<td><code>300.0</code></td>
+<td>With --target: seconds an upstream response may send nothing before the proxy closes it; 0 waits forever.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="aak-report"><code>aak report</code></h3>
+<p>Produce an auditor-ready compliance report (EU AI Act Article 15 etc.).</p>
+<p><code>aak report [OPTIONS] [PATH]</code></p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Value</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--framework</code></td>
+<td><code>alabama-dppa</code>, <code>colorado-admt</code>, <code>eu-ai-act</code>, <code>eu-ai-act-art50</code>, <code>eu-ai-act-art55</code>, <code>hipaa</code>, <code>india-dpdp</code>, <code>iso27001</code>, <code>iso42001</code>, <code>mcp-2026-roadmap</code>, <code>nist-ai-rmf</code>, <code>nsa-mcp-csi-2026</code>, <code>rbi-mrm-2026</code>, <code>singapore-agentic</code>, <code>soc2</code>, <code>tennessee-sb1580</code>, <code>standards-crosswalk</code></td>
+<td></td>
+<td>Compliance framework to format for. 'standards-crosswalk' emits the static rule → NSA MCP CSI + OWASP Agentic Top-10 mapping (no scan).</td>
+</tr>
+<tr>
+<td><code>--format</code></td>
+<td><code>pdf</code>, <code>text</code></td>
+<td></td>
+<td>pdf or text. Without --format: pdf when reportlab is installed, else text. PDF output needs the pdf extra: pip install 'agent-audit-kit[pdf]'.</td>
+</tr>
+<tr>
+<td><code>--output</code>, <code>-o</code></td>
+<td>path</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>--include-advisory</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Also map the findings of advisory-tier rules (AAK-MCP-ATTEST-001), as aak scan --include-advisory does; the config's include-advisory does the same.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="aak-rule-show"><code>aak rule show</code></h3>
+<p>Explain a rule offline: what it detects, how to fix and suppress it, its limits.</p>
+<p><code>aak rule show [OPTIONS] RULE_ID</code></p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Value</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--format</code></td>
+<td><code>text</code>, <code>json</code>, <code>markdown</code></td>
+<td><code>text</code></td>
+<td>text for the terminal, json for scripts (the <code>export-rules</code> entry plus helpUri, detection, gating, inlineSuppressible and retired), markdown to paste into an issue.</td>
+</tr>
+<tr>
+<td><code>--custom-rules</code></td>
+<td><code>PATH</code>, repeatable</td>
+<td></td>
+<td>For a CUSTOM- id: the rule file, folder or glob that defines it (repeatable); without it, the files <code>custom-rules</code> lists in this folder's .agent-audit-kit.yml.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="aak-rule-list"><code>aak rule list</code></h3>
+<p>List the rules, filtered by category, severity, OWASP id, CVE, detection mode or text.</p>
+<p><code>aak rule list [OPTIONS]</code></p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Value</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--category</code></td>
+<td><code>mcp-config</code>, <code>hook-injection</code>, <code>trust-boundary</code>, <code>secret-exposure</code>, <code>supply-chain</code>, <code>agent-config</code>, <code>tool-poisoning</code>, <code>taint-analysis</code>, <code>transport-security</code>, <code>a2a-protocol</code>, <code>legal-compliance</code>, <code>mcp-server-card</code>, <code>composition</code>, <code>agentic-skill</code>, repeatable</td>
+<td></td>
+<td>Only rules in this category; repeat for more.</td>
+</tr>
+<tr>
+<td><code>--severity</code></td>
+<td><code>critical</code>, <code>high</code>, <code>medium</code>, <code>low</code>, <code>info</code>, repeatable</td>
+<td></td>
+<td>Only rules of this severity; repeat for more.</td>
+</tr>
+<tr>
+<td><code>--owasp</code></td>
+<td><code>ID</code>, repeatable</td>
+<td></td>
+<td>Only rules mapped to this OWASP id: ASI03 (Agentic), AST05 (Agentic Skills), MCP07 or MCP07:2025 (MCP), in any case; repeat for more.</td>
+</tr>
+<tr>
+<td><code>--cve</code></td>
+<td><code>CVE</code></td>
+<td></td>
+<td>Only rules that name this CVE id.</td>
+</tr>
+<tr>
+<td><code>--mode</code></td>
+<td><code>static</code>, <code>opt-in</code></td>
+<td></td>
+<td>static: rules a default scan can report; opt-in: rules only an opt-in flag, command or variable reports (<code>--llm-scan</code>, <code>aak pin</code>, ...).</td>
+</tr>
+<tr>
+<td><code>--fixable</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Only rules <code>aak fix</code> can apply.</td>
+</tr>
+<tr>
+<td><code>--search</code></td>
+<td><code>TEXT</code></td>
+<td></td>
+<td>Only rules whose id, title or description contains TEXT, in any case.</td>
+</tr>
+<tr>
+<td><code>--format</code></td>
+<td><code>table</code>, <code>json</code>, <code>ids</code></td>
+<td><code>table</code></td>
+<td>table for reading, ids for one id per line (join them with commas for <code>aak scan --rules</code>), json for the <code>aak rule show --format json</code> object of each rule.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="aak-rule-lint"><code>aak rule lint</code></h3>
+<p>Validate the RuleDefinition registry against AAK metadata invariants.</p>
+<p><code>aak rule lint [OPTIONS]</code></p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Value</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--ci</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Exit 1 on any violation.</td>
+</tr>
+<tr>
+<td><code>--rule</code></td>
+<td>text</td>
+<td></td>
+<td>Lint only this rule_id.</td>
+</tr>
+<tr>
+<td><code>--incident</code></td>
+<td>text</td>
+<td></td>
+<td>Lint only rules carrying this incident reference (e.g. OX-MCP-2026-05-01, DEADBUGZ-2026-09).</td>
+</tr>
+</tbody>
+</table>
+<h3 id="aak-rule-validate"><code>aak rule validate</code></h3>
+<p>Check custom rule files and name each rule's first problem as path:line: message.</p>
+<p><code>aak rule validate [OPTIONS] [PATH]...</code></p>
+<p>No options.</p>
+<h3 id="aak-rule-test"><code>aak rule test</code></h3>
+<p>Run custom rules over the annotated samples in the X.test/ folder beside each X.yml.</p>
+<p><code>aak rule test [OPTIONS] [PATH]...</code></p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Value</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--format</code></td>
+<td><code>console</code>, <code>json</code></td>
+<td><code>console</code></td>
+<td>console for reading, json (schemaVersion rule-test-v1) for scripts.</td>
+</tr>
+<tr>
+<td><code>--strict</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Also fail a rule that no ruleid: or no ok: annotation tests, or that has no X.test/ folder.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="aak-sbom"><code>aak sbom</code></h3>
+<p>Emit a CycloneDX 1.7 SBOM or AI-BOM (<code>--format aibom</code>), an SPDX 2.3 SBOM, or a CycloneDX 1.7 CBOM (<code>--format cbom</code>).</p>
+<p><code>aak sbom [OPTIONS] [PATH]</code></p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Value</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--format</code></td>
+<td><code>cyclonedx</code>, <code>spdx</code>, <code>aibom</code>, <code>cbom</code></td>
+<td><code>cyclonedx</code></td>
+<td>SBOM format. <code>cyclonedx</code> + <code>spdx</code> are standard SBOMs; <code>aibom</code> emits a CycloneDX AI/ML-BOM with machine-learning-model components, detected agent-platform SDKs, and rule-bundle provenance properties. <code>cbom</code> emits a CycloneDX 1.7 cryptographic bill of materials: the algorithms, protocol settings, certificates and key files (by path and PEM label, never their contents) that AAK's static readers saw, with each place they were seen; it is not a complete inventory and judges nothing. The companion exploitability document comes from <code>agent-audit-kit vex</code> and joins to the SBOM on purl.</td>
+</tr>
+<tr>
+<td><code>--spec-version</code></td>
+<td><code>1.5</code>, <code>1.6</code>, <code>1.7</code></td>
+<td><code>1.7</code></td>
+<td>CycloneDX version for <code>cyclonedx</code> and <code>aibom</code>, for an ingester that does not read 1.7 yet. 1.6 lists the tool as 1.7 does; 1.5 writes the document AAK wrote before 1.7 became the default (the legacy <code>metadata.tools</code> array, no <code>$schema</code>). The CBOM is 1.7 only and SPDX is 2.3, so naming another version with <code>cbom</code>, or any with <code>spdx</code>, is a usage error (exit 2).</td>
+</tr>
+<tr>
+<td><code>--output</code>, <code>-o</code></td>
+<td>path</td>
+<td></td>
+<td>Write SBOM to file (defaults to stdout).</td>
+</tr>
+</tbody>
+</table>
+<h3 id="aak-scanners"><code>aak scanners</code></h3>
+<p>List the scanner modules the engine runs — reproduces SCANNER_COUNT.</p>
+<p><code>aak scanners [OPTIONS]</code></p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Value</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--json</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Emit the scanner manifest as JSON (count + module/name list).</td>
+</tr>
+</tbody>
+</table>
+<h3 id="aak-score"><code>aak score</code></h3>
+<p>Score a project (legacy AAK letter grade) OR annotate a SARIF file with AIVSS v0.8 scores via --aivss.</p>
+<p><code>aak score [OPTIONS] [PATH]</code></p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Value</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--badge</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Generate SVG badge (project-score mode only).</td>
+</tr>
+<tr>
+<td><code>--badge-json</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Write a shields.io endpoint badge to the -o file and NAME-provenance.json beside it (release, rule-bundle SHA-256, commit, date, counts; project-score mode only).</td>
+</tr>
+<tr>
+<td><code>--aivss</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Annotate a SARIF file with AIVSS v0.8 scores.</td>
+</tr>
+<tr>
+<td><code>--output</code>, <code>-o</code></td>
+<td>path</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>--include-advisory</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Also count the findings of advisory-tier rules (AAK-MCP-ATTEST-001), as aak scan --include-advisory does; the config's include-advisory does the same.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="aak-suggest"><code>aak suggest</code></h3>
+<p>Generate per-finding remediation hints from a SARIF run.</p>
+<p><code>aak suggest [OPTIONS] SARIF_PATH</code></p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Value</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--pr</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Emit a Markdown PR body suitable for <code>gh pr create --body-file -</code>.</td>
+</tr>
+<tr>
+<td><code>--apply-trivial</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Apply the mechanically-safe fixes in-place, for rules marked auto-fixable (safe fixes only unless --unsafe-fixes). Writes a log to .agent-audit-kit/fix-log.json. Same engine as <code>agent-audit-kit fix</code>.</td>
+</tr>
+<tr>
+<td><code>--project</code></td>
+<td>path</td>
+<td><code>.</code></td>
+<td>Project root to apply fixes to with --apply-trivial (default: current directory). The SARIF argument says what was found; this says where to fix it.</td>
+</tr>
+<tr>
+<td><code>--dry-run</code></td>
+<td>flag</td>
+<td>off</td>
+<td>With --apply-trivial or --auto-pr, report what would change without writing.</td>
+</tr>
+<tr>
+<td><code>--auto-pr</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Apply allow-listed mechanical fixes on a new branch and open a DRAFT PR via the <code>gh</code> CLI. Off by default. Refuses if any pending fix is for a rule outside the auto-PR allow-list, or if the working tree is dirty. AAK never handles a token: delivery runs under your own <code>gh auth</code>.</td>
+</tr>
+<tr>
+<td><code>--unsafe-fixes</code></td>
+<td>flag</td>
+<td>off</td>
+<td>With --apply-trivial or --auto-pr, also apply fixes that can change what runs.</td>
+</tr>
+<tr>
+<td><code>--output</code>, <code>-o</code></td>
+<td>path</td>
+<td></td>
+<td>Write the Markdown body here. Default: stdout.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="aak-update"><code>aak update</code></h3>
+<p>Update the vulnerability database, the malicious-release feed and the advisory feed.</p>
+<p><code>aak update [OPTIONS]</code></p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Value</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--github-malware</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Also add GitHub's malware advisories for the registries read (npm, pip, rust, go, maven, nuget, rubygems, composer and swift) to the feed. Needs GITHUB_TOKEN or GH_TOKEN, and takes about 1,200 API requests.</td>
+</tr>
+<tr>
+<td><code>--ecosystems</code></td>
+<td><code>LIST</code></td>
+<td></td>
+<td>Comma-separated OSV registries to download: PyPI, npm, crates.io, Go, Maven, NuGet, RubyGems, Packagist, SwiftURL (also gem, composer, swift; default: all nine, about 300 MB, of which npm is about 220 MB). A registry left out keeps the entries bundled with this release.</td>
+</tr>
+<tr>
+<td><code>--nvd-days</code></td>
+<td>integer, 0 to 120</td>
+<td><code>120</code></td>
+<td>Also read the CNA version data of NVD records modified in the last N days into the advisory feed, for CVEs OSV has no package record of (at most 120, NVD's window; about 20 minutes and 200 MB for 120 days). 0 keeps the NVD entries cached before. Uses NVD_API_KEY when it is set.</td>
+</tr>
+<tr>
+<td><code>--registry-lookups</code></td>
+<td>integer, 0 to 1000</td>
+<td><code>100</code></td>
+<td>With --nvd-days: for records of GitHub's CNA that name a repository (vendor = owner, product = name) and no package that maps, ask npm (registry.npmjs.org, its search included) and PyPI (pypi.org) about at most N repositories, the most severe and newest records first, one request a second; answers are kept in AAK_HOME for 30 days. A record maps to a package only when it is the one package whose own metadata names the repository's root, or the one named as the record's product in a folder of that name (npm's vite in packages/vite), and has a release in the record's range; several, or another in a folder of the repository, are printed for review. 0 skips the lookup.</td>
+</tr>
+<tr>
+<td><code>--export</code></td>
+<td><code>BUNDLE</code></td>
+<td></td>
+<td>After the update, pack the feeds in AAK_HOME into BUNDLE (a deterministic .tar.gz) for a host with no network, and write BUNDLE.sha256 beside it. A failed update exports nothing.</td>
+</tr>
+<tr>
+<td><code>--no-refresh</code></td>
+<td>flag</td>
+<td>off</td>
+<td>With --export: pack the feeds already in AAK_HOME without updating them first (no network).</td>
+</tr>
+<tr>
+<td><code>--sign</code> / <code>--no-sign</code></td>
+<td>flag</td>
+<td>off</td>
+<td>With --export: also sign BUNDLE with Sigstore, keyless, into BUNDLE.sigstore.json (network: Sigstore's Fulcio, Rekor and TUF services, and an OIDC identity: the CI job's, else a browser sign-in when stdin and stdout are a terminal; with neither it exits 2 before the update). Needs pip install "agent-audit-kit[verify]". Default: not signed.</td>
+</tr>
+<tr>
+<td><code>--import</code></td>
+<td><code>BUNDLE</code></td>
+<td></td>
+<td>Install the feeds from a bundle --export wrote, with no network. Checks its SHA-256 (--sha256, else BUNDLE.sha256 beside it) or its --signature, then every file against the bundle's manifest, and replaces the cached feeds only when all of it passes.</td>
+</tr>
+<tr>
+<td><code>--to</code></td>
+<td><code>DIR</code></td>
+<td></td>
+<td>With --import: install into DIR instead of AAK_HOME (~/.agent-audit-kit); scan with AAK_HOME=DIR to read them.</td>
+</tr>
+<tr>
+<td><code>--sha256</code></td>
+<td><code>HEX</code></td>
+<td></td>
+<td>With --import: the bundle's SHA-256, from a source you trust; else BUNDLE.sha256 is read.</td>
+</tr>
+<tr>
+<td><code>--signature</code></td>
+<td><code>PATH</code></td>
+<td></td>
+<td>With --import: the bundle's Sigstore signature (BUNDLE.sigstore.json), checked offline against the trust root sigstore ships. Needs pip install "agent-audit-kit[verify]".</td>
+</tr>
+<tr>
+<td><code>--release-tag</code></td>
+<td><code>TAG</code></td>
+<td></td>
+<td>With --signature: the signer must be this project's release workflow at TAG (vX.Y.Z). Without it, or --signer-identity, the release workflow at any version tag is accepted.</td>
+</tr>
+<tr>
+<td><code>--signer-identity</code></td>
+<td><code>ID</code></td>
+<td></td>
+<td>With --signature: the signer a bundle your organisation signed must carry (the certificate's identity: an email address or a workflow URL at a ref).</td>
+</tr>
+<tr>
+<td><code>--signer-issuer</code></td>
+<td><code>URL</code></td>
+<td></td>
+<td>With --signer-identity: the OIDC issuer that identity comes from.</td>
+</tr>
+<tr>
+<td><code>--require-signature</code></td>
+<td>flag</td>
+<td>off</td>
+<td>With --import: refuse a bundle without --signature.</td>
+</tr>
+<tr>
+<td><code>--allow-older</code></td>
+<td>flag</td>
+<td>off</td>
+<td>With --import: install a feed even when it was generated before the copy it replaces.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="aak-verify"><code>aak verify</code></h3>
+<p>Verify MCP tool definitions and server launches against pinned hashes.</p>
+<p><code>aak verify [OPTIONS] [PATH]</code></p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Value</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--live</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Start each configured stdio MCP server after you approve it, connect to each https server, and list their tools, prompts and resources, then run the tool-poisoning rules on what they return. Never calls a tool or sends a credential. Starts local processes and makes network connections; command line only, no config-file key.</td>
+</tr>
+<tr>
+<td><code>--yes</code></td>
+<td>flag</td>
+<td>off</td>
+<td>With --live: approve every stdio server without asking, for CI (in a disposable container: starting a server runs its code). Each is printed with its command line before it starts.</td>
+</tr>
+<tr>
+<td><code>--live-server</code></td>
+<td><code>NAME</code>, repeatable</td>
+<td></td>
+<td>With --live: contact only the configured server NAME (repeatable).</td>
+</tr>
+<tr>
+<td><code>--live-timeout</code></td>
+<td><code>SECONDS</code></td>
+<td><code>20</code></td>
+<td>With --live: the time one server gets, from its start to its last list (1 to 120, default 20).</td>
+</tr>
+<tr>
+<td><code>--live-env</code></td>
+<td><code>NAME</code>, repeatable</td>
+<td></td>
+<td>With --live: expand ${NAME} in a server's env and headers from your environment (repeatable). An entry naming any other variable is left unset, and a header without one is not sent.</td>
+</tr>
+<tr>
+<td><code>--live-allow-private</code></td>
+<td>flag</td>
+<td>off</td>
+<td>With --live: also contact https servers at private addresses (RFC 1918, CGNAT, unique-local). Link-local and cloud metadata addresses are never contacted.</td>
+</tr>
+<tr>
+<td><code>--live-out</code></td>
+<td><code>FILE</code></td>
+<td></td>
+<td>With --live: write what each server listed, and why any was not, to FILE as JSON (live-v1).</td>
+</tr>
+</tbody>
+</table>
+<h3 id="aak-verify-bundle"><code>aak verify-bundle</code></h3>
+<p>Verify a release file's SHA-256, or its Sigstore signature and signer.</p>
+<p><code>aak verify-bundle [OPTIONS] BUNDLE</code></p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Value</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--signature</code>, <code>-s</code></td>
+<td>path</td>
+<td></td>
+<td>The Sigstore bundle published beside it, e.g. rules.json.sigstore.json.</td>
+</tr>
+<tr>
+<td><code>--tag</code></td>
+<td>text</td>
+<td></td>
+<td>Release tag the file came from (vX.Y.Z): pins the signer to that release. Without it, release.yml on any version tag is accepted.</td>
+</tr>
+<tr>
+<td><code>--offline</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Use the trust root bundled with sigstore instead of refreshing it.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="aak-vet"><code>aak vet</code></h3>
+<p>Check a package, a launch command or a downloaded skill or server directory before installing it.</p>
+<p><code>aak vet [OPTIONS] [DIRECTORY]</code></p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Value</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--command</code></td>
+<td><code>TEXT</code></td>
+<td></td>
+<td>A launch or install command line to judge (npx, uvx, pip install, docker run, ...). Never run.</td>
+</tr>
+<tr>
+<td><code>--package</code></td>
+<td><code>SPEC</code></td>
+<td></td>
+<td>One package: npm:name@1.2.3 or pypi:name==1.2.3.</td>
+</tr>
+<tr>
+<td><code>--format</code></td>
+<td><code>console</code>, <code>compact</code>, <code>json</code></td>
+<td><code>console</code></td>
+<td>console for reading, compact for one line of JSON, json for indented JSON.</td>
+</tr>
+<tr>
+<td><code>--fail-on</code></td>
+<td><code>critical</code>, <code>high</code>, <code>medium</code>, <code>none</code></td>
+<td><code>high</code></td>
+<td>Exit 1 when a reason is at or above this severity.</td>
+</tr>
+<tr>
+<td><code>--max-feed-age</code></td>
+<td><code>DAYS</code></td>
+<td></td>
+<td>Call the malicious-release and advisory feeds stale past DAYS days, as aak scan does.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="aak-vex"><code>aak vex</code></h3>
+<p>Emit an OpenVEX v0.2.0 exploitability document for the scanned project.</p>
+<p><code>aak vex [OPTIONS] [PATH]</code></p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Value</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--format</code></td>
+<td><code>openvex</code></td>
+<td><code>openvex</code></td>
+<td>VEX format. Only <code>openvex</code> today; the flag exists so a CSAF arm can be added later without a breaking change to the command's shape.</td>
+</tr>
+<tr>
+<td><code>--output</code>, <code>-o</code></td>
+<td>path</td>
+<td></td>
+<td>Write the VEX document to file (defaults to stdout).</td>
+</tr>
+</tbody>
+</table>
+<h3 id="aak-watch"><code>aak watch</code></h3>
+<p>Continuously monitor pinned tool surface for drift (Ctrl-C to stop).</p>
+<p><code>aak watch [OPTIONS] [PATH]</code></p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Value</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--interval</code></td>
+<td>integer</td>
+<td><code>300</code></td>
+<td>Seconds between checks (default 300 = 5 minutes).</td>
+</tr>
+<tr>
+<td><code>--webhook</code></td>
+<td>text</td>
+<td></td>
+<td>HTTP endpoint to POST a Slack-shaped JSON when drift is detected. Falls back to $AAK_WEBHOOK_URL.</td>
+</tr>
+<tr>
+<td><code>--once</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Run a single check and exit (useful for cron/CI): 1 on drift, 2 when the pin file is unreadable or the check failed, 0 otherwise.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="aak-watch-cve"><code>aak watch-cve</code></h3>
+<p>[experimental] Poll the NVD feed and print each CVE not seen before.</p>
+<p><code>aak watch-cve [OPTIONS]</code></p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Value</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--feeds</code></td>
+<td>text</td>
+<td><code>nvd</code></td>
+<td>Comma-separated feed IDs. Available: nvd (NVD 2.0 API; network only with --online).</td>
+</tr>
+<tr>
+<td><code>--online</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Allow the nvd feed to fetch from the network. Off by default so CI and offline runs never make a network call; without it the nvd feed reads its on-disk cache.</td>
+</tr>
+<tr>
+<td><code>--interval-seconds</code></td>
+<td>integer</td>
+<td><code>1800</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>--max-iterations</code></td>
+<td>integer</td>
+<td><code>0</code></td>
+<td>0 = run forever.</td>
+</tr>
+<tr>
+<td><code>--dry-run</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Print new entries without recording them as seen, so the next run prints them again.</td>
+</tr>
+</tbody>
+</table>
+<!-- cli-options:end -->
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "navigation.expand", "search.highlight"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

@@ -1,0 +1,5054 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Security scanner for MCP-connected AI agent pipelines">
+      
+      
+      
+        <link rel="canonical" href="https://sattyamjjain.github.io/agent-audit-kit/docs/RELEASING/">
+      
+      
+        <link rel="prev" href="../cve-latency/">
+      
+      
+        <link rel="next" href="../metrics/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Releasing - AgentAuditKit Documentation</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="red" data-md-color-accent="orange">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#releasing-agent-audit-kit" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="AgentAuditKit Documentation" class="md-header__button md-logo" aria-label="AgentAuditKit Documentation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            AgentAuditKit Documentation
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Releasing
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/sattyamjjain/agent-audit-kit" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    agent-audit-kit
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="AgentAuditKit Documentation" class="md-nav__button md-logo" aria-label="AgentAuditKit Documentation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    AgentAuditKit Documentation
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/sattyamjjain/agent-audit-kit" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    agent-audit-kit
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Start here
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Start here
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../start/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Choose your path
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../install/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/first-scan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorial: your first scan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://sattyamjjain.github.io/agent-audit-kit/docs/playground/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Playground: scan a file in your browser
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quickstarts
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Quickstarts
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../quickstart/claude-code/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Claude Code
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../quickstart/codex/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenAI Codex
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../quickstart/cursor/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cursor
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../quickstart/copilot/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GitHub Copilot
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../quickstart/gemini-cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gemini CLI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../quickstart/ci/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How-to guides
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    How-to guides
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../how-to/suppress-and-baseline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Suppress, waive and baseline
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../how-to/new-findings-only/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gate PRs on new findings only
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../fix/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fix findings
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../how-to/pin-and-verify/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pin and verify MCP tools
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../discover/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scan your machine's AI clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../how-to/org-policy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Apply an org policy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../monorepo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Monorepos with nested configs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../how-to/stale-feed/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The stale-feed warning
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../how-to/air-gapped-ci/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Run in air-gapped CI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/secure-your-mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Secure your MCP server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../custom-rules/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Write custom rules
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../scan-image-rootfs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scan a container image's files
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../llm-scan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LLM scan (opt-in, network)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../live/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Live enumeration (opt-in)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../proxy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP proxy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../session-transcripts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Session transcripts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../evidence/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Build an evidence bundle
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../verify/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Verify a release
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../how-to/migrate-from-mcp-scan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migrate from mcp-scan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4_20" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_20" id="__nav_4_20_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    In your assistant and editor
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_20_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_20">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    In your assistant and editor
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../integrate/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Put AAK into a project
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../agent-plugin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The agent plugin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../agent-skills/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Agent Skills
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../config-gate/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Config-gate hooks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../check-file/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Check one file
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../vet/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vet a package or launch command
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../editors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Editors and the language server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4_21" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_21" id="__nav_4_21_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CI platforms
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_21_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_21">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    CI platforms
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../github-action/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GitHub Action
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ci-cd/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CI/CD integration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gitlab-ci/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GitLab CI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../azure-pipelines/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Azure Pipelines
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../jenkins/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Jenkins
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../bitbucket-pipelines/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bitbucket Pipelines
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../circleci/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CircleCI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tekton/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tekton
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ci-generic-container/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Other CI systems
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4_22" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_22" id="__nav_4_22_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integrations
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_22_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_22">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Integrations
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../integrations/notify/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Notifications: Slack, PagerDuty, Linear, Jira, Teams, webhook
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../integrations/defectdojo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DefectDojo
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../fleet/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fleet inventory: MDM scripts and osquery
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CLI reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/exit-codes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Exit codes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration file
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/environment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Environment variables
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/policy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Org policy file
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/output-formats/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Output formats
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/json-report/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    JSON report
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/sarif/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SARIF output
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/python-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Python API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/supply-chain-files/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Supply-chain files
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../coverage/clients/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Agent clients and files read
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/taint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Taint analysis sources
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../taint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tool-handler data flow
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../launch-and-runtime-scanners/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Launch, sandbox and runtime checks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adjacent-surfaces/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Models, gateways, vector stores, templates, guardrails and memory
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rule-schema/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rule schema
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rules/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Per-rule pages
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../vex/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    VEX and SBOM
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_19" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_19" id="__nav_5_19_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Coverage
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_19_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_19">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Coverage
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../coverage/owasp-agentic-top10/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OWASP Agentic Top 10
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../coverage/owasp-mcp-top10/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OWASP MCP Top 10
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../coverage/owasp-agentic-skills-top10/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OWASP Agentic Skills Top 10
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../coverage/owasp-llm-top10-2025/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OWASP LLM Top 10 2025
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../coverage/mitre-atlas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MITRE ATLAS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../coverage/cosai-mcp-threats/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CoSAI MCP threats
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../coverage/nist-ai-600-1/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NIST AI 600-1
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../coverage/csa-maestro/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CSA MAESTRO
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../coverage/csa-aicm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CSA AI Controls Matrix
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../coverage/mcp-spec-features/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP specification features
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../coverage/out-of-scope/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    What AAK does not do
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../owasp-mapping/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OWASP mapping
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../owasp-agentic-coverage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OWASP Agentic coverage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../crosswalk/nsa-csi-owasp-agentic/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Standards crosswalk
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../STATE-OF-MCP-SECURITY-2026/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Coverage & crosswalk
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Explanation
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Explanation
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../trust/architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture and data flow
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../explanation/scoring/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How the score works
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../explanation/precision/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Precision: what has been measured
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmarks/third-party-grading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Third-party grading
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../why/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Why it works this way
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../post-quantum/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Post-quantum readiness
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    For your role
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    For your role
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../for/developers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Developers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../for/mcp-server-authors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP server authors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../for/platform-teams/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Platform teams
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../for/security-reviewers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security reviewers and auditors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../for/procurement/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Procurement and vendor review
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Trust & security
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Trust & security
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../trust/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../trust/data-handling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data handling
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../trust/threat-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Threat model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../trust/support/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Support
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../trust/versioning/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Versioning and deprecation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../trust/osps-baseline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OSPS Baseline self-assessment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../trust/succession/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Maintainers and succession
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../disclosure-policy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Disclosure policy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cve-triage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CVE triage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cve-latency/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CVE-to-rule latency
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Releasing
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Releasing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-pre-tag" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Pre-tag
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-tag" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Tag
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-post-tag-re-patch-the-github-repo-description" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Post-tag — re-PATCH the GitHub repo description
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-verify" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Verify
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-cve-gate-hygiene" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. CVE-gate hygiene
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-bot-pull-requests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Bot pull requests
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-who-can-release" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Who can release
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-publishing-beyond-pypi" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Publishing beyond PyPI
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="8. Publishing beyond PyPI">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#owner-prerequisites-before-the-first-tag-that-should-publish" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Owner prerequisites, before the first tag that should publish
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#after-a-release-submissions-only-the-owner-can-make" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        After a release: submissions only the owner can make
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../metrics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Metrics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_9" >
+        
+          
+          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Research
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_9">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Research
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../research/state-of-mcp-2026/REPORT/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The State of MCP Security, 2026 (corpus study)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../research/state-of-mcp-2026/PREVALENCE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prevalence & score calibration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../research/mcp-security-baseline-v1.0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP Security Baseline v1.0
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../research-log/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Research log
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../faq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FAQ
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../comparisons/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Comparison
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../roadmap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Roadmap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-pre-tag" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Pre-tag
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-tag" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Tag
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-post-tag-re-patch-the-github-repo-description" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Post-tag — re-PATCH the GitHub repo description
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-verify" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Verify
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-cve-gate-hygiene" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. CVE-gate hygiene
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-bot-pull-requests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Bot pull requests
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-who-can-release" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Who can release
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-publishing-beyond-pypi" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Publishing beyond PyPI
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="8. Publishing beyond PyPI">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#owner-prerequisites-before-the-first-tag-that-should-publish" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Owner prerequisites, before the first tag that should publish
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#after-a-release-submissions-only-the-owner-can-make" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        After a release: submissions only the owner can make
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="releasing-agent-audit-kit">Releasing agent-audit-kit</h1>
+<p>This file documents the manual + automated steps for cutting a release.
+The atomic claims-vs-code chain is enforced by <code>scripts/sync_*.py</code> (run
+by <code>.github/workflows/sync-rule-count.yml</code> and the local pre-commit
+hook). Most surfaces are anchor-pinned. <strong>One surface is not</strong> — see §3.</p>
+<h2 id="1-pre-tag">1. Pre-tag</h2>
+<ul>
+<li>Bump <code>pyproject.toml</code> <code>version</code>.</li>
+<li>Bump <code>agent_audit_kit/__init__.py</code> <code>__version__</code> (and re-Read after the bump
+  per the v0.3.11 lesson — the on-disk grep is the authoritative pin).</li>
+<li>~~Bump <code>tests/test_phase5.py</code> version assertion.~~ <strong>No longer needed</strong> (v0.3.88):
+  it derives from <code>pyproject.toml</code>. It used to be a hardcoded literal, so every
+  release hand-edited a test file — and the assertion could only disagree with a
+  bump that had already happened, never catch a missed one.</li>
+<li>Run <code>make bundled-feeds</code> (network: CISA's KEV catalog, about 2 MB, then about
+  300 MB from OSV plus NVD's last 120 days; the advisory half took 14 minutes
+  without <code>NVD_API_KEY</code> on 2026-12-06) and commit <code>agent_audit_kit/data/kev.json</code>,
+  <code>agent_audit_kit/data/malicious_releases.json</code> and
+  <code>agent_audit_kit/data/advisories.json</code>. A fresh install scans against these
+  copies; 0.6.39 shipped an advisory feed nearly 22 days older than its tag. The
+  KEV catalog goes first: the advisory refresh reads it to keep every KEV-listed
+  record, and prints how many entries and bytes that adds. If the
+  malicious-feed step prints a <code>REVIEW</code> line (its lane cap held packages back),
+  run it again until it does not, or <code>checked_at</code> stays where it was. Then
+  <code>make bundled-feeds-check</code>: it fails when any of the three files is more than 2
+  days older than HEAD's commit, as the Bundled feeds fresh at tag job will on the
+  tag, so merge and tag within 2 days of the refresh. The benchmarks read the
+  committed snapshot in <code>benchmarks/feed_snapshot</code>, so the refresh moves no
+  published figure.</li>
+<li>Re-lock what the standalone binaries bundle: run the <code>uv pip compile</code> command
+  at the top of <code>packaging/pyinstaller/requirements.in</code>, which rewrites
+  <code>requirements.txt</code> with every version and hash. Nothing else moves those pins,
+  so a release that skips this ships the previous release's cryptography,
+  sigstore and tree-sitter. When it changes the file, run the dry run (§2) on
+  the branch before tagging.</li>
+<li>Run <code>python3 scripts/sync_rule_count.py --regenerate</code>.</li>
+<li>Run <code>python3 scripts/sync_scanner_count.py</code>.</li>
+<li>Run <code>python3 scripts/sync_repo_metadata.py --write</code>. Besides the docs pins and
+  CITATION.cff, it moves the VS Code extension's <code>package.json</code> version, the Zed
+  extension's <code>extension.toml</code>, <code>Cargo.toml</code> and <code>Cargo.lock</code>, every agent plugin
+  manifest version and <code>integrations/mcp-registry/server.json</code>
+  (<code>PLUGIN_VERSION_FIELDS</code>) to the release. The MCP Registry, plugin mirror and
+  VS Code extension jobs each refuse a tag their manifest does not name.</li>
+<li>Re-grep <code>pyproject.toml</code> <code>^version</code> and <code>__init__.py</code> <code>__version__</code>. Both must read the new version.</li>
+<li><code>pytest -q &amp;&amp; ruff check . &amp;&amp; mypy agent_audit_kit/ &amp;&amp; agent-audit-kit rule lint</code>.</li>
+<li>Update <code>CHANGELOG.md</code> and <code>CHANGELOG.cves.md</code>.</li>
+</ul>
+<h2 id="2-tag">2. Tag</h2>
+<ul>
+<li><code>git tag vX.Y.Z &lt;merge-commit&gt;</code> after the PR is squash-merged.</li>
+<li><code>git push origin vX.Y.Z</code> triggers <code>release.yml</code>.</li>
+<li>Watch the 21 release jobs, named as <code>release.yml</code> names them. Six start at once:
+  Test suite (tagged commit), CVE-response gate, Bundled feeds fresh at tag,
+  Repo description liveness, Repo-wide count liveness and CVE-to-rule latency
+  doc. Build and attest the wheel, image and binaries and Feed bundle (Sigstore)
+  wait for the test suite, the CVE gate and the bundled-feeds gate. Build and
+  attest the wheel, image and binaries calls
+  <code>.github/workflows/build-and-attest.yml</code>, whose jobs the run shows under it:
+  Release version, Build and attest the wheel and sdist, Build, smoke-test and
+  attest the image, which pushes the image to GHCR, Render and attest the CI
+  templates, which pins the templates under <code>ci/</code> to the pushed image's digest and
+  the wheel's hash (<code>scripts/render_ci_templates.py</code>), six Build, smoke-test and
+  attest the binary jobs, one per target on its own runner (Linux, macOS and
+  Windows on x64 and arm64, <code>packaging/assets.py</code>), each building from the
+  attested wheel and smoke-testing its archive offline before attesting it, and
+  Checksum the binaries. That reusable workflow, not <code>release.yml</code>, signs the
+  SLSA provenance of the wheel, the sdist, the image, the templates archive and
+  each binary archive, and the image's SBOM attestation (<a href="../verify/">Verify a
+  release</a>). Rule bundle + SBOM (Sigstore) waits for the same three
+  gates and the build, and signs the rule bundle, the package SBOMs and the
+  binaries' checksums file. Publish
+  to PyPI waits for the same three gates and the build, and publishes the wheel
+  and sdist the build attested. Three more publish what the release describes,
+  once PyPI has it: Publish the VS Code extension waits for the same three gates
+  and PyPI; Publish to the MCP Registry waits for PyPI and the build; Mirror the
+  agent plugin waits for PyPI. Create GitHub Release waits for PyPI, the build
+  and the signed bundle, and attaches the six binary archives and their
+  checksums file. It also waits for the VS Code extension job to finish,
+  but runs whatever that job's result, and attaches its <code>.vsix</code> when the job
+  packaged one, beside the Codex directory zip it builds itself. Attach the feed
+  bundle waits for the release and the feed bundle, and adds
+  <code>aak-feeds-X.Y.Z.tar.gz</code> with its <code>.sha256</code> and <code>.sigstore.json</code> to the
+  release. The feed bundle refreshes the feeds itself (<code>update --nvd-days 30</code>,
+  with <code>NVD_API_KEY</code> from the repository secret when set), so a slow or failed
+  download delays or drops only that asset, never the release; re-run the two
+  jobs to attach it. Attach the CI templates waits for the release and the build,
+  and adds <code>ci-templates-X.Y.Z.tar.gz</code>, whose image digest the release notes
+  print. Update the Homebrew tap, Update the Scoop bucket and Submit to winget
+  wait for the release, render their formula and manifests from its checksums
+  file (<code>scripts/render_packaging.py</code>), and point each package manager at its
+  binaries (§8). Two jobs run last, once the release exists: Verify the
+  published release runs the checks of <a href="../verify/">Verify a release</a> against
+  what was published (§4), and Sync repo metadata proposes the README and docs
+  pins as a pull request (§6), which you merge after the tag.</li>
+<li>The two liveness jobs, the latency doc, the six jobs above that publish
+  beyond PyPI and Verify the published release turn the run red but gate
+  nothing. A publishing job whose owner setup is missing (§8) does not fail: it
+  writes what to set up to the run's step summary and stays green. When Bundled
+  feeds fresh at tag fails, nothing publishes: run <code>make bundled-feeds</code> in a new
+  PR and tag its merge. When the build fails, nothing reaches PyPI or the
+  release; the image may already be on GHCR if only a later step failed. A
+  binary that fails its smoke test on any one runner fails the build.</li>
+<li>Before the first tag after a change to <code>build-and-attest.yml</code>, the
+  <code>Dockerfile</code> or <code>packaging/</code>, run Release build dry run (<code>build-dry-run.yml</code>;
+  Actions &gt; Release build dry run &gt; Run workflow) on the branch. It runs the
+  same build with <code>push: false</code>: the wheel, the sdist, both image platforms, the
+  smoke test, Trivy and the image SBOM, and the six binaries with their smoke
+  tests and checksums file, with no push and no attestation (an attestation of
+  this public repository is written to Sigstore's public log for good).</li>
+</ul>
+<h2 id="3-post-tag-re-patch-the-github-repo-description">3. Post-tag — re-PATCH the GitHub repo description</h2>
+<blockquote>
+<p>The GitHub repo <code>description</code> field is the highest-leverage marketing
+surface (procurement reviewers read it first) and is <strong>not</strong> wired into
+the sync scripts. It is a one-time-set field unless we re-set it on
+every release.</p>
+</blockquote>
+<p>After every tag push, re-PATCH the description so it matches the live
+RULE_COUNT and the canonical framework count — both read from code, never
+laundered from the README's own claim:</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># Use the renderer. Do NOT retype the sentence: `scripts/render_repo_metadata.py`</span>
+<span class="c1"># is the single source the `description-liveness` job compares against, and the</span>
+<span class="c1"># hand-written command that used to live here drifted from it by one character</span>
+<span class="c1"># (an em-dash where the template has a full stop). Following the documented step</span>
+<span class="c1"># then produced a description that failed the guard -- observed at v0.4.0.</span>
+gh<span class="w"> </span>repo<span class="w"> </span>edit<span class="w"> </span>sattyamjjain/agent-audit-kit<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--description<span class="w"> </span><span class="s2">"</span><span class="k">$(</span><span class="nv">PYTHONPATH</span><span class="o">=</span>.<span class="w"> </span>python<span class="w"> </span>scripts/render_repo_metadata.py<span class="k">)</span><span class="s2">"</span>
+
+<span class="c1"># Verify with the same comparison the job runs, rather than by eye:</span>
+<span class="nv">PYTHONPATH</span><span class="o">=</span>.<span class="w"> </span>python<span class="w"> </span>scripts/render_repo_metadata.py<span class="w"> </span>--check-live<span class="w"> </span>sattyamjjain/agent-audit-kit
+</code></pre></div>
+<p>This drift was observed at v0.3.15 ship time: the description still
+read "77 rules, 13 scanners" when the live RULE_COUNT was 193.</p>
+<p><strong>Wired at v0.6.1.</strong> The commands above are now the fallback, not the
+procedure. <code>release.yml</code>'s final job renders the line and, when a
+<code>REPO_ADMIN_TOKEN</code> secret is present, sets it with <code>gh repo edit</code> and verifies
+the result with the same <code>--check-live</code> comparison the liveness job runs. With
+no such secret the job prints the line to the step summary and the release still
+succeeds, so a missing secret degrades to the old behaviour rather than breaking
+a tag.</p>
+<p><code>REPO_ADMIN_TOKEN</code> is a fine-grained PAT with <strong>Administration: write</strong> on this
+repository. The default <code>GITHUB_TOKEN</code> cannot set a repo description, which is
+the whole reason this was manual. Administration write is close to owner power:
+it can delete the repository, change its visibility, delete the <code>main</code> ruleset,
+add collaborators or deploy keys, and remove the <code>distribution</code> environment's
+reviewer, and this token would sit in a job that runs on every tag with no
+reviewer. The maintainer does not set it (nor <code>METADATA_SYNC_TOKEN</code>, which needs
+the same permission), and pastes the printed line instead.</p>
+<p>This paragraph previously read "Manual is acceptable until v0.4.0; wire it
+then." It stayed manual through v0.4.0, v0.5.0 and v0.5.1, and on 2026-09-12 the
+description was set by hand three times in one day. A deadline a file sets for
+itself and then passes without comment is the same class of defect as the stale
+counts the sync scripts exist to prevent, so it is recorded here rather than
+quietly deleted.</p>
+<p><strong>v0.3.16 self-bug:</strong> the original <code>len(FRAMEWORKS)</code> form shipped here
+on 2026-05-09 returned 6 (dict size), not 12 (README claim). Fixed
+inline above; <code>gh repo edit</code> re-PATCH was redone post-tag with the
+correct number. Future releases use the README-grep form.</p>
+<h2 id="4-verify">4. Verify</h2>
+<ul>
+<li>PyPI index shows new version as <code>latest</code>. Index can lag the workflow's <code>Publish to PyPI: success</code> by 1–2 minutes; poll until propagated.</li>
+<li>GitHub Release published, non-draft, non-prerelease.</li>
+<li>GHCR Docker image pushed.</li>
+<li>Verify the published release is green: the image's provenance and SBOM
+  attestations and the wheel's and sdist's provenance verify with
+  <code>--signer-workflow</code> set to <code>build-and-attest.yml</code> at the tag, PyPI serves the
+  attested bytes and its PEP 740 attestations name this repository, the image
+  runs its documented <code>docker run</code>, <code>verify-bundle</code> accepts the rule bundle
+  and refuses a wrong tag and a changed byte, and the six binary archives match
+  the signed checksums file, each verifies against <code>build-and-attest.yml</code>, and
+  the Linux x86_64 binary runs a scan. Run the <code>gh attestation verify</code>
+  commands of <a href="../verify/">Verify a release</a> once yourself, from outside the
+  repository.</li>
+<li>On each OS you have, download that platform's binary as a user would (a
+  browser download on macOS and Windows), unpack it, and run <code>aak --version</code>
+  and <code>aak scan</code> on a project with no Python on PATH. Note any antivirus or
+  SmartScreen warning in the release's discussion.</li>
+<li>Sigstore SBOM + bundle uploaded, and <code>sbom.cdx.json</code> lists the runtime
+  dependencies (<code>jq '.components[].name' sbom.cdx.json</code>); through v0.6.9 it
+  listed none.</li>
+<li>README badges (rule count, framework count, version pin) all atomic.</li>
+<li>GitHub repo description re-PATCHED per §3.</li>
+<li>The GitHub Release carries <code>agent-audit-kit-codex-X.zip</code> and, when the VS Code
+  extension job packaged it, <code>agent-audit-kit-X.vsix</code>.</li>
+<li>The MCP Registry lists X: the Publish to the MCP Registry job's summary links
+  <code>https://registry.modelcontextprotocol.io/v0.1/servers/io.github.sattyamjjain%2Fagent-audit-kit/versions/X</code>.</li>
+<li>Once §8's prerequisites are in place: the mirror has tag <code>vX</code>
+  (<code>git ls-remote --tags https://github.com/sattyamjjain/agent-audit-kit-plugin vX</code>),
+  and the Visual Studio Marketplace and Open VSX both show X for
+  <code>sattyamjjain.agent-audit-kit</code> (<code>npx ovsx show sattyamjjain.agent-audit-kit</code>).</li>
+<li>Once §8's package-manager prerequisites are in place:
+  <code>brew install sattyamjjain/tap/agent-audit-kit &amp;&amp; aak --version</code> on a Mac and
+  on Linux, <code>scoop install sattyamjjain/agent-audit-kit</code> on Windows, and the pull
+  request Submit to winget opened in <code>microsoft/winget-pkgs</code> passes Microsoft's
+  checks. Then mark that channel available in <code>docs/install.md</code> and the README.</li>
+<li>Smoke the release from outside the repository, so the checkout cannot shadow
+  the published package: <code>uvx agent-audit-kit==X mcp tools | head</code>,
+  <code>uvx agent-audit-kit==X check-file &lt;a .mcp.json in a temp dir&gt;</code> and
+  <code>uvx agent-audit-kit==X vet --command "npx -y left-pad"</code>.</li>
+<li>A clean Claude Code profile installs the plugin from the mirror
+  (<code>/plugin marketplace add sattyamjjain/agent-audit-kit-plugin</code>, then
+  <code>/plugin install agent-audit-kit@agent-audit-kit</code>), and VS Code installs the
+  <code>.vsix</code> (or the Marketplace build) in a clean profile and reports AAK-MCP-001
+  on an unsaved <code>.mcp.json</code> buffer with a remote server and no auth.</li>
+</ul>
+<h2 id="5-cve-gate-hygiene">5. CVE-gate hygiene</h2>
+<p>Before tagging, <strong>disposition</strong> every open <code>cve-response</code> issue (the <code>sla-48h</code>
+label was retired with the 48h SLA in PR #432). The release workflow's
+<strong>CVE-response gate</strong> blocks the tag-push pipeline on anything untriaged. Each
+issue ends in exactly one of:</p>
+<table>
+<thead>
+<tr>
+<th>Disposition</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>rule shipped</td>
+<td>close (<code>completed</code>), citing the rule and the <code>CHANGELOG.cves.md</code> row</td>
+</tr>
+<tr>
+<td>out of scope / unreachable</td>
+<td>close (<code>not planned</code>) with the one-line reason, label <code>wontfix-static</code></td>
+</tr>
+<tr>
+<td>in scope, rule queued</td>
+<td><strong>stays open</strong>, label <code>cve-deferred</code>, dated disposition comment</td>
+</tr>
+</tbody>
+</table>
+<p>A disposition comment carries three fields and nothing else, so the queue can be
+read by a person and by a script:</p>
+<div class="highlight"><pre><span></span><code>disposition:  NEW-RULE | DEFERRED | OUT-OF-SCOPE
+target date:  YYYY-MM-DD    (required for DEFERRED, omitted otherwise)
+reason:       one sentence
+</code></pre></div>
+<p><code>cve-deferred</code> does not block the gate. That exemption was added on 2026-09-01
+and it is not a loophole — it is the difference between "has this disclosure
+been looked at?" and "is the queue empty?". Those were the same question while
+every triage ended in a close, and they came apart when the watcher's 6-hour
+cron outran the triage rate: 27 issues open, so <code>count == 0</code> was a state the
+repo could not reach on purpose, and v0.3.91 sat declared-but-unpublished for a
+day. Untriaged issues still block exactly as before.</p>
+<p>The rule for using it honestly: label <code>cve-deferred</code> only when the issue has a
+disposition comment naming what is queued and why. A label without that comment
+turns the gate off rather than satisfying it.</p>
+<p><strong>And it has to say when.</strong> That obligation used to be prose, checked by nobody.
+The 2026-08-31 wave honoured it — all ten of those deferrals carry a
+<code>**Target: YYYY-MM-DD.**</code> line — which is precisely why it took until 2026-09-04
+to notice that nothing enforced it. A deferral with no date is not a deferral;
+it is a silent drop wearing the one label that switches the gate off.
+<code>scripts/check_cve_deferrals.py</code> now runs inside the CVE-response gate and
+refuses the tag when a <code>cve-deferred</code> issue names no <code>target date:</code>. It accepts
+the older <code>**Target: …**</code> spelling too, because the obligation is <em>say when</em>,
+not <em>say when in the approved punctuation</em>.</p>
+<p>A target date in the <strong>past</strong> is listed on every run and fails nothing. Making it
+fatal was the obvious next step and is a trap: it would turn every scheduling
+note in the tree into a time bomb that detonates on an unrelated release, some
+morning nobody chose. Visibility at the moment somebody is already looking at the
+queue is the useful half; holding a tag hostage to a date typed a month ago is
+not.</p>
+<p>The cve-watcher dedup bug (issue #163) re-fired closed CVE IDs across
+daily cycles. <strong>Fixed in v0.3.20</strong> — <code>scripts/cve_watcher.py</code> now queries
+<code>state=all</code> so a closed issue still suppresses a re-file. This line read
+"Fix queued for v0.3.17" until 2026-09-12, three patch releases after the fix
+had actually shipped.</p>
+<h2 id="6-bot-pull-requests">6. Bot pull requests</h2>
+<p>No workflow pushes to <code>main</code>. The five that regenerate committed files hand
+them to <code>scripts/bot_pr.py</code>, which pushes the bot's own branch, rebuilt from
+<code>main</code> on every run, and opens or updates one pull request from it:</p>
+<table>
+<thead>
+<tr>
+<th>Workflow</th>
+<th>Branch</th>
+<th>Proposes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sync-rule-count.yml</code></td>
+<td><code>bot/rule-count-sync</code></td>
+<td>count surfaces the sync scripts rewrote</td>
+</tr>
+<tr>
+<td><code>coverage-page.yml</code></td>
+<td><code>bot/coverage-page</code></td>
+<td><code>site/coverage/</code>, nightly</td>
+</tr>
+<tr>
+<td><code>badge-ox-coverage.yml</code></td>
+<td><code>bot/ox-coverage-badge</code></td>
+<td><code>public/badges/ox-coverage.json</code></td>
+</tr>
+<tr>
+<td><code>sync-repo-metadata.yml</code></td>
+<td><code>bot/repo-metadata</code></td>
+<td>README and docs pins, after each release</td>
+</tr>
+<tr>
+<td><code>malicious-feed-bundle.yml</code></td>
+<td><code>chore/malicious-feed-bundle</code></td>
+<td>the bundled malicious-release feed, daily</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>GitHub holds the CI runs of a pull request that <code>GITHUB_TOKEN</code> opens or
+  updates. Click "Approve workflows to run" in its merge box, wait for the
+  checks, then merge.</li>
+<li>When a regenerator finds nothing to change on <code>main</code>, it closes its open
+  pull request (except the feed bundle, whose run reads only the last 3 days of
+  advisories), because <code>main</code> already carries what it proposed.</li>
+<li>Merge the coverage-page pull request at least weekly: the counts job fails
+  every pull request once the committed page's CVE-latency figure is more than
+  7 days old.</li>
+<li>While Settings &gt; Actions &gt; General &gt; "Allow GitHub Actions to create and
+  approve pull requests" is off, the branch is pushed, GitHub refuses the pull
+  request, and the run stays green with a warning naming the setting; the job
+  summary links to the page that opens it by hand. Any other failure fails the
+  run. Turning the setting on, and the ruleset that then requires pull requests
+  and status checks on <code>main</code>, are owner steps in <code>launch/repo-controls.md</code> §6.</li>
+</ul>
+<h2 id="7-who-can-release">7. Who can release</h2>
+<p>A maintainer with release rights, as
+<a href="https://github.com/sattyamjjain/agent-audit-kit/blob/main/MAINTAINERS.md">MAINTAINERS.md</a>
+lists them. That file also lists every setting release rights touch: the
+repository role, the reviewers on the <code>pypi</code>, <code>vscode-marketplace</code> and
+<code>distribution</code> environments, PyPI, container-registry and extension-registry
+access, the plugin, tap and bucket repositories, and the repository secrets.</p>
+<h2 id="8-publishing-beyond-pypi">8. Publishing beyond PyPI</h2>
+<p>Six release jobs publish what PyPI, GHCR and the GitHub Release already carry
+to the places assistants, editors and package managers install from. None of
+them gates a release.</p>
+<table>
+<thead>
+<tr>
+<th>Job</th>
+<th>Publishes</th>
+<th>Needs from the owner</th>
+<th>Without it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Publish to the MCP Registry</td>
+<td><code>integrations/mcp-registry/server.json</code> as <code>io.github.sattyamjjain/agent-audit-kit</code>, with <code>mcp-publisher</code> v1.8.9 (verified with cosign) and the workflow's OIDC token</td>
+<td>nothing</td>
+<td>runs on every tag</td>
+</tr>
+<tr>
+<td>Mirror the agent plugin</td>
+<td><code>scripts/build_plugin_dist.py</code>'s tree to <code>sattyamjjain/agent-audit-kit-plugin</code>, one <code>release vX</code> commit and tag <code>vX</code></td>
+<td>the repository and its deploy key (1 below)</td>
+<td>skipped, with a notice in the run's summary</td>
+</tr>
+<tr>
+<td>Publish the VS Code extension</td>
+<td>the <code>.vsix</code> to the Visual Studio Marketplace (<code>vsce publish --oidc</code>) and Open VSX (<code>ovsx publish</code>); the GitHub Release attaches it either way</td>
+<td>the Marketplace publisher (2 below) and the Open VSX namespace (3 below)</td>
+<td>each registry skipped on its own, with a notice; the <code>.vsix</code> is still attached</td>
+</tr>
+<tr>
+<td>Update the Homebrew tap</td>
+<td><code>Formula/agent-audit-kit.rb</code> to <code>sattyamjjain/homebrew-tap</code>, one commit per release</td>
+<td>the tap and its token (5 below)</td>
+<td>skipped, with a notice</td>
+</tr>
+<tr>
+<td>Update the Scoop bucket</td>
+<td><code>bucket/agent-audit-kit.json</code> to <code>sattyamjjain/scoop-bucket</code>, one commit per release</td>
+<td>the bucket and its token (5 below)</td>
+<td>skipped, with a notice</td>
+</tr>
+<tr>
+<td>Submit to winget</td>
+<td>the three manifests of <code>Sattyamjjain.AgentAuditKit</code> X as a pull request to <code>microsoft/winget-pkgs</code>, with <code>wingetcreate submit</code> (one pinned release, its SHA-256 checked)</td>
+<td>the first submission and a token (6 below)</td>
+<td>skipped, with a notice; also skipped while winget-pkgs does not list the package, and when it already lists X</td>
+</tr>
+</tbody>
+</table>
+<p>The last three render their files with <code>scripts/render_packaging.py</code> from the
+templates under <code>packaging/</code> and the checksums file the release carries, so a
+formula or manifest names only archives the release has, with their SHA-256.
+They run in the <code>distribution</code> environment and read their tokens from it.</p>
+<p>Create GitHub Release also builds <code>agent-audit-kit-codex-X.zip</code>
+(<code>build_plugin_dist.py --target codex-directory --zip</code>), the plugin without its
+hooks, for OpenAI's plugin directory.</p>
+<h3 id="owner-prerequisites-before-the-first-tag-that-should-publish">Owner prerequisites, before the first tag that should publish</h3>
+<ol>
+<li>Plugin mirror (O3-2).</li>
+<li>Create the public repository <code>sattyamjjain/agent-audit-kit-plugin</code> with
+      the Apache-2.0 licence chosen on the create page, so it has a first
+      commit on <code>main</code> (the job checks out that branch and replaces its tree).</li>
+<li>Add the topic <code>gemini-cli-extension</code> to it.</li>
+<li>Make a key pair (<code>ssh-keygen -t ed25519 -N "" -f plugin-deploy-key</code>),
+      add <code>plugin-deploy-key.pub</code> there under Settings &gt; Deploy keys with
+      <strong>Allow write access</strong>, and save the private key in this repository as
+      the secret <code>PLUGIN_REPO_DEPLOY_KEY</code>. Then delete both files.</li>
+<li>Visual Studio Marketplace (O3-3).</li>
+<li>Confirm or create the publisher <code>sattyamjjain</code> at
+      marketplace.visualstudio.com/manage.</li>
+<li>Add a trusted publishing policy to it: owner <code>sattyamjjain</code>, repository
+      <code>agent-audit-kit</code>, workflow <code>release.yml</code>, environment
+      <code>vscode-marketplace</code>.</li>
+<li>In this repository, create the environment <code>vscode-marketplace</code>
+      (Settings &gt; Environments). If you limit its deployment branches, allow
+      tags matching <code>v*</code>. If you give it required reviewers, Create GitHub
+      Release waits for that approval too, because it attaches the <code>.vsix</code>.</li>
+<li>In that environment, add the variable <code>VSCE_TRUSTED_PUBLISHING</code> with the
+      value <code>true</code>. The job publishes only when it is set, so set it after the
+      policy exists.
+   The workflow has no token path for the Marketplace: Azure DevOps retired
+   global personal access tokens on 2026-12-01, and trusted publishing needs no
+   stored secret.</li>
+<li>Open VSX (O3-4).</li>
+<li>Create an eclipse.org account with the same GitHub login and sign the
+      publisher agreement on open-vsx.org.</li>
+<li>Create the namespace (<code>npx ovsx create-namespace sattyamjjain -p &lt;token&gt;</code>)
+      and claim its ownership.</li>
+<li>Publish the first version with an access token. Open VSX lets a trusted
+      publisher in only when the namespace has an owner, the publisher
+      agreement is signed and the extension has at least one active version,
+      so a new extension cannot start with trusted publishing. Publishing a
+      release's <code>.vsix</code> from your own machine with <code>OVSX_PAT</code> in the
+      environment keeps the token out of GitHub; saving it as the
+      <code>vscode-marketplace</code> environment's secret <code>OVSX_PAT</code> and letting a tag
+      publish works too.</li>
+<li>Then register this repository's <code>release.yml</code> as the extension's trusted
+      publisher (environment <code>vscode-marketplace</code>), add the variable
+      <code>OVSX_TRUSTED_PUBLISHING</code> with the value <code>true</code> to that environment, and
+      delete the <code>OVSX_PAT</code> secret if you saved one: a token wins when both are
+      set.</li>
+<li>MCP Registry: nothing. The workflow's OIDC token proves the
+   <code>io.github.sattyamjjain/</code> namespace on the first run.</li>
+<li>Homebrew tap and Scoop bucket (O4-7).</li>
+<li>In this repository, create the environment <code>distribution</code> (Settings &gt;
+      Environments) with yourself as a required reviewer and deployment
+      branches limited to tags matching <code>v*</code>. GitHub creates an environment a
+      job names on its first run, with no reviewer, so create it first.</li>
+<li>Create the public repositories <code>sattyamjjain/homebrew-tap</code> and
+      <code>sattyamjjain/scoop-bucket</code>, each with a first commit on <code>main</code> (a
+      README is enough; the jobs check out the default branch). Make the bucket
+      a plain repository, not one from Scoop's BucketTemplate: the template's
+      scheduled autoupdate would rewrite the manifest the release job writes.</li>
+<li>For each, create a fine-grained token with Contents: write on that one
+      repository and nothing else, and save them in the <code>distribution</code>
+      environment as the secrets <code>HOMEBREW_TAP_TOKEN</code> and <code>SCOOP_BUCKET_TOKEN</code>.
+   The next tag writes <code>Formula/agent-audit-kit.rb</code> and
+   <code>bucket/agent-audit-kit.json</code>. Users then run
+   <code>brew install sattyamjjain/tap/agent-audit-kit</code>, or
+   <code>scoop bucket add sattyamjjain https://github.com/sattyamjjain/scoop-bucket</code>
+   and <code>scoop install sattyamjjain/agent-audit-kit</code>.</li>
+<li>winget (O4-7). Microsoft reviews a new package by hand, so the first
+   version goes in by hand.</li>
+<li>After the first release with binaries, render its manifests:
+      <code>python scripts/render_packaging.py --version X --checksums
+      agent-audit-kit_X_checksums.txt --out rendered</code>, with the checksums file
+      from the release.</li>
+<li>Submit them from a Windows machine with <code>wingetcreate submit --prtitle
+      "New package: Sattyamjjain.AgentAuditKit version X"
+      rendered/winget/manifests/s/Sattyamjjain/AgentAuditKit/X</code> (or build the
+      set with <code>wingetcreate new</code>), and answer Microsoft's review until the
+      pull request merges. Without a Windows machine, fork
+      <code>microsoft/winget-pkgs</code> on the web, upload the three files to
+      <code>manifests/s/Sattyamjjain/AgentAuditKit/X/</code> on a new branch of the fork,
+      and open the pull request with the same title; its validation pipeline
+      is then the first check.</li>
+<li>Create a classic token with the <code>public_repo</code> scope (wingetcreate opens
+      each pull request from that account's fork of <code>microsoft/winget-pkgs</code>)
+      and save it in the <code>distribution</code> environment as the secret
+      <code>WINGET_TOKEN</code>. From then on Submit to winget opens one pull request per
+      release.</li>
+</ol>
+<h3 id="after-a-release-submissions-only-the-owner-can-make">After a release: submissions only the owner can make</h3>
+<p>Each listing below is reviewed by its host. Re-submit only when what it lists
+changes.</p>
+<ol>
+<li>MCP Registry: confirm the entry (the job's summary links it) and that
+   GitHub's MCP registry picks it up.</li>
+<li>Docker MCP Catalog: open a pull request to <code>docker/mcp-registry</code> adding
+   <code>servers/agent-audit-kit/server.yaml</code> and <code>tools.json</code> from
+   <code>integrations/docker-mcp/</code>. Set <code>source.commit</code> to the tag's 40-hex commit,
+   set <code>icon</code>, and check <code>run</code> and <code>volumes</code> against the image. Run
+   <code>task build -- --tools agent-audit-kit</code> there first (Go 1.24 or later,
+   Docker Desktop and Task). A Docker reviewer approves it.</li>
+<li>Anthropic plugin directory: work through
+   <code>claude.com/docs/plugins/pre-submission-checklist</code>, then submit the mirror
+   repository at claude.ai/directory/manage (needs a paid claude.ai plan).</li>
+<li>Codex and ChatGPT plugin directory: complete the verified developer identity
+   at platform.openai.com, then upload <code>agent-audit-kit-codex-X.zip</code> from the
+   GitHub Release through "Submit desktop-only plugins". The zip carries no
+   hooks, which that directory does not accept. Its <code>mcp.json</code> starts a local
+   stdio server, and OpenAI takes local MCP submissions only from partners an
+   OpenAI representative has allowlisted; a package without <code>mcp.json</code>, marked
+   <code>requires_local_executor</code>, is the self-serve route, and a skills-only plugin
+   cannot add an MCP server later.</li>
+<li>Copilot <code>awesome-copilot</code>: open an external-plugin issue (not a pull request
+   to <code>plugins/external.json</code>) naming the mirror repository,
+   <code>source.source: "github"</code>, tag <code>vX</code> and the 40-hex commit the Mirror the
+   agent plugin job printed.</li>
+<li>Grok Build marketplace: open a pull request to <code>xai-org/plugin-marketplace</code>
+   adding one remote-source entry to <code>.grok-plugin/marketplace.json</code>, pinned
+   to a 40-hex commit, as its CONTRIBUTING.md describes. Its keywords must name
+   the product, not generic terms.</li>
+<li>Kiro: submit the mirror repository's URL at kiro.dev/registry/submit
+   (kiro.dev/powers/submit redirects there).</li>
+<li>Zed: open a pull request to <code>zed-industries/extensions</code> that adds this
+   repository as the submodule <code>extensions/agent-audit-kit-lsp</code>, an
+   <code>extensions.toml</code> entry <code>[agent-audit-kit-lsp]</code> with
+   <code>submodule = "extensions/agent-audit-kit-lsp"</code>, <code>path = "editors/zed"</code> and
+   <code>version = "X"</code>, and runs <code>pnpm sort-extensions</code>. Repeat it only when
+   <code>editors/zed/</code> changes.</li>
+<li>Glama: claim the server's listing, then open the punkpeye/awesome-mcp-servers
+   pull request that links it.</li>
+<li>Set the GitHub About text (§3) if the CLI command count in it moved.</li>
+<li>aqua (once): open a pull request to <code>aquaproj/aqua-registry</code> adding
+    <code>pkgs/sattyamjjain/agent-audit-kit/registry.yaml</code> from the draft in
+    <code>packaging/aqua/registry.yaml</code>, with the version constraint that leaves
+    out the releases before the first one with binaries, following that
+    repository's contributing guide. Users then run
+    <code>aqua g -i sattyamjjain/agent-audit-kit</code>.</li>
+<li>mise: nothing to submit. mise accepts no outside pull requests, and its
+    registry normally takes tools with thousands of stars. Users run
+    <code>mise use github:sattyamjjain/agent-audit-kit</code>, which reads the release
+    assets directly, or <code>mise use aqua:sattyamjjain/agent-audit-kit</code> once the
+    aqua entry merges.</li>
+</ol>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "navigation.expand", "search.highlight"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
