@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
-  "last_updated": "2026-12-11T14:41:36Z",
+  "last_updated": "2026-12-11T17:40:39Z",
   "aak_version": "0.7.2",
-  "rule_count": 784,
+  "rule_count": 790,
   "coverage": [
     {
       "asi_id": "ASI01",
@@ -227,7 +227,7 @@
     {
       "asi_id": "ASI02",
       "title": "Tool Misuse and Exploitation",
-      "rule_density": 228,
+      "rule_density": 229,
       "detection": [
         {
           "mode": "static",
@@ -2088,6 +2088,14 @@
           ]
         },
         {
+          "id": "AAK-OPENMULTIAGENT-CVE-2026-145356-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-145356"
+          ],
+          "aicm_references": []
+        },
+        {
           "id": "AAK-PERM-ASK-BYPASS-001",
           "severity": "high",
           "cve_references": [],
@@ -2610,7 +2618,7 @@
     {
       "asi_id": "ASI03",
       "title": "Identity and Privilege Abuse",
-      "rule_density": 244,
+      "rule_density": 249,
       "detection": [
         {
           "mode": "static",
@@ -2769,6 +2777,22 @@
           ]
         },
         {
+          "id": "AAK-AGUIADK-CVE-2026-145258-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-145258"
+          ],
+          "aicm_references": []
+        },
+        {
+          "id": "AAK-AIOSANDBOX-CVE-2026-147579-001",
+          "severity": "critical",
+          "cve_references": [
+            "CVE-2026-147579"
+          ],
+          "aicm_references": []
+        },
+        {
           "id": "AAK-AUTH-PREFIX-001",
           "severity": "critical",
           "cve_references": [
@@ -2829,6 +2853,14 @@
             "IAM-01",
             "IAM-16"
           ]
+        },
+        {
+          "id": "AAK-BBBROWSER-CVE-2026-145360-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-145360"
+          ],
+          "aicm_references": []
         },
         {
           "id": "AAK-CCCONNECT-CVE-2026-138328-001",
@@ -3596,6 +3628,14 @@
             "I&S-04",
             "STA-08"
           ]
+        },
+        {
+          "id": "AAK-MCP-FRONTMCP-CVE-2026-67532-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-67532"
+          ],
+          "aicm_references": []
         },
         {
           "id": "AAK-MCP-GATEWAY-DEPLOY-001",
@@ -5030,6 +5070,14 @@
           ]
         },
         {
+          "id": "AAK-PASTEGUARD-CVE-2026-86998-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-86998"
+          ],
+          "aicm_references": []
+        },
+        {
           "id": "AAK-PG-HBA-NOPASS-001",
           "severity": "critical",
           "cve_references": [
@@ -5276,7 +5324,7 @@
     {
       "asi_id": "ASI04",
       "title": "Agentic Supply Chain Vulnerabilities",
-      "rule_density": 445,
+      "rule_density": 450,
       "detection": [
         {
           "mode": "static",
@@ -5393,6 +5441,14 @@
           ]
         },
         {
+          "id": "AAK-AGUIADK-CVE-2026-145258-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-145258"
+          ],
+          "aicm_references": []
+        },
+        {
           "id": "AAK-AST02-001",
           "severity": "high",
           "cve_references": [],
@@ -5453,6 +5509,14 @@
             "DSP-17",
             "STA-08"
           ]
+        },
+        {
+          "id": "AAK-BBBROWSER-CVE-2026-145360-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-145360"
+          ],
+          "aicm_references": []
         },
         {
           "id": "AAK-CCCONNECT-CVE-2026-138328-001",
@@ -7307,6 +7371,14 @@
             "I&S-04",
             "STA-08"
           ]
+        },
+        {
+          "id": "AAK-MCP-FRONTMCP-CVE-2026-67532-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-67532"
+          ],
+          "aicm_references": []
         },
         {
           "id": "AAK-MCP-FUNCTYPE-CVE-2026-59176-001",
@@ -9822,6 +9894,14 @@
           ]
         },
         {
+          "id": "AAK-OPENMULTIAGENT-CVE-2026-145356-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-145356"
+          ],
+          "aicm_references": []
+        },
+        {
           "id": "AAK-ORGPOLICY-HOST-DENIED-001",
           "severity": "high",
           "cve_references": [],
@@ -9855,6 +9935,14 @@
           "id": "AAK-ORGPOLICY-SERVER-UNAPPROVED-001",
           "severity": "medium",
           "cve_references": [],
+          "aicm_references": []
+        },
+        {
+          "id": "AAK-PASTEGUARD-CVE-2026-86998-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-86998"
+          ],
           "aicm_references": []
         },
         {
@@ -10351,7 +10439,7 @@
     {
       "asi_id": "ASI05",
       "title": "Unexpected Code Execution (RCE)",
-      "rule_density": 182,
+      "rule_density": 183,
       "detection": [
         {
           "mode": "static",
@@ -10446,6 +10534,14 @@
             "I&S-04",
             "STA-08"
           ]
+        },
+        {
+          "id": "AAK-AIOSANDBOX-CVE-2026-147579-001",
+          "severity": "critical",
+          "cve_references": [
+            "CVE-2026-147579"
+          ],
+          "aicm_references": []
         },
         {
           "id": "AAK-ANTHROPIC-SDK-001",

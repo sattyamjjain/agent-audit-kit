@@ -3987,6 +3987,51 @@ _PINS: tuple[_Pin, ...] = (
     _Pin("AAK-PYDANTICAI-CVE-2026-148247-001", "pydantic-ai-harness", ("pydantic-ai-harness",),
          (0, 80, 0), introduced=(0, 65, 0), fix_label="0.80.0 (affected from 0.65.0)",
          requires_version=True, ecosystem="py"),
+    # --- 2026-12-11: issues 1404 to 1406 and the records the 7 to 11 Dec orders name ---
+    # FrontMCP's transparent-mode JWT check: `verifyTransparentToken()` in `@frontmcp/auth`
+    # adds the token's own unverified `iss` to the issuers it accepts, and `@frontmcp/sdk`'s
+    # `session:verify` takes that result without checking `aud`, so a token another service
+    # got from the same identity provider's keys is accepted (CVE-2026-67532, HIGH,
+    # GHSA-hvvp-67p3-j379). Read in npm's tarballs: `@frontmcp/auth` 0.8.0, 1.0.0 and 1.5.3
+    # concatenate the claim into the issuer list, 1.5.4 (f741765e) does not; `@frontmcp/sdk`
+    # 1.5.4 checks `aud` and 1.5.3 does not, and each SDK release depends on the auth release
+    # of its own number. `frontmcp`, the CLI, depends on neither, so it is not named here.
+    # `latest` (1.15.4) is fixed.
+    _Pin("AAK-MCP-FRONTMCP-CVE-2026-67532-001", "@frontmcp/auth / @frontmcp/sdk",
+         ("@frontmcp/auth", "@frontmcp/sdk"), (1, 5, 4), fix_label="1.5.4",
+         requires_version=True, ecosystem="js"),
+    # bb-browser (npm): Hub mode registers the `browser` clip with the Pinix hub as
+    # `tokenProtected: false`, so anyone who reaches the hub runs its commands, `eval`,
+    # `cookies` and `open` with file:// URLs among them, in the user's logged-in Chrome
+    # (CVE-2026-145360, HIGH, VulnCheck). Read in npm's tarballs: 0.12.0 moves the hub
+    # registration into `bb-browser-daemon`, and 0.12.0 and 0.14.2, the newest, register the
+    # clip unprotected; `hub-bridge.ts` on `main` still does, and issue 246 is open, so no
+    # npm release is fixed. 0.11.6's separate `bb-browser-provider` registers it the same
+    # way, outside NVD's range, so the rule starts where the record does. Not an MCP surface
+    # from 0.12.0, which drops the `bb-browser-mcp` bin.
+    _Pin("AAK-BBBROWSER-CVE-2026-145360-001", "bb-browser", ("bb-browser",),
+         (0, 14, 3), introduced=(0, 12, 0),
+         fix_label="no npm release: 0.14.2, the newest, registers the clip unprotected "
+                   "(affected from 0.12.0)",
+         ecosystem="js", no_release=True),
+    # ag-ui-adk (PyPI): `add_adk_fastapi_endpoint()` passes a caller's route keyword
+    # arguments, `dependencies` among them, to the main endpoint and registers
+    # `POST /agents/state` without them (CVE-2026-145258, MEDIUM, VulnCheck). Read in the
+    # wheels: 0.7.0 takes no route keyword arguments; 0.8.0 adds `**kwargs` and leaves the
+    # state route bare, as 0.13.0 does; 0.14.0 passes the same guard to it. `latest`
+    # (0.15.1) is fixed. Not an MCP surface.
+    _Pin("AAK-AGUIADK-CVE-2026-145258-001", "ag-ui-adk", ("ag-ui-adk",),
+         (0, 14, 0), introduced=(0, 8, 0), fix_label="0.14.0 (affected from 0.8.0)",
+         requires_version=True, ecosystem="py"),
+    # open-multi-agent (npm `@open-multi-agent/core`): the built-in file tools resolve paths
+    # through a `.agent-workspace` root that a repository can commit as a symlink, so
+    # `file_read` reads host files outside the workspace (CVE-2026-145356, MEDIUM,
+    # VulnCheck). Read in npm's tarballs: 1.4.0 has no `path-safety.js`; 1.5.0 adds
+    # `resolvePathWithinCwd`, which follows the link, as 1.26.0 does; 1.27.0 adds
+    # `rejectLinkedDefaultRoot`. `latest` (1.27.0) is fixed. Not an MCP surface.
+    _Pin("AAK-OPENMULTIAGENT-CVE-2026-145356-001", "@open-multi-agent/core",
+         ("@open-multi-agent/core",), (1, 27, 0), introduced=(1, 5, 0),
+         fix_label="1.27.0 (affected from 1.5.0)", requires_version=True, ecosystem="js"),
 )
 
 # The manifests and lockfiles at the project root, then every MCP server config

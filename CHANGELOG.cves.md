@@ -18,6 +18,465 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-11 (unreleased): 3 records filed as #1404 to #1406 and 49 the watcher has not filed, 6 pinned by new rules, 25 left to the advisory feed, 7 not reported, 14 out of scope, 6 new rules
+
+Each record is read on 2026-12-11 against NVD's API record, the vendor's or GitHub's advisory, the
+source at the release tags, the wheels and npm tarballs, the image tags on GHCR, and OSV. NVD's
+records are saved unedited under tests/fixtures/nvd_cna. The watcher filed three as #1404 to #1406;
+the other 49 are the records the 7 to 11 Dec work orders name that no section had disposed, and
+one vLLM record, CVE-2026-149677, that the vLLM measurement turned up after `aak update`. A dry run
+of the watcher with its caps lifted, on this section's head without the section, held four of
+these records and three this section leaves to the watcher. "After `aak update`" below means the feed
+`aak update --ecosystems npm,PyPI --nvd-days 2` wrote on 2026-12-11, which holds OSV's npm and PyPI
+records and the NVD records modified in those two days, and "the bundled feed" the one this release
+ships; each is measured on a project that states the affected version. Each claim is measured in
+tests/test_cve_batch_2026_12_11.py, which also runs the watcher offline on the 52 records with and
+without this section.
+
+### CVE-2026-147579 (not filed): new image pin
+
+**AIO Sandbox gets `AAK-AIOSANDBOX-CVE-2026-147579-001`: `ghcr.io/agent-infra/sandbox` and the
+Volcengine mirror its README runs, tags up to and including 1.11.0, `latest` and untagged,
+CRITICAL.** VulnCheck's record (CVSS 3.1 9.8, CWE-288): the nginx gateway exempts static files by a
+regular expression matched against `$request_uri`, query string included, so `?x=.json` on a
+protected GET such as `/v1/file/download` or `/v1/shell/ws` skips the API-key check, and an
+unauthenticated client reads any file or gets a shell as `gem`, which has passwordless sudo to root.
+NVD's range is "through 1.11.0", the newest release on 2026-12-11; the repository's issue 261 was
+open and the commits after v1.11.0 change documentation only, so no release is fixed, and GHCR's
+`latest` was the 1.11.0 digest. GHCR's four-part `1.0.0.N` tags read as 1.0.0 and are reported; its
+`v1` tag names no version and is not, a stated limitation with a fixture. NVD's record names only the
+GitHub repository, so `aak update` adds nothing for it, measured. The sandbox serves MCP endpoints,
+so the rule carries OWASP MCP references.
+
+### CVE-2026-145659 (not filed): out of scope
+
+**ARTEX's proxy-routed requests get no pin, on the basis the 2026-12-08 section gave its
+CVE-2026-145660.** VulnCheck's record (CVSS 3.1 9.8, CWE-918, GHSA-9v26-q86m-gcj3): from 0.6.0 below
+0.7.0, requests sent through the recording proxy or a per-tool proxy skip `intercept.PinnedDialer`,
+so DNS rebinding or a misdirecting proxy reaches addresses the target gate never approved. There is
+no registry package and no image of an affected release, and NVD's record names no package. Upgrade
+to 0.7.0 or later.
+
+### CVE-2026-135499 (not filed): left to the advisory feed
+
+**JSONPath Plus gets no pin.** VulnCheck's record (CVSS 3.1 9.8, CWE-94): below 11.0.1 a nested filter
+expression in the default safe evaluator reaches `Function` and runs it through a `Symbol.match`
+handler, so whoever supplies a JSONPath expression runs JavaScript in the embedding Node.js process.
+A general-purpose npm library with no MCP or agent path of its own. NVD's record names
+`pkg:npm/jsonpath-plus` from 0 below 11.0.1, so after `aak update` `AAK-KNOWN-VULN-001` reports
+11.0.0 at CRITICAL, measured; the bundled feed does not hold it.
+
+### CVE-2026-95856, CVE-2026-95855, CVE-2026-95858, CVE-2026-95857 and CVE-2026-95854 (not filed): left to the advisory feed
+
+**Five CircleCI MCP Server records get no pin: the feed reports all five after `aak update`, through
+the reviewed row #1411 added to data/cna_package_map.json, and three through OSV's GitHub advisories
+as well.** All five NVD records name the CircleCI-Public/mcp-server-circleci repository and no
+package; npm's `@circleci/mcp-server-circleci` is its package, and the row maps the repository to it.
+
+- CVE-2026-95856 (CVSS 4.0 9.5, CWE-78, GHSA-m9x7-h9px-p447): below 0.16.1, `run_evaluation_tests`
+  writes `promptFiles[].fileName` unquoted into shell commands of the pipeline configuration it
+  generates, and a shared-token remote deployment with `REQUIRE_REQUEST_TOKEN` unset needs no
+  authentication to reach it.
+- CVE-2026-95855 (CVSS 4.0 9.0, CWE-346, CWE-918, GHSA-jwj7-74jh-p5c4): below 0.17.0, the local HTTP
+  transport checks neither Host nor Origin, so a page the user visits rebinds DNS to the local
+  endpoint and calls the tools with the server's CircleCI token.
+- CVE-2026-95858 (CVSS 4.0 9.0, CWE-1327, CWE-287, GHSA-xv5j-cwgj-22r4): from 0.16.1 below 0.19.2,
+  the remote transport runs with `REQUIRE_REQUEST_TOKEN=false` on a non-loopback `MCP_BIND_HOST`,
+  and its Host and Origin checks do not stop a client that writes its own headers, so a caller on
+  the network runs the tools, pipeline configuration included, with the organization's token.
+- CVE-2026-95857 (CVSS 3.1 8.8, CWE-22, GHSA-4pxc-9x5p-39fc): below 0.19.1,
+  `get_build_failure_logs`, `download_usage_api_data` and `find_underused_resource_classes` take
+  output paths and file names from the tool call, so a caller reads and writes files anywhere the
+  server process can.
+- CVE-2026-95854 (CVSS 3.1 4.4, CWE-269, CWE-693, GHSA-8xjg-jpfh-5257): below 0.18.0,
+  `run_pipeline`, `rerun_workflow` and `run_rollback_pipeline` carry no `destructiveHint`, so a host
+  that relies on annotations runs them without asking.
+
+After `aak update`, `AAK-KNOWN-VULN-001` reports each record over its range at NVD's level:
+CVE-2026-95856 and CVE-2026-95855 at CRITICAL, CVE-2026-95858 at CRITICAL (its CVSS 4.0 9.0 is its
+only score), CVE-2026-95857 at HIGH and CVE-2026-95854 at MEDIUM. Measured on 2026-12-11 with this
+section's code on main after #1411, by `aak update --ecosystems npm --nvd-days 3` from an empty home,
+run twice (at 14:39 and 14:40 UTC): 0.19.0 gets CVE-2026-95857 and CVE-2026-95858; 0.16.0 gets
+CVE-2026-95857 and the three records OSV carries, and not CVE-2026-95858, whose range starts at
+0.16.1; 0.19.2 gets none. OSV's npm records of GHSA-m9x7-h9px-p447, GHSA-jwj7-74jh-p5c4 and
+GHSA-8xjg-jpfh-5257 report those three at the same levels. For CVE-2026-95858 and CVE-2026-95857 OSV
+holds only CVE records with a git range and no package, and neither of GitHub's advisories
+(`api.osv.dev` answered 404 for both), so NVD's records through the row are what report them. The
+bundled feed holds none of the five, so a scan without `aak update` reports nothing for the package.
+
+### CVE-2026-122789, CVE-2026-139931, CVE-2026-139932, CVE-2026-139929, CVE-2026-139930 and CVE-2026-145694 (not filed): out of scope
+
+**Six Visual Studio Code records get no pin.** Microsoft's records (CVSS 3.1 8.8, 8.8, 8.2, 7.8,
+7.0 and 6.3) name the editor from 1.0.0 below 1.132.1 (CVE-2026-122789) and below 1.149.1 (the other
+five), with one line each: code injection over a network (CWE-94, two), OS command injection
+(CWE-78), a security feature bypass (CWE-863 and CWE-1023), and cross-site scripting (CWE-79).
+**Out of scope**, non-pinnable, as for Cursor: the records name the editor itself, no file AAK reads
+states the editor's version, and NVD names no package. AAK reads installed editor extensions only
+against the malicious-release feed (`AAK-MALICIOUS-EXTENSION-001`), and has no reader that compares an
+installed editor's or extension's version with an advisory range.
+
+### CVE-2026-144607 and CVE-2026-145812 (not filed): not reported
+
+**Two Tencent WeKnora records are reported by nothing: no release holds either fix.**
+CVE-2026-144607 (CVSS 3.1 8.3, CWE-863): from 0.3.2 through 0.9.1 a self-registered tenant admin
+points the shared DocumentReader at its own server through the docreader reconnect endpoint and reads
+every tenant's uploads. CVE-2026-145812 (CVSS 3.1 6.5, CWE-863): through 0.9.1 the `database_query`
+agent tool skips the tenant predicate for a table wrapped in `TABLESAMPLE`. The fixes are WeKnora's
+PR 6343 (merged 2026-12-02) and PR 6578 (merged 2026-12-04), after v0.9.1 (2026-11-24), the newest
+tag on 2026-12-11. NVD's records name the GitHub repository; the `wechatopenai/weknora-app:v0.9.1`
+image is reported by nothing, offline or after `aak update`, measured. A release with the fixes
+would let an image pin name its tag.
+
+### CVE-2026-115875 (not filed): left to the advisory feed
+
+**EverOS gets no pin.** GitHub's record (CVSS 3.1 8.2, CWE-22, GHSA-grm3-hcqf-hm28): below 1.1.4 and
+from 1.2.0rc1 below 1.2.1, `POST /knowledge/documents` and `PUT /knowledge/documents/{doc_id}` build
+the stored document's path from the client's file name, so `../` or an absolute name writes the
+upload anywhere the server can. The record names the EverMind-AI/EverOS repository; OSV's PyPI
+record of the advisory names `everos`, so after `aak update` `AAK-KNOWN-VULN-001` reports 1.1.3 and
+1.2.0 at HIGH, measured. The bundled feed does not hold it. A memory runtime for agents, but no MCP
+path is named.
+
+### CVE-2026-67532 (#1404): new pin
+
+**FrontMCP gets `AAK-MCP-FRONTMCP-CVE-2026-67532-001`: npm `@frontmcp/auth` and `@frontmcp/sdk`
+below 1.5.4, HIGH.** GitHub's record (CVSS 3.1 8.1, CWE-287, GHSA-hvvp-67p3-j379): in transparent
+mode `verifyTransparentToken()` in `@frontmcp/auth` adds a token's unverified `iss` to the issuers
+it passes to `jwtVerify`, and `session:verify` in `@frontmcp/sdk` checks no `aud`, so a token the
+same identity provider issued for another service signs in to the server's MCP and HTTP routes.
+Read in npm's tarballs: `@frontmcp/auth` 0.8.0, 1.0.0 and 1.5.3 add the claim and 1.5.4 (f741765e,
+PR 502) does not; `@frontmcp/sdk` 1.5.4 checks `aud` and 1.5.3 does not, and each SDK release
+depends on the auth release of its own number. `frontmcp`, the CLI, depends on neither, so
+`AAK-MCP-FRONTMCP-CVE-2026-67531-001` alone reports it, measured on 1.5.3. `latest` was 1.15.4.
+NVD's record names the agentfront/frontmcp repository and no package, so `aak update` adds nothing
+for it, measured.
+
+### CVE-2026-149207 (not filed): left to the advisory feed
+
+**`@platformatic/mcp` gets no pin.** VulnCheck's record (CVSS 3.1 8.1, CWE-601,
+GHSA-2895-p8wj-5w38): from 1.1.0 below 2.5.3 the OAuth routes take any `redirect_uri`, so a crafted
+`/oauth/authorize` link makes `/oauth/callback` send the access token to the attacker's URL. NVD's
+record names `pkg:npm/%40platformatic/mcp`, so after `aak update` `AAK-KNOWN-VULN-001` reports 2.5.2 at
+HIGH, measured; the bundled feed does not hold it. It is an MCP surface, and a pin that reports it
+without `aak update` is a follow-up.
+
+### CVE-2026-126195 (not filed): left to the advisory feed
+
+**Ray gets no pin.** GitHub's record (CVSS 3.1 8.0, CWE-502, GHSA-3pfc-79r8-p8r7): below 2.57.0
+`ray.data.read_numpy()` loads `.npy` files with `allow_pickle=True` that the caller cannot turn off,
+so a pickle in a file the pipeline reads runs code in the Ray process. OSV's PyPI record names `ray`,
+so after `aak update` `AAK-KNOWN-VULN-001` reports 2.56.0 at HIGH, measured; the bundled feed does
+not hold it. No MCP or agent-tool path.
+
+### CVE-2026-132567 (not filed): not reported
+
+**GitHub Copilot CLI is reported by nothing.** Microsoft's record (CVSS 3.1 7.8, CWE-427) names "GitHub
+Copilot CLI" below 1.0.60 and says only that an uncontrolled search path element lets an attacker run
+code locally, so there is no change to read in a release. The CLI is installed on a machine, usually
+globally, and AAK reads no installed CLI's version and compares no installed extension's version with
+an advisory range. NVD names no package, but npm's `@github/copilot` is that CLI (its bug tracker is
+github/copilot-cli; `latest` was 1.0.124 on 2026-12-11, and npm has 1.0.59 and 1.0.60): a package.json
+stating 1.0.59 is reported by nothing, offline or after `aak update`, measured. A pin on that name
+below 1.0.60, as `@anthropic-ai/claude-code` has pins, is the follow-up.
+
+### CVE-2026-85273 (#1405) and CVE-2026-85276 (not filed): left to the advisory feed
+
+**Braintrust's two credential-logging records get no pin.** Both are GitHub records (CVSS 3.1 7.7,
+CWE-532) naming the SDK repositories, and OSV's records of their advisories name the packages:
+
+- CVE-2026-85273 (GHSA-h8xp-g5cq-35xw): npm `braintrust` from 0.4.0 below 3.23.1 copied an `apiKey`
+  passed through the Claude Agent SDK's `query({ options: { apiKey } })` into span metadata, so the
+  key sat in traces anyone with access to the project could read.
+- CVE-2026-85276 (GHSA-xwg7-7579-vg67): PyPI `braintrust` from 0.2.0 below 0.28.0 copied most keyword
+  arguments of instrumented LiteLLM calls into span metadata, keys and authorization headers
+  included.
+
+After `aak update`, `AAK-KNOWN-VULN-001` reports npm 3.23.0 and PyPI 0.27.0 at HIGH and neither 3.23.1
+nor 0.28.0, measured; the bundled feed holds neither. Upgrading stops new traces from recording a
+key, and does not remove the ones already stored. No MCP path.
+
+### CVE-2026-86998 (not filed): new image pin
+
+**PasteGuard gets `AAK-PASTEGUARD-CVE-2026-86998-001`: `ghcr.io/sgasser/pasteguard` tags below 0.9.2,
+HIGH.** GitHub's record (CVSS 3.1 7.6, CWE-352, CWE-942, GHSA-q94x-p9rc-q89f): the `/openai`,
+`/anthropic` and `/codex` proxy routes answer with wildcard CORS, so a website the operator visits
+sends requests through a PasteGuard the browser can reach and reads the answers, with the configured
+provider key attached when key fallback is on. Fixed in 0.9.2 (09d052fd, PR 163). GHCR's tags run
+from 0.1.0; the 0.1.0 to 0.4.2 `-en` and `-eu` builds read as their version and are reported, and
+the bare `en` and `eu` tags, each the digest of its 0.4.2 build on 2026-12-11, name no version and
+are not, a stated limitation with a fixture. `latest` was the 0.11.0 digest, fixed. PasteGuard is on
+neither npm nor PyPI and NVD names no package, so `aak update` adds nothing for it. Not an MCP
+surface.
+
+### CVE-2026-87007 (not filed): not reported
+
+**fastCRW's browser-tier redirects are reported by nothing.** GitHub's record (CVSS 3.1 7.5,
+CWE-441, CWE-918, GHSA-5jp3-339h-vxqw): below 0.30.0, `crw-server` checks only the URL a caller
+supplies before a `renderJs: true` request enters the Chrome or LightPanda tier, and redirects,
+script navigations and in-page requests there are not checked again, so a caller reaches private and
+loopback services through the scrape, crawl and MCP interfaces. The record names the fastcrw/crw
+repository and no package, OSV held no record of the advisory on 2026-12-11, and AAK has no rule
+reading the project's crates or images. A pin would need the release that ships the server, which
+this section did not read.
+
+### CVE-2026-145808 (not filed): left to the advisory feed
+
+**Transformers gets no pin: both feeds already report `transformers serve`'s model override.**
+VulnCheck's record (CVSS 3.1 7.5, CWE-863): `transformers serve` ignores its `force_model` pin on
+`/load_model` and `/v1/audio/transcriptions`, so an unauthenticated client loads any local directory
+or Hub repository, never unloaded, and with `trust_remote_code` on runs its code. NVD's record names
+`pkg:pypi/transformers` below 5.25.0. The bundled feed holds that entry, so `AAK-KNOWN-VULN-001`
+reports 5.24.1 at HIGH offline, measured, and so does the feed after `aak update`, as the record last
+changed on 2026-12-10. OSV holds the CVE with a git range and no PyPI package, and api.osv.dev
+answered no record for `transformers` 5.24.1 on 2026-12-11, so an update reads it from NVD alone.
+Read in the wheels, the flaw starts at 5.5.0: 4.57.6 and 5.0.0 to 5.4.0 swap in `force_model` in
+`process_model_name`, 5.5.0 makes it a static method without it, which 5.24.1 keeps, and 5.25.0
+refuses any other model in `ModelManager`. The feed's range, from 0, reports the releases below 5.5.0
+too. No pin: a pin would report nothing the feed's entry misses on a stated version, and a pinned
+name excludes the repository of that name from the instruction-file benchmark's benign slice
+(benchmarks/false_positive/instruction_files/corpus.py), which would drop `huggingface/transformers`
+from it. Not an MCP surface.
+
+### CVE-2026-146405 (not filed): left to the advisory feed
+
+**Local Operator gets no pin.** GitHub's record (CVSS 3.1 7.5, CWE-200, CWE-22,
+GHSA-3xjw-9qpc-53mh): below 0.47.5, `/v1/chat/agents/{agent_id}/edit` reads a client's `file_path`
+without keeping it in the agent's workspace, so an unauthenticated client reads any file the server
+can, through the model's prompt and answer. OSV's PyPI record (PYSEC-2026-4010) names
+`local-operator`, so after `aak update` `AAK-KNOWN-VULN-001` reports 0.47.4 at HIGH, measured; the
+bundled feed does not hold it.
+
+### CVE-2026-149833 (not filed): left to the advisory feed
+
+**gptme gets no pin.** VulnCheck's record (CVSS 3.1 7.5, CWE-184, GHSA-86h2-j5rx-38r8): below 0.39.0
+the shell tool's auto-approval allowlist passes commands that run others through bash's `${var@P}`
+transformation, so a prompt injection runs commands without confirmation. NVD's record names
+`pkg:pypi/gptme`, so after `aak update` `AAK-KNOWN-VULN-001` reports 0.38.0 at HIGH, measured; the
+bundled feed does not hold it.
+
+### CVE-2026-145360 (not filed): new pin
+
+**bb-browser gets `AAK-BBBROWSER-CVE-2026-145360-001`: npm `bb-browser` from 0.12.0, no fixed release,
+HIGH.** VulnCheck's record (CVSS 3.1 7.4, CVSS 4.0 9.1, CWE-306): in Hub mode the daemon registers its
+`browser` clip with the Pinix hub as `tokenProtected: false`, so anyone who reaches the hub runs
+JavaScript in the user's logged-in tabs, reads HttpOnly cookies and opens file:// URLs. NVD names
+0.12.0 through 0.14.2. Read in npm's tarballs: 0.12.0 moves the hub registration into
+`bb-browser-daemon`, and 0.12.0 and 0.14.2, the newest, register the clip unprotected; `hub-bridge.ts`
+on `main` still does, and the repository's issue 246 was open, so the rule reports every release from
+0.12.0 and an unversioned reference, and `aak fix` does not raise it. 0.11.6's separate provider
+registers the clip the same way but is outside NVD's range and the rule's, a stated limitation with a
+fixture. The rule keeps the CVSS 3.1 severity. NVD's record names `pkg:npm/bb-browser`, but it last
+changed before the two-day window, so neither feed measured holds it. Not an MCP surface: 0.12.0
+drops the `bb-browser-mcp` bin.
+
+### CVE-2026-144745 and CVE-2026-144744 (not filed): out of scope
+
+**Two Internet of Agents records get no pin, on the basis the 2026-12-04 section gave its
+CVE-2026-143869.** VulDB's records (CVSS 3.1 7.3, CWE-250, and 4.3, CWE-404) name OpenBMB Internet of
+Agents up to commit 9d78e88e: `launch_goal` in `im_client/main.py` runs a caller's goal with more
+privilege than it needs, and `update_triggers` in the task manager lets a caller deny service.
+**Out of scope**: the records name a commit, and the project publishes no tag, release, package or
+versioned image.
+
+### CVE-2026-145867, CVE-2026-146692, CVE-2026-145864, CVE-2026-145866, CVE-2026-146689, CVE-2026-146690, CVE-2026-146691 and CVE-2026-145865 (not filed): left to the advisory feed
+
+**Eight DB-GPT records get no pin: the advisory feed's DB-GPT launch rows report them on the
+`eosphorosai/dbgpt-openai` and `eosphorosai/dbgpt` image tags.** VulDB's records (CVSS 3.1 7.3, 7.3,
+6.5, 5.3, 5.3, 5.3, 5.3 and 4.3) name eosphoros-ai DB-GPT 0.8.0 to 0.8.3, or 0.8.2 alone for
+CVE-2026-146690: an SQL injection through `user_id` and `db_name` in the datasource registry
+(CVE-2026-145867), routes that need no authentication (`list_tasks`, `space_delete`,
+`feed_back_find`), an authorization bypass in `get_compare_run_detail`, and information disclosure in
+`get_db_list`, `table_simple_info` and `resource_params_list`. 0.8.3 fixes CVE-2026-145867 and
+CVE-2026-146692; the other six have only open pull requests. The cna_package_map row for the
+eosphoros-ai/DB-GPT repository maps both images, so `AAK-KNOWN-VULN-002` reports, from the bundled
+feed, all eight on `v0.8.2` (CVE-2026-145867 and CVE-2026-146692 at HIGH, the rest at MEDIUM) and
+CVE-2026-145864, CVE-2026-145865, CVE-2026-145866, CVE-2026-146689 and CVE-2026-146691 on `v0.8.3`,
+measured. The two-day feed holds only the three whose records changed inside its window (from
+2026-12-09 10:24 UTC), CVE-2026-145864, CVE-2026-145866 and CVE-2026-146691: a feed `aak update` writes
+keeps no NVD entry from outside its window, so the other five need a window that reaches their last
+change. PyPI's
+`dbgpt-app` 0.8.2 gets none of them, as the records name no package; its own rule,
+`AAK-DBGPT-CVE-2026-137681-001`, is unchanged.
+
+### CVE-2026-145604 and CVE-2026-149971 (not filed): not reported
+
+**Two Mission Control records are reported by nothing, though both are fixed in v2.4.0.**
+CVE-2026-145604 (CVSS 3.1 7.1, CWE-639, GHSA-m853-89x5-hc89): from 2.1.0 below 2.4.0 the files,
+diagnostics and attribution routes under `/api/agents/[id]/` skip `requireAgentSelfAccess()`, so one
+agent's key reads, or with an operator scope overwrites, another agent's files, persona and memory.
+CVE-2026-149971 (CVSS 3.1 5.4, CWE-863, GHSA-vrmv-j47v-jqpc): from 2.2.0 below 2.4.0 the POST
+handlers of `/api/nodes`, `/api/openclaw/update`, `/api/openclaw/doctor` and `/api/pty/setup` skip
+workspace scoping. The README runs `ghcr.io/builderz-labs/mission-control:latest`; on 2026-12-11 GHCR's
+`v2.4.0` and `2.4.0` tags shared one digest and `latest` had another. NVD names the repository, OSV
+held neither advisory, and no AAK rule reads the image: `v2.3.0` is reported by nothing, offline or
+after `aak update`, measured. An image pin on that name, from 2.1.0 below 2.4.0, is the follow-up.
+
+### CVE-2026-146656 (not filed): out of scope
+
+**CodexBar gets no pin.** VulnCheck's record (CVSS 3.1 6.7, CWE-426): below 0.56.0
+`bin/install-codexbar-cli.sh` passes the user's `BASH_ENV` and `ENV` into an administrator shell, so
+whoever controls the installing user's environment runs a script as root once the user approves the
+prompt. **Out of scope**, non-pinnable: a macOS app installed through Homebrew casks, which AAK does
+not read, with no npm or PyPI package (npm has no `codexbar`), and NVD names only the
+steipete/CodexBar repository.
+
+### CVE-2026-144435 (not filed): out of scope
+
+**F5 AI Guardrails and Red Team gets no pin.** F5's record (CVSS 3.1 6.5, CVSS 4.0 8.5, CWE-918),
+which F5 says has been exploited: an attacker with high-level administrative access to the web
+interface sends HTTP requests to services on the local network, in 10.102.0.7 below 10.160.5.1.
+**Out of scope**, non-pinnable: a vendor appliance with no package or image a project declares, and
+NVD names no package.
+
+### CVE-2026-145037 (not filed): left to the advisory feed
+
+**vLLM gets no pin: the bundled feed reports `/v1/systemone`'s unchecked template, and a two-day
+update drops it.** VulnCheck's record (CVSS 3.1 6.5, CWE-693, GHSA-xgh8-qwjh-q853): `/v1/systemone`,
+added in 0.32.0, passes a request's `chat_template_kwargs` to the renderer without
+`validate_chat_template()`, so a caller's template replaces the operator's system blocks and writes
+special tokens into the prompt. Read at the tags: v0.31.0 has no `structured_decisions` package,
+v0.32.0 adds the endpoint, v0.33.0 keeps it, v0.34.0 validates the template. NVD's record names
+`pkg:pypi/vllm` from 0.32.0rc0 below 0.34.0; the bundled feed holds that entry, so
+`AAK-KNOWN-VULN-001` reports 0.33.0 at MEDIUM offline, measured. OSV holds the CVE with a git range
+and no PyPI package, and api.osv.dev answered no record for `vllm` 0.32.0, 0.33.0 or 0.33.1 on
+2026-12-11, so an update reads it from NVD alone. The feed after `aak update` replaced the bundled
+NVD list with the records modified from 10:24 UTC on 2026-12-09 on, and this one last changed at
+07:22 UTC that day, so after that update nothing reports this flaw on 0.33.0, measured; `AAK-KNOWN-VULN-001` reports CVE-2026-149677 there instead. A default `aak update` reads
+120 days, and `--nvd-days 0` on a host with no cached feed keeps the bundled list, so either should
+hold it; neither was run. No pin, as for CVE-2026-145808: the pinned name would drop
+`vllm-project/vllm` from the instruction-file benchmark's benign slice. Not an MCP surface.
+
+### CVE-2026-145258 (not filed): new pin
+
+**ag-ui-adk gets `AAK-AGUIADK-CVE-2026-145258-001`: PyPI `ag-ui-adk` from 0.8.0 below 0.14.0,
+MEDIUM.** VulnCheck's record (NVD's CVSS 3.1 5.9 and VulnCheck's CVSS 4.0 8.2, CWE-306,
+GHSA-jhvp-j8pf-5vh5): `add_adk_fastapi_endpoint()` does not apply a caller's route dependencies to
+`POST /agents/state`, so where they carry the authentication, anyone who knows a thread's `threadId`,
+`appName` and `userId` reads its session state and history. Read in the wheels: 0.7.0 takes no route
+keyword arguments, 0.8.0 to 0.13.0 leave the state route bare, 0.14.0 guards it; `latest` was 0.15.1.
+NVD's record names `pkg:pypi/ag-ui-adk`, but it last changed before the two-day window, so neither
+feed measured holds it. Not an MCP surface.
+
+### CVE-2026-145833 (not filed): not reported
+
+**OpenAgent's database adapter is reported by nothing, and has no fix.** VulDB's record (CVSS 3.1
+5.6, CWE-755) names `resolveDatabase` in `object/adapter.go` up to 2.39.4, 2.90.0 and 2.95.1, with an
+attack it calls difficult. Its fix, the-open-agent/openagent PR 2496, was closed unmerged on
+2026-11-15, and v2.95.1 (2026-10-05) was the newest tag on 2026-12-11. A Go server whose README points
+at the `casbin/openagent` image on Docker Hub, which no AAK rule reads; NVD names no package.
+
+### CVE-2026-149677 (not filed): left to the advisory feed
+
+**vLLM's video-frame leases get no pin.** VulnCheck's record (CVSS 3.1 5.3, CWE-770,
+GHSA-4fjg-j32f-7j47): from 0.25.0 below 0.35.0, `decode_frames_pynvvideocodec()` undercounts GPU
+memory leases for decoded frames, so an unauthenticated request with a chosen `num_frames` uses two
+to three times its share and runs other requests out of CUDA memory. NVD's record names
+`pkg:pypi/vllm`, so after `aak update` `AAK-KNOWN-VULN-001` reports 0.33.0 at MEDIUM, measured; the
+bundled feed does not hold it, and OSV holds the CVE with a git range and no PyPI package.
+
+### CVE-2026-145356 (not filed): new pin
+
+**open-multi-agent gets `AAK-OPENMULTIAGENT-CVE-2026-145356-001`: npm `@open-multi-agent/core` from
+1.5.0 below 1.27.0, MEDIUM.** VulnCheck's record (CVSS 3.1 4.7, CWE-59, GHSA-r37r-c88r-h2wf):
+`resolvePathWithinCwd` resolves the default `.agent-workspace` root through symlinks, so a repository
+that commits it as a link to `/` moves the file tools' sandbox to the host, and a prompt injected
+through the repository makes `file_read` return secrets. Read in npm's tarballs: 1.4.0 has no
+`path-safety.js`, 1.5.0 adds the check that follows the link, as 1.26.0 does, and 1.27.0 adds
+`rejectLinkedDefaultRoot`. The bundled feed holds the record with the same range, so
+`AAK-KNOWN-VULN-001` reports 1.26.0 at MEDIUM from it and stands down on the rule's lines, measured;
+the pin reports without a feed. Not an MCP surface.
+
+### CVE-2026-140117 (not filed): left to the advisory feed
+
+**Open WebUI's chat-link prompts get no pin.** GitHub's record (CVSS 3.1 4.3, CWE-352,
+GHSA-vmv4-587g-282m): from 0.1.124 below 0.12.0 a link opened in a signed-in browser submits a prompt
+the attacker chose, and from 0.6.37 creates a note. OSV's PyPI record names `open-webui`, so after
+`aak update` `AAK-KNOWN-VULN-001` reports 0.11.0 at MEDIUM, measured; the bundled feed does not hold
+it. No MCP path.
+
+### CVE-2026-145357 (not filed): out of scope
+
+**Metorial Platform gets no pin.** VulnCheck's record (CVSS 3.1 3.1, CWE-863): between commits
+7d5d360 and 8cfba7b the direct-egress OAuth token handling in `oauthUtils.ts` skips
+`assertUrlAllowedByEgressPolicy`, so a tenant sends OAuth secrets to blocked hosts. **Out of scope**:
+the record names a commit range in metorial/metorial-platform, which answered 404 on 2026-12-11, and
+no tag, release, package or versioned image.
+
+### CVE-2026-145787 (#1406): out of scope
+
+**pgAdmin 4's API key file check gets no pin.** The record (CVSS 3.1 3.1, CWE-22): from 9.15
+below 9.20, in server mode, the Anthropic or OpenAI API key file preference, and the `api_key_file`
+parameter of the model list refresh, accept a file in an old-style storage directory named after the
+part of the username before the at sign, which can be another user's directory. **Out of scope**: a
+database administration tool whose AI assistant reads a provider key, not an agent or MCP component,
+and the flaw is in its storage-path check; NVD names no package. PyPI's `pgadmin4` 9.19 and the
+`dpage/pgadmin4:9.19` image are reported by nothing, offline or after `aak update`, measured.
+
+### CVE-2026-144910 (not filed): out of scope
+
+**CyberStrikeAI gets no pin.** VulDB's record (CVSS 3.1 2.7, CWE-285, CWE-863): `DecideJev` in
+`internal/hitl/jev.go`, the human-in-the-loop approval audit agent, authorizes incorrectly in 1.8.0
+to 1.8.2. **Out of scope**, non-pinnable: the AIPentest/CyberStrikeAI repository the record names
+answered 404 on 2026-12-11, PyPI and npm have no `cyberstrikeai`, and NVD names no package.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-147579 | 9.8 | `ghcr.io/agent-infra/sandbox`, Volcengine mirror (images) | **New image pin** `AAK-AIOSANDBOX-CVE-2026-147579-001` (CRITICAL): tags up to and including 1.11.0, `latest` and untagged; no fixed release. | not filed |
+| CVE-2026-145659 | 9.8 | ARTEX (GitHub repository) | **Out of scope**, non-pinnable: no registry package and no image of an affected release, and NVD's record names no package. Upgrade to 0.7.0 or later. | not filed |
+| CVE-2026-135499 | 9.8 | `jsonpath-plus` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports below 11.0.1 at CRITICAL from NVD's entry after `aak update`, measured. No pin: no MCP path. | not filed |
+| CVE-2026-95856 | 9.5 (4.0) | `@circleci/mcp-server-circleci` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports below 0.16.1 at CRITICAL from OSV's record, and NVD's through the reviewed map row, after `aak update`, measured. No pin. | not filed |
+| CVE-2026-95855 | 9.0 (4.0) | `@circleci/mcp-server-circleci` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports below 0.17.0 at CRITICAL from OSV's record, and NVD's through the reviewed map row, after `aak update`, measured. No pin. | not filed |
+| CVE-2026-95858 | 9.0 (4.0) | `@circleci/mcp-server-circleci` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 0.16.1 below 0.19.2 at CRITICAL from NVD's record through the reviewed map row after `aak update`, measured; OSV holds no npm record, and the bundled feed none. No pin. | not filed |
+| CVE-2026-122789 | 8.8 | Visual Studio Code (editor) | **Out of scope**, non-pinnable: no file AAK reads states the editor's version, and NVD names no package. | not filed |
+| CVE-2026-139931 | 8.8 | Visual Studio Code (editor) | **Out of scope**, non-pinnable: no file AAK reads states the editor's version, and NVD names no package. | not filed |
+| CVE-2026-95857 | 8.8 | `@circleci/mcp-server-circleci` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports below 0.19.1 at HIGH from NVD's record through the reviewed map row after `aak update`, measured; OSV holds no npm record, and the bundled feed none. No pin. | not filed |
+| CVE-2026-144607 | 8.3 | Tencent WeKnora (GitHub repository, images) | **Not reported**: no release holds the fix, and NVD names the repository. | not filed |
+| CVE-2026-115875 | 8.2 | `everos` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports below 1.1.4 and 1.2.0rc1 below 1.2.1 at HIGH from OSV's record after `aak update`, measured. No pin: no MCP path. | not filed |
+| CVE-2026-139932 | 8.2 | Visual Studio Code (editor) | **Out of scope**, non-pinnable: no file AAK reads states the editor's version, and NVD names no package. | not filed |
+| CVE-2026-67532 | 8.1 | `@frontmcp/auth`, `@frontmcp/sdk` (npm) | **New pin** `AAK-MCP-FRONTMCP-CVE-2026-67532-001` (HIGH): below 1.5.4, read in the tarballs. A stated version required. | #1404 |
+| CVE-2026-149207 | 8.1 | `@platformatic/mcp` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 1.1.0 below 2.5.3 at HIGH from NVD's entry after `aak update`, measured. No pin yet: an MCP surface, so a pin is the follow-up. | not filed |
+| CVE-2026-126195 | 8.0 | `ray` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports below 2.57.0 at HIGH from OSV's record after `aak update`, measured. No pin: no MCP path. | not filed |
+| CVE-2026-132567 | 7.8 | GitHub Copilot CLI (npm `@github/copilot`) | **Not reported**: NVD names no package, AAK reads no installed CLI's version, and no rule names the npm package. A pin below 1.0.60 is the follow-up. | not filed |
+| CVE-2026-139929 | 7.8 | Visual Studio Code (editor) | **Out of scope**, non-pinnable: no file AAK reads states the editor's version, and NVD names no package. | not filed |
+| CVE-2026-85273 | 7.7 | `braintrust` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 0.4.0 below 3.23.1 at HIGH from OSV's record after `aak update`, measured. No pin: no MCP path. | #1405 |
+| CVE-2026-85276 | 7.7 | `braintrust` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 0.2.0 below 0.28.0 at HIGH from OSV's record after `aak update`, measured. No pin: no MCP path. | not filed |
+| CVE-2026-86998 | 7.6 | `ghcr.io/sgasser/pasteguard` (image) | **New image pin** `AAK-PASTEGUARD-CVE-2026-86998-001` (HIGH): tags below 0.9.2, from 0.1.0. | not filed |
+| CVE-2026-87007 | 7.5 | fastCRW (GitHub repository) | **Not reported**: NVD names the repository, OSV holds no record, and no rule reads the project's crates or images. | not filed |
+| CVE-2026-145808 | 7.5 | `transformers` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports below 5.25.0 at HIGH from NVD's entry, in the bundled feed and after `aak update`, measured; OSV has no PyPI record. No pin. | not filed |
+| CVE-2026-146405 | 7.5 | `local-operator` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports below 0.47.5 at HIGH from OSV's record after `aak update`, measured. No pin. | not filed |
+| CVE-2026-149833 | 7.5 | `gptme` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports below 0.39.0 at HIGH from NVD's entry after `aak update`, measured. No pin. | not filed |
+| CVE-2026-145360 | 7.4 | `bb-browser` (npm) | **New pin** `AAK-BBBROWSER-CVE-2026-145360-001` (HIGH): from 0.12.0, read in the tarballs; no fixed release, so an unversioned reference is reported too. | not filed |
+| CVE-2026-144745 | 7.3 | Internet of Agents (GitHub repository) | **Out of scope**: the record names a commit, and the project publishes no tag, release, package or versioned image. | not filed |
+| CVE-2026-145867 | 7.3 | `eosphorosai/dbgpt-openai`, `eosphorosai/dbgpt` (Docker Hub) | **Advisory feed**: `AAK-KNOWN-VULN-002` reports tags below 0.8.3 at HIGH from the bundled feed's launch rows, measured. No pin. | not filed |
+| CVE-2026-146692 | 7.3 | `eosphorosai/dbgpt-openai`, `eosphorosai/dbgpt` (Docker Hub) | **Advisory feed**: `AAK-KNOWN-VULN-002` reports tags below 0.8.3 at HIGH from the bundled feed's launch rows, measured. No pin. | not filed |
+| CVE-2026-145604 | 7.1 | `ghcr.io/builderz-labs/mission-control` (image) | **Not reported**: no rule reads the image, NVD names the repository and OSV holds no record. An image pin below 2.4.0 is the follow-up. | not filed |
+| CVE-2026-139930 | 7.0 | Visual Studio Code (editor) | **Out of scope**, non-pinnable: no file AAK reads states the editor's version, and NVD names no package. | not filed |
+| CVE-2026-146656 | 6.7 | CodexBar (Homebrew cask) | **Out of scope**, non-pinnable: a macOS app from a Homebrew cask, on no registry AAK reads, and NVD names no package. | not filed |
+| CVE-2026-144435 | 6.5 | F5 AI Guardrails and Red Team (appliance) | **Out of scope**, non-pinnable: a vendor appliance with no package or image a project declares, and NVD names no package. | not filed |
+| CVE-2026-145037 | 6.5 | `vllm` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 0.32.0rc0 below 0.34.0 at MEDIUM from the bundled feed's NVD entry, measured; the feed after `aak update` does not hold it, and OSV has no PyPI record. No pin. | not filed |
+| CVE-2026-145812 | 6.5 | Tencent WeKnora (GitHub repository, images) | **Not reported**: no release holds the fix, and NVD names the repository. | not filed |
+| CVE-2026-145864 | 6.5 | `eosphorosai/dbgpt-openai`, `eosphorosai/dbgpt` (Docker Hub) | **Advisory feed**: `AAK-KNOWN-VULN-002` reports tags 0.8.0 to 0.8.3 at MEDIUM from the bundled feed's launch rows, measured. No pin. | not filed |
+| CVE-2026-145694 | 6.3 | Visual Studio Code (editor) | **Out of scope**, non-pinnable: no file AAK reads states the editor's version, and NVD names no package. | not filed |
+| CVE-2026-145258 | 5.9 | `ag-ui-adk` (PyPI) | **New pin** `AAK-AGUIADK-CVE-2026-145258-001` (MEDIUM): from 0.8.0 below 0.14.0, read in the wheels. A stated version required. | not filed |
+| CVE-2026-145833 | 5.6 | OpenAgent (GitHub repository, `casbin/openagent` image) | **Not reported**: no fix exists, no rule reads the image, and NVD names no package. | not filed |
+| CVE-2026-149971 | 5.4 | `ghcr.io/builderz-labs/mission-control` (image) | **Not reported**: no rule reads the image, NVD names the repository and OSV holds no record. An image pin below 2.4.0 is the follow-up. | not filed |
+| CVE-2026-145866 | 5.3 | `eosphorosai/dbgpt-openai`, `eosphorosai/dbgpt` (Docker Hub) | **Advisory feed**: `AAK-KNOWN-VULN-002` reports tags 0.8.0 to 0.8.3 at MEDIUM from the bundled feed's launch rows, measured. No pin. | not filed |
+| CVE-2026-146689 | 5.3 | `eosphorosai/dbgpt-openai`, `eosphorosai/dbgpt` (Docker Hub) | **Advisory feed**: `AAK-KNOWN-VULN-002` reports tags 0.8.0 to 0.8.3 at MEDIUM from the bundled feed's launch rows, measured. No pin. | not filed |
+| CVE-2026-146690 | 5.3 | `eosphorosai/dbgpt-openai`, `eosphorosai/dbgpt` (Docker Hub) | **Advisory feed**: `AAK-KNOWN-VULN-002` reports the 0.8.2 tags at MEDIUM from the bundled feed's launch rows, measured. No pin. | not filed |
+| CVE-2026-146691 | 5.3 | `eosphorosai/dbgpt-openai`, `eosphorosai/dbgpt` (Docker Hub) | **Advisory feed**: `AAK-KNOWN-VULN-002` reports tags 0.8.0 to 0.8.3 at MEDIUM from the bundled feed's launch rows, measured. No pin. | not filed |
+| CVE-2026-149677 | 5.3 | `vllm` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 0.25.0 below 0.35.0 at MEDIUM from NVD's entry after `aak update`, measured; the bundled feed does not hold it. No pin. | not filed |
+| CVE-2026-145356 | 4.7 | `@open-multi-agent/core` (npm) | **New pin** `AAK-OPENMULTIAGENT-CVE-2026-145356-001` (MEDIUM): from 1.5.0 below 1.27.0, read in the tarballs; the bundled feed's entry stands down on its lines. A stated version required. | not filed |
+| CVE-2026-95854 | 4.4 | `@circleci/mcp-server-circleci` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports below 0.18.0 at MEDIUM from OSV's record, and NVD's through the reviewed map row, after `aak update`, measured. No pin. | not filed |
+| CVE-2026-140117 | 4.3 | `open-webui` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 0.1.124 below 0.12.0 at MEDIUM from OSV's record after `aak update`, measured. No pin: no MCP path. | not filed |
+| CVE-2026-144744 | 4.3 | Internet of Agents (GitHub repository) | **Out of scope**: the record names a commit, and the project publishes no tag, release, package or versioned image. | not filed |
+| CVE-2026-145865 | 4.3 | `eosphorosai/dbgpt-openai`, `eosphorosai/dbgpt` (Docker Hub) | **Advisory feed**: `AAK-KNOWN-VULN-002` reports tags 0.8.0 to 0.8.3 at MEDIUM from the bundled feed's launch rows, measured. No pin. | not filed |
+| CVE-2026-145357 | 3.1 | Metorial Platform (GitHub repository) | **Out of scope**: the record names a commit range, and the project publishes no tag, release, package or versioned image. | not filed |
+| CVE-2026-145787 | 3.1 | pgAdmin 4 (PyPI `pgadmin4`, `dpage/pgadmin4` image) | **Out of scope**: not an agent or MCP component, and NVD names no package. | #1406 |
+| CVE-2026-144910 | 2.7 | CyberStrikeAI (GitHub repository) | **Out of scope**, non-pinnable: the repository answers 404, no registry package, and NVD names no package. | not filed |
+
+CVSS is the CVSS 3.1 score in NVD's record where it has one, and its CVSS 4.0 score for
+CVE-2026-95856, CVE-2026-95855 and CVE-2026-95858, their only ones.
+
 ## 2026-12-11 (unreleased): LM Studio's two records reported from the installed app under `aak scan --machine`, one the watcher has not filed and #1154 re-judged, 3 new rules
 
 Both records are read on 2026-12-11 against NVD's API records (saved unedited under
