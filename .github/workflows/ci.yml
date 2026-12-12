@@ -122,11 +122,12 @@ jobs:
           AAK_TEST_TS_CLIENT: required
         run: pytest -v --tb=short -p no:cacheprovider tests/test_proxy_stdio_real_client.py tests/test_proxy_real_client.py
 
-  # The suite on Windows and macOS, one Python each; the Linux legs above keep the
-  # version spread. Labels are pinned, as ubuntu-24.04 is above, so an image
-  # change arrives as a commit here rather than as a red build. Pull requests
-  # only: both legs are required checks there, so a push to main has already
-  # passed them, and a macOS minute is billed at ten Linux minutes.
+  # The suite on Windows, one Python; the Linux legs above keep the version
+  # spread, and macOS runs nightly and before every release (macos.yml), not on
+  # each pull request, since a macOS minute is billed at ten Linux minutes. The
+  # label is pinned, as ubuntu-24.04 is above, so an image change arrives as a
+  # commit here rather than as a red build. Pull requests only: the leg is a
+  # required check there, so a push to main has already passed it.
   test-os:
     name: Tests (${{ matrix.os }}, Python 3.12)
     if: github.event_name == 'pull_request'
@@ -135,11 +136,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2025, macos-15]
+        os: [windows-2025]
     defaults:
       run:
         # Git Bash on Windows, so a comma list stays one argument (PowerShell
-        # would split it into an array) and every step reads the same on both.
+        # would split it into an array) and every step reads as on macOS.
         shell: bash
 
     steps:

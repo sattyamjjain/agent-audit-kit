@@ -97,7 +97,8 @@ def test_release_yml_writes_no_attestation_itself() -> None:
 def test_release_yml_calls_the_reusable_build_behind_the_gates_with_no_secrets() -> None:
     build = _jobs(RELEASE)["build"]
     assert build["uses"] == "./.github/workflows/build-and-attest.yml"
-    assert _needs(build) == GATES
+    # And the macOS suite, which pull requests do not run (macos.yml).
+    assert _needs(build) == GATES | {"test-macos"}
     assert build["with"] == {"version": "${{ github.ref_name }}", "push": True}
     # GitHub hands a called workflow GITHUB_TOKEN by itself; anything more would
     # put the release's other secrets inside the build the provenance vouches for.
@@ -539,7 +540,11 @@ def test_every_uses_is_pinned_to_a_commit_or_is_a_workflow_here(path: Path) -> N
         assert re.match(r"\s*# v\d", comments[ref]), f"{path.name}: {ref} has no version comment"
     assert "slsa-framework/" not in text
     expected = {
-        "release.yml": {"./.github/workflows/build-and-attest.yml", "./.github/workflows/sync-repo-metadata.yml"},
+        "release.yml": {
+            "./.github/workflows/build-and-attest.yml",
+            "./.github/workflows/sync-repo-metadata.yml",
+            "./.github/workflows/macos.yml",
+        },
         "build-and-attest.yml": set(),
         "build-dry-run.yml": {"./.github/workflows/build-and-attest.yml"},
     }

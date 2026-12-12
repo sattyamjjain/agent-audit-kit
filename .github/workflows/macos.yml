@@ -1,0 +1,55 @@
+name: macOS tests
+
+# The suite on macOS, nightly and before every release: release.yml calls this
+# workflow and its build waits for it, so nothing publishes until macOS passes.
+# Pull requests do not run it. A macOS minute is billed at about ten Linux
+# minutes, and from 1 to 13 December 2026 this leg, then a required check on
+# every pull request, was 39% of the repository's Actions use. ci.yml keeps the
+# Windows leg on every pull request; the steps here are its steps.
+on:
+  schedule:
+    - cron: "37 2 * * *"   # nightly, 02:37 UTC
+  workflow_dispatch: {}
+  workflow_call: {}
+
+permissions:
+  contents: read
+
+jobs:
+  test-macos:
+    name: Tests (macos-15, Python 3.12)
+    # Pinned, as ci.yml pins its labels, so an image change arrives as a commit.
+    runs-on: macos-15
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # test_version_consistency resolves the README's Action pin to a tag.
+          fetch-tags: true
+          fetch-depth: 0
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --require-hashes -r requirements/pip.txt
+          pip install --require-hashes -r requirements/dev.txt
+          pip install --no-deps -e .
+
+      - name: Run tests
+        # The tests that bound elapsed time are left to the Linux legs
+        # (tests/_os_legs.py). -n auto: across the runner's cores.
+        env:
+          PYTHONUTF8: "1"
+        run: pytest -q --tb=short -n auto -m "not timing"
+
+      - name: Self-scan (console report)
+        run: agent-audit-kit scan . --fail-on none --ignore-paths tests/fixtures,benchmarks/sample_configs
+
+      - name: Verify discovery
+        run: agent-audit-kit discover

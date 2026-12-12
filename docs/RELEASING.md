@@ -51,12 +51,14 @@ hook). Most surfaces are anchor-pinned. **One surface is not** — see §3.
 
 - `git tag vX.Y.Z <merge-commit>` after the PR is squash-merged.
 - `git push origin vX.Y.Z` triggers `release.yml`.
-- Watch the 21 release jobs, named as `release.yml` names them. Six start at once:
-  Test suite (tagged commit), CVE-response gate, Bundled feeds fresh at tag,
-  Repo description liveness, Repo-wide count liveness and CVE-to-rule latency
-  doc. Build and attest the wheel, image and binaries and Feed bundle (Sigstore)
-  wait for the test suite, the CVE gate and the bundled-feeds gate. Build and
-  attest the wheel, image and binaries calls
+- Watch the 22 release jobs, named as `release.yml` names them. Seven start at once:
+  Test suite (tagged commit), Test suite (macOS), CVE-response gate, Bundled
+  feeds fresh at tag, Repo description liveness, Repo-wide count liveness and
+  CVE-to-rule latency doc. Test suite (macOS) calls `.github/workflows/macos.yml`,
+  the suite on macOS that pull requests do not run. Build and attest the wheel,
+  image and binaries waits for both test suites, the CVE gate and the
+  bundled-feeds gate; Feed bundle (Sigstore) waits for the tagged-commit test
+  suite and the same two gates. Build and attest the wheel, image and binaries calls
   `.github/workflows/build-and-attest.yml`, whose jobs the run shows under it:
   Release version, Build and attest the wheel and sdist, Build, smoke-test and
   attest the image, which pushes the image to GHCR, Render and attest the CI
