@@ -60,6 +60,10 @@ def test_ruleset_step_a_refuses_no_push() -> None:
     assert not _REFUSE_A_PUSH & {rule["type"] for rule in _ruleset()["rules"]}
 
 
+# The one job condition that still reports on every pull request: test-os skips pushes to main.
+_ON_PULL_REQUESTS = "github.event_name == 'pull_request'"
+
+
 def _pull_request_check_names() -> set[str]:
     """The check-run names ci.yml reports on a pull request, as GitHub forms them:
     the job's name, or its key, then the matrix values in parentheses."""
@@ -68,7 +72,7 @@ def _pull_request_check_names() -> set[str]:
     assert "pull_request" in triggers, "ci.yml no longer runs on pull requests"
     names = set()
     for key, job in ci["jobs"].items():
-        if "if" in job:
+        if "if" in job and job["if"] != _ON_PULL_REQUESTS:
             continue  # may be skipped on a pull request, so it cannot be required
         matrix = (job.get("strategy") or {}).get("matrix") or {}
         assert not {"include", "exclude"} & set(matrix), (

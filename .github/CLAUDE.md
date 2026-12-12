@@ -12,7 +12,8 @@ The GitHub Actions workflows, plus Dependabot, CODEOWNERS, the issue and PR temp
 
 ```
 .github/workflows/
-  ci.yml                 # test (Python 3.9 to 3.13), test-os (Windows, macOS) and counts jobs
+  ci.yml                 # test (Python 3.9 to 3.13), test-os (Windows, macOS; pull requests only) and counts jobs;
+                         # tests run with pytest-xdist (-n auto), the `timing` ones alone afterwards on Linux
   release.yml            # on a tag: the gates, then build, pypi, bundle-and-sign, github-release, metadata-sync;
                          # then mcp-registry, plugin-mirror, vscode-extension (each needs pypi; none blocks a publish job),
                          # the package-manager channels homebrew-tap, scoop-bucket and winget (after github-release),

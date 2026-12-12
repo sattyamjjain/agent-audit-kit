@@ -116,6 +116,8 @@ dev = [
     "agent-audit-kit[pdf]",
     "pytest>=7.0",
     "pytest-cov>=4.0",
+    # ci.yml and release.yml run the suite across a runner's cores (`-n auto`).
+    "pytest-xdist>=3.5",
     "mypy>=1.0",
     # The cap used to sit below 0.16 because that release expanded ruff's default
     # rule set and turned CI red on ~281 pre-existing style issues. The real

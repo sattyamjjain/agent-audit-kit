@@ -143,6 +143,6 @@ def test_the_os_legs_gate_and_leave_timing_to_linux() -> None:
     assert "continue-on-error" not in job
     assert not any("continue-on-error" in step for step in job["steps"])
     pytest_runs = [s["run"] for s in job["steps"] if str(s.get("run", "")).startswith("pytest")]
-    assert pytest_runs == ['pytest -q --tb=short -m "not timing"'], pytest_runs
+    assert pytest_runs == ['pytest -q --tb=short -n auto -m "not timing"'], pytest_runs
     markers = _pyproject()["tool"]["pytest"]["ini_options"]["markers"]
     assert any(m.startswith("timing:") for m in markers), markers
