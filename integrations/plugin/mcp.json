@@ -5,7 +5,7 @@
       "type": "stdio",
       "command": "uvx",
       "args": [
-        "agent-audit-kit==0.7.3",
+        "agent-audit-kit==0.7.4",
         "mcp",
         "serve"
       ]
