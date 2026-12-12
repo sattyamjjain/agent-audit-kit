@@ -18,7 +18,7 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
-## 2026-12-12 (unreleased): 5 records filed as #1416 to #1420, four the 2026-12-11 sections had disposed and Spring Tools' live information mode out of scope, no new rule
+## 2026-12-12 (unreleased): 9 records, 5 filed as #1416 to #1420 and 4 the watcher has not filed, 3 pinned by new rules, 1 joins the MetaMCP image rule, 4 ruled on 2026-12-11, 1 out of scope, 3 new rules
 
 The watcher filed five `cve-response` issues from 15:19:16 to 15:19:19 UTC on 2026-12-11, while
 both 2026-12-11 sections were still in review (the LM Studio section merged at 17:24 UTC that day,
@@ -27,12 +27,18 @@ the records have rows there, written before the issues existed: CVE-2026-133995 
 LM Studio section, and CVE-2026-95856 (#1417), CVE-2026-95855 (#1418) and CVE-2026-95857 (#1419) in
 the CVE batch. Their rulings stand, and those rows keep "not filed" and their 2026-12-11 date, which
 the latency page reads: it counts each record once, at its earliest in-scope row. The fifth,
-CVE-2026-123885 (#1420), had no row. It is read on 2026-12-12 against NVD's API record (saved
-unedited under tests/fixtures/nvd_cna), Spring's advisory, OSV, Open VSX, npm, PyPI and Maven
-Central. Each claim is measured in tests/test_cve_batch_2026_12_12.py, which also runs the watcher
-offline on the five records: with this section it files none, and without it CVE-2026-123885
-alone, since the 2026-12-11 rows already keep the other four from being filed.
+CVE-2026-123885 (#1420), had no row.
 
+The four others had no row and no issue when this section was first written: the watcher's dry
+run with its caps lifted found them on 2026-12-12, and they are disposed here before its next
+run would file them. They are Pydantic AI's CVE-2026-149781, MetaMCP's CVE-2026-149104, and
+two MCP servers' shell injections, CVE-2026-149043 (mcp-media-processor) and CVE-2026-149044
+(`@ckvv/mcp-server-music`). The five records with no earlier row are read on 2026-12-12 against
+NVD's API records (saved unedited under tests/fixtures/nvd_cna), the vendors' advisories,
+repositories and releases, OSV and the registries. Each claim is measured in
+tests/test_cve_batch_2026_12_12.py, which also runs the watcher offline on the nine records:
+with this section it files none, and without it the five with no earlier row, since the
+2026-12-11 rows already keep the other four from being filed.
 ### CVE-2026-133995 (#1416): ruled on 2026-12-11, `AAK-LMSTUDIO-CVE-2026-133995-001`
 
 The LM Studio section's ruling stands. `AAK-LMSTUDIO-CVE-2026-133995-001` (CRITICAL) reports an
@@ -73,6 +79,80 @@ under `aak scan --machine` or `--include-user-config`); no reader compares an in
 version with an advisory range (`scanners/host_versions.py` judges LM Studio alone), nothing reads
 an Eclipse install, and a `.vscode/extensions.json` recommendation names no version.
 
+### CVE-2026-149781 (not filed): new pin
+
+**Pydantic AI gets `AAK-PYDANTICAI-CVE-2026-149781-001`: PyPI `pydantic-ai` and `pydantic-ai-slim`
+from 2.68.0 below 2.80.0, and `pydantic-ai-harness` below 0.80.0, MEDIUM.** The vendor's advisory
+GHSA-985j-fggj-xw7r (CVSS 3.1 6.8, CWE-843 and CWE-918): Pydantic AI turned data back into its file
+types by shape alone. The harness's CodeMode rebuilt any mapping in a snippet's return value that had
+a file's serialized shape, so a record a tool returned from a system a third party controls became a
+file; and from 2.68.0 the answer to a deferred tool call, serialized and validated back through a
+handler that takes a resume token, or from harness 0.73.0 through `delegated_results()`, could turn a
+mapping into a tool return with files. The next model request then downloads such a URL with
+`force_download='allow-local'`, past the private-network block, or has the provider read an `s3://`
+or `gs://` object or uploaded file with the application's credentials. The advisory and NVD name
+`pydantic-ai` and `pydantic-ai-slim` 2.68.0 to 2.79.0 and `pydantic-ai-harness` from 0 to 0.79.0.
+Read in the wheels: `pydantic-ai-slim` 2.67.0 has no `external_events.py` or `RequestInput`, 2.68.0
+adds both, with the payload validated back through `TypeAdapter(DeferredToolResults)`, and 2.80.0
+adds `wrap_plain_call_values`; every harness release from 0.1.1, the first (2026-04-13), validates a
+CodeMode result through `TypeAdapter(ToolReturnContent)`, 0.79.0 too, and 0.80.0 rebuilds only the
+files it handed the sandbox. `pydantic-ai` requires its own `pydantic-ai-slim` version. It shares
+2.80.0 and 0.80.0 with `AAK-PYDANTICAI-CVE-2026-148247-001` of the 2026-12-10 (b) section, but that
+rule starts at 1.106.0 and at harness 0.65.0, so, as for each Pydantic AI record before it, the record
+gets a rule of its own, with a row for the two core packages and one for the harness. Not an MCP
+surface, though a tool result an MCP server returns is one way in. NVD's record names all three
+packages by collectionURL, so after `aak update` `AAK-KNOWN-VULN-001` holds it and stands down on
+the rule's lines, measured. The advisory feed 0.7.2 bundles does not hold it.
+
+### CVE-2026-149104 (not filed): joins the MetaMCP image rule
+
+**MetaMCP's server log joins `AAK-MCP-METAMCP-CVE-2026-79538-001` (CRITICAL) on tags from 2.2.0 and
+`latest`; no fixed release.** VulnCheck's record (CVSS 3.1 5.4, CWE-862): through 2.4.22 the tRPC
+`logs.get` and `logs.clear` procedures read and empty the process-wide `metamcpLogStore` with no
+per-user partition or admin check, so any logged-in user reads other accounts' private MCP server
+names and raw stderr and clears the log for the whole instance. Read at the tags: the logs router,
+`logs.impl.ts` and `log-store.ts` arrive in 2.1.0 and are byte-identical to 2.4.22, both procedures
+are `protectedProcedure`, and no tag has an admin role; servers gain an owner in 2.2.0; ec54ade7
+(12 Nov) partitions `get`, makes `clear` admin-only and is in no tag. 2.4.22 is the newest release,
+and GHCR's `latest`, `2`, `2.4` and `2.4.22` were one digest on 2026-12-12 (the rule reports `latest`
+and, as its limitations say, not the floating `2` and `2.4`); the v2.5.x git tags sit on an older
+side line and have no image. As for CVE-2026-149103 in the 2026-12-10 (b) section, it
+joins the 2.2.0 row, and the rule keeps CRITICAL: before 2.2.0 every server is shared, so the
+evidence on 2.1.x, which the rule reports for its first two records, does not name it. The evidence
+names it on 2.2.0, 2.4.22 and `latest` and not on 2.1.1, measured. NVD's record names only the
+repository, so `aak update` adds nothing for it.
+
+### CVE-2026-149043 (not filed): new pin
+
+**mcp-media-processor gets `AAK-MCP-MEDIAPROCESSOR-CVE-2026-149043-001`: npm `mcp-media-processor`
+from 1.0.2, MEDIUM; no fixed release.** VulDB's record (CVSS 3.1 5.3, CWE-77 and CWE-78): the image
+tools put an output path that ends in the `outputFilename` argument into a shell command, so a
+filename a tool call gives runs commands of its own. NVD names versions 1.0.0 to 1.0.8 and a CPE, no
+package; npm's `mcp-media-processor` names the maoxiaoke/mcp-media-processor repository. Read in
+npm's tarballs: 1.0.0 and 1.0.1 call ImageMagick through the `imagemagick` module, whose `convert`
+spawns with an argument list and no shell, so they are not reported; 1.0.2 runs `pngquant` through
+`exec` with the path in the command, and 1.0.8, the newest, runs every image tool through
+`execSync`. All nine releases are dated 2025-02-14, the repository's last push was on 2025-02-20,
+and both reports of the flaw (issues 7 and 10) are open, so an unversioned reference is reported
+too. PyPI has no package of that name. As NVD names no package, `aak update` adds nothing for it,
+measured.
+
+### CVE-2026-149044 (not filed): new pin
+
+**@ckvv/mcp-server-music gets `AAK-MCP-CKVVMUSIC-CVE-2026-149044-001`: npm `@ckvv/mcp-server-music`,
+every release, MEDIUM; no fixed release.** VulDB's record (CVSS 3.1 5.3, CWE-77 and CWE-78): the
+`play-music` tool puts the track name it is given into an `osascript -e '...'` command run through a
+shell, so a single quote in the name ends the script and the rest runs as a command. NVD names ckvv
+mcp-server-music 0.0.1 and 0.0.2 and no package. npm has two packages of that name:
+`@ckvv/mcp-server-music` names the ckvv/mcp-server-music repository and has 0.0.1 and 0.0.2, both
+dated 2025-05-20, and unscoped `mcp-server-music` (0.0.1, 2026-01-11) names another project's
+repository, so the pin reads the scoped name alone. Read in the tarballs: both scoped releases ship
+the same `dist/index.js`, which runs the command through `exec`; the fix pull request (2, to
+`execFile`) was closed unmerged on 2026-11-18, and the repository's last push was on 2025-05-20, so
+an unversioned reference is reported too. The package's command is also called `mcp-server-music`,
+so a config that runs it by name from a global install is not matched. PyPI has no
+`mcp-server-music`. As NVD names no package, `aak update` adds nothing for it, measured.
+
 | CVE | CVSS | Package | What changed | Issue |
 |---|---|---|---|---|
 | CVE-2026-133995 | 9.8 | LM Studio (desktop app) | **Ruled 2026-12-11**: `AAK-LMSTUDIO-CVE-2026-133995-001` (CRITICAL) reports the installed app below 0.4.16 under `aak scan --machine` or `--include-user-config`, as the LM Studio section's row says. No pin, no change. | #1416 |
@@ -80,10 +160,15 @@ an Eclipse install, and a `.vscode/extensions.json` recommendation names no vers
 | CVE-2026-95855 | 9.0 (4.0) | `@circleci/mcp-server-circleci` (npm) | **Ruled 2026-12-11**: left to the advisory feed. `AAK-KNOWN-VULN-001` reports below 0.17.0 at CRITICAL after `aak update`, as the CVE batch's row says. No pin, no change. | #1418 |
 | CVE-2026-95857 | 8.8 | `@circleci/mcp-server-circleci` (npm) | **Ruled 2026-12-11**: left to the advisory feed. `AAK-KNOWN-VULN-001` reports below 0.19.1 at HIGH after `aak update`, through NVD's record and the reviewed map row, as the CVE batch's row says. No pin, no change. | #1419 |
 | CVE-2026-123885 | 7.8 | Spring Tools for Eclipse, VS Code, Cursor and Theia (IDE extensions) | **Out of scope**, non-pinnable: IDE extensions, which no project file declares at a version, and NVD names no package. Upgrade Spring Tools for Eclipse to 5.5.0, and the VS Code, Cursor and Theia extension to 2.5.0. | #1420 |
+| CVE-2026-149781 | 6.8 | `pydantic-ai`, `pydantic-ai-slim`, `pydantic-ai-harness` (PyPI) | **New pin** `AAK-PYDANTICAI-CVE-2026-149781-001` (MEDIUM): from 2.68.0 below 2.80.0, and the harness below 0.80.0, read in the wheels. A stated version required. | not filed |
+| CVE-2026-149104 | 5.4 | `ghcr.io/metatool-ai/metamcp` (image) | **Joins** `AAK-MCP-METAMCP-CVE-2026-79538-001` (CRITICAL) on image tags from 2.2.0 and `latest`; no fixed release. | not filed |
+| CVE-2026-149043 | 5.3 | `mcp-media-processor` (npm) | **New pin** `AAK-MCP-MEDIAPROCESSOR-CVE-2026-149043-001` (MEDIUM): every release from 1.0.2, read in the tarballs (the record gives 1.0.0 to 1.0.8); no fixed release, so an unversioned reference is reported. | not filed |
+| CVE-2026-149044 | 5.3 | `@ckvv/mcp-server-music` (npm) | **New pin** `AAK-MCP-CKVVMUSIC-CVE-2026-149044-001` (MEDIUM): every release, read in the tarballs; no fixed release, so an unversioned reference is reported. Unscoped npm `mcp-server-music`, another project, is not matched. | not filed |
 
 CVSS is NVD's score from each record's CNA: ZDI's CVSS 3.0 for CVE-2026-133995, GitHub's CVSS 4.0
-(marked) for CVE-2026-95856 and CVE-2026-95855 and its CVSS 3.1 for CVE-2026-95857, and VMware's
-CVSS 3.1 for CVE-2026-123885.
+(marked) for CVE-2026-95856 and CVE-2026-95855 and its CVSS 3.1 for CVE-2026-95857, VMware's
+CVSS 3.1 for CVE-2026-123885, Pydantic's for CVE-2026-149781, VulnCheck's for CVE-2026-149104,
+and VulDB's for CVE-2026-149043 and CVE-2026-149044, all CVSS 3.1.
 
 ## 2026-12-11 (unreleased): 3 records filed as #1404 to #1406 and 49 the watcher has not filed, 6 pinned by new rules, 25 left to the advisory feed, 7 not reported, 14 out of scope, 6 new rules
 

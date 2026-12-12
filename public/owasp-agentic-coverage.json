@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
-  "last_updated": "2026-12-11T20:28:35Z",
+  "last_updated": "2026-12-12T05:41:07Z",
   "aak_version": "0.7.2",
-  "rule_count": 791,
+  "rule_count": 794,
   "coverage": [
     {
       "asi_id": "ASI01",
@@ -227,7 +227,7 @@
     {
       "asi_id": "ASI02",
       "title": "Tool Misuse and Exploitation",
-      "rule_density": 229,
+      "rule_density": 230,
       "detection": [
         {
           "mode": "static",
@@ -2219,6 +2219,14 @@
             "AIS-09",
             "STA-08"
           ]
+        },
+        {
+          "id": "AAK-PYDANTICAI-CVE-2026-149781-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-149781"
+          ],
+          "aicm_references": []
         },
         {
           "id": "AAK-PYDANTICAI-HARNESS-CVE-2026-136638-001",
@@ -5324,7 +5332,7 @@
     {
       "asi_id": "ASI04",
       "title": "Agentic Supply Chain Vulnerabilities",
-      "rule_density": 451,
+      "rule_density": 454,
       "detection": [
         {
           "mode": "static",
@@ -6690,6 +6698,14 @@
             "I&S-04",
             "STA-08"
           ]
+        },
+        {
+          "id": "AAK-MCP-CKVVMUSIC-CVE-2026-149044-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-149044"
+          ],
+          "aicm_references": []
         },
         {
           "id": "AAK-MCP-CLAUDEAGENTSDK-CVE-2026-96620-001",
@@ -8262,6 +8278,14 @@
           ]
         },
         {
+          "id": "AAK-MCP-MEDIAPROCESSOR-CVE-2026-149043-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-149043"
+          ],
+          "aicm_references": []
+        },
+        {
           "id": "AAK-MCP-MEMSERVICE-CVE-2026-50027-001",
           "severity": "critical",
           "cve_references": [
@@ -8281,6 +8305,7 @@
           "cve_references": [
             "CVE-2026-149102",
             "CVE-2026-149103",
+            "CVE-2026-149104",
             "CVE-2026-79537",
             "CVE-2026-79538"
           ],
@@ -10061,6 +10086,14 @@
           "aicm_references": []
         },
         {
+          "id": "AAK-PYDANTICAI-CVE-2026-149781-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-149781"
+          ],
+          "aicm_references": []
+        },
+        {
           "id": "AAK-PYDANTICAI-HARNESS-CVE-2026-133161-001",
           "severity": "high",
           "cve_references": [
@@ -10485,7 +10518,7 @@
     {
       "asi_id": "ASI05",
       "title": "Unexpected Code Execution (RCE)",
-      "rule_density": 184,
+      "rule_density": 186,
       "detection": [
         {
           "mode": "static",
@@ -11178,6 +11211,14 @@
           ]
         },
         {
+          "id": "AAK-MCP-CKVVMUSIC-CVE-2026-149044-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-149044"
+          ],
+          "aicm_references": []
+        },
+        {
           "id": "AAK-MCP-CLAUDEAGENTSDK-CVE-2026-96620-001",
           "severity": "critical",
           "cve_references": [
@@ -11746,11 +11787,20 @@
           ]
         },
         {
+          "id": "AAK-MCP-MEDIAPROCESSOR-CVE-2026-149043-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-149043"
+          ],
+          "aicm_references": []
+        },
+        {
           "id": "AAK-MCP-METAMCP-CVE-2026-79538-001",
           "severity": "critical",
           "cve_references": [
             "CVE-2026-149102",
             "CVE-2026-149103",
+            "CVE-2026-149104",
             "CVE-2026-79537",
             "CVE-2026-79538"
           ],

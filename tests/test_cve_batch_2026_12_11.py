@@ -702,8 +702,7 @@ WATCHER_FILES = (FRONTMCP, BRAINTRUST_JS, PASTEGUARD, FASTCRW, CIRCLE_HINT, CIRC
 
 # The 2026-12-12 section (tests/test_cve_batch_2026_12_12.py) names three of the CircleCI
 # records again, for the issues the watcher filed before this section reached main.
-_LATER_1212 = re.compile(r"\n## 2026-12-12 \((?:unreleased|v\d+\.\d+\.\d+)\): 5 records filed as #1416 "
-                         r"to #1420")
+_LATER_1212 = re.compile(r"\n## 2026-12-12 \((?:unreleased|v\d+\.\d+\.\d+)\): 9 records")
 
 
 def test_without_this_section_the_watcher_would_file_15(tmp_path: Path) -> None:

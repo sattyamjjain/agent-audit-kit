@@ -13303,6 +13303,60 @@
         "MCP-T11"
       ],
       "cve_references": [
+        "CVE-2026-149044"
+      ],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 9 - Risk Management",
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-12"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)",
+        "Sign and verify MCP messages (p.12)",
+        "Filter and monitor output pipelines and chained execution (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI04 Agentic Supply Chain Vulnerabilities",
+        "ASI05 Unexpected Code Execution (RCE)"
+      ],
+      "owasp_llm_2025": [
+        "LLM03:2025",
+        "LLM05:2025"
+      ],
+      "owasp_mcp": [
+        "MCP04:2025 Software Supply Chain Attacks & Dependency Tampering",
+        "MCP05:2025 Command Injection & Execution"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-MCP-CKVVMUSIC-CVE-2026-149044-001",
+      "severity": "medium",
+      "title": "@ckvv/mcp-server-music, no fixed release: a track name a tool call gives runs a shell command through osascript"
+    },
+    {
+      "category": "supply-chain",
+      "cosai_mcp": [
+        "MCP-T3",
+        "MCP-T11"
+      ],
+      "cve_references": [
         "CVE-2026-96620"
       ],
       "detection": "static",
@@ -21217,6 +21271,60 @@
     {
       "category": "supply-chain",
       "cosai_mcp": [
+        "MCP-T3",
+        "MCP-T11"
+      ],
+      "cve_references": [
+        "CVE-2026-149043"
+      ],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 9 - Risk Management",
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-12"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)",
+        "Sign and verify MCP messages (p.12)",
+        "Filter and monitor output pipelines and chained execution (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI04 Agentic Supply Chain Vulnerabilities",
+        "ASI05 Unexpected Code Execution (RCE)"
+      ],
+      "owasp_llm_2025": [
+        "LLM03:2025",
+        "LLM05:2025"
+      ],
+      "owasp_mcp": [
+        "MCP04:2025 Software Supply Chain Attacks & Dependency Tampering",
+        "MCP05:2025 Command Injection & Execution"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-MCP-MEDIAPROCESSOR-CVE-2026-149043-001",
+      "severity": "medium",
+      "title": "mcp-media-processor from 1.0.2, no fixed release: an output filename a tool call gives runs a shell command"
+    },
+    {
+      "category": "supply-chain",
+      "cosai_mcp": [
         "MCP-T1",
         "MCP-T2",
         "MCP-T11"
@@ -21363,6 +21471,7 @@
       "cve_references": [
         "CVE-2026-149102",
         "CVE-2026-149103",
+        "CVE-2026-149104",
         "CVE-2026-79537",
         "CVE-2026-79538"
       ],
@@ -32471,6 +32580,52 @@
       "category": "supply-chain",
       "cosai_mcp": [],
       "cve_references": [
+        "CVE-2026-149781"
+      ],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 9 - Risk Management",
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-12"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)",
+        "Sign and verify MCP messages (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI02 Tool Misuse and Exploitation",
+        "ASI04 Agentic Supply Chain Vulnerabilities"
+      ],
+      "owasp_llm_2025": [
+        "LLM03:2025",
+        "LLM06:2025"
+      ],
+      "owasp_mcp": [],
+      "reference_provenance": {
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-PYDANTICAI-CVE-2026-149781-001",
+      "severity": "medium",
+      "title": "Pydantic AI 2.68.0 to 2.79.0 and Pydantic AI Harness below 0.80.0: tool data shaped as a file comes back as one the next model request downloads or the provider reads"
+    },
+    {
+      "category": "supply-chain",
+      "cosai_mcp": [],
+      "cve_references": [
         "CVE-2026-133161"
       ],
       "detection": "static",
@@ -38564,7 +38719,7 @@
       "mcp-config": 78,
       "mcp-server-card": 4,
       "secret-exposure": 27,
-      "supply-chain": 418,
+      "supply-chain": 421,
       "taint-analysis": 49,
       "tool-poisoning": 41,
       "transport-security": 27,
@@ -38573,10 +38728,10 @@
     "by_cosai_mcp": {
       "MCP-T1": 206,
       "MCP-T10": 7,
-      "MCP-T11": 331,
+      "MCP-T11": 333,
       "MCP-T12": 5,
       "MCP-T2": 195,
-      "MCP-T3": 212,
+      "MCP-T3": 214,
       "MCP-T4": 25,
       "MCP-T5": 27,
       "MCP-T6": 6,
@@ -38585,16 +38740,16 @@
       "MCP-T9": 1
     },
     "by_eu_ai_act": {
-      "Art. 10 - Data Governance": 456,
+      "Art. 10 - Data Governance": 459,
       "Art. 13 - Transparency": 46,
       "Art. 14 - Human Oversight": 32,
-      "Art. 15 - Robustness & Security": 612,
-      "Art. 9 - Risk Management": 426
+      "Art. 15 - Robustness & Security": 615,
+      "Art. 9 - Risk Management": 429
     },
     "by_maestro": {
       "MAESTRO-L1": 7,
       "MAESTRO-L2": 2,
-      "MAESTRO-L3": 555,
+      "MAESTRO-L3": 558,
       "MAESTRO-L4": 135,
       "MAESTRO-L5": 9,
       "MAESTRO-L6": 21,
@@ -38631,25 +38786,25 @@
       "NIST-600-1-07": 31,
       "NIST-600-1-08": 2,
       "NIST-600-1-09": 347,
-      "NIST-600-1-12": 468
+      "NIST-600-1-12": 471
     },
     "by_nsa_mcp_csi": {
-      "Choose supported MCP projects when possible (p.10)": 453,
-      "Constrain and sandbox tool execution (p.11)": 401,
-      "Design for boundaries (p.10)": 610,
-      "Filter and monitor output pipelines and chained execution (p.12)": 205,
+      "Choose supported MCP projects when possible (p.10)": 456,
+      "Constrain and sandbox tool execution (p.11)": 404,
+      "Design for boundaries (p.10)": 613,
+      "Filter and monitor output pipelines and chained execution (p.12)": 207,
       "Instrument for logging and detection (p.13)": 36,
-      "Scan local network for open or vulnerable MCP servers (p.14)": 547,
-      "Sign and verify MCP messages (p.12)": 574,
-      "Track and patch MCP related vulnerabilities (p.13)": 458,
-      "Validate parameters (p.11)": 405
+      "Scan local network for open or vulnerable MCP servers (p.14)": 550,
+      "Sign and verify MCP messages (p.12)": 577,
+      "Track and patch MCP related vulnerabilities (p.13)": 461,
+      "Validate parameters (p.11)": 408
     },
     "by_owasp_agentic": {
       "ASI01": 24,
-      "ASI02": 229,
+      "ASI02": 230,
       "ASI03": 249,
-      "ASI04": 451,
-      "ASI05": 184,
+      "ASI04": 454,
+      "ASI05": 186,
       "ASI06": 10,
       "ASI07": 43,
       "ASI08": 21,
@@ -38659,10 +38814,10 @@
     "by_owasp_llm_2025": {
       "LLM01:2025": 48,
       "LLM02:2025": 94,
-      "LLM03:2025": 451,
+      "LLM03:2025": 454,
       "LLM04:2025": 1,
-      "LLM05:2025": 216,
-      "LLM06:2025": 243,
+      "LLM05:2025": 218,
+      "LLM06:2025": 244,
       "LLM07:2025": 1,
       "LLM08:2025": 2,
       "LLM10:2025": 25
@@ -38671,8 +38826,8 @@
       "MCP01:2025": 68,
       "MCP02:2025": 47,
       "MCP03:2025": 24,
-      "MCP04:2025": 333,
-      "MCP05:2025": 216,
+      "MCP04:2025": 335,
+      "MCP05:2025": 218,
       "MCP06:2025": 6,
       "MCP07:2025": 169,
       "MCP08:2025": 5,
@@ -38684,15 +38839,15 @@
       "high": 350,
       "info": 12,
       "low": 44,
-      "medium": 247
+      "medium": 250
     },
     "reference_provenance": {
       "cosai_mcp": {
-        "derived": 1040,
+        "derived": 1044,
         "reviewed": 0
       },
       "maestro": {
-        "derived": 802,
+        "derived": 805,
         "reviewed": 0
       },
       "mitre_atlas": {
@@ -38700,16 +38855,16 @@
         "reviewed": 0
       },
       "nist_ai_600_1": {
-        "derived": 884,
+        "derived": 887,
         "reviewed": 0
       },
       "owasp_llm_2025": {
-        "derived": 1081,
+        "derived": 1087,
         "reviewed": 0
       }
     },
-    "total_cves_covered": 766,
-    "total_rules": 791
+    "total_cves_covered": 770,
+    "total_rules": 794
   },
   "tool": "agent-audit-kit"
 }

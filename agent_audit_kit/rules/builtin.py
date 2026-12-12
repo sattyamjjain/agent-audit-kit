@@ -21696,6 +21696,152 @@ _r(
 )
 
 
+_r(
+    "AAK-MCP-MEDIAPROCESSOR-CVE-2026-149043-001",
+    "mcp-media-processor from 1.0.2, no fixed release: an output filename a tool call gives runs a shell command",
+    "mcp-media-processor (`mcp-media-processor` on npm, maoxiaoke/mcp-media-processor) is an "
+    "MCP server that converts, compresses and edits images and videos on the host. Its image "
+    "tools build a shell command for pngquant or ImageMagick with the output path inside "
+    "double quotes, and when no `outputPath` is given that path ends in the `outputFilename` "
+    "argument, unchecked, so a filename holding `$(...)`, backticks or a closing quote runs a "
+    "command of its own as the user the server runs as. The calling agent picks the argument, "
+    "so text it reads can pick it (CVE-2026-149043, CVSS 3.1 5.3, CWE-78, VulDB: 1.0.0 to "
+    "1.0.8). Read in npm's tarballs: 1.0.0 and 1.0.1 call ImageMagick through the "
+    "`imagemagick` module, whose `convert` spawns with an argument list and no shell; 1.0.2 "
+    "runs `pngquant` through `exec` with the path in the command; 1.0.8, the newest (all "
+    "nine releases are dated 2025-02-14), runs every image tool through `execSync`. The "
+    "repository's last push was on 2025-02-20, and both reports of the flaw (issues 7 and 10) "
+    "are open.",
+    Severity.MEDIUM,
+    Category.SUPPLY_CHAIN,
+    "No fixed release exists. Remove mcp-media-processor from agents that read text you do "
+    "not control, or always pass an `outputPath` the agent cannot choose; run the server "
+    "where a command it starts reaches nothing that matters.",
+    sarif_name="McpMediaProcessorOutputFilenameCommandInjection",
+    cve_references=["CVE-2026-149043"],
+    owasp_mcp_references=["MCP05:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI04", "ASI05"],
+    adversa_references=["ADV-INJECT-01"],
+    limitations=(
+        "Reports npm `mcp-media-processor` 1.0.2 or later: at the project root only, "
+        "package.json, the MCP configs AAK-SUPPLY-001 reads, claude_desktop_config.json and "
+        "the package-lock.json, pnpm-lock.yaml and yarn.lock lockfiles, a range that admits "
+        "an affected version included. No release was fixed on 2026-12-12 (1.0.8 was "
+        "`latest`), so a reference that states no version, an `npx mcp-media-processor` "
+        "launch included, is reported too, and the rule needs a floor once a fixed release "
+        "ships. 1.0.0 and 1.0.1 run ImageMagick with no shell and are not reported, though "
+        "the record names them. It reads the version, not whether an agent ever passes "
+        "`outputFilename`. NVD's record names no package, so `aak update` adds nothing for "
+        "it. PyPI has no `mcp-media-processor`. The dependency is not read when it is "
+        "declared in a sub-directory manifest (`packages/app/package.json`). A file over 2 "
+        "MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels "
+        "deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) "
+        "is still judged, and reported without a line; a lockfile entry keeps its line at any "
+        "depth."
+    ),
+)
+
+
+_r(
+    "AAK-MCP-CKVVMUSIC-CVE-2026-149044-001",
+    "@ckvv/mcp-server-music, no fixed release: a track name a tool call gives runs a shell command through osascript",
+    "@ckvv/mcp-server-music (npm, ckvv/mcp-server-music) is an MCP server that drives the "
+    "macOS Music app through AppleScript. Its `play-music` tool puts the track name it is "
+    "given into an `osascript -e '...'` command line run through a shell, unchecked, so a "
+    "name holding a single quote ends the script argument and the rest runs as a shell "
+    "command as the user the server runs as. The calling agent picks the name, so text it "
+    "reads can pick it (CVE-2026-149044, CVSS 3.1 5.3, CWE-78, VulDB: 0.0.1 and 0.0.2). Read "
+    "in npm's tarballs: both releases (2025-05-20) ship the same `dist/index.js`, which "
+    "imports `exec` from `node:child_process` for it. The fix pull request (2, `execFile`) "
+    "was closed unmerged on 2026-11-18, and the repository's last push was on 2025-05-20.",
+    Severity.MEDIUM,
+    Category.SUPPLY_CHAIN,
+    "No fixed release exists. Remove @ckvv/mcp-server-music from agents that read text you "
+    "do not control; run it only where a command it starts reaches nothing that matters.",
+    sarif_name="CkvvMcpServerMusicOsascriptCommandInjection",
+    cve_references=["CVE-2026-149044"],
+    owasp_mcp_references=["MCP05:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI04", "ASI05"],
+    adversa_references=["ADV-INJECT-01"],
+    limitations=(
+        "Reports npm `@ckvv/mcp-server-music`, every release: at the project root only, "
+        "package.json, the MCP configs AAK-SUPPLY-001 reads, claude_desktop_config.json and "
+        "the package-lock.json, pnpm-lock.yaml and yarn.lock lockfiles. No release was fixed "
+        "on 2026-12-12 (0.0.2 was `latest`), so a reference that states no version, an `npx "
+        "@ckvv/mcp-server-music` launch included, is reported too, and the rule needs a floor "
+        "once a fixed release ships. Unscoped npm `mcp-server-music` is another project and "
+        "is not reported, so a launch of the package's `mcp-server-music` command by name "
+        "from a global install is not matched. It reads the package, not whether an agent "
+        "ever calls `play-music`, or whether the host is a Mac. NVD's record names no "
+        "package, so `aak update` adds nothing for it. The dependency is not read when it is "
+        "declared in a sub-directory manifest (`packages/app/package.json`). A file over 2 "
+        "MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels "
+        "deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) "
+        "is still judged, and reported without a line; a lockfile entry keeps its line at any "
+        "depth."
+    ),
+)
+
+
+_r(
+    "AAK-PYDANTICAI-CVE-2026-149781-001",
+    "Pydantic AI 2.68.0 to 2.79.0 and Pydantic AI Harness below 0.80.0: tool data shaped as a file comes back as one the next model request downloads or the provider reads",
+    "Pydantic AI turned data back into its file types (`ImageUrl`, `DocumentUrl`, "
+    "`AudioUrl`, `VideoUrl`, `UploadedFile`) by its shape alone. Pydantic AI Harness's "
+    "CodeMode rebuilt any mapping in a snippet's return value that had a file's serialized "
+    "shape, so a record an MCP server or function tool returned from a system a third party "
+    "controls became a file; and from 2.68.0 the answer to a deferred tool call, serialized "
+    "and validated back through a handler that takes a resume token (`RequestInput`, "
+    "`HandleDeferredToolCalls`) or, from harness 0.73.0, `delegated_results()`, turned a "
+    "mapping shaped as a tool return into one, with its files. The next model request then "
+    "downloads such a URL with `force_download='allow-local'`, which lifts the "
+    "private-network block, or has the model provider read an `s3://` or `gs://` object or "
+    "uploaded file with the application's credentials (CVE-2026-149781, CVSS 3.1 6.8, "
+    "CWE-843 and CWE-918, GHSA-985j-fggj-xw7r). The advisory and NVD name `pydantic-ai` and "
+    "`pydantic-ai-slim` 2.68.0 to 2.79.0 and `pydantic-ai-harness` to 0.79.0. Read in the "
+    "wheels: `pydantic-ai-slim` 2.67.0 has no `external_events.py` or `RequestInput`, 2.68.0 "
+    "adds both, and 2.80.0 adds `wrap_plain_call_values`, which keeps a plain value data; "
+    "every harness release from 0.1.1, the first, validates a CodeMode result through "
+    "`TypeAdapter(ToolReturnContent)`, and 0.80.0 rebuilds only the files it handed the "
+    "sandbox.",
+    Severity.MEDIUM,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `pydantic-ai` and `pydantic-ai-slim` to 2.80.0 or later and "
+    "`pydantic-ai-harness` to 0.80.0 or later, and pin them. Until then leave CodeMode off "
+    "for agents whose tools return third-party data or whose prompts carry it, and answer "
+    "deferred tool calls through a handler without a resume token, or in the next run with "
+    "`deferred_tool_results`.",
+    sarif_name="PydanticAiFileShapeCoercion",
+    cve_references=["CVE-2026-149781"],
+    owasp_agentic_references=["ASI02", "ASI04"],
+    adversa_references=["ADV-SSRF-01"],
+    limitations=(
+        "Reports `pydantic-ai` and `pydantic-ai-slim` from 2.68.0 below 2.80.0, and "
+        "`pydantic-ai-harness` below 0.80.0, where a version is stated: a requirements*.txt "
+        "entry at any depth, a pyproject.toml, Pipfile or lockfile entry at the project root, "
+        "or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or "
+        "claude_desktop_config.json, a range that admits an affected version included. One "
+        "finding per file for `pydantic-ai` and `pydantic-ai-slim`, and one for the harness. "
+        "`latest` was 2.81.0, and the harness's 0.81.0, on 2026-12-12, so a reference that "
+        "states no version is not reported. Releases of `pydantic-ai` and `pydantic-ai-slim` "
+        "below 2.68.0 are not reported: they have no deferred round trip, and CodeMode is "
+        "the harness's, reported on its own. It reads the "
+        "version, not whether the agent uses CodeMode or a token-taking handler, or whether "
+        "its model downloads files or its provider resolves file URLs, which the flaw needs. "
+        "Releases it reports also fire the older Pydantic AI and harness rules whose ranges "
+        "hold them, for other flaws: 2.68.0 to 2.79.0 AAK-PYDANTICAI-CVE-2026-148142-001 and "
+        "AAK-PYDANTICAI-CVE-2026-148247-001, and harness releases from 0.24.0 "
+        "AAK-PYDANTICAI-HARNESS-CVE-2026-148141-001. Not an MCP surface, though a tool "
+        "result an MCP server returns is one way in. NVD's record names all three PyPI "
+        "packages, so after `aak update` AAK-KNOWN-VULN-001 holds it too and stands down on "
+        "this rule's lines. A file over 2 MB, or a lockfile over 32 MiB, is not read. A "
+        "declaration nested more than 64 levels deep in package.json, a TOML manifest or an "
+        "MCP config (an MCP server more than 62) is still judged, and reported without a "
+        "line; a lockfile entry keeps its line at any depth."
+    ),
+)
+
+
 # ---------------------------------------------------------------------------
 # Container image pins (scanners/container_image_pins.py). Self-hosted MCP
 # platforms that ship only as container images, where the image tag is the only
@@ -21797,7 +21943,12 @@ _r(
     "names, descriptions and input schemas of any server whose UUID the caller gives, with "
     "no owner check, so a logged-in user reads another account's private server tools "
     "(CVE-2026-149103, CVSS 3.1 3.1, CWE-639); the handler is unchanged from 2.0.0, when "
-    "every server was shared, to 2.4.22, and ec54ade7 adds the check, in no tag. There is "
+    "every server was shared, to 2.4.22, and ec54ade7 adds the check, in no tag. The tRPC "
+    "`logs.get` and `logs.clear` procedures read and empty the process-wide server log with "
+    "no owner or administrator check, so a logged-in user reads other accounts' private "
+    "server names and stderr and clears the log for the whole instance (CVE-2026-149104, "
+    "CVSS 3.1 5.4, CWE-862); read at the tags, they arrive in 2.1.0 unchanged to 2.4.22, "
+    "and ec54ade7 makes `clear` admin-only, in no tag. There is "
     "no fixed release: 2.4.22 (2025-12-19) is the newest release "
     "and image tag, and the TraceForce advisories NVD cites list 2.4.22 and the "
     "newest `main` commit as affected with no patched version. On 2026-10-03 the "
@@ -21810,7 +21961,8 @@ _r(
     "open self-registration, and rotate every secret in the environment of a "
     "deployment that was exposed.",
     sarif_name="MetaMcpImageInspectorProxyRce",
-    cve_references=["CVE-2026-79538", "CVE-2026-79537", "CVE-2026-149102", "CVE-2026-149103"],
+    cve_references=["CVE-2026-79538", "CVE-2026-79537", "CVE-2026-149102", "CVE-2026-149103",
+                    "CVE-2026-149104"],
     owasp_mcp_references=["MCP04:2025", "MCP05:2025", "MCP10:2025"],
     owasp_agentic_references=["ASI04", "ASI05"],
     adversa_references=["ADV-INJECT-01", "ADV-AUTH-01"],
@@ -21825,7 +21977,10 @@ _r(
         "for tags from 2.2.0, where the `user_id` field arrives, and for `latest`, still "
         "2.4.22 on that date; `2.0` and `2.1` name the other two. CVE-2026-149103 joined on "
         "the same date and is named on the same tags, from 2.2.0, where servers gain an "
-        "owner."
+        "owner. CVE-2026-149104 joined on 2026-12-12 and is named on the same tags: its "
+        "procedures exist from 2.1.0, where every server is shared and `clear` already empties "
+        "the one log, but the evidence on 2.1.x, which the rule reports for its first two "
+        "records, does not name it."
     ),
 )
 

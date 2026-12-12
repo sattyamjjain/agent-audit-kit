@@ -254,7 +254,9 @@ def test_the_siyuan_rule_names_the_joined_record() -> None:
 
 def test_the_metamcp_rule_names_the_joined_record() -> None:
     rule = RULES[METAMCP_PIN]
-    assert rule.cve_references == ["CVE-2026-79538", "CVE-2026-79537", "CVE-2026-149102", METAMCP]
+    # CVE-2026-149104 joined on 2026-12-12 (tests/test_cve_batch_2026_12_12.py).
+    assert rule.cve_references == ["CVE-2026-79538", "CVE-2026-79537", "CVE-2026-149102", METAMCP,
+                                   "CVE-2026-149104"]
     assert rule.severity is Severity.CRITICAL and METAMCP in rule.description
     assert "other users' tool lists" in rule.title and "(no fixed release)" in rule.title
     assert "AAK-MCP-METAMCP-CVE-2026-149103-001" not in RULES
@@ -319,7 +321,7 @@ def test_the_siyuan_rows_split_at_3_8_6_and_3_8_9() -> None:
 def test_the_metamcp_owner_row_names_the_joined_record() -> None:
     first, owners = _image_rows(METAMCP_PIN)
     assert METAMCP not in first.cves and first.floor == (2, 2, 0)
-    assert owners.introduced == (2, 2, 0) and owners.floating_affected and owners.cves[-1] == METAMCP
+    assert owners.introduced == (2, 2, 0) and owners.floating_affected and owners.cves[-2] == METAMCP
 
 
 # ---- the version tables ---------------------------------------------------------------------
@@ -711,13 +713,22 @@ def test_the_watcher_files_none(tmp_path: Path) -> None:
     assert _dry_run(w, LEDGER, tmp_path / "state.json") == []
 
 
+# The 2026-12-12 section (tests/test_cve_batch_2026_12_12.py) names two of these records again,
+# CVE-2026-149103 and CVE-2026-148247 (inside its rule's id), as precedent for records it joins
+# or pins the same way.
+_LATER_1212 = re.compile(r"\n## 2026-12-12 \((?:unreleased|v\d+\.\d+\.\d+)\): 9 records")
+
+
 def test_without_this_section_the_watcher_would_file_all_19(tmp_path: Path) -> None:
-    """Not vacuous: on the ledger with this section cut out, the dry run files every record."""
+    """Not vacuous: on the ledger with this section (and the 2026-12-12 section, which names two
+    of its records again) cut out, the dry run files every record."""
     text = LEDGER.read_text(encoding="utf-8")
-    start = _HEADING.search(text)
-    assert start
-    end = text.index("\n## ", start.start() + 1)
-    (tmp_path / "ledger.md").write_text(text[:start.start()] + text[end:], encoding="utf-8")
+    for heading in (_HEADING, _LATER_1212):
+        start = heading.search(text)
+        assert start
+        end = text.index("\n## ", start.start() + 1)
+        text = text[:start.start()] + text[end:]
+    (tmp_path / "ledger.md").write_text(text, encoding="utf-8")
     assert _dry_run(_watcher(), tmp_path / "ledger.md", tmp_path / "state.json") == sorted(ISSUES)
 
 
