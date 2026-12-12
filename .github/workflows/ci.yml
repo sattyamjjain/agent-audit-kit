@@ -9,6 +9,13 @@ on:
 permissions:
   contents: read
 
+# A newer push to a pull request cancels the run it makes outdated (26 such
+# runs went on to the end in the first 12 days of December 2026). Each push to
+# main tests its own commit and is never cancelled.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   test:
     # Not ubuntu-latest: actions/python-versions has no 3.9 build for Ubuntu 26.04, so
@@ -61,23 +68,36 @@ jobs:
         # enforced. They skip (never fail) when the API is unreachable, so an
         # outage or a fork with no issue access degrades to "not checked"
         # rather than to a red build.
+        # Across the runner's cores (pytest-xdist), all but the tests that
+        # bound elapsed time, which run next on their own: beside busy workers
+        # they would measure the load, not the code.
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: pytest -v --tb=short
+        run: pytest -v --tb=short -n auto -m "not timing"
 
+      - name: Run the timing tests
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: pytest -v --tb=short -m timing
+
+      # One scan of this repository on every leg; the other report formats and
+      # `aak score` scan it again (about 3.5 minutes each), so they run on one leg.
       - name: Self-scan (verify CLI works)
         run: agent-audit-kit scan . --format json --score --fail-on none --ignore-paths tests/fixtures,benchmarks/sample_configs
 
       - name: Self-scan SARIF
+        if: matrix.python-version == '3.12'
         run: agent-audit-kit scan . --format sarif -o self-scan.sarif --fail-on none --ignore-paths tests/fixtures,benchmarks/sample_configs
 
       - name: Verify OWASP report
+        if: matrix.python-version == '3.12'
         run: agent-audit-kit scan . --owasp-report --fail-on none --ignore-paths tests/fixtures,benchmarks/sample_configs
 
       - name: Verify discovery
         run: agent-audit-kit discover
 
       - name: Verify score
+        if: matrix.python-version == '3.12'
         run: agent-audit-kit score .
 
       # `aak proxy`'s real-client tests with the second, independent MCP client,
@@ -104,9 +124,12 @@ jobs:
 
   # The suite on Windows and macOS, one Python each; the Linux legs above keep the
   # version spread. Labels are pinned, as ubuntu-24.04 is above, so an image
-  # change arrives as a commit here rather than as a red build.
+  # change arrives as a commit here rather than as a red build. Pull requests
+  # only: both legs are required checks there, so a push to main has already
+  # passed them, and a macOS minute is billed at ten Linux minutes.
   test-os:
     name: Tests (${{ matrix.os }}, Python 3.12)
+    if: github.event_name == 'pull_request'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     strategy:
@@ -143,19 +166,16 @@ jobs:
         # (tests/_os_legs.py). PYTHONUTF8: the tests write and read their own
         # files without naming an encoding, which on Windows means the ANSI code
         # page; the package names UTF-8 itself (tests/test_posix_paths.py), and
-        # the steps below run it without this.
+        # the steps below run it without this. -n auto: across the runner's cores.
         env:
           PYTHONUTF8: "1"
-        run: pytest -q --tb=short -m "not timing"
+        run: pytest -q --tb=short -n auto -m "not timing"
 
       # The console report prints emoji to a pipe here, which Windows encodes
       # with the ANSI code page: the step proves `aak` replaces what it cannot
       # write instead of stopping.
       - name: Self-scan (console report)
         run: agent-audit-kit scan . --fail-on none --ignore-paths tests/fixtures,benchmarks/sample_configs
-
-      - name: Self-scan (JSON report)
-        run: agent-audit-kit scan . --format json --fail-on none --ignore-paths tests/fixtures,benchmarks/sample_configs -o self-scan.json
 
       - name: Verify discovery
         run: agent-audit-kit discover

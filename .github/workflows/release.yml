@@ -93,10 +93,16 @@ jobs:
         # mistake as writing the rule in prose in RELEASING.md and calling it
         # enforced. They skip (never fail) when the API is unreachable, so an
         # outage or a fork with no issue access degrades to "not checked"
-        # rather than to a red build.
+        # rather than to a red build. Across the runner's cores (pytest-xdist),
+        # then the tests that bound elapsed time on their own, as ci.yml runs them.
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: pytest -v --tb=short
+        run: pytest -v --tb=short -n auto -m "not timing"
+
+      - name: Run the timing tests
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: pytest -v --tb=short -m timing
 
       - name: Repo-wide count check
         run: python scripts/check_counts.py

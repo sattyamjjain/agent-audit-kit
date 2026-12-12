@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- CI runs the test suite across each runner's cores with pytest-xdist, which the `dev` extra now installs, and the Linux legs then run the `timing` tests one at a time, as before. A newer push to a pull request cancels the CI run it supersedes, the Windows and macOS legs run on pull requests only (they are required checks there, so a merge has already passed them), and each Linux leg scans this repository once, with the SARIF, OWASP and score runs on the 3.12 leg alone. (#1429)
+
 ## [0.7.4] - 2026-12-12
 
 ### Added
