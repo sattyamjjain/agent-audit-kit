@@ -45,8 +45,9 @@ The CVE batch's ruling stands for the three CircleCI MCP Server records: no pin,
 `aak update` `AAK-KNOWN-VULN-001` reports npm `@circleci/mcp-server-circleci` below 0.16.1 at
 CRITICAL (CVE-2026-95856), below 0.17.0 at CRITICAL (CVE-2026-95855) and below 0.19.1 at HIGH
 (CVE-2026-95857). NVD's records reach the package through the reviewed CircleCI row of
-data/cna_package_map.json, and OSV's npm records carry the first two as well. The bundled feed
-holds none of the three, so a scan without `aak update` reports nothing for the package.
+data/cna_package_map.json, and OSV's npm records carry the first two as well. The advisory feed
+0.7.2 bundles holds none of the three, so with that feed a scan without `aak update` reports
+nothing for the package.
 
 ### CVE-2026-123885 (#1420): out of scope
 

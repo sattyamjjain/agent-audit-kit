@@ -388,7 +388,7 @@ def test_the_section_states_what_was_read() -> None:
                  "Maven Central has no `spring-boot-language-server`",
                  f"only against the malicious-release feed (`{EXTENSION_RULE}`",
                  "(`scanners/host_versions.py` judges LM Studio alone)",
-                 "the bundled feed holds none of the three"):
+                 "the advisory feed 0.7.2 bundles holds none of the three"):
         assert text.lower() in section.lower(), text
 
 
