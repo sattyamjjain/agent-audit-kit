@@ -276,9 +276,11 @@ def test_the_siyuan_rule_names_the_joined_record() -> None:
 
 
 def test_the_metamcp_rule_names_the_joined_record() -> None:
-    """CVE-2026-149103 joined it later the same day (tests/test_cve_batch_2026_12_10_b.py)."""
+    """CVE-2026-149103 joined it later the same day (tests/test_cve_batch_2026_12_10_b.py), and
+    CVE-2026-149104 on 2026-12-12 (tests/test_cve_batch_2026_12_12.py)."""
     rule = RULES[METAMCP_PIN]
-    assert rule.cve_references == ["CVE-2026-79538", "CVE-2026-79537", METAMCP, "CVE-2026-149103"]
+    assert rule.cve_references == ["CVE-2026-79538", "CVE-2026-79537", METAMCP, "CVE-2026-149103",
+                                   "CVE-2026-149104"]
     assert rule.severity is Severity.CRITICAL and METAMCP in rule.description
     assert "API keys made for other users" in rule.title
 
@@ -338,7 +340,8 @@ def test_the_metamcp_rows_split_at_2_2_0() -> None:
     rows = _image_rows(METAMCP_PIN)
     assert [(r.introduced, r.floor, r.floating_affected, r.cves) for r in rows] == [
         (None, (2, 2, 0), False, ("CVE-2026-79538", "CVE-2026-79537")),
-        ((2, 2, 0), (2, 4, 23), True, ("CVE-2026-79538", "CVE-2026-79537", METAMCP, "CVE-2026-149103")),
+        ((2, 2, 0), (2, 4, 23), True, ("CVE-2026-79538", "CVE-2026-79537", METAMCP, "CVE-2026-149103",
+                                       "CVE-2026-149104")),
     ]
 
 

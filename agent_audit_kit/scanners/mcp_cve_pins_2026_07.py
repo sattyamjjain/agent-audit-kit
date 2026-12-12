@@ -4032,6 +4032,45 @@ _PINS: tuple[_Pin, ...] = (
     _Pin("AAK-OPENMULTIAGENT-CVE-2026-145356-001", "@open-multi-agent/core",
          ("@open-multi-agent/core",), (1, 27, 0), introduced=(1, 5, 0),
          fix_label="1.27.0 (affected from 1.5.0)", requires_version=True, ecosystem="js"),
+    # --- 2026-12-12: the records the watcher would file next ---
+    # mcp-media-processor (npm, maoxiaoke): the image tools build a shell command with the
+    # output path inside double quotes, and the path comes from the `outputFilename` a tool
+    # call gives, so `$(...)` or a closing quote in it runs a command (CVE-2026-149043,
+    # MEDIUM, VulDB: 1.0.0 to 1.0.8). Read in npm's tarballs: 1.0.0 and 1.0.1 call ImageMagick
+    # through the `imagemagick` module, whose `convert` spawns with an argument list and no
+    # shell; 1.0.2 runs `pngquant` through `exec`; 1.0.8, the newest (all nine on
+    # 2025-02-14), runs every image tool through `execSync`. No release is fixed, so the row
+    # is presence-only from 1.0.2 and an unversioned reference is reported. Not on PyPI.
+    _Pin("AAK-MCP-MEDIAPROCESSOR-CVE-2026-149043-001", "mcp-media-processor",
+         ("mcp-media-processor",), None, introduced=(1, 0, 2),
+         fix_label="no release yet: 1.0.8, the newest, puts `outputFilename` in a shell command",
+         ecosystem="js"),
+    # @ckvv/mcp-server-music (npm): `play-music` puts the track name a tool call gives into
+    # `exec(\`osascript -e '...'\`)`, so a single quote in it ends the script and the rest runs
+    # in the shell (CVE-2026-149044, MEDIUM, VulDB: 0.0.1 and 0.0.2). Read in npm's
+    # tarballs: both releases (2025-05-20) ship the same `dist/index.js`; the fix PR (#2,
+    # `execFile`) was closed unmerged on 2026-11-18. No release is fixed, so the row is
+    # presence-only and an unversioned reference is reported. Unscoped npm
+    # `mcp-server-music` is another project (ARS923/caravan) and is not matched.
+    _Pin("AAK-MCP-CKVVMUSIC-CVE-2026-149044-001", "@ckvv/mcp-server-music",
+         ("@ckvv/mcp-server-music",), None,
+         fix_label="no release yet: 0.0.2, the newest, puts the track name in a shell command",
+         ecosystem="js"),
+    # Pydantic AI: data shaped as a file came back as one (CVE-2026-149781, MEDIUM,
+    # GHSA-985j-fggj-xw7r): the harness's CodeMode validates a snippet's result through
+    # `TypeAdapter(ToolReturnContent)`, and from 2.68.0 a deferred tool call's answer
+    # round-trips through a resume token. Read in the wheels: `pydantic-ai-slim` 2.67.0 has no
+    # `external_events.py` or `RequestInput`, 2.68.0 adds both, 2.80.0 adds
+    # `wrap_plain_call_values`; harness 0.1.1, the first release, already validates CodeMode
+    # results that way, 0.79.0 too, and 0.80.0 rebuilds only the files it handed the sandbox.
+    # `pydantic-ai` requires its own `pydantic-ai-slim` version. Its own rule: no row has the
+    # 2.68.0 start, and the harness rows begin at 0.24.0 or later. `latest` (2.81.0, harness
+    # 0.81.0) is fixed. Not an MCP surface.
+    _Pin("AAK-PYDANTICAI-CVE-2026-149781-001", "pydantic-ai / pydantic-ai-slim",
+         ("pydantic-ai", "pydantic-ai-slim"), (2, 80, 0), introduced=(2, 68, 0),
+         fix_label="2.80.0 (affected from 2.68.0)", requires_version=True, ecosystem="py"),
+    _Pin("AAK-PYDANTICAI-CVE-2026-149781-001", "pydantic-ai-harness", ("pydantic-ai-harness",),
+         (0, 80, 0), fix_label="0.80.0", requires_version=True, ecosystem="py"),
 )
 
 # The manifests and lockfiles at the project root, then every MCP server config

@@ -267,6 +267,13 @@ _PINS: tuple[_ImagePin, ...] = (
     # v2.0.0 through v2.4.22. Servers have an owner (`mcp_servers.user_id`) from v2.2.0; before
     # it every server is shared, so it names the 2.2.0 row alone. The fix is ec54ade7, in no
     # tag.
+    # CVE-2026-149104 (MEDIUM, VulnCheck) joined on 2026-12-12: tRPC `logs.get` and `logs.clear`
+    # are `protectedProcedure`s over the process-wide `metamcpLogStore`, so any logged-in user
+    # reads every server's stderr and clears the instance's log. The three files arrive in
+    # v2.1.0 and are byte-identical to v2.4.22; before v2.2.0 every server is shared and no tag
+    # has an admin role, so, as for 149103, it names the 2.2.0 row alone. ec54ade7 makes
+    # `clear` admin-only and partitions `get`, in no tag; `latest` was 2.4.22's digest on
+    # 2026-12-12.
     _ImagePin(
         "AAK-MCP-METAMCP-CVE-2026-79538-001", "MetaMCP", "ghcr.io/metatool-ai/metamcp",
         (2, 2, 0), "up to and including 2.4.22", "No fixed release yet.",
@@ -275,7 +282,8 @@ _PINS: tuple[_ImagePin, ...] = (
     _ImagePin(
         "AAK-MCP-METAMCP-CVE-2026-79538-001", "MetaMCP", "ghcr.io/metatool-ai/metamcp",
         (2, 4, 23), "up to and including 2.4.22", "No fixed release yet.",
-        ("CVE-2026-79538", "CVE-2026-79537", "CVE-2026-149102", "CVE-2026-149103"),
+        ("CVE-2026-79538", "CVE-2026-79537", "CVE-2026-149102", "CVE-2026-149103",
+         "CVE-2026-149104"),
         floating_affected=True, introduced=(2, 2, 0),
     ),
     # NVD: "before 0.0.109"; GHSA-39j3-6x3x-8rcr names 0.0.109 as patched.
