@@ -1,0 +1,7 @@
+# The service builds its image from the Dockerfile beside it; nothing in this file names
+# the gateway, and the port is published on every interface.
+services:
+  gateway:
+    build: .
+    ports:
+      - "8080:8080"

@@ -1755,6 +1755,12 @@ module's proxy lists only v0.1.0 to v0.1.14, since later tags carry no `v`, and 
 reports a go.mod requiring v0.1.11 to v0.1.14 at HIGH, from the bundled feed and after `aak update`,
 measured.
 
+Updated 2026-12-11: the pin reads the release; whether a server is open is the deployment's.
+AAK-MCP-GATEWAY-DEPLOY-001 now reads MCPJungle as the second row of its gateway table: a server
+reachable beyond loopback in enterprise mode, the mode this record is about, is HIGH there, and one
+in development mode, which authenticates no caller at all, is CRITICAL. A server kept on loopback
+until `mcpjungle init-server` has run is silent there, and the pin still reports its tag.
+
 ### CVE-2026-145600 (not filed): new image pin 2026-12-08
 
 **SiYuan gets `AAK-MCP-SIYUAN-CVE-2026-145600-001`: the image `b3log/siyuan` from 3.7.3 below

@@ -17245,7 +17245,7 @@
       },
       "rule_id": "AAK-MCP-GATEWAY-DEPLOY-001",
       "severity": "critical",
-      "title": "MCP gateway deployment: a release below 0.43.1, an open port, the Docker socket or unsigned images"
+      "title": "MCP gateway deployment: Docker's MCP Gateway below 0.43.1, an open port, the Docker socket or unsigned images, and MCPJungle reachable beyond loopback"
     },
     {
       "category": "supply-chain",

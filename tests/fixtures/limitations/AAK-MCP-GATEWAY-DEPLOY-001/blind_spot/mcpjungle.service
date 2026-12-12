@@ -1,0 +1,10 @@
+# The same server in development mode on every interface, started by systemd: units are not read.
+[Unit]
+Description=MCPJungle
+
+[Service]
+ExecStart=/usr/local/bin/mcpjungle start
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

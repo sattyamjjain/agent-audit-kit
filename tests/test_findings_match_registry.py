@@ -141,8 +141,10 @@ SEVERITY_OVERRIDE_MODULES = {
     ),
     "mcp_gateway_deploy.py": (
         "AAK-MCP-GATEWAY-DEPLOY-001 is HIGH for a gateway port published beyond loopback, and MEDIUM "
-        "for a gateway whose version no file states and for signature checks turned off; a release "
-        "below 0.43.1, the Docker socket and --allow-unauthenticated keep the registry's CRITICAL"
+        "for a gateway whose version no file states and for signature checks turned off, and HIGH "
+        "for a reachable MCPJungle in enterprise mode; a release below 0.43.1, the Docker socket, "
+        "--allow-unauthenticated and a reachable MCPJungle in development mode keep the registry's "
+        "CRITICAL"
     ),
 }
 SEVERITY_OVERRIDE_RULES = {

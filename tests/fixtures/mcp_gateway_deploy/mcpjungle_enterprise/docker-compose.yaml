@@ -1,0 +1,10 @@
+# The shape of MCPJungle's docker-compose.prod.yaml: enterprise mode, published on every
+# interface before anyone has run `mcpjungle init-server`.
+services:
+  mcpjungle:
+    image: mcpjungle/mcpjungle:0.4.7
+    environment:
+      DATABASE_URL: postgres://mcpjungle@db:5432/mcpjungle
+      SERVER_MODE: ${SERVER_MODE:-enterprise}
+    ports:
+      - "8080:8080"

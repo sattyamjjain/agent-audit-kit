@@ -1,0 +1,20 @@
+# The shape of MCPJungle's own docker-compose.yaml at 0.4.7: development mode by default,
+# the port published on every interface, and the project directory mounted into it.
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: mcpjungle
+      POSTGRES_DB: mcpjungle
+
+  mcpjungle:
+    image: ghcr.io/mcpjungle/mcpjungle:${MCPJUNGLE_IMAGE_TAG:-latest-stdio}
+    environment:
+      DATABASE_URL: postgres://mcpjungle@db:5432/mcpjungle
+      SERVER_MODE: ${SERVER_MODE:-development}
+    ports:
+      - "${HOST_PORT:-8080}:8080"
+    volumes:
+      - .:/host:ro
+    depends_on:
+      - db
