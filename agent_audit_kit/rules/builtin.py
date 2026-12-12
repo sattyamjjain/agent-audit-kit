@@ -26334,8 +26334,8 @@ _r(
     "be told from the file.",
     Severity.INFO,
     Category.SUPPLY_CHAIN,
-    "Pin a full version (`node:24.24.0-slim`, `ghcr.io/astral-sh/uv:0.13.4`, setup-uv's "
-    "`version: 0.13.4`) or an image digest so the release you run is the one you "
+    "Pin a full version (`node:24.24.0-slim`, `ghcr.io/astral-sh/uv:0.13.10`, setup-uv's "
+    "`version: 0.13.10`) or an image digest so the release you run is the one you "
     "reviewed. For a managed runtime, confirm in the platform's release notes that it "
     "runs the fixed release.",
     sarif_name="RuntimeFloatingTagUnjudged",
@@ -26410,21 +26410,25 @@ _r(
     "before 0.13.4 (GHSA-hq85-5cpj-mr62, CVE-2026-119327) verifies TLS against a "
     "bundled root store that trusts emSign ECC Root CA - G3, and eight revoked "
     "intermediate CAs under it have compromised keys, so a holder of one can pass as "
-    "any index or host uv connects to. pnpm from 12.0.0 below 12.10.0 "
+    "any index or host uv connects to. uv from 0.1.29 below 0.13.10 "
+    "(GHSA-vjvj-3m3f-fgmm, CVE-2026-149508) extracts a ZIP member that uses a data "
+    "descriptor to the end of its compressed data, where Python's zipfile stops at the "
+    "smaller size the central directory gives, so a crafted package can install code "
+    "that pip, or a review done with zipfile, never sees. pnpm from 12.0.0 below 12.10.0 "
     "(GHSA-jg5c-8mvg-5wph, CVE-2026-145650) copies a dependency manifest's `version` "
     "into the global virtual store's path unchecked, so with that store on, a fresh "
     "install of an attacker's package writes or overwrites files outside the store. "
-    "No dependency pin sees either: the release that matters is the tool that builds "
+    "No dependency pin sees any of them: the release that matters is the tool that builds "
     "the agent's environment.",
     Severity.CRITICAL,
     Category.SUPPLY_CHAIN,
-    "Move uv to 0.13.4 or later and pnpm to 12.10.0 or later, and pin the full release "
+    "Move uv to 0.13.10 or later and pnpm to 12.10.0 or later, and pin the full release "
     "where it is set (`.tool-versions`, mise.toml, `packageManager`, the setup action's "
     "`version:`, the uv image's tag or digest), so the next fix is a visible change. "
     "Until pnpm is upgraded, keep the global virtual store off (`virtualStoreType: "
     "project`, the default for project installs).",
     sarif_name="ToolBelowAdvisoryFix",
-    cve_references=["CVE-2026-119327", "CVE-2026-145650"],
+    cve_references=["CVE-2026-119327", "CVE-2026-149508", "CVE-2026-145650"],
     owasp_mcp_references=["MCP04:2025"],
     owasp_agentic_references=["ASI04", "ASI05"],
     adversa_references=["ADV-SUPPLY-04"],
@@ -26461,7 +26465,10 @@ _r(
         "in requirements, pyproject.toml's dependencies or a lockfile, and pnpm as an npm "
         "dependency, are not read here: they are AAK-KNOWN-VULN-001's after `aak update` "
         "(for pnpm, an update whose NVD window covers CVE-2026-145650, since OSV gives it "
-        "only as a git range). Severity: the uv advisory is CRITICAL (CVSS 4.0 9.1, "
+        "only as a git range). Severity: a finding takes the highest level among the "
+        "advisories its release is below. uv's ZIP advisory is HIGH, NVD's CNA's level "
+        "(CVSS 3.1 8.8 from VulnCheck; GitHub's advisory rates it low and gives no score), "
+        "whatever uv's settings. uv's bundled-root advisory is CRITICAL (CVSS 4.0 9.1, "
         "GitHub's), and MEDIUM, not silent, where uv is set to verify against another "
         "store, which the advisory does not cover and which may hold the same root: "
         "`system-certs = true`, or `native-tls = true` with `system-certs` unset, in the "

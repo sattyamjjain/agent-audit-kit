@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- AAK-RUNTIME-ADV-004 reports uv from 0.1.29 below 0.13.10 for CVE-2026-149508 (NVD, 10 December 2026): uv extracts some ZIP members differently from Python's zipfile, so a crafted package can install code that pip does not see.
+
 ## [0.7.3] - 2026-12-12
 
 ### Added

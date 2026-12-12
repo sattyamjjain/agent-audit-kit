@@ -261,9 +261,11 @@ def test_the_bundled_file_holds_what_the_advisories_published() -> None:
     assert (november["severity"], november["kev_added"], november["unfixed_lines_affected"]) == ("HIGH", None, True)
     assert len(november["aliases"]) == 16 and all(a.startswith("CVE-2026-") for a in november["aliases"])
     assert november["url"] == "https://nodejs.org/en/blog/vulnerability/november-2026-security-releases"
-    # The 9 Dec row moved it: the December, uv and pnpm entries were read on 2026-12-11.
+    # The 9 Dec row moved it: the December, uv and pnpm entries were read on 2026-12-11, and
+    # uv's second advisory on 2026-12-12.
     read_at = {"NODEJS-SEC-2026-11-11": "2026-11-12", "NODEJS-SEC-2026-12-09": "2026-12-11",
-               "GHSA-hq85-5cpj-mr62": "2026-12-11", "GHSA-jg5c-8mvg-5wph": "2026-12-11"}
+               "GHSA-hq85-5cpj-mr62": "2026-12-11", "GHSA-jg5c-8mvg-5wph": "2026-12-11",
+               "GHSA-vjvj-3m3f-fgmm": "2026-12-12"}
     assert all(a["read_at"] == read_at.get(a["id"], "2026-10-28") and a["url"] for a in data["advisories"])
     assert data["eol"]["node"]["lines"]["20"] == "2026-04-30"
     assert data["eol"]["php"]["lines"]["8.1"] == "2025-12-31"
@@ -415,7 +417,8 @@ class TestNodeDecember:
         assert all(a.startswith("CVE-2026-") for a in december["aliases"])
         assert december["url"] == "https://nodejs.org/en/blog/vulnerability/december-2026-security-releases"
         assert december["read_at"] == "2026-12-11"
-        assert data["generated_at"].startswith("2026-12-11") and "9 Dec 2026" in data["source"]
+        # uv's second advisory, read on 2026-12-12, moved the file's date.
+        assert data["generated_at"].startswith("2026-12-12") and "9 Dec 2026" in data["source"]
         for rule in (ADV_001, ADV_002):
             assert set(december["aliases"]) <= set(RULES[rule].cve_references), rule
 
@@ -443,15 +446,21 @@ UV_SHAPES = {
 class TestUv:
     """GHSA-hq85-5cpj-mr62 (CVE-2026-119327): uv before 0.13.4 trusts emSign ECC Root
     CA - G3 in its bundled roots. AAK-RUNTIME-ADV-004, CRITICAL, MEDIUM where uv is set
-    to verify against another store."""
+    to verify against another store. GHSA-vjvj-3m3f-fgmm (CVE-2026-149508): uv from
+    0.1.29 below 0.13.10 extracts a ZIP member past the size Python's zipfile reads,
+    HIGH whatever the settings; a release below both fixes gets one finding naming both."""
 
     @pytest.mark.parametrize(
         "case, expected",
         [
             ("uv_tool_versions_0_13_3", [(ADV_004, ".tool-versions", 2)]),
-            ("uv_tool_versions_0_13_4", []),
+            ("uv_tool_versions_0_13_4", [(ADV_004, ".tool-versions", 2)]),  # the ZIP advisory alone
+            ("uv_tool_versions_0_13_9", [(ADV_004, ".tool-versions", 2)]),
+            ("uv_tool_versions_0_13_10", []),
             ("uv_dockerfile_0_13_3", [(ADV_004, "Dockerfile", 2)]),
-            ("uv_dockerfile_0_13_4", []),
+            ("uv_dockerfile_0_13_4", [(ADV_004, "Dockerfile", 2)]),
+            ("uv_dockerfile_0_13_9", [(ADV_004, "Dockerfile", 2)]),
+            ("uv_dockerfile_0_13_10", []),
             ("uv_setup_uv_no_version", [(ADV_002, ".github/workflows/ci.yml", 8)]),
             ("uv_required_version_0_13", [(ADV_004, "uv.toml", 1)]),
             ("uv_system_certs", [(ADV_004, "uv.toml", 1)]),
@@ -460,15 +469,47 @@ class TestUv:
     def test_each_fixture_gives_its_verdict(self, case: str, expected: list) -> None:
         assert _found(FIXTURES / case) == expected
 
+    @pytest.mark.parametrize("case", ["uv_tool_versions_0_13_9", "uv_dockerfile_0_13_9"])
+    def test_0_13_9_names_the_zip_advisory_alone_at_high(self, case: str) -> None:
+        finding = _only(FIXTURES / case)
+        assert (finding.rule_id, finding.severity) == (ADV_004, Severity.HIGH), finding.evidence
+        assert ("uv 0.13.9 is below 0.13.10, the fixed release on its line, for GHSA-vjvj-3m3f-fgmm "
+                "(CVE-2026-149508; uv extracts a ZIP member") in finding.evidence
+        assert "GHSA-hq85-5cpj-mr62" not in finding.evidence
+
+    @pytest.mark.parametrize("case", ["uv_tool_versions_0_13_3", "uv_dockerfile_0_13_3"])
+    def test_0_13_3_names_both_uv_advisories(self, case: str) -> None:
+        finding = _only(FIXTURES / case)
+        assert (finding.rule_id, finding.severity) == (ADV_004, Severity.CRITICAL), finding.evidence
+        assert ("uv 0.13.3 is below 0.13.4, the fixed release on its line, for GHSA-hq85-5cpj-mr62 "
+                "(CVE-2026-119327;") in finding.evidence
+        assert ("; and below 0.13.10, the fixed release on its line, for GHSA-vjvj-3m3f-fgmm "
+                "(CVE-2026-149508;") in finding.evidence
+
     @pytest.mark.parametrize("shape", sorted(UV_SHAPES))
-    def test_each_shape_fires_below_the_fix_and_not_at_it(self, tmp_path: Path, shape: str) -> None:
+    def test_each_shape_fires_below_each_fix_and_not_at_the_last(self, tmp_path: Path, shape: str) -> None:
         below = _write(tmp_path / "below", {k: v.format(v="0.13.3") for k, v in UV_SHAPES[shape].items()})
         finding = _only(below)
         assert (finding.rule_id, finding.severity) == (ADV_004, Severity.CRITICAL), finding.evidence
         assert "uv 0.13.3 is below 0.13.4, the fixed release on its line, for GHSA-hq85-5cpj-mr62 (CVE-2026-119327;" \
             in finding.evidence
-        at = _write(tmp_path / "at", {k: v.format(v="0.13.4") for k, v in UV_SHAPES[shape].items()})
+        between = _write(tmp_path / "between", {k: v.format(v="0.13.4") for k, v in UV_SHAPES[shape].items()})
+        finding = _only(between)
+        assert (finding.rule_id, finding.severity) == (ADV_004, Severity.HIGH), finding.evidence
+        assert "uv 0.13.4 is below 0.13.10, the fixed release on its line, for GHSA-vjvj-3m3f-fgmm" in finding.evidence
+        assert "GHSA-hq85-5cpj-mr62" not in finding.evidence
+        at = _write(tmp_path / "at", {k: v.format(v="0.13.10") for k, v in UV_SHAPES[shape].items()})
         assert _found(at) == []
+
+    @pytest.mark.parametrize(("version", "names"), [
+        ("0.1.28", ("GHSA-hq85-5cpj-mr62",)), ("0.1.29", ("GHSA-hq85-5cpj-mr62", "GHSA-vjvj-3m3f-fgmm")),
+        ("0.12.9", ("GHSA-hq85-5cpj-mr62", "GHSA-vjvj-3m3f-fgmm")), ("0.13.9", ("GHSA-vjvj-3m3f-fgmm",)),
+        ("0.13.10", ()), ("0.14.0", ())])
+    def test_where_the_zip_advisory_starts_and_ends(self, tmp_path: Path, version: str, names: tuple[str, ...]) -> None:
+        """From 0.1.29, where the advisory and NVD start it, on every line below 0.13, which has no fix."""
+        findings = [f for f in ra.scan(_write(tmp_path, {".tool-versions": f"uv {version}\n"}))[0]]
+        named = tuple(i for i in ("GHSA-hq85-5cpj-mr62", "GHSA-vjvj-3m3f-fgmm") if any(i in f.evidence for f in findings))
+        assert named == names and len(findings) == (1 if names else 0)
 
     def test_required_version_is_judged_at_its_lowest_release(self) -> None:
         finding = _only(FIXTURES / "uv_required_version_0_13")
@@ -501,7 +542,8 @@ class TestUv:
             ({"Dockerfile": "FROM python:3.12\nRUN npm install uv==0.13.3\n"}, None),  # not pip
             ({".tool-versions": "uv 0.13\n"}, ADV_002),
             ({".tool-versions": "uv 0.14.0\n"}, None),  # a newer line carries the fix
-            ({"uv.toml": 'required-version = ">=0.13.4"\n'}, None),
+            ({"uv.toml": 'required-version = ">=0.13.4"\n'}, ADV_004),  # 0.13.4 is below the ZIP fix
+            ({"uv.toml": 'required-version = ">=0.13.10"\n'}, None),
             ({"pyproject.toml": '[tool.uv]\nrequired-version = "~=0.13.2"\n'}, ADV_004),
         ],
     )
@@ -516,7 +558,8 @@ class TestUv:
             (('version: "latest"',), (ADV_002, 10)),
             (('version: "latest-known"',), (ADV_002, 10)),
             (('version: ">=0.13"',), (ADV_002, 10)),  # resolved to its newest match when the job runs
-            (('version: ">=0.13.4"',), None),  # no release it admits is affected
+            (('version: ">=0.13.10"',), None),  # no release it admits is affected
+            (('version: ">=0.13.4"',), (ADV_002, 10)),  # 0.13.4 to 0.13.9 are below the ZIP fix, its newest is not
             (('version: "0.13.x"', "resolution-strategy: lowest"), (ADV_004, 10)),
             (('version: "0.13.x"',), (ADV_002, 10)),  # its newest match carries the fix
             (('version: ">=0.4.25,<0.5"',), (ADV_004, 10)),  # every 0.4 release: a line with no fix
@@ -597,10 +640,17 @@ class TestUv:
     )
     def test_another_certificate_store_makes_it_medium_with_the_condition(
             self, tmp_path: Path, files: dict[str, str], condition: str) -> None:
+        """0.13.3 is below the ZIP fix too, which no setting lowers, so the finding stays HIGH."""
         finding = _only(_write(tmp_path, files))
-        assert (finding.rule_id, finding.severity) == (ADV_004, Severity.MEDIUM)
+        assert (finding.rule_id, finding.severity) == (ADV_004, Severity.HIGH)
         assert (f"(GHSA-hq85-5cpj-mr62 is reported MEDIUM: {condition}" in finding.evidence
                 and "so uv does not verify against the bundled roots" in finding.evidence), finding.evidence
+        assert "GHSA-vjvj-3m3f-fgmm is reported" not in finding.evidence
+
+    def test_below_the_zip_advisory_s_start_another_store_makes_the_finding_medium(self, tmp_path: Path) -> None:
+        finding = _only(_write(tmp_path, {"uv.toml": 'required-version = "==0.1.28"\nsystem-certs = true\n'}))
+        assert (finding.rule_id, finding.severity) == (ADV_004, Severity.MEDIUM), finding.evidence
+        assert "GHSA-vjvj-3m3f-fgmm" not in finding.evidence
 
     @pytest.mark.parametrize(
         "files",
@@ -674,10 +724,30 @@ class TestUv:
                                                                                        "CRITICAL")
         assert uv["url"] == "https://github.com/advisories/GHSA-hq85-5cpj-mr62" and uv["read_at"] == "2026-12-11"
 
+    def test_the_bundled_zip_entry_holds_what_the_advisory_and_nvd_published(self) -> None:
+        """uv's repository advisory GHSA-vjvj-3m3f-fgmm (>= 0.1.29, <= 0.13.9, upgrade to 0.13.10,
+        rated low with no score) and NVD's CVE-2026-149508 (VulnCheck: pkg:pypi/uv 0.1.29
+        through 0.13.9, CVSS 3.1 8.8 and CVSS 4.0 8.6, HIGH), read on 2026-12-12."""
+        data = json.loads(ra.BUNDLED.read_text())
+        (uv,) = [a for a in data["advisories"] if a["id"] == "GHSA-vjvj-3m3f-fgmm"]
+        assert (uv["subject"], uv["aliases"]) == ("uv", ["CVE-2026-149508"])
+        assert (uv["fixed_by_line"], uv["unfixed_lines_affected"], uv["affected_from"]) == (
+            {"0.13": "0.13.10"}, True, "0.1.29")
+        assert (uv["severity"], uv["kev_added"], uv["kev_due"]) == ("HIGH", None, None)
+        assert uv["cvss"].startswith("CVSS 3.1 8.8 (AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H) and CVSS 4.0 8.6 from VulnCheck")
+        assert "GitHub's advisory rates it low and gives no score" in uv["cvss"]
+        assert uv["url"] == "https://github.com/astral-sh/uv/security/advisories/GHSA-vjvj-3m3f-fgmm"
+        assert uv["read_at"] == "2026-12-12"
+        ids = [a["id"] for a in data["advisories"] if a["subject"] == "uv"]
+        assert ids == ["GHSA-hq85-5cpj-mr62", "GHSA-vjvj-3m3f-fgmm"]  # the order the evidence names them
+
     def test_the_rule_is_critical_and_says_what_it_reads(self) -> None:
         rule = RULES[ADV_004]
         assert rule.severity is Severity.CRITICAL
-        assert set(rule.cve_references) == {"CVE-2026-119327", "CVE-2026-145650"}
+        assert set(rule.cve_references) == {"CVE-2026-119327", "CVE-2026-149508", "CVE-2026-145650"}
+        assert "GHSA-vjvj-3m3f-fgmm, CVE-2026-149508" in rule.description
+        assert rule.remediation.startswith("Move uv to 0.13.10 or later")
+        assert "uv's ZIP advisory is HIGH, NVD's CNA's level" in rule.limitations
         for phrase in ("`COPY --from=`", "`RUN --mount=from=`", "`pip install uv==X`", "`required-version`",
                        "`astral-sh/setup-uv`", "`sha-<hex>`", "AAK-KNOWN-VULN-001", "A file over 1 MB is not read."):
             assert phrase in rule.limitations, phrase

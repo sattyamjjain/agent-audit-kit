@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-11T10:43:00Z",
-  "source": "Bundled with agent-audit-kit: the PHP and Node.js vendor advisories, GHSA-9v8h-qqgm-4m35, NVD and the CISA KEV catalog (2026.10.27), and endoflife.date, each read on 2026-10-28; the Node.js security release of 11 Nov 2026, read on 2026-11-12; and the Node.js security release of 9 Dec 2026, GHSA-hq85-5cpj-mr62 (uv) and GHSA-jg5c-8mvg-5wph (pnpm) with their NVD records, read on 2026-12-11 (the url and read_at of each entry).",
+  "generated_at": "2026-12-12T12:10:00Z",
+  "source": "Bundled with agent-audit-kit: the PHP and Node.js vendor advisories, GHSA-9v8h-qqgm-4m35, NVD and the CISA KEV catalog (2026.10.27), and endoflife.date, each read on 2026-10-28; the Node.js security release of 11 Nov 2026, read on 2026-11-12; the Node.js security release of 9 Dec 2026, GHSA-hq85-5cpj-mr62 (uv) and GHSA-jg5c-8mvg-5wph (pnpm) with their NVD records, read on 2026-12-11; and GHSA-vjvj-3m3f-fgmm (uv) with its NVD record, read on 2026-12-12 (the url and read_at of each entry).",
   "advisories": [
     {
       "id": "CVE-2026-109618",
@@ -137,6 +137,22 @@
       "url": "https://github.com/advisories/GHSA-hq85-5cpj-mr62",
       "read_at": "2026-12-11",
       "notes": "GHSA: pip uv < 0.13.4, first patched 0.13.4 (published 2026-10-20); OSV adds CVE-2026-119327 and PYSEC-2026-4321 (NVD published 2026-12-07). By default uv verifies TLS against a vendored webpki-root-certs bundle; 0.13.4 drops the root. Every release before 0.13.4 is affected, so no line below 0.13 has a fix. uv reads its own subject, never pypi:uv: an exact uv==X pin in requirements, pyproject.toml or a lockfile is the advisory feed's (AAK-KNOWN-VULN-001 after aak update). AAK reports it MEDIUM where uv is set to use the platform's store (system-certs or native-tls in uv.toml, UV_SYSTEM_CERTS, UV_NATIVE_TLS) or SSL_CERT_FILE / SSL_CERT_DIR replace the bundled roots, which uv's TLS certificates page says it then does not read."
+    },
+    {
+      "id": "GHSA-vjvj-3m3f-fgmm",
+      "aliases": ["CVE-2026-149508"],
+      "subject": "uv",
+      "title": "uv extracts a ZIP member that uses a data descriptor to the end of its compressed data, past the smaller size Python's zipfile reads, so a crafted package installs code pip does not see",
+      "fixed_by_line": {"0.13": "0.13.10"},
+      "unfixed_lines_affected": true,
+      "affected_from": "0.1.29",
+      "kev_added": null,
+      "kev_due": null,
+      "severity": "HIGH",
+      "cvss": "CVSS 3.1 8.8 (AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H) and CVSS 4.0 8.6 from VulnCheck, NVD's CNA; GitHub's advisory rates it low and gives no score",
+      "url": "https://github.com/astral-sh/uv/security/advisories/GHSA-vjvj-3m3f-fgmm",
+      "read_at": "2026-12-12",
+      "notes": "GHSA (uv's repository advisory, published 2026-11-24; GitHub's advisory database answered 404 for it on 2026-12-12): pip uv >= 0.1.29, <= 0.13.9, and its text says to upgrade to 0.13.10 (its patched field reads >0.13.10). NVD's CVE-2026-149508 (VulnCheck, published 2026-12-10) names pkg:pypi/uv from 0.1.29 through 0.13.9. uv 0.13.10 (PyPI, 2026-11-24) rejects a wheel whose data descriptor and central directory disagree on the compressed size (uv PR 23332). Every release from 0.1.29 before 0.13.10 is affected, so no line below 0.13 has a fix. AAK reports it HIGH, NVD's CNA's level, above GitHub's low. As for GHSA-hq85-5cpj-mr62, an exact uv==X pin in requirements, pyproject.toml or a lockfile is the advisory feed's (AAK-KNOWN-VULN-001 after aak update), never this subject's."
     },
     {
       "id": "GHSA-jg5c-8mvg-5wph",
