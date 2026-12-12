@@ -4,8 +4,8 @@
     "preToolUse": [
       {
         "type": "command",
-        "bash": "uvx --offline agent-audit-kit==0.7.3 hook copilot pre-tool-use",
-        "powershell": "uvx --offline agent-audit-kit==0.7.3 hook copilot pre-tool-use",
+        "bash": "uvx --offline agent-audit-kit==0.7.4 hook copilot pre-tool-use",
+        "powershell": "uvx --offline agent-audit-kit==0.7.4 hook copilot pre-tool-use",
         "timeoutSec": 15,
         "matcher": "create|edit|bash|powershell"
       }
@@ -13,8 +13,8 @@
     "sessionStart": [
       {
         "type": "command",
-        "bash": "uvx agent-audit-kit==0.7.3 hook copilot session-start",
-        "powershell": "uvx agent-audit-kit==0.7.3 hook copilot session-start",
+        "bash": "uvx agent-audit-kit==0.7.4 hook copilot session-start",
+        "powershell": "uvx agent-audit-kit==0.7.4 hook copilot session-start",
         "timeoutSec": 60
       }
     ]

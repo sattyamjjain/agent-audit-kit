@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.4] - 2026-12-12
+
 ### Added
 
 - AAK-KNOWN-VULN-001, -002 and -003 read CISA's Known Exploited Vulnerabilities catalog. A dependency, launch line or image hit on a KEV-listed record is CRITICAL and names the date CISA added it and the due date, and the bundled feed keeps KEV-listed records in every ecosystem it reads. On 0.7.3 a vite 8.3.6 lockfile gave no vite finding, offline or after `aak update --ecosystems npm`, though CISA added Vite's CVE-2026-140097 to the catalog on 11 December 2026 with a due date of 14 December.

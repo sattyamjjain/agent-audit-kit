@@ -3,7 +3,7 @@
 # Include it from a release tag, not from main:
 #
 #   include:
-#     - remote: 'https://raw.githubusercontent.com/sattyamjjain/agent-audit-kit/v0.7.3/ci/gitlab/agent-audit-kit.gitlab-ci.yml'
+#     - remote: 'https://raw.githubusercontent.com/sattyamjjain/agent-audit-kit/v0.7.4/ci/gitlab/agent-audit-kit.gitlab-ci.yml'
 #
 # That adds two jobs to the `test` stage, both running the release's image
 # (ghcr.io/sattyamjjain/agent-audit-kit, tagged AAK_VERSION):
@@ -60,7 +60,7 @@
     # CLI, which would receive that shell's arguments instead.
     entrypoint: [""]
   variables:
-    AAK_VERSION: "0.7.3"
+    AAK_VERSION: "0.7.4"
     AAK_SEVERITY: "low"
     # Your organization's policy (docs/how-to/org-policy.md), best set as a group
     # CI/CD variable, outside the repository: a path in the job, or an https URL

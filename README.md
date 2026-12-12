@@ -36,7 +36,7 @@ model in the loop.
 uvx agent-audit-kit scan .
 pipx install agent-audit-kit
 pip install agent-audit-kit
-docker run --rm -v "$PWD":/project ghcr.io/sattyamjjain/agent-audit-kit:0.7.3 scan /project
+docker run --rm -v "$PWD":/project ghcr.io/sattyamjjain/agent-audit-kit:0.7.4 scan /project
 ```
 
 `uvx` runs it once; `pipx` or `pip` installs `aak`; [binaries](https://sattyamjjain.github.io/agent-audit-kit/docs/install/) need no Python (Homebrew, Scoop, winget, aqua, mise: pending).
@@ -56,7 +56,7 @@ As a pre-commit hook:
 # .pre-commit-config.yaml
 repos:
   - repo: https://github.com/sattyamjjain/agent-audit-kit
-    rev: v0.7.3
+    rev: v0.7.4
     hooks:
       - id: agent-audit-kit
 ```
@@ -72,7 +72,7 @@ In CI:
 
 ```yaml
 # .github/workflows/agent-security.yml (job needs permissions: security-events: write)
-- uses: sattyamjjain/agent-audit-kit@v0.7.3
+- uses: sattyamjjain/agent-audit-kit@v0.7.4
   id: scan
   with:
     severity: medium

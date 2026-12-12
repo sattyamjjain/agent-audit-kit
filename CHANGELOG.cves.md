@@ -18,7 +18,7 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
-## 2026-12-12 (unreleased): 21 records the watcher has not filed, 3 pinned by new rules, uv's joined to its runtime rule, 10 left to the advisory feed, 6 not reported, 1 out of scope, 3 new rules
+## 2026-12-12 (v0.7.4): 21 records the watcher has not filed, 3 pinned by new rules, uv's joined to its runtime rule, 10 left to the advisory feed, 6 not reported, 1 out of scope, 3 new rules
 
 The 2026-12-12 work orders name these records, published from 10 to 12 December, and no section
 had disposed of them: nineteen CVEs and two of GitHub's advisories with no CVE. No `cve-response`
@@ -274,7 +274,7 @@ CVE-2026-102347, CVE-2026-102288, CVE-2026-129313, CVE-2026-85991 and CVE-2026-8
 the other CVEs but CVE-2026-150496 (Red Hat's) and CVE-2026-150030 (its CNA's), and GitHub's CVSS
 4.0 for the two Convex advisories, which have no NVD record.
 
-## 2026-12-12 (unreleased): 1 record the watcher has not filed, left to the advisory feed, which now reads CISA's KEV catalog
+## 2026-12-12 (v0.7.4): 1 record the watcher has not filed, left to the advisory feed, which now reads CISA's KEV catalog
 
 CISA added Vite's CVE-2026-140097 to its Known Exploited Vulnerabilities catalog on 2026-12-11
 (catalog 2026.12.11, due 2026-12-14). The watcher files records for the packages the pin tables

@@ -140,7 +140,7 @@ output read the report as SARIF, so keep `format: sarif` and add the rest with t
 `extra-reports` input, one `FORMAT=PATH` per line:
 
 ```yaml
-- uses: sattyamjjain/agent-audit-kit@v0.7.3
+- uses: sattyamjjain/agent-audit-kit@v0.7.4
   with:
     extra-reports: |
       junit=aak-junit.xml
