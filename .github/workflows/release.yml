@@ -110,6 +110,14 @@ jobs:
       - name: Self-scan (verify CLI works)
         run: agent-audit-kit scan . --format json --score --fail-on none --ignore-paths tests/fixtures,benchmarks/sample_configs
 
+  # The suite on macOS, which pull requests do not run (macos.yml says why).
+  # build waits for it, so nothing publishes until it passes.
+  test-macos:
+    name: Test suite (macOS)
+    uses: ./.github/workflows/macos.yml
+    permissions:
+      contents: read
+
   cve-response-gate:
     name: CVE-response gate
     runs-on: ubuntu-latest
@@ -339,7 +347,7 @@ jobs:
   # --------------------------------------------------------------------------
   build:
     name: Build and attest the wheel, image and binaries
-    needs: [bundled-feeds, cve-response-gate, test]
+    needs: [bundled-feeds, cve-response-gate, test, test-macos]
     uses: ./.github/workflows/build-and-attest.yml
     with:
       version: ${{ github.ref_name }}
