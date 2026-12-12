@@ -615,7 +615,7 @@ def test_the_unreported_records_are_reported_by_no_rule(tmp_path: Path) -> None:
             assert not set(evidence_cves(finding.evidence)) & set(NOT_REPORTED), finding.rule_id
 
 
-@pytest.mark.shipped_feeds
+@pytest.mark.usefixtures("feed_as_shipped_in_0_7_2")
 def test_the_bundled_feed_holds_these() -> None:
     data = json.loads(advisory_feed.BUNDLED_FEED.read_text(encoding="utf-8"))
     held = {(e["id"], e["ecosystem"], e["name"])
@@ -624,7 +624,7 @@ def test_the_bundled_feed_holds_these() -> None:
             (VLLM, "PyPI", "vllm"), *((cve, "launch", "eosphoros-ai/DB-GPT") for cve in DBGPT)} <= held
 
 
-@pytest.mark.shipped_feeds
+@pytest.mark.usefixtures("feed_as_shipped_in_0_7_2")
 def test_the_bundled_feed_stands_down_on_the_pin_s_lines(tmp_path: Path) -> None:
     root = _package_json(tmp_path, "@open-multi-agent/core", "1.26.0")
     full = run_scan(root).findings
@@ -632,7 +632,7 @@ def test_the_bundled_feed_stands_down_on_the_pin_s_lines(tmp_path: Path) -> None
     assert _feed(run_scan(root, rules=[KNOWN]).findings).get(OMA) == Severity.MEDIUM
 
 
-@pytest.mark.shipped_feeds
+@pytest.mark.usefixtures("feed_as_shipped_in_0_7_2")
 @pytest.mark.parametrize(("name", "version", "named"), [
     ("transformers", "5.4.0", {TRANSFORMERS: Severity.HIGH}), ("transformers", "5.24.1", {TRANSFORMERS: Severity.HIGH}),
     ("transformers", "5.25.0", {}), ("vllm", "0.33.0", {VLLM: Severity.MEDIUM}), ("vllm", "0.34.0", {})])
@@ -642,7 +642,7 @@ def test_offline_the_bundled_feed_reports_the_model_runtimes(tmp_path: Path, nam
     assert _feed(run_scan(_requirements(tmp_path, f"{name}=={version}")).findings) == named
 
 
-@pytest.mark.shipped_feeds
+@pytest.mark.usefixtures("feed_as_shipped_in_0_7_2")
 @pytest.mark.parametrize("version", ["0.16.0", "0.16.1", "0.19.0", "0.19.1"])
 def test_offline_the_bundled_feed_reports_none_of_circleci_s_records(tmp_path: Path, version: str) -> None:
     data = json.loads(advisory_feed.BUNDLED_FEED.read_text(encoding="utf-8"))
@@ -653,7 +653,7 @@ def test_offline_the_bundled_feed_reports_none_of_circleci_s_records(tmp_path: P
     assert not {cve for f in findings for cve in evidence_cves(f.evidence)} & set(CIRCLE)
 
 
-@pytest.mark.shipped_feeds
+@pytest.mark.usefixtures("feed_as_shipped_in_0_7_2")
 @pytest.mark.parametrize(("ref", "named"), [
     ("eosphorosai/dbgpt-openai:v0.8.2", DBGPT), ("eosphorosai/dbgpt-openai:v0.8.3", _DBGPT_AT_083)])
 def test_offline_the_db_gpt_launch_rows_report(tmp_path: Path, ref: str, named: tuple[str, ...]) -> None:

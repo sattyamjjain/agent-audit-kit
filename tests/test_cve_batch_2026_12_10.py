@@ -595,14 +595,14 @@ def test_what_nvd_names(cve: str, packages: list[tuple[str, str, str]]) -> None:
     assert nvd_feed.record_packages(_nvd(cve), nvd_feed.load_package_map()) == packages
 
 
-@pytest.mark.shipped_feeds
+@pytest.mark.usefixtures("feed_as_shipped_in_0_7_2")
 def test_the_bundled_feed_holds_two_of_them() -> None:
     data = json.loads(advisory_feed.BUNDLED_FEED.read_text(encoding="utf-8"))
     held = {cve for e in [*data["entries"], *data.get("nvd", [])] for cve in [e["id"], *e.get("aliases", [])]}
     assert {cve for cve in ISSUES if cve in held} == {MOBILE, COUNCIL}
 
 
-@pytest.mark.shipped_feeds
+@pytest.mark.usefixtures("feed_as_shipped_in_0_7_2")
 @pytest.mark.parametrize(("version", "reported"), [
     ("0.21.0", False), ("0.22.0", True), ("0.38.2", True), ("0.39.0", False)])
 def test_llm_council_from_the_bundled_feed(tmp_path: Path, version: str, reported: bool) -> None:
@@ -610,7 +610,7 @@ def test_llm_council_from_the_bundled_feed(tmp_path: Path, version: str, reporte
     assert _feed(run_scan(root).findings).get(COUNCIL) == (Severity.MEDIUM if reported else None)
 
 
-@pytest.mark.shipped_feeds
+@pytest.mark.usefixtures("feed_as_shipped_in_0_7_2")
 @pytest.mark.parametrize(("version", "feed", "pin"), [
     ("0.0.17", True, False), ("0.0.18", False, True), ("0.0.50", False, True), ("0.0.51", False, False)])
 def test_mobile_mcp_from_the_bundled_feed(tmp_path: Path, version: str, feed: bool, pin: bool) -> None:
@@ -620,7 +620,7 @@ def test_mobile_mcp_from_the_bundled_feed(tmp_path: Path, version: str, feed: bo
     assert (MOBILE_PIN in {f.rule_id for f in findings}) is pin
 
 
-@pytest.mark.shipped_feeds
+@pytest.mark.usefixtures("feed_as_shipped_in_0_7_2")
 @pytest.mark.parametrize("version", ["3.0.2", "3.0.3"])
 def test_auth_fetch_feed_is_quiet_past_3_0_1(tmp_path: Path, version: str) -> None:
     findings = run_scan(_package_json(tmp_path, "auth-fetch-mcp", version)).findings

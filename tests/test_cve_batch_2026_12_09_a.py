@@ -487,8 +487,11 @@ def _feed(findings: list[Finding]) -> dict[str, Severity]:
             if cve in (TOKENS, ATTACH)}
 
 
-def test_the_bundled_feed_holds_no_nocodb_record() -> None:
-    bundled = (REPO / "agent_audit_kit" / "data" / "advisories.json").read_text(encoding="utf-8")
+@pytest.mark.usefixtures("feed_as_shipped_in_0_7_2")
+def test_the_feed_0_7_2_bundled_held_no_nocodb_record() -> None:
+    # Measured on 2026-12-09 against the feed 0.7.2 bundled; the 0.7.3 refresh carries both
+    # NocoDB records, so this reads the saved copy of the feed as 0.7.2 shipped it.
+    bundled = advisory_feed.BUNDLED_FEED.read_text(encoding="utf-8")
     for text in (TOKENS, ATTACH, TOKENS_GHSA, ATTACH_GHSA, REBIND_GHSA, GORTEX_GHSA, GORTEX):
         assert text not in bundled
 

@@ -266,6 +266,12 @@ def _feed_age_unchecked(monkeypatch: pytest.MonkeyPatch) -> None:
 FROZEN_ADVISORY_FEED = FIXTURES_DIR / "feeds" / "advisories-frozen.json"
 #: The advisory feed this checkout ships, which each release cut rebuilds.
 SHIPPED_ADVISORY_FEED = Path(__file__).resolve().parent.parent / "agent_audit_kit" / "data" / "advisories.json"
+#: The advisory feed 0.7.2 shipped (generated 2026-12-09T10:07:52Z), gzipped. The CVE batches
+#: of 2026-12-10 to 2026-12-12 measured that file, and their tests read it here: read from the
+#: shipped path, they failed at 0.7.3's refresh for a reason no code change made.
+FEED_SHIPPED_IN_0_7_2 = FIXTURES_DIR / "feeds" / "advisories-shipped-0.7.2.json.gz"
+#: SHA-256 of the uncompressed file, the bytes of agent_audit_kit/data/advisories.json at v0.7.2.
+FEED_SHIPPED_IN_0_7_2_SHA256 = "b271a87e164b47b7cf332a0ce37519c0bb640b51c5ed5f3ed2185a7da414f493"
 
 
 def pytest_configure(config: pytest.Config) -> None:
@@ -308,3 +314,30 @@ def _frozen_advisory_bundle(request: pytest.FixtureRequest, monkeypatch: pytest.
 
     marked = request.node.get_closest_marker("shipped_feeds") is not None
     monkeypatch.setattr(advisory_feed, "BUNDLED_FEED", SHIPPED_ADVISORY_FEED if marked else FROZEN_ADVISORY_FEED)
+
+
+@pytest.fixture(scope="session")
+def _feed_shipped_in_0_7_2_file(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """The feed 0.7.2 shipped, unpacked once per session after its digest is checked."""
+    import gzip
+
+    data = gzip.decompress(FEED_SHIPPED_IN_0_7_2.read_bytes())
+    assert hashlib.sha256(data).hexdigest() == FEED_SHIPPED_IN_0_7_2_SHA256
+    path = tmp_path_factory.mktemp("feed-0.7.2") / "advisories.json"
+    path.write_bytes(data)
+    return path
+
+
+@pytest.fixture
+def feed_as_shipped_in_0_7_2(_frozen_advisory_bundle: None, _feed_shipped_in_0_7_2_file: Path,
+                             monkeypatch: pytest.MonkeyPatch) -> None:
+    """Read the advisory feed 0.7.2 shipped as the bundled copy, for a test that measures it.
+
+    A test that states which advisories the bundled feed held when its CVE batch was written
+    takes this through `usefixtures`, not the `shipped_feeds` marker, so a later release's
+    refresh does not change the fact it records. It requests `_frozen_advisory_bundle` so that
+    fixture has set the frozen path before this one replaces it.
+    """
+    from agent_audit_kit import advisory_feed
+
+    monkeypatch.setattr(advisory_feed, "BUNDLED_FEED", _feed_shipped_in_0_7_2_file)
