@@ -700,14 +700,23 @@ WATCHER_FILES = (FRONTMCP, BRAINTRUST_JS, PASTEGUARD, FASTCRW, CIRCLE_HINT, CIRC
                  CIRCLE_PATHS, CIRCLE_REMOTE, AGUIADK, OMA, BBBROWSER, PGADMIN, LOCALOP, PLATFORMATIC)
 
 
+# The 2026-12-12 section (tests/test_cve_batch_2026_12_12.py) names three of the CircleCI
+# records again, for the issues the watcher filed before this section reached main.
+_LATER_1212 = re.compile(r"\n## 2026-12-12 \((?:unreleased|v\d+\.\d+\.\d+)\): 5 records filed as #1416 "
+                         r"to #1420")
+
+
 def test_without_this_section_the_watcher_would_file_15(tmp_path: Path) -> None:
-    """Not vacuous: on the ledger with this section cut out, the dry run files these 15. No pin
-    names `transformers` or `vllm`, so it files none of the three model-runtime records."""
+    """Not vacuous: on the ledger with this section (and the 2026-12-12 section, which names
+    three of its records again) cut out, the dry run files these 15. No pin names `transformers`
+    or `vllm`, so it files none of the three model-runtime records."""
     text = LEDGER.read_text(encoding="utf-8")
-    start = _HEADING.search(text)
-    assert start
-    end = text.index("\n## ", start.start() + 1)
-    (tmp_path / "ledger.md").write_text(text[:start.start()] + text[end:], encoding="utf-8")
+    for heading in (_HEADING, _LATER_1212):
+        start = heading.search(text)
+        assert start
+        end = text.index("\n## ", start.start() + 1)
+        text = text[:start.start()] + text[end:]
+    (tmp_path / "ledger.md").write_text(text, encoding="utf-8")
     assert _dry_run(_watcher(), tmp_path / "ledger.md", tmp_path / "state.json") == sorted(WATCHER_FILES)
 
 

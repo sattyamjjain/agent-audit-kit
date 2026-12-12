@@ -480,6 +480,9 @@ _LATER_1211 = re.compile(r"\n## 2026-12-11 \((?:unreleased|v\d+\.\d+\.\d+)\): LM
 # And the 2026-12-11 CVE batch section (tests/test_cve_batch_2026_12_11.py).
 _LATER_1211_B = re.compile(r"\n## 2026-12-11 \((?:unreleased|v\d+\.\d+\.\d+)\): 3 records filed as #1404 "
                            r"to #1406")
+# And the 2026-12-12 section, five issues filed after the 2026-12-11 rulings (tests/test_cve_batch_2026_12_12.py).
+_LATER_1212 = re.compile(r"\n## 2026-12-12 \((?:unreleased|v\d+\.\d+\.\d+)\): 5 records filed as #1416 "
+                         r"to #1420")
 
 
 def test_the_section_sits_at_the_top_of_the_ledger() -> None:
@@ -489,7 +492,8 @@ def test_the_section_sits_at_the_top_of_the_ledger() -> None:
     match = _HEADING.search(text)
     starts = [m.start() for m in re.finditer(r"\n## \d{4}-\d{2}-\d{2} ", text)
               if not any(later.match(text, m.start()) for later in (_LATER_1209, _LATER_1209_B, _LATER_1209_A,
-                                                                 _LATER_1210, _LATER_1210_B, _LATER_1211, _LATER_1211_B))]
+                                                                 _LATER_1210, _LATER_1210_B, _LATER_1211, _LATER_1211_B,
+                                                                 _LATER_1212))]
     assert match and starts and match.start() == starts[0]
 
 

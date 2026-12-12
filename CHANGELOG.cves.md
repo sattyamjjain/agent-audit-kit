@@ -18,6 +18,72 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-12 (unreleased): 5 records filed as #1416 to #1420, four the 2026-12-11 sections had disposed and Spring Tools' live information mode out of scope, no new rule
+
+The watcher filed five `cve-response` issues from 15:19:16 to 15:19:19 UTC on 2026-12-11, while
+both 2026-12-11 sections were still in review (the LM Studio section merged at 17:24 UTC that day,
+the CVE batch at 03:48 UTC on 2026-12-12), so its ledger dedup read neither section's rows. Four of
+the records have rows there, written before the issues existed: CVE-2026-133995 (#1416) in the
+LM Studio section, and CVE-2026-95856 (#1417), CVE-2026-95855 (#1418) and CVE-2026-95857 (#1419) in
+the CVE batch. Their rulings stand, and those rows keep "not filed" and their 2026-12-11 date, which
+the latency page reads: it counts each record once, at its earliest in-scope row. The fifth,
+CVE-2026-123885 (#1420), had no row. It is read on 2026-12-12 against NVD's API record (saved
+unedited under tests/fixtures/nvd_cna), Spring's advisory, OSV, Open VSX, npm, PyPI and Maven
+Central. Each claim is measured in tests/test_cve_batch_2026_12_12.py, which also runs the watcher
+offline on the five records: with this section it files none, and without it CVE-2026-123885
+alone, since the 2026-12-11 rows already keep the other four from being filed.
+
+### CVE-2026-133995 (#1416): ruled on 2026-12-11, `AAK-LMSTUDIO-CVE-2026-133995-001`
+
+The LM Studio section's ruling stands. `AAK-LMSTUDIO-CVE-2026-133995-001` (CRITICAL) reports an
+installed LM Studio below 0.4.16 under `aak scan --machine` or `--include-user-config`, and no pin
+reads the app, which ships on no registry.
+
+### CVE-2026-95856 (#1417), CVE-2026-95855 (#1418) and CVE-2026-95857 (#1419): left to the advisory feed on 2026-12-11
+
+The CVE batch's ruling stands for the three CircleCI MCP Server records: no pin, and after
+`aak update` `AAK-KNOWN-VULN-001` reports npm `@circleci/mcp-server-circleci` below 0.16.1 at
+CRITICAL (CVE-2026-95856), below 0.17.0 at CRITICAL (CVE-2026-95855) and below 0.19.1 at HIGH
+(CVE-2026-95857). NVD's records reach the package through the reviewed CircleCI row of
+data/cna_package_map.json, and OSV's npm records carry the first two as well. The bundled feed
+holds none of the three, so a scan without `aak update` reports nothing for the package.
+
+### CVE-2026-123885 (#1420): out of scope
+
+**Spring Tools' live information mode gets no pin.** VMware's record (CVSS 3.1 7.8, CWE-94,
+published 2026-12-11) and Spring's advisory (9 Dec): a Spring Boot application started from Spring
+Tools with live information enabled is open to remote code execution over JMX. Affected are Spring
+Tools for Eclipse 5.4.1 and earlier, fixed in 5.5.0, and Spring Tools for VS Code, Cursor and Theia
+2.4.1 and earlier, fixed in 2.5.0; Spring adds that every release before 5 is affected too. The
+flaw sits in the IDE tooling and the application it starts, not in an MCP server or an agent. The
+watcher filed it on its `claude code` keyword: the record's one mention of Claude Code is Spring
+Tools' extension for Claude Code, the one environment it names as not affected.
+
+**Out of scope**, non-pinnable, as for the six Visual Studio Code records of 2026-12-11 and for
+Continue's CVE-2026-116109: IDE extensions, which no project file declares at a version. NVD names
+vendor Spring and two products with no packageURL or collectionURL, no reviewed row of
+data/cna_package_map.json names Spring Tools, and the registry lookup asks only about GitHub's
+records, so `aak update` maps nothing, measured; OSV answered 404 for the CVE. Open VSX lists the
+VS Code extension as `VMware.vscode-spring-boot` (2.4.1 dated 15 Oct, 2.5.0 dated 9 Dec), npm and
+PyPI answered 404 for `vscode-spring-boot` and `spring-tools`, and Maven Central has no
+`spring-boot-language-server`. AAK reads an installed VS Code or Cursor extension, whose folder
+name carries its version, only against the malicious-release feed (`AAK-MALICIOUS-EXTENSION-001`,
+under `aak scan --machine` or `--include-user-config`); no reader compares an installed extension's
+version with an advisory range (`scanners/host_versions.py` judges LM Studio alone), nothing reads
+an Eclipse install, and a `.vscode/extensions.json` recommendation names no version.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-133995 | 9.8 | LM Studio (desktop app) | **Ruled 2026-12-11**: `AAK-LMSTUDIO-CVE-2026-133995-001` (CRITICAL) reports the installed app below 0.4.16 under `aak scan --machine` or `--include-user-config`, as the LM Studio section's row says. No pin, no change. | #1416 |
+| CVE-2026-95856 | 9.5 (4.0) | `@circleci/mcp-server-circleci` (npm) | **Ruled 2026-12-11**: left to the advisory feed. `AAK-KNOWN-VULN-001` reports below 0.16.1 at CRITICAL after `aak update`, as the CVE batch's row says. No pin, no change. | #1417 |
+| CVE-2026-95855 | 9.0 (4.0) | `@circleci/mcp-server-circleci` (npm) | **Ruled 2026-12-11**: left to the advisory feed. `AAK-KNOWN-VULN-001` reports below 0.17.0 at CRITICAL after `aak update`, as the CVE batch's row says. No pin, no change. | #1418 |
+| CVE-2026-95857 | 8.8 | `@circleci/mcp-server-circleci` (npm) | **Ruled 2026-12-11**: left to the advisory feed. `AAK-KNOWN-VULN-001` reports below 0.19.1 at HIGH after `aak update`, through NVD's record and the reviewed map row, as the CVE batch's row says. No pin, no change. | #1419 |
+| CVE-2026-123885 | 7.8 | Spring Tools for Eclipse, VS Code, Cursor and Theia (IDE extensions) | **Out of scope**, non-pinnable: IDE extensions, which no project file declares at a version, and NVD names no package. Upgrade Spring Tools for Eclipse to 5.5.0, and the VS Code, Cursor and Theia extension to 2.5.0. | #1420 |
+
+CVSS is NVD's score from each record's CNA: ZDI's CVSS 3.0 for CVE-2026-133995, GitHub's CVSS 4.0
+(marked) for CVE-2026-95856 and CVE-2026-95855 and its CVSS 3.1 for CVE-2026-95857, and VMware's
+CVSS 3.1 for CVE-2026-123885.
+
 ## 2026-12-11 (unreleased): 3 records filed as #1404 to #1406 and 49 the watcher has not filed, 6 pinned by new rules, 25 left to the advisory feed, 7 not reported, 14 out of scope, 6 new rules
 
 Each record is read on 2026-12-11 against NVD's API record, the vendor's or GitHub's advisory, the
