@@ -44,6 +44,17 @@ its source URL and the date it was read. A copy at
 No Python advisory is in the file, so a Python runtime is read and reported by
 nothing today.
 
+Advisories added since, one entry per Node.js security release:
+
+| Advisory | Runtime | Fixed in | Added in |
+|---|---|---|---|
+| NODEJS-SEC-2026-11-11, the release of 11 Nov 2026 (16 CVEs) | Node.js | 22.23.5, 24.22.3, 26.13.1 | v0.6.36 |
+| NODEJS-SEC-2026-12-09, the release of 9 Dec 2026 (17 CVEs) | Node.js | 22.24.0, 24.24.0, 26.15.0 | unreleased |
+
+A release is reported once, with every advisory it is below in the evidence.
+`.tool-versions` and mise.toml also name uv and pnpm; those entries are
+AAK-RUNTIME-ADV-004's.
+
 ## What it does not catch
 
 - An image pinned by digest alone, an image built from an earlier stage, and

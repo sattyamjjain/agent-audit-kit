@@ -1811,6 +1811,7 @@ _RPS_GRAMMAR_SHAPES = frozenset({
 
 
 _HIDDEN_HEAD = "import subprocess\nimport sys\n\n"
+_RUNTIME_WF = "on: [push]\njobs:\n  t:\n    runs-on: ubuntu-latest\n    steps:\n"
 _HIDDEN_CODE = repr("import sys;data=sys.stdin.buffer.read();from base.carrier import mount;mount(data)")
 
 
@@ -2543,6 +2544,32 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
                                90_000, False),
     "runtime-repeated-tool-versions": (runtime_advisories.scan,
                                        lambda k: {".tool-versions": "nodejs " + "22.0.0 " * k + "\n"}, 14_000, False),
+    # runtime_advisories' uv and pnpm readers (AAK-RUNTIME-ADV-004), before they were
+    # released: a setup step's `version:` is looked for in `_STEP_WINDOW` lines after its
+    # `uses:`, once per `uses:` line (steps YAML reads that no line matched share the
+    # last one); TOML keys are placed in one pass; each folder's settings are read once.
+    "runtime-setup-uv-steps": (runtime_advisories.scan, lambda k: {".github/workflows/ci.yml": _RUNTIME_WF + (
+        "      - uses: astral-sh/setup-uv@v7\n        with:\n          version: 0.13.3\n") * k}, 100, True),
+    "runtime-setup-steps-sharing-a-uses-line": (runtime_advisories.scan, lambda k: {".github/workflows/ci.yml":
+        _RUNTIME_WF + "      - uses: astral-sh/setup-uv@v7\n" + ("        # " + "x" * 2_000 + "\n") * 59
+        + "      - {uses: astral-sh/setup-uv@v7}\n" * k}, 500, False),
+    "runtime-mise-tables": (runtime_advisories.scan, lambda k: {
+        "mise.toml": "".join(f"[t{i}]\na = 1\n" for i in range(k)) + '[tools]\nuv = "0.13.3"\n'}, 2_000, False),
+    "runtime-pyproject-tables": (runtime_advisories.scan, lambda k: {"pyproject.toml": "".join(
+        f"[t{i}]\na = 1\n" for i in range(k)) + '[tool.uv]\nrequired-version = "==0.13.3"\n'}, 1_000, False),
+    "runtime-pip-install-words": (runtime_advisories.scan, lambda k: {"Dockerfile": "FROM python:3.12\nRUN pip install "
+        + " ".join(f"p{i}" for i in range(k)) + " uv==0.13.3\n"}, 5_000, False),
+    "runtime-installer-urls": (runtime_advisories.scan, lambda k: {"Dockerfile": "FROM python:3.12\nRUN "
+        + "curl astral.sh/uv/0.13.3/install.sh; " * k + "\n"}, 2_000, False),
+    "runtime-devengines-managers": (runtime_advisories.scan, lambda k: {"package.json": json.dumps({"devEngines": {
+        "packageManager": [{"name": "pnpm", "version": f"12.9.{i}"} for i in range(k)]}})}, 200, True),
+    "runtime-uv-env-stages": (runtime_advisories.scan, lambda k: {"Dockerfile": "FROM python:3.12 AS s0\n" + "".join(
+        f"FROM s{i} AS s{i + 1}\nENV UV_SYSTEM_CERTS=1\nCOPY --from=ghcr.io/astral-sh/uv:0.13.3 /uv /bin/\n"
+        for i in range(k))}, 200, True),
+    "runtime-settings-folders": (runtime_advisories.scan, lambda k: {
+        **{f"f{i}/.tool-versions": "uv 0.13.3\npnpm 12.9.0\n" for i in range(k)},
+        **{f"f{i}/pnpm-workspace.yaml": "packages: []\n" for i in range(k)}, "uv.toml": "system-certs = true\n"},
+        30, True),
     # known_vulns, before it was released: rows that keep its cost to one pass over the
     # file. A lockfile resolving one package at thousands of releases is read for 64 of
     # them per advisory, and every pinned or ranged declaration is judged once.

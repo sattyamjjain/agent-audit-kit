@@ -59,7 +59,9 @@ SEVERITY_OVERRIDE_MODULES = {
     ),
     "runtime_advisories.py": (
         "AAK-RUNTIME-ADV-001 and -003 take the severity of the advisory that "
-        "decided them; a KEV entry is CRITICAL, the registry's level"
+        "decided them; a KEV entry is CRITICAL, the registry's level; -004 is "
+        "MEDIUM for uv set to trust another certificate store, and HIGH or MEDIUM "
+        "for pnpm as the global virtual store is on or not"
     ),
     "gha_hardening.py": (
         "AAK-GHA-SECRET-DUMP-001 escalates HIGH -> CRITICAL when the workflow "
@@ -147,6 +149,7 @@ SEVERITY_OVERRIDE_RULES = {
     "AAK-IDE-TASK-001": {Severity.CRITICAL},
     "AAK-RUNTIME-ADV-001": {Severity.HIGH, Severity.MEDIUM, Severity.LOW},
     "AAK-RUNTIME-ADV-003": {Severity.HIGH, Severity.MEDIUM, Severity.LOW},
+    "AAK-RUNTIME-ADV-004": {Severity.HIGH, Severity.MEDIUM},
     "AAK-GHA-SECRET-DUMP-001": {Severity.CRITICAL},
     "AAK-KNOWN-VULN-001": {Severity.HIGH, Severity.MEDIUM, Severity.INFO},
     "AAK-KNOWN-VULN-002": {Severity.HIGH, Severity.MEDIUM},

@@ -198,6 +198,12 @@ CROSS_FILE: dict[str, CrossFileRule] = {
     "AAK-PQC-KEX-003": CrossFileRule(
         "pq_kex", "also takes the runtime's release from version files anywhere in the project", True,
     ),
+    "AAK-RUNTIME-ADV-004": CrossFileRule(
+        "runtime_advisories",
+        "also reads uv.toml, pnpm-workspace.yaml and .npmrc in the folders above the file for a setting that "
+        "changes its severity",
+        True,
+    ),
 }
 
 #: The rules a check does not run.

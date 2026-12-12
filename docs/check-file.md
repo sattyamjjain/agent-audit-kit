@@ -147,6 +147,7 @@ the console).
 | `AAK-MCP-CODEEXEC-SANDBOX-002` | the runner file a sandbox runtime is handed code by |
 | `AAK-SHELL-QUOTED-INTERP-001` | the file a tool argument comes from |
 | `AAK-PQC-KEX-001`, `AAK-PQC-KEX-003` | version files anywhere in the project, for the runtime's release |
+| `AAK-RUNTIME-ADV-004` | `uv.toml`, `pnpm-workspace.yaml` and `.npmrc` in the folders above it, for a setting that changes its severity: a check reports the level the file alone gives |
 
 ## How it is held to a full scan
 
