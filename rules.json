@@ -5552,6 +5552,47 @@
       "adversa_references": [
         "ADV-SUPPLY-04"
       ],
+      "aicm_references": [],
+      "atlas_references": [],
+      "auto_fixable": true,
+      "category": "supply-chain",
+      "cosai_mcp_references": [],
+      "cve_references": [
+        "CVE-2026-62678"
+      ],
+      "description": "Kanban (`kanban` on npm, cline/kanban) is a local web app for running coding agents' command-line tools in parallel, served by a runtime server on 127.0.0.1:3484. Its tRPC procedure `runtime.runCommand` spawns the command it is given with `shell: true` and asks for no credential, and below 0.1.66 the server checked neither the Host nor the Origin header, so a page the user visits that rebinds its own name to 127.0.0.1 runs commands as the user, in a browser that does not enforce Private Network Access (CVE-2026-62678, CVSS 4.0 7.7, CWE-306 and CWE-346, GHSA-33x2-jv8j-4cxv). Read in npm's tarballs: 0.1.0 and 0.1.4, cline's first releases, have no `runCommand`; 0.1.5 (2026-03-10) adds it, and 0.1.65 still answers any Host; 0.1.66 (2026-04-28) adds `evaluateHost` and `evaluateCors`, which refuse a Host or Origin other than its own.",
+      "incident_references": [],
+      "limitations": "Reports npm `kanban` from 0.1.5 below 0.1.66 where a version is stated: at the project root only, package.json, the MCP configs AAK-SUPPLY-001 reads, claude_desktop_config.json and the package-lock.json, pnpm-lock.yaml and yarn.lock lockfiles, a range that admits an affected version included. `latest` was 0.1.70 on 2026-12-12, so a reference that states no version, an `npx kanban` launch included, is not reported. 0.1.0 and 0.1.4 have no `runCommand` and are not reported, though their server checked no Host either, and npm's 0.0.1 to 0.0.3 (2013) are another project's. PyPI's `kanban` is another project and is not reported. It reads the version, not whether Kanban is running. A config that runs `kanban` by name states no version and is not reported. Not an MCP surface. OSV's npm record of GHSA-33x2-jv8j-4cxv gives every release below 0.1.66, so after `aak update` AAK-KNOWN-VULN-001 reports those, 0.0.x included, and stands down on this rule's lines; the bundled feed does not hold it. The dependency is not read when it is declared in a sub-directory manifest (`packages/app/package.json`). A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
+      "maestro_references": [
+        "MAESTRO-L3"
+      ],
+      "nist_ai_600_1_references": [
+        "NIST-600-1-12"
+      ],
+      "owasp_agentic_references": [
+        "ASI05",
+        "ASI04"
+      ],
+      "owasp_ast_references": [],
+      "owasp_llm_references": [
+        "LLM03:2025"
+      ],
+      "owasp_mcp_references": [],
+      "reference_provenance": {
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "remediation": "Upgrade `kanban` to 0.1.66 or later and pin it. Until then stop Kanban when you are not using it, and browse in a browser that blocks public sites from reaching local addresses.",
+      "rule_id": "AAK-KANBAN-CVE-2026-62678-001",
+      "sarif_name": "KanbanRuntimeServerDnsRebinding",
+      "severity": "high",
+      "title": "Kanban (cline) from 0.1.5 below 0.1.66: a web page reaches the runtime server by DNS rebinding and runs shell commands"
+    },
+    {
+      "adversa_references": [
+        "ADV-SUPPLY-04"
+      ],
       "aicm_references": [
         "IAM-01",
         "STA-08"
@@ -11604,6 +11645,56 @@
       "sarif_name": "McpChromeBridgeCorsOriginBypass",
       "severity": "high",
       "title": "mcp-chrome-bridge, every release (no fix): the native server's HTTP MCP endpoint answers web pages"
+    },
+    {
+      "adversa_references": [
+        "ADV-SUPPLY-08"
+      ],
+      "aicm_references": [],
+      "atlas_references": [],
+      "auto_fixable": true,
+      "category": "supply-chain",
+      "cosai_mcp_references": [
+        "MCP-T1",
+        "MCP-T2",
+        "MCP-T11"
+      ],
+      "cve_references": [
+        "CVE-2026-102343"
+      ],
+      "description": "chrome-devtools-axi (`chrome-devtools-axi` on npm, kunchenguid/chrome-devtools-axi) wraps chrome-devtools-mcp as a command-line tool for agents and keeps a bridge running on 127.0.0.1, port 9224 by default, whose `POST /call` runs any of its tools with the arguments it is given. Below 0.1.27 the bridge checked no Host or Origin header and no token, and read a `text/plain` body as JSON, so a page the user visits that rebinds its own name to 127.0.0.1 calls `evaluate_script`, `navigate_page`, `take_screenshot`, `click` or `fill` in the browser the bridge drives, the user's own signed-in browser where it attaches to one (CVE-2026-102343, CVSS 3.1 8.3, CWE-290, CWE-306, CWE-346 and CWE-352, GHSA-x439-jhfh-v9x2). Read in npm's tarballs: 0.1.0, the first (2026-03-27), and 0.1.26 serve `/call` with no check; 0.1.27 (2026-07-22) adds `isAllowedBridgeHost` and `isRequestOriginAllowed`, which require both headers to name loopback.",
+      "incident_references": [],
+      "limitations": "Reports npm `chrome-devtools-axi` below 0.1.27 where a version is stated: at the project root only, package.json, the MCP configs AAK-SUPPLY-001 reads, claude_desktop_config.json and the package-lock.json, pnpm-lock.yaml and yarn.lock lockfiles, a range that admits an affected version included. `latest` was 0.1.46 on 2026-12-12, so a reference that states no version, an `npx chrome-devtools-axi` launch included, is not reported. It reads the version, not whether a bridge is running or which browser it attaches to. A config that runs `chrome-devtools-axi` by name states no version and is not reported. NVD's record names the repository and no package; `aak update` asks npm which package names it, maps the record to `chrome-devtools-axi`, and AAK-KNOWN-VULN-001 then reports the same range and stands down on this rule's lines, measured on 2026-12-12. The bundled feed does not hold it. PyPI has no `chrome-devtools-axi`. The dependency is not read when it is declared in a sub-directory manifest (`packages/app/package.json`). A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
+      "maestro_references": [
+        "MAESTRO-L3"
+      ],
+      "nist_ai_600_1_references": [
+        "NIST-600-1-12"
+      ],
+      "owasp_agentic_references": [
+        "ASI02",
+        "ASI04"
+      ],
+      "owasp_ast_references": [],
+      "owasp_llm_references": [
+        "LLM03:2025",
+        "LLM06:2025"
+      ],
+      "owasp_mcp_references": [
+        "MCP07:2025",
+        "MCP04:2025"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "remediation": "Upgrade `chrome-devtools-axi` to 0.1.27 or later, pin it, and restart any bridge an older release left running. Until then do not leave a bridge running while browsing, and do not attach it to the browser profile you sign in with.",
+      "rule_id": "AAK-MCP-CHROMEDEVTOOLSAXI-CVE-2026-102343-001",
+      "sarif_name": "ChromeDevtoolsAxiBridgeDnsRebinding",
+      "severity": "high",
+      "title": "chrome-devtools-axi below 0.1.27: a web page reaches its loopback bridge by DNS rebinding and drives the browser's DevTools tools"
     },
     {
       "adversa_references": [
@@ -25127,6 +25218,55 @@
       "sarif_name": "ShariqGithubMcpGitCommandInjection",
       "severity": "medium",
       "title": "@0xshariq/github-mcp-server runs git commands built from tool arguments through a shell (no fixed release)"
+    },
+    {
+      "adversa_references": [
+        "ADV-INJECT-01"
+      ],
+      "aicm_references": [],
+      "atlas_references": [],
+      "auto_fixable": true,
+      "category": "supply-chain",
+      "cosai_mcp_references": [
+        "MCP-T3",
+        "MCP-T11"
+      ],
+      "cve_references": [
+        "CVE-2026-85735"
+      ],
+      "description": "mcp-shell-server (`mcp-shell-server` on PyPI, tumf/mcp-shell-server) is an MCP server that runs the shell commands its allowlist admits (`ALLOW_COMMANDS`, `ALLOW_PATTERNS`), with argument validation and an audit log. With `git` allowed, its git policy in `command_validator.py` rejected only some command-scoped `-c` configuration keys, so `git -c core.fsmonitor=...` or `git -c diff.external=...` in a working tree runs a program the allowlist never named, with the server's privileges. The calling agent picks the arguments, so text it reads can pick them (CVE-2026-85735, CVSS 4.0 7.7, CWE-78, CWE-88 and CWE-184, GHSA-56qh-7rgp-wfgr). Read in the sdists: 1.1.1's validator rejects only `alias.<name>=!...`, `core.pager` and `core.sshCommand`; 1.1.2 rejects every `-c` among git's options before the subcommand and in `git clone`'s, and `--config-env`, `--exec-path`, `--upload-pack`, `--receive-pack` and `ext::` URLs.",
+      "incident_references": [],
+      "limitations": "Reports PyPI `mcp-shell-server` below 1.1.2 where a version is stated: a requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry at the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or claude_desktop_config.json, a range that admits an affected version included. `latest` was 1.1.15 on 2026-12-12, so a reference that states no version is not reported. npm's `mcp-shell-server` (1.0.0 and 1.0.1, naming no repository) is another project and is not reported. It reads the version, not whether `git` is allowed, which the flaw needs. NVD's record names the repository and no package, and PyPI's metadata names no repository, so `aak update` adds nothing for it, measured. A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
+      "maestro_references": [
+        "MAESTRO-L3"
+      ],
+      "nist_ai_600_1_references": [
+        "NIST-600-1-12"
+      ],
+      "owasp_agentic_references": [
+        "ASI05",
+        "ASI04"
+      ],
+      "owasp_ast_references": [],
+      "owasp_llm_references": [
+        "LLM03:2025",
+        "LLM05:2025"
+      ],
+      "owasp_mcp_references": [
+        "MCP05:2025",
+        "MCP04:2025"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "remediation": "Upgrade `mcp-shell-server` to 1.1.2 or later and pin it. Until then leave `git` out of `ALLOW_COMMANDS` and `ALLOW_PATTERNS`.",
+      "rule_id": "AAK-MCP-SHELLSERVER-CVE-2026-85735-001",
+      "sarif_name": "McpShellServerGitConfigCommandExecution",
+      "severity": "high",
+      "title": "mcp-shell-server below 1.1.2: a git -c config key the policy does not list runs a program past the command allowlist"
     },
     {
       "adversa_references": [

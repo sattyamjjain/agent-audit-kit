@@ -532,8 +532,10 @@ def test_nvd_alone_adds_nothing_for_the_osv_records(tmp_path: Path, kind: str, n
     ("0.19.0", {CIRCLE_PATHS, CIRCLE_REMOTE}), ("0.19.1", {CIRCLE_REMOTE}), ("0.19.2", set())])
 def test_nvd_alone_reports_circleci_s_records_through_the_map_row(tmp_path: Path, version: str,
                                                                     named: set[str]) -> None:
-    """OSV holds no npm record of CVE-2026-95857 or CVE-2026-95858, only CVE records with a git
-    range: NVD's records, mapped by the reviewed row, are what report those two."""
+    """On 2026-12-11 OSV held no npm record of CVE-2026-95857 or CVE-2026-95858, only CVE records
+    with a git range: NVD's records, mapped by the reviewed row, report those two alone. (OSV
+    published GHSA-4pxc-9x5p-39fc and GHSA-xv5j-cwgj-22r4 late that day; test_cve_batch_2026_12_12_b
+    reads them.)"""
     collector = advisory_feed.Collector()
     collector.add_nvd([e for cve in ISSUES for e in _entries(cve)], None)
     collector.write(now=NOW)
