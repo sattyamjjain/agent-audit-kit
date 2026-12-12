@@ -2,7 +2,7 @@
   "name": "agent-audit-kit",
   "displayName": "AgentAuditKit",
   "description": "Security scanner for MCP-connected AI agent pipelines",
-  "version": "0.7.2",
+  "version": "0.7.3",
   "publisher": "sattyamjjain",
   "license": "Apache-2.0",
   "icon": "images/icon.png",

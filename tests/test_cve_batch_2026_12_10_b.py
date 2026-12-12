@@ -527,7 +527,7 @@ def test_what_nvd_names(cve: str, packages: list[tuple[str, str, str]]) -> None:
     assert nvd_feed.record_packages(_nvd(cve), nvd_feed.load_package_map()) == packages
 
 
-@pytest.mark.shipped_feeds
+@pytest.mark.usefixtures("feed_as_shipped_in_0_7_2")
 def test_the_bundled_feed_holds_none_of_them() -> None:
     data = json.loads(advisory_feed.BUNDLED_FEED.read_text(encoding="utf-8"))
     held = {cve for e in [*data["entries"], *data.get("nvd", [])] for cve in [e["id"], *e.get("aliases", [])]}
@@ -550,7 +550,7 @@ _POM = """<project xmlns="http://maven.apache.org/POM/4.0.0">
 """
 
 
-@pytest.mark.shipped_feeds
+@pytest.mark.usefixtures("feed_as_shipped_in_0_7_2")
 @pytest.mark.parametrize("name", ["pom.xml", "build.gradle"])
 def test_the_bundled_feed_reads_the_jenkins_plugin_coordinates(tmp_path: Path, name: str) -> None:
     """The plugin's earlier GitHub records are reported on a Maven or Gradle declaration; this one,

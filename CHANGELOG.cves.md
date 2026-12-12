@@ -18,7 +18,7 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
-## 2026-12-12 (unreleased): 9 records, 5 filed as #1416 to #1420 and 4 the watcher has not filed, 3 pinned by new rules, 1 joins the MetaMCP image rule, 4 ruled on 2026-12-11, 1 out of scope, 3 new rules
+## 2026-12-12 (v0.7.3): 9 records, 5 filed as #1416 to #1420 and 4 the watcher has not filed, 3 pinned by new rules, 1 joins the MetaMCP image rule, 4 ruled on 2026-12-11, 1 out of scope, 3 new rules
 
 The watcher filed five `cve-response` issues from 15:19:16 to 15:19:19 UTC on 2026-12-11, while
 both 2026-12-11 sections were still in review (the LM Studio section merged at 17:24 UTC that day,
@@ -170,7 +170,7 @@ CVSS is NVD's score from each record's CNA: ZDI's CVSS 3.0 for CVE-2026-133995, 
 CVSS 3.1 for CVE-2026-123885, Pydantic's for CVE-2026-149781, VulnCheck's for CVE-2026-149104,
 and VulDB's for CVE-2026-149043 and CVE-2026-149044, all CVSS 3.1.
 
-## 2026-12-11 (unreleased): 3 records filed as #1404 to #1406 and 49 the watcher has not filed, 6 pinned by new rules, 25 left to the advisory feed, 7 not reported, 14 out of scope, 6 new rules
+## 2026-12-11 (v0.7.3): 3 records filed as #1404 to #1406 and 49 the watcher has not filed, 6 pinned by new rules, 25 left to the advisory feed, 7 not reported, 14 out of scope, 6 new rules
 
 Each record is read on 2026-12-11 against NVD's API record, the vendor's or GitHub's advisory, the
 source at the release tags, the wheels and npm tarballs, the image tags on GHCR, and OSV. NVD's
@@ -629,7 +629,7 @@ answered 404 on 2026-12-11, PyPI and npm have no `cyberstrikeai`, and NVD names 
 CVSS is the CVSS 3.1 score in NVD's record where it has one, and its CVSS 4.0 score for
 CVE-2026-95856, CVE-2026-95855 and CVE-2026-95858, their only ones.
 
-## 2026-12-11 (unreleased): LM Studio's two records reported from the installed app under `aak scan --machine`, one the watcher has not filed and #1154 re-judged, 3 new rules
+## 2026-12-11 (v0.7.3): LM Studio's two records reported from the installed app under `aak scan --machine`, one the watcher has not filed and #1154 re-judged, 3 new rules
 
 Both records are read on 2026-12-11 against NVD's API records (saved unedited under
 tests/fixtures/nvd_cna), ZDI's and VulnCheck's advisories, LM Studio's release notes and the CISA
@@ -969,7 +969,7 @@ repository.
 
 CVSS is the CVSS 3.1 score in NVD's record, which each of the 19 has.
 
-## 2026-12-10 (unreleased): 5 records filed as #1389 to #1393 and 17 the watcher has not filed, 8 pinned by new rules, 5 joined to the new context-mode rule, a MetaMCP and a SiYuan record joined to their image rules, 3 left to the advisory feed, 4 out of scope, 8 new rules
+## 2026-12-10 (v0.7.3): 5 records filed as #1389 to #1393 and 17 the watcher has not filed, 8 pinned by new rules, 5 joined to the new context-mode rule, a MetaMCP and a SiYuan record joined to their image rules, 3 left to the advisory feed, 4 out of scope, 8 new rules
 
 Each record is read on 2026-12-10 against NVD's API record, the vendor's or GitHub's advisory, the
 source at the release tags, the wheels and npm tarballs, the image tags on Docker Hub and GHCR, and
@@ -1285,7 +1285,7 @@ bundled feed does not hold it.
 CVSS is the CVSS 3.1 score in NVD's record where it has one, and its CVSS 4.0 score for
 CVE-2026-108391 and CVE-2026-77625, their only ones.
 
-## 2026-12-09 (unreleased): 3 records the watcher has not filed and one it filed as #358, NocoDB's two MCP records and a fast-mcp-telegram advisory pinned, Gortex out of scope, a pin for an older mcp-server-fetch record and an image row for a CRITICAL Kubernetes rule, 4 new rules
+## 2026-12-09 (v0.7.3): 3 records the watcher has not filed and one it filed as #358, NocoDB's two MCP records and a fast-mcp-telegram advisory pinned, Gortex out of scope, a pin for an older mcp-server-fetch record and an image row for a CRITICAL Kubernetes rule, 4 new rules
 
 Each record is read on 2026-12-09 against NVD's API record where there is one, the vendor's
 advisory, the source at the release tags, the wheels and npm tarballs, the image tags on Docker
@@ -1415,7 +1415,7 @@ CVSS is the CVSS 3.1 score in NVD's record where it has one, the advisory's CVSS
 CVE-2026-47388, its only one, and the vendor advisory's CVSS 3.1 score for CVE-2026-87003, which
 NVD has not published. GHSA-5572-g2vw-qp6f has no score.
 
-## 2026-12-09 (unreleased): 6 records the watcher has not filed and 4 re-judged, flyto-core's joined to its two rules, ArcadeDB and SurrealDB pinned by image, 1 new rule
+## 2026-12-09 (v0.7.3): 6 records the watcher has not filed and 4 re-judged, flyto-core's joined to its two rules, ArcadeDB and SurrealDB pinned by image, 1 new rule
 
 NVD published five of the six flyto-core records on 29 Jul and one on 14 Oct; the watcher never
 filed them, and they were found unledgered on 2026-12-09. Run offline on them with its caps
