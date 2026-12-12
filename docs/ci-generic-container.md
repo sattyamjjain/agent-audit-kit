@@ -17,7 +17,7 @@ The canonical run. The image's entrypoint is the CLI, so arguments go straight
 to it:
 
 ```bash
-docker run --rm -v "$PWD":/project ghcr.io/sattyamjjain/agent-audit-kit:0.7.2 \
+docker run --rm -v "$PWD":/project ghcr.io/sattyamjjain/agent-audit-kit:0.7.3 \
   scan /project --format sarif -o /project/aak.sarif --fail-on high
 ```
 
@@ -26,7 +26,7 @@ Buildkite plugin below do) needs that entrypoint cleared. To pin what you run,
 read the digest of the tag once and check its attestation:
 
 ```bash
-docker buildx imagetools inspect ghcr.io/sattyamjjain/agent-audit-kit:0.7.2
+docker buildx imagetools inspect ghcr.io/sattyamjjain/agent-audit-kit:0.7.3
 gh attestation verify oci://ghcr.io/sattyamjjain/agent-audit-kit@sha256:<digest> \
   --repo sattyamjjain/agent-audit-kit \
   --signer-workflow sattyamjjain/agent-audit-kit/.github/workflows/build-and-attest.yml
@@ -50,7 +50,7 @@ steps:
       - aak-junit.xml
     plugins:
       - docker#v5.14.0:
-          image: ghcr.io/sattyamjjain/agent-audit-kit:0.7.2
+          image: ghcr.io/sattyamjjain/agent-audit-kit:0.7.3
           entrypoint: ""
           shell: ["/bin/sh", "-e", "-c"]
 ```
@@ -67,7 +67,7 @@ phases:
     runtime-versions:
       python: 3.12
     commands:
-      - pip install "agent-audit-kit==0.7.2"
+      - pip install "agent-audit-kit==0.7.3"
   build:
     commands:
       - mkdir -p reports
@@ -89,7 +89,7 @@ A step whose `name` is the image runs its entrypoint, the CLI, with `args`:
 
 ```yaml
 steps:
-  - name: ghcr.io/sattyamjjain/agent-audit-kit:0.7.2
+  - name: ghcr.io/sattyamjjain/agent-audit-kit:0.7.3
     args: [scan, /workspace, --format, sarif, -o, /workspace/aak.sarif,
            --extra-report, junit=/workspace/aak-junit.xml, --fail-on, high]
 artifacts:
@@ -116,7 +116,7 @@ JUnit file in the build's **Tests** tab:
       image: python:3.12-slim
       shell: Sh
       command: |
-        pip install "agent-audit-kit==0.7.2"
+        pip install "agent-audit-kit==0.7.3"
         agent-audit-kit scan . --format sarif -o aak.sarif --extra-report junit=aak-junit.xml --fail-on high
       reports:
         type: JUnit

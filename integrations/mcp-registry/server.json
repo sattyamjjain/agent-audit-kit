@@ -3,7 +3,7 @@
   "name": "io.github.sattyamjjain/agent-audit-kit",
   "title": "AgentAuditKit",
   "description": "Offline security scanner for MCP servers, agent configs, hooks, skills and plugins.",
-  "version": "0.7.2",
+  "version": "0.7.3",
   "repository": {
     "url": "https://github.com/sattyamjjain/agent-audit-kit",
     "source": "github"
@@ -14,7 +14,7 @@
       "registryType": "pypi",
       "registryBaseUrl": "https://pypi.org",
       "identifier": "agent-audit-kit",
-      "version": "0.7.2",
+      "version": "0.7.3",
       "runtimeHint": "uvx",
       "transport": {
         "type": "stdio"
@@ -32,7 +32,7 @@
     },
     {
       "registryType": "oci",
-      "identifier": "ghcr.io/sattyamjjain/agent-audit-kit:0.7.2",
+      "identifier": "ghcr.io/sattyamjjain/agent-audit-kit:0.7.3",
       "runtimeHint": "docker",
       "transport": {
         "type": "stdio"

@@ -1,12 +1,12 @@
 {
   "name": "agent-audit-kit",
-  "version": "0.7.2",
+  "version": "0.7.3",
   "description": "Offline security checks for agent configuration: MCP servers, hooks, skills, plugins and instruction files.",
   "mcpServers": {
     "agent-audit-kit": {
       "command": "uvx",
       "args": [
-        "agent-audit-kit==0.7.2",
+        "agent-audit-kit==0.7.3",
         "mcp",
         "serve"
       ]

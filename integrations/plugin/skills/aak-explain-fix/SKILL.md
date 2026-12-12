@@ -2,10 +2,10 @@
 name: aak-explain-fix
 description: Explain an agent-audit-kit finding and fix it. Shows what the rule detects and why, previews the automatic fix as a diff, applies it only when the user agrees, and re-checks the file. Use when the user asks about an AAK rule id such as AAK-MCP-001, or wants a finding from an agent-audit-kit scan fixed.
 license: Apache-2.0
-compatibility: Needs uv, or agent-audit-kit==0.7.2 installed and on PATH. Through uv the package is downloaded once, on first use; every check after that runs offline.
-allowed-tools: Bash(uvx agent-audit-kit==0.7.2 rule show:*) Bash(uvx agent-audit-kit==0.7.2 check-file:*) Bash(uvx agent-audit-kit==0.7.2 fix --dry-run --diff:*) Bash(agent-audit-kit rule show:*) Bash(agent-audit-kit check-file:*) Bash(agent-audit-kit fix --dry-run --diff:*) Bash(agent-audit-kit --version) Read
+compatibility: Needs uv, or agent-audit-kit==0.7.3 installed and on PATH. Through uv the package is downloaded once, on first use; every check after that runs offline.
+allowed-tools: Bash(uvx agent-audit-kit==0.7.3 rule show:*) Bash(uvx agent-audit-kit==0.7.3 check-file:*) Bash(uvx agent-audit-kit==0.7.3 fix --dry-run --diff:*) Bash(agent-audit-kit rule show:*) Bash(agent-audit-kit check-file:*) Bash(agent-audit-kit fix --dry-run --diff:*) Bash(agent-audit-kit --version) Read
 metadata:
-  aak-version: "0.7.2"
+  aak-version: "0.7.3"
 ---
 
 # Explain and fix a finding
@@ -16,7 +16,7 @@ from the project root. Below, RULE-ID and FILE stand for the two.
 
 If `uvx` is not found and `agent-audit-kit --version` reports the version pinned
 below, run each command with `agent-audit-kit` in place of
-`uvx agent-audit-kit==0.7.2`. Otherwise tell the user what to install and stop.
+`uvx agent-audit-kit==0.7.3`. Otherwise tell the user what to install and stop.
 Do not install anything yourself.
 
 ## Steps
@@ -24,7 +24,7 @@ Do not install anything yourself.
 1. Explain the rule:
 
    ```bash
-   uvx agent-audit-kit==0.7.2 rule show RULE-ID
+   uvx agent-audit-kit==0.7.3 rule show RULE-ID
    ```
 
    Say what it detects and why it matters, how to fix it, and what it does not
@@ -33,13 +33,13 @@ Do not install anything yourself.
 2. Check the file as it is now, to get the finding's line, evidence and `fix`:
 
    ```bash
-   uvx agent-audit-kit==0.7.2 check-file FILE --format compact
+   uvx agent-audit-kit==0.7.3 check-file FILE --format compact
    ```
 
 3. Preview the automatic fix:
 
    ```bash
-   uvx agent-audit-kit==0.7.2 fix --dry-run --diff --rule RULE-ID --file FILE
+   uvx agent-audit-kit==0.7.3 fix --dry-run --diff --rule RULE-ID --file FILE
    ```
 
    It changes nothing. Show the diff it prints. When it prints that no fix
@@ -50,7 +50,7 @@ Do not install anything yourself.
    which asks for permission:
 
    ```bash
-   uvx agent-audit-kit==0.7.2 fix --rule RULE-ID --file FILE
+   uvx agent-audit-kit==0.7.3 fix --rule RULE-ID --file FILE
    ```
 
    or make the edit by hand, following the remediation.

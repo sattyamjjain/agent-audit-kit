@@ -5,14 +5,14 @@
   },
   "metadata": {
     "description": "Offline security checks for agent configuration: MCP servers, hooks, skills, plugins and instruction files.",
-    "version": "0.7.2"
+    "version": "0.7.3"
   },
   "plugins": [
     {
       "name": "agent-audit-kit",
       "source": "./",
       "description": "Offline security checks for agent configuration: MCP servers, hooks, skills, plugins and instruction files.",
-      "version": "0.7.2"
+      "version": "0.7.3"
     }
   ]
 }

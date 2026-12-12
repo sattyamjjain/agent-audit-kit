@@ -190,7 +190,7 @@ aak scan . --fail-on high
 On GitHub, the Action runs the same scan and writes SARIF for code scanning:
 
 ```yaml
-- uses: sattyamjjain/agent-audit-kit@v0.7.2
+- uses: sattyamjjain/agent-audit-kit@v0.7.3
   with:
     fail-on: high
 ```

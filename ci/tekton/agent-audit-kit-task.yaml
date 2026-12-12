@@ -2,7 +2,7 @@
 #
 # Apply it from a release tag:
 #
-#   kubectl apply -f https://raw.githubusercontent.com/sattyamjjain/agent-audit-kit/v0.7.2/ci/tekton/agent-audit-kit-task.yaml
+#   kubectl apply -f https://raw.githubusercontent.com/sattyamjjain/agent-audit-kit/v0.7.3/ci/tekton/agent-audit-kit-task.yaml
 #
 # and run it in a Pipeline after the task that checks the repository out into
 # the `source` workspace. The `scan` step writes aak.sarif and aak-junit.xml
@@ -32,7 +32,7 @@ spec:
     - name: image
       type: string
       description: The AgentAuditKit image, tagged by release (pin a digest with @sha256:).
-      default: "ghcr.io/sattyamjjain/agent-audit-kit:0.7.2"
+      default: "ghcr.io/sattyamjjain/agent-audit-kit:0.7.3"
     - name: path
       type: string
       description: The directory to scan, relative to the workspace.

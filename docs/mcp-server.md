@@ -57,7 +57,7 @@ and merges it with the servers already there.
 Claude Code:
 
 ```bash
-claude mcp add --scope project agent-audit-kit -- uvx agent-audit-kit@0.7.2 mcp serve
+claude mcp add --scope project agent-audit-kit -- uvx agent-audit-kit@0.7.3 mcp serve
 ```
 
 Codex (`.codex/config.toml`, or `~/.codex/config.toml`):
@@ -65,32 +65,32 @@ Codex (`.codex/config.toml`, or `~/.codex/config.toml`):
 ```toml
 [mcp_servers.agent-audit-kit]
 command = "uvx"
-args = ["agent-audit-kit@0.7.2", "mcp", "serve"]
+args = ["agent-audit-kit@0.7.3", "mcp", "serve"]
 ```
 
 VS Code (`.vscode/mcp.json`):
 
 ```json
-{"servers": {"agent-audit-kit": {"type": "stdio", "command": "uvx", "args": ["agent-audit-kit@0.7.2", "mcp", "serve"]}}}
+{"servers": {"agent-audit-kit": {"type": "stdio", "command": "uvx", "args": ["agent-audit-kit@0.7.3", "mcp", "serve"]}}}
 ```
 
 Cursor (`.cursor/mcp.json`), Gemini CLI (`.gemini/settings.json`) and Kiro
 (`.kiro/settings/mcp.json`) take the same `mcpServers` map:
 
 ```json
-{"mcpServers": {"agent-audit-kit": {"command": "uvx", "args": ["agent-audit-kit@0.7.2", "mcp", "serve"]}}}
+{"mcpServers": {"agent-audit-kit": {"command": "uvx", "args": ["agent-audit-kit@0.7.3", "mcp", "serve"]}}}
 ```
 
 OpenCode (`opencode.json`):
 
 ```json
-{"mcp": {"agent-audit-kit": {"type": "local", "command": ["uvx", "agent-audit-kit@0.7.2", "mcp", "serve"], "enabled": true}}}
+{"mcp": {"agent-audit-kit": {"type": "local", "command": ["uvx", "agent-audit-kit@0.7.3", "mcp", "serve"], "enabled": true}}}
 ```
 
 With Docker, mount the project read-only and pass its path inside the container:
 
 ```bash
-docker run -i --rm -v "$PWD":/project:ro ghcr.io/sattyamjjain/agent-audit-kit:0.7.2 mcp serve --root /project
+docker run -i --rm -v "$PWD":/project:ro ghcr.io/sattyamjjain/agent-audit-kit:0.7.3 mcp serve --root /project
 ```
 
 The MCP Registry entry is `io.github.sattyamjjain/agent-audit-kit`
