@@ -827,9 +827,10 @@ def test_the_published_dates_come_from_the_saved_records() -> None:
 
 
 def _unreleased() -> list[str]:
+    # Up to 0.7.3's heading, as the earlier batch tests read up to 0.7.2's: the release that
+    # ships these lines moves them under its own heading, and they must still be found there.
     text = (REPO / "CHANGELOG.md").read_text(encoding="utf-8")
-    start = text.index("## [Unreleased]")
-    return text[start:text.index("\n## [", start + 1)].splitlines()
+    return text[text.index("## [Unreleased]"):text.index("## [0.7.3]")].splitlines()
 
 
 def test_the_changelog_names_the_new_rules_and_the_rest() -> None:
