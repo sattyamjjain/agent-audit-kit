@@ -1,0 +1,10 @@
+{
+  "catalogVersion": "2026.12.11",
+  "dateReleased": "2026-12-11T20:18:40.5654Z",
+  "read_at": "2026-12-12T12:17:42Z",
+  "source": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
+  "count": 1,
+  "vulnerabilities": [
+    {"cveID": "CVE-2026-140097", "vendorProject": "Vite", "product": "Vite", "dateAdded": "2026-12-11", "dueDate": "2026-12-14", "knownRansomwareCampaignUse": "Unknown", "ghsa": ["GHSA-p4f5-76q4-ffq7"]}
+  ]
+}

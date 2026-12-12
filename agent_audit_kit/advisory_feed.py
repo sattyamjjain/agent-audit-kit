@@ -49,8 +49,8 @@ vulnerabilities. For each package a record names:
   vector is not scored. The score is the record's: vLLM's GHSA-h3rc-j82p-2c3h
   carries GitHub's 8.1 (AC:H), while NVD scored the same CVE 9.8.
 
-A cached file larger than `MAX_FEED_BYTES` keeps only HIGH and CRITICAL records
-and records that in `severity_floor`.
+A cached file larger than `MAX_FEED_BYTES` keeps only HIGH and CRITICAL records,
+and those CISA lists as known exploited, and records that in `severity_floor`.
 
 The bundled file
 ----------------
@@ -64,11 +64,16 @@ scanner's pin tables name, and the agent, MCP and model-runtime names
 or a typosquat of an agent-host dependency), the `@modelcontextprotocol` npm
 scope, and the packages earlier bundles held that the lane does not admit (the
 script's `EXTRA_PACKAGES`: MLflow, SurrealDB, lmdeploy, ...). On 2026-12-06 that
-was 3,298 OSV, 708 NVD and 25 launch entries for 443 packages, 1.6 MB. It is
-written in the cached form
+was 3,298 OSV, 708 NVD and 25 launch entries for 443 packages, 1.6 MB. From
+0.7.4 it also keeps, in any package, every entry the KEV catalog lists (see
+"Known exploited"): on 2026-12-12 that added 299 OSV and 5 NVD entries in 210
+packages outside the lane (Drupal, Struts, Jenkins, Salt, CefSharp, Vite, ...),
+143,167 bytes, for 3,785 OSV, 790 NVD and 34 launch entries, 1,890,565 bytes. It
+is written in the cached form
 (`entries`) and kept under `BUNDLED_ADVISORY_MAX_BYTES` of the script by the same
-cut to HIGH and CRITICAL. Through 0.6.39 it held five OSV records as OSV
-returned them (`records`), which `parse_feed` still reads.
+cut to HIGH and CRITICAL, which keeps the KEV-listed entries too. Through 0.6.39
+it held five OSV records as OSV returned them (`records`), which `parse_feed`
+still reads.
 
 NVD's CNA records
 -----------------
@@ -90,6 +95,30 @@ cached feed written before AAK read a list (0.6.29 wrote neither `nvd` nor
 `launch`) has no key for it, and the bundled list stands in for that one until
 `aak update` writes it (`AdvisoryFeed.bundled_lists`).
 
+Known exploited
+---------------
+On 0.7.3 a project that locked vite 8.3.6 gave no vite finding, offline or after
+`aak update --ecosystems npm`, though CISA had added Vite's CVE-2026-140097 to its
+Known Exploited Vulnerabilities catalog on 11 Dec 2026 with a due date of 14 Dec:
+the feed rated each record by CVSS or GitHub's label and never read KEV. A slim
+copy of CISA's catalog (`KEV_URL`) now sits beside the feed: `kev.json` in
+`AAK_HOME`, which `aak update` writes with one GET, else the bundled
+`data/kev.json`, which `scripts/refresh_bundled_kev.py` writes at each release
+cut. Per entry it keeps `cveID`, `vendorProject`, `product`, `dateAdded`,
+`dueDate`, `knownRansomwareCampaignUse` and the GHSA ids its `notes` name, with
+the catalog's `catalogVersion`, `dateReleased` and when AAK read it (`read_at`).
+
+An advisory is KEV-listed when any of its ids, aliases included, is an entry's
+`cveID` or one of its GHSA ids; NVD's own `cisaExploitAdd` and `cisaActionDue`,
+which `nvd_feed` keeps on the entries it converts, stand in when the catalog does
+not list the CVE. Such an advisory's `level` is CRITICAL whatever its score (its
+`severity` stays the record's, which `label` names), and its label ends with
+"; CISA KEV, added <dateAdded>, due <dueDate>", the wording the runtime advisory
+table uses, and "; ransomware use known" when CISA says so. A feed `aak update`
+writes records the catalog it read in `kev_catalog`. A missing or unreadable
+catalog leaves every advisory at its own severity; `known_vulns` then files one
+INFO note (`KevCatalog.problem`).
+
 One flaw, several ids
 ---------------------
 A PYSEC record and its GHSA twin describe one flaw, and both are in the PyPI
@@ -107,6 +136,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import re
 import tempfile
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
@@ -141,6 +171,19 @@ _RANGE_TYPES = ("ECOSYSTEM", "SEMVER")
 #: semver 2.0 after a leading `v` is dropped, which `malicious_feed.version_order`
 #: gives every scheme but PyPI.
 LAUNCH = "launch"
+
+#: CISA's Known Exploited Vulnerabilities catalog, which `aak update` reads with one GET.
+KEV_URL = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+BUNDLED_KEV: Path = Path(__file__).parent / "data" / "kev.json"
+KEV_FILE_NAME = "kev.json"
+#: The largest catalog `aak update` reads and the largest kev.json a scan reads: the
+#: catalog was 1,937,523 bytes, 1,826 entries, on 2026-12-12.
+KEV_MAX_BYTES = 20_000_000
+#: Seconds `aak update` waits for the catalog.
+KEV_TIMEOUT = 120.0
+_KEV_DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
+_KEV_CVE_RE = re.compile(r"CVE-\d{4}-\d{4,}")
+_GHSA_RE = re.compile(r"(?<![0-9A-Za-z-])GHSA-[0-9a-z]{4}-[0-9a-z]{4}-[0-9a-z]{4}(?![0-9A-Za-z])", re.I)
 
 
 def cache_path() -> Path:
@@ -357,10 +400,19 @@ class Advisory:
     modified: str
     url: str
     source: str = "osv"               # "osv", or "nvd" for a CNA record NVD carries
+    kev_added: str | None = None      # the day CISA's KEV catalog added the flaw, when it lists it
+    kev_due: str | None = None        # the catalog's due date
+    kev_ransomware: bool = False      # the catalog says ransomware campaigns use it ("Known")
 
     @property
     def ids(self) -> frozenset[str]:
         return frozenset((self.id,) + self.aliases)
+
+    @property
+    def level(self) -> str:
+        """The severity a finding on this advisory carries: CRITICAL when CISA's KEV
+        catalog lists the flaw as exploited, whatever its score, else `severity`."""
+        return "CRITICAL" if self.kev_added else self.severity
 
     @property
     def cves(self) -> tuple[str, ...]:
@@ -401,10 +453,20 @@ class Advisory:
                 return row.last_affected
         return None
 
+    def kev_text(self) -> str:
+        """`; CISA KEV, added 2026-12-11, due 2026-12-14` for a KEV-listed advisory,
+        as the runtime advisory table words it, with `; ransomware use known` when
+        the catalog says so; "" for any other."""
+        if not self.kev_added:
+            return ""
+        due = f", due {self.kev_due}" if self.kev_due else ""
+        return f"; CISA KEV, added {self.kev_added}{due}" + ("; ransomware use known" if self.kev_ransomware else "")
+
     def label(self) -> str:
         """The advisory's ids and score as a finding names them:
         `GHSA-h3rc-j82p-2c3h (CVE-2026-115915, CVSS 3.x 8.1)`, or for an NVD
-        entry `CVE-2026-110186 (NVD CNA record, CVSS 3.x 9.8)`."""
+        entry `CVE-2026-110186 (NVD CNA record, CVSS 3.x 9.8)`, ending with
+        `kev_text` for a KEV-listed one."""
         if self.scored_by in ("cvss3", "nvd-cvss3") and self.score is not None:
             rated = f"CVSS 3.x {self.score:.1f}"
         elif self.scored_by == "github":
@@ -415,7 +477,7 @@ class Advisory:
             rated = "unscored"
         ids = sorted(self.aliases, key=lambda i: (not i.startswith("CVE-"), i))
         origin = ["NVD CNA record"] if self.source == "nvd" else []
-        return f"{self.id} ({', '.join(origin + ids + [rated])})"
+        return f"{self.id} ({', '.join(origin + ids + [rated])}{self.kev_text()})"
 
 
 def _grouped(rows: list[Advisory]) -> tuple[Advisory, ...]:
@@ -459,7 +521,14 @@ def _advisory(ecosystem: str, raw: dict[str, Any]) -> Advisory:
         modified=str(raw.get("modified") or ""),
         url=str(raw.get("url") or ""),
         source="nvd" if raw.get("source") == "nvd" else "osv",
+        kev_added=_kev_date(raw.get("kev_added")),
+        kev_due=_kev_date(raw.get("kev_due")) if _kev_date(raw.get("kev_added")) else None,
     )
+
+
+def _kev_date(value: object) -> str | None:
+    """A KEV date as the catalog writes it (`2026-12-11`), or None for anything else."""
+    return value if isinstance(value, str) and _KEV_DATE_RE.fullmatch(value) else None
 
 
 @dataclass(frozen=True)
@@ -473,8 +542,9 @@ class LaunchAdvisory:
     images: tuple[str, ...]           # image names, lower case
 
 
-def _launch_advisory(raw: dict[str, Any]) -> LaunchAdvisory | None:
-    """A launch entry as parsed; None for one with no id, name or `match`."""
+def _launch_advisory(raw: dict[str, Any], kev: KevCatalog | None = None) -> LaunchAdvisory | None:
+    """A launch entry as parsed, marked when `kev` lists it; None for one with no
+    id, name or `match`."""
     match = raw.get("match")
     if not isinstance(raw.get("id"), str) or not raw["id"] or not isinstance(raw.get("name"), str):
         return None
@@ -485,8 +555,9 @@ def _launch_advisory(raw: dict[str, Any]) -> LaunchAdvisory | None:
         return tuple(v.strip().lower() for v in _strings(match.get(key)) if v.strip())
 
     repo = raw.get("repo")
+    advisory = _advisory(LAUNCH, raw)
     return LaunchAdvisory(
-        advisory=_advisory(LAUNCH, raw),
+        advisory=kev.mark(advisory) if kev is not None else advisory,
         repo=repo.strip().lower() if isinstance(repo, str) else "",
         commands=names("commands"),
         go_modules=names("go_modules"),
@@ -519,6 +590,287 @@ def without_osv_twins(
     return kept, len(nvd_rows) - len(kept)
 
 
+# ---- CISA's Known Exploited Vulnerabilities catalog ----------------------------------------------
+
+
+class KevUpdateError(RuntimeError):
+    """A read of CISA's catalog that failed; the copy scans read is kept."""
+
+
+@dataclass(frozen=True)
+class KevEntry:
+    """One entry of CISA's catalog, as the slim copy keeps it."""
+
+    cve: str
+    vendor: str
+    product: str
+    added: str               # `dateAdded`, 2026-12-11
+    due: str                 # `dueDate`, "" when the entry has none
+    ransomware: str          # `knownRansomwareCampaignUse`: "Known" or "Unknown"
+    ghsas: tuple[str, ...]   # the GHSA ids the entry's notes name
+
+
+def _kev_key(ident: str) -> str:
+    """An id as the catalog index holds it: a CVE in upper case, a GHSA id as
+    GitHub writes it (`GHSA-` then lower case)."""
+    text = ident.strip()
+    if text[:5].upper() == "GHSA-":
+        return "GHSA-" + text[5:].lower()
+    return text.upper()
+
+
+@dataclass(frozen=True)
+class KevCatalog:
+    """The catalog a scan reads: its version, when CISA released it and AAK read it,
+    and its entries by CVE and GHSA id. Empty, with `problem` saying why, when no
+    copy could be read."""
+
+    catalog_version: str = ""
+    date_released: str = ""
+    read_at: str = ""
+    origin: str = ""         # "cached", "bundled", or "" when none was read
+    path: str = ""
+    entries: int = 0
+    by_id: dict[str, KevEntry] = field(default_factory=dict, compare=False, repr=False)
+    problem: str = ""        # why no copy was read; "" when one was
+    key: tuple[Any, ...] = ()  # what `load_feed` caches a feed against: the file read, its mtime and size
+
+    def entry_for(self, ids: Iterable[str]) -> KevEntry | None:
+        """The catalog entry for any of `ids`, the earliest added when several are."""
+        found = [self.by_id[key] for key in {_kev_key(i) for i in ids if isinstance(i, str)} if key in self.by_id]
+        return min(found, key=lambda row: (row.added, row.cve)) if found else None
+
+    def mark(self, advisory: Advisory) -> Advisory:
+        """The advisory with the catalog's dates when the catalog lists it; as it is
+        otherwise, keeping any KEV dates its own entry carries (NVD's)."""
+        row = self.entry_for(advisory.ids)
+        if row is None:
+            return advisory
+        return replace(advisory, kev_added=row.added, kev_due=row.due or None, kev_ransomware=row.ransomware == "Known")
+
+    def summary(self) -> str:
+        """What a report says about the catalog: `2026.12.11, the bundled copy, released 2026-12-11`."""
+        if self.problem:
+            return f"not read ({self.problem})"
+        released = f", released {self.date_released[:10]}" if self.date_released else ""
+        return f"{self.catalog_version or 'unknown version'}, the {self.origin} copy{released}"
+
+
+def _kev_ghsas(row: dict[str, Any]) -> tuple[str, ...]:
+    """The GHSA ids of one catalog row: the slim copy's `ghsa` list, else the ones
+    CISA's `notes` name."""
+    listed = row.get("ghsa")
+    if isinstance(listed, list):
+        found = [v for v in listed if isinstance(v, str) and _GHSA_RE.fullmatch(v)]
+    else:
+        notes = row.get("notes")
+        found = _GHSA_RE.findall(notes) if isinstance(notes, str) else []
+    return tuple(sorted({_kev_key(v) for v in found}))
+
+
+def _kev_rows(data: dict[str, Any]) -> list[KevEntry]:
+    rows: list[KevEntry] = []
+    for raw in _dicts(data.get("vulnerabilities")):
+        cve, added = raw.get("cveID"), raw.get("dateAdded")
+        if not (isinstance(cve, str) and _KEV_CVE_RE.fullmatch(cve.strip().upper()) and _kev_date(added)):
+            continue  # an entry without an id or a date names nothing a finding can say
+        due = _kev_date(raw.get("dueDate")) or ""
+        rows.append(KevEntry(
+            cve=cve.strip().upper(),
+            vendor=str(raw.get("vendorProject") or "").strip(),
+            product=str(raw.get("product") or "").strip(),
+            added=str(added),
+            due=due,
+            ransomware=str(raw.get("knownRansomwareCampaignUse") or "").strip(),
+            ghsas=_kev_ghsas(raw),
+        ))
+    return rows
+
+
+def parse_kev(data: object, origin: str, path: Path) -> KevCatalog:
+    """A catalog from CISA's JSON or the slim copy `slim_kev` writes (the same keys,
+    fewer of them); FeedError when it is not one. An entry with no CVE id or no
+    `dateAdded` is skipped, so one bad entry costs only itself."""
+    if not isinstance(data, dict) or not isinstance(data.get("vulnerabilities"), list):
+        raise FeedError("not a KEV catalog: no `vulnerabilities` list")
+    version = data.get("catalogVersion")
+    if not isinstance(version, str) or not version.strip():
+        raise FeedError("not a KEV catalog: no `catalogVersion`")
+    by_id: dict[str, KevEntry] = {}
+    rows = _kev_rows(data)
+    for row in rows:
+        for key in (row.cve, *row.ghsas):
+            held = by_id.get(key)
+            if held is None or (row.added, row.cve) < (held.added, held.cve):
+                by_id[key] = row
+    return KevCatalog(
+        catalog_version=version.strip(),
+        date_released=str(data.get("dateReleased") or ""),
+        read_at=str(data.get("read_at") or ""),
+        origin=origin,
+        path=str(path),
+        entries=len(rows),
+        by_id=by_id,
+    )
+
+
+def slim_kev(data: object, read_at: str) -> dict[str, Any]:
+    """The slim copy of CISA's catalog that kev.json holds: `catalogVersion`,
+    `dateReleased`, `read_at`, and per entry `cveID`, `vendorProject`, `product`,
+    `dateAdded`, `dueDate`, `knownRansomwareCampaignUse` and `ghsa` (the GHSA ids
+    its notes name), sorted by CVE id so a refresh reads as a diff.
+
+    Raises:
+        FeedError: `data` is not a catalog (`parse_kev`).
+    """
+    parse_kev(data, "cached", Path(KEV_FILE_NAME))
+    assert isinstance(data, dict)
+    rows = sorted(_kev_rows(data), key=lambda row: (row.cve, row.added))
+    return {
+        "catalogVersion": str(data["catalogVersion"]).strip(),
+        "dateReleased": str(data.get("dateReleased") or ""),
+        "read_at": read_at,
+        "source": KEV_URL,
+        "count": len(rows),
+        "vulnerabilities": [{
+            "cveID": row.cve, "vendorProject": row.vendor, "product": row.product, "dateAdded": row.added,
+            "dueDate": row.due, "knownRansomwareCampaignUse": row.ransomware, "ghsa": list(row.ghsas),
+        } for row in rows],
+    }
+
+
+def render_kev(document: dict[str, Any]) -> bytes:
+    """kev.json's bytes: a top-level key a line and one catalog entry a line."""
+    lines = ["{"]
+    items = list(document.items())
+    for index, (key, value) in enumerate(items):
+        comma = "," if index < len(items) - 1 else ""
+        if isinstance(value, list) and value:
+            lines.append(f"  {json.dumps(key)}: [")
+            lines.extend(f"    {json.dumps(item, ensure_ascii=False)}{',' if i < len(value) - 1 else ''}"
+                         for i, item in enumerate(value))
+            lines.append(f"  ]{comma}")
+        else:
+            lines.append(f"  {json.dumps(key)}: {json.dumps(value, ensure_ascii=False)}{comma}")
+    lines.append("}")
+    return ("\n".join(lines) + "\n").encode("utf-8")
+
+
+def kev_cache_path() -> Path:
+    """Where `aak update` keeps the catalog, beside the advisory feed in `paths.aak_home()`."""
+    return aak_home() / KEV_FILE_NAME
+
+
+def _read_capped(path: Path, cap: int) -> bytes:
+    """A regular file of at most `cap` bytes, read once; ValueError for a larger one."""
+    with path.open("rb") as handle:
+        body = handle.read(cap + 1)
+    if len(body) > cap:
+        raise ValueError(f"{path.name} is larger than {cap:,} bytes")
+    return body
+
+
+_LOADED_KEV: dict[tuple[str, int, int], KevCatalog] = {}
+
+
+def _load_kev(path: Path, origin: str) -> KevCatalog:
+    st = path.stat()
+    key = (str(path), st.st_mtime_ns, st.st_size)
+    cached = _LOADED_KEV.get(key)
+    if cached is not None:
+        return cached
+    catalog = replace(parse_kev(json.loads(_read_capped(path, KEV_MAX_BYTES)), origin, path), key=(origin, *key))
+    if len(_LOADED_KEV) >= 2:
+        _LOADED_KEV.clear()
+    _LOADED_KEV[key] = catalog
+    return catalog
+
+
+def load_kev() -> KevCatalog:
+    """The cached catalog when it exists and parses, else the bundled one; an empty
+    catalog naming the problem when neither can be read. Never touches the network."""
+    cached = kev_cache_path()
+    if cached.is_file():
+        try:
+            return _load_kev(cached, "cached")
+        except (OSError, ValueError, RecursionError):
+            pass
+    try:
+        return _load_kev(BUNDLED_KEV, "bundled")
+    except FileNotFoundError:
+        problem = f"{BUNDLED_KEV.name} is missing from the installed package and no cached copy parses"
+    except (OSError, ValueError, RecursionError) as exc:
+        problem = f"{BUNDLED_KEV.name} does not parse ({type(exc).__name__}: {exc}) and no cached copy does"
+    return KevCatalog(problem=problem, key=("missing", problem))
+
+
+def _default_kev_opener() -> Callable[..., Any]:
+    """`urllib.request.urlopen`, looked up at call time (the tests replace it)."""
+    import urllib.request
+
+    return urllib.request.urlopen
+
+
+def fetch_kev(opener: Callable[..., Any] | None = None, timeout: float = KEV_TIMEOUT,
+              now: datetime | None = None) -> dict[str, Any]:
+    """CISA's catalog, read with one GET of `KEV_URL`, as the slim copy `slim_kev`
+    writes. Network; called by `aak update` and scripts/refresh_bundled_kev.py, never
+    by a scan.
+
+    Raises:
+        KevUpdateError: The request failed, the answer was over `KEV_MAX_BYTES`, or it
+            is not a catalog.
+    """
+    import urllib.error
+    import urllib.request
+
+    from agent_audit_kit import __version__
+
+    open_url = opener or _default_kev_opener()
+    request = urllib.request.Request(KEV_URL, headers={"User-Agent": f"agent-audit-kit/{__version__}",
+                                                       "Accept": "application/json"})
+    try:
+        with open_url(request, timeout=timeout) as response:
+            body = response.read(KEV_MAX_BYTES + 1)
+    except urllib.error.HTTPError as exc:
+        raise KevUpdateError(f"{KEV_URL} answered HTTP {exc.code}") from exc
+    except (urllib.error.URLError, OSError, ValueError) as exc:
+        raise KevUpdateError(f"{type(exc).__name__}: {exc}") from exc
+    if len(body) > KEV_MAX_BYTES:
+        raise KevUpdateError(f"the catalog is larger than {KEV_MAX_BYTES:,} bytes")
+    try:
+        data = json.loads(body)
+        return slim_kev(data, (now or datetime.now(timezone.utc)).strftime("%Y-%m-%dT%H:%M:%SZ"))
+    except (ValueError, RecursionError) as exc:
+        raise KevUpdateError(f"the answer is not CISA's catalog ({type(exc).__name__}: {exc})") from exc
+
+
+def write_kev(document: dict[str, Any], target: Path | None = None) -> KevCatalog:
+    """Write the slim catalog atomically to `target` (`kev_cache_path()`); the old
+    file stays on any failure. Returns the catalog as a scan reads it.
+
+    Raises:
+        OSError: The file could not be written.
+        FeedError: The document would not parse as a catalog (nothing is written).
+    """
+    body = render_kev(document)
+    target = target or kev_cache_path()
+    parse_kev(json.loads(body), "cached", target)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    fd, name = tempfile.mkstemp(prefix=".kev-", suffix=".json", dir=target.parent)
+    temporary = Path(name)
+    try:
+        with os.fdopen(fd, "wb") as out:
+            out.write(body)
+            out.flush()
+            os.fsync(out.fileno())
+        os.replace(temporary, target)
+    except BaseException:
+        temporary.unlink(missing_ok=True)
+        raise
+    return parse_kev(json.loads(body), "cached", target)
+
+
 def _window_text(window: object) -> str:
     """`2026-07-02 to 2026-10-30` for a stored NVD window, "" for none."""
     if not isinstance(window, dict):
@@ -544,6 +896,7 @@ class AdvisoryFeed:
     nvd_window: str = ""  # "2026-07-02 to 2026-10-30" when the NVD entries were read for a window
     launch: tuple[LaunchAdvisory, ...] = ()
     bundled_lists: tuple[str, ...] = ()  # lists a cached feed predates, read from the bundled one
+    kev: KevCatalog = field(default_factory=KevCatalog)  # CISA's catalog, read beside the feed
     _built: dict[tuple[str, str], tuple[Advisory, ...]] = field(default_factory=dict, compare=False, repr=False)
 
     def names(self, ecosystem: str) -> AbstractSet[str]:
@@ -555,7 +908,8 @@ class AdvisoryFeed:
         key = (ecosystem, canonical_name(ecosystem, name))
         built = self._built.get(key)
         if built is None:
-            built = _grouped([_advisory(ecosystem, raw) for raw in self.raw.get(ecosystem, {}).get(key[1], ())])
+            grouped = _grouped([_advisory(ecosystem, raw) for raw in self.raw.get(ecosystem, {}).get(key[1], ())])
+            built = tuple(self.kev.mark(row) for row in grouped)
             self._built[key] = built
         return built
 
@@ -572,10 +926,13 @@ class AdvisoryFeed:
             out["nvdWindow"] = self.nvd_window
         if self.bundled_lists:
             out["bundledLists"] = ", ".join(self.bundled_lists)
+        if self.kev.catalog_version or self.kev.problem:
+            out["kevCatalog"] = self.kev.summary()
         return out
 
 
-def parse_feed(data: object, origin: str, path: Path, fallback: dict[str, Any] | None = None) -> AdvisoryFeed:
+def parse_feed(data: object, origin: str, path: Path, fallback: dict[str, Any] | None = None,
+               kev: KevCatalog | None = None) -> AdvisoryFeed:
     """A feed from its parsed JSON; FeedError when it is not one.
 
     A document lists converted `entries` (the cached form) or OSV `records` as
@@ -584,10 +941,13 @@ def parse_feed(data: object, origin: str, path: Path, fallback: dict[str, Any] |
     `launch` entries. An entry for a registry the feed does not cover, or without
     an id or a name, is skipped, so one bad entry costs only itself. A list the
     document has no key for is read from `fallback` (the bundled feed, for a
-    cached one written before AAK read that list).
+    cached one written before AAK read that list). `kev`, the catalog `load_kev`
+    read, marks the advisories it lists (see the module's "Known exploited"); a
+    feed parsed without one marks none but the NVD entries that carry NVD's dates.
     """
     if not isinstance(data, dict):
         raise FeedError("not an advisory feed")
+    catalog = kev if kev is not None else KevCatalog()
     borrowed: list[str] = []
     if fallback is not None:
         for key in ("nvd", "launch"):
@@ -619,17 +979,19 @@ def parse_feed(data: object, origin: str, path: Path, fallback: dict[str, Any] |
         severity_floor=floor if floor in SEVERITIES else "",
         raw=index,
         nvd_window=_window_text(data.get("nvd_window")),
-        launch=tuple(row for row in map(_launch_advisory, _dicts(data.get("launch"))) if row is not None),
+        launch=tuple(row for row in (_launch_advisory(raw, catalog) for raw in _dicts(data.get("launch")))
+                     if row is not None),
         bundled_lists=tuple(borrowed),
+        kev=catalog,
     )
 
 
-_LOADED: dict[tuple[str, int, int], AdvisoryFeed] = {}
+_LOADED: dict[tuple[Any, ...], AdvisoryFeed] = {}
 
 
-def _load(path: Path, origin: str) -> AdvisoryFeed:
+def _load(path: Path, origin: str, kev: KevCatalog) -> AdvisoryFeed:
     st = path.stat()
-    key = (str(path), st.st_mtime_ns, st.st_size)
+    key = (str(path), st.st_mtime_ns, st.st_size, kev.key)
     cached = _LOADED.get(key)
     if cached is not None:
         return cached
@@ -639,7 +1001,7 @@ def _load(path: Path, origin: str) -> AdvisoryFeed:
     if origin == "cached" and isinstance(data, dict) and not ("nvd" in data and "launch" in data):
         bundled = json.loads(BUNDLED_FEED.read_text(encoding="utf-8"))
         fallback = bundled if isinstance(bundled, dict) else None
-    feed = parse_feed(data, origin, path, fallback)
+    feed = parse_feed(data, origin, path, fallback, kev)
     if len(_LOADED) >= 2:
         _LOADED.clear()
     _LOADED[key] = feed
@@ -647,18 +1009,20 @@ def _load(path: Path, origin: str) -> AdvisoryFeed:
 
 
 def load_feed() -> AdvisoryFeed:
-    """The cached feed when it exists and parses, else the bundled one.
+    """The cached feed when it exists and parses, else the bundled one, with the KEV
+    catalog `load_kev` reads beside it.
 
     Never touches the network. Each file is parsed once per process for as long
-    as it is unchanged.
+    as it and the catalog are unchanged.
     """
+    kev = load_kev()
     cached = cache_path()
     if cached.is_file():
         try:
-            return _load(cached, "cached")
+            return _load(cached, "cached", kev)
         except (OSError, ValueError):
             pass
-    return _load(BUNDLED_FEED, "bundled")
+    return _load(BUNDLED_FEED, "bundled", kev)
 
 
 def feed_summary() -> dict[str, str]:
@@ -722,6 +1086,16 @@ class Collector:
         self.nvd_note = ""  # where the NVD half came from, as the feed's `source` says it
         self.read: tuple[str, ...] = ADVISORY_ECOSYSTEMS  # the registries whose exports were read
         self.kept_bundled: tuple[str, ...] = ()  # registries whose entries came from the bundled file
+        #: CISA's catalog this rebuild read (or kept): named in the feed's `kev_catalog`, and its
+        #: entries kept through a cut to HIGH and CRITICAL. None records nothing.
+        self.kev: KevCatalog | None = None
+
+    def kev_listed(self, entry: dict[str, Any]) -> bool:
+        """Does `kev`, or the entry's own NVD dates, mark the entry as known exploited?"""
+        if _kev_date(entry.get("kev_added")):
+            return True
+        ids = [entry.get("id"), *_strings(entry.get("aliases"))]
+        return self.kev is not None and self.kev.entry_for(i for i in ids if isinstance(i, str)) is not None
 
     def add(self, ecosystem: str, record: dict[str, Any]) -> None:
         self.entries.extend(advisory_entries(record, ecosystem))
@@ -839,17 +1213,22 @@ class Collector:
                 source += f"; for {', '.join(self.kept_bundled)}, the entries bundled with agent-audit-kit"
             if self.nvd_note:
                 source += f"; {self.nvd_note}, where OSV has no record of the CVE"
+        catalog = ({"catalogVersion": self.kev.catalog_version, "dateReleased": self.kev.date_released}
+                   if self.kev is not None and self.kev.catalog_version else None)
         document: dict[str, Any] = {"generated_at": generated, "source": source, **(extra or {}),
+                                    **({"kev_catalog": catalog} if catalog else {}),
                                     "severity_floor": "", "entries": entries, "nvd": nvd, "launch": launch,
                                     "nvd_window": self.nvd_window}
         body = render(document)
         full_size = len(body)
         if full_size > limit:
-            kept = [e for e in entries if e["severity"] in ("HIGH", "CRITICAL")]
-            kept_nvd = [e for e in nvd if e.get("severity") in ("HIGH", "CRITICAL")]
-            kept_launch = [e for e in launch if e.get("severity") in ("HIGH", "CRITICAL")]
-            document.update(severity_floor="HIGH", entries=kept, nvd=kept_nvd, launch=kept_launch,
-                            source=source + f"; HIGH and CRITICAL only, the full feed being {full_size:,} bytes")
+            def kept_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+                return [e for e in rows if e.get("severity") in ("HIGH", "CRITICAL") or self.kev_listed(e)]
+
+            document.update(severity_floor="HIGH", entries=kept_rows(entries), nvd=kept_rows(nvd),
+                            launch=kept_rows(launch),
+                            source=source + f"; HIGH and CRITICAL only, and any CISA lists as known exploited, "
+                                            f"the full feed being {full_size:,} bytes")
             body = render(document)
         parse_feed(json.loads(body), "cached", cache_path())  # refuse to write what a scan could not read
         return Built(document, body, full_size, twins)

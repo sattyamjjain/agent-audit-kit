@@ -18,6 +18,38 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-12 (unreleased): 1 record the watcher has not filed, left to the advisory feed, which now reads CISA's KEV catalog
+
+CISA added Vite's CVE-2026-140097 to its Known Exploited Vulnerabilities catalog on 2026-12-11
+(catalog 2026.12.11, due 2026-12-14). The watcher files records for the packages the pin tables
+name, and npm `vite` is none of them, so it filed nothing. Read on 2026-12-12 against NVD's API
+record (saved unedited under tests/fixtures/nvd_cna), GitHub's repository advisory through its API,
+CISA's catalog, OSV and npm; each claim is measured in tests/test_known_vulns_kev.py and
+tests/test_nvd_monorepo_packages.py.
+
+### CVE-2026-140097 (not filed): left to the advisory feed
+
+**Vite gets no pin: AAK-KNOWN-VULN-001 reports it CRITICAL with CISA's dates, offline from the
+bundled feed and after `aak update`.** GitHub's record (CVSS 4.0 9.1, CWE-116,
+GHSA-p4f5-76q4-ffq7): from 4.0.0 until 6.4.6, 7.3.8, 8.1.7, 8.2.5 and 8.3.7, and below 1.5.1 in
+vite-plus, a development server exposed to the network embeds module identifiers taken from the
+request into the JavaScript it generates without escaping them, so a remote attacker can read
+local files and run code in the dev-server process. NVD's record carries CISA's listing
+(`cisaExploitAdd` 2026-12-11, `cisaActionDue` 2026-12-14) and names vendor `vitejs`, products
+`vite` and `vite-plus`, and no package; OSV answered 404 for the GHSA and lists nothing for npm
+vite 8.3.6. On 0.7.3 a vite 8.3.6 lockfile gave no vite finding, offline or after
+`aak update --ecosystems npm`. A reviewed row of data/cna_package_map.json now maps vitejs / vite
+to npm `vite`, whose `latest` names github.com/vitejs/vite, directory packages/vite; vite-plus gets
+no row, since npm's `vite-plus` names voidzero-dev/vite-plus and github.com/vitejs/vite-plus does
+not exist. The bundled feed keeps the entry though vite is outside the agent lane, because CISA
+lists it. A front-end build tool with no MCP or agent path of its own: no pin.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-140097 | 9.1 (4.0) | `vite` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 4.0.0 below 6.4.6, 7.x below 7.3.8, 8.0 below 8.1.7, 8.2 below 8.2.5 and 8.3 below 8.3.7 at CRITICAL, naming CISA's KEV dates, from NVD's record through the reviewed map row, offline and after `aak update`, measured. npm `vite-plus` is not mapped. No pin. | not filed |
+
+CVSS is GitHub's CVSS 4.0 score in NVD's record, which carries no CVSS 3.x vector.
+
 ## 2026-12-12 (v0.7.3): 9 records, 5 filed as #1416 to #1420 and 4 the watcher has not filed, 3 pinned by new rules, 1 joins the MetaMCP image rule, 4 ruled on 2026-12-11, 1 out of scope, 3 new rules
 
 The watcher filed five `cve-response` issues from 15:19:16 to 15:19:19 UTC on 2026-12-11, while

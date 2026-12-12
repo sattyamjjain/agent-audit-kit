@@ -4,11 +4,11 @@
 
 | Field | Value |
 |---|---|
-| Severity | The advisory's: CRITICAL from CVSS 9.0, HIGH from 7.0, MEDIUM below that; INFO for a range |
+| Severity | The advisory's: CRITICAL from CVSS 9.0, HIGH from 7.0, MEDIUM below that; CRITICAL whatever its score when CISA's KEV catalog lists it; INFO for a range |
 | Category | `SUPPLY_CHAIN` |
 | Shipped | v0.6.29 |
 | Scanner | `agent_audit_kit/scanners/known_vulns.py` |
-| Feed | `agent_audit_kit/advisory_feed.py`, NVD's CNA records through `agent_audit_kit/nvd_feed.py` |
+| Feed | `agent_audit_kit/advisory_feed.py`, NVD's CNA records through `agent_audit_kit/nvd_feed.py`, CISA's KEV catalog (`kev.json`) |
 | OWASP MCP | MCP04:2025 (Software Supply Chain Attacks & Dependency Tampering) |
 | OWASP Agentic | ASI04 (Agentic Supply Chain Vulnerabilities) |
 
@@ -97,9 +97,13 @@ which copy was read and when it was generated.
   pins name, agent, MCP and model-runtime names (a name token such as `mcp`,
   `agent`, `langchain`, `gradio` or `vllm`, a compound such as `mcpserver`), the
   `@modelcontextprotocol` npm scope, and a reviewed list of packages earlier
-  copies held (MLflow, anyio, SurrealDB, lmdeploy and others). It stays under
-  2.5 MB, and a release is not published when its copy is more than 2 days older
-  than its tag. Through 0.6.39 the bundled copy held only the five OSV records and
+  copies held (MLflow, anyio, SurrealDB, lmdeploy and others). Outside that lane it
+  keeps every advisory entry CISA's Known Exploited Vulnerabilities catalog lists, in
+  any package and any registry the feed reads (that entry, not the package's other
+  advisories), so a flaw attackers already use is reported offline. It stays under
+  2.5 MB (over it, HIGH, CRITICAL and KEV-listed entries are kept), and a release is
+  not published when its copy, or its copy of the KEV catalog, is more than 2 days
+  older than its tag. Through 0.6.39 the bundled copy held only the five OSV records and
   fifteen NVD entries named under [Related advisories](#related-advisories).
   Without `aak update`, an advisory for a package outside the lane, or one
   published after the release, is not known.
@@ -141,14 +145,18 @@ a vendor and product, not a package.
   map, `agent_audit_kit/data/cna_package_map.json`, whose repository is the
   CNA's `repo`, or whose vendor and product are the CNA's. A row is added only
   after checking that the package's own page on pypi.org or npmjs.com names the
-  same repository. On 2026-12-11 the map has ten rows, among them IBM's
+  same repository. On 2026-12-12 the map has eleven rows, among them IBM's
   "Langflow OSS" (PyPI `langflow`), the repositories sindresorhus/open and
   modelcontextprotocol/inspector (npm `open` and `@modelcontextprotocol/inspector`),
   VulDB's "samanhappy MCPHub" (npm `@samanhappy/mcphub`), and four GitHub
   repositories whose advisories name no package: CircleCI-Public/mcp-server-circleci
   (npm `@circleci/mcp-server-circleci`), agentfront/enclave (npm `@enclave-vm/core`
   and `enclave-vm`, the same sandbox under its two names, so its records map to
-  both) and opena2a-org/agent-identity-management (npm `@opena2a/aim-sdk`).
+  both) and opena2a-org/agent-identity-management (npm `@opena2a/aim-sdk`), and
+  vitejs/vite (npm `vite`, which the repository keeps in `packages/vite`), added on
+  2026-12-12 for Vite's KEV-listed record. The same record names vitejs / vite-plus, which no row
+  maps: npm's `vite-plus` names voidzero-dev/vite-plus, and github.com/vitejs/vite-plus
+  does not exist.
 - **A repository and no package.** GitHub's CNA writes a repository's owner as
   the vendor and its name as the product, and often no package until GitHub
   reviews the advisory. For such a record of GitHub's that maps to nothing above,
@@ -165,7 +173,13 @@ a vendor and product, not a package.
   `@iflow-mcp/ymw0407-auth-fetch-mcp` beside `auth-fetch-mcp`). One that names a
   folder of the repository (npm's `repository.directory`, a PyPI link to
   `/tree/<ref>/<path>`) is printed too: it is one part of a repository that may
-  publish several, and the record may be about another. On 2026-12-11 the only
+  publish several, and the record may be about another. The exception is the package
+  named as the record's product and kept in a folder of that name: when exactly one
+  accepted package's name and folder's last segment both equal the product (compared
+  without case), none at the root is accepted and none was left unread, it maps, however
+  many other folders were accepted. Without its row, Vite's KEV-listed record maps that
+  way to npm `vite` (`packages/vite`), beside `create-vite` (`packages/create-vite`),
+  which does not. On 2026-12-11 the only
   package for Misskey's record about its server was `misskey-js`, the SDK in
   misskey-dev/misskey's `packages/misskey-js`, and Termix's and Gortex's records
   likewise found only a plugin SDK and a TypeScript decoder. A repository
@@ -175,7 +189,12 @@ a vendor and product, not a package.
   update (`aak update --registry-lookups N`, the most severe and newest records
   first; 0 skips it), reads no answer over 10,000,000 bytes, and keeps each
   answer in `AAK_HOME` for 30 days, in a cache file it reads only up to
-  20,000,000 bytes (past that, every repository is asked again). Scans never ask.
+  20,000,000 bytes (past that, every repository is asked again). An npm package
+  document over the cap is read in two parts, each under it: its releases from npm's
+  abbreviated document (`Accept: application/vnd.npm.install-v1+json`) and its
+  repository from `/<name>/latest`; npm's full `vite` was 39,064,262 bytes on
+  2026-12-12, the abbreviated one 2,378,132. Either part missing or over the cap leaves
+  the package not read. Scans never ask.
 - A record that maps to no package is counted and dropped, and `aak update`
   prints how many and the ten (vendor, product) pairs that most often mapped to
   nothing, then, on a line of their own, those of GitHub's records OSV does not
@@ -238,6 +257,36 @@ The score is the record's own. vLLM's record carries GitHub's vector
 (`AV:N/AC:H/...`, 8.1), so vLLM 0.31.1 is HIGH, although NVD scored the same flaw
 9.8.
 
+## Known exploited (CISA KEV)
+
+An advisory that CISA's Known Exploited Vulnerabilities catalog
+lists is CRITICAL whatever its score, and the finding names the day CISA added it and
+the due date, with "ransomware use known" when CISA says so. On 0.7.3 a vite 8.3.6
+lockfile gave no vite finding, offline or after `aak update --ecosystems npm`, though
+CISA added Vite's dev-server flaw to the catalog on 11 Dec 2026 with a due date of
+14 Dec (see [Related advisories](#related-advisories)).
+
+- **Where the catalog comes from.** `aak update` reads it with one GET of
+  `https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json`
+  (about 2 MB) and keeps a slim copy, `kev.json`, beside the advisory feed in
+  `AAK_HOME`: per entry the CVE id, vendor, product, the date added, the due date,
+  CISA's ransomware field and the GHSA ids its notes name, with the catalog's version
+  and release time. A scan reads that copy, else the one bundled with the release,
+  which each release cut refreshes (`scripts/refresh_bundled_kev.py`, first in `make
+  bundled-feeds`); the copy travels through `aak update --export` and `--import`. When
+  the read fails, `aak update` keeps the copy scans read, says so and exits 2.
+- **How an advisory matches.** By any of its ids and aliases: a `cveID` of the
+  catalog, or a GHSA id its notes name. An NVD entry also carries NVD's own
+  `cisaExploitAdd` and `cisaActionDue`, which count when the catalog copy predates
+  the listing.
+- **What stays.** A level that says the release is uncertain is kept and names KEV
+  too: INFO for a range that admits affected and unaffected releases. Where a
+  version-pin rule reports the CVE on the same line below CRITICAL, it no longer
+  stands this finding down (see [Version pins](#version-pins)).
+- **When no copy can be read**, the scan files one INFO AAK-INTERNAL-SCANNER-FAIL
+  note naming the problem, so `aak scan` exits 1 as incomplete unless
+  `--allow-scanner-failure`, and every advisory keeps its own severity.
+
 ## Version pins
 
 A hand-written pin is a judgement someone read the advisory for. Where another
@@ -247,7 +296,10 @@ severity, only that rule's finding is kept: on 2026-10-29, 82 of the 134
 pin-table rows named a CVE that OSV also lists. Elsewhere this rule still
 reports, for instance in a lockfile below the root, which the pin table does not
 read, in an installed `dist-info`, which no pin reads, or where a configuration
-rule cites the CVE on another line of the file.
+rule cites the CVE on another line of the file. A KEV-listed advisory is CRITICAL, so
+a pin below CRITICAL beside it no longer stands it down: LiteLLM 1.83.8 in a uv.lock
+gets both its version pin (HIGH) and this rule's CRITICAL finding naming CISA's listing
+of 18 Nov 2026.
 
 ## How to fix
 
@@ -283,6 +335,7 @@ references: the rule reports whatever advisory the feed holds.
 | Go github.com/diillson/chatcli v1.159.0 up to v1.215.2, the same flaw in ChatCLI's MCP OAuth login | CVE-2026-123271 | none (GHSA-95vg-3r9c-2v5q is a repository advisory only) | yes, from VulnCheck's record in NVD (CVSS 3.x 8.0), read 2026-11-07 |
 | crates.io surrealdb 3.1.0 up to 3.3.0, an MCP session takeover with a low-privilege token | CVE-2026-121419 | none (GHSA-pgh9-49q4-hqcx is a repository advisory only) | yes, from VulnCheck's record in NVD (CVSS 3.x 8.1), read 2026-11-07 |
 | InternLM LMDeploy 0.9.0 through 0.18.0, no fixed release | CVE-2026-119706 | a git commit-range record only, none for PyPI `lmdeploy` | yes, from VulnCheck's record in NVD, which names the package by packageURL (CVSS 3.x 9.8) |
+| npm vite from 4.0.0 below 6.4.6, 7.3.8, 8.1.7, 8.2.5 and 8.3.7, on CISA's KEV catalog from 11 Dec 2026 (read 2026-12-12) | CVE-2026-140097 | none (OSV answered 404 for GHSA-p4f5-76q4-ffq7) | yes, from GitHub's record in NVD through the reviewed vitejs / vite row, kept by the KEV lane outside the agent lane (CVSS 4.0 9.1, CRITICAL) |
 
 A finding on the vLLM one reads:
 
@@ -291,10 +344,20 @@ uv.lock resolves vllm 0.31.1, which GHSA-h3rc-j82p-2c3h (CVE-2026-115915, CVSS 3
 lists as affected; it is fixed in 0.32.0 (https://osv.dev/vulnerability/GHSA-h3rc-j82p-2c3h).
 ```
 
-and one on a Langflow record NVD carries:
+one on a Langflow record NVD carries:
 
 ```text
 uv.lock resolves langflow 1.12.8, which CVE-2026-110186 (NVD CNA record, CVSS 3.x 9.8)
 lists as affected; the advisory lists no fixed release, and 1.12.8 as the last affected
 one (https://nvd.nist.gov/vuln/detail/CVE-2026-110186).
+```
+
+and one on Vite's CVE-2026-140097, which CISA added to its Known Exploited
+Vulnerabilities catalog on 11 Dec 2026, read from NVD's record through the reviewed
+vitejs / vite row and kept in the bundled feed by the KEV lane:
+
+```text
+package-lock.json resolves vite 8.3.6, which CVE-2026-140097 (NVD CNA record, NVD rates it
+CRITICAL; CISA KEV, added 2026-12-11, due 2026-12-14) lists as affected; it is fixed in 8.3.7
+(https://nvd.nist.gov/vuln/detail/CVE-2026-140097).
 ```

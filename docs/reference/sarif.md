@@ -82,8 +82,10 @@ was built), `source` (where its data came from) and `origin` (`bundled` or
 `cached`) for every feed; for the malicious-release feed `entries` (how many) and,
 on the bundled copy, `checkedAt` (when its refresh last checked every advisory);
 for the advisory feed `nvdWindow` (the dates of the NVD records it holds),
-`severityFloor` (the lowest severity kept, when a large feed was cut) and
-`bundledLists` (lists an older cached copy lacks, read from the bundled one);
+`severityFloor` (the lowest severity kept, when a large feed was cut),
+`bundledLists` (lists an older cached copy lacks, read from the bundled one) and
+`kevCatalog` (the copy of CISA's Known Exploited Vulnerabilities catalog read
+beside it: its version, which copy and when CISA released it, or `not read (...)`);
 and for those two feeds `ageDays` (such as `6.1`, or `unknown`, counted from the
 later of `generatedAt` and `checkedAt`) and `stale` (`true` past
 `--max-feed-age`). A feed that could not be read has `error` in place of

@@ -77,7 +77,16 @@ omniauth's from 2.0.0.pre.rc1 takes 2.0.0.rc1 and a Composer 2.7.1-pl sits above
 A finding names the advisory,
 its CVE ids, the release and the fix, and carries the advisory's severity:
 CRITICAL from CVSS 9.0, HIGH from 7.0, MEDIUM otherwise (see
-`advisory_feed.record_severity`), INFO for a range. One finding per file,
+`advisory_feed.record_severity`), INFO for a range. An advisory CISA's Known
+Exploited Vulnerabilities catalog lists (`advisory_feed`, "Known exploited") is
+CRITICAL whatever its score, and its label names the day CISA added it and the
+due date. On 0.7.3 a vite 8.3.6 lockfile gave no vite finding, offline or after
+`aak update`, though CISA had listed Vite's CVE-2026-140097 on 11 Dec 2026. A
+level that says the release is uncertain is kept and names KEV too: INFO for a
+range that admits affected and unaffected releases, -003's MEDIUM for a launch
+that may fetch a fixed one. When no copy of the catalog can be read, the scan
+files one INFO note (`_helpers.refuse`, AAK-INTERNAL-SCANNER-FAIL) and reports
+every advisory at its own severity. One finding per file,
 package and advisory, at the first entry that resolves an affected release. Where
 a uv.lock or poetry.lock shows a package pinning that release exactly, the finding says
 the fix needs an override, or, for the project's own pin, says to raise it. A fix
@@ -102,12 +111,13 @@ from pathlib import Path
 from typing import Any, Callable
 
 from agent_audit_kit import surfaces
+from agent_audit_kit import advisory_feed
 from agent_audit_kit.advisory_feed import Advisory, AdvisoryFeed, load_feed
 from agent_audit_kit.malicious_feed import canonical_name, version_order
 from agent_audit_kit.models import Finding, Severity
 
 from ._dependency_pins import read_text
-from ._helpers import MCP_SERVER_KEYS, loads_json, make_finding, shown_path
+from ._helpers import MCP_SERVER_KEYS, loads_json, make_finding, refuse, shown_path
 from ._launcher_caches import npx_cached, resolved, uv_cached
 from ._launchers import is_registry_spec, launch_head
 from ._ecosystem_deps import entries, read_limit, verb
@@ -334,7 +344,7 @@ def _lockfile_findings(
                 f"affected{_fix(advisory, version)}{_override_note(parents, name, version)}"
                 f"{_feed_note(feed, advisory)}{note}",
                 line,
-                advisory.severity,
+                advisory.level,
             ))
     return findings
 
@@ -409,7 +419,7 @@ def _declaration_findings(
             evidence = (f"every release `{declaration.text}` in {path.name} admits is one "
                         f"{advisory.label()} lists as affected{_below(advisory)}")
         seen.add((advisory.id, declaration.text))
-        findings.append(_finding(rel, evidence + _feed_note(feed, advisory), line, advisory.severity))
+        findings.append(_finding(rel, evidence + _feed_note(feed, advisory), line, advisory.level))
     name = canonical_name(ecosystem, declaration.name)
     if partial and name not in resolved.get((path.parent, ecosystem), ()) and ("", declaration.text) not in seen:
         seen.add(("", declaration.text))
@@ -509,7 +519,7 @@ def _launch_findings(
         if not overlap:
             continue  # the range admits no release the advisory lists
         seen.add(key)
-        level = advisory.severity if _open_ended(advisory) or (spans is not None and overlap == spans) else "MEDIUM"
+        level = advisory.level if _open_ended(advisory) or (spans is not None and overlap == spans) else "MEDIUM"
         findings.append(_finding(
             rel,
             f"{head} {state}, and {advisory.label()} lists {declaration.name} {_affected_text(advisory)} "
@@ -549,7 +559,7 @@ def _installed_findings(project_root: Path, feed: AdvisoryFeed, scanned: set[str
                     f"which {advisory.label()} lists as affected{_fix(advisory, version)}"
                     f"{_feed_note(feed, advisory)}",
                     line,
-                    advisory.severity,
+                    advisory.level,
                 ))
     return findings
 
@@ -573,7 +583,7 @@ def _cache_findings(feed: AdvisoryFeed, scanned: set[str], reported: set[Path]) 
                 f"which {advisory.label()} lists as affected{_fix(advisory, cached.version)}; a launch that pins no "
                 f"release can run it{_feed_note(feed, advisory)}",
                 cached.line,
-                advisory.severity,
+                advisory.level,
             ))
     return findings
 
@@ -598,6 +608,10 @@ def scan(
         root, absolute for a cache or a user's config outside it).
     """
     feed = load_feed()
+    if feed.kev.problem:
+        # One INFO note (AAK-INTERNAL-SCANNER-FAIL) for the scan, not one per finding.
+        refuse(advisory_feed.BUNDLED_KEV, f"CISA's KEV catalog could not be read: {feed.kev.problem}, so an "
+               "advisory CISA lists as known exploited is reported at its own severity, not CRITICAL")
     findings: list[Finding] = []
     scanned: set[str] = set()
     resolved: dict[tuple[Path, str], set[str]] = {}  # (directory, registry) -> packages a lockfile there resolves

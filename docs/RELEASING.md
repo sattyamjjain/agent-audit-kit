@@ -14,15 +14,18 @@ hook). Most surfaces are anchor-pinned. **One surface is not** — see §3.
   it derives from `pyproject.toml`. It used to be a hardcoded literal, so every
   release hand-edited a test file — and the assertion could only disagree with a
   bump that had already happened, never catch a missed one.
-- Run `make bundled-feeds` (network: about 300 MB from OSV plus NVD's last 120
-  days; the advisory half took 14 minutes without `NVD_API_KEY` on 2026-12-06) and commit both
+- Run `make bundled-feeds` (network: CISA's KEV catalog, about 2 MB, then about
+  300 MB from OSV plus NVD's last 120 days; the advisory half took 14 minutes
+  without `NVD_API_KEY` on 2026-12-06) and commit `agent_audit_kit/data/kev.json`,
   `agent_audit_kit/data/malicious_releases.json` and
   `agent_audit_kit/data/advisories.json`. A fresh install scans against these
-  copies; 0.6.39 shipped an advisory feed nearly 22 days older than its tag. If the
+  copies; 0.6.39 shipped an advisory feed nearly 22 days older than its tag. The
+  KEV catalog goes first: the advisory refresh reads it to keep every KEV-listed
+  record, and prints how many entries and bytes that adds. If the
   malicious-feed step prints a `REVIEW` line (its lane cap held packages back),
   run it again until it does not, or `checked_at` stays where it was. Then
-  `make bundled-feeds-check`: it fails when either file is more than 2 days
-  older than HEAD's commit, as the Bundled feeds fresh at tag job will on the
+  `make bundled-feeds-check`: it fails when any of the three files is more than 2
+  days older than HEAD's commit, as the Bundled feeds fresh at tag job will on the
   tag, so merge and tag within 2 days of the refresh. The benchmarks read the
   committed snapshot in `benchmarks/feed_snapshot`, so the refresh moves no
   published figure.

@@ -69,8 +69,17 @@ In this order, never from a name alone:
    repository (npm's `repository.directory`, a `/tree/<ref>/<path>` link): it is
    one part of a repository that may publish several, and on 11 Dec 2026 the one
    package for misskey-dev/misskey's record about its server was `misskey-js`,
-   the SDK in its `packages/misskey-js`. A repository whose candidates name no
-   repository at all is counted unverifiable.
+   the SDK in its `packages/misskey-js`. The exception is a monorepo's package
+   named as the record's product and kept in a folder of that name: when exactly
+   one accepted package's name and folder's last segment both equal the product,
+   compared case-folded, no accepted package sits at the root and none was left
+   unread, it maps (how = "registry-repo-folder"), whatever other folders were
+   accepted. vitejs/vite's CVE-2026-140097 (CISA KEV, 11 Dec 2026) names product
+   `vite`; npm's `vite` names `packages/vite` of the repository, and npm's
+   `create-vite` (`packages/create-vite`) is accepted beside it, so `vite` maps
+   and `create-vite` does not; `misskey-js` is not named `misskey` and is still
+   printed. A repository whose candidates name no repository at all is counted
+   unverifiable.
 
    The step asks nothing about a record whose CVE OSV already lists (`known`).
    On 11 Dec 2026 NVD held 10,347 records of GitHub's modified in 120 days;
@@ -81,7 +90,10 @@ In this order, never from a name alone:
    of the most severe and newest records first, the rest left for the next
    update; at most `REGISTRY_MAX_CANDIDATES` (5) search hits read a repository,
    the rest listed unread; answers over `REGISTRY_MAX_BYTES` (10,000,000) not
-   read; each answer cached under `paths.aak_home()` for `REGISTRY_CACHE_DAYS`
+   read, except an npm package document, whose releases are then read from npm's
+   abbreviated document and its repository from `/<name>/latest`, each under the
+   same cap (npm's `vite` was 39,064,262 bytes in full on 12 Dec 2026, 2,378,132
+   abbreviated); each answer cached under `paths.aak_home()` for `REGISTRY_CACHE_DAYS`
    (30), in a file read only up to `REGISTRY_CACHE_MAX_BYTES` (20,000,000). A
    failed read costs only its repository, which the next update asks again.
 
@@ -139,7 +151,11 @@ another type (a git commit) is not read:
 Severity is the record's CVSS 3.x score computed from its vector
 (`advisory_feed.cvss3_base_score`, NVD's own Primary metric before a CNA's),
 else the 4.0 metric's `baseSeverity` label, else MEDIUM; `scored_by` says which
-(`nvd-cvss3`, `nvd-label`, or "").
+(`nvd-cvss3`, `nvd-label`, or ""). A record CISA lists as known exploited carries
+NVD's copy of the listing, `cisaExploitAdd` and `cisaActionDue`, and its entries
+keep them as `kev_added` and `kev_due` (`nvd_kev`): NVD's CVE-2026-140097, Vite's,
+carried 2026-12-11 and 2026-12-14 on 2026-12-12. A scan reads them as KEV dates
+where the catalog beside the feed does not list the CVE.
 
 What `aak update` reads
 -----------------------
@@ -884,6 +900,7 @@ def _launch_entries(launched: dict[tuple[str, str], tuple[LaunchRow, list[Range]
             "versions": sorted(set(listed)),
             "fixed": [r.fixed for r in unique if r.fixed is not None],
             **{key: common[key] for key in ("severity", "score", "scored_by", "modified", "url", "source", "cna")},
+            **_kev_dates(common),
             "mapped_by": "map",
             "repo": row.repo,
             "match": {"commands": list(row.commands), "go_modules": list(row.go_modules), "images": list(row.images)},
@@ -964,6 +981,7 @@ def record_entries(vuln: dict[str, Any], rows: Iterable[MapRow], tally: Tally | 
         "url": f"https://nvd.nist.gov/vuln/detail/{ident}",
         "source": "nvd",
         "cna": str(cve.get("sourceIdentifier") or ""),
+        **nvd_kev(cve),
     }
     out: list[dict[str, Any]] = []
     for (ecosystem, _), (name, how, found, versions) in sorted(packages.items()):
@@ -983,6 +1001,7 @@ def record_entries(vuln: dict[str, Any], rows: Iterable[MapRow], tally: Tally | 
             "url": common["url"],
             "source": "nvd",
             "cna": common["cna"],
+            **_kev_dates(common),
             "mapped_by": how,
         })
     launch_out = _launch_entries(launched, common)
@@ -990,6 +1009,28 @@ def record_entries(vuln: dict[str, Any], rows: Iterable[MapRow], tally: Tally | 
     tally.entries += len(out) + len(launch_out)
     tally.launch += len(launch_out)
     return out + launch_out
+
+
+_KEV_DAY_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
+
+
+def nvd_kev(cve: dict[str, Any]) -> dict[str, str]:
+    """`{"kev_added": ..., "kev_due": ...}` from NVD's own `cisaExploitAdd` and
+    `cisaActionDue`, which NVD copies onto a record CISA lists as known exploited;
+    {} for a record without a readable `cisaExploitAdd`. An entry keeps them, so it
+    is marked known exploited even where the catalog a scan reads predates the
+    listing (`advisory_feed`, "Known exploited")."""
+    added, due = cve.get("cisaExploitAdd"), cve.get("cisaActionDue")
+    if not (isinstance(added, str) and _KEV_DAY_RE.fullmatch(added.strip())):
+        return {}
+    out = {"kev_added": added.strip()}
+    if isinstance(due, str) and _KEV_DAY_RE.fullmatch(due.strip()):
+        out["kev_due"] = due.strip()
+    return out
+
+
+def _kev_dates(common: dict[str, Any]) -> dict[str, Any]:
+    return {key: common[key] for key in ("kev_added", "kev_due") if key in common}
 
 
 def merged(entries: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -1009,6 +1050,9 @@ def merged(entries: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
 #: as `vendor`, its name as `product`, and for a repository advisory often no package.
 GITHUB_CNA = "security-advisories@github.com"
 NPM_REGISTRY = "https://registry.npmjs.org"
+#: The `Accept` header npm answers with a package's abbreviated document: its releases
+#: and their install metadata, without each release's full manifest.
+NPM_ABBREVIATED = "application/vnd.npm.install-v1+json"
 PYPI_REGISTRY = "https://pypi.org/pypi"
 #: Seconds between registry requests: one a second.
 REGISTRY_INTERVAL = 1.0
@@ -1304,14 +1348,15 @@ class RegistryLookup:
 
     # -- the network ------------------------------------------------------------------------------
 
-    def _get(self, url: str) -> Any:
-        """The JSON document at `url`, or None for a 404, paced one request a second.
+    def _get(self, url: str, accept: str | None = None) -> Any:
+        """The JSON document at `url`, or None for a 404, paced one request a second;
+        `accept` replaces the `Accept` header (npm's abbreviated document).
 
         Raises:
             RegistryReadError: Anything but a document or a 404, after retries.
             _TooLarge: The answer is over `REGISTRY_MAX_BYTES`.
         """
-        request = urllib.request.Request(url, headers=self.headers)
+        request = urllib.request.Request(url, headers={**self.headers, **({"Accept": accept} if accept else {})})
         for attempt in range(REGISTRY_ATTEMPTS):
             if self.tally.requests:
                 self.sleep(REGISTRY_INTERVAL)
@@ -1334,14 +1379,33 @@ class RegistryLookup:
         raise RegistryReadError(url)  # pragma: no cover - the loop returns or raises
 
     def _npm(self, name: str, repo: str) -> Candidate | None:
-        """npm's own document for `name`: the repository it names and its releases."""
-        doc = self._get(f"{NPM_REGISTRY}/{urllib.parse.quote(name, safe='@')}")
-        if not isinstance(doc, dict):
+        """npm's own document for `name`: the repository it names and its releases.
+
+        A document over `REGISTRY_MAX_BYTES` (npm's `vite` was 39,064,262 bytes on
+        2026-12-12, every release's manifest in full) is read in two smaller parts:
+        the releases from the abbreviated document npm serves for
+        `Accept: application/vnd.npm.install-v1+json` (2,378,132 bytes for `vite`,
+        with no `repository`), and the repository from `/<name>/latest`, the newest
+        release's manifest. Either one over the cap, or not a document, leaves the
+        package not read.
+
+        Raises:
+            _TooLarge: The package could not be read under the cap.
+        """
+        url = f"{NPM_REGISTRY}/{urllib.parse.quote(name, safe='@')}"
+        try:
+            doc = source = self._get(url)
+        except _TooLarge:
+            doc = self._get(url, accept=NPM_ABBREVIATED)
+            source = self._get(f"{url}/latest") if isinstance(doc, dict) else None
+            if not isinstance(doc, dict) or not isinstance(source, dict):
+                raise _TooLarge() from None
+        if not isinstance(doc, dict) or not isinstance(source, dict):
             return None
-        named = _repository(doc.get("repository"))
+        named = _repository(source.get("repository"))
         versions = doc.get("versions")
         releases = tuple(v for v in versions if isinstance(v, str)) if isinstance(versions, dict) else ()
-        return Candidate("npm", name, named, releases if named == repo else (), _folder(doc.get("repository")))
+        return Candidate("npm", name, named, releases if named == repo else (), _folder(source.get("repository")))
 
     def _pypi(self, name: str, repo: str) -> Candidate | None:
         """PyPI's JSON for `name`: the code-host repository its links name, and its releases."""
@@ -1487,7 +1551,17 @@ class RegistryLookup:
         scopes with the original's repository field, and a name never decides which
         package a record concerns. One in a folder of the repository is a review case
         too: misskey-dev/misskey's record is about its server, which npm does not
-        hold, and npm's `misskey-js` is the SDK in its `packages/misskey-js`."""
+        hold, and npm's `misskey-js` is the SDK in its `packages/misskey-js`.
+
+        The one exception is a monorepo package named as the record's product and
+        kept in a folder of that name: an accepted candidate whose name and folder's
+        last segment both equal the product, compared case-folded, maps (how =
+        "registry-repo-folder") when it is the only such candidate, none at the root
+        is accepted and no package was left unread, whatever other folders of the
+        repository were accepted. vitejs/vite's CVE-2026-140097 names product `vite`;
+        npm's `vite` names `packages/vite` of github.com/vitejs/vite, and npm's
+        `create-vite`, the scaffolding tool in `packages/create-vite`, is accepted
+        too. `misskey-js` is not named `misskey`, and stays a review case."""
         pair = github_repo(affected)
         answer = self.answers.get(pair[0]) if pair is not None else None
         if pair is None or answer is None:
@@ -1498,6 +1572,11 @@ class RegistryLookup:
         if len(accepted) == 1 and not answer.unread and not accepted[0].folder:
             self._settle(ident, "mapped")
             return [(accepted[0].ecosystem, accepted[0].name, "registry-repo")]
+        named = [c for c in accepted if c.folder and _fold(c.name) == _fold(product)
+                 == _fold(c.folder.rsplit("/", 1)[-1])]
+        if len(named) == 1 and not answer.unread and all(c.folder for c in accepted):
+            self._settle(ident, "mapped")
+            return [(named[0].ecosystem, named[0].name, "registry-repo-folder")]
         if accepted or answer.unread:
             self._settle(ident, "review")
             review = self.tally.reviews.setdefault((vendor, product), Review())

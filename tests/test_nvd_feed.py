@@ -157,8 +157,10 @@ def test_the_reviewed_map_names_each_package_s_own_repository() -> None:
         ("agentfront", "enclave", "npm", "enclave-vm", "github.com/agentfront/enclave"),
         ("opena2a-org", "agent-identity-management", "npm", "@opena2a/aim-sdk",
          "github.com/opena2a-org/agent-identity-management"),
+        # A monorepo: npm's vite names its packages/vite (see the row's `checked`).
+        ("vitejs", "vite", "npm", "vite", "github.com/vitejs/vite"),
     ]
-    assert {row.reviewed for row in rows} == {"2026-10-30", "2026-11-02", "2026-11-07", "2026-12-11"}
+    assert {row.reviewed for row in rows} == {"2026-10-30", "2026-11-02", "2026-11-07", "2026-12-11", "2026-12-12"}
 
 
 # ---- the order's cases, on the bundled feed -----------------------------------------------------------
@@ -1799,15 +1801,16 @@ class TestRepositoryOnlyRecords:
         assert ("GitHub's CNA: 7 records name a repository and no package that maps. OSV lists 0 of them; for the "
                 "other 7, npm and PyPI were asked about 3 repositories: 0 answered from the cache, 3 read in 13 "
                 "requests, 0 could not be read and 0 wait for the next update (--registry-lookups).") in lines
-        assert ("Of those 7 records, 1 map to the one package whose own metadata names the repository's root and "
-                "has a release in the range (registry-repo), 5 have several such packages or one in a folder of the "
+        assert ("Of those 7 records, 1 map to the one package whose own metadata names the repository's root, or "
+                "a folder named as the package and the record's product, and has a release in the range "
+                "(registry-repo, registry-repo-folder), 5 have several such packages or one in another folder of the "
                 "repository, 1 find only packages that name no repository (unverifiable) and 0 wait for their "
                 "repository to be read.") in lines
         assert ("GitHub's CNA (vendor, product) pairs mapped to nothing, OSV's CVEs aside: CircleCI-Public / "
                 "mcp-server-circleci (4); isaacgounton / sqlite-mcp-server (1); ymw0407 / auth-fetch-mcp (1).") in lines
         review = lines.index("Repositories no package maps alone (several name them and have a release in the "
-                             "range, or one does from a folder of the repository), for a reviewed row in "
-                             "data/cna_package_map.json:")
+                             "range, or one does from a folder not named as the record's product), for a reviewed "
+                             "row in data/cna_package_map.json:")
         assert lines[review + 1:review + 3] == [
             "  CircleCI-Public / mcp-server-circleci (CVE-2026-95854, CVE-2026-95855, CVE-2026-95856, "
             "CVE-2026-95857): npm @circleci/mcp-server-circleci, npm @iflow-mcp/mcp-server-circleci, "

@@ -6,6 +6,11 @@ holds it under. ``cli`` registers it with ``add_command``, as it does ``scan``. 
 advisory feed AAK-KNOWN-VULN-001 reads is built from the same OSV exports, in the
 same pass, so each is downloaded once.
 
+It also reads CISA's Known Exploited Vulnerabilities catalog with one GET into
+``kev.json`` beside the advisory feed (``advisory_feed``, "Known exploited"); on a
+failure the cached or bundled copy stays and the command says so and exits 2, as
+for the other feeds.
+
 ``--export`` and ``--import`` move the feeds to a host with no network
 (``agent_audit_kit/feed_bundle.py``): an import reads no network, and an export
 reads none beyond the update it runs first (none with ``--no-refresh``) and the
@@ -121,8 +126,9 @@ def _registry_lines(tally: Tally) -> list[str]:
         )
         lines.append(
             f"Of those {found.records:,} records, {found.mapped:,} map to the one package whose own metadata names "
-            f"the repository's root and has a release in the range (registry-repo), {found.review:,} have several "
-            f"such packages or one in a folder of the repository, {found.unverifiable:,} find only packages that "
+            f"the repository's root, or a folder named as the package and the record's product, and has a release "
+            f"in the range (registry-repo, registry-repo-folder), {found.review:,} have several such packages or "
+            f"one in another folder of the repository, {found.unverifiable:,} find only packages that "
             f"name no repository (unverifiable) and {found.unread:,} wait for their repository to be read."
         )
         if found.cache_error:
@@ -132,7 +138,8 @@ def _registry_lines(tally: Tally) -> list[str]:
                                     "GitHub's CNA (vendor, product) pairs mapped to nothing, OSV's CVEs aside"))
     if found is not None and found.reviews:
         lines.append("Repositories no package maps alone (several name them and have a release in the range, or "
-                     "one does from a folder of the repository), for a reviewed row in data/cna_package_map.json:")
+                     "one does from a folder not named as the record's product), for a reviewed row in "
+                     "data/cna_package_map.json:")
         reviews = sorted(found.reviews.items(), key=lambda item: (-len(item[1].cves), item[0]))
         for (vendor, product), review in reviews[:_UNMAPPED_SHOWN]:
             names = [f"{ecosystem} {name}" + (f" (in {folder})" if folder else "")
@@ -198,6 +205,26 @@ def _read_nvd(collector: Collector, nvd_days: int, registry_lookups: int = _REGI
     return True
 
 
+def _read_kev(collector: Collector) -> bool:
+    """Read CISA's KEV catalog into `kev.json` in AAK_HOME and hand it to `collector`;
+    False when the read failed, which keeps the copy scans read now and says which."""
+    from agent_audit_kit import advisory_feed
+
+    try:
+        written = advisory_feed.write_kev(advisory_feed.fetch_kev())
+    except (advisory_feed.KevUpdateError, OSError, ValueError) as exc:
+        kept = advisory_feed.load_kev()
+        collector.kev = kept if kept.catalog_version else None
+        using = (f"the {kept.origin} copy, catalog {kept.catalog_version}" if kept.catalog_version
+                 else f"no catalog ({kept.problem})")
+        click.echo(f"CISA KEV catalog read failed: {type(exc).__name__}: {exc}. Scans keep using {using}.", err=True)
+        return False
+    collector.kev = written
+    click.echo(f"CISA KEV catalog updated: {written.entries:,} entries, catalog {written.catalog_version} "
+               f"released {written.date_released[:10]}, written to {written.path}.")
+    return True
+
+
 def _refresh(github_malware: bool, nvd_days: int, ecosystems: tuple[str, ...],
              registry_lookups: int = _REGISTRY_LOOKUPS) -> bool:
     """Everything `aak update` did before it could export and import: download the
@@ -218,6 +245,8 @@ def _refresh(github_malware: bool, nvd_days: int, ecosystems: tuple[str, ...],
     click.echo(f"Rebuilding the malicious-release and advisory feeds from OSV's {listed} "
                f"export{'s' if len(ecosystems) > 1 else ''} (about {malicious_feed.download_mb(ecosystems)} MB)...")
     collector = advisory_feed.Collector()
+    if not _read_kev(collector):
+        failed = True
     skipped = [name for name in malicious_feed.ECOSYSTEMS if name not in ecosystems]
     try:
         done = malicious_feed.refresh(github_token=token if github_malware else None, on_record=collector.add,
@@ -350,8 +379,9 @@ def _check_modes(ctx: click.Context, export_path: str | None, import_path: str |
          "name) and no package that maps, ask npm (registry.npmjs.org, its search included) and PyPI "
          "(pypi.org) about at most N repositories, the most severe and newest records first, one request a "
          "second; answers are kept in AAK_HOME for 30 days. A record maps to a package only when it is the "
-         "one package whose own metadata names the repository's root and has a release in the record's "
-         "range; several, or one in a folder of the repository, are printed for review. 0 skips the lookup.",
+         "one package whose own metadata names the repository's root, or the one named as the record's product "
+         "in a folder of that name (npm's vite in packages/vite), and has a release in the record's range; "
+         "several, or another in a folder of the repository, are printed for review. 0 skips the lookup.",
 )
 @click.option(
     "--export",
@@ -422,7 +452,8 @@ def update_cmd(ctx: click.Context, github_malware: bool, nvd_days: int, ecosyste
     malicious-package records, plus GitHub's malware advisories with
     --github-malware, and every other advisory record. The advisory feed also reads
     NVD's records of CNA version data for CVEs OSV has no package record of
-    (--nvd-days). Scans never fetch them; they read the copies this writes, in
+    (--nvd-days), and CISA's Known Exploited Vulnerabilities catalog, which makes a
+    finding on a listed flaw CRITICAL. Scans never fetch them; they read the copies this writes, in
     AAK_HOME (~/.agent-audit-kit by default), else the bundled ones. Any failure
     keeps what was cached before and exits non-zero.
 

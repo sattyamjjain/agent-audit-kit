@@ -69,15 +69,16 @@ SEVERITY_OVERRIDE_MODULES = {
     ),
     "known_vulns.py": (
         "AAK-KNOWN-VULN-001 takes the severity of the advisory that decided it "
-        "(CRITICAL, the registry's level, from CVSS 9.0), and INFO for a range "
+        "(CRITICAL, the registry's level, from CVSS 9.0, and for any advisory CISA's KEV "
+        "catalog lists), and INFO for a range "
         "that admits affected and unaffected releases; AAK-KNOWN-VULN-003 takes the "
-        "advisory's when every release a launch can fetch is affected, and is MEDIUM, "
-        "the registry's level, otherwise"
+        "advisory's (CRITICAL for a KEV-listed one) when every release a launch can fetch is "
+        "affected, and is MEDIUM, the registry's level, otherwise"
     ),
     "known_vulns_launch.py": (
         "AAK-KNOWN-VULN-002 takes the severity of the advisory that decided it "
-        "(CRITICAL, the registry's level, from CVSS 9.0), and MEDIUM for a launch "
-        "whose release could not be read"
+        "(CRITICAL, the registry's level, from CVSS 9.0, and for any record CISA's KEV "
+        "catalog lists), and MEDIUM for a launch whose release could not be read"
     ),
     "trust_boundary.py": (
         "AAK-TRUST-009 is HIGH for the user's own Codex config, read under "

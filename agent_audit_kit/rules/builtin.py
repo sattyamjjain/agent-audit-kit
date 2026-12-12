@@ -25922,7 +25922,11 @@ _r(
     "cached at `~/.agent-audit-kit/advisories.json`, else the copy bundled with the release, "
     "and never touches the network. The finding carries the advisory's severity: CRITICAL from "
     "a CVSS 3.x base score of 9.0, HIGH from 7.0, MEDIUM below that or unscored, and "
-    "INFO for a manifest range that admits affected and unaffected releases.",
+    "INFO for a manifest range that admits affected and unaffected releases. An advisory CISA's "
+    "Known Exploited Vulnerabilities catalog lists is CRITICAL whatever its score, and the finding "
+    "names the day CISA added it and the due date (a range's INFO stays INFO and names them): on "
+    "0.7.3 a vite 8.3.6 lockfile gave no vite finding, offline or after `aak update`, though CISA "
+    "had listed Vite's dev-server code execution flaw on 11 Dec 2026 with a due date of 14 Dec.",
     Severity.CRITICAL,
     Category.SUPPLY_CHAIN,
     "Upgrade to the release the finding names as fixed on that line, re-lock, and "
@@ -26024,16 +26028,18 @@ _r(
         "`collectionURL` (a package's own page, or the registry's "
         "root with a `packageName`, which must agree with a page's name), a row of the "
         "reviewed `data/cna_package_map.json` matching its repository or its vendor and "
-        "product (ten rows on 11 Dec 2026; every matching row maps), or, during `aak update` "
+        "product (eleven rows on 12 Dec 2026; every matching row maps), or, during `aak update` "
         "and for a record of GitHub's CNA alone, the one npm or PyPI package whose own "
         "metadata names the repository `github.com/<vendor>/<product>`, at its root, and has a "
         "release in the record's range, among npm's and PyPI's packages of the product's name "
         "and the first five of npm's search results (250 read) that link the repository; "
         "several such packages, one that names a folder of the repository (npm's "
-        "`repository.directory`), or more search hits than five map nothing and are printed "
-        "for review. That lookup skips a CVE OSV lists, asks one request a second about at most "
-        "100 repositories an update (`--registry-lookups`), reads no answer over 10,000,000 "
-        "bytes and keeps each answer 30 days. Nothing maps through a name alone; a record that "
+        "`repository.directory`) unless it alone is named as the record's product and so is its "
+        "folder (npm's `vite` in `packages/vite`), or more search hits than five map nothing and "
+        "are printed for review. That lookup skips a CVE OSV lists, asks one request a second about "
+        "at most 100 repositories an update (`--registry-lookups`), reads no answer over 10,000,000 "
+        "bytes (an npm package document over it is read as npm's abbreviated document and "
+        "`/<name>/latest`, each under the same cap) and keeps each answer 30 days. Nothing maps through a name alone; a record that "
         "maps to none of these is dropped and counted. A CNA version written "
         "as text is read in GitHub's advisory grammar (`< 0.5.0`, `>= 2.2.0, < 3.0.1`, one "
         "lower and one upper bound at most, or `= x` alone), and `> x` only on npm, where "
@@ -26048,9 +26054,15 @@ _r(
         "the `@modelcontextprotocol` npm scope, the MCP SDKs' Maven group, NuGet ids and Swift "
         "repository, Spring AI's "
         "Maven group and Semantic Kernel's NuGet ids, and a reviewed list of packages earlier copies held, "
-        "within 2.5 MB, so an advisory for any other package, or one published after the release, "
-        "is not known; a feed over 60 MB keeps only HIGH and CRITICAL "
-        "records and says so. `.egg-info` installs, `node_modules`, conda metadata and "
+        "within 2.5 MB, plus every advisory entry CISA's Known Exploited Vulnerabilities catalog "
+        "lists, in any package (that entry alone, not the package's other advisories), so an advisory "
+        "for any other package, or one published after the release, is not known; a feed over 60 MB "
+        "keeps only HIGH and CRITICAL records and the KEV-listed ones, and says so. KEV is read from "
+        "the copy of CISA's catalog `aak update` caches beside the feed (`kev.json`), else the one "
+        "bundled with the release, matched by CVE id and by the GHSA ids CISA's notes name, so a "
+        "flaw CISA added after that copy was read keeps its own severity unless NVD's entry carries "
+        "NVD's own `cisaExploitAdd`; with no readable copy the scan files one INFO note and every "
+        "advisory keeps its own severity. `.egg-info` installs, `node_modules`, conda metadata and "
         "image layers are not read. A manifest over 2 MB (a pom.xml, Gradle build file, .csproj or "
         ".props file included) or a lockfile over 32 MiB is not read."
     ),
@@ -26070,8 +26082,9 @@ _r(
     "and a product. The advisory feed now maps such records through reviewed launch "
     "rows, each naming how the project's own repository says to start the software, "
     "and this rule matches them against what a project starts. The finding carries the "
-    "record's severity for a launch that names a release in its range, and is MEDIUM for "
-    "one whose release could not be read.",
+    "record's severity for a launch that names a release in its range, CRITICAL when CISA's "
+    "Known Exploited Vulnerabilities catalog lists the record, and is MEDIUM for one whose "
+    "release could not be read; either names CISA's dates for a listed record.",
     Severity.CRITICAL,
     Category.SUPPLY_CHAIN,
     "Pin the launch to a release outside the advisory's range (the fix the finding "
@@ -26111,7 +26124,8 @@ _r(
         "another rule reports every CVE id of the advisory on the same line of the same "
         "file at or above this finding's severity, only that rule's finding is kept. Without "
         "`aak update` the launch entries are those in the copy bundled with the release, read "
-        "from NVD at a release cut, so a record published after the release is not known."
+        "from NVD at a release cut, so a record published after the release is not known. KEV is "
+        "read as AAK-KNOWN-VULN-001 reads it, from the cached or bundled copy of CISA's catalog."
         + _MCP_ANY_FILES
         + " A file over 2 MB is not read."
     ),
@@ -26129,8 +26143,9 @@ _r(
     "(GHSA-j656-3hf2-fvjc, 2 Nov 2026), and AAK-KNOWN-VULN-001 could not judge that launch: "
     "it names no release. The finding carries the advisory's severity when every release the "
     "launch can fetch is affected (the advisory names no end, or a range admits only affected "
-    "releases), and MEDIUM when the advisory names a fix, since the newest release may be the "
-    "fixed one; the scan then reports the launch once, standing AAK-SUPPLY-001 and AAK-MCP-007 "
+    "releases), CRITICAL then when CISA's Known Exploited Vulnerabilities catalog lists the "
+    "advisory, and MEDIUM when the advisory names a fix, since the newest release may be the "
+    "fixed one, naming CISA's dates for a listed advisory either way; the scan then reports the launch once, standing AAK-SUPPLY-001 and AAK-MCP-007 "
     "down on it. A launch pinned to one release is AAK-KNOWN-VULN-001's.",
     Severity.MEDIUM,
     Category.SUPPLY_CHAIN,
@@ -26167,7 +26182,8 @@ _r(
         "severity, only that rule's finding is kept. AAK-SUPPLY-001 and AAK-MCP-007 stand down only "
         "on a launch of a server in a top-level `mcpServers` or `servers` map. Without `aak update` "
         "the feed is the copy bundled with the release, which keeps only the agent and MCP lane "
-        "AAK-KNOWN-VULN-001 describes, so a launch of any other package is not judged. A config over 2 MB "
+        "AAK-KNOWN-VULN-001 describes, and the KEV-listed advisories of any package, so a launch of "
+        "any other package is not judged; KEV is read as AAK-KNOWN-VULN-001 reads it. A config over 2 MB "
         "is not read."
     ),
 )

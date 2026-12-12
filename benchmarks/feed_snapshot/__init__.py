@@ -15,7 +15,12 @@ copies committed here, and HOME is an empty directory, so no cached feed or
 vulnerability database is read. The copies are the bundled files as of
 2026-12-06 (agent-audit-kit 0.6.39, the base of the change that pinned them).
 Replacing one is a deliberate re-measure: re-run every harness, and the State of
-MCP report takes a new version if a figure moves. The report's results.json
+MCP report takes a new version if a figure moves. The snapshot predates AAK's
+reading of CISA's Known Exploited Vulnerabilities catalog (0.7.4), which marks a
+listed advisory CRITICAL and which each release cut refreshes too, so the harnesses
+read `kev.json` here, a catalog with no entries: it marks nothing and files no note,
+and the figures stay as they were measured. It is not in `snapshot_record()`, which
+names the two feeds the published results were measured against. The report's results.json
 records both SHA-256 values (`snapshot_record()`), so the snapshot it measured is
 part of the result.
 """
@@ -33,6 +38,8 @@ from typing import Any, Iterator
 SNAPSHOT_DIR = Path(__file__).resolve().parent
 MALICIOUS_RELEASES = SNAPSHOT_DIR / "malicious_releases.json"
 ADVISORIES = SNAPSHOT_DIR / "advisories.json"
+#: An empty KEV catalog: the snapshot predates AAK reading CISA's (see the module docstring).
+KEV = SNAPSHOT_DIR / "kev.json"
 #: Environment variables that place AAK's cache outside HOME or name the user's.
 _HOME_VARIABLES = ("HOME", "USERPROFILE", "AAK_HOME")
 
@@ -63,16 +70,17 @@ def pinned_feeds() -> Iterator[None]:
 
     home = Path(tempfile.mkdtemp(prefix="aak-bench-home-"))
     saved_env = {name: os.environ.get(name) for name in _HOME_VARIABLES}
-    saved = (malicious_feed.BUNDLED_FEED, advisory_feed.BUNDLED_FEED)
+    saved = (malicious_feed.BUNDLED_FEED, advisory_feed.BUNDLED_FEED, advisory_feed.BUNDLED_KEV)
     try:
         os.environ["HOME"] = str(home)
         os.environ["USERPROFILE"] = str(home)
         os.environ.pop("AAK_HOME", None)
         malicious_feed.BUNDLED_FEED = MALICIOUS_RELEASES
         advisory_feed.BUNDLED_FEED = ADVISORIES
+        advisory_feed.BUNDLED_KEV = KEV
         yield
     finally:
-        malicious_feed.BUNDLED_FEED, advisory_feed.BUNDLED_FEED = saved
+        malicious_feed.BUNDLED_FEED, advisory_feed.BUNDLED_FEED, advisory_feed.BUNDLED_KEV = saved
         for name, value in saved_env.items():
             if value is None:
                 os.environ.pop(name, None)
@@ -81,4 +89,4 @@ def pinned_feeds() -> Iterator[None]:
         shutil.rmtree(home, ignore_errors=True)
 
 
-__all__ = ["ADVISORIES", "MALICIOUS_RELEASES", "SNAPSHOT_DIR", "pinned_feeds", "snapshot_record"]
+__all__ = ["ADVISORIES", "KEV", "MALICIOUS_RELEASES", "SNAPSHOT_DIR", "pinned_feeds", "snapshot_record"]

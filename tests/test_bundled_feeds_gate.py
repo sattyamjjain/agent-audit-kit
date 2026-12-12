@@ -108,7 +108,26 @@ def test_by_default_it_reads_the_bundled_files() -> None:
     from agent_audit_kit import advisory_feed, malicious_feed
 
     verdicts = gate.check(RELEASE)
-    assert [v.path for v in verdicts] == [malicious_feed.BUNDLED_FEED, advisory_feed.BUNDLED_FEED]
+    assert [v.path for v in verdicts] == [malicious_feed.BUNDLED_FEED, advisory_feed.BUNDLED_FEED,
+                                          advisory_feed.BUNDLED_KEV]
+
+
+@pytest.mark.parametrize("days_before, expected", [(1.9, 0), (2.1, 1)])
+def test_the_kev_catalog_is_measured_from_its_read_at(tmp_path: Path, days_before: float, expected: int,
+                                                      capsys: pytest.CaptureFixture[str]) -> None:
+    """kev.json records when AAK read CISA's catalog (`read_at`), not a `generated_at`."""
+    kev = tmp_path / "kev.json"
+    kev.write_text(json.dumps({"catalogVersion": "2026.12.06", "dateReleased": "2026-12-06T18:00:00Z",
+                               "read_at": _stamp(days_before), "vulnerabilities": []}), encoding="utf-8")
+    assert _run(tmp_path, {"generated_at": _stamp(1)}, {"generated_at": _stamp(1)}, "--kev", str(kev)) == expected
+    assert capsys.readouterr().out.splitlines()[3].startswith("KEV catalog: current as of ")
+
+
+def test_a_kev_catalog_that_does_not_parse_fails(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    kev = tmp_path / "kev.json"
+    kev.write_text(json.dumps({"read_at": _stamp(1), "vulnerabilities": []}), encoding="utf-8")  # no catalogVersion
+    assert _run(tmp_path, {"generated_at": _stamp(1)}, {"generated_at": _stamp(1)}, "--kev", str(kev)) == 1
+    assert "KEV catalog" in capsys.readouterr().out
 
 
 # ---- where it runs -----------------------------------------------------------------------------
@@ -145,7 +164,9 @@ def test_the_makefile_runs_the_same_check_and_the_refresh() -> None:
     assert check and refresh
     assert "scripts/check_bundled_feeds.py" in check.group(1) and "--max-lag-days 2" in check.group(1)
     assert "git log -1 --format=%cI" in check.group(1)
-    assert refresh.group(1).split("\n")[:2] == [
+    # The KEV catalog first: the advisory refresh reads it to keep every KEV-listed record.
+    assert refresh.group(1).split("\n")[:3] == [
+        "\tpython scripts/refresh_bundled_kev.py",
         "\tpython scripts/refresh_bundled_malicious.py --since-checked",
         "\tpython scripts/refresh_bundled_advisories.py",
     ]

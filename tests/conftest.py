@@ -152,6 +152,24 @@ def _no_nvd_reads(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(nvd_feed, "_default_sleep", lambda _seconds: None)
 
 
+@pytest.fixture(autouse=True)
+def _kev_read_from_the_frozen_slice(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Serve `aak update`'s one GET of CISA's KEV catalog from the frozen slice.
+
+    `aak update` reads the catalog every run, before the OSV exports; a test that
+    stubs the exports and NVD would otherwise reach cisa.gov. A test about the read
+    itself passes its own opener to `advisory_feed.fetch_kev`, or replaces this one.
+    """
+    import io
+
+    from agent_audit_kit import advisory_feed
+
+    def frozen(_request: object, timeout: float | None = None) -> io.BytesIO:
+        return io.BytesIO(FROZEN_KEV.read_bytes())
+
+    monkeypatch.setattr(advisory_feed, "_default_kev_opener", lambda: frozen)
+
+
 @pytest.fixture
 def full_disk(monkeypatch: pytest.MonkeyPatch) -> None:
     """Make `os.write` write 10 bytes, then fail with ENOSPC, as a full disk does.
@@ -266,6 +284,13 @@ def _feed_age_unchecked(monkeypatch: pytest.MonkeyPatch) -> None:
 FROZEN_ADVISORY_FEED = FIXTURES_DIR / "feeds" / "advisories-frozen.json"
 #: The advisory feed this checkout ships, which each release cut rebuilds.
 SHIPPED_ADVISORY_FEED = Path(__file__).resolve().parent.parent / "agent_audit_kit" / "data" / "advisories.json"
+#: CISA's KEV catalog every test reads as the bundled copy: one entry of the 2026.12.11 catalog,
+#: Vite's CVE-2026-140097, unedited in the slim form. CISA adds entries every week, and each one
+#: turns an advisory some test reads CRITICAL; the batches before 2026-12-12 measured without
+#: any catalog (tests/test_cve_batch_2026_12_02.py's LiteLLM stand-down among them).
+FROZEN_KEV = FIXTURES_DIR / "feeds" / "kev-frozen.json"
+#: The catalog this checkout ships, which each release cut rebuilds (scripts/refresh_bundled_kev.py).
+SHIPPED_KEV = Path(__file__).resolve().parent.parent / "agent_audit_kit" / "data" / "kev.json"
 #: The advisory feed 0.7.2 shipped (generated 2026-12-09T10:07:52Z), gzipped. The CVE batches
 #: of 2026-12-10 to 2026-12-12 measured that file, and their tests read it here: read from the
 #: shipped path, they failed at 0.7.3's refresh for a reason no code change made.
@@ -277,7 +302,7 @@ FEED_SHIPPED_IN_0_7_2_SHA256 = "b271a87e164b47b7cf332a0ce37519c0bb640b51c5ed5f3e
 def pytest_configure(config: pytest.Config) -> None:
     config.addinivalue_line(
         "markers",
-        "shipped_feeds: read the advisory feed shipped in agent_audit_kit/data, not the frozen test copy",
+        "shipped_feeds: read the advisory feed and KEV catalog shipped in agent_audit_kit/data, not the frozen test copies",
     )
 
 
@@ -299,21 +324,23 @@ def _frozen_advisory_bundle_for_the_session() -> Iterator[None]:
     """
     from agent_audit_kit import advisory_feed
 
-    shipped = advisory_feed.BUNDLED_FEED
-    advisory_feed.BUNDLED_FEED = FROZEN_ADVISORY_FEED
+    shipped, shipped_kev = advisory_feed.BUNDLED_FEED, advisory_feed.BUNDLED_KEV
+    advisory_feed.BUNDLED_FEED, advisory_feed.BUNDLED_KEV = FROZEN_ADVISORY_FEED, FROZEN_KEV
     try:
         yield
     finally:
-        advisory_feed.BUNDLED_FEED = shipped
+        advisory_feed.BUNDLED_FEED, advisory_feed.BUNDLED_KEV = shipped, shipped_kev
 
 
 @pytest.fixture(autouse=True)
 def _frozen_advisory_bundle(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
-    """The shipped advisory feed for a test marked `shipped_feeds`, else the frozen one."""
+    """The shipped advisory feed and KEV catalog for a test marked `shipped_feeds`, else
+    the frozen ones."""
     from agent_audit_kit import advisory_feed
 
     marked = request.node.get_closest_marker("shipped_feeds") is not None
     monkeypatch.setattr(advisory_feed, "BUNDLED_FEED", SHIPPED_ADVISORY_FEED if marked else FROZEN_ADVISORY_FEED)
+    monkeypatch.setattr(advisory_feed, "BUNDLED_KEV", SHIPPED_KEV if marked else FROZEN_KEV)
 
 
 @pytest.fixture(scope="session")

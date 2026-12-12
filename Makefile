@@ -304,19 +304,22 @@ remediation-corpus:
 remediation-corpus-check:
 	@python scripts/gen_remediation_key_corpus.py --check
 
-## bundled-feeds: (network, the release cut's step) refresh both feeds the wheel ships:
-## the malicious-release feed from GitHub's malware advisories since it was last checked,
-## then the advisory feed from OSV's four exports and NVD's last 120 days, kept to the
-## agent lane (about 280 MB plus the NVD read; set NVD_API_KEY to shorten it). Commit both
-## data files in the release PR. Never run by a test or a CI job: tests read a frozen feed
-## and the benchmarks a committed snapshot (benchmarks/feed_snapshot).
+## bundled-feeds: (network, the release cut's step) refresh the feeds the wheel ships:
+## CISA's KEV catalog first (one GET, about 2 MB), which the advisory refresh reads to keep
+## every KEV-listed record; the malicious-release feed from GitHub's malware advisories
+## since it was last checked; then the advisory feed from OSV's exports and NVD's last 120
+## days, kept to the agent lane and the KEV-listed records (about 300 MB plus the NVD read;
+## set NVD_API_KEY to shorten it). Commit the three data files in the release PR. Never run
+## by a test or a CI job: tests read frozen copies and the benchmarks a committed snapshot
+## (benchmarks/feed_snapshot).
 bundled-feeds:
+	python scripts/refresh_bundled_kev.py
 	python scripts/refresh_bundled_malicious.py --since-checked
 	python scripts/refresh_bundled_advisories.py
 
-## bundled-feeds-check: (offline) fail when either bundled feed is more than 2 days older
-## than HEAD's commit, the check release.yml's bundled-feeds job runs on the tagged commit
-## before anything publishes. Passes on the release PR head right after bundled-feeds.
+## bundled-feeds-check: (offline) fail when a bundled feed or the KEV catalog is more than
+## 2 days older than HEAD's commit, the check release.yml's bundled-feeds job runs on the
+## tagged commit before anything publishes. Passes on the release PR head right after bundled-feeds.
 bundled-feeds-check:
 	@python scripts/check_bundled_feeds.py --release-time "$$(git log -1 --format=%cI)" --max-lag-days 2
 
