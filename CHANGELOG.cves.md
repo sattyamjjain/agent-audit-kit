@@ -18,7 +18,7 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
-## 2026-12-13 (unreleased): 14 records the watcher has not filed, 6 left to the advisory feed, 8 out of scope
+## 2026-12-13 (v0.7.5): 14 records the watcher has not filed, 6 left to the advisory feed, 8 out of scope
 
 The 2026-12-13 work order names these records, published on 12 and 13 December, and no section had
 disposed of them; no `cve-response` issue was open at 20:49 UTC on 2026-12-13. Each is read on
@@ -148,7 +148,7 @@ Reopens if the bot ships as a package or an image.
 CVSS is NVD's CVSS 3.1 score from each record's CNA, or its CVSS 4.0 score, marked (4.0), where the
 record has no other.
 
-## 2026-12-13 (unreleased): 5 records, filed as #1432 to #1436, 1 pinned by a new rule, 1 reported by a new compose rule, 3 left to the advisory feed, 2 new rules
+## 2026-12-13 (v0.7.5): 5 records, filed as #1432 to #1436, 1 pinned by a new rule, 1 reported by a new compose rule, 3 left to the advisory feed, 2 new rules
 
 The watcher filed these five `cve-response` issues at 04:26 UTC on 2026-12-13, three titled `pin
 floor stale`. Its dry run with the caps lifted, twice that morning, found no other record waiting.

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.5] - 2026-12-13
+
 ### Added
 
 - AAK-MCP-QUARKUSMCP-CVE-2026-149279-001 (MEDIUM): the Quarkus MCP server, Maven `io.quarkiverse.mcp` (`quarkus-mcp-server-core`, the `-http` and `-websocket` transports, the `-sse` name and `quarkus-mcp-server-bom`), from 1.0.0.Alpha3 below 1.10.9, from 1.11.0 below 2.0.5, and at 2.1.0, matches a `resources/read` URI against each resource template with a backtracking regular expression, so one long URI can hold an event-loop thread for seconds (CVE-2026-149279, issue 1432). The JVM pin table reads it. (#1440)

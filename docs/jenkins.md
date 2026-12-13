@@ -15,7 +15,7 @@ agent that can run Docker.
 pipeline {
     agent {
         docker {
-            image 'ghcr.io/sattyamjjain/agent-audit-kit:0.7.4'
+            image 'ghcr.io/sattyamjjain/agent-audit-kit:0.7.5'
             args '--entrypoint='
         }
     }
