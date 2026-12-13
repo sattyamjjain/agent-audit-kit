@@ -295,6 +295,7 @@ _LATER_1211_B = re.compile(r"\n## 2026-12-11 \((?:unreleased|v\d+\.\d+\.\d+)\): 
 _LATER_1212 = re.compile(r"\n## 2026-12-12 \((?:unreleased|v\d+\.\d+\.\d+)\): 9 records")
 # Every later 2026-12-12 section, whatever it holds (the KEV one, tests/test_known_vulns_kev.py).
 _LATER_1212_ANY = re.compile(r"\n## 2026-12-12 \((?:unreleased|v\d+\.\d+\.\d+)\): ")
+_LATER_1213 = re.compile(r"\n## 2026-12-13 \((?:unreleased|v\d+\.\d+\.\d+)\): ")
 
 
 def test_the_section_sits_at_the_top_of_the_ledger() -> None:
@@ -304,7 +305,7 @@ def test_the_section_sits_at_the_top_of_the_ledger() -> None:
     starts = [m.start() for m in re.finditer(r"\n## \d{4}-\d{2}-\d{2} ", text)
               if not any(later.match(text, m.start())
                          for later in (_LATER_1209_B, _LATER_1209_A, _LATER_1210, _LATER_1210_B, _LATER_1211, _LATER_1211_B,
-                                       _LATER_1212, _LATER_1212_ANY))]
+                                       _LATER_1212, _LATER_1212_ANY, _LATER_1213))]
     assert match and starts and match.start() == starts[0]
 
 

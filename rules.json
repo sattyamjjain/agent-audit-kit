@@ -23734,6 +23734,57 @@
     },
     {
       "adversa_references": [
+        "ADV-DOS-01"
+      ],
+      "aicm_references": [
+        "STA-08",
+        "I&S-04",
+        "BCR-01"
+      ],
+      "atlas_references": [],
+      "auto_fixable": false,
+      "category": "supply-chain",
+      "cosai_mcp_references": [
+        "MCP-T11"
+      ],
+      "cve_references": [
+        "CVE-2026-149279"
+      ],
+      "description": "The Quarkus MCP server (`io.quarkiverse.mcp`) compiles each resource template's URI into a regular expression in which every variable is an unanchored `([^/]+)` group. For a template whose variables are separated by a literal other than `/`, such as `file:///{a}-{b}-{c}`, a long `resources/read` URI that does not match makes the engine try every split, which grows polynomially with its length, so a few hundred characters hold an event-loop thread for seconds and repeated requests keep the server stalled (CVE-2026-149279, CVSS 3.1 5.3, CWE-1333). The server is exposed when a client can reach it over HTTP, SSE or WebSocket without authentication. Read in the `quarkus-mcp-server-core` sources jars: 1.0.0.Alpha2 has no resource templates, 1.0.0.Alpha3 builds the pattern, and 1.10.8, 1.11.0, 1.13.2, 2.0.4, 2.1.0 and 3.0.0.Alpha1 still do. 1.10.9, 2.0.5 and 2.1.1 match with a linear parse, and the 1.11 to 1.13 lines have no fixed release.",
+      "incident_references": [],
+      "limitations": "Dependency-level detection on JVM manifests only: `build.gradle`, `build.gradle.kts`, `gradle/libs.versions.toml` and `pom.xml`. Reports `io.quarkiverse.mcp:quarkus-mcp-server-core`, `-http`, `-websocket` and the `-sse` name that relocates to `-http`, from 1.0.0 below 1.10.9, from 1.11.0 below 2.0.5, and at 2.1.0, where a version resolves in the file, directly or through a `quarkus-mcp-server-bom` in the same file. It reads versions, not code, so a server with no template whose variables are separated by a literal other than `/`, or with authentication in front of it, is reported too, and `quarkus-mcp-server-stdio` declared alone is not reported. 1.0.0.Alpha2, which has no resource templates, reads as 1.0.0 and is reported; 3.0.0.Alpha1, which is affected, reads as 3.0.0 and is not. A version set by the Quarkus platform BOM, a dynamic version, or a `version.ref` to a catalog outside the scanned tree is not read.",
+      "maestro_references": [
+        "MAESTRO-L3"
+      ],
+      "nist_ai_600_1_references": [
+        "NIST-600-1-12"
+      ],
+      "owasp_agentic_references": [
+        "ASI04",
+        "ASI08"
+      ],
+      "owasp_ast_references": [],
+      "owasp_llm_references": [
+        "LLM03:2025",
+        "LLM10:2025"
+      ],
+      "owasp_mcp_references": [
+        "MCP04:2025"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "remediation": "Upgrade `quarkus-mcp-server-http`, `-websocket` or `-core`, or the `quarkus-mcp-server-bom` that sets their version, to 1.10.9, 2.0.5 or 2.1.1 or later on your release line; from 1.11 to 1.13, which have no fix, move to 2.0.5 or later. Until then, require authentication in front of the HTTP and WebSocket endpoints, or separate a template's variables only with `/`.",
+      "rule_id": "AAK-MCP-QUARKUSMCP-CVE-2026-149279-001",
+      "sarif_name": "QuarkusMcpResourceTemplateBacktracking",
+      "severity": "medium",
+      "title": "Quarkus MCP server 1.0.0.Alpha3 to 1.10.8, 1.11.0 to 2.0.4 and 2.1.0: resource template matching backtracks on a long URI"
+    },
+    {
+      "adversa_references": [
         "ADV-RCE-04"
       ],
       "aicm_references": [

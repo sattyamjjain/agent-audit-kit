@@ -68,6 +68,21 @@ v1.0.4, v1.1.0 and v1.1.3 parse the filter with `SpelExpressionParser`; v1.0.5
 and v1.1.4 evaluate it with `SimpleVectorStoreFilterExpressionEvaluator`, no SpEL.
 The pin names the advisory's one package and `spring-ai-bom`, which is how Spring
 AI's own docs declare a version; AAK-SPRING-AI-FILTER-EXPR-001 is the code half.
+
+Fifth entry: **CVE-2026-149279** (MEDIUM 5.3, CWE-1333). The Quarkus MCP server
+(`io.quarkiverse.mcp`) compiles each resource template into a regular expression
+whose variables are unanchored `([^/]+)` groups, so a long `resources/read` URI that
+does not match a template such as `file:///{a}-{b}-{c}` backtracks polynomially and
+blocks an event-loop thread. Read in the core sources jars: 1.0.0.Alpha2 has no
+resource templates, 1.0.0.Alpha3 builds that pattern in `ResourceTemplateManager`,
+and 1.10.8, 1.11.0, 1.13.2, 2.0.4, 2.1.0 and 3.0.0.Alpha1 still do;
+1.10.9, 2.0.5 and 2.1.1 match with a linear parse (the vendor's "fix ReDoS in
+resource template URI matching"). The 1.11 to 1.13 lines have no fixed release.
+The code is in `quarkus-mcp-server-core`; the network transports
+(`quarkus-mcp-server-http`, the `-sse` name it relocated from, and `-websocket`)
+depend on it at their own version, so they are matched with it and with
+`quarkus-mcp-server-bom`. The stdio transport is not: the record says a server
+reached only over stdio is not exposed.
 """
 
 from __future__ import annotations
@@ -87,6 +102,7 @@ RULE_ID = "AAK-MCP-STDIO-UNBOUNDED-BUFFER-001"
 WS_RULE_ID = "AAK-MCP-KOTLINSDK-CVE-2026-108714-001"
 JAVA_BODY_RULE_ID = "AAK-MCP-JAVASDK-CVE-2026-108395-001"
 SPRING_AI_SPEL_RULE_ID = "AAK-SPRINGAI-CVE-2026-22738-001"
+QUARKUS_TEMPLATE_RULE_ID = "AAK-MCP-QUARKUSMCP-CVE-2026-149279-001"
 
 # The Kotlin SDK's group, and the prefix every pin's group starts with.
 _GROUP = "io.modelcontextprotocol"
@@ -154,6 +170,24 @@ _PINS: tuple[_JvmPin, ...] = (
         "to 1.0.4 and 1.1.0 to 1.1.3; fixed in 1.0.5 and 1.1.4.",
         group="org.springframework.ai",
         bom="spring-ai-bom",
+    ),
+    # The template matcher is in `quarkus-mcp-server-core`; `-http`, `-websocket`
+    # and the `-sse` relocation depend on it at their own version, and `-stdio` is
+    # left out because the record calls a stdio-only server not exposed.
+    # 1.0.0.Alpha2 (no templates) and 1.0.0.Alpha3 both read as 1.0.0, the 2.x
+    # milestones as their release, and 3.0.0.Alpha1, affected, as 3.0.0, which is
+    # not reported: `main` carries the fix that 3.0.0 will ship.
+    _JvmPin(
+        QUARKUS_TEMPLATE_RULE_ID,
+        ("quarkus-mcp-server-websocket", "quarkus-mcp-server-core", "quarkus-mcp-server-http",
+         "quarkus-mcp-server-sse"),
+        (((1, 0, 0), (1, 10, 9)), ((1, 11, 0), (2, 0, 5)), ((2, 1, 0), (2, 1, 1))),
+        "the Quarkus MCP server matches a `resources/read` URI against each resource "
+        "template with a backtracking regular expression, so one long URI can block an "
+        "event-loop thread (CVE-2026-149279). Affected 1.0.0.Alpha3 to 1.10.8, 1.11.0 "
+        "to 2.0.4 and 2.1.0; fixed in 1.10.9, 2.0.5 and 2.1.1.",
+        group="io.quarkiverse.mcp",
+        bom="quarkus-mcp-server-bom",
     ),
 )
 

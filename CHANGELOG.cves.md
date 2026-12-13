@@ -18,6 +18,94 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-13 (unreleased): 5 records, filed as #1432 to #1436, 1 pinned by a new rule, 4 left to the advisory feed, 1 new rule
+
+The watcher filed these five `cve-response` issues at 04:26 UTC on 2026-12-13, three titled `pin
+floor stale`. Its dry run with the caps lifted, twice that morning, found no other record waiting.
+Each is read on 2026-12-13 against NVD's API record (saved unedited under tests/fixtures/nvd_cna),
+OSV (its four records saved under tests/fixtures/osv), the vendors' advisories, tags and releases,
+and the registries. "After `aak update`" below means a feed holding NVD's entries for the four
+records the advisory feed takes, measured on a project that states an affected release and one
+that states the fix. Each claim is measured in tests/test_cve_batch_2026_12_13.py, which also runs
+the watcher offline on the five records: with this section it files none, and without it all five.
+
+### CVE-2026-149279 (#1432): new pin
+
+**The Quarkus MCP server gets `AAK-MCP-QUARKUSMCP-CVE-2026-149279-001`: Maven
+`io.quarkiverse.mcp` from 1.0.0.Alpha3 below 1.10.9, from 1.11.0 below 2.0.5, and at 2.1.0,
+MEDIUM.** Red Hat's record (CVSS 3.1 5.3, CWE-1333): the server compiles each resource template's
+URI into a regular expression whose variables are unanchored `([^/]+)` groups, so for a template
+such as `file:///{a}-{b}-{c}` a long `resources/read` URI that does not match backtracks
+polynomially and holds an event-loop thread for seconds. A server reached over HTTP, SSE or
+WebSocket without authentication is exposed; one reached only over stdio is not. NVD names the
+package `quarkus-mcp-server-core` and no version. Read in Maven Central's sources jars of
+`quarkus-mcp-server-core`: 1.0.0.Alpha2 has no resource templates, 1.0.0.Alpha3 builds the
+pattern, and so do 1.10.8, 1.11.0, 1.13.2, 2.0.4, 2.1.0 and 3.0.0.Alpha1; 1.10.9, 2.0.5 and 2.1.1
+(all 2026-12-10, the vendor's "fix ReDoS in resource template URI matching") parse the URI
+linearly. The 1.11 to 1.13 lines have no fixed release, and `main` has the fix after 3.0.0.Alpha1.
+The JVM table in scanners/jvm_mcp_sdk_pins.py reads `-core`, the `-http` and `-websocket`
+transports, which depend on it at their own version, the `-sse` name that relocates to `-http`, and
+`quarkus-mcp-server-bom`, as the project's quickstart and BOM guide declare them. 3.0.0.Alpha1
+reads as 3.0.0 and is not reported, and 1.0.0.Alpha2 reads as 1.0.0 and is. OSV and the bundled
+feed hold no record of it, so the pin alone reports it.
+
+### CVE-2026-150649 (#1433, `pin floor stale`): left to the advisory feed
+
+**Letta's legacy compose file gets no pin, and the 0.16.5 floor of
+`AAK-MCP-LETTA-CVE-2025-51482-001` stays.** VulnCheck's record (CVSS 3.1 9.8 and CVSS 4.0 9.3,
+CWE-1188): the `compose.yaml` of the letta-ai/letta repository publishes its `letta_db` PostgreSQL
+service on port 5432 with `letta` and `letta` as the superuser's default name and password, so
+anyone who reaches the port reads and changes every tenant's agents, messages and secrets and runs
+commands through `COPY FROM PROGRAM`. It names `pkg:pypi/letta` through 0.16.8 and no fix. Read at
+the tags: 0.16.8, the repository's last, sets `POSTGRES_PASSWORD=${LETTA_PG_PASSWORD:-letta}` and
+publishes `${LETTA_PG_PORT:-5432}:5432`, and the commit that archived the repository on 2026-08-16
+removed the file. Its server service runs `letta/letta:latest`, a tag never pinned, and PyPI's
+`letta` from 0.32.13 is Letta Code, a terminal agent built in another repository. The flaw is in a
+deployment file, off the MCP path and outside the code the 0.16.5 floor reports, so the floor stays
+and no pin names it. No rule reads a compose file's database credentials: AAK reports nothing on
+the 0.16.8 `compose.yaml`, measured. OSV holds the CVE with a git range alone and the bundled feed
+does not hold it, so `aak update` keeps NVD's entry. Measured after `aak update`:
+`AAK-KNOWN-VULN-001` reports 0.16.5 and 0.16.8 at CRITICAL, and 0.16.4 beside the HIGH pin, and
+stays quiet at 0.32.13 and 0.34.12 (`latest`). That report follows the record's package: a `letta`
+dependency does not say the compose file runs.
+
+### CVE-2026-150673 (#1434), CVE-2026-150674 (#1435) and CVE-2026-150676 (#1436): left to the advisory feed
+
+**Better Auth's email OTP and passkey records get no pin, and the 1.6.13 floor of
+`AAK-MCP-BETTERAUTH-CVE-2026-53512-001` stays.** VulnCheck's records, all citing the hardening
+commit f25081ac that fixed the nine Better Auth records of 2026-11-26: the email OTP plugin's
+change-email flow let a signed-in user redeem a code another account requested for a colliding
+hyphenated address (CVE-2026-150673, CVSS 3.1 3.1, CWE-305, `better-auth` from 1.5.0); its
+password reset sent an accent variant of a victim's address the victim's code on a database that
+compares accent-insensitively (CVE-2026-150674, CVSS 3.1 7.4, CWE-289, from 1.3.7), both under
+GHSA-2f9c-7xj7-gh55; and the passkey plugin passed `requireUserVerification: false` when the
+application required it (CVE-2026-150676, CVSS 3.1 4.8, CWE-287, GHSA-gv75-j3v8-3crm,
+`@better-auth/passkey` from 1.4.0-beta.16 and `better-auth` from 1.2.0-beta.18 below 1.4.0). All
+are fixed in 1.7.16 and 1.8.0-beta.5. The rule these were titled against reports the OAuth provider
+an MCP server runs (`mcp`, `oidcProvider`, `@better-auth/oauth-provider`), and these are the email
+OTP and passkey plugins, as six of the nine were, so the floor stays and no pin names them. The
+lower bounds are the records' and were not read. OSV holds the three CVEs with git ranges alone and
+the bundled feed holds none, so `aak update` keeps NVD's entries. Measured after `aak update`:
+`AAK-KNOWN-VULN-001` reports CVE-2026-150674 at HIGH on `better-auth` 1.3.7 and 1.7.15,
+CVE-2026-150673 at MEDIUM (the feed's lowest level) on 1.5.0 and 1.7.15, both on 1.8.0-beta.0 and
+1.8.0-beta.4, and CVE-2026-150676 at MEDIUM on `better-auth` 1.2.0-beta.18 and 1.3.34 and on
+`@better-auth/passkey` 1.4.0-beta.16 and 1.7.15; it reports none of them on 1.7.16 or 1.8.0-beta.5,
+CVE-2026-150674 not on 1.3.6, CVE-2026-150673 not on 1.4.99, and CVE-2026-150676 not on
+`better-auth` 1.2.0-beta.17 or 1.4.0 or on `@better-auth/passkey` 1.4.0-beta.15. Below 1.6.13 the
+HIGH pin reports beside them: a feed finding stands down only for a finding that names its CVE.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-150649 | 9.8 | `letta` (PyPI) | **Advisory feed, after `aak update`**: `AAK-KNOWN-VULN-001` reports through 0.16.8 at CRITICAL, measured. No pin; the CVE-2025-51482 floor stays at 0.16.5. | #1433 |
+| CVE-2026-150674 | 7.4 | `better-auth` (npm) | **Advisory feed, after `aak update`**: `AAK-KNOWN-VULN-001` reports 1.3.7 up to 1.7.15 and 1.8.0-beta.0 up to 1.8.0-beta.4 at HIGH, measured. No pin; the CVE-2026-53512 floor stays at 1.6.13. | #1435 |
+| CVE-2026-149279 | 5.3 | `io.quarkiverse.mcp` (Maven) | **New pin** `AAK-MCP-QUARKUSMCP-CVE-2026-149279-001` (MEDIUM): 1.0.0.Alpha3 to 1.10.8, 1.11.0 to 2.0.4 and 2.1.0, read in the sources jars; fixed in 1.10.9, 2.0.5 and 2.1.1. | #1432 |
+| CVE-2026-150676 | 4.8 | `@better-auth/passkey`, `better-auth` (npm) | **Advisory feed, after `aak update`**: `AAK-KNOWN-VULN-001` reports the passkey package from 1.4.0-beta.16 and `better-auth` from 1.2.0-beta.18 below 1.4.0 at MEDIUM, measured. No pin. | #1436 |
+| CVE-2026-150673 | 3.1 | `better-auth` (npm) | **Advisory feed, after `aak update`**: `AAK-KNOWN-VULN-001` reports 1.5.0 up to 1.7.15 and 1.8.0-beta.0 up to 1.8.0-beta.4 at MEDIUM, measured. No pin; the CVE-2026-53512 floor stays at 1.6.13. | #1434 |
+
+CVSS is NVD's CVSS 3.1 score from each record's CNA: Red Hat's for CVE-2026-149279, its only score,
+and VulnCheck's for the other four. The Better Auth LOW record reports at MEDIUM, the advisory
+feed's lowest level.
+
 ## 2026-12-12 (v0.7.4): 21 records the watcher has not filed, 3 pinned by new rules, uv's joined to its runtime rule, 10 left to the advisory feed, 6 not reported, 1 out of scope, 3 new rules
 
 The 2026-12-12 work orders name these records, published from 10 to 12 December, and no section
