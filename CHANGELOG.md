@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- AAK-MCP-QUARKUSMCP-CVE-2026-149279-001 (MEDIUM): the Quarkus MCP server, Maven `io.quarkiverse.mcp` (`quarkus-mcp-server-core`, the `-http` and `-websocket` transports, the `-sse` name and `quarkus-mcp-server-bom`), from 1.0.0.Alpha3 below 1.10.9, from 1.11.0 below 2.0.5, and at 2.1.0, matches a `resources/read` URI against each resource template with a backtracking regular expression, so one long URI can hold an event-loop thread for seconds (CVE-2026-149279, issue 1432). The JVM pin table reads it. (#1440)
+- Four other issues the CVE watcher filed on 13 December need no new rule and stay with the advisory feed, which reports them after `aak update`: the default PostgreSQL superuser that Letta's legacy `compose.yaml` published (CVE-2026-150649, issue 1433), and Better Auth's email OTP and passkey plugins (CVE-2026-150673, CVE-2026-150674 and CVE-2026-150676, issues 1434 to 1436). The floors of AAK-MCP-LETTA-CVE-2025-51482-001 and AAK-MCP-BETTERAUTH-CVE-2026-53512-001 stay. The reasoning is in CHANGELOG.cves.md. (#1440)
+
 ### Changed
 
 - CI runs the test suite across each runner's cores with pytest-xdist, which the `dev` extra now installs, and the Linux legs then run the `timing` tests one at a time, as before. A newer push to a pull request cancels the CI run it supersedes, the Windows and macOS legs run on pull requests only (they are required checks there, so a merge has already passed them), and each Linux leg scans this repository once, with the SARIF, OWASP and score runs on the 3.12 leg alone. (#1429)

@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
-  "last_updated": "2026-12-12T14:24:40Z",
+  "last_updated": "2026-12-13T04:52:48Z",
   "aak_version": "0.7.4",
-  "rule_count": 797,
+  "rule_count": 798,
   "coverage": [
     {
       "asi_id": "ASI01",
@@ -5340,7 +5340,7 @@
     {
       "asi_id": "ASI04",
       "title": "Agentic Supply Chain Vulnerabilities",
-      "rule_density": 457,
+      "rule_density": 458,
       "detection": [
         {
           "mode": "static",
@@ -9076,6 +9076,18 @@
           "aicm_references": [
             "DSP-17",
             "LOG-08",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-MCP-QUARKUSMCP-CVE-2026-149279-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-149279"
+          ],
+          "aicm_references": [
+            "BCR-01",
+            "I&S-04",
             "STA-08"
           ]
         },
@@ -13239,7 +13251,7 @@
     {
       "asi_id": "ASI08",
       "title": "Cascading Failures",
-      "rule_density": 21,
+      "rule_density": 22,
       "detection": [
         {
           "mode": "static",
@@ -13367,6 +13379,18 @@
           "severity": "high",
           "cve_references": [
             "CVE-2026-108714"
+          ],
+          "aicm_references": [
+            "BCR-01",
+            "I&S-04",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-MCP-QUARKUSMCP-CVE-2026-149279-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-149279"
           ],
           "aicm_references": [
             "BCR-01",
