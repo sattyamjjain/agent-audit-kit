@@ -17,12 +17,11 @@ the rulings behind them, who made them, and the traps. Related pages:
 [counts-and-generated-pages](counts-and-generated-pages.md) (the About text and count surfaces),
 [ci-and-repo-governance](ci-and-repo-governance.md) (merging, the `main` ruleset).
 
-## Where things stand (12 Dec 2026)
+## Where things stand (13 Dec 2026)
 
-- 0.7.3 is the latest release on PyPI. It was tagged on 12 Dec from #1424, published, and passed a
-  37-of-37 hand check. Homebrew and Scoop pushed after the `distribution` approval; winget skipped.
-- #1426 (CISA KEV in the advisory feed, 797 rules) merged on 12 Dec. Release PR #1427 (0.7.4) was in CI
-  that evening, untagged.
+- 0.7.4 is the latest release. It was tagged on 12 Dec from #1427, published, and passed a 35-of-35 hand
+  check. Homebrew and Scoop pushed after the `distribution` approval; winget skipped. Open VSX got it on
+  13 Dec, once its trusted publisher was registered.
 - 0.6.32 and 0.6.33 were tagged but never published. 0.6.34 was the first installable version after
   0.6.31 (see "When a tag publishes nothing").
 
@@ -173,6 +172,9 @@ Rules for the cut:
   The release's macOS job ("Test suite (macOS)") gates `build` too; one cancelled early with no log is a lost
   runner: re-run it when the rest finishes.
 - Put a timeout on every `gh` call in a polling loop; one hung call stalled a loop for 52 minutes.
+- Re-running one job of a finished release run also re-queues every job that needs it, the store jobs
+  among them, which then wait on the `distribution` approval. Cancel the run once the job you wanted
+  finishes, unless Sattyam approves that run.
 
 ## Verifying a published release
 
@@ -218,11 +220,11 @@ list and a local asset-check script runs most of it. Why each part exists:
 | Binaries (six targets) | Since 0.7.0. Unsigned for 0.7.x ([why](../decisions/2026-12-10-binaries-stay-unsigned.md)); checksums and attestations instead. |
 | MCP Registry | Live since 0.7.0; the job publishes each release through OIDC. |
 | VS Code Marketplace | Trusted publishing (`vsce --oidc`) only: global PATs were retired on 2026-12-01. Publisher id `sattyamjjain` can never change. The 0.7.3 job's publish steps ran. |
-| Open VSX | Namespace claim EclipseFdn/open-vsx.org #17051 pending. After it: add the trusted publisher, set `OVSX_TRUSTED_PUBLISHING=true`, revoke the first-publish token. |
+| Open VSX | Trusted publishing (`ovsx publish --trusted-publishing`), registered on open-vsx.org for `release.yml` and the `vscode-marketplace` environment and selected by the repo variable `OVSX_TRUSTED_PUBLISHING=true`. The variable without a matching registration fails the step red, so the two move together. 0.7.2 was uploaded by hand, 0.7.3 skipped, 0.7.4 published on 13 Dec. Revoke the first-publish token if it is still live (owner). |
 | Plugin mirror | `agent-audit-kit-plugin`, created 10 Dec, a plain repo ([why](../decisions/2026-12-10-plain-tap-bucket-mirror-repos.md)). Has 0.7.2 onward. |
-| Homebrew tap | `homebrew-tap`, which also holds another project's formula. Serves 0.7.2 (backfilled 10 Dec) and 0.7.3. |
-| Scoop bucket | Plain repo. Serves 0.7.2 and 0.7.3. |
-| winget | First submission by hand, microsoft/winget-pkgs #502875, awaits Microsoft. `WINGET_TOKEN` comes after it merges; the job skipped on 0.7.3. |
+| Homebrew tap | `homebrew-tap`, which also holds another project's formula. Serves 0.7.2 (backfilled 10 Dec) onward. |
+| Scoop bucket | Plain repo. Serves 0.7.2 onward. |
+| winget | First submission by hand, microsoft/winget-pkgs #502875. Microsoft's installer check could not find the app; the moderator was asked for the log on 13 Dec. `WINGET_TOKEN` comes after it merges; until then the job skips. |
 | aqua | aquaproj/aqua-registry #65977 awaits its maintainers. |
 | mise | Cannot list AAK (no outside PRs, a stars bar). Users can use mise's `github:` backend now, `aqua:` later. |
 

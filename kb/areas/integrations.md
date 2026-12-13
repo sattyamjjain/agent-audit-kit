@@ -142,8 +142,8 @@ would produce.
 - Marketplace: publisher `sattyamjjain`, created 2026-12-10 (the id can never change). 0.7.2 was
   uploaded by hand; releases publish through trusted publishing (`release.yml`, environment
   `vscode-marketplace`), since personal access tokens were retired on 1 Dec 2026.
-- Open VSX (Cursor, Windsurf, VSCodium, Gitpod): namespace created and 0.7.2 uploaded, inactive until
-  Eclipse grants the claim (EclipseFdn/open-vsx.org #17051). Then add the trusted publisher.
+- Open VSX (Cursor, Windsurf, VSCodium, Gitpod): namespace `sattyamjjain`, published by trusted
+  publishing from `release.yml` since 0.7.4 ([releases](releases.md) has the setup).
 - The icon is the site's purple mark ([why](../decisions/2026-12-10-extension-icon-is-the-site-mark.md)).
   A store picks up a new icon only from a new published version.
 - Zed: a small Rust/WASM extension, id `agent-audit-kit-lsp` (renamed while it had no users). Listing it
