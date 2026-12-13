@@ -52,6 +52,7 @@ SCANNER_SURFACES: dict[str, frozenset[str]] = {
     "crewai_rce_chain": frozenset({"source-python"}),
     "csharp_taint": frozenset({"source-other"}),
     "customer_ai": frozenset({"config-file", "instruction", "mcp-config", "skill", "source-python"}),
+    "database_default_creds": frozenset({"container"}),
     "deepseek_v4_tool_injection": frozenset({"source-python"}),
     "denylist_sandbox": frozenset({"source-python"}),
     "dns_rebind": frozenset({"package-manifest", "source-js", "source-python"}),

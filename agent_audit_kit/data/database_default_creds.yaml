@@ -1,0 +1,118 @@
+# The database images AAK-DB-DEFAULT-CRED-001 recognises in a compose file
+# (scanners/database_default_creds.py), and the variables each image reads to
+# create its accounts on first start. Read on 2026-12-13 from each image's own
+# documentation and the entrypoint script it cites; the URL is on each row, and
+# `image_docs` names the page for an image that is not the row's own.
+#
+#   images            repositories without tag; a reference matches with a
+#                     registry host, `library/` or `docker/library/` in front
+#   skip_when         a variable and the values that leave the service to
+#                     another rule (Postgres' `trust`: AAK-PG-HBA-NOPASS-001)
+#   accounts          one per account the image creates:
+#     role            superuser or app (the finding is CRITICAL or HIGH)
+#     user            a fixed name, or
+#     user_vars       the variables naming it, first set wins, and
+#     user_default    the name when none is set (none: no account then)
+#     password_vars   the variables setting its password, first set wins; a
+#                     `<NAME>_FILE` beside any of them means the value comes
+#                     from a file, so the account is not judged
+#     database_vars   the variables naming its database, first set wins (an
+#                     unset Postgres database is named after the user, which
+#                     the user comparison already covers)
+#     empty_allowed_by  variables whose non-empty value lets the password be
+#                     empty; without one an empty password is not reported, as
+#                     the image refuses it or creates no account
+#     random_by       variables whose non-empty value replaces the password
+#                     with a random one
+#     unjudged_by     variables that set the password another way (a hash)
+#     host_vars / host_default  the account's host part; `localhost` keeps it
+#                     off the network
+#   weak_passwords    compared case-insensitively; a password is guessable when
+#                     it is one of these, empty, or the account's user or
+#                     database name
+schemaVersion: database-default-creds-v1
+weak_passwords:
+  - postgres
+  - password
+  - changeme
+  - secret
+  - admin
+  - root
+  - example
+  - test
+  - mysecretpassword
+  - my-secret-pw
+  - mysql
+  - mariadb
+  - mongo
+  - mongodb
+engines:
+  - name: PostgreSQL
+    url: https://hub.docker.com/_/postgres
+    images:
+      - postgres
+      - pgvector/pgvector
+      - ankane/pgvector
+      - timescale/timescaledb
+      - timescale/timescaledb-ha
+      - postgis/postgis
+    image_docs:
+      pgvector/pgvector: https://github.com/pgvector/pgvector#docker
+      ankane/pgvector: https://github.com/pgvector/pgvector/blob/v0.5.1/Dockerfile
+      timescale/timescaledb: https://www.tigerdata.com/docs/get-started/choose-your-path/install-timescaledb
+      timescale/timescaledb-ha: https://www.tigerdata.com/docs/get-started/choose-your-path/install-timescaledb
+      postgis/postgis: https://hub.docker.com/r/postgis/postgis
+    skip_when:
+      POSTGRES_HOST_AUTH_METHOD: [trust]
+    accounts:
+      - role: superuser
+        user_vars: [POSTGRES_USER]
+        user_default: postgres
+        password_vars: [POSTGRES_PASSWORD]
+        database_vars: [POSTGRES_DB]
+  - name: MySQL
+    url: https://hub.docker.com/_/mysql
+    images: [mysql]
+    accounts:
+      - role: superuser
+        user: root
+        password_vars: [MYSQL_ROOT_PASSWORD]
+        empty_allowed_by: [MYSQL_ALLOW_EMPTY_PASSWORD]
+        random_by: [MYSQL_RANDOM_ROOT_PASSWORD]
+        host_vars: [MYSQL_ROOT_HOST]
+        host_default: "%"
+        database_vars: [MYSQL_DATABASE]
+      - role: app
+        user_vars: [MYSQL_USER]
+        password_vars: [MYSQL_PASSWORD]
+        database_vars: [MYSQL_DATABASE]
+  - name: MariaDB
+    url: https://hub.docker.com/_/mariadb
+    image_docs:
+      mariadb: https://mariadb.com/kb/en/mariadb-server-docker-official-image-environment-variables/
+    images: [mariadb]
+    accounts:
+      - role: superuser
+        user: root
+        password_vars: [MARIADB_ROOT_PASSWORD, MYSQL_ROOT_PASSWORD]
+        empty_allowed_by: [MARIADB_ALLOW_EMPTY_ROOT_PASSWORD, MYSQL_ALLOW_EMPTY_PASSWORD]
+        random_by: [MARIADB_RANDOM_ROOT_PASSWORD, MYSQL_RANDOM_ROOT_PASSWORD]
+        unjudged_by: [MARIADB_ROOT_PASSWORD_HASH]
+        host_vars: [MARIADB_ROOT_HOST, MYSQL_ROOT_HOST]
+        host_default: "%"
+        database_vars: [MARIADB_DATABASE, MYSQL_DATABASE]
+      - role: app
+        user_vars: [MARIADB_USER, MYSQL_USER]
+        password_vars: [MARIADB_PASSWORD, MYSQL_PASSWORD]
+        unjudged_by: [MARIADB_PASSWORD_HASH]
+        host_vars: [MARIADB_USER_HOST]
+        host_default: "%"
+        database_vars: [MARIADB_DATABASE, MYSQL_DATABASE]
+  - name: MongoDB
+    url: https://hub.docker.com/_/mongo
+    images: [mongo]
+    accounts:
+      - role: superuser
+        user_vars: [MONGO_INITDB_ROOT_USERNAME]
+        password_vars: [MONGO_INITDB_ROOT_PASSWORD]
+        database_vars: [MONGO_INITDB_DATABASE]

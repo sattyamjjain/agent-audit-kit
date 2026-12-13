@@ -290,6 +290,11 @@ EXPLICIT: dict[str, dict[str, tuple[str, ...]]] = {
     "AAK-RAG-VECTORDB-001": {
         ATLAS: ("AML.T0080", "AML.T0132"), LLM: ("LLM08:2025",), MAESTRO_FIELD: ("MAESTRO-L2", "MAESTRO-L4"),
     },
+    # A database a compose file publishes with a guessable password: an unsecured
+    # credential on an exposed service, in the data and deployment layers.
+    "AAK-DB-DEFAULT-CRED-001": {
+        ATLAS: ("AML.T0055", "AML.T0132"), MAESTRO_FIELD: ("MAESTRO-L2", "MAESTRO-L4"),
+    },
     # Logging and audit trails.
     "AAK-LOGINJ-001": {MAESTRO_FIELD: ("MAESTRO-L3", "MAESTRO-L5")},
     "AAK-ROUTINE-003": {MAESTRO_FIELD: ("MAESTRO-L3", "MAESTRO-L5")},

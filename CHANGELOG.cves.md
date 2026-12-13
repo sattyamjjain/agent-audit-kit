@@ -18,7 +18,7 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
-## 2026-12-13 (unreleased): 5 records, filed as #1432 to #1436, 1 pinned by a new rule, 4 left to the advisory feed, 1 new rule
+## 2026-12-13 (unreleased): 5 records, filed as #1432 to #1436, 1 pinned by a new rule, 1 reported by a new compose rule, 3 left to the advisory feed, 2 new rules
 
 The watcher filed these five `cve-response` issues at 04:26 UTC on 2026-12-13, three titled `pin
 floor stale`. Its dry run with the caps lifted, twice that morning, found no other record waiting.
@@ -28,6 +28,7 @@ and the registries. "After `aak update`" below means a feed holding NVD's entrie
 records the advisory feed takes, measured on a project that states an affected release and one
 that states the fix. Each claim is measured in tests/test_cve_batch_2026_12_13.py, which also runs
 the watcher offline on the five records: with this section it files none, and without it all five.
+The new compose rule is measured in tests/test_database_default_creds.py.
 
 ### CVE-2026-149279 (#1432): new pin
 
@@ -49,12 +50,12 @@ transports, which depend on it at their own version, the `-sse` name that reloca
 reads as 3.0.0 and is not reported, and 1.0.0.Alpha2 reads as 1.0.0 and is. OSV and the bundled
 feed hold no record of it, so the pin alone reports it.
 
-### CVE-2026-150649 (#1433, `pin floor stale`): left to the advisory feed
+### CVE-2026-150649 (#1433, `pin floor stale`): new rule
 
-**Letta's legacy compose file gets no pin, and the 0.16.5 floor of
-`AAK-MCP-LETTA-CVE-2025-51482-001` stays.** VulnCheck's record (CVSS 3.1 9.8 and CVSS 4.0 9.3,
-CWE-1188): the `compose.yaml` of the letta-ai/letta repository publishes its `letta_db` PostgreSQL
-service on port 5432 with `letta` and `letta` as the superuser's default name and password, so
+**Letta's legacy compose file is reported by the new `AAK-DB-DEFAULT-CRED-001`, CRITICAL; it gets
+no pin, and the 0.16.5 floor of `AAK-MCP-LETTA-CVE-2025-51482-001` stays.** VulnCheck's record
+(CVSS 3.1 9.8 and CVSS 4.0 9.3, CWE-1392): the `compose.yaml` of the letta-ai/letta repository
+publishes its `letta_db` PostgreSQL service on port 5432 with `letta` and `letta` as the superuser's default name and password, so
 anyone who reaches the port reads and changes every tenant's agents, messages and secrets and runs
 commands through `COPY FROM PROGRAM`. It names `pkg:pypi/letta` through 0.16.8 and no fix. Read at
 the tags: 0.16.8, the repository's last, sets `POSTGRES_PASSWORD=${LETTA_PG_PASSWORD:-letta}` and
@@ -62,8 +63,17 @@ publishes `${LETTA_PG_PORT:-5432}:5432`, and the commit that archived the reposi
 removed the file. Its server service runs `letta/letta:latest`, a tag never pinned, and PyPI's
 `letta` from 0.32.13 is Letta Code, a terminal agent built in another repository. The flaw is in a
 deployment file, off the MCP path and outside the code the 0.16.5 floor reports, so the floor stays
-and no pin names it. No rule reads a compose file's database credentials: AAK reports nothing on
-the 0.16.8 `compose.yaml`, measured. OSV holds the CVE with a git range alone and the bundled feed
+and no pin names it. No rule read a compose file's database credentials, and 0.7.4 reported nothing
+on the 0.16.8 `compose.yaml`, measured, so the class is now a rule: `AAK-DB-DEFAULT-CRED-001` reads
+a compose service that runs one of the official database images (Postgres and the pgvector,
+TimescaleDB and PostGIS images built on it, MySQL, MariaDB and MongoDB, each checked on its own
+page) and reports an account whose password is empty where the image allows that, the same as its
+user or database name, or a stock password, when the service publishes a port beyond loopback. A
+`${VAR:-x}` counts as `x`, since Compose uses it whenever `VAR` is unset. It reports the 0.16.8
+file on its ports line at CRITICAL, and stays quiet on the file at 416ed3fad9 (2024-04-22), the
+last before the fallbacks were added, whose password came from `${MEMGPT_PG_PASSWORD}` with none,
+measured on both, saved unedited under tests/fixtures/cves/cve-2026-150649-letta-compose. Upstream
+never fixed the file. OSV holds the CVE with a git range alone and the bundled feed
 does not hold it, so `aak update` keeps NVD's entry. Measured after `aak update`:
 `AAK-KNOWN-VULN-001` reports 0.16.5 and 0.16.8 at CRITICAL, and 0.16.4 beside the HIGH pin, and
 stays quiet at 0.32.13 and 0.34.12 (`latest`). That report follows the record's package: a `letta`
@@ -96,7 +106,7 @@ HIGH pin reports beside them: a feed finding stands down only for a finding that
 
 | CVE | CVSS | Package | What changed | Issue |
 |---|---|---|---|---|
-| CVE-2026-150649 | 9.8 | `letta` (PyPI) | **Advisory feed, after `aak update`**: `AAK-KNOWN-VULN-001` reports through 0.16.8 at CRITICAL, measured. No pin; the CVE-2025-51482 floor stays at 0.16.5. | #1433 |
+| CVE-2026-150649 | 9.8 | `letta` (PyPI), its `compose.yaml` | **New rule** `AAK-DB-DEFAULT-CRED-001` (CRITICAL): the 0.16.8 `compose.yaml` publishes the superuser `letta` with the password `letta` on port 5432, measured. **Advisory feed, after `aak update`**: `AAK-KNOWN-VULN-001` reports through 0.16.8 at CRITICAL, measured. No pin; the CVE-2025-51482 floor stays at 0.16.5. | #1433 |
 | CVE-2026-150674 | 7.4 | `better-auth` (npm) | **Advisory feed, after `aak update`**: `AAK-KNOWN-VULN-001` reports 1.3.7 up to 1.7.15 and 1.8.0-beta.0 up to 1.8.0-beta.4 at HIGH, measured. No pin; the CVE-2026-53512 floor stays at 1.6.13. | #1435 |
 | CVE-2026-149279 | 5.3 | `io.quarkiverse.mcp` (Maven) | **New pin** `AAK-MCP-QUARKUSMCP-CVE-2026-149279-001` (MEDIUM): 1.0.0.Alpha3 to 1.10.8, 1.11.0 to 2.0.4 and 2.1.0, read in the sources jars; fixed in 1.10.9, 2.0.5 and 2.1.1. | #1432 |
 | CVE-2026-150676 | 4.8 | `@better-auth/passkey`, `better-auth` (npm) | **Advisory feed, after `aak update`**: `AAK-KNOWN-VULN-001` reports the passkey package from 1.4.0-beta.16 and `better-auth` from 1.2.0-beta.18 below 1.4.0 at MEDIUM, measured. No pin. | #1436 |

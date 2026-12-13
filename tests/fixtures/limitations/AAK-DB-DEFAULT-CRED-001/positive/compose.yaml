@@ -1,0 +1,8 @@
+# The stock password written in the service's own environment: reported.
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"

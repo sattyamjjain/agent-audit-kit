@@ -63,6 +63,10 @@ SEVERITY_OVERRIDE_MODULES = {
         "MEDIUM for uv set to trust another certificate store, and HIGH or MEDIUM "
         "for pnpm as the global virtual store is on or not"
     ),
+    "database_default_creds.py": (
+        "AAK-DB-DEFAULT-CRED-001 is CRITICAL, the registry's level, for a guessable "
+        "superuser and HIGH for a guessable application user"
+    ),
     "gha_hardening.py": (
         "AAK-GHA-SECRET-DUMP-001 escalates HIGH -> CRITICAL when the workflow "
         "carries a published Gheist campaign marker"
@@ -154,6 +158,7 @@ SEVERITY_OVERRIDE_RULES = {
     "AAK-RUNTIME-ADV-003": {Severity.HIGH, Severity.MEDIUM, Severity.LOW},
     "AAK-RUNTIME-ADV-004": {Severity.HIGH, Severity.MEDIUM},
     "AAK-GHA-SECRET-DUMP-001": {Severity.CRITICAL},
+    "AAK-DB-DEFAULT-CRED-001": {Severity.HIGH},
     "AAK-KNOWN-VULN-001": {Severity.HIGH, Severity.MEDIUM, Severity.INFO},
     "AAK-KNOWN-VULN-002": {Severity.HIGH, Severity.MEDIUM},
     "AAK-KNOWN-VULN-003": {Severity.CRITICAL, Severity.HIGH},

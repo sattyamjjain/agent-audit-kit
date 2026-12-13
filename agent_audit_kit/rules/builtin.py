@@ -793,6 +793,7 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-LLMGW-002": ["IAM-02"],
     "AAK-LLMGW-003": ["I&S-09"],
     "AAK-RAG-VECTORDB-001": ["IAM-16", "I&S-09"],
+    "AAK-DB-DEFAULT-CRED-001": ["IAM-02", "I&S-09"],
     "AAK-PROMPT-TEMPLATE-001": ["AIS-09"],
     "AAK-GUARDRAIL-001": ["AIS-09"],
 }
@@ -35530,6 +35531,45 @@ _r(
         "Docker then publishes it on a random host port on every interface; `expose:` alone "
         "does not. A Chroma auth variable counts only on an image tag starting `0.`; an "
         "untagged or `latest` Chroma is judged as 1.0 or later."
+    ),
+)
+
+_r(
+    "AAK-DB-DEFAULT-CRED-001",
+    "Database published beyond loopback with a password anyone can guess",
+    "A compose service runs a database image (Postgres and the pgvector, TimescaleDB and PostGIS "
+    "images built on it, MySQL, MariaDB or MongoDB, from the table in "
+    "`data/database_default_creds.yaml`) whose environment gives an account a password anyone "
+    "can guess: empty where the image allows that, the same as the account's user or database "
+    "name, or a stock password such as `postgres` or `changeme` (CWE-1393, CWE-521). A "
+    "`${VAR:-x}` or `${VAR-x}` counts as `x`, since Compose uses it whenever `VAR` is unset. The "
+    "service publishes a port beyond loopback or runs on the host's network, so whoever reaches "
+    "the port logs in, and a Postgres superuser then runs operating-system commands through "
+    "`COPY ... FROM PROGRAM`. A guessable superuser is CRITICAL, an application user HIGH. Letta's "
+    "`compose.yaml` through 0.16.8 published its Postgres superuser this way as `letta` with the "
+    "password `letta` (CVE-2026-150649). A Postgres service with `POSTGRES_HOST_AUTH_METHOD=trust` "
+    "asks for no password at all, which AAK-PG-HBA-NOPASS-001 reports.",
+    Severity.CRITICAL,
+    Category.TRUST_BOUNDARY,
+    "Give each account a long random password from a secret store, read through the image's "
+    "`_FILE` variable (`POSTGRES_PASSWORD_FILE: /run/secrets/db_password`) or a variable with no "
+    "fallback (`${DB_PASSWORD:?set DB_PASSWORD}`), and publish the port on `127.0.0.1` or not at "
+    "all, so only the services that need the database reach it.",
+    sarif_name="DatabaseGuessablePasswordPublished",
+    owasp_agentic_references=["ASI03"],
+    cve_references=["CVE-2026-150649"],
+    limitations=(
+        "Reads compose files (YAML with a `services` key that names one of the table's images); "
+        "`env_file` files, `.env` files, Kubernetes manifests and Helm values are not read, and "
+        "only the images in the table are recognised, by repository: another image built on one "
+        "of them is not. A service is judged by the `environment` it writes, and a YAML merge key "
+        "(`<<:`) there is not followed. A value that needs a variable with no fallback (`${VAR}`, "
+        "`${VAR:?message}`), a key Compose takes from the shell, a `_FILE` variable or a password "
+        "hash is not judged, and neither are fallbacks nested more than eight deep. An init script "
+        "in `/docker-entrypoint-initdb.d` that changes a password afterwards is not read, so such "
+        "a service is still reported. A port entry that names only the container port counts as "
+        "published, since Docker then publishes it on a random host port on every interface; "
+        "`expose:` alone does not."
     ),
 )
 

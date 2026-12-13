@@ -10,7 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - AAK-MCP-QUARKUSMCP-CVE-2026-149279-001 (MEDIUM): the Quarkus MCP server, Maven `io.quarkiverse.mcp` (`quarkus-mcp-server-core`, the `-http` and `-websocket` transports, the `-sse` name and `quarkus-mcp-server-bom`), from 1.0.0.Alpha3 below 1.10.9, from 1.11.0 below 2.0.5, and at 2.1.0, matches a `resources/read` URI against each resource template with a backtracking regular expression, so one long URI can hold an event-loop thread for seconds (CVE-2026-149279, issue 1432). The JVM pin table reads it. (#1440)
-- Four other issues the CVE watcher filed on 13 December need no new rule and stay with the advisory feed, which reports them after `aak update`: the default PostgreSQL superuser that Letta's legacy `compose.yaml` published (CVE-2026-150649, issue 1433), and Better Auth's email OTP and passkey plugins (CVE-2026-150673, CVE-2026-150674 and CVE-2026-150676, issues 1434 to 1436). The floors of AAK-MCP-LETTA-CVE-2025-51482-001 and AAK-MCP-BETTERAUTH-CVE-2026-53512-001 stay. The reasoning is in CHANGELOG.cves.md. (#1440)
+- AAK-DB-DEFAULT-CRED-001 reports a database that a compose file publishes beyond loopback with a password anyone can guess: empty, the same as the user or database name, or on a short list of stock defaults. The fallback in `${VAR:-letta}` counts, since Compose uses it whenever the variable is unset. A guessable superuser is CRITICAL. On 0.7.4 Letta's compose.yaml at commit 1131535 gave no finding, though NVD published CVE-2026-150649 (CVSS 4.0 9.3) for that file on 12 December 2026: it publishes the letta_db Postgres superuser on port 5432 as letta/letta, and that superuser can run OS commands through COPY FROM PROGRAM. (#1444)
+- Three other issues the CVE watcher filed on 13 December need no new rule and stay with the advisory feed, which reports them after `aak update`: Better Auth's email OTP and passkey plugins (CVE-2026-150673, CVE-2026-150674 and CVE-2026-150676, issues 1434 to 1436). The floor of AAK-MCP-BETTERAUTH-CVE-2026-53512-001 stays, and so does that of AAK-MCP-LETTA-CVE-2025-51482-001 for Letta's compose file (issue 1433). The reasoning is in CHANGELOG.cves.md. (#1440)
 - `scripts/build_plugin_dist.py --target codex-skills` builds a skills-only edition of the agent plugin for OpenAI's Codex plugin directory: the three skills, an icon and a short description, with no hooks and no MCP server. (#1439)
 
 ### Changed
@@ -18,6 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI runs the test suite across each runner's cores with pytest-xdist, which the `dev` extra now installs, and the Linux legs then run the `timing` tests one at a time, as before. A newer push to a pull request cancels the CI run it supersedes, the Windows and macOS legs run on pull requests only (they are required checks there, so a merge has already passed them), and each Linux leg scans this repository once, with the SARIF, OWASP and score runs on the 3.12 leg alone. (#1429)
 - The macOS test leg runs nightly and before every release instead of on each pull request: `.github/workflows/macos.yml` holds its steps, `release.yml` calls it and the build waits for it, and the `main` ruleset (`.github/ruleset-main-step-b.json`) requires seven checks, the macOS leg no longer among them. (#1430)
 - The Zed extension's manifest names the maintainer by his GitHub no-reply address instead of a work address; a store shows it from the next published version. The OSPS baseline page marks OSPS-AC-01.01, two-factor sign-in on the one account with write access, as met on his confirmation of 11 December. (#1438)
+
+### Fixed
+
+- The published-port reader that AAK-MCP-GATEWAY-DEPLOY-001 and AAK-RAG-VECTORDB-001 share split an entry such as `"${PG_PORT:-5432}:5432"` at the colon inside the interpolation, so the evidence named a host `${PG_PORT`. It now reads that entry as published on every interface, as Docker does; which entries are reported does not change. (#1444)
 
 ### Security
 
