@@ -5230,6 +5230,46 @@
       "title": "Customer-facing AI offers no way to reach a person"
     },
     {
+      "category": "trust-boundary",
+      "cosai_mcp": [],
+      "cve_references": [
+        "CVE-2026-150649"
+      ],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L2",
+        "MAESTRO-L4"
+      ],
+      "mitre_atlas": [
+        "AML.T0055",
+        "AML.T0132"
+      ],
+      "nist_ai_600_1": [
+        "NIST-600-1-09"
+      ],
+      "nsa_mcp_csi": [
+        "Design for boundaries (p.10)",
+        "Sign and verify MCP messages (p.12)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI03 Identity and Privilege Abuse"
+      ],
+      "owasp_llm_2025": [],
+      "owasp_mcp": [],
+      "reference_provenance": {
+        "atlas_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived"
+      },
+      "rule_id": "AAK-DB-DEFAULT-CRED-001",
+      "severity": "critical",
+      "title": "Database published beyond loopback with a password anyone can guess"
+    },
+    {
       "category": "supply-chain",
       "cosai_mcp": [],
       "cve_references": [
@@ -38926,7 +38966,7 @@
       "taint-analysis": 49,
       "tool-poisoning": 41,
       "transport-security": 27,
-      "trust-boundary": 49
+      "trust-boundary": 50
     },
     "by_cosai_mcp": {
       "MCP-T1": 207,
@@ -38946,14 +38986,14 @@
       "Art. 10 - Data Governance": 463,
       "Art. 13 - Transparency": 46,
       "Art. 14 - Human Oversight": 32,
-      "Art. 15 - Robustness & Security": 619,
+      "Art. 15 - Robustness & Security": 620,
       "Art. 9 - Risk Management": 432
     },
     "by_maestro": {
       "MAESTRO-L1": 7,
-      "MAESTRO-L2": 2,
+      "MAESTRO-L2": 3,
       "MAESTRO-L3": 562,
-      "MAESTRO-L4": 135,
+      "MAESTRO-L4": 136,
       "MAESTRO-L5": 9,
       "MAESTRO-L6": 21,
       "MAESTRO-L7": 73
@@ -38966,7 +39006,7 @@
       "AML.T0050": 51,
       "AML.T0051": 20,
       "AML.T0051.001": 5,
-      "AML.T0055": 22,
+      "AML.T0055": 23,
       "AML.T0068": 4,
       "AML.T0073": 1,
       "AML.T0074": 3,
@@ -38978,7 +39018,7 @@
       "AML.T0109": 3,
       "AML.T0110": 5,
       "AML.T0110.000": 18,
-      "AML.T0132": 31,
+      "AML.T0132": 32,
       "AML.T0142": 13,
       "AML.T0148": 1
     },
@@ -38988,24 +39028,24 @@
       "NIST-600-1-06": 5,
       "NIST-600-1-07": 31,
       "NIST-600-1-08": 2,
-      "NIST-600-1-09": 347,
+      "NIST-600-1-09": 348,
       "NIST-600-1-12": 475
     },
     "by_nsa_mcp_csi": {
       "Choose supported MCP projects when possible (p.10)": 460,
       "Constrain and sandbox tool execution (p.11)": 407,
-      "Design for boundaries (p.10)": 616,
+      "Design for boundaries (p.10)": 617,
       "Filter and monitor output pipelines and chained execution (p.12)": 209,
       "Instrument for logging and detection (p.13)": 37,
-      "Scan local network for open or vulnerable MCP servers (p.14)": 554,
-      "Sign and verify MCP messages (p.12)": 581,
+      "Scan local network for open or vulnerable MCP servers (p.14)": 555,
+      "Sign and verify MCP messages (p.12)": 582,
       "Track and patch MCP related vulnerabilities (p.13)": 465,
       "Validate parameters (p.11)": 411
     },
     "by_owasp_agentic": {
       "ASI01": 24,
       "ASI02": 231,
-      "ASI03": 249,
+      "ASI03": 250,
       "ASI04": 458,
       "ASI05": 188,
       "ASI06": 10,
@@ -39038,7 +39078,7 @@
       "MCP10:2025": 27
     },
     "by_severity": {
-      "critical": 138,
+      "critical": 139,
       "high": 353,
       "info": 12,
       "low": 44,
@@ -39050,15 +39090,15 @@
         "reviewed": 0
       },
       "maestro": {
-        "derived": 809,
+        "derived": 811,
         "reviewed": 0
       },
       "mitre_atlas": {
-        "derived": 227,
+        "derived": 229,
         "reviewed": 0
       },
       "nist_ai_600_1": {
-        "derived": 891,
+        "derived": 892,
         "reviewed": 0
       },
       "owasp_llm_2025": {
@@ -39066,8 +39106,8 @@
         "reviewed": 0
       }
     },
-    "total_cves_covered": 775,
-    "total_rules": 798
+    "total_cves_covered": 776,
+    "total_rules": 799
   },
   "tool": "agent-audit-kit"
 }

@@ -6,9 +6,12 @@ The section of CHANGELOG.cves.md rules on each:
   pin in the JVM table, `AAK-MCP-QUARKUSMCP-CVE-2026-149279-001` (MEDIUM): Maven
   `io.quarkiverse.mcp` from 1.0.0.Alpha3 below 1.10.9, from 1.11.0 below 2.0.5, and at 2.1.0,
   read in the `quarkus-mcp-server-core` sources jars;
-* Letta's legacy `compose.yaml` (CVE-2026-150649, #1433) and Better Auth's email OTP and passkey
-  records (CVE-2026-150673, CVE-2026-150674 and CVE-2026-150676, #1434 to #1436) are left to the
-  advisory feed, and the floors they were titled against stay.
+* Letta's legacy `compose.yaml` (CVE-2026-150649, #1433) is reported by the new compose rule
+  `AAK-DB-DEFAULT-CRED-001` (CRITICAL; tests/test_database_default_creds.py measures it) and
+  by the advisory feed after `aak update`;
+* Better Auth's email OTP and passkey records (CVE-2026-150673, CVE-2026-150674 and
+  CVE-2026-150676, #1434 to #1436) are left to the advisory feed, and the floors these records
+  were titled against stay.
 
 NVD's API records are saved unedited under tests/fixtures/nvd_cna and OSV's records of the four
 feed CVEs under tests/fixtures/osv, as the APIs returned them on 2026-12-13. The Quarkus fixtures
@@ -51,6 +54,8 @@ ISSUE = {QUARKUS: 1432, LETTA: 1433, EMAIL_CHANGE: 1434, EMAIL_RESET: 1435, PASS
 
 QUARKUS_RULE = "AAK-MCP-QUARKUSMCP-CVE-2026-149279-001"
 LETTA_RULE = "AAK-MCP-LETTA-CVE-2025-51482-001"
+COMPOSE_RULE = "AAK-DB-DEFAULT-CRED-001"
+LETTA_COMPOSE = HERE / "fixtures" / "cves" / "cve-2026-150649-letta-compose"
 BETTERAUTH_RULE = "AAK-MCP-BETTERAUTH-CVE-2026-53512-001"
 KNOWN = "AAK-KNOWN-VULN-001"
 GROUP = "io.quarkiverse.mcp"
@@ -368,18 +373,21 @@ def test_the_floors_stay(pin_rule: str, floor: tuple[int, int, int]) -> None:
 
 
 @pytest.mark.parametrize("cve", FEED_RECORDS)
-def test_no_rule_names_the_feed_records(cve: str) -> None:
-    assert not [r for r, rule in RULES.items() if cve in rule.cve_references]
+def test_only_the_compose_rule_names_a_feed_record(cve: str) -> None:
+    named = [r for r, rule in RULES.items() if cve in rule.cve_references]
+    assert named == ([COMPOSE_RULE] if cve == LETTA else [])
 
 
-def test_nothing_reports_letta_s_compose_file(tmp_path: Path) -> None:
-    """The 0.16.8 tag's compose.yaml, cut to the database service the record names."""
+def test_only_the_new_compose_rule_reports_letta_s_compose_file(tmp_path: Path) -> None:
+    """The 0.16.8 tag's compose.yaml, cut to the database service the record names: 0.7.4
+    reported nothing on it."""
     root = _write(tmp_path, "compose.yaml", (
         "services:\n  letta_db:\n    image: ankane/pgvector:v0.5.1\n    environment:\n"
         "      - POSTGRES_USER=${LETTA_PG_USER:-letta}\n      - POSTGRES_PASSWORD=${LETTA_PG_PASSWORD:-letta}\n"
         "      - POSTGRES_DB=${LETTA_PG_DB:-letta}\n    ports:\n      - \"${LETTA_PG_PORT:-5432}:5432\"\n"
         "  letta_server:\n    image: letta/letta:latest\n"))
-    assert run_scan(root).findings == []
+    assert [(f.rule_id, f.severity, f.line_number) for f in run_scan(root).findings] == [
+        (COMPOSE_RULE, Severity.CRITICAL, 9)]
 
 
 # ---- the watcher ----------------------------------------------------------------------------
@@ -479,21 +487,33 @@ def test_the_new_pin_row() -> None:
     assert f"**New pin** `{QUARKUS_RULE}` (MEDIUM)" in row and "read in the sources jars" in row
 
 
+def test_the_letta_row_names_the_new_compose_rule_first() -> None:
+    row = _row(LETTA)
+    assert row.index(f"**New rule** `{COMPOSE_RULE}` (CRITICAL)") < row.index("**Advisory feed")
+
+
+def test_the_new_compose_rule_reports_letta_s_file_and_not_the_one_before_the_fallbacks() -> None:
+    (finding,) = run_scan(project_root=LETTA_COMPOSE / "vulnerable", rules=[COMPOSE_RULE]).findings
+    assert (finding.severity, finding.file_path, finding.line_number) == (Severity.CRITICAL, "compose.yaml", 17)
+    assert run_scan(project_root=LETTA_COMPOSE / "negative", rules=[COMPOSE_RULE]).findings == []
+    assert RULES[COMPOSE_RULE].cve_references == [LETTA]
+
+
 def test_the_headings() -> None:
     headings = [line for line in _section().splitlines() if line.startswith("### ")]
     assert headings == [
         f"### {QUARKUS} (#1432): new pin",
-        f"### {LETTA} (#1433, `pin floor stale`): left to the advisory feed",
+        f"### {LETTA} (#1433, `pin floor stale`): new rule",
         f"### {EMAIL_CHANGE} (#1434), {EMAIL_RESET} (#1435) and {PASSKEY} (#1436): left to the advisory feed",
     ]
 
 
 def test_the_title_counts_the_outcomes() -> None:
     assert _LABEL.sub("(LABEL)", _section().splitlines()[1], count=1) == (
-        "## 2026-12-13 (LABEL): 5 records, filed as #1432 to #1436, 1 pinned by a new rule, 4 left to the "
-        "advisory feed, 1 new rule")
+        "## 2026-12-13 (LABEL): 5 records, filed as #1432 to #1436, 1 pinned by a new rule, 1 reported by a new "
+        "compose rule, 3 left to the advisory feed, 2 new rules")
     named = {rule_id for line in _rows() for rule_id in RULES if f"`{rule_id}`" in line}
-    assert named == {QUARKUS_RULE, KNOWN}
+    assert named == {QUARKUS_RULE, COMPOSE_RULE, KNOWN}
 
 
 def test_the_section_names_no_record_it_does_not_dispose() -> None:
@@ -512,7 +532,10 @@ def test_the_section_states_what_was_read() -> None:
                  "0.16.8, the repository's last, sets `POSTGRES_PASSWORD=${LETTA_PG_PASSWORD:-letta}`",
                  "the commit that archived the repository on 2026-08-16 removed the file",
                  "PyPI's `letta` from 0.32.13 is Letta Code",
-                 "AAK reports nothing on the 0.16.8 `compose.yaml`, measured",
+                 "0.7.4 reported nothing on the 0.16.8 `compose.yaml`, measured",
+                 "It reports the 0.16.8 file on its ports line at CRITICAL, and stays quiet on the file at "
+                 "416ed3fad9 (2024-04-22)",
+                 "CVSS 4.0 9.3, CWE-1392",
                  "a feed finding stands down only for a finding that names its CVE",
                  "with this section it files none, and without it all five"):
         assert text in section, text

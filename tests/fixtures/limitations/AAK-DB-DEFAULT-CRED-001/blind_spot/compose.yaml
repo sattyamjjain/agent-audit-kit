@@ -1,0 +1,16 @@
+# The same password read from an env_file, set through a YAML merge key, or
+# written in a Kubernetes manifest (k8s/postgres.yaml): none is read.
+x-db-env: &db-env
+  POSTGRES_PASSWORD: postgres
+services:
+  from-env-file:
+    image: postgres:17
+    env_file: db.env
+    ports:
+      - "5432:5432"
+  from-merge-key:
+    image: postgres:17
+    environment:
+      <<: *db-env
+    ports:
+      - "5433:5432"

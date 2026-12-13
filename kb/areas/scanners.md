@@ -183,6 +183,10 @@ Swift has patterns only: no Swift grammar is both loadable and of known provenan
   ([why](../decisions/2026-12-05-pqc-cert-001-skips-local-and-vendored-roots.md)).
 - Where a client's docs disagree on whether a file loads, the rule reports at full severity and states the doubt
   ([why](../decisions/2026-12-06-report-and-state-uncertainty-when-client-docs-disagree.md)).
+- AAK-DB-DEFAULT-CRED-001 reads a compose `${VAR:-x}` or `${VAR-x}` as `x`, since Compose uses it whenever `VAR`
+  is unset, and does not judge `${VAR}`, `$VAR` or `${VAR:?message}`. It reports an empty password only where the
+  image starts with one (MySQL's and MariaDB's root with the allow-empty switch set), never for Postgres, which
+  refuses it ([why](../decisions/2026-12-13-compose-default-credentials-get-a-class-rule.md)).
 
 ## Reading client files the same way everywhere
 
@@ -227,6 +231,8 @@ Security tab and in every before-and-after comparison.
 `Finding` masks credential-looking values in evidence as they are set (#980). The masker reads shapes, so
 evidence written as a key, a colon and a value can be masked even when it is not a secret. It masked
 `id-token: write` and "credential: any", and message text quoting a password variable or a curl user option.
+A compose fallback under a password variable (`${PG_PASSWORD:-letta}`) reads as an assignment and is
+masked too, so AAK-DB-DEFAULT-CRED-001 names the fallback apart from it (`${PG_PASSWORD:-...}`, then the value).
 Word evidence without those shapes and check it through `redact_evidence`. A narrow fix in #1060 keeps a
 lone short word after a file-named key, so a refusal reason for a file ending `credentials.json` reads whole.
 

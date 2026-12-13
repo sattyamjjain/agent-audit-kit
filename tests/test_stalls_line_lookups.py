@@ -116,6 +116,7 @@ from agent_audit_kit.scanners import (
     typescript_pattern_scan,
     pq_kex,
     vector_store_deploy,
+    database_default_creds,
 )
 from agent_audit_kit import pq_probe, surfaces
 from agent_audit_kit.output import cbom
@@ -1355,6 +1356,28 @@ def _kong_plugins(k: int) -> dict[str, str]:
 def _vector_services(k: int) -> dict[str, str]:
     services = "".join(f"  q{i}:\n    image: qdrant/qdrant\n    ports: ['{i}:6333']\n" for i in range(k))
     return {"docker-compose.yml": "services:\n" + services}
+
+
+def _db_services(k: int) -> dict[str, str]:
+    """`k` Postgres services, each published with the stock password: a finding each."""
+    services = "".join(
+        f"  db{i}:\n    image: postgres:17\n    environment:\n      POSTGRES_PASSWORD: postgres\n"
+        f"    ports: ['{i}:5432']\n" for i in range(k))
+    return {"compose.yaml": "services:\n" + services}
+
+
+def _db_fallbacks(k: int) -> dict[str, str]:
+    """One password made of `k` fallbacks in a row, each resolved once."""
+    value = "${A:-p}" * k
+    return {"compose.yaml": f"services:\n  db:\n    image: postgres:17\n    environment:\n"
+                            f"      POSTGRES_PASSWORD: '{value}'\n    ports: ['5432:5432']\n"}
+
+
+def _db_nested_fallbacks(k: int) -> dict[str, str]:
+    """One password nesting fallbacks `k` deep: read to the cap, a scan per level, and no further."""
+    value = "${A:-" * k + "x" + "}" * k
+    return {"compose.yaml": f"services:\n  db:\n    image: postgres:17\n    environment:\n"
+                            f"      POSTGRES_PASSWORD: '{value}'\n    ports: ['5432:5432']\n"}
 
 
 _NEMO_MODELS = "models:\n  - type: main\n    engine: openai\n"
@@ -3210,6 +3233,9 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "litellm-env-many-services": (llm_gateway_config.scan, _litellm_env_services, 800, True),
     "kong-many-plugins": (llm_gateway_config.scan, _kong_plugins, 800, True),
     "compose-many-vector-services": (vector_store_deploy.scan, _vector_services, 800, True),
+    "compose-many-database-services": (database_default_creds.scan, _db_services, 600, True),
+    "compose-database-many-fallbacks": (database_default_creds.scan, _db_fallbacks, 2_000, False),
+    "compose-database-nested-fallbacks": (database_default_creds.scan, _db_nested_fallbacks, 2_000, False),
     "nemo-many-flows": (guardrail_config.scan, _nemo_flows, 2_000, False),
     "nemo-nested-configs": (guardrail_config.scan, _nemo_nested, 15, True),
     "nemo-many-siblings": (guardrail_config.scan, _nemo_siblings, 100, False),

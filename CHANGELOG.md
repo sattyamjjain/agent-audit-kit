@@ -10,7 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - AAK-MCP-QUARKUSMCP-CVE-2026-149279-001 (MEDIUM): the Quarkus MCP server, Maven `io.quarkiverse.mcp` (`quarkus-mcp-server-core`, the `-http` and `-websocket` transports, the `-sse` name and `quarkus-mcp-server-bom`), from 1.0.0.Alpha3 below 1.10.9, from 1.11.0 below 2.0.5, and at 2.1.0, matches a `resources/read` URI against each resource template with a backtracking regular expression, so one long URI can hold an event-loop thread for seconds (CVE-2026-149279, issue 1432). The JVM pin table reads it. (#1440)
-- Four other issues the CVE watcher filed on 13 December need no new rule and stay with the advisory feed, which reports them after `aak update`: the default PostgreSQL superuser that Letta's legacy `compose.yaml` published (CVE-2026-150649, issue 1433), and Better Auth's email OTP and passkey plugins (CVE-2026-150673, CVE-2026-150674 and CVE-2026-150676, issues 1434 to 1436). The floors of AAK-MCP-LETTA-CVE-2025-51482-001 and AAK-MCP-BETTERAUTH-CVE-2026-53512-001 stay. The reasoning is in CHANGELOG.cves.md. (#1440)
+- AAK-DB-DEFAULT-CRED-001 reports a database that a compose file publishes beyond loopback with a password anyone can guess: empty, the same as the user or database name, or on a short list of stock defaults. The fallback in `${VAR:-letta}` counts, since Compose uses it whenever the variable is unset. A guessable superuser is CRITICAL. On 0.7.4 Letta's compose.yaml at commit 1131535 gave no finding, though NVD published CVE-2026-150649 (CVSS 4.0 9.3) for that file on 12 December 2026: it publishes the letta_db Postgres superuser on port 5432 as letta/letta, and that superuser can run OS commands through COPY FROM PROGRAM. (#1444)
+- Three other issues the CVE watcher filed on 13 December need no new rule and stay with the advisory feed, which reports them after `aak update`: Better Auth's email OTP and passkey plugins (CVE-2026-150673, CVE-2026-150674 and CVE-2026-150676, issues 1434 to 1436). The floor of AAK-MCP-BETTERAUTH-CVE-2026-53512-001 stays, and so does that of AAK-MCP-LETTA-CVE-2025-51482-001 for Letta's compose file (issue 1433). The reasoning is in CHANGELOG.cves.md. (#1440)
 - `scripts/build_plugin_dist.py --target codex-skills` builds a skills-only edition of the agent plugin for OpenAI's Codex plugin directory: the three skills, an icon and a short description, with no hooks and no MCP server. (#1439)
 
 ### Changed
@@ -19,9 +20,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The macOS test leg runs nightly and before every release instead of on each pull request: `.github/workflows/macos.yml` holds its steps, `release.yml` calls it and the build waits for it, and the `main` ruleset (`.github/ruleset-main-step-b.json`) requires seven checks, the macOS leg no longer among them. (#1430)
 - The Zed extension's manifest names the maintainer by his GitHub no-reply address instead of a work address; a store shows it from the next published version. The OSPS baseline page marks OSPS-AC-01.01, two-factor sign-in on the one account with write access, as met on his confirmation of 11 December. (#1438)
 
+### Fixed
+
+- The published-port reader that AAK-MCP-GATEWAY-DEPLOY-001 and AAK-RAG-VECTORDB-001 share split an entry such as `"${PG_PORT:-5432}:5432"` at the colon inside the interpolation, so the evidence named a host `${PG_PORT`. It now reads that entry as published on every interface, as Docker does; which entries are reported does not change. (#1444)
+
 ### Security
 
 - The bundled malicious-release feed adds PyPI `anthropic-utils` 0.28.1 and 0.28.2 (MAL-2026-21797) and `claude-utils` 1.0.0, 1.0.2 and 1.0.3 (MAL-2026-21798), which OSV published on 12 December 2026 and the agent lane admits by their names, and three npm releases: `@undefineds.co/xpod-darwin-arm64` 0.4.38 (MAL-2026-21802), `@ttsc/graph-darwin-arm64` 0.39.8 (MAL-2026-21803) and `plasmite` 2.0.3 (GHSA-gmqg-mvmh-m6j3). AAK-MALICIOUS-RELEASE-001 reports each without `aak update`. (#1443)
+- 14 more records published 12 and 13 December need no new rule; CHANGELOG.cves.md says what reports each. Left to the advisory feed, which reports them after `aak update`: SGLang's Mori disaggregation backend (CVE-2026-150648, PyPI `sglang` 0.5.9 through 1.0.0, no fixed release), Nezha's dashboard below 2.6.0 (CVE-2026-150668, CVE-2026-150669, CVE-2026-150670 and CVE-2026-150671) and Better Auth's Electron plugin (CVE-2026-150675, `@better-auth/electron` below 1.7.16 and 1.8.0-beta.5). Out of scope: ORBIT's retrieval API (CVE-2026-150647), heym's workflow-node SSRF guard (CVE-2026-150655), localGPT-Vision (CVE-2026-150440) and the Postiz support bot on Discord (CVE-2026-150703, CVE-2026-150729, CVE-2026-150730, CVE-2026-150731 and CVE-2026-150732). (#1444)
 
 ## [0.7.4] - 2026-12-12
 

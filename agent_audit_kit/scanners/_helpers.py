@@ -3379,10 +3379,26 @@ def published_host(spec: str) -> str | None:
     if spec.startswith("["):
         host, _, rest = spec[1:].partition("]")
         return host if rest.startswith(":") else None
-    parts = spec.rsplit(":", 2)
-    if len(parts) == 3:
-        return parts[0]
+    colons = _top_level_colons(spec)
+    if len(colons) >= 2:
+        return spec[:colons[-2]]
     return "" if spec else None
+
+
+def _top_level_colons(spec: str) -> list[int]:
+    """The offsets of the colons in `spec` outside any `${...}`: the colon in
+    `"${PG_PORT:-5432}:5432"`'s fallback separates nothing, so that entry publishes
+    on every interface, not on a host named `${PG_PORT`."""
+    colons: list[int] = []
+    depth = 0
+    for i, ch in enumerate(spec):
+        if ch == "{" and spec[i - 1:i] == "$":
+            depth += 1
+        elif ch == "}" and depth:
+            depth -= 1
+        elif ch == ":" and not depth:
+            colons.append(i)
+    return colons
 
 
 def compose_ports(node: Node | None) -> list[tuple[str, int]]:

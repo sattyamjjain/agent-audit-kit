@@ -184,6 +184,9 @@ def test_a_port_published_without_a_host_port_is_exposure() -> None:
     ("8811", ""), ("8811-8813", ""), ("8811/udp", ""), ("8811:8811", ""),
     ("127.0.0.1:8811:8811", "127.0.0.1"), ("127.0.0.1::8811", "127.0.0.1"), ("[::1]:8811:8811", "::1"),
     ("::1:6000:6000", "::1"), ("", None), ("[::1]", None),
+    # A colon inside an interpolation separates nothing (Letta's `compose.yaml`).
+    ("${PG_PORT:-5432}:5432", ""), ("127.0.0.1:${PG_PORT:-5432}:5432", "127.0.0.1"),
+    ("${BIND:-127.0.0.1}:${PORT:-8811}:8811", "${BIND:-127.0.0.1}"),
 ])
 def test_the_shared_reader_gives_every_interface_for_a_bare_container_port(spec: str, host: str | None) -> None:
     assert published_host(spec) == host
