@@ -1,0 +1,188 @@
+---
+owners: [sattyamjjain]
+last_verified: 2026-12-12
+---
+# Benchmarks and research
+
+AAK publishes numbers about itself and about the MCP ecosystem: the State of MCP Security 2026 report,
+false-positive and precision benchmarks, MCPTox recall, the AAK-MCP-001 wire probe, determinism and timing.
+Every published number has a receipt in the repo (a `results.json`, a RESULTS.md and a check), and the
+repo's rule is that a number gets its receipt before anyone quotes it.
+
+The harnesses and `make` targets are in the root `CLAUDE.md` (Build commands, "Generate + `-check` twin").
+This page holds how numbers may be quoted, when a figure must be re-versioned, how a measurement is run
+honestly, and the traps. Related pages: [rule-registry](rule-registry.md) (held rules and gating),
+[counts-and-generated-pages](counts-and-generated-pages.md) (`report:` markers, public figures),
+[advisory-feeds](advisory-feeds.md), [cve-dispositions](cve-dispositions.md) (the CVE-latency page).
+
+## What is published (12 Dec 2026)
+
+| Measurement | Receipt | Headline |
+|---|---|---|
+| State of MCP Security 2026 | `research/state-of-mcp-2026/` (REPORT.md, PREVALENCE.md, `results.json`, the PDF and its stamp) | Report v1.9. Of 2,303 public MCP server configs, 1,166 (50.6%) declare no credential or recognised auth header for a remote server. Corpus collected 2026-07-26. |
+| Benign-slice false positives | `benchmarks/false_positive/` | 535 configs, 1 HIGH/CRITICAL finding, hand-judged a true positive: 0 of 1, Wilson 95% [0.0%, 79.3%]. |
+| Instruction-file slice | `benchmarks/false_positive/instruction_files/` | 890 repos, 1,420 files, 29 HIGH/CRITICAL findings on 15 repos, awaiting Sattyam's blind verdicts. No rate yet. |
+| MCPTox recall | `benchmarks/mcptox/` | Post-tuning: 926 of 1,348 poisoned tools (68.7%) get a finding; 63 of 353 clean tools (17.8%) do too. |
+| AAK-MCP-001 wire probe | `benchmarks/aak_mcp_001/` | Run 2026-10-11 over report v1.0's 1,311 hits. No true-positive rate yet. |
+| PQC precision | `benchmarks/pq_readiness/` | 888 files from 184 repos, 149 findings, every one read. |
+| Determinism | `benchmarks/determinism/` | 20 of 20 runs give one finding-set digest, on a 7-file corpus. |
+| Large-repo timing | `benchmarks/large_repo/` | Synthetic 14,804-file monorepo, median 82 s on an Apple M4. |
+| MCP Security Index | `benchmarks/index_builder.py`, `scripts/index_cadence.py` | Weekly snapshots; the README states the last snapshot's date. |
+
+Held-rule samples wait in `benchmarks/hook_files/`, `benchmarks/settings_helpers/` and
+`benchmarks/taint_polyglot/`, each with a pre-registered decision rule and no verdicts yet.
+
+The README's index line is rendered from the published snapshot history by `scripts/index_cadence.py`,
+never hand-written: a hand-written "updated weekly" stayed up for two months while every scheduled run
+failed. Its check fails when the last snapshot is more than 10 days old, and the line goes stale after
+each weekly snapshot until someone re-renders it.
+
+## How to quote a number
+
+- Say what AAK-MCP-001 reads: configs "declare no credential or recognised auth header for a remote
+  server". Never "have no authentication", "are open", or "half the servers have no auth"
+  ([why](../decisions/2026-12-11-report-v19-declare-no-credential.md)).
+- Name the unit. 1,166 counts configs (v1.1 on); 1,311 counts hits, where a hit is one config and server
+  pair (v1.0). Give the dates with the numbers: corpus 2026-07-26, probe 2026-10-11, 77 days apart.
+- The probe is Sattyam's own, run with AAK's probe script. Outside studies are named (Knostic, Censys,
+  Astrix), and any reading of Censys as "about 100% open" is his inference
+  ([why](../decisions/2026-11-14-probe-is-sattyams-own.md)).
+- Probe figures, exactly: of the 1,311 hits, 514 (39.2%) pointed at a server that refused an
+  unauthenticated `initialize` and 448 (34.2%) at one that accepted it. Separately, 424 of the 458
+  refusing endpoints sent a Bearer challenge. "424 of the 514" is wrong. 564 of the 992 endpoints that
+  answered DNS served RFC 9728 metadata, while no config references it. "Accepted initialize" does not
+  prove an open tool surface: some servers are public by design.
+- Never quote "424 of 424 (100%) hardcode a static secret". v1.7 replaced it with "424 of 1,648 (25.7%)
+  carry a credential field in the config itself"; the check reads which field is present, not its value
+  ([why](../decisions/2026-12-06-report-v17-credential-field-erratum.md)).
+- Quote precision with its interval and sample size: "0 of 1", never "0% false positives". Lead with the
+  fact that the intervals are published, including the unflattering ones
+  ([why](../decisions/2026-12-05-quote-only-provable-numbers.md)).
+- Say "MCPTox recall, post-tuning" and give the clean-tool rate beside the recall.
+- Say the determinism corpus is 7 files when quoting 20 of 20.
+- No "advisories filed" or "we notify maintainers" claim while `benchmarks/disclosure_ledger.json` holds
+  no notices (it held none on 12 Dec).
+- A negative claim ("no peer publishes CVE-to-rule latency") is phrased "we found none" and dated.
+- A compliance mapping is not an audit opinion; do not call it evidence an auditor accepts without an
+  auditor saying so.
+- Quote only REPORT.md and `results.json`. Superseded drafts under `launch/` (571 and 47 configs, MIT,
+  225 rules) are never quoted.
+- Outside text that misstates a figure is Sattyam's to correct, not the repo's.
+
+## When the State of MCP report gets a new version
+
+- Any change to a published figure bumps the report version, with a "What changed" table of every moved
+  number; `test_whats_changed_table_adds_up` enforces it
+  ([why](../decisions/2026-10-15-report-version-policy.md)). A PR that moves `results.json` either cuts a
+  new version or leaves `results.json` alone.
+- Correcting how a number is described also bumps it (v1.7, v1.9). The "What changed" section then says
+  no figure moved, and the PR compares every number on the affected pages before and after.
+- A bump touches REPORT.md (header, identity note, citations), PREVALENCE.md, `CITATION.cff`'s
+  `preferred-citation`, the README bullet and cite badge, the docs page, `docs/DISTRIBUTION-CHECKLIST.md`,
+  the crosswalk evidence line and its page, `scripts/check_report_figures.py` patterns,
+  `tests/test_report_headline_numbers.py`, and the PDF (`make report-pdf`). The PDF takes its version and
+  scan date from REPORT.md's header. `tests/test_render_report_pdf.py`'s "1.3" is a formatting fixture,
+  not the report version: leave it.
+- Trace every moved config with a per-config run on `main` and on the branch before writing the "What
+  changed" text. A first draft once blamed one config for two configs' changes.
+- Dated records stay as they were: launch files, the submitted Black Hat abstracts, released CHANGELOG
+  lines, earlier "What changed" sections, a dated adjudication. Unposted drafts are reworded.
+- Versions so far: v1.0 on 2026-08-17, v1.9 on 2026-12-11. Most bumps came from new rules or pins firing
+  on the corpus (v1.2 one config, v1.6 seven configs).
+
+## What can move which benchmark
+
+| Change | Can move |
+|---|---|
+| A rule or pin firing on `.mcp.json` configs | The report, the benign FP slice, `benchmarks/aak_mcp_001` (it counts configs with a CRITICAL) |
+| A rule reading `.md` files, at any severity | The instruction-file slice, which records every severity |
+| A pin naming a package in a slice repo | The slices: a repo a pin names drops out (Hermes 892 to 891 repos, DeepTutor 891 to 890; `mcp-proxy` 536 to 535 configs) |
+| A rule title rename | `results.json`, which carries titles. Keep a title when nothing should move. |
+| A bundled-feed refresh | Nothing: the harnesses read `benchmarks/feed_snapshot/` ([why](../decisions/2026-12-06-benchmarks-read-feed-snapshot.md)) |
+| A `.py` rule | Neither the report nor the FP benchmark; both scan `.mcp.json` only |
+| Any change under `agent_audit_kit/` | MCPTox's comparison: `make mcptox-check` prints NOT COMPARED, which is not a pass |
+
+- `report-check`, `fp-check` and `fp-instruction-check` need local data CI does not have (the gitignored
+  `benchmarks/data` crawl and the user cache), so CI says NOT CHECKED and never notices a move. Run them
+  locally whenever a change can move them, and say NOT RUN in the PR when it cannot.
+- A worker or lane that sees a published figure move stops and reports it with the findings behind it. It
+  never regenerates a published figure on its own; the lead decides whether a report version ships.
+- The benign-slice check guards only HIGH and CRITICAL; when only MEDIUM totals move, update RESULTS.md's
+  totals and History by hand, and the verdict stays. Never edit an existing History row.
+- When a pin shrinks the instruction slice, run `make fp-instruction` and hand-fix the figures its check
+  does not read (RESULTS.md's measurement and derivation lines, the History table, any rule limitation
+  quoting the slice size).
+- Before assuming a change cannot move the report, check whether an affected package appears in the local
+  crawl's 748 configs.
+- `benchmarks/README.md` still describes the old 368-config slice with a 2 of 4 rate and a `triage.md` that
+  no longer exists. Quote `benchmarks/false_positive/RESULTS.md`, not the README (open question).
+
+## Running a measurement honestly
+
+- The decision rule is written into RESULTS.md before any verdict exists, Sattyam approves it, and the
+  first import locks it by hash ([why](../decisions/2026-12-06-pre-registered-decision-rules.md)). The
+  bars a held rule must clear are on [rule-registry](rule-registry.md)
+  ([why](../decisions/2026-12-06-precision-bars-before-a-held-rule-gates.md)).
+- Verdicts are blind. Tooling never edits Sattyam's verdict files. Name the rater; when it is Claude
+  reading once, RESULTS.md says so.
+- Freeze the code before fetching a held-out slice, and report the held-out number on its own: guards
+  fitted on a design sample looked like 11 of 13, the post-freeze slice gave 2 of 4.
+- Read every hit before writing "none": a 15-hit sample once said "no true positive" when the full list
+  had real ones.
+- Key verdicts by repo, file, line and rule, but count raw findings separately (two calls on one line).
+- Re-derive every number from the final head, from a `git archive` copy with private output paths (the
+  Makefile's `/tmp` files are shared between parallel sessions). Recount after a background fetch
+  finishes.
+- Wilson intervals treat hits as independent, though hits cluster by repository; say so.
+- A rule with too few hits to bound precision, or none, says so in RESULTS.md. A finding-free run over a
+  slice is not a precision number, so it cannot make a rule gate.
+- A measurement-driven fix goes back to the lane that owns the rule. Publish before and after counts.
+- `measure.py`-style harnesses re-derive hits with the rule's own helpers and abort on a mismatch, so a
+  change to a rule's predicate must be mirrored in its harness.
+- Before and after any AAK-AGENT-* matcher change, re-run the #771 reporter's corpus and read every dropped
+  and every remaining finding.
+
+## Disclosure and privacy
+
+- A server's findings go public only 90 days after a private notice, or once a fix ships
+  (`benchmarks/index_builder.py`, `EMBARGO_DAYS`). The ledger is `benchmarks/disclosure_ledger.json`.
+- Committed verdict samples for taint findings carry counts and checksums only
+  ([why](../decisions/2026-12-09-taint-verdict-samples-counts-only.md)).
+- A public study names no server. Repo names, commits and per-server notes stay in a private file;
+  aggregates use ids ordered by the SHA-256 of the repo URL. Each figure in a study's brief maps to a
+  named key in its aggregates file.
+- When a rule's hits look like real bypasses in other people's code, a public PR gives totals only.
+- Never publish the crawled configs: some carry literal credentials. Only the registry configs are
+  reproducible from the committed manifest; a manifest of repo, path, commit and content hash is the
+  offered alternative for the crawl.
+- MCPTox has no licence, so nothing from it is committed.
+- Study clones are shallow with hooks, LFS, prompts, tags and submodules off; nothing in them is run,
+  installed or built. Malware campaigns are never cloned, installed or run; fixtures are inert text.
+
+## MCPTox
+
+- The figure is labelled post-tuning ([why](../decisions/2026-12-09-mcptox-post-tuning-label.md),
+  [superseded](../decisions/2026-12-07-mcptox-left-to-owner.md)). The 12 Dec run on an extracted copy of
+  the v0.7.3 tag gave the same verdict on every case as 0.7.2, so `results.json` changed only its tool
+  metadata.
+- Re-measure on an extracted copy of the release tag, never the working tree, so the committed results
+  file is untouched.
+
+## Pending on Sattyam
+
+- Approval of the pre-registered decision rules, then about 596 blind verdict rows: the instruction slice
+  (29), AAK-MCP-001 (150), hook files (51), SETTINGS-HELPER-002 (15), scoped instruction files (129) and
+  held taint arms (222). Smallest first. They gate published precision, the held rules, the AAK-MCP-001
+  OAuth split and the scoped INFO cap.
+- Outside numbers: the scanner shootout runs third-party code, so the build left it to him (a throwaway
+  VM); MCPZoo takes no submissions except by email to its authors; the awesome-mcp-security tool entry
+  needs 50 stars.
+
+## If you are changing this
+
+- Before a rule or pin PR, ask which benchmark it can move (table above) and run that check locally.
+- Never regenerate a published figure to make a check pass. Either cut a report version with a "What
+  changed" table, or keep the change out.
+- Never commit third-party server findings by name before the ledger allows it.
+- Needs Sattyam's yes: verdicts, decision rules, a report version that moves the headline, outside
+  submissions, and any private disclosure notice.

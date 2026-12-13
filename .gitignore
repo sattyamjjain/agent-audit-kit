@@ -68,3 +68,6 @@ KILL-CRITERIA.md
 # Root-anchored so the intentional example under examples/case-studies/ is untouched.
 /findings.sarif
 /*.sarif
+
+# Personal Claude Code notes for this repo (kb/README.md); never committed.
+CLAUDE.local.md
