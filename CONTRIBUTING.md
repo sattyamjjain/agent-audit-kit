@@ -103,6 +103,12 @@ mypy agent_audit_kit
 - Updates documentation if user-facing behavior changes.
 - Does not introduce secret values, `.env` files, or credentials.
 
+## Knowledge base
+
+The maintainer's rulings, the reasons behind them and who decided live in [`kb/`](kb/INDEX.md), next to
+the code. Read the page for the area you are changing before you start, and update it in the same PR
+when your change makes it wrong. [`kb/README.md`](kb/README.md) says what goes where.
+
 ## Path to maintainer
 
 A contributor can become a maintainer, and later get release rights.

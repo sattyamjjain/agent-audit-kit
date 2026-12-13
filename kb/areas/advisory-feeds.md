@@ -1,0 +1,249 @@
+---
+owners: [sattyamjjain]
+last_verified: 2026-12-12
+---
+# Advisory feeds
+
+AAK judges dependencies, launches and installed runtimes against data it ships with and refreshes, never
+against the network at scan time. The feeds are the malicious-release feed (OSV's `MAL-` records), the
+advisory feed (OSV advisories, NVD's CNA records and CISA's KEV catalog), the runtime and host advisory
+tables, and the older `vuln_db.json`. `aak update` refreshes the user's cached copies, and every release
+refreshes the copies bundled in the wheel.
+
+How each module works is in its docstring (`advisory_feed.py`, `nvd_feed.py`, `malicious_feed.py`,
+`feed_bundle.py`, `scripts/refresh_bundled_*.py`). This page holds the rulings, who made them, and the
+traps. Related pages: [releases](releases.md) (the 2-day freshness gate and the cut),
+[cve-dispositions](cve-dispositions.md) (pins versus the feed),
+[benchmarks-and-research](benchmarks-and-research.md) (the benchmarks read a frozen feed snapshot).
+
+## The data sets
+
+| Data | Bundled file | Refreshed by | Read by |
+|---|---|---|---|
+| Malicious releases | `data/malicious_releases.json` | `aak update` (every OSV `MAL-` record); the bundle by the daily bot PR and each release cut | AAK-MALICIOUS-RELEASE-001 and -002, AAK-MALICIOUS-EXTENSION-001 (its `extensions` list), AAK-SKILL-INSTALL-MALICIOUS-001 |
+| Advisories | `data/advisories.json` (`entries`, `nvd`, `launch`) | `aak update`; the bundle at each release cut | AAK-KNOWN-VULN-001, -002 (launched software), -003 (unpinned launches) |
+| KEV catalog | `data/kev.json` | `aak update` (one GET); the bundle at each cut, first | all three KNOWN-VULN rules |
+| Runtime advisories | `data/runtime_advisories.json` | hand-edited PRs from vendor pages | AAK-RUNTIME-ADV-001 to -004 |
+| Host advisories | `data/host_advisories.json` | hand-edited PRs; bundled only | the LM Studio rules under `--machine` |
+| Legacy vulnerability DB | `data/vuln_db.json` | `aak update` downloads main's copy | AAK-SUPPLY-006 |
+
+## The offline contract
+
+- A scan never touches the network. It reads the cached copy in `AAK_HOME` (`~/.agent-audit-kit/` by
+  default) when one parses, else the bundled copy. A test patches urllib, http.client and socket to raise.
+- Every report names the copy each feed came from and its age (`dataFeeds` in SARIF and JSON, the console
+  footer), so a stale bundled feed shows in the finding.
+- `aak update` downloads each OSV export once and hands every record to both feeds. A failed download of
+  any ecosystem fails the update and leaves both cached feeds as they were
+  ([why](../decisions/2026-11-10-one-download-both-feeds.md),
+  [superseded](../decisions/2026-11-07-crates-advisory-feed-only.md)).
+- `aak update` exits 2 when an update fails and keeps the old cache
+  ([why](../decisions/2026-10-28-update-exits-2-keeps-cache.md)). When NVD is down it still rebuilds the
+  OSV half and keeps the NVD entries it had. A failed KEV read keeps the cached or bundled catalog and
+  says which.
+- GitHub's malware advisories are read only with `--github-malware`
+  ([why](../decisions/2026-10-28-github-malware-opt-in.md)).
+- NVD answers without a key; `NVD_API_KEY` only raises the rate. Never source `.env` to find one. Without
+  a key NVD rate-limits by IP, which hosted runners share.
+- Costs to expect: a first plain `aak update` with an empty HOME took 14 minutes and 760 MB, 12.5 minutes
+  of it NVD's 120 days. `--nvd-days 0` took 91 seconds and keeps the bundled NVD entries, so it loses no
+  coverage. The OSV exports are about 300 MB.
+
+## Where the data comes from
+
+- Shipped data is exactly what the source returns, compacted. Never hand-write a range or hand-edit a
+  generated feed; if the source has no record, leave the package out and tell Sattyam
+  ([why](../decisions/2026-10-29-bundled-data-from-source-only.md)). This holds for a single entry too:
+  the 12 Dec malware entry went through `refresh_bundled_malicious.py`.
+- When a campaign's only gap is names missing from the bundled feed, the fix is a refresh through the
+  normal feed path, not a hand edit and not a new rule.
+- Test convention: save the OSV record unedited as a fixture, and assert the bundled entry equals
+  `osv_entries(record)` byte for byte. Edit the JSON as text, minimally: re-dumping it reformats untouched
+  lines. `advisories.json` is one line; when two branches change it, merge by content from git's three
+  versions and write it back compact.
+- Seed notes come from the source article's own words, not the order's paraphrase. List only what the
+  source calls malicious (ARTEX: two image repositories, not the six other publishers the article names)
+  ([why](../decisions/2026-11-10-oci-whole-repository-entries.md)). Use a file hash only when a primary
+  source prints one.
+- When an order names a source that does not exist, record what does exist and say so in the PR
+  (`docker.io/litellm/litellm`, not the order's 404 `berriai/litellm`).
+- npmjs.com shows scripts a bot check. Never try to get past it: read the registry's JSON and the
+  project's repository instead.
+
+## How an NVD record reaches a package
+
+OSV can lag a CNA by days, while NVD already carries the CNA's own range. Sattyam's principle since
+30 Oct: a record maps to a package "never from a name alone", and OSV's ranges win where both sources
+cover a CVE ([why](../decisions/2026-10-30-nvd-cna-records-reviewed-map.md)). The steps, first match wins:
+1. The CNA's packageURL, for the registries AAK reads.
+2. Its `collectionURL`: a registry's package page, or the registry root with the name in `packageName`.
+   A page and a name that disagree map nothing
+   ([why](../decisions/2026-11-02-collectionurl-mapping.md)).
+3. A reviewed row of `data/cna_package_map.json`. Add a row only after the package's own pypi.org or
+   npmjs.com page names the same repository; the row carries its `reviewed` date and, where the page
+   could not be read, the evidence used instead.
+4. During `aak update` only, for a GitHub CNA record that maps to nothing: the registries' own word about
+   which package names that repository. Exactly one accepted package maps; several are printed for a
+   reviewed row ([why](../decisions/2026-12-09-registry-repo-mapping-step.md)). A package in a monorepo
+   folder maps when its name and folder both equal the product
+   ([why](../decisions/2026-12-12-monorepo-folder-mapping.md)).
+
+Also:
+- Launch rows map records about software a project starts rather than installs (a binary, a `go run`
+  module, an image), by repository or vendor and product. Seed them only with names read in the
+  project's own repository. No launch row when every launch by name would be reported for each advisory
+  (Gortex, 25 Nov).
+- OSV's range wins over NVD's backport lines, so LiteLLM's backports stay reported for CVE-2026-145673.
+  OSV records whose only range is a git range, and NVD records with CPE data only, add nothing.
+- `aak update` prints the most frequent unmapped (vendor, product) pairs so the map grows from evidence,
+  and GitHub CNA's on their own line: the mixed list was all Microsoft Windows products.
+- Trap: npm scoped names are fetched URL-encoded (`@scope%2Fname`); a test mock keyed on the plain name
+  fails falsely.
+
+## Known exploited (KEV)
+
+- A dependency or launch matching a KEV-listed advisory is CRITICAL, and the finding names CISA's added
+  and due dates. The bundled advisory feed keeps every KEV-listed entry, in any package, ahead of the size
+  cut. A KEV finding stands beside a lower-severity pin on the same line
+  ([why](../decisions/2026-12-12-kev-listed-is-critical.md)).
+- A missing or corrupt `kev.json` never crashes a scan: the scan runs with one INFO note and each advisory
+  at its own severity. Feeds written before KEV parse unchanged.
+- KEV dates are joined when the feed loads, not stamped on OSV entries at update time.
+- A 0.7.3 `aak update --import` refuses a feed bundle that carries `kev.json`. The CHANGELOG and the
+  air-gapped how-to say so.
+
+## Feed findings beside pin rules
+
+- Where a pin rule reports the same CVE on the same line at or above the feed finding's severity, the
+  pin's finding stands and the feed's is dropped
+  ([why](../decisions/2026-10-29-pin-finding-wins-over-feed.md)). The feed has no LOW level, so a LOW pin
+  also gets a MEDIUM feed finding (the IoTDB pin, kept LOW as Apache rates it).
+- A manifest range is reported at full severity only when every release it admits is affected; otherwise
+  one INFO finding ([why](../decisions/2026-10-29-ranges-report-info.md)).
+- The advisory feed exists so a release need not wait for a hand-written pin
+  ([why](../decisions/2026-10-29-advisory-feed-from-osv-download.md)). Flaws off the MCP path are left to
+  it; see [cve-dispositions](cve-dispositions.md).
+- A feed refresh can change what a scan reports with no code change: after 0.7.3's refresh an offline
+  scan reported the CircleCI MCP server records a batch had left to the feed.
+
+## The bundled malicious-release feed
+
+What a fresh install, a pre-commit hook and an Action run with `update-feeds: 'false'` see. It admits:
+- takeovers of established packages: the registry shows a clean release at least 30 days older than the
+  advisory ([18 Nov, superseded](../decisions/2026-11-18-bundled-malicious-takeovers-only.md));
+- malicious agent and MCP packages, and any package AAK's pin tables name, even when never clean
+  ([why](../decisions/2026-11-26-agent-lane-in-bundle.md));
+- model and runtime names and typosquats of agent-host dependencies
+  ([why](../decisions/2026-11-28-model-lane-and-typosquats.md));
+- compound names such as skilldrop or mcpserver ([why](../decisions/2026-11-29-compound-lane-tokens.md)).
+
+It leaves out brand-new typosquats outside the lane, generic names (waveferry), range-only takeovers
+([why](../decisions/2026-12-06-range-only-takeovers-left-to-update.md)), and malware in registries the
+refresh does not read (it reads GitHub's malware advisories for pip, npm, rust and go). `aak update`
+carries all of those.
+
+Rules and traps:
+- Existing entries are never dropped or changed.
+- Whole tokens only, and a compound counts only from a name token's start. A wider lane admits more
+  confirmed malware, never a clean package, because the input is malware advisories only. `LANE_CAP`
+  (50 a run) bounds it; past that the run prints `REVIEW` and the cut re-runs it until it does not.
+- An npm `-security` placeholder version never counts as a clean release.
+- `.github/workflows/malicious-feed-bundle.yml` runs daily and proposes `chore/malicious-feed-bundle`.
+  GitHub holds the CI of a PR that `GITHUB_TOKEN` opens: approve its runs. A force-push by the workflow's
+  token starts no CI on the new head. Since `checked_at` exists, every successful run changes the branch.
+- A bot PR made redundant by a release refresh (same entries on `main`) is closed as superseded with a
+  comment, not merged (#1421).
+- A change to the bundled file moves `generated_at`, which changes the example on the
+  AAK-MALICIOUS-RELEASE-002 rule page, and new entries move feed-count tests ("N entries" strings).
+- Size so far: 7 entries on 12 Nov, 72 by 29 Nov, 148 by 0.7.3.
+
+## The bundled advisory feed
+
+- Each release cut rebuilds it from the same downloads `aak update` makes
+  ([why](../decisions/2026-12-06-release-pr-refreshes-feeds.md)). Through 0.6.39 it held five hand-picked
+  OSV records, so offline coverage was close to zero.
+- It admits the agent lane's names, the packages the pin tables name, the scopes and packages listed in
+  `EXTRA_SCOPES` and `EXTRA_PACKAGES` of `scripts/refresh_bundled_advisories.py`, and every KEV-listed
+  entry. A package an order names must be admitted, or the PR says why it already is.
+- Its budget is 2,500,000 bytes (`BUNDLED_ADVISORY_MAX_BYTES`). Past that only HIGH and CRITICAL stay,
+  KEV entries first, and the PR says so. On 12 Dec it was 1,890,565 bytes.
+- Each release refresh must carry the malware and GHSA entries the work order names that today show only
+  after `aak update` (0.7.3: zotero-mcp-server, skillguard-scan, braintrust, @opena2a/aim-sdk). Check the
+  published wheel reports them offline.
+- Never move a bundled feed's date by hand
+  ([why](../decisions/2026-11-25-bundled-advisory-stamp-not-bumped.md)).
+- On 6 Dec, 131 feed advisories across 17 pinned packages (openclaw 43, n8n 14) had no pin row. The feed
+  reports them, so they were logged for triage, not treated as blocking.
+
+## Freshness
+
+- A feed is stale past 3 days (`--max-feed-age`; 0 turns the age test off, an unknown age is always
+  stale). `--fail-on-stale-feed` is opt-in ([why](../decisions/2026-11-19-feed-age-warning.md)).
+- A stale bundled copy prints a NOTE; a stale cached copy prints a WARNING
+  ([why](../decisions/2026-12-06-bundled-stale-feed-note.md)).
+- The malicious feed's age counts from the later of `generated_at` and `checked_at`
+  ([why](../decisions/2026-11-21-freshness-from-checked-at.md)).
+- Releases ship feeds at most 2 days older than the tag; see [releases](releases.md).
+- The GitHub Action runs `aak update --nvd-days 0` before each scan by default
+  ([why](../decisions/2026-11-19-action-update-feeds-nvd-days-0.md)).
+- Nothing refreshes the bundled advisory feed between releases; a scheduled feeds workflow is undecided
+  (open question).
+
+## Runtime and host advisories
+
+- One entry per vendor security release, its CVEs as aliases
+  ([why](../decisions/2026-11-12-node-release-one-runtime-entry.md)). Node's page says end-of-life lines
+  are always affected, so old lines are reported too. Aliases never reach a finding's evidence; only the
+  entry's id and title do.
+- Rows copy every id, severity, affected line and fixed release from the vendor's page, with its URL and
+  `read_at`: "do not infer". A row is data only when a rule already reads that runtime (uv
+  CVE-2026-149508 on 12 Dec). Keep the schema when adding rows.
+- A newer floor moves tests that used older fixed versions as clean; move those tests to the new fixed
+  versions.
+- A local copy in `AAK_HOME` is read before the bundled one; a scan never fetches either.
+- Installed host apps use their own bundled-only file
+  ([why](../decisions/2026-12-11-host-advisories-separate-file.md)). The LM Studio reader runs only
+  under `--machine` or `--include-user-config` and reports an unreadable version as INFO, never a guess
+  ([why](../decisions/2026-12-10-lm-studio-version-under-machine-only.md)); see
+  [machine-discovery](machine-discovery.md).
+
+## vuln_db.json
+
+`aak update` on every installed release downloads `main`'s copy, so its entries must stay readable by old
+parsers: keep `affected`, add an optional exact `versions` list. A test runs 0.6.30's parser over it, and
+`KNOWN_VULNERABLE_PACKAGES` must equal the file
+([why](../decisions/2026-11-07-vuln-db-readable-by-old-clients.md)). A cached copy in `AAK_HOME` wins over
+the bundled one, so fixes reach users after their next `aak update`.
+
+## The air-gapped feed bundle
+
+- `aak update --export` and `--import` move feeds to machines with no network. An import with neither a
+  digest nor a signature is refused, and signing happens only when asked.
+- `--sign` with no CI identity used to open a browser sign-in, which hangs headless CI. It now fails fast
+  when no signing identity is found.
+- The bundle's 400 MB cap on the malicious-release file is still a guess. The planned owner step after the
+  first release with bundles (set it to twice a measured release bundle) is not recorded as done (open
+  question).
+
+## Tests
+
+- `tests/conftest.py` freezes the advisory feed and KEV catalog for every test; a test marked
+  `shipped_feeds` reads the shipped ones. CVE-batch tests that recorded what a batch measured read the
+  feed v0.7.2 shipped, and new batch tests do not assert shipped content
+  ([why](../decisions/2026-12-12-batch-tests-read-a-frozen-feed.md)).
+- The autouse `_no_nvd_reads` fixture fails any test that would call NVD; `_isolated_home` gives every
+  test an empty home, npm and uv caches.
+- Save live NVD responses unedited under `tests/fixtures/nvd_cna/` before writing a parser for them. If
+  NVD lacks the CNA data, fall back to the CVE JSON 5 record from cveawg.mitre.org and say which was used.
+
+## If you are changing this
+
+- A scan must stay offline. Any new fetch belongs in `aak update`, with a cap, a timeout, a cache in
+  `AAK_HOME`, a stub in tests, and a row in `scripts/network_surfaces.py`.
+- Changing a feed's file shape: old cached files and older releases still read it. Keep fields
+  additive and test an old parser where `aak update` downloads from `main`.
+- Changing the lane, the map or the budget moves what offline scans report. Say in the PR what entered
+  and what left, with counts.
+- Never bump a feed's date, hand-write an entry, or guess a package from a name.
+- Needs Sattyam's say: new data sources, dropping a mapping row, and anything that makes a scan touch
+  the network.

@@ -1,0 +1,177 @@
+---
+owners: [sattyamjjain]
+last_verified: 2026-12-12
+---
+# Scan and outputs
+
+`aak scan` and everything it writes: the exit code a CI job sees, the ways a team accepts a finding
+(comments, waivers, a baseline), the org policy a platform team lays over a repository, and the
+report formats other tools read (JSON, SARIF, compact, JUnit, GitLab SAST, CSV, HTML, the compliance,
+OWASP and PDF reports, evidence bundles) plus the score. Sattyam Jain (owner) set the defaults; most
+contracts were fixed during the completeness build of 6 to 7 Dec 2026, shipped in 0.7.0.
+
+The scan's stage order is in the root `CLAUDE.md` (Data flow). Module detail is in
+`agent_audit_kit/CLAUDE.md` (Output formatters, One finding on every surface, Config keys, One
+framework table). This page holds the rulings and traps.
+
+## The exit code
+
+- Since 0.7.0, `aak scan` exits 1 on any CRITICAL finding no comment, waiver or baseline accepts,
+  with no `--fail-on` given. Before, the default was `none`, so a scan with four CRITICAL findings
+  passed CI ([why](../decisions/2026-12-06-scan-fails-on-critical-by-default.md)).
+- A run that failed only on the default ends its FAILED block with a line naming the default and
+  `--fail-on none`. Keep that line: it is the migration note.
+- Each surface has its own default, on purpose. `aak scan` and `check-file`: CRITICAL. `--ci`, the
+  GitHub Action, the GitLab template and the pre-commit hooks: HIGH. The config gate: HIGH
+  ([integrations](integrations.md)).
+- A scan that read no agent file prints a notice instead of a green "No findings", in every format.
+  The exit code does not change ([why](../decisions/2026-12-06-empty-scan-prints-a-notice.md)).
+- Held rules and custom rules with `gating: false` report but never fail the gate. They are listed
+  under "Reported, not gating" ([rule-registry](rule-registry.md)).
+- The default floor is `--severity low`, so INFO findings are hidden in a default scan.
+- `--machine` and `--stdin` refuse each other with a message.
+
+## Accepting a finding
+
+Three ways, one stage, applied before the advisory tier, the score and the gate.
+
+- An `aak-ignore: RULE-ID reason` comment on or above the line. It cannot silence a rule that judges
+  text an agent reads, or a malicious-feed rule: those take only a config waiver or the baseline
+  ([why](../decisions/2026-12-06-inline-ignore-cannot-silence-agent-read-text.md)). The list is
+  `suppression/policy.CONTENT_RULE_IDS`; a test reads every rule id in `CONTENT_MODULES` and fails on
+  one missing. AAK-POISON-007 was missed once and two tests stayed red until a stack fix.
+- A waiver in `.agent-audit-kit.yml` with rule, reason, owner and `expires`. A waiver past its date
+  reopens the finding. AAK warns when `expires` is more than 365 days out
+  ([why](../decisions/2026-12-06-every-waiver-has-an-expiry.md)).
+- A baseline (`--create-baseline FILE`, then `--baseline` or `baseline:`), matched by fingerprint.
+  `--create-baseline` writes advisory-tier findings too and exits 0.
+- An INCOMPLETE finding (a scanner crash, a refused file) is never suppressible by anything.
+- SARIF from the CLI keeps suppressed results with `suppressions[]`. The Action omits them by default
+  (`sarif-suppressed: omit`), because GitHub code scanning ignores that field and would open alerts
+  ([why](../decisions/2026-12-06-cli-sarif-keeps-suppressed-action-omits.md)).
+
+## Fingerprints and alert identity
+
+- `sarif/fingerprints.py` is the only fingerprint code. One changed byte there re-keys every
+  code-scanning alert every user has; `tests/test_fingerprints.py` keeps a copy of the old functions
+  ([why](../decisions/2026-12-06-one-fingerprint-implementation.md)).
+- GitHub matches alerts on `partialFingerprints.primaryLocationLineHash` (the flagged line's content
+  plus the rule id). It ignores `primaryLocationFingerprint`.
+- So editing a title, description or remediation re-keys nothing. A rule-id rename, or a change to
+  the flagged line, does. The 0.6.13 CHANGELOG claimed the opposite; #860 corrected it. Read both
+  builders before saying anything about alert churn.
+- `aak diff` keys on rule id, file, start line and fingerprint, unlike `--baseline`. A baseline SARIF
+  taken before findings had line numbers shows each such finding as both new and resolved.
+- Finding order is deterministic across hash seeds since #1043. On older branches, pin
+  `PYTHONHASHSEED` or compare sorted.
+
+## What a scanned repository may not decide
+
+The repository being scanned is untrusted input. Its config cannot choose where a scan writes, what it
+starts or connects to, or that its findings are ignored.
+
+- `-o`/`output`, `--probe-tls`, every `--live*`, `--yes`, `--org-policy`, `--allow-policy-fetch`,
+  `--require-policy-sha256`, `--extra-report`, `--no-suppressions` and `--create-baseline` are
+  command-line or environment only. In a config file they are ignored with a warning
+  ([why](../decisions/2026-12-06-scanned-repo-cannot-choose-output-or-network.md)).
+- Every new network flag is command-line only. `verify-secrets` and `llm-scan` predate the rule and are
+  still settable from a config; whether to change that is an open question.
+- `aak notify` reads its sinks and credentials only from the operator's own config under `AAK_HOME`,
+  never from a `.aak-notify.yaml` in the scanned folder
+  ([why](../decisions/2026-12-06-notify-destinations-set-by-operator.md)).
+- A custom rule file, a nested config and an `extends` path resolve inside the project.
+
+## Org policy
+
+- A policy sets floors a repository cannot loosen. Only `--org-policy` and `AAK_ORG_POLICY` fully hold
+  that promise; a repository can delete its own `extends`, so CI that needs the guarantee passes
+  `--require-policy-sha256`.
+- A URL source needs a `#sha256=` pin. It is fetched only under `--allow-policy-fetch`, over TLS 1.2
+  or later, then cached by hash.
+- Only `aak scan` fetches. Every other path reads `AAK_ORG_POLICY` or `extends` and never downloads.
+  The config-gate hooks keep their own `fail-on`; the policy floor does not tighten them. Built so,
+  awaiting Sattyam's confirmation ([why](../decisions/2026-12-07-only-scan-fetches-an-org-policy.md)).
+- A waiver floor is `{max-days, forbid-rules}`. There is no `require-owner`: every waiver already
+  needs an owner.
+
+## Every report agrees with `aak scan`
+
+Score and badge, notify, report, evidence, check-file, `scan --stdin`, the language server, the MCP
+server's tools, the gate's notes and the session summary all apply the same suppressions, advisory
+tier, org policy, severity overrides and root config lists as `aak scan`
+([why](../decisions/2026-12-07-every-report-path-agrees-with-scan.md)). Before, `aak score` and
+`aak scan --score` disagreed, which reads as a bug. The gate still decides on every finding, so its
+denials did not change. A new report path goes through one of the two doors named in
+`agent_audit_kit/CLAUDE.md`; `tests/test_root_config_everywhere.py` checks them.
+
+## Output contracts
+
+- Every AAK-defined document carries `schemaVersion: "<name>-v<N>"` as a string, never an integer, with
+  a schema in `schema/`. External formats, the pin file (`"v": 2`) and the rule bundle are exempt
+  ([why](../decisions/2026-12-06-versioned-output-documents.md)).
+- The JSON report only grows within v1. A PR adding a key edits `schema/scan-report-v1.schema.json` in
+  the same change. Taxonomy keys are flat (`atlasReferences`, `owaspLlmReferences`), never nested.
+- JSON keys are camelCase and are the VS Code extension's input (`tests/test_vscode_json_contract.py`).
+- `dataFeeds` (which copy of each offline feed was read, its age, whether stale) is in JSON and SARIF
+  since #1268. Before, JSON had none, though the docstring said otherwise.
+- SARIF: GitHub rejects a rule with more than 20 tags. `SARIF_MAX_TAGS` drops CVE tags first; five rules
+  broke uploads before #57. Split runs use `automationDetails.id = "agent-audit-kit/<scope>/"` so the
+  category GitHub keys on does not change.
+- Credentials are masked in evidence on every output (`redaction.py`, #980). Six rules copied secrets
+  into JSON, SARIF and alerts in every release from 0.2.0 to 0.6.20; AAK's own advisory
+  GHSA-5c69-frmp-5p7h records it.
+- CSV cells are guarded against formula injection. The HTML report is one file under a CSP that blocks
+  every fetch and script, and shows only a local policy path's file name.
+- The PDF needs the `pdf` extra. An explicit `--format pdf` without it exits 2 with the install hint.
+- The CBOM (`aak sbom --format cbom`) is CycloneDX 1.7 only. It never writes key bytes or PEM text. Its
+  serial number is a uuid5 over the content, because CycloneDX reads the same serial as the same BOM.
+  Output is byte-identical across runs and hash seeds.
+- The console tip prints `uses: sattyamjjain/agent-audit-kit@v<running version>`. The repo has no `v1`
+  tag, and the old `@v1` tip broke every copied workflow.
+
+## Score and compliance reports
+
+- `aak score` is 100 minus 20 per CRITICAL, 10 per HIGH, 5 per MEDIUM and 2 per LOW, with A at 90, B at
+  75, C at 60 and D at 40. It counts every raw finding, test paths included, so on real repositories the
+  grade says little (21 of 24 graded F in the Glama study).
+- The MCP Security Index grades at 80, 70 and 60. Sattyam kept both scales
+  ([why](../decisions/2026-12-10-keep-both-grade-scales.md)).
+- `aak scan --compliance` and `aak report --framework` read one table, `output/frameworks.FRAMEWORKS`.
+  An unknown framework exits 2. The merge regrouped some PDF sections, noted in the CHANGELOG for
+  auditors ([why](../decisions/2026-12-06-one-compliance-framework-table.md)).
+- A framework row maps only controls a rule really checks. RBI MRM para 54 is left unmapped, because a
+  row built from loosely related rules would print PASS on a project whose gap no listed rule reads
+  ([why](../decisions/2026-12-11-rbi-para-54-left-unmapped.md)).
+- Known bug, not fixed: the compliance console prints PASS, and "Controls met: N/N", for a control with
+  no findings even when nothing was judged.
+- A regulator's text is quoted verbatim from its page (title, date, para, URL) in the rule text and the
+  framework's `source` block. If the page refuses an automated fetch, say so; never paraphrase from
+  memory.
+- A new framework moves the guarded framework count and the GitHub About text
+  ([counts-and-generated-pages](counts-and-generated-pages.md)).
+
+## Commands, flags and docs
+
+- `cli.py` stays under 1,300 lines (`tests/test_cli_scan_extraction.py`). A command body lives in
+  `commands/`; one that grows past 10 lines moves out first.
+- A new command, flag, key or output field also needs: its `--help` section (`commands/_help.py`),
+  `EXPECTED_PARAMS`, a row in `scripts/network_surfaces.py`, the config-key or env-var registry, the
+  JSON schema, `docs/reference/sarif.md` for a SARIF property, and the pinned tuples in
+  `tests/test_public_api.py`.
+- Whether a flag was given is asked of Click, never guessed from its default. `aak check-file` still
+  compares `--severity` with `"low"`, so a config `severity` beats an explicit `--severity low` there.
+- `docs/cli.md` is generated and checked in CI. The generator must render the same bytes under Click
+  8.1 to 8.5; Click 8.5 once printed `Sentinel.UNSET` for options without defaults.
+- `--profile` is an alias of `--preset`, and `mcp-2026-07-28` is the only MCP revision profile. Do not
+  repeat the public description of per-revision profiles and a three-revision diff: they do not exist.
+
+## If you are changing this
+
+- Never change a byte of fingerprint output without a plan for every user's alerts.
+- A new config key decides `repo_settable` first. Anything that writes, connects, starts a process or
+  hides findings is command-line only.
+- A new report path must go through `_policy_scan` or `configured_check`, or it will disagree with
+  `aak scan`.
+- A JSON field is never removed or renamed within v1. A breaking change is a new schema version.
+- Ask Sattyam before: changing a default `fail-on`, letting a config key turn on network use, or adding
+  a compliance framework.
