@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 
 - The bundled malicious-release feed adds PyPI `anthropic-utils` 0.28.1 and 0.28.2 (MAL-2026-21797) and `claude-utils` 1.0.0, 1.0.2 and 1.0.3 (MAL-2026-21798), which OSV published on 12 December 2026 and the agent lane admits by their names, and three npm releases: `@undefineds.co/xpod-darwin-arm64` 0.4.38 (MAL-2026-21802), `@ttsc/graph-darwin-arm64` 0.39.8 (MAL-2026-21803) and `plasmite` 2.0.3 (GHSA-gmqg-mvmh-m6j3). AAK-MALICIOUS-RELEASE-001 reports each without `aak update`. (#1443)
+- 14 more records published 12 and 13 December need no new rule; CHANGELOG.cves.md says what reports each. Left to the advisory feed, which reports them after `aak update`: SGLang's Mori disaggregation backend (CVE-2026-150648, PyPI `sglang` 0.5.9 through 1.0.0, no fixed release), Nezha's dashboard below 2.6.0 (CVE-2026-150668, CVE-2026-150669, CVE-2026-150670 and CVE-2026-150671) and Better Auth's Electron plugin (CVE-2026-150675, `@better-auth/electron` below 1.7.16 and 1.8.0-beta.5). Out of scope: ORBIT's retrieval API (CVE-2026-150647), heym's workflow-node SSRF guard (CVE-2026-150655), localGPT-Vision (CVE-2026-150440) and the Postiz support bot on Discord (CVE-2026-150703, CVE-2026-150729, CVE-2026-150730, CVE-2026-150731 and CVE-2026-150732). (#1444)
 
 ## [0.7.4] - 2026-12-12
 

@@ -18,6 +18,136 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-13 (unreleased): 14 records the watcher has not filed, 6 left to the advisory feed, 8 out of scope
+
+The 2026-12-13 work order names these records, published on 12 and 13 December, and no section had
+disposed of them; no `cve-response` issue was open at 20:49 UTC on 2026-12-13. Each is read on
+2026-12-13 against NVD's API record (saved unedited under tests/fixtures/nvd_cna), OSV (which holds
+each with git ranges alone; the six the advisory feed takes are saved under tests/fixtures/osv), the
+advisories, and the registries' and image tags' releases. "After `aak update`" below means a feed
+holding NVD's entries for those six, measured on a project that states an affected release and one
+that states the fix; "the bundled feed" is the one 0.7.4 ships. OSV links three of the advisories,
+heym's, Nezha's and Better Auth's, to an earlier CVE id each; those records are not disposed here.
+Each claim is measured in tests/test_cve_batch_2026_12_13_b.py, which also runs the watcher offline
+on the fourteen records: with this section it files none, and it would file none without it either,
+as none matches its keywords or names a package the pin tables carry.
+
+### CVE-2026-150648 (not filed): left to the advisory feed
+
+**SGLang gets no pin.** VulnCheck's record (CVSS 3.1 7.1, CWE-306): from 0.5.9 through 1.0.0, with
+the Mori disaggregation backend, the bootstrap worker of `MoriKVManager` accepts REGISTER and
+TRANSFER messages from any peer, so an attacker on the network reads the ZMQ address from the
+bootstrap `/route` endpoint and sends registration frames that exhaust prefill memory or forge
+transfer entries. NVD names `pkg:pypi/sglang` and no fix, and PyPI's newest release is 1.0.0
+(2026-12-01), so no release holds one. SGLang is a model serving runtime, which the feed reports as
+it does vLLM and transformers, and the flaw is in its disaggregation transport, off any MCP path.
+The bundled feed does not hold it. Measured after `aak update`: `AAK-KNOWN-VULN-001` reports
+`sglang` 0.5.9, 0.5.19 and 1.0.0 at HIGH, and nothing on 0.5.8.
+
+### CVE-2026-150668, CVE-2026-150669, CVE-2026-150670 and CVE-2026-150671 (not filed): left to the advisory feed
+
+**Nezha's four records get no pin, and the v2.3.15 floor of
+`AAK-MCP-NEZHA-CVE-2026-111385-001` stays.** VulnCheck's records, all fixed in 2.6.0 (commit
+027bfcf6, and 7cd0371b for the OAuth2 one): from 2.1.0 a member binds a DDNS profile id that does
+not exist yet, and an administrator's profile created later under that id points the
+administrator's DNS records at the member's address (CVE-2026-150668, CVSS 3.1 5.3, CWE-639); from
+2.1.0 a personal access token scoped to `nezha:cron:write` creates or changes cron tasks that run
+shell commands on agent servers without `nezha:cron:exec` (CVE-2026-150669, 8.8, CWE-863); the
+OAuth2 bind callback is not tied to the user who started the flow, so an attacker binds their
+identity to a signed-in victim's account (CVE-2026-150670, 6.8, CWE-352); and the NAT routes buffer
+a request body whole, so an unauthenticated sender exhausts the dashboard's memory (CVE-2026-150671,
+7.5, CWE-770). The records name REST routes and the NAT handler, not the dashboard's MCP endpoint,
+so they go to the feed as Nezha's two records of 2026-12-12 did. NVD names the Go module
+`github.com/nezhahq/nezha`, and the bundled feed holds none of the four. Measured after `aak
+update`: `AAK-KNOWN-VULN-001` reports a go.mod that requires 2.1.0 or 2.5.0 for all four (HIGH for
+CVE-2026-150669 and CVE-2026-150671, MEDIUM for the other two), 2.0.0 for CVE-2026-150670 and
+CVE-2026-150671 alone, and 2.6.0 for none. Nezha runs as the `ghcr.io/nezhahq/nezha` image, which the
+advisory feed does not read: the image rule reports tags from v2.1.0 below v2.3.15 for its own flaw
+and names none of the four, and v2.3.15 and v2.5.0 get nothing, measured. The image row below v2.8.0
+that the 2026-12-12 section left as a follow-up would cover these four as well.
+
+### CVE-2026-150675 (not filed): left to the advisory feed
+
+**Better Auth's Electron plugin gets no pin, and the 1.6.13 floor of
+`AAK-MCP-BETTERAUTH-CVE-2026-53512-001` stays.** VulnCheck's record (CVSS 3.1 7.4 and CVSS 4.0
+9.1, CWE-288), citing the hardening commit f25081ac, as the three Better Auth records in the next
+section do: whoever knows a user's password completes the first factor in the desktop sign-in flow
+and exchanges the authorization code at the Electron token endpoint for a full session, skipping the
+second factor. NVD names `@better-auth/electron` from 1.5.0-beta.12 below 1.7.16 and from
+1.8.0-beta.0 below 1.8.0-beta.5. On npm, 1.5.0-beta.12 (2026-02-07) is the package's first release,
+and 1.7.16 and 1.8.0-beta.5 were published on 2026-11-03. The floor's rule reports the OAuth provider
+an MCP server runs, and this is the desktop client's plugin, so the floor stays and no pin names it.
+The bundled feed does not hold it. Measured after `aak update`: `AAK-KNOWN-VULN-001` reports
+1.5.0-beta.12, 1.7.15 and 1.8.0-beta.4 at HIGH, and nothing on 1.7.16 or 1.8.0-beta.5.
+
+### CVE-2026-150647 (not filed): out of scope
+
+**ORBIT's cross-tenant file read is out of scope, non-pinnable.** VulnCheck's record (CVSS 3.1 5.3,
+CWE-639): before 2.22.0, `FileVectorRetriever._get_collections_multiple()` in Schmitech's ORBIT, a
+self-hosted retrieval and inference server, uses the `file_id` values a caller sends, so a tenant
+holding any API key reads another tenant's decrypted documents through `POST /v1/chat`. Fixed in
+2.22.0 (commit 6f1490d0), a GitHub release. NVD names no package, and `aak update` maps nothing. The
+server ships as Docker Hub images (`schmitech/orbit-openai`, `-ollama`, `-gemini`, `-openrouter`
+and `-cohere`) whose newest tag is 2.19.1 (2026-10-22, also `latest`), so no image holds the fix, and
+npm's `@schmitech/orbit-cli` is the command-line client, not the server. The flaw is in a retrieval
+API, off any MCP path, and nothing reports it. Reopens if it is shown to reach an MCP surface of
+ORBIT and an image holds the fix.
+
+### CVE-2026-150655 (not filed): out of scope
+
+**heym's SSRF guard bypass is out of scope, as the record for its HTTP node, CVE-2026-67545, was on
+2026-11-12.** VulnCheck's record (CVSS 3.1 3.5, CWE-918): from 0.0.73 before 0.0.91,
+`ssrf_guard._is_public_address()` unwraps only IPv4-mapped IPv6 addresses, so a signed-in user gives
+an HTTP node a NAT64, IPv4-compatible or 6to4 literal that embeds an internal IPv4 address and
+reaches internal or cloud metadata services. Fixed by commit dd9c5548. GitHub's code search of the
+repository on 2026-12-13 finds the guard in the HTTP, Slack, Discord and Crawler workflow nodes and
+other services, and in no MCP file. The flaw is off heym's MCP code, and heym is on no registry, so
+the feed cannot hold it either. Every affected image is still reported for another flaw:
+`AAK-MCP-HEYM-CVE-2026-100858-001` reads every tag below 0.0.109, measured on 0.0.73 and 0.0.90. No
+rule names this record. Reopens if the guard is shown to sit on an MCP path.
+
+### CVE-2026-150440 (not filed): out of scope
+
+**localGPT-Vision is out of scope, non-pinnable.** VulDB's record (CVSS 3.1 7.3 and CVSS 4.0 5.5,
+CWE-306 and CWE-287): up to commit f9fa76c5, the `chat` function of PromtEngineer's localGPT-Vision
+`app.py` trusts the `session_id` a caller sends, with no authentication. The project releases from
+its default branch: the repository has no tag, release or package on 2026-12-13, the maintainers have
+not answered the report, and no commit holds a fix. Reopens with a tagged release or a package.
+
+### CVE-2026-150703, CVE-2026-150729, CVE-2026-150730, CVE-2026-150731 and CVE-2026-150732 (not filed): out of scope
+
+**The Postiz support bot's five records are out of scope, non-pinnable.** Records from the CNA
+behind gadvisory.org, each with a fix commit in gitroomhq/postiz-new-support-bot, the Discord bot
+that serves the Postiz community server: its administrator, configuration and billing commands
+trusted the Administrator permission of whichever server ran them (CVE-2026-150703, CVSS 3.1 9.9,
+CWE-863); feedback imported from Sentry was attached to a customer by an unverified email address
+(CVE-2026-150729, CVSS 4.0 5.1, CWE-290); the billing dashboard's sections skipped the operator role
+check (CVE-2026-150730, 8.7, CWE-862); an account link was tied to the Discord member who started it
+(CVE-2026-150731, 4.8, CWE-352); and a refund approval accepted a customer's question shaped like
+the bot's own notice (CVE-2026-150732, 6.8, CWE-345). The repository has no tag, release, package or
+image, and the bot is not the Postiz app, whose image rule reads `ghcr.io/gitroomhq/postiz-app`.
+Reopens if the bot ships as a package or an image.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-150703 | 9.9 | Postiz support bot (GitHub repository) | **Out of scope**, non-pinnable: a Discord bot with no tag, release, package or image. | not filed |
+| CVE-2026-150669 | 8.8 | `github.com/nezhahq/nezha` (Go) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports from 2.1.0 below 2.6.0 at HIGH from NVD's entry after `aak update`, measured. No pin; the image is not read for it. | not filed |
+| CVE-2026-150730 | 8.7 (4.0) | Postiz support bot (GitHub repository) | **Out of scope**, non-pinnable: a Discord bot with no tag, release, package or image. | not filed |
+| CVE-2026-150671 | 7.5 | `github.com/nezhahq/nezha` (Go) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports below 2.6.0 at HIGH from NVD's entry after `aak update`, measured. No pin; the image is not read for it. | not filed |
+| CVE-2026-150675 | 7.4 | `@better-auth/electron` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 1.5.0-beta.12 up to 1.7.15 and 1.8.0-beta.0 up to 1.8.0-beta.4 at HIGH from NVD's entry after `aak update`, measured. No pin; the CVE-2026-53512 floor stays at 1.6.13. | not filed |
+| CVE-2026-150440 | 7.3 | localGPT-Vision (GitHub repository) | **Out of scope**, non-pinnable: no tag, release or package, and no fix. | not filed |
+| CVE-2026-150648 | 7.1 | `sglang` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 0.5.9 through 1.0.0 at HIGH from NVD's entry after `aak update`, measured. No pin; no release holds a fix. | not filed |
+| CVE-2026-150670 | 6.8 | `github.com/nezhahq/nezha` (Go) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports below 2.6.0 at MEDIUM from NVD's entry after `aak update`, measured. No pin; the image is not read for it. | not filed |
+| CVE-2026-150732 | 6.8 (4.0) | Postiz support bot (GitHub repository) | **Out of scope**, non-pinnable: a Discord bot with no tag, release, package or image. | not filed |
+| CVE-2026-150647 | 5.3 | ORBIT (`schmitech/orbit-*` images) | **Out of scope**, non-pinnable: a retrieval flaw off any MCP path, and no image holds the 2.22.0 fix. | not filed |
+| CVE-2026-150668 | 5.3 | `github.com/nezhahq/nezha` (Go) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports from 2.1.0 below 2.6.0 at MEDIUM from NVD's entry after `aak update`, measured. No pin; the image is not read for it. | not filed |
+| CVE-2026-150729 | 5.1 (4.0) | Postiz support bot (GitHub repository) | **Out of scope**, non-pinnable: a Discord bot with no tag, release, package or image. | not filed |
+| CVE-2026-150731 | 4.8 (4.0) | Postiz support bot (GitHub repository) | **Out of scope**, non-pinnable: a Discord bot with no tag, release, package or image. | not filed |
+| CVE-2026-150655 | 3.5 | heym (`ghcr.io/heymrun/heym`) | **Out of scope**, non-pinnable: the SSRF guard of heym's workflow nodes, off its MCP code; every affected image is reported for CVE-2026-100858. | not filed |
+
+CVSS is NVD's CVSS 3.1 score from each record's CNA, or its CVSS 4.0 score, marked (4.0), where the
+record has no other.
+
 ## 2026-12-13 (unreleased): 5 records, filed as #1432 to #1436, 1 pinned by a new rule, 1 reported by a new compose rule, 3 left to the advisory feed, 2 new rules
 
 The watcher filed these five `cve-response` issues at 04:26 UTC on 2026-12-13, three titled `pin
