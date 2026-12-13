@@ -21,7 +21,7 @@ confirm** (true or false only the account owner can see).
 
 | Control | What it asks | Status | Evidence |
 |---|---|---|---|
-| OSPS-AC-01.01 | Multi-factor authentication for anyone reading or changing sensitive resources in the repository | Owner to confirm | One maintainer holds write access (`GOVERNANCE.md`). An account's two-factor setting is not visible from the repository |
+| OSPS-AC-01.01 | Multi-factor authentication for anyone reading or changing sensitive resources in the repository | Met | One maintainer holds write access (`GOVERNANCE.md`), and he confirmed on 2026-12-11 that two-factor sign-in is on for that account. An account's two-factor setting is not visible from the repository, so this rests on his confirmation |
 | OSPS-AC-02.01 | A new collaborator gets permissions assigned by hand, or the lowest by default | Partly met | This is a personal-account repository: a collaborator is added only by the owner's invitation, but GitHub gives every collaborator on such a repository the same access, with no lower role to choose ([GitHub's permission levels for a personal account repository](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/repository-access-and-collaboration/permission-levels-for-a-personal-account-repository)). An organization account would allow choosing one |
 | OSPS-AC-03.01 | A direct commit to the primary branch is blocked | Met | The ruleset named `main` on GitHub applies `.github/ruleset-main-step-b.json` to the default branch: every change arrives by pull request and needs the seven CI checks the file names (the macOS leg left them on 2026-12-13 and runs nightly and before every release), force-pushes and deletion are blocked, and nobody can bypass it. Applied 2026-12-09 and read back with `gh api repos/sattyamjjain/agent-audit-kit/rules/branches/main` |
 | OSPS-AC-03.02 | Deleting the primary branch needs explicit confirmation | Met | GitHub refuses to delete a repository's default branch. Step A's `deletion` rule also blocks it once applied |
@@ -50,5 +50,3 @@ confirm** (true or false only the account owner can see).
 
 - **OSPS-AC-02.01** stays partly met while the repository belongs to a
   personal account.
-- **OSPS-AC-01.01** needs the owner's confirmation of two-factor
-  authentication on the maintainer account.
