@@ -107,6 +107,9 @@ nearly every MCP config, so by default the scan counts it and leaves it out.
 - `scripts/build_plugin_dist.py --out DIR` copies the tree for the plugin
   repository; `--target codex-directory` builds what OpenAI's plugin directory
   accepts, the portable core without hooks, since plugins with lifecycle hooks are
-  not eligible for it.
+  not eligible for it. `--target codex-skills` keeps only the skills, `plugin.json`
+  and the licence, and adds an icon, a short description and its own README: no
+  hooks and no MCP server, because the public directory also leaves out a plugin
+  that starts a local MCP server.
 - The `agent-plugin.yml` workflow runs `skills-ref`, `claude plugin validate
   --strict` and the MCP Registry's `mcp-publisher validate` when the tree changes.

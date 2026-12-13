@@ -16,7 +16,9 @@ hold it offline, on every PR, to:
 - the release: every pin and version field is `__version__`, the release sync moves
   each one, and after a bump the rendered files still match;
 - the distribution build: the full tree is the source byte for byte, the Codex
-  directory build carries no hook, and a zip is the same bytes twice.
+  directory build carries no hook, the skills-only Codex build carries no hook and no
+  server but a short description, an icon and its own README, and a zip is the same
+  bytes twice.
 """
 
 from __future__ import annotations
@@ -43,6 +45,7 @@ PLUGIN = REPO / "integrations" / "plugin"
 REGISTRY = REPO / "integrations" / "mcp-registry" / "server.json"
 SCHEMAS = REPO / "tests" / "fixtures" / "agent_plugins" / "schemas" / "1.0.0"
 WORKFLOW = REPO / ".github" / "workflows" / "agent-plugin.yml"
+ICON = REPO / "vscode-extension" / "images" / "icon.png"
 VERSION_RE = re.compile(r"\b\d+\.\d+\.\d+\b")
 
 #: Claude Code's documented plugin.json keys (plugin manifest reference, read 2026-12-07).
@@ -345,17 +348,88 @@ def test_the_codex_directory_build_has_no_hook_file_and_no_hooks_key(tmp_path: P
     assert [e.message for e in _validator("plugin").iter_errors(doc)] == []
 
 
-def test_a_zip_of_the_same_tree_is_the_same_bytes(tmp_path: Path) -> None:
+@pytest.mark.parametrize("target", ["codex-directory", "codex-skills"])
+def test_a_zip_of_the_same_tree_is_the_same_bytes(tmp_path: Path, target: str) -> None:
     dist = _script("build_plugin_dist")
     archives = []
     for n in (1, 2):
         out = tmp_path / f"tree{n}"
-        files = dist.build(out, "codex-directory")
-        dist.write_zip(out, files, tmp_path / f"{n}.zip")
+        assert dist.main(["--out", str(out), "--target", target, "--zip", str(tmp_path / f"{n}.zip")]) == 0
         archives.append((tmp_path / f"{n}.zip").read_bytes())
     assert archives[0] == archives[1]
     with zipfile.ZipFile(tmp_path / "1.zip") as zf:
-        assert "plugin.json" in zf.namelist()
+        names = zf.namelist()
+        assert all(info.date_time == (1980, 1, 1, 0, 0, 0) for info in zf.infolist())
+    assert "plugin.json" in names and names == sorted(names)
+    assert set(names) == {p.relative_to(tmp_path / "tree1").as_posix() for p in (tmp_path / "tree1").rglob("*")
+                          if p.is_file()}
+
+
+# ---- The skills-only Codex build ------------------------------------------------------
+
+
+def _codex_skills(tmp_path: Path) -> tuple[Path, list[str]]:
+    """The `codex-skills` build in `tmp_path`, and the files it reports, as posix paths."""
+    out = tmp_path / "codex-skills"
+    files = _script("build_plugin_dist").build(out, "codex-skills")
+    return out, sorted(f.as_posix() for f in files)
+
+
+def _keys(value: Any) -> set[str]:
+    """Every object member name in a parsed JSON document, at any depth."""
+    if isinstance(value, dict):
+        return set(value).union(*(_keys(v) for v in value.values()))
+    if isinstance(value, list):
+        return set().union(*(_keys(v) for v in value))
+    return set()
+
+
+def test_the_codex_skills_build_is_the_skills_a_manifest_a_readme_the_licence_and_an_icon(tmp_path: Path) -> None:
+    out, files = _codex_skills(tmp_path)
+    skills = [p.relative_to(PLUGIN).as_posix() for p in (PLUGIN / "skills").rglob("*")
+              if p.is_file() and p.name != ".DS_Store"]
+    want = sorted(["plugin.json", "README.md", "LICENSE", "assets/logo.png", *skills])
+    assert files == want
+    assert sorted(p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file()) == want
+    for name in ["LICENSE", *skills]:
+        assert (out / name).read_bytes() == (PLUGIN / name).read_bytes(), name
+
+
+def test_the_codex_skills_build_has_no_hook_and_no_server(tmp_path: Path) -> None:
+    out, files = _codex_skills(tmp_path)
+    assert not any("hook" in name.lower() for name in files), files
+    assert not set(files) & {"mcp.json", ".mcp.json", ".lsp.json", "gemini-extension.json"}
+    assert not any(name.startswith((".", "hosts/", "com.")) for name in files), files
+    doc = json.loads((out / "plugin.json").read_text(encoding="utf-8"))
+    assert not _keys(doc) & {"hooks", "mcpServers", "lspServers"}
+    assert [e.message for e in _validator("plugin").iter_errors(doc)] == []
+
+
+def test_the_codex_skills_listing_has_a_short_description_and_the_projects_icon(tmp_path: Path) -> None:
+    out, _ = _codex_skills(tmp_path)
+    doc = json.loads((out / "plugin.json").read_text(encoding="utf-8"))
+    interface = doc["extensions"]["com.openai"]["interface"]
+    assert 0 < len(interface["shortDescription"]) <= 30, interface["shortDescription"]
+    assert interface["logo"] == interface["composerIcon"] == "./assets/logo.png"
+    assert (out / "assets" / "logo.png").read_bytes() == ICON.read_bytes()
+    # Everything else is the source manifest's, less its hooks.
+    source = _load("plugin.json")
+    del source["extensions"]["com.openai"]["hooks"]
+    for key in ("shortDescription", "logo", "composerIcon"):
+        interface.pop(key)
+        source["extensions"]["com.openai"]["interface"].pop(key, None)
+    assert doc == source
+
+
+def test_the_codex_skills_readme_names_each_skill_and_where_the_hooks_and_server_are(tmp_path: Path) -> None:
+    out, _ = _codex_skills(tmp_path)
+    readme = (out / "README.md").read_text(encoding="utf-8")
+    skills = sorted(p.parent.name for p in (PLUGIN / "skills").glob("*/SKILL.md"))
+    assert skills
+    for name in skills:
+        assert f"- `{name}`: " in readme, name
+    assert "aak integrate codex" in readme and f"uvx agent-audit-kit=={__version__}" in readme
+    assert readme.isascii() and readme != (PLUGIN / "README.md").read_text(encoding="utf-8")
 
 
 def test_the_build_refuses_a_non_empty_output_and_a_symlink(tmp_path: Path) -> None:
