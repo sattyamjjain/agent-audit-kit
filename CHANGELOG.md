@@ -19,6 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The macOS test leg runs nightly and before every release instead of on each pull request: `.github/workflows/macos.yml` holds its steps, `release.yml` calls it and the build waits for it, and the `main` ruleset (`.github/ruleset-main-step-b.json`) requires seven checks, the macOS leg no longer among them. (#1430)
 - The Zed extension's manifest names the maintainer by his GitHub no-reply address instead of a work address; a store shows it from the next published version. The OSPS baseline page marks OSPS-AC-01.01, two-factor sign-in on the one account with write access, as met on his confirmation of 11 December. (#1438)
 
+### Security
+
+- The bundled malicious-release feed adds PyPI `anthropic-utils` 0.28.1 and 0.28.2 (MAL-2026-21797) and `claude-utils` 1.0.0, 1.0.2 and 1.0.3 (MAL-2026-21798), which OSV published on 12 December 2026 and the agent lane admits by their names, and three npm releases: `@undefineds.co/xpod-darwin-arm64` 0.4.38 (MAL-2026-21802), `@ttsc/graph-darwin-arm64` 0.39.8 (MAL-2026-21803) and `plasmite` 2.0.3 (GHSA-gmqg-mvmh-m6j3). AAK-MALICIOUS-RELEASE-001 reports each without `aak update`. (#1443)
+
 ## [0.7.4] - 2026-12-12
 
 ### Added
