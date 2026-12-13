@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - CI runs the test suite across each runner's cores with pytest-xdist, which the `dev` extra now installs, and the Linux legs then run the `timing` tests one at a time, as before. A newer push to a pull request cancels the CI run it supersedes, the Windows and macOS legs run on pull requests only (they are required checks there, so a merge has already passed them), and each Linux leg scans this repository once, with the SARIF, OWASP and score runs on the 3.12 leg alone. (#1429)
 - The macOS test leg runs nightly and before every release instead of on each pull request: `.github/workflows/macos.yml` holds its steps, `release.yml` calls it and the build waits for it, and the `main` ruleset (`.github/ruleset-main-step-b.json`) requires seven checks, the macOS leg no longer among them. (#1430)
+- The Zed extension's manifest names the maintainer by his GitHub no-reply address instead of a work address; a store shows it from the next published version. The OSPS baseline page marks OSPS-AC-01.01, two-factor sign-in on the one account with write access, as met on his confirmation of 11 December. (#1438)
 
 ## [0.7.4] - 2026-12-12
 
