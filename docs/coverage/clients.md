@@ -4,7 +4,7 @@
 
 Every file an agent client loads that AAK knows of: where each client keeps it, in a project, in your home directory or machine-wide, and whether a scanner reads it. A row no scanner reads says why. `aak discover --list-surfaces` prints the same table for your operating system, and `--list-surfaces --all-os --format json` all of it.
 
-The table holds 272 places across 27 clients and the file formats several clients share. AAK reads 248 of them and does not read 24 yet.
+The table holds 274 places across 27 clients and the file formats several clients share. AAK reads 251 of them and does not read 23 yet.
 
 - **Scope**: `project` paths are below the project root (`**/` is any depth); `user` and `system` paths start with an anchor, such as `~` (your home), `{appdata}` (`%APPDATA%`), `{xdg_config}` (`$XDG_CONFIG_HOME`, else `~/.config`), `{codex_home}` (`$CODEX_HOME`, else `~/.codex`). AAK reads a `user` file only under `aak scan --include-user-config`.
 - **Loaded**: whether the client loads the file from that scope: `yes`, `after-trust` (once the folder is trusted), `after-approval`, `legacy` (older client versions), `no`, or `unknown`.
@@ -32,9 +32,11 @@ The table holds 272 places across 27 clients and the file formats several client
 | commands | project | `.claude/routines/**/*.yaml` | all | `routines` | yes | R |
 | hooks | project | `.claude/hooks/**/*` | all | `hook_rce` (scripts ending in .sh, .bash, .py, .js, .ts or .mjs) | yes | R |
 | hooks | project | `**/hooks/hooks.json` | all | `hook_injection` (at a plugin's root: a `.claude-plugin/` beside it or a marketplace above it) | yes | P: `https://code.claude.com/docs/en/plugins` |
+| hooks | project | `**/.lsp.json` | all | `hook_injection` (at a plugin's root; a server starts the first time Claude edits a file it maps) | yes | P: `https://code.claude.com/docs/en/plugins/components` |
+| hooks | project | `**/monitors/monitors.json` | all | `hook_injection` (at a plugin's root; a monitor starts with the session, or when the skill its `when` names first runs) | yes | P: `https://code.claude.com/docs/en/plugins/components` |
 | skills | project | `.claude/skills/*/SKILL.md` | all | `skill_poisoning`, `agentic_skills`, `skill_composition`, `skill_install_names`, `hook_injection`, `agent_gates` | yes | P: `https://code.claude.com/docs/en/plugins` |
-| plugins | project | `.claude-plugin/plugin.json` | all | not read yet: the manifest's own fields have no reader; its presence marks a plugin root | yes | P: `https://code.claude.com/docs/en/plugins` |
-| plugins | project | `.claude-plugin/marketplace.json` | all | `marketplace_manifest` | yes | P: `https://code.claude.com/docs/en/plugin-marketplaces` |
+| plugins | project | `.claude-plugin/plugin.json` | all | `hook_injection` (read for `lspServers`, `experimental.monitors` and `monitors`; its presence marks a plugin root) | yes | P: `https://code.claude.com/docs/en/plugins` |
+| plugins | project | `.claude-plugin/marketplace.json` | all | `marketplace_manifest`, `hook_injection` (hook_injection reads an entry's `lspServers` and monitors where the entry is the plugin's manifest) | yes | P: `https://code.claude.com/docs/en/plugin-marketplaces` |
 | mcp | project | `.claude/mcp.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `mcp_audit_config` (no client loads it; read as any `*mcp*.json` below the root) | no | R, unverified |
 | mcp | user | `~/.claude.json` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` (read under `--include-user-config`: the top-level `mcpServers` and each project's under `projects`) | yes | P: `https://code.claude.com/docs/en/mcp` |
 | settings | user | `~/.claude/settings.json` | all | `trust_boundary`, `agent_trust_surface`, `settings_helpers` (read under `--include-user-config`, at `~/.claude` even when CLAUDE_CONFIG_DIR is set) | yes | P: `https://code.claude.com/docs/en/settings` |

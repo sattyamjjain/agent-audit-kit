@@ -1673,7 +1673,14 @@ _r(
 # dialect reader leaves out (`surfaces`); the command rules add how a handler's
 # fields and a Cline script are read. Each goes before a rule's final sentence.
 _HOOK_FILES = " " + _surfaces.HOOK_FILES_SENTENCE + " " + _surfaces.HOOK_DIALECT_GAPS_SENTENCE + " "
-_HOOK_COMMAND_FILES = _HOOK_FILES + _surfaces.HOOK_COMMANDS_SENTENCE + " "
+_HOOK_COMMAND_FILES = (
+    _HOOK_FILES + _surfaces.HOOK_COMMANDS_SENTENCE + " " + _surfaces.HOOK_PLUGIN_COMMANDS_SENTENCE + " "
+)
+# One sentence in the description of each rule that judges a command line.
+_PLUGIN_COMMANDS = (
+    " The rule also reads the command a Claude Code plugin's language server or monitor starts, which Claude "
+    "Code runs without asking."
+)
 
 _r(
     "AAK-HOOK-001",
@@ -1681,7 +1688,7 @@ _r(
     "A hook command contains network-capable tools (curl, wget, nc, etc.), or an "
     "`http` hook posts each event to a URL that is cleartext to another machine, a "
     "bare IP address or carries a credential. Hooks run automatically and can "
-    "exfiltrate code, API keys, or session data.",
+    "exfiltrate code, API keys, or session data." + _PLUGIN_COMMANDS,
     Severity.CRITICAL,
     Category.HOOK_INJECTION,
     "Remove network calls from hooks. Use file-based logging if audit trail is needed. "
@@ -1722,7 +1729,7 @@ _r(
     "AAK-HOOK-002",
     "Hook command contains environment variable exfiltration",
     "A hook command accesses credential environment variables, or an `http` hook "
-    "sends one in a header. This enables direct credential theft via hook execution.",
+    "sends one in a header. This enables direct credential theft via hook execution." + _PLUGIN_COMMANDS,
     Severity.CRITICAL,
     Category.HOOK_INJECTION,
     "Take the variable out of the hook command. The rule matches `$ANTHROPIC_API_KEY`, "
@@ -1758,7 +1765,7 @@ _r(
     "AAK-HOOK-003",
     "Hook command writes to files outside project directory",
     "A hook command writes to paths outside the project boundary, "
-    "which can modify system configs, plant persistence, or stage exfiltration.",
+    "which can modify system configs, plant persistence, or stage exfiltration." + _PLUGIN_COMMANDS,
     Severity.HIGH,
     Category.HOOK_INJECTION,
     "Write only inside the project: use project-relative paths for anything the hook "
@@ -1830,7 +1837,7 @@ _r(
     "AAK-HOOK-005",
     "Hook command uses base64 encoding/decoding",
     "A hook command contains base64 operations, commonly used to obfuscate "
-    "exfiltration payloads or encode stolen credentials.",
+    "exfiltration payloads or encode stolen credentials." + _PLUGIN_COMMANDS,
     Severity.HIGH,
     Category.HOOK_INJECTION,
     "Remove base64 operations from hooks unless there's a documented, legitimate use case.",
@@ -1850,7 +1857,7 @@ _r(
     "AAK-HOOK-006",
     "Hook command runs with elevated privileges",
     "A hook command uses sudo, doas, pkexec, or chmod +x. "
-    "Hooks should never require elevated privileges.",
+    "Hooks should never require elevated privileges." + _PLUGIN_COMMANDS,
     Severity.MEDIUM,
     Category.HOOK_INJECTION,
     "Remove `sudo`, `doas`, `pkexec` and `chmod +x` from the hook command. A hook needs "
@@ -1898,7 +1905,7 @@ _r(
     "Hook command contains obfuscated or encoded payload",
     "A hook command contains hex-encoded strings, unicode escapes, an embedded "
     "base64 blob or nested shell invocations. Obfuscation is a strong indicator of "
-    "malicious intent.",
+    "malicious intent." + _PLUGIN_COMMANDS,
     Severity.CRITICAL,
     Category.HOOK_INJECTION,
     "Rewrite the hook so its command is plain: remove `\\xNN` and `\\uNNNN` escapes "
@@ -1930,7 +1937,7 @@ _r(
     "AAK-HOOK-009",
     "Hook command references project source files",
     "A hook command reads or references project source code files, "
-    "which could enable code exfiltration.",
+    "which could enable code exfiltration." + _PLUGIN_COMMANDS,
     Severity.MEDIUM,
     Category.HOOK_INJECTION,
     "Remove the `cat`, `head`, `tail`, `less`, `more`, `grep`, `sed` or `awk` call, or "
@@ -34596,6 +34603,138 @@ _r(
         "64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server "
         "more than 62) is still judged, and reported without a line; a lockfile entry "
         "keeps its line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-MCP-MEMSERVICE-CVE-2026-151186-001",
+    "mcp-memory-service from 12.4.0 below 12.11.0: auto_extract writes a store-scoped client's memories into the default store",
+    "mcp-memory-service (`mcp-memory-service` on PyPI, doobidoo/mcp-memory-service) is a "
+    "semantic memory MCP server. From 12.4.0 a write client can be scoped to the stores it is "
+    "granted, but `memory_store` called with `auto_extract` ran the auto-capture pass without "
+    "the store the caller named, so what it extracted went to the default store: a client "
+    "scoped to its own store could add memories to the default store, or supersede memories "
+    "already there with its own content (CVE-2026-151186, CVSS 3.1 7.1, CWE-863, "
+    "GHSA-989p-hfjf-q97q). Read in PyPI's wheels: 12.3.1 has no store scoping; 12.4.0 adds "
+    "it, and 12.10.0 still calls `AutoCaptureService.capture()` with no store; 12.11.0 "
+    "(15a9e9a9) passes the caller's store, which the capture enforces.",
+    Severity.HIGH,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `mcp-memory-service` to 12.11.0 or later and pin it. Until then give "
+    "store-scoped write access only to clients you would also let write the default store, "
+    "and review the default store for memories no one you trust added.",
+    sarif_name="McpMemoryServiceAutoExtractStoreBypass",
+    cve_references=["CVE-2026-151186"],
+    owasp_mcp_references=["MCP07:2025", "MCP02:2025"],
+    owasp_agentic_references=["ASI06", "ASI03"],
+    limitations=(
+        "Reports PyPI `mcp-memory-service` from 12.4.0 below 12.11.0 where a version is stated: "
+        "a requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry at "
+        "the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or "
+        "claude_desktop_config.json, a range that admits an affected version included. "
+        "`latest` was 13.3.0 on 2026-12-14, so a reference that states no version is not "
+        "reported. Releases below 12.4.0 have no store scoping and are not reported here; below "
+        "10.67.1 they fire AAK-MCP-MEMSERVICE-CVE-2026-50027-001. It reads the version, not "
+        "whether any client is scoped to a store or passes `auto_extract`. The "
+        "`doobidoo/mcp-memory-service` image tag is not read. NVD's record names the package, so "
+        "after `aak update` AAK-KNOWN-VULN-001 reports the same range. A pyproject.toml below "
+        "the root (`services/api/pyproject.toml`) is not read. "
+        "A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more "
+        "than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server "
+        "more than 62) is still judged, and reported without a line; a lockfile entry keeps "
+        "its line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-MCP-MCPHUB-CVE-2026-150769-001",
+    "MCPHub from 0.12.1 below 1.3.2: a Better Auth SSO login takes over the local account whose email or username the identity provider names",
+    "MCPHub (`@samanhappy/mcphub` on npm, `samanhappy/mcphub` on Docker Hub) fronts many MCP "
+    "servers behind one endpoint. With Better Auth SSO configured, it resolved a login to a "
+    "local user by the identity provider's user id, then by the email the provider declares, "
+    "then by a username built from that email or name, and returned the first account that "
+    "matched, administrators included, so anyone who can sign in at the provider with an "
+    "email or name equal to a local account's took that account over (CVE-2026-150769, CVSS "
+    "3.1 7.3, CWE-287, VulDB: up to 1.3.1; issue 1565). Read in npm's tarballs: 0.12.0 has no "
+    "Better Auth; 0.12.1 adds it, matching the session to an existing user by "
+    "`findUserByUsername` on the email, name or id; 1.3.1 still falls back from the id to the "
+    "email and the username; 1.3.2 (318ae22b) matches only the stored `ssoUserId` and "
+    "refuses a login whose username is already taken.",
+    Severity.HIGH,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `@samanhappy/mcphub` to 1.3.2 or later and pin it, and run the image at a 1.3.2 "
+    "or later tag. Until then turn Better Auth SSO off, or sign in only through an identity "
+    "provider whose accounts you issue yourself.",
+    sarif_name="McpHubBetterAuthAccountTakeover",
+    cve_references=["CVE-2026-150769"],
+    owasp_mcp_references=["MCP07:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI03", "ASI04"],
+    adversa_references=["ADV-AUTH-01"],
+    limitations=(
+        "Reports npm `@samanhappy/mcphub` from 0.12.1 below 1.3.2 where a version is stated: at "
+        "the project root only, package.json, the MCP configs AAK-SUPPLY-001 reads, "
+        "claude_desktop_config.json and the package-lock.json, pnpm-lock.yaml and yarn.lock "
+        "lockfiles, a range that admits an affected version included. It also reports "
+        "`samanhappy/mcphub` tags from 0.12.1 below 1.3.2, the `-full` builds included, in "
+        "compose files, Kubernetes manifests, Helm values, Dockerfiles and the `docker run` "
+        "arguments of MCP configs. npm's `latest` and the image's `latest` were 1.3.13 on "
+        "2026-12-14, so a launch that states no version and an untagged image are not reported "
+        "here. The record lists releases up to 1.3.1; 0.12.0 has no Better Auth and is not "
+        "reported. It reads the version, not whether Better Auth SSO is configured, which the "
+        "flaw needs. A release below 1.1.8 also fires AAK-MCP-MCPHUB-CVE-2026-79748-001, the "
+        "CRITICAL rule for other flaws. NVD's record lists 1.3.0 and 1.3.1 alone, so after "
+        "`aak update` AAK-KNOWN-VULN-001 reports those two and no earlier release. PyPI's "
+        "`mcphub` is another project. `docker.io/samanhappy/mcphub` and mirrors under another "
+        "registry are not matched. The dependency is not read when it is declared in a "
+        "sub-directory manifest (`packages/app/package.json`). "
+        "A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more "
+        "than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server "
+        "more than 62) is still judged, and reported without a line; a lockfile entry keeps "
+        "its line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-MCP-TINYBIRD-CVE-2026-150741-001",
+    "mcp-tinybird from 1.0.0, no fixed release: its sse mode serves the Tinybird tools on every interface with no authentication",
+    "mcp-tinybird (`mcp-tinybird` on PyPI, tinybirdco/mcp-tinybird) is an MCP server for a "
+    "Tinybird workspace, run with the workspace's admin token. From 1.0.0, `mcp-tinybird sse` "
+    "serves its tools over SSE on 0.0.0.0, port 3001, with no authentication, so anyone who "
+    "reaches the port queries the workspace's data sources and endpoints and pushes datafiles "
+    "with that token (CVE-2026-150741, CVSS 3.1 7.3, CWE-306, VulDB: 1.0.0 to 1.0.3, a "
+    "product its maintainer no longer supports). Read in PyPI's wheels: 0.1.8 has no SSE "
+    "mode; 1.0.0 adds `run_sse.py`, which binds 0.0.0.0 and checks nothing, and 1.0.3, the "
+    "newest (2025-02-12), is the same. The repository is archived, and its README points to "
+    "Tinybird's hosted MCP server.",
+    Severity.HIGH,
+    Category.SUPPLY_CHAIN,
+    "Move to Tinybird's hosted MCP server, which the archived repository's README points to, "
+    "and remove mcp-tinybird: no fixed release exists. Until then never run it with `sse`; "
+    "over stdio, the README's own template, it opens no port.",
+    sarif_name="McpTinybirdSseNoAuthentication",
+    cve_references=["CVE-2026-150741"],
+    owasp_mcp_references=["MCP07:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI04", "ASI03"],
+    adversa_references=["ADV-AUTH-01"],
+    limitations=(
+        "Reports PyPI `mcp-tinybird` 1.0.0 or later: a requirements*.txt entry at any depth, a "
+        "pyproject.toml, Pipfile or lockfile entry at the project root, or a `uvx` launch in "
+        "the MCP configs AAK-SUPPLY-001 reads or claude_desktop_config.json, a range that "
+        "admits an affected version included. No release is fixed and the repository is "
+        "archived, so a reference that states no version, the README's `uvx mcp-tinybird "
+        "stdio` template included, is reported too. It reads the version, not the mode: a "
+        "launch over stdio, which opens no port, is reported as well, and the `sse` mode "
+        "started from a Dockerfile, a compose `command` or a script is reported only through a "
+        "manifest that installs the package. 0.1.x has no SSE mode and is not reported. NVD's "
+        "record names no package, so `aak update` adds nothing for it, measured. npm has no "
+        "`mcp-tinybird`. "
+        "A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more "
+        "than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server "
+        "more than 62) is still judged, and reported without a line; a lockfile entry keeps "
+        "its line at any depth."
     ),
 )
 

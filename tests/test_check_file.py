@@ -401,6 +401,9 @@ UNUSUAL_ROOTS = [
     (FIXTURES / "ide_task_rce" / "worm" / ".vscode", "tasks.json"),
     (FIXTURES / "ide_task_rce" / "worm" / ".vscode", "launch.json"),
     (FIXTURES / "limitations" / "AAK-HOOK-001" / "positive" / "hooks", "hooks.json"),
+    # A plugin's language servers and monitors are read only at its root, two levels up for monitors.
+    (FIXTURES / "limitations" / "AAK-HOOK-001" / "positive", ".lsp.json"),
+    (FIXTURES / "limitations" / "AAK-HOOK-001" / "positive", "monitors/monitors.json"),
     (FIXTURES / "hook_dialects" / "agent-plugin" / "vulnerable" / "hooks", "hooks.json"),
     (FIXTURES / "hook_dialects" / "gemini-extension" / "vulnerable" / "hooks", "hooks.json"),
     (FIXTURES / "limitations" / "AAK-HOOK-RCE-001" / "positive" / ".claude", "hooks/guard.sh"),

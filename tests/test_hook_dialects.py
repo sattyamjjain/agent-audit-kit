@@ -78,7 +78,10 @@ def test_a_formatter_hook_in_each_clients_file_is_read_and_clean(case: str) -> N
 
 def test_the_fixtures_cover_every_dialect_the_reader_reads() -> None:
     read = {s.dialect for s in surfaces.rows(scope="project", kinds=("hooks",), readers="hook_injection")}
-    assert read - {"claude-settings"} <= set(_hook_dialects.SENSITIVE_EVENTS)
+    # A plugin's language servers and monitors are not hook files: they hold no events,
+    # and `hook_injection` reads the commands they start (tests/test_plugin_lsp_monitors.py).
+    components = {"claude-plugin-lsp", "claude-plugin-monitors"}
+    assert read - {"claude-settings"} - components <= set(_hook_dialects.SENSITIVE_EVENTS)
     assert _hook_dialects.DIALECTS <= read
     assert len(CASES) == 15
 

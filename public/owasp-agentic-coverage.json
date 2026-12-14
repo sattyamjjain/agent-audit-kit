@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
-  "last_updated": "2026-12-13T17:44:33Z",
+  "last_updated": "2026-12-14T17:52:16Z",
   "aak_version": "0.7.5",
-  "rule_count": 799,
+  "rule_count": 802,
   "coverage": [
     {
       "asi_id": "ASI01",
@@ -2634,7 +2634,7 @@
     {
       "asi_id": "ASI03",
       "title": "Identity and Privilege Abuse",
-      "rule_density": 250,
+      "rule_density": 253,
       "detection": [
         {
           "mode": "static",
@@ -4044,6 +4044,14 @@
           ]
         },
         {
+          "id": "AAK-MCP-MCPHUB-CVE-2026-150769-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-150769"
+          ],
+          "aicm_references": []
+        },
+        {
           "id": "AAK-MCP-MCPHUB-CVE-2026-79748-001",
           "severity": "critical",
           "cve_references": [
@@ -4074,6 +4082,14 @@
             "IAM-01",
             "STA-08"
           ]
+        },
+        {
+          "id": "AAK-MCP-MEMSERVICE-CVE-2026-151186-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-151186"
+          ],
+          "aicm_references": []
         },
         {
           "id": "AAK-MCP-META-001",
@@ -4787,6 +4803,14 @@
           ]
         },
         {
+          "id": "AAK-MCP-TINYBIRD-CVE-2026-150741-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-150741"
+          ],
+          "aicm_references": []
+        },
+        {
           "id": "AAK-MCP-TODOIST-CVE-2026-76807-001",
           "severity": "critical",
           "cve_references": [
@@ -5351,7 +5375,7 @@
     {
       "asi_id": "ASI04",
       "title": "Agentic Supply Chain Vulnerabilities",
-      "rule_density": 458,
+      "rule_density": 460,
       "detection": [
         {
           "mode": "static",
@@ -8269,6 +8293,14 @@
           ]
         },
         {
+          "id": "AAK-MCP-MCPHUB-CVE-2026-150769-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-150769"
+          ],
+          "aicm_references": []
+        },
+        {
           "id": "AAK-MCP-MCPHUB-CVE-2026-79748-001",
           "severity": "critical",
           "cve_references": [
@@ -9534,6 +9566,14 @@
             "I&S-04",
             "STA-08"
           ]
+        },
+        {
+          "id": "AAK-MCP-TINYBIRD-CVE-2026-150741-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-150741"
+          ],
+          "aicm_references": []
         },
         {
           "id": "AAK-MCP-TODOIST-CVE-2026-76807-001",
@@ -12710,7 +12750,7 @@
     {
       "asi_id": "ASI06",
       "title": "Memory & Context Poisoning",
-      "rule_density": 10,
+      "rule_density": 11,
       "detection": [
         {
           "mode": "static",
@@ -12822,6 +12862,14 @@
             "IAM-01",
             "STA-08"
           ]
+        },
+        {
+          "id": "AAK-MCP-MEMSERVICE-CVE-2026-151186-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-151186"
+          ],
+          "aicm_references": []
         },
         {
           "id": "AAK-MCP-MEMSERVICE-CVE-2026-50027-001",

@@ -432,11 +432,14 @@ def test_limitation_pairs(rule_id: str) -> None:
     ("npm", "concord-mcp", "0.7.1", {CONCORD: Severity.MEDIUM}), ("npm", "concord-mcp", "0.2.0", {}),
     ("npm", "concord-mcp", "0.7.2", {}), ("npm", "@enclave-vm/core", "2.18.0", {ENCLAVE: Severity.MEDIUM}),
     ("npm", "enclave-vm", "2.18.0", {ENCLAVE: Severity.MEDIUM}), ("npm", "@enclave-vm/core", "2.19.0", {}),
-    ("npm", "kanban", "0.1.4", {}), ("npm", "convex", "1.40.0", {}), ("npm", "openlore", "2.1.7", {}),
+    # The 0.7.6 refresh brought OSV's kanban advisory, which runs from 0 below 0.1.66.
+    ("npm", "kanban", "0.1.4", {KANBAN: Severity.HIGH}), ("npm", "kanban", "0.1.66", {}),
+    ("npm", "convex", "1.40.0", {}), ("npm", "openlore", "2.1.7", {}),
     ("npm", "axios", "1.20.0", {}), ("npm", "chrome-devtools-axi", "0.1.26", {}),
 ])
 def test_the_bundled_feed(tmp_path: Path, kind: str, name: str, version: str, named: dict[str, Severity]) -> None:
-    """With no `aak update`: the feed 0.7.3 bundles holds concord-mcp and Enclave alone."""
+    """With no `aak update`: the feed 0.7.3 bundled held concord-mcp and Enclave alone; the one
+    0.7.6 bundles adds OSV's kanban advisory."""
     assert _feed(run_scan(_package_json(tmp_path, name, version)).findings) == named
 
 

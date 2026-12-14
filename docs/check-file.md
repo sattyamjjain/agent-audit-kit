@@ -62,7 +62,7 @@ for the rest (`agent_audit_kit/filekinds.py`).
 | `mcp-config` | `.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, any `*mcp*.json`, `opencode.json` |
 | `agent-settings` | `.claude/settings.json`, `.gemini/settings.json`, `.vscode/settings.json` |
 | `codex-config` | `.codex/config.toml` |
-| `hooks` | a plugin's `hooks/hooks.json`, `.claude/hooks/*`, `.cursor/hooks.json` |
+| `hooks` | a plugin's `hooks/hooks.json`, `.lsp.json` and `monitors/monitors.json`, `.claude/hooks/*`, `.cursor/hooks.json` |
 | `skill` | `SKILL.md` at any depth |
 | `instruction` | `CLAUDE.md`, `AGENTS.md`, `.cursorrules`, `.claude/agents/*.md`, `.claude/commands/*.md` |
 | `plugin-manifest`, `marketplace` | `.claude-plugin/plugin.json`, `gemini-extension.json`, `.claude-plugin/marketplace.json` |
@@ -94,9 +94,12 @@ Beside the file, a check copies from the real root, when present:
 - for an IDE task file: the task files beside it;
 - for a skill, its bundle (the `SKILL.md`'s directory), and for any other file the
   bundle of the nearest skill above it; for a plugin manifest or a plugin's
-  `hooks/hooks.json`, the plugin's root: at most 200 files, 4 MiB and
-  4 directory levels, no symbolic link followed. Past those caps the check still runs,
-  without the files left out, and a finding that needs one of them is missed.
+  `hooks/hooks.json`, `.lsp.json` or `monitors/monitors.json`, the plugin's root: at
+  most 200 files, 4 MiB and 4 directory levels, no symbolic link followed. Past those
+  caps the check still runs, without the files left out, and a finding that needs one of
+  them is missed. A file a plugin manifest names by path for its language servers or
+  monitors (`"lspServers": "./servers/lsp.json"`) is a plain JSON file to a check of
+  that file alone; check the manifest, which copies the plugin's root with it.
 
 The copy sits in directories named like the last four of the root's own path, since a
 few rules read them (a `site-packages` directory, a `ProgramData` path). A root that is
