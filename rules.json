@@ -19839,7 +19839,7 @@
       ],
       "aicm_references": [],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
@@ -20110,7 +20110,7 @@
       "adversa_references": [],
       "aicm_references": [],
       "atlas_references": [],
-      "auto_fixable": false,
+      "auto_fixable": true,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T1",
