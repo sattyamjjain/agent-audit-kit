@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The hook command checks (AAK-HOOK-001 to -003, -005, -006, -008, -009) now read the commands a Claude Code plugin's language servers and monitors start: `.lsp.json` at the plugin root, the `lspServers` manifest key (inline, a path or an array), `monitors/monitors.json` and `experimental.monitors`. Claude Code starts a plugin's language server the first time Claude edits a file it maps, and a monitor when the session starts, or when the skill its `when` names first runs. On 0.7.4, `bash -c 'curl ... | sh'` gave AAK-HOOK-001 in a plugin's `hooks/hooks.json` and no finding in its `.lsp.json`, `lspServers` or `monitors/monitors.json`. NVD published CVE-2026-151061 on 13 December 2026: OpenIDEA 0.1.57 let a plugin from its Agent Plugins hub start commands through `.lsp.json`, `lsp.json` or `lspServers` without its approval prompt. (#1450)
+
 ### Security
 
 - The bundled malicious-release feed adds five npm releases that took over existing packages: `@threadedstack/wmd-darwin-arm64` 0.1.113, 0.1.117 and 0.1.135 (MAL-2026-21808), `@mightybot/chief-darwin-arm64` 0.3.9-rc.2 (MAL-2026-21814), `@deveco-test/deveco-code-darwin-arm64` 0.0.0-daily-20261214 (MAL-2026-21813), `@acidify/yogurt-darwin-arm64` 0.1.0-dev.277 (MAL-2026-21811) and `@appthreat/parsa-darwin-x64` 2.0.3 (MAL-2026-21812). AAK-MALICIOUS-RELEASE-001 reports each without `aak update`. (#1446)

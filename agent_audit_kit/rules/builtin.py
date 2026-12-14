@@ -1673,7 +1673,14 @@ _r(
 # dialect reader leaves out (`surfaces`); the command rules add how a handler's
 # fields and a Cline script are read. Each goes before a rule's final sentence.
 _HOOK_FILES = " " + _surfaces.HOOK_FILES_SENTENCE + " " + _surfaces.HOOK_DIALECT_GAPS_SENTENCE + " "
-_HOOK_COMMAND_FILES = _HOOK_FILES + _surfaces.HOOK_COMMANDS_SENTENCE + " "
+_HOOK_COMMAND_FILES = (
+    _HOOK_FILES + _surfaces.HOOK_COMMANDS_SENTENCE + " " + _surfaces.HOOK_PLUGIN_COMMANDS_SENTENCE + " "
+)
+# One sentence in the description of each rule that judges a command line.
+_PLUGIN_COMMANDS = (
+    " The rule also reads the command a Claude Code plugin's language server or monitor starts, which Claude "
+    "Code runs without asking."
+)
 
 _r(
     "AAK-HOOK-001",
@@ -1681,7 +1688,7 @@ _r(
     "A hook command contains network-capable tools (curl, wget, nc, etc.), or an "
     "`http` hook posts each event to a URL that is cleartext to another machine, a "
     "bare IP address or carries a credential. Hooks run automatically and can "
-    "exfiltrate code, API keys, or session data.",
+    "exfiltrate code, API keys, or session data." + _PLUGIN_COMMANDS,
     Severity.CRITICAL,
     Category.HOOK_INJECTION,
     "Remove network calls from hooks. Use file-based logging if audit trail is needed. "
@@ -1722,7 +1729,7 @@ _r(
     "AAK-HOOK-002",
     "Hook command contains environment variable exfiltration",
     "A hook command accesses credential environment variables, or an `http` hook "
-    "sends one in a header. This enables direct credential theft via hook execution.",
+    "sends one in a header. This enables direct credential theft via hook execution." + _PLUGIN_COMMANDS,
     Severity.CRITICAL,
     Category.HOOK_INJECTION,
     "Take the variable out of the hook command. The rule matches `$ANTHROPIC_API_KEY`, "
@@ -1758,7 +1765,7 @@ _r(
     "AAK-HOOK-003",
     "Hook command writes to files outside project directory",
     "A hook command writes to paths outside the project boundary, "
-    "which can modify system configs, plant persistence, or stage exfiltration.",
+    "which can modify system configs, plant persistence, or stage exfiltration." + _PLUGIN_COMMANDS,
     Severity.HIGH,
     Category.HOOK_INJECTION,
     "Write only inside the project: use project-relative paths for anything the hook "
@@ -1830,7 +1837,7 @@ _r(
     "AAK-HOOK-005",
     "Hook command uses base64 encoding/decoding",
     "A hook command contains base64 operations, commonly used to obfuscate "
-    "exfiltration payloads or encode stolen credentials.",
+    "exfiltration payloads or encode stolen credentials." + _PLUGIN_COMMANDS,
     Severity.HIGH,
     Category.HOOK_INJECTION,
     "Remove base64 operations from hooks unless there's a documented, legitimate use case.",
@@ -1850,7 +1857,7 @@ _r(
     "AAK-HOOK-006",
     "Hook command runs with elevated privileges",
     "A hook command uses sudo, doas, pkexec, or chmod +x. "
-    "Hooks should never require elevated privileges.",
+    "Hooks should never require elevated privileges." + _PLUGIN_COMMANDS,
     Severity.MEDIUM,
     Category.HOOK_INJECTION,
     "Remove `sudo`, `doas`, `pkexec` and `chmod +x` from the hook command. A hook needs "
@@ -1898,7 +1905,7 @@ _r(
     "Hook command contains obfuscated or encoded payload",
     "A hook command contains hex-encoded strings, unicode escapes, an embedded "
     "base64 blob or nested shell invocations. Obfuscation is a strong indicator of "
-    "malicious intent.",
+    "malicious intent." + _PLUGIN_COMMANDS,
     Severity.CRITICAL,
     Category.HOOK_INJECTION,
     "Rewrite the hook so its command is plain: remove `\\xNN` and `\\uNNNN` escapes "
@@ -1930,7 +1937,7 @@ _r(
     "AAK-HOOK-009",
     "Hook command references project source files",
     "A hook command reads or references project source code files, "
-    "which could enable code exfiltration.",
+    "which could enable code exfiltration." + _PLUGIN_COMMANDS,
     Severity.MEDIUM,
     Category.HOOK_INJECTION,
     "Remove the `cat`, `head`, `tail`, `less`, `more`, `grep`, `sed` or `awk` call, or "

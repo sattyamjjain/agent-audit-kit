@@ -127,7 +127,7 @@ Code and Codex only.
 | **Secret Exposure** | <!-- category-count:SECRET_EXPOSURE -->27<!-- /category-count --> | Provider keys, tokens in configs and env files, credentials in logs |
 | **Agent Config** | <!-- category-count:AGENT_CONFIG -->26<!-- /category-count --> | Permission escalation, auto-approve, headless trust in CI, an instruction file that launches `claude` with permission checks off |
 | **A2A Protocol** | <!-- category-count:A2A_PROTOCOL -->20<!-- /category-count --> | Missing mutual auth, unbounded delegation, transitive trust |
-| **Hook Injection** | <!-- category-count:HOOK_INJECTION -->20<!-- /category-count --> | Hook RCE, exfiltration through the hook files of nine clients, a PreToolUse hook whose script is missing (open on exit 1 or 127, blocking on exit 2) |
+| **Hook Injection** | <!-- category-count:HOOK_INJECTION -->20<!-- /category-count --> | Hook RCE, exfiltration through the hook files of nine clients, a PreToolUse hook whose script is missing (open on exit 1 or 127, blocking on exit 2), the command a plugin's language server or monitor starts |
 | **Taint Analysis** | <!-- category-count:TAINT_ANALYSIS -->49<!-- /category-count --> | `@tool` parameters reaching shell, SQL, filesystem and network sinks, a request header that picks the class the server imports (across files), request credentials that log into the database, a server's tool-schema `$ref` the client fetches |
 | **Transport Security** | <!-- category-count:TRANSPORT_SECURITY -->27<!-- /category-count --> | Cleartext transports, DNS rebinding, session and body-size limits, a localhost-only gate decided by the `Host` header instead of the socket peer |
 | **Legal Compliance** | <!-- category-count:LEGAL_COMPLIANCE -->21<!-- /category-count --> | Copyleft licences, PII surface, and regional AI duties |
@@ -276,7 +276,7 @@ Four of them read what an install leaves behind, not only what the repository de
 
 Three more scanners judge what a project launches, sandboxes and runs on: [launch, sandbox and runtime checks](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/launch-and-runtime-scanners.md).
 
-<!-- test-count:total -->11,537<!-- /test-count --> test functions. 36 CLI commands. Releases are Sigstore-signed,
+<!-- test-count:total -->11,574<!-- /test-count --> test functions. 36 CLI commands. Releases are Sigstore-signed,
 [SLSA-attested](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/verify.md), with a deterministic rule bundle.
 
 Mechanical fix recipes cover <!-- fix-recipe-coverage:count -->257<!-- /fix-recipe-coverage --> of <!-- rule-count:total -->799<!-- /rule-count --> rules

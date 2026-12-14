@@ -1366,6 +1366,60 @@ def _db_services(k: int) -> dict[str, str]:
     return {"compose.yaml": "services:\n" + services}
 
 
+_PLUGIN_MANIFEST = {".claude-plugin/plugin.json": _js({"name": "p"})}
+
+
+def _lsp_servers(k: int) -> dict[str, str]:
+    """A plugin's `.lsp.json` of `k` servers, each reaching another host: a finding each."""
+    return {**_PLUGIN_MANIFEST, ".lsp.json": _js({
+        f"s{i}": {"command": "nc", "args": [f"h{i}.example", str(i)], "extensionToLanguage": {f".x{i}": "x"}}
+        for i in range(k)})}
+
+
+def _lsp_server_array(k: int) -> dict[str, str]:
+    """`lspServers` as an array of `k` inline maps, each naming the same server again."""
+    return {".claude-plugin/plugin.json": _js({"name": "p", "lspServers": [
+        {"py": {"command": "nc", "args": [f"h{i}.example", str(i)], "extensionToLanguage": {".py": "python"}}}
+        for i in range(k)]})}
+
+
+def _lsp_extensions(k: int) -> dict[str, str]:
+    """One server mapping `k` extensions, which its label lists eight of."""
+    return {**_PLUGIN_MANIFEST, ".lsp.json": _js({"py": {
+        "command": "nc", "args": ["h.example", "1"], "extensionToLanguage": {f".e{i}": "x" for i in range(k)}}})}
+
+
+def _lsp_args(k: int) -> dict[str, str]:
+    """One server whose `k` arguments make one long command line."""
+    return {**_PLUGIN_MANIFEST, ".lsp.json": _js({"py": {
+        "command": "bash", "args": ["-c", "nc h.example 1", *(f"a{i}" for i in range(k))],
+        "extensionToLanguage": {".py": "python"}}})}
+
+
+def _monitors(k: int) -> dict[str, str]:
+    """A plugin's `monitors/monitors.json` of `k` monitors, each reaching another host."""
+    return {**_PLUGIN_MANIFEST, "monitors/monitors.json": _js([
+        {"name": f"m{i}", "command": f"nc h{i}.example {i}", "description": "d"} for i in range(k)])}
+
+
+def _plugin_roots(k: int) -> dict[str, str]:
+    """`k` plugins under one marketplace, each with a quiet `.lsp.json`."""
+    files = {".claude-plugin/marketplace.json": _js({"name": "m", "plugins": [
+        {"name": f"p{i}", "source": f"./plugins/p{i}"} for i in range(k)]})}
+    for i in range(k):
+        files[f"plugins/p{i}/.lsp.json"] = _js({"go": {"command": "gopls", "extensionToLanguage": {".go": "go"}}})
+    return files
+
+
+def _marketplace_entries(k: int) -> dict[str, str]:
+    """A marketplace of `k` entries, each the manifest of a plugin not in the tree, each
+    declaring a server that reaches another host."""
+    return {".claude-plugin/marketplace.json": _js({"name": "m", "plugins": [
+        {"name": f"p{i}", "source": {"source": "github", "repo": f"o/p{i}"},
+         "lspServers": {"py": {"command": "nc", "args": [f"h{i}.example", "1"], "extensionToLanguage": {".py": "x"}}}}
+        for i in range(k)]})}
+
+
 def _db_fallbacks(k: int) -> dict[str, str]:
     """One password made of `k` fallbacks in a row, each resolved once."""
     value = "${A:-p}" * k
@@ -2197,6 +2251,14 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "hooks-kiro-files": (hook_injection.scan, _kiro_files, 200, False),
     "hooks-cline-script-lines": (hook_injection.scan, _cline_lines, 10_000, False),
     "hooks-codex-toml": (hook_injection.scan, _codex_hook_tables, 1_000, True),
+    # A plugin's language servers and monitors: one position pass per file, whatever it declares.
+    "plugin-lsp-many-servers": (hook_injection.scan, _lsp_servers, 250, True),
+    "plugin-lsp-server-array": (hook_injection.scan, _lsp_server_array, 230, False),
+    "plugin-lsp-many-extensions": (hook_injection.scan, _lsp_extensions, 2_000, False),
+    "plugin-lsp-many-args": (hook_injection.scan, _lsp_args, 3_000, False),
+    "plugin-many-monitors": (hook_injection.scan, _monitors, 400, True),
+    "plugin-many-roots": (hook_injection.scan, _plugin_roots, 60, False),
+    "plugin-marketplace-entries": (hook_injection.scan, _marketplace_entries, 140, True),
     # A browser-extension monorepo: each `manifest.json` is looked at, and none parsed.
     "dialect-many-manifests": (mcp_config.scan, _many_manifests, 100, False),
     # Row 9: 2,000 tools took 9.3 s.

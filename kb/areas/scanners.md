@@ -169,6 +169,9 @@ Swift has patterns only: no Swift grammar is both loadable and of known provenan
   ([why](../decisions/2026-12-02-host-gate-separate-from-dns-rebind-003.md)).
 - An auth marker inside a prefix-scoped middleware no longer clears AAK-MCP-HTTP-NOAUTH-SERVER-001 when an MCP
   route lies outside the prefix ([why](../decisions/2026-12-02-prefix-scoped-auth-does-not-clear-noauth.md)).
+- A Claude Code plugin's language servers and monitors are hook commands: the command each starts is judged
+  by AAK-HOOK-001 to -003, -005, -006, -008 and -009, never AAK-HOOK-004, where Claude Code reads it
+  ([why](../decisions/2026-12-14-plugin-language-servers-and-monitors-are-hook-commands.md)).
 - A missing Python hook script is LOW AAK-HOOK-MISSING-BLOCKS-001, not a fail-open finding: Python exits 2,
   which a PreToolUse hook reads as block ([why](../decisions/2026-12-03-missing-python-hook-is-low.md)).
   Measured exit codes for a missing script: Python and `uv run` exit 2; node, bun, deno and tsx exit 1; bash

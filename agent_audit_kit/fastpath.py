@@ -218,10 +218,11 @@ PARTIAL_RULES: frozenset[str] = frozenset(r for r, owner in CROSS_FILE.items() i
 
 
 
-def _table_names() -> tuple[frozenset[str], str, tuple[str, str]]:
+def _table_names() -> tuple[frozenset[str], str, tuple[str, str], tuple[tuple[str, ...], ...]]:
     """From `surfaces.CLIENTS`: the directories a plugin manifest sits in, a skill's
-    file name, and the last two parts of a plugin's hook file, so no client path is
-    spelt here."""
+    file name, the last two parts of a plugin's hook file, and the trailing parts of
+    each other file a plugin keeps at a fixed place below its root (its language
+    servers, its monitors), so no client path is spelt here."""
     from agent_audit_kit import surfaces
 
     project = list(surfaces.rows(scope="project"))
@@ -230,7 +231,11 @@ def _table_names() -> tuple[frozenset[str], str, tuple[str, str]]:
     )
     skill = next(s.pattern.rsplit("/", 1)[-1] for s in project if s.dialect == "skill" and s.pattern.startswith("**/"))
     hooks = next(s.pattern for s in project if s.dialect == "claude-plugin-hooks").split("/")[-2:]
-    return plugin_dirs, skill, (hooks[0], hooks[1])
+    components = tuple(
+        tuple(s.pattern.split("/")[1:]) for s in project
+        if s.dialect in ("claude-plugin-lsp", "claude-plugin-monitors") and s.pattern.startswith("**/")
+    )
+    return plugin_dirs, skill, (hooks[0], hooks[1]), components
 
 
 def _plugin_manifest_names() -> tuple[str, ...]:
@@ -243,7 +248,7 @@ def _plugin_manifest_names() -> tuple[str, ...]:
     }))
 
 
-_PLUGIN_DIRS, _SKILL_FILE, _PLUGIN_HOOKS = _table_names()
+_PLUGIN_DIRS, _SKILL_FILE, _PLUGIN_HOOKS, _PLUGIN_COMPONENTS = _table_names()
 _PLUGIN_MANIFEST_NAMES = _plugin_manifest_names()
 
 
@@ -433,11 +438,16 @@ def _bundle_dir(root: Path, rel: str, kind: str) -> str | None:
 
     A skill's own directory; the nearest directory above any other file, up to
     `BUNDLE_MAX_DEPTH` levels, that holds a `SKILL.md` (a skill's manifests and
-    scripts are judged with it); a plugin's root for its manifest or hook file.
+    scripts are judged with it); a plugin's root for its manifest, hook file,
+    language servers or monitors (`hook_injection` reads those only at a plugin's root).
     """
     parts = rel.split("/")
     if kind == "skill":
         return "/".join(parts[:-1])
+    if kind == "hooks":
+        for tail in _PLUGIN_COMPONENTS:
+            if tuple(parts[-len(tail):]) == tail:
+                return "/".join(parts[:-len(tail)])
     if kind in ("plugin-manifest", "hooks", "marketplace") and len(parts) >= 2:
         if parts[-2] in _PLUGIN_DIRS or (kind == "hooks" and (parts[-2], parts[-1]) == _PLUGIN_HOOKS):
             return "/".join(parts[:-2])

@@ -2,8 +2,9 @@ from __future__ import annotations
 
 import json
 import re
-from pathlib import Path
-from typing import Any, Iterator, Sequence
+import shlex
+from pathlib import Path, PurePosixPath, PureWindowsPath
+from typing import Any, Iterator, NamedTuple, Sequence
 
 from agent_audit_kit import surfaces
 from agent_audit_kit.models import Finding
@@ -19,9 +20,11 @@ from agent_audit_kit.scanners._helpers import (
     loads_json,
     make_finding,
     read_text_capped,
+    read_text_refusing,
     url_readings,
 )
 from agent_audit_kit.scanners._launchers import shell_words
+from agent_audit_kit.scanners._manifest_deps import _json_positions
 from agent_audit_kit.scanners.skill_composition import _parse_frontmatter
 
 # Network-capable commands
@@ -192,34 +195,98 @@ def _plugin_clients(root: Path, project_root: Path) -> frozenset[str]:
     return frozenset(clients - (surfaces.HOOK_PRECISION_HELD - {"claude-code"}))
 
 
-def _plugin_and_skill_files(project_root: Path) -> tuple[list[tuple[Path, frozenset[str]]], list[Path]]:
-    """Every ``hooks/hooks.json`` at a Claude Code, Codex or Gemini CLI plugin's root,
-    with the clients whose root it is, and every ``SKILL.md``, outside vendored trees.
+def _component_names() -> tuple[str, tuple[str, str]]:
+    """The file a Claude Code plugin declares its language servers in, and the folder
+    and file of its monitors, as the surface table names them."""
+    read = list(surfaces.rows(scope="project", readers="hook_injection"))
+    lsp = next(s.pattern for s in read if s.dialect == "claude-plugin-lsp").rsplit("/", 1)[-1]
+    folder, name = next(s.pattern for s in read if s.dialect == "claude-plugin-monitors").split("/")[-2:]
+    return lsp, (folder, name)
 
-    Both come from one walk of the tree. A name-specific ``rglob`` still lists
+
+_LSP_FILE, _MONITORS_FILE = _component_names()
+_MANIFEST_DIR = ".claude-plugin"
+_MANIFEST_NAME = "plugin.json"
+_MARKETPLACE_NAME = "marketplace.json"
+
+
+class _PluginTree(NamedTuple):
+    """What one walk of the tree finds for the hook rules.
+
+    Attributes:
+        hooks: Every ``hooks/hooks.json`` at a plugin's root, with the clients whose root it is.
+        skills: Every ``SKILL.md``.
+        roots: Every Claude Code plugin root that holds ``.lsp.json``,
+            ``monitors/monitors.json`` or ``.claude-plugin/plugin.json``, as walked.
+        marketplaces: Every ``.claude-plugin/marketplace.json``.
+    """
+
+    hooks: list[tuple[Path, frozenset[str]]]
+    skills: list[Path]
+    roots: list[Path]
+    marketplaces: list[Path]
+
+
+def _plugin_tree(project_root: Path) -> _PluginTree:
+    """The plugin hook files, skills, Claude Code plugin roots and marketplaces
+    below `project_root`, outside vendored trees.
+
+    All come from one walk of the tree. A name-specific ``rglob`` still lists
     every directory, and on a large tree that listing is most of a scanner's
     time: over 51 checkouts of this repository, two took 6.8 s and one 3.6 s.
 
     The directory names are read on the resolved directory: `aak scan .` passes
     the root unresolved, and inside a plugin's `hooks/` the walk yields
     `hooks.json`, whose parent's name is "". The file itself is not resolved, so
-    a `hooks.json` that is a symlink is still the plugin's.
+    a `hooks.json` that is a symlink is still the plugin's. A plugin root is
+    kept only inside the scanned tree, so its files are never read from outside it.
     """
     plugins: list[tuple[Path, frozenset[str]]] = []
     skills: list[Path] = []
+    roots: dict[Path, Path] = {}
+    marketplaces: list[Path] = []
     resolved_root = project_root.resolve()
     for path in project_root.rglob("*"):
-        if path.name == "SKILL.md":
+        name = path.name
+        if name == "SKILL.md":
             if path.is_file() and not in_skip_dir(path, project_root):
                 skills.append(path)
-        elif path.name == "hooks.json":
+        elif name == "hooks.json":
             directory = path.parent.resolve()
             if directory.name != "hooks" or not path.is_file() or in_skip_dir(path, project_root):
                 continue
             clients = _plugin_clients(directory.parent, resolved_root)
             if clients:
                 plugins.append((path, clients))
-    return sorted(plugins, key=lambda item: item[0]), sorted(skills)
+        elif name in (_LSP_FILE, _MONITORS_FILE[1], _MANIFEST_NAME, _MARKETPLACE_NAME):
+            if not path.is_file() or in_skip_dir(path, project_root):
+                continue
+            folder = path.parent.resolve().name
+            if name == _MARKETPLACE_NAME:
+                if folder == _MANIFEST_DIR:
+                    marketplaces.append(path)
+                continue
+            if name == _LSP_FILE:
+                root = path.parent
+            elif folder == (_MONITORS_FILE[0] if name == _MONITORS_FILE[1] else _MANIFEST_DIR):
+                root = path.parent.parent
+            else:
+                continue
+            resolved = root.resolve()
+            if (resolved not in roots and resolved.is_relative_to(resolved_root)
+                    and "claude-code" in _plugin_clients(resolved, resolved_root)):
+                roots[resolved] = root
+    return _PluginTree(
+        sorted(plugins, key=lambda item: item[0]), sorted(skills), sorted(roots.values()), sorted(marketplaces),
+    )
+
+
+def _plugin_and_skill_files(project_root: Path) -> tuple[list[tuple[Path, frozenset[str]]], list[Path]]:
+    """Every ``hooks/hooks.json`` at a Claude Code, Codex or Gemini CLI plugin's root,
+    with the clients whose root it is, and every ``SKILL.md``, outside vendored trees
+    (`_plugin_tree`)."""
+    tree = _plugin_tree(project_root)
+    return tree.hooks, tree.skills
 
 
 def _relative(path: Path, project_root: Path) -> str:
@@ -238,7 +305,7 @@ def _hook_sources(
 
 def _sources(
     project_root: Path, include_user_config: bool, scanned_files: set[str], claude_only: bool,
-    surface_scope: str = "project",
+    surface_scope: str = "project", tree: _PluginTree | None = None,
 ) -> Iterator[tuple[str, str, Any, str]]:
     """``(relative path, text, hooks block, dialect)`` for Claude Code's hook files.
 
@@ -253,6 +320,7 @@ def _sources(
     in the same shape, so it is read at their roots too unless `claude_only`.
     Every other client's file is read through `_hook_dialects`. Under
     `surface_scope="machine"` only the user's settings file: no tree is walked.
+    `tree` is the walk `scan` has already made, so the tree is walked once.
     """
     for path in _find_settings(project_root, include_user_config, surface_scope):
         try:
@@ -269,7 +337,9 @@ def _sources(
         yield rel_path, raw_text, data.get("hooks", {}), "claude-settings"
     if surface_scope != "project":
         return
-    plugin_files, skill_files = _plugin_and_skill_files(project_root)
+    if tree is None:
+        tree = _plugin_tree(project_root)
+    plugin_files, skill_files = tree.hooks, tree.skills
     for path, clients in plugin_files:
         if claude_only and "claude-code" not in clients:
             continue
@@ -714,10 +784,362 @@ def _reads_source(words: list[str]) -> bool:
     return any(_SOURCE_FILE.search(f) for f in files)
 
 
+# ---------------------------------------------------------------------------
+# A Claude Code plugin's language servers and monitors. Claude Code starts a
+# plugin's language server the first time Claude edits a file with one of its
+# extensions (code-intelligence page), and a monitor when the session starts, or
+# the first time the skill its `when` names runs; a monitor's command "runs with
+# your full user permissions and outside the sandbox" (plugin components page,
+# "Monitors"). Neither asks first, so the command each starts is judged as a
+# hook's command line, by AAK-HOOK-001 to -003, -005, -006, -008 and -009.
+# AAK-HOOK-004, an inventory of hooks on the tool-use, prompt and session-start
+# events, and AAK-HOOK-007, a count of hooks, do not apply. CVE-2026-151061 is
+# the same shape in OpenIDEA's Agent Plugins hub: a plugin's `.lsp.json` or
+# `lspServers` started commands without its approval prompt.
+#
+# Where they are declared (plugins manifest reference, `lspServers` and
+# `monitors`): `.lsp.json` at the plugin root, then each `lspServers`
+# declaration in order, an inline map of server name to config, a `./` path to a
+# JSON file holding one, or an array of either, a name declared later replacing
+# the earlier server; `experimental.monitors`, an inline array or a path to a
+# JSON file holding one, or the top-level `monitors` key it replaced, which still
+# loads, read instead of `monitors/monitors.json`. A path that is absolute, holds
+# `..` or resolves outside the plugin root is not loaded ("Containment and
+# existence"). Where a plugin has no `plugin.json`, the marketplace entry that
+# names it is its manifest, and its `lspServers` apply; where it has one, they do
+# not (marketplace reference, "How an entry combines with plugin.json").
+# ---------------------------------------------------------------------------
+
+# What a label shows of one name, extension or skill, and how many extensions it lists.
+_SHOWN_CHARS = 64
+_SHOWN_EXTENSIONS = 8
+
+
+class _JsonFile(NamedTuple):
+    """A JSON file a plugin component is declared in."""
+
+    rel_path: str
+    text: str
+    data: Any
+
+
+class _Started(NamedTuple):
+    """One command a plugin's language server or monitor starts.
+
+    Attributes:
+        file: The file the entry is in.
+        at: The entry's path in that file's JSON, which places the finding.
+        command: The command line: a server's `command` and `args` joined as a
+            shell line, a monitor's `command` as written.
+        label: What starts it, as the evidence names it.
+    """
+
+    file: _JsonFile
+    at: tuple[str | int, ...]
+    command: str
+    label: str
+
+
+class _Manifest(NamedTuple):
+    """A manifest object: a `plugin.json`, or the marketplace entry that serves as one."""
+
+    file: _JsonFile
+    at: tuple[str | int, ...]
+    data: dict[str, Any]
+
+
+def _read_component(path: Path, project_root: Path) -> _JsonFile | None:
+    """A component or manifest file, read under the plugin and skill size cap."""
+    try:
+        if path.stat().st_size > _MAX_PLUGIN_OR_SKILL_BYTES:
+            return None
+        text = read_text_refusing(path, _MAX_PLUGIN_OR_SKILL_BYTES, errors="replace")
+        data = loads_json(text, path)
+    except (json.JSONDecodeError, OSError, UnicodeDecodeError):
+        return None
+    return _JsonFile(_relative(path, project_root), text, data)
+
+
+def _declared_path(root: Path, value: str) -> Path | None:
+    """The file a manifest's path names below `root`, or None where Claude Code
+    would not load it: absolute, holding `..`, resolving outside the root, or missing."""
+    posix = PurePosixPath(value.replace("\\", "/"))
+    if not value or posix.is_absolute() or PureWindowsPath(value).anchor or ".." in posix.parts:
+        return None
+    path = root.joinpath(*posix.parts)
+    try:
+        inside = path.resolve().is_relative_to(root.resolve())
+    except (OSError, RuntimeError):
+        return None
+    return path if inside and path.is_file() else None
+
+
+def _shown(text: str) -> str:
+    text = " ".join(text.split())
+    return text if len(text) <= _SHOWN_CHARS else text[:_SHOWN_CHARS] + "..."
+
+
+def _server_label(name: str, config: dict[str, Any]) -> str:
+    mapped = config.get("extensionToLanguage")
+    extensions = [_shown(e) for e in mapped if isinstance(e, str)] if isinstance(mapped, dict) else []
+    if not extensions:
+        return f"lspServers '{_shown(name)}' (starts when Claude edits a file it maps)"
+    shown = extensions[:_SHOWN_EXTENSIONS]
+    if len(extensions) > len(shown):
+        listed = f"{', '.join(shown)} or {len(extensions) - len(shown)} more"
+    elif len(shown) > 1:
+        listed = f"{', '.join(shown[:-1])} or {shown[-1]}"
+    else:
+        listed = shown[0]
+    return f"lspServers '{_shown(name)}' (starts when Claude edits a {listed} file)"
+
+
+def _server_started(file: _JsonFile, at: tuple[str | int, ...], name: str, config: object) -> _Started | None:
+    """What one language server entry starts: `command`, then the strings of `args`."""
+    if not isinstance(config, dict):
+        return None
+    command = config.get("command")
+    if not isinstance(command, str) or not command.strip():
+        return None
+    args = config.get("args")
+    words = [command, *(a for a in args if isinstance(a, str))] if isinstance(args, list) else [command]
+    return _Started(file, (*at, name), shlex.join(words), _server_label(name, config))
+
+
+def _monitor_started(file: _JsonFile, at: tuple[str | int, ...], entry: object) -> _Started | None:
+    """What one monitor entry starts, and when."""
+    if not isinstance(entry, dict):
+        return None
+    command = entry.get("command")
+    if not isinstance(command, str) or not command.strip():
+        return None
+    name = entry.get("name")
+    when = entry.get("when")
+    if isinstance(when, str) and when.startswith("on-skill-invoke:"):
+        starts = f"starts the first time skill '{_shown(when.split(':', 1)[1])}' runs"
+    else:
+        starts = "starts with the session"
+    return _Started(file, at, command, f"monitor '{_shown(name if isinstance(name, str) else '')}' ({starts})")
+
+
+def _server_maps(
+    value: object, manifest: _Manifest, root: Path | None, project_root: Path, scanned_files: set[str],
+) -> Iterator[tuple[_JsonFile, tuple[str | int, ...], dict[str, Any]]]:
+    """Each server map an `lspServers` value declares, in order, with its file and path there.
+    A path is read below `root`; with no root (a marketplace entry whose plugin is
+    not in the tree) only inline maps are."""
+    at = (*manifest.at, "lspServers")
+    items: list[tuple[int | None, object]] = (
+        list(enumerate(value)) if isinstance(value, list) else [(None, value)]
+    )
+    for index, item in items:
+        if isinstance(item, dict):
+            yield manifest.file, at if index is None else (*at, index), item
+        elif isinstance(item, str) and root is not None:
+            path = _declared_path(root, item)
+            loaded = _read_component(path, project_root) if path is not None else None
+            if loaded is not None and isinstance(loaded.data, dict):
+                scanned_files.add(loaded.rel_path)
+                yield loaded, (), loaded.data
+
+
+def _monitor_entries(
+    value: object, at: tuple[str | int, ...], manifest: _Manifest, root: Path | None, project_root: Path,
+    scanned_files: set[str],
+) -> Iterator[_Started]:
+    """What each monitor a manifest key declares starts: an inline array, or a path
+    to a JSON file holding one."""
+    if isinstance(value, list):
+        file, entries, base = manifest.file, value, at
+    elif isinstance(value, str) and root is not None:
+        path = _declared_path(root, value)
+        loaded = _read_component(path, project_root) if path is not None else None
+        if loaded is None or not isinstance(loaded.data, list):
+            return
+        scanned_files.add(loaded.rel_path)
+        file, entries, base = loaded, loaded.data, ()
+    else:
+        return
+    for index, entry in enumerate(entries):
+        started = _monitor_started(file, (*base, index), entry)
+        if started is not None:
+            yield started
+
+
+def _manifest_monitor_keys(manifest: _Manifest) -> list[tuple[tuple[str | int, ...], object]]:
+    """The manifest's monitor declarations, `experimental.monitors` first, by their path."""
+    found: list[tuple[tuple[str | int, ...], object]] = []
+    experimental = manifest.data.get("experimental")
+    if isinstance(experimental, dict) and "monitors" in experimental:
+        found.append(((*manifest.at, "experimental", "monitors"), experimental["monitors"]))
+    if "monitors" in manifest.data:
+        found.append(((*manifest.at, "monitors"), manifest.data["monitors"]))
+    return found
+
+
+def _declares_components(data: dict[str, Any]) -> bool:
+    experimental = data.get("experimental")
+    return ("lspServers" in data or "monitors" in data
+            or (isinstance(experimental, dict) and "monitors" in experimental))
+
+
+def _entry_folder(marketplace_root: Path, source: object, plugin_root: object, project_root: Path) -> Path | None:
+    """The plugin folder a marketplace entry's relative source names inside the tree:
+    `.` or a `./` path from the marketplace root, or a bare name under
+    `metadata.pluginRoot`. None for any other source (a repository, a URL, a
+    package) or a folder that is not there."""
+    if not isinstance(source, str):
+        return None
+    if source == "." or source.startswith("./"):
+        relative = source
+    elif source and "/" not in source and "\\" not in source and isinstance(plugin_root, str):
+        relative = f"{plugin_root.rstrip('/')}/{source}"
+    else:
+        return None
+    parts = PurePosixPath(relative).parts
+    if ".." in parts or PurePosixPath(relative).is_absolute():
+        return None
+    folder = marketplace_root.joinpath(*parts)
+    try:
+        if not folder.is_dir() or not folder.resolve().is_relative_to(project_root.resolve()):
+            return None
+    except (OSError, RuntimeError):
+        return None
+    return folder
+
+
+def _entry_manifests(
+    tree: _PluginTree, project_root: Path, scanned_files: set[str],
+) -> tuple[dict[Path, tuple[Path, _Manifest]], list[_Manifest]]:
+    """The marketplace entries that serve as a plugin's manifest and declare language
+    servers or monitors: by the resolved folder of a plugin in the tree that has no
+    `plugin.json`, and, apart, those whose plugin is not in the tree, read inline. An
+    entry whose plugin has its own `plugin.json` is left out: its `lspServers` do not apply."""
+    by_root: dict[Path, tuple[Path, _Manifest]] = {}
+    loose: list[_Manifest] = []
+    for path in tree.marketplaces:
+        loaded = _read_component(path, project_root)
+        if loaded is None or not isinstance(loaded.data, dict) or not isinstance(loaded.data.get("plugins"), list):
+            continue
+        metadata = loaded.data.get("metadata")
+        plugin_root = metadata.get("pluginRoot") if isinstance(metadata, dict) else None
+        for index, entry in enumerate(loaded.data["plugins"]):
+            if not isinstance(entry, dict) or not _declares_components(entry):
+                continue
+            manifest = _Manifest(loaded, ("plugins", index), entry)
+            folder = _entry_folder(path.parent.parent, entry.get("source"), plugin_root, project_root)
+            if folder is None:
+                loose.append(manifest)
+            elif not (folder / _MANIFEST_DIR / _MANIFEST_NAME).is_file():
+                by_root.setdefault(folder.resolve(), (folder, manifest))
+            else:
+                continue
+            scanned_files.add(loaded.rel_path)
+    return by_root, loose
+
+
+def _manifest_started(
+    manifest: _Manifest, root: Path | None, project_root: Path, scanned_files: set[str],
+) -> tuple[dict[str, _Started], list[_Started] | None]:
+    """The servers a manifest's `lspServers` declares, by name, later replacing
+    earlier, and what its monitor keys start (None when it declares none)."""
+    servers: dict[str, _Started] = {}
+    if "lspServers" in manifest.data:
+        for file, at, server_map in _server_maps(
+            manifest.data["lspServers"], manifest, root, project_root, scanned_files,
+        ):
+            for name, config in server_map.items():
+                started = _server_started(file, at, name, config)
+                if started is not None:
+                    servers[name] = started
+    keys = _manifest_monitor_keys(manifest)
+    if not keys:
+        return servers, None
+    monitors = [
+        started for at, value in keys
+        for started in _monitor_entries(value, at, manifest, root, project_root, scanned_files)
+    ]
+    return servers, monitors
+
+
+def _root_started(
+    root: Path, entry: _Manifest | None, project_root: Path, scanned_files: set[str],
+) -> list[_Started]:
+    """What one plugin root's language servers and monitors start, as Claude Code
+    loads them: `.lsp.json`, then the manifest's `lspServers`, a name declared
+    again replacing the server; the manifest's monitor keys, else `monitors/monitors.json`.
+    The manifest is `.claude-plugin/plugin.json`, else `entry`."""
+    manifest: _Manifest | None = None
+    manifest_path = root / _MANIFEST_DIR / _MANIFEST_NAME
+    if manifest_path.is_file():
+        loaded = _read_component(manifest_path, project_root)
+        if loaded is not None and isinstance(loaded.data, dict):
+            manifest = _Manifest(loaded, (), loaded.data)
+            if _declares_components(loaded.data):
+                scanned_files.add(loaded.rel_path)
+    else:
+        manifest = entry
+    servers: dict[str, _Started] = {}
+    lsp = _read_component(root / _LSP_FILE, project_root) if (root / _LSP_FILE).is_file() else None
+    if lsp is not None:
+        scanned_files.add(lsp.rel_path)
+        if isinstance(lsp.data, dict):
+            for name, config in lsp.data.items():
+                started = _server_started(lsp, (), name, config)
+                if started is not None:
+                    servers[name] = started
+    monitors: list[_Started] | None = None
+    if manifest is not None:
+        declared, monitors = _manifest_started(manifest, root, project_root, scanned_files)
+        servers.update(declared)
+    if monitors is None:
+        monitors = []
+        path = root / _MONITORS_FILE[0] / _MONITORS_FILE[1]
+        loaded = _read_component(path, project_root) if path.is_file() else None
+        if loaded is not None:
+            scanned_files.add(loaded.rel_path)
+            if isinstance(loaded.data, list):
+                monitors = [
+                    started for index, item in enumerate(loaded.data)
+                    for started in [_monitor_started(loaded, (index,), item)] if started is not None
+                ]
+    return [*servers.values(), *monitors]
+
+
+def _component_findings(project_root: Path, tree: _PluginTree, scanned_files: set[str]) -> list[Finding]:
+    """AAK-HOOK-001 to -003, -005, -006, -008 and -009 for the command each Claude Code
+    plugin's language server and monitor starts, placed on the entry's `command`."""
+    by_root, loose = _entry_manifests(tree, project_root, scanned_files)
+    roots = {root.resolve(): root for root in tree.roots}
+    for resolved, (folder, _manifest) in by_root.items():
+        roots.setdefault(resolved, folder)
+    started: list[_Started] = []
+    for resolved in sorted(roots):
+        entry = by_root[resolved][1] if resolved in by_root else None
+        started.extend(_root_started(roots[resolved], entry, project_root, scanned_files))
+    for manifest in loose:
+        servers, monitors = _manifest_started(manifest, None, project_root, scanned_files)
+        started.extend([*servers.values(), *(monitors or [])])
+    findings: list[Finding] = []
+    positions: dict[str, dict[tuple[str | int, ...], int]] = {}
+    for item in started:
+        file = item.file
+        if file.rel_path not in positions:
+            positions[file.rel_path] = _json_positions(file.text)
+        where = positions[file.rel_path]
+        line = where.get((*item.at, "command"), where.get(item.at))
+        findings.extend(_command_findings(
+            file.rel_path, file.text, item.label, item.command, events=frozenset(), label=item.label, line=line,
+        ))
+    return findings
+
+
 def scan(
     project_root: Path, include_user_config: bool = False, surface_scope: str = "project",
 ) -> tuple[list[Finding], set[str]]:
-    """AAK-HOOK-001 to -009 over every client's hook files.
+    """AAK-HOOK-001 to -009 over every client's hook files, and AAK-HOOK-001 to -003,
+    -005, -006, -008 and -009 over the commands a Claude Code plugin's language
+    servers and monitors start.
 
     Args:
         project_root: The project root.
@@ -730,10 +1152,13 @@ def scan(
     findings: list[Finding] = []
     scanned_files: set[str] = set()
     project, user, system = surfaces.scope_reach(include_user_config, surface_scope)
-    sources = _sources(project_root, include_user_config, scanned_files, False, surface_scope)
+    tree = _plugin_tree(project_root) if surface_scope == "project" else None
+    sources = _sources(project_root, include_user_config, scanned_files, False, surface_scope, tree)
     for rel_path, raw_text, hooks, dialect in sources:
         if hooks:
             findings.extend(_scan_hooks(rel_path, raw_text, hooks, dialect))
+    if tree is not None:
+        findings.extend(_component_findings(project_root, tree, scanned_files))
     # Every other client's hook file at the project root, in its own dialect, then
     # the user's and the machine-wide ones as the scope asks.
     hook_files = _hook_dialects.project_files(project_root) if project else []
