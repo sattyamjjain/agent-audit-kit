@@ -18,7 +18,7 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
-## 2026-12-14 (unreleased): 7 records, 2 filed as #1448 and #1449 and 5 the watcher has not filed, 3 pinned by new rules, 1 left to the hook rules' plugin reader, 2 not reported, 1 out of scope, 3 new rules
+## 2026-12-14 (v0.7.6): 7 records, 2 filed as #1448 and #1449 and 5 the watcher has not filed, 3 pinned by new rules, 1 left to the hook rules' plugin reader, 2 not reported, 1 out of scope, 3 new rules
 
 The 2026-12-14 work order names these records, published on 13 and 14 December; the watcher filed
 two of them as #1448 and #1449, pin floor stale issues against the MCPHub and mcp-memory-service
