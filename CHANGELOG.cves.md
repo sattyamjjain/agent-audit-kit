@@ -18,6 +18,120 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-14 (unreleased): 7 records, 2 filed as #1448 and #1449 and 5 the watcher has not filed, 3 pinned by new rules, 1 left to the hook rules' plugin reader, 2 not reported, 1 out of scope, 3 new rules
+
+The 2026-12-14 work order names these records, published on 13 and 14 December; the watcher filed
+two of them as #1448 and #1449, pin floor stale issues against the MCPHub and mcp-memory-service
+rows, and no section had disposed of the other five. Each is read on 2026-12-14 against NVD's API
+record (saved unedited under tests/fixtures/nvd_cna), the advisories, the fix commits, and the
+registries' and image tags' releases. "After `aak update`" below means a feed holding NVD's entries
+for these records, measured on a project that states an affected release and one that states the
+fix; "the bundled feed" is the one 0.7.5 ships, which holds none of the seven. Each claim is
+measured in tests/test_cve_batch_2026_12_14.py, which also runs the watcher offline on the seven
+records: with this section it files none, and without it it files four, mcp-tinybird's and
+miniOrange's beside the two it filed; Higress's, deepseek-harness's and OpenIDEA's match neither
+its keywords nor a package the pin tables carry.
+
+### CVE-2026-151186 (#1449): pinned by a new rule
+
+**mcp-memory-service gets a ranged pin, and the 10.67.1 floor of the older rule stays.**
+VulnCheck's record (CVSS 3.1 7.1, CWE-863, GHSA-989p-hfjf-q97q): from 12.4.0 before 12.11.0,
+`memory_store` called with `auto_extract` ran the auto-capture pass without the store the caller
+named, so a client scoped to its own store added memories to the default store or superseded
+memories there. Read in PyPI's wheels: 12.3.1 has no store scoping; 12.4.0 adds it, and 12.10.0
+calls `AutoCaptureService.capture()` with no store; 12.11.0 (15a9e9a9) passes the caller's store.
+The fix is above the older rule's floor and the flaw is another one, so the record gets its own
+rule, `AAK-MCP-MEMSERVICE-CVE-2026-151186-001` (HIGH), PyPI only, a stated version required:
+it reports 12.4.0 and 12.10.0 and not 12.3.1 or 12.11.0, measured. NVD's record names
+`pkg:pypi/mcp-memory-service`, so after `aak update` `AAK-KNOWN-VULN-001` reports the same range.
+
+### CVE-2026-150769 (#1448): pinned by a new rule
+
+**MCPHub gets a ranged pin on npm and on its image, and the floors of the two older MCPHub rules
+stay.** VulDB's record (CVSS 3.1 7.3, CWE-287, issue 1565, patch 318ae22b): up to 1.3.1, with
+Better Auth SSO configured, `resolveBetterAuthUser` matched a login to the local account whose
+email or username the identity provider names, administrators included. Read in npm's tarballs:
+0.12.0 has no Better Auth; 0.12.1 adds it, matching an existing user by `findUserByUsername` on
+the email, name or id; 1.3.1 still falls back from the id to the email and the username; 1.3.2
+matches only the stored `ssoUserId`. Docker Hub holds `samanhappy/mcphub` 0.12.1, 1.3.1 and 1.3.2,
+each with a `-full` build. `AAK-MCP-MCPHUB-CVE-2026-150769-001` (HIGH) reports npm
+`@samanhappy/mcphub` from 0.12.1 below 1.3.2 where a version is stated, and the image tags in the
+same range, measured on 0.12.0, 0.12.1, 1.3.1 and 1.3.2. NVD's entry lists 1.3.0 and 1.3.1
+alone, by the package map's reviewed row, so after `aak update` `AAK-KNOWN-VULN-001` reports those
+two and no earlier release, which is why the watcher titled the issue against the CRITICAL 1.1.8
+rule.
+
+### CVE-2026-150741 (not filed): pinned by a new rule
+
+**mcp-tinybird gets a presence pin from 1.0.0.** VulDB's record (CVSS 3.1 7.3, CWE-306): in
+1.0.0 to 1.0.3, `run_sse.py` serves the server's tools over SSE with no authentication, a product
+its maintainer no longer supports. Read in PyPI's wheels: 0.1.8 has no SSE mode; 1.0.0 adds
+`mcp-tinybird sse`, which binds 0.0.0.0:3001 and checks nothing, and 1.0.3, the newest
+(2025-02-12), is the same. The repository is archived and its README points to Tinybird's hosted
+MCP server, so no release will be fixed. `AAK-MCP-TINYBIRD-CVE-2026-150741-001` (HIGH) reports
+PyPI `mcp-tinybird` 1.0.0 or later, an unversioned reference included, and not 0.1.8, measured.
+It reads the version, not the mode, so the README's stdio template is reported too, as its
+limitation says. NVD's record names no package, so `aak update` adds nothing for it. npm has no
+`mcp-tinybird`.
+
+### CVE-2026-151061 (not filed): left to the hook rules' plugin reader
+
+**OpenIDEA gets no pin; the shape its record names is what the hook command rules now read in a
+Claude Code plugin.** VulnCheck's record (CVSS 3.1 7.8, CWE-356, GHSA-66g7-f2pq-rxr5): OpenIDEA
+0.1.57 let a plugin from its Agent Plugins hub start commands through `.lsp.json`, `lsp.json` or
+`lspServers` without its executable-capability prompt, fixed in 0.1.58. OpenIDEA ships as a desktop
+app from its GitHub releases, with no registry package or image a project states, so nothing can
+be pinned. Its hub takes Claude Code's plugin layout (`.claude-plugin/plugin.json`, with
+`.lsp.json` counted as Claude-native in `plugins.rs`), and since this change a plugin in that
+layout is judged by AAK-HOOK-001 to -003, -005, -006, -008 and -009 on the command each language
+server starts, measured on `bash -c 'curl ... | sh'`. OpenIDEA's own `lsp.json`, without the dot,
+and a plugin marked only by a root `plugin.json` or `.openidea/plugin.json` are not read: Claude
+Code loads neither. NVD's record names no package, so `aak update` adds nothing for it.
+
+### CVE-2026-151060 (not filed): not reported
+
+**Higress gets no image pin.** VulnCheck's record (CVSS 3.1 7.6, CWE-290, GHSA-4jx5-gxj3-xx54):
+from 2.0.0 before 2.2.8, the basic-auth, hmac-auth and oauth Wasm plugins appended the
+`X-Mse-Consumer` header without removing one the caller sent, so a consumer with valid credentials
+named another. The fixes are in the plugins (Higress PR 4855, then PR 5465 for a regression in
+hmac-auth 2.0.1), which carry versions of their own: `VERSION` reads 1.0.0 for basic-auth and hmac-auth at v2.2.4,
+and 2.0.1 and 2.0.2 at v2.2.8, and a gateway pulls each from the plugin registry by the plugin's
+version, not by its own tag. The `higress/higress` controller image has a
+2.2.8 tag, but a controller or gateway tag does not say which plugin build a deployment runs, so
+a pin on it would report a gateway that runs the fixed plugins and pass one that names an old
+plugin build. Reading the plugin version a `WasmPlugin` resource names is a reader AAK does not
+have. NVD's record names no package, and OSV has no record of the advisory, so nothing reports it.
+
+### CVE-2026-150619 (not filed): not reported
+
+**deepseek-harness gets no pin.** VulDB's record (CVSS 3.1 4.3, CVSS 4.0 2.1, CWE-200 and
+CWE-284): up to 0.2.3-alpha.4, `seatbeltProfileArgs` in `packages/sandbox/sandbox-local` builds a
+sandbox profile that discloses information; the record names no fix and no package. deepseek-ai
+publishes the code on npm as `@deepseek-ai/dsh` and `@deepseek-ai/dsh-sandbox-local`, whose
+0.2.3-alpha.3 and 0.2.3-alpha.4 sit in the range, but no release says it fixes the flaw, and a pin
+must not claim a package its record does not name. npm's unscoped `deepseek-harness` (one 0.0.1
+release by another maintainer) and PyPI's `deepseek-harness` (another author's repository) are
+other projects. NVD's record names no package, so `aak update` adds nothing for it.
+
+### CVE-2026-148796 (not filed): out of scope
+
+**miniOrange's Secure MCP Server is a WordPress plugin.** Patchstack's record (CVSS 3.1 8.8,
+CWE-352): cross-site request forgery before 1.5.13 in the wordpress.org plugin
+`miniorange-secure-mcp-server`, which this ledger ruled out of scope for the same plugin's earlier
+record on 2026-12-04: a WordPress plugin's version is in nothing AAK reads.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-148796 | 8.8 | Secure MCP Server (wordpress.org plugin `miniorange-secure-mcp-server`) | **Out of scope**, non-pinnable: no artifact AAK reads. Affected before 1.5.13. | not filed |
+| CVE-2026-151061 | 7.8 | OpenIDEA (GitHub releases) | **Hook rules**: a Claude Code plugin's `.lsp.json` and `lspServers` commands are judged by AAK-HOOK-001 to -003, -005, -006, -008 and -009, measured. No pin; no registry package. | not filed |
+| CVE-2026-151060 | 7.6 | Higress (`higress/higress` and the Wasm plugins) | **Not reported**: the fix ships in plugin builds a gateway pulls by their own versions, which no reader takes. No pin. | not filed |
+| CVE-2026-150741 | 7.3 | `mcp-tinybird` (PyPI) | **New pin** `AAK-MCP-TINYBIRD-CVE-2026-150741-001` (HIGH): 1.0.0 or later, unversioned included; no fixed release, measured. | not filed |
+| CVE-2026-150769 | 7.3 | `@samanhappy/mcphub` (npm), `samanhappy/mcphub` (image) | **New pin** `AAK-MCP-MCPHUB-CVE-2026-150769-001` (HIGH): from 0.12.1 below 1.3.2, npm and image tags, read in the tarballs, measured. | #1448 |
+| CVE-2026-151186 | 7.1 | `mcp-memory-service` (PyPI) | **New pin** `AAK-MCP-MEMSERVICE-CVE-2026-151186-001` (HIGH): from 12.4.0 below 12.11.0, read in the wheels, measured. **Advisory feed, after `aak update`**: the same range. | #1449 |
+| CVE-2026-150619 | 4.3 | deepseek-harness (`@deepseek-ai/dsh-sandbox-local`, npm) | **Not reported**: the record names no package and no fix. No pin. | not filed |
+
+CVSS is NVD's CVSS 3.1 score from each record's CNA.
+
 ## 2026-12-13 (v0.7.5): 14 records the watcher has not filed, 6 left to the advisory feed, 8 out of scope
 
 The 2026-12-13 work order names these records, published on 12 and 13 December, and no section had

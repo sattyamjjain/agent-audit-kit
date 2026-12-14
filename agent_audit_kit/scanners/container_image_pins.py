@@ -1563,6 +1563,16 @@ _PINS: tuple[_ImagePin, ...] = (
          "CVE-2026-79747", "CVE-2026-79748", "CVE-2026-79749", "CVE-2026-79750",
          "CVE-2026-120323"),
     ),
+    # MCPHub's image for the CVE-2026-150769 npm row (2026-12-14): with Better Auth SSO
+    # configured, a login was matched to the local account whose email or username the
+    # identity provider names. Better Auth arrived in 0.12.1 and 1.3.2 matches only the stored
+    # `ssoUserId`; Docker Hub holds both tags, each with its `-full` build, and `latest` and
+    # `latest-full` were the 1.3.13 builds on 2026-12-14.
+    _ImagePin(
+        "AAK-MCP-MCPHUB-CVE-2026-150769-001", "MCPHub", "samanhappy/mcphub",
+        (1, 3, 2), "from 0.12.1 below 1.3.2", "Fixed in 1.3.2.",
+        ("CVE-2026-150769",), introduced=(0, 12, 1),
+    ),
     # --- 2026-12-08, held records (group b) ---
     # MCPJungle: CVE-2026-145359 (HIGH), POST /init has no authentication, so whoever reaches
     # a server started in enterprise mode before its operator runs `init-server` initialises

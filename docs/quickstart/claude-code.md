@@ -39,7 +39,10 @@ either way, since that is where a hostile repository puts them.
 | `.claude/routines/**/*.yaml` | commands |
 | `.claude/hooks/**/*` | hook scripts |
 | `**/hooks/hooks.json` | a plugin's hooks |
+| `**/.lsp.json` | the commands a plugin's language servers start |
+| `**/monitors/monitors.json` | the commands a plugin's monitors start |
 | `.claude/skills/*/SKILL.md` | skills |
+| `.claude-plugin/plugin.json` | a plugin's manifest: its `lspServers` and monitors |
 | `.claude-plugin/marketplace.json` | plugin marketplace |
 <!-- /quickstart-files -->
 

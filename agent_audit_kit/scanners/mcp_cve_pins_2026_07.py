@@ -686,6 +686,14 @@ available) before shipping:
     pydantic-ai-harness 0.65.0 <= v < 0.80.0  (CVE-2026-148247; client-submitted file URLs
     that the model provider resolves with the application's credentials. PyPI only, a
     stated version required)
+  - mcp-memory-service             12.4.0 <= v < 12.11.0  (CVE-2026-151186; `auto_extract`
+    wrote a store-scoped client's memories into the default store. Its own rule beside the
+    10.67.1 row; PyPI only, a stated version required)
+  - @samanhappy/mcphub             0.12.1 <= v < 1.3.2  (CVE-2026-150769; a Better Auth SSO login
+    was matched to the local account whose email or username the identity provider names.
+    The image is a row in container_image_pins; a stated version required)
+  - mcp-tinybird                   >= 1.0.0, no fixed release  (CVE-2026-150741; the `sse` mode
+    serves the tools on every interface with no authentication. PyPI only)
 
 CVEs without a pinnable PyPI/npm artifact (aerostack-mcp SSRF, MaxKB stdio
 command-injection, mastergo-magic-mcp path-traversal/SSRF with no vendor fix,
@@ -4097,6 +4105,37 @@ _PINS: tuple[_Pin, ...] = (
     # mcollina's earlier `kanban`, and PyPI's `kanban` is another project.
     _Pin("AAK-KANBAN-CVE-2026-62678-001", "kanban", ("kanban",), (0, 1, 66), introduced=(0, 1, 5),
          fix_label="0.1.66 (affected from 0.1.5)", requires_version=True, ecosystem="js"),
+    # --- 2026-12-14: records published 13 and 14 December ---
+    # mcp-memory-service (PyPI, doobidoo): `memory_store` with `auto_extract` ran the
+    # auto-capture pass without the store the caller named, so a store-scoped write client
+    # added or superseded memories in the default store (CVE-2026-151186, HIGH,
+    # GHSA-989p-hfjf-q97q). Read in the wheels: 12.3.1 has no store scoping; 12.4.0 adds it and
+    # 12.10.0 calls `AutoCaptureService.capture()` with no store; 12.11.0 (15a9e9a9) passes the
+    # caller's store. Its own ranged row: the 10.67.1 row above is another flaw's floor. Not on
+    # npm. `latest` is 13.3.0.
+    _Pin("AAK-MCP-MEMSERVICE-CVE-2026-151186-001", "mcp-memory-service", ("mcp-memory-service",),
+         (12, 11, 0), introduced=(12, 4, 0), fix_label="12.11.0 (affected from 12.4.0)",
+         requires_version=True, ecosystem="py"),
+    # MCPHub: with Better Auth SSO configured, a login was matched to a local user by the
+    # identity provider's id, then by the email it declares, then by a username built from
+    # that email or name, administrators included (CVE-2026-150769, HIGH, issue 1565). Read in
+    # the npm tarballs: 0.12.0 has no Better Auth; 0.12.1 adds it, matching by
+    # `findUserByUsername` on the email, name or id; 1.3.1 still falls back from the id to the
+    # email and the username; 1.3.2 (318ae22b) matches only `ssoUserId`. `latest` is 1.3.13.
+    # The image is a row in container_image_pins.
+    _Pin("AAK-MCP-MCPHUB-CVE-2026-150769-001", "@samanhappy/mcphub", ("@samanhappy/mcphub",),
+         (1, 3, 2), introduced=(0, 12, 1), fix_label="1.3.2 (affected from 0.12.1)",
+         requires_version=True, ecosystem="js"),
+    # mcp-tinybird (PyPI, tinybirdco): `mcp-tinybird sse` serves the Tinybird tools on
+    # 0.0.0.0:3001 with no authentication, with the workspace's admin token behind them
+    # (CVE-2026-150741, HIGH, VulDB: 1.0.0 to 1.0.3, unsupported). Read in the wheels: 0.1.8
+    # has no SSE mode; 1.0.0 adds `run_sse.py`, and 1.0.3, the newest (2025-02-12), is the
+    # same. The repository is archived and no release is fixed, so the row is presence-only
+    # from 1.0.0 and an unversioned reference is reported. Not on npm.
+    _Pin("AAK-MCP-TINYBIRD-CVE-2026-150741-001", "mcp-tinybird", ("mcp-tinybird",), None,
+         introduced=(1, 0, 0),
+         fix_label="no fixed release: the project is archived; move to Tinybird's hosted MCP server",
+         ecosystem="py"),
 )
 
 # The manifests and lockfiles at the project root, then every MCP server config
