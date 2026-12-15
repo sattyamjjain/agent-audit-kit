@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.7] - 2026-12-15
+
 ### Added
 
 - AAK-MCP-TOOLBOX-AUTHREQ-001 reads MCP Toolbox for Databases tool files and reports a tool whose `authRequired` the server ignores. Before 1.15.0, 25 tool types (the AlloyDB and Cloud SQL admin tools, `cloud-monitoring-query-prometheus`, `postgres-upgrade-precheck` and `wait`) overrode `Authorized()` to return true, so with the source's `useClientOAuth` off a caller with no token could run them. Google fixed it in googleapis/mcp-toolbox#4254, released in 1.15.0, and NVD published it as CVE-2026-115487 (CVSS 4.0 9.5) on 14 December 2026. On 0.7.6 a project starting `@toolbox-sdk/server@1.14.0` with such a tool got no finding about it. (#1454)

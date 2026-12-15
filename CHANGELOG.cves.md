@@ -18,7 +18,7 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
-## 2026-12-15 (unreleased): 4 records the watcher has not filed, 4 left to the advisory feed
+## 2026-12-15 (v0.7.7): 4 records the watcher has not filed, 4 left to the advisory feed
 
 The watcher's dry run for the 0.7.7 release, with its caps lifted, found these four. Three are SGLang
 records published on 9 and 10 December that name PyPI `sglang`, which the watcher's package source
@@ -64,7 +64,7 @@ own is added, since that needs the fix read at the tags.
 
 CVSS is NVD's CVSS 3.1 score from each record's CNA.
 
-## 2026-12-15 (unreleased): 55 records the watcher has not filed, 3 pinned by new rules, 45 left to the advisory feed, 7 not reported, 4 new rules
+## 2026-12-15 (v0.7.7): 55 records the watcher has not filed, 3 pinned by new rules, 45 left to the advisory feed, 7 not reported, 4 new rules
 
 The 2026-12-15 work order names these records, all published on 14 December; the watcher has filed
 none of them, and no section had disposed of them. Each is read on 2026-12-15 against NVD's API
