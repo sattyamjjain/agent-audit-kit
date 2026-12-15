@@ -697,6 +697,12 @@ available) before shipping:
   - @toolbox-sdk/server            0.26.0 <= v < 1.15.0  (CVE-2026-115487; 25 tool types
     overrode `Authorized()` to return true, so `authRequired` was never checked. The tool
     files are read by mcp_toolbox_authreq; a stated version required)
+  - sglang                         0.5.10 <= v < 0.5.23  (CVE-2026-126021; the RIFE frame
+    interpolator loads its checkpoint with `torch.load(weights_only=False)`. PyPI only, a
+    stated version required)
+  - @opengsd/gsd-core              1.7.0 <= v < 1.25.0  (CVE-2026-150804; `gsd-mcp-server`'s
+    `gsd_read_state` and `gsd_write_state` read and write any path. npm's unscoped `gsd-core`
+    is another project; a stated version required)
 
 CVEs without a pinnable PyPI/npm artifact (aerostack-mcp SSRF, MaxKB stdio
 command-injection, mastergo-magic-mcp path-traversal/SSRF with no vendor fix,
@@ -4152,6 +4158,28 @@ _PINS: tuple[_Pin, ...] = (
          introduced=(1, 0, 0),
          fix_label="no fixed release: the project is archived; move to Tinybird's hosted MCP server",
          ecosystem="py"),
+    # --- 2026-12-15: records published 14 and 15 December ---
+    # SGLang (PyPI `sglang`): the multimodal generator's RIFE frame interpolator loads the
+    # checkpoint `frame_interpolation_model_path` names with `torch.load(weights_only=False)`,
+    # so a checkpoint from an untrusted source runs its pickle payload (CVE-2026-126021, no
+    # CVSS, NVD names PRs 35653 and 42760 and release v0.5.23). Read in PyPI's wheels: 0.5.9
+    # has no `rife_interpolator.py`; 0.5.10rc0 adds it with `weights_only=False`, and 0.5.22
+    # is the same; 0.5.23 and 1.0.0 pass `weights_only=True`. 0.5.10rc0 reads as 0.5.10, so
+    # the introduced bound holds the pre-release too. Not on npm. `latest` is 1.0.0.
+    _Pin("AAK-SGLANG-CVE-2026-126021-001", "sglang", ("sglang",), (0, 5, 23), introduced=(0, 5, 10),
+         fix_label="0.5.23 (affected from 0.5.10)", requires_version=True, ecosystem="py"),
+    # gsd-core (npm `@opengsd/gsd-core`, open-gsd/gsd-core): the `gsd-mcp-server` it ships
+    # passes the `path` of `gsd_read_state` and `gsd_write_state` to `createStateIO` unchecked,
+    # so an MCP client reads and writes any file the server can (CVE-2026-150804, CVSS 3.1 9.9,
+    # VulDB: up to 1.24.0, patch 96844df6). Read in npm's tarballs: 1.6.0 has no
+    # `gsd-mcp-server`; 1.7.0 adds it and the two tools, whose schema only describes a path
+    # under `.planning/`; 1.24.0 is the same; 1.25.0 rejects a path resolving outside
+    # `<cwd>/.planning` (`STATE_PATH_REJECTED`). npm's registry record for this package names
+    # git+https://github.com/open-gsd/gsd-core.git. npm's unscoped `gsd-core` (one 0.0.1, no
+    # repository) is another project and is not pinned. `latest` is 1.25.0.
+    _Pin("AAK-MCP-GSDCORE-CVE-2026-150804-001", "@opengsd/gsd-core", ("@opengsd/gsd-core",),
+         (1, 25, 0), introduced=(1, 7, 0), fix_label="1.25.0 (affected from 1.7.0)",
+         requires_version=True, ecosystem="js"),
 )
 
 # The manifests and lockfiles at the project root, then every MCP server config

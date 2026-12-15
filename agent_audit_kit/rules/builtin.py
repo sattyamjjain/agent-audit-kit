@@ -34826,6 +34826,82 @@ _r(
 )
 
 
+
+_r(
+    "AAK-SGLANG-CVE-2026-126021-001",
+    "SGLang from 0.5.10 below 0.5.23: the RIFE frame interpolator loads its checkpoint with torch.load(weights_only=False)",
+    "SGLang (`sglang` on PyPI, sgl-project/sglang) serves language and multimodal models. Its "
+    "multimodal generator's RIFE frame interpolator loads the checkpoint "
+    "`frame_interpolation_model_path` names with `torch.load(..., weights_only=False)`, so a "
+    "checkpoint saved with `torch.save` by whoever controls that path runs its pickle payload "
+    "in the server process (CVE-2026-126021, CWE-502; NVD's record cites PRs 35653 and 42760 "
+    "and release v0.5.23 and gives no score). Read in PyPI's wheels: 0.5.9 has no "
+    "`rife_interpolator.py`; 0.5.10rc0 adds it with `weights_only=False`, and 0.5.22 is the "
+    "same; 0.5.23 and 1.0.0 pass `weights_only=True`.",
+    Severity.HIGH,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `sglang` to 0.5.23 or later and pin it. Until then point "
+    "`frame_interpolation_model_path` only at a checkpoint you built or verified, never at a "
+    "path or model id a caller or a downloaded config chooses.",
+    sarif_name="SglangRifeCheckpointPickleLoad",
+    cve_references=["CVE-2026-126021"],
+    owasp_agentic_references=["ASI04", "ASI05"],
+    limitations=(
+        "Reports PyPI `sglang` from 0.5.10 below 0.5.23 where a version is stated: a "
+        "requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry at "
+        "the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or "
+        "claude_desktop_config.json, a range that admits an affected version included. A "
+        "pre-release reads as its release, so 0.5.10rc0 is reported. `latest` was 1.0.0 on "
+        "2026-12-15, so a reference that states no version is not reported. It reads the "
+        "version, not whether frame interpolation is used or where its checkpoint comes from, "
+        "which the flaw needs. The `lmsysorg/sglang` image tag is not read. NVD's record names "
+        "no package, so `aak update` adds nothing for it. A pyproject.toml below the root "
+        "(`services/api/pyproject.toml`) is not read. "
+        "A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more "
+        "than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server "
+        "more than 62) is still judged, and reported without a line; a lockfile entry keeps "
+        "its line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-MCP-GSDCORE-CVE-2026-150804-001",
+    "gsd-core from 1.7.0 below 1.25.0: gsd-mcp-server's state tools read and write any path a client names",
+    "gsd-core (`@opengsd/gsd-core` on npm, open-gsd/gsd-core) is a planning workflow for coding "
+    "agents that ships an MCP server, `gsd-mcp-server`. Its `gsd_read_state` and "
+    "`gsd_write_state` tools passed the `path` a client sends to `createStateIO` with no "
+    "check, so any MCP client the server answers could read or overwrite any file the server "
+    "process can reach, though the tool schema described a path under `.planning/` "
+    "(CVE-2026-150804, CVSS 3.1 9.9, CWE-22; patch 96844df6). Read in npm's tarballs: 1.6.0 "
+    "has no `gsd-mcp-server`; 1.7.0 adds it with both tools, and 1.24.0 is the same; 1.25.0 "
+    "rejects a path that resolves outside `<cwd>/.planning` (`STATE_PATH_REJECTED`).",
+    Severity.CRITICAL,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `@opengsd/gsd-core` to 1.25.0 or later and pin it. Until then do not start "
+    "`gsd-mcp-server` for a client you would not let read and write every file its user can.",
+    sarif_name="GsdCoreStatePathTraversal",
+    cve_references=["CVE-2026-150804"],
+    owasp_mcp_references=["MCP07:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI02", "ASI04"],
+    limitations=(
+        "Reports npm `@opengsd/gsd-core` from 1.7.0 below 1.25.0 where a version is stated: at "
+        "the project root only, package.json, the MCP configs AAK-SUPPLY-001 reads, "
+        "claude_desktop_config.json and the package-lock.json, pnpm-lock.yaml and yarn.lock "
+        "lockfiles, a range that admits an affected version included. npm's `latest` was "
+        "1.25.0 on 2026-12-15, so a launch that states no version is not reported. Releases "
+        "below 1.7.0 ship no MCP server and are not reported. It reads the version, not whether "
+        "`gsd-mcp-server` is started, which the flaw needs. npm's unscoped `gsd-core`, one "
+        "0.0.1 release with no repository, is another project and is not matched. NVD's record "
+        "names no package, so `aak update` adds nothing for it. The dependency is not read when "
+        "it is declared in a sub-directory manifest (`packages/app/package.json`). "
+        "A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more "
+        "than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server "
+        "more than 62) is still judged, and reported without a line; a lockfile entry keeps "
+        "its line at any depth."
+    ),
+)
+
 _r(
     "AAK-MCP-MARKDOWNIFY-CVE-2026-145358-001",
     "markdownify-mcp below 2.0.0: its URL tools buffer a whole response with no timeout or size limit",

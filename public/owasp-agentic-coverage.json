@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
-  "last_updated": "2026-12-15T04:40:15Z",
+  "last_updated": "2026-12-15T04:58:23Z",
   "aak_version": "0.7.6",
-  "rule_count": 804,
+  "rule_count": 806,
   "coverage": [
     {
       "asi_id": "ASI01",
@@ -227,7 +227,7 @@
     {
       "asi_id": "ASI02",
       "title": "Tool Misuse and Exploitation",
-      "rule_density": 232,
+      "rule_density": 233,
       "detection": [
         {
           "mode": "static",
@@ -1399,6 +1399,14 @@
             "I&S-04",
             "STA-08"
           ]
+        },
+        {
+          "id": "AAK-MCP-GSDCORE-CVE-2026-150804-001",
+          "severity": "critical",
+          "cve_references": [
+            "CVE-2026-150804"
+          ],
+          "aicm_references": []
         },
         {
           "id": "AAK-MCP-HEALTHLAKE-CVE-2026-15643-001",
@@ -5410,7 +5418,7 @@
     {
       "asi_id": "ASI04",
       "title": "Agentic Supply Chain Vulnerabilities",
-      "rule_density": 461,
+      "rule_density": 463,
       "detection": [
         {
           "mode": "static",
@@ -7647,6 +7655,14 @@
             "I&S-04",
             "STA-08"
           ]
+        },
+        {
+          "id": "AAK-MCP-GSDCORE-CVE-2026-150804-001",
+          "severity": "critical",
+          "cve_references": [
+            "CVE-2026-150804"
+          ],
+          "aicm_references": []
         },
         {
           "id": "AAK-MCP-HEALTHLAKE-CVE-2026-15643-001",
@@ -10440,6 +10456,14 @@
           ]
         },
         {
+          "id": "AAK-SGLANG-CVE-2026-126021-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-126021"
+          ],
+          "aicm_references": []
+        },
+        {
           "id": "AAK-SIYUAN-CVE-2026-137469-001",
           "severity": "high",
           "cve_references": [
@@ -10660,7 +10684,7 @@
     {
       "asi_id": "ASI05",
       "title": "Unexpected Code Execution (RCE)",
-      "rule_density": 188,
+      "rule_density": 189,
       "detection": [
         {
           "mode": "static",
@@ -12537,6 +12561,14 @@
           "aicm_references": [
             "AIS-13"
           ]
+        },
+        {
+          "id": "AAK-SGLANG-CVE-2026-126021-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-126021"
+          ],
+          "aicm_references": []
         },
         {
           "id": "AAK-SHELL-QUOTED-INTERP-001",
