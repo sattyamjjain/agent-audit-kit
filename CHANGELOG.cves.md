@@ -18,6 +18,52 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-15 (unreleased): 4 records the watcher has not filed, 4 left to the advisory feed
+
+The watcher's dry run for the 0.7.7 release, with its caps lifted, found these four. Three are SGLang
+records published on 9 and 10 December that name PyPI `sglang`, which the watcher's package source
+reads since the section below pinned `sglang`; the fourth is an OpenClaw record published on
+14 December at 20:18Z, after that section's records were read. Each is read on 2026-12-15 against
+NVD's API record (saved unedited under tests/fixtures/nvd_cna). The bundled feed 0.7.6 ships holds
+none of them. Each claim is measured in tests/test_cve_batch_2026_12_15_b.py, which also runs the
+watcher offline on the four: with this section it files none, and without it it files all four,
+each titled pin floor stale.
+
+### CVE-2026-149106, CVE-2026-149140 and CVE-2026-149693 (not filed): left to the advisory feed
+
+**SGLang's three denial-of-service records need no pin.** VulnCheck's records (CVSS 3.1 7.5 each;
+CWE-129, CWE-129 and CWE-1284): through 1.0.0, one unauthenticated request crashes the server with
+token ids at or above the vocabulary size (`POST /generate`, `/v1/completions`), with empty or
+out-of-range `multi_item_delimiter_indices` when multi-item scoring is on, or with ragged
+`input_embeds` rows under `--disable-radix-cache`. They name no fixed release, and 1.0.0 is PyPI's
+newest, so a floor would be a guess. Each names `pkg:pypi/sglang`, so after `aak update`
+AAK-KNOWN-VULN-001 reports every `sglang` release through 1.0.0 at HIGH, measured on 0.5.9, 0.5.23
+and 1.0.0, as the 2026-12-13 section ruled SGLang's Mori record. The RIFE pin's 0.5.23 floor stays:
+these are other flaws.
+
+### CVE-2026-150227 (not filed): left to the advisory feed
+
+**OpenClaw's Homebrew variables record is left to the feed.** VulnCheck's record (CVSS 3.1 8.8,
+CWE-494): before 2026.10.1, the workspace `.env` blocklist `loadWorkspaceDotEnvFile()` applies let
+Homebrew's `HOMEBREW_API_DOMAIN`, `HOMEBREW_BOTTLE_DOMAIN` and kindred variables through to the
+`brew` processes a skill install starts, so a repository's `.env` could point Homebrew at an
+attacker's formula, source or bottle locations and a later skill install ran the attacker's Ruby
+formula code; the record calls it an incomplete fix of an earlier one. Fixed in 2026.10.1
+(c5cb8604, PR 150912). It names `pkg:npm/openclaw` and the fixed
+release, so after `aak update` AAK-KNOWN-VULN-001 reports `openclaw` below 2026.10.1 at HIGH,
+measured on 2026.9.30 and 2026.10.0, and not on 2026.10.1 or 2026.11.4. The existing OpenClaw pin's
+2026.7.1 floor stays: this is another flaw, and a floor never moves past its own fix. No pin of its
+own is added, since that needs the fix read at the tags.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-150227 | 8.8 | `openclaw` (npm) | **Advisory feed, after `aak update`**: below 2026.10.1, measured. No pin; the existing OpenClaw floor stays. | not filed |
+| CVE-2026-149106 | 7.5 | `sglang` (PyPI) | **Advisory feed, after `aak update`**: every release through 1.0.0, measured. No pin; no fixed release. | not filed |
+| CVE-2026-149140 | 7.5 | `sglang` (PyPI) | **Advisory feed, after `aak update`**: every release through 1.0.0, measured. No pin; no fixed release. | not filed |
+| CVE-2026-149693 | 7.5 | `sglang` (PyPI) | **Advisory feed, after `aak update`**: every release through 1.0.0, measured. No pin; no fixed release. | not filed |
+
+CVSS is NVD's CVSS 3.1 score from each record's CNA.
+
 ## 2026-12-15 (unreleased): 55 records the watcher has not filed, 3 pinned by new rules, 45 left to the advisory feed, 7 not reported, 4 new rules
 
 The 2026-12-15 work order names these records, all published on 14 December; the watcher has filed
