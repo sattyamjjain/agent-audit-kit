@@ -486,6 +486,7 @@ _LATER_1212 = re.compile(r"\n## 2026-12-12 \((?:unreleased|v\d+\.\d+\.\d+)\): 9 
 _LATER_1212_ANY = re.compile(r"\n## 2026-12-12 \((?:unreleased|v\d+\.\d+\.\d+)\): ")
 _LATER_1213 = re.compile(r"\n## 2026-12-13 \((?:unreleased|v\d+\.\d+\.\d+)\): ")
 _LATER_1214 = re.compile(r"\n## 2026-12-14 \((?:unreleased|v\d+\.\d+\.\d+)\): ")
+_LATER_1215 = re.compile(r"\n## 2026-12-15 \((?:unreleased|v\d+\.\d+\.\d+)\): ")
 
 
 def test_the_section_sits_at_the_top_of_the_ledger() -> None:
@@ -497,7 +498,7 @@ def test_the_section_sits_at_the_top_of_the_ledger() -> None:
               if not any(later.match(text, m.start()) for later in (_LATER_1209, _LATER_1209_B, _LATER_1209_A,
                                                                  _LATER_1210, _LATER_1210_B, _LATER_1211, _LATER_1211_B,
                                                                  _LATER_1212, _LATER_1212_ANY, _LATER_1213,
-                                       _LATER_1214))]
+                                       _LATER_1214, _LATER_1215))]
     assert match and starts and match.start() == starts[0]
 
 

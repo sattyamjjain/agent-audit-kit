@@ -307,10 +307,13 @@ def test_the_watcher_files_none(tmp_path: Path) -> None:
 
 
 def test_without_this_section_the_watcher_would_file_none_either(tmp_path: Path) -> None:
-    """None of the fourteen matches the watcher's keywords or names a package the pin tables
-    carry, which is why none was filed: the section is what disposes of them."""
+    """None of the fourteen matches the watcher's keywords, and when they were disposed none
+    named a package the pin tables carried, which is why none was filed: the section is what
+    disposes of them. Since the 2026-12-15 section pinned `sglang`, the watcher's package source
+    reads NVD's records naming it, so without this section it would now file SGLang's Mori
+    record alone."""
     (tmp_path / "ledger.md").write_text(_without_section(), encoding="utf-8")
-    assert _dry_run(_watcher(), tmp_path / "ledger.md", tmp_path / "state.json") == []
+    assert _dry_run(_watcher(), tmp_path / "ledger.md", tmp_path / "state.json") == ["CVE-2026-150648"]
     w = _watcher()
     for cve in RECORDS:
         assert not w.is_relevant(_text(cve)), cve

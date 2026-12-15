@@ -18,6 +18,149 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-15 (unreleased): 55 records the watcher has not filed, 3 pinned by new rules, 45 left to the advisory feed, 7 not reported, 4 new rules
+
+The 2026-12-15 work order names these records, all published on 14 December; the watcher has filed
+none of them, and no section had disposed of them. Each is read on 2026-12-15 against NVD's API
+record (saved unedited under tests/fixtures/nvd_cna), the fix it cites, and the registries' and
+image tags' releases. "After `aak update`" below means a feed holding NVD's entries for these
+records, measured on a project that states an affected release and one that states the fix; the
+bundled feed 0.7.6 ships holds none of them. Each claim is measured in
+tests/test_cve_batch_2026_12_15.py, which also runs the watcher offline on the 55 records: with
+this section it files none, and without it it files eleven: Toolbox's, gsd-core's, CountBot's,
+the LangGraph template's and seven of ARTEX's match its keywords, and the others match neither its
+keywords nor a package the pin tables carry.
+
+### CVE-2026-115487 (not filed): pinned by a new rule, beside a new rule on the tool files
+
+**MCP Toolbox for Databases gets a pin and a rule that reads the tools it serves.** Google's record
+(CVSS 4.0 9.5, CWE-306): from 0.26.0 through 1.14.0, 25 tool types (the AlloyDB and Cloud SQL
+admin tools, `cloud-monitoring-query-prometheus`, `postgres-upgrade-precheck` and `wait`)
+overrode `Authorized()` to return true, so the `authRequired` a tools file lists was never
+checked and, with the source's `useClientOAuth` off, a caller with no token ran them. Read in the
+source at v0.26.0, v1.14.0 and v1.15.0 and in googleapis/mcp-toolbox#4254, merged as 00ce6356 and
+released in 1.15.0. `AAK-MCP-TOOLBOX-CVE-2026-115487-001` (CRITICAL) reports npm
+`@toolbox-sdk/server` from 0.26.0 below 1.15.0 where a version is stated, and
+`AAK-MCP-TOOLBOX-AUTHREQ-001` reports each such tool on its `authRequired` key: CRITICAL when the
+project states an affected release, HIGH when it states none, nothing at 1.15.0 or later, for a
+source with `useClientOAuth: true`, or for a file only `--stdio` launches name. Measured on a
+`.mcp.json` starting `@toolbox-sdk/server@1.14.0` with such a `tools.yaml`, on the file alone and
+on a lockfile at 1.14.0. NVD's record names `genai-toolbox` with no packageURL or registry, so
+`aak update` adds nothing for it.
+
+### CVE-2026-126021 (not filed): pinned by a new rule
+
+**SGLang gets a ranged pin.** The record gives no score and no range: SGLang's RIFE frame
+interpolator loads the checkpoint `frame_interpolation_model_path` names with
+`torch.load(weights_only=False)`, so a checkpoint from whoever controls that path runs its pickle
+payload. It cites PRs 35653 and 42760 and release v0.5.23. Read in PyPI's wheels: 0.5.9 has no
+`rife_interpolator.py`; 0.5.10rc0 adds it with `weights_only=False`, and 0.5.22 is the same;
+0.5.23 and 1.0.0 pass `weights_only=True`. `AAK-SGLANG-CVE-2026-126021-001` (HIGH) reports PyPI
+`sglang` from 0.5.10 below 0.5.23 where a version is stated, a pre-release reading as its release,
+measured on 0.5.9, 0.5.10rc0, 0.5.22 and 0.5.23. NVD's record names no package, so `aak update`
+adds nothing for it.
+
+### CVE-2026-150804 (not filed): pinned by a new rule
+
+**gsd-core gets a ranged pin on its scoped npm package.** VulDB's record (CVSS 3.1 9.9, CWE-22,
+patch 96844df6): up to 1.24.0, `createStateIO` in gsd-mcp-server took the `path` argument as
+given, so an MCP client read and wrote any file. The work order expected no package to pin, since
+npm's unscoped `gsd-core` is another project's single 0.0.1 release with no repository; the project
+publishes as `@opengsd/gsd-core`, whose registry record names
+git+https://github.com/open-gsd/gsd-core.git, the repository the record names. Read in npm's
+tarballs: 1.6.0 has no `gsd-mcp-server`; 1.7.0 adds it with `gsd_read_state` and
+`gsd_write_state`, whose schema only describes a path under `.planning/`, and 1.24.0 is the same;
+1.25.0 rejects a path resolving outside `<cwd>/.planning` (`STATE_PATH_REJECTED`).
+`AAK-MCP-GSDCORE-CVE-2026-150804-001` (CRITICAL) reports `@opengsd/gsd-core` from 1.7.0 below
+1.25.0 where a version is stated, in package.json, a lockfile or an `npx -p` launch, measured on
+1.6.0, 1.7.0, 1.24.0 and 1.25.0, and never the unscoped name. NVD's record names no package, so
+`aak update` adds nothing for it.
+
+### 44 BaaRai ARTEX records (not filed): left to the advisory feed
+
+**ARTEX's records name its Go module, which the advisory feed reads after `aak update`.**
+VulnCheck's 44 records, CVE-2026-147688 and CVE-2026-151883 to CVE-2026-151929, describe flaws in
+the self-hosted ARTEX penetration-testing application (CVSS 3.1 2.7 to 9.8): the 22 fixed in 0.7.2
+among them workspace file races, sandbox egress and SSRF bypasses and a sandbox escape into the
+panel container, and the 22 fixed in 0.7.1 among them shell injection in custom tools,
+symlink-following workspace writes and authorization bypasses in the agent tools. Each names
+`pkg:golang/github.com/Autumn-27/artex`, so after `aak update` AAK-KNOWN-VULN-001 reports a
+`go.mod` that requires the module below the fix: 43 of the records at v0.7.0, 22 at v0.7.1 and
+none at v0.7.2, measured. ARTEX ships as release archives and the GHCR images
+`ghcr.io/baarai/artex`, `-runner`, `-worker` and `-egress-proxy`, which hold 0.7.1 and v0.7.1, an
+affected release for the records fixed in 0.7.2, as well as 0.7.2. The records name no image and
+npm and PyPI have no ARTEX package, so no pin is added; an image row is a follow-up. The earlier
+ARTEX rulings in this ledger, that no image of an affected release exists, held for the records
+they disposed, all fixed in 0.7.0, and not for the 22 fixed in 0.7.2.
+
+### CVE-2026-151244 (not filed): left to the advisory feed
+
+**DB-GPT is matched by its images after `aak update`.** VulDB's record (CVSS 3.1 6.5, CWE-285,
+issue 3447): up to 0.8.3, the GptsApp Serve API's `delete` in `gpts_app.py` takes the `app_code`
+a caller sends without checking the caller may delete it; it names no fix. The package map's reviewed launch row for eosphoros-ai/DB-GPT maps it to
+the `eosphorosai/dbgpt-openai` and `eosphorosai/dbgpt` images, so after `aak update`
+AAK-KNOWN-VULN-002 reports both images at v0.8.0 to v0.8.3 and at `latest`, the v0.8.3 build, and
+not at v0.7.5, measured. PyPI's `dbgpt` stops at 0.8.2 and the record names no package, so no pin is
+added.
+
+### CVE-2026-151902 (not filed): not reported
+
+**CountBot gets no pin.** VulnCheck's record (CVSS 3.1 7.5, CWE-346): through 1.1.0,
+`RemoteAuthMiddleware` trusted a loopback connection as the local administrator without checking
+Host or Origin, so a DNS-rebound page could POST a stdio MCP server config to `/api/mcp/test`,
+past the `McpConfigValidator` blocklist, and run its command. The fix commits are not in a release, CountBot ships only from its
+GitHub repository, and npm's `countbot` is an unrelated, unpublished name. NVD's record names the
+repository, not a package, so `aak update` adds nothing for it.
+
+### CVE-2026-151245 (not filed): not reported
+
+**vLLM gets no pin for this record.** VulDB's record (CVSS 3.1 6.5, CWE-189): up to 0.35.0, the
+CPU int8 MoE kernel's `fused_moe_int8_impl` overflows an integer; the fix, PR 68558, was not merged
+when the record was published, so no release carries it and a floor would be a guess. NVD's record names no package, so `aak update` adds nothing for it.
+
+### CVE-2026-151170, CVE-2026-151171 and CVE-2026-151238 (not filed): not reported
+
+**vanna gets no pin.** VulDB's three records (CVSS 3.1 4.3, 4.3 and 6.3): up to 2.0.2, the agent's
+`ToolRegistry`/`RunSqlTool`, the agent memory's `search_similar_usage` and its `delete_by_id`
+skip the authorization they owe the caller. The
+repository is archived, PyPI's newest release is 2.0.2 and no fix exists, so a pin would report
+every vanna 2.0 project for low-scored flaws with nothing to upgrade to. NVD's records name no
+package, so `aak update` adds nothing for them.
+
+### CVE-2026-150803 (not filed): not reported
+
+**agent-orchestrator gets no pin.** VulDB's record (CVSS 3.1 6.3, CWE-862): up to 0.14.5,
+`isLoopbackOrigin` in the backend daemon's `cors.go` let a request through with no authorization,
+fixed in v0.14.6 (c2722b7e). The project is a desktop application from GitHub releases; npm's and PyPI's
+`agent-orchestrator` are other projects. NVD's record names no package, so `aak update` adds
+nothing for it.
+
+### CVE-2026-150812 (not filed): not reported
+
+**The FastAPI LangGraph template gets no pin.** VulDB's record (CVSS 3.1 7.3, CWE-320): the
+template's `docker-compose.yml` carried a hard-coded key for its JWT authentication, patched in
+commit 3aa41129. It is a repository to copy, released continuously, not a package or image a
+project states. NVD's record names no package, so `aak update` adds
+nothing for it.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-150804 | 9.9 | `@opengsd/gsd-core` (npm) | **New pin** `AAK-MCP-GSDCORE-CVE-2026-150804-001` (CRITICAL): from 1.7.0 below 1.25.0, read in the tarballs, measured. npm's unscoped `gsd-core` is another project. | not filed |
+| CVE-2026-115487 | 9.5 (4.0) | `@toolbox-sdk/server` (npm) | **New pin** `AAK-MCP-TOOLBOX-CVE-2026-115487-001` (CRITICAL): from 0.26.0 below 1.15.0, and **new rule** `AAK-MCP-TOOLBOX-AUTHREQ-001` on the tools files, read in the source, measured. | not filed |
+| CVE-2026-147688, CVE-2026-151883, CVE-2026-151884, CVE-2026-151885, CVE-2026-151886, CVE-2026-151887, CVE-2026-151888, CVE-2026-151889, CVE-2026-151890, CVE-2026-151891, CVE-2026-151892, CVE-2026-151893, CVE-2026-151894, CVE-2026-151895, CVE-2026-151896, CVE-2026-151898, CVE-2026-151899, CVE-2026-151900, CVE-2026-151901, CVE-2026-151904, CVE-2026-151906, CVE-2026-151907, CVE-2026-151908, CVE-2026-151909, CVE-2026-151910, CVE-2026-151911, CVE-2026-151912, CVE-2026-151913, CVE-2026-151914, CVE-2026-151915, CVE-2026-151916, CVE-2026-151917, CVE-2026-151918, CVE-2026-151919, CVE-2026-151920, CVE-2026-151921, CVE-2026-151922, CVE-2026-151923, CVE-2026-151924, CVE-2026-151925, CVE-2026-151926, CVE-2026-151927, CVE-2026-151928, CVE-2026-151929 | 2.7 to 9.8 | BaaRai ARTEX (Go module `github.com/Autumn-27/artex`) | **Advisory feed, after `aak update`**: a `go.mod` requiring the module below 0.7.1 or 0.7.2, measured. No pin; the GHCR images are not read. | not filed |
+| CVE-2026-151902 | 7.5 | CountBot (GitHub repository) | **Not reported**: no package or release carries the fix. No pin. | not filed |
+| CVE-2026-150812 | 7.3 | fastapi-langgraph-agent-production-ready-template (GitHub repository) | **Not reported**: a template, not a package. No pin. | not filed |
+| CVE-2026-151244 | 6.5 | DB-GPT (`eosphorosai/dbgpt-openai`, `eosphorosai/dbgpt` images) | **Advisory feed, after `aak update`**: AAK-KNOWN-VULN-002 on the images at v0.8.0 to v0.8.3 and `latest`, measured. No pin; no fix named. | not filed |
+| CVE-2026-151245 | 6.5 | vLLM (`vllm`, PyPI) | **Not reported**: no fixed release named. No pin. | not filed |
+| CVE-2026-150803 | 6.3 | agent-orchestrator (GitHub releases) | **Not reported**: a desktop application; the registry names are other projects. No pin. | not filed |
+| CVE-2026-151238 | 6.3 | `vanna` (PyPI) | **Not reported**: archived, no fixed release. No pin. | not filed |
+| CVE-2026-151170 | 4.3 | `vanna` (PyPI) | **Not reported**: archived, no fixed release. No pin. | not filed |
+| CVE-2026-151171 | 4.3 | `vanna` (PyPI) | **Not reported**: archived, no fixed release. No pin. | not filed |
+| CVE-2026-126021 | n/a | `sglang` (PyPI) | **New pin** `AAK-SGLANG-CVE-2026-126021-001` (HIGH): from 0.5.10 below 0.5.23, read in the wheels, measured. | not filed |
+
+CVSS is NVD's CVSS 3.1 score from each record's CNA. Google's record for CVE-2026-115487 gives a
+CVSS 4.0 score alone, ARTEX's row gives the range of its 44 records, and SGLang's record gives none.
+
 ## 2026-12-14 (v0.7.6): 7 records, 2 filed as #1448 and #1449 and 5 the watcher has not filed, 3 pinned by new rules, 1 left to the hook rules' plugin reader, 2 not reported, 1 out of scope, 3 new rules
 
 The 2026-12-14 work order names these records, published on 13 and 14 December; the watcher filed

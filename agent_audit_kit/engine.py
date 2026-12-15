@@ -177,6 +177,7 @@ _OPTIONAL_SCANNERS: list[tuple[str, str, list[str]]] = [
     ("mcp_authz_code", "MCP authorization on caller input, across handlers, and the token audience", []),
     ("mcp_server_code", "MCP server code: env dumps, leaked exception text, false annotations, trusted requestState", []),
     ("mcp_toolbox_hosts", "MCP Toolbox launches with an open Host or Origin check (CVE-2026-11624)", []),
+    ("mcp_toolbox_authreq", "MCP Toolbox tools whose authRequired the server ignores (CVE-2026-115487)", []),
     ("mcp_cve_pins_2026_07", "MCP/agent CVE version-pins — 2026-07 disclosure wave", []),
     ("container_image_pins", "Container image tag pins for image-only MCP platforms (Obot, MetaMCP, heym, mcp-filesystem-server, Dify, mcp-k6)", []),
     ("mcp_gateway_deploy", "MCP gateway deployments: Docker MCP Gateway release, open port, Docker socket (CVE-2026-76092/76099)", []),

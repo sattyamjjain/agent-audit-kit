@@ -67,6 +67,10 @@ SEVERITY_OVERRIDE_MODULES = {
         "AAK-DB-DEFAULT-CRED-001 is CRITICAL, the registry's level, for a guessable "
         "superuser and HIGH for a guessable application user"
     ),
+    "mcp_toolbox_authreq.py": (
+        "AAK-MCP-TOOLBOX-AUTHREQ-001 is CRITICAL, the registry's level, where the project "
+        "states an affected Toolbox release and HIGH where it states none"
+    ),
     "gha_hardening.py": (
         "AAK-GHA-SECRET-DUMP-001 escalates HIGH -> CRITICAL when the workflow "
         "carries a published Gheist campaign marker"
@@ -159,6 +163,7 @@ SEVERITY_OVERRIDE_RULES = {
     "AAK-RUNTIME-ADV-004": {Severity.HIGH, Severity.MEDIUM},
     "AAK-GHA-SECRET-DUMP-001": {Severity.CRITICAL},
     "AAK-DB-DEFAULT-CRED-001": {Severity.HIGH},
+    "AAK-MCP-TOOLBOX-AUTHREQ-001": {Severity.HIGH},
     "AAK-KNOWN-VULN-001": {Severity.HIGH, Severity.MEDIUM, Severity.INFO},
     "AAK-KNOWN-VULN-002": {Severity.HIGH, Severity.MEDIUM},
     "AAK-KNOWN-VULN-003": {Severity.CRITICAL, Severity.HIGH},

@@ -167,6 +167,8 @@ PINS = {
     # 2026-10-28 (#1111, #1112)
     "AAK-MCP-AWSAPIMCP-CVE-2026-115413-001": "high",
     "AAK-MCP-FFMPEG-CVE-2026-117568-001": "high",
+    # 2026-12-15
+    "AAK-MCP-TOOLBOX-CVE-2026-115487-001": "critical",
 }
 
 
@@ -4533,6 +4535,7 @@ def test_langgraph_checkpoint_115883_floors(tmp_path: Path, line: str, fires: bo
 # --- 2026-10-27 (#1100, #1101): MCP Toolbox's Cloud Storage tools, Cloud Run MCP's bucket ---
 
 _TOOLBOX_93328 = "AAK-MCP-TOOLBOX-CVE-2026-93328-001"
+_TOOLBOX_115487 = "AAK-MCP-TOOLBOX-CVE-2026-115487-001"  # 0.26.0 to 1.14.x, so 1.4.0 and 1.5.0 alike
 _CLOUDRUN = "AAK-MCP-CLOUDRUN-CVE-2026-85297-001"
 
 
@@ -4567,13 +4570,13 @@ def test_toolbox_93328_is_its_own_critical_rule_beside_the_high_symlink_pin() ->
 
 
 @pytest.mark.parametrize(("fixture", "fires", "quiet"), [
-    ("cve-2026-93328-mcp-toolbox", {_TOOLBOX_93328, _TOOLBOX}, {_TOOLBOX}),
+    ("cve-2026-93328-mcp-toolbox", {_TOOLBOX_93328, _TOOLBOX, _TOOLBOX_115487}, {_TOOLBOX, _TOOLBOX_115487}),
     ("cve-2026-85297-cloud-run-mcp", {_CLOUDRUN}, set()),
 ])
 def test_2026_10_27_fixtures_positive_and_negative(fixture: str, fires: set, quiet: set) -> None:
     """The last affected release fires on its launch line, and nothing else from the
-    table does but the Toolbox's HIGH symlink pin, which covers 1.4.0 and 1.5.0
-    alike; the first fixed release leaves the new rule quiet."""
+    table does but the Toolbox's HIGH symlink pin and its CVE-2026-115487 row, which
+    cover 1.4.0 and 1.5.0 alike; the first fixed release leaves the new rule quiet."""
     root = _CVE_FIXTURES / fixture
     vulnerable = scan(root / "vulnerable")[0]
     assert {f.rule_id for f in vulnerable} == fires

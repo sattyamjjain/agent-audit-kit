@@ -399,6 +399,8 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-MCP-TSSDK-CVE-2026-111771-001": ["IAM-01", "IAM-16", "STA-08"],
     "AAK-MCP-TSSDK-CVE-2026-111769-001": ["DSP-17", "STA-08"],
     "AAK-MCP-TOOLBOX-HOSTS-001": ["IAM-01", "STA-08"],
+    "AAK-MCP-TOOLBOX-AUTHREQ-001": ["IAM-02", "IAM-05", "STA-08"],
+    "AAK-MCP-TOOLBOX-CVE-2026-115487-001": ["IAM-02", "STA-08"],
     "AAK-MCP-RIPGREP-CVE-2026-113378-001": ["AIS-07", "STA-08"],
     "AAK-MCP-D365FO-CVE-2026-114123-001": ["IAM-01", "STA-08"],
     "AAK-MCP-LITELLM-CVE-2026-114612-001": ["IAM-01", "STA-08"],
@@ -24419,6 +24421,91 @@ _r(
 )
 
 _r(
+    "AAK-MCP-TOOLBOX-AUTHREQ-001",
+    "MCP Toolbox for Databases tool whose authRequired the server ignores",
+    "MCP Toolbox for Databases (`@toolbox-sdk/server` on npm, googleapis/mcp-toolbox) lets a tools file "
+    "mark a tool `authRequired: [<auth service>]`, and the server is meant to refuse a call that carries "
+    "no verified token from one of them. Before 1.15.0, 25 tool types (the AlloyDB and Cloud SQL admin "
+    "tools, `cloud-monitoring-query-prometheus`, `postgres-upgrade-precheck` and `wait`) overrode "
+    "`Authorized()` to return true, so their `authRequired` was accepted, shown in the manifest and never "
+    "checked: with the source's `useClientOAuth` off, a caller with no token creates an AlloyDB cluster or "
+    "a Cloud SQL instance, clones one or restores a backup through a tool the config marks as protected "
+    "(CVE-2026-115487, CVSS 4.0 9.5, CWE-306 and CWE-862). googleapis/mcp-toolbox#4254, released in "
+    "1.15.0, checks `authRequired` once for every tool. Read at v0.26.0, the oldest release NVD names, "
+    "and at v1.14.0: all 25 return true. This rule reports such a tool with a non-empty `authRequired` "
+    "in a tools file, CRITICAL where the project states a release from 0.26.0 below 1.15.0 and HIGH "
+    "where it states none.",
+    Severity.CRITICAL,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `@toolbox-sdk/server` to 1.15.0 or later and pin it. Until then, set `useClientOAuth: true` "
+    "on the tool's source, so the tool runs with the caller's own Google token, or start the server with "
+    "`--stdio` so only the client that starts it can call it, or remove the tool.",
+    sarif_name="McpToolboxAuthRequiredIgnored",
+    cve_references=["CVE-2026-115487"],
+    owasp_mcp_references=["MCP07:2025", "MCP02:2025"],
+    owasp_agentic_references=["ASI03", "ASI02"],
+    adversa_references=["ADV-AUTH-01"],
+    limitations=(
+        "Reads every `tools.yaml` and `tools.yml` outside AAK's skip directories, and every file a Toolbox "
+        "launch names (`npx @toolbox-sdk/server` or a program named `toolbox`) in `.mcp.json`, `mcp.json`, "
+        "`claude_desktop_config.json` and `*.mcp.json` anywhere, and `.gemini/settings.json` and "
+        "`.continue/config.json` at the project root: `--tools-file`, `--config`, `--tools-files`, "
+        "`--configs`, and every `.yaml` and `.yml` directly inside `--tools-folder` or `--config-folder`, "
+        "a path resolved against the config's directory; a launch naming no file and no `--prebuilt` reads "
+        "`tools.yaml` there. A tool file outside the project, or one named only by an environment variable "
+        "(`--tools-file ${TOOLS_FILE}`) or under the home directory, is not read, and neither is a prebuilt "
+        "config (`--prebuilt`), which carries no `authRequired`. Both shapes the server's parsers accept are "
+        "read: maps keyed by name with the type under `kind` or `type`, and flat documents with `kind: tool` "
+        "or `kind: source`. A tool whose source sets `useClientOAuth: true` is not reported; a value set "
+        "through a variable (`${USE_CLIENT_OAUTH}`) reads as off, and a source the files of the launch do "
+        "not hold is reported as unknown. A launch with `--stdio` has no listener, so a file only stdio "
+        "launches name is not reported. The release comes from a launch that names the file and states one, "
+        "else from the project's package.json, MCP configs and lockfiles: a stated release outside 0.26.0 "
+        "to 1.14.x is not reported, and the container image's tag and a toolbox binary's own version are not "
+        "read, so a project that runs either and states no npm release is reported HIGH. A tool file over "
+        "1,000,000 bytes is not read. "
+        "A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels "
+        "deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, "
+        "and reported without a line; a lockfile entry keeps its line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-MCP-TOOLBOX-CVE-2026-115487-001",
+    "MCP Toolbox for Databases from 0.26.0 below 1.15.0: 25 tool types ignore authRequired",
+    "MCP Toolbox for Databases (`@toolbox-sdk/server` on npm) from 0.26.0 below 1.15.0 lets 25 tool "
+    "types (the AlloyDB and Cloud SQL admin tools, `cloud-monitoring-query-prometheus`, "
+    "`postgres-upgrade-precheck` and `wait`) run for a caller with no token whatever `authRequired` the "
+    "tools file gives them: each overrides `Authorized()` to return true, so with the source's "
+    "`useClientOAuth` off the check never happens (CVE-2026-115487, CVSS 4.0 9.5, CWE-306 and CWE-862, "
+    "googleapis/mcp-toolbox#4254). npm's first release in NVD's range is 0.26.0 (2026-01-27); 1.15.0 "
+    "(2026-10-23) checks `authRequired` centrally. AAK-MCP-TOOLBOX-AUTHREQ-001 reports the tools file "
+    "itself.",
+    Severity.CRITICAL,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `@toolbox-sdk/server` to 1.15.0 or later and pin it.",
+    sarif_name="McpToolboxAuthRequiredBypassVersion",
+    cve_references=["CVE-2026-115487"],
+    owasp_mcp_references=["MCP07:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI03", "ASI04"],
+    adversa_references=["ADV-AUTH-01"],
+    limitations=(
+        "Reports npm `@toolbox-sdk/server` from 0.26.0 below 1.15.0 where a version is stated: at the project "
+        "root only, package.json, the MCP configs AAK-SUPPLY-001 reads, claude_desktop_config.json and the "
+        "package-lock.json, pnpm-lock.yaml and yarn.lock lockfiles, a range that admits an affected version "
+        "included. `latest` was 1.20.0 on 2026-12-15, so a launch that states no version is not reported. It "
+        "reads the version, not whether a tools file uses one of the 25 types; "
+        "AAK-MCP-TOOLBOX-AUTHREQ-001 reads that. The Go module, the container image and a toolbox binary "
+        "started by path state no version AAK reads. "
+        "A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels "
+        "deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, "
+        "and reported without a line; a lockfile entry keeps its line at any depth."
+    ),
+)
+
+
+_r(
     "AAK-MCP-RIPGREP-CVE-2026-113378-001",
     "mcp-ripgrep hands a tool's fileType argument to a shell unescaped (no fixed release)",
     "`mcp-ripgrep` (npm; mcollina/mcp-ripgrep), an MCP server that runs ripgrep for "
@@ -34738,6 +34825,82 @@ _r(
     ),
 )
 
+
+
+_r(
+    "AAK-SGLANG-CVE-2026-126021-001",
+    "SGLang from 0.5.10 below 0.5.23: the RIFE frame interpolator loads its checkpoint with torch.load(weights_only=False)",
+    "SGLang (`sglang` on PyPI, sgl-project/sglang) serves language and multimodal models. Its "
+    "multimodal generator's RIFE frame interpolator loads the checkpoint "
+    "`frame_interpolation_model_path` names with `torch.load(..., weights_only=False)`, so a "
+    "checkpoint saved with `torch.save` by whoever controls that path runs its pickle payload "
+    "in the server process (CVE-2026-126021, CWE-502; NVD's record cites PRs 35653 and 42760 "
+    "and release v0.5.23 and gives no score). Read in PyPI's wheels: 0.5.9 has no "
+    "`rife_interpolator.py`; 0.5.10rc0 adds it with `weights_only=False`, and 0.5.22 is the "
+    "same; 0.5.23 and 1.0.0 pass `weights_only=True`.",
+    Severity.HIGH,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `sglang` to 0.5.23 or later and pin it. Until then point "
+    "`frame_interpolation_model_path` only at a checkpoint you built or verified, never at a "
+    "path or model id a caller or a downloaded config chooses.",
+    sarif_name="SglangRifeCheckpointPickleLoad",
+    cve_references=["CVE-2026-126021"],
+    owasp_agentic_references=["ASI04", "ASI05"],
+    limitations=(
+        "Reports PyPI `sglang` from 0.5.10 below 0.5.23 where a version is stated: a "
+        "requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry at "
+        "the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or "
+        "claude_desktop_config.json, a range that admits an affected version included. A "
+        "pre-release reads as its release, so 0.5.10rc0 is reported. `latest` was 1.0.0 on "
+        "2026-12-15, so a reference that states no version is not reported. It reads the "
+        "version, not whether frame interpolation is used or where its checkpoint comes from, "
+        "which the flaw needs. The `lmsysorg/sglang` image tag is not read. NVD's record names "
+        "no package, so `aak update` adds nothing for it. A pyproject.toml below the root "
+        "(`services/api/pyproject.toml`) is not read. "
+        "A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more "
+        "than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server "
+        "more than 62) is still judged, and reported without a line; a lockfile entry keeps "
+        "its line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-MCP-GSDCORE-CVE-2026-150804-001",
+    "gsd-core from 1.7.0 below 1.25.0: gsd-mcp-server's state tools read and write any path a client names",
+    "gsd-core (`@opengsd/gsd-core` on npm, open-gsd/gsd-core) is a planning workflow for coding "
+    "agents that ships an MCP server, `gsd-mcp-server`. Its `gsd_read_state` and "
+    "`gsd_write_state` tools passed the `path` a client sends to `createStateIO` with no "
+    "check, so any MCP client the server answers could read or overwrite any file the server "
+    "process can reach, though the tool schema described a path under `.planning/` "
+    "(CVE-2026-150804, CVSS 3.1 9.9, CWE-22; patch 96844df6). Read in npm's tarballs: 1.6.0 "
+    "has no `gsd-mcp-server`; 1.7.0 adds it with both tools, and 1.24.0 is the same; 1.25.0 "
+    "rejects a path that resolves outside `<cwd>/.planning` (`STATE_PATH_REJECTED`).",
+    Severity.CRITICAL,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `@opengsd/gsd-core` to 1.25.0 or later and pin it. Until then do not start "
+    "`gsd-mcp-server` for a client you would not let read and write every file its user can.",
+    sarif_name="GsdCoreStatePathTraversal",
+    cve_references=["CVE-2026-150804"],
+    owasp_mcp_references=["MCP07:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI02", "ASI04"],
+    limitations=(
+        "Reports npm `@opengsd/gsd-core` from 1.7.0 below 1.25.0 where a version is stated: at "
+        "the project root only, package.json, the MCP configs AAK-SUPPLY-001 reads, "
+        "claude_desktop_config.json and the package-lock.json, pnpm-lock.yaml and yarn.lock "
+        "lockfiles, a range that admits an affected version included. npm's `latest` was "
+        "1.25.0 on 2026-12-15, so a launch that states no version is not reported. Releases "
+        "below 1.7.0 ship no MCP server and are not reported. It reads the version, not whether "
+        "`gsd-mcp-server` is started, which the flaw needs. npm's unscoped `gsd-core`, one "
+        "0.0.1 release with no repository, is another project and is not matched. NVD's record "
+        "names no package, so `aak update` adds nothing for it. The dependency is not read when "
+        "it is declared in a sub-directory manifest (`packages/app/package.json`). "
+        "A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more "
+        "than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server "
+        "more than 62) is still judged, and reported without a line; a lockfile entry keeps "
+        "its line at any depth."
+    ),
+)
 
 _r(
     "AAK-MCP-MARKDOWNIFY-CVE-2026-145358-001",

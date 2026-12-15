@@ -170,6 +170,7 @@ SCANNER_SURFACES: dict[str, frozenset[str]] = {
     }),
     "mcp_tool_unsafe_eval": frozenset({"source-python"}),
     "mcp_toolbox_hosts": frozenset({"mcp-config"}),
+    "mcp_toolbox_authreq": frozenset({"config-file", "mcp-config"}),
     "mcp_toolgate_asymmetry": frozenset({"source-python"}),
     "mcp_tools_list_unbounded": frozenset({"source-js", "source-python"}),
     "mcp_transport_session_unauth": frozenset({"source-js", "source-python"}),

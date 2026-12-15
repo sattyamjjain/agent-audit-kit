@@ -169,6 +169,9 @@ Swift has patterns only: no Swift grammar is both loadable and of known provenan
   ([why](../decisions/2026-12-02-host-gate-separate-from-dns-rebind-003.md)).
 - An auth marker inside a prefix-scoped middleware no longer clears AAK-MCP-HTTP-NOAUTH-SERVER-001 when an MCP
   route lies outside the prefix ([why](../decisions/2026-12-02-prefix-scoped-auth-does-not-clear-noauth.md)).
+- A Toolbox tool's `authRequired` is judged from its tools file, beside the version pin: CRITICAL on an affected
+  stated release, HIGH when none is stated, silent on `useClientOAuth: true` or stdio-only launches
+  ([why](../decisions/2026-12-15-toolbox-authrequired-is-read-from-the-tools-file.md)).
 - A Claude Code plugin's language servers and monitors are hook commands: the command each starts is judged
   by AAK-HOOK-001 to -003, -005, -006, -008 and -009, never AAK-HOOK-004, where Claude Code reads it
   ([why](../decisions/2026-12-14-plugin-language-servers-and-monitors-are-hook-commands.md)).
