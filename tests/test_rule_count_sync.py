@@ -168,7 +168,7 @@ def test_no_stale_hardcoded_counts_in_prose() -> None:
 
     Widened (v0.3.72) from the README / CLAUDE / docs / launch fence to the whole
     repo via scripts/check_counts.py — counts drifted exactly where nothing looked
-    (DEEP_ANALYSIS.md, ROADMAP_2026.md, CLAUDE_PROMPT.md, research/**, owasp-outreach).
+    (the root planning docs, since removed, research/**, owasp-outreach).
     The changelogs and a small set of dated / frozen artifacts (each carrying an
     in-file dated note or version label) are excluded in that module's
     EXCLUDE_EXACT / EXCLUDE_PREFIX; per-category and singular phrasings are excluded
@@ -181,18 +181,21 @@ def test_no_stale_hardcoded_counts_in_prose() -> None:
     )
 
 
-def test_historical_snapshot_files_carry_banner() -> None:
-    """DEEP_ANALYSIS.md and ROADMAP_2026.md are exempt from the count guard by their
-    dated historical-snapshot banner (v0.3.74), NOT a hard-coded name list. Assert the
-    banner is actually present, so if either drops it, this test fails AND the guard
-    starts checking the file's frozen v0.2.0 counts — a stale count can't hide behind a
-    silently-removed banner (the exact way CLAUDE_PROMPT.md drifted)."""
+def test_the_historical_banner_exempts_only_a_bannered_file(tmp_path: Path) -> None:
+    """A dated snapshot is exempt from the count guard by its banner near the top of
+    the file (v0.3.74), NOT a hard-coded name list, so a file that drops its banner is
+    checked again: a stale count can't hide behind a silently-removed banner. The two
+    root files that carried one were removed on 2026-12-15; the recogniser stays for
+    the next dated snapshot."""
     cc = _load_check_counts()
-    for rel in ("DEEP_ANALYSIS.md", "ROADMAP_2026.md"):
-        assert cc.has_historical_banner(REPO_ROOT / rel), (
-            f"{rel} lost its dated historical-snapshot banner. Restore it, or update "
-            "its counts to the canonical value — the guard now checks any banner-less file."
-        )
+    for name, head, exempt in (
+        ("snapshot.md", "# Analysis\n\n> Historical snapshot - v0.2.0\n\n77 rules across 9 categories\n", True),
+        ("plan.md", "# Plan\n\nStarting point (Apr 2026): v0.2.0 - 77 rules\n", True),
+        ("current.md", "# Status\n\n77 rules across 9 categories\n", False),
+        ("late.md", "x" * 900 + "\nHistorical snapshot - v0.2.0\n", False),
+    ):
+        (tmp_path / name).write_text(head, encoding="utf-8")
+        assert cc.has_historical_banner(tmp_path / name) is exempt, name
 
 
 def test_report_framework_choices_match_titles() -> None:

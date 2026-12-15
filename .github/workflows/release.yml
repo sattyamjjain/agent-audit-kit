@@ -13,8 +13,7 @@ permissions:
 jobs:
   # --------------------------------------------------------------------------
   # 0. Gate: refuse to release while any cve-response issue is UNTRIAGED.
-  #    Implements CLAUDE_PROMPT.md §5(1) — "blocks release until the issue
-  #    is closed". (C14). Keys off the `cve-response` label; the old `sla-48h`
+  #    Blocks release until the issue is closed (C14). Keys off the `cve-response` label; the old `sla-48h`
   #    label was retired with the 48h SLA (PR #432). Issues carrying
   #    `cve-deferred` have been read and dispositioned and do not block — see
   #    the step body for why that distinction had to exist.

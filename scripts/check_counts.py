@@ -4,8 +4,8 @@ plus the non-markdown surfaces listed in ``EXTRA_TRACKED_FILES``.
 
 The `<!-- rule-count:total -->` / `<!-- scanner-count:total -->` markers and the
 `test_no_stale_hardcoded_counts_in_prose` fence only covered README / CLAUDE /
-docs / launch. Counts drifted exactly where nothing looked: `DEEP_ANALYSIS.md`,
-`ROADMAP_2026.md`, `CLAUDE_PROMPT.md`, `research/**`, `launch/owasp-outreach.md`.
+docs / launch. Counts drifted exactly where nothing looked: the root planning docs
+(since removed), `research/**`, `launch/owasp-outreach.md`.
 
 This widens the scan to every tracked markdown file, excluding the changelogs and
 a small set of dated / historical / frozen artifacts whose "N rules / N scanner
@@ -39,8 +39,8 @@ if str(REPO_ROOT) not in sys.path:
 EXCLUDE_EXACT: frozenset[str] = frozenset({
     "CHANGELOG.md",
     "CHANGELOG.cves.md",
-    # DEEP_ANALYSIS.md and ROADMAP_2026.md are exempted by their dated banner
-    # (see HISTORICAL_BANNER_RE below), not by name — so if a future file drops its
+    # A dated snapshot file is exempted by its banner (see HISTORICAL_BANNER_RE
+    # below), not by name — so if a future file drops its
     # banner while keeping a stale count, or a new snapshot file forgets to add one,
     # it gets caught instead of silently sliding under a hard-coded name list.
     "launch/blog-50-mcp-servers.md",               # dated note: a v0.3.x 225-rule run
@@ -79,7 +79,7 @@ PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
      "rules+categories"),
     (re.compile(r"\b(\d+)\s+detection rules\b", re.I), "rules"),
     (re.compile(r"with (\d+) rules\b", re.I), "rules"),
-    # "understand the N existing rules" (CLAUDE_PROMPT.md) — the phrasing that
+    # "understand the N existing rules" (a root planning prompt, since removed) — the phrasing that
     # drifted to 289 two rules after the v0.3.72 sweep, because no pattern matched it.
     (re.compile(r"\b(\d+)\s+existing rules?\b", re.I), "rules"),
     (re.compile(r"\b(\d+)\s+scanner modules?\b", re.I), "scanners"),
@@ -190,9 +190,9 @@ def _tracked_markdown() -> list[str]:
 
 
 # A dated historical-snapshot banner near the top of a file declares that its
-# counts describe a named past version, not the current build. DEEP_ANALYSIS.md
-# opens with "Historical snapshot - v0.2.0"; ROADMAP_2026.md opens with
-# "Starting point (Apr 2026): v0.2.0 - 77 rules". Either form exempts the file;
+# counts describe a named past version, not the current build: a file opening
+# with "Historical snapshot - v0.2.0" or "Starting point (Apr 2026): v0.2.0 - 77
+# rules". Either form exempts the file;
 # a file that states a live count without such a banner is checked.
 HISTORICAL_BANNER_RE = re.compile(
     r"historical snapshot|starting point \(\w+\.? 20\d\d\)", re.I
