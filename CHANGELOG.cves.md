@@ -1,7 +1,7 @@
 # AAK CVE-to-Rule Ledger
 
 We triage newly disclosed MCP CVEs continuously and ship rule coverage as fast
-as we responsibly can — no fixed public deadline (see `ROADMAP_2026.md §2.3`).
+as we responsibly can — no fixed public deadline.
 This file is the audit trail of what shipped and when.
 
 Format: one line per CVE, `CVE-YYYY-NNNNN` → `AAK-XXX-NNN` with the

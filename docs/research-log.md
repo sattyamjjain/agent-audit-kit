@@ -1,6 +1,6 @@
 # Research log
 
-Per `CLAUDE_PROMPT.md` §10: every session that authors a new rule logs
+Every session that authors a new rule logs
 the date, topic, URLs consulted, and the conclusion here.
 
 Format:
@@ -27,8 +27,7 @@ Format:
 - https://nvd.nist.gov/vuln/detail/CVE-2025-68664
 - MCP spec 2025-11-25 (Streamable HTTP + OAuth 2.1 mandatory + Tasks SEP-1686)
 - Snyk ToxicSkills dataset overview (Q1 2026)
-- 2,614-server MCP survey (82% path traversal) — referenced in
-  ROADMAP_2026.md §2.2; primary source held privately.
+- 2,614-server MCP survey (82% path traversal); primary source held privately.
 
 **Conclusion:** CVE-2026-33032 is the clean template for the AAK-MCP-011..020
 family — shared handler, one authenticated route and one unauthenticated
