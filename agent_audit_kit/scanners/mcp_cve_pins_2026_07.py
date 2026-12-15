@@ -694,6 +694,9 @@ available) before shipping:
     The image is a row in container_image_pins; a stated version required)
   - mcp-tinybird                   >= 1.0.0, no fixed release  (CVE-2026-150741; the `sse` mode
     serves the tools on every interface with no authentication. PyPI only)
+  - @toolbox-sdk/server            0.26.0 <= v < 1.15.0  (CVE-2026-115487; 25 tool types
+    overrode `Authorized()` to return true, so `authRequired` was never checked. The tool
+    files are read by mcp_toolbox_authreq; a stated version required)
 
 CVEs without a pinnable PyPI/npm artifact (aerostack-mcp SSRF, MaxKB stdio
 command-injection, mastergo-magic-mcp path-traversal/SSRF with no vendor fix,
@@ -2299,6 +2302,19 @@ _PINS: tuple[_Pin, ...] = (
          ("@toolbox-sdk/server",), (1, 5, 0), introduced=(1, 2, 0),
          fix_label="1.5.0 (affected 1.2.0 to 1.4.0), once allowedBuckets and "
                    "allowedLocalRoots are set, since either allows everything when omitted",
+         requires_version=True, ecosystem="js"),
+    # Google MCP Toolbox: 25 tool types (the AlloyDB and Cloud SQL admin tools,
+    # `cloud-monitoring-query-prometheus`, `postgres-upgrade-precheck`, `wait`) overrode
+    # `Authorized()` to return true, so the `authRequired` a tools file gave them was never
+    # checked and, with the source's `useClientOAuth` off, a caller with no token ran them
+    # (CVE-2026-115487, CVSS 4.0 9.5, CWE-306/CWE-862, NVD: 0.26.0 through 1.14.0). Read at
+    # the tags: v0.26.0 and v1.14.0 both carry the 25 overrides; googleapis/mcp-toolbox#4254
+    # (merged 2026-10-12) removed the method from the tool interface and is in v1.15.0. npm's
+    # 0.26.0 is dated 2026-01-27 and 1.15.0 2026-10-23; `latest` is 1.20.0, so a stated version
+    # is required. AAK-MCP-TOOLBOX-AUTHREQ-001 (mcp_toolbox_authreq) reads the tools file.
+    _Pin("AAK-MCP-TOOLBOX-CVE-2026-115487-001", "@toolbox-sdk/server",
+         ("@toolbox-sdk/server",), (1, 15, 0), introduced=(0, 26, 0),
+         fix_label="1.15.0 (affected 0.26.0 to 1.14.0)",
          requires_version=True, ecosystem="js"),
     # Cloud Run MCP stages a source deploy in a bucket named `<project id>-source-bucket`
     # and, before 1.11.0, used an existing bucket of that name without asking which

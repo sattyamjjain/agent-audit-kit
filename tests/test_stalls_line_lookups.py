@@ -32,6 +32,7 @@ from typing import Callable
 import pytest
 
 from agent_audit_kit.scanners import (
+    mcp_toolbox_authreq,
     _helpers,
     _mcp_dialects,
     _ts_stdio_taint,
@@ -1420,6 +1421,46 @@ def _marketplace_entries(k: int) -> dict[str, str]:
         for i in range(k)]})}
 
 
+_TOOLBOX_SOURCE = "sources:\n  db:\n    kind: alloydb-admin\n    useClientOAuth: false\n"
+
+
+def _toolbox_tools(k: int) -> dict[str, str]:
+    """One tools.yaml of `k` AlloyDB admin tools, each with authRequired: a finding each."""
+    tools = "".join(f"  t{i}:\n    kind: alloydb-create-cluster\n    source: db\n    authRequired: [google]\n"
+                    for i in range(k))
+    return {"tools.yaml": _TOOLBOX_SOURCE + "tools:\n" + tools}
+
+
+def _toolbox_sources(k: int) -> dict[str, str]:
+    """`k` sources and `k` tools, each tool naming its own source, in flat documents."""
+    docs = "".join(f"kind: source\nname: s{i}\ntype: alloydb-admin\n---\nkind: tool\nname: t{i}\n"
+                   f"type: alloydb-list-clusters\nsource: s{i}\nauthRequired: [google]\n---\n" for i in range(k))
+    return {"tools.yaml": docs}
+
+
+def _toolbox_files(k: int) -> dict[str, str]:
+    """`k` tools.yaml files in their own folders."""
+    return {f"svc{i}/tools.yaml": _toolbox_tools(1)["tools.yaml"] for i in range(k)}
+
+
+def _toolbox_launches(k: int) -> dict[str, str]:
+    """An MCP config of `k` Toolbox launches, each naming the same tool file."""
+    servers = {f"tb{i}": {"command": "npx", "args": ["-y", "@toolbox-sdk/server@1.14.0", "--tools-file", "t.yml"]}
+               for i in range(k)}
+    return {".mcp.json": _js({"mcpServers": servers}), "t.yml": _toolbox_tools(1)["tools.yaml"]}
+
+
+def _toolbox_launch_files(k: int) -> dict[str, str]:
+    """One launch naming `k` tool files, each tool's source in the first file: the merged
+    source map is built once for the launch, not once per file."""
+    names = ",".join(f"t/f{i}.yml" for i in range(k))
+    servers = {"tb": {"command": "npx", "args": ["-y", "@toolbox-sdk/server@1.14.0", "--tools-files", names]}}
+    tool = "tools: {t: {kind: alloydb-get-cluster, source: db, authRequired: [google]}}\n"
+    files = {f"t/f{i}.yml": tool for i in range(k)}
+    files["t/f0.yml"] = _TOOLBOX_SOURCE + "tools:\n  t:\n    kind: alloydb-get-cluster\n    source: db\n    authRequired: [google]\n"
+    return {".mcp.json": _js({"mcpServers": servers}), **files}
+
+
 def _db_fallbacks(k: int) -> dict[str, str]:
     """One password made of `k` fallbacks in a row, each resolved once."""
     value = "${A:-p}" * k
@@ -2259,6 +2300,12 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "plugin-many-monitors": (hook_injection.scan, _monitors, 400, True),
     "plugin-many-roots": (hook_injection.scan, _plugin_roots, 60, False),
     "plugin-marketplace-entries": (hook_injection.scan, _marketplace_entries, 140, True),
+    # MCP Toolbox tool files: one parse per file, one source lookup per tool.
+    "toolbox-many-tools": (mcp_toolbox_authreq.scan, _toolbox_tools, 600, True),
+    "toolbox-many-sources": (mcp_toolbox_authreq.scan, _toolbox_sources, 300, True),
+    "toolbox-many-files": (mcp_toolbox_authreq.scan, _toolbox_files, 60, True),
+    "toolbox-many-launches": (mcp_toolbox_authreq.scan, _toolbox_launches, 300, False),
+    "toolbox-launch-many-files": (mcp_toolbox_authreq.scan, _toolbox_launch_files, 500, True),
     # A browser-extension monorepo: each `manifest.json` is looked at, and none parsed.
     "dialect-many-manifests": (mcp_config.scan, _many_manifests, 100, False),
     # Row 9: 2,000 tools took 9.3 s.

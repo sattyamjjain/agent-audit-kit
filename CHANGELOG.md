@@ -7,8 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- AAK-MCP-TOOLBOX-AUTHREQ-001 reads MCP Toolbox for Databases tool files and reports a tool whose `authRequired` the server ignores. Before 1.15.0, 25 tool types (the AlloyDB and Cloud SQL admin tools, `cloud-monitoring-query-prometheus`, `postgres-upgrade-precheck` and `wait`) overrode `Authorized()` to return true, so with the source's `useClientOAuth` off a caller with no token could run them. Google fixed it in googleapis/mcp-toolbox#4254, released in 1.15.0, and NVD published it as CVE-2026-115487 (CVSS 4.0 9.5) on 14 December 2026. On 0.7.6 a project starting `@toolbox-sdk/server@1.14.0` with such a tool got no finding about it. (#1454)
+
 ### Security
 
+- AAK-MCP-TOOLBOX-CVE-2026-115487-001 (CRITICAL): `@toolbox-sdk/server` from 0.26.0 below 1.15.0. (#1454)
 - The bundled malicious-release feed adds nine npm packages published as malware on 14 December: `claude-code-privacy-guard` 1.0.4 (MAL-2026-21885), `@exla/rudder` 5.1.49 and 5.1.57 (MAL-2026-21875), and seven platform-binary takeovers: `@imferno/darwin-arm64` (MAL-2026-21855), `@fullstacked/darwin-x64` (MAL-2026-21853), `@helder.build/darwin-x64` (MAL-2026-21854), `@system-inc/cohere-darwin-arm64` 0.2.989 (MAL-2026-21857), `@xuansi/darwin-arm64` 0.8.0 (MAL-2026-21878), `@camera.ui/camera-ui-nvr-darwin-amd64` 1.8.5 (MAL-2026-21874) and `@keb-org/consol-darwin-x64` 0.4.0 (MAL-2026-21876), at the versions each advisory lists. AAK-MALICIOUS-RELEASE-001 reports each without `aak update`. (#1452)
 
 ## [0.7.6] - 2026-12-14
