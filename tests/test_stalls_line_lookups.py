@@ -2300,12 +2300,16 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "plugin-many-monitors": (hook_injection.scan, _monitors, 400, True),
     "plugin-many-roots": (hook_injection.scan, _plugin_roots, 60, False),
     "plugin-marketplace-entries": (hook_injection.scan, _marketplace_entries, 140, True),
-    # MCP Toolbox tool files: one parse per file, one source lookup per tool.
-    "toolbox-many-tools": (mcp_toolbox_authreq.scan, _toolbox_tools, 600, True),
-    "toolbox-many-sources": (mcp_toolbox_authreq.scan, _toolbox_sources, 300, True),
+    # MCP Toolbox tool files: one parse per file, one source lookup per tool. PyYAML's
+    # parse is most of each row's time, so the rows are sized to run in about a third of
+    # the 5 s bound on a slow runner: at 600 tools the large input took 5.03 s on CI's
+    # 3.10 leg. The two quadratics a launch naming many files can hide are counted, not
+    # timed, in tests/test_mcp_toolbox_authreq.py.
+    "toolbox-many-tools": (mcp_toolbox_authreq.scan, _toolbox_tools, 200, True),
+    "toolbox-many-sources": (mcp_toolbox_authreq.scan, _toolbox_sources, 120, True),
     "toolbox-many-files": (mcp_toolbox_authreq.scan, _toolbox_files, 60, True),
     "toolbox-many-launches": (mcp_toolbox_authreq.scan, _toolbox_launches, 300, False),
-    "toolbox-launch-many-files": (mcp_toolbox_authreq.scan, _toolbox_launch_files, 500, True),
+    "toolbox-launch-many-files": (mcp_toolbox_authreq.scan, _toolbox_launch_files, 200, True),
     # A browser-extension monorepo: each `manifest.json` is looked at, and none parsed.
     "dialect-many-manifests": (mcp_config.scan, _many_manifests, 100, False),
     # Row 9: 2,000 tools took 9.3 s.

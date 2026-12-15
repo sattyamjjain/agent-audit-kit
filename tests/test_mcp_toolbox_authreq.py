@@ -9,6 +9,7 @@ CVE-2026-115487). The scanner reads tool files in both shapes the server's parse
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -333,3 +334,39 @@ def test_a_variable_reference_is_not_read_as_a_file_name(tmp_path: Path) -> None
 def test_a_launch_below_0_26_0_is_not_reported(tmp_path: Path, version: str) -> None:
     root = _write(tmp_path, {".mcp.json": _launch(version, "--tools-file", "tools.yaml"), "tools.yaml": NESTED_KIND})
     assert _found(root) == []
+
+
+def _path_hashes(root: Path) -> int:
+    """Calls of pathlib's `__hash__` while `scan` reads `root`."""
+    calls = 0
+
+    def count(frame: Any, event: str, _arg: Any) -> None:
+        nonlocal calls
+        if event == "call" and frame.f_code.co_name == "__hash__" and "pathlib" in frame.f_code.co_filename:
+            calls += 1
+
+    previous = sys.getprofile()
+    sys.setprofile(count)
+    try:
+        scan(root)
+    finally:
+        sys.setprofile(previous)
+    return calls
+
+
+def test_a_launch_naming_many_files_hashes_each_path_a_bounded_number_of_times(tmp_path: Path) -> None:
+    """A launch naming n files merges their sources once for the launch, not once per file,
+    and caches that map by the launch, not by its tuple of n paths: either slip hashes paths
+    n squared times. Counted, not timed, so a slow runner neither passes the slip nor fails
+    the fix; the toolbox rows in test_stalls_line_lookups.py check the time."""
+    source = "sources:\n  db:\n    kind: alloydb-admin\n    useClientOAuth: false\n"
+    tool = "tools: {t: {kind: alloydb-get-cluster, source: db, authRequired: [google]}}\n"
+    counts = []
+    for n in (40, 160):
+        files: dict[str, Any] = {f"t/f{i}.yml": tool for i in range(n)}
+        files["t/f0.yml"] = source + tool
+        files[".mcp.json"] = _launch("1.14.0", "--tools-files", ",".join(f"t/f{i}.yml" for i in range(n)))
+        root = _write(tmp_path / str(n), files)
+        assert len(scan(root)[0]) == n
+        counts.append(_path_hashes(root))
+    assert counts[1] < 6 * counts[0], counts
