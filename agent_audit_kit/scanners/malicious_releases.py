@@ -67,6 +67,7 @@ from typing import Callable, Iterator
 from agent_audit_kit import surfaces
 from agent_audit_kit.malicious_feed import (
     Feed,
+    GitRelease,
     Image,
     Release,
     canonical_repository,
@@ -204,11 +205,14 @@ def listed_release(evidence: str) -> tuple[str, str | None] | None:
     None for an entry listing every release; None for a finding that names no
     package, such as an image digest. Every package finding ends in
     `Release.describe` and `_feed_note`, after the free text of a declaration, so
-    the last `which lists` is the feed's own. `engine.run_scan` reads this to stand
-    the older table rules down on a release this rule reports."""
+    the last `which lists` is the feed's own. A git finding (`_git_findings`) names
+    the dependency it installs, with version None: whatever release the lockfile
+    gives it, it is the listed commit. `engine.run_scan` reads this to stand the
+    older table rules down on a release this rule reports."""
     start = evidence.rfind(_LISTS)
     if start < 0:
-        return None
+        git = _GIT_EVIDENCE_RE.search(evidence)
+        return (git.group(1), None) if git else None
     tail = evidence[start + len(_LISTS):]
     ends = [i for i in (tail.find(" ("), tail.find(". Feed:")) if i >= 0]
     listed = tail[:min(ends)] if ends else tail
@@ -335,6 +339,10 @@ def _manifest_findings(
                 _RULE_UNPINNED, rel, _unpinned_evidence(declaration, path.name, listed, feed),
                 line_of(declaration),
             ))
+    if feed.git_releases:
+        text = read_text(path, MAX_MANIFEST_BYTES)
+        if text is not None:
+            findings.extend(_git_findings(path, rel, text, feed))
     return findings
 
 
@@ -433,12 +441,14 @@ def _lockfile_findings(path: Path, rel: str, feed: Feed) -> list[Finding]:
         return []
     ecosystem, reader_name = kind
     wanted = feed.names(ecosystem)
-    if not wanted:
+    if not wanted and not feed.git_releases:
         return []
     text = read_text(path, read_limit(reader_name))
     if text is None:
         return []
-    findings: list[Finding] = []
+    findings: list[Finding] = _git_findings(path, rel, text, feed)
+    if not wanted:
+        return findings
     # A go.mod's `require` or a manifest's version states what the build asks for, which
     # it may raise, so it "requires" a version where a lockfile "resolves" one (as
     # AAK-KNOWN-VULN-001 words it).
@@ -458,6 +468,206 @@ def _lockfile_findings(path: Path, rel: str, feed: Feed) -> list[Finding]:
                     f"{release.describe(version)}{_feed_note(feed, release.url)}",
                     line,
                 ))
+    return findings
+
+
+# --- installs from a git commit a feed `git` entry lists ----------------------------------
+#
+# Read over the text of the files the two passes above already read (requirements*.txt,
+# pyproject.toml, package.json, the MCP configs, uv.lock, poetry.lock, package-lock.json),
+# and only for the repositories the feed lists, so a project naming none costs one
+# search per listed repository. Shapes, confirmed against each tool's docs or a lockfile
+# it wrote: PEP 508 `name @ git+https://host/owner/repo(.git)@<ref>` (pip, uv, Poetry,
+# and `uvx --from` / `pip install` in a launch); npm `github:owner/repo#<ref>`,
+# `owner/repo#<ref>` and `git+https://...#<ref>` (package.json and npx); `[tool.uv.sources]`
+# and `[tool.poetry.dependencies]` inline tables `{ git = "...", rev|tag|branch = "..." }`;
+# uv.lock `source = { git = "https://host/owner/repo?rev=<ref>#<commit>" }`; poetry.lock
+# `[package.source]` `url` with `reference` and `resolved_reference`; package-lock.json
+# `"resolved": "git+ssh://git@host/owner/repo.git#<commit>"`. Every look around a match
+# is bounded, so a minified file naming a repository many times stays linear.
+
+# A git ref as these files write one: a tag, a branch or a hex commit.
+_GIT_REF_RE = re.compile(r"[A-Za-z0-9._/-]{1,200}")
+# `?rev=<ref>`, `?tag=<ref>` or `?branch=<ref>` in a uv.lock or requires-dist git URL.
+_GIT_QUERY_RE = re.compile(r"(?:^|&)(?:rev|tag|branch)=([A-Za-z0-9._/-]{1,200})")
+# The ref keys of a TOML inline table on the URL's line.
+_TOML_REF_RE = re.compile(r"\b(?:rev|tag|branch)\s*=\s*[\"']([^\"'\n]{1,200})[\"']")
+# poetry.lock's resolved commit first, then the reference it was asked for.
+_POETRY_REF_RE = re.compile(r"^(resolved_reference|reference)\s*=\s*\"([^\"\n]{1,200})\"", re.M)
+# What ends a reference token, read back from the repository name to the token's start
+# (`--from=git+...` starts after its `=`), and what ends the ref read forward from it.
+_GIT_TOKEN_STOPS = frozenset(" \t\r\n\"'=,[]{}()<>")
+_GIT_SHOWN_STOPS = frozenset(" \t\r\n\"',[]{}()<>;")
+# A `name = { git = "` inline-table key, matched from the line's start only.
+_INLINE_TABLE_NAME_RE = re.compile(r"\s*\"?([A-Za-z0-9][A-Za-z0-9._-]{0,213})\"?\s*=\s*\{[^}\n]{0,200}\bgit\s*=\s*[\"']$")
+# The characters of a package name, as PEP 508 and npm (scope aside) spell one.
+_NAME_CHARS = frozenset("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-")
+# How far around a match each look reads.
+_GIT_LINE = 400
+_GIT_BACK = 2_000
+_GIT_TABLE = 1_000
+# The git wording `listed_release` reads: `installs <dependency> from <repository> at`.
+_GIT_EVIDENCE_RE = re.compile(r" installs (\S+) from (\S+/\S+/\S+) at `")
+
+
+def _git_form(lowered: str, start: int, host: str) -> str | None:
+    """How the repository name at `start` is written: "url" after its host (a URL or
+    scp-like `git@host:`), "shorthand" after npm's `github:`, "bare" just after a quote
+    (npm's `owner/repo#ref`, which needs a `#ref`), or None for anything else."""
+    before = lowered[max(0, start - len(host) - 2):start]
+    if before.endswith((host + "/", host + ":")):
+        edge = start - len(host) - 2
+        return "url" if edge < 0 or lowered[edge] in "/@\"' \t\n=" else None
+    if host == "github.com" and lowered[max(0, start - 7):start] == "github:":
+        return "shorthand"
+    if host == "github.com" and start > 0 and lowered[start - 1] in "\"'":
+        return "bare"
+    return None
+
+
+def _git_refs(text: str, end: int, form: str, poetry: bool) -> list[str]:
+    """The refs written for the repository name that ends at `end`, the most exact
+    first (a lockfile's resolved commit before the ref it was asked for)."""
+    mark = text[end:end + 1]
+    if mark == "@" and form == "url":
+        m = _GIT_REF_RE.match(text, end + 1)
+        return [m.group()] if m else []
+    if mark == "#":
+        m = _GIT_REF_RE.match(text, end + 1)
+        return [m.group()] if m and text[m.end():m.end() + 1] != "=" else []  # not `#egg=`
+    if form == "bare":
+        return []
+    if mark == "?":
+        query = text[end + 1:end + 1 + _GIT_LINE]
+        cut = next((i for i, ch in enumerate(query) if ch == "#" or ch in _GIT_SHOWN_STOPS), len(query))
+        refs = [m.group(1) for m in _GIT_QUERY_RE.finditer(query[:cut])]
+        if query[cut:cut + 1] == "#":
+            m = _GIT_REF_RE.match(query, cut + 1)
+            if m:
+                refs.insert(0, m.group())
+        return refs
+    stop = text.find("\n", end, end + _GIT_LINE)
+    refs = [m.group(1) for m in _TOML_REF_RE.finditer(text, end, stop if stop >= 0 else end + _GIT_LINE)]
+    if poetry and not refs:
+        table = text[end:end + _GIT_TABLE]
+        cut = min((i for i in (table.find("\n["), table.find("\n\n")) if i >= 0), default=len(table))
+        found = dict((m.group(1), m.group(2)) for m in _POETRY_REF_RE.finditer(table[:cut]))
+        refs = [found[key] for key in ("resolved_reference", "reference") if key in found]
+    return refs
+
+
+def _name_before(text: str, end: int) -> str | None:
+    """The package name that ends at `end`, read backwards: no pattern search, so a
+    long line costs one pass however it is crafted."""
+    start = end
+    while start > max(0, end - 214) and text[start - 1] in _NAME_CHARS:
+        start -= 1
+    name = text[start:end]
+    return name if name and name[0].isalnum() else None
+
+
+def _git_dependency(text: str, token_start: int, line_start: int, path: Path) -> str | None:
+    """The dependency a reference installs, where its file says so near it."""
+    name = path.name.lower()
+    back = max(0, token_start - _GIT_BACK)
+    # A lockfile names the package in its own block or table, above the resolved
+    # source (`"resolved": "..."`, `source = { git = "..." }`), whose key is no name.
+    if name in ("package-lock.json", "npm-shrinkwrap.json"):
+        at = text.rfind("node_modules/", back, token_start)
+        if at >= 0:
+            close = text.find('"', at, at + 260)
+            return text[at + len("node_modules/"):close] or None if close >= 0 else None
+    elif name in ("uv.lock", "poetry.lock"):
+        at = text.rfind('\nname = "', back, token_start)
+        if at < 0:
+            return None
+        close = text.find('"', at + 9, at + 9 + 215)
+        return text[at + 9:close] or None if close >= 0 else None
+    prefix = text[line_start:token_start].rstrip()
+    if prefix.endswith("@"):                              # PEP 508 `name[extra] @ git+...`
+        head = prefix[:-1].rstrip()
+        if head.endswith("]"):
+            bracket = head.rfind("[", max(0, len(head) - 200))
+            head = head[:bracket].rstrip() if bracket >= 0 else ""
+        return _name_before(head, len(head))
+    if prefix.endswith(('"', "'")):                       # a JSON key: `"name": "`
+        head = prefix[:-1].rstrip()
+        if head.endswith(":"):
+            key = head[:-1].rstrip()
+            if key.endswith('"'):
+                opened = key.rfind('"', max(0, len(key) - 216), len(key) - 1)
+                found = key[opened + 1:-1] if opened >= 0 else ""
+                if found and found not in ("resolved", "version", "source") and '"' not in found:
+                    return found
+    m = _INLINE_TABLE_NAME_RE.match(text[line_start:token_start][-_GIT_LINE:])
+    return m.group(1) if m else None
+
+
+def _git_evidence(shown: str, file_name: str, dependency: str | None, entry: GitRelease, ref: str, hit: str,
+                  feed: Feed) -> str:
+    if hit in entry.commits:
+        what = (f"the listed commit {hit}" if hit.startswith(ref.lower()) and len(ref) < len(hit)
+                else "a listed commit")
+    else:
+        what = f"the tag {hit}, which the repository deleted, so it resolves only from a cache, a mirror or a fork"
+    installs = f"{dependency} from {entry.repository}" if dependency else entry.repository
+    return (
+        f"`{shown}` in {file_name} installs {installs} at `{ref}`, {what}: the feed's {entry.id} names it "
+        f"malicious{_feed_note(feed, entry.url)}"
+    )
+
+
+def _git_findings(path: Path, rel: str, text: str, feed: Feed) -> list[Finding]:
+    """AAK-MALICIOUS-RELEASE-001 on each reference that installs a commit, or a deleted
+    tag, a feed `git` entry lists (`Feed.git`). A reference on a comment line, one
+    whose ref is a live tag, a branch or a prefix under seven characters, and an
+    archive URL (`.../archive/<sha>.zip`) are not matched."""
+    if not feed.git_releases:
+        return []
+    lowered = text.lower()
+    poetry = path.name.lower() == "poetry.lock"
+    findings: list[Finding] = []
+    seen: set[tuple[str, int]] = set()
+    for repository, rows in sorted(feed.git_releases.items()):
+        host, owner_repo = repository.split("/", 1)
+        counted, counted_line = 0, 1  # lines counted up to `counted`, from the last match on
+        for m in re.finditer(re.escape(owner_repo), lowered):
+            start, end = m.start(), m.end()
+            if lowered.startswith(".git", end):
+                end += 4
+            after = lowered[end:end + 1]
+            if after and after not in "@#?" and after not in _GIT_TOKEN_STOPS:
+                continue  # a longer name (`owner/repo-x`) or a path inside the repository
+            form = _git_form(lowered, start, host)
+            if form is None:
+                continue
+            line_start = text.rfind("\n", max(0, start - _GIT_LINE), start) + 1
+            if text[line_start:start].lstrip().startswith(("#", "//")):
+                continue
+            token_start = start
+            while token_start > line_start and text[token_start - 1] not in _GIT_TOKEN_STOPS:
+                token_start -= 1
+            for ref in _git_refs(text, end, form, poetry):
+                entry = next((row for row in rows if row.resolve(ref) is not None), None)
+                if entry is None:
+                    continue
+                counted_line += text.count("\n", counted, start)
+                counted, line = start, counted_line
+                if (entry.id, line) in seen:
+                    break
+                seen.add((entry.id, line))
+                hit = entry.resolve(ref) or ref
+                tail, limit = end, min(len(text), end + 256)
+                if text[end:end + 1] in ("@", "#", "?"):
+                    while tail < limit and text[tail] not in _GIT_SHOWN_STOPS:
+                        tail += 1
+                shown = text[token_start:tail][-256:]
+                shown = re.sub(r"//[^/@\s:]+:[^/@\s]+@", "//", shown)  # never a password in evidence
+                dependency = _git_dependency(text, token_start, line_start, path)
+                findings.append(make_finding(
+                    _RULE, rel, _git_evidence(shown, path.name, dependency, entry, ref, hit, feed), line,
+                ))
+                break
     return findings
 
 
