@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.8] - 2026-12-16
+
 ### Added
 
 - AAK-MALICIOUS-RELEASE-001 now reads git references. A requirements line, a pyproject dependency, a uvx or npx launch or a lockfile that installs from a commit the bundled feed lists is reported, by full SHA or by a prefix of 7 or more characters. The first entry is zotero-mcp-server. On 10 December 2026 a hijacked maintainer account pushed release commits that ran a dropper before any zotero-mcp command, serve included. PyPI removed 0.18.1 that day and refused the 0.18.2 upload, so 0.18.2 shipped only from GitHub and GHCR. On 0.7.7 a requirements line installing the v0.18.2 tag from GitHub got no finding. (#1467)
