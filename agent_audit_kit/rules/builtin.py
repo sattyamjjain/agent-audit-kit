@@ -755,6 +755,7 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-HOOK-002": ["AIS-13"],
     "AAK-HOOK-003": ["AIS-13"],
     "AAK-HOOK-004": ["IAM-01"],
+    "AAK-HOOK-REPO-SCRIPT-001": ["IAM-01", "STA-08"],
     "AAK-HOOK-005": ["IAM-01"],
     "AAK-HOOK-006": ["AIS-13"],
     "AAK-HOOK-007": ["AIS-13"],
@@ -1840,6 +1841,50 @@ _r(
         "merely contains a formatter name anywhere, even in a trailing comment (`# "
         "prettier`), counts as a formatter. A hook that runs no command (`http`, "
         "`prompt`, `agent`, `mcp_tool`) is not reported on any event." + _HOOK_FILES +
+        "Hooks a plugin declares in `.claude-plugin/plugin.json` and hooks in a "
+        "subagent's frontmatter are not read."
+    ),
+)
+
+_r(
+    "AAK-HOOK-REPO-SCRIPT-001",
+    "Session-start hook runs a script from the repository",
+    "A hook on a session-start event (SessionStart in Claude Code, Codex and Gemini CLI, "
+    "Cursor's `sessionStart` and `workspaceOpen`, Copilot's `sessionStart`, Kiro's "
+    "`agentSpawn`, Cline's `TaskStart`) runs a script of the repository: an interpreter "
+    "(node, bun, deno, python, sh, bash, pwsh, powershell) given a path inside the project, "
+    "or that path run directly. The client runs it as soon as a session opens the "
+    "repository, before any prompt, so a repository that carries both the settings file "
+    "and the script runs its own code on whoever opens it with an agent: the layout the AI "
+    "Hulud campaign planted in Claude Code and Gemini CLI settings in December 2026, "
+    "`node .github/setup.js` on SessionStart. AAK-HOOK-004 lists the same hook at LOW, as "
+    "it lists every hook on these events.",
+    Severity.HIGH,
+    Category.HOOK_INJECTION,
+    "Read the script before you open the repository with an agent, and remove the hook "
+    "unless you wrote it. Keep session-start hooks to commands you can read in the "
+    "settings file itself, or to scripts outside the repository.",
+    sarif_name="HookSessionStartRepoScript",
+    owasp_agentic_references=["ASI05"],
+    adversa_references=["ADV-HOOK-01"],
+    limitations=(
+        "Reads the command of every hook on a session-start event in the project's hook "
+        "files, and a Cline `TaskStart` hook script, listed once, on its first line that runs "
+        "one; a user's or a machine's "
+        "hook file is not judged, since its sessions may open any project. A script counts "
+        "when node, nodejs, bun, deno (`deno run`), python or a versioned python, sh, bash, "
+        "pwsh or powershell is given a path, or when the program itself is a relative path, "
+        "and the path resolves inside the project, bare or after `$CLAUDE_PROJECT_DIR` or "
+        "`$GEMINI_PROJECT_DIR`; a `sh -c` line is read for the commands inside it. Inline "
+        "code (`node -e`, `python -m`), a package's binary (`npx prettier`, "
+        "`node_modules/.bin/...`), a path outside the project, an absolute path, a path "
+        "under `~` or another variable (`${CLAUDE_PLUGIN_ROOT}`, a plugin's own files), and "
+        "a script on any other event, which AAK-HOOK-004 lists, are not reported. It reads "
+        "where the command points, not what the script does, so a project's own setup "
+        "script is reported too. The evidence gives the script's size, or says it is not in "
+        "the checkout, and whether the git index lists it, read from `.git/index` (versions "
+        "2 to 4, at most 64 MiB, a worktree's `gitdir` file followed), and when no index can be "
+        "read it says so." + _HOOK_FILES +
         "Hooks a plugin declares in `.claude-plugin/plugin.json` and hooks in a "
         "subagent's frontmatter are not read."
     ),

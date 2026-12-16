@@ -219,7 +219,9 @@ def test_a_cline_payload_on_line_3_is_reported_on_line_3() -> None:
 
 def test_a_cline_script_is_listed_once_for_hook_004_and_never_counted_for_007(tmp_path: Path) -> None:
     _write(tmp_path, ".clinerules/hooks/TaskStart", "#!/bin/sh\n" + "".join(f"./step{i}.sh\n" for i in range(40)))
-    assert _ids(tmp_path)[".clinerules/hooks/TaskStart"] == [("AAK-HOOK-004", 2)]
+    # A TaskStart script that runs scripts of the repository is listed once by
+    # AAK-HOOK-REPO-SCRIPT-001 too (2026-12-16), on the first such line.
+    assert sorted(_ids(tmp_path)[".clinerules/hooks/TaskStart"]) == [("AAK-HOOK-004", 2), ("AAK-HOOK-REPO-SCRIPT-001", 2)]
 
 
 @pytest.mark.parametrize("name", ["PreToolUse.sh", "README.md", ".gitkeep", "hooks.json"])

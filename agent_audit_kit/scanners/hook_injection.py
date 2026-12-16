@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import re
 import shlex
+import stat
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any, Iterator, NamedTuple, Sequence
 
@@ -19,6 +20,7 @@ from agent_audit_kit.scanners._helpers import (
     iter_hook_handlers,
     loads_json,
     make_finding,
+    read_bytes_capped,
     read_text_capped,
     read_text_refusing,
     url_readings,
@@ -1156,7 +1158,7 @@ def scan(
     sources = _sources(project_root, include_user_config, scanned_files, False, surface_scope, tree)
     for rel_path, raw_text, hooks, dialect in sources:
         if hooks:
-            findings.extend(_scan_hooks(rel_path, raw_text, hooks, dialect))
+            findings.extend(_scan_hooks(rel_path, raw_text, hooks, dialect, _project_of(project_root, rel_path)))
     if tree is not None:
         findings.extend(_component_findings(project_root, tree, scanned_files))
     # Every other client's hook file at the project root, in its own dialect, then
@@ -1171,22 +1173,211 @@ def scan(
         )
     for hook_file in hook_files:
         scanned_files.add(hook_file.display)
+        root = _project_of(project_root, hook_file.display)
         if hook_file.dialect == "cline-hook-script":
-            findings.extend(_script_findings(hook_file))
+            findings.extend(_script_findings(hook_file, root))
         elif hook_file.handlers:
-            findings.extend(_handler_findings(hook_file.display, hook_file.text, hook_file.handlers, hook_file.dialect))
+            findings.extend(_handler_findings(
+                hook_file.display, hook_file.text, hook_file.handlers, hook_file.dialect, root))
     return findings, scanned_files
 
 
-def _scan_hooks(rel_path: str, raw_text: str, hooks: Any, dialect: str = "claude-settings") -> list[Finding]:
+def _project_of(project_root: Path, shown: str) -> Path | None:
+    """The project root for a hook file of the project, None for a user's or a
+    machine's file (shown absolute, or under `~`)."""
+    if not shown or shown.startswith("~") or Path(shown).is_absolute() or re.match(r"^[A-Za-z]:[\\/]", shown):
+        return None
+    return project_root
+
+
+# --- AAK-HOOK-REPO-SCRIPT-001: a session-start hook that runs a script of the repository -----
+
+# Interpreters a hook names before the script it runs, and the options that hand them code
+# instead of a file (`node -e`, `sh -c`, `python -m pkg`), after which no path is read.
+_SCRIPT_INTERPRETERS = frozenset({"node", "nodejs", "bun", "deno", "python", "python3", "sh", "bash", "pwsh",
+                                  "powershell"})
+_VERSIONED_PYTHON = re.compile(r"python3?(?:\.\d+)?")
+_INLINE_OPTIONS = frozenset({"-e", "--eval", "-p", "--print", "-c", "-m", "-Command", "-command", "-EncodedCommand",
+                             "-encodedcommand"})
+# Options of these interpreters that take a value, so the value is no script.
+_VALUED_OPTIONS = frozenset({"-r", "--require", "--import", "--loader", "--env-file", "-W", "-X", "--config",
+                             "-ExecutionPolicy", "-executionpolicy"})
+# How a hook names the project in a path the client resolves (`"$CLAUDE_PROJECT_DIR"/x.js`).
+_PROJECT_DIR_PREFIX = re.compile(r"^(?:\$\{?(?:CLAUDE_PROJECT_DIR|GEMINI_PROJECT_DIR)\}?|\.)/")
+# The git index read to say whether git tracks the script: a cap, and one parse per file.
+_INDEX_MAX_BYTES = 64 * 1024 * 1024
+_INDEXES: dict[tuple[str, int, int], frozenset[str] | None] = {}
+
+
+def _script_word(words: list[str]) -> str | None:
+    """The file a simple command runs: the script an interpreter is given, or the
+    program itself when it is a path (`./setup.sh`, `.github/setup.sh`)."""
+    index = _verb_index(words)
+    if index is None:
+        return None
+    program, args = words[index], words[index + 1:]
+    name = program.replace("\\", "/").rsplit("/", 1)[-1].lower().removesuffix(".exe")
+    if name not in _SCRIPT_INTERPRETERS and not _VERSIONED_PYTHON.fullmatch(name):
+        return program if "/" in program.replace("\\", "/") else None
+    if name == "deno" or (name == "bun" and args[:1] == ["run"]):
+        if args[:1] != ["run"]:
+            return None
+        args = args[1:]
+    skip = False
+    for word in args:
+        if skip:
+            skip = False
+            continue
+        if word in _INLINE_OPTIONS:
+            return None
+        if word in ("-File", "-file", "-f") and name in ("pwsh", "powershell"):
+            continue
+        if word in _VALUED_OPTIONS:
+            skip = True
+            continue
+        if word.startswith("-"):
+            continue
+        return word
+    return None
+
+
+def _git_tracks(root: Path, script: Path) -> bool | None:
+    """Does the git index of the repository holding `root` list `script`? None when no
+    index can be read (no repository, an index over `_INDEX_MAX_BYTES`, a format this
+    does not read)."""
+    top = next((d for d in (root, *list(root.parents)[:16]) if (d / ".git").exists()), None)
+    if top is None:
+        return None
+    dot = top / ".git"
+    try:
+        if dot.is_file():  # a worktree or a submodule: `gitdir: <path>`
+            m = re.match(r"gitdir:\s*(\S.*)", read_text_capped(dot, 4096).strip())
+            if not m:
+                return None
+            git_dir = Path(m.group(1).strip())
+            git_dir = git_dir if git_dir.is_absolute() else top / git_dir
+        else:
+            git_dir = dot
+        paths = _index_paths(git_dir)
+        relative = script.resolve().relative_to(top.resolve()).as_posix()
+    except (OSError, ValueError):
+        return None
+    return None if paths is None else relative in paths
+
+
+def _index_paths(git_dir: Path) -> frozenset[str] | None:
+    """The paths a git index (`<git dir>/index`, versions 2 to 4) lists, or None."""
+    index = git_dir / "index"
+    try:
+        st = index.stat()
+    except OSError:
+        return None
+    if not stat.S_ISREG(st.st_mode):
+        return None
+    key = (str(index), st.st_mtime_ns, st.st_size)
+    if key in _INDEXES:
+        return _INDEXES[key]
+    try:
+        data = read_bytes_capped(index, _INDEX_MAX_BYTES)
+        config = read_text_capped(git_dir / "config", 65_536) if (git_dir / "config").is_file() else ""
+    except OSError:
+        return None
+    hash_size = 32 if re.search(r"objectformat\s*=\s*sha256", config, re.I) else 20
+    if len(_INDEXES) > 8:
+        _INDEXES.clear()
+    _INDEXES[key] = paths = _parse_index(data, hash_size)
+    return paths
+
+
+def _parse_index(data: bytes, hash_size: int) -> frozenset[str] | None:
+    """Git's index format: a `DIRC` header, then one entry per path. Versions 2 and 3
+    pad each entry to a multiple of eight bytes; version 4 writes each path as the
+    number of bytes to drop from the previous one and the rest."""
+    if data[:4] != b"DIRC" or len(data) < 12:
+        return None
+    version, count = int.from_bytes(data[4:8], "big"), int.from_bytes(data[8:12], "big")
+    if version not in (2, 3, 4):
+        return None
+    paths: list[str] = []
+    pos, previous, fixed = 12, b"", 40 + hash_size + 2
+    try:
+        for _ in range(count):
+            flags = int.from_bytes(data[pos + fixed - 2:pos + fixed], "big")
+            head = fixed + (2 if version >= 3 and flags & 0x4000 else 0)
+            start = pos + head
+            if version == 4:
+                byte = data[start]
+                start += 1
+                drop = byte & 0x7F
+                while byte & 0x80:
+                    byte = data[start]
+                    start += 1
+                    drop = ((drop + 1) << 7) | (byte & 0x7F)
+                end = data.index(b"\0", start)
+                name = previous[:len(previous) - drop] + data[start:end]
+                pos = end + 1
+            else:
+                end = data.index(b"\0", start)
+                name = data[start:end]
+                pos += (head + len(name) + 8) // 8 * 8
+            previous = name
+            paths.append(name.decode("utf-8", "replace"))
+    except (IndexError, ValueError):
+        return None
+    return frozenset(paths)
+
+
+def _repo_script_findings(
+    rel_path: str, raw_text: str, event_name: str, command: str, root: Path | None, label: str | None,
+    line: int | None = None,
+) -> list[Finding]:
+    """AAK-HOOK-REPO-SCRIPT-001 for one session-start hook command: the scripts of the
+    repository it runs, each found once."""
+    if root is None or event_name not in _hook_dialects.SESSION_START_EVENTS:
+        return []
+    findings: list[Finding] = []
+    base = root.resolve()
+    seen: set[Path] = set()
+    for words in _simple_commands(command):
+        word = _script_word(words)
+        if not word or word.startswith(("~", "/")) or re.match(r"^[A-Za-z]:[\\/]", word):
+            continue
+        relative = _PROJECT_DIR_PREFIX.sub("", word.replace("\\", "/"), count=1)
+        if relative.startswith("$") or "node_modules/.bin/" in "/" + relative:
+            continue  # another variable's path, or a package's binary
+        target = (base / relative).resolve()
+        if target == base or base not in target.parents or target in seen:
+            continue
+        seen.add(target)
+        shown_rel = target.relative_to(base).as_posix()
+        try:
+            size = f"{target.stat().st_size} bytes" if target.is_file() else "not in the checkout"
+        except OSError:
+            size = "not readable"
+        tracked = _git_tracks(base, target) if target.is_file() else None
+        state = {True: "tracked by git", False: "not tracked by git", None: "git tracking not read"}[tracked]
+        findings.append(_make_finding(
+            "AAK-HOOK-REPO-SCRIPT-001", rel_path,
+            f"Event '{label or event_name}': `{command}` runs {shown_rel} from the repository ({size}, {state}) "
+            "when a session starts, before any prompt, so opening the repository runs its code",
+            line if line is not None else _find_line_number(raw_text, event_name),
+        ))
+    return findings
+
+
+def _scan_hooks(rel_path: str, raw_text: str, hooks: Any, dialect: str = "claude-settings",
+                root: Path | None = None) -> list[Finding]:
     """Every AAK-HOOK finding for one file's ``hooks`` block."""
-    return _handler_findings(rel_path, raw_text, list(iter_hook_handlers(hooks)), dialect)
+    return _handler_findings(rel_path, raw_text, list(iter_hook_handlers(hooks)), dialect, root)
 
 
 def _handler_findings(
-    rel_path: str, raw_text: str, handlers: Sequence[tuple[str, dict[str, Any]]], dialect: str
+    rel_path: str, raw_text: str, handlers: Sequence[tuple[str, dict[str, Any]]], dialect: str,
+    root: Path | None = None,
 ) -> list[Finding]:
-    """Every AAK-HOOK finding for one file's handlers, read as `dialect`'s client reads them."""
+    """Every AAK-HOOK finding for one file's handlers, read as `dialect`'s client reads them.
+    `root` is the project a project file's relative paths resolve in, None for a user's
+    or a machine's file, whose session may open any project."""
     findings: list[Finding] = []
 
     # AAK-HOOK-007: Excessive hook count. Handlers of any type are counted, not
@@ -1209,6 +1400,7 @@ def _handler_findings(
             # `commandWindows`) is named in the evidence, beside the event.
             label = event_name if field == "command" else f"{event_name} ({field})"
             findings.extend(_command_findings(rel_path, raw_text, event_name, command, events=events, label=label))
+            findings.extend(_repo_script_findings(rel_path, raw_text, event_name, command, root, label))
         # Not an `elif`: Claude Code runs an `http` handler as http whatever else
         # it carries, so a decoy `"command": "true"` beside the `url` hid it.
         if handler.get("type") == "http":
@@ -1216,7 +1408,7 @@ def _handler_findings(
     return findings
 
 
-def _script_findings(hook_file: _hook_dialects.HookFile) -> list[Finding]:
+def _script_findings(hook_file: _hook_dialects.HookFile, root: Path | None = None) -> list[Finding]:
     """The AAK-HOOK findings for a Cline hook script, a file Cline runs on the event
     it is named for.
 
@@ -1228,10 +1420,17 @@ def _script_findings(hook_file: _hook_dialects.HookFile) -> list[Finding]:
     """
     findings: list[Finding] = []
     event = hook_file.path.name
+    repo_script: list[Finding] = []
     for number, command in hook_file.lines:
         findings.extend(_command_findings(
             hook_file.display, hook_file.text, event, command, events=frozenset(), line=number,
         ))
+        if not repo_script:
+            # Once a script: the script is the repository's own code already, as
+            # AAK-HOOK-004 lists it once.
+            repo_script = _repo_script_findings(hook_file.display, hook_file.text, event, command, root, None,
+                                                number)[:1]
+    findings.extend(repo_script)
     lines = hook_file.lines
     if (lines and event in _hook_dialects.SENSITIVE_EVENTS["cline-hook-script"]
             and not any(_is_formatting_tool(command) for _, command in lines)):

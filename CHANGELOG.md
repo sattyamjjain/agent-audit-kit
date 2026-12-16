@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- AAK-MALICIOUS-RELEASE-001 now reads git references. A requirements line, a pyproject dependency, a uvx or npx launch or a lockfile that installs from a commit the bundled feed lists is reported, by full SHA or by a prefix of 7 or more characters. The first entry is zotero-mcp-server. On 10 December 2026 a hijacked maintainer account pushed release commits that ran a dropper before any zotero-mcp command, serve included. PyPI removed 0.18.1 that day and refused the 0.18.2 upload, so 0.18.2 shipped only from GitHub and GHCR. On 0.7.7 a requirements line installing the v0.18.2 tag from GitHub got no finding. (#1467)
+- AAK-HOOK-REPO-SCRIPT-001 reports a session-start hook that runs a script from the repository, the layout the AI Hulud campaign planted in Claude Code and Gemini CLI settings in December 2026. (#1467)
+
+### Security
+
+- AAK-MCP-ATLASSIAN-CVE-2026-152979-001 (CRITICAL): mcp-atlassian from 0.22.0 below 0.23.1. AAK-MCP-ATLASSIAN-CVE-2026-152952-001 (CRITICAL): mcp-atlassian from 0.13.1 below 0.24.1. The fixes shipped in August and November 2026; NVD published the records on 15 December 2026. Six more rules cover the other fix releases of mcp-atlassian's 36 records of 15 December: AAK-MCP-ATLASSIAN-CVE-2026-152967-001 (HIGH, from 0.22.0 below 0.24.0), AAK-MCP-ATLASSIAN-CVE-2026-152950-001 (LOW, from 0.3.1 below 0.24.2), AAK-MCP-ATLASSIAN-CVE-2026-152944-001 (HIGH, six records below 0.24.5), AAK-MCP-ATLASSIAN-CVE-2026-152943-001 (MEDIUM, 0.24.5), AAK-MCP-ATLASSIAN-CVE-2026-152937-001 (MEDIUM, from 0.1.12 below 0.24.7) and AAK-MCP-ATLASSIAN-CVE-2026-152936-001 (MEDIUM, eight records below 0.24.8). Each reads PyPI and the `ghcr.io/sooperset/mcp-atlassian` image, and a finding names only the records the stated release or tag has. Eleven records fixed in 0.24.1 join AAK-MCP-ATLASSIAN-CVE-2026-124503-001, which now reports from 0.3.1, and two fixed in 0.24.9 join AAK-MCP-ATLASSIAN-CVE-2026-149066-001. (#1467)
+- AAK-MCP-ORBIT-CVE-2026-152634-001 (CRITICAL): Schmitech ORBIT's `schmitech/orbit-*` images at tags 1.x and 2.19.0 to 2.23.2, and orbit-ollama's `latest`, where a spoofed Host header reaches ORBIT's `/mcp` endpoint and admin routes (CVE-2026-152634) and an operator runs host commands by registering a stdio MCP server (CVE-2026-152636). ORBIT numbered its fixed release 2.3.1, below the affected 2.19.1, so the rule reads two tag spans. (#1467)
+- AAK-MCP-OKTA-CVE-2026-135413-001 (MEDIUM): PyPI `okta-mcp-server` below 1.1.9, where Okta System Log fields reach the model with no content boundary (CVE-2026-135413). Two context-mode records, CVE-2026-150231 and CVE-2026-150232, join AAK-MCP-CONTEXTMODE-CVE-2026-147799-001 from 0.9.18. (#1467)
+- Nineteen more records of 15 and 16 December need no new rule; CHANGELOG.cves.md says what reports each. After `aak update` AAK-KNOWN-VULN-001 reports three mcp-atlassian records off its MCP path (CVE-2026-152960, CVE-2026-152968 and CVE-2026-152969) and nono's CVE-2026-152880; the bundled feed already reports Network-AI's CVE-2026-64623 and CVE-2026-64622; nothing reports ORBIT's CVE-2026-152635, Flowise's CVE-2026-151542, LiteLLM's CVE-2026-149240, stakpak's CVE-2026-153064 or AstrBot's CVE-2026-152752, each off its project's MCP path with no package NVD names; Eclipse Theia's CVE-2026-135219 and seven Loom for AWS records, CVE-2026-150478 to CVE-2026-150484, are out of scope. (#1467)
+
 ## [0.7.7] - 2026-12-15
 
 ### Added

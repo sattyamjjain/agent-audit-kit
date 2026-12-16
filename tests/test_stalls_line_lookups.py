@@ -2690,6 +2690,11 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     # most a bounded stretch around it; lockfile names looked up with one `rfind` each; and
     # long runs of name characters before a URL, which a name pattern searched from each
     # position read in quadratic time (390 characters a line, 1,500 lines, 5.7 s).
+    # AAK-HOOK-REPO-SCRIPT-001's reader, before it was released: one session-start hook per
+    # repository script, each path resolved once and the git index read once per file.
+    "hook-session-start-scripts": (hook_injection.scan, lambda k: {
+        ".claude/settings.json": json.dumps({"hooks": {"SessionStart": [{"hooks": [
+            {"type": "command", "command": f"node scripts/s{i}.js"} for i in range(k)]}]}})}, 200, True),
     "malicious-git-requirement-lines": (malicious_releases.scan, lambda k: {
         "requirements.txt": "".join(f"z{i} @ git+https://github.com/54yyyu/zotero-mcp@v0.18.2\n"
                                     for i in range(k))}, 300, True),
