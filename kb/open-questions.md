@@ -223,6 +223,10 @@ answered, record the answer as a decision and delete the question here.
   record is read there. Ask: Sattyam. Raised 2026-12-11 by sattyamjjain.
 - **When are the VS Code and Copilot Chat host-version readers scheduled?** Ask: Sattyam.
   Raised 2026-12-11 by sattyamjjain.
+- **Should the context-mode rule report 2.0.0 to 2.2.4 for CVE-2026-150232?** The record says fixed in
+  2.0.0, but its own second commit ships in 2.2.5, and 2.x checks no non-shell `ctx_execute` code
+  before then. The rule keeps the record's 2.0.0 and says so. Ask: Sattyam. Raised 2026-12-16 by
+  sattyamjjain.
 
 ## Watch items
 

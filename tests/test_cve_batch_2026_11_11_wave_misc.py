@@ -47,9 +47,15 @@ OUT_OF_SCOPE = ("CVE-2026-119613", "CVE-2026-123779", "CVE-2026-82436")
 # five MEDIUM ContextForge records fixed in 1.1.0 joined the ContextForge rule.
 CONTEXTFORGE_JOINED = ("CVE-2026-110178", "CVE-2026-110194", "CVE-2026-110195",
                        "CVE-2026-110199", "CVE-2026-94407")
+# On 2026-12-16 eleven mcp-atlassian records fixed in 0.24.1 joined the 124503 rule, which
+# then starts at 0.3.1, the earliest of them (tests/test_cve_batch_2026_12_16.py holds them).
+ATLASSIAN_JOINED = ["CVE-2026-152975", "CVE-2026-152962", "CVE-2026-152977", "CVE-2026-152961",
+                    "CVE-2026-152964", "CVE-2026-152978", "CVE-2026-152966", "CVE-2026-152976",
+                    "CVE-2026-152963", "CVE-2026-152965", "CVE-2026-152951"]
 LATER_REFERENCES = {
     AGENTSCOPE_PIN: ["CVE-2026-123022", "CVE-2026-123024"],
     CONTEXTFORGE_PIN: ["CVE-2026-18484", *CONTEXTFORGE_JOINED],
+    ATLASSIAN_PIN: ["CVE-2026-124503", *ATLASSIAN_JOINED],
 }
 # A later batch's rule reads the same releases: AAK-MCP-CONTEXTFORGE-CVE-2026-110279-001
 # (2026-11-14) reports 0.8.0 below 1.1.1, so the ContextForge fixtures' 1.0.11 and 1.1.0
@@ -57,9 +63,12 @@ LATER_REFERENCES = {
 # AAK-MCP-CONTEXTFORGE-CVE-2026-136657-001 (2026-12-02), 1.0.0 below 1.1.2, held by
 # tests/test_cve_batch_2026_12_02.py. AAK-MCP-ATLASSIAN-CVE-2026-149066-001 (2026-12-10) reports
 # mcp-atlassian below 0.24.9, on PyPI and on the image, so the 0.24.0 fixtures fire it too;
-# tests/test_cve_batch_2026_12_10_b.py holds that rule.
+# tests/test_cve_batch_2026_12_10_b.py holds that rule. The mcp-atlassian rules of 2026-12-16
+# report 0.24.0 too, for other records (tests/test_cve_batch_2026_12_16.py).
 LATER_RULES = {"AAK-MCP-CONTEXTFORGE-CVE-2026-110279-001", "AAK-MCP-CONTEXTFORGE-CVE-2026-136657-001",
-               "AAK-MCP-ATLASSIAN-CVE-2026-149066-001"}
+               "AAK-MCP-ATLASSIAN-CVE-2026-149066-001", "AAK-MCP-ATLASSIAN-CVE-2026-152952-001",
+               "AAK-MCP-ATLASSIAN-CVE-2026-152950-001", "AAK-MCP-ATLASSIAN-CVE-2026-152944-001",
+               "AAK-MCP-ATLASSIAN-CVE-2026-152937-001", "AAK-MCP-ATLASSIAN-CVE-2026-152936-001"}
 
 
 def _pins(scanned: Path) -> list:
@@ -95,11 +104,12 @@ def test_the_pins_are_the_ranges_the_artifacts_show() -> None:
     """AgentScope: 1.0.21 has no `agentscope.app`, 2.0.0 and 2.0.11 have the route, and
     there is no fix, so presence-only from 2.0.0, PyPI only. ContextForge: tool names
     unique per team and owner from 0.7.0, fixed in 1.1.0. mcp-atlassian: the
-    working-directory guard arrives in 0.22.0, and 0.24.1 adds MCP_ATLASSIAN_FILES_DIR.
+    working-directory guard arrives in 0.22.0, and 0.24.1 adds MCP_ATLASSIAN_FILES_DIR; the row
+    starts at 0.3.1 since 2026-12-16, when records fixed in 0.24.1 joined it.
     Where `latest` is fixed, a stated version is required."""
     assert _rows(AGENTSCOPE_PIN) == [(("agentscope",), None, (2, 0, 0), False, "py")]
     assert _rows(CONTEXTFORGE_PIN) == [(("mcp-contextforge-gateway",), (1, 1, 0), (0, 7, 0), True, "py")]
-    assert _rows(ATLASSIAN_PIN) == [(("mcp-atlassian",), (0, 24, 1), (0, 22, 0), True, "py")]
+    assert _rows(ATLASSIAN_PIN) == [(("mcp-atlassian",), (0, 24, 1), (0, 3, 1), True, "py")]
 
 
 def test_the_image_rows() -> None:
@@ -272,7 +282,8 @@ def test_contextforge_image_tags(tmp_path: Path, ref: str, fires: bool) -> None:
 
 
 @pytest.mark.parametrize(("version", "new", "older"), [
-    ("0.21.1", False, True),    # no upload guard at all: the 0.22.0 row's flaw
+    ("0.21.1", True, True),     # no upload guard at all: the 0.22.0 row's flaw; since
+                                # 2026-12-16 the rule reports 0.3.1 up for records that joined it
     ("0.22.0", True, False),    # validate_safe_path(file_path), boundary os.getcwd()
     ("0.23.1", True, False),
     ("0.24.0", True, False),    # 2026-11-08 10:06, five hours before the fix
