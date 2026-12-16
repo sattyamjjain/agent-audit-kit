@@ -341,6 +341,19 @@ def test_an_existing_entry_survives_a_run(feed: Path) -> None:
         '"generated_at": "2026-11-20T06:29:00Z"', f'"generated_at": {json.dumps(NOW_TEXT)}', 1)
 
 
+def test_the_git_list_survives_a_refresh_that_adds_an_entry(feed: Path) -> None:
+    """The bundled `git` entries (zotero-mcp's commits) are not advisories a refresh reads,
+    so a run that appends a takeover keeps the list, byte for byte, as it keeps `oci`."""
+    before = json.loads(feed.read_text())
+    assert [e["id"] for e in before["git"]] == ["ZOTERO-MCP-2026-12-10"]
+    git_text = feed.read_text()[feed.read_text().index('  "git": ['):]
+    outcome = script.refresh_bundled(feed, opener=_takeover_network(), now=NOW)
+    assert outcome.written
+    after = json.loads(feed.read_text())
+    assert after["git"] == before["git"] and after["oci"] == before["oci"]
+    assert feed.read_text().endswith(git_text)
+
+
 def test_no_change_leaves_every_byte_but_checked_at(feed: Path) -> None:
     """A quiet day adds no entry: `generated_at`, `source` and every entry stay as
     they were, and only `checked_at` records the check (2026-11-21: three quiet days

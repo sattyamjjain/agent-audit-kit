@@ -61,6 +61,10 @@ traps. Related pages: [releases](releases.md) (the 2-day freshness gate and the 
   `osv_entries(record)` byte for byte. Edit the JSON as text, minimally: re-dumping it reformats untouched
   lines. `advisories.json` is one line; when two branches change it, merge by content from git's three
   versions and write it back compact.
+- The malicious-release feed's `git` lane lists commits of a hijacked repository, bundled by hand: a
+  commit matches by full SHA or a unique prefix of 7 or more, a tag only once the repository deleted it
+  ([why](../decisions/2026-12-16-malicious-feed-git-lane.md)). List a commit a source names or one whose
+  files GitHub's API shows carrying the payload.
 - Seed notes come from the source article's own words, not the order's paraphrase. List only what the
   source calls malicious (ARTEX: two image repositories, not the six other publishers the article names)
   ([why](../decisions/2026-11-10-oci-whole-repository-entries.md)). Use a file hash only when a primary

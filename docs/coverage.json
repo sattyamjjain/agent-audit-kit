@@ -6718,6 +6718,45 @@
       "title": "Claude Code below 1.0.111 runs project code before the trust dialog (CVE-2025-59536)"
     },
     {
+      "category": "hook-injection",
+      "cosai_mcp": [],
+      "cve_references": [],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 9 - Risk Management",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [
+        "AML.T0050",
+        "AML.T0142"
+      ],
+      "nist_ai_600_1": [
+        "NIST-600-1-09"
+      ],
+      "nsa_mcp_csi": [
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)",
+        "Filter and monitor output pipelines and chained execution (p.12)"
+      ],
+      "owasp_agentic": [
+        "ASI05 Unexpected Code Execution (RCE)"
+      ],
+      "owasp_llm_2025": [],
+      "owasp_mcp": [],
+      "reference_provenance": {
+        "atlas_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived"
+      },
+      "rule_id": "AAK-HOOK-REPO-SCRIPT-001",
+      "severity": "high",
+      "title": "Session-start hook runs a script from the repository"
+    },
+    {
       "category": "transport-security",
       "cosai_mcp": [
         "MCP-T7"
@@ -11384,7 +11423,18 @@
         "MCP-T11"
       ],
       "cve_references": [
-        "CVE-2026-124503"
+        "CVE-2026-124503",
+        "CVE-2026-152951",
+        "CVE-2026-152961",
+        "CVE-2026-152962",
+        "CVE-2026-152963",
+        "CVE-2026-152964",
+        "CVE-2026-152965",
+        "CVE-2026-152966",
+        "CVE-2026-152975",
+        "CVE-2026-152976",
+        "CVE-2026-152977",
+        "CVE-2026-152978"
       ],
       "detection": "static",
       "eu_ai_act": [
@@ -11429,7 +11479,7 @@
       },
       "rule_id": "AAK-MCP-ATLASSIAN-CVE-2026-124503-001",
       "severity": "high",
-      "title": "mcp-atlassian 0.22.0 to 0.24.0: the attachment upload guard is the working directory, so a wide one passes any file"
+      "title": "mcp-atlassian from 0.3.1 below 0.24.1: flaws 0.24.1 fixed, among them an upload guard bounded by the working directory and project filters most tools skip"
     },
     {
       "category": "supply-chain",
@@ -11438,7 +11488,9 @@
         "MCP-T11"
       ],
       "cve_references": [
-        "CVE-2026-149066"
+        "CVE-2026-149066",
+        "CVE-2026-152929",
+        "CVE-2026-152930"
       ],
       "detection": "static",
       "eu_ai_act": [
@@ -11484,6 +11536,434 @@
       "rule_id": "AAK-MCP-ATLASSIAN-CVE-2026-149066-001",
       "severity": "medium",
       "title": "mcp-atlassian below 0.24.9: unencoded Confluence ids send authenticated REST requests to other sub-resources, by POST in read-only mode too"
+    },
+    {
+      "category": "supply-chain",
+      "cosai_mcp": [
+        "MCP-T1",
+        "MCP-T2",
+        "MCP-T11"
+      ],
+      "cve_references": [
+        "CVE-2026-152669",
+        "CVE-2026-152931",
+        "CVE-2026-152932",
+        "CVE-2026-152933",
+        "CVE-2026-152934",
+        "CVE-2026-152935",
+        "CVE-2026-152936",
+        "CVE-2026-152938"
+      ],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-12"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Sign and verify MCP messages (p.12)",
+        "Instrument for logging and detection (p.13)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI03 Identity and Privilege Abuse",
+        "ASI04 Agentic Supply Chain Vulnerabilities",
+        "ASI08 Cascading Failures"
+      ],
+      "owasp_llm_2025": [
+        "LLM03:2025",
+        "LLM10:2025"
+      ],
+      "owasp_mcp": [
+        "MCP04:2025 Software Supply Chain Attacks & Dependency Tampering",
+        "MCP07:2025 Insufficient Authentication & Authorization"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-MCP-ATLASSIAN-CVE-2026-152936-001",
+      "severity": "medium",
+      "title": "mcp-atlassian below 0.24.8: flaws 0.24.8 fixed, among them worker exhaustion and project filter bypasses"
+    },
+    {
+      "category": "supply-chain",
+      "cosai_mcp": [
+        "MCP-T11"
+      ],
+      "cve_references": [
+        "CVE-2026-152937"
+      ],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-12"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Sign and verify MCP messages (p.12)",
+        "Instrument for logging and detection (p.13)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI04 Agentic Supply Chain Vulnerabilities",
+        "ASI08 Cascading Failures"
+      ],
+      "owasp_llm_2025": [
+        "LLM03:2025",
+        "LLM10:2025"
+      ],
+      "owasp_mcp": [
+        "MCP04:2025 Software Supply Chain Attacks & Dependency Tampering"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-MCP-ATLASSIAN-CVE-2026-152937-001",
+      "severity": "medium",
+      "title": "mcp-atlassian from 0.1.12 below 0.24.7: a URL followed by dots in Markdown backtracks exponentially"
+    },
+    {
+      "category": "supply-chain",
+      "cosai_mcp": [
+        "MCP-T5",
+        "MCP-T11"
+      ],
+      "cve_references": [
+        "CVE-2026-152943"
+      ],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-04",
+        "NIST-600-1-12"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Sign and verify MCP messages (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI04 Agentic Supply Chain Vulnerabilities",
+        "ASI06 Memory & Context Poisoning"
+      ],
+      "owasp_llm_2025": [
+        "LLM02:2025",
+        "LLM03:2025"
+      ],
+      "owasp_mcp": [
+        "MCP04:2025 Software Supply Chain Attacks & Dependency Tampering",
+        "MCP10:2025 Context Injection & Over-Sharing"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-MCP-ATLASSIAN-CVE-2026-152943-001",
+      "severity": "medium",
+      "title": "mcp-atlassian 0.24.5: concurrent Confluence writes share one Markdown converter and mix content"
+    },
+    {
+      "category": "supply-chain",
+      "cosai_mcp": [
+        "MCP-T1",
+        "MCP-T2",
+        "MCP-T3",
+        "MCP-T11"
+      ],
+      "cve_references": [
+        "CVE-2026-152944",
+        "CVE-2026-152945",
+        "CVE-2026-152946",
+        "CVE-2026-152947",
+        "CVE-2026-152948",
+        "CVE-2026-152949"
+      ],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-12"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Sign and verify MCP messages (p.12)",
+        "Instrument for logging and detection (p.13)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI03 Identity and Privilege Abuse",
+        "ASI04 Agentic Supply Chain Vulnerabilities",
+        "ASI08 Cascading Failures"
+      ],
+      "owasp_llm_2025": [
+        "LLM03:2025",
+        "LLM05:2025",
+        "LLM10:2025"
+      ],
+      "owasp_mcp": [
+        "MCP04:2025 Software Supply Chain Attacks & Dependency Tampering",
+        "MCP05:2025 Command Injection & Execution",
+        "MCP07:2025 Insufficient Authentication & Authorization"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-MCP-ATLASSIAN-CVE-2026-152944-001",
+      "severity": "high",
+      "title": "mcp-atlassian below 0.24.5: flaws 0.24.5 fixed, among them stalling Markdown patterns and HTTP transports with no Host check"
+    },
+    {
+      "category": "supply-chain",
+      "cosai_mcp": [
+        "MCP-T1",
+        "MCP-T2",
+        "MCP-T11"
+      ],
+      "cve_references": [
+        "CVE-2026-152950"
+      ],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-12"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Sign and verify MCP messages (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI03 Identity and Privilege Abuse",
+        "ASI04 Agentic Supply Chain Vulnerabilities"
+      ],
+      "owasp_llm_2025": [
+        "LLM03:2025"
+      ],
+      "owasp_mcp": [
+        "MCP04:2025 Software Supply Chain Attacks & Dependency Tampering",
+        "MCP07:2025 Insufficient Authentication & Authorization"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-MCP-ATLASSIAN-CVE-2026-152950-001",
+      "severity": "low",
+      "title": "mcp-atlassian from 0.3.1 below 0.24.2: epic lookups and parent fields pass JIRA_PROJECTS_FILTER"
+    },
+    {
+      "category": "supply-chain",
+      "cosai_mcp": [
+        "MCP-T3",
+        "MCP-T11"
+      ],
+      "cve_references": [
+        "CVE-2026-152952"
+      ],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 9 - Risk Management",
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-12"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)",
+        "Sign and verify MCP messages (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI02 Tool Misuse and Exploitation",
+        "ASI04 Agentic Supply Chain Vulnerabilities"
+      ],
+      "owasp_llm_2025": [
+        "LLM03:2025",
+        "LLM05:2025",
+        "LLM06:2025"
+      ],
+      "owasp_mcp": [
+        "MCP04:2025 Software Supply Chain Attacks & Dependency Tampering",
+        "MCP05:2025 Command Injection & Execution"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-MCP-ATLASSIAN-CVE-2026-152952-001",
+      "severity": "critical",
+      "title": "mcp-atlassian from 0.13.1 below 0.24.1: confluence_download_attachment sends the caller's attachment id, or an off-site link, with the server's credentials"
+    },
+    {
+      "category": "supply-chain",
+      "cosai_mcp": [
+        "MCP-T5",
+        "MCP-T11"
+      ],
+      "cve_references": [
+        "CVE-2026-152967"
+      ],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 9 - Risk Management",
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-04",
+        "NIST-600-1-12"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)",
+        "Sign and verify MCP messages (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI02 Tool Misuse and Exploitation",
+        "ASI04 Agentic Supply Chain Vulnerabilities"
+      ],
+      "owasp_llm_2025": [
+        "LLM02:2025",
+        "LLM03:2025",
+        "LLM06:2025"
+      ],
+      "owasp_mcp": [
+        "MCP04:2025 Software Supply Chain Attacks & Dependency Tampering",
+        "MCP10:2025 Context Injection & Over-Sharing"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-MCP-ATLASSIAN-CVE-2026-152967-001",
+      "severity": "high",
+      "title": "mcp-atlassian from 0.22.0 below 0.24.0: jira_add_comment posts an internal note where the customer sees it"
+    },
+    {
+      "category": "supply-chain",
+      "cosai_mcp": [
+        "MCP-T1",
+        "MCP-T2",
+        "MCP-T11"
+      ],
+      "cve_references": [
+        "CVE-2026-152979"
+      ],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-12"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Sign and verify MCP messages (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI03 Identity and Privilege Abuse",
+        "ASI04 Agentic Supply Chain Vulnerabilities"
+      ],
+      "owasp_llm_2025": [
+        "LLM03:2025"
+      ],
+      "owasp_mcp": [
+        "MCP04:2025 Software Supply Chain Attacks & Dependency Tampering",
+        "MCP07:2025 Insufficient Authentication & Authorization"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-MCP-ATLASSIAN-CVE-2026-152979-001",
+      "severity": "critical",
+      "title": "mcp-atlassian from 0.22.0 below 0.23.1: the SSE endpoints skip the transport's authentication gate"
     },
     {
       "category": "supply-chain",
@@ -14495,7 +14975,9 @@
         "CVE-2026-147797",
         "CVE-2026-147798",
         "CVE-2026-147799",
-        "CVE-2026-147800"
+        "CVE-2026-147800",
+        "CVE-2026-150231",
+        "CVE-2026-150232"
       ],
       "detection": "static",
       "eu_ai_act": [
@@ -14540,7 +15022,7 @@
       },
       "rule_id": "AAK-MCP-CONTEXTMODE-CVE-2026-147799-001",
       "severity": "high",
-      "title": "context-mode from 0.9.18 below 2.0.0: Bash deny rules skipped, an SSRF guard bypass, hook code loading and command injection, session prompt injection and a project boundary bypass"
+      "title": "context-mode from 0.9.18 below 2.0.0: Bash deny rules skipped or matched loosely, interpreters taken from the project, an SSRF guard bypass, hook code loading and command injection, session prompt injection and a project boundary bypass"
     },
     {
       "category": "supply-chain",
@@ -23714,6 +24196,57 @@
     {
       "category": "supply-chain",
       "cosai_mcp": [
+        "MCP-T4",
+        "MCP-T11"
+      ],
+      "cve_references": [
+        "CVE-2026-135413"
+      ],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 9 - Risk Management",
+        "Art. 10 - Data Governance",
+        "Art. 13 - Transparency",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-12"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Sign and verify MCP messages (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI01 Agent Goal Hijack",
+        "ASI04 Agentic Supply Chain Vulnerabilities"
+      ],
+      "owasp_llm_2025": [
+        "LLM01:2025",
+        "LLM03:2025"
+      ],
+      "owasp_mcp": [
+        "MCP04:2025 Software Supply Chain Attacks & Dependency Tampering",
+        "MCP06:2025 Intent Flow Subversion"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-MCP-OKTA-CVE-2026-135413-001",
+      "severity": "medium",
+      "title": "okta-mcp-server below 1.1.9: Okta System Log fields reach the model with no content boundary, and destructive tools proceed without elicitation"
+    },
+    {
+      "category": "supply-chain",
+      "cosai_mcp": [
         "MCP-T1",
         "MCP-T2",
         "MCP-T3",
@@ -24058,6 +24591,65 @@
       "rule_id": "AAK-MCP-OPENHUMAN-CVE-2026-54140-001",
       "severity": "high",
       "title": "OpenHuman core image 0.54.0 to 0.57.11: remote MCP tool descriptions reach the model unfiltered"
+    },
+    {
+      "category": "supply-chain",
+      "cosai_mcp": [
+        "MCP-T1",
+        "MCP-T2",
+        "MCP-T3",
+        "MCP-T11"
+      ],
+      "cve_references": [
+        "CVE-2026-152634",
+        "CVE-2026-152636"
+      ],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 9 - Risk Management",
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-12"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)",
+        "Sign and verify MCP messages (p.12)",
+        "Filter and monitor output pipelines and chained execution (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI03 Identity and Privilege Abuse",
+        "ASI04 Agentic Supply Chain Vulnerabilities",
+        "ASI05 Unexpected Code Execution (RCE)"
+      ],
+      "owasp_llm_2025": [
+        "LLM03:2025",
+        "LLM05:2025"
+      ],
+      "owasp_mcp": [
+        "MCP04:2025 Software Supply Chain Attacks & Dependency Tampering",
+        "MCP05:2025 Command Injection & Execution",
+        "MCP07:2025 Insufficient Authentication & Authorization"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-MCP-ORBIT-CVE-2026-152634-001",
+      "severity": "critical",
+      "title": "ORBIT image tags 1.x and 2.19.0 to 2.23.2: a spoofed Host header reaches the /mcp endpoint and the admin routes, and operators run host commands"
     },
     {
       "category": "supply-chain",
@@ -39303,42 +39895,42 @@
       "agent-config": 26,
       "agentic-skill": 8,
       "composition": 3,
-      "hook-injection": 20,
+      "hook-injection": 21,
       "legal-compliance": 21,
       "mcp-config": 78,
       "mcp-server-card": 4,
       "secret-exposure": 27,
-      "supply-chain": 432,
+      "supply-chain": 442,
       "taint-analysis": 49,
       "tool-poisoning": 41,
       "transport-security": 27,
       "trust-boundary": 50
     },
     "by_cosai_mcp": {
-      "MCP-T1": 213,
+      "MCP-T1": 218,
       "MCP-T10": 7,
-      "MCP-T11": 340,
+      "MCP-T11": 350,
       "MCP-T12": 5,
-      "MCP-T2": 202,
-      "MCP-T3": 215,
-      "MCP-T4": 25,
-      "MCP-T5": 27,
+      "MCP-T2": 207,
+      "MCP-T3": 218,
+      "MCP-T4": 26,
+      "MCP-T5": 29,
       "MCP-T6": 6,
       "MCP-T7": 15,
       "MCP-T8": 10,
       "MCP-T9": 1
     },
     "by_eu_ai_act": {
-      "Art. 10 - Data Governance": 469,
-      "Art. 13 - Transparency": 46,
+      "Art. 10 - Data Governance": 479,
+      "Art. 13 - Transparency": 47,
       "Art. 14 - Human Oversight": 32,
-      "Art. 15 - Robustness & Security": 627,
-      "Art. 9 - Risk Management": 435
+      "Art. 15 - Robustness & Security": 638,
+      "Art. 9 - Risk Management": 440
     },
     "by_maestro": {
       "MAESTRO-L1": 7,
       "MAESTRO-L2": 3,
-      "MAESTRO-L3": 569,
+      "MAESTRO-L3": 580,
       "MAESTRO-L4": 136,
       "MAESTRO-L5": 9,
       "MAESTRO-L6": 21,
@@ -39349,7 +39941,7 @@
       "AML.T0011.000": 3,
       "AML.T0011.001": 4,
       "AML.T0029": 2,
-      "AML.T0050": 51,
+      "AML.T0050": 52,
       "AML.T0051": 20,
       "AML.T0051.001": 5,
       "AML.T0055": 23,
@@ -39365,95 +39957,95 @@
       "AML.T0110": 5,
       "AML.T0110.000": 18,
       "AML.T0132": 32,
-      "AML.T0142": 13,
+      "AML.T0142": 14,
       "AML.T0148": 1
     },
     "by_nist_ai_600_1": {
       "NIST-600-1-03": 1,
-      "NIST-600-1-04": 30,
+      "NIST-600-1-04": 32,
       "NIST-600-1-06": 5,
       "NIST-600-1-07": 31,
       "NIST-600-1-08": 2,
-      "NIST-600-1-09": 348,
-      "NIST-600-1-12": 482
+      "NIST-600-1-09": 349,
+      "NIST-600-1-12": 492
     },
     "by_nsa_mcp_csi": {
-      "Choose supported MCP projects when possible (p.10)": 465,
-      "Constrain and sandbox tool execution (p.11)": 410,
-      "Design for boundaries (p.10)": 624,
-      "Filter and monitor output pipelines and chained execution (p.12)": 210,
-      "Instrument for logging and detection (p.13)": 37,
-      "Scan local network for open or vulnerable MCP servers (p.14)": 562,
-      "Sign and verify MCP messages (p.12)": 589,
-      "Track and patch MCP related vulnerabilities (p.13)": 470,
-      "Validate parameters (p.11)": 414
+      "Choose supported MCP projects when possible (p.10)": 475,
+      "Constrain and sandbox tool execution (p.11)": 414,
+      "Design for boundaries (p.10)": 632,
+      "Filter and monitor output pipelines and chained execution (p.12)": 212,
+      "Instrument for logging and detection (p.13)": 40,
+      "Scan local network for open or vulnerable MCP servers (p.14)": 572,
+      "Sign and verify MCP messages (p.12)": 599,
+      "Track and patch MCP related vulnerabilities (p.13)": 480,
+      "Validate parameters (p.11)": 418
     },
     "by_owasp_agentic": {
-      "ASI01": 24,
-      "ASI02": 233,
-      "ASI03": 255,
-      "ASI04": 463,
-      "ASI05": 189,
-      "ASI06": 11,
+      "ASI01": 25,
+      "ASI02": 235,
+      "ASI03": 260,
+      "ASI04": 473,
+      "ASI05": 191,
+      "ASI06": 12,
       "ASI07": 43,
-      "ASI08": 22,
+      "ASI08": 25,
       "ASI09": 24,
       "ASI10": 8
     },
     "by_owasp_llm_2025": {
-      "LLM01:2025": 48,
-      "LLM02:2025": 94,
-      "LLM03:2025": 463,
+      "LLM01:2025": 49,
+      "LLM02:2025": 96,
+      "LLM03:2025": 473,
       "LLM04:2025": 1,
-      "LLM05:2025": 219,
-      "LLM06:2025": 248,
+      "LLM05:2025": 222,
+      "LLM06:2025": 250,
       "LLM07:2025": 1,
       "LLM08:2025": 2,
-      "LLM10:2025": 26
+      "LLM10:2025": 29
     },
     "by_owasp_mcp": {
       "MCP01:2025": 68,
       "MCP02:2025": 49,
       "MCP03:2025": 24,
-      "MCP04:2025": 342,
-      "MCP05:2025": 219,
-      "MCP06:2025": 6,
-      "MCP07:2025": 176,
+      "MCP04:2025": 352,
+      "MCP05:2025": 222,
+      "MCP06:2025": 7,
+      "MCP07:2025": 181,
       "MCP08:2025": 5,
       "MCP09:2025": 10,
-      "MCP10:2025": 27
+      "MCP10:2025": 29
     },
     "by_severity": {
-      "critical": 142,
-      "high": 357,
+      "critical": 145,
+      "high": 360,
       "info": 12,
-      "low": 44,
-      "medium": 251
+      "low": 45,
+      "medium": 255
     },
     "reference_provenance": {
       "cosai_mcp": {
-        "derived": 1066,
+        "derived": 1092,
         "reviewed": 0
       },
       "maestro": {
-        "derived": 818,
+        "derived": 829,
         "reviewed": 0
       },
       "mitre_atlas": {
-        "derived": 229,
+        "derived": 231,
         "reviewed": 0
       },
       "nist_ai_600_1": {
-        "derived": 899,
+        "derived": 912,
         "reviewed": 0
       },
       "owasp_llm_2025": {
-        "derived": 1102,
+        "derived": 1123,
         "reviewed": 0
       }
     },
-    "total_cves_covered": 782,
-    "total_rules": 806
+    "total_cves_covered": 820,
+    "total_rules": 817
   },
   "tool": "agent-audit-kit"
 }

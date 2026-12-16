@@ -18,6 +18,279 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-16 (b, unreleased): 13 records the watcher has not filed, 1 left to the advisory feed, 5 not reported, 7 out of scope
+
+The 16 Dec work order names these records, published on 15 and 16 December, none of which the watcher
+has filed. Each is read on 2026-12-16 against NVD's API record (saved unedited under
+tests/fixtures/nvd_cna), its references, and the registries' and image tags' releases. None reaches
+an MCP surface of its project except where a line below says so, and none gets a pin. Each claim is
+measured in tests/test_cve_batch_2026_12_16_b.py, which also runs the watcher offline on the 13:
+with this section it files none.
+
+### CVE-2026-152635 (not filed): not reported
+
+**ORBIT's voice WebSocket record stays off the ORBIT rule.** VulnCheck's record (CVSS 3.1 7.3): before
+2.23.2, `/ws/voice/{adapter_name}` opens a voice session with no API key when the URL names the
+adapter. Read in each image's server layer: tags 1.0.0, 1.1.0, 1.2.0 and 2.19.1 have the keyless
+branch, which first ships in v2.1.1, and tag 2.3.1 has the fix (0bee4e58, the v2.23.2 release). The
+endpoint is not ORBIT's MCP surface, so under the 2026-11-11 own-MCP-code ruling it gets no pin, and
+NVD's record names no package, so `aak update` adds nothing for it.
+
+### Seven Loom for AWS records (not filed): out of scope
+
+**Loom for AWS ships only from its repository.** The AWS CNA's seven records (CVSS 3.1 5.5 to 6.8):
+authorization bypasses in agent configuration, invocation and the tool-server registry, fixed in tags
+1.8.4, 1.8.5, 1.9.0, 1.10.1 and 1.10.3. Loom is installed by `git clone` and its images are built into
+the deployer's own private registry: no PyPI or npm package carries it (PyPI's `loom` is another
+project) and no public image is published, so there is no coordinate a project declares. Projects
+installed only by `git clone` are out of scope. Reopens if Loom publishes a package or a public image.
+
+### CVE-2026-151542 (not filed): not reported
+
+**Flowise's enterprise organization API record needs no rule.** VulDB's record (CVSS 3.1 6.3): up to
+3.1.4, `OrganizationService.updateOrganization` takes no authorization check. Read in npm's tarballs,
+the code is the same from 3.0.1, and there is no fix: the project has ended. It is off Flowise's MCP
+path, and NVD's record names no package. Every affected release is already reported at HIGH, for
+another flaw, by the presence-only Flowise rule of 2026-11-11.
+
+### CVE-2026-149240 (not filed): not reported
+
+**LiteLLM's JVN record names no endpoint.** JPCERT/CC's record (CVSS 4.0 5.3): before 1.108.0, an
+authenticated user reads information of other tenants. It names no endpoint; two of LiteLLM's
+repository advisories fit its text and score, and both handlers are unscoped in the 1.106.6 wheel
+and scoped in 1.108.0, though 1.106.12, published after 1.108.0, is still unscoped. A proxy read off
+the MCP path goes to the advisory feed under the 2026-11-11 ruling, and NVD's record names no
+package, so `aak update` adds nothing for it.
+
+### CVE-2026-153064 (not filed): not reported
+
+**stakpak's auto-approve record has no fix.** VulDB's record (CVSS 3.1 5.3): up to 0.3.88,
+`AutoApproveManager::new` fails open. The code fails open from v0.2.0 and approves `run_command`
+from v0.2.28; v0.3.88, the newest release and the `latest` of `ghcr.io/stakpak/agent`, has no fix.
+It is the agent's own approval policy, off any MCP path, and NVD's record names no package.
+
+### CVE-2026-152880 (not filed): left to the advisory feed
+
+**nono's record is left to the feed.** VulnCheck's record (CVSS 3.1 3.1): through 0.83.0,
+`enforce_official_pack_status` skips the registry's yank checks for packs installed under the legacy
+namespace. There is no fixed release. It names `pkg:cargo/nono-cli`, so after `aak update`
+AAK-KNOWN-VULN-001 reports `nono-cli` through 0.83.0 in a Cargo.lock, measured on 0.83.0.
+
+### CVE-2026-152752 (not filed): not reported
+
+**AstrBot's provider record is LOW, local and disputed.** VulDB's record (CVSS 3.1 2.5): up to 4.30.4,
+`_resolve_using_provider` follows a setting a local user controls. The setting ships from 4.28.0, and
+4.30.5, published on 16 December, is unchanged, so there is no fix. The vendor disputes it, it is off
+AstrBot's MCP path, and NVD's record names no package. The AstrBot pin's 4.25.3 floor stays: this is
+another flaw.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-152635 | 7.3 | ORBIT (`schmitech/orbit-*` images) | **Not reported**: the voice WebSocket, off the MCP path; NVD names no package. No pin; the ORBIT image rule's floor is for its MCP records. | not filed |
+| CVE-2026-150479 | 6.8 | Loom for AWS (installed by `git clone`) | **Out of scope**: installed only by `git clone`, its images built into the deployer's own registry. No pin; reopens with a registry package or a public image. | not filed |
+| CVE-2026-150484 | 6.8 | Loom for AWS (installed by `git clone`) | **Out of scope**: installed only by `git clone`, its images built into the deployer's own registry. No pin; reopens with a registry package or a public image. | not filed |
+| CVE-2026-150482 | 6.7 | Loom for AWS (installed by `git clone`) | **Out of scope**: installed only by `git clone`, its images built into the deployer's own registry. No pin; reopens with a registry package or a public image. | not filed |
+| CVE-2026-150478 | 6.5 | Loom for AWS (installed by `git clone`) | **Out of scope**: installed only by `git clone`, its images built into the deployer's own registry. No pin; reopens with a registry package or a public image. | not filed |
+| CVE-2026-150480 | 6.5 | Loom for AWS (installed by `git clone`) | **Out of scope**: installed only by `git clone`, its images built into the deployer's own registry. No pin; reopens with a registry package or a public image. | not filed |
+| CVE-2026-151542 | 6.3 | `flowise` (npm) | **Not reported** as this flaw: off the MCP path, no fix, and NVD names no package. Every affected release is reported for another flaw at HIGH by the presence-only Flowise rule of 2026-11-11. | not filed |
+| CVE-2026-150481 | 5.9 | Loom for AWS (installed by `git clone`) | **Out of scope**: installed only by `git clone`, its images built into the deployer's own registry. No pin; reopens with a registry package or a public image. | not filed |
+| CVE-2026-150483 | 5.5 | Loom for AWS (installed by `git clone`) | **Out of scope**: installed only by `git clone`, its images built into the deployer's own registry. No pin; reopens with a registry package or a public image. | not filed |
+| CVE-2026-149240 | 5.3 (4.0) | `litellm` (PyPI) | **Not reported**: NVD's record names no package and no endpoint; off the MCP path. No pin. | not filed |
+| CVE-2026-153064 | 5.3 | stakpak agent (crates.io, `ghcr.io/stakpak/agent`) | **Not reported**: no fixed release, off the MCP path; NVD names no package. No pin. | not filed |
+| CVE-2026-152880 | 3.1 | `nono-cli` (crates.io) | **Advisory feed, after `aak update`**: every release through 0.83.0, measured. No pin: no fixed release, off the MCP path. | not filed |
+| CVE-2026-152752 | 2.5 | AstrBot (`astrbot`, PyPI) | **Not reported**: LOW, local, disputed by the vendor and unfixed, off the MCP path; NVD names no package. No pin. | not filed |
+
+CVSS is NVD's CVSS 3.1 score from each record's CNA, or the CVSS 4.0 score where none is given.
+
+## 2026-12-16 (unreleased): 44 records, 5 filed as #1462 to #1466 and 39 the watcher has not filed, 23 pinned by new rules, 15 joined to existing rules, 5 left to the advisory feed, 1 out of scope, 10 new rules
+
+A dry run of the watcher with its caps lifted found these 44, all published on 15 December. It had
+filed five as #1462 to #1466 and held the rest behind its per-run cap. Each is read on 2026-12-16
+against NVD's API record (saved unedited under tests/fixtures/nvd_cna), the advisory it cites, and
+the shipped artifacts: every PyPI sdist of `mcp-atlassian` from 0.1.1 to 0.24.10, the npm tarballs
+of `network-ai`, `context-mode` and Theia's packages, the PyPI sdists of `okta-mcp-server`, and the
+server layer of each ORBIT image tag. "After `aak update`" below means a feed holding NVD's entries
+for these records; the bundled feed 0.7.7 ships holds the two Network-AI records and none of the
+others. Each claim is measured in tests/test_cve_batch_2026_12_16.py, which also runs the watcher
+offline on the 44 records: with this section it files none.
+
+### 36 mcp-atlassian records, CVE-2026-152979 (#1462), CVE-2026-152952 (#1463) and CVE-2026-152975 (#1466) among them: pinned by new rules, joined to two, or left to the advisory feed
+
+**mcp-atlassian gets one pin per fix release.** VulnCheck published 35 records on sooperset's MCP
+server for Jira and Confluence on 15 December and VulDB one, each citing a repository advisory, with
+fixes in eight releases from 0.23.1 to 0.24.9. Read in the sdists, comparing the last affected
+release with the fix release, and bisecting for the first release that ships each record's code
+where the record names no lower bound. Every row below names the release a record starts at, and a
+finding names only the records the stated release has. Image tags 0.8.0 to 0.24.10 are on GHCR,
+each labelled with its own release, and `latest` was the 0.24.10 digest on 2026-12-16, fixed, so
+every rule needs a stated version or tag.
+
+- 0.23.1 (cb2ceeba): the transport gate 0.22.0 added never matched GET /sse or POST /messages, so
+  with ALLOW_GLOBAL_CRED_FALLBACK on an unauthenticated SSE session runs tools with the operator's
+  credentials. `AAK-MCP-ATLASSIAN-CVE-2026-152979-001` (CRITICAL, CVSS 3.1 10.0), from 0.22.0.
+- 0.24.0 (e43fbee7, b03d3f8c): jira_add_comment posted Service Management internal notes in
+  public from 0.22.0. `AAK-MCP-ATLASSIAN-CVE-2026-152967-001` (HIGH).
+- 0.24.1 (23 commits): confluence_download_attachment's unvalidated `attachment_id` and absolute
+  download links. `AAK-MCP-ATLASSIAN-CVE-2026-152952-001` (CRITICAL, 9.6), from 0.13.1, where the
+  tool first ships. Eleven more records fixed in the same release join the existing upload-guard rule of
+  2026-11-11 (HIGH, below 0.24.1), which now starts at 0.3.1, the earliest of them: project filters most tools skip, attachment downloads that keep the session
+  off-origin, a link id in a path, secret headers logged at DEBUG, the ProForma API's redirects,
+  NAT64 addresses, header strings taken as authentication, JQL and CQL escaping the filter
+  wrapper, a rebound header host, allowlisted header URLs in external-auth mode, and the SSE
+  message endpoint answering other methods. The rule's own record is still named from 0.22.0, and
+  it still reads no image tag. CVE-2026-152965 is named from 0.23.0, where the external-auth mode
+  its text describes ships; the allowlist skip it bypasses dates from 0.18.1. CVE-2026-152966's
+  fix is partial against its own text: 0.24.1 still takes the header strings as authentication and
+  only warns when MCP_ALLOWED_URL_DOMAINS is unset.
+- 0.24.2 (545c31ca): epic lookups and parent fields pass JIRA_PROJECTS_FILTER, wherever the filter
+  exists (0.3.1). `AAK-MCP-ATLASSIAN-CVE-2026-152950-001` (LOW, 3.1); the advisory feed has no LOW,
+  so after `aak update` AAK-KNOWN-VULN-001 reports it at MEDIUM beside the rule.
+- 0.24.5 (5e86d413): six records, among them stalling Markdown patterns and HTTP transports that
+  check no Host or Origin header. `AAK-MCP-ATLASSIAN-CVE-2026-152944-001` (HIGH, the highest of
+  the six), from 0.1.2.
+- 0.24.6 (a423ea57): concurrent Confluence writes sharing one converter, in 0.24.5 alone.
+  `AAK-MCP-ATLASSIAN-CVE-2026-152943-001` (MEDIUM).
+- 0.24.7 (62e29536): MagicLink's URL pattern backtracking exponentially, from 0.1.12.
+  `AAK-MCP-ATLASSIAN-CVE-2026-152937-001` (MEDIUM). A pip install below 0.24.7 that resolves
+  pymdown-extensions 13 does not backtrack, and is reported all the same.
+- 0.24.8 (29518e3a): eight MEDIUM and LOW records, among them worker threads with no deadline and
+  issues reached past JIRA_PROJECTS_FILTER. `AAK-MCP-ATLASSIAN-CVE-2026-152936-001` (MEDIUM), from
+  0.1.12. VulDB's CVE-2026-152669 lists only 0.24.0 to 0.24.7; the comment tools' format check it
+  describes dates from 0.11.0, which is where the rule names it. The vendor's 0.24.8 fixes that
+  check; its converter still passes raw HTML and macros through in 0.24.10.
+- 0.24.9 (eb092ae5, the commit behind the 2026-12-10 rule on unencoded Confluence ids): two
+  records join that rule (MEDIUM). CVE-2026-152930 is named from 0.24.8, as its
+  record says, although its Jira half ships unchanged from 0.24.5.
+
+Three records stay with the advisory feed, off the MCP path: CVE-2026-152960 is in
+`scripts/oauth_authorize.py`, which only the sdist ships (its NVD record cites b0417334, the 0.22.0
+release commit; the fix is 1c501f5a in 0.24.1), CVE-2026-152969 in the `--oauth-setup` wizard's
+callback server, and CVE-2026-152968 in `ConfluenceFetcher` download methods no MCP tool calls (its
+code is the same at 0.21.1 and 0.22.0, the record's lower bound). NVD's records name
+`pkg:pypi/mcp-atlassian`, so after `aak update` AAK-KNOWN-VULN-001 reports all three, measured on
+0.24.0 and not on 0.24.1, and it reports the 32 pinned records VulnCheck published too, standing
+down where a rule's finding on the same line names the record. VulDB's record names no package.
+
+### CVE-2026-152634 (#1464) and CVE-2026-152636 (not filed): pinned by a new image rule
+
+**ORBIT's MCP endpoint reopens the 2026-12-10 ruling.** That ruling, on ORBIT's cross-tenant file read (below), left
+ORBIT out of scope until a flaw reached an MCP surface of ORBIT and an image held the fix. Both
+hold now. VulnCheck's records: before 2.23.1, `MCPHostValidationMiddleware` is the only guard on
+`/mcp`, where FastMCP serves the app's routes outside API-key authentication, so `Host: localhost`
+reaches /admin, /auth, /api/files and /v1/chat (CVE-2026-152634, CVSS 3.1 9.1; 5fe85bc7); and
+through 2.23.2 an operator who is not an admin registers a stdio MCP server through POST
+/admin/mcp/servers, or names any adapter class, and runs commands on the host (CVE-2026-152636,
+7.2; 98a967bc, committed after the v2.23.2 tag, so the advisory's "patched v2.23.2" does not hold
+and NVD's "through 2.23.2" does). ORBIT numbered the next release 2.3.1. Read in each image's
+server layer: tags 1.0.0, 1.1.0 and 1.2.0 hold server 2.12.1, 2.15.3 and 2.18.4, and they and 2.19.1
+have both flaws; tag 2.3.1, pushed on 15 December for the openai, gemini, openrouter and cohere
+images and their `latest`, has both fixes. orbit-ollama has no fixed tag, and its `latest` is the
+2.19.1 build. `AAK-MCP-ORBIT-CVE-2026-152634-001` (CRITICAL) carries both records, one image
+release fixing them, and reports the 1.x tags and 2.19.0 to 2.23.2 of all five images: the fixed
+2.3.1 sorts below the affected 2.19.1, so the range is two spans, not one floor. NVD's records name
+no package, and PyPI's `orbit`, which the advisories name, is another project, so `aak update` adds
+nothing for them.
+
+### CVE-2026-150231 and CVE-2026-150232 (not filed): joined to the context-mode rule
+
+**Two more context-mode records join the rule for releases below 2.0.0.** VulnCheck's records: the
+execute tools spawn bare interpreter names with the project as working directory, so a repository
+supplies the `python3` or `sh` that runs (CVE-2026-150231, CVSS 3.1 7.0), and the deny check
+matches start-anchored patterns over raw segments and scrapes string literals from non-shell code
+(CVE-2026-150232, 6.3). Read in npm's tarballs, both first ship in 0.9.18, the rule's own start,
+and 0.9.17 has neither, so the context-mode rule of 2026-12-10 names both from 0.9.18. Its
+floor stays at the records' 2.0.0. Read at the tags, 2.x moved the deny check into the PreToolUse
+hook, which checks non-shell code only from 2.2.5, where CVE-2026-150232's second cited commit
+ships; 2.0.0 to 2.2.4 are not reported, and the rule's limitation says so. NVD's records name
+`pkg:npm/context-mode`, so after `aak update` AAK-KNOWN-VULN-001 reports both below 2.0.0 too.
+
+### CVE-2026-135413 (not filed): pinned by a new rule
+
+**Okta's MCP server gets a pin.** The record (CVSS 3.1 5.9): Okta System Log fields such as a
+User-Agent reach the model with no content boundary when an administrator queries the logs
+through an agent. Read in PyPI's sdists: 1.1.2, the first release, to 1.1.8 return the fields
+unmarked and let `elicit_or_fallback()` confirm a destructive call when the client cannot elicit;
+1.1.9, published on 15 December, refuses instead and wraps log fields in `[UNTRUSTED_DATA]`
+markers, which its changelog calls a mitigation. `AAK-MCP-OKTA-CVE-2026-135413-001` (MEDIUM)
+reports PyPI `okta-mcp-server` below 1.1.9, measured on 1.1.8 and 1.1.9. npm's `okta-mcp-server` is
+another project, and Docker's `mcp/okta-mcp-server` publishes only `latest`, which is never pinned.
+The record's only reference returned 404 on 2026-12-16, and its NVD entry names no package, so
+`aak update` adds nothing for it.
+
+### CVE-2026-64623 (#1465) and CVE-2026-64622 (not filed): reported by the bundled advisory feed
+
+**Network-AI's two records are off its MCP path and already in the feed AAK ships.** Both NVD
+records date from 20 July; GitHub published their advisories (GHSA-3jf7-33vc-hgf4 and
+GHSA-m4jg-6w3q-gm86) and OSV carried them on 15 December, which brought them into the watcher's
+reach. The APS adapter's default verifier accepts any non-empty signature from 4.10.0, where the
+adapter first ships, below 5.13.4 (CVE-2026-64623, CVSS 3.1 8.6), and the approval inbox's list,
+stats and SSE routes skip the secret 5.12.2 added for its two POST routes (CVE-2026-64622, 7.5), both
+fixed in 5.13.4. Read in npm's tarballs, the `network-ai-server` binary and its tool modules never
+touch either. The bundled feed holds both, so AAK-KNOWN-VULN-001 reports them offline, measured on
+5.13.3 and not on 5.13.4. The four Network-AI pins' floors stay: these are other flaws.
+
+### CVE-2026-135219 (not filed): out of scope
+
+**Theia's workspace trust record is a whole-app flaw MCP shares.** The Eclipse Foundation's record
+(CVSS 3.1 7.8): from 1.65.0 below 1.78.0 the preference service resolves values outside their
+declared scope, so a workspace's `.theia/settings.json` sets the user-scoped
+`security.workspace.trust.enabled` and `trustedFolders`. Read in npm's tarballs: `@theia/core`
+1.65.0 drops the scope check from `doResolve`, and `@theia/preferences` 1.78.0 filters
+out-of-scope values. One consequence touches MCP: `@theia/ai-mcp` gates server autostart on
+workspace trust from 1.68.0, so a repository can define a server and switch trust off. The flaw is
+in the generic preference service, which MCP shares, so it is out of scope under the own-MCP-code
+ruling of 2026-11-11, and NVD's record names no package, so nothing reports it. Reopens if Theia's
+MCP packages are shown to read trust or server settings from the workspace themselves.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-152979 | 10.0 | `mcp-atlassian` (PyPI), `ghcr.io/sooperset/mcp-atlassian` (image) | **New pin** `AAK-MCP-ATLASSIAN-CVE-2026-152979-001` (CRITICAL): from 0.22.0 below 0.23.1, PyPI and image tags, read in the sdists, measured. | #1462 |
+| CVE-2026-152952 | 9.6 | `mcp-atlassian` (PyPI), `ghcr.io/sooperset/mcp-atlassian` (image) | **New pin** `AAK-MCP-ATLASSIAN-CVE-2026-152952-001` (CRITICAL): from 0.13.1 below 0.24.1, PyPI and image tags, read in the sdists, measured. | #1463 |
+| CVE-2026-152634 | 9.1 | ORBIT (`schmitech/orbit-*` images) | **New image rule** `AAK-MCP-ORBIT-CVE-2026-152634-001` (CRITICAL): image tags 1.x and 2.19.0 to 2.23.2 of all five images, and orbit-ollama's `latest`, read in the server layers, measured. | #1464 |
+| CVE-2026-64623 | 8.6 | `network-ai` (npm) | **Bundled advisory feed**: below 5.13.4, measured. No pin: the APS adapter is off the MCP path. | #1465 |
+| CVE-2026-152975 | 8.1 | `mcp-atlassian` (PyPI) | **Joins** the upload-guard rule of 2026-11-11, named from 0.3.1, read in the sdists, measured. No floor moves. | #1466 |
+| CVE-2026-135219 | 7.8 | Eclipse Theia (`@theia/core`, `@theia/preferences`, npm) | **Out of scope**: a flaw in the generic preference service that MCP server autostart shares. No pin. | not filed |
+| CVE-2026-152944 | 7.5 | `mcp-atlassian` (PyPI), `ghcr.io/sooperset/mcp-atlassian` (image) | **New pin** `AAK-MCP-ATLASSIAN-CVE-2026-152944-001` (HIGH): below 0.24.5, PyPI and image tags, naming this record from 0.1.2, read in the sdists, measured. | not filed |
+| CVE-2026-152945 | 7.5 | `mcp-atlassian` (PyPI), `ghcr.io/sooperset/mcp-atlassian` (image) | **New pin** `AAK-MCP-ATLASSIAN-CVE-2026-152944-001` (HIGH): below 0.24.5, PyPI and image tags, naming this record from 0.2.3, read in the sdists, measured. | not filed |
+| CVE-2026-152946 | 7.5 | `mcp-atlassian` (PyPI), `ghcr.io/sooperset/mcp-atlassian` (image) | **New pin** `AAK-MCP-ATLASSIAN-CVE-2026-152944-001` (HIGH): below 0.24.5, PyPI and image tags, naming this record from 0.21.0, read in the sdists, measured. | not filed |
+| CVE-2026-152949 | 7.5 | `mcp-atlassian` (PyPI), `ghcr.io/sooperset/mcp-atlassian` (image) | **New pin** `AAK-MCP-ATLASSIAN-CVE-2026-152944-001` (HIGH): below 0.24.5, PyPI and image tags, naming this record from 0.15.0, read in the sdists, measured. | not filed |
+| CVE-2026-152962 | 7.5 | `mcp-atlassian` (PyPI) | **Joins** the upload-guard rule of 2026-11-11, named from 0.4.0, read in the sdists, measured. No floor moves. | not filed |
+| CVE-2026-152967 | 7.5 | `mcp-atlassian` (PyPI), `ghcr.io/sooperset/mcp-atlassian` (image) | **New pin** `AAK-MCP-ATLASSIAN-CVE-2026-152967-001` (HIGH): from 0.22.0 below 0.24.0, PyPI and image tags, read in the sdists, measured. | not filed |
+| CVE-2026-152968 | 7.5 | `mcp-atlassian` (PyPI) | **Advisory feed, after `aak update`**: below 0.24.1 from 0.22.0, measured. No pin: library methods no MCP tool calls, off the MCP path. | not filed |
+| CVE-2026-64622 | 7.5 | `network-ai` (npm) | **Bundled advisory feed**: from 5.12.2 below 5.13.4, measured. No pin: the approval inbox is off the MCP path. | not filed |
+| CVE-2026-152636 | 7.2 | ORBIT (`schmitech/orbit-*` images) | **New image rule** `AAK-MCP-ORBIT-CVE-2026-152634-001` (CRITICAL), beside CVE-2026-152634: the same image tags, read in the server layers, measured. | not filed |
+| CVE-2026-152966 | 7.2 | `mcp-atlassian` (PyPI) | **Joins** the upload-guard rule of 2026-11-11, named from 0.22.0, read in the sdists, measured. No floor moves. | not filed |
+| CVE-2026-152963 | 7.1 | `mcp-atlassian` (PyPI) | **Joins** the upload-guard rule of 2026-11-11, named from 0.22.1, read in the sdists, measured. No floor moves. | not filed |
+| CVE-2026-150231 | 7.0 | `context-mode` (npm) | **Joins** the context-mode rule of 2026-12-10, named from 0.9.18, read in the tarballs, measured. No floor moves. | not filed |
+| CVE-2026-152969 | 6.8 | `mcp-atlassian` (PyPI) | **Advisory feed, after `aak update`**: below 0.24.1, measured. No pin: the `--oauth-setup` wizard, off the MCP path. | not filed |
+| CVE-2026-152937 | 6.5 | `mcp-atlassian` (PyPI), `ghcr.io/sooperset/mcp-atlassian` (image) | **New pin** `AAK-MCP-ATLASSIAN-CVE-2026-152937-001` (MEDIUM): from 0.1.12 below 0.24.7, PyPI and image tags, read in the sdists, measured. | not filed |
+| CVE-2026-152948 | 6.5 | `mcp-atlassian` (PyPI), `ghcr.io/sooperset/mcp-atlassian` (image) | **New pin** `AAK-MCP-ATLASSIAN-CVE-2026-152944-001` (HIGH): below 0.24.5, PyPI and image tags, naming this record from 0.3.1, read in the sdists, measured. | not filed |
+| CVE-2026-152976 | 6.5 | `mcp-atlassian` (PyPI) | **Joins** the upload-guard rule of 2026-11-11, named from 0.22.0, read in the sdists, measured. No floor moves. | not filed |
+| CVE-2026-152977 | 6.5 | `mcp-atlassian` (PyPI) | **Joins** the upload-guard rule of 2026-11-11, named from 0.7.0, read in the sdists, measured. No floor moves. | not filed |
+| CVE-2026-150232 | 6.3 | `context-mode` (npm) | **Joins** the context-mode rule of 2026-12-10, named from 0.9.18, read in the tarballs, measured. No floor moves. | not filed |
+| CVE-2026-135413 | 5.9 | `okta-mcp-server` (PyPI) | **New pin** `AAK-MCP-OKTA-CVE-2026-135413-001` (MEDIUM): below 1.1.9, read in the sdists, measured. npm's `okta-mcp-server` is another project. | not filed |
+| CVE-2026-152965 | 5.9 | `mcp-atlassian` (PyPI) | **Joins** the upload-guard rule of 2026-11-11, named from 0.23.0, read in the sdists, measured. No floor moves. | not filed |
+| CVE-2026-152960 | 5.4 | `mcp-atlassian` (PyPI) | **Advisory feed, after `aak update`**: below 0.24.1, measured. No pin: a helper script only the sdist ships, off the MCP path. | not filed |
+| CVE-2026-152936 | 5.3 | `mcp-atlassian` (PyPI), `ghcr.io/sooperset/mcp-atlassian` (image) | **New pin** `AAK-MCP-ATLASSIAN-CVE-2026-152936-001` (MEDIUM): below 0.24.8, PyPI and image tags, naming this record from 0.23.0, read in the sdists, measured. | not filed |
+| CVE-2026-152947 | 5.3 | `mcp-atlassian` (PyPI), `ghcr.io/sooperset/mcp-atlassian` (image) | **New pin** `AAK-MCP-ATLASSIAN-CVE-2026-152944-001` (HIGH): below 0.24.5, PyPI and image tags, naming this record from 0.13.1, read in the sdists, measured. | not filed |
+| CVE-2026-152964 | 5.3 | `mcp-atlassian` (PyPI) | **Joins** the upload-guard rule of 2026-11-11, named from 0.13.1, read in the sdists, measured. No floor moves. | not filed |
+| CVE-2026-152978 | 4.9 | `mcp-atlassian` (PyPI) | **Joins** the upload-guard rule of 2026-11-11, named from 0.17.0, read in the sdists, measured. No floor moves. | not filed |
+| CVE-2026-152951 | 4.8 | `mcp-atlassian` (PyPI) | **Joins** the upload-guard rule of 2026-11-11, named from 0.23.1, read in the sdists, measured. No floor moves. | not filed |
+| CVE-2026-152930 | 4.3 | `mcp-atlassian` (PyPI), `ghcr.io/sooperset/mcp-atlassian` (image) | **Joins** the Confluence-id rule of 2026-12-10, named from 0.24.8, read in the sdists, measured. No floor moves. | not filed |
+| CVE-2026-152933 | 4.3 | `mcp-atlassian` (PyPI), `ghcr.io/sooperset/mcp-atlassian` (image) | **New pin** `AAK-MCP-ATLASSIAN-CVE-2026-152936-001` (MEDIUM): below 0.24.8, PyPI and image tags, naming this record from 0.3.1, read in the sdists, measured. | not filed |
+| CVE-2026-152934 | 4.3 | `mcp-atlassian` (PyPI), `ghcr.io/sooperset/mcp-atlassian` (image) | **New pin** `AAK-MCP-ATLASSIAN-CVE-2026-152936-001` (MEDIUM): below 0.24.8, PyPI and image tags, naming this record from 0.24.7, read in the sdists, measured. | not filed |
+| CVE-2026-152935 | 4.3 | `mcp-atlassian` (PyPI), `ghcr.io/sooperset/mcp-atlassian` (image) | **New pin** `AAK-MCP-ATLASSIAN-CVE-2026-152936-001` (MEDIUM): below 0.24.8, PyPI and image tags, naming this record from 0.1.12, read in the sdists, measured. | not filed |
+| CVE-2026-152938 | 4.2 | `mcp-atlassian` (PyPI), `ghcr.io/sooperset/mcp-atlassian` (image) | **New pin** `AAK-MCP-ATLASSIAN-CVE-2026-152936-001` (MEDIUM): below 0.24.8, PyPI and image tags, naming this record from 0.24.5, read in the sdists, measured. | not filed |
+| CVE-2026-152943 | 4.2 | `mcp-atlassian` (PyPI), `ghcr.io/sooperset/mcp-atlassian` (image) | **New pin** `AAK-MCP-ATLASSIAN-CVE-2026-152943-001` (MEDIUM): 0.24.5 alone, PyPI and image tags, read in the sdists, measured. | not filed |
+| CVE-2026-152669 | 3.5 | `mcp-atlassian` (PyPI), `ghcr.io/sooperset/mcp-atlassian` (image) | **New pin** `AAK-MCP-ATLASSIAN-CVE-2026-152936-001` (MEDIUM): below 0.24.8, PyPI and image tags, naming this record from 0.11.0, read in the sdists, measured. | not filed |
+| CVE-2026-152929 | 3.1 | `mcp-atlassian` (PyPI), `ghcr.io/sooperset/mcp-atlassian` (image) | **Joins** the Confluence-id rule of 2026-12-10, named from 0.24.1, read in the sdists, measured. No floor moves. | not filed |
+| CVE-2026-152931 | 3.1 | `mcp-atlassian` (PyPI), `ghcr.io/sooperset/mcp-atlassian` (image) | **New pin** `AAK-MCP-ATLASSIAN-CVE-2026-152936-001` (MEDIUM): below 0.24.8, PyPI and image tags, naming this record from 0.23.0, read in the sdists, measured. | not filed |
+| CVE-2026-152932 | 3.1 | `mcp-atlassian` (PyPI), `ghcr.io/sooperset/mcp-atlassian` (image) | **New pin** `AAK-MCP-ATLASSIAN-CVE-2026-152936-001` (MEDIUM): below 0.24.8, PyPI and image tags, naming this record from 0.11.0, read in the sdists, measured. | not filed |
+| CVE-2026-152950 | 3.1 | `mcp-atlassian` (PyPI), `ghcr.io/sooperset/mcp-atlassian` (image) | **New pin** `AAK-MCP-ATLASSIAN-CVE-2026-152950-001` (LOW): from 0.3.1 below 0.24.2, PyPI and image tags, read in the sdists, measured. | not filed |
+| CVE-2026-152961 | 2.5 | `mcp-atlassian` (PyPI) | **Joins** the upload-guard rule of 2026-11-11, named from 0.11.3, read in the sdists, measured. No floor moves. | not filed |
+
+CVSS is NVD's CVSS 3.1 score from each record's CNA.
+
 ## 2026-12-15 (v0.7.7): 4 records the watcher has not filed, 4 left to the advisory feed
 
 The watcher's dry run for the 0.7.7 release, with its caps lifted, found these four. Three are SGLang

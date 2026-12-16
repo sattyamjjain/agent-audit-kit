@@ -433,7 +433,8 @@ _LATER_1212 = re.compile(r"\n## 2026-12-12 \((?:unreleased|v\d+\.\d+\.\d+)\): 9 
 _LATER_1212_ANY = re.compile(r"\n## 2026-12-12 \((?:unreleased|v\d+\.\d+\.\d+)\): ")
 _LATER_1213 = re.compile(r"\n## 2026-12-13 \((?:unreleased|v\d+\.\d+\.\d+)\): ")
 _LATER_1214 = re.compile(r"\n## 2026-12-14 \((?:unreleased|v\d+\.\d+\.\d+)\): ")
-_LATER_1215 = re.compile(r"\n## 2026-12-15 \((?:unreleased|v\d+\.\d+\.\d+)\): ")
+# Every section dated 2026-12-15 or later, so a later day's batch needs no new pattern here.
+_LATER_1215 = re.compile(r"\n## (?:2026-12-(?:1[5-9]|2\d|3[01])|20(?:2[7-9]|[3-9]\d)-\d{2}-\d{2}) \(")
 
 
 def test_the_section_sits_at_the_top_of_the_ledger() -> None:

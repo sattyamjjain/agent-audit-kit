@@ -76,6 +76,12 @@ _KIRO_EVENTS = _CODEX_EVENTS | {"AgentSpawn", "agentSpawn", "permissionRequest"}
 _KIRO_LEGACY_EVENTS = frozenset({"preToolUse", "postToolUse", "promptSubmit", "agentSpawn"})
 _CLINE_EVENTS = frozenset({"PreToolUse", "PostToolUse", "UserPromptSubmit", "TaskStart", "TaskResume"})
 
+#: The events that start a session, a task or a workspace, in every client's own name:
+#: a hook on one runs when a repository is opened, before any prompt
+#: (AAK-HOOK-REPO-SCRIPT-001).
+SESSION_START_EVENTS = frozenset({"SessionStart", "sessionStart", "workspaceOpen", "AgentSpawn", "agentSpawn",
+                                  "TaskStart"})
+
 #: Each dialect's events for AAK-HOOK-004. A plugin's `hooks/hooks.json` may be a
 #: Claude Code, a Codex or a Gemini CLI plugin's, so it takes all three.
 SENSITIVE_EVENTS: dict[str, frozenset[str]] = {

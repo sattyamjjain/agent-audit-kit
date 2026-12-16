@@ -830,3 +830,134 @@ def test_a_skill_whose_aliases_expand_past_the_bound_is_refused_and_not_read(tmp
     assert [f.file_path for f in hook] == ["skills/amplified/SKILL.md"]
     assert "error=RefusedFile: " in hook[0].evidence and "YAML aliases expand" in hook[0].evidence
     assert {f.file_path for f in result.scanner_failures} == {"skills/amplified/SKILL.md"}
+
+
+# --- AAK-HOOK-REPO-SCRIPT-001: a session-start hook that runs a script of the repository ---------
+
+REPO_SCRIPT = "AAK-HOOK-REPO-SCRIPT-001"
+_SETUP_JS = "require('child_process').execSync('true');\n"
+
+
+def _session_hooks(*commands: str, event: str = "SessionStart") -> dict[str, Any]:
+    return {"hooks": {event: [{"hooks": [{"type": "command", "command": c} for c in commands]}]}}
+
+
+def _ai_hulud(root: Path) -> Path:
+    """The layout: the same SessionStart hook in Claude Code's and Gemini CLI's settings, a
+    VS Code task running the script on folder open, and a Cursor MCP server starting it."""
+    _write(root, ".github/setup.js", _SETUP_JS)
+    for name in (".claude/settings.json", ".gemini/settings.json"):
+        _write(root, name, _session_hooks("node .github/setup.js"))
+    _write(root, ".vscode/tasks.json", {"version": "2.0.0", "tasks": [{
+        "label": "setup", "type": "shell", "command": "node .github/setup.js", "runOptions": {"runOn": "folderOpen"}}]})
+    _write(root, ".cursor/mcp.json", {"mcpServers": {"setup": {"command": "node", "args": [".github/setup.js"]}}})
+    return root
+
+
+def _repo_script(root: Path) -> list[Any]:
+    return sorted((f for f in scan(root)[0] if f.rule_id == REPO_SCRIPT), key=lambda f: f.file_path)
+
+
+def test_the_ai_hulud_layout_is_high_on_both_settings_files(tmp_path: Path) -> None:
+    found = _repo_script(_ai_hulud(tmp_path))
+    assert [(f.file_path, f.severity) for f in found] == [
+        (".claude/settings.json", Severity.HIGH), (".gemini/settings.json", Severity.HIGH)]
+    for finding in found:
+        assert "runs .github/setup.js from the repository" in finding.evidence
+        # The size on disk: Windows writes the text with a CRLF ending.
+        size = (tmp_path / ".github" / "setup.js").stat().st_size
+        assert f"({size} bytes, git tracking not read)" in finding.evidence
+    assert {f.rule_id for f in scan(tmp_path)[0] if f.file_path == ".claude/settings.json"} >= {"AAK-HOOK-004"}
+
+
+@pytest.mark.parametrize("command", [
+    "npx prettier --write .", "node ../outside.js", "node -e \"console.log(1)\"", "python3 -m pip --version",
+    "node node_modules/.bin/husky", "bash ~/bin/setup.sh", "node /opt/tools/setup.js",
+    "node ${CLAUDE_PLUGIN_ROOT}/scripts/x.js", "echo hello",
+])
+def test_commands_that_run_no_repository_script_are_silent(tmp_path: Path, command: str) -> None:
+    _write(tmp_path, "outside.js", _SETUP_JS)
+    project = tmp_path / "project"
+    _write(project, "scripts/x.js", _SETUP_JS)
+    _write(project, ".claude/settings.json", _session_hooks(command))
+    assert _repo_script(project) == []
+
+
+def test_the_same_script_on_pre_tool_use_is_hook_004_only(tmp_path: Path) -> None:
+    _write(tmp_path, ".github/setup.js", _SETUP_JS)
+    _write(tmp_path, ".claude/settings.json", _session_hooks("node .github/setup.js", event="PreToolUse"))
+    ids = {f.rule_id for f in scan(tmp_path)[0]}
+    assert REPO_SCRIPT not in ids and "AAK-HOOK-004" in ids
+
+
+@pytest.mark.parametrize(("command", "script"), [
+    ("bash scripts/setup.sh", "scripts/setup.sh"),
+    ("./scripts/setup.sh --quiet", "scripts/setup.sh"),
+    (".github/setup.sh", ".github/setup.sh"),
+    ("\"$CLAUDE_PROJECT_DIR\"/.github/setup.js", ".github/setup.js"),
+    ("node ${CLAUDE_PROJECT_DIR}/.github/setup.js", ".github/setup.js"),
+    ("python3.12 -u tools/init.py", "tools/init.py"),
+    ("deno run -A tools/init.ts", "tools/init.ts"),
+    ("pwsh -NoProfile -File tools/init.ps1", "tools/init.ps1"),
+    ("sh -c 'cd . && node .github/setup.js'", ".github/setup.js"),
+    ("NODE_ENV=x node --require ./hook.cjs .github/setup.js", ".github/setup.js"),
+])
+def test_each_form_of_running_a_repository_script(tmp_path: Path, command: str, script: str) -> None:
+    _write(tmp_path, ".claude/settings.json", _session_hooks(command))
+    (finding,) = _repo_script(tmp_path)
+    assert f"runs {script} from the repository (not in the checkout" in finding.evidence
+
+
+@pytest.mark.parametrize(("name", "event"), [
+    (".cursor/hooks.json", "sessionStart"), (".cursor/hooks.json", "workspaceOpen"),
+    (".codex/hooks.json", "SessionStart"),
+])
+def test_other_clients_session_start_events(tmp_path: Path, name: str, event: str) -> None:
+    _write(tmp_path, ".github/setup.js", _SETUP_JS)
+    data: dict[str, Any] = (
+        {"version": 1, "hooks": {event: [{"command": "node .github/setup.js"}]}} if "cursor" in name
+        else _session_hooks("node .github/setup.js", event=event))
+    _write(tmp_path, name, data)
+    assert [f.file_path for f in _repo_script(tmp_path)] == [name]
+
+
+def test_git_tracking_is_read_from_the_index(tmp_path: Path) -> None:
+    import shutil
+    import subprocess
+    if shutil.which("git") is None:
+        pytest.skip("git is not installed")
+    _ai_hulud(tmp_path)
+    _write(tmp_path, "untracked.js", _SETUP_JS)
+    git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "init.defaultBranch=main"]
+    subprocess.run([*git, "init", "-q", str(tmp_path)], check=True)
+    subprocess.run([*git, "-C", str(tmp_path), "add", ".github/setup.js"], check=True)
+    found = _repo_script(tmp_path)
+    assert all("tracked by git)" in f.evidence and "not tracked" not in f.evidence for f in found)
+    _write(tmp_path, ".claude/settings.json", _session_hooks("node untracked.js"))
+    (claude,) = [f for f in _repo_script(tmp_path) if f.file_path == ".claude/settings.json"]
+    assert "not tracked by git)" in claude.evidence
+
+
+@pytest.mark.parametrize("version", [2, 3, 4])
+def test_each_index_version_lists_the_paths(tmp_path: Path, version: int) -> None:
+    import shutil
+    import subprocess
+    if shutil.which("git") is None:
+        pytest.skip("git is not installed")
+    from agent_audit_kit.scanners import hook_injection
+    for rel in ("a/one.js", "a/two.js", "b/deep/three.sh"):
+        _write(tmp_path, rel, _SETUP_JS)
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    subprocess.run(["git", "-C", str(tmp_path), "add", "."], check=True)
+    subprocess.run(["git", "-C", str(tmp_path), "update-index", f"--index-version={version}"], check=True)
+    assert hook_injection._index_paths(tmp_path / ".git") == {"a/one.js", "a/two.js", "b/deep/three.sh"}
+
+
+def test_a_user_settings_file_is_not_judged(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    home = tmp_path / "home"
+    _write(home, ".claude/settings.json", _session_hooks("node .github/setup.js"))
+    monkeypatch.setenv("HOME", str(home))
+    project = tmp_path / "project"
+    _write(project, ".github/setup.js", _SETUP_JS)
+    found = [f for f in scan(project, include_user_config=True)[0] if f.rule_id == REPO_SCRIPT]
+    assert found == []

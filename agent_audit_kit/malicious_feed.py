@@ -76,6 +76,17 @@ can carry the number of a real release (Cursor served a tampered
 anthropic.claude-code 2.1.312 beside Anthropic's own), and only its content
 tells the two apart. Neither OSV nor GitHub lists editor extensions, so these
 entries are bundled, and kept in every rebuilt copy, as the image digests are.
+
+A git entry (the optional top-level `git` list) names one repository
+(`github.com/<owner>/<repo>`, lower case), commits of it that are malicious, and
+the release tags that pointed at them. An install from a git reference matches a
+listed commit by its full SHA, or by a prefix of at least `MIN_COMMIT_PREFIX` hex
+characters that exactly one listed commit starts with. A tag matches only when the
+entry says the repository deleted it (`tags_removed`): a deleted tag then resolves
+only from a cache, a mirror or a fork that kept it, so it still names the payload,
+while a live tag can be moved to a clean commit and is never matched, as an image
+tag is not. No advisory source lists commits, so these entries are bundled and kept
+in every rebuilt copy too.
 """
 
 from __future__ import annotations
@@ -438,6 +449,74 @@ class Image:
     all_tags: bool = False
 
 
+#: The shortest commit prefix a git entry matches: git's own default abbreviation.
+MIN_COMMIT_PREFIX = 7
+_COMMIT_RE = re.compile(r"[0-9a-f]{40}")
+_HEX_PREFIX_RE = re.compile(r"[0-9a-f]{7,40}")
+
+
+def canonical_git_repository(location: str) -> str | None:
+    """`host/owner/repo` in lower case for a repository URL or shorthand, or None.
+
+    Reads `https://github.com/Owner/Repo.git`, `git+https://...`, `git+ssh://git@...`,
+    `ssh://git@...`, `git://...`, scp-like `git@github.com:owner/repo.git` and npm's
+    `github:owner/repo`; a ref (`@...`, `#...`, `?rev=...`) is dropped. GitHub and its
+    peers compare owner and repository names without case.
+    """
+    text = location.strip()
+    if text.lower().startswith("github:"):
+        text = "github.com/" + text[len("github:"):]
+    text = re.sub(r"^(?:git\+)?[a-z][a-z0-9+.-]*://", "", text, flags=re.I)
+    text = re.sub(r"^[^@/\s]+@", "", text)               # `git@` before the host
+    text = re.sub(r"^([^/:\s]+):\d+/", r"\1/", text)     # a port: `host:22/owner/repo`
+    text = re.sub(r"^([^/:\s]+):", r"\1/", text)          # scp-like `host:owner/repo`
+    text = re.split(r"[?#@\s]", text, maxsplit=1)[0].rstrip("/")
+    if text.lower().endswith(".git"):
+        text = text[:-4]
+    parts = text.split("/")
+    if len(parts) != 3 or not all(re.fullmatch(r"[A-Za-z0-9._-]+", part) for part in parts):
+        return None
+    if "." not in parts[0]:
+        return None
+    return "/".join(parts).lower()
+
+
+@dataclass(frozen=True)
+class GitRelease:
+    """One feed git entry: malicious commits of one repository, and the release tags
+    that pointed at them.
+
+    A commit names one tree for good, so it matches by its full SHA or by a prefix of
+    at least `MIN_COMMIT_PREFIX` hex characters that exactly one listed commit starts
+    with; a shorter or ambiguous prefix is not matched. A tag matches only with
+    `tags_removed`: the repository deleted it, so an install that still resolves it
+    reads a cache, a mirror or a fork that kept the payload. A live tag can be moved
+    to a clean commit, so it is never matched, for the reason an image tag is not.
+    """
+
+    id: str
+    repository: str            # `canonical_git_repository`, lower case
+    commits: tuple[str, ...]   # full 40-hex SHAs, lower case
+    tags: tuple[str, ...]
+    tags_removed: bool
+    url: str
+    note: str
+
+    def resolve(self, ref: str) -> str | None:
+        """The listed commit or removed tag `ref` names, or None."""
+        ref = ref.strip()
+        if ref.startswith("refs/tags/"):
+            ref = ref[len("refs/tags/"):]
+        low = ref.lower()
+        if _HEX_PREFIX_RE.fullmatch(low):
+            starting = [commit for commit in self.commits if commit.startswith(low)]
+            if len(starting) == 1:
+                return starting[0]
+        if self.tags_removed and ref in self.tags:
+            return ref
+        return None
+
+
 #: The host an entry names to mean every editor.
 ANY_HOST = "*"
 
@@ -490,6 +569,8 @@ class Feed:
     extensions: dict[str, tuple[ExtensionRelease, ...]] = field(default_factory=dict)
     # Whole-repository (`all_tags`) entries, keyed by `canonical_repository`.
     repositories: dict[str, Image] = field(default_factory=dict)
+    # Git entries, keyed by `canonical_git_repository`.
+    git_releases: dict[str, tuple[GitRelease, ...]] = field(default_factory=dict)
     entry_count: int = 0  # package entries read, which a stale-feed warning names
     # When `scripts/refresh_bundled_malicious.py` last checked GitHub's malware advisories
     # for the bundled copy, whether or not it added an entry; "" when never recorded.
@@ -519,6 +600,15 @@ class Feed:
     def image(self, digest: str) -> Image | None:
         """The entry listing an image digest (`sha256:<64 hex>`), if any."""
         return self.images.get(digest.lower())
+
+    def git(self, repository: str, ref: str) -> GitRelease | None:
+        """The entry listing the commit `ref` names in `repository` (any spelling of
+        its URL), or the deleted tag `ref` is, if any (`GitRelease.resolve`)."""
+        key = canonical_git_repository(repository)
+        for entry in self.git_releases.get(key or "", ()):
+            if entry.resolve(ref) is not None:
+                return entry
+        return None
 
     def repository(self, name: str) -> Image | None:
         """The whole-repository entry for the repository an image reference names
@@ -610,6 +700,11 @@ def parse_feed(data: object, origin: str, path: Path) -> Feed:
         repository = canonical_repository(entry.image) if entry.all_tags else None
         if repository is not None:
             repositories[repository] = entry
+    git_releases: dict[str, list[GitRelease]] = {}
+    for raw in data.get("git") or ():
+        found_git = _git_release(raw)
+        if found_git is not None:
+            git_releases.setdefault(found_git.repository, []).append(found_git)
     extensions: dict[str, list[ExtensionRelease]] = {}
     for raw in data.get("extensions") or ():
         found = _extension(raw)
@@ -624,6 +719,7 @@ def parse_feed(data: object, origin: str, path: Path) -> Feed:
         images=images,
         extensions={key: tuple(rows) for key, rows in extensions.items()},
         repositories=repositories,
+        git_releases={key: tuple(rows) for key, rows in git_releases.items()},
         entry_count=sum(len(rows) for names in index.values() for rows in names.values()),
         checked_at=str(data.get("checked_at") or ""),
     )
@@ -632,6 +728,25 @@ def parse_feed(data: object, origin: str, path: Path) -> Feed:
 _SHA256_RE = re.compile(r"[0-9a-f]{64}")
 # `publisher.name`: VS Code's identifier, a publisher without a dot, then the name.
 _EXTENSION_ID_RE = re.compile(r"[^.\s/\\]+\.[^\s/\\]+")
+
+
+def _git_release(raw: object) -> GitRelease | None:
+    """One `git` entry, or None when it has no id, no repository URL it can read, or
+    nothing to match on (no full commit SHA, and no tag it may match)."""
+    if not isinstance(raw, dict) or not isinstance(raw.get("id"), str):
+        return None
+    repository = canonical_git_repository(str(raw.get("repository") or ""))
+    if repository is None:
+        return None
+    commits = tuple(sorted({c.lower() for c in _strings(raw.get("commits")) if _COMMIT_RE.fullmatch(c.lower())}))
+    tags = tuple(t.strip() for t in _strings(raw.get("tags")) if t.strip())
+    tags_removed = raw.get("tags_removed") is True  # a real bool only: "yes" is not true
+    if not commits and not (tags and tags_removed):
+        return None
+    return GitRelease(
+        id=raw["id"], repository=repository, commits=commits, tags=tags, tags_removed=tags_removed,
+        url=str(raw.get("url") or ""), note=str(raw.get("note") or ""),
+    )
 
 
 def _extension(raw: object) -> ExtensionRelease | None:
@@ -1169,10 +1284,11 @@ def refresh(
         source = "OSV MAL- records (" + ", ".join(OSV_EXPORT.format(ecosystem=e) for e in read) + ")"
         if github == "read":
             source += ", GitHub malware advisories (api.github.com/advisories?type=malware)"
-        source += ", and the entries, image digests and editor extensions bundled with agent-audit-kit"
+        source += ", and the entries, image digests, git commits and editor extensions bundled with agent-audit-kit"
         document = {
             "generated_at": generated, "source": source, "entries": entries,
             "oci": bundled.get("oci", []), "extensions": bundled.get("extensions", []),
+            "git": bundled.get("git", []),
         }
         parse_feed(document, "cached", target)  # refuse to write what a scan could not read
         _write_atomically(target, document)

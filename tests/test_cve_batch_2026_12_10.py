@@ -71,6 +71,9 @@ CTX_JOINED: dict[str, str] = {
 CTX_BEFORE: dict[str, str] = {
     CTX_SSRF: "1.0.103", CTX_BUNDLE: "1.0.126", CTX_BUILD: "0.9.22", CTX_SESSION: "0.9.22", CTX_READ: "1.0.163"}
 CTX_ALL = (CONTEXTMODE, CTX_SSRF, CTX_BUNDLE, CTX_BUILD, CTX_SESSION, CTX_READ)
+# Two records of 2026-12-16 joined the rule from 0.9.18 (tests/test_cve_batch_2026_12_16.py
+# checks them); this batch's tests read past them.
+CTX_LATER = ("CVE-2026-150231", "CVE-2026-150232")
 
 MOBILE_PIN = "AAK-MCP-MOBILEMCP-CVE-2026-108391-001"
 AUTHFETCH_PIN = "AAK-MCP-AUTHFETCH-CVE-2026-77625-001"
@@ -228,7 +231,7 @@ def test_rule_metadata(rule_id: str, cve: str, severity: Severity) -> None:
 def test_the_context_mode_rule_carries_six_records_at_the_highest_level() -> None:
     """One fix (2.0.0), one row: the rule takes HIGH from CVE-2026-147797 (8.2), the highest."""
     rule = RULES[CONTEXTMODE_PIN]
-    assert rule.cve_references == list(CTX_ALL) and rule.severity is Severity.HIGH
+    assert rule.cve_references == [*CTX_ALL, *CTX_LATER] and rule.severity is Severity.HIGH
     assert "<" not in rule.title and "below 2.0.0" in rule.title
     limitations = " ".join(rule.limitations.split())
     assert ("CVE-2026-147798 and CVE-2026-147800 from 1.0.0, CVE-2026-147797 from 1.0.104, CVE-2026-147795 "
@@ -307,9 +310,10 @@ def test_pin_rows(rule_id: str, names: tuple[str, ...], floor: tuple[int, ...],
 
 
 def test_the_context_mode_row_starts_each_record_at_its_own_release() -> None:
-    starts = {cve: ".".join(map(str, lo)) for cve, lo in _pin_row(CONTEXTMODE_PIN).records}
+    records = [(cve, lo) for cve, lo in _pin_row(CONTEXTMODE_PIN).records if cve not in CTX_LATER]
+    starts = {cve: ".".join(map(str, lo)) for cve, lo in records}
     assert starts == {CONTEXTMODE: "0.9.18", **CTX_JOINED}
-    assert [cve for cve, _ in _pin_row(CONTEXTMODE_PIN).records] == [
+    assert [cve for cve, _ in records] == [
         CONTEXTMODE, CTX_BUILD, CTX_SESSION, CTX_SSRF, CTX_BUNDLE, CTX_READ]
 
 
@@ -417,7 +421,7 @@ def test_context_mode_versions(tmp_path: Path, version: str, reported: bool) -> 
 
 def _named(findings: list[Finding]) -> list[str]:
     (finding,) = [f for f in findings if f.rule_id == CONTEXTMODE_PIN]
-    return sorted(evidence_cves(finding.evidence))
+    return sorted(set(evidence_cves(finding.evidence)) - set(CTX_LATER))
 
 
 @pytest.mark.parametrize(("version", "named"), [
@@ -455,8 +459,10 @@ def test_a_launch_names_the_records_of_its_release(tmp_path: Path) -> None:
 
 
 def test_other_pins_name_no_record(tmp_path: Path) -> None:
-    """`records` is empty on every other row, so their evidence is what it was."""
-    assert [p.rule_id for p in mcp_cve_pins_2026_07._PINS if p.records] == [CONTEXTMODE_PIN]
+    """`records` is empty on a row that carries one record, so its evidence is what it was.
+    (mcp-atlassian's rows took `records` on 2026-12-16.)"""
+    assert CONTEXTMODE_PIN in [p.rule_id for p in mcp_cve_pins_2026_07._PINS if p.records]
+    assert not _pin_row(AUTHFETCH_PIN).records
     (finding,) = [f for f in mcp_cve_pins_2026_07.scan(_package_json(tmp_path, "auth-fetch-mcp", "3.0.2"))[0]
                   if f.rule_id == AUTHFETCH_PIN]
     assert "Affected by:" not in finding.evidence

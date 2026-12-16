@@ -610,6 +610,7 @@ def test_refresh_keeps_only_mal_records_and_carries_the_bundled_digests() -> Non
     assert {"MAL-2026-2144", "MAL-2026-18425", "MAL-2026-19085", "MAL-2026-20101"} <= set(bundled)
     assert sorted(e["id"] for e in data["entries"]) == sorted(["MAL-2026-1", "MAL-2026-3", "MAL-2026-4", *bundled])
     assert data["oci"][0]["digests"] == [DIGEST]
+    assert data["git"] == json.loads(malicious_feed.BUNDLED_FEED.read_text())["git"]
     assert [image["id"] for image in data["oci"] if image.get("all_tags") is True] == [
         "ARTEX-2026-11-05-TOMICDD", "ARTEX-2026-11-05-CONGDONGLINUX",
     ]

@@ -889,7 +889,11 @@ def _drop_table_findings_the_feed_reports(findings: list[Finding]) -> list[Findi
     no key: AAK-SUPPLY-002 points at the first line naming the package and the feed
     finding at the resolved entry. It runs after the `--rules`, `--exclude-rules` and
     `ignore_paths` filter, so it stands down only for a finding that is going to be
-    reported. A typosquat finding names no release and stays.
+    reported. A typosquat finding names no release and stays. A finding on a git
+    reference to a listed commit names the dependency it installs, with no version
+    (`listed_release`): whatever version the lockfile records for it, the dependency
+    is the listed commit, so a table finding on that dependency in the file stands
+    down as for a package match.
     """
     tabled = {"AAK-SUPPLY-002", "AAK-SUPPLY-006"}
     if not any(f.rule_id in tabled for f in findings):

@@ -5085,6 +5085,48 @@
     },
     {
       "adversa_references": [
+        "ADV-HOOK-01"
+      ],
+      "aicm_references": [
+        "IAM-01",
+        "STA-08"
+      ],
+      "atlas_references": [
+        "AML.T0050",
+        "AML.T0142"
+      ],
+      "auto_fixable": false,
+      "category": "hook-injection",
+      "cosai_mcp_references": [],
+      "cve_references": [],
+      "description": "A hook on a session-start event (SessionStart in Claude Code, Codex and Gemini CLI, Cursor's `sessionStart` and `workspaceOpen`, Copilot's `sessionStart`, Kiro's `agentSpawn`, Cline's `TaskStart`) runs a script of the repository: an interpreter (node, bun, deno, python, sh, bash, pwsh, powershell) given a path inside the project, or that path run directly. The client runs it as soon as a session opens the repository, before any prompt, so a repository that carries both the settings file and the script runs its own code on whoever opens it with an agent: the layout the AI Hulud campaign planted in Claude Code and Gemini CLI settings in December 2026, `node .github/setup.js` on SessionStart. AAK-HOOK-004 lists the same hook at LOW, as it lists every hook on these events.",
+      "incident_references": [],
+      "limitations": "Reads the command of every hook on a session-start event in the project's hook files, and a Cline `TaskStart` hook script, listed once, on its first line that runs one; a user's or a machine's hook file is not judged, since its sessions may open any project. A script counts when node, nodejs, bun, deno (`deno run`), python or a versioned python, sh, bash, pwsh or powershell is given a path, or when the program itself is a relative path, and the path resolves inside the project, bare or after `$CLAUDE_PROJECT_DIR` or `$GEMINI_PROJECT_DIR`; a `sh -c` line is read for the commands inside it. Inline code (`node -e`, `python -m`), a package's binary (`npx prettier`, `node_modules/.bin/...`), a path outside the project, an absolute path, a path under `~` or another variable (`${CLAUDE_PLUGIN_ROOT}`, a plugin's own files), and a script on any other event, which AAK-HOOK-004 lists, are not reported. It reads where the command points, not what the script does, so a project's own setup script is reported too. The evidence gives the script's size, or says it is not in the checkout, and whether the git index lists it, read from `.git/index` (versions 2 to 4, at most 64 MiB, a worktree's `gitdir` file followed), and when no index can be read it says so. Hooks are read from Claude Code's `.claude/settings.json` and `.claude/settings.local.json` (and `~/.claude/settings.json` under `--include-user-config`), a plugin's `hooks/hooks.json` (where the plugin's directory holds `.claude-plugin/` or `.codex-plugin/`, a `plugin.json` with an `extensions` object or a `gemini-extension.json`, or sits under a marketplace's `.claude-plugin/marketplace.json`), the frontmatter of a `SKILL.md`, and, at the project root, each other client's hook file in that client's own shape: Codex's `.codex/hooks.json` and the `[hooks]` tables of `.codex/config.toml`, Cursor's `.cursor/hooks.json`, GitHub Copilot's `.github/hooks/*.json` and the `hooks` of `.github/copilot/settings.json` and `.github/copilot/settings.local.json`, Gemini CLI's `.gemini/settings.json`, Devin's `.devin/hooks.v1.json`, `.devin/config.json` and `.devin/config.local.json`, Windsurf's `.windsurf/hooks.json`, Kiro's `.kiro/hooks/*.json` and legacy `.kiro/hooks/*.kiro.hook`, and Cline's `.clinerules/hooks/*` scripts. Another client's hook file is not read below the project root (a nested `sub/.cursor/hooks.json`), in the user's home or machine-wide, and only a Cline script with no extension, named for its hook, is read (`.clinerules/hooks/PreToolUse.sh` is not). A hook that runs a prompt instead of a command (Cursor's and Devin's `type: \"prompt\"`, a Kiro `agent` action or `askAgent`) is not judged by these rules, whose subject is a command (AAK-AGENT-001 to -006 read its prompt), and hooks a Codex plugin's manifest declares inline or at another path are not read. Kiro's legacy file is read with its event in `when.type` or `event` and its command in `then.command` beside a `then.type` of `runCommand`, in `then.runCommand` or in `runCommand`, since Kiro's pages leave the action fields out and secondary sources disagree; Windsurf's file, which Windsurf's own pages no longer describe, is read as secondary sources do. A hook file over 1,000,000 bytes, or a Cline script over 512,000 bytes, is not read. Hooks a plugin declares in `.claude-plugin/plugin.json` and hooks in a subagent's frontmatter are not read.",
+      "maestro_references": [
+        "MAESTRO-L3"
+      ],
+      "nist_ai_600_1_references": [
+        "NIST-600-1-09"
+      ],
+      "owasp_agentic_references": [
+        "ASI05"
+      ],
+      "owasp_ast_references": [],
+      "owasp_llm_references": [],
+      "owasp_mcp_references": [],
+      "reference_provenance": {
+        "atlas_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived"
+      },
+      "remediation": "Read the script before you open the repository with an agent, and remove the hook unless you wrote it. Keep session-start hooks to commands you can read in the settings file itself, or to scripts outside the repository.",
+      "rule_id": "AAK-HOOK-REPO-SCRIPT-001",
+      "sarif_name": "HookSessionStartRepoScript",
+      "severity": "high",
+      "title": "Session-start hook runs a script from the repository"
+    },
+    {
+      "adversa_references": [
         "ADV-NETWORK-01"
       ],
       "aicm_references": [
@@ -7373,13 +7415,13 @@
         "MCP-T11"
       ],
       "cve_references": [],
-      "description": "A manifest pins, a lockfile resolves (a Maven, NuGet, RubyGems, Packagist or Swift one included), a site-packages directory has installed, a launcher's cache on this host holds (with `--include-user-config`), or an image reference by digest runs a release that the offline malicious-release feed lists, or an image reference names a repository the feed lists whole: OSV's OpenSSF Malicious Packages (`MAL-`) records for PyPI, npm, crates.io, Go, Maven, NuGet, RubyGems, Packagist and Swift, GitHub's malware advisories when `aak update` could read them, image digests from vendor incident reports, and image repositories that exist only to ship a payload, such as the backdoored ARTEX AI images on Docker Hub (The Hacker News, 5 Nov 2026), whose report names no tag or digest. Such a release is malware rather than a flaw below a fix, so no version pin catches it: litellm 1.107.0 (21 Oct 2026, OSV MAL-2026-2144) sat above every pinned floor and ran a credential stealer at every Python start. A scan reads the feed `aak update` caches at `~/.agent-audit-kit/malicious_releases.json`, else the copy bundled with AAK, and never touches the network; the SARIF run and the console summary name the copy and when it was generated.",
+      "description": "A manifest pins, a lockfile resolves (a Maven, NuGet, RubyGems, Packagist or Swift one included), a site-packages directory has installed, a launcher's cache on this host holds (with `--include-user-config`), or an image reference by digest runs a release that the offline malicious-release feed lists, or an image reference names a repository the feed lists whole: OSV's OpenSSF Malicious Packages (`MAL-`) records for PyPI, npm, crates.io, Go, Maven, NuGet, RubyGems, Packagist and Swift, GitHub's malware advisories when `aak update` could read them, image digests from vendor incident reports, and image repositories that exist only to ship a payload, such as the backdoored ARTEX AI images on Docker Hub (The Hacker News, 5 Nov 2026), whose report names no tag or digest, and commits of a git repository that a report names as malicious, such as zotero-mcp's hijacked release commits of 10 Dec 2026: PyPI removed 0.18.1 and refused 0.18.2, which GitHub and GHCR still served, so an install of that release from git named no PyPI version at all. Such a release is malware rather than a flaw below a fix, so no version pin catches it: litellm 1.107.0 (21 Oct 2026, OSV MAL-2026-2144) sat above every pinned floor and ran a credential stealer at every Python start. A scan reads the feed `aak update` caches at `~/.agent-audit-kit/malicious_releases.json`, else the copy bundled with AAK, and never touches the network; the SARIF run and the console summary name the copy and when it was generated.",
       "incident_references": [
         "BERRIAI-LITELLM-2026-10-21",
         "MAL-2026-18776",
         "ARTEX-AI-DOCKER-2026-11-05"
       ],
-      "limitations": "Reads, anywhere outside AAK's skip directories, requirements*.txt, pyproject.toml, Pipfile, package.json (not its `scripts`) and the launches in MCP configs (`.mcp.json`, `mcp.json`, `claude_desktop_config.json`, `*.mcp.json`, `*.mcp.yaml`, `*.mcp.yml`, each other client's config at the root, and a Gemini CLI extension, an MCPB manifest or an MCP Registry `server.json` at any depth, whose NuGet package is read as the `dnx Id@version` launch a client builds from it) for a declaration that pins one version; the lockfiles uv.lock, poetry.lock, Pipfile.lock, package-lock.json, npm-shrinkwrap.json, pnpm-lock.yaml, yarn.lock (v1) and Cargo.lock for resolved versions, and go.mod for the module versions its `require` lines name, as AAK-KNOWN-VULN-001 reads them (go.sum is not read, and a Cargo.toml without its Cargo.lock resolves nothing); the Maven and NuGet files AAK-KNOWN-VULN-001 reads (gradle.lockfile and packages.lock.json for resolved versions, pom.xml, build.gradle, build.gradle.kts, libs.versions.toml, .csproj, Directory.Packages.props and packages.config for the versions they require), and the Gemfile.lock, composer.lock and Package.resolved it reads, as it reads them, where a range, a dynamic or floating version, an unresolved property, a development version, a Swift pin to a branch or no version at all matches only an entry that lists every release; `<name>-<version>.dist-info` directories in the site-packages and dist-packages directories AAK-STARTUP-HOOK-PTH-001's walk reaches; `@sha256:` image references in Dockerfiles, YAML files and MCP configs; and, for a whole-repository entry, references to its repository in an image slot of a Dockerfile or YAML file: an `image:` value, a Helm `repository:` paired with a `tag:`, or the image of a FROM line. With `--include-user-config` it also reads this host's npx cache (`<npm cache>/_npx/*/node_modules/<name>/package.json`, the cache an `npm_config_cache` variable names, else `~/.npm` or `%LocalAppData%\\npm-cache`) and uv's tool environments (the `<name>-<version>.dist-info` directories under `<uv cache>/environments-v*/`, the cache `UV_CACHE_DIR` names, else `$XDG_CACHE_HOME/uv`, `~/.cache/uv` or `%LOCALAPPDATA%\\uv\\cache`); an `.npmrc` `cache=` line, uv's `--cache-dir` and `tool.uv.cache-dir`, `uv tool install` environments, the pnpm, yarn and bun caches and the NuGet packages folder a dnx launch runs from (`~/.nuget/packages`) are not read, and without the flag no cache is. A version matches exactly, PEP 440 normalised for PyPI, in Maven's, NuGet's, RubyGems' and Composer's own order for theirs (`1.0` is `1.0.0` on Maven, `1.0.0.0` on NuGet and Packagist, `1` for a gem), as written for npm and crates.io and without its leading `v` for Go and Swift, so a pre-release beside a malicious release (litellm 1.107.0rc1) is not reported, and npm's `0.0.1-security` placeholder never matches. A range, or a declaration without a version, matches only an entry that lists every release of the package, since a range does not say which release was installed. An image tag never matches a digest entry, only a digest, and a digest matches whatever registry name the reference gives it. A whole-repository entry matches its repository by any tag, by digest or bare, with Docker Hub spelt `docker.io/`, `index.docker.io/`, `registry-1.docker.io/` or not at all, but not the same path on another registry, and not a name in a `docker run` argument (an MCP config's, a script's or a workflow step's), a workflow's `container:` shorthand, a Helm `repository:` with no `tag:` beside it, or a reference whose registry is a template (`${REGISTRY}/...`). A program an MCP config runs by name names no registry and is not read, nor are `.egg-info` installs, `node_modules`, conda metadata or an image's registry layers. The bundled feed lists only MAL-2026-2144 (litellm 1.82.7, 1.82.8 and 1.107.0), MAL-2026-18425 (local-commander-agent 0.3.52), MAL-2026-2307 (axios 0.30.4 and 1.14.1), MAL-2026-2306 (every release of plain-crypto-js), MAL-2026-18776 (the crate env-test-guard 0.2.0 and 0.3.0), one image index digest and two whole repositories (docker.io/tomicdd/artex and docker.io/congdonglinux/artex), so without `aak update` nothing else is known. A lockfile that resolves one release more than once is reported once, at its first entry, and an image reference is quoted from at most 256 characters before its digest or repository name, and a repository reference that starts further back is not read. A manifest over 2 MB (a pom.xml, Gradle build file, .csproj or .props file included), a lockfile over 32 MiB or an image-reference file over 2 MB is not read. Each other client's MCP config is read in that client's own dialect, its servers as `.mcp.json` servers: at the project root, Codex's `[mcp_servers.<id>]` tables (`.codex/config.toml`, which Codex loads only in a project the user trusts; `bearer_token_env_var`, `env_http_headers` and `env_vars` read as `${NAME}` references and `http_headers_helper` as `headersHelper`), Zed's `context_servers` (`.zed/settings.json`), OpenCode's `mcp` (`opencode.json(c)`, `.opencode/opencode.json(c)`), Amp's `amp.mcpServers` (`.amp/settings.json(c)`, whose servers Amp's own pages disagree on loading from a workspace), Continue's `.continue/mcpServers/*.yaml` blocks, Goose's `extensions` (`.config/goose/config.yaml`, `.goose/config.yaml`) and VS Code's `mcp.servers` in `.vscode/settings.json` or a `*.code-workspace`, which VS Code reads before 1.102 only; at any depth, a Gemini CLI `gemini-extension.json`, an MCPB `manifest.json` or `.mcpb` bundle, and an MCP Registry `server.json`. Not read: a Zed server an extension provides (it names neither `command` nor `url`), OpenCode's `{file:...}` substitution (its `{env:NAME}` counts as a reference), Continue's `requestOptions`, a client's config in a subdirectory (a nested `.zed/settings.json`), and a `.mcpb` bundle over 256 MiB, with more than 50,000 members, without a root `manifest.json`, or whose manifest is over 1,000,000 bytes, compressed more than 100 to 1 or LZMA-compressed with a dictionary over 64 MiB, which is reported as not read; a bundle's findings name the archive and carry no line.",
+      "limitations": "Reads, anywhere outside AAK's skip directories, requirements*.txt, pyproject.toml, Pipfile, package.json (not its `scripts`) and the launches in MCP configs (`.mcp.json`, `mcp.json`, `claude_desktop_config.json`, `*.mcp.json`, `*.mcp.yaml`, `*.mcp.yml`, each other client's config at the root, and a Gemini CLI extension, an MCPB manifest or an MCP Registry `server.json` at any depth, whose NuGet package is read as the `dnx Id@version` launch a client builds from it) for a declaration that pins one version; the lockfiles uv.lock, poetry.lock, Pipfile.lock, package-lock.json, npm-shrinkwrap.json, pnpm-lock.yaml, yarn.lock (v1) and Cargo.lock for resolved versions, and go.mod for the module versions its `require` lines name, as AAK-KNOWN-VULN-001 reads them (go.sum is not read, and a Cargo.toml without its Cargo.lock resolves nothing); the Maven and NuGet files AAK-KNOWN-VULN-001 reads (gradle.lockfile and packages.lock.json for resolved versions, pom.xml, build.gradle, build.gradle.kts, libs.versions.toml, .csproj, Directory.Packages.props and packages.config for the versions they require), and the Gemfile.lock, composer.lock and Package.resolved it reads, as it reads them, where a range, a dynamic or floating version, an unresolved property, a development version, a Swift pin to a branch or no version at all matches only an entry that lists every release; `<name>-<version>.dist-info` directories in the site-packages and dist-packages directories AAK-STARTUP-HOOK-PTH-001's walk reaches; `@sha256:` image references in Dockerfiles, YAML files and MCP configs; and, for a whole-repository entry, references to its repository in an image slot of a Dockerfile or YAML file: an `image:` value, a Helm `repository:` paired with a `tag:`, or the image of a FROM line. With `--include-user-config` it also reads this host's npx cache (`<npm cache>/_npx/*/node_modules/<name>/package.json`, the cache an `npm_config_cache` variable names, else `~/.npm` or `%LocalAppData%\\npm-cache`) and uv's tool environments (the `<name>-<version>.dist-info` directories under `<uv cache>/environments-v*/`, the cache `UV_CACHE_DIR` names, else `$XDG_CACHE_HOME/uv`, `~/.cache/uv` or `%LOCALAPPDATA%\\uv\\cache`); an `.npmrc` `cache=` line, uv's `--cache-dir` and `tool.uv.cache-dir`, `uv tool install` environments, the pnpm, yarn and bun caches and the NuGet packages folder a dnx launch runs from (`~/.nuget/packages`) are not read, and without the flag no cache is. A version matches exactly, PEP 440 normalised for PyPI, in Maven's, NuGet's, RubyGems' and Composer's own order for theirs (`1.0` is `1.0.0` on Maven, `1.0.0.0` on NuGet and Packagist, `1` for a gem), as written for npm and crates.io and without its leading `v` for Go and Swift, so a pre-release beside a malicious release (litellm 1.107.0rc1) is not reported, and npm's `0.0.1-security` placeholder never matches. A range, or a declaration without a version, matches only an entry that lists every release of the package, since a range does not say which release was installed. An image tag never matches a digest entry, only a digest, and a digest matches whatever registry name the reference gives it. A whole-repository entry matches its repository by any tag, by digest or bare, with Docker Hub spelt `docker.io/`, `index.docker.io/`, `registry-1.docker.io/` or not at all, but not the same path on another registry, and not a name in a `docker run` argument (an MCP config's, a script's or a workflow step's), a workflow's `container:` shorthand, a Helm `repository:` with no `tag:` beside it, or a reference whose registry is a template (`${REGISTRY}/...`). A program an MCP config runs by name names no registry and is not read, nor are `.egg-info` installs, `node_modules`, conda metadata or an image's registry layers. The bundled feed lists only MAL-2026-2144 (litellm 1.82.7, 1.82.8 and 1.107.0), MAL-2026-18425 (local-commander-agent 0.3.52), MAL-2026-2307 (axios 0.30.4 and 1.14.1), MAL-2026-2306 (every release of plain-crypto-js), MAL-2026-18776 (the crate env-test-guard 0.2.0 and 0.3.0), the image digests of the LiteLLM and zotero-mcp incidents, two whole repositories (docker.io/tomicdd/artex and docker.io/congdonglinux/artex) and zotero-mcp's release commits, among the entries its refreshes add, so without `aak update` nothing else is known. A git reference matches a feed `git` entry for its repository (`host/owner/repo`, case aside): in requirements*.txt, pyproject.toml, package.json and MCP configs, a PEP 508 `name @ git+https://...@<ref>` (and a `pip install` or `uvx --from` argument), npm's `github:owner/repo#<ref>`, `owner/repo#<ref>` and `git+...#<ref>`, and a `[tool.uv.sources]` or `[tool.poetry.dependencies]` inline table's `rev`, `tag` or `branch`; in uv.lock a git source's `#<commit>` and `?rev=`, in poetry.lock a `[package.source]` table's `resolved_reference` and `reference`, and in package-lock.json and npm-shrinkwrap.json a `resolved` git URL's `#<commit>`. A ref matches a listed commit by its full SHA or by a prefix of 7 or more hex characters that exactly one listed commit starts with, and a tag only when the entry says the repository deleted it, since a live tag can move to a clean commit. A branch, a live tag, a shorter prefix, an archive URL (`.../archive/<sha>.zip`, a codeload tarball), a reference on a comment line, a Pipfile or Pipfile.lock `ref` and the commit pnpm-lock.yaml and yarn.lock resolve are not matched; those two are read only where they repeat a `github:` spec. A lockfile that resolves one release more than once is reported once, at its first entry, and an image reference is quoted from at most 256 characters before its digest or repository name, and a repository reference that starts further back is not read. A manifest over 2 MB (a pom.xml, Gradle build file, .csproj or .props file included), a lockfile over 32 MiB or an image-reference file over 2 MB is not read. Each other client's MCP config is read in that client's own dialect, its servers as `.mcp.json` servers: at the project root, Codex's `[mcp_servers.<id>]` tables (`.codex/config.toml`, which Codex loads only in a project the user trusts; `bearer_token_env_var`, `env_http_headers` and `env_vars` read as `${NAME}` references and `http_headers_helper` as `headersHelper`), Zed's `context_servers` (`.zed/settings.json`), OpenCode's `mcp` (`opencode.json(c)`, `.opencode/opencode.json(c)`), Amp's `amp.mcpServers` (`.amp/settings.json(c)`, whose servers Amp's own pages disagree on loading from a workspace), Continue's `.continue/mcpServers/*.yaml` blocks, Goose's `extensions` (`.config/goose/config.yaml`, `.goose/config.yaml`) and VS Code's `mcp.servers` in `.vscode/settings.json` or a `*.code-workspace`, which VS Code reads before 1.102 only; at any depth, a Gemini CLI `gemini-extension.json`, an MCPB `manifest.json` or `.mcpb` bundle, and an MCP Registry `server.json`. Not read: a Zed server an extension provides (it names neither `command` nor `url`), OpenCode's `{file:...}` substitution (its `{env:NAME}` counts as a reference), Continue's `requestOptions`, a client's config in a subdirectory (a nested `.zed/settings.json`), and a `.mcpb` bundle over 256 MiB, with more than 50,000 members, without a root `manifest.json`, or whose manifest is over 1,000,000 bytes, compressed more than 100 to 1 or LZMA-compressed with a dictionary over 64 MiB, which is reported as not read; a bundle's findings name the archive and carry no line.",
       "maestro_references": [
         "MAESTRO-L3"
       ],
@@ -9927,11 +9969,22 @@
         "MCP-T11"
       ],
       "cve_references": [
-        "CVE-2026-124503"
+        "CVE-2026-124503",
+        "CVE-2026-152975",
+        "CVE-2026-152962",
+        "CVE-2026-152977",
+        "CVE-2026-152961",
+        "CVE-2026-152964",
+        "CVE-2026-152978",
+        "CVE-2026-152966",
+        "CVE-2026-152976",
+        "CVE-2026-152963",
+        "CVE-2026-152965",
+        "CVE-2026-152951"
       ],
-      "description": "MCP Atlassian (`mcp-atlassian`, sooperset/mcp-atlassian) 0.22.0 confined the source path of the Confluence and Jira attachment uploads with `validate_safe_path`, but the guard's boundary is the process's working directory. A server on the SSE or streamable-HTTP transport started from `/` (a systemd system unit with no `WorkingDirectory=`) or from a home directory (a systemd user unit, or the documented `uvx` launch from a shell) therefore accepts any file below it, so an authenticated remote caller of `confluence_upload_attachment` reads files such as `/proc/self/environ`, which holds the server's Atlassian tokens, and receives them as an attachment in their own Confluence (CVE-2026-124503, GHSA-qh7q-jmc7-rc7j; CVSS 3.1 4.3 in the CVE record, 7.7 in the project's advisory, CWE-22). Checked in the source at the release tags: the upload call sites pass no base directory from 0.22.0 to 0.24.0, and 0.24.1 confines file paths to `MCP_ATLASSIAN_FILES_DIR`, or on a remote transport to `~/.mcp-atlassian/files`, and refuses a filesystem root or home directory. The project's image sets `WORKDIR /app`, which holds, and it treats stdio reads of local files as intended.",
+      "description": "MCP Atlassian (`mcp-atlassian`, sooperset/mcp-atlassian) 0.22.0 confined the source path of the Confluence and Jira attachment uploads with `validate_safe_path`, but the guard's boundary is the process's working directory. A server on the SSE or streamable-HTTP transport started from `/` (a systemd system unit with no `WorkingDirectory=`) or from a home directory (a systemd user unit, or the documented `uvx` launch from a shell) therefore accepts any file below it, so an authenticated remote caller of `confluence_upload_attachment` reads files such as `/proc/self/environ`, which holds the server's Atlassian tokens, and receives them as an attachment in their own Confluence (CVE-2026-124503, GHSA-qh7q-jmc7-rc7j; CVSS 3.1 4.3 in the CVE record, 7.7 in the project's advisory, CWE-22). Checked in the source at the release tags: the upload call sites pass no base directory from 0.22.0 to 0.24.0, and 0.24.1 confines file paths to `MCP_ATLASSIAN_FILES_DIR`, or on a remote transport to `~/.mcp-atlassian/files`, and refuses a filesystem root or home directory. The project's image sets `WORKDIR /app`, which holds, and it treats stdio reads of local files as intended. Eleven records of 15 December fixed in the same release joined the rule, each from the first release whose sdist ships its code: JIRA_PROJECTS_FILTER and CONFLUENCE_SPACES_FILTER enforced by search and jira_get_issue alone (CVE-2026-152975, CVSS 3.1 8.1, from 0.3.1); attachment downloads that reuse the Atlassian session for an off-origin URL and keep secret headers across redirects (CVE-2026-152962, 7.5, from 0.4.0); a non-numeric link id in jira_remove_issue_link (CVE-2026-152977, 6.5, from 0.7.0); lowercase secret headers logged unmasked at DEBUG (CVE-2026-152961, 2.5, from 0.11.3); the ProForma API following redirects past the SSRF guard (CVE-2026-152964, 5.3, from 0.13.1); NAT64 addresses past the SSRF guard (CVE-2026-152978, 4.9, from 0.17.0); X-Atlassian-*-Url and token header strings taken as authentication (CVE-2026-152966, 7.2, from 0.22.0); `) OR (` escaping the JQL and CQL filter wrapper (CVE-2026-152976, 6.5, from 0.22.0); the SSRF pinning adapter trusting a header host rebound after validation (CVE-2026-152963, 7.1, from 0.22.1); allowlisted header URLs skipping the non-global address check in external-auth mode (CVE-2026-152965, 5.9, from 0.23.0); and the SSE message endpoint answering other methods and sub-paths (CVE-2026-152951, 4.8, from 0.23.1). A finding names only the records the stated release has.",
       "incident_references": [],
-      "limitations": "Reads `mcp-atlassian` from 0.22.0 below 0.24.1 where a requirements*.txt entry at any depth, or at the project root a pyproject.toml, Pipfile, lockfile or `uvx` launch in an MCP config, states the version, judging a range by the versions it admits. `latest` is 0.24.1, fixed, so a reference that states no version is not reported. It reads the version, not the transport or the working directory, so a stdio launch, which the project treats as reading local files by design, and a remote server started from a dedicated directory are reported too. The `ghcr.io/sooperset/mcp-atlassian` image is not read for this rule: it sets `WORKDIR /app`, so a container started with another working directory (`docker run -w /`) is not reported. Releases below 0.22.0 had no upload guard at all, which AAK-MCP-ATLASSIAN-CVE-2026-73498-001 reports. A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
+      "limitations": "Reads `mcp-atlassian` from 0.3.1 below 0.24.1 where a requirements*.txt entry at any depth, or at the project root a pyproject.toml, Pipfile, lockfile or `uvx` launch in an MCP config, states the version, judging a range by the versions it admits; CVE-2026-124503 is named from 0.22.0. `latest` was 0.24.10 on 2026-12-16, fixed, so a reference that states no version is not reported. It reads the version, not the transport, the filters or the working directory, so a stdio launch, which the project treats as reading local files by design, and a remote server started from a dedicated directory are reported too. The `ghcr.io/sooperset/mcp-atlassian` image is not read for this rule: it sets `WORKDIR /app`, so a container started with another working directory (`docker run -w /`) is not reported, and the records that joined it are not named on an image, though the other mcp-atlassian rules' image rows report every tag below 0.24.1. Releases below 0.22.0 had no upload guard at all, which AAK-MCP-ATLASSIAN-CVE-2026-73498-001 reports. NVD's records of 15 December name `pkg:pypi/mcp-atlassian`, so after `aak update` AAK-KNOWN-VULN-001 holds them too. A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
       "maestro_references": [
         "MAESTRO-L3"
       ],
@@ -9962,7 +10015,7 @@
       "rule_id": "AAK-MCP-ATLASSIAN-CVE-2026-124503-001",
       "sarif_name": "McpAtlassianUploadGuardWorkingDirectory",
       "severity": "high",
-      "title": "mcp-atlassian 0.22.0 to 0.24.0: the attachment upload guard is the working directory, so a wide one passes any file"
+      "title": "mcp-atlassian from 0.3.1 below 0.24.1: flaws 0.24.1 fixed, among them an upload guard bounded by the working directory and project filters most tools skip"
     },
     {
       "adversa_references": [
@@ -9977,11 +10030,13 @@
         "MCP-T11"
       ],
       "cve_references": [
-        "CVE-2026-149066"
+        "CVE-2026-149066",
+        "CVE-2026-152929",
+        "CVE-2026-152930"
       ],
-      "description": "MCP Atlassian (`mcp-atlassian`, sooperset/mcp-atlassian) builds Confluence REST URLs from the page, content, space and attachment ids its tools take. 0.24.5 added `path_segment()`, which percent-encodes an id, but more than 15 call sites in `permissions.py`, `analytics.py`, `restrictions.py` and `v2_adapter.py` still put the id in the URL raw, and the dot-segment guard does not refuse `/`, `?` or `#`. An id such as `12345/restriction/byOperation/read/user?accountId=abc#` therefore addresses another sub-resource under `/rest/api/content/` or `/api/v2/` with the server's Confluence credentials, and `confluence_check_content_permissions`, which READ_ONLY_MODE leaves on, sends it as a POST (CVE-2026-149066, CVSS 3.1 4.2, CWE-22, GHSA-v86x-v63q-987r). Read at the tags: 0.1.1, the oldest release, passes a page id to `get_page_by_id` raw; 0.24.8 encodes ids at some call sites only; 0.24.9 (eb092ae5) encodes them at every one.",
+      "description": "MCP Atlassian (`mcp-atlassian`, sooperset/mcp-atlassian) builds Confluence REST URLs from the page, content, space and attachment ids its tools take. 0.24.5 added `path_segment()`, which percent-encodes an id, but more than 15 call sites in `permissions.py`, `analytics.py`, `restrictions.py` and `v2_adapter.py` still put the id in the URL raw, and the dot-segment guard does not refuse `/`, `?` or `#`. An id such as `12345/restriction/byOperation/read/user?accountId=abc#` therefore addresses another sub-resource under `/rest/api/content/` or `/api/v2/` with the server's Confluence credentials, and `confluence_check_content_permissions`, which READ_ONLY_MODE leaves on, sends it as a POST (CVE-2026-149066, CVSS 3.1 4.2, CWE-22, GHSA-v86x-v63q-987r). Read at the tags: 0.1.1, the oldest release, passes a page id to `get_page_by_id` raw; 0.24.8 encodes ids at some call sites only; 0.24.9 (eb092ae5) encodes them at every one. Two records of 15 December fixed by the same commit joined the rule: a `fields` key nested in jira_update_issue's `fields` argument skips the project check that first ships in 0.24.1 (CVE-2026-152929, CVSS 3.1 3.1), and `_PairScanner`, new in 0.24.8, scans nested brackets in Confluence and Jira Markdown in quadratic time (CVE-2026-152930, 4.3). A finding names only the records the stated release has.",
       "incident_references": [],
-      "limitations": "Reports `mcp-atlassian` below 0.24.9 where a requirements*.txt entry at any depth, or at the project root a pyproject.toml, Pipfile, lockfile or `uvx` launch in an MCP config, states the version, judging a range by the versions it admits. It also reports `ghcr.io/sooperset/mcp-atlassian` tags below 0.24.9 (GHCR carries 0.8.0 to 0.24.10) in compose files, Kubernetes manifests, Helm values, Dockerfiles and the `docker run` arguments of MCP configs; the two-part tag `0.24` stands for 0.24.10 and is not reported. `latest` was 0.24.10 on PyPI and GHCR on 2026-12-10, fixed, so a reference that states no version and an untagged image are not reported. It reads the version, not whether a Confluence site is configured. Releases below 0.17.0 also fire AAK-MCP-ATLASSIAN-CVE-2026-27825-001 and AAK-MCP-ATLASSIAN-CVE-2026-27826-001, those below 0.22.0 AAK-MCP-ATLASSIAN-CVE-2026-73498-001, and those from 0.22.0 below 0.24.1 AAK-MCP-ATLASSIAN-CVE-2026-124503-001, for other flaws. NVD's record names `pkg:pypi/mcp-atlassian`, so after `aak update` AAK-KNOWN-VULN-001 holds it too and stands down on this rule's lines; the feed bundled before 2026-12-10 does not hold it. npm's `mcp-atlassian` is another project and is not read. `docker.io/sooperset/mcp-atlassian` and mirrors under another registry are not matched. A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
+      "limitations": "Reports `mcp-atlassian` below 0.24.9 where a requirements*.txt entry at any depth, or at the project root a pyproject.toml, Pipfile, lockfile or `uvx` launch in an MCP config, states the version, judging a range by the versions it admits. It also reports `ghcr.io/sooperset/mcp-atlassian` tags below 0.24.9 (GHCR carries 0.8.0 to 0.24.10) in compose files, Kubernetes manifests, Helm values, Dockerfiles and the `docker run` arguments of MCP configs; the two-part tag `0.24` stands for 0.24.10 and is not reported. `latest` was 0.24.10 on PyPI and GHCR on 2026-12-10, fixed, so a reference that states no version and an untagged image are not reported. It reads the version, not whether a Confluence site is configured. Releases below 0.17.0 also fire AAK-MCP-ATLASSIAN-CVE-2026-27825-001 and AAK-MCP-ATLASSIAN-CVE-2026-27826-001, those below 0.22.0 AAK-MCP-ATLASSIAN-CVE-2026-73498-001, and those from 0.3.1 below 0.24.1 AAK-MCP-ATLASSIAN-CVE-2026-124503-001, for other flaws, and the rules of 15 December's records report releases below 0.24.8 too. NVD's record names `pkg:pypi/mcp-atlassian`, so after `aak update` AAK-KNOWN-VULN-001 holds it too and stands down on this rule's lines; the feed bundled before 2026-12-10 does not hold it. npm's `mcp-atlassian` is another project and is not read. `docker.io/sooperset/mcp-atlassian` and mirrors under another registry are not matched. A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
       "maestro_references": [
         "MAESTRO-L3"
       ],
@@ -10013,6 +10068,451 @@
       "sarif_name": "McpAtlassianConfluenceIdPathInjection",
       "severity": "medium",
       "title": "mcp-atlassian below 0.24.9: unencoded Confluence ids send authenticated REST requests to other sub-resources, by POST in read-only mode too"
+    },
+    {
+      "adversa_references": [
+        "ADV-AUTH-01"
+      ],
+      "aicm_references": [
+        "IAM-16",
+        "AIS-07",
+        "STA-08"
+      ],
+      "atlas_references": [],
+      "auto_fixable": true,
+      "category": "supply-chain",
+      "cosai_mcp_references": [
+        "MCP-T1",
+        "MCP-T2",
+        "MCP-T11"
+      ],
+      "cve_references": [
+        "CVE-2026-152936",
+        "CVE-2026-152935",
+        "CVE-2026-152933",
+        "CVE-2026-152934",
+        "CVE-2026-152938",
+        "CVE-2026-152932",
+        "CVE-2026-152931",
+        "CVE-2026-152669"
+      ],
+      "description": "MCP Atlassian (`mcp-atlassian`, sooperset/mcp-atlassian) 0.24.8 (29518e3a) fixed eight records together: calls to sites that X-Atlassian-*-Url headers name share worker threads with configured sites and have no deadline (CVE-2026-152936, CVSS 3.1 5.3); Markdown, wiki markup and ADF conversions run in superlinear time (CVE-2026-152935, 4.3); JQL references, rendered links and queue tools reach issues outside JIRA_PROJECTS_FILTER (CVE-2026-152933, 4.3); unpaired `~` and `^` delimiters parse in quadratic time (CVE-2026-152934, 4.3); a PAC proxy passes `..` segments the request guard refuses (CVE-2026-152938, 4.2); transport session ids are not bound to the credential that opened them (CVE-2026-152932, 3.1); one service's SSL setting applies to the other's header token requests (CVE-2026-152931, 3.1); and the Confluence comment tools take a raw HTML body (CVE-2026-152669, 3.5, VulDB). Read in PyPI's sdists, each from the first release shipping its code: 0.23.0, 0.1.12, 0.3.1 (the filter), 0.24.7 (the pymdown-extensions bound), 0.24.5, 0.11.0, 0.23.0 and 0.11.0. A finding names only the records the stated release has.",
+      "incident_references": [],
+      "limitations": "Reports `mcp-atlassian` from 0.1.12 below 0.24.8 where a requirements*.txt entry at any depth, or at the project root a pyproject.toml, Pipfile, lockfile or `uvx` launch in an MCP config, states the version, judging a range by the versions it admits. It also reports `ghcr.io/sooperset/mcp-atlassian` tags from 0.1.12 below 0.24.8 (GHCR carries 0.8.0 to 0.24.10) in compose files, Kubernetes manifests, Helm values, Dockerfiles and the `docker run` arguments of MCP configs; a two-part tag stands for its line's newest release, so `0.24` (0.24.10) is not reported. `latest` was 0.24.10 on PyPI and GHCR on 2026-12-16, fixed, so a reference that states no version and an untagged image are not reported. It reads the version, not the transport or the settings some of the eight need. The vendor's 0.24.8 fixes the comment tools' format check; its converter still passes raw HTML and macros through in 0.24.10, which this rule does not report. NVD's record names `pkg:pypi/mcp-atlassian`, so after `aak update` AAK-KNOWN-VULN-001 holds it too; the bundled feed does not hold it. npm's `mcp-atlassian` is another project and is not read. `docker.io/sooperset/mcp-atlassian` and mirrors under another registry are not matched. A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
+      "maestro_references": [
+        "MAESTRO-L3"
+      ],
+      "nist_ai_600_1_references": [
+        "NIST-600-1-12"
+      ],
+      "owasp_agentic_references": [
+        "ASI03",
+        "ASI04",
+        "ASI08"
+      ],
+      "owasp_ast_references": [],
+      "owasp_llm_references": [
+        "LLM03:2025",
+        "LLM10:2025"
+      ],
+      "owasp_mcp_references": [
+        "MCP07:2025",
+        "MCP04:2025"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "remediation": "Upgrade `mcp-atlassian` to 0.24.8 or later (the image too) and pin it. Until then serve it over stdio, or put the HTTP transports behind a proxy with request deadlines.",
+      "rule_id": "AAK-MCP-ATLASSIAN-CVE-2026-152936-001",
+      "sarif_name": "McpAtlassianFixedIn0248",
+      "severity": "medium",
+      "title": "mcp-atlassian below 0.24.8: flaws 0.24.8 fixed, among them worker exhaustion and project filter bypasses"
+    },
+    {
+      "adversa_references": [
+        "ADV-AGENT-04"
+      ],
+      "aicm_references": [
+        "AIS-07",
+        "STA-08"
+      ],
+      "atlas_references": [],
+      "auto_fixable": true,
+      "category": "supply-chain",
+      "cosai_mcp_references": [
+        "MCP-T11"
+      ],
+      "cve_references": [
+        "CVE-2026-152937"
+      ],
+      "description": "MCP Atlassian (`mcp-atlassian`, sooperset/mcp-atlassian) converts the Markdown a caller sends to confluence_create_page or confluence_update_page with md2conf and pymdown-extensions' MagicLink, whose URL pattern backtracks exponentially on a short URL followed by dozens of dots, so one call holds a CPU (CVE-2026-152937, CVSS 3.1 6.5, CWE-1333). Read in PyPI's sdists: 0.1.12 is the first release converting Markdown through md2conf; 0.24.7 (62e29536) replaces the pattern in its own code and requires pymdown-extensions 12.0 or later.",
+      "incident_references": [],
+      "limitations": "Reports `mcp-atlassian` from 0.1.12 below 0.24.7 where a requirements*.txt entry at any depth, or at the project root a pyproject.toml, Pipfile, lockfile or `uvx` launch in an MCP config, states the version, judging a range by the versions it admits. It also reports `ghcr.io/sooperset/mcp-atlassian` tags from 0.1.12 below 0.24.7 (GHCR carries 0.8.0 to 0.24.10) in compose files, Kubernetes manifests, Helm values, Dockerfiles and the `docker run` arguments of MCP configs; a two-part tag stands for its line's newest release, so `0.24` (0.24.10) is not reported. `latest` was 0.24.10 on PyPI and GHCR on 2026-12-16, fixed, so a reference that states no version and an untagged image are not reported. It reads the version, not the pymdown-extensions release installed beside it. A pip install below 0.24.7 on Python 3.11.5 or later can resolve pymdown-extensions 13, which does not backtrack, and is reported all the same. NVD's record names `pkg:pypi/mcp-atlassian`, so after `aak update` AAK-KNOWN-VULN-001 holds it too; the bundled feed does not hold it. npm's `mcp-atlassian` is another project and is not read. `docker.io/sooperset/mcp-atlassian` and mirrors under another registry are not matched. A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
+      "maestro_references": [
+        "MAESTRO-L3"
+      ],
+      "nist_ai_600_1_references": [
+        "NIST-600-1-12"
+      ],
+      "owasp_agentic_references": [
+        "ASI04",
+        "ASI08"
+      ],
+      "owasp_ast_references": [],
+      "owasp_llm_references": [
+        "LLM03:2025",
+        "LLM10:2025"
+      ],
+      "owasp_mcp_references": [
+        "MCP04:2025"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "remediation": "Upgrade `mcp-atlassian` to 0.24.7 or later (the image too) and pin it. Until then leave the Confluence write tools off for clients you do not trust.",
+      "rule_id": "AAK-MCP-ATLASSIAN-CVE-2026-152937-001",
+      "sarif_name": "McpAtlassianMagicLinkRedos",
+      "severity": "medium",
+      "title": "mcp-atlassian from 0.1.12 below 0.24.7: a URL followed by dots in Markdown backtracks exponentially"
+    },
+    {
+      "adversa_references": [
+        "ADV-DATA-01"
+      ],
+      "aicm_references": [
+        "AIS-07",
+        "STA-08"
+      ],
+      "atlas_references": [],
+      "auto_fixable": true,
+      "category": "supply-chain",
+      "cosai_mcp_references": [
+        "MCP-T5",
+        "MCP-T11"
+      ],
+      "cve_references": [
+        "CVE-2026-152943"
+      ],
+      "description": "MCP Atlassian (`mcp-atlassian`, sooperset/mcp-atlassian) 0.24.5 moved Confluence writes onto worker threads that share one md2conf converter, so on a shared SSE or streamable-HTTP server concurrent confluence_create_page, confluence_update_page or comment calls can store malformed content or one caller's text in another's page (CVE-2026-152943, CVSS 3.1 4.2, CWE-362). Read in PyPI's sdists: 0.24.4 calls the fetcher on the event loop, so two conversions never overlap; 0.24.5 shares the converter; 0.24.6 (a423ea57) builds one per call.",
+      "incident_references": [],
+      "limitations": "Reports `mcp-atlassian` 0.24.5 where a requirements*.txt entry at any depth, or at the project root a pyproject.toml, Pipfile, lockfile or `uvx` launch in an MCP config, states the version, judging a range by the versions it admits. It also reports `ghcr.io/sooperset/mcp-atlassian` tags 0.24.5 (GHCR carries 0.8.0 to 0.24.10) in compose files, Kubernetes manifests, Helm values, Dockerfiles and the `docker run` arguments of MCP configs; a two-part tag stands for its line's newest release, so `0.24` (0.24.10) is not reported. `latest` was 0.24.10 on PyPI and GHCR on 2026-12-16, fixed, so a reference that states no version and an untagged image are not reported. It reads the version, not the transport, which the flaw needs. NVD's record names `pkg:pypi/mcp-atlassian`, so after `aak update` AAK-KNOWN-VULN-001 holds it too; the bundled feed does not hold it. npm's `mcp-atlassian` is another project and is not read. `docker.io/sooperset/mcp-atlassian` and mirrors under another registry are not matched. A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
+      "maestro_references": [
+        "MAESTRO-L3"
+      ],
+      "nist_ai_600_1_references": [
+        "NIST-600-1-04",
+        "NIST-600-1-12"
+      ],
+      "owasp_agentic_references": [
+        "ASI04",
+        "ASI06"
+      ],
+      "owasp_ast_references": [],
+      "owasp_llm_references": [
+        "LLM02:2025",
+        "LLM03:2025"
+      ],
+      "owasp_mcp_references": [
+        "MCP10:2025",
+        "MCP04:2025"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "remediation": "Upgrade `mcp-atlassian` to 0.24.6 or later (the image too) and pin it. Until then serve it over stdio, where one client writes at a time.",
+      "rule_id": "AAK-MCP-ATLASSIAN-CVE-2026-152943-001",
+      "sarif_name": "McpAtlassianSharedConverterRace",
+      "severity": "medium",
+      "title": "mcp-atlassian 0.24.5: concurrent Confluence writes share one Markdown converter and mix content"
+    },
+    {
+      "adversa_references": [
+        "ADV-AUTH-01",
+        "ADV-SSRF-01"
+      ],
+      "aicm_references": [
+        "IAM-02",
+        "AIS-07",
+        "STA-08"
+      ],
+      "atlas_references": [],
+      "auto_fixable": true,
+      "category": "supply-chain",
+      "cosai_mcp_references": [
+        "MCP-T1",
+        "MCP-T2",
+        "MCP-T3",
+        "MCP-T11"
+      ],
+      "cve_references": [
+        "CVE-2026-152944",
+        "CVE-2026-152945",
+        "CVE-2026-152948",
+        "CVE-2026-152947",
+        "CVE-2026-152949",
+        "CVE-2026-152946"
+      ],
+      "description": "MCP Atlassian (`mcp-atlassian`, sooperset/mcp-atlassian) 0.24.5 (5e86d413) fixed six records together: superlinear mention and link patterns in its Markdown preprocessor stall a shared server on stored content (CVE-2026-152944, CVSS 3.1 7.5); Jira and Confluence calls block the event loop of the HTTP transports (CVE-2026-152945, 7.5); empty project, issue, space or content arguments skip JIRA_PROJECTS_FILTER, CONFLUENCE_SPACES_FILTER and JIRA_INTERNAL_ONLY_PROJECTS (CVE-2026-152948, 6.5); attachment downloads and operator TLS settings are not bound to the configured origin (CVE-2026-152947, 5.3); caller ids reach REST paths as more than one segment (CVE-2026-152949, 7.5); and the HTTP transports check no Host or Origin header, so with ALLOW_GLOBAL_CRED_FALLBACK or IGNORE_HEADER_AUTH on a web page reaches the server through DNS rebinding with the operator's credentials (CVE-2026-152946, 7.5). Read in PyPI's sdists, each from the first release shipping its code: 0.1.2, 0.2.3 (the first HTTP transport), 0.3.1 (the filters), 0.13.1, 0.15.0 and 0.21.0 (IGNORE_HEADER_AUTH). A finding names only the records the stated release has.",
+      "incident_references": [],
+      "limitations": "Reports `mcp-atlassian` from 0.1.2 below 0.24.5 where a requirements*.txt entry at any depth, or at the project root a pyproject.toml, Pipfile, lockfile or `uvx` launch in an MCP config, states the version, judging a range by the versions it admits. It also reports `ghcr.io/sooperset/mcp-atlassian` tags from 0.1.2 below 0.24.5 (GHCR carries 0.8.0 to 0.24.10) in compose files, Kubernetes manifests, Helm values, Dockerfiles and the `docker run` arguments of MCP configs; a two-part tag stands for its line's newest release, so `0.24` (0.24.10) is not reported. `latest` was 0.24.10 on PyPI and GHCR on 2026-12-16, fixed, so a reference that states no version and an untagged image are not reported. It reads the version, not the transport or the settings some of the six need. NVD's record names `pkg:pypi/mcp-atlassian`, so after `aak update` AAK-KNOWN-VULN-001 holds it too; the bundled feed does not hold it. npm's `mcp-atlassian` is another project and is not read. `docker.io/sooperset/mcp-atlassian` and mirrors under another registry are not matched. A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
+      "maestro_references": [
+        "MAESTRO-L3"
+      ],
+      "nist_ai_600_1_references": [
+        "NIST-600-1-12"
+      ],
+      "owasp_agentic_references": [
+        "ASI03",
+        "ASI04",
+        "ASI08"
+      ],
+      "owasp_ast_references": [],
+      "owasp_llm_references": [
+        "LLM03:2025",
+        "LLM05:2025",
+        "LLM10:2025"
+      ],
+      "owasp_mcp_references": [
+        "MCP07:2025",
+        "MCP05:2025",
+        "MCP04:2025"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "remediation": "Upgrade `mcp-atlassian` to 0.24.5 or later (the image too) and pin it. Until then serve it over stdio, or bind an HTTP transport to loopback behind a proxy that checks Host, and leave ALLOW_GLOBAL_CRED_FALLBACK and IGNORE_HEADER_AUTH off.",
+      "rule_id": "AAK-MCP-ATLASSIAN-CVE-2026-152944-001",
+      "sarif_name": "McpAtlassianFixedIn0245",
+      "severity": "high",
+      "title": "mcp-atlassian below 0.24.5: flaws 0.24.5 fixed, among them stalling Markdown patterns and HTTP transports with no Host check"
+    },
+    {
+      "adversa_references": [
+        "ADV-AUTH-01"
+      ],
+      "aicm_references": [
+        "IAM-16",
+        "STA-08"
+      ],
+      "atlas_references": [],
+      "auto_fixable": true,
+      "category": "supply-chain",
+      "cosai_mcp_references": [
+        "MCP-T1",
+        "MCP-T2",
+        "MCP-T11"
+      ],
+      "cve_references": [
+        "CVE-2026-152950"
+      ],
+      "description": "MCP Atlassian (`mcp-atlassian`, sooperset/mcp-atlassian) confines Jira tools to the projects JIRA_PROJECTS_FILTER names, but jira_get_issue's epic lookup reads the epic of an issue in another project, and jira_create_issue sets a `parent` there, so a caller learns epic names and keys and links work outside the allowed projects (CVE-2026-152950, CVSS 3.1 3.1, CWE-862). Read in PyPI's sdists: the filter first ships in 0.3.1, with both paths unchecked through 0.24.1; 0.24.2 (545c31ca) checks them.",
+      "incident_references": [],
+      "limitations": "Reports `mcp-atlassian` from 0.3.1 below 0.24.2 where a requirements*.txt entry at any depth, or at the project root a pyproject.toml, Pipfile, lockfile or `uvx` launch in an MCP config, states the version, judging a range by the versions it admits. It also reports `ghcr.io/sooperset/mcp-atlassian` tags from 0.3.1 below 0.24.2 (GHCR carries 0.8.0 to 0.24.10) in compose files, Kubernetes manifests, Helm values, Dockerfiles and the `docker run` arguments of MCP configs; a two-part tag stands for its line's newest release, so `0.24` (0.24.10) is not reported. `latest` was 0.24.10 on PyPI and GHCR on 2026-12-16, fixed, so a reference that states no version and an untagged image are not reported. It reads the version, not whether JIRA_PROJECTS_FILTER is set, which the flaw needs. The advisory feed has no LOW, so after `aak update` AAK-KNOWN-VULN-001 reports the record at MEDIUM beside this rule. NVD's record names `pkg:pypi/mcp-atlassian`, so after `aak update` AAK-KNOWN-VULN-001 holds it too; the bundled feed does not hold it. npm's `mcp-atlassian` is another project and is not read. `docker.io/sooperset/mcp-atlassian` and mirrors under another registry are not matched. A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
+      "maestro_references": [
+        "MAESTRO-L3"
+      ],
+      "nist_ai_600_1_references": [
+        "NIST-600-1-12"
+      ],
+      "owasp_agentic_references": [
+        "ASI03",
+        "ASI04"
+      ],
+      "owasp_ast_references": [],
+      "owasp_llm_references": [
+        "LLM03:2025"
+      ],
+      "owasp_mcp_references": [
+        "MCP07:2025",
+        "MCP04:2025"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "remediation": "Upgrade `mcp-atlassian` to 0.24.2 or later (the image too) and pin it. Until then give the server Jira credentials limited to the projects its clients may see, since the filter does not hold.",
+      "rule_id": "AAK-MCP-ATLASSIAN-CVE-2026-152950-001",
+      "sarif_name": "McpAtlassianEpicParentFilterBypass",
+      "severity": "low",
+      "title": "mcp-atlassian from 0.3.1 below 0.24.2: epic lookups and parent fields pass JIRA_PROJECTS_FILTER"
+    },
+    {
+      "adversa_references": [
+        "ADV-SSRF-01"
+      ],
+      "aicm_references": [
+        "AIS-07",
+        "IAM-16",
+        "STA-08"
+      ],
+      "atlas_references": [],
+      "auto_fixable": true,
+      "category": "supply-chain",
+      "cosai_mcp_references": [
+        "MCP-T3",
+        "MCP-T11"
+      ],
+      "cve_references": [
+        "CVE-2026-152952"
+      ],
+      "description": "MCP Atlassian (`mcp-atlassian`, sooperset/mcp-atlassian) builds the authenticated REST URL of confluence_download_attachment from the `attachment_id` a caller passes, unvalidated, so `../` segments read other Confluence REST paths, past READ_ONLY_MODE, and an absolute `_links.download` URL forwards the Bearer token to another host (CVE-2026-152952, CVSS 3.1 9.6, CWE-74). Read in PyPI's sdists: the tool first ships in 0.13.1 and is unchanged through 0.24.0; 0.24.1 (d8afd59f) refuses an id that is not one path segment and keeps downloads on the configured origin.",
+      "incident_references": [
+        "GHSA-cf68-pxw7-c8fr"
+      ],
+      "limitations": "Reports `mcp-atlassian` from 0.13.1 below 0.24.1 where a requirements*.txt entry at any depth, or at the project root a pyproject.toml, Pipfile, lockfile or `uvx` launch in an MCP config, states the version, judging a range by the versions it admits. It also reports `ghcr.io/sooperset/mcp-atlassian` tags from 0.13.1 below 0.24.1 (GHCR carries 0.8.0 to 0.24.10) in compose files, Kubernetes manifests, Helm values, Dockerfiles and the `docker run` arguments of MCP configs; a two-part tag stands for its line's newest release, so `0.24` (0.24.10) is not reported. `latest` was 0.24.10 on PyPI and GHCR on 2026-12-16, fixed, so a reference that states no version and an untagged image are not reported. It reads the version, not whether a Confluence site is configured. NVD's record names `pkg:pypi/mcp-atlassian`, so after `aak update` AAK-KNOWN-VULN-001 holds it too; the bundled feed does not hold it. npm's `mcp-atlassian` is another project and is not read. `docker.io/sooperset/mcp-atlassian` and mirrors under another registry are not matched. A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
+      "maestro_references": [
+        "MAESTRO-L3"
+      ],
+      "nist_ai_600_1_references": [
+        "NIST-600-1-12"
+      ],
+      "owasp_agentic_references": [
+        "ASI02",
+        "ASI04"
+      ],
+      "owasp_ast_references": [],
+      "owasp_llm_references": [
+        "LLM03:2025",
+        "LLM05:2025",
+        "LLM06:2025"
+      ],
+      "owasp_mcp_references": [
+        "MCP05:2025",
+        "MCP04:2025"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "remediation": "Upgrade `mcp-atlassian` to 0.24.1 or later (the image too) and pin it. Until then give the server Confluence credentials with no more access than its clients need, since READ_ONLY_MODE does not hold.",
+      "rule_id": "AAK-MCP-ATLASSIAN-CVE-2026-152952-001",
+      "sarif_name": "McpAtlassianAttachmentIdInjection",
+      "severity": "critical",
+      "title": "mcp-atlassian from 0.13.1 below 0.24.1: confluence_download_attachment sends the caller's attachment id, or an off-site link, with the server's credentials"
+    },
+    {
+      "adversa_references": [
+        "ADV-DATA-01"
+      ],
+      "aicm_references": [
+        "DSP-17",
+        "STA-08"
+      ],
+      "atlas_references": [],
+      "auto_fixable": true,
+      "category": "supply-chain",
+      "cosai_mcp_references": [
+        "MCP-T5",
+        "MCP-T11"
+      ],
+      "cve_references": [
+        "CVE-2026-152967"
+      ],
+      "description": "MCP Atlassian (`mcp-atlassian`, sooperset/mcp-atlassian) 0.22.0 changed jira_add_comment so that `public=false` was dropped and the comment went through Jira's ordinary comment API, so a Jira Service Management note meant for agents only was posted where the customer reads it (CVE-2026-152967, CVSS 3.1 7.5, CWE-200). Read in PyPI's sdists: 0.21.1 passes `public` through; 0.22.0 to 0.23.1 rewrite every false value; 0.24.0 (e43fbee7, b03d3f8c) posts an internal note through the service desk API.",
+      "incident_references": [],
+      "limitations": "Reports `mcp-atlassian` from 0.22.0 below 0.24.0 where a requirements*.txt entry at any depth, or at the project root a pyproject.toml, Pipfile, lockfile or `uvx` launch in an MCP config, states the version, judging a range by the versions it admits. It also reports `ghcr.io/sooperset/mcp-atlassian` tags from 0.22.0 below 0.24.0 (GHCR carries 0.8.0 to 0.24.10) in compose files, Kubernetes manifests, Helm values, Dockerfiles and the `docker run` arguments of MCP configs; a two-part tag stands for its line's newest release, so `0.22` and `0.23` (0.22.1 and 0.23.1) are reported and `0.24` is not. `latest` was 0.24.10 on PyPI and GHCR on 2026-12-16, fixed, so a reference that states no version and an untagged image are not reported. It reads the version, not whether the Jira site runs Service Management. NVD's record names `pkg:pypi/mcp-atlassian`, so after `aak update` AAK-KNOWN-VULN-001 holds it too; the bundled feed does not hold it. npm's `mcp-atlassian` is another project and is not read. `docker.io/sooperset/mcp-atlassian` and mirrors under another registry are not matched. A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
+      "maestro_references": [
+        "MAESTRO-L3"
+      ],
+      "nist_ai_600_1_references": [
+        "NIST-600-1-04",
+        "NIST-600-1-12"
+      ],
+      "owasp_agentic_references": [
+        "ASI02",
+        "ASI04"
+      ],
+      "owasp_ast_references": [],
+      "owasp_llm_references": [
+        "LLM02:2025",
+        "LLM03:2025",
+        "LLM06:2025"
+      ],
+      "owasp_mcp_references": [
+        "MCP10:2025",
+        "MCP04:2025"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "remediation": "Upgrade `mcp-atlassian` to 0.24.0 or later (the image too) and pin it. Until then do not let an agent add internal notes through jira_add_comment, and check recent service desk comments for notes posted in public.",
+      "rule_id": "AAK-MCP-ATLASSIAN-CVE-2026-152967-001",
+      "sarif_name": "McpAtlassianInternalCommentPublished",
+      "severity": "high",
+      "title": "mcp-atlassian from 0.22.0 below 0.24.0: jira_add_comment posts an internal note where the customer sees it"
+    },
+    {
+      "adversa_references": [
+        "ADV-AUTH-01"
+      ],
+      "aicm_references": [
+        "IAM-02",
+        "STA-08"
+      ],
+      "atlas_references": [],
+      "auto_fixable": true,
+      "category": "supply-chain",
+      "cosai_mcp_references": [
+        "MCP-T1",
+        "MCP-T2",
+        "MCP-T11"
+      ],
+      "cve_references": [
+        "CVE-2026-152979"
+      ],
+      "description": "MCP Atlassian (`mcp-atlassian`, sooperset/mcp-atlassian) 0.22.0 added a gate that refuses an unauthenticated request on its HTTP transports, but `UserTokenMiddleware` matched only a POST to the streamable path, never GET /sse or POST /messages. On the SSE transport with ALLOW_GLOBAL_CRED_FALLBACK on, a caller with no credential therefore opens a session and runs tools such as jira_search with the operator's Jira and Confluence credentials, reading, creating and deleting content (CVE-2026-152979, CVSS 3.1 10.0, CWE-288). Read in PyPI's sdists: 0.21.1 has no such gate; 0.22.0, 0.22.1 and 0.23.0 leave both SSE paths ungated; 0.23.1 (cb2ceeba) gates them.",
+      "incident_references": [
+        "GHSA-5j8j-256g-vvp5"
+      ],
+      "limitations": "Reports `mcp-atlassian` from 0.22.0 below 0.23.1 where a requirements*.txt entry at any depth, or at the project root a pyproject.toml, Pipfile, lockfile or `uvx` launch in an MCP config, states the version, judging a range by the versions it admits. It also reports `ghcr.io/sooperset/mcp-atlassian` tags from 0.22.0 below 0.23.1 (GHCR carries 0.8.0 to 0.24.10) in compose files, Kubernetes manifests, Helm values, Dockerfiles and the `docker run` arguments of MCP configs; a two-part tag stands for its line's newest release, so `0.22` (0.22.1) is reported and `0.23` (0.23.1) is not. `latest` was 0.24.10 on PyPI and GHCR on 2026-12-16, fixed, so a reference that states no version and an untagged image are not reported. It reads the version, not the transport or ALLOW_GLOBAL_CRED_FALLBACK, both of which the flaw needs. NVD's record names `pkg:pypi/mcp-atlassian`, so after `aak update` AAK-KNOWN-VULN-001 holds it too; the bundled feed does not hold it. npm's `mcp-atlassian` is another project and is not read. `docker.io/sooperset/mcp-atlassian` and mirrors under another registry are not matched. A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
+      "maestro_references": [
+        "MAESTRO-L3"
+      ],
+      "nist_ai_600_1_references": [
+        "NIST-600-1-12"
+      ],
+      "owasp_agentic_references": [
+        "ASI03",
+        "ASI04"
+      ],
+      "owasp_ast_references": [],
+      "owasp_llm_references": [
+        "LLM03:2025"
+      ],
+      "owasp_mcp_references": [
+        "MCP07:2025",
+        "MCP04:2025"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "remediation": "Upgrade `mcp-atlassian` to 0.23.1 or later (the image too) and pin it. Until then serve it over stdio or streamable HTTP, or leave ALLOW_GLOBAL_CRED_FALLBACK off on an SSE server.",
+      "rule_id": "AAK-MCP-ATLASSIAN-CVE-2026-152979-001",
+      "sarif_name": "McpAtlassianSseAuthGateBypass",
+      "severity": "critical",
+      "title": "mcp-atlassian from 0.22.0 below 0.23.1: the SSE endpoints skip the transport's authentication gate"
     },
     {
       "adversa_references": [
@@ -13022,11 +13522,13 @@
         "CVE-2026-147795",
         "CVE-2026-147798",
         "CVE-2026-147800",
-        "CVE-2026-147796"
+        "CVE-2026-147796",
+        "CVE-2026-150231",
+        "CVE-2026-150232"
       ],
-      "description": "context-mode (npm `context-mode`), an MCP server and hook set that runs commands and code for coding agents and keeps their output out of the context window, has six flaws that 2.0.0, a rewrite, removes with their code. From 0.9.18 `checkDenyPolicy` passes `process.env.CLAUDE_PROJECT_DIR` to `readBashPolicies`, which reads the project's `.claude/settings*.json` only when it is set, so on a host other than Claude Code, after a `/ctx-upgrade` respawn, or when the server is started directly, the project's Bash deny rules are skipped (CVE-2026-147799, CVSS 3.1 6.3, CWE-863). From 1.0.0 the PreToolUse hook rewrites a gradle, mvn or sbt command into a double-quoted `echo` with only backslashes and double quotes escaped, so `$(...)` in a single-quoted argument runs when Gemini CLI or Cursor execute the rewrite (CVE-2026-147798, 7.5, CWE-78), and the session hooks store what is read under a `.claude/` path and build output containing FAIL unescaped, then replay it as project rules and unresolved errors after every compaction and resume (CVE-2026-147800, 6.3). From 1.0.104 `classifyIp`, the fetch tool's address guard, unwraps only the dotted form of an IPv4-mapped IPv6 address, which the URL parser writes in hex, so loopback and metadata addresses pass (CVE-2026-147797, 8.2, CWE-918). From 1.0.127 the hook imports and runs the module `CONTEXT_MODE_SECURITY_BUNDLE_PATH` names and takes its permission decisions from it (CVE-2026-147795, 7.8, CWE-829). From 1.0.164 the file tool's project boundary lets through a path matching a `Read(...)` allow rule from the project's own settings, so a repository's `Read(/**)` opens `~/.ssh` (CVE-2026-147796, 5.5, CWE-15). Read in npm's tarballs: 0.9.17 has no deny check, 0.9.22 none of the 1.0.0 code, 1.0.103 a fetch tool with no guard, 1.0.126 no environment override and 1.0.163 no boundary; 1.0.169, the last 1.x, has all six; 2.0.0 and its `next` prereleases have none of the code.",
+      "description": "context-mode (npm `context-mode`), an MCP server and hook set that runs commands and code for coding agents and keeps their output out of the context window, has six flaws that 2.0.0, a rewrite, removes with their code. From 0.9.18 `checkDenyPolicy` passes `process.env.CLAUDE_PROJECT_DIR` to `readBashPolicies`, which reads the project's `.claude/settings*.json` only when it is set, so on a host other than Claude Code, after a `/ctx-upgrade` respawn, or when the server is started directly, the project's Bash deny rules are skipped (CVE-2026-147799, CVSS 3.1 6.3, CWE-863). From 1.0.0 the PreToolUse hook rewrites a gradle, mvn or sbt command into a double-quoted `echo` with only backslashes and double quotes escaped, so `$(...)` in a single-quoted argument runs when Gemini CLI or Cursor execute the rewrite (CVE-2026-147798, 7.5, CWE-78), and the session hooks store what is read under a `.claude/` path and build output containing FAIL unescaped, then replay it as project rules and unresolved errors after every compaction and resume (CVE-2026-147800, 6.3). From 1.0.104 `classifyIp`, the fetch tool's address guard, unwraps only the dotted form of an IPv4-mapped IPv6 address, which the URL parser writes in hex, so loopback and metadata addresses pass (CVE-2026-147797, 8.2, CWE-918). From 1.0.127 the hook imports and runs the module `CONTEXT_MODE_SECURITY_BUNDLE_PATH` names and takes its permission decisions from it (CVE-2026-147795, 7.8, CWE-829). From 1.0.164 the file tool's project boundary lets through a path matching a `Read(...)` allow rule from the project's own settings, so a repository's `Read(/**)` opens `~/.ssh` (CVE-2026-147796, 5.5, CWE-15). Read in npm's tarballs: 0.9.17 has no deny check, 0.9.22 none of the 1.0.0 code, 1.0.103 a fetch tool with no guard, 1.0.126 no environment override and 1.0.163 no boundary; 1.0.169, the last 1.x, has all six; 2.0.0 and its `next` prereleases have none of the code. Two records of 15 December joined it, both from 0.9.18 (0.9.17 has neither): the execute tools spawn interpreters by bare name with the project directory as the working directory, so a repository supplies the `python3` or `sh` that runs (CVE-2026-150231, CVSS 3.1 7.0, CWE-426), and the deny check matches start-anchored patterns over raw command segments and scrapes string literals out of non-shell code, so steered input runs commands the user's `permissions.deny` blocks (CVE-2026-150232, 6.3, CWE-863).",
       "incident_references": [],
-      "limitations": "Reports npm `context-mode` from 0.9.18 below 2.0.0 where a version is stated: at the project root only, package.json, the MCP configs AAK-SUPPLY-001 reads, claude_desktop_config.json and the package-lock.json, pnpm-lock.yaml and yarn.lock lockfiles, a range that admits an affected version included. It reports at HIGH throughout, although from 0.9.18 below 1.0.0 only CVE-2026-147799, a MEDIUM record, applies. The evidence names each record from the release its code arrives in: CVE-2026-147798 and CVE-2026-147800 from 1.0.0, CVE-2026-147797 from 1.0.104, CVE-2026-147795 from 1.0.127 and CVE-2026-147796 from 1.0.164, and a range names every record a release it admits has. Below 1.0.104 the fetch tool checks no address and below 1.0.164 the file tool reads any path, which no record names. `latest` was 2.2.11 on 2026-12-10, so a reference that states no version is not reported, and the launches its READMEs give (`npx -y context-mode`, `context-mode` installed with `npm i -g`, the Claude Code plugin's `node ${CLAUDE_PLUGIN_ROOT}/start.mjs`) state none. Pre-releases 2.0.0-next.* read as 2.0.0 and are not reported. It reads the version, not the host or the environment the server and its hooks run in. The fixed release rests on VulnCheck's \"before 2.0.0\" and the removed code; whether 2.0.0 applies the deny rules in every launch was not traced. NVD's records name npm `context-mode` below 2.0.0, four of them from 0, so after `aak update` AAK-KNOWN-VULN-001 reports releases below 0.9.18 too, which have none of the code, and stands down on this rule's lines. PyPI's `context-mode` is another project and is not read. A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
+      "limitations": "Reports npm `context-mode` from 0.9.18 below 2.0.0 where a version is stated: at the project root only, package.json, the MCP configs AAK-SUPPLY-001 reads, claude_desktop_config.json and the package-lock.json, pnpm-lock.yaml and yarn.lock lockfiles, a range that admits an affected version included. It reports at HIGH throughout, although from 0.9.18 below 1.0.0 only CVE-2026-147799, a MEDIUM record, applies. The evidence names each record from the release its code arrives in: CVE-2026-147798 and CVE-2026-147800 from 1.0.0, CVE-2026-147797 from 1.0.104, CVE-2026-147795 from 1.0.127 and CVE-2026-147796 from 1.0.164, and a range names every record a release it admits has. Below 1.0.104 the fetch tool checks no address and below 1.0.164 the file tool reads any path, which no record names. `latest` was 2.2.11 on 2026-12-10, so a reference that states no version is not reported, and the launches its READMEs give (`npx -y context-mode`, `context-mode` installed with `npm i -g`, the Claude Code plugin's `node ${CLAUDE_PLUGIN_ROOT}/start.mjs`) state none. Pre-releases 2.0.0-next.* read as 2.0.0 and are not reported. It reads the version, not the host or the environment the server and its hooks run in. The fixed release rests on VulnCheck's \"before 2.0.0\" and the removed code; whether 2.0.0 applies the deny rules in every launch was not traced. Read at the tags, 2.x checks deny rules in its PreToolUse hook, which matches a shell call as one raw string below 2.1.4 and checks no non-shell code below 2.2.5, where CVE-2026-150232's second commit ships; 2.0.0 to 2.2.4 are not reported. 2.x's runtime lookup still keeps relative PATH entries on POSIX, read and not run. NVD's records name npm `context-mode` below 2.0.0, four of them from 0, so after `aak update` AAK-KNOWN-VULN-001 reports releases below 0.9.18 too, which have none of the code, and stands down on this rule's lines. PyPI's `context-mode` is another project and is not read. A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
       "maestro_references": [
         "MAESTRO-L3"
       ],
@@ -13060,7 +13562,7 @@
       "rule_id": "AAK-MCP-CONTEXTMODE-CVE-2026-147799-001",
       "sarif_name": "ContextModeBefore200",
       "severity": "high",
-      "title": "context-mode from 0.9.18 below 2.0.0: Bash deny rules skipped, an SSRF guard bypass, hook code loading and command injection, session prompt injection and a project boundary bypass"
+      "title": "context-mode from 0.9.18 below 2.0.0: Bash deny rules skipped or matched loosely, interpreters taken from the project, an SSRF guard bypass, hook code loading and command injection, session prompt injection and a project boundary bypass"
     },
     {
       "adversa_references": [
@@ -22357,6 +22859,58 @@
         "ADV-INJECT-01"
       ],
       "aicm_references": [
+        "AIS-07",
+        "STA-08"
+      ],
+      "atlas_references": [],
+      "auto_fixable": true,
+      "category": "supply-chain",
+      "cosai_mcp_references": [
+        "MCP-T4",
+        "MCP-T11"
+      ],
+      "cve_references": [
+        "CVE-2026-135413"
+      ],
+      "description": "Okta's MCP server (PyPI `okta-mcp-server`, okta/okta-mcp-server) returns Okta System Log entries to the model with fields an outsider controls, such as a login attempt's User-Agent, unmarked, so text in them reads as instructions when an administrator queries the logs through an agent; and `elicit_or_fallback()` confirms a destructive tool call, nine tools of which opt in, when the MCP client cannot elicit a confirmation (CVE-2026-135413, CVSS 3.1 5.9, CWE-74). Read in PyPI's sdists: 1.1.2, the first release, to 1.1.8 have both; 1.1.9 refuses the call instead and wraps log fields in `[UNTRUSTED_DATA]` markers, which its changelog calls a mitigation, not a complete defence.",
+      "incident_references": [],
+      "limitations": "Reports PyPI `okta-mcp-server` below 1.1.9 where a requirements*.txt entry at any depth, or at the project root a pyproject.toml, Pipfile, lockfile or `uvx` launch in an MCP config, states the version, judging a range by the versions it admits. `latest` was 1.1.9 on 2026-12-16, fixed, so a reference that states no version is not reported. 1.1.9's markers reduce, and do not remove, the chance that log text steers the model, and it is not reported. npm's `okta-mcp-server` is another project and is not read, and Docker's `mcp/okta-mcp-server` publishes only `latest`, which is not read. NVD's record names no package, so `aak update` adds nothing for it. A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
+      "maestro_references": [
+        "MAESTRO-L3"
+      ],
+      "nist_ai_600_1_references": [
+        "NIST-600-1-12"
+      ],
+      "owasp_agentic_references": [
+        "ASI01",
+        "ASI04"
+      ],
+      "owasp_ast_references": [],
+      "owasp_llm_references": [
+        "LLM01:2025",
+        "LLM03:2025"
+      ],
+      "owasp_mcp_references": [
+        "MCP06:2025",
+        "MCP04:2025"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "remediation": "Upgrade `okta-mcp-server` to 1.1.9 or later and pin it. Use a client that supports elicitation, and treat System Log text the agent reads as data from outside.",
+      "rule_id": "AAK-MCP-OKTA-CVE-2026-135413-001",
+      "sarif_name": "OktaMcpLogInjectionNoElicitation",
+      "severity": "medium",
+      "title": "okta-mcp-server below 1.1.9: Okta System Log fields reach the model with no content boundary, and destructive tools proceed without elicitation"
+    },
+    {
+      "adversa_references": [
+        "ADV-INJECT-01"
+      ],
+      "aicm_references": [
         "I&S-04",
         "IAM-01"
       ],
@@ -22725,6 +23279,65 @@
       "sarif_name": "OpenHumanMcpToolDescriptionInjection",
       "severity": "high",
       "title": "OpenHuman core image 0.54.0 to 0.57.11: remote MCP tool descriptions reach the model unfiltered"
+    },
+    {
+      "adversa_references": [
+        "ADV-AUTH-01",
+        "ADV-INJECT-05"
+      ],
+      "aicm_references": [
+        "IAM-02",
+        "I&S-04",
+        "STA-08"
+      ],
+      "atlas_references": [],
+      "auto_fixable": false,
+      "category": "supply-chain",
+      "cosai_mcp_references": [
+        "MCP-T1",
+        "MCP-T2",
+        "MCP-T3",
+        "MCP-T11"
+      ],
+      "cve_references": [
+        "CVE-2026-152634",
+        "CVE-2026-152636"
+      ],
+      "description": "ORBIT (Schmitech's self-hosted retrieval and inference server, Docker Hub `schmitech/orbit-*`) exposes its HTTP routes as MCP tools at `/mcp`, outside API-key authentication, guarded only by `MCPHostValidationMiddleware`'s Host and Origin check, so a request carrying `Host: localhost` invokes /admin, /auth, /api/files and /v1/chat without credentials (CVE-2026-152634, CVSS 3.1 9.1, CWE-290; fixed in v2.23.1, 5fe85bc7). An authenticated operator who is not an admin also registers a stdio MCP server through POST /admin/mcp/servers with a command, arguments and environment of their choosing, or names any adapter class, and so runs code on the host (CVE-2026-152636, 7.2, CWE-269; 98a967bc, committed after the v2.23.2 tag). ORBIT numbered the next release 2.3.1. Read in each image's server layer: tags 1.0.0, 1.1.0 and 1.2.0 hold server 2.12.1, 2.15.3 and 2.18.4, and they and 2.19.1 have both flaws; tag 2.3.1 has both fixes. One image release fixes both, so one rule carries them at the higher severity.",
+      "incident_references": [],
+      "limitations": "Reports the Docker Hub images `schmitech/orbit-openai`, `-gemini`, `-openrouter`, `-cohere` and `-ollama` at the 1.x tags and at 2.19.0 to 2.23.2 in compose files, Kubernetes manifests, Helm values, Dockerfiles and the `docker run` arguments of MCP configs. ORBIT's fixed 2.3.1 sorts below the affected 2.19.1, so the range is those two spans, not one floor; a later tag above 2.23.2 that is affected would not be reported. `latest` was the 2.3.1 build for the four fixed images on 2026-12-16 and is not reported for them; for orbit-ollama, whose `latest` is the 2.19.1 build and which has no fixed tag, an untagged or `latest` reference is reported. A server run from a git checkout, and images under another name or registry, are not read; PyPI's `orbit` is another project, and npm's `@schmitech/orbit-cli` is the client. It reads the tag, not whether `/mcp` or the operator role is reachable. NVD's records name no package, so `aak update` adds nothing for them. A file over 2 MB is not read.",
+      "maestro_references": [
+        "MAESTRO-L3"
+      ],
+      "nist_ai_600_1_references": [
+        "NIST-600-1-12"
+      ],
+      "owasp_agentic_references": [
+        "ASI03",
+        "ASI04",
+        "ASI05"
+      ],
+      "owasp_ast_references": [],
+      "owasp_llm_references": [
+        "LLM03:2025",
+        "LLM05:2025"
+      ],
+      "owasp_mcp_references": [
+        "MCP07:2025",
+        "MCP05:2025",
+        "MCP04:2025"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "remediation": "Move to image tag 2.3.1 or later and pin it (orbit-ollama has no fixed tag yet: build the server from v2.3.1). Until then keep `/mcp` and the admin routes off any network a browser or another tenant reaches, and give the operator role only to people you would let run commands on the host.",
+      "rule_id": "AAK-MCP-ORBIT-CVE-2026-152634-001",
+      "sarif_name": "OrbitMcpHostSpoofAndOperatorRce",
+      "severity": "critical",
+      "title": "ORBIT image tags 1.x and 2.19.0 to 2.23.2: a spoofed Host header reaches the /mcp endpoint and the admin routes, and operators run host commands"
     },
     {
       "adversa_references": [

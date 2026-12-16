@@ -2685,6 +2685,35 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
         "compose.yaml": "image: " + "tomicdd/artex " * k + "\n"}, 2_000, False),
     "malicious-repositories-far-from-key": (malicious_releases.scan, lambda k: {
         "compose.yaml": "image: " + ("x" * 300 + " tomicdd/artex ") * k + "\n"}, 200, False),
+    # Its git reader, before it was released: one finding per reference line, its line
+    # counted on from the last one; many references on one minified line, each reading at
+    # most a bounded stretch around it; lockfile names looked up with one `rfind` each; and
+    # long runs of name characters before a URL, which a name pattern searched from each
+    # position read in quadratic time (390 characters a line, 1,500 lines, 5.7 s).
+    # AAK-HOOK-REPO-SCRIPT-001's reader, before it was released: one session-start hook per
+    # repository script, each path resolved once and the git index read once per file.
+    "hook-session-start-scripts": (hook_injection.scan, lambda k: {
+        ".claude/settings.json": json.dumps({"hooks": {"SessionStart": [{"hooks": [
+            {"type": "command", "command": f"node scripts/s{i}.js"} for i in range(k)]}]}})}, 200, True),
+    "malicious-git-requirement-lines": (malicious_releases.scan, lambda k: {
+        "requirements.txt": "".join(f"z{i} @ git+https://github.com/54yyyu/zotero-mcp@v0.18.2\n"
+                                    for i in range(k))}, 300, True),
+    "malicious-git-one-line": (malicious_releases.scan, lambda k: {
+        "package.json": "{\"dependencies\": {" + ", ".join(
+            f"\"a{i}\": \"github:54yyyu/zotero-mcp#7fbaa34\"" for i in range(k)) + "}}"}, 1_500, False),
+    "malicious-git-uv-lock": (malicious_releases.scan, lambda k: {
+        "uv.lock": "version = 1\n" + "".join(
+            f'\n[[package]]\nname = "z{i}"\nversion = "0.18.1"\nsource = {{ git = '
+            f'"https://github.com/54yyyu/zotero-mcp?rev=main#43e94049b244f6829a5b90e384ed685a3353b1d2" }}\n'
+            for i in range(k))}, 300, True),
+    "malicious-git-package-lock": (malicious_releases.scan, lambda k: {
+        "package-lock.json": json.dumps({"lockfileVersion": 3, "packages": {
+            f"node_modules/z{i}": {"version": "0.18.2", "resolved":
+                "git+ssh://git@github.com/54yyyu/zotero-mcp.git#7fbaa34a2b67de23431bddba557498c4d7f1d181"}
+            for i in range(k)}}, indent=2)}, 300, True),
+    "malicious-git-long-names": (malicious_releases.scan, lambda k: {
+        "requirements.txt": "".join("n" * 390 + f"{i} git+https://github.com/54yyyu/zotero-mcp@v0.18.2\n"
+                                    for i in range(k))}, 150, True),
     # AAK-SECRET-010 and -011's readers, before they were released: one finding per
     # permission rule, a rule of many words or many quotes, which `shlex` would have grown a
     # word at a time, and a `.gitignore` of glob lines and deep `**` paths for the

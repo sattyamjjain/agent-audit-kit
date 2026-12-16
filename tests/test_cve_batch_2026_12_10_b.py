@@ -75,6 +75,9 @@ HARNESS_PIN = "AAK-PYDANTICAI-HARNESS-CVE-2026-148141-001"
 ATL_OLDER = ("AAK-MCP-ATLASSIAN-CVE-2026-27825-001", "AAK-MCP-ATLASSIAN-CVE-2026-27826-001",
              "AAK-MCP-ATLASSIAN-CVE-2026-73498-001", "AAK-MCP-ATLASSIAN-CVE-2026-124503-001")
 TABLE_PINS = (AIRSDK_PIN, DBHUB_PIN, BRILLIANT_PIN, ATLASSIAN_PIN, PYDANTIC_PIN)
+# Two records fixed by the same commit joined the mcp-atlassian rule on 2026-12-16, named from
+# their own releases (tests/test_cve_batch_2026_12_16.py checks them).
+ATLASSIAN_JOINED = ("CVE-2026-152929", "CVE-2026-152930")
 IMAGE_PINS = (ARCHESTRA_PIN,)
 NEW_RULES = (*TABLE_PINS, *IMAGE_PINS)
 
@@ -211,7 +214,8 @@ def test_the_bearer_key_record_starts_at_1_83_14_in_its_data() -> None:
 ])
 def test_rule_metadata(rule_id: str, cve: str, severity: Severity) -> None:
     rule = RULES[rule_id]
-    assert rule.cve_references == [cve] and rule.severity is severity
+    joined = list(ATLASSIAN_JOINED) if rule_id == ATLASSIAN_PIN else []
+    assert rule.cve_references == [cve, *joined] and rule.severity is severity
     assert "<" not in rule.title and rule.limitations
 
 
@@ -282,7 +286,8 @@ def test_pin_rows(rule_id: str, names: tuple[str, ...], floor: tuple[int, ...], 
     (row,) = _pin_rows(rule_id)
     assert (row.names, row.floor, row.introduced, row.ecosystem, row.also, row.no_release) == (
         names, floor, introduced, ecosystem, also, no_release)
-    assert row.requires_version is (not no_release) and not row.requires_arg and not row.records
+    assert row.requires_version is (not no_release) and not row.requires_arg
+    assert bool(row.records) is (rule_id == ATLASSIAN_PIN)
 
 
 def test_the_pydantic_rule_has_a_row_per_package_family() -> None:
@@ -306,8 +311,9 @@ def _image_rows(rule_id: str) -> list[Any]:
 def test_image_rows(rule_id: str, image: str, floor: tuple[int, ...], introduced: tuple[int, ...] | None,
                     floating: bool) -> None:
     (row,) = _image_rows(rule_id)
+    joined = ATLASSIAN_JOINED if rule_id == ATLASSIAN_PIN else ()
     assert (row.image, row.floor, row.introduced, row.floating_affected, row.cves) == (
-        image, floor, introduced, floating, (RULES[rule_id].cve_references[0],))
+        image, floor, introduced, floating, (RULES[rule_id].cve_references[0], *joined))
 
 
 def test_the_siyuan_rows_split_at_3_8_6_and_3_8_9() -> None:
@@ -398,7 +404,7 @@ def test_npm_mcp_atlassian_is_another_project(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(("version", "older"), [
-    ("0.1.1", ATL_OLDER[:3]), ("0.21.0", ATL_OLDER[2:3]), ("0.23.0", ATL_OLDER[3:]), ("0.24.8", ())])
+    ("0.1.1", ATL_OLDER[:3]), ("0.21.0", ATL_OLDER[2:4]), ("0.23.0", ATL_OLDER[3:]), ("0.24.8", ())])
 def test_the_older_atlassian_rules_fire_where_the_limitations_say(tmp_path: Path, version: str,
                                                                   older: tuple[str, ...]) -> None:
     root = _write(tmp_path, "requirements.txt", f"mcp-atlassian=={version}\n")

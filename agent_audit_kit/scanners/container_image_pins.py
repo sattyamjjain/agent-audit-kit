@@ -227,6 +227,15 @@ class _ImagePin:
     # carries: ArcadeDB's native-image builds (`26.10.2-native`), or pre-releases of the
     # fixed version pushed before the fix (LibreChat's `v0.8.8-rc1`). None: any tag.
     suffix: str | None = None
+    # The records a row carries, each with the release it begins at, when they share the
+    # fix but not the start, as `_Pin.records` in the CVE pin table: the evidence names
+    # only those the tag's release has, so an older tag is not said to carry a flaw whose
+    # code arrived later. `cves` then lists the same ids. Empty: every id in `cves`.
+    records: tuple[tuple[str, _Ver], ...] = ()
+    # Further affected [introduced, fixed) ranges, as `_Pin.also`, for a publisher whose
+    # numbering went back down: ORBIT's fixed 2.3.1 image follows the affected 2.19.1, so
+    # one floor cannot separate them.
+    also: tuple[tuple[_Ver, _Ver], ...] = ()
 
 
 _PINS: tuple[_ImagePin, ...] = (
@@ -1792,11 +1801,115 @@ _PINS: tuple[_ImagePin, ...] = (
     ),
     # mcp-atlassian's image, for the CVE-2026-149066 PyPI row: Confluence ids reach REST URLs
     # unencoded below 0.24.9 (GHSA-v86x-v63q-987r). GHCR carries 0.8.0 to 0.24.10, each tag the
-    # release's checkout; `latest` was the 0.24.10 digest on 2026-12-10, fixed.
+    # release's checkout; `latest` was the 0.24.10 digest on 2026-12-10, fixed. The two records
+    # of 15 December fixed by the same commit are named from their own releases, as on PyPI.
     _ImagePin(
         "AAK-MCP-ATLASSIAN-CVE-2026-149066-001", "mcp-atlassian",
         "ghcr.io/sooperset/mcp-atlassian",
-        (0, 24, 9), "below 0.24.9", "Fixed in 0.24.9.", ("CVE-2026-149066",),
+        (0, 24, 9), "below 0.24.9", "Fixed in 0.24.9.",
+        ("CVE-2026-149066", "CVE-2026-152929", "CVE-2026-152930"),
+        records=(("CVE-2026-149066", (0, 0, 0)), ("CVE-2026-152929", (0, 24, 1)),
+                 ("CVE-2026-152930", (0, 24, 8))),
+    ),
+    # mcp-atlassian's image for the rules of 16 December, one row per PyPI row (the reasoning
+    # is in the pin table). GHCR has a tag for every fix release here and for 0.8.0 to
+    # 0.24.10, each labelled with its own release and commit; `latest`, `0.24` and `0` were
+    # the 0.24.10 digest on 2026-12-16, fixed. The CVE-2026-124503 rule has no image row: its
+    # own flaw needs a working directory the image's `WORKDIR /app` rules out.
+    _ImagePin(
+        "AAK-MCP-ATLASSIAN-CVE-2026-152979-001", "mcp-atlassian", "ghcr.io/sooperset/mcp-atlassian",
+        (0, 23, 1), "from 0.22.0 below 0.23.1", "Fixed in 0.23.1.", ("CVE-2026-152979",),
+        introduced=(0, 22, 0),
+    ),
+    _ImagePin(
+        "AAK-MCP-ATLASSIAN-CVE-2026-152952-001", "mcp-atlassian", "ghcr.io/sooperset/mcp-atlassian",
+        (0, 24, 1), "from 0.13.1 below 0.24.1", "Fixed in 0.24.1.", ("CVE-2026-152952",),
+        introduced=(0, 13, 1),
+    ),
+    _ImagePin(
+        "AAK-MCP-ATLASSIAN-CVE-2026-152967-001", "mcp-atlassian", "ghcr.io/sooperset/mcp-atlassian",
+        (0, 24, 0), "from 0.22.0 below 0.24.0", "Fixed in 0.24.0.", ("CVE-2026-152967",),
+        introduced=(0, 22, 0),
+    ),
+    _ImagePin(
+        "AAK-MCP-ATLASSIAN-CVE-2026-152950-001", "mcp-atlassian", "ghcr.io/sooperset/mcp-atlassian",
+        (0, 24, 2), "from 0.3.1 below 0.24.2", "Fixed in 0.24.2.", ("CVE-2026-152950",),
+        introduced=(0, 3, 1),
+    ),
+    _ImagePin(
+        "AAK-MCP-ATLASSIAN-CVE-2026-152944-001", "mcp-atlassian", "ghcr.io/sooperset/mcp-atlassian",
+        (0, 24, 5), "below 0.24.5", "Fixed in 0.24.5.",
+        ("CVE-2026-152944", "CVE-2026-152945", "CVE-2026-152948", "CVE-2026-152947",
+         "CVE-2026-152949", "CVE-2026-152946"),
+        introduced=(0, 1, 2),
+        records=(("CVE-2026-152944", (0, 1, 2)), ("CVE-2026-152945", (0, 2, 3)),
+                 ("CVE-2026-152948", (0, 3, 1)), ("CVE-2026-152947", (0, 13, 1)),
+                 ("CVE-2026-152949", (0, 15, 0)), ("CVE-2026-152946", (0, 21, 0))),
+    ),
+    _ImagePin(
+        "AAK-MCP-ATLASSIAN-CVE-2026-152943-001", "mcp-atlassian", "ghcr.io/sooperset/mcp-atlassian",
+        (0, 24, 6), "0.24.5", "Fixed in 0.24.6.", ("CVE-2026-152943",),
+        introduced=(0, 24, 5),
+    ),
+    _ImagePin(
+        "AAK-MCP-ATLASSIAN-CVE-2026-152937-001", "mcp-atlassian", "ghcr.io/sooperset/mcp-atlassian",
+        (0, 24, 7), "from 0.1.12 below 0.24.7", "Fixed in 0.24.7.", ("CVE-2026-152937",),
+        introduced=(0, 1, 12),
+    ),
+    _ImagePin(
+        "AAK-MCP-ATLASSIAN-CVE-2026-152936-001", "mcp-atlassian", "ghcr.io/sooperset/mcp-atlassian",
+        (0, 24, 8), "below 0.24.8", "Fixed in 0.24.8.",
+        ("CVE-2026-152935", "CVE-2026-152933", "CVE-2026-152932", "CVE-2026-152669",
+         "CVE-2026-152931", "CVE-2026-152936", "CVE-2026-152938", "CVE-2026-152934"),
+        introduced=(0, 1, 12),
+        records=(("CVE-2026-152935", (0, 1, 12)), ("CVE-2026-152933", (0, 3, 1)),
+                 ("CVE-2026-152932", (0, 11, 0)), ("CVE-2026-152669", (0, 11, 0)),
+                 ("CVE-2026-152931", (0, 23, 0)), ("CVE-2026-152936", (0, 23, 0)),
+                 ("CVE-2026-152938", (0, 24, 5)), ("CVE-2026-152934", (0, 24, 7))),
+    ),
+    # Schmitech's ORBIT (Docker Hub `schmitech/orbit-*`, one image per model provider; the
+    # namespace holds these five). Its `/mcp` endpoint (the app's routes served as tools, outside
+    # API-key auth, from server v2.6.5) is guarded only by a Host and Origin check from
+    # v2.11.1, so `Host: localhost` reaches /admin, /auth, /api/files and /v1/chat
+    # (CVE-2026-152634, CVSS 3.1 9.1; 5fe85bc7, in v2.23.1), and an operator creates a stdio MCP
+    # server through POST /admin/mcp/servers, or names any adapter class, and runs commands on
+    # the host (CVE-2026-152636, 7.2; 98a967bc, after the v2.23.2 tag). ORBIT numbered the next
+    # release 2.3.1. Read in each image's server layer: tags 1.0.0, 1.1.0 and 1.2.0 hold server
+    # 2.12.1, 2.15.3 and 2.18.4, and they and 2.19.1 have both flaws; 2.3.1 (pushed 2026-12-15
+    # for openai, gemini, openrouter and cohere, and their `latest`) has both fixes. The fixed
+    # tag sorts below 2.19.1, so the range is the 1.x tags plus `also` 2.19.0 to 2.23.2.
+    # orbit-ollama has no fixed tag, and its `latest` is the 2.19.1 build. One rule for both
+    # records: one image release fixes them, at the higher severity.
+    _ImagePin(
+        "AAK-MCP-ORBIT-CVE-2026-152634-001", "ORBIT", "schmitech/orbit-openai",
+        (2, 0, 0), "image tags 1.x and 2.19.0 to 2.23.2", "Fixed in image 2.3.1.",
+        ("CVE-2026-152634", "CVE-2026-152636"), introduced=(1, 0, 0),
+        also=(((2, 19, 0), (2, 23, 3)),),
+    ),
+    _ImagePin(
+        "AAK-MCP-ORBIT-CVE-2026-152634-001", "ORBIT", "schmitech/orbit-gemini",
+        (2, 0, 0), "image tags 1.x and 2.19.0 to 2.23.2", "Fixed in image 2.3.1.",
+        ("CVE-2026-152634", "CVE-2026-152636"), introduced=(1, 0, 0),
+        also=(((2, 19, 0), (2, 23, 3)),),
+    ),
+    _ImagePin(
+        "AAK-MCP-ORBIT-CVE-2026-152634-001", "ORBIT", "schmitech/orbit-openrouter",
+        (2, 0, 0), "image tags 1.x and 2.19.0 to 2.23.2", "Fixed in image 2.3.1.",
+        ("CVE-2026-152634", "CVE-2026-152636"), introduced=(1, 0, 0),
+        also=(((2, 19, 0), (2, 23, 3)),),
+    ),
+    _ImagePin(
+        "AAK-MCP-ORBIT-CVE-2026-152634-001", "ORBIT", "schmitech/orbit-cohere",
+        (2, 0, 0), "image tags 1.x and 2.19.0 to 2.23.2", "Fixed in image 2.3.1.",
+        ("CVE-2026-152634", "CVE-2026-152636"), introduced=(1, 0, 0),
+        also=(((2, 19, 0), (2, 23, 3)),),
+    ),
+    _ImagePin(
+        "AAK-MCP-ORBIT-CVE-2026-152634-001", "ORBIT", "schmitech/orbit-ollama",
+        (2, 0, 0), "image tags 1.x and 2.19.0 to 2.23.2",
+        "No fixed orbit-ollama image yet; its `latest` is the 2.19.1 build.",
+        ("CVE-2026-152634", "CVE-2026-152636"), floating_affected=True, introduced=(1, 0, 0),
+        also=(((2, 19, 0), (2, 23, 3)),),
     ),
     # Archestra Platform (`archestra/platform` on Docker Hub): CVE-2026-149088 (LOW, VulnCheck),
     # the MCP connector's OAuth discovery, registration and token requests skip the outbound
@@ -1900,13 +2013,35 @@ def _affected(tag: str | None, pin: _ImagePin) -> bool:
     major, minor = int(m.group(1)), int(m.group(2))
     if m.group(3) is None:
         # A two-part tag floats over its line, so the line is compared at both ends.
-        if pin.introduced is not None and (major, minor) < pin.introduced[:2]:
+        line = (major, minor)
+        if any(lo[:2] <= line < hi[:2] for lo, hi in pin.also):
+            return True
+        if pin.introduced is not None and line < pin.introduced[:2]:
             return False
-        return (major, minor) < pin.floor[:2]
+        return line < pin.floor[:2]
     version = (major, minor, int(m.group(3)))
+    if any(lo <= version < hi for lo, hi in pin.also):
+        return True
     if pin.introduced is not None and version < pin.introduced:
         return False
     return version < pin.floor
+
+
+def _named(tag: str | None, pin: _ImagePin) -> tuple[str, ...]:
+    """The records an affected tag carries: those of `records` that begin at or below its
+    release, or every id in `cves`. A two-part tag floats to its line's newest release, and
+    an untagged or `latest` reference resolves to the newest release, so both name every
+    record a floating line or a floating `latest` can hold."""
+    if not pin.records:
+        return pin.cves
+    m = _VER_RE.match(tag) if tag is not None and tag.lower() != "latest" else None
+    if m is None:
+        return tuple(cve for cve, _start in pin.records)
+    if m.group(3) is None:
+        line = (int(m.group(1)), int(m.group(2)))
+        return tuple(cve for cve, start in pin.records if start[:2] <= line)
+    version = (int(m.group(1)), int(m.group(2)), int(m.group(3)))
+    return tuple(cve for cve, start in pin.records if start <= version)
 
 
 def _kind(name: str) -> str | None:
@@ -2053,13 +2188,15 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
             if hit is None:
                 continue
             shown, line = hit
-            if ":" not in shown[len(pin.image):]:
+            rest = shown[len(pin.image):]
+            tag = rest[1:] if rest.startswith(":") else None
+            if ":" not in rest:
                 shown += " (untagged, so latest)"
             findings.append(make_finding(
                 pin.rule_id,
                 rel,
                 f"`{shown}` in {path.name}: {pin.display} {pin.range_label} "
-                f"({', '.join(pin.cves)}). {pin.fix_label}",
+                f"({', '.join(_named(tag, pin))}). {pin.fix_label}",
                 line,
             ))
     return findings, scanned
