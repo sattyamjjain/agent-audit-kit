@@ -18,7 +18,7 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
-## 2026-12-16 (b, unreleased): 13 records the watcher has not filed, 1 left to the advisory feed, 5 not reported, 7 out of scope
+## 2026-12-16 (v0.7.8, b): 13 records the watcher has not filed, 1 left to the advisory feed, 5 not reported, 7 out of scope
 
 The 16 Dec work order names these records, published on 15 and 16 December, none of which the watcher
 has filed. Each is read on 2026-12-16 against NVD's API record (saved unedited under
@@ -102,7 +102,7 @@ another flaw.
 
 CVSS is NVD's CVSS 3.1 score from each record's CNA, or the CVSS 4.0 score where none is given.
 
-## 2026-12-16 (unreleased): 44 records, 5 filed as #1462 to #1466 and 39 the watcher has not filed, 23 pinned by new rules, 15 joined to existing rules, 5 left to the advisory feed, 1 out of scope, 10 new rules
+## 2026-12-16 (v0.7.8): 44 records, 5 filed as #1462 to #1466 and 39 the watcher has not filed, 23 pinned by new rules, 15 joined to existing rules, 5 left to the advisory feed, 1 out of scope, 10 new rules
 
 A dry run of the watcher with its caps lifted found these 44, all published on 15 December. It had
 filed five as #1462 to #1466 and held the rest behind its per-run cap. Each is read on 2026-12-16
