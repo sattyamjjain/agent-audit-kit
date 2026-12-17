@@ -1158,7 +1158,7 @@ _PINS: tuple[_ImagePin, ...] = (
     ),
     # LibreChat: CVE-2026-54031, the MCP OAuth client checks a URL and then follows redirects
     # (and, to v0.8.8-rc4, connects to a literal address unchecked). Read in the source:
-    # packages/api/src/mcp/oauth is absent at v0.7.8 and ships in v0.7.9-rc1; v0.8.5 calls bare
+    # packages/api/src/mcp/oauth is absent at v0.7.8 and is in v0.7.9-rc1; v0.8.5 calls bare
     # fetch; v0.8.6 to v0.8.8-rc4 call hardenedFetch with no `redirect`; 4d33d8c2 (#16514) sets
     # `redirect: 'error'` in v0.8.8. CVE-2026-54032 joins it on v0.7.9 alone: the vendor's
     # range is below v0.8.6, but only v0.7.9-rc1 and v0.7.9 mount a dialog that renders the
