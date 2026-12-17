@@ -1,6 +1,6 @@
 # AgentAuditKit standards crosswalk
 
-Every AgentAuditKit rule (817 total; 772 mapped) against two agentic-security standards. Static and deterministic — generated from the committed rule registry and compliance mappings, no scan required.
+Every AgentAuditKit rule (818 total; 773 mapped) against two agentic-security standards. Static and deterministic — generated from the committed rule registry and compliance mappings, no scan required.
 
 **Standards**
 
@@ -44,6 +44,7 @@ Every AgentAuditKit rule (817 total; 772 mapped) against two agentic-security st
 | `AAK-AGENT-COMPOSE-001` | high | trust-boundary | Design for boundaries; Validate parameters; Constrain and sandbox tool execution | ASI02 Tool Misuse and Exploitation |
 | `AAK-AGENT-COMPOSE-002` | medium | trust-boundary | Design for boundaries; Validate parameters; Constrain and sandbox tool execution | ASI02 Tool Misuse and Exploitation |
 | `AAK-AGENT-HARNESS-SHARED-STATE-001` | medium | a2a-protocol | Instrument for logging and detection | ASI06 Memory & Context Poisoning; ASI08 Cascading Failures |
+| `AAK-AGENT-REPO-SCRIPT-001` | high | agent-config | Design for boundaries; Validate parameters; Constrain and sandbox tool execution; Filter and monitor output pipelines and chained execution | ASI01 Agent Goal Hijack; ASI05 Unexpected Code Execution (RCE) |
 | `AAK-AGENT-SERVER-NOAUTH-001` | high | agent-config | Design for boundaries; Validate parameters; Constrain and sandbox tool execution; Sign and verify MCP messages; Filter and monitor output pipelines and chained execution; Scan local network for open or vulnerable MCP servers | ASI03 Identity and Privilege Abuse; ASI05 Unexpected Code Execution (RCE) |
 | `AAK-AGENT-SHARED-RES-AUTHZ-001` | high | trust-boundary | Design for boundaries; Sign and verify MCP messages; Scan local network for open or vulnerable MCP servers | ASI03 Identity and Privilege Abuse |
 | `AAK-AGENT-SUBAGENT-TOOLS-001` | medium | agent-config | Design for boundaries; Sign and verify MCP messages; Scan local network for open or vulnerable MCP servers | ASI03 Identity and Privilege Abuse |

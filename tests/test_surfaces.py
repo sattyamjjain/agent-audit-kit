@@ -933,7 +933,10 @@ _AGENT_PATH = re.compile(
 SPELT_PATHS: dict[str, frozenset[str]] = {
     "scanners/_agent_permission_secrets.py": frozenset({".claude"}),
     "scanners/_helpers.py": frozenset({".claude", ".codex"}),
-    "scanners/agent_config.py": frozenset({".claude/CLAUDE.md", ".kiro/rules", ".roo/rules"}),
+    # The tool folders AAK-AGENT-REPO-SCRIPT-001 names as a sign: a script's first folder, never read.
+    "scanners/agent_config.py": frozenset({
+        ".claude", ".claude/CLAUDE.md", ".cursor", ".gemini", ".kiro", ".kiro/rules", ".roo/rules", ".vscode",
+    }),
     "scanners/agent_gates.py": frozenset({
         ".claude/CLAUDE.md", ".claude/agents", ".claude/commands", ".claude/settings.json",
         ".claude/settings.local.json",

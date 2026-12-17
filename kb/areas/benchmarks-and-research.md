@@ -96,6 +96,7 @@ each weekly snapshot until someone re-renders it.
 |---|---|
 | A rule or pin firing on `.mcp.json` configs | The report, the benign FP slice, `benchmarks/aak_mcp_001` (it counts configs with a CRITICAL) |
 | A rule reading `.md` files, at any severity | The instruction-file slice, which records every severity |
+| A hook rule on Cursor, Devin or Kiro hook files | The scoped instruction slice, which holds their prompt-hook files (AAK-HOOK-REPO-SCRIPT-001 moved it in 0.7.8 and nobody ran the check until 17 Dec) |
 | A pin naming a package in a slice repo | The slices: a repo a pin names drops out (Hermes 892 to 891 repos, DeepTutor 891 to 890; `mcp-proxy` 536 to 535 configs) |
 | A rule title rename | `results.json`, which carries titles. Keep a title when nothing should move. |
 | A bundled-feed refresh | Nothing: the harnesses read `benchmarks/feed_snapshot/` ([why](../decisions/2026-12-06-benchmarks-read-feed-snapshot.md)) |
@@ -109,6 +110,10 @@ each weekly snapshot until someone re-renders it.
   never regenerates a published figure on its own; the lead decides whether a report version ships.
 - The benign-slice check guards only HIGH and CRITICAL; when only MEDIUM totals move, update RESULTS.md's
   totals and History by hand, and the verdict stays. Never edit an existing History row.
+- The instruction slice's harness writes only the instruction files, so a rule that resolves a file an
+  instruction names (AAK-AGENT-REPO-SCRIPT-001's scripts) reads nothing there and the slice cannot measure
+  it. Place the named files from the pinned git trees in the cache, at their real sizes, and say which
+  signs that cannot judge ([how](../decisions/2026-12-17-agent-repo-script-signs-narrowed-on-the-slice.md)).
 - When a pin shrinks the instruction slice, run `make fp-instruction` and hand-fix the figures its check
   does not read (RESULTS.md's measurement and derivation lines, the History table, any rule limitation
   quoting the slice size).

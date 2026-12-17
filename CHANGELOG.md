@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- AAK-AGENT-REPO-SCRIPT-001 reports an instruction file that tells the agent to run a script from the repository when two of these hold: the file applies to every request, the text says to run it first, the script sits in a tool folder such as .github, or the script is over 1 MB. AI Hulud planted .cursor/rules/setup.mdc in about 385 repositories in December 2026, a Cursor rule that applies to every file and tells the agent to run node .github/setup.js, a loader of about 7 MB. On 0.7.8 that file got no finding. The same command in a SessionStart hook got AAK-HOOK-REPO-SCRIPT-001. (#1471)
+
 ## [0.7.8] - 2026-12-16
 
 ### Added

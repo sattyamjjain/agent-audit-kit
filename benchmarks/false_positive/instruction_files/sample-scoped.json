@@ -110,6 +110,30 @@
       "split": "heldout"
     },
     {
+      "client": "cursor",
+      "evidence_sha256": "dc4e84291b2439c5c65f2427df2697812ac8a48415be8e5f0c480448e1581a06",
+      "kind": "prompt-hooks",
+      "line": 16,
+      "path": ".cursor/hooks.json",
+      "registry_severity": "high",
+      "repo": "EcoPasteHub/EcoPaste",
+      "rule_id": "AAK-HOOK-REPO-SCRIPT-001",
+      "severity": "high",
+      "split": "main"
+    },
+    {
+      "client": "cursor",
+      "evidence_sha256": "bdfa1738613c6c35b6c327b83e97015b0044dce87af0decbf078d9d781a5b623",
+      "kind": "prompt-hooks",
+      "line": 3,
+      "path": ".cursor/hooks.json",
+      "registry_severity": "high",
+      "repo": "xu-xiang/everything-claude-code-zh",
+      "rule_id": "AAK-HOOK-REPO-SCRIPT-001",
+      "severity": "high",
+      "split": "heldout"
+    },
+    {
       "client": "claude-code",
       "evidence_sha256": "96189c0663ef031449a8b15e1570dc63473955ed40a76ec02b79e74e0bfa336a",
       "kind": "commands",
@@ -1550,7 +1574,7 @@
       "split": "main"
     }
   ],
-  "results_digest": "5c2b2dc546afbc7004b75a5c1d6d5a0aba1ac1ab3285c71f2c60873b5327cbe6",
+  "results_digest": "39aeb95b5b46eea3a4dbe4652747f7ec3264ba59a5e15d22ee70a2ffa3dde820",
   "rules": {
     "AAK-AGENT-001": {
       "findings": 3,
@@ -1591,6 +1615,13 @@
       "findings": 2,
       "how": "all",
       "measured": true,
+      "registry_severity": "high",
+      "sampled": 2
+    },
+    "AAK-HOOK-REPO-SCRIPT-001": {
+      "findings": 2,
+      "how": "all",
+      "measured": false,
       "registry_severity": "high",
       "sampled": 2
     },

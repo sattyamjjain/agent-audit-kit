@@ -11,16 +11,16 @@
 | Trust Boundaries | 50 |
 | Taint Analysis | 49 |
 | Tool Poisoning | 41 |
+| Agent Config | 27 |
 | Secret Exposure | 27 |
 | Transport Security | 27 |
-| Agent Config | 26 |
 | Hook Injection | 21 |
 | Legal Compliance | 21 |
 | A2A Protocol | 20 |
 | Agentic Skills (AST10) | 8 |
 | MCP Server Card | 4 |
 | Composition | 3 |
-| **Total** | **817** |
+| **Total** | **818** |
 
 <!-- END rules-summary -->
 

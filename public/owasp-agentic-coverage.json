@@ -1,13 +1,13 @@
 {
   "schema_version": "1",
-  "last_updated": "2026-12-16T13:59:42Z",
+  "last_updated": "2026-12-17T10:48:28Z",
   "aak_version": "0.7.8",
-  "rule_count": 817,
+  "rule_count": 818,
   "coverage": [
     {
       "asi_id": "ASI01",
       "title": "Agent Goal Hijack",
-      "rule_density": 25,
+      "rule_density": 26,
       "detection": [
         {
           "mode": "static",
@@ -49,6 +49,15 @@
           "cve_references": [],
           "aicm_references": [
             "IAM-02"
+          ]
+        },
+        {
+          "id": "AAK-AGENT-REPO-SCRIPT-001",
+          "severity": "high",
+          "cve_references": [],
+          "aicm_references": [
+            "IAM-02",
+            "STA-08"
           ]
         },
         {
@@ -10944,7 +10953,7 @@
     {
       "asi_id": "ASI05",
       "title": "Unexpected Code Execution (RCE)",
-      "rule_density": 191,
+      "rule_density": 192,
       "detection": [
         {
           "mode": "static",
@@ -10978,6 +10987,15 @@
           "cve_references": [],
           "aicm_references": [
             "IAM-02"
+          ]
+        },
+        {
+          "id": "AAK-AGENT-REPO-SCRIPT-001",
+          "severity": "high",
+          "cve_references": [],
+          "aicm_references": [
+            "IAM-02",
+            "STA-08"
           ]
         },
         {

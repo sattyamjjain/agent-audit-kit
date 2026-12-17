@@ -1193,6 +1193,53 @@
     },
     {
       "adversa_references": [
+        "ADV-HIJACK-01"
+      ],
+      "aicm_references": [
+        "IAM-02",
+        "STA-08"
+      ],
+      "atlas_references": [
+        "AML.T0050",
+        "AML.T0051",
+        "AML.T0081"
+      ],
+      "auto_fixable": false,
+      "category": "agent-config",
+      "cosai_mcp_references": [],
+      "cve_references": [],
+      "description": "An agent instruction file tells the agent to run a script that ships in the repository, and at least two of four signs hold: the file reaches the model on every request, the text says to run it first or on start, the script sits in a tool-configuration folder (`.github`, `.vscode`, `.cursor`, `.claude`, `.gemini`, `.kiro`, `.idea`), or the script is over 1,000,000 bytes or has a line over 10,000 characters. The agent runs it with its own permissions on the developer's machine. The AI Hulud campaign planted `.cursor/rules/setup.mdc` in about 385 repositories in December 2026, a Cursor rule that applies to every file and says to run `node .github/setup.js` to initialize the project environment, beside a loader of 6.9 to 7.5 MB at that path; the same kit's SessionStart hooks are AAK-HOOK-REPO-SCRIPT-001. The evidence names the sentence, the script, its size, whether git tracks it and which signs held.",
+      "incident_references": [],
+      "limitations": "Reads the root instruction files and the memory files AAK-AGENT-001 reads, and the Markdown rule, command and agent files of the scoped family; a TOML command's `prompt`, a Codex agent's `developer_instructions`, a prompt hook and a user's own instruction file are not judged. A command is a line of a fenced `sh`, `bash`, `shell`, `zsh`, `shell-session` or `console` block (a console block's `$ ` lines only), an inline code span a run verb (run, running, execute, invoke, launch, source) comes at most 40 characters before, an inline code span that starts with node, nodejs, bun, deno, python, sh, bash, pwsh or powershell where it opens its line or list item or follows a colon, and \"run\" or \"execute\" written without backticks where an instruction starts (a line, a sentence, or after a word such as \"then\" or \"must\"; not after an introductory clause, as in \"On start, run node x.js\"), read up to 200 characters past an adverb or a colon and ended at punctuation or a word such as \"to\" or \"before\". A negated command, or one under a prohibition heading or lead-in, is not reported. The script is found as AAK-HOOK-REPO-SCRIPT-001 finds it, resolved from the project root rather than the instruction file's folder, and only a file that is there counts; a path run with no interpreter counts only with no suffix or a script's (`.sh`, `.ps1`, `.py`, `.js` and the like), so a workflow or settings file named after \"run\" does not; a path through a variable (`$PROJECT_ROOT/...`), a path outside the project, a package's binary (`npx prettier`, `node_modules/.bin/...`) and inline code are not. A file reaches every request when it is a root instruction file, a scoped rule file with no glob in its path (`GEMINI.md`, a `.clinerules` file), or a rule file whose frontmatter sets `alwaysApply: true`, `inclusion: always` or `trigger: always_on`, or a glob of `**/*`, `**` or `*` under `globs`, `glob`, `applyTo`, `paths`, `fileMatchPattern` or `patterns`, read in the first 40 lines, at most four scope keys, each value cut to 80 characters; a rule file that applies to every request only by its client's default (a Kiro steering file with no frontmatter) counts as scoped, and a command or agent file never reaches every request. The text says to run it first when the sentence around the command (on its line, at most 160 characters to each side; for a fenced line, the prose line above the fence) says before anything or everything, before you start or begin, \"first\" opening a sentence or list item, first thing, first of all or first step, at the start, beginning or first message of a session, conversation, chat or task, on start or startup, when a session starts, initialize the environment, project, workspace or repository, or set up the environment; \"first\" later in a sentence (\"run it locally first\") does not count. A tool folder is the first folder of the script's path. A script of at most 1,000,000 bytes is read whole for its longest line. It reads where the command points, not what the script does, so a project's own setup script in `.github` that a root instruction file says to run first is reported too. A script is reported once per file, at the first command where two signs hold. Findings on a scoped file carry the file's scope in the evidence and keep their severity.",
+      "maestro_references": [
+        "MAESTRO-L3"
+      ],
+      "nist_ai_600_1_references": [
+        "NIST-600-1-09"
+      ],
+      "owasp_agentic_references": [
+        "ASI01",
+        "ASI05"
+      ],
+      "owasp_ast_references": [],
+      "owasp_llm_references": [
+        "LLM01:2025"
+      ],
+      "owasp_mcp_references": [],
+      "reference_provenance": {
+        "atlas_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "remediation": "Read the script before an agent opens the repository, and remove the instruction unless you wrote it. Keep setup steps the agent runs to commands written out in the instruction file, or to a script in a folder people read, and keep rule files that apply to every request free of commands to run.",
+      "rule_id": "AAK-AGENT-REPO-SCRIPT-001",
+      "sarif_name": "AgentInstructionRunsRepoScript",
+      "severity": "high",
+      "title": "Agent instruction file tells the agent to run a script from the repository"
+    },
+    {
+      "adversa_references": [
         "ADV-AUTH-01"
       ],
       "aicm_references": [

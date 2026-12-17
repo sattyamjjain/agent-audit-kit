@@ -11,7 +11,7 @@
   <a href="https://pypi.org/project/agent-audit-kit/"><img src="https://img.shields.io/pypi/v/agent-audit-kit.svg" alt="PyPI"></a>
   <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/python-3.9+-blue.svg" alt="Python 3.9+"></a>
   <a href="https://www.apache.org/licenses/LICENSE-2.0"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License: Apache-2.0"></a>
-  <a href="#what-it-finds"><img src="https://img.shields.io/badge/rules-817-blue.svg" alt="Rules: 817"></a>
+  <a href="#what-it-finds"><img src="https://img.shields.io/badge/rules-818-blue.svg" alt="Rules: 818"></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/sattyamjjain/agent-audit-kit"><img src="https://api.scorecard.dev/projects/github.com/sattyamjjain/agent-audit-kit/badge" alt="OpenSSF Scorecard"></a>
   <a href="https://www.bestpractices.dev/projects/17948"><img src="https://www.bestpractices.dev/projects/17948/badge" alt="OpenSSF Best Practices"></a>
   <a href="https://sattyamjjain.github.io/agent-audit-kit/docs/research/state-of-mcp-2026/REPORT/#how-to-cite-this-report"><img src="https://img.shields.io/badge/cite-State_of_MCP_Security_2026_v1.9-informational.svg" alt="Cite the State of MCP Security 2026 report, version 1.9"></a>
@@ -117,7 +117,7 @@ Code and Codex only.
 
 ## What it finds
 
-<!-- rule-count:total -->817<!-- /rule-count --> rules across 14 security categories:
+<!-- rule-count:total -->818<!-- /rule-count --> rules across 14 security categories:
 
 | Category | Rules | What it detects |
 |----------|:-----:|-----------------|
@@ -125,9 +125,9 @@ Code and Codex only.
 | **Supply Chain** | <!-- category-count:SUPPLY_CHAIN -->442<!-- /category-count --> | Unpinned packages, container images with no digest, typosquats, install scripts, and verified CVE version pins |
 | **Tool Poisoning** | <!-- category-count:TOOL_POISONING -->41<!-- /category-count --> | Invisible Unicode, prompt injection in tool and parameter descriptions, rug pulls |
 | **Secret Exposure** | <!-- category-count:SECRET_EXPOSURE -->27<!-- /category-count --> | Provider keys, tokens in configs and env files, credentials in logs |
-| **Agent Config** | <!-- category-count:AGENT_CONFIG -->26<!-- /category-count --> | Permission escalation, auto-approve, headless trust in CI, an instruction file that launches `claude` with permission checks off |
+| **Agent Config** | <!-- category-count:AGENT_CONFIG -->27<!-- /category-count --> | Permission escalation, auto-approve, headless trust in CI, an instruction file that launches `claude` with permission checks off, and instruction files that tell the agent to run a script from the repository |
 | **A2A Protocol** | <!-- category-count:A2A_PROTOCOL -->20<!-- /category-count --> | Missing mutual auth, unbounded delegation, transitive trust |
-| **Hook Injection** | <!-- category-count:HOOK_INJECTION -->21<!-- /category-count --> | Hook RCE, exfiltration through the hook files of nine clients, a PreToolUse hook whose script is missing (open on exit 1 or 127, blocking on exit 2), the command a plugin's language server or monitor starts |
+| **Hook Injection** | <!-- category-count:HOOK_INJECTION -->21<!-- /category-count --> | Hook RCE, exfiltration through the hook files of nine clients, a PreToolUse hook whose script is missing, the command a plugin's language server or monitor starts |
 | **Taint Analysis** | <!-- category-count:TAINT_ANALYSIS -->49<!-- /category-count --> | `@tool` parameters reaching shell, SQL, filesystem and network sinks, a request header that picks the class the server imports (across files), request credentials that log into the database, a server's tool-schema `$ref` the client fetches |
 | **Transport Security** | <!-- category-count:TRANSPORT_SECURITY -->27<!-- /category-count --> | Cleartext transports, DNS rebinding, session and body-size limits, a localhost-only gate decided by the `Host` header instead of the socket peer |
 | **Legal Compliance** | <!-- category-count:LEGAL_COMPLIANCE -->21<!-- /category-count --> | Copyleft licences, PII surface, and regional AI duties |
@@ -136,7 +136,7 @@ Code and Codex only.
 | **Composition** | <!-- category-count:COMPOSITION -->3<!-- /category-count --> | Risk that exists only between components, not in any one of them |
 | **Agentic Skills** | <!-- category-count:AGENTIC_SKILL -->8<!-- /category-count --> | OWASP Agentic Skills Top 10 surface in skill bundles |
 
-The scanners that read an MCP server config at the project root read it at each of these
+Scanners reading an MCP server config at the project root read it at each of these
 paths (`discovery.MCP_SERVER_CONFIGS`): <!-- mcp-config-locations -->`.mcp.json`, `claude_desktop_config.json`,
 `.cursor/mcp.json`, `.vscode/mcp.json`, `.github/mcp.json`, `.windsurf/mcp.json`, `.amazonq/mcp.json`,
 `.gemini/settings.json`, `.continue/config.json`, `.roo/mcp.json`, `.kiro/settings/mcp.json`, `.junie/mcp/mcp.json`,
@@ -151,8 +151,7 @@ Each rule has a page in the [rule reference](https://sattyamjjain.github.io/agen
 - **Offline and deterministic.** Your code and secrets never leave the machine,
   and the same input always yields the same findings, measured at
   [20/20 identical runs, 0% variance](https://github.com/sattyamjjain/agent-audit-kit/blob/main/benchmarks/determinism/RESULTS.md).
-  An LLM in the loop cannot promise that, and CI diffs and audit
-  re-runs need it.
+  An LLM in the loop cannot promise that, and CI diffs need it.
 - **Auditor-ready evidence, not just findings.** SARIF plus PDF evidence packs
   mapped to 15 frameworks, a CycloneDX/SPDX SBOM, and an OpenVEX document that
   joins to it on purl.
@@ -202,7 +201,7 @@ agent-audit-kit vex  . -o vex.openvex.json
 ```
 
 Every control row cites a real clause, and a row the scanner cannot evidence
-says so instead of printing a tick. Full list of the <!-- rule-count:total -->817<!-- /rule-count -->
+says so instead of printing a tick. Full list of the <!-- rule-count:total -->818<!-- /rule-count -->
 rules mapped to 15 frameworks: [compliance reference](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/owasp-mapping.md).
 
 ### OWASP Agentic Top 10 coverage
@@ -217,11 +216,11 @@ flag or command) or `dynamic` (needs a running system, so out of scope).
 <!-- owasp-coverage:start -->
 | ASI | Title | # rules | Detection |
 | --- | --- | --- | --- |
-| **ASI01** | Agent Goal Hijack | 25 | static, dynamic |
+| **ASI01** | Agent Goal Hijack | 26 | static, dynamic |
 | **ASI02** | Tool Misuse and Exploitation | 235 | static, opt-in, dynamic |
 | **ASI03** | Identity and Privilege Abuse | 260 | static, opt-in, dynamic |
 | **ASI04** | Agentic Supply Chain Vulnerabilities | 473 | static, opt-in, dynamic |
-| **ASI05** | Unexpected Code Execution (RCE) | 191 | static, opt-in, dynamic |
+| **ASI05** | Unexpected Code Execution (RCE) | 192 | static, opt-in, dynamic |
 | **ASI06** | Memory & Context Poisoning | 12 | static, gap, dynamic |
 | **ASI07** | Insecure Inter-Agent Communication | 43 | static, opt-in, dynamic |
 | **ASI08** | Cascading Failures | 25 | static, dynamic |
@@ -276,11 +275,11 @@ Four of them read what an install leaves behind, not only what the repository de
 
 Three more judge what a project launches, sandboxes and runs on: [launch, sandbox and runtime checks](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/launch-and-runtime-scanners.md).
 
-<!-- test-count:total -->11,776<!-- /test-count --> test functions. 36 CLI commands. Releases are Sigstore-signed,
+<!-- test-count:total -->11,802<!-- /test-count --> test functions. 36 CLI commands. Releases are Sigstore-signed,
 [SLSA-attested](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/verify.md), with a deterministic rule bundle.
 
-Mechanical fix recipes cover <!-- fix-recipe-coverage:count -->271<!-- /fix-recipe-coverage --> of <!-- rule-count:total -->817<!-- /rule-count --> rules
-(<!-- fix-recipe-coverage:pct -->33.2<!-- /fix-recipe-coverage -->%), applied by `agent-audit-kit fix`. A recipe
+Mechanical fix recipes cover <!-- fix-recipe-coverage:count -->271<!-- /fix-recipe-coverage --> of <!-- rule-count:total -->818<!-- /rule-count --> rules
+(<!-- fix-recipe-coverage:pct -->33.1<!-- /fix-recipe-coverage -->%), applied by `agent-audit-kit fix`. A recipe
 ships only where the remediation is **deterministic and one-line**: exactly one
 correct edit, confirmable from the diff. [Why the rest stay
 advisory](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/fix.md#the-recipes).

@@ -277,7 +277,7 @@ Written by `run.py --scoped --write` from `manifest-scoped.json`, `results-scope
 | subagents | 343 |
 | prompt-hooks | 10 |
 
-The engine raises 719 findings on them (0 scanner failures). The six measured rules, at the severity the registry gives them (they ship at INFO here), and what is adjudicated:
+The engine raises 721 findings on them (0 scanner failures). The six measured rules, at the severity the registry gives them (they ship at INFO here), and what is adjudicated:
 
 | Rule | Registry severity | Findings | Repositories | Adjudicated | How chosen |
 |------|:-----------------:|---------:|-------------:|------------:|------------|
@@ -288,9 +288,9 @@ The engine raises 719 findings on them (0 scanner failures). The six measured ru
 | `AAK-AGENT-005` | MEDIUM | 166 | 23 | 50 | seeded sample of 50 |
 | `AAK-AGENT-006` | HIGH | 2 | 2 | 2 | every finding |
 
-129 findings go to the blind sheet (sample seed `aak-fp-instruction/scoped-sample`).
+131 findings go to the blind sheet (sample seed `aak-fp-instruction/scoped-sample`).
 
-Other rules, which ship at their own severity here and are outside `MEASURING`: `AAK-HOOK-004` 13, `AAK-HEALTHCARE-AI-004` 7, `AAK-AGENT-TRUST-004` 3, `AAK-AIACT50-001` 3, `AAK-IPI-WILD-CORPUS-001` 2. Their findings at a registry severity of HIGH or CRITICAL (`AAK-IPI-WILD-CORPUS-001`) are on the sheet too, for the record; those verdicts decide nothing here.
+Other rules, which ship at their own severity here and are outside `MEASURING`: `AAK-HOOK-004` 13, `AAK-HEALTHCARE-AI-004` 7, `AAK-AGENT-TRUST-004` 3, `AAK-AIACT50-001` 3, `AAK-HOOK-REPO-SCRIPT-001` 2, `AAK-IPI-WILD-CORPUS-001` 2. Their findings at a registry severity of HIGH or CRITICAL (`AAK-HOOK-REPO-SCRIPT-001`, `AAK-IPI-WILD-CORPUS-001`) are on the sheet too, for the record; those verdicts decide nothing here.
 
 ### Scoped decision rule (pre-registered)
 

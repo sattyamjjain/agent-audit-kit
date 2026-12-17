@@ -3052,6 +3052,51 @@
     {
       "category": "agent-config",
       "cosai_mcp": [],
+      "cve_references": [],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 9 - Risk Management",
+        "Art. 13 - Transparency",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [
+        "AML.T0050",
+        "AML.T0051",
+        "AML.T0081"
+      ],
+      "nist_ai_600_1": [
+        "NIST-600-1-09"
+      ],
+      "nsa_mcp_csi": [
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)",
+        "Filter and monitor output pipelines and chained execution (p.12)"
+      ],
+      "owasp_agentic": [
+        "ASI01 Agent Goal Hijack",
+        "ASI05 Unexpected Code Execution (RCE)"
+      ],
+      "owasp_llm_2025": [
+        "LLM01:2025"
+      ],
+      "owasp_mcp": [],
+      "reference_provenance": {
+        "atlas_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-AGENT-REPO-SCRIPT-001",
+      "severity": "high",
+      "title": "Agent instruction file tells the agent to run a script from the repository"
+    },
+    {
+      "category": "agent-config",
+      "cosai_mcp": [],
       "cve_references": [
         "CVE-2026-112346"
       ],
@@ -39892,7 +39937,7 @@
   "summary": {
     "by_category": {
       "a2a-protocol": 20,
-      "agent-config": 26,
+      "agent-config": 27,
       "agentic-skill": 8,
       "composition": 3,
       "hook-injection": 21,
@@ -39922,15 +39967,15 @@
     },
     "by_eu_ai_act": {
       "Art. 10 - Data Governance": 479,
-      "Art. 13 - Transparency": 47,
+      "Art. 13 - Transparency": 48,
       "Art. 14 - Human Oversight": 32,
-      "Art. 15 - Robustness & Security": 638,
-      "Art. 9 - Risk Management": 440
+      "Art. 15 - Robustness & Security": 639,
+      "Art. 9 - Risk Management": 441
     },
     "by_maestro": {
       "MAESTRO-L1": 7,
       "MAESTRO-L2": 3,
-      "MAESTRO-L3": 580,
+      "MAESTRO-L3": 581,
       "MAESTRO-L4": 136,
       "MAESTRO-L5": 9,
       "MAESTRO-L6": 21,
@@ -39941,15 +39986,15 @@
       "AML.T0011.000": 3,
       "AML.T0011.001": 4,
       "AML.T0029": 2,
-      "AML.T0050": 52,
-      "AML.T0051": 20,
+      "AML.T0050": 53,
+      "AML.T0051": 21,
       "AML.T0051.001": 5,
       "AML.T0055": 23,
       "AML.T0068": 4,
       "AML.T0073": 1,
       "AML.T0074": 3,
       "AML.T0080": 3,
-      "AML.T0081": 6,
+      "AML.T0081": 7,
       "AML.T0083": 3,
       "AML.T0086": 2,
       "AML.T0105": 1,
@@ -39966,26 +40011,26 @@
       "NIST-600-1-06": 5,
       "NIST-600-1-07": 31,
       "NIST-600-1-08": 2,
-      "NIST-600-1-09": 349,
+      "NIST-600-1-09": 350,
       "NIST-600-1-12": 492
     },
     "by_nsa_mcp_csi": {
       "Choose supported MCP projects when possible (p.10)": 475,
-      "Constrain and sandbox tool execution (p.11)": 414,
-      "Design for boundaries (p.10)": 632,
-      "Filter and monitor output pipelines and chained execution (p.12)": 212,
+      "Constrain and sandbox tool execution (p.11)": 415,
+      "Design for boundaries (p.10)": 633,
+      "Filter and monitor output pipelines and chained execution (p.12)": 213,
       "Instrument for logging and detection (p.13)": 40,
       "Scan local network for open or vulnerable MCP servers (p.14)": 572,
       "Sign and verify MCP messages (p.12)": 599,
       "Track and patch MCP related vulnerabilities (p.13)": 480,
-      "Validate parameters (p.11)": 418
+      "Validate parameters (p.11)": 419
     },
     "by_owasp_agentic": {
-      "ASI01": 25,
+      "ASI01": 26,
       "ASI02": 235,
       "ASI03": 260,
       "ASI04": 473,
-      "ASI05": 191,
+      "ASI05": 192,
       "ASI06": 12,
       "ASI07": 43,
       "ASI08": 25,
@@ -39993,7 +40038,7 @@
       "ASI10": 8
     },
     "by_owasp_llm_2025": {
-      "LLM01:2025": 49,
+      "LLM01:2025": 50,
       "LLM02:2025": 96,
       "LLM03:2025": 473,
       "LLM04:2025": 1,
@@ -40017,7 +40062,7 @@
     },
     "by_severity": {
       "critical": 145,
-      "high": 360,
+      "high": 361,
       "info": 12,
       "low": 45,
       "medium": 255
@@ -40028,24 +40073,24 @@
         "reviewed": 0
       },
       "maestro": {
-        "derived": 829,
+        "derived": 830,
         "reviewed": 0
       },
       "mitre_atlas": {
-        "derived": 231,
+        "derived": 234,
         "reviewed": 0
       },
       "nist_ai_600_1": {
-        "derived": 912,
+        "derived": 913,
         "reviewed": 0
       },
       "owasp_llm_2025": {
-        "derived": 1123,
+        "derived": 1124,
         "reviewed": 0
       }
     },
     "total_cves_covered": 820,
-    "total_rules": 817
+    "total_rules": 818
   },
   "tool": "agent-audit-kit"
 }
