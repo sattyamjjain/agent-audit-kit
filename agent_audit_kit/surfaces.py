@@ -176,6 +176,7 @@ DIALECTS: dict[str, str] = {
     "windsurf-hooks": "Windsurf `hooks.json`",
     "kiro-hooks": "a Kiro hook file in JSON",
     "kiro-hook-legacy": "a Kiro `.kiro.hook` file",
+    "kiro-agent": "a Kiro CLI agent file in JSON: `allowedTools`, `toolsSettings` and `permissions`",
     "cline-hook-script": "a Cline hook script",
     "kilo": "Kilo Code `kilo.jsonc`",
     "continue-yaml": "a Continue YAML config or MCP server block",
@@ -419,6 +420,7 @@ _GEMINI_SUBAGENTS = "https://geminicli.com/docs/core/subagents/"
 _DEVIN_RULES = "https://docs.devin.ai/desktop/cascade/memories"
 _DEVIN_WORKFLOWS = "https://docs.devin.ai/desktop/cascade/workflows"
 _KIRO_PROMPTS = "https://kiro.dev/docs/cli/chat/manage-prompts/"
+_KIRO_AGENTS = "https://kiro.dev/docs/custom-agents/configuration-reference/"
 _CLINE_RULES = "https://docs.cline.bot/features/cline-rules"
 _ROO_RULES = "https://roocodeinc.github.io/Roo-Code/features/custom-instructions"
 _KILO_RULES = "https://kilo.ai/docs/customize/custom-rules"
@@ -749,6 +751,11 @@ CLIENTS: tuple[Client, ...] = (
            "disagree on them"),
         _scoped("commands", ".kiro/prompts/*.md", source="P", source_url=_KIRO_PROMPTS,
                 note="the page names the folder, not the files' extension"),
+        _p("settings", ".kiro/agents/*.json", "kiro-agent", ("agent_permissions",), source="P",
+           source_url=_KIRO_AGENTS, loaded="after-trust", discover=True,
+           note="a workspace agent, loaded once the workspace is trusted: its `allowedTools`, the shell tool's "
+           "`toolsSettings` `allowedCommands` (CLI 2.x) and its `permissions` rules (CLI V3); a Markdown agent "
+           "file and the per-user `permissions.yaml` files are not read"),
         _u("mcp", "~/.kiro/settings/mcp.json", "mcp-json", _MCP_HOST, source="P", source_url=_KIRO_MCP),
         _u("hooks", "~/.kiro/hooks/*.json", "kiro-hooks", _HOOKS, source="P", source_url=_KIRO_HOOKS),
     ),
@@ -1448,6 +1455,11 @@ def _permission_key_rows() -> dict[tuple[str, str, str], KeyScope]:
         "legacy", "the legacy Cursor CLI (`cursor-agent`) reads it; Grok Build's terminal reads `~/.grok/config.toml`",
         _CURSOR_CLI_PERMISSIONS)
     rows[("kiro", "autoApprove", "project")] = KeyScope("after-trust", "", _KIRO_MCP)
+    kiro_2x = "Kiro CLI 2.x reads it; CLI V3 reads the agent's `permissions` rules instead"
+    for key in ("allowedTools", "toolsSettings.shell.allowedCommands", "toolsSettings.execute_bash.allowedCommands",
+                "toolsSettings.execute_cmd.allowedCommands"):
+        rows[("kiro", key, "project")] = KeyScope("legacy", kiro_2x, _KIRO_AGENTS)
+    rows[("kiro", "permissions.rules", "project")] = KeyScope("after-trust", "", _KIRO_AGENTS)
     rows[("roo-code", "alwaysAllow", "project")] = KeyScope(
         "yes", "Roo Code was archived in May 2026; installed copies still read it", _ROO_MCP)
     rows[("cline", "autoApprove", "user")] = KeyScope("yes", "", _CLINE_MCP)

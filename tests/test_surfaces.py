@@ -468,6 +468,7 @@ PROBE_TEXT: dict[str, str] = {
     "amp-settings": json.dumps({"amp.mcpServers": _SERVERS, "amp.dangerouslyAllowAll": True}),
     "cursor-permissions": json.dumps({"terminalAllowlist": ["bash"], "mcpAllowlist": ["*:*"]}),
     "cursor-cli": json.dumps({"permissions": {"allow": ["Shell(*)"]}}),
+    "kiro-agent": json.dumps({"toolsSettings": {"shell": {"allowedCommands": [".*"]}}}),
     "continue-yaml": _CONTINUE,
     "vscode-settings": json.dumps({"mcp": {"servers": _SERVERS}, **_VSCODE_APPROVALS}),
     "gemini-extension": json.dumps({"name": "probe", "version": "1.0.0", "mcpServers": _SERVERS}),

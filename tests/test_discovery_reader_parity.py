@@ -30,6 +30,7 @@ from agent_audit_kit.discovery import (
 )
 from agent_audit_kit.scanners import (
     agent_config,
+    agent_permissions,
     hook_injection,
     ide_task_rce,
     mcp_config,
@@ -62,6 +63,10 @@ READER_SETS: dict[str, frozenset[str]] = {
     ),
     "ZCODE_WORKSPACE_CONFIG_NAMES": frozenset(ZCODE_WORKSPACE_CONFIG_NAMES),
     "ide_task_rce": frozenset({".vscode/tasks.json", ".vscode/launch.json"}),
+    # The approval settings `agent_permissions` reads at fixed places (`_settings_keys.config_files`).
+    "agent_permissions": frozenset(
+        s.pattern for s in surfaces.rows(scope="project", kinds=("settings",), readers="agent_permissions")
+    ),
 }
 READ = frozenset().union(*READER_SETS.values())
 LISTED = [path for paths in AGENT_CONFIGS.values() for path in paths]
@@ -91,6 +96,7 @@ def test_the_paths_no_client_document_names_are_gone() -> None:
     assert ".roo/rules" not in LISTED
     assert AGENT_CONFIGS["Kiro"] == [
         ".kiro/settings/mcp.json", ".kiro/steering/**/*.md", ".kiro/hooks/*.json", ".kiro/hooks/*.kiro.hook",
+        ".kiro/agents/*.json",
     ]
     assert AGENT_CONFIGS["Roo Code"] == [".roo/mcp.json", ".roo/rules/**/*", ".roorules"]
     assert AGENT_CONFIGS["Gemini CLI"] == [".gemini/settings.json"]
@@ -118,7 +124,10 @@ def _project(root: Path) -> Path:
     return root
 
 
-CLIENT_READERS = (agent_config, hook_injection, ide_task_rce, mcp_config, supply_chain, tool_poisoning, transport_security)
+CLIENT_READERS = (
+    agent_config, agent_permissions, hook_injection, ide_task_rce, mcp_config, supply_chain, tool_poisoning,
+    transport_security,
+)
 
 
 def _read_by_client_readers(root: Path) -> set[str]:

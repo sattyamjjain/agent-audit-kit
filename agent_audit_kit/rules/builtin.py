@@ -2563,13 +2563,17 @@ _r(
     "`chat.permissions.default` set to `autoApprove` or `autopilot`, "
     "`github.copilot.chat.claudeAgent.allowDangerouslySkipPermissions`, or a "
     "`chat.tools.terminal.autoApprove` rule that approves every command, or a shell, interpreter, "
-    "downloader or deleter with any arguments. In other clients: an OpenCode `allow` rule for "
+    "downloader or deleter with any arguments, or tar, find, rsync or zip, whose documented options "
+    "start another program (`tar --to-command`, `find -exec`, `rsync -e`, `zip -TT`; Kiro CLI fixed "
+    "its tar case in 2.18.1, CVE-2026-152905). In other clients: an OpenCode `allow` rule for "
     "every action or for the shell, a Cursor terminal allowlist or legacy CLI `Shell(...)` entry "
     "for such a program or an `mcpAllowlist` entry of `*:*`, `*` in a Kiro server's "
     "`autoApprove`, a shell tool (`execute_command`, `run_shell_command` and similar) in a Kiro, "
     "Roo Code or Cline server's list, a Gemini CLI server's `trust` or a bare `run_shell_command` "
     "in `tools.allowed`, Zed's `agent.tool_permissions` `default` of `allow`, Amp's "
-    "`amp.dangerouslyAllowAll`, or GitHub Copilot's `defaultPermissionMode` of `allow-all`. A "
+    "`amp.dangerouslyAllowAll`, GitHub Copilot's `defaultPermissionMode` of `allow-all`, or a Kiro "
+    "CLI agent file (`.kiro/agents/*.json`) whose `allowedTools` names the shell tool, whose shell "
+    "`allowedCommands` approve such a program, or whose `permissions` rules allow one. A "
     "prompt injection in a file or a tool result then runs commands without anyone seeing them. "
     "A key that current clients ignore in that file, but an older release or a deprecated mode "
     "honours, is reported at MEDIUM and the evidence says which; a key whose scope the client's "
@@ -2582,6 +2586,7 @@ _r(
     "interpreter with any arguments, and run unattended sessions in a sandbox.",
     sarif_name="AgentConfigAutoApprovesShell",
     owasp_agentic_references=["ASI02", "ASI09"],
+    cve_references=["CVE-2026-152905"],
     limitations=(
         _PERM_FILES
         + "`chat.tools.global.autoApprove` in a workspace file is not reported: VS Code has "
@@ -2592,7 +2597,9 @@ _r(
         "AAK-PERM-AUTOAPPROVE-002 as a named command. A prefix is a shell, interpreter, downloader "
         "or deleter when its first word is one (`bash`, `sh`, `zsh`, `pwsh`, `powershell`, `cmd`, "
         "`python`, `node`, `npx`, `curl`, `wget`, `rm`, `del` and similar) and every word after it "
-        "is an option. Cursor reads a terminal allowlist entry as a command prefix, so `*` there is "
+        "is an option, or its first word is tar, find, rsync or zip and every word after it is an "
+    "option; `tar -czf dist.tgz dist`, a full command line, is a named command. Cursor reads a "
+    "terminal allowlist entry as a command prefix, so `*` there is "
         "a literal prefix, reported by AAK-PERM-AUTOAPPROVE-002 as a named command; Cursor's "
         "`autoRun` instructions, prose for a classifier, are not read. OpenCode's base policy allows "
         "every action until a rule asks or denies, so a config with no rules, which grants the "
@@ -2604,7 +2611,16 @@ _r(
         "`.zed/settings.json`, Amp's `amp.dangerouslyAllowAll` in `.amp/settings.json`, GitHub "
         "Copilot's `defaultPermissionMode` in a repository's `.github/copilot/settings.json` and a "
         "committed copy of Cline's `cline_mcp_settings.json` are not reported: none of those clients "
-        "reads them from a project. A server set `disabled: true` is not judged."
+        "reads them from a project. A server set `disabled: true` is not judged. A Kiro CLI agent "
+        "file's 2.x `allowedCommands` entries, under `toolsSettings.shell`, `execute_bash` or "
+        "`execute_cmd`, are regexes Kiro anchors at both ends: one that matches every command, or "
+        "a program that runs anything followed only by options or wildcards (`tar .*`, "
+        "`find.*`), approves everything; the 2.x keys and `allowedTools` are reported one level "
+        "lower, since CLI V3 reads the agent's `permissions` rules instead. A V3 rule with "
+        "`capability: shell` and `effect: allow` is a glob whose `*` matches any text, judged "
+        "after its trailing wildcards. A Markdown agent file (`.kiro/agents/*.md`), the per-user "
+        "`permissions.yaml` files (kept outside the repository, so a clone cannot carry them), "
+        "other tools in `allowedTools`, `autoAllowReadonly` and a rule's `exclude` are not read."
         + _PERM_UNREAD
     ),
 )
@@ -2620,7 +2636,8 @@ _r(
     "prefixes and `mcpAllowlist` tools and the legacy CLI's `Shell`, `Mcp`, `Write` and "
     "`WebFetch` entries; the tools a Kiro, Roo Code or Cline server approves; Gemini CLI's named "
     "`tools.allowed` entries and `general.defaultApprovalMode` set to `auto_edit`; Zed's "
-    "per-tool approvals; and GitHub Copilot's `allowedUrls`. Each widens what a prompt injection "
+    "per-tool approvals; GitHub Copilot's `allowedUrls`; and the named shell commands a Kiro CLI "
+    "agent file approves. Each widens what a prompt injection "
     "can do unseen: a named command can take arguments that do more than its name suggests, an "
     "edit to a config or hook file changes what runs next, and a fetch can carry data out. One "
     "finding per key, or per server or agent for a server's or an agent's list, lists its "
@@ -2637,8 +2654,8 @@ _r(
     limitations=(
         _PERM_FILES
         + "A named command or tool is judged by its name only, so `npm run` approves every script "
-        "it can run; one that is a shell, interpreter, downloader or deleter with only options "
-        "after it is reported by AAK-PERM-AUTOAPPROVE-001 instead. `\"**/*\": true` in "
+        "it can run; one that is a shell, interpreter, downloader or deleter, or tar, find, rsync or "
+        "zip, with only options after it is reported by AAK-PERM-AUTOAPPROVE-001 instead. `\"**/*\": true` in "
         "`chat.tools.edits.autoApprove`, which restates VS Code's default, is not reported, nor are "
         "the two URLs VS Code approves by default. Approvals to read (the legacy Cursor CLI's "
         "`Read(...)`, OpenCode's `read`, `glob` and `grep`) are not reported, and neither is GitHub "
