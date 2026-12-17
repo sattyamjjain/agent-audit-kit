@@ -1,7 +1,7 @@
 {
   "name": "agent-audit-kit",
   "displayName": "AgentAuditKit",
-  "version": "0.7.8",
+  "version": "0.7.9",
   "description": "Offline security checks for agent configuration: MCP servers, hooks, skills, plugins and instruction files.",
   "author": {
     "name": "Sattyam Jain",

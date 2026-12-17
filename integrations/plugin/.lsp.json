@@ -2,7 +2,7 @@
   "agent-audit-kit": {
     "command": "uvx",
     "args": [
-      "agent-audit-kit==0.7.8",
+      "agent-audit-kit==0.7.9",
       "inspect-ide",
       "--serve"
     ],
