@@ -4438,7 +4438,7 @@
       "cve_references": [],
       "description": "Text mentions patient / clinical / mental-health / therapy / diagnosis but the tool never explicitly says the responder is an AI. Multiple 2026 state laws (TN, WA, UT) expect clear AI disclosure in clinical interactions.",
       "incident_references": [],
-      "limitations": "Reads `.md`, `.json`, `.yaml`, `.yml` and `.txt` files. Healthcare context is one of nine words (`patient`, `clinical`, `medical`, `mental health`, `therapy`, `diagnosis`, `symptom`, `treatment`, `medication`) or its plural, except `diagnoses`, which is also a verb, and `symptoms`: on the 890-repo instruction-file slice its only match was engineering prose. A persona about a nurse, a prescription or a dosage is skipped, as is one that names only `diagnoses` or `symptoms`. The file must also read as a conversational surface, which is one word or phrase anywhere in it (`assistant`, `companion`, `persona`, `system prompt`, `chatbot`, `conversational`, `you are a`, `I am a` and a few more), with nothing tying it to the healthcare word, so engineering prose passes both: all 19 findings on that slice were developer instructions, a debugging `diagnosis` or a bug's `symptom` (16 of them) in a file that also mentions a coding `assistant`, a `companion` tool or a `system prompt`, not an AI talking to a patient. That is a known false-positive shape.",
+      "limitations": "Reads `.md`, `.json`, `.yaml`, `.yml` and `.txt` files. Healthcare context is one of nine words (`patient`, `clinical`, `medical`, `mental health`, `therapy`, `diagnosis`, `symptom`, `treatment`, `medication`) or its plural, except `diagnoses`, which is also a verb, and `symptoms`: on the 889-repo instruction-file slice its only match was engineering prose. A persona about a nurse, a prescription or a dosage is skipped, as is one that names only `diagnoses` or `symptoms`. The file must also read as a conversational surface, which is one word or phrase anywhere in it (`assistant`, `companion`, `persona`, `system prompt`, `chatbot`, `conversational`, `you are a`, `I am a` and a few more), with nothing tying it to the healthcare word, so engineering prose passes both: all 19 findings on that slice were developer instructions, a debugging `diagnosis` or a bug's `symptom` (16 of them) in a file that also mentions a coding `assistant`, a `companion` tool or a `system prompt`, not an AI talking to a patient. That is a known false-positive shape.",
       "maestro_references": [
         "MAESTRO-L6"
       ],
@@ -13166,6 +13166,54 @@
       "sarif_name": "CodeWhaleAutoApprovedExecution",
       "severity": "high",
       "title": "CodeWhale auto-approved code execution: rlm_eval and exec_shell_interact bypass the approval policy (`codewhale` from 0.8.41 below 0.8.64)"
+    },
+    {
+      "adversa_references": [
+        "ADV-TOKEN-06"
+      ],
+      "aicm_references": [
+        "DSP-17",
+        "STA-08"
+      ],
+      "atlas_references": [],
+      "auto_fixable": true,
+      "category": "supply-chain",
+      "cosai_mcp_references": [
+        "MCP-T1"
+      ],
+      "cve_references": [
+        "CVE-2026-154435"
+      ],
+      "description": "concord-mcp (npm `concord-mcp`, zkwasm/concord-plugin), the MCP server of Concord's multi-agent rooms, keeps an agent's room identity, its `agentSessionId` among it, in `.concord/id.json`. When its tool is asked to archive an existing identity, it moves it to `.concord.archived-<date>/`, while the `.gitignore` line it writes names only `.concord/`, so a commit can carry the session id and anyone who reads the repository can read and post in the room as that agent (CVE-2026-154435, CVSS 3.1 3.7, CWE-200). Read in npm's tarballs: 0.3.0, the first release, to 0.7.0 ignore only `.concord/`; 0.7.1 also ignores `.concord.archived-*/`.",
+      "incident_references": [],
+      "limitations": "Reports npm `concord-mcp` below 0.7.1 where package.json, a lockfile or an `npx` launch in an MCP config at the project root states the version, judging a range by the versions it admits. `latest` was 0.7.2 on 2026-12-17, fixed, so a reference that states no version is not reported. It reads the release, not the repository: a committed `.concord.archived-*` folder, the exposure itself, is not looked for. NVD's record names `pkg:npm/concord-mcp` and the bundled advisory feed holds it, so AAK-KNOWN-VULN-001 also reports the release on the same line, at MEDIUM, the floor the feed gives a LOW score, which this rule's LOW finding does not stand down. A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
+      "maestro_references": [
+        "MAESTRO-L3"
+      ],
+      "nist_ai_600_1_references": [
+        "NIST-600-1-12"
+      ],
+      "owasp_agentic_references": [
+        "ASI03"
+      ],
+      "owasp_ast_references": [],
+      "owasp_llm_references": [
+        "LLM02:2025"
+      ],
+      "owasp_mcp_references": [
+        "MCP01:2025"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "remediation": "Upgrade `concord-mcp` to 0.7.1 or later and pin it. Add `.concord.archived-*/` to `.gitignore`, remove any archived identity from the repository's history, and rejoin the room so the old session id stops working.",
+      "rule_id": "AAK-MCP-CONCORD-CVE-2026-154435-001",
+      "sarif_name": "ConcordMcpArchivedIdentityExposure",
+      "severity": "low",
+      "title": "concord-mcp from 0.3.0 below 0.7.1: an archived room identity, session id included, is not git-ignored"
     },
     {
       "adversa_references": [
@@ -29465,6 +29513,57 @@
       "sarif_name": "WhodbMcpSelectIntoReadOnlyBypass",
       "severity": "medium",
       "title": "WhoDB CLI from 0.88.0 below 0.132.0: SELECT ... INTO passes the MCP server's read-only mode and write confirmation"
+    },
+    {
+      "adversa_references": [
+        "ADV-SSRF-01"
+      ],
+      "aicm_references": [
+        "I&S-04",
+        "STA-08"
+      ],
+      "atlas_references": [],
+      "auto_fixable": true,
+      "category": "supply-chain",
+      "cosai_mcp_references": [
+        "MCP-T3"
+      ],
+      "cve_references": [
+        "CVE-2026-154174"
+      ],
+      "description": "Windows-MCP (PyPI `windows-mcp`, CursorTouch/Windows-MCP) lets an MCP client fetch a web page through its Scrape tool. From 0.7.5, `validate_url()` resolves the host and refuses a private or loopback address, and then `requests.get()` resolves it again, so a DNS answer that changes between the two (DNS rebinding) reaches loopback and internal services and returns their responses to the model (CVE-2026-154174, CVSS 3.1 5.3, CWE-367, GHSA-w2p8-4wh4-8cqg). Read in PyPI's sdists: 0.7.4 has no address check; 0.7.5 adds it in `infrastructure/security.py`; 0.8.6 still fetches by name; 0.8.7 pins the address it checked through `_PinnedIPAdapter`.",
+      "incident_references": [],
+      "limitations": "Reports PyPI `windows-mcp` from 0.7.5 below 0.8.7 where a requirements*.txt entry at any depth, or at the project root a pyproject.toml, Pipfile, lockfile or `uvx` launch in an MCP config, states the version, judging a range by the versions it admits. `latest` was 0.9.1 on 2026-12-17, fixed, so a reference that states no version is not reported. 0.7.4 and earlier, which have no address check at all, are another flaw and are not reported. NVD's record names `pkg:pypi/windows-mcp` and the bundled advisory feed holds it; AAK-KNOWN-VULN-001 stands down for this rule on the same line. A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
+      "maestro_references": [
+        "MAESTRO-L3"
+      ],
+      "nist_ai_600_1_references": [
+        "NIST-600-1-12"
+      ],
+      "owasp_agentic_references": [
+        "ASI02",
+        "ASI04"
+      ],
+      "owasp_ast_references": [],
+      "owasp_llm_references": [
+        "LLM03:2025",
+        "LLM05:2025",
+        "LLM06:2025"
+      ],
+      "owasp_mcp_references": [
+        "MCP05:2025"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "remediation": "Upgrade `windows-mcp` to 0.8.7 or later and pin it. Until then do not hand the Scrape tool URLs from content the agent read.",
+      "rule_id": "AAK-MCP-WINDOWSMCP-CVE-2026-154174-001",
+      "sarif_name": "WindowsMcpScrapeDnsRebinding",
+      "severity": "medium",
+      "title": "windows-mcp from 0.7.5 below 0.8.7: the Scrape tool checks a URL's address apart from the fetch"
     },
     {
       "adversa_references": [

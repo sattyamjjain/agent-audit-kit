@@ -3,17 +3,17 @@
     "archived": 1,
     "below the star floor": 0,
     "fork": 0,
-    "in a shipped CVE/advisory feed": 14,
+    "in a shipped CVE/advisory feed": 15,
     "no instruction file fetched": 23,
     "not found on GitHub at pin time": 2,
     "private": 0
   },
-  "files": 1420,
+  "files": 1419,
   "files_by_path": {
     ".cursorrules": 22,
     ".github/copilot-instructions.md": 108,
     "AGENTS.md": 713,
-    "CLAUDE.md": 553,
+    "CLAUDE.md": 552,
     "GEMINI.md": 24
   },
   "instruction_paths": [
@@ -27,10 +27,10 @@
     "CLAUDE.md",
     "GEMINI.md"
   ],
-  "n": 890,
+  "n": 889,
   "n_by_split": {
     "heldout": 322,
-    "main": 568
+    "main": 567
   },
   "pinned_at": "2026-10-10",
   "predicate": "listed in the SENTINEL bench manifests (main or held-out) at commit 2b70c363512d AND public, not archived, not a fork at pin time AND SENTINEL-recorded stars >= 1000 AND not in AAK's shipped CVE/advisory feed (vuln_db.json + CVE-pin package names) AND at least one instruction file fetched at the pinned commit",
@@ -369,15 +369,6 @@
       "repo": "CopilotKit/OpenGenerativeUI",
       "split": "heldout",
       "stars_source": 1556
-    },
-    {
-      "commit": "b74c507d9e709223a0904cf08019edf55f2a75bb",
-      "files": [
-        "CLAUDE.md"
-      ],
-      "repo": "CursorTouch/Windows-MCP",
-      "split": "main",
-      "stars_source": 7025
     },
     {
       "commit": "7292c00d4ef7f7668af9d77d54de0c3ae1bd7485",

@@ -4,7 +4,7 @@ decided_by: Sattyam Jain (owner) set the rule and its four signs in the 17 Dec w
 recorded_by: sattyamjjain
 area: rule-registry
 status: accepted
-source: the 17 Dec order, item 1; AIR Research Lab's AI Hulud post of 10 Dec 2026 (the `.cursor/rules/setup.mdc` it prints); the instruction-file slice (890 repositories, both slices) with the scripts placed from the pinned git trees
+source: the 17 Dec order, item 1; AIR Research Lab's AI Hulud post of 10 Dec 2026 (the `.cursor/rules/setup.mdc` it prints); the instruction-file slice (889 repositories once the windows-mcp pin took one out, both slices) with the scripts placed from the pinned git trees
 ---
 AAK-AGENT-REPO-SCRIPT-001 reports a script of the repository an instruction file tells the agent
 to run when two of four signs hold: the file reaches every request, the text says to run it first,

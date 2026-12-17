@@ -644,14 +644,6 @@
       "skipped": []
     },
     {
-      "commit": "b74c507d9e709223a0904cf08019edf55f2a75bb",
-      "files": [],
-      "matched": 0,
-      "name_with_owner": "CursorTouch/Windows-MCP",
-      "repo": "CursorTouch/Windows-MCP",
-      "skipped": []
-    },
-    {
       "commit": "7292c00d4ef7f7668af9d77d54de0c3ae1bd7485",
       "files": [],
       "matched": 0,

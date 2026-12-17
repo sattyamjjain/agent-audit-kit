@@ -411,6 +411,8 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-MCP-ATLASSIAN-CVE-2026-152936-001": ["IAM-16", "AIS-07", "STA-08"],
     "AAK-MCP-ORBIT-CVE-2026-152634-001": ["IAM-02", "I&S-04", "STA-08"],
     "AAK-MCP-OKTA-CVE-2026-135413-001": ["AIS-07", "STA-08"],
+    "AAK-MCP-WINDOWSMCP-CVE-2026-154174-001": ["I&S-04", "STA-08"],
+    "AAK-MCP-CONCORD-CVE-2026-154435-001": ["DSP-17", "STA-08"],
     "AAK-MCP-RIPGREP-CVE-2026-113378-001": ["AIS-07", "STA-08"],
     "AAK-MCP-D365FO-CVE-2026-114123-001": ["IAM-01", "STA-08"],
     "AAK-MCP-LITELLM-CVE-2026-114612-001": ["IAM-01", "STA-08"],
@@ -9723,7 +9725,7 @@ _r(
         "is one of nine words (`patient`, `clinical`, `medical`, `mental health`, "
         "`therapy`, `diagnosis`, `symptom`, `treatment`, `medication`) or its "
         "plural, except `diagnoses`, which is also a verb, and `symptoms`: on the "
-        "890-repo instruction-file slice its only match was engineering prose. A "
+        "889-repo instruction-file slice its only match was engineering prose. A "
         "persona about a nurse, a prescription or a dosage is skipped, as is one "
         "that names only `diagnoses` or `symptoms`. The file must also read as a "
         "conversational surface, which is one word or phrase anywhere in it "
@@ -35529,6 +35531,78 @@ _r(
         "not read, and Docker's `mcp/okta-mcp-server` publishes only `latest`, which is not "
         "read. NVD's record names no package, so `aak update` adds nothing for it. A file over "
         "2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels "
+        "deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is "
+        "still judged, and reported without a line; a lockfile entry keeps its line at any "
+        "depth."
+    ),
+)
+
+_r(
+    "AAK-MCP-WINDOWSMCP-CVE-2026-154174-001",
+    "windows-mcp from 0.7.5 below 0.8.7: the Scrape tool checks a URL's address apart from the fetch",
+    "Windows-MCP (PyPI `windows-mcp`, CursorTouch/Windows-MCP) lets an MCP client fetch a web "
+    "page through its Scrape tool. From 0.7.5, `validate_url()` resolves the host and refuses "
+    "a private or loopback address, and then `requests.get()` resolves it again, so a DNS "
+    "answer that changes between the two (DNS rebinding) reaches loopback and internal "
+    "services and returns their responses to the model (CVE-2026-154174, CVSS 3.1 5.3, "
+    "CWE-367, GHSA-w2p8-4wh4-8cqg). Read in PyPI's sdists: 0.7.4 has no address check; 0.7.5 "
+    "adds it in `infrastructure/security.py`; 0.8.6 still fetches by name; 0.8.7 pins the "
+    "address it checked through `_PinnedIPAdapter`.",
+    Severity.MEDIUM,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `windows-mcp` to 0.8.7 or later and pin it. Until then do not hand the Scrape "
+    "tool URLs from content the agent read.",
+    sarif_name="WindowsMcpScrapeDnsRebinding",
+    cve_references=["CVE-2026-154174"],
+    owasp_mcp_references=["MCP05:2025"],
+    owasp_agentic_references=["ASI02", "ASI04"],
+    adversa_references=["ADV-SSRF-01"],
+    limitations=(
+        "Reports PyPI `windows-mcp` from 0.7.5 below 0.8.7 where a requirements*.txt entry at "
+        "any depth, or at the project root a pyproject.toml, Pipfile, lockfile or `uvx` launch "
+        "in an MCP config, states the version, judging a range by the versions it admits. "
+        "`latest` was 0.9.1 on 2026-12-17, fixed, so a reference that states no version is not "
+        "reported. 0.7.4 and earlier, which have no address check at all, are another flaw and "
+        "are not reported. NVD's record names `pkg:pypi/windows-mcp` and the bundled advisory "
+        "feed holds it; AAK-KNOWN-VULN-001 stands down for this rule on the same line. "
+        + "A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels "
+        "deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is "
+        "still judged, and reported without a line; a lockfile entry keeps its line at any "
+        "depth."
+    ),
+)
+
+_r(
+    "AAK-MCP-CONCORD-CVE-2026-154435-001",
+    "concord-mcp from 0.3.0 below 0.7.1: an archived room identity, session id included, is not git-ignored",
+    "concord-mcp (npm `concord-mcp`, zkwasm/concord-plugin), the MCP server of Concord's "
+    "multi-agent rooms, keeps an agent's room identity, its `agentSessionId` among it, in "
+    "`.concord/id.json`. When its tool is asked to archive an existing identity, it moves it "
+    "to `.concord.archived-<date>/`, while the `.gitignore` line it writes names only "
+    "`.concord/`, so a commit can carry the session id and anyone who reads the repository "
+    "can read and post in the room as that agent (CVE-2026-154435, CVSS 3.1 3.7, CWE-200). "
+    "Read in npm's tarballs: 0.3.0, the first release, to 0.7.0 ignore only `.concord/`; "
+    "0.7.1 also ignores `.concord.archived-*/`.",
+    Severity.LOW,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `concord-mcp` to 0.7.1 or later and pin it. Add `.concord.archived-*/` to "
+    "`.gitignore`, remove any archived identity from the repository's history, and rejoin "
+    "the room so the old session id stops working.",
+    sarif_name="ConcordMcpArchivedIdentityExposure",
+    cve_references=["CVE-2026-154435"],
+    owasp_mcp_references=["MCP01:2025"],
+    owasp_agentic_references=["ASI03"],
+    adversa_references=["ADV-TOKEN-06"],
+    limitations=(
+        "Reports npm `concord-mcp` below 0.7.1 where package.json, a lockfile or an `npx` launch "
+        "in an MCP config at the project root states the version, judging a range by the "
+        "versions it admits. `latest` was 0.7.2 on 2026-12-17, fixed, so a reference that "
+        "states no version is not reported. It reads the release, not the repository: a "
+        "committed `.concord.archived-*` folder, the exposure itself, is not looked for. NVD's "
+        "record names `pkg:npm/concord-mcp` and the bundled advisory feed holds it, so "
+        "AAK-KNOWN-VULN-001 also reports the release on the same line, at MEDIUM, the floor the "
+        "feed gives a LOW score, which this rule's LOW finding does not stand down. "
+        + "A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels "
         "deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is "
         "still judged, and reported without a line; a lockfile entry keeps its line at any "
         "depth."

@@ -47,7 +47,8 @@ AGENT_CONFIGS = {
     # Roo Code's and Kiro's rule folders, listed by the files in them once the scoped
     # instruction reader reads them (feat/scoped-instructions).
     "Roo Code": [".roo/mcp.json", ".roo/rules/**/*", ".roorules"],
-    "Kiro": [".kiro/settings/mcp.json", ".kiro/steering/**/*.md", ".kiro/hooks/*.json", ".kiro/hooks/*.kiro.hook"],
+    "Kiro": [".kiro/settings/mcp.json", ".kiro/steering/**/*.md", ".kiro/hooks/*.json", ".kiro/hooks/*.kiro.hook",
+             ".kiro/agents/*.json"],
     "ZCode": ["zcode.json", ".zcode/config.json"],
     # Codex, once its config reader and the MCP readers read `.codex/config.toml` (feat/codex-config).
     "OpenAI Codex": [".codex/config.toml", ".codex/hooks.json"],
