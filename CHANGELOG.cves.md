@@ -18,6 +18,93 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-17 (unreleased): 11 records the watcher has not filed, 2 pinned by new rules, 1 class-covered by an existing rule, 4 left to the advisory feed, 2 not reported, 2 out of scope
+
+The 17 Dec work order names these records, published on 16 and 17 December, none of which the
+watcher has filed. Each is read on 2026-12-17 against NVD's API record (saved unedited under
+tests/fixtures/nvd_cna), or, for the two vLLM records NVD does not hold yet, against GitHub's
+advisory and OSV's record (saved under tests/fixtures/osv), and against the registries' releases.
+Each claim is measured in tests/test_cve_batch_2026_12_17.py, which also runs the watcher offline on
+the nine NVD records: with this section it files none.
+
+### CVE-2026-154174 and CVE-2026-154435 (not filed): pinned by new rules
+
+**Windows-MCP's Scrape tool and concord-mcp's archived identity get pins.** VulnCheck's records:
+Windows-MCP 0.7.5 before 0.8.7 checks a Scrape URL's address in `validate_url()` and then lets
+`requests.get()` resolve the host again, so DNS rebinding reaches internal services (CVSS 3.1 5.3,
+GHSA-w2p8-4wh4-8cqg); concord-mcp 0.3.0 before 0.7.1 archives a room identity, its session id with
+it, to a folder its `.gitignore` line does not cover (CVSS 3.1 3.7). Read in PyPI's sdists, 0.7.4 has
+no address check, 0.7.5 adds it, 0.8.6 still fetches by name and 0.8.7 pins the checked address; read
+in npm's tarballs, 0.3.0 to 0.7.0 ignore only `.concord/` and 0.7.1 adds `.concord.archived-*/`. Both
+flaws sit in the servers' own MCP tools. AAK-MCP-WINDOWSMCP-CVE-2026-154174-001 (MEDIUM) reports
+`windows-mcp` from 0.7.5 below 0.8.7 and AAK-MCP-CONCORD-CVE-2026-154435-001 (LOW) `concord-mcp`
+below 0.7.1, measured on 0.8.6 and 0.7.0 and silent on 0.8.7 and 0.7.1. Both records name their
+package, and the bundled feed refreshed for this release holds them: AAK-KNOWN-VULN-001 stands down
+for the Windows-MCP rule on the same line, and reports concord-mcp's record beside the LOW pin at
+MEDIUM, the floor the feed gives a LOW score, measured.
+
+### CVE-2026-152905 (not filed): class-covered by AAK-PERM-AUTOAPPROVE-001
+
+**Kiro CLI's trusted-tar record is a rule change, not a pin.** The AWS CNA's record (CVSS 3.1 7.0,
+bulletin 2026-221-aws): before 2.18.1, Kiro CLI did not ask before `tar` options that start another
+program once `tar` was trusted. AAK-PERM-AUTOAPPROVE-001 now treats tar, find, rsync and zip like a
+shell, so the approval this needs is reported in any client's settings, a Kiro CLI agent file's
+`allowedCommands` and `permissions` rules among them; the record joins its `cve_references`. Kiro
+CLI's own version, a binary on the host, is not read, and NVD's record names no package.
+
+### CVE-2026-154355, CVE-2026-59719, CVE-2026-59718 and CVE-2026-154377 (not filed): left to the advisory feed
+
+**Three vLLM records and AxonHub's go to the feed.** VulnCheck's record CVE-2026-154355 (CVSS 3.1
+5.3): vLLM 0.34.0 through 0.35.0 lets a long model name stall an API worker on a regular expression;
+there is no fixed release yet. GitHub's advisories GHSA-v267-gpq6-pvhv (CVE-2026-59719, CVSS 4.0 8.2:
+oversized images exhaust memory, before 0.25.0) and GHSA-984c-w4rc-mv87 (CVE-2026-59718, CVSS 3.1
+6.5: tokenizer resource use, 0.22.0 before 0.25.0). VulnCheck's record CVE-2026-154377 (CVSS 3.1 6.5):
+AxonHub before 1.0.0-rc.6 lets any account read other projects' request records through its GraphQL
+node query. All four are inference or gateway flaws off any MCP path, so under the 2026-11-11 ruling
+they go to the advisory feed: AAK-KNOWN-VULN-001 reports `vllm` 0.34.0 to 0.35.0 and `vllm` below
+0.25.0 (HIGH, and the second record from 0.22.0) from the bundled feed refreshed for this release, and
+`github.com/looplj/axonhub` below 1.0.0-rc.6 in a go.mod after `aak update`, each measured. The bundled
+feed keeps the agent lane, which AxonHub's record is not in, and AxonHub ships mostly as an image,
+which no rule reads for it.
+
+### CVE-2026-149931 and CVE-2026-154420 (not filed): not reported
+
+**Kiro Crew's sandbox record and Dify's invitation record get no rule.** The AWS CNA's record (CVSS
+3.1 9.6, bulletin 2026-223-aws, GHSA-gf66-cjq8-86rv): before 0.8.0, Kiro Crew's workflow script
+sandbox misses disallowed inputs, so crafted content runs commands as the gateway's account. The
+advisory names no registry package: Kiro Crew installs from its own download site, desktop packages
+and the `ghcr.io/kirodotdev/kirocrew` image, and PyPI's `kirocrew` (1.0.0 and 1.0.1, no project
+links) is not the project's. It is the agent's own sandbox, off any MCP path, and NVD's record names
+no package. VulDB's record (CVSS 3.1 4.7): Dify up to 1.21.0 checks workspace invitations in
+`check_workspace_member_invite_permission` too loosely; the fix is an open pull request, there is no
+fixed release, it is off Dify's MCP path, and NVD's record names no package.
+
+### CVE-2026-152984 and CVE-2026-115499 (not filed): out of scope
+
+**ARTEX-Ultra is a repository at a commit and Google's MCP server is hosted.** VulnCheck's record
+(CVSS 3.1 8.8): ARTEX-Ultra through commit e71b3b3 lets a fetched page's text slip past its
+`postToolUse` content check. It has no release or registry package; projects installed only by `git
+clone` are out of scope. Google's record (CVSS 4.0 5.3): the Google Cloud CLI remote MCP server, run
+by Google on Google Cloud, took disallowed command-line flags before 2026-10-09; Google patched it on
+9 October 2026 and no customer action is needed. Hosted services are out of scope.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-149931 | 9.6 | Kiro Crew (its own installers, `ghcr.io/kirodotdev/kirocrew`) | **Not reported**: the agent's own script sandbox, off any MCP path; no registry package named. No pin. | not filed |
+| CVE-2026-152984 | 8.8 | ARTEX-Ultra (installed by `git clone`) | **Out of scope**: a repository at a commit, no release or package. No pin. | not filed |
+| CVE-2026-59719 | 8.2 (4.0) | `vllm` (PyPI) | **Bundled advisory feed**: below 0.25.0, HIGH, measured. No pin: off the MCP path. | not filed |
+| CVE-2026-152905 | 7.0 | Kiro CLI (a host binary) | **Class-covered** by `AAK-PERM-AUTOAPPROVE-001`, which now reports an approval of tar, find, rsync or zip, Kiro CLI agent files included; CVE added to `cve_references`. The CLI's version is not read. | not filed |
+| CVE-2026-154377 | 6.5 | `github.com/looplj/axonhub` (Go) | **Advisory feed, after `aak update`**: below 1.0.0-rc.6 in a go.mod, measured. No pin: off the MCP path. | not filed |
+| CVE-2026-59718 | 6.5 | `vllm` (PyPI) | **Bundled advisory feed**: from 0.22.0 below 0.25.0, measured. No pin: off the MCP path. | not filed |
+| CVE-2026-154355 | 5.3 | `vllm` (PyPI) | **Bundled advisory feed**: 0.34.0 to 0.35.0, no fixed release, measured. No pin: off the MCP path. | not filed |
+| CVE-2026-154174 | 5.3 | `windows-mcp` (PyPI) | **New pin** `AAK-MCP-WINDOWSMCP-CVE-2026-154174-001` (MEDIUM): from 0.7.5 below 0.8.7, read in the sdists, measured. | not filed |
+| CVE-2026-115499 | 5.3 (4.0) | Google Cloud CLI remote MCP server (hosted) | **Out of scope**: a hosted service, patched by Google on 2026-10-09. No pin. | not filed |
+| CVE-2026-154420 | 4.7 | Dify (`langgenius/dify-api` image) | **Not reported**: no fixed release, off the MCP path; NVD names no package. No pin. | not filed |
+| CVE-2026-154435 | 3.7 | `concord-mcp` (npm) | **New pin** `AAK-MCP-CONCORD-CVE-2026-154435-001` (LOW): below 0.7.1, read in the tarballs, measured. | not filed |
+
+CVSS is NVD's CVSS 3.1 score from each record's CNA, or the CVSS 4.0 score where none is given; the
+two vLLM records NVD does not hold yet take GitHub's advisory score.
+
 ## 2026-12-16 (v0.7.8, b): 13 records the watcher has not filed, 1 left to the advisory feed, 5 not reported, 7 out of scope
 
 The 16 Dec work order names these records, published on 15 and 16 December, none of which the watcher

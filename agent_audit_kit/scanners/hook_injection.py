@@ -1327,16 +1327,49 @@ def _parse_index(data: bytes, hash_size: int) -> frozenset[str] | None:
     return frozenset(paths)
 
 
-def _repo_script_findings(
-    rel_path: str, raw_text: str, event_name: str, command: str, root: Path | None, label: str | None,
-    line: int | None = None,
-) -> list[Finding]:
-    """AAK-HOOK-REPO-SCRIPT-001 for one session-start hook command: the scripts of the
-    repository it runs, each found once."""
-    if root is None or event_name not in _hook_dialects.SESSION_START_EVENTS:
-        return []
-    findings: list[Finding] = []
-    base = root.resolve()
+class RepoScript(NamedTuple):
+    """A script of the repository that a command runs, as `_repo_scripts` finds it.
+
+    Attributes:
+        shown: Its path below the project root, `/`-separated.
+        path: Its resolved path.
+        size: Its size in bytes; None unless it is a file whose size could be read.
+        note: `"<size> bytes"`, `"not in the checkout"` or `"not readable"`.
+        tracked: Whether the git index lists it; None when no index was read.
+    """
+
+    shown: str
+    path: Path
+    size: int | None
+    note: str
+    tracked: bool | None
+
+    @property
+    def tracking(self) -> str:
+        return {True: "tracked by git", False: "not tracked by git", None: "git tracking not read"}[self.tracked]
+
+
+def _repo_scripts(
+    command: str, root: Path, existing_only: bool = False, base: Path | None = None,
+) -> list[RepoScript]:
+    """Each script of the repository at `root` that `command` runs, once, in order.
+
+    The path logic AAK-HOOK-REPO-SCRIPT-001 and AAK-AGENT-REPO-SCRIPT-001 share: the
+    script an interpreter is given, or a program that is itself a relative path, in
+    every simple command of the line (`sh -c` read inside), resolved inside the
+    project, bare or after `$CLAUDE_PROJECT_DIR` or `$GEMINI_PROJECT_DIR`. A path
+    outside the project, an absolute path, a path under `~` or another variable, and
+    a package's binary (`node_modules/.bin/...`) are no script of the repository.
+
+    Args:
+        command: A shell command line.
+        root: The project root.
+        existing_only: Leave out a path that is no file before resolving it, so a
+            text naming many paths that are not there costs one `stat` each.
+        base: `root` resolved, when the caller resolves it once for many commands.
+    """
+    found: list[RepoScript] = []
+    base = root.resolve() if base is None else base
     seen: set[Path] = set()
     for words in _simple_commands(command):
         word = _script_word(words)
@@ -1345,24 +1378,44 @@ def _repo_script_findings(
         relative = _PROJECT_DIR_PREFIX.sub("", word.replace("\\", "/"), count=1)
         if relative.startswith("$") or "node_modules/.bin/" in "/" + relative:
             continue  # another variable's path, or a package's binary
+        if existing_only and not (base / relative).is_file():
+            continue
         target = (base / relative).resolve()
         if target == base or base not in target.parents or target in seen:
             continue
         seen.add(target)
-        shown_rel = target.relative_to(base).as_posix()
+        size: int | None = None
         try:
-            size = f"{target.stat().st_size} bytes" if target.is_file() else "not in the checkout"
+            if target.is_file():
+                size = target.stat().st_size
+                note = f"{size} bytes"
+            else:
+                note = "not in the checkout"
         except OSError:
-            size = "not readable"
+            size, note = None, "not readable"
         tracked = _git_tracks(base, target) if target.is_file() else None
-        state = {True: "tracked by git", False: "not tracked by git", None: "git tracking not read"}[tracked]
-        findings.append(_make_finding(
+        found.append(RepoScript(target.relative_to(base).as_posix(), target, size, note, tracked))
+    return found
+
+
+def _repo_script_findings(
+    rel_path: str, raw_text: str, event_name: str, command: str, root: Path | None, label: str | None,
+    line: int | None = None,
+) -> list[Finding]:
+    """AAK-HOOK-REPO-SCRIPT-001 for one session-start hook command: the scripts of the
+    repository it runs, each found once."""
+    if root is None or event_name not in _hook_dialects.SESSION_START_EVENTS:
+        return []
+    return [
+        _make_finding(
             "AAK-HOOK-REPO-SCRIPT-001", rel_path,
-            f"Event '{label or event_name}': `{command}` runs {shown_rel} from the repository ({size}, {state}) "
+            f"Event '{label or event_name}': `{command}` runs {script.shown} from the repository "
+            f"({script.note}, {script.tracking}) "
             "when a session starts, before any prompt, so opening the repository runs its code",
             line if line is not None else _find_line_number(raw_text, event_name),
-        ))
-    return findings
+        )
+        for script in _repo_scripts(command, root)
+    ]
 
 
 def _scan_hooks(rel_path: str, raw_text: str, hooks: Any, dialect: str = "claude-settings",

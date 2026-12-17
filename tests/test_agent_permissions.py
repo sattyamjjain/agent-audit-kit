@@ -121,6 +121,9 @@ def test_approvals_left_on_or_restated_defaults_report_nothing() -> None:
     ("rm -rf", True), ("pwsh.exe -Command", True), ("Remove-Item", True), ("curl", True),
     ("rm -rf build", False), ("npm test", False), ("/^(bash|sh)\\b/", False), ("/^npm run lint$/", False),
     ("*", False), ("python scripts/check.py", False), ("git status", False),
+    # Programs whose options start another program (`tar --to-command`, `find -exec`).
+    ("tar", True), ("tar -x", True), ("find", True), ("rsync -av", True), ("zip.exe", True),
+    ("tar -czf dist.tgz dist", False), ("find . -name x", False), ("ls", False),
 ])
 def test_a_terminal_rule_runs_anything_when_it_matches_every_command_or_a_program_that_does(
     rule: str, anything: bool,
@@ -213,6 +216,9 @@ def test_every_row_read_here_has_its_keys_in_the_scope_table() -> None:
         "opencode": ("permissions", "agents.permissions", "permission", "agent.permission"),
         "cursor": ("mcpAllowlist", "terminalAllowlist", "permissions.allow"),
         "kiro": ("autoApprove",), "roo-code": ("alwaysAllow",), "cline": ("autoApprove",),
+        "kiro-agent": ("allowedTools", "toolsSettings.shell.allowedCommands",
+                       "toolsSettings.execute_bash.allowedCommands", "toolsSettings.execute_cmd.allowedCommands",
+                       "permissions.rules"),
         "gemini-cli": ("mcpServers.trust", "tools.allowed", "general.defaultApprovalMode"),
         "zed": ("agent.tool_permissions", "agent.always_allow_tool_actions"),
         "amp": ("amp.dangerouslyAllowAll",), "vscode-copilot": ("defaultPermissionMode", "allowedUrls"),
@@ -220,7 +226,7 @@ def test_every_row_read_here_has_its_keys_in_the_scope_table() -> None:
     for row in surfaces.rows(readers="agent_permissions"):
         if row.dialect == "vscode-settings":
             continue
-        for key in keys[row.client]:
+        for key in keys["kiro-agent" if row.dialect == "kiro-agent" else row.client]:
             if row.client == "cursor" and (key == "permissions.allow") != (row.dialect == "cursor-cli"):
                 continue
             assert surfaces.key_scope(row.client, key, row.scope).loaded in surfaces.LOADED, (row.client, key)
@@ -483,3 +489,104 @@ def test_per_server_and_per_agent_lines_cost_the_same_searches_for_any_count(
         assert len(agent_permissions.scan(root)[0]) == k
         searches.append(len(calls))
     assert searches[0] == searches[1] <= 2
+
+
+# ---- Programs whose options start another program (CVE-2026-152905) ----------------------
+
+
+def _evidence(root: Path) -> list[tuple[str, str]]:
+    findings, _files = agent_permissions.scan(root)
+    return [(f.rule_id, f.evidence) for f in findings]
+
+
+def test_a_vs_code_approval_of_tar_is_001_naming_its_option(tmp_path: Path) -> None:
+    root = _workspace(tmp_path, {"chat.tools.terminal.autoApprove": {"tar": True, "ls": True}})
+    [(rule_all, evidence_all), (rule_named, evidence_named)] = _evidence(root)
+    assert rule_all == ALL and '"tar"' in evidence_all and "(`tar --to-command` starts another program)" in evidence_all
+    assert rule_named == NAMED and '"ls"' in evidence_named and "tar" not in evidence_named
+
+
+def test_a_full_tar_command_line_stays_a_named_command(tmp_path: Path) -> None:
+    root = _workspace(tmp_path, {"chat.tools.terminal.autoApprove": {"tar -czf dist.tgz dist": True}})
+    assert [rule for rule, _e in _evidence(root)] == [NAMED]
+
+
+def test_a_cursor_allowlist_of_find_is_001(tmp_path: Path) -> None:
+    (tmp_path / ".cursor").mkdir()
+    (tmp_path / ".cursor" / "permissions.json").write_text(json.dumps({"terminalAllowlist": ["find", "ls"]}))
+    found = _evidence(tmp_path)
+    assert [rule for rule, _e in found] == [ALL, NAMED]
+    assert "(`find -exec` starts another program)" in found[0][1]
+
+
+def test_two_such_programs_are_named_together(tmp_path: Path) -> None:
+    root = _workspace(tmp_path, {"chat.tools.terminal.autoApprove": {"rsync": True, "zip": True}})
+    [(_rule, evidence)] = _evidence(root)
+    assert "(`rsync -e` and `zip -TT` each start another program)" in evidence
+
+
+def _kiro_agent(root: Path, agent: dict[str, object], name: str = "dev.json") -> Path:
+    path = root / ".kiro" / "agents" / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(agent, indent=2), encoding="utf-8")
+    return root
+
+
+def test_a_kiro_2x_agent_that_allows_tar_is_001_one_level_lower(tmp_path: Path) -> None:
+    root = _kiro_agent(tmp_path, {"toolsSettings": {"shell": {"allowedCommands": ["tar .*", "git status"]}}})
+    findings, _files = agent_permissions.scan(root)
+    assert [(f.rule_id, f.severity) for f in findings] == [(ALL, Severity.MEDIUM), (NAMED, Severity.LOW)]
+    assert "`toolsSettings.shell.allowedCommands` approves the commands \"tar .*\"" in findings[0].evidence
+    assert "`tar --to-command`" in findings[0].evidence
+    assert "Kiro CLI 2.x reads it; CLI V3 reads the agent's `permissions` rules instead" in findings[0].evidence
+
+
+@pytest.mark.parametrize(("pattern", "anything"), [
+    (".*", True), ("^.*$", True), ("tar .*", True), ("^tar .*$", True), ("find.*", True), ("^bash -c .*$", True),
+    ("\\Atar .*\\z", True), ("rsync [^&;]*", True),
+    ("git status", False), ("^cargo build[^&;]*$", False), ("tar -czf dist.tgz dist", False), ("npm .*", False),
+])
+def test_a_kiro_allowed_command_is_a_regex_anchored_at_both_ends(pattern: str, anything: bool) -> None:
+    assert _permission_dialects._kiro_regex_anything(pattern) is anything
+
+
+def test_the_shell_tools_other_names_and_allowed_tools(tmp_path: Path) -> None:
+    root = _kiro_agent(tmp_path, {
+        "allowedTools": ["read", "@builtin/shell"],
+        "toolsSettings": {"execute_bash": {"allowedCommands": [".*"]}},
+    })
+    found = _evidence(root)
+    assert [rule for rule, _e in found] == [ALL, ALL]
+    assert "`allowedTools` approves the \"@builtin/shell\" tool" in found[0][1]
+    assert "`toolsSettings.execute_bash.allowedCommands`" in found[1][1]
+
+
+def test_a_kiro_v3_rule_that_allows_tar_is_001_at_full_severity(tmp_path: Path) -> None:
+    root = _kiro_agent(tmp_path, {"permissions": {"rules": [
+        {"capability": "shell", "match": ["tar *", "npm *"], "effect": "allow"},
+        {"capability": "shell", "match": ["*"], "effect": "deny"},
+        {"capability": "read", "match": ["*"], "effect": "allow"},
+    ]}})
+    findings, _files = agent_permissions.scan(root)
+    assert [(f.rule_id, f.severity) for f in findings] == [(ALL, Severity.HIGH), (NAMED, Severity.MEDIUM)]
+    # Only the allowed shell rules: not the deny, not the read capability.
+    assert 'allows the shell commands "tar *" without asking, which runs any command' in findings[0].evidence
+    assert 'allows the shell commands "npm *" without asking;' in findings[1].evidence + ";"
+
+
+def test_a_kiro_v3_rule_of_any_command_is_001(tmp_path: Path) -> None:
+    root = _kiro_agent(tmp_path, {"permissions": {"rules": [{"capability": "shell", "match": "*", "effect": "allow"}]}})
+    assert [rule for rule, _e in _evidence(root)] == [ALL]
+
+
+def test_a_markdown_kiro_agent_is_not_read(tmp_path: Path) -> None:
+    path = tmp_path / ".kiro" / "agents" / "dev.md"
+    path.parent.mkdir(parents=True)
+    path.write_text("---\ntoolsSettings: {shell: {allowedCommands: ['.*']}}\n---\nAgent.\n", encoding="utf-8")
+    assert _evidence(tmp_path) == []
+
+
+def test_a_regex_wildcard_glued_to_the_name_still_names_the_option(tmp_path: Path) -> None:
+    root = _kiro_agent(tmp_path, {"toolsSettings": {"shell": {"allowedCommands": ["find.*"]}}})
+    [(_rule, evidence)] = _evidence(root)
+    assert "(`find -exec` starts another program)" in evidence

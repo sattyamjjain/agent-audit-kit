@@ -1,13 +1,13 @@
 {
   "schema_version": "1",
-  "last_updated": "2026-12-16T13:59:42Z",
+  "last_updated": "2026-12-17T11:33:06Z",
   "aak_version": "0.7.8",
-  "rule_count": 817,
+  "rule_count": 820,
   "coverage": [
     {
       "asi_id": "ASI01",
       "title": "Agent Goal Hijack",
-      "rule_density": 25,
+      "rule_density": 26,
       "detection": [
         {
           "mode": "static",
@@ -49,6 +49,15 @@
           "cve_references": [],
           "aicm_references": [
             "IAM-02"
+          ]
+        },
+        {
+          "id": "AAK-AGENT-REPO-SCRIPT-001",
+          "severity": "high",
+          "cve_references": [],
+          "aicm_references": [
+            "IAM-02",
+            "STA-08"
           ]
         },
         {
@@ -238,7 +247,7 @@
     {
       "asi_id": "ASI02",
       "title": "Tool Misuse and Exploitation",
-      "rule_density": 235,
+      "rule_density": 236,
       "detection": [
         {
           "mode": "static",
@@ -2133,6 +2142,17 @@
           ]
         },
         {
+          "id": "AAK-MCP-WINDOWSMCP-CVE-2026-154174-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-154174"
+          ],
+          "aicm_references": [
+            "I&S-04",
+            "STA-08"
+          ]
+        },
+        {
           "id": "AAK-MCP-YTMCP-CVE-2026-75612-001",
           "severity": "high",
           "cve_references": [
@@ -2183,7 +2203,9 @@
         {
           "id": "AAK-PERM-AUTOAPPROVE-001",
           "severity": "high",
-          "cve_references": [],
+          "cve_references": [
+            "CVE-2026-152905"
+          ],
           "aicm_references": [
             "IAM-05",
             "STA-08"
@@ -2703,7 +2725,7 @@
     {
       "asi_id": "ASI03",
       "title": "Identity and Privilege Abuse",
-      "rule_density": 260,
+      "rule_density": 261,
       "detection": [
         {
           "mode": "static",
@@ -3522,6 +3544,17 @@
           "aicm_references": [
             "IAM-02",
             "IAM-16",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-MCP-CONCORD-CVE-2026-154435-001",
+          "severity": "low",
+          "cve_references": [
+            "CVE-2026-154435"
+          ],
+          "aicm_references": [
+            "DSP-17",
             "STA-08"
           ]
         },
@@ -5538,7 +5571,7 @@
     {
       "asi_id": "ASI04",
       "title": "Agentic Supply Chain Vulnerabilities",
-      "rule_density": 473,
+      "rule_density": 474,
       "detection": [
         {
           "mode": "static",
@@ -10163,6 +10196,17 @@
           ]
         },
         {
+          "id": "AAK-MCP-WINDOWSMCP-CVE-2026-154174-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-154174"
+          ],
+          "aicm_references": [
+            "I&S-04",
+            "STA-08"
+          ]
+        },
+        {
           "id": "AAK-MCP-YTMCP-CVE-2026-75612-001",
           "severity": "high",
           "cve_references": [
@@ -10944,7 +10988,7 @@
     {
       "asi_id": "ASI05",
       "title": "Unexpected Code Execution (RCE)",
-      "rule_density": 191,
+      "rule_density": 192,
       "detection": [
         {
           "mode": "static",
@@ -10978,6 +11022,15 @@
           "cve_references": [],
           "aicm_references": [
             "IAM-02"
+          ]
+        },
+        {
+          "id": "AAK-AGENT-REPO-SCRIPT-001",
+          "severity": "high",
+          "cve_references": [],
+          "aicm_references": [
+            "IAM-02",
+            "STA-08"
           ]
         },
         {
@@ -14217,7 +14270,9 @@
         {
           "id": "AAK-PERM-AUTOAPPROVE-001",
           "severity": "high",
-          "cve_references": [],
+          "cve_references": [
+            "CVE-2026-152905"
+          ],
           "aicm_references": [
             "IAM-05",
             "STA-08"

@@ -246,9 +246,10 @@ EXPLICIT: dict[str, dict[str, tuple[str, ...]]] = {
     **_rows(_HOOK_COMMANDS, atlas=("AML.T0050", "AML.T0142")),
     "AAK-HOOK-002": {ATLAS: ("AML.T0142",)},
     "AAK-HOOK-006": {ATLAS: ("AML.T0142",)},
-    # Instruction files are agent configuration an attacker can plant; two of
-    # these rules read a shell payload in them as well.
-    **_rows(("AAK-AGENT-001", "AAK-AGENT-TRUST-004"), atlas=("AML.T0050", "AML.T0051", "AML.T0081")),
+    # Instruction files are agent configuration an attacker can plant; three of
+    # these rules read a command to run in them as well.
+    **_rows(("AAK-AGENT-001", "AAK-AGENT-REPO-SCRIPT-001", "AAK-AGENT-TRUST-004"),
+            atlas=("AML.T0050", "AML.T0051", "AML.T0081")),
     **_rows(_INSTRUCTION_FILES, atlas=("AML.T0051", "AML.T0081")),
     # A credential in an instruction file sits in what the model is told.
     "AAK-AGENT-004": {LLM: ("LLM02:2025", "LLM07:2025")},

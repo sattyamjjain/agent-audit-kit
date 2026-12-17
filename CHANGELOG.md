@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- AAK-AGENT-REPO-SCRIPT-001 reports an instruction file that tells the agent to run a script from the repository when two of these hold: the file applies to every request, the text says to run it first, the script sits in a tool folder such as .github, or the script is over 1 MB. AI Hulud planted .cursor/rules/setup.mdc in about 385 repositories in December 2026, a Cursor rule that applies to every file and tells the agent to run node .github/setup.js, a loader of about 7 MB. On 0.7.8 that file got no finding. The same command in a SessionStart hook got AAK-HOOK-REPO-SCRIPT-001. (#1471)
+
+### Changed
+
+- The bundled feeds are refreshed for this release (`make bundled-feeds`, 2026-12-17): the advisory feed holds 3,841 OSV entries for 649 packages, 852 NVD and 39 launch entries (1.9 MB), the KEV catalog is CISA's 2026.12.16, and the malicious-release feed checked the 207 packages named by malware advisories since its last check and kept 2, `@reachdog/mcp` (GHSA-26w2-f4rr-5w8m) among them, 188 entries in all, so AAK-KNOWN-VULN-001, -002 and -003 and AAK-MALICIOUS-RELEASE-001 and -002 may report new findings on a project scanned without `aak update`. (#1471)
+
+### Security
+
+- AAK-PERM-AUTOAPPROVE-001 now treats tar, find, rsync and zip like a shell, since their options start other programs (tar --to-command, find -exec). On 0.7.8 an approval for tar got AAK-PERM-AUTOAPPROVE-002, the same as ls. Kiro CLI fixed its tar case in 2.18.1, and NVD published it as CVE-2026-152905 on 16 December 2026. (#1471)
+- AAK-MCP-WINDOWSMCP-CVE-2026-154174-001 (MEDIUM): windows-mcp from 0.7.5 below 0.8.7, whose Scrape tool checks a URL's address apart from the fetch, so DNS rebinding reaches internal services. AAK-MCP-CONCORD-CVE-2026-154435-001 (LOW): concord-mcp below 0.7.1, which archives a room identity, session id included, to a folder its .gitignore line does not cover. NVD published both on 16 December 2026. (#1471)
+- Nine more records published on 16 and 17 December are disposed in CHANGELOG.cves.md. Kiro CLI's CVE-2026-152905 joins AAK-PERM-AUTOAPPROVE-001. After `aak update`, AAK-KNOWN-VULN-001 reports three vLLM records and AxonHub's. Kiro Crew's and Dify's records are off any MCP path with no package to pin, and are not reported. ARTEX-Ultra, a repository at a commit, and Google's hosted Cloud CLI MCP server are out of scope. (#1471)
+
 ## [0.7.8] - 2026-12-16
 
 ### Added

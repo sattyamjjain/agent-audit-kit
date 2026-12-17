@@ -4317,6 +4317,23 @@ _PINS: tuple[_Pin, ...] = (
     # `okta-mcp-server` is another project; Docker's `mcp/okta-mcp-server` has only `latest`.
     _Pin("AAK-MCP-OKTA-CVE-2026-135413-001", "okta-mcp-server", ("okta-mcp-server",),
          (1, 1, 9), fix_label="1.1.9", requires_version=True, ecosystem="py"),
+    # --- 2026-12-17: the records the 17 Dec order names ---
+    # Windows-MCP (PyPI `windows-mcp`, CursorTouch/Windows-MCP) checks a Scrape URL's address
+    # in `validate_url()` and then lets `requests.get()` resolve the host again, so a DNS answer
+    # that changes between the two reaches loopback and internal services (CVE-2026-154174,
+    # CVSS 3.1 5.3). Read in PyPI's sdists: 0.7.4 has no `validate_url`; 0.7.5 adds it
+    # (infrastructure/security.py); 0.8.6 still fetches by name; 0.8.7 (2026-09-30) pins the
+    # checked address through `_PinnedIPAdapter`.
+    _Pin("AAK-MCP-WINDOWSMCP-CVE-2026-154174-001", "windows-mcp", ("windows-mcp",),
+         (0, 8, 7), introduced=(0, 7, 5), fix_label="0.8.7", requires_version=True, ecosystem="py"),
+    # concord-mcp (npm `concord-mcp`, zkwasm/concord-plugin) moves a room identity, its
+    # agentSessionId with it, to `.concord.archived-<date>/` when its tool is asked to archive
+    # the existing one, while `.gitignore` names only `.concord/`, so a commit can carry the
+    # session id and anyone reading the repository can act as that agent in the room
+    # (CVE-2026-154435, CVSS 3.1 3.7). Read in npm's tarballs: 0.3.0, the first release, to
+    # 0.7.0 ignore only `.concord/`; 0.7.1 (2026-12-11) adds `.concord.archived-*/`.
+    _Pin("AAK-MCP-CONCORD-CVE-2026-154435-001", "concord-mcp", ("concord-mcp",),
+         (0, 7, 1), fix_label="0.7.1", requires_version=True, ecosystem="js"),
 )
 
 # The manifests and lockfiles at the project root, then every MCP server config

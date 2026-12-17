@@ -26,7 +26,7 @@
     "subagents": 343
   },
   "files_scanned": 1353,
-  "finding_set_digest": "5c2b2dc546afbc7004b75a5c1d6d5a0aba1ac1ab3285c71f2c60873b5327cbe6",
+  "finding_set_digest": "39aeb95b5b46eea3a4dbe4652747f7ec3264ba59a5e15d22ee70a2ffa3dde820",
   "findings_by_rule": {
     "AAK-AGENT-001": 3,
     "AAK-AGENT-002": 498,
@@ -38,6 +38,7 @@
     "AAK-AIACT50-001": 3,
     "AAK-HEALTHCARE-AI-004": 7,
     "AAK-HOOK-004": 13,
+    "AAK-HOOK-REPO-SCRIPT-001": 2,
     "AAK-IPI-WILD-CORPUS-001": 2
   },
   "measured": [
@@ -8381,6 +8382,30 @@
   ],
   "other_high_critical": [
     {
+      "client": "cursor",
+      "evidence_sha256": "dc4e84291b2439c5c65f2427df2697812ac8a48415be8e5f0c480448e1581a06",
+      "kind": "prompt-hooks",
+      "line": 16,
+      "path": ".cursor/hooks.json",
+      "registry_severity": "high",
+      "repo": "EcoPasteHub/EcoPaste",
+      "rule_id": "AAK-HOOK-REPO-SCRIPT-001",
+      "severity": "high",
+      "split": "main"
+    },
+    {
+      "client": "cursor",
+      "evidence_sha256": "bdfa1738613c6c35b6c327b83e97015b0044dce87af0decbf078d9d781a5b623",
+      "kind": "prompt-hooks",
+      "line": 3,
+      "path": ".cursor/hooks.json",
+      "registry_severity": "high",
+      "repo": "xu-xiang/everything-claude-code-zh",
+      "rule_id": "AAK-HOOK-REPO-SCRIPT-001",
+      "severity": "high",
+      "split": "heldout"
+    },
+    {
       "client": "claude-code",
       "evidence_sha256": "96189c0663ef031449a8b15e1570dc63473955ed40a76ec02b79e74e0bfa336a",
       "kind": "commands",
@@ -8406,17 +8431,18 @@
     }
   ],
   "other_high_critical_by_rule": {
+    "AAK-HOOK-REPO-SCRIPT-001": 2,
     "AAK-IPI-WILD-CORPUS-001": 2
   },
   "scanner_failures": 0,
   "severity_buckets": {
     "critical": 0,
-    "high": 2,
+    "high": 4,
     "info": 691,
     "low": 13,
     "medium": 13
   },
   "slice_n": 188,
   "tool": "agent-audit-kit",
-  "total_findings": 719
+  "total_findings": 721
 }

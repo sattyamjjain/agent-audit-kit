@@ -62,7 +62,7 @@ runner = CliRunner()
 
 def _instruction_file_rules() -> set[str]:
     source = AGENT_CONFIG.read_text(encoding="utf-8")
-    return set(re.findall(r'"(AAK-AGENT-\d{3})"', source)) | set(_OTHER_INSTRUCTION_FILE_RULES)
+    return set(re.findall(r'"(AAK-AGENT-(?:[A-Z]+-)*\d{3})"', source)) | set(_OTHER_INSTRUCTION_FILE_RULES)
 
 
 def _project(tmp_path: Path, name: str, text: str) -> Path:

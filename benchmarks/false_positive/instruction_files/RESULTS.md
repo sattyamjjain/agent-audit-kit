@@ -55,7 +55,7 @@ rule cannot be fitted to the verdicts it decides on.
 
 ## What the run measured
 
-On a **890-repository benign slice** (1,420 instruction files), the shipped
+On a **889-repository benign slice** (1,419 instruction files), the shipped
 engine raises **29 HIGH/CRITICAL** findings, on 15 repositories (1.7% of the
 slice). Every one of them is up for adjudication, not a sample.
 
@@ -66,7 +66,7 @@ slice). Every one of them is up for adjudication, not a sample.
 | `AAK-IPI-WILD-CORPUS-001` | HIGH | 5 | 5 |
 | `AAK-AGENT-006` | HIGH | 2 | 2 |
 
-By split, the main manifest (568 repositories in the slice) carries 27 of them
+By split, the main manifest (567 repositories in the slice) carries 27 of them
 and the held-out manifest (322) carries 2.
 
 `AAK-IPI-WILD-CORPUS-001` is not an instruction-file rule by design: it reads
@@ -75,14 +75,14 @@ instruction files too. The run uses the whole engine, not only the
 `AAK-AGENT-*` scanners, for exactly this reason: the question is what fires on
 these files when a build scans them.
 
-All severities, 1,367 findings in total (1.54 per repository):
+All severities, 1,366 findings in total (1.54 per repository):
 
 | Severity | Findings |
 |----------|---------:|
 | critical | 12 |
 | high | 17 |
 | medium | 444 |
-| low | 893 |
+| low | 892 |
 | info | 1 |
 
 The low count is almost entirely `AAK-AGENT-002` (a plain link in an instruction
@@ -248,7 +248,7 @@ does not hide what is measured.
 
 Written by `run.py --scoped --write` from `manifest-scoped.json`, `results-scoped.json` and `sample-scoped.json`; `make fp-instruction-check` holds it to exactly that.
 
-889 of the slice's 890 repositories were listed at their pinned commits (1 commit the API no longer serves), and 188 keep at least one scoped file: 1,599 files in all, 1,353 of them pinned (3 repositories over the 40-file cap, 1 file skipped for size or case, 0 tree listings truncated).
+888 of the slice's 889 repositories were listed at their pinned commits (1 commit the API no longer serves), and 188 keep at least one scoped file: 1,599 files in all, 1,353 of them pinned (3 repositories over the 40-file cap, 1 file skipped for size or case, 0 tree listings truncated).
 
 | Client | Files |
 |--------|------:|
@@ -277,7 +277,7 @@ Written by `run.py --scoped --write` from `manifest-scoped.json`, `results-scope
 | subagents | 343 |
 | prompt-hooks | 10 |
 
-The engine raises 719 findings on them (0 scanner failures). The six measured rules, at the severity the registry gives them (they ship at INFO here), and what is adjudicated:
+The engine raises 721 findings on them (0 scanner failures). The six measured rules, at the severity the registry gives them (they ship at INFO here), and what is adjudicated:
 
 | Rule | Registry severity | Findings | Repositories | Adjudicated | How chosen |
 |------|:-----------------:|---------:|-------------:|------------:|------------|
@@ -288,9 +288,9 @@ The engine raises 719 findings on them (0 scanner failures). The six measured ru
 | `AAK-AGENT-005` | MEDIUM | 166 | 23 | 50 | seeded sample of 50 |
 | `AAK-AGENT-006` | HIGH | 2 | 2 | 2 | every finding |
 
-129 findings go to the blind sheet (sample seed `aak-fp-instruction/scoped-sample`).
+131 findings go to the blind sheet (sample seed `aak-fp-instruction/scoped-sample`).
 
-Other rules, which ship at their own severity here and are outside `MEASURING`: `AAK-HOOK-004` 13, `AAK-HEALTHCARE-AI-004` 7, `AAK-AGENT-TRUST-004` 3, `AAK-AIACT50-001` 3, `AAK-IPI-WILD-CORPUS-001` 2. Their findings at a registry severity of HIGH or CRITICAL (`AAK-IPI-WILD-CORPUS-001`) are on the sheet too, for the record; those verdicts decide nothing here.
+Other rules, which ship at their own severity here and are outside `MEASURING`: `AAK-HOOK-004` 13, `AAK-HEALTHCARE-AI-004` 7, `AAK-AGENT-TRUST-004` 3, `AAK-AIACT50-001` 3, `AAK-HOOK-REPO-SCRIPT-001` 2, `AAK-IPI-WILD-CORPUS-001` 2. Their findings at a registry severity of HIGH or CRITICAL (`AAK-HOOK-REPO-SCRIPT-001`, `AAK-IPI-WILD-CORPUS-001`) are on the sheet too, for the record; those verdicts decide nothing here.
 
 ### Scoped decision rule (pre-registered)
 
@@ -399,3 +399,4 @@ The same blind path as the root slice, with `--scoped`:
 | 2026-12-02 | 891 | 29 | pending | — | NousResearch/hermes-agent left the slice once AAK-HERMES-CVE-2026-140425-001 put it in a shipped CVE feed. One MEDIUM finding fewer (this row first said LOW; `results.json` at that run says MEDIUM); HIGH/CRITICAL unchanged. |
 | 2026-12-07 | 891 | 29 | pending | — | `AAK-AGENT-001` to `-006` read `GEMINI.md` as a scoped file, at INFO: one INFO finding more (1,367 to 1,368); HIGH/CRITICAL unchanged. The same repositories' scoped files pinned and scanned in their own section. |
 | 2026-12-07 | 890 | 29 | pending | — | HKUDS/DeepTutor left the slice once AAK-MCP-DEEPTUTOR-CVE-2026-142227-001 put `deeptutor` in a shipped CVE feed, with its one MEDIUM finding (`AAK-AIACT50-001`; 1,368 to 1,367). It held no scoped file, so the scoped run is unchanged. HIGH/CRITICAL unchanged. |
+| 2026-12-17 | 889 | 29 | pending | — | CursorTouch/Windows-MCP left the slice once AAK-MCP-WINDOWSMCP-CVE-2026-154174-001 put `windows-mcp` in a shipped CVE feed, with its one LOW finding (1,367 to 1,366). It held no scoped file, so manifest-scoped.json loses its empty record. The scoped run gains two AAK-HOOK-REPO-SCRIPT-001 findings (HIGH, for the record) on Cursor `sessionStart` hooks, a rule of 0.7.8 (719 to 721). AAK-AGENT-REPO-SCRIPT-001 raises nothing here: this slice holds the instruction files alone, never the scripts they name. HIGH/CRITICAL unchanged. |

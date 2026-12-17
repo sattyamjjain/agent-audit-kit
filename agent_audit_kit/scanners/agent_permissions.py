@@ -53,7 +53,9 @@ from agent_audit_kit.scanners._helpers import (
     make_finding,
     read_text_capped,
 )
-from agent_audit_kit.scanners._permission_dialects import ALL_RULE, NAMED_RULE, Arm, listed, runs_anything, setting
+from agent_audit_kit.scanners._permission_dialects import (
+    ALL_RULE, NAMED_RULE, Arm, listed, runs_any_command, runs_anything, setting,
+)
 
 _GLOBAL = "chat.tools.global.autoApprove"
 _OLD_GLOBAL = "chat.tools.autoApprove"
@@ -109,7 +111,7 @@ def _terminal_arms(settings: dict[str, Any]) -> list[Arm]:
     arms: list[Arm] = []
     if anything:
         arms.append(Arm(ALL_RULE, _TERMINAL, f"approves {listed(anything)} in the terminal without asking, "
-                        "which runs any command", anything[0]))
+                        f"{runs_any_command(anything)}", anything[0]))
     if named:
         arms.append(Arm(NAMED_RULE, _TERMINAL, f"approves {listed(named)} in the terminal without asking", named[0]))
     return arms

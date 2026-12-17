@@ -3052,6 +3052,51 @@
     {
       "category": "agent-config",
       "cosai_mcp": [],
+      "cve_references": [],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 9 - Risk Management",
+        "Art. 13 - Transparency",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [
+        "AML.T0050",
+        "AML.T0051",
+        "AML.T0081"
+      ],
+      "nist_ai_600_1": [
+        "NIST-600-1-09"
+      ],
+      "nsa_mcp_csi": [
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)",
+        "Filter and monitor output pipelines and chained execution (p.12)"
+      ],
+      "owasp_agentic": [
+        "ASI01 Agent Goal Hijack",
+        "ASI05 Unexpected Code Execution (RCE)"
+      ],
+      "owasp_llm_2025": [
+        "LLM01:2025"
+      ],
+      "owasp_mcp": [],
+      "reference_provenance": {
+        "atlas_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-AGENT-REPO-SCRIPT-001",
+      "severity": "high",
+      "title": "Agent instruction file tells the agent to run a script from the repository"
+    },
+    {
+      "category": "agent-config",
+      "cosai_mcp": [],
       "cve_references": [
         "CVE-2026-112346"
       ],
@@ -14589,6 +14634,49 @@
       "rule_id": "AAK-MCP-CODEWHALE-CVE-2026-75858-001",
       "severity": "high",
       "title": "CodeWhale auto-approved code execution: rlm_eval and exec_shell_interact bypass the approval policy (`codewhale` from 0.8.41 below 0.8.64)"
+    },
+    {
+      "category": "supply-chain",
+      "cosai_mcp": [
+        "MCP-T1"
+      ],
+      "cve_references": [
+        "CVE-2026-154435"
+      ],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-12"
+      ],
+      "nsa_mcp_csi": [
+        "Design for boundaries (p.10)",
+        "Sign and verify MCP messages (p.12)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI03 Identity and Privilege Abuse"
+      ],
+      "owasp_llm_2025": [
+        "LLM02:2025"
+      ],
+      "owasp_mcp": [
+        "MCP01:2025 Token Mismanagement & Secret Exposure"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-MCP-CONCORD-CVE-2026-154435-001",
+      "severity": "low",
+      "title": "concord-mcp from 0.3.0 below 0.7.1: an archived room identity, session id included, is not git-ignored"
     },
     {
       "category": "supply-chain",
@@ -30560,6 +30648,58 @@
     {
       "category": "supply-chain",
       "cosai_mcp": [
+        "MCP-T3"
+      ],
+      "cve_references": [
+        "CVE-2026-154174"
+      ],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 9 - Risk Management",
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-12"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)",
+        "Sign and verify MCP messages (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI02 Tool Misuse and Exploitation",
+        "ASI04 Agentic Supply Chain Vulnerabilities"
+      ],
+      "owasp_llm_2025": [
+        "LLM03:2025",
+        "LLM05:2025",
+        "LLM06:2025"
+      ],
+      "owasp_mcp": [
+        "MCP05:2025 Command Injection & Execution"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-MCP-WINDOWSMCP-CVE-2026-154174-001",
+      "severity": "medium",
+      "title": "windows-mcp from 0.7.5 below 0.8.7: the Scrape tool checks a URL's address apart from the fetch"
+    },
+    {
+      "category": "supply-chain",
+      "cosai_mcp": [
         "MCP-T3",
         "MCP-T11"
       ],
@@ -32356,7 +32496,9 @@
     {
       "category": "agent-config",
       "cosai_mcp": [],
-      "cve_references": [],
+      "cve_references": [
+        "CVE-2026-152905"
+      ],
       "detection": "static",
       "eu_ai_act": [
         "Art. 9 - Risk Management",
@@ -39892,7 +40034,7 @@
   "summary": {
     "by_category": {
       "a2a-protocol": 20,
-      "agent-config": 26,
+      "agent-config": 27,
       "agentic-skill": 8,
       "composition": 3,
       "hook-injection": 21,
@@ -39900,19 +40042,19 @@
       "mcp-config": 78,
       "mcp-server-card": 4,
       "secret-exposure": 27,
-      "supply-chain": 442,
+      "supply-chain": 444,
       "taint-analysis": 49,
       "tool-poisoning": 41,
       "transport-security": 27,
       "trust-boundary": 50
     },
     "by_cosai_mcp": {
-      "MCP-T1": 218,
+      "MCP-T1": 219,
       "MCP-T10": 7,
       "MCP-T11": 350,
       "MCP-T12": 5,
       "MCP-T2": 207,
-      "MCP-T3": 218,
+      "MCP-T3": 219,
       "MCP-T4": 26,
       "MCP-T5": 29,
       "MCP-T6": 6,
@@ -39921,16 +40063,16 @@
       "MCP-T9": 1
     },
     "by_eu_ai_act": {
-      "Art. 10 - Data Governance": 479,
-      "Art. 13 - Transparency": 47,
+      "Art. 10 - Data Governance": 480,
+      "Art. 13 - Transparency": 48,
       "Art. 14 - Human Oversight": 32,
-      "Art. 15 - Robustness & Security": 638,
-      "Art. 9 - Risk Management": 440
+      "Art. 15 - Robustness & Security": 641,
+      "Art. 9 - Risk Management": 442
     },
     "by_maestro": {
       "MAESTRO-L1": 7,
       "MAESTRO-L2": 3,
-      "MAESTRO-L3": 580,
+      "MAESTRO-L3": 583,
       "MAESTRO-L4": 136,
       "MAESTRO-L5": 9,
       "MAESTRO-L6": 21,
@@ -39941,15 +40083,15 @@
       "AML.T0011.000": 3,
       "AML.T0011.001": 4,
       "AML.T0029": 2,
-      "AML.T0050": 52,
-      "AML.T0051": 20,
+      "AML.T0050": 53,
+      "AML.T0051": 21,
       "AML.T0051.001": 5,
       "AML.T0055": 23,
       "AML.T0068": 4,
       "AML.T0073": 1,
       "AML.T0074": 3,
       "AML.T0080": 3,
-      "AML.T0081": 6,
+      "AML.T0081": 7,
       "AML.T0083": 3,
       "AML.T0086": 2,
       "AML.T0105": 1,
@@ -39966,26 +40108,26 @@
       "NIST-600-1-06": 5,
       "NIST-600-1-07": 31,
       "NIST-600-1-08": 2,
-      "NIST-600-1-09": 349,
-      "NIST-600-1-12": 492
+      "NIST-600-1-09": 350,
+      "NIST-600-1-12": 494
     },
     "by_nsa_mcp_csi": {
-      "Choose supported MCP projects when possible (p.10)": 475,
-      "Constrain and sandbox tool execution (p.11)": 414,
-      "Design for boundaries (p.10)": 632,
-      "Filter and monitor output pipelines and chained execution (p.12)": 212,
+      "Choose supported MCP projects when possible (p.10)": 476,
+      "Constrain and sandbox tool execution (p.11)": 416,
+      "Design for boundaries (p.10)": 635,
+      "Filter and monitor output pipelines and chained execution (p.12)": 213,
       "Instrument for logging and detection (p.13)": 40,
-      "Scan local network for open or vulnerable MCP servers (p.14)": 572,
-      "Sign and verify MCP messages (p.12)": 599,
-      "Track and patch MCP related vulnerabilities (p.13)": 480,
-      "Validate parameters (p.11)": 418
+      "Scan local network for open or vulnerable MCP servers (p.14)": 574,
+      "Sign and verify MCP messages (p.12)": 601,
+      "Track and patch MCP related vulnerabilities (p.13)": 481,
+      "Validate parameters (p.11)": 420
     },
     "by_owasp_agentic": {
-      "ASI01": 25,
-      "ASI02": 235,
-      "ASI03": 260,
-      "ASI04": 473,
-      "ASI05": 191,
+      "ASI01": 26,
+      "ASI02": 236,
+      "ASI03": 261,
+      "ASI04": 474,
+      "ASI05": 192,
       "ASI06": 12,
       "ASI07": 43,
       "ASI08": 25,
@@ -39993,22 +40135,22 @@
       "ASI10": 8
     },
     "by_owasp_llm_2025": {
-      "LLM01:2025": 49,
-      "LLM02:2025": 96,
-      "LLM03:2025": 473,
+      "LLM01:2025": 50,
+      "LLM02:2025": 97,
+      "LLM03:2025": 474,
       "LLM04:2025": 1,
-      "LLM05:2025": 222,
-      "LLM06:2025": 250,
+      "LLM05:2025": 223,
+      "LLM06:2025": 251,
       "LLM07:2025": 1,
       "LLM08:2025": 2,
       "LLM10:2025": 29
     },
     "by_owasp_mcp": {
-      "MCP01:2025": 68,
+      "MCP01:2025": 69,
       "MCP02:2025": 49,
       "MCP03:2025": 24,
       "MCP04:2025": 352,
-      "MCP05:2025": 222,
+      "MCP05:2025": 223,
       "MCP06:2025": 7,
       "MCP07:2025": 181,
       "MCP08:2025": 5,
@@ -40017,35 +40159,35 @@
     },
     "by_severity": {
       "critical": 145,
-      "high": 360,
+      "high": 361,
       "info": 12,
-      "low": 45,
-      "medium": 255
+      "low": 46,
+      "medium": 256
     },
     "reference_provenance": {
       "cosai_mcp": {
-        "derived": 1092,
+        "derived": 1094,
         "reviewed": 0
       },
       "maestro": {
-        "derived": 829,
+        "derived": 832,
         "reviewed": 0
       },
       "mitre_atlas": {
-        "derived": 231,
+        "derived": 234,
         "reviewed": 0
       },
       "nist_ai_600_1": {
-        "derived": 912,
+        "derived": 915,
         "reviewed": 0
       },
       "owasp_llm_2025": {
-        "derived": 1123,
+        "derived": 1128,
         "reviewed": 0
       }
     },
-    "total_cves_covered": 820,
-    "total_rules": 817
+    "total_cves_covered": 823,
+    "total_rules": 820
   },
   "tool": "agent-audit-kit"
 }

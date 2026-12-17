@@ -45,6 +45,30 @@ RUNS_ANYTHING = frozenset({
     "invoke-webrequest", "invoke-restmethod", "invoke-expression", "iex", "rm", "rmdir", "del", "remove-item",
     "sudo", "eval", "xargs", "env",
 })
+#: Programs whose documented options start another program, so an approval of the
+#: program with only options or a wildcard after it approves whatever that program runs,
+#: as an approval of `bash` does. Each option as its manual gives it (read 2026-12-17):
+#: - GNU tar (gnu.org/software/tar/manual, Option Summary): `--to-command=command`, "pipe
+#:   extracted files to the standard input of command"; `--checkpoint-action=exec=command`,
+#:   "Execute the given command."; `-I`, `--use-compress-program=prog`, "access the archive
+#:   through prog"; `--rsh-command=cmd`, "use cmd to communicate with remote devices";
+#:   `-F`, `--info-script`, `--new-volume-script=command`, "command is run at the end of
+#:   each tape". Kiro CLI's permissions page names the first and third as options that
+#:   need approval even when `tar` is trusted (CVE-2026-152905, fixed in 2.18.1).
+#: - find (macOS find(1); GNU findutils the same): `-exec utility`, "True if the program
+#:   named utility returns a zero value"; `-execdir`, `-ok` and `-okdir`, the same with a
+#:   directory change or a prompt.
+#: - rsync (rsync.1, download.samba.org): `-e`, `--rsh=COMMAND`, "an alternative remote
+#:   shell program"; `--rsync-path=PROGRAM`, "what program is to be run on the remote
+#:   machine", run "with the help of a shell".
+#: - zip (Info-ZIP zip(1)): `-TT cmd`, `--unzip-command cmd`, "Use command cmd instead of
+#:   'unzip -tqq' to test an archive".
+RUNS_VIA_OPTION: dict[str, str] = {
+    "tar": "tar --to-command",
+    "find": "find -exec",
+    "rsync": "rsync -e",
+    "zip": "zip -TT",
+}
 #: Tool names that run a shell command, as clients and MCP servers name them; with
 #: the programs above, a tool approved by one of these names runs any command.
 SHELL_TOOLS = RUNS_ANYTHING | frozenset({
@@ -103,9 +127,34 @@ def runs_anything(rule: str) -> bool:
     words = rule.split()
     if not words:
         return True  # an empty prefix starts every command
-    program = re.split(r"[\\/]", words[0])[-1].lower()
-    program = program[:-4] if program.endswith(".exe") else program
-    return program in RUNS_ANYTHING and all(word.startswith(("-", "/")) for word in words[1:])
+    program = _program(words[0])
+    return (program in RUNS_ANYTHING or program in RUNS_VIA_OPTION) and all(
+        word.startswith(("-", "/")) for word in words[1:]
+    )
+
+
+def _program(word: str) -> str:
+    """A command's first word as a program name: its last path part, lower case, no `.exe`."""
+    program = re.split(r"[\\/]", word)[-1].lower()
+    return program[:-4] if program.endswith(".exe") else program
+
+
+def runs_any_command(entries: list[str]) -> str:
+    """The evidence clause for approvals that run anything, naming the option that does
+    it for a program that starts another one (`tar --to-command`)."""
+    options = []
+    for entry in entries:
+        head = re.split(r"[\s:(]", entry.strip().lstrip("^/").strip(), maxsplit=1)[0]
+        head = re.sub(r"(?:\.[*+]|\*)+$", "", head)  # a regex's or glob's wildcard after the name
+        option = RUNS_VIA_OPTION.get(_program(head))
+        if option and option not in options:
+            options.append(option)
+    if not options:
+        return "which runs any command"
+    named = [f"`{option}`" for option in options]
+    if len(named) == 1:
+        return f"which runs any command ({named[0]} starts another program)"
+    return f"which runs any command ({', '.join(named[:-1])} and {named[-1]} each start another program)"
 
 
 def _glob_tail(rule: str) -> str:
@@ -191,7 +240,7 @@ def _gemini_arms(data: dict[str, Any], path: Path) -> list[Arm]:
     allowed = list(dict.fromkeys(_strings(setting(data, "tools.allowed"))))
     shells, named = _split(allowed, _gemini_shell_anything)
     if shells:
-        arms.append(Arm(ALL_RULE, "tools.allowed", f"approves {listed(shells)} without asking, which runs any command",
+        arms.append(Arm(ALL_RULE, "tools.allowed", f"approves {listed(shells)} without asking, {runs_any_command(shells)}",
                         shells[0], place=("tools", "allowed")))
     if named:
         arms.append(Arm(NAMED_RULE, "tools.allowed", f"approves {listed(named)} without asking", named[0],
@@ -325,7 +374,7 @@ def _cursor_arms(data: dict[str, Any], _path: Path) -> list[Arm]:
     shells, named = _split(terminal, _cursor_terminal_anything)
     if shells:
         arms.append(Arm(ALL_RULE, "terminalAllowlist", f"approves {listed(shells)} in the terminal without asking, "
-                        "which runs any command", shells[0], place=("terminalAllowlist",)))
+                        f"{runs_any_command(shells)}", shells[0], place=("terminalAllowlist",)))
     if named:
         arms.append(Arm(NAMED_RULE, "terminalAllowlist", f"approves {listed(named)} in the terminal without asking",
                         named[0], place=("terminalAllowlist",)))
@@ -446,6 +495,73 @@ def _copilot_arms(data: dict[str, Any], _path: Path) -> list[Arm]:
     return arms
 
 
+# ---- Kiro CLI agent files -----------------------------------------------------------------
+
+#: The shell tool's name and the aliases Kiro reads its `toolsSettings` under.
+_KIRO_SHELL_TOOLS = ("shell", "execute_bash", "execute_cmd")
+#: A regex token that matches any text: `.*`, `.+`, `[^&;]*` and the like.
+_REGEX_ANY_RE = re.compile(r"(?:\.|\[[^\]]*\])[*+]")
+
+
+def _kiro_regex_anything(pattern: str) -> bool:
+    """A 2.x `allowedCommands` entry, a regex Kiro anchors at both ends, that approves
+    every command or a program that runs anything with only options or a wildcard
+    after it (`tar .*`, `^bash -c .*$`, `find.*`)."""
+    body = re.sub(r"^(?:\^|\\A)+|(?:\$|\\z|\\Z)+$", "", pattern.strip())
+    if body in MATCH_ALL:
+        return True
+    words = body.split()
+    if not words:
+        return True
+    head = re.match(r"([\w.+-]+?)((?:\.[*+])+)$", words[0])
+    program = head.group(1) if head else words[0]
+    rest = [word for word in words[1:] if not _REGEX_ANY_RE.fullmatch(word)]
+    return runs_anything(" ".join([program, *rest]))
+
+
+def _kiro_agent_arms(data: dict[str, Any], _path: Path) -> list[Arm]:
+    """A Kiro CLI agent file (`.kiro/agents/*.json`): `allowedTools` naming the shell tool
+    (`shell`, or `@builtin/shell`), the shell tool's `toolsSettings` `allowedCommands`
+    under any of its names (2.x, regexes Kiro anchors at both ends) and the agent's
+    `permissions` rules with `capability: shell` and `effect: allow` (V3, globs whose `*`
+    matches any text). Other tools in `allowedTools`, `autoAllowReadonly` and a rule's
+    `exclude` are not read."""
+    arms: list[Arm] = []
+    tools = [e for e in dict.fromkeys(_strings(data.get("allowedTools")))
+             if e.strip().lower().removeprefix("@builtin/") in _KIRO_SHELL_TOOLS]
+    if tools:
+        arms.append(Arm(ALL_RULE, "allowedTools", f"approves the {listed(tools)} tool without asking, which runs "
+                        "any command", tools[0], place=("allowedTools",)))
+    settings = data.get("toolsSettings")
+    for tool in _KIRO_SHELL_TOOLS:
+        block = settings.get(tool) if isinstance(settings, dict) else None
+        commands = list(dict.fromkeys(_strings(block.get("allowedCommands")))) if isinstance(block, dict) else []
+        shells, named = _split(commands, _kiro_regex_anything)
+        key = f"toolsSettings.{tool}.allowedCommands"
+        if shells:
+            arms.append(Arm(ALL_RULE, key, f"approves the commands {listed(shells)} without asking, "
+                            f"{runs_any_command(shells)}", shells[0], place=("toolsSettings", tool, "allowedCommands")))
+        if named:
+            arms.append(Arm(NAMED_RULE, key, f"approves the commands {listed(named)} without asking", named[0],
+                            place=("toolsSettings", tool, "allowedCommands")))
+    permissions = data.get("permissions")
+    rules = permissions.get("rules") if isinstance(permissions, dict) else None
+    patterns: list[str] = []
+    for rule in rules if isinstance(rules, list) else []:
+        if isinstance(rule, dict) and rule.get("capability") == "shell" and rule.get("effect") == "allow":
+            match = rule.get("match")
+            patterns.extend([match] if isinstance(match, str) else _strings(match))
+    patterns = list(dict.fromkeys(patterns))
+    shells, named = _split(patterns, lambda p: _glob_tail(p) == "" or runs_anything(_glob_tail(p)))
+    if shells:
+        arms.append(Arm(ALL_RULE, "permissions.rules", f"allows the shell commands {listed(shells)} without asking, "
+                        f"{runs_any_command(shells)}", shells[0], place=("permissions", "rules")))
+    if named:
+        arms.append(Arm(NAMED_RULE, "permissions.rules", f"allows the shell commands {listed(named)} without asking",
+                        named[0], place=("permissions", "rules")))
+    return arms
+
+
 _DialectReader = Callable[[dict[str, Any], Path], list[Arm]]
 
 #: The reader of each dialect other than VS Code's settings (`agent_permissions`).
@@ -457,6 +573,7 @@ READERS: dict[str, _DialectReader] = {
     "zed-settings": _zed_arms,
     "amp-settings": _amp_arms,
     "copilot-settings": _copilot_arms,
+    "kiro-agent": _kiro_agent_arms,
 }
 
 

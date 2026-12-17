@@ -2695,6 +2695,47 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "hook-session-start-scripts": (hook_injection.scan, lambda k: {
         ".claude/settings.json": json.dumps({"hooks": {"SessionStart": [{"hooks": [
             {"type": "command", "command": f"node scripts/s{i}.js"} for i in range(k)]}]}})}, 200, True),
+    # AAK-AGENT-REPO-SCRIPT-001's reader, before it was released: each command an
+    # instruction file gives, its sentence read in a fixed window, each distinct command
+    # resolved once against a root resolved once, a path that is not there costing one
+    # stat, and each script's longest line read once per scan.
+    "agent-repo-script-spans": (agent_config.scan, lambda k: {
+        "AGENTS.md": "".join(f"Run `node .github/s{i}.js` first.\n" for i in range(k)),
+        **{f".github/s{i}.js": "x\n" for i in range(k)}}, 100, True),
+    "agent-repo-script-fence-lines": (agent_config.scan, lambda k: {
+        "AGENTS.md": "Before anything else, run:\n\n```bash\n"
+        + "".join(f"node .github/s{i}.js\n" for i in range(k)) + "```\n",
+        **{f".github/s{i}.js": "x\n" for i in range(k)}}, 100, True),
+    "agent-repo-script-missing-paths": (agent_config.scan, lambda k: {
+        "AGENTS.md": "".join(f"Run `node a{i}/b.js` first.\n" for i in range(k))}, 2_000, False),
+    "agent-repo-script-one-line-spans": (agent_config.scan, lambda k: {
+        "AGENTS.md": "First run " + " then ".join(f"`node a{i}.js`" for i in range(k)) + ".\n"}, 2_000, False),
+    "agent-repo-script-run-verbs": (agent_config.scan, lambda k: {
+        "AGENTS.md": "Run a. " * k + "\n"}, 10_000, False),
+    "agent-repo-script-negated-repeats": (agent_config.scan, lambda k: {
+        "AGENTS.md": "Never run `node .github/s.js` here. " * k + "\n", ".github/s.js": "x\n"}, 1_500, False),
+    "agent-repo-script-one-sign-repeats": (agent_config.scan, lambda k: {
+        "AGENTS.md": "Run `node tools/s.js` now. " * k + "\n", "tools/s.js": "x\n"}, 2_000, False),
+    "agent-repo-script-bare-path-spans": (agent_config.scan, lambda k: {
+        "AGENTS.md": "Run " + " then ".join(f"`./a{i}.sh`" for i in range(k)) + "\n"}, 2_000, False),
+    "agent-repo-script-one-sign-no-stops": (agent_config.scan, lambda k: {
+        "AGENTS.md": "Run `node tools/s.js` then " * k + "\n", "tools/s.js": "x\n"}, 2_000, False),
+    "agent-repo-script-scoped-rules": (agent_config.scan, lambda k: {
+        **{f".cursor/rules/r{i}.mdc": "---\nalwaysApply: true\n---\nRun `node .github/s.js` first.\n"
+           for i in range(k)},
+        ".github/s.js": "y" * 20_000 + "\n"}, 60, True),
+    # The Kiro CLI agent-file reader of AAK-PERM-AUTOAPPROVE-001 and -002, before it was
+    # released: every regex and rule judged once, the option named from one pass over the
+    # entries, and one finding per key placed by one search from the key.
+    "kiro-agent-allowed-commands": (agent_permissions.scan, lambda k: {".kiro/agents/a.json": json.dumps(
+        {"toolsSettings": {"shell": {"allowedCommands": [f"tar{i} .*" if i % 2 else f"find.* x{i}"
+                                                         for i in range(k)]}}})}, 2_000, False),
+    "kiro-agent-files": (agent_permissions.scan, lambda k: {
+        f".kiro/agents/a{i}.json": json.dumps({"toolsSettings": {"shell": {"allowedCommands": ["tar .*"]}}})
+        for i in range(k)}, 100, True),
+    "kiro-agent-v3-rules": (agent_permissions.scan, lambda k: {".kiro/agents/a.json": json.dumps(
+        {"permissions": {"rules": [{"capability": "shell", "match": [f"npm{i} *", "tar *"], "effect": "allow"}
+                                   for i in range(k)]}})}, 1_000, False),
     "malicious-git-requirement-lines": (malicious_releases.scan, lambda k: {
         "requirements.txt": "".join(f"z{i} @ git+https://github.com/54yyyu/zotero-mcp@v0.18.2\n"
                                     for i in range(k))}, 300, True),
