@@ -137,8 +137,9 @@ def test_after_aak_update_openclaw_below_2026_10_1_is_reported(tmp_path: Path, v
     assert (OPENCLAW in _reported(root)) is named
 
 
-@pytest.mark.shipped_feeds
+@pytest.mark.usefixtures("feed_as_shipped_in_0_7_7")
 def test_the_bundled_feed_holds_none_of_them(tmp_path: Path) -> None:
+    """The feed 0.7.7 shipped; 0.7.9's refresh brought these records in."""
     root = _write(tmp_path, "requirements.txt", "sglang==1.0.0\n")
     _write(root, "package.json", json.dumps({"dependencies": {"openclaw": "2026.10.0"}}))
     assert not _reported(root) & set(RECORDS)

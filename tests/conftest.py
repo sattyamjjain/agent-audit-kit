@@ -297,6 +297,11 @@ SHIPPED_KEV = Path(__file__).resolve().parent.parent / "agent_audit_kit" / "data
 FEED_SHIPPED_IN_0_7_2 = FIXTURES_DIR / "feeds" / "advisories-shipped-0.7.2.json.gz"
 #: SHA-256 of the uncompressed file, the bytes of agent_audit_kit/data/advisories.json at v0.7.2.
 FEED_SHIPPED_IN_0_7_2_SHA256 = "b271a87e164b47b7cf332a0ce37519c0bb640b51c5ed5f3ed2185a7da414f493"
+#: The advisory feed 0.7.7 shipped (generated 2026-12-14T17:54:15Z; 0.7.8 shipped the same bytes),
+#: gzipped. The CVE batches of 2026-12-15 measured it; 0.7.9's refresh brought their records in.
+FEED_SHIPPED_IN_0_7_7 = FIXTURES_DIR / "feeds" / "advisories-shipped-0.7.7.json.gz"
+#: SHA-256 of the uncompressed file, the bytes of agent_audit_kit/data/advisories.json at v0.7.7.
+FEED_SHIPPED_IN_0_7_7_SHA256 = "d76e18eb35fad65d09b8082c8ffeb0b88fe64329d91a6f5d24765034c30bb1c0"
 
 
 def pytest_configure(config: pytest.Config) -> None:
@@ -353,6 +358,28 @@ def _feed_shipped_in_0_7_2_file(tmp_path_factory: pytest.TempPathFactory) -> Pat
     path = tmp_path_factory.mktemp("feed-0.7.2") / "advisories.json"
     path.write_bytes(data)
     return path
+
+
+@pytest.fixture(scope="session")
+def _feed_shipped_in_0_7_7_file(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """The feed 0.7.7 shipped, unpacked once per session after its digest is checked."""
+    import gzip
+
+    data = gzip.decompress(FEED_SHIPPED_IN_0_7_7.read_bytes())
+    assert hashlib.sha256(data).hexdigest() == FEED_SHIPPED_IN_0_7_7_SHA256
+    path = tmp_path_factory.mktemp("feed-0.7.7") / "advisories.json"
+    path.write_bytes(data)
+    return path
+
+
+@pytest.fixture
+def feed_as_shipped_in_0_7_7(_frozen_advisory_bundle: None, _feed_shipped_in_0_7_7_file: Path,
+                             monkeypatch: pytest.MonkeyPatch) -> None:
+    """Read the advisory feed 0.7.7 shipped as the bundled copy, as `feed_as_shipped_in_0_7_2`
+    does for 0.7.2's."""
+    from agent_audit_kit import advisory_feed
+
+    monkeypatch.setattr(advisory_feed, "BUNDLED_FEED", _feed_shipped_in_0_7_7_file)
 
 
 @pytest.fixture
