@@ -2987,7 +2987,8 @@ _PINS: tuple[_Pin, ...] = (
          fix_label="0.70.0 (affected from 0.4.0), or leave strip_ansi off",
          requires_version=True, ecosystem="py"),
     # Apache IoTDB MCP Server: `logger.info(f"IoTDB Config: {db_config}")` runs at import
-    # with the password in `db_config` (CVE-2026-135747, rated low by the ASF, no score).
+    # with the password in `db_config` (CVE-2026-135747: MEDIUM, CISA's ADP's 6.5 on NVD's
+    # record; the ASF rates it low).
     # PyPI has two releases: 0.2.0 logs it, 0.3.0 (2026-11-24) logs `config.safe_dict()`,
     # which masks it. The CNA names this PyPI package by packageURL. `latest` is 0.3.0, so
     # a stated version is required.

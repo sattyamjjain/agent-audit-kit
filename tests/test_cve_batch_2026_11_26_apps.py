@@ -25,7 +25,7 @@ from agent_audit_kit import advisory_feed, nvd_feed
 from agent_audit_kit.engine import run_scan
 from agent_audit_kit.models import Severity
 from agent_audit_kit.rules.builtin import RULES
-from agent_audit_kit.scanners import container_image_pins, mcp_cve_pins_2026_07
+from agent_audit_kit.scanners import container_image_pins, known_vulns, mcp_cve_pins_2026_07
 
 IOTDB_PIN = "AAK-MCP-IOTDB-CVE-2026-135747-001"
 SIM_PIN = "AAK-MCP-SIM-CVE-2026-135162-001"
@@ -47,7 +47,7 @@ PMO_WARN_HOOKS, PMO_VIEWER_FILES = "CVE-2026-77389", "CVE-2026-77390"
 OUT_OF_SCOPE = [NOCODB, MATTERMOST, PMO_HOOKS, PMO_VIEWER_XSS, PMO_WARN_HOOKS, PMO_VIEWER_FILES]
 
 PIN_RULES: dict[str, tuple[list[str], Severity, str, list[str]]] = {
-    IOTDB_PIN: ([IOTDB], Severity.LOW, "cve-2026-135747-iotdb", ["MCP01:2025", "MCP04:2025"]),
+    IOTDB_PIN: ([IOTDB], Severity.MEDIUM, "cve-2026-135747-iotdb", ["MCP01:2025", "MCP04:2025"]),
     SIM_PIN: ([SIM], Severity.MEDIUM, "cve-2026-135162-sim", ["MCP02:2025", "MCP07:2025", "MCP04:2025"]),
     CHATS_PIN: ([CHATS], Severity.MEDIUM, "cve-2026-135432-sdcb-chats", ["MCP01:2025", "MCP07:2025", "MCP04:2025"]),
     FLOWINTEL_PIN: ([FLOWINTEL], Severity.MEDIUM, "cve-2026-133853-flowintel",
@@ -186,17 +186,20 @@ def test_iotdb_documented_launch_states_no_version(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(("version", "found"), [
-    ("0.2.0", [(KNOWN, Severity.MEDIUM), (IOTDB_PIN, Severity.LOW)]),
+    ("0.2.0", [(IOTDB_PIN, Severity.MEDIUM)]),
     ("0.3.0", []),
 ])
-def test_iotdb_after_aak_update_is_reported_twice(
+def test_iotdb_after_aak_update_is_reported_once(
         tmp_path: Path, version: str, found: list[tuple[str, Severity]]) -> None:
-    """The CNA record names the PyPI package by packageURL and gives no score, which the feed
-    reads as MEDIUM. The pin is LOW, the ASF's rating, so the feed does not stand down for it."""
+    """The CNA record names the PyPI package by packageURL, so the feed holds it at MEDIUM. The
+    pin is MEDIUM too since 19 Dec, the 6.5 CISA's ADP gave the record (this frozen copy, read on
+    25 Nov, has no score yet), so the feed's finding stands down for it."""
     _cache(IOTDB)
-    findings = run_scan(_requirements(tmp_path, f"iotdb-mcp-server=={version}")).findings
+    raw = known_vulns.scan(_requirements(tmp_path, f"iotdb-mcp-server=={version}"))[0]
+    assert [(f.rule_id, f.severity) for f in raw] == ([(KNOWN, Severity.MEDIUM)] if found else [])
+    assert all(IOTDB in f.evidence for f in raw)
+    findings = run_scan(tmp_path).findings
     assert sorted((f.rule_id, f.severity) for f in findings if f.rule_id in (KNOWN, IOTDB_PIN)) == sorted(found)
-    assert all(IOTDB in f.evidence for f in findings if f.rule_id == KNOWN)
 
 
 # ---- Sim (CVE-2026-135162) ------------------------------------------------------------------
