@@ -4334,6 +4334,19 @@ _PINS: tuple[_Pin, ...] = (
     # 0.7.0 ignore only `.concord/`; 0.7.1 (2026-12-11) adds `.concord.archived-*/`.
     _Pin("AAK-MCP-CONCORD-CVE-2026-154435-001", "concord-mcp", ("concord-mcp",),
          (0, 7, 1), fix_label="0.7.1", requires_version=True, ecosystem="js"),
+    # --- 2026-12-18: the records the 18 Dec order names ---
+    # Agentica (PyPI `agentica`, shibing624/agentica) runs `git status` on the host, from its
+    # interactive CLI's heartbeat, in the workspace its OS-sandboxed agent writes, so a nested
+    # repository the agent plants with `core.fsmonitor` set runs a command outside the sandbox
+    # (CVE-2026-154724, CVSS 4.0 9.3). The record says every release below 1.6.6; read in
+    # PyPI's sdists, 1.2.8 to 1.4.16 have no OS sandbox to escape (their `execute` runs
+    # unconfined), 1.4.17 (2026-10-15) adds `tools/os_sandbox.py` beside the heartbeat's
+    # `git status` (`peers/git_state.py`), and 1.6.6 (2026-12-16) passes `-c
+    # core.fsmonitor=false` with `--ignore-submodules=all` and denies the sandbox the
+    # repositories' `.git/config` and hooks. npm's `agentica` is another project.
+    _Pin("AAK-AGENTICA-CVE-2026-154724-001", "agentica", ("agentica",),
+         (1, 6, 6), introduced=(1, 4, 17), fix_label="1.6.6 (affected from 1.4.17)",
+         requires_version=True, ecosystem="py"),
 )
 
 # The manifests and lockfiles at the project root, then every MCP server config

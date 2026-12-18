@@ -238,6 +238,8 @@ SCANNER_SURFACES: dict[str, frozenset[str]] = {
     "toxic_flow": frozenset({"agent-settings", "mcp-config", "source-js", "source-python"}),
     "transport_limits": frozenset({"package-manifest", "source-go", "source-js", "source-python"}),
     "transport_security": frozenset({"agent-settings", "codex-config", "mcp-config", "plugin-manifest", "server-card"}),
+    # A git config is no file kind `aak check-file` takes: a full scan reads it.
+    "git_config": frozenset(),
     "trust_boundary": frozenset({"agent-settings", "codex-config"}),
     "typescript_pattern_scan": frozenset({"hooks", "source-js", "source-python", "source-rust"}),
     "ufo_mobile_mcp": frozenset({

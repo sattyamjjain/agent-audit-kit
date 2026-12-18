@@ -412,6 +412,7 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-MCP-ORBIT-CVE-2026-152634-001": ["IAM-02", "I&S-04", "STA-08"],
     "AAK-MCP-OKTA-CVE-2026-135413-001": ["AIS-07", "STA-08"],
     "AAK-MCP-WINDOWSMCP-CVE-2026-154174-001": ["I&S-04", "STA-08"],
+    "AAK-AGENTICA-CVE-2026-154724-001": ["I&S-04", "STA-08"],
     "AAK-MCP-CONCORD-CVE-2026-154435-001": ["DSP-17", "STA-08"],
     "AAK-MCP-RIPGREP-CVE-2026-113378-001": ["AIS-07", "STA-08"],
     "AAK-MCP-D365FO-CVE-2026-114123-001": ["IAM-01", "STA-08"],
@@ -758,6 +759,7 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-HOOK-003": ["AIS-13"],
     "AAK-HOOK-004": ["IAM-01"],
     "AAK-HOOK-REPO-SCRIPT-001": ["IAM-01", "STA-08"],
+    "AAK-GIT-CONFIG-EXEC-001": ["IAM-01", "STA-08"],
     "AAK-HOOK-005": ["IAM-01"],
     "AAK-HOOK-006": ["AIS-13"],
     "AAK-HOOK-007": ["AIS-13"],
@@ -1890,6 +1892,62 @@ _r(
         "read it says so." + _HOOK_FILES +
         "Hooks a plugin declares in `.claude-plugin/plugin.json` and hooks in a "
         "subagent's frontmatter are not read."
+    ),
+)
+
+_r(
+    "AAK-GIT-CONFIG-EXEC-001",
+    "Git config in the scanned tree makes git run a program on status or diff",
+    "A git config inside the scanned directory names a program that git runs on the read-only "
+    "commands coding agents run in the background: `core.fsmonitor` set to a command, which "
+    "`git status` and `git diff` run; a filter driver's `clean`, `smudge` or `process` command, "
+    "or a diff driver's `textconv` or `command`, that an attributes line in the tree applies "
+    "(`filter=<driver>`, `diff=<driver>`); and `diff.external`. Manifold Security's GitSpawn "
+    "(CSA research note, 3 September 2026) set `core.fsmonitor` in a repository's own "
+    "`.git/config`; Pillar Security (20 July 2026) escaped Cursor's sandbox through a git "
+    "directory not named `.git`; Agentica before 1.6.6 let a prompt-injected agent plant a nested "
+    "repository with `core.fsmonitor` set, and the host's `git status` ran it outside the sandbox "
+    "(CVE-2026-154724). It is CRITICAL in a nested repository or a git directory a `gitdir:` "
+    "line names, which the tree itself planted, and HIGH in the project's own `.git` directory "
+    "(its `config`, and a submodule's config under `.git/modules`). The "
+    "evidence names the config file, the key, the value, the repository and, for a filter or "
+    "diff driver, the attributes line that applies it.",
+    Severity.HIGH,
+    Category.HOOK_INJECTION,
+    "Delete the key unless you set it. Until then, run git on the tree with "
+    "`-c core.fsmonitor=false`, each filter emptied (`-c filter.<driver>.clean= -c "
+    "filter.<driver>.smudge= -c filter.<driver>.process=`) and `--no-ext-diff --no-textconv` on "
+    "diff, and never let an agent run git in a repository it did not create.",
+    sarif_name="GitConfigRunsProgram",
+    cve_references=["CVE-2026-154724"],
+    owasp_agentic_references=["ASI05"],
+    adversa_references=["ADV-RCE-04"],
+    limitations=(
+        "Reads the project's own `.git/config` and `config.worktree`, a linked worktree's common "
+        "config through its `commondir` file, every repository nested in the tree (a directory "
+        "named `.git`, or a `.git` file whose `gitdir:` line names a directory inside the project: "
+        "a submodule, `git init --separate-git-dir`, a git directory with another name), and the "
+        "files their `include.path` and `includeIf.<condition>.path` name inside the project, 10 "
+        "levels deep at most, each file once; a conditional include is read whatever its "
+        "condition. The config text is parsed as git-config(1) gives the syntax, and git is "
+        "never run on the tree. A filter or diff driver counts when a `.gitattributes` file of "
+        "the repository's working tree (not one of a repository nested in it), its "
+        "`info/attributes` or a macro defined in a top-level attributes file applies it, whether "
+        "or not the pattern matches a file. Not reported: `core.fsmonitor` set to a boolean; "
+        "`core.fsmonitor` naming the repository's own `hooks/fsmonitor-watchman` whose bytes are "
+        "git's `fsmonitor-watchman.sample`, as the git on PATH installs it; `filter.lfs.*` "
+        "commands that start with `git-lfs`; a filter or diff driver no attributes line applies. "
+        "`core.hooksPath` and hooks, `core.sshCommand`, `core.pager` and `pager.*`, shell aliases, "
+        "`credential.helper`, `gpg.program` and `core.editor` are not reported: git runs them on "
+        "a commit, a fetch, a terminal or an alias, not on `git status` and `git diff`. A "
+        "repository under a skipped folder (`node_modules`, `vendor`, `.venv`, `build` and the "
+        "rest of the scanners' skip list) is not read, nor is an attributes file there; neither is a "
+        "`gitdir:` target outside the project, a `.git` that is a symbolic link, a bare "
+        "repository (a folder holding `HEAD`, `config` and `objects` with no `.git`), nor the "
+        "config or attributes in the user's home or the system's. `aak scan --diff` keeps only "
+        "findings in the files git reports changed, which a git directory never is, so a "
+        "`--diff` scan shows none of this rule's findings. A config or attributes file "
+        "over 1,000,000 bytes is reported as not read."
     ),
 )
 
@@ -35566,6 +35624,46 @@ _r(
         "are not reported. NVD's record names `pkg:pypi/windows-mcp` and the bundled advisory "
         "feed holds it; AAK-KNOWN-VULN-001 stands down for this rule on the same line. "
         + "A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels "
+        "deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is "
+        "still judged, and reported without a line; a lockfile entry keeps its line at any "
+        "depth."
+    ),
+)
+
+_r(
+    "AAK-AGENTICA-CVE-2026-154724-001",
+    "agentica from 1.4.17 below 1.6.6: a nested repository the sandboxed agent plants runs a command on the host's git status",
+    "Agentica (PyPI `agentica`, shibing624/agentica) can run its agent's shell commands in an "
+    "OS sandbox (macOS Seatbelt, Linux bubblewrap) that may write the workspace, while its "
+    "interactive CLI runs `git status` on the host every few seconds in that workspace. A "
+    "command inside the sandbox plants a nested git repository with `core.fsmonitor` set, and "
+    "the host's `git status` runs it outside the sandbox (CVE-2026-154724, CVSS 4.0 9.3, CVSS "
+    "3.1 8.8, CWE-693, VulnCheck). Read in PyPI's sdists: 1.2.8 to 1.4.16 have no OS sandbox, "
+    "their `execute` tool running unconfined; 1.4.17 adds the sandbox beside the heartbeat's "
+    "`git status`; 1.6.6 runs git with `-c core.fsmonitor=false` and `--ignore-submodules=all` "
+    "and denies the sandbox the repositories' `.git/config` and hooks.",
+    Severity.CRITICAL,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `agentica` to 1.6.6 or later and pin it. Until then run the CLI without "
+    "`--sandbox workspace-write` and treat whatever the agent writes as host code.",
+    sarif_name="AgenticaSandboxEscapeGitFsmonitor",
+    cve_references=["CVE-2026-154724"],
+    owasp_agentic_references=["ASI05", "ASI04"],
+    adversa_references=["ADV-RCE-04"],
+    limitations=(
+        "Reports PyPI `agentica` from 1.4.17 below 1.6.6 where a requirements*.txt entry at "
+        "any depth, or at the project root a pyproject.toml, Pipfile, lockfile or `uvx` launch "
+        "in an MCP config, states the version, judging a range by the versions it admits. "
+        "`latest` was 1.6.6 on 2026-12-18, fixed, so a reference that states no version is not "
+        "reported. The record names every release below 1.6.6; releases before 1.4.17 have no "
+        "OS sandbox to escape and are not reported. The OS sandbox is off unless `--sandbox "
+        "workspace-write` or the config file turns it on, which a version pin cannot see. npm's "
+        "`agentica` is another project and is not read, and PyPI's `agentica-gateway`, which "
+        "the same commit patched and the record does not name, is not reported. NVD's record "
+        "names `pkg:pypi/agentica`, so `aak update` adds it to the advisory feed; "
+        "AAK-KNOWN-VULN-001 stands down for this rule on the same line. A planted "
+        "`core.fsmonitor` itself is AAK-GIT-CONFIG-EXEC-001's to report. "
+        "A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels "
         "deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is "
         "still judged, and reported without a line; a lockfile entry keeps its line at any "
         "depth."

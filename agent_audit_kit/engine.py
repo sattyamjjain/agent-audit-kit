@@ -218,6 +218,7 @@ _CORE_SCANNERS: list[tuple[str, str, list[str]]] = [
     ("mcp_config", "MCP configuration", _HOST_KWARGS),
     ("hook_injection", "Hook injection", _HOST_KWARGS),
     ("trust_boundary", "Trust boundary", _HOST_KWARGS),
+    ("git_config", "Git config", []),
     ("secret_exposure", "Secret exposure", ["ignore_paths"]),
     ("supply_chain", "Supply chain", _HOST_KWARGS),
 ]

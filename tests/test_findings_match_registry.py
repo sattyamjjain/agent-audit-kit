@@ -53,6 +53,10 @@ REGISTRY_FIELDS = (
 # A field that must differ from the registry goes through `dataclasses.replace`
 # on a `make_finding` result, and only severity has a reason to so far.
 SEVERITY_OVERRIDE_MODULES = {
+    "git_config.py": (
+        "AAK-GIT-CONFIG-EXEC-001 is CRITICAL in a nested repository or a git directory a "
+        "gitdir: line names, which the tree planted, and HIGH in the project's own .git/config"
+    ),
     "ide_task_rce.py": (
         "AAK-IDE-TASK-001 escalates HIGH -> CRITICAL when the auto-run command "
         "is a shell, interpreter or network fetch"
@@ -157,6 +161,7 @@ SEVERITY_OVERRIDE_MODULES = {
     ),
 }
 SEVERITY_OVERRIDE_RULES = {
+    "AAK-GIT-CONFIG-EXEC-001": {Severity.CRITICAL},
     "AAK-IDE-TASK-001": {Severity.CRITICAL},
     "AAK-RUNTIME-ADV-001": {Severity.HIGH, Severity.MEDIUM, Severity.LOW},
     "AAK-RUNTIME-ADV-003": {Severity.HIGH, Severity.MEDIUM, Severity.LOW},

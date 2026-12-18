@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- AAK-GIT-CONFIG-EXEC-001 reports a git config inside the scanned directory that makes git run a program on git status or git diff: core.fsmonitor set to a command, or a filter or diff driver that a .gitattributes file in the tree applies. It reads the project's own .git/config, nested repositories and git directories behind a gitdir: line. Agentica before 1.6.6 let a prompt-injected agent plant a nested repository with core.fsmonitor set, and the host's git status ran it (CVE-2026-154724, CRITICAL under CVSS 4.0, NVD 17 December 2026). On 0.7.9 a planted core.fsmonitor got no finding, in the project's config or in a nested repository. (#1484)
+
 ## [0.7.9] - 2026-12-17
 
 ### Added
