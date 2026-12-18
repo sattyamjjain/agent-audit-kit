@@ -560,8 +560,9 @@ def test_the_bundled_malicious_feed_holds_the_hacktricks_package() -> None:
     assert (entry["id"], entry["aliases"], entry["ecosystem"], entry["versions"]) == (
         "MAL-2026-21794", ["GHSA-pwmf-wpm2-3jgm"], "npm", ["0.3.2"])
     assert entry["url"] == "https://osv.dev/vulnerability/MAL-2026-21794"
-    # The refresh that added the entry ran at 12:24:35 UTC on 2026-12-12, and every later one keeps it.
-    assert data["generated_at"] == data["checked_at"] >= "2026-12-12T12:24:35Z"
+    # The refresh that added the entry ran at 12:24:35 UTC on 2026-12-12, and every later one keeps it;
+    # a refresh that keeps nothing moves only checked_at.
+    assert data["checked_at"] >= data["generated_at"] >= "2026-12-12T12:24:35Z"
 
 
 @pytest.mark.parametrize(("version", "reported"), [("0.3.2", True), ("0.3.1", False)])
