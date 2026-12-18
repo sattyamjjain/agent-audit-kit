@@ -343,6 +343,11 @@ def test_the_joined_rules_fixtures_report_the_joined_record(rule_id: str) -> Non
 # ---- what the pins report -------------------------------------------------------------------
 
 
+_FIXED_AFTER_1_13_1 = frozenset(
+    p.rule_id for p in mcp_cve_pins_2026_07._PINS
+    if p.names == ("langflow",) and p.floor is not None and p.floor > (1, 13, 1))
+
+
 @pytest.mark.parametrize(("line", "new", "old"), [
     ("langflow==0.6.12", False, False),       # below IBM's range
     ("langflow==1.0.0", True, True),          # IBM's lower bound
@@ -369,7 +374,10 @@ def test_langflow_requirements(tmp_path: Path, line: str, new: bool, old: bool) 
     rules = (*NEW, *JOINED)
     assert {rule_id: rule_id in found for rule_id in rules} == dict.fromkeys(rules, new)
     assert (LF_OLD in found) is old
-    assert len([r for r in found if "LANGFLOW" in r]) == (16 if new else 0) + (1 if old else 0)
+    # Rows fixed after 1.13.1 (IBM's December bulletins, 2026-12-18) fire on these lines too;
+    # tests/test_cve_batch_2026_12_17_langflow.py counts them. Here: every row fixed by 1.13.1.
+    assert len([r for r in found if "LANGFLOW" in r and r not in _FIXED_AFTER_1_13_1]) == (
+        (16 if new else 0) + (1 if old else 0))
 
 
 def test_langflow_uvx_lockfile_and_twins(tmp_path: Path) -> None:

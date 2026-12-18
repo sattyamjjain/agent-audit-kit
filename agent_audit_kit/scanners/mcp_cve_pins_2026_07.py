@@ -3765,6 +3765,33 @@ _PINS: tuple[_Pin, ...] = (
     _Pin("AAK-LANGFLOW-CVE-2026-120078-001", "langflow", ("langflow",), (1, 13, 1),
          introduced=(1, 0, 0), fix_label="1.13.1 (IBM bulletin 7297616)",
          requires_version=True, ecosystem="py"),
+    # --- 2026-12-18: IBM Langflow OSS bulletins 7299648, 7299741, 7300040 and 7300041 ---
+    # NVD published 43 records from these four bulletins on 17 Dec, each IBM Langflow OSS from
+    # 1.0.0 and each bulletin fixed in its own release: 7299648 (8 Dec) through 1.13.1, fixed in
+    # 1.13.2, 21 records; 7299741 (9 Dec) through 1.13.2, fixed in 1.13.3, 3; 7300040 (10 Dec)
+    # through 1.13.3, fixed in 1.13.4, 15; 7300041 (10 Dec) through 1.13.4, fixed in 1.13.5, 4.
+    # One fix release, one row, at the highest level of its records (all four HIGH), so the
+    # ranges nest: 1.13.1 fires all four rows and 1.13.4 only the last. Fourteen more ids in the
+    # bulletins have no published record yet (RESERVED at CVE.org on 18 Dec, NVD holds none);
+    # the watcher files each when NVD publishes it. The one record that names MCP, the Docker
+    # client settings of an MCP server config, is among them, so these rules take the plain
+    # prefix. No 1.12.x release follows 1.12.10 (5 Nov): the release-1.12.11 branch has no tag
+    # and no upload, and the fixes of Langflow PRs 16124 (1.13.2), 16563 (1.13.4) and 16586
+    # (1.13.5) are absent from v1.12.10, so IBM's range from 1.0.0 stands and 1.12.x is
+    # reported. 1.14.0 (8 Dec) and 1.14.1 (15 Dec) sit above every floor; the two of those PRs
+    # read there are in both. No record names `langflow-base` or `lfx`. `latest` is 1.14.1.
+    _Pin("AAK-LANGFLOW-CVE-2026-128863-001", "langflow", ("langflow",), (1, 13, 2),
+         introduced=(1, 0, 0), fix_label="1.13.2 (IBM bulletin 7299648)",
+         requires_version=True, ecosystem="py"),
+    _Pin("AAK-LANGFLOW-CVE-2026-134532-001", "langflow", ("langflow",), (1, 13, 3),
+         introduced=(1, 0, 0), fix_label="1.13.3 (IBM bulletin 7299741)",
+         requires_version=True, ecosystem="py"),
+    _Pin("AAK-LANGFLOW-CVE-2026-136205-001", "langflow", ("langflow",), (1, 13, 4),
+         introduced=(1, 0, 0), fix_label="1.13.4 (IBM bulletin 7300040)",
+         requires_version=True, ecosystem="py"),
+    _Pin("AAK-LANGFLOW-CVE-2026-141292-001", "langflow", ("langflow",), (1, 13, 5),
+         introduced=(1, 0, 0), fix_label="1.13.5 (IBM bulletin 7300041)",
+         requires_version=True, ecosystem="py"),
     # --- 2026-12-07, held wave (servers) ---
     # mcp-proxy (sparfenyuk): `custom_httpx_client` logged every outbound request's headers at
     # INFO, the default level, masking only Authorization, X-API-Key and Cookie, and the full

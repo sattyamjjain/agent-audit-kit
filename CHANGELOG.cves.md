@@ -18,6 +18,122 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-18 (unreleased): 43 Langflow records, 10 filed as #1474 to #1483 and 33 the watcher has not filed, 43 pinned by new rules, 4 new rules
+
+NVD published these 43 records of IBM Langflow OSS on 17 December, from four IBM bulletins of 8 to
+10 December. The watcher filed ten as #1474 to #1483, each titled "pin floor stale" because every
+Langflow row stopped at 1.13.1, and held the rest behind its cap. Each is read here on 2026-12-18
+against NVD's API record (saved unedited under tests/fixtures/nvd_cna), its CVE record, the four
+bulletin pages, Langflow's PyPI releases and its release tags. Every record names IBM Langflow OSS
+by CPE and no package, cites its bulletin, and maps to PyPI `langflow` through the package map's
+reviewed IBM row; GitHub's advisories for them are unreviewed and name no package. Each claim is
+measured in tests/test_cve_batch_2026_12_17_langflow.py, which also runs the watcher offline on the
+43 records: with this section it files none.
+
+### Four bulletins, four fix releases: new pins 2026-12-18
+
+**One fix release, one rule.** Each bulletin is fixed in its own release, and its range ends at the
+release before: 7299648 (8 Dec) 1.0.0 through 1.13.1, fixed in 1.13.2; 7299741 (9 Dec) through
+1.13.2, fixed in 1.13.3; 7300040 (10 Dec) through 1.13.3, fixed in 1.13.4; 7300041 (10 Dec) through
+1.13.4, fixed in 1.13.5. As the 2026-12-16 ruling has it, each fix release gets one pin row and one
+rule at the highest level of its records, all four HIGH, so the ranges nest: 1.13.1 fires all four
+rules and 1.13.4 only the last. Each MEDIUM and LOW record is named in its rule's limitation as
+reported at HIGH.
+
+- 1.13.2, bulletin 7299648: 21 records on `AAK-LANGFLOW-CVE-2026-128863-001` (HIGH). Eight say code
+  ran on the server (code generation, an OS command, the custom component endpoints, an AST sandbox
+  bypass, the webhook endpoint, and instructions planted in the Assistant's content), four are
+  authentication flaws (the automatic login endpoint, trusted identity tokens, webhooks with no
+  authentication, sessions that do not expire), five disclose data (two request forgeries, the
+  X-Forwarded-Prefix header, the environment API key behind a custom base URL, an access-control gap
+  reached with no account), and four more are a parser differential between input validation and
+  the command shell, a denial of service and two authorization gaps.
+- 1.13.3, bulletin 7299741: 3 records on `AAK-LANGFLOW-CVE-2026-134532-001` (HIGH): code execution
+  through improper authorization, a session that survives logout, and a restriction bypass.
+- 1.13.4, bulletin 7300040: 15 records on `AAK-LANGFLOW-CVE-2026-136205-001` (HIGH). Six say code ran
+  on the server (code generation, native libraries the Kafka client configuration loads, the code
+  security scanner's incomplete blocklist, standard library functions that resolve live modules, an
+  access-control gap), four expose credentials or data to a signed-in user, a request forgery among
+  them, and five are access-control gaps, three of them reached with no account.
+- 1.13.5, bulletin 7300041: 4 records on `AAK-LANGFLOW-CVE-2026-141292-001` (HIGH): resource
+  exhaustion reached with no account, a disclosure, code execution needing another user's action, and
+  a denial of service through compressed data.
+
+**The range is IBM's.** IBM names no commit for any record, and the fixes were not traced. The change
+closest to CVE-2026-131649 is Langflow PR 16124 (MCP shell wrapper arguments), in v1.13.2 and not in
+v1.13.1; the record does not say MCP, and whether the PR answers it was not established. No 1.12.x
+release follows 1.12.10 (5 Nov): the release-1.12.11 branch has no tag and no upload, and the changes
+of Langflow PRs 16124, 16563 and 16586 are absent from v1.12.10, so every 1.12.x release is reported.
+1.14.0 (8 Dec) and 1.14.1 (15 Dec), which no bulletin names, sit above every floor; the two of those
+PRs read there are in both. No record names `langflow-base` or `lfx`, and the `langflowai/langflow`
+image the bulletins also name is not read. None of the 43 records names an MCP surface, so the rules
+take the plain prefix. `latest` was 1.14.1 on 2026-12-18, so the rows need a stated version, as the
+1.13.1 rows before them do; the older CRITICAL Langflow row, below 1.13.0, still reports a reference
+with none.
+
+**Records and bulletins agree, with two differences.** Ranges, descriptions, scores, vectors and
+weaknesses match, except that bulletin 7299648 prints CVE-2026-132160's vector ending `A:HLa` where
+NVD's record has `A:H` (8.8 either way), and NVD's record of CVE-2026-133425 carries no weakness where
+the bulletin gives CWE-1464 (Improper Session Invalidation).
+
+**Fourteen more ids are not disposed.** The four bulletins list 57 ids. Fourteen have no CVE record
+yet: NVD returns none, and CVE.org shows each as reserved on 18 December. The bulletins' only record
+that names MCP, the Docker client settings of an MCP server configuration, is one of them. The
+watcher files each when NVD publishes it.
+
+After `aak update` AAK-KNOWN-VULN-001 reads all 43 through the package map and stands down on each
+line a rule here reports; with the rules excluded it reports each record at its own level, the two
+LOW ones of 7299648 and the LOW one of 7299741 at MEDIUM, the feed's floor.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-128863 | 8.8 | `langflow` (PyPI) | **New pin** `AAK-LANGFLOW-CVE-2026-128863-001` (HIGH): 1.0.0 up to 1.13.1, IBM's range; code execution by a signed-in user through code generation; fixed in 1.13.2 (IBM bulletin 7299648), not traced to a commit. A stated version required. | #1474 |
+| CVE-2026-132158 | 8.8 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-128863-001` (HIGH): code execution by a signed-in user through an OS command; fixed in 1.13.2 (IBM bulletin 7299648). | #1475 |
+| CVE-2026-132160 | 8.8 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-128863-001` (HIGH): code execution through the webhook endpoint's security restrictions; fixed in 1.13.2 (IBM bulletin 7299648). | #1476 |
+| CVE-2026-132162 | 8.8 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-128863-001` (HIGH): instructions planted in the Assistant's content run when a victim uses it; fixed in 1.13.2 (IBM bulletin 7299648). | #1477 |
+| CVE-2026-132167 | 8.8 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-128863-001` (HIGH): the automatic login endpoint gives a signed-in user administrative access; fixed in 1.13.2 (IBM bulletin 7299648). | #1478 |
+| CVE-2026-132168 | 8.8 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-128863-001` (HIGH): code execution through the custom component endpoints' privilege management; fixed in 1.13.2 (IBM bulletin 7299648). | #1479 |
+| CVE-2026-132171 | 8.8 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-128863-001` (HIGH): code execution by a signed-in user past the AST sandbox; fixed in 1.13.2 (IBM bulletin 7299648). | #1480 |
+| CVE-2026-134532 | 8.8 | `langflow` (PyPI) | **New pin** `AAK-LANGFLOW-CVE-2026-134532-001` (HIGH): 1.0.0 up to 1.13.2, IBM's range; code execution by a signed-in user through improper authorization; fixed in 1.13.3 (IBM bulletin 7299741), not traced to a commit. A stated version required. | #1481 |
+| CVE-2026-136205 | 8.8 | `langflow` (PyPI) | **New pin** `AAK-LANGFLOW-CVE-2026-136205-001` (HIGH): 1.0.0 up to 1.13.3, IBM's range; code execution by a signed-in user through code generation; fixed in 1.13.4 (IBM bulletin 7300040), not traced to a commit. A stated version required. | #1482 |
+| CVE-2026-136634 | 8.8 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-136205-001` (HIGH): code execution through native libraries the Kafka client configuration loads; fixed in 1.13.4 (IBM bulletin 7300040). | #1483 |
+| CVE-2026-136636 | 8.8 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-136205-001` (HIGH): code execution past the code security scanner's incomplete blocklist; fixed in 1.13.4 (IBM bulletin 7300040). | not filed |
+| CVE-2026-136662 | 8.8 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-136205-001` (HIGH): code execution through improper access control; fixed in 1.13.4 (IBM bulletin 7300040). | not filed |
+| CVE-2026-136664 | 8.8 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-136205-001` (HIGH): code execution by a signed-in user through code generation; fixed in 1.13.4 (IBM bulletin 7300040). | not filed |
+| CVE-2026-137608 | 8.8 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-136205-001` (HIGH): code execution through standard library functions that resolve live modules; fixed in 1.13.4 (IBM bulletin 7300040). | not filed |
+| CVE-2026-132164 | 8.6 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-128863-001` (HIGH): a request forgery that discloses data, reached with no account; fixed in 1.13.2 (IBM bulletin 7299648). | not filed |
+| CVE-2026-132163 | 8.5 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-128863-001` (HIGH): code execution by a signed-in user through code generation, at high attack complexity; fixed in 1.13.2 (IBM bulletin 7299648). | not filed |
+| CVE-2026-128873 | 8.3 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-128863-001` (HIGH): a request forgery that discloses data to a signed-in user; fixed in 1.13.2 (IBM bulletin 7299648). | not filed |
+| CVE-2026-136239 | 8.3 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-136205-001` (HIGH): a restriction bypass by a signed-in user through improper access control; fixed in 1.13.4 (IBM bulletin 7300040). | not filed |
+| CVE-2026-140345 | 8.2 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-136205-001` (HIGH): an access-control gap that discloses data, reached with no account; fixed in 1.13.4 (IBM bulletin 7300040). | not filed |
+| CVE-2026-129791 | 8.1 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-128863-001` (HIGH): trusted identity tokens not validated; fixed in 1.13.2 (IBM bulletin 7299648). | not filed |
+| CVE-2026-132170 | 8.1 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-128863-001` (HIGH): the X-Forwarded-Prefix header not validated, disclosing data; fixed in 1.13.2 (IBM bulletin 7299648). | not filed |
+| CVE-2026-132193 | 8.1 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-128863-001` (HIGH): webhook endpoints without authentication run workflow actions; fixed in 1.13.2 (IBM bulletin 7299648). | not filed |
+| CVE-2026-136661 | 7.7 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-136205-001` (HIGH): credentials sent to an unintended destination; fixed in 1.13.4 (IBM bulletin 7300040). | not filed |
+| CVE-2026-127059 | 7.5 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-128863-001` (HIGH): an access-control gap that discloses data, reached with no account; fixed in 1.13.2 (IBM bulletin 7299648). | not filed |
+| CVE-2026-132178 | 7.5 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-128863-001` (HIGH): code execution by a signed-in user through code neutralization, at high attack complexity; fixed in 1.13.2 (IBM bulletin 7299648). | not filed |
+| CVE-2026-136646 | 7.5 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-136205-001` (HIGH): an access-control gap that discloses data, reached with no account; fixed in 1.13.4 (IBM bulletin 7300040). | not filed |
+| CVE-2026-141292 | 7.5 | `langflow` (PyPI) | **New pin** `AAK-LANGFLOW-CVE-2026-141292-001` (HIGH): 1.0.0 up to 1.13.4, IBM's range; resource exhaustion, reached with no account; fixed in 1.13.5 (IBM bulletin 7300041), not traced to a commit. A stated version required. | not filed |
+| CVE-2026-135900 | 7.4 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-136205-001` (HIGH): a restriction bypass through improper authentication, reached with no account; fixed in 1.13.4 (IBM bulletin 7300040). | not filed |
+| CVE-2026-132174 | 7.1 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-128863-001` (HIGH): the server's environment API key exposed behind a custom base URL; fixed in 1.13.2 (IBM bulletin 7299648). | not filed |
+| CVE-2026-136176 | 7.1 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-136205-001` (HIGH): insufficiently protected credentials; fixed in 1.13.4 (IBM bulletin 7300040). | not filed |
+| CVE-2026-141278 | 7.1 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-141292-001` (HIGH): data exposed to a signed-in user; fixed in 1.13.5 (IBM bulletin 7300041). | not filed |
+| CVE-2026-141284 | 7.1 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-141292-001` (HIGH): code execution through code generation, needing another user's action; fixed in 1.13.5 (IBM bulletin 7300041). | not filed |
+| CVE-2026-132159 | 6.5 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-128863-001` (HIGH): sessions that do not expire; fixed in 1.13.2 (IBM bulletin 7299648). | not filed |
+| CVE-2026-136203 | 6.5 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-136205-001` (HIGH): data exposed to a signed-in user; fixed in 1.13.4 (IBM bulletin 7300040). | not filed |
+| CVE-2026-136645 | 6.5 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-136205-001` (HIGH): a restriction bypass through improper authorization, reached with no account; fixed in 1.13.4 (IBM bulletin 7300040). | not filed |
+| CVE-2026-141272 | 6.5 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-141292-001` (HIGH): a denial of service through highly compressed data; fixed in 1.13.5 (IBM bulletin 7300041). | not filed |
+| CVE-2026-127062 | 6.3 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-128863-001` (HIGH): a denial of service through improper access control; fixed in 1.13.2 (IBM bulletin 7299648). | not filed |
+| CVE-2026-131649 | 6.3 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-128863-001` (HIGH): a parser differential between input validation and the command shell; fixed in 1.13.2 (IBM bulletin 7299648). | not filed |
+| CVE-2026-133425 | 4.8 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-134532-001` (HIGH): a session that survives logout; fixed in 1.13.3 (IBM bulletin 7299741). | not filed |
+| CVE-2026-137605 | 4.3 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-136205-001` (HIGH): a request forgery that discloses data to a signed-in user; fixed in 1.13.4 (IBM bulletin 7300040). | not filed |
+| CVE-2026-132173 | 3.1 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-128863-001` (HIGH): stored data changed past an authorization check; fixed in 1.13.2 (IBM bulletin 7299648). | not filed |
+| CVE-2026-136659 | 3.1 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-134532-001` (HIGH): a restriction bypass through improper authorization; fixed in 1.13.3 (IBM bulletin 7299741). | not filed |
+| CVE-2026-132195 | 2.6 | `langflow` (PyPI) | **On the new pin** `AAK-LANGFLOW-CVE-2026-128863-001` (HIGH): a paused workflow run resumed past its authorization check; fixed in 1.13.2 (IBM bulletin 7299648). | not filed |
+
+CVSS is IBM's CVSS 3.1 score in NVD's record (its Primary metric for nine records, its Secondary one
+for the rest) and the score IBM's bulletin states.
+
 ## 2026-12-17 (v0.7.9): 11 records the watcher has not filed, 2 pinned by new rules, 1 class-covered by an existing rule, 4 left to the advisory feed, 2 not reported, 2 out of scope
 
 The 17 Dec work order names these records, published on 16 and 17 December, none of which the
