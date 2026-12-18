@@ -141,7 +141,7 @@ A finding reads:
 
 ```text
 Server 'dbhub' arg: @bytebase/dbhub is launched by `npx @bytebase/dbhub` in .mcp.json with no
-version pinned, and GHSA-j656-3hf2-fvjc (CVE-2026-61789, GitHub rates it MEDIUM) lists
+version pinned, and GHSA-j656-3hf2-fvjc (CVE-2026-61789, GitHub rates it MODERATE) lists
 @bytebase/dbhub below 0.22.6 as affected, fixed in 0.22.6. The release that runs is whichever
 npx resolves or finds in its cache, which this config does not control. Pin a release outside
 the advisory's range: `npx -y @bytebase/dbhub@0.22.6` or later. ...

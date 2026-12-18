@@ -48,6 +48,11 @@ vulnerabilities. For each package a record names:
   as they are, MODERATE and LOW as MEDIUM); without either, MEDIUM. A CVSS 4.0
   vector is not scored. The score is the record's: vLLM's GHSA-h3rc-j82p-2c3h
   carries GitHub's 8.1 (AC:H), while NVD scored the same CVE 9.8.
+* `rated`: only where GitHub's label decided `severity`, the label as GitHub gave
+  it (LOW, MODERATE, HIGH or CRITICAL), so a finding names GitHub's word and not
+  the bucket. A feed written before the field existed has none, and a finding on
+  a label-scored MEDIUM then says "MODERATE or LOW". NVD entries carry it the
+  same way for the `baseSeverity` label of a CVSS 4.0 metric (`nvd_feed`).
 
 A cached file larger than `MAX_FEED_BYTES` keeps only HIGH and CRITICAL records,
 and those CISA lists as known exploited, and records that in `severity_floor`.
@@ -166,6 +171,13 @@ MAX_FEED_BYTES = 60_000_000
 #: The severity buckets, lowest first.
 SEVERITIES = ("MEDIUM", "HIGH", "CRITICAL")
 _GITHUB_LABELS = {"CRITICAL": "CRITICAL", "HIGH": "HIGH", "MODERATE": "MEDIUM", "MEDIUM": "MEDIUM", "LOW": "MEDIUM"}
+#: The labels an entry's `rated` may hold: GitHub's, and the `baseSeverity` of NVD's
+#: CVSS 4.0 metric (`nvd_feed`), which adds NONE.
+RATED_LABELS = frozenset({"CRITICAL", "HIGH", "MODERATE", "MEDIUM", "LOW", "NONE"})
+#: What a label-scored MEDIUM stands for when the entry predates `rated`: the
+#: labels the feed puts at MEDIUM, so a finding never says the source said MEDIUM.
+_UNRATED_GITHUB = {"MEDIUM": "MODERATE or LOW"}
+_UNRATED_NVD = {"MEDIUM": "MEDIUM or lower"}
 _RANGE_TYPES = ("ECOSYSTEM", "SEMVER")
 #: The `ecosystem` of a launch entry, and the order its versions are read in:
 #: semver 2.0 after a leading `v` is dropped, which `malicious_feed.version_order`
@@ -261,11 +273,20 @@ def record_severity(record: dict[str, Any]) -> tuple[str, float | None, str]:
             score = cvss3_base_score(entry["score"])
             if score is not None:
                 return bucket(score), score, "cvss3"
+    label = github_label(record)
+    if label:
+        return _GITHUB_LABELS[label], None, "github"
+    return "MEDIUM", None, ""
+
+
+def github_label(record: dict[str, Any]) -> str:
+    """GitHub's own label for one OSV record (`database_specific.severity`,
+    upper-cased: LOW, MODERATE, MEDIUM, HIGH or CRITICAL), or "" for none we read.
+    The feed has no LOW level, so `record_severity` puts LOW and MODERATE at MEDIUM;
+    an entry keeps the label as `rated`, so a finding can say what GitHub said."""
     specific = record.get("database_specific")
     label = specific.get("severity") if isinstance(specific, dict) else None
-    if isinstance(label, str) and label.upper() in _GITHUB_LABELS:
-        return _GITHUB_LABELS[label.upper()], None, "github"
-    return "MEDIUM", None, ""
+    return label.upper() if isinstance(label, str) and label.upper() in _GITHUB_LABELS else ""
 
 
 # ---- converting OSV records -------------------------------------------------------------------
@@ -374,6 +395,7 @@ def advisory_entries(record: object, ecosystem: str) -> list[dict[str, Any]]:
             "severity": severity,
             "score": score,
             "scored_by": scored_by,
+            **({"rated": github_label(record)} if scored_by == "github" else {}),
             "modified": str(record.get("modified") or ""),
             "url": f"https://osv.dev/vulnerability/{ident}",
         })
@@ -403,6 +425,7 @@ class Advisory:
     kev_added: str | None = None      # the day CISA's KEV catalog added the flaw, when it lists it
     kev_due: str | None = None        # the catalog's due date
     kev_ransomware: bool = False      # the catalog says ransomware campaigns use it ("Known")
+    rated: str = ""                   # the label as its source gave it, where a label decided `severity`
 
     @property
     def ids(self) -> frozenset[str]:
@@ -470,9 +493,9 @@ class Advisory:
         if self.scored_by in ("cvss3", "nvd-cvss3") and self.score is not None:
             rated = f"CVSS 3.x {self.score:.1f}"
         elif self.scored_by == "github":
-            rated = f"GitHub rates it {self.severity}"
+            rated = f"GitHub rates it {self.rated or _UNRATED_GITHUB.get(self.severity, self.severity)}"
         elif self.scored_by == "nvd-label":
-            rated = f"NVD rates it {self.severity}"
+            rated = f"NVD rates it {self.rated or _UNRATED_NVD.get(self.severity, self.severity)}"
         else:
             rated = "unscored"
         ids = sorted(self.aliases, key=lambda i: (not i.startswith("CVE-"), i))
@@ -523,6 +546,7 @@ def _advisory(ecosystem: str, raw: dict[str, Any]) -> Advisory:
         source="nvd" if raw.get("source") == "nvd" else "osv",
         kev_added=_kev_date(raw.get("kev_added")),
         kev_due=_kev_date(raw.get("kev_due")) if _kev_date(raw.get("kev_added")) else None,
+        rated=raw["rated"] if isinstance(raw.get("rated"), str) and raw["rated"] in RATED_LABELS else "",
     )
 
 
