@@ -17,6 +17,7 @@ from pathlib import Path
 import pytest
 from click.testing import CliRunner, Result
 
+from agent_audit_kit._safe_git import git_subcommand
 from agent_audit_kit.autopr import (
     AUTO_PR_ALLOWLIST,
     NON_MECHANICAL,
@@ -509,7 +510,7 @@ def test_a_plan_git_cannot_answer_for_is_refused(tmp_path: Path, monkeypatch) ->
     real_run = subprocess.run
 
     def check_ignore_fails(args, *rest, **kwargs):
-        if list(args[:2]) == ["git", "check-ignore"]:
+        if args[0] == "git" and git_subcommand(list(args))[:1] == ["check-ignore"]:
             return subprocess.CompletedProcess(args, 128, "", "fatal: Pathspec 'requirements.txt' is in submodule 'x'\n")
         return real_run(args, *rest, **kwargs)
 

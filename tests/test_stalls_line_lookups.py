@@ -33,6 +33,7 @@ import pytest
 
 from agent_audit_kit.scanners import (
     mcp_toolbox_authreq,
+    git_config,
     _helpers,
     _mcp_dialects,
     _ts_stdio_taint,
@@ -3589,6 +3590,42 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
         for i in range(k))}, 500, False),
     "customer-ai-many-surfaces": (customer_ai.scan, lambda k: {f"s{i}/agent.md": "You are an assistant.\n\nI am an AI.\n"
         for i in range(k)}, 60, True),
+    # AAK-GIT-CONFIG-EXEC-001, before it was released: the config parser reads each character
+    # once (headers, quotes, escapes and continuation lines included), every driver an
+    # attributes line applies is a dict lookup, and a macro is expanded once, by an explicit
+    # stack, however many lines use it and however long a chain of macros naming macros is.
+    # The applied-filters row reports every filter, so redacting each finding's evidence is
+    # most of its time, and it is sized at 10,000 filters to stay near 0.6 s here. The
+    # unapplied row reports nothing: each of 20,000 settings misses the table of 20,000
+    # drivers the attributes apply, so a lookup that walks that table runs past the bound.
+    "git-config-applied-filters": (git_config.scan, lambda k: {
+        ".git/config": "".join(f'[filter "d{i}"]\n\tclean = run-me\n' for i in range(k)),
+        ".gitattributes": "".join(f"*.t{i} filter=d{i}\n" for i in range(k))}, 1_000, True),
+    "git-config-unapplied-filters": (git_config.scan, lambda k: {
+        ".git/config": "".join(f'[filter "d{i}"]\n\tclean = run-me\n' for i in range(k)),
+        ".gitattributes": "".join(f"*.t{i} filter=e{i}\n" for i in range(k))}, 2_000, False),
+    "git-config-continuations": (git_config.scan, lambda k: {
+        ".git/config": "[core]\n\tfsmonitor = " + "a \\\n" * k + "b\n"}, 5_000, False),
+    "git-config-escapes": (git_config.scan, lambda k: {
+        ".git/config": '[core]\n\tfsmonitor = "' + '\\"' * k + '"\n'}, 10_000, False),
+    "git-config-headers": (git_config.scan, lambda k: {
+        ".git/config": '[s "x"]\n' * k + "[core]\n\tfsmonitor = run-me\n"}, 12_000, False),
+    "git-config-unclosed-headers": (git_config.scan, lambda k: {
+        ".git/config": ('[s "' + "x" * 20 + "\n") * k}, 2_000, False),
+    "git-attributes-macro-uses": (git_config.scan, lambda k: {
+        ".git/config": '[filter "d"]\n\tclean = run-me\n',
+        ".gitattributes": "[attr]m " + " ".join(f"a{i}=v" for i in range(k)) + " filter=d\n"
+        + "".join(f"*.x{i} m\n" for i in range(k))}, 1_000, False),
+    "git-attributes-macro-chain": (git_config.scan, lambda k: {
+        ".git/config": '[filter "d"]\n\tclean = run-me\n',
+        ".gitattributes": "".join(f"[attr]m{i} m{i + 1}\n" for i in range(k)) + f"[attr]m{k} filter=d\n* m0\n"},
+        2_000, False),
+    "git-attributes-quoted-patterns": (git_config.scan, lambda k: {
+        ".git/config": '[filter "d"]\n\tclean = run-me\n',
+        ".gitattributes": '"' + '\\"' * k + '" filter=d\n'}, 5_000, False),
+    "git-many-repositories": (git_config.scan, lambda k: {
+        **{f"r{i}/.git/config": "[core]\n\tfsmonitor = run-me\n" for i in range(k)},
+        **{f"r{i}/.gitattributes": "* filter=x\n" for i in range(k)}}, 60, True),
 }
 
 

@@ -119,9 +119,18 @@ def test_the_langflow_floor_covers_ibm_s_records() -> None:
     since 2026-12-04 three more from the same bulletin (#1310, #1311, #1314), since
     2026-12-05 six more (#1319 to #1324), since 2026-12-06 one more (#1341), and since
     2026-12-07 three more, for thirteen of the sixteen records the watcher held (the other
-    three joined rows already here)."""
+    three joined rows already here). Since 2026-12-18 four more, one per fix release of IBM's
+    December bulletins (1.13.2 to 1.13.5), each from 1.0.0."""
     pins = _pins("PyPI", "langflow")
     (pin,) = [p for p in pins if p.rule_id == "AAK-MCP-LANGFLOW-CVE-2026-12940-001"]
     assert _fires(pin, (1, 12, 8)) and not _fires(pin, (1, 13, 0))
-    later = [p for p in pins if p is not pin]
+    december = {(1, 13, 2): "AAK-LANGFLOW-CVE-2026-128863-001", (1, 13, 3): "AAK-LANGFLOW-CVE-2026-134532-001",
+                (1, 13, 4): "AAK-LANGFLOW-CVE-2026-136205-001", (1, 13, 5): "AAK-LANGFLOW-CVE-2026-141292-001"}
+    later = [p for p in pins if p is not pin and p.rule_id not in december.values()]
     assert len(later) == 16 and all(_fires(p, (1, 13, 0)) and not _fires(p, (1, 13, 1)) for p in later)
+    rows = {p.floor: p for p in pins if p.rule_id in december.values()}
+    assert {floor: p.rule_id for floor, p in rows.items()} == december
+    for floor, p in rows.items():
+        last = (*floor[:2], floor[2] - 1)
+        assert _fires(p, (1, 0, 0)) and _fires(p, last) and not _fires(p, floor), p.rule_id
+        assert not _fires(p, (0, 6, 12)), p.rule_id

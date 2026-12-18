@@ -14,6 +14,7 @@ import pytest
 from click.testing import CliRunner
 
 from agent_audit_kit import engine
+from agent_audit_kit._safe_git import git_subcommand
 from agent_audit_kit.cli import cli
 from agent_audit_kit.diff import _changed_paths, filter_by_diff, get_changed_files
 from agent_audit_kit.models import (
@@ -96,8 +97,10 @@ class TestGetChangedFiles:
             mock_run.return_value.stdout = ""
             get_changed_files(tmp_path, base_ref="main")
 
-        diff_args = mock_run.call_args_list[0][0][0]
-        assert diff_args[:2] == ["git", "diff"]
+        # The first git call lists the filter drivers to empty (`_safe_git`); the diff follows.
+        calls = [call[0][0] for call in mock_run.call_args_list]
+        diff_args = next(argv for argv in calls if git_subcommand(argv)[:1] == ["diff"])
+        assert diff_args[:3] == ["git", "-c", "core.fsmonitor=false"]
         assert "main" in diff_args
         assert "--relative" in diff_args
 

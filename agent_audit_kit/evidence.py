@@ -52,6 +52,7 @@ from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 from agent_audit_kit import __version__
+from agent_audit_kit._safe_git import safe_git_argv, safe_git_env
 
 __all__ = [
     "MANIFEST_NAME",
@@ -217,13 +218,13 @@ Docs: https://sattyamjjain.github.io/agent-audit-kit/docs/evidence/
 def _git(project_root: Path, *args: str) -> str | None:
     """git's stdout, or None when git is missing, fails or takes too long.
 
-    `core.fsmonitor` is turned off: a repository's own `.git/config` can name a
-    program for it to run, and a scanned tree is not trusted to choose one.
+    The repository's configuration chooses no program for git to run: `core.fsmonitor`
+    is off and every filter driver emptied (`_safe_git`), since a scanned tree is not
+    trusted to choose one.
     """
-    env = dict(os.environ, GIT_OPTIONAL_LOCKS="0")
     try:
         proc = subprocess.run(
-            ["git", "-c", "core.fsmonitor=false", *args], cwd=str(project_root), env=env,
+            safe_git_argv(project_root, *args), cwd=str(project_root), env=safe_git_env(),
             capture_output=True, text=True, timeout=_GIT_TIMEOUT_SECONDS,
         )
     except (OSError, subprocess.SubprocessError):

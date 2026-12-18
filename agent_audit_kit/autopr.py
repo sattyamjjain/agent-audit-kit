@@ -35,6 +35,7 @@ import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from agent_audit_kit._safe_git import safe_git_argv, safe_git_env
 from agent_audit_kit.fix import FixAction, _read_bytes, run_fixes
 from agent_audit_kit.rules.builtin import RULES
 
@@ -165,10 +166,17 @@ class AutoPrError(RuntimeError):
     """Delivery failed. The message is shown to the operator verbatim."""
 
 
-def _run(args: list[str], cwd: Path) -> str:
+def _run(args: list[str], cwd: Path, *, writes: bool = False) -> str:
+    """Run `args`; a git command through `_safe_git`, so the repository's configuration
+    starts no program: `core.fsmonitor` off always, and the hooks and filter drivers off
+    unless the command `writes` the repository (checkout, add, commit, push), where its
+    filters must run (git-crypt's clean filter, LFS) and its hooks are the user's."""
+    if args and args[0] == "git":
+        args = safe_git_argv(cwd, *args[1:], writes=writes)
     try:
         proc = subprocess.run(
-            args, cwd=cwd, capture_output=True, text=True, check=False, timeout=120
+            args, cwd=cwd, capture_output=True, text=True, check=False, timeout=120,
+            env=safe_git_env() if args[0] == "git" else None,
         )
     except FileNotFoundError as exc:  # pragma: no cover - environment-specific
         raise AutoPrError(f"{args[0]} not found on PATH") from exc
@@ -208,7 +216,8 @@ def _ignored_by_git(project_root: Path, names: list[str]) -> set[str]:
         return set()
     try:
         proc = subprocess.run(
-            ["git", "check-ignore", "-z", "--stdin"], cwd=project_root, input="\0".join(names) + "\0",
+            safe_git_argv(project_root, "check-ignore", "-z", "--stdin"), cwd=project_root,
+            input="\0".join(names) + "\0", env=safe_git_env(),
             capture_output=True, text=True, check=False, timeout=120,
         )
     except FileNotFoundError:  # pragma: no cover - environment-specific
@@ -218,8 +227,8 @@ def _ignored_by_git(project_root: Path, names: list[str]) -> set[str]:
     if proc.returncode in (0, 1):
         return {name for name in proc.stdout.split("\0") if name}
     inside = subprocess.run(
-        ["git", "rev-parse", "--is-inside-work-tree"], cwd=project_root,
-        capture_output=True, text=True, check=False, timeout=120,
+        safe_git_argv(project_root, "rev-parse", "--is-inside-work-tree"), cwd=project_root,
+        env=safe_git_env(), capture_output=True, text=True, check=False, timeout=120,
     )
     if inside.returncode != 0 or inside.stdout.strip() != "true":
         return set()
@@ -282,7 +291,7 @@ def _put_back(project_root: Path, base_ref: str, branch: str, before: _Before) -
     recipe that rewrites an ignored file no action names leaves both blind, so with
     nothing to name the message says git shows no change, not that the tree is as it was.
     """
-    _run(["git", "checkout", "-f", base_ref], project_root)
+    _run(["git", "checkout", "-f", base_ref], project_root, writes=True)
     if not before.had_log:
         _run(["git", "clean", "-f", "-x", "--", _FIX_LOG], project_root)
         if not before.had_log_dir:
@@ -414,7 +423,7 @@ def open_auto_pr(project_root: Path, plan: AutoPrPlan, base: str | None = None) 
 
     base_ref = base or _run(["git", "rev-parse", "--abbrev-ref", "HEAD"], project_root)
     before = _before_run(project_root, plan)
-    _run(["git", "checkout", "-b", plan.branch], project_root)
+    _run(["git", "checkout", "-b", plan.branch], project_root, writes=True)
 
     applied = run_fixes(project_root, dry_run=False, unsafe_fixes=plan.unsafe_fixes)
     # What the live run changed, from git rather than from the recipes' word: a recipe
@@ -429,9 +438,9 @@ def open_auto_pr(project_root: Path, plan: AutoPrPlan, base: str | None = None) 
     if not any(f.writes for f in applied) or all(name == _FIX_LOG for name in changed):
         raise AutoPrError(_put_back(project_root, base_ref, plan.branch, before))
 
-    _run(["git", "add", "-A"], project_root)
-    _run(["git", "commit", "-m", plan.title, "-m", plan.body], project_root)
-    _run(["git", "push", "-u", "origin", plan.branch], project_root)
+    _run(["git", "add", "-A"], project_root, writes=True)
+    _run(["git", "commit", "-m", plan.title, "-m", plan.body], project_root, writes=True)
+    _run(["git", "push", "-u", "origin", plan.branch], project_root, writes=True)
 
     return _run(
         [

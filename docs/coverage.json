@@ -3571,6 +3571,52 @@
       "category": "supply-chain",
       "cosai_mcp": [],
       "cve_references": [
+        "CVE-2026-154724"
+      ],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 9 - Risk Management",
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-12"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)",
+        "Sign and verify MCP messages (p.12)",
+        "Filter and monitor output pipelines and chained execution (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI04 Agentic Supply Chain Vulnerabilities",
+        "ASI05 Unexpected Code Execution (RCE)"
+      ],
+      "owasp_llm_2025": [
+        "LLM03:2025"
+      ],
+      "owasp_mcp": [],
+      "reference_provenance": {
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-AGENTICA-CVE-2026-154724-001",
+      "severity": "critical",
+      "title": "agentica from 1.4.17 below 1.6.6: a nested repository the sandboxed agent plants runs a command on the host's git status"
+    },
+    {
+      "category": "supply-chain",
+      "cosai_mcp": [],
+      "cve_references": [
         "CVE-2026-123023"
       ],
       "detection": "static",
@@ -5943,6 +5989,47 @@
       "title": "Workflow step prints secrets through an encoder"
     },
     {
+      "category": "hook-injection",
+      "cosai_mcp": [],
+      "cve_references": [
+        "CVE-2026-154724"
+      ],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 9 - Risk Management",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [
+        "AML.T0050",
+        "AML.T0142"
+      ],
+      "nist_ai_600_1": [
+        "NIST-600-1-09"
+      ],
+      "nsa_mcp_csi": [
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)",
+        "Filter and monitor output pipelines and chained execution (p.12)"
+      ],
+      "owasp_agentic": [
+        "ASI05 Unexpected Code Execution (RCE)"
+      ],
+      "owasp_llm_2025": [],
+      "owasp_mcp": [],
+      "reference_provenance": {
+        "atlas_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived"
+      },
+      "rule_id": "AAK-GIT-CONFIG-EXEC-001",
+      "severity": "high",
+      "title": "Git config in the scanned tree makes git run a program on status or diff"
+    },
+    {
       "category": "supply-chain",
       "cosai_mcp": [
         "MCP-T3",
@@ -8290,6 +8377,235 @@
       "title": "Langflow from 1.0.0 below 1.13.1: a flow created with an id that keys another user's files or public chat history reaches that user's data"
     },
     {
+      "category": "supply-chain",
+      "cosai_mcp": [],
+      "cve_references": [
+        "CVE-2026-127059",
+        "CVE-2026-127062",
+        "CVE-2026-128863",
+        "CVE-2026-128873",
+        "CVE-2026-129791",
+        "CVE-2026-131649",
+        "CVE-2026-132158",
+        "CVE-2026-132159",
+        "CVE-2026-132160",
+        "CVE-2026-132162",
+        "CVE-2026-132163",
+        "CVE-2026-132164",
+        "CVE-2026-132167",
+        "CVE-2026-132168",
+        "CVE-2026-132170",
+        "CVE-2026-132171",
+        "CVE-2026-132173",
+        "CVE-2026-132174",
+        "CVE-2026-132178",
+        "CVE-2026-132193",
+        "CVE-2026-132195"
+      ],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 9 - Risk Management",
+        "Art. 10 - Data Governance",
+        "Art. 13 - Transparency",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-12"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)",
+        "Sign and verify MCP messages (p.12)",
+        "Filter and monitor output pipelines and chained execution (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI01 Agent Goal Hijack",
+        "ASI03 Identity and Privilege Abuse",
+        "ASI04 Agentic Supply Chain Vulnerabilities",
+        "ASI05 Unexpected Code Execution (RCE)"
+      ],
+      "owasp_llm_2025": [
+        "LLM01:2025",
+        "LLM03:2025"
+      ],
+      "owasp_mcp": [],
+      "reference_provenance": {
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-LANGFLOW-CVE-2026-128863-001",
+      "severity": "high",
+      "title": "Langflow from 1.0.0 below 1.13.2: code execution, authentication bypasses, data exposure and access-control gaps fixed in IBM bulletin 7299648"
+    },
+    {
+      "category": "supply-chain",
+      "cosai_mcp": [],
+      "cve_references": [
+        "CVE-2026-133425",
+        "CVE-2026-134532",
+        "CVE-2026-136659"
+      ],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 9 - Risk Management",
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-12"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)",
+        "Sign and verify MCP messages (p.12)",
+        "Filter and monitor output pipelines and chained execution (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI03 Identity and Privilege Abuse",
+        "ASI04 Agentic Supply Chain Vulnerabilities",
+        "ASI05 Unexpected Code Execution (RCE)"
+      ],
+      "owasp_llm_2025": [
+        "LLM03:2025"
+      ],
+      "owasp_mcp": [],
+      "reference_provenance": {
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-LANGFLOW-CVE-2026-134532-001",
+      "severity": "high",
+      "title": "Langflow from 1.0.0 below 1.13.3: improper authorization lets a signed-in user run code, and a session outlives its logout (IBM bulletin 7299741)"
+    },
+    {
+      "category": "supply-chain",
+      "cosai_mcp": [],
+      "cve_references": [
+        "CVE-2026-135900",
+        "CVE-2026-136176",
+        "CVE-2026-136203",
+        "CVE-2026-136205",
+        "CVE-2026-136239",
+        "CVE-2026-136634",
+        "CVE-2026-136636",
+        "CVE-2026-136645",
+        "CVE-2026-136646",
+        "CVE-2026-136661",
+        "CVE-2026-136662",
+        "CVE-2026-136664",
+        "CVE-2026-137605",
+        "CVE-2026-137608",
+        "CVE-2026-140345"
+      ],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 9 - Risk Management",
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-12"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)",
+        "Sign and verify MCP messages (p.12)",
+        "Filter and monitor output pipelines and chained execution (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI03 Identity and Privilege Abuse",
+        "ASI04 Agentic Supply Chain Vulnerabilities",
+        "ASI05 Unexpected Code Execution (RCE)"
+      ],
+      "owasp_llm_2025": [
+        "LLM03:2025"
+      ],
+      "owasp_mcp": [],
+      "reference_provenance": {
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-LANGFLOW-CVE-2026-136205-001",
+      "severity": "high",
+      "title": "Langflow from 1.0.0 below 1.13.4: code execution, credential exposure and access-control gaps fixed in IBM bulletin 7300040"
+    },
+    {
+      "category": "supply-chain",
+      "cosai_mcp": [],
+      "cve_references": [
+        "CVE-2026-141272",
+        "CVE-2026-141278",
+        "CVE-2026-141284",
+        "CVE-2026-141292"
+      ],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 9 - Risk Management",
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-12"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)",
+        "Sign and verify MCP messages (p.12)",
+        "Filter and monitor output pipelines and chained execution (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI04 Agentic Supply Chain Vulnerabilities",
+        "ASI05 Unexpected Code Execution (RCE)"
+      ],
+      "owasp_llm_2025": [
+        "LLM03:2025"
+      ],
+      "owasp_mcp": [],
+      "reference_provenance": {
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-LANGFLOW-CVE-2026-141292-001",
+      "severity": "high",
+      "title": "Langflow from 1.0.0 below 1.13.5: an unauthenticated denial of service, a data exposure and code execution fixed in IBM bulletin 7300041"
+    },
+    {
       "category": "agent-config",
       "cosai_mcp": [],
       "cve_references": [],
@@ -10357,6 +10673,60 @@
       "rule_id": "AAK-MCP-AGENTICMAIL-CVE-2026-57495-001",
       "severity": "high",
       "title": "AgenticMail bridge-wake indirect prompt injection (unpinned @agenticmail/* below fix)"
+    },
+    {
+      "category": "supply-chain",
+      "cosai_mcp": [
+        "MCP-T3",
+        "MCP-T11"
+      ],
+      "cve_references": [
+        "CVE-2026-150238"
+      ],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 9 - Risk Management",
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-12"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)",
+        "Sign and verify MCP messages (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI02 Tool Misuse and Exploitation",
+        "ASI04 Agentic Supply Chain Vulnerabilities"
+      ],
+      "owasp_llm_2025": [
+        "LLM03:2025",
+        "LLM05:2025",
+        "LLM06:2025"
+      ],
+      "owasp_mcp": [
+        "MCP04:2025 Software Supply Chain Attacks & Dependency Tampering",
+        "MCP05:2025 Command Injection & Execution"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-MCP-AGENTINFRA-FS-CVE-2026-150238-001",
+      "severity": "medium",
+      "title": "@agent-infra/mcp-server-filesystem, no fixed release: read_file reaches a sibling of an allowed directory whose name begins with the allowed name"
     },
     {
       "category": "supply-chain",
@@ -19516,6 +19886,61 @@
     {
       "category": "supply-chain",
       "cosai_mcp": [
+        "MCP-T1",
+        "MCP-T2",
+        "MCP-T11"
+      ],
+      "cve_references": [
+        "CVE-2026-154815"
+      ],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 9 - Risk Management",
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-12"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)",
+        "Sign and verify MCP messages (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI02 Tool Misuse and Exploitation",
+        "ASI03 Identity and Privilege Abuse",
+        "ASI04 Agentic Supply Chain Vulnerabilities"
+      ],
+      "owasp_llm_2025": [
+        "LLM03:2025",
+        "LLM06:2025"
+      ],
+      "owasp_mcp": [
+        "MCP04:2025 Software Supply Chain Attacks & Dependency Tampering",
+        "MCP07:2025 Insufficient Authentication & Authorization"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-MCP-IOTDB-CVE-2026-154815-001",
+      "severity": "medium",
+      "title": "Apache IoTDB MCP Server from 0.3.0 below 0.4.0: a read-only tool runs SELECT ... INTO, which writes data"
+    },
+    {
+      "category": "supply-chain",
+      "cosai_mcp": [
         "MCP-T11"
       ],
       "cve_references": [
@@ -28557,6 +28982,59 @@
       "rule_id": "AAK-MCP-STDIO-UNBOUNDED-BUFFER-001",
       "severity": "medium",
       "title": "MCP Kotlin SDK stdio read buffer grows without bound (CVE-2026-53937, 0.7.0\u20130.12.0)"
+    },
+    {
+      "category": "supply-chain",
+      "cosai_mcp": [
+        "MCP-T1",
+        "MCP-T2",
+        "MCP-T11"
+      ],
+      "cve_references": [
+        "CVE-2026-150292",
+        "CVE-2026-150370"
+      ],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-12"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Sign and verify MCP messages (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI03 Identity and Privilege Abuse",
+        "ASI04 Agentic Supply Chain Vulnerabilities"
+      ],
+      "owasp_llm_2025": [
+        "LLM02:2025",
+        "LLM03:2025"
+      ],
+      "owasp_mcp": [
+        "MCP01:2025 Token Mismanagement & Secret Exposure",
+        "MCP04:2025 Software Supply Chain Attacks & Dependency Tampering",
+        "MCP07:2025 Insufficient Authentication & Authorization"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-MCP-STRANDS-SHELL-CVE-2026-150292-001",
+      "severity": "high",
+      "title": "Strands Shell below 0.7.2: a percent-encoded URL path takes a path-scoped credential or allowlist entry past its path"
     },
     {
       "category": "supply-chain",
@@ -40037,24 +40515,24 @@
       "agent-config": 27,
       "agentic-skill": 8,
       "composition": 3,
-      "hook-injection": 21,
+      "hook-injection": 22,
       "legal-compliance": 21,
       "mcp-config": 78,
       "mcp-server-card": 4,
       "secret-exposure": 27,
-      "supply-chain": 444,
+      "supply-chain": 452,
       "taint-analysis": 49,
       "tool-poisoning": 41,
       "transport-security": 27,
       "trust-boundary": 50
     },
     "by_cosai_mcp": {
-      "MCP-T1": 219,
+      "MCP-T1": 221,
       "MCP-T10": 7,
-      "MCP-T11": 350,
+      "MCP-T11": 353,
       "MCP-T12": 5,
-      "MCP-T2": 207,
-      "MCP-T3": 219,
+      "MCP-T2": 209,
+      "MCP-T3": 220,
       "MCP-T4": 26,
       "MCP-T5": 29,
       "MCP-T6": 6,
@@ -40063,16 +40541,16 @@
       "MCP-T9": 1
     },
     "by_eu_ai_act": {
-      "Art. 10 - Data Governance": 480,
-      "Art. 13 - Transparency": 48,
+      "Art. 10 - Data Governance": 488,
+      "Art. 13 - Transparency": 49,
       "Art. 14 - Human Oversight": 32,
-      "Art. 15 - Robustness & Security": 641,
-      "Art. 9 - Risk Management": 442
+      "Art. 15 - Robustness & Security": 650,
+      "Art. 9 - Risk Management": 450
     },
     "by_maestro": {
       "MAESTRO-L1": 7,
       "MAESTRO-L2": 3,
-      "MAESTRO-L3": 583,
+      "MAESTRO-L3": 592,
       "MAESTRO-L4": 136,
       "MAESTRO-L5": 9,
       "MAESTRO-L6": 21,
@@ -40083,7 +40561,7 @@
       "AML.T0011.000": 3,
       "AML.T0011.001": 4,
       "AML.T0029": 2,
-      "AML.T0050": 53,
+      "AML.T0050": 54,
       "AML.T0051": 21,
       "AML.T0051.001": 5,
       "AML.T0055": 23,
@@ -40099,7 +40577,7 @@
       "AML.T0110": 5,
       "AML.T0110.000": 18,
       "AML.T0132": 32,
-      "AML.T0142": 14,
+      "AML.T0142": 15,
       "AML.T0148": 1
     },
     "by_nist_ai_600_1": {
@@ -40108,26 +40586,26 @@
       "NIST-600-1-06": 5,
       "NIST-600-1-07": 31,
       "NIST-600-1-08": 2,
-      "NIST-600-1-09": 350,
-      "NIST-600-1-12": 494
+      "NIST-600-1-09": 351,
+      "NIST-600-1-12": 502
     },
     "by_nsa_mcp_csi": {
-      "Choose supported MCP projects when possible (p.10)": 476,
-      "Constrain and sandbox tool execution (p.11)": 416,
-      "Design for boundaries (p.10)": 635,
-      "Filter and monitor output pipelines and chained execution (p.12)": 213,
+      "Choose supported MCP projects when possible (p.10)": 484,
+      "Constrain and sandbox tool execution (p.11)": 424,
+      "Design for boundaries (p.10)": 644,
+      "Filter and monitor output pipelines and chained execution (p.12)": 219,
       "Instrument for logging and detection (p.13)": 40,
-      "Scan local network for open or vulnerable MCP servers (p.14)": 574,
-      "Sign and verify MCP messages (p.12)": 601,
-      "Track and patch MCP related vulnerabilities (p.13)": 481,
-      "Validate parameters (p.11)": 420
+      "Scan local network for open or vulnerable MCP servers (p.14)": 582,
+      "Sign and verify MCP messages (p.12)": 609,
+      "Track and patch MCP related vulnerabilities (p.13)": 489,
+      "Validate parameters (p.11)": 428
     },
     "by_owasp_agentic": {
-      "ASI01": 26,
-      "ASI02": 236,
-      "ASI03": 261,
-      "ASI04": 474,
-      "ASI05": 192,
+      "ASI01": 27,
+      "ASI02": 238,
+      "ASI03": 266,
+      "ASI04": 482,
+      "ASI05": 198,
       "ASI06": 12,
       "ASI07": 43,
       "ASI08": 25,
@@ -40135,59 +40613,59 @@
       "ASI10": 8
     },
     "by_owasp_llm_2025": {
-      "LLM01:2025": 50,
-      "LLM02:2025": 97,
-      "LLM03:2025": 474,
+      "LLM01:2025": 51,
+      "LLM02:2025": 98,
+      "LLM03:2025": 482,
       "LLM04:2025": 1,
-      "LLM05:2025": 223,
-      "LLM06:2025": 251,
+      "LLM05:2025": 224,
+      "LLM06:2025": 253,
       "LLM07:2025": 1,
       "LLM08:2025": 2,
       "LLM10:2025": 29
     },
     "by_owasp_mcp": {
-      "MCP01:2025": 69,
+      "MCP01:2025": 70,
       "MCP02:2025": 49,
       "MCP03:2025": 24,
-      "MCP04:2025": 352,
-      "MCP05:2025": 223,
+      "MCP04:2025": 355,
+      "MCP05:2025": 224,
       "MCP06:2025": 7,
-      "MCP07:2025": 181,
+      "MCP07:2025": 183,
       "MCP08:2025": 5,
       "MCP09:2025": 10,
       "MCP10:2025": 29
     },
     "by_severity": {
-      "critical": 145,
-      "high": 361,
+      "critical": 146,
+      "high": 367,
       "info": 12,
       "low": 46,
-      "medium": 256
+      "medium": 258
     },
     "reference_provenance": {
       "cosai_mcp": {
-        "derived": 1094,
+        "derived": 1102,
         "reviewed": 0
       },
       "maestro": {
-        "derived": 832,
+        "derived": 841,
         "reviewed": 0
       },
       "mitre_atlas": {
-        "derived": 234,
+        "derived": 236,
         "reviewed": 0
       },
       "nist_ai_600_1": {
-        "derived": 915,
+        "derived": 924,
         "reviewed": 0
       },
       "owasp_llm_2025": {
-        "derived": 1128,
+        "derived": 1141,
         "reviewed": 0
       }
     },
-    "total_cves_covered": 823,
-    "total_rules": 820
+    "total_cves_covered": 871,
+    "total_rules": 829
   },
   "tool": "agent-audit-kit"
 }

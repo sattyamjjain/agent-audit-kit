@@ -161,6 +161,9 @@ Swift has patterns only: no Swift grammar is both loadable and of known provenan
 
 ## Detection rulings that look wrong but are deliberate
 
+- AAK-GIT-CONFIG-EXEC-001 never runs git on the scanned tree, reports a filter or diff driver only where
+  an attributes line applies it, and is CRITICAL only outside the project's own git directory
+  ([why](../decisions/2026-12-18-git-config-read-without-running-git.md)).
 - A Host allow-list on a mounted MCP sub-app does not clear AAK-DNS-REBIND-003
   ([why](../decisions/2026-11-20-sub-app-allow-list-does-not-clear-dns-rebind-003.md)).
 - AAK-DNS-REBIND-003 was not weakened when header-trust detection came. AAK-HOST-GATE-001 reports a loopback

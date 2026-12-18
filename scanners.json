@@ -1,6 +1,6 @@
 {
   "_comment": "count = scanner modules the engine registers and runs. unregistered_shims are back-compat re-exports kept so old import paths resolve; they run no detection of their own. count + len(unregistered_shims) == non-private *.py files in agent_audit_kit/scanners/, asserted by scripts/check_counts.py.",
-  "count": 154,
+  "count": 155,
   "scanners": [
     {
       "module": "a2a_code",
@@ -105,6 +105,10 @@
     {
       "module": "gha_hardening",
       "name": "GitHub Actions SHA-pin, secret-dump and publish-gate (AAK-GHA-PUBLISH-GATE-001) policy"
+    },
+    {
+      "module": "git_config",
+      "name": "Git config"
     },
     {
       "module": "go_taint",
