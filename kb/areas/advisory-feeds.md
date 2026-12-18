@@ -123,8 +123,10 @@ Also:
 - The feed has no LOW level, so a record CVSS 3.x scores below 4.0 comes back MEDIUM. Such a finding,
   when every advisory it names scores below 4.0 and none is KEV-listed, counts as LOW in that comparison,
   so a LOW pin stands it down (mcp-atlassian's 3.1, concord-mcp's 3.7). A record with no CVSS 3.x score
-  (NocoDB's, which GitHub labels LOW) or one scoring 4.0 or more keeps its MEDIUM beside a LOW pin: the
-  IoTDB pin is kept LOW as Apache rates it, beside the 6.5 CISA's ADP gives its record.
+  (NocoDB's, which GitHub labels LOW) or one scoring 4.0 or more keeps its MEDIUM beside a LOW pin.
+- A finding on a record scored only by a label names the label the source gave (`rated` in the feed
+  entry): "GitHub rates it LOW", not the bucket. An entry written before the field says "MODERATE or LOW"
+  or "MEDIUM or lower". A label still counts as no score in the stand-down.
 - A manifest range is reported at full severity only when every release it admits is affected; otherwise
   one INFO finding ([why](../decisions/2026-10-29-ranges-report-info.md)).
 - The advisory feed exists so a release need not wait for a hand-written pin

@@ -19880,7 +19880,7 @@
         "owasp_llm_references": "derived"
       },
       "rule_id": "AAK-MCP-IOTDB-CVE-2026-135747-001",
-      "severity": "low",
+      "severity": "medium",
       "title": "Apache IoTDB MCP Server below 0.3.0: the database password is written to the startup log"
     },
     {
@@ -40639,8 +40639,8 @@
       "critical": 146,
       "high": 367,
       "info": 12,
-      "low": 46,
-      "medium": 258
+      "low": 45,
+      "medium": 259
     },
     "reference_provenance": {
       "cosai_mcp": {

@@ -18,6 +18,24 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-18 (unreleased): a correction, the IoTDB pin takes the score CVE-2026-135747's record now carries
+
+**`AAK-MCP-IOTDB-CVE-2026-135747-001` is MEDIUM, where it was LOW.** It was pinned on
+2026-11-26 at LOW, the Apache Software Foundation's rating, because NVD's record gave no score.
+Read again through NVD's API on 2026-12-18, the record (status Deferred, last modified
+2026-11-30) carries one CVSS 3.1 metric, CISA's ADP's 6.5
+(`CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N`), and a pin's severity follows its record's
+score. The ADP's score is what the advisory feed reads too, so after `aak update`, and with the
+bundled feed, AAK-KNOWN-VULN-001 held the release at MEDIUM beside the LOW pin. Now that finding
+stands down on the pin's line, and the flaw is reported once, at MEDIUM. Measured with
+`iotdb-mcp-server==0.2.0` in requirements.txt: the bundled feed, and the record as saved on
+2026-11-25, each give one finding, the pin's; 0.3.0 gives none. The other four pins whose rule
+took a vendor's rating for want of a score were read the same day: two records still carry no
+score, and two carry scores their rules' severities match, so no other rule moves.
+
+There is no table row: coverage of CVE-2026-135747 dates from 2026-11-26, and its row there keeps
+the "n/a" CVSS it had at disposition.
+
 ## 2026-12-18 (v0.7.10, b): 15 records the watcher has not filed, 5 pinned by new rules, 1 left to the advisory feed, 4 not reported, 5 out of scope, 4 new rules
 
 The 18 Dec work order names these records, published on 17 and 18 December, none of which the

@@ -1,6 +1,6 @@
 {
   "schema_version": "1",
-  "last_updated": "2026-12-18T13:14:14Z",
+  "last_updated": "2026-12-18T19:21:36Z",
   "aak_version": "0.7.10",
   "rule_count": 829,
   "coverage": [
@@ -4095,7 +4095,7 @@
         },
         {
           "id": "AAK-MCP-IOTDB-CVE-2026-135747-001",
-          "severity": "low",
+          "severity": "medium",
           "cve_references": [
             "CVE-2026-135747"
           ],
@@ -8309,7 +8309,7 @@
         },
         {
           "id": "AAK-MCP-IOTDB-CVE-2026-135747-001",
-          "severity": "low",
+          "severity": "medium",
           "cve_references": [
             "CVE-2026-135747"
           ],
