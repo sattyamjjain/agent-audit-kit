@@ -80,6 +80,10 @@ starts or connects to, or that its findings are ignored.
   never from a `.aak-notify.yaml` in the scanned folder
   ([why](../decisions/2026-12-06-notify-destinations-set-by-operator.md)).
 - A custom rule file, a nested config and an `extends` path resolve inside the project.
+- Git in the scanned directory runs only through `agent_audit_kit/_safe_git.py`: reads turn off
+  fsmonitor, hooks, filters, external diff and textconv drivers and submodule status; `--auto-pr`'s
+  checkout, add, commit and push keep the repository's filters and hooks
+  ([why](../decisions/2026-12-18-auto-pr-writes-keep-repository-filters-and-hooks.md)).
 
 ## Org policy
 

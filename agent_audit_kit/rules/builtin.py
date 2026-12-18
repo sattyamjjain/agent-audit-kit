@@ -413,6 +413,9 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-MCP-OKTA-CVE-2026-135413-001": ["AIS-07", "STA-08"],
     "AAK-MCP-WINDOWSMCP-CVE-2026-154174-001": ["I&S-04", "STA-08"],
     "AAK-AGENTICA-CVE-2026-154724-001": ["I&S-04", "STA-08"],
+    "AAK-MCP-IOTDB-CVE-2026-154815-001": ["AIS-07", "IAM-01", "STA-08"],
+    "AAK-MCP-STRANDS-SHELL-CVE-2026-150292-001": ["IAM-01", "I&S-04", "STA-08"],
+    "AAK-MCP-AGENTINFRA-FS-CVE-2026-150238-001": ["I&S-04", "DSP-17", "STA-08"],
     "AAK-MCP-CONCORD-CVE-2026-154435-001": ["DSP-17", "STA-08"],
     "AAK-MCP-RIPGREP-CVE-2026-113378-001": ["AIS-07", "STA-08"],
     "AAK-MCP-D365FO-CVE-2026-114123-001": ["IAM-01", "STA-08"],
@@ -35899,9 +35902,127 @@ _r(
         "workspace-write` or the config file turns it on, which a version pin cannot see. npm's "
         "`agentica` is another project and is not read, and PyPI's `agentica-gateway`, which "
         "the same commit patched and the record does not name, is not reported. NVD's record "
-        "names `pkg:pypi/agentica`, so `aak update` adds it to the advisory feed; "
-        "AAK-KNOWN-VULN-001 stands down for this rule on the same line. A planted "
+        "names `pkg:pypi/agentica` from version 0, so after `aak update` AAK-KNOWN-VULN-001 "
+        "reports the releases below 1.4.17 at HIGH and stands down for this rule on the same "
+        "line from 1.4.17. A planted "
         "`core.fsmonitor` itself is AAK-GIT-CONFIG-EXEC-001's to report. "
+        "A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels "
+        "deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is "
+        "still judged, and reported without a line; a lockfile entry keeps its line at any "
+        "depth."
+    ),
+)
+
+_r(
+    "AAK-MCP-IOTDB-CVE-2026-154815-001",
+    "Apache IoTDB MCP Server from 0.3.0 below 0.4.0: a read-only tool runs SELECT ... INTO, which writes data",
+    "Apache IoTDB MCP Server (PyPI `iotdb-mcp-server`) added a strict read-only mode in 0.3.0 "
+    "whose read-only tools, `select_query`, `read_query` and the two export tools, accept any "
+    "statement that starts with SELECT, so an MCP client given only those tools writes data "
+    "with `SELECT ... INTO` (CVE-2026-154815, CWE-863; the ASF rates it moderate and no record "
+    "gives a score). Read in PyPI's sdists: 0.2.0 has no read-only mode; 0.3.0 checks the "
+    "first word alone; 0.4.0 refuses `SELECT ... INTO` in `normalize_readonly_sql()` before "
+    "the query and explain tools run a statement.",
+    Severity.MEDIUM,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `iotdb-mcp-server` to 0.4.0 or later and pin it. Until then give the server an "
+    "IoTDB user that cannot write, rather than relying on its read-only mode.",
+    sarif_name="ApacheIotdbMcpReadOnlySelectInto",
+    cve_references=["CVE-2026-154815"],
+    owasp_mcp_references=["MCP07:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI02", "ASI03", "ASI04"],
+    adversa_references=["ADV-AUTH-01"],
+    limitations=(
+        "Reports PyPI `iotdb-mcp-server` from 0.3.0 below 0.4.0 where a requirements*.txt entry "
+        "at any depth, or at the project root a pyproject.toml, Pipfile, lockfile or `uvx` "
+        "launch in an MCP config, states the version, judging a range by the versions it "
+        "admits. `latest` was 0.4.0 on 2026-12-18, fixed, so a reference that states no version "
+        "is not reported. 0.2.0 has no read-only mode and is not reported; it is "
+        "AAK-MCP-IOTDB-CVE-2026-135747-001's to report for its own flaw. The rule reads the "
+        "version, not whether the read-only mode is on. NVD's record names "
+        "`pkg:pypi/iotdb-mcp-server`, so after `aak update` AAK-KNOWN-VULN-001 holds it at "
+        "MEDIUM, the severity it gives a record with no score, and stands down for this rule on "
+        "the same line. npm has no package of this name. "
+        "A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels "
+        "deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is "
+        "still judged, and reported without a line; a lockfile entry keeps its line at any "
+        "depth."
+    ),
+)
+
+_r(
+    "AAK-MCP-STRANDS-SHELL-CVE-2026-150292-001",
+    "Strands Shell below 0.7.2: a percent-encoded URL path takes a path-scoped credential or allowlist entry past its path",
+    "Strands Shell (PyPI `strands-shell`, npm `@strands-agents/shell`, strands-agents/shell) "
+    "is an agent shell whose kernel mediates every file and network call, and `--mcp` serves "
+    "it to MCP clients over stdio. Below 0.7.2 the kernel compared a request URL with a "
+    "path-scoped credential or allowlist entry without decoding the path first, so a "
+    "percent-encoded path, which an actor who shapes the URLs an agent requests can write, had "
+    "the credential attached on other paths of the same origin (CVE-2026-150292, CVSS 3.1 8.2) "
+    "and reached paths outside an allowlisted private destination's prefix (CVE-2026-150370, "
+    "CVSS 3.1 7.4; both CWE-647). Read in PyPI's sdists: 0.7.1 decodes once, and only in the "
+    "credential check; 0.7.2 decodes inside `url_matches_prefix`, which both checks call.",
+    Severity.HIGH,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `strands-shell` or `@strands-agents/shell` to 0.7.2 or later and pin it, then "
+    "redeploy any application that bundles it. Until then do not configure path-scoped "
+    "credentials or allowlist entries that share an origin with paths the agent must not reach.",
+    sarif_name="StrandsShellEncodedPathScopeBypass",
+    cve_references=["CVE-2026-150292", "CVE-2026-150370"],
+    owasp_mcp_references=["MCP01:2025", "MCP07:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI03", "ASI04"],
+    adversa_references=["ADV-TOKEN-06", "ADV-SSRF-02"],
+    limitations=(
+        "Reports PyPI `strands-shell` and npm `@strands-agents/shell` below 0.7.2 where a "
+        "version is stated: for PyPI, a requirements*.txt entry at any depth, or at the project "
+        "root a pyproject.toml, Pipfile, lockfile or `uvx` launch in an MCP config; for npm, at "
+        "the project root, package.json, the MCP configs AAK-SUPPLY-001 reads, "
+        "claude_desktop_config.json and the package-lock.json, pnpm-lock.yaml and yarn.lock "
+        "lockfiles; a range is judged by the versions it admits. `latest` was 0.7.3 on both "
+        "registries on 2026-12-18, fixed, so a reference that states no version is not "
+        "reported. The rule reads the version, not whether a path-scoped credential or "
+        "allowlist entry is configured, which both flaws need. npm's 0.7.2 is taken as fixed "
+        "from its build provenance; its native binary was not read. Neither record names a "
+        "package, so `aak update` adds nothing for them. "
+        "A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels "
+        "deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is "
+        "still judged, and reported without a line; a lockfile entry keeps its line at any "
+        "depth."
+    ),
+)
+
+_r(
+    "AAK-MCP-AGENTINFRA-FS-CVE-2026-150238-001",
+    "@agent-infra/mcp-server-filesystem, no fixed release: read_file reaches a sibling of an allowed directory whose name begins with the allowed name",
+    "@agent-infra/mcp-server-filesystem (npm), the filesystem MCP server of ByteDance's "
+    "UI-TARS-desktop, checks a requested path with `validatePath()`, which accepts it when the "
+    "normalized path `startsWith()` an allowed directory, with no path separator after it. So "
+    "with `/home/user/folder` allowed, an MCP client, or an agent following a chat prompt, "
+    "reads `/home/user/folder_backup/...` through `read_file` (CVE-2026-150238, CVSS 3.1 5.1, "
+    "VulnCheck: through 1.2.29). Read in npm's tarballs: 0.0.1, the first release, 1.1.0, "
+    "1.2.0 and 1.2.29, the newest (2025-12-15), run the same check, and the repository is "
+    "archived, so no fixed release is expected.",
+    Severity.MEDIUM,
+    Category.SUPPLY_CHAIN,
+    "No fixed release exists and the project is archived. Move to a maintained filesystem MCP "
+    "server, or allow only directories that no sibling's name begins with, such as a "
+    "directory holding nothing else.",
+    sarif_name="AgentInfraFilesystemMcpPrefixTraversal",
+    cve_references=["CVE-2026-150238"],
+    owasp_mcp_references=["MCP05:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI02", "ASI04"],
+    adversa_references=["ADV-PATH-01"],
+    limitations=(
+        "Reports npm `@agent-infra/mcp-server-filesystem` at any version: at the project root "
+        "only, package.json, the MCP configs AAK-SUPPLY-001 reads, claude_desktop_config.json "
+        "and the package-lock.json, pnpm-lock.yaml and yarn.lock lockfiles. No release is fixed, "
+        "so a reference that states no version is reported too, and the rule needs a floor if "
+        "one ships. It reads the package, not the allowed directories it is started with. The "
+        "upstream `@modelcontextprotocol/server-filesystem` is another package and is not "
+        "matched. NVD's record names the package by registry, so after `aak update` "
+        "AAK-KNOWN-VULN-001 holds it at MEDIUM and stands down for this rule on the same line. "
+        "The dependency is not read when it is declared in a sub-directory manifest "
+        "(`packages/app/package.json`). "
         "A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels "
         "deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is "
         "still judged, and reported without a line; a lockfile entry keeps its line at any "

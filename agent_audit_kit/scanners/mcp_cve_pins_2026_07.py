@@ -2994,6 +2994,17 @@ _PINS: tuple[_Pin, ...] = (
     _Pin("AAK-MCP-IOTDB-CVE-2026-135747-001", "iotdb-mcp-server", ("iotdb-mcp-server",),
          (0, 3, 0), fix_label="0.3.0, then change the IoTDB password it logged",
          requires_version=True, ecosystem="py"),
+    # Apache IoTDB MCP Server again: the strict read-only mode 0.3.0 added lets the read-only
+    # tools (`select_query`, `read_query` and the two export tools) run any statement that
+    # starts with SELECT, so `SELECT ... INTO` writes data (CVE-2026-154815, CWE-863; the ASF
+    # rates it moderate and no record gives a score). Read in PyPI's sdists: 0.2.0 has no
+    # read-only mode (`runtime_policy.py` first ships in 0.3.0); 0.3.0 checks the first word
+    # alone; 0.4.0 (2026-12-16) refuses SELECT ... INTO in `normalize_readonly_sql()`. Only the
+    # CNA record names the PyPI package. Its own rule: the row above is another flaw, and the
+    # two ranges do not meet. `latest` is 0.4.0.
+    _Pin("AAK-MCP-IOTDB-CVE-2026-154815-001", "iotdb-mcp-server", ("iotdb-mcp-server",),
+         (0, 4, 0), introduced=(0, 3, 0), fix_label="0.4.0 (affected from 0.3.0)",
+         requires_version=True, ecosystem="py"),
     # pain001-mcp: `commit_payment_batch` writes the committed XML to `output_file_path` as
     # given, parents created, so a caller can create or overwrite any file the server can
     # write (CVE-2026-136620). Read in the wheels: 0.0.71 has no such tool, 0.0.72 and
@@ -4374,6 +4385,33 @@ _PINS: tuple[_Pin, ...] = (
     _Pin("AAK-AGENTICA-CVE-2026-154724-001", "agentica", ("agentica",),
          (1, 6, 6), introduced=(1, 4, 17), fix_label="1.6.6 (affected from 1.4.17)",
          requires_version=True, ecosystem="py"),
+    # Strands Shell (PyPI `strands-shell`, npm `@strands-agents/shell`, strands-agents/shell),
+    # an agent shell that `--mcp` serves over stdio, matched a request URL against a
+    # path-scoped credential or allowlist entry without decoding the path first, so a
+    # percent-encoded path got the credential attached on another path of the same origin
+    # (CVE-2026-150292, CVSS 3.1 8.2) and reached paths outside an allowlisted private
+    # destination's prefix (CVE-2026-150370, 7.4). Both records give 0.1.0, the first release
+    # on both registries, to below 0.7.2. Read in PyPI's sdists: 0.7.1 decodes once, on the
+    # credential check alone; 0.7.2 (2026-12-02) decodes inside `url_matches_prefix`, which
+    # both checks call. npm's 0.7.2 was built from the commit after the fix tag, by its SLSA
+    # provenance; its native binary was not read. One fix release, so one rule with a row per
+    # registry. `latest` is 0.7.3 on both.
+    _Pin("AAK-MCP-STRANDS-SHELL-CVE-2026-150292-001", "strands-shell", ("strands-shell",),
+         (0, 7, 2), fix_label="0.7.2", requires_version=True, ecosystem="py"),
+    _Pin("AAK-MCP-STRANDS-SHELL-CVE-2026-150292-001", "@strands-agents/shell",
+         ("@strands-agents/shell",), (0, 7, 2), fix_label="0.7.2", requires_version=True,
+         ecosystem="js"),
+    # @agent-infra/mcp-server-filesystem (npm), the filesystem MCP server of ByteDance's
+    # UI-TARS-desktop, which is archived: `validatePath()` accepts a path when its normalized
+    # form `startsWith()` an allowed directory, with no separator boundary, so `read_file`
+    # reads a sibling directory whose name begins with an allowed one's (CVE-2026-150238, CVSS
+    # 3.1 5.1, VulnCheck: through 1.2.29, no fix). Read in npm's tarballs: 0.0.1, the first
+    # release, 1.0.1-beta.7, 1.1.0, 1.2.0 and 1.2.29, the newest (2025-12-15), run the same
+    # check. So the row is presence-only and an unversioned reference is reported.
+    _Pin("AAK-MCP-AGENTINFRA-FS-CVE-2026-150238-001", "@agent-infra/mcp-server-filesystem",
+         ("@agent-infra/mcp-server-filesystem",), None,
+         fix_label="no release: the project is archived, and 1.2.29, the newest, has the same check",
+         ecosystem="js"),
 )
 
 # The manifests and lockfiles at the project root, then every MCP server config
