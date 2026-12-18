@@ -151,7 +151,8 @@ another type (a git commit) is not read:
 Severity is the record's CVSS 3.x score computed from its vector
 (`advisory_feed.cvss3_base_score`, NVD's own Primary metric before a CNA's),
 else the 4.0 metric's `baseSeverity` label, else MEDIUM; `scored_by` says which
-(`nvd-cvss3`, `nvd-label`, or ""). A record CISA lists as known exploited carries
+(`nvd-cvss3`, `nvd-label`, or ""), and a label-scored entry keeps the label as
+`rated`, since the feed puts NONE and LOW at MEDIUM. A record CISA lists as known exploited carries
 NVD's copy of the listing, `cisaExploitAdd` and `cisaActionDue`, and its entries
 keep them as `kev_added` and `kev_due` (`nvd_kev`): NVD's CVE-2026-140097, Vite's,
 carried 2026-12-11 and 2026-12-14 on 2026-12-12. A scan reads them as KEV dates
@@ -798,8 +799,15 @@ def nvd_severity(metrics: object) -> tuple[str, float | None, str]:
     """(bucket, CVSS 3.x base score or None, "nvd-cvss3" | "nvd-label" | "") for an
     NVD record's `metrics`: a 3.1 or 3.0 vector (NVD's Primary metric before a
     CNA's Secondary one), else a 4.0 metric's `baseSeverity`, else MEDIUM."""
+    return _nvd_rating(metrics)[:3]
+
+
+def _nvd_rating(metrics: object) -> tuple[str, float | None, str, str]:
+    """`nvd_severity` and, where a 4.0 metric's label decided it, that label as NVD
+    gave it (NONE, LOW, MEDIUM, HIGH or CRITICAL; the feed puts NONE and LOW at
+    MEDIUM), which an entry keeps as `rated`; "" otherwise."""
     if not isinstance(metrics, dict):
-        return "MEDIUM", None, ""
+        return "MEDIUM", None, "", ""
     for primary in (True, False):
         for key in ("cvssMetricV31", "cvssMetricV30"):
             for metric in _dicts(metrics.get(key)):
@@ -809,7 +817,7 @@ def nvd_severity(metrics: object) -> tuple[str, float | None, str]:
                 vector = data.get("vectorString") if isinstance(data, dict) else None
                 score = cvss3_base_score(vector) if isinstance(vector, str) else None
                 if score is not None:
-                    return bucket(score), score, "nvd-cvss3"
+                    return bucket(score), score, "nvd-cvss3", ""
     for primary in (True, False):
         for metric in _dicts(metrics.get("cvssMetricV40")):
             if (metric.get("type") == "Primary") is not primary:
@@ -817,8 +825,8 @@ def nvd_severity(metrics: object) -> tuple[str, float | None, str]:
             data = metric.get("cvssData")
             label = data.get("baseSeverity") if isinstance(data, dict) else None
             if isinstance(label, str) and label.strip().upper() in _LABELS:
-                return _LABELS[label.strip().upper()], None, "nvd-label"
-    return "MEDIUM", None, ""
+                return _LABELS[label.strip().upper()], None, "nvd-label", label.strip().upper()
+    return "MEDIUM", None, "", ""
 
 
 # ---- records to feed entries -----------------------------------------------------------------
@@ -899,7 +907,8 @@ def _launch_entries(launched: dict[tuple[str, str], tuple[LaunchRow, list[Range]
             "ranges": [_interval(r) for r in unique],
             "versions": sorted(set(listed)),
             "fixed": [r.fixed for r in unique if r.fixed is not None],
-            **{key: common[key] for key in ("severity", "score", "scored_by", "modified", "url", "source", "cna")},
+            **{key: common[key] for key in ("severity", "score", "scored_by", "rated", "modified", "url", "source", "cna")
+               if key in common},
             **_kev_dates(common),
             "mapped_by": "map",
             "repo": row.repo,
@@ -970,13 +979,14 @@ def record_entries(vuln: dict[str, Any], rows: Iterable[MapRow], tally: Tally | 
             tally.unmapped += 1
             _count_unmapped(data, tally, github and ident not in listed)
         return []
-    severity, score, scored_by = nvd_severity(cve.get("metrics"))
+    severity, score, scored_by, rated = _nvd_rating(cve.get("metrics"))
     common: dict[str, Any] = {
         "id": ident,
         "aliases": [],
         "severity": severity,
         "score": score,
         "scored_by": scored_by,
+        **({"rated": rated} if rated else {}),
         "modified": str(cve.get("lastModified") or ""),
         "url": f"https://nvd.nist.gov/vuln/detail/{ident}",
         "source": "nvd",
@@ -997,6 +1007,7 @@ def record_entries(vuln: dict[str, Any], rows: Iterable[MapRow], tally: Tally | 
             "severity": severity,
             "score": score,
             "scored_by": scored_by,
+            **({"rated": rated} if rated else {}),
             "modified": common["modified"],
             "url": common["url"],
             "source": "nvd",

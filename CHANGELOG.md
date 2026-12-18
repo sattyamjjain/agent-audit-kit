@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A LOW pin rule now stands down AAK-KNOWN-VULN-001, -002 or -003 on its line when the feed finding names only records CVSS 3.x scores below 4.0, so such a flaw is reported once, at LOW. The advisory feed has no LOW level and reports those records at MEDIUM, so on 0.7.10, with the bundled feed, the pins for djust, mcp-atlassian, pydantic-ai-harness, utcp-mcp, @sylphx/pdf-reader-mcp, concord-mcp, mcp-from-openapi and network-ai each reported their flaw twice on one line, and a `--severity medium` floor or `--fail-on medium` gate saw it through the feed's MEDIUM; now it does not, as for any LOW finding. A record with no CVSS 3.x score (NocoDB's, @langchain/redis's, mcp-server-fetch's), one scoring 4.0 or more (IoTDB's, the Next.js dev MCP's) and one CISA's KEV catalog lists keep the feed's finding, and those five rules' limitations now say so; the IoTDB rule's also says its record carries a 6.5 from CISA's ADP, where it said no record gave a score. (#1489)
 
+### Fixed
+
+- AAK-KNOWN-VULN-001, -002 and -003 now name the label GitHub or NVD gave a record that has no CVSS 3.x score. The advisory feed puts GitHub's LOW and MODERATE, and NVD's NONE and LOW, at MEDIUM, and the finding said the source rated it MEDIUM: on 0.7.10 NocoDB's CVE-2026-47388, which GitHub labels LOW, read "GitHub rates it MEDIUM". An entry `aak update` writes now keeps the label as `rated` (a new field older releases ignore), and a feed written before it, the bundled one included until its next refresh, says "MODERATE or LOW" or "MEDIUM or lower". A label still counts as no score when a LOW pin rule stands a feed finding down. (#1490)
+
 ## [0.7.10] - 2026-12-18
 
 ### Added

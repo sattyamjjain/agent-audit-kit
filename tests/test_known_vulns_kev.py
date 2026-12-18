@@ -234,7 +234,7 @@ def test_a_test_catalog_listing_a_pypi_cve_outside_the_agent_lane_turns_that_loc
     _cache_kev(_row("CVE-2026-990001", ransomware="Known"))
     (after,) = known_vulns.scan(tmp_path)[0]
     assert after.severity is Severity.CRITICAL
-    assert ("(CVE-2026-990001, GitHub rates it MEDIUM; CISA KEV, added 2026-12-01, due 2026-12-22; "
+    assert ("(CVE-2026-990001, GitHub rates it MODERATE; CISA KEV, added 2026-12-01, due 2026-12-22; "
             "ransomware use known)") in after.evidence
 
 
