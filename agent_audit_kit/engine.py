@@ -808,9 +808,18 @@ def _drop_known_vulns_a_rule_reports(findings: list[Finding]) -> list[Finding]:
     with an advisory, name their advisory's CVE ids the same way and stand down the
     same way. No feed rule counts as another here: two findings that only the feed
     made would stand each other down, and the flaw would go unreported.
+
+    The feed has no LOW level, so a record CVSS 3.x scores below 4.0 comes back
+    MEDIUM, and a LOW pin on its CVE reported the flaw a second time beside it. A
+    MEDIUM feed finding whose every advisory scores below 4.0 and none is KEV-listed
+    (`known_vulns.evidence_scores_low`) therefore counts as LOW here, so the pin's
+    LOW finding stands it down and the flaw reports once, at the level its score
+    gives. A `--severity medium` floor then hides it, as it hides every LOW
+    finding. A record with no score keeps its MEDIUM: the feed's guess, not a LOW
+    score.
     """
     try:
-        from agent_audit_kit.scanners.known_vulns import RULE, evidence_cves
+        from agent_audit_kit.scanners.known_vulns import RULE, evidence_cves, evidence_scores_low
     except ImportError:
         return findings
     feed_rules = {RULE, "AAK-KNOWN-VULN-002", "AAK-KNOWN-VULN-003"}
@@ -829,6 +838,8 @@ def _drop_known_vulns_a_rule_reports(findings: list[Finding]) -> list[Finding]:
         if f.rule_id in feed_rules and f.line_number is not None:
             cves = evidence_cves(f.evidence)
             level = f.severity.numeric()
+            if f.severity is Severity.MEDIUM and evidence_scores_low(f.evidence):
+                level = Severity.LOW.numeric()
             if cves and all(reported.get((f.file_path, f.line_number, cve), 0) >= level for cve in cves):
                 continue
         kept.append(f)

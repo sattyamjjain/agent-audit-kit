@@ -234,16 +234,16 @@ def test_the_bundled_feed_keeps_axonhub_out_of_its_lane(tmp_path: Path) -> None:
 
 
 @pytest.mark.shipped_feeds
-def test_with_the_bundled_feed_windows_mcp_reports_once_and_concord_mcp_twice() -> None:
+def test_with_the_bundled_feed_windows_mcp_and_concord_mcp_each_report_once() -> None:
     """The feed's entry stands down for a finding at or above its severity on the same line: the
-    MEDIUM Windows-MCP rule covers it, the LOW concord-mcp rule does not cover the feed's MEDIUM."""
+    MEDIUM Windows-MCP rule covers it, and the LOW concord-mcp rule covers the feed's MEDIUM, which
+    is only the floor it gives the record's 3.7."""
     windows = run_scan(project_root=CVES / "cve-2026-154174-windows-mcp" / "vulnerable").findings
     assert [f.rule_id for f in windows if WINDOWS in RULES[f.rule_id].cve_references] == [WINDOWS_RULE]
     assert not [f for f in windows if f.rule_id == KNOWN and WINDOWS in evidence_cves(f.evidence)]
     concord = run_scan(project_root=CVES / "cve-2026-154435-concord-mcp" / "vulnerable").findings
     assert [(f.rule_id, f.severity.value) for f in concord if f.rule_id == CONCORD_RULE] == [(CONCORD_RULE, "low")]
-    assert [f.severity.value for f in concord if f.rule_id == KNOWN and CONCORD in evidence_cves(f.evidence)] == [
-        "medium"]
+    assert not [f for f in concord if f.rule_id == KNOWN and CONCORD in evidence_cves(f.evidence)]
 
 
 def test_no_rule_names_the_records_left_to_the_feed_or_not_reported() -> None:

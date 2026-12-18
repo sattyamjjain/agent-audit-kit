@@ -20,7 +20,7 @@ from agent_audit_kit import advisory_feed, nvd_feed
 from agent_audit_kit.engine import run_scan
 from agent_audit_kit.models import Severity
 from agent_audit_kit.rules.builtin import RULES
-from agent_audit_kit.scanners import container_image_pins, mcp_cve_pins_2026_07
+from agent_audit_kit.scanners import container_image_pins, known_vulns, mcp_cve_pins_2026_07
 
 DJUST = "AAK-MCP-DJUST-CVE-2026-113731-001"
 TRIGGERDEV = "AAK-MCP-TRIGGERDEV-CVE-2026-114090-001"
@@ -148,14 +148,17 @@ def test_djust_affected_release_candidates_are_a_stated_limit(tmp_path: Path, ve
     assert found and all("CVE-2026-113731" in f.evidence for f in found)
 
 
-def test_djust_after_update_the_feed_reports_it_too(tmp_path: Path) -> None:
+def test_djust_after_update_the_feed_stands_down_for_the_low_pin(tmp_path: Path) -> None:
     """After `aak update`, OSV's record reaches AAK-KNOWN-VULN-001 at MEDIUM (the feed
-    puts any score below 7.0 at MEDIUM), so it stands beside the LOW pin."""
+    puts any score below 7.0 at MEDIUM), and it scores below 4.0, so the feed's finding stands
+    down for the LOW pin on its line."""
     _cache_feed(osv=("GHSA-r57g-mc79-8hj2",))
     _uv_lock(tmp_path, "djust", "1.0.9")
+    raw = [(f.rule_id, f.severity) for f in known_vulns.scan(tmp_path)[0] if "CVE-2026-113731" in f.evidence]
+    assert raw == [(KNOWN_VULN, Severity.MEDIUM)]
     found = {(f.rule_id, f.severity) for f in run_scan(tmp_path).findings if "CVE-2026-113731" in f.evidence
              or f.rule_id == DJUST}
-    assert found == {(DJUST, Severity.LOW), (KNOWN_VULN, Severity.MEDIUM)}
+    assert found == {(DJUST, Severity.LOW)}
 
 
 # --- #1067: the Trigger.dev CLI (CVE-2026-114090) ------------------------------------

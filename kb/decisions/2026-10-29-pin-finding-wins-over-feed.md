@@ -3,7 +3,7 @@ date: 2026-10-29
 decided_by: Sattyam Jain (owner); the engine-level design by Claude, reported to him
 recorded_by: sattyamjjain
 area: cve-dispositions
-status: accepted
+status: superseded-by 2026-12-18-low-pin-stands-down-floored-feed-finding.md
 source: work order of 29 Oct 2026; PR #1136; engine.py stand-down pass
 ---
 When a pin rule and AAK-KNOWN-VULN-001 report the same CVE for the same package, the pin's finding
