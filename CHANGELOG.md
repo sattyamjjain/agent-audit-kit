@@ -7,14 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.11] - 2026-12-18
+
 ### Changed
 
+- The bundled feeds are refreshed for this release (`make bundled-feeds`, 2026-12-18): the advisory feed holds 3,846 OSV entries for 648 packages, 899 NVD and 39 launch entries (2.0 MB), and each entry scored by a label now keeps that label, so offline findings name GitHub's LOW or MODERATE, or NVD's own label, for the 346 such entries; the KEV catalog is CISA's 2026.12.18; and the malicious-release feed checked the 161 packages named by malware advisories since its last check and kept none, 193 entries in all. AAK-KNOWN-VULN-001, -002 and -003 may report new findings on a project scanned without `aak update`. (#1492)
 - A LOW pin rule now stands down AAK-KNOWN-VULN-001, -002 or -003 on its line when the feed finding names only records CVSS 3.x scores below 4.0, so such a flaw is reported once, at LOW. The advisory feed has no LOW level and reports those records at MEDIUM, so on 0.7.10, with the bundled feed, the pins for djust, mcp-atlassian, pydantic-ai-harness, utcp-mcp, @sylphx/pdf-reader-mcp, concord-mcp, mcp-from-openapi and network-ai each reported their flaw twice on one line, and a `--severity medium` floor or `--fail-on medium` gate saw it through the feed's MEDIUM; now it does not, as for any LOW finding. A record with no CVSS 3.x score (NocoDB's, @langchain/redis's, mcp-server-fetch's), one scoring 4.0 or more (the Next.js dev MCP's) and one CISA's KEV catalog lists keep the feed's finding, and those four rules' limitations now say so. (#1489)
 - AAK-MCP-IOTDB-CVE-2026-135747-001 (Apache IoTDB MCP Server below 0.3.0) is now MEDIUM, where it was LOW. It took the ASF's "low" because NVD's record for CVE-2026-135747 gave no score; the record now carries CISA's ADP score, 6.5 under CVSS 3.1, and a pin's severity follows its record's score. A `--severity medium` floor or `--fail-on medium` gate now sees the release, and AAK-KNOWN-VULN-001, which reports it at MEDIUM from the bundled feed or after `aak update`, stands down on the pin's line, so the flaw is reported once. (#1491)
-
-### Fixed
-
-- AAK-KNOWN-VULN-001, -002 and -003 now name the label GitHub or NVD gave a record that has no CVSS 3.x score. The advisory feed puts GitHub's LOW and MODERATE, and NVD's NONE and LOW, at MEDIUM, and the finding said the source rated it MEDIUM: on 0.7.10 NocoDB's CVE-2026-47388, which GitHub labels LOW, read "GitHub rates it MEDIUM". An entry `aak update` writes now keeps the label as `rated` (a new field older releases ignore), and a feed written before it, the bundled one included until its next refresh, says "MODERATE or LOW" or "MEDIUM or lower". A label still counts as no score when a LOW pin rule stands a feed finding down. (#1490)
+- JetBrains Rider's CVE-2026-152690 (before 2026.3.2, code execution in an untrusted project through Claude Code hook migration) is out of scope: Rider is a desktop app on no registry, and AAK does not read its installed version. The hook such a project commits in `.claude/settings.json` is reported by AAK-HOOK-004 and AAK-HOOK-REPO-SCRIPT-001, or by AAK-HOOK-001 when it downloads code; CHANGELOG.cves.md says which events none of them reach. (#1492)
 
 ### Fixed
 

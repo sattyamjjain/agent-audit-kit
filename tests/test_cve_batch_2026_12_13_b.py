@@ -469,7 +469,7 @@ def test_the_bundled_malicious_feed_holds_the_agent_lane_packages(name: str, ide
     (entry,) = [e for e in data["entries"] if e["name"] == name]
     assert (entry["id"], entry["ecosystem"], entry["versions"]) == (ident, "PyPI", versions)
     assert entry["url"] == f"https://osv.dev/vulnerability/{ident}"
-    assert data["generated_at"] == data["checked_at"] >= "2026-12-13T16:04:19Z"
+    assert data["checked_at"] >= data["generated_at"] >= "2026-12-13T16:04:19Z"
 
 
 @pytest.mark.parametrize(("line", "ident", "reported"), [

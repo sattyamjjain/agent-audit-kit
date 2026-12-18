@@ -36,7 +36,7 @@ model in the loop.
 uvx agent-audit-kit scan .
 pipx install agent-audit-kit
 pip install agent-audit-kit
-docker run --rm -v "$PWD":/project ghcr.io/sattyamjjain/agent-audit-kit:0.7.10 scan /project
+docker run --rm -v "$PWD":/project ghcr.io/sattyamjjain/agent-audit-kit:0.7.11 scan /project
 ```
 
 `uvx` runs it once; `pipx` or `pip` installs `aak`; [binaries](https://sattyamjjain.github.io/agent-audit-kit/docs/install/) need no Python (Homebrew, Scoop, winget, aqua, mise: pending).
@@ -56,7 +56,7 @@ As a pre-commit hook:
 # .pre-commit-config.yaml
 repos:
   - repo: https://github.com/sattyamjjain/agent-audit-kit
-    rev: v0.7.10
+    rev: v0.7.11
     hooks:
       - id: agent-audit-kit
 ```
@@ -72,7 +72,7 @@ In CI:
 
 ```yaml
 # .github/workflows/agent-security.yml (job needs permissions: security-events: write)
-- uses: sattyamjjain/agent-audit-kit@v0.7.10
+- uses: sattyamjjain/agent-audit-kit@v0.7.11
   id: scan
   with:
     severity: medium
@@ -274,7 +274,7 @@ Three of them read what an install leaves behind, not only what the repository d
 
 Four more judge what a project launches, sandboxes and runs on, and what an editor installed: [launch, sandbox, runtime and extension checks](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/launch-and-runtime-scanners.md).
 
-<!-- test-count:total -->11,976<!-- /test-count --> test functions. 36 CLI commands. Releases are Sigstore-signed,
+<!-- test-count:total -->11,990<!-- /test-count --> test functions. 36 CLI commands. Releases are Sigstore-signed,
 [SLSA-attested](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/verify.md), with a deterministic rule bundle.
 
 Mechanical fix recipes cover <!-- fix-recipe-coverage:count -->280<!-- /fix-recipe-coverage --> of <!-- rule-count:total -->829<!-- /rule-count --> rules
