@@ -1,6 +1,6 @@
 [package]
 name = "agent_audit_kit_lsp"
-version = "0.7.9"
+version = "0.7.10"
 edition = "2021"
 publish = false
 license = "Apache-2.0"

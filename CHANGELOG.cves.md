@@ -18,7 +18,7 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
-## 2026-12-18 (b, unreleased): 15 records the watcher has not filed, 5 pinned by new rules, 1 left to the advisory feed, 4 not reported, 5 out of scope, 4 new rules
+## 2026-12-18 (v0.7.10, b): 15 records the watcher has not filed, 5 pinned by new rules, 1 left to the advisory feed, 4 not reported, 5 out of scope, 4 new rules
 
 The 18 Dec work order names these records, published on 17 and 18 December, none of which the
 watcher has filed. Each is read on 2026-12-18 against NVD's API record (saved unedited under
@@ -125,7 +125,7 @@ tag. Hosted services are out of scope.
 
 CVSS is NVD's CVSS 3.1 score from each record's CNA; the ASF's record gives none.
 
-## 2026-12-18 (unreleased): 43 Langflow records, 10 filed as #1474 to #1483 and 33 the watcher has not filed, 43 pinned by new rules, 4 new rules
+## 2026-12-18 (v0.7.10): 43 Langflow records, 10 filed as #1474 to #1483 and 33 the watcher has not filed, 43 pinned by new rules, 4 new rules
 
 NVD published these 43 records of IBM Langflow OSS on 17 December, from four IBM bulletins of 8 to
 10 December. The watcher filed ten as #1474 to #1483, each titled "pin floor stale" because every

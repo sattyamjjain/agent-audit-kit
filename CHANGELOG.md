@@ -7,9 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.10] - 2026-12-18
+
 ### Added
 
 - AAK-GIT-CONFIG-EXEC-001 reports a git config inside the scanned directory that makes git run a program on git status or git diff: core.fsmonitor set to a command, or a filter or diff driver that a .gitattributes file in the tree applies. It reads the project's own .git/config, nested repositories and git directories behind a gitdir: line. Agentica before 1.6.6 let a prompt-injected agent plant a nested repository with core.fsmonitor set, and the host's git status ran it (CVE-2026-154724, CRITICAL under CVSS 4.0, NVD 17 December 2026). On 0.7.9 a planted core.fsmonitor got no finding, in the project's config or in a nested repository. (#1484)
+
+### Changed
+
+- The bundled feeds are refreshed for this release (`make bundled-feeds`, 2026-12-18): the advisory feed holds 3,844 OSV entries for 648 packages, 899 NVD and 39 launch entries (2.0 MB), the KEV catalog is CISA's 2026.12.17, and the malicious-release feed, refreshed the same day in #1486, checked the 139 packages named by malware advisories since its last check and kept 5, `tencent-pcmgr-mcp` (GHSA-7x2r-9frc-mwc6) among them, 193 entries in all, so AAK-KNOWN-VULN-001, -002 and -003 and AAK-MALICIOUS-RELEASE-001 and -002 may report new findings on a project scanned without `aak update`. (#1487)
 
 ### Security
 
