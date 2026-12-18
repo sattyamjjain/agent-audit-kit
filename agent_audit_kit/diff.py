@@ -4,6 +4,7 @@ import dataclasses
 import subprocess
 from pathlib import Path
 
+from agent_audit_kit._safe_git import safe_git_argv, safe_git_env
 from agent_audit_kit.models import Finding, ScanResult
 
 _GIT_TIMEOUT_SECONDS = 30
@@ -22,11 +23,17 @@ def _git_paths(args: list[str], cwd: Path) -> set[str] | None:
     ``-z`` output is used so a path git would otherwise quote (non-ASCII, a
     double quote, a control character) comes back exactly as the scanners
     record it rather than as a C-style escaped string that matches nothing.
+
+    The scanned repository chooses no program for git to run: its
+    ``core.fsmonitor`` command, filter drivers, external diff and textconv
+    are all turned off (``_safe_git``). A planted fsmonitor or clean filter
+    ran under ``aak scan --diff`` before.
     """
     try:
         proc = subprocess.run(
-            ["git", *args],
+            safe_git_argv(cwd, *args),
             cwd=str(cwd),
+            env=safe_git_env(),
             capture_output=True,
             text=True,
             timeout=_GIT_TIMEOUT_SECONDS,

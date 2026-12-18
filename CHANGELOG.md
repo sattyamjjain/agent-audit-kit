@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - AAK-GIT-CONFIG-EXEC-001 reports a git config inside the scanned directory that makes git run a program on git status or git diff: core.fsmonitor set to a command, or a filter or diff driver that a .gitattributes file in the tree applies. It reads the project's own .git/config, nested repositories and git directories behind a gitdir: line. Agentica before 1.6.6 let a prompt-injected agent plant a nested repository with core.fsmonitor set, and the host's git status ran it (CVE-2026-154724, CRITICAL under CVSS 4.0, NVD 17 December 2026). On 0.7.9 a planted core.fsmonitor got no finding, in the project's config or in a nested repository. (#1484)
 
+### Security
+
+- aak scan --diff, aak suggest --auto-pr and aak evidence create now run git with core.fsmonitor off, every configured filter emptied, hooks off and external diff drivers and textconv skipped, whenever they only read the repository. On 0.7.9, aak scan --diff ran a core.fsmonitor command or a clean filter that the scanned repository's .git/config named, and git diff also ran its post-index-change hook; aak evidence create's git status ran the same core.fsmonitor. --auto-pr's checkout, add, commit and push keep the repository's filters and hooks, since they write the files and the commit those settings exist for. The threat model listed this as a known gap; it now says what --diff still does not cover. (#1484)
+
 ## [0.7.9] - 2026-12-17
 
 ### Added
