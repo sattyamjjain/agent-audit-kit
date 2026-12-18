@@ -18,7 +18,7 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
-## 2026-12-18 (unreleased): a correction, the IoTDB pin takes the score CVE-2026-135747's record now carries
+## 2026-12-18 (v0.7.11): a correction, the IoTDB pin takes the score CVE-2026-135747's record now carries
 
 **`AAK-MCP-IOTDB-CVE-2026-135747-001` is MEDIUM, where it was LOW.** It was pinned on
 2026-11-26 at LOW, the Apache Software Foundation's rating, because NVD's record gave no score.
