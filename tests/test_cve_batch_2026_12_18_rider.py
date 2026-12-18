@@ -119,7 +119,7 @@ def _dry_run(w: Any, ledger: Path, state: Path) -> list[str]:
 
 
 # The second section of the day: `(b, unreleased)` until a release cut writes `(v<version>, b)`.
-_HEADING = re.compile(r"\n## 2026-12-18 \((?:b, unreleased|v\d+\.\d+\.\d+, b)\): 1 record the watcher")
+_HEADING = re.compile(r"\n## 2026-12-18 \((?:b, unreleased|v\d+\.\d+\.\d+, b)\): 1 record, filed as #1493")
 _LABEL = re.compile(r"\((?:b, unreleased|v\d+\.\d+\.\d+, b)\)")
 _IDS = re.compile(r"\b(?:CVE-\d{4}-\d{4,}|GHSA(?:-[0-9a-z]{4}){3})\b")
 _DATED = re.compile(r"\n## (\d{4}-\d{2}-\d{2}) ")
@@ -162,16 +162,16 @@ def _row() -> str:
 def test_the_row() -> None:
     row = _row()
     assert row.startswith(f"| {RIDER} | 7.8 | JetBrains Rider (desktop IDE) | **Out of scope**: ")
-    assert row.rstrip().endswith("| not filed |")
+    assert row.rstrip().endswith("| #1493 |")
     for rule in HOOK_RULES:
         assert f"{rule}" in row, rule
 
 
 def test_the_headings_and_title() -> None:
     headings = [line for line in _section().splitlines() if line.startswith("### ")]
-    assert headings == [f"### {RIDER} (not filed): out of scope"]
+    assert headings == [f"### {RIDER} (#1493): out of scope"]
     assert _LABEL.sub("(LABEL)", _section().splitlines()[1], count=1) == (
-        "## 2026-12-18 (LABEL): 1 record the watcher has not filed, 1 out of scope")
+        "## 2026-12-18 (LABEL): 1 record, filed as #1493, 1 out of scope")
 
 
 def test_the_section_names_no_record_it_does_not_dispose() -> None:
@@ -185,7 +185,8 @@ def test_the_section_states_what_was_read() -> None:
                  "Desktop apps on no registry are out of scope",
                  "An order for a JetBrains version reader under `aak scan --machine`",
                  "plain script on Stop, SubagentStop, Notification, PreCompact or SessionEnd is reported by nothing",
-                 "with this section it files none"):
+                 "with this section it files none",
+                 "The watcher filed it as #1493 at 21:59 UTC the same day, before this section reached `main`"):
         assert text in section, text
 
 
