@@ -148,6 +148,9 @@ _NAMED = 5
 _CVE_RE = re.compile(r"\bCVE-\d{4}-\d{4,}\b")
 # How an INFO finding counts the advisories it does not name.
 _UNNAMED_RE = re.compile(r"; and \d+ more\. ")
+# The rating that ends each advisory's label (`advisory_feed.Advisory.label`): the
+# CVSS 3.x score in group 1, or a rating with no score, which matches with group 1 empty.
+_RATING_RE = re.compile(r"CVSS 3\.x (\d+\.\d)(?=[);])|(?:GitHub|NVD) rates it [A-Z]+|\bunscored\b")
 _LEVEL = {"CRITICAL": Severity.CRITICAL, "HIGH": Severity.HIGH, "MEDIUM": Severity.MEDIUM, "INFO": Severity.INFO}
 
 
@@ -158,6 +161,21 @@ def evidence_cves(evidence: str) -> frozenset[str]:
     if _UNNAMED_RE.search(evidence):
         return frozenset()
     return frozenset(_CVE_RE.findall(evidence))
+
+
+def evidence_scores_low(evidence: str) -> bool:
+    """Whether every advisory a finding of this rule names scores below 4.0 under
+    CVSS 3.x, a LOW score that the feed, having no LOW level, reports at MEDIUM.
+
+    Each advisory is named by `advisory_feed.Advisory.label`, whose last item is its
+    rating: `CVSS 3.x 3.1`, `GitHub rates it MEDIUM`, `NVD rates it MEDIUM` or
+    `unscored`. False when one advisory carries no score (its MEDIUM is the feed's
+    guess, not a LOW score), when CISA's KEV catalog lists one (CRITICAL whatever its
+    score), and for a finding that counts advisories it does not name."""
+    if _UNNAMED_RE.search(evidence) or "; CISA KEV" in evidence:
+        return False
+    scores = _RATING_RE.findall(evidence)
+    return bool(scores) and all(score and float(score) < 4.0 for score in scores)
 
 
 def _files(project_root: Path) -> tuple[list[Path], list[Path], list[Path]]:

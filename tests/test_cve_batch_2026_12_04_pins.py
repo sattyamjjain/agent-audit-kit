@@ -34,7 +34,7 @@ from agent_audit_kit import advisory_feed, nvd_feed
 from agent_audit_kit.engine import run_scan
 from agent_audit_kit.models import Category, Finding, Severity
 from agent_audit_kit.rules.builtin import RULES
-from agent_audit_kit.scanners import mcp_cve_pins_2026_07
+from agent_audit_kit.scanners import known_vulns, mcp_cve_pins_2026_07
 from agent_audit_kit.scanners.known_vulns import evidence_cves
 
 HERE = Path(__file__).parent
@@ -294,21 +294,22 @@ def test_harness_uvx_lockfile_and_npm_twin(tmp_path: Path) -> None:
     assert HARNESS_PIN not in _pin_ids(_package_json(tmp_path / "d", "pydantic-ai-harness", "0.73.0"))
 
 
-@pytest.mark.parametrize(("version", "pinned", "fed"), [
+@pytest.mark.parametrize(("version", "pinned", "held"), [
     ("0.23.0", False, False),
-    ("0.73.0", True, True),    # the LOW pin does not stand the MEDIUM feed finding down
+    ("0.73.0", True, True),    # the feed's MEDIUM, its floor for a 3.7, stands down for the LOW pin
     ("0.74.0", False, False),
 ])
-def test_harness_beside_the_advisory_feed(tmp_path: Path, version: str, pinned: bool, fed: bool) -> None:
+def test_harness_beside_the_advisory_feed(tmp_path: Path, version: str, pinned: bool, held: bool) -> None:
     _cache(HARNESS)
-    findings = run_scan(_uv_lock(tmp_path, "pydantic-ai-harness", version)).findings
-    assert (HARNESS_PIN in {f.rule_id for f in findings}) is pinned
-    assert (HARNESS in _feed(findings)) is fed
+    root = _uv_lock(tmp_path, "pydantic-ai-harness", version)
+    raw = [f for f in known_vulns.scan(root)[0] if HARNESS in evidence_cves(f.evidence)]
+    assert [f.severity for f in raw] == ([Severity.MEDIUM] if held else [])
+    findings = run_scan(root).findings
+    pins = [f for f in findings if f.rule_id == HARNESS_PIN]
+    assert bool(pins) is pinned
+    assert HARNESS not in _feed(findings)
     if pinned:
-        assert _feed(findings)[HARNESS] is Severity.MEDIUM   # the feed's lowest level
-        lines = {f.line_number for f in findings if f.rule_id == HARNESS_PIN or
-                 (f.rule_id == KNOWN and HARNESS in evidence_cves(f.evidence))}
-        assert len(lines) == 1
+        assert [f.line_number for f in pins] == [raw[0].line_number]
 
 
 # ---- Bagel, CVE-2026-138028 (#1298) ---------------------------------------------------------
@@ -409,12 +410,15 @@ def test_pdf_reader_npx_lockfile_and_pypi_twin(tmp_path: Path) -> None:
     ("3.2.0", False, False),
 ])
 def test_pdf_reader_beside_the_advisory_feed(tmp_path: Path, version: str, pinned: bool, fed: bool) -> None:
+    """The feed holds the record at MEDIUM, its floor for a score below 4.0, and stands down on
+    the LOW pin's line, so each release is reported once."""
     _cache(PDF)
-    findings = run_scan(_npm_lock(tmp_path, "@sylphx/pdf-reader-mcp", version)).findings
+    root = _npm_lock(tmp_path, "@sylphx/pdf-reader-mcp", version)
+    raw = [f for f in known_vulns.scan(root)[0] if PDF in evidence_cves(f.evidence)]
+    assert [f.severity for f in raw] == ([Severity.MEDIUM] if fed else [])
+    findings = run_scan(root).findings
     assert (PDF_PIN in {f.rule_id for f in findings}) is pinned
-    assert (PDF in _feed(findings)) is fed
-    if fed:
-        assert _feed(findings)[PDF] is Severity.MEDIUM   # the LOW pin does not stand it down
+    assert PDF not in _feed(findings)
 
 
 # ---- n8n, CVE-2026-137957, -137958 and -137959 (#1295 to #1297): the advisory feed ---------
