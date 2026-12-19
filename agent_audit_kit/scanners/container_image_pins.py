@@ -116,7 +116,8 @@ npm, and GitHub's advisory lists it under no registry. Hermes Agent's gateway im
 `nousresearch/hermes-agent` is tagged by release date (`v2026.8.13`) until v2026.9.24 and by
 version after it.
 Agenta, an LLMOps platform for agents, serves its API as `ghcr.io/agenta-ai/agenta-api`,
-tagged `vX.Y.Z` by release; PyPI's `agenta` is its SDK, which carries no API code. Kiro
+tagged `vX.Y.Z` by release (`X.Y.Z` from 0.62.1 to 0.81.1); PyPI's `agenta` is its SDK, which
+carries no API code. Kiro
 Crew, Amazon's agent orchestration layer for Kiro CLI, ships as wheels from its own
 download site, desktop packages and `ghcr.io/kirodotdev/kirocrew`, tagged `X.Y.Z`; PyPI's
 `kirocrew` is a placeholder with no code. AgentCrew (PyPI) and LangBot (PyPI) have rows
@@ -1492,6 +1493,23 @@ _PINS: tuple[_ImagePin, ...] = (
         "AAK-AGENTA-CVE-2026-142652-001", "Agenta API", "ghcr.io/agenta-ai/agenta-api",
         (0, 122, 5), "from v0.49.0 below v0.122.5", "Fixed in v0.122.5.",
         ("CVE-2026-142652",), introduced=(0, 49, 0),
+    ),
+    # Agenta: CVE-2026-155908 (CRITICAL, GHSA-8vcf-qp96-h3cw), the API took `Authorization:
+    # Access <AGENTA_AUTH_KEY>` as the platform administrator on its admin routes and signed
+    # `Secret` tokens with the same key, and accepted the `replace-me` placeholder there. Read at
+    # the git tags: v0.48.0 ships no env file with the key; v0.49.0's example env files ship
+    # `AGENTA_AUTH_KEY=replace-me`, which the API accepts as the key, the case the advisory
+    # counts as "set to the replace-me placeholder"; v0.78.0 adds the fallback
+    # (`os.getenv("AGENTA_AUTH_KEY") or "replace-me"` in api/oss/src/utils/env.py, 9b455521c2),
+    # so an unset key is that placeholder too; v0.133.2 (fa27d6f2be) reads `or ""` and refuses
+    # a placeholder key at startup. v0.45.3's committed env files carried `change-me`, a value
+    # the record does not name, so tags below v0.49.0 are left out. GHCR tags 0.62.1 to 0.81.1
+    # carry no `v`. AAK-AUTH-PLACEHOLDER-KEY-001 reports the fallback and a kept placeholder in
+    # the project itself. PyPI's `agenta` is the SDK, as above.
+    _ImagePin(
+        "AAK-AGENTA-CVE-2026-155908-001", "Agenta API", "ghcr.io/agenta-ai/agenta-api",
+        (0, 133, 2), "from v0.49.0 below v0.133.2", "Fixed in v0.133.2.",
+        ("CVE-2026-155908",), introduced=(0, 49, 0),
     ),
     # Kiro Crew: CVE-2026-144226 (MEDIUM, GHSA-5q82-hvvc-5gj3), below 0.9.0 the data home's
     # session transcripts, memory and knowledge databases, logs and configuration were created

@@ -1,0 +1,3 @@
+api:
+  env:
+    AUTH_KEY: replace-me

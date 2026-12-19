@@ -206,6 +206,7 @@ _OPTIONAL_SCANNERS: list[tuple[str, str, list[str]]] = [
     ("llm_gateway_config", "LLM gateway configs: LiteLLM proxy keys, weak master key, forwarded-for allow-list", []),
     ("vector_store_deploy", "Vector stores a compose file runs with no authentication on a published port", []),
     ("database_default_creds", "Databases a compose file publishes beyond loopback with a password anyone can guess", []),
+    ("placeholder_key", "Server keys that fall back to a placeholder anyone can read (CVE-2026-155908)", []),
     ("guardrail_config", "NeMo Guardrails configurations with no input or output rail", []),
     # Reads nothing unless `run_scan` is given an org policy with allow or deny lists.
     ("org_policy", ORG_POLICY_SCANNER, ["org_policy", *_HOST_KWARGS]),

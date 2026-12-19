@@ -298,6 +298,9 @@ EXPLICIT: dict[str, dict[str, tuple[str, ...]]] = {
     "AAK-DB-DEFAULT-CRED-001": {
         ATLAS: ("AML.T0055", "AML.T0132"), MAESTRO_FIELD: ("MAESTRO-L2", "MAESTRO-L4"),
     },
+    # A server key that falls back to a placeholder printed in its source or example
+    # env file: an unsecured credential, in the deployment layer.
+    "AAK-AUTH-PLACEHOLDER-KEY-001": {ATLAS: ("AML.T0055",), MAESTRO_FIELD: ("MAESTRO-L4",)},
     # Logging and audit trails.
     "AAK-LOGINJ-001": {MAESTRO_FIELD: ("MAESTRO-L3", "MAESTRO-L5")},
     "AAK-ROUTINE-003": {MAESTRO_FIELD: ("MAESTRO-L3", "MAESTRO-L5")},

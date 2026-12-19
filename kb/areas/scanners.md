@@ -196,6 +196,10 @@ Swift has patterns only: no Swift grammar is both loadable and of known provenan
   is unset, and does not judge `${VAR}`, `$VAR` or `${VAR:?message}`. It reports an empty password only where the
   image starts with one (MySQL's and MariaDB's root with the allow-empty switch set), never for Postgres, which
   refuses it ([why](../decisions/2026-12-13-compose-default-credentials-get-a-class-rule.md)).
+- AAK-AUTH-PLACEHOLDER-KEY-001 reports only words that announce a placeholder (replace-me, changeme), never
+  `secret` or `password`, which stay with AAK-MCP-NOAUTH-DEFAULT; it never reads a template env file
+  (`*.example` and the like) or a function body, and reports an env file once, from its strongest compose
+  loader ([why](../decisions/2026-12-19-placeholder-key-reads-fallbacks-and-loaded-env-files.md)).
 
 ## Reading client files the same way everywhere
 

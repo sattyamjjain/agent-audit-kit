@@ -1688,6 +1688,51 @@
       ],
       "aicm_references": [
         "AIS-07",
+        "IAM-02",
+        "STA-08"
+      ],
+      "atlas_references": [],
+      "auto_fixable": false,
+      "category": "supply-chain",
+      "cosai_mcp_references": [],
+      "cve_references": [
+        "CVE-2026-155908"
+      ],
+      "description": "Agenta (Agenta-AI/agenta), an open-source LLMOps platform for building, evaluating and tracing LLM agents, serves its API as the image `ghcr.io/agenta-ai/agenta-api`. The API takes `Authorization: Access <AGENTA_AUTH_KEY>` as the platform administrator on its `/admin/` routes and signs `Secret` tokens with the same key, and it accepted the `replace-me` placeholder there, so whoever reaches a deployment that kept it resets passwords, creates accounts and API keys, transfers organization ownership and signs `Secret` tokens for any user (CVE-2026-155908, CVSS 4.0 9.3, CVSS 3.1 9.8, CWE-1392, CWE-1188, GHSA-8vcf-qp96-h3cw). Read in the source at the release tags: v0.49.0's example env files ship `AGENTA_AUTH_KEY=replace-me`; v0.78.0 adds the fallback `os.getenv(\"AGENTA_AUTH_KEY\") or \"replace-me\"` in `api/oss/src/utils/env.py`, so an unset key is the placeholder too; v0.133.2 (fa27d6f2be) reads `or \"\"` and refuses a placeholder key at startup. The image's Dockerfile copies `api/oss` into it.",
+      "incident_references": [],
+      "limitations": "Reads image references only: an `image:` value or any other mention of `ghcr.io/agenta-ai/agenta-api:TAG` in YAML (compose files, Kubernetes manifests, MCP configs), a Helm values mapping of `repository` and `tag`, Dockerfile and Containerfile `FROM`, and `docker run` arguments in `*mcp*.json`, `claude_desktop_config.json`, `.gemini/settings.json` and `.continue/config.json` (the last two at the project root). Tags from v0.49.0, where the example env files first ship the placeholder, below v0.133.2 are reported; v0.45.3's env files carried `change-me`, a value the record does not name, and the record and the advisory name no lower bound. `latest` was the v0.133.7 image on 2026-12-19, so it and an untagged reference are not reported. The vendor's compose files name the tag through `AGENTA_API_IMAGE_TAG`, an interpolated tag that states no version, so a deployment is reported only where the tag is written out; `pr-` and `buildcache-` tags state no version either. It reads the tag, not the key a deployment sets: a deployment that set a strong key is reported too, and AAK-AUTH-PLACEHOLDER-KEY-001 reports a key left at the placeholder in the project's own files. The enterprise image `ghcr.io/agenta-ai/internal-ee-agenta-api` is not public and not matched, and PyPI's `agenta`, the SDK, carries no API code and is not read. The record names the product with no package coordinate, so AAK-KNOWN-VULN-001 does not report it. Not an MCP surface. Mirrors under another registry are not matched, and commented-out lines are skipped.",
+      "maestro_references": [
+        "MAESTRO-L3"
+      ],
+      "nist_ai_600_1_references": [
+        "NIST-600-1-12"
+      ],
+      "owasp_agentic_references": [
+        "ASI03",
+        "ASI04"
+      ],
+      "owasp_ast_references": [],
+      "owasp_llm_references": [
+        "LLM03:2025"
+      ],
+      "owasp_mcp_references": [],
+      "reference_provenance": {
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "remediation": "Run `ghcr.io/agenta-ai/agenta-api` v0.133.2 or later, pinned by tag or digest, and set `AGENTA_AUTH_KEY` and `AGENTA_CRYPT_KEY` to long random values (`openssl rand -hex 32`). Until then, set both keys and block `/api/admin/` at the reverse proxy if it is not used, as the advisory suggests.",
+      "rule_id": "AAK-AGENTA-CVE-2026-155908-001",
+      "sarif_name": "AgentaAdminPlaceholderKey",
+      "severity": "critical",
+      "title": "Agenta API image from v0.49.0 below v0.133.2: the admin routes accept the replace-me placeholder as the platform key"
+    },
+    {
+      "adversa_references": [
+        "ADV-SUPPLY-04"
+      ],
+      "aicm_references": [
+        "AIS-07",
         "I&S-04",
         "STA-08"
       ],
@@ -2444,6 +2489,47 @@
       "sarif_name": "AstroMcpSqlInjection",
       "severity": "high",
       "title": "astro-mcp-server SQL injection (CVE-2026-7591, npm 1.1.1 or earlier)"
+    },
+    {
+      "adversa_references": [],
+      "aicm_references": [
+        "IAM-02",
+        "AIS-04"
+      ],
+      "atlas_references": [
+        "AML.T0055"
+      ],
+      "auto_fixable": false,
+      "category": "secret-exposure",
+      "cosai_mcp_references": [],
+      "cve_references": [
+        "CVE-2026-155908"
+      ],
+      "description": "A server key is left at a placeholder anyone can read. In Python, an assignment at a module's top level or in a class body, to a name AAK-MCP-NOAUTH-DEFAULT's secret-name pattern matches (`auth_key`, `API_TOKEN`, `SECRET_KEY`), falls back to a placeholder when its environment variable is unset: `os.getenv(\"AGENTA_AUTH_KEY\") or \"replace-me\"`, or `os.getenv(\"API_TOKEN\", \"changeme\")`. In a compose file, a service's `environment` sets a secret-named key to a placeholder, written out or as a `${VAR:-replace-me}` fallback, or an env file a service loads through `env_file` still holds one. The placeholders are the words that say they are placeholders: `replace-me`, `changeme`, `change-this`, `your-secret-here`, `your-key-here`, `your-token-here`, `placeholder` and their other spellings, compared with the whole value, any case. Whoever has read the source or its example env file holds the key (CWE-1392, CWE-1393 where the key is a password, CWE-1188). Agenta's API before 0.133.2 fell back to `replace-me` for `AGENTA_AUTH_KEY`, its example env files shipped the same value, and a request carrying that key reset passwords, created API keys and transferred organization ownership through the admin routes (CVE-2026-155908). A name holding `auth`, `admin`, `master` or `root` is CRITICAL, any other HIGH; a compose finding is HIGH at most when no service in its compose file publishes a port beyond loopback or runs on the host's network.",
+      "incident_references": [],
+      "limitations": "Reads Python files (`.py`), compose files (YAML with a `services` key) and the env files a compose service names in `env_file`; a Python file over 512,000 bytes and a compose or env file over 1,000,000 bytes are not read. In Python, only a fallback written in the assignment itself is read, as `or` after `os.getenv` or `os.environ.get` (or `getenv` and `environ.get` imported bare) or as their default argument: a fallback built any other way (a helper function, a config loader such as a pydantic `Field(default=...)`, a constant from a constants module) is not followed, and neither is an assignment inside a function. A name the secret-name pattern does not match (`crypt_key`, `signing_key`) and a placeholder outside the word list (`insecure-default`, `todo`) are not reported. An env file no compose file names, a compose `env_file` path or a value that needs a variable with no fallback, an env file named `*.example`, `*.sample`, `*.template` or `*.dist`, a YAML merge key (`<<:`) in a service's `environment`, Kubernetes manifests, Helm values and code in any language but Python are not read.",
+      "maestro_references": [
+        "MAESTRO-L4"
+      ],
+      "nist_ai_600_1_references": [
+        "NIST-600-1-09"
+      ],
+      "owasp_agentic_references": [
+        "ASI03"
+      ],
+      "owasp_ast_references": [],
+      "owasp_llm_references": [],
+      "owasp_mcp_references": [],
+      "reference_provenance": {
+        "atlas_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived"
+      },
+      "remediation": "Require the key: read it with no fallback (`os.environ[\"AGENTA_AUTH_KEY\"]`, or `${AGENTA_AUTH_KEY:?set AGENTA_AUTH_KEY}` in a compose file) and refuse a placeholder at startup, as Agenta 0.133.2 does. Generate each deployment's key (`openssl rand -hex 32`) into an env file that is never committed, and ship example files with an empty value the server refuses.",
+      "rule_id": "AAK-AUTH-PLACEHOLDER-KEY-001",
+      "sarif_name": "ServerKeyPlaceholderFallback",
+      "severity": "critical",
+      "title": "Server key falls back to a placeholder anyone can read"
     },
     {
       "adversa_references": [

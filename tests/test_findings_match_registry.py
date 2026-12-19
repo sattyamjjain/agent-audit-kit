@@ -71,6 +71,11 @@ SEVERITY_OVERRIDE_MODULES = {
         "AAK-DB-DEFAULT-CRED-001 is CRITICAL, the registry's level, for a guessable "
         "superuser and HIGH for a guessable application user"
     ),
+    "placeholder_key.py": (
+        "AAK-AUTH-PLACEHOLDER-KEY-001 is CRITICAL, the registry's level, for a key whose name "
+        "holds auth, admin, master or root, and HIGH for any other key or one in a compose file "
+        "that publishes no port beyond loopback"
+    ),
     "mcp_toolbox_authreq.py": (
         "AAK-MCP-TOOLBOX-AUTHREQ-001 is CRITICAL, the registry's level, where the project "
         "states an affected Toolbox release and HIGH where it states none"
@@ -168,6 +173,7 @@ SEVERITY_OVERRIDE_RULES = {
     "AAK-RUNTIME-ADV-004": {Severity.HIGH, Severity.MEDIUM},
     "AAK-GHA-SECRET-DUMP-001": {Severity.CRITICAL},
     "AAK-DB-DEFAULT-CRED-001": {Severity.HIGH},
+    "AAK-AUTH-PLACEHOLDER-KEY-001": {Severity.HIGH},
     "AAK-MCP-TOOLBOX-AUTHREQ-001": {Severity.HIGH},
     "AAK-KNOWN-VULN-001": {Severity.HIGH, Severity.MEDIUM, Severity.INFO},
     "AAK-KNOWN-VULN-002": {Severity.HIGH, Severity.MEDIUM},

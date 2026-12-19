@@ -188,6 +188,7 @@ SCANNER_SURFACES: dict[str, frozenset[str]] = {
     # Reads nothing without an org policy; under one, `configured_check` passes it in.
     "org_policy": frozenset({"agent-card", "lockfile", "mcp-config", "package-manifest", "server-card"}),
     "pin_drift": frozenset({"aak-config"}),
+    "placeholder_key": frozenset({"container", "env-file", "source-python"}),
     "policy_failopen": frozenset({"source-python"}),
     "policy_truncation": frozenset({"hooks", "source-js", "source-python"}),
     "pq_certs": frozenset({"certificate"}),

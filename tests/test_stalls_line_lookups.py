@@ -119,6 +119,7 @@ from agent_audit_kit.scanners import (
     pq_kex,
     vector_store_deploy,
     database_default_creds,
+    placeholder_key,
 )
 from agent_audit_kit import pq_probe, surfaces
 from agent_audit_kit.output import cbom
@@ -1467,6 +1468,49 @@ def _db_fallbacks(k: int) -> dict[str, str]:
     value = "${A:-p}" * k
     return {"compose.yaml": f"services:\n  db:\n    image: postgres:17\n    environment:\n"
                             f"      POSTGRES_PASSWORD: '{value}'\n    ports: ['5432:5432']\n"}
+
+
+def _placeholder_assignments(k: int) -> dict[str, str]:
+    """`k` secret-named settings, each falling back to a placeholder: a finding each."""
+    return {"settings.py": "import os\n" + "".join(
+        f'TOKEN_{i} = os.getenv("T{i}") or "changeme"\n' for i in range(k))}
+
+
+def _placeholder_or_chain(k: int) -> dict[str, str]:
+    """One key falling back through `k` environment reads before its placeholder."""
+    reads = " or ".join(f'os.getenv("T{i}")' for i in range(k))
+    return {"settings.py": f"import os\nAPI_TOKEN = {reads} or 'changeme'\n"}
+
+
+def _placeholder_classes(k: int) -> dict[str, str]:
+    """`k` settings classes beside each other, a key in each: every class body read once."""
+    return {"settings.py": "import os\n" + "".join(
+        f"class C{i}:\n    auth_key = os.getenv('A{i}') or 'replace-me'\n" for i in range(k))}
+
+
+def _placeholder_env_file(k: int) -> dict[str, str]:
+    """An env file of `k` placeholder keys that one compose service loads: a finding each."""
+    return {"compose.yaml": "services:\n  api:\n    image: x\n    env_file: app.env\n",
+            "app.env": "".join(f"TOKEN_{i}=${{T{i}:-replace-me}}\n" for i in range(k))}
+
+
+def _placeholder_services_one_env_file(k: int) -> dict[str, str]:
+    """`k` services all loading one env file: it is read once, and reported once."""
+    services = "".join(f"  s{i}:\n    image: x\n    env_file: [app.env]\n" for i in range(k))
+    return {"compose.yaml": "services:\n" + services, "app.env": "AUTH_KEY=replace-me\n"}
+
+
+def _placeholder_environment(k: int) -> dict[str, str]:
+    """One service whose `environment` sets `k` keys to a placeholder: a finding each."""
+    entries = "".join(f"      - TOKEN_{i}=${{T{i}:-changeme}}\n" for i in range(k))
+    return {"compose.yaml": "services:\n  api:\n    image: x\n    environment:\n" + entries}
+
+
+def _placeholder_many_compose_files(k: int) -> dict[str, str]:
+    """`k` compose files loading one env file of `k` placeholder keys: `k` findings, each
+    reported once, never once per compose file."""
+    files = {f"d{i}/compose.yaml": "services:\n  a:\n    image: x\n    env_file: ../app.env\n" for i in range(k)}
+    return {**files, "app.env": "".join(f"TOKEN_{i}=changeme\n" for i in range(k))}
 
 
 def _db_nested_fallbacks(k: int) -> dict[str, str]:
@@ -3420,6 +3464,14 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "compose-many-database-services": (database_default_creds.scan, _db_services, 600, True),
     "compose-database-many-fallbacks": (database_default_creds.scan, _db_fallbacks, 2_000, False),
     "compose-database-nested-fallbacks": (database_default_creds.scan, _db_nested_fallbacks, 2_000, False),
+    "placeholder-key-assignments": (placeholder_key.scan, _placeholder_assignments, 1_000, True),
+    "placeholder-key-or-chain": (placeholder_key.scan, _placeholder_or_chain, 1_000, False),
+    "placeholder-key-classes": (placeholder_key.scan, _placeholder_classes, 1_000, True),
+    "placeholder-key-env-file": (placeholder_key.scan, _placeholder_env_file, 1_000, True),
+    "placeholder-key-services-one-env-file": (
+        placeholder_key.scan, _placeholder_services_one_env_file, 1_000, False),
+    "placeholder-key-environment": (placeholder_key.scan, _placeholder_environment, 1_000, True),
+    "placeholder-key-many-compose-files": (placeholder_key.scan, _placeholder_many_compose_files, 100, True),
     "nemo-many-flows": (guardrail_config.scan, _nemo_flows, 2_000, False),
     "nemo-nested-configs": (guardrail_config.scan, _nemo_nested, 15, True),
     "nemo-many-siblings": (guardrail_config.scan, _nemo_siblings, 100, False),

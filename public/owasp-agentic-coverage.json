@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
-  "last_updated": "2026-12-18T20:27:19Z",
+  "last_updated": "2026-12-19T09:12:38Z",
   "aak_version": "0.7.11",
-  "rule_count": 829,
+  "rule_count": 831,
   "coverage": [
     {
       "asi_id": "ASI01",
@@ -2782,7 +2782,7 @@
     {
       "asi_id": "ASI03",
       "title": "Identity and Privilege Abuse",
-      "rule_density": 266,
+      "rule_density": 268,
       "detection": [
         {
           "mode": "static",
@@ -2928,6 +2928,18 @@
           ]
         },
         {
+          "id": "AAK-AGENTA-CVE-2026-155908-001",
+          "severity": "critical",
+          "cve_references": [
+            "CVE-2026-155908"
+          ],
+          "aicm_references": [
+            "AIS-07",
+            "IAM-02",
+            "STA-08"
+          ]
+        },
+        {
           "id": "AAK-AGENTZERO-CVE-2026-138389-001",
           "severity": "high",
           "cve_references": [
@@ -2955,6 +2967,17 @@
             "CVE-2026-147579"
           ],
           "aicm_references": []
+        },
+        {
+          "id": "AAK-AUTH-PLACEHOLDER-KEY-001",
+          "severity": "critical",
+          "cve_references": [
+            "CVE-2026-155908"
+          ],
+          "aicm_references": [
+            "AIS-04",
+            "IAM-02"
+          ]
         },
         {
           "id": "AAK-AUTH-PREFIX-001",
@@ -5728,7 +5751,7 @@
     {
       "asi_id": "ASI04",
       "title": "Agentic Supply Chain Vulnerabilities",
-      "rule_density": 482,
+      "rule_density": 483,
       "detection": [
         {
           "mode": "static",
@@ -5805,6 +5828,18 @@
           "aicm_references": [
             "AIS-07",
             "DSP-17",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-AGENTA-CVE-2026-155908-001",
+          "severity": "critical",
+          "cve_references": [
+            "CVE-2026-155908"
+          ],
+          "aicm_references": [
+            "AIS-07",
+            "IAM-02",
             "STA-08"
           ]
         },

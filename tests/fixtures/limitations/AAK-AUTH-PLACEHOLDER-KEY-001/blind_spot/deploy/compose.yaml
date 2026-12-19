@@ -1,0 +1,14 @@
+# An env file named only through a variable with no fallback, a template, and a YAML
+# merge key in `environment`: none is read.
+x-env: &env
+  AUTH_KEY: replace-me
+services:
+  api:
+    image: example.invalid/api:1
+    env_file:
+      - ${ENV_FILE}
+      - api.env.example
+    environment:
+      <<: *env
+    ports:
+      - "8080:8080"
