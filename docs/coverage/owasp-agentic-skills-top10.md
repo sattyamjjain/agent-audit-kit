@@ -33,6 +33,12 @@ Taxonomy version: **1.0 (2026)** (an OWASP incubator project). Coverage is parti
 | **AST09** | No Governance | none | 0 | organisational: out of scope | — |
 | **AST10** | Cross-Platform Reuse | 1-2 | 1 | static | `AAK-AST10-001` |
 
+## What the rules alone catch
+
+On the held-out split of MaliciousSkillBench, AAK's rules with no model flagged 280 of 839 malicious skills at HIGH or above (33.4%, 95% interval 30.3% to 36.6%), and 119 of 545 benign ones (21.8%, 95% interval 18.6% to 25.5%). At MEDIUM or above they flagged 691 of 839 malicious and 447 of 545 benign, so that floor does not tell the two apart. One run on 2026-12-19, of AAK 0.7.12, untuned: no rule was changed for this split. The figures describe the split's three sources, not malicious skills in general ([method and per-source figures](https://github.com/sattyamjjain/agent-audit-kit/blob/main/benchmarks/neutral/msb/RESULTS.md)).
+
+`--llm-scan` is the opt-in for this class: it sends each `SKILL.md`'s description and instructions to a model you choose, and a skill it could not analyze is reported as not analyzed (AAK-LLM-002), never as clean. Its one evaluation so far is on MCP tool descriptions, not skills: MCPTox, run on 2026-10-20 against AAK 0.6.23 ([results](https://github.com/sattyamjjain/agent-audit-kit/blob/main/benchmarks/llm_scan_eval/RESULTS.md)). No figure for it on skills exists yet.
+
 ## Detection labels
 
 Each entry, split into the parts AAK can and cannot judge, with one label per part. An opt-in part names the rules that need the mode.

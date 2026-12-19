@@ -230,6 +230,14 @@ Reading the corpus needs `pyarrow`, a benchmark-only dependency; `make neutral-m
 neither it nor the cache for its offline part, and re-runs the scan (about 2.5 minutes) when both
 are there.
 
+The README (under What we measured) and the Agentic Skills coverage page (`What the rules alone
+catch`, written by `scripts/gen_coverage.py` from the `headline` block) quote the HIGH-floor recall
+and benign flag rate with their denominators and run date, and say the MEDIUM floor does not tell
+malicious from benign. Both name `--llm-scan` as the opt-in for the class and date its one
+evaluation, on MCPTox tool descriptions (`LLM_EVAL_RUN` in the generator); there is no skills
+figure for it until a run that R5 allows. `tests/test_rules_only_limits.py` holds both texts to
+`results.json`, so a new run moves them in the same PR.
+
 ## Neutral shootout (mcp-scanner-shootout)
 
 - `benchmarks/neutral/shootout/` runs AAK 0.7.0 on the shootout's two frozen corpora exactly as
