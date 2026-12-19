@@ -9,8 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- AAK starts git, gh and a `--live` server's command from the absolute path it finds in PATH's absolute directories, and taskkill from the Windows system folder, never by a bare program name. An empty or relative PATH entry is skipped. With no git in an absolute PATH directory, `scan --diff`, `evidence create` and `suggest --auto-pr` read git as missing.
-- The GitHub Action's bridge (`entrypoint.sh`) runs each of its Python helpers with `python3 -I`, so they import only the image's installed modules.
+- AAK starts git, gh and a `--live` server's command from the absolute path it finds in PATH's absolute directories, and taskkill from the Windows system folder, never by a bare program name. An empty or relative PATH entry is skipped. With no git in an absolute PATH directory, `scan --diff`, `evidence create` and `suggest --auto-pr` read git as missing. (#1515)
+- The GitHub Action's bridge (`entrypoint.sh`) runs each of its Python helpers with `python3 -I`, so they import only the image's installed modules. (#1515)
 
 ## [0.7.12] - 2026-12-19
 
