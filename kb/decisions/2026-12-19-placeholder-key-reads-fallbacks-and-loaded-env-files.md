@@ -17,6 +17,8 @@ compose service names it in `env_file`, never a `*.example`, `*.sample`, `*.temp
 file, and reports each env file once, from the first compose file that publishes a port beyond
 loopback, else the first that loads it. CRITICAL needs a name holding auth, admin, master or root
 and, in the deploy arm, a published port.
+AAK-MCP-NOAUTH-DEFAULT, which now reads `.env` and `.env.*` files (item 2 of the same order), skips
+the same template endings, `_helpers.ENV_TEMPLATE_SUFFIXES`.
 
 Why: the order set the word list, the template rule and the severities. A settings file that falls
 back to `secret` in development is common enough that reporting it with no MCP context would bury

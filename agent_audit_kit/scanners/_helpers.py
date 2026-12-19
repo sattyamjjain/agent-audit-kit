@@ -3446,3 +3446,17 @@ PLACEHOLDER_SECRET_WORDS: frozenset[str] = frozenset({
     "placeholder",
 })
 
+
+#: Endings of an env file kept as a template for people to copy (`.env.example`,
+#: `env.oss.gh.example`): the vendor's documentation, never a deployment, so the rules
+#: that read env files for a live key skip them.
+ENV_TEMPLATE_SUFFIXES: tuple[str, ...] = (".example", ".sample", ".template", ".dist")
+
+
+def is_env_file_name(name: str) -> bool:
+    """`.env`, `.env.<anything>` (`.env.local`) or `<anything>.env` (`prod.env`).
+
+    `Path(".env").suffix` is "", so a reader that keeps files by suffix skips the most
+    common env file of all; ask this instead.
+    """
+    return name == ".env" or name.startswith(".env.") or name.endswith(".env")

@@ -35,7 +35,10 @@ from typing import Any, Callable
 
 from agent_audit_kit.models import Finding
 from agent_audit_kit.scanners._helpers import (
+    ENV_TEMPLATE_SUFFIXES,
+    PLACEHOLDER_SECRET_WORDS,
     in_skip_dir,
+    is_env_file_name,
     make_finding,
     parse_python,
     read_text_refusing,
@@ -62,7 +65,7 @@ _WEAK_SECRET_VALUES = frozenset({
     "", "changeme", "change-me", "change_me", "secret", "password", "passwd",
     "admin", "default", "token", "test", "placeholder", "xxx", "none",
     "your-secret-here", "your_secret_here", "your-token-here", "example",
-})
+}) | PLACEHOLDER_SECRET_WORDS
 _WARN_CALL_RE = re.compile(r"warn|warning|getLogger|logger|print|console\.warn", re.IGNORECASE)
 # Non-loopback bind: 0.0.0.0, [::], or a quoted "::" — NOT a bare `::` (which
 # also appears in GitHub Actions `::group::` syntax, slices, C++ scope, etc.).
@@ -358,9 +361,15 @@ def _scan_python(text: str, path: Path) -> list[tuple[int, str]]:
 # Config (JSON / YAML / env / TOML) — placeholder secret + non-loopback bind
 # ---------------------------------------------------------------------------
 
-_WEAK_CFG_WORDS = (
-    r"changeme|change-me|change_me|secret|password|admin|default|placeholder"
-    r"|xxx|example|token|test"
+_BASE_CFG_WORDS = (
+    "changeme", "change-me", "change_me", "secret", "password", "admin", "default", "placeholder",
+    "xxx", "example", "token", "test",
+)
+# AAK-AUTH-PLACEHOLDER-KEY-001's words join them, escaped: each is one more literal
+# alternative at the value's fixed position, so the notes below still hold.
+_WEAK_CFG_WORDS = "|".join(
+    re.escape(word) for word in
+    (*_BASE_CFG_WORDS, *sorted(PLACEHOLDER_SECRET_WORDS - set(_BASE_CFG_WORDS), key=lambda w: (-len(w), w)))
 )
 # The key is matched only from the start of its `[\w-]` run, and the secret word
 # is found by a lookahead before the run is consumed once. `[\w-]*WORD[\w-]*`
@@ -512,7 +521,13 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     scanned_files: set[str] = set()
 
     for path in project_root.rglob("*"):
-        if path.suffix not in _PY_SUFFIXES + _CONFIG_SUFFIXES:
+        # A file named `.env` has no suffix in Python's eyes, so it was skipped while
+        # `prod.env` was read; `.env.local` and the like are deployments too, the
+        # `.example`-style templates are not.
+        name = path.name
+        is_python = path.suffix in _PY_SUFFIXES
+        if not (is_python or path.suffix in _CONFIG_SUFFIXES or (
+                is_env_file_name(name) and not name.lower().endswith(ENV_TEMPLATE_SUFFIXES))):
             continue
         if in_skip_dir(path, project_root):
             continue
@@ -526,7 +541,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
             continue
 
         hits: list[tuple[int, str]] = []
-        if path.suffix in _PY_SUFFIXES:
+        if is_python:
             with refusing_overflow(path):
                 hits = _scan_python(text, path)
         else:

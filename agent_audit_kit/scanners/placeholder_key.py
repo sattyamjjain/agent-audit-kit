@@ -47,6 +47,7 @@ from yaml.nodes import MappingNode, Node, ScalarNode, SequenceNode
 from agent_audit_kit.models import Finding, Severity
 from agent_audit_kit.scanners._helpers import (
     CONFIG_MAX_BYTES,
+    ENV_TEMPLATE_SUFFIXES,
     PLACEHOLDER_SECRET_WORDS,
     SOURCE_MAX_BYTES,
     compose_yaml_all,
@@ -68,7 +69,6 @@ _WORD_RE = re.compile(
 )
 _ENV_CALLS = frozenset({"os.getenv", "os.environ.get", "getenv", "environ.get"})
 _YAML_SUFFIXES = (".yml", ".yaml")
-_TEMPLATE_SUFFIXES = (".example", ".sample", ".template", ".dist")
 
 
 def _is_placeholder(value: str) -> bool:
@@ -335,7 +335,7 @@ class _Reader:
         resolved = resolve(written)
         if resolved is None or not resolved.strip():
             return None
-        if resolved.strip().lower().endswith(_TEMPLATE_SUFFIXES):
+        if resolved.strip().lower().endswith(ENV_TEMPLATE_SUFFIXES):
             return None
         path = Path(os.path.normpath(compose_dir / resolved.strip()))
         if path in self.cache:

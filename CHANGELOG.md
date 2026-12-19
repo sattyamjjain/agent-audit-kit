@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - AAK-AUTH-PLACEHOLDER-KEY-001 reports a server key that falls back to a placeholder anyone can read, such as os.getenv("AGENTA_AUTH_KEY") or "replace-me", and an env file that a compose service loads with such a key still at its placeholder. Agenta 0.133.1 did both. Its API fell back to replace-me when AGENTA_AUTH_KEY was unset, its example env file shipped replace-me, and a request carrying that key could reset passwords and take over an organization through the admin routes (CVE-2026-155908, CRITICAL under CVSS 4.0, NVD 18 December 2026). On 0.7.11, Agenta 0.133.1's env.py and an env file copied from its example got no finding on that key. The rule is CRITICAL for a name holding auth, admin, master or root, and HIGH at most for an env file no service in its compose file publishes beyond loopback. (#1497)
 
+### Fixed
+
+- AAK-MCP-NOAUTH-DEFAULT now reads a file named .env, and .env.local and the like. It read prod.env and skipped .env, because Python gives that name no suffix, so a placeholder secret in a project's .env beside a 0.0.0.0 bind got no finding while its limitations said .env files are read. Templates such as .env.example are still not read. replace-me and the other placeholder words AAK-AUTH-PLACEHOLDER-KEY-001 reads now count as placeholders there too. (#1497)
+
 ### Security
 
 - AAK-AGENTA-CVE-2026-155908-001 (CRITICAL): the `ghcr.io/agenta-ai/agenta-api` image from v0.49.0 below v0.133.2, the Agenta flaw described under Added. The range starts at v0.49.0, whose example env files first ship replace-me, a case the advisory names, not at v0.78.0, where the fallback arrives. PyPI's `agenta` is the SDK and carries no API code, so it is not pinned. (#1497)
