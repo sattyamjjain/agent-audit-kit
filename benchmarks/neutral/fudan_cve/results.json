@@ -38,6 +38,9 @@
       "unit": "servers",
       "numerator": null,
       "denominator": null,
+      "value": null,
+      "ci_low": null,
+      "ci_high": null,
       "held_out": true,
       "tuned": true,
       "note": "the paper names no affected server and no artifact exists; a request to the authors is parked"
@@ -51,6 +54,9 @@
       "unit": "servers",
       "numerator": null,
       "denominator": null,
+      "value": null,
+      "ci_low": null,
+      "ci_high": null,
       "held_out": true,
       "tuned": false,
       "note": "the paper names no affected server and no artifact exists; a request to the authors is parked"
