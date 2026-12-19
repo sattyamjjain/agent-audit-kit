@@ -1,7 +1,10 @@
 # Show HN draft
 
 **Title (≤80 chars):**
-> Show HN: We scanned 500 MCP servers for 2026 CVEs — here's the leaderboard
+> Show HN: We grade 141 public MCP servers every week. Here's the leaderboard
+
+141 is the 2026-12-15 snapshot. Read the latest total from the site's
+`data/history.json` before you post, here and in the first comment.
 
 **URL:**
 > https://sattyamjjain.github.io/agent-audit-kit/ (the index, not the repo)
@@ -14,21 +17,20 @@
 
 > Hi HN, maintainer here.
 >
-> Why this exists: MCP — Anthropic's Model Context Protocol — has turned
-> into the lingua franca for AI-agent tool calls. 10,000+ servers now,
-> 30+ CVEs filed in Jan–Feb 2026 alone. 82% of a 2,614-server survey had
-> path traversal issues. 36.7% of a separate 7,000-server survey had SSRF.
-> Snyk bought Invariant Labs in June 2025 and owns "scan your MCP
-> pipeline" commercially, but nothing open-source gave you **compliance-
-> evidence output** — SARIF + OWASP MCP Top 10 + EU AI Act Article 15
-> + SOC 2 + ISO 27001 / 42001 + HIPAA + NIST AI RMF in one scan.
+> Why this exists: MCP, Anthropic's Model Context Protocol, is now the
+> common way AI agents call tools, and new CVEs against MCP servers keep
+> coming. Snyk bought Invariant Labs in June 2025 and owns "scan your MCP
+> pipeline" commercially. I wanted an open-source scanner that runs offline
+> and gives compliance evidence from the same scan: SARIF, OWASP MCP Top 10,
+> EU AI Act Article 15, SOC 2, ISO 27001 / 42001, HIPAA and NIST AI RMF.
 >
-> agent-audit-kit is that. 833 deterministic rules. Zero cloud
-> dependencies, no auth required. Apache-2.0.
+> agent-audit-kit is that. It gives the same findings for the same input
+> on every run, with no cloud and no account. Apache-2.0.
 >
-> The leaderboard: we run the scanner weekly against 500 public MCP
-> servers and publish per-server grade cards. Findings are embargoed
-> 90 days per our disclosure policy. The goal is to apply the same
+> The leaderboard: every week we scan the public MCP servers a GitHub crawl
+> finds (141 in the 2026-12-15 snapshot) and publish a grade card for each.
+> Rule-level detail stays private until 90 days after we notify the
+> maintainer, or until they ship a fix. The goal is to apply the same
 > "npm audit" public-feedback pressure to the MCP ecosystem.
 >
 > Happy to answer anything — rules, scoring, the 2026 CVE wave, why
@@ -43,21 +45,27 @@
   runs are reproducible. public CVE-response ledger we maintain.
 - **"Does it use an LLM?"**
   → No. The moat is deterministic rules. We keep an optional
-  `--llm-scan` flag for semantic tool-description checks, but the core
-  833 detection rules are regex + AST patterns that run in <50 ms on a normal
-  project.
+  `--llm-scan` flag for semantic tool-description checks, but a default
+  scan runs no model: config checks, patterns, version pins for known
+  CVEs and data flow through tool handlers.
 - **"What's your false-positive rate?"**
-  → We scan 500 public MCP servers weekly. Ground-truth is unknown
-  for most of them. The published index includes per-finding detail
-  so maintainers can challenge — we update rules, not findings.
+  → We publish it. On a benign slice of 535 public MCP configs, AAK raised
+  one HIGH/CRITICAL finding, and the hand check found it correct. So the
+  rate is 0/1 = 0.0%, Wilson 95% CI [0.0%, 79.3%], wide because there is
+  only one finding. Method and verdicts: benchmarks/false_positive/RESULTS.md.
+  Maintainers get the rule-level detail first and can challenge it; we
+  update rules, not findings.
 - **"Why not upstream to Snyk?"**
-  → Snyk's scanner is not OSS. Our rule bundles are Sigstore-signed
-  and downloadable (`rules.json`), so enterprise users can pin +
-  verify without a vendor account.
+  → Snyk Agent Scan is open source too (Apache-2.0), but it needs a
+  SNYK_TOKEN and sends server configs and tool descriptions to Snyk's API.
+  AAK needs neither. Our rule bundles are Sigstore-signed and downloadable
+  (`rules.json`), so enterprise users can pin + verify without a vendor
+  account.
 - **"Where does the rule set come from?"**
-  → NVD keyword feed for the `CVE-*-*` specific rules (see
-  CHANGELOG.cves.md). OWASP MCP Top 10 and OWASP Agentic 2026 for the
-  general rules. MCP spec 2025-11-25 for OAuth 2.1 requirements.
+  → A watcher reads NVD and OSV for the agent and MCP packages we track,
+  and every CVE we turn into a rule is logged in CHANGELOG.cves.md. OWASP
+  MCP Top 10 and OWASP Agentic 2026 for the general rules. The MCP
+  authorization spec (2025-11-25 and 2026-07-28) for the OAuth rules.
 - **"Why deterministic?"**
   → Three reasons. (1) Reproducible CI. (2) No data leaves the repo
   — important for defense, finance, healthcare. (3) Auditor
