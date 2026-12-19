@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "docs-oauth": {
+      "url": "https://mcp.example.invalid/mcp",
+      "oauth": {"clientId": "docs-client"}
+    },
+    "docs-v2": {
+      "url": "https://mcp.example.invalid/mcp/v2",
+      "headers": {"X-Docs-Key": "${DOCS_KEY}"}
+    }
+  }
+}
