@@ -1,0 +1,59 @@
+{
+  "_comment": "W4 part c of the programme order of 19 Dec 2026. No run has been made: the paper names no affected server. This file records the waiting state, the paper's CVE table as the paper states it, and the SHA-256 of RESULTS.md's pre-registered analysis plan. benchmarks/neutral/fudan_cve/check.py holds it and RESULTS.md to each other. Names no server.",
+  "schema": 1,
+  "corpus": "fudan_cve",
+  "status": "waiting",
+  "checked_date": "2026-12-19",
+  "reason": "The paper names neither its 38 affected servers nor their versions, commits or snapshot dates, and no artifact was found. MCPZoo, the dataset they come from, is available only by request with a faculty endorsement, and its terms forbid redistribution and commercial use. A request to the authors is drafted and parked, not sent.",
+  "source": {
+    "paper": "arXiv 2607.11086",
+    "version": "v1",
+    "submitted": "2026-07-13",
+    "url": "https://arxiv.org/abs/2607.11086",
+    "table": "Appendix D, Table 10",
+    "paper_license": "CC BY-NC-ND 4.0",
+    "affected_servers": 38
+  },
+  "cves": [
+    {"cve": "CVE-2025-53818", "affected_servers": 14, "risk_type": "Command Injection", "severity": "HIGH", "cvss": 8.9},
+    {"cve": "CVE-2025-66580", "affected_servers": 1, "risk_type": "Code Execution", "severity": "CRITICAL", "cvss": 9.6},
+    {"cve": "CVE-2025-68669", "affected_servers": 1, "risk_type": "Code Execution", "severity": "CRITICAL", "cvss": 9.6},
+    {"cve": "CVE-2026-22793", "affected_servers": 1, "risk_type": "Code Execution", "severity": "CRITICAL", "cvss": 9.6},
+    {"cve": "CVE-2026-25546", "affected_servers": 9, "risk_type": "Command Injection", "severity": "HIGH", "cvss": 7.8},
+    {"cve": "CVE-2026-25650", "affected_servers": 12, "risk_type": "Credential Leakage", "severity": "MEDIUM", "cvss": 6.6},
+    {"cve": "CVE-2026-27825", "affected_servers": 8, "risk_type": "Credential Leakage", "severity": "HIGH", "cvss": 8.0},
+    {"cve": "CVE-2026-33946", "affected_servers": 1, "risk_type": "Code Execution", "severity": "HIGH", "cvss": 8.2},
+    {"cve": "CVE-2026-33980", "affected_servers": 6, "risk_type": "Prompt Injection", "severity": "HIGH", "cvss": 8.3},
+    {"cve": "CVE-2026-39884", "affected_servers": 14, "risk_type": "Command Injection", "severity": "HIGH", "cvss": 8.3}
+  ],
+  "plan_heading": "Analysis plan (pre-registered)",
+  "plan_sha256": "02d21c78dcb692f8518bc719aa61e17a4a1fa34bfb14891abd2b2cd51de8958a",
+  "summary_rows": [
+    {
+      "corpus": "Fudan CVE ground truth (arXiv 2607.11086)",
+      "metric": "affected servers detected (recall), CVE pins on",
+      "status": "waiting",
+      "run_date": null,
+      "n": null,
+      "unit": "servers",
+      "numerator": null,
+      "denominator": null,
+      "held_out": true,
+      "tuned": true,
+      "note": "the paper names no affected server and no artifact exists; a request to the authors is parked"
+    },
+    {
+      "corpus": "Fudan CVE ground truth (arXiv 2607.11086)",
+      "metric": "affected servers detected (recall), CVE pins off",
+      "status": "waiting",
+      "run_date": null,
+      "n": null,
+      "unit": "servers",
+      "numerator": null,
+      "denominator": null,
+      "held_out": true,
+      "tuned": false,
+      "note": "the paper names no affected server and no artifact exists; a request to the authors is parked"
+    }
+  ]
+}
