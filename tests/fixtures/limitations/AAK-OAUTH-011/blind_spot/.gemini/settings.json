@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "docs": {
+      "httpUrl": "https://mcp.example.invalid/mcp",
+      "oauth": {"enabled": true, "clientId": "docs-client"}
+    }
+  }
+}

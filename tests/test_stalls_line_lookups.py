@@ -221,6 +221,39 @@ def _full_servers(k: int) -> dict[str, str]:
         "type": "sse"} for i in range(k)}})}
 
 
+def _oauth_key_servers(k: int) -> dict[str, str]:
+    """AAK-OAUTH-011: servers that set up OAuth and send a fixed credential header too."""
+    return {".mcp.json": _js({"mcpServers": {f"s{i}": {
+        "type": "http", "url": f"https://h{i}.example.invalid/mcp",
+        "headers": {"Authorization": "Bearer ${TOKEN}"}, "oauth": {"clientId": f"c{i}"}} for i in range(k)}})}
+
+
+def _oauth_same_url_servers(k: int) -> dict[str, str]:
+    """AAK-OAUTH-011: one entry sets up OAuth and every other at its URL sends a key; each
+    looks the URL up once, never by comparing against every other entry."""
+    servers: dict[str, object] = {f"s{i}": {"type": "http", "url": "https://H.example.invalid/mcp/",
+                                            "headers": {"X-Acme-Key": "${K}"}} for i in range(k)}
+    # Last, so a search through the entries for the OAuth one walks them all.
+    servers["auth"] = {"type": "http", "url": "https://h.example.invalid/mcp", "oauth": {"clientId": "c"}}
+    return {".mcp.json": _js({"mcpServers": servers})}
+
+
+def _oauth_many_headers(k: int) -> dict[str, str]:
+    """AAK-OAUTH-011: one entry with many credential headers reports one finding, its
+    evidence naming the first header and counting the rest."""
+    headers = {f"X-Svc{i}-Key": "${K}" for i in range(k)}
+    return {".mcp.json": _js({"mcpServers": {"s": {"type": "http", "url": "https://h.example.invalid/mcp",
+                                                   "headers": headers, "oauth": {"clientId": "c"}}}})}
+
+
+def _oauth_long_urls(k: int) -> dict[str, str]:
+    """AAK-OAUTH-011: long URLs ending in many slashes, compared after one strip each."""
+    url = "https://h.example.invalid/" + "a/" * (20 * k)
+    return {".mcp.json": _js({"mcpServers": {
+        "a": {"type": "http", "url": url, "oauth": {"clientId": "c"}},
+        "b": {"type": "http", "url": url + "/" * (20 * k), "headers": {"Authorization": "${T}"}}}})}
+
+
 def _gemini_servers(k: int) -> dict[str, str]:
     """`_full_servers` in Gemini CLI's settings, each URL given as `httpUrl`."""
     return {".gemini/settings.json": _js({"mcpServers": {f"fetch-s{i}": {
@@ -2305,6 +2338,12 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     # Rows 7 and 8: 2,000 servers took 10 s and 7.6 s.
     "servers-mcp-config": (mcp_config.scan, _full_servers, 200, True),
     "servers-transport": (transport_security.scan, _full_servers, 200, True),
+    # AAK-OAUTH-011, before it was released: a pass over the map's entries, a dict lookup
+    # per entry for another at the same URL, one finding per entry with a short evidence.
+    "oauth-static-key-servers": (mcp_config.scan, _oauth_key_servers, 200, True),
+    "oauth-static-key-same-url": (mcp_config.scan, _oauth_same_url_servers, 200, True),
+    "oauth-static-key-headers": (mcp_config.scan, _oauth_many_headers, 1_000, False),
+    "oauth-static-key-long-urls": (mcp_config.scan, _oauth_long_urls, 500, False),
     # The same servers as Gemini CLI's `httpUrl` and Goose's YAML `extensions`, before
     # either was read: each server is copied once into the shape the rules read.
     "servers-gemini-mcp-config": (mcp_config.scan, _gemini_servers, 200, True),

@@ -5,6 +5,7 @@ import json
 import re
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit, urlunsplit
 
 from agent_audit_kit import surfaces
 from agent_audit_kit.discovery import GOOSE_YAML_CONFIGS, MCP_SERVER_CONFIGS
@@ -326,6 +327,93 @@ def _server_declares_auth(headers: Any) -> bool:
             return True
     return False
 
+
+# --- AAK-OAUTH-011: a fixed credential header on a server its config sets up OAuth for -----
+# Claude Code's `.mcp.json` takes `"oauth": {"clientId": ..., "callbackPort": ...}` on an http
+# entry (code.claude.com/docs/en/mcp, "Use pre-configured OAuth credentials"); Gemini CLI takes
+# an `oauth` object with `enabled` and an `authProviderType` (docs/tools/mcp-server.md), and
+# merges the config's `headers` into every request, setting `Authorization` from OAuth only once
+# it holds a token (`createTransport` in packages/core/src/tools/mcp-client.ts).
+
+
+def _sets_up_oauth(server_cfg: dict[str, Any]) -> bool:
+    """Whether an entry sets up OAuth: an `oauth` object that is not empty and whose
+    `enabled` is not `false`, or a Gemini CLI `authProviderType`."""
+    oauth = server_cfg.get("oauth")
+    if isinstance(oauth, dict) and oauth and oauth.get("enabled") is not False:
+        return True
+    provider = server_cfg.get("authProviderType")
+    return isinstance(provider, str) and bool(provider.strip())
+
+
+def _fixed_credential_headers(headers: Any) -> list[str]:
+    """The credential headers AAK-MCP-001 recognises that carry a value, in file order.
+
+    Unlike that rule, a literal and a reference both count: either is fixed for as long
+    as the config (or the variable it names) is. `X-PAYMENT` pays for access and names
+    no caller, so it is left out, as are the CSRF token headers."""
+    if not isinstance(headers, dict):
+        return []
+    names: list[str] = []
+    for name, value in headers.items():
+        lname = str(name).lower()
+        if not isinstance(value, str) or not value.strip():
+            continue
+        if lname in _KNOWN_AUTH_HEADERS or (
+            lname != "x-payment"
+            and not _NON_AUTH_TOKEN_HEADERS.match(lname)
+            and _CUSTOM_AUTH_HEADER_RE.match(lname)
+        ):
+            names.append(str(name))
+    return names
+
+
+def _same_server_url(url: str) -> str:
+    """A URL as two entries name one server: scheme and host lowercased, no fragment and
+    no trailing slash on the path. A URL `urlsplit` refuses is compared as written."""
+    text = url.strip()
+    try:
+        parts = urlsplit(text)
+    except ValueError:
+        return text
+    return urlunsplit((parts.scheme.lower(), parts.netloc.lower(), parts.path.rstrip("/"), parts.query, ""))
+
+
+def _check_static_key_with_oauth(
+    servers: dict[Any, Any], rel_path: str,
+) -> list[tuple[Finding, object, str | None]]:
+    """AAK-OAUTH-011 over one server map: an entry with a URL that sends a fixed credential
+    header while it, or another entry of the map at the same URL, sets up OAuth. One
+    finding per entry, on its first such header's line, naming that header and counting
+    the rest, so a server with thousands of headers costs one short line of evidence."""
+    remote: list[tuple[str, dict[str, Any], str]] = []
+    oauth_at: dict[str, str] = {}
+    for server_name, cfg in servers.items():
+        if not isinstance(cfg, dict):
+            continue
+        url = _as_str(cfg.get("url", ""))
+        if not url.strip():
+            continue
+        name, where = str(server_name), _same_server_url(url)
+        remote.append((name, cfg, where))
+        if _sets_up_oauth(cfg):
+            oauth_at.setdefault(where, name)
+    found: list[tuple[Finding, object, str | None]] = []
+    for name, cfg, where in remote:
+        headers = _fixed_credential_headers(cfg.get("headers"))
+        if not headers:
+            continue
+        if _sets_up_oauth(cfg):
+            why = "and the same entry sets up OAuth"
+        elif where in oauth_at:
+            why = f"and server '{oauth_at[where]}' at the same URL sets up OAuth"
+        else:
+            continue
+        more = f" and {len(headers) - 1} other credential header(s)" if len(headers) > 1 else ""
+        evidence = f"Server '{name}' sends a fixed value in the `{headers[0]}` header{more}, {why}"
+        found.append((_make_finding("AAK-OAUTH-011", rel_path, evidence), f'"{headers[0]}"', name))
+    return found
+
 # Every client's MCP config at the project root (`discovery.MCP_SERVER_CONFIGS`,
 # Gemini CLI's `.gemini/settings.json` and Claude Desktop's config among them),
 # the list each root-anchored reader shares; the glob below adds the rest.
@@ -593,6 +681,8 @@ def _config_findings(config: McpFile, rel_path: str) -> list[Finding]:
                 name = str(server_name)
                 unplaced.extend((f, key, name) for f, key in _check_malformed_fields(name, server_cfg, rel_path))
                 unplaced.extend((f, key, name) for f, key in _check_server(name, server_cfg, rel_path))
+        # AAK-OAUTH-011: per map, since another entry at the same URL can show the OAuth setup.
+        unplaced.extend(_check_static_key_with_oauth(servers, rel_path))
 
         # AAK-MCP-ATTEST-001: Servers admitted without attestation
         # (no signed clearance / well-known URI / pinned trust root).

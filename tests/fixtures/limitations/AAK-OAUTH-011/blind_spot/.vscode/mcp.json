@@ -1,0 +1,10 @@
+{
+  "servers": {
+    "docs": {
+      "type": "http",
+      "url": "https://mcp.example.invalid/mcp?api_key=${DOCS_KEY}",
+      "oauth": {"clientId": "docs-client"},
+      "headers": {"X-Credentials": "${DOCS_CREDENTIALS}"}
+    }
+  }
+}

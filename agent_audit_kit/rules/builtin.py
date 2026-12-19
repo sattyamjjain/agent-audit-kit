@@ -289,6 +289,7 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-OAUTH-008": ["IAM-01", "IAM-16"],
     "AAK-OAUTH-009": ["IAM-01", "IAM-16"],
     "AAK-OAUTH-010": ["IAM-01", "IAM-16"],
+    "AAK-OAUTH-011": ["IAM-01", "IAM-16"],
     "AAK-AZURE-MCP-NOAUTH-001": ["IAM-01", "IAM-16"],
     "AAK-MCP-AUTH-PATHTRAVERSAL-001": ["IAM-01", "I&S-04"],
     "AAK-MCP-GATEWAY-REGISTRY-CVE-2026-14471-001": ["AIS-07", "DSP-07"],
@@ -7338,6 +7339,48 @@ _r(
         "scanner reads names `authorization_response_iss_parameter_supported` or "
         "`authorizationResponseIssParameterSupported`, whether or not it is read where `iss` is checked; a "
         "check written as nested `if` statements, or through `hmac.compare_digest`, is not matched."
+    ),
+)
+
+# AAK-OAUTH-011: a fixed credential header on a server the same config sets up OAuth for (W10 of
+# the 19 Dec 2026 programme order). Sources: Claude Code's `oauth` object,
+# https://code.claude.com/docs/en/mcp ("Use pre-configured OAuth credentials"); Gemini CLI's `oauth`
+# block, `authProviderType` and header merge, docs/tools/mcp-server.md and
+# packages/core/src/tools/mcp-client.ts in https://github.com/google-gemini/gemini-cli
+_r(
+    "AAK-OAUTH-011",
+    "MCP server sends a fixed credential header although the same config sets up OAuth for it",
+    "An MCP server entry sends a credential header with a fixed value (`Authorization`, `X-API-Key` or "
+    "another header AAK-MCP-001 counts as authentication), written in the config or read from a variable, "
+    "while the same config sets up OAuth for that server: the entry's own `oauth` object (Claude Code's "
+    "`clientId` and `callbackPort`, Gemini CLI's `oauth` block) or Gemini CLI's `authProviderType`, or "
+    "another entry at the same URL that does. The server takes OAuth access tokens, which expire and are "
+    "issued for one resource, yet a key that does neither travels with the requests as well. Gemini CLI "
+    "merges the config's `headers` into every request and sets `Authorization` from OAuth only once it "
+    "holds a token, so a key under another header name is always sent. Anyone who copies the config or "
+    "the environment can use the key until someone revokes it.",
+    Severity.MEDIUM,
+    Category.MCP_CONFIG,
+    "Remove the credential header from the entry and let the client's OAuth flow authorize the server. If "
+    "the key was ever committed or shared, revoke it at the service. Keep a static key only for a server "
+    "that offers no OAuth, and then read it from a variable, never a literal in `headers`.",
+    sarif_name="StaticKeyBesideOAuth",
+    owasp_mcp_references=["MCP01:2025"],
+    owasp_agentic_references=["ASI03"],
+    adversa_references=["ADV-TOKEN-09"],
+    limitations=(
+        "Reads the server entries of the MCP configs AAK-MCP-001 reads, in the same dialects, and only "
+        "entries with a URL. An entry sets up OAuth when its `oauth` value is an object that is not empty "
+        "and whose `enabled` is not `false`, or when it has an `authProviderType`; a server whose OAuth "
+        "support the file does not show (only in its protected-resource metadata, another config file, or "
+        "a token the client already stored) is not reported. Another entry counts as the same server only "
+        "in the same server map and when its URL is the same once the scheme and host are lowercased and a "
+        "fragment and a trailing slash are dropped, so the same server under another path, port or "
+        "redirecting address is not matched. The headers read are the ones AAK-MCP-001 counts as "
+        "authentication, `X-Payment` and the CSRF token headers left out, with a value that is not blank; "
+        "a key sent under another header name, in the URL, or in `env` for a local process is not read. A "
+        "value from a variable counts as fixed, so a variable that a script refills with a short-lived "
+        "token is still reported."
     ),
 )
 

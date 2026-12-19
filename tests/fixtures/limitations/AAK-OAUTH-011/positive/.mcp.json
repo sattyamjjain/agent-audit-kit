@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "docs": {
+      "type": "http",
+      "url": "https://mcp.example.invalid/mcp",
+      "oauth": {"clientId": "docs-client", "callbackPort": 8765},
+      "headers": {"Authorization": "Bearer ${SHORT_LIVED_TOKEN}"}
+    }
+  }
+}
