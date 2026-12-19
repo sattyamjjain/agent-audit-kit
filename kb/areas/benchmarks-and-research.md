@@ -166,6 +166,12 @@ each weekly snapshot until someone re-renders it.
 - What the MCP Security Index shows does not change until Sattyam decides, after legal advice. Work on
   it (method page, dispute route, notice drafts, a held draft PR) is preparation only, and notice drafts
   stay in the session folder ([why](../decisions/2026-12-19-index-output-unchanged.md)).
+- A grade is disputed through a private advisory on this repo (a public issue if the maintainer
+  prefers), and a re-scan decides it. No one edits a grade by hand and none is ever paid for; a reply to
+  a maintainer not yet notified is recorded in the ledger as the notice. A corrected grade gets a row
+  that names no server in the Corrections section of `docs/explanation/index-method.md`
+  ([why](../decisions/2026-12-19-index-grade-dispute-route.md)). That page's numbers are pinned to the
+  crawler, the workflow and both grade functions by `tests/test_index_method_page.py`.
 - Committed verdict samples for taint findings carry counts and checksums only
   ([why](../decisions/2026-12-09-taint-verdict-samples-counts-only.md)).
 - A public study names no server. Repo names, commits and per-server notes stay in a private file;

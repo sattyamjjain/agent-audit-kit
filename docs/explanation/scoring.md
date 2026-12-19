@@ -25,8 +25,8 @@ The result is clamped to 0 to 100 and mapped to a letter:
 | D | 40 to 59 |
 | F | below 40 |
 
-The [MCP Security Index](../guides/secure-your-mcp-server.md#how-the-mcp-security-index-grades)
-uses the same sum with stricter letters, so a 78 is a B here and a C there.
+The [MCP Security Index](index-method.md) uses the same sum with stricter
+letters, so a 78 is a B here and a C there.
 
 ## Which findings count
 
