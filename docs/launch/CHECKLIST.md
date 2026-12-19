@@ -13,11 +13,11 @@ original was drafted.
 
 ## Current state, for the copy you will write
 
-| | |
+| | agent-audit-kit |
 |---|---|
 | Version | whatever `pyproject.toml` declares (PyPI, GHCR, GitHub Releases, Sigstore-signed bundle) |
 | Rules / scanners | **833 rules** across 14 security categories, 156 scanner modules |
-| Compliance frameworks | **14** |
+| Compliance frameworks | **15** |
 | CVE-to-rule latency | generated in `docs/cve-latency.md`; quote it from there, never from memory |
 | Stars | read the repository page on the day you post |
 | Licence | Apache-2.0 |
@@ -43,50 +43,42 @@ grep -A4 '| Median |' docs/cve-latency.md
 - [x] Sigstore-signed rule bundle + CycloneDX/SPDX SBOM on every release
 - [x] Docker image to GHCR, nightly rebuild
 - [x] Release workflow green end to end
-- [x] The repo `description` is set by the release job (needs `REPO_ADMIN_TOKEN`, see below)
+- [x] The release job prints the rendered About line in its run summary (you paste it, see 1)
 
-## 1. One secret, once
+## 1. The About text, by hand
 
-Create a fine-grained PAT with **Administration: write** on this repository and
-save it as the `REPO_ADMIN_TOKEN` secret. The release job then sets the GitHub
-"About" description from `RULE_COUNT` and verifies it. Without the secret the job
-prints the line for you to paste and the release still succeeds.
+There is no `REPO_ADMIN_TOKEN`, on purpose: a token with Administration write
+could delete the repository from an unreviewed tag job
+(`kb/decisions/2026-12-10-no-admin-tokens.md`). After a release that moves the
+rule, category or framework count, set the About text yourself and check it:
 
-Settings → Secrets and variables → Actions → New repository secret.
+```bash
+gh repo edit sattyamjjain/agent-audit-kit \
+  --description "$(PYTHONPATH=. python scripts/render_repo_metadata.py)"
+PYTHONPATH=. python scripts/render_repo_metadata.py --check-live sattyamjjain/agent-audit-kit
+```
 
 ## 2. VS Code Marketplace + Open VSX
 
-The extension compiles clean (`npm install && npm run compile` verified
-2026-09-12). It is at its own version, `0.3.3`, versioned independently of the
-Python package on purpose.
-
-You need a Marketplace publisher account (`sattyamjjain`) and an Open VSX token.
-
-```bash
-cd vscode-extension
-npm install && npm run compile
-npx @vscode/vsce package            # produces a .vsix you can install locally to smoke-test
-npx @vscode/vsce login sattyamjjain # one time
-npx @vscode/vsce publish
-npx ovsx publish -p "$OPEN_VSX_TOKEN"
-```
-
-Smoke-test the `.vsix` in a scratch window before publishing: open a folder
-containing an `.mcp.json` with a known-bad server and confirm the diagnostics
-appear.
+Done. The extension's version is the package's, moved at each release cut, and
+release.yml's "Publish the VS Code extension" job publishes each tag's `.vsix`
+to the Visual Studio Marketplace and Open VSX (`docs/RELEASING.md` section 8).
+If that job prints a skip notice, the same section lists what it needs.
 
 ## 3. GitHub Marketplace listing for the Action
 
-From the release page for the newest tag, use "Publish this Action to the GitHub
-Marketplace". `action.yml` already carries the required `name`, `description`,
-`branding.icon` and `branding.color`.
+Done. The listing is live at
+https://github.com/marketplace/actions/agentauditkit-mcp-security-scan and
+showed v0.7.12 on 2026-12-19.
 
 ## 4. The posts
 
 Drafts are in `docs/launch/`: `hn.md`, `reddit.md`, `x-thread.md`, `press.md`.
-Their figures are kept in sync by `scripts/check_counts.py`, so they are current
-as of this commit, but re-read them for voice before posting — they were written
-in April and the project has changed shape since.
+`scripts/check_counts.py` syncs only the counts written in its phrasings, and
+the drafts no longer lead with a count. Their other figures (the Index size,
+the false-positive rate, dates) were checked against the repo on 2026-12-19 and
+drift on their own, so re-check each one before you post. The drafts were first
+written in April, so re-read them for voice too.
 
 Suggested order, spaced so moderators do not auto-flag:
 
@@ -110,16 +102,18 @@ comment.
 
 The honest differentiators, in the order they hold up to scrutiny:
 
-1. **Compliance-evidence output.** 15 compliance frameworks, including two already
-   in force that competing scanners do not map: EU AI Act Article 50
-   (transparency, live since 2026-08-02) and Colorado SB 26-189 ADMT
-   (effective 2027-01-01). Every control row cites a real paragraph, and rows
-   that cannot be evidenced say so instead of printing a tick.
+1. **Compliance-evidence output.** 15 compliance frameworks, among them EU AI
+   Act Article 50 (transparency), which has applied since 2026-08-02, and
+   Colorado SB 26-189 ADMT, which takes effect on 2027-01-01. Microsoft AGT
+   maps the EU AI Act too, but no peer on `docs/comparisons.md` maps regional
+   or US-state law. Every control row cites a real paragraph, and rows that
+   cannot be evidenced say so instead of printing a tick.
 2. **A published CVE-to-rule latency number**, generated from the ledger rather
    than asserted, with a guard that fails if the doc drifts. Quote the current
    median from `docs/cve-latency.md` on the day, not from this file.
-3. **Pin and verify.** Nobody else fingerprints a tool surface at approval and
-   re-verifies it afterwards. See
+3. **Pin and verify.** `aak pin` fingerprints a tool surface at approval and
+   `aak verify` re-checks it later. Ramparts keeps baseline fingerprints too
+   (`docs/comparisons.md`), so make the case with
    `examples/case-studies/deadbugz-delayed-metadata/`.
 4. **SBOM + VEX as a pair**, joined on purl, with the VEX emitter refusing to
    claim `not_affected` because a static scan cannot establish it.

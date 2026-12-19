@@ -13,30 +13,47 @@ MCP configuration files found on public GitHub repositories.
 3. **Provide sample configs** that exercise every major rule category so
    developers can verify scanner behaviour without network access.
 
-## Published benchmarks
+## Published measurements
 
-Two self-benchmarks are published with reproducible, offline, deterministic
-harnesses (no LLM in the loop):
+Each folder below measures one thing and keeps its receipt: a harness, a
+`results.json` (or a generated page) and a RESULTS.md. Quote a figure from its
+RESULTS.md. This page repeats only the headlines, and
+`tests/test_benchmarks_readme.py` fails when a number in one of them is not a
+figure its own results file holds.
 
-- **[Determinism](determinism/RESULTS.md)** — 20/20 runs → one shared SHA-256
-  finding-set digest, 0% variance (`determinism/run.py`).
-- **[Benign-slice HIGH/CRITICAL false-positive rate](false_positive/RESULTS.md)**
-  — measured on a pre-registered 368-config benign slice of the public MCP
-  Registry: 4 HIGH/CRITICAL findings (1.1% of the slice), hand-adjudicated to a
-  **2/4 = 50% benign-slice HIGH/CRITICAL FP rate** (Wilson 95% CI [15%, 85%];
-  small n, wide interval). Root cause filed as an issue. Harness:
-  `false_positive/run.py`, benign predicate: `false_positive/corpus.py`,
-  adjudication: `false_positive/triage.md`.
+<!-- benchmark-headlines:start -->
+- [Benign-slice false positives](false_positive/RESULTS.md): on a 535-config
+  benign slice of public MCP servers, run 2026-12-07, AAK raises 1 HIGH/CRITICAL
+  finding, hand-judged a true positive. The false-positive rate is 0 / 1, Wilson
+  95% CI [0.0%, 79.3%]. One finding is too few to bound the rate, and the
+  interval says so.
+- [Instruction-file slice](false_positive/instruction_files/RESULTS.md): 888
+  repositories and 1,417 instruction files, 29 HIGH/CRITICAL findings on 15 of
+  the repositories. There is no false-positive rate yet: the verdicts are
+  pending, and the page states none until they are in.
+- [MCPTox recall, post-tuning](mcptox/RESULTS.md): AAK's rules raise a finding
+  on 926 / 1,348 poisoned MCP tools, 68.7% [66.2%, 71.1%], and on 63 / 353
+  clean tools of the same servers, 17.8% [14.2%, 22.2%]. Rules were changed
+  after their authors had looked at MCPTox, so this is not a held-out number.
+  The first, untuned run (2026-10-12) stays in the page's History.
+- [Determinism](determinism/RESULTS.md): 20 of 20 runs over a 7-file corpus
+  give 1 finding-set digest.
+<!-- benchmark-headlines:end -->
 
-Recall on a public labelled malicious set, rules-only: **[MCPTox](mcptox/RESULTS.md)**, 1,348 poisoned MCP tools on 45 real servers. The current run is post-tuning: rules were changed after their authors had looked at MCPTox, so it is not a held-out number. The first run (2026-10-12) was untuned and stays in the page's History.
+Other measurements, each with its own page:
+[AAK-MCP-001's wire probe](aak_mcp_001/RESULTS.md),
+[post-quantum readiness precision](pq_readiness/RESULTS.md),
+[large-repo timing](large_repo/RESULTS.md), and the held rules' samples that
+wait on hand verdicts: [other clients' hook files](hook_files/RESULTS.md),
+[settings helpers](settings_helpers/RESULTS.md) and
+[code-flow arms for new languages](taint_polyglot/RESULTS.md).
 
-One benchmark has a model in the loop and is published separately:
-
-- **[CVE pre-screen backtest](cve_prescreen/RESULTS.md)**: a candidate
-  disposition for each `cve-response` issue (`claude -p` on the subscription,
-  retrieval from NVD, GHSA and OSV), scored against what the maintainer
-  actually decided in `CHANGELOG.cves.md` and the closed issues. Not offline
-  and not deterministic; see `cve_prescreen/README.md`.
+Two measurements have a model in the loop and are published separately: the
+[`--llm-scan` evaluation](llm_scan_eval/RESULTS.md), and the
+[CVE pre-screen backtest](cve_prescreen/RESULTS.md), which scores a candidate
+disposition for each `cve-response` issue (`claude -p` on the subscription,
+retrieval from NVD, GHSA and OSV) against what the maintainer decided in
+`CHANGELOG.cves.md`. Neither is offline or deterministic.
 
 ## Quick Start
 
@@ -60,6 +77,11 @@ benchmarks/
     sample_03_no_auth.json
     sample_04_shell_injection.json
     sample_05_mixed.json
+  false_positive/       # Benign-slice FP benchmark; instruction_files/ inside it
+  mcptox/               # MCPTox recall harness (corpus fetched, never committed)
+  determinism/          # Determinism benchmark
+  feed_snapshot/        # Frozen advisory feeds every harness reads
+  shootout/             # mcp-scanner-shootout adapter and pre-registered flag rules
   cve_prescreen/        # CVE pre-screen and its backtest (model in the loop)
   data/                 # Downloaded configs from GitHub (git-ignored)
   results.json          # Aggregate benchmark output (git-ignored)
@@ -67,9 +89,10 @@ benchmarks/
 
 ## Notes
 
-- The crawler respects GitHub API rate limits (10 requests/minute for
-  unauthenticated access). Set the `GITHUB_TOKEN` environment variable
-  to increase throughput.
+- The crawler reads GitHub's code search API, which refuses unauthenticated
+  calls: set the `GITHUB_TOKEN` environment variable. Code search allows 10
+  authenticated requests a minute; when GitHub answers with a rate limit, the
+  crawler waits, at most 90 seconds at a time.
 - Downloaded configs are stored in `benchmarks/data/` which is git-ignored.
 - No external Python dependencies are required; the crawler uses only the
   standard library (`urllib`, `json`, `argparse`).

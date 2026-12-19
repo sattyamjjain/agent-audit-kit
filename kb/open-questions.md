@@ -34,9 +34,6 @@ answered, record the answer as a decision and delete the question here.
   Ask: Sattyam. Raised 2026-12-12 by sattyamjjain.
 - **Which tag style is the rule?** `docs/RELEASING.md` shows a lightweight tag; every tag from v0.6.39
   on is annotated. Pick one and make the doc match. Ask: Sattyam. Raised 2026-12-12 by sattyamjjain.
-- **Should `benchmarks/README.md`'s false-positive section be updated and guarded?** It still describes
-  the old 368-config slice and a `triage.md` that does not exist; `benchmarks/false_positive/RESULTS.md`
-  is the current record. Ask: the maintainer. Raised 2026-12-12 by sattyamjjain.
 - **Should `include-user-config` be settable from a scanned repo's config?** Today it is, so a repo can
   make a scan read the user's home configs; the 6 Dec list of command-line-only keys does not name
   it. Ask: Sattyam. Raised 2026-12-12 by sattyamjjain.

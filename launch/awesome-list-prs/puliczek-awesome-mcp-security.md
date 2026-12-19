@@ -2,8 +2,12 @@
 
 Target: [Puliczek/awesome-mcp-security](https://github.com/Puliczek/awesome-mcp-security),
 `README.md`, section "Articles, X threads and Blog Posts", subsection "2026".
-This entry is the State of MCP Security report, not the scanner. Submit after
-0.6.40 is on PyPI (step 5 of [`launch/repo-controls.md`](../repo-controls.md)).
+This entry is the State of MCP Security report, not the scanner. The release
+this waited for, 0.7.0, has been out since 2026-12-07, so submit any time (step 5
+of [`launch/repo-controls.md`](../repo-controls.md)). The list has no
+agent-audit-kit entry: the earlier pull request for the scanner,
+https://github.com/Puliczek/awesome-mcp-security/pull/217, was closed without
+merging on 2026-11-30.
 
 ## Contribution rule, read on 2026-12-06 (CONTRIBUTING.md at commit 6f576bed1a74)
 
