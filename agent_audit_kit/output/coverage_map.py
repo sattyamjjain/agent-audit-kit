@@ -105,7 +105,8 @@ SPEC_FEATURES: tuple[SpecFeature, ...] = (
     SpecFeature(
         "`x-mcp-header` and `Mcp-Param-*` headers", "2026-07-28",
         f"{_SPEC}/basic/transports/streamable-http#custom-headers-from-tool-parameters",
-        ("AAK-MCP-SCHEMA-002", "AAK-MCP-PARAM-HEADER-AUTHZ-001"),
+        ("AAK-MCP-SCHEMA-002", "AAK-MCP-SCHEMA-004", "AAK-MCP-SCHEMA-005", "AAK-MCP-PARAM-HEADER-AUTHZ-001"),
+        note="The integer safe range (up to 2^53 - 1) is not checked.",
     ),
     SpecFeature(
         "JSON Schema 2020-12 tool schemas: `$ref` resolution and composition bounds", "2026-07-28",
@@ -147,11 +148,41 @@ SPEC_FEATURES: tuple[SpecFeature, ...] = (
         ("AAK-MCP-EXT-001",),
     ),
     SpecFeature(
+        "Authorization server `issuer` check and `iss` validation (SEP-2468)", "2026-07-28",
+        f"{_SPEC}/basic/authorization#authorization-response-validation",
+        ("AAK-OAUTH-006", "AAK-OAUTH-009", "AAK-OAUTH-010"),
+        note="Whether an authorization server sends `iss` and advertises it is the server's run-time answer, "
+             "not read.",
+    ),
+    SpecFeature(
         "Client credentials keyed by issuer (SEP-2352)", "2026-07-28",
         f"{_SPEC}/basic/authorization/client-registration#authorization-server-binding",
-        boundary="Clients key stored credentials by the authorization server's issuer at run time, in their own "
-                 "credential stores. No client config format was found that keeps a static OAuth client secret for "
-                 "a remote server, the one place a scan of files could check the binding.",
+        ("AAK-MCP-TSSDK-CVE-2026-104850-001", "AAK-MCP-SDK-CVE-2026-115563-001"),
+        note="The two rules report an official MCP SDK release whose OAuth client did not bind credentials to "
+             "their authorization server. How any other client keys its credential store is decided at run time, "
+             "and Gemini CLI's documentation does not say whether a configured `oauth.clientSecret` is bound to "
+             "the discovered issuer, so neither is judged.",
+    ),
+    SpecFeature(
+        "Protocol-level sessions removed (SEP-2567)", "2026-07-28",
+        f"{_SPEC}/changelog",
+        ("AAK-MCP-STATELESS-001", "AAK-MCP-STATELESS-003"),
+        note="The server-minted handles that replace sessions are not judged: whether one is checked against "
+             "its caller is decided at run time.",
+    ),
+    SpecFeature(
+        "Roots, Sampling and Logging (deprecated, SEP-2577)", "2026-07-28", f"{_SPEC}/deprecated",
+        ("AAK-MCP-DEPRECATED-001", "AAK-MCP-DEPRECATED-002", "AAK-MCP-DEPRECATED-003"),
+    ),
+    SpecFeature(
+        "HTTP+SSE transport (deprecated, SEP-2596)", "2026-07-28", f"{_SPEC}/deprecated",
+        ("AAK-TRANSPORT-003", "AAK-MCP-DEPRECATED-004"),
+    ),
+    SpecFeature(
+        "Dynamic Client Registration (deprecated, PR #2858)", "2026-07-28",
+        f"{_SPEC}/basic/authorization/client-registration#dynamic-client-registration",
+        ("AAK-MCP-DEPRECATED-005",),
+        note="A registration endpoint served by an authorization server other than the Python SDK's is not read.",
     ),
     SpecFeature(
         "`application_type` in Dynamic Client Registration (SEP-837)", "2026-07-28",

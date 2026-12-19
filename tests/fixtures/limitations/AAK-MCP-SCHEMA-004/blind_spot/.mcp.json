@@ -1,0 +1,33 @@
+{
+  "mcpServers": {
+    "orders": {
+      "command": "node",
+      "args": [
+        "server.js"
+      ],
+      "tools": [
+        {
+          "name": "lookup",
+          "description": "Look up an order.",
+          "outputSchema": {
+            "type": "object",
+            "properties": {
+              "region": {
+                "type": "string",
+                "x-mcp-header": "Region\r\nX-Forwarded-For: 192.0.2.1"
+              }
+            }
+          },
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "order": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

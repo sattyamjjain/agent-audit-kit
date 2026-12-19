@@ -10,6 +10,14 @@
   "Server developers SHOULD NOT mark sensitive parameters (passwords, API keys,
   tokens, PII)". A parameter whose name, description or header name says it holds a
   secret or personal data is reported.
+* AAK-MCP-SCHEMA-004 and -005. An `x-mcp-header` value "MUST NOT be empty", "MUST
+  match HTTP field-name token syntax (`1*tchar`)" and "MUST NOT contain control
+  characters" (004); it "MUST be case-insensitively unique", sits only on a
+  `string`, `integer` or `boolean` parameter, and only on one "statically
+  reachable" from the root through `properties` keys alone (005). Clients "MUST
+  reject tool definitions" that break them; 004 is the one a client that does not
+  would turn into an injected header. Read in `inputSchema` only, where the
+  annotation is defined.
 * AAK-MCP-SCHEMA-003. Implementations "SHOULD apply reasonable bounds" on schema
   composition. A schema nested more than `MAX_DEPTH` subschemas deep, or holding more
   than `MAX_SUBSCHEMAS` subschemas under `anyOf`, `oneOf`, `allOf`, `if`, `then`,
@@ -59,6 +67,8 @@ from ._mcp_dialects import load
 REF_RULE = "AAK-MCP-SCHEMA-001"
 HEADER_RULE = "AAK-MCP-SCHEMA-002"
 BOUNDS_RULE = "AAK-MCP-SCHEMA-003"
+HEADER_NAME_RULE = "AAK-MCP-SCHEMA-004"
+HEADER_PLACEMENT_RULE = "AAK-MCP-SCHEMA-005"
 ICON_RULE = "AAK-MCP-ICON-001"
 
 #: AAK's bounds for AAK-MCP-SCHEMA-003; the specification names no number.
@@ -105,6 +115,40 @@ _SECRET_TEXT_RE = re.compile(
 _PERSONAL_TEXT_RE = re.compile(
     r"\b(?:e-?mail(?: address)?|phone(?: number)?|social security number|ssn)\b", re.IGNORECASE,
 )
+
+# ---- AAK-MCP-SCHEMA-004 / -005: an `x-mcp-header` a client must reject ---------
+#: RFC 9110 Section 5.6.2 `tchar`.
+_TCHAR_RE = re.compile(r"[!#$%&'*+\-.^_`|~0-9A-Za-z]+")
+_CONTROL_RE = re.compile(r"[\x00-\x1f\x7f]")
+#: The types `x-mcp-header` may sit on are string, integer and boolean.
+_NOT_PRIMITIVE = frozenset({"number", "object", "array", "null"})
+_NOT_PRIMITIVE_IN_LIST = frozenset({"number", "object", "array"})
+_INPUT_KEYS = frozenset({"inputSchema", "input_schema"})
+
+
+def header_name_problem(value: Any) -> str | None:
+    """Why an `x-mcp-header` value cannot be a header name (AAK-MCP-SCHEMA-004), or None."""
+    if not isinstance(value, str):
+        return f"is {type(value).__name__} {_shown(repr(value))}, not a string"
+    if not value:
+        return "is empty"
+    if _CONTROL_RE.search(value):
+        which = "a carriage return or line feed" if ("\r" in value or "\n" in value) else "a control character"
+        return f"{_shown(repr(value))} holds {which}"
+    if not _TCHAR_RE.fullmatch(value):
+        return f"{_shown(repr(value))} holds a character an HTTP header name may not (RFC 9110 `tchar`)"
+    return None
+
+
+def _type_problem(subschema: dict[str, Any]) -> str | None:
+    declared = subschema.get("type")
+    if isinstance(declared, str) and declared in _NOT_PRIMITIVE:
+        return f"a parameter of type `{declared}`"
+    if isinstance(declared, list):
+        bad = sorted({t for t in declared if isinstance(t, str) and t in _NOT_PRIMITIVE_IN_LIST})
+        if bad:
+            return f"a parameter whose types include `{'`, `'.join(bad)}`"
+    return None
 
 
 @dataclass(frozen=True)
@@ -203,18 +247,24 @@ def _location(nodes: list[tuple[int, str]], index: int) -> str:
 
 
 def schema_problems(key: str, schema: Any) -> list[Problem]:
-    """AAK-MCP-SCHEMA-001 to -003 on one tool schema, in document order. `key` names
-    the schema in the evidence (`inputSchema`)."""
+    """AAK-MCP-SCHEMA-001 to -005 on one tool schema, in document order. `key` names
+    the schema in the evidence (`inputSchema`); -004 and -005 read an input schema only."""
     if not isinstance(schema, dict):
         return []
     problems: list[Problem] = []
     nodes: list[tuple[int, str]] = [(-1, "")]
-    stack: list[tuple[dict[str, Any], int, int, str]] = [(schema, 0, 0, "")]
+    # Each entry: the subschema, its place in `nodes`, its depth, the network base
+    # its `$ref`s resolve against, and whether `properties` keys alone lead to it.
+    stack: list[tuple[dict[str, Any], int, int, str, bool]] = [(schema, 0, 0, "", True)]
     seen = {id(schema)}
+    headers: dict[str, tuple[int, str]] = {}
+    input_schema = key in _INPUT_KEYS
     deepest = 0
     composed = 0
     while stack:
-        node, index, depth, base = stack.pop()
+        node, index, depth, base, static = stack.pop()
+        if input_schema and "x-mcp-header" in node:
+            problems.extend(_header_rules(key, node, nodes, index, static, headers))
         deepest = max(deepest, depth)
         ident = node.get("$id")
         if isinstance(ident, str) and _scheme(ident)[0] in ("http", "https"):
@@ -255,7 +305,7 @@ def schema_problems(key: str, schema: Any) -> list[Problem]:
             seen.add(id(child))
             composed += composition
             nodes.append((index, step))
-            stack.append((child, len(nodes) - 1, depth + 1, base))
+            stack.append((child, len(nodes) - 1, depth + 1, base, static and step.startswith("properties/")))
     over: list[str] = []
     if deepest > MAX_DEPTH:
         over.append(f"nests subschemas {deepest} levels deep (AAK's bound: {MAX_DEPTH})")
@@ -264,6 +314,39 @@ def schema_problems(key: str, schema: Any) -> list[Problem]:
     if over:
         problems.append(Problem(BOUNDS_RULE, f"{key} {' and '.join(over)}", schema, key))
     return problems
+
+
+def _header_rules(key: str, node: dict[str, Any], nodes: list[tuple[int, str]], index: int, static: bool,
+                  headers: dict[str, tuple[int, str]]) -> list[Problem]:
+    """AAK-MCP-SCHEMA-004 and -005 on one subschema that carries `x-mcp-header`.
+    `headers` maps each lower-cased name seen so far in this schema to its place,
+    so a repeat is reported where it repeats."""
+    value = node["x-mcp-header"]
+    where = _location(nodes, index)
+    step = nodes[index][1]
+    line_key = step.rsplit("/", 1)[-1] if index else "x-mcp-header"
+    found: list[Problem] = []
+    bad_name = header_name_problem(value)
+    if bad_name:
+        found.append(Problem(HEADER_NAME_RULE, f"{key} `x-mcp-header` at {where} {bad_name}", node, line_key))
+    misplaced: list[str] = []
+    if index == 0:
+        misplaced.append("sits on the schema root, not on a parameter")
+    elif not static:
+        misplaced.append("is reached through something other than `properties` keys (`items`, a composition "
+                         "keyword, `$defs` or `patternProperties`)")
+    typed = _type_problem(node)
+    if typed:
+        misplaced.append(f"is on {typed}; only `string`, `integer` and `boolean` are allowed")
+    if isinstance(value, str) and value:
+        first, first_where = headers.setdefault(value.lower(), (index, where))
+        if first != index:
+            misplaced.append(f"repeats the header name {_shown(repr(value))} already used at {first_where}, "
+                             "compared without case")
+    if misplaced:
+        found.append(Problem(HEADER_PLACEMENT_RULE, f"{key} `x-mcp-header` at {where} {'; it '.join(misplaced)}",
+                             node, line_key))
+    return found
 
 
 def _svg_problem(uri: str) -> str | None:
@@ -348,7 +431,7 @@ def _finding(rel_path: str, lead: str, subject: str, problem: Problem, line: int
 
 
 def check_definitions(server_name: str, kind: str, items: Any, rel_path: str = "") -> list[Finding]:
-    """AAK-MCP-SCHEMA-001 to -003 and AAK-MCP-ICON-001 on one server's list of tools,
+    """AAK-MCP-SCHEMA-001 to -005 and AAK-MCP-ICON-001 on one server's list of tools,
     prompts or resources (`kind` is `tool`, `prompt` or `resource`), wherever it came
     from. Findings carry no line.
 
@@ -451,16 +534,24 @@ def _source_findings(rel: str, text: str, path: Path, language: str) -> list[Fin
 
 
 def _field_problems(definition: SourceDefinition) -> list[Problem]:
-    """AAK-MCP-SCHEMA-002 on a Pydantic `Field(json_schema_extra={...})`: the field's
-    name and `description=` are the parameter's."""
+    """AAK-MCP-SCHEMA-002 and -004 on a Pydantic `Field(json_schema_extra={...})`: the
+    field's name and `description=` are the parameter's. Its type and place in the
+    schema are not known here, so -005 is not judged."""
     extra = definition.value
     if not isinstance(extra, dict) or "x-mcp-header" not in extra or not definition.key:
         return []
     subschema = dict(extra)
     if definition.description and not isinstance(subschema.get("description"), str):
         subschema["description"] = definition.description
+    found: list[Problem] = []
+    bad_name = header_name_problem(extra["x-mcp-header"])
+    if bad_name:
+        found.append(Problem(HEADER_NAME_RULE, f"`Field(json_schema_extra=...)` `x-mcp-header` of parameter "
+                             f"{definition.key!r} {bad_name}", extra, definition.key))
     message = _header_problem(definition.key, subschema)
-    return [Problem(HEADER_RULE, f"`Field(json_schema_extra=...)` {message}", extra, definition.key)] if message else []
+    if message:
+        found.append(Problem(HEADER_RULE, f"`Field(json_schema_extra=...)` {message}", extra, definition.key))
+    return found
 
 
 def scan(
@@ -494,6 +585,8 @@ def scan(
 
 __all__ = [
     "BOUNDS_RULE",
+    "HEADER_NAME_RULE",
+    "HEADER_PLACEMENT_RULE",
     "HEADER_RULE",
     "ICON_RULE",
     "MAX_DEPTH",
@@ -501,6 +594,7 @@ __all__ = [
     "REF_RULE",
     "check_definitions",
     "check_server_info",
+    "header_name_problem",
     "icon_problem",
     "scan",
     "schema_problems",

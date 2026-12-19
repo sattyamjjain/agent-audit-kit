@@ -86,10 +86,12 @@ def test_reserved_surfaces_status() -> None:
     # Per-request _meta is filled by the clientInfo and serverInfo rules.
     assert reserved["Stateless _meta-per-request"]["status"] == "covered"
     assert reserved["Stateless _meta-per-request"]["rule_ids"] == ["AAK-MCP-META-001", "AAK-MCP-META-002"]
-    # JSON Schema 2020-12 tool schemas: network $refs, x-mcp-header secrets, composition bounds.
+    # JSON Schema 2020-12 tool schemas: network $refs, x-mcp-header secrets, composition
+    # bounds, and x-mcp-header names and placement.
     assert reserved["JSON-Schema-2020-12 tool schemas"]["status"] == "covered"
     assert reserved["JSON-Schema-2020-12 tool schemas"]["rule_ids"] == [
         "AAK-MCP-SCHEMA-001", "AAK-MCP-SCHEMA-002", "AAK-MCP-SCHEMA-003",
+        "AAK-MCP-SCHEMA-004", "AAK-MCP-SCHEMA-005",
     ]
 
 
@@ -121,7 +123,7 @@ def test_the_spec_features_list_the_design_table() -> None:
     assert by_feature["Cacheable results: `ttlMs` and `cacheScope`"]["rule_ids"] == ["AAK-MCP-CACHE-SCOPE-001"]
     # The P1-15 PR5 rules (tool schemas, icons in definitions, instructions, extensions).
     assert by_feature["`x-mcp-header` and `Mcp-Param-*` headers"]["rule_ids"] == [
-        "AAK-MCP-SCHEMA-002", "AAK-MCP-PARAM-HEADER-AUTHZ-001"]
+        "AAK-MCP-SCHEMA-002", "AAK-MCP-SCHEMA-004", "AAK-MCP-SCHEMA-005", "AAK-MCP-PARAM-HEADER-AUTHZ-001"]
     assert by_feature["JSON Schema 2020-12 tool schemas: `$ref` resolution and composition bounds"]["rule_ids"] == [
         "AAK-MCP-SCHEMA-001", "AAK-MCP-SCHEMA-003", "AAK-MCP-TOOL-SCHEMA-REF-FETCH-001"]
     assert by_feature["Icons"]["rule_ids"] == ["AAK-MCP-ICON-001", "AAK-MCP-ICON-002"]
@@ -132,9 +134,19 @@ def test_the_spec_features_list_the_design_table() -> None:
     # Held in rules/gating.py until measured, and the table says so.
     assert instructions["held_rule_ids"] == [rule for rule in instruction_rules if rule in NOT_GATING]
     assert all(row["status"] != "gap" for row in by_feature.values())
-    for feature in ("`server/discover`", "Client credentials keyed by issuer (SEP-2352)",
-                    "`application_type` in Dynamic Client Registration (SEP-837)"):
+    for feature in ("`server/discover`", "`application_type` in Dynamic Client Registration (SEP-837)"):
         assert by_feature[feature]["status"] == "boundary" and by_feature[feature]["reason"], feature
+    # SEP-2352: the SDK releases that broke the binding are pinned; a client's own
+    # store and Gemini CLI's `oauth.clientSecret` are named as not judged.
+    binding = by_feature["Client credentials keyed by issuer (SEP-2352)"]
+    assert binding["rule_ids"] == ["AAK-MCP-TSSDK-CVE-2026-104850-001", "AAK-MCP-SDK-CVE-2026-115563-001"]
+    assert "oauth.clientSecret" in binding["reason"]
+    # The 2026-07-28 deprecated-features registry, row by row.
+    assert by_feature["HTTP+SSE transport (deprecated, SEP-2596)"]["rule_ids"] == [
+        "AAK-TRANSPORT-003", "AAK-MCP-DEPRECATED-004"]
+    assert by_feature["Dynamic Client Registration (deprecated, PR #2858)"]["rule_ids"] == ["AAK-MCP-DEPRECATED-005"]
+    assert by_feature["Authorization server `issuer` check and `iss` validation (SEP-2468)"]["rule_ids"] == [
+        "AAK-OAUTH-006", "AAK-OAUTH-009", "AAK-OAUTH-010"]
     assert not any(r.startswith("AAK-MCP-ISSUER") for r in RULES)
 
 

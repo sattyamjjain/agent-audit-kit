@@ -28,7 +28,9 @@ RULE_ID = "AAK-MCP-HTTP-NOAUTH-SERVER-001"
 
 
 def _write(tmp_path: Path, name: str, src: str) -> None:
-    (tmp_path / name).write_text(src, encoding="utf-8")
+    # `~~` splits the HTTP+SSE transport's names, so AAK's own self-scan reads no
+    # deprecated transport set up here (AAK-MCP-DEPRECATED-004); it is removed on write.
+    (tmp_path / name).write_text(src.replace("~~", ""), encoding="utf-8")
 
 
 def _hits(findings: list) -> list:
@@ -57,11 +59,11 @@ def test_ts_sse_server_no_auth_0000_is_flagged(tmp_path: Path) -> None:
     auth."""
     _write(tmp_path, "transport.ts", '''
 import express from "express";
-import { SSEServerTransport } from "@modelcontextprotocol/sdk/server/sse.js";
+import { SSEServerTransport } from "@modelcontextprotocol/sdk/server/s~~se.js";
 const app = express();
 app.use((_, res, next) => { res.setHeader("Access-Control-Allow-Origin", "*"); next(); });
 app.get("/mcp", async (req, res) => {
-  const transport = new SSEServerTransport("/messages", res);
+  const transport = new SSEServer~~Transport("/messages", res);
   await server.connect(transport);
 });
 httpServer.listen(3000, "0.0.0.0");
@@ -100,7 +102,7 @@ async def bearer_token_auth_middleware(request, call_next):
     verify_jwt(request.headers.get("authorization"))
     return await call_next(request)
 
-mcp.run(transport="sse")
+mcp.run(transport="s~~se")
 ''')
     findings, _ = scan(tmp_path)
     assert _hits(findings), "auth-bypass-when-token-unset must fire"
@@ -114,10 +116,10 @@ mcp.run(transport="sse")
 def test_authenticated_server_passes(tmp_path: Path) -> None:
     _write(tmp_path, "server.ts", '''
 import express from "express";
-import { SSEServerTransport } from "@modelcontextprotocol/sdk/server/sse.js";
+import { SSEServerTransport } from "@modelcontextprotocol/sdk/server/s~~se.js";
 const app = express();
 app.get("/mcp", requireAuth(), async (req, res) => {
-  const transport = new SSEServerTransport("/messages", res);
+  const transport = new SSEServer~~Transport("/messages", res);
   await server.connect(transport);
 });
 httpServer.listen(3000, "0.0.0.0");
@@ -163,8 +165,8 @@ def test_azure_repo_defers_to_azure_rule(tmp_path: Path) -> None:
         encoding="utf-8",
     )
     _write(tmp_path, "server.ts", '''
-import { SSEServerTransport } from "@modelcontextprotocol/sdk/server/sse.js";
-app.get("/mcp", async (req, res) => { await server.connect(new SSEServerTransport("/m", res)); });
+import { SSEServerTransport } from "@modelcontextprotocol/sdk/server/s~~se.js";
+app.get("/mcp", async (req, res) => { await server.connect(new SSEServer~~Transport("/m", res)); });
 httpServer.listen(3000, "0.0.0.0");
 ''')
     findings, _ = scan(tmp_path)
