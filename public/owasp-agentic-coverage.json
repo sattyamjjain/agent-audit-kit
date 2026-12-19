@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
-  "last_updated": "2026-12-19T13:29:08Z",
+  "last_updated": "2026-12-19T18:37:04Z",
   "aak_version": "0.7.12",
-  "rule_count": 833,
+  "rule_count": 839,
   "coverage": [
     {
       "asi_id": "ASI01",
@@ -2793,7 +2793,7 @@
     {
       "asi_id": "ASI03",
       "title": "Identity and Privilege Abuse",
-      "rule_density": 269,
+      "rule_density": 272,
       "detection": [
         {
           "mode": "static",
@@ -5027,6 +5027,12 @@
           "aicm_references": []
         },
         {
+          "id": "AAK-MCP-SCHEMA-005",
+          "severity": "low",
+          "cve_references": [],
+          "aicm_references": []
+        },
+        {
           "id": "AAK-MCP-SDCBCHATS-CVE-2026-135432-001",
           "severity": "medium",
           "cve_references": [
@@ -5483,6 +5489,24 @@
           ]
         },
         {
+          "id": "AAK-OAUTH-009",
+          "severity": "medium",
+          "cve_references": [],
+          "aicm_references": [
+            "IAM-01",
+            "IAM-16"
+          ]
+        },
+        {
+          "id": "AAK-OAUTH-010",
+          "severity": "medium",
+          "cve_references": [],
+          "aicm_references": [
+            "IAM-01",
+            "IAM-16"
+          ]
+        },
+        {
           "id": "AAK-OAUTH-CIMD-001",
           "severity": "high",
           "cve_references": [],
@@ -5774,7 +5798,7 @@
     {
       "asi_id": "ASI04",
       "title": "Agentic Supply Chain Vulnerabilities",
-      "rule_density": 485,
+      "rule_density": 486,
       "detection": [
         {
           "mode": "static",
@@ -9917,6 +9941,12 @@
         },
         {
           "id": "AAK-MCP-SCHEMA-001",
+          "severity": "medium",
+          "cve_references": [],
+          "aicm_references": []
+        },
+        {
+          "id": "AAK-MCP-SCHEMA-004",
           "severity": "medium",
           "cve_references": [],
           "aicm_references": []

@@ -109,6 +109,9 @@ Held rules, and why:
   Sattyam may hold them ([why](../decisions/2026-12-06-ts-and-rust-data-flow-arms-gate.md)).
 - Plain pattern and syntax-tree rules for a new spec (the MCP auth 2026 rules) gate. Holding them would
   need a new hold reason.
+- No rule ships for an MCP SEP before it is Final. A draft is tracked on
+  `docs/spec/mcp-2027-03-30.md` until then
+  ([why](../decisions/2026-12-19-no-rule-for-a-sep-before-it-is-final.md)).
 - `tests/test_gating.py` fails when a new HIGH or CRITICAL rule in `scanners/agent_config.py` is not
   held, and when a hold and its RESULTS.md page disagree.
 

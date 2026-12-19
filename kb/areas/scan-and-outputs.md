@@ -171,6 +171,8 @@ denials did not change. A new report path goes through one of the two doors name
   8.1 to 8.5; Click 8.5 once printed `Sentinel.UNSET` for options without defaults.
 - `--profile` is an alias of `--preset`, and `mcp-2026-07-28` is the only MCP revision profile. Do not
   repeat the public description of per-revision profiles and a three-revision diff: they do not exist.
+  The profile runs every rule AAK has for that revision; the readiness report measures only
+  AAK-OAUTH-006 to -008 ([why](../decisions/2026-12-19-mcp-2026-07-28-profile-runs-the-revisions-rules.md)).
 
 ## If you are changing this
 

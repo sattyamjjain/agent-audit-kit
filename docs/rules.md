@@ -7,10 +7,10 @@
 | Category | Rules |
 |----------|-------|
 | Supply Chain | 455 |
-| MCP Configuration | 78 |
+| MCP Configuration | 82 |
 | Trust Boundaries | 50 |
 | Taint Analysis | 49 |
-| Tool Poisoning | 41 |
+| Tool Poisoning | 43 |
 | Secret Exposure | 28 |
 | Agent Config | 27 |
 | Transport Security | 27 |
@@ -20,9 +20,9 @@
 | Agentic Skills (AST10) | 8 |
 | MCP Server Card | 4 |
 | Composition | 3 |
-| **Total** | **833** |
+| **Total** | **839** |
 
-Of the 833 rules, 420 are detection rules and 413 are per-CVE version pins. A version pin reports a declared, locked or installed release inside the affected range of the CVE records it cites; it is every rule a pin table emits and the version checks `agent_audit_kit/rules/pins.py` lists. A rule with a version arm beside a code arm counts as a pin, so the detection number holds no rule that can fire on a version alone.
+Of the 839 rules, 426 are detection rules and 413 are per-CVE version pins. A version pin reports a declared, locked or installed release inside the affected range of the CVE records it cites; it is every rule a pin table emits and the version checks `agent_audit_kit/rules/pins.py` lists. A rule with a version arm beside a code arm counts as a pin, so the detection number holds no rule that can fire on a version alone.
 
 <!-- END rules-summary -->
 

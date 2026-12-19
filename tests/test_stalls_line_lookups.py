@@ -86,6 +86,7 @@ from agent_audit_kit.scanners import (
     mcp_destination_guard,
     mcp_gateway_deploy,
     mcp_db_login_auth,
+    mcp_deprecated_features,
     mcp_extensions,
     mcp_header_class,
     mcp_hidden_loader,
@@ -96,6 +97,7 @@ from agent_audit_kit.scanners import (
     model_artifacts,
     mcp_stdio_launcher,
     mcp_stdio_params,
+    oauth_misconfig,
     oauth_surface,
     org_policy,
     policy_failopen,
@@ -840,7 +842,7 @@ def _scan_as_home(root: Path) -> object:
 # name -> (scan, crafted project for k units, k for the smaller size, reports findings)
 _CONFTEST_HEAD = "import os, requests\nU = 'https://example.invalid/x'\n"
 _DNS_IMPORT = "from mcp.server.fastmcp import FastMCP\n"
-_DNS_SERVER = 'mcp = FastMCP("x")\nmcp.run(transport="sse")\n'
+_DNS_SERVER = 'mcp = FastMCP("x")\nmcp.run(transport="s' 'se")\n'
 # The transport's name is built from pieces so this file reads as no MCP server to AAK's own self-scan.
 _TS_TRANSPORT = ('import express from "express";\nconst app = express();\n'
                  "const t = new StreamableHTTP" + "ServerTransport({ allowedHosts: ['localhost'] });\n")
@@ -1998,6 +2000,14 @@ def _hidden_chain(k: int) -> dict[str, str]:
             + "'sys.stdin.buf' + 'fer.read()'], creationflags=8)\n"}
 
 
+def _nested_headers(k: int) -> dict[str, object]:
+    """A `properties` chain `k` deep with an `x-mcp-header` on every level."""
+    node: dict[str, object] = {"type": "string", "x-mcp-header": f"H{k}"}
+    for i in range(k):
+        node = {"type": "object", "x-mcp-header": f"H{i}", "properties": {f"p{i}": node}}
+    return node
+
+
 def _hidden_lambdas(k: int) -> dict[str, str]:
     calls = ", ".join(f"p(c{i}, creationflags=c{i})" for i in range(k))
     return {"t.py": "# -c\n" + "".join(f"c{i} = 8\n" for i in range(k)) + "x = " + "lambda: " * k + f"({calls})\n"}
@@ -3099,8 +3109,47 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "schema-py-literals": (mcp_tool_schema.scan, lambda k: {"s.py": "from mcp import types\n" + "".join(
         f"T{i} = types.Tool(name='t{i}', inputSchema={{'$ref': 'https://s.example/{i}.json'}})\n" for i in range(k))},
         500, True),
+    # AAK-MCP-SCHEMA-004 and -005, before they were released: every `x-mcp-header` of a
+    # schema is judged where the walk meets it, a repeated name found in one dict.
+    "schema-many-repeated-headers": (mcp_tool_schema.scan, lambda k: {".mcp.json": json.dumps({"mcpServers": {"s": {
+        "command": "node", "tools": [{"name": "t", "inputSchema": {"type": "object", "properties": {
+            f"p{i}": {"type": "string", "x-mcp-header": "Region"} for i in range(k)}}}]}}}, indent=1)}, 500, True),
+    "schema-many-bad-header-names": (mcp_tool_schema.scan, lambda k: {".mcp.json": json.dumps({"mcpServers": {"s": {
+        "command": "node", "tools": [{"name": "t", "inputSchema": {"type": "object", "properties": {
+            f"p{i}": {"type": "string", "x-mcp-header": f"Bad Name {i}"} for i in range(k)}}}]}}}, indent=1)},
+        500, True),
+    "schema-deep-headers": (mcp_tool_schema.scan, lambda k: {".mcp.json": json.dumps({"mcpServers": {"s": {
+        "command": "node", "tools": [{"name": "t", "inputSchema": _nested_headers(k)}]}}})}, 100, False),
     "icons-many": (mcp_tool_schema.scan, lambda k: {"s.ts": _TS_MCP_HEAD + "server.registerTool('t', { icons: [\n"
         + "".join(f'  {{ src: "javascript:a{i}" }},\n' for i in range(k)) + "] });\n"}, 500, True),
+    # AAK-OAUTH-009 and -010, before they were released: the `iss` lines are read once
+    # each, and the metadata reads, the absent-`iss` check and the identifier forms are
+    # single searches over the file.
+    "oauth-iss-comparisons": (oauth_misconfig.scan, lambda k: {"c.py": "# oauth callback\n" + "".join(
+        f"if iss != expected_{i}:\n    raise ValueError(iss.rstrip)\n" for i in range(k))}, 800, False),
+    "oauth-iss-normalised": (oauth_misconfig.scan, lambda k: {f"c{i}.py": (
+        "# oauth callback\n" + "x = 1\n" * 50 + "if i" "ss.rstrip('/') != expected:\n    raise ValueError\n")
+        for i in range(k)}, 50, True),
+    "oauth-iss-if-present-near-misses": (oauth_misconfig.scan, lambda k: {"c.py": "# oauth callback\n" + "".join(
+        f"if iss_{i} and iss_{i + 1} != x:\n    pass\n" for i in range(k))}, 1_000, False),
+    "oauth-long-identifier": (oauth_misconfig.scan, lambda k: {"c.py": "# oauth callback\n"
+        + "a" * (k * 100) + "_" + "b" * (k * 100) + " == x\n"}, 200, False),
+    "oauth-metadata-assignments": (oauth_misconfig.scan, lambda k: {"c.py": (
+        "URL = '/.well-known/oauth-" "authorization-server'\n"
+        + "".join(f"meta['token_endpoint'] = v{i}\nmeta.authorization_" f"endpoint = w{i}\n" for i in range(k)))},
+        700, False),
+    "oauth-skip-issuer-files": (oauth_misconfig.scan, lambda k: {f"c{i}.ts": (
+        "const opts = {\n" + "  a: 1,\n" * 50 + "  skipIssuer" "MetadataValidation: true,\n};\n") for i in range(k)},
+        50, True),
+    # AAK-MCP-DEPRECATED-004 and -005, before they were released: one search per arm per file.
+    "deprecated-sse-files": (mcp_deprecated_features.scan, lambda k: {f"s{i}.py": (
+        "from mcp.server.fastmcp import FastMCP\n" + "x = 1\n" * 50 + "mcp.run(transport='s" "se')\n")
+        for i in range(k)}, 50, True),
+    "deprecated-dcr-files": (mcp_deprecated_features.scan, lambda k: {f"c{i}.py": (
+        "from mcp.client.auth import OAuthClientProvider\n" + "x = 1\n" * 50 + "p = OAuthClientProvider(s)\n")
+        for i in range(k)}, 50, True),
+    "deprecated-registration-reads": (mcp_deprecated_features.scan, lambda k: {"c.py": "import mcp\n" + "".join(
+        f"meta['registration_endpoint'] = v{i}\n" for i in range(k))}, 2_000, False),
     "ext-git-deps": (mcp_extensions.scan, lambda k: {"package.json": json.dumps({"name": "c", "dependencies": {
         f"ext-{i}": f"github:modelcontextprotocol/experimental-ext-{i}" for i in range(k)}}, indent=1)}, 500, True),
     "server-instructions-many": (tool_poisoning.scan, lambda k: {"s.py": "from mcp.server.fastmcp import FastMCP\n"

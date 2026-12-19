@@ -1,0 +1,25 @@
+{
+  "mcpServers": {
+    "pricing": {
+      "command": "node",
+      "args": [
+        "server.js"
+      ],
+      "tools": [
+        {
+          "name": "quote",
+          "description": "Quote a price.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "ratio": {
+                "type": "number",
+                "x-mcp-header": "Ratio"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}
