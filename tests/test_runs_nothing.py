@@ -243,7 +243,7 @@ def _git_config(marks: Path) -> str:
 def _git(root: Path, *args: str) -> str:
     """Plain git, for building the tree: run before any payload is configured."""
     proc = subprocess.run(
-        ["git", "-c", "user.name=aak", "-c", "user.email=aak@example.invalid", "-c", "commit.gpgsign=false",
+        [str(GIT), "-c", "user.name=aak", "-c", "user.email=aak@example.invalid", "-c", "commit.gpgsign=false",
          "-c", "core.autocrlf=false", "-c", "init.defaultBranch=main", *args],
         cwd=str(root), capture_output=True, text=True, check=True,
     )
@@ -253,7 +253,7 @@ def _git(root: Path, *args: str) -> str:
 def _read_drivers(root: Path) -> tuple[str, ...]:
     """The filter drivers git's configuration names in `root`, read with git itself."""
     proc = subprocess.run(
-        ["git", "config", "--null", "--get-regexp", rn.GIT_FILTER_READ[-1]],
+        [str(GIT), "config", "--null", "--get-regexp", rn.GIT_FILTER_READ[-1]],
         cwd=str(root), capture_output=True, text=True,
     )
     keys = [item.partition("\n")[0] for item in proc.stdout.split("\0") if item]
@@ -270,6 +270,22 @@ def _append(path: Path, text: str) -> None:
     _write(path, path.read_bytes().decode("utf-8") + text)
 
 
+#: The marker a program named git at the tree's top leaves when it runs.
+GIT_AT_ROOT = "git-at-root"
+
+
+def _plant_git_at_root(root: Path, marks: Path) -> None:
+    """A program named git at the tree's top, planted last, after the test's own git
+    calls: on Windows a `git.exe` that is no program at all, so nothing can run it;
+    elsewhere a script that leaves a marker. Each command runs from the top with `.`
+    first on PATH (`run_covered`), so a git started by name would be this one."""
+    if os.name == "nt":
+        _write(root / "git.exe", "not a program\n")
+    else:
+        _write(root / "git", f"#!/bin/sh\n{_shell_payload(marks, GIT_AT_ROOT)}\n")
+        (root / "git").chmod(0o755)
+
+
 def build_hostile(base: Path) -> Hostile:
     """The hostile tree under `base/tree`, its markers due in `base/marks`."""
     root, marks, out = base / "tree", base / "marks", base / "out"
@@ -284,6 +300,7 @@ def build_hostile(base: Path) -> Hostile:
         # No repository, but the scanners still read a git config that runs programs.
         _write(root / ".git" / "HEAD", "ref: refs/heads/main\n")
         _write(root / ".git" / "config", _git_config(marks))
+        _plant_git_at_root(root, marks)
         return Hostile(root, marks, out, ())
     _git(root, "init", "-q")
     # A system-wide `core.autocrlf` (Git for Windows sets one) would read every file
@@ -313,6 +330,7 @@ def build_hostile(base: Path) -> Hostile:
     _write(root / ".mcp.json", json.dumps(mcp, indent=2))
     drivers = _read_drivers(root)
     assert set(PLANTED_DRIVERS) <= set(drivers), drivers
+    _plant_git_at_root(root, marks)
     return Hostile(root, marks, out, drivers)
 
 
@@ -487,19 +505,27 @@ def _expand(args: tuple[str, ...], hostile: Hostile) -> list[str]:
 
 
 def run_covered(row: rn.Covered, hostile: Hostile) -> tuple[Any, list[Event], list[str]]:
-    """Run one covered command line under the recorder.
+    """Run one covered command line under the recorder, from the tree's top, as a
+    user who changed into it would, with `.` first on PATH.
 
     Returns:
         The Click result, the events, and what was wrong besides the events: a module
         or `sys.path` entry from the tree left behind.
     """
     runner = split_runner()
-    if row.setup:
-        setup = runner.invoke(cli, _expand(row.setup, hostile))
-        assert setup.exit_code == 0, setup.output
-    modules, path = set(sys.modules), list(sys.path)
-    with recording() as events:
-        result = runner.invoke(cli, _expand(row.args, hostile))
+    here, search = os.getcwd(), os.environ.get("PATH", "")
+    os.chdir(hostile.root)
+    os.environ["PATH"] = os.curdir + os.pathsep + search
+    try:
+        if row.setup:
+            setup = runner.invoke(cli, _expand(row.setup, hostile))
+            assert setup.exit_code == 0, setup.output
+        modules, path = set(sys.modules), list(sys.path)
+        with recording() as events:
+            result = runner.invoke(cli, _expand(row.args, hostile))
+    finally:
+        os.chdir(here)
+        os.environ["PATH"] = search
     left: list[str] = []
     for name in set(sys.modules) - modules:
         module = sys.modules.get(name)
@@ -605,7 +631,7 @@ def test_plain_git_runs_every_git_payload(hostile: Hostile) -> None:
     """Without the hardening, git runs each payload the tree plants for it: the
     fixture is live, so its silence under AAK means something."""
     for args in (["status"], ["diff", "HEAD"], ["diff", "--no-ext-diff", "HEAD"]):
-        subprocess.run(["git", *args], cwd=str(hostile.root), capture_output=True)
+        subprocess.run([str(GIT), *args], cwd=str(hostile.root), capture_output=True)
     ran = {name[len("PWNED-"):] for name in markers(hostile)}
     wanted = {payload.marker for payload in rn.PAYLOADS if payload.by_git}
     assert wanted <= ran, f"payloads plain git did not run: {sorted(wanted - ran)}"
