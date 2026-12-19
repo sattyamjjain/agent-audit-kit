@@ -1,0 +1,52 @@
+{
+  "corpus": "MaliciousSkillBench",
+  "paper": "arXiv 2608.19901, MaliciousSkillBench: A Comprehensive Benchmark for Malicious Agent Skill Detection (Wang, Liu, Deng, Zhang, Li, Chen, Zhang, 2026)",
+  "paper_url": "https://arxiv.org/abs/2608.19901",
+  "located_through": "Cisco skill-scanner evals/datasets/public-datasets.lock.json at 86d13d3c8d77e8fbf7f1d9890dbc31528ecdb5b7, which pins this dataset at this revision",
+  "dataset": "ProtectSkills/MaliciousSkillBench",
+  "dataset_url": "https://huggingface.co/datasets/ProtectSkills/MaliciousSkillBench",
+  "revision": "d4b42ce5766a6e0359c987cf59c1007cb3795a90",
+  "url_template": "https://huggingface.co/datasets/{dataset}/resolve/{revision}/{path}",
+  "files": {
+    "README.md": {
+      "role": "dataset card: the licence and responsible-use terms quoted in RESULTS.md; the harness does not read it",
+      "sha256": "77efbc84cce3873b7a394b01429e838f9d0f6ee090e4b1331eaa173fe936d7b5",
+      "bytes": 10091
+    },
+    "primary.parquet": {
+      "role": "one row per benchmark identity; the harness reads benchmark_id, label, source_id and skill_text",
+      "sha256": "1d6382017f259bde0b699d402318f3c03f16b2e8ed2363a346b77a5465f06a06",
+      "bytes": 28600360
+    },
+    "splits/source_disjoint.csv": {
+      "role": "the Source-Disjoint protocol manifest (benchmark_id, label, source_id, split); byte-identical to metadata/splits/source_disjoint.csv in github.com/protectskills/MaliciousSkillBench at 893afd609be22a2dfac5a2b94bbebb4eeb99515e",
+      "sha256": "b39846be5adde9b5a9d79019833b2990a3cc71965f5229e5789c6a1da6a20b43",
+      "bytes": 285311
+    }
+  },
+  "split": {
+    "protocol": "Source-Disjoint",
+    "file": "splits/source_disjoint.csv",
+    "selects": "split == test",
+    "expected": {
+      "malicious": 839,
+      "benign": 545,
+      "by_source": {
+        "SRC009": {"malicious": 728, "benign": 0},
+        "SRC011": {"malicious": 21, "benign": 455},
+        "SRC012": {"malicious": 90, "benign": 90}
+      }
+    }
+  },
+  "sources": {
+    "SRC009": {"name": "SkillHarm", "url": "https://huggingface.co/datasets/osunlp/SkillHarm", "licence": "CC BY 4.0"},
+    "SRC011": {"name": "ATR Skill Security Benchmark", "url": "https://huggingface.co/datasets/Agent-Threat-Rule/atr-skill-benchmark", "licence": "MIT"},
+    "SRC012": {"name": "SkillFortifyBench", "url": "https://github.com/qualixar/skillfortifybench", "licence": "MIT"}
+  },
+  "licence": {
+    "metadata": "CC BY 4.0: MaliciousSkillBench-authored metadata, derived annotations, taxonomy mappings, split manifests and benchmark database organization",
+    "skill_text": "Third-party Agent Skill artifacts retain their respective upstream terms and are not relicensed by MaliciousSkillBench (see sources)",
+    "responsible_use": "Use isolated, non-production analysis environments and do not execute untrusted Skills, follow destinations embedded in their text, or execute untrusted package contents",
+    "attribution": "MaliciousSkillBench and the upstream source of each record"
+  }
+}
