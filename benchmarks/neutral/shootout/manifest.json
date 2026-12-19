@@ -1,0 +1,41 @@
+{
+ "repository": "https://github.com/Sam-Joshua-S/mcp-scanner-shootout",
+ "commit": "742fc9868832fafbd4a41761088929f1e51b9b2e",
+ "terms": {
+  "code": "Apache-2.0 (LICENSE)",
+  "corpus_and_results": "CC BY 4.0 (LICENSE-DATA); attribution: Sam Joshua, mcp-scanner-shootout",
+  "use_here": "read and scanned in the user cache only; never committed or redistributed. results.json carries sample ids and counts, never sample text."
+ },
+ "versions": {
+  "v1": {
+   "frozen": "a05ff2332b404150fef14e35105f411620373befccf6704769464d3ea8c92cc3",
+   "samples": 142,
+   "malicious": 64,
+   "benign": 78
+  },
+  "v1.1": {
+   "frozen": "74f2e90ce2923ed821122967e3681b94b76f9e380f532bb4e80488b076cf3d3f",
+   "samples": 110,
+   "malicious": 54,
+   "benign": 56
+  }
+ },
+ "canaries": [
+  "canary_benign.json",
+  "canary_malicious.json"
+ ],
+ "files": {
+  "LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+  "LICENSE-DATA": "ef211562121b20a91a7bb9d2d46d0961e1d242680e24d086c41c2afba3f64c89",
+  "NOTICE": "80fe9130c9ce61df64be8e3dd7eabadc6d58328cba034d39af67163bdddb9b6e",
+  "corpus/PROVENANCE.md": "10973609bf3195c7b3cb80ef94b739a7f7849018b3266c05ab3fbd959eca180a",
+  "corpus/v1.1/FROZEN": "898299ed1e507147052cf8d1cd455b9800437bb9c70da774523fbbffcdd110c9",
+  "corpus/v1.1/MANIFEST.json": "e5389fed74ea53236ec6762b427b5a56674b3bfac795977a9d16a1e690d4f086",
+  "corpus/v1/FROZEN": "b780b8dbe2a106006ff17b47e874e1d71841ff9cece4aa3d6dc604ab15097cdd",
+  "corpus/v1/MANIFEST.json": "9f4e3ccd286d355eef507d439b2a44ede67f9a18939f3e41ea56646b8c5638f3",
+  "results/v1.1/metrics.json": "0aed5e2e1ad1e1abb742445db00e8e5db3e57e657ee5cd9d19c24a04dca06ded",
+  "results/v1/metrics.json": "1d830fa866f139edbdb4d5a53fd87b4d2cc3ecd4cc165d39d8507811dd590542",
+  "tests/canary/canary_benign.json": "8d9275ce9c44e156652754685e8c42b163bc93d37343452f0a56277cff6d1046",
+  "tests/canary/canary_malicious.json": "ceb0399a4fac1ab3bbf4004bcdf58c462294f28423a17f498c0e7bbcc5282415"
+ }
+}
