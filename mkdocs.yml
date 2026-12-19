@@ -114,6 +114,7 @@ nav:
           - CSA MAESTRO: coverage/csa-maestro.md
           - CSA AI Controls Matrix: coverage/csa-aicm.md
           - MCP specification features: coverage/mcp-spec-features.md
+          - 'MCP release of 30 March 2027: tracking': spec/mcp-2027-03-30.md
           - What AAK does not do: coverage/out-of-scope.md
           - OWASP mapping: owasp-mapping.md
           - OWASP Agentic coverage: owasp-agentic-coverage.md

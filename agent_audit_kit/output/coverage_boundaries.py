@@ -1090,6 +1090,44 @@ OUT_OF_SCOPE: tuple[OutOfScope, ...] = (
         "The MCP Security Index keeps grading public servers.",
     ),
     OutOfScope(
+        "runtime",
+        "Whether an authorization server sends `iss` and advertises "
+        "`authorization_response_iss_parameter_supported` (MCP 2026-07-28, SEP-2468)",
+        "It is the authorization server's answer at run time, most often from a hosted identity "
+        "provider whose configuration is not in the repository.",
+        "AAK-OAUTH-006, AAK-OAUTH-009 and AAK-OAUTH-010 read the client's half of the check.",
+    ),
+    OutOfScope(
+        "runtime",
+        "Whether Gemini CLI sends a configured `oauth.clientSecret` only to the issuer it was "
+        "meant for (MCP 2026-07-28, SEP-2352)",
+        "Gemini CLI's documentation does not say whether the secret is bound to the issuer it "
+        "discovers, and the client decides that at run time.",
+        "The MCP SDK pins AAK-MCP-TSSDK-CVE-2026-104850-001 and AAK-MCP-SDK-CVE-2026-115563-001 "
+        "report the SDK releases that did not bind credentials.",
+        "Gemini CLI documents the binding, or a release is shown to lack it.",
+    ),
+    OutOfScope(
+        "runtime",
+        "Shared caches that key a `cacheScope: \"private\"` result without the caller "
+        "(MCP 2026-07-28, SEP-2549)",
+        "The key is built in a cache or gateway that is set up per deployment and seldom names "
+        "MCP, so a rule reading it would mostly see unrelated caches.",
+        "AAK-MCP-CACHE-SCOPE-001 reports server code that marks a result depending on the "
+        "caller as publicly cacheable.",
+    ),
+    OutOfScope(
+        "runtime",
+        "State handles that replace protocol sessions: their entropy and whether each call "
+        "checks the caller (MCP 2026-07-28, SEP-2567)",
+        "The specification calls its advice on handles guidance, not a requirement, whether a "
+        "handle is checked against its caller is decided in the server's logic, and a tool "
+        "that returns a random id for any other reason has the same shape in source.",
+        "AAK-MCP-STATELESS-001 and AAK-MCP-STATELESS-003 report code that still relies on the "
+        "removed session.",
+        "A precise shape is found: a handle minted and looked up by tools of one server.",
+    ),
+    OutOfScope(
         "stance",
         "A hosted dashboard or fleet console",
         "AAK runs offline and keeps results on the machine that ran it; a hosted service "
@@ -1130,6 +1168,15 @@ OUT_OF_SCOPE: tuple[OutOfScope, ...] = (
         "They cost context on every turn and are an injection surface themselves.",
         "`aak integrate` adds a one-sentence pointer to an instruction file only when you "
         "pass `--with instructions`.",
+    ),
+    OutOfScope(
+        "stance",
+        "`application_type` missing from a Dynamic Client Registration request (MCP 2026-07-28, "
+        "SEP-837)",
+        "It prevents OpenID Connect redirect-URI conflicts, an interoperability matter rather "
+        "than a security one, and AAK reports security findings, not conformance.",
+        "AAK-MCP-DEPRECATED-005 reports registration used with no Client ID Metadata Document, "
+        "the replacement the same revision names.",
     ),
     OutOfScope(
         "waiting",
@@ -1198,6 +1245,18 @@ OUT_OF_SCOPE: tuple[OutOfScope, ...] = (
         "The MCP config, transport and tool-description rules read a publisher's MCP "
         "Registry `server.json`, so a server can be checked before it is submitted.",
         "The registry publishes a hook.",
+    ),
+    OutOfScope(
+        "waiting",
+        "Tool-schema validators that treat an unresolved external `$ref` as permissive, and "
+        "Ajv `loadSchema` resolvers (MCP 2026-07-28, SEP-2106)",
+        "The first is a SHOULD on how a validator library fails, inside code AAK does not read; "
+        "how often MCP clients resolve server schemas through Ajv's `loadSchema` has not been "
+        "measured.",
+        "AAK-MCP-SCHEMA-001 reports a network `$ref` in a tool schema, and "
+        "AAK-MCP-TOOL-SCHEMA-REF-FETCH-001 a Python or json-schema-ref-parser client that "
+        "fetches one.",
+        "An MCP client is found resolving server schemas through `loadSchema`.",
     ),
     OutOfScope(
         "waiting",

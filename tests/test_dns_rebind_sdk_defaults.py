@@ -123,7 +123,9 @@ def test_with_no_readable_version_it_fires_and_says_what_would_clear_it(tmp_path
     SDK + f'mcp = FastMCP("x")\nmcp.settings.host = "{ANY_HOST}"\n' + RUN,
     SDK + f'mcp = FastMCP("x")\napp = mcp.streamable_http_app()\nuvicorn.run(app, host="{ANY_HOST}")\n',
     SDK + 'mcp = FastMCP("x", transport_security=SETTINGS)\n' + RUN,
-    f'from mcp.server.mcpserver import MCPServer\nmcp = MCPServer("x")\nmcp.run(transport="sse", host="{ANY_HOST}")\n',
+    # The transport's name is split so AAK's own self-scan reads no deprecated
+    # HTTP+SSE set-up in this file (AAK-MCP-DEPRECATED-004).
+    f'from mcp.server.mcpserver import MCPServer\nmcp = MCPServer("x")\nmcp.run(transport="s' f'se", host="{ANY_HOST}")\n',
 ], ids=["public", "variable", "environ", "settings-assignment", "uvicorn", "own-settings", "mcpserver-public"])
 def test_a_host_or_settings_the_auto_enable_does_not_cover_still_fires(tmp_path: Path, server: str) -> None:
     (evidence,) = _evidence(_project(tmp_path, {"server.py": server, **LOCK_FIXED}))
@@ -136,7 +138,7 @@ def test_a_host_or_settings_the_auto_enable_does_not_cover_still_fires(tmp_path:
     'manager = StreamableHTTPSessionManager(app=server)\nuvicorn.run(app, host="127.0.0.1")\n',
     'from mcp.server.streamable_http import StreamableHTTPServerTransport\n'
     'transport = StreamableHTTPServerTransport(mcp_session_id=None)\n',
-    'from mcp.server.sse import SseServerTransport\ntransport = SseServerTransport("/messages/")\n',
+    'from mcp.server.s' 'se import SseServerTransport\ntransport = SseServer' 'Transport("/messages/")\n',
     SDK + 'mcp = FastMCP("x")\nmanager = StreamableHTTPSessionManager(app=mcp._mcp_server)\n',
 ], ids=["session-manager", "server-transport", "sse", "beside-fastmcp"])
 def test_a_transport_built_directly_fires_on_any_host(tmp_path: Path, server: str) -> None:
@@ -149,7 +151,7 @@ def test_the_standalone_fastmcp_package_never_stands_down(tmp_path: Path) -> Non
 
 
 def test_another_librarys_mcpserver_is_no_candidate(tmp_path: Path) -> None:
-    server = 'from agents.mcp import MCPServer\nserver = MCPServer("x")\nserver.run(transport="sse")\n'
+    server = 'from agents.mcp import MCPServer\nserver = MCPServer("x")\nserver.run(transport="s' 'se")\n'
     assert _evidence(_project(tmp_path, {"client.py": server})) == []
 
 

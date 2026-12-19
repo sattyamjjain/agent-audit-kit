@@ -277,6 +277,8 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-MCP-DEPRECATED-001": ["AIS-08"],
     "AAK-MCP-DEPRECATED-002": ["AIS-07", "AIS-08"],
     "AAK-MCP-DEPRECATED-003": ["AIS-08", "LOG-02"],
+    "AAK-MCP-DEPRECATED-004": ["AIS-08"],
+    "AAK-MCP-DEPRECATED-005": ["AIS-08"],
     # ---- 2026-07-28 spec-ahead pack (SEP-2243 / SEP-1865 / SEP-2663) ----
     "AAK-MCP-ROUTING-DESYNC-001": ["IAM-01", "AIS-07"],
     "AAK-MCP-APPS-001": ["AIS-08", "I&S-04"],
@@ -285,6 +287,8 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-OAUTH-006": ["IAM-01", "IAM-16"],
     "AAK-OAUTH-007": ["IAM-01", "IAM-16"],
     "AAK-OAUTH-008": ["IAM-01", "IAM-16"],
+    "AAK-OAUTH-009": ["IAM-01", "IAM-16"],
+    "AAK-OAUTH-010": ["IAM-01", "IAM-16"],
     "AAK-AZURE-MCP-NOAUTH-001": ["IAM-01", "IAM-16"],
     "AAK-MCP-AUTH-PATHTRAVERSAL-001": ["IAM-01", "I&S-04"],
     "AAK-MCP-GATEWAY-REGISTRY-CVE-2026-14471-001": ["AIS-07", "DSP-07"],
@@ -1398,21 +1402,19 @@ _r(
 # The ratified MCP 2026-07-28 spec makes the protocol stateless by
 # default: the `Mcp-Session-Id` header and the protocol-level session are
 # removed and replaced with explicit, server-minted state handles (SEP-2567),
-# while making the mandatory initialization handshake optional so stateless is
-# the default (SEP-1442 / SEP-2575). The experimental Tasks primitive (SEP-1686)
+# and the `initialize` handshake is removed, each request carrying its protocol
+# version and capabilities in `_meta` (SEP-2575). The experimental Tasks primitive (SEP-1686)
 # — including `tasks/list` — is moved out of the core spec into the Extensions
 # framework (redesigned as SEP-2663), so core `tasks/list` is removed. Server/
-# client code that assumes the pre-RC stateful protocol — relies on
+# client code that assumes the earlier stateful protocol — relies on
 # `Mcp-Session-Id`, dispatches `tasks/list`, requires sticky routing or a shared
 # session store, or skips client-side caching of `tools/list` while holding
-# per-session server state — will silently break after 2026-07-28 once the final
-# spec lands. These four rules surface the migration surface so it can be fixed
-# before the cutover.
+# per-session server state — does not work against a 2026-07-28 peer. These four
+# rules surface the migration surface so it can be fixed.
 #
 # Sources:
 #   https://modelcontextprotocol.io/specification/2026-07-28/changelog
 #   https://modelcontextprotocol.io/seps/2567-sessionless-mcp
-#   https://github.com/modelcontextprotocol/modelcontextprotocol/issues/1442
 #   https://github.com/modelcontextprotocol/modelcontextprotocol/pull/2575
 #   https://modelcontextprotocol.io/community/seps/1686-tasks
 #   https://github.com/modelcontextprotocol/modelcontextprotocol/pull/2663
@@ -1424,13 +1426,13 @@ _r(
     "Server or client code reads, writes, asserts, or constants the "
     "`Mcp-Session-Id` header. The ratified MCP 2026-07-28 spec "
     "removes the `Mcp-Session-Id` header and the protocol-level session, "
-    "replacing them with explicit server-minted state handles (SEP-2567); "
-    "SEP-1442 / SEP-2575 make the initialization handshake optional so "
-    "stateless is the default. After "
-    "the final spec lands on 2026-07-28, code that depends on this header "
-    "(or on the session it represented) will silently break: any MCP "
-    "request can land on any server instance, and sticky routing / shared "
-    "session stores at the protocol layer are no longer guaranteed.",
+    "replacing them with explicit server-minted state handles (SEP-2567), "
+    "and removes the `initialize` handshake, so each request carries its "
+    "protocol version and capabilities in `_meta` (SEP-2575). Against a "
+    "2026-07-28 peer, code that depends on this header (or on the session it "
+    "represented) finds no header to read: any MCP request can land on any "
+    "server instance, and sticky routing / shared session stores at the "
+    "protocol layer are no longer guaranteed.",
     Severity.HIGH,
     Category.MCP_CONFIG,
     "Migrate to the 2026-07-28 stateless transport: route on the "
@@ -1691,6 +1693,89 @@ _r(
         "ctx.info(...)`), a capabilities literal with a nested object ahead of `logging`, and one "
         "in a file that names no MCP SDK are not matched; neither is a `capabilities` "
         "object in `config/servers.json`."
+    ),
+)
+
+# ---------------------------------------------------------------------------
+# AAK-MCP-DEPRECATED-004 and -005: the rest of the 2026-07-28 deprecated-features
+# registry (https://modelcontextprotocol.io/specification/2026-07-28/deprecated):
+# the HTTP+SSE transport (SEP-2596) and Dynamic Client Registration (PR #2858).
+# Report-only, so INFO, as every notice that fails no build is; 001 to 003 kept the
+# severity they shipped with.
+# ---------------------------------------------------------------------------
+
+_DEPRECATED_SOURCES = (
+    "In .py, .ts, .tsx, .js, .jsx, .mjs, .cjs, .rs, .java and .kt sources of up to 1,000,000 bytes, outside "
+    "the directories AAK skips, "
+)
+
+_r(
+    "AAK-MCP-DEPRECATED-004",
+    "MCP server or client code sets up the deprecated HTTP+SSE transport",
+    "Server or client source sets up the HTTP+SSE transport of protocol version 2024-11-05: the Python "
+    "SDK's `SseServerTransport` or `sse_client` (from `mcp.server.sse` and `mcp.client.sse`), FastMCP's or "
+    "MCPServer's `run(transport=\"sse\")`, `run(\"sse\")`, `sse_app()` or `run_sse_async()`, the "
+    "TypeScript SDK's `SSEServerTransport` or `SSEClientTransport`, or an import from "
+    "`@modelcontextprotocol/sdk/server/sse` or `@modelcontextprotocol/sdk/client/sse`. The 2026-07-28 "
+    "deprecated-features registry lists HTTP+SSE as Deprecated (SEP-2596, which reclassified the "
+    "transport deprecated since 2025-03-26): new implementations SHOULD NOT adopt it, existing ones SHOULD "
+    "migrate to Streamable HTTP, and it is eligible for removal three months after SEP-2596 reached Final. "
+    "INFO: a migration notice, not a flaw. AAK-TRANSPORT-003 reports the same transport in client configs.",
+    Severity.INFO,
+    Category.MCP_CONFIG,
+    "Serve and connect over Streamable HTTP: `run(transport=\"streamable-http\")` or "
+    "`streamable_http_app()` in the Python SDK, `StreamableHTTPServerTransport` and "
+    "`StreamableHTTPClientTransport` in the TypeScript SDK. Keep an SSE endpoint only while old clients "
+    "need it, behind the same authentication and Origin checks as the new one.",
+    sarif_name="McpDeprecatedHttpSse",
+    limitations=(
+        _DEPRECATED_SOURCES
+        + "it looks for an import of `mcp.server.sse` or `mcp.client.sse` (`from ... import` or `import`), "
+        "a call `SseServerTransport(`, `new SSEServerTransport(` or `new SSEClientTransport(`, and a quoted "
+        "`@modelcontextprotocol/sdk/server/sse` or `@modelcontextprotocol/sdk/client/sse` import path, and, "
+        "in a file that also contains one of the MCP words AAK-MCP-DEPRECATED-001 lists, for the keyword "
+        "argument `transport=\"sse\"` (either quote) followed by `,` or `)`, `transportType: \"sse\"`, "
+        "`.run(\"sse\")`, `.sse_app(`, `run_sse_async(` and `sse_client(`. One finding per file. A class only "
+        "named (in a comment, a docstring, a type or a pattern), a variable set to `\"sse\"`, a transport "
+        "chosen from a variable or on the command line (`--transport sse`), and the SSE transports of the "
+        "Rust, Go, Java and C# SDKs are not matched; MCP configs are AAK-TRANSPORT-003's."
+    ),
+)
+
+_r(
+    "AAK-MCP-DEPRECATED-005",
+    "MCP OAuth code uses deprecated Dynamic Client Registration and offers no Client ID Metadata Document",
+    "MCP code registers OAuth clients through Dynamic Client Registration (RFC 7591) and no file in the "
+    "project offers a Client ID Metadata Document. Client side: the TypeScript SDK's `registerClient(...)`, "
+    "an `OAuthClientProvider` with a `saveClientInformation` method (where the SDK stores a client it "
+    "registered), the Python SDK's `OAuthClientProvider(...)`, or code that reads `registration_endpoint` "
+    "out of authorization server metadata; server side: the Python SDK's registration endpoint turned on "
+    "(`ClientRegistrationOptions(enabled=True)`). The 2026-07-28 revision deprecates Dynamic Client "
+    "Registration in favour of Client ID Metadata Documents (PR #2858, which split the authorization pages "
+    "and is not a SEP): new implementations SHOULD NOT adopt it, it stays for authorization servers "
+    "without metadata-document support, and it is eligible for removal in the first revision released on "
+    "or after 2027-07-28. INFO: a migration notice. An open registration endpoint is also an abuse "
+    "surface, which the Obot and ContextForge version pins report where a version is stated.",
+    Severity.INFO,
+    Category.MCP_CONFIG,
+    "Publish a Client ID Metadata Document at an `https` URL with a path and give it to the SDK "
+    "(`clientMetadataUrl` on a TypeScript `OAuthClientProvider`, `client_metadata_url` on the Python "
+    "`OAuthClientProvider`); keep registration only as the fallback for authorization servers that do not "
+    "advertise `client_id_metadata_document_supported`. On an authorization server, accept metadata "
+    "documents and keep the registration endpoint off unless older clients need it.",
+    sarif_name="McpDeprecatedDynamicClientRegistration",
+    limitations=(
+        _DEPRECATED_SOURCES
+        + "only a file that also contains one of the MCP words AAK-MCP-DEPRECATED-001 lists is read. It "
+        "matches `registerClient(`, `OAuthClientProvider(` (a call), `OAuthClientProvider` with "
+        "`saveClientInformation` in the same file, a read of `registration_endpoint` (a subscript, "
+        "`.get(...)` or attribute, not an assignment) and `ClientRegistrationOptions(enabled=True)`, one "
+        "finding per file. It stands down for the whole project when any file it reads names "
+        "`clientMetadataUrl`, `client_metadata_url`, `client_id_metadata_document_supported` or "
+        "`clientIdMetadataDocumentSupported`, used or not. A Python `OAuthClientProvider` whose storage "
+        "returns a pre-registered client never registers and is reported all the same, while a TypeScript "
+        "provider with a fixed `clientInformation()` and no `saveClientInformation` is not; registration "
+        "served by an authorization server other than the Python SDK's is not read."
     ),
 )
 
@@ -5629,7 +5714,9 @@ _r(
     "or `\"transport\": \"sse\"` (any case), or a `/sse` path in the URL. "
     "**Does not apply to: `stdio`, `http`/`streamable-http`, or `ws`/`wss`.** "
     "WebSocket is a different transport, not a deprecated one: it is outside "
-    "this rule rather than silently passing it.",
+    "this rule rather than silently passing it. The MCP 2026-07-28 "
+    "deprecated-features registry lists HTTP+SSE as Deprecated (SEP-2596); "
+    "AAK-MCP-DEPRECATED-004 reports the transport set up in server or client code.",
     Severity.MEDIUM,
     Category.TRANSPORT_SECURITY,
     "Migrate to Streamable HTTP transport (MCP spec 2025-03-26+).",
@@ -6990,12 +7077,14 @@ _r(
     ),
 )
 
-# AAK-OAUTH-006 — RFC 9207 `iss` validation (MCP 2026-07-28 RC, SEP-2468).
-# The ratified 2026-07-28 spec requires OAuth clients to validate the `iss`
+# AAK-OAUTH-006 — RFC 9207 `iss` validation (MCP 2026-07-28, SEP-2468).
+# The 2026-07-28 spec requires OAuth clients to validate the `iss`
 # authorization-response parameter per RFC 9207, a low-cost mitigation for the
 # mix-up attack class that MCP's single-client / many-server pattern makes more
-# likely. A future spec version will require clients to reject responses that
-# omit `iss`. Source: modelcontextprotocol.io/specification/2026-07-28/changelog
+# likely, and to reject a response that omits `iss` when the server's metadata
+# sets `authorization_response_iss_parameter_supported` to true (AAK-OAUTH-010
+# reads a check that skips that case). Source:
+# modelcontextprotocol.io/specification/2026-07-28/changelog
 _r(
     "AAK-OAUTH-006",
     "OAuth client does not validate the `iss` authorization-response parameter (RFC 9207)",
@@ -7009,14 +7098,17 @@ _r(
     "client redeem a code at the wrong server. This is the token-issuer-validation "
     "arm of the 2026-07-28 final MCP auth profile (scanned together with RFC 8707 "
     "resource indicators, `AAK-OAUTH-007`, and RFC 9728 Protected-Resource-Metadata "
-    "discovery, `AAK-OAUTH-008`, via `--profile mcp-2026-07-28`). A later spec "
-    "version will require rejecting responses that omit `iss` entirely.",
+    "discovery, `AAK-OAUTH-008`, via `--profile mcp-2026-07-28`). The same "
+    "revision already requires rejecting a response without `iss` from a server "
+    "whose metadata sets `authorization_response_iss_parameter_supported` to "
+    "`true`; AAK-OAUTH-010 reads a check that lets that case through.",
     Severity.MEDIUM,
     Category.MCP_CONFIG,
     "Validate the `iss` authorization-response parameter against the expected "
     "issuer of the authorization server the request was sent to (RFC 9207), "
     "and reject the response on mismatch. Have your authorization server emit "
-    "`iss` now so the check can be enforced before the 2026-07-28 cutover.",
+    "`iss` and advertise `authorization_response_iss_parameter_supported`, so "
+    "clients reject a response that arrives without it.",
     sarif_name="OAuthMissingIssValidation",
     owasp_mcp_references=["MCP07:2025"],
     owasp_agentic_references=["ASI03"],
@@ -7147,6 +7239,105 @@ _r(
         "static key in another header (`X-API-Key`) is not recognised as an inline "
         "credential, and a config with unquoted keys (YAML `type: http`) is not "
         "recognised as a remote server."
+    ),
+)
+
+# AAK-OAUTH-009 and -010: how an MCP OAuth client checks the issuer (MCP
+# 2026-07-28, SEP-2468). AAK-OAUTH-006 reads whether a client checks the `iss`
+# authorization-response parameter at all; these two read checks that exist but
+# do not hold: authorization server metadata used without its `issuer` compared
+# (RFC 8414 Section 3.3), and an `iss` compared after normalization or skipped
+# when absent (RFC 9207 Section 2.4). Sources:
+#   https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization
+#   https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/authorization-server-discovery
+#   https://github.com/modelcontextprotocol/modelcontextprotocol/pull/2468
+_OAUTH_CODE_FILES = (
+    "Reads .py, .ts, .tsx, .js, .jsx and .mjs files of up to 512,000 bytes, one at a time, outside the "
+    "directories AAK skips (`node_modules`, virtual environments, build output). "
+)
+
+_r(
+    "AAK-OAUTH-009",
+    "OAuth client uses authorization server metadata without checking its `issuer` (RFC 8414)",
+    "OAuth client code turns off, or never makes, the check that the authorization server metadata it "
+    "fetched names the issuer it was fetched for. The MCP 2026-07-28 specification (SEP-2468) says the "
+    "`issuer` value in the document MUST be identical to the issuer identifier used to build the "
+    "well-known URL, and a client MUST NOT use metadata that differs (RFC 8414 Section 3.3). Without the "
+    "check, a document served at one address can claim another authorization server's identity, and the "
+    "issuer the client records for the RFC 9207 `iss` check is the one the attacker chose, so that check "
+    "passes too: the OAuth mix-up attack the revision closes. Two shapes are read: the MCP TypeScript "
+    "SDK's opt-outs set to `true` (`skipIssuerMetadataValidation` on the Streamable HTTP transport or "
+    "`auth()`, `skipIssuerValidation` on `discoverAuthorizationServerMetadata`), which the SDK documents "
+    "as security-weakening, and discovery written by hand that fetches "
+    "`/.well-known/oauth-authorization-server` or `/.well-known/openid-configuration` and uses its "
+    "`token_endpoint` or `authorization_endpoint` in a file that never reads the document's `issuer`.",
+    Severity.MEDIUM,
+    Category.MCP_CONFIG,
+    "Remove the opt-out and let the SDK reject metadata whose `issuer` differs. In discovery code of your "
+    "own, compare the document's `issuer` with the issuer identifier the well-known URL was built from, "
+    "as plain strings, and do not use the document when they differ. If an authorization server publishes "
+    "a wrong `issuer`, fix the server, not the client.",
+    sarif_name="OAuthIssuerMetadataUnchecked",
+    owasp_mcp_references=["MCP07:2025"],
+    owasp_agentic_references=["ASI03"],
+    adversa_references=["ADV-AUTH-11"],
+    limitations=(
+        _OAUTH_CODE_FILES
+        + "The SDK arm matches `skipIssuerMetadataValidation` or `skipIssuerValidation`, then a colon and "
+        "`true`; the option set from a variable (`skipIssuerMetadataValidation: skip`) is not matched. The "
+        "hand-written arm needs, in one file, a `/.well-known/oauth-authorization-server` or "
+        "`/.well-known/openid-configuration` path and a read of `token_endpoint` or "
+        "`authorization_endpoint` (a subscript, `.get(...)` or attribute, not an assignment to one), and "
+        "stands down when the file reads an `issuer` field anywhere: a quoted `'issuer'` or `\"issuer\"` "
+        "(a subscript, `.get(...)` or a key the file writes), an `.issuer` attribute, or `issuer` in a "
+        "destructuring `{ ... }`, whether or not anything is compared. Discovery split across files (the "
+        "fetch in one module, the endpoint read in another) is not read as one, and a metadata path built "
+        "from pieces (`\".well-known/\" + kind`) is not recognised."
+    ),
+)
+
+_r(
+    "AAK-OAUTH-010",
+    "OAuth client normalizes `iss` before comparing it, or skips the check when `iss` is absent (RFC 9207)",
+    "OAuth client code checks the `iss` authorization-response parameter in a way the MCP 2026-07-28 "
+    "specification (SEP-2468) forbids. Either it compares `iss` after changing one side: the client MUST "
+    "compare by simple string comparison and MUST NOT apply scheme or host case folding, default-port "
+    "elision, trailing-slash or percent-encoding normalization, so `https://Auth.example.com/` and "
+    "`https://auth.example.com` stay different issuers. Or it compares `iss` only when the response "
+    "carries one (`if iss and iss != expected`) and nothing reads the server's "
+    "`authorization_response_iss_parameter_supported` metadata: a client MUST reject a response without "
+    "`iss` from a server whose metadata sets it to `true`, so an attacker who strips `iss` from such a "
+    "server's redirect gets past the check. Going on without `iss` is right only for a server that does "
+    "not advertise it. Either way the mix-up defence AAK-OAUTH-006 asks for is there in name only.",
+    Severity.MEDIUM,
+    Category.MCP_CONFIG,
+    "Compare the decoded `iss` with the issuer recorded for this authorization request using `==` on the "
+    "unmodified strings, and record that issuer from the validated metadata before redirecting. Read "
+    "`authorization_response_iss_parameter_supported` from the same metadata and reject a response "
+    "without `iss` when it is `true`; go on without `iss` only when it is `false` or absent. On a "
+    "mismatch, do not act on or display `error`, `error_description` or `error_uri`.",
+    sarif_name="OAuthIssComparisonWeakened",
+    owasp_mcp_references=["MCP07:2025"],
+    owasp_agentic_references=["ASI03"],
+    adversa_references=["ADV-AUTH-11"],
+    limitations=(
+        _OAUTH_CODE_FILES
+        + "Like AAK-OAUTH-006, only a file that contains a word starting with oauth, "
+        "authorization_endpoint, token_endpoint or client_id (in any case) or the call `authorize(` is "
+        "judged, with at most one finding per arm per file. The parameter is a name `iss`, or one ending "
+        "`_iss` or `Iss` (`returned_iss`, `callbackIss`), so a check on an ID token's claim "
+        "(`claims[\"iss\"]`) counts as well. The normalization arm reads one line at a time: a line that "
+        "names `iss`, holds `==`, `!=`, `===` or `!==`, and calls `.rstrip(`, `.lstrip(`, `.strip(`, "
+        "`.lower(`, `.upper(`, `.casefold(`, `.toLowerCase(`, `.toUpperCase(`, `.toLocaleLowerCase(`, "
+        "`.trim(`, `.trimEnd(`, `.trimStart(`, `.normalize(`, `urlparse(`, `urlsplit(`, `urljoin(`, "
+        "`urlunparse(`, `urlunsplit(`, `normalize_url(`, `normalizeUrl(` or `new URL(` anywhere on it, "
+        "whichever operand the call belongs to; a value normalized on one line and compared on a later "
+        "one is not seen. The absent-`iss` arm matches the same name twice on one line, joined by `and` or "
+        "`&&` and followed by `!=`, `==`, `!==` or `===` (`if iss and iss != expected`, also with "
+        "`is not None`, `!= null` or `!== undefined` before the join), and stands down when any file the "
+        "scanner reads names `authorization_response_iss_parameter_supported` or "
+        "`authorizationResponseIssParameterSupported`, whether or not it is read where `iss` is checked; a "
+        "check written as nested `if` statements, or through `hmac.compare_digest`, is not matched."
     ),
 )
 
@@ -8667,6 +8858,69 @@ _r(
         "with exactly 1,000 composed subschemas, is not reported. Depth counts subschema steps "
         "(`properties/a`, `items`, `anyOf[0]`), not JSON nesting, and a subschema reached twice "
         "through a YAML alias counts once. " + _DEFINITION_SOURCES + _MCP_ANY_FILES
+    ),
+)
+
+_r(
+    "AAK-MCP-SCHEMA-004",
+    "MCP tool parameter's `x-mcp-header` name is empty, holds a control character or is not an HTTP token",
+    "A tool's `inputSchema` marks a parameter with an `x-mcp-header` whose value cannot be an HTTP header "
+    "name: empty, not a string, holding a control character (a carriage return or line feed among them), "
+    "or holding a character outside the field-name token syntax of RFC 9110 (`1*tchar`: letters, digits "
+    "and fifteen punctuation marks, never a space, colon or slash). A 2026-07-28 client builds an "
+    "`Mcp-Param-{name}` header from that value on every call (SEP-2243). The specification says the value "
+    "MUST NOT be empty, MUST match `1*tchar` and MUST NOT contain CR or LF, and that clients MUST reject "
+    "the tool. A client that skips the check writes the server's text into its own request headers: a CR "
+    "LF in the name starts a header the server chose, which proxies and gateways in front of the server "
+    "act on (HTTP header injection, CWE-113). A conforming client drops the tool from `tools/list`.",
+    Severity.MEDIUM,
+    Category.TOOL_POISONING,
+    "Give the parameter a header name made only of letters, digits and hyphens (`Region`, `Tenant-Id`), or "
+    "remove `x-mcp-header`. A name built from data is checked against the token syntax before the tool "
+    "definition is published.",
+    sarif_name="McpParamHeaderNameInvalid",
+    owasp_mcp_references=["MCP03:2025"],
+    owasp_agentic_references=["ASI04"],
+    limitations=(
+        "Only an `inputSchema` (`input_schema`) is judged, where the specification defines the annotation; "
+        "an `x-mcp-header` in an `outputSchema` is not. Every subschema of the schema walk is read, so a "
+        "bad name is reported wherever it sits. In Python a Pydantic `Field(json_schema_extra={...})` that "
+        "sets `x-mcp-header` is read too. A name that is a valid token but not the one a gateway expects is "
+        "not judged. " + _DEFINITION_SOURCES + _MCP_ANY_FILES
+    ),
+)
+
+_r(
+    "AAK-MCP-SCHEMA-005",
+    "MCP tool schema puts `x-mcp-header` on a parameter the specification does not allow it on",
+    "A tool's `inputSchema` puts `x-mcp-header` where the 2026-07-28 specification (SEP-2243) forbids it: "
+    "on a parameter reached through anything but a chain of `properties` keys from the schema root (under "
+    "`items`, `anyOf`, `oneOf`, `allOf`, `not`, `if`, `then`, `else`, `$defs` or `patternProperties`), on "
+    "the root itself, on a parameter whose `type` is `number`, `object`, `array` or `null` (only `string`, "
+    "`integer` and `boolean` are allowed), or with a header name another parameter of the same schema "
+    "already uses, compared without case. Clients MUST reject such a tool, so a conforming client drops it "
+    "from `tools/list`. One that does not sends a header that need not match the argument the server reads "
+    "(which array item, which branch, which of two parameters, how a float is written), and a gateway that "
+    "routes or authorizes on the header acts on a value the server never sees. LOW: the tool is already "
+    "broken for conforming clients, and the harm needs a client and a gateway that both skip the rules.",
+    Severity.LOW,
+    Category.TOOL_POISONING,
+    "Put `x-mcp-header` only on a parameter reached from the root through `properties` alone and typed "
+    "`string`, `integer` or `boolean`, and give each annotated parameter its own header name. A value "
+    "inside an array or a choice of shapes cannot be mirrored into one header; route on a top-level "
+    "parameter instead.",
+    sarif_name="McpParamHeaderMisplaced",
+    owasp_mcp_references=["MCP07:2025"],
+    owasp_agentic_references=["ASI03"],
+    limitations=(
+        "Only an `inputSchema` (`input_schema`) is judged. A parameter with no `type`, or whose type is "
+        "given only through `anyOf`, `oneOf` or a `$ref`, is not judged on its type, and a `type` list is "
+        "reported only when it names `number`, `object` or `array` (a nullable `[\"string\", \"null\"]` is "
+        "not). The safe integer range the specification sets (up to 2^53 - 1) is not checked. A subschema "
+        "reached twice through a YAML alias is judged at its first place, and a repeated name is reported "
+        "at each later place in walk order. A Pydantic `Field(json_schema_extra={...})` is not judged here: "
+        "its type and place are not known until the model's schema is generated. "
+        + _DEFINITION_SOURCES + _MCP_ANY_FILES
     ),
 )
 

@@ -179,7 +179,7 @@ def _parse_extra_reports(values: tuple[str, ...]) -> tuple[tuple[str, str], ...]
     default=None,
     help=(
         "Alias for --preset — a curated readiness profile. "
-        "Example: --profile mcp-2026-07-28 (the 07-28 final auth-profile check)."
+        "Example: --profile mcp-2026-07-28 (the checks for the MCP 2026-07-28 revision)."
     ),
 )
 @click.option(

@@ -1,10 +1,11 @@
 """OAuth 2.1 misconfiguration scanner.
 
-Fires AAK-OAUTH-001..008. MCP spec 2025-11-25 makes OAuth 2.1 mandatory with
+Fires AAK-OAUTH-001..010. MCP spec 2025-11-25 makes OAuth 2.1 mandatory with
 PKCE+S256, RFC 8707 Resource Indicators, and RFC 9728 Protected Resource
 Metadata; this scanner pattern-matches violations in source code and config
-files. AAK-OAUTH-006/007/008 are the 2026-07-28 final auth-profile conformance
-checks (`--profile mcp-2026-07-28`).
+files. AAK-OAUTH-006 to -010 are the issuer and discovery checks the 2026-07-28
+revision's profile runs (`--profile mcp-2026-07-28`): 009 and 010 read how a
+client checks the issuer (SEP-2468), where 006 reads only whether it does.
 """
 
 from __future__ import annotations
@@ -49,7 +50,7 @@ _BEARER_ONLY_RE = re.compile(
 )
 _DPOP_HINT_RE = re.compile(r"\b(?:DPoP|dpop)\b|cnf\b", re.IGNORECASE)
 
-# RFC 9207 (MCP 2026-07-28 RC, SEP-2468): the client must validate the `iss`
+# RFC 9207 (MCP 2026-07-28, SEP-2468): the client must validate the `iss`
 # authorization-response parameter. Fire when the file handles an authorization
 # response (token exchange with grant_type=authorization_code, or a callback
 # that reads `code` and `state`) but never references `iss`.
@@ -62,6 +63,56 @@ _AUTHCODE_FLOW_RE = re.compile(
     re.IGNORECASE,
 )
 _ISS_PRESENT_RE = re.compile(r"\biss\b")
+
+# AAK-OAUTH-009 (SEP-2468, RFC 8414 Section 3.3): the `issuer` in authorization
+# server metadata MUST be identical to the issuer the well-known URL was built
+# from, and a client MUST NOT use metadata that differs. Two shapes skip it: the
+# TypeScript SDK's opt-outs set to `true` (`skipIssuerMetadataValidation` on the
+# transport and `auth()`, `skipIssuerValidation` on
+# `discoverAuthorizationServerMetadata`, both documented there as
+# security-weakening), and discovery written by hand that fetches the metadata
+# document and reads an endpoint out of it in a file that never reads `issuer`.
+# Only code files: a data file holding the option is not a client using it.
+_CODE_SUFFIXES = frozenset({".py", ".ts", ".tsx", ".js", ".jsx", ".mjs"})
+_SKIP_ISSUER_RE = re.compile(r"""\bskipIssuer(?:Metadata)?Validation["']?\s*:\s*true\b""")
+_AS_METADATA_PATH_RE = re.compile(r"\.well-known/(?:oauth-authorization-server|openid-configuration)\b")
+# An endpoint read out of the parsed document: a subscript, `.get(...)` or an
+# attribute, never one being assigned (`metadata["token_endpoint"] = ...` is a
+# server writing its own metadata).
+_ENDPOINT_READ_RE = re.compile(
+    r"""\[\s*["'](?:token_endpoint|authorization_endpoint)["']\s*\](?!\s*=(?!=))"""
+    r"""|\.get\(\s*["'](?:token_endpoint|authorization_endpoint)["']"""
+    r"""|\.(?:token_endpoint|authorization_endpoint)\b(?!\s*=(?!=))"""
+)
+# The document's `issuer` read anywhere in the file: a quoted key (a subscript,
+# `.get(...)`, or a key the file writes), an attribute, or a destructured name.
+# Whether anything is compared with it is not read.
+_ISSUER_READ_RE = re.compile(r"""["']issuer["']|\.issuer\b|\{\s*(?:[\w$]+\s*,\s*)*issuer\b""")
+
+# AAK-OAUTH-010 (SEP-2468, RFC 9207 Section 2.4): a present `iss` is compared with
+# the recorded issuer by simple string comparison, with no case folding,
+# default-port elision, trailing-slash or percent-encoding normalization; and when
+# the server's metadata sets `authorization_response_iss_parameter_supported` to
+# true, a response with no `iss` is rejected. A name for the parameter: `iss`, or
+# one ending `_iss` or `Iss` (`returned_iss`, `callbackIss`), never `miss`.
+_ISS_NAME = r"(?:[A-Za-z0-9]+_)?iss|[a-z][A-Za-z0-9]*Iss"
+_ISS_NAME_RE = re.compile(rf"\b(?:{_ISS_NAME})\b")
+_COMPARISON_RE = re.compile(r"[!=]==?")
+_NORMALISER_RE = re.compile(
+    r"\.(?:rstrip|lstrip|strip|lower|upper|casefold|toLowerCase|toUpperCase|toLocaleLowerCase"
+    r"|trimEnd|trimStart|trim|normalize)\s*\("
+    r"|\b(?:urlparse|urlsplit|urljoin|urlunparse|urlunsplit|normalize_url|normalizeUrl)\s*\("
+    r"|\bnew\s+URL\s*\("
+)
+# `if iss and iss != expected` and its TS/JS forms: the comparison runs only
+# when `iss` is there, so a response without one goes through.
+_ISS_IF_PRESENT_RE = re.compile(
+    rf"\b({_ISS_NAME})\b(?:\s+is\s+not\s+None|\s*!==?\s*(?:None|null|undefined))?"
+    r"\s*(?:\band\b|&&)\s*\1\b\s*(?:!==?|===?)"
+)
+_ISS_SUPPORTED_RE = re.compile(
+    r"authorization_response_iss_parameter_supported|authorizationResponseIssParameterSupported"
+)
 
 # RFC 8707 Resource Indicators (ratified MCP 2025-11-25 auth spec): the client
 # MUST send the `resource` parameter on authorization + token requests so the
@@ -169,13 +220,96 @@ def _iter_source(project_root: Path) -> list[Path]:
     return out
 
 
+def _line_at(text: str, offset: int) -> int:
+    return text.count("\n", 0, offset) + 1
+
+
+def _issuer_metadata_unchecked(text: str, rel: str) -> Finding | None:
+    """AAK-OAUTH-009: the SDK's opt-out set to true, else discovery by hand that
+    reads an endpoint out of the authorization server metadata in a file that never
+    reads its `issuer`."""
+    m = _SKIP_ISSUER_RE.search(text)
+    if m is not None:
+        return make_finding(
+            "AAK-OAUTH-009", rel,
+            f"`{m.group(0)}` turns off the RFC 8414 Section 3.3 check that the metadata's `issuer` is the "
+            "issuer it was fetched for (MCP 2026-07-28, SEP-2468)",
+            _line_at(text, m.start()),
+        )
+    if _AS_METADATA_PATH_RE.search(text) is None or _ISSUER_READ_RE.search(text) is not None:
+        return None
+    read = _ENDPOINT_READ_RE.search(text)
+    if read is None:
+        return None
+    return make_finding(
+        "AAK-OAUTH-009", rel,
+        f"Authorization server metadata is fetched and `{read.group(0).strip()}` is used, but the file never "
+        "reads the document's `issuer` to compare it with the issuer it was fetched for (RFC 8414 Section 3.3; MCP "
+        "2026-07-28, SEP-2468)",
+        _line_at(text, read.start()),
+    )
+
+
+def _normalised_iss_comparison(text: str, rel: str) -> Finding | None:
+    """AAK-OAUTH-010, first arm: one line that names `iss`, compares, and runs a
+    normaliser (`rstrip`, `lower`, `urlparse`, `new URL`, ...). Lines are read one
+    at a time, so the file costs its length."""
+    offset = 0
+    for line in text.splitlines(keepends=True):
+        if (_ISS_NAME_RE.search(line) and _COMPARISON_RE.search(line)
+                and (norm := _NORMALISER_RE.search(line)) is not None):
+            return make_finding(
+                "AAK-OAUTH-010", rel,
+                f"`iss` is compared after `{norm.group(0).strip()}` changes one side: RFC 9207 needs a simple "
+                "string comparison, with no case folding, trailing-slash or other normalization (MCP 2026-07-28, "
+                "SEP-2468)",
+                _line_at(text, offset),
+            )
+        offset += len(line)
+    return None
+
+
+def _missing_iss_accepted(text: str, rel: str) -> Finding | None:
+    """AAK-OAUTH-010, second arm: `iss` is compared only when present. Correct for
+    a server whose metadata does not advertise `iss`; `scan` drops this finding
+    when any file it reads names `authorization_response_iss_parameter_supported`."""
+    m = _ISS_IF_PRESENT_RE.search(text)
+    if m is None:
+        return None
+    return make_finding(
+        "AAK-OAUTH-010", rel,
+        f"`{m.group(0)}` compares `iss` only when the response has one, and no file here reads "
+        "`authorization_response_iss_parameter_supported`, so a response without `iss` is accepted even from "
+        "a server that advertises it (RFC 9207 Section 2.4; MCP 2026-07-28, SEP-2468)",
+        _line_at(text, m.start()),
+    )
+
+
 def _check_file(path: Path, project_root: Path) -> list[Finding]:
-    findings: list[Finding] = []
+    """Every finding of one file, the AAK-OAUTH-010 missing-`iss` arm included
+    (`scan` alone knows whether another file reads the server's `iss` flag).
+    `scripts/mcp_2026_07_28_readiness.py` calls this."""
     try:
         text = read_text_refusing(path, _MAX_FILE_BYTES, errors="replace")
     except OSError:
-        return findings
+        return []
     rel = path.relative_to(project_root).as_posix()
+    findings, missing_iss = _check_text(text, rel, path.suffix.lower())
+    return findings + missing_iss
+
+
+def _check_text(text: str, rel: str, suffix: str) -> tuple[list[Finding], list[Finding]]:
+    """The file's findings, and apart from them its AAK-OAUTH-010 missing-`iss` one."""
+    findings: list[Finding] = []
+    missing_iss: list[Finding] = []
+    code_file = suffix in _CODE_SUFFIXES
+
+    # AAK-OAUTH-009 reads the SDK option and the metadata fetch, whatever words
+    # the rest of the file uses.
+    if code_file:
+        unchecked = _issuer_metadata_unchecked(text, rel)
+        if unchecked is not None:
+            findings.append(unchecked)
 
     # AAK-OAUTH-008 runs first, independent of the client-flow hint: it targets
     # remote MCP server auth surfaces (configs + server source) that show no
@@ -197,7 +331,7 @@ def _check_file(path: Path, project_root: Path) -> list[Finding]:
             )
 
     if not _OAUTH_HINT.search(text):
-        return findings
+        return findings, missing_iss
 
     has_pkce = bool(_PKCE_PRESENT_RE.search(text))
     authorize_call = re.search(r"\bauthorize\s*\(|authorization_endpoint", text, re.IGNORECASE)
@@ -266,7 +400,15 @@ def _check_file(path: Path, project_root: Path) -> list[Finding]:
             )
         )
 
-    data_file = path.suffix.lower() in _DATA_SUFFIXES
+    if code_file and _ISS_NAME_RE.search(text):
+        normalised = _normalised_iss_comparison(text, rel)
+        if normalised is not None:
+            findings.append(normalised)
+        accepted = _missing_iss_accepted(text, rel)
+        if accepted is not None:
+            missing_iss.append(accepted)
+
+    data_file = suffix in _DATA_SUFFIXES
     m_flow = (_DATA_TOKEN_ACQUISITION_RE if data_file else _TOKEN_ACQUISITION_RE).search(text)
     if m_flow and not _RESOURCE_PARAM_RE.search(text):
         findings.append(
@@ -284,14 +426,31 @@ def _check_file(path: Path, project_root: Path) -> list[Finding]:
             )
         )
 
-    return findings
+    return findings, missing_iss
 
 
 def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
+    """OAuth flow and metadata findings in source and config files.
+
+    AAK-OAUTH-010's missing-`iss` arm is kept until every file is read: a project
+    any of whose files names `authorization_response_iss_parameter_supported` (or
+    Gemini CLI's camel-case key) is taken to key its rejection on it.
+    """
     findings: list[Finding] = []
+    missing_iss: list[Finding] = []
+    flag_read = False
     scanned: set[str] = set()
     for path in _iter_source(project_root):
         rel = path.relative_to(project_root).as_posix()
         scanned.add(rel)
-        findings.extend(_check_file(path, project_root))
+        try:
+            text = read_text_refusing(path, _MAX_FILE_BYTES, errors="replace")
+        except OSError:
+            continue
+        found, accepted = _check_text(text, rel, path.suffix.lower())
+        findings.extend(found)
+        missing_iss.extend(accepted)
+        flag_read = flag_read or _ISS_SUPPORTED_RE.search(text) is not None
+    if not flag_read:
+        findings.extend(missing_iss)
     return findings, scanned

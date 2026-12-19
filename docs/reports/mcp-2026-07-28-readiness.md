@@ -1,6 +1,6 @@
 # MCP 2026-07-28 auth-profile readiness: a scan of 748 public MCP configs
 
-**Scan date:** 2026-07-18 · **Re-validated:** 2026-09-04 · **Tool:** AgentAuditKit `--profile mcp-2026-07-28` · **Corpus:** 748 public `.mcp.json` configurations (`benchmarks/data/`)
+**Scan date:** 2026-07-18 · **Re-validated:** 2026-09-04 · **Tool:** AgentAuditKit `AAK-OAUTH-006/007/008`, the `--profile mcp-2026-07-28` rules of the time · **Corpus:** 748 public `.mcp.json` configurations (`benchmarks/data/`)
 
 > **Still current, and now checked.** Every number below was re-derived from the
 > corpus on **2026-09-04** and all nine reproduce exactly: the corpus has not
@@ -22,6 +22,10 @@
 > Metadata — were already **MUST**s in the *ratified* MCP 2025-11-25
 > authorization spec that the 07-28 profile builds on, which is why the readiness
 > question was live before publication and remains live after it.
+>
+> The `mcp-2026-07-28` profile has since grown to every check AAK has for the
+> revision (`docs/presets/mcp-2026-07-28.md`); this report measures its three
+> authorization rules, and the commands below name them.
 
 ## Summary
 
@@ -95,8 +99,8 @@ told the credential out of band.
 ## Reproduce it
 
 ```bash
-# One-command profile scan (emits the 36 AAK-OAUTH-008 findings):
-agent-audit-kit scan benchmarks/data --profile mcp-2026-07-28 --format json
+# The three rules this report measures (emits the 36 AAK-OAUTH-008 findings):
+agent-audit-kit scan benchmarks/data --rules AAK-OAUTH-006,AAK-OAUTH-007,AAK-OAUTH-008 --format json
 
 # Full breakdown table above (deterministic — identical every run):
 python scripts/mcp_2026_07_28_readiness.py --json
