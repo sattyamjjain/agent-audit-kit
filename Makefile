@@ -19,11 +19,11 @@ RESULTS  := $(RESEARCH)/results.json
         fp fp-check \
         fp-instruction fp-instruction-check fp-instruction-pin fp-instruction-pin-scoped fp-instruction-fetch \
         mcptox mcptox-check mcptox-fetch \
-        neutral-msb neutral-msb-check neutral-msb-fetch \
         large-repo-bench large-repo-bench-check \
         bundled-feeds bundled-feeds-check \
         registry-parity cve-deferral-check
 .PHONY: neutral-shootout neutral-shootout-check neutral-shootout-fetch
+.PHONY: neutral-msb neutral-msb-check neutral-msb-fetch
 
 ## report: regenerate results.json from the corpus + manifest (offline, deterministic)
 ## Also re-renders the human PDF, because the docs site serves it at a stable URL
@@ -188,7 +188,7 @@ neutral-shootout-check:
 	@python -I benchmarks/neutral/shootout/run.py --check
 
 ## neutral-msb: the one run of AAK's rules (no model) on MaliciousSkillBench's held-out split
-## (benchmarks/neutral/msb). Offline once the cache is filled, about a minute; reading the
+## (benchmarks/neutral/msb). Offline once the cache is filled, a few minutes; reading the
 ## Parquet file needs pyarrow, a benchmark-only dependency. It refuses unless the
 ## pre-registration lock holds, the measured code is committed and no results.json exists:
 ## a re-measure is a new, separately recorded run. Run it with the network denied.

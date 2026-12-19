@@ -91,6 +91,25 @@ def test_the_headline_carries_what_other_pages_cite() -> None:
     assert results["held_out"] is True and results["untuned"] is True
 
 
+def test_summary_rows_give_the_accuracy_page_each_published_rate() -> None:
+    results = _committed_results()
+    if results is None:
+        pytest.skip("not run yet")
+    rows = results["summary_rows"]
+    assert [(r["metric"].split(" at ")[0], r["denominator"]) for r in rows] == [
+        ("recall", 839), ("recall", 839), ("benign flag rate", 545), ("benign flag rate", 545),
+    ]
+    for r in rows:
+        assert r["status"] == "measured" and r["held_out"] is True and r["tuned"] is False
+        assert isinstance(r["numerator"], int) and 0 <= r["numerator"] <= r["denominator"] == r["n"]
+        low, high = wilson_interval(r["numerator"], r["denominator"])
+        assert abs(r["value"] - r["numerator"] / r["denominator"]) <= 5e-4
+        assert abs(r["ci_low"] - low) <= 5e-4 and abs(r["ci_high"] - high) <= 5e-4
+        assert r["run_date"] == results["provenance"]["run_date"]
+        assert r["corpus"] == run.SUMMARY_CORPUS and r["note"].strip()
+    assert run.derived(results)["summary_rows"] == rows
+
+
 def test_results_json_carries_no_record_text() -> None:
     path = MSB / "results.json"
     if not path.is_file():
