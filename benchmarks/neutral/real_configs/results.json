@@ -1,0 +1,29 @@
+{
+  "_comment": "W4 part d of the programme order of 19 Dec 2026, derived by run.py results --write from sample.json and RESULTS.md. Names no repository or server. No verdict exists until run.py import-verdicts writes verdicts.json from a filled sheet.",
+  "corpus": "real_configs",
+  "decision_rule_heading": "Decision rule and analysis plan (pre-registered)",
+  "decision_rule_sha256": "7000f81dd2e84e01d85b077bf77244eb2acdf3509bf5c2b78ceb71266390247a",
+  "provenance": null,
+  "sample": null,
+  "schema": 1,
+  "status": "waiting",
+  "summary_rows": [
+    {
+      "corpus": "Real MCP configs from public repositories (code-search sample)",
+      "denominator": null,
+      "held_out": true,
+      "metric": "HIGH/CRITICAL findings other than AAK-MCP-001 judged true positive (precision)",
+      "n": null,
+      "note": "the sample is not drawn yet",
+      "numerator": null,
+      "run_date": null,
+      "status": "waiting",
+      "tuned": false,
+      "unit": "configs"
+    }
+  ],
+  "waiting_for": [
+    "Sattyam's approval of the decision rule ('rules ok')",
+    "Sattyam's blind verdicts on the sheet"
+  ]
+}
