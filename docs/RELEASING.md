@@ -5,6 +5,18 @@ The atomic claims-vs-code chain is enforced by `scripts/sync_*.py` (run
 by `.github/workflows/sync-rule-count.yml` and the local pre-commit
 hook). Most surfaces are anchor-pinned. **One surface is not** — see §3.
 
+## When to cut a release
+
+One planned release a month, in the first week of the month; the first is on or
+after 5 January 2027. Between planned cuts, a patch release goes out only for a
+security fix in AgentAuditKit itself, a CVE disposition whose record is
+KEV-listed or CRITICAL, or a bug that breaks `aak scan`, the GitHub Action or
+installation. Name which of the three in the release PR, with the record or
+issue; for a security fix, name only the case, and let the advisory describe
+the issue once the release is on PyPI (`SECURITY.md`). Everything else, disposition batches included, waits on `main` for the
+next planned cut. The policy users read is in
+[the versioning page](trust/versioning.md#release-cadence).
+
 ## 1. Pre-tag
 
 - Bump `pyproject.toml` `version`.

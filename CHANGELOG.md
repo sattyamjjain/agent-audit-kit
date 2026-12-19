@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `GOVERNANCE.md` has a "Review wanted" section: the areas where an outside review helps most, and a statement that no bot, AI assistant session or second account approves a pull request. (#1514)
 
+### Changed
+
+- Releases are monthly: at most one planned release a calendar month, cut in the first week, the first on or after 5 Jan 2027. A patch goes out between cuts only for a security fix in AAK itself, a disposition whose record is KEV-listed or CRITICAL, or a bug that breaks `aak scan`, the GitHub Action or installation; between cuts, `aak update` and the Action's `update-feeds` input keep the feeds current (`docs/trust/versioning.md`, Release cadence). The CVE watcher's issue checklist says the same, and the CVE-latency page now states that its days run to the merge of a disposition, which can be weeks before the release that ships it. (#1517)
+
 ## [0.7.12] - 2026-12-19
 
 ### Added
