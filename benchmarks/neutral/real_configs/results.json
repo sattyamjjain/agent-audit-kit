@@ -3,8 +3,49 @@
   "corpus": "real_configs",
   "decision_rule_heading": "Decision rule and analysis plan (pre-registered)",
   "decision_rule_sha256": "7000f81dd2e84e01d85b077bf77244eb2acdf3509bf5c2b78ceb71266390247a",
-  "provenance": null,
-  "sample": null,
+  "provenance": {
+    "aak_version": "0.7.12",
+    "agent_audit_kit_tree": "5da792addc96be3f5cd2020e0bde66749799671e",
+    "distinct_repos": 499,
+    "drawn_date": "2026-12-19",
+    "package_digest": "e350acb27184fb54727deaef472411ac1bc5dbc20e44a2cf1281d0257deaa27a",
+    "pin_rule_ids_sha256": "9efbaa5b46c1fa1b9cd755973d51e6f6a5c8052c4accb2e3dbda4dd091f2638b",
+    "pin_source": "the four pin tables (agent_audit_kit/rules/pins.py absent)"
+  },
+  "sample": {
+    "files": 500,
+    "files_by_group": {
+      "claude-code": 100,
+      "claude-desktop": 100,
+      "cursor": 100,
+      "other-clients": 100,
+      "vscode": 100
+    },
+    "high_critical_findings": 180,
+    "manifest_sha256": "edd0733f57305914955756947754c483b866054f5f0657b1f68c032b13048d9c",
+    "off_sheet": {
+      "AAK-MCP-001": 106
+    },
+    "sheet_pin_rules": [
+      "AAK-MCP-AWSAPIMCP-CVE-2026-16584-001",
+      "AAK-MCP-DBHUB-CVE-2026-134803-001",
+      "AAK-MCP-K8S-CVE-2026-61459-001",
+      "AAK-MCP-N8NMCP-CVE-2026-54052-001",
+      "AAK-MCP-SDK-CVE-2026-115563-001",
+      "AAK-MCP-SDK-CVE-2026-52869-001"
+    ],
+    "sheet_rows": 74,
+    "sheet_rows_by_group": {
+      "claude-code": 12,
+      "claude-desktop": 8,
+      "cursor": 10,
+      "other-clients": 39,
+      "vscode": 5
+    },
+    "sheet_rows_detection": 68,
+    "sheet_rows_version_pins": 6,
+    "sheet_rules": 20
+  },
   "schema": 1,
   "status": "waiting",
   "summary_rows": [
@@ -13,8 +54,8 @@
       "denominator": null,
       "held_out": true,
       "metric": "HIGH/CRITICAL findings other than AAK-MCP-001 judged true positive (precision)",
-      "n": null,
-      "note": "the sample is not drawn yet",
+      "n": 500,
+      "note": "blind sheet of 74 findings drawn 2026-12-19 waits on Sattyam's verdicts and his approval of the decision rule",
       "numerator": null,
       "run_date": null,
       "status": "waiting",
