@@ -100,7 +100,7 @@ def test_results_json_carries_no_record_text() -> None:
     assert raw.isascii()
 
 
-def test_render_and_page_check_agree_on_a_synthetic_run() -> None:
+def test_render_and_page_check_agree_on_a_synthetic_run(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     recs = [
         {"benchmark_id": "T1", "label": "malicious", "source_id": "SRC012", "text": ""},
         {"benchmark_id": "T2", "label": "benign", "source_id": "SRC012", "text": ""},
@@ -112,10 +112,16 @@ def test_render_and_page_check_agree_on_a_synthetic_run() -> None:
         "measurement": m,
     }
     section = run.render_results(results)
+    assert "0 of 1" in section and "their run on their harness" in section
     page = replace_section(_page(), run.RESULTS_HEADING, section)
     assert run.page_problems(page, results) == []
-    assert run.page_problems(_page().replace("Not run yet.", "Not run."), None) != []
-    assert "0 of 1" in section and "their run on their harness" in section
+    assert run.page_problems(page.replace("0 of 1", "1 of 1", 1), results) != []
+    # Before the run the section must say so, and nothing else.
+    monkeypatch.setattr(run, "RESULTS_JSON", tmp_path / "absent.json")
+    pending = replace_section(_page(), run.RESULTS_HEADING, run.render_pending())
+    assert run.page_problems(pending) == []
+    assert run.page_problems(pending.replace("Not run yet.", "Not run.")) != []
+    assert run.page_problems(page) != []
 
 
 # --- the corpus pins and the materialized record ------------------------------------
