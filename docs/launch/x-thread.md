@@ -4,15 +4,17 @@ Post same Tuesday as HN, ~1h after HN submission.
 
 ---
 
-**1/ Hook — lead with the worst-graded major server (name-redacted).**
+**1/ Hook: the Index, then one bug class.**
 
-> Scanned 500 public MCP servers this week. The worst-graded major
-> server ran /mcp_message with no auth middleware while /mcp had one.
-> Same handler, one route bypasses.
+141 is the 2026-12-15 snapshot; read the latest total from the site's
+`data/history.json` before you post.
+
+> We grade 141 public MCP servers every week.
 >
-> This is the CVE-2026-33032 pattern. 30+ CVEs like it in Jan–Feb 2026.
+> One bug class we check for: auth middleware on /mcp, none on
+> /mcp_message, the same handler behind both. That's CVE-2026-33032.
 >
-> Thread 🧵
+> (thread)
 
 [attach screenshot of per-server grade card, name redacted]
 
@@ -22,7 +24,7 @@ Post same Tuesday as HN, ~1h after HN submission.
 
 > agent-audit-kit — OSS static scanner for MCP-connected AI agents.
 >
-> 833 deterministic rules. SARIF → GitHub Security tab.
+> Same findings for the same input, every run. SARIF for the GitHub Security tab.
 > Compliance evidence for EU AI Act Article 15, SOC 2, ISO 27001/42001,
 > HIPAA, NIST AI RMF.
 >
@@ -32,9 +34,9 @@ Post same Tuesday as HN, ~1h after HN submission.
 
 **3/ Why it matters**
 
-> EU AI Act high-risk obligations apply Aug 2 2026. Your agent pipeline
-> needs cybersecurity evidence — Art. 15(1) accuracy + robustness +
-> cybersecurity.
+> EU AI Act high-risk duties apply from Dec 2 2027 for Annex III
+> systems, after the Digital Omnibus moved them. If your agent pipeline
+> is one, Art. 15(1) asks for accuracy, robustness and cybersecurity.
 >
 > A grep against your code isn't evidence. A scanner that maps findings
 > to the article IS. That's the wedge.
@@ -46,18 +48,18 @@ Post same Tuesday as HN, ~1h after HN submission.
 > We publish the MCP Security Index weekly.
 >
 > • Per-server grade cards (A–F)
-> • 90-day coordinated disclosure before findings go public
-> • Full data: sattyamjjain.github.io/agent-audit-kit
+> • Rule-level findings stay private until 90 days after we notify the maintainer
+> • Grades and data: sattyamjjain.github.io/agent-audit-kit
 >
-> Maintainer-fix earlier? We publish the fix the day it lands with
-> credit.
+> Maintainer fixes it sooner? The detail goes out with the next weekly
+> snapshot, with a thank-you credit.
 
 ---
 
 **5/ Public CVE-response ledger**
 
 > Newly disclosed MCP CVEs are triaged and turned into rules as they
-> land (surfaced by an NVD watcher). Every one we cover is logged with
+> land (a watcher reads NVD and OSV). Every one we cover is logged with
 > its rule ID and ship date in CHANGELOG.cves.md.
 >
 > Sigstore-signed rule bundles, so enterprise users can pin + verify
@@ -67,7 +69,7 @@ Post same Tuesday as HN, ~1h after HN submission.
 
 **6/ Scoped for 2026 reality**
 
-> • AAK-MCP-OAUTH-* — MCP spec 2025-11-25 mandatory PKCE+S256
+> • AAK-OAUTH-* — MCP spec 2025-11-25 mandatory PKCE+S256
 > • AAK-HOOK-RCE-* — CVE-2025-59536 family
 > • AAK-SKILL-* — ToxicSkills dataset (1,467 poison payloads)
 > • AAK-MARKETPLACE-* — .claude-plugin/marketplace.json
@@ -92,7 +94,7 @@ Post same Tuesday as HN, ~1h after HN submission.
 > • Repo: github.com/sattyamjjain/agent-audit-kit
 > • Leaderboard: sattyamjjain.github.io/agent-audit-kit
 > • VS Code Marketplace: agent-audit-kit
-> • GitHub Action: uses: sattyamjjain/agent-audit-kit@v0.3.87
+> • GitHub Action: uses: sattyamjjain/agent-audit-kit@v0.7.12
 >
 > Apache-2.0. No strings.
 
@@ -106,3 +108,5 @@ Post same Tuesday as HN, ~1h after HN submission.
 - ❌ Don't name-call specific vulnerable servers in the thread. Lead
      with the class of issue, not the victim.
 - ❌ Don't use emoji-heavy "launch" templates. Technical audience.
+- Set the Action pin in 8/ to the newest release tag before you post.
+  The release sync leaves `docs/launch/` alone, so it will not move on its own.

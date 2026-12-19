@@ -1,29 +1,28 @@
 # Discussions seeds and good first issues
 
-Text for steps 3 and 4 of [`launch/repo-controls.md`](repo-controls.md). Post
-after 0.6.40 is on PyPI, from the owner's account.
+Text for steps 3 and 4 of [`launch/repo-controls.md`](repo-controls.md). The
+release these waited for is 0.7.0, out since 2026-12-07, so post them any time,
+from the owner's account.
 
-Before posting, check that each fix the Announcements seed names is in
-0.6.40's CHANGELOG section, and that the roadmap link opens (the docs site
-serves `docs/roadmap.md` once the PR that adds it merges and the site
-redeploys).
+The fixes the Announcements seed names are in 0.7.0's CHANGELOG section, and
+the roadmap link opened on 2026-12-19. Check both again before posting.
 
 ## Discussions: Announcements (pin it)
 
 Title:
 
 ```paste
-What we're building next
+The roadmap, and what's still open
 ```
 
 Body:
 
 ```paste
-AgentAuditKit now has a public roadmap: https://sattyamjjain.github.io/agent-audit-kit/docs/roadmap/
+AgentAuditKit has a public roadmap: https://sattyamjjain.github.io/agent-audit-kit/docs/roadmap/
 
-The aim is to read every file the main coding assistants run or load, and to run inside those assistants as well as in CI. Each phase lists the checks that end it, and the page gets the date and the release when a phase finishes.
+It's the plan 0.7.0 was built against: read every file the main coding assistants run or load, and run inside those assistants as well as in CI. Each phase lists checks anyone can run, and the "Still open" section names what waits on hand verdicts, an account or a live run.
 
-0.6.40 fixed the first batch, things that looked shipped but weren't. The pre-commit hook selected no files, the GitLab template installed 0.3.0, a fresh install warned that its own feeds were stale, and a folder with no agent config got a clean result.
+0.7.0 also fixed the first batch of things that looked shipped but weren't. The pre-commit hook selected no files, the GitLab template installed 0.3.0, a fresh install warned that its own feeds were stale, and a folder with no agent config got a clean result.
 
 If AAK misses a file your agent reads, or a rule fires where it shouldn't, please post it in Q&A so we can fix those first.
 ```

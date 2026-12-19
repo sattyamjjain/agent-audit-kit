@@ -97,7 +97,7 @@ nav:
       - Agent clients and files read: coverage/clients.md
       - Taint analysis sources: reference/taint.md
       - Tool-handler data flow: taint.md
-      - Launch, sandbox and runtime checks: launch-and-runtime-scanners.md
+      - Install, launch, sandbox and runtime checks: launch-and-runtime-scanners.md
       - Models, gateways, vector stores, templates, guardrails and memory: adjacent-surfaces.md
       - Rule schema: rule-schema.md
       - Per-rule pages: rules/index.md

@@ -20,9 +20,11 @@ downloads anything, once.
    [uv](https://docs.astral.sh/uv/) and downloads that release from PyPI the first
    time.
 
-2. Install the extension: Zed > Extensions, search for AgentAuditKit. To try a
-   checkout instead, use Extensions > Install Dev Extension and pick this directory
-   (`editors/zed/`); Zed builds it, which needs Rust installed through rustup.
+2. Install the extension as a dev extension. It is not in Zed's extension
+   registry yet, so a search on the Extensions page finds nothing. On that page,
+   click Install Dev Extension (or run `zed: install dev extension`) and pick this
+   directory (`editors/zed/`); Zed builds it, which needs Rust installed through
+   rustup.
 
 ## Which files
 

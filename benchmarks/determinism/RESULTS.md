@@ -13,15 +13,14 @@
 | Findings per run | 10 |
 | Distinct finding-set digests | **1** |
 | Shared SHA-256 (finding set) | `189055d0853a2fa67061541e0f79ca2156435e3d797b0c872aee692cd8827600` |
-| Total wall-clock, 20 runs | ≈ 2011 ms *(indicative — the only environment-dependent figure; the digest is the reproducible invariant)* |
+| Total wall-clock, 20 runs | ≈ 842 ms *(indicative — the only environment-dependent figure; the digest is the reproducible invariant)* |
 
 The corpus is `benchmarks/sample_configs/` plus two committed `tests/fixtures/` configs — every input is in-tree, so anyone can reproduce the exact digest. The engine is the same `agent_audit_kit.engine.run_scan` the `scan` CLI drives; detection is deterministic rules over static input, with no model in the loop.
 
 ## Contrast (cited, not re-run)
 
-This is a self-benchmark of AAK. The tools below are **scope-cited from their own public docs — not re-run here**, and no competitor number is fabricated. The point is architectural: an LLM judge in the finding path forfeits the byte-identical-re-run guarantee above.
+This is a self-benchmark of AAK. The tool below is **scope-cited from its own public docs, not re-run here**, and no competitor number is fabricated. The point is architectural: an LLM judge in the finding path forfeits the byte-identical-re-run guarantee above.
 
-- **Cisco DefenseClaw** (open-source, Apache-2.0) — its own docs describe runtime guardrails that inspect prompts/completions/tool calls with *“regex rules, policy, optional **LLM judge**”* and a Skill Scanner combining pattern rules with *LLM-as-a-judge* ([cisco-ai-defense/defenseclaw](https://github.com/cisco-ai-defense/defenseclaw), [docs](https://cisco-ai-defense.github.io/docs/defenseclaw)).
-- **Snyk Agent Scan** — LLM-assisted analysis (per Snyk's product materials; the static-rule count is shown as `~30` in the comparison table above).
+- **Cisco DefenseClaw** (open-source, Apache-2.0) — its own docs describe runtime guardrails that inspect prompts/completions/tool calls with *“regex rules, policy, optional **LLM judge**”* and a Skill Scanner combining pattern rules with *LLM-as-a-judge* ([cisco-ai-defense/defenseclaw](https://github.com/cisco-ai-defense/defenseclaw), [docs](https://cisco-ai-defense.github.io/docs/defenseclaw)), as read on 2026-07-06 when this section was written and not re-checked since.
 
-LLM-as-judge evaluation is independently documented to vary run-to-run and to carry reliability/bias concerns — e.g. *“The Coin Flip Judge? Reliability and Bias in LLM-as-a-Judge Evaluation”* ([arXiv:2606.13685](https://arxiv.org/abs/2606.13685)). We deliberately quote **no specific variance percentage** for the tools above: we did not re-run them, so any number would be invented. What we *can* prove is our own side — the table above, reproducible from this repo.
+LLM-as-judge evaluation is independently documented to vary run-to-run and to carry reliability/bias concerns — e.g. *“The Coin Flip Judge? Reliability and Bias in LLM-as-a-Judge Evaluation”* ([arXiv:2606.13685](https://arxiv.org/abs/2606.13685)). We deliberately quote **no specific variance percentage** for the tool above: we did not re-run it, so any number would be invented. What we *can* prove is our own side — the table above, reproducible from this repo.
