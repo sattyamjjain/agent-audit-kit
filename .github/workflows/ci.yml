@@ -243,6 +243,13 @@ jobs:
       - name: Trust pages match the network table
         run: make trust-pages-check
 
+      # docs/trust/what-runs.md says which program a command may start on a tree it
+      # did not choose and when it connects. Its tables are written from the tables
+      # tests/test_runs_nothing.py enforces over a hostile repository; pytest asserts
+      # the same equality, and this step names the surface when it went stale.
+      - name: What-runs page matches the tables the test enforces
+        run: make runs-nothing-page-check
+
       # docs/coverage/clients.md is the per-client surface table written out; a row
       # added to agent_audit_kit/surfaces.py without regenerating it shows here.
       - name: Client surface page matches the table

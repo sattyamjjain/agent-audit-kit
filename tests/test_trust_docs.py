@@ -30,7 +30,7 @@ ADVISORY_FORM = "https://github.com/sattyamjjain/agent-audit-kit/security/adviso
 
 PAGES = (
     "index", "data-handling", "architecture", "threat-model", "support", "versioning", "osps-baseline",
-    "succession",
+    "succession", "what-runs",
 )
 
 #: Root files a page may cite by bare name.

@@ -88,6 +88,15 @@ starts or connects to, or that its findings are ignored.
   `agent_audit_kit/_programs.find_program` finds in PATH's absolute entries, never from its bare
   name; taskkill starts from the Windows system folder. `tests/test_programs.py` fails on a
   `subprocess` call whose program is a literal name.
+- `tests/test_runs_nothing.py` proves all of this for the command lines in `COVERED` in
+  `scripts/runs_nothing.py`. It plants a hostile repository (git payloads, Python start-up files,
+  npm scripts, shims, assistant hooks), runs each command under an audit hook, and fails on any
+  process but git with `_safe_git`'s exact options and environment (the `GIT_*` tables there), any
+  network event, any code run or imported from the tree, and any marker file. A command that may
+  run git lists its subcommands in its `COVERED` row. A new way to start a program needs a
+  `PROCESS_USES` row, and a new importer of such a module must be named in that row's `callers`, or
+  the test fails. After any change to those tables, run `make runs-nothing-page`: they are what
+  `docs/trust/what-runs.md` publishes.
 
 ## Org policy
 
