@@ -18,7 +18,7 @@ from pathlib import Path
 import pytest
 
 from agent_audit_kit import autopr, evidence
-from agent_audit_kit._safe_git import filter_drivers, git_subcommand, safe_git_argv, safe_git_env
+from agent_audit_kit._safe_git import filter_drivers, git_program, git_subcommand, safe_git_argv, safe_git_env
 from agent_audit_kit.diff import _changed_paths, filter_by_diff
 from agent_audit_kit.engine import run_scan
 from agent_audit_kit.models import Category, Finding, ScanResult, Severity
@@ -290,5 +290,7 @@ def test_git_subcommand_skips_the_options(tmp_path: Path) -> None:
     assert git_subcommand(safe_git_argv(repo, "diff", "--name-only")) == [
         "diff", "--no-ext-diff", "--no-textconv", "--ignore-submodules=dirty", "--name-only"]
     assert git_subcommand(safe_git_argv(repo, "add", "-A", writes=True)) == ["add", "-A"]
-    assert safe_git_argv(repo, "add", "-A", writes=True) == ["git", "-c", "core.fsmonitor=false", "add", "-A"]
-    assert safe_git_argv(repo, "status")[:5] == ["git", "-c", "core.fsmonitor=false", "-c", f"core.hooksPath={os.devnull}"]
+    git = git_program()
+    assert os.path.isabs(git)
+    assert safe_git_argv(repo, "add", "-A", writes=True) == [git, "-c", "core.fsmonitor=false", "add", "-A"]
+    assert safe_git_argv(repo, "status")[:5] == [git, "-c", "core.fsmonitor=false", "-c", f"core.hooksPath={os.devnull}"]

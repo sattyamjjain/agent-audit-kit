@@ -62,6 +62,12 @@ class ProcessGone(OSError):
 TIMEOUT = object()
 
 
+def _taskkill() -> str:
+    """taskkill's absolute path in the Windows system folder."""
+    root = os.environ.get("SystemRoot") or os.environ.get("windir") or "C:\\Windows"
+    return os.path.join(root, "System32", "taskkill.exe")
+
+
 class ManagedProcess:
     """One started child and its pipes.
 
@@ -318,7 +324,7 @@ class ManagedProcess:
         elif self._proc.poll() is None:
             try:
                 subprocess.run(
-                    ["taskkill", "/T", "/F", "/PID", str(self._proc.pid)],
+                    [_taskkill(), "/T", "/F", "/PID", str(self._proc.pid)],
                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10, check=False,
                 )
             except (OSError, subprocess.SubprocessError):

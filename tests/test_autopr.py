@@ -510,7 +510,7 @@ def test_a_plan_git_cannot_answer_for_is_refused(tmp_path: Path, monkeypatch) ->
     real_run = subprocess.run
 
     def check_ignore_fails(args, *rest, **kwargs):
-        if args[0] == "git" and git_subcommand(list(args))[:1] == ["check-ignore"]:
+        if Path(args[0]).stem == "git" and git_subcommand(list(args))[:1] == ["check-ignore"]:
             return subprocess.CompletedProcess(args, 128, "", "fatal: Pathspec 'requirements.txt' is in submodule 'x'\n")
         return real_run(args, *rest, **kwargs)
 
