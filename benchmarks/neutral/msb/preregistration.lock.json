@@ -1,0 +1,10 @@
+{
+  "file": "benchmarks/neutral/msb/RESULTS.md",
+  "section": "## Pre-registration",
+  "hash": "SHA-256 of the section with its whitespace collapsed (benchmarks/adjudication.section_sha256)",
+  "sha256": "831e5ac7bc37dfa515b7fb41377facf750b383c2a9c53a75b406a9a1b46738d7",
+  "raw_section_sha256": "0c5d9947dee78c02b1439b062be7c632bffc7c9e960d6efaf2bdbecf56a8d261",
+  "committed_in": "97495f4823c2150b641e5a7c6f1264dbf05e42f5",
+  "locked_on": "2026-12-19",
+  "note": "Locked before AAK scanned any record of the held-out split. The commit is the lane branch's (feat/neutral-msb); a squash merge keeps the text, which the hash pins, not the commit."
+}
