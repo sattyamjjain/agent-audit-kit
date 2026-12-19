@@ -190,7 +190,7 @@ def pin_rule_ids() -> tuple[frozenset[str], str]:
 
         rows = (*mcp_cve_pins_2026_07._PINS, *mcp_cve_pins_2026_07._REPO_PINS,
                 *container_image_pins._PINS, *jvm_mcp_sdk_pins._PINS)
-        return frozenset(r.rule_id for r in rows), "the four pin tables (agent_audit_kit/rules/pins.py absent)"
+        return frozenset(str(getattr(r, "rule_id")) for r in rows), "the four pin tables (agent_audit_kit/rules/pins.py absent)"
     return frozenset(pins.pin_rule_ids()), "agent_audit_kit.rules.pins.pin_rule_ids()"
 
 
@@ -305,7 +305,8 @@ def build_results(page: str, sample: dict[str, Any] | None, previous: dict[str, 
         "corpus": "Real MCP configs from public repositories (code-search sample)",
         "metric": f"HIGH/CRITICAL findings other than {', '.join(sorted(OFF_SHEET))} judged true positive (precision)",
         "status": "waiting", "run_date": None, "n": n, "unit": "configs",
-        "numerator": None, "denominator": None, "held_out": True, "tuned": False, "note": reason,
+        "numerator": None, "denominator": None, "value": None, "ci_low": None, "ci_high": None,
+        "held_out": True, "tuned": False, "note": reason,
     }]
     return doc
 
