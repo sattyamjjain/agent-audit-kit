@@ -196,12 +196,14 @@ only, untuned, run once on 19 Dec 2026 with the network denied, each record writ
 Code project skill. Its RESULTS.md is the one home for the figures and for how "skill and
 instruction-file rules" was read (the rules AAK applies to a skill's text; no record was also
 written as `AGENTS.md`). Other pages cite `results.json`'s `headline` block, which carries each
-figure's numerator, denominator, Wilson interval and run date. Quote the split's figures as
+figure's numerator, denominator, Wilson interval and run date; the accuracy summary page reads its
+`summary_rows`, one row per published rate. Quote the split's figures as
 describing its three sources, never as out-of-distribution generalization (the dataset card's
 term), and quote Cisco's skill-scanner figures only as Cisco's run on Cisco's harness. Under R6 no
 rule changes in response before the result merges; after that, a re-measure is a new, separately
 recorded run, and `run.py --write` refuses to overwrite `results.json`. The pre-registration is
-locked by hash in `preregistration.lock.json`; `run.py --render` re-renders only the page's wording.
+locked by hash in `preregistration.lock.json`; `run.py --render` rebuilds only the derived blocks
+and the page's wording, never the measurement.
 Reading the corpus needs `pyarrow`, a benchmark-only dependency; `make neutral-msb-check` needs
 neither it nor the cache for its offline part, and re-runs the scan (about 2.5 minutes) when both
 are there.
