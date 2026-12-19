@@ -71,8 +71,8 @@ The repository being scanned is untrusted input. Its config cannot choose where 
 starts or connects to, or that its findings are ignored.
 
 - `-o`/`output`, `--probe-tls`, every `--live*`, `--yes`, `--org-policy`, `--allow-policy-fetch`,
-  `--require-policy-sha256`, `--extra-report`, `--no-suppressions` and `--create-baseline` are
-  command-line or environment only. In a config file they are ignored with a warning
+  `--require-policy-sha256`, `--extra-report`, `--airlock-policy-out`, `--no-suppressions` and
+  `--create-baseline` are command-line or environment only. In a config file they are ignored with a warning
   ([why](../decisions/2026-12-06-scanned-repo-cannot-choose-output-or-network.md)).
 - Every new network flag is command-line only. `verify-secrets` and `llm-scan` predate the rule and are
   still settable from a config; whether to change that is an open question.
@@ -126,6 +126,9 @@ denials did not change. A new report path goes through one of the two doors name
   GHSA-5c69-frmp-5p7h records it.
 - CSV cells are guarded against formula injection. The HTML report is one file under a CSP that blocks
   every fetch and script, and shows only a local policy path's file name.
+- The agent-airlock starter policy (`--airlock-policy-out`) is agent-airlock's own `policy_v1` TOML, an
+  external format: it carries no `schemaVersion`, and any key agent-airlock does not know makes the file
+  fail to load. It only denies ([integrations](integrations.md#agent-airlock-starter-policy)).
 - The PDF needs the `pdf` extra. An explicit `--format pdf` without it exits 2 with the install hint.
 - The CBOM (`aak sbom --format cbom`) is CycloneDX 1.7 only. It never writes key bytes or PEM text. Its
   serial number is a uuid5 over the content, because CycloneDX reads the same serial as the same BOM.

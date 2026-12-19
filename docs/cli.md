@@ -140,6 +140,7 @@ and which credential is read.
 | `--fail-on` | `critical` | Exit 1 when an open finding is at or above this severity: `critical`, `high`, `medium`, `low`, `none` (never fails). Without the flag, the config's `fail-on` applies, else `critical`; before 0.7.0 the default was `none` |
 | `--output` / `-o` | stdout | Write output to file |
 | `--extra-report FORMAT=PATH` | | Also write the same findings as FORMAT (any `--format` value) to PATH; repeatable, e.g. `--format sarif -o aak.sarif --extra-report junit=aak-junit.xml --extra-report html=aak.html`. Command line only: a config's `extra-report` is ignored with a warning. Not with `--stdin` |
+| `--airlock-policy-out FILE` | | Also write a starter [agent-airlock policy](how-to/airlock-starter-policy.md) (TOML) from the findings the report lists: `denied_tools` for each tool a finding names, capability and shell denies for the shell and SSRF rules, and an empty `allowed_tools` for you to fill. It never allows a tool or a server. FILE must not exist, so a policy you edited is never overwritten. Command line only. Not with `--stdin` or `--list-configs` |
 | `--ci` | | Shorthand: `--format sarif --fail-on high -o agent-audit-results.sarif` |
 | `--config` | | Path to `.agent-audit-kit.yml` |
 | `--rules` | all | Comma-separated rule IDs to include |

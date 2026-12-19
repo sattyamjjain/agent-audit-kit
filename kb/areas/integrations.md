@@ -127,6 +127,24 @@ would produce.
 - Codex's public plugin directory excludes plugins with hooks, so `aak integrate codex` is how Codex
   users get the gate.
 
+## agent-airlock starter policy
+
+`aak scan --airlock-policy-out FILE` writes a starter policy for agent-airlock, Sattyam's runtime
+enforcement project, from the findings the run's reports list (`output/airlock_policy.py`).
+
+- It only refuses or tightens: an empty `allowed_tools`, `default_deny = true`, and deny entries. It
+  never allows a tool or a server, and `verify` refuses anything else before the file is written
+  ([why](../decisions/2026-12-19-airlock-policy-never-allows.md)).
+- It is an option on `aak scan`, not a command or a `--format` value: the programme order's R1 allows no
+  new command or output format, and only the scan holds the settled findings (suppressions, advisory
+  tier, severity overrides, floor) every report agrees on.
+- TOML, because a JSON policy cannot carry a comment key. It is checked against agent-airlock v1.3.5's
+  `policy_v1` schema, vendored in `tests/fixtures/airlock/` and pinned by SHA-256.
+- FILE must not exist: a starter policy is meant to be edited, so AAK never overwrites one. The file is
+  written 0644, since agent-airlock refuses a group- or other-writable policy on POSIX.
+- What maps: tool names from tool-description evidence to `denied_tools`; `SHELL_RULES` and the SSRF
+  prefixes to capability and shell denies; servers and everything else to comments.
+
 ## Editor extensions
 
 - VS Code: a client of AAK's language server, which checks each open buffer through the code
