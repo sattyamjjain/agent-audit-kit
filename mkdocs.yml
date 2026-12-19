@@ -122,6 +122,7 @@ nav:
   - Explanation:
       - Architecture and data flow: trust/architecture.md
       - How the score works: explanation/scoring.md
+      - How the MCP Security Index grades: explanation/index-method.md
       - 'Precision: what has been measured': explanation/precision.md
       - 'Accuracy: every figure in one table': explanation/accuracy.md
       - Third-party grading: benchmarks/third-party-grading.md
